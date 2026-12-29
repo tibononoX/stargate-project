@@ -6,6 +6,8 @@
 use std::sync::Arc;
 
 use serde_json::Value;
+use sim::craft::numbers::{self, Numbers};
+use sim::craft::ALL;
 use sound::own::{FAMILIES as HEARD, Own, things};
 use world::saved::{FAMILIES, Saved, file_of};
 
@@ -124,14 +126,19 @@ pub fn ships_in<'a>(files: &[(&str, &'a str, &str)]) -> (Vec<(&'a str, Vec<(Stri
     }
     (ships, refused)
 }
+/// Each ship's numbers as they were saved when the game was built, over its own (`Craft::number`'s order).
+pub fn ships_built() -> [&'static Numbers; ALL.len()] {
+    let (ships, mut refused) = ships_in(FILES);
+    let all = numbers::saved(&ships, &mut refused);
+    for r in refused {
+        eprintln!("saved, left out: {r}");
+    }
+    all
+}
 
-/// What was saved when the game was built, read for a world to be made (a few small files); what could not be laid said on the console. The ships' with it, laid over theirs the first time: no
-/// ship is made before a world is.
+/// What was saved when the game was built, read for a world to be made (a few small files); what could not be laid said on the console.
 pub fn built() -> Arc<Saved> {
-    let (saved, mut refused) = read(FILES);
-    let (ships, unread) = ships_in(FILES);
-    refused.extend(unread);
-    refused.extend(sim::craft::numbers::saved(&ships));
+    let (saved, refused) = read(FILES);
     for r in refused {
         eprintln!("saved, left out: {r}");
     }
@@ -149,7 +156,7 @@ mod tests {
         let (refused, heard) = (read(FILES).1, heard_in(FILES).1);
         assert!(refused.is_empty() && heard.is_empty(), "{refused:?} {heard:?}");
         let (ships, mut said) = ships_in(FILES);
-        sim::craft::numbers::over(&ships, &mut said);
+        numbers::saved(&ships, &mut said);
         assert_eq!(said, Vec::<String>::new());
     }
 
@@ -184,9 +191,9 @@ mod tests {
         let files = [("ships", "teltak", r#"{"flying ahead": 300}"#), ("ships", "jumper", "[1]"), ("grass", "hay-meadow", r#"{"stiff": 1.4}"#)];
         let (ships, unread) = ships_in(&files);
         let mut said = Vec::new();
-        let all = sim::craft::numbers::over(&ships, &mut said);
+        let all = numbers::saved(&ships, &mut said);
         assert_eq!((read(&files).1.len(), unread.len(), said.len(), ships.len()), (0, 1, 0, 1));
-        assert_eq!(sim::craft::ALL.map(|c| all[c.number()].flight.open.forward), [500.0, 300.0]);
+        assert_eq!(ALL.map(|c| all[c.number()].flight.open.forward), [500.0, 300.0]);
     }
 
     /// The sound's are read for its hearing alone, by the same files: a world's saved never sees them, nor it a world's.

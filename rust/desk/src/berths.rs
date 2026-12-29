@@ -195,7 +195,7 @@ impl Flown {
         if self.berths.on != Some(which) && self.posed.is_none() {
             while let Some(left) = self.fleet.comes(which) {
                 if !self.is_here(left.id) {
-                    let pilot = left.again(r).set(self.fleet.set_of(left.id));
+                    let pilot = left.again(self.fleet.by(left.id.craft), r).set(self.fleet.set_of(left.id));
                     self.berths.all.push(Berth { head: left.head, ..Berth::of(pilot, None) });
                 }
             }
@@ -209,7 +209,7 @@ impl Flown {
             }
             let Some(squares) = self.made.squares() else { return };
             let (under, mut whole) = (&mut self.over.under, true);
-            let pilot = Piloting::parked(id, &chart, r, &mut |x, z| {
+            let pilot = Piloting::parked((id, self.fleet.by(craft)), &chart, r, &mut |x, z| {
                 let ground = under.bed(chart.way([x, z], r), squares, f64::INFINITY);
                 whole &= ground.is_some();
                 ground.unwrap_or(f64::NEG_INFINITY)

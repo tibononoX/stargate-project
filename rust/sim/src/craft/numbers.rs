@@ -1,8 +1,6 @@
 //! A ship's plain numbers, apart from the rest of what it is (`Spec`): how it flies, its size and what of it meets the ground, the room it takes, where it is parked, its pilot's eyes, how it is
-//! seen from outside. Its own file tells them (`Spec::numbers`); what the Ascended Editor's Spaceship editor saved is laid over them once, as the game begins (`saved`), a figure at a time by its
+//! seen from outside. Its own file tells them (`Spec::numbers`); what the Ascended Editor's Spaceship editor saved is laid over them as the game begins (`saved`), a figure at a time by its
 //! name (`FIGURES`). A ship out there carries those it goes by (`ship::Body::numbers`), so that one may be tried by others beside the game's own. Pure: it reads no file.
-use std::sync::OnceLock;
-
 use base::sums::length;
 
 use super::{ALL, Craft, FromOutside, Shape};
@@ -26,22 +24,18 @@ pub struct Numbers {
     pub small: [f64; 2],
 }
 
-/// Where a figure is among them: a number; or whether something is so, 1 or 0 in a file.
-pub enum Of {
-    One(fn(&mut Numbers) -> &mut f64),
-    Yes(fn(&mut Numbers) -> &mut bool),
-}
-/// One that may be saved over a ship's own: its name in a file, its unit, where it is.
+/// One that may be saved over a ship's own: its name in a file, its unit, where it is among them.
 pub struct Figure {
     pub key: &'static str,
     pub unit: &'static str,
-    pub of: Of,
+    pub of: fn(&mut Numbers) -> &mut f64,
 }
 const fn one(key: &'static str, unit: &'static str, of: fn(&mut Numbers) -> &mut f64) -> Figure {
-    Figure { key, unit, of: Of::One(of) }
+    Figure { key, unit, of }
 }
-/// Its speeds in hover and flying, how it turns, how it feels (`Flight` says each), how it is seen from outside (`FromOutside`).
-pub const FIGURES: [Figure; 43] = [
+/// Its speeds in hover and flying, how it turns, how it feels (`Flight` says each), how it is seen from outside (`FromOutside`). Not whether it keeps off the ground by
+/// itself: that is its player's own setting.
+pub const FIGURES: [Figure; 41] = [
     one("hover up", "m/s", |n| &mut n.flight.closed.up),
     one("hover down", "m/s", |n| &mut n.flight.closed.down),
     one("hover ahead", "m/s", |n| &mut n.flight.closed.forward),
@@ -80,24 +74,16 @@ pub const FIGURES: [Figure; 43] = [
     one("keeps high", "m", |n| &mut n.flight.high[0]),
     one("keeps high at speed", "m", |n| &mut n.flight.high[1]),
     one("bears", "m/s\u{b2}", |n| &mut n.flight.bear),
-    Figure { key: "avoids", unit: "", of: Of::Yes(|n| &mut n.flight.avoids) },
     one("outside far", "", |n| &mut n.outside.far),
     one("outside low", "", |n| &mut n.outside.low),
     one("outside down", "rad", |n| &mut n.outside.down),
-    one("small", "", |n| &mut n.small[0]),
 ];
 impl Figure {
     pub fn get(&self, mut n: Numbers) -> f64 {
-        match self.of {
-            Of::One(of) => *of(&mut n),
-            Of::Yes(of) => f64::from(u8::from(*of(&mut n))),
-        }
+        *(self.of)(&mut n)
     }
     pub fn set(&self, n: &mut Numbers, v: f64) {
-        match self.of {
-            Of::One(of) => *of(n) = v,
-            Of::Yes(of) => *of(n) = v >= 0.5,
-        }
+        *(self.of)(n) = v;
     }
 }
 
@@ -138,21 +124,10 @@ impl Numbers {
     }
 }
 
-/// The game's, each ship's in its place (`Craft::number`), as they were laid when it began.
-static SAVED: OnceLock<[Numbers; ALL.len()]> = OnceLock::new();
-/// What was saved of the ships laid over their own, a file a ship, named by its key: once, before any is made, for as long as the game runs. What of it is not theirs, or what no ship would hold
-/// together by, is left out and said.
-pub fn saved(files: &[(&str, Vec<(String, Vec<f64>)>)]) -> Vec<String> {
-    let mut said = Vec::new();
-    let all = over(files, &mut said);
-    if SAVED.set(all).is_err() && SAVED.get() != Some(&all) {
-        said.push("ships: laid already, and otherwise".into());
-    }
-    said
-}
-/// Each ship's own with its file's laid over.
-pub fn over(files: &[(&str, Vec<(String, Vec<f64>)>)], said: &mut Vec<String>) -> [Numbers; ALL.len()] {
-    let mut all = ALL.map(|c| c.spec().numbers);
+/// Each ship's own with what was saved of it laid over, a file a ship named by its key, for as long as the game runs; what of it is not theirs, or what no ship would hold together by, is left out
+/// and said. Asked once, as the game begins.
+pub fn saved(files: &[(&str, Vec<(String, Vec<f64>)>)], said: &mut Vec<String>) -> [&'static Numbers; ALL.len()] {
+    let mut all = ALL.map(Craft::numbers);
     for (key, numbers) in files {
         let Some(craft) = Craft::keyed(key) else {
             said.push(format!("ships/{key}.json: not a ship the game has"));
@@ -161,16 +136,17 @@ pub fn over(files: &[(&str, Vec<(String, Vec<f64>)>)], said: &mut Vec<String>) -
         let (to, refused) = all[craft.number()].laid(numbers);
         said.extend(refused.into_iter().map(|r| format!("ships/{key}.json: {r}")));
         match to.wrong()[..] {
-            [] => all[craft.number()] = to,
+            [] if to != *all[craft.number()] => all[craft.number()] = Box::leak(Box::new(to)),
+            [] => {}
             [what, ..] => said.push(format!("ships/{key}.json: left out, {what}")),
         }
     }
     all
 }
 impl Craft {
-    /// A ship's numbers in this game: its own file's, what was saved laid over. One out there goes by those it carries (`Body::numbers`).
+    /// A ship's plain numbers as its own file tells them. One out there goes by those it carries (`Body::numbers`), the game's (`saved`).
     pub fn numbers(self) -> &'static Numbers {
-        SAVED.get().map_or(&self.spec().numbers, |all| &all[self.number()])
+        &self.spec().numbers
     }
 }
 
@@ -187,10 +163,10 @@ mod tests {
     #[test]
     fn what_was_saved_is_laid_over_a_ships_own() {
         let mut said = Vec::new();
-        let all = over(&[("teltak", file(&[("flying ahead", 300.0), ("avoids", 1.0), ("wings", 2.0)])), ("jumper", file(&[("mass", -1.0)])), ("raft", vec![])], &mut said);
-        let [jumper, teltak] = [Craft::Jumper, Craft::Teltak].map(|c| (all[c.number()], c.spec().numbers));
-        assert_eq!(teltak.0.changed(&teltak.1), [("flying ahead", 300.0), ("avoids", 1.0)]);
-        assert_eq!(jumper.0, jumper.1);
+        let all = saved(&[("teltak", file(&[("flying ahead", 300.0), ("wings", 2.0)])), ("jumper", file(&[("mass", -1.0)])), ("raft", vec![])], &mut said);
+        let [jumper, teltak] = [Craft::Jumper, Craft::Teltak].map(|c| (all[c.number()], c.numbers()));
+        assert_eq!(teltak.0.changed(teltak.1), [("flying ahead", 300.0)]);
+        assert!(core::ptr::eq(jumper.0, jumper.1));
         assert_eq!(
             said,
             ["ships/teltak.json: wings: not a number a ship has", "ships/jumper.json: left out, it weighs nothing, or answers at once", "ships/raft.json: not a ship the game has"]
@@ -203,9 +179,9 @@ mod tests {
         for c in ALL {
             let own = c.spec().numbers;
             for f in &FIGURES {
-                let (mut n, v) = (own, if matches!(f.of, Of::Yes(_)) { 1.0 - f.get(own) } else { 7.25 });
-                f.set(&mut n, v);
-                assert_eq!(n.changed(&own), [(f.key, v)], "{}", f.key);
+                let mut n = own;
+                f.set(&mut n, 7.25);
+                assert_eq!(n.changed(&own), [(f.key, 7.25)], "{}", f.key);
             }
         }
     }

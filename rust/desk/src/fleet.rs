@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use sim::aboard::groups::{GROUPS, Held, Set};
-use sim::craft::ShipId;
+use sim::craft::{ALL, Craft, Numbers, ShipId};
 use sim::ship::Body;
 use world::moment::Chart;
 use world::other_world::Which;
@@ -46,8 +46,8 @@ impl Left {
         Left { id: p.id, up: p.up, chart: p.chart, at: b.at, q: b.q, v: if stands { [0.0; 3] } else { p.goes(r) }, on: b.on, flies: b.flies, stands, head }
     }
     /// It again, on the chart it was told on. One that stood waits for the ground under it to be read, to be set on it: the land may have been made otherwise since.
-    pub(crate) fn again(&self, r: f64) -> Piloting {
-        let mut p = Piloting::parked(self.id, &self.chart, r, &mut |_, _| 0.0);
+    pub(crate) fn again(&self, by: &'static Numbers, r: f64) -> Piloting {
+        let mut p = Piloting::parked((self.id, by), &self.chart, r, &mut |_, _| 0.0);
         (p.up, p.chart, p.lies) = (self.up, self.chart, self.stands);
         p.flying.ship = Body { at: self.at, q: self.q, v: self.v, on: self.on, flies: self.flies, touching: self.stands, asleep: self.stands, ..p.flying.ship };
         p
@@ -67,8 +67,9 @@ impl Known {
         Known { id, away: None, stood: None, set: Set::FIRST, worn: None }
     }
 }
-#[derive(Default)]
 pub struct Fleet {
+    /// What the game's ships go by, each craft's in its place: its own numbers, what the Ascended Editor saved over them (`saved.rs`).
+    by: [&'static Numbers; ALL.len()],
     all: Vec<Known>,
     file: Option<PathBuf>,
     /// What the file has; since when it was last looked at, s.
@@ -77,7 +78,16 @@ pub struct Fleet {
     /// Something set of one since it was written.
     sets: bool,
 }
+impl Default for Fleet {
+    fn default() -> Fleet {
+        Fleet { by: crate::saved::ships_built(), all: Vec::new(), file: None, written: String::new(), since: 0.0, sets: false }
+    }
+}
 impl Fleet {
+    /// What a craft's go by.
+    pub fn by(&self, craft: Craft) -> &'static Numbers {
+        self.by[craft.number()]
+    }
     /// Where they are kept from now on, and what is there.
     pub fn keeps(&mut self, root: &Path) {
         let file = root.join(FILE);
@@ -257,7 +267,6 @@ fn read(text: &str) -> (Vec<(Which, Left)>, Vec<(ShipId, Set)>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sim::craft::Craft;
 
     fn left(id: ShipId, x: f64, stands: bool) -> Left {
         Left { id, up: [0.0, 1.0, 0.0], chart: Chart::default(), at: [x, 1.0 / 3.0, -4.0], q: [0.6, 0.0, 0.8, 0.0], v: [0.0; 3], on: stands, flies: false, stands, head: stands }
