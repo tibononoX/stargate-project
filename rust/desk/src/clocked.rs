@@ -79,17 +79,18 @@ impl Flown {
         (self.pace, self.still) = (pace, false);
     }
     /// All of it stopped for a picture; `alike`: what is played (the wind) at a moment that is the same each time. How it went (`goes_again`).
-    pub(crate) fn stops(&mut self, alike: bool) -> (Pace, bool, f64) {
+    pub(crate) fn stops(&mut self, alike: bool) -> (Pace, bool, Option<f64>) {
         const ALIKE: f64 = 1.765e12;
-        let was = (self.pace, self.still, self.when.played);
+        let was = (self.pace, self.still, alike.then_some(self.when.played));
         self.still = true;
         if alike {
             self.when.played = ALIKE;
         }
         was
     }
-    pub(crate) fn goes_again(&mut self, was: (Pace, bool, f64)) {
-        (self.pace, self.still, self.when.played) = was;
+    pub(crate) fn goes_again(&mut self, (pace, still, played): (Pace, bool, Option<f64>)) {
+        (self.pace, self.still) = (pace, still);
+        self.when.played = played.unwrap_or(self.when.played);
     }
     /// How its clock goes on.
     pub fn pace(&self) -> Pace {

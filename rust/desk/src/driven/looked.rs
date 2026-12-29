@@ -42,7 +42,7 @@ pub struct Put {
     /// Gone to the gate of its world first, for what stands by it.
     home: bool,
     /// How its clocks went; whether its weather was held clear.
-    pace: Option<(Pace, bool, f64)>,
+    pace: Option<(Pace, bool, Option<f64>)>,
     clear: Option<bool>,
 }
 #[derive(Clone, Copy, PartialEq)]
@@ -184,7 +184,7 @@ impl Over {
                         if f.walks {
                             f.walk();
                         }
-                        (f.at.up, self.eye.home) = (f.over.place().gate.place.up, true);
+                        (f.at.up, self.eye.home) = (world::moment::Chart::default().turn[1], true);
                         f.over.follow(&mut f.at);
                         return Ok(false);
                     }

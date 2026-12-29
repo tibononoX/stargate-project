@@ -1,7 +1,7 @@
 # The Ascended Editor, part 13: driving by orders, its shortcomings mended
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
-plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5 is built; DG6 is written, to be tried.**
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5 and DG6 are built; DG7 next.**
 Kept true from here on by Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-29)
@@ -68,7 +68,11 @@ the air; standing, one's head is, by free view.
 
 **It ends when** a list of five looks, its second made wrong on purpose, gives the four others and says which failed, in under ten lines.
 
-### DG6. One line, one picture
+### DG6. One line, one picture (built, 2026-12-29)
+
+As written below, but for this: what is not said is not "as it was" but the plainest (1.7 m high, level, north; the weather clear; only the hour stays), or the same line would give another picture
+after another list. The wind too stands at one moment for a picture, but for a gate at work, and blows in a film. A thing by the gate is found from anywhere on its world. The same line
+twice, tried: a fiftieth of the picture differs, specks along leaves and blades. In the editor, a look at a place is the World view's; the other views' eye goes round their own spot.
 
 `look k1.png "20 76.806N 23.375E" 30 m north down 16 at 13 clear`: the place, how high, which way, the hour, the weather; gone to, settled, taken. What is not said stays as it was.
 
