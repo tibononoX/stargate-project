@@ -189,11 +189,12 @@ fn faced_(v: vec3f, s: vec3f, face: f32) -> vec3f {
 }
 
 // How a star of its own (`own` 0 to 1) shimmers just now through the air before it, `air` the depth of it that way: a little overhead, more and in colours
-// low down, none where there is no air above the eye. Its light on the whole stays what it is.
+// low down, some stars more than others; less and less as the eye climbs, none once it is over the air. Its light on the whole stays what it is.
 fn shimmer_(own: f32, air: f32) -> vec3f {
-  if (air < 1e-4) { return vec3f(1.0); }
+  let under: f32 = 1.0 - smoothstep(0.3, 1.0, fr.u_globe.y / max(fr.u_airs.z, 1e-9));
+  if (air < 1e-4 || under <= 0.0) { return vec3f(1.0); }
   let t: f32 = fr.u_wind.w;
-  let deep: f32 = min(0.9 * sqrt(air), 1.1);
+  let deep: f32 = min(1.25 * sqrt(air), 1.3) * under * (0.6 + 0.8 * fract(own * 719.0));
   let k: vec3f = 6.2831853 * fract(own * vec3f(37.0, 91.0, 173.0));
   let quick: f32 = 0.8 + 0.4 * fract(own * 411.0);
   // (Each colour a little after the other, the more the more air: the low ones sparkle red and blue.)
@@ -255,8 +256,8 @@ fn starsAt(s: vec3f, across: vec3f, down: vec3f, air: f32) -> vec4f {
   var hue: vec3f = mix(vec3f(0.8, 0.88, 1.0), mix(vec3f(1.0), vec3f(1.0, 0.88, 0.74), smoothstep(0.55, 1.0, t)), smoothstep(0.0, 0.45, t));
   hue /= dot(hue, vec3f(0.2126, 0.7152, 0.0722));
   let own: f32 = fract(dot(cell, vec2f(0.7548777, 0.5698403)) + 0.137 * face);
-  // (The bright ones up to twice as bright as they are, to stand out among the faint.)
-  let light: f32 = fr.u_starLight * (1.0 + smoothstep(4.0, 1.0, m)) * exp2(-0.4 * 3.3219281 * m) * exp(-r2 / (2.0 * STAR_WIDE_ * STAR_WIDE_)) / (6.2831853 * STAR_WIDE_ * STAR_WIDE_ * sqrt(ways.x * ways.y));
+  // (The bright ones up to twice as bright as they are, the faintest half, or as sharp as they are now the sky is one even carpet of them.)
+  let light: f32 = fr.u_starLight * (1.0 + smoothstep(4.0, 1.0, m) - 0.5 * smoothstep(4.5, 7.0, m)) * exp2(-0.4 * 3.3219281 * m) * exp(-r2 / (2.0 * STAR_WIDE_ * STAR_WIDE_)) / (6.2831853 * STAR_WIDE_ * STAR_WIDE_ * sqrt(ways.x * ways.y));
   return vec4f(hue * light * shimmer_(own, air), 1.0);
 }
 
