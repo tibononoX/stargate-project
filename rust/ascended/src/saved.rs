@@ -3,6 +3,7 @@
 //! from the files there, not from what this copy was built with.
 use std::path::{Path, PathBuf};
 
+pub use desk::saved::heard_on_disk;
 use desk::saved::{WORMHOLE, Way};
 use sound::craft::Ship;
 use sound::own::{Own, SHIPS};

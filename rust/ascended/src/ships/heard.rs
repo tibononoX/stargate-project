@@ -11,7 +11,7 @@ use sound::craft::Ship;
 use sound::craft::tried::{State, Tried};
 use sound::craft::voice::{CONTROLS, Voice};
 use sound::layers::{Layer, Layers};
-use sound::own::{Own, SHIPS};
+use sound::own::Own;
 use sound::score::Hearing;
 
 use crate::sounds::look::Look;
@@ -62,7 +62,7 @@ impl Heard {
     /// The files read, the first time they are asked for.
     pub fn begins(&mut self, root: &Path) {
         if !self.read {
-            (self.saved, self.refused) = desk::saved::heard_on_disk(root);
+            (self.saved, self.refused) = crate::saved::heard_on_disk(root);
             (self.own, self.read) = (self.saved, true);
         }
     }
@@ -78,7 +78,7 @@ impl Heard {
     pub fn save(&mut self, root: &Path, ship: Ship) -> Result<(), String> {
         crate::saved::write_ship(root, &self.own, ship)?;
         let to = self.own.ship(ship);
-        (self.saved, self.refused) = desk::saved::heard_on_disk(root);
+        (self.saved, self.refused) = crate::saved::heard_on_disk(root);
         self.set_all(ship, to);
         Ok(())
     }

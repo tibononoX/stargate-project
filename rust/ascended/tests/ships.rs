@@ -80,11 +80,13 @@ fn a_ship_is_heard_alone_doing_what_is_asked() {
             for aboard in [true, false].into_iter().filter(|a| !a || state.from_within()) {
                 let mut s = Heard::unplayed(Clips::default());
                 s.plays = Some(Plays { ship: voiced(of), state, aboard });
-                let most = (0..8).map(|_| sounds(&mut s, 0.5)).max().unwrap();
-                assert!(most > 0, "{of:?} {state:?}, aboard: {aboard}: nothing heard");
+                // (One faster than sound is heard once it has gone by, some 5 s on.)
+                let heard = (0..24).any(|_| sounds(&mut s, 0.5) > 0);
+                assert!(heard, "{of:?} {state:?}, aboard: {aboard}: nothing heard");
                 assert!(s.hearing().unwrap().told().iter().all(|t| t.layer == Layer::Jumper || !t.played), "it alone");
                 s.plays = None;
-                assert_eq!(sounds(&mut s, 3.0), 0, "{of:?} {state:?}: silenced");
+                // (Its boom, once out, rolls on to its end; the editor is silent at once, `frame`.)
+                assert!((0..8).any(|_| sounds(&mut s, 3.0) == 0), "{of:?} {state:?}: silenced");
             }
         }
     }

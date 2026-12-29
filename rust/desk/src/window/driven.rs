@@ -162,9 +162,6 @@ impl Drives for Playing<'_> {
     }
     fn facing(&self) -> Result<Facing, String> {
         let (r, f) = self.flown()?;
-        if f.seated {
-            return Err("sat in the jumper the mouse is its stick, or turns one's head: mouse 300 -20 moves it".into());
-        }
         if !r.caught.on {
             return Err("the mouse does not turn the view now".into());
         }
