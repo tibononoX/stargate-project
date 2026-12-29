@@ -20,6 +20,7 @@ focus for now, but the architecture will need to plan for it later on". Docs onl
 | [10-through-the-site.md](23-playing-together/10-through-the-site.md) | TG6 to TG10: the server's path, in a folder of its own, for signed-in admins, its limits; the program signed in by the site's page, with the ways compared; the desktop's line and the page's; one clock and the land tried across machines |
 | [11-gate-and-jumper.md](23-playing-together/11-gate-and-jumper.md) | TG11 to TG19: worlds by their seed, the gates the server's, crossing together; each player's own jumper: ships a list, several by one gate, seats granted, flown by one and seen by all, riding in another's with the check that would catch one through its hull, the pilot leaving |
 | [12-space-and-the-rest.md](23-playing-together/12-space-and-the-rest.md) | TG20 to TG27: a ship told by what carries it, from world to world, the star map, a jumper through the gate with all aboard; the others heard, the grass, the menu and who is here; an evening measured; what is left out on purpose |
+| [13-the-game-since.md](23-playing-together/13-the-game-since.md) | **What the game has gained since, 2026-12-29**, and what it changes here: every ship by its ID, the Tel'tak, the jumper through the gate, the new body, tracks; whose ships they are; the hours; when to begin |
 
 Marks, in every part: **[C]** read in the code that day; **[D]** in our docs; **[R]** a page read, named in part 6; **[S]** a search's summary; **[M]** a guess. Every hour, size and cost is a guess.
 
@@ -28,15 +29,15 @@ Marks, in every part: **[C]** read in the code that day; **[D]** in our docs; **
 **As the 2D game does: each player's machine moves its own, the site's server passes it on and keeps what can only be one.** The owner: "Our own server works for me".
 
 1. **Each machine has the last word on its own body and on the jumper it pilots**, and says where they are 20 times a second, in some 30 to 56 bytes.
-2. **The server has the last word on the gates, the seats, the ramp and the door, and on who holds each jumper.** It runs the gates today for the 2D game, by the very rule the Rust game carries.
+2. **The server has the last word on the gates, the seats, the ramps and the doors, and on who holds each ship.** It runs the gates today for the 2D game, by the very rule the Rust game carries.
 3. **The others are shown smoothly**: walkers a tenth of a second in the past; ships where they are now, carried forward by their speed; those aboard told in the ship's own frame, so that one who
    walks about in a jumper another flies is never through its hull.
-4. **Nothing that can be worked out is sent**: a person's pose, the sky, the weather, the sounds, the land. So the land must be the same on every machine, which its build says but for one leak known,
+4. **Nothing that can be worked out is sent**: a person's pose, the sky, the weather, the sounds, the land. So the land must be the same on every machine, which its build says (its one leak known is mended)
    and no test has shown.
 5. **One road for the desktop program and the page**: a WebSocket to the site's own address. No trouble with home routers, nobody's home address shown, nothing rented.
 6. **Whoever is signed in as an admin meets all the others on his world**: no groups. The page uses the site's session; the program is signed in once, by the site's page in the player's own
    browser. Alone, the game asks nothing.
-7. **Each player has a jumper of his own**, and may sit or walk in another's.
+7. **Nobody is without a jumper**: a gate's own ships are anyone's to take, one jumper more is put there for whoever would have none; anyone may sit or walk in a ship another flies.
 
 ## What holds of the six promises
 
@@ -44,7 +45,7 @@ Marks, in every part: **[C]** read in the code that day; **[D]** in our docs; **
 |---|---|
 | The fixed beat | **Holds**: 120 beats a second, kept and played again to the bit |
 | Asks apart from rules | **Holds**: every hand becomes one value, `Asked` |
-| The same ground for all, to the bit | **Holds by its build, but for a leak**: the orbits' sums take the machine's own `atan2`, and the climate reads what comes of it (a ticket). Never tried between a desktop and a browser |
+| The same ground for all, to the bit | **Holds by its build**, its one leak (the orbits' sums) mended since. Never tried between a desktop and a browser |
 | Places with their frame | **Half**: the frames exist and play does not use them; away from the gate each player walks on a chart of his own |
 | Gates through a `GateAuthority` | **Nearly**: no trait, but one struct alone steps the gate, by the server's own rule |
 | Others in the same table as oneself | **Does not hold**: one player's state, mixed with what draws, in the program; one person given to the card |
@@ -84,9 +85,9 @@ So **the first piece of work is in no network**: one state for all that plays. I
 ## The plan
 
 Eight phases, 27 steps a session can take one by one, in [part 8](23-playing-together/08-the-plan.md) and the four after it: **one state for all that plays** (TG1 to TG3, no network), **two
-copies see each other** (TG4, TG5, one machine), **through the site** (TG6 to TG10), **the gate together** (TG11 to TG13), **the jumper together** (TG14 to TG19), **to orbit and to other worlds**
-(TG20 to TG23), **all the rest** (TG24 to TG26), **measured** (TG27). **143 to 226 hours** of Claude's own, guessed now, the time between sessions not in them. The Rust plan's first phases took
-28 % of their guessed hours ([06](06-the-phases.md)): at that pace, some 40 to 63. The first two phases add no dependency, need no server and hold for any layout.
+copies see each other** (TG4, TG5, one machine), **through the site** (TG6 to TG10), **the gate together** (TG11 to TG13), **the ships together** (TG14 to TG19), **to orbit and to other worlds**
+(TG20 to TG23), **all the rest** (TG24 to TG26), **measured** (TG27). **141 to 221 hours** of Claude's own, guessed now, the time between sessions not in them. The Rust plan's first phases took
+28 % of their guessed hours ([06](06-the-phases.md)): at that pace, some 39 to 62. The first two phases add no dependency, need no server and hold for any layout.
 
 ## What the owner chose
 
@@ -108,3 +109,4 @@ On 2026-12-24, in their words; in full, with what the plan does with each: [part
 - 2026-12-24, the owner chose, and agreed to it. The plan brought in step: no groups, admins signed in (a new step, the program signed in); each player his own jumper, riding in another's a step of
   its own, a jumper through the gate after the game alone has it ([the backlog](../backlog/03-the-3d-game.md)); 27 steps for 24. Its row is in [RUST_PLANS](../RUST_PLANS.md). Nothing is in the game.
 - 2026-12-24, later: the relay's work measured by Doc - Research and plans, in place of a guess ([part 5](23-playing-together/05-the-limits.md), 5).
+- 2026-12-29: **brought up to the game of that day**, on the owner's word for every plan ([part 13](23-playing-together/13-the-game-since.md)): 141 to 221 hours for 143 to 226. Still nothing of it in the game.

@@ -10,7 +10,7 @@ use crate::clock::{between, near, now, since};
 use crate::parts::{ALL, OPEN, YOURS, bar, columns, counting, filled, heading, laid, say, sheet, tip, under};
 use crate::read::guess::whole;
 use crate::read::steps::{Way, part};
-use crate::read::turns::Mode;
+use crate::read::turns::{Mode, WITH_ROOM};
 use crate::view::third::Told;
 use crate::view::{Slot, View, places};
 
@@ -99,7 +99,7 @@ fn cards(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     {
         return slot(ui, r, 0, Some(s), v);
     }
-    shown.places = places(&shown.places, &v.slots);
+    shown.places = places(&shown.places, &v.slots, WITH_ROOM);
     let (n, gap) = (shown.places.len() as f32, 1.2 * UNIT);
     let wide = (r.width() - gap * (n - 1.0)) / n;
     let third = v.third.told(&shown.live, now());
@@ -127,7 +127,7 @@ pub(super) fn modes(ui: &mut Ui, v: &View, shown: &mut Shown) {
     ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
     for mode in Mode::ALL.into_iter().rev() {
         let on = mode == v.mode;
-        if choice(ui, mode.name(), on, takes(mode)) && !on {
+        if choice(ui, mode.name(), on, if v.small { laptop::takes(mode) } else { takes(mode) }) && !on {
             shown.asked.push(Asked::Mode(mode));
         }
     }

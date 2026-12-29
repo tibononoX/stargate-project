@@ -544,14 +544,14 @@ fn in_line(r: &Read, now: i64) -> Vec<Row> {
     }).collect()
 }
 /// The places of those that run, side by side, by when each began and whose it is: one keeps its place until it is over, and a new one takes the first that
-/// is free, so that none moves while it is read.
-pub fn places(before: &[Option<(i64, String)>], slots: &[Slot]) -> Vec<Option<(i64, String)>> {
+/// is free, so that none moves while it is read. `room`, how many there are at least.
+pub fn places(before: &[Option<(i64, String)>], slots: &[Slot], room: usize) -> Vec<Option<(i64, String)>> {
     let of = |s: &Slot| (s.since, s.who.clone());
     let mut out: Vec<_> = before.iter().map(|p| p.clone().filter(|p| slots.iter().any(|s| of(s) == *p))).collect();
-    while out.len() > turns::WITH_ROOM && out.last() == Some(&None) {
+    while out.len() > room && out.last() == Some(&None) {
         out.pop();
     }
-    out.resize(out.len().max(turns::WITH_ROOM), None);
+    out.resize(out.len().max(room), None);
     for s in slots.iter().map(of) {
         if out.contains(&Some(s.clone())) {
             continue;

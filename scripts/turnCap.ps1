@@ -81,6 +81,8 @@ public static class Turns {
         }
         return false;
     }
+    // Whether anything of it runs but its own program.
+    public static bool Any(uint first) { foreach (uint id in ours.Keys) if (id != first && !shared.Contains(id)) return true; return false; }
     // Ends all that the turn runs, not its own program: that one tells the session.
     public static void Stop(uint first) {
         for (int k = 0; k < 3; k++) {
@@ -338,7 +340,8 @@ for ($k = 0; -not $turn.HasExited; $k++) {
     # (Twice in those looks it was after the processor: it works, on a computer so full that it gets next to nothing of it. 2026-12-29, a test's program given 4 % of a thread. Once may be a hung one's clock.)
     if ($sure -and $wants -ge 2) { $worked = $quiet = 0.0; $sure = $wants = 0 }
     $why = if ($sure -gt 3) { 'still' } elseif ($Long -and $whole.Elapsed.TotalSeconds -ge $Long) { 'long' }
-    if ($why) {
+    # (Nothing left to stop: the turn has done, and is ending, which takes seconds on a full computer.)
+    if ($why -and -not $turn.HasExited -and [Turns]::Any($Of)) {
         [IO.File]::WriteAllText((Join-Path $Dir "$Of.stopped"), $why)
         [Turns]::Stop($Of)
         $Still = $Long = 0

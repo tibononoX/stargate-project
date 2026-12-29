@@ -1,6 +1,6 @@
 # 20. The ground: every kind, in every climate, ready for the weather, at a low cost
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and planned on 2026-12-23; nothing built; the owner took every choice as recommended, the same day.** A part was added the same day, on what stands on the ground and what crosses it (part 8). The owner, 2026-12-23:
+Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and planned on 2026-12-23; the owner took every choice as recommended, the same day. Its textures and the ice are in the game since 2026-12-24, its land's own shapes since the 26th, its first cliff since the 29th; [the steps](20-the-ground/06-the-steps.md) say what is left.** A part was added the same day, on what stands on the ground and what crosses it (part 8). The owner, 2026-12-23:
 "Have a high intensity research to make a plan to overall our ground textures, different types needed, how we can improve their visuals, parallax, mip-maps,
 every trick used etc, how to make the ground looks varied and natural for all biomes, what makes it believable, little details, animations etc. Lay in the
 ground work for the future weather as well, rain on the ground, puddles, eventually floods ect. How would the ground type react to different climates too, dry,
