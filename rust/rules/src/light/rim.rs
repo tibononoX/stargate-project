@@ -119,6 +119,7 @@ pub struct Rim(pub Vec<V4<f32>>);
 
 /// How deep to the star, a row a height, by how high it truly is; how far its light is turned on the way there, by how high it looks. The lowest it is seen from there: how
 /// high it truly is, and how high it looks (sines).
+#[derive(Clone, Debug)]
 struct Suns {
     top: f64,
     rows: Vec<Vec<W4>>,
@@ -226,49 +227,63 @@ fn many(a: &AirLayers, n: &Numbers, suns: &Suns, high: f64, sine: f64) -> W4 {
     all(|w| second[w] / (1.0 - back[w].min(0.95)))
 }
 
-/// How far what is seen is turned by an air on its way to the eye, wherever the eye is, from the ground out to space: one rule, by the light's own way.
+/// What an air does to what is seen through it, wherever the eye is, from the ground out to space: how far it turns it, what it leaves of its light. One rule, by the light's own way.
 #[derive(Clone, Debug)]
-pub struct Turns {
-    top: f64,
-    by: Vec<Vec<f64>>,
-    looks: Vec<f64>,
-}
+pub struct Turns(Suns);
 impl Turns {
     /// `bends`: how much its air bends light, the Earth's 1.
     pub fn of(a: &AirLayers, bends: f64) -> Turns {
-        let suns = Suns::of(a, &Numbers::of(a), bends);
-        Turns { top: a.top, by: suns.turns, looks: suns.looks }
+        Turns(Suns::of(a, &Numbers::of(a), bends))
     }
     /// The rows there, and how far from the one to the other.
     fn row(&self, high: f64) -> (usize, f64) {
-        let f = (high.max(0.0) / self.top).min(1.0).sqrt() * (SUN_ROWS - 1) as f64;
+        let f = (high.max(0.0) / self.0.top).min(1.0).sqrt() * (SUN_ROWS - 1) as f64;
         let row = (f as usize).min(SUN_ROWS - 2);
         (row, f - row as f64)
     }
     fn lowest(&self, high: f64) -> f64 {
         let (row, t) = self.row(high);
-        self.looks[row] + (self.looks[row + 1] - self.looks[row]) * t
+        self.0.looks[row] + (self.0.looks[row + 1] - self.0.looks[row]) * t
     }
-    /// By how much what looks so high from so high (radians, radii) is turned down, radians. From outside the air, as where its way leaves it.
-    pub fn turn(&self, high: f64, up: f64) -> f64 {
-        let mut sine = sin(up);
-        if high > self.top {
-            let straight = (1.0 + high) * cos(up) - 1.0;
-            if up >= 0.0 || straight >= self.top {
-                return 0.0;
-            }
-            sine = -((self.top - straight) * (2.0 + self.top + straight)).sqrt() / (1.0 + self.top);
+    /// How high it looks (a sine) what looks so high from so high (radians, radii): from outside the air, as where its way leaves it; none where it meets none.
+    fn looks(&self, high: f64, up: f64) -> Option<f64> {
+        let top = self.0.top;
+        if high <= top {
+            return Some(sin(up));
         }
-        let ((row, t), low) = (self.row(high), self.lowest(high));
+        let straight = (1.0 + high) * cos(up) - 1.0;
+        (up < 0.0 && straight < top).then(|| -((top - straight) * (2.0 + top + straight)).sqrt() / (1.0 + top))
+    }
+    /// The columns of `sine`, over the lowest `low`.
+    fn columns(sine: f64, low: f64) -> (usize, f64) {
         let g = ((sine - low) / (1.0 - low)).clamp(0.0, 1.0).cbrt() * (WIDE - 1) as f64;
-        let (c, s) = ((g as usize).min(WIDE - 2), g - ((g as usize).min(WIDE - 2)) as f64);
-        let at = |r: usize| self.by[r][c] + (self.by[r][c + 1] - self.by[r][c]) * s;
+        let c = (g as usize).min(WIDE - 2);
+        (c, g - c as f64)
+    }
+    fn turned(&self, high: f64, sine: f64) -> f64 {
+        let ((row, t), (c, s)) = (self.row(high), Self::columns(sine, self.lowest(high)));
+        let at = |r: usize| self.0.turns[r][c] + (self.0.turns[r][c + 1] - self.0.turns[r][c]) * s;
         at(row) + (at(row + 1) - at(row)) * t
+    }
+    /// By how much what looks so high from so high (radians, radii) is turned down, radians.
+    pub fn turn(&self, high: f64, up: f64) -> f64 {
+        self.looks(high, up).map_or(0.0, |sine| self.turned(high, sine))
+    }
+    /// What the air leaves of its light, by colour (`rim.wgsl` `rimLeaves_`).
+    pub fn leaves(&self, high: f64, up: f64) -> V3 {
+        let Some(sine) = self.looks(high, up) else { return [1.0; 3] };
+        let truly = sin(asin(sine.clamp(-1.0, 1.0)) - self.turned(high, sine));
+        let (row, t) = self.row(high);
+        let low = self.0.lowest[row] + (self.0.lowest[row + 1] - self.0.lowest[row]) * t;
+        let (c, s) = Self::columns(truly, low);
+        let at = |r: usize, k: usize| self.0.rows[r][c][k] + (self.0.rows[r][c + 1][k] - self.0.rows[r][c][k]) * s;
+        let left: W4 = all(|k| exp(-(at(row, k) + (at(row + 1, k) - at(row, k)) * t)));
+        COLOURS.map(|c| (0..4).map(|k| c[k] * left[k]).sum::<f64>().clamp(0.0, 1.0))
     }
     /// How high the world's edge looks from so high, radians.
     pub fn edge(&self, high: f64) -> f64 {
-        let low = asin(self.lowest(high));
-        if high > self.top { -acos(((1.0 + self.top) * cos(low) / (1.0 + high)).min(1.0)) } else { low }
+        let (low, top) = (asin(self.lowest(high)), self.0.top);
+        if high > top { -acos(((1.0 + top) * cos(low) / (1.0 + high)).min(1.0)) } else { low }
     }
 }
 
@@ -371,6 +386,11 @@ mod tests {
         };
         println!("as many times as wide as high: ground {}, 10 km {}, 40 km {}, 400 km {}", flat(0.0), flat(10.0), flat(40.0), flat(400.0));
         assert!((1.1..1.5).contains(&flat(0.0)) && (4.0..9.0).contains(&flat(400.0)) && flat(0.0) < flat(10.0));
+        // (Red alone at the edge, white high up; as one leaves the air, no step.)
+        let edge = turns.leaves(km(400.0), turns.edge(km(400.0)) + 1e-5);
+        println!("left on the edge from 400 km: {edge:?}; on the ground: {:?}", turns.leaves(0.0, 0.001));
+        assert!(edge[0] > 5.0 * edge[2] && turns.leaves(0.0, 1.5).iter().all(|c| *c > 0.6) && turns.leaves(km(400.0), 0.1) == [1.0; 3]);
+        assert!((0..3).all(|c| (turns.leaves(km(114.99), -0.15)[c] - turns.leaves(km(115.01), -0.15)[c]).abs() < 1e-3));
         assert!((turns.turn(km(114.99), -0.1) - turns.turn(km(115.01), -0.1)).abs() < 1e-5, "in and out of the air");
         // (Ten degrees up on the ground, some five minutes of arc; overhead none.)
         assert!((0.05..0.12).contains(&turns.turn(0.0, 10f64.to_radians()).to_degrees()) && turns.turn(0.0, 1.57) < 1e-5);

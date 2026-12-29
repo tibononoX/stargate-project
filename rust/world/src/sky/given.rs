@@ -1,8 +1,8 @@
 //! A sky into the numbers the shaders are given: each field of `Frame` that is its own.
 use base::num::{Pad, V2, V3 as Three, V4};
-use base::sums::{acos, cos, exp, length, log2, smooth};
+use base::sums::{acos, asin, cos, exp, length, log2, smooth};
 use rules::galaxy::{GALAXY_MOST, GalaxySky};
-use rules::light::air::{mist_at_eye, sun_left};
+use rules::light::air::mist_at_eye;
 use rules::light::{SUN_CD, V3, each, lum};
 use rules::vec3::{dot3, sub3};
 use std::f64::consts::PI;
@@ -170,20 +170,20 @@ impl Sky {
         f.u_sun = four(h.star, h.sun.light);
         let mist = mist_at_eye(h.mist, eye.y);
         let veiled = |sine: f64| exp(-(mist[0] * mist[1] + mist[2] * mist[3]) / sine.max(0.05));
-        let (high, k) = ((eye.y / self.radius).max(0.0), self.exposure * seen.adapt * GLARE);
+        let k = self.exposure * seen.adapt * GLARE;
         // (By what is seen of each, as its disc: by its middle, one half risen had a red glare round a white edge.)
-        let seen_at = |was: f64, sine: f64, radius: f64| if h.faces.is_empty() { was } else { self.seen_up(sine, radius, high) };
+        let left_of = |sine: f64, radius: f64| self.comes(asin(sine.clamp(-1.0, 1.0)), radius.max(1e-5), eye.y).1;
         f.u_sunCount = h.suns.len().min(SUNS) as i32;
         for (i, s) in h.suns.iter().take(SUNS).enumerate() {
             f.u_suns[i] = four(s.at, s.radius);
             f.u_sunsLight[i] = four(s.light, if s.behind { 1.0 } else { 0.0 });
-            let through = sun_left(self.air_now(), high, seen_at(s.at[1], s.at[1], s.radius));
+            let through = left_of(s.at[1], s.radius);
             // (As they were, one gone behind another glared on.)
             let shows = if h.faces.is_empty() { 1.0 } else { (1.0 - h.hides[i + 1]) * self.over_edge(s.at[1], s.radius, eye.y) };
             let by = k * shows * (1.0 - h.overcast) * veiled(s.at[1]) * seen.suns_seen[i + 1] * seen.glare_in_view(s.at);
             f.u_sunsGlare[i] = four(h.cast[i + 1].glares(each(|c| through[c] * h.star[c] * s.light[c] * by)), 0.0);
         }
-        let through = sun_left(self.air_now(), high, seen_at(dot3(eye.up, h.heavens.sun), h.sun.at[1], h.sun.radius));
+        let through = left_of(h.sun.at[1], h.sun.radius);
         // (Once it has set, none: it shone red through the ground at midnight.)
         let shows = if h.faces.is_empty() { 1.0 } else { self.over_edge(h.sun.at[1], h.sun.radius, eye.y) };
         let left = shows * (1.0 - h.overcast) * h.straight() * veiled(h.sun.at[1]) * seen.suns_seen[0] * seen.glare_in_view(h.sun.at);
@@ -196,7 +196,7 @@ impl Sky {
         if up <= -0.02 - (1.0 - 1.0 / (1.0 + high).powi(2)).max(0.0).sqrt() {
             return [0.0; 3];
         }
-        let through = sun_left(self.air_now(), high, dot3(eye.up, h.heavens.sun));
+        let through = self.comes(asin(dot3(eye.up, h.heavens.sun).clamp(-1.0, 1.0)), h.sun.radius.max(1e-5), eye.y).1;
         let lit = each(|c| through[c] * h.star[c] * h.cast[0].tone[c]);
         let most = lit.into_iter().fold(1e-9, f64::max);
         let mist = mist_at_eye(h.mist, eye.y);

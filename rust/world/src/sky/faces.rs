@@ -7,7 +7,7 @@ use rules::dead::{Flash, beam, flash, looks_at, turns_in};
 use rules::ephemeris::EARTH_PACE;
 use rules::face::{Face, Flare, Flares, RAINS, Rained, SmallFlares, THROWN_SEEN, Thrown, both, color_of, face_of, flare_of};
 use rules::heavens::{AU_M, Heavens, SkySystem, covered};
-use rules::light::air::{SUN_WIDE, sun_left};
+
 use rules::light::star_light::eye_share;
 use rules::light::{SUN_CD, V3, each, lum};
 use rules::sky::SUN_RADIUS_AU;
@@ -528,26 +528,39 @@ impl Sky {
     /// How much of a sun's disc is seen over the world's edge from so high, m, its middle so high, radians: of all the light it sends when nothing hides it. Seen
     /// through the rim it is pressed flat, a lens many times as wide as high, as bright a place of it as ever: less of it by as much.
     pub fn seen_past_rim(&self, there: f64, radius: f64, y: f64) -> f64 {
+        self.comes(there, radius, y).0
+    }
+    /// The same, and what the air leaves of the light of what is seen of it, by colour: what its disc is drawn with, so its glare and its beams go by one sum with it.
+    pub fn comes(&self, there: f64, radius: f64, y: f64) -> (f64, V3) {
         const PLACES: usize = 48;
-        let [looks, truly] = self.edge(y);
+        let ([looks, truly], high) = (self.edge(y), y.max(0.0) / self.radius);
         let whole = 1.0 - covered(radius, (PI / 2.0 + truly).max(0.0), PI / 2.0 + there);
-        // (High up in the sky it is as round as it is.)
-        if whole <= 0.0 || there - radius > 0.35 {
-            return whole;
+        // (High up in the sky it is as round as it is, and of one colour.)
+        if there - radius > 0.35 {
+            return (whole, self.turns.leaves(high, there));
+        }
+        if whole <= 0.0 {
+            return (0.0, self.turns.leaves(high, looks));
         }
         let at = |t: f64| self.lift(t * 180.0 / PI, y) * PI / 180.0;
-        let (low, high) = (at(there - radius).max(looks), at(there + radius));
-        let step = (high - low) / PLACES as f64;
-        let (mut looked, mut true_) = (0.0, 0.0);
+        let (low, tall) = (at(there - radius).max(looks), at(there + radius));
+        let step = (tall - low) / PLACES as f64;
+        let (mut looked, mut true_, mut left) = (0.0, 0.0, [0.0; 3]);
         let mut was = low - self.bent_down(low, y);
         for k in 0..PLACES {
-            let next = { let a = low + step * (k + 1) as f64; a - self.bent_down(a, y) };
+            let a = low + step * (k + 1) as f64;
+            let next = a - self.bent_down(a, y);
             let off = 0.5 * (was + next) - there;
             let wide = (radius * radius - off * off).max(0.0).sqrt();
+            let leaves = self.turns.leaves(high, a - 0.5 * step);
+            left = each(|c| left[c] + leaves[c] * wide * step);
             (looked, true_) = (looked + wide * step, true_ + wide * (next - was));
             was = next;
         }
-        if true_ <= 0.0 { whole } else { whole * (looked / true_).clamp(0.0, 1.0) }
+        if looked <= 0.0 || true_ <= 0.0 {
+            return (whole, self.turns.leaves(high, 0.5 * (low + tall)));
+        }
+        (whole * (looked / true_).clamp(0.0, 1.0), left.map(|c| c / looked))
     }
     /// Where a sun is seen from so high, raised by the air: where its glare is.
     pub(super) fn raised(&self, way: V3, y: f64) -> V3 {
@@ -558,12 +571,6 @@ impl Sky {
         let up = self.lift(asin(way[1].clamp(-1.0, 1.0)) * 180.0 / PI, y);
         let (s, c) = sin_cos(up * PI / 180.0);
         [way[0] / flat * c, s, way[2] / flat * c]
-    }
-    /// How high a sun's middle is seen, its sine: raised by the air, and half its radius over it, what is seen of it as it sets; whole over the edge.
-    pub(super) fn seen_up(&self, sine: f64, radius: f64, high: f64) -> f64 {
-        let there = (asin(sine.clamp(-1.0, 1.0)) + 0.5 * radius) * 180.0 / PI;
-        let r = 1.0 + high;
-        sin(self.lift(there, high * self.radius).min(90.0) * PI / 180.0).max(SUN_WIDE - (1.0 - 1.0 / (r * r)).sqrt())
     }
     /// How much of a sun's disc is over the planet's edge from so high, m, its middle's height a sine; once in orbit that is told by what hides it (`Hour::hides`).
     pub(super) fn over_edge(&self, sine: f64, radius: f64, y: f64) -> f64 {
@@ -678,7 +685,7 @@ impl Sky {
             return t;
         }
         t.white = four(self.white(h, eye, room), 1.0);
-        let (high, open) = ((eye.y / self.radius).max(0.0), self.exposure * seen.adapt);
+        let open = self.exposure * seen.adapt;
         let up = dot3(eye.up, h.heavens.sun);
         let (mut widest, lit) = (0f64, between(FREE, LIT[0], smooth(CORONA_FROM, 1.0, h.eclipsed)));
         // (From close: out of any air, and once a sun is wide in the view.)
@@ -694,7 +701,8 @@ impl Sky {
             // (As wide as it is drawn: the one hole seen from its world, far wider than what its light comes from.)
             let dead = if look.kind == DEAD { clear * dead_shown(radius) } else { 0.0 };
             let drawn = if dead > 0.0 { radius.max(DEAD_WIDE) } else { radius * look.wide };
-            let left = sun_left(self.air_now(), high, self.seen_up(sine, radius, high));
+            let there = asin(sine.clamp(-1.0, 1.0));
+            let left = self.comes(there, radius.max(1e-5), eye.y).1;
             let (reaches, whole) = (lum(each(|c| left[c] * steady[c])), lum(steady).max(1e-30));
             // (Through the glass.)
             // (A hole's disc always, or its line is lost in its own glare.)
@@ -705,8 +713,8 @@ impl Sky {
             let low = smooth(LOW[0], LOW[1], reaches / whole);
             let middle = open * reaches / (PI * drawn * drawn).max(1e-12);
             // (Among a hole's disc's own light it is held to what is round the eye, not to its mean: its middle, many times as bright, was one white.)
-            let there = if look.kind == HOLE_DISC && k == 0 { look.bright_at(self.out_from(h) / (h.heavens.sun_radius * h.heavens.sun_far)) } else { 1.0 };
-            let most = between(HELD[0], HELD[1], low) * between(1.0, CLOSE_HELD, near) / there;
+            let held_at = if look.kind == HOLE_DISC && k == 0 { look.bright_at(self.out_from(h) / (h.heavens.sun_radius * h.heavens.sun_far)) } else { 1.0 };
+            let most = between(HELD[0], HELD[1], low) * between(1.0, CLOSE_HELD, near) / held_at;
             let glass = if wide > 0.0 && middle > most { between(1.0, most / middle, wide) } else { 1.0 };
             // (And less over the hole that is seen from its world, whose middle is black: it was grey.)
             let veiled = if look.kind == HOLE {
@@ -731,7 +739,9 @@ impl Sky {
             } else {
                 let arches = face.corona.map_or(0.0, |c| (6.0 + 8.0 * c.round).round());
                 // (Begun again every three hours of play, no later: past that the card's numbers are too coarse for what moves by it to go smoothly.)
-                [(h.time * EARTH_PACE / BOILS).rem_euclid(512.0), arches, near, 0.0].map(|v| v as f32)
+                // (The last: hidden by a moon, not by the world's own edge, which is no hole in its glare.)
+                let edge = self.edge(eye.y)[1];
+                [(h.time * EARTH_PACE / BOILS).rem_euclid(512.0), arches, near, smooth(edge + radius, edge + 3.0 * radius, there)].map(|v| v as f32)
             };
             s.pace = f.pace(h.time);
             s.disc = four(each(|c| glass * whole * tone[c] / f.flares[c]), if radius > 0.0 { f.many as f64 } else { 0.0 });
