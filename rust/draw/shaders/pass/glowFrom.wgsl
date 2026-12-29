@@ -29,7 +29,7 @@ fn besideSuns_(uv: vec2f) -> vec2f {
 }
 // So many times as bright as it is there on the whole, and between these, times the eye's white: a rim all as bright glows whole, the sliver of a sun, a thousand times that,
 // hardly (a small box of light stood under it).
-const SLIVER_ = vec3f(4.0, 4.0, 40.0);
+const SLIVER_ = vec3f(6.0, 4.0, 400.0);
 
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
