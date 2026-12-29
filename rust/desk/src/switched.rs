@@ -42,8 +42,7 @@ impl Flown {
                 Ask::By(k, by) => s.level(k, s.set.levels[k] + STEP * f64::from(by)),
                 Ask::To(k, to) => s.level(k, to),
                 Ask::Turned(k) => s.turned(k),
-                Ask::Door(0) => aboard.ramp(&p.flying.ship),
-                Ask::Door(_) => aboard.door(),
+                Ask::Door(k) => aboard.sends(k, &p.flying.ship),
             }
         }
         if p.switches.set != was {
@@ -80,8 +79,8 @@ impl Flown {
     pub(crate) fn deck_now(&self, p: &Piloting) -> Now {
         let (b, plan) = (&p.flying.ship, &p.flying.ship.craft.spec().plan);
         let of = |f: &dyn Fn(&Boarding) -> [[f64; 2]; 2]| self.boarding.as_ref().map_or([[0.0; 2]; 2], f);
-        let ([hatch, door], waits) = (of(&|g| g.goes()), self.boarding.as_ref().is_some_and(|g| g.waits()));
-        let way = |[at, to]: [f64; 2], waits: bool| Door { at, to: to > 0.5, waits };
+        let ([hatch, door], waits) = (of(&|g| g.goes()), self.boarding.as_ref().and_then(|g| g.waiting()));
+        let way = |[at, to]: [f64; 2], k: usize| Door { at, to: to > 0.5, waits: waits == Some(k), empties: self.boarding.as_ref().map_or([false; _], |g| g.empties(k)) };
         let lit: Lit = self.boarding.as_ref().map_or([0.0; _], |g| times(g.lamps()[0], p.switches.levels()));
         let (seats, sat) = (b.craft.seats(), self.boarding.as_ref().and_then(|g| g.sitting.as_ref()).map_or(0, |s| s.place));
         let you = seats.get(sat).or(seats.first()).map_or([0.0; 2], |s| [s.hips[0], s.hips[2]]);
@@ -93,10 +92,11 @@ impl Flown {
             engine: b.on,
             head: self.torch.head && self.power.on,
             aloft: !b.touching,
-            doors: [way(hatch, waits), way(door, false)],
+            doors: [way(hatch, 0), way(door, 1)],
             warns: self.boarding.as_ref().and_then(|g| g.warns()),
             gear: self.boarding.as_ref().and_then(|g| g.gear_goes()),
             you,
+            airs: self.boarding.as_ref().map_or_else(Default::default, |g| g.airs),
         }
     }
 }

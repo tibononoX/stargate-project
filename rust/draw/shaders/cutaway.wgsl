@@ -15,6 +15,8 @@ struct Cut {
   wall: vec4f,
   // Its headlight's strip: where along the ship, half as wide.
   head: vec4f,
+  // How much too thin the air of each of its rooms is, the one fore of that wall, then the one aft; so many stripes a metre say so.
+  airs: vec4f,
   // Its doors, the one between its rooms then its hatch: whether it waits to be asked again, how far open, whether it is in hand.
   doors: array<vec4f, 2>,
   // Its lamps: where, how bright; their colours, how soon they fall off.
