@@ -1,4 +1,4 @@
-//! uses: bound, shafts, smoothing, suns_told, made/blocks
+//! uses: bound, shafts, squeeze, smoothing, suns_told, made/blocks
 
 // What is scattered in the eye round what is brighter than the screen can show (draw/src/glow.rs), its first picture, a quarter as wide: of each pixel's light, what the
 // screen gives none of. (What a screen does show, the player's own eye scatters.) x less the eye's curve of it, 1 - e^-x, near enough: x * x / (2 + x).
@@ -24,13 +24,26 @@ fn besideSuns_(uv: vec2f) -> f32 {
 fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let size = vec2i(textureDimensions(u_smoothed));
   let first = 4 * vec2i(at.xy);
-  if (any(first >= size)) { return vec4f(0.0, 0.0, 0.0, 1.0); }
-  var sum = vec3f(0.0);
+  let beyond = any(first >= size);
+  let uv = (vec2f(min(first, size - 1)) + 2.0) / vec2f(size);
+  var all: array<vec3f, 16>;
+  var light = vec3f(0.0);
+  var stops = 0.0;
   for (var k = 0; k < 16; k++) {
     let p = min(first + vec2i(k & 3, k >> 2u), size - 1);
     var x = unevened(textureLoad(u_smoothed, p, 0).rgb);
     if (fr.u_seaWaves.w > 0.0) { x = throughWater(x, deep(p, size - 1), 2.0 * (vec2f(p) + 0.5) / vec2f(size) - 1.0); }
+    all[k] = x;
+    light += x / 16.0;
+    stops += stops_(x) / 16.0;
+  }
+  // (Beside the glow's colours, how bright it is there: what the squeeze goes by, here as the last frame left it. What is squeezed glows as it is shown.)
+  if (beyond) { return vec4f(0.0, 0.0, 0.0, stops); }
+  let squeezed = squeeze_(light, uv);
+  var sum = vec3f(0.0);
+  for (var k = 0; k < 16; k++) {
+    let x = squeezed * all[k];
     sum += x * x / (2.0 + x);
   }
-  return vec4f(sum / 16.0 * besideSuns_((vec2f(first) + 2.0) / vec2f(size)), 1.0);
+  return vec4f(sum / 16.0 * besideSuns_(uv), stops);
 }

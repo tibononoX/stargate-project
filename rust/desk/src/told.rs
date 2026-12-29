@@ -27,6 +27,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --new-light       said no more, taken still: the game's own light since 2026-12-25 (docs/rust-plan/15-the-new-light)
   --creepers=0.6    how much of its creeping plant a gate wears, 0 to 1, whatever its world drew; 0.6,7: as world 7 has it
   --glow=1          how much of the glow round what is brighter than the screen can show: 0, none; F2 in the window turns it off or on
+  --squeeze=1       how much the brightest parts of a view are brought down toward the rest: 0, not; F2 again
   --new-suns        said no more, taken still: the game's own suns since 2026-12-25 (docs/rust-plan/19-the-suns)
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
@@ -108,6 +109,8 @@ pub struct Told {
     /// How edges are smoothed; none: over several frames.
     pub edges: Option<Edges>,
     pub quality: Option<Level>,
+    /// `--squeeze`: how much the range of light is squeezed with it (none: as the game has it, 1; F2).
+    pub squeeze: Option<f64>,
     /// `--glow`: how much of the glow round what is brighter than the screen can show is laid with it (none: the eye's own, 1; F2).
     pub glow: Option<f64>,
     /// `--creepers`: how much of its creeping plant a gate wears (0 to 1), whatever its world's own draw, and the seed its habit is drawn from (its world's); none: its own.
@@ -284,6 +287,7 @@ impl Told {
                 "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
                 "--quality" => t.quality = Some(Level::ALL.into_iter().find(|l| l.name().eq_ignore_ascii_case(value)).ok_or_else(wrong)?),
                 "--creepers" => t.creepers = Some(crate::creepers::told(value).ok_or_else(wrong)?),
+                "--squeeze" => t.squeeze = Some(value.parse().ok().filter(|v| (0.0..=2.0).contains(v)).ok_or_else(wrong)?),
                 "--glow" => t.glow = Some(value.parse().ok().filter(|v| (0.0..=10.0).contains(v)).ok_or_else(wrong)?),
                 "--fault" => t.fault = Some(value.into()),
                 "--from-report" => {

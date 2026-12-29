@@ -1,4 +1,4 @@
-//! uses: bound, shafts, suns, smoothing, made/blocks, made/globe
+//! uses: bound, shafts, squeeze, suns, smoothing, made/blocks, made/globe
 
 // The one pass that gives the scene's light to the screen (docs/rust-plan/15-the-new-light, rust/docs/systems/the-light-shown.md): the sea it
 // is seen through, the sun in the eye, the eye's curve and the screen's encoding, then the noise that keeps soft skies from bands. (The night's
@@ -15,6 +15,7 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let size = vec2f(textureDimensions(u_smoothed));
   var x = unevened(textureLoad(u_smoothed, p, 0).rgb);
   if (fr.u_seaWaves.w > 0.0) { x = throughWater(x, deep(p, vec2i(size) - 1), 2.0 * at.xy / size - 1.0); }
+  x *= squeeze_(x, at.xy / size);
   // (What is scattered in the eye lies over all it sees: each colour of it lifts its own, as the eye's curve has it, and lowers none. Summed with the rest before that
   // curve, which keeps a bright light's hue, a red sun's glare took the green out of the sky before it went white: a pink ring round a pale disc.)
   // (White is what its suns light, for an eye that has lived there an hour: part of the way, suns.wgsl.)

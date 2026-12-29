@@ -36,9 +36,9 @@ enum State {
 }
 
 pub struct SunSeen {
-    /// How much of each disc was seen when last read, 0 to 1; those asked for since.
+    /// How much of each disc was seen when last read, 0 to 1; how many of its points were in the window when last asked for, none where it was not.
     pub seen: [f64; SUNS],
-    asked: [bool; SUNS],
+    asked: [usize; SUNS],
     set: wgpu::QuerySet,
     /// The same as the browser has it, which our library does not give a pass (`counted.js`).
     #[cfg(target_arch = "wasm32")]
@@ -62,7 +62,7 @@ impl SunSeen {
         let set = device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("sun seen"), ty: wgpu::QueryType::Occlusion, count: ALL as u32 });
         SunSeen {
             seen: [1.0; SUNS],
-            asked: [false; SUNS],
+            asked: [0; SUNS],
             #[cfg(target_arch = "wasm32")]
             its: counted::caught(),
             set,
@@ -80,8 +80,9 @@ impl SunSeen {
             return;
         }
         let way = |s: [f32; 4]| [0, 1, 2].map(|k| f64::from(s[k]));
-        self.asked = suns.map(|s| s[3] > 0.0 && in_window(see, way(s)));
-        if self.asked == [false; SUNS] {
+        // (Those over the window's edge are drawn nowhere: a disc cut by it was told half hidden in an open sky, and stayed so once out of it.)
+        self.asked = suns.map(|s| if s[3] > 0.0 && in_window(see, way(s)) { spots_of(way(s), f64::from(s[3])).iter().filter(|w| in_window(see, **w)).count() } else { 0 });
+        if self.asked == [0; SUNS] {
             return;
         }
         let spots = suns.map(|s| spots_of(way(s), f64::from(s[3])).map(|w| [w[0] as f32, w[1] as f32, w[2] as f32, 0.0]));
@@ -143,8 +144,8 @@ impl SunSeen {
         self.read.unmap();
         self.state = State::Idle;
         let passed = passed?;
-        for (s, seen) in self.seen.iter_mut().enumerate().filter(|(s, _)| self.asked[*s]) {
-            *seen = passed[s] as f64 / POINTS as f64;
+        for (s, seen) in self.seen.iter_mut().enumerate().filter(|(s, _)| self.asked[*s] > 0) {
+            *seen = (passed[s] as f64 / self.asked[s] as f64).min(1.0);
         }
         Some(self.seen)
     }

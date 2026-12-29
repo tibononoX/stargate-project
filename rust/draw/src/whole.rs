@@ -173,7 +173,7 @@ impl Scene {
         let (rays, glare) = if self.hidden.no_sun_in_the_eye() { ([0.0; 3], none) } else { (m.shafts, glare) };
         let (mut b, laid) = crate::shafts::told(&m.see, m.sun, rays, glare, self.pictures.size);
         b.pool = if self.hidden.hides("sheet") { 0.0 } else { self.horizon.middle };
-        b.glows = self.aside.glow.as_mut().map_or(0.0, |g| g.told(&m.see, self.pictures.size[1]));
+        (b.glows, b.squeeze) = self.aside.glow.as_mut().map_or((0.0, 0.0), |g| (g.told(&m.see, self.pictures.size[1]), g.much.squeeze as f32));
         if let Some(into) = self.data.buffers.get("shafts") {
             queue.write_buffer(into, 0, bytemuck::bytes_of(&b));
         }

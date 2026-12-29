@@ -4,6 +4,7 @@
 //! Pictures of it, each half as wide as the one before (Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", 2014): each spreads it
 //! about twice as wide, and is laid as much as the law scatters at that width (`shares`); the smallest over the next, up to the first, which the last pass lays.
 //! The suns are left out: their glare is worked out from what they are (`shafts.rs`).
+//! In the fourth of each, how bright the view is there: what the range of light is squeezed by (`squeeze.wgsl`).
 use crate::bound::{What, made};
 use crate::data::Data;
 use crate::groups::{Groups, Source};
@@ -18,6 +19,8 @@ pub const LAID: wgpu::BlendState = {
 };
 const NAME: &str = "u_glow";
 const FROM: &str = "u_glowFrom";
+/// Its sizes from the second on, for how bright they are, in their fourth (`squeeze.wgsl`), and how many.
+const BROAD: (&str, u32) = ("u_broad", 3);
 /// How many pictures, the first a quarter as wide as the window.
 const SIZES: usize = 6;
 const FIRST: u32 = 4;
@@ -39,6 +42,18 @@ fn shares(pixel: f64) -> [f64; SIZES] {
     core::array::from_fn(|k| within(wide(k as f64 + 0.5)) - if k > 0 { within(wide(k as f64 - 0.5)) } else { 0.0 })
 }
 
+/// How much of the glow is laid, how much the range of light is squeezed: 1, as the eye has it, as the game has it; 0, none.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Much {
+    pub glow: f64,
+    pub squeeze: f64,
+}
+impl Default for Much {
+    fn default() -> Much {
+        Much { glow: 1.0, squeeze: 1.0 }
+    }
+}
+
 pub struct Glow {
     views: [wgpu::TextureView; SIZES],
     /// Each size's read by what is made of it.
@@ -46,12 +61,11 @@ pub struct Glow {
     up: Vec<wgpu::BindGroup>,
     /// How much of each is laid (`shares`), as the eye was last told.
     laid: [f64; SIZES],
-    /// How much of it all: 1, the eye's own; 0, none.
-    pub much: f64,
+    pub much: Much,
 }
 impl Glow {
     /// Its pictures for a window so large, the first given to the last pass.
-    pub fn new(device: &wgpu::Device, programs: &Programs, data: &mut Data, much: f64, window: [u32; 2]) -> Result<Glow, String> {
+    pub fn new(device: &wgpu::Device, programs: &Programs, data: &mut Data, much: Much, window: [u32; 2]) -> Result<Glow, String> {
         // (No smaller than what halves so many times.)
         let [width, height] = window.map(|v| v.div_ceil(FIRST).max(1 << (SIZES - 1)));
         let t = device.create_texture(&wgpu::TextureDescriptor {
@@ -67,6 +81,8 @@ impl Glow {
         });
         let views = core::array::from_fn(|k| t.create_view(&wgpu::TextureViewDescriptor { base_mip_level: k as u32, mip_level_count: Some(1), ..Default::default() }));
         data.pictures.insert(NAME.into(), views[0].clone());
+        let broad = wgpu::TextureViewDescriptor { base_mip_level: 1, mip_level_count: Some(BROAD.1), ..Default::default() };
+        data.pictures.insert(BROAD.0.into(), t.create_view(&broad));
         let read = |name: &'static str| {
             let own = made::PROGRAMS.iter().find(|p| p.name == name).ok_or("no glow")?.own;
             debug_assert!(own.iter().all(|b| b.what != What::Draw));
@@ -78,24 +94,27 @@ impl Glow {
     /// The window seen so (`see`, column after column), so many pixels high: how much of the first picture the last pass lays.
     pub fn told(&mut self, see: &[f32; 16], high: u32) -> f32 {
         let per_rad = 0.5 * [1, 5, 9].map(|k| f64::from(see[k]).powi(2)).iter().sum::<f64>().sqrt();
-        self.laid = shares((1.0 / (per_rad * f64::from(high.max(1))).max(1e-9)).to_degrees()).map(|s| s * self.much);
+        self.laid = shares((1.0 / (per_rad * f64::from(high.max(1))).max(1e-9)).to_degrees()).map(|s| s * self.much.glow);
         self.laid[0] as f32
     }
     /// Drawn for this frame, once its edges are smoothed; its passes timed as one. (None till its programs are there: it is then laid as it was begun, dark.)
     pub fn draw(&self, encoder: &mut wgpu::CommandEncoder, programs: &Programs, groups: &Groups, times: Option<&mut Times>) {
         let of = |name| programs.get(name, None).and_then(|m| if let Made::Draws(p) = m { Some(p) } else { None });
         let (Some(from), Some(down), Some(up), Some((own, _))) = (of("glowFrom"), of("glowDown"), of("glowUp"), groups.own.get("glowFrom")) else { return };
-        if self.laid[0] <= 0.0 {
-            return;
-        }
-        let last = 2 * (SIZES - 1);
+        // (No glow: how bright the view is alone, where that is asked.)
+        let last = match self.laid[0] > 0.0 {
+            true => 2 * (SIZES - 1),
+            false if self.much.squeeze > 0.0 => BROAD.1 as usize,
+            false => return,
+        };
+        let full = 2 * (SIZES - 1);
         let marks = times.map(|t| t.several("glow"));
         for k in 0..=last {
             // (Down, each of the one before; then up, each laid over the one before.)
             let (program, group, into, by) = match k {
                 0 => (from, own, 0, None),
                 k if k < SIZES => (down, &self.down[k - 1], k, None),
-                k => (up, &self.up[last + 1 - k], last - k, Some(self.laid[last + 1 - k] / self.laid[last - k])),
+                k => (up, &self.up[full + 1 - k], full - k, Some(self.laid[full + 1 - k] / self.laid[full - k])),
             };
             let load = if by.is_some() { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) };
             let colours = [Some(wgpu::RenderPassColorAttachment { view: &self.views[into], depth_slice: None, resolve_target: None, ops: wgpu::Operations { load, store: wgpu::StoreOp::Store } })];

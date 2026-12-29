@@ -18,6 +18,8 @@ struct Shafts {
   // Each sun's glare in the eye, as the frame told it (`glareAt`: the first the sun's, held to how much of it is seen; the other suns' after); 1 where any is.
   glare: vec4f,
   suns: array<vec4f, 2>,
+  // How much the range of light is squeezed (squeeze.wgsl): 1, as the game has it; 0: not.
+  squeeze: f32,
 }
 @group(3) @binding(46) var<uniform> shafts: Shafts;
 // Its light spread toward it, at a quarter of the size (pass/rays.wgsl).
