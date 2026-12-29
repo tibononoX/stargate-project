@@ -71,13 +71,14 @@ fn row(ui: &mut Ui, name: &str, top: bool, inside: impl FnOnce(&mut Ui)) {
 /// A row's name in its column, what it is in the next.
 fn laid(ui: &mut Ui, (name, w, top): (&str, f32, bool), inside: impl FnOnce(&mut Ui)) {
     let layout = Layout::left_to_right(if top { Align::Min } else { Align::Center });
-    // (As high as its name from the start: what is beside it is level with it.)
     ui.allocate_ui_with_layout(vec2(w, 1.7 * look::UNIT), layout, |ui| {
         ui.allocate_ui_with_layout(vec2(w * NAME, 1.7 * look::UNIT), Layout::left_to_right(Align::Center), |ui| {
             ui.set_width(w * NAME - 0.4 * look::UNIT);
             ui.add(egui::Label::new(RichText::new(name).font(look::read(0.9)).color(look::SECOND)).wrap());
         });
-        ui.allocate_ui_with_layout(vec2(ui.available_width(), 0.0), Layout::top_down(Align::Min), |ui| {
+        // (One line of it is level with its name: as high, its middle on the same line; more of them begin at the top.)
+        let (high, beside) = if top { (0.0, Layout::top_down(Align::Min)) } else { (1.7 * look::UNIT, Layout::left_to_right(Align::Center)) };
+        ui.allocate_ui_with_layout(vec2(ui.available_width(), high), beside, |ui| {
             ui.set_width(ui.available_width());
             inside(ui);
         });

@@ -21,7 +21,7 @@ A tool of the Ascended Editor (the owner, 2026-12-27: "Have @[Tool - Ascended Ed
 
 **Door**: in the editor, Windows › Tools › Spaceship editor, and "Spaceship" over the View. In the crate: `ascended::tools::ships` (`Ships`, `Ships::look`), `ascended::ships` (`Page`, `title`, `eye_of`, `from_its_eye`), `ascended::ships::sheet` (`sheet`, `speeds_up`, `Row`, `Told`, `plain`), `ascended::ships::flown` (`goes`, `Goes`, `Flying`), `ascended::ships::over` (`Drawn`), `ascended::ships::heard` (`Heard`: `unplayed`, `begins`, `set`, `set_all`, `save`, `frame`, `beat`, `hearing`; `Plays`, `PARTS`, `does`, `told`, `voiced`), `ascended::ships::bars` (`Bar`, `FLIGHT`, `OUTSIDE`, `NONE`), `ascended::ships::tried` (`Tried`: `begins`, `of`, `saved_of`, `set`, `set_all`, `save`, `boards`, `frame`), `ascended::saved::{write_ship, write_numbers}`, `Views::ship_heard`, `ship_page` and `ship_tried`, `Views::want_ship`, `Views::over_ship`, `Orbit::seen` (a place near by as the eye last put sees it), `families::rows::{pair, heads}` (two figures of a thing side by side), `families::rows::{moved, Moves}` (a number's row whose figure, clicked, puts it back).
 
-Door sum: `907b0b1b`
+Door sum: `f3725b42`
 
 ## In and out
 

@@ -156,8 +156,8 @@ impl Bar {
     }
     /// The figure at such a place of its bar, on its step; at its far end, one its ship has no end for has none again (`own`: the ship's own).
     pub fn at(&self, share: f64, own: f64) -> f64 {
-        // (A bar pushed to its far end gives a hair less than the whole of it.)
-        let ([low, high], t) = (self.ends, if share > 0.998 { 1.0 } else { share.max(0.0) });
+        // (Pushed to its far end, a bar gives a little less than the whole of it: its last pixels are all of them its end.)
+        let ([low, high], t) = (self.ends, if share > 0.985 { 1.0 } else { share.max(0.0) });
         if t >= 1.0 && !own.is_finite() {
             return own;
         }
