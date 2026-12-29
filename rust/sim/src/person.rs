@@ -5,7 +5,7 @@ pub mod feet;
 pub mod footing;
 pub mod holds;
 pub mod motion;
-pub(crate) mod over;
+pub mod over;
 pub mod recorded;
 pub mod style;
 pub mod told;

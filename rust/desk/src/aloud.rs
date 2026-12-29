@@ -130,9 +130,13 @@ fn mixes(clips: &Arc<Clips>, back: bool) -> impl FnOnce(Ears) -> (Mixes, Ends) +
         (Box::new(next), (tx, came))
     }
 }
-/// Today's recordings (`web/src/assets/sounds`) and the real sounds (`sound/recordings`), read; one that cannot be is said and left out.
+/// Today's recordings (`web/src/assets/sounds`) and the real sounds (`sound/recordings`), read, or both as they came with the game; one that cannot be
+/// is said and left out.
 pub fn recordings(rust: &Path) -> Clips {
-    let (clips, wrong) = Clips::read_all(&[&rust.join("../web/src/assets/sounds"), &rust.join("sound/recordings")]);
+    let (clips, wrong) = match crate::away::beside("sounds") {
+        Some(all) => Clips::read(&all),
+        None => Clips::read_all(&[&rust.join("../web/src/assets/sounds"), &rust.join("sound/recordings")]),
+    };
     for w in wrong {
         println!("sound: {w}");
     }

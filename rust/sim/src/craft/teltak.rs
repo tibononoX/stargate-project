@@ -8,7 +8,7 @@ use forms::teltak::hatch::doorway;
 use forms::teltak::moves::{COME, DOOR, GEAR, HATCH, HOOD, WINGS, goes};
 use forms::teltak::room::{AFT, BEHIND, FLOOR, UP};
 use forms::teltak::shape::{GROUND, SCALE, pane_in, placed};
-use forms::teltak::solid::{floor_in, room_at, sill, solid_of, used};
+use forms::teltak::solid::{floor_in, mouth, room_at, sill, solid_of, used};
 use forms::teltak::{hood, lit, panel};
 
 use super::plan::{Group, Lamp, Mark, Tint, Way};
@@ -147,6 +147,8 @@ pub static SPEC: Spec = Spec {
         room: room_at,
         sill,
         used,
+        mouth,
+        seat: &SEAT_SIDE,
         panels: panel::spots,
         seen,
         doors: [Door { name: "hatch", time: HATCH, says: ["Open the hatch", "Shut the hatch"] }, Door { name: "hold door", time: DOOR, says: ["Open the door", "Shut the door"] }],
@@ -261,6 +263,8 @@ const fn hung(mut balls: [V3; 8], by: f64) -> [V3; 8] {
     (balls[6][1], balls[7][1]) = (by, by);
     balls
 }
+/// A pilot's seat from its side (`forms::teltak::cockpit`), its back leaning aft, m.
+const SEAT_SIDE: [[f64; 2]; 9] = [[-0.30, 0.07], [0.30, 0.07], [0.37, 0.42], [0.37, 0.62], [-0.21, 0.62], [-0.36, 1.61], [-0.62, 1.61], [-0.43, 0.42], [-0.30, 0.42]];
 fn seat(name: &'static str, side: f64) -> Place {
     let [x, fl, z] = placed([side * SEAT[0], UP, SEAT[1]]);
     Place {

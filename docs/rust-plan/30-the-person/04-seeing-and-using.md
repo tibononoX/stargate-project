@@ -50,18 +50,17 @@ The owner's rules: in first person F acts on what one looks at, with no camera o
 | **From how far** | 2.5 m at most, as beside the DHD today [C: `BESIDE`]; a thing may say less |
 | **What F does to it now** | Two or three words from a short list of verbs ("Open", "Close", "Sit", "Take", "Press", "Dial"), or nothing: then it is not told, not lit, and F does nothing (the owner's rule) |
 | **How** | F pressed; F held so long (what cannot be undone: leaving a seat is held today [C]); or F held for the cursor (a dial, a screen). What can harm asks twice, as the ramp does in flight [C] |
-| **Where the hand goes** | A place on it, which hand, the hand's shape (a finger out, flat, a grip of so wide); none for what is too far |
 | **What happens** | One event to the rules, as today's `GateEvent` and `ShipPart` [C]. It is the event that other players are sent ([part 6](06-the-parts.md)) |
 
 **What one sees before acting**:
 
 - The corner's hint, as today: the key, then the verb and the thing.
-- **The thing itself, lit a little along its edge** while F would do something to it. No word in the view's middle, no ring drawn over the world: the owner keeps the middle for what happens.
+- **A thin line round a door or a seat** (them alone, since 2026-12-29) while F would do something to it (the owner, 2026-12-29: "more discreet, just an outline, and toggleable in the interface settings"). No word in the view's middle, no ring drawn over the world: the owner keeps the middle for what happens.
 - From behind him the look is the camera's, through the view's middle, and counts from his head on, so that nothing behind his back is used.
 
-**What his body does**: his head turns to it as it is looked at; on F his hand goes to its place and comes back (0.25 s there, as long back [G]), the event sent as the hand arrives. Too far for his arm, he leans; farther, nothing is offered.
+**What his body does**: nothing; what F does happens at once. His hand going to the thing was built and taken out (the owner, 2026-12-29: "remove the hands animation to reach out to things completely").
 
-**To add a thing to use**: where the thing is made, one entry (its shape, its verbs, its hand's place); in the rules, what its event does. No camera, no hint, no key to write.
+**To add a thing to use**: where the thing is made, one entry (its shape, its verbs); in the rules, what its event does. No camera, no hint, no key to write.
 
 ## The corner and the bar
 

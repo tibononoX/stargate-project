@@ -3,7 +3,8 @@
 //! two (`flies_from`); up from the seat, standing where one sat.
 use forms::jumper::told::Parked;
 use sim::beat::{Asked, LEAVE, RAMP, USE};
-use sim::seated::{SIT, Stood, flies_from, pilot_of, seat_of, stood_up};
+use sim::foot::turn_to;
+use sim::seated::{SIT, Stood, eased, flies_from, pilot_of, seat_of, stood_up};
 use sim::ship::STANDS;
 use sim::used::{Entry, Event};
 use world::moment::At;
@@ -18,7 +19,29 @@ pub(crate) fn looks(at: &At, chart: &world::moment::Chart, r: f64) -> ([f64; 3],
     ([x, at.y, z], [-at.yaw.sin() * at.pitch.cos(), -at.pitch.sin(), -at.yaw.cos() * at.pitch.cos()])
 }
 
+/// The view so much of the way (`k`) from one place and its turn (round, up, over) to another, the body it is of gone `turns` round meanwhile: round the same way as that; `aside`: how far
+/// his head is off the straight way there.
+fn with_him((at, turn): ([f64; 3], [f64; 3]), (to, turned): ([f64; 3], [f64; 3]), k: f64, turns: f64, aside: [f64; 3]) -> ([f64; 3], [f64; 3]) {
+    let mix = |a: f64, b: f64| a + (b - a) * k;
+    let round = turns + turn_to(turns, turned[0] - turn[0]);
+    ([0, 1, 2].map(|i| mix(at[i], to[i]) + aside[i]), [turn[0] + round * k, mix(turn[1], turned[1]), mix(turn[2], turned[2])])
+}
+
 impl crate::flown::Flown {
+    /// As he is set down into a seat, the view goes down with him, from where it was to the seat's own (`head`: his head turned there) (the owner, 2026-12-29: "When getting in a seat,
+    /// camera should follow the body that moves in it instead of instantly teleporting AFTER the body moved").
+    pub(crate) fn sits_down(&mut self, head: [f64; 2]) {
+        let (chart, r) = (&self.over.under.chart, self.over.radius());
+        let (Some(ship), Some(from), Some(s)) = (&self.ship, self.walking.drawn, self.boarding.as_ref().and_then(|b| b.sitting.as_ref())) else { return };
+        let to = ship.eye_from(chart, r, head, (s.place, s.eye));
+        let k = eased(s.t);
+        let now = self.walking.person.as_ref().and_then(|p| p.own_head(sim::bob::EYES));
+        let aside = s.heads.zip(now).map_or([0.0; 3], |([a, b], h)| self.walking.way([0, 1, 2].map(|i| h[i] - a[i] - (b[i] - a[i]) * k)));
+        let told = |at: &At| (looks(at, chart, r).0, [at.yaw, at.pitch, at.roll]);
+        let ([x, y, z], [yaw, pitch, roll]) = with_him(told(&from), told(&to), k, turn_to(s.from.at.facing, s.seat.at.facing), aside);
+        let at = At { up: chart.way([x, z], r), y, yaw, pitch, roll };
+        (self.at, self.walking.drawn) = (at, Some(at));
+    }
     /// Whom one plays from now on, once read: where the other stood, or sat; one's eyes as high as theirs are.
     pub(crate) fn person_comes(&mut self) {
         let Some(higher) = self.walking.comes() else { return };
@@ -87,6 +110,7 @@ impl crate::flown::Flown {
         if self.ship.is_some() && self.boarding.as_ref().is_none_or(|b| b.craft() != craft) {
             self.boarding = self.berths.inside(craft);
         }
+        self.outlined(dt);
         // (What the use key is for, as one looked when it was pressed: the ship's done here, any other kept for the gate and its DHD, `stands.rs`.)
         let presses = a.does & USE != 0 && self.walks && !self.seated;
         let ships = presses.then(|| self.to_use()).flatten().and_then(|e| if let Event::Ship(part) = e.event { Some(part) } else { None });
@@ -105,6 +129,10 @@ impl crate::flown::Flown {
         // (Its desks lit for who is in a seat it is flown from, from as he sits down in it.)
         let pilot_seat = boarding.sitting.as_ref().map_or(self.seated, |s| flies_from(craft, s.place));
         boarding.beats(&b, &Who { feet, flies: pilot_seat, set: ship.switches.set, out }, &mut ground, dt);
+        // (Being set down into it: then its pilot.)
+        if let Some(s) = boarding.sitting.as_mut().filter(|_| !self.seated) {
+            s.t += dt / SIT;
+        }
         // (Who sits in it: set down so far, in the seat where it is now.)
         // (Once set down, posed again only as the seat moves: a beat of sitting still asks for no memory.)
         if let Some(s) = &mut boarding.sitting
@@ -114,17 +142,23 @@ impl crate::flown::Flown {
             let own = self.walking.aboard(&parked_of(&b)).own;
             let Some(p) = &mut self.walking.person else { return true };
             let seat = seat_of(&craft.seats()[s.place], &own, STANDS, p.size(), [0.0; 2]);
+            // (Posed as he stood and as he will sit, before the first beat of it: his eyes as he sits, kept in its own frame, are what the view goes down to, and what it is from there as
+            // it flies, as today's; in a craft whose view was settled otherwise, as he looks down at himself.)
+            if s.eye.is_none() {
+                let mut head = |t: f64| {
+                    p.sat(&s.from, &seat, t);
+                    p.own_head(sim::bob::EYES)
+                };
+                s.heads = head(0.0).zip(head(1.0)).map(|(a, b)| [a, b]);
+                s.eye = s.heads.map(|[_, h]| forms::jumper::told::into_ship(&own, h, false));
+                s.t = s.t.min(1.0);
+            }
             if seat != s.seat || s.t < 2.0 {
                 s.seat = seat;
                 p.sat(&s.from, &s.seat, s.t.min(1.0));
                 if s.t >= 1.0 {
                     s.t = 2.0;
                 }
-            }
-            // (Set down, his eyes as he sits kept in its own frame: the view from the seat is from them as it flies, as today's; in a craft whose view was settled otherwise, as
-            // he looks down at himself.)
-            if s.t >= 1.0 && s.eye.is_none() {
-                s.eye = p.own_head(sim::bob::EYES).map(|h| forms::jumper::told::into_ship(&own, h, false));
             }
         }
         if self.seated {
@@ -144,9 +178,7 @@ impl crate::flown::Flown {
             }
             return true;
         }
-        // (Being set down into it: then its pilot.)
-        if let Some(s) = &mut boarding.sitting {
-            s.t += dt / SIT;
+        if let Some(s) = &boarding.sitting {
             if s.t >= 1.0 {
                 self.seated = true;
             }
@@ -164,8 +196,63 @@ impl crate::flown::Flown {
             let own = self.walking.aboard(&parked_of(&b)).own;
             let seat = seat_of(&craft.seats()[k], &own, STANDS, 1.0, [0.0; 2]);
             let from = self.walking.stood_at().unwrap_or(Stood { at: seat.at, hold: seat.hold, feet: seat.feet });
-            boarding.sitting = Some(Sitting { t: 0.0, from, seat, place: k, eye: None });
+            boarding.sitting = Some(Sitting { t: 0.0, from, seat, place: k, eye: None, heads: None });
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::walking::Walking;
+    use base::sums::length;
+    use sim::beat::BEAT;
+    use sim::craft::Craft;
+    use sim::foot::{Ground, Mover};
+    use sim::person::holds::Figure;
+    use sim::seated::eyes_of;
+
+    /// Down into any seat of either ship, from before it or behind it: the view starts where it was and ends where the seat's is, never leaps, stays by his head all the way, and turns as he does.
+    #[test]
+    fn the_view_goes_down_with_him() {
+        let less = |a: [f64; 3], b: [f64; 3]| [0, 1, 2].map(|i| a[i] - b[i]);
+        let own = Parked { at: [0.0; 3], turn: sim::ship::matrix_of([1.0, 0.0, 0.0, 0.0]) };
+        let mut w = Walking::of(Figure::Man);
+        let p = w.person.as_mut().expect("him");
+        for craft in [Craft::Jumper, Craft::Teltak] {
+            for (n, place) in craft.seats().iter().enumerate() {
+                for off in [0.0, 1.5, 3.1] {
+                    let seat = seat_of(place, &own, STANDS, p.size(), [0.0; 2]);
+                    let [x, y, z] = stood_up(place, &own, STANDS, place.floor);
+                    let ground = Ground { earth: &|_, _| y, solids: &[], blocks: &[] };
+                    let m = Mover::standing([x, y, z], seat.at.facing + off);
+                    p.drive(&m);
+                    p.walk(&m, &ground, BEAT);
+                    let from = p.standing(forms::person::pose::Spot { x, y, z, facing: m.facing }).expect("stood");
+                    let mut head = |t: f64| {
+                        p.sat(&from, &seat, t);
+                        p.own_head(sim::bob::EYES).expect("his head")
+                    };
+                    let (a, b) = (head(0.0), head(1.0));
+                    let pi = core::f64::consts::PI;
+                    let start = ([a[0], a[1] + 0.05, a[2]], [m.facing + pi, -0.6, 0.0]);
+                    let end = (forms::jumper::told::out_of_ship(&own, eyes_of(craft, n)), [seat.at.facing + pi, 0.0, 0.0]);
+                    let turns = turn_to(m.facing, seat.at.facing);
+                    let far = length(less(start.0, a)).max(length(less(end.0, b)));
+                    let (beats, mut was) = ((SIT / BEAT).ceil() as usize, start);
+                    for i in 0..=beats {
+                        let t = (i as f64 * BEAT / SIT).min(1.0);
+                        let (k, h) = (eased(t), head(t));
+                        let now = with_him(start, end, k, turns, [0, 1, 2].map(|i| h[i] - a[i] - (b[i] - a[i]) * k));
+                        assert!(length(less(now.0, h)) < far + 1e-9, "{craft:?} {n}: {:.2} m from his head, {far:.2} at its ends", length(less(now.0, h)));
+                        assert!(length(less(now.0, was.0)) < 0.12 && (now.1[0] - was.1[0]).abs() < 0.2, "{craft:?} {n}: it leaps, {now:?} after {was:?}");
+                        assert!((now.1[0] - pi - m.facing - turns * k).abs() < 1e-9, "{craft:?} {n}: it turns as he does");
+                        was = now;
+                    }
+                    assert!(length(less(was.0, end.0)) < 1e-9 && turn_to(was.1[0], end.1[0]).abs() < 1e-9, "{craft:?} {n}: at the seat's own view");
+                }
+            }
+        }
     }
 }

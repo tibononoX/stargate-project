@@ -174,12 +174,13 @@ pub struct Walker {
     /// Room the next beat of him works in (`springs::dressed`): with it, his skin, swings and cues refilled, a beat asks for no memory.
     pub room: Room,
 }
-/// Who walks: their model, their recordings (none: by the gait worked out here), from how fast they jog.
+/// Who walks: their model, their recordings (none: by the gait worked out here), from how fast they jog; whether they are seen through their own eyes.
 #[derive(Clone, Copy)]
 pub struct Who<'a> {
     pub model: &'a Model,
     pub motion: Option<&'a Motion>,
     pub jogs: Jogs,
+    pub own_eyes: bool,
 }
 
 /// Him with what his legs do, for the rules (`foot::moved`): it is his feet that move him (today's `driven`).
