@@ -4894,6 +4894,7 @@ fn marked(col: vec3f, kind: f32, gap: f32, fine: f32) -> vec3f {
     return col * (1.0 - 0.8 * fine * smoothstep(0.024, 0.01, gap)) * (1.0 + 0.14 * fine * smoothstep(0.024, 0.034, gap) * smoothstep(0.058, 0.034, gap));
   }
   if (kind > 1.5) {
+    rubsAt_(gap);
     return col * (1.0 + 0.2 * mix(0.4, 1.0, fine) * smoothstep(0.028, 0.004, gap));
   }
   if (kind > 0.5) {
@@ -4967,6 +4968,7 @@ fn patina_ship(col_in: vec3f) -> vec3f {
 // A plate's edge so far in from it (m): its paint_ship rubbed off in a thin pale line, here more, there hardly, and thinner a little way in.
 fn rubbed(paint_ship: vec3f, in_: f32) -> vec3f {
   let px: f32 = pixel();
+  rubsAt_(in_);
   let much: f32 = mix(0.5, vn3_ship(v_at * 5.0), 0.4);
   let fine: f32 = mix(0.5, vn3_ship(v_at * 45.0), 0.4);
   let wide: f32 = mix(0.0015, 0.006, much * much) * (0.6 + 0.8 * fine);
