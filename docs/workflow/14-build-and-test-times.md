@@ -88,7 +88,7 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
      A fault of it found by `world` worlds, and mended: shares nobody came to filled the jobs' line, and jobs were refused (`a_job_s_loops_leave_room_for_other_jobs`).
   4. **`world` worlds**: the same sixty worlds, their squares checked side by side (`meet`). 166 s beside other jobs, from 312.
      A trip to Chulak, before and now, timed alone: 60 frames a second before and after it, as many frames over 100 ms (ten, nine). `desk` trip failed by its clock beside other jobs, with this and without it: what its ride waits for is told now, its limit 45 s from 20.
-  - Next:  `forms` cacti and `world` saved_families, whose time is their own sums, not openings.
+  - Next: `forms` cacti and `world` saved_families, whose time is their own sums, not openings.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 

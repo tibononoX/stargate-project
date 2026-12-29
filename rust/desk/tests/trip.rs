@@ -16,6 +16,20 @@ use sim::beat::Asked;
 use sim::passing::STEPS_OUT;
 use world::worlds::Which;
 
+/// What a world still waits for before all it shows is in.
+fn waits(f: &Flown) -> Vec<&'static str> {
+    f.waited().into_iter().filter(|w| w.0).map(|w| w.1).collect()
+}
+/// A frame of the ride: how long it took, ms; which; its parts over 8 ms.
+type Frame = (f64, i32, Vec<(&'static str, f64)>);
+/// Put in order, the slowest last, and those told.
+fn slowest(frames: &mut [Frame]) {
+    frames.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for f in frames.iter().rev().take(8) {
+        println!("frame {}: {:.1} ms, its parts over 8 ms: {:.1?}", f.1, f.0, f.2);
+    }
+}
+
 /// The view as it is drawn now, put in a file of that name for whoever asks (TRIP_SHOTS, the folder it goes to).
 fn seen(card: &Card, scene: &mut Scene, name: &str) -> Vec<u8> {
     let mut encoder = card.device.create_command_encoder(&Default::default());
@@ -85,12 +99,8 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
         // (From when it may end to when it does, in seconds: the jobs that make what is there take as many whatever the frames take.)
         let now = std::time::Instant::now();
         (let_go, ended) = (if f.trip.holds { now } else { let_go }, if f.trip.going() { now } else { ended });
-        // (What it still waits for from then on, and since when: told if it ends late.)
-        if !f.trip.holds && f.trip.going() {
-            let waits: Vec<&str> = f.waited().into_iter().filter(|w| w.0).map(|w| w.1).collect();
-            if lately.last().is_none_or(|l: &(f64, Vec<&str>)| l.1 != waits) {
-                lately.push((now.saturating_duration_since(let_go).as_secs_f64(), waits));
-            }
+        if !f.trip.holds && f.trip.going() && lately.last().is_none_or(|l: &(f64, Vec<&str>)| l.1 != waits(&f)) {
+            lately.push((now.saturating_duration_since(let_go).as_secs_f64(), waits(&f)));
         }
         if f.trip.going() {
             std::thread::sleep(std::time::Duration::from_millis(2));
@@ -107,14 +117,9 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     let after = ended.saturating_duration_since(let_go).as_secs_f64();
     // (Its far trees' tiles are made on the jobs' threads: 5 to 22 s of it beside other sessions' work, the same code, 2026-12-29.)
     assert!(going > 1200 && after < 45.0, "it ended once let go of, not before: {going} frames, {after:.1} s after; it waited for {lately:.1?}");
-    println!("ended {after:.1} s after let go of; it waited for {lately:.1?}");
-    let waits: Vec<&str> = f.waited().into_iter().filter(|w| w.0).map(|w| w.1).collect();
-    assert!(waits.is_empty(), "all of it in as one comes out: {waits:?}");
-    frames.sort_by(|a, b| a.0.total_cmp(&b.0));
-    for f in frames.iter().rev().take(8) {
-        println!("frame {}: {:.1} ms, its parts over 8 ms: {:.1?}", f.1, f.0, f.2);
-    }
-    println!("there in {:.1} s; gone over to at frame {arrived:?} of {going}; a frame of the ride {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most", began.elapsed().as_secs_f64(), frames[frames.len() / 2].0, frames[frames.len() * 99 / 100].0, frames[frames.len() - 1].0);
+    assert!(waits(&f).is_empty(), "all of it in as one comes out: {:?}", waits(&f));
+    slowest(&mut frames);
+    println!("there in {:.1} s, {after:.1} after let go of ({lately:.1?}); gone over to at frame {arrived:?} of {going}; a frame of the ride {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most", began.elapsed().as_secs_f64(), frames[frames.len() / 2].0, frames[frames.len() * 99 / 100].0, frames[frames.len() - 1].0);
     let arrived = white(&seen(&card, &mut scene, "there-0"));
     assert!(arrived > 0.99, "all white as one arrives: {arrived:.3}");
     // (One's back to it: the view as the arrival left it.)
