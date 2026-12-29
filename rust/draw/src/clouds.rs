@@ -17,8 +17,8 @@ const SHAPES: &str = "u_cloudShapes";
 /// How many points a face of its map has: from high up its cover is read over some 60 km, coarser than the least of these.
 const SIDE: u32 = 256;
 
-/// What its pass is told: how much of the clouds is seen (0 to 1); how thick they are, times the Earth's; how high the tops of the low, the middle, the high and the
-/// towers stand, m; where in the shapes this world's begin, and how much of what the map says its air has the water for.
+/// What its pass is told: how much of the clouds is seen (0 to 1); how thick they are, times the Earth's; how high the flat sheet they are drawn on stands, m, and how
+/// much of their shade is laid; how high the tops of the low, the middle, the high and the towers stand, m; where in the shapes this world's begin, and how high the eye is, m.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
@@ -111,7 +111,7 @@ impl Scene {
         let Some(map) = &mut self.clouds.map else { return false };
         map.beat(queue, encoder, of, at, 1);
         let whole = map.whole() && ready;
-        self.clouds.shown = whole && block.much > 0.0;
+        self.clouds.shown = whole && (block.much > 0.0 || block.rests[1] > 0.0);
         if let Some(b) = self.data.buffers.get(BLOCK).filter(|_| self.clouds.shown) {
             queue.write_buffer(b, 0, bytemuck::bytes_of(block));
         }

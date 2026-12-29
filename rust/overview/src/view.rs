@@ -292,7 +292,7 @@ pub struct Read<'a> {
     pub names: Names,
 }
 #[derive(Default)]
-pub struct Names(RefCell<BTreeMap<String, String>>);
+pub struct Names(pub(crate) RefCell<BTreeMap<String, String>>);
 
 /// The session known by a short name: the one that calls itself so in the turns, else its title's, else that of the folder its turns are asked from, else the only one whose title begins so.
 fn named<'a>(r: &Read<'a>, name: &str) -> Option<&'a Session> {
@@ -346,6 +346,10 @@ fn turned(r: &Read, who: &str) -> String {
         return "You".into();
     }
     if named(r, who).is_some_and(|s| !s.called.is_empty() && s.called != who) { first_large(&bare(who).replace('-', " ")) } else { called(r, who) }
+}
+/// The sessions that ask for turns, by their short names, as they are named everywhere here.
+pub fn titles(r: &Read) -> BTreeMap<String, String> {
+    r.turns.names.iter().chain(r.turns.next.iter().map(|t| &t.who)).map(|who| (who.clone(), turned(r, who))).collect()
 }
 /// Whether a session's title is of a kind, by the tag it begins with.
 fn is_of(title: &str, tag: &str) -> bool {

@@ -4,16 +4,22 @@ Part of [sessions side by side](../WORKFLOW.md).
 
 The owner, 2026-12-29: "I have a laptop I could use, it's less powerful than this computer but do you think we could set it up on a network and use its power as a 4th slot?", "you can set up the laptop as a 4th slot".
 
-**For you, nothing changes.** Ask for your tests as always, in a turn; where the job is one plain call of the tests' script, it may be done there, and what it says, what it keeps and how it ends are the same:
+**For you, nothing changes.** Ask for your tests as always, in a turn; where all that is heavy in the job is tests, or a search with no window, it may be done there, and what it says, what it keeps and how it ends are the same:
 
     node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=tests --for="..." -- node F:/devWeb/stargate-react/scripts/rustTests.mjs sim desk:lib world:rivers
+    node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=tests --for="..." -- bash <a script of yours: several calls of it, or the two below>
+    cargo test --profile live -p world --test mere -- --nocapture          cargo run --profile live -p world --example gates_to_test -- 4 300
 
-- **What goes there**: a job that is that one call and nothing else, but for `cd`, `tail`, `grep` and the like round it (`goes`, `scripts/laptop.mjs`), of the crates that need nothing of this computer but their
-  checkout: `ascended`, `base`, `cache`, `desk`, `draw`, `forms`, `packet`, `rules`, `sim`, `sound`, `ui`, `world`. Not `overview` and `tools` (git), `frames` (videos), a timing, answers kept anew (`STARGATE_KEEP`).
-  Called by the main folder's script, as above: a checkout's own from before 2026-12-29 does not know the laptop, and is run here.
-  **So keep your tests a job of their own**, apart from a build or pictures: that is what makes it eligible, and it was asked already ([part 15](15-tests-not-run-twice.md)).
-  Of a day's jobs, 59 could go there, and 224 more, sixteen hours, but for a script of their own round the tests: a turn that asks for such a one of over 5 min is told so (`hidden`).
-- **Two at once** (the owner, the same day: "you can give it a 2nd slot, the laptop"): never two of one checkout, which has one folder there, and nothing beside a job with the desk's `memory` (6 of its 16 GB).
+- **What goes there** (`goes`, `scripts/laptop.mjs`): calls of the tests' script, `cargo test -p`, and `cargo run -p ... --example` or `--bin` of a crate that opens no window (`RUNS`: `base`, `forms`, `packet`, `rules`, `sim`, `world`).
+  A script may say more round them: its own functions and loops, what git tells (`show`, `log`), `grep`, `cut`, `cp`, the docs' check. Of the crates that need nothing of this computer but their
+  checkout: `ascended`, `base`, `cache`, `desk`, `draw`, `forms`, `packet`, `rules`, `sim`, `sound`, `tools`, `ui`, `world`; not `overview` (git), `frames` (videos).
+- **What keeps a job here**: the desk's `jumper`, whole `desk` too (its flight to a moon does not fit in the card's 4 GB, even alone: 2026-12-29), a build whose program is wanted here, the game, pictures, a timing, clippy, any `.exe` by its name, Python, answers kept anew (`STARGATE_KEEP`), another script of Node's, a folder of this computer among cargo's words.
+  So **a search is asked for by `cargo run`**, not by `cargo build` and its `.exe`; and a tests' script called is the main folder's: a checkout's own from before 2026-12-29 does not know the laptop.
+- **How a script's own cargo gets there** (`scripts/laptopCargo.mjs`): the script runs here, and finds a stand-in where it looks for `cargo`: the checkout as it is at that moment is sent, the run is done there, its words and its end come back, and so does
+  what it wrote in the checkout (up to 50 MB; never over a file changed here meanwhile, nor what git leaves out, but for `out/`). Cut off, all of the job is done again here, from its beginning.
+- **Two at once** (the owner, the same day: "you can give it a 2nd slot, the laptop"): never two of one checkout, which has one folder there, and nothing beside a job with the desk's `memory` (6 of its 16 GB) or `opening` (it fills
+  the card's 4 GB: it failed twice on 2026-12-29 beside another that draws, never alone), nor beside a merge's `long` tests or a search, which take all the threads (the owner: "Even if it means taking both slots like a timing would?", "Yes, all three").
+  One that takes both for over 15 min lets the short ones that wait go first, but where the owner put it first.
   Beside another each asks for half of its threads.
 - **When**: as soon as a place is free there and it answers, the first in line of those that may go: it is looked at before the turns here, so that these are left to the rest; busy, they run here as ever, none waits for it (the
   owner, the same day: "testing jobs should get to the laptop in priority", "they can still run on the desktop, but will prefer the laptop if a slot gets free"). It takes no place here: beside three jobs, a timing or the owner's own game too. Paused, nothing starts there either;
@@ -24,7 +30,7 @@ The owner, 2026-12-29: "I have a laptop I could use, it's less powerful than thi
 - **What it is at** is on its card, there and here: what is sent, how much of it, the libraries it fetches, then what it builds and tests. Nothing comes back but what is said: what it built stays there.
 - **It goes away in the middle** (asleep, off, the Wi-Fi): within a minute the job is back in line here with the place it had. What had passed is kept, and not run again. It is written in `laptop-back.jsonl`, for the overview's list of what finished: no turn that
   failed, and no guess goes by it. The first (2026-12-29): the desk's `opening`, its card's 4 GB full.
-- **Its graphics card is another** (an RTX 3050 beside the RTX 4060 Ti here): a test of `ascended`, `desk` or `draw` that fails there is run again here before it counts.
+- **What fails there is run again here before it counts**: its graphics card is another (an RTX 3050 beside the RTX 4060 Ti here), and it is slower (a test of the land's with a time of its own ran out of it, 2026-12-29).
 - **Its figures say nothing of this computer**: what it did is marked (`away`) and left out of the estimates of builds, of what a job takes, and of the places used.
 
 ## How it is set up
@@ -33,7 +39,8 @@ The laptop has a user of its own for this, `stargate`, with no rights but its fo
 repository: `{ config, host, address, folder }`. Without that file there is no such place; `laptop-off.json` beside it is the owner's switch, in their overview: never write it.
 In the laptop's own `turns`, written by its overview alone: `laptop-off.json`, its pause (the owner, 2026-12-29: "a button to accept or reject jobs from the laptop interface itself"); `mode.json`, how much of its
 processor the jobs may take ("add the same "Slower, Slow, Normal" modes on the laptop too"): half, and one job at a time; three quarters; all. In both overviews a place that can take nothing has its padlock and why. What runs is held to it at once, by the `turnCap.ps1` of the turns here;
-`overview-open.json`, written every four seconds while it is open: older than 15 s, it is closed; `desktop-called.json`, written there at each call from here: older than 90 s with no job, its header says "Not connected". All asked by ssh (`there.mjs open`), every 15 s by the overview here, every 10 s by a turn that waits.
+`overview-open.json`, written every four seconds while it is open: older than 15 s, it is closed; `desktop-called.json`, written there at each call from here: older than 90 s, its header says "Not connected"; `desktop-says.json`, the jobs spoken of in those calls, every 20 s while one runs:
+one not spoken of for three minutes is stopped (a power cut here, 2026-12-29: two went on for nobody, their results lost). `names.json`, here, the sessions' titles, by the overview: its cards there say the same as here. All asked by ssh (`there.mjs open`), every 15 s by the overview here, every 10 s by a turn that waits.
 
 | There, in its folder | |
 |---|---|

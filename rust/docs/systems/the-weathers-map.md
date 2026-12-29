@@ -27,12 +27,12 @@ In: a `Placed`, its `Made` weather, the hours since the epoch, the way to the ey
 | 1 | middle cover, how heaped; high cover, how streaked |
 | 2 | towers, their anvils, how hard it rains (the root of mm/h / 100), what falls (0 rain, 1/3 snow) |
 | 3 | the wind aloft, east and north (km/h, 0.5 + v / 320); at the ground, east and north (0.5 + 2v / 320) |
-| 4 | -, -, warmth at the ground ((°C + 80) / 160), - |
+| 4 | the wind that combs the clouds: the drift and the turn round each low, east and north (m/s, 0.5 + v / 100); warmth at the ground ((°C + 80) / 160); - |
 | 5 | in 16 bits: how thick its low and middle column is, its high one |
 
 ## How it is built
 
-- **Nothing of it is in the game yet**, nor its programs: `Programs` leaves out all named `weather_`, and only a `WeatherMap` asks for them. Off, it costs nothing.
+- **Its programs are its own**: `Programs` leaves out all named `weather_`, and only a `WeatherMap` asks for them. With the weather off, it costs nothing.
 - An hour's half is made when that hour comes near: the systems worked out once by the processor and told as a block, then a face a beat, each half size from the
   one before, in a list copied to the pictures. As an hour ends its half is made anew for the next but one, while the other stands alone (`tell`): two halves are enough.
 - Its climate's grounds (`Grounds`: land, warmth, dryness, each layer's share, how often and how hard it rains) are a cube of the map's own cells in three layers, turned once a day of the weather's.
@@ -61,4 +61,4 @@ On the processor, an hour's systems: 0.43 ms, whatever the moment. 143 MB at 512
 
 ## State
 
-Works, by its tests, on its own: no pass reads it yet (weather 4 will).
+Works, by its tests, and in the game: [the clouds from high up](clouds-from-high-up.md) read it. The ground does not yet (weather 3b).
