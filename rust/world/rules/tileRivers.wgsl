@@ -178,7 +178,20 @@ fn pastIt_(k: i32, d: vec3f, box: f32) -> vec2f {
   return vec2f(-1.0, 1.0);
 }
 
-fn rise(x: f32, floor_: f32, side: f32, up: f32) -> f32 {
+// The same in a glacier's trough: from its floor's edge up a parabola so wide, then as steep as its side (map/ice.rs `over_floor`).
+fn riseIn(x: f32, floor_: f32, side: f32, up: f32, trough: f32) -> f32 {
+  let y: f32 = abs(x) - floor_;
+  let whole_: f32 = 0.5 * side * trough;
+  let top: f32 = select(sqrt(2.0 * trough * up / side), 0.5 * trough + up / side, up > whole_);
+  let t: f32 = clamp(y, 0.0, top);
+  let u: f32 = min(t, trough);
+  let v: f32 = max(0.0, t - trough);
+  let g: f32 = side * u * (u / trough) * u / 6.0 + v * (whole_ + 0.5 * side * v) + up * max(0.0, y - top);
+  return select(g, -g, x < 0.0);
+}
+
+fn rise(x: f32, floor_: f32, side: f32, up: f32, trough: f32) -> f32 {
+  if (trough > 0.0) { return riseIn(x, floor_, side, up, trough); }
   let y: f32 = abs(x);
   let top: f32 = floor_ + up / side;
   let g: f32 = select(select((up * up) / (2.0 * side) + up * (y - top), (side * (y - floor_) * (y - floor_)) / 2.0, y <= top), 0.0, y <= floor_);
@@ -192,6 +205,7 @@ fn valleys(list: vec2i, d: vec3f, box: f32, h: f32) {
     let p0: vec4f = listed(at);
     let p1: vec4f = listed(at + 1);
     let p2: vec4f = listed(at + 2);
+    let trough: f32 = listed(at + 4).w;
     // (A world's own land's over a cell and a half, a fold that runs slantwise over the cells stood in teeth; and a wide floor's foot over more than half
     // of it, its bed left flat: its two edges ran on as straight lines.)
     let half_: f32 = select(0.5 * box, max(0.75 * box, 0.6 * p2.y), tile_.meant > 0);
@@ -201,7 +215,7 @@ fn valleys(list: vec2i, d: vec3f, box: f32, h: f32) {
     let ab: vec3f = p1.xyz - p0.xyz;
     let len2: f32 = dot(ab, ab);
     let halfLen: f32 = sqrt(len2) / 2.0;
-    let reach: f32 = (min(p2.z, max((h - min(p0.w, p1.w)) / p2.x + p2.y, p2.y + box)) + half_) / R + halfLen;
+    let reach: f32 = (min(p2.z, max((h - min(p0.w, p1.w)) / p2.x + p2.y + 0.5 * trough, p2.y + box)) + half_) / R + halfLen;
     let md: vec3f = d - (p0.xyz + p1.xyz) / 2.0;
     if (dot(md, md) > reach * reach) {
       continue;
@@ -219,7 +233,7 @@ fn valleys(list: vec2i, d: vec3f, box: f32, h: f32) {
     // (A world's own land: as steep as told and no steeper, its ridge where the next stream's side comes up; past where any is known, up to its summits.)
     let ours: bool = tile_.meant > 0;
     let side: f32 = select(max(p2.x, up / max(1.0, p2.z - p2.y)), p2.x, ours);
-    var low: f32 = bed + (rise(off + half_, p2.y, side, up) - rise(off - half_, p2.y, side, up)) / (2.0 * half_);
+    var low: f32 = bed + (rise(off + half_, p2.y, side, up, trough) - rise(off - half_, p2.y, side, up, trough)) / (2.0 * half_);
     if (ours) { low += max(0.0, h - low) * smooth_(0.8 * p2.z, p2.z, off); }
     if (low < v_low) {
       v_low = low;
@@ -235,7 +249,7 @@ fn valleys(list: vec2i, d: vec3f, box: f32, h: f32) {
       v_phase = select(0.0, p3.y + (2.0 * PI * (1.0 - t) * 2.0 * halfLen * R) / (20.0 * p2.w), (i32(p3.x) & 64) != 0);
       v_side = select(1.0, -1.0, dot(ov, cross(p0.xyz, ab)) < 0.0);
       v_stepHigh = p3.w;
-      v_slope = side;
+      v_slope = select(side, side * clamp((off - p2.y) / max(trough, 1.0), 0.2, 1.0), trough > 0.0);
     }
   }
 }
