@@ -27,6 +27,10 @@ export function stopped(dir, purpose, tested) {
 /** Has this program, and all that it starts, the open copies `kept` too, held to the mode's share of the processor (scripts/turnCap.ps1). Without it the turn goes on, not held. */
 export async function holds(dir, timing, { kept = [], ticket = '', purpose, tested } = {}) {
   if (process.platform !== 'win32') return;
+  // (Nor is one left that was written as the turn was ending already, with nothing more to run: another program is given its number one day, and would read there that it hung.)
+  const none = () => rmSync(path.join(dir, `${process.pid}.stopped`), { force: true });
+  none();
+  process.on('exit', none);
   // (By `start`, on its own: it outlives the turn by a moment, to let go of what does too, where Node ends what it started itself.)
   const child = spawn('cmd', ['/d', '/c', 'start', '/b', 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(kept.length ? ['-Also', kept.join(',')] : ['-Ticket', ticket, '-Still', String(Math.ceil(STILL_MS / 1000)), '-Long', String(Math.ceil(longest(purpose, tested) / 1000))])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
   const held = await new Promise((done) => {
