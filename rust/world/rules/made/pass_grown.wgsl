@@ -388,6 +388,7 @@ fn main_() {
     let up: vec2f = vec2f(dot(n3, d), dot(n, d));
     let steep: vec2f = sqrt(max(vec2f(0.0), 1.0 - up * up)) / up;
     // (A salt flat's rim, its glasswort's alone among what is small: nearWater.ts RIM.)
+    let bushes_: bool = kind_ == 0 && low_ < 0;
     var t8_: i32;
     if (low_ >= 0) {
       t8_ = herbOf_(bushWet_(low_, top), top);
@@ -407,7 +408,14 @@ fn main_() {
     } else {
       t9_ = keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top, sr.x, rock, wets, near_, clump_);
     }
-    if (f32(h2 >> 16u) / 65536.0 >= t9_) {
+    var chance_: f32 = f32(h2 >> 16u) / 65536.0;
+    if (chance_ >= t9_ && bushes_) {
+      // (Its bush does not stand there: what had its place before may.)
+      chance_ = (chance_ - t9_) / (1.0 - t9_);
+      kind_ = afterBush_(kind_, top, f32((h3 >> 8u) & 255u) / 256.0);
+      t9_ = keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top, sr.x, rock, wets, near_, clump_);
+    }
+    if (chance_ >= t9_) {
       return;
     }
     if (low_ == 37) {
