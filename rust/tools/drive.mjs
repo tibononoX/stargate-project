@@ -2,10 +2,11 @@
 //   node tools/drive.mjs <folder> --open=<its .exe> [its options]     opened, driven from that folder; back once its world is in (in a turn, which it keeps until it is closed)
 //   ... --do=<file>     and these orders done in it, a line each: read before it is opened (a line wrong: said, and nothing opened), closed after, whatever goes wrong
 //   node tools/drive.mjs <folder> 'click "Page"' 'wait settled' screen     an order each, done in turn; none: a line each from the standard input
+//   ... --whole     all that each order said, with how long it took, in the place of the short answer (it is in answer.txt either way)
 //   ... --most=600     how long its answer is waited for, s (110 if none: under the two minutes a command is given; 900 with --do); after it, it goes on by itself (with --do: closed)
-// It ends with 0: all done; 1: one could not be done, those after it left; 2: no copy is driven from there; 3: still at it.
+// It ends with 0: all done; 1: one could not be done, those that hung on it left; 2: no copy is driven from there; 3: still at it.
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -28,8 +29,8 @@ export function asked(args) {
   if (list !== undefined && !open) throw new Error('--do=<file> goes with --open=<its .exe>; to a copy already open: drive.mjs <folder> < <file>');
   const most = Number(rest.find((a) => a.startsWith('--most='))?.slice(7) ?? (list ? DOES : MOST));
   if (!(most > 0)) throw new Error('--most=<seconds>');
-  const left = rest.filter((a) => !/^--(open|most|do)=/.test(a));
-  return { folder: path.resolve(folder), open, list, most, orders: open ? [] : left, options: open ? left : [] };
+  const left = rest.filter((a) => !/^--(open|most|do)=|^--whole$/.test(a));
+  return { folder: path.resolve(folder), open, list, most, whole: rest.includes('--whole'), orders: open ? [] : left, options: open ? left : [] };
 }
 /** Whose it is, from its `ready`: the program's number, none if nothing there runs. */
 export function driven(folder, runs = alive) {
@@ -74,19 +75,23 @@ export const ended = (answer) => (answer.startsWith('done') ? 0 : 1);
 
 let sends = 0;
 /** Its orders written whole, then its answer waited for, as long as it runs. (Files are taken by their names' order: the one sent first, first.) */
-export async function sent(folder, orders, { most = MOST, runs = alive } = {}) {
+export async function sent(folder, orders, { most = MOST, runs = alive, whole = false } = {}) {
   const pid = driven(folder, runs);
   if (!pid) return { code: 2, answer: `no program is driven from ${folder}${alone(folder)}: --open=<its .exe> opens one\n` };
   const name = path.join(folder, `${Date.now()}-${String(sends++ % 1e6).padStart(6, '0')}-${process.pid}`);
   writeFileSync(`${name}.new`, `${orders.join('\n')}\n`);
   renameSync(`${name}.new`, `${name}.orders`);
+  const began = Date.now() - 50;
   const until = Date.now() + most * 1000;
   while (!existsSync(`${name}.answer`)) {
     if (!runs(pid, folder)) return { code: 2, answer: `it is shut, or it fell${alone(folder)}: ${path.join(folder, 'log.txt')}\n` };
     if (Date.now() > until) return { code: 3, answer: `still at it after ${most} s; its answer will be ${name}.answer\n` };
     await wait(20);
   }
-  const answer = readFileSync(`${name}.answer`, 'utf8');
+  let answer = readFileSync(`${name}.answer`, 'utf8');
+  // (Written before the short one: this list's, unless none of it was done.)
+  const all = path.join(folder, 'answer.txt');
+  if (whole && existsSync(all) && statSync(all).mtimeMs >= began) answer = readFileSync(all, 'utf8');
   for (const end of ['taken', 'answer']) rmSync(`${name}.${end}`, { force: true });
   for (let k = 0; orders.at(-1)?.trim() === 'close' && runs(pid, folder) && k < 400; k++) await wait(25);
   return { code: ended(answer), answer };
@@ -123,9 +128,9 @@ export function cleared(folder) {
 /** A list as it is given to a copy opened for it: begun once its world is in, its end the copy's. */
 export const whole = (list) => ['wait settled', ...list.filter((l) => l.trim() !== 'close'), 'close'];
 /** That list done, and the copy closed whatever became of it: after `most` s a `close` alone, which goes before what is in hand; still there: ended (`ends`). */
-export async function done(folder, list, { most = DOES, closes = CLOSES, runs = alive, ends = () => {} } = {}) {
+export async function done(folder, list, { most = DOES, closes = CLOSES, runs = alive, ends = () => {}, whole: all = false } = {}) {
   const pid = driven(folder, runs);
-  let { code, answer } = await sent(folder, whole(list), { most, runs });
+  let { code, answer } = await sent(folder, whole(list), { most, runs, whole: all });
   if (code === 3) {
     const left = /answer will be (.+\.answer)$/m.exec(answer)?.[1];
     await sent(folder, ['close'], { most: closes, runs });
@@ -139,7 +144,7 @@ export async function done(folder, list, { most = DOES, closes = CLOSES, runs = 
   return { code, answer };
 }
 
-async function opened(folder, exe, options, most, file) {
+async function opened(folder, exe, options, most, { list: file, whole }) {
   const list = file && readFileSync(file, 'utf8').split(/\r?\n/);
   if (file) {
     // (An older build knows no such option, and says something else: its list is read as it is given.)
@@ -170,14 +175,14 @@ async function opened(folder, exe, options, most, file) {
   if (over !== null) return { code: 1, answer: `${over}\n${readFileSync(prints, 'utf8').split('\n').slice(-12).join('\n')}` };
   child.unref();
   turn.copyOpened?.(child.pid, undefined, exe); // (Told to the turns: another session's timing waits until it is closed.)
-  const { code, answer } = list ? await done(folder, list, { most, ends: () => child.kill() }) : await sent(folder, [`wait settled ${most}`], { most });
+  const { code, answer } = list ? await done(folder, list, { most, whole, ends: () => child.kill() }) : await sent(folder, [`wait settled ${most}`], { most });
   return { code, answer: `${list ? 'was open' : 'open'}, process ${child.pid}, driven from ${folder}; what it prints: ${prints}\n${answer}` };
 }
 
 async function main() {
   const a = asked(process.argv.slice(2));
   const orders = a.open || a.orders.length ? a.orders : readFileSync(0, 'utf8').split(/\r?\n/);
-  const { code, answer } = a.open ? await opened(a.folder, a.open, a.options, a.most, a.list) : await sent(a.folder, orders, a);
+  const { code, answer } = a.open ? await opened(a.folder, a.open, a.options, a.most, a) : await sent(a.folder, orders, a);
   process.stdout.write(answer);
   const now = a.open || orders.at(-1)?.trim() === 'close' ? [] : tickets();
   if (now.some((t) => t.play)) console.log(`the owner ${now.some((t) => t.play && t.started) ? 'is playing' : 'waits to play'}: shut this copy now ('close')`);

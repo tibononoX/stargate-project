@@ -17,6 +17,7 @@ use crate::resume::named;
 use looked::{Marking, Room, There, looked, read};
 
 mod asked;
+pub mod destined;
 mod looked;
 
 /// In `rust/`, beside `settings.json`; out of git.
@@ -55,6 +56,8 @@ pub struct OwnPlaces {
     /// The world, the store and the eye's place `near` was found for; how far the farthest of it was (a unit ball's), where there are more.
     found: Option<(Which, u32, V3, f64)>,
     pub near: Vec<Near>,
+    /// The way to where one goes, as it is now.
+    pub going: destined::Destined,
     /// Room made once, so that a frame asks for none: those found, those there were; that world's name in the store.
     room: (Vec<(f32, u64)>, Vec<Near>, Vec<(f64, usize)>),
     body: String,
@@ -83,6 +86,7 @@ impl Default for OwnPlaces {
             foreign: false,
             found: None,
             near: Vec::with_capacity(NEAR),
+            going: destined::Destined::default(),
             room: (Vec::with_capacity(NEAR), Vec::with_capacity(NEAR), Vec::with_capacity(NEAR)),
             body: String::new(),
             mapped: false,

@@ -65,6 +65,8 @@ pub struct FromOutside {
 pub struct Spec {
     /// Its name as it is said ("the Tel'tak"), and as it is kept in a file.
     pub name: &'static str,
+    /// What the show's ship has that the game's has not, or not yet: what, and what of it (the Spaceship editor's sheet).
+    pub known: &'static [(&'static str, &'static str)],
     pub key: &'static str,
     pub hud: Hud,
     /// Its name on a display, where it stands among other things; how high it is over what it stands on, m.

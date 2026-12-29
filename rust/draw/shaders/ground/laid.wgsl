@@ -76,10 +76,14 @@ struct Piece_ {
   which: i32,
   sheet: i32,
   shade: f32,
+  // Its cell's chance, 0 to 1: there where fewer than the cells' share have a lower one; how high its top comes over its foot, m. (`settled_`.)
+  luck: f32,
+  its: f32,
 }
-// `by`: the place it is read for, in the grid's metres; none where that is further from its middle than `reach` of its width.
+// `by`: the place it is read for, in the grid's metres; none where that is further from its middle than `reach` of its width. As it stands in the thick of a group: whether
+// it is there, and how far it sinks, is `settled_`'s to say. (Apart, for the groups are the dearest thing asked of a stone, and most are not seen where they are read.)
 fn pieceIn_(cell: vec2i, k: i32, much: Much_, deep: f32, by: vec2f, reach: f32) -> Piece_ {
-  var o: Piece_ = Piece_(false, vec2f(0.0), 1.0, 0.0, -1.0, 0.0, 0, 0, 0.0);
+  var o: Piece_ = Piece_(false, vec2f(0.0), 1.0, 0.0, -1.0, 0.0, 0, 0, 0.0, 0.0, 0.0);
   let even: f32 = much.even[k];
   let gathers: f32 = much.gathers[k];
   let c: vec2u = vec2u(cell + 1048576);
@@ -96,18 +100,10 @@ fn pieceIn_(cell: vec2i, k: i32, much: Much_, deep: f32, by: vec2f, reach: f32) 
   if (length(by - o.mid) > reach * o.wide) {
     return o;
   }
-  // (In groups, by the rule the solid stones go by, bare ground between.)
-  var chance: f32 = even;
-  if (gathers > 0.0) {
-    let many: vec2f = gathered_(onWhere_(onSpun_(-onTurned_(k)) * o.mid)).many;
-    chance += gathers * select(many.x, 0.5 * (many.x + many.y), k == 0);
-  }
-  if (one.x >= chance) {
-    return o;
-  }
   let own: u32 = gMixed(vec3u(c, u32(331 + k)));
   let more: vec2f = onTwo_(gMixed(vec3u(c, u32(341 + k))));
   o.there = true;
+  o.luck = one.x;
   o.turn = 6.28318530718 * f32(own & 0xfffu) / 4096.0;
   o.which = i32((own >> 12u) & 15u);
   // (How worn it is changes from place to place: where it would change sheet it is sunk away, or it was cut across, half of each.)
@@ -118,12 +114,28 @@ fn pieceIn_(cell: vec2i, k: i32, much: Much_, deep: f32, by: vec2f, reach: f32) 
   // (Most sit on it, some sunk to their shoulders, one in twenty all but under. By a spread that left most of them low, a fifth of their outlines was seen,
   // measured on six stones and four soils: a stony field had next to none.)
   let its: f32 = o.tall * much.rise;
-  o.stand = min(ON_TOP_ - 0.12 * o.tall, 0.9 * its) * mix(-0.05, 1.0, pow(more.y, 0.45)) - deep - its * (1.0 - smoothstep(0.0, 1.0, (chance - one.x) / max(much.soft * chance, 1e-6)))
+  o.its = its;
+  o.stand = min(ON_TOP_ - 0.12 * o.tall, 0.9 * its) * mix(-0.05, 1.0, pow(more.y, 0.45)) - deep
     - 1.2 * its * (1.0 - smoothstep(0.0, 0.03, abs(own_ - much.worn)));
   return o;
 }
+// The same as its place has it: in groups, by the rule the solid stones go by, bare ground between; sunk where it is one of the last there.
+fn settled_(o_in: Piece_, k: i32, much: Much_) -> Piece_ {
+  var o: Piece_ = o_in;
+  if (!o.there) {
+    return o;
+  }
+  var chance: f32 = much.even[k];
+  if (much.gathers[k] > 0.0) {
+    let many: vec2f = gathered_(onWhere_(onSpun_(-onTurned_(k)) * o.mid)).many;
+    chance += much.gathers[k] * select(many.x, 0.5 * (many.x + many.y), k == 0);
+  }
+  o.there = o.luck < chance;
+  o.stand -= o.its * (1.0 - smoothstep(0.0, 1.0, (chance - o.luck) / max(much.soft * chance, 1e-6)));
+  return o;
+}
 // A piece as a place reads it, that of the `i`th of the four cells nearest: where on its sheet, whether it reaches there (its sheet's square is read in a
-// round: however it is turned, it is no wider than its cell).
+// round: however it is turned, it is no wider than its cell). Not settled yet.
 struct OnSheet_ {
   piece: Piece_,
   uv: vec2f,
@@ -157,7 +169,11 @@ fn onTails_(p: vec2f, kind: i32, much: Much_, deep: f32) -> f32 {
     let g: vec2f = onSpun_(onTurned_(k)) * p;
     let wind: vec2f = onSpun_(onTurned_(k)) * ON_WIND_;
     let cell: vec2i = vec2i(floor(g / onWide_(k) - 0.42 * wind - 0.5)) + vec2i(n & 1, (n >> 1u) & 1);
-    let q: Piece_ = pieceIn_(cell, k, much, deep, g, 1.45);
+    var q: Piece_ = pieceIn_(cell, k, much, deep, g, 1.45);
+    if (!q.there || q.stand <= 0.0) {
+      continue;
+    }
+    q = settled_(q, k, much);
     if (!q.there || q.stand <= 0.0) {
       continue;
     }
@@ -183,8 +199,15 @@ fn onGround(p: vec2f, kind: i32, own: f32, sole: f32, much: Much_, deep: f32, px
       continue;
     }
     let h: f32 = onAt(o.uv, o.piece.sheet, clamp(log2(px * 128.0 / o.piece.wide), 0.0, 4.0)).y;
-    high = max(high, onHigh_(o.piece, h, much.rise));
-    bare = max(bare, onNear_(o.piece, h, much.rise, sole * (own - 0.5)));
+    if (onHigh_(o.piece, h, much.rise) <= high && onNear_(o.piece, h, much.rise, sole * (own - 0.5)) <= bare) {
+      continue;
+    }
+    let q: Piece_ = settled_(o.piece, k, much);
+    if (!q.there) {
+      continue;
+    }
+    high = max(high, onHigh_(q, h, much.rise));
+    bare = max(bare, onNear_(q, h, much.rise, sole * (own - 0.5)));
   }
   return max(high, sole * (own - 0.5) + onLies_(kind).bank * bare + onTails_(p, kind, much, deep));
 }
@@ -225,9 +248,17 @@ fn onSeen(p: vec2f, dx: vec2f, dy: vec2f, kind: i32, own: f32, sole: f32, much: 
     if (!o.here) {
       continue;
     }
-    let q: Piece_ = o.piece;
+    var q: Piece_ = o.piece;
     let by: f32 = 0.25 / q.wide;
     let t: vec4f = onRead(o.uv, q.sheet, o.spun * dx * by, o.spun * dy * by);
+    // (Where it would show no more than those before it, even standing as high as it may, its group is not asked.)
+    if (left[k] * onNear_(q, t.y, much.rise, sole * (own - 0.5)) <= near && (t.y <= 0.5 || onHigh_(q, t.y, much.rise) - (1.0 - left[k]) * q.tall <= high)) {
+      continue;
+    }
+    q = settled_(q, k, much);
+    if (!q.there) {
+      continue;
+    }
     near = max(near, left[k] * onNear_(q, t.y, much.rise, sole * (own - 0.5)));
     let h: f32 = onHigh_(q, t.y, much.rise) - (1.0 - left[k]) * q.tall;
     if (h > high && t.y > 0.5) {
@@ -250,10 +281,14 @@ fn onSeen(p: vec2f, dx: vec2f, dy: vec2f, kind: i32, own: f32, sole: f32, much: 
   let over: f32 = high - bare;
   let soft: f32 = max(0.0016, 0.5 * px);
   seen.cover = there * smoothstep(-0.3 * soft, soft, over);
+  seen.foot = lies.foot * near * near * (1.0 - smoothstep(0.004, 0.03, -over) * 0.4);
+  // (None of any seen there: nothing more to tell but on snow, which they show through.)
+  if (seen.cover <= 0.0 && kind != 5) {
+    return seen;
+  }
   let lie: f32 = 0.55 * onDrift_(p / 0.06, 93u) + 0.45 * onDrift_(p / 0.018, 94u) - 0.5;
   // (Through a few millimetres of snow; soil and sand hide all that is under them.)
   seen.through = select(0.0, 0.25 * smoothstep(-0.004, 0.0, over + 0.003 * lie), kind == 5);
-  seen.foot = lies.foot * near * near * (1.0 - smoothstep(0.004, 0.03, -over) * 0.4);
   // (Darker towards its foot, where the ground and its neighbours stand round it: by its sun's side alone a low round one was a flat pale disc.)
   // (Less on what is pale, which lights them from below: a dark line was drawn round each on sand.)
   seen.tone *= mix(1.0 - 0.76 * lies.foot, 1.0, smoothstep(0.0, 0.022, over));

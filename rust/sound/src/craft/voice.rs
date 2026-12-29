@@ -159,7 +159,11 @@ impl Ship {
     }
     /// Whether it has what a figure is of: the Tel'tak has no pods.
     pub fn has(self, k: usize) -> bool {
-        k < CONTROLS.len() && !(self == Ship::Teltak && k == PODS)
+        k < CONTROLS.len()
+    }
+    /// What a figure is called on this ship: the Tel'tak's pods are its wings.
+    pub fn called(self, k: usize) -> &'static str {
+        if self == Ship::Teltak && k == PODS { "Wings" } else { CONTROLS.get(k).map_or("", |c| c.name) }
     }
 }
 

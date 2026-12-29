@@ -1,0 +1,244 @@
+import { spawn } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { expect, test, vi } from 'vitest';
+import { SHUT, answers, asks, beside, big, cut, doubtful, free, goes, knows, laptop, loses, named, pack, wasLost } from './laptop.mjs';
+import { begins, cleared, held, opens, over, take, tells } from './laptopThere.mjs';
+import { here, mayStart } from './turn.mjs';
+import { wanted } from './turnTests.mjs';
+
+vi.setConfig({ testTimeout: 30_000 });
+const within = async (work) => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'laptop-'));
+  try {
+    return await work(at);
+  } finally {
+    rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+};
+const put = (root, files) => Object.entries(files).forEach(([p, text]) => {
+  mkdirSync(path.dirname(path.join(root, p)), { recursive: true });
+  writeFileSync(path.join(root, p), text);
+});
+const treeOf = (files) => new Map(Object.entries(files).map(([p, text]) => [p, `h${text}`]));
+
+test('what changed of a checkout is sent, and only that; what is gone here goes there', () => within((at) => {
+  const [root, base] = [path.join(at, 'here'), path.join(at, 'there')];
+  const src = path.join(base, 'w', 'sea', 'src');
+  const first = { 'rust/a.rs': 'one', 'rust/deep/bé.rs': 'two', 'x.png': 'three\n\n' };
+  put(root, first);
+  const all = pack(root, treeOf(first), held(base, 'sea'));
+  expect(all.count).toBe(3);
+  take(base, 'sea', all.packed);
+  expect(readFileSync(path.join(src, 'rust/deep/bé.rs'), 'utf8')).toBe('two');
+  expect(pack(root, treeOf(first), held(base, 'sea'))).toBeUndefined();
+  // An older file put back is as new there: cargo goes by the time.
+  utimesSync(path.join(src, 'rust/a.rs'), new Date(0), new Date(0));
+  put(root, { 'rust/a.rs': 'older' });
+  utimesSync(path.join(root, 'rust/a.rs'), new Date(1000), new Date(1000));
+  rmSync(path.join(root, 'x.png'));
+  const next = { 'rust/a.rs': 'older', 'rust/deep/bé.rs': 'two' };
+  const some = pack(root, treeOf(next), held(base, 'sea'));
+  expect(some.count).toBe(2);
+  const before = Date.now() - 2000;
+  take(base, 'sea', some.packed);
+  expect(readFileSync(path.join(src, 'rust/a.rs'), 'utf8')).toBe('older');
+  expect(readdirSync(src)).toEqual(['rust']);
+  expect(existsSync(path.join(src, 'x.png'))).toBe(false);
+  expect(held(base, 'sea')).toEqual(Object.fromEntries(treeOf(next)));
+  utimesSync(path.join(base, 'w', 'sea', 'tree.json'), new Date(before), new Date(before));
+}));
+
+test('nothing is written outside a checkout, and one sent in part is sent again whole', () => within((base) => {
+  const of = (files, tree) => { const root = path.join(base, 'in', 'here'); put(root, files); return pack(root, treeOf(files), tree ?? {}); };
+  take(base, 'sea', of({ 'a.rs': 'one' }).packed);
+  expect(() => take(base, 'sea', of({ '../out.rs': 'two' }).packed)).toThrow('outside');
+  expect(existsSync(path.join(base, 'w', 'sea', 'out.rs'))).toBe(false);
+  expect(held(base, 'sea')).toEqual({});
+}));
+
+test('room is made by the checkouts longest unused, never the one that is to run', () => within((base) => {
+  for (const [k, n] of ['old', 'older', 'mine', 'new'].entries()) {
+    put(path.join(base, 'w', n), { 'tree.json': '{}' });
+    const at = new Date(1e12 + [2, 1, 0, 3][k] * 1e6);
+    utimesSync(path.join(base, 'w', n, 'tree.json'), at, at);
+  }
+  let room = 30;
+  expect(cleared(base, 'mine', () => (room += 5))).toEqual(['older']);
+  expect(cleared(base, 'mine', () => 99)).toEqual([]);
+  expect(cleared(base, 'mine', () => 0)).toEqual(['old', 'new']);
+  expect(readdirSync(path.join(base, 'w'))).toEqual(['mine']);
+}));
+
+test('only a job that does nothing but tests of the crates that need no more than their checkout goes there', () => {
+  const run = 'node F:/x/scripts/rustTests.mjs';
+  const of = (text, env = {}) => goes(wanted(text), env);
+  const may = [`${run} world:sea sim --all`, `bash -c ${run} world 2>&1 | tail -5`, `bash -c cd /f/x/rust && ${run} sim; echo done`, `bash a.sh\nset -e\n${run} sim > out.txt`];
+  expect(may.map((t) => of(t))).toEqual([true, true, true, true]);
+  const not = [`${run} world overview:lib`, `${run} world | node b.mjs --x`, `cargo build && ${run} world`, `${run} world && node b.mjs --long`, `${run} world; ${run} sim`, `${run} --all`, 'cargo test -p world'];
+  expect(not.map((t) => of(t))).toEqual(not.map(() => false));
+  // Answers kept anew are written here.
+  expect(of(`${run} world`, { STARGATE_KEEP: '1' })).toBe(false);
+  expect(named('F:/x/real planets')).toMatch(/^real-planets-[0-9a-f]{6}$/);
+  expect(named('F:/x/sea')).not.toBe(named('F:/y/sea'));
+});
+
+test('it is told in a file of its own, and switched off by another', () => within((dir) => {
+  expect(laptop(dir)).toBeUndefined();
+  writeFileSync(path.join(dir, 'laptop.json'), JSON.stringify({ host: 'l', address: '127.0.0.1', folder: 'D:/x' }));
+  expect(laptop(dir).host).toBe('l');
+  writeFileSync(path.join(dir, 'laptop-off.json'), '{}');
+  expect(laptop(dir)).toBeUndefined();
+}));
+
+test('only a tests\' script that knows of it sends its work there', () => within((dir) => {
+  mkdirSync(path.join(dir, 'old', 'scripts'), { recursive: true });
+  mkdirSync(path.join(dir, 'old', 'rust'));
+  writeFileSync(path.join(dir, 'old', 'scripts', 'rustTests.mjs'), 'cargo();');
+  writeFileSync(path.join(dir, 'old', 'scripts', 'laptop.mjs'), 'one();');
+  const own = path.join(import.meta.dirname, 'rustTests.mjs').replaceAll('\\', '/');
+  expect(['node ../scripts/rustTests.mjs sim', `node ${own} sim`, `node ${own.replace(/^([A-Z]):/i, '/$1')} sim`, `bash -c "node ${own} sim"`, 'node scripts/rustTests.mjs sim', 'ls'].map((c) => knows(c, path.join(dir, 'old', 'rust')))).toEqual([false, true, true, true, false, false]);
+}));
+
+test('two jobs at a time there, the first of those that may go; they take no place here', () => {
+  const t = (id, more) => ({ id, who: id, root: id, kind: 'tests', asked: Number(id), ...more });
+  const line = [t('1', { started: 5 }), t('2', { started: 5 }), t('3', {}), t('4', { far: true }), t('5', { far: true })];
+  expect(['3', '4', '5'].filter((id) => free(line, { id }))).toEqual(['4']);
+  // The owner put the fifth first.
+  expect(free(line.map((o) => (o.id === '5' ? { ...o, put: 0 } : o)), { id: '5' })).toBe(true);
+  const there = (id, more) => t(id, { far: true, away: true, started: 1, ...more });
+  const may = (...at) => ['4', '5'].filter((id) => free([...line, ...at], { id }));
+  expect([may(there('0')), may(there('0'), there('9'))]).toEqual([['4'], []]);
+  // Its own checkout is at work there: it holds back nobody. Nothing goes beside a big one, nor a big one beside another.
+  expect([may(there('0', { root: '4' })), may(there('0', { big: true }))]).toEqual([['5'], []]);
+  expect(free([...line, there('0'), t('3.5', { far: true, big: true })], { id: '4' })).toBe(true);
+  expect(['desk', 'desk:lib,memory', 'desk:lib', 'world:memory', 'sim'].map((w) => big({ words: [w] }))).toEqual([true, true, false, false, false]);
+  const busy = [t('1', { away: true, far: true, started: 5 }), t('2', { started: 5 }), t('3', {})];
+  expect([mayStart(busy, '3', 10), mayStart(here(busy), '3', 10)]).toEqual([false, true]);
+  const timing = [t('1', { away: true, far: true, started: 5 }), t('2', { timing: true })];
+  expect([mayStart(timing, '2', 10), mayStart(here(timing), '2', 10)]).toEqual([false, true]);
+});
+
+test('whether it answers is asked first, then every so often', async () => {
+  let n = 0;
+  const yes = await asks({}, 50, async () => ++n < 2);
+  expect([yes(), yes(), n]).toEqual([true, true, 1]);
+  await new Promise((r) => setTimeout(r, 80));
+  yes();
+  await new Promise((r) => setTimeout(r, 10));
+  expect([yes(), n]).toEqual([false, 2]);
+  expect((await asks(undefined))()).toBe(false);
+  const door = net.createServer().listen(0, '127.0.0.1');
+  await new Promise((r) => door.once('listening', r));
+  const { port } = door.address();
+  expect(await answers({ address: '127.0.0.1', port })).toBe(true);
+  await new Promise((r) => door.close(r));
+  expect(await answers({ address: '127.0.0.1', port }, 300)).toBe(false);
+});
+
+test('a job cut off there is told from one whose tests fail', () => {
+  expect([0, 101, 255, 127, -1].map((c) => cut(c, ''))).toEqual([false, false, true, true, true]);
+  expect(cut(101, 'error: failed to download `serde`')).toBe(true);
+  expect(cut(101, 'error[E0425]: cannot find value\nerror: failed to get')).toBe(false);
+  expect(cut(101, 'test result: FAILED. 1 passed; 1 failed')).toBe(false);
+  expect(cut(101, 'test result: ok.\nmemory allocation of 4096 bytes failed')).toBe(true);
+  // What draws is run again here, where it compiled: the card is another.
+  expect([['desk', 'test result: FAILED'], ['desk', 'error: could not compile `desk`'], ['world', 'test result: FAILED']].map((w) => doubtful(...w))).toEqual([true, false, false]);
+});
+
+test('it takes jobs while its own overview is open, unless paused there; one at a time in its slowest mode', () => within((base) => {
+  const turns = path.join(base, 'turns');
+  expect(opens(base)).toBe('closed');
+  mkdirSync(turns, { recursive: true });
+  const open = path.join(turns, 'overview-open.json');
+  writeFileSync(open, '{}');
+  expect(opens(base)).toBe('yes');
+  begins(base, { id: 'a', who: 'sea' });
+  expect(opens(base)).toBe('yes');
+  writeFileSync(path.join(turns, 'mode.json'), '{"mode":"slow"}');
+  expect([opens(base), opens(base, 'a')]).toEqual(['full', 'yes']);
+  writeFileSync(path.join(turns, 'laptop-off.json'), '{}');
+  expect(opens(base)).toBe('no');
+  utimesSync(open, new Date(Date.now() - 20_000), new Date(Date.now() - 20_000));
+  expect(opens(base)).toBe('closed');
+}));
+
+test('those there now are told to the one that goes beside them', () => within((dir) => {
+  const told = { a: { away: true, started: 1 }, b: { started: 1 }, c: { away: true, started: 1 }, d: { far: true } };
+  for (const [id, t] of Object.entries(told)) writeFileSync(path.join(dir, `${id}.ticket`), JSON.stringify({ id, ...t }));
+  expect(beside(dir, 'c')).toEqual(['a']);
+}));
+
+test('a job there is stopped once its own overview is closed, and put away as lost', () => within(async (base) => {
+  const turns = path.join(base, 'turns');
+  for (const d of ['turns', 'rust/bin', 'w/sea/src/rust']) mkdirSync(path.join(base, d), { recursive: true });
+  copyFileSync(path.join(import.meta.dirname, 'laptopThere.mjs'), path.join(base, 'there.mjs'));
+  copyFileSync(path.join(import.meta.dirname, 'turnCap.ps1'), path.join(base, 'turnCap.ps1'));
+  // (Node in the place of cargo: it says that it began, and goes on without end.)
+  copyFileSync(process.execPath, path.join(base, 'rust', 'bin', process.platform === 'win32' ? 'cargo.exe' : 'cargo'));
+  const open = path.join(turns, 'overview-open.json');
+  writeFileSync(open, '{}');
+  begins(base, { id: 'a', who: 'sea', checkout: 'sea' });
+  const run = spawn(process.execPath, [path.join(base, 'there.mjs'), 'run', 'sea', 'a', '-e', 'console.log("began"); setInterval(() => {}, 1000)'], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const over = new Promise((done) => run.on('exit', done));
+  await new Promise((done) => run.stdout.once('data', done));
+  expect(existsSync(path.join(turns, 'a.ticket'))).toBe(true);
+  utimesSync(open, new Date(Date.now() - 20_000), new Date(Date.now() - 20_000));
+  expect(await over).toBe(SHUT);
+  expect(readdirSync(turns).sort()).toEqual(['done.jsonl', 'overview-open.json']);
+  expect(JSON.parse(readFileSync(path.join(turns, 'done.jsonl'), 'utf8'))).toMatchObject({ id: 'a', code: 1, lost: true });
+}));
+
+test('why it was lost is read once', () => within((dir) => {
+  loses(dir, 'a', 'gone');
+  expect([wasLost(dir, 'a'), wasLost(dir, 'a')]).toEqual(['gone', undefined]);
+}));
+
+test('what it is at is written as for a job here', () => within((dir) => {
+  let now = 0;
+  const hears = tells(dir, 'a', () => now);
+  const read = () => JSON.parse(readFileSync(path.join(dir, 'a.steps'), 'utf8'));
+  now = 1000;
+  hears('   Compiling base v0.1.0 (D:\\x)\n   Comp', 'world');
+  now = 2000;
+  hears('iling world v0.1.0\r\n', 'world');
+  expect(read().now).toBe('world');
+  hears('  Downloaded serde v1.0.1\n', 'world');
+  expect(read().now).toBe('> Fetching code libraries');
+  now = 5000;
+  hears('     Running unittests src\\lib.rs (D:\\t\\world-0123456789abcdef.exe)\ntest result: ok. 1 passed\n     Running tests\\sea.rs (D:\\t\\sea-0123456789abcdef.exe)\ntest a ... ok\n', 'world');
+  now = 9000;
+  hears('test result: ok. 3 passed; 0 failed; finished in 4.00s\n', 'world');
+  const first = { kind: 'build', from: 0, marks: [['base', 1000], ['world', 2000]] };
+  const tests = { kind: 'test', from: 5000, marks: [['world', 5000], ['world-sea', 9000]] };
+  expect(read()).toEqual({ steps: [first, tests], now: 'world-sea' });
+  // Its next crate goes on from there.
+  now = 10_000;
+  tells(dir, 'a', () => now, 0)('   Compiling sim v0.1.0\n', 'sim');
+  expect(read().steps.map((s) => s.kind)).toEqual(['build', 'test', 'build']);
+}));
+
+test('the laptop keeps its jobs as the turns are kept: a lost one put away by the next, not one it goes beside', () => within((base) => {
+  const turns = path.join(base, 'turns');
+  const about = (id) => ({ id, who: 'sea', purpose: 'The sea', lasts: 60_000, waited: 2000 });
+  begins(base, about('a'), 10_000);
+  expect(JSON.parse(readFileSync(path.join(turns, 'a.ticket'), 'utf8'))).toMatchObject({ who: 'sea', kind: 'tests', asked: 8000, started: 10_000, lasts: 60_000 });
+  expect(JSON.parse(readFileSync(path.join(turns, 'a.steps'), 'utf8'))).toEqual({ steps: [], now: '> Receiving its files' });
+  tells(turns, 'a', () => 12_000, 10_000)('   Compiling sim v0.1.0\n', 'sim');
+  writeFileSync(path.join(turns, 'gone.steps'), '{}');
+  begins(base, about('c'), 15_000);
+  over(base, 'c', 0, 16_000);
+  begins(base, { ...about('d'), with: ['a'] }, 17_000);
+  expect(readdirSync(turns).filter((f) => f.endsWith('.ticket'))).toEqual(['d.ticket']);
+  begins(base, { ...about('b'), with: ['d'] }, 20_000);
+  expect(readdirSync(turns).filter((f) => f.endsWith('.ticket'))).toEqual(['b.ticket', 'd.ticket']);
+  over(base, 'd', 0, 25_000);
+  over(base, 'b', 0, 30_000);
+  over(base, 'b', 0, 31_000);
+  expect(readdirSync(turns)).toEqual(['done.jsonl']);
+  const done = readFileSync(path.join(turns, 'done.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  expect(done.map((d) => [d.id, d.code, d.lost, d.ended])).toEqual([['a', 1, true, 15_000], ['c', 0, undefined, 16_000], ['d', 0, undefined, 25_000], ['b', 0, undefined, 30_000]]);
+  expect(done[0].steps[0].marks).toEqual([['sim', 2000]]);
+}));

@@ -5,12 +5,12 @@ use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, StrokeKind, Ui, UiBuil
 use ui::look::{self, UNIT};
 
 use super::switches::{Switch, switch};
-use super::{Asked, Shown, computer, issues::at_right, jobs, line, past};
+use super::{Asked, Shown, computer, issues::at_right, jobs, laptop, line, past};
 use crate::clock::{between, near, now, since};
 use crate::parts::{ALL, OPEN, YOURS, bar, columns, counting, filled, heading, laid, say, sheet, tip, under};
 use crate::read::guess::whole;
 use crate::read::steps::{Way, part};
-use crate::read::turns::Mode;
+use crate::read::turns::{Mode, WITH_ROOM};
 use crate::view::third::Told;
 use crate::view::{Slot, View, places};
 
@@ -22,7 +22,7 @@ const SHOWS: &str = "The game's hidden runs open a window too, behind your other
 /// What "Sound" does.
 const HEARS: &str = "The game or the editor a session has open plays its sound while you have its window in front: click it to hear it, click elsewhere and it is silent. One at a time, by itself. Hidden runs have no sound.";
 /// How high a turn's place is here, units: two lines for what runs in it.
-const CARD: f32 = 7.4;
+pub(super) const CARD: f32 = 7.4;
 const NAMES: [&str; 3] = ["First turn", "Second turn", "Third turn"];
 /// What a mode lets the sessions take.
 fn takes(mode: Mode) -> &'static str {
@@ -36,7 +36,7 @@ fn takes(mode: Mode) -> &'static str {
 /// The page, all of it on one sheet that is scrolled: what goes on now takes the height of the window, what is looked back on stands under it.
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     // (Drawn again as the clock passes to the next second, while something counts.)
-    if !(v.slots.is_empty() && v.next.is_empty()) {
+    if !(v.slots.is_empty() && v.next.is_empty()) || v.far.is_some() {
         ui.request_repaint_after(std::time::Duration::from_millis(1010 - now().rem_euclid(1000) as u64));
     }
     let down = shown.down.take();
@@ -60,6 +60,14 @@ fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let rest = lower(heading(ui, r, if v.paused { "Turns at the computer: paused" } else { "Turns at the computer" }), 0.7);
     let (top, rest) = under(rest, CARD);
     cards(ui, top, v, shown);
+    let rest = match &v.far {
+        Some(f) => {
+            let (one, rest) = under(lower(rest, 0.9), laptop::BAND);
+            laptop::band(ui, one, f, v, shown);
+            rest
+        }
+        None => rest,
+    };
     let [left, right] = columns(lower(rest, 1.8), [70.0, 37.0], 3.6);
     let long = |r: Rect| Rect::from_min_max(r.min, pos2(r.right(), r.top() + 1000.0 * UNIT));
     let (_, low) = line::draw(ui, long(left), r.bottom(), v, shown);
@@ -91,7 +99,7 @@ fn cards(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     {
         return slot(ui, r, 0, Some(s), v);
     }
-    shown.places = places(&shown.places, &v.slots);
+    shown.places = places(&shown.places, &v.slots, WITH_ROOM);
     let (n, gap) = (shown.places.len() as f32, 1.2 * UNIT);
     let wide = (r.width() - gap * (n - 1.0)) / n;
     let third = v.third.told(&shown.live, now());
@@ -119,7 +127,7 @@ pub(super) fn modes(ui: &mut Ui, v: &View, shown: &mut Shown) {
     ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
     for mode in Mode::ALL.into_iter().rev() {
         let on = mode == v.mode;
-        if choice(ui, mode.name(), on, takes(mode)) && !on {
+        if choice(ui, mode.name(), on, if v.small { laptop::takes(mode) } else { takes(mode) }) && !on {
             shown.asked.push(Asked::Mode(mode));
         }
     }

@@ -4887,15 +4887,6 @@ fn open__ship(n: vec3f) -> vec3f {
   return fallsShip_().ambient * (0.5 + 0.5 * n.y) + fallsShip_().ground * (0.5 - 0.5 * n.y);
 }
 
-// Its paint_ship in the world's light: what it reflects of the sky_ship's, the ground's and the star's where it falls, a dull gloss of the star and of the sky_ship.
-fn paint_ship(col: vec3f, n: vec3f, sheen: f32) -> vec3f {
-  let v: vec3f = normalize(shp.u_shipEye - v_world);
-  let nl: f32 = dot(n, fallsShip_().to);
-  var lit: vec3f = reflects(col) * (open__ship(n) + wideShip_(n) + besideShip_(n) + fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n));
-  lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * step(0.0, nl) * sunShip_ + sky_ship(reflect(-v, n), 1.0) * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
-  return seen__ship(lit, 1.0);
-}
-
 // Its cell's edges: a wall darker to its foot; on a face, shade at the foot of a wall, a plate's rim worn_ship pale, a seam a thin line.
 fn marked(col: vec3f, kind: f32, gap: f32, fine: f32) -> vec3f {
   // (A carved line: dark at its bottom, a pale lip just beside it.)
@@ -4903,6 +4894,7 @@ fn marked(col: vec3f, kind: f32, gap: f32, fine: f32) -> vec3f {
     return col * (1.0 - 0.8 * fine * smoothstep(0.024, 0.01, gap)) * (1.0 + 0.14 * fine * smoothstep(0.024, 0.034, gap) * smoothstep(0.058, 0.034, gap));
   }
   if (kind > 1.5) {
+    rubsAt_(gap);
     return col * (1.0 + 0.2 * mix(0.4, 1.0, fine) * smoothstep(0.028, 0.004, gap));
   }
   if (kind > 0.5) {
@@ -4976,6 +4968,7 @@ fn patina_ship(col_in: vec3f) -> vec3f {
 // A plate's edge so far in from it (m): its paint_ship rubbed off in a thin pale line, here more, there hardly, and thinner a little way in.
 fn rubbed(paint_ship: vec3f, in_: f32) -> vec3f {
   let px: f32 = pixel();
+  rubsAt_(in_);
   let much: f32 = mix(0.5, vn3_ship(v_at * 5.0), 0.4);
   let fine: f32 = mix(0.5, vn3_ship(v_at * 45.0), 0.4);
   let wide: f32 = mix(0.0015, 0.006, much * much) * (0.6 + 0.8 * fine);
@@ -5198,21 +5191,6 @@ fn shutIn_(n: vec3f, ramp: bool, near: vec2f) -> ShutIn_ {
   }
   let lamp: vec3f = kept * (vec3f(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y);
   return ShutIn_(min(day, 1.0), lamp * 318.3098861837907 * shp.u_cd);
-}
-
-// The cabin, and the ramp's inner side.
-fn within_ship(col: vec3f, n: vec3f, ramp: bool, sheen: f32, near: vec2f) -> vec3f {
-  let in_: ShutIn_ = shutIn_(n, ramp, near);
-  // (The star's where it falls through the openings, as square as it falls.)
-  let nl: f32 = dot(n, fallsShip_().to);
-  var sun: f32 = 0.0;
-  if (nl > 0.0) {
-    sun = nl * sunny_ship(v_hull, n) * sunShip_;
-  }
-  let v: vec3f = normalize(shp.u_shipEye - v_world);
-  var lit: vec3f = reflects(col) * (open__ship(n) * in_.day + wideIn_(n, in_.day) + fallsShip_().direct * sun + in_.lamp + lamps_(n));
-  lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * sun + sky_ship(reflect(-v, n), 1.0) * 0.25 * in_.day * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
-  return seen__ship(lit, 1.0);
 }
 
 // The same for who is in it, at `at` on the chart, facing `n` there: what falls on him, the sun's as much as comes in (`hills`: no hill's shade), its lamps'. (The lamps near by as

@@ -580,7 +580,7 @@ impl Gal {
                 let set = b.lit == Some(id);
                 let can = q.route != Route::Unreachable;
                 ui.horizontal_wrapped(|ui| {
-                    let tip = if can { "Lights its address on the DHD" } else { "Your point of origin is in its address: it cannot be dialled from here" };
+                    let tip = if can { "Where you go: its address lit on the DHD, the compass on the gate" } else { "Your point of origin is in its address: it cannot be dialled from here" };
                     let button = ui.add_enabled_ui(can || set, |ui| look::button(ui, if set { "Destination set" } else { "Set destination" }, true, set)).inner.on_hover_text(tip);
                     if button.clicked() {
                         went = Some(Went::Pick(id));
@@ -592,6 +592,9 @@ impl Gal {
                         went = Some(Went::Dhd(id));
                     }
                 });
+                if set {
+                    super::going::way(ui, own.told);
+                }
             } else if look::button(ui, "Star system", true, false).clicked() {
                 went = Some(Went::Into(id));
             }

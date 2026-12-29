@@ -19,10 +19,13 @@ import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from
 import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
+import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
+import { asks, big, free, goes, knows, laptop, wasLost } from './laptop.mjs';
+import { holds, longest, stopped } from './turnHeld.mjs';
 import { asksFrames, fits, refused } from './turnTimed.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
-import { asked, brief, ended, lasts, long, timeTold, what } from './turnTold.mjs';
+import { asked, brief, ended, lasts, long, what } from './turnTold.mjs';
 
 /** One more, while there is room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
 export const WITH_ROOM = 3;
@@ -303,6 +306,9 @@ function ticket(file) {
   }
 }
 
+/** Those of this computer: a job on the laptop takes no place here, and holds nobody back. */
+export const here = (all) => all.filter((t) => !t.away);
+
 /** The turns asked for and held; those of a dead process are taken away, unless one only looks. */
 export function read(dir, now, sweep = true) {
   const out = [];
@@ -360,14 +366,14 @@ function checks(dir, me, command) {
     rmSync(out, { force: true });
   };
   process.on('exit', end);
-  return { end, wrong: () => (over && existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : []) };
+  return { end, over: () => over, wrong: () => (over && existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : []) };
 }
 
 /** Those there are now, for what a turn takes: while the owner paused them nobody waits for room. */
-const ready = (dir) => read(dir, Date.now(), false).filter((t) => t.started || !paused(dir));
+const ready = (dir) => here(read(dir, Date.now(), false)).filter((t) => t.started || !paused(dir));
 
 const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-const said1 = (t) => `${t.who.padEnd(12)} ${t.timing ? 'timing' : 'heavy '} ${t.started ? `since ${clock(t.started)}` : `waits since ${clock(t.asked)}`}  ${(t.purpose ?? t.what).slice(0, 160)}${t.copies?.length && !t.started ? ` (waits for the open copies of ${t.copies.join(', ')} to be closed)` : ''}${t.kept && t.started && !t.play ? ' (its copy is open)' : ''}`;
+const said1 = (t) => `${t.who.padEnd(12)} ${t.timing ? 'timing' : 'heavy '} ${t.started ? `${t.away ? 'on the laptop ' : ''}since ${clock(t.started)}` : `waits since ${clock(t.asked)}`}  ${(t.purpose ?? t.what).slice(0, 160)}${t.copies?.length && !t.started ? ` (waits for the open copies of ${t.copies.join(', ')} to be closed)` : ''}${t.kept && t.started && !t.play ? ' (its copy is open)' : ''}`;
 
 const SLOW = `the owner has the turns in the mode Slower: ${MODES.slow.cap} % of the processor's threads for all of them, one game at a time, no timing until it is over`;
 const PAUSED = 'the owner has paused the turns: what runs ends, nothing new starts until they start them again';
@@ -460,41 +466,6 @@ function room(dir) {
   };
 }
 
-/** What a turn runs is stopped, and its session told, where nothing of it used the processor for so long: a timing hung thirteen minutes on 2026-12-24, with all
- *  the others waiting (the owner: "Prevent sessions from having hanging stuff like this"). */
-const STILL_MS = Number(process.env.STARGATE_STILL ?? 3 * 60_000);
-/** And where it goes on past four times what its session told, but fifteen minutes at least, thirty where nothing was told: of the 996 turns until then, none did. */
-export const longest = (purpose, tested = 0) => {
-  const told = timeTold(purpose);
-  // (Twice what its tests take: two of those stopped so were told four and seven minutes, and were doing their tests.)
-  return Math.max(told ? Math.max(4 * told, 15 * 60_000) : 30 * 60_000, 2 * tested);
-};
-/** Why the helper stopped what this turn ran, in words for its session; undefined, it did not. */
-function stopped(dir, purpose, tested) {
-  const file = path.join(dir, `${process.pid}.stopped`);
-  if (!existsSync(file)) return undefined;
-  const why = readFileSync(file, 'utf8');
-  rmSync(file, { force: true });
-  const what = why === 'still' ? `it hung: nothing of it used the processor for ${long(STILL_MS)}` : `it still ran after ${long(longest(purpose, tested))}, far past the time told`;
-  return `[turn] STOPPED: ${what}, with the others waiting. Find out why before you ask again, never the same command as it is: give the part that waits a time limit of its own, or tell a truer time.`;
-}
-
-/** Has this program, and all that it starts, the open copies `kept` too, held to the mode's share of the processor (scripts/turnCap.ps1). Without it the turn goes on, not held. */
-async function holds(dir, timing, { kept = [], ticket = '', purpose, tested } = {}) {
-  if (process.platform !== 'win32') return;
-  // (By `start`, on its own: it outlives the turn by a moment, to let go of what does too, where Node ends what it started itself.)
-  const child = spawn('cmd', ['/d', '/c', 'start', '/b', 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(kept.length ? ['-Also', kept.join(',')] : ['-Ticket', ticket, '-Still', String(Math.ceil(STILL_MS / 1000)), '-Long', String(Math.ceil(longest(purpose, tested) / 1000))])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
-  const held = await new Promise((done) => {
-    child.on('error', () => done(false));
-    child.stdout.once('end', () => done(false));
-    child.stdout.once('data', () => done(true));
-    setTimeout(() => done(false), 10_000).unref(); // Not an animation: a script's own wait.
-  });
-  child.stdout.destroy();
-  child.unref();
-  if (!held) console.log("[turn] could not be held under the share of the processor that the owner picked: it goes on without");
-}
-
 /** A program of its own that keeps the turn of what left a copy open, until it is closed: its session drives the copy meanwhile. */
 async function keep(dir, id) {
   const file = path.join(dir, `${id}.ticket`);
@@ -553,7 +524,7 @@ async function played(dir, me, write, file) {
   while (!me.started) {
     const all = await locked(dir, () => {
       write();
-      const all = read(dir, Date.now());
+      const all = here(read(dir, Date.now()));
       if (now || mayStart(all, me.id, Date.now())) {
         me.started = Date.now();
         write();
@@ -653,8 +624,9 @@ async function main() {
   const builder = text && builds(text, me.root);
   if (builder) me.targets = targets(text, builder);
   if (text) me.plan = plan(text);
+  const starter = renewed(me);
   swept(dir, me.asked);
-  const place = t.play ? undefined : placed(dir, me, Date.now());
+  const place = t.play || starter ? undefined : placed(dir, me, Date.now());
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => {
     writeFileSync(file, JSON.stringify(me));
@@ -663,6 +635,10 @@ async function main() {
   const tests = text && builder ? wanted(text) : undefined;
   const about = tests?.calls ? { ...round(past, t.who, plan(tests.rest)), later: !!plan(tests.after) } : undefined;
   if (about) me.tested = first(tests, about, builder);
+  // (Nothing but tests that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
+  const far = tests && !t.timing && !process.env.STARGATE_HERE && goes(tests) && knows(text) ? laptop(dir) : undefined;
+  me.far = far ? true : undefined;
+  me.big = (far && big(tests)) || undefined;
   me.brief = brief(past, me);
   me.lasts = lasts(past, me);
   const off = asked(past, me);
@@ -682,9 +658,12 @@ async function main() {
   let said = false;
   let own = false;
   const ways = room(dir);
+  const answers = await asks(far);
   let card = 0;
   let check;
+  const newer = renews(me, file);
   while (!me.started) {
+    if (starter && !starter()) return 1; // (Stopped by its session.)
     const wrong = check?.wrong() ?? [];
     if (wrong.length) {
       const { id, who, kind, asked } = me;
@@ -707,9 +686,11 @@ async function main() {
     await locked(dir, () => {
       write();
       const now = Date.now();
-      const all = read(dir, now);
+      const every = read(dir, now);
+      const all = here(every);
       const on = ways(me, all, now);
-      if (mayStart(all, me.id, now, on)) {
+      me.away = (!on.stopped && answers() && free(every, me)) || undefined;
+      if (me.away || mayStart(all, me.id, now, on)) {
         me.started = now;
         me.mode = on.how; // (The one it began in: what the turns do is compared by it.)
         me.slow = on.how === 'slow' || undefined;
@@ -717,7 +698,7 @@ async function main() {
       } else if (stuck(all, me.id)) own = true;
       else if (!said) {
         said = true;
-        if (!t.unchecked && !t.timing) check = checks(dir, me, t.command);
+        if (!t.unchecked && !t.timing && !starter) check = checks(dir, me, t.command);
         console.log(`[turn] waits${on.stopped ? `: ${PAUSED}` : on.how === 'slow' ? `: ${SLOW}` : ''}. Now:\n${all.filter((o) => o.id !== me.id).map(said1).join('\n')}`);
       }
     });
@@ -725,7 +706,13 @@ async function main() {
       console.error(`[turn] NOT RUN: ${t.timing ? 'your own open copy holds a turn, and a timing needs all' : me.kind === 'open' ? 'your own copy is open, and one is open at a time' : 'open copies hold both turns, and one is yours'}. Close it, then ask again.`);
       return 1;
     }
-    if (!me.started) await wait(BEAT_MS);
+    if (me.started) break;
+    const code = !check || check.over() ? await newer() : undefined;
+    if (code !== undefined) {
+      over = false;
+      return code;
+    }
+    await wait(BEAT_MS);
   }
   check?.end();
   if (said) console.log(`[turn] starts, after ${Math.round((me.started - me.asked) / 1000)} s`);
@@ -741,7 +728,8 @@ async function main() {
   t.play ? delete env.STARGATE_TIMING : (env.STARGATE_TIMING = t.timing ? '1' : '0');
   if (t.timing) for (const k of ['CARGO_BUILD_JOBS', 'RUST_TEST_THREADS', 'VITEST_MAX_WORKERS']) if (process.env[k] === undefined) delete env[k];
   const most = me.tested;
-  await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose, tested: most });
+  if (me.away) env.STARGATE_AWAY = String(longest(me.purpose, most));
+  else await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose, tested: most });
   const beat = setInterval(write, 30_000);
   const deaf = tests?.calls === 1 ? follow(dir, me, about, write) : undefined;
   const slows = setInterval(() => (me.slow ||= mode(dir) === 'slow' || undefined), BEAT_MS); // Not an animation: a script's own look.
@@ -765,7 +753,18 @@ async function main() {
     console.error(hung);
   }
   if (t.timing && me.slow) console.log('[turn] the owner put the turns in the mode Slower during this timing: its figures do not count. Ask for it again; it waits until that is over.');
-  const load = seen();
+  const load = me.away ? (seen(), undefined) : seen();
+  // (Cut off there, it goes back to the place it had, for this computer: what had passed is not run again.)
+  const why = me.away && wasLost(dir, me.id);
+  if (why) {
+    const { id, who, kind, asked } = me;
+    writeFileSync(path.join(dir, `${id}.place`), JSON.stringify({ id, who, root: me.root, kind, asked, at: Date.now() }));
+    rmSync(file, { force: true });
+    gone(dir, id);
+    console.log(`[turn] the laptop did not do it (${why}): it waits for its turn here`);
+    process.env.STARGATE_HERE = '1';
+    return main();
+  }
   const kept = left(dir, me);
   if (kept.length) {
     writeFileSync(file, JSON.stringify({ ...me, kind: 'open', timing: false, kept, load, code }));

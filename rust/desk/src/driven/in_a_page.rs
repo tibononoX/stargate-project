@@ -28,7 +28,8 @@ impl Files {
     pub fn closing(&mut self, _: f64) -> Option<String> {
         None
     }
-    pub fn answer(&self, _: &str, text: &str) {
-        web::write(ANSWER, text);
+    /// (No file beside it in a page: all of it.)
+    pub fn answer(&self, _: &str, text: &str, all: Option<&str>) {
+        web::write(ANSWER, all.unwrap_or(text));
     }
 }

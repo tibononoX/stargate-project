@@ -10,6 +10,7 @@ crate::tabs! {
     FrameTiles = tools::frames::Frames,
     Planet = tools::planet::Planet,
     Models = tools::models::Models,
+    Ships = tools::ships::Ships,
     Textures = tools::textures::Textures,
     Sounds = tools::sounds::Sounds,
     SoundMap = tools::sound_map::SoundMap,

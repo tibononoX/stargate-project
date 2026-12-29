@@ -39,7 +39,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **A sky coloured by its air and its star**: by day and at dusk, each world's own
 - **Every kind of sun, from afar and close**: where it really is, its true colour, spots, flares, a corona at an eclipse; near it in space its ground churns, down to its last metres, and its glow fills the cabin, small loops rain fire, small eruptions flare, arches and fans of threads stand over its restless regions, all sped up till one sees it move, storms throw gas; a black hole bends what lies behind it, pulsars and magnetars hurl matter out in two sweeping jets; a ship is lit in the star's own colour
 - **Every planet and moon can be landed on**: whole star systems, each a world one can fly to, where it really is at that moment, with its phases and eclipses
-- **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; northern lights on the worlds that have them
+- **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; the stars sharp points that shimmer through the air above, still in space; northern lights on the worlds that have them
 - **Shadows from trees, hills and mountains**: cast on the land, from the ground up to orbit
 - **Lamps and lava that light the night**: and the open gate, each by its true amount on all that stands near, the jumper's and the flashlight's too; what is bright glows, and wet ground, the jumper, the gate and its DHD mirror the trees and the sky
 
@@ -51,13 +51,13 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 5. The gate and its travellers
 
-- **Gates before a sight, worn by the world**: most look on mountains, a volcano, a lake or a great drop as one steps out, or stand in a valley, a jungle or a glade; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear. The ships that stand there too, each its own: flown elsewhere, one keeps its sand or its moss for hours, on its windshield too, while the new place lays its own on it
+- **Gates before a sight, worn by the world**: most look on mountains, a volcano, a lake or a great drop as one steps out, or stand in a valley, a jungle or a glade; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear. The ships that stand there too, each its own: flown elsewhere, one keeps its sand or its moss for hours, on its windshield too, while the new place lays its own on it; and each keeps for good the paint that fades, the edges that wear bare and the scratches of its own years, those on its glass seen towards the sun
 - **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock; an address set, the compass tells where the gate is and how far
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **A place behind the water**: bright and pale, where one may look round and step back out as long as one's body is not all through; a little further in, the wormhole draws one out into lines. One walks out of the water on the other side, one's outline closing in it
 - **P3W-451, the world one is stranded on**: its gate shuts at once behind whoever comes; dialled again, it opens for a fifth of a second and leads nowhere. On the star map, its sun's gas streams into the black hole beside it
 - **Walk, run and jump, in both views**: through one's own eyes, one's own body seen as one looks down, or from behind; one tires and breathes, steps aside and back, feet on the ground as it is; one plays a man or a woman
-- **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered; the gate, your ships and the sights of a world stand out on it, wherever they are; P marks the place under the pointer as your own, with a name and an icon, as many as you like, kept
+- **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered; the gate, your ships and the sights of a world stand out on it, wherever they are; P marks the place under the pointer as your own, with a name and an icon, as many as you like; "Go there" on any of them, on this world or another, and the compass, the ship's glass and the DHD lead you, through the gate and on, kept
 - To come: other players (Playing together)
 
 ## 6. Spaceships
@@ -70,7 +70,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Screens to choose where to go**: the jumper itself, the body that holds it (its star too), and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds, the bodies' orbits; and each ship's own screen: its power, headlight, groups of lights and doors, on a map of its real inside, with the air of each room: a door that would let it out warns first
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show
-- **A Goa'uld cargo ship by the gate**: the Tel'tak stands on its left; its hatch and its hold's door open, and one walks through it to its cockpit, sits down and flies it: slower and heavier than the jumper, its wings out as it flies, its landing gear in or out by a key of its own (J), with a display of its own that stands over its console; every ship is one of its own, found again where you left it. Soft shade lies in its corners, inside and out
+- **A Goa'uld cargo ship by the gate**: the Tel'tak stands on its left; its hatch and its hold's door open, and one walks through it to its cockpit, sits down and flies it: slower and heavier than the jumper, its wings out as it flies, its landing gear in or out by a key of its own (J), with a display of its own that stands over its console; every ship is one of its own, found again where you left it. Soft shade lies in the corners of both ships, inside and out, by their own shape
 - To come: the last polish of the glass (The jumper's HUD); landing spots shown on the land (Flying better)
 
 ## 7. The sound

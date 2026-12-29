@@ -8,6 +8,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 ## Owns
 
 - `desk/src/driven/mod.rs`
+- `desk/src/driven/answer.rs`
 - `desk/src/driven/orders.rs`
 - `desk/src/driven/hand.rs`
 - `desk/src/driven/files.rs`
@@ -23,6 +24,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/meets.rs`
 - `desk/src/driven/dial.rs`
 - `desk/src/driven/be.rs`
+- `desk/src/driven/sat.rs`
 - `desk/tests/driven.rs`
 - `desk/src/driven/tests.rs`
 - `desk/src/window/driven.rs`
@@ -33,13 +35,13 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `tools/drive.mjs`
 - `tools/drive.test.mjs`
 
-**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says); `Driver::doing` (what it is at, for its window's title); `reads` (`--reads=<file>`: a list read and no more; `may`: whether there is one); `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `weather on` and `weather off`: [the clouds from high up](clouds-from-high-up.md); `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer; `--do`: opens a copy, has a list done, closes it).
+**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing` (its `sat`, a `Sat`: turned from a seat by a tap or the stick), `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says); `Driver::doing` (what it is at, for its window's title); `reads` (`--reads=<file>`: a list read and no more; `may`: whether there is one); `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `weather on` and `weather off`: [the clouds from high up](clouds-from-high-up.md); `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer; `--do`: opens a copy, has a list done, closes it).
 
-Door sum: `ba44ef30`
+Door sum: `08c60a84`
 
 ## In and out
 
-In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, written whole under another name first, then renamed; what the copy before left there is cleared as one is opened, `cleared` in `tools/drive.mjs`). Out: `<name>.answer`, each order with how it went, how long it took and what it tells; the pictures asked for; `ready`, whose copy it is, held open so that no other is driven from there.
+In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, written whole under another name first, then renamed; what the copy before left there is cleared as one is opened, `cleared` in `tools/drive.mjs`). Out: `<name>.answer`, the short of it; `answer.txt`, each order of the last list with how it went, how long it took and what it tells; the pictures asked for; `ready`, whose copy it is, held open so that no other is driven from there.
 
 ## How it is built
 
@@ -49,7 +51,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 
 **The screen as text** (`ui/src/told.rs`): egui tells a screen reader each control's name, kind, value and place (AccessKit, in egui already); dropdowns, bars and fields take the words of their row, left of them; a bar, the figure at its right. The words are read off the shapes drawn. The DHD's keys are found as a press is, by what is under each place of the view, seen from the eye the frame is drawn from (`Flown::eye_on_foot`; `by_gate.rs`).
 
-**Answered in words** (`round.rs`; the owner, 2026-12-23, plan [part 08](../../../docs/ascended-editor-plan/08-driving-by-goals.md)): what an order may change is told as names and states (what one does, what the use key would do, the jumper's ramp, door and power, the gate, the screen open), compared before and after each order, and only what changed is said. What the use key would do is asked of the rules that act on it (`sim::aboard::used::looked_within`, `sim::dhd_use::part_on`), never guessed. An order gone wrong is answered with why, where one is and `wrong.png`. The compass's sliding figures are told only by `screen all` (`Words::aside`), the developer's lines by `here all`. The view is clicked before the mouse is to turn it, unless a menu, the DHD or a loading screen has it: then that is said.
+**Answered in words** (`round.rs`; the owner, 2026-12-23, plan [part 08](../../../docs/ascended-editor-plan/08-driving-by-goals.md)): what an order may change is told as names and states (what one does, what the use key would do, the jumper's ramp, door and power, the gate, the screen open), compared before and after each order, and only what changed is said. What the use key would do is asked of the rules that act on it (`sim::aboard::used::looked_within`, `sim::dhd_use::part_on`), never guessed. An order gone wrong is answered with why, where one is and `wrong.png`, and the list goes on (`Batch::leaves`, `Order::begins_anew`; plan [part 13](../../../docs/ascended-editor-plan/13-driving-better.md), DG5: 93 lists of 550 had lost some 1,300 orders to 133). What is told is cut to what is of use (`answer.rs`). The compass's sliding figures are told only by `screen all` (`Words::aside`), the developer's lines by `here all`. The view is clicked before the mouse is to turn it, unless a menu, the DHD or a loading screen has it: then that is said.
 
 **By goal** (`goals.rs`): `walk`, `use`, `sit`, `power`, `leave`, `dial`, `through`. Each frame it is asked anew, of the world as it is, what is lacking (in a seat: up first; the ramp up: that first), and that one step is done with the keys and the mouse, through `Drives::hears` as the rest; nothing in the world is set. A thing is what `here` calls it (`things.rs`); where one stands to use it is found, not written: the nearest place of the way from which `looked_within` has F act on it, and not in the way of what closes. The way (`way.rs`, pure): squares of 25 cm, 40 m wide, or half that where one stands in a ship's rooms, laid along the ship one is in, or goes to, whose doors are hardly wider than one (`meets.rs`, `lie`); shut where `Ground::fits` says he does not (`sim/src/foot/walls.rs`, the walk's own rule); the shortest over them, its corners cut straight. What he meets (`meets.rs`): what `walking.rs` gathers, 30 m round and all of the jumper. Held up 2 s, a new way once, then what is before him is said. A dial (`dial.rs`, pure): what to press next is told by how the gate's machine is, each symbol looked at and pressed through his own eyes; no address book. Put in a seat or before the gate at once, with no walk: `be` alone (`be.rs`), and its answer says so; its seat is the one a resumed run takes (`resume.rs`, `sat_in`).
 
@@ -71,8 +73,9 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 - Every order read as written, each with its line of help: `every_order_is_read_as_it_is_written`, `each_order_has_its_line_of_help`; one not understood refused with why, and none done: `what_is_not_understood_is_refused_with_why`.
 - Never left standing: `a_list_that_ends_in_close_closes_whatever_goes_wrong_before_it`, `close_sent_alone_is_heard_while_a_list_is_in_hand`, `left_with_no_order_it_closes_by_itself_later_if_told_to_stay`.
 - Keys held as long as asked and let go of, a tap seen by a beat: `keys_are_held_as_long_as_asked_and_let_go_of`.
-- A control by its name; a wrong order stops the rest and says so: `a_control_is_clicked_by_its_name_and_a_wrong_order_stops_the_rest`; what leans away from the pointer pressed where it comes to rest: `what_leans_away_from_the_pointer_is_pressed_where_it_comes_to_rest`.
-- A turn exact: `the_view_turned_ends_where_it_was_asked`; a thing of the world faced: `a_thing_of_the_world_is_faced_by_its_name`; a bar set by its figure: `a_bar_is_moved_till_its_figure_is_the_one_asked`.
+- A control by its name; a wrong order leaves what hung on it and says so: `a_control_is_clicked_by_its_name_and_a_wrong_order_stops_the_rest`; what leans away from the pointer pressed where it comes to rest: `what_leans_away_from_the_pointer_is_pressed_where_it_comes_to_rest`.
+- After a wrong order the list goes on where it begins anew, never on another world than was meant: `after_a_wrong_order_the_list_goes_on_where_it_begins_anew`, `on_another_world_than_was_meant_nothing_is_done_till_one_is_named`; the short answer: `a_short_answer_says_what_failed_what_was_asked_for_and_the_pictures`.
+- A turn exact: `the_view_turned_ends_where_it_was_asked`; from a seat, the ship's or one's head's: `from_a_seat_the_ship_is_turned_by_its_stick_or_the_head_once_it_is_free`; a thing of the world faced: `a_thing_of_the_world_is_faced_by_its_name`; a bar set by its figure: `a_bar_is_moved_till_its_figure_is_the_one_asked`.
 - Silent, the game and the editor (the owner's word), but at its owner's ear while they ask for it (`a_copy_does_as_the_owner_s_file_says_and_never_told_of_none`), and nothing resumed: `a_driven_copy_is_silent_and_resumes_nothing`.
 - What an order changed told, one gone wrong with where one is and a picture: `an_order_tells_what_it_changed_and_one_gone_wrong_where_one_is_with_a_picture`, `only_what_an_order_changed_is_told_after_it`; each seat by a name of its own: `each_seat_has_a_name_of_its_own`; what the use key would do, near the ramp, too far, turned away: `what_the_use_key_would_do_is_told_as_it_is` (desk/tests/driven.rs).
 - The view clicked by itself, never a menu: `the_view_is_clicked_by_itself_when_the_mouse_is_to_turn_it`; the compass's figures aside: `what_slides_by_is_told_only_where_all_is_asked`; the pictures in one sheet: `the_pictures_since_the_last_sheet_lie_side_by_side_each_with_its_name`.

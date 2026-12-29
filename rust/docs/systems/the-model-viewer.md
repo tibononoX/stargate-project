@@ -14,9 +14,9 @@ A tool of the Ascended Editor (the owner, 2026-12-22: "Port the 3D viewer model 
 - `ascended/src/tools/models.rs`
 - `ascended/tests/models.rs`
 
-**Door**: in the editor, Windows › Tools › Model Viewer: its tab, and "Models" over the View. In the crates: `desk::posed::Posed` in `Flown::posed` (none in the game), `Flown::ship_level`, `Flown::dhd_foot`; `ascended::models` (`Model`, `Model::walks`: a person, put there, `Seen`: a view, with its own height in degrees where `high` says one, `Asks`, `kinds`), `ascended::models::shown` (`Shown`, `Ship`, `Gate`, `Stands`, `BEFORE`, `LIGHTS`, `wide_for`), `ascended::models::facts` (`Counted`, `Things`, `of`, `thousands`), `ascended::tools::models` (`kept_of`, `shown_as`), `ascended::orbit::Alone`, `View::lit`, `View::backdrop`, `Views::want_models`.
+**Door**: in the editor, Windows › Tools › Model Viewer: its tab, and "Models" over the View. In the crates: `desk::posed::Posed` in `Flown::posed` (none in the game), `Flown::ship_level`, `Flown::dhd_foot`; `ascended::models` (`Model`, `Model::walks`: a person, put there, `Seen`: a view, with its own height in degrees where `high` says one, `Asks`, `kinds`), `ascended::models::shown` (`Shown`, `Ship`, `Gate`, `Stands`, `BEFORE`, `LIGHTS`, `wide_for`), `ascended::models::facts` (`Counted`, `Things`, `of`, `thousands`), `ascended::tools::models` (`kept_of`, `shown_as`), `ascended::orbit::Alone`, `View::lit`, `View::backdrop`, `Views::want_models`, `Views::round` (that view while it is shown for one tab or the other), `Shown::look_from` (seen from elsewhere than its list has it).
 
-Door sum: `01891ecc`
+Door sum: `2041a56a`
 
 ## In and out
 
@@ -25,6 +25,8 @@ In: the gate's world of the system the editor's view is on; the models the game 
 ## How it is built
 
 **Its view**: a third `View` of the editor's, made beside the window as the Nature Viewer's is ([its loading](ae-loading.md)), of the gate's world whatever body the editor is on, since what it shows stands by the gate. The game's passes draw it: nothing here draws a model again. Alone, every layer but the model's own is hidden (`Shown::lit`, laid over the Light and layers tab's by `View::lit`), none of the world's plants or things are kept, and wherever nothing was drawn `bounded.rs` lays the backdrop.
+
+**Lent** (2026-12-29): [the Spaceship editor](the-spaceship-editor.md) shows its ship in this same view, never a second one: `Views::models_for` says whose tab is open, and it is let go of once neither is; as it changes hands, the one it is shown for frames its eye anew (`Views::round`).
 
 **Its states** (`desk/src/posed.rs`; the game asks none, `Flown::posed`, and each reader then falls back on play's own): the jumper's whole `Look` in place of what its boarding has, its headlight, its level of detail; the gate's ring, chevrons, lock and footing (alone, the whole ring on a floor; by its world, buried as in the game); the DHD's lights; the man or the woman stood at a spot. While posed, the eye is not kept over the ground. `Shown::beat` tells them each frame, the jumper's four parts on their way by `sim::ship::way_on` in the game's own times.
 
@@ -54,4 +56,4 @@ Another copy of the world on the card while its tab is open, as the Nature Viewe
 
 ## State
 
-Built (2026-12-22). Of the web's page, not here: the SGC's keyboard (the Rust game has none yet), the gate's iris (made by `forms::gate`, not drawn yet), the gate's textures panel. A rock's foot is cut off by the picture's edge since stones lie deeper (ticket 197): `every_model_is_drawn_alone_before_its_backdrop` stops there.
+Built (2026-12-22). Of the web's page, not here: the SGC's keyboard (the Rust game has none yet), the gate's iris (made by `forms::gate`, not drawn yet), the gate's textures panel.

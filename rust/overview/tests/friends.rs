@@ -70,6 +70,8 @@ fn it_is_sent_once_it_stands_and_where_there_is_a_site() {
     std::fs::write(dir.join("sent.json"), "{}").expect("sent");
     assert!(!due(&mut tells, &t, 600), "it is there");
     assert_eq!(web(&dir).link.as_deref(), Some("https://friends.example/progress"));
+    // (What is written next is newer than what was sent, by the clock of the files.)
+    std::thread::sleep(std::time::Duration::from_millis(30));
     hide(&dir, "a", true).expect("hidden");
     hide(&dir, "c", true).expect("hidden");
     hide(&dir, "a", false).expect("shown");

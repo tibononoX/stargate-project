@@ -1,0 +1,88 @@
+//! What every cave is told by: its middle line, its two sheets, the blocks on its floor. In its own frame: metres, from the middle of its mouth, y up from its
+//! floor there; its first steps go along z.
+use base::sums::{length, mix, sin_cos, smooth, sqrt};
+
+/// How far apart its middle line's points are, m.
+pub const STEP: f64 = 0.5;
+
+/// Its middle line, a point each `STEP`: where, and the way it goes there.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Line {
+    pub at: Vec<[f64; 2]>,
+    pub way: Vec<[f64; 2]>,
+}
+impl Line {
+    /// So long, by soft bends: where each is along it, how far it turns there (radians, to the right), over how long.
+    pub fn bent(long: f64, bends: &[[f64; 3]]) -> Line {
+        let (mut line, mut at) = (Line { at: Vec::new(), way: Vec::new() }, [0.0, 0.0]);
+        for k in 0..=(long / STEP) as usize {
+            let s = k as f64 * STEP;
+            let (sin, cos) = sin_cos(bends.iter().map(|[mid, turn, over]| turn * smooth(mid - over / 2.0, mid + over / 2.0, s)).sum());
+            line.at.push(at);
+            line.way.push([sin, cos]);
+            at = [at[0] + sin * STEP, at[1] + cos * STEP];
+        }
+        line
+    }
+    pub fn long(&self) -> f64 {
+        (self.at.len() - 1) as f64 * STEP
+    }
+    /// How far along it is nearest to a place, and how far to its right that place lies; before its first point and past its last, along the way it goes there.
+    pub fn beside(&self, [x, z]: [f64; 2]) -> [f64; 2] {
+        let far = |k: usize| length([x - self.at[k][0], z - self.at[k][1]]);
+        let (last, coarse) = (self.at.len() - 1, 8);
+        let near = (0..=last).step_by(coarse).min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap_or(0);
+        let k = (near.saturating_sub(coarse)..=(near + coarse).min(last)).min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap_or(0);
+        let ([px, pz], [sin, cos]) = (self.at[k], self.way[k]);
+        let (dx, dz) = (x - px, z - pz);
+        [k as f64 * STEP + dx * sin + dz * cos, dx * cos - dz * sin]
+    }
+    /// The place so far along it, and so far to its right.
+    pub fn place(&self, [along, right]: [f64; 2]) -> [f64; 2] {
+        let k = ((along / STEP).max(0.0) as usize).min(self.at.len() - 1);
+        let ([px, pz], [sin, cos], on) = (self.at[k], self.way[k], along - k as f64 * STEP);
+        [px + on * sin + right * cos, pz + on * cos - right * sin]
+    }
+}
+
+/// A floor and the roof over it, m.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sheets {
+    pub floor: f64,
+    pub roof: f64,
+}
+impl Sheets {
+    pub fn room(&self) -> f64 {
+        self.roof - self.floor
+    }
+}
+
+/// A block fallen from its roof: where its middle is, how wide, how it is turned; it lies sunk in its floor by a third.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Block {
+    pub at: [f64; 2],
+    pub wide: f64,
+    pub turned: f64,
+}
+
+/// A soft noise along a line, −1 to 1, its own by a number: one hill or hollow about each whole step.
+pub fn along(x: f64, own: u32) -> f64 {
+    let k = x.floor();
+    mix(chance(k as i32, 0, own), chance(k as i32 + 1, 0, own), smooth(0.0, 1.0, x - k)) * 2.0 - 1.0
+}
+/// The same over a ground.
+pub fn over([x, z]: [f64; 2], own: u32) -> f64 {
+    let (i, j) = (x.floor(), z.floor());
+    let row = |dj: i32| mix(chance(i as i32, j as i32 + dj, own), chance(i as i32 + 1, j as i32 + dj, own), smooth(0.0, 1.0, x - i));
+    mix(row(0), row(1), smooth(0.0, 1.0, z - j)) * 2.0 - 1.0
+}
+fn chance(i: i32, j: i32, own: u32) -> f64 {
+    let h = (i as u32).wrapping_mul(374_761_393).wrapping_add((j as u32).wrapping_mul(668_265_263)).wrapping_add(own.wrapping_mul(1_440_662_683));
+    let h = (h ^ (h >> 13)).wrapping_mul(1_274_126_177);
+    f64::from((h ^ (h >> 16)) & 0xffff) / 65535.0
+}
+/// How high an arch stands over its foot, 1 in its middle, `t` from 0 there to 1 at its foot: flat over the middle, upright at its feet.
+pub fn arch(t: f64) -> f64 {
+    let t = t.abs().min(1.0);
+    sqrt(1.0 - t * t * sqrt(t))
+}

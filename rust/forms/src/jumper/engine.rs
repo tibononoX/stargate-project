@@ -133,7 +133,7 @@ fn cage(mesh: &Mesh, h: &Half) {
         let wide = 0.026;
         let l = length([b[0] - a[0], b[1] - a[1]]);
         let n = [(-(b[1] - a[1]) / l) * (wide / 2.0), ((b[0] - a[0]) / l) * (wide / 2.0)];
-        mesh.slab(&flat, &[[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]], -0.02, 0.016, PALE, METAL, None);
+        mesh.slab(&flat, &[[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]], -0.02, 0.016, PALE, METAL);
     };
     let line = [[h.rail, fore + 0.005], [h.rail, -1.5], [h.waist, -1.6], [h.waist, -1.67], [h.rail, -1.77], [h.rail, aft - 0.005]];
     for l in line.windows(2) {
@@ -358,6 +358,6 @@ pub fn strut(mesh: &Mesh, long: f64) {
     let line = Surface::new(|z, y, o| [o, y, z], |_, _| [1.0, 0.0, 0.0], Vec::new());
     let shape: [P2; 8] =
         [[-0.028, -0.014], [-0.016, -0.026], [long + 0.016, -0.026], [long + 0.028, -0.014], [long + 0.028, 0.014], [long + 0.016, 0.026], [-0.016, 0.026], [-0.028, 0.014]];
-    mesh.slab(&line, &shape, -0.009, 0.009, PALE, METAL, None);
+    mesh.slab(&line, &shape, -0.009, 0.009, PALE, METAL);
     mesh.laid(&line, &shape, -0.009, PALE, METAL, true, None);
 }

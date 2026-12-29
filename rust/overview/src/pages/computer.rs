@@ -6,6 +6,7 @@ use super::jobs::dimmed;
 use super::turns::{column, lower};
 use crate::live::{Live, Point, SHOWN, Taker};
 use crate::parts::{Shape, bar, columns, heading, laid, lit, none, row, say, tip, under};
+use crate::read::heat::Heat;
 use crate::view::View;
 
 /// How many of those that take the most stand here; how high one of the four figures is, units.
@@ -22,7 +23,7 @@ pub(super) fn draw(ui: &mut Ui, r: Rect, v: &View, live: &Live, each: &mut bool)
     let of = |[used, whole]: [f32; 2]| format!("{used:.1} of {whole:.0} GB");
     let card = live.card.clone().unwrap_or_default();
     let dials: [(&str, String, String, fn(&Point) -> f32); 4] = [
-        ("Processor", percent(last.processor), String::new(), |p| p.processor),
+        ("Processor", percent(last.processor), live.heat.map(warm).unwrap_or_default(), |p| p.processor),
         ("Memory", percent(last.memory), of(live.memory), |p| p.memory),
         ("Graphics card", percent(last.card), format!("{} °C, {} W", card.heat, card.watts), |p| p.card),
         ("Its memory", percent(last.card_memory), of(card.memory), |p| p.card_memory),
@@ -31,22 +32,30 @@ pub(super) fn draw(ui: &mut Ui, r: Rect, v: &View, live: &Live, each: &mut bool)
     for (k, d) in dials.iter().enumerate().take(shown) {
         let half = columns(lower(place, (k / 2) as f32 * (HIGH + 0.9)), [1.0; 2], 1.0)[k % 2];
         let half = under(half, HIGH).0;
-        if k > 0 || last.threads.is_empty() {
-            dial(ui.painter(), half, d, &live.points);
-            continue;
-        }
-        if *each {
+        let switched = k == 0 && !last.threads.is_empty();
+        if switched && *each {
             threads(ui, half, &d.1, &live.points);
         } else {
             dial(ui.painter(), half, d, &live.points);
         }
-        ways(ui, inside(half), each);
+        let mut corner = inside(half);
+        if switched {
+            ways(ui, corner, each);
+            corner.max.x -= WAYS;
+        }
+        let more = ui.painter().text(corner.right_top(), Align2::RIGHT_TOP, &d.2, look::read(0.95), look::TEXT);
+        if k == 0 && live.heat.is_some() {
+            ui.interact(more, Id::unique("the processor's heat"), Sense::hover()).on_hover_ui(|ui| tip(ui, "Its hottest core and its watts, by Core Temp"));
+        }
     }
     let place = lower(heading(ui, lower(place, (shown / 2) as f32 * (HIGH + 0.9) + 0.6), "What takes the most"), 0.3);
     if live.takers.is_empty() {
         column(ui, place, |ui| none(ui, "Looking."));
     }
     column(ui, place, |ui| live.takers.iter().take(TAKERS).for_each(|t| taker(ui, t)));
+    if v.small {
+        return disks(ui, lower(place, TAKERS as f32 * TAKER + 1.2), v, live);
+    }
     // (Their room whatever they are, or what is under them would move.)
     let [open, holds] = columns(lower(place, TAKERS as f32 * TAKER + 1.2), [19.0, 15.0], 2.4);
     let place = lower(heading(ui, open, "Games and tools open"), 0.2);
@@ -74,6 +83,13 @@ fn toned(part: f32) -> Color32 {
     if part > 0.9 { look::AMBER } else { look::WHITE }
 }
 
+/// The processor's heat and watts in words.
+fn warm(h: Heat) -> String {
+    h.watts.map_or_else(|| format!("{:.0} °C", h.heat), |w| format!("{:.0} °C, {w:.0} W", h.heat))
+}
+
+/// How much of the corner they take.
+const WAYS: f32 = 3.3 * UNIT;
 /// The two ways to see the processor, in its frame's corner: whole, or each thread; the one shown lit.
 fn ways(ui: &mut Ui, r: Rect, each: &mut bool) {
     for (k, name) in ["All threads together", "Each thread"].into_iter().enumerate() {
@@ -127,11 +143,10 @@ pub fn by_steps(points: &[Point], thread: usize) -> Vec<(i64, f32)> {
     out
 }
 
-/// One of the four: its name, its figure, a word more, and beside them its last two minutes.
-fn dial(p: &Painter, r: Rect, (name, figure, more, of): &(&str, String, String, fn(&Point) -> f32), points: &[Point]) {
+/// One of the four: its name, its figure, and beside them its last two minutes.
+fn dial(p: &Painter, r: Rect, (name, figure, _, of): &(&str, String, String, fn(&Point) -> f32), points: &[Point]) {
     let inside = framed(p, r);
     p.text(inside.min, Align2::LEFT_TOP, *name, look::read(1.0), look::SECOND);
-    p.text(inside.right_top(), Align2::RIGHT_TOP, more, look::read(0.95), look::TEXT);
     let last = points.last().map_or(0.0, *of);
     p.text(inside.left_bottom() + vec2(0.0, 0.2 * UNIT), Align2::LEFT_BOTTOM, figure, look::strong(1.6), toned(last));
     trace(p, Rect::from_min_max(inside.min + vec2(5.2, 1.7) * UNIT, inside.max), points, *of);

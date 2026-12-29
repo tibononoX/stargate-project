@@ -12,7 +12,7 @@ fn a_turn_keeps_its_place_until_it_is_over() {
     let slot = |since: i64| Slot { job: Job::Build, heavy: false, who: format!("w{since}"), doing: String::new(), about: String::new(), way: None, since, usual: None, timing: false, kept: false, play: false };
     let mut kept = Vec::new();
     let mut now = |running: &[i64]| {
-        kept = places(&kept, &running.iter().map(|s| slot(*s)).collect::<Vec<_>>());
+        kept = places(&kept, &running.iter().map(|s| slot(*s)).collect::<Vec<_>>(), 3);
         kept.iter().map(|p| p.as_ref().map_or(0, |p| p.0)).collect::<Vec<_>>()
     };
     assert_eq!(now(&[]), [0, 0, 0]);
@@ -24,7 +24,7 @@ fn a_turn_keeps_its_place_until_it_is_over() {
     // Two of the same moment are two.
     let mut twin = slot(7);
     twin.who = "another".into();
-    assert_eq!(places(&[], &[slot(7), twin]).iter().flatten().count(), 2);
+    assert_eq!(places(&[], &[slot(7), twin], 3).iter().flatten().count(), 2);
 }
 
 /// What is told of one in line is enough to draw it: since when, when it should start, for how long.
@@ -70,7 +70,7 @@ fn one_in_line_is_dragged_to_its_place() {
     assert_eq!(dragged(c, c + 0.2 * row), [], "let go where it was");
 }
 
-fn clicks(v: &View, from: &Shown, x: f32, down: std::ops::Range<usize>) -> Vec<Shown> {
+pub(super) fn clicks(v: &View, from: &Shown, x: f32, down: std::ops::Range<usize>) -> Vec<Shown> {
     let (ctx, mut time) = (egui::Context::default(), 0.0);
     ui::look::set(&ctx);
     down.map(|k| {

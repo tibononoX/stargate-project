@@ -303,18 +303,18 @@ impl Drives for Playing<'_> {
         let middle = [f64::from(l) + 0.5 * f64::from(w), f64::from(t) + 0.5 * f64::from(h)];
         if let Some(t) = views.ground() {
             let (way, each) = t.look.eye.facing();
-            return Ok(Facing { way, each, by: Some((Button::Left, middle)) });
+            return Ok(Facing { way, each, by: Some((Button::Left, middle)), sat: None });
         }
         if views.shown == crate::views::Shown::Wormhole {
             let w = views.wormhole.as_ref().filter(|w| w.is_wet()).ok_or("in the wormhole the eye goes by itself: one looks round at the water, before it and after it")?;
-            return Ok(Facing { way: w.water.way(), each: [crate::wormhole::water::TURN, -crate::wormhole::water::TURN].map(f64::to_degrees), by: Some((Button::Left, middle)) });
+            return Ok(Facing { way: w.water.way(), each: [crate::wormhole::water::TURN, -crate::wormhole::water::TURN].map(f64::to_degrees), by: Some((Button::Left, middle)), sat: None });
         }
         if let Some(s) = views.place() {
-            return Ok(Facing { way: [s.look.turned, 0.0], each: [crate::sounds::map::TURN, 1.0], by: Some((Button::Left, middle)) });
+            return Ok(Facing { way: [s.look.turned, 0.0], each: [crate::sounds::map::TURN, 1.0], by: Some((Button::Left, middle)), sat: None });
         }
         if let Some(o) = &v.orbit {
             let (way, each) = o.facing();
-            return Ok(Facing { way, each, by: Some((Button::Left, middle)) });
+            return Ok(Facing { way, each, by: Some((Button::Left, middle)), sat: None });
         }
         if v.flown.seated {
             return Err("sat in the jumper the mouse is its stick, or turns one's head: mouse 300 -20 moves it".into());

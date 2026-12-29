@@ -74,10 +74,10 @@ impl Read {
     /// A form on a tree of the world: as the world has it where the tree carries it, else as it would be there; `load`: how many of its trees
     /// carry it, a share.
     pub fn climber(&self, form: usize, on: usize) -> Climber {
-        let [least, most] = self.table[form].load;
-        let t = &self.trees[on];
-        let load = t.carries(FORMS[form]).map_or(0.5 * (least + most), |c| c.load);
-        Climber { load, ..Climber::of_in(FORMS[form], self.seed, &t.place, &self.world, &self.table[form]) }
+        let ([least, most], t) = (self.table[form].load, &self.trees[on]);
+        // (Its own, never drawn again for its place: a rare kind takes a commoner one's species, with what climbs that one where it stands.)
+        t.carries(FORMS[form])
+            .unwrap_or_else(|| Climber { load: 0.5 * (least + most), ..Climber::of_in(FORMS[form], self.seed, &t.place, &self.world, &self.table[form]) })
     }
     /// A tree of the world with one form alone on it, all of it or its share.
     pub fn dressed(&self, form: usize, on: usize, all: bool) -> Whole {

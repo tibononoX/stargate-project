@@ -157,7 +157,7 @@ impl Reader {
         }
         if machine {
             self.clock = machine::clock();
-            let read = machine::read(&self.machine);
+            let read = machine::read(&self.machine, ['C', 'F']);
             new |= taken(&mut self.machine, read);
             new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
         }
@@ -196,7 +196,18 @@ impl Reader {
             return None;
         }
         self.said = now;
-        let read = Read {
+        let seen = view(&self.read(), self.clock, now);
+        // (A session favoured by its kind is new, or named anew: the turns' script knows its name alone. By the window alone, never by a picture of it.)
+        if self.beside && seen.favour != self.turns.1.favour {
+            turns::favour(&place.turns, &seen.favour).ok();
+        }
+        if let Some(pace) = seen.week.as_ref().and_then(|w| w.pace.clone()).filter(|p| self.beside && self.turns.1.pace.as_ref() != Some(p)) {
+            turns::pace(&place.turns, &pace).ok();
+        }
+        Some(self.web_told(place, seen, now))
+    }
+    fn read(&self) -> Read<'_> {
+        Read {
             turns: &self.turns.1,
             sessions: &self.sessions.1,
             trunk: &self.git.1,
@@ -215,16 +226,7 @@ impl Reader {
             told: &self.told.1,
             machine: &self.machine,
             names: Names::default(),
-        };
-        let seen = view(&read, self.clock, now);
-        // (A session favoured by its kind is new, or named anew: the turns' script knows its name alone. By the window alone, never by a picture of it.)
-        if self.beside && seen.favour != self.turns.1.favour {
-            turns::favour(&place.turns, &seen.favour).ok();
         }
-        if let Some(pace) = seen.week.as_ref().and_then(|w| w.pace.clone()).filter(|p| self.beside && self.turns.1.pace.as_ref() != Some(p)) {
-            turns::pace(&place.turns, &pace).ok();
-        }
-        Some(self.web_told(place, seen, now))
     }
     /// What the friends' page is to show, sent once it is due; whether the build pushed last is live, asked: by the window alone.
     fn web_told(&mut self, place: &Place, mut seen: View, now: i64) -> View {
@@ -249,23 +251,43 @@ impl Reader {
     }
 }
 
+/// The laptop's own overview: its jobs and its disks, nothing else.
+#[derive(Default)]
+pub struct Small {
+    turns: turns::Reading,
+    machine: Machine,
+}
+impl Small {
+    pub fn look(&mut self, place: &Place, now: i64) -> View {
+        self.machine = machine::read(&self.machine, ['C', 'D']);
+        let seen = Reader { turns: (turns::Reading::default(), self.turns.read(&place.turns, now)), machine: self.machine.clone(), clock: machine::clock(), ..Reader::default() };
+        View { small: true, ..view(&seen.read(), seen.clock, now) }
+    }
+}
+
 /// Reads until the window is gone (`ask` hung up): what `ask` says, look now, and at what is wanted from then on. `send` is given each view that differs from the last.
 pub fn run(place: &Place, ask: &Receiver<Want>, mut send: impl FnMut(View)) {
+    let mut small = Small::default();
     let mut reader = Reader { beside: true, ..Reader::default() };
     let mut last: Option<View> = None;
     let mut looked = 0;
+    let mut open = 0;
     // (What is told is watched with the window put away too: a notice waits for nobody to look.)
     let words = place.told.join("told.jsonl");
     let mut told = mark(&words);
     loop {
         let at = now();
+        if place.small {
+            crate::read::laptop::open(&place.turns, &mut open, at);
+        }
         let new = mark(&words);
         if std::mem::replace(&mut told, new) != new {
             looked = 0;
         }
         if last.is_none() || at - looked >= if machine::seen() { BEAT / 2 } else { UNSEEN } {
             looked = at;
-            if let Some(v) = reader.look(place, at).filter(|v| last.as_ref() != Some(v)) {
+            let seen = if place.small { Some(small.look(place, at)) } else { reader.look(place, at) };
+            if let Some(v) = seen.filter(|v| last.as_ref() != Some(v)) {
                 last = Some(v.clone());
                 send(v);
             }
