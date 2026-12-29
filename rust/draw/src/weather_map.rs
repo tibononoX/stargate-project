@@ -7,6 +7,7 @@ use base::bytemuck::{self, Pod, Zeroable};
 use base::jobs::{Need, Pool, State};
 use world::map::ways::{V3, dot, face_point};
 use world::weather::systems::{Lows, Made as Weather, Systems, Systems_};
+use world::weather::{Ground, Grounds};
 use world::worlds::Placed;
 
 use crate::bound::{Bind, made};
@@ -74,7 +75,8 @@ pub struct WeatherMap {
     pub views: [wgpu::TextureView; 4],
     pub told: wgpu::Buffer,
     pub smooth: wgpu::Sampler,
-    ground: (wgpu::Texture, Vec<[f32; 4]>, Option<i64>),
+    /// What its climate has there in its season, and which day it was told.
+    ground: (wgpu::Texture, Grounds, Option<i64>),
     /// Where its windows' middles are, their east and north.
     windows: Option<[[V3; 3]; 2]>,
     room: (Lows, Systems, Box<Systems_>),
@@ -108,9 +110,8 @@ impl WeatherMap {
         let smooth = smooth(device);
         let asks: Vec<_> = (0..FACES + WINDOWS.len() + levels as usize - 1).map(|_| buffer("weatherAsk_", size_of::<Ask>() as u64, U::UNIFORM)).collect();
         let halves = [0, 1].map(|_| Half { hour: None, lacks: FACES, near: [false; 2], systems: buffer("systems_", size_of::<Systems_>() as u64, U::UNIFORM) });
-        let cells = p.mapped.plan.weather.land.len();
         let ground = ground_of(device, p.mapped.plan.weather.size as u32);
-        let ground_view = ground.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
+        let ground_view = ground.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::CubeArray), ..Default::default() });
         let programs = ["weather_worked", "weather_halved"].map(program);
         let mut own = programs[0].own.to_vec();
         own.extend(programs[1].own.iter().filter(|b| !programs[0].own.iter().any(|a| a.at == b.at)));
@@ -164,7 +165,7 @@ impl WeatherMap {
             views,
             told,
             smooth,
-            ground: (ground, Vec::with_capacity(cells), None),
+            ground: (ground, Default::default(), None),
             windows: None,
             room,
             radius: p.mapped.map.radius_km,
@@ -255,19 +256,19 @@ impl WeatherMap {
         let (lows, systems, told) = &mut self.room;
         let table = &p.mapped.plan.weather;
         weather.at(table, hour as f64, lows, systems);
-        systems.give(&weather.tracks, told);
+        systems.give(weather, told);
         queue.write_buffer(&half.systems, 0, bytemuck::bytes_of(&**told));
         // (Its warmth goes with its year: told again once a day of ours.)
         let day = hour.div_euclid(24);
         if self.ground.2 != Some(day) {
-            let phase = weather.tracks.clock.phase_at(hour as f64);
-            let (picture, cells, was) = &mut self.ground;
+            let (picture, grounds, was) = &mut self.ground;
             *was = Some(day);
-            cells.clear();
-            cells.extend((0..table.land.len()).map(|c| [table.land[c], world::weather::in_season(table.warmth[c], phase) as f32, 0.0, 0.0]));
+            grounds.turned(table, weather.tracks.clock.season_at(hour as f64));
+            let four = |g: &Ground, k: usize| [g.on(), g.skies, g.falls][k];
+            let cells: Vec<[f32; 4]> = (0..3).flat_map(|k| grounds.of.iter().map(move |g| four(g, k))).collect();
             let side = table.size as u32;
             let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * side), rows_per_image: Some(side) };
-            queue.write_texture(picture.as_image_copy(), bytemuck::cast_slice(cells), layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 });
+            queue.write_texture(picture.as_image_copy(), bytemuck::cast_slice(&cells), layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 18 });
         }
     }
     /// Its windows round the eye, moved once it is far from their middles.
@@ -384,7 +385,7 @@ fn smooth(device: &wgpu::Device) -> wgpu::Sampler {
 fn ground_of(device: &wgpu::Device, side: u32) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {
         label: Some("u_weatherLand"),
-        size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 },
+        size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 18 },
         mip_level_count: 1,
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
