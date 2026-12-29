@@ -172,7 +172,7 @@ impl Pictured {
     /// A part of a ship on it as it is now: which ship and which of its meshes on the card, where it is in the ship's own frame; seen on the block, the one flown from its side too where that
     /// is shown.
     pub fn part(&mut self, v: &View, on: &On, (of, at): ((usize, usize), [f32; 16])) {
-        let spec = on.craft.spec();
+        let shape = on.craft.shape();
         let ways = on.ways.map(|w| {
             let [fx, fz] = v.shown.ahead;
             [-w[0] * fz + w[2] * fx, w[1], w[0] * fx + w[2] * fz]
@@ -181,7 +181,7 @@ impl Pictured {
         let mut put = |k: f64, [right, feet, ahead]: P3, aside: f32| {
             if self.parts.1.len() < PARTS {
                 let [x, y, z] = ways.map(|w| w.map(|c| c * k));
-                let to = [x, y, z, [right - y[0] * spec.shape.over, feet + k * spec.shape.stands - y[1] * spec.shape.over, ahead - y[2] * spec.shape.over]];
+                let to = [x, y, z, [right - y[0] * shape.over, feet + k * shape.stands - y[1] * shape.over, ahead - y[2] * shape.over]];
                 self.parts.0.push(of);
                 self.parts.1.push(Hull { at: within(&to, &at), how: [aside, on.kind, 0.0, 0.0] });
             }

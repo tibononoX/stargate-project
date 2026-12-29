@@ -161,9 +161,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | sped | 77 | pass/{sped, sped_corners}, sped |
 | hud | 432 | bound, hud, pass/{hud, hud_corners} |
 | hologround | 234 | holo, holo_land, pass/{holo_ground, holo_ground_corners} |
-| holoship | 99 | holo, pass/{holo_ship, holo_ship_corners} |
+| holoship | 116 | holo, pass/{holo_ship, holo_ship_corners} |
 | holoflat | 93 | holo, pass/{holo_flat, holo_flat_corners} |
-| holocards | 196 | afar, bound, holo, made/blocks, pass/{holo_cards, holo_cards_corners} |
+| holocards | 201 | afar, bound, holo, made/blocks, pass/{holo_cards, holo_cards_corners} |
 | solid, solidEdges | 103 | pass/{solid, solid_corners}, solids |
 | solidLand | 147 | pass/{solid_land, solid_land_corners}, solids |
 | solidWorld | 380 | bound, made/blocks, pass/{solid_world, solid_world_corners}, solids |

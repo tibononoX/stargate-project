@@ -418,8 +418,8 @@ fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), land
         None => return,
     };
     let u = p.unit;
-    // (Past the hologram's side and over the sill's tabs, where speed and height are.)
-    let at = [foot[0] + (right[0] * 170.0 + up[0] * 44.0) * u, foot[1] + (right[1] * 170.0 + up[1] * 44.0) * u];
+    // (Past the hologram's side and over the sill's tabs, where speed and height are, and over the coordinates on their end: `hud_where.rs`.)
+    let at = [foot[0] + (right[0] * 170.0 + up[0] * 64.0) * u, foot[1] + (right[1] * 170.0 + up[1] * 64.0) * u];
     let from = p.marks.len();
     let sign = |p: &mut Painter, x: f64, y: f64, s: Sign, colour: [f32; 3], k: f64| crate::hud_signs::laid(p, [at[0] + x * u, at[1] + y * u], s, &Pen::of(colour, much as f32, 1.8).glowing(3.0), k);
     sign(p, 8.0, -5.5, word, colour, 1.5);
