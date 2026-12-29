@@ -99,23 +99,24 @@ fn ridge_(p: vec2i, d: f32) -> f32 {
   }
   return most;
 }
-// What night vision makes of a thing itself (the owner, 2026-12-29: "should faintly "color" the things themselves, not just their outlines"): how much of the light there is each gives back, however
-// little that is, in the ship's own colour and a little of its own; what looks at the eye a little brighter, so that its form is read, but of leaves, which would each be lit one by one; paler far
-// off. Nothing of what the eye sees well by itself: a lamp's light, a fire.
-const FAINT_: f32 = 0.62;
-const OWN_: f32 = 0.35;
+// What night vision makes of a thing itself: a hologram of it, only faintly lit (the owner, 2026-12-29: "should really be only faintly lit, in a "holo" effect, just enough to distinguish the ground
+// and what's on it"): in the ship's own colour, hardly any of its own. How much of the light there is each gives back, its root, so that snow is no more than twice a dark wood; the ground
+// lowest, what stands on it a little over it (but of leaves, which would each be lit one by one); paler far off. Nothing of what the eye sees well by itself: a lamp's light, a fire.
+const FAINT_: f32 = 0.13;
+const OWN_: f32 = 0.12;
 const SEES_ = vec2f(0.03, 0.25);
 @group(3) @binding(1) var u_smoothed: texture_2d<f32>;
-fn thing_(p: vec2i, out: vec3f, ray: vec2f, far: f32, even: f32) -> vec3f {
+fn thing_(p: vec2i, out: vec3f, far: f32, even: f32) -> vec3f {
   // (Kept as `evened` has it, smoothing.wgsl.)
   let v = textureLoad(u_smoothed, p, 0).rgb;
   let x = v * v / max(1.0 - v * v, vec3f(0.001));
   let light = dot(x, vec3f(0.2126, 0.7152, 0.0722));
-  let gives = 1.0 - exp(-4.0 * light * onland.edge.w);
-  let faces = mix(0.72, 0.45 + 0.55 * max(-dot(out, normalize(vec3f(ray, 1.0))), 0.0), even);
+  let gives = sqrt(1.0 - exp(-4.0 * light * onland.edge.w));
+  let stands = 1.0 - abs(dot(out, onland.up.xyz));
+  let form = mix(0.95, 0.70 + 0.65 * stands, even);
   let tint = mix(vec3f(1.0), min(x / max(light, 1e-7), vec3f(2.0)), OWN_);
-  let left = (1.0 - 0.45 * smoothstep(400.0, 8000.0, far)) * (1.0 - smoothstep(SEES_.x, SEES_.y, light));
-  return onland.edge.rgb * tint * FAINT_ * (0.05 + 0.95 * gives) * faces * left;
+  let left = (1.0 - 0.5 * smoothstep(400.0, 8000.0, far)) * (1.0 - smoothstep(SEES_.x, SEES_.y, light));
+  return onland.edge.rgb * tint * FAINT_ * (0.12 + 0.88 * gives) * form * left;
 }
 // How the ground a pixel shows is turned: its way out of it, toward the eye.
 fn turned_(p: vec2i, ray: vec2f, d: f32) -> vec3f {
@@ -197,7 +198,7 @@ fn pixels(@builtin(position) px: vec4f) -> @location(0) vec4f {
       let line = ridge_(p, d);
       // (No line on what is right before the eye.)
       let there = 0.62 * line * smoothstep(25.0, 120.0, far);
-      lit += vec4f(max(onland.edge.rgb * there, thing_(p, out, ray, far, even_(p, d))), 0.0) * dark;
+      lit += vec4f(max(onland.edge.rgb * there, thing_(p, out, far, even_(p, d))), 0.0) * dark;
     }
     if (onland.sweep.w >= 0.0) {
       lit += vec4f(swept_(at, out, fine, even_(p, d)), 0.0);
