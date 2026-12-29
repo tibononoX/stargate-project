@@ -333,14 +333,14 @@ mod tests {
         let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(d.machine.planet(HERE).expect("here is in its book").poo, None));
         let mut look = forms::dhd::look::look_of(&keys, None, "");
         let next = |look: &Look| look.keys.iter().zip(&keys).filter(|(b, _)| **b == forms::dhd::look::DhdButton::Next).map(|(_, k)| k.glyph.letter).collect::<Vec<_>>();
-        let book = crate::booked::book_of(&d);
+        let book = crate::booked::book_of(&d, false);
         assert!(!book.others.is_empty() && book.lit.is_none());
         let planet = crate::booked::picked(&d, book.others[0].id).expect("one to pick");
         d.lights(Some(planet));
         d.beat(&keys, 1000.0, &mut look);
         let first = d.machine.planet(planet).and_then(|p| p.address.chars().next());
         assert_eq!(next(&look), first.into_iter().collect::<Vec<_>>(), "its first symbol is the next to press");
-        assert_eq!(crate::booked::book_of(&d).lit, Some(book.others[0].id), "the book shows it lit");
+        assert_eq!(crate::booked::book_of(&d, false).lit, Some(book.others[0].id), "the book shows it lit");
         d.lights(None);
         d.beat(&keys, 1016.0, &mut look);
         assert!(next(&look).is_empty(), "cleared");
