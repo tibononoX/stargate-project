@@ -80,6 +80,9 @@ pub struct Spec {
     pub spot: ([f64; 2], f64),
     /// Its places to sit; those it is flown from have a pilot in their name (`seated::flies`).
     pub seats: LazyLock<Vec<Place>>,
+    /// What the outside is seen through from its rooms, about, each by its corners in its own frame (`aboard::in_view`): its windshield's panes, two at the most; its way in; then the doorway
+    /// between its rooms.
+    pub openings: LazyLock<[[V3; 6]; 4]>,
     /// The pilot's eyes in its own frame (port, up, nose; m, over its foot as it stands parked: `ship::STANDS` under that frame); whether the view from its seats is from his own eyes as he
     /// sits there, or from where it was settled whoever sits in it.
     pub eyes: V3,

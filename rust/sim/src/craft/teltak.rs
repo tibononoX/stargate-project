@@ -87,6 +87,7 @@ pub static SPEC: Spec = Spec {
     spot: ([-18.0, 2.0], core::f64::consts::PI),
     // (Its pilot to starboard, its copilot to port: the owner, 2026-12-27.)
     seats: LazyLock::new(|| vec![seat("Sit in the pilot\u{2019}s seat", -1.0), seat("Sit in the co-pilot\u{2019}s seat", 1.0)]),
+    openings: LazyLock::new(openings),
     eyes: {
         let [x, y, z] = EYE;
         [-SCALE * x, SCALE * (y + 3.3) + STANDS, SCALE * (z + 1.15)]
@@ -247,7 +248,7 @@ fn seat(name: &'static str, side: f64) -> Place {
     }
 }
 /// Its windshield's two panes, about; its hatch's way out, at its housing's end once that is out; its hold's door.
-static WAYS: LazyLock<[[V3; 6]; 4]> = LazyLock::new(|| {
+fn openings() -> [[V3; 6]; 4] {
     let ring = |c: [V3; 4]| [c[0], c[1], c[2], c[3], c[3], c[3]];
     let pane = |side: f64| ring(pane_in(BEHIND).map(|[x, y, z]| placed([side * x, y, z])));
     let ([l, r], out) = (forms::teltak::bulkhead::DOOR, sill(1.0).x0);
@@ -256,7 +257,7 @@ static WAYS: LazyLock<[[V3; 6]; 4]> = LazyLock::new(|| {
         [out, y, z]
     });
     [pane(1.0), pane(-1.0), hatch, ring([[l, FLOOR], [r, FLOOR], [r, DOOR_HIGH], [l, DOOR_HIGH]].map(|[x, y]| placed([x, y, LEAVES])))]
-});
+}
 /// How bright its rooms are to an eye in them (in its own frame), by what of them and of the outside it has on screen: the most of the day in its cockpit, by its windshield; by its hatch as that is open;
 /// in its hold least.
 fn seen([hatch, door]: [f64; 2], lit: &Lit, eye: &Gaze) -> Option<InCabin> {
@@ -281,7 +282,7 @@ fn seen([hatch, door]: [f64; 2], lit: &Lit, eye: &Gaze) -> Option<InCabin> {
         // (The day falls on its desk and on what is by it: from its rooms' other end the console and the seats hide those, and its cockpit's walls are as dark as the rest. Read off pictures, 2026-12-29.)
         [CABIN.lux * lamps, out.max(0.02 + 0.06 * s(7.5, 9.5, z) * s(4.5, 7.0, eye.at[2]))]
     };
-    let [port, starboard, way, between] = *WAYS;
+    let [port, starboard, way, between] = *SPEC.openings;
     let shell = Shell {
         holds: [[-wide, fl, aft], [wide, top, 9.8]],
         wall,

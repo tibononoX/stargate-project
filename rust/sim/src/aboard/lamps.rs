@@ -3,6 +3,7 @@
 //! seconds once one has left, coming up and dying down, dimmed by the light outside; how much of what the eye sees is its cabin.
 use super::in_view::{Gaze, NO_WAY, Shell, Way, dark_of, in_view};
 use super::{V3, into};
+use crate::craft::Craft;
 use base::sums::{power, round, smooth};
 use forms::jumper::bulkhead::PASSAGE;
 use forms::jumper::cabin::{bulkhead_at, floor};
@@ -10,7 +11,6 @@ use forms::jumper::hull::on_glass;
 use forms::jumper::ramp::{FOOT, LONG, REAR_SUNK, hinge, rear_surface};
 use forms::jumper::shape::SHAPE;
 use forms::jumper::told::{Parked, into_ship};
-use std::sync::LazyLock;
 
 /// Where they are asked for, m: the aft cabin's once one's feet are within `on` of its way in (along it from the ramp's hinge), out once `off`
 /// further back; within `half` of its middle, no more than `over` over its floor nor `under` under it (one on the ground outside is), no further than
@@ -106,17 +106,18 @@ impl InCabin {
         InCabin { share: share * (1.0 + dark * (opens - 1.0)), opens: share * opens, lux, day }
     }
 }
-/// Its windshield's outline, about; its ramp's in its rear; its doorway's between its rooms.
-static WAYS: LazyLock<[[V3; 6]; 3]> = LazyLock::new(|| {
+/// Its windshield's outline, about, of one pane; its ramp's in its rear; its doorway's between its rooms (`craft::Spec::openings`).
+pub fn openings() -> [[V3; 6]; 4] {
     let (rear, at, fl) = (rear_surface(&SHAPE), bulkhead_at(), floor());
     let door = |x: f64, y: f64| [x * PASSAGE.half, fl + y, at];
     let ramp = |x: f64, v: f64| rear.at(x, v, -REAR_SUNK);
     [
         [[-1.1, 1.9], [1.1, 1.9], [1.1, 2.6], [0.6, 3.55], [-0.6, 3.55], [-1.1, 2.6]].map(|[x, v]| on_glass(x, v)),
+        NO_WAY.ring,
         [ramp(-0.86, FOOT), ramp(0.86, FOOT), ramp(0.86, FOOT + LONG), ramp(-0.86, FOOT + LONG), ramp(-0.86, FOOT + LONG), ramp(-0.86, FOOT + LONG)],
         [door(-1.0, 0.0), door(1.0, 0.0), door(1.0, PASSAGE.high), door(-1.0, PASSAGE.high), door(-1.0, PASSAGE.high), door(-1.0, PASSAGE.high)],
     ]
-});
+}
 /// For an eye on the chart, its lamps' `power` ([cockpit, aft]), its panels lit so (none: as the cockpit's lamps), so far flown; its ramp and its door so far open.
 pub fn cabin_for(p: &Parked, power: [f64; 2], eye: &Gaze, panels: Option<f64>, flown: f64, [ramp, door]: [f64; 2]) -> InCabin {
     let g = eye.told(|at| into(p, at), |way| into_ship(p, way, true));
@@ -127,7 +128,7 @@ pub fn cabin_for(p: &Parked, power: [f64; 2], eye: &Gaze, panels: Option<f64>, f
     if share <= 0.0 {
         return OUT_OF_IT;
     }
-    let (wall, [glass, rear, between]) = (bulkhead_at(), *WAYS);
+    let (wall, [glass, _, rear, between]) = (bulkhead_at(), *Craft::Jumper.spec().openings);
     let shell = Shell {
         holds: [[-1.05, fl, h], [1.05, fl + 2.1, 4.0]],
         wall,
