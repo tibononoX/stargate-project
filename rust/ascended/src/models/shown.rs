@@ -49,10 +49,12 @@ pub struct Ship {
     /// The place it bears the marks of (`world::moment::ship_worn::SHOWN`), and how much of them, 0 to 1.
     pub worn: usize,
     pub much: f64,
+    /// How old its marks for good are (`world::moment::ship_aged::AGES`).
+    pub aged: usize,
 }
 impl Default for Ship {
     fn default() -> Ship {
-        Ship { ramp: false, door: true, pods: false, weapons: false, flying: false, head: false, lamps: [true; 4], level: None, gear: true, hood: false, worn: 0, much: 1.0 }
+        Ship { ramp: false, door: true, pods: false, weapons: false, flying: false, head: false, lamps: [true; 4], level: None, gear: true, hood: false, worn: 0, much: 1.0, aged: 0 }
     }
 }
 /// The gate as asked: its chevrons lit (the ninth the top one), its ring's turn, degrees, its top chevron locked.
@@ -263,7 +265,7 @@ impl Shown {
         let gate = desk::gated::Doing { ring: g.ring, lock_top: top, lock_bottom: bottom, lit: g.lit.min(8) as i32, lock_lit: g.lit > 8 };
         let man = stands.filter(|_| self.model.walks(v)).map(|s| ([s.at[0], s.foot, s.at[1]], s.turn));
         let craft = if self.model == Model::Teltak { Craft::Teltak } else { Craft::Jumper };
-        v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), craft, worn: world::moment::ship_worn::shown(self.ship.worn, self.ship.much), level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
+        v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), craft, worn: world::moment::ship_worn::shown(self.ship.worn, self.ship.much), aged: world::moment::ship_aged::AGES[self.ship.aged].1, level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
         let thing = stands.filter(|_| self.model == Model::Thing).zip(Thing::of(v, self.kind));
         let south = crate::stood::south(v.flown.over.place());
         let shown = thing.map(|(s, t)| desk::lying::ShownThing { kind: self.kind, at: FRONT, foot: s.foot, size: t.size, turn: 0.0, model: None, south, light: 1.0 });
