@@ -88,7 +88,8 @@ fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
   let there: f32 = smoothstep(1.0, 4.0, deep);
   // (Not its shallowest heads, narrower than the land's points stand apart: told by one point and not by the next, they were strings of brown beads, the owner's "dotted patches", 2026-12-29.)
   let bare: f32 = there * smoothstep(0.6 + 0.2 * apart, 1.8 + 0.3 * apart, -cut);
-  let floor_: f32 = bare * (1.0 - smoothstep(1.0, 2.6, h + deep * 0.9)) * (0.5 + 0.5 * worn);
+  // (No floor where they are hardly cut yet: all of a rim was one, a brown band along it.)
+  let floor_: f32 = bare * smoothstep(5.0, 12.0, deep) * (1.0 - smoothstep(1.0, 2.6, h + deep * 0.9)) * (0.5 + 0.5 * worn);
   return vec3f(cut * smoothstep(0.0, 1.0, deep), max(floor_, 0.0), bare);
 }
 

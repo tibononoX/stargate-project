@@ -29,12 +29,15 @@ fn main_() {
     if (v_slots.y >= 0 && v_abk.z > 0.0) {
       let craters: vec2f = pieceCraters_;
       let form: vec2f = pieceForm_;
+      let rock: f32 = pieceRock_;
       let water: vec4f = pieceWater_;
       s = mix(s, slopesAt(v_slots.y, vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z);
       pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
       pieceForm_ = mix(form, pieceForm_, v_abk.z);
+      pieceRock_ = mix(rock, pieceRock_, v_abk.z);
       pieceWater_ = waterBetween_(water, pieceWater_, v_abk.z);
     }
+    formSettled_();
     if (riversBy_) {
       riversOver(v_slots.x, v_abk.xy, select(-1, v_slots.y, v_abk.z > 0.0), 0.5 * (vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z, ab_.xy, ab_.zw, world_.spacing_ / exp2(v_depth));
     }

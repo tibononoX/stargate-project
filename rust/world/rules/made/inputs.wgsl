@@ -115,6 +115,18 @@ fn iceFaced_(s: vec2f, ab: vec4f, high: vec2f, cell: f32) -> vec2f {
   return mix(s, face, max(smoothstep(0.2, 0.5, steeper), smoothstep(0.02, 0.1, steeper) * (1.0 - smoothstep(0.62, 0.74, up))));
 }
 
+// How much of the pixel lies by points that are themselves told a wall of rock or what fell from one (canyons.wgsl), 0 to 1. `formSettled_`.
+var<private> pieceRock_: f32 = 0.0;
+fn rockPoint_(told: vec2f) -> f32 {
+  return step(1.1, told.x + told.y) * step(0.13, told.x - told.y);
+}
+// (Between a point told a cut's low floor and the next its bare side, both of clay or of peat, a pixel is told as a wall of rock is, which neither of them is: a badland's rims and its
+// gullies were drawn as jagged trails and beads of rock, even over snow, the owner, 2026-12-29. Its low share is let go of there, as far as none of its points is a wall's.)
+fn formSettled_() {
+  let low: f32 = max(pieceForm_.y, min(pieceForm_.x, 0.83 - pieceForm_.y));
+  pieceForm_.x = mix(low, pieceForm_.x, smoothstep(0.0, 0.1, pieceRock_));
+}
+
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
   let f: vec2f = clamp(t, vec2f(0.0), vec2f(64.0));
@@ -137,11 +149,17 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   pieceForm_ = mix(mix(formFrom_(a_.y), formFrom_(b_.y), w.x), mix(formFrom_(c_.y), formFrom_(e_.y), w.x), w.y);
   // (A wall of rock and what fell from it, canyons.wgsl: by its triangles' own corners, every other point. By a point between, a heap was told half-way up a triangle that hangs down its
   // wall, and its top was a row of spikes.)
+  pieceRock_ = 0.0;
   if (pieceForm_.x - pieceForm_.y > 0.12 && pieceForm_.x + pieceForm_.y > 0.9) {
     let i2: vec2i = i / 2 * 2;
     let w2: vec2f = 0.5 * (f - vec2f(i2));
     let o: vec2i = base + i2;
-    pieceForm_ = mix(mix(formFrom_(fetch_u_slopes(o, 0).y), formFrom_(fetch_u_slopes(o + vec2i(2, 0), 0).y), w2.x), mix(formFrom_(fetch_u_slopes(o + vec2i(0, 2), 0).y), formFrom_(fetch_u_slopes(o + vec2i(2, 2), 0).y), w2.x), w2.y);
+    let p0: vec2f = formFrom_(fetch_u_slopes(o, 0).y);
+    let p1: vec2f = formFrom_(fetch_u_slopes(o + vec2i(2, 0), 0).y);
+    let p2: vec2f = formFrom_(fetch_u_slopes(o + vec2i(0, 2), 0).y);
+    let p3: vec2f = formFrom_(fetch_u_slopes(o + vec2i(2, 2), 0).y);
+    pieceForm_ = mix(mix(p0, p1, w2.x), mix(p2, p3, w2.x), w2.y);
+    pieceRock_ = mix(mix(rockPoint_(p0), rockPoint_(p1), w2.x), mix(rockPoint_(p2), rockPoint_(p3), w2.x), w2.y);
   }
   let a: vec2u = a_.xy;
   let b: vec2u = b_.xy;
