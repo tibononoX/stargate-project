@@ -39,11 +39,11 @@ pub struct Nature {
 }
 pub const fn nature(v: Voice) -> Nature {
     match v {
-        Voice::Brook => Nature { runs: 16.0, alone: 900.0, size: [1.0, 4.5], rings: 1.0, splashes: 20.0, splash: 0.5, rush: 0.7, stones: 0.0, k: 0.87 },
+        Voice::Brook => Nature { runs: 16.0, alone: 900.0, size: [1.0, 4.5], rings: 1.0, splashes: 20.0, splash: 0.5, rush: 0.7, stones: 0.0, k: 0.8 },
         Voice::Lap => Nature { runs: 2.0, alone: 3.0, size: [1.4, 6.0], rings: 1.0, splashes: 0.4, splash: 0.7, rush: 1.0, stones: 0.0, k: 2.6 },
-        Voice::Sand => Nature { runs: 0.0, alone: 3000.0, size: [0.3, 1.2], rings: 1.0, splashes: 60.0, splash: 0.5, rush: 1.4, stones: 0.0, k: 1.17 },
+        Voice::Sand => Nature { runs: 0.0, alone: 2000.0, size: [0.3, 1.2], rings: 1.0, splashes: 60.0, splash: 0.5, rush: 1.4, stones: 0.0, k: 1.3 },
         Voice::Shingle => Nature { runs: 0.0, alone: 500.0, size: [0.4, 1.6], rings: 1.0, splashes: 70.0, splash: 0.5, rush: 0.8, stones: 700.0, k: 0.97 },
-        Voice::Rocks => Nature { runs: 1.2, alone: 600.0, size: [4.0, 13.0], rings: 1.0, splashes: 520.0, splash: 0.8, rush: 1.2, stones: 0.0, k: 1.1 },
+        Voice::Rocks => Nature { runs: 1.2, alone: 600.0, size: [4.0, 13.0], rings: 1.0, splashes: 520.0, splash: 0.8, rush: 1.2, stones: 0.0, k: 1.72 },
     }
 }
 
@@ -404,7 +404,7 @@ impl Flowing {
         self.chances(1, n.alone * popping, out.len(), rate, |f, at| {
             let radius = if f.voice == Voice::Rocks { scaled(&mut f.noise, [0.0004, 0.002]) } else { 0.001 * scaled(&mut f.noise, n.size) };
             // (Most hardly heard, one in some fifty by itself: it fizzes, it does not hiss.)
-            let gain = if f.voice == Voice::Sand { 0.025 } else { 0.034 } * f.noise.share().max(0.02).powf(-0.5) * (0.4 + 0.6 * popping);
+            let gain = if f.voice == Voice::Sand { 0.018 } else { 0.034 } * f.noise.share().max(0.02).powf(-0.5) * (0.4 + 0.6 * popping);
             f.rings.ring(at, gain, bubble(radius), 0.0);
         });
         let rattles = 0.5 * (now[3] + then[3]);

@@ -117,14 +117,17 @@ pub fn at(p: &Patch) -> Option<(Through, f32)> {
     let Of::Cover(c) = p.of else { return None };
     let t = OF_COVERS.get(usize::from(c)).copied().flatten()?;
     // (The ground's own: as much of it as there is a meadow's grass, and none under water: a beach's sea blows no sand.)
-    // (Grass lies low under the ear, and its hiss with it: on a plain as recorded what lies over 4 kHz is some 20 dB under the wind's body. As loud as reeds it was a hiss over all.)
-    let low = match t {
-        StiffGrass | Meadow => 0.03,
-        Heather => 0.06,
-        _ => 0.3,
-    };
-    let much = if matches!(t, Sand | Edges | Gully) { if p.water == Water::Dry { 0.3 } else { 0.0 } } else { p.trees + low * p.grass };
+    let much = if matches!(t, Sand | Edges | Gully) { if p.water == Water::Dry { 0.3 } else { 0.0 } } else { p.trees + 0.3 * p.grass };
     Some((t, much))
+}
+/// How much of what is there is heard. Grass lies low under the ear, and its hiss with it: on a plain as recorded what lies over 4 kHz is some 20 dB under the wind's body. As loud as reeds
+/// it was a hiss over all.
+pub fn heard(t: Through, much: f32, p: &Patch) -> f32 {
+    match t {
+        StiffGrass | Meadow => p.trees + 0.1 * (much - p.trees),
+        Heather => p.trees + 0.2 * (much - p.trees),
+        _ => much,
+    }
 }
 /// The one voice of most of the land near; none where nothing speaks.
 pub fn most(r: &Ring) -> Option<Through> {
@@ -268,18 +271,18 @@ const fn sough(mm: (f32, f32), q: f32, share: f32) -> Option<Sough> {
 pub const fn nature(t: Through) -> Nature {
     match t {
         Through::Needles => Nature { from: 0.6, touch: touch((2600.0, 8000.0), (0.0003, 0.001), 0.8, 450.0, (0.6, 1.5)), sough: sough((1.6, 3.4), 0.45, 40.0), k: 0.037 },
-        Through::BroadLeaves => Nature { from: 0.8, touch: touch((1300.0, 6500.0), (0.0004, 0.0015), 0.35, 2600.0, (3.0, 6.0)), sough: sough((1.6, 4.0), 0.45, 2.2), k: 0.448 },
-        Through::BareTwigs => Nature { from: 3.0, touch: touch((900.0, 5000.0), (0.0004, 0.001), 0.1, 45.0, (1.0, 3.0)), sough: sough((2.5, 6.0), 2.2, 4.0), k: 0.31 },
+        Through::BroadLeaves => Nature { from: 0.8, touch: touch((1300.0, 6500.0), (0.0004, 0.0015), 0.35, 2600.0, (3.0, 6.0)), sough: sough((1.6, 4.0), 0.45, 2.2), k: 0.51 },
+        Through::BareTwigs => Nature { from: 3.0, touch: touch((900.0, 5000.0), (0.0004, 0.001), 0.1, 45.0, (1.0, 3.0)), sough: sough((2.5, 6.0), 2.2, 4.0), k: 0.395 },
         Through::HardLeaves => Nature { from: 1.5, touch: touch((750.0, 5500.0), (0.0005, 0.0018), 0.2, 1700.0, (2.0, 4.5)), sough: sough((1.8, 4.5), 0.45, 2.2), k: 0.588 },
         Through::Reeds => Nature { from: 1.2, touch: touch((900.0, 9000.0), (0.0004, 0.0014), 0.6, 2200.0, (1.0, 2.5)), sough: sough((2.0, 4.0), 1.0, 0.6), k: 0.808 },
-        Through::StiffGrass => Nature { from: 1.0, touch: touch((2600.0, 12000.0), (0.0002, 0.0007), 0.5, 2200.0, (3.0, 8.0)), sough: sough((0.8, 1.6), 0.7, 0.6), k: 0.933 },
+        Through::StiffGrass => Nature { from: 1.0, touch: touch((2600.0, 12000.0), (0.0002, 0.0007), 0.5, 2200.0, (3.0, 8.0)), sough: sough((0.8, 1.6), 0.7, 0.6), k: 0.87 },
         Through::Meadow => Nature { from: 1.2, touch: touch((2500.0, 9000.0), (0.0004, 0.0012), 0.75, 1500.0, (1.5, 4.0)), sough: sough((1.2, 2.2), 0.6, 0.5), k: 0.92 },
-        Through::Heather => Nature { from: 2.0, touch: touch((3000.0, 9000.0), (0.0002, 0.0008), 0.5, 600.0, (4.0, 9.0)), sough: sough((0.6, 1.2), 1.0, 1.5), k: 0.36 },
+        Through::Heather => Nature { from: 2.0, touch: touch((3000.0, 9000.0), (0.0002, 0.0008), 0.5, 600.0, (4.0, 9.0)), sough: sough((0.6, 1.2), 1.0, 1.5), k: 0.48 },
         // (Grains strike one another and the ground: finer, shorter, far more of them; a guess, by reasoning.)
-        Through::Sand => Nature { from: 5.5, touch: touch((4500.0, 14000.0), (0.000_08, 0.0003), 0.9, 14_000.0, (0.3, 1.2)), sough: None, k: 0.76 },
+        Through::Sand => Nature { from: 5.5, touch: touch((4500.0, 14000.0), (0.000_08, 0.0003), 0.9, 14_000.0, (0.3, 1.2)), sough: None, k: 0.89 },
         // (An edge some centimetres thick, a hollow some metres long: low, narrow.)
-        Through::Edges => Nature { from: 3.0, touch: None, sough: sough((3.0, 7.0), 9.0, 1.0), k: 1.65 },
-        Through::Gully => Nature { from: 2.0, touch: None, sough: sough((8.0, 14.0), 5.0, 1.0), k: 2.2 },
+        Through::Edges => Nature { from: 3.0, touch: None, sough: sough((3.0, 7.0), 9.0, 1.0), k: 2.0 },
+        Through::Gully => Nature { from: 2.0, touch: None, sough: sough((8.0, 14.0), 5.0, 1.0), k: 2.6 },
     }
 }
 

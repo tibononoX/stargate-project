@@ -297,7 +297,7 @@ mod tests {
             assert!(a.numbers().iter().zip(b.numbers()).all(|(a, b)| a.0 == b.0 && a.1.iter().zip(&b.1).all(|(x, y)| near(*x as f32, *y as f32))), "{a:?} {b:?}");
         }
         assert!(o.lay(VOICED, "needles", &[number("whirls", &[5.0])]).is_empty());
-        assert_eq!(o.voice(Through::Needles).and_then(|n| n.sough).map(|s| (s.share, s.q)), Some((5.0, 0.9)));
+        assert_eq!(o.voice(Through::Needles).and_then(|n| n.sough).map(|s| (s.share, s.q)), Some((5.0, 0.45)));
         for wrong in [number("touch Hz", &[900.0, 100.0]), number("touch Hz", &[900.0]), number("scrapes", &[2.0]), number("hum", &[1.0])] {
             assert_eq!(o.lay(VOICED, "needles", &[wrong]).len(), 1);
         }

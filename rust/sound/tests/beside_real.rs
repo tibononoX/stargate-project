@@ -5,6 +5,7 @@ use sound::blown::{Blown, Through, nature};
 use sound::clips::Clips;
 use sound::flowing::{Flowing, Voice, nature as water};
 use sound::made::{Gen, Wind};
+use sound::shore::Shore;
 
 const N: usize = 1024;
 const HOP: usize = N / 2;
@@ -88,11 +89,7 @@ fn told(x: &[f32]) -> Told {
     let all = octaves(x);
     let colour: [f32; OCTAVES] = std::array::from_fn(|o| db(mean(all.iter().map(|s| s[o]))));
     let top = colour.iter().copied().fold(f32::MIN, f32::max);
-    Told {
-        colour: colour.map(|c| c - top),
-        changes: [4, 16].map(|n| mean((0..OCTAVES).map(|o| changes(&all, o, n)))),
-        grain: [1000.0, 2000.0, 4000.0].map(|hz| grain(x, hz)),
-    }
+    Told { colour: colour.map(|c| c - top), changes: [4, 16].map(|n| mean((0..OCTAVES).map(|o| changes(&all, o, n)))), grain: [1000.0, 2000.0, 4000.0].map(|hz| grain(x, hz)) }
 }
 
 /// So many s of several of them at once, each so loud, as one ear has them.
@@ -135,6 +132,12 @@ fn each_goes_as_the_real_thing_was_recorded_to_go() {
         // (freesound 121102, 352356; its great waves lie lower than that beach's small ones.)
         ("shingle", beach(Voice::Shingle), Told { colour: [-7.0, -1.0, 0.0, -2.0, -5.0, -8.0], changes: [1.6, 2.4], grain: [3.7, 4.2, 4.6] }),
         ("sand", beach(Voice::Sand), Told { colour: [f32::NAN, -3.0, 0.0, 0.0, -3.0, -5.0], changes: [1.8, 2.8], grain: [3.5, 3.6, 3.9] }),
+        // (freesound 426074: a great surf from afar, before what the way takes. That one hardly comes and goes, many beaches at once; ours is one shore, whose waves are told apart: its colour alone.)
+        (
+            "a surf afar",
+            sides(|s| Gen::Shore(Shore::new((s, 5), 0.8, 9.0, 100.0, RATE))),
+            Told { colour: [0.0, -6.0, -9.0, -13.0, -17.0, -24.0], changes: [f32::NAN; 2], grain: [3.0, 3.0, 3.0] },
+        ),
     ];
     let mut off = Vec::new();
     for (name, x, real) in &all {

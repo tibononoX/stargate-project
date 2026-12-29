@@ -16,7 +16,9 @@ const WAVES: u32 = 3;
 /// What is always heard of the shore farther off: its low roar, its crash, its hiss.
 const FARTHER: [f32; 3] = [0.16, 0.1, 0.035];
 /// What brings each to the level of the plain sound it takes the place of (`tests/shore.rs`).
-const LEVELS: (f32, f32) = (1.19, 0.95);
+const LEVELS: (f32, f32) = (1.25, 0.95);
+/// Hz: over it a crash has less and less the farther it is, as a great surf recorded from afar has it (`tests/beside_real.rs`).
+const FAR: f32 = 800.0;
 
 /// A shore on one side, far.
 #[derive(Clone, Copy, Debug)]
@@ -34,6 +36,7 @@ pub struct Shore {
     bands: [Biquad; 3],
     tumbles: Tumbling,
     deep: OnePole,
+    far: OnePole,
 }
 /// How loud a wave's roar, its crash and its foam are, s after it breaks.
 fn stages(t: f32) -> [f32; 3] {
@@ -47,10 +50,10 @@ impl Shore {
         let first = APART * noise.share();
         let late = std::array::from_fn(|k| first + ALONG * (k as f32 + noise.share()) / STRETCHES as f32);
         let wave = (clock / f64::from(every)).floor();
-        let bands = [Biquad::new(Kind::Low, 300.0, 0.6, rate), Biquad::new(Kind::Band, 650.0, 0.45, rate), Biquad::new(Kind::Band, 2200.0, 0.45, rate)];
+        let bands = [Biquad::new(Kind::Low, 420.0, 0.6, rate), Biquad::new(Kind::Band, 450.0, 0.45, rate), Biquad::new(Kind::Band, 2200.0, 0.45, rate)];
         let t = (clock - wave * f64::from(every)) as f32;
         let tumbles = Tumbling::new([0.4, 0.8, 0.6], &mut noise);
-        Shore { heavy, swell, every, wave: wave.max(0.0) as u32, t, late, was: None, noise, bands, tumbles, deep: OnePole::new(150.0, rate) }
+        Shore { heavy, swell, every, wave: wave.max(0.0) as u32, t, late, was: None, noise, bands, tumbles, deep: OnePole::new(150.0, rate), far: OnePole::new(FAR, rate) }
     }
     /// The sea's size; what the clock says, in whole seconds, and one (0: not told). A side turned away from the shore is not played, and its waves stand still:
     /// taken back to where all the others are.
@@ -92,10 +95,11 @@ impl Shore {
             let at = |i: usize| (from[i] + (to[i] - from[i]) * k as f32 / long) * along(tumbles[i], k as f32 / long);
             // (One noise for all three, each its own band of it.)
             let white = self.noise.white();
-            let low = self.bands[0].run(self.deep.low(white)) * at(0) * 6.6;
-            let crash = self.bands[1].run(white) * at(1) * 0.6;
-            let foam = self.bands[2].run(white) * at(2) * 0.4;
-            *o = LEVELS.0 * (low + crash + foam);
+            let low = self.bands[0].run(self.deep.low(white)) * at(0) * 6.0;
+            let crash = self.bands[1].run(self.far.low(white)) * at(1) * 1.3;
+            let foam = self.bands[2].run(white) * at(2) * 0.16;
+            // (Turned over: of one noise, the two would take from one another between them.)
+            *o = LEVELS.0 * (low + crash - foam);
         }
         true
     }
