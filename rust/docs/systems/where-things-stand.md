@@ -34,6 +34,7 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/src/strewn.rs`
 - `world/tests/strewn.rs`
 - `world/tests/thick.rs`
+- `world/tests/after_bushes.rs`
 - `world/tests/bamboo_stands.rs`
 - `world/tests/woods.rs`
 - `world/tests/snow_on_trees.rs`
