@@ -2,6 +2,7 @@
 use base::bytemuck;
 use rules::galaxy::{GalaxySky, STAR_CELLS};
 use rules::light::air::TABLE;
+use rules::light::rim::{HIGH as RIM_HIGH, WIDE as RIM_WIDE};
 use world::moment::{Back, Moment, Over};
 use world::sky::{PLANETS, SunsTold};
 use world::sky::given::AIR_TEXELS;
@@ -26,6 +27,7 @@ pub(crate) struct Whole {
     tables: Tables,
     /// The star's light through its air (`Light::through`).
     through: wgpu::Texture,
+    rim: wgpu::Texture,
     airs: wgpu::Texture,
     pub(crate) sky: wgpu::Buffer,
     paint: Paint,
@@ -55,6 +57,8 @@ impl Scene {
         let mut put = |name: &str, t: &wgpu::Texture| self.data.pictures.insert(name.into(), t.create_view(&Default::default()));
         let through = picture(device, queue, "u_through", [wide as u32, high as u32], F::Rgba32Float, bytemuck::cast_slice(&o.through));
         put("u_through", &through);
+        let rim = picture(device, queue, "u_rim", [RIM_WIDE as u32, RIM_HIGH as u32], F::Rgba32Float, bytemuck::cast_slice(&o.rim));
+        put("u_rim", &rim);
         let airs = picture(device, queue, "u_planetAirs", [AIR_TEXELS as u32, PLANETS as u32], F::Rgba32Float, bytemuck::bytes_of(&Moment::default().airs));
         put("u_planetAirs", &airs);
         let sky = device.create_buffer(&wgpu::BufferDescriptor {
@@ -68,7 +72,7 @@ impl Scene {
         let shade = Shade::new(device, &self.programs, &mut self.data, shade::LAND)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         self.live_for(device, queue, &o.place, o.room)?;
-        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, globed: Globed::new(device), grounds: None });
+        self.whole = Some(Whole { tables, through, rim, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, globed: Globed::new(device), grounds: None });
         self.air_shade_made(device)?;
         self.sky_group(device)
     }
@@ -76,6 +80,7 @@ impl Scene {
     pub fn through_anew(&self, queue: &wgpu::Queue, o: &Over) {
         if let Some(w) = &self.whole {
             write(queue, &w.through, bytemuck::cast_slice(&o.light.through));
+            write(queue, &w.rim, bytemuck::cast_slice(&o.light.rim.0));
         }
     }
     /// The near ground as it is kept, a ring's colours (the root of half of each), once all are painted: for tools and tests.

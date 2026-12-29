@@ -4,6 +4,7 @@ use std::sync::Arc;
 use base::num::{V2, V4};
 use rules::galaxy::GalaxySky;
 use rules::light::air::air_mass_table;
+use rules::light::rim::Rim;
 use rules::light::{SUN_CD, V3, lum};
 use rules::weather::WeatherKind;
 
@@ -52,6 +53,8 @@ pub struct Light {
     crowned: f64,
     /// The star's light through its air, by its height and the place's: what the card reads.
     pub through: Vec<V4<f32>>,
+    /// The same of its air's rim, seen from outside it.
+    pub rim: Rim,
     /// The northern lights held where they are told, their time and their flow, s.
     pub still: Option<[f64; 2]>,
     /// A room the eye is in, the jumper's cabin (none: out of doors): the eye metered by its light as much as it sees of it, as today's
@@ -165,6 +168,7 @@ impl Light {
             fields: [[0.0; 4]; 32],
             crowned: 1.0,
             through: air_mass_table(sky.air_now()),
+            rim: Rim::of(sky.air_now(), sky.refract),
             still: None,
             room: None,
             carried: [0.0; 3],
@@ -192,6 +196,7 @@ impl Light {
         }
         self.sky.look_from_high(on);
         self.through = air_mass_table(self.sky.air_now());
+        self.rim = Rim::of(self.sky.air_now(), self.sky.refract);
         true
     }
     /// Over to this world from the one left, in one frame: the eye as open as it was, and only then used to what it sees here, slowly. (On its own, it

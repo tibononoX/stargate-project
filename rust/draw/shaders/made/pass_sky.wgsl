@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, suns, northern, made/air, made/blocks, made/globe, made/inputs, made/sky, relief
+//! uses: bound, suns, northern, made/air, made/blocks, made/globe, made/inputs, made/sky, relief, rim
 
 var<private> v_at: vec2f;
 
@@ -409,7 +409,7 @@ fn main_() {
   // (No clouds in Play in 3D for now: the 2D game's, drawn into two pictures ahead and behind, taken out, the owner's request, 2026-12-11.)
   // (Its ball from space, till it is drawn as its system's other planets are, far out: space.ts HOME_DISC.)
   if (fr.u_globe.x > 0.0 && fr.u_globe.y < 199.0) {
-    c = mix(c, globeOver(asSeen(fr.u_globe.z * beyond), normalize(way), px), fr.u_globe.x);
+    c = mix(c, rimOver_(fr.u_globe.z * beyond, normalize(way), px), fr.u_globe.x);
   }
   if (fr.u_auroraOn.x > 0.0) {
     c += northernSeen_(fr.u_globe.z * aurora * mix(through * veiled_, vec3f(1.0), fr.u_auroraOn.y));

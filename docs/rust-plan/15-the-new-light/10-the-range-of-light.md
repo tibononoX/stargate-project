@@ -21,8 +21,8 @@ looks counts for the sun's glare in space alone. One opening for the whole pictu
 
 | Step | What | State |
 |---|---|---|
-| E1 | Both faults seen and told in figures: the ships' seats and their backs, day and night; the way from night to day in orbit; the ground beside them | Begun |
-| E2 | **The squeeze**, in the pass that gives the light to the screen: a broad part of the view far brighter than the eye is set for is brought down toward the rest, its detail and its colours kept | Written (`draw/shaders/squeeze.wgsl`), not yet looked at |
+| E1 | Both faults seen and told in figures: the ships' seats and their backs, day and night; the way from night to day in orbit; the ground beside them | Done, 2026-12-29 |
+| E2 | **The squeeze**, in the pass that gives the light to the screen: a broad part of the view far brighter than the eye is set for is brought down toward the rest, its detail and its colours kept | Written (`draw/shaders/squeeze.wgsl`), its numbers settled in three rounds of pictures: past 1.2 of the eye's white, sharply, 0.65 of a stop at the most. On foot and from both seats nothing is seen to change; from the ships' backs the snow outside is a little less white |
 | E3 | The ships' eye by what is in view (Game - 3D design's `in_view.rs`, in the game since 645d46e8d), looked at with the squeeze; night to day in orbit | Begun |
 | E5 | **The sun's glare through a ship's walls in orbit**: what stands before a sun was counted only down to the level, though from 400 km the world's edge lies some 20 degrees under it: between the two the glare stayed as strong as last seen (`world/src/moment/mod.rs` `looked_for`). A sun out of the window is not counted either, so when the ship turned meanwhile the last count stood: aboard, it glares now by whether a way out is before it or a wall (`desk/src/jumpered.rs` `suns_behind_walls`, `sim::aboard::in_view::along`) | Both written, not yet looked at |
 | E4 | Before and after, ground, ships, orbit; its cost; the owner's yes on the look | To do |

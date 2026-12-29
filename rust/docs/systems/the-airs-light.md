@@ -12,6 +12,7 @@ What a world's air does to its star's light: what each part of it scatters and t
 - `rules/src/light/air.rs`
 - `rules/src/light/sky_light.rs`
 - `rules/src/light/planet_air.rs`
+- `rules/src/light/rim.rs`
 - `rules/src/light/aurora.rs`
 - `rules/tests/skies.rs`
 - `rules/tests/air_from_above.rs`
@@ -28,6 +29,9 @@ In: an environment, and its body's scale height and radius, m. Out: numbers by c
 
 - `optics` says how much an air scatters and takes straight up. `air_layers` lays that over its height: its gas by its scale height, its dust low, its haze higher, its ozone and its glow each a layer.
 - `sun_path` walks 80 steps to the star and adds up what is in the way. `air_mass_table` is that for every height of the star and of the place, as a card reads it.
+- `Rim::of` (`rim.rs`, since 2026-12-29; [the plan's part 11](../../../docs/rust-plan/15-the-new-light/11-the-sunrise-from-orbit.md)) is the same for the rim of the air seen from outside it, its sun low: by four wavelengths,
+  turned into colours at the end, where all other air is by three taken for red, green and blue; the star's way bent by the air (the Earth's bend, by how much gas there is); what is scattered many times, its columns close
+  together round the level; and the air's own numbers at the four. How far each way through it is turned (`turned`): a low sun, seen from orbit, comes as a thin lens. One table, 64 by 67.
 - `sky_light_at` is the processor's own coarse table of the sky's light; a card makes a finer one, which `SkyLight` reads the same way.
 - An aurora is its oval by its field and its stars' wind, its brightness by its strength; its light on the land is summed over the sky above.
 

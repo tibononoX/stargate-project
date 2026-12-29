@@ -6,6 +6,7 @@ A part of [15, the new light](../15-the-new-light.md): the rim of a world's air 
 
 - 2026-12-29: "The sunrise/set from space needs to be much more improved. Here's a video showing it (focus really on before the sun shows up, the moment it starts to show up, colors by atmo comp etc, and don't do the lens
   flare /camera glare)"; "See with World - Suns about this actually".
+- 2026-12-29, with four stills of the video, from the bare arc to the full sun: "Also focus on the sun itself precisely".
 
 ## What the video shows
 
@@ -16,6 +17,18 @@ ESA's, a sunrise filmed from the space station (https://www.youtube.com/watch?v=
 3. Just before: a red-orange sliver, a few degrees long, at the ground's very edge under the white, only round where the sun is. It brightens and grows shorter.
 4. The sun breaks inside that sliver: a small deep red point, orange, then white within some two seconds. The arc is then white below and a clean blue above.
 
+The sun itself, measured at full size (2560 wide; it breaks at 1508, 290):
+
+| Second | Its shape, px | Its colours |
+|---|---|---|
+| 3.5 to 4 | A sliver, 16 wide by 3 high at 4 s, in the orange layer under the pale band | Dark red at its ends, salmon in its middle (255, 160, 127) |
+| 4.4 to 4.6 | A flat lens, 42 by 7, its ends long and pointed along the edge, its under side a little ragged (clouds) | Red ends, orange, a pale yellow middle (255, 254, 189) |
+| 4.8 to 5 | 48 by 10, then 58 by 19: the camera spreads it from here on | Its middle white; what is round it red, then orange |
+| 5.2 to 5.7 | Lost in its own light | Amber, warm white, white; the arc a clean strong blue as the camera closes |
+
+Six times as wide as high: that is the air's bend, and nothing need be drawn for it. A way that grazes the ground is turned by some 1.1 degrees, less with height by the gas's scale: from 400 km that squeezes the disc about seven
+times, by a rough sum.
+
 What is the camera's, and is left out: the star of rays, the streak down, the discs of light.
 
 ## What ours was
@@ -23,13 +36,21 @@ What is the camera's, and is left out: the star of rays, the streak down, the di
 From 400 km over world 3000: one band of saturated periwinkle blue, as strong all along what is in view; a thin orange line under all of it; no white layer; no sliver round the sun; the sun straight in orange. (The eye shut
 to black right after: mended in [part 10](10-the-range-of-light.md).)
 
+## Why (S1, worked out off the game for world 3000's air and the Earth's)
+
+- **Three wavelengths taken for the screen's red, green and blue** (680, 550 and 440 nm). By twelve, turned into colours as the eye takes them, the band is a clean blue, not violet: ozone takes the orange light
+  (its band's top lies at 600 nm, between two of our three), and thin air's blue is less pure than ours. Four well-chosen wavelengths give the twelve's colours within 1 % on the whole: 448, 518, 600 and 646 nm.
+- **The sun's light went straight.** Air bends it, by up to a degree or so where it grazes the ground and goes on: red light then reaches the low air while the sun is still under the edge. No bend, no sliver.
+- **The light scattered many times** is kept by the sun's height in columns 3.7 degrees apart, a spread that made the glow as strong all along the arc. Closer together round the level, it falls off on each side.
+- **Haze sends some light nearly straight on**, more than ours did: the short bright stretch just over where the sun comes.
+
 ## The steps
 
 | Step | What | State |
 |---|---|---|
-| S1 | The video read; ours beside it; the true colours of this world's air worked out off the game, by many wavelengths, to tell what of ours is wrong | Begun |
-| S2 | The rim's own sum (`globeOver`, `world/rules/made/globe.wgsl`): its colours, its layers, the red sliver | To do |
-| S3 | The sun as it breaks the edge: deep red, then orange, then white (World - Suns' disc, its corona and its glare) | To do, agreed with them first |
+| S1 | The video read; ours beside it; the true colours of this world's air worked out off the game, by many wavelengths, to tell what of ours is wrong | Done, 2026-12-29 (above) |
+| S2 | The rim's own sum (`globeOver`, `world/rules/made/globe.wgsl`): its colours, its layers, the red sliver | Written: `rules/src/light/rim.rs` (its table, a world's own) and `draw/shaders/rim.wgsl` (`rimOver_`), in the sky's pass alone; none on foot, none where the sun stands high over the edge. Being looked at |
+| S3 | **The sun itself**, built with the rim, not after it (the owner, 2026-12-29): its disc looked for along the way bent by the air, so that it comes as a thin lens and grows; deep red, orange, white by the air it is seen through; its glare and what covers it move with it. Its corona and its glare's strength against it: World - Suns | Begun, 2026-12-29: how far each way is turned is worked out (`rim.rs` `turned`); who builds the rest is being agreed with them |
 | S4 | On other airs: thin, thick with haze, dusty, of methane; the ground's sunsets unchanged; its cost; before and after for the owner | To do |
 
 ## What must hold
