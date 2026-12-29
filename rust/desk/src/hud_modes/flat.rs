@@ -14,7 +14,7 @@ use crate::hud_stands::outline;
 /// Its colours: clear ground bronze, the rest dark red, water a blue near violet, trees ivory, what is in its way red.
 const GILDED: Looks = Looks {
     clear: [0.50, 0.29, 0.085],
-    held: [0.17, 0.055, 0.035],
+    held: [0.27, 0.095, 0.05],
     steep: [0.40, 0.07, 0.035],
     sea: [0.13, 0.12, 0.30],
     line: ([1.0, 0.55, 0.28], 0.10),

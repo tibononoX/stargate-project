@@ -29,6 +29,30 @@ pub struct Aside {
     pub low: f64,
     pub feet: f64,
 }
+/// A ship on it: which, its middle in the block's own reckoning (m: right of the spot, ahead of it), its feet over the spot's ground, m; its ways, to its port, its roof and its nose; 0 the
+/// one flown, 1 another, 2 another in the way of it.
+#[derive(Clone, Copy, Debug)]
+pub struct On {
+    pub craft: Craft,
+    at: [f64; 2],
+    feet: f64,
+    ways: [P3; 3],
+    kind: f32,
+}
+impl On {
+    /// The one that hovers there.
+    pub fn flown(v: &View) -> On {
+        On { craft: v.shown.craft, at: [0.0; 2], feet: v.shown.high.max(0.0), ways: v.shown.ways, kind: 0.0 }
+    }
+    /// Another, where it is; none off the block.
+    pub fn other(v: &View, b: &sim::ship::Body) -> Option<On> {
+        let [wide, _, long] = outline(b.craft);
+        let at = v.own([b.at[0], b.at[2]]);
+        let room = crate::hud_stands::Room { at: v.shown.at, ahead: v.shown.ahead, craft: v.shown.craft };
+        let kind = if room.holds(&crate::hud_stands::parked(b)) { 2.0 } else { 1.0 };
+        v.holds(at, 0.5 * long.hypot(wide)).then(|| On { craft: b.craft, at, feet: b.at[1] - b.craft.spec().shape.stands - v.under, ways: sim::ship::ways_in(b.q), kind })
+    }
+}
 /// What its picture is told this frame (none laid: not drawn), kept from frame to frame.
 #[derive(Default)]
 pub struct Pictured {
@@ -40,7 +64,8 @@ pub struct Pictured {
     pub flat: Vec<Corner>,
     pub stood: Vec<Stood>,
     pub land: Vec<[f32; 4]>,
-    pub parts: (Vec<usize>, Vec<Hull>),
+    /// The ships' parts: which ship, which of its meshes; where each is.
+    pub parts: (Vec<(usize, usize)>, Vec<Hull>),
     pub aside: Option<Aside>,
     pub laid: bool,
     /// Where on the window its picture's top left, top right and bottom left are (px).
@@ -144,30 +169,31 @@ impl Pictured {
         self.block.land = [f(v.shown.at[0] / size - from[0] as f64), f(v.shown.at[1] / size - from[1] as f64), f(1.0 / size), PLACES as f32];
         self.block.lines = [f(v.shown.at[0].rem_euclid(each)), f(v.shown.at[1].rem_euclid(each)), f(each), self.block.lines[3]];
     }
-    /// A part of the ship as it is now: which of its meshes on the card, where it is in the ship's own frame; seen on the block, and from its side where that is shown.
-    pub fn part(&mut self, v: &View, craft: Craft, (mesh, at): (usize, [f32; 16])) {
-        let spec = craft.spec();
-        let ways = v.shown.ways.map(|w| {
+    /// A part of a ship on it as it is now: which ship and which of its meshes on the card, where it is in the ship's own frame; seen on the block, the one flown from its side too where that
+    /// is shown.
+    pub fn part(&mut self, v: &View, on: &On, (of, at): ((usize, usize), [f32; 16])) {
+        let spec = on.craft.spec();
+        let ways = on.ways.map(|w| {
             let [fx, fz] = v.shown.ahead;
             [-w[0] * fz + w[2] * fx, w[1], w[0] * fx + w[2] * fz]
         });
         // (Its model's foot is `over` under where the ship is; that is `stands` over its feet.)
-        let mut put = |k: f64, feet: f64, aside: f32| {
+        let mut put = |k: f64, [right, feet, ahead]: P3, aside: f32| {
             if self.parts.1.len() < PARTS {
                 let [x, y, z] = ways.map(|w| w.map(|c| c * k));
-                let to = [x, y, z, [-y[0] * spec.shape.over, feet + k * spec.shape.stands - y[1] * spec.shape.over, -y[2] * spec.shape.over]];
-                self.parts.0.push(mesh);
-                self.parts.1.push(Hull { at: within(&to, &at), how: [aside, 0.0, 0.0, 0.0] });
+                let to = [x, y, z, [right - y[0] * spec.shape.over, feet + k * spec.shape.stands - y[1] * spec.shape.over, ahead - y[2] * spec.shape.over]];
+                self.parts.0.push(of);
+                self.parts.1.push(Hull { at: within(&to, &at), how: [aside, on.kind, 0.0, 0.0] });
             }
         };
-        put(v.k, v.lift(v.shown.high.max(0.0)), 0.0);
-        if let Some(a) = self.aside.filter(|_| v.flat.is_some()) {
-            put(1.0, a.feet, 1.0);
+        put(v.k, v.at(on.at, on.feet), 0.0);
+        if let Some(a) = self.aside.filter(|_| v.flat.is_some() && on.kind == 0.0) {
+            put(1.0, [0.0, a.feet, 0.0], 1.0);
         }
     }
-    /// What the scene is told of it, the ship on it that one of those drawn.
-    pub fn told(&self, ship: usize) -> draw::holo::Told<'_> {
-        draw::holo::Told { used: self.used, split: self.split, flat: &self.flat, stood: &self.stood, land: &self.land, ship, hulls: (&self.parts.0, &self.parts.1) }
+    /// What the scene is told of it.
+    pub fn told(&self) -> draw::holo::Told<'_> {
+        draw::holo::Told { used: self.used, split: self.split, flat: &self.flat, stood: &self.stood, land: &self.land, hulls: (&self.parts.0, &self.parts.1) }
     }
     /// A tree on it by its pictures, so much of it seen: its foot on the relief's ground there (m over the spot's), eased as the block eases it; none past its sides.
     pub fn tree(&mut self, v: &View, (st, tree): (&Stands, &Tree), ground: f64, (in_room, seen): (bool, f32)) {
@@ -375,15 +401,30 @@ mod tests {
         p.begin(&v, ([0.0, 1.0, 0.0], 0.35), (&crate::hud_holo::BLUE, [1.0; 2]));
         let here = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
         let craft = v.shown.craft;
-        p.part(&v, craft, (7, here));
-        assert_eq!((p.parts.0.as_slice(), p.parts.1.len()), (&[7usize][..], 1), "seen on the block alone");
-        let m = p.parts.1[0].at;
-        let to = |q: P3| -> [f64; 3] { core::array::from_fn(|r| (0..4).map(|c| f64::from(m[4 * c + r]) * [q[0], q[1], q[2], 1.0][c]).sum()) };
+        p.part(&v, &On::flown(&v), ((0, 7), here));
+        assert_eq!((p.parts.0.as_slice(), p.parts.1.len()), (&[(0, 7)][..], 1), "seen on the block alone");
+        let by = |m: [f32; 16], q: P3| -> [f64; 3] { core::array::from_fn(|r| (0..4).map(|c| f64::from(m[4 * c + r]) * [q[0], q[1], q[2], 1.0][c]).sum()) };
+        let to = |q: P3| by(p.parts.1[0].at, q);
         let shape = &craft.spec().shape;
         // (Its feet, in its model's own frame.)
         let feet = to([0.0, shape.over - shape.stands, 0.0]);
         assert!(feet[0].abs() < 1e-3 && (feet[1] - v.lift(v.shown.high)).abs() < 1e-3 && feet[2].abs() < 1e-3, "{feet:?}");
         let (nose, port) = (to([0.0, 0.0, 4.0]), to([1.5, 0.0, 0.0]));
         assert!((nose[2] - 4.0 * v.k).abs() < 1e-3 && (port[0] + 1.5 * v.k).abs() < 1e-3, "{nose:?} {port:?}");
+        // (Another, of any craft, 12 m ahead, stood 1 m over the spot's ground: there, by its own model, as another; in the way, once nearer; none far off.)
+        for other in sim::craft::ALL {
+            let stood = |ahead: f64| {
+                let [x, z] = v.chart([0.0, ahead]);
+                sim::ship::Body::parked_as(other, [x, v.under + 1.0, z], 0.4)
+            };
+            let on = On::other(&v, &stood(20.0)).expect("on the block");
+            let mut p = Pictured::default();
+            p.part(&v, &on, ((2, 5), here));
+            let shape = &other.spec().shape;
+            let feet = by(p.parts.1[0].at, [0.0, shape.over - shape.stands, 0.0]);
+            assert!(feet[0].abs() < 1e-3 && (feet[1] - v.lift(1.0)).abs() < 1e-3 && (feet[2] - 20.0 * v.k).abs() < 1e-3, "{other:?}: {feet:?}");
+            assert_eq!((p.parts.0[0], p.parts.1[0].how[1], On::other(&v, &stood(5.0)).map(|o| o.kind)), ((2, 5), 1.0, Some(2.0)), "{other:?}");
+            assert!(On::other(&v, &stood(90.0)).is_none());
+        }
     }
 }

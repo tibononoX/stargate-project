@@ -52,7 +52,7 @@ pub struct Block {
     pub sole: [f32; 4],
     pub print: [f32; 4],
 }
-/// A part of the ship drawn: from its own frame to the block's; first of `how`, 1 seen from its side.
+/// A part of a ship drawn: from its own frame to the block's; of `how`, 1 seen from its side; then 0 the ship flown, 1 another, 2 another in the way of it.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
@@ -61,18 +61,17 @@ pub struct Hull {
     pub how: [f32; 4],
 }
 /// What is drawn this frame: how much of its picture, px, and how much of that from the left is the ground's, the rest the ship's from its side; its flat faces; its trees; its ground;
-/// which of the ships (`ship_in_turn`), and which of that one's meshes each part of it is.
+/// which of the ships (`ship_in_turn`), and which of that one's meshes, each part of them is.
 pub struct Told<'a> {
     pub used: [u32; 2],
     pub split: u32,
     pub flat: &'a [Flat],
     pub stood: &'a [Stood],
     pub land: &'a [[f32; 4]],
-    pub ship: usize,
-    pub hulls: (&'a [usize], &'a [Hull]),
+    pub hulls: (&'a [(usize, usize)], &'a [Hull]),
 }
 
-/// Its picture and its depth, so large; its flat corners, the trees standing on it and the ship's parts, kept on the card; which of the ship's meshes those are; what it is to draw this
+/// Its picture and its depth, so large; its flat corners, the trees standing on it and the ships' parts, kept on the card; which ship's and which of its meshes those are; what it is to draw this
 /// frame, none once drawn.
 #[derive(Default)]
 pub struct Holo {
@@ -82,7 +81,7 @@ pub struct Holo {
     flat: Option<wgpu::Buffer>,
     places: Option<wgpu::Buffer>,
     hulls: Option<wgpu::Buffer>,
-    parts: Vec<(usize, bool)>,
+    parts: Vec<((usize, usize), bool)>,
     told: Option<Draws>,
 }
 #[derive(Clone, Copy)]
@@ -91,7 +90,6 @@ struct Draws {
     split: u32,
     flat: u32,
     trees: u32,
-    ship: usize,
 }
 
 impl Holo {
@@ -206,9 +204,9 @@ impl crate::scene::Scene {
         }
         h.parts.clear();
         h.parts.reserve(PARTS);
-        h.parts.extend(t.hulls.0.iter().zip(hulls).map(|(mesh, p)| (*mesh, p.how[0] > 0.5)));
+        h.parts.extend(t.hulls.0.iter().zip(hulls).map(|(of, p)| (*of, p.how[0] > 0.5)));
         let used = [t.used[0].clamp(1, h.size[0]), t.used[1].clamp(1, h.size[1])];
-        h.told = Some(Draws { used, split: t.split.clamp(1, used[0]), flat: flat.len() as u32, trees: stood.len() as u32, ship: t.ship });
+        h.told = Some(Draws { used, split: t.split.clamp(1, used[0]), flat: flat.len() as u32, trees: stood.len() as u32 });
         true
     }
 
@@ -237,7 +235,6 @@ impl crate::scene::Scene {
             p.set_bind_group(g as u32, shared, &[]);
         }
         let ([w, high], split) = (d.used.map(|v| v as f32), d.split as f32);
-        let ship = if d.ship == 0 { Some(&self.ship) } else { self.moored.get(d.ship - 1) };
         for (name, n, aside) in [("hologround", GROUND, false), ("holoship", 1, false), ("holoflat", d.flat, false), ("holocards", d.trees, false), ("holoship", 1, true)] {
             let (Some(Made::Draws(program)), Some((own, draw))) = (self.programs.get(name, None), self.groups.own.get(name)) else { continue };
             if n == 0 || (aside && split >= w) {
@@ -258,7 +255,8 @@ impl crate::scene::Scene {
                     p.draw(0..6, 0..n);
                 }
                 _ => {
-                    for (k, (mesh, _)) in h.parts.iter().enumerate().filter(|(_, part)| part.1 == aside) {
+                    for (k, ((ship, mesh), _)) in h.parts.iter().enumerate().filter(|(_, part)| part.1 == aside) {
+                        let ship = if *ship == 0 { Some(&self.ship) } else { self.moored.get(ship - 1) };
                         let Some((corners, triangles, count)) = ship.and_then(|s| s.mesh(*mesh)) else { continue };
                         let each = size_of::<Hull>() as u64;
                         p.set_vertex_buffer(0, corners.slice(..));

@@ -57,7 +57,7 @@ impl Form {
     }
 }
 /// Something standing: where its middle is on the chart (m), its foot (m over the gate's ground), its form, the word a landing is refused by,
-/// whether the relief draws its form (the gate has its own mark), and a tree's model (the hologram draws a tree near by it: `hud_pictured.rs`).
+/// whether the relief draws its form (the gate has its own mark, a ship its own model), and a tree's model (the hologram draws a tree near by it: `hud_pictured.rs`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stands {
     pub at: [f64; 2],
@@ -140,6 +140,11 @@ impl Near<'_> {
     }
 }
 
+/// A ship standing there, as its room holds it: the relief shows it by its own model (`switched.rs`, `holo_drawn`).
+pub fn parked(b: &sim::ship::Body) -> Stands {
+    let ([cos, sin], half) = (b.round(), [b.shape().lies[1], 0.5 * b.shape().size[2]]);
+    Stands { at: [b.at[0], b.at[2]], foot: f64::NAN, form: Form::Block { half, turn: sin.atan2(cos), high: b.craft.spec().tall }, what: b.craft.spec().sign, drawn: false, tree: None }
+}
 /// Everything standing near, this frame's share of it: the trees near (their pool's models grown), the big things lying among them, and the gate
 /// (its place on the chart; on its own chart, its ring and its DHD where they stand, `sim::met::gate_built`'s). A thing of a new kind is told here.
 pub fn around(forest: &crate::forest::Forest, ((gate, at_gate), moored): (([f64; 2], bool), Option<&crate::berths::Berths>), near: &Near<'_>, out: &mut dyn FnMut(Stands)) {
@@ -168,10 +173,9 @@ pub fn around(forest: &crate::forest::Forest, ((gate, at_gate), moored): (([f64;
         out(Stands { at, foot: l.foot, form, what, drawn: true, tree: None });
     }
     // (The other ships, where they stand.)
-    for b in moored.iter().flat_map(|m| &m.all).map(|b| &b.pilot.flying.ship).filter(|b| b.touching && near.share == 0) {
-        let (at, half, [cos, sin]) = ([b.at[0], b.at[2]], [b.shape().lies[1], 0.5 * b.shape().size[2]], b.round());
-        if (at[0] - near.at[0]).hypot(at[1] - near.at[1]) < near.reach + half[1] {
-            out(Stands { at, foot: f64::NAN, form: Form::Block { half, turn: sin.atan2(cos), high: b.craft.spec().tall }, what: b.craft.spec().sign, drawn: true, tree: None });
+    for s in moored.iter().flat_map(|m| &m.all).map(|b| &b.pilot.flying.ship).filter(|b| b.touching && near.share == 0).map(parked) {
+        if (s.at[0] - near.at[0]).hypot(s.at[1] - near.at[1]) < near.reach + s.form.reach() {
+            out(s);
         }
     }
     if near.share != 0 || (gate[0] - near.at[0]).hypot(gate[1] - near.at[1]) > near.reach + GATE.0 {

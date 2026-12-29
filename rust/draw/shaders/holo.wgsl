@@ -59,6 +59,8 @@ struct HoloHull {
   @builtin(position) at: vec4f,
   @location(0) place: vec3f,
   @location(1) out: vec3f,
+  // 0 the ship flown, 1 another, 2 another in its way.
+  @location(2) @interpolate(flat) which: f32,
 }
 
 // How much of it is there at a place of the block's frame: all about the spot, gently gone toward its rim (the owner, 2026-12-29: "with gently fading edges").

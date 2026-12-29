@@ -8,6 +8,7 @@ use crate::boarding::Boarding;
 use crate::card::Card;
 use crate::displays::deck::{Ask, Door, Now, map};
 use crate::flown::Flown;
+use crate::hud_pictured::On;
 use crate::piloting::Piloting;
 
 /// Left or right on all of its lights: so much more or less than the brightest of them.
@@ -75,17 +76,21 @@ impl Flown {
         }
         Ok(())
     }
-    /// The ground under a hover told the scene, on it the ship by its own model as that is now, whatever ship it is (the owner, 2026-12-29: "make sure the correct models are displayed in holo
+    /// The ground under a hover told the scene, on it each ship by its own model as that is now, the one flown and those that stand by, whatever ship it is (the owner, 2026-12-29: "make sure
     /// for the ships too (make it "native" so it works for later ships too)").
     pub(crate) fn holo_drawn(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
-        let flown = self.ship.as_ref().and_then(|p| Some((self.ship_look(&p.flying.ship, self.boarding.as_ref())?, self.shipped.iter().position(|s| s.who == Some(p.id))?)));
+        let (own, posed) = (self.ship.as_ref().map(|p| p.id), self.posed.and_then(|p| p.ship));
         let Some((pic, view)) = self.hud.modes.picturing() else { return Ok(()) };
-        if let Some((look, k)) = flown {
-            let ship = &self.shipped[k];
-            ship.outer(&look, &mut |part| pic.part(&view, ship.craft(), part));
+        let here = self.ship.iter().map(|p| (p, self.boarding.as_ref())).chain(self.berths.all.iter().map(|b| (&b.pilot, b.boarding.as_ref())));
+        for (p, inside) in here {
+            let b = &p.flying.ship;
+            let on = if Some(p.id) == own { Some(On::flown(&view)) } else { On::other(&view, b).filter(|_| b.touching) };
+            let (Some(on), Some(k)) = (on, self.shipped.iter().position(|s| s.who == Some(p.id))) else { continue };
+            let Some(look) = posed.or_else(|| inside.map(|g| g.look(b))) else { continue };
+            self.shipped[k].outer(&look, &mut |(mesh, at)| pic.part(&view, &on, ((k, mesh), at)));
         }
         scene.holo_sized(&card.device, pic.size)?;
-        scene.holo_told((&card.device, &card.queue), &pic.block, &pic.told(flown.map_or(0, |f| f.1)));
+        scene.holo_told((&card.device, &card.queue), &pic.block, &pic.told());
         Ok(())
     }
     /// It as its screen shows it.

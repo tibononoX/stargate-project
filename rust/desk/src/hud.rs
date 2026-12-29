@@ -252,11 +252,11 @@ impl Hud {
     }
     /// The eye at rest it is laid for, in the ship's own frame: of the seat it is flown from now (which, and where his eyes are once set down); left, of the last one; never sat in, the pilot's.
     fn from_seat(&mut self, craft: sim::craft::Craft, seat: Option<(Option<usize>, Option<[f64; 3]>)>) -> [f64; 3] {
-        let of = |k: Option<usize>| sim::seated::eyes_of(craft, k.unwrap_or_else(|| sim::seated::pilot_of(craft)));
+        let of = |place: Option<usize>, eye| crate::piloting::eyes_in(craft, (place.unwrap_or_else(|| sim::seated::pilot_of(craft)), eye), 0.0);
         if let Some((place, eye)) = seat {
-            self.sat = Some((craft, eye.unwrap_or_else(|| of(place))));
+            self.sat = Some((craft, of(place, eye)));
         }
-        let (_, eye) = self.sat.filter(|s| s.0 == craft).unwrap_or_else(|| (craft, of(None)));
+        let (_, eye) = self.sat.filter(|s| s.0 == craft).unwrap_or_else(|| (craft, of(None, None)));
         self.sat = Some((craft, eye));
         eye
     }

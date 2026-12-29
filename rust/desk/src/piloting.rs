@@ -302,10 +302,7 @@ impl Piloting {
             [0, 1, 2].map(|k| port[k] * x + up[k] * y + nose[k] * z)
         };
         let (foot, shove) = (foot_of(b), self.seat.map_or([0.0; 3], |s| out_of(&sim::ship::matrix_of(b.q), s.pushed())));
-        let settled = sim::seated::eyes_of(b.craft, place);
-        // (Looking down at himself he bends his neck, as on foot; and it is from his own eyes, wherever the view ahead was settled.)
-        let his = if b.craft.spec().own_eyes { 1.0 } else { sim::rig::smooth(DOWN_AT[0], DOWN_AT[1], pitch) };
-        let from = eye.map_or(settled, |eye| [0, 1, 2].map(|k| settled[k] + (eye[k] - settled[k]) * his));
+        let from = eyes_in(b.craft, (place, eye), pitch);
         let ([bends, lowers], faced) = (sim::bob::bent(pitch), faces.map_or([0.0, 0.0, 1.0], |p| sim::seated::turned_to(&p, [-yaw.sin(), 0.0, yaw.cos()])));
         let seat = out_of(&sim::ship::matrix_of(b.q), [from[0] + faced[0] * bends, from[1] - lowers, from[2] + faced[2] * bends]);
         // (His seat trembles as the air presses on it: himself in it, his head with him.)
@@ -316,6 +313,13 @@ impl Piloting {
         let roll = roll + rolls;
         At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll }
     }
+}
+/// Where the eyes of who sits in one of a craft's places are, in its own frame, looking so far down: by his body, set down there (none: not yet), or as the view ahead was settled for it.
+/// (Looking down at himself he bends his neck, as on foot; and it is from his own eyes, wherever the view ahead was settled.)
+pub(crate) fn eyes_in(craft: sim::craft::Craft, (place, eye): (usize, Option<[f64; 3]>), pitch: f64) -> [f64; 3] {
+    let settled = sim::seated::eyes_of(craft, place);
+    let his = if craft.spec().own_eyes { 1.0 } else { sim::rig::smooth(DOWN_AT[0], DOWN_AT[1], pitch) };
+    eye.map_or(settled, |eye| [0, 1, 2].map(|k| settled[k] + (eye[k] - settled[k]) * his))
 }
 /// A world's pull at its ground, m/s².
 pub(crate) fn pull_of(over: &Over) -> f64 {
@@ -377,6 +381,26 @@ fn told(system: &rules::heavens::SkySystem, (h, time): (&rules::heavens::Heavens
                 l => l,
             };
             grounds.push((key, ground_frame_of(m.axis, face.map(|c| c / l))));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Looking level, a HUD laid for one's eyes and the view agree on where those are (the Tel'tak's screen stood far aside, 2026-12-29): as settled for a craft that has it so, one's own in
+    /// another; looking down, one's own in all.
+    #[test]
+    fn ones_eyes_are_where_the_view_has_them() {
+        for craft in sim::craft::ALL {
+            let place = sim::seated::pilot_of(craft);
+            let settled = sim::seated::eyes_of(craft, place);
+            let his = [settled[0] + 0.1, settled[1] - 0.2, settled[2] + 0.3];
+            assert_eq!(eyes_in(craft, (place, None), 1.2), settled, "{craft:?}: not set down yet");
+            assert_eq!(eyes_in(craft, (place, Some(his)), 0.0), if craft.spec().own_eyes { his } else { settled }, "{craft:?}: level");
+            let down = eyes_in(craft, (place, Some(his)), 1.2);
+            assert!((0..3).all(|k| (down[k] - his[k]).abs() < 1e-9), "{craft:?}: down: {down:?}");
         }
     }
 }
