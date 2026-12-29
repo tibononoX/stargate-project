@@ -7,6 +7,15 @@ use world::moment::LOOKS;
 use super::{Controls, HEAD, Seen};
 
 impl Controls {
+    /// How far a pixel of the mouse, right and down, turns one's head to the right and up, radians, for who drives a copy by orders (`driven::over`).
+    pub(crate) fn head_by(&self) -> [f64; 2] {
+        let by = HEAD * self.speed;
+        [by, if self.looks.invert { by } else { -by }]
+    }
+    /// Where the mouse stands as the ship's stick, right and down, 1 at its end; for the same.
+    pub(crate) fn stick(&self) -> [f64; 2] {
+        self.stick
+    }
     /// Free view a beat on, its key `held` or not, the mouse `moved` or not, an axis bound to the view pushed (`turned`) or not: whether the mouse turns one's head now, or the view from outside.
     pub(super) fn looked(&mut self, seen: &Seen, held: bool, [moved, turned]: [bool; 2], dt: f64) -> bool {
         // (In a seat it is not flown from, free view always, its key not needed: one's head eases ahead from how one sat down till the mouse

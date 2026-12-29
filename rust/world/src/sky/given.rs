@@ -87,7 +87,7 @@ const FIRST_GLARE: [f64; 2] = [0.04, 0.002];
 /// to be seen near white, a little blue, never cyan. A low sun, red or orange, as it is.
 fn dazzles([r, g, b]: V3) -> V3 {
     let bright = lum([r, g, b]);
-    [r.max(0.95 * bright * smooth(0.01, 0.06, bright)), g, b]
+    [r.max(0.95 * bright * smooth(0.003, 0.02, bright)), g, b]
 }
 /// The same for its glare. `GLARE` is a high sun's, some hundred times under what an eye's own is, or nothing would be seen by day; the first of a sun after a night, a
 /// thousandth of that, had none by it: a white disc stood on the rim with no glow round it, and the red and the orange were never seen. So the faint has more of its own,

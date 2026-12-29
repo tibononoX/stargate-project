@@ -5,10 +5,12 @@
 //   ... --all: every one, passed or not; --list: what would run and how long, no turn needed; --foretell: the same in figures, for the turns (scripts/turnTests.mjs)
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { bring, cargo, cut, doubtful, laptop, loses, over as overThere, send } from './laptop.mjs';
+import { tells } from './laptopThere.mjs';
 import { folder } from './turn.mjs';
 import { tell as tellTurn } from './turnTests.mjs';
 
@@ -249,6 +251,24 @@ async function main(args) {
   console.log(`${left} left out, unchanged since they passed (${long(saved)}); ${todo.length} to run${known ? `, some ${long(known)} by their last times` : ''}`);
   if (list || !todo.length) return 0;
 
+  // (In the laptop's place, the turn says so: what changed of the folder is sent there, and cargo runs there. docs/workflow/16-the-laptop.md.)
+  const far = process.env.STARGATE_AWAY ? laptop(folder()) : undefined;
+  const id = process.env.STARGATE_TICKET;
+  const gone = async (why) => { loses(folder(), id, why); if (far) await overThere(far, root, id, 1, 5000); console.log(`[laptop] ${why}: the rest is done here`); return 1; };
+  if (process.env.STARGATE_AWAY) {
+    if (!far) return gone('it was switched off');
+    try {
+      bring(far);
+      const { who, purpose, asked, started, lasts, tested } = JSON.parse(readFileSync(path.join(folder(), `${id}.ticket`), 'utf8'));
+      const { count, mb } = await send(far, root, treeOf(root), tool, { id, who, purpose, lasts, tested, waited: started - asked });
+      console.log(`[laptop] done there: ${count} files sent, ${mb.toFixed(1)} MB`);
+    } catch (e) {
+      return gone(e.message);
+    }
+  }
+  const hears = far && tells(folder(), id);
+
+  let doubt = false;
   const ran = new Set();
   const of = stillTo(todo).crates;
   const tellLeft = () => tellTurn(folder(), process.env.STARGATE_TICKET, { at: Date.now(), of, ...stillTo(todo, ran) });
@@ -261,9 +281,12 @@ async function main(args) {
     const log = path.join(logs, `${name}.txt`);
     // (Both of cargo's voices to one file, so that each result stays under its program's name.)
     const fd = openSync(log, 'a');
-    const run = spawn('cargo', ['test', '--profile', 'live', '--no-fail-fast', '-p', name, ...flags, ...(ALONE.has(name) ? ['--', '--test-threads=1'] : [])], { cwd: rust, stdio: ['ignore', fd, fd], env: { RUST_TEST_THREADS: '8', ...process.env } });
+    const words = ['test', '--profile', 'live', '--no-fail-fast', '-p', name, ...flags, ...(ALONE.has(name) ? ['--', '--test-threads=1'] : [])];
+    const run = far ? cargo(far, root, id, words) : spawn('cargo', words, { cwd: rust, stdio: ['ignore', fd, fd], env: { RUST_TEST_THREADS: '8', ...process.env } });
+    if (far) for (const from of [run.stdout, run.stderr]) from.on('data', (d) => { appendFileSync(log, d); hears(d.toString('latin1'), name); });
+    const late = far && setTimeout(() => run.kill(), Number(process.env.STARGATE_AWAY)); // Not an animation: a script's own wait.
     closeSync(fd);
-    const over = new Promise((ok) => { run.on('error', ok); run.on('close', ok); });
+    const over = new Promise((ok) => { run.on('error', () => ok(-1)); run.on('close', ok); });
     const told = new Set();
     /** Those that ended since the last time, told and kept as they come: a run stopped half way loses only the one it was at. */
     const tell = (all) => {
@@ -288,11 +311,19 @@ async function main(args) {
     };
     // (What cannot be read just now is read the next time.)
     const often = setInterval(() => { try { tell(false); } catch { /* the next time */ } }, 30_000);
-    await over;
+    const code = await over;
     clearInterval(often);
+    clearTimeout(late);
+    if (far && cut(code, readFileSync(log, 'utf8'))) {
+      tell(false);
+      return gone('it was cut off');
+    }
     const got = tell(true);
+    if (far && some.some(({ unit }) => !got[unit]?.ok) && doubtful(name, readFileSync(log, 'utf8'))) doubt = true;
     if (some.some(({ unit }) => !got[unit])) console.log(readFileSync(log, 'utf8').split(/\r?\n/).filter((l) => /^error/.test(l)).slice(0, 8).join('\n'));
   }
+  if (doubt) return gone('what draws failed there, and has another graphics card there');
+  if (far) await overThere(far, root, id, wrong ? 1 : 0);
   console.log(wrong ? `${wrong} wrong; all they said: ${logs}` : 'all passed');
   if (!wrong) rmSync(logs, { recursive: true, force: true });
   return wrong ? 1 : 0;

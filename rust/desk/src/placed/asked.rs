@@ -17,6 +17,7 @@ impl Flown {
     pub(crate) fn placed_beat(&mut self, pool: &Pool) {
         self.placed.beat((!self.whole).then_some(pool), &self.over.under.place, self.at.up);
         self.sights_beat(pool);
+        self.destined_beat(self.when.since);
     }
     /// A map open with nobody at the controls: the sights of its world asked for, as the ship's HUD asks for them while it is up.
     fn sights_beat(&mut self, pool: &Pool) {
@@ -29,11 +30,13 @@ impl Flown {
     }
     /// The jumper's displays: what they asked of the marks done; those there are now told to them.
     pub(crate) fn marks_beat(&mut self) {
-        let place = &self.over.under.place;
-        let which = place.mapped.facts.which;
+        let which = self.over.place().mapped.facts.which;
         for a in core::mem::take(&mut self.hud.displays.go.asks) {
+            let place = &self.over.under.place;
             match a {
                 Asks::Off(id) => self.placed.does(Change::Gone(id)),
+                Asks::Go(of) => self.list_goes(of),
+                Asks::Came => self.come_there(),
                 Asks::Made(at, fact) => {
                     let [lat, lon] = lat_lon(place, at);
                     if let Some(world) = Place::world(&named(which)) {
@@ -57,10 +60,11 @@ impl Flown {
             };
             go.marks_are(told, order.iter().filter_map(|o| mark(o.1)), |id| p.marks.get(id).is_some());
         }
+        self.list_told();
     }
     /// What the screens are lent of them for a frame: held longer, a change to them would copy them all.
     pub fn places_lent(&self) -> ui::Places {
-        ui::Places { marks: Some(self.placed.marks.clone()), land: land(), made: self.placed.last }
+        ui::Places { marks: Some(self.placed.marks.clone()), land: land(), made: self.placed.last, going: self.placed.going.told(self) }
     }
     /// What the screens asked of one's own places done; the systems bookmarked in the settings of before put in the store. Whether those settings changed.
     pub fn places_asked(&mut self, asked: Vec<ui::Placing>, stars: &mut Vec<u32>, size: [u32; 2]) -> bool {
@@ -70,6 +74,7 @@ impl Flown {
                 ui::Placing::Star(seed, name, on) => self.placed.star(seed, &name, on),
                 ui::Placing::Put(m) => self.placed.does(Change::Put(m)),
                 ui::Placing::Gone(id) => self.placed.does(Change::Gone(id)),
+                ui::Placing::Go(to) => self.goes(to),
                 ui::Placing::Under(px) => {
                     let ray = crate::whereabouts::looked_along(self, px, size);
                     let place = &self.over.under.place;
@@ -94,7 +99,7 @@ impl Flown {
     }
 }
 /// A name as the glass has it.
-fn said(name: &str) -> Words {
+pub(super) fn said(name: &str) -> Words {
     let mut w = Words::default();
     let _ = w.write_str(name);
     w

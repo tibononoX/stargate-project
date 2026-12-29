@@ -40,6 +40,8 @@ The suns are seen by one rule from the ground out to space (`rimTurn_`, `rimLeav
 raised by half a degree and a little flat; from orbit it comes as a thin lens, with no shape drawn: there a pixel near it is up to six looks, one over another (`rimLooks_`). What covers it (`Hour::hides`), its light and where its glare
 lies go by the same bend ([a sky at an hour](a-sky-at-an-hour.md)).
 
+**The stars are points as fine as a pixel shows** (the owner, 2026-12-29; `starsAt`, `world/rules/made/sky.wgsl`): half a pixel wide in the window's own pixels, still while the rest is moved a hair each frame (the sky's own `u_light` tells it by how much: `Scene::aside`), and left alone by [the smoothing](smooth-edges.md) (`STAR_IS_`). They shimmer by the air before them, less and less as the eye climbs, none over it (`shimmer_`). Why and by how much: docs/rust-plan/19-the-suns/10-the-background-stars.md.
+
 ## What is modular
 
 A world with no air takes `no_air.wgsl` in the place of both its modules: `programs.txt`.

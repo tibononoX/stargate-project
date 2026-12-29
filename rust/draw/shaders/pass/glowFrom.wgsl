@@ -12,13 +12,23 @@ fn leftBy_(k: i32, d: vec3f, wide: f32) -> f32 {
   // (One hidden leaves out nothing: before a sun risen from behind a planet, the bright air over it had a dark gap in its glow.)
   return mix(1.0, beside, smoothstep(0.0, 0.02, suns_.sun[k].seen.w));
 }
-fn besideSuns_(uv: vec2f) -> f32 {
-  if (shafts.glare.w < 0.5 && fr.u_sunway.y < -0.02) { return 1.0; }
+// How much of what glows there is glowed; and how much of it is but held (`SLIVER_`): beside a sun of which but a part is over the world's edge. Its glare is small yet, and
+// left out with it, the bright rim it comes over had a dark gap in its own glow.
+fn besideSuns_(uv: vec2f) -> vec2f {
+  if (shafts.glare.w < 0.5 && fr.u_sunway.y < -0.02) { return vec2f(1.0, 0.0); }
   let d = normalize(fr.u_way * vec3f(uv * 2.0 - 1.0, 1.0));
-  var left = leftBy_(0, d, fr.u_seen.x);
-  for (var i = 0; i < min(fr.u_sunCount, 2); i++) { left *= leftBy_(i + 1, d, fr.u_suns[i].w); }
-  return left;
+  let one = leftBy_(0, d, fr.u_seen.x);
+  var left = one;
+  var with_ = mix(one, 1.0, suns_.sun[0].askew_rest.w);
+  for (var i = 0; i < min(fr.u_sunCount, 2); i++) {
+    let other = leftBy_(i + 1, d, fr.u_suns[i].w);
+    left *= other;
+    with_ *= mix(other, 1.0, suns_.sun[i + 1].askew_rest.w);
+  }
+  return vec2f(left, with_ - left);
 }
+// As bright as the brightest rim, times the eye's white: the sliver of a sun is a thousand times that.
+const SLIVER_ = 8.0;
 
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
@@ -40,10 +50,15 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   // (Beside the glow's colours, how bright it is there: what the squeeze goes by, here as the last frame left it. What is squeezed glows as it is shown.)
   if (beyond) { return vec4f(0.0, 0.0, 0.0, stops); }
   let squeezed = squeeze_(light, uv);
+  let beside = besideSuns_(uv);
   var sum = vec3f(0.0);
   for (var k = 0; k < 16; k++) {
     let x = squeezed * all[k];
-    sum += x * x / (2.0 + x);
+    sum += beside.x * x * x / (2.0 + x);
+    if (beside.y > 0.0) {
+      let y = x * min(1.0, SLIVER_ / max(1e-6, max(x.x, max(x.y, x.z))));
+      sum += beside.y * y * y / (2.0 + y);
+    }
   }
-  return vec4f(sum / 16.0 * besideSuns_(uv), stops);
+  return vec4f(sum / 16.0, stops);
 }

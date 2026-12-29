@@ -30,6 +30,8 @@ mod figures;
 mod gate;
 #[path = "shown/issues.rs"]
 mod issues;
+#[path = "shown/laptop.rs"]
+mod laptop;
 #[path = "shown/modes.rs"]
 mod modes;
 #[path = "shown/pages.rs"]

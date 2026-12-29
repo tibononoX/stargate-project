@@ -1,7 +1,17 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, suns, northern, made/air, made/blocks, made/globe, made/inputs, made/sky, relief, rim
+//! uses: bound, suns, northern, swift, made/air, made/blocks, made/globe, made/inputs, made/sky, relief, rim
 
 var<private> v_at: vec2f;
+
+// What the air before the eye leaves of what is beyond, that high a way. (Far out, where the planet is a disc among the others, all of it: its own air is
+// on its disc, space.ts HOME_DISC.)
+fn airBefore_(rises: f32) -> vec3f {
+  if (fr.u_globe.y < 199.0) { return sunThrough(max(0.0, fr.u_globe.y), rises); }
+  return vec3f(1.0);
+}
+
+// A way of the window's as the stars have it.
+fn amongStars_(v: vec3f) -> vec3f { return fr.u_starTurn * (fr.u_frame * vec3f(v.x, v.y, -v.z)); }
 
 fn main_() {
   let d: vec3f = normalize(fr.u_way * vec3f(v_at, 1.0));
@@ -9,6 +19,13 @@ fn main_() {
   // (As the planet has it: the stars and the moons stay where they are as the eye goes round it.)
   let way: vec3f = fr.u_frame * vec3f(d.x, d.y, -d.z);
   let px: f32 = max(length(fwidth(d)), 1e-5);
+  // (The stars stay where they are in the window while the rest is moved a hair each frame to be smoothed: `u_light` here is that hair, draw/src/frame.rs
+  // `aside`. What a pixel aside and one down add to a way, too.)
+  let still_: vec3f = normalize(fr.u_way * vec3f(v_at + fr.u_light, 1.0));
+  let across_: vec3f = dpdx(still_);
+  let down_: vec3f = dpdy(still_);
+  let through: vec3f = airBefore_(d.y);
+  var star_: vec4f = vec4f(0.0);
   // What shines beyond the air (docs/REAL_SKY_PLAN.md phase 4), its light per steradian as a share of the star's own at the planet: the stars and the Milky Way,
   // still among the bodies (the planet turns under them), behind the sun and the moons; the sun; the moons in front.
   var beyond: vec3f = vec3f(0.0);
@@ -29,8 +46,10 @@ fn main_() {
     hole_ = holeNear_(holeIs, d, holeWay, px);
   }
   if (fr.u_stars > 0.0 && hole_.hides < 1.0) {
-    let s: vec3f = normalize(fr.u_starTurn * (fr.u_frame * vec3f(hole_.way.x, hole_.way.y, -hole_.way.z)));
-    beyond = fr.u_stars * (starsAt(s, px) + milkyAt(s) + galaxiesAt(s));
+    let s: vec3f = normalize(amongStars_(hole_.way + still_ - d));
+    // (The depth of the air before it, by its blue, which its gas takes first.)
+    star_ = starsAt(s, amongStars_(across_), amongStars_(down_), -log(clamp(through.z, 1e-4, 1.0)));
+    beyond = fr.u_stars * (star_.xyz + milkyAt(s) + galaxiesAt(s));
   }
   // Its system's other planets (docs/real-sky-plan/08 phases 1 to 3), each where it is, as bright as its own world and its phase make it: a point as a star is
   // while its disc is under a pixel or two, a ball lit by its sun from where it is once bigger, its light laid over the face it shows and round its limb by
@@ -55,7 +74,7 @@ fn main_() {
     }
     let light_: vec3f = fr.u_sun.xyz * fr.u_planetLight[i].xyz;
     // (Smaller than a pixel or two: as a star's point, all its light over the eye's spread; bigger, its disc, the same light on the whole.)
-    let sigma_: f32 = 0.6 * px;
+    let sigma_: f32 = 0.4 * px;
     let point_: vec3f = light_ * exp(-off_ * off_ / (2.0 * sigma_ * sigma_)) / (6.2831853 * sigma_ * sigma_);
     let shown_: f32 = smoothstep(0.75 * px, 2.0 * px, r_);
     // (A ball as wide as it looks, its sum exact however near: a moon filling the view as round as it is, docs/real-sky-plan/11 phase 1. Its radius's
@@ -315,6 +334,7 @@ fn main_() {
     moonsOld = vec4f(mix(moonsOld.xyz, ground * mix(1.0, old, fr.u_globe.x), there), 1.0 - (1.0 - moonsOld.w) * (1.0 - there));
   }
   beyond *= 1.0 - cover;
+  star_ *= 1.0 - cover;
   // (The gas it draws off the sun: stream.wgsl.)
   if (holeIs > 0) {
     let gas: vec4f = holeStream_(holeIs, d, fr.u_sunway, holeWay, fr.u_seen.x, px);
@@ -405,14 +425,6 @@ fn main_() {
   beyond += moons;
   // Seen through all of the air that way (as much as the sun's light comes down that way: the same air), with the sky's own light, as the eye takes them.
   var c: vec3f;
-  // (Far out, where the planet is a disc among the others, nothing of its air round the eye: its own air is on its disc, space.ts HOME_DISC.)
-  var t4_: vec3f;
-  if (fr.u_globe.y < 199.0) {
-    t4_ = sunThrough(max(0.0, fr.u_globe.y), d.y);
-  } else {
-    t4_ = vec3f(1.0);
-  }
-  let through: vec3f = t4_;
   // (Through the weather's fog and dust that way, up to where they thin out, their light with them: glsl.ts airAt, as the land.)
   let mist_: vec2f = mistAlong(1.0, 0.0) * vec2f(fr.u_mist.y, fr.u_mist.w) / max(d.y, 0.004);
   let veiled_: f32 = exp(-mist_.x - mist_.y);
@@ -420,6 +432,9 @@ fn main_() {
   if (fr.u_skyHdr.x > 0.5) {
     let light_: vec3f = (heldPast_(fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz, suns_.glow.x, suns_.glow.y) + fr.u_globe.z * (through * beyond + sunny_)) * veiled_ + mistLight_;
     c = asSeen(light_);
+    // (By day, or behind what is brighter, no star shows: its pixel is as the others.)
+    let shows_: f32 = fr.u_stars * fr.u_globe.z * veiled_ * dot(star_.xyz * through, vec3f(1.0));
+    star_.w *= select(0.0, 1.0, shows_ > 0.05 * dot(light_, vec3f(1.0)));
   } else {
     // (An old card: the sky as the eye sees it already, the bodies as they were drawn over it.)
     var body: vec4f = vec4f(shown(fr.u_globe.z * (beyond - moons + sunny_)), 0.0);
@@ -431,12 +446,15 @@ fn main_() {
   // (Its ball from space, till it is drawn as its system's other planets are, far out: space.ts HOME_DISC.)
   if (fr.u_globe.x > 0.0 && fr.u_globe.y < 199.0) {
     c = mix(c, rimOver_(asSeen(fr.u_globe.z * beyond), normalize(way), px) + asSeen(fr.u_globe.z * sunny_), fr.u_globe.x);
+    let ground_: vec2f = meets(fr.u_frame[1], normalize(way), world_.globeUnder_ + min(fr.u_globe.y, 0.0));
+    if (ground_.x <= ground_.y && ground_.x > 0.0) { star_.w = 0.0; }
   }
   if (fr.u_auroraOn.x > 0.0) {
     c += northernSeen_(fr.u_globe.z * aurora * mix(through * veiled_, vec3f(1.0), fr.u_auroraOn.y));
   }
   // (The sun's glare in the eye, over all: the last pass lays it, pass/tone.wgsl.)
-  o = vec4f(dithered(c), 1.0);
+  // (Where a star's point is the smoothing leaves the pixel as it is: `starOf_`, swift.wgsl.)
+  o = vec4f(dithered(c), select(1.0, STAR_IS_, star_.w > 0.5));
 }
 
 var<private> o: vec4f;

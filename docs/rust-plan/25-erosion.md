@@ -7,6 +7,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md); it is item 9 of [better land](08-better-la
 | [1. What the land does now](25-erosion/01-what-the-land-does.md) | The map's cells checked; what wears and lays today, by file and function, from the map to the near land; its five faults |
 | [2. Map, tiles, figures](25-erosion/02-map-and-tiles.md) | Each form by its size and who can hold it; what the map hands the tiles and the tiles the map; why no finer map; the figures with their sources |
 | [3. The steps](25-erosion/03-the-steps.md) | ER0 to ER5 in full: rule, files, checks, hours, risks; the owner's choices; what was looked at and left; sources |
+| [4. Shown](25-erosion/04-shown.md) | The same eyes on four worlds with the erosion and without it, from orbit to on foot; the seventeen worlds' figures before and after |
 
 ## In short
 
@@ -25,7 +26,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md); it is item 9 of [better land](08-better-la
 | ER2 | **Not built: [ours rise already](25-erosion/03-the-steps.md#er2-a-ranges-foot), measured beside the Earth's.** A range's foot: plains that rise to their mountains | 3 to 5 | ER1 |
 | ER3 | **Built on 2026-12-28** ([its figures](25-erosion/03-the-steps.md#er3-one-load)). **One load**: deltas and fans by what their rivers bring | 4 to 7 | Nothing: `map/shapes.rs` is free (Rivers and lakes, 2026-12-27; tell it when it is in) |
 | ER4 | **Built on 2026-12-29** ([its figures](25-erosion/03-the-steps.md#er4-ice-by-height)). **Ice by height**: troughs where the ice was, as wide as it was, side valleys too | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
-| ER5 | **Shown**, for the owner's yes | 3 to 5 | The others |
+| ER5 | **Done on 2026-12-29: [what is seen, and the figures](25-erosion/04-shown.md).** Shown, for the owner's yes | 3 to 5 | The others |
 
 34 to 55 hours. **Beside Rivers and lakes, now**: ER0, and ER3 once told. **After RW2**: ER1 and ER2, which touch neither `map/water.rs`, `map/valleys.rs` nor its tiles' rivers (a new `map/graded.rs`, `making.rs`, one plane, `laidAt`). **In its files, with its word**: ER4.
 
