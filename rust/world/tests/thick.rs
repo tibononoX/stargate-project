@@ -109,6 +109,7 @@ fn what_stands_in_a_bush_s_place_stands_where_no_bush_does() {
             let middle = |v: usize| (v as f64 + 0.5) / n as f64;
             p.globe.from_map(world::map::ways::face_way(cell / (n * n), middle(cell % n) + along / n as f64, middle(cell / n % n)))
         };
+        println!("{seed} its gate at {:.4?}", world::other_world::lat_lon_on_planet(seed, p.globe.to_map([0.0, 1.0, 0.0])).map(f64::to_degrees));
         let mut strewn = Strewn::new(n, What::Big);
         for (q, name, parts) in [(Q::Jungle, "leaves", &[26, 27][..]), (Q::EvergreenForest, "bracken", &[33]), (Q::Beach, "driftwood", &[])] {
             let c = COVERS.iter().position(|k| *k == Cover::Map(q)).expect("a cover");
@@ -125,7 +126,12 @@ fn what_stands_in_a_bush_s_place_stands_where_no_bush_does() {
                 let (its, bushes) = (many(&|k| kinds.contains(&k)), many(&|k| [0, 22, 24, 56, 57].contains(&k)));
                 if its + bushes > 0.0 {
                     let at = world::other_world::lat_lon_on_planet(seed, p.globe.to_map(up)).map(f64::to_degrees);
-                    println!("{seed} {name} {its:.1} a hectare, bushes {bushes:.1}, at {:.4},{:.4}", at[0], at[1]);
+                    // (And where to look at them: the one with the most others within 12 m.)
+                    let own: Vec<_> = strewn.lying().filter(near).filter(|t| kinds.contains(&t.kind)).map(|t| t.way(&p)).collect();
+                    let beside = |w: &[f64; 3]| own.iter().filter(|o| (0..3).map(|a| (o[a] - w[a]).powi(2)).sum::<f64>().sqrt() * p.globe.radius < 12.0).count();
+                    let most = own.iter().max_by_key(|w| beside(w)).map_or(up, |w| *w);
+                    let see = world::other_world::lat_lon_on_planet(seed, p.globe.to_map(most)).map(f64::to_degrees);
+                    println!("{seed} {name} {its:.1} a hectare, bushes {bushes:.1}, at {:.4},{:.4}; {} by {:.6},{:.6}", at[0], at[1], beside(&most), see[0], see[1]);
                     all.entry(name).or_default().push([its, bushes]);
                 }
             }

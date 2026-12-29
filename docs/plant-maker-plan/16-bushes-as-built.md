@@ -76,6 +76,16 @@ understorey gather in ragged patches 12 to 23 m wide, the tallest in the middle;
   left out: a thicket's young in their middle model from 13 m on, 0.01 to 0.08 ms for pixels that changed. What is left is the leaves one sees.
 - **Left**: those at the edge of a tile have fewer young ones, their neighbours over it not being counted; past 420 m the card draws the old ones alone.
 
+## What stands where no bush does, 2026-12-29
+
+A jungle's big leaves, a dry evergreen wood's bracken and a beach's driftwood stand in a tall bush's place. Ticket 206 left them the first three tenths of these cells, a third of
+what they had; most of the other cells stay empty, their bush not kept. Now such an empty cell may hold one of them (`afterBush_`, `world/rules/treePlaces.wgsl`).
+
+- **Counted** round some forty places of worlds 3000, 27, 2 and 53, a hectare: leaves 6.4, now 13.5; bracken 4.2, now 10.4; driftwood 0.6, now 1.4 (two beaches alone).
+  Bushes the same, but for up to three in a hundred that give way at a few places. By sums, two thirds to four fifths of what stood before ticket 206; the rest would take the bushes' own cells.
+- **Tried and left out**: a greater share for each of these cells. It brought back 1.2 to 2 times: the leaves stand in gaps, where each such cell holds one already.
+- **Not touched by ticket 206 after all**: a savanna's big mounds have cells of their own (`moundOf_`), and a heath had no such plant on these worlds.
+
 ## Found on the way
 
 - A stem that reached its outline's side under the height its shoots begin at, or went over it leaning out where the crown is still narrow, found no room
