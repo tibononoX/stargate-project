@@ -81,7 +81,7 @@ pub(crate) fn inner_of<'a>(surf: &'a Surface<'a>, flank: &'a [Round]) -> impl Fn
     }
 }
 
-/// The bay, and what in it stays: straight in from its edge to its back, dark, the less lit the further in; the arm's fixed stage.
+/// The bay, and what in it stays: straight in from its edge to its back, dark; the arm's fixed stage. (The less lit the further in, by its shape: `nooks`.)
 pub fn weapon_bay(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     let surf = side_surface(s, flank, 1.0);
     let o = opening();
@@ -91,7 +91,7 @@ pub fn weapon_bay(mesh: &Mesh, s: &Shape, flank: &[Round]) {
         if back { [o.back, p[1], p[2]] } else { p }
     };
     let face = |line: [(f64, f64, bool); 4], n: V3| {
-        let c = line.map(|(u, r, back)| Corner { p: at(u, r, back), n, l: None, lit: Some(if back { 0.22 } else { 0.8 }) });
+        let c = line.map(|(u, r, back)| Corner { p: at(u, r, back), n, l: None, lit: None });
         mesh.poly(&c, dark, mat::BELLY, How::facing(n));
     };
     let strips: Vec<Strip> =
@@ -109,7 +109,7 @@ pub fn weapon_bay(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     // (Its back, in one: up its aft edge and down its fore one, along the ship and up.)
     let outline = back_of(&strips, &at);
     for tri in triangles(&outline) {
-        let c = tri.map(|i| Corner { p: [o.back, outline[i][1], outline[i][0]], n: [1.0, 0.0, 0.0], l: None, lit: Some(0.22) });
+        let c = tri.map(|i| Corner { p: [o.back, outline[i][1], outline[i][0]], n: [1.0, 0.0, 0.0], l: None, lit: None });
         mesh.poly(&c, dark, mat::BELLY, How::facing([1.0, 0.0, 0.0]));
     }
     stage(mesh, &o, &edges_of(&surf, &o), 0, None);

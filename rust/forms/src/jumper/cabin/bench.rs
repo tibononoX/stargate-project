@@ -89,7 +89,7 @@ pub(super) fn benches(mesh: &Mesh, q: &Side, bays: &[Bay; 3]) {
     // (A bracket on its aft end, a dark shape like an hourglass cut in it.)
     let from = at(FROM_BASE);
     let end = Surface::new(move |x, h, o| [side * x, floor + h, from - o], |_, _| [0.0, 0.0, -1.0], Vec::new());
-    mesh.slab(&end, &[[0.56, 0.03], [0.94, 0.03], [0.94, 0.4], [0.49, 0.4], [0.49, 0.34], [0.56, 0.31]], 0.002, 0.03, mul(PALE, 0.95), mat::CABIN, None);
+    mesh.slab(&end, &[[0.56, 0.03], [0.94, 0.03], [0.94, 0.4], [0.49, 0.4], [0.49, 0.34], [0.56, 0.31]], 0.002, 0.03, mul(PALE, 0.95), mat::CABIN);
     let glass =
         [[0.63, 0.07], [0.87, 0.07], [0.87, 0.13], [0.81, 0.18], [0.81, 0.26], [0.87, 0.31], [0.87, 0.35], [0.63, 0.35], [0.63, 0.31], [0.69, 0.26], [0.69, 0.18], [0.63, 0.13]];
     mesh.laid(&end, &glass, 0.032, mul(cabin, 0.16), mat::CABIN, false, None);

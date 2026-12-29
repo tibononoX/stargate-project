@@ -10,7 +10,7 @@ use base::sums::length;
 pub type Tri = [V3; 3];
 
 /// A grid of places: its least corner, how far apart they are, m, how many each way, and how many more over those it is worked out with, for what stands there; from how far off a thing counts for a third
-/// of what it does by it, m; whether what is on the one side of the ship's middle is on the other too (its places are told for x from 0 up alone, `size` with it); whether its least height is the ground, that
+/// of what it does by it, m; whether what is on the one side of the ship's middle is on the other too (its places are told for x from `at` up alone, `size` with it, that a whole number of cells from the middle); whether its least height is the ground, that
 /// is itself as dark as little light gets to it. Where it is in the picture it shares: the first of its slices across, the first of its rows up.
 #[derive(Clone, Copy, Debug)]
 pub struct Field {
@@ -49,7 +49,10 @@ impl Grid {
         if !f.mirrored {
             return Grid { at: f.at, cell: f.cell, n: [x, y, z], from: 0 };
         }
-        Grid { at: [-(x as f64) * f.cell, f.at[1], f.at[2]], cell: f.cell, n: [2 * x, y, z], from: x }
+        // (All of it from the one side to the other, what is told of it beginning so many places from the middle.)
+        let inner = (f.at[0] / f.cell).round() as usize;
+        let half = inner + x;
+        Grid { at: [-(half as f64) * f.cell, f.at[1], f.at[2]], cell: f.cell, n: [2 * half, y, z], from: half + inner }
     }
     fn many(&self) -> usize {
         self.n.iter().product()
@@ -371,6 +374,7 @@ pub fn open_by(f: &Field, triangles: impl Iterator<Item = Tri>) -> Open {
     let mut seen = Hidden { sums: std::array::from_fn(|_| vec![0f32; many]), whole: [0.0; 7] };
     looked(f, &g, &stands, None, &mut seen);
     if f.grounded {
+        debug_assert!(!f.mirrored || f.at[0] == 0.0, "the ground is told from the middle");
         // (What of the light over it the ground gets, at the lowest places: that much it sends back up.)
         let ([nx, _, nz], [kx, ky, _]) = (g.n, f.size);
         let dark = |x: usize, z: usize| {
@@ -414,9 +418,8 @@ pub fn together(all: &[(Field, Open)]) -> Nooks {
     }
     Nooks { size: [w as u32, h as u32, d as u32], bytes }
 }
-/// As its surfaces read it (`nooks.wgsl`, `nookIn_`): how open a face turned `n` is at a place of a field, and how much of the ground's light is left there.
-pub fn read(f: &Field, open: &Open, p: V3, n: V3) -> [f64; 2] {
-    let (p, n) = if f.mirrored && p[0] < 0.0 { ([-p[0], p[1], p[2]], [-n[0], n[1], n[2]]) } else { (p, n) };
+/// What they have of a place by a face turned `n`, a cell's width out of it: how much is open its six ways (ahead along x, y and z, then back), and how much of the ground's light is left.
+fn by(f: &Field, open: &Open, p: V3, n: V3) -> [f64; 7] {
     let q = [0, 1, 2].map(|k| ((p[k] + n[k] * f.cell - f.at[k]) / f.cell).clamp(0.5, f.size[k] as f64 - 0.5) - 0.5);
     let of = |half: &[[u8; 4]], c: usize| {
         let mut sum = 0.0;
@@ -432,7 +435,19 @@ pub fn read(f: &Field, open: &Open, p: V3, n: V3) -> [f64; 2] {
         }
         sum
     };
-    let six = [0, 1, 2].map(|k| of(if n[k] > 0.0 { &open.ahead } else { &open.back }, k));
-    let plane = 0.5 + 0.5 * n.iter().map(|v| v.abs().powi(3)).sum::<f64>();
-    [((0..3).map(|k| n[k] * n[k] * six[k]).sum::<f64>() / plane).min(1.0), of(&open.ahead, 3)]
+    [of(&open.ahead, 0), of(&open.ahead, 1), of(&open.ahead, 2), of(&open.back, 0), of(&open.back, 1), of(&open.back, 2), of(&open.ahead, 3)]
+}
+/// How much of what a face turned `n` would see that way (`way`, of any length) by itself is open there, 0 to 1, as `nookTo_` has it on the card.
+pub fn toward(f: &Field, open: &Open, p: V3, n: V3, way: V3) -> f64 {
+    let turned = |v: V3| if f.mirrored && p[0] < 0.0 { [-v[0], v[1], v[2]] } else { v };
+    let (p, n, way) = (turned(p), turned(n), turned(way));
+    let (six, all) = (by(f, open, p, n), way.iter().map(|v| v * v).sum::<f64>());
+    let of = |k: usize| if way[k] > 0.0 { six[k] } else { six[k + 3] };
+    let own: f64 = (0..3).map(|k| way[k] * way[k] / all * (0.5 + 0.5 * n[k] * if way[k] > 0.0 { 1.0 } else { -1.0 })).sum();
+    ((0..3).map(|k| way[k] * way[k] / all * of(k)).sum::<f64>() / own.max(0.05)).min(1.0)
+}
+/// How open a face turned `n` is there, 0 to 1; how much of the ground's light is left: as `nookIn_` has it.
+pub fn read(f: &Field, open: &Open, p: V3, n: V3) -> [f64; 2] {
+    let ground = if f.mirrored && p[0] < 0.0 { by(f, open, [-p[0], p[1], p[2]], [-n[0], n[1], n[2]])[6] } else { by(f, open, p, n)[6] };
+    [toward(f, open, p, n, n), ground]
 }

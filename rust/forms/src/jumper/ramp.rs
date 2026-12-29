@@ -1,7 +1,7 @@
 //! The puddle jumper's ramp (today's `ships/ramp.ts`): the door in its rear, which turns down about a hinge along its foot until its end rests on the
 //! ground. Made shut, in the hull's own frame, across (m, its port side +) and up the rear from the floor (m); the drawing turns it. How it goes on
 //! its way down or up is `sim::ship::way_on` (today's `rampOn`), in `SECONDS` and `EASE`. Sums in today's order.
-use super::laid::{Light, every};
+use super::laid::every;
 use super::mesh::{Mesh, colour, mat, mul, unit, with_holes};
 use super::relief::{Surface, inset};
 use super::shape::{SHAPE, Shape, ends};
@@ -145,20 +145,20 @@ pub fn ramp_at([x, y, z]: V3, turn: f64) -> V3 {
     [x, high + up * c + along * s, far - up * s + along * c]
 }
 
-/// The ramp, shut; `light`: how much of the day's light reaches a place on the rear, under the hood.
-pub fn ramp(mesh: &Mesh, s: &Shape, light: Light) {
+/// The ramp, shut.
+pub fn ramp(mesh: &Mesh, s: &Shape) {
     let surf = rear_surface(s);
     let hull = colour(mat::HULL);
     let off = |h: f64| h - REAR_SUNK;
     let (door, tower, middle, inner) = (door(), tower(), tower_middle(), smaller(0.025, FOOT));
     // Its outer side: the door, the tower on it, its middle on the tower, a dark line round the foot of each.
-    mesh.shaded(&surf, &door, off(UP.door), mul(hull, 1.02), mat::HULL, light, 0.16);
+    mesh.laid(&surf, &door, off(UP.door), mul(hull, 1.02), mat::HULL, false, None);
     mesh.wall(&surf, &door, [off(UP.inner), off(UP.door)], mul(hull, 1.02 * 0.86), mat::LEAF, false, &every);
-    mesh.slab(&surf, &tower, off(UP.door), off(UP.tower), mul(hull, 1.05), mat::HULL, Some(light));
-    mesh.slab(&surf, &middle, off(UP.tower), off(UP.middle), mul(hull, 1.08), mat::HULL, Some(light));
+    mesh.slab(&surf, &tower, off(UP.door), off(UP.tower), mul(hull, 1.05), mat::HULL);
+    mesh.slab(&surf, &middle, off(UP.tower), off(UP.middle), mul(hull, 1.08), mat::HULL);
     let closed = |of: &[P2]| [of, &of[..1]].concat();
-    mesh.groove(&surf, &closed(&tower), 0.02, off(UP.door), Some(light));
-    mesh.groove(&surf, &closed(&middle), 0.02, off(UP.tower), Some(light));
+    mesh.groove(&surf, &closed(&tower), 0.02, off(UP.door));
+    mesh.groove(&surf, &closed(&middle), 0.02, off(UP.tower));
     // Its inner side: the outer plate's edge, from the port corner of its foot up and over to the other and back along the inner plate's; that plate.
     let deck = colour(mat::DECK);
     let mut edge = vec![door[1]];
