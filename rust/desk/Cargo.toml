@@ -10,6 +10,8 @@ default = ["watch"]
 watch = ["dep:make", "dep:image", "driven"]
 # Given orders while open (docs/recipes/driving-an-open-copy.md): in a page too, where its tests ask for it.
 driven = []
+# The game as a player has it, given orders by who tries it (tools/away.mjs --driven): its pictures are written too.
+tried = ["driven", "dep:image"]
 
 [dependencies]
 base = { path = "../base" }
