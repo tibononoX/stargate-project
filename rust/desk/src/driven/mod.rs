@@ -24,6 +24,7 @@ mod pictured;
 pub mod round;
 mod sat;
 mod sheet;
+mod sides;
 #[cfg(test)]
 mod tests;
 mod things;

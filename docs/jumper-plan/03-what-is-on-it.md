@@ -30,7 +30,7 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
       sides' foot.
     - Over the windshield, under the brow, a smaller pocket, 5 cm deep, with one tongue; a line round the face from one cheek's ledge up and over,
       under the brow, to the other's.
-  - The face is darker the more of the sky the brow and the cheeks hide from it (`daylight`: worked out for a place every 10 cm), as on every
+  - The face is darker the more of the sky the brow and the cheeks hide from it (since 2026-12-29 by its shape as a whole, [its nooks](../../rust/docs/systems/the-nooks.md)), as on every
     still: it is what makes the brow stand out.
   - The sides' recess over the cheeks is some 30 cm higher than on the print model: the cheeks' top is its lower edge.
 - **The sides and the roof**, the same on both: plates at their own levels (from 1.5 cm proud to 4.5 cm deep, the print model's) on a
@@ -46,7 +46,7 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
 - **The pods' panels run on past the ramp** (the show's stills, its clip from behind): 10 cm past it at their top (1.38 m up), 25 cm at their foot
   (0.63 m up), 13 cm thick; under them a corner of the hull stays, and its foot. They open: 06-pods.md.
 - **The hood** (see the back, above): the roof's recess runs on over it, 5 cm deep there and not 14, as the roof is only a shell. The ramp under it
-  is darker the more of the sky it hides (`daylight`, as on the face under the brow).
+  is darker the more of the sky it hides (its nooks, as on the face under the brow).
 - **The rear**, the ramp's face (the print model's seen square, the card from behind, the show's clip of it flying off): a rim round
   it, its edge the sides' own; the rear set back in it; the door 1.68 m wide (the print model's; the card's within 5 %), from 0.16 to 2.58 m up the
   rear: 2.42 m long, 11 cm longer than the set piece's ramp and than the card's view from behind has the show's model, our hull drawn through its camera,

@@ -77,7 +77,7 @@ fn sounds(s: &mut Heard, seconds: f64) -> usize {
 fn a_ship_is_heard_alone_doing_what_is_asked() {
     for of in ALL {
         for state in State::ALL {
-            for aboard in [true, false].into_iter().filter(|a| !a || state.from_within()) {
+            for aboard in [true, false].into_iter().filter(|a| if *a { state.from_within() } else { state.from_outside(voiced(of)) }) {
                 let mut s = Heard::unplayed(Clips::default());
                 s.plays = Some(Plays { ship: voiced(of), state, aboard });
                 // (One faster than sound is heard once it has gone by, some 5 s on.)

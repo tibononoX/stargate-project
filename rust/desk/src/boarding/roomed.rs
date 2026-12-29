@@ -26,6 +26,10 @@ const COMES: f64 = 1.6;
 const GOES: f64 = 0.8;
 /// How high over the ground its shade under it is felt from below, m: from there on the ground is as light as any.
 const REACH: f64 = 6.0;
+/// The same for any ship, from as high as its is felt (`reach`): it comes to that within a second, whatever was asked of it.
+pub(super) fn nearer(was: f64, over: f64, reach: f64, dt: f64) -> f64 {
+    was + (1.0 - (over / reach).clamp(0.0, 1.0) - was).clamp(-dt, dt)
+}
 
 #[derive(Clone)]
 pub struct Roomed {
@@ -74,7 +78,7 @@ impl Inside for Roomed {
         // (Stood on it, it is not asked; in flight mode, its landing gear in, it matters to nothing.)
         let mut over = if b.touching { 0.0 } else { REACH };
         let must = gear_must(b, || { over = b.height_over(&|x, z| ground.borrow_mut()(x, z)); over }, self.rooms.gear.0[0]);
-        self.low = 1.0 - (over / REACH).clamp(0.0, 1.0);
+        self.low = nearer(self.low, over, REACH, dt);
         self.doors.beat(self.rooms, dt, (met, !b.touching), must);
         self.kept.0 = self.kept.0.beat(true, dt);
         self.power = self.power.beat((who.flies, b.on), who.set.power, dt);

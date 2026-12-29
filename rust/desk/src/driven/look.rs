@@ -151,6 +151,15 @@ pub(super) fn read(w: &mut Words, film: bool) -> Result<Look, String> {
     if !by && eye.side.is_some() {
         return Err("on which side of what? (\"the jumper\" from 20 m left)".into());
     }
+    let eyes = each_of(several, eye, by);
+    if eyes.len() > MOST || film && eyes.len() > 1 {
+        return Err(if film { "one place, for a film".into() } else { format!("{} pictures, {MOST} at the most", eyes.len()) });
+    }
+    let eyes = eyes.into_iter().enumerate().map(|(k, (name, eye))| (format!("{} {}", k + 1, name.join(" ")), eye)).collect();
+    Ok(Look { to, view, eyes, film: many.map(|n| (n, every.unwrap_or(0.5))) })
+}
+/// An eye seen from each of these, or at each: with its name. `by`: it looks at a thing.
+fn each_of(several: Vec<Several>, eye: Eye, by: bool) -> Vec<(Vec<String>, Eye)> {
     let mut eyes = vec![(Vec::<String>::new(), eye)];
     for s in several {
         let each: Vec<(String, Box<dyn Fn(&mut Eye)>)> = match s {
@@ -181,11 +190,7 @@ pub(super) fn read(w: &mut Words, film: bool) -> Result<Look, String> {
             })
             .collect();
     }
-    if eyes.len() > MOST || film && eyes.len() > 1 {
-        return Err(if film { "one place, for a film".into() } else { format!("{} pictures, {MOST} at the most", eyes.len()) });
-    }
-    let eyes = eyes.into_iter().enumerate().map(|(k, (name, eye))| (format!("{} {}", k + 1, name.join(" ")), eye)).collect();
-    Ok(Look { to, view, eyes, film: many.map(|n| (n, every.unwrap_or(0.5))) })
+    eyes
 }
 fn some(w: &mut Words, what: &str) -> Result<Vec<f64>, String> {
     let mut all = vec![w.needed(what)?];

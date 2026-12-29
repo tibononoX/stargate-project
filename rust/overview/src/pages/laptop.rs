@@ -46,7 +46,8 @@ fn both(ui: &mut Ui, r: Rect, slots: &[Slot], free: &str, v: &View, shown: &mut 
         let one = Rect::from_min_size(pos2(r.left() + k as f32 * (wide + gap), r.top()), vec2(wide, r.height()));
         match of.as_ref().and_then(|(at, who)| slots.iter().find(|s| s.since == *at && s.who == *who)) {
             Some(s) => turns::slot(ui, one, 0, Some(s), v),
-            None => empty(ui.painter(), one, free),
+            // (With nothing there, the first of them is free whatever is said of the one beside a job.)
+            None => empty(ui.painter(), one, if slots.is_empty() && k == 0 { "Free" } else { free }),
         }
     }
 }
@@ -73,7 +74,7 @@ pub(super) fn band(ui: &mut Ui, r: Rect, f: &Far, v: &View, shown: &mut Shown) {
             shown.asked.push(Asked::Laptop(!on));
         }
     });
-    if f.slots.is_empty() {
+    if f.slots.is_empty() && (f.link != Link::Here || f.paused) {
         empty(ui.painter(), rest, &f.words(now()));
     } else {
         both(ui, rest, &f.slots, f.beside(), v, shown);
@@ -147,7 +148,8 @@ pub(super) fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         ui.add_space(1.2 * UNIT);
         turns::modes(ui, v, shown);
     });
-    if v.slots.is_empty() {
+    let away = v.far.as_ref().is_some_and(|f| matches!(f.link, Link::Off | Link::Away(_)));
+    if v.slots.is_empty() && away {
         idle(ui.painter(), top, v);
     } else {
         let free = if !on { "Takes no more" } else if v.mode == Mode::Slower { "One at a time: it is set to Slower" } else { "Free" };
@@ -166,13 +168,13 @@ pub(super) fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     });
     computer::draw(ui, right, v, &shown.live, &mut shown.threads);
 }
+/// Why it does nothing.
 fn idle(p: &Painter, r: Rect, v: &View) {
-    let (name, why, tone) = match v.far.as_ref().map(|f| f.link) {
-        Some(Link::Off) => ("Paused:", "it takes no job until you start it again", look::AMBER),
-        Some(Link::Away(_)) => ("Closed:", "Windows' SSH service does not answer, so the desktop can send nothing here", look::AMBER),
-        Some(Link::Here) => ("Ready:", "the desktop can send it a job", look::GREEN),
-        _ => ("Free:", "no job for now", look::SECOND),
+    let (name, why) = match v.far.as_ref().map(|f| f.link) {
+        Some(Link::Away(_)) => ("Closed:", "Windows' SSH service does not answer, so the desktop can send nothing here"),
+        _ => ("Paused:", "it takes no job until you start it again"),
     };
+    let tone = look::AMBER;
     p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(tone, 0.6)), StrokeKind::Inside);
     icon(p, pos2(r.left() + 2.8 * UNIT, r.center().y), 1.3 * UNIT, tone);
     let left = r.left() + 5.4 * UNIT;
