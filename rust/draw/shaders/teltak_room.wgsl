@@ -120,7 +120,7 @@ fn machine_(l: vec2f, size: vec2f, px: f32) -> f32 {
     if (y < 0.585) {
       // (Each spine: a rod, collars round it, wider ones between; a thin pipe down between the two.)
       let t: f32 = fract(y / 0.145);
-      let wide: f32 = select(select(0.024, 0.040, t > 0.30 && t < 0.42 || t > 0.52 && t < 0.60), 0.052, t > 0.72 && t < 0.94);
+      let wide: f32 = select(select(0.024, 0.040, (t > 0.30 && t < 0.42) || (t > 0.52 && t < 0.60)), 0.052, t > 0.72 && t < 0.94);
       let d: f32 = (x - 0.083) / wide;
       let rod: f32 = select(0.0, 0.42 + 0.50 * sqrt(max(1.0 - d * d, 0.0)), abs(d) < 1.0) * select(1.0, 0.90 + 0.10 * ribs_(y, 0.016, e), t > 0.72);
       let pipe: f32 = select(0.0, 0.30 + 0.25 * sqrt(max(1.0 - x * x / 0.000196, 0.0)), x < 0.014);
