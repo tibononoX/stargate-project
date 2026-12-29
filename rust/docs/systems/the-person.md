@@ -40,23 +40,22 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 - `sim/src/person/over/gestures.rs`
 - `sim/src/person/over/springs.rs`
 - `sim/src/foot/acts/mod.rs`, `sim/src/foot/acts/jump.rs`: what he does over walking, running and crouching
-- `sim/src/used.rs`, `desk/src/using.rs`: what there is to use round him
-- `sim/src/kit.rs`: what he carries
+- `sim/src/used.rs`, `desk/src/using.rs`: what there is to use round him; `sim/src/kit.rs`: what he carries
 - `sim/src/person/motion.rs`
 - `sim/src/person/motion/read.rs`
 - `sim/src/person/recorded.rs`
 - `sim/src/person/recorded/body.rs`
-- `sim/src/person/recorded/eases.rs`
+- `sim/src/person/recorded/eases.rs`, `sim/src/person/recorded/turned.rs`: his legs along his way, his chest to where he looks
 - `sim/src/person/style.rs`
 - `sim/src/person/told.rs`
-- `sim/tests/person_moves.rs`
+- `sim/tests/person_moves.rs`, `sim/tests/looks.rs`
 - `draw/src/person.rs`
 - `draw/shaders/person.wgsl`
 - `draw/shaders/pass/person_corners.wgsl`
 - `draw/shaders/pass/person.wgsl`
 - `draw/shaders/pass/personShade_corners.wgsl`
 - `draw/shaders/pass/personShade.wgsl`
-- `desk/src/personed.rs`
+- `desk/src/personed.rs`, `desk/src/walking/eyes.rs`: the view in his head, and what it shows of him
 - `desk/tests/person.rs`
 - `desk/tests/person/aboard.rs`
 - `desk/tests/person/cost.rs`
@@ -71,8 +70,9 @@ In: a figure's two files (the figure its uniform is off, its recorded motion: by
 
 ## How it is built
 
-A frame as today's: the mover the rules move is first `driven` by the body (a push, a carry), then the body is `walked` after it: the recording whose legs are most like his now and whose way ahead is most like what is asked goes on from there, a little faster or slower; a foot on the ground stays; from one way of moving to another what differs is eased out. The skin is made from the pose, from a far origin if he is drawn from one. His draws today: his own shadow's picture, the depths that hide the kawoosh and the gate's lights, and the view (not through his own eyes). Here his program (translated, block `prs`) is drawn among the things, so what is nearer hides him and he hides the kawoosh behind him as the rest does; his shadow goes into the sun's near map as the gate's; his own shadow picture and the gate lights' depth are not used. The program walks him with the rules (`desk::walking`): the rules' mover first driven by his legs, then moved, then his body walked after it. His light within a ship is that ship's: `Aboard` (none, the jumper, [the Tel'tak](the-teltak.md)), told as `u_there` 1, 2, 3.
+A frame as today's: the mover the rules move is first `driven` by the body (a push, a carry), then the body is `walked` after it: the recording whose legs are most like his now and whose way ahead is most like what is asked goes on from there, a little faster or slower; a foot on the ground stays; from one way of moving to another what differs is eased out. The skin is made from the pose, from a far origin if he is drawn from one. His draws today: his own shadow's picture, the depths that hide the kawoosh and the gate's lights, and the view. Here his program (translated, block `prs`) is drawn among the things, so what is nearer hides him and he hides the kawoosh behind him as the rest does; his shadow goes into the sun's near map as the gate's; his own shadow picture and the gate lights' depth are not used. The program walks him with the rules (`desk::walking`): the rules' mover first driven by his legs, then moved, then his body walked after it. His light within a ship is that ship's: `Aboard` (none, the jumper, [the Tel'tak](the-teltak.md)), told as `u_there` 1, 2, 3.
 
+**Through his own eyes** (PE3, 2026-12-29; `desk/src/walking/eyes.rs`) all of him is drawn but his head's parts (`personed.rs` `HEADS`; `draw::person::Shows::OwnEyes`), his shadow whole. The view is at his eyes' bone, steadied (`sim::bob` `placed`: his head strays 6 cm before the view goes after it; looking down he bends his neck, 80 degrees at the most), and goes from behind him into his head in 0.3 s. There he faces where he looks (`foot::Input::faces`): aside at three quarters of the pace, back at half, a sprint only ahead; his legs play the recording along his way, or backwards along the way he comes from, the rest of him turned to the look (`recorded/turned.rs`). Nobody told where to face (from behind, the tests of the recordings): to the bit as before.
 ## What is modular
 
 **Four lists hold what he does, uses, carries and shows** (the frame of [the person made anew](../../../docs/rust-plan/30-the-person/06-the-parts.md), 2026-12-28); to add to each:
@@ -90,6 +90,7 @@ Another person: their `Looks`, a line in `Made`, a manner in `holds`. **Whom one
 - Nobody made is without a garment, on any build, and none is younger than a young adult (`nobody_is_without_a_garment`, `a_shape_is_applied`); in the uniform its parts are all there and of the body only head and hands (`the_uniform_fits_him_and_her`).
 - However far out in space he is, his bones are told from the eye (`Held::skin`), never from the world's middle, `his_bones_hold_however_far_out`.
 - Each one's eyes are told as high as their head's are (`her_eyes_are_where_her_head_is`), and she walks aboard and sits as he does, the view from her own eyes (`she_walks_aboard_and_sits_down`); another person comes where the first stood (`another_person_comes_where_the_first_stood`).
+- Through his own eyes nothing of him comes within the view's near edge, whatever he does, and he sees himself looking down (`nothing_of_him_cuts_the_view`); the view is as steady as it was over his feet (`the_view_is_steady_in_his_head`); every way he goes his chest faces the look and his boots hold (`he_goes_every_way_facing_where_he_looks`), with no jump between ways (`from_one_way_to_another_nothing_of_him_jumps`).
 - Seen from behind once the view key is pressed twice, the camera at the middle distance: `he_is_seen_from_behind`.
 - Standing by a wall (or a rock), his hand is pushed out of it towards him, as far as his own thigh lets it (today's `clearOfWalls`; on open ground, walking or running as recorded, nothing is asked of it, as today's): `his_hands_are_kept_clear_of_what_he_stands_by`.
 

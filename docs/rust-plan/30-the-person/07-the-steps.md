@@ -52,7 +52,7 @@ As planned: `forms/src/person/made/` (new): readers of MakeHuman's body, shapes,
 - Checked by: tests (no point of a garment under the skin on the slimmest and the broadest body; a set's skin left out); the uniform, its colours as today's, on five builds, walking and sitting, no skin through it; his look set beside PE0's pictures.
 - Cost: triangles as today.
 
-**PE3. His body through his eyes.** `sim/src/person/told.rs` `shown` (his head's parts left out, not all of him); `sim/src/bob.rs` (the eye at his eyes' bone, steadied); `sim/src/foot.rs` `faced`, `sped` (through his eyes he faces the view; aside at three quarters, back at half); `sim/src/person/motion.rs` (recordings tagged ahead, aside, back).
+**PE3. His body through his eyes.** Begun on 2026-12-29 (the owner: "Yes, start it"). `sim/src/person/told.rs` `shown` (his head's parts left out, not all of him); `sim/src/bob.rs` (the eye at his eyes' bone, steadied); `sim/src/foot.rs` `faced`, `sped` (through his eyes he faces the view; aside at three quarters, back at half); `sim/src/person/motion.rs` (recordings tagged ahead, aside, back).
 - Sidesteps by formula from the walks until 100STYLE's are in (with PE5's download).
 - Checked by: looking down, running, jumping, crouching, sitting in the jumper, at the DHD: nothing of him cuts the view; `he_is_seen_from_behind` as it is; the view no less steady than today (the same six places walked before and after).
 - Cost: none more from behind; through his eyes, his body where nothing was: the goal's 0.3 ms.

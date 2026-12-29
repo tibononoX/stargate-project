@@ -31,7 +31,12 @@ impl crate::flown::Flown {
     }
     /// One's eyes on the chart and the way they look: aboard, by the jumper as it is, tilted or turned since.
     pub(crate) fn looks(&self) -> ([f64; 3], [f64; 3]) {
-        let (eye, way) = looks(&self.at, &self.over.under.chart, self.over.radius());
+        let (chart, r) = (&self.over.under.chart, self.over.radius());
+        let (mut eye, way) = looks(&self.at, chart, r);
+        // (Through his eyes, from where the view is.)
+        if let Some(e) = self.walking.sees_from().filter(|_| self.walks && !self.seated) {
+            eye = looks(e, chart, r).0;
+        }
         // (Seated, the view is told on the chart already: `Piloting::eye_from`.)
         (eye, if self.seated { way } else { self.walking.way(way) })
     }

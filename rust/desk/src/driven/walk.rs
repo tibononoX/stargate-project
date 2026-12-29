@@ -190,7 +190,7 @@ mod tests {
         let mut m = Mover::standing([0.0, 0.0, -off], 0.0);
         for k in 0..90 {
             let jump = f64::from(k) * EACH < JUMPS[0];
-            m = moved(&m, &Input { x: 0.0, z: 1.0, pace: Pace::Run, jump, crouch: false }, &ground, EACH, 1.0);
+            m = moved(&m, &Input { x: 0.0, z: 1.0, pace: Pace::Run, jump, crouch: false, faces: None }, &ground, EACH, 1.0);
         }
         m.grounded && (m.y - high).abs() < 0.01
     }
