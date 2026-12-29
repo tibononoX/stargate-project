@@ -3,16 +3,13 @@
 use draw::scene::Scene;
 use forms::jumper::told::{Look, Parked, WorldLight};
 use sim::ship::{STANDS, matrix_of};
-use sim::aboard::in_view::{Gaze, along};
+use sim::aboard::in_view::Gaze;
 use sim::aboard::lamps::{InCabin, SpaceLit, lamps_dimmed, outside_lux, outside_seen, space_lit};
 
 use crate::boarding::{Boarding, parked_of};
 use crate::card::Card;
 use crate::piloting::Piloting;
 use crate::shipped::{Seen, Shipped};
-
-/// A sun gone behind a ship's wall out of the window, or come from it, goes or comes in the eye in so long, s.
-const WALLED: f64 = 0.15;
 
 impl crate::flown::Flown {
     /// The light on the jumper kept from its planet's middle, out of the air, and the sun's way there on the chart; none under that, where it has
@@ -63,22 +60,7 @@ impl crate::flown::Flown {
         let eye = Gaze { at: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), half: [wide, wide * tall] };
         self.vessels().filter_map(|v| self.cabin_of(v, &eye)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
     }
-    /// A sun out of the window, from a ship's rooms: in the eye by whether a wall is before it or a way out, not as it was last seen (the owner, 2026-12-29: "in orbit I
-    /// could see the sun's glare through the tel'tak"). By the moment last told, `s` seconds on; in the window, as the card counts it.
-    pub(crate) fn suns_behind_walls(&mut self, s: f64) {
-        let see = self.moment.see;
-        for (k, sun) in self.moment.suns().into_iter().enumerate() {
-            let way = [0, 1, 2].map(|i| f64::from(sun[i]));
-            if sun[3] <= 0.0 || draw::sunseen::in_window(&see, way) {
-                continue;
-            }
-            let eye = along(self.eye_there(), rules::vec3::unit3(way));
-            let Some((c, _)) = self.vessels().filter_map(|v| self.cabin_of(v, &eye)).reduce(|a, b| if b.0.share > a.0.share { b } else { a }).filter(|c| c.0.share > 0.0) else { continue };
-            let seen = &mut self.over.back.sun_seen.get_or_insert([1.0; 3])[k];
-            *seen += (c.out - *seen) * (1.0 - (-s.max(0.0) / WALLED).exp());
-        }
-    }
-    fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>), eye: &Gaze) -> Option<(InCabin, bool)> {
+    pub(crate) fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>), eye: &Gaze) -> Option<(InCabin, bool)> {
         let (b, boarding) = (&p.flying.ship, boarding?);
         let [now, soon] = self.ship_lit(p, boarding);
         let c = boarding.seen(&parked_of(b), &b.craft.spec().plan.without(soon, p.switches.taken()), eye, self.ship_flown(Some(boarding)));

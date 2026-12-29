@@ -2,7 +2,7 @@
 //! other air is by three: three miss how ozone takes orange light, and a dawn's deep blue came out violet (docs/rust-plan/15-the-new-light, part 11). With the star's way
 //! bent by the air: its red light reaches the air under the straight horizon.
 use base::num::V4;
-use base::sums::{acos, asin, cos, exp, pow, sin};
+use base::sums::{acos, asin, cos, exp, log, pow, sin};
 
 use super::V3;
 use super::air::{AirLayers, SUN_WIDE, densities, high_of};
@@ -37,7 +37,7 @@ fn at_waves(three: V3) -> W4 {
         if three[a] <= 0.0 || three[b] <= 0.0 {
             return (three[a] + (three[b] - three[a]) * (WAVES[k] - THREE[a]) / (THREE[b] - THREE[a])).max(0.0);
         }
-        three[a] * pow(WAVES[k] / THREE[a], (three[b] / three[a]).ln() / (THREE[b] / THREE[a]).ln())
+        three[a] * pow(WAVES[k] / THREE[a], log(three[b] / three[a]) / log(THREE[b] / THREE[a]))
     })
 }
 

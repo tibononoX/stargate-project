@@ -53,6 +53,17 @@ impl Default for Much {
         Much { glow: 1.0, squeeze: 1.0 }
     }
 }
+impl Much {
+    /// The next of what F2 goes through: no glow; its light's range as wide as it is; both as the game has them.
+    pub fn turned(self) -> Much {
+        let (glow, squeeze) = match (self.glow > 0.0, self.squeeze > 0.0) {
+            (true, true) => (0.0, 1.0),
+            (false, _) => (1.0, 0.0),
+            (true, false) => (1.0, 1.0),
+        };
+        Much { glow, squeeze }
+    }
+}
 
 pub struct Glow {
     views: [wgpu::TextureView; SIZES],

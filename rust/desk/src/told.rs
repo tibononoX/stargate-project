@@ -287,8 +287,7 @@ impl Told {
                 "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
                 "--quality" => t.quality = Some(Level::ALL.into_iter().find(|l| l.name().eq_ignore_ascii_case(value)).ok_or_else(wrong)?),
                 "--creepers" => t.creepers = Some(crate::creepers::told(value).ok_or_else(wrong)?),
-                "--squeeze" => t.squeeze = Some(value.parse().ok().filter(|v| (0.0..=2.0).contains(v)).ok_or_else(wrong)?),
-                "--glow" => t.glow = Some(value.parse().ok().filter(|v| (0.0..=10.0).contains(v)).ok_or_else(wrong)?),
+                "--glow" | "--squeeze" => *(if name == "--glow" { &mut t.glow } else { &mut t.squeeze }) = Some(value.parse().ok().filter(|v| (0.0..=10.0).contains(v)).ok_or_else(wrong)?),
                 "--fault" => t.fault = Some(value.into()),
                 "--from-report" => {
                     let was = crate::reports::read(value)?;

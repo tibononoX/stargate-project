@@ -1,6 +1,7 @@
 //! A world's sky and its light: what is worked out once of it, and what it is at a moment from where an eye is.
 mod bodies;
 mod colors;
+mod edge;
 pub mod eye;
 pub mod faces;
 pub mod given;

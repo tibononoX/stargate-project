@@ -558,15 +558,9 @@ impl Running {
             KeyCode::F12 => self.marks = self.screened.ui.dev.1,
             KeyCode::F2 if self.screened.ui.dev.1 => {
                 if let Some(scene) = &mut self.scene {
-                    // (Both; no glow; its light's range as wide as it is; both.)
-                    let (glow, squeeze) = match (scene.glows() > 0.0, scene.squeezes() > 0.0) {
-                        (true, true) => (0.0, 1.0),
-                        (false, _) => (1.0, 0.0),
-                        (true, false) => (1.0, 1.0),
-                    };
-                    scene.glow_as(glow);
-                    scene.squeeze_as(squeeze);
-                    telling::says(&format!("the glow round what is bright: {glow}; the range of light squeezed: {squeeze}"));
+                    let much = scene.much().turned();
+                    scene.much_as(much);
+                    telling::says(&format!("the glow round what is bright: {}; the range of light squeezed: {}", much.glow, much.squeeze));
                 }
             }
             KeyCode::F4 => {
