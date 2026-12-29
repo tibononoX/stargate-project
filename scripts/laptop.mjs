@@ -32,12 +32,16 @@ const calls = (rest) => [...rest.matchAll(CARGO)].map((m) => m[1].trim().replace
 export function may(words) {
   const crate = words[words.findIndex((w) => w === '-p' || w === '--package') + 1];
   if (!words.some((w) => w === '-p' || w === '--package') || !CRATES.includes(crate)) return 'it is of no crate that is tested there';
-  if (words[0] === 'run' && !(RUNS.includes(crate) && words.some((w) => w === '--example' || w === '--bin'))) return 'it may open a window';
+  // (The game's pictures with no window.)
+  const drawn = crate === 'desk' && words.includes('--quiet') && words.some((w) => w.startsWith('--shot='));
+  if (words[0] === 'run' && !drawn && !(RUNS.includes(crate) && words.some((w) => w === '--example' || w === '--bin'))) return 'it may open a window';
   if (words.some((w) => /[A-Za-z]:[\\/]|^\/[a-z]\/|(^|[=/\\])\.\.([/\\]|$)|^--(manifest-path|target-dir|target|config)\b/.test(w))) return 'it names a folder of this computer';
   return undefined;
 }
 /** The words of a job's calls of the tests' script, "long" by what it is. */
 const whole = (tests) => tests.words.flatMap((w) => (w === 'long' ? LONG : [w])).filter((w) => w !== '--all');
+/** What its card of four GB does not hold even alone: the flight to a moon, 2026-12-29. */
+const full = (tests) => whole(tests).some((w) => w === 'desk' || /^desk:(?:.*,)?jumper(?:,|$)/.test(w)) || calls(tests.rest ?? '').some((c) => c[0] === 'test' && c.includes('desk') && (!c.some((w) => /^--(test|lib|bin)$/.test(w)) || c.includes('jumper')));
 /** Whether a job takes so much there that nothing goes beside it (the owner, 2026-12-29: "Even if it means taking both slots like a timing would"): `memory` of desk takes six of its sixteen GB at its height; `opening`
  *  holds two worlds on its card of four GB, which ran out twice that day, both times beside another that draws; a program that searches takes all the threads. `tests` as for `goes`. */
 export const big = (tests) => whole(tests).some((w) => w === 'desk' || /^desk:(?:.*,)?(?:memory|opening)(?:,|$)/.test(w))
@@ -58,11 +62,11 @@ export function laptop(dir) {
 const LIGHT = new Set('[ [[ awk basename break case cat cd cmp continue cp cut date declare diff dirname done echo egrep esac exit export false fi for git grep head in local ls mapfile mkdir mv printf read return rm rmdir sed seq set shift sleep sort tail tee test touch tr trap true uniq unset wait wc'.split(' '));
 const FIRST = /^(?:(?:if|then|else|elif|while|until|do|!|time|timeout(?:\s+-\S+(?:\s+\d+\w*)?)*\s+\d+\w*|(?:bash|sh)\s+-l?c|\w+=\S*)(?:\s+|$))+/;
 /** What else would be heavy here, or not the same there: other work of cargo's, a program built, the game, what is told to it by the environment. */
-const HEAVY = /\bcargo\b|\.exe\b|\b(?:drive\.mjs|vitest|npm|npx|python3?|powershell|eval|xargs)\b|\b(?:STARGATE_(?!WORLDS\b|ANSWERS\b)\w+|RUSTFLAGS|RUSTUP_\w+|CARGO_(?!TARGET_DIR\b|TERM_COLOR\b|INCREMENTAL\b|BUILD_JOBS\b)\w+)=/;
+const HEAVY = /\bcargo(?:\.exe)?[ \t]+(?!and\b|or\b)[+$\w-]|\.exe\b|\b(?:drive\.mjs|vitest|npm|npx|python3?|powershell|eval|xargs)\b|\b(?:STARGATE_(?!WORLDS\b|ANSWERS\b)\w+|RUSTFLAGS|RUSTUP_\w+|CARGO_(?!TARGET_DIR\b|TERM_COLOR\b|INCREMENTAL\b|BUILD_JOBS\b)\w+)=/;
 function light(rest) {
-  const words = rest.replace(CARGO, '').replace(/\\\r?\n/g, ' ').replace(/\S*\btools(?:\.exe)?["']?[ \t]+docs\b/g, 'true');
+  const words = rest.replace(/(^|\s)#.*$/gm, '$1').replace(CARGO, '').replace(/\\\r?\n/g, ' ').replace(/\S*\btools(?:\.exe)?["']?[ \t]+docs\b/g, 'true');
   if (HEAVY.test(words)) return false;
-  const [own, plain] = [new Set([...words.matchAll(/(\w+)\s*\(\)\s*\{/g)].map((m) => m[1])), words.replace(/'[^']*'|"[^"]*"/g, 'Q').replace(/\$?\(\([^\n]*?\)\)/g, 'true').replace(/\$\{[^}\n]*\}/g, 'V').replace(/(^|\s)#.*$/gm, '')];
+  const [own, plain] = [new Set([...words.matchAll(/(\w+)\s*\(\)\s*\{/g)].map((m) => m[1])), words.replace(/'[^']*'|"[^"]*"/g, 'Q').replace(/\$?\(\([^\n]*?\)\)/g, 'true').replace(/\$\{[^}\n]*\}/g, 'V')];
   return plain.replace(/\d?>{1,2}\s*(?:&\d|[^\s;|&]+)|<\s*\S+/g, '').split(/[\n;|(){}]|&&?/).every((p) => {
     const said = p.trim().replace(FIRST, '').trim();
     const [first, next] = said.split(/\s+/);
@@ -73,12 +77,14 @@ function light(rest) {
 /** Whether a job may go there: `tests` as `wanted` of scripts/turnTests.mjs gives them. All that is heavy in it is tests, or a search or count with no window. */
 export const goes = (tests, env = process.env) => {
   const [crates, all] = [whole(tests).map((w) => w.split(':')[0]), calls(tests.rest)];
-  return crates.length + all.length > 0 && !env.STARGATE_KEEP && crates.every((c) => CRATES.includes(c)) && all.every((c) => !may(c)) && light(tests.rest);
+  return crates.length + all.length > 0 && !full(tests) && !env.STARGATE_KEEP && crates.every((c) => CRATES.includes(c)) && all.every((c) => !may(c)) && light(tests.rest);
 };
 
 /** Whether the tests' script that `text` calls is one that sends its work there, two jobs at once: a checkout's own, older, would do it all here, beside the turns and uncounted, or end the other's job there. */
 export const knows = (text, cwd = process.cwd()) => {
-  const files = [...text.matchAll(/([^\s"'=]*rustTests\.mjs)/g)].map((m) => path.resolve(cwd, m[1].replace(/^\/([a-z])\//i, '$1:/')));
+  // (A script may name its folder once: `S=F:/...; node $S/rustTests.mjs`.)
+  const names = Object.fromEntries([...text.matchAll(/(?:^|[\s;])(\w+)=["']?([^\s;"'$]+)/g)].map((m) => [m[1], m[2]]));
+  const files = [...text.matchAll(/([^\s"'=]*rustTests\.mjs)/g)].map((m) => path.resolve(cwd, m[1].replace(/\$\{?(\w+)\}?/g, (v, n) => names[n] ?? v).replace(/^\/([a-z])\//i, '$1:/')));
   return (files.length > 0 || calls(text).length > 0) && files.map((f) => path.join(path.dirname(f), 'laptop.mjs')).every((f) => existsSync(f) && readFileSync(f, 'utf8').includes('PLACES'));
 };
 

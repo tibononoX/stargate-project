@@ -690,7 +690,8 @@ async function main() {
       const all = here(every);
       const on = ways(me, all, now);
       me.away = (!on.stopped && answers() && free(every, me)) || undefined;
-      if (me.away || mayStart(all, me.id, now, on)) {
+      // (`STARGATE_THERE`: for a trial of the laptop, never here.)
+      if (me.away || (!(far && process.env.STARGATE_THERE) && mayStart(all, me.id, now, on))) {
         me.started = now;
         me.mode = on.how; // (The one it began in: what the turns do is compared by it.)
         me.slow = on.how === 'slow' || undefined;

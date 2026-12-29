@@ -116,6 +116,10 @@ test('a script goes there where all that is heavy in it is tests or a search wit
   expect(of('cargo run --profile live -p world --example gates -- 4 100000 300 swamp')).toEqual([true, true]);
   expect(of('cargo test --profile live -p desk --test memory')).toEqual([true, true]);
   expect(of('cargo test --profile live -p desk --test hud -- one_name')).toEqual([true, false]);
+  expect(of('cargo run --profile live -p desk --bin desk -- --world=3000 --quiet --shot=../out/a.rgba')[0]).toBe(false); // (Its folder is another.)
+  expect(of('cargo run --profile live -p desk --bin desk -- --world=3000 --quiet --shot=out/a.rgba')).toEqual([true, true]);
+  // The card there does not hold the flight to a moon.
+  expect([`${R} desk:sea,jumper`, `${R} desk`, 'cargo test -p desk', 'cargo test -p desk --test jumper'].map((l) => of(l)[0])).toEqual([false, false, false, false]);
   const no = ['cargo build --profile live -p world --example gates', 'cargo test -p overview', 'cargo run -p desk --bin desk', 'cargo test -p world --test a -- F:/out', 'F:/b/live/desk.exe --shot', 'node tools/drive.mjs out',
     'cargo test -p world; cargo clippy -p world', 'STARGATE_KEEP=1 cargo test -p world', 'python x.py; cargo test -p world', 'bash other.sh; cargo test -p world', 'cargo test -p world; "$W/show"', 'node other.mjs; cargo test -p world', 'echo "$(cargo build)"; cargo test -p world'];
   expect(no.filter((l) => of(l)[0])).toEqual([]);
