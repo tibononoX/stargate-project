@@ -1,10 +1,11 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { answers, asks, cut, doubtful, free, goes, knows, laptop, loses, named, pack, wasLost } from './laptop.mjs';
-import { begins, cleared, held, over, paused, take, tells } from './laptopThere.mjs';
+import { SHUT, answers, asks, beside, big, cut, doubtful, free, goes, knows, laptop, loses, named, pack, wasLost } from './laptop.mjs';
+import { begins, cleared, held, opens, over, take, tells } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { wanted } from './turnTests.mjs';
 
@@ -96,17 +97,24 @@ test('only a tests\' script that knows of it sends its work there', () => within
   mkdirSync(path.join(dir, 'old', 'scripts'), { recursive: true });
   mkdirSync(path.join(dir, 'old', 'rust'));
   writeFileSync(path.join(dir, 'old', 'scripts', 'rustTests.mjs'), 'cargo();');
+  writeFileSync(path.join(dir, 'old', 'scripts', 'laptop.mjs'), 'one();');
   const own = path.join(import.meta.dirname, 'rustTests.mjs').replaceAll('\\', '/');
   expect(['node ../scripts/rustTests.mjs sim', `node ${own} sim`, `node ${own.replace(/^([A-Z]):/i, '/$1')} sim`, `bash -c "node ${own} sim"`, 'node scripts/rustTests.mjs sim', 'ls'].map((c) => knows(c, path.join(dir, 'old', 'rust')))).toEqual([false, true, true, true, false, false]);
 }));
 
-test('one job at a time there, the first of those that may go; it takes no place here', () => {
+test('two jobs at a time there, the first of those that may go; they take no place here', () => {
   const t = (id, more) => ({ id, who: id, root: id, kind: 'tests', asked: Number(id), ...more });
   const line = [t('1', { started: 5 }), t('2', { started: 5 }), t('3', {}), t('4', { far: true }), t('5', { far: true })];
   expect(['3', '4', '5'].filter((id) => free(line, { id }))).toEqual(['4']);
   // The owner put the fifth first.
   expect(free(line.map((o) => (o.id === '5' ? { ...o, put: 0 } : o)), { id: '5' })).toBe(true);
-  expect(free([...line, t('0', { far: true, away: true, started: 1 })], { id: '4' })).toBe(false);
+  const there = (id, more) => t(id, { far: true, away: true, started: 1, ...more });
+  const may = (...at) => ['4', '5'].filter((id) => free([...line, ...at], { id }));
+  expect([may(there('0')), may(there('0'), there('9'))]).toEqual([['4'], []]);
+  // Its own checkout is at work there: it holds back nobody. Nothing goes beside a big one, nor a big one beside another.
+  expect([may(there('0', { root: '4' })), may(there('0', { big: true }))]).toEqual([['5'], []]);
+  expect(free([...line, there('0'), t('3.5', { far: true, big: true })], { id: '4' })).toBe(true);
+  expect(['desk', 'desk:lib,memory', 'desk:lib', 'world:memory', 'sim'].map((w) => big({ words: [w] }))).toEqual([true, true, false, false, false]);
   const busy = [t('1', { away: true, far: true, started: 5 }), t('2', { started: 5 }), t('3', {})];
   expect([mayStart(busy, '3', 10), mayStart(here(busy), '3', 10)]).toEqual([false, true]);
   const timing = [t('1', { away: true, far: true, started: 5 }), t('2', { timing: true })];
@@ -135,15 +143,52 @@ test('a job cut off there is told from one whose tests fail', () => {
   expect(cut(101, 'error: failed to download `serde`')).toBe(true);
   expect(cut(101, 'error[E0425]: cannot find value\nerror: failed to get')).toBe(false);
   expect(cut(101, 'test result: FAILED. 1 passed; 1 failed')).toBe(false);
+  expect(cut(101, 'test result: ok.\nmemory allocation of 4096 bytes failed')).toBe(true);
   // What draws is run again here, where it compiled: the card is another.
   expect([['desk', 'test result: FAILED'], ['desk', 'error: could not compile `desk`'], ['world', 'test result: FAILED']].map((w) => doubtful(...w))).toEqual([true, false, false]);
 });
 
-test('it takes jobs unless its owner paused it there, by its own overview', () => within((base) => {
-  expect(paused(base)).toBe(false);
-  mkdirSync(path.join(base, 'turns'), { recursive: true });
-  writeFileSync(path.join(base, 'turns', 'laptop-off.json'), '{}');
-  expect(paused(base)).toBe(true);
+test('it takes jobs while its own overview is open, unless paused there; one at a time in its slowest mode', () => within((base) => {
+  const turns = path.join(base, 'turns');
+  expect(opens(base)).toBe('closed');
+  mkdirSync(turns, { recursive: true });
+  const open = path.join(turns, 'overview-open.json');
+  writeFileSync(open, '{}');
+  expect(opens(base)).toBe('yes');
+  begins(base, { id: 'a', who: 'sea' });
+  expect(opens(base)).toBe('yes');
+  writeFileSync(path.join(turns, 'mode.json'), '{"mode":"slow"}');
+  expect([opens(base), opens(base, 'a')]).toEqual(['full', 'yes']);
+  writeFileSync(path.join(turns, 'laptop-off.json'), '{}');
+  expect(opens(base)).toBe('no');
+  utimesSync(open, new Date(Date.now() - 20_000), new Date(Date.now() - 20_000));
+  expect(opens(base)).toBe('closed');
+}));
+
+test('those there now are told to the one that goes beside them', () => within((dir) => {
+  const told = { a: { away: true, started: 1 }, b: { started: 1 }, c: { away: true, started: 1 }, d: { far: true } };
+  for (const [id, t] of Object.entries(told)) writeFileSync(path.join(dir, `${id}.ticket`), JSON.stringify({ id, ...t }));
+  expect(beside(dir, 'c')).toEqual(['a']);
+}));
+
+test('a job there is stopped once its own overview is closed, and put away as lost', () => within(async (base) => {
+  const turns = path.join(base, 'turns');
+  for (const d of ['turns', 'rust/bin', 'w/sea/src/rust']) mkdirSync(path.join(base, d), { recursive: true });
+  copyFileSync(path.join(import.meta.dirname, 'laptopThere.mjs'), path.join(base, 'there.mjs'));
+  copyFileSync(path.join(import.meta.dirname, 'turnCap.ps1'), path.join(base, 'turnCap.ps1'));
+  // (Node in the place of cargo: it says that it began, and goes on without end.)
+  copyFileSync(process.execPath, path.join(base, 'rust', 'bin', process.platform === 'win32' ? 'cargo.exe' : 'cargo'));
+  const open = path.join(turns, 'overview-open.json');
+  writeFileSync(open, '{}');
+  begins(base, { id: 'a', who: 'sea', checkout: 'sea' });
+  const run = spawn(process.execPath, [path.join(base, 'there.mjs'), 'run', 'sea', 'a', '-e', 'console.log("began"); setInterval(() => {}, 1000)'], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const over = new Promise((done) => run.on('exit', done));
+  await new Promise((done) => run.stdout.once('data', done));
+  expect(existsSync(path.join(turns, 'a.ticket'))).toBe(true);
+  utimesSync(open, new Date(Date.now() - 20_000), new Date(Date.now() - 20_000));
+  expect(await over).toBe(SHUT);
+  expect(readdirSync(turns).sort()).toEqual(['done.jsonl', 'overview-open.json']);
+  expect(JSON.parse(readFileSync(path.join(turns, 'done.jsonl'), 'utf8'))).toMatchObject({ id: 'a', code: 1, lost: true });
 }));
 
 test('why it was lost is read once', () => within((dir) => {
@@ -159,31 +204,41 @@ test('what it is at is written as for a job here', () => within((dir) => {
   hears('   Compiling base v0.1.0 (D:\\x)\n   Comp', 'world');
   now = 2000;
   hears('iling world v0.1.0\r\n', 'world');
+  expect(read().now).toBe('world');
+  hears('  Downloaded serde v1.0.1\n', 'world');
+  expect(read().now).toBe('> Fetching code libraries');
   now = 5000;
   hears('     Running unittests src\\lib.rs (D:\\t\\world-0123456789abcdef.exe)\ntest result: ok. 1 passed\n     Running tests\\sea.rs (D:\\t\\sea-0123456789abcdef.exe)\ntest a ... ok\n', 'world');
   now = 9000;
   hears('test result: ok. 3 passed; 0 failed; finished in 4.00s\n', 'world');
   const first = { kind: 'build', from: 0, marks: [['base', 1000], ['world', 2000]] };
   const tests = { kind: 'test', from: 5000, marks: [['world', 5000], ['world-sea', 9000]] };
-  expect(read()).toEqual({ steps: [first, tests], now: 9000 });
+  expect(read()).toEqual({ steps: [first, tests], now: 'world-sea' });
   // Its next crate goes on from there.
   now = 10_000;
   tells(dir, 'a', () => now, 0)('   Compiling sim v0.1.0\n', 'sim');
   expect(read().steps.map((s) => s.kind)).toEqual(['build', 'test', 'build']);
 }));
 
-test('the laptop keeps its jobs as the turns are kept: one at a time, the lost one put away by the next', () => within((base) => {
+test('the laptop keeps its jobs as the turns are kept: a lost one put away by the next, not one it goes beside', () => within((base) => {
   const turns = path.join(base, 'turns');
   const about = (id) => ({ id, who: 'sea', purpose: 'The sea', lasts: 60_000, waited: 2000 });
   begins(base, about('a'), 10_000);
   expect(JSON.parse(readFileSync(path.join(turns, 'a.ticket'), 'utf8'))).toMatchObject({ who: 'sea', kind: 'tests', asked: 8000, started: 10_000, lasts: 60_000 });
+  expect(JSON.parse(readFileSync(path.join(turns, 'a.steps'), 'utf8'))).toEqual({ steps: [], now: '> Receiving its files' });
   tells(turns, 'a', () => 12_000, 10_000)('   Compiling sim v0.1.0\n', 'sim');
   writeFileSync(path.join(turns, 'gone.steps'), '{}');
-  begins(base, about('b'), 20_000);
+  begins(base, about('c'), 15_000);
+  over(base, 'c', 0, 16_000);
+  begins(base, { ...about('d'), with: ['a'] }, 17_000);
+  expect(readdirSync(turns).filter((f) => f.endsWith('.ticket'))).toEqual(['d.ticket']);
+  begins(base, { ...about('b'), with: ['d'] }, 20_000);
+  expect(readdirSync(turns).filter((f) => f.endsWith('.ticket'))).toEqual(['b.ticket', 'd.ticket']);
+  over(base, 'd', 0, 25_000);
   over(base, 'b', 0, 30_000);
   over(base, 'b', 0, 31_000);
   expect(readdirSync(turns)).toEqual(['done.jsonl']);
   const done = readFileSync(path.join(turns, 'done.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-  expect(done.map((d) => [d.id, d.code, d.lost, d.ended])).toEqual([['a', 1, true, 20_000], ['b', 0, undefined, 30_000]]);
+  expect(done.map((d) => [d.id, d.code, d.lost, d.ended])).toEqual([['a', 1, true, 15_000], ['c', 0, undefined, 16_000], ['d', 0, undefined, 25_000], ['b', 0, undefined, 30_000]]);
   expect(done[0].steps[0].marks).toEqual([['sim', 2000]]);
 }));

@@ -95,7 +95,7 @@ pub fn bulkhead(fore: &Mesh, aft: &Mesh, lining: &Mesh, floor: f64, at: f64) {
             let near = [&[[half, 0.0], [foot[0], 0.0]], &SUNK[..4], &[[tip[0], 2.13], [0.0, 2.13], [0.0, high], [half, high]]].concat();
             let far = [&[[foot[0], 0.0], [OUT, 0.0], [OUT, 1.72], [0.8, 2.13], [tip[0], 2.13]], &SUNK[3..], &[foot]].concat();
             for part in [near, far] {
-                mesh.shaded(&surf, &on(&part), 0.0, mul(cabin, shade), mat::CABIN, &|_, _| 1.0, 0.14);
+                mesh.squared(&surf, &on(&part), 0.0, mul(cabin, shade), mat::CABIN, 0.14);
             }
             sunken(mesh, &surf, &on(&SUNK), DEEP, mul(cabin, shade));
         }
@@ -149,7 +149,7 @@ fn line(lining: &Mesh, floor: f64, at: f64) {
         }
     }
     let sill = Surface::new(move |x, t, o| [x, floor + o, z(0.0, t)], |_, _| [0.0, 1.0, 0.0], Vec::new());
-    lining.slab(&sill, &[[-half, 0.0], [half, 0.0], [half, 1.0], [-half, 1.0]], 0.0, 0.008, mul(RAIL, 0.8), mat::CABIN, None);
+    lining.slab(&sill, &[[-half, 0.0], [half, 0.0], [half, 1.0], [-half, 1.0]], 0.0, 0.008, mul(RAIL, 0.8), mat::CABIN);
     for [a, b] in GROOVES {
         lining.laid(&sill, &[[-half, a], [half, a], [half, b], [-half, b]], 0.0092, DARK, mat::GAP, false, None);
     }

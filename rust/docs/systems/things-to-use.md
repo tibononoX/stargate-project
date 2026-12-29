@@ -47,7 +47,7 @@ By the depth and a box, not by the thing's own drawing: the ships, the gate and 
 
 ## Cost
 
-Not timed.
+At the jumper's inner door, shut, in a window of 1600 by 900 on world 3000 (2026-12-29, alone): 60.0 frames a second with the line and without, the longest 17.2 and 17.3 ms. The game is held to 60, so this says that it takes no frame away, not how long its pass takes: that was not measured.
 
 ## State
 

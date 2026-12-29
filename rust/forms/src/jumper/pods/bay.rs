@@ -80,10 +80,10 @@ pub(crate) fn back_of(strips: &[Strip], at: &dyn Fn(f64, f64, bool) -> V3) -> Ve
     (0..n).filter(|&i| length([all[i][0] - all[(i + n - 1) % n][0], all[i][1] - all[(i + n - 1) % n][1]]) > 1e-6).map(|i| all[i]).collect()
 }
 
-/// The well: its floor, its head, its ends and its back, darker the further in.
+/// The well: its floor, its head, its ends and its back, of the darkest metal: too narrow for how dark it is to be worked out (`nooks`).
 fn well(mesh: &Mesh, dark: V3) {
     let face = |corners: [V3; 4], n: V3| {
-        let c = corners.map(|p| Corner { p, n, l: None, lit: Some(if p[0] > BAY_BACK - 0.01 { 0.22 } else { 0.08 }) });
+        let c = corners.map(|p| Corner { p, n, l: None, lit: Some(if p[0] > BAY_BACK - 0.01 { 0.55 } else { 0.2 }) });
         mesh.poly(&c, dark, mat::BELLY, How::facing(n));
     };
     let (x0, x1, round) = (WELL.back, BAY_BACK, WELL.section());
@@ -92,7 +92,7 @@ fn well(mesh: &Mesh, dark: V3) {
         let l = length([bz - az, by - ay]);
         face([[x0, ay, az], [x1, ay, az], [x1, by, bz], [x0, by, bz]], [0.0, (bz - az) / l, (ay - by) / l]);
     }
-    mesh.flat(&round.map(|[z, y]| [x0, y, z]), [1.0, 0.0, 0.0], mul(dark, 0.08), mat::BELLY);
+    mesh.flat(&round.map(|[z, y]| [x0, y, z]), [1.0, 0.0, 0.0], mul(dark, 0.2), mat::BELLY);
 }
 
 /// The bay, and what in it stays.
@@ -103,9 +103,9 @@ pub fn bay(mesh: &Mesh, s: &Shape, flank: &[Round]) {
         let p = surf.at(u, r, -SIDE_DEEP);
         if back { [BAY_BACK, p[1], p[2]] } else { p }
     };
-    // (The less of the day reaches a place the further in it is.)
+    // (How little of the day reaches a place in it is worked out from its shape: `nooks`.)
     let face = |line: [(f64, f64, bool); 4], n: V3| {
-        let c = line.map(|(u, r, back)| Corner { p: at(u, r, back), n, l: None, lit: Some(if back { 0.22 } else { 0.8 }) });
+        let c = line.map(|(u, r, back)| Corner { p: at(u, r, back), n, l: None, lit: None });
         mesh.poly(&c, dark, mat::BELLY, How::facing(n));
     };
     let open_aft = |r: f64| ends(s).rear_at(at(0.0, r, false)[1]) + MOUTH_DEEP - ends(s).rear;
@@ -118,7 +118,7 @@ pub fn bay(mesh: &Mesh, s: &Shape, flank: &[Round]) {
             // (The side of the hull's own corner that stays, the arm's root: its paint.)
             let corners = [(aft[0], lo, false), (aft[1], hi, false), (aft[1], hi, true), (aft[0], lo, true)];
             let n = aft_way(at(aft[0], lo, true), at(aft[1], hi, true), 1.0);
-            let c = corners.map(|(u, r, back)| Corner { p: at(u, r, back), n, l: None, lit: Some(if back { 0.35 } else { 0.9 }) });
+            let c = corners.map(|(u, r, back)| Corner { p: at(u, r, back), n, l: None, lit: None });
             mesh.poly(&c, colour(mat::HULL), mat::HULL, How::facing(n));
         }
         face([(fore[0], lo, false), (fore[1], hi, false), (fore[1], hi, true), (fore[0], lo, true)], aft_way(at(fore[0], lo, true), at(fore[1], hi, true), -1.0));
@@ -142,7 +142,7 @@ pub fn bay(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     let outline = back_of(&strips, &at);
     let back = with_holes(&outline, &[WELL.section().to_vec()]);
     for tri in triangles(&back) {
-        let c = tri.map(|i| Corner { p: [BAY_BACK, back[i][1], back[i][0]], n: [1.0, 0.0, 0.0], l: None, lit: Some(0.22) });
+        let c = tri.map(|i| Corner { p: [BAY_BACK, back[i][1], back[i][0]], n: [1.0, 0.0, 0.0], l: None, lit: None });
         mesh.poly(&c, dark, mat::BELLY, How::facing([1.0, 0.0, 0.0]));
     }
     well(mesh, dark);
@@ -159,7 +159,7 @@ fn behind_the_rear(mesh: &Mesh, s: &Shape, mouth: &[P2], dark: V3) {
     for w in mouth[1..mouth.len() - 1].windows(2) {
         let (a, b) = (w[0], w[1]);
         if b[1] - a[1] > 1e-6 {
-            mesh.flat(&[at([BAY_BACK, a[1]]), at(a), at(b), at([BAY_BACK, b[1]])], [0.0, 0.0, 1.0], mul(dark, 0.5), mat::BELLY);
+            mesh.flat(&[at([BAY_BACK, a[1]]), at(a), at(b), at([BAY_BACK, b[1]])], [0.0, 0.0, 1.0], dark, mat::BELLY);
         }
     }
 }
@@ -184,8 +184,7 @@ fn laid_in(mesh: &Mesh, s: &Shape, mouth: &[P2]) {
     let back = upright(BAY_BACK);
     for (k, plate) in PLATES.iter().enumerate() {
         // (Within a few millimetres of the folded engine: flat on the back, the dark of it the seams between them.)
-        let light = |_: f64, y: f64| 0.42 + 0.3 * (y - 0.4);
-        mesh.shaded(&back, plate, 0.0015, mul(SLATE, if k % 3 == 1 { 1.12 } else { 1.0 }), mat::HULL, &light, 0.5);
+        mesh.laid(&back, plate, 0.0015, mul(SLATE, if k % 3 == 1 { 1.12 } else { 1.0 }), mat::HULL, false, None);
     }
     let pale = [0.4, 0.41, 0.41];
     for x in [1.27, 1.45] {

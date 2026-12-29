@@ -334,6 +334,16 @@ fn the_processor_is_seen_whole_or_thread_by_thread() {
         assert_eq!((shown.threads, thread(15).is_some(), thread(16)), (is, is, None));
         assert_eq!((way(0), way(1)), (Some(whole), Some(each)), "where they were");
     }
+    // Its heat beside them, whichever is lit; none, where Core Temp does not run.
+    let heat = || ctx.read_response(egui::Id::unique("the processor's heat")).map(|r| r.rect.right());
+    assert_eq!(heat(), None);
+    shown.live.heat = Some(overview::read::heat::Heat { heat: 100.4, watts: Some(142.0) });
+    for at in [whole, each] {
+        click(&ctx, &v, &mut shown, false, at, &mut time);
+        click(&ctx, &v, &mut shown, false, nowhere, &mut time);
+        let icon = ctx.read_response(egui::Id::unique(("the processor's ways", 0usize))).expect("an icon").rect.left();
+        assert!(heat().is_some_and(|right| right <= icon + 1.0 && right > icon - 24.0), "{:?} beside {icon}", heat());
+    }
     let (first, last) = (thread(0).expect("drawn"), thread(15).expect("drawn"));
     assert!(first.right() < last.left() && first.bottom() < last.top(), "two rows of them: {first:?} {last:?}");
     shown.live.points = points(0);

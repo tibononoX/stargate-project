@@ -12,6 +12,7 @@ pub mod hull;
 pub mod laid;
 pub mod lit;
 pub mod mesh;
+pub mod nooks;
 pub mod pods;
 pub mod ramp;
 pub mod relief;

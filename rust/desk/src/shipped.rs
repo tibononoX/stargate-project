@@ -8,8 +8,8 @@ use draw::scene::Scene;
 use draw::ship::{Given, Onto, with_smaller};
 use forms::jumper::hull::{Jumper, level_for};
 use forms::jumper::mesh::indexed;
-use forms::nooks::Nooks;
 use forms::jumper::told::{Eye, Look, Parked, Part, Pass, Room, Step, WorldLight, glows, head_glow};
+use forms::nooks::Nooks;
 use sim::craft::{Craft, ShipId};
 
 use crate::card::Card;
@@ -59,7 +59,22 @@ pub struct Shipped {
 }
 impl Default for Shipped {
     fn default() -> Shipped {
-        Shipped { who: None, craft: Craft::Jumper, ready: Default::default(), given: [false; 4], coming: Default::default(), nooks: (None, None), nooked: None, level: 3, pinned: None, room: Room::new(), cast: None, before: None, still: 0.0, alone: false }
+        Shipped {
+            who: None,
+            craft: Craft::Jumper,
+            ready: Default::default(),
+            given: [false; 4],
+            coming: Default::default(),
+            nooks: (None, None),
+            nooked: None,
+            level: 3,
+            pinned: None,
+            room: Room::new(),
+            cast: None,
+            before: None,
+            still: 0.0,
+            alone: false,
+        }
     }
 }
 /// A mesh's own number among the scene's: its level's two hundred, then its part.
@@ -89,7 +104,12 @@ fn meshes(level: usize, j: &Jumper) -> Vec<(usize, Vec<f32>, Vec<u32>)> {
     let (glows, head) = (glows(), head_glow());
     all.extend(glows.iter().enumerate().map(|(k, g)| (Part::Glow(k), &g[..])));
     all.push((Part::HeadGlow, &head));
-    all.into_iter().map(|(part, data)| { let (c, t) = indexed(data); (number(level, part), c, t) }).collect()
+    all.into_iter()
+        .map(|(part, data)| {
+            let (c, t) = indexed(data);
+            (number(level, part), c, t)
+        })
+        .collect()
 }
 fn worked_out(craft: Craft, level: usize, had: bool) -> Made {
     let ship = (craft.spec().model)(level);
@@ -113,10 +133,15 @@ fn glyph_picture() -> Vec<u8> {
         for row in lo..hi {
             for s in 0..4 {
                 let y = row as f64 + (f64::from(s) + 0.5) / 4.0;
-                let mut xs: Vec<f64> = rings.iter().flat_map(|r| (0..r.len()).filter_map(move |i| {
-                    let (a, b) = (r[i], r[(i + 1) % r.len()]);
-                    ((a[1] <= y) != (b[1] <= y)).then(|| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
-                })).collect();
+                let mut xs: Vec<f64> = rings
+                    .iter()
+                    .flat_map(|r| {
+                        (0..r.len()).filter_map(move |i| {
+                            let (a, b) = (r[i], r[(i + 1) % r.len()]);
+                            ((a[1] <= y) != (b[1] <= y)).then(|| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
+                        })
+                    })
+                    .collect();
                 xs.sort_by(f64::total_cmp);
                 for pair in xs.chunks_exact(2) {
                     let (from, to) = (pair[0].clamp(0.0, w as f64), pair[1].clamp(0.0, w as f64));
@@ -244,7 +269,16 @@ impl Shipped {
     /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the view of the sun's map drawn this frame, the near one or the other
     /// sun's (none: it casts nothing there), the eye (none: out of the view).
     #[allow(clippy::too_many_arguments)]
-    pub fn beat(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene, (parked, look): (&Parked, &Look), sun: [f64; 3], lit: &WorldLight, map: Option<(usize, &[f32; 16])>, seen: Option<&Seen>) -> Result<(), String> {
+    pub fn beat(
+        &mut self,
+        (card, pool, now): (&Card, &Pool, bool),
+        scene: &mut Scene,
+        (parked, look): (&Parked, &Look),
+        sun: [f64; 3],
+        lit: &WorldLight,
+        map: Option<(usize, &[f32; 16])>,
+        seen: Option<&Seen>,
+    ) -> Result<(), String> {
         let by = (&card.device, &card.queue);
         scene.ship_begun();
         if let Some(s) = seen {
@@ -280,7 +314,13 @@ impl Shipped {
         // (Drawn into the map as it moves, it stands there for that frame alone: what shades it from near by would blink.)
         let rests = self.before.replace(*parked).is_some_and(|was| as_it_stood(&was, parked, AT_REST));
         let still = rests && !self.alone && self.cast.as_ref().is_some_and(|was| as_it_stood(was, parked, AS_CAST));
-        self.still = if !still { 0.0 } else if now { 1.0 } else { (self.still + 1.0 / COMES).min(1.0) };
+        self.still = if !still {
+            0.0
+        } else if now {
+            1.0
+        } else {
+            (self.still + 1.0 / COMES).min(1.0)
+        };
         scene.ship_stands(ship.holds, self.still);
         let mut failed = None;
         let mut sun_drawn = false;
