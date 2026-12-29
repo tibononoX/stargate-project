@@ -19,10 +19,17 @@ const SIDED: usize = 6;
 const OFF: [f64; 2] = [30.0, 60.0];
 
 pub struct Found {
-    at: V3,
-    down: f64,
+    pub at: V3,
+    pub down: f64,
     runs: Runs,
     high: f64,
+}
+impl Found {
+    /// Half as wide as it is, m.
+    #[allow(dead_code, reason = "the tests have this file too, and not its troughs")]
+    pub fn half(&self) -> f64 {
+        f64::from(self.runs.half)
+    }
 }
 /// Two ways along the ground at `c`: some way, and square to it.
 fn ways_at(c: V3) -> [V3; 2] {
@@ -34,7 +41,7 @@ fn round_at(c: V3, turn: f64, far: f64, radius: f64) -> V3 {
     moved(c, core::array::from_fn(|i| turn.cos() * u[i] + turn.sin() * v[i]), [far, 0.0], radius)
 }
 /// The middle of the river nearest `c`, and which way it goes down there (degrees from north, round by east).
-fn middle_of(w: &mut Walker, seed: u32, c: V3) -> Option<Found> {
+pub fn middle_of(w: &mut Walker, seed: u32, c: V3) -> Option<Found> {
     let mut at = c;
     let mut runs = w.runs(at)?;
     let which = runs.which;
