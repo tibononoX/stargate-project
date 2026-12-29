@@ -1,14 +1,19 @@
 //! The star map (M), as today's (docs/webgl-features/01-maps.md): four levels, Ground, Planet, Star system, Galaxy, as tabs at its top, opened on
 //! the one that fits where the player is. Ground: where one is, over the game's own view; Planet and Star system: one map in 3D (`system`), framed
 //! on a body or on the whole system; Galaxy: the address book's systems (`galaxy`). All from the rules' own figures, none made up.
+mod balls;
 mod bodies;
 mod clock;
 mod galaxy;
 mod grounds;
+pub mod going;
 pub mod ground;
 mod laid;
 mod looks;
+pub mod marked;
 mod painted;
+pub mod sights;
+pub mod stands;
 mod system;
 mod view;
 
@@ -23,6 +28,8 @@ use crate::look::{self, AMBER, CYAN, SECOND, TEXT, UNIT};
 use crate::settings::Settings;
 pub use grounds::{Kept, Want};
 pub use laid::{decimals, kind, radius_km};
+pub use stands::Stands;
+use marked::{Marked, Own};
 pub use system::Went;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,8 +75,11 @@ pub struct Map {
     pub world: String,
     /// The gate's seed of the system one is in.
     pub seed: u32,
-    /// The body whose pull holds one, as the rules name it.
+    /// The body whose pull holds one, as the rules name it; as a place has it (`sim::places`).
     pub on: Option<String>,
+    pub body: String,
+    /// What it is called.
+    pub called: String,
     /// The scene's moment, ms.
     pub now: f64,
     pub chart: Option<Chart>,
@@ -79,6 +89,7 @@ pub struct Map {
     pub seen: Option<ground::Seen>,
     /// The other worlds' grounds kept on the card, as the game has them (today's ground.ts): what their balls are drawn with.
     pub grounds: Vec<Kept>,
+    pub stands: Stands,
 }
 
 /// Along the ground from one place to another, m, on a ball so big.
@@ -132,12 +143,15 @@ pub struct State {
     pub ground_asks: Option<ground::Asks>,
     /// The worlds whose grounds are asked for this frame, the one shown biggest last.
     pub wanted: Vec<Want>,
+    /// The one of the player's own marks that is picked.
+    pub marked: Marked,
 }
 impl State {
     /// Opened: it starts on the whole system or the gate's world, the clock on now, the galaxy on the whole of it.
     pub fn opened(&mut self) {
         (self.sys, self.visiting, self.home, self.last, self.drawn) = (None, None, None, None, None);
         self.galaxy = galaxy::Gal::default();
+        self.marked.pick(None);
     }
     fn made(&mut self, seed: u32, own: bool) -> Arc<SystemBodies> {
         self.made
@@ -150,6 +164,10 @@ impl State {
     }
     /// Esc: back a step inside the map. False: nothing to go back from, the map is shut.
     pub fn back(&mut self, level: &mut Level) -> bool {
+        if (self.marked.picked.is_some() || self.marked.stood.picked.is_some()) && *level != Level::Galaxy {
+            self.marked.pick(None);
+            return true;
+        }
         match *level {
             Level::Planet if self.home.is_some() && self.visiting.is_none() && self.sys.as_ref().and_then(system::Sys::picked) == self.home => false,
             Level::Planet | Level::System => {
@@ -176,7 +194,7 @@ pub struct Asks {
     pub shut: bool,
 }
 
-pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), map: Option<&Map>, (level, fits): (&mut Level, Option<Level>), s: &mut Settings, state: &mut State) -> (Asks, bool) {
+pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), (map, own): (Option<&Map>, &mut Own), (level, fits): (&mut Level, Option<Level>), s: &mut Settings, state: &mut State) -> (Asks, bool) {
     let mut asks = Asks::default();
     let mut changed = false;
     let dt = state.last.map_or(0.0, |l| (time - l).clamp(0.0, 0.1));
@@ -215,17 +233,22 @@ pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), ma
             }
         }
     }
+    state.marked.told(own.told.made, state.drawn.is_none());
+    state.marked.follows(own.told, &m.stands, state.visiting.filter(|_| *level != Level::Ground).unwrap_or(m.seed), m.seed);
     match *level {
-        Level::Ground => state.ground_asks = Some(ground::shown(ui, (screen, inner), m, &mut state.ground, (dt, still, ui.ctx().pixels_per_point()))),
+        Level::Ground => {
+            let marks = state.keys.iter().any(|k| k == balls::MARKS);
+            state.ground_asks = Some(ground::shown(ui, (screen, inner), m, &mut state.ground, (own, &mut state.marked, marks), (dt, still, ui.ctx().pixels_per_point())));
+        }
         Level::Planet | Level::System => {
-            if let Some(Went::Pick(seed)) = systems(ui, (screen, inner), m, level, state, (dt, still)) {
+            if let Some(Went::Pick(seed)) = systems(ui, (screen, inner), (m, own), level, state, (dt, still)) {
                 asks.book = Some(book::Asks::Pick(seed));
             }
         }
         Level::Galaxy => {
             let placed = state.placed.get_or_insert_with(|| Arc::new(rules::galaxy::Galaxy::new())).clone();
-            let g = galaxy::Told { book: m.book.as_ref(), galaxy: &placed, here: m.seed, keys: &state.keys, shift: state.shift, ctrl: state.ctrl, dt, still };
-            match state.galaxy.drawn(ui, (screen, inner), &g, (&mut s.book, &mut changed), &mut state.painted) {
+            let g = galaxy::Told { book: m.book.as_ref(), galaxy: &placed, here: m.seed, ships: &m.stands.ships, keys: &state.keys, shift: state.shift, ctrl: state.ctrl, dt, still };
+            match state.galaxy.drawn(ui, (screen, inner), &g, (&mut s.book, &mut changed, own), &mut state.painted) {
                 Some(galaxy::Went::Into(seed)) => {
                     state.visiting = (seed != m.seed).then_some(seed);
                     state.sys = None;
@@ -280,9 +303,10 @@ pub fn framed(seed: u32, own: bool, size: [f32; 2], now: f64) -> packet::map::Ma
         draws.clear();
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(size[0], size[1]))), ..Default::default() };
         let mut o = ctx.run_ui(input, |ui| {
-            let t = system::Told { world: "", now, on: None, chart: None, keys: &[], shift: false, ctrl: false, dt: 0.016, still: true, lit: None, grounds: &[] };
+            let t = system::Told { world: "", now, on: None, chart: None, keys: &[], shift: false, ctrl: false, dt: 0.016, still: true, lit: None, grounds: &[], stands: &Default::default() };
             let r = ui.max_rect();
-            x.drawn(ui, (r, r), &t, &mut draws);
+            let (told, mut asks) = Default::default();
+            x.drawn(ui, (r, r), &t, (&mut Own { told: &told, asks: &mut asks }, &mut Marked::default()), &mut draws);
         });
         o.textures_delta.clear();
     }
@@ -290,7 +314,7 @@ pub fn framed(seed: u32, own: bool, size: [f32; 2], now: f64) -> packet::map::Ma
 }
 
 /// The Planet and Star system levels: the system shown made once, then drawn; the level it is framed at.
-fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, level: &mut Level, state: &mut State, (dt, still): (f64, bool)) -> Option<Went> {
+fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), (m, own): (&Map, &mut Own), level: &mut Level, state: &mut State, (dt, still): (f64, bool)) -> Option<Went> {
     let seed = state.visiting.unwrap_or(m.seed);
     if state.sys.as_ref().is_none_or(|x| x.seed != seed) {
         let b = state.made(seed, seed == m.seed);
@@ -302,6 +326,10 @@ fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, level: &mut Leve
             state.home = if state.visiting.is_none() { x.picked() } else { None };
         }
         state.sys = Some(x);
+        // (What was picked was another system's, or another world's.)
+        if state.visiting.is_some() {
+            state.marked.stood.picked = None;
+        }
     }
     let x = state.sys.as_mut()?;
     let on = m.on.as_ref().filter(|_| x.own).and_then(|id| x.b.bodies.iter().position(|y| y.id == *id));
@@ -317,8 +345,9 @@ fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, level: &mut Leve
         still,
         lit: m.book.as_ref().and_then(|b| b.lit),
         grounds: &m.grounds,
+        stands: &m.stands,
     };
-    let went = x.drawn(ui, (screen, inner), &told, &mut state.painted);
+    let went = x.drawn(ui, (screen, inner), &told, (own, &mut state.marked), &mut state.painted);
     state.wanted = x.wanted.clone();
     *level = match went {
         Some(Went::Galaxy) => Level::Galaxy,

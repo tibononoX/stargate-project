@@ -56,6 +56,8 @@ world, who found one first, perhaps naming it. To settle: the key and the look (
 the generator's version, so that what was found stays what it was. Waits on: the plan's phase 4 (its species standing in Play in 3D).
 The owner, 2026-12-28, of the person's camera: "could be used to scan plants etc, or used as a full blown scanner actually, we'll have to dig into that". To be researched by Doc - Research and plans before the kit is built
 ([the person made anew](../rust-plan/30-the-person.md), PE7): one thing or two, what it can scan (plants, stones, stars, ruins), what it tells, what is kept.
+The owner, 2026-12-29: "Scanning gameplay will also give the player the ability to scan each individual plants and trees, get their names and comp and statistics etc, info coming from the generation framed in a scientific way you know? We'll need a place to list the discovered ones too".
+The place that lists them, what the game knows of a plant already, and what is left for the scanning's plan: [the maps, 11](../rust-plan/31-the-maps/11-the-catalogue.md).
 
 ### Being hurt, and surviving (the owner, 2026-12-28: "full player damage/survival will be a thing for later")
 Falls, cold, no air, clothes against them, dying and coming back, going limp and getting up: left out of [the person made anew](../rust-plan/30-the-person.md), which keeps the room for them. What was worked out is there:
@@ -190,17 +192,9 @@ sounds and steps under water; the surface seen from below with its waves; light 
 "Dialing will be manual with the DHD inside the jumper, and work the same as the current DHD basically (the 3d model isn't right yet, for later)". So: no display dials
 ([the displays](../rust-plan/16-flying-better/06-the-displays.md)); the DHD between the front seats is pressed key by key as the gate's own is (`desk/src/dhd_hand.rs`, `sim/src/dhd_use.rs`), and dials the gate near by the same rules
 (`desk/src/dialling.rs`). In the show it stands on the console between the pilots ([the show](../jumper-plan/14-hud/01-the-show-and-games.md)).
+The jumper flies through the gate since 2026-12-28; dialling it from its seat is what that lacks (the owner, that day: for later). The next key lit on it is the maps' ([31](../rust-plan/31-the-maps/09-the-steps.md), MP3).
 
 Waits on: its 3D model put right.
-
-### Jumpers through the stargate (the owner, 2026-12-24: "later on")
-
-"Jumper will be able to go through the stargate later on so it won't be only one per world". In no plan before that day; a thing of the game alone first. It needs: **the ship to fit the ring**,
-its pods drawn in (ours held against our gate's opening: never measured); **its path in**, lined up and slow, by hand or held by the ship, and what a touch of the ring does; the vortex and the
-gate's back to end a ship as they end a walker (`desk/src/ending.rs`); **who is aboard to go too**, sat or standing; **the ride** seen from a seat (`desk/src/tripping.rs`); **the arrival in
-flight**, out of the far gate at speed, that world made ahead as for a walker; **the kawoosh and the ramp**: a jumper parked before a gate that opens, the gate's own steps under a ship flying in.
-It ends "one's jumper is found by the gate one walks through". Waits on: the owner; dialling from the jumper, above, goes with it. After it, all aboard cross together:
-[playing together](../rust-plan/23-playing-together/12-space-and-the-rest.md), TG23.
 
 ## Reflections in wet ground, water and metal
 

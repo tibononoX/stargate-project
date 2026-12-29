@@ -135,6 +135,10 @@ impl Screen {
     }
     /// What the pass just run showed, `full` its output, before its shapes are taken from it.
     pub fn read(&mut self, ctx: &Context, full: &FullOutput) {
+        self.read_of(ViewportId::ROOT, ctx, full);
+    }
+    /// The same of a window of its own under it.
+    pub fn read_of(&mut self, window: ViewportId, ctx: &Context, full: &FullOutput) {
         self.clear();
         let ppp = full.pixels_per_point;
         for s in &full.shapes {
@@ -142,7 +146,7 @@ impl Screen {
         }
         let Some(tree) = &full.platform_output.accesskit_update else { return };
         // (Where each can be reached: its own rectangle cut by its lists', and the layer over that place its own.)
-        let reached: HashMap<NodeId, (Rect, egui::LayerId)> = ctx.viewport_for(ViewportId::ROOT, |v| {
+        let reached: HashMap<NodeId, (Rect, egui::LayerId)> = ctx.viewport_for(window, |v| {
             let all = v.prev_pass.widgets.layers().flat_map(|(_, w)| w);
             all.map(|w| (w.id.accesskit_id(), (w.interact_rect, w.layer_id))).collect()
         });
@@ -159,7 +163,9 @@ impl Screen {
                 _ => String::new(),
             };
             let at = reached.get(id).filter(|(r, _)| r.is_positive()).and_then(|(r, layer)| {
-                let over = ctx.layer_id_at(r.center());
+                // (egui says it of the main window alone, out of a pass: in another, the highest of its layers with something there.)
+                let there = || reached.values().filter(|(o, _)| o.contains(r.center())).map(|(_, l)| *l).max_by_key(|l| (l.order, l == layer));
+                let over = if window == ViewportId::ROOT { ctx.layer_id_at(r.center()) } else { there() };
                 (over.is_none() || over == Some(*layer)).then(|| px(*r, ppp))
             });
             // (Out of sight, nothing of its row is drawn: its labels say it all the same.)
@@ -204,6 +210,12 @@ impl Screen {
         self.words.iter_mut().filter(|w| within(r, middle(w.at))).for_each(|w| w.aside = true);
     }
 
+    /// What lies under another window, px: neither seen nor reached there.
+    pub fn covered(&mut self, by: [f32; 4]) {
+        self.words.retain(|w| !within(by, middle(w.at)));
+        self.controls.iter_mut().filter(|c| c.at.is_some_and(|at| within(by, middle(at)))).for_each(|c| c.at = None);
+    }
+
     /// All of it laid into another's, moved by where it is there (a view's own screens, in the editor's window).
     pub fn laid_into(&self, whole: &mut Screen, [x, y]: [f32; 2]) {
         let moved = |[l, t, w, h]: [f32; 4]| [l + x, t + y, w, h];
@@ -236,14 +248,25 @@ impl Screen {
         let controls = self.controls.iter().map(|c| (2 * of(c) + usize::from(!c.clicks), Found::Control(c)));
         let words = self.words.iter().filter(|w| !w.aside).map(|w| (2 * near(&w.text) + 1, Found::Words(w)));
         let all: Vec<(usize, Found<'_>)> = controls.chain(words).filter(|(k, _)| *k < 18).collect();
-        let Some(best) = all.iter().map(|a| a.0).min() else { return Err(format!("nothing named \"{name}\" on the screen")) };
-        // (A control and the words drawn on it are one.)
+        // (Words and a control that bear it whole, their capitals apart: the control.)
+        let pressed = |(k, f): &(usize, Found<'_>)| *k <= 2 && matches!(f, Found::Control(c) if c.clicks);
+        let all: Vec<_> = if all.iter().any(pressed) { all.into_iter().filter(pressed).collect() } else { all };
+        let Some(best) = all.iter().map(|a| a.0).min() else { return Err(format!("nothing named \"{name}\" on the screen{}", self.nearest(name))) };
+        // (A control and the words drawn on it are one; of two controls one in the other, the inner: a tab, not the bar it is alone in.)
         let mut of: Vec<Found<'_>> = Vec::new();
         for (_, f) in all.into_iter().filter(|(k, _)| *k == best) {
             let same = |o: &Found<'_>| o.at().zip(f.at()).is_some_and(|(a, b)| within(a, middle(b)) || within(b, middle(a)));
-            if !of.iter().any(same) {
-                of.push(f);
+            let wide = |f: &Found<'_>| f.at().map_or(0.0, |[_, _, w, h]| w * h);
+            match of.iter().position(same) {
+                None => of.push(f),
+                Some(k) if matches!((of[k], f), (Found::Control(_), Found::Control(_))) && wide(&f) < wide(&of[k]) => of[k] = f,
+                Some(_) => {}
             }
+        }
+        // (One control among words of its name: it.)
+        let control = |f: &Found<'_>| matches!(f, Found::Control(c) if c.what != "label");
+        if nth.is_none() && of.len() > 1 && of.iter().filter(|f| control(f)).count() == 1 {
+            of.retain(control);
         }
         // (The one in sight, where the others are not: a dropdown's line, not a box of its name further down.)
         let sighted: Vec<Found<'_>> = of.iter().copied().filter(|f| f.at().is_some()).collect();
@@ -252,6 +275,27 @@ impl Screen {
             (None, [one], _) | (None, _, [one]) => Ok(*one),
             (None, all, _) => Err(format!("{0} named \"{name}\": {1}; say which, 1 to {0}", all.len(), all.iter().map(Found::told).collect::<Vec<_>>().join("; "))),
         }
+    }
+
+    /// The names there the most like one that is not there, to tell with it: by the pairs of letters they share.
+    fn nearest(&self, name: &str) -> String {
+        const LIKE: f64 = 0.35;
+        let pairs = |t: &str| {
+            let all: Vec<char> = t.to_lowercase().chars().collect();
+            all.windows(2).map(|w| [w[0], w[1]]).collect::<Vec<_>>()
+        };
+        let want = pairs(name);
+        let like = |t: &str| {
+            let of = pairs(t);
+            let both = want.iter().filter(|p| of.contains(p)).count();
+            2.0 * both as f64 / (want.len() + of.len()).max(1) as f64
+        };
+        let names = self.controls.iter().map(|c| &*c.name).chain(self.words.iter().filter(|w| !w.aside).map(|w| &*w.text));
+        let mut all: Vec<(f64, &str)> = names.map(|n| (like(n), n)).filter(|(k, _)| *k >= LIKE).collect();
+        all.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(b.1)));
+        all.dedup_by_key(|a| a.1);
+        let all: Vec<String> = all.iter().take(3).map(|(_, n)| format!("\"{n}\"")).collect();
+        if all.is_empty() { String::new() } else { format!("; the nearest: {}", all.join(", ")) }
     }
 
     /// The control of this number (`Found::id`), wherever it has been scrolled to since.
@@ -352,6 +396,7 @@ mod tests {
     use egui::{Event, PointerButton, Pos2, RawInput, pos2, vec2};
 
     struct Page {
+        window: ViewportId,
         ctx: Context,
         ticked: bool,
         far: f32,
@@ -362,16 +407,20 @@ mod tests {
     }
     impl Page {
         fn new() -> Page {
+            Page::of(ViewportId::ROOT)
+        }
+        fn of(window: ViewportId) -> Page {
             let ctx = Context::default();
             crate::look::set(&ctx);
             asked(&ctx);
-            let mut p = Page { ctx, ticked: false, far: 2.0, wide: 5.0, chosen: 0, pressed: 0, screen: Screen::default() };
+            let mut p = Page { ctx, window, ticked: false, far: 2.0, wide: 5.0, chosen: 0, pressed: 0, screen: Screen::default() };
             p.pass(vec![]);
             p.pass(vec![]);
             p
         }
         fn pass(&mut self, events: Vec<Event>) {
-            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(700.0, 400.0))), events, focused: true, ..Default::default() };
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(700.0, 400.0))), events, focused: true, viewport_id: self.window, ..Default::default() };
+            let raw = RawInput { viewports: [(self.window, Default::default())].into_iter().collect(), ..raw };
             let ctx = self.ctx.clone();
             let full = ctx.run_ui(raw, |ui| {
                 ui.checkbox(&mut self.ticked, "Its grass");
@@ -405,7 +454,7 @@ mod tests {
                     }
                 });
             });
-            self.screen.read(&ctx, &full);
+            self.screen.read_of(self.window, &ctx, &full);
         }
         fn click(&mut self, name: &str, nth: Option<usize>) {
             let [x, y] = self.screen.named(name, nth).unwrap_or_else(|e| panic!("{e}\n{}", self.screen.told(false))).middle().expect("reached");
@@ -428,6 +477,24 @@ mod tests {
     }
 
     #[test]
+    fn what_a_window_of_its_own_holds_is_reached() {
+        let mut p = Page::of(ViewportId::from_hash_of("out"));
+        p.click("Its grass", None);
+        p.click("Page", None);
+        p.click("Cacti", None);
+        assert!(p.ticked && p.chosen == 1, "{}", p.screen.told(false));
+    }
+
+    #[test]
+    fn what_lies_under_another_window_is_not_reached() {
+        let mut p = Page::new();
+        let [l, t, w, h] = p.screen.named("Its grass", None).ok().and_then(|f| f.at()).expect("in sight");
+        p.screen.covered([l - 2.0, t - 2.0, w + 4.0, h + 4.0]);
+        assert!(p.screen.named("Its grass", None).is_ok_and(|f| f.at().is_none()), "{}", p.screen.told(false));
+        assert!(p.screen.named("Page", None).is_ok_and(|f| f.at().is_some()), "the rest as it was");
+    }
+
+    #[test]
     fn two_alike_are_told_apart_by_their_rows_or_their_number() {
         let mut p = Page::new();
         let two = p.screen.named("\u{203a}", None).expect_err("two of them");
@@ -436,6 +503,11 @@ mod tests {
         assert_eq!(p.pressed, 10, "the one of its row");
         p.click("\u{203a}", Some(1));
         assert_eq!(p.pressed, 11, "the first of the two");
+        // (Words of a button's name, elsewhere: the button. A name not there: those like it.)
+        let elsewhere = Words { text: "page".into(), at: [900.0, 900.0, 30.0, 10.0], through: [0.0, 0.0, 2000.0, 2000.0], aside: false };
+        p.screen.words.push(elsewhere);
+        assert!(p.screen.named("page", None).is_ok_and(|f| matches!(f, Found::Control(_))));
+        assert!(p.screen.named("Its grasz", None).is_err_and(|e| e.contains("the nearest: \"Its grass\"")));
         p.click("DHD D", None);
         assert_eq!(p.pressed, 2011, "letter for letter: a DHD's keys are told apart by their case alone");
     }

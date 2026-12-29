@@ -22,9 +22,9 @@ Part of [sessions side by side](../WORKFLOW.md).
 - The merging session merges it the same hour, the overview's first (section 1), settles the conflicts with the two sessions' notes, and builds the game there. No tests again on a merge, unless both sides
   changed the same rule. What it breaks goes back to its session. It asks before it merges a commit no note called finished, and never merges one that says WIP.
 - **What is run on a merge** (W8 of [where the waiting goes](11-where-the-waiting-goes.md); the owner's yes, 2026-12-27). Each time: the build, the docs' check, two pictures compared, the small tests of the
-  editor, of `draw` and of the scripts, and the piece's own short tests where they are needed. **Once for several merges**, some three hours apart while merges come in: the long ones, the land's, the
-  memory's, the whole game's, but those nothing has changed for since they passed ([15](15-tests-not-run-twice.md)). Also before the owner is told that something big is in, and at the day's end if anything came in since. A piece that is a risk (it moves the land, touches the memory or the
-  frame's list) may have them at once. `merging` keeps the commit of the last long run that passed; when one fails, the fault is looked for in what was merged since, and goes to the session whose it is.
+  editor, of `draw` and of the scripts, and the piece's own short tests where they are needed. **By night only, from about 2:00**, once for the day's merges (the owner, 2026-12-29:
+  "Have the long test happen only during the night, like around 2am/4am"): the long ones, the land's, the memory's, the whole game's, but those nothing has changed for since they passed
+  ([15](15-tests-not-run-twice.md)), in parts of some ten minutes, nothing merged till the last has ended. By day a risky piece rests on what its session ran as it handed it over. `merging` keeps the commit of the last long run that passed; when one fails, the fault is looked for in what was merged since, and goes to the session whose it is.
 - **Never under the owner's feet**: a game or an editor started from that worktree is built and opened again at each merge. While one is open, the pieces wait, and are merged together once
   it is closed, unless the owner says otherwise.
 - **Before each step, catch up** (the owner, 2026-12-23: "have them regularly merge with the latest build, like before starting each steps so they're always up to date with

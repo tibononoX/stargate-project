@@ -2,6 +2,7 @@
 //! game inside, through `desk` as a library, to see and set what it makes. Never shipped, served nor installed.
 pub mod aim;
 pub mod bounded;
+pub mod brought;
 pub mod coming;
 pub mod dock;
 pub mod editor;
@@ -17,6 +18,7 @@ pub mod planet;
 pub mod textures;
 pub mod saved;
 pub mod settings;
+pub mod ships;
 pub mod sounds;
 pub mod state;
 pub mod stood;

@@ -3,7 +3,8 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test, vi } from 'vitest';
-import { AT_ONCE, FAIR_MS, PASSED_MS, SOON_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, lifted, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
+import { AT_ONCE, FAIR_MS, PASSED_MS, SOON_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, lifted, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
+import { longest } from './turnHeld.mjs';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, summed, takes } from './turnLoad.mjs';
 
 // (Several start PowerShell or Node: seconds each, where three jobs take all of the processor.)
@@ -661,8 +662,9 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
     const still = `require('node:child_process').spawnSync(process.execPath,['-e','console.log("inner "+process.pid);setInterval(()=>{},1e6)'],{stdio:'inherit'})`;
     const works = `const t=Date.now();const f=()=>{const a=Date.now();while(Date.now()-a<400);if(Date.now()-t<13000)setTimeout(f,100)};f()`;
     // (Started by one that is over at once, as Git Bash starts most of what it runs: what waits for it does nothing itself. On 2026-12-24 four such turns were stopped as they worked.)
-    const lost = (code) => `require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(`require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(code)}],{detached:true,stdio:'inherit'}).unref()`)}],{stdio:'inherit'});setTimeout(()=>{},13500)`;
-    const [hung, worked, away, gone] = await Promise.all([runs('sea', still), runs('land', works), runs('far', lost(works)), runs('gone', lost('console.log("inner "+process.pid);setInterval(()=>{},1e6)'))]);
+    // (`ms`, how long that one stays: what hangs is not to be over by itself before a full computer has seen it.)
+    const lost = (code, ms = 13_500) => `require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(`require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(code)}],{detached:true,stdio:'inherit'}).unref()`)}],{stdio:'inherit'});setTimeout(()=>{},${ms})`;
+    const [hung, worked, away, gone] = await Promise.all([runs('sea', still), runs('land', works), runs('far', lost(works)), runs('gone', lost('console.log("inner "+process.pid);setInterval(()=>{},1e6)', 60_000))]);
     expect([away[0], away[1].includes('STOPPED')]).toEqual([0, false]);
     expect([gone[0], gone[1].includes('STOPPED: it hung')]).toEqual([124, true]);
     expect(() => process.kill(Number(/inner (\d+)/.exec(gone[1])[1]), 0)).toThrow();
@@ -692,6 +694,7 @@ test('a job that runs is counted though its file is being written as one looks',
 
 test('a turn goes on for four times what its session told, fifteen minutes at least', () => {
   expect(['two minutes', 'some ten minutes', 'the land'].map((w) => longest(w) / 60_000)).toEqual([15, 40, 30]);
+  expect([longest('two minutes', 25 * 60_000), longest('some ten minutes', 60_000)].map((ms) => ms / 60_000)).toEqual([50, 40]);
 });
 
 test('a third job starts beside two that build, though it builds too', () => {

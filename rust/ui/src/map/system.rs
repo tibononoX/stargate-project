@@ -9,11 +9,15 @@ use rules::bodies::{Role, SystemBodies};
 use rules::moons::AU_KM;
 use rules::sky::SUN_RADIUS_AU;
 use rules::stars::StellarKind;
+use sim::places::Key;
+use sim::way::{To, What};
 
 use super::clock::{self, Clock};
 use super::bodies::{Look, Scene};
 use super::laid::{self, Laid};
 use super::looks;
+use super::marked::{Marked, Own, Places};
+use super::stands::Stood;
 use super::painted;
 use super::view::{self, Eased, Seen, V};
 use crate::look::{self, AMBER, CYAN, GREEN, SECOND, TEXT, UNIT};
@@ -73,6 +77,8 @@ pub struct Told<'a> {
     pub lit: Option<u32>,
     /// The other worlds' grounds the card keeps.
     pub grounds: &'a [super::Kept],
+    /// The ships, and the sights of the world one is on.
+    pub stands: &'a super::Stands,
 }
 
 /// A system as the map has it, kept while it is shown.
@@ -88,9 +94,13 @@ pub struct Sys {
     pub up: Vec<Option<usize>>,
     /// The one the player is in.
     pub own: bool,
+    /// Each body as a place names it (`sim::places::body_in`).
+    pub(super) called: Vec<Option<Box<str>>>,
     pub picked: Option<usize>,
     pub hovered: Option<usize>,
     pub cam: Eased,
+    /// Where its panels last were: no name is put under them.
+    held: Vec<Rect>,
     /// True scale asked, and how far it has eased to it.
     pub truth: (bool, f64),
     pub zone: bool,
@@ -125,12 +135,14 @@ impl Sys {
             stars: None,
             star: rules::names::star_of(seed),
             sector: rules::names::sector_of(seed),
+            called: (0..b.bodies.len()).map(|i| sim::places::body_in(&b, i)).collect(),
             b,
             up,
             own,
             picked: None,
             hovered: None,
             cam: Eased::default(),
+            held: Vec::new(),
             truth: (false, 0.0),
             zone: false,
             list: false,
@@ -243,7 +255,7 @@ impl Sys {
     }
 
     /// The map drawn in `r`, its tools over it. What is asked of the map.
-    pub fn drawn(&mut self, ui: &mut Ui, (whole, r): (Rect, Rect), t: &Told, out: &mut Vec<Draw>) -> Option<Went> {
+    pub fn drawn(&mut self, ui: &mut Ui, (whole, r): (Rect, Rect), t: &Told, (own, marked): (&mut Own, &mut Marked), out: &mut Vec<Draw>) -> Option<Went> {
         let mut went = None;
         self.keyed(t);
         let moment = self.clock.step(t.now, t.dt);
@@ -256,7 +268,7 @@ impl Sys {
             self.cam.to.far = self.cam.to.far.max(self.laid.size[i] * 1.6);
             // (Framed on the gate's world, it turns to face where one is, once.)
             if !self.faced && self.own && Some(i) == t.on {
-                if let Some(d) = t.chart.and_then(|c| Some(self.on_chart(i, c, c.here.or(c.gate)?, moment))) {
+                if let Some(d) = t.chart.and_then(|c| Some(self.on_map(i, t, c.here.or(c.gate)?, moment))) {
                     self.cam.to.facing(d);
                 }
                 self.faced = true;
@@ -293,7 +305,7 @@ impl Sys {
                 .min_by(|a, b| a.1.total_cmp(&b.1))
                 .map(|(i, _)| i)
         });
-        if wheel != 0.0 && response.hovered() {
+        if wheel != 0.0 && (response.hovered() || marked.over) {
             let notches = f64::from(wheel) * if t.ctrl { 3.0 } else { 1.0 };
             self.cam.to.far /= 1.25f64.powf(notches);
             if wheel > 0.0
@@ -325,31 +337,41 @@ impl Sys {
         // (Space behind, its band of far light and its far stars, as the system's own sky: glMap.ts `backdrop`.)
         let stars = self.stars.get_or_insert_with(|| Arc::new(painted::far_stars(self.seed, painted::band_of(self.seed)))).clone();
         out.extend(painted::space(&seen, self.seed, 1.0, Some(&stars), ui.ctx().pixels_per_point()));
-        let marked = self.bodies(&seen, &shown, (moment, t, ui.ctx().pixels_per_point()), out);
+        self.bodies(&seen, &shown, (moment, t, ui.ctx().pixels_per_point()), out);
         let p = ui.painter_at(whole);
-        self.paint(&p, &seen, &shown, moment, (t, marked));
-        if let Some(w) = self.you(ui, &p, &seen, &shown, moment, t) {
-            went = Some(w);
-        }
+        self.bound(&p, &shown, t, own.told);
+        let clear = self.names(&p, &seen, &shown, (t, own.told, &marked.stood));
+        self.on_balls(ui, (&seen, &shown, moment), t, (&mut *own, &mut *marked), (response.hover_pos(), clear));
+        went = self.you(ui, &p, &seen, &shown, moment, t).or(went);
+        self.held.clear();
         went = self.tools(ui, r, t).or(went);
         if self.list {
             self.listed(ui, r, t);
         }
         if let Some(i) = self.picked {
-            self.card(ui, r, i, t);
+            self.card(ui, r, i, t, (&mut *own, &mut *marked));
         }
+        self.pick_card(ui, r, t, (own, marked));
         self.clocked(ui, r, t);
         went
     }
 
-    /// A place of the chart on a body's ball: on the gate's world, its longitude east of the gate's, the prime meridian its sky and its ground have
-    /// (today's onBall, on heavens.ts gateBasis; the chart's longitudes are its map's own).
-    fn on_chart(&self, i: usize, c: &super::Chart, [lat, lon]: [f64; 2], now: f64) -> V {
-        let from = c.gate.filter(|_| i == self.gate()).map_or(0.0, |g| g[1]);
-        self.on_ball(i, [lat, lon - from], now)
+    /// The way from the world one is on to the one gone to now, in this system: a faint arc.
+    fn bound(&self, p: &egui::Painter, shown: &[Option<(Pos2, f64, f32)>], t: &Told, told: &Places) {
+        let (Some(a), Some(to)) = (t.on.filter(|_| self.own), told.to()) else { return };
+        let there = if to.place.system.key() == Key::Gate(self.seed) { to.place.body.as_deref() } else { told.by_gate().then_some("") };
+        let b = there.and_then(|body| self.called.iter().position(|c| c.as_deref() == Some(body)));
+        if let (Some((a, ..)), Some((b, ..))) = (shown[a], b.filter(|b| *b != a).and_then(|b| shown[b])) {
+            super::going::arc(p, a, b);
+        }
+    }
+
+    /// A place of its map on a body's ball: its longitude from the meridian the ball is turned by, its gate's on a gate's world (today's onBall, on heavens.ts gateBasis).
+    pub(super) fn on_map(&self, i: usize, t: &Told, [lat, lon]: [f64; 2], now: f64) -> V {
+        self.on_ball(i, [lat, lon - self.zero(i, t)], now)
     }
     /// A point of a body's ball at latitude and longitude (degrees), from its middle, unit: its pole and its zero meridian as the rules turn them.
-    fn on_ball(&self, i: usize, [lat, lon]: [f64; 2], now: f64) -> V {
+    pub(super) fn on_ball(&self, i: usize, [lat, lon]: [f64; 2], now: f64) -> V {
         let x = &self.b.bodies[i];
         let (m, a) = (x.facing(now), x.axis);
         let e = view::cross(a, m);
@@ -358,8 +380,8 @@ impl Sys {
     }
 
     /// The bodies and their lines as today's map draws them (`bodies.rs`): each body by today's program, the orbits, the habitable zone, the
-    /// marks. Whether the small gate is round the gate's world.
-    fn bodies(&mut self, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], (now, t, scale): (f64, &Told, f32), out: &mut Vec<Draw>) -> bool {
+    /// marks.
+    fn bodies(&mut self, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], (now, t, scale): (f64, &Told, f32), out: &mut Vec<Draw>) {
         self.seconds += t.dt;
         let grounds = self.grounds(shown, t);
         let (b, gate) = (self.b.clone(), self.gate());
@@ -368,10 +390,10 @@ impl Sys {
             colours: b.bodies.iter().map(|x| looks::mark_colour(&b, x)).collect(),
             lights: looks::lights(&b),
         });
-        // (A moon fades into its planet as they come together on the screen.)
+        // (A moon fades into its planet as they come together on the screen; one whose planet is behind the eye does not.)
         let show: Vec<f64> = (0..b.bodies.len())
             .map(|i| match self.up[i].filter(|_| b.bodies[i].role != Role::Star) {
-                Some(p) => shown[p].map_or(0.0, |(_, ahead, _)| ((f64::from(seen.size(view::length(view::sub(self.laid.at[i], self.laid.at[p])), ahead)) - 8.0) / 8.0).clamp(0.0, 1.0)),
+                Some(p) => shown[p].map_or(1.0, |(_, ahead, _)| ((f64::from(seen.size(view::length(view::sub(self.laid.at[i], self.laid.at[p])), ahead)) - 8.0) / 8.0).clamp(0.0, 1.0)),
                 None => 1.0,
             })
             .collect();
@@ -405,32 +427,14 @@ impl Sys {
             scale,
         };
         out.extend(scene.drawn());
-        scene.gate_marked()
     }
 
-    fn paint(&self, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], now: f64, (t, marked): (&Told, bool)) {
-        // (The gate's place on its world's ball, once the small gate round it is gone, the ball big.)
+    fn names(&self, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], (t, places, stood): (&Told, &Places, &Stood)) -> Vec<Rect> {
         let g = self.gate();
-        if let (true, false, Some((at, _, px)), Some((c, ll))) = (self.own, marked, shown[g], t.chart.and_then(|c| Some((c, c.gate?)))) {
-            let d = seen.turned(self.on_chart(g, c, ll, now));
-            if px >= 7.0 && d[2] > 0.0 {
-                let q = at + vec2(d[0] as f32, -d[1] as f32) * px;
-                p.circle_filled(q, 0.42 * UNIT, Color32::from_rgb(0x14, 0x1c, 0x24));
-                p.circle_filled(q, 0.24 * UNIT, look::BLUE);
-                for k in 0..9 {
-                    let a = k as f32 / 9.0 * std::f32::consts::TAU;
-                    p.circle_filled(q + vec2(a.cos(), a.sin()) * 0.36 * UNIT, 1.4, AMBER);
-                }
-            }
-        }
-        self.names(p, seen, shown, t);
-    }
-
-    fn names(&self, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], t: &Told) {
-        let g = self.gate();
-        // (Their names, never over one another: the one picked, the one pointed at, the gate's world, the stars; then, on a map big enough, the
+        // (Their names, never over one another: the one picked, the one pointed at, the gate's world, those a ship is on, the stars; then, on a map big enough, the
         // planets, and the moons of a body drawn big or picked.)
         let mut names: Vec<usize> = [self.picked, self.hovered, Some(g)].into_iter().flatten().collect();
+        names.extend((0..self.b.bodies.len()).filter(|i| self.called[*i].as_deref().is_some_and(|b| t.stands.on(self.seed, b).next().is_some())));
         let big = seen.r.width() > 700.0;
         for i in 0..self.b.bodies.len() {
             let x = &self.b.bodies[i];
@@ -440,9 +444,14 @@ impl Sys {
                 names.push(i);
             }
         }
-        // (Not under the tools.)
+        // (Not under the tools, nor the panels as they last were.)
         let mut taken: Vec<Rect> = vec![Rect::from_min_size(seen.r.min, vec2(seen.r.width() * 0.55, 7.5 * UNIT))];
+        taken.extend(&self.held);
+        let mut named = vec![false; self.b.bodies.len()];
         for i in names {
+            if core::mem::replace(&mut named[i], true) {
+                continue;
+            }
             let Some((at, _, px)) = shown[i] else { continue };
             let x = &self.b.bodies[i];
             let colour = if self.picked == Some(i) {
@@ -459,9 +468,10 @@ impl Sys {
             if taken.iter().any(|t| t.expand(2.0).intersects(place)) || !seen.r.intersects(place) {
                 continue;
             }
-            taken.push(place);
             p.galley(place.min, galley, colour);
+            taken.push(self.counted(p, place, (i, px), (t, places, stood)));
         }
+        taken
     }
 
     /// The player's dot where they are, on their world's ball when it is drawn big enough, else by it; kept in at the view's edge with an arrow
@@ -469,9 +479,9 @@ impl Sys {
     fn you(&self, ui: &Ui, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], now: f64, t: &Told) -> Option<Went> {
         let i = t.on.filter(|_| self.own)?;
         let r = seen.r;
-        let mut at = match (shown[i], t.chart.and_then(|c| Some((c, c.here?)))) {
-            (Some((at, _, px)), Some((c, ll))) if px >= 7.0 => {
-                let d = seen.turned(self.on_chart(i, c, ll, now));
+        let mut at = match (shown[i], t.chart.and_then(|c| c.here)) {
+            (Some((at, _, px)), Some(ll)) if px >= 7.0 => {
+                let d = seen.turned(self.on_map(i, t, ll, now));
                 if d[2] <= 0.0 {
                     return None;
                 }
@@ -527,7 +537,7 @@ impl Sys {
             if let Some(i) = t.on.filter(|_| self.own) {
                 ui.horizontal(|ui| {
                     ui.label(egui::RichText::new(format!("In the pull of {}", self.name(i, t.world))).font(look::read(0.9)).color(SECOND));
-                    look::help(ui, "The body whose pull holds you: the one you stand on or fly round. The orange dot is you; a click on it takes you down to the ground.");
+                    look::help(ui, "The body whose pull holds you: the one you stand on or fly round. The orange dot is you; a click on it takes you down to the ground. The gate and your ships are the bright icons, dimmed at the edge of a world while they are on its far side: a click turns it to them. The small ones are its sights; each kind is put out or shown by its icon on the world's card. P marks the place under the pointer as your own.");
                 });
             }
         });
@@ -578,6 +588,7 @@ impl Sys {
             self.pick(i);
         }
         let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + 0.8 * UNIT));
+        self.held.push(around);
         ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
     }
 
@@ -648,7 +659,7 @@ impl Sys {
     }
 
     /// A body's card, at the map's right: its name and kind, a way back, its figures, its moons.
-    fn card(&mut self, ui: &mut Ui, r: Rect, i: usize, t: &Told) {
+    fn card(&mut self, ui: &mut Ui, r: Rect, i: usize, t: &Told, (own, marked): (&mut Own, &mut Marked)) {
         let x = &self.b.bodies[i];
         let room = Rect::from_min_size(pos2(r.right() - 21.0 * UNIT, r.top() + 8.0 * UNIT), vec2(20.0 * UNIT, r.height() - 15.0 * UNIT));
         let behind = ui.painter().add(Shape::Noop);
@@ -660,17 +671,19 @@ impl Sys {
                 ui.label(egui::RichText::new(self.name(i, t.world)).font(look::titled(1.1)).color(look::HEADING));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let back = self.up[i].filter(|p| self.b.bodies[*p].role != Role::Star);
-                    let word = back.map_or_else(|| "×".to_string(), |p| format!("‹ {}", self.name(p, t.world)));
-                    if look::button(ui, &word, true, false).clicked() {
+                    let word = back.map_or_else(|| "×".to_string(), |_| "‹".to_string());
+                    let tip = back.map_or_else(|| "Back to the whole system".into(), |p| format!("Back to {}", self.name(p, t.world)));
+                    if look::button(ui, &word, true, false).on_hover_text(tip).clicked() {
                         to = Some(back);
                     }
                 });
             });
             let kind = laid::kind(x);
-            let said = match (x.gate, self.own) {
-                (true, true) => format!("You are here. A {kind}."),
-                (true, false) => format!("The gate is here. A {kind}."),
-                _ => format!("A {kind}."),
+            let kind = format!("{} {kind}", if kind.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'F', 'M', 'O']) { "An" } else { "A" });
+            let said = match (x.gate, self.own && t.on == Some(i)) {
+                (_, true) => format!("You are here. {kind}."),
+                (true, _) => format!("The gate is here. {kind}."),
+                _ => format!("{kind}."),
             };
             ui.label(egui::RichText::new(said).font(look::read(0.9)).color(SECOND));
             for (name, v) in rows {
@@ -690,22 +703,15 @@ impl Sys {
                     }
                 });
             }
-            // (On the gate's world's own card: the places round, and how far along the ground.)
-            if x.gate
-                && self.own
-                && let Some((c, here, gate)) = t.chart.and_then(|c| Some((c, c.here?, c.gate?)))
-            {
-                {
-                    look::heading(ui, "Places");
-                    let along = super::along(here, gate, c.radius * 1000.0);
-                    ui.horizontal(|ui| {
-                        ui.label(egui::RichText::new("The Stargate").font(look::read(0.85)).color(TEXT));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(egui::RichText::new(super::metres(along)).font(look::read(0.85)).color(SECOND)));
-                    });
-                }
+            // (A star is nowhere to stand; the body one is on, one is there.)
+            let here = self.own && t.on == Some(i);
+            if let Some(body) = self.called[i].as_deref().filter(|_| x.role != Role::Star && !here) {
+                super::going::on_card(ui, own, To::new(super::stands::body_of(self.seed, body), What::Spot, &self.name(i, t.world)));
             }
+            self.stands_listed(ui, i, t, (&*own, marked));
         });
         let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + UNIT));
+        self.held.push(around);
         ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
         match to {
             Some(Some(k)) => self.pick(k),

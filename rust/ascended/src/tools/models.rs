@@ -9,6 +9,8 @@ use crate::families::rows::{buttons, fact, number, pick, ticks};
 use crate::models::facts::{Counted, of};
 use crate::models::shown::{BEFORE, LIGHTS, Shown};
 use crate::models::{Model, kinds};
+use world::moment::ship_aged::AGES;
+use world::moment::ship_worn::SHOWN;
 use crate::tab::{Group, Host, Tab};
 
 #[derive(Default)]
@@ -67,6 +69,8 @@ impl Tab for Models {
                 name: "The Tel'tak",
                 does: "Its wings out, it flies; set down, they slide up into it, the fore half into the aft one. Its landing gear out, its skids come down, then the panels of both its sides slide aft; its hatch comes out to starboard once they are out of its way, then its leaves part, and it is in again before they slide back. Inside, its hold has a door. In the game it stands by the gate, on its skids.",
             },
+            Part { name: "Worn by", does: "The marks a ship bears of a place it stood in, and how much of them. In the game they come with time where it stands, and go in twelve hours at the most." },
+            Part { name: "Its age", does: "The marks a ship keeps for good: its paint faded, its edges rubbed, old stains, scratches. In the game each begins with a few of its own, and they grow as it flies, stands and strikes things." },
             Part { name: "Level", does: "The ship's level of detail: by its size on the screen, as in the game, or one of its four, whatever its size." },
             Part { name: "The gate", does: "Its chevrons lit, the ninth its top one; its ring turned; its top chevron's parts gear as it locks. The Rust game has no iris yet." },
         ],
@@ -145,7 +149,7 @@ impl Tab for Models {
         if let Some(craft) = [(Model::Jumper, Craft::Jumper), (Model::Teltak, Craft::Teltak)].iter().find(|c| c.0 == s.model).map(|c| c.1) {
             self.counted.beat(craft, host.pool);
         }
-        let Some(view) = &mut host.views.models else { return };
+        let Some(view) = host.views.round(crate::views::Shown::Models) else { return };
         s.beat(view);
         look::heading(ui, "What it is");
         for (name, words) in of(s.model, view, (&self.counted, s.kind)) {
@@ -238,9 +242,20 @@ fn teltak(ui: &mut egui::Ui, s: &mut Shown) {
     level(ui, s);
 }
 
-/// A ship's level of detail.
+/// What a ship bears of a place, and its level of detail.
 fn level(ui: &mut egui::Ui, s: &mut Shown) {
     let j = &mut s.ship;
+    if let Some(k) = pick(ui, ("models worn", "Worn by"), &names(&SHOWN.map(|w| w.0)), j.worn, Models::HELP.part("Worn by")) {
+        j.worn = k;
+    }
+    if j.worn > 0
+        && let Some(to) = number(ui, "How much", (&format!("{:.0} %", 100.0 * j.much), "Of all it can bear", look::TEXT), j.much)
+    {
+        j.much = to;
+    }
+    if let Some(k) = pick(ui, ("models aged", "Its age"), &names(&AGES.map(|a| a.0)), j.aged, Models::HELP.part("Its age")) {
+        j.aged = k;
+    }
     let levels = ["By its size on the screen", "0, its finest", "1", "2", "3, its coarsest"];
     if let Some(k) = pick(ui, ("models level", "Level"), &names(&levels), j.level.map_or(0, |l| l + 1), Models::HELP.part("Level")) {
         j.level = k.checked_sub(1);

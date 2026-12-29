@@ -94,7 +94,7 @@ fn stays(r: &Read, s: &Session, over: &[(&Past, String)], now: i64, clock: Clock
         })
         .collect();
     let its = |t: &&Ticket| named(r, &t.who).is_some_and(|o| o.id == s.id);
-    out.extend(r.turns.running.iter().filter(its).map(|t| {
+    out.extend(r.turns.at_work().filter(its).map(|t| {
         let a = t.started.unwrap_or(now);
         Stay { asked: t.asked, from: a, to: now.max(a), good: true, tip: words(&plain(t), true, t.asked, a, None) }
     }));
@@ -190,7 +190,7 @@ pub fn all(r: &Read, next: &[Row], stems: &[&Stem], plans: &[Planned], clock: Cl
 fn one(r: &Read, s: &Session, over: &[(&Past, String)], (next, stems, plans): (&[Row], &[&Stem], &[Planned]), clock: Clock, now: i64) -> One {
     let rec = &s.record;
     let its = |t: &Ticket| named(r, &t.who).is_some_and(|o| o.id == s.id);
-    let runs = r.turns.running.iter().find(|t| its(t));
+    let runs = r.turns.at_work().find(|t| its(t));
     let waits = r.turns.next.iter().position(its);
     // (One the owner took off the list of what waits is asked no more.)
     let ask = rec.ask.as_ref().filter(|a| !r.told.away.contains(&format!("{}@{}", s.id, a.at)));

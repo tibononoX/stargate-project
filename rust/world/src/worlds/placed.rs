@@ -44,14 +44,9 @@ impl Placed {
         };
         drop(places);
         p.lattice.reads(tile_at(p.lattice, p.globe.to_map(UP)).0, &mut p.around);
-        let mut lists = Lists::default();
-        for key in &p.around {
-            if !p.first.iter().any(|t| t.0 == *key) {
-                let mut tile = TileNumbers::default();
-                m.tile(*key, &mut lists, &mut tile);
-                p.first.push((*key, tile));
-            }
-        }
+        let not: Vec<TileKey> = p.around.iter().copied().filter(|key| !p.first.iter().any(|t| t.0 == *key)).collect();
+        let made = crew.few(not.len(), |k| m.square(not[k], &mut Lists::default()));
+        p.first.extend(not.into_iter().zip(made.into_iter().map(Arc::unwrap_or_clone)));
         // Its sea as far under the gate as the gate's own ground is over it: the gate stands where its land is, nothing made for it.
         let mut ground = Ground::new(p.mapped.map.size);
         if ground.hold(&p, UP, |k| p.first.iter().find(|t| t.0 == k).map(|t| &t.1)) {

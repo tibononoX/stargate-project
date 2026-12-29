@@ -11,6 +11,7 @@ use world::other_world::Which;
 
 use crate::piloting::Piloting;
 use crate::resume::named;
+use crate::ships_worn::Bears;
 
 /// In `rust/`, beside `settings.json`; out of git.
 pub const FILE: &str = "ships.txt";
@@ -52,12 +53,19 @@ impl Left {
         p
     }
 }
-/// What is known of one: the world it was left on and how, none while it is on the world one is on; where it last stood on the ground; what its player has set of its lights and its power.
+/// What is known of one: the world it was left on and how, none while it is on the world one is on; where it last stood on the ground; what its player has set of its lights and its power;
+/// what it bears of the places it stood in, and the marks it keeps for good.
 struct Known {
     id: ShipId,
     away: Option<(Which, Left)>,
     stood: Option<(Which, Left)>,
     set: Set,
+    worn: Option<Bears>,
+}
+impl Known {
+    fn of(id: ShipId) -> Known {
+        Known { id, away: None, stood: None, set: Set::FIRST, worn: None }
+    }
 }
 #[derive(Default)]
 pub struct Fleet {
@@ -75,15 +83,18 @@ impl Fleet {
         let file = root.join(FILE);
         self.written = crate::files::text(&file).unwrap_or_default();
         let (ships, sets) = read(&self.written);
-        self.all = ships.into_iter().map(|(w, l)| Known { id: l.id, away: Some((w, l)), stood: Some((w, l)), set: Set::FIRST }).collect();
+        self.all = ships.into_iter().map(|(w, l)| Known { away: Some((w, l)), stood: Some((w, l)), ..Known::of(l.id) }).collect();
         for (id, set) in sets {
             self.known(id).set = set;
+        }
+        for (id, worn) in self.written.clone().lines().filter_map(read_worn) {
+            self.known(id).worn = Some(worn);
         }
         self.file = Some(file);
     }
     fn known(&mut self, id: ShipId) -> &mut Known {
         let k = self.all.iter().position(|k| k.id == id).unwrap_or_else(|| {
-            self.all.push(Known { id, away: None, stood: None, set: Set::FIRST });
+            self.all.push(Known::of(id));
             self.all.len() - 1
         });
         &mut self.all[k]
@@ -112,12 +123,27 @@ impl Fleet {
     pub fn set_of(&self, id: ShipId) -> Set {
         self.all.iter().find(|k| k.id == id).map_or(Set::FIRST, |k| k.set)
     }
+    /// What one bears; none: not told yet.
+    pub fn worn(&self, id: ShipId) -> Option<&Bears> {
+        self.all.iter().find(|k| k.id == id)?.worn.as_ref()
+    }
+    pub fn wears(&mut self, id: ShipId, now: Bears) {
+        self.known(id).worn = Some(now);
+    }
+    /// All of them last told so many minutes sooner than they were.
+    pub(crate) fn worn_since(&mut self, minutes: f64) {
+        self.all.iter_mut().filter_map(|k| k.worn.as_mut()).for_each(|w| w.seen -= 60_000.0 * minutes);
+    }
     /// What was set, written once it is time, one in the air or not.
     pub(crate) fn settles(&mut self) {
         if self.sets && self.file.is_some() && self.since >= OFTEN {
             self.since = 0.0;
             self.writes();
         }
+    }
+    /// Those on other worlds than the one one is on, each with the world it was left on.
+    pub fn away(&self) -> impl Iterator<Item = &(Which, Left)> {
+        self.all.iter().filter_map(|k| k.away.as_ref())
     }
     /// Whether it is on another world than the one one is on.
     pub fn is_away(&self, id: ShipId) -> bool {
@@ -145,10 +171,9 @@ impl Fleet {
     }
     /// One stands here: kept if it was ever moved from its place by its gate.
     pub(crate) fn stands(&mut self, world: Which, left: Left) {
-        let ([x, z], _) = left.id.craft.spec().spot;
         // (One whose lights alone were set is still nobody's move.)
         let moved = |k: &Known| k.id == left.id && (k.stood.is_some() || k.away.is_some());
-        let home = world == Which::gate(left.id.home) && left.chart.at_gate && (left.at[0] - x).hypot(left.at[2] - z) < MOVED;
+        let home = is_parked(world, left.id, &left.chart, left.at);
         if !left.stands || left.id.is_lent() || home && !self.all.iter().any(moved) {
             return;
         }
@@ -158,7 +183,7 @@ impl Fleet {
     pub(crate) fn writes(&mut self) {
         let Some(file) = &self.file else { return };
         self.sets = false;
-        let text = written(self.all.iter().filter_map(|k| k.stood.as_ref())) + &written_sets(self.all.iter().map(|k| (k.id, k.set)));
+        let text = written(self.all.iter().filter_map(|k| k.stood.as_ref())) + &written_sets(self.all.iter().map(|k| (k.id, k.set))) + &written_worn(&self.all);
         if text == self.written {
             return;
         }
@@ -173,6 +198,11 @@ impl Fleet {
         }
         self.written = text;
     }
+}
+/// Whether one stands where it is parked at first, by its own gate.
+pub(crate) fn is_parked(world: Which, id: ShipId, chart: &Chart, at: [f64; 3]) -> bool {
+    let ([x, z], _) = id.craft.spec().spot;
+    world == Which::gate(id.home) && chart.at_gate && (at[0] - x).hypot(at[2] - z) < MOVED
 }
 /// A line each: its ID, the world as `--world` names it, its numbers.
 fn written<'a>(all: impl Iterator<Item = &'a (Which, Left)>) -> String {
@@ -200,6 +230,18 @@ fn read_set(line: &str) -> Option<(ShipId, Set)> {
     let v: Vec<f64> = parts.map(|p| p.parse().ok().filter(|v| (0.0..=2.0).contains(v))).collect::<Option<_>>()?;
     let [power, dims, levels @ ..]: [f64; 2 + GROUPS] = v.try_into().ok()?;
     Some((id, Set { power: *Held::ALL.get(power as usize)?, dims: dims > 0.0, levels: levels.map(|l: f64| l.min(1.0)) }))
+}
+/// A line each for what is borne by those that were ever moved: the others bear all their place lays on them.
+const WORN: &str = "worn ";
+fn written_worn(all: &[Known]) -> String {
+    let moved = all.iter().filter(|k| !k.id.is_lent() && (k.stood.is_some() || k.away.is_some()));
+    moved.filter_map(|k| Some(format!("{WORN}{} {}\n", k.id, k.worn?.numbers().map(|n| n.to_string()).join(" ")))).collect()
+}
+fn read_worn(line: &str) -> Option<(ShipId, Bears)> {
+    let mut parts = line.strip_prefix(WORN)?.split(' ');
+    let id = ShipId::named(parts.next()?)?;
+    let v: Vec<f64> = parts.map(|p| p.parse().ok()).collect::<Option<_>>()?;
+    Some((id, Bears::read(id, &v)?))
 }
 /// A line that cannot be read is left out; a file of another making, all of it.
 fn read(text: &str) -> (Vec<(Which, Left)>, Vec<(ShipId, Set)>) {
@@ -260,9 +302,14 @@ mod tests {
         // (What is set of one goes with it, one nobody moved too.)
         let set = Set { power: Held::On, dims: false, levels: [1.0, 0.5, 0.0, 1.0, 1.0, 0.3] };
         fleet.sets(b, set);
+        // (What the one moved bears goes with it, wherever it is.)
+        let bears = Bears { lain: world::moment::ship_worn::shown(1, 0.5), aged: world::moment::ship_aged::AGES[1].1, seen: 60_000.0 * 29_700_000.0 };
+        fleet.wears(a, bears);
+        fleet.wears(b, bears);
         fleet.writes();
         let mut again = Fleet::default();
         again.keeps(&root);
+        assert_eq!((again.worn(a), again.worn(b)), (Some(&bears), None));
         // (Begun again: each by its own gate, in the file too.)
         fleet.forgets();
         let mut anew = Fleet::default();

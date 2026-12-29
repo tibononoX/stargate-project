@@ -46,10 +46,15 @@ pub struct Ship {
     pub level: Option<usize>,
     pub gear: bool,
     pub hood: bool,
+    /// The place it bears the marks of (`world::moment::ship_worn::SHOWN`), and how much of them, 0 to 1.
+    pub worn: usize,
+    pub much: f64,
+    /// How old its marks for good are (`world::moment::ship_aged::AGES`).
+    pub aged: usize,
 }
 impl Default for Ship {
     fn default() -> Ship {
-        Ship { ramp: false, door: true, pods: false, weapons: false, flying: false, head: false, lamps: [true; 4], level: None, gear: true, hood: false }
+        Ship { ramp: false, door: true, pods: false, weapons: false, flying: false, head: false, lamps: [true; 4], level: None, gear: true, hood: false, worn: 0, much: 1.0, aged: 0 }
     }
 }
 /// The gate as asked: its chevrons lit (the ninth the top one), its ring's turn, degrees, its top chevron locked.
@@ -64,6 +69,8 @@ pub struct Shown {
     pub model: Model,
     /// The view last asked of it, by its place among the model's.
     pub view: usize,
+    /// Seen from elsewhere than its list has it (a ship from its pilot's eye), till another view is asked.
+    pub from: Option<Seen>,
     pub kind: usize,
     pub before: usize,
     pub spins: bool,
@@ -88,6 +95,7 @@ impl Default for Shown {
         Shown {
             model: Model::Gate,
             view: 0,
+            from: None,
             kind: 1,
             before: 0,
             spins: false,
@@ -126,12 +134,19 @@ impl Stands {
 impl Shown {
     /// Another model, or another view of it: the eye sent there, what the view shows of the jumper asked out.
     pub fn look(&mut self, model: Model, view: usize) {
-        (self.model, self.view, self.framing) = (model, view.min(model.views().len() - 1), true);
+        (self.model, self.view, self.from, self.framing) = (model, view.min(model.views().len() - 1), None, true);
         let Asks { flying, pods, ramp, weapons, gear, hood } = self.model.views()[self.view].asks;
         let s = &mut self.ship;
         (s.flying, s.pods) = (flying.unwrap_or(s.flying), pods.unwrap_or(s.pods));
         (s.ramp, s.weapons, s.gear) = (ramp.unwrap_or(s.ramp), weapons.unwrap_or(s.weapons), gear.unwrap_or(s.gear));
         s.hood = hood.unwrap_or(s.hood);
+    }
+    /// From there.
+    pub fn look_from(&mut self, from: Seen) {
+        (self.from, self.framing) = (Some(from), true);
+    }
+    fn seen(&self) -> Seen {
+        self.from.unwrap_or(self.model.views()[self.view])
     }
     /// The jumper's parts `dt` s nearer to what is asked, in the times the game gives them.
     fn moved(&mut self, dt: f64) {
@@ -179,6 +194,7 @@ impl Shown {
             weapons,
             gear: 0.0,
             hood: 0.0,
+            low: if self.flies() { 0.0 } else { 1.0 },
         }
     }
     /// Where the model stands in this view's world, once its ground is there.
@@ -224,7 +240,7 @@ impl Shown {
         (v.reach, v.grown) = if alone { (Some(FAR_OFF), Grown::NONE) } else { (None, Grown::ALL) };
         let [w, h] = v.scene.size().map(f64::from);
         let as_high = |high: f64| 2.0 * ((high / 2.0).to_radians().tan() * w / h).atan().to_degrees();
-        v.flown.widen(self.model.views()[self.view].high.map_or_else(|| wide_for(v.scene.size()), |high| as_high(high) as f32));
+        v.flown.widen(self.seen().high.map_or_else(|| wide_for(v.scene.size()), |high| as_high(high) as f32));
         let stands = self.stands(v);
         self.posed(v, stands);
         let Some(stands) = stands else { return };
@@ -234,7 +250,7 @@ impl Shown {
         o.alone = Some(Alone { far: self.model.reach(), lift: [-1.5, 1.5], foot: stands.foot, over: (!alone).then_some(OVER) });
         // (Its floor rises as it flies: the eye goes up with it.)
         if std::mem::take(&mut self.framing) {
-            o.jump(stands.aim(&self.model.views()[self.view], size));
+            o.jump(stands.aim(&self.seen(), size));
         } else if self.up != stands.up {
             o.raised(stands.up - self.up);
         }
@@ -249,7 +265,7 @@ impl Shown {
         let gate = desk::gated::Doing { ring: g.ring, lock_top: top, lock_bottom: bottom, lit: g.lit.min(8) as i32, lock_lit: g.lit > 8 };
         let man = stands.filter(|_| self.model.walks(v)).map(|s| ([s.at[0], s.foot, s.at[1]], s.turn));
         let craft = if self.model == Model::Teltak { Craft::Teltak } else { Craft::Jumper };
-        v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), craft, level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
+        v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), craft, worn: world::moment::ship_worn::shown(self.ship.worn, self.ship.much), aged: world::moment::ship_aged::AGES[self.ship.aged].1, level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
         let thing = stands.filter(|_| self.model == Model::Thing).zip(Thing::of(v, self.kind));
         let south = crate::stood::south(v.flown.over.place());
         let shown = thing.map(|(s, t)| desk::lying::ShownThing { kind: self.kind, at: FRONT, foot: s.foot, size: t.size, turn: 0.0, model: None, south, light: 1.0 });

@@ -2,6 +2,8 @@
 mod cells;
 pub mod gate_foot;
 pub mod gate_worn;
+pub mod ship_aged;
+pub mod ship_worn;
 mod light;
 mod meadow;
 pub use meadow::Blows;

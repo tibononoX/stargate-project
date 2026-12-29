@@ -253,7 +253,7 @@ impl Running {
         let mut flown = flown;
         flown.iter_mut().for_each(|f| {
             f.home_as(&o.told);
-            f.hud_keeps(&o.told, &o.root);
+            f.hud_keeps(&o.told, &o.root, &o.pool);
         });
         screened.apply(flown.as_mut(), Some(&mut scene), &window);
         match (&o.told.resumed, &mut flown) {
@@ -421,6 +421,7 @@ impl Running {
         self.pads.to_play(&mut self.held.pads, self.holding, &mut self.screened.input.pushed);
         let there = if let Some(f) = &mut self.flown {
             self.held.map = matches!(self.screened.ui.shown(), Some(ui::Shown::Map(_)));
+            f.placed.mapped = self.held.map;
             let with = crate::played::With { card: &s.card, pool: &o.pool, reports: &o.reports, profiler: &self.profiler };
             let there = crate::played::beat(f, scene, (&self.fly, &mut self.held, &mut self.grounds), with, &mut encoder, s.config.width)?;
             self.screened.input.map |= core::mem::take(&mut f.controls.maps);
@@ -516,6 +517,7 @@ impl Running {
         self.fly.looking = self.caught.on;
         self.screened.aim = self.caught.on;
         crate::screened::Screened::booked(self.flown.as_mut(), a.book);
+        self.screened.placed(self.flown.as_mut(), a.places);
         // (The star map's ground: the rig up over him as high as asked, the view dragged or sent back over him.)
         if let Some(f) = &mut self.flown {
             f.walking.map = a.ground.map(|g| g.high);

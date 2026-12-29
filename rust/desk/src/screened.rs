@@ -55,6 +55,7 @@ pub struct Screened {
     fresh: Fresh,
     /// The world last named for the map, and the body its system's map calls it.
     galaxy: Option<crate::whereabouts::Named>,
+    sights: crate::whereabouts::standing::Sights,
     /// What the developer's panel is told of the frames and of how fast one goes.
     pub watch: crate::watched::Watch,
     /// The mouse turns the view (the window's catch): the dot in its middle.
@@ -83,6 +84,7 @@ impl Screened {
             fresh: Fresh::default(),
             built: None,
             galaxy: None,
+            sights: Default::default(),
             watch: Default::default(),
             aim: false,
             full: None,
@@ -119,6 +121,11 @@ impl Screened {
             self.input.text.extend(t.chars().filter(|c| !c.is_control()));
         }
     }
+    /// Where the compass is on foot, while one is shown: left, top, width and height, as shares of the picture's own.
+    pub fn compass(&self) -> Option<[f32; 4]> {
+        self.here.compass.as_ref()?;
+        Some(ui::ground::compass_in(self.input.size, self.input.larger))
+    }
     /// Driven by orders: the player's settings as they were read, never written, in a window; what the screens show told as text.
     pub fn apart(&mut self) {
         self.file = None;
@@ -126,15 +133,21 @@ impl Screened {
         self.ui.tells();
     }
 
-    /// The address book asked: an address picked lights it on the DHD, and shuts it; Esc shuts it.
+    /// The address book asked: an address picked is where one goes, lit on the DHD, and shuts it; Esc shuts it.
     pub fn booked(flown: Option<&mut Flown>, asks: Option<ui::book::Asks>) {
-        let (Some(g), Some(asks)) = (flown.and_then(|f| f.gated.as_mut()), asks) else { return };
-        if let (ui::book::Asks::Pick(i), Some(d)) = (asks, &mut g.dialled)
-            && let Some(planet) = crate::booked::picked(d, i)
-        {
-            d.pick(planet);
+        let (Some(f), Some(asks)) = (flown, asks) else { return };
+        if let ui::book::Asks::Pick(seed) = asks {
+            f.goes_to_system(seed);
         }
-        g.hand.shut_book();
+        if let Some(g) = &mut f.gated {
+            g.hand.shut_book();
+        }
+    }
+    /// What was asked of the player's own places done; the bookmarks the settings had are moved among them.
+    pub fn placed(&mut self, flown: Option<&mut Flown>, asks: Vec<ui::Placing>) {
+        if flown.is_some_and(|f| f.places_asked(asks, &mut self.ui.settings.book.stars, self.input.size)) {
+            self.write();
+        }
     }
     /// A key pressed in play: the address book's, the player's, opens or shuts it; at the jumper's controls with its HUD up, a key that is also its
     /// displays' is theirs.
@@ -189,6 +202,9 @@ impl Screened {
             }
         }
         if let Some(m) = self.here.map.as_mut() {
+            if let Some(f) = flown.filter(|_| full) {
+                m.stands = self.sights.stands(f, &kept);
+            }
             m.grounds = kept;
         }
         let gated = flown.and_then(|f| f.gated.as_ref());
@@ -207,7 +223,13 @@ impl Screened {
         self.here.aim &= !loading;
         // (The compass at the top of the view on foot, no screen open; none in the place behind a gate's water, which has no north.)
         self.here.compass = flown.filter(|f| self.ui.shown.is_none() && !loading && !f.crossing.within).and_then(crate::whereabouts::compass_of);
+        // (One's own places are lent to the screens for this frame alone; where one goes, in play too.)
+        self.here.places.going = None;
+        if let Some(f) = flown.filter(|f| full || self.here.book.is_some() || f.placed.marks.to.is_some()) {
+            self.here.places = f.places_lent();
+        }
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
+        self.here.places.marks = None;
         self.mapper = self.mapper.take().or_else(|| self.mapping.take());
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));

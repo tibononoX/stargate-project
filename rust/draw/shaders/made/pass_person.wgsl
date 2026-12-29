@@ -17,11 +17,11 @@ fn main_() {
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   // (In the jumper, what comes in to him there, and its lamps.)
   let aboard_: bool = prs.u_there > 1.5;
-  // (Those of the Tel'tak by the gate: u_there 3.)
-  let landed_: bool = prs.u_there > 2.5;
+  // (The Tel'tak's: u_there 3.)
+  let golden_in_: bool = prs.u_there > 2.5;
   // What stands in the way of the light.
   var open_: f32 = 1.0;
-  if (!aboard_ || landed_) {
+  if (!aboard_) {
     open_ = openAt(v_at, n);
     // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
     open_ *= v_shine_person.w;
@@ -34,8 +34,8 @@ fn main_() {
   // low sun's wash gone with its light.)
   var l: Falls_ = fallsHere_();
   var its_: vec3f = vec3f(0.0);
-  if (landed_) {
-    l = fallsTeltak_(v_at, n, &its_);
+  if (golden_in_) {
+    l = fallsTeltak_(v_at, n, v_shine_person.w, &its_);
   } else if (aboard_) {
     l = fallsAboard_(v_at, n, v_shine_person.w, &its_);
   }

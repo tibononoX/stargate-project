@@ -7,6 +7,7 @@ use base::bytemuck::Zeroable;
 use base::jobs::{Need, Pool};
 use world::given::Systems_;
 use world::map::ways::RAD;
+use world::weather::Ground;
 use world::weather::systems::{Low, Lows, MOST, Made, Systems, apart, over, way};
 use world::worlds::{Placed, Which, Worlds};
 
@@ -117,7 +118,7 @@ fn any_moment_is_the_same_for_all_at_one_cost() {
     let told = |room: &mut Lows, t: f64| {
         let (mut all, mut w) = (Systems::new(), Box::new(Systems_::zeroed()));
         made.at(table, t, room, &mut all);
-        all.give(&made.tracks, &mut w);
+        all.give(made, &mut w);
         base::bytemuck::bytes_of(&*w).to_vec()
     };
     let moments = [0.0, FROM, FROM + 0.5, 3.0 * FROM, 40.0 * FROM];
@@ -140,6 +141,8 @@ fn any_moment_is_the_same_for_all_at_one_cost() {
 #[test]
 fn nothing_jumps() {
     let (p, made) = earth();
+    // (A mild sea's skies, all over it.)
+    let on = Ground { skies: [0.5, 0.25, 0.25, 0.05], falls: [0.08, 0.02, 0.7, 2.0], ..Ground::default() };
     let (mut room, mut all, mut w) = (Lows::new(), Systems::new(), Box::new(Systems_::zeroed()));
     let mut worst = [0f32; 2];
     for k in 0..400 {
@@ -147,29 +150,30 @@ fn nothing_jumps() {
         let d = way((f64::from(k % 40) * 4.4 - 86.0) * RAD, f64::from(k) * 2.399);
         let mut at = |t: f64, d| {
             made.at(&p.mapped.plan.weather, t, &mut room, &mut all);
-            all.give(&made.tracks, &mut w);
-            over(&p.numbers, &w, d, 0.0)
+            all.give(made, &mut w);
+            over(&p.numbers, &w, d, &on)
         };
         let (a, b) = (at(t, d), at(t + 1.0 / 60.0, d));
         let gone = |a: world::weather::systems::Over, b: world::weather::systems::Over| [a.low - b.low, a.middle - b.middle, a.high - b.high, a.tower - b.tower].iter().fold(0f32, |m, v| m.max(v.abs()));
         worst = [worst[0].max(gone(a, b)), worst[1].max((a.press - b.press).abs())];
-        assert!([a.low, a.middle, a.high, a.tower, a.rain].iter().all(|v| (0.0..=1.0).contains(v)), "{a:?}");
+        assert!(a.rain >= 0.0 && [a.low, a.middle, a.high, a.tower].iter().all(|v| (0.0..=1.0).contains(v)), "{a:?}");
     }
     println!("in a minute: {:.3} of a cover, {:.2} hPa at most", worst[0], worst[1]);
     assert!(worst[0] < 0.15 && worst[1] < 0.6);
     // (And from one place to the next, 500 m on, all round and through every low there is.)
     made.at(&p.mapped.plan.weather, FROM, &mut room, &mut all);
-    all.give(&made.tracks, &mut w);
+    all.give(made, &mut w);
     let step = 0.5 / 6371.0;
     let mut most = 0f32;
     for l in &all.lows {
         for k in 0..6000 {
             let (r, a) = (3.5 * l.radius / 6371.0 * (f64::from(k) / 6000.0).sqrt(), f64::from(k) * 2.399_963);
             let (lat, lon) = (world::weather::systems::latitude_of(l.at) + r * a.sin(), world::weather::systems::longitude_of(l.at) + r * a.cos());
-            let [here, on] = [0.0, step].map(|s| over(&p.numbers, &w, way(lat + 0.6 * s, lon + 0.8 * s), 0.0));
+            let [here, on] = [0.0, step].map(|s| over(&p.numbers, &w, way(lat + 0.6 * s, lon + 0.8 * s), &on));
             most = most.max([here.low - on.low, here.middle - on.middle, here.high - on.high, here.tower - on.tower].iter().fold(0f32, |m, v| m.max(v.abs())));
         }
     }
     println!("in 500 m: {most:.3} of a cover at most");
-    assert!(most < 0.06);
+    // (A line of towers ends within some km; its map's points are 18 km apart.)
+    assert!(most < 0.12);
 }

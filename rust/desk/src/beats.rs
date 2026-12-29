@@ -3,7 +3,7 @@
 //! jumper. The same asks from the same place end at the same place.
 use sim::aboard::groups;
 use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, VIEW};
-use sim::foot::{Input, Pace};
+use sim::foot::{Input, Pace, STILL};
 use sim::ship::Ask;
 use sim::tracks::Track;
 
@@ -235,12 +235,12 @@ impl Flown {
         let a = &self.led_way(BEAT).map_or(*a, |foot| Asked { foot, pace: 0, ..*a });
         let Some(squares) = self.made.squares() else { return };
         let (place, feet) = (self.over.place().clone(), self.feet_by());
-        let forest = (!self.bare).then_some(&self.forest);
+        let forest = (!self.bare).then_some(&*self.forest);
         // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
         let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
         let gate = self.by_gate().map(|_| wormhole.is_some_and(|w| !w.ready));
         self.walking.within = self.crossing.within;
-        let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
+        let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch, ..STILL };
         let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| {
             let (now, chart, r) = (crate::boarding::parked_of(&s.flying.ship), self.over.under.chart, self.over.radius());
             self.walking.boards(b.floors(), &now, &mut self.at, (&chart, r));

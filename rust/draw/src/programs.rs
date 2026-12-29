@@ -526,10 +526,10 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
         .collect()
 }
 
-/// How a program's triangles are laid. The jumper's glass is seen from its outside alone, as today's culls its back: from within, what is out there
-/// as it is outside. Its triangles turn the other way round here than in today's, the chart being a mirror of today's world: its front is culled.
+/// How a program's triangles are laid. The ships' glass from both sides: from within only what lies on it is drawn
+/// (`ship_glass.wgsl`), what is out there as it is outside.
 fn primitive(base: &str, strip: bool) -> wgpu::PrimitiveState {
-    wgpu::PrimitiveState { topology: crate::shafts::topology(base, strip), cull_mode: (base == "shipGlass").then_some(wgpu::Face::Front), ..Default::default() }
+    wgpu::PrimitiveState { topology: crate::shafts::topology(base, strip), ..Default::default() }
 }
 
 /// Whether a program draws before the land's colour, which is then left out where it drew.
@@ -702,6 +702,20 @@ mod tests {
         // (`fireShares`, in a program whose pixels are a structure: --salt made no program at all, till 2026-12-23.)
         let whole = "fn shares() -> vec3f {\n  return o;\n}\nfn pixels(b: Seen) -> Out {\n  return Out(b);\n}";
         assert_eq!(salted(whole, 1), whole);
+    }
+
+    /// Whatever a ship's programs, or those of the one who sits in it, wait for goes with it to another world: a picture left behind (its nooks', 2026-12-29) was still the flat
+    /// point a scene begins with as its draws were got ready there, and the card refused them: the game closed.
+    #[test]
+    fn all_a_ship_waits_for_goes_with_it() {
+        let mut seen = 0;
+        for p in made::PROGRAMS.iter().filter(|p| ["ship", "person"].iter().any(|of| p.name.starts_with(of))) {
+            for b in p.own.iter().filter(|b| crate::scene::WAITED.contains(&b.name)) {
+                assert!(crate::carried::BUFFERS.contains(&b.name) || crate::carried::PICTURES.contains(&b.name), "{}: {} stays in the world left", p.name, b.name);
+                seen += 1;
+            }
+        }
+        assert!(seen > 4, "it reads some: {seen}");
     }
 
     /// No program asks for another thing's numbers: a name in one shader that is another's function's brings in all that one reads, and what draws with it

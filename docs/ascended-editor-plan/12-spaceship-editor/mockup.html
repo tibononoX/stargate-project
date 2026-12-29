@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>The Spaceship editor: a mockup</title>
+<!-- A mockup for the owner to judge (../12-the-spaceship-editor.md): nothing of it is built. The pictures are the game's own; the numbers those of each ship's file. -->
+<style>
+@font-face{font-family:'Chakra Petch';font-weight:500;src:url('../../../rust/ui/src/fonts/ChakraPetch-Medium.ttf')}
+@font-face{font-family:'Chakra Petch';font-weight:600;src:url('../../../rust/ui/src/fonts/ChakraPetch-SemiBold.ttf')}
+@font-face{font-family:'Michroma';src:url('../../../rust/ui/src/fonts/Michroma-Regular.ttf')}
+:root{--bg:#01070d;--glass:#04121d;--glass2:#0a2c47;--frame:#12809b;--line:#2aa9cf;--faint:#2aa9cf40;--cyan:#7fe9ff;--head:#6fa8ff;--text:#d3f4ff;--second:#7fb6cb;--lime:#cbe83a;--amber:#ffb02e;--green:#3dff8f}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:var(--text);font:500 16px/1.35 'Chakra Petch','Segoe UI',sans-serif;height:100vh;padding:10px;overflow:hidden}
+#win{height:100%;background:var(--bg);border:2px solid var(--frame);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);display:grid;grid-template:58px 1fr 34px/1fr minmax(500px,560px);gap:0 4px;padding:0 10px}
+.mi,h2,h1{font-family:Michroma,sans-serif;font-weight:400;text-transform:uppercase;margin:0}
+header{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:0 26px}
+header h1{font-size:19px;color:var(--cyan);margin-right:14px}
+header .mi{font-size:11px;color:var(--head)}
+header b{border:1px solid var(--frame);padding:3px 9px;font-weight:600;font-size:15px}
+.part{display:flex;flex-direction:column;min-height:0;min-width:0}
+.tabs{display:flex;height:33px;border-bottom:1px solid var(--frame)}
+.tabs span{background:var(--glass2);border:1px solid var(--line);border-bottom:0;padding:5px 12px;font-weight:600;font-size:14px}
+#view{position:relative;flex:1;overflow:hidden;background:#090d12}
+#view img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;clip-path:inset(0 4px)}
+#view svg{position:absolute;inset:0;width:100%;height:100%}
+#choose{position:absolute;left:14px;top:10px;display:flex;gap:18px;z-index:2;font-weight:600;font-size:15px;color:var(--second)}
+#choose i{font-style:normal;background:var(--cyan);color:#01202b;padding:2px 12px;margin:-2px 0}
+#panel{flex:1;overflow:auto;background:var(--glass);padding:14px 16px 30px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent)}
+h2{font-size:14px;color:var(--head);margin:16px 0 6px}h2:first-child{margin-top:0}
+h2:before{content:'';display:inline-block;width:8px;height:8px;background:var(--lime);margin-right:9px;vertical-align:2px}
+.row{display:grid;grid-template-columns:172px 1fr 82px 22px 20px;align-items:center;gap:8px;min-height:29px;border-bottom:1px solid #2aa9cf22}
+.row label{color:var(--second)}
+.row .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.row.mine .v{color:var(--amber)}
+.back{border:0;background:none;color:var(--second);cursor:pointer;visibility:hidden;font-size:17px;padding:0}
+.row.mine .back{visibility:visible}
+.q{width:18px;height:18px;border:1px solid var(--second);border-radius:50%;color:var(--second);font-size:12px;text-align:center;line-height:16px;cursor:help;position:relative}
+.q:hover:after{content:attr(data-t);position:absolute;right:0;top:22px;width:270px;background:#031a29;border:1px solid var(--line);color:var(--text);padding:8px 10px;text-align:left;font-size:14px;line-height:1.35;z-index:9}
+input[type=range]{appearance:none;width:100%;height:12px;background:repeating-linear-gradient(90deg,transparent 0 7px,var(--glass) 7px 9px),linear-gradient(90deg,var(--line) var(--p,50%),#0c3247 var(--p,50%));margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:4px;height:20px;background:#fff}
+select{background:#031a29;color:var(--text);border:1px solid var(--line);font:600 15px 'Chakra Petch';padding:4px 8px;width:100%}
+.pick{display:grid;grid-template-columns:172px 1fr;gap:8px;align-items:center;margin:0 0 7px}.pick label{color:var(--second)}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.keys button,.saved{border:1px solid var(--frame);background:none;color:var(--text);font:600 14px 'Chakra Petch';padding:5px 11px;cursor:pointer}
+.keys button.on{background:var(--cyan);color:#01202b;border-color:var(--cyan)}
+.saved{margin-top:14px;color:var(--green);border-color:var(--green)}.saved:before{content:'';display:inline-block;width:9px;height:9px;background:currentColor;margin-right:9px}
+.saved.diff{color:var(--amber);border-color:var(--amber)}
+.fact{display:grid;grid-template-columns:172px 1fr;gap:8px;border-bottom:1px solid #2aa9cf22;padding:4px 0}.fact span{color:var(--second)}
+.spec{display:grid;grid-template-columns:172px 1fr 1fr 20px;gap:8px;align-items:start;border-bottom:1px solid #2aa9cf22;padding:4px 0}
+.spec>span{color:var(--second)}.spec.one>div:nth-child(2){grid-column:2/4}.spec.heads{color:var(--second);font-size:14px;padding:0}
+.spec .show{color:var(--second)}.spec .show:after{content:'the show\2019 s';margin-left:9px;padding:0 6px;border:1px solid var(--second);font-size:11px;line-height:15px;display:inline-block;vertical-align:1px}
+#set{color:var(--second);font-size:14px;margin:8px 0 0}#set b{color:var(--amber);font-weight:600}
+footer{grid-column:1/3;display:flex;gap:26px;align-items:center;padding:0 16px;font-weight:600;font-size:15px}footer small{font-family:Michroma;font-size:9px;color:var(--second);margin-right:7px;font-weight:400}
+#mock{margin-left:auto;color:var(--amber);font-size:14px}
+#panel::-webkit-scrollbar{width:0}
+svg text{font:600 11px 'Chakra Petch','Segoe UI',sans-serif;fill:var(--cyan)}
+</style></head><body>
+<div id="win">
+<header><h1>Ascended Editor</h1><span class="mi">Windows</span><b>Editor</b><b>Families</b><b>Tools</b><b>Weather</b><b>Settings</b></header>
+<div class="part"><div class="tabs"><span>View</span></div>
+ <div id="view"><img id="pic" alt=""><svg id="over" viewBox="0 0 537 595"></svg><div id="choose">World<i>Spaceship</i></div></div></div>
+<div class="part"><div class="tabs"><span>Spaceship editor</span></div><div id="panel"></div></div>
+<footer><span><small>SHIP</small><span id="fship"></span></span><span><small>PAGE</small><span id="fpage"></span></span><span><small>HEARD</small><span id="fheard">nothing</span></span><span id="mock">A mockup: no sound, and nothing is changed</span></footer>
+</div>
+<script>
+const dB=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(0)+' dB', pc=v=>v.toFixed(0)+' %', ms=v=>v+' m/s', deg=v=>v+' \u00b0/s'
+// A row: its name, from, to, step, how it is said, its number for the jumper and the Tel'tak (null: that ship has none), its help; 1: settled by the owner.
+const SOUND=[['Its engine',[
+ ['Engine',-12,6,1,dB,0,0,'Its drive, louder or softer, from inside and from outside.'],
+ ['Hum',-12,6,1,dB,0,0,'What it hums as it hovers and as it stands with its power up.'],
+ ['Depth',75,130,1,pc,100,100,'Its engine and its hum, deeper or higher.'],
+ ['Answers the throttle',0,100,1,pc,40,45,'How much it rises and swells as it is pushed.'],
+ ['Whistle',0,14,.5,v=>v+' dB',0,9,'The whistle in its drive as it is pushed or eased.'],
+ ['Throb',0,100,1,pc,53,23,'How it labours, heard when it is pushed hard.'],
+ ['Turbines, starting',0,100,1,pc,50,0,'Their winding, as it powers up and down.']]],
+['From inside',[['Cabin',0,100,1,v=>v<34?'closed':v<67?'between':'open',45,20,'How closed its walls are to the engine outside them.']]],
+['From outside',[
+ ['Passing by',-12,6,1,dB,0,0,'The air it tears as it goes by.'],
+ ['Faster than sound',-12,6,1,dB,0,0,'Its rip, as it goes by faster than sound.']]],
+['Heard once',[
+ ['Power',-12,6,1,dB,0,0,'Its power up and down.'],
+ ['Pods',-12,6,1,dB,0,null,'Its pods going out and in.'],
+ ['Doors',-12,6,1,dB,0,0,'Its hatch or its ramp, its inner door.'],
+ ['Panel',-12,6,1,dB,0,0,'What its panels answer when touched.']]]]
+const FLIGHT=[['Hovering',[
+ ['Ahead',0,30,.5,ms,12,10,'Its most speed ahead as it hovers.'],['Back',0,15,.1,ms,4,3.2,'The same, backwards.'],
+ ['Up',0,15,.1,ms,3,2.5,'How fast it climbs.'],['Aside',0,15,.1,ms,3,2.5,'How fast it slides to a side.'],['Turns',0,120,1,deg,30,17,'How fast it turns to a side.']]],
+['Flying',[
+ ['Ahead',50,1000,10,ms,500,400,'Its most speed ahead, low down.',1],['Least speed',0,100,1,ms,30,0,'How slow it may fly: at 0 it may stand still.',1],
+ ['Turns',0,120,1,deg,60,30,'How fast it turns to a side.'],['Rolls',0,180,1,deg,90,42,'How fast it leans over.']]],
+['How it feels',[
+ ['Trails its nose',0,1,.01,v=>v+' s',.14,.3,'How late its path follows where its nose points.'],
+ ['Comes to a mode',5,100,1,v=>v+' m/s\u00b3',40,22,'How sharply it goes from one mode to the other: low is soft.'],
+ ['Speeds up from rest',1,60,.1,v=>v+' m/s\u00b2',null,4.7,'How hard it speeds up from standing still.',1]]]]
+const OUTSIDE=[['The camera',[
+ ['How far',50,400,5,pc,100,230,'How far behind it the camera stands, the jumper\u2019s way being 100 %.',1],
+ ['How high it looks',-50,50,1,pc,0,-15,'Where the ship is in the window: under 0, over its middle.',1],
+ ['Looks down',-30,30,1,v=>v+'\u00b0',0,-7,'How much the camera looks down at it: under 0, up.',1]]]]
+const ACCEL=[
+ ['From rest',null,'4.7 m/s\u00b2'],['At the most','100 m/s\u00b2','21 m/s\u00b2'],['0 to 100 m/s','1.3 s','10.9 s'],['0 to full speed','6.7 s','25.7 s','To 95 % of its most, near the ground.'],['Slows by','100 m/s\u00b2 at the most','16 m/s\u00b2 at the most'],['Full speed to a stop','12.6 s, over 1.4 km','35.7 s, over 5.1 km','Its throttle let go. The jumper in flight mode keeps 30 m/s: this is as if it had no least speed.'],['Hover, 0 to full speed','1.7 s','3.9 s']]
+// A ship's sheet, by groups: a row is its name, the jumper's and the Tel'tak's (null: that ship has none), its help. A pair: hovering, flying. '*' before: the show's, not in the game.
+const SHEET=[['Its size',0,[
+ ['Length','9.1 m','23.1 m','Sheets of the show say 15 m for the Tel\u2019tak: you settled ours at 23 m, so that one can walk in it.'],
+ ['Width','3.6 m, its pods in','15.2 m'],['Height','2.9 m','9.6 m landed, 11.2 m flying'],['Mass','10 t','120 t']]],
+['How fast',1,[
+ ['Ahead',['12 m/s','500 m/s'],['10 m/s','400 m/s'],'Near the ground.'],
+ ['Higher up',['up to 6 times, from 107 m','541 m/s at 1 km, 1,541 at 10 km'],['up to 6 times, from 112 m','433 m/s at 1 km, 1,232 at 10 km'],'What the height over the ground adds.'],
+ ['Back',['4 m/s','none'],['3.2 m/s','none']],['Up',['3 m/s','15 m/s'],['2.5 m/s','10 m/s']],['Down',['2 m/s','15 m/s'],['1.8 m/s','10 m/s']],['Aside',['3 m/s','15 m/s'],['2.5 m/s','10 m/s']],
+ ['Least speed',['none','30 m/s'],['none','none']]]],
+['In space',0,[['At the most','2,000 times light','1,600 times light','Far from every star and world; less near one.']]],
+['How it speeds up',0,ACCEL],
+['How fast it turns',1,[['To a side',['30 \u00b0/s','60 \u00b0/s'],['17 \u00b0/s','30 \u00b0/s'],'The faster it flies, the less, down to half.'],['Nose up, down',['20 \u00b0/s','45 \u00b0/s'],['11 \u00b0/s','24 \u00b0/s']],['Rolls',['40 \u00b0/s','90 \u00b0/s'],['18 \u00b0/s','42 \u00b0/s']]]],
+['What it has',0,[
+ ['Engines','Two drive pods','Sublight engines'],['Hyperdrive',null,'*Goa\u2019uld, between the stars'],['Power',null,'*Naquadah generator'],['Shields',null,'*Goa\u2019uld shields'],['Sensors','*Life signs','*Goa\u2019uld sensors'],
+ ['Hides by','*Cloaking device','*Cloaking device'],['Weapons','*Six drones','*None; staff cannons once added'],['Other','*Dials the gate from its seat','*Transport rings, escape pods, self-destruct','The Tel\u2019tak\u2019s pods and the rings\u2019 plate are in its rooms, to look at only.']]],
+['Aboard',0,[
+ ['Crew','Pilot, co-pilot','Pilot, co-pilot'],['Seats','10','2'],['Passengers',null,'*25 at the most'],['Cargo',null,'*35 t'],
+ ['Rooms','Cockpit 10.9 m\u00b3, aft cabin 9.9 m\u00b3','Cockpit and pod room 100 m\u00b3, hold 66 m\u00b3','The air each holds.']]],
+['How long it takes',0,[['Pods out','2.4 s',null],['Wings out',null,'4.7 s'],['Landing gear',null,'2.6 s'],['Hatch',null,'3.6 s'],['Power up','1.5 s','2.6 s']]]]
+function specs(p){for(const [head,two,list] of SHEET){p.append(el('h2','',head))
+ if(two){const h=el('div','spec heads');h.append(el('div'),el('div','','hovering'),el('div','','flying'));p.append(h)}
+ for(const r of list){const v=r[1+ship];if(v===null)continue;const d=el('div','spec'+(two?'':' one'));d.append(el('span','',r[0]))
+  for(const x of two?v:[v])d.append(el('div',x[0]==='*'?'show':'',x.replace(/^\*/,'')))
+  if(r[3]){const q=el('div','q','?');q.dataset.t=r[3];d.append(q)}p.append(d)}}}
+const SHIPS=['The puddle jumper','The Tel\u2019tak'],PAGES=['Specs','Sound','Flight','Seats and eye','From outside']
+const HEAR={inside:['At rest','Hovering','Full speed','Pushed','Eased','Powers up','Powers down'],outside:['At rest','Hovering','Full speed','Pushed','Eased','Powers up','Powers down','Flies by','Faster than sound']}
+let ship=1,page=0,where='inside',heard=null;const hand={}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+const pick=(name,all,at,does)=>{const d=el('div','pick');d.append(el('label','',name));const s=el('select');all.forEach((a,i)=>{const o=el('option','',a);o.selected=i===at;s.append(o)});s.onchange=()=>does(s.selectedIndex);d.append(s);return d}
+function rows(p,groups,saves){
+ for(const [head,list] of groups){const mine=list.filter(r=>r[5+ship]!==null);if(!mine.length)continue;p.append(el('h2','',head))
+  for(const r of mine){const [name,a,b,step,say,,,help,settled]=r,own=r[5+ship],key=[ship,page,head,name].join(),d=el('div','row')
+   const i=el('input');Object.assign(i,{type:'range',min:a,max:b,step});i.value=hand[key]??own
+   const v=el('div','v'),k=el('button','back','\u21ba');k.title='Back to its own: '+say(own)
+   const q=el('div','q','?');q.dataset.t=help+(settled?' You settled this one: '+say(own)+'.':'')
+   const tell=()=>{const n=+i.value;v.textContent=say(n);i.style.setProperty('--p',(n-a)/(b-a)*100+'%');const m=n!==own;d.classList.toggle('mine',m);if(m)hand[key]=n;else delete hand[key];saved()}
+   i.oninput=tell;k.onclick=()=>{i.value=own;tell()};d.append(el('label','',name),i,v,k,q);p.append(d);d.tell=tell}}
+ const s=el('button','saved');s.id='saved';s.dataset.t=saves;s.onclick=()=>{s.className='saved';s.textContent='Saved: '+saves};p.append(s)
+ p.querySelectorAll('.row').forEach(d=>d.tell())}
+function saved(){const s=document.getElementById('saved');if(!s)return;const n=Object.keys(hand).filter(k=>k.startsWith([ship,page].join()+',')).length
+ s.className='saved'+(n?' diff':'');s.textContent=n?`Save ${s.dataset.t} (${n} moved)`:'Saved'}
+const facts=(p,list)=>list.forEach(([a,b])=>{const d=el('div','fact');d.append(el('span','',a),el('div','',b));p.append(d)})
+function draw(){const p=document.getElementById('panel');p.textContent=''
+ p.append(el('h2','','The ship'),pick('Ship',SHIPS,ship,i=>{ship=i;heard=null;draw()}),pick('Page',PAGES,page,i=>{page=i;draw()}))
+ const whose=ship?'the Tel\u2019tak\u2019s ':'the jumper\u2019s '
+ if(page===1){p.append(el('h2','','Hear it'),pick('From',['Inside','Outside'],where==='inside'?0:1,i=>{where=i?'outside':'inside';heard=null;draw()}))
+  const k=el('div','keys');HEAR[where].forEach(h=>{const b=el('button',h===heard?'on':'',h);b.onclick=()=>{heard=heard===h?null:h;draw()};k.append(b)});p.append(k)
+  rows(p,SOUND.filter(g=>g[0]!==(where==='inside'?'From outside':'From inside')),whose+'sound')}
+ if(page===2){const k=el('div','keys'),b=el('button','','Try it in the World\u2019s view');k.append(b);rows(p,FLIGHT,whose+'flight');p.insertBefore(k,p.children[3])}
+ if(page===0)specs(p)
+ if(page===3){p.append(el('h2','','Its seats'));facts(p,ship?[['Pilot','to starboard'],['Co-pilot','to port'],['The pilot\u2019s eye','as you settled it']]:[['Pilot','to port'],['Co-pilot','to starboard']]);const k=el('div','keys');k.append(el('button','','See from the pilot\u2019s eye'));p.append(k)}
+ if(page===4)rows(p,OUTSIDE,whose+'outside view')
+ const pic=document.getElementById('pic');pic.src='pictures/'+(ship?['teltak-side','teltak-aslant','teltak-aslant','teltak-side','teltak-aslant'][page]:page===0?'jumper-side':'jumper-aslant')+'.jpg'
+ over();fship.textContent=SHIPS[ship];fpage.textContent=PAGES[page];fheard.textContent=heard?heard+', from '+where:'nothing'}
+// What a page is about, drawn over the Tel'tak's side as its file has it: m along its nose and over its model's foot, laid on the picture (20.4 px a metre).
+const at=(z,y)=>[268.5-20.4*z,295.5-20.4*(y-5.104)]
+// Its length under it and its height behind it, between the picture's own ends of it, px.
+const sized=([l,r],[t,b],long,tall)=>`<path d="M${l} ${b+26}H${r}M${l} ${b+20}v12M${r} ${b+20}v12M${r+14} ${t}V${b}M${r+8} ${t}h12M${r+8} ${b}h12" stroke="#7fe9ff" fill="none"/><text x="${(l+r)/2}" y="${b+44}" text-anchor="middle">${long}</text><text x="${r+20}" y="${t-8}" text-anchor="end">${tall}</text>`
+function over(){const o=document.getElementById('over');let h=ship||page?'':sized([30,506],[218,376],'9.1 m','2.9 m');if(ship){
+ const mark=(z,y,c,name,dx=8,dy=-7)=>{const [a,b]=at(z,y);h+=`<circle cx="${a}" cy="${b}" r="4" fill="${c}"/><text x="${a+dx}" y="${b+dy}">${name}</text>`}
+ if(page===0)h+=sized([30,503],[175,428],'23.1 m','11.2 m, flying')
+ if(page===3){mark(8.98,3.59,'#ffb02e','the pilot\u2019s eye',-20,-44);const [a,b]=at(8.98,3.59);h+=`<path d="M${a} ${b-6}V${b-40}" stroke="#ffb02e"/><path d="M${a} ${b}L${a-75} ${b-16}M${a} ${b}L${a-75} ${b+14}" stroke="#ffb02e" stroke-dasharray="4 3"/>`;mark(9.06,2.75,'#7fe9ff','the two seats',-10,40);const [c,d]=at(9.06,2.75);h+=`<path d="M${c} ${d+6}V${d+30}" stroke="#7fe9ff"/>`}}
+ o.innerHTML=h}
+draw()
+</script></body></html>

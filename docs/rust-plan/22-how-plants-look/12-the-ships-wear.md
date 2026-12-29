@@ -1,0 +1,96 @@
+# The ships' wear: each bears the marks of where it stood
+
+The owner, 2026-12-29: "Do you think you can apply the same kind of weather as you did on the gate (minus the creeping plants) to the jumper and the new tel'tak? the idea is to have them
+look like they stayed in their environment for long, and to carry is per ship (they're now individual entities). So a sand gate biome would get sand worn ships, icy ones iced ships, jungle one
+with moss marks etc. Each of the types would eventually clear over time (max 1h, depending on the effect (for ex ice should melt faster etc)). It would be independently tied to the ships so if
+I cross the gate with a sand worn jumper to an ice planet, I end up having an ice jumper and sand worn one. Eventually I'd like these effect to slowly build up on the ships too, see it as
+wear & tear, so ships carry marks of their time you know?"
+
+The same day, having seen it: "Improve what you've done first, they don't looks as good as they could (for ex moss is too even spread, we shouldn't see patterns etc). And extend the maximum time to
+12 hours (moss takes too little time to build up). Also, glass should have SOME of the effect, not strong enough to bother the player but visible enough to see what the ship has been through
+(maybe on the rim and edges of the windshields, with some little marks in the middle, but not bothering or big enough to obstruct your view). And yes start on marks that never fully go."
+
+## What a ship bears
+
+The five things [the gate bears](10-the-gate-s-wear.md), by the same rules, so that a ship looks as the gate it stands by: a green film, moss, dust or sand, rime, snow.
+No plant climbs it. Its lamps, its nozzles and its inside stay clean, the windshield's signs stay to be read; its glass takes a little, below.
+
+- **A ship nobody has moved** has stood there for long: all its place lays is on it, from the first time it is seen.
+- **One that comes to another place** keeps what it bears, which goes in its own time, while the new place lays its own over it. So the one flown from a sand sea stands sandy beside the ice
+  world's own iced one, and is iced too a while later.
+- **It is each ship's own**, by its ID, kept in the file of the ships from one run to the next. The time the game was shut counts, where it was left.
+
+## How it is painted
+
+`draw/shaders/wear.wgsl`, one paint for the ships and the gate since 2026-12-29 (the owner: "This needs to be the case for the gate and DHD too"); how a ship takes it, `ship_worn.wgsl`:
+
+- **No patterns.** Seven sizes of one noise, 3 m to 3 mm, each pushed out of place by the slope of the one before, and rough here where it is smooth there: no size of blot comes back over the hull.
+- **Things lie where they would**: moss in the seams and what is shut in, on ledges, low down and on one side, each ship its own side, in colonies with ragged edges, young and pale at their
+  rim, thick and dark within, a stain round them and under them; much of the hull has none. Sand low down, in the seams, on what is flat, and in a few streaks under what holds it. Snow on what
+  is flat, swept off some of it, a sprinkling past its edge. Rime thickest on the side the wind came from.
+
+## On the glass
+
+The owner, 2026-12-29: "The marks on the windshield should also be visible from inside the ship too". Looked at from the pilots' seats of both ships, in a jungle and on an ice sheet. The Model Viewer lays its plain backdrop over what is seen through the
+glass, its marks too: from the seats they are judged in the game. The panes are thick since that day (3D design: "it shows the jumper's windshield lacks thickness"), seen
+from the seats out to their own rim, so nothing is taken off for a frame any more.
+
+`draw/shaders/ship_glass.wgsl`, both windshields, seen from outside and from the seats: a thin veil of dirt over all of the glass, thicker here than there, washed down in tracks by the rain, with specks;
+more along the rim, in some stretches of it; moss in colonies, most by the rim, a tuft here and there further in. The veil never covers more than some 36 hundredths away from the rim. Snow heaps at the foot, frost grows in from the rim.
+
+The owner, the same day, of the first one (a crust at the rim, hardly anything within): "the moss from the cockpit doesn't look right, too simple, and only on the rim very strongly / The whole windshield needs
+some faint layer of dirt accumulation/moss etc, like the rest of the ship does, just make sure it doesn't fully obstruct the view (some little dirt is fine, like a real windshield would)"; and "Make it
+reflect properly to light too, a scratch should be visible under specific light". So: dirt lights up before the sun, moss lets light through where it is thin; a scratch, on the glass or on the hull, sends
+the sun to the eye only square to itself (`catches_`): in arcs round the sun when one looks towards it, next to nothing elsewhere.
+
+And: "make sure the outside wear/dirt matches from inside too". Each mark was at the same place and covered as much from both sides, but sand by a low sun shone from the seat and moss was near black: from
+within all of it now has nearly the light it has outside (`glassMarks_`).
+
+And of the jumper's outline: "make sure it correctly follows the outlines of the windshields, on the jumper some parts are ignored". Its rim was a box with round corners, up to a hand off at the steps of its
+foot and head; it is now the opening's own lines (`jumperIn_`), each corner of the glass within 12 mm of them by the test (`forms/tests/glass.rs`).
+
+## How fast, in real time
+
+From none to all, and from all to none where nothing hastens it: the constants of `world/src/moment/ship_worn.rs`, to be changed there. Twelve hours at the most (the owner, 2026-12-29; one hour at first).
+
+| | Laid in | Gone in | Sooner |
+|---|---|---|---|
+| Snow | 45 min | 4 h | over 0 °C it melts: some 8 minutes at 20 °C; blown off as it flies |
+| Rime | 1 h | 3 h | the same: 6 minutes at 20 °C |
+| Dust, sand | 3 h, ten times as fast in a dust storm | 6 h | rain washes it off, twelve times as fast; the wind of its flight, up to seven; a minute in water |
+| A green film | 6 h | 9 h | |
+| Moss | 12 h | 12 h | |
+
+## What was seen
+
+- In the game: deserts 18 and 24, the jungle 3000, snow on 3015, 153 and 3374. A jumper of world 24 put beside world 3374's own (its line in `ships.txt`), sandy as it came, half under snow and
+  rime after three minutes, none of its sand left after an hour (`worn 3`, `worn 60`). The test flies one through the gate: `desk/tests/ships.rs`.
+- The Tel'tak shows less sand than the jumper: its slopes are steep and it mirrors the sky.
+- **What it costs**, alone, 2560 x 1440, the ships from close by, with their marks and without, twice: the Tel'tak 0.3 to 0.45 ms a frame, the jumper 0.2 and less.
+  The uneven paint against the first (SW1b, that day, twice, worlds 3000 and 3374, both ships from close by and the gate from 5 m): 0.1 to 0.3 ms more in the jungle, none on the ice, where the gate is
+  0.2 ms quicker; what others had merged meanwhile is in it.
+  The glass made anew, from the jumper's seat (twice, alone, both worlds, 2560 x 1440): what is drawn through and over the picture 0.93 ms in place of 0.72, some 0.2 ms more; the whole frame the same, 100 to
+  106 frames a second. From outside, both ships and the gate close by: none on the ice, 0 to 0.5 ms more in the jungle, uneven from one run to the other.
+- Not seen: marks washed off by rain or in water, blown off in flight, a dust storm (their rules are tested: `ship_worn.rs`); the browser's version.
+
+## The marks for good (SW2)
+
+The owner, 2026-12-29: "Eventually I'd like these effect to slowly build up on the ships too, see it as wear & tear, so ships carry marks of their time you know?", then "yes start on marks that never fully go".
+Four, each 0 to 1, each slower the more there is (`world/src/moment/ship_aged.rs`); two thirds of what is left comes in:
+
+| | How it looks | What makes it |
+|---|---|---|
+| Faded | paler and greyer where the day falls on it | 80 hours of flight, or 60 days standing |
+| Rubbed | bare metal along stretches of its plates' edges, chips by them | 40 hours of flight, 10 with sand on it, 4 in a dust storm; 30 days standing in sand |
+| Stained | brown in the seams, down from them, at its foot | 30 days green, 10 days of hard rain |
+| Scratched | thin straight scratches low down and on its nose; hairlines and pits on its glass | what it strikes at over 3 m/s, a third of what is left at the most each time |
+
+Each ship begins with a few of its own. No scorch from heat: a jumper does not glow (the owner's word, `sim/src/felt.rs`). In the Model Viewer: "Its age".
+
+## The steps
+
+| Step | What | Done when | How it stands |
+|---|---|---|---|
+| SW1 | The marks on both ships, by their place; each ship its own, kept; laid and gone in time; a pick in the Model Viewer, an order for a driven copy (`worn 20`: twenty minutes on) | looked at in sand, ice, a wood and a jungle; one flown from sand to ice seen beside that world's own; timed | Done 2026-12-29 |
+| SW1b | A better look with no patterns, up to 12 hours, a little on the glass (the owner, 2026-12-29) | both ships looked at in the Model Viewer by each kind of place, and from the seats | Done and timed 2026-12-29 |
+| SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Done and timed 2026-12-29, the glass made anew with it |

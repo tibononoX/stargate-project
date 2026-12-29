@@ -94,13 +94,42 @@ pub fn fact(ui: &mut Ui, name: &str, value: &str, colour: egui::Color32) {
 /// The same, short, its "?" at the row's end.
 pub fn fact_helped(ui: &mut Ui, name: &str, (value, colour): (&str, egui::Color32), help: &str) {
     row(ui, name, true, |ui| {
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+        ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
             look::help(ui, help);
-            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+            // (As low in its row as `fact`'s.)
+            ui.with_layout(Layout::top_down(Align::Min), |ui| {
                 ui.add_space(0.2 * look::UNIT);
                 ui.add(egui::Label::new(RichText::new(value).font(look::strong(0.95)).color(colour)).truncate());
             });
         });
+    });
+}
+
+/// Two figures of one thing in a row, side by side, under what `heads` calls them; its "?" at the row's end, if it has one.
+pub fn pair(ui: &mut Ui, name: &str, two: [&str; 2], help: &str) {
+    row(ui, name, true, |ui| {
+        two_of(ui, two, (look::strong(0.95), look::TEXT), help);
+    });
+}
+/// What the two of the rows under it are.
+pub fn heads(ui: &mut Ui, two: [&str; 2]) {
+    row(ui, "", true, |ui| two_of(ui, two, (look::read(0.8), look::SECOND), ""));
+}
+fn two_of(ui: &mut Ui, two: [&str; 2], (font, colour): (egui::FontId, egui::Color32), help: &str) {
+    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+        if help.is_empty() {
+            ui.add_space(1.6 * look::UNIT);
+        } else {
+            look::help(ui, help);
+        }
+        let wide = 0.5 * (ui.available_width() - ui.spacing().item_spacing.x);
+        for words in two.into_iter().rev() {
+            ui.allocate_ui_with_layout(vec2(wide, 0.0), Layout::top_down(Align::Min), |ui| {
+                ui.set_width(wide);
+                ui.add_space(0.2 * look::UNIT);
+                ui.add(egui::Label::new(RichText::new(words).font(font.clone()).color(colour)).wrap());
+            });
+        }
     });
 }
 

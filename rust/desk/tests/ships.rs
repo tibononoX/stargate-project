@@ -31,6 +31,7 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     f.settled(&card, &pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
     assert_eq!(ids(&f), ["3000-jumper-1", "3000-teltak-1"]);
+    let flown = sandy(&mut f);
     f.sit();
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&Asked { does: ENGINE, ..sat });
@@ -86,6 +87,7 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     want.sort();
     assert_eq!(ids(&f), want);
     assert_eq!(f.ship.as_ref().unwrap().id, ShipId::own(3000, Craft::Jumper), "the one flown is the one at hand");
+    sandy_still(&f, flown, ShipId::own(there, Craft::Jumper));
     let rest = f.ship.as_ref().unwrap().flying.ship.at;
     println!("it rests at {rest:?}");
     // (Out of its seat, its engine off: it stands there.)
@@ -117,6 +119,21 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     begun_again((&card, &pool), (&mut f, &mut scene), &from);
 }
 
+/// The jumper of world 3000 as if it had stood in sand for long: what it bears is to cross the gate with it.
+fn sandy(f: &mut Flown) -> ShipId {
+    let (flown, sand) = (ShipId::own(3000, Craft::Jumper), world::moment::ship_worn::SHOWN[1].1);
+    (0..120).for_each(|_| f.step(&Asked { walks: true, ..Asked::default() }));
+    assert!(f.fleet.worn(flown).is_some_and(|b| b.lain != sand), "what its own place lays on it");
+    f.fleet.wears(flown, desk::ships_worn::Bears { lain: sand, aged: world::moment::ship_aged::AGES[2].1, seen: desk::clocked::now_ms() });
+    flown
+}
+fn sandy_still(f: &Flown, flown: ShipId, other: ShipId) {
+    let [its, theirs] = [flown, other].map(|id| f.fleet.worn(id).unwrap().lain);
+    println!("the one flown bears {its:?}, the one there {theirs:?}");
+    assert!(its.dusty > 0.5 && its.dusty > theirs.dusty + 0.2, "sandy still, beside one that is not");
+    let [old, new] = [flown, other].map(|id| f.fleet.worn(id).unwrap().aged);
+    assert!(old.rubbed >= 0.7 && old.scratched >= 0.7 && new.rubbed < 0.5, "its own marks for good went with it");
+}
 /// Respawn: far from where the run began, and there.
 fn begun_again((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut draw::scene::Scene), from: &From) {
     // Respawn: the game begun again, on the world it began on, at its hour, on foot, every ship back by its gate, that one too.

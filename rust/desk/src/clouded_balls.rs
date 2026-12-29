@@ -6,7 +6,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use draw::clouds::shapes;
 use rules::light::reflects;
 use world::weather::systems::{Lows, Made, Systems, Systems_, over};
-use world::weather::{Hours, Table};
+use world::weather::{Grounds, Hours, Table};
 use world::worlds::Placed;
 
 /// How many points a face its weather is asked at, whatever its picture has.
@@ -21,7 +21,6 @@ struct Under {
     numbers: world::given::World_,
     table: Table,
     made: Made,
-    wet: f32,
     km: f64,
     begins: [f64; 3],
     ground: Vec<u8>,
@@ -70,12 +69,12 @@ fn byte(light: f64) -> u8 {
 impl Under {
     fn of(p: &Placed, ground: Vec<u8>, side: usize, shapes: Arc<Vec<u8>>) -> Under {
         let begins = crate::clouded::begins(p.mapped.facts.seed).map(f64::from);
-        Under { numbers: p.numbers, table: p.mapped.plan.weather.clone(), made: p.weather(), wet: crate::clouded::wet(p) as f32, km: p.mapped.map.radius_km, begins, ground, side, shapes }
+        Under { numbers: p.numbers, table: p.mapped.plan.weather.clone(), made: p.weather(), km: p.mapped.map.radius_km, begins, ground, side, shapes }
     }
     /// How much of a point is covered, how bright its clouds: its weather there.
-    fn asked(&self, told: &Systems_, d: [f64; 3]) -> [f32; 2] {
-        let o = over(&self.numbers, told, d, self.table.land_at(d));
-        let [low, middle, high, tower] = [o.low, o.middle, o.high, o.tower].map(|c| self.wet * c);
+    fn asked(&self, told: &Systems_, grounds: &Grounds, d: [f64; 3]) -> [f32; 2] {
+        let o = over(&self.numbers, told, d, &grounds.at(d));
+        let [low, middle, high, tower] = [o.low, o.middle, o.high, o.tower];
         let bare = (1.0 - 0.8 * low) * (1.0 - 0.92 * middle) * (1.0 - 0.35 * high) * (1.0 - 0.97 * tower);
         [1.0 - bare, 0.6 + 0.2 * middle.max(tower)]
     }
@@ -83,9 +82,10 @@ impl Under {
     fn at(&self, hours: f64) -> Vec<u8> {
         let (mut room, mut all, mut told) = (Lows::new(), Systems::new(), Box::new(<Systems_ as base::bytemuck::Zeroable>::zeroed()));
         self.made.at(&self.table, hours, &mut room, &mut all);
-        all.give(&self.made.tracks, &mut told);
+        all.give(&self.made, &mut told);
+        let grounds = Grounds::new(&self.table, self.made.tracks.clock.season_at(hours));
         let mid = |i: usize, n: usize| (2 * i + 1) as f64 / n as f64 - 1.0;
-        let covers: Vec<[f32; 2]> = (0..6 * ASKED * ASKED).map(|k| self.asked(&told, way(k / (ASKED * ASKED), mid(k % ASKED, ASKED), mid(k / ASKED % ASKED, ASKED)))).collect();
+        let covers: Vec<[f32; 2]> = (0..6 * ASKED * ASKED).map(|k| self.asked(&told, &grounds, way(k / (ASKED * ASKED), mid(k % ASKED, ASKED), mid(k / ASKED % ASKED, ASKED)))).collect();
         let (side, light): (usize, [f64; 256]) = (self.side, core::array::from_fn(|c| reflects(c as f64 / 255.0)));
         let mut out = self.ground.clone();
         for (k, px) in out.chunks_exact_mut(4).enumerate() {
@@ -189,7 +189,7 @@ impl Picture {
 impl crate::afar::Afar {
     /// The clouds a world's ball is to have: none with the weather's switch off, or where its air holds none.
     pub(crate) fn cloudy_of(&self, place: &Arc<Placed>) -> Option<Cloudy> {
-        let any = self.clouds.is_some() && crate::clouded::wet(place) > 0.0;
+        let any = self.clouds.is_some() && crate::clouded::any(place);
         any.then(|| Cloudy { place: Some(place.clone()), under: None, making: None, hour: f64::NEG_INFINITY })
     }
 }

@@ -74,6 +74,8 @@ pub struct Orbit {
     /// ahead and to the right, as last put.
     pub middle: [f64; 2],
     pub off: [f64; 2],
+    /// The eye as it was last put: on its chart, its height m over the gate's ground; how far it is turned and looks down, radians.
+    eye: ([f64; 3], [f64; 2]),
     last: Instant,
 }
 
@@ -93,6 +95,7 @@ impl Orbit {
             ahead: asked.far,
             middle: asked.at,
             off: [0.0; 2],
+            eye: ([0.0; 3], [0.0; 2]),
             last: Instant::now(),
         }
     }
@@ -192,6 +195,16 @@ impl Orbit {
         (self.turning, self.panning) = (false, false);
     }
 
+    /// A place near by on its chart, its height m over the gate's ground, as the eye last put sees it: to the right and up, over how far ahead it is
+    /// (none: behind it).
+    pub fn seen(&self, at: [f64; 3]) -> Option<[f64; 2]> {
+        let (from, [round, lift]) = self.eye;
+        let ((s, c), (ls, lc)) = (round.sin_cos(), lift.sin_cos());
+        let to = sub3(at, from);
+        let ahead = -dot3(to, [s * lc, ls, c * lc]);
+        (ahead > 0.05).then(|| [dot3(to, [c, 0.0, -s]) / ahead, dot3(to, [-s * ls, lc, -c * ls]) / ahead])
+    }
+
     /// The eye put where the orbit has it this frame: the keys held moved, what is asked followed, never under the ground.
     pub fn place(&mut self, flown: &mut desk::flown::Flown) {
         let dt = self.last.elapsed().as_secs_f64().min(0.1);
@@ -237,6 +250,7 @@ impl Orbit {
         let d = [self.middle[0] - n.at[0], self.middle[1] - n.at[1]];
         let (s, c) = n.round.sin_cos();
         self.off = [-s * d[0] - c * d[1], c * d[0] - s * d[1]];
+        self.eye = ([x, y, z], [n.round, pitch]);
         let eye = chart.way([x, z], radius);
         flown.at = At::on_chart(&chart, [x, z], y, toward(&flown.over.under.chart, eye, chart.way(n.at, radius)), pitch, radius);
     }

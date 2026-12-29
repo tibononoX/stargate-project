@@ -7,6 +7,9 @@ use world::worlds::Which;
 use super::goals::Goal;
 
 pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its number after it if there are several, or its row's before it (\"Seed ›\"); # a remark
+ One gone wrong: told, with a picture (wrong.png, wrong-2.png); what hung on it is left, and the list goes on at its next world, spot, go, be or respawn (or, in the
+ editor, wormhole, ground, sound), or at its close. The answer is short; every order's own is in answer.txt (or drive.mjs --whole)
+  stop at the first   from here on, one gone wrong ends the list (a list that is one long walk)
  by goal, in the game: each does all it takes and is done when its effect is there, or says why not
   sit \"the pilot's seat\"   the ramp lowered, the door opened if they are shut, gone aboard, sat down: from wherever one stands
   use \"the ramp\"    walked to if it is not in reach, looked at, F pressed, waited for; \"the door\", a seat, \"the DHD\" (its dome)
@@ -19,9 +22,10 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   wait \"the ramp\" down [10]   till it is so, by the names and the words here and the orders' answers use
  by hand
   key W             pressed and let go of; key W+Shift 3: held 3 s, together
-  hold W, release W  held till let go of (release: all of them)
+  hold W, release W  held till let go of (release: all of them); hold W 6: 6 s, as key W 6
   type \"3000\"       typed
-  turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught
+  turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught;
+                    turn 40: right alone. In a seat: the ship itself by its stick, in the air, its engine on; else one's head (at the controls, by free view)
   face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat, \"the sun\"
   mouse 300 -20 [1] the mouse moved so far right and down, as the device counts
   pad X+left:-1,0 1 a controller's button X down and its left stick pushed left (each right and down +, -1 to 1), 1 s, then let go; its buttons A, LB,
@@ -32,7 +36,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   wheel -3          turned, lines
   pick \"Page\" \"Cacti\"   one of a dropdown's: opened, then clicked
   set \"Height\" 2.5  a bar moved till its figure is that one (a length in m); set \"Height\" 40%: so far along it
-  wait 2            seconds, 60 at the most; wait settled [120]: till all is in round the eye; wait \"Saved\" [10]: till it is on the screen; wait no \"Saved\" [10]
+  wait 2            seconds, 60 at the most; wait settled [120]: till all is in round the eye, or so long: then on, and the
+                    pictures say what is not in (wait settled or stop: it goes wrong); wait \"Saved\" [10]: till it is on the screen; wait no \"Saved\" [10]
   here [all]        where one is, what stands round one, what F would do; all: the frames' figures, the clock and the like too
   screen [all | \"words\"]  the same, then the screen as text, its controls and its words (all: the compass's too); or its lines with those words alone
   shot a.png [view] the window's picture, or the view's alone, written in the folder the orders come from
@@ -41,12 +46,14 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
   respawn           the game begun again, as by the pause menu's Respawn: its first world, every ship back by its gate
   go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying; sat at a jumper's controls, the jumper there with one
-  near 3            out in space, so many of its sun's radii from that sun's middle, on the side of the world one is on, in the jumper if one sits in it; then face \"the sun\"
+  near 3            out in space, so many of its sun's radii from that sun's middle, on the side of the world one is on, in the jumper if one sits in it; then face \"the sun\". The worlds'
+                    clock is held; near 3 1: the same a second of play later, to see what moves on that sun
   spot \"3000 5.082912N 29.937443E 1.7m h94.2 d12.0 t29561280 foot c47\"   where the developer's panel says a recorded run was: its world opened,
-                    the eye put there, turned so, at that moment, on foot or flying; a figure read wrong is told
+                    the eye put there (up from a seat first), turned so, at that moment, on foot or flying; a figure read wrong is told
   be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from
                     wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal)
   hour 14.5         the hour where one is
+  worn 20           what each ship here bears of where it stands (sand, moss, snow), so many minutes on; worn: told alone
   weather off       without its clouds seen from high up (the weather as far as it is built); on: with them, as by itself
   flare 2 [1]       a flare on the sun, that adds so many times its light at its height, so many minutes of life from now (one is a second); 0: none
   state page.json   the editor's: its tabs, its pages and its windows as that file keeps them
@@ -66,6 +73,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     the gate's water at noon, in low sun and at midnight, the tunnel's once; its other words as wormhole's; then all as it was
   sound             in the game: what is heard now, each sound's loudness and where it is (the first time: it is heard from then on, by no device)
   sounds trip.wav   in the game: all that was heard since the last time, written, and how loud it was
+  help              these lines
   stay 10           kept open so many minutes with no order (else it closes by itself after 3), 30 at the most
   close             the program closed: heard at once if it is sent alone, whatever is in hand; the last of a list, done even if one before it goes wrong";
 
@@ -91,7 +99,8 @@ pub enum To {
 #[derive(Clone, Debug, PartialEq)]
 pub enum For {
     Seconds(f64),
-    Settled,
+    /// All in round the eye; `true`: wrong if it is not by then.
+    Settled(bool),
     Words(String),
     NoWords(String),
     /// A state by its name: how it is.
@@ -139,12 +148,14 @@ pub enum Order {
     /// Latitude, longitude, degrees; how high, m.
     Go([f64; 2], f64),
     /// How far from the sun's middle, in its radii.
-    Near(f64),
+    /// So many of its sun's radii from it, the worlds' clock held; so many seconds of play later than it was, first.
+    Near(f64, f64),
     /// The eye put at a spot read off a picture of the developer's panel.
     Spot(crate::spot::Spot),
     /// Put at once in a seat, or before the gate.
     Be(String),
     Hour(f64),
+    Worn(f64),
     /// How much a flare made on the sun adds at its height, its light = 1; how many minutes of life till then.
     Flare(f64, f64),
     /// The weather's switch.
@@ -163,7 +174,26 @@ pub enum Order {
     Wormholes(Vec<String>, PathBuf),
     /// How long it is kept open with no order, s.
     Stay(f64),
+    /// From here on, the list stops at the first that goes wrong.
+    Stops,
+    Help,
     Close,
+}
+impl Order {
+    /// Whether it needs nothing of what was done before it, so that a list goes on there after one gone wrong. `lost`: on another world than was meant, it says which world.
+    pub fn begins_anew(&self, lost: bool) -> bool {
+        match self {
+            Order::World(_) | Order::Spot(_) | Order::Respawn => true,
+            Order::Go(..) | Order::Be(_) | Order::Near(..) => !lost,
+            Order::Sound(words) | Order::Sounds(words, _) | Order::Wormhole(words) => !words.is_empty(),
+            Order::Ground(_) | Order::Grounds(..) | Order::Wormholes(..) | Order::State(_) => true,
+            _ => false,
+        }
+    }
+    /// Whether one is on another world after it.
+    pub fn moves_world(&self) -> bool {
+        matches!(self, Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Goal(Goal::Through))
+    }
 }
 
 /// Seconds waited for by their number, at the most: one of 300, meant as frames, left the game standing still on its owner's screen (2026-12-25).
@@ -251,9 +281,15 @@ impl Words {
             }
             return Some(Place::Named(name, nth));
         }
-        let at = self.all.peek().filter(|w| !w.1).and_then(|w| pair(&w.0))?;
-        self.all.next();
-        Some(Place::At(at))
+        self.pair().map(Place::At)
+    }
+    /// "812,300", or "812 300".
+    fn pair(&mut self) -> Option<[f64; 2]> {
+        if let Some(at) = self.all.peek().filter(|w| !w.1).and_then(|w| pair(&w.0)) {
+            self.all.next();
+            return Some(at);
+        }
+        Some([self.number()?, self.number()?])
     }
     fn keys(&mut self) -> Result<Vec<KeyCode>, String> {
         let named = self.text("which key")?;
@@ -286,6 +322,32 @@ fn few(s: f64) -> Result<f64, String> {
     if s > RESTS { Err(format!("{s} seconds of nothing, {RESTS} at the most: wait for what you need (settled, \"words\", \"the ramp\" down)")) } else { Ok(s) }
 }
 
+/// What `wait` waits for, and how long at the most.
+fn waited(w: &mut Words) -> Result<Order, String> {
+    Ok(match w.number() {
+        Some(s) => Order::Wait(For::Seconds(few(s)?), s),
+        None if w.word("settled") => {
+            let most = w.number().unwrap_or(SETTLES);
+            let stops = w.word("or");
+            if stops && !w.word("stop") {
+                return Err("or what? (wait settled or stop)".into());
+            }
+            Order::Wait(For::Settled(stops), most)
+        }
+        None => {
+            let no = w.word("no");
+            let words = w.quoted().ok_or("for what? (seconds, settled, \"words\", no \"words\", \"the ramp\" down)")?;
+            let how = w.all.next_if(|x| !no && x.0.parse::<f64>().is_err()).map(|x| x.0);
+            let what = match how {
+                Some(how) => For::Is(words, how),
+                None if no => For::NoWords(words),
+                None => For::Words(words),
+            };
+            Order::Wait(what, w.number().unwrap_or(COMES))
+        }
+    })
+}
+
 /// A line read; none: nothing on it.
 pub fn read(line: &str) -> Result<Option<Order>, String> {
     let mut words = cut(line)?.into_iter();
@@ -302,10 +364,13 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "dial" => Order::Goal(Goal::Dial(w.text("which world")?)),
         "through" => Order::Goal(Goal::Through),
         "be" => Order::Be(w.text("where")?),
-        "hold" => Order::Hold(w.keys()?),
+        "hold" => {
+            let keys = w.keys()?;
+            w.number().map_or(Order::Hold(keys.clone()), |s| Order::Key(keys, Some(s)))
+        }
         "release" => Order::Release(if w.all.peek().is_some() { w.keys()? } else { Vec::new() }),
         "type" => Order::Type(w.text("what")?),
-        "turn" => Order::Turn([w.needed("how far right")?, w.needed("how far up")?], w.number().unwrap_or(0.5)),
+        "turn" => Order::Turn([w.needed("how far right")?, w.number().unwrap_or(0.0)], w.number().unwrap_or(0.5)),
         "face" => Order::Face(w.text("what")?, w.number().unwrap_or(0.5)),
         "mouse" => Order::Mouse([w.needed("how far right")?, w.needed("how far down")?], w.number().unwrap_or(0.2)),
         "pad" => {
@@ -328,21 +393,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             (bar, _) => Order::Set(bar, w.to().ok_or("to what? (2.5, or 40%)")?),
         },
         "frames" => Order::Frames(w.number().unwrap_or(5.0)),
-        "wait" => match w.number() {
-            Some(s) => Order::Wait(For::Seconds(few(s)?), s),
-            None if w.word("settled") => Order::Wait(For::Settled, w.number().unwrap_or(SETTLES)),
-            None => {
-                let no = w.word("no");
-                let words = w.quoted().ok_or("for what? (seconds, settled, \"words\", no \"words\", \"the ramp\" down)")?;
-                let how = w.all.next_if(|x| !no && x.0.parse::<f64>().is_err()).map(|x| x.0);
-                let what = match how {
-                    Some(how) => For::Is(words, how),
-                    None if no => For::NoWords(words),
-                    None => For::Words(words),
-                };
-                Order::Wait(what, w.number().unwrap_or(COMES))
-            }
-        },
+        "wait" => waited(&mut w)?,
         "screen" => Order::Screen(w.word("all"), w.quoted()),
         "here" => Order::Here(w.word("all")),
         "sheet" => Order::Sheet(w.text("into which file")?.into()),
@@ -354,11 +405,12 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "respawn" => Order::Respawn,
         "spot" => Order::Spot(crate::spot::Spot::read(&w.rest().join(" "))?),
         "go" => {
-            let named = w.text("where")?;
-            Order::Go(pair(&named).ok_or(format!("{named}: a latitude and a longitude, degrees: 25.871,41.296"))?, w.number().unwrap_or(60.0))
+            let named = w.all.peek().map_or(String::new(), |w| w.0.clone());
+            Order::Go(w.pair().ok_or(format!("{named}: a latitude and a longitude, degrees: 25.871,41.296"))?, w.number().unwrap_or(60.0))
         }
-        "near" => Order::Near(w.needed("how many of the sun's radii")?.max(1e-6)),
+        "near" => Order::Near(w.needed("how many of the sun's radii")?.max(1e-6), w.number().unwrap_or(0.0)),
         "hour" => Order::Hour(w.needed("which hour")?),
+        "worn" => Order::Worn(w.number().unwrap_or(0.0)),
         "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
         "weather" => Order::Weather(w.on()?),
         "state" => Order::State(w.text("which file")?.into()),
@@ -378,6 +430,9 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             Order::Sounds(w.rest(), to.into())
         }
         "stay" => Order::Stay(60.0 * w.needed("how many minutes").and_then(|m| if m > STAYS { Err(format!("{m} minutes: {STAYS} at the most")) } else { Ok(m) })?),
+        "stop" if w.rest().join(" ") == "at the first" => Order::Stops,
+        "stop" => return Err("stop at the first?".into()),
+        "help" => Order::Help,
         "close" => Order::Close,
         _ => return Err(format!("no order \"{first}\"")),
     };
@@ -508,16 +563,20 @@ mod tests {
             ("key W", Order::Key(vec![KeyCode::KeyW], None)),
             ("key W+Shift 3", Order::Key(vec![KeyCode::KeyW, KeyCode::ShiftLeft], Some(3.0))),
             ("hold KeyD+Space", Order::Hold(vec![KeyCode::KeyD, KeyCode::Space])),
+            ("hold W 6", Order::Key(vec![KeyCode::KeyW], Some(6.0))),
             ("release", Order::Release(vec![])),
             ("release f6", Order::Release(vec![KeyCode::F6])),
             ("type \"Abydos 3\"", Order::Type("Abydos 3".into())),
             ("turn 40 -5", Order::Turn([40.0, -5.0], 0.5)),
+            ("turn 90", Order::Turn([90.0, 0.0], 0.5)),
             ("face \"DHD\"", Order::Face("DHD".into(), 0.5)),
             ("mouse 300 -20 1", Order::Mouse([300.0, -20.0], 1.0)),
             ("pad X+left:-1,0 1", Order::Pad(super::super::Pad { sticks: [-1.0, 0.0, 0.0, 0.0], down: vec![2] }, Some(1.0))),
             ("pad hold d-pad-up", Order::Pad(super::super::Pad { sticks: [0.0; 4], down: vec![12] }, None)),
             ("pad", Order::Pad(super::super::Pad::default(), None)),
             ("point 812,300", Order::Point(Place::At([812.0, 300.0]))),
+            ("point 800 450", Order::Point(Place::At([800.0, 450.0]))),
+            ("drag 1 2 3 4 0.5", Order::Drag(Button::Left, Place::At([1.0, 2.0]), Place::At([3.0, 4.0]), 0.5)),
             ("click", Order::Click(Button::Left, 1, None)),
             ("click right \"Its grass\"", Order::Click(Button::Right, 1, Some(named("Its grass", None)))),
             ("click double \"Go\" 2", Order::Click(Button::Left, 2, Some(named("Go", Some(2))))),
@@ -531,7 +590,10 @@ mod tests {
             ("set \"Height\" 2 40%", Order::Set(named("Height", Some(2)), To::Share(0.4))),
             ("frames 3", Order::Frames(3.0)),
             ("wait 2", Order::Wait(For::Seconds(2.0), 2.0)),
-            ("wait settled", Order::Wait(For::Settled, SETTLES)),
+            ("wait settled", Order::Wait(For::Settled(false), SETTLES)),
+            ("wait settled 30 or stop", Order::Wait(For::Settled(true), 30.0)),
+            ("stop at the first", Order::Stops),
+            ("help", Order::Help),
             ("wait \"Saved\" 4   # till it is", Order::Wait(For::Words("Saved".into()), 4.0)),
             ("wait no \"Saved\"", Order::Wait(For::NoWords("Saved".into()), COMES)),
             ("wait \"the ramp\" down", Order::Wait(For::Is("the ramp".into(), "down".into()), COMES)),
@@ -557,12 +619,15 @@ mod tests {
             ("world 3000", Order::World(Which::gate(3000))),
             ("respawn", Order::Respawn),
             ("go 25.871,41.296", Order::Go([25.871, 41.296], 60.0)),
-            ("near 3", Order::Near(3.0)),
+            ("go 10.4 84.9 20", Order::Go([10.4, 84.9], 20.0)),
+            ("near 3", Order::Near(3.0, 0.0)),
+            ("near 3 0.5", Order::Near(3.0, 0.5)),
             (
                 "spot \"3000 5.5N 29.25W 1.7m h94.5 d12.5 t29561280 foot\"",
                 Order::Spot(crate::spot::Spot { which: Which::gate(3000), on: [5.5, -29.25], high: 1.7, facing: 94.5, up: -12.5, time: 29_561_280.0, walks: true }),
             ),
             ("hour 14.5", Order::Hour(14.5)),
+            ("worn 20", Order::Worn(20.0)),
             ("flare 2 0.5", Order::Flare(2.0, 0.5)),
             ("weather on", Order::Weather(true)),
             ("state page.json", Order::State("page.json".into())),
@@ -597,7 +662,9 @@ mod tests {
             ("sit", "in which seat"),
             ("dial", "which world"),
             ("be", "where"),
-            ("turn 40", "how far up"),
+            ("turn", "how far right"),
+            ("stop", "at the first"),
+            ("wait settled or go", "or stop"),
             ("go north", "a latitude"),
             ("world Abydos", "no world"),
             ("close now", "too many"),
@@ -621,7 +688,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour",
+            "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour", "worn",
             "state", "stay", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");

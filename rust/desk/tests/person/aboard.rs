@@ -258,9 +258,23 @@ fn used_out_in_space(f: &mut Flown) {
     let seat = (0..72).find_map(|k| {
         let to = [f64::from(k % 24) * 15f64.to_radians(), 0.2 + 0.25 * f64::from(k / 24)];
         looks(f, to, 0);
-        f.use_says().filter(|s| names.contains(s)).map(|_| to)
+        f.use_says().filter(|s| names.contains(s)).map(|s| (to, s))
     });
-    let to = seat.expect("a seat to look at round him");
+    let (mut to, name) = seat.expect("a seat to look at round him");
+    // (That is its edge, seen as his head still comes round: once it has, the middle of it, across, then up and down.)
+    for axis in [0, 1] {
+        for _ in 0..60 {
+            looks(f, to, 0);
+        }
+        let hits: Vec<f64> = (-12..=12).map(|k| to[axis] + f64::from(k) * 2f64.to_radians()).filter(|a| {
+            let mut at = to;
+            at[axis] = *a;
+            looks(f, at, 0);
+            f.use_says() == Some(name)
+        }).collect();
+        assert!(!hits.is_empty(), "{name}: still there to look at");
+        to[axis] = hits.iter().sum::<f64>() / hits.len() as f64;
+    }
     let (mut sat, mut laid) = (0, 0);
     for _ in 0..30 {
         let was = f.over.under.chart;

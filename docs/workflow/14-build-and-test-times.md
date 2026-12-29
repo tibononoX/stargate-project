@@ -80,7 +80,21 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
     itself (`--old-look`, `Facts::ranges`, `with_today_s_orbits`), the game's code.
   - **What it saved** (`place`, 2026-12-28, timed alone, once each, one test after another) [C]: **112 s, from 257**; the 48 gates were 161 of them. The next longest there: `what_a_map_tells` 32, `most_gates` 25,
     `stands_on_level_ground` 20.
-  - **Next in BT6**: the slowest of the merge's list above, `world` worlds first (312 s), then `desk` suns and memory: does each test open worlds another has open already?
+- **BT6, the slowest** (under way, 2026-12-29, Debug - Optimization) [C]:
+  1. **`desk` suns**: made its shader again for nearly every number it tried, some 150 times. Each program is kept by its text now, its numbers `given_` (`asked` in `desk/tests/suns.rs`): 8 of them. 22 s beside other jobs, from 203 in the merge's hour.
+  2. **`desk` whole and memory**: one world each (`on_3000`), from six openings and three. whole 72 s beside other jobs, from 153; memory 149, from 195.
+  3. **A world opened** (the game's own wait too): its map and its gate's place were one thread's work, 4.2 s timed alone; 2.2 now, shared out with idle threads (`Pool::asker_for`, `world/src/worlds/mod.rs`), its finest
+     squares made once and ahead (`tiles/finest.rs` `all`, `ahead`). 40 gates stand where they did, by one thread or six. Nine tenths of a gate's time is its squares: 73 of them, some 36 ms each.
+     A fault of it found by `world` worlds, and mended: shares nobody came to filled the jobs' line, and jobs were refused (`a_job_s_loops_leave_room_for_other_jobs`).
+  4. **`world` worlds**: the same sixty worlds, their squares checked side by side (`meet`). 166 s beside other jobs, from 312.
+     A trip to Chulak, before and now, timed alone: 60 frames a second before and after it, as many frames over 100 ms (ten, nine). `desk` trip failed by its clock beside other jobs, with this and without it: what its ride waits for is told now, its limit 45 s from 20.
+  5. **`forms` cacti**: each kind's plants grown once for all that is asked of them; a world's low cacti looked at whole on one seed in four, as another test looks at the same maker's. 82 s beside other jobs, from 143
+     in the merge's hour; alone, 10.5 s for its two longest.
+  6. **`world` saved_families**: one test in place of two, a climber's tree and a family's own answer grown once. Hardly moved: 76 s alone, of which nearly all is `each_number_at_its_ends_makes_a_form_and_changes_it`,
+     some thousands of forms grown on five threads. Left so: fewer forms would hold less.
+  7. **`world` strewn, lakes, shores, bodies**: squares made anew for each thing that stands on them are made once (`strewn`), and the others' worked out side by side (`Crew::few`), as in `worlds`. Beside other jobs: 2 s from
+     3 min, 47 s from 2 min, 43 s from 2 min, 8 s from 12. The same squares asked, the same limits.
+  - Next: `world` suns, herbs, places and bushes; `desk` memory; `ascended` textures.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 

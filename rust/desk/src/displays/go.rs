@@ -5,6 +5,7 @@
 //! nothing moves under the cursor. Eight rows are shown, gone softly where there is more. Nothing here asks the computer for memory once its lists have their room.
 pub mod about;
 mod laid;
+mod marks;
 pub mod options;
 pub mod plated;
 mod tree;
@@ -24,6 +25,7 @@ use crate::hud_painter::Words;
 use crate::hud_places::{Here, Places};
 use about::Known;
 pub use laid::{behind, details, go, on_the_land};
+pub use marks::{Mark, Marks, Spotted};
 
 /// Where its first row is and how far each is under the last; so many shown; how wide it is.
 const TOP: f64 = 216.0;
@@ -62,17 +64,12 @@ const OPTIONS: usize = 4;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Of {
     Gate,
-    Mark(u32),
+    Mark(u64),
     Place(usize),
     Body(u32),
+    /// Where one goes that is no row of the list: a ship, a place set on the star map.
+    Spot,
     Option(usize),
-}
-/// One's own mark: its number, where it is from the planet's middle, what is there.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Mark {
-    pub n: u32,
-    pub at: V3,
-    pub fact: Words,
 }
 /// A row of the list.
 #[derive(Clone, Copy)]
@@ -129,6 +126,8 @@ pub struct State {
     top: usize,
     top_at: f64,
     pub picked: Option<Of>,
+    /// Where that is, where no row of the list is it.
+    spot: Option<Spotted>,
     /// How long ago it was picked, and whether the list is to go for it, s.
     since: f64,
     shut: bool,
@@ -140,8 +139,9 @@ pub struct State {
     marked: f64,
     /// The key held on the mark in hand, to take it off: so long already, s.
     taking: Option<f64>,
-    /// Where they are kept from one run to the next (none: a run that tries something).
-    pub kept: Option<super::marks::Kept>,
+    /// What was asked of them, to be done by who keeps them; how they were as they were told last (`marks_are`).
+    pub asks: Vec<Marks>,
+    told: Option<[u32; 2]>,
     /// The icon the cursor is on.
     pub tip: Option<usize>,
     /// Which body the jumper is by.
@@ -180,14 +180,16 @@ impl Default for State {
             top: 0,
             top_at: 0.0,
             picked: None,
+            spot: None,
             since: 9.0,
             shut: false,
             away: false,
             came: None,
-            marks: Vec::new(),
+            marks: Vec::with_capacity(MARKS),
             marked: 9.0,
             taking: None,
-            kept: None,
+            asks: Vec::new(),
+            told: None,
             tip: None,
             me: u32::MAX,
             dial: Dial::default(),
@@ -296,6 +298,7 @@ impl State {
         } else {
             (self.picked, self.since, self.shut) = (Some(r.of), 0.0, true);
         }
+        self.asks.push(Marks::Go(self.picked));
     }
     /// Whether one may go to it: not to the world whose air one flies in.
     fn goes(&self, r: &Row) -> bool {
@@ -314,7 +317,7 @@ impl State {
         self.detailed
     }
     /// The mark of one's own that is in hand.
-    pub fn marked_in_hand(&self) -> Option<u32> {
+    pub fn marked_in_hand(&self) -> Option<u64> {
         if let Some(Of::Mark(n)) = self.rows.get(self.sel).map(|r| r.of) { Some(n) } else { None }
     }
     /// What does it pressed: whether it waits to know if it is held, as it does on a mark.
@@ -336,10 +339,10 @@ impl State {
     fn taken(&self) -> f64 {
         self.taking.map_or(0.0, |t| ((t - TAPPED) / (TAKES - TAPPED)).clamp(0.0, 1.0))
     }
-    /// The mark in hand taken off, here and where it is kept; the row after it in hand.
+    /// The mark in hand taken off, here and, asked, where it is kept; the row after it in hand.
     fn take_off(&mut self) {
         let Some(n) = self.marked_in_hand() else { return };
-        self.marks.retain(|m| m.n != n);
+        self.marks.retain(|m| m.id != n);
         self.rows.remove(self.sel);
         self.sel = self.sel.min(self.rows.len().saturating_sub(1));
         self.top = self.top.min(self.rows.len().saturating_sub(SHOWN));
@@ -347,22 +350,7 @@ impl State {
         if self.marks.is_empty() && self.keep == MARKS_ONLY {
             self.kept(0);
         }
-        if let (Some(k), Some(which)) = (&mut self.kept, self.of) {
-            k.put(which, &self.marks);
-        }
-    }
-    /// A place marked as one's own, kept for the next run; with no room for more, the oldest goes.
-    pub fn mark(&mut self, at: V3, fact: Words) {
-        let n = self.marks.iter().map(|m| m.n).max().unwrap_or(0) + 1;
-        if self.marks.len() >= MARKS {
-            let gone = self.marks.remove(0);
-            self.picked = self.picked.filter(|p| *p != Of::Mark(gone.n));
-        }
-        self.marks.push(Mark { n, at, fact });
-        (self.anew, self.marked) = (true, 0.0);
-        if let (Some(k), Some(which)) = (&mut self.kept, self.of) {
-            k.put(which, &self.marks);
-        }
+        self.asks.push(Marks::Off(n));
     }
     /// A frame so long later; `out`: it is out; `resting`: nothing formed (it was away). Whether it is to go by itself.
     pub fn step(&mut self, dt: f64, d: &Dial) -> bool {
@@ -441,9 +429,6 @@ impl State {
         self.order = tree::order(bodies);
         self.rows.clear();
         self.rows.reserve(1 + MARKS + LANDS + self.order.len());
-        self.marks.clear();
-        self.marks.reserve(MARKS);
-        self.marks.extend(self.kept.iter().flat_map(|k| k.of(which)));
     }
     /// The world the jumper is by.
     fn order_own(&self) -> Of {
@@ -452,9 +437,7 @@ impl State {
     /// One's own marks, the latest first.
     fn own_marks(&mut self, deep: usize) {
         for m in self.marks.iter().rev() {
-            let mut name = Words::default();
-            let _ = write!(name, "Mark {}", m.n);
-            self.rows.push(Row { of: Of::Mark(m.n), deep, kind: Kind::Mark, name, fact: m.fact, at: m.at, radius: 0.0, wide: MARKED });
+            self.rows.push(Row { of: Of::Mark(m.id), deep, kind: Kind::Mark, name: m.name, fact: m.fact, at: m.at, radius: 0.0, wide: MARKED });
         }
     }
     /// What is on the world the jumper is by: its Stargate, one's own marks, the nearest of its places.
@@ -518,7 +501,7 @@ impl State {
             out(gate, Kind::Gate, self.picked == Some(Of::Gate));
         }
         for m in &self.marks {
-            out(m.at, Kind::Mark, self.picked == Some(Of::Mark(m.n)));
+            out(m.at, Kind::Mark, self.picked == Some(Of::Mark(m.id)));
         }
         for (k, q) in n.places.list.iter().enumerate().filter(|(_, q)| q.there) {
             out(q.way.map(|v| v * (n.here.from.radius + q.high)), Kind::Place, self.picked == Some(Of::Place(k)));
@@ -533,7 +516,7 @@ impl State {
         match self.picked? {
             Of::Gate => Some(Kind::Gate),
             Of::Mark(_) => Some(Kind::Mark),
-            Of::Place(_) => Some(Kind::Place),
+            Of::Place(_) | Of::Spot => Some(Kind::Place),
             Of::Body(id) => self.known.get(id as usize).map(|k| k.kind),
             Of::Option(_) => None,
         }
@@ -550,7 +533,7 @@ impl State {
             self.picked = None;
         }
         let within = match self.picked {
-            Some(Of::Mark(_)) => COME[0],
+            Some(Of::Mark(_) | Of::Spot) => COME[0],
             Some(Of::Place(_)) => COME[1],
             _ => return,
         };
@@ -563,6 +546,7 @@ impl State {
         self.away |= far > 2.0 * within;
         if self.away && far < within {
             (self.picked, self.came, self.since, self.away) = (None, Some(at), 0.0, false);
+            self.asks.push(Marks::Came);
         }
     }
     /// What is kept as the target, the gate too: which, where, its radius.
@@ -575,11 +559,8 @@ impl State {
     fn target(&self, n: &Near<'_>) -> Option<(V3, f64, Words)> {
         match self.picked? {
             Of::Gate | Of::Option(_) => None,
-            Of::Mark(k) => self.marks.iter().find(|m| m.n == k).map(|m| {
-                let mut name = Words::default();
-                let _ = write!(name, "Mark {}", m.n);
-                (m.at, 0.0, name)
-            }),
+            Of::Spot => self.spot.map(|s| (s.at, 0.0, s.name)),
+            Of::Mark(k) => self.marks.iter().find(|m| m.id == k).map(|m| (m.at, 0.0, m.name)),
             Of::Place(k) => n.places.list.get(k).map(|q| (q.way.map(|v| v * (n.here.from.radius + q.high)), 0.0, words(q.what))),
             Of::Body(id) => {
                 let b = n.here.bodies.iter().find(|b| b.id == Some(id))?;
@@ -689,17 +670,14 @@ pub(super) mod tests {
         }
         assert_eq!((s.sel, s.top), (0, 0));
     }
-    /// A mark in hand: its key let go soon picks it; held, it is taken off, for the next run too, the row after it in hand; nothing else is.
+    /// A mark in hand: its key let go soon picks it; held, it is taken off and asked off its store, the row after it in hand; nothing else is.
     #[test]
     fn a_mark_is_taken_off_by_the_key_held() {
-        let folder = std::env::temp_dir().join(format!("stargate-taken-{}", std::process::id()));
-        std::fs::create_dir_all(&folder).expect("a folder");
-        let (here, mut s) = (Which::gate(3000), with(4));
-        (s.of, s.kept) = (Some(here), Some(super::super::marks::Kept::new(&folder)));
-        for k in 0..2 {
-            s.mark([f64::from(k), 0.0, 0.0], words("taiga"));
-            s.rows[1 + k as usize].of = Of::Mark(k + 1);
-        }
+        let mut s = with(4);
+        s.of = Some(Which::gate(3000));
+        let marks = [1, 2].map(|k| Mark { id: k, at: [k as f64, 0.0, 0.0], name: words("Taiga"), fact: words("taiga") });
+        s.marks_are([1, 1], marks.into_iter(), |_| true);
+        (s.rows[1].of, s.rows[2].of) = (Of::Mark(1), Of::Mark(2));
         let d = Dial::default();
         assert!(!s.begins(), "the first row is no mark");
         s.on(1);
@@ -713,7 +691,7 @@ pub(super) mod tests {
         });
         s.ends();
         assert_eq!((s.picked, s.marks.len(), s.rows.len(), s.marked_in_hand()), (None, 1, 3, Some(2)), "held: taken off, the next in hand");
-        assert_eq!(super::super::marks::Kept::new(&folder).of(here).map(|m| m.n).collect::<Vec<_>>(), [2]);
+        assert_eq!(s.asks, [Marks::Go(Some(Of::Mark(1))), Marks::Off(1)]);
         // (Another row taken in hand meanwhile: nothing is.)
         assert!(s.begins());
         s.on(-1);
@@ -721,7 +699,6 @@ pub(super) mod tests {
             s.step(0.1, &d);
         });
         assert_eq!(s.marks.len(), 1);
-        std::fs::remove_dir_all(&folder).expect("its own folder");
     }
     /// What is picked is let go as the jumper comes to it, and only once it has been away: one picked beside it stays.
     #[test]

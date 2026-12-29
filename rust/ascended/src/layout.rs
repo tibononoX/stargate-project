@@ -4,6 +4,7 @@
 use egui::{Align2, Rect, pos2, vec2};
 use ui::look;
 
+use crate::brought::Stands;
 use crate::dock::Dock;
 use crate::sounds::aside::Where;
 use crate::tab::{Group, Host, Over};
@@ -15,6 +16,8 @@ const STRIP: f32 = 2.2;
 const SIDES: f32 = 0.7;
 /// The views' tabs' height over the view, units.
 const VIEWS: f32 = 2.6;
+/// How far in from a window's corner the pointer holds a tab let go past the edge: on its heading, points.
+const HELD: egui::Vec2 = vec2(6.0 * look::UNIT, 2.0 * look::UNIT);
 
 /// A tab taken out into a window of its own (A3, step 4): which, where its window was and how big, pixels (none: where Windows puts it).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -63,6 +66,10 @@ pub struct Layout {
     pub settings: crate::settings::Settings,
     /// The session that opened this copy, and what for (`whose.rs`); none: the owner's own.
     pub whose: Option<[String; 2]>,
+    /// Where the editor's windows stand, told by the host before each pass.
+    pub stands: Stands,
+    /// The tab out held by its handle over the editor's window, and where, points of it (`brought`).
+    pub brought: Option<(Which, egui::Pos2)>,
 }
 
 impl Layout {
@@ -78,7 +85,7 @@ impl Layout {
         if front != Which::View && outs.iter().all(|o| o.which != front) {
             dock.show(front);
         }
-        Layout { front, dock, out: outs, raise: None, open: Vec::new(), kept, made: 0, settings: Default::default(), whose: None }
+        Layout { front, dock, out: outs, raise: None, open: Vec::new(), kept, made: 0, settings: Default::default(), whose: None, stands: Default::default(), brought: None }
     }
 
     /// With these settings (as kept).
@@ -93,17 +100,23 @@ impl Layout {
 
     /// A tab taken out of the dock into a window of its own (all but the View): what it holds goes with it.
     pub fn take_out(&mut self, which: Which) {
+        self.take_out_at(which, None);
+    }
+    /// The same, its window's heading under the place it was let go at, points of the editor's window (none: where Windows puts it).
+    pub fn take_out_at(&mut self, which: Which, at: Option<egui::Pos2>) {
         if which == Which::View || self.out.iter().any(|o| o.which == which) {
             return;
         }
         self.dock.remove(which);
         // (The Sound Map wide enough for its levels beside it.)
-        self.out.push(Out { which, at: None, size: if which == Which::SoundMap { [1100, 820] } else { Out::SIZE } });
+        let at = at.map(|p| self.stands.main.on_screen(p - HELD).map(|v| v.round() as i32));
+        self.out.push(Out { which, at, size: if which == Which::SoundMap { [1100, 820] } else { Out::SIZE } });
     }
     /// A window out shut: its tab back in the dock, as it was.
     pub fn put_back(&mut self, which: Which) {
         if let Some(k) = self.out.iter().position(|o| o.which == which) {
             self.out.remove(k);
+            self.brought = None;
             self.dock.show(which);
         }
     }
@@ -113,16 +126,21 @@ impl Layout {
         let mut over = over.into();
         over.told(self.front, true);
         let Layout { front, open, kept, made, whose, .. } = self;
-        ui::chrome::window(ui, (&which.name().to_uppercase(), full, SIDES), |ui, part| {
+        let mut handle = None;
+        let asked = ui::chrome::window(ui, (&which.name().to_uppercase(), full, SIDES), |ui, part| {
             if part == ui::chrome::Part::Heading {
-                whose.iter().for_each(|w| crate::whose::ui(ui, ui.max_rect(), w));
+                let (mark, rest) = crate::brought::placed(ui.max_rect());
+                handle = Some(crate::brought::handle(ui, mark));
+                whose.iter().for_each(|w| crate::whose::ui(ui, rest, w));
             } else {
                 pane(ui, which, (open, kept, made), &mut over);
                 if which != Which::Helpbook && ui.input(|i| i.pointer.any_pressed()) && ui.rect_contains_pointer(ui.max_rect()) {
                     *front = which;
                 }
             }
-        })
+        });
+        handle.iter().for_each(|h| self.handled(which, h));
+        asked
     }
 
     /// The whole window laid out over `ui`, in our own frame (`full`: it takes the whole screen); what the frame was asked for.
@@ -170,9 +188,11 @@ impl Layout {
         for w in done.shut {
             self.shut(w, over.views());
         }
-        if let Some(w) = done.taken {
-            self.take_out(w);
+        if let Some((w, at)) = done.taken {
+            self.take_out_at(w, at);
         }
+        // (One out held over the dock by its handle: where it would land.)
+        self.brought.and_then(|(_, at)| self.dock.target(at)).iter().for_each(|t| t.shown(ui.painter()));
         match over.views().and_then(|vs| vs.sounds.as_mut()).and_then(|s| s.wants.take()) {
             Some(Where::Window) => self.take_out(Which::SoundMap),
             Some(Where::Beside) => {
@@ -197,6 +217,7 @@ impl Layout {
         match (which, views) {
             (Which::Nature, Some(vs)) => vs.shut(Shown::Nature),
             (Which::Models, Some(vs)) => vs.shut(Shown::Models),
+            (Which::Ships, Some(vs)) => vs.shut(Shown::Ship),
             (Which::Textures, Some(vs)) => (vs.textures, vs.shown) = (None, Shown::World),
             (Which::Wormhole, Some(vs)) => (vs.wormhole, vs.shown) = (None, Shown::World),
             (Which::Sounds, Some(vs)) => vs.sounds_shut(false, self.open.iter().any(|o| o.which() == Which::SoundMap)),
@@ -239,6 +260,7 @@ impl Layout {
                             match (w, &mut views) {
                                 (Which::Nature, Some(vs)) => vs.want_trees(),
                                 (Which::Models, Some(vs)) => vs.want_models(),
+                                (Which::Ships, Some(vs)) => vs.want_ship(),
                                 (Which::Textures, Some(vs)) => _ = vs.want_textures(),
                                 (Which::Sounds, Some(vs)) => _ = vs.want_sounds(),
                                 (Which::Wormhole, Some(vs)) => _ = vs.want_wormhole(),

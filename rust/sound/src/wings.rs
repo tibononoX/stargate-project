@@ -71,11 +71,12 @@ impl Wings {
             let along = one.speed * one.t;
             let far = (one.near * one.near + along * along).sqrt();
             one.strays += (self.noise.white() - one.strays) * (4.0 * step).min(1.0);
-            let flutters = 1.0 + 0.12 * self.noise.white();
+            // (It turns as it flies, now its side to one, now its back: louder and fainter, its note with it.)
+            let flutters = (1.0 + 7.0 * one.strays + 0.12 * self.noise.white()).max(0.15);
             // (It comes out of nothing and goes into it: at its reach it is as faint as what is round it.)
             let now = if one.t.abs() < span { (1.0 / (far + 2.0) - 1.0 / (REACH + 2.0)) * smooth(0.0, 0.25, span - one.t.abs()) * flutters } else { 0.0 };
             if now > 0.0 || one.was > 0.0 {
-                let hz = one.hz * (1.0 + 0.25 * one.strays) * (1.0 - one.speed * along / (far * 340.0));
+                let hz = one.hz * (1.0 + 0.5 * one.strays) * (1.0 - one.speed * along / (far * 340.0));
                 let (s, c) = (std::f32::consts::TAU * hz / rate).sin_cos();
                 let ([mut x, mut y], up) = (one.tone, (now - one.was) / long);
                 for (i, o) in out.iter_mut().enumerate() {

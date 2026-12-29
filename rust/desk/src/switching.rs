@@ -305,7 +305,7 @@ impl Flown {
         // beside now, goes with its woods some frames on, on a job's thread: no frame waits for that.)
         let mut new_woods = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
         new_woods.room_from(scene, &mut self.forest, &was_drawn);
-        let was_woods = std::mem::replace(&mut self.forest, new_woods);
+        let was_woods = std::mem::replace(&mut *self.forest, new_woods);
         self.others.leaving.let_go(Left::Drawn(Box::new((was_drawn, was_woods))));
         if let Some(g) = &galaxy {
             scene.stars(&card.device, &card.queue, g)?;

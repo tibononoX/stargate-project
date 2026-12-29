@@ -14,6 +14,7 @@ use desk::open;
 use desk::told::By;
 use draw::weather_map::{WINDOWS, WeatherMap, asked};
 use world::map::ways::V3;
+use world::weather::Grounds;
 use world::weather::systems::{Lows, Made, Systems, Systems_, over, way};
 use world::worlds::{Placed, Which, Worlds};
 
@@ -54,11 +55,12 @@ fn own(p: &Placed, made: &Made, hours: f64, ways: &[[f32; 4]]) -> Vec<[f32; 5]> 
     let (mut room, mut all, mut told) = (Lows::new(), Systems::new(), Box::new(Systems_::zeroed()));
     let table = &p.mapped.plan.weather;
     made.at(table, hours, &mut room, &mut all);
-    all.give(&made.tracks, &mut told);
+    all.give(made, &mut told);
+    let grounds = Grounds::new(table, made.tracks.clock.season_at(hours));
     let one = |w: &[f32; 4]| {
         let d = [w[0], w[1], w[2]].map(f64::from);
-        let o = over(&p.numbers, &told, d, table.land_at(d));
-        [o.low, o.middle, o.high, o.tower, o.rain]
+        let o = over(&p.numbers, &told, d, &grounds.at(d));
+        [o.low, o.middle, o.high, o.tower, (o.rain / 100.0).sqrt()]
     };
     ways.iter().map(one).collect()
 }

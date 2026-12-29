@@ -28,10 +28,10 @@ const MIDDLE: [f32; 2] = [0.55, 0.5];
 const MOST: f32 = 0.6;
 /// What a wood overhead adds up to against one square metre of leaves a metre off, by its crowns some 8 m up and the ground's own hush.
 const A_WOOD: f32 = 12.7;
-/// dB: a wood all round over its leaves' row (`beds::from_under`); a wide sound is let out so far under a point; a tree near is told so much over its part, for its leaves are
+/// dB: a wood all round over its leaves' row (`beds::from_under`); a wide sound is let out so far under a point (6 dB, and what the way takes of it, which a tree near keeps); a tree near is told so much over its part, for its leaves are
 /// heard one by one.
 const WHOLE: f32 = 3.0;
-const ROUND: f32 = 6.0;
+const ROUND: f32 = 8.0;
 const CRISP: f32 = 5.0;
 
 /// A tree that is heard: its foot, its crown's middle (in the frame).

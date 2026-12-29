@@ -2,14 +2,17 @@
 // when nothing it is built from or reads has changed since it last passed, whichever session ran it, in whatever folder. From the folder of the branch, in a turn:
 //   node scripts/rustTests.mjs desk:rings,sea world forms:cacti desk:lib     (a crate whole, or its programs named)
 //   node scripts/rustTests.mjs long                                          (the long ones of a merge)
-//   ... --all: every one, passed or not; --list: what would run and how long, no turn needed
+//   ... --all: every one, passed or not; --list: what would run and how long, no turn needed; --foretell: the same in figures, for the turns (scripts/turnTests.mjs)
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { SHUT, beside, bring, cargo, cut, doubtful, laptop, loses, over as overThere, send } from './laptop.mjs';
+import { doing, tells } from './laptopThere.mjs';
 import { folder } from './turn.mjs';
+import { tell as tellTurn } from './turnTests.mjs';
 
 /** The long tests of a merge (docs/workflow/3-one-session-merges.md). */
 export const LONG = ['forms', 'world', 'ascended:textures', 'desk:lib,light,hud,screens,person,sea,suns,opening,rings,ball,whole,memory'];
@@ -198,11 +201,23 @@ export function keep(dir, name, unit, mark, told) {
   for (const old of all.filter((p) => p.print !== mark).slice(29)) rmSync(path.join(at, `${old.print}.json`), { force: true });
 }
 
+/** One of a crate none of whose programs was ever seen to pass, seconds. */
+const NEW = 30;
+/** What `todo` comes to but those that `ran`: ms by their last times, one never seen by its crate's middle one (`crate`); how many crates are not begun, each to be built before its
+ *  first; `unsure`, most of them nothing is known of. */
+export function stillTo(todo, ran = new Set()) {
+  const over = (t) => ran.has(`${t.name}:${t.unit}`);
+  const begun = new Set(todo.filter(over).map((t) => t.name));
+  const blind = todo.filter((t) => t.last === undefined && t.crate === undefined).length;
+  return { ...(2 * blind > todo.length ? { unsure: true } : {}), left: Math.round(1000 * todo.filter((t) => !over(t)).reduce((s, t) => s + (t.last ?? t.crate ?? NEW), 0)), crates: new Set(todo.map((t) => t.name).filter((n) => !begun.has(n))).size };
+}
+
 async function main(args) {
   const words = args.filter((a) => !a.startsWith('--'));
-  const odd = args.find((a) => a.startsWith('--') && !['--all', '--list'].includes(a));
+  const odd = args.find((a) => a.startsWith('--') && !['--all', '--list', '--foretell'].includes(a));
   if (!words.length || odd) throw new Error(`${odd ? `${odd}? ` : ''}what to test: long, or crates and their programs (desk:rings,sea world); --all, --list`);
-  const list = args.includes('--list');
+  const foretell = args.includes('--foretell');
+  const list = args.includes('--list') || foretell;
   if (!list && !process.env.STARGATE_TURN) throw new Error('tests take a turn: node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=tests --for="..." -- node scripts/rustTests.mjs ... (--list needs none)');
   const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   const rust = path.join(root, 'rust');
@@ -221,13 +236,43 @@ async function main(args) {
     const m = mark(name, unit);
     const was = args.includes('--all') ? undefined : passed(dir, name, unit, m);
     const last = kept(dir, name, unit).all[0]?.seconds;
-    if (was) { left++; saved += was.seconds; if (list) console.log(`  as it was  ${name}:${unit}, passed ${new Date(was.at).toLocaleString('sv').slice(0, 16)} by ${was.who}`); }
-    else { todo.push({ name, unit, mark: m, last }); if (list) console.log(`  to run     ${name}:${unit}${last === undefined ? '' : `, ${long(last)} the last time`}`); }
+    if (was) { left++; saved += was.seconds; if (list && !foretell) console.log(`  as it was  ${name}:${unit}, passed ${new Date(was.at).toLocaleString('sv').slice(0, 16)} by ${was.who}`); }
+    else { todo.push({ name, unit, mark: m, last }); if (list && !foretell) console.log(`  to run     ${name}:${unit}${last === undefined ? '' : `, ${long(last)} the last time`}`); }
+  }
+  for (const t of existsSync(dir) ? todo.filter((x) => x.last === undefined) : []) {
+    const known = readdirSync(dir).filter((d) => d.startsWith(`${t.name}-`)).flatMap((d) => kept(dir, t.name, d.slice(t.name.length + 1)).all[0]?.seconds ?? []).sort((a, b) => a - b);
+    if (known.length) t.crate = known[Math.floor(known.length / 2)];
+  }
+  if (foretell) {
+    console.log(JSON.stringify(stillTo(todo)));
+    return 0;
   }
   const known = todo.reduce((s, t) => s + (t.last ?? 0), 0);
   console.log(`${left} left out, unchanged since they passed (${long(saved)}); ${todo.length} to run${known ? `, some ${long(known)} by their last times` : ''}`);
   if (list || !todo.length) return 0;
 
+  // (In the laptop's place, the turn says so: what changed of the folder is sent there, and cargo runs there. docs/workflow/16-the-laptop.md.)
+  const far = process.env.STARGATE_AWAY ? laptop(folder()) : undefined;
+  const id = process.env.STARGATE_TICKET;
+  const gone = async (why) => { loses(folder(), id, why); if (far) await overThere(far, root, id, 1, 5000); console.log(`[laptop] ${why}: the rest is done here`); return 1; };
+  if (process.env.STARGATE_AWAY) {
+    if (!far) return gone('it was switched off');
+    try {
+      bring(far);
+      const { who, purpose, asked, started, lasts, tested, big } = JSON.parse(readFileSync(path.join(folder(), `${id}.ticket`), 'utf8'));
+      const { count, mb } = await send(far, root, treeOf(root), tool, { id, who, purpose, lasts, tested, big, waited: started - asked, with: beside(folder(), id) }, (words) => doing(folder(), id, words));
+      console.log(`[laptop] done there: ${count} files sent, ${mb.toFixed(1)} MB`);
+    } catch (e) {
+      return gone(e.message);
+    }
+  }
+  const hears = far && tells(folder(), id);
+
+  let doubt = false;
+  const ran = new Set();
+  const of = stillTo(todo).crates;
+  const tellLeft = () => tellTurn(folder(), process.env.STARGATE_TICKET, { at: Date.now(), of, ...stillTo(todo, ran) });
+  tellLeft();
   const logs = mkdtempSync(path.join(os.tmpdir(), 'rust-tests-log-'));
   let wrong = 0;
   for (const name of new Set(todo.map((t) => t.name))) {
@@ -236,9 +281,12 @@ async function main(args) {
     const log = path.join(logs, `${name}.txt`);
     // (Both of cargo's voices to one file, so that each result stays under its program's name.)
     const fd = openSync(log, 'a');
-    const run = spawn('cargo', ['test', '--profile', 'live', '--no-fail-fast', '-p', name, ...flags, ...(ALONE.has(name) ? ['--', '--test-threads=1'] : [])], { cwd: rust, stdio: ['ignore', fd, fd], env: { RUST_TEST_THREADS: '8', ...process.env } });
+    const words = ['test', '--profile', 'live', '--no-fail-fast', '-p', name, ...flags, ...(ALONE.has(name) ? ['--', '--test-threads=1'] : [])];
+    const run = far ? cargo(far, root, id, words) : spawn('cargo', words, { cwd: rust, stdio: ['ignore', fd, fd], env: { RUST_TEST_THREADS: '8', ...process.env } });
+    if (far) for (const from of [run.stdout, run.stderr]) from.on('data', (d) => { appendFileSync(log, d); hears(d.toString('latin1'), name); });
+    const late = far && setTimeout(() => run.kill(), Number(process.env.STARGATE_AWAY)); // Not an animation: a script's own wait.
     closeSync(fd);
-    const over = new Promise((ok) => { run.on('error', ok); run.on('close', ok); });
+    const over = new Promise((ok) => { run.on('error', () => ok(-1)); run.on('close', ok); });
     const told = new Set();
     /** Those that ended since the last time, told and kept as they come: a run stopped half way loses only the one it was at. */
     const tell = (all) => {
@@ -250,6 +298,7 @@ async function main(args) {
       const now = marks();
       for (const { unit, mark: m } of next) {
         told.add(unit);
+        ran.add(`${name}:${unit}`);
         const r = got[unit];
         if (!r) { wrong++; console.log(`  NOT RUN  ${name}:${unit}`); continue; }
         const same = now(name, unit) === m;
@@ -257,15 +306,24 @@ async function main(args) {
         if (!r.ok) { wrong++; console.log(why(r.said).join('\n')); }
         else if (same) keep(dir, name, unit, m, { at: Date.now(), who: process.env.STARGATE_TURN ?? 'a session', seconds: r.seconds, tests: r.passed });
       }
+      tellLeft();
       return got;
     };
     // (What cannot be read just now is read the next time.)
     const often = setInterval(() => { try { tell(false); } catch { /* the next time */ } }, 30_000);
-    await over;
+    const code = await over;
     clearInterval(often);
+    clearTimeout(late);
+    if (far && cut(code, readFileSync(log, 'utf8'))) {
+      tell(false);
+      return gone(code === SHUT ? 'its own overview was closed' : 'it was cut off');
+    }
     const got = tell(true);
+    if (far && some.some(({ unit }) => !got[unit]?.ok) && doubtful(name, readFileSync(log, 'utf8'))) doubt = true;
     if (some.some(({ unit }) => !got[unit])) console.log(readFileSync(log, 'utf8').split(/\r?\n/).filter((l) => /^error/.test(l)).slice(0, 8).join('\n'));
   }
+  if (doubt) return gone('what draws failed there, and has another graphics card there');
+  if (far) await overThere(far, root, id, wrong ? 1 : 0);
   console.log(wrong ? `${wrong} wrong; all they said: ${logs}` : 'all passed');
   if (!wrong) rmSync(logs, { recursive: true, force: true });
   return wrong ? 1 : 0;

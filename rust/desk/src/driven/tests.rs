@@ -28,6 +28,9 @@ struct Page {
     menu: bool,
     /// Its lamp, that L lights.
     lamp: bool,
+    /// Sat in a ship: its head's key to be tapped, or its stick, that turns it the faster the farther it is pushed (`spins`, degrees a second).
+    sat: Option<Sat>,
+    spins: [f64; 2],
 }
 fn control(id: u64, what: &str, name: &str, at: Option<[f32; 4]>) -> Control {
     Control { id, what: what.into(), name: name.into(), value: String::new(), row: String::new(), at, clicks: true, dimmed: false }
@@ -49,6 +52,11 @@ impl Page {
     /// A frame ends: what it shows told.
     fn drawn(&mut self) {
         (self.frame, self.now) = (self.frame + 1, self.now + 1.0 / 60.0);
+        if let Some(Sat::Stick(at, _)) = self.sat {
+            // (It takes up its turn over a tenth of a second or so, and does not look higher than 20 degrees.)
+            self.spins = [0, 1].map(|k| self.spins[k] + ([60.0, -40.0][k] * at[k] - self.spins[k]) / 8.0);
+            self.way = [self.way[0] + self.spins[0] / 60.0, (self.way[1] + self.spins[1] / 60.0).min(20.0)];
+        }
         let turned = std::mem::take(&mut self.turned);
         self.way = [0, 1].map(|k| self.way[k] + turned[k]);
         if self.down && (100.0..=110.0).contains(&self.at[1]) {
@@ -78,6 +86,11 @@ impl Drives for Page {
     fn hears(&mut self, i: Input) {
         match &i {
             Input::Mouse(_) if self.by.is_some() && !self.down => {}
+            Input::Mouse([x, y]) if matches!(self.sat, Some(Sat::Stick(..))) => {
+                let Some(Sat::Stick(at, most)) = &mut self.sat else { return };
+                *at = [at[0] + x / *most, at[1] + y / *most].map(|v| v.clamp(-1.0, 1.0));
+            }
+            Input::Key { code: KeyCode::AltLeft, down: false, .. } => self.sat = None,
             Input::Mouse([x, y]) => self.turned = [self.turned[0] + x * 0.1, self.turned[1] - y * 0.1],
             Input::Pointer(at) => self.at = *at,
             Input::Button(_, down) => (self.down, self.free) = (*down, self.free && !*down),
@@ -103,7 +116,7 @@ impl Drives for Page {
         if self.free {
             return Err("the mouse does not turn it".into());
         }
-        Ok(Facing { way: self.way, each: [0.1, -0.1], by: self.by })
+        Ok(Facing { way: self.way, each: [0.1, -0.1], by: self.by, sat: self.sat })
     }
     fn toward(&self, name: &str) -> Result<[f64; 2], String> {
         if name == "gate" { Ok([30.0 - self.way[0], 5.0 - self.way[1]]) } else { Err(format!("no \"{name}\"")) }
@@ -132,8 +145,15 @@ impl Drives for Page {
     }
 }
 
-/// So many orders given in a file, done to their end: what was answered.
+/// So many orders given in a file, done to their end: all that was answered (the short of it, where nothing was done).
 fn answered_to(p: &mut Page, d: &mut Driver, text: &str) -> String {
+    let all = d.files.folder.join("answer.txt");
+    let _ = std::fs::remove_file(&all);
+    let short = shortly(p, d, text);
+    std::fs::read_to_string(&all).unwrap_or(short)
+}
+/// The same: the short of it.
+fn shortly(p: &mut Page, d: &mut Driver, text: &str) -> String {
     let answer = d.files.folder.join("a.answer");
     let _ = std::fs::remove_file(&answer);
     std::fs::write(d.files.folder.join("a.orders"), text).expect("written");
@@ -185,11 +205,11 @@ fn the_second_of_two_out_of_sight_is_still_the_one_clicked_once_in_view() {
 fn a_control_is_clicked_by_its_name_and_a_wrong_order_stops_the_rest() {
     let ((mut d, folder), mut p) = (driver("clicks"), Page::new());
     let said = answered_to(&mut p, &mut d, "click \"go\"\nclick \"Far\"\nhold W\nclick \"Save\"\nkey F6");
-    assert!(said.starts_with("stopped at 4 of 5\n") && said.contains("dimmed") && said.contains("not done  key F6"), "{said}");
+    assert!(said.starts_with("3 of 5 done; the 4th not: click \"Save\": ") && said.contains("dimmed") && said.contains("not done  key F6"), "{said}");
     assert_eq!(p.buttons(), [(true, [120.0, 20.0]), (false, [120.0, 20.0]), (true, [320.0, 310.0]), (false, [320.0, 310.0])], "the one out of sight brought into view first");
     assert!(d.held.keys.is_empty() && matches!(p.heard.last(), Some((_, _, Input::Key { code: KeyCode::KeyW, down: false, .. }))), "what was held let go of");
     let said = answered_to(&mut p, &mut d, "click \"No such\"");
-    assert!(said.starts_with("stopped at 1 of 1") && said.contains("nothing named \"No such\""), "{said}");
+    assert!(said.starts_with("0 of 1 done; the 1st not") && said.contains("nothing named \"No such\""), "{said}");
     let before = p.heard.len();
     let said = answered_to(&mut p, &mut d, "key F6\njump\nkey Hyper");
     assert!(said.starts_with("nothing done") && said.contains("line 2: jump") && said.contains("line 3") && p.heard.len() == before, "{said}");
@@ -214,6 +234,55 @@ fn the_view_turned_ends_where_it_was_asked() {
 }
 
 #[test]
+fn from_a_seat_the_ship_is_turned_by_its_stick_or_the_head_once_it_is_free() {
+    let ((mut d, folder), mut p) = (driver("sat"), Page::new());
+    p.sat = Some(Sat::Stick([0.0; 2], 250.0));
+    let said = shortly(&mut p, &mut d, "face \"gate\"\nhere");
+    let still = |p: &Page| matches!(p.sat, Some(Sat::Stick(at, _)) if at.iter().all(|a| a.abs() < 1e-9));
+    assert!(said.starts_with("done 2") && (p.way[0] - 30.0).abs() < 0.6 && (p.way[1] - 5.0).abs() < 0.6 && still(&p), "{:?}: {said}", p.way);
+    // (Farther up than it goes: said so, let go of.)
+    let said = answered_to(&mut p, &mut d, "turn -90 60");
+    assert!(said.contains("as far as it goes") && (p.way[0] + 60.0).abs() < 1.0 && p.way[1] == 20.0 && still(&p), "{:?}: {said}", p.way);
+    (p.sat, p.way) = (Some(Sat::Tap(KeyCode::AltLeft)), [0.0; 2]);
+    let said = answered_to(&mut p, &mut d, "turn 40");
+    assert!(said.contains("facing 40.0") && p.sat.is_none(), "{said}");
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+#[test]
+fn after_a_wrong_order_the_list_goes_on_where_it_begins_anew() {
+    let ((mut d, folder), mut p) = (driver("goes-on"), Page::new());
+    // (The page does no `go` nor `world`: `hour` and `shot` alone.)
+    let list = "shot a.png\nclick \"No such\"\nkey L\nhour 14.5\nsound Woods\nshot b.png\nwormhole Earth\nshot c.png";
+    let said = shortly(&mut p, &mut d, list);
+    let lines: Vec<&str> = said.lines().collect();
+    assert_eq!(lines[0], "2 of 8 done; the 2nd not: click \"No such\": nothing named \"No such\" on the screen (wrong.png); left with it: key L", "{said}");
+    assert_eq!(lines[1..], ["the 5th not: sound Woods: not here (wrong-2.png); left with it: shot b.png", "the 7th not: wormhole Earth: not here (wrong-3.png); left with it: shot c.png", "a.png"], "{said}");
+    assert!(!p.lamp && said.lines().count() < 10, "{said}");
+    // (Told to stop at the first.)
+    let said = shortly(&mut p, &mut d, &format!("stop at the first\n{list}\nclose"));
+    assert!(said.starts_with("3 of 10 done; the 3rd not") && !said.contains("the 6th") && d.closes, "{said}");
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+#[test]
+fn on_another_world_than_was_meant_nothing_is_done_till_one_is_named() {
+    let read = |l: &str| orders::read(l).expect(l).expect(l);
+    let left = |failed: &str, list: &[&str]| {
+        let left = list.iter().map(|l| (l.to_string(), read(l))).collect();
+        let mut b = Batch { name: String::new(), left, many: 0, hand: None, answer: Answer::default(), was: Vec::new(), stops: false, wrong: None, lacks: false };
+        (b.leaves(read(failed).moves_world()), b.left.into_iter().map(|l| l.0).collect::<Vec<_>>())
+    };
+    let list = ["through", "hour 5", "go 1,2", "shot a.png", "world 3001", "go 3,4"];
+    assert_eq!(left("world 3000", &list), (list[..4].iter().filter(|l| **l != "hour 5").map(|l| l.to_string()).collect(), vec!["hour 5".into(), "world 3001".into(), "go 3,4".into()]));
+    assert_eq!(left("sit \"the pilot's seat\"", &["hour 5", "go 1,2"]), (vec![], vec!["hour 5".to_string(), "go 1,2".into()]));
+    assert_eq!(left("sit \"the pilot's seat\"", &["through", "go 1,2", "close"]), (vec!["through".to_string(), "go 1,2".into()], vec!["close".into()]));
+    assert_eq!(left("sit \"the pilot's seat\"", &["hour 5", "shot a.png"]).1.len(), 0);
+}
+
+#[test]
 fn a_bar_is_moved_till_its_figure_is_the_one_asked() {
     let ((mut d, folder), mut p) = (driver("bars"), Page::new());
     let said = answered_to(&mut p, &mut d, "set \"Height\" 2.5\nset \"Height\" 40%");
@@ -228,10 +297,13 @@ fn what_is_waited_for_and_what_the_program_does_itself_are_answered_when_done() 
     p.waits_till = 1.0;
     let said = answered_to(&mut p, &mut d, "wait settled\nhour 14.5\nhere\nscreen\nwait \"no such\" 0.3");
     assert!(p.now > 1.5 && said.contains("->  14:30") && said.contains("here  ->  World 3000") && said.contains("    button \"Go\" at 120,20"), "{said}");
-    assert!(said.starts_with("stopped at 5 of 5") && said.contains("no \"no such\" on the screen, after 0.3 s"), "{said}");
+    assert!(said.starts_with("4 of 5 done") && said.contains("no \"no such\" on the screen, after 0.3 s"), "{said}");
     p.waits_till = 1e9;
-    let said = answered_to(&mut p, &mut d, "wait settled 0.5");
-    assert!(said.contains("still waited for: its trees"), "{said}");
+    let said = answered_to(&mut p, &mut d, "wait settled 0.5 or stop\nkey L");
+    assert!(said.starts_with("0 of 2 done") && said.contains("still waited for: its trees"), "{said}");
+    // (Else gone on, the picture saying what is not in.)
+    let said = shortly(&mut p, &mut d, "wait settled 0.5\nshot a.png\nhere");
+    assert_eq!(said, "done 3 of 3\nwait settled 0.5  ->  still waited for: its trees, after 0.5 s: gone on\na.png; not all in yet: its trees\nhere\n    World 3000\n    still waited for: its trees\n");
     assert!(!d.closes);
     assert!(answered_to(&mut p, &mut d, "close").starts_with("done 1 of 1") && d.closes, "answered before it shuts");
     drop(d);
@@ -278,7 +350,7 @@ fn the_view_is_clicked_by_itself_when_the_mouse_is_to_turn_it() {
     // (A menu open: said so, nothing clicked. The mouse moved over it all the same.)
     (p.free, p.menu) = (true, true);
     let said = answered_to(&mut p, &mut d, "mouse 10 0 0.1\nturn 10 0");
-    assert!(said.starts_with("stopped at 2 of 2") && said.contains("a menu has the mouse") && p.buttons().len() == 2, "{said}");
+    assert!(said.starts_with("1 of 2 done") && said.contains("a menu has the mouse") && p.buttons().len() == 2, "{said}");
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }
@@ -304,7 +376,7 @@ fn a_list_that_ends_in_close_closes_whatever_goes_wrong_before_it() {
     let said = answered_to(&mut p, &mut d, "key F6\njump");
     assert!(said.starts_with("nothing done") && !d.closes, "not asked to close, it stays: {said}");
     let said = answered_to(&mut p, &mut d, "click \"No such\"\nkey F6\nclose");
-    assert!(said.contains("not done  key F6\n") && said.ends_with(CLOSED) && !said.contains("not done  close") && d.closes, "{said}");
+    assert!(said.starts_with("1 of 3 done") && said.contains("not done  key F6\n") && !said.contains("not done  close") && d.closes, "{said}");
     d.closes = false;
     let said = answered_to(&mut p, &mut d, "key F6\njump\nclose  # and then\n\n");
     assert!(said.starts_with("nothing done") && said.contains("line 2: jump") && said.ends_with(CLOSED) && d.closes, "{said}");
@@ -332,7 +404,7 @@ fn close_sent_alone_is_heard_while_a_list_is_in_hand() {
     frames(&mut d, 60);
     let told = |name: &str| std::fs::read_to_string(folder.join(name)).unwrap_or_default();
     assert!(d.closes && d.rests().is_some() && d.held.keys.is_empty() && told("c.answer").starts_with("done 1 of 1"), "{}", told("c.answer"));
-    assert!(told("a.answer").starts_with("closed at 2 of 3\nok") && told("a.answer").ends_with("not done  wait 50\nnot done  key F6\n"), "{}", told("a.answer"));
+    assert!(told("a.answer").starts_with("closed at 2 of 3\n") && told("a.answer").ends_with("not done  wait 50\nnot done  key F6\n"), "{}", told("a.answer"));
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }

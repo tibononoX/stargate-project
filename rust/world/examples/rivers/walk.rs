@@ -72,6 +72,17 @@ pub fn moved(c: V3, u: V3, [along, aside]: [f64; 2], radius: f64) -> V3 {
     let p = unit(cross(c, u));
     unit(core::array::from_fn(|i| c[i] + (along * u[i] + aside * p[i]) / radius))
 }
+/// So many of these squares of its map, picked by their own numbers: one square more or less elsewhere leaves the others picked, so two lands are walked from the same places. (One in so
+/// many down the list, a few squares gone near its equator had other rivers walked near its poles, and what those two walks met was no comparison: 2026-12-29.)
+pub fn picked(mut cells: Vec<usize>, many: usize) -> Vec<usize> {
+    let of = |c: &usize| {
+        let h = (*c as u32 ^ 0x5bd1_e995).wrapping_mul(0x9e37_79b1);
+        ((h ^ (h >> 15)).wrapping_mul(0x85eb_ca77), *c)
+    };
+    cells.sort_unstable_by_key(of);
+    cells.truncate(many);
+    cells
+}
 pub fn apart(a: V3, b: V3, radius: f64) -> f64 {
     (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f64>().sqrt() * radius
 }

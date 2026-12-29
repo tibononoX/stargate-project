@@ -18,12 +18,14 @@ scripts/earth/        the real Earth and Mars for the climate map's check (docs/
                       read.mjs reads netCDF, GeoTIFF and netCDF-4 with Node alone.
 scripts/mountains/    where the worlds' mountains stand, measured beside the Earth's (docs/terrain/2.15, 2.16): measure.mjs, the one command, prints the tables and
                       draws each planet lit; measures.mjs the measures; ranges.mjs six real ranges beside six of ours, on one grid; grids.mjs reads what
-                      rust/world/examples/heights/main.rs wrote; steep.mjs how much of a window is steep; its test beside it
+                      rust/world/examples/heights/main.rs wrote; steep.mjs how much of a window is steep; foot.mjs how high the plains stand by how
+                      far off their mountains are (rust-plan/25, ER2); its test beside it
 scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a third with room, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
 scripts/issue.mjs     the owner's tickets, for the sessions: lists, opens, answers, gives to review and closes them, with pictures, videos and logs; its test beside it
 scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a question, a thing to try, a figure, a notice to act on soon; its test beside it
 scripts/turnLoad.mjs  what each turn took of the computer, written with it once it ends; whether one more has room, and the three modes' figures; tested in turn.test.mjs
 scripts/turnCheck.mjs whether a job's Rust code compiles, looked at while it waits in line; what does not is told at once (docs/workflow/1); turnCheck.test.mjs
+scripts/turnRenew.mjs a turn that waits goes on by the turns' own scripts as they change, in the place it has in line; turnRenew.test.mjs
 scripts/turnSteps.mjs the steps a turn's scripts are to go through, and those it went through (seen by turnCap.ps1), for the bars of the owner's overview; turnSteps.test.mjs
 scripts/turnPictures.mjs  the pictures handed over with a finished piece, copied beside the turns for the overview's page Game (docs/workflow/3); turnPictures.test.mjs
 scripts/progress.mjs  what came into the game sent to the friends' page, its pictures as small WebP files (docs/FRIENDS_PAGE.md); progress.test.mjs, the site's tests too
@@ -31,10 +33,14 @@ progress/page/        what the browser gets of the friends' page, /progress on t
 scripts/turnTimed.mjs an ordinary turn that asks for frame figures is not run: they come from a timing alone (docs/workflow/1); turnTimed.test.mjs
 scripts/turnClear.mjs a build's own old scraps, cleared as its turn starts (docs/workflow/1); turnClear.test.mjs
 scripts/turnTold.mjs  what a session is told of the times it tells: by how much its last turns were off as it asks for one, how long it took as it ends; tested in turnTold.test.mjs
+scripts/turnTests.mjs how long a turn that runs the Rust game's tests should take, by those very tests' last times, told anew as each ends (docs/workflow/1); turnTests.test.mjs
 scripts/turnCap.ps1   holds all that a turn runs to the mode's share of the processor's threads; one beside each turn, started by turn.mjs
 scripts/turnBoard.mjs stopped since 2026-12-23, the owner's overview has taken its place: a page that showed them live (turnBoard.html); its test beside it
 scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conversion by its own session (docs/WORKFLOW.md, 3); its test beside it
 scripts/rustTests.mjs the Rust game's tests, but the programs nothing has changed for since they passed, in any session (docs/workflow/15-tests-not-run-twice.md); its test beside it
+scripts/laptop.mjs   the owner's laptop, a fourth place for the jobs that only run the Rust game's tests (docs/workflow/16-the-laptop.md); laptop.test.mjs
+scripts/laptopThere.mjs its other side, sent there with each job: takes what changed of a checkout, builds and tests it, keeps what it does for the laptop's own overview
+scripts/turnHeld.mjs what a turn runs, held to its share of the processor and stopped where it hangs (starts turnCap.ps1)
 scripts/showRef.mjs   references (what the owner sends, pictures and clips of the show) kept in their folder, tagged, found again (docs/WORKFLOW.md, 10); its test beside it
 scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told, a feature list too long told, what was in hand given back after a summing up (docs/WORKFLOW.md, 7); its test beside it
 scripts/piece.mjs     a file of code or a page in short (its pieces, each with its line), or one piece whole and where it is used (docs/workflow/12-reading-less.md); its test beside it

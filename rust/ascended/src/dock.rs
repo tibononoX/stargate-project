@@ -1,7 +1,7 @@
 //! The tabs docked (phase A3; docs/ascended-editor-plan/02-the-program.md §7): side by side, in rows or a grid, or together under tabs; a tab
 //! dragged shows where it lands, a cyan target, and snaps there; the edges between are dragged. The only file that names the docking library
 //! (egui_tiles 0.19), its few calls through its `Behavior`, drawn in the gate room's look. The arrangement is kept in our own words (`Kept`).
-use egui::{Color32, Id, Stroke, Ui, Visuals};
+use egui::{Color32, Id, Pos2, Rect, Stroke, Ui, Visuals};
 use egui_tiles::{Behavior, Container, Grid, Linear, LinearDir, SimplificationOptions, TabState, Tile, TileId, Tiles, Tree, UiResponse};
 use serde_json::{Value, json};
 use ui::look;
@@ -70,6 +70,33 @@ impl Kept {
         parts("row").map(Kept::Row).or_else(|| parts("column").map(Kept::Column)).or_else(|| list("grid").map(Kept::Grid))
     }
 }
+
+/// Which part of a place a tab let go over it takes: with the tabs there, or half of it, on that side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    With,
+    Left,
+    Right,
+    Above,
+    Below,
+}
+/// Where a tab let go would land: the tabs there, which part of their place, both rectangles, points.
+#[derive(Clone, Copy, Debug)]
+pub struct Target {
+    place: TileId,
+    pub side: Side,
+    whole: Rect,
+    pub part: Rect,
+}
+impl Target {
+    /// Shown over the dock, as the library shows its own.
+    pub fn shown(&self, p: &egui::Painter) {
+        lands(p, Some(self.whole), self.part);
+    }
+}
+
+/// How high the tabs' titles are, points.
+const BAR: f32 = 2.0 * look::UNIT;
 
 pub struct Dock {
     tree: Tree<Which>,
@@ -164,38 +191,84 @@ impl Dock {
     }
     /// A tab at the right of the View, each half as wide as the View was; the others as they were.
     fn beside(&mut self, which: Which) {
-        let tiles = &mut self.tree.tiles;
+        let tiles = &self.tree.tiles;
         let Some(view) = tiles.find_pane(&Which::View) else { return };
         // (The View with its title over it, and what is under tabs with it.)
         let view = tiles.parent_of(view).filter(|p| matches!(tiles.get(*p), Some(Tile::Container(Container::Tabs(_))))).unwrap_or(view);
-        let parent = tiles.parent_of(view);
+        self.halved(which, view, Side::Right);
+    }
+    /// Where a tab let go at `at` (points of the window) would land: the same places the library gives one dragged within it, each half of the tabs there and
+    /// all of them, the nearest by its middle; none: past the dock.
+    pub fn target(&self, at: Pos2) -> Option<Target> {
+        let tiles = &self.tree.tiles;
+        let tabs = tiles.iter().filter(|(_, t)| matches!(t, Tile::Container(Container::Tabs(_))));
+        let under = tabs.filter_map(|(id, _)| Some((*id, tiles.rect(*id)?))).filter(|(_, r)| r.contains(at));
+        let (place, whole) = under.min_by(|a, b| a.1.area().total_cmp(&b.1.area()))?;
+        let (left, right) = whole.split_left_right_at_fraction(0.5);
+        let (above, below) = whole.split_top_bottom_at_fraction(0.5);
+        let with = whole.split_top_bottom_at_y(whole.top() + BAR).1;
+        let parts = [(Side::With, with), (Side::Left, left), (Side::Right, right), (Side::Above, above), (Side::Below, below)];
+        let far = |r: &Rect| at.distance_sq(r.center());
+        parts.into_iter().min_by(|a, b| far(&a.1).total_cmp(&far(&b.1))).map(|(side, part)| Target { place, side, whole, part })
+    }
+    /// A tab that is not in the dock put where it was let go (`target`), in front there.
+    pub fn put(&mut self, which: Which, t: Target) {
+        if self.has(which) {
+            return;
+        }
+        if t.side != Side::With {
+            return self.halved(which, t.place, t.side);
+        }
+        let pane = self.tree.tiles.insert_pane(which);
+        if let Some(Tile::Container(Container::Tabs(tabs))) = self.tree.tiles.get_mut(t.place) {
+            tabs.add_child(pane);
+            tabs.set_active(pane);
+        }
+    }
+    /// A tab on one side of a place, each half of what that place was; the others as they were.
+    fn halved(&mut self, which: Which, place: TileId, side: Side) {
+        let tiles = &mut self.tree.tiles;
+        let dir = if matches!(side, Side::Above | Side::Below) { LinearDir::Vertical } else { LinearDir::Horizontal };
+        let after = !matches!(side, Side::Left | Side::Above);
+        let parent = tiles.parent_of(place);
         let pane = tiles.insert_pane(which);
         let own = tiles.insert_tab_tile(vec![pane]);
         if let Some(Tile::Container(Container::Linear(l))) = parent.and_then(|p| tiles.get_mut(p))
-            && l.dir == LinearDir::Horizontal
+            && l.dir == dir
         {
-            let half = 0.5 * l.shares[view];
-            l.shares.set_share(view, half);
+            let half = 0.5 * l.shares[place];
+            l.shares.set_share(place, half);
             l.shares.set_share(own, half);
-            let at = l.children.iter().position(|c| *c == view).map_or(l.children.len(), |k| k + 1);
+            let at = l.children.iter().position(|c| *c == place).map_or(l.children.len(), |k| k + usize::from(after));
             return l.children.insert(at, own);
         }
-        let row = tiles.insert_horizontal_tile(vec![view, own]);
+        let both = if after { vec![place, own] } else { vec![own, place] };
+        let row = tiles.insert_container(Linear::new(dir, both));
         match parent.and_then(|p| tiles.get_mut(p)) {
             Some(Tile::Container(Container::Linear(l))) => {
-                l.shares.replace_with(view, row);
-                l.children.iter_mut().filter(|c| **c == view).for_each(|c| *c = row);
+                l.shares.replace_with(place, row);
+                l.children.iter_mut().filter(|c| **c == place).for_each(|c| *c = row);
             }
             Some(Tile::Container(Container::Tabs(t))) => {
-                t.children.iter_mut().filter(|c| **c == view).for_each(|c| *c = row);
+                t.children.iter_mut().filter(|c| **c == place).for_each(|c| *c = row);
                 t.set_active(row);
             }
             Some(Tile::Container(Container::Grid(g))) => {
-                let at = g.children().position(|c| *c == view).unwrap_or(0);
+                let at = g.children().position(|c| *c == place).unwrap_or(0);
                 _ = g.replace_at(at, row);
             }
             _ => self.tree.root = Some(row),
         }
+    }
+    /// The tab dragged past the window's edge, by its title or, alone there, by the bar it is in; where the pointer is, points of the window. Never the View.
+    fn past(&self, ui: &Ui) -> Option<(Which, Pos2)> {
+        let at = ui.input(|i| i.pointer.interact_pos()).filter(|p| !ui.ctx().content_rect().contains(*p))?;
+        let id = self.tree.dragged_id(ui.ctx())?;
+        let id = match self.tree.tiles.get(id) {
+            Some(Tile::Container(Container::Tabs(t))) if t.children.len() == 1 => t.children[0],
+            _ => id,
+        };
+        self.tree.tiles.get_pane(&id).filter(|w| **w != Which::View).map(|w| (*w, at))
     }
     /// A tab at the right of all, the root made a row if it is not.
     fn alongside(&mut self, id: TileId) {
@@ -216,9 +289,36 @@ impl Dock {
             Some(was) if was != now => self.held(now - was),
             Some(_) => {}
         }
-        let mut b = Laid { pane, titles, done: Done::default() };
+        // (Let go past the window's edge, a tab is out before the library lays the rest: it would put it in the nearest place.)
+        let past = self.past(ui);
+        let mut done = Done::default();
+        if let Some((w, at)) = past.filter(|_| ui.input(|i| i.pointer.any_released())) {
+            self.remove(w);
+            done.taken = Some((w, Some(at)));
+        }
+        let mut b = Laid { pane, titles, past: past.is_some(), done };
         self.tree.ui(&mut b, ui);
-        b.done
+        let done = b.done;
+        self.evened();
+        done
+    }
+    /// A tab the library just put in a row or a column has a share of 1 there, the others theirs in points (`fit`): it is given half of the larger of its
+    /// neighbours', as one put there by us (`halved`).
+    fn evened(&mut self) {
+        for tile in self.tree.tiles.tiles_mut() {
+            let Tile::Container(Container::Linear(l)) = tile else { continue };
+            if l.children.iter().map(|c| l.shares[*c]).sum::<f32>() <= 100.0 {
+                continue;
+            }
+            for (k, c) in l.children.clone().into_iter().enumerate().filter(|(_, c)| l.shares[*c] <= 1.0).collect::<Vec<_>>() {
+                let beside = [k.checked_sub(1), Some(k + 1)].into_iter().flatten().filter_map(|n| l.children.get(n).copied());
+                if let Some(n) = beside.max_by(|a, b| l.shares[*a].total_cmp(&l.shares[*b])) {
+                    let half = 0.5 * l.shares[n];
+                    l.shares.set_share(n, half);
+                    l.shares.set_share(c, half);
+                }
+            }
+        }
     }
 }
 
@@ -323,19 +423,31 @@ fn read_back(tiles: &Tiles<Which>, id: TileId) -> Kept {
     }
 }
 
-/// What was done to the tabs in a pass: those shut by their cross, the one clicked, the one asked to be taken out into a window of its own.
+/// What was done to the tabs in a pass: those shut by their cross, the one clicked, the one asked to be taken out into a window of
+/// its own, and where it was let go past the window's edge (points of the window; none: asked by its menu).
 #[derive(Default)]
 pub struct Done {
     pub shut: Vec<Which>,
     pub clicked: Option<Which>,
-    pub taken: Option<Which>,
+    pub taken: Option<(Which, Option<Pos2>)>,
 }
 
 /// The library's hooks, in the gate room's look: a tab's title from `titles`, its body by `pane`.
 struct Laid<'a, F> {
     pane: F,
     titles: &'a [(Which, String)],
+    /// The tab dragged is past the window's edge: let go there, it is taken out, and lands nowhere in the dock.
+    past: bool,
     done: Done,
+}
+
+/// Where a tab would land, shown over the dock: the place `whose` it would join (if it is known), the part of it it would take.
+fn lands(p: &egui::Painter, whose: Option<Rect>, part: Rect) {
+    let line = Stroke::new(2.0, look::CYAN);
+    if let Some(r) = whose {
+        p.rect_stroke(r, 0.0, line, egui::StrokeKind::Inside);
+    }
+    p.rect(part, 0.0, look::faded(look::CYAN, 0.18), line, egui::StrokeKind::Inside);
 }
 
 impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
@@ -356,7 +468,7 @@ impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
         if let Some(w) = which.filter(|w| *w != Which::View) {
             egui::Popup::context_menu(&r).close_behavior(crate::settings::KEPT).show(|ui| {
                 if ui.button(egui::RichText::new("Take out into a window").font(look::read(0.95))).clicked() {
-                    self.done.taken = Some(w);
+                    self.done.taken = Some((w, None));
                     ui.close();
                 }
             });
@@ -375,7 +487,7 @@ impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
         SimplificationOptions { all_panes_must_have_tabs: true, ..SimplificationOptions::default() }
     }
     fn tab_bar_height(&self, _: &egui::Style) -> f32 {
-        2.0 * look::UNIT
+        BAR
     }
     fn gap_width(&self, _: &egui::Style) -> f32 {
         3.0
@@ -401,11 +513,20 @@ impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
     fn tab_text_color(&self, _: &Visuals, _: &Tiles<Which>, _: TileId, state: &TabState) -> Color32 {
         if state.active { look::TEXT } else { look::SECOND }
     }
-    fn drag_preview_stroke(&self, _: &Visuals) -> Stroke {
-        Stroke::new(2.0, look::CYAN)
+    fn paint_drag_preview(&self, _: &Visuals, p: &egui::Painter, whose: Option<Rect>, part: Rect) {
+        if !self.past {
+            lands(p, whose, part);
+        }
     }
-    fn drag_preview_color(&self, _: &Visuals) -> Color32 {
-        look::faded(look::CYAN, 0.18)
+    /// The tab under the pointer; past the window's edge, what letting go there does.
+    fn drag_ui(&mut self, tiles: &Tiles<Which>, ui: &mut Ui, id: TileId) {
+        let title = self.tab_title_for_tile(tiles, id);
+        egui::Frame::popup(ui.style()).show(ui, |ui| {
+            ui.label(title);
+            if self.past {
+                ui.label(egui::RichText::new("into a window of its own").font(look::read(0.82)).color(look::CYAN));
+            }
+        });
     }
     fn dragged_overlay_color(&self, _: &Visuals) -> Color32 {
         look::faded(look::GROUND, 0.5)

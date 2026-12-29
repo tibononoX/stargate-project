@@ -15,6 +15,12 @@ use crate::ship::{FLIGHT, HANG, LONG, STANDS, WIDE};
 
 pub static SPEC: Spec = Spec {
     name: "the jumper",
+    known: &[
+        ("Sensors", "Life signs"),
+        ("Hides by", "Cloaking device"),
+        ("Weapons", "Six drones"),
+        ("Other", "Dials the gate from its seat"),
+    ],
     key: "jumper",
     hud: super::Hud::Rim,
     sign: "THE JUMPER",
@@ -36,10 +42,12 @@ pub static SPEC: Spec = Spec {
     orbits_open: false,
     spot: (crate::aboard::SPOT, crate::aboard::SPOT_YAW),
     seats: LazyLock::new(|| crate::seated::places().to_vec()),
+    openings: LazyLock::new(crate::aboard::lamps::openings),
     // (His hips on the seat as today's has them, and so far over and ahead of them as his posed eyes are.)
     eyes: [0.56, 0.778_917_164_687_865_8 + STANDS + 0.72, 1.586_673_821_927_888_6 + 0.002],
     own_eyes: true,
     model: |level| make_jumper(&SHAPE, level),
+    nooks: Some(forms::jumper::nooks::nooks),
     reach: 12.0,
     little: Little {
         lit: || lit::lit(&make_jumper(&SHAPE, 3)),
@@ -140,6 +148,8 @@ const PLAN: Plan = Plan {
         // (Its ramp lets all through its doorway once its end is some 0.8 m from it.)
         holes: &[Hole { of: 1, to: None, wide: 3.5, by: [0.0, 0.25] }, Hole { of: 0, to: Some(1), wide: 1.37, by: [0.0, 1.0] }],
     },
+    // (Over its walls, clear of its lamps and its seats.)
+    air_at: &[[1.44, 1.1], [1.44, -1.45]],
     aft: HINGE,
     named: [0, 1, 2, 3],
 };

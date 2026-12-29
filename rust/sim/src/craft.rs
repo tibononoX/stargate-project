@@ -10,6 +10,7 @@ use forms::jumper::solid::Floor;
 use forms::teltak::solid::HullSolid;
 
 use crate::aboard::groups;
+use crate::aboard::in_view::Gaze;
 use crate::aboard::lamps::InCabin;
 use crate::seated::Place;
 use crate::ship::{Body, Flight, V3};
@@ -64,6 +65,8 @@ pub struct FromOutside {
 pub struct Spec {
     /// Its name as it is said ("the Tel'tak"), and as it is kept in a file.
     pub name: &'static str,
+    /// What the show's ship has that the game's has not, or not yet: what, and what of it (the Spaceship editor's sheet).
+    pub known: &'static [(&'static str, &'static str)],
     pub key: &'static str,
     pub hud: Hud,
     /// Its name on a display, where it stands among other things; how high it is over what it stands on, m.
@@ -79,12 +82,17 @@ pub struct Spec {
     pub spot: ([f64; 2], f64),
     /// Its places to sit; those it is flown from have a pilot in their name (`seated::flies`).
     pub seats: LazyLock<Vec<Place>>,
+    /// What the outside is seen through from its rooms, about, each by its corners in its own frame (`aboard::in_view`): its windshield's panes, two at the most; its way in; then the doorway
+    /// between its rooms.
+    pub openings: LazyLock<[[V3; 6]; 4]>,
     /// The pilot's eyes in its own frame (port, up, nose; m, over its foot as it stands parked: `ship::STANDS` under that frame); whether the view from its seats is from his own eyes as he
     /// sits there, or from where it was settled whoever sits in it.
     pub eyes: V3,
     pub own_eyes: bool,
     /// It at a level of detail, 0 the finest; how far from its foot any of it reaches, m, all of it out.
     pub model: fn(usize) -> Model,
+    /// How open the places by it are to the light all round (`forms::nooks`), worked out from its model; none: its surfaces guess it.
+    pub nooks: Option<fn() -> forms::nooks::Nooks>,
     pub reach: f64,
     pub little: Little,
     /// How it is seen from outside.
@@ -129,7 +137,7 @@ pub struct Rooms {
     pub used: fn([f64; 2]) -> [[V3; 2]; 2],
     /// Where the panel by each of the two is looked at: the use key does to it what it does to them.
     pub panels: fn() -> [[V3; 2]; 2],
-    pub seen: fn([f64; 2], &groups::Lit, V3) -> Option<InCabin>,
+    pub seen: fn([f64; 2], &groups::Lit, &Gaze) -> Option<InCabin>,
     pub doors: [Door; 2],
     /// Its landing gear, and what slides aside with it, that its hatch comes out past: how long that takes, as a door's; where it and the hatch are to go, asked out and open or not, from where they are.
     pub gear: ([f64; 2], fn([bool; 2], [f64; 2]) -> [f64; 2]),

@@ -3,6 +3,7 @@
 use draw::scene::Scene;
 use forms::jumper::told::{Look, Parked, WorldLight};
 use sim::ship::{STANDS, matrix_of};
+use sim::aboard::in_view::Gaze;
 use sim::aboard::lamps::{InCabin, SpaceLit, lamps_dimmed, outside_lux, outside_seen, space_lit};
 
 use crate::boarding::{Boarding, parked_of};
@@ -53,15 +54,16 @@ impl crate::flown::Flown {
         outside_seen(outside, f64::from(f.u_adapted.x), self.high())
     }
     /// The cabin of the ship the eye sees the most of, as a room it is in, its lamps as they are about to be, and whether they are on their way up: the eye metered by
-    /// their light as much as it sees of it (today's glTrial.ts `sky.room`, from jumperHere.ts `cabinFor`). None: no ship here.
-    pub(crate) fn cabin_seen(&self) -> Option<(InCabin, bool)> {
-        self.vessels().filter_map(|v| self.cabin_of(v)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
+    /// their light as much as it sees of it, its view so high for its width (`tall`). None: no ship here.
+    pub(crate) fn cabin_seen(&self, tall: f64) -> Option<(InCabin, bool)> {
+        let wide = f64::from(self.wide());
+        let eye = Gaze { at: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), half: [wide, wide * tall] };
+        self.vessels().filter_map(|v| self.cabin_of(v, &eye)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
     }
-    fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>)) -> Option<(InCabin, bool)> {
+    fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>), eye: &Gaze) -> Option<(InCabin, bool)> {
         let (b, boarding) = (&p.flying.ship, boarding?);
         let [now, soon] = self.ship_lit(p, boarding);
-        let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
-        let c = boarding.seen(&parked_of(b), &soon, [x, self.at.y, z], self.ship_flown(Some(boarding)));
+        let c = boarding.seen(&parked_of(b), &soon, eye, self.ship_flown(Some(boarding)));
         // (Its lamps on their way up: the eye closes with them, not after, as today's.)
         Some((c, b.craft.spec().plan.brightens(&now, &soon)))
     }
@@ -92,7 +94,8 @@ impl crate::flown::Flown {
             scene.ship_in_turn(k);
             scene.ship_has_him(s.who.is_some() && inside == s.who, s.who.is_some() && own == s.who);
         }
-        let mut done = Ok(());
+        scene.ship_in_turn(0);
+        let mut done = scene.ship_lights_him(&by.0.device);
         for k in 0..shipped.len() {
             scene.ship_in_turn(k);
             let (before, from) = shipped.split_at_mut(k);
@@ -143,7 +146,7 @@ impl crate::flown::Flown {
         let parked = Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) };
         // (Parked, its ramp down and its door open, as today's has it; flown, its ramp up.)
         let door = if b.craft.rooms().is_some() { 0.0 } else { 1.0 };
-        let mut look = self.ship_look(b, boarding).unwrap_or(Look { lift: STANDS, power: [0.0; 2], panels: None, dials: None, groups: None, drive: b.drive, turn: 0.0, pods: b.pods.at, door, head: 0.0, weapons: 0.0, gear: 1.0 - b.pods.at, hood: 0.0 });
+        let mut look = self.ship_look(b, boarding).unwrap_or(Look { lift: STANDS, power: [0.0; 2], panels: None, dials: None, groups: None, drive: b.drive, turn: 0.0, pods: b.pods.at, door, head: 0.0, weapons: 0.0, gear: 1.0 - b.pods.at, hood: 0.0, low: if b.touching { 1.0 } else { 0.0 } });
         let craft = self.posed.map_or(b.craft, |p| p.craft);
         shipped.shows(craft);
         shipped.pinned = self.posed.and_then(|p| p.level);
@@ -173,6 +176,7 @@ impl crate::flown::Flown {
         let seen = self.sight.shows(parked.at, craft.spec().reach).then_some(&eye);
         // (It stood still on its chart there, and the near map's own grain speckled its rim, till another world's frame took it: 2026-12-25.)
         shipped.alone = space.is_some();
+        scene.ship_worn(self.ship_worn(p.id));
         shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref().map(|(k, see)| (*k, see)), seen)
     }
 }

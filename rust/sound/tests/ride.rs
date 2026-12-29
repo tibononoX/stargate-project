@@ -124,7 +124,8 @@ fn a_ride_rises_over_the_world_ends_on_its_white_and_gives_the_world_back() {
     println!("each half second, dB: {:?}", l.chunks(s / 2).map(|x| level(x).round()).collect::<Vec<_>>());
     let (before, steps, tunnel, white, after) = (of(1.0, 2.0), of(2.7, 4.0), of(4.2, 6.5), of(17.0, 17.4), of(21.5, 23.0));
     println!("the world {before:.1}, stepping in {steps:.1}, its tunnel {tunnel:.1}, all white {white:.1}, the world again {after:.1}");
-    assert!(tunnel > before + 8.0 && steps > tunnel + 3.0 && white > tunnel + 1.5 && (after - before).abs() < 2.0);
+    // (The world's own wind, heard for a second or so, comes and goes by some 3 dB.)
+    assert!(tunnel > before + 8.0 && steps > tunnel + 3.0 && white > tunnel + 1.5 && (after - before).abs() < 4.0);
     assert!((-25.0..-18.0).contains(&tunnel) && l.iter().chain(&r).all(|x| x.abs() <= 1.0));
     for x in [&l, &r] {
         assert!(longest_gap(x, RATE) < 0.01 && worst_click(x) < 34.0, "{} {}", longest_gap(x, RATE), worst_click(x));

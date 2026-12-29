@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls/ship, made/flora, made/globe, metal, ship, teltak_lit
+//! uses: falls/ship, glass_edge, jumper_lit, jumper_nooks, made/flora, made/globe, metal, ship, ship_glass, ship_worn, teltak_lit
 
 var<private> v_at: vec3f;
 
@@ -41,6 +41,13 @@ fn main_() {
   if (shp.u_pass == 2) {
     // The glass: the sky_ship in it, the more the flatter one looks along it; a faint tint of its own.
     let v: vec3f = normalize(shp.u_shipEye - v_world);
+    // (What lies on it: from within, that alone.)
+    let within: bool = dot(n, v) < 0.0;
+    let lies: vec4f = glassMarks_(n, within, pixel());
+    if (within) {
+      o = vec4f(seen__ship(lies.xyz, lies.w), lies.w);
+      return;
+    }
     let c: f32 = max(dot(n, v), 0.0);
     let mirror: f32 = 0.05 + 0.95 * pow(1.0 - c, 5.0);
     let r: vec3f = reflect(-v, n);
@@ -48,7 +55,14 @@ fn main_() {
     // (The sky in it as it is that way, with the trees round it, the ground as bright as it lights level ground; the star's glint as a mirror's, a rough one's; its own tint lit by the sky_ship.)
     let seen_ship: vec3f = sky_ship(r, 0.0) + fallsShip_().direct * pow(max(dot(r, fallsShip_().to), 0.0), 400.0) * 64.0 * sunShip_;
     let shows: f32 = mirror + tint * (1.0 - mirror);
-    o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
+    let glass: vec3f = seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror);
+    let all: f32 = lies.w + shows * (1.0 - lies.w);
+    o = vec4f(seen__ship(lies.xyz + glass * (1.0 - lies.w), all), all);
+    return;
+  }
+  // (Its windshield's edge, either ship's: glass_edge.wgsl.)
+  if (mat == 43) {
+    o = vec4f(glassEdge_(col, n), 1.0);
     return;
   }
   // (The Tel'tak's: teltak_lit.wgsl.)
@@ -56,9 +70,15 @@ fn main_() {
     o = vec4f(teltak_(mat, col, n), 1.0);
     return;
   }
+  // (How much of the light all round gets there: jumper_nooks.wgsl.)
+  jumperNooks_(mat, n);
   // (Its hull's paint: `worn_ship` below.)
   if (mat == 0 || mat == 2 || mat == 11 || (mat >= 13 && mat <= 16)) {
     wearsHull_();
+  }
+  // (What it bears of the places it stood in, on its outside: ship_worn.wgsl.)
+  if (mat <= 2 || mat == 8 || (mat >= 13 && mat <= 16)) {
+    wearsShip_(pixel());
   }
   if (mat == 20) {
     col *= 0.8 + 0.3 * fbm_ship(v_at.xz * 1.4);
@@ -93,7 +113,7 @@ fn main_() {
     let open: f32 = smoothstep(0.02, 0.3, shp.u_turn.w);
     var t1_: vec3f;
     if (open < 1.0) {
-      t1_ = paint_ship(worn_ship(edged(col)), n, 1.0);
+      t1_ = paintWorn_(worn_ship(col), worn_ship(edged(col)), n, 1.0, 1.0);
     } else {
       t1_ = vec3f(0.0);
     }
@@ -164,14 +184,17 @@ fn main_() {
     if (side_ship > 0.5) {
       t3_ = paint_ship(mix(gold, worn_ship(gold), 0.5) * 0.5, select(n, wall, length(g) > 1e-3), 1.0);
     } else {
-      t3_ = paint_ship(worn_ship(col), n, 1.0);
+      t3_ = paintWorn_(worn_ship(col), worn_ship(col), n, 1.0, smoothstep(0.5, 0.8, dot(n, face)));
     }
     let under: vec3f = t3_;
     o = vec4f(mix(under, paint_ship(mix(gold, worn_ship(gold), 0.5), n, 1.0), top), 1.0);
     return;
   }
+  let was_: vec3f = col;
+  var shut_: f32 = 1.0;
   if (mat != 1) {
     col = edged(col);
+    shut_ = min(dot(col, vec3f(1.0)) / max(dot(was_, vec3f(1.0)), 0.01), 1.0);
   }
   let coated: bool = mat == 0 || mat == 2 || mat == 14 || mat == 15 || mat == 16;
   if (coated) {
@@ -194,7 +217,7 @@ fn main_() {
   } else if (coated) {
     n = hammered(n, 3.0, 0.3);
   }
-  o = vec4f(paint_ship(col, n, select(0.3, 1.0, coated)), 1.0);
+  o = vec4f(paintWorn_(col / max(shut_, 0.05), col, n, select(0.3, 1.0, coated), select(1.0, smoothstep(0.5, 0.8, dot(n, vec3f(0.0, 0.79467, 0.60704))), mat == 2)), 1.0);
 }
 
 var<private> o: vec4f;

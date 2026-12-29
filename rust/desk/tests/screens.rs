@@ -11,7 +11,7 @@ const BEHIND: [f64; 3] = [0.25, 0.32, 0.4];
 fn book() -> ui::book::Book {
     let mut d = desk::dialled::Dialled::new(3000, None);
     let abydos = (1..=d.machine.count()).find(|id| d.machine.world(*id).is_some_and(|w| w.name == "Chulak")).expect("Chulak");
-    d.pick(abydos);
+    d.lights(Some(abydos));
     desk::booked::book_of(&d)
 }
 
@@ -20,7 +20,7 @@ fn here() -> Here {
     // (One stands on the gate's world.)
     let env = rules::environment::seeded_planet(3000);
     let on = rules::bodies::system_bodies(&rules::system::star_system(&env, 3000), &env, 3000).gate().id.clone();
-    let map = ui::Map { world: "World 3000".into(), seed: 3000, on: Some(on), now: 1.765e12, chart: Some(chart), book: Some(book()), grounds: Vec::new(), seen: Some(ui::ground::Seen { gate: Some([700.0, 500.0]), panned: true, sea: Some(212.0) }) };
+    let map = ui::Map { world: "World 3000".into(), seed: 3000, on: Some(on), body: String::new(), now: 1.765e12, chart: Some(chart), book: Some(book()), grounds: Vec::new(), seen: Some(ui::ground::Seen { you: Some([800.0, 450.0]), gate: Some([700.0, 500.0]), marks: Vec::new(), panned: true, sea: Some(212.0), ..Default::default() }), ..Default::default() };
     Here {
         world: "World 3000".into(),
         hour: Some(14.5),
@@ -31,10 +31,11 @@ fn here() -> Here {
         dev: Some(dev()),
         pace: Some(sim::clock::Pace::Live),
         book: None,
+        places: Default::default(),
         aim: false,
         toast: None,
         fits: Some(MapLevel::Ground),
-        compass: Some(ui::ground::Compass { heading: 30.0, gate: Some((60.0, 4200.0)) }),
+        compass: Some(ui::ground::Compass { heading: 30.0, to: Some(ui::ground::Pointed { bearing: 60.0, far: 4200.0, rise: 0.0, sign: ui::going::Sign::Gate }) }),
         loading: None,
         tunnel: false,
     }

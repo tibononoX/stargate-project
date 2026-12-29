@@ -5,8 +5,11 @@
 //! `… steep <places>`: how much of its mountains' rivers is as steep as each kind of bed asks, and the widest of each kind.
 //! `… across <lat,lon> …`: the land across the river nearest each place, and along it.
 //! `… open`: brooks and rivers of its warm open land, to stand a test or a picture by, and which way each runs.
+//! `… troughs <many>`: its deepest valleys, its glaciers' and its rivers' own: where, and how much of a U each is. `… falls <many>`: the widest falls
+//! of side streams into so many of its glaciers' valleys, to stand a picture by.
 //! `… lakes`: the forty lakes most water runs to, and where the greatest river of each comes to it.
 mod steep;
+mod troughs;
 mod walk;
 
 use std::error::Error;
@@ -21,7 +24,7 @@ use world::patch::held;
 use world::tiles::{CELLS, Lists, SIDE};
 use world::worlds::{Placed, Which, Worlds};
 
-use walk::{BESIDE, Lies, MAY, On, Sides, Step, Stretch, Walker, apart, beside, read_from, stretches};
+use walk::{BESIDE, Lies, MAY, On, Sides, Step, Stretch, Walker, apart, beside, read_from, picked, stretches};
 
 type Told<T> = Result<T, Box<dyn Error>>;
 /// Where the land of its finest squares is counted: the cells a river crosses, those within a kilometre of one; of these, those in a hollow whose lake has no way out, apart.
@@ -241,7 +244,8 @@ fn from_to(p: &Placed, seed: u32, from: &str, to: &str) -> Told<()> {
     };
     let (a, b) = (way(from)?, way(to)?);
     let mut w = Walker::of(p);
-    let Step::On(first) = w.across(a, unit(core::array::from_fn(|i| b[i] - a[i])), 60.0) else { return Err("no river there".into()) };
+    let u = unit(core::array::from_fn(|i| b[i] - a[i]));
+    let Some(first) = [60.0, 280.0].into_iter().find_map(|half| if let Step::On(first) = w.across(a, u, half) { Some(first) } else { None }) else { return Err("no river there".into()) };
     for o in w.walk(first, unit(core::array::from_fn(|i| b[i] - a[i]))).0 {
         println!(
             "{:7.0} m  {}  top {:8.2}  half {:5.1} kept, {:5.1} seen, of {:2}  {:6.0} m to go; {:7.0} m to its end, falls {:6.2} m a km, {:4.2} m a second, bends {:7.4}",
@@ -285,6 +289,18 @@ fn one_asked(p: &Placed, seed: u32, threads: usize, rest: &[String]) -> Told<boo
         steep::told(p, seed, threads, many.parse()?, told);
         return Ok(true);
     }
+    if let [troughs, many] = rest
+        && troughs == "troughs"
+    {
+        troughs::told(p, seed, many.parse()?);
+        return Ok(true);
+    }
+    if let [falls, many] = rest
+        && falls == "falls"
+    {
+        troughs::falls_told(p, seed, many.parse()?);
+        return Ok(true);
+    }
     if rest.first().is_some_and(|r| r == "open") {
         steep::open_told(p, seed, told);
         return Ok(true);
@@ -320,12 +336,13 @@ fn main() -> Told<()> {
     let many: usize = rest.first().ok_or("how many places")?.parse()?;
     let (map, size) = (&p.mapped.map, p.mapped.map.size);
     let at = |k: usize| (k as f64 + 0.5) / size as f64;
-    let mut starts: Vec<V3> = (0..6 * size * size)
-        .filter(|c| (20.0..2500.0).contains(&map.cells[4 * c]) && map.water[4 * c + 2] > 0.7)
-        .map(|c| face_way(c / size / size, at(c % size), at(c / size % size)))
-        .collect();
-    starts.retain(|w| lat_lon_on_planet(seed, *w)[0].to_degrees().abs() < 45.0);
-    let starts: Vec<V3> = starts.iter().step_by((starts.len() / many).max(1)).copied().collect();
+    let way = |c: usize| face_way(c / size / size, at(c % size), at(c / size % size));
+    let mut starts: Vec<usize> = (0..6 * size * size).filter(|c| (20.0..2500.0).contains(&map.cells[4 * c]) && map.water[4 * c + 2] > 0.7).collect();
+    // (Between two latitudes, either side: 0 and 45 unless told. What is found there says nothing of the land nearer the poles.)
+    let from: f64 = rest.get(1).map_or(Ok(0.0), |d| d.parse())?;
+    let to: f64 = rest.get(2).map_or(Ok(45.0), |d| d.parse())?;
+    starts.retain(|c| (from..to).contains(&lat_lon_on_planet(seed, way(*c))[0].to_degrees().abs()));
+    let starts: Vec<V3> = picked(starts, many).into_iter().map(way).collect();
     println!("world {seed}: ready in {:.1} s, {} places to begin at", began.elapsed().as_secs_f64(), starts.len());
     let ends = Mutex::new(std::collections::BTreeMap::<&str, usize>::new());
     let sides = Mutex::new(Sides::default());

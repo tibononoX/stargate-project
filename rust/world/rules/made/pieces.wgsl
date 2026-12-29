@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, forms, glaciers, iceOpens, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, steps, sums, world
+//! uses: bound, canyons, forms, glaciers, iceOpens, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, steps, sums, world
 
 // The coldest a point keeps its warmth as, °C: nothing is colder. (From -200 on, a moon whose ice begins colder than that had none of it near, all of it from
 // afar: 2026-12-25.)
@@ -302,6 +302,13 @@ fn curved_(calm: f32) -> vec4f {
   return k * sum;
 }
 
+// By a lake's shore (so far over its water, its water so high over the sea, m) how much of the curve its land has all the same, and how far down that may bring it, m: by the straight lines
+// alone a small lake was a polygon, a corner at each of the map's cells. None by the sea, nor in deep water.
+fn lakeShore_(stands: f32, level: f32) -> vec2f {
+  let lake: f32 = smoothstep(2.0, 4.0, level);
+  return lake * vec2f(1.0 - smoothstep(4.0, 8.0, abs(stands)), 2.0 * (1.0 - smoothstep(0.5, 3.0, stands)));
+}
+
 // How its land lies at a point x from the middle (m, on the sphere), by the square its map was read from last, its map so high there (overBeds.wgsl), with what
 // the curve adds to it (`curved_`, asked there first).
 fn lieThere(x: vec3f, high: f32) {
@@ -382,10 +389,12 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
         mapWay = way_;
         water = read;
         let stands: f32 = r.x + fr.u_high - read.a.x;
-        curve = curved_(max(read.calm, smoothstep(1.0, 8.0, stands)));
-        curve.x = max(curve.x, -0.5 * max(stands, 0.0) - 1000.0 * read.calm);
+        let shore: vec2f = lakeShore_(stands, read.a.x);
+        curve = curved_(max(max(read.calm, shore.x), smoothstep(1.0, 8.0, stands)));
+        curve.x = max(curve.x, -0.5 * max(stands, 0.0) - 1000.0 * read.calm - shore.y);
         lieThere(own, r.x + curve.x + fr.u_high);
         bends_ = read_ >= 0 && isDry() <= 0.5;
+        canyonThere_();
       } else if (read_ >= 0) {
         water.r = read.r;
         water.threads = read.threads;
@@ -454,7 +463,17 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   }
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);
-  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + cut;
+  // (Little of them on a canyon's sides: the badlands' even ridges cut its walls into a comb.)
+  let left_: f32 = 1.0 - 0.9 * canyonSide_();
+  formLow_ *= left_;
+  formHigh_ *= left_;
+  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + left_ * cut;
+  if (canyon_ > 0.0) {
+    h += canyonWalls_(own, d, h + fr.u_high, overLine_ + h - banks.x, px) * off_;
+    // (Its fallen stones, told as low and high at once but more low: cover.wgsl `fellTold_`.)
+    formLow_ = max(formLow_, canyonFell_ * off_);
+    formHigh_ = max(formHigh_, 0.6 * canyonFell_ * off_);
+  }
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   h = onLines(water, h, fr.u_high);
   water = drowned_(water, h + fr.u_high);

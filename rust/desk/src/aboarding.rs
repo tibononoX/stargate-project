@@ -31,7 +31,12 @@ impl crate::flown::Flown {
     }
     /// One's eyes on the chart and the way they look: aboard, by the jumper as it is, tilted or turned since.
     pub(crate) fn looks(&self) -> ([f64; 3], [f64; 3]) {
-        let (eye, way) = looks(&self.at, &self.over.under.chart, self.over.radius());
+        let (chart, r) = (&self.over.under.chart, self.over.radius());
+        let (mut eye, way) = looks(&self.at, chart, r);
+        // (Through his eyes, from where the view is.)
+        if let Some(e) = self.walking.sees_from().filter(|_| self.walks && !self.seated) {
+            eye = looks(e, chart, r).0;
+        }
         // (Seated, the view is told on the chart already: `Piloting::eye_from`.)
         (eye, if self.seated { way } else { self.walking.way(way) })
     }
@@ -60,15 +65,14 @@ impl crate::flown::Flown {
     /// Whether its ramp waits to be asked for again before it goes down, off the ground; and what to warn of where its HUD does not (on foot, from
     /// outside; from its seat too, of its hatch or its landing gear that stays where it is, but while its own screen says so).
     pub fn ramp_waits(&self) -> bool {
-        self.boarding.as_ref().is_some_and(|b| b.waits())
+        self.boarding.as_ref().is_some_and(|b| b.waiting() == Some(0))
     }
     pub fn ramp_warned(&self) -> Option<&'static str> {
-        let (p, b) = self.ship.as_ref().zip(self.boarding.as_ref())?;
-        if self.hud.up && self.chased.is_none() {
+        let b = self.ship.as_ref().and(self.boarding.as_ref())?;
+        if self.hud.up && self.seated && self.chased.is_none() {
             return b.warns().filter(|_| self.hud.displays.deck_there() == 0.0);
         }
-        let [flying, airless, _] = b.confirms();
-        b.warns().or_else(|| b.waits().then(|| if p.air_outside(self.over.under.sea()).is_some() { flying } else { airless }))
+        b.warns().or_else(|| b.warning().map(|w| w.1))
     }
     /// The jumper taken by another world, one stands or sits in it as one did (`looked`: one's eye before).
     pub(crate) fn kept_aboard(&mut self, looked: &At) {
@@ -117,14 +121,15 @@ impl crate::flown::Flown {
                     s.t = 2.0;
                 }
             }
-            // (Set down, his eyes as he sits kept in its own frame: the view from the seat is from them as it flies, as today's.)
-            if s.t >= 1.0 && s.eye.is_none() && craft.spec().own_eyes {
+            // (Set down, his eyes as he sits kept in its own frame: the view from the seat is from them as it flies, as today's; in a craft whose view was settled otherwise, as
+            // he looks down at himself.)
+            if s.t >= 1.0 && s.eye.is_none() {
                 s.eye = p.own_head(sim::bob::EYES).map(|h| forms::jumper::told::into_ship(&own, h, false));
             }
         }
         if self.seated {
             if a.does & RAMP != 0 && pilot_seat {
-                boarding.ramp(&b);
+                boarding.sends(0, &b);
             }
             if a.does & LEAVE != 0 {
                 // (Up, where one sat: on its floor, facing the way the seat does; looking the way one looked, or that way, seen from outside before.)

@@ -46,6 +46,11 @@ pub(crate) struct Own {
     pub way_in: ([f64; 3], f64),
     /// The same from who is aboard, and its other door.
     pub way_in_within: ([f64; 3], f64),
+    /// s its power takes to come up; the most it goes near the ground, m/s: by which it is tried alone (`tried.rs`).
+    pub powers_up: f64,
+    pub most: f32,
+    /// s its pods or wings take, its hatch, its inner door, its landing gear; none there: 0.
+    pub moves: [f64; 4],
 }
 const JUMPER: Own = Own {
     name: "jumper",
@@ -70,6 +75,9 @@ const JUMPER: Own = Own {
     sides: 1.9,
     way_in: ([0.0, 0.0, -3.5], 0.8),
     way_in_within: ([0.0, -0.1, -0.9], 0.45),
+    powers_up: 1.5,
+    most: 510.0,
+    moves: [2.4, 3.0, 0.0, 0.0],
 };
 /// Heavy and slow: its engine's roar rather than notes, that swells as it is pushed and is there as it hovers; its deep hum in its cabin itself (docs/teltak-plan/sounds.md).
 const TELTAK: Own = Own {
@@ -94,6 +102,9 @@ const TELTAK: Own = Own {
     sides: 4.0,
     way_in: ([-3.0, 0.0, HATCH], 0.7),
     way_in_within: ([-0.6, -0.1, -0.8], 0.3),
+    powers_up: 2.6,
+    most: 408.0,
+    moves: [4.7, 3.6, 1.1, 2.6],
 };
 /// How far to its nose from its middle its hatch is, m.
 const HATCH: f64 = 2.9;
