@@ -2,7 +2,7 @@
 //! other air is by three: three miss how ozone takes orange light, and a dawn's deep blue came out violet (docs/rust-plan/15-the-new-light, part 11). With the star's way
 //! bent by the air: its red light reaches the air under the straight horizon.
 use base::num::V4;
-use base::sums::{asin, exp, pow};
+use base::sums::{acos, asin, cos, exp, pow, sin};
 
 use super::V3;
 use super::air::{AirLayers, SUN_WIDE, densities, high_of};
@@ -17,12 +17,12 @@ const OZONE: [f64; 4] = [0.05, 0.55, 1.545, 0.83];
 const THREE: V3 = [680.0, 550.0, 440.0];
 
 /// The table's width; its rows: the star's light left, by height and by its own height's sine; the light scattered many times, so too; the lowest a star is seen from
-/// each height, its way bent; then what the air scatters and takes, a point each (`Numbers`); how far a way
-/// that goes through it from outside to outside is turned (`turned`).
+/// each height, its way bent; then what the air scatters and takes, a point each (`Numbers`); how far
+/// what is seen from each height is turned on its way there, by how high it looks (`Turns`).
 pub const WIDE: usize = 64;
 pub const SUN_ROWS: usize = 48;
 pub const MANY_ROWS: usize = 16;
-pub const HIGH: usize = SUN_ROWS + MANY_ROWS + 3;
+pub const HIGH: usize = 2 * SUN_ROWS + MANY_ROWS + 2;
 
 type W4 = [f64; 4];
 fn all(f: impl FnMut(usize) -> f64) -> W4 {
@@ -100,22 +100,6 @@ fn way_bent(a: &AirLayers, n: &Numbers, slows: f64, high: f64, sine: f64) -> Opt
     Some((dy, depth))
 }
 
-/// A way seen from outside the air, straight on it would pass so high over the ground: by how much it is turned round the world, radians, in through the air and out again;
-/// how high it truly passes, less than 0 where the ground is in it (then turned as the last that grazes it).
-fn turned(a: &AirLayers, n: &Numbers, slows: f64, straight: f64) -> (f64, f64) {
-    let passes = |high: f64| (1.0 + high) * (1.0 + slows * exp(-high / a.gas)) - 1.0;
-    let least = passes(0.0);
-    if straight < least {
-        return (2.0 * way_bent(a, n, slows, 0.0, 0.0).map_or(0.0, |w| -asin(w.0)), straight - least);
-    }
-    let (mut under, mut over) = (0.0, straight);
-    for _ in 0..40 {
-        let mid = 0.5 * (under + over);
-        if passes(mid) < straight { under = mid } else { over = mid }
-    }
-    (2.0 * way_bent(a, n, slows, over, 0.0).map_or(0.0, |w| -asin(w.0)), over)
-}
-
 /// The columns of the light scattered many times: closer together round the level.
 fn sine_of(column: usize) -> f64 {
     let v = 2.0 * column as f64 / (WIDE - 1) as f64 - 1.0;
@@ -133,16 +117,19 @@ const NIGHT: f64 = -0.4;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Rim(pub Vec<V4<f32>>);
 
-/// How deep to the star, a row a height; the lowest it is seen from there.
+/// How deep to the star, a row a height, by how high it truly is; how far its light is turned on the way there, by how high it looks. The lowest it is seen from there: how
+/// high it truly is, and how high it looks (sines).
 struct Suns {
     top: f64,
     rows: Vec<Vec<W4>>,
     lowest: Vec<f64>,
+    turns: Vec<Vec<f64>>,
+    looks: Vec<f64>,
 }
 impl Suns {
     fn of(a: &AirLayers, n: &Numbers, bends: f64) -> Suns {
         let slows = slows(a, bends);
-        let (mut rows, mut lowest) = (Vec::new(), Vec::new());
+        let (mut rows, mut lowest, mut turns, mut looks) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for row in 0..SUN_ROWS {
             let high = high_of(row as f64 / (SUN_ROWS - 1) as f64, a.top);
             // (The lowest it looks, just over the ground's edge.)
@@ -152,6 +139,13 @@ impl Suns {
                 if way_bent(a, n, slows, high, mid).is_some() { over = mid } else { under = mid }
             }
             let mut ways: Vec<(f64, W4)> = (0..WIDE).filter_map(|i| way_bent(a, n, slows, high, over + (1.0 - over) * pow(i as f64 / (WIDE - 1) as f64, 3.0))).collect();
+            let mut turn = 0.0;
+            turns.push((0..WIDE).map(|i| {
+                let sine = over + (1.0 - over) * pow(i as f64 / (WIDE - 1) as f64, 3.0);
+                turn = way_bent(a, n, slows, high, sine).map_or(turn, |w| asin(sine) - asin(w.0.clamp(-1.0, 1.0)));
+                turn
+            }).collect());
+            looks.push(over);
             ways.sort_by(|p, q| p.0.total_cmp(&q.0));
             let low = ways[0].0;
             let mut at = 0;
@@ -170,7 +164,7 @@ impl Suns {
             );
             lowest.push(low);
         }
-        Suns { top: a.top, rows, lowest }
+        Suns { top: a.top, rows, lowest, turns, looks }
     }
     /// What is left of its light so high up, its height's sine `sine`: as the card reads it.
     fn left(&self, high: f64, sine: f64) -> W4 {
@@ -232,50 +226,68 @@ fn many(a: &AirLayers, n: &Numbers, suns: &Suns, high: f64, sine: f64) -> W4 {
     all(|w| second[w] / (1.0 - back[w].min(0.95)))
 }
 
-/// How far each way seen from outside an air is turned by it, by how high it would pass over the ground if it went straight.
-#[derive(Clone, Debug, Default)]
+/// How far what is seen is turned by an air on its way to the eye, wherever the eye is, from the ground out to space: one rule, by the light's own way.
+#[derive(Clone, Debug)]
 pub struct Turns {
     top: f64,
-    /// So high a way must seem to pass to clear the ground, radii.
-    pub least: f64,
-    by: Vec<f64>,
+    by: Vec<Vec<f64>>,
+    looks: Vec<f64>,
 }
 impl Turns {
     /// `bends`: how much its air bends light, the Earth's 1.
     pub fn of(a: &AirLayers, bends: f64) -> Turns {
-        let (n, slows) = (Numbers::of(a), slows(a, bends));
-        Turns { top: a.top, least: slows, by: (0..WIDE).map(|i| turned(a, &n, slows, high_of(i as f64 / (WIDE - 1) as f64, a.top)).0).collect() }
+        let suns = Suns::of(a, &Numbers::of(a), bends);
+        Turns { top: a.top, by: suns.turns, looks: suns.looks }
     }
-    /// Radians, round the world: read as the card reads its row.
-    pub fn turn(&self, straight: f64) -> f64 {
-        if straight >= self.top || self.by.is_empty() {
-            return 0.0;
+    /// The rows there, and how far from the one to the other.
+    fn row(&self, high: f64) -> (usize, f64) {
+        let f = (high.max(0.0) / self.top).min(1.0).sqrt() * (SUN_ROWS - 1) as f64;
+        let row = (f as usize).min(SUN_ROWS - 2);
+        (row, f - row as f64)
+    }
+    fn lowest(&self, high: f64) -> f64 {
+        let (row, t) = self.row(high);
+        self.looks[row] + (self.looks[row + 1] - self.looks[row]) * t
+    }
+    /// By how much what looks so high from so high (radians, radii) is turned down, radians. From outside the air, as where its way leaves it.
+    pub fn turn(&self, high: f64, up: f64) -> f64 {
+        let mut sine = sin(up);
+        if high > self.top {
+            let straight = (1.0 + high) * cos(up) - 1.0;
+            if up >= 0.0 || straight >= self.top {
+                return 0.0;
+            }
+            sine = -((self.top - straight) * (2.0 + self.top + straight)).sqrt() / (1.0 + self.top);
         }
-        let f = (straight.max(0.0) / self.top).sqrt() * (WIDE - 1) as f64;
-        let i = (f as usize).min(WIDE - 2);
-        self.by[i] + (self.by[i + 1] - self.by[i]) * (f - i as f64)
+        let ((row, t), low) = (self.row(high), self.lowest(high));
+        let g = ((sine - low) / (1.0 - low)).clamp(0.0, 1.0).cbrt() * (WIDE - 1) as f64;
+        let (c, s) = ((g as usize).min(WIDE - 2), g - ((g as usize).min(WIDE - 2)) as f64);
+        let at = |r: usize| self.by[r][c] + (self.by[r][c + 1] - self.by[r][c]) * s;
+        at(row) + (at(row + 1) - at(row)) * t
+    }
+    /// How high the world's edge looks from so high, radians.
+    pub fn edge(&self, high: f64) -> f64 {
+        let low = asin(self.lowest(high));
+        if high > self.top { -acos(((1.0 + self.top) * cos(low) / (1.0 + high)).min(1.0)) } else { low }
     }
 }
 
 impl Rim {
-    /// `bends`: how much its air bends light, the Earth's 1. All nothing where there is no air.
+    /// `bends`: how much its air bends light, the Earth's 1. Where there is no air, nothing taken, nothing scattered, nothing turned.
     pub fn of(a: &AirLayers, bends: f64) -> Rim {
-        if a.gas_scatters[1] + a.dust_scatters[1] + a.haze_scatters[1] <= 0.0 {
-            return Rim(vec![V4::new(0.0, 0.0, 0.0, 0.0); WIDE * HIGH]);
-        }
+        let airy = a.gas_scatters[1] + a.dust_scatters[1] + a.haze_scatters[1] > 0.0;
         let n = Numbers::of(a);
         let suns = Suns::of(a, &n, bends);
         let four = |v: W4| V4::new(v[0] as f32, v[1] as f32, v[2] as f32, v[3] as f32);
         let mut out: Vec<V4<f32>> = suns.rows.iter().flatten().map(|v| four(v.map(|d| d.min(6e4)))).collect();
         for row in 0..MANY_ROWS {
             let high = high_of(row as f64 / (MANY_ROWS - 1) as f64, a.top);
-            out.extend((0..WIDE).map(|c| four(many(a, &n, &suns, high, sine_of(c)))));
+            out.extend((0..WIDE).map(|c| four(if airy { many(a, &n, &suns, high, sine_of(c)) } else { [0.0; 4] })));
         }
-        out.extend((0..WIDE).map(|i| four([suns.lowest.get(i).copied().unwrap_or(0.0), 0.0, 0.0, 0.0])));
+        out.extend((0..WIDE).map(|i| { let of = |v: &[f64]| v.get(i).copied().unwrap_or(0.0); four([of(&suns.lowest), of(&suns.looks), 0.0, 0.0]) }));
         let numbers = [n.gas[0], n.gas[1], n.dust[0], n.dust[1], n.haze[0], n.haze[1], n.ozone, n.dust_g, COLOURS[0], COLOURS[1], COLOURS[2]];
         out.extend((0..WIDE).map(|i| four(numbers.get(i).copied().unwrap_or_default())));
-        let turns = Turns::of(a, bends);
-        out.extend(turns.by.iter().map(|turn| four([*turn, turns.least, 0.0, 0.0])));
+        out.extend(suns.turns.iter().flatten().map(|turn| four([*turn, 0.0, 0.0, 0.0])));
         Rim(out)
     }
 }
@@ -338,28 +350,34 @@ mod tests {
         let c: V3 = core::array::from_fn(|k| [v.x, v.y, v.z, v.w].iter().zip(COLOURS[k]).map(|(x, m)| f64::from(*x) * m).sum());
         assert!(lum(c) > 0.0 && c[2] > 3.0 * c[0] && c[1] > c[0], "{c:?}");
     }
-    /// The Earth's air turns a way that grazes the ground by a little over a degree: from 400 km its sun, half a degree wide, comes as a lens some six times as wide as high.
+    /// One rule from the ground to space: a sun on the edge is turned by half a degree on the ground, near twice that from orbit; as one goes up, never by a step. From 400 km
+    /// it comes as a lens some six times as wide as high; on the ground a sixth is off its height, as the Earth's is.
     #[test]
-    fn the_sun_comes_as_a_thin_lens() {
-        let (a, n) = (earth(), Numbers::of(&earth()));
-        let slows = slows(&a, 1.0);
+    fn one_sun_from_the_ground_to_space() {
+        let turns = Turns::of(&earth(), 1.0);
         let km = |k: f64| k / 6371.0;
-        let grazes = turned(&a, &n, slows, slows * 1.0001).0.to_degrees();
-        assert!((1.0..1.3).contains(&grazes), "{grazes}");
-        // (How far off the edge is, in radii: a way so much higher is seen so much higher.)
-        let far = ((1.0 + km(400.0)) * (1.0 + km(400.0)) - 1.0).sqrt();
-        // (Where in the sky, over the straight edge, each way ends: the sun's height there.)
-        let ends = |straight: f64| straight / far - turned(&a, &n, slows, straight).0;
-        let (low, wide) = (ends(slows), 2.0 * SUN_WIDE);
-        let tall = (0..4000).map(|k| slows + f64::from(k) * km(0.01)).find(|s| ends(*s) - low > wide).unwrap() - slows;
-        let flat = wide / (tall / far);
-        println!("grazing {grazes} degrees; as it has just come whole it is {flat} times as wide as high");
-        assert!((3.0..9.0).contains(&flat), "{flat}");
-        assert!(turned(&a, &n, slows, km(60.0)).0 < 1e-4 && turned(&a, &n, slows, 0.0).1 < 0.0);
+        let on_edge = |k: f64| turns.turn(km(k), turns.edge(km(k))).to_degrees();
+        println!("on the edge, degrees: ground {}, 10 km {}, 40 km {}, 115 km {}, 400 km {}", on_edge(0.0), on_edge(10.0), on_edge(40.0), on_edge(115.0), on_edge(400.0));
+        assert!((0.45..0.75).contains(&on_edge(0.0)) && (1.0..1.4).contains(&on_edge(400.0)));
+        let steps: Vec<f64> = (0..5000).map(|k| on_edge(f64::from(k) * 0.1)).collect();
+        assert!(steps.windows(2).all(|w| (w[1] - w[0]).abs() < 0.02), "by degrees as one goes up");
+        // (How many times as wide as high it is as the whole of it has just come.)
+        let flat = |k: f64| {
+            let (high, edge) = (km(k), turns.edge(km(k)));
+            let there = |up: f64| up - turns.turn(high, up);
+            let tall = (0..40_000).map(|i| f64::from(i) * 1e-6).find(|t| there(edge + t) - there(edge) > 2.0 * SUN_WIDE).unwrap();
+            2.0 * SUN_WIDE / tall
+        };
+        println!("as many times as wide as high: ground {}, 10 km {}, 40 km {}, 400 km {}", flat(0.0), flat(10.0), flat(40.0), flat(400.0));
+        assert!((1.1..1.5).contains(&flat(0.0)) && (4.0..9.0).contains(&flat(400.0)) && flat(0.0) < flat(10.0));
+        assert!((turns.turn(km(114.99), -0.1) - turns.turn(km(115.01), -0.1)).abs() < 1e-5, "in and out of the air");
+        // (Ten degrees up on the ground, some five minutes of arc; overhead none.)
+        assert!((0.05..0.12).contains(&turns.turn(0.0, 10f64.to_radians()).to_degrees()) && turns.turn(0.0, 1.57) < 1e-5);
     }
     #[test]
     fn no_air_no_rim() {
         let none = AirLayers { gas_scatters: [0.0; 3], gas_takes: [0.0; 3], ozone_takes: [0.0; 3], ..earth() };
-        assert!(Rim::of(&none, 0.0).0.iter().all(|v| [v.x, v.y, v.z, v.w] == [0.0; 4]));
+        let rim = Rim::of(&none, 0.0);
+        assert!(rim.0[..WIDE * (SUN_ROWS + MANY_ROWS)].iter().chain(&rim.0[WIDE * (SUN_ROWS + MANY_ROWS + 2)..]).all(|v| [v.x, v.y, v.z, v.w].iter().all(|x| x.abs() < 1e-7)));
     }
 }

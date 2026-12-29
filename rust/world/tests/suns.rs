@@ -278,8 +278,7 @@ fn from_orbit_the_corona_rises_first() {
     assert_eq!(from(0.0, 90_000.0).0, 0.0);
 }
 
-/// A sun's glare is round its disc as its sky's pass draws it, raised by the air as much, from the ground to orbit: less the higher the eye by the air round it, and from
-/// out there by the rim it is seen through.
+/// A sun's glare is round its disc as its sky's pass draws it, raised by the air as much, by one rule from the ground to orbit.
 #[test]
 fn the_air_raises_a_sun_and_its_glare_as_much() {
     let mut hour = Hour::default();
@@ -292,17 +291,15 @@ fn the_air_raises_a_sun_and_its_glare_as_much() {
         sky.at(at + day * f64::from(k) / 600.0, None, &eye, &mut hour);
         sky.give(&hour, &eye, &SEEN, &mut f);
         let sine = |v: V3| v[1].clamp(-1.0, 1.0).asin().to_degrees();
-        let (there, seen, bends) = (sine(hour.sun.at), sine(hour.sun.glare), f64::from(f.u_refract));
+        let (there, seen) = (sine(hour.sun.at), sine(hour.sun.glare));
         // (Once it is under the planet's edge none of its glare is left: at midnight it shone red through the ground.)
         let edge = -(sky.radius / (sky.radius + y)).acos().to_degrees();
         assert!(there > edge - 2.0 || f.u_glare[3] * f.u_glare[0] < 1e-6 || hour.hides[0] >= 1.0, "{y} m, {there}: {:?}", f.u_glare);
         if hour.eclipsed > 0.0 || hour.hides[0] > 0.0 || there < -20.0 {
             continue;
         }
-        assert!(bends <= sky.refract + 1e-6 && (y < 1e5 || bends < 1e-6), "{y} m: {bends}");
-        // (Bennett's, as pass_sky.wgsl has it: from where a pixel is to what it shows.)
-        let e = seen.max(-1.0);
-        let shows = seen - bends / 60.0 / (e + 7.31 / (e + 4.4)).to_radians().tan() - sky.bent_down(seen.to_radians(), y).to_degrees();
+        // (From where a pixel is to what it shows, as the sky's pass has it.)
+        let shows = seen - sky.bent_down(seen.to_radians(), y).to_degrees();
         assert!((shows - there).abs() < 0.01, "{y} m: at {there}, seen at {seen}, where the sky has {shows}");
         low += i32::from(y == 0.0 && seen - there > 0.3);
     }

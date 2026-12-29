@@ -17,7 +17,7 @@ Judged from the code and from real skies; nothing tried on the ground yet.
 | The light scattered many times, its columns closer together round the level | A column each 3.7 degrees of the sun's height (`pass_many`, 32 by 32) | Good: the glow gathered where the sun went down, fading evenly |
 | Haze sending some light nearly straight on | One lobe alone (`phaseCS`) | Good, with care: a warm bright patch round a low sun, by each world's own haze |
 | The sun's light bent on its way into the air | Straight | Small: the last light a few minutes longer |
-| The sun pressed flat | There already (`Sky::lift`, Bennett's) | None |
+| The sun itself: raised, pressed flat, reddened | The same as from space, by one rule: done in part 11 (the owner, 2026-12-29) | Done there |
 
 ## The steps
 
@@ -31,6 +31,7 @@ Judged from the code and from real skies; nothing tried on the ground yet.
 
 ## What must hold
 
+- One sky, from the ground to space, as the sun is one: the rim's sum and the ground's become the same, with no blend of two left as one climbs.
 - Full daylight stays exactly as it is: the new sum comes by degrees as the sun gets low, with no step in it.
 - The colours come from each world's own air, none painted. No marbled pattern, no bands.
 - A night with no moon stays black.

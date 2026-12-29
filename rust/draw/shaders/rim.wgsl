@@ -8,7 +8,7 @@
 const RIM_WIDE_ = 64.0;
 const RIM_SUNS_ = 48.0;
 const RIM_MANY_ = 16.0;
-const RIM_HIGH_ = 67.0;
+const RIM_HIGH_ = 114.0;
 // How much of what haze scatters goes nearly straight on, and how straight: its drops' own bright ring round the sun.
 const RIM_ON_ = 0.2;
 const RIM_STRAIGHT_ = 0.95;
@@ -18,21 +18,58 @@ const RIM_STEPS_ = 16;
 fn rimRead_(column: f32, row: f32) -> vec4f {
   return textureSampleLevel(u_rim, held, vec2f((column + 0.5) / RIM_WIDE_, (row + 0.5) / RIM_HIGH_), 0.0);
 }
-// How much of all this the eye has from where it is: none on foot, all from where the air ends; none from so far that the rim is a thread (`Sky::rim_turns`).
+// How much of the air's own light is summed so from where the eye is: none on foot, all from where the air ends; none from so far that the rim is a thread.
 fn rimFrom_() -> f32 {
   return smoothstep(0.3, 1.0, fr.u_globe.y / max(fr.u_airs.z, 1e-9)) * (1.0 - smoothstep(4.0, 12.0, fr.u_globe.y));
 }
-// By how much a way that looks so high, degrees, is turned down round the world by its rim, in and out again, radians.
+// What is seen of a sun through the air, wherever the eye is, from the ground out to space (`Turns`, `Sky::bent_down`; the owner, 2026-12-29: "both should be the same
+// effect that gradually and realistically shifts as you go higher"): one way of its light, turned by the air and reddened by it. In space it is as where its way leaves the air.
+struct RimWay_ { row: f32, looks: f32, met: bool }
+fn rimWay_(e: f32) -> RimWay_ {
+  let top: f32 = max(fr.u_airs.z, 1e-9);
+  let high: f32 = max(fr.u_globe.y, 0.0);
+  if (high <= top) {
+    return RimWay_(sqrt(high / top) * (RIM_SUNS_ - 1.0), sin(radians(e)), true);
+  }
+  let straight: f32 = (1.0 + high) * cos(radians(e)) - 1.0;
+  if (e >= 0.0 || straight >= top) {
+    return RimWay_(RIM_SUNS_ - 1.0, 1.0, false);
+  }
+  return RimWay_(RIM_SUNS_ - 1.0, -sqrt((top - straight) * (2.0 + top + straight)) / (1.0 + top), true);
+}
+fn rimColumn_(sine: f32, low: f32) -> f32 { return pow(clamp((sine - low) / (1.0 - low), 1e-9, 1.0), 0.3333333) * (RIM_WIDE_ - 1.0); }
+// The lowest a sun is seen from that row: how high it truly is, how high it looks, sines.
+fn rimLows_(row: f32) -> vec2f { return rimRead_(row, RIM_SUNS_ + RIM_MANY_).xy; }
+// By how much what looks so high, degrees, is turned down by the air on its way, radians.
+fn rimTurnAll_(way: RimWay_) -> f32 {
+  return rimRead_(rimColumn_(way.looks, rimLows_(way.row).y), RIM_SUNS_ + RIM_MANY_ + 2.0 + way.row).x;
+}
 fn rimTurn_(e: f32) -> f32 {
-  let much: f32 = rimFrom_();
-  let straight: f32 = (1.0 + fr.u_globe.y) * cos(radians(e)) - 1.0;
-  if (much <= 0.0 || e >= 0.0 || straight >= fr.u_airs.z) {
+  let way: RimWay_ = rimWay_(e);
+  if (!way.met) {
     return 0.0;
   }
-  return much * rimRead_(sqrt(max(straight, 0.0) / fr.u_airs.z) * (RIM_WIDE_ - 1.0), 66.0).x;
+  return rimTurnAll_(way) * (1.0 - smoothstep(4.0, 12.0, fr.u_globe.y));
 }
-// How many looks a pixel is, one over another: several where a sun is near and its way through the rim is turned.
-fn rimLooks_(e: f32, d: vec3f, px: f32) -> i32 {
+// What the air leaves of a sun's light there, by colour.
+fn rimLeaves_(e: f32) -> vec3f {
+  let way: RimWay_ = rimWay_(e);
+  if (!way.met) {
+    return vec3f(1.0);
+  }
+  let truly: f32 = sin(asin(clamp(way.looks, -1.0, 1.0)) - rimTurnAll_(way));
+  return clamp(rimColour_(exp(-rimRead_(rimColumn_(truly, rimLows_(way.row).x), way.row))), vec3f(0.0), vec3f(1.0));
+}
+// How high the world's edge looks, radians.
+fn rimEdge_() -> f32 {
+  let low: f32 = rimLows_(rimWay_(0.0).row).y;
+  if (fr.u_globe.y <= max(fr.u_airs.z, 1e-9)) {
+    return asin(low);
+  }
+  return -acos(min((1.0 + fr.u_airs.z) * sqrt(1.0 - low * low) / (1.0 + fr.u_globe.y), 1.0));
+}
+// How many looks a pixel is, one over another, where a sun is near: as many as the air presses it flat, or its edge would crawl as it comes.
+fn rimLooks_(e: f32, d: vec3f) -> i32 {
   let turned: f32 = rimTurn_(e);
   if (turned < 1e-4) {
     return 1;
@@ -43,7 +80,10 @@ fn rimLooks_(e: f32, d: vec3f, px: f32) -> i32 {
   for (var i: i32 = 0; i < min(2, fr.u_sunCount); i++) {
     near = near || length(t - fr.u_suns[i].xyz) < 3.0 * fr.u_suns[i].w + 0.004;
   }
-  return select(1, 6, near);
+  if (!near) {
+    return 1;
+  }
+  return clamp(i32(ceil(0.9 + (rimTurn_(e - 0.02) - rimTurn_(e + 0.02)) / radians(0.04))), 1, 6);
 }
 fn rimNumber_(k: i32) -> vec4f { return textureLoad(u_rim, vec2i(k, 65), 0); }
 // What is left of a star's light so high up (`up`: the root of its share of the air), its height's sine `sun`.
@@ -81,8 +121,7 @@ fn rimColour_(x: vec4f) -> vec3f {
   return max(vec3f(0.0), y + (c - y) * pow(1.0 - exp(-pure_ * pure_ * pure_), 0.3333333) / pure_);
 }
 
-// `globeOver`, but for a way that goes on past the ground, out through the air and away, while the sun is low where it passes nearest.
-// `behind`: the light itself, not yet as the eye has it: a sun's was cut to the most a picture holds before the air reddened it.
+// `globeOver` (the suns left out of what is behind: `rimLeaves_`), but for a way that goes on past the ground, out through the air and away, while the sun is low where it passes nearest.
 fn rimOver_(behind: vec3f, d: vec3f, px: f32) -> vec3f {
   let up: vec3f = fr.u_frame[1];
   let o: vec3f = up * (1.0 + fr.u_globe.y);
@@ -90,7 +129,7 @@ fn rimOver_(behind: vec3f, d: vec3f, px: f32) -> vec3f {
   let from_: f32 = max(air.x, 0.0);
   let mid: f32 = -dot(o, d);
   if (fr.u_airs.z < 1e-6 || air.x > air.y || mid <= from_) {
-    return globeOver(asSeen(behind), d, px);
+    return globeOver(behind, d, px);
   }
   let near: vec3f = o + d * mid;
   let lowest: f32 = length(near);
@@ -98,7 +137,7 @@ fn rimOver_(behind: vec3f, d: vec3f, px: f32) -> vec3f {
   let share: f32 = rimFrom_() * (1.0 - smoothstep(0.1, 0.25, dot(near, fr.u_sunAt) / lowest));
   let land: vec2f = meets(up, d, world_.globeUnder_ + min(fr.u_globe.y, 0.0));
   if (share <= 0.0 || (land.x <= land.y && land.x > 0.0)) {
-    return globeOver(asSeen(behind), d, px);
+    return globeOver(behind, d, px);
   }
   let gas: vec4f = rimNumber_(0);
   let gasTakes: vec4f = rimNumber_(1);
@@ -149,16 +188,16 @@ fn rimOver_(behind: vec3f, d: vec3f, px: f32) -> vec3f {
     sum += thr * S * w;
     thr *= left;
   }
-  // (What is behind is seen from so high over the ground alone: a way that looks lower is bent into it.)
-  let clear_: f32 = clamp((lowest - 1.0 - rimRead_(0.0, 66.0).y) / max(0.7 * px * mid, 1e-9) + 0.5, 0.0, 1.0);
+  // (A way that looks as low as the world's edge is bent into the ground.)
+  let clear_: f32 = clamp((asin(clamp(dot(d, up), -1.0, 1.0)) - rimEdge_()) / (0.7 * px) + 0.5, 0.0, 1.0);
   let through: vec3f = clamp(rimColour_(thr), vec3f(0.0), vec3f(1.0));
   // (Its own glow at night, as `airLight` has it.)
   let wide: f32 = 0.8862269 * fr.u_glowAt.y;
   let inGlow: f32 = inBall(o, d, from_, air.y, 1.0 + fr.u_glowAt.x + wide) - inBall(o, d, from_, air.y, 1.0 + fr.u_glowAt.x - wide);
   let light: vec3f = fr.u_star * rimColour_(sum) + fr.u_airglow * inGlow * select(vec3f(1.0), through, length(o) < 1.0 + fr.u_glowAt.x);
-  let rim: vec3f = asSeen(behind * through * clear_) + asSeen(fr.u_globe.z * light);
+  let rim: vec3f = throughAir(behind, through * clear_, asSeen(fr.u_globe.z * light));
   if (share < 1.0) {
-    return mix(globeOver(asSeen(behind), d, px), rim, share);
+    return mix(globeOver(behind, d, px), rim, share);
   }
   return rim;
 }

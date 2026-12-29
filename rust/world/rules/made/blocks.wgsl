@@ -163,7 +163,6 @@ struct Frame {
   u_planetSun: array<vec4f, 17>,
   u_planetTurn: array<vec4f, 17>,
   u_range: array<vec4f, 17>,
-  u_refract: f32,
   u_ring: array<vec4f, 12>,
   u_ringAlbedo: vec3f,
   u_ringlets: array<vec4f, 10>,

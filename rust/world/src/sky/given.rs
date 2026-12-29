@@ -94,7 +94,6 @@ impl Sky {
         f.u_starTurn = h.heavens.axes.map(pad);
         f.u_starLight = star_light() as f32;
         f.u_stars = ((1.0 - h.overcast) * seen.stars) as f32;
-        f.u_refract = self.bends(eye.y) as f32;
     }
     /// What the sky's own pass is given otherwise than the land's, on foot: the eye's height and how open it is; its star as much as what is before it leaves.
     /// Aloft, only its pictures of the sky take the star so.

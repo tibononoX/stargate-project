@@ -503,39 +503,16 @@ impl Sky {
     fn flares(&self, faces: &[SunFace], k: usize, body: usize) -> V3 {
         faces.get(k + 1).filter(|f| f.body == body).map_or([1.0; 3], |f| f.flares)
     }
-    /// How much the air bends light on its way to an eye so high, m: by how thick it is there. (As its suns were, as on the ground: from orbit a disc stood its
-    /// own width over its glare.)
-    pub(super) fn bends(&self, y: f64) -> f64 {
-        self.refract * exp(-y.max(0.0) / (self.air_now().gas * self.radius).max(1.0))
-    }
-    /// How high what is so high is seen, degrees, by an air that bends so much, as the sky's pass has it (Bennett's).
-    fn lifted(there: f64, bends: f64) -> f64 {
-        let lift = |e: f64| {
-            let e = e.max(-1.0);
-            let (s, c) = sin_cos((e + 7.31 / (e + 4.4)) * PI / 180.0);
-            bends / 60.0 * c / s
-        };
-        (0..6).fold(there, |e, _| there + lift(e))
-    }
-    /// How much of the rim's own bend the eye has from so high, m: none on foot, all of it from where the air ends; none from so far that the rim is a thread
-    /// (as `rim.wgsl` `rimTurn_` has it).
-    fn rim_turns(&self, y: f64) -> f64 {
-        let high = y.max(0.0) / self.radius;
-        smooth(0.3, 1.0, high / self.air_now().top) * (1.0 - smooth(4.0, 12.0, high))
-    }
-    /// By how much a way that looks so high, radians, is turned down round the world, in through its rim and out again.
+    /// By how much what looks so high, radians, from so high, m, is turned down by the air on its way to the eye: one rule from the ground out to space (`rim.wgsl` `rimWay_`
+    /// has it the same; the owner, 2026-12-29: "both should be the same effect that gradually and realistically shifts as you go higher"). None from so far that the air is a thread.
     pub fn bent_down(&self, up: f64, y: f64) -> f64 {
-        let much = self.rim_turns(y);
-        if much <= 0.0 || up >= 0.0 { 0.0 } else { much * self.turns.turn((1.0 + y / self.radius) * sin(up + PI / 2.0) - 1.0) }
+        let high = y.max(0.0) / self.radius;
+        self.turns.turn(high, up) * (1.0 - smooth(4.0, 12.0, high))
     }
-    /// How high what is so high looks from there, degrees: raised by the air round the eye, or by the rim it is seen through.
+    /// How high what is so high looks from there, degrees.
     fn lift(&self, there: f64, y: f64) -> f64 {
-        let up = Self::lifted(there, self.bends(y));
-        let most = self.rim_turns(y) * self.turns.turn(0.0);
-        if most <= 0.0 || up >= 0.0 {
-            return up;
-        }
-        let there = up * PI / 180.0;
+        let there = there * PI / 180.0;
+        let most = self.bent_down(self.edge(y)[0], y);
         let (mut under, mut over) = (there, there + most);
         for _ in 0..40 {
             let mid = 0.5 * (under + over);
@@ -545,7 +522,7 @@ impl Sky {
     }
     /// Where the world ends, seen from so high, m: how high its edge looks, and how high truly is what is seen just over it, radians.
     pub(super) fn edge(&self, y: f64) -> [f64; 2] {
-        let looks = -acos(((1.0 + self.rim_turns(y) * self.turns.least) / (1.0 + y.max(0.0) / self.radius)).min(1.0));
+        let looks = self.turns.edge(y.max(0.0) / self.radius);
         [looks, looks - self.bent_down(looks, y)]
     }
     /// How much of a sun's disc is seen over the world's edge from so high, m, its middle so high, radians: of all the light it sends when nothing hides it. Seen
@@ -553,8 +530,9 @@ impl Sky {
     pub fn seen_past_rim(&self, there: f64, radius: f64, y: f64) -> f64 {
         const PLACES: usize = 48;
         let [looks, truly] = self.edge(y);
-        let whole = 1.0 - covered(radius, PI / 2.0 + truly, PI / 2.0 + there);
-        if whole <= 0.0 || self.rim_turns(y) <= 0.0 {
+        let whole = 1.0 - covered(radius, (PI / 2.0 + truly).max(0.0), PI / 2.0 + there);
+        // (High up in the sky it is as round as it is.)
+        if whole <= 0.0 || there - radius > 0.35 {
             return whole;
         }
         let at = |t: f64| self.lift(t * 180.0 / PI, y) * PI / 180.0;
@@ -574,7 +552,7 @@ impl Sky {
     /// Where a sun is seen from so high, raised by the air: where its glare is.
     pub(super) fn raised(&self, way: V3, y: f64) -> V3 {
         let flat = (way[0] * way[0] + way[2] * way[2]).sqrt();
-        if (self.bends(y) < 1e-4 && self.rim_turns(y) <= 0.0) || flat < 1e-6 {
+        if flat < 1e-6 {
             return way;
         }
         let up = self.lift(asin(way[1].clamp(-1.0, 1.0)) * 180.0 / PI, y);
@@ -589,15 +567,10 @@ impl Sky {
     }
     /// How much of a sun's disc is over the planet's edge from so high, m, its middle's height a sine; once in orbit that is told by what hides it (`Hour::hides`).
     pub(super) fn over_edge(&self, sine: f64, radius: f64, y: f64) -> f64 {
-        let r = 1.0 + y.max(0.0) / self.radius;
-        let edge = -asin((1.0 - 1.0 / (r * r)).sqrt());
-        let up = Self::lifted(asin(sine.clamp(-1.0, 1.0)) * 180.0 / PI, self.bends(y)) * PI / 180.0;
-        let mut shows = ((up - edge) / (2.0 * radius.max(1e-5)) + 0.5).clamp(0.0, 1.0);
-        let rim = self.rim_turns(y);
-        if rim > 0.0 {
-            shows += (self.seen_past_rim(asin(sine.clamp(-1.0, 1.0)), radius.max(1e-5), y) - shows) * rim;
-        }
-        shows + (1.0 - shows) * smooth(ORBIT_FROM, 2.0 * ORBIT_FROM, y)
+        let shows = self.seen_past_rim(asin(sine.clamp(-1.0, 1.0)), radius.max(1e-5), y);
+        // (What `Hour::hides` tells of it already, by degrees, is not told twice.)
+        let told = 1.0 - smooth(ORBIT_FROM, 2.0 * ORBIT_FROM, y) * (1.0 - shows);
+        if told <= 0.0 { 1.0 } else { shows / told }
     }
     /// How much of its flare the eye is told of where its star is so high: all told in the night, where little of the light is its star's.
     pub(super) fn told(&self, h: &Hour, sine: f64) -> f64 {

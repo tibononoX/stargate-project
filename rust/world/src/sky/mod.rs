@@ -105,7 +105,7 @@ pub struct Sky {
     pub night: V3,
     /// How much its air bends light near the horizon, Earth's 1.
     pub refract: f64,
-    /// How far its air turns what is seen through its rim from outside it.
+    /// How far its air turns what is seen, from the ground out to space.
     turns: Turns,
     /// How far the eye opens by day.
     pub exposure: f64,

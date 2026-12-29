@@ -36,8 +36,9 @@ No haze over the land for now (the owner, 2026-12-22, of a haze that came over t
 The rim of the air from outside it (`rim.wgsl` `rimOver_`, since 2026-12-29): in the place of `globeOver` for a way that passes the ground and goes on out, while the sun stands less than some 6 degrees over the ground there (none
 from 14), and the eye is over 0.3 of the air's height (all of it from where the air ends). Sixteen steps on each side of the nearest place, by the rim's own table (`rules` `light/rim.rs`): the sun's light bent into the low air,
 its colours by four wavelengths. All else of the sky is as it was.
-The suns are looked for along the way the rim turns (`rimTurn_`, the same row as `Sky::bent_down`), so a rising one is a thin lens with no shape drawn; a pixel near it is six looks, one over another (`rimLooks_`). What covers it
-(`Hour::hides`), its light and where its glare lies go by the same bend ([a sky at an hour](a-sky-at-an-hour.md)).
+The suns are seen by one rule from the ground out to space (`rimTurn_`, `rimLeaves_`; `Sky::bent_down` the same): looked for along the light's own way, turned and reddened by the air as from an eye so high. Low over the ground a sun is
+raised by half a degree and a little flat; from orbit it comes as a thin lens, with no shape drawn: there a pixel near it is up to six looks, one over another (`rimLooks_`). What covers it (`Hour::hides`), its light and where its glare
+lies go by the same bend ([a sky at an hour](a-sky-at-an-hour.md)).
 
 ## What is modular
 

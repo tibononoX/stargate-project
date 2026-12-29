@@ -7,6 +7,8 @@ A part of [15, the new light](../15-the-new-light.md): the rim of a world's air 
 - 2026-12-29: "The sunrise/set from space needs to be much more improved. Here's a video showing it (focus really on before the sun shows up, the moment it starts to show up, colors by atmo comp etc, and don't do the lens
   flare /camera glare)"; "See with World - Suns about this actually".
 - 2026-12-29, with four stills of the video, from the bare arc to the full sun: "Also focus on the sun itself precisely".
+- 2026-12-29: "sun should be the same as in space, there shouldn't be a ground sun effect and a space sun effect, both should be the same effect that gradually and realistically shifts as you go higher in the atmosphere until
+  eventually you end up in space".
 
 ## What the video shows
 
@@ -50,11 +52,14 @@ to black right after: mended in [part 10](10-the-range-of-light.md).)
 |---|---|---|
 | S1 | The video read; ours beside it; the true colours of this world's air worked out off the game, by many wavelengths, to tell what of ours is wrong | Done, 2026-12-29 (above) |
 | S2 | The rim's own sum (`globeOver`, `world/rules/made/globe.wgsl`): its colours, its layers, the red sliver | Written: `rules/src/light/rim.rs` (its table, a world's own) and `draw/shaders/rim.wgsl` (`rimOver_`), in the sky's pass alone; none on foot, none where the sun stands high over the edge. Being looked at |
-| S3 | **The sun itself**, built with the rim, not after it (the owner, 2026-12-29): its disc looked for along the way bent by the air, so that it comes as a thin lens and grows; deep red, orange, white by the air it is seen through; its glare and what covers it move with it. Its corona and its glare's strength against it: World - Suns | Written, 2026-12-29, World - Suns agreeing (they review `Hour::hides`, and keep the corona and the glare's strength): `rim.rs` `Turns`, `Sky::bent_down`, `seen_past_rim`, `rim.wgsl` `rimTurn_`, `rimLooks_`; not built yet |
+| S3 | **The sun itself**, built with the rim, not after it (the owner, 2026-12-29): its disc looked for along the way bent by the air, so that it comes as a thin lens and grows; deep red, orange, white by the air it is seen through; its glare and what covers it move with it. Its corona and its glare's strength against it: World - Suns | Written, 2026-12-29, World - Suns agreeing (they review `Hour::hides`, and keep the corona and the glare's strength): `rim.rs` `Turns`, `Sky::bent_down`, `seen_past_rim`, `rim.wgsl` `rimTurn_`, `rimLeaves_`, `rimLooks_`; not built yet |
 | S4 | On other airs: thin, thick with haze, dusty, of methane; the ground's sunsets unchanged; its cost; before and after for the owner | To do |
 
 ## What must hold
 
 - The colours come from each world's own air: its gases, dust, haze and ozone. No colour painted.
-- What is seen from the ground stays as it is.
+- **One sun, from the ground to space** (the owner): how it is raised, pressed flat, reddened, hidden by the world's edge and how strong its glare is come from one table of the light's own way through the air to an eye so high. No
+  two effects faded into one another. So the sun low over the ground changes a little too: Bennett's formula is out of the game.
+- The air's own glow is still summed two ways, by the ground's picture of the sky and by the rim's sum, one giving way to the other as one climbs out of the air: one alone once [part 12](12-sunrises-from-the-ground.md) is built. Till then
+  the ground's sky stays as it is.
 - No lens flare, no streak, no camera's glare.
