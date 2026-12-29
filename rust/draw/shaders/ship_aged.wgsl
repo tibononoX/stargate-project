@@ -30,9 +30,9 @@ fn scratchesOf_(q: vec2f, apart: f32, share: f32, any_: f32, px: f32) -> Scratch
   let p: vec2f = q - (cell + 0.5 + 0.12 * own.xy) * apart;
   let along: f32 = dot(p, way) / (apart * mix(0.12, 0.36, more.x));
   // (Hardly bent, as the hull went by.)
-  let across: f32 = p.y * way.x - p.x * way.y + 0.05 * apart * own.y * along * along;
+  let across: f32 = p.y * way.x - p.x * way.y + 0.012 * apart * own.y * along * along;
   let ends: f32 = max(1.0 - along * along, 0.0);
-  let wide: f32 = mix(0.0005, 0.0019, more.y * more.y) * ends;
+  let wide: f32 = mix(0.0004, 0.0013, more.y * more.y) * ends;
   let next: f32 = mix(0.006, 0.02, more.z);
   let lines: f32 = max(smoothstep(wide + 0.6 * px, 0.3 * wide, abs(across)), 0.6 * smoothstep(0.6 * wide + 0.6 * px, 0.2 * wide, abs(across - next)) * step(0.4, more.y));
   return Scratch_(lines * min(1.0, 1.4 * wide / px) * step(1e-4, ends), way);

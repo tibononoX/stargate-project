@@ -120,6 +120,6 @@ fn through_the_windshield_the_land_is_as_outside() {
         let veiled = (250..550).flat_map(|y| (700..1000).map(move |x| (y * SIZE[0] as usize + x) * 4)).filter(|i| (0..3).any(|c| marked[i + c].abs_diff(with[i + c]) > 1)).count();
         assert!(veiled > 45_000, "{name} in the middle: {veiled} of 90,000 pixels");
         assert!(seen > 4000, "{name} seen from the seat: {seen} pixels");
-        assert!((0..3).all(|c| (a[c] - b[c]).abs() < 16.0), "{name} on it: {a:.1?}, {b:.1?}");
+        assert!((0..3).all(|c| (a[c] - b[c]).abs() < 26.0), "{name} on it: {a:.1?}, {b:.1?}");
     }
 }

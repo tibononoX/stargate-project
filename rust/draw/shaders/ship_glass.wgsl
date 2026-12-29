@@ -123,8 +123,8 @@ fn onGlass_(p: vec3f, within: bool, px: f32) -> OnGlass_ {
   let lies: f32 = 0.28 + 0.72 * smoothstep(0.1, 0.85, 0.35 * big.x + 0.4 * big.y + 0.25 * big.z);
   let veil: f32 = lies * (1.0 - 0.6 * washed) * (0.5 + grit) * (1.0 + 0.6 * smoothstep(0.5, 0.0, in_.y));
   // Along the rim: a hand or two wide, but where it is bare.
-  let reach: f32 = mix(0.08, 0.34, big.x * big.y) + 0.1 * big.y * smoothstep(0.35, 0.0, in_.y);
-  let ragged: f32 = 0.45 * (g.w - 0.5) + max(in_.x, 0.0) / reach + 0.55 * (big.y - 0.5) + 0.5 * (big.z - 0.5) + 0.35 * (big.w - 0.5) + 0.7 * smoothstep(0.55, 0.25, big.x);
+  let reach: f32 = mix(0.12, 0.44, big.x * big.y) + 0.12 * big.y * smoothstep(0.35, 0.0, in_.y);
+  let ragged: f32 = 0.45 * (g.w - 0.5) + max(in_.x, 0.0) / reach + 0.55 * (big.y - 0.5) + 0.5 * (big.z - 0.5) + 0.35 * (big.w - 0.5) + 0.4 * smoothstep(0.5, 0.2, big.x);
   let rim: f32 = (1.0 - smoothstep(-0.2, 1.2, ragged)) * (0.45 + 1.1 * grit) * (1.0 - 0.4 * washed);
   let specks: f32 = max(specksOf_(flat_, 0.045, 0.2 * big.x, grit - 0.5, px), 0.7 * specksOf_(flat_.yx + 3.1, 0.08, 0.12 * big.y, grit - 0.5, px));
   let film: vec4f = shp.u_worn[0];
@@ -133,18 +133,18 @@ fn onGlass_(p: vec3f, within: bool, px: f32) -> OnGlass_ {
   let cold: vec4f = shp.u_worn[3];
   var o: vec4f = vec4f(0.0);
   // (What never quite comes off, on an old one.)
-  o = overIt_(o, vec3f(0.36, 0.32, 0.25), max(shp.u_scars.x, shp.u_scars.z) * (0.06 * veil + 0.1 * rim));
+  o = overIt_(o, vec3f(0.36, 0.32, 0.25), max(shp.u_scars.x, shp.u_scars.z) * (0.1 * veil + 0.16 * rim));
   // (Its film is as much dirt as green.)
-  o = overIt_(o, mix(0.8 * film.xyz, vec3f(0.24, 0.2, 0.12), 0.3 + 0.4 * big.y), min(1.0, 2.0 * film.w) * (0.15 * veil + 0.28 * rim + 0.2 * specks));
-  o = overIt_(o, dust.xyz * (0.86 + 0.28 * grit), dust.w * (0.17 * veil + 0.36 * rim + 0.22 * specks));
-  o = overIt_(o, vec3f(0.72, 0.8, 0.87), cold.y * (0.15 * veil + 0.62 * rim + 0.16 * specks));
+  o = overIt_(o, mix(0.8 * film.xyz, vec3f(0.24, 0.2, 0.12), 0.3 + 0.4 * big.y), min(1.0, 2.0 * film.w) * (0.27 * veil + 0.46 * rim + 0.28 * specks));
+  o = overIt_(o, dust.xyz * (0.86 + 0.28 * grit), dust.w * (0.27 * veil + 0.62 * rim + 0.28 * specks));
+  o = overIt_(o, vec3f(0.72, 0.8, 0.87), cold.y * (0.23 * veil + 0.85 * rim + 0.2 * specks));
   // (Snow heaped at its foot.)
   o = overIt_(o, fr.u_snow * 0.8, cold.x * 0.95 * smoothstep(0.012, -0.012, in_.y - (0.015 + 0.1 * big.x * big.y + 0.02 * big.z)));
   // (Away from the rim it never hides what is out there.)
-  o.w = min(o.w, mix(0.92, 0.3, smoothstep(0.04, 0.3, in_.x)));
+  o.w = min(o.w, mix(0.92, 0.36, smoothstep(0.05, 0.4, in_.x)));
   // Its moss: pale and thin at a colony's edge, dark and thick within, brown here and there.
   let much: f32 = 0.3 * (big.x - 0.5) + 0.35 * (big.y - 0.5) + 0.4 * (big.z - 0.5) + 0.3 * (big.w - 0.5) + 0.35 * (g.w - 0.5)
-    + 0.36 * (1.0 - smoothstep(0.0, 0.28, in_.x)) + 0.06 * smoothstep(0.3, 0.0, in_.y) - mix(0.66, 0.36, moss.w);
+    + 0.38 * (1.0 - smoothstep(0.0, 0.34, in_.x)) + 0.08 * smoothstep(0.3, 0.0, in_.y) - mix(0.64, 0.31, moss.w);
   let thick: f32 = smoothstep(0.0, 0.2, much);
   let is_: f32 = min(1.0, 8.0 * moss.w) * smoothstep(-0.01, 0.045, much) * mix(0.5, 0.94, thick);
   let tall: f32 = 0.25 * thick + 0.3 * big.w + 0.55 * grit;
@@ -174,7 +174,7 @@ fn glints_(n: vec3f, v: vec3f, within: bool, px: f32) -> f32 {
   }
   // (Through it, brightest close to the sun.)
   let near: f32 = dot(turned, turned);
-  return all * select(0.8, 1.6 / (1.0 + 9.0 * near), within) * smoothstep(0.0, 0.1, dot(n, to));
+  return all * select(0.8, 0.02 + 1.6 * exp(-5.0 * near), within) * smoothstep(0.0, 0.1, dot(n, to));
 }
 // The light of all that, as much of it as it covers, and how much; from within, what comes through it.
 fn glassMarks_(n: vec3f, within: bool, px: f32) -> vec4f {
