@@ -208,7 +208,7 @@ mod tests {
                     was = [m.x, m.z];
                 }
                 let ahead = if back { -1.5 } else { 1.5 };
-                let to = line.place(if round > 0 { [on - 0.2 * ahead, aside + if round / 2 % 2 == 0 { 2.0 } else { -2.0 }] } else { [on + ahead, aside * 0.9] });
+                let to = line.place(if round > 0 { [on - 0.2 * ahead, aside + if round / 2 % 2 == 0 { 1.5 } else { -1.5 }] } else { [on + ahead, aside * 0.5] });
                 let l = length([to[0] - m.x, to[1] - m.z]).max(1e-6);
                 m = goes(&m, &Input { x: (to[0] - m.x) / l, z: (to[1] - m.z) / l, pace: Pace::Run, ..STILL });
             }
