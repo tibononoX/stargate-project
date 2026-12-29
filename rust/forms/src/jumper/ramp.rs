@@ -113,6 +113,16 @@ pub fn rear_surface(s: &Shape) -> Surface<'static> {
     Surface::new(move |x, v, h| [x + out[0] * h, up[1] * v + out[1] * h, foot + up[2] * v + out[2] * h], move |_, _| out, Vec::new())
 }
 
+/// A place of the hull's frame as the ramp is drawn shut: across, out of the rear, up it from the floor.
+pub fn on_rear([x, y, z]: V3) -> V3 {
+    let e = ends(&SHAPE);
+    let (up, out, z) = (unit([0.0, SHAPE.tall, -SHAPE.rear_run]), e.rear_out, z - e.rear_at(0.0));
+    [x, y * out[1] + z * out[2], y * up[1] + z * up[2]]
+}
+/// What the ramp takes up, shut, so much more than it all round: its outline (across, up the rear), and from how far out of the rear to how far, its rails and its mat with it.
+pub fn taken_up(more: f64) -> (Vec<P2>, [f64; 2]) {
+    (inset(&door(), -more), [-REAR_SUNK - 0.20 - more, UP.middle - REAR_SUNK + more])
+}
 /// Its hinge, a line across the hull so high and so far along it (y, z), level with the cabin's floor (today's `RAMP.hinge`).
 pub fn hinge() -> [f64; 2] {
     // (`rear_surface`'s sum at its foot, without making the surface: it is asked for each beat by who walks aboard, and a surface asks for memory.)

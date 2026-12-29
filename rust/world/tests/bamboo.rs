@@ -41,6 +41,7 @@ fn a_world_s_bamboo_is_of_its_larger_forest() {
         }
     }
     println!("bamboo in the cloud forests of {clouds:?}, in the monsoon forests of {monsoons:?}, none on {neither}");
-    // (Mountains high and mild enough are fewer than wet lowlands.)
-    assert!(clouds.len() > 5 && monsoons.len() > clouds.len());
+    // (Mountains high and mild enough are fewer than wet lowlands. Five of these since the rain was mended, 2026-12-29: over 120 worlds there is as much cloud forest as before,
+    // 2 % less, but 22 % more monsoon forest, so that fewer have more of the first.)
+    assert!(clouds.len() > 3 && monsoons.len() > clouds.len());
 }

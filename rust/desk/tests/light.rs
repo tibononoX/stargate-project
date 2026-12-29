@@ -14,7 +14,7 @@ use desk::told::By;
 use draw::layers::{Layer, Layers};
 use draw::scene::Scene;
 use draw::smooth::Edges;
-use world::worlds::Which;
+use world::worlds::{Stand, Which};
 
 /// The mean difference, of 255, and the most.
 fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
@@ -25,6 +25,9 @@ fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
 /// How much light the open gate's middle gives at the least by day, in green (`lit`); its colours, of a hundred: as they were when the owner said yes to them (2026-12-25).
 const GLOWS: f64 = 0.31;
 const ITS_COLOURS: [f64; 3] = [15.6, 27.7, 56.7];
+/// Where its gate stands and how it faces, its low sun behind it in the morning: said here, where the game's own stood till 2026-12-29. The mended rain moved that one and turned
+/// it by 40°, its sun low only at its sides since (ticket 222).
+const STANDS: Stand = Stand::At([0.683_805_827_585_213_4, 0.575_152_395_560_440_2, 0.449_009_256_075_627_75], -0.676_586);
 /// How many hours before that dusk it is noon.
 const NOON: f64 = 4.3;
 /// How many hours after that dusk the sun is at its reddest: the ring was plain then (4 % of the picture's numbers darker for the sun in the eye, by 31 at the most).
@@ -108,7 +111,7 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
 fn the_light_is_given_to_the_screen_at_the_end() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(1_765_000_000_000.0), clear: true, dialled: Some(20_000.0), ..From::default() };
+    let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(1_765_000_000_000.0), clear: true, dialled: Some(20_000.0), gate: STANDS, ..From::default() };
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(1_700_000_203), &from, ([640, 360], common::PLAIN), trust).expect("a world");
     scene.smoothing().edges = Edges::Off;
     // (The open gate at noon, he faces it: it gives off its own light, which the pool of their clip has in its middle, and its colour is its painting's (the owner,

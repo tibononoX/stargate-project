@@ -264,7 +264,7 @@ pub(crate) fn sat_in(f: &mut Flown, place: usize) {
     let seat = seat_of(&b.craft.seats()[place], &own, sim::ship::STANDS, 1.0, [0.0; 2]);
     let from = Stood { at: seat.at, hold: seat.hold, feet: seat.feet };
     let mut boarding = f.boarding.take().filter(|g| g.craft() == b.craft).unwrap_or_else(|| f.berths.now(b.craft));
-    boarding.sitting = Some(crate::boarding::Sitting { t: 1.0, from, seat, place, eye: None });
+    boarding.sitting = Some(crate::boarding::Sitting { t: 1.0, from, seat, place, eye: None, heads: None });
     f.boarding = Some(boarding);
     f.seated = true;
 }

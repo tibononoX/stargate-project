@@ -83,6 +83,12 @@ pub const GESTURES: [Gesture; 6] = [
 /// What he does of himself now and then, standing: which of `GESTURES` (today's `IDLE`).
 pub const IDLE: [usize; 8] = [0, 1, 2, 3, 4, 5, 0, 1];
 
+impl Gesture {
+    /// Whether a hand of it comes up to his face: before his eyes, seen through them.
+    pub fn at_face(&self) -> bool {
+        self.hands.iter().flatten().any(|h| h.on == bone::HEAD || h.on == bone::NECK)
+    }
+}
 /// How far into a gesture he is, 0 to 1, `t` s from its start.
 pub fn into_gesture(g: &Gesture, t: f64) -> f64 {
     ease(t / g.into) * ease((g.long - t) / g.into)

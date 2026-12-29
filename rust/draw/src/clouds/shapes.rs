@@ -3,6 +3,13 @@
 
 /// How many points a side; four bytes a point.
 pub const SIDE: usize = 128;
+/// The whole block's smaller sizes alone, from its quarter down, each the mean of the one before (`COARSE` points a side, then half of that, to one): for who reads it by
+/// points so far apart that the block as it is would come out in grains and lines.
+pub const COARSE: usize = SIDE / 4;
+pub fn coarser(block: &[u8]) -> Vec<u8> {
+    let mut all = crate::trip::with_smaller(block, SIDE);
+    all.split_off(4 * (SIDE * SIDE * SIDE + (SIDE / 2).pow(3)))
+}
 
 /// A place's own numbers in a lattice so many cells round, three of them, 0 to 1.
 fn dice(c: [i32; 3], round: i32, of: u32) -> [f32; 3] {
