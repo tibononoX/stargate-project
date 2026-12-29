@@ -445,17 +445,6 @@ fn roomSeen_(p: vec3f, r: vec3f, rough: f32, power: vec2f) -> vec3f {
   }
   return wall * lit;
 }
-// How open a place of its rooms is to the light all round: less by the foot of a wall, and on the floor by it.
-fn roomOpen_(p: vec3f, n: vec3f) -> f32 {
-  let up: bool = p.z > 4.28;
-  let over: f32 = p.y - select(1.944, 2.162, p.z > STEP_);
-  let foot: f32 = exp(-max(over, 0.0) / 0.20) * (1.0 - abs(n.y));
-  // (How far its wall is.)
-  let side: f32 = select(select(mix(2.70, 2.44, clamp(p.z / 4.29, 0.0, 1.0)), 2.75, p.z < HOLD_), mix(2.46, 2.12, clamp((p.z - 5.0) / 2.9, 0.0, 1.0)), up);
-  let end: f32 = select(abs(p.z - 0.266), min(p.z + 4.342, -0.065 - p.z), p.z < -0.065);
-  let by: f32 = max(min(side - abs(p.x), select(end, 9.0, up)), 0.0);
-  return (1.0 - 0.45 * foot) * (1.0 - 0.45 * exp(-by / 0.22) * smoothstep(0.7, 0.95, n.y));
-}
 // How much of the open hatch a polished floor gives back at a place inside, looked at along `r` from it: its shape, soft at its edges.
 fn hatchBack_(p: vec3f, r: vec3f) -> f32 {
   if (r.x > -0.02) {

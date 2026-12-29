@@ -8,11 +8,13 @@ use draw::scene::Scene;
 use draw::ship::{Given, Onto, with_smaller};
 use forms::jumper::hull::{Jumper, level_for};
 use forms::jumper::mesh::indexed;
+use forms::nooks::Nooks;
 use forms::jumper::told::{Eye, Look, Parked, Part, Pass, Room, Step, WorldLight, glows, head_glow};
 use sim::craft::sole::{Sole, sole};
 use sim::craft::{Craft, ShipId};
 
 use crate::card::Card;
+use crate::laying::Laying;
 
 /// How it is seen this frame: the eye on the chart, its axes there (right, up, back), a metre's pixels a metre away, the window.
 pub struct Seen {
@@ -40,6 +42,8 @@ pub struct Shipped {
     ready: [Option<Ready>; 4],
     given: [bool; 4],
     coming: [Option<Coming>; 4],
+    /// How open the places by it are, on the card; the same on its way there. (Nothing of it is drawn before, or its corners would darken before one's eyes.)
+    nooks: (Option<wgpu::TextureView>, Option<Laying<Nooks, wgpu::TextureView>>),
     /// The level its size on the screen asks for.
     level: usize,
     /// The level it is asked to be drawn at, whatever its size (`posed.rs`).
@@ -54,11 +58,11 @@ pub struct Shipped {
 }
 impl Default for Shipped {
     fn default() -> Shipped {
-        Shipped { who: None, craft: Craft::Jumper, ready: Default::default(), given: [false; 4], coming: Default::default(), level: 3, pinned: None, room: Room::new(), cast: None, before: None, still: 0.0, alone: false }
+        Shipped { who: None, craft: Craft::Jumper, ready: Default::default(), given: [false; 4], coming: Default::default(), nooks: (None, None), level: 3, pinned: None, room: Room::new(), cast: None, before: None, still: 0.0, alone: false }
     }
 }
 /// A mesh's own number among the scene's: its level's two hundred, then its part.
-fn number(level: usize, part: Part) -> usize {
+pub(crate) fn number(level: usize, part: Part) -> usize {
     200 * level
         + match part {
             Part::Outside => 0,
@@ -149,17 +153,15 @@ fn see_of(s: &Seen) -> [f64; 16] {
 }
 
 impl Shipped {
-    /// What of it as it is drawn now its inside is seen from above by (`draw::cutaway`), its parts where that look has them, put in that list; none, where none of it is on the card yet.
-    pub(crate) fn opened(&self, look: &Look, list: &mut Vec<draw::cutaway::Drawn>) {
-        list.clear();
-        let level = (0..4).filter(|k| self.ready[*k].is_some() && self.given[*k]).min_by_key(|k| k.abs_diff(self.level));
-        let Some((level, (ship, _))) = level.and_then(|k| Some((k, self.ready[k].as_ref()?))) else { return };
-        crate::displays::deck::parts::parts(&ship.0, look, &mut |part, what, at| list.push(draw::cutaway::Drawn { mesh: number(level, part), what, at }));
+    /// Its model at a level this scene has, and which: the nearest to the one it is drawn at, or the least there is.
+    pub(crate) fn on_card(&self, least: bool) -> Option<(usize, &Jumper)> {
+        let there = (0..4).filter(|k| self.ready[*k].is_some() && self.given[*k]);
+        let level = if least { there.max() } else { there.min_by_key(|k| k.abs_diff(self.level)) }?;
+        Some((level, &self.ready[level].as_ref()?.0.0))
     }
-    /// What of it is seen from outside, by its own model as it is now: each part's mesh on the card and where it is in the ship's frame, at the least level there is; none on the card yet, none.
-    pub(crate) fn outer(&self, look: &Look, each: &mut dyn FnMut((usize, [f32; 16]))) {
-        let Some((level, (ship, _))) = (0..4).rev().filter(|k| self.given[*k]).find_map(|k| Some((k, self.ready[k].as_ref()?))) else { return };
-        crate::displays::deck::parts::outer(&ship.0, look, &self.room.pods(look.pods), &mut |part, at| each((number(level, part), at)));
+    /// Where its pods are, so far out.
+    pub(crate) fn pods(&self, out: f64) -> [forms::jumper::pods::Place; forms::jumper::pods::PARTS] {
+        self.room.pods(out)
     }
     pub fn level(&self) -> usize {
         self.level
@@ -180,6 +182,9 @@ impl Shipped {
     }
     /// The levels another of its craft has on the card, had by this one too: there once, however many of a craft there are.
     pub(crate) fn shares(&mut self, of: &Shipped) {
+        if self.nooks.0.is_none() && of.nooks.0.is_some() {
+            self.nooks = (of.nooks.0.clone(), None);
+        }
         for (k, theirs) in of.ready.iter().enumerate().filter(|(_, r)| r.is_some()) {
             if self.ready[k].is_none() {
                 (self.ready[k], self.coming[k]) = (theirs.clone(), None);
@@ -219,6 +224,24 @@ impl Shipped {
             self.coming[wanted] = Some(Coming::Made(pool.ask(Need::Ahead, move |_| worked_out(craft, wanted, there)), had));
         }
     }
+    /// How open the places by it are, given this scene: whether it is there, or it has none.
+    fn shaded(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene) -> Result<bool, String> {
+        let Some(made) = self.craft.spec().nooks else { return Ok(true) };
+        let lay = |device: &wgpu::Device, queue: &wgpu::Queue, n: Nooks| draw::ship::nooks((device, queue), n.size, &n.bytes);
+        let (there, coming) = &mut self.nooks;
+        if there.is_none() && now {
+            (*there, *coming) = (Some(lay(&card.device, &card.queue, made())), None);
+        }
+        if there.is_none() {
+            let asked = coming.get_or_insert_with(|| Laying::Made(pool.ask(Need::Ahead, move |_| made())));
+            match asked.take((&card.device, &card.queue), Some(pool), lay) {
+                State::Done(v) => (*there, *coming) = (Some(v), None),
+                State::Failed => *coming = None,
+                State::Waiting => {}
+            }
+        }
+        there.as_ref().map_or(Ok(false), |v| scene.ship_nooks(&card.device, v).map(|()| true))
+    }
     /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the view of the sun's map drawn this frame, the near one or the other
     /// sun's (none: it casts nothing there), the eye (none: out of the view).
     #[allow(clippy::too_many_arguments)]
@@ -233,6 +256,9 @@ impl Shipped {
             self.level = k.min(3);
         }
         self.comes((card, pool, now), || scene.ship_glyphs());
+        if !self.shaded((card, pool, now), scene)? {
+            return Ok(());
+        }
         // (Drawn at the level asked for, or meanwhile at the nearest made; not yet, where none is.)
         let Some(level) = (0..4).filter(|k| self.ready[*k].is_some()).min_by_key(|k| k.abs_diff(self.level)) else { return Ok(()) };
         let Some((ship, on_card)) = &self.ready[level] else { return Ok(()) };

@@ -109,6 +109,7 @@ pub static SPEC: Spec = Spec {
     openings: LazyLock::new(openings),
     own_eyes: false,
     model: forms::teltak::make_teltak,
+    nooks: Some(forms::teltak::nooks::nooks),
     little: Little {
         lit: lit::lit,
         posed: || {

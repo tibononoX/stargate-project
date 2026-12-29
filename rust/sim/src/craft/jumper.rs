@@ -48,6 +48,7 @@ pub static SPEC: Spec = Spec {
     openings: LazyLock::new(crate::aboard::lamps::openings),
     own_eyes: true,
     model: |level| make_jumper(&SHAPE, level),
+    nooks: None,
     little: Little {
         lit: || lit::lit(&make_jumper(&SHAPE, 3)),
         posed: || {

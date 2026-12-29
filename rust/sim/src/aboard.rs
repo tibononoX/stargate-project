@@ -29,7 +29,7 @@ pub fn down() -> f64 {
     ramp_down(STANDS)
 }
 /// How it is shown parked: its lamps out, its ramp shut, its door open, its landing gear out, its pods, weapon bays and headlight in or off (today's `PARKED_LOOK`).
-pub const PARKED_LOOK: Look = Look { lift: STANDS, power: [0.0, 0.0], panels: None, dials: None, groups: None, drive: 0.0, turn: 0.0, pods: 0.0, door: 1.0, head: 0.0, weapons: 0.0, gear: 1.0, hood: 0.0, whites: 0.0 };
+pub const PARKED_LOOK: Look = Look { lift: STANDS, power: [0.0, 0.0], panels: None, dials: None, groups: None, drive: 0.0, turn: 0.0, pods: 0.0, door: 1.0, head: 0.0, weapons: 0.0, gear: 1.0, hood: 0.0, whites: 0.0, low: 1.0 };
 
 /// Whether it stands square to the chart, level, its nose along +z or -z: its boxes are the walker's boxes; else outlines (today's `isSquare`,
 /// read from its turn: its yaw's cosine, its up's own up).

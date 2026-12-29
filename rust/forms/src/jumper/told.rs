@@ -228,6 +228,7 @@ impl Room {
         // (And how far its console's hood is open; how much of what is white is taken.)
         self.f64s("u_groups", &[a, b, c, d, e, f, look.hood, look.whites]);
         self.f64s("u_dials", &look.dials.unwrap_or([1.0; 3]).map(dial_turn));
+        self.f64s("u_stood", &[look.gear, look.low]);
         self.f64s("u_door", &[look.door]);
         self.f64s("u_head", &[look.head]);
         self.f64s("u_drive", &[look.drive]);

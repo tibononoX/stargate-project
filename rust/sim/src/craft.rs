@@ -87,6 +87,8 @@ pub struct Spec {
     pub own_eyes: bool,
     /// It at a level of detail, 0 the finest.
     pub model: fn(usize) -> Model,
+    /// How open the places by it are to the light all round (`forms::nooks`), worked out from its model; none: its surfaces guess it.
+    pub nooks: Option<fn() -> forms::nooks::Nooks>,
     pub little: Little,
     /// Its headlight: where it is in the frame it is made in, the way it points.
     pub headlight: fn() -> [V3; 2],
