@@ -15,7 +15,7 @@ How much of the light all round gets to each place by a ship, worked out once fr
 
 **Door**: `forms::nooks::{Field, Open, Nooks, Tri, open_by, together, room_for, read}`; `forms::teltak::nooks::nooks`, a ship's own by `Spec::nooks`; on the card `draw::ship::{nooks, NOOKS}`, `Scene::ship_nooks`; in a shader `nookIn_`, `nookHue_`, `hullNook_`, `roomNook_`.
 
-Door sum: `00000000`
+Door sum: `a30fa8e0`
 
 ## In and out
 
@@ -49,7 +49,7 @@ A picture laid over the hull's surfaces, as most games bake it, wants each trian
 
 ## Cost
 
-COST
+On the card: one picture of 262 by 120 by 372 places, 46 MB, whatever the number of ships of that kind; two reads of it a pixel of the ship, four where it stands landed or its gear moves. To work out: 96 ways through three grids of one to two and a half million places, once a kind of ship, by a job, before the ship is first drawn. How long that takes is not timed yet: `spans` in `forms/tests/nooks.rs` prints it, in a turn of its own (`--timing`).
 
 ## State
 
