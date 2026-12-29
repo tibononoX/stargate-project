@@ -8,7 +8,7 @@ use base::jobs::{At, Hand, Need, Pool, Wanted};
 use base::sums::length;
 use draw::caves::{Corner, MOST, Told, Walls};
 use draw::scene::Scene;
-use world::caves::walled::{Opening, Rubble, Walled};
+use world::caves::walled::{Gap, Opening, Rubble, Walled};
 use world::caves::{Cell, Site, cells_round};
 use world::moment::{Chart, Moment, Over};
 use world::sky::seasons::{SNOWS, Year, warmth};
@@ -29,7 +29,7 @@ const LOW: f64 = 3000.0;
 /// So many squares known at the most.
 const KNOWN: usize = 128;
 /// The eye opens to a cave's dark so much of the way (in its log): it stays a dark place, and a lamp is worth having.
-const OPENS: f64 = 0.75;
+const OPENS: f64 = 0.9;
 /// So many degrees warmer than elsewhere the last of its snow goes.
 const LASTS: f64 = 2.5;
 /// Whoever is so near its floor or its roof, m, is in it.
@@ -45,6 +45,7 @@ pub(crate) struct Cave {
     /// The land at its mouth, for the season's snow.
     here: Here,
     pub opening: Opening,
+    gap: Gap,
     /// How much of its ground lies under ice the year round; how light it is so far along it (`Walled::day`).
     ice: f32,
     day: Vec<(f64, f32)>,
@@ -86,7 +87,7 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     }
     let Some((_, ground, own)) = &mut room.ground else { return };
     let Some(site) = p.cave(cell, ground, own) else { return };
-    let Some(Walled { mesh, sky, over, opening, lid, blocks, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
+    let Some(Walled { mesh, sky, over, opening, gap, lid, blocks, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
     let mut corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: *over }).collect();
     // (Its blocks with them: none of a block is left out for standing out of the land.)
     let (first, mut faces) = (corners.len() as u32, mesh.faces);
@@ -97,7 +98,7 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     let middle = core::array::from_fn(|k| (low[k] + high[k]) / 2.0);
     let round = length(core::array::from_fn::<f64, 3, _>(|k| high[k] - middle[k]));
     let ice = ground.covers(&p, site.chart.turn[1], 0.0).shares[0];
-    room.made = Some(Cave { ice, day, walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, opening, middle, round });
+    room.made = Some(Cave { ice, day, walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, opening, gap, middle, round });
 }
 
 /// How much snow lies on what of a cave's floor is open to the sky, 0 to 1: longer than on level ground, as it does in all that lies low (`ground.wgsl` `snowNow_`).
@@ -116,6 +117,12 @@ impl Cave {
         };
         let [x, z] = chart.flat(up, radius);
         ([on(right), on(back)], [x, self.site.high, z])
+    }
+    /// What of the grass is left out over it (`tufts.wgsl` `Gap`).
+    fn gapped(&self, chart: &Chart, radius: f64) -> draw::caves::Gap {
+        let ([right, back], at) = self.laid(chart, radius);
+        let g = &self.gap;
+        draw::caves::Gap { at: [at[0] as f32, at[2] as f32, g.from, g.step], way: [right[0], right[2], back[0], back[2]].map(|v| v as f32), sides: g.sides }
     }
     /// How much of the sky's light, and of the sun's (`to`: its way), comes to a place of the chart, if that is in it.
     fn lit(&self, (chart, radius): (&Chart, f64), p: V, to: V) -> Option<[f64; 2]> {
@@ -260,6 +267,10 @@ impl Flown {
             scene.caves_put(&card.device)?;
         }
         let (chart, radius) = (&self.over.under.chart, self.over.radius());
+        // (No grass over their mouths: it grows on the land as it was.)
+        if scene.caves_has() {
+            scene.caves_gapped(&card.queue, &near.map(|c| c.map_or(Default::default(), |c| c.gapped(chart, radius))));
+        }
         let layers = self.forest.things().stones().lava_worn();
         let year = Year::at(self.over.light.hour.season, Year::of(place, 0.0).snows);
         let told = near.map(|c| {

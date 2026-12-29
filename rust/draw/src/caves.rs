@@ -37,6 +37,17 @@ pub struct Told {
     pub wide: [f32; 4],
     pub tall: [f32; 4],
 }
+/// Where the grass is left out over one, told after whoever walks through it (`tufts.wgsl` `Gap`): where it lies on the chart (its x and z), where along the cave
+/// it begins and how far apart its sides are told, m (0: none there); its two ways on the chart, across and along; how far it reaches to each side.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
+#[bytemuck(crate = "base::bytemuck")]
+pub struct Gap {
+    pub at: [f32; 4],
+    pub way: [f32; 4],
+    pub sides: [[f32; 2]; 16],
+}
+pub(crate) const GAPS: usize = MOST * size_of::<Gap>();
 /// A mesh on the card.
 #[derive(Clone)]
 struct Laid {
@@ -98,6 +109,12 @@ impl crate::scene::Scene {
     }
     pub fn caves_has(&self) -> bool {
         self.caves.which.is_some()
+    }
+    /// Where the grass is left out over them.
+    pub fn caves_gapped(&mut self, queue: &wgpu::Queue, gaps: &[Gap; MOST]) {
+        if let Some(b) = self.data.buffers.get(crate::grass::TRODDEN) {
+            queue.write_buffer(b, crate::grass::TRODDEN_PLACES as u64 * 16, bytemuck::cast_slice(gaps));
+        }
     }
     /// One's walls given, at its number, or taken away.
     pub fn cave_walls(&mut self, at: usize, walls: Option<Walls>) {

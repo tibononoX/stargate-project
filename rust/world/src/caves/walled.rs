@@ -45,6 +45,7 @@ pub struct Walled {
     pub opening: Opening,
     /// The land over what of it is open, a sheet cut out of the land there: its corners, its triangles.
     pub lid: (Vec<[f32; 3]>, Vec<[u32; 3]>),
+    pub gap: Gap,
     /// How light it is on its floor so far along it, m: the share of the sky seen there.
     pub day: Vec<(f64, f32)>,
     /// The blocks on its floor, and the rock between the lid's edge and its floor or its roof there: their corners, each with how much of the sky it sees; their triangles.
@@ -58,6 +59,32 @@ pub struct Rubble(Vec<Form>);
 pub struct Opening {
     pub at: V3,
     pub axes: [V3; 2],
+}
+/// The lid's outline, for what grows by it: how far it reaches to each side of the cave's own z (its x, m), so many times from `from` on, `step` m apart; no `step`: none.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Gap {
+    pub from: f32,
+    pub step: f32,
+    pub sides: [[f32; 2]; GAP],
+}
+pub const GAP: usize = 16;
+impl Gap {
+    fn of((corners, faces): &(Vec<[f32; 3]>, Vec<[u32; 3]>)) -> Gap {
+        let (low, high) = corners.iter().fold((f32::MAX, f32::MIN), |(a, b), c| (a.min(c[2]), b.max(c[2])));
+        if faces.is_empty() || high - low < 1e-3 {
+            return Gap::default();
+        }
+        let step = (high - low) / (GAP - 1) as f32;
+        let sides = core::array::from_fn(|k| {
+            // (Its very ends a hair within: a corner alone has no width.)
+            let z = (low + step * k as f32).clamp(low + 0.02 * step, high - 0.02 * step);
+            let edges = faces.iter().flat_map(|f| (0..3).map(|n| [f[n], f[(n + 1) % 3]].map(|c| corners[c as usize])));
+            let on = edges.filter(|[a, b]| (a[2] <= z) != (b[2] <= z)).map(|[a, b]| a[0] + (b[0] - a[0]) * (z - a[2]) / (b[2] - a[2]));
+            let [a, b] = on.fold([f32::MAX, f32::MIN], |[a, b], x| [a.min(x), b.max(x)]);
+            if a <= b { [a, b] } else { [0.0; 2] }
+        });
+        Gap { from: low, step, sides }
+    }
 }
 /// A piece of the opening: its middle, and its way out of the land, as long as it is large, m².
 #[derive(Clone, Copy, Debug)]
@@ -111,7 +138,7 @@ impl Site {
         let lid = lid(&mesh, (&sky, &over), &mut blocks);
         let on = |r: usize| (0..=mesh.columns).map(|k| sky[r * mesh.ring + k]).sum::<f32>() / (mesh.columns + 1) as f32;
         let day = mesh.rings.iter().enumerate().map(|(r, s)| (*s, on(r))).collect();
-        Some(Walled { blocks, opening: Opening::of(&pieces), lid, day, mesh, sky, over })
+        Some(Walled { blocks, opening: Opening::of(&pieces), gap: Gap::of(&lid), lid, day, mesh, sky, over })
     }
     /// How much of the sky each corner sees: of each piece of the opening, as much as it fills of what the corner looks at; then what the walls round it give back.
     fn seen(&self, mesh: &Mesh, pieces: &[Piece]) -> Vec<f32> {
