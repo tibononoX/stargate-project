@@ -169,6 +169,8 @@ at by its dome since, whatever the ground's lean. With the address book open `di
 
 ### DG4. Fly
 
+**Moved** to [part 13](13-driving-better.md), as its step DG10, for both ships.
+
 `fly up`, `fly to`, `land`, by the jumper's own stick and throttle, its own guards on. **It ends when**: from the gate to a place 20 km off and down again, with one command, nothing struck.
 Half an hour to an hour and a half; the least needed, so last.
 

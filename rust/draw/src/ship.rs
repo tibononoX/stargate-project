@@ -103,7 +103,7 @@ pub struct Ship {
     /// What holds it all, its least corner and its greatest in its own frame, m; and how surely it stands as the sun's near map has it, 0 to 1.
     stands: ([[f32; 3]; 2], f32),
     /// What it bears of the places it stood in (`ship_worn.wgsl`).
-    worn: [[f32; 4]; 4],
+    worn: [[f32; 4]; 5],
     /// Whether the person is in it, lit as it is within; whether it goes with the one who plays.
     his: bool,
     with: bool,
@@ -255,8 +255,8 @@ impl crate::scene::Scene {
     pub fn ship_stands(&mut self, holds: [[f64; 3]; 2], still: f32) {
         self.ship.stands = (holds.map(|c| c.map(|v| v as f32)), still);
     }
-    /// Told before its draws: what lies on it, its film, its moss, its dust, its cold.
-    pub fn ship_worn(&mut self, worn: [[f32; 4]; 4]) {
+    /// Told before its draws: what lies on it, its film, its moss, its dust, its cold; the marks it keeps for good (`ship_aged.wgsl`).
+    pub fn ship_worn(&mut self, worn: [[f32; 4]; 5]) {
         self.ship.worn = worn;
     }
     /// Whether who one plays is in it: he is lit by its block (by the jumper's, in none); whether it is the one that goes with him. Told of each before any is drawn.
@@ -307,6 +307,7 @@ impl crate::scene::Scene {
         for (to, v) in block.u_worn.iter_mut().zip(self.ship.worn) {
             *to = v.into();
         }
+        block.u_scars = self.ship.worn[4].into();
         queue.write_buffer(&self.ship.slots[slot], 0, bytemuck::bytes_of(&block));
         // (The jumper's is what he reads where he is in none.)
         let his = if self.in_turn > 0 { self.data.buffers.get(BLOCK).filter(|_| self.ship.his) } else { self.ship.aboard.as_ref().filter(|_| self.moored.iter().all(|s| !s.his)) };

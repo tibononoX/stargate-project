@@ -2,6 +2,7 @@
 use forms::jumper::hull::make_jumper;
 use forms::jumper::mesh::STRIDE;
 use forms::jumper::shape::SHAPE;
+use forms::jumper::windshield::glass;
 use forms::teltak::make_teltak;
 
 const TOLD: &str = include_str!("../../draw/shaders/ship_glass.wgsl");
@@ -15,21 +16,28 @@ fn numbers<const N: usize>(name: &str) -> [f64; N] {
 fn corners(glass: &[f32]) -> Vec<[f64; 3]> {
     glass.chunks_exact(STRIDE).map(|c| [0, 1, 2].map(|k| f64::from(c[k]))).collect()
 }
-/// How far in from its rim the paint has a place of the jumper's glass, as the shader's `glassIn_` has it.
-fn in_jumper([x, y, z]: [f64; 3]) -> f64 {
-    let ([_, middle, half, high], [low, round]) = (numbers::<4>("JUMPER_PANE_"), numbers::<2>("JUMPER_ROUND_"));
-    let up = y * 0.60704 - (z - 4.555) * 0.79467 - middle;
-    let r = if up > 0.0 { round } else { low };
-    let d = [x.abs() - half + r, up.abs() - high + r];
-    r - d[0].max(0.0).hypot(d[1].max(0.0)) - d[0].max(d[1]).min(0.0)
+/// The lines of the jumper's rim, as the shader's `jumperIn_` has them: each its two ends, across and up its face.
+fn rim() -> Vec<[f64; 4]> {
+    let told = TOLD.lines().filter_map(|l| l.split_once("besideLine_(q, vec4f("));
+    told.map(|(_, l)| l.split(')').next().unwrap().split(',').map(|w| w.trim().parse().unwrap()).collect::<Vec<f64>>().try_into().unwrap()).collect()
 }
-/// Each corner of a pane lies on its rim: within a hand of it for the jumper's, whose foot and head are stepped; right on it for the Tel'tak's.
+/// How far a place is from the nearest of them.
+fn beside(rim: &[[f64; 4]], [x, v]: [f64; 2]) -> f64 {
+    let far = rim.iter().map(|l| {
+        let (a, way) = ([x - l[0], v - l[1]], [l[2] - l[0], l[3] - l[1]]);
+        let t = ((a[0] * way[0] + a[1] * way[1]) / (way[0] * way[0] + way[1] * way[1])).clamp(0.0, 1.0);
+        (a[0] - t * way[0]).hypot(a[1] - t * way[1])
+    });
+    far.fold(f64::INFINITY, f64::min)
+}
+/// Each corner of a pane lies on its rim, all round, every step of the jumper's foot and head too; and each line of that is its opening's.
 #[test]
 fn the_glass_ends_where_its_paint_has_it() {
-    let jumper = corners(&make_jumper(&SHAPE, 0).glass);
-    assert!(jumper.len() > 90 && jumper.iter().all(|p| in_jumper(*p).abs() < 0.17), "{:?}", jumper.iter().map(|p| in_jumper(*p)).fold(0.0, |m: f64, v| if v.abs() > m.abs() { v } else { m }));
-    let mean = jumper.iter().map(|p| in_jumper(*p).abs()).sum::<f64>() / jumper.len() as f64;
-    assert!(mean < 0.06, "{mean}");
+    let (rim, jumper) = (rim(), corners(&make_jumper(&SHAPE, 0).glass));
+    let off = jumper.iter().map(|[x, y, z]| beside(&rim, [*x, y * 0.60704 - (z - 4.555) * 0.79467])).fold(0.0, f64::max);
+    assert!(jumper.len() > 90 && off < 0.012, "a corner {off} m off its rim");
+    let opening = glass();
+    assert!(rim.len() > 25 && rim.iter().all(|l| opening.iter().any(|p| (p[0] - l[0]).hypot(p[1] - l[1]) < 1e-3)), "a line that is not its opening's");
     let edges = ["TELTAK_POST_", "TELTAK_FOOT_", "TELTAK_OUT_", "TELTAK_HEAD_"].map(numbers::<4>);
     let teltak = corners(&make_teltak(0).glass);
     assert!(!teltak.is_empty());

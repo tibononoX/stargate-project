@@ -51,7 +51,8 @@ struct Gathered_ {
 }
 fn gathered_(q: vec3f) -> Gathered_ {
   let p: vec3f = fr.u_lookIn[10] + LOOK10_ * q + 0.5 * (groupSoft_(8, LOOK8_, q, 6054u) - 0.5);
-  let eaten: f32 = 1.2 * smoothstep(0.3, 0.8, groupSoft_(4, LOOK4_, q, 6055u).x);
+  // (How far its edge is eaten into there: asked once a group reaches the place, beyond its middle.)
+  var eaten: f32 = -1.0;
   let from_: vec3f = floor(p - 0.5);
   let first: vec3i = fr.u_lookCell[10] + vec3i(from_);
   var none: vec2f = vec2f(1.0);
@@ -61,6 +62,10 @@ fn gathered_(q: vec3f) -> Gathered_ {
     let o: vec3i = vec3i(k & 1, (k >> 1u) & 1, k >> 2u);
     let h: u32 = groupHash_(first + o, 6053u);
     let r: vec3f = from_ + vec3f(o) + 0.2 + 0.6 * groupThree_(h) - p;
+    // (Too far off, however wide it is: no more is asked of it.)
+    if (0.9 * dot(r, r) >= GROUP_REACH_ * GROUP_REACH_) {
+      continue;
+    }
     let g: u32 = groupMixed_(h ^ 2654435769u);
     let u: f32 = f32(g & 1023u) / 1023.0;
     let wide: f32 = GROUP_REACH_ * (0.7 + 0.3 * u * u);
@@ -69,7 +74,13 @@ fn gathered_(q: vec3f) -> Gathered_ {
     // (As far along its own way as it is wide, nearer across it.)
     let own: f32 = along * along / dot(long_, long_);
     let whole: f32 = sqrt(own + 0.9 * max(0.0, dot(r, r) - own)) / wide;
-    let d: f32 = whole * (1.0 + eaten * smoothstep(0.3, 0.8, whole));
+    if (whole >= 1.0) {
+      continue;
+    }
+    if (whole > 0.3 && eaten < 0.0) {
+      eaten = 1.2 * smoothstep(0.3, 0.8, groupSoft_(4, LOOK4_, q, 6055u).x);
+    }
+    let d: f32 = whole * (1.0 + max(eaten, 0.0) * smoothstep(0.3, 0.8, whole));
     if (d < 1.0) {
       none *= smoothstep(vec2f(0.2, 0.05), vec2f(1.0, 0.8), vec2f(d));
       if (1.0 - d > near) {

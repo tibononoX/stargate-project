@@ -15,7 +15,7 @@ fn the_things_near_a_gate_lie_on_its_ground() {
     let pool = Pool::for_this_computer();
     let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
     let (up, chart) = ([0.0, 1.0, 0.0], world::moment::Chart::default());
-    let (mut ground, mut lists, mut keys) = (Ground::new(p.mapped.map.size), Lists::default(), Vec::new());
+    let (mut ground, mut keys) = (Ground::new(p.mapped.map.size), Vec::new());
     for (what, reach) in [(What::Big, 150.0), (What::Small, 40.0)] {
         let mut strewn = Strewn::new(p.mapped.map.size, what);
         assert!(strewn.hold(&p, up, reach, 99));
@@ -31,19 +31,21 @@ fn the_things_near_a_gate_lie_on_its_ground() {
         let near: Vec<_> = all.iter().filter(|t| t.on(&p, &chart).0.iter().fold(0.0, |s, v| s + v * v) < reach * reach).collect();
         assert!(near.len() > 20, "{what:?}: things lie round the gate of world 3000 ({})", near.len());
         let (mut worst, mut kinds, mut nearest) = (0f64, std::collections::BTreeMap::new(), f64::INFINITY);
+        // (The squares they stand on, each made once, side by side: made for each thing anew, they were nearly all of this test's time.)
+        let mut asked = Vec::new();
+        for t in &near {
+            p.lattice.reads(tile_at(p.lattice, p.globe.to_map(t.way(&p))).0, &mut keys);
+            asked.extend(keys.iter().copied().filter(|k| !asked.contains(k)).collect::<Vec<_>>());
+        }
+        let made = Crew(Some(&pool)).few(asked.len(), |n| {
+            let mut square = TileNumbers::default();
+            p.mapped.tile(asked[n], &mut Lists::default(), &mut square);
+            Some(square)
+        });
+        let squares: Vec<_> = asked.iter().zip(&made).filter_map(|(k, s)| Some((*k, s.as_ref()?))).collect();
         for t in &near {
             let way = t.way(&p);
-            let (tile, _) = tile_at(p.lattice, p.globe.to_map(way));
-            p.lattice.reads(tile, &mut keys);
-            let squares: Vec<_> = keys
-                .iter()
-                .map(|key| {
-                    let mut n = TileNumbers::default();
-                    p.mapped.tile(*key, &mut lists, &mut n);
-                    (*key, n)
-                })
-                .collect();
-            assert!(ground.hold(&p, way, |k| squares.iter().find(|s| s.0 == k).map(|s| &s.1)));
+            assert!(ground.hold(&p, way, |k| squares.iter().find(|s| s.0 == k).map(|s| s.1)));
             worst = worst.max((ground.bed(&p, way) - t.foot).abs());
             *kinds.entry(cacti::low(&p.numbers, t.kind).map_or(forms::things::name(t.kind), |l| l.form.name())).or_insert(0) += 1;
             // (Its world's own low cacti, mushrooms, bushes and stones by its block, today's others by their tables: `numbers::sown`.)
