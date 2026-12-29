@@ -4,7 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use desk::saved::{WORMHOLE, Way};
-use sound::own::Own;
+use sound::craft::Ship;
+use sound::own::{Own, SHIPS};
 use world::saved::{Saved, file_of, rows_of};
 
 /// `rust/saved/`, `root` being `rust/`.
@@ -33,6 +34,15 @@ pub fn write(root: &Path, family: &str, thing: &str, saved: &Saved) -> Result<Pa
 pub fn write_heard(root: &Path, own: &Own, family: &str, thing: &str) -> Result<PathBuf, String> {
     let numbers = own.numbers_of(family, thing).ok_or(format!("{family}: no {thing}"))?;
     written(root, (family, thing), numbers.into_iter().map(|(n, v)| (n.to_string(), told(&v))).collect())
+}
+/// A ship's own sound, what of it differs from the code's alone; nothing does: its file taken away, if it has one.
+pub fn write_ship(root: &Path, own: &Own, ship: Ship) -> Result<(), String> {
+    let changed = own.ship_changed(ship);
+    if !changed.is_empty() {
+        return written(root, (SHIPS, ship.key()), changed.into_iter().map(|(n, v)| (n.to_string(), told(&[v]))).collect()).map(|_| ());
+    }
+    let there = file(root, SHIPS, ship.key());
+    if there.exists() { std::fs::remove_file(&there).map_err(|e| format!("{}: {e}", there.display())) } else { Ok(()) }
 }
 /// A group of the wormhole's own numbers (`desk::saved::Way`), written whole the same way.
 pub fn write_way(root: &Path, way: &Way, thing: &str) -> Result<PathBuf, String> {

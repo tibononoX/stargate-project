@@ -15,16 +15,19 @@ use crate::ships::{Page, from_its_eye, title};
 use crate::tab::{Group, Host, Tab};
 use crate::views::Shown as View;
 
+mod sound;
+
 pub struct Ships {
     pub of: Craft,
     pub page: Page,
     pub shown: Shown,
     counted: Counted,
     flying: Flying,
+    sound: sound::Page,
 }
 impl Default for Ships {
     fn default() -> Ships {
-        let mut s = Ships { of: Craft::Jumper, page: Page::default(), shown: Shown::default(), counted: Counted::default(), flying: Flying::default() };
+        let mut s = Ships { of: Craft::Jumper, page: Page::default(), shown: Shown::default(), counted: Counted::default(), flying: Flying::default(), sound: Default::default() };
         s.look(Craft::Jumper, Page::default());
         s
     }
@@ -64,16 +67,20 @@ impl Tab for Ships {
     const NAME: &'static str = "Spaceship editor";
     const GROUP: Group = Group::Tools;
     const HELP: Help = Help {
-        about: "The ships one flies, one at a time: what each is, how it flies, its seats, how it is seen from outside.",
+        about: "The ships one flies, one at a time: what each is, how it sounds, how it flies, its seats, how it is seen from outside.",
         parts: &[
             Part { name: "Ship", does: "Every ship of the game, each by its own numbers." },
             Part {
                 name: "Page",
-                does: "What of it is told: its specs; how it flies; its seats and its pilot's eye; how it is seen from outside. What a page tells of is drawn over the ship.",
+                does: "What of it is told: its specs; its sound; how it flies; its seats and its pilot's eye; how it is seen from outside. What a page tells of is drawn over the ship.",
             },
             Part {
                 name: "Specs",
                 does: "Its sheet, by the game's own figures: how fast it goes, speeds up, slows and turns is flown by the game's own rules near flat ground. What is dim is the show's: the game's ship has none of it yet.",
+            },
+            Part {
+                name: "Sound",
+                does: "The ship heard alone, from inside or from outside, doing what you pick; the world is silent meanwhile. Each bar changes one thing you hear, once it is let go of. Saved, it is the game's once that is built again.",
             },
         ],
         keys: &[
@@ -115,7 +122,7 @@ impl Tab for Ships {
         }
         self.counted.beat(self.of, host.pool);
         self.flying.beat(self.of, host.pool);
-        self.page(ui);
+        self.page(ui, host);
         if let Some(view) = host.views.round(View::Ship) {
             self.shown.beat(view);
             let stands = self.shown.stands(view);
@@ -126,9 +133,13 @@ impl Tab for Ships {
     }
 }
 impl Ships {
-    fn page(&mut self, ui: &mut egui::Ui) {
+    fn page(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
         match self.page {
             Page::Specs => sheet(self.of, self.counted.flying(), self.flying.goes.as_ref()).iter().for_each(|(name, rows)| part(ui, name, rows)),
+            Page::Sound => {
+                host.views.ship_page = true;
+                self.sound.ui(ui, &mut host.views.ship_heard, self.of, host.root);
+            }
             Page::Flight => {
                 let all = sheet(self.of, None, self.flying.goes.as_ref());
                 all.iter().filter(|(name, _)| matches!(*name, "How fast" | "How fast it turns")).for_each(|(name, rows)| part(ui, name, rows));

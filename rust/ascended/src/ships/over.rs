@@ -33,7 +33,7 @@ impl Drawn {
             Page::Specs => holds.into_iter().for_each(|h| d.sized(h)),
             Page::Seats => d.seats(of),
             Page::Outside => d.headlight(of),
-            Page::Flight => {}
+            Page::Flight | Page::Sound => {}
         }
         d
     }

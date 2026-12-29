@@ -53,6 +53,9 @@ pub struct Views {
     pub told_by: Shown,
     /// What the Spaceship editor draws over its ship.
     pub over_ship: crate::ships::over::Drawn,
+    /// Its ship heard alone; its page asked for this frame.
+    pub ship_heard: Box<crate::ships::heard::Heard>,
+    pub ship_page: bool,
     /// The Nature Viewer's and the Model Viewer's while they are made, each on a thread of its own.
     pub trees_coming: Option<Maker>,
     pub models_coming: Option<Maker>,
@@ -80,6 +83,8 @@ impl Views {
             models_for: [false; 2],
             told_by: Shown::Models,
             over_ship: Default::default(),
+            ship_heard: Default::default(),
+            ship_page: false,
             trees_coming: None,
             models_coming: None,
             planet: None,
@@ -263,7 +268,12 @@ impl Views {
             t.frame((card, pool, root), &self.world, encoder);
             t.lend(painter, &card.device);
         }
+        // (One sound at a time in the editor: a ship heard alone hushes the world and the tuner.)
+        let paged = std::mem::take(&mut self.ship_page) && self.shown == Shown::Ship;
+        self.ship_heard.frame(paged, &self.world, (pool, root));
         match &mut self.sounds {
+            Some(s) if self.ship_heard.plays.is_some() => s.hushed(&mut self.world),
+            None if self.ship_heard.plays.is_some() => self.world.sounds_as(crate::view::Its::Hushed),
             Some(s) => s.frame(&mut self.world, (pool, root)),
             None => self.world.sounds_as(crate::view::Its::Own),
         }

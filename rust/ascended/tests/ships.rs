@@ -3,12 +3,17 @@
 #![allow(clippy::unwrap_used)]
 use ascended::models::Model;
 use ascended::ships::flown::goes;
+use ascended::ships::heard::{Heard, PARTS, Plays, does, told, voiced};
 use ascended::ships::sheet::{Told, plain, sheet};
 use ascended::ships::{Page, title};
 use ascended::tools::ships::Ships;
 use sim::craft::{ALL, Craft};
+use sound::clips::Clips;
+use sound::craft::tried::State;
+use sound::craft::voice::CONTROLS;
+use sound::layers::Layer;
 
-fn told(of: Craft, part: &str, name: &str) -> Told {
+fn sheet_told(of: Craft, part: &str, name: &str) -> Told {
     let all = sheet(of, None, Some(&goes(of, of.flight())));
     let (_, rows) = all.iter().find(|p| p.0 == part).unwrap();
     rows.iter().find(|r| r.name == name).unwrap_or_else(|| panic!("no {name}")).told.clone()
@@ -31,8 +36,8 @@ fn a_ship_s_sheet_is_its_own_numbers() {
             }
         }
         let f = of.flight();
-        assert_eq!(told(of, "How fast", "Ahead"), Told::Two([&f.closed, &f.open].map(|l| format!("{} m/s", plain(l.forward)))));
-        assert_eq!(told(of, "Aboard", "Seats"), Told::One(of.seats().len().to_string()));
+        assert_eq!(sheet_told(of, "How fast", "Ahead"), Told::Two([&f.closed, &f.open].map(|l| format!("{} m/s", plain(l.forward)))));
+        assert_eq!(sheet_told(of, "Aboard", "Seats"), Told::One(of.seats().len().to_string()));
     }
 }
 
@@ -58,5 +63,79 @@ fn a_page_sees_its_ship_from_where_it_tells_most() {
             let name = Model::of(of).views()[s.shown.view].name;
             assert_eq!((s.shown.model, name), (Model::of(of), if matches!(page, Page::Specs | Page::Seats) { "Its side" } else { "Aslant" }), "{of:?} {page:?}");
         }
+    }
+}
+
+fn sounds(s: &mut Heard, seconds: f64) -> usize {
+    for _ in 0..(seconds * 30.0) as usize {
+        s.beat(1.0 / 30.0);
+    }
+    s.hearing().unwrap().told().iter().filter(|t| t.played && t.layer == Layer::Jumper).count()
+}
+/// Each ship is heard alone in each of its states, from inside where one can be; nothing of it once it is silenced, or over.
+#[test]
+fn a_ship_is_heard_alone_doing_what_is_asked() {
+    for of in ALL {
+        for state in State::ALL {
+            for aboard in [true, false].into_iter().filter(|a| !a || state.from_within()) {
+                let mut s = Heard::unplayed(Clips::default());
+                s.plays = Some(Plays { ship: voiced(of), state, aboard });
+                let most = (0..8).map(|_| sounds(&mut s, 0.5)).max().unwrap();
+                assert!(most > 0, "{of:?} {state:?}, aboard: {aboard}: nothing heard");
+                assert!(s.hearing().unwrap().told().iter().all(|t| t.layer == Layer::Jumper || !t.played), "it alone");
+                s.plays = None;
+                assert_eq!(sounds(&mut s, 3.0), 0, "{of:?} {state:?}: silenced");
+            }
+        }
+    }
+    let mut s = Heard::unplayed(Clips::default());
+    s.plays = Some(Plays { ship: voiced(Craft::Jumper), state: State::PowersUp, aboard: true });
+    sounds(&mut s, 10.0);
+    assert!(s.plays.is_none(), "over by itself");
+}
+/// A bar is heard once it is let go of; saved, what differs from the code's is in the ship's own file and read back the same; as the code has it again, no file is left. The
+/// other ship's is as it was all along.
+#[test]
+fn a_ship_s_sound_is_tried_then_saved() {
+    let root = std::env::temp_dir().join(format!("ascended-ships-{}", std::process::id()));
+    let (tel, engine) = (voiced(Craft::Teltak), CONTROLS.iter().position(|c| c.key == "engine").unwrap());
+    let mut s = Heard::unplayed(Clips::default());
+    s.begins(&root);
+    let code = tel.voice();
+    s.plays = Some(Plays { ship: tel, state: State::FullSpeed, aboard: false });
+    sounds(&mut s, 0.5);
+    s.held = true;
+    s.set(tel, engine, -6.0);
+    s.set(tel, 3, 1.35);
+    sounds(&mut s, 0.2);
+    assert_eq!(s.hearing().unwrap().own().ship(tel), code, "held: as it was");
+    s.held = false;
+    sounds(&mut s, 0.2);
+    assert_eq!(s.hearing().unwrap().own().ship(tel).engine, -6.0);
+    s.save(&root, tel).unwrap();
+    let file = ascended::saved::file(&root, sound::own::SHIPS, tel.key());
+    let text = std::fs::read_to_string(&file).unwrap();
+    println!("{}: {text}", file.display());
+    assert!(text.contains("\"engine\"") && text.contains("1.35") && !text.contains("\"hum\""), "only what differs: {text}");
+    let mut again = Heard::default();
+    again.begins(&root);
+    assert!(again.refused.is_empty() && again.own.ship(tel) == s.own.ship(tel), "{:?}", again.refused);
+    assert_eq!(again.own.ship(voiced(Craft::Jumper)), voiced(Craft::Jumper).voice());
+    s.set_all(tel, code);
+    s.save(&root, tel).unwrap();
+    assert!(!file.exists() && s.saved.ship(tel) == code);
+    std::fs::remove_dir_all(&root).unwrap();
+}
+/// Every bar of a ship's is on its page once, and says what it changes.
+#[test]
+fn every_bar_of_a_ship_s_sound_is_on_its_page() {
+    let mut keys: Vec<&str> = PARTS.iter().flat_map(|p| p.1.iter().copied()).collect();
+    assert_eq!(keys.len(), CONTROLS.len());
+    keys.sort_unstable();
+    keys.dedup();
+    assert_eq!(keys.len(), CONTROLS.len());
+    for (k, c) in CONTROLS.iter().enumerate() {
+        assert!(keys.contains(&c.key) && !does(k).is_empty(), "{}", c.key);
+        assert!(c.ends.iter().all(|v| !told(k, *v).is_empty()));
     }
 }

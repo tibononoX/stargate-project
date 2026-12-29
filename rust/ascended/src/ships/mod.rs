@@ -6,6 +6,7 @@ use sim::ship::STANDS;
 use crate::models::{Model, Seen};
 
 pub mod flown;
+pub mod heard;
 pub mod over;
 pub mod sheet;
 
@@ -14,15 +15,17 @@ pub mod sheet;
 pub enum Page {
     #[default]
     Specs,
+    Sound,
     Flight,
     Seats,
     Outside,
 }
 impl Page {
-    pub const ALL: [Page; 4] = [Page::Specs, Page::Flight, Page::Seats, Page::Outside];
+    pub const ALL: [Page; 5] = [Page::Specs, Page::Sound, Page::Flight, Page::Seats, Page::Outside];
     pub fn name(self) -> &'static str {
         match self {
             Page::Specs => "Specs",
+            Page::Sound => "Sound",
             Page::Flight => "Flight",
             Page::Seats => "Seats and eye",
             Page::Outside => "From outside",

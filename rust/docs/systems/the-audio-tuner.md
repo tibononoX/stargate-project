@@ -22,6 +22,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "that'll bring the audio t
 - `ascended/src/sounds/curves.rs`
 - `ascended/src/sounds/pictured.rs`
 - `ascended/src/sounds/file.rs`
+- `ascended/src/sounds/recorded.rs`
 - `ascended/src/tools/sounds.rs`
 - `ascended/src/tools/sounds/one.rs`
 - `ascended/src/tools/sound_map.rs`

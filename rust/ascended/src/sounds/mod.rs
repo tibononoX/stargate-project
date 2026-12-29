@@ -7,8 +7,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
-use base::jobs::{Asked, Need, Pool, State};
-use desk::aloud::{Aloud, recordings};
+use base::jobs::Pool;
+use desk::aloud::Aloud;
 use desk::flown::Flown;
 use desk::heard::Heard as Voiced;
 use desk::round::There;
@@ -29,6 +29,7 @@ pub mod map;
 pub mod measured;
 pub mod pictured;
 pub mod places;
+pub mod recorded;
 pub mod scenes;
 pub mod stands;
 pub mod strip;
@@ -54,9 +55,7 @@ pub struct Sounds {
     /// An order said what is heard: not what was kept.
     pub asked: bool,
     aloud: Option<Aloud>,
-    /// The game's recordings, read on another thread where the game's own sound has not (it is silent).
-    reading: Option<Asked<Clips>>,
-    clips: Option<Arc<Clips>>,
+    recorded: recorded::Recorded,
     /// By which ears it was last heard, through what air.
     ears: Option<Ears>,
     air: Option<Air>,
@@ -105,7 +104,7 @@ impl Sounds {
     /// Heard through no device: worked out as ever (a copy given orders, a test).
     pub fn unplayed(clips: Clips) -> Sounds {
         let clips = Arc::new(clips);
-        Sounds { aloud: Some(Aloud::handing_back(clips.clone(), true)), clips: Some(clips), ..Sounds::default() }
+        Sounds { aloud: Some(Aloud::handing_back(clips.clone(), true)), recorded: recorded::Recorded::of(clips), ..Sounds::default() }
     }
     /// Whether a device plays it.
     pub fn played(&self) -> bool {
@@ -118,21 +117,6 @@ impl Sounds {
     /// Another place asked for by an order: waited for anew.
     pub fn again(&mut self) {
         self.since = 0.0;
-    }
-    /// The recordings: those the game's own sound has read, else read here. None: they are being read.
-    fn reads(&mut self, world: &View, (pool, root): (&Pool, &Path)) -> Option<Arc<Clips>> {
-        if self.clips.is_none() {
-            self.clips = world.sounding().map(|h| h.recorded().clone()).or_else(|| {
-                let root = root.to_path_buf();
-                let reading = self.reading.get_or_insert_with(|| pool.ask(Need::Ahead, move |_| recordings(&root)));
-                match reading.take() {
-                    State::Waiting => None,
-                    State::Done(clips) => Some(Arc::new(clips)),
-                    State::Failed => Some(Arc::default()),
-                }
-            });
-        }
-        self.clips.clone()
     }
     /// A frame of the editor's: heard on while it is shown, silenced where it is while it is not. In a tab of its own beside the world's view, one of the two is
     /// heard: the world itself, by its own sound lent, or a place in its stead.
@@ -149,7 +133,7 @@ impl Sounds {
             return;
         }
         self.tried.begins(with.1);
-        let Some(clips) = self.reads(world, with) else { return };
+        let Some(clips) = self.recorded.reads(world, with) else { return };
         let dt = self.beaten.replace(Instant::now()).map_or(0.0, |b| b.elapsed().as_secs_f64()).min(0.1);
         if !live {
             self.aloud.get_or_insert_with(|| Aloud::handing_back(clips, world.quiet));
@@ -163,6 +147,13 @@ impl Sounds {
             self.flown((f, rises), a, dt);
             measured((&mut self.measured, &mut self.came), a, with.0, dt);
         }
+    }
+    /// Another thing of the editor's is heard in its stead: silenced where it is, the world with it.
+    pub fn hushed(&mut self, world: &mut View) {
+        self.live = None;
+        self.beaten = None;
+        self.aloud.iter_mut().for_each(|a| a.hearing.silence(true));
+        world.sounds_as(Its::Hushed);
     }
     /// The same with what is there given: the world opened, whether its sun rises. Heard for `dt` s more, and measured.
     pub fn frames(&mut self, world: Option<(&Flown, bool)>, pool: &Pool, dt: f64) {
@@ -308,7 +299,7 @@ impl Sounds {
     /// What is heard now, kept whole to be heard again with no device. None: why not, in words.
     pub fn kept(&self, world: Option<(&Flown, bool)>) -> Result<file::Asked, String> {
         let ears = self.ears.or_else(|| self.aloud.as_ref().map(|a| a.hearing.ears));
-        let (Some(clips), Some(ears)) = (self.clips.clone(), ears) else { return Err("nothing is heard yet".into()) };
+        let (Some(clips), Some(ears)) = (self.recorded.clips.clone(), ears) else { return Err("nothing is heard yet".into()) };
         let kept = there::Kept::of(&self.look, world, seed(world)).ok_or("the world opened is not in yet")?;
         let by = By { ears, range: RANGES[self.look.range].1, layers: self.look.heard() };
         Ok(file::Asked { kept, by, own: self.tried.own(), clips })
