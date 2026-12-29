@@ -60,6 +60,8 @@ pub struct OwnPlaces {
     body: String,
     /// How many times `near` was found or read anew.
     pub told: u32,
+    /// A star map is open: what is told to it is gathered.
+    pub mapped: bool,
     ground: Hand<Room>,
     asked: Option<u64>,
     /// How many were made by this run, the last of them.
@@ -83,6 +85,7 @@ impl Default for OwnPlaces {
             near: Vec::with_capacity(NEAR),
             room: (Vec::with_capacity(NEAR), Vec::with_capacity(NEAR), Vec::with_capacity(NEAR)),
             body: String::new(),
+            mapped: false,
             told: 0,
             ground: Hand::new(Room::default(), read),
             asked: None,
