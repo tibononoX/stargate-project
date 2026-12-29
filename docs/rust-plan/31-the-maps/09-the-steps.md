@@ -1,10 +1,10 @@
 # The maps, 9: the steps
 
-Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; what serves play first, looks last. Hours are guesses, as "3 to 5". Paths from `rust/`. **Agreed by the owner on 2026-12-29; none is begun.**
+Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; what serves play first, looks last. Hours are guesses, as "3 to 5". Paths from `rust/`. **Agreed by the owner on 2026-12-29; begun the same day.**
 
 | | Step, and what the player gets | Hours | Waits on | Best placed |
 |---|---|---|---|---|
-| MPG | **The gate on the compass, by itself.** An address set in the book or the galaxy puts the gate on the compass on foot at once: its bearing and how far | 1 to 2 | Nothing | Whoever is at hand |
+| MPG | **The gate on the compass, by itself.** An address set in the book or the galaxy puts the gate on the compass on foot at once: its bearing and how far. **Done**, 2026-12-29 | 1 to 2 | Nothing | Game - UI |
 | MP0 | **Looked at and measured.** Nothing new: every feature of today's maps ticked, pictured and timed | 4 to 6 | Nothing | Game - UI |
 | MP1 | **One store of places.** One's marks have names and icons, and are in the map, on the ground and on the world's ball; bookmarked systems are marks too | 10 to 14 | MP0 | Game - UI; Game - Spaceships for its list |
 | MPS | **What stands on a world.** On the planet's map, at a glance: the gate and one's ships, bright and named, wherever they are; its sights by kind | 6 to 10 | MP1 | Game - UI; Game - Spaceships for its ships' outlines |
@@ -28,7 +28,7 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 
 ## Each step
 
-**MPG. The gate on the compass, by itself.** `ui/src/lib.rs` draws the compass with `mapped.ground.picked`; the address lit is told to the same screens (`book::Book::lit`). The gate is on the compass while either holds.
+**MPG. The gate on the compass, by itself.** **Done**, 2026-12-29: `ui/src/map/ground.rs` `on_compass` says it, `Compass::set` tells an address is lit (`desk/src/whereabouts.rs` `compass_of`). While one is, the ground map shows the gate as on the compass and a press there changes nothing; let go, or the dialling over, what one had picked holds again. `ui/src/lib.rs` draws the compass with `mapped.ground.picked`; the address lit is told to the same screens (`book::Book::lit`). The gate is on the compass while either holds.
 - Checked by: a test of that; in an open copy, an address set far from the gate: its bearing and how far at once.
 - MP2 later puts the leg in hand in its place.
 

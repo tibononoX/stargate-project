@@ -34,7 +34,7 @@ fn here() -> Here {
         aim: false,
         toast: None,
         fits: Some(MapLevel::Ground),
-        compass: Some(ui::ground::Compass { heading: 30.0, gate: Some((60.0, 4200.0)) }),
+        compass: Some(ui::ground::Compass { heading: 30.0, gate: Some((60.0, 4200.0)), set: false }),
         loading: None,
         tunnel: false,
     }
