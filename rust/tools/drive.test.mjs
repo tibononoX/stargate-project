@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -64,8 +64,17 @@ test('its orders are given whole, its answer read, nothing left behind', async (
   assert.deepEqual([code, taken, answer.startsWith('done 2')], [0, ['key W\nscreen\n'], true]);
   assert.deepEqual(readdirSync(folder), ['ready']);
 });
+test('the whole answer in the place of the short one, once asked for', async (t) => {
+  const { folder } = copy(t, 'done 1 of 1\n');
+  writeFileSync(path.join(folder, 'answer.txt'), 'done 1 of 1\nok      0.10 s  key W\n');
+  assert.deepEqual([asked(['out', 'key W', '--whole']).whole, asked(['out', 'key W', '--whole']).orders, asked(['out']).whole], [true, ['key W'], false]);
+  assert.equal((await sent(folder, ['key W'], { runs: () => true })).answer, 'done 1 of 1\n');
+  const later = Date.now() / 1000 + 60;
+  utimesSync(path.join(folder, 'answer.txt'), later, later);
+  assert.match((await sent(folder, ['key W'], { runs: () => true, whole: true })).answer, /0\.10 s {2}key W/);
+});
 test('an order that could not be done, one too long, no program there: told apart', async (t) => {
-  assert.equal((await sent(copy(t, 'stopped at 1 of 2\n').folder, ['click "No such"', 'screen'], { runs: () => true })).code, 1);
+  assert.equal((await sent(copy(t, '0 of 2 done; the 1st not: click "No such"\n').folder, ['click "No such"', 'screen'], { runs: () => true })).code, 1);
   assert.equal((await sent(copy(t, '').folder, ['wait 100'], { most: 0.1, runs: () => true })).code, 3);
   const { folder } = copy(t, 'done');
   assert.equal(driven(folder, () => false), null);

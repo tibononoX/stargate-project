@@ -38,6 +38,12 @@ export const goes = (tests, env = process.env) => {
   return tests.calls === 1 && alone && crates.length > 0 && !env.STARGATE_KEEP && crates.every((c) => CRATES.includes(c));
 };
 
+/** Whether the tests' script that `text` calls is one that sends its work there: a checkout's own, from before 2026-12-29, would do it all here, beside the turns and uncounted. */
+export const knows = (text, cwd = process.cwd()) => {
+  const files = [...text.matchAll(/([^\s"'=]*rustTests\.mjs)/g)].map((m) => path.resolve(cwd, m[1].replace(/^\/([a-z])\//i, '$1:/')));
+  return files.length > 0 && files.every((f) => existsSync(f) && readFileSync(f, 'utf8').includes('STARGATE_AWAY'));
+};
+
 /** Whether the turn `me` may start there now, among `all`: one at a time, those the owner put first before the others, then by when they were asked for. */
 export function free(all, me) {
   const mine = all.find((t) => t.id === me.id);

@@ -22,15 +22,16 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "that'll bring the audio t
 - `ascended/src/sounds/curves.rs`
 - `ascended/src/sounds/pictured.rs`
 - `ascended/src/sounds/file.rs`
+- `ascended/src/sounds/recorded.rs`
 - `ascended/src/tools/sounds.rs`
 - `ascended/src/tools/sounds/one.rs`
 - `ascended/src/tools/sound_map.rs`
 - `ascended/tests/sounds.rs`
 - `ascended/tests/sounds_placed.rs`
 
-**Door**: in the editor, Windows › Tools › Audio Tuner: its tab, and "Sound" over the View; Windows › Tools › Sound Map, or the two icons by that view's "?": its map beside the View, or in a window; by orders, `sound` and `sounds` ([a copy driven](a-copy-driven.md)); with no window, `ascended --hear=<file>`. In the crates: `Views::want_sounds`, `Views::sounds_aside`, `Views::sounds_shut`, `Views::place`; `View::lends`, `View::sounds_as` (`Its`), `View::runs`; `ascended::sounds::Sounds` (`frame`, `frames`, `beat`, `ui`, `ask`, `said`, `settled`, `kept`, `walk`, `moved`, `unplayed`), `sounds::look` (`Look`, `Mark`, `Figures`, `LAYERS`), `sounds::places` (`Small`, `Set`, `set`, `of`, `biome_of`, `sun`, `hour_of`, its lists), `sounds::map` (`Seen`, `in_head`, `lean`, `side`), `sounds::there` (`Told`, `Doing`, `Kept`, `By`), `sounds::tried` (`Tried`), `sounds::measured` (`Measured`, `Checks`), `sounds::file` (`Asked`, `alone`).
+**Door**: in the editor, Windows › Tools › Audio Tuner: its tab, and "Sound" over the View; Windows › Tools › Sound Map, or the two icons by that view's "?": its map beside the View, or in a window; by orders, `sound` and `sounds` ([a copy driven](a-copy-driven.md)); with no window, `ascended --hear=<file>`. In the crates: `Views::want_sounds`, `Views::sounds_aside`, `Views::sounds_shut`, `Views::place`; `View::lends`, `View::sounds_as` (`Its`), `View::runs`; `ascended::sounds::Sounds` (`frame`, `frames`, `beat`, `ui`, `ask`, `said`, `settled`, `kept`, `walk`, `moved`, `unplayed`), `sounds::look` (`Look`, `Mark`, `Figures`, `LAYERS`), `sounds::places` (`Small`, `Set`, `set`, `of`, `biome_of`, `sun`, `hour_of`, its lists), `sounds::map` (`Seen`, `in_head`, `lean`, `side`), `sounds::there` (`Told`, `Doing`, `Kept`, `By`), `sounds::tried` (`Tried`), `sounds::measured` (`Measured`, `Checks`), `sounds::file` (`Asked`, `alone`), `sounds::recorded` (`Recorded`, `of` and `reads`: the clips, read once for whoever plays them).
 
-Door sum: `0847d81c`
+Door sum: `048d8ed4`
 
 ## In and out
 

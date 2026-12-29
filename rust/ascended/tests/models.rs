@@ -75,12 +75,12 @@ fn every_model_is_drawn_alone_before_its_backdrop() {
 }
 fn each_model() {
     let Some(mut b) = Bench::new() else { return };
+    drawn_over_its_ship(&mut b);
     let all = kinds(&b.view);
     println!("its things: {all:?}");
     assert!(all.iter().any(|k| k.0 == b.shown.kind) && all.iter().any(|k| forms::things::stone_of(k.0).is_none()), "{all:?}");
     // (A stone, and a stump, which its view leaves out with all that grows but for the one asked for.)
-    let stump = world::numbers::remains::kind_of(forms::flora::remains::Form::Stump);
-    assert!(all.iter().any(|k| k.0 == stump), "{all:?}");
+    let stump = all.iter().find(|k| k.1 == "Stump").map(|k| k.0).unwrap_or_else(|| panic!("no stump: {all:?}"));
     let first = b.shown.kind;
     for (model, kind) in Model::ALL.map(|m| (m, first)).into_iter().chain([(Model::Thing, stump)]) {
         b.shown.kind = kind;
@@ -112,6 +112,33 @@ fn each_model() {
                 );
             }
         }
+    }
+}
+
+/// What the Spaceship editor draws over a ship is where that ship is seen: the box round its hull, in the picture, holds all that is drawn of it and little more.
+fn drawn_over_its_ship(b: &mut Bench) {
+    use sim::craft::Craft;
+    for of in sim::craft::ALL {
+        let k = Model::of(of).views().iter().position(|v| v.name == "Its side").unwrap();
+        b.shown.look(Model::of(of), k);
+        let p = b.drawn();
+        let backdrop = b.view.backdrop.map(|c| (c * 255.0).round() as u8);
+        let mut seen = egui::Rect::NOTHING;
+        for (i, _) in p.chunks_exact(4).enumerate().filter(|(_, q)| (0..3).any(|c| q[c].abs_diff(backdrop[c]) > 1)) {
+            seen.extend_with(egui::pos2((i % SIZE[0] as usize) as f32, (SIZE[1] as usize - 1 - i / SIZE[0] as usize) as f32));
+        }
+        let hull = (of.spec().model)(0);
+        let r = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(SIZE[0] as f32, SIZE[1] as f32));
+        let drawn = ascended::ships::over::Drawn::of(ascended::ships::Page::Specs, of, b.shown.stands(&b.view).unwrap(), None);
+        let mut over = egui::Rect::NOTHING;
+        for c in 0..8 {
+            let at = core::array::from_fn(|k| if c >> k & 1 == 0 { hull.lo[k] } else { hull.hi[k] });
+            over.extend_with(drawn.at(at, r, &b.view).expect("before the eye"));
+        }
+        println!("{of:?}: seen {seen:?}, its box {over:?}");
+        // (The Tel'tak's wings, out, are in its box; a jumper's pods, in, too.)
+        assert!(over.expand(3.0).contains_rect(seen), "{of:?}: {seen:?} in {over:?}");
+        assert!(over.width() < 1.25 * seen.width() && (of == Craft::Teltak || over.height() < 1.4 * seen.height()), "{of:?}: {seen:?} in {over:?}");
     }
 }
 

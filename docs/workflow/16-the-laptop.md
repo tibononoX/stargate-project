@@ -10,6 +10,7 @@ The owner, 2026-12-29: "I have a laptop I could use, it's less powerful than thi
 
 - **What goes there**: a job that is that one call and nothing else, but for `cd`, `tail`, `grep` and the like round it (`goes`, `scripts/laptop.mjs`), of the crates that need nothing of this computer but their
   checkout: `ascended`, `base`, `cache`, `desk`, `draw`, `forms`, `packet`, `rules`, `sim`, `sound`, `ui`, `world`. Not `overview` and `tools` (git), `frames` (videos), a timing, answers kept anew (`STARGATE_KEEP`).
+  Called by the main folder's script, as above: a checkout's own from before 2026-12-29 does not know the laptop, and is run here.
   **So keep your tests a job of their own**, apart from a build or pictures: that is what makes it eligible, and it was asked already ([part 15](15-tests-not-run-twice.md)).
 - **When**: as soon as the laptop is free and answers, the first in line of those that may go: it is looked at before the turns here, so that these are left to the rest; busy, they run here as ever, none waits for it (the
   owner, the same day: "testing jobs should get to the laptop in priority", "they can still run on the desktop, but will prefer the laptop if a slot gets free"). It takes no place here: beside three jobs, a timing or the owner's own game too. Paused, nothing starts there either;

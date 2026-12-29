@@ -149,7 +149,7 @@ impl Tab for Models {
         if let Some(craft) = [(Model::Jumper, Craft::Jumper), (Model::Teltak, Craft::Teltak)].iter().find(|c| c.0 == s.model).map(|c| c.1) {
             self.counted.beat(craft, host.pool);
         }
-        let Some(view) = &mut host.views.models else { return };
+        let Some(view) = host.views.round(crate::views::Shown::Models) else { return };
         s.beat(view);
         look::heading(ui, "What it is");
         for (name, words) in of(s.model, view, (&self.counted, s.kind)) {

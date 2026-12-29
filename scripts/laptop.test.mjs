@@ -3,7 +3,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { answers, asks, cut, doubtful, free, goes, laptop, loses, named, pack, wasLost } from './laptop.mjs';
+import { answers, asks, cut, doubtful, free, goes, knows, laptop, loses, named, pack, wasLost } from './laptop.mjs';
 import { begins, cleared, held, over, paused, take, tells } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { wanted } from './turnTests.mjs';
@@ -90,6 +90,14 @@ test('it is told in a file of its own, and switched off by another', () => withi
   expect(laptop(dir).host).toBe('l');
   writeFileSync(path.join(dir, 'laptop-off.json'), '{}');
   expect(laptop(dir)).toBeUndefined();
+}));
+
+test('only a tests\' script that knows of it sends its work there', () => within((dir) => {
+  mkdirSync(path.join(dir, 'old', 'scripts'), { recursive: true });
+  mkdirSync(path.join(dir, 'old', 'rust'));
+  writeFileSync(path.join(dir, 'old', 'scripts', 'rustTests.mjs'), 'cargo();');
+  const own = path.join(import.meta.dirname, 'rustTests.mjs').replaceAll('\\', '/');
+  expect(['node ../scripts/rustTests.mjs sim', `node ${own} sim`, `node ${own.replace(/^([A-Z]):/i, '/$1')} sim`, `bash -c "node ${own} sim"`, 'node scripts/rustTests.mjs sim', 'ls'].map((c) => knows(c, path.join(dir, 'old', 'rust')))).toEqual([false, true, true, true, false, false]);
 }));
 
 test('one job at a time there, the first of those that may go; it takes no place here', () => {
