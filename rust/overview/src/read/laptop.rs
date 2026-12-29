@@ -1,5 +1,6 @@
 //! The laptop on the home network, a place of its own for the sessions' tests (docs/workflow/16-the-laptop.md): how it is reached is told in a file beside the
 //! turns, never in the repository; whether it answers, and takes jobs, is asked here, beside the rest: one that sleeps takes seconds to say so.
+use std::collections::BTreeMap;
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -72,7 +73,7 @@ pub struct Asking {
 }
 impl Asking {
     /// How it is; none, no such place.
-    pub fn look(&mut self, dir: &Path, now: i64) -> Option<Link> {
+    pub fn look(&mut self, dir: &Path, jobs: &[Ticket], now: i64) -> Option<Link> {
         let told: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(TOLD)).ok()?).ok()?;
         let word = |k: &str| told.get(k).and_then(Value::as_str).map(str::to_string);
         let door = Door {
@@ -96,7 +97,9 @@ impl Asking {
             self.at = now;
             let (say, said) = channel();
             self.said = Some(said);
-            std::thread::spawn(move || say.send(answers(&door)).ok());
+            // (Told with it, how long each of its jobs should take, as its card has it here.)
+            let lasts: Vec<String> = jobs.iter().map(|t| format!("{}={}", t.id, t.lasts.unwrap_or(0))).collect();
+            std::thread::spawn(move || say.send(answers(&door, &lasts.join(","))).ok());
         }
         if self.link == Link::Off {
             self.link = Link::Asked;
@@ -124,14 +127,14 @@ struct Door {
     port: u16,
     asked: Option<(Option<String>, String, String)>,
 }
-fn answers(door: &Door) -> Said {
+fn answers(door: &Door, lasts: &str) -> Said {
     let open = |a: SocketAddr| TcpStream::connect_timeout(&a, Duration::from_millis(WAITS)).is_ok();
     if !(door.address.as_str(), door.port).to_socket_addrs().is_ok_and(|mut all| all.any(open)) {
         return Said::Nothing;
     }
     let Some((config, host, folder)) = &door.asked else { return Said::Yes };
     let mut c = Command::new("C:/Windows/System32/OpenSSH/ssh.exe");
-    c.args(config.iter().flat_map(|f| ["-F", f.as_str()])).arg(host).arg(format!("{}\\node\\node.exe {folder}/there.mjs open", folder.replace('/', "\\")));
+    c.args(config.iter().flat_map(|f| ["-F", f.as_str()])).arg(host).arg(format!("{}\\node\\node.exe {folder}/there.mjs open - {lasts}", folder.replace('/', "\\")));
     c.stdin(Stdio::null()).stderr(Stdio::null());
     #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut c, super::git::QUIETLY);
@@ -164,11 +167,22 @@ pub fn open(dir: &Path, last: &mut i64, now: i64) {
         *last = now;
     }
 }
-/// Since when the desktop has not called this laptop; `Some(None)`, it never did; none, it is there. It calls every 15 s while its overview is seen, every minute while it is not, and as
-/// a turn waits or runs there (`called` of scripts/laptopThere.mjs).
+/// Since when the desktop has not called this laptop; `Some(None)`, it never did; none, it is there. It calls every 15 s while its overview is seen, every minute while it is not, and every 20 s
+/// while a job runs there (`called` of scripts/laptopThere.mjs).
 pub fn silent(dir: &Path, now: i64) -> Option<Option<i64>> {
     let last = super::mark(&dir.join("desktop-called.json")).map(|m| m.0);
     (last.is_none_or(|at| (now - at).abs() >= SILENT)).then_some(last)
+}
+/// On the laptop: how long its jobs should take, as the desktop said last (`says` of scripts/laptopThere.mjs).
+pub fn as_there(dir: &Path, jobs: &mut [Ticket]) {
+    let told: Value = std::fs::read_to_string(dir.join("desktop-says.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    for t in jobs {
+        t.lasts = told.get(&t.id).and_then(|v| v.get("lasts")).and_then(Value::as_i64).filter(|ms| *ms > 0).or(t.lasts);
+    }
+}
+/// The sessions' titles by their short names, for the jobs that go to the laptop (`titled` of scripts/laptop.mjs).
+pub fn names(dir: &Path, all: &BTreeMap<String, String>) -> std::io::Result<()> {
+    std::fs::write(dir.join("names.json"), serde_json::json!(all).to_string())
 }
 /// Switched on or off, on this side for the desktop's overview, on its own for the laptop's (the owner, 2026-12-29: "a button to accept or reject jobs from the laptop
 /// interface itself, kinda like a pause button"): what runs there goes on to its end.

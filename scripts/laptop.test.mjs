@@ -4,8 +4,9 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { SHUT, answers, asks, beside, big, cut, doubtful, free, gaveBack, goes, hidden, knows, laptop, loses, named, pack, wasLost } from './laptop.mjs';
-import { begins, called, cleared, held, opens, over, take, tells } from './laptopThere.mjs';
+import { SHUT, answers, asks, beside, big, cut, doubtful, free, gaveBack, goes, hidden, knows, laptop, loses, may, named, pack, wasLost } from './laptop.mjs';
+import { ours, putBack } from './laptopCargo.mjs';
+import { begins, called, cleared, held, nobodys, opens, over, says, take, tells, wrote } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { wanted } from './turnTests.mjs';
 
@@ -77,8 +78,10 @@ test('only a job that does nothing but tests of the crates that need no more tha
   const of = (text, env = {}) => goes(wanted(text), env);
   const may = [`${run} world:sea sim --all`, `bash -c ${run} world 2>&1 | tail -5`, `bash -c cd /f/x/rust && ${run} sim; echo done`, `bash a.sh\nset -e\n${run} sim > out.txt`];
   expect(may.map((t) => of(t))).toEqual([true, true, true, true]);
-  const not = [`${run} world overview:lib`, `${run} world | node b.mjs --x`, `cargo build && ${run} world`, `${run} world && node b.mjs --long`, `${run} world; ${run} sim`, `${run} --all`, 'cargo test -p world'];
+  const not = [`${run} world overview:lib`, `${run} world | node b.mjs --x`, `cargo build && ${run} world`, `${run} world && node b.mjs --long`, `${run} --all`];
   expect(not.map((t) => of(t))).toEqual(not.map(() => false));
+  // (Since the same day, by scripts/laptopCargo.mjs: two calls, or cargo's own.)
+  expect([`${run} world; ${run} sim`, 'cargo test -p world'].map((t) => of(t))).toEqual([true, true]);
   // Answers kept anew are written here.
   expect(of(`${run} world`, { STARGATE_KEEP: '1' })).toBe(false);
   expect(named('F:/x/real planets')).toMatch(/^real-planets-[0-9a-f]{6}$/);
@@ -102,6 +105,55 @@ test('only a tests\' script that knows of it sends its work there', () => within
   expect(['node ../scripts/rustTests.mjs sim', `node ${own} sim`, `node ${own.replace(/^([A-Z]):/i, '/$1')} sim`, `bash -c "node ${own} sim"`, 'node scripts/rustTests.mjs sim', 'ls'].map((c) => knows(c, path.join(dir, 'old', 'rust')))).toEqual([false, true, true, true, false, false]);
 }));
 
+test('a script goes there where all that is heavy in it is tests or a search with no window', () => {
+  const of = (...lines) => { const tests = wanted(['bash x.sh', ...lines].join('\n')); return [goes(tests, {}), big(tests)]; };
+  const R = 'node F:/s/scripts/rustTests.mjs';
+  // The long tests of a merge: both places.
+  expect(of('# long.sh', "cd F:/w || exit 1", "git log -1 --format='of %h'", `${R} long "$@"`)).toEqual([true, true]);
+  expect(of('export CARGO_TARGET_DIR=F:/b/mine; cd rust', 'R() { timeout -k 5 580 cargo test --profile live -p world --test mere -- --nocapture 2>&1 | grep -v "Compiling\\|Running" | head -90; }', 'echo "== with; the mend"; R', 'git show HEAD:rust/a.wgsl > a.wgsl; R')).toEqual([true, false]);
+  expect(of(`${R} world:lib > F:/out.txt 2>&1; tail -40 F:/out.txt | cut -c1-200`, `F:/b/live/tools.exe docs --check | tail -3`, `${R} desk:lib`)).toEqual([true, false]);
+  expect(of('lo=1; for ((i = 0; i < ${#A[@]}; i++)); do cargo test -p world --test "${A[$i]}" | tail -${n:-13}; done; [ $((lo + 1)) -gt 1 ]')).toEqual([true, false]);
+  expect(of('cargo run --profile live -p world --example gates -- 4 100000 300 swamp')).toEqual([true, true]);
+  expect(of('cargo test --profile live -p desk --test memory')).toEqual([true, true]);
+  expect(of('cargo test --profile live -p desk --test hud -- one_name')).toEqual([true, false]);
+  expect(of('cargo run --profile live -p desk --bin desk -- --world=3000 --quiet --shot=../out/a.rgba')[0]).toBe(false); // (Its folder is another.)
+  expect(of('cargo run --profile live -p desk --bin desk -- --world=3000 --quiet --shot=out/a.rgba')).toEqual([true, true]);
+  // The card there does not hold the flight to a moon.
+  expect([`${R} desk:sea,jumper`, `${R} desk`, 'cargo test -p desk', 'cargo test -p desk --test jumper'].map((l) => of(l)[0])).toEqual([false, false, false, false]);
+  const no = ['cargo build --profile live -p world --example gates', 'cargo test -p overview', 'cargo run -p desk --bin desk', 'cargo test -p world --test a -- F:/out', 'F:/b/live/desk.exe --shot', 'node tools/drive.mjs out',
+    'cargo test -p world; cargo clippy -p world', 'STARGATE_KEEP=1 cargo test -p world', 'python x.py; cargo test -p world', 'bash other.sh; cargo test -p world', 'cargo test -p world; "$W/show"', 'node other.mjs; cargo test -p world', 'echo "$(cargo build)"; cargo test -p world'];
+  expect(no.filter((l) => of(l)[0])).toEqual([]);
+  expect([['test', '-p', 'world'], ['run', '-p', 'world'], ['test', '-p', 'world', '--', 'out=F:/x'], ['test'], ['test', '-p', 'world', '../x']].map((w) => typeof may(w))).toEqual(['undefined', 'string', 'string', 'string', 'string']);
+});
+
+test('one that takes both places for long lets the short ones go first, but for one the owner put first', () => {
+  const t = (id, asked, more) => ({ id, asked, far: true, root: id, lasts: 60_000, ...more });
+  const all = [t('long', 1, { big: true, lasts: 40 * 60_000 }), t('a', 2), t('b', 3)];
+  const go = (l) => l.filter((x) => free(l, x)).map((x) => x.id);
+  expect([go(all), go(all.slice(0, 1)), go([{ ...all[0], put: 0 }, ...all.slice(1)])]).toEqual([['a'], ['long'], ['long']]);
+  // A short one that takes both is as the others.
+  expect(go([{ ...all[0], lasts: 60_000 }, all[1]])).toEqual(['long']);
+});
+
+test('what a run there wrote comes back, but not over what was changed here meanwhile', () => within((at) => {
+  const src = path.join(at, 'w', 'sea', 'src');
+  put(src, { 'rust/a.rs': 'one', 'rust/target/x': 'x' });
+  expect(wrote(at, 'sea')).toEqual([]);
+  writeFileSync(path.join(at, 'w', 'sea', 'began'), '');
+  utimesSync(path.join(at, 'w', 'sea', 'began'), new Date(Date.now() - 5000), new Date(Date.now() - 5000));
+  utimesSync(path.join(src, 'rust/a.rs'), new Date(0), new Date(0));
+  put(src, { 'rust/deep/gates.tsv': 'found', 'rust/b.txt': 'theirs', 'rust/target/y': 'y', 'rust/cache/z': 'z' });
+  const files = wrote(at, 'sea');
+  expect(files.map(([p]) => p).sort()).toEqual(['rust/b.txt', 'rust/deep/gates.tsv']);
+  // The game's own settings and places are each computer's. (The main folder's branch has no rust/.)
+  if (existsSync(path.join(import.meta.dirname, '../rust/.gitignore'))) expect(ours(path.join(import.meta.dirname, '..'), ['rust/settings.json', 'rust/marks.txt', 'rust/out/a.rgba', 'rust/world/src/tried/gates.tsv'].map((p) => [p, ''])).map(([p]) => p)).toEqual(['rust/out/a.rgba', 'rust/world/src/tried/gates.tsv']);
+  const here = path.join(at, 'here');
+  put(here, { 'rust/b.txt': 'mine' });
+  expect(putBack(here, files, new Map([['rust/b.txt', '1']]), new Map([['rust/b.txt', '2']]))).toEqual(['rust/b.txt']);
+  expect([readFileSync(path.join(here, 'rust/b.txt'), 'utf8'), readFileSync(path.join(here, 'rust/deep/gates.tsv'), 'utf8')]).toEqual(['mine', 'found']);
+  expect(() => putBack(here, [['../out', Buffer.from('')]], new Map(), new Map())).toThrow('outside');
+}));
+
 test('two jobs at a time there, the first of those that may go; they take no place here', () => {
   const t = (id, more) => ({ id, who: id, root: id, kind: 'tests', asked: Number(id), ...more });
   const line = [t('1', { started: 5 }), t('2', { started: 5 }), t('3', {}), t('4', { far: true }), t('5', { far: true })];
@@ -114,7 +166,7 @@ test('two jobs at a time there, the first of those that may go; they take no pla
   // Its own checkout is at work there: it holds back nobody. Nothing goes beside a big one, nor a big one beside another.
   expect([may(there('0', { root: '4' })), may(there('0', { big: true }))]).toEqual([['5'], []]);
   expect(free([...line, there('0'), t('3.5', { far: true, big: true })], { id: '4' })).toBe(true);
-  expect(['desk', 'desk:lib,memory', 'desk:lib', 'world:memory', 'sim'].map((w) => big({ words: [w] }))).toEqual([true, true, false, false, false]);
+  expect(['desk', 'desk:lib,memory', 'desk:opening', 'desk:lib', 'world:memory', 'sim'].map((w) => big({ words: [w] }))).toEqual([true, true, true, false, false, false]);
   const busy = [t('1', { away: true, far: true, started: 5 }), t('2', { started: 5 }), t('3', {})];
   expect([mayStart(busy, '3', 10), mayStart(here(busy), '3', 10)]).toEqual([false, true]);
   const timing = [t('1', { away: true, far: true, started: 5 }), t('2', { timing: true })];
@@ -123,9 +175,10 @@ test('two jobs at a time there, the first of those that may go; they take no pla
 
 test('whether it answers is asked first, then every so often', async () => {
   let n = 0;
-  const yes = await asks({}, 50, async () => ++n < 2);
+  let now = 0;
+  const yes = await asks({}, 50, async () => ++n < 2, () => now);
   expect([yes(), yes(), n]).toEqual([true, true, 1]);
-  await new Promise((r) => setTimeout(r, 80));
+  now = 80;
   yes();
   await new Promise((r) => setTimeout(r, 10));
   expect([yes(), n]).toEqual([false, 2]);
@@ -144,8 +197,10 @@ test('a job cut off there is told from one whose tests fail', () => {
   expect(cut(101, 'error[E0425]: cannot find value\nerror: failed to get')).toBe(false);
   expect(cut(101, 'test result: FAILED. 1 passed; 1 failed')).toBe(false);
   expect(cut(101, 'test result: ok.\nmemory allocation of 4096 bytes failed')).toBe(true);
-  // What draws is run again here, where it compiled: the card is another.
-  expect([['desk', 'test result: FAILED'], ['desk', 'error: could not compile `desk`'], ['world', 'test result: FAILED']].map((w) => doubtful(...w))).toEqual([true, false, false]);
+  // A program's own end is its own, but for the network's.
+  expect([1, 2, 255, -1, SHUT].map((c) => cut(c, '', true))).toEqual([false, false, true, true, true]);
+  // What failed is run again here, where it compiled: it is slower, and its card another.
+  expect(['test result: FAILED', 'error: could not compile `desk`'].map((w) => doubtful(w))).toEqual([true, false]);
 });
 
 test('it takes jobs while its own overview is open, unless paused there; one at a time in its slowest mode', () => within((base) => {
@@ -180,11 +235,14 @@ test('a job there is stopped once its own overview is closed, and put away as lo
   copyFileSync(process.execPath, path.join(base, 'rust', 'bin', process.platform === 'win32' ? 'cargo.exe' : 'cargo'));
   const open = path.join(turns, 'overview-open.json');
   writeFileSync(open, '{}');
+  // (Kept so, as the overview does: on a full computer the job may take longer to begin than it is waited for.)
+  const beats = setInterval(() => utimesSync(open, new Date(), new Date()), 2000);
   begins(base, { id: 'a', who: 'sea', checkout: 'sea' });
   const run = spawn(process.execPath, [path.join(base, 'there.mjs'), 'run', 'sea', 'a', '-e', 'console.log("began"); setInterval(() => {}, 1000)'], { stdio: ['pipe', 'pipe', 'inherit'] });
   const over = new Promise((done) => run.on('exit', done));
   await new Promise((done) => run.stdout.once('data', done));
   expect(existsSync(path.join(turns, 'a.ticket'))).toBe(true);
+  clearInterval(beats);
   utimesSync(open, new Date(Date.now() - 20_000), new Date(Date.now() - 20_000));
   expect(await over).toBe(SHUT);
   expect(readdirSync(turns).sort()).toEqual(['desktop-called.json', 'done.jsonl', 'overview-open.json']);
@@ -209,6 +267,17 @@ test('a long job of tests alone in a script of its own is told that it could go 
 test('each call of the desktop says that it is there', () => within((base) => {
   called(base, 5);
   expect(readFileSync(path.join(base, 'turns', 'desktop-called.json'), 'utf8')).toBe('{"at":5}');
+}));
+
+test('a job the desktop speaks of no more is nobody\'s after three minutes', () => within((base) => {
+  mkdirSync(path.join(base, 'turns'), { recursive: true });
+  const min = 60_000;
+  // (Never spoken of: by a desktop older than this.)
+  expect(nobodys(base, '1-a', 40 * min)).toBe(false);
+  says(base, '1-a=5000,2-b=0', 3 * min);
+  says(base, '2-b=700', 5 * min);
+  expect([nobodys(base, '1-a', 5.5 * min), nobodys(base, '1-a', 7 * min), nobodys(base, '2-b', 7 * min)]).toEqual([false, true, false]);
+  expect(JSON.parse(readFileSync(path.join(base, 'turns', 'desktop-says.json'), 'utf8'))).toEqual({ '1-a': { at: 3 * min, lasts: 5000 }, '2-b': { at: 5 * min, lasts: 700 } });
 }));
 
 test('why it was lost is read once', () => within((dir) => {

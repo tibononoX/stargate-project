@@ -88,6 +88,10 @@ impl Fleet {
     pub fn by(&self, craft: Craft) -> &'static Numbers {
         self.by[craft.number()]
     }
+    /// Every one of that craft goes by these from now on (`Flown::go_by`).
+    pub(crate) fn go_by(&mut self, craft: Craft, numbers: &'static Numbers) {
+        self.by[craft.number()] = numbers;
+    }
     /// Where they are kept from now on, and what is there.
     pub fn keeps(&mut self, root: &Path) {
         let file = root.join(FILE);

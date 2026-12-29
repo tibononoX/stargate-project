@@ -63,17 +63,19 @@ pub fn goes(of: Craft, f: &Flight) -> Goes {
     Goes { hardest: fly.hardest, hundred: to(&fly, 100.0), full: full(&fly), slows: fly.slows, stops: fly.stops, hover: full(&hover) }
 }
 
-/// It worked out beside the window, the once for a ship.
+/// It worked out beside the window, once for each of a ship's numbers.
 #[derive(Default)]
 pub struct Flying {
-    of: Option<Craft>,
+    of: Option<(Craft, Flight)>,
     asked: Option<Asked<Goes>>,
     pub goes: Option<Goes>,
 }
 impl Flying {
-    pub fn beat(&mut self, of: Craft, pool: &Pool) {
-        if self.of != Some(of) {
-            *self = Flying { of: Some(of), asked: Some(pool.ask(Need::Ahead, move |_| goes(of, of.flight()))), goes: None };
+    pub fn beat(&mut self, of: Craft, f: &Flight, pool: &Pool) {
+        if self.of != Some((of, *f)) {
+            // (By other numbers of the same ship: as it went, till it is flown again.)
+            let (f, goes_still) = (*f, self.goes.filter(|_| self.of.is_some_and(|o| o.0 == of)));
+            *self = Flying { of: Some((of, f)), asked: Some(pool.ask(Need::Ahead, move |_| goes(of, &f))), goes: goes_still };
         }
         if let Some(State::Done(g)) = self.asked.as_mut().map(Asked::take) {
             (self.goes, self.asked) = (Some(g), None);

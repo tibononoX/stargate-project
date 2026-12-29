@@ -7,7 +7,10 @@ A build, a test run, a run of pictures, a full check:
     node F:/devWeb/stargate-react/scripts/turn.mjs --who=<your session's short name> --for="The land's tests" -- cargo test --profile live -p world
 
 - It waits for a turn, runs the command, gives the turn back, and passes on the command's output and exit code. Two run at once, a third beside them while the processor has
-  room (below); a session with nothing running goes before one that has a job already. Each is told to take 4 threads (cargo, its tests, vitest), for the owner's share. Don't raise it. It does not hold everything: seen on
+  room (below); a session with nothing running goes before one that has a job already. **The threads each may take follow the others** (the owner, 2026-12-29: "jobs running alone [...] stay stuck to their initial allocation"; `scripts/turnShare.mjs`): alone 14 of the 16, two 7 each,
+  three 4, less by the mode; 4 with under 12 GB free. A build under way takes more within seconds, and a program of tests has what there is as it starts, 8 at most, 4 where it draws (more worlds fill the
+  card); vitest as the turn starts. What runs beyond
+  its share once others join gives nothing back, but steps back: the others go first, it has what they leave. Set none of it yourself (`CARGO_BUILD_JOBS`, `-j`, `RUST_TEST_THREADS`): it then stays at your number. A timing has none. It does not hold everything: seen on
   2026-12-23, one test of the sea at 64 % of the processor, the compiler at 73 %.
 - **Its kind** (the owner, 2026-12-23: "categorized tasks to spread them properly when a session waits for a turn"): `pictures`, `tests` or `build`, guessed from `--for` and the command, or said: `--kind=pictures`.
   Whatever runs the game is `pictures`: say it when its words don't. While one runs, tests and builds go before the next one, for 5 minutes at most; with nothing else waiting it starts.
