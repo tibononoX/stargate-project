@@ -489,3 +489,19 @@ fn the_pointer_is_a_hand_over_a_system_of_the_star_map() {
     }
     assert_eq!(looks(&mut s, [960.0, 540.0]), ui::CursorIcon::Default, "the map shut");
 }
+
+/// On foot, an address set puts the gate on the compass by itself, how far it is under it, and takes it off once let go; picked on the map, it is there without one.
+#[test]
+fn an_address_set_puts_the_gate_on_the_compass() {
+    let mut s = Screens::new(Settings::default(), false);
+    s.tells();
+    let mut t = 0.0;
+    let mut far = |s: &mut Screens, set: bool| {
+        t += 0.05;
+        let compass = Some(ui::ground::Compass { heading: 30.0, gate: Some((60.0, 4240.0)), set });
+        s.frame(&mut Input { size: [1920, 1080], time: t, ..Input::default() }, &Here { compass, ..Here::default() });
+        s.told.as_ref().is_some_and(|told| told.told(true).contains("4.2 km"))
+    };
+    assert_eq!([false, true, true, false].map(|set| far(&mut s, set)), [false, true, true, false], "there while the address is");
+    assert_eq!([(false, false), (true, false), (false, true), (true, true)].map(|(picked, set)| ui::ground::on_compass(picked, set)), [false, true, true, true]);
+}

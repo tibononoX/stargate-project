@@ -80,7 +80,7 @@ fn ground_seen(f: &Flown, size: [u32; 2]) -> Option<ui::ground::Seen> {
     Some(ui::ground::Seen { gate, panned: f.walking.is_panned(), sea: f.over.under.sea().map(|s| feet - s) })
 }
 
-/// The compass on foot: where the view looks, degrees from the north, and the gate's way and how far along the ground (today's mapLevels.ts
+/// The compass on foot: where the view looks, degrees from the north, the gate's way and how far along the ground, whether an address is set (today's mapLevels.ts
 /// `lookAt`, `bearingOf`, `wayTowards`; the planet turns about the map's up).
 pub fn compass_of(f: &Flown) -> Option<ui::ground::Compass> {
     let at = f.walking.drawn.filter(|_| f.walks && !f.seated)?;
@@ -91,7 +91,8 @@ pub fn compass_of(f: &Flown) -> Option<ui::ground::Compass> {
     let heading = heading(f, &at);
     let along: [f64; 3] = core::array::from_fn(|i| gate[i] - way[i] * dot3(way, gate));
     let distance = f.over.radius() * length3(cross3(way, gate)).atan2(dot3(way, gate));
-    Some(ui::ground::Compass { heading, gate: Some((bearing_of(way, along, axis), distance)) })
+    let set = f.gated.as_ref().and_then(|g| g.dialled.as_ref()).is_some_and(|d| d.lit_planet().is_some());
+    Some(ui::ground::Compass { heading, gate: Some((bearing_of(way, along, axis), distance)), set })
 }
 /// The compass's way an eye there looks along the ground, degrees from the north, 90 the east.
 pub fn heading(f: &Flown, at: &At) -> f64 {
