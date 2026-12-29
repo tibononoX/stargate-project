@@ -8,7 +8,7 @@
 :root{--bg:#01070d;--glass:#04121d;--glass2:#0a2c47;--frame:#12809b;--line:#2aa9cf;--faint:#2aa9cf40;--cyan:#7fe9ff;--head:#6fa8ff;--text:#d3f4ff;--second:#7fb6cb;--lime:#cbe83a;--amber:#ffb02e;--green:#3dff8f}
 *{box-sizing:border-box}
 body{margin:0;background:#000;color:var(--text);font:500 16px/1.35 'Chakra Petch','Segoe UI',sans-serif;height:100vh;padding:10px;overflow:hidden}
-#win{height:100%;background:var(--bg);border:2px solid var(--frame);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);display:grid;grid-template:58px 1fr 34px/1fr 560px;gap:0 4px;padding:0 10px}
+#win{height:100%;background:var(--bg);border:2px solid var(--frame);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);display:grid;grid-template:58px 1fr 34px/1fr minmax(500px,560px);gap:0 4px;padding:0 10px}
 .mi,h2,h1{font-family:Michroma,sans-serif;font-weight:400;text-transform:uppercase;margin:0}
 header{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:0 26px}
 header h1{font-size:19px;color:var(--cyan);margin-right:14px}
@@ -17,8 +17,8 @@ header b{border:1px solid var(--frame);padding:3px 9px;font-weight:600;font-size
 .part{display:flex;flex-direction:column;min-height:0;min-width:0}
 .tabs{display:flex;height:33px;border-bottom:1px solid var(--frame)}
 .tabs span{background:var(--glass2);border:1px solid var(--line);border-bottom:0;padding:5px 12px;font-weight:600;font-size:14px}
-#view{position:relative;flex:1;overflow:hidden;background:#070d12}
-#view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#view{position:relative;flex:1;overflow:hidden;background:#090d12}
+#view img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;clip-path:inset(0 4px)}
 #view svg{position:absolute;inset:0;width:100%;height:100%}
 #choose{position:absolute;left:14px;top:10px;display:flex;gap:18px;z-index:2;font-weight:600;font-size:15px;color:var(--second)}
 #choose i{font-style:normal;background:var(--cyan);color:#01202b;padding:2px 12px;margin:-2px 0}
@@ -45,15 +45,17 @@ select{background:#031a29;color:var(--text);border:1px solid var(--line);font:60
 .fact{display:grid;grid-template-columns:172px 1fr;gap:8px;border-bottom:1px solid #2aa9cf22;padding:4px 0}.fact span{color:var(--second)}
 #set{color:var(--second);font-size:14px;margin:8px 0 0}#set b{color:var(--amber);font-weight:600}
 footer{grid-column:1/3;display:flex;gap:26px;align-items:center;padding:0 16px;font-weight:600;font-size:15px}footer small{font-family:Michroma;font-size:9px;color:var(--second);margin-right:7px;font-weight:400}
-#mock{position:fixed;right:26px;top:27px;color:var(--amber);font-size:14px;font-weight:600}
+#mock{margin-left:auto;color:var(--amber);font-size:14px}
+#panel::-webkit-scrollbar{width:0}
+svg text{font:600 11px 'Chakra Petch','Segoe UI',sans-serif;fill:var(--cyan)}
 </style></head><body>
 <div id="win">
 <header><h1>Ascended Editor</h1><span class="mi">Windows</span><b>Editor</b><b>Families</b><b>Tools</b><b>Weather</b><b>Settings</b></header>
 <div class="part"><div class="tabs"><span>View</span></div>
- <div id="view"><img id="pic" alt=""><svg id="over" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"></svg><div id="choose">World<i>Spaceship</i></div></div></div>
+ <div id="view"><img id="pic" alt=""><svg id="over" viewBox="0 0 537 595"></svg><div id="choose">World<i>Spaceship</i></div></div></div>
 <div class="part"><div class="tabs"><span>Spaceship editor</span></div><div id="panel"></div></div>
-<footer><span><small>SHIP</small><span id="fship"></span></span><span><small>PAGE</small><span id="fpage"></span></span><span><small>HEARD</small><span id="fheard">nothing</span></span></footer>
-</div><div id="mock">A mockup: nothing moves the game, nothing is heard</div>
+<footer><span><small>SHIP</small><span id="fship"></span></span><span><small>PAGE</small><span id="fpage"></span></span><span><small>HEARD</small><span id="fheard">nothing</span></span><span id="mock">A mockup: no sound, and nothing is changed</span></footer>
+</div>
 <script>
 const dB=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(0)+' dB', pc=v=>v.toFixed(0)+' %', ms=v=>v+' m/s', deg=v=>v+' \u00b0/s'
 // A row: its name, from, to, step, how it is said, its number for the jumper and the Tel'tak (null: that ship has none), its help; 1: settled by the owner.
@@ -118,6 +120,14 @@ function draw(){const p=document.getElementById('panel');p.textContent=''
  if(page===4)rows(p,OUTSIDE,whose+'outside view')
  const pic=document.getElementById('pic');pic.src='pictures/'+(ship?['teltak-aslant','teltak-aslant','teltak-side','teltak-side','teltak-aslant'][page]:'jumper-aslant')+'.jpg'
  over();fship.textContent=SHIPS[ship];fpage.textContent=PAGES[page];fheard.textContent=heard?heard+', from '+where:'nothing'}
-function over(){const o=document.getElementById('over');o.innerHTML='';window.OVER&&window.OVER(o,ship,page)}
+// What a page is about, drawn over the Tel'tak's side as its file has it: m along its nose and over its model's foot, laid on the picture (20.4 px a metre).
+const at=(z,y)=>[268.5-20.4*z,295.5-20.4*(y-5.104)]
+function over(){const o=document.getElementById('over');let h='';if(ship){
+ const mark=(z,y,c,name,dx=8,dy=-7)=>{const [a,b]=at(z,y);h+=`<circle cx="${a}" cy="${b}" r="4" fill="${c}"/><text x="${a+dx}" y="${b+dy}">${name}</text>`}
+ if(page===2){for(const [z,d] of [[-7.7,0],[-2.75,0],[2.15,0],[7.3,-.3]]){const [a,b]=at(z,3.83+d);h+=`<circle cx="${a}" cy="${b}" r="${2.7*20.4}" fill="none" stroke="#7fe9ff" stroke-width="1.3" stroke-dasharray="5 4"/>`}
+  const [a0,g]=at(1.2,1.85),[a1]=at(-9.6,1.85);h+=`<path d="M${a0} ${g}H${a1}" stroke="#cbe83a" stroke-width="1.5"/>`
+  mark(-1.36,1.85,'#cbe83a','');mark(-4.8,1.85,'#cbe83a','its feet, on the ground',-30,20);mark(-8.2,1.85,'#cbe83a','');mark(-4.8,3.83,'#ffb02e','its weight');h+=`<text x="${at(7.3,0)[0]-30}" y="${at(0,7)[1]}">what it meets things by</text>`}
+ if(page===3){mark(8.98,3.59,'#ffb02e','the pilot\u2019s eye',-20,-44);const [a,b]=at(8.98,3.59);h+=`<path d="M${a} ${b-6}V${b-40}" stroke="#ffb02e"/><path d="M${a} ${b}L${a-75} ${b-16}M${a} ${b}L${a-75} ${b+14}" stroke="#ffb02e" stroke-dasharray="4 3"/>`;mark(9.06,2.75,'#7fe9ff','the two seats',-10,40);const [c,d]=at(9.06,2.75);h+=`<path d="M${c} ${d+6}V${d+30}" stroke="#7fe9ff"/>`}}
+ o.innerHTML=h}
 draw()
 </script></body></html>
