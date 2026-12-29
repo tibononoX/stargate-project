@@ -1,6 +1,6 @@
 // How long a turn that runs the Rust game's tests should take, by the tests themselves (the owner, 2026-12-29: "Any new data we can use to improve our workflow, turn system and
 // estimated times?", "Build it"): scripts/rustTests.mjs knows which programs it is to run and how long each took the last time. The turn asks it as it is asked for, and is told anew as each
-// one ends. The 48 such turns that had ended well by then, played again: 45 within twice of it and 36 within one and a half, where by their sessions' words it was 31 and 22.
+// one ends. The 55 such turns that had ended well by then, played again: 51 within twice of it and 40 within one and a half, where by their sessions' words it was 38 and 25.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -8,16 +8,16 @@ import path from 'node:path';
 /** Where nothing alike was seen yet, ms: a build, the game open. */
 const NEW = { build: 70_000, game: 90_000 };
 const LAST = 10;
-/** Each crate is linked and started before its first test (tried on the same 48, from nothing to 30 s: 10 to 20 are alike). */
+/** Each crate is linked and started before its first test (tried on 48 of them, from nothing to 30 s: 10 to 20 are alike). */
 const CRATE = 15_000;
 
 const CALL = /\brustTests\.mjs["']?[ \t]+([^\n;|&<>()"']*)/g;
-/** What the calls of the tests' script in a text ask for, together: crates and their programs, "long", "--all"; none of those that only list. */
+/** What the calls of the tests' script in a text ask for, together: crates and their programs, "long", "--all"; none of those that only list; what else is in it, `rest`, and what comes `after` the last of them. */
 export function wanted(text) {
   const lines = text.split('\n').filter((l) => !/^\s*(#|\/\/)/.test(l)).join('\n');
   const calls = [...lines.matchAll(CALL)].map((m) => m[1].trim().split(/\s+/)).filter((c) => !c.includes('--list'));
   const words = calls.flat().filter((w) => /^[a-z]\w*(:[\w,-]+)?$/.test(w) || w === '--all');
-  return { calls: calls.length, words: [...new Set(words)], rest: lines.replace(CALL, '') };
+  return { calls: calls.length, words: [...new Set(words)], rest: lines.replace(CALL, ''), after: lines.split(CALL).at(-1) };
 }
 
 /** What they come to: `left`, ms of tests by their last times, `crates`, how many are to be built for them; undefined, not known. */
@@ -80,8 +80,10 @@ export function follow(dir, me, about, write, every = LOOK_MS) {
     const told = heard(dir, me.id);
     if (!told || told.at === last) return;
     last = told.at;
-    me.lasts = now(told, about, me.started);
-    me.tested ??= me.lasts;
+    const lasts = now(told, about, me.started);
+    me.tested ??= lasts;
+    // (Where it builds or opens the game after them, no less than was foretold: that is still to come as they end.)
+    me.lasts = about.later ? Math.max(lasts, me.tested) : lasts;
     write();
   };
   const looks = setInterval(look, every); // Not an animation: a script's own look.

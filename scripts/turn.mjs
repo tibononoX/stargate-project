@@ -661,7 +661,7 @@ async function main() {
   };
   const past = doneOf(dir);
   const tests = text && builder ? wanted(text) : undefined;
-  const about = tests?.calls ? round(past, t.who, plan(tests.rest)) : undefined;
+  const about = tests?.calls ? { ...round(past, t.who, plan(tests.rest)), later: !!plan(tests.after) } : undefined;
   if (about) me.tested = first(tests, about, builder);
   me.brief = brief(past, me);
   me.lasts = lasts(past, me);

@@ -19,7 +19,8 @@ test('what a job is to test is read from its command and its scripts', () => {
   expect(of('# node scripts/rustTests.mjs sim\nnode scripts/rustTests.mjs long "$@"')).toEqual([1, 'long']);
   expect(of('node scripts/rustTests.mjs ui; node scripts/rustTests.mjs ui sim --list; node "scripts/rustTests.mjs" --all sea')).toEqual([2, 'ui --all sea']);
   expect(of('cargo test -p world')).toEqual([0, '']);
-  // What else it does is known apart.
+  // What else it does is known apart, and what comes after them.
+  expect(['cargo build\nnode scripts/rustTests.mjs ui sim | tail', 'node scripts/rustTests.mjs ui\ncargo build -p desk'].map((t) => plan(wanted(t).after))).toEqual([undefined, ['build']]);
   expect(plan(wanted('node scripts/rustTests.mjs sim && node rust/tools/drive.mjs --open').rest)).toEqual(['game']);
   expect(plan('node scripts/rustTests.mjs sim > out.txt; node scripts/rustTests.mjs ui --list')).toEqual(['build', 'test']);
 });
@@ -78,6 +79,11 @@ test('the turn hears its tests as they end, and what they said goes with it', as
     await vi.waitFor(() => expect(me.lasts).toBe(20_000));
     deaf();
     expect([written, me.tested]).toEqual([2, 10_000]);
+    // With a build after them, they are not the end of it.
+    const more = { ...me, tested: 50_000 };
+    const deaf2 = follow(at, more, { build: 0, builds: true, games: 0, later: true }, () => {}, 10);
+    await vi.waitFor(() => expect(more.lasts).toBe(50_000));
+    deaf2();
     gone(at, 'a');
     expect(readdirSync(at)).toEqual([]);
     tell(at, undefined, {});
