@@ -194,6 +194,8 @@ mod tests {
             // (In to its end, and out.)
             let mut m = Mover::standing([0.0, deep, -2.0], 0.0);
             let (mut s, mut back, mut beats) = (0.0, false, 0);
+            // (Stopped by a block, he goes round it: a little back and to one side, then the other.)
+            let (mut was, mut round) = ([m.x, m.z], 0);
             while beats < 30 * 240 && !(back && s < 0.5) {
                 beats += 1;
                 let [on, aside] = line.beside([m.x, m.z]);
@@ -201,12 +203,17 @@ mod tests {
                     back = true;
                 }
                 s = on;
-                let to = line.place([on + if back { -1.5 } else { 1.5 }, aside * 0.5]);
+                if beats % 30 == 0 {
+                    round = if length([m.x - was[0], m.z - was[1]]) < 0.6 { round + 1 } else { 0 };
+                    was = [m.x, m.z];
+                }
+                let ahead = if back { -1.5 } else { 1.5 };
+                let to = line.place(if round > 0 { [on - 0.2 * ahead, aside + if round / 2 % 2 == 0 { 2.0 } else { -2.0 }] } else { [on + ahead, aside * 0.9] });
                 let l = length([to[0] - m.x, to[1] - m.z]).max(1e-6);
                 m = goes(&m, &Input { x: (to[0] - m.x) / l, z: (to[1] - m.z) / l, pace: Pace::Run, ..STILL });
             }
             assert!(back, "{seed}: stopped {s:.1} m in of {long:.0}, at {:?}, {:?}", [m.x, m.y, m.z], site.tube.at([m.x, m.z]));
-            assert!(s < 0.5 && m.y > deep - 1.0, "{seed}: not out again, {s:.1} m in, {:.1} under the land", deep - m.y);
+            assert!(s < 0.5 && m.y > deep - 1.0, "{seed}: not out again, {s:.1} m in of {long:.0}, {:.1} under the land, {:.1} aside, {:?}", deep - m.y, line.beside([m.x, m.z])[1], site.tube.at([m.x, m.z]));
             ends += 1;
             // (About it, from some places in it.)
             for _ in 0..6 {
