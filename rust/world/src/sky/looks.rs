@@ -1,7 +1,7 @@
 //! What each kind of star has beside its edge, its spots and its corona, as the card draws it (draw/shaders/kinds.wgsl): two tones of its light, the one laid over
 //! the other by its great cells, its straight bands or its poles; its oval; a black hole's disc, and the one hole that is seen from its world. Made with a face,
 //! kept with it.
-use base::sums::{exp, log, pow, sin_cos, sqrt};
+use base::sums::{exp, log, pow, sin_cos, smooth, sqrt};
 use rules::collapsed::collapsed;
 use rules::face::{Face, HoleDisc};
 use rules::light::star_light::{SUN_K, glow_color, surface};
@@ -29,6 +29,8 @@ const FLAT: [f64; 2] = [0.07, 0.8];
 const SWOLLEN: f64 = 0.15;
 /// A neutron star's ground and its caps, where its beams go up from, beside its mean light (true ones are a tenth to a half hotter there).
 const CAPS: [V3; 2] = [[0.8, 0.86, 0.92], [2.3, 2.1, 1.9]];
+/// The strongest wind of a hot star beside a Wolf-Rayet's.
+const WIND: f64 = 0.24;
 /// A dead star's own radius, km, and how wide a hole of the Sun's mass would be: what its pull makes of its light.
 const DEAD_KM: f64 = 11.8;
 const HOLE_KM: f64 = 2.953;
@@ -55,7 +57,7 @@ pub(super) struct Look {
     /// Its darker tone and its paler, beside its mean light, by colour: between its cells and on them, its bands, its waist and its poles; a hole's rim and its middle.
     pub low: V3,
     pub high: V3,
-    /// How many cells across it; a hole's disc: where its light is whole, a share of its radius.
+    /// How many cells across it; a hole's disc: where its light is whole, a share of its radius; one with neither cells nor bands: how strong its wind is, a white dwarf 2.
     pub fine: f64,
 }
 impl Look {
@@ -89,7 +91,7 @@ impl Look {
         let fine = match star.kind {
             StellarKind::WolfRayet => 1.0,
             StellarKind::WhiteDwarf => 2.0,
-            _ => 0.0,
+            _ => blows(t),
         };
         Look { fine, ..Look::NONE }
     }
@@ -103,6 +105,10 @@ impl Look {
         let (waist, pole) = (self.wide, self.wide / self.tall);
         if self.kind == POLES { 1.0 / (waist * sqrt(waist * waist * along * along + pole * pole * (1.0 - along * along))) } else { 1.0 / (self.wide * self.wide) }
     }
+}
+/// How strong the wind is that a hot star's own light drives off it, a Wolf-Rayet's 1 (`sunWind_`, close.wgsl): none on one no hotter than Vega.
+fn blows(kelvin: f64) -> f64 {
+    WIND * smooth(10_000.0, 24_000.0, kelvin)
 }
 /// A light so warm, by colour, beside another's.
 fn beside(kelvin: f64, own: f64) -> V3 {
@@ -151,7 +157,7 @@ fn oval_of(own: f64, o: &Oval) -> Look {
     let (low, high) = (beside(o.waist_k, own), beside(o.pole_k, own));
     // (Their mean over all of its ball: its brightness goes as z to `power` from one to the other.)
     let mean = each(|c| low[c] + (high[c] - low[c]) / (o.power() + 1.0));
-    Look { kind: POLES, tall: o.waist / o.pole, wide: o.waist, power: o.power(), low: each(|c| low[c] / mean[c]), high: each(|c| high[c] / mean[c]), fine: 0.0 }
+    Look { kind: POLES, tall: o.waist / o.pole, wide: o.waist, power: o.power(), low: each(|c| low[c] / mean[c]), high: each(|c| high[c] / mean[c]), fine: blows(own) }
 }
 /// A body's light so warm beside one so much warmer, by colour, both as bright: by the three ways of light a screen's colours are nearest to, so that none is ever
 /// nought (`glow_color` gives a coal no blue at all, and a disc reddened by it was yellow, then green).
