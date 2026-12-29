@@ -108,7 +108,7 @@ Measured on 2026-12-28, alone, at 2560x1440 on world 3000 at 14 h, a frame there
 |---|---|---|---|
 | The card, seen from near | 0.08 ms | 0.6 | 2.0 |
 | The card, from the middle distance | 0.04 ms | 0.33 | 1.0 |
-| The card, through his own eyes (not drawn) | nothing | | |
+| The card, through his own eyes (2026-12-29), looking down at himself: 0.31 ms to draw him, 0.94 of the ground's light saved | 0.66 less | 0.7 | 3.8 |
 | The processor, his rules and body, standing | 0.013 ms a beat | 0.1 | 0.31 |
 | walking | 0.026 | 0.21 | 0.65 |
 | running | 0.03 | 0.23 | 0.7 |

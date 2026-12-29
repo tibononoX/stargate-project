@@ -34,7 +34,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 | PF | **The frame**: moves, things to use, things carried, what lies over the walk, each a list with its door: **Done**, 2026-12-28 | Play | 10 to 15 | PE0 |
 | PE1 | **The new body**, in today's uniform: **Done**, the ones played since 2026-12-28 ("Yes, use them") | Play | 16 to 24 | PF |
 | PE2 | **Dressed in parts**, today's uniform | Play | 14 to 22 | PE1 |
-| PE3 | **His body through his eyes**; sidesteps: **begun**, 2026-12-29, on the owner's yes | Play | 12 to 18 | PE1 |
+| PE3 | **His body through his eyes**; sidesteps: **done**, 2026-12-29 | Play | 12 to 18 | PE1 |
 | PE5 | **The moves that lack** | Play | 18 to 27 | PF; the recordings' download |
 | PE4 | **One way of using things** | Play | 8 to 12 | PF, PE1 |
 | PE7 | **The kit** | Play | 12 to 19 | PF, PE4; the scanner looked into first |
