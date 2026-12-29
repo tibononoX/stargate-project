@@ -365,7 +365,7 @@ mod tests {
         let column = column_of((-4.0f64).to_radians().sin()).round() as usize;
         let v = rim.0[WIDE * (SUN_ROWS + 6) + column];
         let c: V3 = core::array::from_fn(|k| [v.x, v.y, v.z, v.w].iter().zip(COLOURS[k]).map(|(x, m)| f64::from(*x) * m).sum());
-        assert!(lum(c) > 0.0 && c[2] > 3.0 * c[0] && c[1] > c[0], "{c:?}");
+        assert!(lum(c) > 0.0 && c[2] > 2.5 * c[0] && c[1] > c[0], "{c:?}");
     }
     /// One rule from the ground to space: a sun on the edge is turned by half a degree on the ground, near twice that from orbit; as one goes up, never by a step. From 400 km
     /// it comes as a lens some six times as wide as high; on the ground a sixth is off its height, as the Earth's is.

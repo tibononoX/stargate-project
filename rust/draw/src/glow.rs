@@ -141,7 +141,7 @@ mod tests {
     fn the_law_is_the_suns() {
         let text = include_str!("../shaders/shafts.wgsl");
         let [by3, by2, least] = LAW;
-        assert!(text.contains(&format!("max({least:?}, degrees(")) && text.contains(&format!("light * ({by3:?} / (off * off * off) + {by2:?} / (off * off))")), "shafts.wgsl's glare has other numbers");
+        assert!(text.contains(&format!("let off = max({least:?}, far_);")) && text.contains(&format!("light * ({by3:?} / (soft_ * soft_ * soft_) + {by2:?} / (soft_ * soft_))")), "shafts.wgsl's glare has other numbers");
     }
     /// The event horizon and the kawoosh give off their own light: they ask for no sun, no sky and no shade, so no shadow can show on them (the owner, 2026-12-25).
     #[test]
