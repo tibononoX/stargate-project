@@ -145,8 +145,8 @@ test('what a run there wrote comes back, but not over what was changed here mean
   put(src, { 'rust/deep/gates.tsv': 'found', 'rust/b.txt': 'theirs', 'rust/target/y': 'y', 'rust/cache/z': 'z' });
   const files = wrote(at, 'sea');
   expect(files.map(([p]) => p).sort()).toEqual(['rust/b.txt', 'rust/deep/gates.tsv']);
-  // The game's own settings and places are each computer's.
-  expect(ours(path.join(import.meta.dirname, '..'), ['rust/settings.json', 'rust/marks.txt', 'rust/out/a.rgba', 'rust/world/src/tried/gates.tsv'].map((p) => [p, ''])).map(([p]) => p)).toEqual(['rust/out/a.rgba', 'rust/world/src/tried/gates.tsv']);
+  // The game's own settings and places are each computer's. (The main folder's branch has no rust/.)
+  if (existsSync(path.join(import.meta.dirname, '../rust/.gitignore'))) expect(ours(path.join(import.meta.dirname, '..'), ['rust/settings.json', 'rust/marks.txt', 'rust/out/a.rgba', 'rust/world/src/tried/gates.tsv'].map((p) => [p, ''])).map(([p]) => p)).toEqual(['rust/out/a.rgba', 'rust/world/src/tried/gates.tsv']);
   const here = path.join(at, 'here');
   put(here, { 'rust/b.txt': 'mine' });
   expect(putBack(here, files, new Map([['rust/b.txt', '1']]), new Map([['rust/b.txt', '2']]))).toEqual(['rust/b.txt']);
