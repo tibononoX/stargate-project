@@ -46,6 +46,16 @@ pub fn across_at(at: V3) -> (V3, V3) {
     (east, cross(at, east))
 }
 
+/// A volcano's own number, by where it stands.
+fn seed_of(at: V3) -> u32 {
+    let whole = |k: usize| (sums::round(at[k] * 1e6) as i32).cast_unsigned();
+    mix32(whole(0) ^ whole(1).wrapping_mul(7919) ^ whole(2).wrapping_mul(104_729)) & 65_535
+}
+/// Whether one's first flow runs now (as `flow_of` draws it).
+pub fn erupts(v: &Volcano) -> bool {
+    let seed = seed_of(unit(v.at));
+    may_live(v) && v.state == State::Active && fire_draw(seed, 0, 0) <= 0.95 && fire_draw(seed, 0, 1) < 0.06
+}
 /// Which volcanoes may be live, of the big ones.
 pub fn may_live(v: &Volcano) -> bool {
     v.state != State::Extinct && !v.is_crater() && v.kind != Kind::Seamount
@@ -56,8 +66,7 @@ pub fn live_fire(v: &Volcano, radius_km: f64, high_at: impl Fn(V3) -> f64, water
     if high_at(at) + 0.5 * v.high <= 0.0 {
         return None;
     }
-    let whole = |k: usize| (sums::round(at[k] * 1e6) as i32).cast_unsigned();
-    let seed = mix32(whole(0) ^ whole(1).wrapping_mul(7919) ^ whole(2).wrapping_mul(104_729)) & 65_535;
+    let seed = seed_of(at);
     let springs = water && fire_draw(seed, 10, 0) < SPRING_AT.share;
     let spring = if springs { spring_of(v, at, seed, v.wide * radius_km * 1000.0, high_at) } else { [0.0; 3] };
     let ashy = matches!(v.kind, Kind::Strato | Kind::Caldera | Kind::Swell);
