@@ -1,6 +1,7 @@
-// The puddle jumper (forms::jumper, draw/src/ship.rs): what one draw of it is told, the windshield's signs, its own picture of the sun's depth.
+// The puddle jumper (forms::jumper, draw/src/ship.rs): what one draw of it is told, the windshield's signs, how open the places by it are (nooks.wgsl), its own picture of the sun's depth.
 @group(3) @binding(101) var<uniform> shp: Ship;
 @group(3) @binding(102) var u_glyphs: texture_2d<f32>;
+@group(3) @binding(103) var u_nooks: texture_3d<f32>;
 @group(3) @binding(104) var u_sunDeep: texture_depth_2d;
 fn look_u_glyphs(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_glyphs, held, p, lod); }
 // (Its sun picture is drawn as today's depth is kept, from 0 to 1, its rows from the top as the card's are: read where today's reads it.)

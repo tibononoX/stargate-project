@@ -704,6 +704,20 @@ mod tests {
         assert_eq!(salted(whole, 1), whole);
     }
 
+    /// Whatever a ship's programs, or those of the one who sits in it, wait for goes with it to another world: a picture left behind (its nooks', 2026-12-29) was still the flat
+    /// point a scene begins with as its draws were got ready there, and the card refused them: the game closed.
+    #[test]
+    fn all_a_ship_waits_for_goes_with_it() {
+        let mut seen = 0;
+        for p in made::PROGRAMS.iter().filter(|p| ["ship", "person"].iter().any(|of| p.name.starts_with(of))) {
+            for b in p.own.iter().filter(|b| crate::scene::WAITED.contains(&b.name)) {
+                assert!(crate::carried::BUFFERS.contains(&b.name) || crate::carried::PICTURES.contains(&b.name), "{}: {} stays in the world left", p.name, b.name);
+                seen += 1;
+            }
+        }
+        assert!(seen > 4, "it reads some: {seen}");
+    }
+
     /// No program asks for another thing's numbers: a name in one shader that is another's function's brings in all that one reads, and what draws with it
     /// has none to give (2026-12-22: `rubbed`, the bamboo's and the ship's: the ship's numbers in every tree's pictures, never made, and no world came).
     #[test]

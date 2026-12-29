@@ -14,6 +14,8 @@ use crate::programs::Made;
 pub const BLOCK: &str = "shp";
 pub const SUN: &str = "u_sunDeep";
 pub const GLYPHS: &str = "u_glyphs";
+/// How open the places by it are to the light all round (forms::nooks, `nooks.wgsl`): its own picture of three ways, where it has one.
+pub const NOOKS: &str = "u_nooks";
 /// What lays its depth, before `ship` lights it.
 const EARLY: &str = "ship_early";
 pub const SUN_PX: u32 = 2048;
@@ -57,6 +59,13 @@ impl Given {
 fn picture(label: &str, [width, height]: [u32; 2], format: wgpu::TextureFormat, mip_level_count: u32, usage: wgpu::TextureUsages) -> wgpu::TextureDescriptor<'_> {
     wgpu::TextureDescriptor { label: Some(label), size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 }, mip_level_count, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None }
 }
+/// How open the places by a ship are, on the card: so wide, high and deep, four bytes a place. Made on any thread.
+pub fn nooks((device, queue): (&wgpu::Device, &wgpu::Queue), [width, height, depth_or_array_layers]: [u32; 3], bytes: &[u8]) -> wgpu::TextureView {
+    let of = picture("a ship's nooks", [width, height], wgpu::TextureFormat::Rgba8Unorm, 1, wgpu::TextureUsages::TEXTURE_BINDING);
+    let of = wgpu::TextureDescriptor { size: wgpu::Extent3d { width, height, depth_or_array_layers }, dimension: wgpu::TextureDimension::D3, ..of };
+    let of = wgpu::TextureDescriptor { usage: of.usage | wgpu::TextureUsages::COPY_DST, ..of };
+    device.create_texture_with_data(queue, &of, wgpu::util::TextureDataOrder::LayerMajor, bytes).create_view(&Default::default())
+}
 fn glyph_levels() -> u32 {
     32 - GLYPHS_PX[0].max(GLYPHS_PX[1]).leading_zeros()
 }
@@ -83,6 +92,8 @@ pub struct Ship {
     used: usize,
     /// Its own picture from the sun; what is drawn now into it, the sun map, the view.
     sun: Option<wgpu::TextureView>,
+    /// How open the places by it are: none, all of it is.
+    nooks: Option<wgpu::TextureView>,
     pending: Vec<(Onto, Drawn)>,
     view: Vec<Drawn>,
     /// Those being sent, kept from one time to the next.
@@ -101,7 +112,7 @@ impl Ship {
     /// As another scene has it on the card: its meshes, its picture from the sun, its block and its draws' own (`carried.rs`).
     pub(crate) fn hands(&mut self, from: &Ship) {
         if from.sun.is_some() {
-            (self.meshes, self.sun, self.aboard) = (from.meshes.clone(), from.sun.clone(), from.aboard.clone());
+            (self.meshes, self.sun, self.nooks, self.aboard) = (from.meshes.clone(), from.sun.clone(), from.nooks.clone(), from.aboard.clone());
             self.slots.extend(from.slots.iter().skip(self.slots.len()).cloned());
             self.owed.clear();
             self.owed.extend(from.groups.keys().filter(|k| !self.groups.contains_key(*k)));
@@ -151,6 +162,14 @@ impl crate::scene::Scene {
     pub fn ship_glyphs(&self) -> Option<wgpu::TextureView> {
         self.data.pictures.get(GLYPHS).filter(|v| [v.texture().width(), v.texture().height()] == GLYPHS_PX).cloned()
     }
+    /// How open the places by it are (`nooks`), given: the draws it has are made anew by it, once.
+    pub fn ship_nooks(&mut self, device: &wgpu::Device, of: &wgpu::TextureView) -> Result<(), String> {
+        if self.ship.nooks.as_ref() == Some(of) {
+            return Ok(());
+        }
+        self.ship.nooks = Some(of.clone());
+        self.one_regrouped(device)
+    }
     /// Whether its meshes are.
     pub fn ship_has(&self) -> bool {
         !self.ship.meshes.is_empty() && self.ship.sun.is_some()
@@ -172,14 +191,16 @@ impl crate::scene::Scene {
     pub fn ships(&self) -> usize {
         self.moored.len() + 1
     }
-    /// Its own picture from the sun by its name, while a group of a draw of its own is made: what the name had, that of whom he is in (`ship_lights_him`).
-    fn sun_named(&mut self) -> Option<wgpu::TextureView> {
-        let own = self.ship.sun.clone()?;
-        self.data.pictures.insert(SUN.into(), own)
+    /// Its own pictures by their names, while a group of a draw of its own is made: that from the sun (what the name had: that of whom he is in, `ship_lights_him`), and its nooks'.
+    fn own_named(&mut self) -> [(&'static str, Option<wgpu::TextureView>); 2] {
+        let own = [(SUN, self.ship.sun.clone()), (NOOKS, self.ship.nooks.clone())];
+        own.map(|(name, v)| (name, v.and_then(|v| self.data.pictures.insert(name.into(), v))))
     }
-    fn sun_back(&mut self, first: Option<wgpu::TextureView>) {
-        if let Some(v) = first {
-            self.data.pictures.insert(SUN.into(), v);
+    fn own_back(&mut self, first: [(&'static str, Option<wgpu::TextureView>); 2]) {
+        for (name, v) in first {
+            if let Some(v) = v {
+                self.data.pictures.insert(name.into(), v);
+            }
         }
     }
     fn ship_slot(&mut self, device: &wgpu::Device, k: usize) {
@@ -208,6 +229,11 @@ impl crate::scene::Scene {
         }
         if let Some(b) = self.ship.aboard.as_ref().filter(|_| !self.data.buffers.contains_key(BLOCK)) {
             self.data.buffers.insert(BLOCK.into(), b.clone());
+        }
+        // (Of three ways, whatever the point a scene begins with is.)
+        if self.data.pictures.get(NOOKS).is_none_or(|v| v.texture().dimension() != wgpu::TextureDimension::D3) {
+            let of = wgpu::TextureDescriptor { dimension: wgpu::TextureDimension::D3, ..picture("no ship's nooks", [1; 2], wgpu::TextureFormat::Rgba8Unorm, 1, wgpu::TextureUsages::TEXTURE_BINDING) };
+            self.data.pictures.insert(NOOKS.into(), device.create_texture(&of).create_view(&Default::default()));
         }
         if !self.data.pictures.contains_key(SUN) {
             let d = wgpu::TextureDescriptor {
@@ -298,8 +324,8 @@ impl crate::scene::Scene {
     }
     /// The group of a draw of its own, made.
     fn ship_grouped(&mut self, device: &wgpu::Device, (program, slot): (&'static str, usize)) -> Result<(), String> {
-        // (Its block by that name is this draw's own while its group is made, and its picture from the sun.)
-        let named = self.sun_named();
+        // (Its block by that name is this draw's own while its group is made, and its own pictures.)
+        let named = self.own_named();
         let first = self.data.buffers.insert(BLOCK.into(), self.ship.slots[slot].clone());
         let made = match (self.programs.own.get(program), self.programs.binds.get(program)) {
             (Some(layout), Some(binds)) => {
@@ -312,7 +338,7 @@ impl crate::scene::Scene {
         if let Some(b) = first {
             self.data.buffers.insert(BLOCK.into(), b);
         }
-        self.sun_back(named);
+        self.own_back(named);
         self.ship.groups.insert((program, slot), made?);
         Ok(())
     }
@@ -327,7 +353,7 @@ impl crate::scene::Scene {
         done
     }
     fn one_regrouped(&mut self, device: &wgpu::Device) -> Result<(), String> {
-        let named = self.sun_named();
+        let named = self.own_named();
         let mut all: Vec<_> = self.ship.groups.keys().copied().collect();
         all.sort_unstable();
         let source = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] };
@@ -343,7 +369,7 @@ impl crate::scene::Scene {
             }
             !same
         });
-        self.sun_back(named);
+        self.own_back(named);
         all.into_iter().try_for_each(|of| self.ship_grouped(device, of))
     }
     /// Some of the draws it had in the scene that hands it over got ready here, `most` a frame: made in the first frame over another world, they took 17 ms
