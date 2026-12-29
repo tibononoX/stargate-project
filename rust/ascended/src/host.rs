@@ -18,7 +18,9 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowId};
 
+use self::pictured::{alone, bgra_to_rgba, offscreen, pictured};
 use crate::aim::keyed;
+use crate::brought::Stand;
 use crate::coming::{With, viewers};
 use crate::layout::Layout;
 use crate::tab::{Bare, Host, Over};
@@ -27,6 +29,7 @@ use crate::views::{Shown, Views};
 
 mod driven;
 mod grounds;
+mod pictured;
 
 /// `--shot` is taken so many frames after the world is first shown: its land in, its edges smoothed.
 const SHOT_AFTER: u32 = 600;
@@ -298,6 +301,7 @@ impl Program {
         let size = [s.config.width, s.config.height];
         let ppp = scale(window) * interface;
         self.shaped.cut(window, ui::chrome::OFF * ppp);
+        self.layout.stands.main = Stand::of(window, ppp);
         let mut raw = RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32) / ppp)), ..Default::default() };
         raw.viewport_id = ViewportId::ROOT;
         raw.viewports.entry(ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
@@ -378,9 +382,13 @@ impl Program {
         let (Some(s), Some(w)) = (&mut self.screen, self.outs.find(id)) else { return Ok(()) };
         let raw = w.input(&s.card.device, scale(&w.window) * self.layout.settings.interface, self.start.elapsed().as_secs_f64());
         let (which, full) = (w.which, w.window.is_maximized());
+        self.layout.stands.out = Stand::of(&w.window, scale(&w.window) * self.layout.settings.interface);
         let mut pass = Pass { views: self.views.as_mut(), coming: self.coming.as_ref(), o: &self.o, toast: &mut self.toast, ctx: &self.ctx };
         let mut asked = None;
         let mut out = self.ctx.run_ui(raw, |ui| asked = pass.laid(ui, &mut self.layout, Some(which), full));
+        if let Some(d) = &mut self.driven {
+            d.laid_out(which, &self.ctx, &out);
+        }
         ui::look::fade(&self.ctx, &mut out.shapes);
         let prims = self.ctx.tessellate(std::mem::take(&mut out.shapes), out.pixels_per_point);
         self.out.clear();
@@ -415,9 +423,12 @@ impl Program {
             self.modifiers = ui::input::modifiers(s.alt_key(), s.control_key(), s.shift_key());
         }
         // (Driven, its owner's hands do nothing in it either.)
-        if self.apart() && !desk::driven::windows_own(event) {
-            return;
+        if !self.apart() || desk::driven::windows_own(event) {
+            self.out_given(id, event);
         }
+    }
+    /// An event of a window out heard, or one made by an order.
+    fn out_given(&mut self, id: WindowId, event: &WindowEvent) {
         let interface = self.layout.settings.interface;
         let Some(w) = self.outs.find(id) else { return };
         if w.event(event, (scale(&w.window) * interface, self.modifiers), &mut self.layout) {
@@ -586,42 +597,6 @@ pub(crate) fn cleared(encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureVi
     }));
 }
 
-/// The window's picture drawn again into one that can be read back (`--shot`).
-fn offscreen(s: &mut Screen, encoder: &mut wgpu::CommandEncoder, size: [u32; 2], out: &Shapes) -> wgpu::Texture {
-    let t = s.card.device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("the window's picture"),
-        size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: s.config.format,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-    });
-    let into = t.create_view(&Default::default());
-    cleared(encoder, &into);
-    s.painter.draw(&s.card.device, &s.card.queue, encoder, &into, size, out);
-    t
-}
-
-/// `shapes` drawn into a picture `size` px, sent to the card.
-fn alone(s: &mut Screen, shapes: &Shapes, size: [u32; 2]) -> wgpu::Texture {
-    let mut encoder = s.card.device.create_command_encoder(&Default::default());
-    let p = offscreen(s, &mut encoder, size, shapes);
-    s.card.queue.submit([encoder.finish()]);
-    p
-}
-/// `shapes` drawn into a picture `size` px and written to `to` (`--shot`, a window out's).
-fn pictured(s: &mut Screen, shapes: &Shapes, size: [u32; 2], to: &std::path::Path) -> Result<(), String> {
-    let p = alone(s, shapes, size);
-    let rgba = draw::pictures::read(&s.card.device, &s.card.queue, &p)?;
-    let rgba = if s.config.format.remove_srgb_suffix() == wgpu::TextureFormat::Bgra8Unorm { bgra_to_rgba(rgba) } else { rgba };
-    std::fs::write(to, rgba).map_err(|e| format!("{}: {e}", to.display()))?;
-    println!("{}: {} x {}", to.display(), size[0], size[1]);
-    Ok(())
-}
-
 /// What a pass of one of the editor's windows is laid out with: the views, or the first world while it is made.
 struct Pass<'a> {
     views: Option<&'a mut Views>,
@@ -705,13 +680,6 @@ pub(crate) fn resize(e: ui::chrome::Edge) -> winit::window::ResizeDirection {
     }
 }
 
-fn bgra_to_rgba(mut v: Vec<u8>) -> Vec<u8> {
-    for p in v.chunks_exact_mut(4) {
-        p.swap(0, 2);
-    }
-    v
-}
-
 impl ApplicationHandler<egui::ViewportId> for Program {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.window.is_some() {
@@ -746,8 +714,8 @@ impl ApplicationHandler<egui::ViewportId> for Program {
             w.request_redraw();
         }
         for v in crate::outs::redraws(asked, &self.layout.out) {
-            if let Some(w) = self.outs.windows.iter().find(|w| crate::layout::Out::viewport_of(w.which) == v) {
-                w.window.request_redraw();
+            if let Some(w) = self.outs.windows.iter_mut().find(|w| crate::layout::Out::viewport_of(w.which) == v) {
+                w.asks();
             }
         }
     }

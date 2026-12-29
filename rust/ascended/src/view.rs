@@ -464,6 +464,11 @@ impl View {
         desk::whereabouts::here_of(&mut here, &mut galaxy, &self.flown, (None, self.scene.size()));
         here
     }
+    /// Where its compass is, shown as it was last drawn, in a rectangle the view fills.
+    pub fn compass(&self, r: egui::Rect) -> Option<egui::Rect> {
+        let [l, t, w, h] = self.screened.compass()?;
+        Some(egui::Rect::from_min_size(r.min + egui::vec2(l, t) * r.size(), egui::vec2(w, h) * r.size()))
+    }
     /// The hour where one is set to `hour`.
     pub fn set_hour(&mut self, hour: f64) {
         if let Some(now) = self.here().hour {

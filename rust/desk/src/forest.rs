@@ -269,7 +269,7 @@ impl Forest {
                     }
                 }
             }
-            for s in self.shown.iter().chain(&self.crept).filter(|s| d.shines && chart.at_gate && (s.at[0] - d.at[0]).abs().max((s.at[1] - d.at[2]).abs()) <= d.reach + ROUND) {
+            for s in self.shown.iter().chain(creeps(&self.crept, kept)).filter(|s| d.shines && chart.at_gate && (s.at[0] - d.at[0]).abs().max((s.at[1] - d.at[2]).abs()) <= d.reach + ROUND) {
                 let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
                 lists.push((
                     s.slot,
@@ -530,7 +530,7 @@ impl Forest {
             }
         }
         // (Those stood from outside, near the gate: listed as the world's, culled by the same sight.)
-        listed(self.shown.iter().chain(&self.crept), &mut lists, (chart, sight), eye, (zoom, to, self.level));
+        listed(self.shown.iter().chain(creeps(&self.crept, kept)), &mut lists, (chart, sight), eye, (zoom, to, self.level));
         // (The nearest first, of one model and of all: a leaf behind another tree's is then left out before it is cut out. 2.7 to 2.3 ms in a wet forest.)
         lists.sort_unstable_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then_with(|| off_from(eye, &a.2.place).total_cmp(&off_from(eye, &b.2.place))));
         self.run(&lists);
@@ -685,6 +685,10 @@ fn levelled(lists: &mut Vec<(usize, u8, Stood)>, which: usize, (to, far): (&[f64
 /// How far what stands at `place` is from the eye, m, squared: by which what is drawn is sorted.
 pub fn off_from(eye: [f64; 3], place: &[f32; 4]) -> f32 {
     (0..3).map(|k| place[k] - eye[k] as f32).map(|d| d * d).sum()
+}
+/// What creeps at the gate, where that stands in the patch the world's trees are kept to: it is one of what grows there.
+fn creeps(crept: &Option<Shown>, kept: Option<([f64; 2], f64)>) -> impl Iterator<Item = &Shown> {
+    crept.iter().filter(move |s| !outside(kept, s.at))
 }
 /// Whether a world's tree there is left out, past the patch they are kept to (its middle on the chart now, its reach, m).
 pub(crate) fn outside(kept: Option<([f64; 2], f64)>, [x, z]: [f64; 2]) -> bool {
