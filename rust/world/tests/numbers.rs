@@ -90,7 +90,8 @@ fn the_plants_of_a_world_are_as_they_were() {
         hold("tall", kept.differs(&line["tall"], &own_forms::tall_of(made.system.planet.gravity), LAST_PLACES));
         let (bulge, look, shift) = bulges_of(seed);
         hold("bulges", kept.apart(&line["bulges"], &json!({ "bulge_": bulge, "bulgeLook_": look, "bulgeShift_": shift }), LAST_PLACES));
-        let roles = roles_by(&made.map, bits, &covers);
+        // (Those kept anew are the covers' own, or a world whose covers moved would want keeping twice.)
+        let roles = roles_by(&made.map, bits, if today::keeping() { &ours } else { &covers });
         let Some(t) = trees_by(&roles, (&made.map, bits), seed, &made.env, &made.system, &made.system.planet) else {
             hold("trees", if line["none"] == json!(true) { vec![] } else { vec![": none here".into()] });
             continue;
