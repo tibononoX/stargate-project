@@ -21,7 +21,7 @@ import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
 import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
-import { asks, big, free, goes, knows, laptop, wasLost } from './laptop.mjs';
+import { HIDDEN, asks, big, free, gaveBack, goes, hidden, knows, laptop, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
 import { asksFrames, fits, refused } from './turnTimed.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
@@ -643,6 +643,7 @@ async function main() {
   me.lasts = lasts(past, me);
   const off = asked(past, me);
   if (off) console.log(off);
+  if (text && laptop(dir) && hidden(me, text, tests)) console.log(HIDDEN);
   // (The owner's game: its place goes with its window, not with this program.)
   let over = !t.play;
   process.on('exit', () => over && rmSync(file, { force: true }));
@@ -758,6 +759,7 @@ async function main() {
   const why = me.away && wasLost(dir, me.id);
   if (why) {
     const { id, who, kind, asked } = me;
+    gaveBack(dir, me, why);
     writeFileSync(path.join(dir, `${id}.place`), JSON.stringify({ id, who, root: me.root, kind, asked, at: Date.now() }));
     rmSync(file, { force: true });
     gone(dir, id);

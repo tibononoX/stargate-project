@@ -261,7 +261,13 @@ impl Small {
     pub fn look(&mut self, place: &Place, now: i64) -> View {
         self.machine = machine::read(&self.machine, ['C', 'D']);
         let seen = Reader { turns: (turns::Reading::default(), self.turns.read(&place.turns, now)), machine: self.machine.clone(), clock: machine::clock(), ..Reader::default() };
-        View { small: true, ..view(&seen.read(), seen.clock, now) }
+        let mut v = View { small: true, ..view(&seen.read(), seen.clock, now) };
+        // (Its jobs are its own turns here; one at work, the desktop is there, which it says to.)
+        let jobs = &seen.turns.1.running;
+        if let Some(f) = &mut v.far {
+            (f.big, f.silent) = (jobs.iter().any(|t| t.big), crate::read::laptop::silent(&place.turns, now).filter(|_| jobs.is_empty()));
+        }
+        v
     }
 }
 

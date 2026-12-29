@@ -12,7 +12,7 @@ use crate::clock::now;
 use crate::parts::{columns, heading, laid, none, say, tip, under};
 use crate::read::laptop::{Link, PLACES};
 use crate::read::turns::Mode;
-use crate::view::laptop::{Far, Stands};
+use crate::view::laptop::{ALONE, Empty, Far, Stands};
 use crate::view::{Slot, View, places};
 
 /// How high the band is, whether it has a job or not: nothing under it moves; the part of it that says how the laptop is, units.
@@ -37,8 +37,8 @@ pub(super) fn icon(p: &Painter, c: Pos2, size: f32, colour: Color32) {
     p.add(PathShape::convex_polygon(vec![at(-0.78, 0.46), at(0.78, 0.46), at(1.05, 0.78), at(-1.05, 0.78)], colour, Stroke::NONE));
 }
 
-/// Its places side by side, each always where it was: what runs in it, or `free`.
-fn both(ui: &mut Ui, r: Rect, slots: &[Slot], free: &str, v: &View, shown: &mut Shown) {
+/// Its places side by side, each always where it was: what runs in it, or how the one of that number stands empty.
+fn both(ui: &mut Ui, r: Rect, slots: &[Slot], stands: impl Fn(usize) -> Empty, v: &View, shown: &mut Shown) {
     shown.far = places(&shown.far, slots, PLACES);
     let gap = 1.2 * UNIT;
     let wide = (r.width() - gap * (shown.far.len() as f32 - 1.0)) / shown.far.len() as f32;
@@ -46,8 +46,10 @@ fn both(ui: &mut Ui, r: Rect, slots: &[Slot], free: &str, v: &View, shown: &mut 
         let one = Rect::from_min_size(pos2(r.left() + k as f32 * (wide + gap), r.top()), vec2(wide, r.height()));
         match of.as_ref().and_then(|(at, who)| slots.iter().find(|s| s.since == *at && s.who == *who)) {
             Some(s) => turns::slot(ui, one, 0, Some(s), v),
-            // (With nothing there, the first of them is free whatever is said of the one beside a job.)
-            None => empty(ui.painter(), one, if slots.is_empty() && k == 0 { "Free" } else { free }),
+            None => match stands(k) {
+                Empty::Free(words) => empty(ui.painter(), one, words),
+                Empty::Locked(why) => turns::place(ui.painter(), one, false, ["First place locked:", "Second place locked:"][k.min(1)], &why),
+            },
         }
     }
 }
@@ -74,11 +76,7 @@ pub(super) fn band(ui: &mut Ui, r: Rect, f: &Far, v: &View, shown: &mut Shown) {
             shown.asked.push(Asked::Laptop(!on));
         }
     });
-    if f.slots.is_empty() && (f.link != Link::Here || f.paused) {
-        empty(ui.painter(), rest, &f.words(now()));
-    } else {
-        both(ui, rest, &f.slots, f.beside(), v, shown);
-    }
+    both(ui, rest, &f.slots, |_| f.empty(now()), v, shown);
 }
 fn empty(p: &Painter, r: Rect, words: &str) {
     p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(look::LINE, 0.4)), StrokeKind::Inside);
@@ -132,7 +130,19 @@ Close this window and it stops: what it was at goes back to the desktop, what ha
 Pause: it takes no more, what it has goes on to its end, and the desktop does the others itself.\n\n\
 Slower, Slow, Normal: how much of the processor they may take, of what they do already too.\n\n\
 Its bar goes by its steps and its time. A weight would mark a build alone: the jobs that come here are tests, which build what they need first.\n\n\
+Connected: the desktop reaches this laptop, and can send it jobs.\n\n\
 Ready: Windows lets the desktop in. Closed: its SSH service is stopped.";
+
+/// In its header, after its title: whether the desktop is there.
+pub(super) fn joined(ui: &mut Ui, at: Pos2, f: &Far) {
+    let (there, what) = f.joined(now());
+    let tone = if there { look::GREEN } else { look::AMBER };
+    let words = laid(ui.painter(), if there { "Connected" } else { "Not connected" }, look::strong(1.15), tone, 20.0 * UNIT, 1);
+    let r = Rect::from_min_size(pos2(at.x, at.y - 0.9 * UNIT), vec2(words.size().x + 1.2 * UNIT, 1.8 * UNIT));
+    ui.painter().circle_filled(pos2(r.left() + 0.35 * UNIT, at.y), 0.35 * UNIT, tone);
+    say(ui.painter(), pos2(r.left() + 1.2 * UNIT, at.y - words.size().y / 2.0), words);
+    ui.interact(r, ui.scope_id().with("joined"), Sense::hover()).on_hover_ui(|ui| tip(ui, &what));
+}
 
 /// The page of the laptop's own overview: all there is of it.
 pub(super) fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
@@ -148,13 +158,16 @@ pub(super) fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         ui.add_space(1.2 * UNIT);
         turns::modes(ui, v, shown);
     });
-    let away = v.far.as_ref().is_some_and(|f| matches!(f.link, Link::Off | Link::Away(_)));
-    if v.slots.is_empty() && away {
-        idle(ui.painter(), top, v);
-    } else {
-        let free = if !on { "Takes no more" } else if v.mode == Mode::Slower { "One at a time: it is set to Slower" } else { "Free" };
-        both(ui, top, &v.slots, free, v, shown);
-    }
+    let link = v.far.as_ref().map(|f| f.link);
+    let big = v.far.as_ref().is_some_and(|f| f.big);
+    let stands = |k: usize| match link {
+        Some(Link::Off) => Empty::Locked("paused, it takes no job until you start it again".into()),
+        Some(Link::Away(_)) => Empty::Locked("Windows' SSH service does not answer, so the desktop can send nothing here".into()),
+        _ if big => Empty::Locked(ALONE.into()),
+        _ if v.mode == Mode::Slower && (k > 0 || !v.slots.is_empty()) => Empty::Locked("one at a time, it is set to Slower".into()),
+        _ => Empty::Free("free"),
+    };
+    both(ui, top, &v.slots, stands, v, shown);
     let [left, right] = columns(lower(rest, 1.8), [60.0, 40.0], 3.6);
     ui.painter().vline(right.left() - 1.8 * UNIT, left.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
     let place = lower(heading(ui, left, "Done here"), 0.4);
@@ -167,21 +180,4 @@ pub(super) fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         line::done(ui, &v.done, place.bottom());
     });
     computer::draw(ui, right, v, &shown.live, &mut shown.threads);
-}
-/// Why it does nothing.
-fn idle(p: &Painter, r: Rect, v: &View) {
-    let (name, why) = match v.far.as_ref().map(|f| f.link) {
-        Some(Link::Away(_)) => ("Closed:", "Windows' SSH service does not answer, so the desktop can send nothing here"),
-        _ => ("Paused:", "it takes no job until you start it again"),
-    };
-    let tone = look::AMBER;
-    p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(tone, 0.6)), StrokeKind::Inside);
-    icon(p, pos2(r.left() + 2.8 * UNIT, r.center().y), 1.3 * UNIT, tone);
-    let left = r.left() + 5.4 * UNIT;
-    let wide = r.right() - left - 1.1 * UNIT;
-    let name = laid(p, name, look::strong(1.12), tone, wide, 1);
-    let more = laid(p, why, look::read(1.0), look::TEXT, wide, 2);
-    let y = r.center().y - (name.size().y + more.size().y) / 2.0;
-    let y = y + say(p, pos2(left, y), name);
-    say(p, pos2(left, y), more);
 }
