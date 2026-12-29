@@ -15,9 +15,12 @@ pub mod rush;
 mod ships;
 mod tears;
 pub mod travels;
+pub mod tried;
+pub mod voice;
 pub use made::{MADE, recording};
 pub(crate) use ships::Own;
 pub use ships::Ship;
+use voice::{Over, Voice};
 
 /// Its two sides a little apart in pitch: heard to turn slowly round one, never the same note in both ears.
 const APART: f32 = 0.0011;
@@ -42,6 +45,8 @@ pub struct Engine {
     pub open: f32,
     aboard: bool,
     own: &'static Own,
+    /// What is set of it by hand, over that.
+    over: Over,
     apart: f32,
     loops: [ClipPlay; 2],
     /// Each of those eased, in their order.
@@ -72,10 +77,10 @@ const DRIFT: (f32, f32) = (0.5, 0.15);
 impl Engine {
     /// One side of the jumper's.
     pub fn new(clips: &Clips, side: usize, aboard: bool, seed: u32, rate: f32) -> Engine {
-        Engine::of(Ship::Jumper, clips, side, aboard, seed, rate)
+        Engine::of((Ship::Jumper, &Ship::Jumper.voice()), clips, side, aboard, seed, rate)
     }
-    /// One side of a ship's, its loops among those read (`made::recording`); silent of them where they are not.
-    pub fn of(ship: Ship, clips: &Clips, side: usize, aboard: bool, seed: u32, rate: f32) -> Engine {
+    /// One side of a ship's by its figures, its loops among those read (`made::recording`); silent of them where they are not.
+    pub fn of((ship, voice): (Ship, &Voice), clips: &Clips, side: usize, aboard: bool, seed: u32, rate: f32) -> Engine {
         let (side, own) = (side % 2, ship.own());
         let mut noise = Noise::new(seed ^ (0x51 + side as u32));
         let of = |name: &str| {
@@ -96,6 +101,7 @@ impl Engine {
             open: 0.0,
             aboard,
             own,
+            over: voice.over(ship),
             apart: 1.0 + own.apart * APART * (2.0 * side as f32 - 1.0),
             loops: [of("hum"), of("drive")],
             eased: Default::default(),
@@ -146,7 +152,8 @@ impl Engine {
         let was: [f32; 6] = std::array::from_fn(|k| self.eased[k].y);
         let now: [f32; 6] = std::array::from_fn(|k| self.eased[k].low(asked[k].clamp(0.0, 1.0)));
         let dt = out.len() as f32 / rate;
-        let own = self.own;
+        let (own, set) = (self.own, self.over);
+        let pushed = own.pushed * set.answer;
         let breath: [f32; 2] = std::array::from_fn(|k| self.swells[k].on(dt, &mut self.noise));
         let drift = self.drift.0.on(dt, &mut self.drift.1);
         // How loud each is, for what it does then: its hum, its drive, its turbines winding, the air over it, its cabin's.
@@ -156,9 +163,9 @@ impl Engine {
             let up2 = up * up.sqrt();
             let works = if self.aboard { strain } else { strain.max(own.held * over) };
             [
-                up2 * (1.0 - (1.0 - own.hum_out) * pods) * (1.0 + own.hovering[1] * moves) * (1.0 + own.pushed * strain) * 0.62 * own.hums[without],
-                up2 * (own.coasts + (1.0 - own.coasts) * works.powf(0.8)) * (0.5 + 0.5 * pods) * own.drives[without],
-                (0.24 * up * (1.0 - up) + 0.025 * up * strain) * own.whine,
+                up2 * (1.0 - (1.0 - own.hum_out) * pods) * (1.0 + own.hovering[1] * moves) * (1.0 + pushed * strain) * 0.62 * own.hums[without] * set.hum * set.engine,
+                up2 * (own.coasts + (1.0 - own.coasts) * works.powf(0.8) * set.answer) * (0.5 + 0.5 * pods) * own.drives[without] * set.engine,
+                (0.24 * up * (1.0 - up) + 0.025 * up * strain) * set.whine * set.engine,
                 if self.aboard { TRACE * over * over.sqrt() } else { 0.0 },
                 if self.aboard { 0.14 } else { 0.0 },
             ]
@@ -166,9 +173,9 @@ impl Engine {
         let (a, b) = (levels(was), levels(now));
         let [strain, press, up, pods, moves, open] = now;
         let over = press.sqrt();
-        let spool = (own.spool + (1.0 - own.spool) * up) * self.apart;
+        let spool = (own.spool + (1.0 - own.spool) * up) * self.apart * set.depth;
         self.loops[0].pitch = spool * (1.0 + own.hovering[0] * moves);
-        self.loops[1].pitch = spool * (own.pods_in + (1.0 - own.pods_in) * pods) * (1.0 + own.throttle * strain) * (1.0 + own.drifts * (drift - 1.0));
+        self.loops[1].pitch = spool * (own.pods_in + (1.0 - own.pods_in) * pods) * (1.0 + own.throttle * set.answer * strain) * (1.0 + own.drifts * (drift - 1.0));
         let mut both = [[0.0f32; BLOCK]; 2];
         let n = out.len().min(BLOCK);
         for (l, to) in self.loops.iter_mut().zip(&mut both) {
@@ -176,7 +183,7 @@ impl Engine {
         }
         self.whistled(&mut both[1][..n], drift, rate);
         if self.aboard {
-            let [shut, wide] = own.walls;
+            let [shut, wide] = [own.walls[0] * set.walls, own.walls[1].max(own.walls[0] * set.walls)];
             let hz = shut * (wide / shut).powf(open);
             self.walls[0].set(Kind::Low, hz, 0.6, rate);
             self.walls[1].set(Kind::Low, 1.4 * hz, 0.6, rate);
@@ -191,7 +198,7 @@ impl Engine {
             let l = |i: usize| a[i] + (b[i] - a[i]) * t;
             // (It labours as it is pushed: some beats a second, and a slow turning over.)
             let [beats, more, much] = own.labours;
-            let labours = 1.0 + much * strain * turn(&mut self.phase[0], beats + more * strain, rate) + 0.06 * turn(&mut self.phase[1], 0.7 + 0.5 * strain, rate);
+            let labours = 1.0 + much * set.throb * strain * turn(&mut self.phase[0], beats + more * strain, rate) + 0.06 * turn(&mut self.phase[1], 0.7 + 0.5 * strain, rate);
             let (white, pink) = (self.noise.white(), self.noise.pink());
             // (A hum that is in its cabin itself is not behind its walls.)
             let hum = both[0][k] * l(0) * breath[0] * LOUDER;
@@ -209,14 +216,14 @@ impl Engine {
     }
     /// The whistle in its drive: a breath of it stands out, climbing as it is pushed and sinking as it is eased, most while it does (docs/teltak-plan/sounds.md).
     fn whistled(&mut self, drive: &mut [f32], drift: f32, rate: f32) {
-        let [steady, moved] = self.own.whistles;
+        let [steady, moved] = self.over.whistles;
         if moved <= 0.0 {
             return;
         }
         let works = self.works();
         let is = self.effort.low(works);
         let stands = steady + (moved - steady) * (3.0 * (works - is).abs()).min(1.0);
-        let hz = WHISTLE.0 * (WHISTLE.1 * is + WANDERS * (drift - 1.0)).exp2() * (0.4 + 0.6 * self.eased[2].y);
+        let hz = WHISTLE.0 * (WHISTLE.1 * is + WANDERS * (drift - 1.0)).exp2() * (0.4 + 0.6 * self.eased[2].y) * self.over.depth;
         self.whistle.set(Kind::Peak(stands), hz, SHARP, rate);
         self.whistle.block(drive);
     }
