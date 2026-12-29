@@ -16,7 +16,7 @@ const WAVES: u32 = 3;
 /// What is always heard of the shore farther off: its low roar, its crash, its hiss.
 const FARTHER: [f32; 3] = [0.16, 0.1, 0.035];
 /// What brings each to the level of the plain sound it takes the place of (`tests/shore.rs`).
-const LEVELS: (f32, f32) = (1.1, 0.87);
+const LEVELS: (f32, f32) = (1.19, 0.95);
 
 /// A shore on one side, far.
 #[derive(Clone, Copy, Debug)]
@@ -47,7 +47,7 @@ impl Shore {
         let first = APART * noise.share();
         let late = std::array::from_fn(|k| first + ALONG * (k as f32 + noise.share()) / STRETCHES as f32);
         let wave = (clock / f64::from(every)).floor();
-        let bands = [Biquad::new(Kind::Low, 300.0, 0.6, rate), Biquad::new(Kind::Band, 750.0, 0.45, rate), Biquad::new(Kind::Band, 2900.0, 0.45, rate)];
+        let bands = [Biquad::new(Kind::Low, 300.0, 0.6, rate), Biquad::new(Kind::Band, 650.0, 0.45, rate), Biquad::new(Kind::Band, 2200.0, 0.45, rate)];
         let t = (clock - wave * f64::from(every)) as f32;
         let tumbles = Tumbling::new([0.4, 0.8, 0.6], &mut noise);
         Shore { heavy, swell, every, wave: wave.max(0.0) as u32, t, late, was: None, noise, bands, tumbles, deep: OnePole::new(150.0, rate) }
@@ -93,8 +93,8 @@ impl Shore {
             // (One noise for all three, each its own band of it.)
             let white = self.noise.white();
             let low = self.bands[0].run(self.deep.low(white)) * at(0) * 6.6;
-            let crash = self.bands[1].run(white) * at(1) * 0.75;
-            let foam = self.bands[2].run(white) * at(2) * 0.72;
+            let crash = self.bands[1].run(white) * at(1) * 0.6;
+            let foam = self.bands[2].run(white) * at(2) * 0.4;
             *o = LEVELS.0 * (low + crash + foam);
         }
         true
@@ -103,7 +103,9 @@ impl Shore {
 
 /// So many crests at once are heard to break on the open water, each somewhere between two pitches, Hz.
 const CRESTS: usize = 32;
-const PITCHES: [f32; 2] = [650.0, 1800.0];
+const PITCHES: [f32; 2] = [500.0, 1300.0];
+/// Hz: over it less and less of them is left by the way.
+const DULL: f32 = 3000.0;
 /// One: how long since it began, its rise and its fall, s; how loud in each of the two.
 #[derive(Clone, Copy, Debug)]
 struct Crest {
@@ -126,6 +128,7 @@ pub struct Open {
     low: Biquad,
     crests: [Option<Crest>; CRESTS],
     bands: [Biquad; 2],
+    dull: Biquad,
     was: [f32; 2],
 }
 impl Open {
@@ -134,7 +137,7 @@ impl Open {
         let phase = [noise.share(), noise.share()];
         let bands = PITCHES.map(|hz| Biquad::new(Kind::Band, hz, 0.6, rate));
         let heaves = Eddies::new(0.25, &mut noise);
-        Open { wind, every, phase, heaves, noise, deep: OnePole::new(150.0, rate), low: Biquad::new(Kind::Low, 280.0, 0.6, rate), crests: [None; CRESTS], bands, was: [0.0; 2] }
+        Open { wind, every, phase, heaves, noise, deep: OnePole::new(150.0, rate), low: Biquad::new(Kind::Low, 280.0, 0.6, rate), crests: [None; CRESTS], bands, dull: Biquad::new(Kind::Low, DULL, 0.6, rate), was: [0.0; 2] }
     }
     /// The crests on by a block, one more by chance; how loud they are together in each band, over a wash that never stops.
     fn breaking(&mut self, step: f32) -> [f32; 2] {
@@ -145,7 +148,7 @@ impl Open {
         {
             let n = &mut self.noise;
             let (high, loud) = (n.share(), 0.08 + 0.27 * n.share().powi(2));
-            *free = Some(Crest { t: 0.0, rises: 0.35 + 0.7 * n.share(), falls: 0.5 + 0.9 * n.share(), loud: [1.15 * loud * (1.0 - high).sqrt(), 0.6 * loud * high.sqrt()] });
+            *free = Some(Crest { t: 0.0, rises: 0.35 + 0.7 * n.share(), falls: 0.5 + 0.9 * n.share(), loud: [1.5 * loud * (1.0 - high).sqrt(), 0.95 * loud * high.sqrt()] });
         }
         let mut sum = [0.004f32.powi(2) * self.wind.clamp(0.0, 10.0); 2];
         for crest in &mut self.crests {
@@ -171,7 +174,8 @@ impl Open {
             let at = |i: usize| from[i] + (to[i] - from[i]) * k as f32 / long;
             let white = self.noise.white();
             let low = self.low.run(self.deep.low(white)) * swell * 4.9;
-            *o = LEVELS.1 * (low + self.bands[0].run(white) * at(0) + self.bands[1].run(white) * at(1));
+            let crests = self.bands[0].run(white) * at(0) + self.bands[1].run(white) * at(1);
+            *o = LEVELS.1 * (low + self.dull.run(crests));
         }
         true
     }
