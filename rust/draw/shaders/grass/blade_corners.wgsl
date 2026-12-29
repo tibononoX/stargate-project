@@ -1,4 +1,4 @@
-//! uses: bound, carries, falls/lamps, grass/grasses, grass/heads, made/blocks, made/flora, made/inputs
+//! uses: bound, carries, falls/lamps, grass/grasses, grass/heads, made/blocks, made/flora, made/inputs, pressed
 
 // A blade's corners: today's things-blades, as it was made into made/pass_blades_corners. Run by pass/blades_corners.wgsl.
 
@@ -21,13 +21,13 @@ fn main_() {
   let p: vec2f = a_tuftRoot.xz + vec2f(a_root.x * c_ - a_root.y * s_, a_root.x * s_ + a_root.y * c_);
   let y: f32 = a_tuftRoot.y;
   let turn: f32 = a_form.y + a_root.z;
-  let to: vec2f = vec2f(cos(turn), sin(turn));
+  var to: vec2f = vec2f(cos(turn), sin(turn));
   // (Its kind's, of its world's (grasses.wgsl `grassRow`): so many of its blades seed stems, taller and thin, so many dead.)
   let kind: i32 = i32(a_lie.w + 0.5) & 63;
   let k0: vec4f = grassRow(kind, 0);
   let k1: vec4f = grassRow(kind, 1);
   // (None on a tuft that stands near the feet alone, tuft.wgsl: as many heads there as farther, some 40 a square metre where one blade in five has one.)
-  let stem: bool = fract(w_ * 13.37) < k1.y && a_lie.w < 63.5;
+  let stem: bool = fract(w_ * 13.37) < k1.y && (i32(a_lie.w + 0.5) & 64) == 0;
   let dead: bool = fract(w_ * 17.71) < k1.z;
   // (A bent blade's last triangle, its foot marked by its up + 1 (blades): a seed stem's head, a panicle widest at its foot on its last 30 %,
   // over a thin stalk.)
@@ -45,6 +45,15 @@ fn main_() {
   }
   var tall: f32 = a_form.x * (0.65 + 0.7 * fract(w_ * 7.3)) * select(1.0, 1.4, stem);
   let wide: f32 = (0.011 + 0.007 * fract(w_ * 3.1)) * min(1.0, a_tone.w * 2.0) * a_tuftRoot.w * k0.w;
+  // (Under a ship, or where one lay: tuft.wgsl says which may be. One that lies all under its hull is seen by nobody.)
+  let press: Pressed_ = pressedBlade_(vec3f(p.x, y, p.y), tall);
+  if (press.high <= 0.0 && press.under < -tall) {
+    gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+  let whole: f32 = tall;
+  let laid: vec2f = flattened_(press, tall, &to, fract(w_ * 29.3));
+  tall = laid.x;
   // (Gusts cross it: quick to bend, slow to let go.)
   let front: f32 = fract(a_form.w - fr.u_wind.w * 0.16);
   let gust: f32 = smoothstep(1.0, 0.86, front) * smoothstep(0.0, 0.86, front);
@@ -54,13 +63,8 @@ fn main_() {
   let pushed: vec3f = trodden_(p, y, a_form.x);
   let near: f32 = pushed.z * (1.0 - smoothstep(0.3, 0.9, a_form.x));
   lean += pushed.xy * 1.6;
-  let ship: vec3f = underShip_(p);
-  let cap: f32 = ship.y;
-  // (Only what is taller than what is over it is bent: as much as it is.)
-  let pressed: f32 = min(ship.x * clamp(1.0 - cap / max(tall, 1e-3), 0.0, 1.0) * 2.0, 1.0);
-  lean += vec2f(sign(-ship.z + 1e-3), 0.0) * pressed * 1.6;
-  tall = mix(tall, min(tall, cap), min(1.0, ship.x));
-  let bend: f32 = up * up * tall;
+  var aside: vec2f = lean * (up * up * tall) + to * (laid.y * pow(up, 1.2));
+  aside += press.away * max(dot(aside, -press.away) - max(press.off - 0.05, 0.0), 0.0); // (Beside a ship, not in through its side.)
   // (A stem's stalk thin; its head's triangle wide enough for the head cut out of it, a plain blade's corners 1.15 out as wide as a bent one's: heads.wgsl.)
   let form: f32 = grassRow(kind, 4).w;
   // (Three quarters as wide as painted: as wide, near the eye, they were clubs.)
@@ -71,7 +75,7 @@ fn main_() {
   }
   // (Narrowing over its kind's share of its length, today's meadow's 0.45 of its width at its tip by 0.3; seen edge-on as it twists; a head neither.)
   let twist: f32 = select(max(0.25, abs(cos(6.283 * grassRow(kind, 3).w * up))), 1.0, stem && head);
-  v_at = vec3f(p.x, y - 0.01, p.y) + vec3f(-to.y, 0.0, to.x) * a_blade.x * wide * shape * select(1.0 - up * 1.5 * grassRow(kind, 2).w, 1.0, stem && head) * twist + vec3f(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
+  v_at = vec3f(p.x, y - 0.01, p.y) + vec3f(-to.y, 0.0, to.x) * a_blade.x * wide * shape * select(1.0 - up * 1.5 * grassRow(kind, 2).w, 1.0, stem && head) * twist + vec3f(aside.x, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), aside.y);
   v_ground_blades = normalize(vec3f(a_lie.x, sqrt(max(0.0, 1.0 - dot(a_lie.xy, a_lie.xy))), a_lie.y));
   v_fade = a_lie.z;
   // (Folded along its middle: one half of it turned to the light, the other away.)
@@ -91,7 +95,7 @@ fn main_() {
     let its_: vec3f = grassRow(kind, 4).xyz * pow(ripe_, vec3f(1.1 * (fract(w_ * 23.7) - 0.5))) * (0.86 + 0.28 * fract(w_ * 9.1));
     v_color = mix(v_color, its_, select(0.25 * up, 0.9, head || up > 0.99));
   }
-  v_color *= swardLit_(a_form.x, a_tone.w, select(up, max(up, 0.85), head));
+  v_color *= swardLit_(a_form.x * tall / max(whole, 1e-3), a_tone.w, select(up, max(up, 0.85), head));
   v_thin_blades = up;
   let with_: Carries_ = carries_(v_at);
   v_air_blades = with_.air;
@@ -106,17 +110,25 @@ fn main_() {
   gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(v_at, 1.0), a_blade.z * 6.0 + 0.5 < k1.w);
 }
 
-// How much a tuft at `p` is pressed, how high what is over it stands, m, how far aside of the ship's middle it is.
-fn underShip_(p: vec2f) -> vec3f {
-  // (Pressed down under the Tel'tak landed by the gate, out from under its middle: no higher than its belly, on the ground from its nose to its tail but for a
-  // hand, its rooms' floor a hand over that (forms::teltak::low, its skids sim::craft::teltak::SINKS deep). Into its own frame, turned as it stands, u_shipYaw its yaw's cosine and sine.)
-  let d: vec2f = p - fr.u_shipAt.xy;
-  let s: vec2f = vec2f(fr.u_shipYaw.x * d.x - fr.u_shipYaw.y * d.y, fr.u_shipYaw.y * d.x + fr.u_shipYaw.x * d.y);
-  let aside: f32 = 1.0 - smoothstep(2.90, 3.20, abs(s.x));
-  // (And before its hatch, to starboard, the sill's own width.)
-  let sill: f32 = smoothstep(-3.60, -3.40, s.x) * step(s.x, 0.0) * (1.0 - smoothstep(0.88, 1.1, abs(s.y - 2.89)));
-  let hull: f32 = max(aside, sill) * smoothstep(-5.1, -4.8, s.y) * (1.0 - smoothstep(9.9, 10.3, s.y));
-  return vec3f(hull, 0.06, s.x);
+// Whether anything presses a blade `tall` m on its ground there: asked of a tuft near one alone (tuft.wgsl).
+fn pressedBlade_(at: vec3f, tall: f32) -> Pressed_ {
+  if (a_lie.w > 127.5) {
+    return pressedHere_(at, tall, true);
+  }
+  return Pressed_(tall, 9.0, vec2f(0.0), 9.0, vec2f(0.0));
+}
+
+// How a blade `tall` m lies where a ship is over it, or was: how high its tip then is and how far out, its own way `to` turned as it was pushed (pressed.wgsl). As long as it was: what it
+// loses of its height it lies along the ground. `own`: its own chance.
+fn flattened_(press: Pressed_, tall: f32, to: ptr<function, vec2f>, own: f32) -> vec2f {
+  if (press.high >= tall) { return vec2f(tall, 0.0); }
+  let lies: f32 = 1.0 - press.high / tall;
+  // (Outwards by its outline and under what is higher; its own way farther in, but never back in.)
+  let edge: f32 = max(smoothstep(-0.8, -0.1, press.under), smoothstep(0.1, 0.3, press.high));
+  let turned: vec2f = *to - press.out * min(dot(*to, press.out), 0.0);
+  *to = normalize(mix(*to, turned + press.out * (0.4 + 0.5 * own), edge * min(1.0, 4.0 * lies)) + vec2f(1e-4, 0.0));
+  let high: f32 = max(press.high * mix(1.0, 0.5 + 0.5 * own, lies), 0.012);
+  return vec2f(high, sqrt(max(tall * tall - high * high, 0.0)));
 }
 
 // How much slimmer a head is near the eye than its kind's leaves' breadth makes it: no wider there than an ear on a leaf of 24 mm, its pictures' width by 18 m

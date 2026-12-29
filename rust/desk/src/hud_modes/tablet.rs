@@ -6,7 +6,6 @@ use sim::views::{foot_of, ways_in};
 
 use super::{ByMode, Land};
 use crate::displays::go::Near as Target;
-use crate::displays::hand::P2;
 use crate::displays::light::{Light, POINTS};
 use crate::displays::plates::toned;
 use crate::displays::sheet::Sheet;
@@ -31,11 +30,6 @@ pub struct Seen<'a> {
     pub ship: [[f64; 3]; 3],
     pub outside: bool,
 }
-/// The hologram's front's foot over its screen's foot, and how large it is: of a screen half as high, and more as it grows.
-const FOOT: f64 = 6.0;
-const LARGE: f64 = 0.86;
-const HALF: f64 = 125.0;
-
 impl Hud {
     /// So many points a radian, where it stands in the cockpit.
     pub(crate) const STANDING: f64 = POINTS;
@@ -127,16 +121,12 @@ impl ByMode {
     /// The ground right under it as it hovers, on its screen.
     fn floor(&mut self, painter: &mut Painter, sheet: &Sheet<'_>, land: (&Land<'_>, &Forest), (b, high): (&sim::ship::Body, Option<f64>), shows: &mut Displays) {
         let Some((shown, out)) = self.ground_under(land, (b, high), shows) else { return };
-        let Some(([x0, y0, x1, y1], much)) = shows.tablet_floor() else { return };
-        // (What stands on it with it, half as high again; one's head turned from it, none of it is drawn.)
-        if !sheet.sees([x0, y0 - 0.5 * (y1 - y0), x1, y1]) {
+        let Some((at, open, much)) = shows.tablet_floor() else { return };
+        // (One's head turned from it, none of it is drawn.)
+        let from = painter.marks.len();
+        if !sheet.sees(at) || !super::flat::laid(painter, sheet, (at, open), (&self.relief, &shown), &mut self.holo) {
             return;
         }
-        let k = LARGE * ((y1 - y0) / HALF).sqrt();
-        let foot = [0.5 * (x0 + x1), y1 - FOOT * k];
-        let Some((on, unit)) = stands(sheet, foot) else { return };
-        let from = painter.marks.len();
-        crate::hud_holo::standing(painter, (on, unit * k, false), (&self.relief, &shown), &mut self.holo);
         if let Some(v) = &self.holo.view {
             shows.under.clear.lay(painter, v, &self.relief, out);
         }
@@ -145,18 +135,6 @@ impl ByMode {
             painter.dimmed(from, there as f32);
         }
     }
-}
-/// A place of the sheet on the window (px), its ways right and up there (units), how many px a point of it is there.
-fn stands(sheet: &Sheet<'_>, [x, y]: P2) -> Option<((P2, P2, P2), f64)> {
-    const BY: f64 = 20.0;
-    let (at, right, up) = (sheet.on([x, y])?, sheet.on([x + BY, y])?, sheet.on([x, y - BY])?);
-    let way = |p: P2| {
-        let d = [p[0] - at[0], p[1] - at[1]];
-        let l = d[0].hypot(d[1]).max(1e-9);
-        (d.map(|v| v / l), l / BY)
-    };
-    let ((right, a), (up, b)) = (way(right), way(up));
-    Some(((at, right, up), 0.5 * (a + b)))
 }
 /// The ship's ways as the eye has them: to its right, up, to its nose.
 pub fn ways(lens: &Lens, q: sim::ship::Q) -> [[f64; 3]; 3] {

@@ -1,4 +1,4 @@
-//! uses: bound, carries, falls/lamps, grass/grasses, made/blocks, made/flora, made/inputs, tufts
+//! uses: bound, carries, falls/lamps, grass/grasses, made/blocks, made/flora, made/inputs, pressed, tufts
 
 // A far card's corners: today's things-cards, as it was made into made/pass_cards_corners. Run by pass/cards_corners.wgsl.
 
@@ -20,14 +20,17 @@ fn main_() {
   let side: vec3f = vec3f(h_.y, 0.0, -h_.x);
   let own: f32 = fract(a_form.z * 7.7);
   v_fade = comes(flat_, crd.u_ring.x, crd.u_ring.y, own) * (1.0 - comes(flat_, crd.u_ring.z, crd.u_ring.w, own)) * (1.0 - smoothstep(0.75 * fr.u_grassReach, fr.u_grassReach, off));
-  let tall: f32 = a_form.x * 1.35;
+  // (As low as a ship over it leaves it, or one that lay there: pressed.wgsl.)
+  let grows: f32 = a_form.x * 1.35;
+  let tall: f32 = pressedHere_(a_tuftRoot.xyz, grows, true).high;
+  let share: f32 = tall / max(grows, 1e-3);
   // (A tenth wider than its share: so turned, that much less of it is seen on the mean.)
   let across: f32 = a_corner.x * 0.55 * a_tuftRoot.w * min(1.0, a_tone.w * 2.0);
   // (The patch it stands for: from its foot, in front, back over its ground to its tips as high as the grass. Twice as wide and as deep a ring farther:
   // as much of the ground under grass at any distance, on a slope that faces the eye too. Upright, as they first were, a hillside 200 m off showed
   // three quarters of its ground: the owner saw it thin out, 2026-12-12. And back from an eye above it, as blades lean: never seen from their edge.)
   let above: f32 = clamp(to.y / max(off, 0.01), 0.0, 1.0);
-  let deep: f32 = crd.u_deep * a_tone.w + 0.7 * above * a_form.x;
+  let deep: f32 = crd.u_deep * a_tone.w + 0.7 * above * a_form.x * share;
   v_ground_cards = normalize(vec3f(a_lie.x, sqrt(max(0.04, 1.0 - dot(a_lie.xy, a_lie.xy))), a_lie.y));
   let flat2: vec2f = side.xz * across - h_ * deep * (a_corner.y - 0.5);
   let foot: vec3f = a_tuftRoot.xyz + vec3f(flat2.x, -0.01 - dot(v_ground_cards.xz, flat2) / v_ground_cards.y, flat2.y);
@@ -46,7 +49,7 @@ fn main_() {
   v_grain = 1.0 - smoothstep(0.5, 0.95, max(off, 1.6 * to.y) / fr.u_grassReach);
   v_fade *= 1.0 - smoothstep(0.96, 1.06, 1.6 * to.y / fr.u_grassReach);
   // (Its picture has a foot of 0.74 and a tip of 1.22 painted in it: what its sward makes of that, over it.)
-  v_color *= mix(1.0, swardLit_(a_form.x, a_tone.w, a_corner.y) / mix(0.74, 1.22, a_corner.y), v_grain);
+  v_color *= mix(1.0, swardLit_(a_form.x * share, a_tone.w, a_corner.y) / mix(0.74, 1.22, a_corner.y), v_grain);
   v_card = vec3f(0.5 + 0.5 * a_corner.x * select(1.0, -1.0, fract(a_form.z * 29.3) < 0.5), a_corner.y, f32(kind * 32) + crd.u_picture + floor(fract(a_form.z * 13.7) * 8.0));
   let with_: Carries_ = carries_(v_at);
   v_air_cards = with_.air;

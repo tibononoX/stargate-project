@@ -1,19 +1,13 @@
-//! The solids on the jumper's hologram (rust/docs/systems/the-jumpers-hud.md, phase 3): what stands, whatever it is, as a simple solid of its form
-//! (`hud_stands::Form`: a crown on a trunk, a dome, a box), the gate's ring, and the jumper as big as it is, a cylinder along its heading. Each face lit by
-//! its turn and laid with its depth (`hud_holo::Sink`), at the block's scale, its heights eased as the land's.
+//! The solids on the ground under a hover (rust/docs/systems/the-jumpers-hud.md, phase 3): what stands, whatever it is, as a simple solid of its form (`hud_stands::Form`: a crown on a trunk,
+//! a dome, a box), and the gate's ring. Each face lit by its turn and laid into its picture (`hud_holo::Sink`), at the block's scale, its heights eased as the land's. The ship is its own model.
 use core::f64::consts::TAU;
 
 use crate::hud_holo::{P3, Sink};
-use crate::hud_painter::{AMBER, GOLD};
 use crate::hud_relief::Relief;
-use crate::hud_stands::{Form, Stands, outline};
+use crate::hud_stands::{Form, Stands};
 
 /// How many sides a round solid has.
 const SIDES: usize = 6;
-/// Their colours, before they are lit, and how much of them: what stands, what stands in the jumper's room, the gate and the jumper.
-pub const THING: ([f32; 3], f32) = ([0.52, 0.8, 0.88], 0.92);
-pub const IN_ROOM: ([f32; 3], f32) = (AMBER, 0.95);
-const GILT: ([f32; 3], f32) = (GOLD, 0.95);
 /// A crown so much taller than wide is a cone.
 const SPIRE: f64 = 2.2;
 
@@ -21,11 +15,11 @@ const SPIRE: f64 = 2.2;
 pub fn stands(s: &mut Sink<'_>, r: &Relief, (st, in_room): (&Stands, bool)) {
     let v = s.view;
     let at = v.own(st.at);
-    if at[0].abs() > v.radius || at[1].abs() > v.radius {
+    if !v.holds(at, 6.0) {
         return;
     }
     let ground = r.height(st.at).unwrap_or(st.foot) - v.under;
-    let look = if in_room { IN_ROOM } else { THING };
+    let look = if in_room { s.looks.room } else { s.looks.thing };
     match st.form {
         Form::Crown { low, high, wide, trunk } => {
             let t = high - low;
@@ -48,50 +42,30 @@ pub fn stands(s: &mut Sink<'_>, r: &Relief, (st, in_room): (&Stands, bool)) {
     }
 }
 
-/// The gate where it is, when it is on the block: its ring standing, turned to the eye.
+/// The gate where it is, when it is on the block: its ring standing, turned to the eye; from straight above, as wide and as thick as it is.
 pub fn gate(s: &mut Sink<'_>, r: &Relief) {
     const SEGMENTS: usize = 12;
     // (Its ring's outer and inner radius, how high its middle is over its ground, m.)
     const RING: (f64, f64, f64) = (3.35, 2.7, 3.3);
+    /// (Seen from above, half as thick as this, m.)
+    const THICK: f64 = 0.55;
     let v = s.view;
     let Some(stands) = v.shown.gate else { return };
     let at = v.own(stands);
-    if at[0].abs() > v.radius || at[1].abs() > v.radius {
+    if !v.holds(at, RING.0) {
         return;
     }
     let ground = r.height(stands).map_or(0.0, |g| g - v.under);
+    let gilt = s.looks.gilt;
+    if v.flat.is_some() {
+        let corner = |a: f64, b: f64| [at[0] + a, at[1] + b];
+        boxed(s, ground, [corner(-RING.0, -THICK), corner(RING.0, -THICK), corner(RING.0, THICK), corner(-RING.0, THICK)], (0.0, RING.0 + RING.2), gilt);
+        return;
+    }
     let point = |t: f64, round: f64| v.at([at[0] + round * t.cos(), at[1]], ground + RING.2 + round * t.sin());
     for k in 0..SEGMENTS {
         let (t0, t1) = (TAU * k as f64 / SEGMENTS as f64, TAU * (k + 1) as f64 / SEGMENTS as f64);
-        s.face(&[point(t0, RING.0), point(t1, RING.0), point(t1, RING.1), point(t0, RING.1)], GILT, None);
-    }
-}
-
-/// The ship over its room, as big as it is and as high: a cylinder along its heading, its section a rounded box as wide and tall as it is there (`Little::sections`: the jumper's lower
-/// and narrower at its nose), its floor flat; its tail and its nose closed.
-pub fn ship(s: &mut Sink<'_>) {
-    const ROUND: usize = 10;
-    let v = s.view;
-    let (along, [wide, tall, long]) = (v.shown.craft.spec().little.sections, outline(v.shown.craft));
-    let belly = v.shown.high.max(0.0);
-    let point = |[b, w, t]: [f64; 3], k: usize| {
-        let a = TAU * k as f64 / ROUND as f64;
-        let (c, sn) = (a.cos(), a.sin());
-        let x = c.signum() * c.abs().powf(2.0 / 3.0);
-        let y = if sn >= 0.0 { sn.powf(2.0 / 3.0) } else { -(-sn).powf(1.0 / 3.0) };
-        v.at([0.5 * wide * w * x, b * long], belly + 0.5 * tall * t * (1.0 + y))
-    };
-    let inside = v.at([0.0, 0.0], belly + 0.4 * tall);
-    for pair in along.windows(2) {
-        for k in 0..ROUND {
-            s.face(&[point(pair[0], k), point(pair[0], k + 1), point(pair[1], k + 1), point(pair[1], k)], GILT, Some(inside));
-        }
-    }
-    for end in [along[0], along[2]] {
-        let middle = v.at([0.0, end[0] * long], belly + 0.5 * tall * end[2]);
-        for k in 0..ROUND {
-            s.face(&[middle, point(end, k), point(end, k + 1)], GILT, Some(inside));
-        }
+        s.face(&[point(t0, RING.0), point(t1, RING.0), point(t1, RING.1), point(t0, RING.1)], gilt, None);
     }
 }
 
@@ -140,53 +114,27 @@ fn boxed(s: &mut Sink<'_>, ground: f64, corners: [[f64; 2]; 4], (from, to): (f64
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hud_holo::{Kept, Shown, View};
-    use crate::hud_painter::Painter;
+    use crate::hud_holo::{BLUE, Flat, View};
+    use crate::hud_pictured::Pictured;
 
-    fn view(radius: f64) -> View {
-        let shown = Shown { at: [0.0, 0.0], ahead: [0.0, -1.0], high: 2.0, gate: None, landing: None, craft: Default::default() };
-        View::of(radius, ([792.0, 700.0], [1.0, 0.0], [0.0, -1.0], 1.0), shown, 0.0)
-    }
-    /// How wide on the window the triangles laid are, px.
-    fn across(p: &Painter) -> f32 {
-        let xs: Vec<f32> = p.marks.iter().flat_map(|m| [m[0][0], m[0][2], m[1][0]]).collect();
-        xs.iter().copied().fold(f32::MIN, f32::max) - xs.iter().copied().fold(f32::MAX, f32::min)
-    }
-
-    /// The jumper is drawn as wide as it is against what stands beside it: a dome as wide, where it is, as wide on the window; on a block four times
-    /// wider, a quarter as wide.
-    #[test]
-    fn the_jumper_is_as_big_as_it_is_against_what_stands() {
-        let mut wide = Vec::new();
-        for radius in [25.0, 100.0] {
-            let v = view(radius);
-            let (mut p, mut kept) = (Painter::default(), Kept::default());
-            p.begin(1.0);
-            ship(&mut Sink::new(&mut p, &mut kept, &v));
-            let jumper = across(&p);
-            p.begin(1.0);
-            let dome = Stands { at: [0.0, 0.0], foot: 0.0, form: Form::Round { wide: 0.5 * outline(sim::craft::Craft::Jumper)[0], high: 2.0 }, what: "ROCKS", drawn: true, tree: None };
-            stands(&mut Sink::new(&mut p, &mut kept, &v), &Relief::default(), (&dome, false));
-            let rock = across(&p);
-            assert!(jumper > 0.0 && (jumper / rock - 1.0).abs() < 0.12, "the jumper {jumper} px across, a dome as wide {rock} px at a radius of {radius}");
-            wide.push(jumper);
-        }
-        assert!((wide[0] / wide[1] - 4.0).abs() < 0.4, "four times smaller on a block four times wider: {wide:?}");
-    }
-
-    /// A crown taller than wide is a cone, its top a point; a round one is wider at its middle than at its foot; a box has its top.
+    /// A crown taller than wide is a cone, its top a point; a round one is wider at its middle than at its foot; a box has its top; from above and from behind, each is as wide as it is.
     #[test]
     fn what_stands_is_a_solid_of_its_form() {
-        let v = view(25.0);
-        let (mut p, mut kept) = (Painter::default(), Kept::default());
-        let mut faces = |form: Form| {
-            p.begin(1.0);
-            let st = Stands { at: [3.0, -6.0], foot: 0.0, form, what: "TREES", drawn: true, tree: None };
-            stands(&mut Sink::new(&mut p, &mut kept, &v), &Relief::default(), (&st, false));
-            p.marks.len()
-        };
-        let (cone, round) = (faces(Form::Crown { low: 2.0, high: 12.0, wide: 1.5, trunk: 0.2 }), faces(Form::Crown { low: 2.0, high: 7.0, wide: 2.5, trunk: 0.2 }));
-        let block = faces(Form::Block { half: [2.0, 3.0], turn: 0.4, high: 4.0 });
-        assert!(cone > 8 && round > cone && block >= 6, "faces seen: a cone {cone}, a round crown {round}, a box {block}");
+        let aslant = crate::hud_holo::tests::view(25.0);
+        let flat = View::above(25.0, Flat { corners: [[0.0, 0.0], [400.0, 0.0], [0.0, 200.0], [400.0, 200.0]], span: [150.0, 75.0] }, aslant.shown, 0.0);
+        for v in [aslant, flat] {
+            let mut pic = Pictured::default();
+            let mut faces = |form: Form| {
+                pic.flat.clear();
+                let st = Stands { at: v.chart([3.0, 6.0]), foot: 0.0, form, what: "TREES", drawn: true, tree: None };
+                stands(&mut Sink::new(&mut pic, &v, &BLUE), &Relief::default(), (&st, false));
+                let xs = || pic.flat.iter().map(|c| f64::from(c[0][0]) / v.k);
+                (pic.flat.len() / 3, xs().fold(f64::NEG_INFINITY, f64::max) - xs().fold(f64::INFINITY, f64::min))
+            };
+            let (cone, round) = (faces(Form::Crown { low: 2.0, high: 12.0, wide: 1.5, trunk: 0.2 }), faces(Form::Crown { low: 2.0, high: 7.0, wide: 2.5, trunk: 0.2 }));
+            let block = faces(Form::Block { half: [2.0, 3.0], turn: 0.0, high: 4.0 });
+            assert!(cone.0 >= 6 && round.0 > cone.0 && block.0 >= 2, "faces seen: a cone {cone:?}, a round crown {round:?}, a box {block:?}");
+            assert!(cone.1 > 2.5 && cone.1 < 3.1 && round.1 > 4.2 && round.1 < 5.1 && (block.1 - 4.0).abs() < 1e-3, "as wide, m: {cone:?} {round:?} {block:?}");
+        }
     }
 }
