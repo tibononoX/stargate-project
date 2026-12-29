@@ -41,8 +41,10 @@ pub struct Shipped {
     ready: [Option<Ready>; 4],
     given: [bool; 4],
     coming: [Option<Coming>; 4],
-    /// How open the places by it are, on the card; the same on its way there. (Nothing of it is drawn before, or its corners would darken before one's eyes.)
+    /// How open the places by it are, on the card; the same on its way there.
     nooks: (Option<wgpu::TextureView>, Option<Laying<Nooks, wgpu::TextureView>>),
+    /// How far their shade has come on it, 0 to 1; none: it was not drawn yet.
+    nooked: Option<f64>,
     /// The level its size on the screen asks for.
     level: usize,
     /// The level it is asked to be drawn at, whatever its size (`posed.rs`).
@@ -57,7 +59,7 @@ pub struct Shipped {
 }
 impl Default for Shipped {
     fn default() -> Shipped {
-        Shipped { who: None, craft: Craft::Jumper, ready: Default::default(), given: [false; 4], coming: Default::default(), nooks: (None, None), level: 3, pinned: None, room: Room::new(), cast: None, before: None, still: 0.0, alone: false }
+        Shipped { who: None, craft: Craft::Jumper, ready: Default::default(), given: [false; 4], coming: Default::default(), nooks: (None, None), nooked: None, level: 3, pinned: None, room: Room::new(), cast: None, before: None, still: 0.0, alone: false }
     }
 }
 /// A mesh's own number among the scene's: its level's two hundred, then its part.
@@ -137,6 +139,8 @@ const AS_CAST: f64 = 0.03;
 const AT_REST: f64 = 0.002;
 /// How many frames that near shade takes to come on it, once it stands.
 const COMES: f32 = 24.0;
+/// The same for the shade in its corners, where it was drawn before that was worked out.
+const NOOKED: f64 = 60.0;
 /// Today's view matrix, columns first: from the chart to the window, by the eye's place and axes and a metre's pixels a metre off.
 fn see_of(s: &Seen) -> [f64; 16] {
     let [right, up, back] = s.axes;
@@ -251,12 +255,17 @@ impl Shipped {
             self.level = k.min(3);
         }
         self.comes((card, pool, now), || scene.ship_glyphs());
-        if !self.shaded((card, pool, now), scene)? {
-            return Ok(());
-        }
+        let shaded = self.shaded((card, pool, now), scene)?;
         // (Drawn at the level asked for, or meanwhile at the nearest made; not yet, where none is.)
         let Some(level) = (0..4).filter(|k| self.ready[*k].is_some()).min_by_key(|k| k.abs_diff(self.level)) else { return Ok(()) };
         let Some((ship, on_card)) = &self.ready[level] else { return Ok(()) };
+        // (There as it is first drawn, it is all on it; come later, softly: a ship never waits for it to be seen.)
+        let nooked = match self.nooked {
+            _ if !shaded => 0.0,
+            Some(was) if !now => (was + 1.0 / NOOKED).min(1.0),
+            _ => 1.0,
+        };
+        (self.nooked, self.room.nooked) = (Some(nooked), nooked);
         let ship: &Jumper = ship;
         if !scene.ship_has() {
             self.given = [false; 4];
