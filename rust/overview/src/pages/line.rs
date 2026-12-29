@@ -4,10 +4,10 @@ use egui::{Align2, CursorIcon, LayerId, Order, Painter, Rect, Response, Sense, S
 use ui::look::{self, UNIT};
 
 use super::turns::{column, kinds, lower};
-use super::{Asked, Shown, issues::at_right, jobs, openers};
+use super::{Asked, Shown, issues::at_right, jobs, laptop, openers};
 use crate::clock::{DAY, HOUR, MINUTE, left, near, now, since, took};
 use crate::paint::FADES;
-use crate::parts::{ALL, Bit, YOURS, heading, laid, none, pointed, say, tip, under, whens};
+use crate::parts::{ALL, Bit, YOURS, heading, laid, none, pointed, say, scrolled, tip, under, whens};
 use crate::view::{Row, View};
 
 /// A row's height, the room at its ends, whose it is, the measure of time, in how long it starts, what is said at the end of one done: units.
@@ -17,6 +17,16 @@ const WHO: f32 = 11.4;
 const TRACK: f32 = 16.0;
 const SOON: f32 = 7.0;
 const TOOK: f32 = 9.4;
+/// Those done that stand there at least, and what is between the line and the first of them: units.
+const LEAST: usize = 3;
+const BETWEEN: f32 = 1.4 + 1.9 + 0.3;
+
+/// How high the line stands, its `rows` in the `room` there is down to the foot of the window (the owner, 2026-12-29: "should have its height clamped to fit the
+/// screen at all times (scrolling the list if needed is fine)"): those done keep their least under it, and it is never too low to be read.
+fn high(rows: usize, room: f32) -> f32 {
+    let room = room - (BETWEEN + LEAST as f32 * HIGH + FADES) * UNIT;
+    (rows as f32 * HIGH * UNIT).min(room.max(LEAST as f32 * HIGH * UNIT))
+}
 
 /// Draws them from the top of `r`, those done down to `bottom`, three at least: how many of these stand here, and where it all ends.
 pub(super) fn draw(ui: &mut Ui, r: Rect, bottom: f32, v: &View, shown: &mut Shown) -> (usize, f32) {
@@ -37,10 +47,14 @@ pub(super) fn draw(ui: &mut Ui, r: Rect, bottom: f32, v: &View, shown: &mut Show
     if v.next.iter().any(|n| n.starts.is_some()) {
         time.told(ui.painter(), track, told.bottom() - 0.15 * UNIT);
     }
-    let ((), end) = column(ui, place, |ui| {
-        if v.next.is_empty() {
-            none(ui, "Nobody waits.");
-        }
+    let mut end = place.top() + high(v.next.len(), bottom - place.top());
+    if v.next.is_empty() {
+        end = column(ui, place, |ui| none(ui, "Nobody waits.")).1;
+    }
+    // (Its bar beside the rows, which are as wide with it as without.)
+    let list = Rect::from_min_max(place.min, pos2(place.right() + 1.5 * UNIT, end));
+    scrolled(ui, list, "in line", |ui| {
+        ui.set_max_width(place.width());
         let mut rows = Vec::new();
         let mut held = None;
         for (k, n) in v.next.iter().enumerate() {
@@ -73,6 +87,13 @@ fn carried(ui: &Ui, all: &[Row], rows: &[Rect], from: usize, seen: &Response, sh
             shown.asked.push(Asked::Order(ids));
         }
         return;
+    }
+    // (Held at an end of what is seen of a longer line, that goes on under it.)
+    let clip = ui.clip_rect();
+    let past = if at.y < clip.top() + UNIT { 1.0 } else if at.y > clip.bottom() - UNIT { -1.0 } else { 0.0 };
+    if past != 0.0 {
+        ui.scroll_with_delta(vec2(0.0, 0.5 * past * UNIT));
+        ui.ctx().request_repaint();
     }
     let (r, n) = (rows[from], &all[from]);
     ui.painter().rect_filled(r, 0.0, look::faded(look::DEEP, 0.7));
@@ -213,11 +234,11 @@ fn told(n: &Row) -> String {
     out
 }
 
-/// The turns done, as many as stand whole above `bottom`, three at least; how many.
+/// The turns done, as many as stand whole above `bottom`, `LEAST` at least; how many.
 pub(super) fn done(ui: &mut Ui, all: &[Row], bottom: f32) -> usize {
     let when = whens(ui.painter(), all.iter().map(|d| d.when.as_str()));
     for (k, d) in all.iter().enumerate() {
-        if k >= 3 && ui.cursor().top() + HIGH * UNIT > bottom {
+        if k >= LEAST && ui.cursor().top() + HIGH * UNIT > bottom {
             return k;
         }
         let (r, seen) = one(ui, d, when, TOOK);
@@ -262,6 +283,14 @@ fn one(ui: &mut Ui, n: &Row, when: f32, end: f32) -> (Rect, Response) {
         jobs::weight(p, pos2(x, y), 0.5 * UNIT, n.since.is_none());
     }
     x += 1.1 * UNIT;
+    // (The same, of those done: the owner, 2026-12-29, "Add a laptop icon to the jobs that ran on the laptop".)
+    let by = Rect::from_center_size(pos2(x + 0.3 * UNIT, y), Vec2::splat(1.5 * UNIT));
+    if n.away {
+        laptop::icon(p, by.center(), 0.6 * UNIT, look::SECOND);
+    }
+    if n.since.is_none() {
+        x += 1.6 * UNIT;
+    }
     if n.timing {
         x = put(x, if n.play { YOURS } else { ALL }, look::read(0.95), look::AMBER, far - x) + 0.8 * UNIT;
     }
@@ -269,12 +298,22 @@ fn one(ui: &mut Ui, n: &Row, when: f32, end: f32) -> (Rect, Response) {
         put(x, &n.text, look::read(0.95), look::TEXT, far - x);
     }
     p.hline(r.x_range(), r.bottom(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+    if n.away {
+        ui.interact(by, seen.id.with("away"), Sense::hover()).on_hover_ui(|ui| tip(ui, "Done on the laptop"));
+    }
     (r, seen)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The line stands whole while it has the room; longer, it leaves those done theirs, and in a low window it is still read.
+    #[test]
+    fn the_line_stands_within_the_window() {
+        let units = |rows: usize, room: f32| (high(rows, room * UNIT) / UNIT * 10.0).round() / 10.0;
+        assert_eq!([units(0, 50.0), units(5, 50.0), units(30, 50.0), units(30, 10.0)], [0.0, 12.0, 37.0, 7.2]);
+    }
 
     /// Dragged, one goes where it is let go, but never before what it waits for, nor after what waits for it.
     #[test]

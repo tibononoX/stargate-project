@@ -4,8 +4,8 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { SHUT, answers, asks, beside, big, cut, doubtful, free, goes, knows, laptop, loses, named, pack, wasLost } from './laptop.mjs';
-import { begins, cleared, held, opens, over, take, tells } from './laptopThere.mjs';
+import { SHUT, answers, asks, beside, big, cut, doubtful, free, gaveBack, goes, hidden, knows, laptop, loses, named, pack, wasLost } from './laptop.mjs';
+import { begins, called, cleared, held, opens, over, take, tells } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { wanted } from './turnTests.mjs';
 
@@ -187,8 +187,28 @@ test('a job there is stopped once its own overview is closed, and put away as lo
   expect(existsSync(path.join(turns, 'a.ticket'))).toBe(true);
   utimesSync(open, new Date(Date.now() - 20_000), new Date(Date.now() - 20_000));
   expect(await over).toBe(SHUT);
-  expect(readdirSync(turns).sort()).toEqual(['done.jsonl', 'overview-open.json']);
+  expect(readdirSync(turns).sort()).toEqual(['desktop-called.json', 'done.jsonl', 'overview-open.json']);
   expect(JSON.parse(readFileSync(path.join(turns, 'done.jsonl'), 'utf8'))).toMatchObject({ id: 'a', code: 1, lost: true });
+}));
+
+test('a job given back is written down, and no more of it than who, what for and why', () => within((dir) => {
+  gaveBack(dir, { id: 'a', who: 'sea', purpose: 'The sea', kind: 'tests', root: 'r', asked: 1, started: 2, pid: 7 }, 'it was cut off');
+  expect(JSON.parse(readFileSync(path.join(dir, 'laptop-back.jsonl'), 'utf8'))).toEqual({ who: 'sea', purpose: 'The sea', kind: 'tests', root: 'r', asked: 1, started: 2, ended: expect.any(Number), away: true, why: 'it was cut off' });
+}));
+
+test('a long job of tests alone in a script of its own is told that it could go there', () => {
+  const me = { plan: ['build', 'test'], lasts: 6 * 60_000 };
+  const text = 'export A=1\ncargo test --profile live -p world --lib | tail -3\ncargo test -p desk --test sea';
+  const of = (more, t = text) => hidden({ ...me, ...more }, t, wanted(t));
+  expect(of({})).toBe(true);
+  expect(of({}, 'node scripts/rustTests.mjs world desk:sea; cp a b')).toBe(true);
+  // (Already so, a timing, a short one, one with pictures, a crate not tested there, nothing named.)
+  expect([of({ far: true }), of({ timing: true }), of({ lasts: 60_000 }), of({ plan: ['build', 'test', 'pictures'] }), of({}, 'cargo test -p overview'), of({}, 'npx vitest run')]).toEqual(Array(6).fill(false));
+});
+
+test('each call of the desktop says that it is there', () => within((base) => {
+  called(base, 5);
+  expect(readFileSync(path.join(base, 'turns', 'desktop-called.json'), 'utf8')).toBe('{"at":5}');
 }));
 
 test('why it was lost is read once', () => within((dir) => {

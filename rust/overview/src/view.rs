@@ -176,6 +176,8 @@ pub struct Row {
     pub heavy: bool,
     /// The owner's own game: the same.
     pub play: bool,
+    /// The laptop did it.
+    pub away: bool,
     pub good: bool,
     pub whole: String,
     /// A turn in line that the owner may put first, or has: its number, and whether they have.
@@ -666,7 +668,10 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     let plans = plans::all(&plans::Of { told: &r.told.plans, read: &r.trunk.plans, categories: &r.trunk.categories, hands: &r.trunk.hands }, r.told.pinned.as_deref(), |who| titled(r, who, now));
     let stems: Vec<&Stem> = tree.stems.iter().chain([&tree.trunk]).collect();
     let sessions = sessions::all(r, &next, &stems, &plans, clock, now);
-    let done = r.turns.done.iter().rev().take(40).map(|d| Row {
+    // (Those the laptop gave back among them, where they ended there: done here since, or in line again.)
+    let mut over: Vec<&turns::Done> = r.turns.done.iter().chain(&r.turns.back).collect();
+    over.sort_by_key(|d| d.ended);
+    let done = over.into_iter().rev().take(40).map(|d| Row {
         when: when(d.ended),
         job: Some(job(&d.ticket)),
         who: turned(r, &d.ticket.who),
@@ -674,9 +679,10 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         timing: d.ticket.timing,
         heavy: turns::heavy(&d.ticket),
         play: d.ticket.play,
-        end: format!("{}{}", if d.good { "" } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
+        away: d.ticket.away,
+        end: format!("{}{}", if d.good { "" } else if laptop::gave(d) { "given back, " } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
         good: d.good,
-        whole: format!("{}{}{}{}{}", about(&d.ticket), if d.ticket.away { "\n\nThe laptop did it." } else { "" }, weighs(turns::heavy(&d.ticket), "It was heavy: it built Rust"), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
+        whole: format!("{}{}{}{}{}", about(&d.ticket), laptop::did(d), weighs(turns::heavy(&d.ticket), "It was heavy: it built Rust"), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
         ..Row::default()
     });
     let game = |t: &&turns::Ticket| turns::plays(t) && !t.play;

@@ -120,6 +120,8 @@ pub struct Ticket {
     pub play: bool,
     /// On the laptop: no place here is taken by it, nothing of what it took tells of this computer.
     pub away: bool,
+    /// It may go there, once there is a place.
+    pub far: bool,
     /// It takes so much memory that nothing goes beside it there (`big` of scripts/laptop.mjs).
     pub big: bool,
 }
@@ -267,6 +269,8 @@ pub struct Turns {
     pub pace: Option<Pace>,
     /// The last of them, from the oldest.
     pub done: Vec<Done>,
+    /// The jobs the laptop gave back, done here after.
+    pub back: Vec<Done>,
     /// All those of a month, from the oldest.
     pub past: Arc<Vec<Past>>,
     /// The jobs of a month found not to compile while they waited (scripts/turnCheck.mjs): when, whose.
@@ -277,7 +281,7 @@ pub struct Turns {
     pub notes: Vec<Note>,
 }
 
-fn ticket(v: &Value) -> Ticket {
+pub(super) fn ticket(v: &Value) -> Ticket {
     Ticket {
         id: text(v, "id"),
         who: text(v, "who"),
@@ -301,6 +305,7 @@ fn ticket(v: &Value) -> Ticket {
         kept: v.get("kept").is_some(),
         play: yes(v, "play"),
         away: yes(v, "away"),
+        far: yes(v, "far"),
         big: yes(v, "big"),
     }
 }
@@ -780,6 +785,7 @@ impl Reading {
             favour,
             pace,
             done: self.done.clone(),
+            back: super::laptop::back(dir),
             past: self.past.clone(),
             caught: self.caught.clone(),
             names: self.names.clone(),
