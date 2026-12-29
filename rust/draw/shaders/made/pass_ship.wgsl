@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls/ship, made/flora, made/globe, metal, ship, teltak_lit
+//! uses: falls/ship, made/flora, made/globe, metal, ship, ship_worn, teltak_lit
 
 var<private> v_at: vec3f;
 
@@ -60,6 +60,10 @@ fn main_() {
   if (mat == 0 || mat == 2 || mat == 11 || (mat >= 13 && mat <= 16)) {
     wearsHull_();
   }
+  // (What it bears of the places it stood in, on its outside: ship_worn.wgsl.)
+  if (mat <= 2 || mat == 8 || (mat >= 13 && mat <= 16)) {
+    wearsShip_(pixel());
+  }
   if (mat == 20) {
     col *= 0.8 + 0.3 * fbm_ship(v_at.xz * 1.4);
     col = mix(col, vec3f(0.5, 0.42, 0.28), smoothstep(0.62, 0.75, fbm_ship(v_at.xz * 0.6 + 4.0)) * 0.5);
@@ -93,7 +97,7 @@ fn main_() {
     let open: f32 = smoothstep(0.02, 0.3, shp.u_turn.w);
     var t1_: vec3f;
     if (open < 1.0) {
-      t1_ = paint_ship(worn_ship(edged(col)), n, 1.0);
+      t1_ = paintWorn_(worn_ship(col), worn_ship(edged(col)), n, 1.0);
     } else {
       t1_ = vec3f(0.0);
     }
@@ -164,14 +168,17 @@ fn main_() {
     if (side_ship > 0.5) {
       t3_ = paint_ship(mix(gold, worn_ship(gold), 0.5) * 0.5, select(n, wall, length(g) > 1e-3), 1.0);
     } else {
-      t3_ = paint_ship(worn_ship(col), n, 1.0);
+      t3_ = paintWorn_(worn_ship(col), worn_ship(col), n, 1.0);
     }
     let under: vec3f = t3_;
     o = vec4f(mix(under, paint_ship(mix(gold, worn_ship(gold), 0.5), n, 1.0), top), 1.0);
     return;
   }
+  let was_: vec3f = col;
+  var shut_: f32 = 1.0;
   if (mat != 1) {
     col = edged(col);
+    shut_ = min(dot(col, vec3f(1.0)) / max(dot(was_, vec3f(1.0)), 0.01), 1.0);
   }
   let coated: bool = mat == 0 || mat == 2 || mat == 14 || mat == 15 || mat == 16;
   if (coated) {
@@ -194,7 +201,7 @@ fn main_() {
   } else if (coated) {
     n = hammered(n, 3.0, 0.3);
   }
-  o = vec4f(paint_ship(col, n, select(0.3, 1.0, coated)), 1.0);
+  o = vec4f(paintWorn_(col / max(shut_, 0.05), col, n, select(0.3, 1.0, coated)), 1.0);
 }
 
 var<private> o: vec4f;

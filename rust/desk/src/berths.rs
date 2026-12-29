@@ -43,6 +43,8 @@ pub struct Berths {
     /// What of them is near him, on the chart: filled anew each beat in the room it has.
     solids: Vec<Solid>,
     blocks: Vec<Solid>,
+    /// The ground under each, for what it lays on them.
+    pub(crate) wearing: crate::ships_worn::Wearing,
 }
 impl Berths {
     /// None of them there: each by its gate's again from the next beat on, as they are first parked.
@@ -53,7 +55,7 @@ impl Berths {
 }
 impl From<&Pool> for Berths {
     fn from(pool: &Pool) -> Berths {
-        Berths { ready: ALL.map(|c| Readied::of(pool, c)).into(), all: Vec::with_capacity(ALL.len()), on: None, solids: Vec::new(), blocks: Vec::new() }
+        Berths { ready: ALL.map(|c| Readied::of(pool, c)).into(), all: Vec::with_capacity(ALL.len()), on: None, solids: Vec::new(), blocks: Vec::new(), wearing: Default::default() }
     }
 }
 /// The ships that stand by as who walks near them meets them: what he stands on and bumps into, and what stops a camera behind him.
@@ -179,6 +181,7 @@ impl Flown {
                 b.pilot.beat(&mut self.over, (squares, self.forest.crests()), (sim::ship::Ask::default(), 0.0), still, s);
             }
         }
+        self.ships_wear(s);
         // (Where the Tel'tak lies, for the grass under it.)
         self.over.under.landed = self.vessel(Craft::Teltak).map(|v| v.0.flying.ship).filter(|b| b.touching).map(|b| {
             let p = parked_of(&b).at;

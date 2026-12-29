@@ -31,6 +31,10 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     f.settled(&card, &pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
     assert_eq!(ids(&f), ["3000-jumper-1", "3000-teltak-1"]);
+    // (It has stood in sand for long: what it bears crosses with it.)
+    let (flown, sand) = (ShipId::own(3000, Craft::Jumper), world::moment::ship_worn::SHOWN[1].1);
+    assert!(f.fleet.worn(flown).is_some_and(|b| b.lain != sand), "what its own place lays on it");
+    f.fleet.wears(flown, desk::ships_worn::Bears { lain: sand, seen: desk::clocked::now_ms() });
     f.sit();
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&Asked { does: ENGINE, ..sat });
@@ -86,6 +90,10 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     want.sort();
     assert_eq!(ids(&f), want);
     assert_eq!(f.ship.as_ref().unwrap().id, ShipId::own(3000, Craft::Jumper), "the one flown is the one at hand");
+    let bears = |id| f.fleet.worn(id).unwrap().lain;
+    let (its, theirs) = (bears(flown), bears(ShipId::own(there, Craft::Jumper)));
+    println!("the one flown bears {its:?}, the one there {theirs:?}");
+    assert!(its.dusty > 0.5 && its.dusty > theirs.dusty + 0.2, "sandy still, beside one that is not");
     let rest = f.ship.as_ref().unwrap().flying.ship.at;
     println!("it rests at {rest:?}");
     // (Out of its seat, its engine off: it stands there.)
