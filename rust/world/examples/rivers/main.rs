@@ -241,7 +241,8 @@ fn from_to(p: &Placed, seed: u32, from: &str, to: &str) -> Told<()> {
     };
     let (a, b) = (way(from)?, way(to)?);
     let mut w = Walker::of(p);
-    let Step::On(first) = w.across(a, unit(core::array::from_fn(|i| b[i] - a[i])), 60.0) else { return Err("no river there".into()) };
+    let u = unit(core::array::from_fn(|i| b[i] - a[i]));
+    let Some(first) = [60.0, 280.0].into_iter().find_map(|half| if let Step::On(first) = w.across(a, u, half) { Some(first) } else { None }) else { return Err("no river there".into()) };
     for o in w.walk(first, unit(core::array::from_fn(|i| b[i] - a[i]))).0 {
         println!(
             "{:7.0} m  {}  top {:8.2}  half {:5.1} kept, {:5.1} seen, of {:2}  {:6.0} m to go; {:7.0} m to its end, falls {:6.2} m a km, {:4.2} m a second, bends {:7.4}",
