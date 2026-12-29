@@ -468,7 +468,7 @@ impl State {
             self.own_marks(0);
         }
         if self.options() {
-            let row = |(k, o): (usize, &options::Choice)| Row { of: Of::Option(k), deep: 0, kind: Kind::Gear, name: words(o.name), fact: words(o.fact), at: [0.0; 3], radius: 0.0, wide: 0.0 };
+            let row = |(k, o): (usize, &options::Choice)| Row { of: Of::Option(k), deep: usize::from(k == options::DIMS), kind: Kind::Gear, name: words(o.name), fact: words(o.fact), at: [0.0; 3], radius: 0.0, wide: 0.0 };
             let first = [Some(options::SHIP), self.parts.then_some(options::SCREENS)];
             self.rows.extend(first.into_iter().flatten().chain(0..options::SCREENS).map(|k| row((k, &options::ALL[k]))));
         }

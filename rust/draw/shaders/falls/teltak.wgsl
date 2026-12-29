@@ -10,7 +10,7 @@ fn fallsTeltak_(at: vec3f, n: vec3f, hills: f32, lamp: ptr<function, vec3f>) -> 
   let room: RoomLit_ = roomLit_(p, its, its, 1.0, shp.u_power.yx);
   let golden: vec3f = golden_(p) * max(dot(its, normalize(GOLDEN_ - p)), 0.0);
   let console: vec3f = emberFalls_(p, its) + rose_(p, its) + orbFalls_(p, its) * hoodOpen_();
-  *lamp = (room.falls + room.round_ + podFalls_(p, its) * grouped_(3) + golden * grouped_(0) + console * grouped_(1)) * 318.3098861837907 * shp.u_cd;
+  *lamp = (room.falls + room.round_ + dimmed_(podFalls_(p, its)) * grouped_(3) + golden * grouped_(0) + console * grouped_(1)) * 318.3098861837907 * shp.u_cd;
   let by: f32 = shp.u_door * select(dayIn_(p, its, HATCH_), 0.0, p.z < HOLD_);
   let day: f32 = min(dayIn_(p, its, WINDOW_) + by, 1.0);
   let l: Falls_ = fallsShip_();

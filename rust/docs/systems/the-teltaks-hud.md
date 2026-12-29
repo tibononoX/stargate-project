@@ -11,12 +11,12 @@ What the Tel'tak's pilot sees of its flight: a sheet of light that stands in its
 - `desk/src/displays/plates.rs`: its colours, its plates, bevels and signs
 - `desk/src/displays/tablet.rs`, `desk/src/displays/tablet/band.rs`, `desk/src/displays/tablet/shown.rs`, `desk/src/displays/tablet/ahead.rs`: its screens and their places; the band of figures; their plates and the ring; the way ahead on the glass
 - `desk/src/displays/go/plated.rs`, `desk/src/displays/under/plated.rs`, `desk/src/displays/ship/plated.rs`: the three displays on its screens
-- `desk/src/hud_modes/tablet.rs`: all of it laid, mode by mode
+- `desk/src/hud_modes/tablet.rs`: all of it laid, mode by mode; `desk/src/hud_modes/flat.rs`: the ground under a hover, on its screen
 - `forms/src/teltak/lit.rs`: the ship in small, in light
 
 **Door**: `sim::craft::Hud` (`Rim`, `Tablet`), a ship's own (`Spec::hud`); `Displays::{tablet_begun, tablet_plates, tablet_floor, tablet_land, tablet_laid}`, `ByMode::lay_on_sheet`; `Light::{of, on, point, plane}`; `Hand::{plate, wine, gilt, roof, arrow}`; `tablet::ahead::{ahead, Way, FAR}`; [the ship's own screen](the-ships-own-screen.md) in place of its two (`deck::plated`); `teltak::lit::{lit, posed}`.
 
-Door sum: `c6cce12b`
+Door sum: `0d6cc3d3`
 
 ## In and out
 
@@ -28,7 +28,7 @@ In: what the jumper's HUD is told ([displays](the-jumpers-hud-displays.md), "In 
 **Three depths.** The sheet of light, 0.45 m before the eye (`light.rs`), on this side of all the cockpit is made of, its screens together or at the sides; the way ahead, some metres out along the ship's nose (`tablet/ahead.rs`, `FAR`), so that the post and the frames hide it as they would; names and orbits, where they are. What stands before a mark hides it, by the plane it is told to be in.
 **It stays in the ship**: laid in its own picture's points (`light::POINTS`), it is put on the window by the ship's place under the eye, so that one looks round it, or leans, and it stands still (the ground on its screen is not drawn once that is out of the view: `Sheet::sees`); its seat left with the engine on, it stays lit there ([the HUD](the-jumpers-hud.md), "Its seat left"). From outside it is flat on the window, without the way ahead, a third smaller and its plates fainter (`hud_outside::{SMALLER, FAINTER}`; the owner, 2026-12-28: "external HUD is too big and not discreet enough"), and no screen comes up there by itself.
 **Its plates** (`plates.rs`) are triangles of light that let little through (`Plate`), a lit edge above, a dark one below; the jumper's cyan and white said on it come out gold and ivory (`toned`), so that what the two share is drawn once.
-**Its screens** (`tablet.rs`): the band parts and one or two rise from it, in the middle or at the sides; in a hover and in orbit the ground's or the body's comes up by itself, low. One coming, going or growing takes from 0.2 to 0.35 s.
+**Its screens** (`tablet.rs`): the band parts and one or two rise from it, in the middle or at the sides; in a hover and in orbit the ground's or the body's comes up by itself, low. In a hover it is a flat map (`flat.rs`; the owner, 2026-12-29: the block "actually clips through the UI"): seen from straight above, the ship in its middle, its nose up, in bronze and dark red, too steep barred, laid between its screen's own corners so that it never leaves it (`it_never_leaves_its_screen`); beside it the same ground cut from tail to nose, the ship over it as high as it is. One coming, going or growing takes from 0.2 to 0.35 s.
 
 ## What is modular
 

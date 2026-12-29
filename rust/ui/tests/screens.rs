@@ -20,6 +20,7 @@ fn settings_are_written_and_read_again() {
     (s.game.units, s.game.person) = (Units::Feet, Person::Woman);
     s.graphics.at(Level::Low);
     s.sound.kinds[2] = 0.25;
+    s.book.tried = true;
     let mut c = s.controls.controls();
     controls::set(&mut c, Slot::Foot(0), Some(Bound::Press(Press::Key(Key::of("ArrowUp")))));
     controls::set(&mut c, Slot::Button { button: 0, index: 2 }, Some(Bound::Press(Press::Button(Some("Its stick".into()), 7))));
