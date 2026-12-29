@@ -12,7 +12,7 @@ Thinking ahead of scanning and exploring, which are not built: five steps of kno
 | 1 | **From afar**: being in its system, or a telescope | That it is there; its orbit, its year, its size and kind, its moons; its colour as a dot |
 | 2 | **From orbit**, or a pass within some 10 of its radii [G] | Its face as seen, clouds and all; its day, its mass and pull; its air and the warmth at its top; where it is day |
 | 3 | **A scan from space** | Its layers, each by what reads it: relief, geology, warmth, water, covers and life; its sights, listed; where its gate stands; what would harm one there; level ground |
-| 4 | **On foot** | What a scan cannot read: its plants and stones by name ([the backlog](../../backlog/03-the-3d-game.md), "Scanning what lives"), what lies under its woods, its caves, the small |
+| 4 | **On foot**, scanning things one by one | What a scan from space cannot read: its plants and trees, each by name ([part 11](11-the-catalogue.md)), its stones, what lies under its woods, its caves, the small |
 
 ## A planet fully scanned from space tells
 
@@ -37,7 +37,7 @@ Other games stop short of this: one lists a world's sites once probed [S: Elite]
 - A scanner, a telescope, a visit: each only sets bits. The map does not change.
 - A switch for the developers: all known, or as the player has it.
 
-**Whether anything is hidden before it is scanned is the owner's choice** ([choice 2](10-choices-and-sources.md)). My advice: nothing hidden now; the door built now; and when scanning is built, hide a world's **layers and sights** only, never its body, its orbit or its card's first figures. Hiding is only worth having once learning is a game; before that it takes from the player and gives nothing back.
+**Nothing is hidden for now, and the groundwork is done** (the owner, 2026-12-29: "hide nothing for now, but do the groundwork"): the door is MP12's. When scanning is built, my advice is to hide a world's **layers and sights** only, never its body, its orbit or its card's first figures; asked again then.
 
 ## More ideas
 

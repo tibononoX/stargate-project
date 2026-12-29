@@ -37,7 +37,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **Day and night at their real length**: a day on Earth takes a day, every world its own length, the same moment for all
 - **A sky coloured by its air and its star**: by day and at dusk, each world's own
-- **Every kind of sun, from afar and close**: where it really is, its true colour, spots, flares, a corona at an eclipse; near it in space its ground churns, down to its last metres, and its glow fills the cabin, small loops rain fire, small eruptions flare, arches and fans of threads stand over its restless regions, all at the real Sun's pace, storms throw gas; a black hole bends what lies behind it, a pulsar sweeps two beams, a magnetar wears its field; a ship is lit in the star's own colour
+- **Every kind of sun, from afar and close**: where it really is, its true colour, spots, flares, a corona at an eclipse; near it in space its ground churns, down to its last metres, and its glow fills the cabin, small loops rain fire, small eruptions flare, arches and fans of threads stand over its restless regions, all sped up till one sees it move, storms throw gas; a black hole bends what lies behind it, pulsars and magnetars hurl matter out in two sweeping jets; a ship is lit in the star's own colour
 - **Every planet and moon can be landed on**: whole star systems, each a world one can fly to, where it really is at that moment, with its phases and eclipses
 - **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; northern lights on the worlds that have them
 - **Shadows from trees, hills and mountains**: cast on the land, from the ground up to orbit
@@ -51,13 +51,13 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 5. The gate and its travellers
 
-- **Gates before a sight, worn by the world**: most look on mountains, a volcano, a lake or a great drop as one steps out, or stand in a valley, a jungle or a glade; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear. The ships that stand there too, each its own: flown elsewhere, one keeps its sand or its moss up to an hour while the new place lays its own on it
-- **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock
+- **Gates before a sight, worn by the world**: most look on mountains, a volcano, a lake or a great drop as one steps out, or stand in a valley, a jungle or a glade; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear. The ships that stand there too, each its own: flown elsewhere, one keeps its sand or its moss for hours, on its windshield too, while the new place lays its own on it
+- **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock; an address set, the compass tells where the gate is and how far
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **A place behind the water**: bright and pale, where one may look round and step back out as long as one's body is not all through; a little further in, the wormhole draws one out into lines. One walks out of the water on the other side, one's outline closing in it
 - **P3W-451, the world one is stranded on**: its gate shuts at once behind whoever comes; dialled again, it opens for a fifth of a second and leads nowhere. On the star map, its sun's gas streams into the black hole beside it
 - **Walk, run and jump, in both views**: through one's own eyes, one's own body seen as one looks down, or from behind; one tires and breathes, steps aside and back, feet on the ground as it is; one plays a man or a woman
-- **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered
+- **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered; P marks the place under the pointer as your own, with a name and an icon, as many as you like, kept
 - To come: other players (Playing together)
 
 ## 6. Spaceships

@@ -18,7 +18,9 @@ timelapse tho, 1 month of sun condensed in 44 minutes, you'll make our suns real
 
 Finer than either shows, by the same Solar Orbiter from nearer: "campfires", 400 to 4,000 km long, each lit for 10 to 200 seconds. They are what is seen to live in real time.
 
-## Real time
+## Real time, till 2026-12-29
+
+**No longer so**: the owner wants them sped up, to be seen to move: [the other stars, step 3](09-the-other-stars.md). What follows is what it was, and why it looked still.
 
 A second of play is a second of the star's: its boiling, its small eruptions, its arches, its rains. Its life went 60 times as fast till now, as the worlds' days do.
 - **What is small goes fast, as in truth**: a cell of the Sun's 1,000 km wide lives eight minutes; one smaller lives less, by the power two thirds of its width: 100 km, under two minutes; 1 km, five seconds. So from far a star hardly stirs, and it is the more alive the lower one flies.
