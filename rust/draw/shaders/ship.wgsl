@@ -10,6 +10,9 @@ fn dimmed_(c: vec3f) -> vec3f {
   let white = smoothstep(0.42, 0.60, min(c.x, min(c.y, c.z)) / max(max(c.x, max(c.y, c.z)), 1e-6));
   return c * (1.0 - white * shp.u_groups[1].w);
 }
+// The same of a face or a strip that glows itself, looked right into: many times as bright as what it lights. What is white of it as good as out; what is coloured down with it to a third, or the eye,
+// opened by the dark round it, has a red strip pink.
+fn glowsLow_(c: vec3f) -> vec3f { return dimmed_(dimmed_(c)) * (1.0 - 0.7 * shp.u_groups[1].w); }
 struct ShipCorner {
   @location(0) a_at: vec3f,
   @location(1) a_normal: vec3f,

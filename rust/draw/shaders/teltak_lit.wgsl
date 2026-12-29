@@ -122,7 +122,7 @@ fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -
     let off: vec2f = 2.0 * v_local_ship.xy / size - 1.0;
     // (But the cold strip over its front console's works: a glare from end to end.)
     let glow: f32 = select(select(1.0, 1.35 - 0.55 * dot(off, off), size.x < 900.0), 5.0, col.z > col.x);
-    return seen__ship(reflects(col) * 0.15 * open__ship(n) + dimmed_(reflects(col)) * (6500.0 * glow * min(power, 2.0) * shp.u_cd), 1.0);
+    return seen__ship(reflects(col) * 0.15 * open__ship(n) + glowsLow_(reflects(col)) * (6500.0 * glow * min(power, 2.0) * shp.u_cd), 1.0);
   }
   if (mat == 37) {
     return embers_(col);

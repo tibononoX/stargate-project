@@ -289,7 +289,9 @@ fn lampAt_(k: i32, far: f32, power: vec2f) -> vec3f {
   // (Amber all, but the pods' own, a pale one: the owner, 2026-12-28, "dimmer, ambient and warm".)
   // (And the strip over its console's works, cold: the owner's recording of that day.)
   let tint: vec3f = select(select(select(vec3f(1.0, 0.70, 0.43), vec3f(1.0, 0.57, 0.30), k == 10), vec3f(0.74, 0.82, 1.0), k == 8), vec3f(0.66, 0.86, 1.08), k == 12);
-  return dimmed_(tint) * grouped_(groupOf_(k)) * LAMPS_[k].w / (select(select(0.5, 0.012, k == 12), 0.05, k > 1 && k < 6) + far);
+  // (That strip's works stand right by it: down twice.)
+  let left: vec3f = select(dimmed_(tint), dimmed_(dimmed_(tint)), k == 12);
+  return left * grouped_(groupOf_(k)) * LAMPS_[k].w / (select(select(0.5, 0.012, k == 12), 0.05, k > 1 && k < 6) + far);
 }
 // The way most of their light comes from at a place.
 fn lampMost_(p: vec3f) -> vec3f {
