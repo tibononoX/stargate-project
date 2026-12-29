@@ -65,6 +65,8 @@ fn main() -> Result<(), Box<dyn Error>> {
                 ground.beds(p, &[way(z)], &mut out);
                 out[0]
             };
+            let here = ground.here(p, way(0.0));
+            println!("      {:?}, summer {:.1}, half its swing {:.1}, north {:.2}", here.cover, here.summer, here.half, here.north);
             let aim = if f.tube.mouth == Mouth::Hillside { f.high + 0.5 * f.tube.high } else { bed(6.0) - 1.0 };
             for (z, up) in [(-14.0, 3.0), (-5.0, 1.8), (-9.0, 14.0)] {
                 let [lat, lon] = place(z);

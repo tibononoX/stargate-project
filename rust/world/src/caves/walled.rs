@@ -2,7 +2,9 @@
 //! sees through what is open of it; and that opening as one flat oval, through which the sun comes in.
 use base::sums::{atan2, cos, length, sin, sqrt};
 use core::f64::consts::PI;
+use base::stream::Stream;
 use forms::caves::mesh::{Corner, Mesh};
+use forms::caves::sheets::Block;
 use forms::rocks::families::Family;
 use forms::rocks::kinds::{Place, Stone, Way};
 use forms::rocks::whole::{CORNER, Form, form_of};
@@ -25,6 +27,9 @@ const PAST: f64 = 0.08;
 /// So many shapes of blocks; one is that much wider than its floor hides of it.
 const SHAPES: usize = 4;
 const SUNK: f64 = 0.1;
+/// How many of its rings have a loose rock beside them, each side; their own draws.
+const BESIDE: f64 = 0.22;
+const LOOSE: u32 = 2702;
 
 /// A cave's walls: its mesh; at each corner, how much of the sky it sees (0 to 1), and how much land lies over it, m (less than 0: it stands out of the land).
 #[derive(Clone, Debug, PartialEq)]
@@ -94,7 +99,8 @@ impl Site {
         let over: Vec<f32> = land.iter().zip(&mesh.corners).map(|(l, c)| (l - self.high) as f32 - c.at[1]).collect();
         let pieces = opened(&mesh, &over);
         let sky = self.seen(&mesh, &pieces);
-        let blocks = self.blocks(&mesh, &sky, rubble);
+        let land = |at: [f64; 2]| ground.bed(p, self.chart.way(at, radius)) - self.high;
+        let blocks = self.blocks(&mesh, (&sky, &over), rubble, land);
         Some(Walled { blocks, opening: Opening::of(&pieces), lid: lid(&mesh, &over), mesh, sky, over })
     }
     /// How much of the sky each corner sees: of each piece of the opening, as much as it fills of what the corner looks at; then what the walls round it give back.
@@ -127,41 +133,44 @@ impl Site {
         }).collect();
         sky.iter().enumerate().map(|(n, s)| (s + given[(n / mesh.ring).min(many - 1)]).min(1.0) as f32).collect()
     }
-    /// Its blocks, each a fallen rock of its lava, sunk a little in its floor, as light as the floor there.
-    fn blocks(&self, mesh: &Mesh, sky: &[f32], Rubble(forms): &mut Rubble) -> (Vec<(Corner, f32)>, Vec<[u32; 3]>) {
+    /// Its blocks, each a fallen rock of its lava, sunk a little in its floor, as light as the floor there; and those left round its mouth, on the land.
+    fn blocks(&self, mesh: &Mesh, (sky, over): (&[f32], &[f32]), Rubble(forms): &mut Rubble, land: impl Fn([f64; 2]) -> f64) -> (Vec<(Corner, f32)>, Vec<[u32; 3]>) {
         if forms.is_empty() {
             let kind = Stone::of(1, (Family::Volcanic, Way::Fallen), &Place { mean: 8.0, half: 8.0, wets: 0.3, share: 0.2 }, (true, false));
             forms.extend((0..SHAPES).map(|n| form_of(&kind, n)));
         }
-        let (mut corners, mut faces) = (Vec::new(), Vec::new());
+        let mut all = (Vec::new(), Vec::new());
         for (n, b) in self.tube.blocks.iter().enumerate() {
             let Some(h) = self.tube.at(b.at) else { continue };
-            let form = &forms[n % SHAPES];
-            let model = if b.wide > 0.6 { &form.middle } else { &form.rough };
             let [s, right] = self.tube.line.beside(b.at);
             let ring = mesh.rings.partition_point(|r| *r < s).min(mesh.rings.len() - 1);
-            let off = |k: &usize| { let c = mesh.corners[ring * mesh.ring + k].at; (self.tube.line.beside([c[0], c[2]].map(f64::from))[1] - right).abs() };
+            let off = |k: &usize| {
+                let c = mesh.corners[ring * mesh.ring + k].at;
+                (self.tube.line.beside([c[0], c[2]].map(f64::from))[1] - right).abs()
+            };
             let under = (0..=mesh.columns).min_by(|a, b| off(a).total_cmp(&off(b))).unwrap_or(0);
-            let light = sky[ring * mesh.ring + under];
-            let (sin, cos) = (sin(b.turned), cos(b.turned));
-            let turned = |v: &[f32]| [f64::from(v[0]) * cos - f64::from(v[2]) * sin, f64::from(v[1]), f64::from(v[0]) * sin + f64::from(v[2]) * cos];
-            let first = corners.len() as u32;
-            corners.extend(model.corners.chunks_exact(CORNER).map(|c| {
-                let (at, out) = (turned(&c[..3]), turned(&c[3..6]));
-                let at = [b.at[0] + at[0] * b.wide, h.floor + (at[1] - SUNK) * b.wide, b.at[1] + at[2] * b.wide];
-                // (Its sides see half as much, its hollows less.)
-                (Corner { at: at.map(|v| v as f32), out: out.map(|v| v as f32) }, light * c[7].min(1.0) * (0.6 + 0.4 * out[1] as f32).max(0.2))
-            }));
-            for t in model.triangles.chunks_exact(3) {
-                let t = [t[0], t[1], t[2]].map(|k| first + u32::from(k));
-                let [a, b, c] = t.map(|k| corners[k as usize].0);
-                let v = cross(less(b.at.map(f64::from), a.at.map(f64::from)), less(c.at.map(f64::from), a.at.map(f64::from)));
-                let out: V3 = core::array::from_fn(|k| f64::from(a.out[k] + b.out[k] + c.out[k]));
-                // (Turned as its walls are.)
-                faces.push(if dot(v, out) < 0.0 { [t[0], t[2], t[1]] } else { t });
+            laid(&forms[n % SHAPES], b, h.floor, sky[ring * mesh.ring + under], &mut all);
+        }
+        // (Beside its mouth, as far as it is open.)
+        let mut r = Stream::new(self.cell.i ^ (self.cell.j << 12), LOOSE);
+        for ring in 0..mesh.rings.len() {
+            if over[mesh.roof(ring, mesh.columns / 2)] > 0.0 || mesh.rings[ring] < 0.0 {
+                continue;
+            }
+            for [near, far] in [[0, mesh.columns], [mesh.columns, 0]] {
+                let [there, out, wide, turned] = core::array::from_fn(|_| r.share());
+                if there > BESIDE {
+                    continue;
+                }
+                let [a, b] = [near, far].map(|k| mesh.corners[ring * mesh.ring + k].at.map(f64::from));
+                let l = length([a[0] - b[0], a[2] - b[2]]).max(1e-6);
+                let wide = 0.12 + 0.6 * wide * wide * wide;
+                let off = 0.3 * wide + 1.2 * out * out;
+                let at = [a[0] + (a[0] - b[0]) / l * off, a[2] + (a[2] - b[2]) / l * off];
+                laid(&forms[(ring + near) % SHAPES], &Block { at, wide, turned: 2.0 * PI * turned }, land(at), 1.0, &mut all);
             }
         }
-        (corners, faces)
+        all
     }
     /// How freely its middle so far along looks at a place: 1 with half a metre to spare all the way, 0 through its rock.
     fn clear(&self, s: f64, to: V3) -> f64 {
@@ -178,6 +187,20 @@ impl Site {
         }).fold(1.0, f64::min);
         ((spare + 0.3) / 0.8).clamp(0.0, 1.0)
     }
+}
+/// A rock of a form laid at a height, as light as said: its corners, its triangles, added to those there are.
+fn laid(form: &Form, b: &Block, high: f64, light: f32, (corners, faces): &mut (Vec<(Corner, f32)>, Vec<[u32; 3]>)) {
+    let model = if b.wide > 0.6 { &form.middle } else { &form.rough };
+    let (sin, cos) = (sin(b.turned), cos(b.turned));
+    let turned = |v: &[f32]| [f64::from(v[0]) * cos - f64::from(v[2]) * sin, f64::from(v[1]), f64::from(v[0]) * sin + f64::from(v[2]) * cos];
+    let first = corners.len() as u32;
+    corners.extend(model.corners.chunks_exact(CORNER).map(|c| {
+        let (at, out) = (turned(&c[..3]), turned(&c[3..6]));
+        let at = [b.at[0] + at[0] * b.wide, high + (at[1] - SUNK) * b.wide, b.at[1] + at[2] * b.wide];
+        // (Its sides see half as much, its hollows less.)
+        (Corner { at: at.map(|v| v as f32), out: out.map(|v| v as f32) }, light * c[7].min(1.0) * (0.6 + 0.4 * out[1] as f32).max(0.2))
+    }));
+    faces.extend(model.triangles.chunks_exact(3).map(|t| [t[0], t[1], t[2]].map(|k| first + u32::from(k))));
 }
 /// The land over a corner of its floor.
 fn land(mesh: &Mesh, over: &[f32], r: usize, k: usize) -> V3 {

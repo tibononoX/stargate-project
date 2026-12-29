@@ -1,5 +1,7 @@
 //! The caves near the eye (docs/rust-plan/27-caves.md, C3): each square of ground round it asked of the jobs for its cave, one at a time, the nearest first; its walls
 //! kept on the card, and the few nearest told to it each beat, where they lie on the chart now and what they are painted as.
+pub(crate) mod met;
+
 use std::sync::Arc;
 
 use base::jobs::{At, Hand, Need, Pool, Wanted};
@@ -159,6 +161,13 @@ impl Caved {
                 scene.cave_walls(k, Some(c.walls.clone()));
             }
         }
+    }
+    /// Those drawn now as they lie on a chart, for whoever walks.
+    pub(crate) fn laid_near<'a>(&'a self, chart: &'a Chart, radius: f64) -> impl Iterator<Item = (Arc<Site>, [V; 2], V)> + 'a {
+        self.near().into_iter().flatten().map(move |c| {
+            let (ways, at) = c.laid(chart, radius);
+            (c.site.clone(), ways, at)
+        })
     }
     /// Those drawn now, each at the card's number.
     pub(crate) fn near(&self) -> [Option<&Cave>; MOST] {

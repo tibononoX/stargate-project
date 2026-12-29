@@ -1,0 +1,226 @@
+//! Walking in a cave (docs/rust-plan/27-caves.md, C6): the caves near as they lie on the chart, what the ground is for one in them, the walls and the roof they bump into,
+//! and how far one sees past them.
+use std::sync::Arc;
+
+use base::sums::length;
+use sim::foot::Solid;
+use world::caves::Site;
+
+type V = [f64; 3];
+
+/// The walls are met as squares so wide, m, those within so much of them; gathered again once they have gone a square.
+const SQUARE: f64 = 0.25;
+const ROUND: i64 = 6;
+/// Under less room than this one cannot stoop: it is wall. A floor so much higher at once is one as well.
+const NO_ROOM: f64 = 1.0;
+const STEP: f64 = 0.6;
+/// A block from so wide on stops them; it is met so wide and stands so high, of its width.
+const STOPS: f64 = 0.55;
+const ACROSS: f64 = 0.4;
+const HIGH: f64 = 0.6;
+/// A view behind them goes on in steps so long, and keeps so far from the rock, m.
+const LOOKS: f64 = 0.3;
+const OFF: f64 = 0.15;
+
+/// A cave on the chart: its own ways there (its x, its z), and where its mouth's floor is.
+struct Hollow {
+    site: Arc<Site>,
+    right: V,
+    back: V,
+    at: V,
+}
+impl Hollow {
+    /// How high its floor and its roof are over a place of the chart, if there is room there.
+    fn sheets(&self, [x, z]: [f64; 2]) -> Option<[f64; 2]> {
+        let (a, b) = (x - self.at[0], z - self.at[2]);
+        let tube = &self.site.tube;
+        if length([a, b]) > tube.line.long() + 2.0 * tube.half {
+            return None;
+        }
+        let h = tube.at([a * self.right[0] + b * self.right[2], a * self.back[0] + b * self.back[2]])?;
+        Some([h.floor + self.at[1], h.roof + self.at[1]])
+    }
+}
+
+/// Those near, and what one in them meets.
+#[derive(Default)]
+pub(crate) struct Hollows {
+    all: Vec<Hollow>,
+    /// Whether whoever walks is in one, under its roof or by its mouth.
+    within: bool,
+    walls: Vec<Solid>,
+    gathered: Option<[i64; 3]>,
+}
+impl Hollows {
+    /// The caves near as they lie on the chart now.
+    pub(crate) fn lay(&mut self, near: impl Iterator<Item = (Arc<Site>, [V; 2], V)>) {
+        let was = self.all.first().map(|h| (h.at, h.right));
+        self.all.clear();
+        self.all.extend(near.map(|(site, [right, back], at)| Hollow { site, right, back, at }));
+        if self.all.first().map(|h| (h.at, h.right)) != was {
+            self.gathered = None;
+        }
+    }
+    fn sheets(&self, p: [f64; 2]) -> Option<[f64; 2]> {
+        self.all.iter().find_map(|h| h.sheets(p))
+    }
+    /// Whoever walks stands there, the land over them so high: in a cave or not.
+    pub(crate) fn enters(&mut self, p: [f64; 2], y: f64, land: f64) {
+        self.within = self.sheets(p).is_some_and(|[floor, roof]| land >= floor - 0.1 && y < roof && y > floor - 1.0 && (land < roof || y < land - 0.3));
+    }
+    /// The ground for one whose feet are at `y`, where the land is so high.
+    pub(crate) fn land(&self, p: [f64; 2], y: f64, land: f64) -> f64 {
+        if self.all.is_empty() {
+            return land;
+        }
+        match self.sheets(p) {
+            // (Open to the sky; or under its roof, one who is under it.)
+            Some([floor, roof]) if land > floor && (land < roof || y < roof) => floor,
+            Some(_) => land,
+            // (In its wall: no ground to be lifted onto.)
+            None if self.within && land > y + NO_ROOM => y,
+            None => land,
+        }
+    }
+    /// What stops them, as it was gathered.
+    pub(crate) fn walls(&self) -> &[Solid] {
+        &self.walls
+    }
+    /// The walls, the roof and the blocks round one who is in one.
+    pub(crate) fn gathers(&mut self, [x, z]: [f64; 2], y: f64, land: &dyn Fn(f64, f64) -> f64) {
+        if !self.within {
+            self.gathered = None;
+            self.walls.clear();
+            return;
+        }
+        let here = [x / SQUARE, z / SQUARE, y / SQUARE].map(|v| v.floor() as i64);
+        if self.gathered != Some(here) {
+            self.gathered = Some(here);
+            let mut walls = std::mem::take(&mut self.walls);
+            walls.clear();
+            for i in here[0] - ROUND..=here[0] + ROUND {
+                for j in here[1] - ROUND..=here[1] + ROUND {
+                    let [a, b] = [i, j].map(|k| k as f64 * SQUARE);
+                    let p = [a + SQUARE / 2.0, b + SQUARE / 2.0];
+                    let over = land(p[0], p[1]);
+                    let whole = |top: f64| Solid::boxed([a, a + SQUARE], [b, b + SQUARE], top);
+                    match self.sheets(p) {
+                        None => walls.push(whole(over)),
+                        Some([floor, roof]) if over > roof && roof - floor < NO_ROOM => walls.push(whole(over)),
+                        Some([floor, _]) if floor > y + STEP => walls.push(whole(floor)),
+                        Some([_, roof]) if over > roof => walls.push(Solid { low: Some(roof), ..whole(over) }),
+                        Some(_) => {}
+                    }
+                }
+            }
+            for h in &self.all {
+                for b in h.site.tube.blocks.iter().filter(|b| b.wide > STOPS) {
+                    let at = [0, 2].map(|k| h.at[k] + h.right[k] * b.at[0] + h.back[k] * b.at[1]);
+                    if length([at[0] - x, at[1] - z]) < 3.0
+                        && let Some([floor, _]) = h.sheets(at)
+                    {
+                        let wide = ACROSS * b.wide;
+                        walls.push(Solid::boxed([at[0] - wide, at[0] + wide], [at[1] - wide, at[1] + wide], floor + HIGH * b.wide));
+                    }
+                }
+            }
+            self.walls = walls;
+        }
+    }
+    /// How far one sees behind them, `far` m at the most, before rock.
+    pub(crate) fn room(&self, from: V, way: V, far: f64, land: &dyn Fn(f64, f64) -> f64) -> f64 {
+        if !self.within {
+            return far;
+        }
+        let clear = |t: f64| {
+            let [x, y, z]: V = core::array::from_fn(|k| from[k] + way[k] * t);
+            let over = land(x, z);
+            match self.sheets([x, z]) {
+                Some([floor, roof]) if over > floor => y > floor + OFF && (over < roof || y < roof - OFF || y > over + OFF),
+                _ => y > over + OFF,
+            }
+        };
+        let mut t = LOOKS;
+        while t < far {
+            if !clear(t) {
+                return (t - LOOKS).max(0.05);
+            }
+            t += LOOKS;
+        }
+        far
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use base::stream::Stream;
+    use forms::caves::tube::{Mouth, Tube};
+    use sim::foot::{Ground, Input, Mover, Pace, STILL, moved};
+    use world::caves::Cell;
+    use world::moment::Chart;
+
+    /// One who walks about a cave at random, runs and jumps, never goes through its walls or its floor, and never stands on the land over it but by its mouth;
+    /// one who follows its middle comes to its end, and out again.
+    #[test]
+    fn one_walks_in_it_and_never_through_it() {
+        let mut ends = 0;
+        for seed in 0..24 {
+            let deep = 1.3 * Tube::high_of(seed, 9.81) + 2.0 + f64::from(seed % 5);
+            let tube = Tube::new(seed, 9.81, Mouth::Fallen { deep });
+            let long = tube.line.long();
+            let line = tube.line.clone();
+            let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, tube });
+            let mut hollows = Hollows::default();
+            hollows.lay(std::iter::once((site.clone(), [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3])));
+            // (The land level over it.)
+            let land = |_: f64, _: f64| deep;
+            let mut random = Stream::new(seed, 5);
+            let mut goes = |m: &Mover, input: &Input| {
+                hollows.enters([m.x, m.z], m.y, deep);
+                hollows.gathers([m.x, m.z], m.y, &land);
+                let earth = |x: f64, z: f64| hollows.land([x, z], m.y, deep);
+                let m = moved(m, input, &Ground { earth: &earth, solids: &[], blocks: hollows.walls() }, 1.0 / 30.0, 1.0);
+                if let Some(h) = site.tube.at([m.x, m.z]) {
+                    let on_top = m.y > deep - 0.05;
+                    assert!(on_top || m.y > h.floor - 0.1, "{seed}: under its floor at {:?}", [m.x, m.y, m.z]);
+                    assert!(on_top && deep > h.floor || deep < h.roof || m.y + 0.9 < h.roof, "{seed}: in its roof at {:?} {h:?}", [m.x, m.y, m.z]);
+                } else {
+                    assert!((m.y - deep).abs() < 0.3 || m.y > deep, "{seed}: in its wall at {:?}", [m.x, m.y, m.z]);
+                }
+                m
+            };
+            // (In to its end, and out.)
+            let mut m = Mover::standing([0.0, deep, -2.0], 0.0);
+            let (mut s, mut back, mut beats) = (0.0, false, 0);
+            while beats < 30 * 240 && !(back && s < 0.5) {
+                beats += 1;
+                let [on, aside] = line.beside([m.x, m.z]);
+                if !back && (on > long - 5.0 * site.tube.half.min(6.0) || on > long - 12.0) {
+                    back = true;
+                }
+                s = on;
+                let to = line.place([on + if back { -1.5 } else { 1.5 }, aside * 0.5]);
+                let l = length([to[0] - m.x, to[1] - m.z]).max(1e-6);
+                m = goes(&m, &Input { x: (to[0] - m.x) / l, z: (to[1] - m.z) / l, pace: Pace::Run, ..STILL });
+            }
+            assert!(back, "{seed}: stopped {s:.1} m in of {long:.0}, at {:?}, {:?}", [m.x, m.y, m.z], site.tube.at([m.x, m.z]));
+            assert!(s < 0.5 && m.y > deep - 1.0, "{seed}: not out again, {s:.1} m in, {:.1} under the land", deep - m.y);
+            ends += 1;
+            // (About it, from some places in it.)
+            for _ in 0..6 {
+                let at = line.place([random.between(3.0, long - 12.0), 0.0]);
+                let Some(h) = site.tube.at(at) else { continue };
+                let mut m = Mover::standing([at[0], h.floor, at[1]], 0.0);
+                let mut way = 0.0;
+                for k in 0..30 * 20 {
+                    if k % 25 == 0 {
+                        way = random.between(0.0, std::f64::consts::TAU);
+                    }
+                    m = goes(&m, &Input { x: way.sin(), z: way.cos(), pace: [Pace::Walk, Pace::Run, Pace::Sprint][k / 200], jump: k % 40 < 3, ..STILL });
+                }
+            }
+        }
+        assert!(ends == 24);
+    }
+}

@@ -18,6 +18,8 @@ const ENDS: f64 = 1.2;
 /// The steepest a heap of fallen rock lies, and the ramp of one that reaches the open land: one walks up both. Rise over run.
 const HEAP: f64 = 0.3;
 const RAMP: f64 = 0.32;
+/// How far over the land its floor's sheet has risen past its mouth, m.
+const LIP: f64 = 0.8;
 /// The room there is in its low place, m, where it has one; one tube in so many has.
 const LOW: [f64; 2] = [1.3, 1.6];
 const LOW_IN: f64 = 0.2;
@@ -158,7 +160,8 @@ impl Tube {
         if out >= 1.0 || s < -self.half {
             return None;
         }
-        let ground = self.level(s) + self.heaped(s, t);
+        // (Before its mouth its floor comes up out of the land, so that none of its edge is seen.)
+        let ground = self.level(s) + self.heaped(s, t) + LIP * smooth(0.0, 0.8, -s / self.half);
         // (Ropes of old lava across its floor, a few centimetres; its roof's drips.)
         let floor = ground + 0.025 * over([s / 0.9, right / 2.2], self.own ^ 2) + 0.06 * over([s / 5.0, right / 4.0], self.own ^ 3);
         let floor = self.ledges.iter().fold(floor, |floor, l| {
@@ -179,7 +182,7 @@ impl Tube {
         // (Its edge lies where one still walks in under it upright, and is ragged.)
         let edge = (self.high * 0.88 - 2.35).max(0.15) * (0.8 + 0.2 * over([s / 2.0, right / 2.0], self.own ^ 9));
         let gone = smooth(edge * 0.8, edge, climbs);
-        let (floor, roof) = (floor.max(floor * (1.0 - climbs / deep) + climbs), roof + gone * (deep + 2.0));
+        let (floor, roof) = (floor * (1.0 - climbs / deep) + climbs + LIP * climbs / deep * smooth(0.0, 0.8, -s / self.half), roof + gone * (deep + 2.0));
         (roof > floor).then_some(Sheets { floor, roof })
     }
     /// Its blocks: heaped where its roof fell, a few elsewhere, the way through its middle left open.

@@ -263,6 +263,7 @@ impl Flown {
         self.walking.motion = self.motion;
         self.walking.map_open(a.map);
         self.walking.soft = self.controls.looks.soft;
+        self.walking.hollows.lay(self.caved.laid_near(&self.over.under.chart, self.over.radius()));
         self.at = self.walking.step((&place, squares, &mut self.over.under), (forest, (ship, moored), gate), &self.at, &asked, BEAT);
         for print in std::mem::take(&mut self.walking.prints).into_iter().flatten() {
             let print = Track { at: self.when.time / 1000.0, lasts: self.lasts_there(print.way), ..print };
