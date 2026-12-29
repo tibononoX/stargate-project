@@ -6,6 +6,7 @@
 //! minutes, the middle one; by one with every length known, the rest being those that come later and pass before. So: what a session tells is what counts.
 //! Tried on the 1423 of 2026-12-25 to 27 whose steps are kept, fitted on the first half, told on the other: 73 in 100 within twice as it is; with the steps its
 //! scripts are to go through, 73 too; with the very crates and tests it then went through, which nobody knows before, 77. Not worth guessing by.
+//! One that runs the Rust game's tests by their script says it by those very tests since 2026-12-29 (scripts/turnTests.mjs): 93 in 100 within twice, by its words 69.
 use super::turns::{Done, OPENS, Ticket, plain};
 
 /// The time told in some words, ms, the last one told: "half a minute", "some two minutes", "a minute and a half", "two or three minutes".
@@ -82,11 +83,15 @@ fn drawn(own: &[f64], all: f64) -> f64 {
     (sum + BY * all) / (of + BY)
 }
 
-/// How long such a turn should take, of those done before it: by the time its session told, by as much as that session's own last eight, the latest
+/// How long such a turn should take, of those done before it: by the tests it is to run, where it says that; by the time its session told, by as much as that session's own last eight, the latest
 /// the most, took more or less than told; where none is told, the middle one of its last three for the same thing, else its last ones of that kind; none, where nothing is known.
 pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
     if t.play {
         return None;
+    }
+    // (Its tests say it best, and again as each of them ends.)
+    if let Some(ms) = t.tested.and(t.lasts) {
+        return Some(ms);
     }
     // (One that opens a copy goes on until it is closed; a timing has the computer alone: each by its own.)
     let class = |t: &Ticket| (t.kept || t.kind == OPENS, t.timing);
