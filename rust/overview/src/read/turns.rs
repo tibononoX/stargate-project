@@ -104,7 +104,7 @@ pub struct Ticket {
     pub what: String,
     pub purpose: String,
     pub root: String,
-    /// The steps it is to go through, by its scripts; those it went through; the crate or the tests it is at (`read/steps.rs`).
+    /// The steps it is to go through, by its scripts; those it went through; the crate or the tests it is at, or its own words (`read/steps.rs`).
     pub plan: Vec<String>,
     pub steps: Vec<Step>,
     pub now: String,
@@ -709,7 +709,7 @@ impl Reading {
             let of = of.map(|v| (steps(&v), text(&v, "now"))).or_else(|| self.at_work.remove(&t.id));
             (t.steps, t.now) = of.unwrap_or_default();
         }
-        self.at_work = tickets.iter().filter(|t| !t.steps.is_empty()).map(|t| (t.id.clone(), (t.steps.clone(), t.now.clone()))).collect();
+        self.at_work = tickets.iter().filter(|t| !t.steps.is_empty() || !t.now.is_empty()).map(|t| (t.id.clone(), (t.steps.clone(), t.now.clone()))).collect();
         let first = lifted(&put(dir), &tickets);
         let told = std::fs::read_to_string(dir.join(FAVOUR)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null);
         let pace = std::fs::read_to_string(dir.join(PACE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| Pace::of(&v));

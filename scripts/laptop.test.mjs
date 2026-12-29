@@ -159,13 +159,16 @@ test('what it is at is written as for a job here', () => within((dir) => {
   hears('   Compiling base v0.1.0 (D:\\x)\n   Comp', 'world');
   now = 2000;
   hears('iling world v0.1.0\r\n', 'world');
+  expect(read().now).toBe('world');
+  hears('  Downloaded serde v1.0.1\n', 'world');
+  expect(read().now).toBe('> Fetching code libraries');
   now = 5000;
   hears('     Running unittests src\\lib.rs (D:\\t\\world-0123456789abcdef.exe)\ntest result: ok. 1 passed\n     Running tests\\sea.rs (D:\\t\\sea-0123456789abcdef.exe)\ntest a ... ok\n', 'world');
   now = 9000;
   hears('test result: ok. 3 passed; 0 failed; finished in 4.00s\n', 'world');
   const first = { kind: 'build', from: 0, marks: [['base', 1000], ['world', 2000]] };
   const tests = { kind: 'test', from: 5000, marks: [['world', 5000], ['world-sea', 9000]] };
-  expect(read()).toEqual({ steps: [first, tests], now: 9000 });
+  expect(read()).toEqual({ steps: [first, tests], now: 'world-sea' });
   // Its next crate goes on from there.
   now = 10_000;
   tells(dir, 'a', () => now, 0)('   Compiling sim v0.1.0\n', 'sim');
@@ -177,6 +180,7 @@ test('the laptop keeps its jobs as the turns are kept: one at a time, the lost o
   const about = (id) => ({ id, who: 'sea', purpose: 'The sea', lasts: 60_000, waited: 2000 });
   begins(base, about('a'), 10_000);
   expect(JSON.parse(readFileSync(path.join(turns, 'a.ticket'), 'utf8'))).toMatchObject({ who: 'sea', kind: 'tests', asked: 8000, started: 10_000, lasts: 60_000 });
+  expect(JSON.parse(readFileSync(path.join(turns, 'a.steps'), 'utf8'))).toEqual({ steps: [], now: '> Receiving its files' });
   tells(turns, 'a', () => 12_000, 10_000)('   Compiling sim v0.1.0\n', 'sim');
   writeFileSync(path.join(turns, 'gone.steps'), '{}');
   begins(base, about('b'), 20_000);

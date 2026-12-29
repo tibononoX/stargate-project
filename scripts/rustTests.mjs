@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { bring, cargo, cut, doubtful, laptop, loses, over as overThere, send } from './laptop.mjs';
-import { tells } from './laptopThere.mjs';
+import { doing, tells } from './laptopThere.mjs';
 import { folder } from './turn.mjs';
 import { tell as tellTurn } from './turnTests.mjs';
 
@@ -260,7 +260,7 @@ async function main(args) {
     try {
       bring(far);
       const { who, purpose, asked, started, lasts, tested } = JSON.parse(readFileSync(path.join(folder(), `${id}.ticket`), 'utf8'));
-      const { count, mb } = await send(far, root, treeOf(root), tool, { id, who, purpose, lasts, tested, waited: started - asked });
+      const { count, mb } = await send(far, root, treeOf(root), tool, { id, who, purpose, lasts, tested, waited: started - asked }, (words) => doing(folder(), id, words));
       console.log(`[laptop] done there: ${count} files sent, ${mb.toFixed(1)} MB`);
     } catch (e) {
       return gone(e.message);

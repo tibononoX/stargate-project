@@ -94,7 +94,7 @@ export const named = (root) => `${path.basename(root).replace(/[^\w.-]/g, '-')}-
 
 const there = (l, words) => spawn(SSH, [...(l.config ? ['-F', l.config] : []), l.host, ...(l.node ?? [`${l.folder}/node/node.exe`]).map((w) => w.replaceAll('/', '\\')), `${l.folder}/there.mjs`, ...words], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
 /** Runs one of its scripts to the end, `input` given to it. */
-function ask(l, words, input, ms) {
+function ask(l, words, input, ms, sent) {
   return new Promise((done, fail) => {
     const child = there(l, words);
     const out = [];
@@ -109,7 +109,10 @@ function ask(l, words, input, ms) {
       if (code) fail(new Error(Buffer.concat(wrong).toString().trim().split('\n').at(-1) || `it ended with ${code}`));
       else done(Buffer.concat(out).toString());
     });
-    child.stdin.end(input);
+    // (A megabyte at a time where how far it is has to be told.)
+    const next = (at) => at >= input.length ? child.stdin.end() : child.stdin.write(input.subarray(at, at + 1e6), (e) => { if (!e) { sent(Math.min(at + 1e6, input.length)); next(at + 1e6); } });
+    if (sent) next(0);
+    else child.stdin.end(input);
   });
 }
 
@@ -123,13 +126,20 @@ export function pack(root, tree, has) {
   return { count: changed.length + gone.length, packed: gzipSync(Buffer.concat([Buffer.from(`${head}\n`), ...files]), { level: 1 }) };
 }
 
-/** Puts the checkout there as it is, for the job `about` (its ticket, for the laptop's own overview); `tool`, the compiler here: another there would not test the same. */
-export async function send(l, root, tree, tool, about) {
+/** Puts the checkout there as it is, for the job `about` (its ticket, for the laptop's own overview); `tool`, the compiler here: another there would not test the same. `says`, told what it is at. */
+export async function send(l, root, tree, tool, about, says = () => {}) {
+  says('Asking what the laptop has of it');
   const has = JSON.parse(await ask(l, ['has', named(root), Buffer.from(JSON.stringify(about)).toString('base64url')], undefined, 60_000));
   if (has.memory < FREE_GB) throw new Error(`it has ${has.memory.toFixed(1)} GB of memory free, ${FREE_GB} are needed`);
   if (has.tool !== tool) throw new Error(`it builds with ${has.tool}, not ${tool}`);
   const it = pack(root, tree, has.tree);
-  if (it) await ask(l, ['take', named(root)], it.packed, 10 * 60_000);
+  if (it) {
+    const mb = (n) => (it.packed.length < 1e6 ? (n / 1e6).toFixed(1) : Math.round(n / 1e6));
+    const whole = `${it.count} file${it.count > 1 ? 's' : ''}, `;
+    says(`Sending ${whole}0 of ${mb(it.packed.length)} MB`);
+    await ask(l, ['take', named(root)], it.packed, 10 * 60_000, (n) => says(n < it.packed.length ? `Sending ${whole}${mb(n)} of ${mb(it.packed.length)} MB` : `Unpacking ${whole}${mb(n)} MB`));
+  }
+  says('Starting it on the laptop');
   return it ? { count: it.count, mb: it.packed.length / 1e6 } : { count: 0, mb: 0 };
 }
 

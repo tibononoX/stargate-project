@@ -17,6 +17,7 @@ The owner, 2026-12-29: "I have a laptop I could use, it's less powerful than thi
   nor while the owner has paused it on the laptop itself, by its own overview.
 - **How**: what changed of your folder is sent (53 MB the first time, then what you changed), with files not committed yet; cargo builds and tests it there, in a folder for each checkout. The first job of a
   checkout builds all from nothing: some three minutes more.
+- **What it is at** is on its card, there and here: what is sent, how much of it, the libraries it fetches, then what it builds and tests. Nothing comes back but what is said: what it built stays there.
 - **It goes away in the middle** (asleep, off, the Wi-Fi): within a minute the job is back in line here with the place it had. What had passed is kept, and not run again.
 - **Its graphics card is another** (an RTX 3050 beside the RTX 4060 Ti here): a test of `ascended`, `desk` or `draw` that fails there is run again here before it counts.
 - **Its figures say nothing of this computer**: what it did is marked (`away`) and left out of the estimates of builds, of what a job takes, and of the places used.

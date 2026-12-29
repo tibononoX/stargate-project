@@ -76,6 +76,20 @@ fn its_state_is_told() {
     assert_eq!([Link::Off, Link::Refuses].map(|l| told(l, None, None)).map(|t| (t.0, t.1)), [(Stands::Off, "Switched off"), (Stands::Off, "Paused there")]);
 }
 
+/// What it is at before anything is built there, and between, is told in its own words.
+#[test]
+fn it_tells_what_it_sends_and_fetches() {
+    use overview::read::steps::{Step, way};
+    let mut t = Ticket { plan: vec!["build".into(), "test".into()], started: Some(NOW), now: "> Sending its files, 12 of 53 MB".into(), away: true, ..Ticket::default() };
+    let says = |t: &Ticket| way(&[], t).map(|w| w.says);
+    assert_eq!(says(&t).as_deref(), Some("Sending its files, 12 of 53 MB"));
+    t.steps = vec![Step { kind: "build".into(), from: 9000, ..Step::default() }];
+    t.now = "> Fetching code libraries".into();
+    assert_eq!(says(&t).as_deref(), Some("Fetching code libraries, 1 of 2"));
+    t.now = "world".into();
+    assert_eq!(says(&t).as_deref(), Some("Building the land, 1 of 2"));
+}
+
 /// Its switch, clicked where it stands on the turns' page, asks for the other; without a laptop there is none.
 #[test]
 fn it_is_switched_off_and_on_by_its_own_icon() {

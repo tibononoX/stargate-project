@@ -100,6 +100,7 @@ export function begins(base, about, now = Date.now()) {
   for (const f of readdirSync(turns(base)).filter((f) => f.endsWith('.steps'))) rmSync(path.join(turns(base), f), { force: true });
   const { waited = 0, ...told } = about;
   put(ticketOf(base, about.id), { ...told, kind: 'tests', plan: ['build', 'test'], root: '', asked: now - waited, started: now });
+  doing(turns(base), about.id, 'Receiving its files');
 }
 /** It is done, or was lost: its line with the others, its files taken away. */
 export function over(base, id, code, now = Date.now(), more = {}) {
@@ -112,6 +113,11 @@ export function over(base, id, code, now = Date.now(), more = {}) {
   for (const f of [ticket, steps]) rmSync(f, { force: true });
 }
 
+/** What it is at while it neither builds nor tests, in its own words, as the overview shows them (the owner, 2026-12-29: "add more verbose to the card for laptops "uploading/downloading" etc"). */
+export function doing(dir, id, words) {
+  const file = path.join(dir, `${id}.steps`);
+  try { put(file, { steps: json(text(file), {}).steps ?? [], now: `> ${words}` }); } catch { /* read just then: the next time */ }
+}
 /** What a job is at, written in `<id>.steps` of a folder of turns as scripts/turnCap.ps1 does for one here: hears what cargo says of `crate`. */
 export function tells(dir, id, now = Date.now, began = now()) {
   if (!id || !existsSync(dir)) return () => {};
@@ -119,6 +125,7 @@ export function tells(dir, id, now = Date.now, began = now()) {
   const steps = json(text(file), {}).steps ?? [];
   let line = '';
   let test;
+  let at = '';
   const step = (kind) => steps.at(-1)?.kind !== kind && steps.push({ kind, from: steps.length ? now() - began : 0, marks: [] });
   return (d, name) => {
     const lines = (line + d).split(/\r?\n/);
@@ -127,13 +134,14 @@ export function tells(dir, id, now = Date.now, began = now()) {
     for (const l of lines) {
       const crate = /^\s*Compiling (\S+)/.exec(l);
       const runs = /^\s*Running (unittests )?(\S+) \(/.exec(l);
-      if (crate) { step('build'); steps.at(-1).marks.push([crate[1], now() - began]); }
-      else if (runs) { step('test'); test = runs[1] ? name : `${name}-${path.basename(runs[2].replaceAll('\\', '/'), '.rs')}`; }
+      if (crate) { step('build'); steps.at(-1).marks.push([crate[1], now() - began]); at = crate[1]; }
+      else if (/^\s*(?:Updating|Downloading|Downloaded) /.test(l)) at = '> Fetching code libraries';
+      else if (runs) { step('test'); test = runs[1] ? name : `${name}-${path.basename(runs[2].replaceAll('\\', '/'), '.rs')}`; at = test; }
       else if (test && /^test result:/.test(l)) steps.at(-1).marks.push([test, now() - began]);
       else continue;
       any = true;
     }
-    if (any) try { put(file, { steps, now: now() - began }); } catch { /* read just then: the next time */ }
+    if (any) try { put(file, { steps, now: at }); } catch { /* read just then: the next time */ }
   };
 }
 
@@ -151,6 +159,7 @@ function run(base, name, id, words) {
   ticket.pid = child.pid;
   const beats = () => { try { put(ticketOf(base, id), ticket); } catch { /* read just then */ } };
   beats();
+  doing(turns(base), id, 'Starting the build');
   const hears = tells(turns(base), id, Date.now, ticket.started);
   const crate = words[words.indexOf('-p') + 1];
   const from = openSync(log, 'r');
