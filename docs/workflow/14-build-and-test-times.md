@@ -92,7 +92,9 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
      in the merge's hour; alone, 10.5 s for its two longest.
   6. **`world` saved_families**: one test in place of two, a climber's tree and a family's own answer grown once. Hardly moved: 76 s alone, of which nearly all is `each_number_at_its_ends_makes_a_form_and_changes_it`,
      some thousands of forms grown on five threads. Left so: fewer forms would hold less.
-  - Next: `world` bodies, strewn, shores and lakes; `ascended` textures.
+  7. **`world` strewn, lakes, shores, bodies**: squares made anew for each thing that stands on them are made once (`strewn`), and the others' worked out side by side (`Crew::few`), as in `worlds`. Beside other jobs: 2 s from
+     3 min, 47 s from 2 min, 43 s from 2 min, 8 s from 12. The same squares asked, the same limits.
+  - Next: `world` suns, herbs, places and bushes; `desk` memory; `ascended` textures.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 
