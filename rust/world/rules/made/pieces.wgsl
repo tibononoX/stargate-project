@@ -302,6 +302,13 @@ fn curved_(calm: f32) -> vec4f {
   return k * sum;
 }
 
+// By a lake's shore (so far over its water, its water so high over the sea, m) how much of the curve its land has all the same, and how far down that may bring it, m: by the straight lines
+// alone a small lake was a polygon, a corner at each of the map's cells. None by the sea, nor in deep water.
+fn lakeShore_(stands: f32, level: f32) -> vec2f {
+  let lake: f32 = smoothstep(2.0, 4.0, level);
+  return lake * vec2f(1.0 - smoothstep(4.0, 8.0, abs(stands)), 2.0 * (1.0 - smoothstep(0.5, 3.0, stands)));
+}
+
 // How its land lies at a point x from the middle (m, on the sphere), by the square its map was read from last, its map so high there (overBeds.wgsl), with what
 // the curve adds to it (`curved_`, asked there first).
 fn lieThere(x: vec3f, high: f32) {
@@ -382,8 +389,9 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
         mapWay = way_;
         water = read;
         let stands: f32 = r.x + fr.u_high - read.a.x;
-        curve = curved_(max(read.calm, smoothstep(1.0, 8.0, stands)));
-        curve.x = max(curve.x, -0.5 * max(stands, 0.0) - 1000.0 * read.calm);
+        let shore: vec2f = lakeShore_(stands, read.a.x);
+        curve = curved_(max(max(read.calm, shore.x), smoothstep(1.0, 8.0, stands)));
+        curve.x = max(curve.x, -0.5 * max(stands, 0.0) - 1000.0 * read.calm - shore.y);
         lieThere(own, r.x + curve.x + fr.u_high);
         bends_ = read_ >= 0 && isDry() <= 0.5;
         canyonThere_();
