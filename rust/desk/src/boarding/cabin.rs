@@ -144,8 +144,8 @@ impl Inside for Cabin {
         looked_within(&self.solid, &self.now, &p, (eye, way, eye), reach)
     }
     /// (Its ramp by its own outline, however far down it is; its door by its doorway, which leans as its wall does; a cockpit's seat by its side, the dashboard's edge over its knees.)
-    fn lined(&self, part: ShipPart, spot: Spot) -> Lined<'_> {
-        match part {
+    fn lined(&self, part: ShipPart, spot: Spot) -> Option<Lined<'_>> {
+        Some(match part {
             ShipPart::Ramp => {
                 let (line, [from, to]) = &*self.outline;
                 let all = |k: usize, by: fn(f64, f64) -> f64| line.iter().map(|p| p[k]).reduce(by).unwrap_or(0.0);
@@ -157,8 +157,9 @@ impl Inside for Cabin {
                 Lined::Through([corner(-1.0, foot), corner(1.0, foot), corner(1.0, head), corner(-1.0, head), corner(-1.0, head), corner(-1.0, head)])
             }
             ShipPart::Place(k) if k < seats().len() => Lined::Side(spot, [spot.lo[2] + 0.12, spot.lo[1]], &SEAT_SIDE, [0.0; 2]),
-            _ => Lined::within(spot),
-        }
+            ShipPart::Place(_) => Lined::within(spot),
+            ShipPart::Hood | ShipPart::Starter => return None,
+        })
     }
     fn spot(&self, part: ShipPart) -> Option<Spot> {
         used_by(&self.solid).find(|u| u.0 == part).map(|u| u.1)

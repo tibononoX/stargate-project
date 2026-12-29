@@ -1,13 +1,13 @@
 //! What there is to use round one on foot, gathered each time it is asked: the ship at hand's part one looks at, the DHD (`sim::used`: the list, and which one a press is for). Its hint is
-//! told by `hinted.rs`; a thin line goes round it in the view (`draw::outlined`), if the player has it so; the press is acted on at once by who made the entry: the ship's in `aboarding.rs`,
+//! told by `hinted.rs`; a thin line goes round a door or a seat in the view (`draw::outlined`), if the player has it so; the press is acted on at once by who made the entry: the ship's in `aboarding.rs`,
 //! the DHD's in `dhd_hand.rs`.
 use draw::outlined::{Block, Seen};
 use draw::scene::Scene;
-use forms::dhd::place::{to_head, to_world};
+use forms::dhd::place::to_world;
 use forms::dhd::told::place_at;
 use forms::jumper::ramp::{on_rear, ramp_at};
 use forms::jumper::told::into_ship;
-use sim::dhd_use::{Eye, How, Size, Spot, Using, What, dhd_hint, idle, outline_of, part_on, way_at};
+use sim::dhd_use::{Eye, How, Size, Spot, Using, What, dhd_hint, idle, part_on, way_at};
 use sim::ship::STANDS;
 use sim::used::{Entry, Event, Outlined, chosen};
 
@@ -35,7 +35,7 @@ impl Used {
     /// `dt` s on, `now` looked at: the line round one goes before another's comes.
     fn beat(&mut self, now: Option<Outlined>, dt: f64) {
         self.lined = match (self.lined, now.filter(|_| self.outlines)) {
-            (Some((was, much)), Some(b)) if was.same(&b) => Some((b, (much + dt / COMES).min(1.0))),
+            (Some((was, much)), Some(b)) if was.part == b.part => Some((b, (much + dt / COMES).min(1.0))),
             (Some((was, much)), _) if much > dt / GOES => Some((was, much - dt / GOES)),
             (_, now) => now.map(|b| (b, 0.0)),
         };
@@ -96,7 +96,7 @@ impl Flown {
         Ok(())
     }
     fn outline_now(&self, size: [u32; 2]) -> Option<Block> {
-        let (what, much) = self.used.lined?;
+        let (Outlined { part, spot }, much) = self.used.lined?;
         let lens = self.lens(size);
         // (The eye, then its right, its up and ahead, in the thing's own frame.)
         let seen = |place: &dyn Fn(V3) -> V3, way: &dyn Fn(V3) -> V3| {
@@ -104,61 +104,44 @@ impl Flown {
             [place(lens.eye), way(right), way(up), way(back.map(|v| -v))]
         };
         let told = |s: &Seen| Block::of(size, lens.focal, much * much * (3.0 - 2.0 * much), s);
-        match what {
-            Outlined::Ship(part, spot) => {
-                let parked = parked_of(&self.ship.as_ref()?.flying.ship);
-                let lined = self.boarding.as_ref()?.lined(part, spot);
-                // (Its frame turned to how the thing is told: across, up, along.)
-                let mut flat = [[0.0; 2]; 6];
-                let (axes, from) = match &lined {
-                    Lined::Through(ring) => {
-                        let axes;
-                        (axes, flat) = flattened(ring, into_ship(&parked, [lens.eye[0], lens.eye[1] - STANDS, lens.eye[2]], false));
-                        (axes, ring[0])
-                    }
-                    Lined::Side(_, [z, y], ..) => ([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], [0.0, *y, *z]),
-                    _ => ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3]),
-                };
-                let turned = |p: V3| {
-                    let p = if let Lined::Ramp(_, _, down) = lined { on_rear(ramp_at(p, -down)) } else { p };
-                    axes.map(|w| dot(w, [0, 1, 2].map(|k| p[k] - from[k])))
-                };
-                let place = |[x, y, z]: V3| turned(into_ship(&parked, [x, y - STANDS, z], false));
-                let still = turned([0.0; 3]);
-                let way = |w: V3| {
-                    let to = turned(into_ship(&parked, w, true));
-                    [0, 1, 2].map(|k| to[k] - still[k])
-                };
-                let ends = |of: &[[f64; 2]], k: usize| of.iter().fold([f64::INFINITY, f64::NEG_INFINITY], |[a, b], p| [a.min(p[k]), b.max(p[k])]);
-                let (up, line): ([f64; 2], &[[f64; 2]]) = match &lined {
-                    Lined::Within(s) => return Some(told(&Seen { eye: seen(&place, &way), lo: s.lo, hi: s.hi, slope: 0.0, round: false, flat: false, narrows: [0.0; 2], line: &[] })),
-                    Lined::Side(s, _, line, _) => ([s.lo[0], s.hi[0]], line),
-                    Lined::Ramp(s, line, _) => ([s.lo[1], s.hi[1]], line),
-                    Lined::Through(_) => ([0.0; 2], &flat),
-                };
-                let ([x0, x1], [z0, z1]) = (ends(line, 0), ends(line, 1));
-                let narrows = if let Lined::Side(.., by) = lined { by } else { [0.0; 2] };
-                Some(told(&Seen { eye: seen(&place, &way), lo: [x0, up[0], z0], hi: [x1, up[1], z1], slope: 0.0, round: false, flat: matches!(lined, Lined::Through(_)), narrows, line }))
+        let parked = parked_of(&self.ship.as_ref()?.flying.ship);
+        let lined = self.boarding.as_ref()?.lined(part, spot)?;
+        // (Its frame turned to how the thing is told: across, up, along.)
+        let mut flat = [[0.0; 2]; 6];
+        let (axes, from) = match &lined {
+            Lined::Through(ring) => {
+                let axes;
+                (axes, flat) = flattened(ring, into_ship(&parked, [lens.eye[0], lens.eye[1] - STANDS, lens.eye[2]], false));
+                (axes, ring[0])
             }
-            Outlined::Dhd(part) => {
-                let g = self.gated.as_ref()?;
-                let ([lo, hi], slope, middle) = outline_of(part, &g.dhd.as_ref()?.keys)?;
-                let at = place_at(g.dhd_high?);
-                let o = to_world(&at, [0.0; 3]);
-                // (Turned round its middle till the key's is straight ahead.)
-                let (s, c) = middle.sin_cos();
-                let round = |[x, y, z]: V3| [x * c + z * s, y, z * c - x * s];
-                let way = |w: V3| round(to_head(at.turn, w));
-                let place = |p: V3| way([0, 1, 2].map(|k| p[k] - o[k]));
-                Some(told(&Seen { eye: seen(&place, &way), lo, hi, slope, round: true, flat: false, narrows: [0.0; 2], line: &[] }))
-            }
-        }
+            Lined::Side(_, [z, y], ..) => ([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], [0.0, *y, *z]),
+            _ => ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3]),
+        };
+        let turned = |p: V3| {
+            let p = if let Lined::Ramp(_, _, down) = lined { on_rear(ramp_at(p, -down)) } else { p };
+            axes.map(|w| dot(w, [0, 1, 2].map(|k| p[k] - from[k])))
+        };
+        let place = |[x, y, z]: V3| turned(into_ship(&parked, [x, y - STANDS, z], false));
+        let still = turned([0.0; 3]);
+        let way = |w: V3| {
+            let to = turned(into_ship(&parked, w, true));
+            [0, 1, 2].map(|k| to[k] - still[k])
+        };
+        let ends = |of: &[[f64; 2]], k: usize| of.iter().fold([f64::INFINITY, f64::NEG_INFINITY], |[a, b], p| [a.min(p[k]), b.max(p[k])]);
+        let (up, line): ([f64; 2], &[[f64; 2]]) = match &lined {
+            Lined::Within(s) => return Some(told(&Seen { eye: seen(&place, &way), lo: s.lo, hi: s.hi, flat: false, narrows: [0.0; 2], line: &[] })),
+            Lined::Side(s, _, line, _) => ([s.lo[0], s.hi[0]], line),
+            Lined::Ramp(s, line, _) => ([s.lo[1], s.hi[1]], line),
+            Lined::Through(_) => ([0.0; 2], &flat),
+        };
+        let ([x0, x1], [z0, z1]) = (ends(line, 0), ends(line, 1));
+        let narrows = if let Lined::Side(.., by) = lined { by } else { [0.0; 2] };
+        Some(told(&Seen { eye: seen(&place, &way), lo: [x0, up[0], z0], hi: [x1, up[1], z1], flat: matches!(lined, Lined::Through(_)), narrows, line }))
     }
     /// The DHD, within reach: what a press does there, as its hint says it. (The camera over its dial, or its key held, the next press is its own, whatever else is there.)
     fn dhd_to_use(&self) -> Option<Entry> {
         let g = self.gated.as_ref()?;
-        // (The mouse freed: what it is on.)
-        let bare = Entry { lined: g.hand.on.map(Outlined::Dhd), ..Entry::of(Event::Dhd(None)) };
+        let bare = Entry::of(Event::Dhd(None));
         match g.hand.using() {
             Using::No => {}
             Using::Dial => return Some(Entry { says: Some("Step back"), off: Some(0.0), ..bare }),
@@ -181,7 +164,7 @@ impl Flown {
             What::Symbol => "Press the symbol",
             What::Mouse => "Free the mouse",
         };
-        Some(Entry { event: Event::Dhd(part), says: Some(says), held: hint.how == How::Hold, off, lined: aimed.map(Outlined::Dhd) })
+        Some(Entry { event: Event::Dhd(part), says: Some(says), held: hint.how == How::Hold, off, lined: None })
     }
     /// What of the DHD is in the middle of his view, one within its reach (none of it: none); none: he is not.
     pub(crate) fn dhd_aimed(&self) -> Option<Option<Spot>> {
@@ -202,11 +185,13 @@ impl Flown {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sim::aboard::ShipPart;
 
     /// The line comes as a thing is looked at, and goes before another's comes; none with the player's setting off.
     #[test]
     fn a_line_comes_round_what_is_looked_at_and_goes_before_another() {
-        let of = |k| Some(Outlined::Dhd(Spot::Key(k)));
+        let spot = sim::aboard::Spot { lo: [0.0; 3], hi: [1.0; 3] };
+        let of = |k| Some(Outlined { part: ShipPart::Place(k), spot });
         let (mut u, dt) = (Used::default(), 0.02);
         let now = |u: &Used| u.lined.map(|(what, much)| (Some(what), much));
         (0..20).for_each(|_| u.beat(of(1), dt));

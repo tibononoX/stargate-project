@@ -32,10 +32,7 @@ fn within_(p: vec2i, far: f32) -> bool {
   }
   let ray = ray_(p);
   var q = outlined.eye[0].xyz + far * (ray.x * outlined.eye[1].xyz + ray.y * outlined.eye[2].xyz + outlined.eye[3].xyz);
-  if (outlined.hi.w > 0.5) {
-    q = vec3f(atan2(-q.x, q.z), q.y, length(q.xz));
-  }
-  q.y = select(q.y - outlined.lo.w * (q.z - outlined.lo.z), 0.0, outlined.points.y > 0.5);
+  q.y = select(q.y, 0.0, outlined.points.y > 0.5);
   // (Less wide the further on: a seat's back towards its head.)
   let less = vec3f(0.0, outlined.points.w * max(0.0, q.z - outlined.points.z), 0.0);
   if (any(q < outlined.lo.xyz + less) || any(q > outlined.hi.xyz - less)) {

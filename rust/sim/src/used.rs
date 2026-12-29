@@ -14,23 +14,14 @@ pub enum Event {
     Ship(ShipPart),
     Dhd(Option<Spot>),
 }
-/// What is outlined in the view: a part of the ship at hand, by the box it is looked at in, of the ship's own frame; a part of the DHD.
+/// What is outlined in the view: a part of the ship at hand, by the box it is looked at in, of the ship's own frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Outlined {
-    Ship(ShipPart, Boxed),
-    Dhd(Spot),
-}
-impl Outlined {
-    /// Whether it is the same thing, moved on or not.
-    pub fn same(&self, other: &Outlined) -> bool {
-        match (self, other) {
-            (Outlined::Ship(a, _), Outlined::Ship(b, _)) => a == b,
-            (a, b) => a == b,
-        }
-    }
+pub struct Outlined {
+    pub part: ShipPart,
+    pub spot: Boxed,
 }
 /// A thing to use: `says`: what its hint says (none: it shows none), its key held for it or pressed; `off`: how far from his eyes, m (none: not looked at, only within reach); `lined`: what is
-/// outlined meanwhile.
+/// outlined meanwhile (doors and seats alone, the owner, 2026-12-29).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Entry {
     pub event: Event,

@@ -8,7 +8,7 @@ struct Outlined {
   about_: vec4f,
   // The eye in the thing's own frame, then its right, its up and ahead there.
   eye: array<vec4f, 4>,
-  // The thing's least corner (across, up, along), then how much higher it lies a metre farther along; its greatest, then 1 where it is round its middle.
+  // The thing's least corner (across, up, along); its greatest.
   lo: vec4f,
   hi: vec4f,
   // How many points its outline has in that box (none: the box is), 1 where that is the thing itself, at 0 up, from where along it and by how much a metre it narrows; and those: across and along, two to a row.

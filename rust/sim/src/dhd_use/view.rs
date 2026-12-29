@@ -4,7 +4,7 @@
 use std::f64::consts::PI;
 
 use base::sums::{atan2, cos, length, power, round, sin, sqrt};
-use forms::dhd::layout::{DhdKey, HEAD, KEY_HEIGHT, Ring, Step, around, dial_height};
+use forms::dhd::layout::{DhdKey, HEAD, KEY_HEIGHT, Ring, around, dial_height};
 use forms::dhd::mesh::{DIAL_FOOT_R, DIAL_FOOT_Y, DOME_BASE, DOME_RISE, STANDS};
 use forms::dhd::place::{DhdPlace, head_outline, to_head, to_world};
 use forms::dhd::told::Spot;
@@ -118,18 +118,6 @@ pub fn part_on(eye: V3, way: V3, place: &DhdPlace, keys: &[DhdKey]) -> Option<Sp
         }
     }
     found
-}
-
-/// What a part of it stands in, in its own frame (`to_head`), told round its middle: from how far round (radians, from `middle`), how high and how far out, to how far; how much higher it is a
-/// metre farther out; its middle's way round. A key above the gaps beside it, the dome above its collar. None: no such key.
-pub fn outline_of(part: Spot, keys: &[DhdKey]) -> Option<([V3; 2], f64, f64)> {
-    let Spot::Key(k) = part else {
-        return Some(([[-4.0, DOME_BASE + 0.002, -1.0], [4.0, DOME_BASE + DOME_RISE + 0.02, HEAD.dome + 0.004]], 0.0, 0.0));
-    };
-    let key = keys.get(k)?;
-    let (ring, Step { r0, r1, y0, y1 }) = (key.ring, HEAD.of(key.ring));
-    let low = dial_height(ring, r0) + 0.35 * KEY_HEIGHT;
-    Some(([[-key.half, low, r0], [key.half, low + 3.0 * KEY_HEIGHT, r1]], (y1 - y0) / (r1 - r0), key.angle))
 }
 
 /// How far round (to the left) and down a way goes, from where an eye looks (its yaw, its pitch), radians.

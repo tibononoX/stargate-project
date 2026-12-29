@@ -109,7 +109,7 @@ fn interface(ui: &mut Ui, i: &mut Interface) -> bool {
     changed |= row(ui, "Aiming dot", "How clear the dot in the middle of the view is, that shows what you aim at: 0 % none, 100 % as at first.", |ui| {
         bar(ui, &mut i.reticle, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0))
     });
-    changed |= row(ui, "Outline what you can use", "On foot, a thin line goes round what your use key would act on: a door, a seat, a symbol of the DHD. What the key does there is said in the corner either way.", |ui| {
+    changed |= row(ui, "Outline what you can use", "On foot, a thin line goes round the door or the seat your use key would act on. What the key does there is said in the corner either way.", |ui| {
         choices(ui, &mut i.outlines, &[(true, "On"), (false, "Off")])
     });
     changed

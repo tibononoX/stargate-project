@@ -37,7 +37,7 @@ pub struct Who {
 impl Who {
     pub const NOBODY: Who = Who { feet: [f64::NAN; 3], flies: false, set: Set::FIRST, out: None };
 }
-/// What of a ship is outlined, in its own frame.
+/// How a door or a seat of a ship is outlined, in its own frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Lined<'a> {
     /// What of it lies in a box.
@@ -50,13 +50,9 @@ pub enum Lined<'a> {
     Through([V3; 6]),
 }
 impl Lined<'_> {
-    /// What stands in a box: not the floor it stands on; a small thing's a little wider than it, or its own face would lie on the box's.
-    fn within(Spot { mut lo, mut hi }: Spot) -> Self {
-        let small = is_small(&Spot { lo, hi });
-        for k in [0, 2].into_iter().filter(|_| small) {
-            (lo[k], hi[k]) = (lo[k] - 0.012, hi[k] + 0.012);
-        }
-        lo[1] += if small { 0.006 } else { 0.07 };
+    /// What stands in a box: not the floor it stands on.
+    fn within(Spot { mut lo, hi }: Spot) -> Self {
+        lo[1] += 0.07;
         Lined::Within(Spot { lo, hi })
     }
 }
@@ -89,10 +85,9 @@ pub trait Inside: Send {
     }
     /// What of it one looks at, within `reach` m of one's eyes, and how far from them.
     fn looked(&self, looks: Looks, reach: f64) -> Option<Met<ShipPart>>;
-    /// What of a part of it is outlined as it is looked at (`spot`, the box it is looked at in).
-    fn lined(&self, _part: ShipPart, spot: Spot) -> Lined<'_> {
-        Lined::within(spot)
-    }
+    /// How a part of it is outlined as it is looked at (`spot`, the box it is looked at in): its doors and its seats, nothing else (the owner, 2026-12-29: "keep outlines for stuff like
+    /// doors and seats for now").
+    fn lined(&self, part: ShipPart, spot: Spot) -> Option<Lined<'_>>;
     /// Where a part of it is looked at, in its own frame; whether he stands where it would close on him.
     fn spot(&self, part: ShipPart) -> Option<Spot>;
     fn in_its_way(&self, _part: ShipPart, _parked: &Parked, _him: V3) -> bool {
@@ -269,7 +264,7 @@ impl Boarding {
     pub fn to_use(&self, looks: Looks) -> Option<Entry> {
         let Met { what: part, off, spot } = self.looked(looks, REACH)?;
         let says = self.warning().filter(|w| w.0 == part).map_or_else(|| self.says(part), |w| w.2);
-        Some(Entry { says: Some(says), off: Some(off), lined: Some(Outlined::Ship(part, spot)), ..Entry::of(Event::Ship(part)) })
+        Some(Entry { says: Some(says), off: Some(off), lined: self.lined(part, spot).map(|_| Outlined { part, spot }), ..Entry::of(Event::Ship(part)) })
     }
     /// A part of it used: what is left to do of it (`Asks`), else the hatch, the door or the hood sent the other way.
     pub fn uses(&mut self, part: ShipPart, b: &Body) -> Option<Asks> {

@@ -55,7 +55,7 @@ The owner's rules: in first person F acts on what one looks at, with no camera o
 **What one sees before acting**:
 
 - The corner's hint, as today: the key, then the verb and the thing.
-- **A thin line round the thing itself** while F would do something to it (the owner, 2026-12-29: "more discreet, just an outline, and toggleable in the interface settings"). No word in the view's middle, no ring drawn over the world: the owner keeps the middle for what happens.
+- **A thin line round a door or a seat** (them alone, since 2026-12-29) while F would do something to it (the owner, 2026-12-29: "more discreet, just an outline, and toggleable in the interface settings"). No word in the view's middle, no ring drawn over the world: the owner keeps the middle for what happens.
 - From behind him the look is the camera's, through the view's middle, and counts from his head on, so that nothing behind his back is used.
 
 **What his body does**: nothing; what F does happens at once. His hand going to the thing was built and taken out (the owner, 2026-12-29: "remove the hands animation to reach out to things completely").
