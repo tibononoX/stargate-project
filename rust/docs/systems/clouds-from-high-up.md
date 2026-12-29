@@ -12,7 +12,7 @@ A world's clouds as one sees them from orbit or from very high, with their shade
 - `desk/src/clouded.rs`, `desk/src/clouded_balls.rs`
 - `desk/tests/clouds.rs`
 
-**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `PARTS`, `part`, `made`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`.
+**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `PARTS`, `part`, `made`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`, `Home`; `Afar::cloudy_of`, `home_beat`, `home_ball`.
 
 Door sum: `0e0fd899`
 
@@ -26,8 +26,8 @@ In, each frame: the moment, the eye's way on its world's map and its height; the
 
 **How much of a place they cover is the map's word; where in it they lie, the shapes'** (`clouded.wgsl`): a block of four noises, each evened (`shapes.rs`), so that one cut at a cover leaves that cover. Four sizes: masses (610 km), groups (227), heaps (83), edges (11). **The map is read over some 60 km** (its own patches end within a point of it: cut out of those, the clouds were plates with rims), and a cloud is thin at its edge and thicker inwards (`Cloud_.deep`), its light with it. As a pixel grows too wide for the shapes, the plain cover takes their place. Low clouds lie in cells, middle ones in sheets, towers in heaps; the high ones' streaks are a mean of five places down the wind.
 
-**Combed by their wind** (the owner, 2026-12-29, with a video of a year of the Earth's clouds: `earth-clouds-a-year`, tags Clouds, Space): the map tells the wind that turns round each low (picture 4), and the sheets' shapes are averaged over seven
-short steps along it (`combed_along_`), those at the ends lighter; steps as long as what they average leave ribs. Not where the wind is under 3 m/s or no sheet lies; their shade on the land by three steps. Fibres of two widths, 133 km near and 590 far, one giving way to the other as a pixel grows from 1.5 to 7 km (`far_`): a width that grew with the
+**Combed by their wind** (the owner, 2026-12-29, with a video of a year of the Earth's clouds: `earth-clouds-a-year`, tags Clouds, Space): the map tells the wind that turns round each low (picture 4), and the sheets' shapes are averaged over five
+short steps along it (`combed_along_`), those at the ends lighter; steps as long as what they average leave ribs. Not where the wind is under 3 m/s or no sheet lies; their shade on the land by three steps (seven looked the same, 0.6 ms dearer). Fibres of two widths, 133 km near and 590 far, one giving way to the other as a pixel grows from 1.5 to 7 km (`far_`): a width that grew with the
 pixel bent them into rings round the eye, like the grain of wood. **From as far, a sheet is thinner where there is less of it**, not the same sheet in more pieces: the shapes are pressed to their middle (`calm`) and some of the plain cover laid in (`veil`), so little
 cover there is a faint veil and much of it whole. Fair weather's heaps are a haze there, towers a few round heads.
 
@@ -37,7 +37,7 @@ cover there is a faint veil and much of it whole. Fair weather's heaps are a haz
 
 **Worlds beside this one** have the same pass in their own scenes (`Ahead::clouded`). As the ship goes over to one, its clouds are the frame's at once, and those of the world left go with its map to the scene that draws it beside (`clouds_from`): none made again.
 
-**Worlds that are balls in the sky** (and in the star map) have theirs laid into the picture of their ground, on a job's thread (`clouded_balls.rs`): the ground's faces read back once, their weather asked at 128 points a face, the 512 a face of a big ball cut by the shapes as they are from afar, not combed. Again each hour of their weather, a minute of ours. The sky's program knows nothing of it.
+**Worlds that are balls in the sky** (and in the star map) have theirs laid into the picture of their ground, on a job's thread (`clouded_balls.rs`): the ground's faces read back once, their weather asked at 128 points a face, the 512 a face of a big ball cut by the shapes as they are from afar, not combed. Again each hour of their weather, a minute of ours. The sky's program knows nothing of it. The map draws the world one is on with that world's own ground, which has none: as the map opens, that ground is copied and its clouds laid in the same way (`Home`).
 
 **Its making**: the shapes, in 16 parts, then a world's weather, on threads; the map's six faces, one a frame. They come in over 1.5 s once the map is whole. A driven copy's `wait settled` waits for them. Off, or on a world without air: the map and the shapes leave the card.
 

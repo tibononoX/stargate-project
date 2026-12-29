@@ -31,14 +31,14 @@ fn cut_(much: f32, shape: f32, whole: f32, soft: f32, blur: f32) -> vec2f {
   return mix(vec2f(smoothstep(-edge, edge, over), clamp((over + edge) / whole, 0.0, 1.0)), vec2f(much, 0.45), blur) * smoothstep(0.0, 0.03, much);
 }
 
-// The shapes' mean over seven steps along a wind, those at the ends lighter; over three of them for a shade.
+// The shapes' mean over five steps along a wind, those at the ends lighter; over three for a shade.
 fn combed_along_(p: vec3f, step_: vec3f, wide: f32, px: f32, few: bool) -> f32 {
   var sum: f32 = 0.0;
   if (few) {
-    for (var k: i32 = -1; k <= 1; k++) { sum += (2.0 - abs(f32(k))) / 8.0 * dot(shape_(p + step_ * 2.0 * f32(k), wide, px).xz, vec2f(1.0)); }
+    for (var k: i32 = -1; k <= 1; k++) { sum += (2.0 - abs(f32(k))) / 8.0 * dot(shape_(p + step_ * 1.5 * f32(k), wide, px).xz, vec2f(1.0)); }
     return sum;
   }
-  for (var k: i32 = -3; k <= 3; k++) { sum += (4.0 - abs(f32(k))) / 32.0 * dot(shape_(p + step_ * f32(k), wide, px).xz, vec2f(1.0)); }
+  for (var k: i32 = -2; k <= 2; k++) { sum += (3.0 - abs(f32(k))) / 18.0 * dot(shape_(p + step_ * f32(k), wide, px).xz, vec2f(1.0)); }
   return sum;
 }
 
@@ -81,8 +81,8 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool, few: bool) 
   let far_: f32 = smoothstep(1.5, 7.0, px);
   var fibres: vec2f = vec2f(0.5);
   let combs: bool = comb > 0.0 && low + over.x > 0.004;
-  if (combs && far_ < 1.0) { fibres.x = combed_along_(p.zxy, 13.0 * way.zxy, 1.6 * HEAPS_, px, few); }
-  if (combs && far_ > 0.0) { fibres.y = combed_along_(p.zxy, 75.0 * way.zxy, 2.6 * GROUPS_, px, few); }
+  if (combs && far_ < 1.0) { fibres.x = combed_along_(p.zxy, 17.5 * way.zxy, 1.6 * HEAPS_, px, few); }
+  if (combs && far_ > 0.0) { fibres.y = combed_along_(p.zxy, 101.0 * way.zxy, 2.6 * GROUPS_, px, few); }
   let combed: f32 = evened_(mix(fibres.x, fibres.y, far_), 0.5 * sqrt(1.0 - 2.0 * far_ + 2.0 * far_ * far_));
   let heaped: f32 = smoothstep(0.25, 0.75, under.y);
   let deck: f32 = mix(1.0, mix(0.65, 0.4, far_), comb) * (evened_(0.3 * masses.z + 0.25 * groups.z + 0.25 * heaps.y + 0.12 * heaps.z + 0.08 * heaps.w, sqrt(0.153 + 0.083 * small)) - 0.5) + 0.5 + mix(0.35, 0.6, far_) * comb * (combed - 0.5) + 0.08 * fray;
