@@ -94,9 +94,11 @@ pub fn fact(ui: &mut Ui, name: &str, value: &str, colour: egui::Color32) {
 /// The same, short, its "?" at the row's end.
 pub fn fact_helped(ui: &mut Ui, name: &str, (value, colour): (&str, egui::Color32), help: &str) {
     row(ui, name, true, |ui| {
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+        ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
             look::help(ui, help);
-            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+            // (As low in its row as `fact`'s.)
+            ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                ui.add_space(0.2 * look::UNIT);
                 ui.add(egui::Label::new(RichText::new(value).font(look::strong(0.95)).color(colour)).truncate());
             });
         });

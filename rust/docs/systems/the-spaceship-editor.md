@@ -16,7 +16,7 @@ A tool of the Ascended Editor (the owner, 2026-12-27: "Have @[Tool - Ascended Ed
 
 **Door**: in the editor, Windows › Tools › Spaceship editor, and "Spaceship" over the View. In the crate: `ascended::tools::ships` (`Ships`, `Ships::look`), `ascended::ships` (`Page`, `title`, `eye_of`, `from_its_eye`), `ascended::ships::sheet` (`sheet`, `feels`, `outside`, `Row`, `Told`, `plain`), `ascended::ships::flown` (`goes`, `Goes`, `Flying`), `ascended::ships::over` (`Drawn`), `Views::want_ship`, `Views::over_ship`, `Orbit::seen` (a place near by as the eye last put sees it), `families::rows::{pair, heads}` (two figures of a thing side by side).
 
-Door sum: `00000000`
+Door sum: `dc29cbc8`
 
 ## In and out
 

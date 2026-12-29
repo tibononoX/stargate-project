@@ -80,8 +80,7 @@ fn each_model() {
     println!("its things: {all:?}");
     assert!(all.iter().any(|k| k.0 == b.shown.kind) && all.iter().any(|k| forms::things::stone_of(k.0).is_none()), "{all:?}");
     // (A stone, and a stump, which its view leaves out with all that grows but for the one asked for.)
-    let stump = world::numbers::remains::kind_of(forms::flora::remains::Form::Stump);
-    assert!(all.iter().any(|k| k.0 == stump), "{all:?}");
+    let stump = all.iter().find(|k| k.1 == "Stump").map(|k| k.0).unwrap_or_else(|| panic!("no stump: {all:?}"));
     let first = b.shown.kind;
     for (model, kind) in Model::ALL.map(|m| (m, first)).into_iter().chain([(Model::Thing, stump)]) {
         b.shown.kind = kind;

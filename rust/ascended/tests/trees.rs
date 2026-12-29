@@ -144,7 +144,7 @@ fn every_species_has_its_names() {
 
 /// A viewer's view is framed only through its orbit's own doors (`jump`, `home`, `sent`), which set where it was framed with it: a spot set
 /// alone left the patch cut round where the view first stood (the owner's patch of forest all backdrop, 2026-12-22). (An orbit's fields are
-/// never `self`'s outside it.)
+/// never `self`'s outside it; what the Wormhole Viewer asks is no spot.)
 #[test]
 fn a_viewer_s_view_is_framed_through_its_doors() {
     let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
@@ -155,7 +155,7 @@ fn a_viewer_s_view_is_framed_through_its_doors() {
             files.extend(std::fs::read_dir(&p).unwrap().map(|e| e.unwrap().path()));
         } else if p.extension().is_some_and(|e| e == "rs") && p.file_name().is_some_and(|n| n != "orbit.rs") {
             let text = std::fs::read_to_string(&p).unwrap();
-            set.extend(text.lines().filter(|l| (l.contains(".asked = ") || l.contains(".middle = ")) && !l.contains("self.")).map(|l| format!("{}: {}", p.display(), l.trim())));
+            set.extend(text.lines().filter(|l| (l.contains(".asked = ") || l.contains(".middle = ")) && !l.contains("self.") && !l.contains("wormhole::Asked")).map(|l| format!("{}: {}", p.display(), l.trim())));
         }
     }
     assert!(set.is_empty(), "set outside the orbit's doors:\n{}", set.join("\n"));
