@@ -516,6 +516,7 @@ const WAITED: [&str; 56] = [
     crate::rings::MEANT,
     // (Its hologram's block and picture, made as the HUD is first put: `Scene::holo_sized`.)
     "holo",
+    "holoLand",
     "u_holo",
     // (Its displays' solids, given as the HUD is first put: `Scene::solids_put`.)
     "solidOf",

@@ -212,10 +212,10 @@ impl Displays {
         let hand = self.called.hand;
         shown::plates(h, &self.tablet, &|s| s.icon() == hand && self.called.is_out(hand));
     }
-    /// Where what is right under the ship is shown as it hovers: the box of its screen under its title, how far out it is.
-    pub fn tablet_floor(&self) -> Option<([f64; 4], f64)> {
+    /// Where what is right under the ship is shown as it hovers: the box of its screen under its title, how much of its whole height it has (0 to 1), how far out it is.
+    pub fn tablet_floor(&self) -> Option<([f64; 4], f64, f64)> {
         let [x0, y0, x1, y1] = self.tablet.at(Screen::Under);
-        Some(([x0, y0 + TITLE, x1, y1], self.tablet.out(Screen::Under))).filter(|b| b.1 > 0.5)
+        Some(([x0, y0 + TITLE, x1, y1], soft(self.tablet.at[Screen::Under as usize].full), self.tablet.out(Screen::Under))).filter(|b| b.2 > 0.5)
     }
     /// On the land itself: what the cursor is on there, the marks of one's own; `ahead`, a sheet as far off as that is; the marks of the world laid since `from` fainter while
     /// the ring is out.

@@ -75,6 +75,19 @@ impl Flown {
         }
         Ok(())
     }
+    /// The ground under a hover told the scene, on it the ship by its own model as that is now, whatever ship it is (the owner, 2026-12-29: "make sure the correct models are displayed in holo
+    /// for the ships too (make it "native" so it works for later ships too)").
+    pub(crate) fn holo_drawn(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
+        let flown = self.ship.as_ref().and_then(|p| Some((self.ship_look(&p.flying.ship, self.boarding.as_ref())?, self.shipped.iter().position(|s| s.who == Some(p.id))?)));
+        let Some((pic, view)) = self.hud.modes.picturing() else { return Ok(()) };
+        if let Some((look, k)) = flown {
+            let ship = &self.shipped[k];
+            ship.outer(&look, &mut |part| pic.part(&view, ship.craft(), part));
+        }
+        scene.holo_sized(&card.device, pic.size)?;
+        scene.holo_told((&card.device, &card.queue), &pic.block, &pic.told(flown.map_or(0, |f| f.1)));
+        Ok(())
+    }
     /// It as its screen shows it.
     pub(crate) fn deck_now(&self, p: &Piloting) -> Now {
         let (b, plan) = (&p.flying.ship, &p.flying.ship.craft.spec().plan);

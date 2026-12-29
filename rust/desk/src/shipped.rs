@@ -156,6 +156,11 @@ impl Shipped {
         let Some((level, (ship, _))) = level.and_then(|k| Some((k, self.ready[k].as_ref()?))) else { return };
         crate::displays::deck::parts::parts(&ship.0, look, &mut |part, what, at| list.push(draw::cutaway::Drawn { mesh: number(level, part), what, at }));
     }
+    /// What of it is seen from outside, by its own model as it is now: each part's mesh on the card and where it is in the ship's frame, at the least level there is; none on the card yet, none.
+    pub(crate) fn outer(&self, look: &Look, each: &mut dyn FnMut((usize, [f32; 16]))) {
+        let Some((level, (ship, _))) = (0..4).rev().filter(|k| self.given[*k]).find_map(|k| Some((k, self.ready[k].as_ref()?))) else { return };
+        crate::displays::deck::parts::outer(&ship.0, look, &self.room.pods(look.pods), &mut |part, at| each((number(level, part), at)));
+    }
     pub fn level(&self) -> usize {
         self.level
     }

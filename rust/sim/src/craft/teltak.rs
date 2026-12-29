@@ -120,7 +120,6 @@ pub static SPEC: Spec = Spec {
         },
         size: 0.36,
         lower: 0.7,
-        sections: [[-0.5, 1.0, 0.55], [-0.2, 0.86, 1.0], [0.5, 0.16, 0.22]],
         corners: |_| [[1.4, 3.3, -0.9], [0.7, 1.6, 2.4], [0.5, 0.15, 4.3], [1.6, 0.1, -3.4], [2.7, 0.0, -3.3], [2.7, 0.1, 1.2], [1.0, 2.7, -1.6]],
     },
     // (From a little under it, in the window's middle: its keel, its lip and its wings' ends seen under its back; the owner's picture of 2026-12-28.)
