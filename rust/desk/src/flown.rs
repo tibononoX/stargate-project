@@ -690,11 +690,12 @@ impl Flown {
             }
             self.waits_told(card, &mut come);
             let waiting = self.waited();
-            still = if waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
+            // (Its clouds too, which no loading screen waits for: they come in on their own as one plays.)
+            still = if self.clouded.waits() || waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
             if from.elapsed() > LONG {
                 pool.all_hands(false);
                 let what: Vec<&str> = waiting.iter().filter(|w| w.0).map(|w| w.1).collect();
-                return Err(format!("not settled in {} s: {} still wait ({} pieces; its trees: {}; {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.forest.waits_for(), self.over.land.told()));
+                return Err(format!("not settled in {} s: {} still wait ({} pieces; its clouds {}; its trees: {}; {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.clouded.waits(), self.forest.waits_for(), self.over.land.told()));
             }
         }
         self.whole = false;
