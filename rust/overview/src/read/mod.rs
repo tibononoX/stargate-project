@@ -8,6 +8,7 @@ pub mod git;
 pub mod guess;
 pub mod issues;
 pub mod kept;
+pub mod laptop;
 pub mod logs;
 pub mod machine;
 pub mod paces;

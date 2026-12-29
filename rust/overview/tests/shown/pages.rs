@@ -70,7 +70,7 @@ fn one_in_line_is_dragged_to_its_place() {
     assert_eq!(dragged(c, c + 0.2 * row), [], "let go where it was");
 }
 
-fn clicks(v: &View, from: &Shown, x: f32, down: std::ops::Range<usize>) -> Vec<Shown> {
+pub(super) fn clicks(v: &View, from: &Shown, x: f32, down: std::ops::Range<usize>) -> Vec<Shown> {
     let (ctx, mut time) = (egui::Context::default(), 0.0);
     ui::look::set(&ctx);
     down.map(|k| {

@@ -242,7 +242,8 @@ fn stretches(turns: &Turns, all: &[&Past], from: i64, clock: Clock, now: i64) ->
             }
         }
     };
-    for t in all {
+    // (What the laptop did took no place here.)
+    for t in all.iter().filter(|t| !t.away) {
         lay(Some(t.started), t.ended, t.timing, t.load.as_ref().map(|l| l.cpu));
     }
     for t in &turns.running {

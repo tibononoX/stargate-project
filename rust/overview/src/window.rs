@@ -18,7 +18,7 @@ use overview::parts::fades;
 use overview::pictures::{self, Wanted};
 use overview::read::issues::{self, OWNER};
 use overview::read::place::Place;
-use overview::read::{friends, machine, told, turns};
+use overview::read::{friends, laptop, machine, told, turns};
 use overview::reader;
 use overview::renew::{self, Mark, Stands};
 use overview::view::View;
@@ -232,14 +232,17 @@ pub fn run(place: Place, shown: Shown, stands: Option<Stands>) {
             });
         });
     }
-    let (send, pasted) = (events.create_proxy(), place.pasted.clone());
-    std::thread::spawn(move || handed::sweep(&pasted, now()));
+    let (small, pasted) = (place.small, place.pasted.clone());
+    if !small {
+        std::thread::spawn(move || handed::sweep(&pasted, now()));
+    }
+    let send = events.create_proxy();
     let now = Instant::now();
     let mut program = Program {
         place,
         send,
         drawn: Drawn::new(),
-        view: View::default(),
+        view: View { small, ..View::default() },
         shown,
         ask,
         watch,
@@ -268,10 +271,10 @@ pub fn run(place: Place, shown: Shown, stands: Option<Stands>) {
     }
 }
 
-fn opened(events: &ActiveEventLoop, stands: Option<Stands>) -> Result<(Rc<Window>, Surface), String> {
+fn opened(events: &ActiveEventLoop, stands: Option<Stands>, small: bool) -> Result<(Rc<Window>, Surface), String> {
     let mut wanted = Window::default_attributes()
-        .with_title("Stargate Galaxy Overview")
-        .with_inner_size(winit::dpi::LogicalSize::new(1760.0, 1000.0))
+        .with_title(if small { "Stargate Galaxy Laptop" } else { "Stargate Galaxy Overview" })
+        .with_inner_size(if small { winit::dpi::LogicalSize::new(1180.0, 740.0) } else { winit::dpi::LogicalSize::new(1760.0, 1000.0) })
         .with_min_inner_size(winit::dpi::LogicalSize::new(960.0, 560.0))
         .with_window_icon(Icon::from_rgba(crate::icon::rgba(32), 32, 32).ok())
         .with_taskbar_icon(Icon::from_rgba(crate::icon::rgba(64), 64, 64).ok())
@@ -433,7 +436,7 @@ impl Program {
         self.newer = Some(m);
         let stands = Stands { at: at.into(), size: w.inner_size().into(), full: w.is_maximized(), keys };
         let mut new = std::process::Command::new(own);
-        new.arg(format!("--repo={}", self.place.repo.display())).args(renew::args(&self.shown, stands)).stdout(std::process::Stdio::piped());
+        new.arg(format!("--{}={}", if self.place.small { "laptop" } else { "repo" }, self.place.repo.display())).args(renew::args(&self.shown, stands)).stdout(std::process::Stdio::piped());
         self.beside(move || {
             use std::io::BufRead;
             // (One that falls ends its line: nothing is waited for without end.)
@@ -503,6 +506,10 @@ impl Program {
                 turns::show(&self.place.turns, on, now()).ok();
                 self.look();
             }
+            Asked::Laptop(on) => {
+                laptop::switch(&self.place.turns, on, now()).ok();
+                self.look();
+            }
             Asked::Mode(mode) => {
                 turns::pick(&self.place.turns, mode, now()).ok();
                 self.look();
@@ -525,7 +532,7 @@ impl ApplicationHandler<Come> for Program {
         if self.window.is_some() {
             return;
         }
-        match opened(events, self.stands) {
+        match opened(events, self.stands, self.place.small) {
             Ok(w) => self.window = Some(w),
             Err(e) => {
                 self.failed = Some(e);
