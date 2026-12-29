@@ -354,6 +354,8 @@ fn a_plan_is_read_from_the_pages_its_row_links_each_phase_as_they_say_it_stands(
         [("The maker", "Its grower, in leaf. Built in May.", At::Done), ("A world's own", "By its star.", At::Ahead)]
     );
     assert_eq!((all[1].phases[0].plain.as_str(), all[1].phases[0].ends.as_str()), ("Its window.\n1. Not a phase", "It opens."));
+    let letters = phases("| Step | What | Hours |\n|---|---|---|\n| MPG | **The gate on the compass.** **Done** | 1 to 2 |\n| MP1 | One store of places | 3 |\n| MAPS | no step | 1 |\n");
+    assert_eq!(letters.iter().map(|p| p.label.as_str()).collect::<Vec<_>>(), ["MPG", "MP1"]);
     let table = phases("| | What | When | Ends when |\n|---|---|---|---|\n| 1 | The reef | spring | it is seen |\n");
     assert_eq!((table[0].plain.as_str(), table[0].ends.as_str()), ("When: spring", "It is seen"));
     let ids = |t: &str| stated(t).into_iter().map(|(id, _)| id).collect::<Vec<_>>().join(" ");
