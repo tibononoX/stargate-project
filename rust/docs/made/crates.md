@@ -23,5 +23,5 @@ Made from the code by `tools docs`, never by hand.
 | `sound` | `base`, `rules` |  | 120 | 24796 |
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 101 | 12004 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 37 | 11777 |
+| `ui` | `base`, `packet`, `rules`, `sim` |  | 37 | 11781 |
 | `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 323 | 57351 |

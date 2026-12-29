@@ -247,6 +247,11 @@ pub(super) fn worn<'a>(p: &egui::Painter, left: Pos2, gate: bool, ships: impl It
     }
     at
 }
+/// The nearest first; one whose place is not known, last.
+fn nearest(mut rows: Vec<Row>) -> Vec<Row> {
+    rows.sort_by(|a, b| a.2.unwrap_or(f64::INFINITY).total_cmp(&b.2.unwrap_or(f64::INFINITY)));
+    rows
+}
 
 /// A row of their list: which, its name, how far it is (none: not told), m.
 pub(super) type Row<'a> = (What, &'a str, Option<f64>);
@@ -258,11 +263,10 @@ pub(super) fn listed<'a>(stands: &'a Stands, ships: impl Iterator<Item = &'a Shi
         out.push((What::Gate, "The Stargate", far(at)));
     }
     if stood.shows(Sort::Ships) {
-        out.extend(ships.map(|s| (What::Ship(s.id), &*s.name, far(s.at))));
+        out.extend(nearest(ships.map(|s| (What::Ship(s.id), &*s.name, far(s.at))).collect()));
     }
     if stood.shows(Sort::Sights) && sights > 0 {
-        let mut near: Vec<Row> = stands.sights.iter().enumerate().map(|(k, s)| (What::Sight(k), s.what, far(Some(s.at)))).collect();
-        near.sort_by(|a, b| a.2.unwrap_or(0.0).total_cmp(&b.2.unwrap_or(0.0)));
+        let mut near = nearest(stands.sights.iter().enumerate().map(|(k, s)| (What::Sight(k), s.what, far(Some(s.at)))).collect());
         near.truncate(sights);
         out.extend(near);
     }
@@ -440,11 +444,11 @@ mod tests {
     #[test]
     fn the_nearest_first_and_none_put_out() {
         let sight = |lat: f64| Sight { kind: sights::Kind::Lake, what: "Lake", fact: "10 km²".into(), at: [lat, 0.0] };
-        let own = Ship { id: ShipId::own(3000, Craft::Jumper), name: "Jumper".into(), seed: 3000, body: String::new(), at: Some([0.0, 1.0]), stands: true, moved: true };
-        let stands = Stands { ships: vec![own], sights: Arc::new(vec![sight(40.0), sight(3.0), sight(-20.0)]) };
+        let ship = |craft, at| Ship { id: ShipId::own(3000, craft), name: "One".into(), seed: 3000, body: String::new(), at, stands: true, moved: true };
+        let stands = Stands { ships: vec![ship(Craft::Teltak, Some([50.0, 1.0])), ship(Craft::Jumper, Some([0.0, 1.0]))], sights: Arc::new(vec![sight(40.0), sight(3.0), sight(-20.0)]) };
         let mut stood = Stood::default();
         let of = |stood: &Stood| listed(&stands, stands.on(3000, ""), (Some(None), 2), Some(([0.0, 0.0], 6.0e6)), stood).iter().map(|r| r.0).collect::<Vec<_>>();
-        assert_eq!(of(&stood), [What::Gate, What::Ship(stands.ships[0].id), What::Sight(1), What::Sight(2)]);
+        assert_eq!(of(&stood), [What::Gate, What::Ship(stands.ships[1].id), What::Ship(stands.ships[0].id), What::Sight(1), What::Sight(2)]);
         stood.off = [false, true, true, false];
         assert_eq!(of(&stood), [What::Gate]);
     }
