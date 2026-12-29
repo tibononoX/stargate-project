@@ -47,7 +47,7 @@ pub static SPEC: Spec = Spec {
     eyes: [0.56, 0.778_917_164_687_865_8 + STANDS + 0.72, 1.586_673_821_927_888_6 + 0.002],
     own_eyes: true,
     model: |level| make_jumper(&SHAPE, level),
-    nooks: None,
+    nooks: Some(forms::jumper::nooks::nooks),
     reach: 12.0,
     little: Little {
         lit: || lit::lit(&make_jumper(&SHAPE, 3)),

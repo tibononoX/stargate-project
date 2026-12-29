@@ -19,8 +19,9 @@ import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from
 import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
+import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
-import { asks, free, goes, knows, laptop, wasLost } from './laptop.mjs';
+import { asks, big, free, goes, knows, laptop, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
 import { asksFrames, fits, refused } from './turnTimed.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
@@ -365,7 +366,7 @@ function checks(dir, me, command) {
     rmSync(out, { force: true });
   };
   process.on('exit', end);
-  return { end, wrong: () => (over && existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : []) };
+  return { end, over: () => over, wrong: () => (over && existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : []) };
 }
 
 /** Those there are now, for what a turn takes: while the owner paused them nobody waits for room. */
@@ -623,8 +624,9 @@ async function main() {
   const builder = text && builds(text, me.root);
   if (builder) me.targets = targets(text, builder);
   if (text) me.plan = plan(text);
+  const starter = renewed(me);
   swept(dir, me.asked);
-  const place = t.play ? undefined : placed(dir, me, Date.now());
+  const place = t.play || starter ? undefined : placed(dir, me, Date.now());
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => {
     writeFileSync(file, JSON.stringify(me));
@@ -636,6 +638,7 @@ async function main() {
   // (Nothing but tests that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
   const far = tests && !t.timing && !process.env.STARGATE_HERE && goes(tests) && knows(text) ? laptop(dir) : undefined;
   me.far = far ? true : undefined;
+  me.big = (far && big(tests)) || undefined;
   me.brief = brief(past, me);
   me.lasts = lasts(past, me);
   const off = asked(past, me);
@@ -658,7 +661,9 @@ async function main() {
   const answers = await asks(far);
   let card = 0;
   let check;
+  const newer = renews(me, file);
   while (!me.started) {
+    if (starter && !starter()) return 1; // (Stopped by its session.)
     const wrong = check?.wrong() ?? [];
     if (wrong.length) {
       const { id, who, kind, asked } = me;
@@ -693,7 +698,7 @@ async function main() {
       } else if (stuck(all, me.id)) own = true;
       else if (!said) {
         said = true;
-        if (!t.unchecked && !t.timing) check = checks(dir, me, t.command);
+        if (!t.unchecked && !t.timing && !starter) check = checks(dir, me, t.command);
         console.log(`[turn] waits${on.stopped ? `: ${PAUSED}` : on.how === 'slow' ? `: ${SLOW}` : ''}. Now:\n${all.filter((o) => o.id !== me.id).map(said1).join('\n')}`);
       }
     });
@@ -701,7 +706,13 @@ async function main() {
       console.error(`[turn] NOT RUN: ${t.timing ? 'your own open copy holds a turn, and a timing needs all' : me.kind === 'open' ? 'your own copy is open, and one is open at a time' : 'open copies hold both turns, and one is yours'}. Close it, then ask again.`);
       return 1;
     }
-    if (!me.started) await wait(BEAT_MS);
+    if (me.started) break;
+    const code = !check || check.over() ? await newer() : undefined;
+    if (code !== undefined) {
+      over = false;
+      return code;
+    }
+    await wait(BEAT_MS);
   }
   check?.end();
   if (said) console.log(`[turn] starts, after ${Math.round((me.started - me.asked) / 1000)} s`);

@@ -16,9 +16,6 @@ fn skinWorn_(s: Skin_, px: f32) -> Skin_ {
   let w: Wears_ = wornShip_(s.col, s.n, clamp(1.2 * (1.0 - s.open), 0.0, 1.0), 1.0, px);
   return Skin_(w.colour, metalOut_(s.n, w.slope), mix(s.rough, 0.88, w.over), s.metal * (1.0 - w.over), s.open, s.lit);
 }
-// How much less of the star's or of a lamp's out there, then of its rooms' lamps', comes to a place little of the light all round gets to, by how open that is: its sheets' edges and its bays throw no shade of their own on it, but these.
-const NOOK_STAR_: f32 = 0.5;
-const NOOK_LAMPS_: f32 = 0.35;
 // Its hull as the world lights it.
 fn hullLit_(s: Skin_) -> vec3f {
   let v: vec3f = normalize(shp.u_shipEye - v_world);

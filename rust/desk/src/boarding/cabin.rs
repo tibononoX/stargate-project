@@ -18,6 +18,7 @@ use sim::craft::Craft;
 use sim::foot::Solid;
 use sim::ship::{Body, STANDS, V3, Way, way_on};
 
+use super::roomed::nearer;
 use super::{Inside, Looks, Post, Who, parked_of};
 
 /// So far round him what of it he may meet is gathered, m (today's).
@@ -35,6 +36,8 @@ const POSTS: [Post; 8] = [
     ([-0.75, 3.4], 2.6, 1.05),
     ([0.75, 3.4], 2.6, 1.05),
 ];
+/// How high over the ground its shade under it is felt from below, m (`Look::low`).
+const REACH: f64 = 2.5;
 const SURE_SAYS: &str = "Confirm: lower the ramp";
 
 #[derive(Clone)]
@@ -50,6 +53,8 @@ pub struct Cabin {
     lamps: LampsWay,
     /// The ramp's turn and the door's way what one walks on was made for.
     at: [f64; 2],
+    /// How near the ground it is (`Look::low`).
+    low: f64,
 }
 /// Made from its finest model: some 0.7 s, so by a thread of the jobs as the run begins.
 pub fn made() -> Box<dyn Inside> {
@@ -72,6 +77,7 @@ impl Cabin {
             kept: LampsKept::default(),
             lamps: LAMPS_DARK,
             at: [0.0, 1.0],
+            low: 1.0,
         }
     }
     /// Its ramp to rest on the ground there is at its end (`ground`: the land's height on the chart). It went down as far on any ground: the end hung
@@ -108,6 +114,10 @@ impl Inside for Cabin {
         if self.ramp.1 > 0.0 && self.ramp.0.at == 0.0 {
             self.rests_on(b, ground);
         }
+        // (Stood on it, or in flight mode, it is not asked.)
+        let land = std::cell::RefCell::new(ground);
+        let over = if b.touching { 0.0 } else if b.flies { REACH } else { b.height_over(&|x, z| land.borrow_mut()(x, z)) };
+        self.low = nearer(self.low, over, REACH, dt);
         self.twice = self.twice.beat(!b.touching, dt);
         self.ramp.0 = way_on(self.ramp.0, self.ramp.1, dt, [SECONDS, EASE]);
         self.door.0 = way_on(self.door.0, self.door.1, dt, forms::jumper::bulkhead::DOORS);
@@ -158,7 +168,7 @@ impl Inside for Cabin {
         if part == ShipPart::Ramp && self.waits() { SURE_SAYS } else { does_to(part, [self.ramp.1, self.door.1]) }
     }
     fn look(&self, b: &Body) -> Look {
-        Look { drive: b.drive, pods: b.pods.at, turn: self.solid.down * self.ramp.0.at, door: self.door.0.at, ..PARKED_LOOK }
+        Look { drive: b.drive, pods: b.pods.at, turn: self.solid.down * self.ramp.0.at, door: self.door.0.at, low: self.low, ..PARKED_LOOK }
     }
     fn lamps(&self) -> [Lit; 2] {
         [lamps_shown(self.lamps), lamps_soon(self.kept.lamps)].map(|w| [w.cockpit, w.aft, w.sides, w.dash, 0.0, 0.0])

@@ -20,7 +20,7 @@ pub(super) fn aft(mesh: &Mesh, floor: f64, from: f64) {
         let x_ = |x: f64| side * x;
         let (x0, x1) = (0.25, 1.0);
         prism(mesh, floor, &[[z(2.235), 0.64], [z(2.22), 0.78], near, far, [z(DASH.aft), 0.64]], x_(0.21), x_(1.17), mul(cabin, 0.75), mat::CABIN, None);
-        mesh.slab(&top.surf, &rect(x_(x0), x_(x1), 0.012, top.long - 0.008), 0.0, 0.006, mul(PAINT, 0.8), mat::CABIN, None);
+        mesh.slab(&top.surf, &rect(x_(x0), x_(x1), 0.012, top.long - 0.008), 0.0, 0.006, mul(PAINT, 0.8), mat::CABIN);
         mesh.laid(&top.surf, &rect(x_(x0 + 0.01), x_(x1 - 0.01), 0.02, top.long - 0.016), 0.0072, LIGHT, mat::LAMP, false, None);
         let put = |[a, b]: P2| [x_(x0 + 0.005 + a * 0.985), 0.012 + b * (top.long - 0.02) / 0.29];
         if side > 0.0 {
@@ -47,9 +47,9 @@ fn board(mesh: &Mesh, floor: f64, from: f64) {
     let plan = |d: f64, by: f64| [[-wide(d) + by, z(d)], [wide(d) - by, z(d)]];
     let flat = Surface::new(move |x, along, o| [x, floor + o, along], |_, _| [0.0, 1.0, 0.0], Vec::new());
     let board = |a: f64, b: f64, by: f64| [plan(a, by)[0], plan(a, by)[1], plan(b, by)[1], plan(b, by)[0]];
-    mesh.slab(&flat, &board(DASH.board, DASH.top + 0.06, 0.0), DASH.keys - 0.05, DASH.keys, mul(PAINT, 0.9), mat::CABIN, None);
+    mesh.slab(&flat, &board(DASH.board, DASH.top + 0.06, 0.0), DASH.keys - 0.05, DASH.keys, mul(PAINT, 0.9), mat::CABIN);
     mesh.laid(&flat, &board(DASH.board, DASH.top + 0.06, 0.0), DASH.keys - 0.05, mul(PAINT, 0.5), mat::CABIN, true, None);
-    mesh.slab(&flat, &board(DASH.board + 0.04, DASH.top + 0.06, 0.035), 0.0, DASH.keys - 0.05, mul(cabin, 0.7), mat::CABIN, None);
+    mesh.slab(&flat, &board(DASH.board + 0.04, DASH.top + 0.06, 0.035), 0.0, DASH.keys - 0.05, mul(cabin, 0.7), mat::CABIN);
     mesh.laid(&flat, &board(DASH.board + 0.012, DASH.top - 0.002, 0.014), DASH.keys + 0.002, mul(BLACK, 1.3), mat::CABIN, false, None);
     let (rows, across) = (4, 3);
     let on = |r: usize, q: usize| {
@@ -59,7 +59,7 @@ fn board(mesh: &Mesh, floor: f64, from: f64) {
     };
     // (Each of clear glass, its colour in it.)
     let key = |shape: &[P2], col: V3| {
-        mesh.slab(&flat, &inset(shape, 0.003), DASH.keys + 0.002, DASH.keys + 0.016, mul(CRYSTAL, 0.8), mat::LAMP, None);
+        mesh.slab(&flat, &inset(shape, 0.003), DASH.keys + 0.002, DASH.keys + 0.016, mul(CRYSTAL, 0.8), mat::LAMP);
         mesh.laid(&flat, &inset(shape, 0.0055), DASH.keys + 0.0166, col, mat::LAMP, false, None);
     };
     for r in 0..rows {

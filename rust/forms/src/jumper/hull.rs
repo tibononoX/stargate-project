@@ -3,7 +3,6 @@
 //! hanging under it; its ramp, its pods' and its weapon bays' moving parts, the leaves of the door between its rooms, its panes, each a mesh of
 //! its own. Its floor at y = 0, its nose towards +z, its port side +x. Meshes as the card takes them: 16 floats a corner, triangles.
 pub mod belly;
-pub mod daylight;
 pub mod drawn;
 pub mod face;
 pub mod measures;
