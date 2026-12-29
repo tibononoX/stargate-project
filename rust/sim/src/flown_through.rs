@@ -95,7 +95,7 @@ mod tests {
             taken
         };
         for off in [[0.0, 0.0], [0.5, 0.0], [-0.4, 0.3], [0.0, -0.4]] {
-            let (long, (went, through)) = (Craft::Jumper.spec().shape.size[2], flown(off));
+            let (long, (went, through)) = (Craft::Jumper.shape().size[2], flown(off));
             assert!(went.len() == 1 && (went[0] - 0.5 * long).abs() < 0.11, "{off:?}: {went:?}");
             assert!(through.is_some_and(|z| (z + 0.5 * long + PAST).abs() < 0.11), "{off:?}: {through:?}");
         }

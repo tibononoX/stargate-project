@@ -138,6 +138,7 @@ pub mod round;
 pub mod scales;
 pub mod screened;
 pub mod shaped;
+mod pressing;
 pub mod shipped;
 pub mod shot;
 #[cfg(all(windows, feature = "watch"))]

@@ -98,7 +98,7 @@ impl Flown {
         // What was left on the ground.
         self.trail = Default::default();
         self.tracks.forgets();
-        (self.shown, self.fade) = (None, 0.0);
+        (self.shown, self.fade, self.marks) = (None, 0.0, Default::default());
         scene.ground_anew();
         // The clock and the weather.
         let from = &self.home.from;
