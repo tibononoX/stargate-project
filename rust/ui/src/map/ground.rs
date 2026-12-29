@@ -52,6 +52,20 @@ pub struct Asks {
 pub struct Compass {
     pub heading: f64,
     pub gate: Option<(f64, f64)>,
+    /// An address is set (lit on the DHD): the gate is on the compass by itself.
+    pub set: bool,
+}
+/// Whether the gate is on the compass: picked on the map, or an address set that is dialled there.
+pub fn on_compass(picked: bool, set: bool) -> bool {
+    picked || set
+}
+/// What a press on the gate's mark does to the compass; nothing while an address set holds it there.
+fn compass_tip(picked: bool, set: bool) -> &'static str {
+    match (set, picked) {
+        (true, _) => "On the compass while an address is set",
+        (_, true) => "Off the compass",
+        _ => "On the compass",
+    }
 }
 
 /// So far in words: m up to a km, km with a decimal under 10 (mapLevels.ts `farWords`).
@@ -104,29 +118,30 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
     }
     asks.high = g.high;
     let seen = m.seen.unwrap_or_default();
+    let set = m.book.as_ref().is_some_and(|b| b.lit.is_some());
     let distance = m.chart.as_ref().and_then(|c| Some(along(c.here?, c.gate?, c.radius * 1000.0)));
     // (The gate's mark on the land, kept at the view's edge the way it lies; clicked, on the compass or off it.)
     if let (true, Some([x, y])) = (g.marks && m.chart.is_some(), seen.gate) {
         let (at, off) = kept_on(pos2(x / scale, y / scale), screen, 28.0);
         let mark = Rect::from_center_size(at, vec2(22.0, 22.0));
-        let r = ui.interact(mark, egui::Id::NULL.with("ground gate"), Sense::click()).on_hover_text(if g.picked { "The Stargate: off the compass" } else { "The Stargate: on the compass" });
+        let r = ui.interact(mark, egui::Id::NULL.with("ground gate"), Sense::click()).on_hover_text(format!("The Stargate. {}", compass_tip(g.picked, set)));
         let p = ui.painter();
         p.circle_filled(at, 12.0, look::faded(Color32::BLACK, 0.25));
         icon(p, at, 22.0, false, if off { 0.6 } else { 1.0 });
-        if g.picked {
+        if on_compass(g.picked, set) {
             p.circle_stroke(at, 12.0, Stroke::new(2.0, ORANGE));
         }
-        if r.clicked() {
+        if r.clicked() && !set {
             g.picked = !g.picked;
         }
     }
-    panel(ui, inner, m, g, (seen, distance));
+    panel(ui, inner, m, g, (seen, distance, set));
     asks.home = corner(ui, inner, g, seen.panned);
     asks
 }
 
 /// "Round you": where one is, how high over the sea, the view from how high up; the places marked or not; each, on the compass or off it.
-fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, distance): (Seen, Option<f64>)) {
+fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, distance, set): (Seen, Option<f64>, bool)) {
     let room = Rect::from_min_size(pos2(r.right() - 20.0 * UNIT, r.top() + 8.0 * UNIT), vec2(20.0 * UNIT, 14.0 * UNIT));
     let behind = ui.painter().add(Shape::Noop);
     let held = ui.scope_builder(UiBuilder::new().max_rect(room.shrink(UNIT)), |ui| {
@@ -160,15 +175,16 @@ fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, distance): (Seen,
         match distance {
             Some(d) => {
                 let (line, response) = ui.allocate_exact_size(vec2(ui.available_width(), 1.5 * UNIT), Sense::click());
-                let response = response.on_hover_text(if g.picked { "Off the compass" } else { "On the compass" });
+                let response = response.on_hover_text(compass_tip(g.picked, set));
                 let p = ui.painter();
-                if g.picked || response.hovered() {
-                    p.rect_filled(line, 0.0, if g.picked { look::CHOSEN } else { look::DEEP });
+                let on = on_compass(g.picked, set);
+                if on || response.hovered() {
+                    p.rect_filled(line, 0.0, if on { look::CHOSEN } else { look::DEEP });
                 }
                 icon(p, pos2(line.left() + 0.6 * UNIT, line.center().y), 14.0, false, 1.0);
                 p.text(pos2(line.left() + 1.4 * UNIT, line.center().y), Align2::LEFT_CENTER, "The Stargate", look::read(0.9), TEXT);
                 p.text(pos2(line.right(), line.center().y), Align2::RIGHT_CENTER, metres(d), look::read(0.85), SECOND);
-                if response.clicked() {
+                if response.clicked() && !set {
                     g.picked = !g.picked;
                 }
             }
@@ -243,7 +259,7 @@ pub fn off_heading(bearing: f64, heading: f64) -> f64 {
 }
 
 /// The compass at the top of the view on foot (Compass.tsx): the cardinal points and the degrees sliding as one turns, where one looks in the
-/// middle; the gate on it once picked, how far under it, at its edge when it is behind.
+/// middle; the gate on it once picked or an address is set, how far under it, at its edge when it is behind.
 pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass, picked: bool) {
     let per = WIDE / BAND as f32;
     let left = screen.center().x - WIDE / 2.0;
@@ -287,7 +303,7 @@ pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass, picked: bool) {
     let mid = screen.center().x;
     p.add(Shape::convex_polygon(vec![pos2(mid - 4.0, top + 19.0), pos2(mid + 4.0, top + 19.0), pos2(mid, top + 23.0)], look::faded(ORANGE, 0.7), Stroke::NONE));
     p.text(pos2(mid, top + 25.0), Align2::CENTER_TOP, format!("{}°", c.heading.round().rem_euclid(360.0)), font(10.0), shown(1.0));
-    if let (true, Some((bearing, distance))) = (picked, c.gate) {
+    if let (true, Some((bearing, distance))) = (on_compass(picked, c.set), c.gate) {
         let off = off_heading(bearing, c.heading);
         let x = mid + off.clamp(-BAND / 2.0, BAND / 2.0) as f32 * per;
         let edge = off.abs() > BAND / 2.0;
