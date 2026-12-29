@@ -2,7 +2,8 @@
 
 // Clouds as they are seen from high up (docs/rust-weather-plan/07, "One cloud at every distance"): what the weather's map says of a place, cut by the shapes of clouds, so
 // that as much of it is covered as the map has it; their light from the same sun, air and moons as the land's.
-// How much of them is seen; how high their tops stand, m: low, middle, high, towers; where in the shapes this world begins, one of its own.
+// How much of them is seen; how high the flat sheet they are drawn on stands, m, and how much of their shade is laid; how high their tops stand, m: low, middle, high,
+// towers; where in the shapes this world begins, one of its own, then how high the eye is, m.
 struct Clouded { much: f32, thick: f32, rests: vec2f, tops: vec4f, begins: vec4f }
 @group(3) @binding(141) var<uniform> clouded_: Clouded;
 // Heaps, cells, soft sheets, fine heaps (draw/src/clouds/shapes.rs): each as often at any value as at any other.
@@ -14,6 +15,7 @@ const MASSES_: f32 = 610.0;
 const GROUPS_: f32 = 227.0;
 const HEAPS_: f32 = 83.0;
 const EDGES_: f32 = 11.0;
+const CRUMBS_: f32 = 1.7;
 
 // Of a place: how much of it each kind covers (low, middle, high, towers); how deep each is there, 0 at its edge to 1; how high it all stands, km.
 struct Cloud_ { covers: vec4f, deep: vec4f, stands: f32 }
@@ -65,7 +67,12 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool, few: bool) 
   let heaps: vec4f = shape_(p, HEAPS_, px);
   var edges: vec4f = vec4f(0.5);
   let near: f32 = 1.0 - smoothstep(0.3, 0.9, px);
-  if (whole && near > 0.0) { edges = mix(edges, shape_(p, EDGES_, px), near); }
+  if ((whole || few) && near > 0.0) { edges = mix(edges, shape_(p, EDGES_, px), near); }
+  // (From the ground, or from just over them, a cloud's edge is heaped and torn finer yet.)
+  let close_: f32 = 1.0 - smoothstep(0.04, 0.25, px);
+  var torn: f32 = 0.0;
+  if ((whole || few) && close_ > 0.0) { torn = close_ * (0.32 * (edges.x - 0.5) + 0.15 * (shape_(p.yzx, CRUMBS_, px).x - 0.5)); }
+  let torn2: f32 = 0.125 * close_ * close_;
   // (What a pixel is too wide for goes out of the shapes, then the shapes out of the cover.)
   let small: f32 = 1.0 - smoothstep(1.5, 9.0, px);
   let blur: f32 = smoothstep(12.0, 50.0, px);
@@ -85,12 +92,12 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool, few: bool) 
   if (combs && far_ > 0.0) { fibres.y = combed_along_(p.zxy, 101.0 * way.zxy, 2.6 * GROUPS_, px, few); }
   let combed: f32 = evened_(mix(fibres.x, fibres.y, far_), 0.5 * sqrt(1.0 - 2.0 * far_ + 2.0 * far_ * far_));
   let heaped: f32 = smoothstep(0.25, 0.75, under.y);
-  let deck: f32 = mix(1.0, mix(0.65, 0.4, far_), comb) * (evened_(0.3 * masses.z + 0.25 * groups.z + 0.25 * heaps.y + 0.12 * heaps.z + 0.08 * heaps.w, sqrt(0.153 + 0.083 * small)) - 0.5) + 0.5 + mix(0.35, 0.6, far_) * comb * (combed - 0.5) + 0.08 * fray;
-  let fair: f32 = 0.2 * fray + evened_(0.15 * masses.x + 0.3 * groups.x + 0.3 * heaps.y + 0.11 * heaps.w + 0.08 * edges.x, sqrt(0.112 + 0.109 * small));
-  let sheet: f32 = 0.5 + 0.08 * fray + 0.5 * comb * (combed - 0.5) + mix(1.0, 0.5, comb) * (evened_(0.35 * masses.z + 0.3 * groups.z + 0.2 * heaps.x + 0.1 * heaps.w + 0.05 * edges.w, sqrt(0.212 + 0.052 * small)) - 0.5);
+  let deck: f32 = mix(1.0, mix(0.65, 0.4, far_), comb) * (evened_(0.3 * masses.z + 0.25 * groups.z + 0.25 * heaps.y + 0.12 * heaps.z + 0.08 * heaps.w + 0.6 * torn, sqrt(0.153 + 0.083 * small + 0.36 * torn2)) - 0.5) + 0.5 + mix(0.35, 0.6, far_) * comb * (combed - 0.5) + 0.08 * fray;
+  let fair: f32 = 0.2 * fray + evened_(0.15 * masses.x + 0.3 * groups.x + 0.3 * heaps.y + 0.11 * heaps.w + 0.08 * edges.x + torn, sqrt(0.112 + 0.109 * small + torn2));
+  let sheet: f32 = 0.5 + 0.08 * fray + 0.5 * comb * (combed - 0.5) + mix(1.0, 0.5, comb) * (evened_(0.35 * masses.z + 0.3 * groups.z + 0.2 * heaps.x + 0.1 * heaps.w + 0.05 * edges.w + 0.5 * torn, sqrt(0.212 + 0.052 * small + 0.25 * torn2)) - 0.5);
   // (From afar a cluster is a few round heads, whole, their ice drawn off along the wind: its small heaps are for nearer.)
   let near_: f32 = 1.0 - 0.8 * far_;
-  let grown: f32 = 0.2 * fray + evened_((0.45 * groups.x + 0.4 * masses.x * far_ + near_ * (0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x)) / (0.45 + 0.4 * far_ + 0.55 * near_), mix(sqrt(0.202 + 0.143 * small), 0.75, far_));
+  let grown: f32 = 0.2 * fray + evened_((0.45 * groups.x + 0.4 * masses.x * far_ + near_ * (0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x)) / (0.45 + 0.4 * far_ + 0.55 * near_) + torn, mix(sqrt(0.202 + 0.143 * small + torn2), 0.75, far_));
   // (Heaps too small for a pixel are a thin haze from there, not grains.)
   let hazed: f32 = max(blur, heaped * 0.85 * smoothstep(1.5, 9.0, px));
   // (From afar a sheet is thinner where there is less of it, never the same sheet in more pieces: the shapes only fray it, and the map's own cover tells how thick.)

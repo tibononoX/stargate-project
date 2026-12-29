@@ -116,6 +116,9 @@ pub struct Sky {
     /// Its star's light there, by colour, the Sun's from Earth 1, no flare in it (`Hour::star`). As an eye has it.
     pub star: V3,
     suns: faces::Suns,
+    /// How much of its sun its clouds hide, 0 to 1, where whoever draws them over its sky tells it: they hide all else there themselves, so none of the sky's own weather
+    /// does (`Hour::before`).
+    pub clouds: Option<f64>,
     /// How strong their rays in the eye and their flares are, the player's comfort: 1 as they are, 0 none.
     pub rays: f64,
     /// A flare made to order on its star, for a driven copy; never in the game.
@@ -190,6 +193,7 @@ impl Sky {
             system,
             rays: 1.0,
             ordered: None,
+            clouds: None,
             seed: facts.seed,
             radius,
             latitude: place.latitude,

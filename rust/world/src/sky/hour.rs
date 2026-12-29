@@ -138,6 +138,8 @@ pub struct Hour {
     /// How much it is night; how much of the sky its clouds hide; how much of the planet they cover.
     pub night: f64,
     pub overcast: f64,
+    /// How much of its suns' glare and rays its clouds hide: the same, but where its clouds are drawn (`Sky::clouds`).
+    pub before: f64,
     pub cover: f64,
     /// How much of a night's lights the clouds let down to the land.
     pub clear: f64,
@@ -199,7 +201,11 @@ impl Sky {
         self.weather(time, forced, out);
         // (Over its clouds none of them hides the sky: out in space the stars went dim over a world whose weather was dark under one, 2026-12-25.)
         out.overcast *= 1.0 - smooth(OVER_CLOUDS[0], OVER_CLOUDS[1], eye.high);
-        out.clear = if self.from_high { 1.0 - CLOUDED * out.overcast } else { 1.0 };
+        out.before = self.clouds.unwrap_or(out.overcast);
+        out.clear = if self.from_high { 1.0 - CLOUDED * out.before } else { 1.0 };
+        if self.clouds.is_some() {
+            out.overcast = 0.0;
+        }
         self.aurora(time, out);
         self.lights(out);
         let space = eye.aloft.is_some() && eye.y > ORBIT_FROM;

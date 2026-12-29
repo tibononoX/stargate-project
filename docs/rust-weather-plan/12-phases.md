@@ -48,6 +48,10 @@ In this order: **(a)** the systems over the noise, which only tears their edges;
 wind over a few short straight steps, as the high ones' streaks are now, never by bending their coordinates (that marbles: the owner's no-go), and thickness by degrees; **(d)** laid on a ball beside the video's frames, then a timing.
 **Done, all four, on 2026-12-29**: what it is now, [clouds from high up](../../rust/docs/systems/clouds-from-high-up.md); its rules, [weather and ground](../../rust/docs/systems/weather-and-ground.md). Slice 3 goes on.
 
+**Clouds from the ground, a stand-in, before weather 5** (the owner, 2026-12-29: "Is there a way you could display the clouds from the ground already? Can be a placeholder flat version of the ones you have from space right now, set high up, just to
+have some shadow and cloud coverage over the land initially"). It comes before the rest of slice 3. The same clouds, the same pass: one flat sheet some 6 km up, seen from under it and from over it, its shade laid on all that stands under it, the
+sun's glare dimmed as much as it is covered. Begun that day. **Not in it, left to weather 5**: any thickness, a cloud one flies through, clouds mirrored in water, the land's light turned grey under a deck, the eye opening for it.
+
 Till weather 1b the shares by layer come from the map's rain, warmth, dryness, seas and coasts by a rule of the weather's own (`world/src/weather/shares.rs`): 1b makes them in the map, in its place.
 
 **Hours** are Claude's own, **a guess: some 50 to 85 h in all**, whole hours a phase since the owner's overview reads them so. They are the first guesses read at the pace measured since, each phase's figure its share of it, rounded: the Rust plan's phases with a look
