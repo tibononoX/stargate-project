@@ -13,9 +13,9 @@ Where a map's rain goes: its rivers, its lakes, salt flats and land without a wa
 - `world/src/map/marks.rs`
 - `world/tests/closed_lakes.rs`
 
-**Door**: `water`: `Water` (`next`, `lake_of`, `stands`, `is_ocean`, `leaves_lake`), `Lake`, `Hollow`; `valleys`: `Valleys` (`runs`, `into_cell`, `main_of`), `width_of`, `ridge_over`, `fall_of` (how steep a river runs, a great one gentler), its `trough` and `ice` a cell (how wide a glacier left a valley, and by what line: [the map's](a-planets-map.md) `ice.rs`); `shapes`: `Shapes`, `hash_of`, `LAID` and `COVERS` (a delta's size from the rock its river brings); `marks`: `Marks`, `mark_hash`, `CanyonRuns` (`canyon_runs`: the canyons chosen before the land comes down, given to `marks_of`).
+**Door**: `water`: `Water` (`next`, `lake_of`, `stands`, `is_ocean`, `leaves_lake`), `Lake`, `Hollow`; `valleys`: `Valleys` (`runs`, `into_cell`, `main_of`), `width_of`, `floor_by` (how wide a valley's floor is by its river's width and its fall), `ridge_over`, `fall_of` (how steep a river runs, a great one gentler), its `trough` and `ice` a cell (how wide a glacier left a valley, and by what line: [the map's](a-planets-map.md) `ice.rs`); `shapes`: `Shapes`, `hash_of`, `LAID` and `COVERS` (a delta's size from the rock its river brings); `marks`: `Marks`, `mark_hash`, `CanyonRuns` (`canyon_runs`: the canyons chosen before the land comes down, given to `marks_of`).
 
-Door sum: `35547158`
+Door sum: `8fe4dad6`
 
 ## In and out
 

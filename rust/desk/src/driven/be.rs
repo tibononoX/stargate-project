@@ -18,10 +18,21 @@ const PUT: &str = "put there at once, as no player gets there";
 
 /// A frame of it, so many after its first.
 pub fn be(f: &mut Flown, what: &str, frames: u32) -> Poll<Result<String, String>> {
-    let to = match place(what) {
-        Ok(to) => to,
-        Err(e) => return Poll::Ready(Err(e)),
-    };
+    match place(what) {
+        Ok(to) => puts(f, to, frames),
+        Err(e) => Poll::Ready(Err(e)),
+    }
+}
+/// The same in a ship's pilot's seat, seen from outside if asked: the Ascended Editor's Spaceship editor, for the ship it moves to be flown.
+pub fn sat_at_once(f: &mut Flown, (craft, outside): (Craft, bool), frames: u32) -> Poll<Result<String, String>> {
+    let went = puts(f, Some((craft, sim::seated::pilot_of(craft))), frames);
+    if matches!(went, Poll::Ready(Ok(_))) && outside && f.chased.is_none() {
+        f.seen_from(f.outside_far.0);
+    }
+    went
+}
+/// Before the gate, or in that seat.
+fn puts(f: &mut Flown, to: Option<(Craft, usize)>, frames: u32) -> Poll<Result<String, String>> {
     if f.loading().is_some() || f.trip.covers() {
         return Poll::Ready(Err("a world is being loaded, or one is in the wormhole: wait settled".into()));
     }

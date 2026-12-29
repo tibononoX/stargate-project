@@ -494,6 +494,8 @@ test("what a job takes is told by those before it, its session's own first, meas
   expect(takes(past, { who: 'sea', kind: 'tests' })).toBe(20);
   expect(takes([...past, d('sea', 'tests', 48)], { who: 'sea', kind: 'tests' })).toBe(32);
   expect(takes([], { who: 'sea', kind: 'tests' })).toBe(26);
+  // (Alone it takes the whole computer, beside others no more than it is left there; a copy of the game takes what it takes.)
+  expect(['tests', 'open'].map((kind) => takes([d('sea', kind, 95), d('sea', kind, 95), d('sea', kind, 95)], { who: 'sea', kind }))).toEqual([32, 87]);
 });
 
 test('the processor of late is the mean of the last half minute, unknown before it was watched as long', () => {
@@ -548,7 +550,7 @@ test.runIf(process.platform === 'win32')('what has the number of a program of th
   expect(execFileSync('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(code, 'utf16le').toString('base64')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()).toBe('True False True True False');
 });
 
-test.runIf(process.platform === 'win32')('for real: what a turn runs is held to the threads of the mode, whatever started it, and let go of', { timeout: 60_000 }, async () => {
+test.runIf(process.platform === 'win32')('for real: what a turn runs is held to the threads of the mode, whatever started it, and let go of', { timeout: 150_000 }, async () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'held-'));
   const file = path.join(at, 'mode.json');
   writeFileSync(file, '{"mode":"slow"}');
@@ -566,9 +568,9 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
   };
   const all = os.cpus().length;
   const pause = (ms) => new Promise((r) => setTimeout(r, ms)); // Not an animation: a test's own wait.
-  // (The helper looks each second or so, later where the computer is busy: waited for, up to 10 s.)
+  // (The helper looks each second or so, later where the computer is busy: waited for, up to 30 s.)
   const comes = async (what) => {
-    for (let k = 0; k < 20 && String(goes()) !== String(what); k++) await pause(500);
+    for (let k = 0; k < 60 && String(goes()) !== String(what); k++) await pause(500);
     expect(goes()).toEqual(what);
   };
   try {

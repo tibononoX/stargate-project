@@ -4,6 +4,9 @@
 #[path = "common/frame.rs"]
 #[allow(dead_code)]
 mod frame;
+#[path = "../examples/rivers/cones.rs"]
+#[allow(dead_code)]
+mod cones;
 #[path = "../examples/rivers/steep.rs"]
 #[allow(dead_code)]
 mod steep;
@@ -141,6 +144,20 @@ fn no_river_climbs_where_one_did() {
             println!("world {seed}: {:.1} km walked, {most:.2} m up at the most", long / 1000.0);
             assert!(long > 1000.0 && most <= MAY, "world {seed}: {long:.0} m walked, {most:.1} m up at once");
         }
+    }
+}
+
+/// No river runs through a volcano: its bed was told by the land without them, and by 40 of world 7's five cells in six beside a river stood over 1,500 m over it, walls kilometres high
+/// (ticket 214, 2026-12-29).
+#[test]
+fn no_river_runs_through_a_volcano() {
+    let pool = Pool::for_this_computer();
+    for seed in [7, 114] {
+        let l = cones::looked(&frame::world(Which::gate(seed), &pool).0, THREADS, 40);
+        let [_, high, wall, _] = l.deep;
+        println!("world {seed}: {} cells by a river on {} volcanoes; land over it by over 700 m {high}, 1500 m {wall}", l.by, l.some);
+        assert!(l.by > 1000 && high * 50 < l.by && wall * 1000 < l.by, "world {seed}: {high} and {wall} of {}, the worst {:?}", l.by, l.worst.first());
+        assert!(l.under * 100 < l.by, "world {seed}: {} of {} on walls, the worst {:?}", l.under, l.by, l.lowest.first());
     }
 }
 

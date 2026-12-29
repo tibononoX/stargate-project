@@ -34,6 +34,7 @@ use crate::worlds::{Placed, Squares};
 pub use light::{CARRIED, LAMP_LOWEST, LAMP_SKY, Lamp, Light, USED, Used, When};
 /// A room the eye is in, as its `Light` is told it.
 pub use crate::sky::eye::Room;
+pub use crate::sky::SHEET;
 pub use woods::Woods;
 pub use place::{At, Chart, LOOKS, moved_by};
 pub use under::{Reach, Under};

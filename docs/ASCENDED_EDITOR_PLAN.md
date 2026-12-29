@@ -19,7 +19,7 @@ The owner's answers to the first draft (a screen of the game's own program, now 
 | [09](ascended-editor-plan/09-the-texture-viewer.md) | **The Texture Viewer** (the owner, 2026-12-23): each kind of ground under a good light, today's beside propositions, before any goes in the game; its phase AT1, all there but the owner's look | 35 |
 | [10](ascended-editor-plan/10-the-audio-tuner.md) | **The audio tuner** (asked by the owner on 2026-12-23 with the research on the game's sound; agreed that day; AS1 and AS2 all there but the owner's ear): any cover, hour and weather heard, a layer alone, where each sound comes from drawn on a map, its loudness and spectrum measured, Saved a thing at a time; the game's sound alone, no comparison (the owner, 2026-12-25); its phases AS1 and AS2 | 63 |
 | [11](ascended-editor-plan/11-the-wormhole-viewer.md) | **The Wormhole Viewer** (the owner, 2026-12-25): going in, the tunnel and coming out on one bar to drag, the eye anywhere at the water, its numbers live; its phases AW1 to AW3 done | 50 |
-| [12](ascended-editor-plan/12-the-spaceship-editor.md) | **The Spaceship editor** (the owner, 2026-12-27 and 28): each ship's flight, its shape, its seats, how it is seen from outside, its sound by a few simple controls; its phases SE1 to SE3, agreed 2026-12-29, SE1 built | 73 |
+| [12](ascended-editor-plan/12-the-spaceship-editor.md) | **The Spaceship editor** (the owner, 2026-12-27 and 28): each ship's flight, its shape, its seats, how it is seen from outside, its sound by a few simple controls; its phases SE1 to SE3, agreed 2026-12-29, SE1 and SE2 built | 73 |
 | [13](ascended-editor-plan/13-driving-better.md) | **Driving by orders, its shortcomings mended** (the owner, 2026-12-29): what goes wrong today, counted, and seven steps, DG5 to DG11: one wrong order loses only its own picture, one line a picture, one command to build and compare, places found by what they are, checks in words, flying by one order, shorter waits; all seven agreed by the owner that day; DG5 to DG7 built | 136 |
 
 ## What the owner chose (2026-12-21)
@@ -128,7 +128,7 @@ window like the others, and a "?" shown while hovered. **Saved** writes one thin
 | AS2 | The Audio Tuner: the walk, its measures, Saved, a minute to a file; **built** 2026-12-24, less the comparison, taken out on the 25th as the owner asked; the owner's ear still to come | a figure moved is heard at once |
 | AS3 | The Audio Tuner's map beside the world, live, or in a window of its own (part 10); **done** 2026-12-25, asked by the owner that day | one flies, and sees on the map what one hears |
 | AW1 to AW3 | The Wormhole Viewer (part 11): the tunnel on a bar, then in and out, then day and night on one sheet; asked 2026-12-25, all three **done** that day | the owner judges the wormhole with no trip in the game |
-| SE1 to SE3 | The Spaceship editor (part 12): seen, and its sound; its flight and its outside view, tried and saved; compared; asked 2026-12-27, agreed 2026-12-29 ("Build it"), SE1 begun | the owner changes a ship's sound and how it flies, and the game has it |
+| SE1 to SE3 | The Spaceship editor (part 12): seen, and its sound; its flight and its outside view, tried and saved; compared; asked 2026-12-27, agreed 2026-12-29 ("Build it"), SE1 and SE2 built | the owner changes a ship's sound and how it flies, and the game has it |
 | AP | A planet edited (W2, later): a plan of its own | |
 
 Each shown to the owner and agreed before the next, then merged into `rust-conversion`; each checked in AE itself by the dev runner

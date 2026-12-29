@@ -56,6 +56,7 @@ pub fn beat(
     let there = there?;
     // (The worlds' grounds: the sky's places filled as its moment told them, then what the map and the sky ask for made.)
     let _grounds = profiler.span(Lane::Frame, &"the worlds' grounds");
+    grounds.map = held.map;
     grounds.beat((&card.device, &card.queue, encoder), pool, scene, f, width)?;
     Ok(there)
 }

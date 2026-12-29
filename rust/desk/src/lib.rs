@@ -21,6 +21,8 @@ pub mod chased;
 pub mod clocked;
 pub mod clouded;
 pub mod clouded_balls;
+mod clouded_before;
+mod clouded_home;
 pub mod cold;
 pub mod controls;
 pub mod crossing;
