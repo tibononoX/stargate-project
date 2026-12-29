@@ -1,12 +1,12 @@
 //! The suns as they truly are (docs/rust-plan/19-the-suns): each one's light as an eye has it, its face, its flares; what the card draws of them (`Told`,
 //! draw/shaders/suns.wgsl); the eye's own white.
-use base::sums::{asin, atan2, exp, log, log10, pow, sin, sin_cos, smooth};
+use base::sums::{acos, asin, atan2, exp, log, log10, pow, sin, sin_cos, smooth};
 use rules::bodies::SystemBody;
 use rules::collapsed::{collapsed, from_its_world};
 use rules::dead::{Flash, beam, flash, looks_at, turns_in};
 use rules::ephemeris::EARTH_PACE;
 use rules::face::{Face, Flare, Flares, RAINS, Rained, SmallFlares, THROWN_SEEN, Thrown, both, color_of, face_of, flare_of};
-use rules::heavens::{AU_M, Heavens, SkySystem};
+use rules::heavens::{AU_M, Heavens, SkySystem, covered};
 use rules::light::air::{SUN_WIDE, sun_left};
 use rules::light::star_light::eye_share;
 use rules::light::{SUN_CD, V3, each, lum};
@@ -517,14 +517,67 @@ impl Sky {
         };
         (0..6).fold(there, |e, _| there + lift(e))
     }
+    /// How much of the rim's own bend the eye has from so high, m: none on foot, all of it from where the air ends; none from so far that the rim is a thread
+    /// (as `rim.wgsl` `rimTurn_` has it).
+    fn rim_turns(&self, y: f64) -> f64 {
+        let high = y.max(0.0) / self.radius;
+        smooth(0.3, 1.0, high / self.air_now().top) * (1.0 - smooth(4.0, 12.0, high))
+    }
+    /// By how much a way that looks so high, radians, is turned down round the world, in through its rim and out again.
+    pub fn turned(&self, up: f64, y: f64) -> f64 {
+        let much = self.rim_turns(y);
+        if much <= 0.0 || up >= 0.0 { 0.0 } else { much * self.turns.turn((1.0 + y / self.radius) * sin(up + PI / 2.0) - 1.0) }
+    }
+    /// How high what is so high looks from there, degrees: raised by the air round the eye, or by the rim it is seen through.
+    fn lift(&self, there: f64, y: f64) -> f64 {
+        let up = Self::lifted(there, self.bends(y));
+        let most = self.rim_turns(y) * self.turns.turn(0.0);
+        if most <= 0.0 || up >= 0.0 {
+            return up;
+        }
+        let there = up * PI / 180.0;
+        let (mut under, mut over) = (there, there + most);
+        for _ in 0..40 {
+            let mid = 0.5 * (under + over);
+            if mid - self.turned(mid, y) < there { under = mid } else { over = mid }
+        }
+        over * 180.0 / PI
+    }
+    /// Where the world ends, seen from so high, m: how high its edge looks, and how high truly is what is seen just over it, radians.
+    pub(super) fn edge(&self, y: f64) -> [f64; 2] {
+        let looks = -acos(((1.0 + self.rim_turns(y) * self.turns.least) / (1.0 + y.max(0.0) / self.radius)).min(1.0));
+        [looks, looks - self.turned(looks, y)]
+    }
+    /// How much of a sun's disc is seen over the world's edge from so high, m, its middle so high, radians: of all the light it sends when nothing hides it. Seen
+    /// through the rim it is pressed flat, a lens many times as wide as high, as bright a place of it as ever: less of it by as much.
+    pub fn seen_past_rim(&self, there: f64, radius: f64, y: f64) -> f64 {
+        const PLACES: usize = 48;
+        let [looks, truly] = self.edge(y);
+        let whole = 1.0 - covered(radius, PI / 2.0 + truly, PI / 2.0 + there);
+        if whole <= 0.0 || self.rim_turns(y) <= 0.0 {
+            return whole;
+        }
+        let at = |t: f64| self.lift(t * 180.0 / PI, y) * PI / 180.0;
+        let (low, high) = (at(there - radius).max(looks), at(there + radius));
+        let step = (high - low) / PLACES as f64;
+        let (mut looked, mut true_) = (0.0, 0.0);
+        let mut was = low - self.turned(low, y);
+        for k in 0..PLACES {
+            let next = { let a = low + step * (k + 1) as f64; a - self.turned(a, y) };
+            let off = 0.5 * (was + next) - there;
+            let wide = (radius * radius - off * off).max(0.0).sqrt();
+            (looked, true_) = (looked + wide * step, true_ + wide * (next - was));
+            was = next;
+        }
+        if true_ <= 0.0 { whole } else { whole * (looked / true_).clamp(0.0, 1.0) }
+    }
     /// Where a sun is seen from so high, raised by the air: where its glare is.
     pub(super) fn raised(&self, way: V3, y: f64) -> V3 {
-        let bends = self.bends(y);
         let flat = (way[0] * way[0] + way[2] * way[2]).sqrt();
-        if bends < 1e-4 || flat < 1e-6 {
+        if (self.bends(y) < 1e-4 && self.rim_turns(y) <= 0.0) || flat < 1e-6 {
             return way;
         }
-        let up = Self::lifted(asin(way[1].clamp(-1.0, 1.0)) * 180.0 / PI, bends);
+        let up = self.lift(asin(way[1].clamp(-1.0, 1.0)) * 180.0 / PI, y);
         let (s, c) = sin_cos(up * PI / 180.0);
         [way[0] / flat * c, s, way[2] / flat * c]
     }
@@ -532,14 +585,18 @@ impl Sky {
     pub(super) fn seen_up(&self, sine: f64, radius: f64, high: f64) -> f64 {
         let there = (asin(sine.clamp(-1.0, 1.0)) + 0.5 * radius) * 180.0 / PI;
         let r = 1.0 + high;
-        sin(Self::lifted(there, self.bends(high * self.radius)).min(90.0) * PI / 180.0).max(SUN_WIDE - (1.0 - 1.0 / (r * r)).sqrt())
+        sin(self.lift(there, high * self.radius).min(90.0) * PI / 180.0).max(SUN_WIDE - (1.0 - 1.0 / (r * r)).sqrt())
     }
     /// How much of a sun's disc is over the planet's edge from so high, m, its middle's height a sine; once in orbit that is told by what hides it (`Hour::hides`).
     pub(super) fn over_edge(&self, sine: f64, radius: f64, y: f64) -> f64 {
         let r = 1.0 + y.max(0.0) / self.radius;
         let edge = -asin((1.0 - 1.0 / (r * r)).sqrt());
         let up = Self::lifted(asin(sine.clamp(-1.0, 1.0)) * 180.0 / PI, self.bends(y)) * PI / 180.0;
-        let shows = ((up - edge) / (2.0 * radius.max(1e-5)) + 0.5).clamp(0.0, 1.0);
+        let mut shows = ((up - edge) / (2.0 * radius.max(1e-5)) + 0.5).clamp(0.0, 1.0);
+        let rim = self.rim_turns(y);
+        if rim > 0.0 {
+            shows += (self.seen_past_rim(asin(sine.clamp(-1.0, 1.0)), radius.max(1e-5), y) - shows) * rim;
+        }
         shows + (1.0 - shows) * smooth(ORBIT_FROM, 2.0 * ORBIT_FROM, y)
     }
     /// How much of its flare the eye is told of where its star is so high: all told in the night, where little of the light is its star's.

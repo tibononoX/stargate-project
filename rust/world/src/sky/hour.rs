@@ -399,14 +399,17 @@ impl Sky {
     fn hidden_in_space(&self, at: V3, much: f64, frame: &[V3; 3], out: &mut Hour) {
         let (h, planets) = (&out.heavens, &out.planets);
         let disc = |to: V3, radius: f64| (unit(to), asin((radius / length(to)).min(0.9999)));
-        let world = disc(scale3(at, -1.0), self.radius);
+        let high = length(at) - self.radius;
+        let world = (unit(scale3(at, -1.0)), PI / 2.0 + self.edge(high)[1]);
         let giant = h.giant.zip(self.system.giant.as_ref()).map(|(g, of)| disc(sub3(g.at, at), of.radius));
         let bodies = || h.moons_of(Round::Home).map(|m| disc(sub3(m.at, at), m.radius)).chain(giant).chain(planets.iter().filter(|p| p.before && !p.home).map(|p| (p.at, p.wide)));
         let suns = core::iter::once((scale3(h.sun, h.sun_far), self.sun_across(h))).chain(h.suns.iter().map(|s| (scale3(s.way, s.far), s.radius * s.far)));
         for (k, (hides, (sun, radius))) in out.hides.iter_mut().zip(suns).enumerate() {
             let (way, wide) = disc(sub3(sun, at), radius);
             let by = |(its, broad): (V3, f64)| covered(wide.max(1e-7), broad, apart(way, its));
-            *hides = bodies().fold(much * by(world), |all, b| all.max(by(b)));
+            // (The world's by the way its rim bends the light: it hides less than it is wide, and what is seen just over it is pressed flat.)
+            let past = self.seen_past_rim(apart(way, world.0) - PI / 2.0, wide.max(1e-7), high);
+            *hides = bodies().fold(much * (1.0 - past), |all, b| all.max(by(b)));
             if k == 0 && *hides > 0.0 && *hides < 1.0 {
                 let mut covers = [Cover { way: UP, radius: 0.0 }; 8];
                 let before = (much > 0.0).then_some(world).into_iter().chain(bodies()).filter(|b| by(*b) > 0.0);

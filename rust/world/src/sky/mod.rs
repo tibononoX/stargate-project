@@ -25,6 +25,7 @@ use rules::environment::{Environment, Made};
 use rules::heavens::{PhaseLaw, Seat, SkySystem, law_of};
 use rules::light::air::{AirLayers, air_layers, air_layers_everywhere, sun_left};
 use rules::light::atmosphere::{EARTH_DAY, exposure_to, optics, star_color};
+use rules::light::rim::Turns;
 use rules::light::{SUN_CD, V3, each};
 use rules::moons::MoonSurface;
 use rules::system::{SpaceWeather, planet_body};
@@ -104,6 +105,8 @@ pub struct Sky {
     pub night: V3,
     /// How much its air bends light near the horizon, Earth's 1.
     pub refract: f64,
+    /// How far its air turns what is seen through its rim from outside it.
+    turns: Turns,
     /// How far the eye opens by day.
     pub exposure: f64,
     /// The look from high up as the plan's part 11 has it, where it is not today's: the game's own since 2026-12-21 (the owner); off, today's
@@ -186,6 +189,7 @@ impl Sky {
         }
         let system = SkySystem::of(map, seat)?;
         let suns = faces::Suns::of(&system, home_bodies.system.clone(), seed, env.star.insolation, hue, |light| exposure_to(&earthly.atmosphere, light) * EXPOSED);
+        let refract = sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5);
         Some(Sky {
             system,
             rays: 1.0,
@@ -196,7 +200,8 @@ impl Sky {
             facing: place.facing,
             longitude: if gated { 0.0 } else { lat_lon_on_planet(facts.seed, place.up)[1] },
             night: night_light(&air, &glow),
-            refract: sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5),
+            refract,
+            turns: Turns::of(&air, refract),
             exposure: suns.lit.exposure,
             from_high: true,
             tinted: false,

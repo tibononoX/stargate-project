@@ -326,50 +326,62 @@ fn main_() {
   // The sun: its disc darker to its rim (limb darkening: Hestroffer and Magnan's), as bright as all its light over it; raised and flattened near the horizon by the
   // air's refraction (Bennett's, as much as the air bends light: u_refract), hidden by a moon before it.
   if (fr.u_sun.w > 0.0) {
-    let e: f32 = degrees(asin(clamp(d.y, -1.0, 1.0)));
-    let lifted: f32 = fr.u_refract * 0.0166667 / tan(radians(max(e, -1.0) + 7.31 / (max(e, -1.0) + 4.4)));
-    let t: vec3f = normalize(vec3f(d.x, 0.0, d.z) * cos(radians(e - lifted)) / max(1e-6, length(d.xz)) + vec3f(0.0, sin(radians(e - lifted)), 0.0));
-    let off: f32 = sunOff_(t, fr.u_sunway);
-    let rs: f32 = sunWide_(fr.u_seen.x, px);
-    // (Its other suns, each as bright as all its light over its disc, a point one over a pixel: one before the sun hides it where they meet, one behind it
-    // is hidden.)
-    let sunDisc: f32 = 1.0 - smoothstep(rs - px, rs + px, off);
-    var before: f32 = 0.0;
-    for (var i: i32 = 0; i < 2; i++) {
-      if (i >= fr.u_sunCount) {
-        break;
+    // (Through the rim of the air, from outside it, the sun comes pressed flat, a lens some six times as wide as high (rim.wgsl): there a pixel is several looks, one over
+    // another, or its edge would crawl as it breaks the world's.)
+    let e_: f32 = degrees(asin(clamp(d.y, -1.0, 1.0)));
+    let rows_: f32 = degrees(0.7 * px);
+    let looks_: i32 = rimLooks_(e_, d, px);
+    let behind_: vec3f = beyond;
+    var seen_: vec3f = vec3f(0.0);
+    for (var look_: i32 = 0; look_ < looks_; look_++) {
+      beyond = behind_;
+      let e: f32 = e_ + rows_ * ((f32(look_) + 0.5) / f32(looks_) - 0.5);
+      let lifted: f32 = fr.u_refract * 0.0166667 / tan(radians(max(e, -1.0) + 7.31 / (max(e, -1.0) + 4.4))) + degrees(rimTurn_(e));
+      let t: vec3f = normalize(vec3f(d.x, 0.0, d.z) * cos(radians(e - lifted)) / max(1e-6, length(d.xz)) + vec3f(0.0, sin(radians(e - lifted)), 0.0));
+      let off: f32 = sunOff_(t, fr.u_sunway);
+      let rs: f32 = sunWide_(fr.u_seen.x, px);
+      // (Its other suns, each as bright as all its light over its disc, a point one over a pixel: one before the sun hides it where they meet, one behind it
+      // is hidden.)
+      let sunDisc: f32 = 1.0 - smoothstep(rs - px, rs + px, off);
+      var before: f32 = 0.0;
+      for (var i: i32 = 0; i < 2; i++) {
+        if (i >= fr.u_sunCount) {
+          break;
+        }
+        let rs2: f32 = max(fr.u_suns[i].w, 0.7 * px);
+        let off2: f32 = sunOff_(t, fr.u_suns[i].xyz);
+        // (As it truly is: suns.wgsl.)
+        var its: vec4f = vec4f(0.0);
+        if (holeIs == i + 1) {
+          its = vec4f(hole_.light * suns_.sun[i + 1].disc.xyz / max(hole_.hides, 1e-4), hole_.hides);
+        } else {
+          its = sunDisc_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
+        }
+        let gas_ = sunThrown_(i + 1, t, fr.u_suns[i].xyz, rs2, px);
+        let light_: vec3f = (its.xyz * its.w + sunCorona_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px)) * gas_.leaves + gas_.light + sunRain_(i + 1, t, fr.u_suns[i].xyz, rs2, px) + sunArches_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px) + sunDead_(i + 1, t, fr.u_suns[i].xyz, rs2, px);
+        if (its.w > 0.0 || any(light_ > vec3f(0.0))) {
+          let shows: f32 = select(1.0, 1.0 - sunDisc, fr.u_sunsLight[i].w > 0.5) * bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - planetOver);
+          beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sunsLight[i].xyz * light_ * shows * limb_ / (3.1415927 * rs2 * rs2);
+        }
+        if (fr.u_sunsLight[i].w < 0.5) {
+          before = max(before, its.w);
+        }
       }
-      let rs2: f32 = max(fr.u_suns[i].w, 0.7 * px);
-      let off2: f32 = sunOff_(t, fr.u_suns[i].xyz);
-      // (As it truly is: suns.wgsl.)
       var its: vec4f = vec4f(0.0);
-      if (holeIs == i + 1) {
-        its = vec4f(hole_.light * suns_.sun[i + 1].disc.xyz / max(hole_.hides, 1e-4), hole_.hides);
+      if (holeIs == 0 && hole_.met) {
+        its = vec4f(hole_.light * suns_.sun[0].disc.xyz / max(hole_.hides, 1e-4), hole_.hides);
       } else {
-        its = sunDisc_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
+        its = sunDisc_(0, t, fr.u_sunway, off, rs, px);
       }
-      let gas_ = sunThrown_(i + 1, t, fr.u_suns[i].xyz, rs2, px);
-      let light_: vec3f = (its.xyz * its.w + sunCorona_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px)) * gas_.leaves + gas_.light + sunRain_(i + 1, t, fr.u_suns[i].xyz, rs2, px) + sunArches_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px) + sunDead_(i + 1, t, fr.u_suns[i].xyz, rs2, px);
+      let gas_ = sunThrown_(0, t, fr.u_sunway, rs, px);
+      let light_: vec3f = (its.xyz * its.w + sunCorona_(0, t, fr.u_sunway, off, rs, px)) * gas_.leaves + gas_.light + sunRain_(0, t, fr.u_sunway, rs, px) + sunArches_(0, t, fr.u_sunway, off, rs, px) + sunDead_(0, t, fr.u_sunway, rs, px);
       if (its.w > 0.0 || any(light_ > vec3f(0.0))) {
-        let shows: f32 = select(1.0, 1.0 - sunDisc, fr.u_sunsLight[i].w > 0.5) * bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - planetOver);
-        beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sunsLight[i].xyz * light_ * shows * limb_ / (3.1415927 * rs2 * rs2);
+        let shows: f32 = bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - before) * (1.0 - planetOver);
+        beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sun.w * light_ * shows * limb_ / (3.1415927 * rs * rs);
       }
-      if (fr.u_sunsLight[i].w < 0.5) {
-        before = max(before, its.w);
-      }
+      seen_ += beyond / f32(looks_);
     }
-    var its: vec4f = vec4f(0.0);
-    if (holeIs == 0 && hole_.met) {
-      its = vec4f(hole_.light * suns_.sun[0].disc.xyz / max(hole_.hides, 1e-4), hole_.hides);
-    } else {
-      its = sunDisc_(0, t, fr.u_sunway, off, rs, px);
-    }
-    let gas_ = sunThrown_(0, t, fr.u_sunway, rs, px);
-    let light_: vec3f = (its.xyz * its.w + sunCorona_(0, t, fr.u_sunway, off, rs, px)) * gas_.leaves + gas_.light + sunRain_(0, t, fr.u_sunway, rs, px) + sunArches_(0, t, fr.u_sunway, off, rs, px) + sunDead_(0, t, fr.u_sunway, rs, px);
-    if (its.w > 0.0 || any(light_ > vec3f(0.0))) {
-      let shows: f32 = bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - before) * (1.0 - planetOver);
-      beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sun.w * light_ * shows * limb_ / (3.1415927 * rs * rs);
-    }
+    beyond = seen_;
   }
   // (And the aurora, in front of them all, over the air: laid over all, seen through the air from under its floor.)
   var t3_: vec3f;

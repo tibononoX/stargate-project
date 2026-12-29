@@ -230,6 +230,31 @@ fn many(a: &AirLayers, n: &Numbers, suns: &Suns, high: f64, sine: f64) -> W4 {
     all(|w| second[w] / (1.0 - back[w].min(0.95)))
 }
 
+/// How far each way seen from outside an air is turned by it, by how high it would pass over the ground if it went straight.
+#[derive(Clone, Debug, Default)]
+pub struct Turns {
+    top: f64,
+    /// So high a way must seem to pass to clear the ground, radii.
+    pub least: f64,
+    by: Vec<f64>,
+}
+impl Turns {
+    /// `bends`: how much its air bends light, the Earth's 1.
+    pub fn of(a: &AirLayers, bends: f64) -> Turns {
+        let (n, slows) = (Numbers::of(a), slows(a, bends));
+        Turns { top: a.top, least: slows, by: (0..WIDE).map(|i| turned(a, &n, slows, high_of(i as f64 / (WIDE - 1) as f64, a.top)).0).collect() }
+    }
+    /// Radians, round the world: read as the card reads its row.
+    pub fn turn(&self, straight: f64) -> f64 {
+        if straight >= self.top || self.by.is_empty() {
+            return 0.0;
+        }
+        let f = (straight.max(0.0) / self.top).sqrt() * (WIDE - 1) as f64;
+        let i = (f as usize).min(WIDE - 2);
+        self.by[i] + (self.by[i + 1] - self.by[i]) * (f - i as f64)
+    }
+}
+
 impl Rim {
     /// `bends`: how much its air bends light, the Earth's 1. All nothing where there is no air.
     pub fn of(a: &AirLayers, bends: f64) -> Rim {
@@ -247,11 +272,8 @@ impl Rim {
         out.extend((0..WIDE).map(|i| four([suns.lowest.get(i).copied().unwrap_or(0.0), 0.0, 0.0, 0.0])));
         let numbers = [n.gas[0], n.gas[1], n.dust[0], n.dust[1], n.haze[0], n.haze[1], n.ozone, n.dust_g, COLOURS[0], COLOURS[1], COLOURS[2]];
         out.extend((0..WIDE).map(|i| four(numbers.get(i).copied().unwrap_or_default())));
-        let slows = slows(a, bends);
-        out.extend((0..WIDE).map(|i| {
-            let (turn, high) = turned(a, &n, slows, high_of(i as f64 / (WIDE - 1) as f64, a.top));
-            four([turn, high, 0.0, 0.0])
-        }));
+        let turns = Turns::of(a, bends);
+        out.extend(turns.by.iter().map(|turn| four([*turn, turns.least, 0.0, 0.0])));
         Rim(out)
     }
 }
