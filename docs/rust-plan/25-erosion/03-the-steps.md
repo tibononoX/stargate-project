@@ -152,13 +152,13 @@ So the plains rise to their mountains as they are, by the Earth's own measure of
 - **Side valleys hang**: a stream that ends in a trough wider than its own ends a quarter of the difference of their half widths over that one's bed (`hangs_by`), some 100 to 400 m, half way up to its own land at the most; then it falls down the wall by two turns of the U (`way_down`), in a gully as steep as fresh rock (`ROCK`). Without it the U was there and could not be seen: every side stream was laid straight down to the main river's bed, a notch through the wall.
 - **What it took for no water to stand in the air**, each found by naming the streams that did: a fall goes to the first river its way meets (`falls_to`: it went over a nearer one, 350 m up); no point of its way down stands over the straight line from its brink (it climbed 190 m by a nearer valley's wall); a stream that hangs is no more there past its brink for those that would run into it (`as_they_fall`); all that runs into it is free of the trough's wall (`lay` `over`, Rivers and lakes' point).
 
-| World 3000's streams, 268 cells | Before | After |
+| World 3000's streams, 268 cells | Before | After, with the small lakes and the mended rain |
 |---|---|---|
-| Go over another | 57, by 119 m at the most | 55, by 51 m |
-| Climb by over 1 m | 4 | 4 |
-| Stand over 30 m above another's valley, of 77,000 pieces | 22 | 46 |
+| Go over another | 57, by 119 m at the most | 51, by 68 m |
+| Climb by over 1 m | 4 | 3 |
+| Stand over 30 m above another's valley, of 76,000 pieces | 22 | 17 |
 
-Most of those 24 more stand by valleys whose sides are all but level for kilometres; some ten are true, by deep troughs.
+On the land without those two, 46 stood so: most of the 24 more by valleys whose sides are all but level for kilometres, some ten truly, by deep troughs.
 
 | The land as drawn, up to 30 valleys a world, the middle one | 150 m up its walls | 600 m up |
 |---|---|---|
