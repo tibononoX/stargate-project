@@ -1,7 +1,8 @@
 # The Ascended Editor, part 13: driving by orders, its shortcomings mended
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
-plans, for Tool - Ascended Editor, which keeps the tool. **Proposed: nothing of it is begun.**
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"); none begun yet.**
+Kept true from here on by Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-29)
 
@@ -46,6 +47,7 @@ Hours are of a session's own work, not counting the wait for a turn. Each leaves
 | DG11 | Shorter waits, measured first | 3 to 5 |
 
 16 to 28 hours. **DG5, DG6 and DG7 first** (6 to 11): they mend what costs the most, and need nothing of the others. DG8 to DG11 can come in any order.
+Each is handed over as it is finished, so that the sessions have it at once.
 
 ### DG5. Nothing lost to one wrong order
 
@@ -131,6 +133,6 @@ How much it saves is a guess until measured; one wait takes some 12 s today, so 
 - **Frame figures from a driven copy**: a timing's alone, as the owner has it.
 - **A list that writes itself from the owner's play**: a run's `spot` does the needed part already.
 
-## What is the owner's to choose
+## What the owner chose
 
-Whether it is built, and how far: DG5 to DG7 first is the recommendation.
+All seven steps built (2026-12-29: "Build all seven").
