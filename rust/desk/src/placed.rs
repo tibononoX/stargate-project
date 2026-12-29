@@ -206,7 +206,7 @@ impl OwnPlaces {
     /// A mark made at a place: named by what is there. Its number.
     pub fn make(&mut self, place: Place, said: (&str, &str)) -> u64 {
         self.made += 1;
-        let id = id_of(&format!("{} {} {}", crate::clocked::now_ms(), std::process::id(), self.made));
+        let id = id_of(&format!("{} {} {}", crate::clocked::now_ms(), crate::files::run(), self.made));
         self.made_as(id, place, said);
         self.last = Some(id);
         id
