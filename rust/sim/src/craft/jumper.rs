@@ -36,6 +36,7 @@ pub static SPEC: Spec = Spec {
     orbits_open: false,
     spot: (crate::aboard::SPOT, crate::aboard::SPOT_YAW),
     seats: LazyLock::new(|| crate::seated::places().to_vec()),
+    openings: LazyLock::new(crate::aboard::lamps::openings),
     // (His hips on the seat as today's has them, and so far over and ahead of them as his posed eyes are.)
     eyes: [0.56, 0.778_917_164_687_865_8 + STANDS + 0.72, 1.586_673_821_927_888_6 + 0.002],
     own_eyes: true,

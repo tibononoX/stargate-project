@@ -149,16 +149,7 @@ impl Scene {
     }
     /// What a moment tells. False: its programs are not there yet.
     pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, o: &Over) -> bool {
-        // (Its others where they are seen, or as the frame tells them: their ways as the sky has them, turned to the land's frame.)
-        let other = |i: usize| {
-            if i as i32 >= m.frame.u_sunCount {
-                return [0.0; 4];
-            }
-            let s = m.frame.u_suns[i];
-            let [x, y, z, _] = m.faces.sun[i + 1].seen;
-            [x, y, -z, s.w]
-        };
-        self.sun_seen.ask(queue, &m.see, [m.sun, other(0), other(1)]);
+        self.sun_seen.ask(queue, &m.see, m.suns());
         let Some(w) = &self.whole else { return false };
         for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices)), ("suns_", bytemuck::bytes_of(&m.faces))] {
             if let Some(b) = self.data.buffers.get(name) {
@@ -226,9 +217,7 @@ impl Scene {
     /// Once the frame is the card's: what it is to send back asked for; what has come since, taken.
     pub fn sent(&mut self, back: &mut Back) {
         self.sun_seen.sent();
-        if let Some(seen) = self.sun_seen.back() {
-            back.sun_seen = Some(seen);
-        }
+        self.sun_seen.back(&mut back.sun_seen);
         if let Some(w) = &mut self.whole {
             w.tables.sent();
             w.tables.back(back);

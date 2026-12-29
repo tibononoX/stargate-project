@@ -258,6 +258,17 @@ impl Over {
     }
 }
 impl Moment {
+    /// Its suns as they are looked for, its own and two others: the way to each as the land lies, its radius (0: none). The others where they are seen, or as the frame tells them.
+    pub fn suns(&self) -> [[f32; 4]; 3] {
+        let other = |i: usize| {
+            if i as i32 >= self.frame.u_sunCount {
+                return [0.0; 4];
+            }
+            let [x, y, z, _] = self.faces.sun[i + 1].seen;
+            [x, y, -z, self.frame.u_suns[i].w]
+        };
+        [self.sun, other(0), other(1)]
+    }
     /// Bodies of its sky left out of it, their lands drawn in their stead beside this world's by their own scenes (desk/src/beside.rs): `ks`,
     /// their places among the sky's planets (`Light::hour.planets`). From out in space every moon is drawn as the planets are (`Sky::planets`): its
     /// radius there is told below nought, which the sky passes over, and by which the land beside is laid in with its air round it

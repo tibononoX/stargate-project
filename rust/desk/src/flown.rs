@@ -313,9 +313,9 @@ impl Flown {
     pub fn levels_tinted(&self) -> bool {
         self.over.light.sky.tinted
     }
-    fn light_told(&mut self) {
-        // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
-        self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, opens: c.opens, lux: c.lux, day: c.day, lighting });
+    fn light_told(&mut self, tall: f32) {
+        // (The eye metered by a ship's cabin as much as it sees of it: else, at night, its lamps blew it white.)
+        self.over.light.room = self.cabin_seen(tall.into()).map(|(c, lighting)| Room { share: c.share, opens: c.opens, lux: c.lux, day: c.day, lighting });
         self.over.light.sky.rays = self.rays;
     }
     /// The suns' maps of what stands: drawn again as its trees come, or not at all.
@@ -560,7 +560,8 @@ impl Flown {
         }
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.clocks_on(s);
-        self.light_told();
+        self.light_told(view.tall);
+        self.suns_behind_walls(s);
         self.suns_told(!scene.suns_there());
         self.over.air_shade.on = true;
         self.tracks_beat(scene, &card.queue, s);
