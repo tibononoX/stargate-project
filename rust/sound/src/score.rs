@@ -1,5 +1,6 @@
 //! What is heard, on the game's side: each sound's way to the ear worked out, the loudest at the ear keeping their voices (the rest counted, not
 //! played), the wide sounds placed from the land, the living things calling as their hour and warmth say; all sent to the mixer as orders.
+mod airs;
 mod begun;
 mod calm;
 mod crowds;
@@ -20,7 +21,7 @@ use base::glam::Vec3;
 use base::stream::Stream;
 use rules::environment::{Biome, Variant};
 
-use crate::beds::{self, Heard, Land, Ring, Spread};
+use crate::beds::{self, Heard, Land, Ring};
 use crate::blown::Through;
 use crate::clips::Clips;
 use crate::covers::CROWDS;
@@ -37,7 +38,7 @@ use crate::own::{Own, place_of};
 use crate::place::{Air, Around, EARTH, UNHEARD, Way, room, way};
 use crate::ride::{self, Riding};
 use crate::table::{Family, Row, TABLE, row};
-use crate::wind::{Fronts, Spot, Wind, crown, gust_at, wind};
+use crate::wind::{Fronts, Spot, Wind, crown, wind};
 
 /// Where the ear is: on the planet (m), where the head looks and its top, the air there, how high over the ground (m).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -174,6 +175,7 @@ pub struct Hearing {
     /// The waters' banks near, the things that stand there, the night's callers: where they have voices of their own (`near`, `nights`).
     banks: near::Waters,
     stands: near::Stands,
+    airs: airs::Airs,
     grove: trees::Grove,
     nights: nights::Near,
     /// When who lives there was last startled.
@@ -239,6 +241,7 @@ impl Hearing {
             crowns: 0.0,
             banks: near::Waters::default(),
             stands: near::Stands::default(),
+            airs: airs::Airs::default(),
             grove: trees::Grove::default(),
             nights: nights::Near::default(),
             fright: calm::Fright::default(),
@@ -524,6 +527,7 @@ impl Hearing {
         }
         let Some(frame) = self.frame else { return };
         (self.here, self.looks) = (frame.local(l.at), frame.turn(l.ahead));
+        self.ear_goes(l.at, now);
         self.send(Order::Head(frame.head(l.ahead, l.top)));
         self.wind = wind(spot, now);
         self.wind.from = self.fronts.map_or(self.wind.from, |f| f.from);
@@ -536,6 +540,7 @@ impl Hearing {
         if now - self.ring_at >= RING_EVERY || self.ring.is_none() {
             self.ring_at = now;
             let ring = beds::ring(land);
+            self.airs.round(&ring);
             self.living.flees = self.passes(around);
             let flown = self.living.round(&ring, (self.here, now), around, &mut self.stream);
             self.fly_off(&flown);
@@ -635,7 +640,7 @@ impl Hearing {
         s.heard = s.way.spl.max(if f.body > 0.0 { f.spl + s.db - 12.0 } else { UNHEARD });
     }
     fn placing(&self, s: &Slot) -> Placing {
-        let p = self.passing(s, self.placed(s));
+        let p = self.aired(s, self.passing(s, self.placed(s)));
         let l = self.levels.of(s.row.family) * self.let_out(s.how.layer);
         Placing { gain: p.gain * l, body: p.body * l, send: p.send * l, bloom: p.bloom * l, lfe: p.lfe * l, ..p }
     }
@@ -669,25 +674,6 @@ impl Hearing {
     }
     fn spl(&self, name: &str) -> f32 {
         self.own.named(name).spl
-    }
-    /// The wide sounds from the land round the ear, their levels and sides.
-    fn wide(&mut self, m: &Moment, high: f32, dt: f32) {
-        let Some(r) = self.ring else { return };
-        let aloft = 1.0 / (1.0 + (high.max(0.0) / 30.0).powf(1.3));
-        let ground = 20.0 * aloft.max(1e-6).log10();
-        let v = self.wind.speed;
-        let air = self.air.impedance_db();
-        let mut wind_h = beds::heard(&r, Spread::Area(beds::anywhere, 1e9, 0.0));
-        let up = self.wind.from;
-        for s in &mut wind_h.sides {
-            s.1 *= (1.0 + 0.6 * s.0.dot(up)).powi(2) / 1.18;
-        }
-        wind_h.db = 18.0 + self.spl("wind") + 40.0 * v.max(0.5).log10();
-        let drives = std::array::from_fn(|s| Drive { a: v, b: gust_at(self.now, &self.wind, self.fronts, wind_h.sides[s].0 * WIND_FAR), ..Drive::default() });
-        self.bed(WIND, wind_h, air, |_, seed| Gen::Wind(WindGen::new(seed, v)), drives);
-        self.leaves(&r, air + ground, m.season);
-        self.waters(&r, (air, ground, high), v);
-        self.choruses(&r, m, air + ground, dt);
     }
     /// One wide sound: begun where it is heard, its sides and level kept, let go where it is not.
     fn bed(&mut self, b: usize, h: Heard, db: f32, make: impl Fn(usize, u32) -> Gen, drives: [Drive; STREAMS]) {

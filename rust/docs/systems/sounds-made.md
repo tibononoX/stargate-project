@@ -12,12 +12,13 @@ The sounds themselves: today's clips read, and those made by code (wind, leaves,
 - `sound/src/calls.rs`
 - `sound/src/clips.rs`
 - `sound/src/table.rs`
+- `sound/examples/textures.rs`: every lasting sound bare, and a boot on each ground, a file each, to be held against the real thing
 - `sound/tests/made.rs`
 - `sound/tests/gates.rs`: what is heard of the gate held to its recordings
 
 **Door**: `Gen` (`fill`, `drive`), `Drive`, `ClipPlay`, the makers (`Wind`, `Leaves`, `Sea`, `Surf`, `River`, `Drone`, `DroneKind`); `Ground`, `GROUNDS`, `HitKind` (`Shift`: the jumper's drive going over to another mode), `Hit`; `ChorusKind`, `SongKind`, `Call`, `call_of`, `Chorus`, `Phrase`; `Clips` (`read`, `add`, `take`, `made`, `find`, `seconds`), `decode`, `loudest`; `TABLE`, `Row` (`as_is`), `Family`, `Src`, `Ways`, `row`, `takes`.
 
-Door sum: `f8424335`
+Door sum: `f616c479`
 
 ## In and out
 
@@ -25,7 +26,7 @@ A `Gen` fills a block (not adds to it) and says whether it goes on; a `Drive` se
 
 ## How it is built
 
-No heap in a `Gen`: it goes whole to the sound thread. Noise (white, pink, brown) through filters: the wind's body by its speed with a whistle at edges, leaves a hiss by gusts, the sea's swell and surf's breaking by their period, rivers by their bubbles. Animals from today's `life.ts`: 25 kinds of phrase made of notes, 8 kinds of chorus of pulses, each varied by its seed. Levels at a metre as heard in the world (a chevron's lock 106 dB, a kawoosh 122, a step 60); the gate's from the show.
+No heap in a `Gen`: it goes whole to the sound thread. Noise (white, pink, brown) through filters: the wind ([its own](the-lands-voices.md)), leaves a hiss by gusts, the sea's swell and surf's breaking by their period, rivers by their bubbles. Animals from today's `life.ts`: 25 kinds of phrase made of notes, 8 kinds of chorus of pulses, each varied by its seed. Levels at a metre as heard in the world (a chevron's lock 106 dB, a kawoosh 122, a step 60); the gate's from the show.
 
 **The gate and the DHD** are their recordings, each as it is, and nothing else (the owner, 2026-12-25: "needs to be MUCH closer to the original recordings, like much closer"). What was made under them on 2026-12-24 (a chevron's clack and weight, the kawoosh's blow and spray, the pool's glints, the keys' stone) is gone. The place they stand in sends them back, dulls and hides them as it does any other sound (the owner, 2026-12-25: "reverb and echo properly depending on the environment, like other sounds"). The open water's one recording is heard from three places of the ring at once, each at another moment of its 42 s (`WATER` in `events.rs`): as wide as the ring, with nothing done to it.
 
