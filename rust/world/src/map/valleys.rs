@@ -3,6 +3,7 @@ use core::f64::consts::PI;
 use base::sums::{self, smooth};
 use serde::Serialize;
 
+use super::ice::{fed_of, over_floor, trough_of};
 use super::marks::CANYONS;
 use super::water::Water;
 use super::ways::{Grid, V3, noise3};
@@ -34,9 +35,9 @@ pub fn sides_for(most: f64, ridge: f64, bed: f64, spacing: f64) -> f64 {
 pub fn width_of(flow: f64) -> f64 {
     7.2 * sums::sqrt(flow.max(0.0))
 }
-/// Half its valley's floor, m: its floodplain some ten times its width where its bed is gentle, itself alone where steep; a glacier's wide.
-pub fn floor_of(flow: f64, slope: f64, glacial: bool) -> f64 {
-    (0.5 * width_of(flow) * (1.0 + 9.0 * smooth(0.004, 0.0005, slope))).max(if glacial { GLACIAL_FLOOR } else { 0.0 })
+/// Half its valley's floor, m: its floodplain some ten times its width where its bed is gentle, itself alone where steep.
+pub fn floor_of(flow: f64, slope: f64) -> f64 {
+    0.5 * width_of(flow) * (1.0 + 9.0 * smooth(0.004, 0.0005, slope))
 }
 /// How far its ridges stand over its valleys' floors at most, m, half of it over its land's mean and half under.
 pub fn relief_of(mountains: f64) -> f64 {
@@ -50,7 +51,7 @@ pub fn ridge_over(mountains: f64, mean: f64) -> f64 {
     if mean > 0.0 { (relief_of(mountains) / 2.0).min(SHORE_BANK.min(SHORE_RISE * mean) + mean) } else { 0.0 }
 }
 /// A world's own land (`Facts::ranges`) as its streams leave it (rust-plan/18, A5): its summits stand so much of its relief over its mean...
-const SUMMIT: f64 = 0.65;
+pub const SUMMIT: f64 = 0.65;
 /// ...higher and lower by so much, a country of some 26 km and one of 9 at a time...
 const COUNTRIES: [(f64, f64, i32); 2] = [(26.0, 0.35, 2091), (9.0, 0.15, 2092)];
 /// ...and a stream of each level, from its map's rivers on, begins at least so much of it under them, and runs at most so much.
@@ -78,14 +79,14 @@ pub fn wall_of(summit: f64, mountains: f64, bed: f64, spacing: f64) -> f64 {
     let most = 0.8 * side_of(mountains, false);
     most.min((summit - BARED * relief_of(mountains) - bed) / (spacing / 2.0)).max(0.005)
 }
-/// Half a glacier's floor, m; how much deeper than its low sea its glaciers cut where they met it, m; how long since its sea came back up, years.
-const GLACIAL_FLOOR: f64 = 700.0;
+/// How much deeper than its low sea its glaciers cut where they met it, m; how long since its sea came back up, years.
 pub const FJORD: f64 = 300.0;
 pub const SEA_ROSE: f64 = 7000.0;
 /// A meander's wavelength, in its river's widths.
 pub const MEANDER: f64 = 10.0;
 
-/// Each cell's river: its number, its bed (m over the sea; NaN where none runs), its valley's sides and half its floor (m), whether glaciers carved it;
+/// Each cell's river: its number, its bed (m over the sea; NaN where none runs), its valley's sides and half its floor (m), whether glaciers carved it, and half
+/// their trough (`trough_of`), m; its ice age's snow line and how low its tongues came, m (`line_of`);
 /// which cells flow into each (`ups` from `up_from[c]` to `up_from[c + 1]`); its mouth's bed; its bends' phase, radians.
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -95,6 +96,10 @@ pub struct Valleys {
     pub side: Vec<f32>,
     pub floor: Vec<f32>,
     pub glacial: Vec<u8>,
+    #[serde(skip)]
+    pub trough: Vec<f32>,
+    #[serde(skip)]
+    pub ice: Vec<[f32; 2]>,
     pub up_from: Vec<i32>,
     pub ups: Vec<i32>,
     pub mouth: Vec<f32>,
@@ -118,7 +123,7 @@ impl Valleys {
     }
 }
 
-/// What its valleys are made from, besides its water: how far apart its rivers are, m; each cell's ground (m), how mountainous, whether glaciers lay there;
+/// What its valleys are made from, besides its water: how far apart its rivers are, m; each cell's ground (m), how mountainous, how low they came;
 /// whether its ranges are young; how far its sea fell at its last ice age, m; the cells whose river runs in a canyon; how far a dried sea's mouths were cut.
 pub struct ValleyFacts<'a> {
     pub grid: &'a Grid,
@@ -126,7 +131,8 @@ pub struct ValleyFacts<'a> {
     pub spacing: f64,
     pub ground: &'a [f32],
     pub mountains: &'a [f32],
-    pub glacial: &'a [u8],
+    pub ice: &'a [[f32; 2]],
+    pub per_area: f64,
     pub young: bool,
     pub sea_fall: f64,
     pub canyon: &'a [u8],
@@ -135,6 +141,17 @@ pub struct ValleyFacts<'a> {
 impl ValleyFacts<'_> {
     fn metres(&self, a: usize, b: usize) -> f64 {
         self.grid.angle(a, b) * self.radius_km * 1000.0
+    }
+    /// The ice that came down to each cell from over its snow line, km² of it.
+    fn fed(&self, w: &Water) -> Vec<f32> {
+        let mut fed = vec![0.0f32; w.down.len()];
+        for c in w.order.iter().rev().map(|c| *c as usize).filter(|c| !w.is_ocean(*c)) {
+            fed[c] += (1e-6 * self.per_area * self.grid.area(c) * fed_of(self.ice[c], f64::from(self.ground[c]), f64::from(self.mountains[c]))) as f32;
+            if let Some(d) = w.next(c) {
+                fed[d] += fed[c];
+            }
+        }
+        fed
     }
 }
 
@@ -148,9 +165,10 @@ pub fn river_number(n: u32) -> u16 {
 /// Each river's bed from its mouth up by its steady state (the stream-power law), and its valley's sides.
 pub fn valleys_of(w: &Water, f: &ValleyFacts<'_>) -> Valleys {
     let n = w.down.len();
-    let mut v = Valleys { bed: vec![f32::NAN; n], side: vec![0.0; n], floor: vec![0.0; n], mouth: vec![f32::NAN; n], glacial: f.glacial.to_vec(), ..Valleys::default() };
+    let mut v = Valleys { bed: vec![f32::NAN; n], side: vec![0.0; n], floor: vec![0.0; n], mouth: vec![f32::NAN; n], glacial: vec![0; n], trough: vec![0.0; n], ice: f.ice.to_vec(), ..Valleys::default() };
+    let fed = f.fed(w);
     for c in w.order.iter().map(|c| *c as usize).filter(|c| !w.is_ocean(*c)) {
-        cut(w, f, &mut v, c);
+        cut(w, f, &mut v, (c, f64::from(fed[c])));
     }
     join(w, &mut v);
     // Its bends' phase from its mouth up: as many of its meanders' wavelengths as it has run, unbroken from cell to cell however wide it grows.
@@ -173,12 +191,17 @@ pub fn valleys_of(w: &Water, f: &ValleyFacts<'_>) -> Valleys {
     v
 }
 
-fn cut(w: &Water, f: &ValleyFacts<'_>, v: &mut Valleys, c: usize) {
-    let (ground, mountains, glacial) = (f64::from(f.ground[c]), f64::from(f.mountains[c]), f.glacial[c] == 1);
+fn cut(w: &Water, f: &ValleyFacts<'_>, v: &mut Valleys, (c, fed): (usize, f64)) {
+    let (ground, mountains) = (f64::from(f.ground[c]), f64::from(f.mountains[c]));
+    // (A glacier's where its bed is no lower than its ice came: by its land's height until its bed is known.)
+    let carved = |v: &mut Valleys, bed: f64| {
+        let trough = trough_of(f.ice[c], bed, mountains, fed);
+        (v.trough[c], v.glacial[c], v.side[c]) = (trough as f32, u8::from(trough > 0.0), side_of(mountains, trough > 0.0) as f32);
+    };
     let area = f64::from(w.drains[c]).max(1.0) * 1e6;
     let slope = fall_of(mountains, f.young, area);
-    v.side[c] = side_of(mountains, glacial) as f32;
-    v.floor[c] = floor_of(f64::from(w.flow[c]), slope, glacial) as f32;
+    carved(v, ground);
+    v.floor[c] = floor_of(f64::from(w.flow[c]), slope) as f32;
     // In its lakes' water no river; across its plains and salt flats, level with them (the dry land of a closed lake's hollow is land like any other: its rivers run down to it).
     if w.stands(c) {
         return;
@@ -197,9 +220,10 @@ fn cut(w: &Water, f: &ValleyFacts<'_>, v: &mut Valleys, c: usize) {
         length = f.metres(c, d);
     } else if let Ok(sea) = usize::try_from(w.into[c]) {
         // Its mouth: cut down to its low sea of its last ice age, glaciers deeper; drowned since, unless its rock has filled it (a delta).
-        let fell = if f.sea_fall > 0.0 { f.sea_fall + if f.glacial[c] != 0 { FJORD } else { 0.0 } } else { 0.0 };
+        carved(v, 0.0);
+        let fell = if f.sea_fall > 0.0 { f.sea_fall + if v.glacial[c] != 0 { FJORD } else { 0.0 } } else { 0.0 };
         let deep = f64::from(f.dried[c]).max(fell);
-        let wide = 2.0 * (f64::from(v.floor[c]) + deep / (2.0 * f64::from(v.side[c])));
+        let wide = 2.0 * (f64::from(v.floor[c]) + filled_to(deep, f64::from(v.side[c]), f64::from(v.trough[c])));
         let drowned = if deep > 0.0 { (0.5 * deep * (deep / slope) * wide) / 1e9 } else { 0.0 };
         let filled = if drowned > 0.0 { ((f64::from(w.silt[c]) * SEA_ROSE) / drowned).min(1.0) } else { 1.0 };
         base = if deep > 0.0 { -deep * (1.0 - filled) } else { 0.0 };
@@ -210,12 +234,23 @@ fn cut(w: &Water, f: &ValleyFacts<'_>, v: &mut Valleys, c: usize) {
     if f.canyon[c] != 0 {
         // A canyon: its river cut as far down as its fall to the next lets it, its walls steep, its floor its river's own.
         v.bed[c] = bed(CANYONS.deep);
+        (v.glacial[c], v.trough[c]) = (0, 0.0);
         v.side[c] = CANYONS.side as f32;
         v.floor[c] = (0.5 * width_of(f64::from(w.flow[c]))) as f32;
         return;
     }
     v.bed[c] = bed(relief_of(mountains) / 2.0);
+    carved(v, f64::from(v.bed[c]));
     v.side[c] = sides_for(f64::from(v.side[c]), ground + ridge_over(mountains, ground), f64::from(v.bed[c]), f.spacing) as f32;
+}
+/// How far out of its floor a valley's side reaches on the mean, m, up to so high over its bed (m).
+fn filled_to(deep: f64, side: f64, trough: f64) -> f64 {
+    if deep <= 0.0 {
+        return 0.0;
+    }
+    // (Its walls' end, its section's half less what stands in it, by its height: a parabola's first.)
+    let u = over_floor(trough, side, trough);
+    if deep < u { (2.0 / 3.0) * sums::sqrt(2.0 * trough * deep / side) } else { ((2.0 / 3.0) * trough * u + (deep - u) * (trough + (deep - u) / (2.0 * side))) / deep }
 }
 /// Which cells flow into each.
 fn join(w: &Water, v: &mut Valleys) {
