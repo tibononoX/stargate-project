@@ -408,7 +408,9 @@ var<private> stoodHere_: f32 = 0.0;
 
 fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, wood: ptr<function, f32>) -> vec3f {
   var turf: vec4f = vec4f(0.0);
-  if (plantsOn_) {
+  // (Rock, or ice, all over it, and no crown: nothing of what grows is seen, nor what lies under it.)
+  let bare: bool = crownsC_ <= 0.0 && max(max(lines.x, lines.y), max(cw0_, cw1_)) >= 1.0;
+  if (plantsOn_ && !bare) {
     turf = turfAt(q, p);
     // (Its woods where its cover is woods, standing as the far land's and the trees' (biomeKit.ts stand): none over the tree line, its grass grown back there.)
     let wild: f32 = turf.y;
@@ -429,12 +431,18 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
   // (Little in an old stream's bed: bare wet earth.)
   let under_: f32 = smoothstep(0.15, 0.6, (*wood)) * (1.0 - 0.75 * bedOfWoods_());
   under_g = under_;
-  let under: vec3f = mix(earth, fr.u_floor * (1.0 + 0.2 * left * (lookAt_(10, LOOK10_, q, 38) - 0.5)), under_);
+  var under: vec3f = earth;
+  if (under_ > 0.0) {
+    under = mix(earth, fr.u_floor * (1.0 + 0.2 * left * (lookAt_(10, LOOK10_, q, 38) - 0.5)), under_);
+  }
   // (None where its covers grow none: under a thin taiga's trees it had grown all the same, 2026-12-16.)
   let grown: f32 = turf.x * (1.0 - smoothstep(0.1, 0.3, steep)) * (1.0 - smoothstep(0.5, 1.0, soil_));
   grown_g = grown;
   // (No flat flecks strewn over it any more, blades, leaves and grit: its paints have their own, and its stones are laid, ground/stones_laid.wgsl.)
-  var c: vec3f = mix(under, grass, smoothstep(0.3, 0.55, grown + 0.35 * (same(p / 0.31, 39) - 0.5)));
+  var c: vec3f = under;
+  if (grown > 0.12) {
+    c = mix(under, grass, smoothstep(0.3, 0.55, grown + 0.35 * (same(p / 0.31, 39) - 0.5)));
+  }
   // (Its bare soil, as the far land's open ground has it.)
   c = mix(c, earth, soil_ * (1.0 - under_));
   // (A cut's bare side of peat: forms.wgsl.)
