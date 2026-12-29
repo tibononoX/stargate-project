@@ -102,9 +102,10 @@ Quick on every card, installed or in a page, in place of the web game.
 |---|---|---|---|
 | Speed | Quicker everywhere, the look unchanged | [steps](rust-plan/14-finishing-the-game.md#speed) | |
 | In the browser | The same game in a page of the site, taking the place of today's Play in 3D completely | [phases](rust-plan/17-in-the-browser.md#the-phases) | What makes it fast agreed on 2026-12-23 (its first five phases). **On the test site since 2026-12-24**, at Play in 3D's address. The browser's fast sums: done. Its shaders, its threads and a world made once are in and work; what they had still to gain is put off, a longer load being fine (the owner). Left: its sounds and the owner's stick tried there, full screen, a lost card, its frames. |
+| A launcher for friends | The game downloaded from the site and kept up to date by a launcher of its own; the page follows the same release | [steps](rust-plan/17-in-the-browser/06-one-release-and-a-launcher.md#the-steps) | |
 | Smooth edges, DLSS, crash reports | Edges smoothed over several frames, reports kept when the game stops, simpler menus, DLSS | [items](rust-plan/09-edges-and-crash-reports.md) | Items 1, 2, 3 and 5 done. DLSS comes late, once nothing more changes what a frame costs; NVIDIA's terms are the owner's to accept. |
 | Playing together | Two players or more in one game, through the site's own server: each sees the others walk, dial and cross the gate, fly their own jumper or ride in another's | [first steps](rust-plan/23-playing-together/09-one-state-and-seeing.md#its-steps), [through the site](rust-plan/23-playing-together/10-through-the-site.md#its-steps), [gate and jumper](rust-plan/23-playing-together/11-gate-and-jumper.md#its-steps), [space and the rest](rust-plan/23-playing-together/12-space-and-the-rest.md#its-steps) | Agreed by the owner on 2026-12-24, for signed-in admins. Nothing of it built; the first phase waits for a quiet week. Brought up to the game of 2026-12-29: every gate's own ships, the Tel'tak, the jumper through the gate, the new body ([what changed](rust-plan/23-playing-together/13-the-game-since.md)). |
-| The finishing touches | What the first plan left over, the older mended bugs, quality levels, a lost graphics card, the installer | [steps](rust-plan/14-finishing-the-game.md#the-finishing-touches) | |
+| The finishing touches | What the first plan left over, the older mended bugs, quality levels, a lost graphics card | [steps](rust-plan/14-finishing-the-game.md#the-finishing-touches) | |
 
 ## Finished before
 
@@ -137,3 +138,4 @@ Only those given to a session, and not finished.
 | The sound | Game - Sound |
 | The weather | World - Weather |
 | In the browser | Game - Browser version |
+| A launcher for friends | Game - Browser version |
