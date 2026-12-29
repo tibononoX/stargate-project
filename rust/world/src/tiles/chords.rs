@@ -5,6 +5,7 @@ use base::sums;
 
 use super::Planes;
 use super::beds::{Bare, Beds, bent};
+use super::cones::Cones;
 use crate::map::crew::Crew;
 use crate::map::valleys::{MEANDER, Valleys, side_of, width_of};
 use crate::map::ways::{Grid, V3, angle, cross, dot, long, noise3, unit};
@@ -128,6 +129,7 @@ pub struct Cutter<'a> {
     /// Its rivers' beds as its land lets them be; its first level, as the rule reads it.
     pub beds: &'a Beds,
     pub cells: &'a [V4<f32>],
+    pub cones: &'a Cones,
     /// The side of the tile's own cells, m: what its ways aside hang on.
     pub cell_m: f64,
     /// Whether it is a world's own land (`Facts::ranges`): its ridges what its streams leave (rust-plan/18, A5).
@@ -145,6 +147,19 @@ pub fn wanders(grid: &Grid, crew: Crew<'_>) -> Vec<V3> {
     let by = 2.0 * WANDER * (PI / 2.0 / grid.size as f64);
     crew.fill(grid.len(), |c| off_by(grid.ways[c], by * wandering(c as u32, 1), by * wandering(c as u32, 2)))
 }
+/// The way the rivers of a place are read by (`world/rules/tile.wgsl` `asideOf`), its cells so wide, m. Not the map's own way aside (`map/ways.rs` `aside`), which is another.
+pub fn warped(d: V3, radius_km: f64, cell_m: f64) -> V3 {
+    let at = |k: f64, n: i32| {
+        let m = f64::from(n);
+        noise3(d[0] * k + m, d[1] * k - m, d[2] * k + 2.0 * m, 2053 + n) - 0.5
+    };
+    let way = |i: i32| {
+        let some = if cell_m < 10_000.0 { 4.0 * at(radius_km / 8.0, i + 3) } else { 0.0 };
+        let small = if cell_m < 3000.0 { 1.2 * at(radius_km / 2.5, i + 6) } else { 0.0 };
+        (12.0 * at(radius_km / 30.0, i) + some + small) / radius_km
+    };
+    unit([d[0] + way(0), d[1] + way(1), d[2] + way(2)])
+}
 impl<'a> Cutter<'a> {
     /// A world's, for cells so wide, m.
     pub fn of(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes, cell_m: f64, ours: bool) -> Cutter<'a> {
@@ -157,30 +172,21 @@ impl<'a> Cutter<'a> {
             cell_rad: PI / 2.0 / map.size as f64,
             beds: &planes.beds,
             cells: &planes.cells,
+            cones: &planes.cones,
             cell_m,
             ours,
         }
     }
     /// Its land before any valley is cut in it.
     pub fn bare(&self) -> Bare<'a> {
-        Bare { tile: &self.beds.tile, cells: self.cells, summers: &self.plan.summers }
+        Bare { tile: &self.beds.tile, cells: self.cells, summers: &self.plan.summers, cones: self.cones }
     }
     fn valleys(&self) -> &Valleys {
         &self.plan.valleys
     }
     /// A way read a little aside, so that no river runs straight: each finer bend only where this level's cells are small enough to show it.
     pub fn warp(&self, d: V3) -> V3 {
-        let radius_km = self.plan.ground.radius_km;
-        let at = |k: f64, n: i32| {
-            let m = f64::from(n);
-            noise3(d[0] * k + m, d[1] * k - m, d[2] * k + 2.0 * m, 2053 + n) - 0.5
-        };
-        let way = |i: i32| {
-            let some = if self.cell_m < 10_000.0 { 4.0 * at(radius_km / 8.0, i + 3) } else { 0.0 };
-            let small = if self.cell_m < 3000.0 { 1.2 * at(radius_km / 2.5, i + 6) } else { 0.0 };
-            (12.0 * at(radius_km / 30.0, i) + some + small) / radius_km
-        };
-        unit([d[0] + way(0), d[1] + way(1), d[2] + way(2)])
+        warped(d, self.plan.ground.radius_km, self.cell_m)
     }
     /// Its bed where a river meets a cell's water: the next river's, halfway to it, or a lake's level.
     fn bed_into(&self, c: usize, d: usize) -> f64 {

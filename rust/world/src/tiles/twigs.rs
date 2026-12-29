@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use base::sums::{self, smooth};
 
 use super::beds::{Bare, UNDER};
+use super::cones::Cones;
 use super::chords::*;
 use crate::map::grain::Across;
 use crate::map::valleys::{bed_under, relief_of, ridge_over, river_number, side_of, sides_for, summit_over, wall_of, width_of};
@@ -136,6 +137,11 @@ struct Fed {
 }
 /// A finer stream whose land lies so far under what it would run into, m, is none: its water had to climb out of a hollow of its own.
 const HUNG: f64 = 20.0;
+/// What a metre up a volcano counts to where a stream goes, m of its way: it runs down its sides, round and not over it. How far under one's sides a stream may run, m.
+const CLIMB: f64 = 10.0;
+const THROUGH: f64 = 700.0;
+/// How deep under its land all along one down a volcano's side runs, m, at the most.
+const GULLY: f64 = 60.0;
 /// Where along it its land is asked after, from its source down.
 const ASKED: [f64; 4] = [0.0, 0.25, 0.5, 0.75];
 
@@ -180,6 +186,8 @@ struct Children {
     may: [u16; N],
     /// Its land along each, m (`ASKED`).
     land: [[f32; 4]; N],
+    /// How high a volcano lifts the land at each, m.
+    rise: [f64; N],
 }
 impl Children {
     /// What its bed may be at its source, running into one so high (m), for its line to lie under its land all along; how far under that one its land lies, m.
@@ -378,6 +386,7 @@ impl Twigs {
             near: [true; N],
             may: [u16::MAX; N],
             land: [[0.0; 4]; N],
+            rise: [0.0; N],
         };
         for k in 0..N {
             let p = Spot { level: parent.level + 1, face: parent.face, i: parent.i * SUB + k as u32 % SUB, j: parent.j * SUB + k as u32 / SUB };
@@ -385,6 +394,11 @@ impl Twigs {
             let (mut best, mut at) = (f64::INFINITY, w);
             let round = if cut.ours { greater.clone() } else { 0..0 };
             (c.ground[k], c.mount[k]) = coarse(cut.map, w);
+            if cut.ours && !cut.cones.near(w).is_empty() {
+                // (Its map holds the great ones alone, spread over its cells.)
+                c.rise[k] = cut.cones.rise(w, 0.0, false);
+                c.ground[k] += c.rise[k] - cut.cones.rise(w, cut.cell_rad, true);
+            }
             let mount = c.mount[k];
             let far = |v: V3| far(grain, mount, v);
             for (r, own) in self.told[rivers.clone()].iter().map(|r| (r, true)).chain(self.told[round].iter().map(|r| (r, false))) {
@@ -397,7 +411,7 @@ impl Twigs {
                     (best, at, c.join_bed[k], c.joined[k]) = (off, unit(q), r.0.bed_a + (r.0.bed_b - r.0.bed_a) * t, *r);
                 }
             }
-            c.pot[k] = best * cut.radius_m + 0.6 * cell_m * (hashed(p.key(size) % 0x7fff_ffff) - 0.5);
+            c.pot[k] = best * cut.radius_m + 0.6 * cell_m * (hashed(p.key(size) % 0x7fff_ffff) - 0.5) + CLIMB * c.rise[k];
             (c.ways[k], c.join[k], c.near[k]) = (w, at, !cut.ours || p.tells(size, at, way_face(at)));
         }
         if cut.ours {
@@ -408,7 +422,7 @@ impl Twigs {
             }
             c.shortened();
         }
-        c.fall(parent.key(size), cell_m, grain);
+        c.fall(parent.key(size), cell_m, (grain, cut.ours.then_some(cut.cones)));
         c
     }
 
@@ -465,12 +479,27 @@ impl Twigs {
             } else {
                 (f64::INFINITY, 0.0)
             };
-            let hung = low > HUNG || (cut.ours && other.wide <= 0.0);
+            // (Nor under a volcano: one that would run through it is none.)
+            let through = cut.ours && {
+                let at = c.places(k);
+                let deep = |i: usize| f64::from(c.land[k][i]) - (most + (base - most) * ASKED[i]) > THROUGH;
+                // (Where one stands highest over it, too: a narrow one lies between those places.)
+                let under = |(t, up): (f64, f64)| {
+                    let p = unit(core::array::from_fn(|i| way[i] + t * (to[i] - way[i])));
+                    up > THROUGH / 2.0 && coarse(cut.map, p).0 + up - cut.cones.rise(p, cut.cell_rad, true) - (most + (base - most) * t) > THROUGH
+                };
+                cut.cones.over(way, to).is_some_and(under) || (0..4).any(|i| deep(i) && cut.cones.rise(at[i], 0.0, false) > THROUGH / 2.0)
+            };
+            let hung = low > HUNG || (cut.ours && (other.wide <= 0.0 || through));
             bed[k] = match ours {
                 Some(summit) => bed_under(summit, c.mount[k], level as usize, (base, down, steep)),
                 None => base.max(ridge.min((base + steep * down).max(ridge - relief_of(c.mount[k]) / f64::from(1 << level)))),
             }
             .min(most);
+            if c.rise[k] > 0.0 {
+                // (Down a volcano's side a gully, however steep: it has cut no valley there.)
+                bed[k] += smooth(50.0, 400.0, c.rise[k]) * (most - GULLY - bed[k]).max(0.0);
+            }
             let side = match ours {
                 Some(_) if level < self.most => side_of(c.mount[k], false),
                 Some(summit) => wall_of(summit, c.mount[k], bed[k].min(base), cell_m),
@@ -587,7 +616,7 @@ impl Children {
         self.pot = to;
     }
     /// Where each child's water goes: to the neighbour that pulls it most nearer its parent's rivers, or straight to them.
-    fn fall(&mut self, parent: u32, cell_m: f64, grain: Option<&Across>) {
+    fn fall(&mut self, parent: u32, cell_m: f64, (grain, cones): (Option<&Across>, Option<&Cones>)) {
         let (n, pot) = (SUB as i32, self.pot);
         for k in 0..N {
             let mut most = 0.0;
@@ -598,6 +627,10 @@ impl Children {
                 }
                 let m = (y * n + x) as usize;
                 if pot[m] >= pot[k] || self.may[k] >> m & 1 == 0 {
+                    continue;
+                }
+                // (Not through a volcano that stands between them.)
+                if cones.and_then(|c| c.over(self.ways[k], self.ways[m])).is_some_and(|(_, up)| up > self.rise[k].max(self.rise[m]) + THROUGH / 2.0) {
                     continue;
                 }
                 let hash = (k as u32 + 1).wrapping_mul(0x85eb_ca6b) ^ (m as u32 + 1).wrapping_mul(0xc2b2_ae35) ^ parent;

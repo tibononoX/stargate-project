@@ -61,6 +61,15 @@ impl Box {
     }
 }
 
+/// A volcano as the rule reads it (`world/rules/tilePlates.wgsl` `volcano`).
+pub(super) fn told(v: &Volcano) -> [Texel; 3] {
+    [
+        texel([v.at[0], v.at[1], v.at[2], v.wide]),
+        texel([v.high, f64::from(v.kind as u8), if v.state == State::Extinct { 1.0 } else { 0.0 }, v.crater]),
+        texel([v.deep, 0.0, 0.0, 0.0]),
+    ]
+}
+
 impl Lists {
     /// The small lakes on the tile made last: what holds each, where its middle is, half its width and its water's height, m.
     pub fn small_lakes(&self) -> impl Iterator<Item = (super::LakeKind, V3, f64, f64)> + '_ {
@@ -292,9 +301,7 @@ impl Lists {
         })
     }
     fn volcano(&mut self, v: &Volcano) {
-        self.texels.push(texel([v.at[0], v.at[1], v.at[2], v.wide]));
-        self.texels.push(texel([v.high, f64::from(v.kind as u8), if v.state == State::Extinct { 1.0 } else { 0.0 }, v.crater]));
-        self.texels.push(texel([v.deep, 0.0, 0.0, 0.0]));
+        self.texels.extend(told(v));
     }
     fn laid(&mut self, l: &Laid<'_>) {
         let three = |v: V3, w: f64| texel([v[0], v[1], v[2], w]);

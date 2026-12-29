@@ -1,0 +1,73 @@
+//! How far under its land a world's rivers run by its volcanoes (docs/rust-plan/24, ticket 214): a valley no wider than 2 km has walls there where that is much.
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use world::map::ways::{V3, cross, face_way, unit};
+use world::patch::held;
+use world::tiles::{CELLS, Lists, SIDE, TILE, finest, level_size};
+use world::worlds::Placed;
+
+/// How near a river its land is asked, m; how far under it counts, m.
+const NEAR: f32 = 600.0;
+const DEEP: [f32; 4] = [400.0, 700.0, 1500.0, 3000.0];
+/// How much of a river it has to be there, of 127.
+const WHOLE: f32 = 20.0;
+
+pub fn told(p: &Placed, seed: u32, threads: usize, many: usize, told: impl Fn(u32, V3) -> String + Sync) {
+    let radius_km = p.mapped.map.radius_km;
+    let mut all: Vec<_> = p.mapped.planes.cones.all.iter().filter(|c| c.of.high > 800.0 && c.of.wide * radius_km > 4.0).collect();
+    let stand = all.len();
+    all.sort_by(|a, b| b.of.high.total_cmp(&a.of.high));
+    let some: Vec<_> = all.iter().step_by((all.len() / many.max(1)).max(1)).take(many).collect();
+    // (Cells by a river; of these so many whose land stands so far over it; the worst: how far, where, its number.)
+    let sum = Mutex::new(([0usize; 6], Vec::<(f32, V3, i32, f64)>::new()));
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|s| {
+        for _ in 0..threads {
+            s.spawn(|| {
+                let mut lists = Lists::default();
+                while let Some(c) = some.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let at = c.of.at;
+                    let u = unit(cross(at, if at[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
+                    let v = cross(at, u);
+                    let way = |far: f64, turn: f64| unit(core::array::from_fn(|i| at[i] + far * c.of.wide * (turn.cos() * u[i] + turn.sin() * v[i])));
+                    let mut keys = Vec::new();
+                    held::under(finest(radius_km), [0.2, 0.45, 0.7].into_iter().flat_map(|f| (0..6).map(move |k| (f, f64::from(k) * 1.0472))).map(|(f, t)| way(f, t)), &mut keys);
+                    keys.sort_unstable_by_key(|k| (k.face, k.j, k.i));
+                    keys.dedup();
+                    let (mut n, mut worst) = ([0usize; 6], (0.0f32, at, 0, c.of.high));
+                    for key in keys {
+                        let tile = p.mapped.square(key, &mut lists);
+                        let across = f64::from(level_size(key.level));
+                        for k in 0..CELLS {
+                            let land = tile.land[4 * k];
+                            n[0] += usize::from(land > 5.0);
+                            let deep = (1..=3).filter_map(|r| {
+                                let v = &tile.water[4 * (r * CELLS + k)..][..4];
+                                let wide = (v[1] / 128.0).floor();
+                                (v[3] as i32 & 2047 != 0 && wide > 0.0 && v[1] - 128.0 * wide > WHOLE && v[0].abs() < NEAR)
+                                    .then(|| (land - ((v[2] / 64.0).floor() / 8.0 - 12000.0), v[3] as i32 & 2047))
+                            });
+                            let Some((deep, which)) = deep.filter(|_| land > 5.0).max_by(|a, b| a.0.total_cmp(&b.0)) else { continue };
+                            n[1] += 1;
+                            (0..4).for_each(|d| n[2 + d] += usize::from(deep > DEEP[d]));
+                            if deep > worst.0 {
+                                let on = |i: u32, x: usize| (f64::from(i * TILE) + x as f64 - 0.5) / across;
+                                worst = (deep, face_way(key.face as usize, on(key.i, k % SIDE), on(key.j, k / SIDE)), which, c.of.high);
+                            }
+                        }
+                    }
+                    let mut sum = sum.lock().unwrap_or_else(|e| e.into_inner());
+                    (0..6).for_each(|i| sum.0[i] += n[i]);
+                    sum.1.push(worst);
+                }
+            });
+        }
+    });
+    let (n, mut worst) = sum.into_inner().unwrap_or_else(|e| e.into_inner());
+    worst.sort_by(|a, b| b.0.total_cmp(&a.0));
+    println!("world {seed}: {} of its {stand} volcanoes: {} cells of land, {} by a river, whose land stands over it by over {DEEP:?} m: {:?}", some.len(), n[0], n[1], &n[2..]);
+    for (deep, at, which, high) in worst.iter().take(6) {
+        println!("  {deep:.0} m over river {which} at {} (read from the map), on one {high:.0} m high", told(seed, *at));
+    }
+}
