@@ -16,7 +16,7 @@ One outline on the ground for every ship: a five-cornered box as large as the ju
 
 ## The steps
 
-All four: **built and flown**, 2026-12-29; by night only with night vision on.
+All four: **built and flown by day**, 2026-12-29; not yet looked at by night.
 
 1. The outline and what bears, from the model, beside the sole.
 2. The mark on the land.
