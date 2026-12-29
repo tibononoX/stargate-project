@@ -137,7 +137,7 @@ impl Over {
         }
         out += &super::round::told(f, caught);
         if all {
-            let room = f.over.light.room.filter(|r| r.share > 0.0).map_or(String::new(), |r| format!("; in a cabin, {:.0} % of what it sees", 100.0 * r.share));
+            let room = f.over.light.room.filter(|r| r.share > 0.0).map_or(String::new(), |r| format!("; in a cabin, {:.0} % of what it sees, open for its dark by {:.0} %", 100.0 * r.share, 100.0 * r.opens));
             out += &format!("\nthe eye: open {:.2} times as by day{room}", f.over.light.open()[0]);
         }
         // (Seen nowhere else till the ground is painted with them: rust-plan/26, T3.)
