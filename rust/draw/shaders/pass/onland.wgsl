@@ -101,19 +101,34 @@ fn ridge_(p: vec2i, d: f32) -> f32 {
 }
 // What night vision makes of a thing itself: a hologram of it, only faintly lit (the owner, 2026-12-29: "should really be only faintly lit, in a "holo" effect, just enough to distinguish the ground
 // and what's on it"): in the ship's own colour, hardly any of its own. How much of the light there is each gives back counts for half, so that a dark tree is
-// still told from the snow it stands on: the ground lowest, what stands on it over it (leaves all alike, or each would be lit one by one); paler far off. Nothing of what the eye sees well by itself: a lamp's light, a fire.
+// still told from the snow it stands on: the ground lowest, what stands on it over it; paler far off. Nothing of what the eye sees well by itself: a lamp's light, a fire.
 const FAINT_: f32 = 0.14;
+// Where what a pixel shows is, m from the eye.
+fn placed_(p: vec2i) -> vec3f { return vec3f((vec2f(p) + 0.5 - 0.5 * onland.window) * onland.per_px, 1.0) * 0.05 / max(near_(p), 1e-7); }
+// How steeply it goes from a place to another: 0 along the land, 1 up a trunk.
+fn steep_(from_: vec3f, to: vec3f) -> f32 { return abs(dot(to - from_, onland.up.xyz)) / max(length(to - from_), 1e-4); }
+// How much of a pixel's place stands up from the land: by what is over and under it in the window, the steeper of the two (over a tree's top there is land far behind it). Rough land seen from
+// high up is still land so, where its evenness (`even_`) had it a wood.
+fn upright_(p: vec2i) -> f32 {
+  let at = placed_(p);
+  let over = onland.up.xy / max(length(onland.up.xy), 1e-4);
+  var sum = 0.0;
+  for (var k = 4.0; k < 10.0; k += 5.0) {
+    let by = vec2i(round(over * k));
+    sum += max(steep_(at, placed_(p + by)), steep_(at, placed_(p - by)));
+  }
+  return smoothstep(0.30, 0.85, 0.5 * sum);
+}
 const OWN_: f32 = 0.12;
 const SEES_ = vec2f(0.03, 0.25);
 @group(3) @binding(1) var u_smoothed: texture_2d<f32>;
-fn thing_(p: vec2i, out: vec3f, far: f32, even: f32) -> vec3f {
+fn thing_(p: vec2i, far: f32) -> vec3f {
   // (Kept as `evened` has it, smoothing.wgsl.)
   let v = textureLoad(u_smoothed, p, 0).rgb;
   let x = v * v / max(1.0 - v * v, vec3f(0.001));
   let light = dot(x, vec3f(0.2126, 0.7152, 0.0722));
   let gives = sqrt(1.0 - exp(-4.0 * light * onland.edge.w));
-  let stands = 1.0 - abs(dot(out, onland.up.xyz));
-  let form = mix(1.15, 0.60 + 0.70 * stands, even);
+  let form = mix(0.60, 1.25, upright_(p));
   let tint = mix(vec3f(1.0), min(x / max(light, 1e-7), vec3f(2.0)), OWN_);
   let left = (1.0 - 0.5 * smoothstep(400.0, 8000.0, far)) * (1.0 - smoothstep(SEES_.x, SEES_.y, light));
   return onland.edge.rgb * tint * FAINT_ * (0.5 + 0.5 * gives) * form * left;
@@ -193,15 +208,14 @@ fn pixels(@builtin(position) px: vec4f) -> @location(0) vec4f {
   var lit = vec4f(max(a.rgb, b.rgb), max(a.a, b.a));
   let dark = onland.up.w;
   if (dark > 0.0 || onland.sweep.w >= 0.0) {
-    let out = turned_(p, ray, d);
     if (dark > 0.0) {
       let line = ridge_(p, d);
       // (No line on what is right before the eye.)
       let there = 0.62 * line * smoothstep(25.0, 120.0, far);
-      lit += vec4f(max(onland.edge.rgb * there, thing_(p, out, far, even_(p, d))), 0.0) * dark;
+      lit += vec4f(max(onland.edge.rgb * there, thing_(p, far)), 0.0) * dark;
     }
     if (onland.sweep.w >= 0.0) {
-      lit += vec4f(swept_(at, out, fine, even_(p, d)), 0.0);
+      lit += vec4f(swept_(at, turned_(p, ray, d), fine, even_(p, d)), 0.0);
     }
   }
   return lit * onland.bright;
