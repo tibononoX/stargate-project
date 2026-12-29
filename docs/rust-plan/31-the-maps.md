@@ -28,6 +28,7 @@ Researched on 2026-12-29 from the code, our pages and other games' maps; nothing
 - **The marks made in a ship are the player's own already** (one file, kept between starts), but seen only from a ship's seat: they become one store, named, with icons, made anywhere and seen at every stop, gathered into counts as one wheels out. Bookmarked systems join it. No mark is ever dropped silently (today the thirty-third on a world drops the oldest).
 - **Layers on a world**: eleven, from the map the land is really made from: relief, geology (its crust, its age, how its ground was laid), covers, warmth, rain, water, weather now, life, rugged or gentle, day and seasons. Each with a key in figures; listed only where it shows something. The owner's editor already paints most: its painter moves where the game can read it. Relief has faint lines where one tint meets the next.
 - **A planet fully scanned from space** can tell all of that, its sights, where its gate stands, what would harm one there. One door is built now, "what is known of this body", answering "everything" today: scanning later only sets what it answers.
+- **What stands on a world is seen at a glance**: the gate and one's ships bright and named on the planet's map, wherever they are, the land's sights by kind around them.
 - **The menus**: one list, one card, one corner at every stop, in place of each level's own; search over everything; the whole map by a controller, which today only opens it. What is picked shows a clear summary, as today's card does.
 - **A catalogue of finds**: each plant and tree the player will scan one by one, its names, what it is made of, its figures and why it is so, from the numbers it was grown by. The scanning itself is a plan of its own; its place is made here.
 - **Modular**: ten parts with doors; a layer, an icon, a way of travelling, a depth of place is a line or a file.
@@ -40,6 +41,7 @@ Researched on 2026-12-29 from the code, our pages and other games' maps; nothing
 | MPG | **The gate on the compass, by itself** | 1 to 2 | Nothing |
 | MP0 | **Looked at and measured** | 4 to 6 | Nothing |
 | MP1 | **One store of places** | 10 to 14 | MP0 |
+| MPS | **What stands on a world**: gate, ships, sights | 6 to 10 | MP1 |
 | MP2 | **One destination, everywhere** | 12 to 18 | MP1 |
 | MP3 | **By the gate** | 4 to 8 | MP2 |
 | MP4 | **Marks on foot** | 6 to 10 | MP1 |
@@ -49,14 +51,14 @@ Researched on 2026-12-29 from the code, our pages and other games' maps; nothing
 | MP8 | **Layers on a world**, geology among them | 18 to 26 | MP0 |
 | MP9 | **The region** | 12 to 18 | MP5, MP8 |
 | MP10 | **More layers** | 6 to 10 | MP8 |
-| MP11 | **Sights, other worlds, small helps** | 10 to 14 | MP1, MP5 |
+| MP11 | **Other worlds, small helps** | 7 to 10 | MP1, MP5 |
 | MP12 | **The door of knowing** | 6 to 8 | MP8, MP11 |
 | MP13 | **For ships too big for the gate** | 4 to 8 | MP2; the jump's own plan |
 | MP14 | **With others** | 6 to 10 | MP1; plan 23 |
 | MP15 | **Looks** | 8 to 12 | The others |
 | MP16 | **The catalogue of finds** | 8 to 12 | MP1, MP12; the scanning's own plan to fill it |
 
-145 to 224 hours; 127 to 194 without the three that wait on other plans (MP13, MP14, MP16). In full: [part 9](31-the-maps/09-the-steps.md).
+148 to 230 hours; 130 to 200 without the three that wait on other plans (MP13, MP14, MP16). In full: [part 9](31-the-maps/09-the-steps.md).
 
 ## The owner's choices
 
@@ -69,4 +71,4 @@ In full, with the other ways: [part 10](31-the-maps/10-choices-and-sources.md).
 5. Marks: "Why 2000 limit? More if possible, but keep it light on computer": **no limit**, only what is in view being worked on.
 6. A session for the maps. **Yes: Game - UI.**
 
-And two things asked for with them: a clear summary of the planet picked, "kind of like right now" ([part 3](31-the-maps/03-one-zoom.md)); each plant and tree scanned, and a place that lists those found ([part 11](31-the-maps/11-the-catalogue.md)).
+And two things asked for with them: a clear summary of the planet picked, "kind of like right now" ([part 3](31-the-maps/03-one-zoom.md)); each plant and tree scanned, and a place that lists those found ([part 11](31-the-maps/11-the-catalogue.md)). Then, the same day: "POIs should be visible on the planet map too, and objects like Gate and ships need to be highlighted so the user can know where those are just by looking" (step MPS; [part 3](31-the-maps/03-one-zoom.md), "What stands on a world").
