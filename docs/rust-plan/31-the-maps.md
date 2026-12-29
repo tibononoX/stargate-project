@@ -40,7 +40,7 @@ Researched on 2026-12-29 from the code, our pages and other games' maps; nothing
 |---|---|---|---|
 | MPG | **The gate on the compass, by itself**: **Done**, 2026-12-29 | 1 to 2 | Nothing |
 | MP0 | **Looked at and measured**: **Done**, 2026-12-29 | 4 to 6 | Nothing |
-| MP1 | **One store of places** | 10 to 14 | MP0 |
+| MP1 | **One store of places**: **Built**, 2026-12-29 | 10 to 14 | MP0 |
 | MPS | **What stands on a world**: gate, ships, sights | 6 to 10 | MP1 |
 | MP2 | **One destination, everywhere** | 12 to 18 | MP1 |
 | MP3 | **By the gate** | 4 to 8 | MP2 |
