@@ -135,6 +135,14 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
     pieceCraters_ = mix(mix(cratersFrom(a_.z), cratersFrom(b_.z), w.x), mix(cratersFrom(c_.z), cratersFrom(e_.z), w.x), w.y);
   }
   pieceForm_ = mix(mix(formFrom_(a_.y), formFrom_(b_.y), w.x), mix(formFrom_(c_.y), formFrom_(e_.y), w.x), w.y);
+  // (A wall of rock and what fell from it, canyons.wgsl: by its triangles' own corners, every other point. By a point between, a heap was told half-way up a triangle that hangs down its
+  // wall, and its top was a row of spikes.)
+  if (pieceForm_.x - pieceForm_.y > 0.12 && pieceForm_.x + pieceForm_.y > 0.9) {
+    let i2: vec2i = i / 2 * 2;
+    let w2: vec2f = 0.5 * (f - vec2f(i2));
+    let o: vec2i = base + i2;
+    pieceForm_ = mix(mix(formFrom_(fetch_u_slopes(o, 0).y), formFrom_(fetch_u_slopes(o + vec2i(2, 0), 0).y), w2.x), mix(formFrom_(fetch_u_slopes(o + vec2i(0, 2), 0).y), formFrom_(fetch_u_slopes(o + vec2i(2, 2), 0).y), w2.x), w2.y);
+  }
   let a: vec2u = a_.xy;
   let b: vec2u = b_.xy;
   let c: vec2u = c_.xy;
