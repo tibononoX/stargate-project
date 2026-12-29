@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { SHUT, answers, asks, beside, big, cut, doubtful, free, gaveBack, goes, hidden, knows, laptop, loses, may, named, pack, wasLost } from './laptop.mjs';
-import { putBack } from './laptopCargo.mjs';
+import { ours, putBack } from './laptopCargo.mjs';
 import { begins, called, cleared, held, nobodys, opens, over, says, take, tells, wrote } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { wanted } from './turnTests.mjs';
@@ -142,9 +142,11 @@ test('what a run there wrote comes back, but not over what was changed here mean
   writeFileSync(path.join(at, 'w', 'sea', 'began'), '');
   utimesSync(path.join(at, 'w', 'sea', 'began'), new Date(Date.now() - 5000), new Date(Date.now() - 5000));
   utimesSync(path.join(src, 'rust/a.rs'), new Date(0), new Date(0));
-  put(src, { 'rust/deep/gates.tsv': 'found', 'rust/b.txt': 'theirs', 'rust/target/y': 'y' });
+  put(src, { 'rust/deep/gates.tsv': 'found', 'rust/b.txt': 'theirs', 'rust/target/y': 'y', 'rust/cache/z': 'z' });
   const files = wrote(at, 'sea');
   expect(files.map(([p]) => p).sort()).toEqual(['rust/b.txt', 'rust/deep/gates.tsv']);
+  // The game's own settings and places are each computer's.
+  expect(ours(path.join(import.meta.dirname, '..'), ['rust/settings.json', 'rust/marks.txt', 'rust/out/a.rgba', 'rust/world/src/tried/gates.tsv'].map((p) => [p, ''])).map(([p]) => p)).toEqual(['rust/out/a.rgba', 'rust/world/src/tried/gates.tsv']);
   const here = path.join(at, 'here');
   put(here, { 'rust/b.txt': 'mine' });
   expect(putBack(here, files, new Map([['rust/b.txt', '1']]), new Map([['rust/b.txt', '2']]))).toEqual(['rust/b.txt']);

@@ -23,6 +23,17 @@ export function putBack(root, files, was, now) {
   return kept;
 }
 
+/** Of what a run there wrote, what comes back: not what git leaves out, the game's own settings and places among it, but for the pictures of `out/`. */
+export function ours(root, files) {
+  if (!files.length) return files;
+  let left = '';
+  try {
+    left = execFileSync('git', ['check-ignore', '--stdin', '-z'], { cwd: root, encoding: 'utf8', input: files.map(([p]) => p).join('\0'), stdio: ['pipe', 'pipe', 'ignore'] });
+  } catch { /* none of them: its word for that is 1 */ }
+  const out = new Set(left.split('\0'));
+  return files.filter(([p]) => !out.has(p) || /(^|\/)out\//.test(p));
+}
+
 async function main(words) {
   const [dir, id] = [folder(), process.env.STARGATE_TICKET];
   const here = () => new Promise((done) => spawn('cargo', words, { stdio: 'inherit' }).on('error', () => done(127)).on('exit', (c) => done(c ?? 1)));
@@ -57,7 +68,7 @@ async function main(words) {
   if (code && cut(code, said, words[0] === 'run')) return gone(code === SHUT ? 'its own overview was closed' : 'it was cut off');
   if (code && (words[0] === 'test' || crate === 'desk') && doubtful(said)) return gone(DOUBT);
   try {
-    const files = await wrote(far, root);
+    const files = ours(root, await wrote(far, root));
     const kept = putBack(root, files, tree, files.length ? treeOf(root) : tree);
     if (files.length) console.error(`[laptop] ${files.length - kept.length} files it wrote there are here${kept.length ? `; changed here meanwhile, left as they are: ${kept.join(', ')}` : ''}`);
   } catch (e) {

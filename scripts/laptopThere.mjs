@@ -80,7 +80,7 @@ export function cleared(base, name, room = () => free(base)) {
 }
 
 const BACK_MB = 50;
-/** What the last run wrote in a checkout, `[path, contents]`: all that is newer than its beginning (`began`). */
+/** What the last run wrote in a checkout, `[path, contents]`: all that is newer than its beginning (`began`), but what a program keeps for itself. */
 export function wrote(base, name) {
   const [src, since] = [path.join(homes(base), name, 'src'), statSync(path.join(homes(base), name, 'began'), { throwIfNoEntry: false })?.mtimeMs ?? Infinity];
   const files = [];
@@ -88,7 +88,7 @@ export function wrote(base, name) {
   const walk = (dir) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const at = path.join(dir, e.name);
-      if (e.isDirectory()) { if (!['target', 'node_modules', '.git'].includes(e.name)) walk(at); continue; }
+      if (e.isDirectory()) { if (!['target', 'node_modules', '.git', 'cache', 'logs'].includes(e.name)) walk(at); continue; }
       const s = statSync(at);
       if (s.mtimeMs <= since) continue;
       if ((size += s.size) > BACK_MB * 1e6) throw new Error(`more than ${BACK_MB} MB`);
