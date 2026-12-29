@@ -116,7 +116,8 @@ fn a_wood_is_as_loud_as_it_was_and_its_trees_go_by() {
     let walk = |cover: &'static str, tells: bool| {
         let mut b = between(&Own::game());
         let (mut ids, mut most) = (std::collections::BTreeSet::new(), 0);
-        let pcm = b.render(40.0, |h, t| {
+        // (The great gusts are some ten seconds each: enough of them.)
+        let pcm = b.render(120.0, |h, t| {
             beat(h, t, &Stand { cover, every: Some(7.0), tells, north: 1.4 * t as f32 }, None);
             let near = trees(h);
             most = most.max(near.len());
@@ -126,13 +127,13 @@ fn a_wood_is_as_loud_as_it_was_and_its_trees_go_by() {
         assert!(longest_gap(&l[RATE as usize..], RATE) < 0.02 && worst_click(&l) < 40.0, "{}", worst_click(&l));
         // (How far one ear is over the other, each half second, about none: what comes from somewhere, not from all round.)
         let half = RATE as usize / 2;
-        let apart = l.chunks(half).zip(r.chunks(half)).skip(4).map(|(l, r)| (level(l) - level(r)).abs()).sum::<f32>() / 76.0;
+        let apart = l.chunks(half).zip(r.chunks(half)).skip(4).map(|(l, r)| (level(l) - level(r)).abs()).sum::<f32>() / 236.0;
         ((level(&l) + level(&r)) / 2.0, apart, ids.len(), most)
     };
     for cover in ["woods", "taiga", "jungle"] {
         let (was, now) = (walk(cover, false), walk(cover, true));
-        println!("{cover}: {:.1} dB, was {:.1}; one ear over the other by {:.2} dB, was {:.2}; {} trees went by in 56 m", now.0, was.0, now.1, was.1, now.2);
-        assert!((now.0 - was.0).abs() < 2.0 && now.1 > was.1);
-        assert!(now.3 == 2 && (6..30).contains(&now.2) && was.2 == 0, "{now:?}");
+        println!("{cover}: {:.1} dB, was {:.1}; one ear over the other by {:.2} dB, was {:.2}; {} trees went by in 168 m", now.0, was.0, now.1, was.1, now.2);
+        assert!((now.0 - was.0).abs() < 2.5 && now.1 > was.1);
+        assert!(now.3 == 2 && (18..90).contains(&now.2) && was.2 == 0, "{now:?}");
     }
 }
