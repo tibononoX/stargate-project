@@ -76,10 +76,13 @@ impl Gap {
         }
         let step = (high - low) / (GAP - 1) as f32;
         let sides = core::array::from_fn(|k| {
-            // (Its very ends a hair within: a corner alone has no width.)
-            let z = (low + step * k as f32).clamp(low + 0.02 * step, high - 0.02 * step);
+            // (As far as it reaches half a step either way: at its ends it is a corner alone.)
+            let [near, far] = [-0.5, 0.5].map(|by| low + step * (k as f32 + by));
             let edges = faces.iter().flat_map(|f| (0..3).map(|n| [f[n], f[(n + 1) % 3]].map(|c| corners[c as usize])));
-            let on = edges.filter(|[a, b]| (a[2] <= z) != (b[2] <= z)).map(|[a, b]| a[0] + (b[0] - a[0]) * (z - a[2]) / (b[2] - a[2]));
+            let on = edges.filter(|[a, b]| a[2].min(b[2]) <= far && a[2].max(b[2]) >= near).flat_map(|[a, b]| {
+                let long = b[2] - a[2];
+                [near, far].map(|z| a[0] + (b[0] - a[0]) * if long.abs() > 1e-6 { ((z - a[2]) / long).clamp(0.0, 1.0) } else { 0.0 }).into_iter().chain((long.abs() <= 1e-6).then_some(b[0]))
+            });
             let [a, b] = on.fold([f32::MAX, f32::MIN], |[a, b], x| [a.min(x), b.max(x)]);
             if a <= b { [a, b] } else { [0.0; 2] }
         });

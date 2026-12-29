@@ -202,7 +202,7 @@ mod tests {
         let flown = include_str!("flown.rs");
         let at = |s: &str| flown.find(s).unwrap_or_else(|| panic!("flown.rs: {s}"));
         assert!(at("self.forest.occlude(&mut self.sight, &self.over.under.chart, r);") < at("self.sight.rise();"));
-        for later in ["self.gate_beat(", "self.ships_beat(", "p.beat(card, scene, eye, (here, aboard), shows)", "self.forest.beat("] {
+        for later in ["self.gate_beat(", "self.ships_beat(", "self.person_beat(", "self.forest.beat("] {
             assert!(at("self.sight.rise();") < at(later), "{later} before the sight is risen");
         }
         assert!(include_str!("forest.rs").contains("self.afield.occlude(sight, chart, radius);"));
@@ -211,7 +211,7 @@ mod tests {
         // (And only in the part of the window it takes.)
         assert!(include_str!("beside.rs").contains("else { part_of(&b.at, (r + b.at.y, reach), half, size) });"));
         // (The trees' and the world's own plants' depth alone first, then lit where theirs is the nearest.)
-        let (early, lit) = (frame.find("drawn(\"early\", &[\"gate_early\", \"dhd_early\", \"ship_early\", \"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
+        let (early, lit) = (frame.find("drawn(\"early\", &[\"caveLid\", \"caveHole\", \"gate_early\", \"dhd_early\", \"ship_early\", \"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
         assert!(early.zip(lit).is_some_and(|(e, l)| e < l), "the trees' depth first, then their light");
     }
 }

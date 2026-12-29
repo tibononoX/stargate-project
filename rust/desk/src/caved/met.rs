@@ -203,17 +203,19 @@ mod tests {
     #[test]
     fn a_cave_rings() {
         let seed = 5;
-        let tube = Tube::new(seed, 9.81, Mouth::Fallen { deep: 1.3 * Tube::high_of(seed, 9.81) + 2.0 });
+        // (The land level over it.)
+        let over = 1.3 * Tube::high_of(seed, 9.81) + 2.0;
+        let tube = Tube::new(seed, 9.81, Mouth::Fallen { deep: over });
         let place = |s: f64| {
             let [x, z] = tube.line.place([s, 0.0]);
             [x, tube.at([x, z]).unwrap().floor + 1.7, z]
         };
-        let ears = [place(1.0), place(0.7 * tube.line.long()), [0.0, 1.7, -40.0]];
+        let ears = [place(1.0), place(0.7 * tube.line.long()), [0.0, over + 1.7, -40.0]];
         let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, tube: tube.clone() });
         let mut hollows = Hollows::default();
         hollows.lay(std::iter::once((site, [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3])));
         let air = crate::round::air_of(false, 1.0, 10.0, false);
-        let [mouth, deep, out] = ears.map(|ear| sound::place::room(&air, &crate::round::InCave { hollows: &hollows, ear, land: &|_, _| 0.0 }));
+        let [mouth, deep, out] = ears.map(|ear| sound::place::room(&air, &crate::round::InCave { hollows: &hollows, ear, land: &|_, _| over }));
         println!("its tail {:.2} s by its mouth, as loud as {:.3}; {:.2} s, {:.3} far in; {:.2} s, {:.3} outside", mouth.tail, mouth.tail_gain, deep.tail, deep.tail_gain, out.tail, out.tail_gain);
         assert!(deep.tail_gain > 0.3 && deep.tail > 0.6 && deep.tail < 3.0, "{deep:?}");
         assert!(mouth.tail_gain < 0.8 * deep.tail_gain && out.tail_gain < 0.1, "{mouth:?}, {out:?}");
