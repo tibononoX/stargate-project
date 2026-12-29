@@ -3,7 +3,7 @@
 //! globe's tubercles never overlapping; the same seed the same kinds and models to the bit, two seeds apart; each form askable on its own.
 use std::time::Instant;
 
-use forms::flora::STRIDE;
+use forms::flora::{Plant, STRIDE};
 use forms::flora::cacti::{CHOLLA_MOST, FULL_MOST, HABITS, LOW_FORMS, LowCactus, LowForm, MID_MOST, PADS_MOST, RANGES, low_cacti, pull};
 use forms::place::{TreePlace, TreeWorld};
 
@@ -27,8 +27,9 @@ fn triangles(mesh: &[f32]) -> usize {
     mesh.len() / STRIDE / 3
 }
 
-/// A kind within its form's ranges, its model within its triangles and its sizes.
-fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
+/// A kind within its form's ranges, its model within its triangles and its sizes. Its plants, for who asks more of them: grown once, as growing them is nearly all
+/// of these tests' time.
+fn holds(k: &LowCactus, w: &TreeWorld, what: &str) -> Vec<Plant> {
     let f = k.form.ranges();
     let g = pull(w.gravity);
     let plants = k.plants();
@@ -42,7 +43,8 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
         let (full, mid) = (triangles(&p.full), triangles(&p.mid));
         assert!(full <= most[0] && mid <= most[1] && full > mid && mid > 0, "{what}: {} {full} full, {mid} middle", k.name());
     }
-    let p = k.made();
+    // (Its model, `made`: a cholla's grown plant, the others' only one.)
+    let p = &plants[usize::from(k.cholla.is_some())];
     let (lo, hi) = (f.tall[0] * g, f.tall[1] * g);
     assert!(k.tall >= lo * 0.999 && k.tall <= hi * 1.001, "{what}: {} {} m, not {lo} to {hi}", k.name(), k.tall);
     assert!(k.sized[0] >= lo * 0.999 && k.sized[0] + k.sized[1] <= hi * 1.001 && k.sized[1] >= 0.0, "{what}: {} sized {:?}", k.name(), k.sized);
@@ -92,6 +94,7 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
             assert!(k.parts as f64 >= f.parts[0] && k.parts as f64 <= f.parts[1], "{what}: {} parts", k.parts);
         }
     }
+    plants
 }
 
 /// A cholla's four plants stand as their way of growing has them: every joint from another's end or from the ground, none under it; as many as its form
@@ -106,16 +109,18 @@ fn joints_hold(k: &LowCactus, what: &str) {
         let t = ((0..3).map(|i| v[i] * d[i]).sum::<f64>() / (0..3).map(|i| d[i] * d[i]).sum::<f64>()).clamp(0.0, 1.0);
         (0..3).map(|i| (v[i] - t * d[i]).powi(2)).sum::<f64>().sqrt()
     };
+    let all: Vec<_> = (0..k.stands()).map(|nth| k.joints(nth)).collect();
+    assert!((1..all.len()).all(|nth| !all[..nth].contains(&all[nth])), "{what}: two plants alike");
     let mut stood = Vec::new();
-    for nth in 0..k.stands() {
-        let joints = k.joints(nth);
+    for (nth, joints) in all.iter().enumerate() {
         let up: Vec<_> = joints.iter().filter(|j| j.1[1] > 0.08 * k.tall).collect();
         stood.push((up.len(), up.iter().map(|j| j.1[1]).fold(0.0, f64::max)));
         assert!(joints.len() <= RANGES[2].parts[1] as usize + 100, "{what}: {} joints", joints.len());
         assert!(joints.iter().all(|j| j.0[1] > -0.02 && j.1[1] > -0.02), "{what}: a joint under the ground");
         // (Borne: from the ground, or somewhere along another.)
         for (i, j) in joints.iter().enumerate() {
-            let borne = j.0[1] < 0.08 || joints.iter().enumerate().any(|(o, b)| o != i && off(j.0, (b.0, b.1)) < 1e-6);
+            // (Those laid just before it first: what bears it is most often one of them.)
+            let borne = j.0[1] < 0.08 || joints[..i].iter().rev().chain(&joints[i + 1..]).any(|b| off(j.0, (b.0, b.1)) < 1e-6);
             assert!(borne, "{what}: a joint hangs in the air at {:?}", j.0);
         }
         // (Its joints as long as its kind's, the crown's: none drawn out to make up its height.)
@@ -130,7 +135,7 @@ fn joints_hold(k: &LowCactus, what: &str) {
     // (Its young one the smallest with the fewest joints, its old one the tallest.)
     assert!(stood[0].0 < stood[1].0 && stood[0].1 < 0.7 * stood[1].1 && stood[3].1 > stood[1].1, "{what}: {stood:?}");
     // (Its crown's own width: `wide` counts the joints dropped round its foot too.)
-    let grown = k.joints(1);
+    let grown = &all[1];
     let crown = grown.iter().filter(|j| j.1[1] > 0.3 * k.tall).map(|j| 2.0 * (j.1[0].hypot(j.1[2]) + j.2[1])).fold(0.0, f64::max) / k.tall;
     assert!((0.5..=1.5).contains(&crown), "{what}: {:.2} m high, its crown {crown:.2} as wide, asked {:.2}", k.tall, c.wide);
     // (A limb a quarter of the way out to its crown's edge, no higher than that.)
@@ -155,10 +160,8 @@ fn a_way_holds(way: usize) {
     for seed in 1..=100 {
         let k = LowCactus::cholla_of(way, seed, &places()[0].1, &w, &RANGES[2]);
         assert_eq!(k.cholla.as_ref().map(|c| c.habit), Some(way));
-        holds(&k, &w, h.name);
-        for (nth, p) in k.plants().iter().enumerate() {
+        for p in holds(&k, &w, h.name) {
             (most[0], most[1]) = (most[0].max(triangles(&p.full)), most[1].max(triangles(&p.mid)));
-            assert!((0..nth).all(|o| k.joints(o) != k.joints(nth)), "{} {seed}: two plants alike", h.name);
         }
         (sizes[0], sizes[1]) = (k.tall.min(sizes[0]), k.tall.max(sizes[1]));
         (wide[0], wide[1]) = (wide[0].min(k.wide / k.tall), wide[1].max(k.wide / k.tall));
@@ -190,7 +193,10 @@ fn a_world_s_low_cacti_are_its_places() {
                 assert!(k.cold >= k.form.ranges().cold[0] && k.cold <= k.form.ranges().cold[1], "{what}: {seed}: {} to {} °C", k.name(), k.cold);
                 assert!(k.form.ranges().cold[0] <= place.coldest() - forms::flora::cacti::FROST, "{what}: {seed}: {} too cold", k.name());
                 seen[k.form as usize] += 1;
-                holds(k, &w, what);
+                // (Their models on a quarter of them: each form's are looked at place by place by `each_form_is_askable_on_its_own`.)
+                if seed % 4 == 0 {
+                    holds(k, &w, what);
+                }
             }
             assert!(low_cacti(seed, &place, &w, 1).len() == 1 && low_cacti(seed, &place, &w, 0).is_empty(), "{what}: {seed}: room");
         }
@@ -249,9 +255,8 @@ fn each_form_is_askable_on_its_own() {
             for (name, form) in LOW_FORMS {
                 let k = LowCactus::of(form, seed, &place, &w);
                 assert!(k.form == form && k.name() == name, "{what}: {seed}: {name}");
-                holds(&k, &w, what);
                 let f = form as usize;
-                for p in k.plants() {
+                for p in holds(&k, &w, what) {
                     most[f] = [most[f][0].max(triangles(&p.full)), most[f][1].max(triangles(&p.mid))];
                 }
                 sizes[f] = [sizes[f][0].min(k.tall), sizes[f][1].max(k.tall)];
