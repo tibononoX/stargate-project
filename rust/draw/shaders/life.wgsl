@@ -3,10 +3,10 @@
 // A sun's life, from close (docs/rust-plan/19-the-suns/08-a-suns-life.md): over its boiling ground its restless regions, the fans of threads that stand in them, the small
 // eruptions all over it, its dark filaments. All of it far quicker than in truth (`SunFace.pace`), so that one sees it move from wherever one is: a liberty.
 
-// How many lives a cell of 2^-`m` radii has had: the widest patches one sees live some thirteen seconds, a smaller one less, by the fourth root of its width, none under four.
+// How many lives a cell of 2^-`m` radii has had: the widest patches one sees live some ten seconds, a smaller one less, by the fourth root of its width, none under seven.
 fn sunLives_(k: i32, m: i32) -> f32 {
   let pace = suns_.sun[k].pace;
-  return pace.x * min(pace.y * exp2(0.25 * f32(m)), 0.25);
+  return pace.x * min(pace.y * exp2(0.25 * f32(m)), 0.15);
 }
 // The `i`th of its restless regions: where, one of its own numbers, how wide (`SunTold::settled`). Its arches stand there too (`sunArches_`).
 struct SunPlace_ { up: vec3f, b: vec3f, reach: f32 }

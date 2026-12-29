@@ -714,13 +714,15 @@ fn holeGlow_(k: i32, p: vec3f, v: vec3f, wide: f32) -> vec4f {
   let own = u32(suns_.sun[k].prime.w);
   let round_ = atan2(dot(p, cross(prime, north)), dot(p, prime)) / 6.2831853;
   let l = log(r);
+  // (It turns, the way it shines by: once in twenty seconds; its finer streaks faster. Whole turns in the six hours its clock goes for.)
+  let turned = 0.05 * suns_.sun[k].pace.x;
   let coming = -dot(cross(north, p / r), v);
   if (shown) {
     // (P3W-451's, as the show has it: violet-white, two broad arms, its rim lost in the dark.)
     let inner = suns_.sun[k].low.w;
     let on = smoothstep(inner - wide, inner + wide + 0.4, r) * (1.0 - smoothstep(0.45 * outer, outer, r));
     let t = clamp(log(r / inner) / log(outer / inner), 0.0, 1.0);
-    let wound = round_ - 0.85 * l;
+    let wound = round_ + fract(turned) - 0.85 * l;
     let arms = 0.5 + 0.5 * cos(6.2831853 * 2.0 * wound);
     let streaks = 0.6 * sunRound_(fract(wound + 0.13 * l), 23u, 41u) + 0.4 * sunRound_(fract(wound - 0.21 * l), 71u, 42u);
     let toward = clamp(1.0 + 0.5 * coming * inverseSqrt(max(r, inner) / inner), 0.5, 1.5);
@@ -729,8 +731,8 @@ fn holeGlow_(k: i32, p: vec3f, v: vec3f, wide: f32) -> vec4f {
   }
   let near = suns_.sun[k].close.z;
   let across = wide / (r * max(abs(dot(v, north)), 0.03));
-  let streaks = 0.5 + 0.5 * (sunRound_(fract(round_ + 2.3 * l), 9u, own) - 0.5) * (1.0 - smoothstep(0.2, 0.5, 21.0 * across))
-    + 0.5 * (sunRound_(fract(round_ + 3.7 * l), 17u, own + 1u) - 0.5) * (1.0 - smoothstep(0.2, 0.5, 63.0 * across));
+  let streaks = 0.5 + 0.5 * (sunRound_(fract(round_ + fract(turned) + 2.3 * l), 9u, own) - 0.5) * (1.0 - smoothstep(0.2, 0.5, 21.0 * across))
+    + 0.5 * (sunRound_(fract(round_ + fract(1.6 * turned) + 3.7 * l), 17u, own + 1u) - 0.5) * (1.0 - smoothstep(0.2, 0.5, 63.0 * across));
   let fast = sqrt(0.5 / max(r - 1.0, 1.0));
   let shift = mix(1.0, sqrt((1.0 - 1.0 / r) * (1.0 - fast * fast)) / (1.0 - coming * fast), near);
   // (By its power two and a half, not the fourth that is true, or one side alone would be seen.)

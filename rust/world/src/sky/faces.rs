@@ -59,7 +59,7 @@ const RAYS: f64 = 0.55;
 const WASHED: [f64; 2] = [0.2 * PI / 180.0, PI / 180.0];
 /// A flare that adds less, a share of its star's light, is none.
 const UNSEEN: f64 = 1e-4;
-/// From close: its ground's boiling, its pink edge and its arches come from a disc so wide to one so wide, its radius in radians; a cell of its ground lives so long, ms of life.
+/// From close: its ground's boiling, its pink edge and its arches come from a disc so wide to one so wide, its radius in radians.
 const CLOSE: [f64; 2] = [2.5 * PI / 180.0, 6.0 * PI / 180.0];
 /// There the glass lets less through, so that all of its ground is seen; and its colour is its own again, the eye having nothing white by it: how much of each is left.
 const CLOSE_HELD: f64 = 0.7;
@@ -84,12 +84,13 @@ const DEEP: [(f64, V3); 8] = [
 /// Between which warmths one that boils burns, its dark places embers: under the second wholly. How bright it is held then, beside the rest.
 const FIRE_UNDER: [f64; 2] = [7100.0, 5600.0];
 const FIRE_HELD: f64 = 1.5;
-const BOILS: f64 = 1.2e6;
 /// The Sun's radius, km. How long the clock of a sun's life goes before it begins again, s: past that the card's numbers are too coarse for what is quickest.
 const SUN_KM: f64 = 695_700.0;
 const PACE_AGAIN: f64 = 21_600.0;
+/// The other clock from close, of what is as quick in truth, or of the look through its heat: so long a unit of it, ms of life.
+const BOILS: f64 = 20_000.0;
 /// How many lives a second a patch as wide as the Sun would have, a smaller one more (`sunLives_`, life.wgsl); how many of its radii its gas goes in one: some two hundred times as fast as in truth.
-const LIVES: f64 = 0.045;
+const LIVES: f64 = 0.06;
 const GOES: f64 = 0.03;
 /// How high the greatest flare's loops stand in the end, in the star's radii.
 const LOOPS: f64 = 0.36;
@@ -288,7 +289,7 @@ impl SunFace {
     /// How fast what is on it lives (`SunTold::pace`): fast enough to be seen to move, from wherever one is, as the show would have it, not as in truth (the owner, 2026-12-29). A greater star is a little slower.
     pub fn pace(&self, time: f64) -> [f32; 4] {
         let slower = pow(self.size.max(1.0) / SUN_KM, 0.15);
-        [(time / 1000.0).rem_euclid(PACE_AGAIN), LIVES / slower, GOES / slower, self.stir].map(|v| v as f32)
+        [(time * EARTH_PACE / 1000.0).rem_euclid(PACE_AGAIN), LIVES / slower, GOES / slower, self.stir].map(|v| v as f32)
     }
     /// What stands over it, seen from close: a flare's loops, the small rains, the gas thrown off.
     fn throws(&self, s: &mut SunTold) {

@@ -35,12 +35,16 @@ A Wolf-Rayet and a hot blue star throw theirs out at a thousand kilometres a sec
 The owner, 2026-12-29: "we'll part way a little bit with realism here: I want the stars animations to be sped up and not real time like right now, just enough for the player to see movement and give that "sci-fi" vibe.
 Right now everything looks static for a human, and it's realistic, but I want some visual effects". It takes the place of "you'll make our suns real time" (2026-12-27).
 
-In real time a patch one sees from afar lived hours: nothing stirred. Now, on every star, from wherever one is (`SunFace::pace`, `LIVES` and `GOES` in `world/src/sky/faces.rs`, two numbers that set all of it):
-1. **Its ground**: the widest patches live some thirteen seconds, the smallest four, as the smallest did already: so it churns, and does not flicker.
+In truth a patch one sees from afar lives hours: nothing stirs. And ours were sixty times slower still: the game's clock goes 60 ms of life in each of its own (`sim/src/clock.rs`, `REAL`), and `SunFace::pace`, `showers_on`
+and the shaders' other clock (`BOILS`) took it for the player's seconds. So the shimmer, the jets, the winds and the rains, made to move, stood all but still too, in the game alone: no test and no draft could show it, nor an open copy, whose `near` holds the worlds' clock.
+Found on 2026-12-29. The tests now go by a game's beat, and `near 3 1` puts one there a second of play later. Now, on every star, from wherever one is (`SunFace::pace`, `LIVES` and `GOES` in `world/src/sky/faces.rs`, two numbers that set all of it):
+1. **Its ground**: the widest patches live some ten seconds, the smallest seven: so it churns, and does not flicker.
 2. **Its gas** goes three hundredths of its radius a second, some two hundred times as fast as in truth: up its fans and its glow, down its arches in a quarter of a minute.
 3. **Its small eruptions** burst and are gone in 5 to 24 seconds, by their size: they took 14 seconds to half an hour.
-4. **Its rains and great loops** go by life's hours, a minute of play each: a rain falls for six minutes, a great flare's loops stand for ten.
-A greater star is a little slower than a small one. The shimmer, the great flashes and the gas they throw are as they were.
+4. **Its rains, a great flare's loops and the gas a storm throws** go sixty times as fast as in life (`QUICKER`, `rules/src/face.rs`): a rain falls for six minutes, the loops stand for ten, the gas goes a radius in 7 to 20 seconds.
+   When a storm flares, and when it comes to the planet, stays life's own.
+5. **A black hole's disc turns**, once in twenty seconds, its finer streaks faster; the gas it draws off a sun flows. Both stood still.
+A greater star is a little slower than a small one. The great flashes are as they were.
 
 ## Step 4: the sun as it breaks a world's edge, seen from orbit (after step 3, with "World - New light")
 

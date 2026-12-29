@@ -7,6 +7,7 @@ use base::sums::{cos, log, mix, sin};
 use crate::face::by_id;
 use crate::stars::{Star, StellarKind};
 use crate::ephemeris::EARTH_PACE;
+use crate::face::QUICKER;
 use crate::{HOUR, TURN, clamp, weighted};
 
 /// How many places of a sun may have one, at once.
@@ -72,7 +73,7 @@ pub fn showers_on(star: &Star, seed: u32, now: f64, out: &mut [Shower; SHOWERS])
     for place in 0..SHOWERS as u32 {
         let mut clock = Stream::new(own.wrapping_add(place.wrapping_mul(40_503)), NUMBERS);
         let round = clock.between(ROUND[0], ROUND[1]);
-        let turns = now * EARTH_PACE / (HOUR * round) + clock.share();
+        let turns = now * EARTH_PACE * QUICKER / (HOUR * round) + clock.share();
         let hours = (turns - turns.floor()) * round;
         let mut its = Stream::new(clock.whole() ^ (turns.floor() as i64 as u32).wrapping_mul(668_265_263), NUMBERS + 1);
         if hours >= SHOWER_LASTS || its.share() > mix(0.5, 1.0, active) {

@@ -375,11 +375,14 @@ fn a_dead_star_wakes_from_close() {
         let (told, least, most, step, before) = near(3000.0, 1.0);
         let its = told.sun[0];
         if beams > 0.0 {
-            // (Its matter trails the pole it left: dead.wgsl turns it back about the star's north, so its beams go round that the right-handed way.)
+            // (Its matter trails the pole it left: dead.wgsl turns it back about the star's north, so its beams go round that the left-handed way.)
             let way = |b: [f32; 4]| [0, 1, 2].map(|c| f64::from(b[c]));
             let (north, b, was) = (way(its.north), way(its.beam), way(before.sun[0].beam));
             let on = dot3(cross3(north, was), [0, 1, 2].map(|c| b[c] - was[c]));
-            assert!(on > 0.0, "{kind:?}: its beams go round the other way, {on}");
+            assert!(on < 0.0, "{kind:?}: its beams go round the other way, {on}");
+            // (Its streams run by seconds of play, twenty a unit: a game's beat apart.)
+            let ran = 20.0 * f64::from(its.close[0] - before.sun[0].close[0]);
+            assert!((ran - 1.0 / 60.0).abs() < 3e-3, "{kind:?}: {ran} s in a beat");
         }
         println!("{kind:?}, world {seed}: {least} to {most}, {step} a beat; {:?} {:?}, held {}", its.beam, its.turns, told.held[0]);
         assert!((its.turns[0] / 3000.0 - 1.0).abs() < 0.01 && its.turns[1] == beams, "{:?}", its.turns);
@@ -432,20 +435,20 @@ fn a_suns_own_ways_are_square() {
         }
     }
 }
-/// What is on a sun is seen to move (the owner, 2026-12-29), and does not flicker: a second of its clock is one of play, its widest patches live some ten to twenty seconds, its gas goes some hundredths of
+/// What is on a sun is seen to move (the owner, 2026-12-29), and does not flicker: a second of its clock is one of play, its widest patches live some ten seconds, its gas goes some hundredths of
 /// its radius in one; a giant's a little slower; and only what boils and is no giant has restless ground.
 #[test]
 fn a_sun_is_seen_to_move() {
     let told = |seed: u32| {
         let mut hour = Hour::default();
         sky_of(seed).at(NOW, None, &Eye::GATE, &mut hour);
-        [NOW, NOW + 1000.0].map(|time| hour.faces[0].pace(time))
+        [NOW, NOW + 1000.0 / rules::ephemeris::EARTH_PACE].map(|time| hour.faces[0].pace(time))
     };
     let [was, then] = told(first(|f| alone(f, StellarKind::Main, 5500.0..6000.0)));
     assert!((f64::from(then[0] - was[0]).rem_euclid(21_600.0) - 1.0).abs() < 0.01, "{was:?}, then {then:?}");
     // (A patch an eighth of its radius wide: `sunLives_`, life.wgsl.)
     let lives = 1.0 / (f64::from(was[1]) * 2f64.powf(0.75));
-    assert!((10.0..20.0).contains(&lives) && (0.02..0.05).contains(&was[2]) && (0.25..=1.0).contains(&was[3]), "{lives} s, {was:?}");
+    assert!((7.0..15.0).contains(&lives) && (0.02..0.05).contains(&was[2]) && (0.25..=1.0).contains(&was[3]), "{lives} s, {was:?}");
     let [giant, _] = told(first(|f| alone(f, StellarKind::Giant, 3000.0..5000.0)));
     assert!(giant[3] == 0.0 && giant[1] < was[1] && giant[1] > 0.4 * was[1] && giant[2] < was[2], "{giant:?}");
 }

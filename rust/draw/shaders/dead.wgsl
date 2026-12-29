@@ -105,7 +105,9 @@ fn deadStream_(l: DeadLook_, m: DeadStream_, cool: vec3f, runs: f32, burst: vec2
   // (Bluer than white at its heart, its own color round it, violet as it cools.)
   let color = mix(cool, vec3f(0.62, 0.42, 1.0), 0.65 * worn);
   let left = pow(max(1.0 - end * (1.0 + 0.1 * x2 + 0.3 * worn * max(1.0 - streaks, 0.0)), 0.0), 1.6) * (0.95 + 1.0 / (1.0 + 0.02 * out_)) * smoothstep(4.5, 2.5, x) * min(1.0 / at.square, 2.2) * own / wide * smoothstep(0.85, 1.05, out_) * lumps;
-  return (color * body + mix(vec3f(1.15, 1.02, 1.0), cool, 0.25) * hot * (1.0 - 0.7 * worn)) * left;
+  let all = (color * body + mix(vec3f(1.15, 1.02, 1.0), cool, 0.25) * hot * (1.0 - 0.7 * worn)) * left;
+  // (Never more than an eye can bear, where it is met from close.)
+  return all / (1.0 + max(all.x, max(all.y, all.z)) / 48.0);
 }
 // A ring of lit gas about its waist, `r` out and `wide` thick: where the look passes nearest to it, on its near side and its far one, each found by going to it in turn. It is no
 // even hoop but a front the wind breaks on: knots that flare and fade where they stand, on a thread that wavers, in a faint mist. `own` its number.
@@ -219,7 +221,7 @@ fn sunDead_(k: i32, t: vec3f, way: vec3f, rs: f32, px: f32) -> vec3f {
   var light = vec3f(0.0);
   // (Its flash goes out along them too.)
   let burst = vec2f(1.0 + 4.5 * told_.z, 1.6 * told_.w * exp(-0.35 * told_.z));
-  if (told_.y > 0.0) { light += select(1.8, 1.0, told_.y > 0.5) * told_.y * deadStream_(l, DeadStream_(beam, north, 0.06, 12500.0, 1.5, -0.2, 0.0, 11u), select(vec3f(0.55, 0.45, 1.0), vec3f(0.36, 0.66, 1.0), told_.y > 0.5), runs, burst); }
+  if (told_.y > 0.0) { light += select(1.8, 1.0, told_.y > 0.5) * told_.y * deadStream_(l, DeadStream_(beam, north, 0.06, 12500.0, 1.5, 0.2, 0.0, 11u), select(vec3f(0.55, 0.45, 1.0), vec3f(0.36, 0.66, 1.0), told_.y > 0.5), runs, burst); }
   if (told_.y > 0.5) {
     light += 0.8 * deadStream_(l, DeadStream_(north, north, 0.024, 9500.0, 1.9, 0.0, 0.02, 23u), vec3f(0.5, 0.62, 1.0), runs, vec2f(0.0));
     // (Wisps leave the one and join the other, at half the speed of light in truth.)
