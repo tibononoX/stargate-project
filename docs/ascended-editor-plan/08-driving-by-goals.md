@@ -170,7 +170,7 @@ at by its dome since, whatever the ground's lean. With the address book open `di
 ### DG4. Fly
 
 `fly up`, `fly to`, `land`, by the jumper's own stick and throttle, its own guards on. **It ends when**: from the gate to a place 20 km off and down again, with one command, nothing struck.
-Half an hour to an hour and a half; the least needed, so last.
+Half an hour to an hour and a half; the least needed, so last. (Now step DG10 of [part 13](13-driving-better.md), for both ships.)
 
 With each: the recipe ([driving an open copy](../../rust/docs/recipes/driving-an-open-copy.md)) says the goal first and the keys after, or sessions will go on by keys.
 
