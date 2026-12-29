@@ -24,6 +24,7 @@ The game in a Chromium browser, built to WebAssembly: the same `desk` window, it
 - `desk/tests/sticks.rs`
 - `tools/page.mjs`
 - `tools/web.mjs`
+- `tools/beside.mjs`
 
 Beside them: `site/page/index.html` and `page.css`; `tools/web.ps1`, which builds it by `tools/web.mjs`, as GitHub does, and serves it with `serve.mjs`. What desk has for a page is the window's ([the window and the devices](window-and-devices.md)): `desk/src/web.rs`, `Card::for_canvas`, `window::Page`, `files::text`, `files::keep`, `Heard::of`.
 

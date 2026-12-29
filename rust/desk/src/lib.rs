@@ -1,5 +1,6 @@
 pub mod afar;
 pub mod aloud;
+pub mod away;
 pub mod anew;
 pub mod skyward;
 pub mod arriving;

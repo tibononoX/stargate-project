@@ -7,10 +7,11 @@
 //   --bound       nothing compiled: the page put together again from what was built last
 // Needs: the compiler's wasm32-unknown-unknown target (and rust-src, for the second); wasm-bindgen of Cargo.lock's version; Node.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants } from 'node:zlib';
+import { laidSounds, licences } from './beside.mjs';
 
 const SECOND = 'nightly-2026-12-20';
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -48,42 +49,10 @@ if (threads && !/shared: *true/.test(readFileSync(join(out, 'site.js'), 'utf8'))
 
 for (const f of ['index.html', 'page.js', 'hand.js', 'kept.js', 'page.css']) cpSync(from('site', 'page', f), join(out, f));
 for (const f of ['Michroma-Regular.ttf', 'ChakraPetch-Medium.ttf']) cpSync(from('ui', 'src', 'fonts', f), join(out, 'fonts', f));
-// Today's clips and the real sounds in takes, as desk reads them, and their list.
-const clips = [resolve(root, '..', 'web', 'src', 'assets', 'sounds'), from('sound', 'recordings')];
-const sounds = join(out, 'sounds');
-rmSync(sounds, { recursive: true, force: true });
-const names = clips.flatMap((dir) => readdirSync(dir, { recursive: true, withFileTypes: true })
-  .filter((f) => f.isFile() && f.name.endsWith('.mp3'))
-  .map((f) => {
-    const n = relative(dir, join(f.parentPath, f.name)).replaceAll('\\', '/').replace(/\.mp3$/, '');
-    mkdirSync(dirname(join(sounds, n)), { recursive: true });
-    cpSync(join(dir, `${n}.mp3`), join(sounds, `${n}.mp3`));
-    return n;
-  })
-  .sort());
-writeFileSync(join(sounds, 'list.json'), JSON.stringify(names));
-
-// The licences of all it is made with, which most of them ask to go with it: each library by its name, then each text once (/legal sends to it).
-{
-  // (It asks for the libraries of every crate here, the page's or not: a computer that has only ever built the page downloads the others now.)
-  const { stdout, status, error } = spawnSync('cargo', ['metadata', '--format-version=1', '--locked', '--filter-platform', 'wasm32-unknown-unknown'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'inherit'] });
-  if (error || status !== 0) throw new Error(`cargo metadata failed${error ? `: ${error.message}` : ''}`);
-  const { packages, resolve: { nodes } } = JSON.parse(stdout);
-  const [byId, uses] = [new Map(packages.map((p) => [p.id, p])), new Map(nodes.map((n) => [n.id, n.deps.filter((d) => d.dep_kinds.some((k) => k.kind === null)).map((d) => d.pkg)]))];
-  const met = new Set();
-  const go = (id) => { if (!met.has(id)) { met.add(id); uses.get(id).forEach(go); } };
-  go(packages.find((p) => p.name === 'site').id);
-  const texts = new Map();
-  const add = (text, who) => texts.set(text, [...(texts.get(text) ?? []), who]);
-  const lines = [...met].map((id) => byId.get(id)).filter((p) => p.source).sort((a, b) => a.name.localeCompare(b.name)).map((p) => {
-    const folder = dirname(p.manifest_path);
-    for (const f of readdirSync(folder).filter((f) => /^(licen[cs]e|copying|notice|unlicense)/i.test(f) && statSync(join(folder, f)).isFile())) add(readFileSync(join(folder, f), 'utf8').replaceAll('\r\n', '\n').trim(), p.name);
-    return `${p.name} ${p.version}: ${p.license ?? 'see its text'}${p.authors.length ? `, ${p.authors.map((a) => a.replace(/ *<[^>]*>/, '')).join(', ')}` : ''}${p.repository ? `, ${p.repository}` : ''}`;
-  });
-  for (const f of ['OFL-Michroma.txt', 'OFL-ChakraPetch.txt']) add(readFileSync(from('ui', 'src', 'fonts', f), 'utf8').replaceAll('\r\n', '\n').trim(), `the font ${f.slice(4, -4)}`);
-  const all = [...texts].map(([text, who]) => `${'='.repeat(100)}\n${who.join(', ')}\n\n${text}`);
-  writeFileSync(join(out, 'licences.txt'), `Stargate Galaxy is made with these libraries, and with Rust's own (MIT OR Apache-2.0, https://www.rust-lang.org):\n\n${lines.join('\n')}\n\n${all.join('\n\n')}\n`);
-}
+// (Their list, for a page, which cannot look into a folder.)
+const names = laidSounds(join(out, 'sounds'));
+writeFileSync(join(out, 'sounds', 'list.json'), JSON.stringify(names));
+writeFileSync(join(out, 'licences.txt'), licences('site', 'wasm32-unknown-unknown'));
 
 const mb = (f) => (statSync(join(out, f)).size / 1e6).toFixed(1);
 for (const f of ['site_bg.wasm', 'site.js']) {
