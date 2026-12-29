@@ -5,7 +5,7 @@ use base::sums::{self, smooth};
 use super::climate::*;
 use super::crew::Crew;
 use super::currents::{Coasts, Seas};
-use super::ways::{Grid, RAD, V3, cross, dot, long, noise3, unit};
+use super::ways::{Grid, RAD, V3, cell_around, cross, dot, long, noise3, unit};
 use crate::weather::{Belts, Coasted, Table};
 
 /// Earth's sunlight, W/m².
@@ -66,6 +66,9 @@ const FOLLOWS: Follows = Follows { sea: 7.0, land: 0.6, whole: 0.8, most: 25.0, 
 /// Over the land, more rain under the belt than over the sea by so much, as wide as it is, degrees.
 const MONSOON_MORE: f64 = 0.25;
 const MONSOON_WIDE: f64 = 12.0;
+/// Its trades of both sides meet over so many degrees either side of it; those gone over the equator are turned from the west so far beyond.
+const MEETS: f64 = 4.0;
+const MONSOON_TURNS: f64 = 4.0;
 /// The dry season, where the belt's air comes down: how much rain it takes, from and to so far from the belt, where it ends, how soon one cell has all its air.
 struct Sinks {
     dry: f64,
@@ -342,11 +345,23 @@ impl<'a> Skies<'a> {
     /// The ways its wind comes from at a moment, over land or sea, each with its share.
     fn ways(&self, c: usize, k: usize) -> [Option<Wind>; 2] {
         let (lat, band) = (self.lat(c), self.band(c, k));
+        let turns = if self.f.retrograde { -1.0 } else { 1.0 };
         // (Between the equator and its rain belt drawn over the land in its summer, the trades of the other hemisphere come across the equator turned from the
         // west: a monsoon. On a locked world the air flows along the ground from its night to the storm under its sun.)
         match self.f.sunward {
             Some(_) => [Some((1.0, 0.0, -1.0)), None],
-            None if lat * band < 0.0 && lat.abs() > 2.0 => [Some((1.0, -0.85 * (if self.f.retrograde { -1.0 } else { 1.0 }), -0.45 * side(lat))), None],
+            // (Under its belt the trades of both sides meet; the monsoon turns as the belt goes over: neither at one line, `winds.wgsl` `windOver` the same.)
+            None if band.abs() < MEETS => {
+                let north = smooth(-MEETS, MEETS, band);
+                [(1.0 - north, -1.0), (north, 1.0)].map(|(w, pole)| {
+                    let monsoon = smooth(0.0, MONSOON_TURNS, -lat * pole);
+                    Some((w, 0.85 * turns * (1.0 - 2.0 * monsoon), 0.45 * pole))
+                })
+            }
+            None if lat * band < 0.0 => {
+                let monsoon = smooth(0.0, MONSOON_TURNS, lat.abs());
+                [Some((monsoon, -0.85 * turns, 0.45 * side(band))), Some((1.0 - monsoon, 0.85 * turns, 0.45 * side(band)))]
+            }
             None => self.winds.eased(band),
         }
     }
@@ -402,13 +417,14 @@ pub fn climate_of(f: &ClimateFacts<'_>, crew: Crew<'_>) -> Climate {
     let skies = Skies::new(f, crew);
     let seasons = Seasons::new(&skies, crew);
     let n = f.grid.len();
-    let moments = crew.fill(n, |c| seasons.storms(c, seasons.moments(c)));
+    let moments = softened(f.grid.size, crew.fill(n, |c| seasons.storms(c, seasons.moments(c))), crew);
     let years = crew.fill(n, |c| seasons.year(c, &moments[c]));
     let (coasts, seas) = (&seasons.coasts.of, &seasons.seas);
     let table = Table {
         size: f.grid.size,
         belts: skies.told(),
         land: (0..n).map(|c| f32::from(u8::from(f.land(c)))).collect(),
+        inland: Vec::new(),
         warmth: moments.iter().map(|m| m.seasons).collect(),
         rain: moments.iter().map(|m| m.rains).collect(),
         dries: years.iter().map(|y| y.pets).collect(),
@@ -416,7 +432,8 @@ pub fn climate_of(f: &ClimateFacts<'_>, crew: Crew<'_>) -> Climate {
         windward: seasons.swept.iter().map(|s| s.map(|s| s[0] as f32)).collect(),
         class: years.iter().map(|y| y.koppen).collect(),
         coast: (0..n).map(|c| Coasted { gyre: seas.gyres[c], fog: seas.beside[c].fog, warm: seas.beside[c].warm, storms: coasts[c].storms, stormy: coasts[c].stormy, mild: coasts[c].mild }).collect(),
-    };
+    }
+    .with_coasts();
     Climate {
         warmth: years.iter().map(|y| y.warmth).collect(),
         summer: years.iter().map(|y| y.summer).collect(),
@@ -429,6 +446,22 @@ pub fn climate_of(f: &ClimateFacts<'_>, crew: Crew<'_>) -> Climate {
         rains: moments.iter().map(|m| m.rains).collect(),
         table,
     }
+}
+
+/// Each moment's rain a little smoothed over the cells round each, over its faces' edges too: what was worked out along a few ways.
+fn softened(size: usize, of: Vec<Moments>, crew: Crew<'_>) -> Vec<Moments> {
+    crew.fill(of.len(), |c| {
+        let (i, j, f) = ((c % size) as i32, (c / size % size) as i32, c / size / size);
+        let mut m = of[c];
+        for k in 0..MOMENTS {
+            let mut sum = f64::from(of[c].rains[k]);
+            for (b, a) in (-1..=1).flat_map(|b| (-1..=1).map(move |a| (b, a))) {
+                sum += f64::from(of[cell_around(f, i + a, j + b, size)].rains[k]);
+            }
+            m.rains[k] = (sum / 10.0) as f32;
+        }
+        m
+    })
 }
 
 impl<'a> Seasons<'a> {

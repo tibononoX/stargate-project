@@ -61,6 +61,13 @@ impl Box {
     }
 }
 
+impl Lists {
+    /// The small lakes on the tile made last: what holds each, where its middle is, half its width and its water's height, m.
+    pub fn small_lakes(&self) -> impl Iterator<Item = (super::LakeKind, V3, f64, f64)> + '_ {
+        self.lakes.stand()
+    }
+}
+
 /// A tile's numbers and its lists: `lists.texels` filled again.
 pub fn set_up(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists: &mut Lists) -> Tile_ {
     lay(plan, map, planes, key, lists, Asked { round: 1, next: false, ours: false })

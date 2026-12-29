@@ -38,7 +38,7 @@ In, each frame: the moment, the eye's way on its world's map and its height; the
 
 ## What is modular
 
-A kind of cloud is a share in `Cloud_.covers`, a top in `Block.tops`, a thickness in `thickness_`. A world's own: its tops by how deep its air is, its thickness by its pressure, how much of its weather's cover it has the water for (`wet`).
+A kind of cloud is a share in `Cloud_.covers`, a top in `Block.tops`, a thickness in `thickness_`. A world's own: its tops by how deep its air is, its thickness by its pressure, whether it has any (`any`: an air, and rain somewhere).
 
 ## What must hold
 
@@ -57,4 +57,4 @@ No streak is made by stretching the globe's own coordinates along a wind that tu
 
 ## State
 
-Built and looked at from 9,000 to 60 km on worlds 3000 and 24 on 2026-12-27. **Fewer clouds than a real globe has**: the map holds those of its systems alone until each climate's own share is cut (weather 2c). Seen from 18 km up, whole from 45. Bodies and stars behind them at the world's edge are hidden, the pass being laid over the finished sky. Not there: the sun's glare dimmed by them (weather 5, where it is seen from under them).
+Built and looked at from 9,000 to 60 km on worlds 3000 and 24 on 2026-12-27. Since weather 2c each climate has its own share, and each kind its own look: heaps, sheets, streaks, anvils. Seen from 18 km up, whole from 45. Bodies and stars behind them at the world's edge are hidden, the pass being laid over the finished sky. Not there: the sun's glare dimmed by them (weather 5, where it is seen from under them).
