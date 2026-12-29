@@ -111,6 +111,12 @@ pub fn foot_of(stands: &Stands, tones: &Now, colors: &Colors) -> Foot {
     Foot { foot, high: stands.high, aged, moss }
 }
 
+/// What stands still of any place a reader's squares are held round: `high`, how high it is over the gate's ground, m.
+pub fn stands_at(reader: &Ground, place: &Placed, way: V3, high: f64) -> Stands {
+    let (shares, here) = (reader.covers(place, way, 0.0).shares, reader.here(place, way));
+    let winter = f64::from(here.summer) - 2.0 * f64::from(here.half);
+    Stands { shares, north: north_at(place, way), high, lives: lives_of(place.mapped.facts.body.habitability), winter, here }
+}
 /// How much of the north's seasons the gate has (today's `coversAt`'s `north` at the chart's middle): by its latitude; on a world locked to its sun,
 /// by how far it is from the way to that.
 pub fn north_of(place: &Placed) -> f64 {
@@ -149,14 +155,12 @@ impl GateFoot {
             if !self.reader.hold(place, gate, |k| squares.get(k)) {
                 return None;
             }
-            let shares = self.reader.covers(place, gate, 0.0).shares;
-            let here = self.reader.here(place, gate);
-            let winter = f64::from(here.summer) - 2.0 * f64::from(here.half);
+            let still = stands_at(&self.reader, place, gate, 0.0);
             // (Its legs on the gate's own chart, whose x is its right.)
             let (chart, r) = (Chart::default(), place.globe.radius);
             let left = drawn(&mut self.reader, place, chart.way([-LEGS, 0.0], r), squares)?;
             let right = drawn(&mut self.reader, place, chart.way([LEGS, 0.0], r), squares)?;
-            self.stands = Some(Stands { shares, north: north_of(place), high: (left + right) / 2.0, lives: lives_of(place.mapped.facts.body.habitability), winter, here });
+            self.stands = Some(Stands { high: (left + right) / 2.0, ..still });
         }
         self.stands
     }

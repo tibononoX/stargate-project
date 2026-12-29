@@ -53,7 +53,7 @@ impl Ship {
     /// Him `beats` later, asked to go `way` (across it, along it) all the while; whether he crouched meanwhile.
     fn goes(&self, mut m: Mover, way: [f64; 2], beats: usize) -> (Mover, bool) {
         let [x, _, z] = out_of_ship(&Parked { at: [0.0; 3], ..self.p }, [way[0], 0.0, way[1]]);
-        let (input, mut crouched) = (Input { x, z, pace: Pace::Run, jump: false, crouch: false }, false);
+        let (input, mut crouched) = (Input { x, z, pace: Pace::Run, jump: false, crouch: false, faces: None }, false);
         // (What is round him looked for again once he has gone 0.4 m: it reaches a metre.)
         let (mut at, mut near) = ([m.x, m.z], self.round([m.x, m.z]));
         for _ in 0..beats {
