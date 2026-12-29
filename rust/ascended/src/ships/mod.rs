@@ -5,10 +5,12 @@ use sim::ship::STANDS;
 
 use crate::models::{Model, Seen};
 
+pub mod bars;
 pub mod flown;
 pub mod heard;
 pub mod over;
 pub mod sheet;
+pub mod tried;
 
 /// Its pages; in the order they are listed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -30,6 +32,10 @@ impl Page {
             Page::Seats => "Seats and eye",
             Page::Outside => "From outside",
         }
+    }
+    /// Its figures are moved there: beside the World's view too, where the ship is flown by them.
+    pub fn moves(self) -> bool {
+        matches!(self, Page::Flight | Page::Outside)
     }
     /// Which of its views a ship is first seen from there: from its side, where something is drawn over it.
     pub fn view(self, of: Craft) -> usize {

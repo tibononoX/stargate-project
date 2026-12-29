@@ -126,6 +126,14 @@ pub fn ships_in<'a>(files: &[(&str, &'a str, &str)]) -> (Vec<(&'a str, Vec<(Stri
     }
     (ships, refused)
 }
+/// What is saved of them now under `root`, over each one's own; what could not be, in words.
+pub fn ships_on_disk(root: &std::path::Path) -> ([&'static Numbers; ALL.len()], Vec<String>) {
+    let files = files_under(root, [SHIPS].into_iter());
+    let each: Vec<(&str, &str, &str)> = files.iter().map(|(f, n, t)| (f.as_str(), n.as_str(), t.as_str())).collect();
+    let (ships, mut refused) = ships_in(&each);
+    let all = numbers::saved(&ships, &mut refused);
+    (all, refused)
+}
 /// Each ship's numbers as they were saved when the game was built, over its own (`Craft::number`'s order).
 pub fn ships_built() -> [&'static Numbers; ALL.len()] {
     let (ships, mut refused) = ships_in(FILES);

@@ -45,6 +45,7 @@ use crate::flown::Flown;
 use answer::{Answer, CLOSED, Failed, told};
 use files::Files;
 use hand::{Hand, Held};
+pub use be::sat_at_once;
 pub use goals::{Goal, to_walk};
 pub use orders::{Button, HELP, Order};
 pub use over::Over;
