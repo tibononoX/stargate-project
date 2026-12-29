@@ -32,7 +32,7 @@ fn scratchesOf_(q: vec2f, apart: f32, share: f32, any_: f32, px: f32) -> Scratch
   // (Hardly bent, as the hull went by.)
   let across: f32 = p.y * way.x - p.x * way.y + 0.012 * apart * own.y * along * along;
   let ends: f32 = max(1.0 - along * along, 0.0);
-  let wide: f32 = mix(0.0004, 0.0013, more.y * more.y) * ends;
+  let wide: f32 = mix(0.0004, 0.0013, more.y * more.y) * max(1.0, 8.0 * apart - 2.0) * ends;
   let next: f32 = mix(0.006, 0.02, more.z);
   let lines: f32 = max(smoothstep(wide + 0.6 * px, 0.3 * wide, abs(across)), 0.6 * smoothstep(0.6 * wide + 0.6 * px, 0.2 * wide, abs(across - next)) * step(0.4, more.y));
   return Scratch_(lines * min(1.0, 1.4 * wide / px) * step(1e-4, ends), way);
@@ -69,9 +69,9 @@ fn scarred_(c: vec3f, n: vec3f, hollow: f32, big: vec4f, small: vec3f, runs: f32
   // Stained: brown and dark in its seams, down from them, along its foot.
   let stain: f32 = s.z * clamp(0.9 * runs * (1.0 - abs(n.y)) + 0.55 * hollow + 0.4 * low * smoothstep(0.35, 0.8, big.z), 0.0, 1.0);
   d *= mix(vec3f(1.0), vec3f(0.56, 0.47, 0.37), 0.8 * stain);
-  // Rubbed: bare along its edges, in chips away from them, more on what goes first through the air.
+  // Rubbed: bare along its edges, more on some stretches than on others, in chips away from them, more on what goes first through the air.
   let chips: f32 = 0.5 * small.x + 0.35 * small.y + 0.15 * small.z;
-  let bare: f32 = s.y * 0.95 * smoothstep(-0.03, 0.05, chips + 1.1 * edgeShip_ + 0.12 * max(n.z, 0.0) + 0.2 * (big.y - 0.5) - (1.75 - 0.85 * s.y)) * (1.0 - hollow);
+  let bare: f32 = s.y * 0.95 * smoothstep(-0.03, 0.05, chips + 0.8 * edgeShip_ * mix(0.3, 1.0, smoothstep(0.35, 0.7, big.x)) + 0.12 * max(n.z, 0.0) + 0.2 * (big.y - 0.5) - (1.42 - 0.6 * s.y)) * (1.0 - hollow);
   let metal_: vec3f = mix(1.55 * c + 0.03, vec3f(0.56, 0.51, 0.41), 0.5);
   d = mix(d, metal_ * (0.85 + 0.3 * small.y), min(1.5 * bare, 0.9));
   // Scratched: low down and about its nose, in clusters.

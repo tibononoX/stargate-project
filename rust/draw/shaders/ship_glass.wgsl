@@ -118,7 +118,8 @@ fn onGlass_(p: vec3f, px: f32) -> OnGlass_ {
   let washed: f32 = smoothstep(0.5, 0.68, tracks) * smoothstep(0.25, 0.7, 0.6 * big.x + 0.4 * big.y);
   // The veil, about 0.6 of all there may be; more at its foot.
   let lies: f32 = 0.28 + 0.72 * smoothstep(0.1, 0.85, 0.35 * big.x + 0.4 * big.y + 0.25 * big.z);
-  let veil: f32 = lies * (1.0 - 0.6 * washed) * (0.5 + grit) * (1.0 + 0.6 * smoothstep(0.5, 0.0, in_.y));
+  let even: f32 = lies * (0.5 + grit) * (1.0 + 0.6 * smoothstep(0.5, 0.0, in_.y));
+  let veil: f32 = even * (1.0 - 0.6 * washed);
   // Along the rim: a hand or two wide, but where it is bare.
   let reach: f32 = mix(0.12, 0.44, big.x * big.y) + 0.12 * big.y * smoothstep(0.35, 0.0, in_.y);
   let ragged: f32 = 0.45 * (g.w - 0.5) + max(in_.x, 0.0) / reach + 0.55 * (big.y - 0.5) + 0.5 * (big.z - 0.5) + 0.35 * (big.w - 0.5) + 0.4 * smoothstep(0.5, 0.2, big.x);
@@ -134,15 +135,17 @@ fn onGlass_(p: vec3f, px: f32) -> OnGlass_ {
   // (Its film is as much dirt as green.)
   o = overIt_(o, mix(0.8 * film.xyz, vec3f(0.24, 0.2, 0.12), 0.3 + 0.4 * big.y), min(1.0, 2.0 * film.w) * (0.27 * veil + 0.46 * rim + 0.28 * specks));
   o = overIt_(o, dust.xyz * (0.86 + 0.28 * grit), dust.w * (0.27 * veil + 0.62 * rim + 0.28 * specks));
-  o = overIt_(o, vec3f(0.72, 0.8, 0.87), cold.y * (0.23 * veil + 0.85 * rim + 0.2 * specks));
+  o = overIt_(o, vec3f(0.72, 0.8, 0.87), cold.y * (0.19 * even + 0.85 * rim + 0.2 * specks));
   // (Snow heaped at its foot.)
   o = overIt_(o, fr.u_snow * 0.8, cold.x * 0.95 * smoothstep(0.012, -0.012, in_.y - (0.015 + 0.1 * big.x * big.y + 0.02 * big.z)));
   // (Away from the rim it never hides what is out there.)
   o.w = min(o.w, mix(0.92, 0.36, smoothstep(0.05, 0.4, in_.x)));
   // Its moss: pale and thin at a colony's edge, dark and thick within, brown here and there.
-  let much: f32 = 0.3 * (big.x - 0.5) + 0.35 * (big.y - 0.5) + 0.4 * (big.z - 0.5) + 0.3 * (big.w - 0.5) + 0.35 * (g.w - 0.5)
+  let much: f32 = 0.4 * (big.x - 0.5) + 0.5 * (big.y - 0.5) + 0.34 * (big.z - 0.5) + 0.13 * (big.w - 0.5) + 0.1 * (g.w - 0.5)
     + 0.38 * (1.0 - smoothstep(0.0, 0.34, in_.x)) + 0.08 * smoothstep(0.3, 0.0, in_.y) - mix(0.64, 0.31, moss.w);
   let thick: f32 = smoothstep(0.0, 0.2, much);
+  // (A thin green stain round each.)
+  o = overIt_(o, moss.xyz * vec3f(0.95, 0.9, 0.6), min(1.0, 4.0 * moss.w) * 0.42 * smoothstep(-0.2, 0.04, much) * (0.45 + 0.9 * grit));
   let is_: f32 = min(1.0, 8.0 * moss.w) * smoothstep(-0.01, 0.045, much) * mix(0.5, 0.94, thick);
   let tall: f32 = 0.25 * thick + 0.3 * big.w + 0.55 * grit;
   var tuft: vec3f = moss.xyz * mix(vec3f(1.3, 1.14, 0.66), vec3f(0.62, 0.74, 0.58), thick);
