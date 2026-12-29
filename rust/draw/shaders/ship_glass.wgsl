@@ -98,7 +98,8 @@ const UP_GLASS_: vec3f = vec3f(0.0, 0.60704, -0.79467);
 // doesn't fully obstruct the view (some little dirt is fine, like a real windshield would)": a thin veil over all of it, thicker here than there, washed down in tracks by the rain; more along its rim,
 // in some stretches of it; its moss in colonies, most by the rim, a tuft here and there further in.)
 fn onGlass_(p: vec3f, px: f32) -> OnGlass_ {
-  let in_: vec2f = glassIn_(p);
+  // (The Tel'tak's panes are small: what grows in from their rim comes half as far.)
+  let in_: vec2f = glassIn_(p) * select(1.0, 2.0, p.z > 5.0);
   let at: vec3f = v_at + shp.u_worn[3].w;
   let p1: vec3f = noiseTurned_(at);
   let p2: vec3f = noiseTurned_(p1);
