@@ -192,17 +192,9 @@ sounds and steps under water; the surface seen from below with its waves; light 
 "Dialing will be manual with the DHD inside the jumper, and work the same as the current DHD basically (the 3d model isn't right yet, for later)". So: no display dials
 ([the displays](../rust-plan/16-flying-better/06-the-displays.md)); the DHD between the front seats is pressed key by key as the gate's own is (`desk/src/dhd_hand.rs`, `sim/src/dhd_use.rs`), and dials the gate near by the same rules
 (`desk/src/dialling.rs`). In the show it stands on the console between the pilots ([the show](../jumper-plan/14-hud/01-the-show-and-games.md)).
+The jumper flies through the gate since 2026-12-28; dialling it from its seat is what that lacks (the owner, that day: for later). The next key lit on it is the maps' ([31](../rust-plan/31-the-maps/09-the-steps.md), MP3).
 
 Waits on: its 3D model put right.
-
-### Jumpers through the stargate (the owner, 2026-12-24: "later on")
-
-"Jumper will be able to go through the stargate later on so it won't be only one per world". In no plan before that day; a thing of the game alone first. It needs: **the ship to fit the ring**,
-its pods drawn in (ours held against our gate's opening: never measured); **its path in**, lined up and slow, by hand or held by the ship, and what a touch of the ring does; the vortex and the
-gate's back to end a ship as they end a walker (`desk/src/ending.rs`); **who is aboard to go too**, sat or standing; **the ride** seen from a seat (`desk/src/tripping.rs`); **the arrival in
-flight**, out of the far gate at speed, that world made ahead as for a walker; **the kawoosh and the ramp**: a jumper parked before a gate that opens, the gate's own steps under a ship flying in.
-It ends "one's jumper is found by the gate one walks through". Waits on: the owner; dialling from the jumper, above, goes with it. After it, all aboard cross together:
-[playing together](../rust-plan/23-playing-together/12-space-and-the-rest.md), TG23.
 
 ## Reflections in wet ground, water and metal
 
