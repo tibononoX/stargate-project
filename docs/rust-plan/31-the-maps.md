@@ -38,7 +38,7 @@ Researched on 2026-12-29 from the code, our pages and other games' maps; nothing
 
 | | Step | Hours | Waits on |
 |---|---|---|---|
-| MPG | **The gate on the compass, by itself** | 1 to 2 | Nothing |
+| MPG | **The gate on the compass, by itself**: **Done**, 2026-12-29 | 1 to 2 | Nothing |
 | MP0 | **Looked at and measured** | 4 to 6 | Nothing |
 | MP1 | **One store of places** | 10 to 14 | MP0 |
 | MPS | **What stands on a world**: gate, ships, sights | 6 to 10 | MP1 |
