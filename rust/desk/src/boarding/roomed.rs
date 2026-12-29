@@ -14,6 +14,7 @@ use sim::aboard::{PARKED_LOOK, Spot};
 use sim::craft::{Craft, Rooms};
 use sim::foot::Solid;
 use sim::rooms::{Doors, Stands, floor, floors_in, gear_must, in_hatch, looked, near_in, room, room_seen, within};
+use sim::seated::flies_from;
 use sim::ship::{Body, V3, Way};
 use sim::used::Met;
 
