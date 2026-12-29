@@ -17,7 +17,7 @@ Looked at on 2026-12-29, measured, nothing traced: the jet of M87 (Hubble, opo00
 | **Its end** | It spreads, breaks up, and is gone in torn threads | It dimmed evenly |
 | **The ring** | Some two dozen knots that flare and fade where they stand; wisps leave it outward at half the speed of light | An even hoop |
 
-## Step 1: the pulsar and the magnetar
+## Step 1: the pulsar and the magnetar (done, 2026-12-29)
 
 1. **Its streams** (`deadStream_`, `draw/shaders/dead.wgsl`), the beams and the jets alike: a white-hot core, three strands wound about it, streaks, shocks that run out through it, a frayed end. Its matter goes twice as
    far out in a third to two thirds of a second.
@@ -26,11 +26,11 @@ Looked at on 2026-12-29, measured, nothing traced: the jet of M87 (Hubble, opo00
 4. **Its ground**: no more net of cracks, that looked like tiles. Smooth, glowing by itself; at the poles, where the streams leave, white heat; a thin glow past its edge.
 5. **A magnetar's field** in bundles of fine threads, each line of its own strength; its flash runs out along its streams too. The green stripe on its axis is gone.
 
-## Step 2: the stars that lose their gas to their light, and the white dwarf
+## Step 2: the stars that lose their gas to their light, and the white dwarf (done, 2026-12-29)
 
 A Wolf-Rayet and a hot blue star throw theirs out at a thousand kilometres a second and more: torn streams and clumps in place of an even halo. A white dwarf has none to throw: a finer ground, a truer edge.
 
-## Step 3: every star is seen to move
+## Step 3: every star is seen to move (done, 2026-12-29)
 
 The owner, 2026-12-29: "we'll part way a little bit with realism here: I want the stars animations to be sped up and not real time like right now, just enough for the player to see movement and give that "sci-fi" vibe.
 Right now everything looks static for a human, and it's realistic, but I want some visual effects". It takes the place of "you'll make our suns real time" (2026-12-27).
