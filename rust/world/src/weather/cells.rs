@@ -27,6 +27,24 @@ fn covers() -> f64 {
     let wide = least * least + 2.0 * least * more / 3.0 + more * more / 5.0;
     std::f64::consts::PI * wide * FILLS[0] * FILLS[1] * (LIVES[0] + LIVES[1]) / 2.0
 }
+/// How much of what its showers cover they rain on, so that it rains `often` in a climate with so much of `towers`. Their cover comes all at once or not at all (`weather.wgsl`
+/// `covered_`: evenly from none to whole within its ramp), and under many over each other it rains more than by its mean: a sky covered by `s` has rain over `1 - (1 - s)^k` of it.
+fn raining(towers: f64, often: f64) -> f64 {
+    let towers = towers.clamp(1e-6, 1.0);
+    let wide = 0.3f64.min(2.0 * towers.min(1.0 - towers)).max(0.001);
+    let open = sums::log(1.0 - COVERED);
+    let rained = |k: f64| {
+        let most = 1.0 - sums::exp(k * open);
+        let ramp = COVERED - (1.0 - sums::exp((k + 1.0) * open)) / (k + 1.0) + (1.0 - COVERED) * most;
+        wide * ramp + (towers - 0.5 * wide).max(0.0) * most
+    };
+    let (mut least, mut more) = (0.0, 2.0);
+    for _ in 0..24 {
+        let k = 0.5 * (least + more);
+        if rained(k) < often { least = k } else { more = k }
+    }
+    0.5 * (least + more)
+}
 fn ease(a: f64, b: f64, v: f64) -> f64 {
     let t = ((v - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
@@ -144,8 +162,7 @@ impl Cells {
         let l = sums::far(d[0], d[2]).max(1e-9);
         let east = [d[2] / l, 0.0, -d[0] / l];
         let north = cross(d, east);
-        let [towers, often] = [ground.skies[3], ground.falls[1]].map(|v| -sums::log(1.0 - f64::from(v).clamp(1e-6, COVERED)));
-        let rains = sums::sqrt(often / towers * FILLS[0] * FILLS[1] / (RAINS[1] - RAINS[0])).min(0.95);
+        let rains = sums::sqrt(raining(f64::from(ground.skies[3]), f64::from(ground.falls[1])) * FILLS[0] * FILLS[1] / (RAINS[1] - RAINS[0])).min(0.95);
         // (Where many stand over each other their rain adds up: each the less for it, or a stormy hour would have more than its climate's.)
         let laid = -sums::log(1.0 - share) * rains * rains * (RAINS[1] - RAINS[0]) / (FILLS[0] * FILLS[1]);
         Some(Look {

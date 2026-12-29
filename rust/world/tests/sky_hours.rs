@@ -143,6 +143,33 @@ fn its_clouds_are_left_below() {
     assert!(at(20_000.0) < low && at(20_000.0) > 0.0);
     assert!(at(30_000.0) == 0.0 && at(9.0e6) == 0.0);
 }
+/// Under clouds a low sun lights the land by their undersides, red before blue, as much as they cover; a high one, one well down, or no clouds: not at all.
+#[test]
+fn clouds_lit_by_a_low_sun_light_the_land() {
+    let pool = Pool::for_this_computer();
+    let (_, mut sky) = world_at(Which::gate(3000), &pool, None);
+    let mut hour = Hour::default();
+    let day = sky.env.day.minutes * 60_000.0;
+    let (mut low, mut others) = (0, 0);
+    for k in 0..192 {
+        let mut under = |clouds: Option<[f64; 2]>| {
+            sky.clouds = clouds;
+            sky.at(1.765e12 + day * f64::from(k) / 192.0, None, &Eye::GATE, &mut hour);
+            (hour.under, hour.sun.at[1])
+        };
+        let ((whole, sine), (half, _), (none, _)) = (under(Some([0.0, 1.0])), under(Some([0.0, 0.5])), under(None));
+        assert_eq!(none, [0.0; 3]);
+        if (0.0..0.1).contains(&sine) {
+            assert!(whole[0] > 0.01 && whole[0] > 2.0 * whole[2], "{sine}: {whole:?}");
+            assert!((half[0] / whole[0] - 0.5).abs() < 1e-9);
+            low += 1;
+        } else if !(-0.1..0.3).contains(&sine) {
+            assert_eq!(whole, [0.0; 3], "{sine}");
+            others += 1;
+        }
+    }
+    assert!(low > 2 && others > 50, "{low} {others}");
+}
 /// Bodies wholly under the horizon are left out (the owner's rule: nothing drawn that cannot be seen; then no ground is baked for them, the game asking
 /// only for those its sky lists): the world's own ball between the eye and them, its top edge too, on foot, high and far out; all others kept,
 /// the moons kept the widest of those over it.
