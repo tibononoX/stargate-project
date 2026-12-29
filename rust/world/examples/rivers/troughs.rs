@@ -6,7 +6,7 @@ use world::tiles::Cutter;
 use world::worlds::Placed;
 
 use crate::steep::{Found, middle_of};
-use crate::walk::{Walker, read_from};
+use crate::walk::{Walker, apart, read_from};
 
 /// How high up its sides a valley is measured, m over its river: a V twice as wide there as half as high, a U hardly.
 const HIGH: [f64; 2] = [150.0, 600.0];
@@ -84,4 +84,51 @@ pub fn told(p: &Placed, seed: u32, many: usize) {
         let [near, far] = &mut outs;
         println!("world {seed}, {told} {what}: the middle one {} m up its sides {:.0} m out, {} m up {:.0}, by the power {:.2}", HIGH[0], middle(near), HIGH[1], middle(far), middle(&mut bends));
     }
+}
+
+/// How far along a valley its side streams' falls are looked for, each way, and how far up its sides, m, how finely; how steep they are at the least, m a m, half how wide, m.
+const ALONG: (i32, i32, f64) = (20, 12, 250.0);
+const FALLS: (f32, f32) = (0.2, 1.5);
+/// The widest falls into so many of a world's deepest glaciers' valleys, to stand a picture by.
+pub fn falls_told(p: &Placed, seed: u32, many: usize) {
+    let (v, w, map) = (&p.mapped.plan.valleys, &p.mapped.plan.water, &p.mapped.map);
+    let cut = Cutter::of(&p.mapped.plan, map, &p.mapped.planes, 407.0, true);
+    let mut walker = Walker::of(p);
+    let deep = |c: usize| w.ground[c] - v.bed[c];
+    let mut cells: Vec<usize> = (0..v.bed.len()).filter(|c| v.runs(*c) && w.lake_of(*c).is_none() && v.trough[*c] > 400.0 && deep(*c) > 300.0).collect();
+    cells.sort_by(|a, b| deep(*b).total_cmp(&deep(*a)));
+    let (mut found, mut told) = (Vec::<(f64, String, V3)>::new(), 0);
+    for c in cells {
+        if told == many {
+            break;
+        }
+        let Some(river) = cut.leaving(c) else { continue };
+        let Some(valley) = middle_of(&mut walker, seed, read_from(river.from, map.radius_km)) else { continue };
+        if valley.half() < (0.25 * width_of(f64::from(w.flow[c]))).max(4.0) {
+            continue;
+        }
+        told += 1;
+        let (level, radius, turn) = (walker.top(valley.at), walker.radius, valley.down.to_radians());
+        let [lat, lon] = lat_lon_on_planet(seed, valley.at);
+        for (i, j) in (-ALONG.0..=ALONG.0).flat_map(|i| (-ALONG.1..=ALONG.1).map(move |j| (i, j))) {
+            let (along, side) = (f64::from(i) * ALONG.2, f64::from(j) * ALONG.2);
+            let (east, north) = (along * turn.sin() + side * turn.cos(), along * turn.cos() - side * turn.sin());
+            let at = way_on_planet(seed, (lat + north / radius).to_degrees(), (lon + east / radius / lat.cos()).to_degrees());
+            let Some(runs) = walker.runs(at).filter(|r| r.fall > FALLS.0 && r.half > FALLS.1 && r.off.abs() < ALONG.2 as f32) else { continue };
+            let Some(f) = middle_of(&mut walker, seed, at) else { continue };
+            if found.iter().any(|o| apart(o.2, f.at, radius) < 900.0) {
+                continue;
+            }
+            let [a, b] = lat_lon_on_planet(seed, f.at).map(f64::to_degrees);
+            let high = walker.top(f.at);
+            let line = format!(
+                "  {a:.5},{b:.5} down it {:.0}, half {:.1} m, {:.2} m a m, {:.0} m over its valley's river, that one {:.0} m up, {:.0} m off, half its trough {:.0} m",
+                f.down, f.half(), runs.fall, high - level, level, apart(f.at, valley.at, radius), v.trough[c]
+            );
+            found.push((f.half() * f64::from(runs.fall) * (high - level).clamp(0.0, 300.0), line, f.at));
+        }
+    }
+    found.sort_by(|a, b| b.0.total_cmp(&a.0));
+    println!("world {seed}, {told} glaciers' valleys, {} falls:", found.len());
+    found.iter().take(16).for_each(|f| println!("{}", f.1));
 }
