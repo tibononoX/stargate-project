@@ -10,6 +10,7 @@ use crate::controls::Act;
 impl crate::flown::Flown {
     /// The HUD this frame: what its displays are drawn by made ready, then all of it laid (`hud.rs`).
     pub(crate) fn hud_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
+        self.marks_beat();
         self.displays_beat(card, pool, scene);
         if self.hud.lit || self.seated {
             let (places, system) = (&mut self.hud.modes.places, &self.over.light.sky.system);
@@ -89,10 +90,10 @@ impl crate::flown::Flown {
         takes
     }
     /// Where one's own marks, the ships and what crossed the ground are kept from one run to the next, where the game is played: a driven copy's own in its folder.
-    pub fn hud_keeps(&mut self, told: &crate::told::Told, root: &std::path::Path) {
+    pub fn hud_keeps(&mut self, told: &crate::told::Told, root: &std::path::Path, pool: &Pool) {
         if crate::screened::plays(told) {
             let at = told.drive.as_deref().unwrap_or(root);
-            self.hud.displays.go.kept = Some(super::marks::Kept::new(at));
+            self.placed.keeps(at, Some(pool));
             self.tracks.keeps(at);
             self.fleet.keeps(at);
         }

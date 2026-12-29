@@ -88,10 +88,10 @@ struct Part {
     deep: f32,
 }
 const PARTS: [Part; 4] = [
-    Part { hz: (42.0, 4.0), q: 0.55, db: 1.0, more: 0.0, slowest: 0.35, deep: 0.5 },
-    Part { hz: (105.0, 17.0), q: 0.5, db: 0.0, more: 0.0, slowest: 0.55, deep: 0.38 },
-    Part { hz: (330.0, 48.0), q: 0.5, db: -9.0, more: 1.5, slowest: 0.9, deep: 0.42 },
-    Part { hz: (1300.0, 130.0), q: 0.4, db: -22.0, more: 2.5, slowest: 1.4, deep: 0.45 },
+    Part { hz: (42.0, 3.0), q: 0.6, db: 7.0, more: 0.0, slowest: 0.35, deep: 0.5 },
+    Part { hz: (80.0, 8.0), q: 0.6, db: 5.0, more: 0.0, slowest: 0.55, deep: 0.38 },
+    Part { hz: (280.0, 30.0), q: 0.45, db: -5.0, more: 1.0, slowest: 0.9, deep: 0.42 },
+    Part { hz: (1500.0, 130.0), q: 0.35, db: -21.0, more: 2.5, slowest: 1.4, deep: 0.45 },
 ];
 /// What all of them follow together: the great eddies' pace, Hz, and how deep.
 const ALL: (f32, f32) = (0.11, 0.22);
@@ -99,9 +99,9 @@ const ALL: (f32, f32) = (0.11, 0.22);
 const WHISTLES: f32 = 11.0;
 const STRAYS: f32 = 0.16;
 /// What brings it to the nominal level at its mean speed.
-const LEVEL: f32 = 0.09;
+const LEVEL: f32 = 0.041;
 /// Over so many Hz, and so many more each m/s, there is less and less of it: at some twice its body's pitch it is a hiss no longer, but a breath.
-const FALLS: (f32, f32) = (700.0, 90.0);
+const FALLS: (f32, f32) = (2000.0, 150.0);
 
 /// The wind over the land: no hiss, but air that buffets and tears at every pace at once, its pitches climbing with its speed; a whistle round edges in a strong one; its gusts
 /// as they go by, or, told of none, those any wind has.
