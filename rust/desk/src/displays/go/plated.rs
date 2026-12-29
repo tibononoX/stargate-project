@@ -4,7 +4,7 @@ use core::fmt::Write;
 
 use super::super::Told;
 use super::super::deck::rows;
-use super::super::hand::{Hand, Look, P2, Say, mix, soft};
+use super::super::hand::{Hand, Kind, Look, P2, Say, mix, soft};
 use super::super::heights::Heights;
 use super::super::plates::{BAR, BLACK, CORAL, CREAM, GOLD, GREEN, IVORY, Plate, RED, WARM, WINE, cut};
 use super::super::small::Small;
@@ -87,6 +87,12 @@ pub fn list(h: &mut Hand<'_>, s: &mut State, b: Box, hand: bool, n: &Near<'_>) {
         one(h, s, i, b, n);
     }
 }
+/// Where the line that joins a row to the one it is under begins.
+fn from(s: &State, top: f64, i: usize) -> f64 {
+    let (deep, y) = (s.rows[i].deep, row(s, top, i as f64));
+    let up = (0..i).rev().find(|k| s.rows[*k].deep <= deep).map_or(y, |k| row(s, top, k as f64) + if s.rows[k].deep < deep { 9.0 } else { 0.0 });
+    up.max(top + FIRST - 13.0).min(y)
+}
 /// A row, gone softly toward an end of the list where there is more.
 fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>) {
     let (r, y, many) = (&s.rows[i], row(s, y0, i as f64), s.rows.len() as f64);
@@ -98,8 +104,7 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
     h.alpha(more.min(less), |h| {
         if r.deep > 0 {
             // (To the one it is under, or to the one before it that is under the same, whatever is listed between: no higher than the list's top.)
-            let up = (0..i).rev().find(|k| s.rows[*k].deep <= r.deep).map_or(y - 13.0, |k| row(s, y0, k as f64) + if s.rows[k].deep < r.deep { 9.0 } else { 0.0 });
-            h.line(&[[x - 14.0, up.max(y0 + FIRST - 13.0).min(y)], [x - 14.0, y], [x - 9.0, y]], &Look::of(CREAM, 1.0).op(0.35).glow(0.0));
+            h.line(&[[x - 16.0, from(s, y0, i)], [x - 16.0, y], [x - 9.0, y]], &Look::of(CREAM, 1.0).op(0.5).glow(0.0));
         }
         let ink = |c: [f32; 3]| if chosen { GOLD } else { c };
         let inked = ink(if by > 0.5 { IVORY } else { CORAL });
@@ -107,7 +112,7 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
         if opens {
             h.sign([x, y], Sign::Ship, &Look::of(inked, 1.6).glow(3.0), 1.2);
         } else {
-            h.sigil([x, y], r.kind, inked, 0.82, 1.0);
+            h.sigil([x, y], r.kind, inked, if r.kind == Kind::Planet { 0.95 } else { 0.82 }, 1.0);
         }
         let end = x1 - 22.0;
         let mut said = Words::default();
@@ -210,6 +215,22 @@ fn screens(h: &mut Hand<'_>, [x, y]: P2, sides: bool) {
 mod tests {
     use super::super::tests::with;
     use super::*;
+
+    /// A star, a planet of it with two moons, another planet: each row is joined to the one it is under, or to the last before it under the same, whatever is
+    /// between; none from over the list's top.
+    #[test]
+    fn each_body_is_joined_to_the_one_it_goes_round() {
+        let mut s = with(5);
+        for (r, deep) in s.rows.iter_mut().zip([0, 1, 2, 2, 1]) {
+            r.deep = deep;
+        }
+        let y = |s: &State, i: usize| row(s, 500.0, i as f64);
+        for (i, k, under) in [(1, 0, 9.0), (2, 1, 9.0), (3, 2, 0.0), (4, 1, 0.0)] {
+            assert_eq!(from(&s, 500.0, i), y(&s, k) + under, "row {i}");
+        }
+        s.top_at = 3.0;
+        assert_eq!(from(&s, 500.0, 4), 500.0 + FIRST - 13.0);
+    }
 
     /// Its eight rows are on its screen, each under the cursor where it is laid; the signs over them pick what is kept, each where it is.
     #[test]
