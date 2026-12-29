@@ -138,7 +138,7 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
   // lattice.wgsl `WALL_POINTS_`; half a metre of fall was one point where the valley is steep, and the wall a saw.)
   let apart: f32 = apart_(px);
   let front: f32 = over - glacierBumps_ - APRON_ - ends.z;
-  let ramp: f32 = max(0.5, WALL_POINTS_ * apart * clamp(sqrt(max(slopes_, 0.0)), 0.03, 0.6));
+  let ramp: f32 = max(0.5, WALL_POINTS_ * apart * clamp(max(length(uphill_), length(slopeWay_)), 0.03, 0.8));
   // (Its lower blocks a step before the rest, each its own way before it: over some metres of fall it was a smooth ramp above the wall, as if snow had been blown on it.)
   let step_: f32 = 1.6 + 3.2 * fract(61.0 * ends.y);
   let wall: f32 = ends.x * mix(ends.y, 1.0, smoothstep(step_, step_ + ramp, front)) * smoothstep(0.0, ramp, front) * (1.0 - smoothstep(150.0, 400.0, over));

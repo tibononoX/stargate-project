@@ -62,7 +62,8 @@ fn canyonSlab_(p: vec2f) -> f32 {
 
 // What its walls add to a place's height, m: `high` over its sea (m), `over` its river's line (m), on a piece with points so far apart (px, m); q: the place on the planet, d: the way up.
 fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
-  let steep: f32 = length(uphill_);
+  // (As steep as its ground is with all its relief on it: by its map's slope alone a wall came out two or three times thinner than it was asked, and stood in folds a point wide.)
+  let steep: f32 = max(length(uphill_), length(slopeWay_));
   let much: f32 = canyonSide_() * smoothstep(4.0, 34.0, over) * (1.0 - lost(px, 90.0));
   canyonTold_ = vec2f(0.0);
   if (much <= 0.0) {
