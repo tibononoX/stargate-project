@@ -36,6 +36,8 @@ pub struct Told<'a> {
     pub galaxy: &'a rules::galaxy::Galaxy,
     /// The seed of one's own system.
     pub here: u32,
+    /// The ships, wherever each is.
+    pub ships: &'a [super::stands::Ship],
     pub keys: &'a [String],
     pub shift: bool,
     pub ctrl: bool,
@@ -225,7 +227,7 @@ impl Gal {
         }
         self.paint(&seen, &shown_at, b.lit, (ui.ctx().pixels_per_point(), out));
         let p = ui.painter_at(whole);
-        self.named(&p, &seen, &shown_at, b.lit, own.told);
+        self.named(&p, &seen, &shown_at, b.lit, (own.told, t.ships));
         self.held.clear();
         went = self.tools(ui, r).or(went);
         if self.list {
@@ -403,7 +405,9 @@ impl Gal {
     }
 
     /// Their names, and the scale bar.
-    fn named(&self, p: &egui::Painter, seen: &Seen, shown_at: &[Option<(Pos2, f64)>], lit: Option<u32>, places: &Places) {
+    fn named(&self, p: &egui::Painter, seen: &Seen, shown_at: &[Option<(Pos2, f64)>], lit: Option<u32>, (places, ships): (&Places, &[super::stands::Ship])) {
+        // (The ships left there: not those that stand where they are parked, by their own gate.)
+        let left = |id: u32| ships.iter().filter(move |s| s.moved && s.seed == id);
         // (Names without overlap: under the pointer, picked, destination, one's own, the bookmarked, then the rest; those that cannot be dialled grey.)
         let rank = |q: &Point| {
             if Some(q.id) == self.hovered {
@@ -414,7 +418,7 @@ impl Gal {
                 2
             } else if q.here {
                 3
-            } else if places.starred(q.id) {
+            } else if places.starred(q.id) || left(q.id).next().is_some() {
                 4
             } else {
                 5
@@ -439,13 +443,14 @@ impl Gal {
             if taken.iter().any(|t| t.expand(2.0).intersects(place)) || !seen.r.intersects(place) {
                 continue;
             }
-            taken.push(place);
             p.galley(place.min, galley, colour);
-            // (How many of one's own marks its bodies have.)
+            // (The ships left there; how many of one's own marks its bodies have.)
+            let mut at = super::stands::worn(p, place.right_center() + vec2(6.0, 0.0), false, left(q.id));
             let marks = places.marks.as_ref().map_or(0, |m| m.many(Key::Gate(q.id)));
             if marks > 0 {
-                marked::many(p, place.right_center() + vec2(6.0, 0.0), marks);
+                at = marked::many(p, at, marks);
             }
+            taken.push(Rect::from_min_max(place.min, pos2(at.x.max(place.right()), place.bottom())));
         }
         // (A scale bar, light years: a round length some fifth of the view across, at what it looks at.)
         let per_px = self.cam.now.far / seen.f();
