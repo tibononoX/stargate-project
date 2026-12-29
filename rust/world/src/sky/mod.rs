@@ -150,10 +150,26 @@ const SURFACES: [MoonSurface; 5] = [MoonSurface::Rock, MoonSurface::Dark, MoonSu
 
 /// How high the flat sheet of clouds stands, m over the sea on an Earth: a stand-in till they have a thickness (docs/systems/clouds-from-high-up.md).
 pub const SHEET: f64 = 6000.0;
+/// A world's system as its own sky has it, and from where: its gate's latitude, how its view is turned, its longitude (nought where the gate's own days are told).
+pub fn seated(p: &Placed) -> Option<(SkySystem, [f64; 3])> {
+    let (facts, place, env) = (&p.mapped.facts, &p.gate.place, &p.gate.env);
+    let gated = facts.which.body == Body::Gate;
+    // (From its gate, its system as its gate's world makes it where it stands; from another, as its seed does.)
+    let map = facts.bodies_of(if gated { env } else { &facts.home });
+    let home_bodies = facts.bodies_of(&facts.home);
+    let moon = if let Body::Moon(id) = facts.which.body { Some(id.of(&home_bodies)?) } else { None };
+    let seat = match facts.which.body {
+        Body::Gate => Seat::Gate,
+        Body::Planet(k) => Seat::Planet(usize::from(k)),
+        Body::Moon(_) => Seat::Moon(&moon?.id),
+    };
+    let longitude = if gated { 0.0 } else { lat_lon_on_planet(facts.seed, place.up)[1] };
+    Some((SkySystem::of(map, seat)?, [place.latitude, place.facing, longitude]))
+}
 impl Sky {
     /// None: its system cannot say where it is. A tenth of a second's work: aside.
     pub fn new(p: &Placed) -> Option<Sky> {
-        let (facts, place, env) = (&p.mapped.facts, &p.gate.place, &p.gate.env);
+        let (facts, env) = (&p.mapped.facts, &p.gate.env);
         let gated = facts.which.body == Body::Gate;
         let seed = facts.which.seed;
         // (From its gate, its system as its gate's world makes it where it stands; from another, as its seed does.)
@@ -163,11 +179,6 @@ impl Sky {
         let year = year_of(env, facts.seed);
         let year = Year { round: if gated { map.round_of(map.gate()) } else { year.round }, ..year };
         let moon = if let Body::Moon(id) = facts.which.body { Some(id.of(&home_bodies)?) } else { None };
-        let seat = match facts.which.body {
-            Body::Gate => Seat::Gate,
-            Body::Planet(k) => Seat::Planet(usize::from(k)),
-            Body::Moon(_) => Seat::Moon(&moon?.id),
-        };
         let index = match facts.which.body {
             Body::Gate => home_bodies.system.planets.iter().position(|p| p.gate).unwrap_or(0),
             Body::Planet(k) => usize::from(k),
@@ -189,7 +200,7 @@ impl Sky {
         if env.atmosphere.pressure <= 0.0 {
             earthly.atmosphere = EARTH_DAY;
         }
-        let system = SkySystem::of(map, seat)?;
+        let (system, [latitude, facing, longitude]) = seated(p)?;
         let suns = faces::Suns::of(&system, home_bodies.system.clone(), seed, env.star.insolation, hue, |light| exposure_to(&earthly.atmosphere, light) * EXPOSED);
         Some(Sky {
             system,
@@ -198,9 +209,9 @@ impl Sky {
             clouds: None,
             seed: facts.seed,
             radius,
-            latitude: place.latitude,
-            facing: place.facing,
-            longitude: if gated { 0.0 } else { lat_lon_on_planet(facts.seed, place.up)[1] },
+            latitude,
+            facing,
+            longitude,
             night: night_light(&air, &glow),
             refract: sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5),
             exposure: suns.lit.exposure,

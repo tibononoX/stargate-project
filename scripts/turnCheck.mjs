@@ -21,15 +21,32 @@ const LOOKS = 3;
 const LONG_MS = 8 * 60_000;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); // Not an animation: a script's own wait.
 
+/** A shell's script as it will run: of a `case` on one of its arguments, the part asked for; and a command kept under a name (`R="node .../rustTests.mjs"`, then `$R desk:sea`) where it is called. (2026-12-29: a hand-over's tests
+ *  in seven parts, one script for all, were neither foretold rightly nor sent to the laptop.) */
+export function told(text, args = []) {
+  let out = text.replace(/\bcase\s+"?\$(\d)"?\s+in\b([\s\S]*?)\besac\b/g, (whole, n, arms) => {
+    const arg = args[n - 1];
+    const all = [...arms.matchAll(/(?:^|;;)\s*\(?([^()\n;]+)\)([\s\S]*?)(?=;;|$)/g)];
+    const hit = arg !== undefined && all.find(([, names]) => names.split('|').some((x) => ['*', arg].includes(x.trim().replace(/^["']|["']$/g, ''))));
+    return hit ? hit[2] : whole;
+  });
+  for (const [all, name, , command] of out.matchAll(/^[ \t]*(?:export[ \t]+)?(\w+)=(["'])((?:node|cargo)\s[^"'$`\n]*)\2/gm)) {
+    if (out.match(new RegExp(`\\b${name}=`, 'g')).length === 1) out = out.replace(all, `${name}=`).replace(new RegExp(`\\$(?:${name}\\b|\\{${name}\\})`, 'g'), () => command);
+  }
+  return out;
+}
+
 /** What a command says, and the scripts it runs: most of the sessions' jobs are a script of their own. */
 export function textOf(command, cwd = process.cwd()) {
-  const files = command.flatMap((c) => c.split(/\s+/)).map((w) => w.replace(/^["']|["']$/g, '')).filter((w) => /\.(sh|mjs|js|ps1|cmd|bat)$/i.test(w));
-  const read = (f) => {
+  const words = command.flatMap((c) => c.split(/\s+/)).map((w) => w.replace(/^["']|["']$/g, ''));
+  const files = words.map((w, i) => [w, words.slice(i + 1)]).filter(([w]) => /\.(sh|mjs|js|ps1|cmd|bat)$/i.test(w));
+  const read = ([f, args]) => {
     // (The tests' own script: what it says of itself is no step of a job's.)
     if (/\brustTests\.mjs$/.test(f)) return '';
     try {
       const file = path.resolve(cwd, f);
-      return statSync(file).size < 200_000 ? readFileSync(file, 'utf8') : '';
+      const text = statSync(file).size < 200_000 ? readFileSync(file, 'utf8') : '';
+      return /\.sh$/i.test(f) ? told(text, args) : text;
     } catch {
       return '';
     }

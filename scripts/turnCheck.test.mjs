@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { MENDS_MS, mayStart, placed, places } from './turn.mjs';
-import { anew, builds, errors, textOf } from './turnCheck.mjs';
+import { anew, builds, errors, textOf, told } from './turnCheck.mjs';
 
 vi.setConfig({ testTimeout: 200_000 });
 const here = import.meta.dirname;
@@ -150,4 +150,15 @@ test('for real: what compiles, or what cargo itself fails at, waits on and runs'
       await t.clear();
     }
   }
+});
+
+test('of a script in parts, the one asked for, and a command kept under a name where it is called', () => {
+  const text = 'R="node F:/s/rustTests.mjs"\ncase $1 in\n1) $R draw world:tried ;;\n2|b) ${R} desk:sea ;;\nesac\necho done';
+  expect(told(text, ['1'])).toBe('R=\n $R draw world:tried \necho done'.replace('$R', 'node F:/s/rustTests.mjs'));
+  expect(told(text, ['b'])).toContain('rustTests.mjs desk:sea');
+  expect(told(text, ['b'])).not.toContain('draw');
+  // Not known which: all of them. A name given twice, or by another, is left as it is.
+  expect(told(text, [])).toMatch(/draw[^]*desk:sea/);
+  expect(told('R="cargo test"\n$R\nR="cargo run"\n$R')).toBe('R="cargo test"\n$R\nR="cargo run"\n$R');
+  expect(told('R="cargo test -p $C"\n$R')).toBe('R="cargo test -p $C"\n$R');
 });

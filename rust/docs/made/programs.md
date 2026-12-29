@@ -150,7 +150,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | mean2 | 25 | means, pass/{mean2, window} |
 | others | 773 | bound, fromHigh, made/{air, airFar, blocks, globe, pass_sky_corners, sky}, pass/{others, sky_corners}, world |
 | sky | 3123 | bent, bound, close, dead, fromHigh, gullies, hash, kinds, lattice, life, made/{air, airFar, blocks, cover, crowns, globe, ground, inputs, pass_sky, pass_sky_corners, sky, turf}, northern, pass/{sky, sky_corners}, relief, soils, stream, suns, suns_told, swift, world |
-| clouds | 1044 | bound, clouded, fromHigh, kit, lattice, made/{air, airFar, blocks, crowns, globe, ground, inputs, pass_sky_corners}, northernOn, pass/{clouds, sky_corners}, weather_seen, world |
+| clouds | 1057 | bound, clouded, fromHigh, kit, lattice, made/{air, airFar, blocks, crowns, globe, ground, inputs, pass_sky_corners}, northernOn, pass/{clouds, sky_corners}, weather_seen, world |
 | smooth | 398 | bound, made/blocks, pass/{smooth, window}, piece, smoothing, swift, tables |
 | tone | 534 | bound, falls, kinds, made/{blocks, globe}, pass/{tone, window}, piece, shafts, smoothing, suns, suns_told |
 | glowFrom | 414 | bound, falls, made/blocks, pass/{glowFrom, window}, piece, shafts, smoothing, suns_told |
@@ -174,9 +174,10 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | show | 13 | pass/{show, window} |
 | sort | 597 | bound, farPages, kit, made/{blocks, pieces}, pass/sort, tables, world |
 | ring_mean | 66 | bound, pass/ring_mean, rings |
-| weather_worked | 454 | hash, pass/weather_map, sums_card, weather, winds, world |
+| weather_worked | 495 | hash, pass/weather_map, sums_card, weather, winds, world |
 | weather_halved | 23 | pass/weather_map |
-| weather_asked | 51 | pass/weather_asked, weather_seen |
+| weather_showers | 27 | pass/weather_showers |
+| weather_asked | 63 | pass/weather_asked, weather_seen |
 | heights.living, slopes.living | 5168 | badlands, bound, canyons, craters, creeps, dunes, flow, forms, fromHigh, glaciers, gullies, hash, iceCracks, iceOpens, iceYears, kit, lattice, ledges, lined, made/{blocks, cover, crowns, fire, foot, globe, inputs, look, pass_maker, pieces, relief, riverBends, rivers, sky, turf}, meres, overBeds, pass/make, relief, savannas, shallows, sheet, steps, sums_card, tables, thaw, washes, woodland, world |
 | heights.airless, slopes.airless | 5168 | badlands, bound, canyons, craters, creeps, dunes, flow, forms, fromHigh, glaciers, gullies, hash, iceCracks, iceOpens, iceYears, kit_airless, lattice, ledges, lined, made/{blocks, cover, crowns, fire, foot, globe, inputs, look, pass_maker, pieces, relief, riverBends, rivers, sky, turf}, meres, overBeds, pass/make, relief, savannas, shallows, sheet, steps, sums_card, tables, thaw, washes, woodland, world |
 | fine.living | 5163 | badlands, bound, canyons, craters, creeps, dunes, flow, forms, fromHigh, glaciers, gullies, hash, iceCracks, iceOpens, iceYears, kit, lattice, ledges, lined, made/{blocks, cover, crowns, fire, foot, globe, inputs, look, pass_maker, pieces, relief, riverBends, rivers, sky, turf}, meres, overBeds, pass/make, relief, savannas, shallows, sheet, steps, sums_card, tables, thaw, washes, woodland, world |
