@@ -134,14 +134,14 @@ fn onGlass_(p: vec3f, px: f32) -> OnGlass_ {
   o = overIt_(o, vec3f(0.36, 0.32, 0.25), max(shp.u_scars.x, shp.u_scars.z) * (0.1 * veil + 0.16 * rim));
   // (Its film is as much dirt as green.)
   o = overIt_(o, mix(0.8 * film.xyz, vec3f(0.24, 0.2, 0.12), 0.3 + 0.4 * big.y), min(1.0, 2.0 * film.w) * (0.27 * veil + 0.46 * rim + 0.28 * specks));
-  o = overIt_(o, dust.xyz * (0.86 + 0.28 * grit), dust.w * (0.27 * veil + 0.62 * rim + 0.28 * specks));
+  o = overIt_(o, dust.xyz * (0.86 + 0.28 * grit), dust.w * (0.21 * lies * (0.75 + 0.5 * grit) * (1.0 - 0.6 * washed) + 0.62 * rim + 0.28 * specks));
   o = overIt_(o, vec3f(0.72, 0.8, 0.87), cold.y * (0.19 * even + 0.85 * rim + 0.2 * specks));
   // (Snow heaped at its foot.)
   o = overIt_(o, fr.u_snow * 0.8, cold.x * 0.95 * smoothstep(0.012, -0.012, in_.y - (0.015 + 0.1 * big.x * big.y + 0.02 * big.z)));
   // (Away from the rim it never hides what is out there.)
   o.w = min(o.w, mix(0.92, 0.36, smoothstep(0.05, 0.4, in_.x)));
   // Its moss: pale and thin at a colony's edge, dark and thick within, brown here and there.
-  let much: f32 = 0.4 * (big.x - 0.5) + 0.5 * (big.y - 0.5) + 0.34 * (big.z - 0.5) + 0.13 * (big.w - 0.5) + 0.1 * (g.w - 0.5)
+  let much: f32 = 0.4 * (big.x - 0.5) + 0.5 * (big.y - 0.5) + 0.34 * (big.z - 0.5) + 0.17 * (big.w - 0.5) + 0.12 * (g.w - 0.5)
     + 0.38 * (1.0 - smoothstep(0.0, 0.34, in_.x)) + 0.08 * smoothstep(0.3, 0.0, in_.y) - mix(0.64, 0.31, moss.w);
   let thick: f32 = smoothstep(0.0, 0.2, much);
   // (A thin green stain round each.)

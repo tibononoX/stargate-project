@@ -71,7 +71,7 @@ fn scarred_(c: vec3f, n: vec3f, hollow: f32, big: vec4f, small: vec3f, runs: f32
   d *= mix(vec3f(1.0), vec3f(0.56, 0.47, 0.37), 0.8 * stain);
   // Rubbed: bare along its edges, more on some stretches than on others, in chips away from them, more on what goes first through the air.
   let chips: f32 = 0.5 * small.x + 0.35 * small.y + 0.15 * small.z;
-  let bare: f32 = s.y * 0.95 * smoothstep(-0.03, 0.05, chips + 0.8 * edgeShip_ * mix(0.3, 1.0, smoothstep(0.35, 0.7, big.x)) + 0.12 * max(n.z, 0.0) + 0.2 * (big.y - 0.5) - (1.42 - 0.6 * s.y)) * (1.0 - hollow);
+  let bare: f32 = s.y * 0.95 * smoothstep(-0.03, 0.05, chips + 0.8 * edgeShip_ * mix(0.3, 1.0, smoothstep(0.35, 0.7, big.x)) + 0.12 * max(n.z, 0.0) + 0.2 * (big.y - 0.5) - (1.5 - 0.5 * s.y)) * (1.0 - hollow);
   let metal_: vec3f = mix(1.55 * c + 0.03, vec3f(0.56, 0.51, 0.41), 0.5);
   d = mix(d, metal_ * (0.85 + 0.3 * small.y), min(1.5 * bare, 0.9));
   // Scratched: low down and about its nose, in clusters.
