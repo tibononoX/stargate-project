@@ -178,7 +178,33 @@ fn hash_2(p_in: vec3f) -> f32 {
   return fract((p.x + p.y) * p.z);
 }
 
-fn starsAt(s: vec3f, px: f32) -> vec3f {
+// How wide a star's point is, in pixels: its light falls to 0.6 so far from its middle. Narrower it would blink as it goes from a pixel to the next.
+const STAR_WIDE_: f32 = 0.5;
+
+// A step `v` of a way `s`, told in the order of its face's own three, as `f` in `starsAt`.
+fn faced_(v: vec3f, s: vec3f, face: f32) -> vec3f {
+  if (face < 1.5) { return vec3f(v.y, v.z, v.x * sign(s.x)); }
+  if (face < 3.5) { return vec3f(v.z, v.x, v.y * sign(s.y)); }
+  return vec3f(v.x, v.y, v.z * sign(s.z));
+}
+
+// How a star of its own (`own` 0 to 1) shimmers just now through the air before it, `air` the depth of it that way: a little overhead, more and in colours
+// low down, none where there is no air above the eye. Its light on the whole stays what it is.
+fn shimmer_(own: f32, air: f32) -> vec3f {
+  if (air < 1e-4) { return vec3f(1.0); }
+  let t: f32 = fr.u_wind.w;
+  let deep: f32 = min(0.9 * sqrt(air), 1.1);
+  let k: vec3f = 6.2831853 * fract(own * vec3f(37.0, 91.0, 173.0));
+  let quick: f32 = 0.8 + 0.4 * fract(own * 411.0);
+  // (Each colour a little after the other, the more the more air: the low ones sparkle red and blue.)
+  let late: vec3f = min(0.9 * air, 1.6) * vec3f(-1.0, 0.0, 1.0);
+  let n: vec3f = 0.45 * sin(quick * 7.3 * t + k.x + late) + 0.35 * sin(quick * 12.1 * t + k.y + 1.3 * late) + 0.3 * sin(quick * 19.7 * t + k.z + 1.7 * late);
+  return exp(deep * n - 0.1 * deep * deep);
+}
+
+// The star of a way `s` among them, `across` and `down` what a pixel beside it and one under it add to it: a point as fine as a pixel shows, round on the
+// window wherever it stands there; `air` as `shimmer_` has it. Its fourth: 1 where it is within its reach.
+fn starsAt(s: vec3f, across: vec3f, down: vec3f, air: f32) -> vec4f {
   let a: vec3f = abs(s);
   var f: vec3f;
   var face: f32;
@@ -200,7 +226,7 @@ fn starsAt(s: vec3f, px: f32) -> vec3f {
   if (fr.u_starsMapped > 0.5) {
     let c: vec4f = fetch_u_starCells(vec2i(i32(face) * 180 + i32(cell.x), i32(cell.y)), 0);
     if (c.w == 0.0) {
-      return vec3f(0.0);
+      return vec4f(0.0);
     }
     at = cell + 0.2 + 0.6 * c.xy;
     m = -2.0 + c.z * 9.5;
@@ -208,18 +234,30 @@ fn starsAt(s: vec3f, px: f32) -> vec3f {
   } else {
     let key: vec3f = vec3f(cell, face * 17.0 + 3.0);
     if (hash_2(key + 0.37) > 0.0916) {
-      return vec3f(0.0);
+      return vec4f(0.0);
     }
     at = cell + 0.2 + 0.6 * vec2f(hash_2(key + 1.7), hash_2(key + 2.9));
     m = max(-1.5, 7.5 + log(max(hash_2(key + 4.1), 1e-7)) / (0.42 * 2.3025851));
     t = hash_2(key + 5.3);
   }
-  let r: f32 = length(g - at) * 0.0087266;
-  let sigma: f32 = 0.6 * px;
+  // (Where it stands, less this way, in pixels of the window.)
+  let to: vec2f = tan((at / 90.0 - 1.0) * 0.78539816);
+  let off: vec3f = normalize(vec3f(to, 1.0)) - normalize(f);
+  let sx: vec3f = faced_(across, s, face);
+  let sy: vec3f = faced_(down, s, face);
+  let ways: vec2f = vec2f(dot(sx, sx), dot(sy, sy));
+  let p: vec2f = vec2f(dot(off, sx), dot(off, sy)) / ways;
+  let r2: f32 = dot(p, p);
+  if (r2 > 12.0) {
+    return vec4f(0.0);
+  }
   // (Their colours as faint as the eye sees them: white, a little blue or orange.)
   var hue: vec3f = mix(vec3f(0.8, 0.88, 1.0), mix(vec3f(1.0), vec3f(1.0, 0.88, 0.74), smoothstep(0.55, 1.0, t)), smoothstep(0.0, 0.45, t));
   hue /= dot(hue, vec3f(0.2126, 0.7152, 0.0722));
-  return hue * fr.u_starLight * exp2(-0.4 * 3.3219281 * m) * exp(-r * r / (2.0 * sigma * sigma)) / (6.2831853 * sigma * sigma);
+  let own: f32 = fract(dot(cell, vec2f(0.7548777, 0.5698403)) + 0.137 * face);
+  // (The bright ones up to twice as bright as they are, to stand out among the faint.)
+  let light: f32 = fr.u_starLight * (1.0 + smoothstep(4.0, 1.0, m)) * exp2(-0.4 * 3.3219281 * m) * exp(-r2 / (2.0 * STAR_WIDE_ * STAR_WIDE_)) / (6.2831853 * STAR_WIDE_ * STAR_WIDE_ * sqrt(ways.x * ways.y));
+  return vec4f(hue * light * shimmer_(own, air), 1.0);
 }
 
 // The Milky Way: a band of the faint stars along a great circle among them, some 20.5 magnitudes a square arcsecond at its brightest, lanes of dust along it.
