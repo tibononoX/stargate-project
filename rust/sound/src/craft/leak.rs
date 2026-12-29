@@ -64,7 +64,7 @@ mod tests {
     /// Louder the more goes through, higher the smaller the hole; none where next to nothing goes.
     #[test]
     fn it_is_louder_by_more_and_higher_by_a_crack() {
-        let ([crack, high], [ramp, low]) = (heard(0.015, 1e-4).unwrap(), heard(400.0, 3.0).unwrap());
+        let [[crack, high], [ramp, low]] = [(0.015, 1e-4), (400.0, 3.0)].map(|(through, falls)| heard(through, falls).unwrap_or_else(|| panic!("silent")));
         assert!(ramp > crack + 15.0 && high > 40.0 * low, "{crack} dB {high} Hz, {ramp} dB {low} Hz");
         assert_eq!((heard(1e-6, 1.0), heard(1.0, 0.0)), (None, None));
     }
