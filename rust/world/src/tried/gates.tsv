@@ -3,46 +3,46 @@ Biome: forest	103716	1.00
 Biome: jungle	100157	1.00
 Biome: taiga	102341	1.00
 Biome: mediterranean	104717	1.00
-Biome: savanna	101511	1.00
+Biome: savanna	100707	1.00
 Biome: plains	100130	1.00
 Biome: heath	105933	1.00
 Biome: tundra	103448	1.00
 Biome: ice	102102	1.00
-Biome: desert	100078	1.00
+Biome: desert	101497	1.00
 Biome: salt flat	103984	1.00
-Biome: rocky	100275	1.00
+Biome: rocky	100086	1.00
 Biome: swamp	104402	1.00
-Biome: fungal	100092	1.00
-Biome: frond	100165	1.00
-Biome: lantern	100018	1.00
-Biome: floaters	100220	1.00
-Biome: spires	100151	1.00
-Biome: crystal	100007	1.00
-Biome: volcanic	100123	1.00
+Biome: fungal	101740	1.00
+Biome: frond	101915	1.00
+Biome: lantern	102490	1.00
+Biome: floaters	101933	1.00
+Biome: spires	102406	1.00
+Biome: crystal	100078	1.00
+Biome: volcanic	102638	1.00
 Ground: ice	106233	1.00
-Ground: bare rock	106752	1.00
+Ground: bare rock	102637	1.00
 Ground: tundra	100652	1.00
 Ground: taiga	100200	1.00
 Ground: woods	100232	1.00
 Ground: meadows	100144	1.00
 Ground: steppe	104023	1.00
-Ground: savanna	100024	1.00
-Ground: jungle	100049	1.00
-Ground: desert	102227	1.00
+Ground: savanna	101511	1.00
+Ground: jungle	101540	1.00
+Ground: desert	102737	1.00
 Ground: badlands	100106	1.00
-Ground: high ground	100086	1.00
+Ground: high ground	100275	1.00
 Ground: lava plain	101741	1.00
 Ground: frost-broken stone	100162	1.00
 Ground: dried sea bed	100195	1.00
 Ground: sand sea	100074	1.00
-Ground: polar desert	107041	1.00
-Ground: cold desert	102638	1.00
+Ground: polar desert	101465	1.00
+Ground: cold desert	100018	0.99
 Ground: tussock moor	107897	1.00
 Ground: evergreen forest	103303	1.00
 Ground: mediterranean	100129	1.00
 Ground: heath and moor	100959	0.99
-Ground: temperate rainforest	105753	1.00
-Ground: bog	100029	0.90
+Ground: temperate rainforest	100775	1.00
+Ground: bog	102122	1.00
 Ground: salt marsh	107373	0.64
 Ground: green river bank	106862	0.96
 Ground: airless	100241	1.00

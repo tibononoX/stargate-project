@@ -1,6 +1,6 @@
 //! Gates to test on (docs/rust-plan/31-the-maps/09-the-steps.md, MPT): one for each biome and each kind of ground that a gate of the game does stand on, by name. They are found by a command
 //! (`world/examples/gates_to_test.rs`) that writes their file, `gates.tsv`, and made again after a change of the land: `each_stands_on_what_it_is_listed_for` says when.
-use rules::environment::Biome;
+use rules::environment::{ALIEN_BIOMES, Biome};
 
 use crate::map::covers::game_biome;
 use crate::map::kit::{GroundKind, ground_kind};
@@ -21,6 +21,11 @@ pub enum For {
 /// Biomes that are a whole world's, whatever its gate's climate: its plants and their glow, or its bare rock.
 /// (Left out: the geothermal, the undersea, the cavern and the ice cave, whose worlds the game draws as any other: no land of theirs is made yet.)
 const WHOLE: [Biome; 8] = [Biome::Swamp, Biome::Fungal, Biome::Frond, Biome::Lantern, Biome::Floaters, Biome::Spires, Biome::Crystal, Biome::Volcanic];
+/// Where life is strange, what grows shows it, by its colours and by its glow at night: among trees, so many of a wood's at the least. (The game has no plants of these biomes' own yet.)
+const WOODED: f64 = 0.25;
+fn shows(b: Biome, c: Cover) -> bool {
+    !ALIEN_BIOMES.contains(&b) || c.wooded() >= WOODED
+}
 /// What a swamp's gate stands on.
 const WET: [Cover; 4] = [Cover::Marsh, Cover::SwampForest, Cover::Bog, Cover::Mangrove];
 /// Those a place has by its climate (`game_biome`).
@@ -133,7 +138,7 @@ impl Stood {
     pub fn is(&self, what: For) -> bool {
         match what {
             For::Biome(Biome::Swamp) => self.world == Biome::Swamp && WET.contains(&self.cover),
-            For::Biome(b) if WHOLE.contains(&b) => self.world == b && self.bare.is_none(),
+            For::Biome(b) if WHOLE.contains(&b) => self.world == b && self.bare.is_none() && shows(b, self.cover),
             For::Biome(b) => self.biome == b && self.bare.is_none(),
             For::Ground(c) => self.cover == c && self.bare.is_none(),
             For::Bare(k) => self.bare == Some(k),
@@ -148,7 +153,7 @@ impl Stood {
         let same = |c: &Option<Cover>| match (what, c) {
             (For::Bare(_), _) => true,
             (For::Biome(Biome::Swamp), c) => c.is_some_and(|c| WET.contains(&c)),
-            (For::Biome(b), _) if WHOLE.contains(&b) => true,
+            (For::Biome(b), c) if WHOLE.contains(&b) => c.is_none_or(|c| shows(b, c)),
             (For::Biome(b), Some(Cover::Map(q))) => game_biome(*q, b == Biome::Saltflat, b == Biome::Mediterranean) == b,
             (For::Ground(g), Some(c)) => g == *c,
             _ => false,

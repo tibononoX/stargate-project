@@ -112,6 +112,8 @@ pub fn listed<'a>(book: &'a Book, (shown, places): (&Shown, &Places), query: &st
 
 /// So wide, units, on the view's left; its rows so tall.
 const WIDE: f32 = 27.0;
+/// Its right side, units from the view's left.
+pub const RIGHT: f32 = 2.0 + WIDE;
 const ROW: f32 = 3.6;
 
 /// A route's colour and its word.
@@ -152,7 +154,7 @@ fn star(p: &egui::Painter, c: Pos2, r: f32, on: bool, lit: bool) {
 /// The book drawn down the view's left side: what was asked of the game, and whether its settings changed.
 pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, (shown, own): (&mut Shown, &mut Own), query: &mut String, asked: &mut Option<Asks>) -> bool {
     let mut changed = false;
-    let room = Rect::from_min_max(pos2(screen.left() + 2.0 * UNIT, screen.top() + 4.0 * UNIT), pos2(screen.left() + (2.0 + WIDE) * UNIT, screen.bottom() - 6.0 * UNIT));
+    let room = Rect::from_min_max(pos2(screen.left() + 2.0 * UNIT, screen.top() + 4.0 * UNIT), pos2(screen.left() + RIGHT * UNIT, screen.bottom() - 6.0 * UNIT));
     let behind = ui.painter().add(Shape::Noop);
     let (here, others, count) = listed(book, (&*shown, own.told), query);
     let held = ui.scope_builder(UiBuilder::new().max_rect(room.shrink(1.2 * UNIT)), |ui| {
