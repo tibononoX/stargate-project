@@ -15,7 +15,7 @@ Made from the code by `tools docs`, never by hand.
 | `land_places` | `base`, `land_given` |  | 2 | 10 |
 | `land_rest` | `base`, `land_given` |  | 2 | 19 |
 | `make` |  |  | 13 | 2186 |
-| `overview` | `ui` |  | 103 | 22889 |
+| `overview` | `ui` |  | 103 | 22900 |
 | `packet` |  |  | 4 | 284 |
 | `rules` | `base` | `today` | 85 | 16844 |
 | `sim` | `base`, `rules`, `forms` |  | 140 | 24218 |

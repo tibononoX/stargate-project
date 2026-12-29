@@ -2,7 +2,7 @@
 // when nothing it is built from or reads has changed since it last passed, whichever session ran it, in whatever folder. From the folder of the branch, in a turn:
 //   node scripts/rustTests.mjs desk:rings,sea world forms:cacti desk:lib     (a crate whole, or its programs named)
 //   node scripts/rustTests.mjs long                                          (the long ones of a merge)
-//   ... --all: every one, passed or not; --list: what would run and how long, no turn needed
+//   ... --all: every one, passed or not; --list: what would run and how long, no turn needed; --foretell: the same in figures, for the turns (scripts/turnTests.mjs)
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { folder } from './turn.mjs';
+import { tell as tellTurn } from './turnTests.mjs';
 
 /** The long tests of a merge (docs/workflow/3-one-session-merges.md). */
 export const LONG = ['forms', 'world', 'ascended:textures', 'desk:lib,light,hud,screens,person,sea,suns,opening,rings,ball,whole,memory'];
@@ -198,11 +199,23 @@ export function keep(dir, name, unit, mark, told) {
   for (const old of all.filter((p) => p.print !== mark).slice(29)) rmSync(path.join(at, `${old.print}.json`), { force: true });
 }
 
+/** One of a crate none of whose programs was ever seen to pass, seconds. */
+const NEW = 30;
+/** What `todo` comes to but those that `ran`: ms by their last times, one never seen by its crate's middle one (`crate`); how many crates are not begun, each to be built before its
+ *  first; `unsure`, most of them nothing is known of. */
+export function stillTo(todo, ran = new Set()) {
+  const over = (t) => ran.has(`${t.name}:${t.unit}`);
+  const begun = new Set(todo.filter(over).map((t) => t.name));
+  const blind = todo.filter((t) => t.last === undefined && t.crate === undefined).length;
+  return { ...(2 * blind > todo.length ? { unsure: true } : {}), left: Math.round(1000 * todo.filter((t) => !over(t)).reduce((s, t) => s + (t.last ?? t.crate ?? NEW), 0)), crates: new Set(todo.map((t) => t.name).filter((n) => !begun.has(n))).size };
+}
+
 async function main(args) {
   const words = args.filter((a) => !a.startsWith('--'));
-  const odd = args.find((a) => a.startsWith('--') && !['--all', '--list'].includes(a));
+  const odd = args.find((a) => a.startsWith('--') && !['--all', '--list', '--foretell'].includes(a));
   if (!words.length || odd) throw new Error(`${odd ? `${odd}? ` : ''}what to test: long, or crates and their programs (desk:rings,sea world); --all, --list`);
-  const list = args.includes('--list');
+  const foretell = args.includes('--foretell');
+  const list = args.includes('--list') || foretell;
   if (!list && !process.env.STARGATE_TURN) throw new Error('tests take a turn: node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=tests --for="..." -- node scripts/rustTests.mjs ... (--list needs none)');
   const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   const rust = path.join(root, 'rust');
@@ -221,13 +234,25 @@ async function main(args) {
     const m = mark(name, unit);
     const was = args.includes('--all') ? undefined : passed(dir, name, unit, m);
     const last = kept(dir, name, unit).all[0]?.seconds;
-    if (was) { left++; saved += was.seconds; if (list) console.log(`  as it was  ${name}:${unit}, passed ${new Date(was.at).toLocaleString('sv').slice(0, 16)} by ${was.who}`); }
-    else { todo.push({ name, unit, mark: m, last }); if (list) console.log(`  to run     ${name}:${unit}${last === undefined ? '' : `, ${long(last)} the last time`}`); }
+    if (was) { left++; saved += was.seconds; if (list && !foretell) console.log(`  as it was  ${name}:${unit}, passed ${new Date(was.at).toLocaleString('sv').slice(0, 16)} by ${was.who}`); }
+    else { todo.push({ name, unit, mark: m, last }); if (list && !foretell) console.log(`  to run     ${name}:${unit}${last === undefined ? '' : `, ${long(last)} the last time`}`); }
+  }
+  for (const t of existsSync(dir) ? todo.filter((x) => x.last === undefined) : []) {
+    const known = readdirSync(dir).filter((d) => d.startsWith(`${t.name}-`)).flatMap((d) => kept(dir, t.name, d.slice(t.name.length + 1)).all[0]?.seconds ?? []).sort((a, b) => a - b);
+    if (known.length) t.crate = known[Math.floor(known.length / 2)];
+  }
+  if (foretell) {
+    console.log(JSON.stringify(stillTo(todo)));
+    return 0;
   }
   const known = todo.reduce((s, t) => s + (t.last ?? 0), 0);
   console.log(`${left} left out, unchanged since they passed (${long(saved)}); ${todo.length} to run${known ? `, some ${long(known)} by their last times` : ''}`);
   if (list || !todo.length) return 0;
 
+  const ran = new Set();
+  const of = stillTo(todo).crates;
+  const tellLeft = () => tellTurn(folder(), process.env.STARGATE_TICKET, { at: Date.now(), of, ...stillTo(todo, ran) });
+  tellLeft();
   const logs = mkdtempSync(path.join(os.tmpdir(), 'rust-tests-log-'));
   let wrong = 0;
   for (const name of new Set(todo.map((t) => t.name))) {
@@ -250,6 +275,7 @@ async function main(args) {
       const now = marks();
       for (const { unit, mark: m } of next) {
         told.add(unit);
+        ran.add(`${name}:${unit}`);
         const r = got[unit];
         if (!r) { wrong++; console.log(`  NOT RUN  ${name}:${unit}`); continue; }
         const same = now(name, unit) === m;
@@ -257,6 +283,7 @@ async function main(args) {
         if (!r.ok) { wrong++; console.log(why(r.said).join('\n')); }
         else if (same) keep(dir, name, unit, m, { at: Date.now(), who: process.env.STARGATE_TURN ?? 'a session', seconds: r.seconds, tests: r.passed });
       }
+      tellLeft();
       return got;
     };
     // (What cannot be read just now is read the next time.)
