@@ -34,5 +34,6 @@ impl View {
         self.screened.input.pointer = self.pointer;
         let asked = self.screened.draw(card, encoder, &into, size, draw::pictures::COLOUR, Some(&self.flown), grounds);
         Screened::booked(Some(&mut self.flown), asked.book);
+        self.screened.placed(Some(&mut self.flown), asked.places);
     }
 }

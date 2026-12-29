@@ -9,7 +9,7 @@ use rules::light::atmosphere::{sky_exposure, star_color};
 use rules::light::star_light::eye_share;
 use rules::light::{V3, each, lum};
 use rules::stars::StellarKind;
-use rules::vec3::dot3;
+use rules::vec3::{cross3, dot3};
 use world::given::Frame;
 use world::sky::eye::{Read, Round, Wanted};
 use world::sky::faces::Ordered;
@@ -374,7 +374,7 @@ fn a_dead_star_wakes_from_close() {
         let mut near = |radii: f64, rays: f64| {
             sky.rays = rays;
             let mut seen: Vec<f64> = Vec::new();
-            let mut last = None;
+            let (mut last, mut was) = (None, None);
             for beat in 0..600 {
                 let at = NOW + f64::from(beat) * 1000.0 / 60.0 / rules::ephemeris::EARTH_PACE;
                 sky.at(at, None, &Eye::GATE, &mut hour);
@@ -382,19 +382,29 @@ fn a_dead_star_wakes_from_close() {
                 let y = hour.heavens.sun_far - radii * sky.sun_across(&hour.heavens) - sky.radius;
                 let eye = Eye { up, frame: frame_at(up), y, high: y, aloft: Some(1.0) };
                 sky.at(at, None, &eye, &mut hour);
-                last = Some(sky.give_faces(&hour, &eye, &SEEN, None));
+                was = last.replace(sky.give_faces(&hour, &eye, &SEEN, None));
                 seen.push(lum(hour.star) / lum(steady));
             }
             let (least, most) = seen.iter().fold((f64::INFINITY, 0f64), |(a, b), s| (a.min(*s), b.max(*s)));
-            (last.unwrap(), least, most, seen.windows(2).fold(0f64, |m, w| m.max((w[1] - w[0]).abs())))
+            (last.unwrap(), least, most, seen.windows(2).fold(0f64, |m, w| m.max((w[1] - w[0]).abs())), was.unwrap())
         };
-        let (told, least, most, step) = near(3000.0, 1.0);
+        let (told, least, most, step, before) = near(3000.0, 1.0);
         let its = told.sun[0];
+        if beams > 0.0 {
+            // (Its matter trails the pole it left: dead.wgsl turns it back about the star's north, so its beams go round that the left-handed way.)
+            let way = |b: [f32; 4]| [0, 1, 2].map(|c| f64::from(b[c]));
+            let (north, b, was) = (way(its.north), way(its.beam), way(before.sun[0].beam));
+            let on = dot3(cross3(north, was), [0, 1, 2].map(|c| b[c] - was[c]));
+            assert!(on < 0.0, "{kind:?}: its beams go round the other way, {on}");
+            // (Its streams run by seconds of play, twenty a unit: a game's beat apart.)
+            let ran = 20.0 * f64::from(its.close[0] - before.sun[0].close[0]);
+            assert!((ran - 1.0 / 60.0).abs() < 3e-3, "{kind:?}: {ran} s in a beat");
+        }
         println!("{kind:?}, world {seed}: {least} to {most}, {step} a beat; {:?} {:?}, held {}", its.beam, its.turns, told.held[0]);
         assert!((its.turns[0] / 3000.0 - 1.0).abs() < 0.01 && its.turns[1] == beams, "{:?}", its.turns);
         assert!((its.beam[3] > 0.0) == (beams > 0.0) && told.held[0] < 1.0, "{:?} {}", its.beam, told.held[0]);
         assert!(least >= 1.0 && most < 3.0 && step < 0.09 && (kind != StellarKind::Pulsar || most > 1.03), "{kind:?}: {least} to {most}, {step} a beat");
-        let (_, least, most, _) = near(3000.0, 0.0);
+        let (_, least, most, ..) = near(3000.0, 0.0);
         assert!((least - 1.0).abs() < 1e-9 && (most - 1.0).abs() < 1e-9, "with no flares: {least} to {most}");
         assert!(near(500_000.0, 1.0).0.sun[0].beam[3] == 0.0, "from too far");
     }
@@ -427,8 +437,7 @@ fn what_a_near_sun_lights_is_of_its_fire() {
     }
 }
 
-/// What is on a sun goes at its true pace: a second of play is one of its own, a cell of 1,000 km lives some eight minutes, its gas goes 100 km in a second; and only what boils and is
-/// no giant has restless ground.
+/// A star's own ways, by which what is on it is placed, are square to one another.
 #[test]
 fn a_suns_own_ways_are_square() {
     // Or a place on it is not where its ground is: its threads were cut along a ring.
@@ -442,21 +451,20 @@ fn a_suns_own_ways_are_square() {
         }
     }
 }
+/// What is on a sun is seen to move (the owner, 2026-12-29), and does not flicker: a second of its clock is one of play, its widest patches live some ten seconds, its gas goes some hundredths of
+/// its radius in one; a giant's a little slower; and only what boils and is no giant has restless ground.
 #[test]
-fn a_sun_lives_in_real_time() {
-    let mut hour = Hour::default();
-    let yellow = first(|f| alone(f, StellarKind::Main, 5500.0..6000.0));
-    let (sky, radius) = (sky_of(yellow), Facts::new(Which::gate(yellow)).unwrap().system.star.radius * 695_700.0);
-    let mut told = |time: f64| {
-        sky.at(time, None, &Eye::GATE, &mut hour);
-        hour.faces[0].pace(time)
+fn a_sun_is_seen_to_move() {
+    let told = |seed: u32| {
+        let mut hour = Hour::default();
+        sky_of(seed).at(NOW, None, &Eye::GATE, &mut hour);
+        [NOW, NOW + 1000.0 / rules::ephemeris::EARTH_PACE].map(|time| hour.faces[0].pace(time))
     };
-    let (was, then) = (told(NOW), told(NOW + 1000.0));
+    let [was, then] = told(first(|f| alone(f, StellarKind::Main, 5500.0..6000.0)));
     assert!((f64::from(then[0] - was[0]).rem_euclid(21_600.0) - 1.0).abs() < 0.01, "{was:?}, then {then:?}");
-    let lives = 1.0 / (f64::from(was[1]) * (radius / 1000.0).powf(2.0 / 3.0));
-    assert!((lives - 480.0).abs() < 1.0 && (f64::from(was[2]) * radius - 100.0).abs() < 0.1 && (0.25..=1.0).contains(&was[3]), "{lives} s, {was:?}");
-    let giant = first(|f| alone(f, StellarKind::Giant, 3000.0..5000.0));
-    let mut its = Hour::default();
-    sky_of(giant).at(NOW, None, &Eye::GATE, &mut its);
-    assert_eq!(its.faces[0].pace(NOW)[3], 0.0);
+    // (A patch an eighth of its radius wide: `sunLives_`, life.wgsl.)
+    let lives = 1.0 / (f64::from(was[1]) * 2f64.powf(0.75));
+    assert!((7.0..15.0).contains(&lives) && (0.02..0.05).contains(&was[2]) && (0.25..=1.0).contains(&was[3]), "{lives} s, {was:?}");
+    let [giant, _] = told(first(|f| alone(f, StellarKind::Giant, 3000.0..5000.0)));
+    assert!(giant[3] == 0.0 && giant[1] < was[1] && giant[1] > 0.4 * was[1] && giant[2] < was[2], "{giant:?}");
 }

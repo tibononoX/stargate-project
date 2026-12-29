@@ -123,7 +123,9 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   if (suns_.sun[k].burns.w > 0.5) {
     let patch_ = suns_.sun[k].flare;
     let shown_ = max(patch_.w, fine);
-    c += suns_.sun[k].burns.xyz * (patch_.w * patch_.w / (shown_ * shown_)) * (1.0 - smoothstep(0.6 * shown_, 1.4 * shown_, length(n - patch_.xyz)));
+    let near = suns_.sun[k].close.z;
+    if (near < 1.0) { c += (1.0 - near) * suns_.sun[k].burns.xyz * (patch_.w * patch_.w / (shown_ * shown_)) * (1.0 - smoothstep(0.6 * shown_, 1.4 * shown_, length(n - patch_.xyz))); }
+    if (near > 0.0) { c = mix(c, sunBurns_(k, n, c, fine), near); }
   }
   return vec4f(c, takes);
 }

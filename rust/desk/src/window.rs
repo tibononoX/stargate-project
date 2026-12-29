@@ -254,7 +254,7 @@ impl Running {
         let mut flown = flown;
         flown.iter_mut().for_each(|f| {
             f.home_as(&o.told);
-            f.hud_keeps(&o.told, &o.root);
+            f.hud_keeps(&o.told, &o.root, &o.pool);
         });
         screened.apply(flown.as_mut(), Some(&mut scene), &window);
         match (&o.told.resumed, &mut flown) {
@@ -517,6 +517,7 @@ impl Running {
         self.fly.looking = self.caught.on;
         self.screened.aim = self.caught.on;
         crate::screened::Screened::booked(self.flown.as_mut(), a.book);
+        self.screened.placed(self.flown.as_mut(), a.places);
         // (The star map's ground: the rig up over him as high as asked, the view dragged or sent back over him.)
         if let Some(f) = &mut self.flown {
             f.walking.map = a.ground.map(|g| g.high);

@@ -32,6 +32,8 @@ pub struct Kept {
     pub ask: Ask,
     pub key: i32,
     pub frame: [f64; 9],
+    /// The longitude of its map, degrees, of the first way of that frame: what its ball is turned by.
+    pub zero: f64,
     /// What it reflects on the mean over its whole face (linear, by colour; today's ground.ts `mean`), once read back; its faces on their way back.
     pub mean: Option<[f64; 3]>,
     /// Its highest land over its sea, m: what its heights (in its alpha) are a share of.
@@ -234,13 +236,15 @@ impl Afar {
         let view = cube.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
         let cloudy = self.cloudy_of(place);
         let back = (w.1 == SMALL || cloudy.is_some()).then(|| read_back(device, queue, &cube));
-        self.kept.push(Kept { ask: w, key: self.key, frame: place.ground_frame(), mean: None, top: f64::from(place.numbers.top_), back, view, cube, wanted: self.beats, faces: None, cloudy });
+        let frame = place.ground_frame();
+        let zero = world::other_world::lat_lon_on_planet(place.mapped.facts.seed, [frame[0], frame[1], frame[2]])[1].to_degrees();
+        self.kept.push(Kept { ask: w, key: self.key, frame, zero, mean: None, top: f64::from(place.numbers.top_), back, view, cube, wanted: self.beats, faces: None, cloudy });
         self.key += 1;
         true
     }
     /// What the map is told it has (the worlds it can name, as small as it draws them), and the cubes it draws them with.
     pub fn told(&self) -> Vec<ui::Kept> {
-        self.kept.iter().filter(|k| k.ask.1 == SMALL).filter_map(|k| Some(ui::Kept { want: want_of(k.ask.0)?, key: k.key, frame: k.frame })).collect()
+        self.kept.iter().filter(|k| k.ask.1 == SMALL).filter_map(|k| Some(ui::Kept { want: want_of(k.ask.0)?, key: k.key, frame: k.frame, zero: k.zero })).collect()
     }
     pub fn cubes(&self) -> impl Iterator<Item = (i32, &wgpu::TextureView)> {
         self.kept.iter().filter(|k| k.ask.1 == SMALL).map(|k| (k.key, &k.view))

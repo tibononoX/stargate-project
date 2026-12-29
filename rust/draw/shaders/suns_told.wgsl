@@ -36,8 +36,8 @@ struct SunFace {
   // From close (close.wgsl): the time, in its cells' lives; how many arches stand on it, or a black hole's disc's radius in the hole's own; how much of all this is shown;
   // how far a black hole is, in its own radii (0: it is none, or too far to bend a star). The hole that stands beside its sun has first how far it is beside that sun, third how much brighter it is drawn.
   close: vec4f,
-  // Its life from close (life.wgsl), in real time: seconds, begun again every six hours; how many lives a second a cell of its radius would have, a smaller one more; how many radii its
-  // gas goes in one, at 100 km a second; how restless it is, 0 if nothing of that is on it.
+  // Its life from close (life.wgsl), far quicker than in truth: seconds, begun again every six hours; how many lives a second a cell of its radius would have, a smaller one more; how many radii its
+  // gas goes in one; how restless it is, 0 if nothing of that is on it.
   pace: vec4f,
   // Where its restless regions are, as many as its arches: ways, and their radii (`SunTold::settled`).
   places: array<vec4f, 14>,
