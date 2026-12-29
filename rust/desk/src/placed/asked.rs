@@ -54,10 +54,7 @@ impl Flown {
     }
     /// What the screens asked of one's own places done; the systems bookmarked in the settings of before put in the store. Whether those settings changed.
     pub fn places_asked(&mut self, asked: Vec<ui::Placing>, stars: &mut Vec<u32>, size: [u32; 2]) -> bool {
-        let moves = self.placed.whole() && !stars.is_empty();
-        if moves {
-            stars.drain(..).for_each(|seed| self.placed.star(seed, &rules::names::gate_world(seed), true));
-        }
+        let moves = self.placed.stars_from(stars);
         for a in asked {
             match a {
                 ui::Placing::Star(seed, name, on) => self.placed.star(seed, &name, on),

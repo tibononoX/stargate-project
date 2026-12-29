@@ -244,6 +244,15 @@ impl OwnPlaces {
         }
     }
 
+    /// The systems bookmarked in the settings of before, moved in once the store is read. Whether any was.
+    fn stars_from(&mut self, stars: &mut Vec<u32>) -> bool {
+        let moves = self.whole() && !stars.is_empty();
+        if moves {
+            stars.drain(..).for_each(|seed| self.star(seed, &rules::names::gate_world(seed), true));
+        }
+        moves
+    }
+
     /// A frame, the eye over that place of the world it is on (the way to it from the planet's middle): what was read taken in; the nearest found anew where the world, the store or,
     /// with more than are held, the eye's place is another; their ground read, one after another.
     pub fn beat(&mut self, pool: Option<&Pool>, place: &Arc<Placed>, eye: V3) {
@@ -442,6 +451,19 @@ mod tests {
         std::fs::write(f.join(FILE), "a letter").expect("written");
         opened(&f).make(at("3000"), ("", ""));
         assert_eq!(std::fs::read_to_string(f.join(FILE)).expect("there"), "a letter");
+        std::fs::remove_dir_all(&f).expect("its own folder");
+    }
+
+    /// The bookmarks the settings had are in the store by the systems' names, once, also where one is there already.
+    #[test]
+    fn the_settings_bookmarks_are_moved_in() {
+        let f = folder("stars");
+        let (mut o, mut stars) = (opened(&f), vec![1700000203, 3000]);
+        o.star(3000, "World 3000", true);
+        assert!(o.stars_from(&mut stars) && stars.is_empty() && !o.stars_from(&mut stars));
+        let o = opened(&f);
+        let name = |seed| o.marks.star(Key::Gate(seed)).map(|m| m.name.to_string());
+        assert_eq!((o.marks.len(), name(1700000203), name(3000)), (2, Some("Chulak".into()), Some("World 3000".into())));
         std::fs::remove_dir_all(&f).expect("its own folder");
     }
 
