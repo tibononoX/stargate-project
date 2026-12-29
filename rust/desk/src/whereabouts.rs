@@ -126,7 +126,8 @@ fn ground_seen(f: &Flown, size: [u32; 2]) -> Option<ui::ground::Seen> {
     let r = f.over.radius();
     let there = |n: &crate::placed::Near| {
         let [x, z] = f.over.under.chart.flat(n.way, r);
-        Some((n.id, on_window(&e, [x, n.high + n.over, z], by)?))
+        // (One far off is still told, the way it lies: the one gone to is kept at the view's edge.)
+        Some((n.id, bright([x, n.high + n.over, z])?))
     };
     let marks = f.placed.near.iter().filter_map(there).collect();
     let (ships, sights) = standing::seen(f, bright, |p| on_window(&e, p, by));
