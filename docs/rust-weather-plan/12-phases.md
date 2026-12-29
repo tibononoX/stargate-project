@@ -46,6 +46,7 @@ of slice 3. The video is infrared: high, cold clouds are white in it and low one
 
 In this order: **(a)** the systems over the noise, which only tears their edges; longer, thinner bands; towers in clusters; **(b)** the wind round each system told in the map, beside its drift; **(c)** the shapes averaged along that
 wind over a few short straight steps, as the high ones' streaks are now, never by bending their coordinates (that marbles: the owner's no-go), and thickness by degrees; **(d)** laid on a ball beside the video's frames, then a timing.
+**Done, all four, on 2026-12-29**: what it is now, [clouds from high up](../../rust/docs/systems/clouds-from-high-up.md); its rules, [weather and ground](../../rust/docs/systems/weather-and-ground.md). Slice 3 goes on.
 
 Till weather 1b the shares by layer come from the map's rain, warmth, dryness, seas and coasts by a rule of the weather's own (`world/src/weather/shares.rs`): 1b makes them in the map, in its place.
 

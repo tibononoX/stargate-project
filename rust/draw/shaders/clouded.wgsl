@@ -31,15 +31,19 @@ fn cut_(much: f32, shape: f32, whole: f32, soft: f32, blur: f32) -> vec2f {
   return mix(vec2f(smoothstep(-edge, edge, over), clamp((over + edge) / whole, 0.0, 1.0)), vec2f(much, 0.45), blur) * smoothstep(0.0, 0.03, much);
 }
 
-// The shapes' mean over seven steps along a wind, those at the ends lighter.
-fn combed_along_(p: vec3f, step_: vec3f, wide: f32, px: f32) -> f32 {
+// The shapes' mean over seven steps along a wind, those at the ends lighter; over three of them for a shade.
+fn combed_along_(p: vec3f, step_: vec3f, wide: f32, px: f32, few: bool) -> f32 {
   var sum: f32 = 0.0;
+  if (few) {
+    for (var k: i32 = -1; k <= 1; k++) { sum += (2.0 - abs(f32(k))) / 8.0 * dot(shape_(p + step_ * 2.0 * f32(k), wide, px).xz, vec2f(1.0)); }
+    return sum;
+  }
   for (var k: i32 = -3; k <= 3; k++) { sum += (4.0 - abs(f32(k))) / 32.0 * dot(shape_(p + step_ * f32(k), wide, px).xz, vec2f(1.0)); }
   return sum;
 }
 
 // One of the map's two hours at a place, carried along its wind aloft to now.
-fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
+fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool, few: bool) -> Cloud_ {
   let km: f32 = weatherHeld_.hour.z;
   let lod: f32 = max(log2(max(px, 1e-3) * f32(textureDimensions(u_weather).x) / (1.5708 * km)), 0.0);
   // (Its cover read over some 60 km: its own patches end within one of its points, which no cloud does.)
@@ -76,8 +80,9 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
   // width and one giving way to the other: a width that goes by how far the pixel is bends them into rings round the eye.)
   let far_: f32 = smoothstep(1.5, 7.0, px);
   var fibres: vec2f = vec2f(0.5);
-  if (far_ < 1.0) { fibres.x = combed_along_(p.zxy, 13.0 * way.zxy, 1.6 * HEAPS_, px); }
-  if (far_ > 0.0) { fibres.y = combed_along_(p.zxy, 75.0 * way.zxy, 2.6 * GROUPS_, px); }
+  let combs: bool = comb > 0.0 && low + over.x > 0.004;
+  if (combs && far_ < 1.0) { fibres.x = combed_along_(p.zxy, 13.0 * way.zxy, 1.6 * HEAPS_, px, few); }
+  if (combs && far_ > 0.0) { fibres.y = combed_along_(p.zxy, 75.0 * way.zxy, 2.6 * GROUPS_, px, few); }
   let combed: f32 = evened_(mix(fibres.x, fibres.y, far_), 0.5 * sqrt(1.0 - 2.0 * far_ + 2.0 * far_ * far_));
   let heaped: f32 = smoothstep(0.25, 0.75, under.y);
   let deck: f32 = mix(1.0, mix(0.65, 0.4, far_), comb) * (evened_(0.3 * masses.z + 0.25 * groups.z + 0.25 * heaps.y + 0.12 * heaps.z + 0.08 * heaps.w, sqrt(0.153 + 0.083 * small)) - 0.5) + 0.5 + mix(0.35, 0.6, far_) * comb * (combed - 0.5) + 0.08 * fray;
@@ -112,18 +117,18 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
   out.stands = max(max(l.x * (0.35 + 0.65 * l.y) * under.w * 12.0 * tops.x / 1.9, m.x * (0.55 + 0.45 * m.y) * tops.y), t.x * (0.3 + 0.7 * sqrt(t.y)) * tops.w);
   return out;
 }
-fn cloudAt_(d: vec3f, px: f32, whole: bool) -> Cloud_ {
+fn cloudAt_(d: vec3f, px: f32, whole: bool, few: bool) -> Cloud_ {
   let u: f32 = weatherHeld_.hour.x;
   let first: i32 = i32(weatherHeld_.hour.y);
   var out: Cloud_;
   if (u < 1.0) {
-    let a: Cloud_ = cloudHalf_(d, px, first, u, whole);
+    let a: Cloud_ = cloudHalf_(d, px, first, u, whole, few);
     out.covers = (1.0 - u) * a.covers;
     out.deep = (1.0 - u) * a.deep;
     out.stands = (1.0 - u) * a.stands;
   }
   if (u > 0.0) {
-    let b: Cloud_ = cloudHalf_(d, px, 1 - first, u - 1.0, whole);
+    let b: Cloud_ = cloudHalf_(d, px, 1 - first, u - 1.0, whole, few);
     out.covers += u * b.covers;
     out.deep += u * b.deep;
     out.stands += u * b.stands;
