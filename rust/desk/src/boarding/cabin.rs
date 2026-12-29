@@ -100,8 +100,8 @@ impl Inside for Cabin {
     fn craft(&self) -> Craft {
         Craft::Jumper
     }
-    fn confirms(&self) -> [&'static str; 3] {
-        ["In flight. Press again to lower the ramp", "No air outside. Press again to lower the ramp", SURE_SAYS]
+    fn confirms(&self) -> [&'static str; 4] {
+        ["In flight. Press again to lower the ramp", "No air outside. Press again to lower the ramp", "Thin air outside. Press again to lower the ramp", SURE_SAYS]
     }
     fn beat(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64) {
         if self.ramp.1 > 0.0 && self.ramp.0.at == 0.0 {

@@ -140,6 +140,8 @@ const PLAN: Plan = Plan {
         // (Its ramp lets all through its doorway once its end is some 0.8 m from it.)
         holes: &[Hole { of: 1, to: None, wide: 3.5, by: [0.0, 0.25] }, Hole { of: 0, to: Some(1), wide: 1.37, by: [0.0, 1.0] }],
     },
+    // (Over its walls, clear of its lamps and its seats.)
+    air_at: &[[1.44, 1.1], [1.44, -1.45]],
     aft: HINGE,
     named: [0, 1, 2, 3],
 };

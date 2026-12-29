@@ -123,12 +123,12 @@ impl Hand<'_> {
             self.plate(&[[x - 5.0 * s, y + up * tall], [x - 0.6 * s, y + up * tall], [x + 6.4 * s, y], [x + 2.0 * s, y]], &p, op);
         }
     }
-    /// What a thing is, by its shape here: the jumper's marks, a place a small roof, a planet a plain ball.
+    /// What a thing is, by its shape here: the jumper's marks, but a place, a small roof, and a moon, a small ring, so that it is told from its planet at a glance.
     pub fn sigil(&mut self, [x, y]: P2, kind: Kind, colour: [f32; 3], k: f64, op: f64) {
         let p = |a: f64, b: f64| [x + a * k, y + b * k];
         match kind {
             Kind::Place => self.round(&[p(-6.0, 5.0), p(0.0, -5.0), p(6.0, 5.0)], &Look::of(colour, 1.6 * k).op(op).glow(3.0)),
-            Kind::Planet => self.ring([x, y], 4.4 * k, &Look::of(colour, 0.0).op(op).glow(3.0), 1.0),
+            Kind::Moon => self.ring([x, y], 2.7 * k, &Look::of(colour, 1.5).op(op).glow(2.0), 0.0),
             _ => self.mark([x, y], kind, colour, k, (op, 3.0)),
         }
     }

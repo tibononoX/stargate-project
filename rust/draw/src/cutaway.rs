@@ -38,6 +38,7 @@ pub struct Block {
     pub beam: [f32; 4],
     pub wall: [f32; 4],
     pub head: [f32; 4],
+    pub airs: [f32; 4],
     pub doors: [[f32; 4]; 2],
     pub lamps: [[f32; 4]; LAMPS],
     pub tints: [[f32; 4]; LAMPS],
