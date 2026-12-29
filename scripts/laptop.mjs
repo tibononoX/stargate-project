@@ -74,8 +74,9 @@ export function wasLost(dir, id) {
 /** Whether a run that ended with `code`, having said `text`, says nothing of the code it was to test: the network, the disk there, a crate that could not be fetched. */
 export const cut = (code, text) => ![0, 101].includes(code) || (code === 101 && !/^error\[E\d+\]|^test result:/m.test(text) && /failed to (?:download|get|fetch|query)|no matching package|not enough space on the disk|os error 112/i.test(text));
 
-/** Whether it answers just now. */
-export const answers = (l, ms = 1500) => new Promise((done) => {
+/** Whether it answers just now, and takes jobs: its owner may have paused it on the laptop itself, by its own overview. */
+export const answers = async (l, ms = 1500) => (await opens(l, ms)) && (!l.host || ask(l, ['open'], undefined, 15_000).then((said) => said.trim() === 'yes', () => false));
+const opens = (l, ms) => new Promise((done) => {
   const s = net.connect({ host: l.address, port: l.port ?? 22 });
   const over = (yes) => { s.destroy(); done(yes); };
   s.setTimeout(ms, () => over(false));

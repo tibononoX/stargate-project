@@ -247,14 +247,14 @@ Today: over the line, the tokens it wrote each hour, the highest its busiest; un
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
         }
         Page::Turns => {
-            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most. A weight marks the heavy ones, that build; an open copy holds its turn until closed.\n\n\
+            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most. A weight marks those that build; an open copy holds its turn until closed.\n\n\
 Slower: 50 % of the processor, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone.\n\n\
-The laptop, over the network, does a job of tests beside all that; its icon switches it off.\n\n\
+The laptop does a job of tests beside all that; its icon switches it off.\n\n\
 Next in line: before the line of now, how long each has waited; after it, when it should run, how long. Drag one to move it.\n\n\
-Jobs of a minute go first, until longer ones have waited 15. A timing runs alone: while it waits, only what should be over before it can start does.\n\n\
-Bars: by a job's steps and its time.\n\n\
-Looking back, below: usual waits and runs; a timing counts for two. This week: since your plan's reset.\n\n\
+Jobs of a minute go first, until longer ones have waited 15. While a timing waits, only what should be over before it can start does.\n\n\
+Bars: a job's steps and time.\n\n\
+Looking back, below: a timing counts for two. This week: since your plan's reset.\n\n\
 Task Manager counts raised speed: it tells more."
         }
         Page::Plans => {

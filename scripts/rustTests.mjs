@@ -259,8 +259,8 @@ async function main(args) {
     if (!far) return gone('it was switched off');
     try {
       bring(far);
-      const { who, purpose, asked, started, lasts } = JSON.parse(readFileSync(path.join(folder(), `${id}.ticket`), 'utf8'));
-      const { count, mb } = await send(far, root, treeOf(root), tool, { id, who, purpose, lasts, waited: started - asked });
+      const { who, purpose, asked, started, lasts, tested } = JSON.parse(readFileSync(path.join(folder(), `${id}.ticket`), 'utf8'));
+      const { count, mb } = await send(far, root, treeOf(root), tool, { id, who, purpose, lasts, tested, waited: started - asked });
       console.log(`[laptop] done there: ${count} files sent, ${mb.toFixed(1)} MB`);
     } catch (e) {
       return gone(e.message);

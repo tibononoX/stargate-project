@@ -27,7 +27,7 @@ pub fn far(r: &Read, now: i64) -> Option<Far> {
 impl Far {
     pub fn stands(&self) -> Stands {
         match self.link {
-            Link::Off => Stands::Off,
+            Link::Off | Link::Refuses => Stands::Off,
             Link::Away(_) => Stands::Gone,
             Link::Asked | Link::Here => Stands::Ready,
         }
@@ -36,6 +36,7 @@ impl Far {
         match self.link {
             Link::Asked => "Looking for it",
             Link::Off => "Switched off",
+            Link::Refuses => "Paused there",
             Link::Away(_) => "Not connected",
             Link::Here => "Connected",
         }
@@ -46,7 +47,8 @@ impl Far {
             (Link::Away(_), Some(_)) => "the job it had goes back in line here".into(),
             (Link::Away(Some(at)), None) => format!("for {}: it is off, asleep or out of reach", since(at, now)),
             (Link::Away(None), None) => "it is off, asleep or out of reach".into(),
-            (Link::Off, Some(_)) => "it ends the job it has".into(),
+            (Link::Off | Link::Refuses, Some(_)) => "it ends the job it has".into(),
+            (Link::Refuses, None) => "you paused it on the laptop itself: it takes no job until you start it there".into(),
             (Link::Off, None) => "it is given no job".into(),
             (Link::Asked, None) => String::new(),
             (_, Some(s)) => s.doing.clone(),

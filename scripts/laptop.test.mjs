@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { answers, asks, cut, doubtful, free, goes, laptop, loses, named, pack, wasLost } from './laptop.mjs';
-import { begins, cleared, held, over, take, tells } from './laptopThere.mjs';
+import { begins, cleared, held, over, paused, take, tells } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { wanted } from './turnTests.mjs';
 
@@ -130,6 +130,13 @@ test('a job cut off there is told from one whose tests fail', () => {
   // What draws is run again here, where it compiled: the card is another.
   expect([['desk', 'test result: FAILED'], ['desk', 'error: could not compile `desk`'], ['world', 'test result: FAILED']].map((w) => doubtful(...w))).toEqual([true, false, false]);
 });
+
+test('it takes jobs unless its owner paused it there, by its own overview', () => within((base) => {
+  expect(paused(base)).toBe(false);
+  mkdirSync(path.join(base, 'turns'), { recursive: true });
+  writeFileSync(path.join(base, 'turns', 'laptop-off.json'), '{}');
+  expect(paused(base)).toBe(true);
+}));
 
 test('why it was lost is read once', () => within((dir) => {
   loses(dir, 'a', 'gone');

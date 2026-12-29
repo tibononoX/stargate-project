@@ -52,7 +52,7 @@ pub(super) fn band(ui: &mut Ui, r: Rect, f: &Far, v: &View, shown: &mut Shown) {
     say(ui.painter(), pos2(left, y), state);
     let place = Rect::from_center_size(pos2(name.right() - 1.7 * UNIT, name.center().y), vec2(2.0, 1.8) * UNIT);
     ui.scope_builder(egui::UiBuilder::new().max_rect(place), |ui| {
-        let on = f.stands() != Stands::Off;
+        let on = f.link != Link::Off;
         if switch(ui, Switch::Laptop, on, if on { "Laptop: on" } else { "Laptop: off" }, SWITCH) {
             shown.asked.push(Asked::Laptop(!on));
         }
@@ -86,8 +86,12 @@ pub(super) fn short(p: &Painter, r: Rect, f: &Far) {
     say(p, pos2(left + wide + 0.5 * UNIT, r.center().y - more.size().y / 2.0), more);
 }
 
+const PAUSES: &str = "The laptop takes no more jobs; the one it has goes on to its end. The desktop does them instead.";
+const STARTS: &str = "The laptop takes jobs again.";
+
 /// What the "?" says of the laptop's own overview.
-pub(super) const HELP: &str = "What this laptop does for the sessions: a job at a time, sent by the desktop over your network, under what you do here yourself. The desktop's own overview has the switch.\n\n\
+pub(super) const HELP: &str = "What this laptop does for the sessions: a job at a time, sent by the desktop over your network, under what you do here yourself.\n\n\
+Pause: it takes no more, the one it has goes on to its end, and the desktop does the others itself.\n\n\
 Its bar goes by its steps and its time. A weight would mark a build alone: the jobs that come here are tests, which build what they need first.\n\n\
 Ready: Windows lets the desktop in. Closed: its SSH service is stopped.";
 
@@ -97,6 +101,13 @@ pub(super) fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         ui.request_repaint_after(std::time::Duration::from_millis(1010 - now().rem_euclid(1000) as u64));
     }
     let (top, rest) = under(lower(heading(ui, r, "At work here"), 0.7), CARD);
+    let takes = v.far.as_ref().is_none_or(|f| f.link != Link::Off);
+    let place = Rect::from_min_size(pos2(r.right() - 2.4 * UNIT, r.top() - 0.3 * UNIT), vec2(2.0, 1.8) * UNIT);
+    ui.scope_builder(egui::UiBuilder::new().max_rect(place), |ui| {
+        if switch(ui, Switch::Runs, takes, if takes { "Pause" } else { "Start" }, if takes { PAUSES } else { STARTS }) {
+            shown.asked.push(Asked::Laptop(!takes));
+        }
+    });
     match v.slots.first() {
         Some(s) => turns::slot(ui, top, 0, Some(s), v),
         None => idle(ui.painter(), top, v),
@@ -116,6 +127,7 @@ pub(super) fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 }
 fn idle(p: &Painter, r: Rect, v: &View) {
     let (name, why, tone) = match v.far.as_ref().map(|f| f.link) {
+        Some(Link::Off) => ("Paused:", "it takes no job until you start it again", look::AMBER),
         Some(Link::Away(_)) => ("Closed:", "Windows' SSH service does not answer, so the desktop can send nothing here", look::AMBER),
         Some(Link::Here) => ("Ready:", "the desktop can send it a job", look::GREEN),
         _ => ("Free:", "no job for now", look::SECOND),

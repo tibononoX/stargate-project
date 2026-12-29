@@ -1,4 +1,5 @@
 // The laptop's side of the fourth place for jobs (docs/workflow/16-the-laptop.md): it is sent there and started by scripts/laptop.mjs, over the home network, as a user with no rights but its folder.
+//   node there.mjs open                       whether it takes jobs
 //   node there.mjs has <checkout> <about>      a job begins: what is held of its checkout, and with what it is built; `about`, its ticket
 //   node there.mjs take <checkout>             what changed of it, from its input (`pack` of scripts/laptop.mjs)
 //   node there.mjs run <checkout> <id> ...     cargo with those words in it, until its input ends: the job was stopped, or the network lost
@@ -85,6 +86,8 @@ const kill = (pid) => {
 
 const turns = (base) => path.join(base, 'turns');
 const ticketOf = (base, id) => path.join(turns(base), `${id}.ticket`);
+/** Its owner lets no job in, by the laptop's own overview (the owner, 2026-12-29: "a button to accept or reject jobs from the laptop interface itself"). */
+export const paused = (base) => existsSync(path.join(turns(base), 'laptop-off.json'));
 /** A job begins: one at a time, so what a lost one left behind is ended and put away. */
 export function begins(base, about, now = Date.now()) {
   mkdirSync(turns(base), { recursive: true });
@@ -179,7 +182,9 @@ async function main([what, name, ...rest]) {
   process.env.PATH = [path.join(base, 'rust', 'bin'), path.join(base, 'node'), process.env.PATH].join(path.delimiter);
   process.env.CARGO_HOME = path.join(base, 'cargo');
   if (name && !/^[\w.-]+$/.test(name)) throw new Error(`no checkout is named ${name}`);
-  if (what === 'has') {
+  if (what === 'open') console.log(paused(base) ? 'no' : 'yes');
+  else if (what === 'has') {
+    if (paused(base)) throw new Error('it was paused on the laptop itself');
     begins(base, JSON.parse(Buffer.from(rest[0], 'base64url').toString()));
     console.log(JSON.stringify({ tool: execFileSync('rustc', ['-V'], { encoding: 'utf8' }).trim(), free: Math.round(free(base)), memory: os.freemem() / 2 ** 30, tree: held(base, name) }));
   }
@@ -191,6 +196,6 @@ async function main([what, name, ...rest]) {
     console.log(JSON.stringify({ taken: true, gone }));
   } else if (what === 'run') run(base, name, rest[0], rest.slice(1));
   else if (what === 'over') over(base, rest[0], Number(rest[1]));
-  else throw new Error('has, take, run or over');
+  else throw new Error('open, has, take, run or over');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(2); });
