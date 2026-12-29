@@ -29,7 +29,7 @@ In the day before: 397 minutes of tests that passed, `merging`'s apart, 219 of t
 node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=tests --for="<what; how long>" -- node F:/devWeb/stargate-react/scripts/rustTests.mjs desk:rings,sea world forms:cacti desk:lib
 ```
 
-A crate whole (`world`), or its test programs named (`desk:rings,sea`; `lib` for the tests in its source). `long`: the long ones of a merge.
+A crate whole (`world`), or its test programs named (`desk:rings,sea`; `lib` for the tests in its source). `long`: the long ones of a merge, which `merging` runs by night only ([3](3-one-session-merges.md)).
 
 - **A program nothing has changed for since it last passed is left out**, whichever session ran it and in whatever folder: so what you ran before handing a piece over is not run again by `merging`, if
   `rust-conversion` was merged in first.

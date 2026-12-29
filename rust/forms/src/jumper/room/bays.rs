@@ -130,7 +130,7 @@ pub fn ceiling(mesh: &Mesh, floor: f64, from: f64, to: f64, bays: &[Bay]) {
     mesh.laid(&level(over), &rect(-top[0] - 0.03, top[0] + 0.03, from, to), 0.0, mul(cabin, 0.16), mat::CABIN, false, None);
     for &Bay { post, shell, .. } in bays {
         let aft = post - shell - 0.015;
-        mesh.shaded(&level(high), &rect(-half, half, aft, post), 0.0, mul(cabin, 0.46), mat::CABIN, &|_, _| 1.0, 0.16);
+        mesh.squared(&level(high), &rect(-half, half, aft, post), 0.0, mul(cabin, 0.46), mat::CABIN, 0.16);
         for side in [1.0, -1.0] {
             run(mesh, &Side::new(side, floor, |_| 0.0), &[edge, [half, high]], aft, post, mul(cabin, 0.7), mat::CABIN, Run::default());
         }

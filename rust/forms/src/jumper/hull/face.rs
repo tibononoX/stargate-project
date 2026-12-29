@@ -1,19 +1,16 @@
 //! The nose (today's `ships/jumper.ts` `face`): the face set back from the nose's plane out to the hull's edge, the windshield and its frame, the
 //! pocket under it and its slot, the one over it, the line round the face; the brow over it; the cheeks either side, standing forward of it along
 //! the hull. Its edge is the sides' own all the way up: their channels run out at it, open.
-use super::super::laid::{Light, Worn, every};
+use super::super::laid::{Worn, every};
 use super::super::mesh::{Corner, How, Mesh, WALL, add, colour, cross, dot, mat, mul, sub, unit, with_holes};
 use super::super::relief::Surface;
 use super::super::shape::Round;
 use super::super::windshield::{frame, smooth, windshield};
 use super::super::{P2, V3};
-use super::daylight::{Daylight, Screen};
 use super::drawn::{CHEEK_EDGE, OVER, POCKET};
 use super::measures::{CHEEK_TIP, FORWARD, Hull, NoseZone, POCKET_DEEP, SLOT, SUNK, TIP, face_surface, headlight, shell_deep};
 use super::plates::SHOULDER;
 
-/// How far apart the day's light on the face and its pockets is worked out, m.
-const FACE_CELL: f64 = 0.13;
 /// How thick the cheeks are at their top, from the hull's surface in.
 const CHEEK_RIM: f64 = 0.115;
 /// Which of a cheek's edges (each by its first corner, its tip's the first) are its lower panel, its notch and its upper panel: green (a patina).
@@ -114,34 +111,24 @@ pub fn face(solid: &Mesh, glass: &Mesh, hull: &Hull, flank: &[Round]) {
     poly.extend(turn(&mirror(&port)).into_iter().filter(|p| p[0] < -1e-9));
     let slot_at = POCKET.iter().position(|p| p[0] == SLOT.x && p[1] == SLOT.to).unwrap_or(0);
     let hole = [&POCKET[..=slot_at], &[[SLOT.x, SLOT.from], [-SLOT.x, SLOT.from]], &POCKET[slot_at + 1..]].concat();
-    // (Darker the more of the sky the brow and the cheeks hide from it.)
-    let place = |x: f64, v: f64| [x, surf.at(x, v, -SUNK)[1]];
-    let kept: Vec<P2> = (0..lip.len()).filter(|k| k % 3 == 0 || *k == lip.len() - 1).map(|k| lip[k]).collect();
-    let stands: Vec<Vec<P2>> = [kept, n.inner.clone()].iter().map(|line| line.iter().map(|&[x, v]| place(x, v)).collect()).collect();
-    let screens = stands.iter().cloned().chain(stands.iter().map(|l| mirror(l))).map(|line| Screen { line, end: Box::new(|y| hull.nose_end(y, NoseZone::Brow)) }).collect();
-    let day = Daylight::new(n.out, place, |y| hull.nose_end(y, NoseZone::Face), screens);
-    let light = |x: f64, v: f64| day.lit(x, v);
-    solid.shaded(surf, &with_holes(&poly, &[frame(), hole.clone(), OVER.to_vec()]), -SUNK, col, mat::HULL, &light, FACE_CELL);
+    solid.laid(surf, &with_holes(&poly, &[frame(), hole.clone(), OVER.to_vec()]), -SUNK, col, mat::HULL, false, None);
     // (The edges of what is cut in it, and its foot, rubbed.)
     for cut in [&hole[..], OVER] {
-        solid.worn(surf, cut, -SUNK, col, Worn { light: Some(&light), hole: true, ..Worn::default() });
+        solid.worn(surf, cut, -SUNK, col, Worn { hole: true, ..Worn::default() });
     }
-    solid.worn(surf, &poly, -SUNK, col, Worn { light: Some(&light), keep: Some(&|i| i == 0 || i == poly.len() - 1), ..Worn::default() });
+    solid.worn(surf, &poly, -SUNK, col, Worn { keep: Some(&|i| i == 0 || i == poly.len() - 1), ..Worn::default() });
     windshield(solid, glass, surf, SUNK);
-    pockets(solid, &n, &light, slot_at);
+    pockets(solid, &n, slot_at);
     brow(solid, &n);
-    cheeks(solid, &n, &light);
+    cheeks(solid, &n);
 }
 
 /// The pockets, their walls but where the slot opens under the one; the slot, its floor sloping in, dark; the headlight on its back wall.
-fn pockets(solid: &Mesh, n: &Nose, light: Light, slot_at: usize) {
+fn pockets(solid: &Mesh, n: &Nose, slot_at: usize) {
     let (surf, col, up, out) = (&n.surf, colour(mat::HULL), n.up, n.out);
-    solid.shaded(surf, OVER, -SUNK - OVER_DEEP, mul(col, 0.97), mat::ROUGH, light, FACE_CELL);
-    for (i, &[x, v]) in OVER.iter().enumerate() {
-        let [x1, v1] = OVER[(i + 1) % OVER.len()];
-        solid.wall(surf, OVER, [-SUNK - OVER_DEEP, -SUNK], mul(col, 0.8 * light((x + x1) / 2.0, (v + v1) / 2.0)), mat::HULL, true, &|k| k == i);
-    }
-    solid.shaded(surf, POCKET, -SUNK - POCKET_DEEP, mul(col, 0.97), mat::ROUGH, light, FACE_CELL);
+    solid.laid(surf, OVER, -SUNK - OVER_DEEP, mul(col, 0.97), mat::ROUGH, false, None);
+    solid.wall(surf, OVER, [-SUNK - OVER_DEEP, -SUNK], mul(col, 0.8), mat::HULL, true, &every);
+    solid.laid(surf, POCKET, -SUNK - POCKET_DEEP, mul(col, 0.97), mat::ROUGH, false, None);
     solid.wall(surf, POCKET, [-SUNK - POCKET_DEEP, -SUNK], mul(col, 0.8), mat::HULL, true, &|i| i != slot_at);
     let p = |x: f64, v: f64, h: f64| surf.at(x, v, h);
     let (sx, s0, s1) = (SLOT.x, SLOT.from, SLOT.to);
@@ -175,13 +162,13 @@ fn brow(solid: &Mesh, n: &Nose) {
         }
         let Some(seam) = n.flank.iter().find(|c| c.s > BROW_SEAM - 1e-3) else { continue };
         let across = [0.006 - SHOULDER, shell_deep(seam.s) - 0.004].map(|d| n.flat([side * (seam.p[0] - seam.n[0] * d), seam.p[1] - seam.n[1] * d]));
-        solid.groove(along, &across, 0.012, FORWARD, None);
+        solid.groove(along, &across, 0.012, FORWARD);
     }
 }
 
 /// The cheeks: their front, cut where the sides' channel runs out at it; their inner side, its two panels green, its top; under their tip the
 /// slope back to the floor, and what is left of their inner side over that. The line round the face from each up and over.
-fn cheeks(solid: &Mesh, n: &Nose, light: Light) {
+fn cheeks(solid: &Mesh, n: &Nose) {
     let (along, col, hull) = (&n.along, colour(mat::HULL), n.hull);
     let port: Vec<P2> = n.edge(TIP, hull.cheek_to).iter().map(|p| n.flat(*p)).collect();
     let under = n.edge(0.0, TIP);
@@ -202,7 +189,6 @@ fn cheeks(solid: &Mesh, n: &Nose, light: Light) {
         slope.extend(under.iter().map(|&[x, y]| [side * x, y, z(y)]));
         slope.push(at(TIP, z(TIP)));
         solid.flat(&slope, unit([0.0, z(0.0) - z(TIP), TIP]), mul(col, 0.9), mat::HULL);
-        solid.groove(&n.surf, &sided(&line), 0.016, -SUNK, Some(light));
+        solid.groove(&n.surf, &sided(&line), 0.016, -SUNK);
     }
-    let _ = every;
 }

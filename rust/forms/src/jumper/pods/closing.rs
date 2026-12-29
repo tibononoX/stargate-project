@@ -5,7 +5,7 @@
 use super::THICK;
 use super::bay::mouth;
 use crate::jumper::hull::measures::Hull;
-use crate::jumper::hull::rear::{REAR_CELL, rear_day, rim_inside};
+use crate::jumper::hull::rear::rim_inside;
 use crate::jumper::laid::Worn;
 use crate::jumper::mesh::{Mesh, colour, cross, dot, mat, mul, sub, unit};
 use crate::jumper::ramp::{REAR_SUNK, rear_surface};
@@ -37,8 +37,6 @@ fn back(line: &[P2]) -> impl Iterator<Item = P2> + '_ {
 /// The block, shut: the panel's.
 pub fn closing(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     let (hull, surf, col) = (Hull::new(s), rear_surface(s), colour(mat::HULL));
-    let day = rear_day(&hull, flank);
-    let light = |x: f64, v: f64| day.lit(x, v);
     let (e, up) = (hull.e, unit([0.0, s.tall, -s.rear_run])[1]);
     // (What is set back lies so much higher, straight along the ship, and so far further in.)
     let (higher, sunk) = (-REAR_SUNK * e.rear_out[1], REAR_SUNK / -e.rear_out[2]);
@@ -60,11 +58,11 @@ pub fn closing(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     let raised: Vec<P2> = low.iter().map(|&[x, y]| [x, y + higher]).collect();
     // The rim's piece, its inner edge rubbed as the rim's; what is set back.
     let band: Vec<P2> = out.iter().copied().chain(back(&line)).collect();
-    mesh.shaded(&surf, &plain(&flat(&band, 0.0)), 0.0, col, mat::HULL, &light, REAR_CELL);
+    mesh.laid(&surf, &plain(&flat(&band, 0.0)), 0.0, col, mat::HULL, false, None);
     let rubbed = |i: usize| i >= out.len() && i + 1 < band.len();
-    mesh.worn(&surf, &flat(&band, 0.0), 0.0, col, Worn { light: Some(&light), keep: Some(&rubbed), ..Worn::default() });
+    mesh.worn(&surf, &flat(&band, 0.0), 0.0, col, Worn { keep: Some(&rubbed), ..Worn::default() });
     let set_back: Vec<P2> = edge.iter().copied().chain(back(&raised)).collect();
-    mesh.shaded(&surf, &plain(&flat(&set_back, higher)), -REAR_SUNK, mul(col, 0.97), mat::HULL, &light, REAR_CELL);
+    mesh.laid(&surf, &plain(&flat(&set_back, higher)), -REAR_SUNK, mul(col, 0.97), mat::HULL, false, None);
     // The step between them, cut level at its foot and its head; the dark line along its foot.
     let beside: Vec<P2> = step.iter().copied().chain([[edge[0][0], (foot + head) / 2.0]]).collect();
     mesh.wall(&surf, &flat(&beside, 0.0), [-REAR_SUNK, 0.0], mul(col, 0.8), mat::HULL, true, &|i| i + 1 < step.len());
@@ -75,7 +73,7 @@ pub fn closing(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     }
     // (Its square ends short of the seam: the line leans.)
     let dark = between(&rim, foot - higher + SEAM, head - higher - SEAM);
-    mesh.groove(&surf, &flat(&dark, 0.0), 0.03, -REAR_SUNK, Some(&light));
+    mesh.groove(&surf, &flat(&dark, 0.0), 0.03, -REAR_SUNK);
     // Its sides, in the seam; its fore end, dark.
     let deep = |y: f64| DEEP[0] + (DEEP[1] - DEEP[0]) * (y - foot) / (head - foot);
     let fore = |p: P2| place(p, deep(p[1]));
