@@ -14,7 +14,7 @@ What the use key (F) acts on, on foot: which of the things round him a press is 
 **Door**: `sim::used`: `Event`, `Entry` (`of`), `Outlined` (`same`), `Met`, `looked` (the nearest box a look comes to), `chosen` (the one a press is for). `Flown::to_use`, `use_says` (the hint's words), `outlined` (a beat of the line), `outline_laid`; `desk::using::Used` (`outlines`: the player's setting). `draw::outlined`: `Seen`, `Block`, `BLOCK`, `Line`; `Scene::outlined_put`, `outlined_has`, `outlined_told`.
 What others give it: `Boarding::to_use`, `lined` (`desk/src/boarding.rs` `Lined`); `sim::dhd_use::{part_on, outline_of, dhd_hint}`; `dhd_hand::Hand::on`; `Flown::lens`.
 
-Door sum: `00000000`
+Door sum: `4a1bc852`
 
 ## In and out
 
@@ -37,9 +37,10 @@ A thing to use more: its `Event`, its `Entry` where `Flown::to_use` gathers them
 
 - A press is for the nearest looked at, then for what is in reach: `a_press_is_for_the_nearest_looked_at_then_for_what_is_in_reach`, `a_look_meets_the_nearest_box_that_is_clear`.
 - The line goes before another's comes, and none is drawn with the setting off: `a_line_comes_round_what_is_looked_at_and_goes_before_another`; it is looked for about the thing alone: `a_line_is_looked_for_about_the_thing_alone`.
-- **No hand goes out to a thing** (the owner, 2026-12-29: "remove the hands animation to reach out to things completely"): built, and taken out.
 
 ## Why so
+
+**No hand goes out to a thing** (the owner, 2026-12-29: "remove the hands animation to reach out to things completely"): built, and taken out.
 
 By the depth and a box, not by the thing's own drawing: the ships, the gate and the DHD are each drawn their own way, and none of them has to know. A light on the thing itself was tried first: too much, and it drew the box's square on the floor.
 

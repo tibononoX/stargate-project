@@ -1,6 +1,6 @@
 //! The jumper as one walks to it and aboard it (today's `CameraTrial.tsx` with `jumperHere.ts`): its ramp and its door going where they were last sent, its lamps as who is near or in it asks,
 //! what one walks on in it, bumps into and looks at. Rules of its own: `sim::aboard`.
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
 use forms::jumper::bulkhead::{PASSAGE, THICK as WALL, aft_face};
 use forms::jumper::cabin::{bulkhead_at, floor};
@@ -38,8 +38,6 @@ const POSTS: [Post; 8] = [
     ([-0.75, 3.4], 2.6, 1.05),
     ([0.75, 3.4], 2.6, 1.05),
 ];
-/// What is outlined of its ramp, 1 cm more than it all round.
-static RAMP: LazyLock<(Vec<[f64; 2]>, [f64; 2])> = LazyLock::new(|| taken_up(0.01));
 /// A seat of its cockpit from its side: fore of its back's foot, over the floor, m. (Not what is behind its foot: the knees of the seat there.)
 const SEAT_SIDE: [[f64; 2]; 8] = [[-0.10, 0.07], [0.50, 0.07], [0.50, 0.74], [0.20, 0.74], [0.20, 1.20], [-0.24, 1.20], [-0.24, 0.80], [-0.10, 0.62]];
 const SURE_SAYS: &str = "Confirm: lower the ramp";
@@ -55,6 +53,8 @@ pub struct Cabin {
     door: (Way, f64),
     kept: LampsKept,
     lamps: LampsWay,
+    /// What its ramp takes up shut, a little more than it all round (`ramp::taken_up`): how it is outlined.
+    outline: Arc<(Vec<[f64; 2]>, [f64; 2])>,
     /// The ramp's turn and the door's way what one walks on was made for.
     at: [f64; 2],
 }
@@ -78,6 +78,7 @@ impl Cabin {
             door: (Way { at: 1.0, speed: 0.0 }, 1.0),
             kept: LampsKept::default(),
             lamps: LAMPS_DARK,
+            outline: Arc::new(taken_up(0.01)),
             at: [0.0, 1.0],
         }
     }
@@ -143,10 +144,10 @@ impl Inside for Cabin {
         looked_within(&self.solid, &self.now, &p, (eye, way, eye), reach)
     }
     /// (Its ramp by its own outline, however far down it is; its door by its doorway, which leans as its wall does; a cockpit's seat by its side, the dashboard's edge over its knees.)
-    fn lined(&self, part: ShipPart, spot: Spot) -> Lined {
+    fn lined(&self, part: ShipPart, spot: Spot) -> Lined<'_> {
         match part {
             ShipPart::Ramp => {
-                let (line, [from, to]) = &*RAMP;
+                let (line, [from, to]) = &*self.outline;
                 let all = |k: usize, by: fn(f64, f64) -> f64| line.iter().map(|p| p[k]).reduce(by).unwrap_or(0.0);
                 Lined::Ramp(Spot { lo: [all(0, f64::min), *from, all(1, f64::min)], hi: [all(0, f64::max), *to, all(1, f64::max)] }, line, self.at[0])
             }

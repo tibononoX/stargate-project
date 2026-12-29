@@ -104,7 +104,7 @@ impl Inside for Roomed {
         looked(&self.solid, &self.doors, &self.stands(&p), (eye, way), reach)
     }
     /// (Its hatch by its face, as far out as that is; its hold's door by its way through; their panels by themselves; a pilot's seat by its side, for its cockpit's wall is as near as its cushion.)
-    fn lined(&self, part: ShipPart, spot: Spot) -> Lined {
+    fn lined(&self, part: ShipPart, spot: Spot) -> Lined<'_> {
         match part {
             ShipPart::Ramp if !is_small(&spot) => Lined::Through((self.rooms.mouth)(self.doors.way_in())),
             ShipPart::Door if !is_small(&spot) => Lined::Through(self.craft.spec().openings[3]),

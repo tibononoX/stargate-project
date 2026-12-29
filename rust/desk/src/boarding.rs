@@ -39,19 +39,19 @@ impl Who {
 }
 /// What of a ship is outlined, in its own frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Lined {
+pub enum Lined<'a> {
     /// What of it lies in a box.
     Within(Spot),
     /// A seat: what lies in a box, and in an outline of it from its side (fore of a place, over it); from what height over that it narrows, and how much a metre.
-    Side(Spot, [f64; 2], &'static [[f64; 2]], [f64; 2]),
+    Side(Spot, [f64; 2], &'a [[f64; 2]], [f64; 2]),
     /// The jumper's ramp: a box as it is drawn shut (`ramp::on_rear`), its outline there; turned down so far, radians.
-    Ramp(Spot, &'static [[f64; 2]], f64),
+    Ramp(Spot, &'a [[f64; 2]], f64),
     /// A way through: its own outline, open or shut.
     Through([V3; 6]),
 }
-impl Lined {
+impl Lined<'_> {
     /// What stands in a box: not the floor it stands on; a small thing's a little wider than it, or its own face would lie on the box's.
-    fn within(Spot { mut lo, mut hi }: Spot) -> Lined {
+    fn within(Spot { mut lo, mut hi }: Spot) -> Self {
         let small = is_small(&Spot { lo, hi });
         for k in [0, 2].into_iter().filter(|_| small) {
             (lo[k], hi[k]) = (lo[k] - 0.012, hi[k] + 0.012);
@@ -90,7 +90,7 @@ pub trait Inside: Send {
     /// What of it one looks at, within `reach` m of one's eyes, and how far from them.
     fn looked(&self, looks: Looks, reach: f64) -> Option<Met<ShipPart>>;
     /// What of a part of it is outlined as it is looked at (`spot`, the box it is looked at in).
-    fn lined(&self, _part: ShipPart, spot: Spot) -> Lined {
+    fn lined(&self, _part: ShipPart, spot: Spot) -> Lined<'_> {
         Lined::within(spot)
     }
     /// Where a part of it is looked at, in its own frame; whether he stands where it would close on him.

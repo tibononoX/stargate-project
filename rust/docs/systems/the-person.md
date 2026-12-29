@@ -62,7 +62,7 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 
 **Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried, corners_at}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`, `made::{made, dressed, Looks, HIM, HER, Kind, KINDS}` (a person made of numbers); `sim::person`: `motion::{motion_of, Motion, Among}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::{JOGS, Turned, hips_of}`, `body::{walker_at, walker_again, walked, shifted, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`; `sim::kit` (`Kit` (`on`, `put`, `asked`), `Thing` (`worn`), `Carried`, `THINGS`): what he carries; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Shows` (not, whole, all but his head), `Scene::person_put`, `person_has`, `person_told`, `person_cast` (onto one of the suns' maps); `desk::personed`: `Reading` (another, read beside the frames: `new`, `there`), `Personed` (`new` (of a `Figure`), `who`, `eyes` (how high over the feet, standing), `takes_over` (put where another stood), `drive`, `walk`, `head` (on the chart), `own_head` (where he is reckoned, aboard the jumper: [play](play.md)), `footing`, `outline` (his limbs in the plane of a gate's water: [through the gate's water](through-the-water.md)), `left` (where a foot that has just left the ground had stood, its boot at its flattest as drawn: its print, [play](play.md)' `tracks`), `stood`, `sat`, `beat` (told which ship he is in: he is lit by it), `triangles`).
 
-Door sum: `862e7850`
+Door sum: `fb532caf`
 
 ## In and out
 

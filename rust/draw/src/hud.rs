@@ -9,6 +9,8 @@ pub const BLOCK: &str = "hud";
 pub const MARKS: &str = "hudMarks";
 pub const GLASS: &str = "hudGlass";
 pub const LETTERS: &str = "u_hudLetters";
+/// The block of what its pass lays first: the line round what one can use.
+pub(crate) use crate::outlined::BLOCK as OUTLINED;
 /// So many marks at the most; so many corners of the glass's outline.
 pub const MOST: usize = 8192;
 pub const CORNERS: usize = 128;

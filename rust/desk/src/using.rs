@@ -1,7 +1,6 @@
 //! What there is to use round one on foot, gathered each time it is asked: the ship at hand's part one looks at, the DHD (`sim::used`: the list, and which one a press is for). Its hint is
 //! told by `hinted.rs`; a thin line goes round it in the view (`draw::outlined`), if the player has it so; the press is acted on at once by who made the entry: the ship's in `aboarding.rs`,
 //! the DHD's in `dhd_hand.rs`.
-use base::sums::length;
 use draw::outlined::{Block, Seen};
 use draw::scene::Scene;
 use forms::dhd::place::{to_head, to_world};
@@ -47,6 +46,9 @@ fn dot(a: V3, b: V3) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
+fn length(v: V3) -> f64 {
+    dot(v, v).sqrt()
+}
 fn less(a: V3, b: V3) -> V3 {
     [0, 1, 2].map(|k| a[k] - b[k])
 }
