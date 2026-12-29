@@ -8,7 +8,8 @@ fn paint_ship(col: vec3f, n: vec3f, sheen: f32) -> vec3f {
   let nl: f32 = dot(n, fallsShip_().to);
   let c: vec3f = reflects(col);
   let open: vec3f = nookHue_(jumperNook_.x, c);
-  let star: f32 = mix(1.0, jumperNook_.x, NOOK_STAR_);
+  // (All of it, not half as on the Tel'tak: so its paint had it on every light, and it is what makes its brow and its recesses stand out.)
+  let star: f32 = jumperNook_.x;
   // (Under it the ground is as dark as little light gets there.)
   let under: vec3f = fallsShip_().ground * (0.5 - 0.5 * n.y) * (1.0 - jumperNook_.y);
   var lit: vec3f = c * ((open__ship(n) - under + wideShip_(n) + besideShip_(n)) * open + (fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n)) * star);

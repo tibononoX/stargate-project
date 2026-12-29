@@ -78,6 +78,8 @@ pub struct Room {
     world: Option<World>,
     ways: Ways,
     lid: [V3; 6],
+    /// How far the shade in its corners has come on it, 0 to 1 (`crate::nooks`): all of it, but for a ship seen before that was worked out.
+    pub nooked: f64,
 }
 impl Default for Room {
     fn default() -> Room {
@@ -88,7 +90,7 @@ impl Room {
     pub fn new() -> Room {
         let (rear, d) = (rear_surface(&SHAPE), door());
         let lid = [0, 1, 2, 3, 8, 9].map(|i| rear.at(d[i][0], d[i][1], -REAR_SUNK));
-        Room { table: Vec::new(), sun: None, world: None, ways: Ways::new(), lid }
+        Room { table: Vec::new(), sun: None, world: None, ways: Ways::new(), lid, nooked: 1.0 }
     }
     /// The list told by that name, emptied (made the first time).
     fn list(&mut self, name: &'static str) -> &mut Vec<f32> {
@@ -225,6 +227,7 @@ impl Room {
         self.f64s("u_groups", &[a, b, c, d, e, f, look.hood, 0.0]);
         self.f64s("u_dials", &look.dials.unwrap_or([1.0; 3]).map(dial_turn));
         self.f64s("u_stood", &[look.gear, look.low, look.pods, look.weapons]);
+        self.f64s("u_nooked", &[self.nooked]);
         self.f64s("u_door", &[look.door]);
         self.f64s("u_head", &[look.head]);
         self.f64s("u_drive", &[look.drive]);
