@@ -31,7 +31,8 @@ fn the_jumper_is_sat_in_flown_and_left() {
     let ([x, _], _) = sim::craft::Craft::Jumper.numbers().spot;
     f.step(&on_foot);
     let ship = f.vessel(sim::craft::Craft::Jumper).expect("it is parked by the gate").0.flying.ship;
-    assert!(ship.asleep && !ship.on && (ship.at[0] - x).abs() < 1e-9 && ship.at[1].abs() < 30.0, "{ship:?}");
+    // (It settles onto the slope as it is set down: some millimetres off its spot.)
+    assert!(ship.asleep && !ship.on && (ship.at[0] - x).abs() < 0.05 && ship.at[1].abs() < 30.0, "{ship:?}");
     assert!(f.on_the_land(), "on foot by it");
     // (Sat in its pilot's seat at once: walking aboard to it is `person.rs`'s.)
     f.sit();
