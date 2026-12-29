@@ -36,6 +36,7 @@ A thing to use more: its `Event`, its `Entry` where `Flown::to_use` gathers them
 ## What must hold
 
 - A press is for the nearest looked at, then for what is in reach: `a_press_is_for_the_nearest_looked_at_then_for_what_is_in_reach`, `a_look_meets_the_nearest_box_that_is_clear`.
+- A line goes round doors and seats alone: `doors_and_seats_alone_are_outlined`.
 - The line goes before another's comes, and none is drawn with the setting off: `a_line_comes_round_what_is_looked_at_and_goes_before_another`; it is looked for about the thing alone: `a_line_is_looked_for_about_the_thing_alone`.
 
 ## Why so

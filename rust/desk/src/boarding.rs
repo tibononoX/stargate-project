@@ -311,6 +311,19 @@ mod tests {
     use sim::aboard::groups::{GROUPS, Held};
     use sim::craft::ALL;
 
+    /// A line goes round every ship's doors and seats, and round nothing else: no panel that works a door, no hood, no ball (the owner, 2026-12-29).
+    #[test]
+    fn doors_and_seats_alone_are_outlined() {
+        let small = Spot { lo: [0.0; 3], hi: [0.2; 3] };
+        for craft in ALL {
+            let g = Boarding::from(craft);
+            let lined = |part| g.spot(part).is_some_and(|spot| g.lined(part, spot).is_some());
+            assert!(lined(ShipPart::Ramp) && lined(ShipPart::Door), "{craft:?}: its ways in");
+            assert!((0..craft.seats().len()).all(|k| lined(ShipPart::Place(k))), "{craft:?}: its seats");
+            assert!([ShipPart::Hood, ShipPart::Starter].iter().all(|p| g.lined(*p, small).is_none()), "{craft:?}: what starts it");
+            assert!(craft.rooms().is_none() || [ShipPart::Ramp, ShipPart::Door].iter().all(|p| g.lined(*p, small).is_none()), "{craft:?}: its doors' panels");
+        }
+    }
     /// A ship with rooms of its own is dark until it is powered, from its pilot's seat or by its engine started; its lamps come up with that and go out some seconds after it (the owner,
     /// 2026-12-28); its hood lets the green ball's light out.
     #[test]
