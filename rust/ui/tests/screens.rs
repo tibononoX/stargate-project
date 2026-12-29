@@ -505,3 +505,52 @@ fn an_address_set_puts_the_gate_on_the_compass() {
     assert_eq!([false, true, true, false].map(|set| far(&mut s, set)), [false, true, true, false], "there while the address is");
     assert_eq!([(false, false), (true, false), (false, true), (true, true)].map(|(picked, set)| ui::ground::on_compass(picked, set)), [false, true, true, true]);
 }
+
+/// One's own marks are on the planet's ball and its card at the star map, and each is told where it is there; P marks the place under the pointer, which is asked of the game as the
+/// ball has it: a mark put back there is where the pointer was. One pressed has its card, whose words change it.
+#[test]
+fn a_mark_is_made_and_seen_on_the_planet_s_ball() {
+    use sim::places::store::{Change, Mark, Marks};
+    use sim::places::{Key as Of, Place, Spot};
+    let world = Place::world("3000").expect("a world");
+    let mut here = Here {
+        map: Some(ui::Map { world: "World 3000".into(), seed: 3000, now: 1.765e12, chart: Some(ui::Chart { radius: 6100.0, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]), ..Default::default() }), ..Default::default() }),
+        places: ui::Places { marks: Some(Default::default()), land: 1, made: None },
+        ..Here::default()
+    };
+    let env = rules::environment::seeded_planet(3000);
+    here.map.as_mut().expect("it").on = Some(rules::bodies::system_bodies(&rules::system::star_system(&env, 3000), &env, 3000).gate().id.clone());
+    let mut s = Screens::new(Settings::default(), false);
+    s.tells();
+    s.show(Some(Shown::Map(ui::MapLevel::Planet)));
+    let mut t = 0.0;
+    let mut frame = |s: &mut Screens, here: &Here, p: [f32; 2], keys: &[&str], clicks: &[(usize, bool)]| {
+        t += 0.05;
+        let keys = keys.iter().flat_map(|k| [(Key::of(k), true), (Key::of(k), false)]).collect();
+        s.frame(&mut Input { size: [1920, 1080], time: t, pointer: Some(p), keys, clicks: clicks.to_vec(), ..Input::default() }, here).1.places
+    };
+    let at = [1010.0, 500.0];
+    for _ in 0..60 {
+        assert!(frame(&mut s, &here, at, &[], &[]).is_empty());
+    }
+    let asked = frame(&mut s, &here, at, &["KeyP"], &[]);
+    let [ui::Placing::At(place, body)] = &asked[..] else { panic!("{asked:?}") };
+    assert!(matches!(place.spot, Some(Spot::On { .. })) && (&place.system, &place.body) == (&world.system, &world.body), "{place}");
+    assert_eq!(body, "World 3000");
+    let mut marks = Marks::default();
+    marks.does(Change::Put(Mark::new(7, place.clone(), "Taiga 1").with("taiga", body, (1.0, 1))));
+    here.places.marks = Some(marks.into());
+    for _ in 0..3 {
+        frame(&mut s, &here, [5.0, 5.0], &[], &[]);
+    }
+    // (Its icon is as wide as high; its row on the card has its name too.)
+    let mark = |s: &Screens| s.told.as_ref().and_then(|told| told.controls.iter().filter(|c| c.name == "Taiga 1").filter_map(|c| c.at).find(|a| (a[2] - a[3]).abs() < 2.0));
+    let [x, y, w, h] = mark(&s).expect("on the ball");
+    assert!((x + w / 2.0 - at[0]).abs() < 2.0 && (y + h / 2.0 - at[1]).abs() < 2.0, "{x} {y} {w} {h}: under the pointer");
+    for clicks in [&[][..], &[(0, true)], &[(0, false)], &[], &[]] {
+        frame(&mut s, &here, at, &[], clicks);
+    }
+    let told = s.told.as_ref().expect("told").told(true);
+    assert!(told.contains("Take off") && told.contains("YOUR MARKS") && told.contains("taiga"), "its card, and the body's: {told}");
+    assert_eq!(here.places.marks.as_ref().map(|m| m.many(Of::Gate(3000))), Some(1));
+}
