@@ -46,6 +46,8 @@ pub struct Heard {
     beats: u32,
     /// Its world is being loaded: nothing is heard.
     waits: bool,
+    /// How many times one had come to where one went.
+    came: Option<u32>,
     /// No device plays it: mixed and kept here, to be written (a copy given orders); when it was last mixed, s.
     taped: Option<(Taped, f64)>,
 }
@@ -105,6 +107,7 @@ impl Heard {
             rises: false,
             beats: 0,
             waits: false,
+            came: None,
         }
     }
     /// The player's sound settings, heard from the next beat.
@@ -203,6 +206,11 @@ impl Heard {
         self.water_heard(f, ride.filter(|r| r.1).map(|r| r.0.riding().t));
         self.ride_heard(ride.map(|r| r.0));
         self.ship_heard(f, s);
+        // (Where one went, come to: a short tone.)
+        let came = Some(f.placed.going.came);
+        if self.came.replace(f.placed.going.came).is_some_and(|was| Some(was) != came) {
+            events::on_screen(&mut self.aloud.hearing, HitKind::Beep(880.0, 0.14), self.beats);
+        }
         self.body_heard(f, (underfoot, stands), drowned);
     }
     fn gate_heard(&mut self, f: &Flown, now: f64) {

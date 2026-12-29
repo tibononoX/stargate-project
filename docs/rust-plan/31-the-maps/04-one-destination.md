@@ -12,7 +12,7 @@ Part of [the maps made anew](../31-the-maps.md). Marks: **[C]** our code; **[D]*
 
 | Leg | Shown by | Stands today |
 |---|---|---|
-| **Walk** to a place | The compass at the top of the view: its bearing, how far, an arrow if it is higher or lower than oneself; its mark in the view once it is in sight | The compass, for the gate only |
+| **Walk** to a place | The compass at the top of the view: its bearing, how far, an arrow if it is higher or lower than oneself. No mark in the view: "use the compass" (the owner, 2026-12-29) | The compass, for the gate only |
 | **Dial** an address | On the DHD the next symbol to press lit, key after key, as today. **New**: within some 150 m of the gate [G] the address's glyphs glowing softly on its ring, the next one brighter; in the corner the address as glyphs, those done ticked | The next key lit [C: `forms/src/dhd/look.rs` `look_of`, `desk/src/dialled.rs` `lit`] |
 | **Through** the gate | Nothing: one sees it open | |
 | **Fly** to a place, a body | The ship's glass: brackets where it is, pointed at when out of sight, how far and how soon | There [C: `displays/go.rs` `aim`, `hud_places.rs` `target`] |
@@ -25,7 +25,7 @@ Where one is and how one travels, against where the destination is. "Corner" is 
 | One is | Destination | The way, and what tells each leg |
 |---|---|---|
 | On foot, by the gate | Another system, its address known | Dial (DHD and ring), through, then the next leg there |
-| On foot, far from the gate | Another system | Walk to the gate (compass: the gate, its bearing, "2.4 km"), then as above. The gate's mark shows in the view once in sight, at the view's edge the way it lies when not |
+| On foot, far from the gate | Another system | Walk to the gate (compass: the gate, its bearing, "2.4 km"), then as above. |
 | On foot | A spot of this world | Walk. Past some 20 km [G] the corner also names one's ship if one stands on this world |
 | On foot | Another body of this system | The corner: a ship's icon, and the way to one's own if it stands on this world; else nothing to follow, the card says "no way on foot" |
 | In a jumper | Another system | Fly to the gate (brackets), dial at its own DHD by hand (the owner, 2026-12-23: no display dials) with the address lit there, through; **after the trip the next leg takes the glass by itself** |

@@ -46,7 +46,7 @@ impl Files {
         match std::fs::read_to_string(&taken) {
             Ok(text) => Some((name, text)),
             Err(e) => {
-                self.answer(&name, &format!("nothing done: {e}\n"));
+                self.answer(&name, &format!("nothing done: {e}\n"), None);
                 None
             }
         }
@@ -62,8 +62,11 @@ impl Files {
         std::fs::rename(&one, one.with_extension("taken")).ok()?;
         Some(one.file_stem()?.to_string_lossy().into_owned())
     }
-    /// Its answer, there whole or not at all.
-    pub fn answer(&self, name: &str, text: &str) {
+    /// Its answer, there whole or not at all; `all`: what every order of it said, in `answer.txt`, there before it.
+    pub fn answer(&self, name: &str, text: &str, all: Option<&str>) {
+        if let Some(Err(e)) = all.map(|all| std::fs::write(self.folder.join("answer.txt"), all)) {
+            println!("answer.txt could not be written: {e}");
+        }
         let (to, beside) = (self.folder.join(format!("{name}.answer")), self.folder.join(format!("{name}.answer.new")));
         if let Err(e) = std::fs::write(&beside, text).and_then(|()| std::fs::rename(&beside, &to)) {
             println!("an answer could not be written: {}: {e}", to.display());
