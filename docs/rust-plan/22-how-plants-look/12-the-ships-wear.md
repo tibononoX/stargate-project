@@ -19,7 +19,7 @@ No plant climbs it. Its glass, its lamps, its nozzles and its inside stay clean,
 ## How it is painted otherwise than the gate
 
 `draw/shaders/ship_worn.wgsl`: a hull is wide and smooth, so its patches are fainter and drawn down its sides in streaks (as the gate's, a metre wide, they looked like a camouflage); its
-slopes let go of the snow sooner; its moss, with no plant to hold to, comes in patches, more on what faces the sky and low down. The windshield's frame takes it on its outside alone.
+slopes let go of the snow sooner; its moss, with no plant to hold to, comes in patches, more on what faces the sky and low down. The wind drives the dust on to its sides, most of it low. The windshield's frame takes it on its outside alone.
 
 ## How fast, in real minutes
 
@@ -35,9 +35,19 @@ From none to all, and from all to none where nothing hastens it: the constants o
 
 So nothing lasts over an hour away from what lays it.
 
+## What was seen
+
+- In the game: deserts 18 and 24, the jungle 3000, snow on 3015, 153 and 3374. A jumper of world 24 put beside world 3374's own (its line in `ships.txt`), sandy as it came, half under snow and
+  rime after three minutes, none of its sand left after an hour (`worn 3`, `worn 60`). The test flies one through the gate: `desk/tests/ships.rs`.
+- The Tel'tak shows less sand than the jumper: its slopes are steep and it mirrors the sky.
+- **What it costs**, alone, 2560 x 1440, the ships from close by, with their marks and without, twice: the Tel'tak 0.3 to 0.45 ms a frame, the jumper 0.2 and less.
+- Not seen: marks washed off by rain or in water, blown off in flight, a dust storm (their rules are tested: `ship_worn.rs`); the browser's version.
+
+For SW2: what a ship has been through is not kept yet; `fleet.rs` `Known` is the place for it, `ship_worn.wgsl` `wornShip_` for its paint.
+
 ## The steps
 
 | Step | What | Done when | How it stands |
 |---|---|---|---|
-| SW1 | The marks on both ships, by their place; each ship its own, kept; laid and gone in time; a pick in the Model Viewer, an order for a driven copy (`worn 20`: twenty minutes on) | looked at in sand, ice, a wood and a jungle; one flown from sand to ice seen beside that world's own; timed | Begun 2026-12-29 |
+| SW1 | The marks on both ships, by their place; each ship its own, kept; laid and gone in time; a pick in the Model Viewer, an order for a driven copy (`worn 20`: twenty minutes on) | looked at in sand, ice, a wood and a jungle; one flown from sand to ice seen beside that world's own; timed | Done 2026-12-29 |
 | SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | the owner says so | Not agreed yet |

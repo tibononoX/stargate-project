@@ -27,6 +27,8 @@ struct WearGrains_ {
   grain: f32,
   grit: f32,
   slope: vec3f,
+  // How much readier than a gate's stone it is for dust.
+  drifts: f32,
 }
 fn wearGrains_(at: vec3f, px: f32) -> WearGrains_ {
   let mean_: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
@@ -59,7 +61,7 @@ fn wearGrains_(at: vec3f, px: f32) -> WearGrains_ {
   let slope: vec3f = noiseBack_(noiseBack_(noiseBack_(noiseBack_(0.4 * bits.xyz + noiseBack_(0.35 * grain.xyz + noiseBack_(0.25 * grit.xyz))))));
   // (Each spread over its range, or a grain is hardly another tone than the next.)
   let told: vec3f = clamp(0.5 + 1.7 * (vec3f(bits.w, grain.w, grit.w) - 0.5), vec3f(0.0), vec3f(1.0));
-  return WearGrains_(lies, told.x, told.y, told.z, slope);
+  return WearGrains_(lies, told.x, told.y, told.z, slope, 0.0);
 }
 
 // `g`: that noise there; `up`: how far it faces the sky; `hollow`: how shut in it is; `over`: how high over its ground, m; `plant`: how much of its plant is there;
@@ -93,7 +95,7 @@ fn wearsBy_(l: Lies_, g: WearGrains_, c: vec3f, up: f32, hollow: f32, over: f32,
   // Dust, sand: a veil of it, never an edge: deep in what holds it, less on what faces the sky, thin on a wall, in drifts at every size, the wind and the hands
   // having kept some of it bare; what it lies on seen through it but where it is deep. Its own grain is faint: powder.
   if (l.dust.w > 0.0) {
-    let ready: f32 = 0.05 + 0.3 * faces + 0.5 * hollow + 0.14 * low * low;
+    let ready: f32 = 0.05 + g.drifts + 0.3 * faces + 0.5 * hollow + 0.14 * low * low;
     let deep: f32 = ready + g.lies - 0.86;
     let laid: f32 = l.dust.w * takes * (0.12 * smoothstep(-0.6, 0.0, deep) + 0.82 * smoothstep(-0.34, 0.62, deep));
     let grains: f32 = 0.96 + 0.16 * (g.bits - 0.5) + 0.2 * (g.grain - 0.5) + 0.26 * (g.grit - 0.5);

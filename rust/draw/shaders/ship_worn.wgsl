@@ -13,6 +13,8 @@ fn wearsShip_(px: f32) {
     // (Its hull is wide and smooth: patches a metre wide were a camouflage on it. Fainter, and drawn down its sides in streaks, as the rain runs there.)
     let runs: f32 = roundNoise_(vec3f(2.3 * at.x + 0.7 * at.z, 0.24 * at.y, 2.3 * at.z - 0.7 * at.x)).w - 0.5;
     shipGrains_.lies = 0.5 + 0.55 * (shipGrains_.lies - 0.5) + 0.5 * runs;
+    // (The wind drives the dust on to its sides, most of it low: without this its walls, which hold none, were clean in a desert.)
+    shipGrains_.drifts = 0.22 + 0.2 * (1.0 - smoothstep(0.3, 3.5, v_hull.y));
   }
 }
 // `n`: the way out of it, in the ship's frame; `hollow`: how shut in it is; `takes`: how much of it all it takes.
