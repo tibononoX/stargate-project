@@ -40,8 +40,8 @@ const POSTS: [Post; 8] = [
 ];
 /// What is outlined of its ramp, 1 cm more than it all round.
 static RAMP: LazyLock<(Vec<[f64; 2]>, [f64; 2])> = LazyLock::new(|| taken_up(0.01));
-/// A seat of its cockpit from its side: fore of its back's foot, over the floor, m.
-const SEAT_SIDE: [[f64; 2]; 6] = [[-0.24, 0.07], [0.50, 0.07], [0.50, 0.74], [0.20, 0.74], [0.20, 1.20], [-0.24, 1.20]];
+/// A seat of its cockpit from its side: fore of its back's foot, over the floor, m. (Not what is behind its foot: the knees of the seat there.)
+const SEAT_SIDE: [[f64; 2]; 8] = [[-0.10, 0.07], [0.50, 0.07], [0.50, 0.74], [0.20, 0.74], [0.20, 1.20], [-0.24, 1.20], [-0.24, 0.80], [-0.10, 0.62]];
 const SURE_SAYS: &str = "Confirm: lower the ramp";
 
 #[derive(Clone)]

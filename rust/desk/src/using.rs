@@ -47,6 +47,26 @@ fn dot(a: V3, b: V3) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
+fn less(a: V3, b: V3) -> V3 {
+    [0, 1, 2].map(|k| a[k] - b[k])
+}
+/// An outline as an eye sees it on the plane by its first two corners and its last (what of it leans off that, as the head of the Tel'tak's hatch does, put where it is seen on it): along
+/// it, out of it and up it; its corners there.
+fn flattened(ring: &[V3; 6], eye: V3) -> ([V3; 3], [[f64; 2]; 6]) {
+    let unit = |v: V3| v.map(|c| c / length(v));
+    let across = |a: V3, b: V3| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let x = unit(less(ring[1], ring[0]));
+    let out = unit(across(less(ring[5], ring[0]), x));
+    let z = across(x, out);
+    let flat = ring.map(|p| {
+        let (by, way) = (less(p, ring[0]), less(p, eye));
+        let far = dot(out, way);
+        let t = if far.abs() > 1e-6 { -dot(out, by) / far } else { 0.0 };
+        [x, z].map(|w| dot(w, [0, 1, 2].map(|k| by[k] + way[k] * t)))
+    });
+    ([x, out, z], flat)
+}
+
 impl Flown {
     /// What the use key is for now. None: not on foot, or nothing there.
     pub fn to_use(&self) -> Option<Entry> {
@@ -90,13 +110,9 @@ impl Flown {
                 let mut flat = [[0.0; 2]; 6];
                 let (axes, from) = match &lined {
                     Lined::Through(ring) => {
-                        let less = |a: V3, b: V3| [0, 1, 2].map(|k| a[k] - b[k]);
-                        let unit = |v: V3| v.map(|c| c / length(v));
-                        let (x, up) = (unit(less(ring[1], ring[0])), less(ring[2], ring[0]));
-                        let out = unit([up[1] * x[2] - up[2] * x[1], up[2] * x[0] - up[0] * x[2], up[0] * x[1] - up[1] * x[0]]);
-                        let z = [x[1] * out[2] - x[2] * out[1], x[2] * out[0] - x[0] * out[2], x[0] * out[1] - x[1] * out[0]];
-                        flat = ring.map(|p| [x, z].map(|w| dot(w, less(p, ring[0]))));
-                        ([x, out, z], ring[0])
+                        let axes;
+                        (axes, flat) = flattened(ring, into_ship(&parked, [lens.eye[0], lens.eye[1] - STANDS, lens.eye[2]], false));
+                        (axes, ring[0])
                     }
                     Lined::Side(_, [z, y], _) => ([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], [0.0, *y, *z]),
                     _ => ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3]),
@@ -114,7 +130,7 @@ impl Flown {
                 let ends = |of: &[[f64; 2]], k: usize| of.iter().fold([f64::INFINITY, f64::NEG_INFINITY], |[a, b], p| [a.min(p[k]), b.max(p[k])]);
                 let (up, line): ([f64; 2], &[[f64; 2]]) = match &lined {
                     Lined::Within(s) => return Some(told(&Seen { eye: seen(&place, &way), lo: s.lo, hi: s.hi, slope: 0.0, round: false, flat: false, line: &[] })),
-                    Lined::Side(s, _, line) => ([s.lo[0] - 0.03, s.hi[0] + 0.03], line),
+                    Lined::Side(s, _, line) => ([s.lo[0], s.hi[0]], line),
                     Lined::Ramp(s, line, _) => ([s.lo[1], s.hi[1]], line),
                     Lined::Through(_) => ([0.0; 2], &flat),
                 };

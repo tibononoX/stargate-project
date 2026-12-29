@@ -95,12 +95,15 @@ impl Inside for Roomed {
     fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<Met<ShipPart>> {
         looked(&self.solid, &self.doors, &self.stands(&p), (eye, way), reach)
     }
-    /// (Its hatch and its hold's door by their ways through, the hatch's as far out as its housing is; their panels by themselves.)
+    /// (Its hatch by its face, as far out as that is; its hold's door by its way through; their panels by themselves; a pilot's seat by its side, for its cockpit's wall is as near as its cushion.)
     fn lined(&self, part: ShipPart, spot: Spot) -> Lined {
-        let ways = &self.craft.spec().openings;
         match part {
-            ShipPart::Ramp if !is_small(&spot) => Lined::Through(ways[2].map(|[_, y, z]| [spot.lo[0] + 0.03, y, z])),
-            ShipPart::Door if !is_small(&spot) => Lined::Through(ways[3]),
+            ShipPart::Ramp if !is_small(&spot) => Lined::Through((self.rooms.mouth)(self.doors.way_in())),
+            ShipPart::Door if !is_small(&spot) => Lined::Through(self.craft.spec().openings[3]),
+            ShipPart::Place(k) if flies_from(self.craft, k) => {
+                let ([x0, y0, z0], [x1, ..]) = (spot.lo, spot.hi);
+                Lined::Side(Spot { lo: [x0 - 0.015, y0, z0], hi: [x1 + 0.015, spot.hi[1], spot.hi[2]] }, [z0 + 0.72, y0], self.rooms.seat)
+            }
             _ => Lined::within(spot),
         }
     }

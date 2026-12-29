@@ -131,6 +131,9 @@ pub struct Rooms {
     pub room: fn(f64) -> [f64; 2],
     pub sill: fn(f64) -> Floor,
     pub used: fn([f64; 2]) -> [[V3; 2]; 2],
+    /// How the first of them is outlined as it is looked at; and a pilot's seat, from its side: fore of the middle of that, over its floor.
+    pub mouth: fn([f64; 2]) -> [V3; 6],
+    pub seat: &'static [[f64; 2]],
     /// Where the panel by each of the two is looked at: the use key does to it what it does to them.
     pub panels: fn() -> [[V3; 2]; 2],
     pub seen: fn([f64; 2], &groups::Lit, &Gaze) -> Option<InCabin>,
