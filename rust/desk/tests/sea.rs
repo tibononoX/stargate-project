@@ -103,9 +103,9 @@ fn the_open_sea_gives_back_its_star_and_its_sky() {
 const BANK: [f64; 2] = [-11.74357, -113.87645];
 /// A shelf of world 3000's warm sea, its sand 2.5 m down: found the same way.
 const SHELF: [f64; 2] = [-9.92405, 87.06820];
-/// A warm river of world 3000's, 28 m wide, from some 20 m off its middle: found anew each time the land moves by `world/examples/rivers` (`3 3000 open`; tickets 122
+/// A warm river of world 3000's, 40 m wide, from some 26 m off its middle: found anew each time the land moves by `world/examples/rivers` (`3 3000 open`; tickets 122
 /// and 201: the tests by a river stood on dry savanna).
-const RIVER: [f64; 2] = [21.737_396, 15.994_215];
+const RIVER: [f64; 2] = [10.959_778, 16.059_769];
 /// Turned to the water: the way the deepest lies, some twenty metres off.
 fn to_the_water(flown: &mut Flown) {
     let r = flown.over.radius();
@@ -140,8 +140,8 @@ fn a_warm_river_is_no_ice_at_one_s_feet() {
 }
 
 /// A brook 5 m wide on open savanna, some 2.3 m a second down a slope of 22 m a km, which way it runs there, east and north: `world/examples/rivers` names such (`open`) (docs/rust-plan/24, RW4).
-const BROOK: [f64; 2] = [21.82822, 14.77615];
-const RUNS: [f64; 2] = [-0.71, 0.71];
+const BROOK: [f64; 2] = [12.29728, 12.55549];
+const RUNS: [f64; 2] = [-0.50, 0.87];
 
 /// What rides on a river's water goes down it (RW4; the owner, 2026-12-26: rivers that run): straight down over it, an eighth of a second apart, the later picture is most like the earlier one moved
 /// some way downstream, and it is partly white. Nothing on its bank moves.
