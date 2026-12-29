@@ -204,7 +204,8 @@ fn a_world_s_mushrooms_take_the_old_one_s_and_empty_cells_alone() {
         let rows = [WOODS, WOODS, GRASS, GRASS].map(|on| [[0.1, 0.05, on[0], on[1]], [0.3, f32::from(u8::from(on == WOODS)), 1.0, 0.0]]);
         (own.fungiMany_, own.fungiKinds_) = (4.0, core::array::from_fn(|k| V4::from(rows[k / 2][k % 2])));
         let w = [world, own];
-        let mut tiles = there.tiles(What::Small, 6, |q| Cover::Map(q).wooded() >= 1.0);
+        // (Woods enough: a ring is there but once in many of their tiles, and what stands on it is counted against them.)
+        let mut tiles = there.tiles(What::Small, 16, |q| Cover::Map(q).wooded() >= 1.0);
         tiles.extend(there.tiles(What::Small, 6, |q| q == QuickBiome::Meadows));
         for t in tiles {
             let k = format!("{t:?}");
