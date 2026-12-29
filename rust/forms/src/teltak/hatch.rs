@@ -113,6 +113,10 @@ fn rake(deep: f64, by: f64) -> [V3; 6] {
     }
     behind(ring, deep)
 }
+/// Its face's own outline, that so far out: its foot and its shoulder fore, its top, then aft the other way about.
+pub(super) fn face(out: f64) -> [V3; 6] {
+    behind(six(FACE), OUT - out)
+}
 fn behind(ring: [P2; 6], deep: f64) -> [V3; 6] {
     ring.map(|q| at(out_at(q[1]) - deep, q))
 }

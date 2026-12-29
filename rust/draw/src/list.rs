@@ -130,9 +130,9 @@ pub const FRAME: &[Pass] = &[
     // (None while the sun is not near the view.)
     drawn("rays", &["rays"], &[Res::Smoothed, Res::Depth], &[(Res::Shafts, true)], None),
     drawn("tone", &["tone"], &[Res::Smoothed, Res::Shafts, Res::Depth], &[(Res::View, true)], None),
-    // (What its HUD lays on the land itself, by the depth it was drawn with. What is seen of the jumper's speed: the air its nose heats, the grains it goes by in space. Then its HUD on its glass, at the glass's depth: what the
+    // (What its HUD lays on the land itself, by the depth it was drawn with; the line round what the use key would act on. What is seen of the jumper's speed: the air its nose heats, the grains it goes by in space. Then its HUD on its glass, at the glass's depth: what the
     // cockpit has nearer hides it; a display's pane asks how much land is behind it, a name on the land how bright.)
-    drawn("hud", &["onland", "sped", "hud"], &[Res::Depth, Res::Smoothed], &[(Res::View, false)], Some((Res::Depth, Deep::Read))),
+    drawn("hud", &["onland", "outlined", "sped", "hud"], &[Res::Depth, Res::Smoothed], &[(Res::View, false)], Some((Res::Depth, Deep::Read))),
     drawn("keep", &["keep"], &[Res::Smoothed], &[(Res::History, true)], None),
     Pass { when: When::Shown, ..drawn("show", &["show"], &[Res::View], &[(Res::Screen, true)], None) },
 ];

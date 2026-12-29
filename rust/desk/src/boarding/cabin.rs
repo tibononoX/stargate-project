@@ -2,9 +2,11 @@
 //! what one walks on in it, bumps into and looks at. Rules of its own: `sim::aboard`.
 use std::sync::Arc;
 
-use forms::jumper::cabin::bulkhead_at;
+use forms::jumper::bulkhead::{PASSAGE, THICK as WALL, aft_face};
+use forms::jumper::cabin::{bulkhead_at, floor};
+use forms::jumper::cockpit::seats;
 use forms::jumper::hull::make_jumper;
-use forms::jumper::ramp::{EASE, SECONDS, hinge, ramp_down, ramp_end};
+use forms::jumper::ramp::{EASE, SECONDS, hinge, ramp_down, ramp_end, taken_up};
 use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{Floor, ShipSolid, solid_now, solid_of};
@@ -17,9 +19,10 @@ use sim::aboard::{PARKED_LOOK, Spot, blocks_near_in, down, floor_at, floors_near
 use sim::craft::Craft;
 use sim::foot::Solid;
 use sim::ship::{Body, STANDS, V3, Way, way_on};
+use sim::used::Met;
 
 use super::roomed::nearer;
-use super::{Inside, Looks, Post, Who, parked_of};
+use super::{Inside, Lined, Looks, Post, Who, parked_of};
 
 /// So far round him what of it he may meet is gathered, m (today's).
 const NEAR: f64 = 2.0;
@@ -36,6 +39,8 @@ const POSTS: [Post; 8] = [
     ([-0.75, 3.4], 2.6, 1.05),
     ([0.75, 3.4], 2.6, 1.05),
 ];
+/// A seat of its cockpit from its side: fore of its back's foot, over the floor, m. (Not what is behind its foot: the knees of the seat there.)
+const SEAT_SIDE: [[f64; 2]; 8] = [[-0.10, 0.07], [0.50, 0.07], [0.50, 0.74], [0.20, 0.74], [0.20, 1.20], [-0.24, 1.20], [-0.24, 0.80], [-0.10, 0.62]];
 /// How high over the ground its shade under it is felt from below, m (`Look::low`).
 const REACH: f64 = 2.5;
 const SURE_SAYS: &str = "Confirm: lower the ramp";
@@ -51,6 +56,8 @@ pub struct Cabin {
     door: (Way, f64),
     kept: LampsKept,
     lamps: LampsWay,
+    /// What its ramp takes up shut, a little more than it all round (`ramp::taken_up`): how it is outlined.
+    outline: Arc<(Vec<[f64; 2]>, [f64; 2])>,
     /// The ramp's turn and the door's way what one walks on was made for.
     at: [f64; 2],
     /// How near the ground it is (`Look::low`).
@@ -76,6 +83,7 @@ impl Cabin {
             door: (Way { at: 1.0, speed: 0.0 }, 1.0),
             kept: LampsKept::default(),
             lamps: LAMPS_DARK,
+            outline: Arc::new(taken_up(0.01)),
             at: [0.0, 1.0],
             low: 1.0,
         }
@@ -142,8 +150,26 @@ impl Inside for Cabin {
         let l = self.kept.lamps;
         (self.ramp.0, [l.aft, l.cockpit, l.sides, l.dash])
     }
-    fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<(ShipPart, f64)> {
+    fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<Met<ShipPart>> {
         looked_within(&self.solid, &self.now, &p, (eye, way, eye), reach)
+    }
+    /// (Its ramp by its own outline, however far down it is; its door by its doorway, which leans as its wall does; a cockpit's seat by its side, the dashboard's edge over its knees.)
+    fn lined(&self, part: ShipPart, spot: Spot) -> Option<Lined<'_>> {
+        Some(match part {
+            ShipPart::Ramp => {
+                let (line, [from, to]) = &*self.outline;
+                let all = |k: usize, by: fn(f64, f64) -> f64| line.iter().map(|p| p[k]).reduce(by).unwrap_or(0.0);
+                Lined::Ramp(Spot { lo: [all(0, f64::min), *from, all(1, f64::min)], hi: [all(0, f64::max), *to, all(1, f64::max)] }, line, self.at[0])
+            }
+            ShipPart::Door => {
+                let corner = |x: f64, h: f64| [x * PASSAGE.half, floor() + h, aft_face(bulkhead_at(), h) + 0.5 * WALL];
+                let [head, foot] = [PASSAGE.high, 0.0];
+                Lined::Through([corner(-1.0, foot), corner(1.0, foot), corner(1.0, head), corner(-1.0, head), corner(-1.0, head), corner(-1.0, head)])
+            }
+            ShipPart::Place(k) if k < seats().len() => Lined::Side(spot, [spot.lo[2] + 0.12, spot.lo[1]], &SEAT_SIDE, [0.0; 2]),
+            ShipPart::Place(_) => Lined::within(spot),
+            ShipPart::Hood | ShipPart::Starter => return None,
+        })
     }
     fn spot(&self, part: ShipPart) -> Option<Spot> {
         used_by(&self.solid).find(|u| u.0 == part).map(|u| u.1)

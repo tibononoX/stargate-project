@@ -158,6 +158,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | glowUp | 17 | bound, glowing, pass/{glowUp, window} |
 | keep | 9 | pass/{keep, window} |
 | onland | 228 | bound, onland, pass/{onland, window} |
+| outlined | 102 | bound, outlined, pass/{outlined, window} |
 | sped | 77 | pass/{sped, sped_corners}, sped |
 | hud | 432 | bound, hud, pass/{hud, hud_corners} |
 | hologround | 234 | holo, holo_land, pass/{holo_ground, holo_ground_corners} |
