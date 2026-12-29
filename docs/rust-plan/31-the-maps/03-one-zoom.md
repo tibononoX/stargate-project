@@ -17,6 +17,7 @@ Part of [the maps made anew](../31-the-maps.md). Marks: **[C]** our code; **[D]*
 | **Ground** | 6 km down to 150 m, where one is | The game's own view from above, as today | Layers, at first |
 
 - **Region fills today's gap** between 6 km and a whole ball, on any world that has a map, visited or not. It is the Planet Viewer's "nearer" picture [C: `ascended/src/planet/near.rs`: at most 96 of the land's tiles for a view, some 25 ms each beside the frame, 160 kept], laid on the ball, with the game's rule.
+- **How soon**: 96 tiles of 25 ms are 2.4 s of work [sum]. The level one coarser, a quarter of the tiles, is shown within 0.3 s; the finest is whole within 1 s on four of the pool's threads, within 2.5 s on one. It takes the threads the pool gives it and no more: the frame's own, and the one left to the rest of the computer (the owner's rule), are not touched.
 - **Ground exists only where one stands**: it is the game drawing. Elsewhere the wheel stops at Region's finest, and the corner says why with one icon.
 - **"Unfolded"**: the World stop's ball laid flat, twice as wide as high, to see a whole world at once. A switch of two, beside the layers.
 
@@ -38,7 +39,7 @@ Part of [the maps made anew](../31-the-maps.md). Marks: **[C]** our code; **[D]*
 - **A click** picks, and its card comes. **A second click, or Enter**: the view flies there, through as many stops as it takes, in one movement of at most 2.5 s [G].
 - **Esc**: one stop up; at the stop one opened on, the map shuts.
 - **Home**: back to oneself, at the stop that fits where one is.
-- **The trail**, at the top left: `Galaxy › Sector 7 › P3X-774 › its third planet › 12.3° N 45.6° E`. Each word goes back to that stop; a word clicked again drops down its sisters (the systems near, the bodies of a system: today's "Bodies" list). **The trail is also how a place is written** ([part 5](05-marks.md)).
+- **The trail**, at the top left: `Galaxy › Sector 7 › P3X-774 › its third planet › 12.34° N 45.67° E`. Each word goes back to that stop; a word clicked again drops down its sisters (the systems near, the bodies of a system: today's "Bodies" list). **The trail is also how a place is written** ([part 5](05-marks.md)), which is kept far finer than the trail shows it.
 - **It opens** on the stop that fits, as today (the owner, 2026-12-25): on foot the ground, flying the world, in space the system. And from a ship's "where to go", on what is in hand there.
 
 ## Search, at every stop

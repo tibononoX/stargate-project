@@ -16,43 +16,44 @@ Researched on 2026-12-29 from the code, our pages and other games' maps; nothing
 | [6. Layers on a world](31-the-maps/06-layers.md) | What our worlds compute; eleven layers and when each is listed; their look and keys; what is taken from the Planet Viewer; their cost |
 | [7. What is known; more ideas](31-the-maps/07-known-and-ideas.md) | How a world is learned in five steps; what a planet fully scanned from space tells; the door to build now; fourteen ideas by worth and cost |
 | [8. The parts](31-the-maps/08-the-parts.md) | Nine parts and their doors; what one writes to add to each; what must hold; goals of cost; /legal; who builds what |
-| [9. The steps](31-the-maps/09-the-steps.md) | MP0 to MP15: files, checks, hours, what each waits on, which session |
+| [9. The steps](31-the-maps/09-the-steps.md) | MPG, MP0 to MP15: files, checks, hours, what each waits on, which session |
 | [10. Choices and sources](31-the-maps/10-choices-and-sources.md) | The owner's six choices; what could not be settled; sources, and the pages that refused |
 
 ## In short
 
 - **The look is kept; what changes is how the maps hang together.** Today: four tabs over three cameras, and five places where the player's places are kept, none knowing another.
 - **One wheel, five stops**: galaxy, star system, world, region, ground. The wheel goes towards what is under the pointer and back the way it came; a trail at the top says where one is and goes back to any stop. A new stop, the region, fills the gap between 6 km and a whole world, on any world.
-- **One destination, at any depth**: a system, a body, a spot. The game works out the legs from how one travels: walk, dial, through, fly, jump. By the gate, the next symbol to press is brighter and the address glows on the ring; far from it, the compass gives its bearing and a mark shows at its place; in a jumper the glass takes over; as one comes out of the gate the next leg is already there. Never a path laid on the land.
+- **One destination, at any depth**: a system, a body, a spot kept to a centimetre, a place in space beside a body. The game works out the legs from how one travels: walk, dial, through, fly, jump. By the gate the DHD lights the next symbol to press, as it does today, and the address now glows on the ring too; far from it, the compass gives its bearing and a mark shows at its place; in a jumper the glass takes over; as one comes out of the gate the next leg is already there. Never a path laid on the land.
 - **The marks made in a ship are the player's own already** (one file, kept between starts), but seen only from a ship's seat: they become one store, named, with icons, made anywhere and seen at every stop, gathered into counts as one wheels out. Bookmarked systems join it. No mark is ever dropped silently (today the thirty-third on a world drops the oldest).
-- **Layers on a world**: eleven, from the map the land is really made from: relief, covers, warmth, rain, water, plates and fire, weather now, life, level ground, day and seasons. Each with a key in figures; listed only where it shows something. The owner's editor already paints most: its painter moves where the game can read it.
+- **Layers on a world**: eleven, from the map the land is really made from: relief, geology (its crust, its age, how its ground was laid), covers, warmth, rain, water, weather now, life, rugged or gentle, day and seasons. Each with a key in figures; listed only where it shows something. The owner's editor already paints most: its painter moves where the game can read it.
 - **A planet fully scanned from space** can tell all of that, its sights, where its gate stands, what would harm one there. One door is built now, "what is known of this body", answering "everything" today: scanning later only sets what it answers.
 - **The menus**: one list, one card, one corner at every stop, in place of each level's own; search over everything; the whole map by a controller, which today only opens it.
 - **Modular**: nine parts with doors; a layer, an icon, a way of travelling, a depth of place is a line or a file.
-- **Play first**: MP1 to MP4, the store, the destination, the gate and marks on foot, need no new look and are what the owner's example asks.
+- **Play first**: MPG, an hour or two, puts the gate on the compass as soon as an address is set: the owner's own example, far from the gate. Then MP1 to MP4, the store, the destination, the gate and marks on foot, need no new look and are what the owner's example asks.
 
 ## The steps
 
 | | Step | Hours | Waits on |
 |---|---|---|---|
+| MPG | **The gate on the compass, by itself** | 1 to 2 | Nothing |
 | MP0 | **Looked at and measured** | 4 to 6 | Nothing |
 | MP1 | **One store of places** | 10 to 14 | MP0 |
 | MP2 | **One destination, everywhere** | 12 to 18 | MP1 |
-| MP3 | **By the gate** | 6 to 10 | MP2 |
+| MP3 | **By the gate** | 4 to 8 | MP2 |
 | MP4 | **Marks on foot** | 6 to 10 | MP1 |
 | MP5 | **One wheel** | 14 to 22 | MP0 |
 | MP6 | **The menus put right** | 10 to 16 | MP5 |
 | MP7 | **By a controller** | 6 to 10 | MP6 |
-| MP8 | **Layers on a world** | 14 to 20 | MP0 |
+| MP8 | **Layers on a world**, geology among them | 18 to 26 | MP0 |
 | MP9 | **The region** | 12 to 18 | MP5, MP8 |
-| MP10 | **More layers** | 8 to 12 | MP8 |
+| MP10 | **More layers** | 6 to 10 | MP8 |
 | MP11 | **Sights, other worlds, small helps** | 10 to 14 | MP1, MP5 |
 | MP12 | **The door of knowing** | 6 to 8 | MP8, MP11 |
 | MP13 | **For ships too big for the gate** | 4 to 8 | MP2; the jump's own plan |
 | MP14 | **With others** | 6 to 10 | MP1; plan 23 |
 | MP15 | **Looks** | 8 to 12 | The others |
 
-136 to 208 hours; 126 to 190 without the two that wait on other plans. In full: [part 9](31-the-maps/09-the-steps.md).
+137 to 212 hours; 127 to 194 without the two that wait on other plans. In full: [part 9](31-the-maps/09-the-steps.md).
 
 ## The owner's choices
 

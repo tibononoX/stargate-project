@@ -11,7 +11,7 @@ Thinking ahead of scanning and exploring, which are not built: five steps of kno
 | 0 | Nothing yet | A point of light where its system is |
 | 1 | **From afar**: being in its system, or a telescope | That it is there; its orbit, its year, its size and kind, its moons; its colour as a dot |
 | 2 | **From orbit**, or a pass within some 10 of its radii [G] | Its face as seen, clouds and all; its day, its mass and pull; its air and the warmth at its top; where it is day |
-| 3 | **A scan from space** | Its layers, each by what reads it: relief, warmth, water, covers and life, plates and fire; its sights, listed; where its gate stands; what would harm one there; level ground |
+| 3 | **A scan from space** | Its layers, each by what reads it: relief, geology, warmth, water, covers and life; its sights, listed; where its gate stands; what would harm one there; level ground |
 | 4 | **On foot** | What a scan cannot read: its plants and stones by name ([the backlog](../../backlog/03-the-3d-game.md), "Scanning what lives"), what lies under its woods, its caves, the small |
 
 ## A planet fully scanned from space tells
@@ -20,7 +20,7 @@ The owner's question. All of this is computed already ([part 6](06-layers.md)); 
 
 - **Its card, whole**: size, mass, pull, day, year, air, warmth, moons, rings, people [C: `system.rs` `figures`].
 - **Its eleven layers**, at the map's own cells: some 120 km a cell whole, down to 0.5 km near (world 3000 [D, sum]).
-- **Its sights**: the greatest few of each of sixteen kinds, with their size: "volcano, burning, 4,810 m" [C: `tiles/sights.rs`].
+- **Its sights**: the greatest few of each of fifteen kinds, with their size: "volcano, burning, 4,810 m" [C: `tiles/sights.rs`].
 - **Where its gate stands**, if it has one.
 - **Its weather now**, and its seasons by the clock.
 - **What would harm a person**, and where one may set down.

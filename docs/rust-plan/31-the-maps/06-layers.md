@@ -15,17 +15,21 @@ A planet's map [C: `world/src/map/mod.rs` `GlobeMap`; D: `rust/docs/systems/a-pl
 | Height over the sea, m; how mountainous | Yes | `cells` |
 | The year's warmth, °C; its warmest moment; its rain, m a year; the rain's season; its driest moment | Yes | `cells`, `climate` |
 | Standing water's depth, its salt, its flow, whether it reaches no sea | Yes | `water`, `wet` |
-| Plates, where they meet, continents, shelves | By the Planet Viewer's steps, worked out again | `MapPlan`, `Stages` |
+| Its plates; how far a plate's edge is, km; how much of its crust is a continent's; its ocean floor's age, Myr | Yes | `map/land.rs` `Crust` (`rounds`, `edges`, `crust`, `ages`) |
+| Its ground's age, Gyr: its sea's floor, its plains, its old highlands | Yes, from how high a place stands | `map/craters.rs` `CraterWorld::ground_age` |
+| By which ways its stones came to lie: in place, by wind, by frost, by ice, by rivers and shores, as lava, thrown by craters, fallen | **By cover**, so by cell | `numbers/grounds.rs` `grounds_of` (`Laid`) |
+| Its bedrock (granite, basalt, sandstone, limestone, slate or quartz) and what else its crust can make; how its crust moves (plates, one lid, a lid flooded now and then, lava everywhere, ice, dead); whether its air reddens rock | **For the whole world only** | `rules::environment::rock_of`, `rules::geology` `Regime`, `grounds_of` |
+| Its shelves, where its plates meet | By the Planet Viewer's steps, worked out again | `MapPlan`, `Stages` |
 | Volcanoes (1,043 great ones on world 3000), live fires (2,082), craters (47) | Lists | `fires`, `craters` |
 | Valleys, rivers' shapes, the last ice age | Yes | `Valleys`, `Shapes`, `history` |
 | What covers the land: ice, forest, grass, desert, moor... | Yes | `numbers/covers.rs` |
 | How much its woods hide the ground | From afar's pages | the Planet Viewer's step "its woods' cover" |
 | What glows by night | Per world | `numbers/glows.rs` |
 | The weather now: clouds, rain, wind | On the card, whole and finer round the eye | [the weather's map](../../../rust/docs/systems/the-weathers-map.md) |
-| Its sights: sixteen kinds, the greatest few of each | A list | `world/src/tiles/sights.rs` |
+| Its sights: fifteen kinds, the greatest few of each | A list | `world/src/tiles/sights.rs` |
 | What would harm a person there | Per world | `SurvivalProblem`, read by `map/place.rs` |
 
-Not found per place, so no layer: the kind of rock. To be looked for when MP8 begins.
+**The kind of rock is one for a whole world**, not by place: the geology layer names it at the head of its key, and shows by place what the game does know there: its crust, its age, and how its ground was laid.
 
 ## The layers worth having
 
@@ -37,10 +41,10 @@ Not found per place, so no layer: the kind of rock. To be looked for when MP8 be
 | **Warmth** | Where one freezes or burns, by the year or at its warmest moment | Cold blue through grey to amber, °C | It has air, or its warmth varies by 5 °C |
 | **Rain** | Wet and dry lands; when it rains | Dark to cyan, m a year | It rains |
 | **Water** | Rivers by how much they carry, lakes fresh, salt or frozen, basins with no way to the sea, ice | Lines wider with flow; the lakes' three tones | It has water or ice |
-| **Plates and fire** | Where the ground breaks: borders pushing, parting, sliding; volcanoes asleep or burning; chains of hot spots; craters young and old | Icons, as the editor's rings | Plates, or a volcano, or a crater |
+| **Geology** | What the ground is made of, how it came there, how old it is. Three faces, by a dropdown. **Its crust**: continents and ocean floor, the floor's age, the plates' borders pushing, parting or sliding, how far the nearest is. **Its age**: from young lava and sea floor to old cratered highlands, its craters young and old. **How it was laid**: rock in place, sand the wind brought, stone the frost split, blocks the ice carried, gravel of rivers and shores, lava, what craters threw. Over all three: volcanoes asleep or burning, chains of hot spots | The world's bedrock and what else its crust makes, at the key's head; ages in Myr and Gyr; icons as the editor's rings | Always: a dead moon still has an age and craters. A face only where it varies: no plates' borders on a world of one lid |
 | **Weather now** | Cloud, rain, storms, wind, at this hour | Wind as short straight streaks | It has air |
 | **Life** | Where plants grow and how thick; what glows by night | One tone, by how much of the ground the woods hide | It has life |
-| **Level ground** | Where a ship may land or a camp stand | Two tones: under 5 degrees [G], the rest | Always |
+| **Rugged or gentle** (World); **level ground** (Region's finest only) | From afar, which lands are rough. A slope read from cells of 120 km tells nobody where to land: level ground is offered only where the land is read at 0.5 km, and says that a square of 500 m is level on the whole. Not a field of boulders nor a gully of 30 m: the ship's own look under its feet tells that [C: `displays/clear.rs`] | Two tones | Always |
 | **Day and seasons** | Where it is day now; ice and snow by the season, with the map's clock | The clock itself | It turns |
 
 - **Sights are no layer**: they are places, shown or not by kind, with one's marks ([part 5](05-marks.md)).
@@ -68,4 +72,4 @@ It holds what a layer needs [C: `ascended/src/planet/`]: `coloured` and `Key` (a
 | Made | A picture of the whole world, beside the frame, once asked | Tens of ms [G]; never in a frame |
 | On the card | 1024 by 512, or a cube of 256 a face: some 2 MB; three kept: 6 MB | [sum] |
 | Drawn | One more read a pixel of the ball | Next to nothing [M] |
-| Finer (Region) | The land's tiles for the view: 96 at most, some 25 ms each beside the frame, 160 kept [D] | The coarser shown meanwhile |
+| Finer (Region) | The land's tiles for the view: 96 at most, some 25 ms each beside the frame, 160 kept [D]: 2.4 s of work [sum] | The coarser within 0.3 s; the finest within 1 s on four of the pool's threads, 2.5 s on one ([part 3](03-one-zoom.md)) |

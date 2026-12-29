@@ -14,11 +14,14 @@ The same form for a mark, for the destination, for the trail at the map's top, a
 |---|---|---|
 | Galaxy | Nothing: there is one | |
 | Sector | Not written: worked out from the system's place, 1 of 24 | `rules/src/galaxy/region.rs` |
-| **System** | Its gate's seed | The address book's number, as today |
+| **System** | Its gate's seed. **Or**, for a star with no gate: the star as the galaxy makes it again, by its kind (one of nine), its cube's three numbers and its number in that cube; with its place in light years beside, so that the nearest star is taken should the galaxy's rule change | The address book's number, as today; `rules/src/galaxy/stars.rs` `of_a_cube`, `Own::of`. Nothing uses the second way until ships jump: it is in the form from the first day |
 | **Body** | The world's name as `--world` writes it: `3000`, `3000,2`, a moon | `desk/src/resume.rs` `named`, as `marks.txt` does today |
-| **Spot** | The way out from the body's middle, as its latitude and longitude on its own map; and, for a mark made in the air or in orbit, how high over the ground | Today a place in metres from the middle [C: `go.rs` `Mark`] |
+| **Spot** | Its latitude and longitude on the body's own map, **kept to a ten-millionth of a degree: 1 cm on a world the Earth's size** [sum]; and, for a mark made in the air, how high over the ground, m | Today a place in metres from the middle [C: `go.rs` `Mark`]: as fine |
+| **In space** | Against the body whose pull holds it, a planet, a moon, or the star between worlds: the way from its middle against the stars, and how far. It keeps its place beside that body as the body goes round | The map names that body today: "in the pull of" [C: `Map::on`] |
 
 A place may stop at any depth: a system bookmarked, a moon, a spot. **The height of the ground is never written**: it is read where the mark is put, so a mark always sits on the land as it is now.
+
+**Said as finely as it is used.** To a friend, five decimals, which is a metre: `3000 12.34567N 5.67890E`. In the trail, two decimals at the World stop (a km), four at the Region and on the Ground (11 m). **An orbit is not a place**: a ship's own path is its HUD's; what one marks in space is a spot beside a body.
 
 ## A mark
 
@@ -27,7 +30,7 @@ A place may stop at any depth: a system bookmarked, a moon, a spot. **The height
 | **Its place** | As above |
 | **Its name** | The player's, 24 letters at the most; at first what is there and a number, "Lake 3" (today: a number and a word) |
 | **Its icon** | One of twelve of ours: a plain pin, water, a height, a wood, a ruin, a danger, a ship, a camp, a view, a find, a question, a star (the book's) |
-| **Shown in the view** | Yes or no; no at first. The destination always is ([part 4](04-one-destination.md)) |
+| **Shown in the view, on foot** | Yes or no; no at first. The destination always is ([part 4](04-one-destination.md)). **In a ship nothing changes**: its glass shows one's marks near it as today [C: `go.rs` `near`], whatever this switch says |
 | **What was there** | One word of the land, as today [C: `Mark::fact`] |
 | **Made** | The real day, and the version of the land's rules it was made under |
 
@@ -36,7 +39,7 @@ Told by its icon and its name, never by a colour alone.
 ## Made where
 
 - **In the map**, at any stop: the mark key on what is picked or under the pointer. On a ball, the spot under the pointer; in the galaxy, the system.
-- **In a ship**: as today, by its display.
+- **In a ship**: as today, by its display; in space, where the ship is.
 - **On foot**: looking at a place, by the one way of using things of [the person's plan](../30-the-person/04-seeing-and-using.md); through the binoculars of its kit, far off.
 - **Taken off** where it is: in the map by its card, in a ship as today (the key held 0.7 s [C: `go.rs` `TAKES`]). Named and given its icon on its card.
 
@@ -48,7 +51,8 @@ Told by its icon and its name, never by a colour alone.
 | Star system | A count on its body |
 | World | Its icon on the ball; marks nearer each other than 28 px [G] gathered into one with their count, opening as one nears |
 | Region, Ground | Its icon at its place, its name near the pointer or when picked |
-| On foot and in a ship | Those switched to "shown in the view": on the compass, and at their place when in sight. In a ship's list, the nearest 24 as today |
+| On foot | Those switched to "shown in the view": on the compass, and at their place when in sight |
+| In a ship | As today: those near on its glass, the nearest 24 in its list; and those of space beside the body it is by |
 
 In the map's list, sorted by how far (as today), by name or by day; filtered by icon. **No folders**: marks are already nested by where they are, and the trail and the list show that nesting. Icons do what folders would.
 
@@ -72,5 +76,5 @@ In [playing together](../23-playing-together.md): one's marks are **one's own** 
 
 - **Show a mark to those with me**: sent once, some 40 bytes: the body, the spot as two numbers, the icon, the name.
 - **A ping**: a mark that lasts 30 s [G], made by looking, seen by those near; other games have one [W: Star Citizen's notes].
-- **A line of letters** for a place, to give to a friend: every seed is the same world for everybody, so `3000 12.34N 5.67E` is the same lake for both.
+- **A line of letters** for a place, to give to a friend: every seed is the same world for everybody, so `3000 12.34567N 5.67890E` is the same rock by the same lake for both, to a metre.
 - The server keeps nothing of them unless marks kept for a group are wanted: then the site's /legal says so.

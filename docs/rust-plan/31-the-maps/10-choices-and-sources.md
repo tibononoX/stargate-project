@@ -16,11 +16,10 @@ My advice first in each.
 ## What I could not settle
 
 - **How the running map looks and behaves.** Nothing was opened: part 1 is the code and our pages. Whether each of the fifteen features answers as written, MP0 tells.
-- **How the address lit on the DHD looks**, and from how far: MP3 begins there.
-- **Whether the destination's address is kept between two starts**: not found among what is kept; not searched to the end.
+- **How far off the DHD's lit key reads, and how a glow on the ring would look**: MP3 begins by looking.
+- **Whether the Tel'tak's own screen shows the list of marks**: its page says its lists are the jumper's; not looked at.
 - **Any star as a destination, for hyperspace.** The galaxy lists the address book's systems; its other 42,000 stars are drawn, not picked [D: `screens.md`]. Whether a ship may jump to a star with no gate, and so whether every star must be a system one can open, belongs to the jump's own plan.
 - **What the map costs a frame**: never measured by me; MP0.
-- **A rock's kind per place**: not found in a planet's map; MP8 looks.
 - **Which session holds the map's files**: none is named in [the plans' list](../../RUST_PLANS.md).
 - **Other games' maps in their own words**: nearly every game's wiki refused the reader. Elite's, Kerbal's, No Man's Sky's and Outer Wilds' are told from searches' summaries; Subnautica's beacons and Death Stranding's routes not at all.
 

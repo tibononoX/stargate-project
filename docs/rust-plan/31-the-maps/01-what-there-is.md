@@ -39,7 +39,7 @@ From [the maps' first description](../../webgl-features/01-maps.md), which the R
 
 | What | Where it is kept | Made where | Seen where |
 |---|---|---|---|
-| **The destination's address** | `desk/src/dialled.rs` `lit`: one planet; found nowhere among what is kept between two starts | The galaxy's card, the address book | The DHD (all its symbols lit at once), the galaxy's arc |
+| **The destination's address** | `desk/src/dialled.rs` `lit`: one planet. **Not kept between two starts, and let go as a dialling ends or as one steps through the gate** [C: `Dialled::new` and the one made on arriving both begin with none; nothing writes it to a file] | The galaxy's card, the address book | The DHD: **the next symbol to press lit, key after key** [C: `forms/src/dhd/look.rs` `look_of`]; the galaxy's arc |
 | **Bookmarked systems** | The settings' file (`book::Shown::stars`) | The book, the galaxy's card | The book, the galaxy's list and names |
 | **One's own marks** | `rust/marks.txt`, by world: a number, a place from the planet's middle, one word of what is there; 32 a world, the oldest making room [C: `desk/src/displays/marks.rs`, `go.rs` `MARKS`] | In a ship, by its display "where to go" | In that display and on the ship's glass; **not in the map, not on foot** |
 | **What the ship goes to** | `displays/go.rs` `State`, while the game runs | That display | The ship's glass |
@@ -49,10 +49,10 @@ From [the maps' first description](../../webgl-features/01-maps.md), which the R
 
 ## Its faults
 
-1. **Five stores** (above): a destination set in the map does not become what the ship goes to; a mark made in a ship cannot be a destination on foot.
+1. **Five stores** (above): a destination set in the map does not become what the ship goes to; a mark made in a ship cannot be a destination on foot; an address set does not even put the gate on the compass, which takes a click of its own on the ground's level [C: `ui/src/lib.rs`, `ground.picked`].
 2. **Three cameras behind four tabs.** The galaxy and the system pass into each other in one movement; between the planet and the ground the movement the owner asked for (2026-12-13) was "not found in the Rust game" [D: `backlog/04`].
 3. **A gap in scales.** The ground's view stops at 6 km up and 40 km away; the planet's ball is thousands of km wide. Nothing shows a region of 50 to 2,000 km, on one's own world or another.
-4. **The land's sights are not on the map**: its volcanoes, canyons, lakes, sixteen kinds, are found for the ships' glass alone [C: `world/src/tiles/sights.rs`, `desk/src/hud_sights.rs`]. The owner asked for "togglable markers showing the location of POIs" [D].
+4. **The land's sights are not on the map**: its volcanoes, canyons, lakes, fifteen kinds, are found for the ships' glass alone [C: `world/src/tiles/sights.rs`, `desk/src/hud_sights.rs`]. The owner asked for "togglable markers showing the location of POIs" [D].
 5. **No controller inside the map** [C: no pad read in `ui/src/map/`]; it only opens and shuts it.
 6. **Each level lays its tools its own way**: Bodies, Whole system, Habitable zone, True scale here; Systems, Here, Whole galaxy, Close there; a panel on the ground. The owner: "just needs some menu readjustments".
 7. **Nothing of what a planet's map computes is shown**: its plates, warmth, rain, rivers, covers are in the game [C: `world/src/map/mod.rs` `GlobeMap`], and only the owner's editor draws them.

@@ -13,7 +13,7 @@ Part of [the maps made anew](../31-the-maps.md). Marks: **[C]** our code; **[D]*
 | Leg | Shown by | Stands today |
 |---|---|---|
 | **Walk** to a place | The compass at the top of the view: its bearing, how far, an arrow if it is higher or lower than oneself; its mark in the view once it is in sight | The compass, for the gate only |
-| **Dial** an address | The DHD's seven symbols lit, **the next to press brighter**; within some 150 m of the gate [G] the same glyphs glowing softly on its ring; in the corner the address as glyphs, those done ticked | The seven lit at once [C: `desk/src/dialled.rs` `lit`] |
+| **Dial** an address | On the DHD the next symbol to press lit, key after key, as today. **New**: within some 150 m of the gate [G] the address's glyphs glowing softly on its ring, the next one brighter; in the corner the address as glyphs, those done ticked | The next key lit [C: `forms/src/dhd/look.rs` `look_of`, `desk/src/dialled.rs` `lit`] |
 | **Through** the gate | Nothing: one sees it open | |
 | **Fly** to a place, a body | The ship's glass: brackets where it is, pointed at when out of sight, how far and how soon | There [C: `displays/go.rs` `aim`, `hud_places.rs` `target`] |
 | **Jump** to a system (a ship too big for the gate) | The map hands the ship the system, where it lies in the galaxy and how far; **the jump itself is not this plan's** | Not in the game |
@@ -52,6 +52,8 @@ A destination nested deep is reached leg by leg: one dials for a spot on another
 
 So that hyperspace can be built later with no change here: the system's seed, its place in the galaxy in light years [C: `rules/src/galaxy/place.rs` `place_of_seed`], the body to come out by (the destination's, else its star), and how far. If hyperspace is to reach stars the address book does not list, the galaxy needs a way to pick any star: named in [part 10](10-choices-and-sources.md) as not settled.
 
-## A look that is needed
+## What stands, and a look that is needed
 
-How the lit address looks on the DHD and how far off one reads it: MP3 begins by looking at it in an open copy. I read the code only.
+- **The DHD already leads one through an address a key at a time**, and forgets it as the dialling ends, as one steps through, and at each start of the game [C: `dialled.rs`]. So today a destination dies at the gate: MP2 keeps it whole, beside the address.
+- **The gate goes on the compass only by a click on its mark** [C: `ground.picked`]: MPG puts it there as soon as an address is set, in an hour or two, before all the rest.
+- How far off the lit key reads, and how a glow on the ring looks beside a chevron locked: MP3 begins by looking in an open copy. I read the code only.
