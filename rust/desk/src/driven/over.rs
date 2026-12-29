@@ -17,7 +17,7 @@ const NO_GROUND: (f64, u32) = (60_000.0, 90);
 /// What it is asked from one frame to the next.
 #[derive(Default)]
 pub struct Over {
-    here: ui::Here,
+    pub(super) here: ui::Here,
     galaxy: Option<crate::whereabouts::Named>,
     watch: crate::watched::Watch,
     /// Frames an order of the world's own has waited.
@@ -26,6 +26,8 @@ pub struct Over {
     placed: bool,
     /// Up from a seat for it.
     up: bool,
+    /// A look's eye, as it is put there (`looked.rs`).
+    pub(super) eye: super::looked::Put,
     /// The worlds' clock is held, by a sun (`near`).
     holds: bool,
 }
@@ -101,6 +103,12 @@ impl Over {
                 self.holds = true;
                 Poll::Ready(put.map(|()| "its worlds' clock held, till another world, a place or an hour is asked".into()))
             }
+            Order::Eye(e) => self.looks(f, pool, e, first),
+            Order::Level => Poll::Ready(Ok(self.levels(f))),
+            Order::Looked => {
+                self.looked(f);
+                done()
+            }
             Order::Be(what) => super::be::be(f, what, self.frames),
             Order::Hour(h) => match self.here.hour {
                 Some(now) => {
@@ -123,7 +131,7 @@ impl Over {
     }
 
     /// The eye put somewhere, so high, m: whether its ground is read there and it stands so high over it.
-    fn lands(&self, f: &mut Flown, high: f64) -> Poll<Result<String, String>> {
+    pub(super) fn lands(&self, f: &mut Flown, high: f64) -> Poll<Result<String, String>> {
         match f.landing {
             None => Poll::Ready(Ok(String::new())),
             Some(_) if high >= NO_GROUND.0 && self.frames > NO_GROUND.1 => {
@@ -179,6 +187,9 @@ pub fn waits(f: &Flown) -> Option<String> {
         return Some("this world, made again from what was saved".into());
     }
     let mut all: Vec<&str> = f.waited().iter().filter(|w| w.0).map(|w| w.1).collect();
+    if f.ships_wait() {
+        all.push("its ships");
+    }
     if f.clouded.waits() {
         all.push("its clouds");
     }
@@ -200,7 +211,10 @@ pub fn facing(f: &Flown, wide: u32) -> Facing {
 }
 /// Where the eye looks, degrees from the north round by the east, as the compass tells it (ticket 113: it was by the chart's own axes), and up.
 pub fn way(f: &Flown) -> [f64; 2] {
-    [crate::whereabouts::heading(f, &f.at), -f.at.pitch.to_degrees()]
+    way_of(f, &f.at)
+}
+pub fn way_of(f: &Flown, eye: &world::moment::At) -> [f64; 2] {
+    [crate::whereabouts::heading(f, eye), -eye.pitch.to_degrees()]
 }
 /// The eye put over a latitude and longitude, so high over its ground, flying, as `--at` puts it.
 fn put(f: &mut Flown, on: [f64; 2], high: f64) {
