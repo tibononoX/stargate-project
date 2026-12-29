@@ -20,7 +20,7 @@ import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
-import { asks, free, goes, laptop, wasLost } from './laptop.mjs';
+import { asks, free, goes, knows, laptop, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
 import { asksFrames, fits, refused } from './turnTimed.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
@@ -634,7 +634,7 @@ async function main() {
   const about = tests?.calls ? { ...round(past, t.who, plan(tests.rest)), later: !!plan(tests.after) } : undefined;
   if (about) me.tested = first(tests, about, builder);
   // (Nothing but tests that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
-  const far = tests && !t.timing && !process.env.STARGATE_HERE && goes(tests) ? laptop(dir) : undefined;
+  const far = tests && !t.timing && !process.env.STARGATE_HERE && goes(tests) && knows(text) ? laptop(dir) : undefined;
   me.far = far ? true : undefined;
   me.brief = brief(past, me);
   me.lasts = lasts(past, me);
