@@ -271,7 +271,7 @@ impl Lakes {
             (matches!(v.kind, Made::Caldera | Made::Impact) && !erupts(v) && land && r > BOWL * cell).then_some((v.at, r, (v.at[0].to_bits() >> 20) as u32, !wet))
         };
         // (Its great ones hold no lake: wider than a square knows its land.)
-        let most = 12_000.0;
+        let most = crate::tiles::bowls::GREAT;
         let all = plan.volcanoes.iter().chain(&plan.craters);
         all.filter_map(bowl).filter(|b| b.1 < most).for_each(|(at, r, id, dry)| put(at, r, id, (Kind::Bowl, dry)));
         of.planes.small(plan, middle, (near + 6.0 * most) / radius, cell / 1000.0, |v| {
