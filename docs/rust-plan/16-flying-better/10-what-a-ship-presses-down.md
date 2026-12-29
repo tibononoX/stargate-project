@@ -25,11 +25,13 @@ Part of [16. Flying better](../16-flying-better.md). **Asked by the owner on 202
 
 ## The steps
 
+Steps 1 to 4: **built, their tests passed**, 2026-12-29.
+
 1. The sole, from the model; its tests.
 2. The near grass and the far cards.
 3. The herbs, the bushes, what lies among them, with their shadows and their pictures from afar.
 4. The ground's mark, each ship's own.
-5. Looked at in an open copy: both ships in tall grass, from inside and out, the ramp down and up, after they left; its cost timed.
+5. Looked at in an open copy: **done for the jumper**, 2026-12-29, from inside and out and after it left; not yet the Tel'tak in tall grass, nor the ramp's print.
 
 Not in it: trees, which a ship does not lie on; stones; the wind of its engines on the grass.
 

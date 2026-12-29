@@ -17,7 +17,7 @@ current HUD, should information be directly overlayed on land for example?"; the
 | [09-the-air-in-a-ship.md](16-flying-better/09-the-air-in-a-ship.md) | Each room of a ship with its own air: its pressure, its gases, what goes through an open door; how sound travels in it, later what one breathes; steps 1 to 3 of 5 done on 2026-12-28, the next waits for the owner's word |
 | [10-what-a-ship-presses-down.md](16-flying-better/10-what-a-ship-presses-down.md) | Grass and plants laid flat under a landed ship by the shape of its underside; its mark on the ground |
 | [11-the-landing-mark.md](16-flying-better/11-the-landing-mark.md) | The mark on the ground under a ship about to land: its own shape and colours, how high it still is, what is in the way |
-| [12-the-ground-under-a-hover.md](16-flying-better/12-the-ground-under-a-hover.md) | The ground shown under a hover: the jumper's hologram round, smooth and fading, the Tel'tak's a flat map with a side view; mocked up |
+| [12-the-ground-under-a-hover.md](16-flying-better/12-the-ground-under-a-hover.md) | The ground shown under a hover: the jumper's hologram round, smooth and fading, the Tel'tak's a flat map with a side view; built |
 
 ## In short
 

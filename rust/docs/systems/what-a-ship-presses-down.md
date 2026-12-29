@@ -48,4 +48,4 @@ Not timed.
 
 ## State
 
-Written on 2026-12-29.
+Written on 2026-12-29. Looked at that day in an open copy: the jumper set down in tall grass on world 27, none of it inside, a flat patch of its own shape where it had stood; both ships by the gate on worlds 3000 and 27. Not looked at: the Tel'tak in tall grass; the ramp's print.

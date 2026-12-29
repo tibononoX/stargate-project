@@ -16,6 +16,8 @@ One outline on the ground for every ship: a five-cornered box as large as the ju
 
 ## The steps
 
+All four: **built and flown**, 2026-12-29; by night only with night vision on.
+
 1. The outline and what bears, from the model, beside the sole.
 2. The mark on the land.
 3. The hologram's own outline by ship; clear places as far apart as the ship is long.
