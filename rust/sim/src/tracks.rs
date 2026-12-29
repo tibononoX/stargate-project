@@ -7,28 +7,36 @@ use base::sums::{acos, atan2, cos, exp, length, sin};
 use std::f64::consts::TAU;
 use rules::ephemeris::EARTH_PACE;
 
+use crate::craft::{ALL as CRAFTS, Craft};
+
 type V3 = [f64; 3];
 
-/// What left it. By its number on the card and in a file: never moved, added to at the end.
+/// What left it: a boot; a ship, set down.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
 pub enum What {
-    Left = 0,
-    Right = 1,
-    /// The jumper's belly, set down.
-    Hull = 2,
+    Left,
+    Right,
+    Hull(Craft),
 }
+/// How hard a boot presses, in a file: so many to 1. In a hull's place there, that and its craft's number (a file of before there was another ship has the jumper's).
+const HARD: f32 = 40.0;
 impl What {
-    const ALL: [What; 3] = [What::Left, What::Right, What::Hull];
-    /// How far from its middle it reaches at the most, m, with what it throws up round it and the ground that lies deeper for it (draw/shaders/ground/tracked.wgsl).
-    pub fn reach(self) -> f64 {
+    /// Its number on the card and in a file: never moved, added to at the end.
+    pub fn number(self) -> u8 {
         match self {
-            What::Left | What::Right => 0.44,
-            What::Hull => 6.9,
+            What::Left => 0,
+            What::Right => 1,
+            What::Hull(_) => 2,
         }
     }
+    /// How far from the middle of a boot's print it reaches at the most, m, with what it throws up round it and the ground that lies deeper for it (draw/shaders/ground/tracked.wgsl).
+    pub const BOOT: f64 = 0.44;
+    /// The same of a place a ship bears on, so far across and along (`Spec::marks`), what it sweeps with it.
+    pub fn swept([across, along]: [f64; 2]) -> f64 {
+        length([across, along]) + 3.0
+    }
     pub fn boot(self) -> bool {
-        matches!(self, What::Left | What::Right)
+        !matches!(self, What::Hull(_))
     }
 }
 
@@ -153,7 +161,8 @@ impl Tracks {
             }
             let [east, north] = beside(m.way).map(|a| (0..3).map(|k| a[k] * f64::from(m.to[k])).sum::<f64>());
             to.push((atan2(east, north) / TAU * 256.0).round().rem_euclid(256.0) as u8);
-            to.push(m.what as u8 | (((m.press * 40.0).round() as u8).min(63) << 2));
+            let hard = if let What::Hull(craft) = m.what { HARD as u8 + craft.number() as u8 } else { (m.press * HARD).round() as u8 };
+            to.push(m.what.number() | (hard.min(63) << 2));
             to.extend_from_slice(&(m.at.clamp(0.0, f64::from(u32::MAX)) as u32).to_le_bytes());
             to.push(if m.lasts.is_finite() { (1.0 + 16.0 * (4.0 * m.lasts).log2()).clamp(1.0, 255.0) as u8 } else { 0 });
         }
@@ -179,8 +188,13 @@ impl Tracks {
             Some(Track {
                 way,
                 to: [0, 1, 2].map(|k| (sin(a) * east[k] + cos(a) * north[k]) as f32),
-                what: *What::ALL.get(usize::from(of & 3))?,
-                press: f32::from(of >> 2) / 40.0,
+                what: match of & 3 {
+                    0 => What::Left,
+                    1 => What::Right,
+                    2 => What::Hull(*CRAFTS.get(usize::from((of >> 2).checked_sub(HARD as u8)?))?),
+                    _ => return None,
+                },
+                press: if of & 3 == 2 { 1.0 } else { f32::from(of >> 2) / HARD },
                 at: f64::from(u32::from_le_bytes(*b.get(14..)?.first_chunk()?)),
                 lasts: if lasts == 0 { f32::INFINITY } else { ((f32::from(lasts) - 1.0) / 16.0).exp2() / 4.0 },
             })
@@ -288,7 +302,7 @@ mod tests {
     /// The jumper parked where it lay a week before leaves one mark, the later; bounced as it lands, the first; set down a metre off, two.
     #[test]
     fn the_jumper_parked_again_leaves_one_mark() {
-        let hull = |x: f64, k: f64| Track { what: What::Hull, ..at(x, k) };
+        let hull = |x: f64, k: f64| Track { what: What::Hull(Craft::Jumper), ..at(x, k) };
         let mut m = Tracks::default();
         assert!(m.leave(hull(0.0, 0.0), R));
         (0..20).for_each(|k| {
@@ -334,7 +348,8 @@ mod tests {
         (0..300).for_each(|k| {
             m.leave(at(0.7 * f64::from(k), f64::from(k)), R);
         });
-        m.leave(Track { what: What::Hull, lasts: f32::INFINITY, ..at(5.0, 0.0) }, R);
+        m.leave(Track { what: What::Hull(Craft::Jumper), lasts: f32::INFINITY, ..at(5.0, 0.0) }, R);
+        m.leave(Track { what: What::Hull(Craft::Teltak), ..at(5.0, 0.0) }, R);
         // (On the octahedron's other half, near its folds and its corners.)
         for (k, [x, y, z]) in [[0.3, -0.9, 0.1], [-0.5, -0.01, 0.8], [0.0, -1.0, 0.0], [-0.7, 0.001, -0.7]].into_iter().enumerate() {
             let long = length([x, y, z]);
@@ -342,9 +357,9 @@ mod tests {
             m.leave(Track { way, to: beside(way)[k % 2].map(|v| v as f32), ..at(0.0, k as f64) }, R);
         }
         let w = m.written();
-        assert_eq!(w.len(), HEAD.len() + 4 + 305 * EACH);
+        assert_eq!(w.len(), HEAD.len() + 4 + 306 * EACH);
         let back = Tracks::read(&w).expect("a file of them");
-        assert_eq!(back.len(), 305);
+        assert_eq!(back.len(), 306);
         for (a, b) in back.each.iter().zip(&m.each) {
             let along: f32 = (0..3).map(|k| a.to[k] * b.to[k]).sum();
             assert!(off(a.way, b.way) * R < 1e-4 && a.what == b.what && (a.at - b.at).abs() < 1.0 && along > 0.9998, "{a:?} for {b:?}");

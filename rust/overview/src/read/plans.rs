@@ -136,12 +136,12 @@ fn section<'a>(page: &'a str, at: &str) -> &'a str {
     from.map_or("", |(start, _)| &page[start..])
 }
 
-/// What a phase is called by ("5", "1b", "A5", "AT"), and what follows it.
+/// What a phase is called by ("5", "1b", "A5", "AT", "MPG"), and what follows it.
 fn called(text: &str) -> Option<(&str, &str)> {
     let t = text.trim().trim_start_matches('*');
     let letters = t.bytes().take_while(u8::is_ascii_uppercase).count();
     let digits = t[letters..].bytes().take_while(u8::is_ascii_digit).count();
-    if letters > 2 || digits > 2 || (digits == 0 && letters != 2) {
+    if letters > 3 || digits > 2 || (digits == 0 && letters < 2) {
         return None;
     }
     let small = digits > 0 && t[letters + digits..].bytes().next().is_some_and(|b| b.is_ascii_lowercase());

@@ -39,7 +39,7 @@ Hours are guesses. A row that grows into a plan gets its page and its row in the
 |---|---|---|
 | W1 | **A ride as long as the loading**: the wormhole stretches till the arrival is ready ([06](06-the-phases.md), 9c, v) | **Done**, 2026-12-23 |
 | W2 | **Woods and plants there as one steps out** ([06](06-the-phases.md), 9c, w) | **Done**, 2026-12-23 |
-| W3 | **The wormhole's look made better** | **Done**, 2026-12-25, by Game - Wormhole look, on its branch till merged (the owner: "Have a dedicated session to work on improving the wormhole in & out effect based on two videos I'll send it"): going in and coming out. The code and the older clips' figures are read; the two videos came that day, are measured, and [its five steps](../wormhole-plan/in-and-out.md#the-steps) have the owner's OK. Put off until then on 2026-12-23 ("Wormhole visual and sound itself will need some more improvements but that's for later") |
+| W3 | **The wormhole's look made better** | **Done**, 2026-12-25, by Game - Wormhole look, in the game (the owner: "Have a dedicated session to work on improving the wormhole in & out effect based on two videos I'll send it"): going in and coming out. The code and the older clips' figures are read; the two videos came that day, are measured, and [its five steps](../wormhole-plan/in-and-out.md#the-steps) have the owner's OK. Put off until then on 2026-12-23 ("Wormhole visual and sound itself will need some more improvements but that's for later") |
 | W4 | **The wormhole's own sound** | **Done**, 2026-12-24, before its look, not heard by the owner yet: the owner, "Bring back the sound of the wormhole (webgl version had a decent one you can improve upon)" ([S13](21-the-sound/06-the-steps.md#the-steps)) |
 
 ### Speed
@@ -64,23 +64,24 @@ Quicker everywhere, the look unchanged. Where the time goes: [13, what was built
 | F2 | **The older mended bugs looked at**, and closed (the owner, 2026-12-23, asked whether to do it then: "Not now"). **Done**, 2026-12-24: since the owner let each session close what it tested itself, none of them waits on the page any more (125 there is newer, the browser's) | None left on the page Issues | 1 to 2 |
 | F3 | **Quality levels**, set from measurements, weaker cards too | Each kind of card holds its frames | 1 to 3 |
 | F4 | **A lost graphics card** met in the whole game. **Begun**: met by the game and the editor when lost on purpose; two faults left, the view dark after it (ticket 144) and a world held beside (151, read in the code, not tried) | It goes on after one, wherever it comes | 1 to 2 |
-| F5 | **The installer** | The owner installs it and plays | 1 |
+| F5 | **The installer**: a launcher in its place is proposed ([17, part 6](17-in-the-browser/06-one-release-and-a-launcher.md)) | The owner installs it and plays | 1 |
 
 ## In what order, and why
 
 The categories are by what a player sees, not an order. A session takes the next step of its own plans; between plans, this holds:
 
-1. **The light and the suns stay behind a switch** until the owner's yes, today's look kept meanwhile; the suns come after the light, whose floats they need, but their first step can start early.
-2. **Nothing of the weather one can see before the new light and the suns** (the owner, 2026-12-23); its calculations change nothing in the game and could start earlier. Each of its phases begins on its own OK, and none has one
-   ([its order](../rust-weather-plan/12-phases.md#the-order)).
-3. **The ground's textures came first** ("before going further in the ground work", the owner, 2026-12-23): chosen from pictures and in the game since 2026-12-24, so its next steps wait for them no more. Its gloss (G6) comes after the new light, or it
-   would be built twice; what answers the rain (G8, G9, G16) with the weather, some of whose hours are the same work.
-   **How plants look is built on top of both** (the owner, 2026-12-24: "make sure this plan build on top of the light plan and ground plan"): its measure now, its looks in the editor meanwhile, in the game after the light's
-   steps L3a and L5 and the ground's G14 ([its order](22-how-plants-look/07-on-the-light-and-the-ground.md#the-order)).
-4. **The inside of a mountain range** (18, steps 5 to 7) waits for nothing more: done, 2026-12-24.
+Put right on 2026-12-29: the light, the suns, the mountains, the plants' look, flying better and the Tel'tak are done, and most of the old order with them.
+
+1. **The light and the suns are the game's own** since the owner's yes to each on 2026-12-25, with no switch: nothing waits for them any more.
+2. **The weather goes on** (the owner, 2026-12-28: "You may continue onto the plan, full steam"): the clouds from space made better first, then the rest of its slice 3, then clouds near (5, 6). What falls and what lies (7, 8) come after, with
+   the ground's G8, G9 and G16 ([its order](../rust-weather-plan/12-phases.md#the-order)).
+3. **The ground's textures came first** ("before going further in the ground work", the owner, 2026-12-23): chosen from pictures and in the game since 2026-12-24, so its next steps wait for them no more. In hand: the land's own shapes, a ground at a time, and the cliffs. Its gloss (G6) waited for the new light, which is there, and takes the plants' own rule (PL8); what answers the rain (G8, G9, G16) with the weather, some of whose hours are the same work.
+4. **Play before looks, for the person** (the owner, 2026-12-28: "Right now what will matter first is the new framework, new model, new animations and features"): his moves, what he uses and carries, then his looks and the creator
+   ([30](30-the-person.md)). **The maps** in their own order, by the gate first ([31](31-the-maps/09-the-steps.md)). The catalogue of finds (MP16) and the kit's scanner (PE7) wait for the scanning's own plan, to be researched before PE7.
 5. **New sounds go straight in the game**, and are put right as the owner hears them (the owner, 2026-12-24: "just improve the sounds and put them in"); till then each was to be chosen in the audio tuner first.
-6. **Flying better comes after the HUD** ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one", the owner, 2026-12-23): four of its five phases done on 2026-12-24, the last, on the land, waits for their word.
-7. **Quality levels, DLSS and the installer come late**: the light and the suns change what a frame costs, so levels set before them would be set again. DLSS waits for
+6. **Playing together's first phase between two steps of the person**: both are in the same files, and a second person on the card is easier to add before the body is dressed in parts ([why](23-playing-together/13-the-game-since.md#when-to-begin)). It still waits
+   for the owner's word, as the water made anew does ([28](28-water.md)), whose first steps lean on nothing.
+7. **Quality levels, DLSS and the installer come late**: clouds near (weather 5), the cliffs' other stones and the water still change what a frame costs, so levels set before them would be set again. DLSS waits for
    NVIDIA's terms, the owner's to accept ("It'll wait").
 8. **The browser goes on beside all of it** ("The browser version should replace completely the Play in 3D from the current rebuild branch", the owner, 2026-12-23). Taking Play in 3D's place no longer waits for the rest
    ([17](17-in-the-browser.md)); what it installs and each push are asked of the owner first.

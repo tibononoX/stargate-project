@@ -199,6 +199,8 @@ pub struct Shown {
     pub down: Option<f32>,
     /// The places of the turns that run, side by side: since when each does, and whose.
     pub places: Vec<Option<(i64, String)>>,
+    /// The same of the laptop's.
+    pub far: Vec<Option<(i64, String)>>,
     /// The session picked, by its name in the Claude app.
     pub session: Option<String>,
     /// The computer's last two minutes; the processor's threads shown one by one.

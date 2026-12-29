@@ -48,6 +48,8 @@ A build, a test run, a run of pictures, a full check:
   at a time for all, on three threads (one under Slower) after everything else, never beside a timing or the owner's game nor while paused. Where it does not compile, your command ends at once with all the errors and "NOT RUN", and its
   place in line is kept for 15 minutes: mend them all, ask again the same way. What waits for that build waits on. Errors that are nothing to this job: `--unchecked`. It says nothing of tests, of clippy, nor of
   what you write after the look: read your change once whole before you ask, all the same.
+- **The turns' own scripts change while you wait**: nothing to do. Your turn goes on by the new ones within half a minute, in the place it has (`scripts/turnRenew.mjs`; the owner, 2026-12-29:
+  "laptop's not getting a 2nd job as it should", the jobs that waited having begun by the old ones).
 - **A build clears its own old scraps as it starts** (the owner, 2026-12-25: "F: will need a cleanup soon"): the folders of `<target>/<profile>/incremental` nothing was written in for 8 hours, in that job's own
   build folder (`CARGO_TARGET_DIR`), not while another running job has the same, nor for a timing (`scripts/turnClear.mjs`). What it costs: that crate compiled whole once. `deps` is left: yours to clear (4).
 - One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.
