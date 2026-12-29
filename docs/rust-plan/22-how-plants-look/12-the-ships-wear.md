@@ -66,6 +66,8 @@ From none to all, and from all to none where nothing hastens it: the constants o
 - **What it costs**, alone, 2560 x 1440, the ships from close by, with their marks and without, twice: the Tel'tak 0.3 to 0.45 ms a frame, the jumper 0.2 and less.
   The uneven paint against the first (SW1b, that day, twice, worlds 3000 and 3374, both ships from close by and the gate from 5 m): 0.1 to 0.3 ms more in the jungle, none on the ice, where the gate is
   0.2 ms quicker; what others had merged meanwhile is in it.
+  The glass made anew, from the jumper's seat (twice, alone, both worlds, 2560 x 1440): what is drawn through and over the picture 0.93 ms in place of 0.72, some 0.2 ms more; the whole frame the same, 100 to
+  106 frames a second. From outside, both ships and the gate close by: none on the ice, 0 to 0.5 ms more in the jungle, uneven from one run to the other.
 - Not seen: marks washed off by rain or in water, blown off in flight, a dust storm (their rules are tested: `ship_worn.rs`); the browser's version.
 
 ## The marks for good (SW2)
@@ -88,4 +90,4 @@ Each ship begins with a few of its own. No scorch from heat: a jumper does not g
 |---|---|---|---|
 | SW1 | The marks on both ships, by their place; each ship its own, kept; laid and gone in time; a pick in the Model Viewer, an order for a driven copy (`worn 20`: twenty minutes on) | looked at in sand, ice, a wood and a jungle; one flown from sand to ice seen beside that world's own; timed | Done 2026-12-29 |
 | SW1b | A better look with no patterns, up to 12 hours, a little on the glass (the owner, 2026-12-29) | both ships looked at in the Model Viewer by each kind of place, and from the seats | Done and timed 2026-12-29 |
-| SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Done 2026-12-29, the glass made anew with it; to be timed |
+| SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Done and timed 2026-12-29, the glass made anew with it; the Tel'tak's glass to be looked at again |
