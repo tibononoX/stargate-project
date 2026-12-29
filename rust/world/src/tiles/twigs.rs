@@ -207,13 +207,11 @@ impl Children {
     fn trough(&self, k: usize, ice: [f32; 2], (bed, area): (f64, f64)) -> f64 {
         trough_of(ice, bed, self.mount[k], 1e-6 * area * fed_of(ice, self.ground[k], self.mount[k]))
     }
-    /// Where a child joins a stream past the brink that one falls from into a glacier's trough, it comes to the trough's wall, not to that stream's line, up in the air there.
-    fn brinks(&mut self, told: &[Known], radius_m: f64) {
-        for k in 0..N {
-            let into = self.joined[k].0.into;
-            let trough = told.iter().map(|r| &r.0).filter(|r| into != 0 && r.stem == into && r.trough > 0.0);
-            self.join_bed[k] = self.join_bed[k].min(beside::left_by(self.join[k], radius_m, trough));
-        }
+    /// Which river's trough (0: none) a child is over where it joins a stream past the brink that one falls into it from: up in the air there, it falls by itself (`Twigs::part`).
+    fn past_brink(&self, k: usize, told: &[Known], radius_m: f64) -> u16 {
+        let into = self.joined[k].0.into;
+        let trough = told.iter().map(|r| &r.0).filter(|r| into != 0 && r.stem == into && r.trough > 0.0);
+        if self.join_bed[k] - beside::left_by(self.join[k], radius_m, trough) > beside::HANGS { into } else { 0 }
     }
     /// How high over the river it joins, in that one's trough, a child's stream ends, m, its bed there and what it drains (m²) told: no higher than half way up to its own land, and none by that
     /// river's source, where it is that river going on (`Twigs::feed`).
@@ -369,7 +367,6 @@ impl Twigs {
             self.round(cut, parent);
             let mut c = self.children(cut, parent, from..rivers, rivers..self.told.len());
             c.meet(&self.told[rivers..]);
-            c.brinks(&self.told[from..], cut.radius_m);
             if cut.ours {
                 c.crossed(&cut.bare());
             }
@@ -467,15 +464,16 @@ impl Twigs {
             let other = d.or(m).map_or(c.joined[k].0, |o| owns[o]);
             let base = match (d, m) {
                 (Some(d), _) => bed[d],
-                (None, Some(o)) => {
-                    let line = other.bed_a + (other.bed_b - other.bed_a) * c.along[k];
-                    line.min(beside::left_by(to, cut.radius_m, self.told[rivers.start..round].iter().map(|r| &r.0).filter(|r| over[o] != 0 && r.stem == over[o])))
-                }
+                (None, Some(_)) => other.bed_a + (other.bed_b - other.bed_a) * c.along[k],
                 _ => c.join_bed[k],
             };
             let hang = if cut.ours && d.is_none() && m.is_none() { c.hangs(k, ice, (base, area[k]), cut.radius_m) } else { 0.0 };
+            over[k] = match d.or(m) {
+                Some(o) => over[o],
+                None if hang > 0.0 => other.stem,
+                None => c.past_brink(k, &self.told[rivers.start..round], cut.radius_m),
+            };
             let base = base + hang;
-            over[k] = if hang > 0.0 { other.stem } else { d.or(m).map_or(0, |o| over[o]) };
             let (steep, down) = (steady(c.mount[k], young, area[k]), long(sub(to, way)) * cut.radius_m);
             let ours = cut.ours.then(|| c.ground[k] + summit_over(c.mount[k], c.ground[k], way, cut.radius_m / 1000.0));
             let ridge = c.ground[k] + ridge_over(c.mount[k], c.ground[k]);
