@@ -62,8 +62,8 @@ fn told(e: &Eye, chart: &Chart, r: f64) -> At {
 fn printed(p: &crate::personed::Personed, m: &Mover, (chart, r): (&Chart, f64), bare: impl Fn([f64; 3]) -> bool) -> [Option<Track>; 2] {
     // (Harder as he goes faster.)
     let press = (0.9 + 0.07 * m.vx.hypot(m.vz)).min(1.3) as f32;
-    [Left::Left, Left::Right].map(|what| {
-        let (at, heading) = p.left(what as usize).filter(|(at, _)| bare(*at))?;
+    [(0, Left::Left), (1, Left::Right)].map(|(foot, what)| {
+        let (at, heading) = p.left(foot).filter(|(at, _)| bare(*at))?;
         let way = chart.way([at[0], at[2]], r);
         let ahead = chart.way([at[0] + heading.sin(), at[2] + heading.cos()], r);
         let to = [0, 1, 2].map(|k| ahead[k] - way[k]);

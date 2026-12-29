@@ -98,7 +98,7 @@ pub fn turned_to(place: &Place, [x, y, z]: V3) -> V3 {
 }
 /// One's eyes sat in a place, its own frame, from the pilot's (`Spec::eyes`): as far over his hips and ahead of them, turned as it faces.
 pub fn eyes_of(craft: Craft, k: usize) -> V3 {
-    let (all, p, pilots) = (craft.seats(), pilot_of(craft), craft.spec().eyes);
+    let (all, p, pilots) = (craft.seats(), pilot_of(craft), craft.numbers().eyes);
     if k == p || k >= all.len() {
         return pilots;
     }

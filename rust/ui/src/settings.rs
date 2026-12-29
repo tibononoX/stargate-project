@@ -73,6 +73,8 @@ pub struct Game {
     pub on_land: OnLand,
     /// In the dark, the land's edges drawn over it.
     pub night_vision: bool,
+    /// With it, the cabin's bright white lights let down.
+    pub night_dims: bool,
     /// How bright its HUD is, of 1; which worlds it names.
     pub hud_light: f32,
     pub world_names: WorldNames,
@@ -87,7 +89,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { person: Person::Man, bodiless: false, wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, night_vision: true, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, units: Units::Metres }
+        Game { person: Person::Man, bodiless: false, wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, night_vision: true, night_dims: true, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, units: Units::Metres }
     }
 }
 

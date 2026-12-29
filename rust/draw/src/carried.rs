@@ -6,7 +6,7 @@ use crate::scene::Scene;
 use crate::{cutaway, holo, hud, onland, person, ship, solids, sped, suns};
 
 /// Its blocks and its lists, its pictures, as the shaders name them.
-pub(crate) const BUFFERS: [&str; 15] = [cutaway::BLOCK, cutaway::PARTS, ship::BLOCK, person::BLOCK, hud::BLOCK, hud::MARKS, hud::GLASS, holo::BLOCK, solids::SOLIDS, solids::PARTS, solids::HIGHS, onland::BLOCK, hud::OUTLINED, sped::BLOCK, sped::MARKS];
+pub(crate) const BUFFERS: [&str; 16] = [cutaway::BLOCK, cutaway::PARTS, ship::BLOCK, person::BLOCK, hud::BLOCK, hud::MARKS, hud::GLASS, holo::BLOCK, holo::LAND, solids::SOLIDS, solids::PARTS, solids::HIGHS, onland::BLOCK, hud::OUTLINED, sped::BLOCK, sped::MARKS];
 /// (The sun's maps too, though not read till they are its own, `takes`: what the jumper is drawn by binds them, and was made again as they came.)
 pub(crate) const PICTURES: [&str; 11] = [cutaway::PICTURE, cutaway::ROOMS, cutaway::HULL, ship::SUN, ship::GLYPHS, ship::NOOKS, hud::LETTERS, holo::PICTURE, solids::PICTURE, suns::NAMES[0], suns::NAMES[1]];
 
@@ -38,11 +38,12 @@ impl Scene {
             self.ship.hands(other);
         }
         self.ship_in_turn(0);
+        let soles = self.soles_from(from);
         self.person.hands(&from.person);
         self.holo.hands(&from.holo);
         self.solids.hands(&from.solids);
         self.cutaway.hands(&from.cutaway);
-        handed(&mut self.data, &from.data)
+        handed(&mut self.data, &from.data) || soles
     }
     /// What the scene it takes the place of has no more use for, as its frames begin: a ride's tunnel, the sun's maps.
     pub fn takes(&mut self, left: &mut Scene) {
