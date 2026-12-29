@@ -52,4 +52,5 @@ Rivers climbed by what fell from the sky, on all six worlds walked: their beds w
 | 1 | 15 of 272 | 262 | 9 of 294 | 10 |
 | 114 | 17 of 142 | 965 | 6 of 150 | 2 |
 
-- **Left**: the 27 m, world 2500, 63.992 S 160.699 W, a river 330 m wide: not looked at.
+- **What it costs** (timed alone, no window, each twice alike, the same build with none of it and with it): world 7 opens in 0.37 s for 0.30, 3000 in 0.46 for 0.37; a square of land is made as fast (0.2 ms at the most); nothing in a frame.
+- **Left**: the 27 m of world 2500 (63.992 S 160.699 W, a river 330 m wide, a kilometre from its end). It is no crater's: the land as the beds read it stands 380 m over the river's line there, and what is laid lies up to 45 m under that line, so something cut after the valleys lowers it (`rules/tile.wgsl`, after `carvedAt`); not found yet. The brooks, 6 m on world 114 and 10 on world 1: their land is asked at four places alone (`twigs.rs` `ASKED`), and dips under their line between two; looked at on world 114's only.
