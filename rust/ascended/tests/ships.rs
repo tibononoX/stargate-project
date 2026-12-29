@@ -75,10 +75,12 @@ fn sounds(s: &mut Heard, seconds: f64) -> usize {
 /// Each ship is heard alone in each of its states, from inside where one can be; nothing of it once it is silenced, or over.
 #[test]
 fn a_ship_is_heard_alone_doing_what_is_asked() {
+    // (Its doors are recordings alone.)
+    let clips = Clips::default().made();
     for of in ALL {
         for state in State::ALL {
-            for aboard in [true, false].into_iter().filter(|a| !a || state.from_within()) {
-                let mut s = Heard::unplayed(Clips::default());
+            for aboard in [true, false].into_iter().filter(|a| if *a { state.from_within() } else { state.from_outside(voiced(of)) }) {
+                let mut s = Heard::unplayed(clips.clone());
                 s.plays = Some(Plays { ship: voiced(of), state, aboard });
                 // (One faster than sound is heard once it has gone by, some 5 s on.)
                 let heard = (0..24).any(|_| sounds(&mut s, 0.5) > 0);

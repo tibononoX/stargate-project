@@ -2,15 +2,20 @@
 //   node tools/drive.mjs <folder> --open=<its .exe> [its options]     opened, driven from that folder; back once its world is in (in a turn, which it keeps until it is closed)
 //   ... --do=<file>     and these orders done in it, a line each: read before it is opened (a line wrong: said, and nothing opened), closed after, whatever goes wrong
 //   node tools/drive.mjs <folder> 'click "Page"' 'wait settled' screen     an order each, done in turn; none: a line each from the standard input
+//   node tools/drive.mjs <folder> --build --do=<file>     in a turn: the game built (`--build=ascended`: the editor) in your own CARGO_TARGET_DIR, set aside so that your next
+//                   build may begin, opened, that list done, closed; a build that fails: its errors, and nothing opened. In the place of `--open=`
+//   ... --before=<.exe, or a name kept>     the same list in that one first, then in this one; each pair of pictures told by how much of it differs, those that do on one sheet
+//   ... --keep=before     what was built kept under that name, the last one kept let go of; with no --do, that alone
 //   ... --whole     all that each order said, with how long it took, in the place of the short answer (it is in answer.txt either way)
 //   ... --most=600     how long its answer is waited for, s (110 if none: under the two minutes a command is given; 900 with --do); after it, it goes on by itself (with --do: closed)
 // It ends with 0: all done; 1: one could not be done, those that hung on it left; 2: no copy is driven from there; 3: still at it.
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as turn from '../../scripts/turn.mjs';
+import { compared, pictures } from './paired.mjs';
 
 const RUST = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MOST = 110;
@@ -26,11 +31,18 @@ export function asked(args) {
   if (!folder || folder.startsWith('--')) throw new Error('drive.mjs <folder> [orders] (what it takes: its first lines)');
   const open = rest.find((a) => a.startsWith('--open='))?.slice(7);
   const list = rest.find((a) => a.startsWith('--do='))?.slice(5);
-  if (list !== undefined && !open) throw new Error('--do=<file> goes with --open=<its .exe>; to a copy already open: drive.mjs <folder> < <file>');
+  const named = (what) => rest.find((a) => a.startsWith(`--${what}=`))?.slice(what.length + 3);
+  const build = rest.includes('--build') ? 'desk' : named('build');
+  const [before, keep] = [named('before'), named('keep')];
+  if (build !== undefined && (open || !['desk', 'ascended'].includes(build))) throw new Error('--build (the game) or --build=ascended (the editor), in the place of --open=<its .exe>');
+  if (list !== undefined && !open && !build) throw new Error('--do=<file> goes with --build or --open=<its .exe>; to a copy already open: drive.mjs <folder> < <file>');
+  if (before !== undefined && list === undefined) throw new Error('--before=<.exe> goes with --do=<file>: the list done in both');
+  if (keep !== undefined && (!build || !/^[\w-]+$/.test(keep))) throw new Error('--keep=<a name> goes with --build');
   const most = Number(rest.find((a) => a.startsWith('--most='))?.slice(7) ?? (list ? DOES : MOST));
   if (!(most > 0)) throw new Error('--most=<seconds>');
-  const left = rest.filter((a) => !/^--(open|most|do)=|^--whole$/.test(a));
-  return { folder: path.resolve(folder), open, list, most, whole: rest.includes('--whole'), orders: open ? [] : left, options: open ? left : [] };
+  const left = rest.filter((a) => !/^--(open|most|do|build|before|keep)=|^--(whole|build)$/.test(a));
+  const opens = Boolean(open || build);
+  return { folder: path.resolve(folder), open, build, before, keep, list, most, whole: rest.includes('--whole'), orders: opens ? [] : left, options: opens ? left : [] };
 }
 /** Whose it is, from its `ready`: the program's number, none if nothing there runs. */
 export function driven(folder, runs = alive) {
@@ -179,10 +191,64 @@ async function opened(folder, exe, options, most, { list: file, whole }) {
   return { code, answer: `${list ? 'was open' : 'open'}, process ${child.pid}, driven from ${folder}; what it prints: ${prints}\n${answer}` };
 }
 
+/** What a build that failed says, its errors alone: each from its first line to the empty one after it. */
+export const errors = (said) => said.split(/\r?\n\r?\n/).map((part) => part.slice(Math.max(0, part.search(/^error/m)))).filter((part) => /^error/.test(part)).slice(0, 12).join('\n\n');
+/** A program built in one's own folder: where it is, or what is wrong. */
+function built(program) {
+  const target = process.env.CARGO_TARGET_DIR;
+  if (!target) return { wrong: 'your own CARGO_TARGET_DIR first: F:/devWeb/stargate-build/<name> (docs/WORKFLOW.md, 4)' };
+  const { status, stderr, error } = spawnSync('cargo', ['build', '--profile', 'live', '-p', program], { cwd: RUST, encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (status !== 0) return { wrong: `not built, nothing opened\n${error?.message ?? (errors(stderr) || stderr.slice(-2000))}` };
+  return { exe: path.join(path.resolve(target), 'live', program + (process.platform === 'win32' ? '.exe' : '')) };
+}
+/** Copied to a folder of its own, those that were there gone. */
+function aside(exe, folder) {
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  const to = path.join(folder, path.basename(exe));
+  copyFileSync(exe, to);
+  return to;
+}
+const kept = () => path.join(path.resolve(process.env.CARGO_TARGET_DIR ?? '.'), 'kept');
+/** The list done in the one of before, then in this one, a folder each; then their pictures, pair by pair. */
+async function both(a) {
+  const was = existsSync(a.before) ? a.before : path.join(kept(), a.before, path.basename(a.open));
+  if (!existsSync(was)) return { code: 1, answer: `no such program: ${a.before} (nor one kept by that name: --build --keep=${a.before})\n` };
+  const far = apartNamed(readFileSync(a.list, 'utf8'));
+  if (far) return { code: 1, answer: `${far}: a picture's name alone, with --before: each of the two has a folder of its own\n` };
+  // (The clock the same in both, and going on.)
+  const options = a.options.some((o) => o.startsWith('--now=')) ? a.options : [...a.options, `--now=${Date.now()}`, '--pace=1'];
+  let [code, answer] = [0, ''];
+  for (const [name, exe] of [['before', was], ['after', a.open]]) {
+    const folder = path.join(a.folder, name);
+    if (existsSync(folder)) for (const f of pictures(folder)) rmSync(path.join(folder, f), { force: true });
+    const one = await opened(folder, exe, options, a.most, a);
+    answer += `${name}: ${one.answer}`;
+    code = Math.max(code, one.code);
+    if (one.code > 1 || !existsSync(folder)) return { code, answer };
+  }
+  return { code, answer: answer + compared(path.join(a.folder, 'before'), path.join(a.folder, 'after'), path.join(a.folder, 'compared.png')) };
+}
+/** A picture asked for by its whole path, of a list: both would write it. */
+export const apartNamed = (list) => /(?:^|\s)"?((?:[A-Za-z]:|[\\/])\S*\.png)/m.exec(list)?.[1];
+
 async function main() {
   const a = asked(process.argv.slice(2));
+  if (a.build) {
+    const { exe, wrong } = built(a.build);
+    if (wrong) {
+      console.log(wrong);
+      process.exit(1);
+    }
+    if (a.keep) {
+      rmSync(kept(), { recursive: true, force: true });
+      console.log(`kept: ${aside(exe, path.join(kept(), a.keep))}`);
+      if (!a.list) process.exit(0);
+    }
+    a.open = aside(exe, path.join(a.folder, 'program'));
+  }
   const orders = a.open || a.orders.length ? a.orders : readFileSync(0, 'utf8').split(/\r?\n/);
-  const { code, answer } = a.open ? await opened(a.folder, a.open, a.options, a.most, a) : await sent(a.folder, orders, a);
+  const { code, answer } = a.before ? await both(a) : a.open ? await opened(a.folder, a.open, a.options, a.most, a) : await sent(a.folder, orders, a);
   process.stdout.write(answer);
   const now = a.open || orders.at(-1)?.trim() === 'close' ? [] : tickets();
   if (now.some((t) => t.play)) console.log(`the owner ${now.some((t) => t.play && t.started) ? 'is playing' : 'waits to play'}: shut this copy now ('close')`);

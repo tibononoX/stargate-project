@@ -7,7 +7,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | Program | Lines | Joined from |
 |---|---|---|
 | air | 652 | bound, falls/airs, fromHigh, lattice, made/{airFar, blocks, globe, pass_air}, pass/{air, window}, world |
-| pack | 2705 | bound, flow, fromHigh, hash, iceCracks, iceWalls, kit, lattice, made/{blocks, cover, crowns, globe, ground, inputs, pass_pack, pass_pack_corners, pieces, relief, rivers, turf}, north, overBeds, packed, packs, pass/{pack, pack_corners}, piece, relief, rockWalls, soils, world |
+| pack | 2710 | bound, flow, fromHigh, hash, iceCracks, iceWalls, kit, lattice, made/{blocks, cover, crowns, globe, ground, inputs, pass_pack, pass_pack_corners, pieces, relief, rivers, turf}, north, overBeds, packed, packs, pass/{pack, pack_corners}, piece, relief, rockWalls, soils, world |
 | coarse.living | 1530 | bound, craters, fromHigh, gullies, hash, kit, lattice, ledges, made/{blocks, crowns, globe, ground, inputs, pass_relief, pieces}, north, overBeds, pass/{coarse, window}, relief, sums_card, tables, world |
 | coarse.airless | 1530 | bound, craters, fromHigh, gullies, hash, kit_airless, lattice, ledges, made/{blocks, crowns, globe, ground, inputs, pass_relief, pieces}, north, overBeds, pass/{coarse, window}, relief, sums_card, tables, world |
 | many | 314 | bound, made/{blocks, globe, pass_many}, pass/{many, window} |
@@ -160,6 +160,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | onland | 228 | bound, onland, pass/{onland, window} |
 | sped | 77 | pass/{sped, sped_corners}, sped |
 | hud | 432 | bound, hud, pass/{hud, hud_corners} |
+| hologround | 234 | holo, holo_land, pass/{holo_ground, holo_ground_corners} |
+| holoship | 116 | holo, pass/{holo_ship, holo_ship_corners} |
 | holoflat | 93 | holo, pass/{holo_flat, holo_flat_corners} |
 | holocards | 201 | afar, bound, holo, made/blocks, pass/{holo_cards, holo_cards_corners} |
 | solid, solidEdges | 103 | pass/{solid, solid_corners}, solids |
