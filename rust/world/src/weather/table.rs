@@ -6,7 +6,7 @@ use base::sums::{cos, sin};
 
 use crate::given::World_;
 use crate::map::climate::MOMENTS;
-use crate::map::ways::{CHANNELS, V3, around};
+use crate::map::ways::{CHANNELS, V3, around, cell_around};
 
 /// A world's belts, whole: where its tropics end and its polar easterlies begin, degrees from its rain belt; -1 where it turns backwards; where that belt
 /// lies over the year, degrees north, and how far it follows the sun over land and over sea; where the swirls they bend in are read.
@@ -37,7 +37,7 @@ pub struct Coasted {
     pub stormy: f32,
     pub mild: f32,
 }
-type Four = [f32; MOMENTS];
+pub(super) type Four = [f32; MOMENTS];
 #[derive(Clone, Debug, Default)]
 pub struct Table {
     /// Cells a face's side.
@@ -45,6 +45,8 @@ pub struct Table {
     pub belts: Belts,
     /// 1 on land.
     pub land: Vec<f32>,
+    /// How much of what lies within some two cells is land: what its clouds go by, which no coast cuts off.
+    pub inland: Vec<f32>,
     /// °C; m a year; what its sun and air could dry up, m a year.
     pub warmth: Vec<Four>,
     pub rain: Vec<Four>,
@@ -71,6 +73,20 @@ impl Table {
         }
         self
     }
+    /// `inland`, from its land: each cell made the mean of itself and those beside it, a few times over.
+    pub fn with_coasts(mut self) -> Table {
+        let n = self.size;
+        self.inland.clone_from(&self.land);
+        for _ in 0..4 {
+            let was = self.inland.clone();
+            for (c, v) in self.inland.iter_mut().enumerate() {
+                let (i, j, f) = ((c % n) as i32, (c / n % n) as i32, c / n / n);
+                let beside = [(-1, 0), (1, 0), (0, -1), (0, 1)].map(|(x, y)| was[cell_around(f, i + x, j + y, n)]);
+                *v = 0.2 * (was[c] + beside.iter().sum::<f32>());
+            }
+        }
+        self
+    }
     /// How much of it is land the way `d` (its map's frame), 0 to 1, between its cells.
     pub fn land_at(&self, d: V3) -> f64 {
         around(self.size, d).mix(|c| f64::from(self.land[c]))
@@ -81,6 +97,14 @@ impl Table {
 pub const LATE: f64 = 25.0 / 365.25;
 /// What a three months' mean leaves of a wave once a year, and of one twice a year.
 const LEFT: [f64; 2] = [0.900_316_316_157_106, 0.636_619_772_367_581_3];
+/// What falls or dries at a phase of the year, of four seasons' means: never under nought, its year's sum kept whole and most of each season's; eased from the middle of one season
+/// to the next one's.
+pub fn falls_in(four: Four, phase: f64) -> f64 {
+    let at = (phase - 0.25 - LATE).rem_euclid(1.0) * MOMENTS as f64;
+    let (k, u) = (at as usize % MOMENTS, at - at.floor());
+    let [a, b] = [k, (k + 1) % MOMENTS].map(|k| f64::from(four[k]).max(0.0));
+    a + (b - a) * u * u * (3.0 - 2.0 * u)
+}
 /// A number that four seasons' means are told of, at a phase of the year (0 the north's spring equinox): the smooth wave whose seasons have those means.
 pub fn in_season(four: Four, phase: f64) -> f64 {
     let v = four.map(f64::from);
