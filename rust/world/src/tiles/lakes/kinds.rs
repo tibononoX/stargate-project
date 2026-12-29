@@ -4,13 +4,13 @@ use base::num::{F8, M8};
 use base::sums::{self, smooth};
 use core::f64::consts::TAU;
 
-use super::{BANK, HOLDS, Lake, Lakes, SHORE, hashed, lakes_of, lowest_in};
+use super::{BANK, HOLDS, Lake, Lakes, MAPS, SHORE, hashed, lakes_of, lowest_in};
 use crate::map::fire::erupts;
 use crate::map::lattices::span;
 use crate::map::volcanoes::{Kind as Made, Volcano};
 use crate::map::ways::{V3, dot};
 use crate::tile::eight::State;
-use crate::tiles::chords::Cutter;
+use crate::tiles::chords::{Cutter, STREAMS_NUMBERS};
 use crate::tiles::courses::back;
 use crate::tiles::levels::Of;
 use crate::tiles::twigs::{Spot, WANDERS, spot_way};
@@ -144,7 +144,7 @@ fn seen<const N: usize>(s: &mut State<'_>, l: &Lake, rings: [f64; N], radius: f6
         let far = |k: usize| if ring == 0 && k == 0 { 0.0 } else { far * l.r };
         s.groundAt(M8::all(true), l.places(|k| (far(k), (k as f64 + 0.5 * ring as f64) * TAU / 8.0), radius));
         let (h, still) = (s.g_h.array(), s.g_lake.x.array());
-        if s.g_sea.any() || (0..8).any(|k| h[k] <= 2.0 || still[k] > 0.0) {
+        if s.g_sea.any() || (0..8).any(|k| (h[k] <= 2.0 && l.kind != Kind::Bowl) || still[k] > 0.0) {
             return None;
         }
         (0..8).for_each(|k| high[8 * ring + k] = f64::from(h[k]));
@@ -172,6 +172,17 @@ fn seen<const N: usize>(s: &mut State<'_>, l: &Lake, rings: [f64; N], radius: f6
 pub(super) fn level_of(s: &mut State<'_>, l: &Lake, radius: f64) -> Option<(f64, u16)> {
     if l.kind == Kind::Bowl {
         let (high, rivers) = seen(s, l, [0.45, 1.0, 1.15], radius)?;
+        // (One of its map's rivers through it fills it, whatever rain falls there, till it runs over its rim where that is lowest, or on at that river's own line: it went down to the floor of a dry
+        // one, 900 m, and up again. The streams down its walls end in it.)
+        if rivers.iter().any(|r| r.stem > STREAMS_NUMBERS && r.off + r.far < 0.9 * l.r) {
+            let mut floor: [f64; 8] = core::array::from_fn(|k| high[k]);
+            floor.sort_unstable_by(f64::total_cmp);
+            let level = (spills(s, l, radius)? - CREST * l.fine).min(lowest_in(s, l, (l.r, MAPS), radius).0).floor();
+            return (level > floor[3] + 4.0 && level > 2.0).then_some((level, 0));
+        }
+        if l.dry {
+            return None;
+        }
         // (None a great river runs through or close by: it has cut its rim, and a lake's bank lay across it.)
         if rivers.iter().any(|r| r.wide > GREAT && r.off < r.wide + 0.4 * l.r) {
             return None;
@@ -246,25 +257,26 @@ impl Lakes {
         // (As far as one that reaches the square may give way to it, the ice's widest too: a small one let out of the way on one square alone cut that lake along the edge of the next.)
         let most_wide = if of.planes.ponds { super::HALF[1] * super::DISTRICT_SCALES[0] } else { IN_VALLEY[1] };
         let round = |r: f64| near + SHORE * (r + 2.0 * most_wide.max(r)) + super::holds_of(most_wide.max(r), widest(most_wide.max(r))) + super::holds_of(r, widest(r));
-        let mut put = |at: V3, r: f64, id: u32, kind: Kind| {
+        let mut put = |at: V3, r: f64, id: u32, (kind, dry): (Kind, bool)| {
             let far = round(r);
             if shown(r) && dot(at, middle) > sums::cos((far / radius).min(3.0)) {
-                self.near.push(Lake { room: super::holds_of(r, widest(r)), holds: super::holds_of(r, cell), cell, fine, ..lakes_of(at, r, id, kind) });
+                self.near.push(Lake { dry, room: super::holds_of(r, widest(r)), holds: super::holds_of(r, cell), cell, fine, ..lakes_of(at, r, id, kind) });
             }
         };
         let bowl = |v: &Volcano| {
             let c = crate::map::ways::cell_of(v.at, size);
             let r = v.crater * radius;
-            let wet = f64::from(of.map.cells[4 * c + 2]) > RAIN && f64::from(plan.water.runoff[c]) > 0.0 && f64::from(of.map.cells[4 * c]) > 0.0;
-            (matches!(v.kind, Made::Caldera | Made::Impact) && !erupts(v) && wet && r > BOWL * cell).then_some((v.at, r, (v.at[0].to_bits() >> 20) as u32))
+            let wet = f64::from(of.map.cells[4 * c + 2]) > RAIN && f64::from(plan.water.runoff[c]) > 0.0;
+            let land = f64::from(of.map.cells[4 * c]) > 0.0 && (wet || plan.valleys.runs(c));
+            (matches!(v.kind, Made::Caldera | Made::Impact) && !erupts(v) && land && r > BOWL * cell).then_some((v.at, r, (v.at[0].to_bits() >> 20) as u32, !wet))
         };
         // (Its great ones hold no lake: wider than a square knows its land.)
         let most = 12_000.0;
         let all = plan.volcanoes.iter().chain(&plan.craters);
-        all.filter_map(bowl).filter(|b| b.1 < most).for_each(|(at, r, id)| put(at, r, id, Kind::Bowl));
+        all.filter_map(bowl).filter(|b| b.1 < most).for_each(|(at, r, id, dry)| put(at, r, id, (Kind::Bowl, dry)));
         of.planes.small(plan, middle, (near + 6.0 * most) / radius, cell / 1000.0, |v| {
-            if let Some((at, r, id)) = bowl(v) {
-                put(at, r, id, Kind::Bowl);
+            if let Some((at, r, id, dry)) = bowl(v) {
+                put(at, r, id, (Kind::Bowl, dry));
             }
         });
         if !of.planes.tarns {
@@ -286,7 +298,7 @@ impl Lakes {
                     }
                     let own = spot_way(size, p, WANDERS);
                     let at = (0..8).fold(own, |d, _| back(own, d, cut.warp(d)));
-                    put(at, least + (most - least) * sums::pow(hashed(id, 2403), 2.0), id, kind);
+                    put(at, least + (most - least) * sums::pow(hashed(id, 2403), 2.0), id, (kind, false));
                 }
             }
         }
