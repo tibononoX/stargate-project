@@ -375,6 +375,8 @@ impl Land {
         shading.clear();
         through.clear();
         let near_ground = Ranges::new(g.radius + sea, self.detail.nearer(self.share * self.shade_share));
+        // (Nothing at all at a share of 0: the coarsest reach any distance, and one of them 1,200 km off was lacked for ever by world 7's gate, ticket 213.)
+        let asks = self.shade_share > 0.0;
         let mut coming = false;
         let mut there = |n: Node, near: f64| {
             // (One made this very beat is on the card from the next: its parent stands in, as in sight.)
@@ -385,7 +387,7 @@ impl Land {
                     through.push(n);
                 }
                 coming |= !there;
-            } else if near <= near_ground.range[usize::from(n.depth)] && shading.len() < shading.capacity() {
+            } else if asks && near <= near_ground.range[usize::from(n.depth)] && shading.len() < shading.capacity() {
                 shading.push((n, near));
             }
             made == Some(true)
