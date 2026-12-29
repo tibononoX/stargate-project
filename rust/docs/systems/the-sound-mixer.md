@@ -79,7 +79,7 @@ Timed alone, no other game open, 2026-12-23, and again on the 24th with the top 
 | A wide sound: a river; cicadas | 0.51; 0.64 | the same | the same |
 | A wide sound: frogs; crickets; bees | 1.13; 1.24; 1.31 | the same | the same |
 | **The full scene of its test** (24 points, 8 wide sounds, the echoes) | **4.2** | 3.7 | 4.0 |
-| A wood at dawn by a brook, as the game has it, its trees near on the 27th | 1.5 | 1.3 | 1.4 |
+| A wood at dawn by a brook, as the game has it, its trees near on the 27th | 1.5; 1.8 on the 29th, a wood giving back what sounds in it | 1.3; 1.6 | 1.4; 1.7 |
 
 - **The test's aim, 5 % of a core, holds, with some 0.8 % to spare since the 27th**: its test takes 2.49 s a minute through headphones, still the dearest way out (2.91 before), and 2.39 in 7.1; 3.0 at the most. It passes alone and fails on a busy machine (3.6 to 3.9 s a minute at 79 % of other work): run it in a turn with `--timing`. What is proposed to the owner: leave the aim at 5 %.
 - **A point costs 0.1 to 0.4 %, 0.2 as a rule.** Sixteen more than the 24 there are would take some 3 %: over the aim. What a step wants more of is found in the wide insects, frogs and bees: each costs as much as five to eight points, for being twelve callers and more on four sides (what the sound's plan makes of them as near callers, S6, takes their place).
@@ -90,15 +90,15 @@ No memory asked in `block`.
 
 ### How loud the game is
 
-`desk --example half_hour`: thirty minutes as the game tells its sound of them, through headphones, the player's volumes at their most: a wood at dawn, a plain, a flight in the jumper, a desert at noon, a shore, a jungle at night, and between them four gates dialled and walked through. On flat land of one biome each. Set to what the owner chose on 2026-12-24 (−23 LUFS, no peak over −1 dB); measured again on 2026-12-28, the ships' engines louder:
+`desk --example half_hour`: thirty minutes as the game tells its sound of them, through headphones, the player's volumes at their most: a wood at dawn, a plain, a flight in the jumper, a desert at noon, a shore, a jungle at night, and between them four gates dialled and walked through. On flat land of one biome each. Set to what the owner chose on 2026-12-24 (−23 LUFS, no peak over −1 dB); measured again on 2026-12-29, after [the pass over every sound but the gate's and the ships'](../../../docs/rust-plan/21-the-sound/11-held-to-the-real-thing.md):
 
 | | Whole, LUFS | Quiet to loud, LU | Loudest 0.4 s | Loudest 3 s | True peak, dBTP |
 |---|---|---|---|---|---|
-| Night | −24.1 | 11.9 | −16.8 | −18.5 | −5.0 |
-| **Normal** | **−23.8** | 13.7 | −13.3 | −15.0 | −4.6 |
-| Cinema | −22.8 | 16.2 | −10.3 | −12.0 | −1.3 |
+| Night | −23.9 | 11.6 | −16.7 | −18.4 | −4.9 |
+| **Normal** | **−23.7** | 13.2 | −13.3 | −15.0 | −4.5 |
+| Cinema | −22.8 | 16.0 | −10.3 | −12.0 | −1.3 |
 
-In Normal, part by part (whole, then loudest 0.4 s): the wood −24.6, −19.6; the plain −24.1, −19.5; the flight −20.5, −18.1; the desert −30.3, −25.6; the shore −28.0, −20.9; the jungle at night −33.2, −27.9. Its gate, dialled and gone through: −21 to −24, −13 to −17.
+In Normal, part by part (whole, then loudest 0.4 s): the wood −24.1, −18.9; the plain −23.8, −18.9; the flight −20.4, −18.0; the desert −30.6, −25.2; the shore −27.8, −19.9; the jungle at night −32.7, −27.9. Its gate, dialled and gone through: −21 to −24, −13 to −17.
 
 - **Some 10 dB louder than it was**: −34.5 that morning, −31.5 on the 23rd, when the land's voices were not in.
 - **A gate is as loud on a windy plain as in a still wood**, within 1.5 dB; it was 12 softer there.

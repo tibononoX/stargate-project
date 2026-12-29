@@ -27,6 +27,15 @@ Not by ear alone: each lasting sound was written bare, and a boot on each ground
 **Left as they are**: the night's callers and the rare sounds (each already its own draw), what lives as nothing on the Earth does, flocks, breath and cloth, all the recordings.
 **The gate, the DHD, the ships**: their files and makers untouched, and `sound/tests/airs.rs` holds that the air and the woods do nothing to them.
 
+## What it came to
+
+- **As loud as before**: a half hour of play is −23.7 LUFS in Normal (−23.8 before), no part of it more than 0.6 dB from what it was, no peak higher.
+- **A ship's pass is as it was**, to the tenth of a dB, by the same test on the game without this work and with it. The first try was not: the new wind counted for less where a place tells of no side it blows
+  from, the ear got used to a quieter place, and all else was let out a little otherwise. What the ear is used to sets everything's level: a change to any wide sound is to be checked on the ships and the gate too.
+- **It costs what it did**, timed alone before and after: the fullest scene 4.26 % of a core through headphones (4.23), 4.11 in 7.1 (4.09), 5 at the most; a wood at dawn 1.79 (1.58), for what its trees give back. The new wind's bands
+  are worked out side by side (`Biquads`), so it costs less than the old one did.
+- **Heard in an open copy**, by its figures: a jungle at dawn stood in, then run through (steps at 58 dB, one's own wind at 40), the open sea, a wet range under its insects; on world 28 a quick river from some ten metres off, then walked up to (its bank 54 dB, then 64).
+
 ## What no measure tells
 
 - Whether a wood's tail is right or too much: `WOODS` (75 m: how far off the tail is as loud as the call) in `sound/src/score/airs.rs`.
