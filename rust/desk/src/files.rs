@@ -25,6 +25,11 @@ pub fn keep(file: &Path, text: &str) {
     let _ = std::fs::write(file, text);
 }
 
+/// The number of this run of the program among those open now. A page has none, and stops where it is asked for one: two of them are told apart by the clock.
+pub fn run() -> u32 {
+    if cfg!(target_arch = "wasm32") { 0 } else { std::process::id() }
+}
+
 /// When any file in it, or in a folder of it, last changed.
 pub fn newest(dir: &Path) -> Option<SystemTime> {
     let each = |e: std::fs::DirEntry| {
