@@ -43,6 +43,8 @@ const BANK: (f64, f64) = (0.03, 1.2);
 const BENDS: f64 = 2.5;
 /// Its water is told so far over its shore at least, m: what the land's own bumps round it are kept over.
 const OVER: f64 = 0.5;
+/// And so far under land that lies lower than that, m: what the near land's curve takes off it (`lakeShore_`, pieces.wgsl) left puddles there.
+const UNDER: f64 = 4.0;
 /// How far under the sea its water is told where it holds its land no more, m: from there on its land stands over the sea alone.
 const SUNK: f64 = 30.0;
 /// From so many cells past its shore to so many its told water sinks there: the cells round a place in its water all tell it. Its land's hills go by how
@@ -134,7 +136,9 @@ impl Lakes {
             let (r, room) = (HALF[1] * step, holds_of(HALF[1] * step, widest(step, HALF[1] * step)));
             self.gather(of, scale, middle, reach + (3.0 * SHORE * r + 2.0 * room) / radius);
         }
-        self.near.iter_mut().for_each(|l| (l.room, l.holds, l.cell, l.fine) = (holds_of(l.r, widest(DISTRICT_SCALES[l.scale], l.r)), holds_of(l.r, cell), cell, cell_km(LEVELS, radius_km) * 1000.0));
+        self.near.iter_mut().for_each(|l| {
+            (l.room, l.holds, l.cell, l.fine) = (holds_of(l.r, widest(DISTRICT_SCALES[l.scale], l.r)), holds_of(l.r, cell), cell, cell_km(LEVELS, radius_km) * 1000.0)
+        });
         self.gather_kinds(of, middle, (reach * radius, cell, cell_km(LEVELS, radius_km) * 1000.0));
         self.near.sort_unstable_by(|a, b| a.kind.min(Kind::Ice).cmp(&b.kind.min(Kind::Ice)).then(a.scale.cmp(&b.scale)).then(b.r.total_cmp(&a.r)).then(a.id.cmp(&b.id)));
         for (n, l) in self.near.iter().enumerate().rev() {
@@ -172,15 +176,20 @@ impl Lakes {
     /// Those whose own ground holds a lake, each at its water's height, laid on a square's heights (`last`: `KEPT` cells more all round it) and its water.
     pub(super) fn lay(&mut self, of: Of<'_>, key: TileKey, s: &mut State<'_>, last: &mut [f32], out: &mut TileNumbers) {
         let radius = of.plan.ground.radius_km * 1000.0;
-        self.laid.retain_mut(|l| {
-            let level = if l.kind.of_district() { level_of(s, l, radius).map(|v| (v, 0)) } else { kinds::level_of(s, l, radius) };
-            (l.level, l.stem) = level.unwrap_or((0.0, 0));
-            level.is_some()
-        });
         let g = f64::from(level_size(key.level));
         let at = |tile: u32, k: usize| (f64::from(tile * TILE) + k as f64 - KEPT as f64 + 0.5) / g;
         self.ways.clear();
         self.ways.extend((0..KEPT_SIDE * KEPT_SIDE).map(|k| face_way(key.face as usize, at(key.i, k % KEPT_SIDE), at(key.j, k / KEPT_SIDE))));
+        let ways = &self.ways;
+        self.laid.retain_mut(|l| {
+            // (Those that touch it alone: past what its lists reach the ground is told without its rivers.)
+            if !ways.iter().any(|d| apart(*d, l.at) * radius < SHORE * l.r + l.holds) {
+                return false;
+            }
+            let level = if l.kind.of_district() { level_of(s, l, radius).map(|v| (v, 0)) } else { kinds::level_of(s, l, radius) };
+            (l.level, l.stem) = level.unwrap_or((0.0, 0));
+            level.is_some()
+        });
         for l in &self.laid {
             let far = SHORE * l.r + l.holds;
             for (k, d) in self.ways.iter().enumerate() {
@@ -248,7 +257,8 @@ impl Lake {
         let (out_, holds) = ((edge - 1.0) * self.r, self.holds);
         let own = f64::from(last[k]);
         // (A district's as far past its shore as its own edge says; the others' by their land too, which stands up out of their water.)
-        let shore = if self.kind == Kind::Bowl && own > self.level { (own - self.level) / self.kind.walls() } else { out_ + self.kind.drawn_in(own - self.level) };
+        let shore =
+            if self.kind == Kind::Bowl && own > self.level { (own - self.level) / self.kind.walls() } else { out_ + self.kind.drawn_in(own - self.level, (self.r, self.fine)) };
         let (x, y) = ((k % KEPT_SIDE).wrapping_sub(KEPT - 1), (k / KEPT_SIDE).wrapping_sub(KEPT - 1));
         let c = (x < SIDE && y < SIDE).then_some(4 * (y.min(SIDE) * SIDE + x.min(SIDE)));
         // (An inlet's end or a gorge's foot under the sea's level too: let be, its water stood over it in a wall. None is judged to lie by more of it.)
@@ -263,7 +273,7 @@ impl Lake {
         } else {
             // (Told past its shore, so that it is found between the cells, never over lower land; then under its land, soon to under the sea:
             // its land's relief goes by how high it stands over water told, `overWater`, and stood up in a step along the cells where it was told no more.)
-            let stands = if high >= self.level + OVER.min(self.bank() * shore) { self.level } else { (high - OVER).min(self.level) };
+            let stands = if high >= self.level + OVER.min(self.bank() * shore) { self.level } else { (high - UNDER).min(self.level) };
             out.water[c] = (stands + (stands.min(0.0) - SUNK - stands) * smooth(SINKS[0] * self.cell, SINKS[1] * self.cell, out_)) as f32;
         }
         // (No river's bed beside under what its land is filled to: the valley was dug down to it again, and stood full of the lake's water, cut off where that
@@ -310,7 +320,7 @@ impl Lake {
     fn held(&self, shore: f64, own: f64) -> f64 {
         let by = (self.holds, self.cell, self.bank());
         match self.kind {
-            Kind::Bowl => own + (own.max(filled(shore, by, self.level)) - own) * (1.0 - smooth(0.6 * self.holds, self.holds, shore)),
+            Kind::Bowl => own + (own.max(filled(shore, by, self.level)) - own) * kinds::stopped(self.level - own) * (1.0 - smooth(0.6 * self.holds, self.holds, shore)),
             _ => held(shore, by, (self.level, self.kind.walls()), own),
         }
     }

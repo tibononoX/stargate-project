@@ -215,10 +215,13 @@ impl ShapeFacts<'_> {
         let slope = sums::tan(((10.0 - 8.0 * smooth(FAN.least, FAN.most, radius)) * PI) / 180.0);
         Fan { cell: c as u32, radius, slope, dry }
     }
-    /// How many of its streams begin in a tarn: where its old ice lay in mountains, which its summers have bared.
+    /// How many of its streams begin in a tarn: where its old ice lay in mountains, which its summers have bared; none where its glaciers still lie, as far down as they are fed
+    /// (`glacierReach`, iceYears.wgsl): one ran through a lake it had left (2026-12-29).
     fn tarns(&self, c: usize) -> f32 {
         let (m, summer) = (f64::from(self.mountains[c]), f64::from(self.summer[c]));
-        if self.ice_lay[c] == 0 || summer <= 0.0 { 0.0 } else { (TARNS * smooth(0.25, 0.45, m) * smooth(0.0, 2.0, summer) * smooth(0.1, 0.4, f64::from(self.rain[c]))) as f32 }
+        let rain = f64::from(self.rain[c]);
+        let bared = 2.0 + 5.0 * smooth(0.2, 1.5, rain);
+        if self.ice_lay[c] == 0 { 0.0 } else { (TARNS * smooth(0.25, 0.45, m) * smooth(bared, bared + 2.0, summer) * smooth(0.1, 0.4, rain)) as f32 }
     }
     /// The ice's where its ice sheets lay and the land is low, the frozen ground's where it thaws each summer on flat land.
     fn district(&self, c: usize) -> (u8, f32) {
