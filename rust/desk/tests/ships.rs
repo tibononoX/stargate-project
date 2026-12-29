@@ -124,13 +124,15 @@ fn sandy(f: &mut Flown) -> ShipId {
     let (flown, sand) = (ShipId::own(3000, Craft::Jumper), world::moment::ship_worn::SHOWN[1].1);
     (0..120).for_each(|_| f.step(&Asked { walks: true, ..Asked::default() }));
     assert!(f.fleet.worn(flown).is_some_and(|b| b.lain != sand), "what its own place lays on it");
-    f.fleet.wears(flown, desk::ships_worn::Bears { lain: sand, seen: desk::clocked::now_ms() });
+    f.fleet.wears(flown, desk::ships_worn::Bears { lain: sand, aged: world::moment::ship_aged::AGES[2].1, seen: desk::clocked::now_ms() });
     flown
 }
 fn sandy_still(f: &Flown, flown: ShipId, other: ShipId) {
     let [its, theirs] = [flown, other].map(|id| f.fleet.worn(id).unwrap().lain);
     println!("the one flown bears {its:?}, the one there {theirs:?}");
     assert!(its.dusty > 0.5 && its.dusty > theirs.dusty + 0.2, "sandy still, beside one that is not");
+    let [old, new] = [flown, other].map(|id| f.fleet.worn(id).unwrap().aged);
+    assert!(old.rubbed >= 0.7 && old.scratched >= 0.7 && new.rubbed < 0.5, "its own marks for good went with it");
 }
 /// Respawn: far from where the run began, and there.
 fn begun_again((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut draw::scene::Scene), from: &From) {
