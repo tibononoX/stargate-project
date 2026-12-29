@@ -35,6 +35,12 @@ A picture of a DHD in a dry land: a cross-hatch all over it, blurred orange blob
 up close; dust a soft veil, deep between the keys and along their edges, thin on open faces; moss in cushions, frost in needles, snow uneven, each with a relief that takes the light. The
 lichens and the grime of the years lie by the same noise.
 
+## Uneven (the owner, 2026-12-29)
+
+Of the new paint of the ships ("moss gathers in seams, on ledges and on one side of each ship, and leaves much of the hull bare. Sand, snow and frost have their own uneven paint too"): "This needs to
+be the case for the gate and DHD too". So one paint for them all ([how](12-the-ships-wear.md)), twice as fine on the gate and the DHD, that are smaller; the plant that climbs them still says where
+most of their moss is, and their foot takes less sand than a ship's. One side of each gate is mossier, more frosted, less sandy than the other, each gate its own.
+
 ## The steps
 
 1. The paint, its numbers, the plant's traces: done, 2026-12-26.
@@ -44,3 +50,4 @@ lichens and the grime of the years lie by the same noise.
    Timed alone against the first, twice, as above: 0.1 to 0.3 ms more.
 4. The same noise elsewhere, looked for on 2026-12-26: `footAt` lays the soil on stones and the snow on leaves too, and no weave shows there (limestone on sand, world 28; a snowy bush, world 3000;
    each beside the round noise, from one start): a stone is hardly changed by it, the snow falls on other leaves. Left as they are.
+5. Uneven, with the ships' paint: begun 2026-12-29.

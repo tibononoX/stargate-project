@@ -25,10 +25,28 @@ fn plantRound_(q: vec2f) -> f32 {
   return mix(wrn.round[a >> 2u][a & 3u], wrn.round[b >> 2u][b & 3u], fract(t + 32.0));
 }
 
-// `at_`: a place of it, m, in a frame that turns with what turns; `plant`: how much of its plant is there; the rest as wear.wgsl `wearsBy_` has it.
-fn wornOn_(c: vec3f, at_: vec3f, up: f32, hollow: f32, over: f32, plant: f32, takes: f32, px: f32) -> Wears_ {
+// `at_`: a place of it, m, in a frame that turns with what turns; `n`: the way out there, as the thing stands; `up`: how far it faces the sky; `hollow`: how shut in it is; `over`: how high over its
+// ground, m; `plant`: how much of its plant is there; `takes`: how much of it all it takes; `px`: how wide a pixel is there, m.
+// (Its noise twice as fine as a ship's: it is a smaller thing.)
+fn wornOn_(c: vec3f, at_: vec3f, n: vec3f, up: f32, hollow: f32, over: f32, plant: f32, takes: f32, px: f32) -> Wears_ {
+  var w: Wears_ = Wears_(c, 0.0, vec3f(0.0));
   if (takes <= 0.0 || wrn.film.w + wrn.moss.w + wrn.dust.w + wrn.cold.x + wrn.cold.y + plant <= 0.0) {
-    return Wears_(c, 0.0, vec3f(0.0));
+    return w;
   }
-  return wearsBy_(Lies_(wrn.film, wrn.moss, wrn.dust, wrn.cold), wearGrains_(at_ + wrn.cold.w, px), c, up, hollow, over, plant, takes, px);
+  let l: Lies_ = Lies_(wrn.film, wrn.moss, wrn.dust, wrn.cold);
+  let g: WearGrains_ = wearGrains_(1.9 * at_ + l.cold.w, 1.9 * px, false);
+  let low: f32 = 1.0 - smoothstep(0.3, 4.5, over);
+  let p: WearAt_ = WearAt_(up, dot(n, wearSide_(l.cold.w)), hollow, low, takes, wearSoft_(px));
+  // (Green where its plant is, thinner elsewhere, and more of it low down.)
+  let green: f32 = max(0.7 * plant, l.film.w * (0.35 + 0.65 * low));
+  if (green + l.moss.w > 0.0) {
+    w = wearGreen_(w, l, g, p, 0.5 * hollow + 0.2 * max(up, 0.0) + 0.06 * low + 0.16 * p.side + 0.24 * plant - 0.17, green);
+  }
+  if (l.dust.w > 0.0) {
+    w = wearDust_(w, l, g, p, smoothstep(0.1, 0.85, up), over, 0.2);
+  }
+  if (l.cold.x + l.cold.y > 0.0) {
+    w = wearCold_(w, l, g, p);
+  }
+  return w;
 }
