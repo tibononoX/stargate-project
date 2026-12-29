@@ -99,14 +99,14 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   var hides: f32;
   var left: f32;
   if (under) {
-    // (From under them: what comes down through them, spread, so a thin one is bright and a thick one grey; a thin one brighter yet towards the sun; the last of a low sun
-    // lights them from beneath; and what the land sends back up.)
-    let goes: f32 = max(1.0 - sentBack_(thick, clamp(mu, 0.05, 1.0)) - exp(-thick / max(mu, 0.05)), 0.0);
+    // (From under them: what comes down through them, spread, a thin one paler and a thick one greyer, by slow degrees: as much brighter as it truly is, a thin edge drew a pale
+    // line round every dark middle. A thin one brighter yet towards the sun; the last of a low sun lights them from beneath; and what the land sends back up.)
+    let grey: f32 = smoothstep(0.0, 1.0, log2(1.0 + thick) / 7.5);
+    let goes: f32 = mix(0.5, 0.3, grey);
     let ahead: f32 = 1.0 + 2.0 * pow(max(dot(to, fr.u_sunAt), 0.0), 12.0) * exp(-0.1 * thick);
     let low: f32 = 0.22 * (1.0 - smoothstep(0.0, 0.25, mu)) * smoothstep(0.0, 6.0, thick);
-    let down: f32 = 1.0 - sentBack_(thick, 0.6);
-    let bounced: vec3f = FROM_LAND_ * (max(mu, 0.0) * direct + ambient) * mix(1.0, down, 0.7 * any);
-    cloud = (goes * max(mu, 0.0) * ahead + low) * direct + (0.8 * down + 0.05) * ambient + bounced;
+    let bounced: vec3f = FROM_LAND_ * (max(mu, 0.0) * direct + ambient) * (1.0 - 0.5 * any);
+    cloud = (goes * max(mu, 0.0) * ahead + low) * direct + mix(0.7, 0.4, grey) * ambient + bounced;
     // (What stands behind them, the sun, a moon, the stars, is seen through the thin of them alone.)
     hides = any * (1.0 - exp(-0.6 * thick)) * clouded_.much;
     left = 1.0 - hides;
