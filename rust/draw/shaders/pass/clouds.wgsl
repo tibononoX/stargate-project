@@ -5,6 +5,10 @@
 const SO_NEAR_: f32 = 0.05;
 // The land's share of the light under them that comes back up to their undersides.
 const FROM_LAND_: f32 = 0.12;
+// How much of the light on the land a thick cloud over its sun takes, seen from near.
+const SHADED_: f32 = 0.55;
+// Seen from under them they are lost in the air so far off, km: the sky's own colour there, not one of theirs.
+const LOST_: vec2f = vec2f(50.0, 200.0);
 
 // `meets` (made/globe) from an eye so high, in radii: on foot the frame does not tell it.
 fn meetsFrom_(e: f32, up: vec3f, to: vec3f, high: f32) -> vec2f {
@@ -66,9 +70,13 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
     let rise: f32 = high / world_.R_ - (far - 1.0);
     if (mu > -0.05 && rise > 0.0) {
       let aside: vec3f = (sun - below * mu) / max(mu, 0.12) * rise;
-      let c: Cloud_ = cloudAt_(normalize(below + aside), max(pixel * land, 0.06), false, true);
-      // (What the sky and the clouds' own sides light of it stays, more of it the lower the sun.)
-      shade = mix(1.0, letThrough_(c, max(mu, 0.05)), smoothstep(-0.05, 0.12, mu) * 0.6 * clouded_.rests.y);
+      let wide: f32 = max(pixel * land, 0.06);
+      let c: Cloud_ = cloudAt_(normalize(below + aside), wide, false, true);
+      // (What the sky and the clouds' own sides light of it stays, more of it the lower the sun. From near, a cloud over the sun takes its light whole, however thin it looks from
+      // far off: under a deck the land has some half of its light, and a shadow's edge is seen.)
+      let far_: f32 = 0.6 * (1.0 - letThrough_(c, max(mu, 0.05)));
+      let near_: f32 = SHADED_ * anyOf_(c) * (1.0 - exp(-0.35 * thickHere_(c)));
+      shade = 1.0 - mix(near_, far_, smoothstep(0.3, 1.5, wide)) * smoothstep(-0.05, 0.12, mu) * clouded_.rests.y;
     }
   }
   if (!sees) {
@@ -108,7 +116,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
     let bounced: vec3f = FROM_LAND_ * (max(mu, 0.0) * direct + ambient) * (1.0 - 0.5 * any);
     cloud = (goes * max(mu, 0.0) * ahead + low) * direct + mix(0.7, 0.4, grey) * ambient + bounced;
     // (What stands behind them, the sun, a moon, the stars, is seen through the thin of them alone.)
-    hides = any * (1.0 - exp(-0.6 * thick)) * clouded_.much;
+    hides = any * (1.0 - exp(-0.6 * thick)) * clouded_.much * (1.0 - smoothstep(LOST_.x, LOST_.y, off * world_.R_ * 0.001));
     left = 1.0 - hides;
   } else {
     // (Of the land's light, what comes up through them; and what they and bright ground send to and fro between them, for a ground that sends half back.)

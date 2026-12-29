@@ -27,7 +27,8 @@ struct Under {
     begins: [f64; 3],
     ground: Vec<u8>,
     side: usize,
-    shapes: Arc<Vec<u8>>,
+    /// The shapes' smaller sizes (`shapes::coarser`): a point of its picture is some 20 km wide.
+    shapes: Vec<u8>,
 }
 /// Of one world: its world till they are begun, what they are made of from then on; which hour of its weather its picture has.
 pub struct Cloudy {
@@ -49,9 +50,15 @@ fn way(face: usize, s: f64, t: f64) -> [f64; 3] {
     let l = base::sums::length(v);
     v.map(|c| c / l)
 }
-/// How much one of the shapes' noises (0 the heaps', 2 the sheets') stands at a place, 0 to 1: between the points of the block round it.
-fn stands(block: &[u8], noise: usize, p: [f64; 3]) -> f32 {
-    let n = shapes::SIDE;
+/// How much one of the shapes' noises (0 the heaps', 2 the sheets') stands at a place, 0 to 1: between the points round it of the block's size whose points are about as far
+/// apart as those it is read by (`apart`, of the block's width).
+fn stands(sizes: &[u8], noise: usize, p: [f64; 3], apart: f64) -> f32 {
+    let (mut n, mut from) = (shapes::COARSE, 0);
+    while n > 4 && apart * n as f64 > 1.4 {
+        from += 4 * n * n * n;
+        n /= 2;
+    }
+    let block = &sizes[from..];
     let at = p.map(|v| v.rem_euclid(1.0) * n as f64 - 0.5);
     let (c, f) = (at.map(|v| v.floor()), at.map(|v| (v - v.floor()) as f32));
     let mut sum = 0.0;
@@ -71,7 +78,7 @@ fn byte(light: f64) -> u8 {
 impl Under {
     fn of(p: &Placed, ground: Vec<u8>, side: usize, shapes: Arc<Vec<u8>>) -> Under {
         let begins = crate::clouded::begins(p.mapped.facts.seed).map(f64::from);
-        Under { numbers: p.numbers, table: p.mapped.plan.weather.clone(), made: p.weather(), km: p.mapped.map.radius_km, begins, ground, side, shapes }
+        Under { numbers: p.numbers, table: p.mapped.plan.weather.clone(), made: p.weather(), km: p.mapped.map.radius_km, begins, ground, side, shapes: shapes::coarser(&shapes) }
     }
     /// How much of a point is covered, how thick its clouds are where they are deepest, the wind that combs them: its weather there.
     fn asked(&self, told: &Systems_, grounds: &Grounds, d: [f64; 3]) -> Asks {
@@ -119,7 +126,7 @@ impl Under {
     }
     /// How high the shapes stand at a way, 0 to 1, combed there by a wind: their mean over five steps along it.
     fn shape(&self, d: [f64; 3], wind: [f32; 3]) -> f32 {
-        let at = |w: f64, noise: usize, off: [f64; 3]| stands(&self.shapes, noise, core::array::from_fn(|c| (d[c] * self.km + off[c]) / w + self.begins[c]));
+        let at = |w: f64, noise: usize, off: [f64; 3]| stands(&self.shapes, noise, core::array::from_fn(|c| (d[c] * self.km + off[c]) / w + self.begins[c]), std::f64::consts::FRAC_PI_2 * self.km / self.side as f64 / w);
         let even = |v: f32, spread: f32| 0.5 + 0.5 * (0.8 * (v - 0.5) / (0.2887 * spread)).tanh();
         let own = even(0.5 * (at(WIDE[0], 0, [0.0; 3]) + at(WIDE[1], 0, [0.0; 3])), 0.707);
         let wind = wind.map(f64::from);
