@@ -50,7 +50,7 @@ impl On {
         let at = v.own([b.at[0], b.at[2]]);
         let room = crate::hud_stands::Room { at: v.shown.at, ahead: v.shown.ahead, craft: v.shown.craft };
         let kind = if room.holds(&crate::hud_stands::parked(b)) { 2.0 } else { 1.0 };
-        v.holds(at, 0.5 * long.hypot(wide)).then(|| On { craft: b.craft, at, feet: b.at[1] - b.craft.spec().shape.stands - v.under, ways: sim::ship::ways_in(b.q), kind })
+        v.holds(at, 0.5 * long.hypot(wide)).then(|| On { craft: b.craft, at, feet: b.at[1] - b.shape().stands - v.under, ways: sim::ship::ways_in(b.q), kind })
     }
 }
 /// What its picture is told this frame (none laid: not drawn), kept from frame to frame.
@@ -405,7 +405,7 @@ mod tests {
         assert_eq!((p.parts.0.as_slice(), p.parts.1.len()), (&[(0, 7)][..], 1), "seen on the block alone");
         let by = |m: [f32; 16], q: P3| -> [f64; 3] { core::array::from_fn(|r| (0..4).map(|c| f64::from(m[4 * c + r]) * [q[0], q[1], q[2], 1.0][c]).sum()) };
         let to = |q: P3| by(p.parts.1[0].at, q);
-        let shape = &craft.spec().shape;
+        let shape = craft.shape();
         // (Its feet, in its model's own frame.)
         let feet = to([0.0, shape.over - shape.stands, 0.0]);
         assert!(feet[0].abs() < 1e-3 && (feet[1] - v.lift(v.shown.high)).abs() < 1e-3 && feet[2].abs() < 1e-3, "{feet:?}");
@@ -420,7 +420,7 @@ mod tests {
             let on = On::other(&v, &stood(20.0)).expect("on the block");
             let mut p = Pictured::default();
             p.part(&v, &on, ((2, 5), here));
-            let shape = &other.spec().shape;
+            let shape = other.shape();
             let feet = by(p.parts.1[0].at, [0.0, shape.over - shape.stands, 0.0]);
             assert!(feet[0].abs() < 1e-3 && (feet[1] - v.lift(1.0)).abs() < 1e-3 && (feet[2] - 20.0 * v.k).abs() < 1e-3, "{other:?}: {feet:?}");
             assert_eq!((p.parts.0[0], p.parts.1[0].how[1], On::other(&v, &stood(5.0)).map(|o| o.kind)), ((2, 5), 1.0, Some(2.0)), "{other:?}");

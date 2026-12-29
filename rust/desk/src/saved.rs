@@ -2,10 +2,12 @@
 //! built in by `build.rs`, read into `world::saved::Saved` and laid over the code's numbers of every world made (`Worlds::saved`). A file is the
 //! thing's numbers by name, `{"tall": [0.3, 0.7], "stiff": 1.4}`, a range two numbers, the others one; its name is the thing's
 //! (`world::saved::file_of`). What is not the game's is said and left out, never laid. The sound's own families (`sound::own`) lie there too, for the
-//! game's hearing: no world is made of them. Nor of the wormhole's (`way`).
+//! game's hearing: no world is made of them. Nor of the wormhole's (`way`), nor of the ships' (`ships/<key>.json`: `sim::craft::numbers`).
 use std::sync::Arc;
 
 use serde_json::Value;
+use sim::craft::numbers::{self, Numbers};
+use sim::craft::ALL;
 use sound::own::{FAMILIES as HEARD, Own, things};
 use world::saved::{FAMILIES, Saved, file_of};
 
@@ -14,9 +16,12 @@ include!(concat!(env!("OUT_DIR"), "/saved.rs"));
 mod way;
 pub use way::{CODE as WAY, FAMILY as WORMHOLE, THINGS as OF_THE_WAY, Way, way, way_in, way_on_disk};
 
-/// Whether a family is a world's: neither the sound's nor the wormhole's.
+/// The ships' family: a file a ship, named by its key.
+pub const SHIPS: &str = "ships";
+
+/// Whether a family is a world's: neither the sound's, the wormhole's nor the ships'.
 fn of_a_world(family: &str) -> bool {
-    family != WORMHOLE && !HEARD.contains(&family)
+    ![WORMHOLE, SHIPS].contains(&family) && !HEARD.contains(&family)
 }
 
 /// A file's numbers by name, as `Saved::lay` takes them; or why it cannot be read.
@@ -110,6 +115,27 @@ fn files_under(root: &std::path::Path, families: impl Iterator<Item = &'static s
     files
 }
 
+/// The ships' among them, by ship, each figure by its name; what could not be read, in words.
+pub fn ships_in<'a>(files: &[(&str, &'a str, &str)]) -> (Vec<(&'a str, Vec<(String, Vec<f64>)>)>, Vec<String>) {
+    let (mut ships, mut refused) = (Vec::new(), Vec::new());
+    for (family, file, text) in files.iter().filter(|f| f.0 == SHIPS) {
+        match numbers_of(text) {
+            Ok(numbers) => ships.push((*file, numbers)),
+            Err(e) => refused.push(format!("{family}/{file}.json: {e}")),
+        }
+    }
+    (ships, refused)
+}
+/// Each ship's numbers as they were saved when the game was built, over its own (`Craft::number`'s order).
+pub fn ships_built() -> [&'static Numbers; ALL.len()] {
+    let (ships, mut refused) = ships_in(FILES);
+    let all = numbers::saved(&ships, &mut refused);
+    for r in refused {
+        eprintln!("saved, left out: {r}");
+    }
+    all
+}
+
 /// What was saved when the game was built, read for a world to be made (a few small files); what could not be laid said on the console.
 pub fn built() -> Arc<Saved> {
     let (saved, refused) = read(FILES);
@@ -129,6 +155,9 @@ mod tests {
     fn every_saved_file_is_a_thing_the_game_has() {
         let (refused, heard) = (read(FILES).1, heard_in(FILES).1);
         assert!(refused.is_empty() && heard.is_empty(), "{refused:?} {heard:?}");
+        let (ships, mut said) = ships_in(FILES);
+        numbers::saved(&ships, &mut said);
+        assert_eq!(said, Vec::<String>::new());
     }
 
     /// Every number saved is within its row's ends and on its step (`world::saved::Row`), as the Ascended Editor writes it: a file written by
@@ -154,6 +183,17 @@ mod tests {
         assert!(of.contains(&("tall", vec![0.3, 0.7])) && of.contains(&("stiff", vec![1.4])), "{of:?}");
         assert_eq!(saved.of("grass", "the shade's"), Saved::default().of("grass", "the shade's"), "the code's where it could not be read");
         assert_eq!(file_of("the shade's"), "the-shades");
+    }
+
+    /// A ship's are read for that ship alone: no world's saved sees them.
+    #[test]
+    fn a_ship_saved_is_that_ships_and_no_worlds() {
+        let files = [("ships", "teltak", r#"{"flying ahead": 300}"#), ("ships", "jumper", "[1]"), ("grass", "hay-meadow", r#"{"stiff": 1.4}"#)];
+        let (ships, unread) = ships_in(&files);
+        let mut said = Vec::new();
+        let all = numbers::saved(&ships, &mut said);
+        assert_eq!((read(&files).1.len(), unread.len(), said.len(), ships.len()), (0, 1, 0, 1));
+        assert_eq!(ALL.map(|c| all[c.number()].flight.open.forward), [500.0, 300.0]);
     }
 
     /// The sound's are read for its hearing alone, by the same files: a world's saved never sees them, nor it a world's.

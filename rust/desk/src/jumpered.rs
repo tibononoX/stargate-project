@@ -173,7 +173,7 @@ impl crate::flown::Flown {
         let map = self.over.suns.cast();
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
         // only casts. From inside it, always.)
-        let seen = self.sight.shows(parked.at, craft.spec().reach).then_some(&eye);
+        let seen = self.sight.shows(parked.at, craft.numbers().reach).then_some(&eye);
         // (It stood still on its chart there, and the near map's own grain speckled its rim, till another world's frame took it: 2026-12-25.)
         shipped.alone = space.is_some();
         scene.ship_worn(self.ship_worn(p.id));

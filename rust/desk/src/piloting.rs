@@ -71,7 +71,7 @@ pub struct Avoids {
 }
 impl Default for Avoids {
     fn default() -> Avoids {
-        Avoids { each: sim::craft::ALL.map(|c| c.spec().flight.avoids), of: Default::default(), turned: core::cell::Cell::new(false) }
+        Avoids { each: sim::craft::ALL.map(|c| c.flight().avoids), of: Default::default(), turned: core::cell::Cell::new(false) }
     }
 }
 impl Avoids {
@@ -84,14 +84,14 @@ impl Avoids {
     }
     /// Turned off for one that does at first: what the HUD warns of.
     pub fn loose(&self) -> bool {
-        !self.on() && self.of.spec().flight.avoids
+        !self.on() && self.of.flight().avoids
     }
 }
 impl Piloting {
-    /// One of them parked by the gate (`Body::by_gate`; `ground`: the land's height on the chart).
-    pub fn parked(id: ShipId, chart: &Chart, radius: f64, ground: &mut dyn FnMut(f64, f64) -> f64) -> Piloting {
-        let ([x, z], _) = id.craft.spec().spot;
-        let flying = Flying::new(Body::by_gate(id.craft, ground));
+    /// One of them parked by the gate, going by the game's numbers for it (`Fleet::by`), (`Body::by_gate`; `ground`: the land's height on the chart).
+    pub fn parked((id, by): (ShipId, &'static Numbers), chart: &Chart, radius: f64, ground: &mut dyn FnMut(f64, f64) -> f64) -> Piloting {
+        let ([x, z], _) = by.spot;
+        let flying = Flying::new(Body { numbers: by, ..Body::by_gate(id.craft, ground) });
         Piloting { id, lies: false, flying, switches: Default::default(), up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, brings: false, steers: [0.0; 3], lain: None, in_water: false, carried: None }
     }
     /// The same, all that is set of it as it was kept.

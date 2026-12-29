@@ -12,7 +12,7 @@ use forms::teltak::solid::{floor_in, room_at, sill, solid_of, used};
 use forms::teltak::{hood, lit, panel};
 
 use super::plan::{Group, Lamp, Mark, Tint, Way};
-use super::{Door, FromOutside, Hud, Little, Plan, Rooms, Shape, Spec, Start, eight};
+use super::{Door, FromOutside, Hud, Little, Numbers, Plan, Rooms, Shape, Spec, Start, eight};
 use crate::aboard::Spot;
 use crate::aboard::groups::{Lit, Night};
 use crate::airs::{Airs, Hole, Room};
@@ -40,45 +40,59 @@ pub static SPEC: Spec = Spec {
     hud: Hud::Tablet,
     sign: "THE TEL'TAK",
     tall: 9.6,
-    flight: Flight {
-        mass: 120_000.0,
-        closed: Limits { up: 2.5, down: 1.8, forward: 10.0, back: 3.2, side: 2.5, yaw: 17.0, pitch: 11.0, roll: 18.0 },
-        high: [12.0, 20.0, 6.0],
-        open: Limits { up: 10.0, down: 10.0, forward: 400.0, back: 0.0, side: 10.0, yaw: 30.0, pitch: 24.0, roll: 42.0 },
-        // (The owner, 2026-12-28: "flight mode also shouldn't have a minimum speed": its throttle at nothing, it stands still.)
-        least: 0.0,
-        open_reach: 11.0,
-        open_ease: 1.3,
-        settles: 3.0,
-        well: [10.0, 2_000.0],
-        grip: 0.9,
-        reach: 3.6,
-        ease: 0.9,
-        turn_reach: 1.7,
-        power_up: 2.6,
-        bear: 8.0,
-        nears: 1.25 * WELL_TIME,
-        grows: 1.55,
-        // ("The jump in speed is too high between hover and flight mode, it should be much much smoothed out": from rest nearly as gently as it hovers. Then: "a tiny bit too slow now, just bring it up a little bit", "Bring it up a sixth again and that'll be it".)
-        builds: [4.7, 7.7, 21.0, 16.0],
-        // ("Turn ground avoidance off by default because it shot it right up as soon as it entered flight mode".)
-        avoids: false,
-        trails: 0.3,
-        shifts: 22.0,
-        ..FLIGHT
-    },
-    shape: Shape {
-        stands: -LOW,
-        over: MIDDLE,
-        size: [8.8, 5.7, 23.1],
-        feet: [[-5.05, LOW, -1.36], [5.05, LOW, -1.36], [-5.6, LOW, -4.8], [5.6, LOW, -4.8], [-5.9, LOW, -8.2], [5.9, LOW, -8.2]],
-        heavy: [0.0, 0.0, -4.8],
-        lies: [-5.7, 5.7, -8.8, 0.5],
-        // (Its nose hangs: those the most fore as much lower as its middle is there.)
-        balls: hung(eight([1.9, 0.0], [-7.7, -2.75, 2.15, 7.3]), -0.3),
-        ball: 2.7,
-        hull: 10.7,
-        pods: WINGS,
+    numbers: Numbers {
+        flight: Flight {
+            mass: 120_000.0,
+            closed: Limits { up: 2.5, down: 1.8, forward: 10.0, back: 3.2, side: 2.5, yaw: 17.0, pitch: 11.0, roll: 18.0 },
+            high: [12.0, 20.0, 6.0],
+            open: Limits { up: 10.0, down: 10.0, forward: 400.0, back: 0.0, side: 10.0, yaw: 30.0, pitch: 24.0, roll: 42.0 },
+            // (The owner, 2026-12-28: "flight mode also shouldn't have a minimum speed": its throttle at nothing, it stands still.)
+            least: 0.0,
+            open_reach: 11.0,
+            open_ease: 1.3,
+            settles: 3.0,
+            well: [10.0, 2_000.0],
+            grip: 0.9,
+            reach: 3.6,
+            ease: 0.9,
+            turn_reach: 1.7,
+            power_up: 2.6,
+            bear: 8.0,
+            nears: 1.25 * WELL_TIME,
+            grows: 1.55,
+            // ("The jump in speed is too high between hover and flight mode, it should be much much smoothed out": from rest nearly as gently as it hovers. Then: "a tiny bit too slow now, just bring it up a little bit", "Bring it up a sixth again and that'll be it".)
+            builds: [4.7, 7.7, 21.0, 16.0],
+            // ("Turn ground avoidance off by default because it shot it right up as soon as it entered flight mode".)
+            avoids: false,
+            trails: 0.3,
+            shifts: 22.0,
+            ..FLIGHT
+        },
+        shape: Shape {
+            stands: -LOW,
+            over: MIDDLE,
+            size: [8.8, 5.7, 23.1],
+            feet: [[-5.05, LOW, -1.36], [5.05, LOW, -1.36], [-5.6, LOW, -4.8], [5.6, LOW, -4.8], [-5.9, LOW, -8.2], [5.9, LOW, -8.2]],
+            heavy: [0.0, 0.0, -4.8],
+            lies: [-5.7, 5.7, -8.8, 0.5],
+            // (Its nose hangs: those the most fore as much lower as its middle is there.)
+            balls: hung(eight([1.9, 0.0], [-7.7, -2.75, 2.15, 7.3]), -0.3),
+            ball: 2.7,
+            hull: 10.7,
+            pods: WINGS,
+        },
+        // (On the gate's left, its nose along -z as the jumper's, so that its hatch, to starboard, opens on the gate's side.)
+        // (Its wings' whole reach with it, so that they have room to come out.)
+        room: [15.2, 9.6, 23.1],
+        spot: ([-18.0, 2.0], core::f64::consts::PI),
+        eyes: {
+            let [x, y, z] = EYE;
+            [-SCALE * x, SCALE * (y + 3.3) + STANDS, SCALE * (z + 1.15)]
+        },
+        reach: 19.0,
+        // (From a little under it, in the window's middle: its keel, its lip and its wings' ends seen under its back; the owner's picture of 2026-12-28.)
+        outside: FromOutside { far: 2.3, low: -0.15, down: -0.12 },
+        small: [0.36, 0.7],
     },
     // (Its belly, then its nose, which narrows; its two skids, which open out aft: each as two.)
     marks: &[
@@ -89,21 +103,12 @@ pub static SPEC: Spec = Spec {
         [-4.3, -10.7], [4.3, -10.7], [6.2, -9.1], [6.7, -7.1], [5.0, -0.6], [3.0, 1.8], [2.9, 6.5], [0.85, 12.0],
         [-0.85, 12.0], [-2.9, 6.5], [-3.0, 1.8], [-5.0, -0.6], [-6.7, -7.1], [-6.2, -9.1],
     ],
-    // (On the gate's left, its nose along -z as the jumper's, so that its hatch, to starboard, opens on the gate's side.)
-    // (Its wings' whole reach with it, so that they have room to come out.)
-    room: [15.2, 9.6, 23.1],
     orbits_open: true,
-    spot: ([-18.0, 2.0], core::f64::consts::PI),
     // (Its pilot to starboard, its copilot to port: the owner, 2026-12-27.)
     seats: LazyLock::new(|| vec![seat("Sit in the pilot\u{2019}s seat", -1.0), seat("Sit in the co-pilot\u{2019}s seat", 1.0)]),
     openings: LazyLock::new(openings),
-    eyes: {
-        let [x, y, z] = EYE;
-        [-SCALE * x, SCALE * (y + 3.3) + STANDS, SCALE * (z + 1.15)]
-    },
     own_eyes: false,
     model: forms::teltak::make_teltak,
-    reach: 19.0,
     little: Little {
         lit: lit::lit,
         posed: || {
@@ -118,12 +123,8 @@ pub static SPEC: Spec = Spec {
             k if lit::WINGS.contains(&k) => 3,
             _ => 0,
         },
-        size: 0.36,
-        lower: 0.7,
         corners: |_| [[1.4, 3.3, -0.9], [0.7, 1.6, 2.4], [0.5, 0.15, 4.3], [1.6, 0.1, -3.4], [2.7, 0.0, -3.3], [2.7, 0.1, 1.2], [1.0, 2.7, -1.6]],
     },
-    // (From a little under it, in the window's middle: its keel, its lip and its wings' ends seen under its back; the owner's picture of 2026-12-28.)
-    outside: FromOutside { far: 2.3, low: -0.15, down: -0.12 },
     // (Under its nose, a little down.)
     headlight: || [[0.0, 2.0, 12.0], [0.0, -0.0996, 0.995]],
     plan: PLAN,
@@ -309,10 +310,10 @@ mod tests {
     /// Its foot is where its skids' ends are, and its eye where it was settled, as it is made.
     #[test]
     fn it_is_told_as_it_is_made() {
-        assert!((forms::teltak::moves::stands_lower() + SINKS - FOOT).abs() < 1e-9 && (SPEC.shape.stands + FOOT - MIDDLE).abs() < 1e-9);
+        assert!((forms::teltak::moves::stands_lower() + SINKS - FOOT).abs() < 1e-9 && (SPEC.numbers.shape.stands + FOOT - MIDDLE).abs() < 1e-9);
         let [x, y, z] = placed([-EYE[0], EYE[1], EYE[2]]);
         // (All of its lamps' light where its pilot's eye is, close to its windshield.)
         assert!(seen([0.0; 2], &[1.0; 6], &Gaze { at: [x, y, z], axes: [[-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]], half: [0.77, 0.43] }).is_some_and(|c| c.share > 0.99 && c.opens < 0.25), "its pilot is in its light, and used to the day outside");
-        assert!(base::sums::length([x - SPEC.eyes[0], y + STANDS - SPEC.eyes[1], z - SPEC.eyes[2]]) < 1e-9);
+        assert!(base::sums::length([x - SPEC.numbers.eyes[0], y + STANDS - SPEC.numbers.eyes[1], z - SPEC.numbers.eyes[2]]) < 1e-9);
     }
 }

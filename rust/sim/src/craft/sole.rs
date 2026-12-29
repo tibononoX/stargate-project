@@ -41,7 +41,7 @@ fn standing((craft, ship): (Craft, &Model), open: f64) -> Vec<[f64; 3]> {
         all.extend(m.data.chunks_exact(STRIDE).map(|c| put(&place, at(c))));
     }
     // (Its middle is `stands` over the ground, and `over` its own frame's.)
-    let shape = &craft.spec().shape;
+    let shape = craft.shape();
     all.iter_mut().for_each(|p| p[1] += shape.stands - shape.over);
     all
 }
