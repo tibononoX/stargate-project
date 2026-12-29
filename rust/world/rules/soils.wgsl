@@ -43,11 +43,12 @@ var<private> stony_: f32 = 0.0;
 var<private> fell_: f32 = 0.0;
 // By how low and how high it is told: both at once and more low than high, as nothing else is. `by`: what breaks its edge.
 fn fellBy_(told: vec2f, by: f32) -> f32 {
-  return smoothstep(0.12, 0.3, told.x - told.y) * smoothstep(0.12, 0.42, told.x + told.y - 1.0 + 0.3 * by);
+  return smoothstep(0.12, 0.3, told.x - told.y) * smoothstep(0.02, 0.32, told.x + told.y - 1.0 + 0.3 * by);
 }
-// How high it is told for how low, on a wall of rock and on what fell from it (canyons.wgsl).
-const WALL_TOLD_: f32 = 0.2;
-const FELL_TOLD_: f32 = 0.6;
+// How high it is told for how low, on a wall of rock and on what fell from it (canyons.wgsl): both far enough over one together for its edge to be read in the middle of how it goes out,
+// not at its very top. So little over it (0.2 of it, 2026-12-29), the edge was found anew from each of the land's points to the next, and sand ran down every wall in teeth.
+const WALL_TOLD_: f32 = 7.0 / 15.0;
+const FELL_TOLD_: f32 = 10.0 / 15.0;
 
 fn stonyBy(up: f32, over: f32, ridge: f32, wide: f32) {
   stony_ = 0.0;

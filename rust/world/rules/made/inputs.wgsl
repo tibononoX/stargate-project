@@ -118,7 +118,7 @@ fn iceFaced_(s: vec2f, ab: vec4f, high: vec2f, cell: f32) -> vec2f {
 // How much of the pixel lies by points that are themselves told a wall of rock or what fell from one (canyons.wgsl), 0 to 1. `formSettled_`.
 var<private> pieceRock_: f32 = 0.0;
 fn rockPoint_(told: vec2f) -> f32 {
-  return step(1.1, told.x + told.y) * step(0.13, told.x - told.y);
+  return step(1.08, told.x + told.y) * step(0.13, told.x - told.y);
 }
 // (Between a point told a cut's low floor and the next its bare side, both of clay or of peat, a pixel is told as a wall of rock is, which neither of them is: a badland's rims and its
 // gullies were drawn as jagged trails and beads of rock, even over snow, the owner, 2026-12-29. Its low share is let go of there, as far as none of its points is a wall's.)

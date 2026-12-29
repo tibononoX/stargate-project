@@ -148,9 +148,11 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, climbs: f32, over: f32, px: f32) 
   // (The wall's share goes out over some of the land's points on either side, so that its edge lies on the level ground past its lip: on its face it was a row of notches. Which of the
   // two it is by how high the land stands over the heap, nought all over the heap: so its top keeps one height, where a line on the map ran up and down so steep a face in spikes.)
   let on_: f32 = (at - foot) / face;
-  let edge: f32 = 2.0 * apart * out_ / face;
-  let stone: f32 = min(1.0, 1.6 * much) * clamp(1.45 + min(on_, 1.0 - on_) / edge, 0.0, 1.0);
-  let heaped: f32 = much * smoothstep(0.8, 1.8, most) * smoothstep(0.0, 0.12, e) * clamp(1.0 - on_, 0.0, 1.0);
+  // (Both go out evenly over four of the land's points, and end where three quarters of them are left, rockWalls.wgsl `rockForm_`: a point past its lip.)
+  let edge: f32 = 4.0 * apart * out_ / face;
+  let held: f32 = min(1.0, 1.6 * much);
+  let stone: f32 = held * clamp(0.95 + min(on_, 1.0 - on_) / edge, 0.0, 1.0);
+  let heaped: f32 = held * smoothstep(0.8, 1.8, most) * clamp(0.7 + (most - 0.36 * max(run, 0.0)) / (1.44 * apart), 0.0, 1.0) * clamp(1.0 - on_, 0.0, 1.0);
   // (In fifteenths, as it is kept, made/pieces.wgsl `formKept_`: a heap never rounded down to a wall, nor the least of a wall up to a heap.)
   let some: f32 = floor(15.0 * max(stone, heaped) + 0.5);
   let over_: f32 = wall * tall - heap;

@@ -211,8 +211,8 @@ fn rockForm_(p: vec2f, px: f32) -> vec2f {
   }
   let by: f32 = 1.7 * (same(p / 2.9, 7420) - 0.5) * (1.0 - lost(px, 2.9)) + 0.8 * (same(p / 1.0, 7421) - 0.5) * (1.0 - lost(px, 1.0));
   // (Fallen stones as high as a metre or so over the heap, as its uppermost lie.)
-  let which: f32 = smoothstep(0.582, 0.594, pieceForm_.y / max(pieceForm_.x, 0.01) + 0.003 * by);
-  let wall: f32 = smoothstep(0.12, 0.3, pieceForm_.x - pieceForm_.y) * smoothstep(0.02, 0.16, pieceForm_.x + pieceForm_.y - 1.0 + 0.12 * by);
+  let which: f32 = smoothstep(0.649, 0.661, pieceForm_.y / max(pieceForm_.x, 0.01) + 0.003 * by);
+  let wall: f32 = smoothstep(0.12, 0.2, pieceForm_.x - pieceForm_.y) * smoothstep(0.05, 0.15, pieceForm_.x + pieceForm_.y - 1.0 + 0.07 * by);
   return vec2f(wall * (1.0 - which), fellBy_(pieceForm_, by) * which);
 }
 // On from a place of such a heap, as rockWallMet_ on from a wall's: the pixel's way down between its great ones, a step at a time as far as the nearest is off, and the small ones
