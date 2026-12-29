@@ -1,17 +1,18 @@
 //! What there is to use round one on foot, gathered each time it is asked: the ship at hand's part one looks at, the DHD (`sim::used`: the list, and which one a press is for). Its hint is
 //! told by `hinted.rs`; a thin line goes round it in the view (`draw::outlined`), if the player has it so; the press is acted on at once by who made the entry: the ship's in `aboarding.rs`,
 //! the DHD's in `dhd_hand.rs`.
+use base::sums::length;
 use draw::outlined::{Block, Seen};
 use draw::scene::Scene;
 use forms::dhd::place::{to_head, to_world};
 use forms::dhd::told::place_at;
-use forms::jumper::ramp::ramp_at;
+use forms::jumper::ramp::{on_rear, ramp_at};
 use forms::jumper::told::into_ship;
 use sim::dhd_use::{Eye, How, Size, Spot, Using, What, dhd_hint, idle, outline_of, part_on, way_at};
 use sim::ship::STANDS;
 use sim::used::{Entry, Event, Outlined, chosen};
 
-use crate::boarding::parked_of;
+use crate::boarding::{Lined, parked_of};
 use crate::card::Card;
 use crate::flown::Flown;
 
@@ -40,6 +41,10 @@ impl Used {
             (_, now) => now.map(|b| (b, 0.0)),
         };
     }
+}
+
+fn dot(a: V3, b: V3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
 impl Flown {
@@ -76,18 +81,45 @@ impl Flown {
             let [right, up, back] = lens.axes;
             [place(lens.eye), way(right), way(up), way(back.map(|v| -v))]
         };
-        let told = match what {
+        let told = |s: &Seen| Block::of(size, lens.focal, much * much * (3.0 - 2.0 * much), s);
+        match what {
             Outlined::Ship(part, spot) => {
                 let parked = parked_of(&self.ship.as_ref()?.flying.ship);
                 let lined = self.boarding.as_ref()?.lined(part, spot);
-                let turned = |p: V3| if lined.turned == 0.0 { p } else { ramp_at(p, lined.turned) };
+                // (Its frame turned to how the thing is told: across, up, along.)
+                let mut flat = [[0.0; 2]; 6];
+                let (axes, from) = match &lined {
+                    Lined::Through(ring) => {
+                        let less = |a: V3, b: V3| [0, 1, 2].map(|k| a[k] - b[k]);
+                        let unit = |v: V3| v.map(|c| c / length(v));
+                        let (x, up) = (unit(less(ring[1], ring[0])), less(ring[2], ring[0]));
+                        let out = unit([up[1] * x[2] - up[2] * x[1], up[2] * x[0] - up[0] * x[2], up[0] * x[1] - up[1] * x[0]]);
+                        let z = [x[1] * out[2] - x[2] * out[1], x[2] * out[0] - x[0] * out[2], x[0] * out[1] - x[1] * out[0]];
+                        flat = ring.map(|p| [x, z].map(|w| dot(w, less(p, ring[0]))));
+                        ([x, out, z], ring[0])
+                    }
+                    Lined::Side(_, [z, y], _) => ([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], [0.0, *y, *z]),
+                    _ => ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3]),
+                };
+                let turned = |p: V3| {
+                    let p = if let Lined::Ramp(_, _, down) = lined { on_rear(ramp_at(p, -down)) } else { p };
+                    axes.map(|w| dot(w, [0, 1, 2].map(|k| p[k] - from[k])))
+                };
                 let place = |[x, y, z]: V3| turned(into_ship(&parked, [x, y - STANDS, z], false));
                 let still = turned([0.0; 3]);
                 let way = |w: V3| {
                     let to = turned(into_ship(&parked, w, true));
                     [0, 1, 2].map(|k| to[k] - still[k])
                 };
-                Seen { eye: seen(&place, &way), lo: lined.spot.lo, hi: lined.spot.hi, slope: lined.slope, round: false }
+                let ends = |of: &[[f64; 2]], k: usize| of.iter().fold([f64::INFINITY, f64::NEG_INFINITY], |[a, b], p| [a.min(p[k]), b.max(p[k])]);
+                let (up, line): ([f64; 2], &[[f64; 2]]) = match &lined {
+                    Lined::Within(s) => return Some(told(&Seen { eye: seen(&place, &way), lo: s.lo, hi: s.hi, slope: 0.0, round: false, flat: false, line: &[] })),
+                    Lined::Side(s, _, line) => ([s.lo[0] - 0.03, s.hi[0] + 0.03], line),
+                    Lined::Ramp(s, line, _) => ([s.lo[1], s.hi[1]], line),
+                    Lined::Through(_) => ([0.0; 2], &flat),
+                };
+                let ([x0, x1], [z0, z1]) = (ends(line, 0), ends(line, 1));
+                Some(told(&Seen { eye: seen(&place, &way), lo: [x0, up[0], z0], hi: [x1, up[1], z1], slope: 0.0, round: false, flat: matches!(lined, Lined::Through(_)), line }))
             }
             Outlined::Dhd(part) => {
                 let g = self.gated.as_ref()?;
@@ -99,10 +131,9 @@ impl Flown {
                 let round = |[x, y, z]: V3| [x * c + z * s, y, z * c - x * s];
                 let way = |w: V3| round(to_head(at.turn, w));
                 let place = |p: V3| way([0, 1, 2].map(|k| p[k] - o[k]));
-                Seen { eye: seen(&place, &way), lo, hi, slope, round: true }
+                Some(told(&Seen { eye: seen(&place, &way), lo, hi, slope, round: true, flat: false, line: &[] }))
             }
-        };
-        Some(Block::of(size, lens.focal, much * much * (3.0 - 2.0 * much), &told))
+        }
     }
     /// The DHD, within reach: what a press does there, as its hint says it. (The camera over its dial, or its key held, the next press is its own, whatever else is there.)
     fn dhd_to_use(&self) -> Option<Entry> {
@@ -120,7 +151,7 @@ impl Flown {
         let place = place_at(g.dhd_high?);
         let off = aimed.map(|_| {
             let ([ex, ey, ez], [x, y, z]) = (self.looks().0, to_world(&place, [0.0, 0.06, 0.0]));
-            base::sums::length([x - ex, y - ey, z - ez])
+            length([x - ex, y - ey, z - ez])
         });
         let rests = g.dialled.as_ref().is_none_or(|d| idle(d.machine.gate(d.here).as_ref()));
         let hint = dhd_hint(eyes, rests, part);

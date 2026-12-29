@@ -27,11 +27,11 @@ In: his eyes and the way he looks, the ship at hand and its doors as they are, t
 **The line** (the owner, 2026-12-29: "it needs to be more discreet, just an outline, and toggleable in the interface settings"): one pass over the view by its depth, in the pass `hud`, before the HUD's marks. Each pixel's place is worked out in the thing's own frame; what lies in its box is the thing, and the line is where that ends, some 2 px wide, soft, white at 0.6. No line where something 0.25 m or more before the thing hides it.
 Drawn in the view's own size and only in the part of the window the box is seen in. It comes in 0.12 s and goes in 0.2, one before another's comes. Options, Interface, "Outline what you can use" (`ui::settings::Interface::outlines`), On at first; the hint is said either way.
 
-**What is taken for the thing**: a ship's part by the box it is looked at in, from 7 cm over its foot, or the floor would be of it; a small one's 12 mm wider, or its face would lie on the box's; the jumper's ramp by its plate, turned about its hinge as it is; its door by its leaves, till they are away. A key by its part of the ring, above the gaps beside it; the dome by the round it stands in.
+**What is taken for the thing** (`desk/src/boarding.rs` `Lined`): a door, open or shut, by its way through (`craft::Spec::openings`; the jumper's leans as its wall does), told by itself and not by what lies in it; the jumper's ramp by its own outline (`ramp::taken_up`), turned about its hinge as it is; a cockpit's seat by its outline from its side, for the dashboard's edge is over its knees; the rest by the box it is looked at in, from 7 cm over its foot, or the floor would be of it, a small one's 12 mm wider, or its face would lie on the box's. A key by its part of the ring, above the gaps beside it; the dome by the round it stands in.
 
 ## What is modular
 
-A thing to use more: its `Event`, its `Entry` where `Flown::to_use` gathers them (what the hint says, its key pressed or held, how far from his eyes, what is outlined), and what the event does, done by who made the entry. Its line asks for no change in how it is drawn: its frame and its box (`Seen`), or a part of a ring.
+A thing to use more: its `Event`, its `Entry` where `Flown::to_use` gathers them (what the hint says, its key pressed or held, how far from his eyes, what is outlined), and what the event does, done by who made the entry. Its line asks for no change in how it is drawn: its frame and its box (`Seen`), an outline in it if a box is not enough, or a part of a ring.
 
 ## What must hold
 

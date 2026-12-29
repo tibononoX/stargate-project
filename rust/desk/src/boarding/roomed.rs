@@ -17,7 +17,7 @@ use sim::rooms::{Doors, Stands, floor, floors_in, gear_must, in_hatch, looked, n
 use sim::ship::{Body, V3, Way};
 use sim::used::Met;
 
-use super::{Inside, Looks, Post, Who};
+use super::{Inside, Lined, Looks, Post, Who, is_small};
 
 /// So far round him what of it he may meet is gathered, m; room from the start for so many of its boxes (2,755 at the most, walked all round the Tel'tak and through it).
 const NEAR: f64 = 1.2;
@@ -94,6 +94,15 @@ impl Inside for Roomed {
     }
     fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<Met<ShipPart>> {
         looked(&self.solid, &self.doors, &self.stands(&p), (eye, way), reach)
+    }
+    /// (Its hatch and its hold's door by their ways through, the hatch's as far out as its housing is; their panels by themselves.)
+    fn lined(&self, part: ShipPart, spot: Spot) -> Lined {
+        let ways = &self.craft.spec().openings;
+        match part {
+            ShipPart::Ramp if !is_small(&spot) => Lined::Through(ways[2].map(|[_, y, z]| [spot.lo[0] + 0.03, y, z])),
+            ShipPart::Door if !is_small(&spot) => Lined::Through(ways[3]),
+            _ => Lined::within(spot),
+        }
     }
     fn spot(&self, part: ShipPart) -> Option<Spot> {
         let used = (self.rooms.used)(self.doors.way_in()).map(|[lo, hi]| Spot { lo, hi });

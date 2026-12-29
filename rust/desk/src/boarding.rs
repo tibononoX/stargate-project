@@ -36,28 +36,32 @@ pub struct Who {
 impl Who {
     pub const NOBODY: Who = Who { feet: [f64::NAN; 3], flies: false, set: Set::FIRST, out: None };
 }
-/// What of a ship is outlined: what of it lies in a box of its own frame; `turned`: that box turned about the jumper's ramp's hinge, radians, from the ramp down; `slope`: it rises so much a metre
-/// along it.
+/// What of a ship is outlined, in its own frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Lined {
-    pub spot: Spot,
-    pub turned: f64,
-    pub slope: f64,
+pub enum Lined {
+    /// What of it lies in a box.
+    Within(Spot),
+    /// A seat: what lies in a box, and in an outline of it from its side (fore of a place, over it).
+    Side(Spot, [f64; 2], &'static [[f64; 2]]),
+    /// The jumper's ramp: a box as it is drawn shut (`ramp::on_rear`), its outline there; turned down so far, radians.
+    Ramp(Spot, &'static [[f64; 2]], f64),
+    /// A way through: its own outline, open or shut.
+    Through([V3; 6]),
 }
 impl Lined {
-    fn of(spot: Spot) -> Lined {
-        Lined { spot, turned: 0.0, slope: 0.0 }
-    }
     /// What stands in a box: not the floor it stands on; a small thing's a little wider than it, or its own face would lie on the box's.
     fn within(Spot { mut lo, mut hi }: Spot) -> Lined {
-        const SMALL: f64 = 0.45;
-        let small = (0..3).all(|k| hi[k] - lo[k] < SMALL);
+        let small = is_small(&Spot { lo, hi });
         for k in [0, 2].into_iter().filter(|_| small) {
             (lo[k], hi[k]) = (lo[k] - 0.012, hi[k] + 0.012);
         }
         lo[1] += if small { 0.006 } else { 0.07 };
-        Lined::of(Spot { lo, hi })
+        Lined::Within(Spot { lo, hi })
     }
+}
+/// A panel, or a ball: no side of it so long, m.
+fn is_small(s: &Spot) -> bool {
+    (0..3).all(|k| s.hi[k] - s.lo[k] < 0.45)
 }
 /// Where a ship stands, one's eyes and the way they look.
 pub type Looks = (Parked, V3, V3);

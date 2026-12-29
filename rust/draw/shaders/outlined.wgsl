@@ -11,5 +11,8 @@ struct Outlined {
   // The thing's least corner (across, up, along), then how much higher it lies a metre farther along; its greatest, then 1 where it is round its middle.
   lo: vec4f,
   hi: vec4f,
+  // How many points its outline has in that box (none: the box is), 1 where that is the thing itself, at 0 up; and those: across and along, two to a row.
+  points: vec4f,
+  line: array<vec4f, 6>,
 }
 @group(3) @binding(151) var<uniform> outlined: Outlined;

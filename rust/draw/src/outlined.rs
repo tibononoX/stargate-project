@@ -6,20 +6,27 @@ use base::bytemuck::{self, Pod, Zeroable};
 pub const BLOCK: &str = "outlined";
 /// So many px about a thing its line may lie.
 const ROUND: f64 = 4.0;
+/// The points an outline may have.
+pub const MOST: usize = 12;
 
 /// A thing as the eye sees it: the eye's place in the thing's own frame, then the eye's right, up and ahead there; its least corner and its greatest: across, up, along; `slope`: how much
-/// higher it lies a metre farther along. `round`: across is how far round its middle (radians, from straight along), along how far out of it.
+/// higher it lies a metre farther along. `round`: across is how far round its middle (radians, from straight along), along how far out of it. `line`: its
+/// outline in that box, across and along, `MOST` points at the most (none: the box is). `flat`: that outline itself, at 0 up,
+/// not what of the picture lies in it: a way through.
 #[derive(Clone, Copy, Debug)]
-pub struct Seen {
+pub struct Seen<'a> {
     pub eye: [[f64; 3]; 4],
     pub lo: [f64; 3],
     pub hi: [f64; 3],
     pub slope: f64,
     pub round: bool,
+    pub flat: bool,
+    pub line: &'a [[f64; 2]],
 }
 
 /// What its pass is told each frame: the window, px; a pixel's way from the eye a pixel off the middle; how much of the line is there, 0 to 1; what of the window it may lie in, px, from its
-/// least corner to its greatest; the eye in the thing's frame; its least corner, then its slope; its greatest, then 1 where it is round.
+/// least corner to its greatest; the eye in the thing's frame; its least corner, then its slope; its greatest, then 1 where it is round;
+/// how many points its outline has, 1 where it is flat, and those, two to a row.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
@@ -31,11 +38,17 @@ pub struct Block {
     pub eye: [[f32; 4]; 4],
     pub lo: [f32; 4],
     pub hi: [f32; 4],
+    pub points: [f32; 4],
+    pub line: [[f32; 4]; MOST / 2],
 }
 impl Block {
     pub fn of(size: [u32; 2], focal: f64, much: f64, s: &Seen) -> Block {
         let four = |v: [f64; 3], w: f64| [v[0], v[1], v[2], w].map(|v| v as f32);
         let window = size.map(f64::from);
+        let mut line = [[0.0; 4]; MOST / 2];
+        for (k, p) in s.line.iter().take(MOST).enumerate() {
+            line[k / 2][2 * (k % 2)..][..2].copy_from_slice(&p.map(|v| v as f32));
+        }
         Block {
             window: window.map(|v| v as f32),
             per_px: (1.0 / focal) as f32,
@@ -44,6 +57,8 @@ impl Block {
             eye: s.eye.map(|v| four(v, 0.0)),
             lo: four(s.lo, s.slope),
             hi: four(s.hi, f64::from(u8::from(s.round))),
+            points: [s.line.len().min(MOST) as f32, f32::from(u8::from(s.flat)), 0.0, 0.0],
+            line,
         }
     }
     pub fn any(&self) -> bool {
@@ -111,7 +126,7 @@ mod tests {
     #[test]
     fn a_line_is_looked_for_about_the_thing_alone() {
         let straight = [[0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-        let s = Seen { eye: straight, lo: [-0.1, -0.2, 2.0], hi: [0.1, 0.0, 3.0], slope: 0.0, round: false };
+        let s = Seen { eye: straight, lo: [-0.1, -0.2, 2.0], hi: [0.1, 0.0, 3.0], slope: 0.0, round: false, flat: false, line: &[] };
         let near = |a: [f64; 4], b: [f64; 4]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-9);
         assert!(near(about([1600.0, 900.0], 800.0, &s), [756.0, 366.0, 844.0, 454.0]));
         assert!(near(about([1600.0, 900.0], 800.0, &Seen { lo: [-0.1, -0.2, -1.0], ..s }), [0.0, 0.0, 1600.0, 900.0]));

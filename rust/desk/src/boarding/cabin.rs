@@ -1,10 +1,12 @@
 //! The jumper as one walks to it and aboard it (today's `CameraTrial.tsx` with `jumperHere.ts`): its ramp and its door going where they were last sent, its lamps as who is near or in it asks,
 //! what one walks on in it, bumps into and looks at. Rules of its own: `sim::aboard`.
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
-use forms::jumper::cabin::bulkhead_at;
+use forms::jumper::bulkhead::{PASSAGE, THICK as WALL, aft_face};
+use forms::jumper::cabin::{bulkhead_at, floor};
+use forms::jumper::cockpit::seats;
 use forms::jumper::hull::make_jumper;
-use forms::jumper::ramp::{EASE, SECONDS, THICK, hinge, ramp_down, ramp_end};
+use forms::jumper::ramp::{EASE, SECONDS, hinge, ramp_down, ramp_end, taken_up};
 use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{Floor, ShipSolid, solid_now, solid_of};
@@ -36,8 +38,10 @@ const POSTS: [Post; 8] = [
     ([-0.75, 3.4], 2.6, 1.05),
     ([0.75, 3.4], 2.6, 1.05),
 ];
-/// What is outlined of its ramp: so much more than its plate, m.
-const PROUD: f64 = 0.06;
+/// What is outlined of its ramp, 1 cm more than it all round.
+static RAMP: LazyLock<(Vec<[f64; 2]>, [f64; 2])> = LazyLock::new(|| taken_up(0.01));
+/// A seat of its cockpit from its side: fore of its back's foot, over the floor, m.
+const SEAT_SIDE: [[f64; 2]; 6] = [[-0.24, 0.07], [0.50, 0.07], [0.50, 0.74], [0.20, 0.74], [0.20, 1.20], [-0.24, 1.20]];
 const SURE_SAYS: &str = "Confirm: lower the ramp";
 
 #[derive(Clone)]
@@ -138,20 +142,20 @@ impl Inside for Cabin {
     fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<Met<ShipPart>> {
         looked_within(&self.solid, &self.now, &p, (eye, way, eye), reach)
     }
-    /// (Its ramp by its plate, however far down it is; its door by its leaves, till they are away.)
+    /// (Its ramp by its own outline, however far down it is; its door by its doorway, which leans as its wall does; a cockpit's seat by its side, the dashboard's edge over its knees.)
     fn lined(&self, part: ShipPart, spot: Spot) -> Lined {
-        let of = |b: &Solid| Spot { lo: [b.x0, b.low, b.z0], hi: [b.x1, b.top, b.z1] };
         match part {
             ShipPart::Ramp => {
-                let d = self.solid.deck;
-                let slope = (d.top1 - d.top0) / (d.z1 - d.z0);
-                let spot = Spot { lo: [d.x0 - PROUD, d.top0 - THICK - PROUD, d.z0 - PROUD], hi: [d.x1 + PROUD, d.top0 + PROUD, d.z1] };
-                Lined { turned: self.solid.down * (1.0 - self.ramp.0.at), slope, ..Lined::of(spot) }
+                let (line, [from, to]) = &*RAMP;
+                let all = |k: usize, by: fn(f64, f64) -> f64| line.iter().map(|p| p[k]).reduce(by).unwrap_or(0.0);
+                Lined::Ramp(Spot { lo: [all(0, f64::min), *from, all(1, f64::min)], hi: [all(0, f64::max), *to, all(1, f64::max)] }, line, self.at[0])
             }
-            ShipPart::Door if self.door.0.at < 0.9 => {
-                let leaves = self.now.door.iter().map(of).reduce(|a, b| Spot { lo: [0, 1, 2].map(|k| a.lo[k].min(b.lo[k])), hi: [0, 1, 2].map(|k| a.hi[k].max(b.hi[k])) });
-                Lined::of(leaves.unwrap_or(spot))
+            ShipPart::Door => {
+                let corner = |x: f64, h: f64| [x * PASSAGE.half, floor() + h, aft_face(bulkhead_at(), h) + 0.5 * WALL];
+                let [head, foot] = [PASSAGE.high, 0.0];
+                Lined::Through([corner(-1.0, foot), corner(1.0, foot), corner(1.0, head), corner(-1.0, head), corner(-1.0, head), corner(-1.0, head)])
             }
+            ShipPart::Place(k) if k < seats().len() => Lined::Side(spot, [spot.lo[2] + 0.12, spot.lo[1]], &SEAT_SIDE),
             _ => Lined::within(spot),
         }
     }
