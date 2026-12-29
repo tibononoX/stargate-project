@@ -21,7 +21,7 @@ ship is one file, its `Spec` (`rust/sim/src/craft/<ship>.rs`; how one is added: 
 | Page | What it offers |
 |---|---|
 | **Flight** | Hovering, then flying: how fast it goes ahead, back, up and aside, how fast it turns. How it feels: how late it answers, how gently it speeds up and slows, how far its path trails its nose, how softly it changes mode, its least speed; whether it keeps off the ground by itself |
-| **Shape** | What it stands on, where its weight is, the balls it meets things by, drawn over it. Looked at only: its feet, its size and its timing are its model's. Later its weight and its balls may move, never saved where the ship would no longer hold together |
+| **Specs**, the first (in place of Shape; the owner, 2026-12-29: "The shape needs to be "Specs" page, listing stuff like I sent on the screen (Tel'Tak specs), a summup of its speeds, rotation rate, accelleration etc") | A sheet, looked at only: its size and mass, drawn over it; how fast it goes, speeds up, slows and turns, hovering and flying; what it has, who and what it carries, its rooms, how long its parts take. The game's own figures, read from the ship; what only the show's ship has says so. The sheet sent is kept: tag `Tel'tak`, "teltak specifications". Its feet, its weight and the balls it meets things by: SE3 |
 | **Seats and eye** | Each seat and the pilot's eye, drawn; the view from that eye at a click. Looked at only: the Tel'tak's was settled with the owner |
 | **From outside** | How far the camera stands from it, how high, how much it looks down; the headlight's place and way |
 | **Sound** | Below |
