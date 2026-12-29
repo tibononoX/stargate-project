@@ -121,7 +121,7 @@ fn named(w: Which) -> String {
         Body::Moon(m) => format!("{}p{}{}{}", w.seed, m.planet, if m.own { 'w' } else { 'm' }, m.nth),
     }
 }
-fn which(text: &str) -> Option<Which> {
+pub(crate) fn which(text: &str) -> Option<Which> {
     let Some((seed, body)) = text.split_once('p') else { return Some(Which::gate(text.parse().ok()?)) };
     let seed = seed.parse().ok()?;
     let moon = |own: bool, (planet, nth): (&str, &str)| Some(Body::Moon(MoonId { planet: planet.parse().ok()?, own, nth: nth.parse().ok()? }));

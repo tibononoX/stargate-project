@@ -419,8 +419,8 @@ impl Drives for Playing<'_> {
             return Poll::Ready(w.hour.map(|_| String::new()).ok_or("no day goes by there".into()));
         }
         let v = if matches!(order, Order::World(_)) { &mut views.world } else { views.shown() };
-        if v.orbit.is_some() && matches!(order, Order::Go(..)) {
-            return Poll::Ready(Err("this view's eye is turned round its spot: go is the World view's".into()));
+        if v.orbit.is_some() && (matches!(order, Order::Go(..) | Order::Level) || matches!(order, Order::Eye(e) if e.place.is_some())) {
+            return Poll::Ready(Err("this view's eye is turned round its spot: go, and a look at a place, are the World view's".into()));
         }
         self.seen.over.does(&mut v.flown, &p.o.pool, order, first).unwrap_or_else(|| Poll::Ready(Err("not an order of the editor's".into())))
     }
