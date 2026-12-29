@@ -111,9 +111,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | stoneFar.living | 2100 | bound, carries, falls, falls/{lamps, leaves, shade, suns}, foot, fromHigh, glowed, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, look, pass_specks, sky, specked, strewn, turf}, pass/{specks, stoneFar_corners}, piece, relief, rings, specks, stones/{far, grown, kinds, seated}, suns_told, tables, world |
 | stoneFar.airless | 1879 | bound, carries, falls, falls/{lamps, leaves, shade, suns}, foot, glowed, made/{blocks, cover, crowns, flora, globe, ground, inputs, look, pass_specks, sky, specked, strewn, turf}, no_air, pass/{specks, stoneFar_corners}, piece, relief, rings, specks, stones/{far, grown, kinds, seated}, suns_told, tables |
 | stoneShade | 55 | bound, pass/{rockshade, stoneShade_corners}, shades, stones/{kinds, shade} |
-| cave.living | 1243 | afar, bound, carries, cave, falls, falls/{lamps, shade}, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, globe, inputs, sky, strewn}, pass/{cave, cave_corners}, piece, stones/{faced, looked}, tables, things, world |
-| cave.airless | 1022 | afar, bound, carries, cave, falls, falls/{lamps, shade}, made/{blocks, cover, globe, inputs, sky, strewn}, no_air, pass/{cave, cave_corners}, piece, stones/{faced, looked}, tables, things, world |
-| caveLid | 264 | bound, cave, made/blocks, pass/caveLid_corners, piece |
+| cave.living | 1246 | afar, bound, carries, cave, falls, falls/{lamps, shade}, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, globe, inputs, sky, strewn}, pass/{cave, cave_corners}, piece, stones/{faced, looked}, tables, things, world |
+| cave.airless | 1025 | afar, bound, carries, cave, falls, falls/{lamps, shade}, made/{blocks, cover, globe, inputs, sky, strewn}, no_air, pass/{cave, cave_corners}, piece, stones/{faced, looked}, tables, things, world |
+| caveLid | 266 | bound, cave, made/blocks, pass/caveLid_corners, piece |
 | caveHole | 263 | bound, cave, made/blocks, pass/caveHole_corners, piece |
 | stonePainter | 664 | bound, lattice, made/{blocks, cover, crowns, inputs, pass_painter_corners, strewn, turf}, painted, pass/{painter_corners, stonePainter}, stones/{dressed, faced, grown, ice, kinds, looked}, things, trees |
 | gate_early.living | 767 | bound, carries, falls/shade, fromHigh, gate, lattice, made/{air, airFar, airNear, blocks, crowns, flora, inputs, pass_gate_corners, sky}, pass/{gate_corners, gate_early}, piece, world |

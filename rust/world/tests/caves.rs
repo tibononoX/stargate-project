@@ -8,9 +8,11 @@ mod frame;
 use base::jobs::Pool;
 use base::sums::length;
 use forms::caves::tube::Mouth;
+use world::caves::bare::Bare;
 use world::caves::{Cell, FROM_GATE, OVER, Site, cave_of, cells_round, lava_ran};
 use world::map::crew::Crew;
 use world::map::ways::V3;
+use world::patch::trees::{TILE, tile_at};
 use world::moment::Chart;
 use world::worlds::{Ground, Own, Placed, Which};
 
@@ -110,4 +112,26 @@ fn light_comes_in_by_its_mouth_alone() {
         let [x, y, z] = w.opening.at;
         assert!(z < open + 2.0 && x.abs() < 2.0 * site.tube.half + 3.0 && y > -1.0, "{:?}", w.opening);
     }
+}
+
+/// Nothing stands over what is open of one, and all stands as it did a little way off.
+#[test]
+fn its_mouth_is_kept_bare() {
+    let pool = Pool::for_this_computer();
+    let p = frame::world(Which::gate(3000), &pool).0;
+    let (mut ground, mut own, mut bare) = (Ground::new(p.mapped.map.size), Own::default(), Bare::default());
+    let mut looked = 0;
+    for cell in on_lava(&p, 24) {
+        let Some(site) = p.cave(cell, &mut ground, &mut own) else { continue };
+        let q = p.globe.to_map(site.chart.turn[1]);
+        let t = tile_at(p.lattice, q).0;
+        bare.look(&p, t, f64::from(TILE));
+        // (In its middle where the land lies between its floor and its roof; behind its mouth; and past its end, or beside it.)
+        let mut at = |x: f64, z: f64, room: f64| bare.keeps(&p, || site.chart.way([x, z], p.globe.radius), room);
+        let first = (0..40).map(|k| f64::from(k) * 0.5).any(|z| !at(site.tube.line.place([z, 0.0])[0], z, 0.1));
+        assert!(first, "{cell:?}: something may stand in its mouth");
+        assert!(at(0.0, -20.0 - 2.0 * site.tube.half, 0.5) && at(40.0 + 2.0 * site.tube.half, 0.0, 0.5), "{cell:?}: bare where it is not open");
+        looked += 1;
+    }
+    assert!(looked > 2, "{looked} looked at");
 }

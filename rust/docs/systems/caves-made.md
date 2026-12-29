@@ -15,6 +15,7 @@ Then its walls in the land, their paint, the light that comes in by its mouth, a
 - `forms/tests/caves.rs`
 - `forms/examples/cave_plan.rs`
 - `world/src/caves.rs`
+- `world/src/caves/bare.rs`
 - `world/src/caves/walled.rs`
 - `world/tests/caves.rs`
 - `world/examples/caves.rs`
@@ -26,9 +27,9 @@ Then its walls in the land, their paint, the light that comes in by its mouth, a
 - `draw/shaders/pass/caveHole_corners.wgsl`
 - `desk/src/caved.rs`
 
-**Door**: `caves::sheets`: `Line` (`place`, `beside`, `long`), `Sheets` (`floor`, `roof`, `room`), `Block`, `STEP`; `caves::tube`: `Tube` (`new`, `high_of`, `at`, `line`, `blocks`), `Mouth` (`Hillside`, `Fallen`, `ramp`); `world::caves`: `Cell` (`of`, `way`), `cells_round`, `lava_ran`, `cave_of`, `Site` (`chart`, `high`, `tube`, `open`), `OVER`, `FROM_GATE`; `caves::mesh::Mesh`; `Site::walled` (`Walled`, `Opening`); `draw::caves` (`Walls`, `Corner`, `Told`; `Scene::caves_put`, `cave_walls`, `caves_told`)
+**Door**: `caves::sheets`: `Line` (`place`, `beside`, `long`), `Sheets` (`floor`, `roof`, `room`), `Block`, `STEP`; `caves::tube`: `Tube` (`new`, `high_of`, `at`, `line`, `blocks`), `Mouth` (`Hillside`, `Fallen`, `ramp`); `world::caves`: `Cell` (`of`, `way`), `cells_round`, `lava_ran`, `cave_of`, `Site` (`chart`, `high`, `tube`, `open`), `OVER`, `FROM_GATE`; `caves::mesh::Mesh`; `Site::walled` (`Walled`, `Opening`); `Placed::cave`, `caves::bare::Bare`; `draw::caves` (`Walls`, `Corner`, `Told`; `Scene::caves_put`, `cave_walls`, `caves_told`)
 
-Door sum: `a857b4a1`
+Door sum: `49530e29`
 
 ## In and out
 
@@ -42,6 +43,7 @@ In: a seed, how much one weighs there (m/s²), how one comes in. Out: at a place
 **Where they are** (`world/src/caves.rs`): each square of the ground, a kilometre wide or about, has one at the most, by its number and the world's seed. Tubes are where a shield volcano's runny lava ran (`lava_ran`), none in lava over ten million years old where water runs. Half of those squares try for one, at up to eight places: from 15 degrees on one walks in from the hillside, on flatter ground its roof fell in. It is there only if the land holds it (`Site::fits`): all of it in its own square, so that no two meet.
 **Its walls** (`mesh.rs`): rings across it, 0.2 to 0.4 m apart, each its floor, a wall, its roof back, the other wall; whole but at its mouth. In the land (`walled.rs`) each corner keeps how much land lies over it (what would stand out of the land is not drawn) and how much of the sky it sees: of each piece of the opening, by a sum, then a quarter of what falls on the walls round it. The sun comes in where the line to it goes through the opening, told as one oval.
 **The hole in the land** (`draw/src/caves.rs`): the land is drawn whole. The sheet of it over the opening is drawn over it, a little nearer, marking where it is the nearest (`caveLid`); there the land's depth and mark are taken away (`caveHole`), and the walls drawn behind show. The land's own program is untouched.
+**Its mouth is bare** (`bare.rs`): the trees and what lies in a tile are asked, once made, whether they stand over what is open of a cave near (`patch::stand::Maker::bare`). A world keeps the caves it was asked for (`Placed::cave`).
 **Those near** (`desk/src/caved.rs`): the squares within 2 km asked of one hand of the jobs, the nearest first; four caves at the most on the card, from 1.5 km.
 **Its numbers** are its seed's own stream (`base::stream::Stream`): caves near each other have seeds near each other, and must not look alike.
 

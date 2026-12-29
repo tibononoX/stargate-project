@@ -88,7 +88,10 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let has: vec3f = reflects(min(col, vec3f(1.0)));
   let l: Falls_ = fallsHere_();
   let open_: f32 = caveSun_(*c, in.spot, l.to * to, broad.x) * openAt(in.on, face) * in.shine.w;
-  var lit: vec3f = has * plainLit_(l, in.told.x, max(dot(face, l.to), 0.0), open_, l.ground * in.told.x, face.y);
+  // (What sees the mouth sees its floor in the sun as well, and is lit by that.)
+  let sees: f32 = pow(in.told.x, 0.85);
+  let given: vec3f = reflects((*c).dust.xyz) * l.direct * max(dot((*c).up.xyz, l.to), 0.0) * in.shine.w;
+  var lit: vec3f = has * (plainLit_(l, sees, max(dot(face, l.to), 0.0), open_, l.ground * sees, face.y) + given * sees);
   // Its glaze: the lamp's own light come back at a low look, on its bare walls.
   let fallen_: vec3f = lampsFall_(rel, face, 0.0, vec3f(0.0));
   let low: f32 = 1.0 - max(dot(-way, face), 0.0);

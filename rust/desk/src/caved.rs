@@ -8,7 +8,7 @@ use draw::caves::{Corner, MOST, Told, Walls};
 use draw::scene::Scene;
 use forms::rocks::families::Family;
 use world::caves::walled::{Opening, Walled};
-use world::caves::{Cell, Site, cave_of, cells_round};
+use world::caves::{Cell, Site, cells_round};
 use world::moment::Chart;
 use world::worlds::{Ground, Own, Placed};
 
@@ -29,7 +29,7 @@ const GLAZE: f32 = 0.5;
 
 /// A cave known: where it is, its opening, its walls on the card, and the ball they lie in, in its own places.
 pub(crate) struct Cave {
-    pub site: Site,
+    pub site: Arc<Site>,
     pub opening: Opening,
     walls: Walls,
     middle: V,
@@ -67,7 +67,7 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
         room.ground = Some((size, Ground::new(size), Own::default()));
     }
     let Some((_, ground, own)) = &mut room.ground else { return };
-    let Some(site) = cave_of(&p, cell, ground, own) else { return };
+    let Some(site) = p.cave(cell, ground, own) else { return };
     let Some(Walled { mesh, sky, over, opening, lid }) = site.walled(&p, ground, own) else { return };
     let corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: *over }).collect();
     let low: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MAX, f64::min));

@@ -48,14 +48,28 @@ fn main() -> Result<(), Box<dyn Error>> {
         let share = squares.len() as f64 / f64::from(asked);
         println!("{seed}: dry lava on {:.3} % of it; {} squares, {} caves, {hills} from a hillside; {:.1} ms a square, {:.0} the worst", 100.0 * share, squares.len(), found.len(), 1000.0 * from.elapsed().as_secs_f64() / squares.len().max(1) as f64, 1000.0 * worst);
         for f in found.iter().take(3) {
-            // (Two views as `spot` takes them: from before its mouth, looking in; from over it.)
-            let place = |z: f64| lat_lon_on_planet(*seed, p.globe.to_map(f.chart.way([0.0, z], p.globe.radius))).map(f64::to_degrees);
+            // (Views as `spot` takes them, each at its mouth over the land as it lies: from before it, from near it, from over it.)
+            let way = |z: f64| f.chart.way([0.0, z], p.globe.radius);
+            let place = |z: f64| lat_lon_on_planet(*seed, p.globe.to_map(way(z))).map(f64::to_degrees);
             let [lat, lon] = place(0.0);
             let ([a, b], [c, d]) = (place(-14.0), place(14.0));
-            let way = ((d - b) * lat.to_radians().cos()).atan2(c - a).to_degrees().rem_euclid(360.0);
-            let told = |[lat, lon]: [f64; 2], rest: String| format!("{:.6}{} {:.6}{} {rest}", lat.abs(), if lat < 0.0 { 'S' } else { 'N' }, lon.abs(), if lon < 0.0 { 'W' } else { 'E' });
+            let to = ((d - b) * lat.to_radians().cos()).atan2(c - a).to_degrees().rem_euclid(360.0);
             println!("    {lat:.5} {lon:.5}  {:?}, {:.0} m long, {:.1} wide", f.tube.mouth, f.tube.line.long(), 2.0 * f.tube.half);
-            println!("      {}\n      {}", told([a, b], format!("3m h{way:.0} d12")), told(place(-30.0), format!("22m h{way:.0} d28")));
+            if !ground.hold_own(p, f.chart.turn[1], &mut own) {
+                continue;
+            }
+            let mut bed = |z: f64| {
+                let mut out = [0.0];
+                ground.beds(p, &[way(z)], &mut out);
+                out[0]
+            };
+            let aim = if f.tube.mouth == Mouth::Hillside { f.high + 0.5 * f.tube.high } else { bed(6.0) - 1.0 };
+            for (z, up) in [(-14.0, 3.0), (-5.0, 1.8), (-9.0, 14.0)] {
+                let [lat, lon] = place(z);
+                let down = (bed(z) + up - aim).atan2(4.0 - z).to_degrees();
+                let [ns, ew] = [if lat < 0.0 { 'S' } else { 'N' }, if lon < 0.0 { 'W' } else { 'E' }];
+                println!("      {:.6}{ns} {:.6}{ew} {up}m h{to:.0} {}{:.0}", lat.abs(), lon.abs(), if down < 0.0 { 'u' } else { 'd' }, down.abs());
+            }
         }
     }
     Ok(())

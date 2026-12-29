@@ -122,12 +122,32 @@ fn cells<'a>(mesh: &'a Mesh, over: &'a [f32]) -> impl Iterator<Item = (usize, us
     let all = (0..mesh.rings.len() - 1).flat_map(|r| (0..mesh.columns).map(move |k| (r, k)));
     all.filter(move |(r, k)| open(*r, *k) && open(r + 1, *k) && open(r + 1, k + 1) && open(*r, k + 1))
 }
+/// What of a flat shape is where a number it has at each corner (`by`) is over 0.
+fn cut(shape: &[(V3, [f64; 2])], by: usize) -> Vec<(V3, [f64; 2])> {
+    let mut left = Vec::with_capacity(shape.len() + 1);
+    for (k, a) in shape.iter().enumerate() {
+        let b = &shape[(k + 1) % shape.len()];
+        if a.1[by] > 0.0 {
+            left.push(*a);
+        }
+        if (a.1[by] > 0.0) != (b.1[by] > 0.0) {
+            let t = a.1[by] / (a.1[by] - b.1[by]);
+            left.push((core::array::from_fn(|i| a.0[i] + (b.0[i] - a.0[i]) * t), core::array::from_fn(|i| a.1[i] + (b.1[i] - a.1[i]) * t)));
+        }
+    }
+    left
+}
+/// The land over its opening, cut along the very lines where its floor and its roof come out of the land: by the same triangles as its walls'.
 fn lid(mesh: &Mesh, over: &[f32]) -> (Vec<[f32; 3]>, Vec<[u32; 3]>) {
     let (mut corners, mut faces) = (Vec::new(), Vec::new());
-    for (r, k) in cells(mesh, over) {
-        let first = corners.len() as u32;
-        corners.extend([(r, k), (r + 1, k), (r + 1, k + 1), (r, k + 1)].map(|(r, k)| land(mesh, over, r, k).map(|c| c as f32)));
-        faces.extend([[first, first + 1, first + 2], [first, first + 2, first + 3]]);
+    let told = |r: usize, k: usize| (land(mesh, over, r, k), [f64::from(over[r * mesh.ring + k]), -f64::from(over[mesh.roof(r, k)])]);
+    for (r, k) in (0..mesh.rings.len() - 1).flat_map(|r| (0..mesh.columns).map(move |k| (r, k))) {
+        for three in [[(r, k), (r + 1, k), (r + 1, k + 1)], [(r, k), (r + 1, k + 1), (r, k + 1)]] {
+            let left = cut(&cut(&three.map(|(r, k)| told(r, k)), 0), 1);
+            let first = corners.len() as u32;
+            faces.extend((2..left.len() as u32).map(|k| [first, first + k - 1, first + k]));
+            corners.extend(left.iter().map(|(at, _)| at.map(|c| c as f32)));
+        }
     }
     (corners, faces)
 }
