@@ -71,4 +71,4 @@ And since: the sea and its surf, the day's insects, on the 25th the far beasts a
 **The owner's nine choices are settled, each as recommended** (asked "Go with
 all the recommended choices for the sound?": "Yes, all of them"; [part 7](21-the-sound/07-risks-ear-choices.md#the-owners-choices)). The audio tuner is Tool - Ascended Editor's, after its Texture Viewer; it is a phase of its own in [Finishing the game](14-finishing-the-game.md).
 
-**2026-12-29, for the Spaceship editor's Sound page** ([its plan](../ascended-editor-plan/12-the-spaceship-editor.md)): done on the sound's side: fourteen figures a ship set by hand (`sound::craft::voice`), one ship heard alone in nine states (`sound::craft::tried`); at the code's figures both ships are as they were. The page itself is Tool - Ascended Editor's.
+**2026-12-29, for the Spaceship editor's Sound page** ([its plan](../ascended-editor-plan/12-the-spaceship-editor.md)): done on the sound's side: fourteen figures a ship set by hand (`sound::craft::voice`), one ship heard alone in twelve states (`sound::craft::tried`); at the code's figures both ships are as they were. The page itself is Tool - Ascended Editor's.

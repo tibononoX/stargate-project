@@ -20,4 +20,6 @@ fn swiftOf_(a: f32) -> f32 {
   return SWIFT_ * x * abs(x);
 }
 const RIDES_ = 254.0 / 255.0;
+// The same number in the sky, that rides with nothing: a star's point stands there, still in the window but for the eye's own turning (made/pass_sky.wgsl).
+const STAR_IS_ = RIDES_;
 fn ridesOf_(a: f32) -> bool { return round(a * 255.0) == 254.0; }
