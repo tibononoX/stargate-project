@@ -15,6 +15,8 @@ mod files;
 mod files;
 mod goals;
 mod hand;
+mod look;
+mod looked;
 mod meets;
 pub mod orders;
 pub mod over;
@@ -22,6 +24,7 @@ mod pictured;
 pub mod round;
 mod sat;
 mod sheet;
+mod sides;
 #[cfg(test)]
 mod tests;
 mod things;

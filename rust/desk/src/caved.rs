@@ -6,8 +6,7 @@ use base::jobs::{At, Hand, Need, Pool, Wanted};
 use base::sums::length;
 use draw::caves::{Corner, MOST, Told, Walls};
 use draw::scene::Scene;
-use forms::rocks::families::Family;
-use world::caves::walled::{Opening, Walled};
+use world::caves::walled::{Opening, Rubble, Walled};
 use world::caves::{Cell, Site, cells_round};
 use world::moment::Chart;
 use world::sky::seasons::{Year, snow_on};
@@ -42,6 +41,7 @@ pub(crate) struct Cave {
 struct Room {
     of: Option<(Arc<Placed>, Cell, wgpu::Device)>,
     ground: Option<(usize, Ground, Own)>,
+    rubble: Rubble,
     made: Option<Cave>,
 }
 pub struct Caved {
@@ -56,7 +56,7 @@ pub struct Caved {
 }
 impl Default for Caved {
     fn default() -> Caved {
-        let hand = Hand::new(Room { of: None, ground: None, made: None }, made);
+        let hand = Hand::new(Room { of: None, ground: None, rubble: Rubble::default(), made: None }, made);
         Caved { world: None, hand, asked: None, known: Vec::with_capacity(KNOWN), round: Vec::with_capacity(KNOWN), shown: [None; MOST] }
     }
 }
@@ -71,7 +71,7 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     }
     let Some((_, ground, own)) = &mut room.ground else { return };
     let Some(site) = p.cave(cell, ground, own) else { return };
-    let Some(Walled { mesh, sky, over, opening, lid, blocks }) = site.walled(&p, ground, own) else { return };
+    let Some(Walled { mesh, sky, over, opening, lid, blocks }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
     let mut corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: *over }).collect();
     // (Its blocks with them: none of a block is left out for standing out of the land.)
     let (first, mut faces) = (corners.len() as u32, mesh.faces);
@@ -176,7 +176,7 @@ impl Flown {
             scene.caves_put(&card.device)?;
         }
         let (chart, radius) = (&self.over.under.chart, self.over.radius());
-        let layers = [Family::Volcanic, Family::Pyroclastic].map(|f| self.forest.things().stones().rock_worn(f));
+        let layers = self.forest.things().stones().lava_worn();
         let year = Year::at(self.over.light.hour.season, Year::of(place, 0.0).snows);
         let told = near.map(|c| {
             let c = c?;

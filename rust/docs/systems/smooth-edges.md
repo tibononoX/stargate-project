@@ -13,9 +13,9 @@ One sample a pixel for everything, its edges smoothed: over several frames (the 
 - `draw/shaders/pass/keep.wgsl`
 - `draw/shaders/swift.wgsl`
 
-**Door**: `Edges` (`Off`, `Simple`, `Frames`), `Smooth` (`edges`, `step`, `turned`, `anew`, `as_with`: as far aside as another's; `ahead`: the next frame's shift told before it; `grain`: how far the noise between two levels of detail is moved this frame), `Block`, `Ridden`; `Scene::smoothing`; `Scene::aside_as`: a scene drawn beside another, its frame seen as far aside as the other's next ([a world flown over](a-world-flown-over.md)); `Scene::shaken`: the shift for what draws by a view of its own (the jumper, 2026-12-21: drawn unshifted, its edges were never smoothed); `packet::Stood`, `packet::eye::shifted`; the passes `smooth` and `keep`; told: `--edges=off|simple|frames`, E in the window; `Smooth::open`, `Smooth::kept_of` (how open the eye was over the picture kept: [the light shown](the-light-shown.md)).
+**Door**: `Edges` (`Off`, `Simple`, `Frames`), `Smooth` (`edges`, `step`, `turned`, `anew`, `begins`: anew, from the first place within a pixel, for a picture that is to be alike each time, `as_with`: as far aside as another's; `ahead`: the next frame's shift told before it; `grain`: how far the noise between two levels of detail is moved this frame), `Block`, `Ridden`; `Scene::smoothing`; `Scene::aside_as`: a scene drawn beside another, its frame seen as far aside as the other's next ([a world flown over](a-world-flown-over.md)); `Scene::shaken`: the shift for what draws by a view of its own (the jumper, 2026-12-21: drawn unshifted, its edges were never smoothed); `packet::Stood`, `packet::eye::shifted`; the passes `smooth` and `keep`; told: `--edges=off|simple|frames`, E in the window; `Smooth::open`, `Smooth::kept_of` (how open the eye was over the picture kept: [the light shown](the-light-shown.md)).
 
-Door sum: `f2ba0085`
+Door sum: `e58d226c`
 
 ## In and out
 
@@ -38,6 +38,7 @@ What sways in the wind says how fast it goes along it, m/s (and 0.45 of that up:
 ## What must hold
 
 - The places within a pixel fill it evenly: `the_places_within_a_pixel_fill_it_evenly`.
+- Begun again, it goes through the same places: `begun_again_it_goes_through_the_same_places`.
 - Two levels of detail half way from one to the other show near half of each over the frames together: `the_frames_together_mix_two_levels`.
 - What goes with the jumper is looked for in it, whatever it flew between two frames: `what_goes_with_the_jumper_is_looked_for_in_it`.
 - A frame is carried to where the last one saw it: `a_frame_is_carried_to_where_the_last_one_saw_it`.

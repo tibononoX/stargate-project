@@ -75,10 +75,12 @@ impl Stones {
     fn get(&self, kind: usize) -> Option<&Kept> {
         self.kinds.iter().chain(&self.shown).find(|k| k.0 == kind)
     }
-    /// The layer of the picture this world's stones of a rock wear; none: it has none, or it is still to be painted.
-    pub fn rock_worn(&self, of: Family) -> Option<f32> {
-        let k = self.kinds.iter().find(|k| k.1.family == of)?;
-        Some(self.dress.row(&k.1.wears)[0] as f32).filter(|l| *l >= 0.0)
+    /// The layers of the pictures this world's stones of lava wear, and those of its foam; none: it has none, or it is still to be painted.
+    pub(crate) fn lava_worn(&self) -> [Option<f32>; 2] {
+        [Family::Volcanic, Family::Pyroclastic].map(|of| {
+            let k = self.kinds.iter().find(|k| k.1.family == of)?;
+            Some(self.dress.row(&k.1.wears)[0] as f32).filter(|l| *l >= 0.0)
+        })
     }
     /// The things' kinds they are.
     pub fn kinds(&self) -> impl Iterator<Item = usize> + Clone + '_ {

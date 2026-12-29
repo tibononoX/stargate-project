@@ -9,6 +9,7 @@ use base::jobs::Pool;
 use base::sums::length;
 use forms::caves::tube::Mouth;
 use world::caves::bare::Bare;
+use world::caves::walled::Rubble;
 use world::caves::{Cell, FROM_GATE, OVER, Site, cave_of, cells_round, lava_ran};
 use world::map::crew::Crew;
 use world::map::ways::V3;
@@ -96,7 +97,7 @@ fn light_comes_in_by_its_mouth_alone() {
     assert!(sites.len() == 6);
     for site in &sites {
         let begun = std::time::Instant::now();
-        let w = site.walled(&p, &mut ground, &mut own).unwrap();
+        let w = site.walled(&p, &mut ground, &mut own, &mut Rubble::default()).unwrap();
         let took = begun.elapsed().as_millis();
         let many = w.mesh.rings.len();
         let mean = |from: f64, to: f64| {

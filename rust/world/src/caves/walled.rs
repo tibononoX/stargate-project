@@ -6,7 +6,6 @@ use forms::caves::mesh::{Corner, Mesh};
 use forms::rocks::families::Family;
 use forms::rocks::kinds::{Place, Stone, Way};
 use forms::rocks::whole::{CORNER, Form, form_of};
-use std::sync::OnceLock;
 
 use super::Site;
 use crate::map::ways::{V3, dot};
@@ -39,6 +38,9 @@ pub struct Walled {
     /// The blocks on its floor, the same: their corners, each with how much of the sky it sees; their triangles.
     pub blocks: (Vec<(Corner, f32)>, Vec<[u32; 3]>),
 }
+/// The rocks its blocks are, made once by whoever has caves made.
+#[derive(Default)]
+pub struct Rubble(Vec<Form>);
 /// Its opening as an oval, in the cave's own places: its middle; its two ways, each over how far it reaches along it, so that what is in it is less than 1 from its middle by them.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Opening {
@@ -80,7 +82,7 @@ fn cross(a: V3, b: V3) -> V3 {
 
 impl Site {
     /// Its walls. For a job's thread: it reads the land.
-    pub fn walled(&self, p: &Placed, ground: &mut Ground, own: &mut Own) -> Option<Walled> {
+    pub fn walled(&self, p: &Placed, ground: &mut Ground, own: &mut Own, rubble: &mut Rubble) -> Option<Walled> {
         let radius = p.globe.radius;
         if !ground.hold_own(p, self.chart.turn[1], own) {
             return None;
@@ -92,7 +94,7 @@ impl Site {
         let over: Vec<f32> = land.iter().zip(&mesh.corners).map(|(l, c)| (l - self.high) as f32 - c.at[1]).collect();
         let pieces = opened(&mesh, &over);
         let sky = self.seen(&mesh, &pieces);
-        let blocks = self.blocks(&mesh, &sky);
+        let blocks = self.blocks(&mesh, &sky, rubble);
         Some(Walled { blocks, opening: Opening::of(&pieces), lid: lid(&mesh, &over), mesh, sky, over })
     }
     /// How much of the sky each corner sees: of each piece of the opening, as much as it fills of what the corner looks at; then what the walls round it give back.
@@ -126,12 +128,11 @@ impl Site {
         sky.iter().enumerate().map(|(n, s)| (s + given[(n / mesh.ring).min(many - 1)]).min(1.0) as f32).collect()
     }
     /// Its blocks, each a fallen rock of its lava, sunk a little in its floor, as light as the floor there.
-    fn blocks(&self, mesh: &Mesh, sky: &[f32]) -> (Vec<(Corner, f32)>, Vec<[u32; 3]>) {
-        static FORMS: OnceLock<Vec<Form>> = OnceLock::new();
-        let forms = FORMS.get_or_init(|| {
+    fn blocks(&self, mesh: &Mesh, sky: &[f32], Rubble(forms): &mut Rubble) -> (Vec<(Corner, f32)>, Vec<[u32; 3]>) {
+        if forms.is_empty() {
             let kind = Stone::of(1, (Family::Volcanic, Way::Fallen), &Place { mean: 8.0, half: 8.0, wets: 0.3, share: 0.2 }, (true, false));
-            (0..SHAPES).map(|n| form_of(&kind, n)).collect()
-        });
+            forms.extend((0..SHAPES).map(|n| form_of(&kind, n)));
+        }
         let (mut corners, mut faces) = (Vec::new(), Vec::new());
         for (n, b) in self.tube.blocks.iter().enumerate() {
             let Some(h) = self.tube.at(b.at) else { continue };

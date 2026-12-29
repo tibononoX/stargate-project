@@ -18,6 +18,7 @@ pub mod pieces;
 pub mod saved;
 pub mod sky;
 pub mod tiles;
+pub mod tried;
 pub mod strewn;
 pub mod turf;
 pub mod weather;
