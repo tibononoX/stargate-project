@@ -119,6 +119,9 @@ pub struct Sky {
     /// Its star's light there, by colour, the Sun's from Earth 1, no flare in it (`Hour::star`). As an eye has it.
     pub star: V3,
     suns: faces::Suns,
+    /// How much of its sun its clouds hide, and how much of the sky overhead, 0 to 1, where whoever draws them over its sky tells it: they hide all else there themselves, so
+    /// none of the sky's own weather does (`Hour::before`), and a low sun lights the land by them (`Hour::under`).
+    pub clouds: Option<[f64; 2]>,
     /// How strong their rays in the eye and their flares are, the player's comfort: 1 as they are, 0 none.
     pub rays: f64,
     /// A flare made to order on its star, for a driven copy; never in the game.
@@ -148,6 +151,8 @@ pub struct Sky {
 }
 const SURFACES: [MoonSurface; 5] = [MoonSurface::Rock, MoonSurface::Dark, MoonSurface::Ice, MoonSurface::Sulphur, MoonSurface::Haze];
 
+/// How high the flat sheet of clouds stands, m over the sea on an Earth: a stand-in till they have a thickness (docs/systems/clouds-from-high-up.md).
+pub const SHEET: f64 = 6000.0;
 impl Sky {
     /// None: its system cannot say where it is. A tenth of a second's work: aside.
     pub fn new(p: &Placed) -> Option<Sky> {
@@ -194,6 +199,7 @@ impl Sky {
             system,
             rays: 1.0,
             ordered: None,
+            clouds: None,
             seed: facts.seed,
             radius,
             latitude: place.latitude,

@@ -24,7 +24,7 @@ fn file(name: &str) -> Vec<u8> {
 #[test]
 fn a_foot_is_told_down_as_its_boot_comes_to_the_ground() {
     let (model, motion) = (read_model(&file(FIGURES[0].1)).unwrap(), motion_of(&unpacked(&file(FIGURES[0].2)).unwrap()).unwrap());
-    let who = Who { model: &model, motion: Some(&motion), jogs: JOGS };
+    let who = Who { model: &model, motion: Some(&motion), jogs: JOGS, own_eyes: false };
     let ground = Ground { earth: &|_, _| 0.0, solids: &[], blocks: &[] };
     for (name, much, pace) in [("a slow walk", 0.35, Pace::Walk), ("a walk", 1.0, Pace::Walk), ("a run", 1.0, Pace::Run), ("a sprint", 1.0, Pace::Sprint)] {
         let mut m = Mover::standing([0.0; 3], 0.0);

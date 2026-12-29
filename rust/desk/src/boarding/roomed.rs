@@ -14,9 +14,11 @@ use sim::aboard::{PARKED_LOOK, Spot};
 use sim::craft::{Craft, Rooms};
 use sim::foot::Solid;
 use sim::rooms::{Doors, Stands, floor, floors_in, gear_must, in_hatch, looked, near_in, room, room_seen, within};
+use sim::seated::flies_from;
 use sim::ship::{Body, V3, Way};
+use sim::used::Met;
 
-use super::{Inside, Looks, Post, Who};
+use super::{Inside, Lined, Looks, Post, Who, is_small};
 
 /// So far round him what of it he may meet is gathered, m; room from the start for so many of its boxes (2,755 at the most, walked all round the Tel'tak and through it).
 const NEAR: f64 = 1.2;
@@ -102,8 +104,22 @@ impl Inside for Roomed {
         let [gear, _, door] = self.doors.ways();
         [gear, door]
     }
-    fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<(ShipPart, f64)> {
+    fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<Met<ShipPart>> {
         looked(&self.solid, &self.doors, &self.stands(&p), (eye, way), reach)
+    }
+    /// (Its hatch by its face, as far out as that is; its hold's door by its way through, not the panels that work them; a pilot's seat by its side, for its cockpit's wall is as near as its cushion.)
+    fn lined(&self, part: ShipPart, spot: Spot) -> Option<Lined<'_>> {
+        Some(match part {
+            ShipPart::Hood | ShipPart::Starter => return None,
+            ShipPart::Ramp | ShipPart::Door if is_small(&spot) => return None,
+            ShipPart::Ramp => Lined::Through((self.rooms.mouth)(self.doors.way_in())),
+            ShipPart::Door => Lined::Through(self.craft.spec().openings[3]),
+            ShipPart::Place(k) if flies_from(self.craft, k) => {
+                let ([x0, y0, z0], [x1, ..]) = (spot.lo, spot.hi);
+                Lined::Side(Spot { lo: [x0 - 0.015, y0, z0], hi: [x1 + 0.015, spot.hi[1], spot.hi[2]] }, [z0 + 0.72, y0], self.rooms.seat, [1.3, 0.55])
+            }
+            ShipPart::Place(_) => Lined::within(spot),
+        })
     }
     fn spot(&self, part: ShipPart) -> Option<Spot> {
         let used = (self.rooms.used)(self.doors.way_in()).map(|[lo, hi]| Spot { lo, hi });

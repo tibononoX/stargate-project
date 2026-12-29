@@ -2,19 +2,19 @@
 
 ## Job
 
-A world's clouds as one sees them from orbit or from very high, with their shade on the land, from its weather's map. Behind the weather's switch, on by itself since 2026-12-27 (the owner). [The weather's plan, 07 and weather 4](../../../docs/rust-weather-plan/12-phases.md).
-**Not its job**: what the weather is ([weather and wet ground](weather-and-ground.md)); the map it reads ([its map on the card](the-weathers-map.md)); clouds seen from under or among them (weather 5 and 6).
+A world's clouds as one sees them from orbit, from very high, and, a stand-in till weather 5, from the ground as one flat sheet, with their shade on the land, from its weather's map. Behind the weather's switch, on by itself since 2026-12-27 (the owner). [The weather's plan, 07 and weather 4](../../../docs/rust-weather-plan/12-phases.md).
+**Not its job**: what the weather is ([weather and wet ground](weather-and-ground.md)); the map it reads ([its map on the card](the-weathers-map.md)); clouds with a thickness, seen from near or flown through (weather 5 and 6).
 
 ## Owns
 
 - `draw/src/clouds.rs`, `draw/src/clouds/shapes.rs`
 - `draw/shaders/clouded.wgsl`, `draw/shaders/pass/clouds.wgsl`
-- `desk/src/clouded.rs`, `desk/src/clouded_balls.rs`
+- `desk/src/clouded.rs`, `desk/src/clouded_before.rs`, `desk/src/clouded_balls.rs`, `desk/src/clouded_home.rs`
 - `desk/tests/clouds.rs`
 
-**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `PARTS`, `part`, `made`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`.
+**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `made`, `coarser`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`. `desk::clouded_home`: `Home`; `Afar::home_beat`, `home_or`.
 
-Door sum: `0e0fd899`
+Door sum: `5db07c9f`
 
 ## In and out
 
@@ -26,13 +26,26 @@ In, each frame: the moment, the eye's way on its world's map and its height; the
 
 **How much of a place they cover is the map's word; where in it they lie, the shapes'** (`clouded.wgsl`): a block of four noises, each evened (`shapes.rs`), so that one cut at a cover leaves that cover. Four sizes: masses (610 km), groups (227), heaps (83), edges (11). **The map is read over some 60 km** (its own patches end within a point of it: cut out of those, the clouds were plates with rims), and a cloud is thin at its edge and thicker inwards (`Cloud_.deep`), its light with it. As a pixel grows too wide for the shapes, the plain cover takes their place. Low clouds lie in cells, middle ones in sheets, towers in heaps; the high ones' streaks are a mean of five places down the wind.
 
+**Combed by their wind** (the owner, 2026-12-29, with a video of a year of the Earth's clouds: `earth-clouds-a-year`, tags Clouds, Space): the map tells the wind that turns round each low (picture 4), and the sheets' shapes are averaged over five
+short steps along it (`combed_along_`), those at the ends lighter; steps as long as what they average leave ribs. Not where the wind is under 3 m/s or no sheet lies; their shade on the land by three steps (seven looked the same, 0.6 ms dearer). Fibres of two widths, 133 km near and 590 far, one giving way to the other as a pixel grows from 1.5 to 7 km (`far_`): a width that grew with the
+pixel bent them into rings round the eye, like the grain of wood. **From as far, a sheet is thinner where there is less of it**, not the same sheet in more pieces: the shapes are pressed to their middle (`calm`) and some of the plain cover laid in (`veil`), so little
+cover there is a faint veil and much of it whole. Fair weather's heaps are a haze there, towers a few round heads.
+
 **Between the map's two hours** each is carried along its wind aloft to now, the two laid over each other by how near they are.
+
+**From near they are one flat sheet** (the owner, 2026-12-29: "a placeholder flat version of the ones you have from space right now, set high up, just to have some shadow and cloud coverage over the land initially"): 6 km up (`SHEET`, `desk/src/clouded.rs`), it rises to where the clouds from space lie as the eye goes from 18 to 45 km (`SINKS`), and fades within 1,200 m of the eye (`THROUGH`), so that no edge is flown through. Seen from under it (`under` in `pass/clouds.wgsl`) a thin cloud is pale and a thick one grey, by slow degrees: as much brighter as a thin one truly is, it drew a pale line round every dark middle. They are lost in the sky's own colour from 50 to 200 km off (`LOST_`). None is drawn under water.
+
+**Their shade from near** (`SHADED_`): a thick cloud over the sun takes up to 0.55 of the light on all that stands there, by its cover and its thickness, for from the ground 0.6 of what the clouds hide from far off darkened the land by a tenth and was not seen. One gives way to the other as a pixel goes from 0.3 to 1.5 km. It is laid on the finished land, so the sky's own light on it is dimmed too.
+
+**The sun behind them**: `Clouded::before` (`clouded_before.rs`) asks the weather how much lies towards the sun, and overhead, on a thread, each 0.02 h of weather, and gives it to `Sky::clouds`: the glare and the rays go by it, and the old grey sky's share (`overcast`) is nought while clouds are drawn (`Hour::before`).
+
+**A low sun on them** (the owner, 2026-12-29: "I'd enjoy having more vibrant clouds during sunset and sunrise, to really give that orange vibe on the ground and sky"): under a sun lower than some 17° (`LOW_SUN_`) their undersides show its light by themselves, more of it where they are thin and towards it (`LIT_`), its colour deepened (`DEEPER_`: blue most, green a little; all alike it was coral red, not orange), gold round the sun; and the sky's blue on them gives way. The land under them has it too, as much as they cover overhead: `Hour::under` (`Sky::under_clouds`, world/src/sky/light.rs, the same three numbers' twins), added to what the sky gives it, near and far. By their star's own colour through their own air: a red sun's are red. Not from far off: a world's evening edge is as its light is.
 
 **Their light** is the land's own (`starLitAt`, at their height), so their tops are lit past the day's edge. How much they send back goes by how thick they are and how high the sun is, and **what they do not send back goes through** (`letThrough_`), down to the land and up again: a thin cloud greys no ice under it; heaps have a bright side and a dim one, by how their tops rise towards the sun.
 
 **Worlds beside this one** have the same pass in their own scenes (`Ahead::clouded`). As the ship goes over to one, its clouds are the frame's at once, and those of the world left go with its map to the scene that draws it beside (`clouds_from`): none made again.
 
-**Worlds that are balls in the sky** (and in the star map) have theirs laid into the picture of their ground, on a job's thread (`clouded_balls.rs`): the ground's faces read back once, their weather asked at 128 points a face, the 512 a face of a big ball cut by the shapes. Again each hour of their weather, a minute of ours. The sky's program knows nothing of it.
+**Worlds that are balls in the sky** (and in the star map) have theirs laid into the picture of their ground, on a job's thread (`clouded_balls.rs`): the ground's faces read back once, their weather asked at 128 points a face, the 512 a face of a big ball cut by the shapes as they are from afar, combed and thin at their edges as those are (`Under::shape`), by the shapes' smaller sizes (`shapes::coarser`), four times coarser yet for what is combed: finer, it came out as fine lines side by side. Again each hour of their weather, a minute of ours. The sky's program knows nothing of it. The map draws the world one is on with that world's own ground, which has none: as the map opens, that ground is copied and its clouds laid in the same way (`Home`).
 
 **Its making**: the shapes, in 16 parts, then a world's weather, on threads; the map's six faces, one a frame. They come in over 1.5 s once the map is whole. A driven copy's `wait settled` waits for them. Off, or on a world without air: the map and the shapes leave the card.
 
@@ -43,7 +56,7 @@ A kind of cloud is a share in `Cloud_.covers`, a top in `Block.tops`, a thicknes
 ## What must hold
 
 - With the switch off nothing runs and nothing is kept on the card (`When::Clouded`, `clouds_gone`), `they_come_with_the_switch_and_go_with_it`.
-- A cover cut out of the shapes covers what it says, `a_cover_cut_out_of_it_covers_what_it_says`; no seam where the block is laid again, `it_goes_on_past_its_sides`.
+- Nearer than a pixel of 1.5 km, a cover cut out of the shapes covers what it says, `a_cover_cut_out_of_it_covers_what_it_says`; no seam where the block is laid again, `it_goes_on_past_its_sides`.
 
 ## Why so
 
@@ -53,8 +66,8 @@ No streak is made by stretching the globe's own coordinates along a wind that tu
 
 ## Cost
 
-2.05 ms a frame at 2560 × 1440 in its test's view, from 2,500 km (the pass 1.95 ms; the land 7.68 ms without, 9.73 with; 117 frames a second, then 94), RTX 4060 Ti, 2026-12-27, `desk/tests/clouds.rs` in a `--timing` turn. Off, or lower than 18 km: nothing. Each world drawn beside with its own adds its own pass, not timed. On the card, while on: the weather's map at 256 points a face (143 MB at 512: from high up it is read coarser than either) and the shapes (some 10 MB), for this world and for each drawn beside.
+2.05 ms a frame at 2560 × 1440 in its test's view, from 2,500 km (the pass 1.95 ms; the land 7.68 ms without, 9.73 with; 117 frames a second, then 94), RTX 4060 Ti, 2026-12-27, `desk/tests/clouds.rs` in a `--timing` turn. Off: nothing. By height, the pass alone, then frames a second with and without, the same card and size, world 3000, 2026-12-29: on foot at its gate 2.01 ms (77, 92), in its wood 1.39 (92, 107), 60 m up looking at the sky 0.48 (131, 142), at 2.5 km 0.35 (82, 84), at 12 km 0.65 (78, 83), at 900 km 1.71 (122, 157), at 2,500 km 4.42 (71, 108): dearest where the globe fills the picture. Each world drawn beside with its own adds its own pass, not timed. On the card, while on: the weather's map at 256 points a face (143 MB at 512: from high up it is read coarser than either) and the shapes (some 10 MB), for this world and for each drawn beside.
 
 ## State
 
-Built and looked at from 9,000 to 60 km on worlds 3000 and 24 on 2026-12-27. Since weather 2c each climate has its own share, and each kind its own look: heaps, sheets, streaks, anvils. Seen from 18 km up, whole from 45. Bodies and stars behind them at the world's edge are hidden, the pass being laid over the finished sky. Not there: the sun's glare dimmed by them (weather 5, where it is seen from under them).
+Built and looked at from 9,000 to 60 km on worlds 3000 and 24 on 2026-12-27. Since weather 2c each climate has its own share, and each kind its own look: heaps, sheets, streaks, anvils. Bodies and stars behind them at the world's edge are hidden, the pass being laid over the finished sky. From the ground, 2.5 and 12 km and at sunset: looked at on world 3000 on 2026-12-29. Not there, left to weather 5: any thickness, clouds mirrored in water, the land's light turned grey under a deck, the eye opening for it.

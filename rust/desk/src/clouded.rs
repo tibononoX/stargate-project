@@ -1,23 +1,27 @@
-//! A world's clouds as it is flown over, behind the weather's switch (on by itself; `--no-weather` or `--clear`, or ordered, `weather off`: none): its weather's systems and the clouds' shapes made on
+//! A world's clouds as it is flown over or walked under, behind the weather's switch (on by itself; `--no-weather` or `--clear`, or ordered, `weather off`: none): its weather's systems and the clouds' shapes made on
 //! threads, then its map kept up with its moment (`draw::clouds`).
 use std::sync::Arc;
 
 use base::jobs::{Asked, Need, Pool, State};
 use draw::clouds::{Block, shapes};
 use draw::scene::Scene;
-use world::moment::{At, Over};
+use world::moment::{At, Over, SHEET};
 use world::weather::Hours;
 use world::weather::systems::Made;
 use world::worlds::Placed;
 
 use crate::card::Card;
+use crate::clouded_before::Before;
 
-/// Seen from so high over the ground on, m, whole from the second: under it, one is among them, and they are not there yet (weather 5).
-const FROM: [f64; 2] = [18_000.0, 45_000.0];
+/// The flat sheet they are drawn on stands at `SHEET` on an Earth, seen from the first height down: over most mountains; from the second up it lies where
+/// low and middle clouds do. It is a stand-in (weather 5): within so far of it, m, none of it is seen, whole from the second.
+const SINKS: [f64; 2] = [18_000.0, 45_000.0];
+const THROUGH: [f64; 2] = [150.0, 1200.0];
 /// How long they take to come, s, once their map is there.
 const COMES: f64 = 1.5;
 
-type Weather = (Arc<Placed>, Made);
+/// A world and its weather's systems.
+pub(crate) type Weather = Arc<(Arc<Placed>, Made)>;
 /// Its shapes on the threads: their parts, those done, then the whole of them.
 #[derive(Default)]
 struct Shaping {
@@ -68,6 +72,7 @@ pub struct Clouded {
     pub(crate) step: f64,
     /// Whether the world it is over has any, worked out once.
     any: Option<(Arc<Placed>, bool)>,
+    sun: Before,
 }
 /// Whether a world has the air for clouds, and any rain to make them of.
 pub(crate) fn any(p: &Placed) -> bool {
@@ -77,16 +82,23 @@ pub(crate) fn any(p: &Placed) -> bool {
 pub(crate) fn begins(seed: u32) -> [f32; 3] {
     [0, 9, 21].map(|k| (seed.wrapping_mul(2_654_435_761).rotate_left(k) >> 8) as f32 / 16_777_216.0)
 }
-/// What the pass is told of this world, its gas thinning out to a third in so many m: the Earth's tops, by how deep its air is.
-fn block(p: &Placed, gas: f64, much: f64) -> Block {
-    let [x, y, z] = begins(p.mapped.facts.seed);
+/// What the pass is told of this world, its gas thinning out to a third in so many m: the Earth's tops, by how deep its air is; the eye so high, m, as deep in its water.
+fn block(p: &Placed, gas: f64, came: f64, (y, deep): (f64, f64)) -> Block {
+    let begins = begins(p.mapped.facts.seed);
     let by = gas / 8000.0;
+    let tops = [1900.0, 5000.0, 10_000.0, 12_500.0].map(|h| h * by);
+    let sheet = SHEET * by;
+    let sinks = base::sums::smooth(SINKS[0], SINKS[1], y);
+    let stands = sheet + sinks * (0.7 * tops[0] + 0.3 * tops[1] - sheet);
+    // (None from under water: its surface has them mirrored in no way yet.)
+    let came = came * (1.0 - base::sums::smooth(0.0, 0.3, deep));
+    let much = came * base::sums::smooth(THROUGH[0], THROUGH[1], (y - stands).abs());
     Block {
         much: much as f32,
         thick: (p.gate.env.atmosphere.pressure.sqrt()).clamp(0.4, 1.6) as f32,
-        rests: [0.0; 2],
-        tops: [1900.0, 5000.0, 10_000.0, 12_500.0].map(|h| (h * by) as f32),
-        begins: [x, y, z, 0.0],
+        rests: [stands as f32, came as f32],
+        tops: tops.map(|h| h as f32),
+        begins: [begins[0], begins[1], begins[2], y as f32],
     }
 }
 impl Clouded {
@@ -107,14 +119,14 @@ impl Clouded {
         self.shapes.clone()
     }
     fn weather(&mut self, place: &Arc<Placed>, pool: &Pool) -> Option<&Weather> {
-        if self.weather.as_ref().is_some_and(|(p, _)| !Arc::ptr_eq(p, place)) {
+        if self.weather.as_ref().is_some_and(|w| !Arc::ptr_eq(&w.0, place)) {
             self.weather = None;
         }
         if self.weather.is_none() {
             let of = place.clone();
-            let asked = self.making.get_or_insert_with(|| pool.ask(Need::Ahead, move |_| (of.clone(), of.weather())));
+            let asked = self.making.get_or_insert_with(|| pool.ask(Need::Ahead, move |_| Arc::new((of.clone(), of.weather()))));
             match asked.take() {
-                State::Done(w) => (self.weather, self.making) = (Some(w).filter(|(p, _)| Arc::ptr_eq(p, place)), None),
+                State::Done(w) => (self.weather, self.making) = (Some(w).filter(|w| Arc::ptr_eq(&w.0, place)), None),
                 State::Failed => self.making = None,
                 State::Waiting => {}
             }
@@ -135,7 +147,7 @@ impl Clouded {
         if let Some(why) = scene.clouds_failed() {
             return Err(format!("the weather's map: {why}"));
         }
-        let known = self.weather.as_ref().is_some_and(|(p, _)| Arc::ptr_eq(p, place));
+        let known = self.weather.as_ref().is_some_and(|w| Arc::ptr_eq(&w.0, place));
         let Some(shapes) = shapes else { return Ok(()) };
         if self.weather(place, pool).is_none() || (known && scene.clouds_has()) {
             return Ok(());
@@ -145,13 +157,23 @@ impl Clouded {
     }
     /// This frame's, `s` seconds on, once all of it is there: `scene` was just told its moment, its eye at `at` over `over`, its gas so deep (`Frame.u_airs`).
     pub(crate) fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, scene: &mut Scene, (over, at, gas): (&Over, &At, f32), s: f64) {
-        let Some((p, weather)) = self.weather.as_ref().filter(|_| scene.clouds_has()) else { return };
-        let high = at.y - over.under.high;
+        let Some((p, weather)) = self.weather.as_deref().filter(|_| scene.clouds_has()) else { return };
         let gas = f64::from(gas) * over.radius();
-        let block = block(p, gas, self.came * base::sums::smooth(FROM[0], FROM[1], high));
+        let block = block(p, gas, self.came, (at.y, over.under.deep));
         let hours = Hours::of(over.light.hour.time).told();
         let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, p.globe.to_map(at.up)), &block);
         self.came = if whole { (self.came + s / COMES).min(1.0) } else { 0.0 };
+    }
+    /// How much of the sun they hide from the eye this frame and of the sky overhead (`Before`), `s` seconds on: none told while they are not drawn.
+    pub(crate) fn before(&mut self, pool: &Pool, over: &Over, at: &At, s: f64) -> Option<[f64; 2]> {
+        let Some(of) = self.weather.as_ref().filter(|_| self.on && self.came > 0.0) else {
+            self.sun = Before::default();
+            return None;
+        };
+        let (light, rise) = (&over.light.hour, (SHEET - at.y).max(0.0) / over.radius());
+        let hidden = self.sun.beat(pool, of, (Hours::of(light.time).told(), at.up, light.heavens.sun, rise), s);
+        let shown = self.came * (1.0 - base::sums::smooth(SHEET - THROUGH[1], SHEET, at.y));
+        Some(hidden.map(|h| shown * h))
     }
     /// Switched and given the shapes as another has them: those of a world beside, as its own.
     pub(crate) fn as_of(&mut self, own: &(bool, Option<Arc<Vec<u8>>>)) {
@@ -170,6 +192,7 @@ impl crate::flown::Flown {
         self.clouded.readied(with, scene, self.over.place())?;
         self.clouded.told(&with.0.queue, encoder, scene, (&self.over, &self.at, self.moment.frame.u_airs.x), s);
         self.clouded.step = s;
+        self.over.light.sky.clouds = self.clouded.before(with.1, &self.over, &self.at, s);
         Ok(())
     }
 }

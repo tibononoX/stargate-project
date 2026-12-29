@@ -46,8 +46,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 ## 4. The weather
 
 - **Wind that moves the plants**: trees, bushes, reeds and grass sway in it, and it is heard; it blows as each place's climate and season have it, the sea's waves too; on windy ridges and shores trees have grown leaning away from it
-- **Clouds seen from high up**: from 18 km up to orbit, on the world below and on those in its sky, by each world's own weather
-- To come: clouds overhead, rain, fog and storms (The weather)
+- **Clouds, from the ground up to orbit**: a flat sheet high overhead for now, its shade over the land; from high up, great systems and bands combed by the wind, on the world below and on those in its sky, by each world's own weather; orange at a low sun, and the land under them lit so
+- To come: deep clouds, rain, fog and storms (The weather)
 
 ## 5. The gate and its travellers
 
@@ -63,7 +63,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 ## 6. Spaceships
 
 - **Fly from the ground to other worlds**: hover, flight and space, with no cut; in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself; flown into an open gate, the jumper comes out on the world dialled
-- **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies
+- **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies; a thin line round the door or the seat one would use, one's view going down into the seat (the line, and one's own body, can be switched off)
 - **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details
 - **Any lever, pedal or stick can be bound as a button**
 - **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield, a thick pane whose edge one sees; the greatest canyons, peaks and volcanoes named; near a star, how high one is over it; night vision tints the land faintly and dims the cabin's white lights (a switch for it); under a hover, the ground below shown smooth with your real ship in it, and a landing mark of each ship's own shape
@@ -100,4 +100,4 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Keyboard, controller, stick or throttle**: each bound as one likes
 - **Options for picture, sound and controls**: game and interface too; edges smoothed over several frames, in each alone, or none
 - **Crash reports kept on the computer**: written when the game stops
-- To come: more frames a second (Speed); a web version (In the browser); an installer (The finishing touches); DLSS (Smooth edges, DLSS, crash reports)
+- To come: more frames a second (Speed); a web version (In the browser); a launcher (A launcher for friends); DLSS (Smooth edges, DLSS, crash reports)

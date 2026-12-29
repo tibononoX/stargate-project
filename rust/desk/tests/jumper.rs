@@ -31,7 +31,8 @@ fn the_jumper_is_sat_in_flown_and_left() {
     let ([x, _], _) = sim::craft::Craft::Jumper.numbers().spot;
     f.step(&on_foot);
     let ship = f.vessel(sim::craft::Craft::Jumper).expect("it is parked by the gate").0.flying.ship;
-    assert!(ship.asleep && !ship.on && (ship.at[0] - x).abs() < 1e-9 && ship.at[1].abs() < 30.0, "{ship:?}");
+    // (It settles onto the slope as it is set down: some millimetres off its spot.)
+    assert!(ship.asleep && !ship.on && (ship.at[0] - x).abs() < 0.05 && ship.at[1].abs() < 30.0, "{ship:?}");
     assert!(f.on_the_land(), "on foot by it");
     // (Sat in its pilot's seat at once: walking aboard to it is `person.rs`'s.)
     f.sit();
@@ -41,7 +42,9 @@ fn the_jumper_is_sat_in_flown_and_left() {
     // (The view from its seat as high as his eyes are when his body is set down there, 1.33 m over its floor: it was 0.83, the owner's
     // play-through, 2026-12-21: "Sitting on pilot seat puts your view way too low".)
     let b = f.ship.as_ref().unwrap().flying.ship;
-    let over = f.at.y - (sim::views::foot_of(&b)[1] + sim::ship::STANDS + forms::jumper::cabin::floor());
+    // (Up along its own upright: it leans with the ground it rests on.)
+    let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
+    let over = forms::jumper::told::into_ship(&desk::boarding::parked_of(&b), [x, f.at.y, z], false)[1] - sim::ship::STANDS - forms::jumper::cabin::floor();
     println!("the eye from its pilot's seat {over:.3} m over its floor");
     assert!((over - 1.331).abs() < 0.01, "the eye from its pilot's seat {over:.2} m over its floor");
     for k in 0..900 {

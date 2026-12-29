@@ -1,8 +1,11 @@
+// (The game as a player has it opens no console beside its window: `desk::away`.)
+#![cfg_attr(not(feature = "watch"), windows_subsystem = "windows")]
 use std::path::PathBuf;
 use std::sync::Arc;
 use web_time::Instant;
 
 use base::jobs::Pool;
+use desk::away::{self, AWAY};
 use desk::card::Card;
 use desk::files::{Folder, root};
 use desk::reports::Reports;
@@ -17,11 +20,15 @@ const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 fn main() {
     let began = Instant::now();
-    #[cfg(feature = "watch")]
+    #[cfg(feature = "driven")]
     if let Some(all) = desk::told::reads(std::env::args()) {
         std::process::exit(i32::from(!all));
     }
-    let told = Told::of(std::env::args().skip(1)).and_then(|t| Ok((root()?, t)));
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if AWAY {
+        args = away::told(args, root().is_ok_and(|r| Reports::ended_well(&r.join("logs"))));
+    }
+    let told = Told::of(args.into_iter()).and_then(|t| Ok((root()?, t)));
     let (root, t) = match told {
         Ok(told) if told.1.help => {
             println!("{HELP}");
@@ -32,15 +39,29 @@ fn main() {
         Ok(told) => told,
         Err(e) => {
             eprintln!("{e}");
+            if AWAY {
+                away::stopped(&e, &root().unwrap_or_default());
+            }
             std::process::exit(1);
         }
     };
+    // (A picture or a timing is asked for by who reads what it prints; a driven copy too.)
+    let played = AWAY && t.window() && t.drive.is_none();
     let reports = Reports::start(&t.logs.as_ref().map_or_else(|| root.join("logs"), PathBuf::from), &t);
-    match run(t, root, &reports, began) {
+    let ran = if played {
+        // (A panic too: the hook has written its report, and the window would only be gone.)
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(t, root, &reports, began))).unwrap_or_else(|_| Err("Something went wrong in it.".into()))
+    } else {
+        run(t, root, &reports, began)
+    };
+    match ran {
         Ok(()) => reports.ended(),
         Err(e) => {
             reports.failed(&e);
             eprintln!("{e}");
+            if played {
+                away::stopped(&e, reports.folder());
+            }
             std::process::exit(1);
         }
     }

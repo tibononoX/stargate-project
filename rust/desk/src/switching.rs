@@ -254,6 +254,8 @@ impl Flown {
         let mut old = std::mem::replace(&mut self.over, over);
         // (Each with the season its ground was painted by, another's and all its far land was baked again; and with its clouds, its scene's already.)
         let (season, clouded) = (std::mem::replace(&mut self.kept_season, season), std::mem::replace(&mut self.clouded, clouded));
+        // (One made ahead for a gate or opened in place had never been told the switch: it had none.)
+        self.clouded.as_of(&clouded.own());
         // (The far air's shade: a scene's own picture, and both have another from now on, or none.)
         (old.air_shade, self.over.air_shade) = Default::default();
         (self.fires, self.lava) = Default::default();
