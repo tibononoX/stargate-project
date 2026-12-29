@@ -92,8 +92,8 @@ impl Numbers {
     pub fn laid(mut self, over: &[(String, Vec<f64>)]) -> (Numbers, Vec<String>) {
         let mut refused = Vec::new();
         for (name, v) in over {
-            match (FIGURES.iter().find(|f| f.key == name), v[..]) {
-                (Some(f), [v]) if v.is_finite() => f.set(&mut self, v),
+            match (FIGURES.iter().find(|f| f.key == name), &v[..]) {
+                (Some(f), [v]) if v.is_finite() => f.set(&mut self, *v),
                 (Some(_), _) => refused.push(format!("{name}: not one number, {v:?}")),
                 (None, _) => refused.push(format!("{name}: not a number a ship has")),
             }

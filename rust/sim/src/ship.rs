@@ -5,7 +5,7 @@
 //! falls as it was going. At rest and unpowered it sleeps. Pure.
 use base::sums::{cos, length, power, sin};
 
-use crate::craft::{Craft, Shape};
+use crate::craft::{Craft, Numbers, Shape};
 use crate::low::{Floor, Over, Standing};
 
 pub type V3 = [f64; 3];
