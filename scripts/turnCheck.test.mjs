@@ -21,6 +21,8 @@ test('the Rust code of a job is found by its command and by the scripts it runs,
     expect(textOf(['bash', path.join(at, 'a.sh')])).toContain('cargo clippy');
     expect(builds('cargo build --profile live', own)).toBe(own);
     expect(builds('cd rust; cargo +nightly test', own)).toBe(own);
+    expect(builds('node ../scripts/rustTests.mjs desk:lib', own)).toBe(own);
+    expect(textOf(['node', path.join(here, 'rustTests.mjs'), 'desk'])).not.toContain('import');
     expect(builds(`cd "${own}/rust" && cargo t`, path.join(at, 'web'))).toBe(own);
     expect([builds('cargo fmt', own), builds('npx vitest run', own), builds('cargo build', path.join(at, 'web'))]).toEqual([undefined, undefined, undefined]);
   } finally {

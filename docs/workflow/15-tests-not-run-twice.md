@@ -16,7 +16,7 @@ A crate whole (`world`), or its test programs named (`desk:rings,sea`; `lib` for
 
 - **A program nothing has changed for since it last passed is left out**, whichever session ran it and in whatever folder: so what you ran before handing a piece over is not run again by `merging`, if
   `rust-conversion` was merged in first.
-- **`--list` says what would run and how long it took the last time**, in a second or two, with no turn: tell that in `--for`.
+- **`--list` says what would run and how long it took the last time**, in a second or two, with no turn: the turn asks it by itself, and the line and the owner's overview go by it (`scripts/turnTests.mjs`).
 - **One test alone, by its name, or one that prints what you want to read**: `cargo test`, as before, in a turn. Its passing is not kept.
 - **`--all` runs everything asked for**: before a push, once (`long --all`), and when you doubt.
 

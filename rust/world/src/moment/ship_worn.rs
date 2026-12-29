@@ -4,24 +4,24 @@ use rules::light::V3;
 
 use super::gate_worn::Lain;
 
-/// Seconds from none to all of a thing laid on it; from all to none, where nothing hastens that: an hour at the most (the owner: "max 1h").
+/// Seconds from none to all of a thing laid on it; from all to none, where nothing hastens that: twelve hours at the most (the owner, 2026-12-29).
 struct Pace {
     lays: f64,
     goes: f64,
 }
-const MIN: f64 = 60.0;
-const FILM: Pace = Pace { lays: 40.0 * MIN, goes: 50.0 * MIN };
-const MOSS: Pace = Pace { lays: 60.0 * MIN, goes: 60.0 * MIN };
-const DUST: Pace = Pace { lays: 30.0 * MIN, goes: 45.0 * MIN };
-const RIME: Pace = Pace { lays: 10.0 * MIN, goes: 20.0 * MIN };
-const SNOW: Pace = Pace { lays: 8.0 * MIN, goes: 30.0 * MIN };
+const HOUR: f64 = 3600.0;
+const FILM: Pace = Pace { lays: 6.0 * HOUR, goes: 9.0 * HOUR };
+const MOSS: Pace = Pace { lays: 12.0 * HOUR, goes: 12.0 * HOUR };
+const DUST: Pace = Pace { lays: 3.0 * HOUR, goes: 6.0 * HOUR };
+const RIME: Pace = Pace { lays: HOUR, goes: 3.0 * HOUR };
+const SNOW: Pace = Pace { lays: 0.75 * HOUR, goes: 4.0 * HOUR };
 /// How many times sooner: ice, each °C over freezing; dust in the hardest rain; all but what grows, in the wind of its flight at the most, half of that at so many m/s; under water;
 /// how many times faster a dust storm lays its own.
-const MELTS: f64 = 0.5;
-const WASHED: f64 = 5.0;
+const MELTS: f64 = 1.5;
+const WASHED: f64 = 11.0;
 const BLOWN: f64 = 6.0;
 const BLOWN_AT: f64 = 120.0;
-const SUNK: f64 = 60.0;
+const SUNK: f64 = 360.0;
 const STORM: f64 = 9.0;
 
 /// What there is round it, that hastens all this.
@@ -92,32 +92,32 @@ mod tests {
     fn much(l: &Lain) -> f64 {
         [l.filmed, l.mossy, l.dusty, l.snow, l.rime].into_iter().fold(0.0, f64::max)
     }
-    /// Nothing outlasts an hour away from what laid it, and none is gone at once; ice melts in minutes where it is warm, and stays longer where it is not.
+    /// Nothing outlasts twelve hours away from what laid it, and none is gone in the first; ice melts in minutes where it is warm, and stays for hours where it is not.
     #[test]
-    fn all_is_gone_in_an_hour() {
+    fn all_is_gone_in_twelve_hours() {
         for l in [SAND, JUNGLE, ICE] {
-            assert_eq!(much(&goes_on(&l, &BARE, &COLD, 3600.0)), 0.0);
-            assert!(much(&goes_on(&l, &BARE, &COLD, 60.0)) > 0.4);
+            assert_eq!(much(&goes_on(&l, &BARE, &COLD, 12.0 * HOUR)), 0.0);
+            assert!(much(&goes_on(&l, &BARE, &COLD, HOUR)) > 0.7);
         }
         let warm = Round { warmth: 20.0, ..COLD };
-        assert!(much(&goes_on(&ICE, &BARE, &warm, 4.0 * 60.0)) == 0.0 && goes_on(&ICE, &BARE, &COLD, 4.0 * 60.0).snow > 0.8);
+        assert!(much(&goes_on(&ICE, &BARE, &warm, 600.0)) == 0.0 && goes_on(&ICE, &BARE, &COLD, 600.0).snow > 0.9);
         let (rain, flown) = (Round { rain: 1.0, ..COLD }, Round { speed: 400.0, ..COLD });
-        let left = |by| goes_on(&SAND, &BARE, by, 300.0).dusty;
+        let left = |by| goes_on(&SAND, &BARE, by, 0.25 * HOUR).dusty;
         assert!(left(&rain) < left(&flown) && left(&flown) < left(&COLD) && left(&Round { sunk: true, ..COLD }) == 0.0);
     }
     /// A sandy ship on an ice world: its sand still on it as the first snow lies, then snow alone; the same by one step or by many. Never more than its place lays.
     #[test]
     fn a_place_lays_its_own_over_what_was() {
-        let half = goes_on(&SAND, &ICE, &COLD, 240.0);
+        let half = goes_on(&SAND, &ICE, &COLD, 0.375 * HOUR);
         assert!(half.dusty > 0.85 && (half.snow - 0.5).abs() < 1e-9 && half.dust == SAND.dust, "{half:?}");
-        let (mut slow, whole) = (SAND, goes_on(&SAND, &ICE, &COLD, 3000.0));
-        for _ in 0..3000 {
-            slow = goes_on(&slow, &ICE, &COLD, 1.0);
+        let (mut slow, whole) = (SAND, goes_on(&SAND, &ICE, &COLD, 7.0 * HOUR));
+        for _ in 0..7 * 360 {
+            slow = goes_on(&slow, &ICE, &COLD, 10.0);
         }
         assert!(whole.dusty == 0.0 && whole.snow == 1.0 && whole.rime == 1.0 && slow.dusty == 0.0 && slow.snow == 1.0);
         // (Dust of another colour comes over the old, and is all of it in the end.)
-        let red = goes_on(&SAND, &SHOWN[2].1, &COLD, 900.0);
-        assert!(red.dust[1] < SAND.dust[1] && red.dust[1] > SHOWN[2].1.dust[1] && goes_on(&SAND, &SHOWN[2].1, &COLD, 3600.0).dust == SHOWN[2].1.dust);
+        let red = goes_on(&SAND, &SHOWN[2].1, &COLD, HOUR);
+        assert!(red.dust[1] < SAND.dust[1] && red.dust[1] > SHOWN[2].1.dust[1] && goes_on(&SAND, &SHOWN[2].1, &COLD, 6.0 * HOUR).dust == SHOWN[2].1.dust);
         // (Under water neither dust nor snow is laid; what is green stays.)
         let sunk = goes_on(&JUNGLE, &ICE, &Round { sunk: true, ..COLD }, 60.0);
         assert!(sunk.snow == 0.0 && sunk.mossy > 0.9);
