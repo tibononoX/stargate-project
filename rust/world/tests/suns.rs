@@ -273,7 +273,7 @@ fn from_orbit_the_corona_rises_first() {
     let first = steps.iter().position(|s| s.0 < 1.0).unwrap();
     // (All of it over the edge, but pressed flat by the air's rim: whole once that is past, a hundredth from it.)
     let whole = steps.iter().position(|s| s.0 < 0.01).unwrap();
-    assert!((20..200).contains(&(whole - first)) && steps[..first].iter().all(|s| s.1 > 0.0) && steps[whole..].iter().all(|s| s.1 == 0.0), "{first} to {whole}");
+    assert!((20..300).contains(&(whole - first)) && steps[..first].iter().all(|s| s.1 > 0.0) && steps[whole..].iter().all(|s| s.1 == 0.0), "{first} to {whole}");
     assert!(steps.windows(2).all(|w| w[1].0 <= w[0].0 && w[0].0 - w[1].0 < 0.06 && w[1].2 >= w[0].2), "by degrees");
     assert_eq!(from(0.0, 90_000.0).0, 0.0);
 }

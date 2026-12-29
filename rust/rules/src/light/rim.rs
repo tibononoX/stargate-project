@@ -359,7 +359,8 @@ mod tests {
         let on_edge = |k: f64| turns.turn(km(k), turns.edge(km(k))).to_degrees();
         println!("on the edge, degrees: ground {}, 10 km {}, 40 km {}, 115 km {}, 400 km {}", on_edge(0.0), on_edge(10.0), on_edge(40.0), on_edge(115.0), on_edge(400.0));
         assert!((0.45..0.75).contains(&on_edge(0.0)) && (1.0..1.4).contains(&on_edge(400.0)));
-        let steps: Vec<f64> = (0..5000).map(|k| on_edge(f64::from(k) * 0.1)).collect();
+        // (By the root of how high, as the edge itself sinks: from 100 m one sees 36 km further, through as much more of the thickest air.)
+        let steps: Vec<f64> = (0..5000).map(|k| on_edge(500.0 * (f64::from(k) / 5000.0).powi(2))).collect();
         assert!(steps.windows(2).all(|w| (w[1] - w[0]).abs() < 0.02), "by degrees as one goes up");
         // (How many times as wide as high it is as the whole of it has just come.)
         let flat = |k: f64| {
