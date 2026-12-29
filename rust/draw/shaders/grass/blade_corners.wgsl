@@ -46,13 +46,10 @@ fn main_() {
   var tall: f32 = a_form.x * (0.65 + 0.7 * fract(w_ * 7.3)) * select(1.0, 1.4, stem);
   let wide: f32 = (0.011 + 0.007 * fract(w_ * 3.1)) * min(1.0, a_tone.w * 2.0) * a_tuftRoot.w * k0.w;
   // (Under a ship, or where one lay: tuft.wgsl says which may be. One that lies all under its hull is seen by nobody.)
-  var press: Pressed_ = Pressed_(tall, 9.0, vec2f(0.0), 9.0, vec2f(0.0));
-  if (a_lie.w > 127.5) {
-    press = pressedHere_(vec3f(p.x, y, p.y), tall, true);
-    if (press.high <= 0.0 && press.under < -tall) {
-      gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
-      return;
-    }
+  let press: Pressed_ = pressedBlade_(vec3f(p.x, y, p.y), tall);
+  if (press.high <= 0.0 && press.under < -tall) {
+    gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
+    return;
   }
   let whole: f32 = tall;
   let laid: vec2f = flattened_(press, tall, &to, fract(w_ * 29.3));
@@ -67,8 +64,7 @@ fn main_() {
   let near: f32 = pushed.z * (1.0 - smoothstep(0.3, 0.9, a_form.x));
   lean += pushed.xy * 1.6;
   var aside: vec2f = lean * (up * up * tall) + to * (laid.y * pow(up, 1.2));
-  // (Beside a ship, not in through its side.)
-  aside += press.away * max(dot(aside, -press.away) - max(press.off - 0.05, 0.0), 0.0);
+  aside += press.away * max(dot(aside, -press.away) - max(press.off - 0.05, 0.0), 0.0); // (Beside a ship, not in through its side.)
   // (A stem's stalk thin; its head's triangle wide enough for the head cut out of it, a plain blade's corners 1.15 out as wide as a bent one's: heads.wgsl.)
   let form: f32 = grassRow(kind, 4).w;
   // (Three quarters as wide as painted: as wide, near the eye, they were clubs.)
@@ -112,6 +108,14 @@ fn main_() {
   v_orange = t2_;
   // (A blade past those of the six its kind shows: left out.)
   gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(v_at, 1.0), a_blade.z * 6.0 + 0.5 < k1.w);
+}
+
+// Whether anything presses a blade `tall` m on its ground there: asked of a tuft near one alone (tuft.wgsl).
+fn pressedBlade_(at: vec3f, tall: f32) -> Pressed_ {
+  if (a_lie.w > 127.5) {
+    return pressedHere_(at, tall, true);
+  }
+  return Pressed_(tall, 9.0, vec2f(0.0), 9.0, vec2f(0.0));
 }
 
 // How a blade `tall` m lies where a ship is over it, or was: how high its tip then is and how far out, its own way `to` turned as it was pushed (pressed.wgsl). As long as it was: what it

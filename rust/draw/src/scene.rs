@@ -160,6 +160,7 @@ impl Scene {
             programs.share(&by.programs);
         }
         let mut data = Data::new(device, queue, &given)?;
+        data.pressed_begun(device);
         data.no_shade_in_the_air(device);
         if !beside_only {
             data.grass(device);
@@ -352,6 +353,7 @@ impl Scene {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let mut data = Data::new(device, queue, &given)?;
+        data.pressed_begun(device);
         data.no_shade_in_the_air(device);
         if self.data.has_grass() {
             data.grass(device);

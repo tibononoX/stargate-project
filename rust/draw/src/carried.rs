@@ -3,12 +3,12 @@
 //! world's frame takes the jumper in is no longer than the one before it (the owner, 2026-12-25: "user shouldn't be able to tell when it happens").
 use crate::data::Data;
 use crate::scene::Scene;
-use crate::{cutaway, holo, hud, onland, person, pressed, ship, solids, sped, suns};
+use crate::{cutaway, holo, hud, onland, person, ship, solids, sped, suns};
 
 /// Its blocks and its lists, its pictures, as the shaders name them.
 const BUFFERS: [&str; 15] = [cutaway::BLOCK, cutaway::PARTS, ship::BLOCK, person::BLOCK, hud::BLOCK, hud::MARKS, hud::GLASS, holo::BLOCK, holo::LAND, solids::SOLIDS, solids::PARTS, solids::HIGHS, onland::BLOCK, sped::BLOCK, sped::MARKS];
 /// (The sun's maps too, though not read till they are its own, `takes`: what the jumper is drawn by binds them, and was made again as they came.)
-const PICTURES: [&str; 12] = [pressed::SOLES, pressed::OUTLINES, cutaway::PICTURE, cutaway::ROOMS, cutaway::HULL, ship::SUN, ship::GLYPHS, hud::LETTERS, holo::PICTURE, solids::PICTURE, suns::NAMES[0], suns::NAMES[1]];
+const PICTURES: [&str; 10] = [cutaway::PICTURE, cutaway::ROOMS, cutaway::HULL, ship::SUN, ship::GLYPHS, hud::LETTERS, holo::PICTURE, solids::PICTURE, suns::NAMES[0], suns::NAMES[1]];
 
 /// Those of `from` in `to`, the same on the card: whether any was not there yet.
 fn handed(to: &mut Data, from: &Data) -> bool {
@@ -38,12 +38,12 @@ impl Scene {
             self.ship.hands(other);
         }
         self.ship_in_turn(0);
-        self.soles.hands(&from.soles);
+        let soles = self.soles_from(from);
         self.person.hands(&from.person);
         self.holo.hands(&from.holo);
         self.solids.hands(&from.solids);
         self.cutaway.hands(&from.cutaway);
-        handed(&mut self.data, &from.data)
+        handed(&mut self.data, &from.data) || soles
     }
     /// What the scene it takes the place of has no more use for, as its frames begin: a ride's tunnel, the sun's maps.
     pub fn takes(&mut self, left: &mut Scene) {

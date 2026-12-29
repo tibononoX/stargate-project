@@ -2,7 +2,6 @@
 //! own outline on the ground, where it will be in a second, and the clear place its display shows (`displays/clear.rs`); as the eye lacks light, night vision:
 //! the edges of hills and woods, in the ship's own colours; as what is under it is called, a sweep. Told the scene in the frame's own eye, from its seats and from outside it alike; the card lays it by the depth
 //! the view was drawn with (`draw::onland`). All of it, the outline alone, or none, as the player has it, night vision on or off by itself.
-use base::sums::smooth;
 use draw::onland::{Block, Print as Told};
 use draw::scene::Scene;
 use sim::craft::{Craft, Hud};
@@ -12,6 +11,7 @@ use world::worlds::Which;
 
 use crate::card::Card;
 use crate::displays::clear::Against;
+use crate::displays::hand::soft;
 use crate::hud_edge::Mode;
 use crate::hud_lens::Lens;
 use crate::hud_stands::Room;
@@ -91,18 +91,22 @@ impl OnLand {
         self.sent.map(|(t, _, from)| (now - t, from))
     }
 }
+/// How far past the first of two a number is on its way to the second, 0 to 1, gently at both.
+fn past([from, to]: [f64; 2], v: f64) -> f64 {
+    soft((v - from) / (to - from))
+}
 /// How much the eye lacks light, by how bright a white sheet on the land is to it.
 fn lacks(light: [f32; 3]) -> f64 {
     let [r, g, b] = light.map(f64::from);
-    1.0 - smooth(DARK[0], DARK[1], 0.2126 * r + 0.7152 * g + 0.0722 * b)
+    1.0 - past(DARK, 0.2126 * r + 0.7152 * g + 0.0722 * b)
 }
 /// How much of the dark's edges is laid, so high over the ground: it fades far up.
 fn edges(high: f64) -> f64 {
-    1.0 - smooth(HIGH[0], HIGH[1], high)
+    1.0 - past(HIGH, high)
 }
 /// How much of its outline is laid, so high over the ground.
 fn outlined(high: f64) -> f64 {
-    smooth(STANDS[0], STANDS[1], high) * (1.0 - smooth(OUTLINED[0], OUTLINED[1], high))
+    past(STANDS, high) * (1.0 - past(OUTLINED, high))
 }
 fn four(v: V, w: f64) -> [f32; 4] {
     [v[0] as f32, v[1] as f32, v[2] as f32, w as f32]
@@ -128,7 +132,7 @@ impl Against {
     /// What is in the way of the first outline, and how that is for a ship so high, as the card is told them.
     fn told(&self, to: &mut Block, craft: Craft, high: f64) {
         let [long, wide] = Room { craft, ..Room::default() }.half();
-        to.how = [GAP * (1.0 - base::sums::exp(-high.max(0.0) / CLOSES)), (NEAR_IT * craft.spec().room[2]).min(2.4), long, wide].map(|v| v as f32);
+        to.how = [GAP * (1.0 - (-high.max(0.0) / CLOSES).exp()), (NEAR_IT * craft.spec().room[2]).min(2.4), long, wide].map(|v| v as f32);
         for (t, s) in to.against.iter_mut().zip(self.stands) {
             *t = s.map_or([0.0; 4], |[right, ahead, round]| [right, ahead, round, 1.0].map(|v| v as f32));
         }

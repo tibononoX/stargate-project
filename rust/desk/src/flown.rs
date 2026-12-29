@@ -582,10 +582,9 @@ impl Flown {
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (Its trees: a metre's pixels a metre away, at the player's own width, not its speed's; the year's moment for its north, how much later its south's.)
         let (focal, year) = (f64::from(size[0]) / (2.0 * f64::from(self.wide)), (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later()));
-        // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.)
+        // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again; and what a ship lies on, or lay on.)
         self.trail.step((self.walks && !self.seated && !self.trip.going() && !self.walking.is_aboard()).then(|| self.walking.feet()).flatten(), s);
         scene.grass_trodden(&card.queue, &self.trail.told());
-        // (And what a ship lies on, or lay on.)
         self.presses_beat(scene, &card.queue, s);
         if !self.bare {
             // (What the eye sees: its view, and what the ground and the thick woods hide, put in before anything is listed to be drawn.)

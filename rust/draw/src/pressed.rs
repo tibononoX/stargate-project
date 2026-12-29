@@ -92,7 +92,7 @@ impl Soles {
     }
 }
 /// The soles' picture, or the outlines', so many layers a ship: read only once a ship's is given.
-pub(crate) fn picture(device: &wgpu::Device, (name, each): (&'static str, u32)) -> wgpu::TextureView {
+fn picture(device: &wgpu::Device, (name, each): (&'static str, u32)) -> wgpu::TextureView {
     let d = wgpu::TextureDescriptor {
         label: Some(name),
         size: wgpu::Extent3d { width: PLACES[0], height: PLACES[1], depth_or_array_layers: each * KINDS as u32 },
@@ -106,6 +106,16 @@ pub(crate) fn picture(device: &wgpu::Device, (name, each): (&'static str, u32)) 
     };
     device.create_texture(&d).create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() })
 }
+/// Its block and its pictures, for a scene begun: nothing presses till it is told (`Scene::pressed`).
+impl Data {
+    pub(crate) fn pressed_begun(&mut self, device: &wgpu::Device) {
+        let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<Block>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
+        self.buffers.insert(BLOCK.into(), device.create_buffer(&d));
+        for of in [(SOLES, 2), (OUTLINES, 1)] {
+            self.pictures.insert(of.0.into(), picture(device, of));
+        }
+    }
+}
 /// The block told of these.
 fn tells(queue: &wgpu::Queue, data: &Data, block: &Block) {
     if let Some(b) = data.buffers.get(BLOCK) {
@@ -114,6 +124,18 @@ fn tells(queue: &wgpu::Queue, data: &Data, block: &Block) {
 }
 
 impl crate::scene::Scene {
+    /// The soles another scene has on the card, handed over (`carried.rs`): whether any was not there yet.
+    pub(crate) fn soles_from(&mut self, from: &crate::scene::Scene) -> bool {
+        self.soles.hands(&from.soles);
+        let mut new = false;
+        for name in [SOLES, OUTLINES] {
+            if let Some(p) = from.data.pictures.get(name).filter(|p| self.data.pictures.get(name) != Some(p)) {
+                self.data.pictures.insert(name.into(), p.clone());
+                new = true;
+            }
+        }
+        new
+    }
     /// A kind of ship's sole, measured on its model at a level of detail: its first place in its own frame, m, how wide one is, its places with its way in shut, then open. A coarser one than was given
     /// is left. Then it seen from above.
     pub fn sole_given(&mut self, queue: &wgpu::Queue, (kind, level): (usize, usize), (from, cell): ([f64; 2], f64), layers: [&[u8]; 3]) {
