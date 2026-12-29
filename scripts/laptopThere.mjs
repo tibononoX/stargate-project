@@ -1,5 +1,5 @@
 // The laptop's side of the fourth place for jobs (docs/workflow/16-the-laptop.md): it is sent there and started by scripts/laptop.mjs, over the home network, as a user with no rights but its folder.
-//   node there.mjs open                       whether it takes jobs
+//   node there.mjs open                       whether it takes a job: yes, no (paused there), closed (its own overview is), full (its mode lets one at a time)
 //   node there.mjs has <checkout> <about>      a job begins: what is held of its checkout, and with what it is built; `about`, its ticket
 //   node there.mjs take <checkout>             what changed of it, from its input (`pack` of scripts/laptop.mjs)
 //   node there.mjs run <checkout> <id> ...     cargo with those words in it, until its input ends: the job was stopped, or the network lost
@@ -62,12 +62,13 @@ export function take(base, name, packed) {
   put(path.join(home, 'tree.json'), tree);
 }
 
-/** Makes room: the checkouts longest unused go first, never `name`. */
+/** Makes room: the checkouts longest unused go first, never `name` nor one a job is at. */
 export function cleared(base, name, room = () => free(base)) {
+  const busy = tickets(base).map((t) => t.checkout);
   const dir = homes(base);
   if (!existsSync(dir)) return [];
   const used = (n) => statSync(path.join(dir, n, 'tree.json'), { throwIfNoEntry: false })?.mtimeMs ?? 0;
-  const old = readdirSync(dir).filter((n) => n !== name).sort((a, b) => used(a) - used(b));
+  const old = readdirSync(dir).filter((n) => n !== name && !busy.includes(n)).sort((a, b) => used(a) - used(b));
   const out = [];
   while (old.length && room() < ROOM_GB) {
     const n = old.shift();
@@ -88,30 +89,44 @@ const turns = (base) => path.join(base, 'turns');
 const ticketOf = (base, id) => path.join(turns(base), `${id}.ticket`);
 /** Its owner lets no job in, by the laptop's own overview (the owner, 2026-12-29: "a button to accept or reject jobs from the laptop interface itself"). */
 export const paused = (base) => existsSync(path.join(turns(base), 'laptop-off.json'));
-/** A job begins: one at a time, so what a lost one left behind is ended and put away. */
+/** The jobs it does. */
+const tickets = (base) => (existsSync(turns(base)) ? readdirSync(turns(base)) : []).filter((f) => f.endsWith('.ticket')).map((f) => ({ ...json(text(path.join(turns(base), f)), {}), id: path.basename(f, '.ticket') }));
+/** Its own overview is open: it says so every four seconds, by the age of a file, as that is another user's program (the owner, 2026-12-29: "it shouldn't connect or do jobs if the overviewer is not running"). */
+export const watched = (base, now = Date.now()) => Math.abs(now - (statSync(path.join(turns(base), 'overview-open.json'), { throwIfNoEntry: false })?.mtimeMs ?? 0)) < SHUT_MS;
+const SHUT_MS = 15_000;
+/** How much of it the jobs may take, as its owner picked it in its own overview ("add the same "Slower, Slow, Normal" modes on the laptop too"), by scripts/turnLoad.mjs's words. */
+const slower = (base) => json(text(path.join(turns(base), 'mode.json')), {}).mode === 'slow';
+/** Whether it takes a job now; `mine`, not counted. */
+export const opens = (base, mine) => (!watched(base) ? 'closed' : paused(base) ? 'no' : slower(base) && tickets(base).some((t) => t.id !== mine) ? 'full' : 'yes');
+/** A job begins, beside those of `about.with`: what any other left behind, lost, is ended and put away. */
 export function begins(base, about, now = Date.now()) {
   mkdirSync(turns(base), { recursive: true });
-  for (const f of readdirSync(turns(base)).filter((f) => f.endsWith('.ticket'))) {
-    const t = json(text(path.join(turns(base), f)), {});
+  const { waited = 0, with: beside = [], ...told } = about;
+  for (const t of tickets(base).filter((t) => !beside.includes(t.id))) {
     if (t.pid) kill(t.pid);
-    over(base, path.basename(f, '.ticket'), 1, now, { lost: true });
+    over(base, t.id, 1, now, { lost: true });
   }
   // (Written once more by one that was cut off, after it was put away.)
-  for (const f of readdirSync(turns(base)).filter((f) => f.endsWith('.steps'))) rmSync(path.join(turns(base), f), { force: true });
-  const { waited = 0, ...told } = about;
+  for (const f of readdirSync(turns(base)).filter((f) => f.endsWith('.steps') && !beside.includes(path.basename(f, '.steps')))) rmSync(path.join(turns(base), f), { force: true });
   put(ticketOf(base, about.id), { ...told, kind: 'tests', plan: ['build', 'test'], root: '', asked: now - waited, started: now });
+  doing(turns(base), about.id, 'Receiving its files');
 }
 /** It is done, or was lost: its line with the others, its files taken away. */
 export function over(base, id, code, now = Date.now(), more = {}) {
   const [ticket, steps] = [ticketOf(base, id), path.join(turns(base), `${id}.steps`)];
   const t = json(text(ticket), undefined);
   if (t) {
-    const { pid, ...kept } = t;
+    const { pid, checkout, ...kept } = t;
     appendFileSync(path.join(turns(base), 'done.jsonl'), `${JSON.stringify({ ...kept, ended: now, code, steps: json(text(steps), {}).steps, ...more })}\n`);
   }
   for (const f of [ticket, steps]) rmSync(f, { force: true });
 }
 
+/** What it is at while it neither builds nor tests, in its own words, as the overview shows them (the owner, 2026-12-29: "add more verbose to the card for laptops "uploading/downloading" etc"). */
+export function doing(dir, id, words) {
+  const file = path.join(dir, `${id}.steps`);
+  try { put(file, { steps: json(text(file), {}).steps ?? [], now: `> ${words}` }); } catch { /* read just then: the next time */ }
+}
 /** What a job is at, written in `<id>.steps` of a folder of turns as scripts/turnCap.ps1 does for one here: hears what cargo says of `crate`. */
 export function tells(dir, id, now = Date.now, began = now()) {
   if (!id || !existsSync(dir)) return () => {};
@@ -119,6 +134,7 @@ export function tells(dir, id, now = Date.now, began = now()) {
   const steps = json(text(file), {}).steps ?? [];
   let line = '';
   let test;
+  let at = '';
   const step = (kind) => steps.at(-1)?.kind !== kind && steps.push({ kind, from: steps.length ? now() - began : 0, marks: [] });
   return (d, name) => {
     const lines = (line + d).split(/\r?\n/);
@@ -127,13 +143,14 @@ export function tells(dir, id, now = Date.now, began = now()) {
     for (const l of lines) {
       const crate = /^\s*Compiling (\S+)/.exec(l);
       const runs = /^\s*Running (unittests )?(\S+) \(/.exec(l);
-      if (crate) { step('build'); steps.at(-1).marks.push([crate[1], now() - began]); }
-      else if (runs) { step('test'); test = runs[1] ? name : `${name}-${path.basename(runs[2].replaceAll('\\', '/'), '.rs')}`; }
+      if (crate) { step('build'); steps.at(-1).marks.push([crate[1], now() - began]); at = crate[1]; }
+      else if (/^\s*(?:Updating|Downloading|Downloaded) /.test(l)) at = '> Fetching code libraries';
+      else if (runs) { step('test'); test = runs[1] ? name : `${name}-${path.basename(runs[2].replaceAll('\\', '/'), '.rs')}`; at = test; }
       else if (test && /^test result:/.test(l)) steps.at(-1).marks.push([test, now() - began]);
       else continue;
       any = true;
     }
-    if (any) try { put(file, { steps, now: now() - began }); } catch { /* read just then: the next time */ }
+    if (any) try { put(file, { steps, now: at }); } catch { /* read just then: the next time */ }
   };
 }
 
@@ -142,15 +159,20 @@ function run(base, name, id, words) {
   const ticket = json(text(ticketOf(base, id)), { id, started: Date.now() });
   // (Under what the laptop's owner does, and all it starts with it.)
   os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
-  const env = { ...process.env, CARGO_TARGET_DIR: path.join(home, 'target'), STARGATE_TURN: ticket.who };
+  // (Beside another, or held to half of the processor, it asks for half of its threads: each compiler and each test at work takes memory too.)
+  const half = slower(base) || tickets(base).some((t) => t.id !== id) ? String(Math.ceil(os.cpus().length / 2)) : undefined;
+  const env = { ...process.env, CARGO_TARGET_DIR: path.join(home, 'target'), STARGATE_TURN: ticket.who, ...(half && { CARGO_BUILD_JOBS: half, RUST_TEST_THREADS: half }) };
   // (Both of cargo's voices to one file, as scripts/rustTests.mjs has them, so that each result stays under its program's name.)
   const log = path.join(home, 'said.txt');
   const fd = openSync(log, 'w');
   const child = spawn('cargo', words, { cwd: path.join(home, 'src', 'rust'), stdio: ['ignore', fd, fd], env, detached: process.platform !== 'win32', windowsHide: true });
   closeSync(fd);
   ticket.pid = child.pid;
+  // (Held to its owner's mode, picked meanwhile too, as the turns of the desktop are: the last threads, which both jobs share. It ends with cargo.)
+  if (process.platform === 'win32') spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(base, 'turnCap.ps1'), '-Of', String(child.pid), '-Dir', turns(base), '-Slow', '50', '-Normal', '75', '-Full', '100'], { stdio: 'ignore', windowsHide: true }).on('error', () => { /* then it is not held */ });
   const beats = () => { try { put(ticketOf(base, id), ticket); } catch { /* read just then */ } };
   beats();
+  doing(turns(base), id, 'Starting the build');
   const hears = tells(turns(base), id, Date.now, ticket.started);
   const crate = words[words.indexOf('-p') + 1];
   const from = openSync(log, 'r');
@@ -165,15 +187,19 @@ function run(base, name, id, words) {
   const reads = setInterval(read, 300); // Not an animation: a script's own look.
   const beat = setInterval(beats, 30_000); // Not an animation: a script's own look.
   let lost = false;
+  let shut = false;
   const stop = () => { lost = true; kill(child.pid); };
+  const looks = setInterval(() => { if (!shut && !watched(base)) { shut = true; stop(); } }, 2000); // Not an animation: a script's own look.
   process.stdout.on('error', () => { /* nobody hears it any more */ });
   process.stdin.on('end', stop).on('error', stop).resume();
   const ends = (code) => {
     clearInterval(beat);
+    clearInterval(looks);
     clearInterval(reads);
     read();
     if (lost) over(base, id, 1, Date.now(), { lost });
-    process.stdout.write('', () => process.exit(code));
+    // (`SHUT` of scripts/laptop.mjs.)
+    process.stdout.write('', () => process.exit(shut ? 97 : code));
   };
   child.on('error', (e) => { console.error(`error: ${e.message}`); ends(127); });
   child.on('exit', (code) => ends(code ?? 1));
@@ -184,10 +210,12 @@ async function main([what, name, ...rest]) {
   process.env.PATH = [path.join(base, 'rust', 'bin'), path.join(base, 'node'), process.env.PATH].join(path.delimiter);
   process.env.CARGO_HOME = path.join(base, 'cargo');
   if (name && !/^[\w.-]+$/.test(name)) throw new Error(`no checkout is named ${name}`);
-  if (what === 'open') console.log(paused(base) ? 'no' : 'yes');
+  if (what === 'open') console.log(opens(base));
   else if (what === 'has') {
-    if (paused(base)) throw new Error('it was paused on the laptop itself');
-    begins(base, JSON.parse(Buffer.from(rest[0], 'base64url').toString()));
+    const about = JSON.parse(Buffer.from(rest[0], 'base64url').toString());
+    const no = { no: 'it was paused on the laptop itself', closed: 'its own overview was closed', full: 'it is set to one job at a time' }[opens(base, about.id)];
+    if (no) throw new Error(no);
+    begins(base, { ...about, checkout: name });
     console.log(JSON.stringify({ tool: execFileSync('rustc', ['-V'], { encoding: 'utf8' }).trim(), free: Math.round(free(base)), memory: os.freemem() / 2 ** 30, tree: held(base, name) }));
   }
   else if (what === 'take') {

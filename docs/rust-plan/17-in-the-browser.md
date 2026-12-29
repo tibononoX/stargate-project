@@ -6,7 +6,7 @@ Then, of what would make it fast ([part 5](17-in-the-browser/05-what-makes-it-fa
 
 And of how it takes its place, the same day: **"The two can cohabit for a while actually, since some tools relies on Play 3D, the old webgl play 3d wouldn't be playable tho"**. So the switch is the address turned to the new game; the old one's code stays for the tools that use it, and can no longer be played.
 
-Then, of how far it is: **"it's okay if player loses stuff. No need for test site, the rebuild branch IS the test site"**. So no address of its own beside the old game first: on `rebuild` it takes Play in 3D's address at once, and what the Rust game has not yet (clouds) holds nothing back.
+Then, of how far it is: **"it's okay if player loses stuff. No need for test site, the rebuild branch IS the test site"**. So no address of its own beside the old game first: on `rebuild` it takes Play in 3D's address at once, and what the Rust game had not yet (clouds, there since) holds nothing back.
 
 So one game, two ways to play it: `desk.exe` on a computer, and the same code in a page of the site, in Chromium, by WebGPU. The web's own 3D game is no longer played once the page is as good; its code goes later, with the tools that need it. The 2D game stays, apart, as it is.
 
@@ -43,6 +43,18 @@ The first five are what makes it fast, one after the other, the greatest gain fi
 **The owner's Virpil** (2026-12-24: "you'll need to let the browser use other peripherals like my virpil (had the same issue in webgl version) right now it doesn't work and needs fixing"; ticket 125). In a page the controllers' library takes every device for a standard pad, so a stick's axes went to an Xbox controller's sticks. A page now reads them itself: every stick and throttle by its own axes and buttons, and, as a browser shows 32 of a device's buttons at most, one added once on the Controls page ("Add a device…", its box of devices) read whole, straight from what it sends (WebHID, as Play in 3D's "Read a device directly"), what was bound to it kept. **There without a press** (the owner, the same day: "No make it notice by default"): a browser tells of a gamepad only once one of its buttons is pressed, and no page can ask it otherwise; one added is there as soon as the page opens, untouched. **A lever not touched yet** (the owner, of both games: "it'll have its throttle set at 50% until I move it a little (then it jumps to real value), we need to prevent that"; ticket 126): one not heard from asks nothing, where it was taken for half way, and on a computer Windows is asked where it stands before it moves. Tried on 2026-12-24 with their own devices, nothing touched: in the page, both on the Controls page, the throttle with its 64 buttons, its levers where they stand; on the desktop, in a copy driven with `--pads` and their own bindings, the glass at the pilot's seat says 0 %, in hover and in flight. Not tried: a lever bound in the page, the jumper flown there with one. It is on the test site since 08:23 on 2026-12-24 (`875b8a8e`, pushed at the owner's word), with the game merged up to `bc85ce96`. Brought up to date the same day, about 12:14 (`6d69309c`, at the owner's word): the game merged up to `927e320b`.
 
 **Beside the desktop's, view by view** (2026-12-23, the same code, the same orders): the gate by day and at dusk, the pilot's seat, the DHD, two other worlds, a river, the open sea, hills, 400 km up, the whole globe, the wormhole and the world past it are the same but for the leaves and the ripples that move; no error of the card's. From 400 m and 20 km up the land was greener in the page: its woods' colour from afar is read off their trees' pictures, waited for, which a page cannot do, so it kept the colours of before any is read. Asked for since, and taken once it has come; a test holds the rest of the game to it. The deep nights are black on both sides and prove little.
+
+**What the game has gained since the page was last pushed and looked at whole** (2026-12-26; read on 2026-12-29). Each session builds its piece for the page too, but what is new was looked at on the desktop. To be looked at in a page, beside the desktop's, before the next push, in one open page driven by orders:
+
+| | To look at, or to know |
+|---|---|
+| **Clouds from orbit**, on by themselves (the 27th) | Their pass and the weather's map; what they cost a page: 2 ms of the desktop's card. A world's weather made on a job's thread. They were the one thing the page lacked beside Play in 3D |
+| **The Tel'tak**, its cockpit and its HUD | Its cockpit's shader failed in a browser once and is mended, a test reading every shader for that fault (`f7550f06b`); its picture there not compared |
+| **The new body**, a man or a woman | Its pack's download and its reading, beside the 4.4 MB of before |
+| **The ground's new shapes, the woods' floor, the cliff** | The shaders' first compiling, which each new rule makes longer; the cliff's foot is the dearest view on the desktop |
+| **Soft shadows to 800 m, thick windshields, wear on ships and gate** | Beside the desktop's, once each |
+| **Tracks** | On the ground while the page is open; not kept past it, by choice |
+| **The maps** | Their one store of marks: whether a page keeps it from one visit to the next, as /legal says |
 
 Taking Play in 3D's place no longer waits for "Finishing the game" ([14](14-finishing-the-game.md)); until that is done the land, the plants and the light still change, so phase 5's last tuning comes late.
 
