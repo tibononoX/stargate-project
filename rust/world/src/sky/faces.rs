@@ -7,7 +7,6 @@ use rules::dead::{Flash, beam, flash, looks_at, turns_in};
 use rules::ephemeris::EARTH_PACE;
 use rules::face::{Face, Flare, Flares, RAINS, Rained, SmallFlares, THROWN_SEEN, Thrown, both, color_of, face_of, flare_of};
 use rules::heavens::{AU_M, Heavens, SkySystem, covered};
-
 use rules::light::star_light::eye_share;
 use rules::light::{SUN_CD, V3, each, lum};
 use rules::sky::SUN_RADIUS_AU;
