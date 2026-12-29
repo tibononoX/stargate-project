@@ -106,6 +106,7 @@ pub static SPEC: Spec = Spec {
     },
     own_eyes: false,
     model: forms::teltak::make_teltak,
+    nooks: Some(forms::teltak::nooks::nooks),
     reach: 19.0,
     little: Little {
         lit: lit::lit,

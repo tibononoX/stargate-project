@@ -91,6 +91,8 @@ pub struct Spec {
     pub own_eyes: bool,
     /// It at a level of detail, 0 the finest; how far from its foot any of it reaches, m, all of it out.
     pub model: fn(usize) -> Model,
+    /// How open the places by it are to the light all round (`forms::nooks`), worked out from its model; none: its surfaces guess it.
+    pub nooks: Option<fn() -> forms::nooks::Nooks>,
     pub reach: f64,
     pub little: Little,
     /// How it is seen from outside.

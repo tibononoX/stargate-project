@@ -7,7 +7,7 @@ use super::fit::{Fit, on};
 use super::hatch;
 use super::hold::hold;
 use super::pod_room::pod_room;
-use super::shape::{SCALE, pane_in, placed, told};
+use super::shape::{LET_IN, SCALE, pane_in, placed, told};
 use super::{bulkhead, paint};
 use crate::jumper::mesh::{Level, Mesh, add, mat, mul, sub};
 use crate::jumper::{P2, V3};
@@ -169,7 +169,7 @@ fn front(f: &Fit) {
             f.piece(&c, middle(5.4), dark);
         }
         // (The sides of the opening, from there out to the pane: nothing is seen through between them.)
-        let [ring, pane] = [BEHIND, 0.004].map(|deep| pane_in(deep).map(|p| on(side, p)));
+        let [ring, pane] = [BEHIND, LET_IN].map(|deep| pane_in(deep).map(|p| on(side, p)));
         let through = mul(pane.iter().fold([0.0; 3], |s, p| add(s, *p)), 0.25);
         for k in 0..4 {
             let j = (k + 1) % 4;
