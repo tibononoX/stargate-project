@@ -17,3 +17,9 @@ Each was a soft point 0.6 of a pixel wide by the sum of a pixel's two sides (0.8
 
 Measured in an open copy on world 27, a dark night, six pictures some fifth of a second apart (2026-12-29): a star's light changes by 20 % on the ground and at 5 km, 18 % at 12 km, 15 % at 25, 6 % at 50, 2 % at 100, not at all at 300. A
 bright star is 2 pixels across, 5 before.
+
+## What it costs
+
+Timed alone, twice, one after the other (2026-12-29, 2560 x 1440, world 27, the sky's pass on the card): on the ground at night 0.84 ms before, 0.94 now; from 12 km 7.29 and 7.76; from 300 km 1.04 and 1.13; by day 1.00 and 1.10. The smoothing 0.27 as before.
+
+Done on 2026-12-29. From the jumper's seat on the ground at night few stars are seen: the eye is set by the lit cabin, as before; from 15 km and from space the windshield is full of them.
