@@ -271,12 +271,16 @@ fn dragged_out() {
     let dock = Kept::Row(vec![(alone(Which::View), 3.0), (alone(Which::Worlds), 1.0)]).written();
     let mut layout = Layout::new(Which::Worlds, serde_json::Map::new(), (Some(&dock), &[]));
     layout.stands.main = Stand { at: [100.0, 50.0], ppp: 1.5 };
-    // (From a tab's title, just over what it holds, to a place.)
-    let mut drag = |layout: &mut Layout, which: Which, to: egui::Pos2| {
+    // (From a tab's title, just over what it holds, to a place; or from the bar it is alone in, beside it.)
+    let mut drag_by = |layout: &mut Layout, which: Which, by: f32, to: egui::Pos2| {
         pass(&ctx, layout, &mut vs, (&pool, &root), None);
-        let from = layout.dock.rect_of(which).unwrap().left_top() + egui::vec2(20.0, -10.0);
+        let from = layout.dock.rect_of(which).unwrap().left_top() + egui::vec2(by, -10.0);
         hand(&ctx, layout, &mut vs, (&pool, &root), (None, [from, to]));
     };
+    drag_by(&mut layout, Which::Worlds, 300.0, egui::pos2(1600.0, 200.0));
+    assert!(!layout.dock.has(Which::Worlds) && layout.out.len() == 1, "by its bar");
+    layout.put_back(Which::Worlds);
+    let mut drag = |layout: &mut Layout, which: Which, to: egui::Pos2| drag_by(layout, which, 20.0, to);
     drag(&mut layout, Which::Worlds, egui::pos2(300.0, 300.0));
     assert!(layout.dock.has(Which::Worlds) && layout.out.is_empty(), "let go inside, it stays");
     drag(&mut layout, Which::Worlds, egui::pos2(1600.0, 200.0));

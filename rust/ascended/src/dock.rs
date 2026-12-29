@@ -260,10 +260,14 @@ impl Dock {
             _ => self.tree.root = Some(row),
         }
     }
-    /// The tab dragged past the window's edge, and where the pointer is, points of the window; never the View.
+    /// The tab dragged past the window's edge, by its title or, alone there, by the bar it is in; where the pointer is, points of the window. Never the View.
     fn past(&self, ui: &Ui) -> Option<(Which, Pos2)> {
         let at = ui.input(|i| i.pointer.interact_pos()).filter(|p| !ui.ctx().content_rect().contains(*p))?;
         let id = self.tree.dragged_id(ui.ctx())?;
+        let id = match self.tree.tiles.get(id) {
+            Some(Tile::Container(Container::Tabs(t))) if t.children.len() == 1 => t.children[0],
+            _ => id,
+        };
         self.tree.tiles.get_pane(&id).filter(|w| **w != Which::View).map(|w| (*w, at))
     }
     /// A tab at the right of all, the root made a row if it is not.

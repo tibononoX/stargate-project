@@ -249,12 +249,15 @@ impl Screen {
         let words = self.words.iter().filter(|w| !w.aside).map(|w| (2 * near(&w.text) + 1, Found::Words(w)));
         let all: Vec<(usize, Found<'_>)> = controls.chain(words).filter(|(k, _)| *k < 18).collect();
         let Some(best) = all.iter().map(|a| a.0).min() else { return Err(format!("nothing named \"{name}\" on the screen")) };
-        // (A control and the words drawn on it are one.)
+        // (A control and the words drawn on it are one; of two controls one in the other, the inner: a tab, not the bar it is alone in.)
         let mut of: Vec<Found<'_>> = Vec::new();
         for (_, f) in all.into_iter().filter(|(k, _)| *k == best) {
             let same = |o: &Found<'_>| o.at().zip(f.at()).is_some_and(|(a, b)| within(a, middle(b)) || within(b, middle(a)));
-            if !of.iter().any(same) {
-                of.push(f);
+            let wide = |f: &Found<'_>| f.at().map_or(0.0, |[_, _, w, h]| w * h);
+            match of.iter().position(same) {
+                None => of.push(f),
+                Some(k) if matches!((of[k], f), (Found::Control(_), Found::Control(_))) && wide(&f) < wide(&of[k]) => of[k] = f,
+                Some(_) => {}
             }
         }
         // (The one in sight, where the others are not: a dropdown's line, not a box of its name further down.)
