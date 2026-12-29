@@ -197,7 +197,7 @@ fn sunVeil_(k: i32, d: vec3f, way: vec3f, off: f32, bright: f32, right: vec3f, u
   if (most > 0.0) { by *= most / (most + bright * by); }
   // (None over what hides it, once it is hidden: a hole in so bright a ring is black to an eye; it was a grey disc, brighter than the sky.)
   // (The world's own edge is no such hole: it hides from under.)
-  let hidden_ = min(suns_.sun[k].north.w, 1.0) * suns_.sun[k].close.w;
+  let hidden_ = min(suns_.sun[k].north.w, 1.0) * suns_.sun[k].rest.w;
   if (hidden_ > 0.0) {
     var rs = degrees(fr.u_seen.x);
     if (k > 0) { rs = degrees(fr.u_suns[k - 1].w); }

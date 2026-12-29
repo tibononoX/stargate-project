@@ -34,8 +34,7 @@ struct SunFace {
   low: vec4f,
   high: vec4f,
   // From close (close.wgsl): the time, in its cells' lives; how many arches stand on it, or a black hole's disc's radius in the hole's own; how much of all this is shown;
-  // how far a black hole is, in its own radii (0: it is none, or too far to bend a star). The hole that stands beside its sun has first how far it is beside that sun, third how much brighter it is drawn. (Another sun's: 1 where a moon hides it, 0
-  // where the world's own edge does.)
+  // how far a black hole is, in its own radii (0: it is none, or too far to bend a star). The hole that stands beside its sun has first how far it is beside that sun, third how much brighter it is drawn.
   close: vec4f,
   // Its life from close (life.wgsl), in real time: seconds, begun again every six hours; how many lives a second a cell of its radius would have, a smaller one more; how many radii its
   // gas goes in one, at 100 km a second; how restless it is, 0 if nothing of that is on it.
@@ -52,7 +51,9 @@ struct SunFace {
   beam: vec4f,
   turns: vec4f,
   // Low over it: the point under the eye, in the star's own ways (`prime`, `cross(north, prime)`, `north`), in 2^30ths of its radius, and how high the eye is, its radii, the bits
-  // of a float; the same turned by `ASKEW_`, and whether it is told; what either leaves out.
+  // of a float; the same turned by `ASKEW_`, and whether it is told; what either leaves out. The third's
+  // last: 1 where it is a moon that would hide it, 0 where the world's own edge does. The fourth's last: how much of its glare's hard middle is taken away, as but a part of
+  // it is over that edge.
   under: vec4i,
   askew: vec4i,
   rest: vec4f,

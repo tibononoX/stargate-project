@@ -36,8 +36,12 @@ fn offPool_(uv: vec2f) -> f32 {
 }
 // (`k`: which of the suns; in rays and held as `sunVeil_` has it.)
 fn glareFrom_(k: i32, d: vec3f, way: vec3f, light: vec3f) -> vec3f {
-  let off = max(0.3, degrees(acos(clamp(dot(d, way), -1.0, 1.0))));
-  let g = light * (10.0 / (off * off * off) + 0.6 / (off * off));
+  let far_ = degrees(acos(clamp(dot(d, way), -1.0, 1.0)));
+  let off = max(0.3, far_);
+  // (Its middle is as flat and round as a sun: with but the top of one over the world's edge it drew a whole one there, over the ground too; the owner, 2026-12-29: "it
+  // shouldn't be round as only the top of the sun is above the horizon". It is a soft light round what is seen then, the disc's own shape left to be seen.)
+  let soft_ = mix(off, length(vec2f(far_, 1.0)), suns_.sun[k].askew_rest.w);
+  let g = light * (10.0 / (soft_ * soft_ * soft_) + 0.6 / (soft_ * soft_));
   let px = degrees(2.0 * length(fr.u_way[1]) / shafts.window.y);
   return g * sunVeil_(k, d, way, off, dot(g, vec3f(0.2126, 0.7152, 0.0722)), normalize(fr.u_way[0]), normalize(fr.u_way[1]), px);
 }

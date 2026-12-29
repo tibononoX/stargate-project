@@ -25,6 +25,8 @@ const AURORA_STORE: f64 = 1e9;
 const FAINT: f64 = 2e-5;
 /// How strong the sun's light through what stands before it is laid (today's SHAFTS.strength, its detail at 100).
 const SHAFTS: f64 = 2.2;
+/// How much of its light is left through the air where its beams are some two thirds as strong as by day: a low sun's on the ground are as they were.
+const FAINT_SHAFTS: f64 = 0.02;
 /// The sun's glare in a camera, a share of an eye's.
 const GLARE: f64 = 0.15;
 /// How high an airless world's land is lit as its dust is: from so many of its radii to so many.
@@ -79,6 +81,23 @@ impl Seen {
     }
 }
 
+/// How much more of a glare the first of a sun has (`glares_by`), a share of a high one's; half of it by that much light.
+const FIRST_GLARE: [f64; 2] = [0.05, 0.002];
+/// What the air leaves of a sun's light, as an eye dazzled by it has it: past the edge ozone takes most of its red once, for a second or two, and it is bright enough by then
+/// to be seen near white, a little blue, never cyan. A low sun, red or orange, as it is.
+fn dazzles([r, g, b]: V3) -> V3 {
+    let bright = lum([r, g, b]);
+    [r.max(0.95 * bright * smooth(0.02, 0.2, bright)), g, b]
+}
+/// The same for its glare. `GLARE` is a high sun's, some hundred times under what an eye's own is, or nothing would be seen by day; the first of a sun after a night, a
+/// thousandth of that, had none by it: a white disc stood on the rim with no glow round it, and the red and the orange were never seen. So the faint has more of its own,
+/// always more as more comes; one well up, as it was.
+fn glares_by(through: V3) -> V3 {
+    let through = dazzles(through);
+    let bright = lum(through);
+    let more = 1.0 + FIRST_GLARE[0] * (1.0 - smooth(0.05, 0.4, bright)) / (bright + FIRST_GLARE[1]);
+    through.map(|c| c * more)
+}
 impl Sky {
     /// All that a sky has of a `Frame`, as the land's passes read it; on foot the sky's own has `give_own` over it.
     pub fn give(&self, h: &Hour, eye: &Eye, seen: &Seen, f: &mut Frame) {
@@ -172,7 +191,7 @@ impl Sky {
         let veiled = |sine: f64| exp(-(mist[0] * mist[1] + mist[2] * mist[3]) / sine.max(0.05));
         let k = self.exposure * seen.adapt * GLARE;
         // (By what is seen of each, as its disc: by its middle, one half risen had a red glare round a white edge.)
-        let left_of = |sine: f64, radius: f64| self.comes(asin(sine.clamp(-1.0, 1.0)), radius.max(1e-5), eye.y).1;
+        let left_of = |sine: f64, radius: f64| glares_by(self.comes(asin(sine.clamp(-1.0, 1.0)), radius.max(1e-5), eye.y).1);
         f.u_sunCount = h.suns.len().min(SUNS) as i32;
         for (i, s) in h.suns.iter().take(SUNS).enumerate() {
             f.u_suns[i] = four(s.at, s.radius);
@@ -196,12 +215,15 @@ impl Sky {
         if up <= -0.02 - (1.0 - 1.0 / (1.0 + high).powi(2)).max(0.0).sqrt() {
             return [0.0; 3];
         }
-        let through = self.comes(asin(dot3(eye.up, h.heavens.sun).clamp(-1.0, 1.0)), h.sun.radius.max(1e-5), eye.y).1;
+        let (shows, through) = self.comes(asin(dot3(eye.up, h.heavens.sun).clamp(-1.0, 1.0)), h.sun.radius.max(1e-5), eye.y);
+        let through = dazzles(through);
         let lit = each(|c| through[c] * h.star[c] * h.cast[0].tone[c]);
         let most = lit.into_iter().fold(1e-9, f64::max);
         let mist = mist_at_eye(h.mist, eye.y);
         let left = (1.0 - h.overcast) * h.left() * exp(-(mist[0] * mist[1] + mist[2] * mist[3]) / up.max(0.05));
-        each(|c| lit[c] / most * SHAFTS * left)
+        // (As much as is seen of its disc, and as its light comes through: from orbit, a hundred thousandth of it, they were a pink cloud over the rim before the sun was there.)
+        let strong = shows * (1.0 - exp(-lum(through) / FAINT_SHAFTS));
+        each(|c| lit[c] / most * SHAFTS * strong * left)
     }
     /// From the ground as the sky has them, those over the horizon; from high up where they are from the eye, but those drawn as planets are.
     fn give_moons(&self, h: &Hour, eye: &Eye, f: &mut Frame) {

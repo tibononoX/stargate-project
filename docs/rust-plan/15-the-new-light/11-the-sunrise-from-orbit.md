@@ -38,6 +38,9 @@ What is the camera's, and is left out: the star of rays, the streak down, the di
 From 400 km over world 3000: one band of saturated periwinkle blue, as strong all along what is in view; a thin orange line under all of it; no white layer; no sliver round the sun; the sun straight in orange. (The eye shut
 to black right after: mended in [part 10](10-the-range-of-light.md).)
 
+The owner, 2026-12-29, of the first picture with the mended colours: "The shape isn't right, it shouldn't be round as only the top of the sun is above the horizon". It was its
+glare's flat middle, not its disc, which was not drawn at all as it rose: the glare's middle is soft while but a part of a sun is over the edge (`glareFrom_`, `shafts.wgsl`).
+
 ## Why (S1, worked out off the game for world 3000's air and the Earth's)
 
 - **Three wavelengths taken for the screen's red, green and blue** (680, 550 and 440 nm). By twelve, turned into colours as the eye takes them, the band is a clean blue, not violet: ozone takes the orange light
@@ -51,8 +54,8 @@ to black right after: mended in [part 10](10-the-range-of-light.md).)
 | Step | What | State |
 |---|---|---|
 | S1 | The video read; ours beside it; the true colours of this world's air worked out off the game, by many wavelengths, to tell what of ours is wrong | Done, 2026-12-29 (above) |
-| S2 | The rim's own sum (`globeOver`, `world/rules/made/globe.wgsl`): its colours, its layers, the red sliver | Written: `rules/src/light/rim.rs` (its table, a world's own) and `draw/shaders/rim.wgsl` (`rimOver_`), in the sky's pass alone; none on foot, none where the sun stands high over the edge. Being looked at |
-| S3 | **The sun itself**, built with the rim, not after it (the owner, 2026-12-29): its disc looked for along the way bent by the air, so that it comes as a thin lens and grows; deep red, orange, white by the air it is seen through; its glare and what covers it move with it. Its corona and its glare's strength against it: World - Suns | Written, 2026-12-29, World - Suns agreeing (they review `Hour::hides`, and keep the corona and the glare's strength): `rim.rs` `Turns`, `Sky::bent_down`, `seen_past_rim`, `rim.wgsl` `rimTurn_`, `rimLeaves_`, `rimLooks_`; not built yet |
+| S2 | The rim's own sum (`globeOver`, `world/rules/made/globe.wgsl`): its colours, its layers, the red sliver | Written: `rules/src/light/rim.rs` (its table, a world's own) and `draw/shaders/rim.wgsl` (`rimOver_`), in the sky's pass alone; none on foot, none where the sun stands high over the edge. Looked at from 400 km, 2026-12-29: the violet is gone, a clean blue, under it pale green, yellow and a thin dark orange, as the video's |
+| S3 | **The sun itself**, built with the rim, not after it (the owner, 2026-12-29): its disc looked for along the way bent by the air, so that it comes as a thin lens and grows; deep red, orange, white by the air it is seen through; its glare and what covers it move with it. Its corona and its glare's strength against it: World - Suns | Written, 2026-12-29, World - Suns agreeing (they review `Hour::hides`, and keep the corona and the glare's strength): `rim.rs` `Turns`, `Sky::bent_down`, `seen_past_rim`, `rim.wgsl` `rimTurn_`, `rimLeaves_`, `rimLooks_`, and one rule at every height, from the ground out to space. Looked at, and mended since: its glare was coloured by the older sum, pink before white, and covered the lens (`Sky::comes`, what is left of its disc's own light, tells it now); its beams (`Sky::shafts`) were always told at their brightest, a pink cloud over the rim before the sun was there: they go by how much of it is seen and how much of its light comes through |
 | S4 | On other airs: thin, thick with haze, dusty, of methane; the ground's sunsets unchanged; its cost; before and after for the owner | To do |
 
 ## What must hold

@@ -40,6 +40,8 @@ const LEFT: f64 = 1e-4;
 const CORONA_FROM: f64 = 0.9;
 /// The dark glass (the plan's one liberty with a sun's face): a disc from so wide to so wide, its radius in radians, is drawn no brighter than these and its glare
 /// near it is held under those, by day and as it is low: so its face is seen. In the eye's own units (some 9 is white; past 3 no spot is seen).
+/// How much of it is seen over the world's edge where its glare has no hard middle at all, and where it has it whole (`glareFrom_`, shafts.wgsl).
+const PART: [f64; 2] = [0.6, 0.98];
 const GLASS: [f64; 2] = [0.35 * PI / 180.0, 0.75 * PI / 180.0];
 const HELD: [f64; 2] = [1.4, 2.0];
 const VEILED: f64 = 0.1;
@@ -383,7 +385,7 @@ impl SunTold {
         let (a, its) = whole([x, y, z]);
         let (b, askew) = whole([0.36 * x - 0.8 * y + 0.48 * z, 0.48 * x + 0.6 * y + 0.64 * z, -0.8 * x + 0.6 * z]);
         (self.under, self.askew) = ([a[0], a[1], a[2], (high as f32).to_bits().cast_signed()], [b[0], b[1], b[2], 1]);
-        (self.rest, self.askew_rest) = (four(its, 0.0), four(askew, 0.0));
+        (self.rest, self.askew_rest) = (four(its, f64::from(self.rest[3])), four(askew, f64::from(self.askew_rest[3])));
     }
     /// The same, seen that way with all its light and through no glass: what a disc is measured by.
     pub fn seen_whole(star: &Star, oval: Option<Oval>, (seed, now): (u32, f64), axes: [V3; 3], at: V3) -> SunTold {
@@ -701,7 +703,7 @@ impl Sky {
             let dead = if look.kind == DEAD { clear * dead_shown(radius) } else { 0.0 };
             let drawn = if dead > 0.0 { radius.max(DEAD_WIDE) } else { radius * look.wide };
             let there = asin(sine.clamp(-1.0, 1.0));
-            let left = self.comes(there, radius.max(1e-5), eye.y).1;
+            let (shows, left) = self.comes(there, radius.max(1e-5), eye.y);
             let (reaches, whole) = (lum(each(|c| left[c] * steady[c])), lum(steady).max(1e-30));
             // (Through the glass.)
             // (A hole's disc always, or its line is lost in its own glare.)
@@ -738,10 +740,13 @@ impl Sky {
             } else {
                 let arches = face.corona.map_or(0.0, |c| (6.0 + 8.0 * c.round).round());
                 // (Begun again every three hours of play, no later: past that the card's numbers are too coarse for what moves by it to go smoothly.)
-                // (The last: hidden by a moon, not by the world's own edge, which is no hole in its glare.)
-                let edge = self.edge(eye.y)[1];
-                [(h.time * EARTH_PACE / BOILS).rem_euclid(512.0), arches, near, smooth(edge + radius, edge + 3.0 * radius, there)].map(|v| v as f32)
+                [(h.time * EARTH_PACE / BOILS).rem_euclid(512.0), arches, near, 0.0].map(|v| v as f32)
             };
+            // (Hidden by a moon, not by the world's own edge, which is no hole in its glare. Never in `close`, whose fourth says it is a black hole: its disc was gone as it rose.)
+            let edge = self.edge(eye.y)[1];
+            s.rest[3] = smooth(edge + radius, edge + 3.0 * radius, there) as f32;
+            // (While but a part of it is over the edge.)
+            s.askew_rest[3] = (1.0 - smooth(PART[0], PART[1], shows)) as f32;
             s.pace = f.pace(h.time);
             s.disc = four(each(|c| glass * whole * tone[c] / f.flares[c]), if radius > 0.0 { f.many as f64 } else { 0.0 });
             s.left = four(face.spots.map_or([1.0; 3], |s| s.left), self.rays.clamp(0.0, 1.0) * RAYS * smooth(WASHED[1], WASHED[0], drawn));

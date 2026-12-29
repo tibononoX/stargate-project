@@ -11,8 +11,10 @@ use super::air::{AirLayers, SUN_WIDE, densities, high_of};
 /// under the rim to just under it, within 1 % on the whole; what is white stays white.
 pub const WAVES: [f64; 4] = [448.0, 518.0, 600.0, 646.0];
 pub const COLOURS: [[f64; 4]; 3] = [[-0.0158, -0.4419, 1.1173, 0.3408], [-0.0818, 0.7012, 0.4395, -0.0592], [1.0323, 0.067, -0.1004, 0.0012]];
-/// How much ozone takes of each, 550 nm's 1 (its Chappuis band).
-const OZONE: [f64; 4] = [0.05, 0.55, 1.545, 0.83];
+/// How much ozone takes of each, 550 nm's 1 (its Chappuis band); `REAL`, for how much the Earth truly has: 300 Dobson units take 0.027 of 550 nm straight down, where the
+/// airs' three numbers have 0.035 (`atmosphere.rs`): a sun seen past the edge goes through some fifty times as much, and was cyan before it was white.
+const REAL: f64 = 0.77;
+const OZONE: [f64; 4] = [0.05 * REAL, 0.55 * REAL, 1.545 * REAL, 0.83 * REAL];
 /// What the airs' three numbers are told at, nm (`atmosphere.rs`).
 const THREE: V3 = [680.0, 550.0, 440.0];
 
