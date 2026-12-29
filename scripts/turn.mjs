@@ -21,6 +21,7 @@ import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
 import { asksFrames, fits, refused } from './turnTimed.mjs';
+import { first, follow, round, wanted } from './turnTests.mjs';
 import { asked, brief, ended, lasts, long, timeTold, what } from './turnTold.mjs';
 
 /** One more, while there is room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
@@ -463,25 +464,26 @@ function room(dir) {
  *  the others waiting (the owner: "Prevent sessions from having hanging stuff like this"). */
 const STILL_MS = Number(process.env.STARGATE_STILL ?? 3 * 60_000);
 /** And where it goes on past four times what its session told, but fifteen minutes at least, thirty where nothing was told: of the 996 turns until then, none did. */
-export const longest = (purpose) => {
+export const longest = (purpose, tested = 0) => {
   const told = timeTold(purpose);
-  return told ? Math.max(4 * told, 15 * 60_000) : 30 * 60_000;
+  // (Twice what its tests take: two of those stopped so were told four and seven minutes, and were doing their tests.)
+  return Math.max(told ? Math.max(4 * told, 15 * 60_000) : 30 * 60_000, 2 * tested);
 };
 /** Why the helper stopped what this turn ran, in words for its session; undefined, it did not. */
-function stopped(dir, purpose) {
+function stopped(dir, purpose, tested) {
   const file = path.join(dir, `${process.pid}.stopped`);
   if (!existsSync(file)) return undefined;
   const why = readFileSync(file, 'utf8');
   rmSync(file, { force: true });
-  const what = why === 'still' ? `it hung: nothing of it used the processor for ${long(STILL_MS)}` : `it still ran after ${long(longest(purpose))}, far past the time told`;
+  const what = why === 'still' ? `it hung: nothing of it used the processor for ${long(STILL_MS)}` : `it still ran after ${long(longest(purpose, tested))}, far past the time told`;
   return `[turn] STOPPED: ${what}, with the others waiting. Find out why before you ask again, never the same command as it is: give the part that waits a time limit of its own, or tell a truer time.`;
 }
 
 /** Has this program, and all that it starts, the open copies `kept` too, held to the mode's share of the processor (scripts/turnCap.ps1). Without it the turn goes on, not held. */
-async function holds(dir, timing, { kept = [], ticket = '', purpose } = {}) {
+async function holds(dir, timing, { kept = [], ticket = '', purpose, tested } = {}) {
   if (process.platform !== 'win32') return;
   // (By `start`, on its own: it outlives the turn by a moment, to let go of what does too, where Node ends what it started itself.)
-  const child = spawn('cmd', ['/d', '/c', 'start', '/b', 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(kept.length ? ['-Also', kept.join(',')] : ['-Ticket', ticket, '-Still', String(Math.ceil(STILL_MS / 1000)), '-Long', String(Math.ceil(longest(purpose) / 1000))])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  const child = spawn('cmd', ['/d', '/c', 'start', '/b', 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(kept.length ? ['-Also', kept.join(',')] : ['-Ticket', ticket, '-Still', String(Math.ceil(STILL_MS / 1000)), '-Long', String(Math.ceil(longest(purpose, tested) / 1000))])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
   const held = await new Promise((done) => {
     child.on('error', () => done(false));
     child.stdout.once('end', () => done(false));
@@ -658,6 +660,9 @@ async function main() {
     writeFileSync(file, JSON.stringify(me));
   };
   const past = doneOf(dir);
+  const tests = text && builder ? wanted(text) : undefined;
+  const about = tests?.calls ? round(past, t.who, plan(tests.rest)) : undefined;
+  if (about) me.tested = first(tests, about, builder);
   me.brief = brief(past, me);
   me.lasts = lasts(past, me);
   const off = asked(past, me);
@@ -735,8 +740,10 @@ async function main() {
   // (By it the game and its tools tell frame figures or none: rust/desk/src/bench.rs. The owner's own game is told nothing.)
   t.play ? delete env.STARGATE_TIMING : (env.STARGATE_TIMING = t.timing ? '1' : '0');
   if (t.timing) for (const k of ['CARGO_BUILD_JOBS', 'RUST_TEST_THREADS', 'VITEST_MAX_WORKERS']) if (process.env[k] === undefined) delete env[k];
-  await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose });
+  const most = me.tested;
+  await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose, tested: most });
   const beat = setInterval(write, 30_000);
+  const deaf = tests?.calls === 1 ? follow(dir, me, about, write) : undefined;
   const slows = setInterval(() => (me.slow ||= mode(dir) === 'slow' || undefined), BEAT_MS); // Not an animation: a script's own look.
   const seen = watch(() => ready(dir), me.id, t.timing);
   let code = await new Promise((done) => {
@@ -751,7 +758,8 @@ async function main() {
   });
   clearInterval(beat);
   clearInterval(slows);
-  const hung = stopped(dir, me.purpose);
+  deaf?.();
+  const hung = stopped(dir, me.purpose, most);
   if (hung) {
     code = 124;
     console.error(hung);
