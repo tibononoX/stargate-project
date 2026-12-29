@@ -63,7 +63,7 @@ rules' finer looks (heath, rainforest, reg; badlands later still): now docs/BIOM
 ### Clouds in Play in 3D (taken out by the owner, 2026-12-11)
 The 2D game's clouds drawn into the 3D sky, the deck seen from above, and their shadows were taken out of Play in 3D (docs/land-up-close-plan/
 09-each-pixel-once-built.md): "we don't need them right now". To come back as 3D clouds of their own, drawn with the planet's real sky (docs/
-REAL_SKY_PLAN.md), never the 2D game's pictures. Waits on: the owner.
+REAL_SKY_PLAN.md), never the 2D game's pictures. In the Rust game they are [the weather's](../RUST_WEATHER_PLAN.md), begun: seen from orbit since 2026-12-27. Nothing waits here any more.
 
 ### Each land pixel shaded once under 3 km too (docs/land-up-close-plan/08-each-pixel-once.md phase 4, 2026-12-11)
 From 3 km up the land is coloured once a pixel (built, part 09). Under it, where trees, grass and the gate stand on it, the land is drawn as
