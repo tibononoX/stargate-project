@@ -288,7 +288,8 @@ fn bareAt(q: vec3f) {
   if (tile_.meant > 0) { rimAt(q); }
   v_rim = -BIG;
   filledAt(d, B.y);
-  g_h = max(g_h, g_still);
+  // (Its volcanoes are over that: one that stands on its sea's floor had its rivers told from its sea's top up, 2,900 m over its sides, ticket 214.)
+  g_h = max(g_h, g_still - g_rise);
 }
 
 // The ground at a place, before its lake district's lakes.

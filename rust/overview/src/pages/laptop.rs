@@ -129,7 +129,7 @@ pub(super) const HELP: &str = "What this laptop does for the sessions: two jobs 
 Close this window and it stops: what it was at goes back to the desktop, what had passed kept. Open it again and it takes jobs again.\n\n\
 Pause: it takes no more, what it has goes on to its end, and the desktop does the others itself.\n\n\
 Slower, Slow, Normal: how much of the processor they may take, of what they do already too.\n\n\
-Its bar goes by its steps and its time. A weight would mark a build alone: the jobs that come here are tests, which build what they need first.\n\n\
+Its bar goes by its steps and its time. The weight: it builds Rust.\n\n\
 Connected: the desktop reaches this laptop, and can send it jobs.\n\n\
 Ready: Windows lets the desktop in. Closed: its SSH service is stopped.";
 
