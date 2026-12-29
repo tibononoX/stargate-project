@@ -32,3 +32,5 @@ Part of [16. Flying better](../16-flying-better.md). **Asked by the owner on 202
 5. Looked at in an open copy: both ships in tall grass, from inside and out, the ramp down and up, after they left; its cost timed.
 
 Not in it: trees, which a ship does not lie on; stones; the wind of its engines on the grass.
+
+**A ship parked by its gate stands on the ground** (the owner, 2026-12-29: "the jumper spawns a bit too high and not on ground by default"): it was put level on the highest ground under its hull, and hung over the rest. Let down there on its feet instead, as one that has landed, whatever ship (`sim/src/craft.rs` `Body::by_gate`): written that day, to be looked at.

@@ -111,7 +111,7 @@ pub const GEAR_LEAST: f64 = 1.62;
 const FRICTION: f64 = 0.8;
 const STEP: f64 = 1.0 / 240.0;
 pub(crate) const FIRM: f64 = 0.25;
-const G0: f64 = 9.80665;
+pub(crate) const G0: f64 = 9.80665;
 pub const GUARD: f64 = 0.4;
 const LOOKS_AHEAD: [f64; 5] = [0.25, 0.5, 1.0, 2.0, 3.0];
 /// Going to hover, its push comes so many times as fast as going to flight (`Flight::shifts`): it slows down from the moment it is asked.

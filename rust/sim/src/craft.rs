@@ -13,7 +13,7 @@ use crate::aboard::groups;
 use crate::aboard::in_view::Gaze;
 use crate::aboard::lamps::InCabin;
 use crate::seated::Place;
-use crate::ship::{Body, Flight, V3};
+use crate::ship::{Ask, Body, Flight, G0, V3, World, add, flown, matrix_of, out_of};
 
 pub mod jumper;
 pub mod known;
@@ -182,6 +182,9 @@ impl Craft {
         ALL.into_iter().find(|c| c.spec().key == key)
     }
 }
+/// Ground no more uneven than so under its feet, m, is level; how many beats of 1/120 s one parked is let down for.
+const EVEN: f64 = 0.001;
+const SETTLES: usize = 360;
 impl Body {
     /// How it is turned about the upright: the cosine and the sine.
     pub fn round(&self) -> [f64; 2] {
@@ -189,7 +192,8 @@ impl Body {
         let level = m[0].hypot(m[2]).max(1e-9);
         [m[0] / level, -m[2] / level]
     }
-    /// One parked by a gate, at its spot there, its foot on the highest ground under what it stands on (`ground`: the land's height on the gate's chart).
+    /// One parked by a gate, at its spot there, come to rest on the ground there as one set down is, leaning as that does (`ground`: the land's height on the gate's chart). Level on the highest ground
+    /// under it, it hung over all the rest (the owner, 2026-12-29: "the jumper spawns a bit too high and not on ground by default").
     pub fn by_gate(craft: Craft, ground: &mut dyn FnMut(f64, f64) -> f64) -> Body {
         let (([x, z], yaw), [x0, x1, z0, z1]) = (craft.numbers().spot, craft.shape().lies);
         let (sin, cos) = (yaw.sin(), yaw.cos());
@@ -200,7 +204,25 @@ impl Body {
                 high = high.max(ground(x + cos * a + sin * b, z - sin * a + cos * b));
             }
         }
-        Body::parked_as(craft, [x, high, z], yaw)
+        Body::parked_as(craft, [x, high, z], yaw).set_down(ground)
+    }
+    /// It let down where it is, its engine off, till it rests on its feet: on the ground as it is under each, read once.
+    fn set_down(self, ground: &mut dyn FnMut(f64, f64) -> f64) -> Body {
+        let r = matrix_of(self.q);
+        let under: Vec<V3> = self.shape().feet.iter().map(|foot| add(self.at, out_of(&r, *foot), 1.0)).map(|p| [p[0], ground(p[0], p[2]), p[2]]).collect();
+        let (low, high) = under.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), p| (l.min(p[1]), h.max(p[1])));
+        if under.is_empty() || !(low.is_finite() && high.is_finite()) {
+            return self;
+        }
+        let foot = self.shape().feet.iter().map(|f| f[1]).fold(f64::INFINITY, f64::min);
+        let on = Body { at: [self.at[0], high - foot, self.at[2]], ..self };
+        if high - low < EVEN {
+            return on;
+        }
+        let near = |x: f64, z: f64| under.iter().min_by(|a, b| (a[0] - x).hypot(a[2] - z).total_cmp(&(b[0] - x).hypot(b[2] - z))).map_or(high, |p| p[1]);
+        let world = World::plain(G0, &near);
+        let rests = (0..SETTLES).fold(on, |b, _| flown(&Body { asleep: false, ..b }, &Ask::default(), &world, 1.0 / 120.0, b.flight()));
+        Body { at: rests.at, q: rests.q, ..on }
     }
     pub fn flight(&self) -> &'static Flight {
         &self.numbers.flight
@@ -227,6 +249,31 @@ mod tests {
             for b in &ALL[i + 1..] {
                 let ([ax, az], [bx, bz]) = (a.numbers().spot.0, b.numbers().spot.0);
                 assert!((ax - bx).hypot(az - bz) > 0.5 * (a.shape().size[0] + b.shape().size[0]) + 3.0);
+            }
+        }
+    }
+    /// Each stands on the ground by its gate as it begins: on level ground each of its feet is on it; on a slope and on rough ground it leans with it and stands as one that has landed there: woken, it
+    /// moves no more.
+    #[test]
+    fn one_parked_stands_on_the_ground() {
+        for c in ALL {
+            let feet = |b: &Body, ground: &dyn Fn(f64, f64) -> f64| -> Vec<f64> {
+                let r = matrix_of(b.q);
+                b.shape().feet.iter().map(|f| add(b.at, out_of(&r, *f), 1.0)).map(|p| p[1] - ground(p[0], p[2])).collect()
+            };
+            let level = Body::by_gate(c, &mut |_, _| 3.0);
+            assert!(feet(&level, &|_, _| 3.0).iter().all(|h| h.abs() < 1e-9) && matrix_of(level.q)[4] > 1.0 - 1e-12, "{c:?}");
+            let slope = |x: f64, z: f64| 0.05 * z - 0.03 * x;
+            let rough = |x: f64, z: f64| 0.05 * z + 0.06 * (1.3 * x).sin() * (0.9 * z).cos();
+            for (ground, off) in [(&slope as &dyn Fn(f64, f64) -> f64, 0.04), (&rough, 0.12)] {
+                let b = Body::by_gate(c, &mut |x, z| ground(x, z));
+                let over = feet(&b, ground);
+                println!("{c:?}: its feet over the ground {over:.3?}");
+                assert!(over.iter().all(|h| h.abs() < off) && b.asleep && b.touching && !b.on, "{c:?}: {over:?}");
+                let world = World::plain(G0, ground);
+                let later = (0..240).fold(b, |b, _| flown(&Body { asleep: false, ..b }, &Ask::default(), &world, 1.0 / 120.0, b.flight()));
+                let gone = base::sums::length(add(later.at, b.at, -1.0));
+                assert!(gone < 0.05, "{c:?}: it settles {gone} m more");
             }
         }
     }
