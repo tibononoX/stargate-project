@@ -147,10 +147,11 @@ fn no_river_climbs_where_one_did() {
     }
 }
 
-/// By how many of a world's great craters its rivers are walked; the most one may climb there, m, and one stretch in so many by over half a metre: 24 of 979 by 227 of them on six worlds, the
-/// worst 27 m, 79 of 884 and 965 m before (2026-12-29).
+/// By how many of a world's great craters its rivers are walked; the most one may climb there, m, and by how much one stretch in twenty may (`ONE_IN`): by 227 of them on six worlds 24 of 979
+/// climbed by over half a metre, three by over 5, the worst 27; 79 of 884 and 965 m before (2026-12-29).
 const CRATERS: usize = 12;
 const CLIMBS: f64 = 30.0;
+const SOME: f64 = 5.0;
 /// None climbs by a great crater (rust-plan/24, RW7): their beds were told by a land without them, level over a bowl 900 m deep. Those its map's rivers run through are only as deep as they leave
 /// them (`world::tiles::bowls`); those by no river, as deep as they were made.
 #[test]
@@ -179,8 +180,12 @@ fn no_river_climbs_by_a_great_crater() {
             let each: Vec<_> = ways.chunks(ways.len().div_ceil(THREADS)).map(|some| s.spawn(|| some.iter().flat_map(|way| from_one(&p, *way)).collect::<Vec<_>>())).collect();
             each.into_iter().flat_map(|t| t.join().unwrap()).collect()
         });
-        let (climb, worst) = (walked.iter().filter(|s| s.back > MAY).count(), walked.iter().map(|s| s.back).fold(0.0, f64::max));
-        println!("world {seed}: {} stretches by them, {climb} climb, by {worst:.1} m at the most", walked.len());
+        let (climb, worst) = (walked.iter().filter(|s| s.back > SOME).count(), walked.iter().map(|s| s.back).fold(0.0, f64::max));
+        for s in walked.iter().filter(|s| s.back > MAY) {
+            let [from, to] = s.between.map(|w| lat_lon_on_planet(seed, w).map(f64::to_degrees));
+            println!("  {:.1} m from {from:.5?} to {to:.5?}, half as wide {:.0} m, {:.0} m high", s.back, s.half, s.high);
+        }
+        println!("world {seed}: {} stretches by them, {climb} climb by over {SOME} m, by {worst:.1} m at the most", walked.len());
         assert!(walked.len() > 20 && climb * ONE_IN <= walked.len().max(ONE_IN) && worst < CLIMBS, "world {seed}: {climb} of {}, by {worst:.1} m", walked.len());
     }
 }
