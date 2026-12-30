@@ -219,7 +219,7 @@ fn teltak_(mat: i32, col: vec3f, n: vec3f) -> vec3f {
   if (mat >= 24 && mat != 29 && (mat < 34 || mat > 35)) {
     return teltakIn_(mat, col, n, m, w, px);
   }
-  wearsShip_(px);
+  wearsShip_(px, 0);
   if (mat == 21 || mat == 34) {
     var s: Skin_ = hullStone_(col, n, v_at, m, px);
     if (mat == 34) {

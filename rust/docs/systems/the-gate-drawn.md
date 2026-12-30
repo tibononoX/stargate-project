@@ -80,6 +80,7 @@ Another gate's ring: `Gated::new` with its address and point of origin. Another 
 - A frame with it asks for no memory: the draw list is told in a room kept from one frame to the next (`told::Room`), each draw laid as it comes: `a_beat_of_a_whole_world_asks_for_no_memory`.
 - What a ship bears is gone in twelve hours at the most, ice in minutes where it is warm; another place lays its own over it: `all_is_gone_in_twelve_hours`, `a_place_lays_its_own_over_what_was`. Each its own, through the gate too: `a_jumper_flown_through_the_gate_stands_beside_the_one_there` (`desk/tests/ships.rs`).
 - Nothing in a ship's rooms bears any of it: what is dark and sunk there is `mat::SLOT`, not the hull's `mat::GAP`: `nothing_in_a_ship_s_rooms_bears_the_weather` (`forms/tests/worn.rs`).
+- What is folded away (a pod, its bay, a weapon bay) is told apart from the hull, and bears only what was laid on it as it was out: `what_is_folded_away_is_told_apart`; each part's own is read again as written: `what_one_bears_is_read_again_as_written` (`desk/src/ships_worn.rs`).
 - The marks for good only ever grow, never over all there is, and no two ships begin alike: `what_a_ship_keeps_only_grows`, `each_ship_begins_with_its_own_marks`.
 
 ## Why so

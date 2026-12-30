@@ -68,6 +68,19 @@ The owner, with a picture of the jumper's dashboard, moss in its slots: "the new
 in the jumper's rooms (the dashboard's slots, the bulkhead's grooves, the hollows of the aft bays) was of the hull's seams' (`mat::GAP`); so was the dark sheet behind the rear, whose foot is seen from the cabin over the shut ramp's hinge. Both are now of one of their own, `mat::SLOT`, as dark as the grooves, which mirrors no sky: a surface seen from its back mirrored all of it, a pale line across the cabin's floor.
 What bears the weather is told once, `mat::WEATHERED`, and a test holds both ships' rooms to none of it, at every level of detail (`forms/tests/worn.rs`).
 
+### Kept out of what is folded away (2026-12-30)
+
+The owner, with a picture of the jumper from behind, its pods out and green: "The jumper seems to have gotten weathering in its pods arms and inside of the pods, which shouldn't be the case as they're
+closed when landed / Normal wear can come there (the one that accumulated like the windshield's scratches), but not the environmental ones, unless they're built up in flight with the pods open".
+
+What is folded away is of the hull's own materials, so it bore all the hull does. It is told apart now (`mat::IN_POD`, `mat::IN_BAY`: the same materials, so many on): the pods' arms, engines and bars, their panels'
+inner sides and edges, their bays; the weapon bays, their racks and drones. The panels' outer sides are the hull's.
+
+- **The pods have marks of their own** (`Bears::podded`), laid at the hull's pace but only while they are out, where the hull too is laid on: low over the ground, or stood on it with the pods left out. Shut in again they keep them,
+  and lose them in time, with no rain nor wind to hasten that; ice melts. A ship seen for the first time has clean ones.
+- **The weapon bays never bear any**: they are open for seconds.
+- **The marks for good** (faded, rubbed, stained, scratched) are on all of it, as on the hull.
+
 ### Seen close (2026-12-30)
 
 The owner, with a picture of the windshield's film and moss a metre from the eye: "if you can improve the weathering/dirt/moss etc resolution when up close it'd be great, lacks a bit of details/depth". It was
@@ -128,3 +141,4 @@ Each ship begins with a few of its own. No scorch from heat: a jumper does not g
 | SW3 | The windshields' scratches made anew, after photographs (the owner, 2026-12-30) | looked at from both ships' seats before the sun, by day and in space; timed | Done 2026-12-30, but its cost, to be timed |
 | SW4 | None of it in the ships' rooms (the owner, 2026-12-30) | a test on both ships; looked at from their seats and their aft rooms | Done 2026-12-30 |
 | SW5 | More to see from close by: tufts, grains, flecks (the owner, 2026-12-30) | looked at from the seat and from a metre or two, ships, gate, DHD; timed | Done 2026-12-30, but its cost, to be timed |
+| SW6 | None of it on the pods, their arms and their bays but what they caught while out; none in the weapon bays (the owner, 2026-12-30) | a test of what is told apart; looked at with the pods out, clean, then left out for hours | Begun 2026-12-30 |
