@@ -32,7 +32,7 @@ chooses, and only then the game. Marks: [C] read in the code, [P] seen in pictur
 - **What lies on them** (4): lichens as crusts, ragged at the rim, paler there, worn through in the middle, in companies of several sizes; moss from the cracks out; streaks and a desert's dark skin kept as they are.
 - **The dots** (6): the change from one model to the next made short, so that one never stands in it for long; or none, if the two are alike enough once painted better.
 - **Three of our nine rocks have no picture there**: scoria (a volcano's), gneiss and conglomerate (a world's second rock). One each, after the six; quartzite takes quartz's.
-- **Kept**: straight marks, never marbled; painterly, a few clear shapes over a calm body; nothing living on a lifeless world.
+- **Kept**: straight marks, never marbled; a few clear shapes over a calm body; nothing living on a lifeless world.
 
 **What it costs ~**: pictures of their own, apart from the ground's, which hold one stone a world: 1.4 MB each, two a rock, three rocks a world at the most: 8.4 MB. Each painted once, some 2 to 3 ms (the ground's as first painted).
 In a frame, one to three reads of a picture in place of today's eight or so of two blocks: about the same, to be timed.

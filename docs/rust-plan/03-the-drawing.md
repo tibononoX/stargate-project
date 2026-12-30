@@ -51,7 +51,7 @@ One static list of passes, each saying what it reads and writes; barriers, memor
 
 ## One light
 
-- `lit(surface, light)`: the same incoming light for everything: sun through its air, its shadow, the sky's, lamps, the air up to the eye. Then the material's own answer (land's bands, leaf, stone, skin, metal): the painterly
+- `lit(surface, light)`: the same incoming light for everything: sun through its air, its shadow, the sky's, lamps, the air up to the eye. Then the material's own answer (land's bands, leaf, stone, skin, metal): the
   answers of today, kept as they are, each a small function.
 - First as today, gaps included. Then, one at a time and shown to the owner: shadows on the ship, its lamps on its pilot, the DHD lit as the gate.
 - (Neither the sum above nor the next line is built, 2026-12-23: both are [the new light](15-the-new-light.md)'s, which says how; the ten nearest fires till then.)

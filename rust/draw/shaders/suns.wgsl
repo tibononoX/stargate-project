@@ -186,7 +186,8 @@ fn beamsHeld_(x: vec3f, d: vec3f) -> vec3f {
 // fibres), as bright on the whole as with none; held under what it is held to. `right`, `up`: the eye's ways; `px`: a pixel's width, degrees.
 fn sunVeil_(k: i32, d: vec3f, way: vec3f, off: f32, bright: f32, right: vec3f, up: vec3f, px: f32) -> f32 {
   var by = 1.0;
-  let much = suns_.sun[k].left.w * smoothstep(0.4, 1.6, off) * (1.0 - smoothstep(4.0, 12.0, off));
+  // (None while but a part of it is over the world's edge: a sunrise from orbit has no star of rays, a camera's; the owner, 2026-12-29.)
+  let much = suns_.sun[k].left.w * (1.0 - suns_.sun[k].askew_rest.w) * smoothstep(0.4, 1.6, off) * (1.0 - smoothstep(4.0, 12.0, off));
   if (much > 0.0) {
     let across = d - way * dot(d, way);
     let x = clamp(atan2(dot(across, up), dot(across, right)) / 6.2831853 + 0.5, 0.0, 0.999999);
@@ -198,7 +199,8 @@ fn sunVeil_(k: i32, d: vec3f, way: vec3f, off: f32, bright: f32, right: vec3f, u
   let most = suns_.held[k];
   if (most > 0.0) { by *= most / (most + bright * by); }
   // (None over what hides it, once it is hidden: a hole in so bright a ring is black to an eye; it was a grey disc, brighter than the sky.)
-  let hidden_ = min(suns_.sun[k].north.w, 1.0);
+  // (The world's own edge is no such hole: it hides from under.)
+  let hidden_ = min(suns_.sun[k].north.w, 1.0) * suns_.sun[k].rest.w;
   if (hidden_ > 0.0) {
     var rs = degrees(fr.u_seen.x);
     if (k > 0) { rs = degrees(fr.u_suns[k - 1].w); }
