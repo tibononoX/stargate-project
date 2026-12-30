@@ -223,8 +223,11 @@ fn teltak_(mat: i32, col: vec3f, n: vec3f) -> vec3f {
   if (mat == 21 || mat == 34) {
     var s: Skin_ = hullStone_(col, n, v_at, m, px);
     if (mat == 34) {
+      // (Its crown is what is rubbed first; so is the head of a wall.)
+      rubsAt_(l.y);
       s = skinRidge_(s, 2.0 * l.y / v_local_ship.w, w.up, px / (0.66 * v_local_ship.w));
     } else if (v_how_ship.y < -0.5) {
+      rubsAt_(v_local_ship.w - l.y);
       // (A wall of what is let in: darker to its foot, little open.)
       s.col *= mix(0.5, 0.95, clamp(l.y / max(v_local_ship.w, 1e-4), 0.0, 1.0));
       s.open *= 0.5;

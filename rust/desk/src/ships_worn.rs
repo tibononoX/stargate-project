@@ -60,6 +60,10 @@ impl Bears {
         sound.then_some(Bears { lain, podded, aged, seen: v[0] * 60_000.0 })
     }
 }
+/// What its pods bear `s` seconds on: as its hull while they are out; shut in, nothing is laid on them, and neither rain nor wind gets to what was.
+fn pods_go_on(on: &Lain, laid: &Lain, by: &Round, s: f64, out: bool) -> Lain {
+    if out { goes_on(on, laid, by, s) } else { goes_on(on, &Lain::default(), &Round { warmth: by.warmth, ..Round::default() }, s) }
+}
 /// The number its own marks begin by.
 fn own(id: ShipId) -> u32 {
     id.home.wrapping_mul(31).wrapping_add(id.craft.number() as u32)
@@ -146,10 +150,8 @@ impl Flown {
                     let speed = if light.sky.airless() || p.flying.aloft.is_some() { 0.0 } else { base::sums::length(p.goes(r)) };
                     let by = Round { warmth: ground.map_or(0.0, |g| warmth(&g.here, year)), rain, storm, speed, sunk };
                     let s = ((now - had.seen) / 1000.0).max(0.0);
-                    // (Shut in, nothing is laid on its pods, and neither rain nor wind gets to what was.)
                     let laid = laid.unwrap_or_default();
-                    let podded = if b.pods.at >= OUT { goes_on(&had.podded, &laid, &by, s) } else { goes_on(&had.podded, &Lain::default(), &Round { warmth: by.warmth, ..Round::default() }, s) };
-                    (goes_on(&had.lain, &laid, &by, s), podded, had.aged.goes_on(&had.lain, &by, s).struck(blows))
+                    (goes_on(&had.lain, &laid, &by, s), pods_go_on(&had.podded, &laid, &by, s, b.pods.at >= OUT), had.aged.goes_on(&had.lain, &by, s).struck(blows))
                 }
             };
             fleet.wears(p.id, Bears { lain, podded, aged, seen: now });
@@ -186,6 +188,17 @@ impl Flown {
 mod tests {
     use super::*;
 
+    /// The owner, 2026-12-30: "not the environmental ones, unless they're built up in flight with the pods open".
+    #[test]
+    fn pods_bear_only_what_they_caught_while_out() {
+        let (sand, by) = (world::moment::ship_worn::SHOWN[1].1, Round { rain: 1.0, speed: 100.0, ..Round::default() });
+        let hour = |on: &Lain, by: &Round, out| pods_go_on(on, &sand, by, 3600.0, out).dusty;
+        assert_eq!(hour(&Lain::default(), &Round::default(), false), 0.0);
+        assert!(hour(&Lain::default(), &Round::default(), true) > 0.3);
+        // (Kept as they are shut in again, whatever the rain and the wind, and gone in time.)
+        let left = hour(&sand, &by, false);
+        assert!(left > 0.8 && left < 1.0 && goes_on(&sand, &Lain::default(), &by, 3600.0).dusty < 0.1, "{left}");
+    }
     #[test]
     fn what_one_bears_is_read_again_as_written() {
         let id = ShipId::own(3000, sim::craft::Craft::Jumper);

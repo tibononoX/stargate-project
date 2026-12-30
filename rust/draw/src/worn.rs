@@ -12,6 +12,7 @@ pub struct Worn {
     pub dust: [f32; 4],
     pub cold: [f32; 4],
     pub round: [[f32; 4]; 8],
+    pub kept: [f32; 4],
 }
 
 /// The block, as the shaders name it.

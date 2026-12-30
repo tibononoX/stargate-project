@@ -81,6 +81,18 @@ inner sides and edges, their bays; the weapon bays, their racks and drones. The 
 - **The weapon bays never bear any**: they are open for seconds.
 - **The marks for good** (faded, rubbed, stained, scratched) are on all of it, as on the hull.
 
+### Its hull's own wear, made anew (2026-12-30)
+
+The owner: "did the hull visual wear got an update like the windshield did? The windshield looks very good now", then "Yes, redo the hull's scratches, edges and stains on both ships". They were short straight dashes, soft
+patches along the edges, one wide run of brown.
+
+Looked at (nothing taken from them, none kept: stock pictures): "scratched chipped military green painted metal" and "C-130 fuselage worn paint" in a picture search. What they have in common: paint is broken off sharply, in lobes along
+an edge with loose chips beside them, most tiny, a few wide, thickest on what goes first through the air; fine scuffs lie in patches, most one way, pale and low in contrast, a few cuts to the metal among them;
+stains run straight down in many thin runs, of all lengths. Tried first on paper, with no game: small chips with pale rims were pebbles, bent scratches were hairs, runs pushed about by a noise were marbled.
+
+`draw/shaders/ship_aged.wgsl`, both ships and the pods too: scuffs in three sets along the way it flies, cuts in three more, and every way those that would shine there (the glass's own lines, `strand_`); `bareIn_`, how far a
+place is inside bare metal, from which its sharp rim, its pale lip and its thin shade; stains in runs down to a centimetre wide. Each is left out from where it is finer than a pixel, so the hull from afar costs less than it did.
+
 ### Seen close (2026-12-30)
 
 The owner, with a picture of the windshield's film and moss a metre from the eye: "if you can improve the weathering/dirt/moss etc resolution when up close it'd be great, lacks a bit of details/depth". It was
@@ -142,3 +154,4 @@ Each ship begins with a few of its own. No scorch from heat: a jumper does not g
 | SW4 | None of it in the ships' rooms (the owner, 2026-12-30) | a test on both ships; looked at from their seats and their aft rooms | Done 2026-12-30 |
 | SW5 | More to see from close by: tufts, grains, flecks (the owner, 2026-12-30) | looked at from the seat and from a metre or two, ships, gate, DHD; timed | Done 2026-12-30, but its cost, to be timed |
 | SW6 | None of it on the pods, their arms and their bays but what they caught while out; none in the weapon bays (the owner, 2026-12-30) | a test of what is told apart; looked at with the pods out, clean, then left out for hours | Begun 2026-12-30 |
+| SW7 | The hull's scratches, edges and stains made anew, after photographs (the owner, 2026-12-30) | both ships looked at close up and whole in the Ascended Editor's Model Viewer; timed | Begun 2026-12-30 |

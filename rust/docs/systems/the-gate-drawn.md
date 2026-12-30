@@ -13,6 +13,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `draw/shaders/metal.wgsl`
 - `draw/shaders/noised.wgsl`
 - `draw/shaders/worn.wgsl`
+- `draw/shaders/kept.wgsl`
 - `draw/shaders/wear.wgsl`
 - `draw/shaders/ship_worn.wgsl`
 - `draw/shaders/ship_glass.wgsl`
@@ -68,6 +69,8 @@ In: the gate's four pieces ([made](the-gate-made.md)); what it does now (`Doing`
 **Left out when unseen**: on another world, on a chart that is not its own, or with its ball (today's `STONES`, 9.5 m round it and its DHD) out of the view, nothing of it is drawn; out of the view alone, it still casts its shadow.
 
 **What a ship bears of the places it stood in** (the owner, 2026-12-29; [the plan's page](../../../docs/rust-plan/22-how-plants-look/12-the-ships-wear.md)): what the gate bears, by the ground under each ship (`gate_worn::lain`), laid and gone in hours (`ship_worn.rs` `goes_on`), told on twice a second for the ships here (`ships_worn.rs`), kept by its ID with the moment it was last told (`fleet.rs`), so that the time away or shut counts. One seen for the first time bears all of it. Painted on the outside of both hulls (`ship_worn.wgsl`: `paintWorn_`; `teltak_lit.wgsl` `skinWorn_`), in the ship's own frame; its noise worked out once a pixel. **Under it, what the ship keeps for good** (`ship_aged.rs`): paint faded, edges rubbed, stains, scratches, 0 to 1 each, a few of its own to begin with; faded and rubbed as it flies, stained where it is green or rained on, scratched by what it strikes (`Stops::blows`); kept beside the rest in `fleet.rs`, painted by `ship_aged.wgsl` `scarred_`.
+
+**What it and its DHD keep for good** (`kept.wgsl` `keptOn_`, how much by `gate_worn.rs` `kept`; the owner, 2026-12-30): scuffs, a few shallow marks, edges and keys rubbed smooth, stains; nothing chipped.
 
 ## What is modular
 

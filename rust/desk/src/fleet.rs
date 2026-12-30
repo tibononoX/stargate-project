@@ -320,7 +320,7 @@ mod tests {
         let set = Set { power: Held::On, dims: false, levels: [1.0, 0.5, 0.0, 1.0, 1.0, 0.3] };
         fleet.sets(b, set);
         // (What the one moved bears goes with it, wherever it is.)
-        let bears = Bears { lain: world::moment::ship_worn::shown(1, 0.5), podded: world::moment::ship_worn::shown(2, 0.5), aged: world::moment::ship_aged::AGES[1].1, seen: 60_000.0 * 29_700_000.0 };
+        let bears = Bears { lain: world::moment::ship_worn::shown(1, 0.5), podded: world::moment::ship_worn::shown(1, 0.3), aged: world::moment::ship_aged::AGES[1].1, seen: 60_000.0 * 29_700_000.0 };
         fleet.wears(a, bears);
         fleet.wears(b, bears);
         fleet.writes();
