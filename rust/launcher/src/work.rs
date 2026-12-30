@@ -54,7 +54,8 @@ pub enum Do {
     /// One of the two folders is another from now on.
     Move(Which, PathBuf),
     Look,
-    Play,
+    /// Of a seed: that world visited, the player's save left alone.
+    Play(Option<u32>),
     /// Every file of the game looked at, and those that are wrong brought again.
     Mend,
 }
@@ -117,7 +118,7 @@ impl Work {
                 Do::Turn(branch) => self.turns(branch, say),
                 Do::Move(which, to) => self.moves(which, &to, say),
                 Do::Look => self.looks(say),
-                Do::Play => self.plays(say),
+                Do::Play(seed) => self.plays(seed, say),
                 Do::Mend => self.mends(say),
             };
             if over || self.way.stop.load(Ordering::Relaxed) {
@@ -321,7 +322,7 @@ impl Work {
             self.opens(&self.home, &[SEND.into()]).ok();
         }
     }
-    fn plays(&mut self, say: &dyn Fn(Say)) -> bool {
+    fn plays(&mut self, seed: Option<u32>, say: &dyn Fn(Say)) -> bool {
         self.state.word = None;
         let Some(here) = self.game().here(&self.key).filter(Here::whole) else { return self.looks(say) };
         // (Its disk taken away: the game would begin anew elsewhere, as if all was lost.)
@@ -332,7 +333,7 @@ impl Work {
             return false;
         }
         let from = runs::now();
-        let began = Command::new(here.game()).current_dir(&here.folder).spawn();
+        let began = Command::new(here.game()).args(seed.map(visit).into_iter().flatten()).current_dir(&here.folder).spawn();
         let ended = began.and_then(|mut game| {
             self.say(At::Playing, say);
             game.wait()
@@ -349,6 +350,11 @@ impl Work {
         self.say(At::Ready, say);
         false
     }
+}
+
+/// What the game is told to begin at the gate of that world, its player's save neither read nor written (desk/src/told.rs).
+pub fn visit(seed: u32) -> [String; 2] {
+    [format!("--world={seed}"), "--visit".into()]
 }
 
 /// A game that can be picked: what the site has of it, or what is here where it doesn't answer.

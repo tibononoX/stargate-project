@@ -435,3 +435,33 @@ impl ApplicationHandler<Heard> for Program {
         self.again();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A seed written and chosen is played, figures alone taken; none written, nothing is; the save chosen, it is the save's.
+    #[test]
+    fn a_seed_is_written_and_played() {
+        let (mut d, mut shown) = (Drawn::new(), Shown { settings: true, ..Shown::default() });
+        let s = State { at: At::Ready, ..State::default() };
+        let button = |at: [f32; 2], pressed| Event::PointerButton { pos: pos2(at[0], at[1]) * UNIT, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+        let mut k = 0.0;
+        let mut goes = |shown: &mut Shown, events: Vec<Event>| {
+            k += 0.1;
+            d.lay([1080, 645], RawInput { time: Some(k), events, ..RawInput::default() }, &s, [0, 0], shown);
+            std::mem::take(&mut shown.asked)
+        };
+        let clicked = |at: [f32; 2]| [vec![Event::PointerMoved(pos2(at[0], at[1]) * UNIT)], vec![button(at, true)], vec![button(at, false)]];
+        let play = [page::BRANCH[0], page::BRANCH[1] - 4.3];
+        let mut presses = |shown: &mut Shown, at: [f32; 2]| clicked(at).into_iter().flat_map(|e| goes(shown, e)).collect::<Vec<Asked>>();
+        presses(&mut shown, [60.0, 40.0]);
+        assert_eq!(presses(&mut shown, play), [Asked::Work(Do::Play(None))]);
+        shown.custom = true;
+        assert!(presses(&mut shown, play).is_empty() && shown.word.is_some(), "none written");
+        shown.seed = "64x38 09".into();
+        assert_eq!((presses(&mut shown, play), shown.seed.as_str()), (vec![Asked::Work(Do::Play(Some(643_809)))], "643809"));
+        shown.custom = false;
+        assert_eq!(presses(&mut shown, play), [Asked::Work(Do::Play(None))]);
+    }
+}

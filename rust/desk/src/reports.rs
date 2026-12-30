@@ -19,6 +19,8 @@ const LINES: usize = 256;
 const FAULTS: usize = 20;
 /// The file a run holds while it lasts, with what it knows, written again so often: one found at a start is a run that did not end.
 const RUNNING: &str = "running.txt";
+/// There from the start of a visit (`--visit`) to that of the next game played: its end says nothing of the save's place.
+const VISIT: &str = "visit.txt";
 const AGAIN: Duration = Duration::from_secs(5);
 
 pub struct Reports {
@@ -43,6 +45,7 @@ impl Reports {
         let own = own.into_iter().flatten().flatten().map(|p| p.to_string_lossy().into_owned());
         let r = Reports::hiding(folder, own.chain(names.iter().filter_map(|n| std::env::var(n).ok())).collect());
         r.before();
+        r.visits(t.visit);
         r.fewer();
         r.black.fact("build", format!("{} {}, {}", crate::built::version(), if cfg!(debug_assertions) { "debug" } else { "release" }, std::env::consts::OS));
         r.told(t);
@@ -87,9 +90,14 @@ impl Reports {
             all.push(text);
         }
     }
-    /// Whether the last run that kept its reports in `folder` ended well (or there was none): asked before `start`, which takes its word away.
+    /// Whether the last run that kept its reports in `folder` ended well (or there was none): asked before `start`, which takes its word away. However
+    /// a visit ended, the player's save is where it was: well.
     pub fn ended_well(folder: &Path) -> bool {
-        !folder.join(RUNNING).exists()
+        !folder.join(RUNNING).exists() || folder.join(VISIT).exists()
+    }
+    fn visits(&self, it: bool) {
+        let file = self.folder.join(VISIT);
+        let _ = if it { std::fs::write(file, "") } else { std::fs::remove_file(file) };
     }
     /// Where its files are written.
     pub fn folder(&self) -> &Path {
