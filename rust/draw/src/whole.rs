@@ -133,7 +133,7 @@ impl Scene {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).is_some_and(|r| !r.whole())
     }
     /// The near ground's rings made, the first time its eye is within `rings::MADE_FROM` of its land (`high`, m): a world's scene made ahead and
-    /// drawn beside one's own, whose eye is always far off, never has them (some 320 MB of the card's: six rings of 2048 x 2048 points and the
+    /// drawn beside one's own, whose eye is always far off, never has them (some 270 MB of the card's: six rings of 2048 x 2048 points and the
     /// tiles they are laid from). `pixel`: how wide a pixel is at the least, a share of how far it is: what of them is painted hangs on both. Till then its shaders read a point where they are, as where no world is drawn whole.
     /// `room`: what they are kept in, made apart (`rings::Room`): asked for by who sees that they are lacked (`lacks_rings`).
     pub fn ground_rings(&mut self, device: &wgpu::Device, (high, pixel): (f64, f64), room: Option<rings::Room>) -> Result<(), String> {

@@ -242,13 +242,14 @@ fn lies_within(tile: [i64; 2], k: usize, at: [f64; 2], clear: f64) -> bool {
     far(0).hypot(far(1)) <= clear
 }
 
-/// What the rings are kept in and painted from, of no scene yet, some 320 MB of the card's: made on any thread, then put in a scene's place
+/// What the rings are kept in and painted from, of no scene yet, some 270 MB of the card's: made on any thread, then put in a scene's place
 /// (`Scene::ground_rings`).
 pub struct Room {
     kept: [wgpu::Texture; 3],
     meant: wgpu::Buffer,
-    /// Of each tile painted in a frame: what it is laid in, its depth, how it is seen.
-    tiles: Vec<(wgpu::Texture, wgpu::Texture, wgpu::Buffer)>,
+    /// What a tile is laid in, and its depth: one for all, each painted before the next is laid; how each of those of a frame is seen.
+    laid: [wgpu::Texture; 2],
+    seen: Vec<wgpu::Buffer>,
 }
 impl Room {
     pub fn of(device: &wgpu::Device) -> Room {
@@ -266,12 +267,10 @@ impl Room {
             blanks(&t);
             t
         });
-        let tile = || {
-            let laid = made(device, "a tile laid", (TILE, 4), wgpu::TextureFormat::Rgba32Uint, U::TEXTURE_BINDING | U::RENDER_ATTACHMENT);
-            let deep = made(device, "a tile's depth", (TILE, 1), DEEP, U::RENDER_ATTACHMENT);
-            (laid, deep, buffer("a tile seen from above", size_of::<made::Draw>() as u64, B::UNIFORM | B::COPY_DST))
-        };
-        Room { kept, meant: buffer(MEANT, 2 * POINTS_SIZE, B::STORAGE | B::COPY_SRC), tiles: (0..A_FRAME).map(|_| tile()).collect() }
+        let laid = made(device, "a tile laid", (TILE, 4), wgpu::TextureFormat::Rgba32Uint, U::TEXTURE_BINDING | U::RENDER_ATTACHMENT);
+        let deep = made(device, "a tile's depth", (TILE, 1), DEEP, U::RENDER_ATTACHMENT);
+        let seen = || buffer("a tile seen from above", size_of::<made::Draw>() as u64, B::UNIFORM | B::COPY_DST);
+        Room { kept, meant: buffer(MEANT, 2 * POINTS_SIZE, B::STORAGE | B::COPY_SRC), laid: [laid, deep], seen: (0..A_FRAME).map(|_| seen()).collect() }
     }
 }
 fn made(device: &wgpu::Device, label: &str, (side, layers): (u32, u32), format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
@@ -289,7 +288,7 @@ fn made(device: &wgpu::Device, label: &str, (side, layers): (u32, u32), format: 
 }
 
 impl Rings {
-    pub fn new(device: &wgpu::Device, programs: &Programs, (data, pictures): (&mut Data, &Pictures), Room { kept, meant, tiles }: Room) -> Result<Rings, String> {
+    pub fn new(device: &wgpu::Device, programs: &Programs, (data, pictures): (&mut Data, &Pictures), Room { kept, meant, laid: [g, deep], seen }: Room) -> Result<Rings, String> {
         use wgpu::TextureViewDimension as D;
         for (name, t) in NAMES.iter().zip(&kept) {
             data.pictures.insert((*name).into(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(D::D2Array), ..Default::default() }));
@@ -297,7 +296,7 @@ impl Rings {
         data.buffers.insert(MEANT.into(), meant);
         let none = made(device, "no coarse piece", (TILE, 1), wgpu::TextureFormat::Rg32Uint, wgpu::TextureUsages::TEXTURE_BINDING).create_view(&Default::default());
         let (mut laid, mut pack) = (Vec::new(), Vec::new());
-        for (g, deep, see) in tiles {
+        for see in seen {
             let layer = |k: u32| g.create_view(&wgpu::TextureViewDescriptor { dimension: Some(D::D2), base_array_layer: k, array_layer_count: Some(1), ..Default::default() });
             let all = g.create_view(&wgpu::TextureViewDescriptor { dimension: Some(D::D2Array), ..Default::default() });
             let from = Source { data, pictures: Some(pictures), draws: Some(&see), own: None, numbers: &[], but: &[("u_g", &all), ("u_onceN", &none)] };

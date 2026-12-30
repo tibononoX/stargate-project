@@ -1,4 +1,4 @@
-//! The near ground's rings had ready as one comes down to a land (`draw::rings`): what they are kept in, some 320 MB of the card's, made on a job's thread
+//! The near ground's rings had ready as one comes down to a land (`draw::rings`): what they are kept in, some 270 MB of the card's, made on a job's thread
 //! from 50 km up. Made in the frame that first asked for it, that one frame waited for the card's memory (60 ms, 2026-12-30).
 use base::jobs::{Asked, Need, Pool, State};
 use draw::rings::{Room, THERE_FROM};
