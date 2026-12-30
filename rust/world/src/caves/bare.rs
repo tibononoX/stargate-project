@@ -59,7 +59,7 @@ impl Bare {
         let Some((_, ground)) = &mut self.ground else { return };
         cells_round(p, d, reach, &mut self.cells);
         for c in &self.cells {
-            let near = |s: &Arc<Site>| length(s.chart.flat(d, radius)) < reach + s.open() + 2.0 * s.tube.half;
+            let near = |s: &Arc<Site>| length(s.chart.flat(d, radius)) < reach + s.reach();
             self.sites.extend(p.cave(*c, ground, &mut self.own).filter(near));
         }
     }
@@ -73,12 +73,12 @@ impl Bare {
         let Some((_, ground)) = &mut self.ground else { return true };
         self.sites.iter().all(|s| {
             let [x, z] = s.chart.flat(way, radius);
-            if length([x, z]) > s.open() + 2.0 * s.tube.half + room || !ground.hold_own(p, s.chart.turn[1], own) {
+            if length([x, z]) > s.reach() + room || !ground.hold_own(p, s.chart.turn[1], own) {
                 return true;
             }
             let open = |[x, z]: [f64; 2]| {
                 let land = ground.bed(p, s.chart.way([x, z], radius)) - s.high;
-                s.tube.at([x, z]).is_some_and(|h| h.floor - FLUSH < land && land < h.roof + THIN)
+                s.cave.at([x, z]).is_some_and(|h| h.floor - FLUSH < land && land < h.roof + THIN)
             };
             ![[0.0, 0.0], [room, 0.0], [-room, 0.0], [0.0, room], [0.0, -room]].into_iter().any(|[a, b]| open([x + a, z + b]))
         })

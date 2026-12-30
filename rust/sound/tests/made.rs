@@ -91,6 +91,7 @@ fn all() -> Vec<(String, Gen, f32)> {
     for g in GROUNDS {
         v.push((format!("step {g:?}"), Gen::Take(tread(g, Act::Heel, 1, RATE)), 0.5));
     }
+    v.push(("a drop".into(), Gen::Take(sound::events::drop_of(1, RATE)), 0.4));
     v.extend([("cloth", cloth(1, RATE)), ("gear", gear(2, RATE)), ("a leg through grass", brush(1, RATE))].map(|(n, t)| (n.to_string(), Gen::Take(t), 0.5)));
     v.extend([(true, true), (false, true), (true, false), (false, false)].map(|way| (format!("breath {way:?}"), Gen::Breath(Breath::new(way, 1.2, 1)), 1.4)));
     for k in [HitKind::Key, HitKind::Beep(1000.0, 0.2), HitKind::Clunk] {

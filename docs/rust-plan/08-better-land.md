@@ -15,7 +15,7 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 9 | **Done on 2026-12-29**, [shown on four worlds](25-erosion/04-shown.md): the land comes down to its great rivers since 2026-12-27 ([ER1](25-erosion/03-the-steps.md#er1-the-land-graded-to-its-great-rivers)); a range's foot (ER2) measured and not needed; deltas and fans by their river's load since 2026-12-28 (ER3); glaciers' valleys only where the ice came, as wide as what fed it, their side valleys hanging, since 2026-12-29 (ER4). The valleys inside mountains are done by [18](18-where-mountains-stand.md), steps 5 to 7 |
 | 10 | In part: moss, small stones, litter and wet hollows |
 | 12 | **Done on 2026-12-27** but T5: boots and the jumper leave their marks, painted, fading, kept in a file and heard ([the steps](26-tracks.md#the-steps)). The boot in soft ground (T5) waits for the snow's own plan |
-| 13 | Begun on 2026-12-29, [its own plan](27-caves.md): lava tubes one walks into, with their dark, their snow and their echo (C1 to C8); limestone, sea and ice caves, arches and gates in caves are left |
+| 13 | Begun on 2026-12-29, [its own plan](27-caves.md): lava tubes one walks into, with their dark, their snow and their echo (C1 to C8), and limestone's halls with their dripstones (C9, begun on the 30th); sea and ice caves, arches and gates in caves are left |
 
 **Research first** (the owner, 2026-12-26, in the evening: "Have Doc - Research and plans do a detailed, step by step research on your plans first, so you know what you have to do"): 9, 12 and 13 are researched by Doc - Research and plans before anything more is built. What was written of 12 before that word, not built nor tried, waits on World - Better land's branch.
 

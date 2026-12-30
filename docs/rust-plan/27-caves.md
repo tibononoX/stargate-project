@@ -65,7 +65,7 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 | **C6** | **Built.** Walking in it; the camera | `sim/src/foot.rs`, `desk/src/walking.rs` | 5 to 8 |
 | **C7** | **Built.** What lies at its mouth, and what no longer grows there | `world/src/patch/stand.rs`, the grass's and stones' placing | 3 to 5 |
 | **C8** | **Built.** How it sounds | `desk/src/round.rs`, `lay.rs` | 2 to 3 |
-| **C9** | The other kinds, one whole at a time: limestone, sea, ice | `forms/src/caves/` | 8 to 14 |
+| **C9** | **Begun on 2026-12-30**: limestone built ([as built](#c9-the-other-kinds-one-whole-at-a-time)); then sea and ice, one whole at a time | `forms/src/caves/` | 8 to 14 |
 | **C10** | Arches and rock shelters, as rocks | `forms/src/rocks/ways.rs`, `sim/src/met.rs` | 4 to 7 |
 | **C11** | Gates in caves | `world/src/map/place.rs`, C1's chamber | 6 to 10 |
 
@@ -126,11 +126,18 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 
 - The ear's rays are answered by the two sheets: the echoes and the tail come by themselves; one's boots are on rock.
 - The wind falls off with the daylight, and birds, rain and leaves are shut out by as much.
-- **Left for C9**: drops of water, with the first wet cave; the ones there are, lava, are dry.
+- Drops of water came with the first wet cave, [limestone](#c9-the-other-kinds-one-whole-at-a-time); lava's are dry.
 
 ### C9. The other kinds, one whole at a time
 
 1. **Limestone**: a low tube to a chamber 15 to 40 m wide, a hole in its roof in one of three; drips of stone from roof and floor in pairs, on wet warm worlds alone; a stream's trench. In wet land with life, on a limestone world.
+   - **Built on 2026-12-30** (`forms/src/caves/halls.rs`, `drips.rs`; `world/src/caves.rs` `limestone`). A passage some 4 m wide goes down 26 to 58 m to a hall, and on to a second one in two of five; a trench in its floor in nearly half; a low place before the hall in one of three, where one crouches.
+   - **Where**: a world whose rock is limestone, where half a metre of rain falls a year and plants grow. In a trial, one square kilometre in every three to seven held one: worlds 1, 3 and 3002.
+   - **Its stones**: rows along the roof's cracks, each over what rose under it, some met as pillars; none in cold or dry land, up to 260 in a warm wet one. White to rusty by the cave.
+   - **Heard**: one stone in seven lets drops fall, each at its own pace, where it stands.
+   - **A hole in a hall's roof**, in one of three where 9 m of rock or less lies over it: 3 to 9 m wide, the day falls in by it, one may fall in too and walks out by the mouth (`Halls::may_open`, `Site::settled`).
+   - **Its cost**, timed on world 1 with them and without: none to be seen, before a mouth, over a hole or away from both ([figures](../../rust/docs/systems/caves-made.md#cost)).
+   - Not made: water standing or running in it.
 2. **Sea** (cliffs are Game - Rust conversion's, page 41 of the ground, not in here yet: a mouth in one is talked over with it when it is there): a wedge into a cliff, its floor under the water at its mouth. The sea is level, so it runs in by itself; its waves inside are the risk.
 3. **Ice**: blue by what the light goes through; under glaciers' tongues. After the ice's own look is settled.
 
