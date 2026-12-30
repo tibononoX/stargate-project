@@ -119,6 +119,13 @@ impl Sight {
     pub fn may_see(&self, [x, z]: [f64; 2], ground: f64, flat: f64, r: f64) -> bool {
         self.in_view([x, ground, z], r + 0.35 * flat)
     }
+    /// Whether something `r` m round a place on the chart, nothing of it made yet, may be in the view: its ground's height not known, as much over the eye
+    /// or under it as it is far off, and a thousand metres more.
+    pub fn may_hold(&self, [x, z]: [f64; 2], r: f64) -> bool {
+        let (dx, dz) = (x - self.eye[0], z - self.eye[2]);
+        let high = dx.hypot(dz) + 1000.0;
+        !self.looked || self.sides.iter().all(|s| s[0] * dx + s[2] * dz + s[3] >= -(r + ROOM + s[1].abs() * high))
+    }
     /// Whether a ball of the chart is seen: in the view, and not hidden. What is drawn into the view asks it.
     pub fn shows(&self, c: V3, r: f64) -> bool {
         self.shows_under(c, r, c[1] + r)
@@ -157,6 +164,17 @@ mod tests {
         assert!(!s.hidden([0.0, 3.0, 900.0], 4.0));
         assert!(!s.hidden([150.0, 3.0, 0.0], 4.0));
         assert!(s.shows([0.0, 3.0, 900.0], 4.0) && !s.shows([900.0, 3.0, 0.0], 4.0));
+    }
+
+    /// Looking along x, 45° to each side: what stands behind the eye is not waited for, what is before it or round it is, and all of it looking at one's feet.
+    #[test]
+    fn what_cannot_be_in_the_view_is_known_before_it_is_made() {
+        let (mut s, a) = (sight(), std::f64::consts::FRAC_1_SQRT_2);
+        s.sides = [[a, 0.0, a, 0.0], [a, 0.0, -a, 0.0], [a, a, 0.0, 0.0], [a, -a, 0.0, 0.0]];
+        assert!(s.may_hold([5000.0, 0.0], 250.0) && s.may_hold([3000.0, 3400.0], 250.0) && s.may_hold([-200.0, 0.0], 250.0));
+        assert!(!s.may_hold([-3000.0, 0.0], 250.0) && !s.may_hold([500.0, 5000.0], 250.0));
+        s.sides = [[a, -a, 0.0, 0.0], [-a, -a, 0.0, 0.0], [0.0, -a, a, 0.0], [0.0, -a, -a, 0.0]];
+        assert!(s.may_hold([-3000.0, 0.0], 250.0) && s.may_hold([0.0, 5000.0], 250.0));
     }
 
     /// Every program the frame draws into the view of what stands on the land, and who lists what it draws: the line by which it asks the sight.

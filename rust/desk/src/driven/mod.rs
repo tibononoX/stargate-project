@@ -301,6 +301,7 @@ impl Driver {
                         said += &format!("; not all in yet: {what}");
                     }
                     b.answer.done((&*line, hand.order()), now - *began, [&*said, &*changed]);
+                    b.answer.whole += &hand.waited.iter().map(|w| format!("    {w}\n")).collect::<String>();
                     if hand.lacks == Some(true) {
                         b.answer.short += &told("", line, &said);
                     }
