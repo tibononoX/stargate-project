@@ -29,7 +29,7 @@ Seven kinds have their shapes drawn and researched ([18](18-the-lands-own-shapes
 
 ## Redrawn, and agreed: into the game one at a time (2026-12-27)
 
-**The owner, of the redrawn sheets, 2026-12-27: "Yes, put them in".** The woods' floor first, **done on 2026-12-27** (its rule: `rust/world/rules/woodland.wgsl`; [as built](29-floor-of-woods.md), much denser at the owner's word), then meadow and steppe, then the others in this page's order, each shown to the owner in the game.
+**The owner, of the redrawn sheets, 2026-12-27: "Yes, put them in".** The woods' floor first, **done on 2026-12-27** (its rule: `rust/world/rules/woodland.wgsl`; [as built](29-floor-of-woods.md), much denser at the owner's word), then meadow and steppe, **done on 2026-12-30** ([as built](30-meadow-and-steppe.md#as-built-2026-12-30)), then the others in this page's order, each shown to the owner in the game.
 
 All redrawn against the table below and shown that day, 41 views (`F:/devWeb/stargate-build/rust-game/more-ideas/sheet-a.jpg`, `sheet-b.jpg`; their drawings in `a/` and `b/`, one `.wgsl` a ground: shapes to be written anew as rules, never carried over as they are, up to 30 s a picture). **Next, on a yes**: one ground at a time, in the order of the two tables above, on the steps of [part 18](18-the-lands-own-shapes.md): its shape as a rule beside `rules/washes.wgsl`, its mean for the far land (`formsMean_`), its look from the ground to space. Grass, trees and stones are the game's own.
 
