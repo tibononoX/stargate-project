@@ -60,7 +60,7 @@ impl crate::flown::Flown {
         let eye = Gaze { at: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), half: [wide, wide * tall] };
         self.vessels().filter_map(|v| self.cabin_of(v, &eye)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
     }
-    fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>), eye: &Gaze) -> Option<(InCabin, bool)> {
+    pub(crate) fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>), eye: &Gaze) -> Option<(InCabin, bool)> {
         let (b, boarding) = (&p.flying.ship, boarding?);
         let [now, soon] = self.ship_lit(p, boarding);
         let c = boarding.seen(&parked_of(b), &b.craft.spec().plan.without(soon, p.switches.taken()), eye, self.ship_flown(Some(boarding)));
