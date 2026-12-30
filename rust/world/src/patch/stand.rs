@@ -3,6 +3,7 @@
 use base::num::{I8, M8, U8, V4, Wide};
 
 use super::Globe;
+use crate::caves::bare::Bare;
 use super::trees::{BORDER, ROUND, TILE, Tile, What, give};
 use crate::given::{Block_, Frame, Lattices, Map_, World_};
 use crate::numbers::stones::size_of;
@@ -30,11 +31,13 @@ pub struct Maker {
     trees: Vec<Cell>,
     roofed: Vec<Cell>,
     wide: Vec<f64>,
+    /// Who keeps its caves' mouths bare.
+    pub bare: Bare,
 }
 impl Default for Maker {
     fn default() -> Maker {
         use base::bytemuck::Zeroable;
-        Maker { frame: Box::new(Frame::zeroed()), lattices: Lattices::zeroed(), grown: Vec::new(), trees: Vec::new(), roofed: Vec::new(), wide: Vec::new() }
+        Maker { frame: Box::new(Frame::zeroed()), lattices: Lattices::zeroed(), grown: Vec::new(), trees: Vec::new(), roofed: Vec::new(), wide: Vec::new(), bare: Bare::default() }
     }
 }
 impl Maker {

@@ -26,12 +26,12 @@ pub enum Layer {
 
 /// Each layer, its name and its programs (`list::FRAME`'s names, without their kinds).
 pub const LAYERS: [(Layer, &str, &[&str]); 16] = [
-    (Layer::Land, "Land", &["pack", "coarse", "mark", "colour"]),
+    (Layer::Land, "Land", &["pack", "coarse", "mark", "wallsKept", "walls", "colour"]),
     (Layer::Gate, "Gate", &["gate_early", "gate", "gateLines"]),
     (Layer::Dhd, "DHD", &["dhd_early", "dhd"]),
     (Layer::Person, "Person", &["person"]),
     (Layer::Jumper, "Jumper", &["ship_early", "ship", "shipGlass", "shipGlow"]),
-    (Layer::Rocks, "Rocks and stones", &["stones"]),
+    (Layer::Rocks, "Rocks and stones", &["stones", "cave", "caveLid", "caveHole"]),
     (Layer::Plants, "Plants", &["sown_early", "sown", "under"]),
     (Layer::FarThings, "Far things", &["sownFar", "stoneFar"]),
     (Layer::GrassNear, "Grass near", &["blades"]),

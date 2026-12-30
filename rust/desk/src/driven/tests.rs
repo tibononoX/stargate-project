@@ -147,6 +147,8 @@ impl Drives for Page {
             Order::Shot(..) => Poll::Pending,
             // (A look's: its eye there at the second frame.)
             Order::Eye(e) if e.place == Some(Where::By("the moon".into())) => Poll::Ready(Err("no \"the moon\" here".into())),
+            Order::Eye(e) if e.told => Poll::Ready(Ok("Largest lake, 12 km\u{b2}\nseen from  spot \"3000 5N 6E\"".into())),
+            Order::What(None) => Poll::Ready(Ok("a birch, 9.0 m tall, 12.1 m off".into())),
             Order::Eye(_) if self.asked == 2 => Poll::Ready(Ok(String::new())),
             Order::Eye(_) => Poll::Pending,
             Order::Level => Poll::Ready(Ok(if std::mem::take(&mut self.lower) { "its ground came in 2.0 m lower: put over it again".into() } else { String::new() })),
@@ -287,7 +289,7 @@ fn on_another_world_than_was_meant_nothing_is_done_till_one_is_named() {
     let read = |l: &str| orders::read(l).expect(l).expect(l);
     let left = |failed: &str, list: &[&str]| {
         let left = list.iter().map(|l| (l.to_string(), read(l))).collect();
-        let mut b = Batch { name: String::new(), left, many: 0, hand: None, answer: Answer::default(), was: Vec::new(), stops: false, wrong: None, lacks: false };
+        let mut b = Batch { name: String::new(), left, many: 0, hand: None, answer: Answer::default(), was: Vec::new(), stops: false, alone: false, wrong: None, lacks: false };
         (b.leaves(read(failed).moves_world()), b.left.into_iter().map(|l| l.0).collect::<Vec<_>>())
     };
     let list = ["through", "hour 5", "go 1,2", "shot a.png", "world 3001", "go 3,4"];
@@ -302,6 +304,16 @@ fn a_bar_is_moved_till_its_figure_is_the_one_asked() {
     let ((mut d, folder), mut p) = (driver("bars"), Page::new());
     let said = answered_to(&mut p, &mut d, "set \"Height\" 2.5\nset \"Height\" 40%");
     assert!(said.contains("set \"Height\" 2.5  ->  250 cm") && said.contains("40%  ->  4") && !p.down, "{said}");
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+/// What is expected is so or not, by its state, a figure, the words shown; one wrong has its picture taken, and all after it is done all the same.
+#[test]
+fn what_is_expected_is_told_right_or_wrong_and_the_list_goes_on() {
+    let ((mut d, folder), mut p) = (driver("expects"), Page::new());
+    let said = shortly(&mut p, &mut d, "expect \"Height\" under 1\nexpect \"Height\" over 1\nexpect \"Speed\" over 1\nset \"Height\" 2.5\nexpect \"Height\" about 2.5");
+    assert!(said.starts_with("3 of 5 done") && said.contains("Height is 0, not over 1") && said.contains("no figure \"Speed\" here") && said.contains("wrong.png"), "{said}");
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }
@@ -404,6 +416,17 @@ fn an_order_tells_what_it_changed_and_one_gone_wrong_where_one_is_with_a_picture
     let said = answered_to(&mut p, &mut d, "key K\nhere\nhere all\nscreen \"height\"\nscreen \"moon\"");
     assert!(!said.contains("lamp") && said.contains("here  ->  World 3000\n") && said.contains("    Frames: 60\n"), "{said}");
     assert!(said.contains("screen \"height\"  ->  slider \"Height\"") && said.contains("->  no \"moon\" on the screen"), "{said}");
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+/// A place found, and what one looks at, are the short answer's too: they were asked for.
+#[test]
+fn a_place_found_is_told_and_so_is_what_one_looks_at() {
+    let ((mut d, folder), mut p) = (driver("finds"), Page::new());
+    let said = answered_to(&mut p, &mut d, "find \"a lake\"\nwhat");
+    assert!(said.contains("find \"a lake\"\n    Largest lake, 12 km\u{b2}\n    seen from  spot \"3000 5N 6E\"\n") && said.contains("what  ->  a birch, 9.0 m tall"), "{said}");
+    assert_eq!(p.looks, 1, "the clock goes on after it");
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }

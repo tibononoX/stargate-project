@@ -64,7 +64,7 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, (repor
     (flown.over.suns.reach, flown.over.light.still) = (t.sunmap, t.lights);
     t.quality.iter().for_each(|l| crate::screened::drawn_at(&mut flown, *l));
     scene.smoothing().edges = t.edges.unwrap_or_default();
-    scene.glow_as(t.glow.unwrap_or(1.0));
+    scene.much_told(t.glow, t.squeeze);
     reports.watch(&mut scene);
     flown.settled(card, &pool, &mut scene)?;
     if let Some(file) = &t.play {
@@ -89,7 +89,7 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, (repor
     }
     #[cfg(feature = "watch")]
     if let Some(folder) = t.tries.as_ref().filter(|_| t.views.is_none()) {
-        return crate::tries::gone_through(card, &pool, (&mut flown, &mut scene), Path::new(folder), (t.time, t.shot.as_deref()));
+        return crate::tries::gone_through(card, &pool, (&mut flown, &mut scene), Path::new(folder), (t.time, t.shot.as_deref(), None));
     }
     if let Some(n) = t.time.filter(|_| t.views.is_none()) {
         println!("{}\n{}", bench::timed(card, &mut scene, n)?.told(), flown.over.land.told());

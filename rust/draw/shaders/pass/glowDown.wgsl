@@ -7,9 +7,9 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   // (Two of its points for each of these, from the first corner on, whatever is left over at the last: as `glowUp` lays them back, or each step put the glow a little
   // farther off its light.)
   let mid = 2.0 * at.xy / size;
-  var sum = vec3f(0.0);
+  var sum = vec4f(0.0);
   for (var k = 0; k < 4; k++) {
-    sum += textureSampleLevel(u_glowFrom, held, mid + (vec2f(vec2i(k & 1, k >> 1u)) * 2.0 - 1.0) / size, 0.0).rgb;
+    sum += textureSampleLevel(u_glowFrom, held, mid + (vec2f(vec2i(k & 1, k >> 1u)) * 2.0 - 1.0) / size, 0.0);
   }
-  return vec4f(0.25 * sum, 1.0);
+  return 0.25 * sum;
 }

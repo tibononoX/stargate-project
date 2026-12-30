@@ -156,6 +156,8 @@ pub struct Groups {
     /// The sky's pass's own numbers, where it is not told the land's.
     pub sky: Option<wgpu::BindGroup>,
     pub own: HashMap<&'static str, (wgpu::BindGroup, bool)>,
+    /// The same of those that read the walls' paint, its two pictures in one another's place: every other frame's (`Aside::walls`).
+    pub turned: HashMap<&'static str, (wgpu::BindGroup, bool)>,
 }
 
 #[cfg(test)]

@@ -8,7 +8,7 @@ doing are in docs/BACKLOG.md ("Render tricks"); the snow's are planned in docs/l
 Our constraints, which change the answers: **WebGL2 in a browser** (no compute shaders, no hardware ray tracing, no
 mesh shaders), any graphics card from a phone to a desktop, the owner's frame rate limit (60 fps by default:
 16.7 ms a frame, all of it ours to share with the page), shaders that must compile quickly (docs/GL_PLAN.md,
-test/shaderCost.test.ts), and the art's flat, painterly look (never photographic). Sections 14 to 23 are for the Rust game, whose
+test/shaderCost.test.ts), and the game's look as it is now (docs/LOOK_RULES.md). Sections 14 to 23 are for the Rust game, whose
 constraints differ (their openings say them).
 
 **The index.** Its text is in [docs/render-tricks/](render-tricks/), one file per part (the owner's rule, 2026-12-10): read only the part you

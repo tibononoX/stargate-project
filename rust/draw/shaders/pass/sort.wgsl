@@ -9,7 +9,7 @@
 @group(3) @binding(33) var<storage, read_write> tiles: array<vec2u>;
 // How each kind's squares are drawn: their four corners, so many of them.
 struct Drawn { corners: u32, many: atomic<u32>, first: u32, from_: u32 }
-@group(3) @binding(34) var<storage, read_write> drawn: array<Drawn, 13>;
+@group(3) @binding(34) var<storage, read_write> drawn: array<Drawn, 14>;
 // Each tile's volcanoes, by its place in the window.
 @group(3) @binding(36) var<storage, read_write> burning: array<u32>;
 
@@ -29,6 +29,9 @@ const INTO = 11u;
 // Whether any of it is a lake or a river that may be frozen, near or far (ground/lake_deep.wgsl): a kind of its own too, whatever ice lies beside it.
 const LAKE = 128u;
 const FROZEN = 12u;
+// Whether any of it may be a wall of rock, near and with no volcano by: listed once more, last, for the pass that lays its paint (pass/walls.wgsl). No kind of its own.
+const ROCK = 256u;
+const WALLS = 13u;
 
 var<workgroup> needs: atomic<u32>;
 var<workgroup> fires: atomic<u32>;
@@ -103,6 +106,14 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     // (A lake's stands over the sea's level, or under it: the sea's ice is not seen into.)
     if (waterKept() && 0.7 * wide < 0.12 && deep.x < -60.02) { mine |= ICE; }
     if (waterKept() && deep.x > 0.0 && abs(high - fr.u_land.x) > 1.0 && mayFreeze_(p, high)) { mine |= LAKE; }
+    // (As a pixel tells it, a little wider: rockWalls.wgsl `rockForm_` by its points, `rockWall_` by its slope.)
+    // (One in two of them asked, and only as near as its paint is dear: from farther most of it is lost in a pixel. What is missed is painted as it is lit.)
+    if (((in_.x + in_.y) & 1u) == 0u && 0.7 * wide < 0.6) {
+      let form = formOf_(textureLoad(u_g, p, 1, 0).zw);
+      let own = textureLoad(u_onceN, p, 0).x;
+      let up = octTo(select(textureLoad(u_g, p, 3, 0).x, own, own != 0u));
+      if (form.x - form.y > 0.1 || form.y > 0.3 || length(up.xz) > 1.1 * up.y) { mine |= ROCK; }
+    }
     var burn = 0u;
     for (var n = 0; n < fr.u_fireCount; n++) {
       let A = fr.u_fires[21 * n];
@@ -130,6 +141,10 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     kind = PAST + (all_ & PLANET);
   }
   burning[tile.y * ((textureDimensions(marks).x + 7u) / 8u) + tile.x] = atomicLoad(&fires);
+  if ((all_ & (ROCK | NEAR | FIRES)) == (ROCK | NEAR)) {
+    let w = atomicAdd(&drawn[WALLS].many, 1u);
+    tiles[WALLS * (arrayLength(&tiles) / 14u) + w] = vec2u(tile.x | (tile.y << 16u), 0u);
+  }
   let n = atomicAdd(&drawn[kind].many, 1u);
-  tiles[kind * (arrayLength(&tiles) / 13u) + n] = vec2u(tile.x | (tile.y << 16u), atomicLoad(&fires));
+  tiles[kind * (arrayLength(&tiles) / 14u) + n] = vec2u(tile.x | (tile.y << 16u), atomicLoad(&fires));
 }

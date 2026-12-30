@@ -86,6 +86,9 @@ draw baked pass/window pass/baked world
 draw ringed pass/window pass/ring world
 draw pages pass/pages_corners pass/pages world
 draw mark pass/mark - tile
+# The paint of the walls of rock, kept from frame to frame.
+draw wallsKept pass/walls_kept_corners pass/walls_kept
+draw walls pass/walls_corners pass/walls world walls=walls_laid fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
 draw colour pass/window pass/colour world tile
 # The trees by their corners, near and in the middle distance: draw/src/trees.rs.
 draw trees_early pass/trees_corners pass/trees_early world
@@ -109,6 +112,10 @@ draw sownShade pass/sownShade_corners pass/plantshade
 draw stones pass/stones_corners pass/stones world
 draw stoneFar pass/stoneFar_corners pass/specks world
 draw stoneShade pass/stoneShade_corners pass/rockshade
+# The caves near, by their walls: draw/src/caves.rs.
+draw cave pass/cave_corners pass/cave world
+draw caveLid pass/caveLid_corners -
+draw caveHole pass/caveHole_corners -
 draw stonePainter pass/painter_corners pass/stonePainter
 # The gate by its model's corners, then the lines engraved in it: draw/src/gate.rs.
 draw gate_early pass/gate_corners pass/gate_early world

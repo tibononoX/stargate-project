@@ -31,6 +31,14 @@ impl Berth {
     fn of(pilot: Piloting, boarding: Option<Boarding>) -> Berth {
         Berth { pilot, boarding, power: Default::default(), head: false }
     }
+    /// One with all of it given.
+    pub(crate) fn kept(pilot: Piloting, boarding: Option<Boarding>, power: sim::aboard::power::Power, head: bool) -> Berth {
+        Berth { pilot, boarding, power, head }
+    }
+    /// All of it told to `of`, to be kept.
+    pub(crate) fn keeps<T>(&self, of: impl Fn(&Piloting, Option<&Boarding>, sim::aboard::power::Power, bool) -> T) -> T {
+        of(&self.pilot, self.boarding.as_ref(), self.power, self.head)
+    }
     pub fn craft(&self) -> Craft {
         self.pilot.flying.ship.craft
     }
@@ -52,6 +60,12 @@ impl Berths {
     pub(crate) fn anew(&mut self) {
         self.all.clear();
         self.on = None;
+    }
+}
+impl Berths {
+    /// These stand by on that world, and no other.
+    pub(crate) fn only(&mut self, all: Vec<Berth>, on: Which) {
+        (self.all, self.on) = (all, Some(on));
     }
 }
 impl From<&Pool> for Berths {
@@ -277,6 +291,10 @@ impl Flown {
             self.berths.all.push(Berth { pilot, boarding, power, head });
         }
         true
+    }
+    /// That one at hand, none being so.
+    pub(crate) fn has_at_hand(&mut self, b: Berth) {
+        (self.ship, self.boarding, self.power, self.torch.head) = (Some(b.pilot), b.boarding, b.power, b.head);
     }
     /// What of it he meets, his eye where it is.
     pub(crate) fn feet_by(&self) -> [f64; 3] {

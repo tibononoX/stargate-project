@@ -48,6 +48,9 @@ const LEG_: vec3f = vec3f(1.4315, 2.5161, 2.1351);
 const LEG_THICK_: array<vec2f, 5> = array<vec2f, 5>(vec2f(2.571, 0.046), vec2f(2.706, 0.11), vec2f(3.0, 0.135), vec2f(3.06, 0.183), vec2f(3.3, 0.236));
 // The DHD's foot, as wide as a stone so many m from its middle to its side.
 const FEET_WIDE_: f32 = 0.25;
+// Its middle; how far from it its foot's outline goes, m.
+const FEET_AT_: vec2f = vec2f(-4.1, 4.6);
+const FEET_ROUND_: f32 = 0.4901;
 
 // How far from the gate's nearer leg a place is, m, by that leg's own outline at the ground, 0 within it; how thick half of the leg is there, m.
 fn offLegs_(p: vec2f) -> vec2f {
@@ -88,12 +91,21 @@ fn bulgeAt(p: vec2f) -> f32 {
   if (offGate_(p)) {
     return 0.0;
   }
-  let ragged: f32 = 1.0 + world_.bulgeLook_.x * (bulgeSmooth(p, world_.bulgeLook_.y) - 0.5);
-  let lean: f32 = 1.0 + world_.bulgeLook_.w * clamp(p.y / 0.1, -1.0, 1.0);
   let leg: vec2f = offLegs_(p);
   let whole: f32 = leg.y / LEG_THICK_[4].y;
-  let legs: f32 = world_.bulge_.x * lean * mix(1.0 / world_.bulgeLook_.z, 1.0, whole) * bulgeBump(leg.x, 1.5 * world_.bulge_.y * mix(0.4, 1.0, whole));
-  let feet: f32 = world_.bulge_.z * bulgeBump(offFeet(p), 1.5 * world_.bulge_.w);
+  let wide: f32 = 1.5 * world_.bulge_.y * mix(0.4, 1.0, whole);
+  // (Past the reach of both, most of the ground between them, nothing more is asked: it is asked some twenty times a pixel.)
+  let byFeet: bool = length(p - FEET_AT_) < FEET_ROUND_ + 4.5 * world_.bulge_.w;
+  if (leg.x > 3.0 * wide && !byFeet) {
+    return 0.0;
+  }
+  let ragged: f32 = 1.0 + world_.bulgeLook_.x * (bulgeSmooth(p, world_.bulgeLook_.y) - 0.5);
+  let lean: f32 = 1.0 + world_.bulgeLook_.w * clamp(p.y / 0.1, -1.0, 1.0);
+  let legs: f32 = world_.bulge_.x * lean * mix(1.0 / world_.bulgeLook_.z, 1.0, whole) * bulgeBump(leg.x, wide);
+  var feet: f32 = 0.0;
+  if (byFeet) {
+    feet = world_.bulge_.z * bulgeBump(offFeet(p), 1.5 * world_.bulge_.w);
+  }
   return 0.6 * max(legs, feet) * ragged;
 }
 

@@ -114,9 +114,9 @@ pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey,
     let cell_rad = km / ground.radius_km;
     let from = lists.texels.len();
     let close = |v: &&Volcano| angle(v.at, middle) < reach + v.wide.max(1.2 * cell_rad);
-    plan.volcanoes.iter().filter(close).for_each(|v| lists.volcano(v));
+    planes.bowls.volcanoes.iter().filter(close).for_each(|v| lists.volcano(v));
     planes.small(plan, middle, reach, if next { cell_km(key.level + 1, ground.radius_km) } else { km }, |v| lists.volcano(v));
-    plan.craters.iter().filter(close).for_each(|v| lists.volcano(v));
+    planes.bowls.craters.iter().filter(close).for_each(|v| lists.volcano(v));
     t.volcanoes = lists.told(from, 3);
     let near = Reach { cut: &cut, middle, reach };
     let from = lists.texels.len();

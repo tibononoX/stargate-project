@@ -4,6 +4,7 @@ pub mod air;
 pub mod atmosphere;
 pub mod aurora;
 pub mod planet_air;
+pub mod rim;
 pub mod sky_light;
 pub mod star_light;
 

@@ -93,7 +93,7 @@ fn main_() {
     // (Nor right under an eye so high, the cards come in there in their place: desk's meadowed.rs OVER.)
     fade *= 1.0 - smoothstep(45.0, 70.0, fr.u_eyeAt.y - y);
   }
-  shown = shownOnGround(shown, q_, y, n);
+  shown = select(shownOnGround(shown, q_, y, n), 0.0, overMouth_(p, select(0.1, 0.4 * wider, tf.u_far > 0.5)));
   let own: vec3f = toneOnGround(tone_, q_, vec3f(p.x, y, p.y), n, vec3f(wider, chance, turf.w));
   // (The gust crossing it: where its front is, in its own phase.)
   let gust: f32 = dot(p + fr.u_unrolled, fr.u_wind.xy) * 0.045 + 0.35 * lookAt_(22, LOOK22_, q_, 36);
@@ -102,6 +102,26 @@ fn main_() {
   t_form = vec4f(lowIn_((0.09 + 0.25 * turf.z) * k0.x / 0.32, low_) * shown, turn, chance, gust);
   t_tone = vec4f(own, shown);
   t_lie = vec4f(n.xz, fade, f32(max(kind, 0) + select(0, 64, order > 0.25) + select(0, 128, tf.u_far < 0.5 && nearPress_(vec3f(p.x, y, p.y)))));
+}
+
+// Whether a place, or one so near it, is over a cave's mouth, where the land is open.
+fn overMouth_(p: vec2f, near: f32) -> bool {
+  for (var k: i32 = 0; k < 8; k++) {
+    let g = &trodden.gaps[k];
+    if ((*g).at.w <= 0.0) { continue; }
+    let rel: vec2f = p - (*g).at.xy;
+    let along: f32 = (dot(rel, (*g).way.zw) - (*g).at.z) / (*g).at.w;
+    if (along < 0.0 || along > 31.0) { continue; }
+    let i: i32 = min(i32(along), 30);
+    let sides: vec2f = mix(gapSides_(k, i), gapSides_(k, i + 1), along - f32(i));
+    let x: f32 = dot(rel, (*g).way.xy);
+    if (x > sides.x - near && x < sides.y + near) { return true; }
+  }
+  return false;
+}
+fn gapSides_(k: i32, i: i32) -> vec2f {
+  let two: vec4f = trodden.gaps[k].sides[i / 2];
+  return select(two.xy, two.zw, i % 2 == 1);
 }
 
 // How tall a tuft is, `low` of the way into a field of flowers: no taller there than 12 cm, whatever grass it is, or they were lost in it.

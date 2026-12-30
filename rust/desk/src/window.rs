@@ -35,7 +35,7 @@ const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl t
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
 U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
-F2: the glow round what is bright, or none; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
+F2: no glow round what is bright, the range of light not squeezed, or both as they are; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
 F5: the jumper's HUD hidden, or not; F11; Escape.";
 /// The developer's panel (F3) and its keys: a development build's, and a page's, which the site gives to its admins alone.
 const DEV: bool = cfg!(any(feature = "watch", target_arch = "wasm32"));
@@ -244,7 +244,7 @@ impl Running {
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
         scene.smoothing().edges = o.told.edges.unwrap_or_default();
-        scene.glow_as(o.told.glow.unwrap_or(1.0));
+        scene.much_told(o.told.glow, o.told.squeeze);
         o.reports.card(&screen.card);
         o.reports.watch(&mut scene);
         screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
@@ -322,7 +322,7 @@ impl Running {
         self.scene = Some(match &mut self.flown {
             Some(f) => {
                 let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?;
-                next.glow_as(scene.glows());
+                next.much_as(scene.much());
                 next
             }
             None => scene.again(&card.device, &card.queue, &o.pool, format)?,
@@ -386,7 +386,6 @@ impl Running {
         asked
     }
 
-
     fn draw(&mut self, o: &Opened) -> Result<crate::screened::Wishes, String> {
         use wgpu::CurrentSurfaceTexture as T;
         let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(Default::default()) };
@@ -430,16 +429,19 @@ impl Running {
             scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
             true
         };
-        if there {
+        let size = [s.config.width, s.config.height];
+        let screens = self.profiler.span(Lane::Frame, &"the screens");
+        let asked = self.screened.told(size, self.flown.as_ref(), self.grounds.afar.told());
+        drop(screens);
+        // (Nothing of the world under a map that hides it all: its beat goes on, so that it is there on the way back.)
+        if self.screened.fills(size) {
+            s.times.iter_mut().for_each(Times::rests);
+        } else if there {
             let _drawn = self.profiler.span(Lane::Frame, &"the scene told the card");
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());
         }
         let cubes: Vec<_> = scene.globe().map(|g| (0, self.grounds.afar.home_or(self.flown.as_ref(), g))).into_iter().chain(self.grounds.afar.cubes()).collect();
-        let grounds = (self.grounds.afar.told(), cubes.as_slice());
-        let asked = {
-            let _screens = self.profiler.span(Lane::Frame, &"the screens");
-            self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), grounds)
-        };
+        self.screened.laid(&s.card, &mut encoder, &into, size, s.config.format, &cubes);
         let orders = {
             let _closed = self.profiler.span(Lane::Frame, &"the card's orders written");
             encoder.finish()
@@ -448,9 +450,7 @@ impl Running {
             let _sent = self.profiler.span(Lane::Frame, &"sent to the card");
             s.card.queue.submit([orders]);
         }
-        if let Some(f) = &mut self.flown {
-            f.sent(scene);
-        }
+        self.flown.iter_mut().for_each(|f| f.sent(scene));
         if let Some(t) = &mut s.times {
             t.sent();
         }
@@ -557,9 +557,9 @@ impl Running {
             KeyCode::F12 => self.marks = self.screened.ui.dev.1,
             KeyCode::F2 if self.screened.ui.dev.1 => {
                 if let Some(scene) = &mut self.scene {
-                    let much = if scene.glows() > 0.0 { 0.0 } else { 1.0 };
-                    scene.glow_as(much);
-                    telling::says(&format!("the glow round what is bright: {much}"));
+                    let much = scene.much().turned();
+                    scene.much_as(much);
+                    telling::says(&format!("the glow round what is bright: {}; the range of light squeezed: {}", much.glow, much.squeeze));
                 }
             }
             KeyCode::F4 => {

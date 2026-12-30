@@ -48,7 +48,7 @@ every other place that uses it names it, with what is changed.
 
 ## The style
 
-Flat, crisp, painterly, near The Witness's. So for each plant: **one outline one can draw in ten strokes, two or three masses of colour, one habit
+The game's as it looks now ([LOOK_RULES](../LOOK_RULES.md)). So for each plant: **one outline that tells it at a glance, its few masses of colour, one habit
 that is its own** (the birch's threads, the gum's bare arms). Not every vein: where an entry names a small thing (a thorn, a pod), it is for within 5
 m, and the last to be made. Crowns are lit as one mass, warm in the sun, cool in the shade, darker inside. No two plants of a kind the same; nothing
 even, nothing in rows, no flat foot, no ball on a stick.

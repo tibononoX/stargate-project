@@ -15,8 +15,8 @@ mod steep;
 mod walk;
 
 use base::jobs::Pool;
-use walk::{Lies, MAY, On, Step, Walker, apart, beside, picked, stretches};
-use world::map::ways::{V3, dot, face_way, unit, way_face};
+use walk::{Lies, MAY, On, Step, Walker, apart, beside, moved, picked, stretches};
+use world::map::ways::{V3, cross, dot, face_way, unit, way_face};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
 use world::tiles::{CELLS, Cutter, Lists, SIDE, TILE, TileKey, finest, level_size};
 use world::worlds::Which;
@@ -147,6 +147,49 @@ fn no_river_climbs_where_one_did() {
     }
 }
 
+/// By how many of a world's great craters its rivers are walked; the most one may climb there, m, and by how much one stretch in twenty may (`ONE_IN`): by 227 of them on six worlds 26 of 996
+/// climbed by over half a metre, two by over 5, the worst 27; 79 of 884 and 965 m before (2026-12-29).
+const CRATERS: usize = 12;
+const CLIMBS: f64 = 30.0;
+const SOME: f64 = 5.0;
+/// None climbs by a great crater (rust-plan/24, RW7): their beds were told by a land without them, level over a bowl 900 m deep. Those its map's rivers run through are only as deep as they leave
+/// them (`world::tiles::bowls`); those by no river, as deep as they were made.
+#[test]
+fn no_river_climbs_by_a_great_crater() {
+    let pool = Pool::for_this_computer();
+    for seed in [3000, 114] {
+        let p = frame::world(Which::gate(seed), &pool).0;
+        let (m, bowls) = (&p.mapped, &p.mapped.planes.bowls);
+        let by_river = |at: V3| m.plan.valleys.runs(world::map::ways::cell_of(at, m.map.size));
+        let all: Vec<_> = m.plan.craters.iter().zip(&bowls.craters).filter(|(v, _)| by_river(v.at)).collect();
+        let left: Vec<f64> = m.plan.craters.iter().zip(&bowls.craters).map(|(made, now)| now.deep / made.deep.max(1e-9)).collect();
+        let many = |f: fn(f64) -> bool| left.iter().filter(|v| f(**v)).count();
+        println!("world {seed}: {} great craters, {} as deep as made, {} over half, {} under a tenth", left.len(), many(|v| v >= 1.0), many(|v| v > 0.5), many(|v| v < 0.1));
+        assert!(many(|v| v >= 1.0) > 0 && left.iter().all(|v| (0.0..=1.0).contains(v)), "world {seed}: {left:.2?}");
+        // (Where each cuts its rim and its floor: its middle, and round it at six tenths of its half width.)
+        let ways: Vec<V3> = all.iter().step_by((all.len() / CRATERS).max(1)).flat_map(|(v, _)| {
+            let e = unit(cross([0.0, 1.0, 0.0], v.at));
+            let n = cross(v.at, e);
+            let round = move |k: i32| {
+                let (y, x) = (f64::from(k) * std::f64::consts::TAU / 6.0).sin_cos();
+                unit(std::array::from_fn(|i| v.at[i] + 0.6 * v.crater * (x * e[i] + y * n[i])))
+            };
+            std::iter::once(v.at).chain((0..6).map(round))
+        }).collect();
+        let walked: Vec<walk::Stretch> = std::thread::scope(|s| {
+            let each: Vec<_> = ways.chunks(ways.len().div_ceil(THREADS)).map(|some| s.spawn(|| some.iter().flat_map(|way| from_one(&p, *way)).collect::<Vec<_>>())).collect();
+            each.into_iter().flat_map(|t| t.join().unwrap()).collect()
+        });
+        let (climb, worst) = (walked.iter().filter(|s| s.back > SOME).count(), walked.iter().map(|s| s.back).fold(0.0, f64::max));
+        for s in walked.iter().filter(|s| s.back > MAY) {
+            let [from, to] = s.between.map(|w| lat_lon_on_planet(seed, w).map(f64::to_degrees));
+            println!("  {:.1} m from {from:.5?} to {to:.5?}, half as wide {:.0} m, {:.0} m high", s.back, s.half, s.high);
+        }
+        println!("world {seed}: {} stretches by them, {climb} climb by over {SOME} m, by {worst:.1} m at the most", walked.len());
+        assert!(walked.len() > 20 && climb * ONE_IN <= walked.len().max(ONE_IN) && worst < CLIMBS, "world {seed}: {climb} of {}, by {worst:.1} m", walked.len());
+    }
+}
+
 /// No river runs through a volcano: its bed was told by the land without them, and by 40 of world 7's five cells in six beside a river stood over 1,500 m over it, walls kilometres high
 /// (ticket 214, 2026-12-29).
 #[test]
@@ -240,6 +283,73 @@ fn off_piece(d: V3, (a, b, _): &Piece) -> f64 {
     let (ab, ad): (V3, V3) = (std::array::from_fn(|k| b[k] - a[k]), std::array::from_fn(|k| d[k] - a[k]));
     let t = (dot(ad, ab) / dot(ab, ab).max(1e-30)).clamp(0.0, 1.0);
     std::array::from_fn::<f64, 3, _>(|k| ad[k] - t * ab[k]).iter().map(|v| v * v).sum::<f64>().sqrt()
+}
+
+/// An old bend (`world/rules/oldBends.wgsl`) lies level, with its river beside it, open to it and on low ground: no ring of water, no steeper step in the land by it than the same land has without it. At five that a count from above found.
+#[test]
+fn an_old_bend_lies_level_with_its_river() {
+    const HALF: i32 = 80;
+    const STEP: f64 = 6.0;
+    let side = 2 * HALF + 1;
+    let mut wrong = Vec::new();
+    for (seed, [lat, lon]) in [(3000, [-6.83, -124.9383]), (1, [-2.8607, -51.3898]), (1, [-50.7338, -52.4777]), (14, [-55.6278, 92.7667]), (7, [-10.0676, 81.3221])] {
+        let p = frame::world(Which::gate(seed), &Pool::for_this_computer()).0;
+        let mut w = Walker::of(&p);
+        let c = way_on_planet(seed, lat, lon);
+        let u = unit(cross([0.0, 1.0, 0.0], c));
+        // (Each point's top, and whether it is dry, the river's or a pool's.)
+        let all: Vec<(f64, u8)> = (0..side * side)
+            .map(|k| {
+                let way = moved(c, u, [f64::from(k % side - HALF) * STEP, f64::from(k / side - HALF) * STEP], w.radius);
+                let top = w.top(way);
+                let wet = w.ground.bottoms(&p, &[p.globe.from_map(way)], 0.0)[0].deep > 0.0;
+                let river = w.runs(way).is_some_and(|r| r.off.abs() < 1.6 * r.half + 12.0);
+                (top, if !wet { 0 } else if river { 1 } else { 2 })
+            })
+            .collect();
+        let at = |i: i32, j: i32| ((0..side).contains(&i) && (0..side).contains(&j)).then(|| (j * side + i) as usize);
+        let of = |kind: u8| (0..all.len()).filter(|k| all[*k].1 == kind).collect::<Vec<_>>();
+        let (river, pool) = (of(1), of(2));
+        assert!(pool.len() > 25 && !river.is_empty(), "world {seed} at {lat}, {lon}: {} points of a pool, {} of its river", pool.len(), river.len());
+        let level = pool.iter().map(|k| all[*k].0);
+        let (low, high) = (level.clone().fold(f64::INFINITY, f64::min), level.fold(f64::NEG_INFINITY, f64::max));
+        let place = |k: usize| (k as i32 % side, k as i32 / side);
+        let far = |a: usize, b: usize| (place(a).0 - place(b).0).pow(2) + (place(a).1 - place(b).1).pow(2);
+        let near = river.iter().copied().min_by_key(|r| far(*r, pool[pool.len() / 2])).unwrap();
+        // The dry land one comes to from the edge of it all, over no pool: all of it but in a ring.
+        let mut met = vec![false; all.len()];
+        let mut next: Vec<usize> = (0..all.len()).filter(|k| [0, side - 1].contains(&place(*k).0) || [0, side - 1].contains(&place(*k).1)).collect();
+        while let Some(k) = next.pop() {
+            if all[k].1 == 2 || std::mem::replace(&mut met[k], true) {
+                continue;
+            }
+            let (i, j) = place(k);
+            next.extend([(1, 0), (-1, 0), (0, 1), (0, -1)].iter().filter_map(|(x, y)| at(i + x, j + y)));
+        }
+        let shut = (0..all.len()).filter(|k| all[*k].1 != 2 && !met[*k]).count();
+        let mut none = frame::world(Which::gate(seed), &Pool::for_this_computer()).0;
+        none.numbers.meres_ = 0.0;
+        let mut n = Walker::of(&none);
+        let bare: Vec<f64> = (0..side * side).map(|k| n.top(moved(c, u, [f64::from(k % side - HALF) * STEP, f64::from(k / side - HALF) * STEP], n.radius))).collect();
+        let [mut step, mut own] = [0.0f64; 2];
+        for k in &pool {
+            let (i, j) = place(*k);
+            for n in 0..12 {
+                for (x, y) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    if let (Some(a), Some(b)) = (at(i + n * x, j + n * y), at(i + (n + 1) * x, j + (n + 1) * y)) {
+                        step = step.max((all[a].0 - all[b].0).abs());
+                        own = own.max((bare[a] - bare[b]).abs());
+                    }
+                }
+            }
+        }
+        let off = low - all[near].0;
+        println!("world {seed} at {lat}, {lon}: {} points, level to {:.2} m, {off:.2} m over its river, {shut} shut in, the steepest step by it {step:.1} m in {STEP} m, {own:.1} without it", pool.len(), high - low);
+        if high - low > 0.3 || off.abs() > 1.0 || shut > 9 || step > f64::max(2.0, own + 0.3) {
+            wrong.push((seed, lat, lon));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
 
 /// Of the streams of its mountains hardly one stands on a wall, the land by it well under its water: one on the side of a deeper river's valley holds its hillside (RW5; the owner, 2026-12-27:

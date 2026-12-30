@@ -206,6 +206,8 @@ impl crate::flown::Flown {
     /// Its clouds this frame, `s` seconds on.
     pub(crate) fn clouds_beat(&mut self, with: (&Card, &Pool), scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<(), String> {
         self.clouded.readied(with, scene, self.over.place())?;
+        // (Nobody sees them come: all there at once.)
+        let s = if self.unwatched() { s + COMES } else { s };
         self.clouded.told(Some(with.1), &with.0.queue, encoder, scene, (&self.over, &self.at, self.moment.frame.u_airs.x), s);
         self.clouded.step = s;
         self.over.light.sky.weather = self.clouded.before(with.1, &self.over, &self.at, s);
