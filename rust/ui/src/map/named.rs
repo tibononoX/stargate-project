@@ -35,6 +35,11 @@ impl Named {
         self.at.iter().find(|(_, r)| r.expand(ROOM).contains(q)).map(|(i, _)| *i)
     }
 }
+/// Where the screen's own words stand over a map as big as `screen`: its tools with the line under them, at its left; at its right the world's name, its hour, where one is.
+pub(super) fn written(screen: Rect) -> [Rect; 2] {
+    let right = vec2((24.0 * UNIT).min(0.4 * screen.width()), 9.5 * UNIT);
+    [Rect::from_min_size(screen.min, vec2(0.5 * screen.width(), 10.5 * UNIT)), Rect::from_min_size(pos2(screen.right() - right.x, screen.top()), right)]
+}
 /// Where a name so big stands by a ball, on a side of it.
 fn beside((at, px): (Pos2, f32), size: Vec2, side: Side) -> Rect {
     let min = match side {
@@ -78,7 +83,7 @@ impl Sys {
             }
         }
         // (Not under the tools, nor the panels as they last were.)
-        let mut taken: Vec<Rect> = vec![Rect::from_min_size(seen.r.min, vec2(seen.r.width() * 0.55, 7.5 * UNIT))];
+        let mut taken: Vec<Rect> = written(seen.r).to_vec();
         taken.extend(&self.held);
         let balls: Vec<(Pos2, f32)> = shown.iter().flatten().map(|(at, _, px)| (*at, *px)).collect();
         let mut named = core::mem::take(&mut self.named);

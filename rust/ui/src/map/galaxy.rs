@@ -431,7 +431,7 @@ impl Gal {
         };
         let mut order: Vec<usize> = (0..self.points.len()).collect();
         order.sort_by_key(|i| rank(&self.points[*i]));
-        let mut taken: Vec<Rect> = vec![Rect::from_min_size(seen.r.min, vec2(seen.r.width() * 0.45, 7.5 * UNIT))];
+        let mut taken: Vec<Rect> = super::named::written(seen.r).to_vec();
         // (Nor under the panels, as they last were.)
         taken.extend(&self.held);
         for i in order {
