@@ -63,5 +63,5 @@ How:
 3. What covers a windshield before the sun dims it (`clearTo_`, `draw/shaders/clearing.wgsl`).
 4. The general glow (`besideSuns_`, `draw/shaders/pass/glowFrom.wgsl`) leaves a sun out in space too: with no glare told, it laid a square halo of its own round the disc, seen on world 3000 from 400 km.
 
-Seen in the game on 2026-12-30, on the way in: yellow, red dwarf, hot blue, blue supergiant, giant, white dwarf, Wolf-Rayet (from its world alone), pulsar, magnetar. Not looked at close by: orange, white, brown dwarf,
-neutron star, black hole. What it costs a frame is still to be timed. A small halo thins out no fault of what is beside a sun: `desk:ball` failed by it, for the rim of a planet's ball, wrong before (rust-plan/15, part 12).
+Seen in the game on 2026-12-30, on the way in: yellow, orange, white, red dwarf, hot blue, blue supergiant, giant, white dwarf, pulsar, magnetar, black hole; the Wolf-Rayet from its world alone; the sun through a mossy
+windshield with the new scratches, 400 km up. Not looked at: a brown dwarf, a neutron star, a mossy windshield close to a star. What it costs a frame is still to be timed. A small halo thins out no fault of what is beside a sun: `desk:ball` failed by it, for the rim of a planet's ball, wrong before (rust-plan/15, part 12).
