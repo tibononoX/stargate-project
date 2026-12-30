@@ -11,15 +11,7 @@ fn sunHalo_(k: i32, d: vec3f, px: f32) -> vec3f {
   let reach = told_.y;
   let tone = suns_.sun[k].halo[1];
   let outer = suns_.sun[k].halo[2];
-  // Its poles as they are seen: over one, it is round.
-  let north = suns_.sun[k].north.xyz;
-  let leans = north - way * dot(north, way);
-  let aside = length(leans);
-  let across = normalize(d - way * dot(d, way) + vec3f(1e-9, 0.0, 0.0));
-  let high = dot(across, leans / max(aside, 1e-6));
-  let much = 1.0 + abs(outer.w) * aside;
-  let part = select(high * high, 1.0 - high * high, outer.w > 0.0);
-  let out_ = max(off * sqrt(1.0 + (much * much - 1.0) * part) - told_.w, 0.0);
+  let out_ = max(off - told_.w, 0.0);
   var g = told_.x * (0.62 / (1.0 + pow(out_ / reach, told_.z)) + 0.75 / (1.0 + pow(out_ / (0.3 * reach), 2.6)));
   // (Round its disc, not over it: its face is seen.)
   var rs = degrees(fr.u_seen.x);

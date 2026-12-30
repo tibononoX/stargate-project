@@ -34,8 +34,6 @@ pub(super) struct Halo {
     tone: V3,
     outer: V3,
     white: f64,
-    /// How much sooner it is gone across its poles (over 0) or along them (under), 0 as soon: none of it left round a wide disc.
-    pressed: f64,
     /// How much is left from close.
     left: f64,
 }
@@ -44,7 +42,7 @@ fn deep(tone: V3) -> V3 {
     tone.map(|c| pow(c, 1.6))
 }
 impl Halo {
-    const NONE: Halo = Halo { strong: 0.0, reach: 1.0, steep: 2.3, from: 0.0, tone: [1.0; 3], outer: [1.0; 3], white: 0.45, pressed: 0.0, left: EDGE_LEFT };
+    const NONE: Halo = Halo { strong: 0.0, reach: 1.0, steep: 2.3, from: 0.0, tone: [1.0; 3], outer: [1.0; 3], white: 0.45, left: EDGE_LEFT };
 
     fn soft([strong, reach, steep]: V3, tone: V3) -> Halo {
         Halo { strong, reach, steep, tone: deep(tone), outer: deep(tone), ..Halo::NONE }
@@ -57,12 +55,12 @@ impl Halo {
             StellarKind::WolfRayet => Halo { from: 0.05, outer: [0.65, 0.12, 0.6], ..Halo::soft([0.96, 0.92, 2.3], [0.62, 0.66, 1.0]) },
             StellarKind::WhiteDwarf => Halo { from: 0.05, outer: [0.35, 0.5, 1.0], ..Halo::soft([0.75, 0.3, 2.0], [0.88, 0.94, 1.0]) },
             StellarKind::BrownDwarf => Halo { outer: [0.35, 0.02, 0.2], white: 0.07, ..Halo::soft([0.43, 0.76, 1.7], [0.85, 0.2, 0.13]) },
-            // ("more like pulsars": smaller, paler, rounder.)
-            StellarKind::NeutronStar => dead(0.08, Halo { outer: [0.25, 0.4, 1.0], pressed: 0.9, ..Halo::soft([1.1, 0.5, 2.1], [0.78, 0.88, 1.0]) }),
+            // ("more like pulsars": smaller and paler. Round, as all are: "I don't like elliptical glare".)
+            StellarKind::NeutronStar => dead(0.08, Halo { outer: [0.25, 0.4, 1.0], ..Halo::soft([1.1, 0.5, 2.1], [0.78, 0.88, 1.0]) }),
             // ("keep the halo but remove the two rays".)
-            StellarKind::Pulsar => dead(0.12, Halo { outer: [0.25, 0.3, 1.0], pressed: 2.2, ..Halo::soft([1.393, 0.712, 2.3], [0.62, 0.76, 1.0]) }),
+            StellarKind::Pulsar => dead(0.12, Halo { outer: [0.25, 0.3, 1.0], ..Halo::soft([1.393, 0.712, 2.3], [0.62, 0.76, 1.0]) }),
             StellarKind::Magnetar => dead(0.1, Halo { outer: [0.5, 0.14, 0.75], ..Halo::soft([1.15, 0.5, 2.2], [0.76, 0.55, 1.0]) }),
-            StellarKind::BlackHole => Halo { white: 0.0, pressed: -0.8, left: DEAD_LEFT, ..Halo::soft([0.45, 1.2, 2.1], [1.0, 0.68, 0.38]) },
+            StellarKind::BlackHole => Halo { white: 0.0, left: DEAD_LEFT, ..Halo::soft([0.45, 1.2, 2.1], [1.0, 0.68, 0.38]) },
         }
     }
     /// One on the main sequence, between two of those chosen by its warmth.
@@ -94,16 +92,17 @@ impl Halo {
         let back = 1.0 + (self.left - 1.0) * smooth(log(A_DISC), log(FILLS), log(wide.max(1e-12)));
         [grows[0] * back, grows[1]]
     }
-    /// What the card is told of it, `much` of it there (`sunHalo_`, whose lines say what each is).
-    pub fn told(&self, much: f64, light: f64, wide: f64) -> [[f32; 4]; 3] {
+    /// What the card is told of it, `much` of it there (`sunHalo_`, whose lines say what each is). `fire`: its star's colour from close, and how much of it is come to: it is of
+    /// that one too, paler by its disc.
+    pub fn told(&self, much: f64, light: f64, wide: f64, (fire, warm): (V3, f64)) -> [[f32; 4]; 3] {
         let [strong, reach] = self.by_distance(light, wide);
         let strong = self.strong * much * strong;
         if strong < 1e-3 {
             return [[0.0; 4]; 3];
         }
+        let to = |own: V3, power: f64| each(|c| own[c] + (pow(fire[c], power) - own[c]) * warm);
         // (A point's own middle and its disc, the one going into the other as it comes.)
-        let (disc, from) = (wide.to_degrees(), self.from * reach);
-        [four([strong, self.reach * reach, self.steep], disc.hypot(from)), four(self.tone, self.white), four(self.outer, self.pressed / (1.0 + 2.0 * disc))]
+        [four([strong, self.reach * reach, self.steep], wide.to_degrees().hypot(self.from * reach)), four(to(self.tone, 0.6), self.white * (1.0 - warm)), four(to(self.outer, 1.0), 0.0)]
     }
 }
 
