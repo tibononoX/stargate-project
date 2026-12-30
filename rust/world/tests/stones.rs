@@ -18,16 +18,16 @@ use world::worlds::{Facts, Mapped, Placed, Stand, Which};
 /// polished by a wind where there is no air, no rust without oxygen; its block's rows read back as they were made, its sizes by their own law.
 #[test]
 fn a_world_s_stones_are_its_grounds_and_its_block_tells_them() {
-    let mut before: Vec<Stone> = Vec::new();
-    for seed in 1..=16 {
+    let pool = Pool::for_this_computer();
+    let made: Vec<Vec<Stone>> = Crew(Some(&pool)).few(16, |k| {
+        let seed = k as u32 + 1;
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
         let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit(&env, seed), None).0;
         let whose = Whose { seed, env: &env, system: &system, body: &system.planet, saved: &world::numbers::UNSAVED };
         let block = world::numbers::of(&whose, &map);
         let all = stones::of_map(&map, &whose);
-        println!("{seed}: {}", all.iter().map(Stone::name).collect::<Vec<_>>().join(", "));
-        assert!(all == stones::of_map(&map, &whose) && all != before, "{seed}");
+        assert!(all == stones::of_map(&map, &whose), "{seed}");
         assert!(!all.is_empty() && all.len() <= MOST && block.stoneMany_ == all.len() as f32, "{seed}");
         let has = |w: Way| all.iter().any(|k| k.way == w);
         assert!(map.kit.no_water < 0.5 || !(has(Way::River) || has(Way::Shore) || has(Way::Ice) || has(Way::Frost)), "{seed}: water's stones without water");
@@ -41,8 +41,10 @@ fn a_world_s_stones_are_its_grounds_and_its_block_tells_them() {
             assert!(near(sown::size_of(&block, kind, 0), k.sized[0]) && near(sown::size_of(&block, kind, 127), k.sized[1]) && kind < 64, "{seed}: {}", k.name());
             assert!(sown::room_of(&block, kind).is_some(), "{seed}");
         }
-        before = all;
-    }
+        all
+    });
+    made.iter().zip(1..).for_each(|(all, seed)| println!("{seed}: {}", all.iter().map(Stone::name).collect::<Vec<_>>().join(", ")));
+    assert!(made.windows(2).all(|two| two[0] != two[1]), "two worlds alike");
 }
 
 /// How much what lies at these places gathers: how far its number differs from one square to the next, by its mean, in as many squares each way of their
@@ -98,8 +100,10 @@ fn stones_lie_as_many_and_as_big_as_their_laws_have_them() {
         for what in [What::Small, What::Big] {
             let (reach, cap) = if what == What::Small { (50.0, 4000.0) } else { (170.0, 250.0) };
             let hectares = std::f64::consts::PI * reach * reach / 1e4;
-            let mut strewn = Strewn::new(n, what);
-            for (cover, cells) in &by_cover {
+            // (Each cover's places by whichever thread is free, its ground held anew.)
+            let said = Crew(Some(&pool)).few(by_cover.len(), |of| {
+                let (cover, cells) = &by_cover[of];
+                let mut strewn = Strewn::new(n, what);
                 let (mut count, mut most, mut others, mut by) = (Vec::new(), 0f64, 0, vec![0usize; kinds.len()]);
                 let (mut gather, mut rows, mut met) = (Vec::new(), 0f64, 0);
                 let began = std::time::Instant::now();
@@ -134,10 +138,12 @@ fn stones_lie_as_many_and_as_big_as_their_laws_have_them() {
                     gather.push((10.0 * gathered(&at, if what == What::Small { (1.0, 6) } else { (4.0, 5) })).round() / 10.0);
                 }
                 let named: Vec<String> = by.iter().zip(&kinds).filter(|(n, _)| **n > 0).map(|(n, k)| format!("{n} {}", k.name())).collect();
-                println!("  {what:?} {:?}: {count:?} a hectare, {most:.1} m the biggest, {others} others, gathering {gather:?}, {:.0} ms a place; {}", COVERS[*cover], began.elapsed().as_secs_f64() * 500.0, named.join(", "));
+                let said = format!("  {what:?} {:?}: {count:?} a hectare, {most:.1} m the biggest, {others} others, gathering {gather:?}, {:.0} ms a place; {}", COVERS[*cover], began.elapsed().as_secs_f64() * 500.0, named.join(", "));
                 assert!(count.iter().all(|n| *n <= cap * 1.15), "{seed}: past the cap");
                 assert!(rows < 0.05 && 100 * met <= by.iter().sum::<usize>() + 100, "{seed}: {rows:.2} in rows, {met} in one another");
-            }
+                said
+            });
+            said.iter().for_each(|s| println!("{s}"));
         }
     }
 }

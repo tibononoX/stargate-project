@@ -181,6 +181,12 @@ impl Screened {
         flown: Option<&Flown>,
         (kept, cubes): (Vec<ui::Kept>, &[(i32, &wgpu::TextureView)]),
     ) -> ui::Asked {
+        let asked = self.told(size, flown, kept);
+        self.laid(card, encoder, into, size, format, cubes);
+        asked
+    }
+    /// A frame of the screens worked out, for a window of so many pixels: before the world is drawn, which they may hide (`fills`). What they ask.
+    pub fn told(&mut self, size: [u32; 2], flown: Option<&Flown>, kept: Vec<ui::Kept>) -> ui::Asked {
         self.input.size = size;
         self.input.time = self.began.elapsed().as_secs_f64();
         let full = self.ui.shown.is_some() || self.ui.dev.0;
@@ -230,8 +236,22 @@ impl Screened {
         if let Some(f) = flown.filter(|f| full || self.here.book.is_some() || f.placed.marks.to.is_some()) {
             self.here.places = f.places_lent();
         }
-        let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
+        let (_, asked) = self.ui.frame(&mut self.input, &self.here);
         self.here.places.marks = None;
+        if asked.changed {
+            // (Its keys may be others now: the hints said anew.)
+            self.hinted = None;
+            self.write();
+        }
+        asked
+    }
+    /// Whether the star map hides the whole window in the frame worked out: nothing of the world is seen, so nothing of it is drawn.
+    pub fn fills(&self, size: [u32; 2]) -> bool {
+        self.ui.shapes().map.as_ref().is_some_and(|m| m.fills(size))
+    }
+    /// The frame worked out (`told`) laid over what `into` holds.
+    pub fn laid(&mut self, card: &Card, encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureView, size: [u32; 2], format: wgpu::TextureFormat, cubes: &[(i32, &wgpu::TextureView)]) {
+        let shapes = self.ui.shapes();
         self.mapper = self.mapper.take().or_else(|| self.mapping.take());
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));
@@ -241,12 +261,6 @@ impl Screened {
             let painter = self.painter.get_or_insert_with(|| draw::screens::Screens::new(&card.device, format));
             painter.draw(&card.device, &card.queue, encoder, into, size, shapes);
         }
-        if asked.changed {
-            // (Its keys may be others now: the hints said anew.)
-            self.hinted = None;
-            self.write();
-        }
-        asked
     }
 
     /// The keys' hints drawn by who lends the view, none over the game: what they say then (`keys`).
