@@ -10,6 +10,7 @@ use std::time::Duration;
 use serde_json::Value;
 
 use super::turns::{Done, Mode, Ticket, ticket};
+use super::yes;
 
 /// As scripts/laptop.mjs has them.
 const TOLD: &str = "laptop.json";
@@ -188,4 +189,15 @@ pub fn names(dir: &Path, all: &BTreeMap<String, String>) -> std::io::Result<()> 
 /// interface itself, kinda like a pause button"): what runs there goes on to its end.
 pub fn switch(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
     super::turns::put_there(dir, OFF, !on, now)
+}
+/// What a job takes of the laptop's memory: beside any other; beside one that does not draw; all of it (`draws`, `big` of scripts/laptop.mjs).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Takes {
+    Little,
+    Card,
+    All,
+}
+/// The same of a ticket; none, it cannot go there.
+pub(super) fn takes(v: &Value) -> Option<Takes> {
+    [("big", Takes::All), ("draws", Takes::Card), ("far", Takes::Little)].into_iter().find(|(key, _)| yes(v, key)).map(|t| t.1)
 }

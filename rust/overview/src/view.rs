@@ -538,7 +538,7 @@ fn in_line(r: &Read, now: i64) -> Vec<Row> {
         // (The one that goes next has nobody to pass; a timing in Slower starts for nobody.)
         put: ((k > 0 || t.put.is_some()) && !t.play && (!t.timing || r.turns.mode.timings())).then(|| (t.id.clone(), t.put.is_some())),
         id: if t.play || (t.timing && !r.turns.mode.timings()) { String::new() } else { t.id.clone() },
-        laptop: t.far.then_some(if t.big { laptop::LONE } else { laptop::MAY }),
+        laptop: t.far.map(laptop::may),
         needs: r.turns.next.iter().filter(|o| turns::uses(t, o)).map(|o| o.id.clone()).collect(),
         starts: start.filter(|_| r.turns.paused.is_none()),
         long: usual(&r.turns.done, t),

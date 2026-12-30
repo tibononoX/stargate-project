@@ -279,7 +279,7 @@ impl Small {
         let mut v = View { small: true, ..view(&read, seen.clock, now) };
         if let Some(f) = &mut v.far {
             // (Its jobs are its own turns here.)
-            (f.big, f.silent) = (seen.turns.1.running.iter().any(|t| t.big), crate::read::laptop::silent(&place.turns, now));
+            (f.big, f.silent) = (seen.turns.1.running.iter().any(|t| t.far == Some(crate::read::laptop::Takes::All)), crate::read::laptop::silent(&place.turns, now));
         }
         v
     }

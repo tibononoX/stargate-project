@@ -7,7 +7,7 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::guess::{over, usual};
-use super::laptop::{Asking, Laptop, Link};
+use super::laptop::{Asking, Laptop, Link, Takes, takes};
 use super::steps::{Step, steps};
 use super::{guess::{late, short}, lines, mark, text, texts, whole, yes};
 
@@ -122,10 +122,8 @@ pub struct Ticket {
     pub play: bool,
     /// On the laptop: no place here is taken by it, nothing of what it took tells of this computer.
     pub away: bool,
-    /// It may go there, once there is a place.
-    pub far: bool,
-    /// It takes so much memory that nothing goes beside it there (`big` of scripts/laptop.mjs).
-    pub big: bool,
+    /// It may go there, once there is a place, by what it takes.
+    pub far: Option<Takes>,
 }
 impl Turns {
     /// All that runs, the laptop's too.
@@ -308,8 +306,7 @@ pub(super) fn ticket(v: &Value) -> Ticket {
         kept: v.get("kept").is_some(),
         play: yes(v, "play"),
         away: yes(v, "away"),
-        far: yes(v, "far"),
-        big: yes(v, "big"),
+        far: takes(v),
     }
 }
 
