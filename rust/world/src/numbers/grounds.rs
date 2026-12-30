@@ -111,11 +111,21 @@ pub fn grounds_of(map: &GlobeMap, on: &[Option<Q>], world: &Whose) -> Laid {
             ways.push((w, iced, Some(Place { wets: if air < WINDLESS { 0.0 } else { p.wets.max(0.05) }, ..p })));
         }
     }
+    // (What is left standing of a wall of rock (docs/rust-plan/27-caves.md, C10): sandstone's where little grows; limestone's anywhere, for water ate it.)
+    let rock = rock_of(env, world.seed);
+    let walls = match rock {
+        Rock::Sandstone => of(&[BARE, DRY]),
+        Rock::Limestone => of(&[BARE, DRY, SOIL, HOT]),
+        _ => 0,
+    };
+    if let Some(p) = place(walls).filter(|_| air >= WINDLESS) {
+        ways.extend([Way::Arch, Way::Shelter].map(|w| (w, walls, Some(Place { share: 0.02, ..p }))));
+    }
     // (Frost splits rock where its year sits long enough between -3 and -8 degrees.)
     let there: Vec<(Way, u32, Place)> = ways.into_iter().filter_map(|(w, b, p)| p.map(|p| (w, b, p))).filter(|(w, _, p)| *w != Way::Frost || p.splitting() > 0.02).collect();
     let regime = planet_body(env, world.seed).regime;
     let grounds = Grounds {
-        rock: rock_of(env, world.seed),
+        rock,
         makes: ROCKS.into_iter().filter(|r| rock_possible(*r, regime, wet, air, env.biome)).collect(),
         oxygen: normalized_gases(&env.atmosphere).o2 * air > REDDENS,
         ways: there.iter().map(|(w, _, p)| (*w, *p)).collect(),

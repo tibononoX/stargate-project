@@ -22,7 +22,7 @@ use crate::read::told::Told;
 use crate::read::tokens::Tokens;
 use crate::read::mark;
 use crate::read::turns::Turns;
-use crate::read::{git, issues, logs, runs, sessions, told, tokens, turns, written};
+use crate::read::{git, issues, logs, runs, sessions, swept, told, tokens, turns, written};
 use crate::opens;
 use crate::view::runs::Span;
 use crate::view::{Names, Read, View, branches, view};
@@ -159,7 +159,7 @@ impl Reader {
         }
         if machine {
             self.clock = machine::clock();
-            let read = machine::read(&self.machine, ['C', 'F']);
+            let read = Machine { cleared: swept::since(&place.turns, self.clock.midnight(now)), ..machine::read(&self.machine, ['C', 'F']) };
             new |= taken(&mut self.machine, read);
             new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
         }

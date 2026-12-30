@@ -21,6 +21,10 @@ fn stoneLies_(pattern: i32, cover: i32, steep: f32, gravel: f32, by: vec4f, seaO
     // (Out of the soil, in its stony patches; the bedrock itself there too, more of it on a slope.)
     return by.x * min(1.0, rockyOf(cover)) * select(1.0, mix(0.5, 1.0, smoothstep(0.1, 0.4, steep)), pattern == 1);
   }
+  if (pattern == 10) {
+    // (What is left of a wall of rock: one leg of it would stand clear of a slope.)
+    return by.x * min(1.0, rockyOf(cover)) * smoothstep(0.24, 0.1, steep);
+  }
   if (pattern == 2) {
     return by.y;
   }
