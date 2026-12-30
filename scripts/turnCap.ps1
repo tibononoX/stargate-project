@@ -423,5 +423,7 @@ for ($k = 0; -not $turn.HasExited; $k++) {
     }
     [void]$turn.WaitForExit(1000)
 }
+# (A reason written in the moment the turn ended is read by nobody: a later turn that Windows gives the same number would tell its session it was stopped.)
+Remove-Item -LiteralPath (Join-Path $Dir "$Of.stopped") -Force -ErrorAction SilentlyContinue
 # (What outlives its turn, a compiler's own server, is let go of; not a copy that stays open, which the turn that keeps it holds from now on.)
 [Turns]::LetGo([uint32[]]@(Get-ChildItem -LiteralPath $Dir -Filter *.copy -ErrorAction SilentlyContinue | ForEach-Object { [uint32]$_.BaseName }))
