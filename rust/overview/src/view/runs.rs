@@ -1,6 +1,7 @@
 //! The game's runs, in words: whose each is, where, when, whether it goes on.
 use std::sync::Arc;
 
+use super::players::{Players, players};
 use super::trend::{Trend, trend};
 use super::week::began;
 use super::{Job, Read, called};
@@ -25,7 +26,7 @@ pub struct Ran {
 }
 
 /// The frame's passes on the card (`rust/draw/src/list.rs`) as the owner would name them; a stretch of the processor's has its words already.
-const PASSES: [(&str, &str); 26] = [
+const PASSES: [(&str, &str); 28] = [
     ("air", "the air afar"),
     ("pack", "the land's shape"),
     ("coarse", "the land's far slopes"),
@@ -33,6 +34,8 @@ const PASSES: [(&str, &str); 26] = [
     ("mark", "the land marked by kind"),
     ("walls", "the cliffs' rock"),
     ("colour", "the land's colours"),
+    ("behind", "what lies under the water, copied"),
+    ("water", "the water near by"),
     ("things", "the gate, jumper, stones, grass"),
     ("early", "the near trees' shape"),
     ("trees", "the near trees' light"),
@@ -156,6 +159,8 @@ pub struct Runs {
     pub whose: [Option<Group>; 2],
     /// What changed from the earlier ones to the later.
     pub trend: Trend,
+    /// The friends' own, while they are looked at: in none of the figures above.
+    pub players: Option<Players>,
 }
 
 /// Every run of that time that tells of its frames.
@@ -195,12 +200,12 @@ pub fn all(r: &Read, span: Span, clock: Clock, now: i64) -> Runs {
     });
     let trend = trend(&each);
     each.sort_by_key(|r| !r.going);
-    Runs { span, timed: by_age.iter().filter(|r| r.times.frames() > 0).count(), since: clock.when(all.at, now), long: length(all.time), worlds, people, kinds, whose, trend, all, each }
+    Runs { span, timed: by_age.iter().filter(|r| r.times.frames() > 0).count(), since: clock.when(all.at, now), long: length(all.time), worlds, people, kinds, whose, trend, all, each, players: r.players.map(|p| players(p, from, clock, now)) }
 }
-fn world(run: &Run) -> String {
+pub(super) fn world(run: &Run) -> String {
     if run.world.is_empty() { "A view of its own".into() } else { format!("World {}", run.world) }
 }
-fn length(seconds: f32) -> String {
+pub(super) fn length(seconds: f32) -> String {
     took((seconds * 1000.0) as i64)
 }
 fn grouped(each: &[Ran], by: impl Fn(&Ran) -> String) -> Vec<Group> {

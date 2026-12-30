@@ -7,6 +7,7 @@ use ui::look::{self, UNIT};
 
 use super::past::times;
 use super::turns::choice;
+use super::players::{self, PLAYERS};
 use super::{Shown, figures, jobs, together, trends};
 use crate::parts::{Shape, clicked, columns, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::read::kept::MARKS;
@@ -18,11 +19,12 @@ use crate::view::{Job, View};
 /// What stands in a run's place by these names.
 const TARGETS: &str = "Targets";
 pub const TRENDS: &str = "Trends";
-/// The page's three, side by side, and what each tells; the first, with no run opened.
-const VIEWS: [(&str, &str); 3] = [
+/// The page's four, side by side, and what each tells; the first, with no run opened.
+const VIEWS: [(&str, &str); 4] = [
     ("Summary", "How the game ran in that time: yours beside the sessions', run by run, and what slows it."),
     (TRENDS, "What changed: each place's later runs against its earlier ones."),
     (TARGETS, "The figures measured, before and now, beside what is aimed at."),
+    (PLAYERS, "How it runs for the friends who play it: their runs, what went wrong, their computers."),
 ];
 /// A frame's time at 60 a second, ms.
 const FRAME: f32 = 1000.0 / 60.0;
@@ -40,16 +42,21 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let each = runs.map_or(&[][..], |r| &r.each);
     let opened = shown.run.as_ref().and_then(|n| each.iter().position(|r| r.run.path.to_string_lossy() == *n));
     let beside = shown.run.as_deref().filter(|n| [TRENDS, TARGETS].contains(n)).map(String::from);
+    let friends = players::on(shown.run.as_deref());
     let (bar, rest) = under(under(left, 2.7).1, 2.6);
     ui.scope_builder(UiBuilder::new().max_rect(bar).layout(egui::Layout::left_to_right(egui::Align::Min)), |ui| {
         ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
         for (k, (name, tells)) in VIEWS.into_iter().enumerate() {
-            let on = if k == 0 { beside.is_none() && opened.is_none() } else { beside.as_deref() == Some(name) };
+            let on = if name == PLAYERS { friends } else if k == 0 { beside.is_none() && opened.is_none() && !friends } else { beside.as_deref() == Some(name) };
             if choice(ui, name, on, tells) {
                 shown.run = (k > 0).then(|| name.into());
             }
         }
     });
+    if friends {
+        scrolled(ui, rest, "players", |ui| players::list(ui, v, shown));
+        return players::draw(ui, right, v, shown);
+    }
     scrolled(ui, rest, "runs", |ui| {
         let mut part = None;
         for (k, r) in each.iter().enumerate() {
@@ -150,15 +157,28 @@ enum Figure {
 }
 
 fn run(ui: &mut Ui, r: Rect, one: &Ran) {
-    let run = &*one.run;
-    let p = ui.painter();
-    let count = p.text(r.right_top(), Align2::RIGHT_TOP, if one.going { "Running now" } else { one.end }, look::strong(1.0), if one.going { look::GREEN } else { look::AMBER });
-    let below = r.top() + say(p, r.min, laid(p, &one.place, look::titled(1.3), look::WHITE, count.left() - r.left() - UNIT, 1)) + 0.4 * UNIT;
     let mut told = vec![by(one.job).to_string()];
     if one.job != Job::Yours {
         told.push(one.who.clone());
     }
     told.push(format!("{}, {} counted", one.when, one.long));
+    let end = if one.going { ("Running now".into(), look::GREEN) } else { (one.end.into(), look::AMBER) };
+    paged(ui, r, &Paged { title: &one.place, end, told, run: &one.run }, None);
+}
+/// A run's page: over it where, how it ended, what is told of it in a line.
+pub struct Paged<'a> {
+    pub title: &'a str,
+    pub end: (String, Color32),
+    pub told: Vec<String>,
+    pub run: &'a Run,
+}
+/// Draws it; `first`, what stands before a frame's parts, where there is more to tell.
+pub fn paged(ui: &mut Ui, r: Rect, of: &Paged, first: Option<&dyn Fn(&mut Ui, Rect)>) {
+    let (run, mut told, p) = (of.run, of.told.clone(), ui.painter());
+    let end = laid(p, &of.end.0, look::strong(1.0), of.end.1, 0.5 * r.width(), 1);
+    let right = r.right() - end.size().x;
+    say(p, pos2(right, r.top()), end);
+    let below = r.top() + say(p, r.min, laid(p, of.title, look::titled(1.3), look::WHITE, right - r.left() - UNIT, 1)) + 0.4 * UNIT;
     if run.size[0] > 0 {
         told.push(format!("{} x {}", run.size[0], run.size[1]));
     }
@@ -166,12 +186,20 @@ fn run(ui: &mut Ui, r: Rect, one: &Ran) {
     let below = below + say(p, pos2(r.left(), below), laid(p, &told.join(" \u{b7} "), look::read(1.0), look::TEXT, r.width(), 1)) + 1.0 * UNIT;
     let rest = Rect::from_min_max(pos2(r.left(), below), r.max);
     let slow = run.points.iter().map(|p| p.rate).fold(f32::MAX, f32::min);
-    let rest = curves(ui.painter(), rest, run, format!("{slow:.0} at the slowest"));
+    let slow = if run.points.is_empty() { "no frame counted".into() } else { format!("{slow:.0} at the slowest") };
+    let mut rest = curves(ui.painter(), rest, run, slow);
     if run.old {
         let place = heading(ui, rest, "What its report says");
         return facts(ui, place, run);
     }
-    let [card, cpu, lates] = columns(rest, [1.0; 3], 2.4);
+    // (The last one's heading is the longest: four of them side by side, it needs more room than the others.)
+    let mut wide = [1.0; 3];
+    if let Some(first) = first {
+        let [before, after] = columns(rest, [1.0, 3.2], 2.4);
+        first(ui, before);
+        (rest, wide) = (after, [0.92, 0.92, 1.2]);
+    }
+    let [card, cpu, lates] = columns(rest, wide, 2.4);
     parts(ui, card, "On the graphics card", &run.card);
     parts(ui, cpu, "On the processor", &run.cpu);
     let first = if run.times.frames() > 0 { "How long its frames took" } else { "Its late frames" };
@@ -187,7 +215,7 @@ fn run(ui: &mut Ui, r: Rect, one: &Ran) {
         }
         for l in run.late.iter().rev() {
             let of: Vec<String> = l.of.iter().map(|(n, ms)| format!("{ms:.1} ms  {}", named(n))).collect();
-            let line = crate::view::Row { when: clock(l.t), text: capital(named(l.cause())), end: ms(l.took), whole: of.join("\n"), ..Default::default() };
+            let line = crate::view::Row { when: moment(l.t), text: capital(named(l.cause())), end: ms(l.took), whole: of.join("\n"), ..Default::default() };
             row(ui, &line, Shape { when: 3.6, end: 5.0, rows: 1, pad: 0.0 }, false);
         }
         ui.add_space(1.0 * UNIT);
@@ -196,7 +224,7 @@ fn run(ui: &mut Ui, r: Rect, one: &Ran) {
             said(ui, name, is);
         }
         for (t, words) in &run.said {
-            said(ui, &clock(*t), words);
+            said(ui, &moment(*t), words);
         }
     });
 }
@@ -263,7 +291,7 @@ fn facts(ui: &mut Ui, r: Rect, run: &Run) {
             said(ui, name, is);
         }
         for (t, words) in run.said.iter().rev().take(60) {
-            said(ui, &clock(*t), words);
+            said(ui, &moment(*t), words);
         }
     });
 }
@@ -282,7 +310,7 @@ fn ms(v: f32) -> String {
     if v >= 100.0 { format!("{v:.0} ms") } else { format!("{v:.1} ms") }
 }
 /// A moment of a run: "2:05".
-fn clock(t: f32) -> String {
+pub fn moment(t: f32) -> String {
     format!("{}:{:02}", t as u32 / 60, t as u32 % 60)
 }
 pub fn capital(text: &str) -> String {

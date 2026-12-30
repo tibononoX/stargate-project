@@ -12,6 +12,8 @@ use overview::read::turns::{self, AT_ONCE, Done, MERGES, Mode, PASSED_MS, Ticket
 use overview::read::written::names;
 use serde_json::{Value, json};
 
+#[path = "reading/players.rs"]
+mod players;
 #[path = "reading/ran.rs"]
 mod ran;
 
@@ -583,6 +585,7 @@ fn what_is_asked_for_is_said_at_the_next_look() {
         issues: file("issues"),
         pasted: file("pasted"),
         runs: file("runs.jsonl"),
+        players: file("players"),
         web: file("web"),
         app: file("app"),
         records: file("records"),
@@ -596,6 +599,8 @@ fn what_is_asked_for_is_said_at_the_next_look() {
         reader.ask(Want { runs: Some(span), ..Want::default() });
         assert_eq!(reader.look(&place, now + 20).and_then(|v| v.runs).map(|r| r.span), Some(span));
     }
+    reader.ask(Want { runs: Some(Span::Today), players: true, ..Want::default() });
+    assert!(reader.look(&place, now + 30).and_then(|v| v.runs).is_some_and(|r| r.players.is_some_and(|p| p.each.is_empty())), "the friends' runs, once they are looked at");
     reader.ask(Want { turns: Some(Span::Today), ..Want::default() });
     assert!(reader.look(&place, now + 30).is_some_and(|v| v.past.is_some() && v.runs.is_none()));
 }
