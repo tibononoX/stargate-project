@@ -3,8 +3,7 @@
 use base::sums::{length, mix, sin};
 use core::f64::consts::FRAC_PI_2;
 
-use super::sheets::Sheets;
-use super::tube::Tube;
+use super::sheets::{Hollowed, Sheets};
 use crate::grow::cross;
 
 /// How far apart its points are, m; near its mouth and at its inner end, along it. A wide one's lie farther apart across, so that there are no more than so many.
@@ -41,7 +40,7 @@ pub struct Mesh {
 }
 
 /// How far to one side (−1, 1) its room goes there, m: to where its floor and its roof meet, or its wall stands.
-fn wall(t: &Tube, s: f64, side: f64) -> f64 {
+fn wall(t: &dyn Hollowed, s: f64, side: f64) -> f64 {
     let half = t.half_at(s);
     let there = |out: f64| t.here([s, side * out * half]).is_some();
     let mut within = 0.0;
@@ -57,7 +56,7 @@ fn wall(t: &Tube, s: f64, side: f64) -> f64 {
 }
 /// The same at each of its rings, no wall leaving the last ring's by more than `TURNS` times how far off that one is: where its roof all but meets its floor by a wall, what
 /// little room there is past that is shut off.
-fn walls(t: &Tube, rings: &[f64]) -> Vec<[f64; 2]> {
+fn walls(t: &dyn Hollowed, rings: &[f64]) -> Vec<[f64; 2]> {
     let mut all: Vec<[f64; 2]> = rings.iter().map(|s| [-1.0, 1.0].map(|side| wall(t, *s, side))).collect();
     let held = |to: [f64; 2], by: [f64; 2], off: f64| [to[0].max(by[0] - TURNS * off), to[1].min(by[1] + TURNS * off)];
     for k in 1..all.len() {
@@ -69,9 +68,9 @@ fn walls(t: &Tube, rings: &[f64]) -> Vec<[f64; 2]> {
     all
 }
 /// How far along its rings lie, m, from its mouth to where its roof meets its floor.
-fn rings(t: &Tube, open: f64) -> Vec<f64> {
+fn rings(t: &dyn Hollowed, open: f64) -> Vec<f64> {
     let (first, room) = (-0.95 * t.half_at(0.0), |s: f64| t.here([s, 0.0]).is_some());
-    let mut last = t.line.long();
+    let mut last = t.line().long();
     while last > 0.0 && !room(last) {
         last -= FINE;
     }
@@ -85,8 +84,8 @@ fn rings(t: &Tube, open: f64) -> Vec<f64> {
 }
 impl Mesh {
     /// A tube's, its mouth lying open for so many m (its ramp, or till the hill has risen over it).
-    pub fn of(t: &Tube, open: f64) -> Mesh {
-        let columns = ((2.0 * t.half / APART) as usize).clamp(12, COLUMNS);
+    pub fn of(t: &dyn Hollowed, open: f64) -> Mesh {
+        let columns = ((2.0 * t.half() / APART) as usize).clamp(12, COLUMNS);
         let ring = 2 * (columns + 1) + 2 * WALL;
         let mut mesh = Mesh { ring, columns, ..Mesh::default() };
         let mut round: Vec<[f64; 3]> = Vec::with_capacity(ring);
@@ -113,7 +112,7 @@ impl Mesh {
             let (r, h) = told(0);
             up(&mut round, r, [h.roof, h.floor]);
             places.extend(round.iter().map(|[s, r, y]| {
-                let [x, z] = t.line.place([*s, *r]);
+                let [x, z] = t.line().place([*s, *r]);
                 [x, *y, z]
             }));
         }

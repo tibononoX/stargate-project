@@ -2,6 +2,9 @@
 //! floor there; its first steps go along z.
 use base::sums::{length, mix, sin_cos, smooth, sqrt};
 
+use super::halls::Halls;
+use super::tube::{Mouth, Tube};
+
 /// How far apart its middle line's points are, m.
 pub const STEP: f64 = 0.5;
 
@@ -63,6 +66,51 @@ pub struct Block {
     pub at: [f64; 2],
     pub wide: f64,
     pub turned: f64,
+}
+
+/// Stone that dripped: from its roof so far down, so wide there; under it, what rose so high from its floor, so wide at its foot (0: nothing did). They may have met.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Drip {
+    pub at: [f64; 2],
+    pub hangs: f64,
+    pub wide: f64,
+    pub rises: f64,
+    pub foot: f64,
+}
+/// What every kind of cave tells of itself.
+pub trait Hollowed {
+    fn line(&self) -> &Line;
+    fn mouth(&self) -> Mouth;
+    /// The most its half width comes to, m; how high it is past its mouth.
+    fn half(&self) -> f64;
+    fn high(&self) -> f64;
+    fn half_at(&self, s: f64) -> f64;
+    fn blocks(&self) -> &[Block];
+    fn drips(&self) -> &[Drip] {
+        &[]
+    }
+    /// Its floor and its roof so far along its middle line, and so far to its right, m; none outside its walls. What stands over the land is the land's to leave out:
+    /// from a hillside it runs out some way before its mouth.
+    fn here(&self, along: [f64; 2]) -> Option<Sheets>;
+    /// The same at a place.
+    fn at(&self, place: [f64; 2]) -> Option<Sheets> {
+        self.here(self.line().beside(place))
+    }
+}
+/// A cave of any kind.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Cave {
+    Lava(Tube),
+    Limestone(Halls),
+}
+impl core::ops::Deref for Cave {
+    type Target = dyn Hollowed;
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Cave::Lava(t) => t,
+            Cave::Limestone(h) => h,
+        }
+    }
 }
 
 /// A soft noise along a line, −1 to 1, its own by a number: one hill or hollow about each whole step.

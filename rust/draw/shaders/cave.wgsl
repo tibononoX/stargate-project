@@ -1,5 +1,6 @@
 // A cave near (draw/src/caves.rs): where it lies on the chart, its three ways and its mouth's floor; what it is painted as.
 struct CaveOf {
+  // Its three ways; last, whether it is limestone (1) or lava (0), how much of it drips, how much iron there is in what drips.
   right: vec4f,
   up: vec4f,
   back: vec4f,

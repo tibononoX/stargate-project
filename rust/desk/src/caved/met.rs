@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use base::sums::length;
 use sim::foot::Solid;
+use forms::caves::sheets::Cave as Kind;
 use world::caves::Site;
 
 type V = [f64; 3];
@@ -18,6 +19,10 @@ const STEP: f64 = 0.6;
 const STOPS: f64 = 0.55;
 const ACROSS: f64 = 0.4;
 const HIGH: f64 = 0.6;
+/// A stone that dripped from so wide on stops them, and is met as so much of its width; one that hangs, only if it comes down to a head's height.
+const DRIPS: f64 = 0.12;
+const DRIP: f64 = 0.35;
+const HEAD: f64 = 2.2;
 /// A view behind them goes on in steps so long, and keeps so far from the rock, m.
 const LOOKS: f64 = 0.3;
 const OFF: f64 = 0.15;
@@ -33,11 +38,11 @@ impl Hollow {
     /// How high its floor and its roof are over a place of the chart, if there is room there.
     fn sheets(&self, [x, z]: [f64; 2]) -> Option<[f64; 2]> {
         let (a, b) = (x - self.at[0], z - self.at[2]);
-        let tube = &self.site.tube;
-        if length([a, b]) > tube.line.long() + 2.0 * tube.half {
+        let cave = &self.site.cave;
+        if length([a, b]) > cave.line().long() + 2.0 * cave.half() {
             return None;
         }
-        let h = tube.at([a * self.right[0] + b * self.right[2], a * self.back[0] + b * self.back[2]])?;
+        let h = cave.at([a * self.right[0] + b * self.right[2], a * self.back[0] + b * self.back[2]])?;
         Some([h.floor + self.at[1], h.roof + self.at[1]])
     }
 }
@@ -48,6 +53,8 @@ pub(crate) struct Hollows {
     all: Vec<Hollow>,
     /// Whether whoever walks is in one, under its roof or by its mouth.
     within: bool,
+    /// Whether that one is limestone.
+    lime: bool,
     walls: Vec<Solid>,
     gathered: Option<[i64; 3]>,
 }
@@ -66,6 +73,7 @@ impl Hollows {
     }
     /// Whoever walks stands there, the land over them so high: in a cave or not.
     pub(crate) fn enters(&mut self, p: [f64; 2], y: f64, land: f64) {
+        self.lime = self.all.iter().any(|h| matches!(h.site.cave, Kind::Limestone(_)) && h.sheets(p).is_some());
         self.within = self.sheets(p).is_some_and(|[floor, roof]| land >= floor - 0.1 && y < roof && y > floor - 1.0 && (land < roof || y < land - 0.3));
     }
     /// The ground for one whose feet are at `y`, where the land is so high.
@@ -114,7 +122,7 @@ impl Hollows {
                 }
             }
             for h in &self.all {
-                for b in h.site.tube.blocks.iter().filter(|b| b.wide > STOPS) {
+                for b in h.site.cave.blocks().iter().filter(|b| b.wide > STOPS) {
                     let at = [0, 2].map(|k| h.at[k] + h.right[k] * b.at[0] + h.back[k] * b.at[1]);
                     if length([at[0] - x, at[1] - z]) < 3.0
                         && let Some([floor, _]) = h.sheets(at)
@@ -123,9 +131,27 @@ impl Hollows {
                         walls.push(Solid::boxed([at[0] - wide, at[0] + wide], [at[1] - wide, at[1] + wide], floor + HIGH * b.wide));
                     }
                 }
+                for d in h.site.cave.drips().iter().filter(|d| d.wide > DRIPS) {
+                    let at = [0, 2].map(|k| h.at[k] + h.right[k] * d.at[0] + h.back[k] * d.at[1]);
+                    if length([at[0] - x, at[1] - z]) < 3.0
+                        && let Some([floor, roof]) = h.sheets(at)
+                    {
+                        let round = |wide: f64, top: f64| Solid::boxed([0, 1].map(|k| at[0] + [-wide, wide][k]), [0, 1].map(|k| at[1] + [-wide, wide][k]), top);
+                        if d.rises > 0.0 {
+                            walls.push(round(DRIP * d.foot, floor + 0.9 * d.rises));
+                        }
+                        if roof - d.hangs < y + HEAD {
+                            walls.push(Solid { low: Some(roof - 0.9 * d.hangs), ..round(DRIP * d.wide, roof) });
+                        }
+                    }
+                }
             }
             self.walls = walls;
         }
+    }
+    /// Whether the one they are in is limestone.
+    pub(crate) fn lime(&self) -> bool {
+        self.lime
     }
     /// Whether whoever walks is in one.
     pub(crate) fn within(&self) -> bool {
@@ -194,6 +220,8 @@ impl Hollows {
 mod tests {
     use super::*;
     use base::stream::Stream;
+    use forms::caves::halls::Halls;
+    use forms::caves::sheets::Hollowed;
     use forms::caves::tube::{Mouth, Tube};
     use sim::foot::{Ground, Input, Mover, Pace, STILL, moved};
     use world::caves::Cell;
@@ -211,7 +239,7 @@ mod tests {
             [x, tube.at([x, z]).unwrap().floor + 1.7, z]
         };
         let ears = [place(1.0), place(0.7 * tube.line.long()), [0.0, over + 1.7, -40.0]];
-        let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, tube: tube.clone() });
+        let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, cave: Kind::Lava(tube.clone()) });
         let mut hollows = Hollows::default();
         hollows.lay(std::iter::once((site, [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3])));
         let air = crate::round::air_of(false, 1.0, 10.0, false);
@@ -226,12 +254,13 @@ mod tests {
     #[test]
     fn one_walks_in_it_and_never_through_it() {
         let mut ends = 0;
-        for seed in 0..24 {
-            let deep = 1.3 * Tube::high_of(seed, 9.81) + 2.0 + f64::from(seed % 5);
-            let tube = Tube::new(seed, 9.81, Mouth::Fallen { deep });
-            let long = tube.line.long();
-            let line = tube.line.clone();
-            let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, tube });
+        for (seed, lime) in (0..24).flat_map(|seed| [(seed, false), (seed, true)]) {
+            let deep = 1.3 * if lime { Halls::high_of(seed) } else { Tube::high_of(seed, 9.81) } + 2.0 + f64::from(seed % 5);
+            let mouth = Mouth::Fallen { deep };
+            let cave = if lime { Kind::Limestone(Halls::new(seed, 9.81, mouth, 1.0)) } else { Kind::Lava(Tube::new(seed, 9.81, mouth)) };
+            let line = cave.line().clone();
+            let long = line.long();
+            let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, cave });
             let mut hollows = Hollows::default();
             hollows.lay(std::iter::once((site.clone(), [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3])));
             // (The land level over it.)
@@ -242,7 +271,7 @@ mod tests {
                 hollows.gathers([m.x, m.z], m.y, &land);
                 let earth = |x: f64, z: f64| hollows.land([x, z], m.y, deep);
                 let m = moved(m, input, &Ground { earth: &earth, solids: &[], blocks: hollows.walls() }, 1.0 / 30.0, 1.0);
-                if let Some(h) = site.tube.at([m.x, m.z]) {
+                if let Some(h) = site.cave.at([m.x, m.z]) {
                     let on_top = m.y > deep - 0.05;
                     // (He rises onto a ledge by and by.)
                     assert!(on_top || m.y > h.floor - STEP - 0.1, "{seed}: under its floor at {:?} {h:?}", [m.x, m.y, m.z]);
@@ -261,7 +290,7 @@ mod tests {
             while beats < 30 * 240 && !(back && s < 0.5) {
                 beats += 1;
                 let [on, aside] = line.beside([m.x, m.z]);
-                if !back && (on > long - 5.0 * site.tube.half.min(6.0) || on > long - 12.0) {
+                if !back && (on > long - 5.0 * site.cave.half_at(on).min(6.0) || on > long - 12.0) {
                     back = true;
                 }
                 s = on;
@@ -279,15 +308,17 @@ mod tests {
                 let side = if tries == 0 { aside * 0.5 } else { f64::from(tries.min(8)) * 0.4 * if tries % 2 == 0 { 1.0 } else { -1.0 } };
                 let to = line.place([on + if backs > 0 { -ahead } else { ahead }, side]);
                 let l = length([to[0] - m.x, to[1] - m.z]).max(1e-6);
-                m = goes(&m, &Input { x: (to[0] - m.x) / l, z: (to[1] - m.z) / l, pace: Pace::Run, ..STILL });
+                // (He stoops where the roof is low ahead: upright it stops him.)
+                let crouch = site.cave.at(to).is_some_and(|h| h.room() < 2.3);
+                m = goes(&m, &Input { x: (to[0] - m.x) / l, z: (to[1] - m.z) / l, pace: Pace::Run, crouch, ..STILL });
             }
-            assert!(back, "{seed}: stopped {s:.1} m in of {long:.0}, at {:?}, {:?}", [m.x, m.y, m.z], site.tube.at([m.x, m.z]));
-            assert!(s < 0.5 && m.y > deep - 1.0, "{seed}: not out again, {s:.1} m in of {long:.0}, {:.1} under the land, {:.1} aside, {:?}", deep - m.y, line.beside([m.x, m.z])[1], site.tube.at([m.x, m.z]));
+            assert!(back, "{seed}: stopped {s:.1} m in of {long:.0}, at {:?}, {:?}", [m.x, m.y, m.z], site.cave.at([m.x, m.z]));
+            assert!(s < 0.5 && m.y > deep - 1.0, "{seed}: not out again, {s:.1} m in of {long:.0}, {:.1} under the land, {:.1} aside, {:?}", deep - m.y, line.beside([m.x, m.z])[1], site.cave.at([m.x, m.z]));
             ends += 1;
             // (About it, from some places in it.)
             for _ in 0..6 {
                 let at = line.place([random.between(3.0, long - 12.0), 0.0]);
-                let Some(h) = site.tube.at(at) else { continue };
+                let Some(h) = site.cave.at(at) else { continue };
                 let mut m = Mover::standing([at[0], h.floor, at[1]], 0.0);
                 let mut way = 0.0;
                 for k in 0..30 * 20 {
@@ -298,6 +329,6 @@ mod tests {
                 }
             }
         }
-        assert!(ends == 24);
+        assert!(ends == 48);
     }
 }
