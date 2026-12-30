@@ -3,6 +3,7 @@ use core::f64::consts::PI;
 use base::sums::{self, smooth};
 use serde::Serialize;
 
+use super::ice::fed_of;
 use super::marks::mark_hash;
 use super::valleys::{SEA_ROSE, Valleys, width_of};
 use super::water::Water;
@@ -157,7 +158,7 @@ pub fn shapes_of(w: &Water, v: &Valleys, f: &ShapeFacts<'_>) -> Shapes {
     }
     let districts: Vec<(u8, f32)> = (0..n).map(|c| if w.is_ocean(c) || w.lake[c] >= 0 { (0, 0.0) } else { f.district(c) }).collect();
     (s.district, s.lake_share) = districts.into_iter().unzip();
-    s.tarns = (0..n).map(|c| if w.is_ocean(c) || w.lake[c] >= 0 || f.ground[c] <= 0.0 { 0.0 } else { f.tarns(c) }).collect();
+    s.tarns = (0..n).map(|c| if w.is_ocean(c) || w.lake[c] >= 0 || f.ground[c] <= 0.0 { 0.0 } else { f.tarns(v.ice[c], c) }).collect();
     s
 }
 
@@ -215,13 +216,12 @@ impl ShapeFacts<'_> {
         let slope = sums::tan(((10.0 - 8.0 * smooth(FAN.least, FAN.most, radius)) * PI) / 180.0);
         Fan { cell: c as u32, radius, slope, dry }
     }
-    /// How many of its streams begin in a tarn: where its old ice lay in mountains, which its summers have bared; none where its glaciers still lie, as far down as they are fed
-    /// (`glacierReach`, iceYears.wgsl): one ran through a lake it had left (2026-12-29).
-    fn tarns(&self, c: usize) -> f32 {
-        let (m, summer) = (f64::from(self.mountains[c]), f64::from(self.summer[c]));
-        let rain = f64::from(self.rain[c]);
-        let bared = 2.0 + 5.0 * smooth(0.2, 1.5, rain);
-        if self.ice_lay[c] == 0 { 0.0 } else { (TARNS * smooth(0.25, 0.45, m) * smooth(bared, bared + 2.0, summer) * smooth(0.1, 0.4, rain)) as f32 }
+    /// How many of its streams begin in a tarn: where its mountains stood over its ice age's snow line, wherever on the world. (By where its ice sheets lay, one world of nine had any, 2026-12-30.)
+    /// How high they lie there, its lakes tell by themselves (`tiles/lakes/kinds.rs` `band_of`).
+    fn tarns(&self, ice: [f32; 2], c: usize) -> f32 {
+        let m = f64::from(self.mountains[c]);
+        let fed = fed_of(ice, f64::from(self.ground[c]), m);
+        (TARNS * smooth(0.25, 0.45, m) * smooth(0.0, 0.1, fed) * smooth(0.1, 0.4, f64::from(self.rain[c]))) as f32
     }
     /// The ice's where its ice sheets lay and the land is low, the frozen ground's where it thaws each summer on flat land.
     fn district(&self, c: usize) -> (u8, f32) {
