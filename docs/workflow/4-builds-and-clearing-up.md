@@ -21,3 +21,14 @@ waits for it any more, and at the latest once a piece is merged, delete what you
 - **It goes**: copies of the game kept for a before and after, builds of another kind or for a try, worlds, pictures and recordings made for a check, downloads once measured.
 - **It stays**: the one build you work with; what the owner has still to look at, listen to or try; what a doc, a test or another session's note names.
 - **Only your own**, looked at first, by its full path, no wildcard, nothing running from it. What seems left behind by another: a note to its session, or to `stargate-game` if it is gone.
+
+**The old leftovers go by themselves** (the owner, 2026-12-30: "How can we automatically delete the files that takes space automatically, so I don't have to manually tell you to deleted them when they
+overfill drives?"). As a job starts, once an hour at most, a program beside it (`scripts/turnSweep.mjs`; never for a timing nor the owner's game, and it stops where one begins) takes:
+
+- **The graphics driver's cache**, on C:, the oldest first, down to 8 GB; the owner's other games share it and make theirs again.
+- **Builds under `stargate-build` nobody wrote in for 3 days**: what cargo made in the folders it marked (`CACHEDIR.TAG`), and nothing else there. A build stays while a job names its folder, its
+  session has a job that names none, or a program runs from it. So keep what must last out of `deps`, `build`, `examples` and `incremental`; a program copied under another name stays.
+- **What our tests and scripts left in the temporary folder** over 2 days ago, by the exact names they give. A new test's folder is `stargate-<what>-`: add its name to `SIX` there.
+
+With F: under 30 GB free (builds) or C: under 10 (the two others): 1 day, and 3 GB of the cache. It is no reason to leave yours behind. What it would take now, deleting nothing:
+`node F:/devWeb/stargate-react/scripts/turnSweep.mjs --list`. What went is a line of `swept.jsonl` beside the turns; the overview says how much with the disks.
