@@ -203,7 +203,7 @@ impl Running {
             }
             (Some(f), s)
         } else {
-            let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
+            let trust = open::trust(&screen.card, o.told.by, &crate::files::cache(&o.root));
             (None, open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?)
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
@@ -232,6 +232,7 @@ impl Running {
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
+        screened.ui.version = crate::built::version();
         let telemetry = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), &screen.card.name, size);
         if screened.ui.dev.1 {
             (screened.watch.run, screened.watch.build) = (Some(telemetry.run()), crate::built::Built::found(&o.root));
@@ -285,7 +286,7 @@ impl Running {
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
             Some(f) => {
-                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?;
+                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &crate::files::cache(&o.root)))?;
                 next.much_as(scene.much());
                 next
             }

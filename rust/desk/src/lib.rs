@@ -43,6 +43,7 @@ pub mod beside;
 pub mod far_land;
 pub mod footfalls;
 pub mod forest;
+pub mod freed;
 pub mod groups;
 pub mod heard;
 pub mod taped;

@@ -17,6 +17,7 @@ pub mod drive;
 pub mod felt;
 pub mod flying;
 pub mod foot;
+pub mod freed;
 pub mod gate_light;
 pub mod gating;
 pub mod horizon;

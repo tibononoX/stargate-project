@@ -26,7 +26,7 @@ const AIMS: u32 = 30;
 /// The view is clicked for the mouse to turn it: seen so many frames after at the least.
 const CAUGHT: (u32, f64) = (6, 1.0);
 /// A thing faced is looked for so many times, turning to it (aboard a ship that leans, the first leaves it aside).
-const FACED: u32 = 3;
+const FACED: u32 = 6;
 /// Settled once nothing has been waited for so long, s, over so many frames.
 const STILL: (f64, u32) = (0.5, 20);
 
@@ -535,7 +535,7 @@ impl Hand {
             return Poll::Pending;
         }
         let round = |d: f64| (d + 180.0).rem_euclid(360.0) - 180.0;
-        let off = [round(n.from[0] + by[0] - f.way[0]), n.from[1] + by[1] - f.way[1]];
+        let off = if f.open { [0.0; 2] } else { [round(n.from[0] + by[0] - f.way[0]), n.from[1] + by[1] - f.way[1]] };
         if off.iter().any(|o| o.abs() > 0.05) && n.tries < TRIES {
             (n.tries, n.quiet) = (n.tries + 1, Some((n.frames, gone)));
             held.hears(p, Input::Mouse([0, 1].map(|k| off[k] / f.each[k])));

@@ -86,7 +86,7 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Re
     let card = Card::new(t.by)?;
     println!("{}", card.name);
     reports.card(&card);
-    let mut scene = open::opened(&card, &pool, Given::read(&Folder(folder))?, PLAIN, open::trust(&card, t.by, &root.join("cache")))?;
+    let mut scene = open::opened(&card, &pool, Given::read(&Folder(folder))?, PLAIN, open::trust(&card, t.by, &desk::files::cache(&root)))?;
     scene.smoothing().edges = t.edges.unwrap_or_default();
     scene.much_told(t.glow, t.squeeze);
     reports.watch(&mut scene);

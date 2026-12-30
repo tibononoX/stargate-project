@@ -6,11 +6,31 @@ use std::path::{Path, PathBuf};
 pub const AWAY: bool = cfg!(not(any(feature = "watch", target_arch = "wasm32")));
 /// The player's folder, in Windows' own for what a program keeps on this computer alone.
 const OWN: &str = "Stargate Galaxy/player";
+/// What the launcher says of its two folders, in its own.
+const PLACES: &str = "places.json";
 /// The world it opens on the first time.
 const WORLD: &str = "--world=3000";
 
-/// The player's folder, made if it is not there: their settings, their places, what is kept of the worlds, the logs.
+/// The branch's folder in the launcher's, `Live` or `Dev`, of which this very program is `game/<number>/Stargate Galaxy.exe` (launcher/src/home.rs); none for a game put
+/// there by hand.
+fn launched() -> Option<PathBuf> {
+    std::env::current_exe().ok()?.ancestors().nth(3).filter(|d| d.parent().is_some_and(|all| all.join(PLACES).is_file())).map(Path::to_path_buf)
+}
+/// Where the player chose to have their own files, as the launcher wrote it: this branch's, never the other's.
+fn chosen(launched: &Path) -> Option<PathBuf> {
+    let said: serde_json::Value = serde_json::from_slice(&std::fs::read(launched.parent()?.join(PLACES)).ok()?).ok()?;
+    said["saved"].as_str().map(PathBuf::from).filter(|p| p.is_absolute()).map(|p| p.join(launched.file_name().unwrap_or_default()))
+}
+/// What is kept to load faster alone, made again when it is lost: with the game, not among the player's own files.
+pub fn cache() -> Option<PathBuf> {
+    AWAY.then(launched).flatten().map(|d| d.join("cache"))
+}
+/// The player's folder, made if it is not there: their settings, their places, the logs.
 pub fn own() -> Result<PathBuf, String> {
+    if let Some(own) = launched().and_then(|d| chosen(&d)) {
+        std::fs::create_dir_all(&own).map_err(|e| format!("The folder of your own files can't be opened: {}: {e}", own.display()))?;
+        return Ok(own);
+    }
     let all = ["LOCALAPPDATA", "XDG_DATA_HOME"].iter().find_map(|n| std::env::var_os(n)).ok_or("no folder to keep the game's settings in")?;
     let own = PathBuf::from(all).join(OWN);
     std::fs::create_dir_all(&own).map_err(|e| format!("{}: {e}", own.display()))?;
@@ -81,6 +101,19 @@ mod tests {
         let said = words(&format!("the card was lost\n{}", "trace\n".repeat(50)), Path::new("logs"));
         assert!(said.contains("the card was lost") && !said.contains("trace") && said.ends_with("logs"), "{said}");
         assert!(words(&"x".repeat(5000), Path::new("logs")).len() < 500);
+    }
+    #[test]
+    fn the_players_files_are_where_the_launcher_says() {
+        let dir = std::env::temp_dir().join(format!("stargate-places-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let said = |text: &str| {
+            std::fs::write(dir.join(PLACES), text).expect("written");
+            chosen(&dir.join("Dev"))
+        };
+        let place = dir.join("mine, à moi");
+        assert_eq!(said(&serde_json::json!({ "saved": place }).to_string()), Some(place.join("Dev")));
+        assert_eq!((said("{}"), said("not that"), said(r#"{"saved":"a/b"}"#)), (None, None, None));
+        std::fs::remove_dir_all(&dir).expect("cleared");
     }
     #[test]
     fn what_is_not_beside_it_is_none() {

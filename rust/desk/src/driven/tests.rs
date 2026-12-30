@@ -121,7 +121,7 @@ impl Drives for Page {
         if self.free {
             return Err("the mouse does not turn it".into());
         }
-        Ok(Facing { way: self.way, each: [0.1, -0.1], by: self.by, sat: self.sat })
+        Ok(Facing { way: self.way, each: [0.1, -0.1], by: self.by, sat: self.sat, open: false })
     }
     fn toward(&self, name: &str) -> Result<[f64; 2], String> {
         if name == "gate" { Ok([30.0 - self.way[0], 5.0 - self.way[1]]) } else { Err(format!("no \"{name}\"")) }

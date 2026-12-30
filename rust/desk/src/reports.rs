@@ -39,7 +39,7 @@ impl Reports {
         let _ = std::fs::create_dir_all(folder);
         r.before();
         r.fewer();
-        r.black.fact("build", format!("{} {}, {}", env!("CARGO_PKG_VERSION"), if cfg!(debug_assertions) { "debug" } else { "release" }, std::env::consts::OS));
+        r.black.fact("build", format!("{} {}, {}", crate::built::version(), if cfg!(debug_assertions) { "debug" } else { "release" }, std::env::consts::OS));
         r.told(t);
         r.keep();
         let (hooked, was) = (r.clone(), std::panic::take_hook());

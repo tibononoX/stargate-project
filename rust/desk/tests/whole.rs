@@ -165,7 +165,8 @@ fn a_recorded_walk_and_flight_end_at_the_same_place() {
             }
             f.at.yaw += 0.004 * f64::from(k % 500) / 500.0;
             let hands = Hands { go: [if k % 700 < 100 { 0.6 } else { 0.0 }, if k % 240 < 3 || k > 2700 { 1.0 } else { 0.0 }, 1.0], fast: if k % 900 < 300 { 5.0 } else { 1.0 } };
-            f.go(&hands, 0.5, 1.0 / 60.0);
+            // (Slowly: not out into space, where the way it looks is its own, and a turn put in by hand is no hand's.)
+            f.go(&hands, 0.05, 1.0 / 60.0);
         }
         let (kept, first) = (f.kept(), f.at);
         assert_eq!(kept.len(), 7200 * sim::beat::BYTES, "two beats a frame, kept");
