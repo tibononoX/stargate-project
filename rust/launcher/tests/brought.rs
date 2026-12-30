@@ -81,7 +81,7 @@ impl Ours {
         self.gives_with(key, number, at, game, vec![]);
     }
     fn gives_with(&self, key: &Key, number: u64, at: i64, game: Vec<Value>, launcher: Vec<Value>) {
-        let release = json!({ "what": "release", "number": number, "commit": "a".repeat(40), "at": 1, "news": [{ "name": "Clear ice", "says": "Clear." }], "parts": { "page": [], "game": game, "launcher": launcher } });
+        let release = json!({ "what": "release", "number": number, "version": format!("0.{number}.0"), "commit": "a".repeat(40), "at": 1, "news": [{ "name": "Clear ice", "says": "Clear." }], "parts": { "page": [], "game": game, "launcher": launcher } });
         *self.told.lock().expect("free") = Some(Told { release: key.signs(&release), order: key.signs(&json!({ "what": "order", "now": number, "at": at })) });
     }
     fn gave(&self) -> usize {
@@ -359,7 +359,7 @@ fn with_no_network_the_game_here_is_played_and_a_missing_file_comes_back() {
     let sound = noise(7, 3000);
     site.gives(&key, 1, 10, vec![site.file(GAME, b"MZ no program"), site.file("s", &sound)]);
     let (went, s, _) = worked(&site, &key, &place.0, own.clone(), &[]);
-    assert_eq!((went, s.word, s.release.map(|r| r.0)), (vec![At::Looking, At::Coming, At::Ready], None, Some(1)));
+    assert_eq!((went, s.word, s.release.map(|r| r.0)), (vec![At::Looking, At::Coming, At::Ready], None, Some("0.1.0".into())));
     let told = site.told.lock().expect("free").take();
     let (_, s, _) = worked(&site, &key, &place.0, own.clone(), &[]);
     assert_eq!((s.at, s.word.is_some()), (At::Ready, true), "said that it may not be the last one");

@@ -268,6 +268,7 @@ impl Running {
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
+        screened.ui.version = crate::built::version();
         let telemetry = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), &screen.card.name, size);
         if screened.ui.dev.1 {
             (screened.watch.run, screened.watch.build) = (Some(telemetry.run()), crate::built::Built::found(&o.root));

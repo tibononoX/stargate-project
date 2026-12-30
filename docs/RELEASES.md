@@ -15,14 +15,29 @@ part, `server/src/releases.ts` (its tests: `server/test/releases.test.ts`, `rele
 | `node scripts/release.mjs send` | Sends what was made, only what the site lacks, and makes it the current one; then looks that the site gives its page. A file cut on the way is sent again |
 | `node scripts/release.mjs back` | The site goes back to the release before; the same again returns to the later one |
 | `node scripts/release.mjs there` | What the site has |
+| `... --fix`, `... --finished` | Of `live`, an urgent fix made on it; 1.0.0: [the versions](#the-versions) |
+| `node scripts/version.mjs` | The version that is live, those before, what a build of ours is called |
 
 Its builds and openings take their turns like any other (`--who=`). `--to=<address>`: another site, for a try. All of it lies in `stargate-build/release/`, beside the repository and never in it: the key,
 `key.pem`; the site's address; the commit checked out, its build (some 5 GB, kept so that the next takes less), the last one made. What is new in it is what the friends' page says came in since the
 release the site has ([FRIENDS_PAGE](FRIENDS_PAGE.md)); at the first, the last thirty things.
 
+## The versions
+
+The owner, 2026-12-30: "We'd have two branches: the live one and the dev one", and "Versioning needs to be automatic". `scripts/version.mjs` works them out from git alone, which holds them:
+
+- **Dev is `rust-conversion`; `live` is what the friends have**, made by the first release. Nobody works on `live` but for an urgent fix, merged back into dev after: a release of dev that lacks what is
+  live, or such a fix, is refused.
+- **A release is a tag, `game-v0.3.0`**, on its commit, dated the day it went out. Of dev, the middle number goes up; of a fix, the last one of the version it mends; 1.0.0 alone is asked for (`--finished`).
+- **Laid once the site has it whole and gives it**, and `live` moved then: a sending that failed uses up no number; one stopped between the two is told to git at the next. A try on another site
+  (`--to=`) tells git nothing. Going back moves `live` back, and the version gone back to keeps its number.
+- **Told beside, not compiled in**: the signed list says it (`version`; `number` only counts, for the launcher and for going back), `version.txt` beside the game and `<meta name="version">` in the page. The
+  game's pause menu, its crash reports and its runs say it (`desk/src/built.rs` `version`). A build of ours is the number that comes and `-dev`, read from the tags as it starts.
+- **Tags and `live` stay on the owner's computer** until a push is asked for.
+
 ## What a release is
 
-**A list and its files.** The list says its number, its commit, what is new, and for each part (`page`, `game`, `launcher`) every file: its path, its size and SHA-256 once unpacked, and how it is
+**A list and its files.** The list says its number, its version, its commit, what is new, and for each part (`page`, `game`, `launcher`) every file: its path, its size and SHA-256 once unpacked, and how it is
 packed (`none`, `gzip` for the launcher, `br` for a browser) with that packed file's own size and sum. A file is kept and sent by the sum of its packed bytes: what did not change from one release to the
 next is neither sent, kept nor downloaded twice.
 

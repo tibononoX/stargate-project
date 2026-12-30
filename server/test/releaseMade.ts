@@ -21,6 +21,7 @@ export function made(number: number, over: Record<string, unknown> = {}) {
   const list = {
     what: 'release',
     number,
+    version: `0.${number}.0`,
     commit: 'a'.repeat(40),
     at: 1,
     news: [{ name: 'Clear ice', says: 'Ice is clear now.' }],

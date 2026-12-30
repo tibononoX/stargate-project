@@ -35,8 +35,8 @@ pub enum At {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct State {
     pub at: At,
-    /// The release here, or the one that comes: its number, when it was made, what is new in it.
-    pub release: Option<(u64, i64, Vec<New>)>,
+    /// The release here, or the one that comes: its version, when it was made, what is new in it.
+    pub release: Option<(String, i64, Vec<New>)>,
     /// A word beside: no network, a game that stopped.
     pub word: Option<String>,
     /// Where the game is, or will be; where the player's own files are.
@@ -88,7 +88,7 @@ impl Work {
         say(Say::State(self.state.clone()));
     }
     fn of(&mut self, r: &Release) {
-        self.state.release = Some((r.number, r.at, r.news.clone()));
+        self.state.release = Some((r.version.clone(), r.at, r.news.clone()));
     }
 
     pub fn run(mut self, asked: &Receiver<Do>, say: &dyn Fn(Say)) {

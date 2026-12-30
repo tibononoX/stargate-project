@@ -380,9 +380,9 @@ fn foot(ui: &mut Ui, all: Rect, (s, picked): (&State, Option<&str>), way: [u64; 
     p.hline(line.x_range(), line.top(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
     let y = line.top() + 1.75 * UNIT;
     let mut right = line.right();
-    if let Some((number, made, _)) = &s.release {
-        let version = p.text(pos2(right, y), Align2::RIGHT_CENTER, format!("Version {number}, {}", day(*made)), look::read(1.0), look::SECOND);
-        right = version.left() - 1.5 * UNIT;
+    if let Some((version, made, _)) = &s.release {
+        let said = p.text(pos2(right, y), Align2::RIGHT_CENTER, format!("Version {version}, {}", day(*made)), look::read(1.0), look::SECOND);
+        right = said.left() - 1.5 * UNIT;
     }
     if matches!(s.at, At::Coming | At::Moving) && way[1] > 0 {
         let told = p.text(pos2(right, y), Align2::RIGHT_CENTER, format!("{} of {} MB", mb(way[0]), mb(way[1])), look::strong(1.0), look::AMBER);

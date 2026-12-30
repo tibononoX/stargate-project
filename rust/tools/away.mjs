@@ -27,7 +27,7 @@ if (none.length) throw new Error(`the Windows SDK's ${none.join(', ')} not found
 
 const exe = forPlayer({ crate: 'desk', cpu: 'x86-64-v3', target, build: !args.includes('--bound'), more: ['--no-default-features', ...(args.includes('--driven') ? ['--features', 'tried'] : [])] });
 
-const OURS = [NAME, 'compiler', 'sounds', 'licences.txt', 'licences-launcher.txt'];
+const OURS = [NAME, 'compiler', 'sounds', 'licences.txt', 'licences-launcher.txt', 'version.txt'];
 const others = existsSync(out) ? readdirSync(out).filter((f) => !OURS.includes(f)) : [];
 if (others.length) throw new Error(`${out} holds something else (${others.slice(0, 3).join(', ')}): another folder`);
 rmSync(out, { recursive: true, force: true });

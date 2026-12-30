@@ -24,11 +24,21 @@ pub(crate) fn options_wide(screen: Rect) -> f32 {
     (82.0 * UNIT).min(screen.width() * 0.66)
 }
 
-pub fn paused(ui: &mut Ui, screen: Rect, (open, words, tunnel): (f32, f32, bool), asked: &mut Asked, shown: &mut Option<Shown>, page: &mut Page) {
+fn paused_in(screen: Rect, tunnel: bool) -> Rect {
     // (At the left, halfway down, as the mockup the owner saw.)
     // (Four buttons: as high again as three needed, by one button and its gap. Between two gates (`tunnel`), three: there is nowhere to go back to.)
     let high = if tunnel { 20.0 } else { 24.0 };
-    let r = Rect::from_min_size(pos2(screen.left() + PAUSED[0] * UNIT, screen.center().y - 0.5 * high * UNIT), vec2(PAUSED[1] * UNIT, high * UNIT));
+    Rect::from_min_size(pos2(screen.left() + PAUSED[0] * UNIT, screen.center().y - 0.5 * high * UNIT), vec2(PAUSED[1] * UNIT, high * UNIT))
+}
+/// The game's version, small, under the paused menu.
+pub fn version(ui: &Ui, screen: Rect, (words, tunnel): (f32, bool), version: &str) {
+    let r = paused_in(screen, tunnel);
+    if !version.is_empty() {
+        ui.painter().text(pos2(r.left() + 2.0 * UNIT, r.bottom() + 1.4 * UNIT), Align2::LEFT_CENTER, format!("Version {version}"), look::read(0.95), look::faded(SECOND, words));
+    }
+}
+pub fn paused(ui: &mut Ui, screen: Rect, (open, words, tunnel): (f32, f32, bool), asked: &mut Asked, shown: &mut Option<Shown>, page: &mut Page) {
+    let r = paused_in(screen, tunnel);
     look::frame(ui, r, open);
     if words <= 0.0 {
         return;

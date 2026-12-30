@@ -37,14 +37,14 @@ afterEach(async () => {
 });
 
 /** A build of that commit, packed as `make` does once both are built. */
-async function made(commit) {
+async function made(commit, version = '0.1.0') {
   const [page, game] = [path.join(at, 'page'), path.join(at, 'game')];
   for (const d of [page, game]) mkdirSync(path.join(d, 'sounds'), { recursive: true });
-  writeFileSync(path.join(page, 'index.html'), '<script src="/assets/tools/galaxy/page.js"></script>'.repeat(20));
+  writeFileSync(path.join(page, 'index.html'), `<meta name="version" content="">${'<script src="/assets/tools/galaxy/page.js"></script>'.repeat(20)}`);
   writeFileSync(path.join(page, 'site_bg.wasm'), `the game of ${commit} `.repeat(500));
   writeFileSync(path.join(game, 'Stargate Galaxy.exe'), `MZ ${commit} `.repeat(500));
   for (const d of [page, game]) writeFileSync(path.join(d, 'sounds', 'a.mp3'), 'a sound '.repeat(50));
-  await pack(dir, commit, { page, game });
+  await pack(dir, { version, commit }, { page, game });
 }
 const [A, B] = ['a'.repeat(40), 'b'.repeat(40)];
 
@@ -52,11 +52,13 @@ test('what is made is sent whole, once, and is what the page and the launcher ge
   expect(await there(url, key)).toEqual({ number: 0, kept: [] });
   await made(A);
   const did = await send(dir, url, [{ name: 'Clear ice', says: 'Ice is clear.' }]);
-  expect([did.number, did.files, did.kept]).toEqual([1, 4, [1]]); // (the sound, in both, once)
+  expect([did.number, did.version, did.files, did.kept]).toEqual([1, '0.1.0', 5, [1]]); // (the sound, in both, once)
   const { release } = await (await fetch(`${url}/galaxy/now.json`)).json();
   const { commit, news: told, parts } = JSON.parse(release.text);
   expect([commit, told, parts.page[0].packed.how]).toEqual([A, [{ name: 'Clear ice', says: 'Ice is clear.' }], 'none']);
-  expect([...parts.page, ...parts.game].map((f) => [f.path, f.packed.how])).toEqual([['index.html', 'none'], ['site_bg.wasm', 'br'], ['sounds/a.mp3', 'none'], ['Stargate Galaxy.exe', 'gzip'], ['sounds/a.mp3', 'none']]);
+  expect([...parts.page, ...parts.game].map((f) => [f.path, f.packed.how])).toEqual([['index.html', 'none'], ['site_bg.wasm', 'br'], ['sounds/a.mp3', 'none'], ['Stargate Galaxy.exe', 'gzip'], ['sounds/a.mp3', 'none'], ['version.txt', 'none']]);
+  expect(readFileSync(path.join(at, 'page', 'index.html'), 'utf8')).toContain('<meta name="version" content="0.1.0">');
+  expect(readFileSync(path.join(at, 'game', 'version.txt'), 'utf8')).toBe('0.1.0');
   expect(await (await fetch(`${url}/galaxy/r/1/site_bg.wasm`)).text()).toBe(readFileSync(path.join(at, 'page', 'site_bg.wasm'), 'utf8'));
   const exe = Buffer.from(await (await fetch(`${url}/galaxy/files/${parts.game[0].packed.sum}`)).arrayBuffer());
   expect(gunzipSync(exe)).toEqual(readFileSync(path.join(at, 'game', 'Stargate Galaxy.exe')));
@@ -69,11 +71,11 @@ test('the next one sends what changed alone; one order goes back, and the next a
   await expect(back(dir, url)).rejects.toThrow('none before');
   await made(B);
   expect((await send(dir, url)).files).toBe(2);
-  expect(await back(dir, url)).toBe(1);
+  expect((await back(dir, url)).number).toBe(1);
   expect((await there(url, key)).commit).toBe(A);
   await made('c'.repeat(40));
   expect(await send(dir, url)).toMatchObject({ number: 3, kept: [3, 1] });
-  expect(await back(dir, url)).toBe(1);
+  expect((await back(dir, url)).number).toBe(1);
   await made('d'.repeat(40));
   expect(await send(dir, url)).toMatchObject({ number: 4 });
 });
@@ -99,7 +101,7 @@ test('a file cut on the way is sent again; a site that always cuts is given up, 
   await made(A);
   let cuts = 2;
   on = (req, _res, next) => (cuts-- > 0 ? void req.socket.destroy() : next());
-  expect(await send(dir, url, null, 1)).toMatchObject({ number: 1, files: 4 });
+  expect(await send(dir, url, null, 1)).toMatchObject({ number: 1, files: 5 });
   await made(B);
   on = (req) => void req.socket.destroy();
   await expect(send(dir, url, null, 1)).rejects.toThrow();

@@ -205,6 +205,8 @@ pub struct Screens {
     page: Page,
     /// The developer's panel is open; it may be (a development build).
     pub dev: (bool, bool),
+    /// The game's version, for the paused menu to say.
+    pub version: String,
     pick: pick::Pick,
     /// The toast last shown, and when it came, s.
     toasted: (Option<Toast>, f64),
@@ -252,6 +254,7 @@ impl Screens {
             typing: false,
             padded: padded::Padded::default(),
             dev: (false, dev),
+            version: String::new(),
             pick: pick::Pick::default(),
             toasted: (None, 0.0),
             out: Shapes::default(),
@@ -603,7 +606,10 @@ impl Screens {
             look::vignette(ui.painter(), screen, self.open);
         }
         match self.drawn {
-            Some(Shown::Paused) => menu::paused(ui, screen, (self.open, words, here.tunnel), asked, &mut self.shown, &mut self.page),
+            Some(Shown::Paused) => {
+                menu::paused(ui, screen, (self.open, words, here.tunnel), asked, &mut self.shown, &mut self.page);
+                menu::version(ui, screen, (words, here.tunnel), &self.version);
+            },
             Some(Shown::Options(_)) => {
                 let mut c = menu::Options { settings: &mut self.settings, page: &mut self.page, pick: &mut self.pick, shown: &mut self.shown };
                 menu::options(ui, screen, (self.open, words, slide), &mut c, asked);

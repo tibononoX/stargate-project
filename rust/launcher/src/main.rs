@@ -93,7 +93,7 @@ fn shot(file: &str, named: &str, size: &str) -> Result<(), String> {
         new("Valleys", "Meadows have valleys between their hills, with a stream at the bottom of most."),
         new("Rain on glass", "Drops run along the jumper's windshield as you fly through rain."),
     ];
-    let release = Some((3, 1_798_617_691_000, news));
+    let release = Some(("0.3.0".to_string(), 1_798_617_691_000, news));
     let at = |at| State { at, release: release.clone(), ..State::default() };
     let places = [r"C:\Users\Someone\AppData\Local\Stargate Galaxy", r"D:\Someone's own\Documents\Games\Saves of all of them\Stargate Galaxy"].map(PathBuf::from);
     let mut shown = Shown { places, free: [Some(212_000_000_000), Some(1_480_000_000_000)], ..Shown::default() };

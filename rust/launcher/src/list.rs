@@ -48,7 +48,9 @@ pub struct Parts {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Release {
     pub what: String,
+    /// Which is newer than which; `version` is its number for people.
     pub number: u64,
+    pub version: String,
     pub commit: String,
     pub at: i64,
     pub news: Vec<New>,
