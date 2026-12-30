@@ -20,9 +20,9 @@ use crate::read::pushed;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
 use crate::read::tokens::Tokens;
-use crate::read::mark;
+use crate::read::{Come, mark};
 use crate::read::turns::Turns;
-use crate::read::{git, issues, logs, runs, sessions, told, tokens, turns, written};
+use crate::read::{git, issues, logs, runs, sessions, swept, told, tokens, turns, written};
 use crate::opens;
 use crate::view::runs::Span;
 use crate::view::{Names, Read, View, branches, view};
@@ -35,6 +35,10 @@ const MACHINE: i64 = 30_000;
 const UNSEEN: i64 = 60_000;
 /// How often the runs that are over are kept while their page is not shown, and how long after the start first, ms.
 const KEEP: i64 = 30 * MINUTE;
+/// How long a window that takes another's place waits for git, ms: that one is shown meanwhile. Then it shows itself without what git says, which comes at a later look.
+const PATIENCE: i64 = 20_000;
+/// How soon it looks again while not all has come, ms.
+const SOON: i64 = 250;
 /// How often the words are made again with nothing new read: a time in them may have moved.
 const WORDS: i64 = 10_000;
 
@@ -72,6 +76,13 @@ impl<T: Default + Send + 'static> Beside<T> {
     fn free(&self) -> bool {
         self.asks.is_none()
     }
+    /// Waits for what it asks, till `most` ms have gone.
+    fn wait(&self, most: i64) {
+        let from = now();
+        while self.asks.as_ref().is_some_and(|a| !a.is_finished()) && now() - from < most {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
     /// What it was told, once it has been; `waits`: however long it takes.
     fn told(&mut self, waits: bool) -> Option<&T> {
         let done = self.asks.take_if(|a| waits || a.is_finished())?;
@@ -83,8 +94,11 @@ impl<T: Default + Send + 'static> Beside<T> {
 /// Everything read, each kept until its own next look.
 #[derive(Default)]
 pub struct Reader {
-    /// Git is not waited for, but at the first look: what it says comes at a later one.
+    /// Git is not waited for: what it says comes at a later look.
     beside: bool,
+    /// Its first look is waited for, all of it, for a while; else the turns are told before the rest is read.
+    patient: bool,
+    come: Come,
     want: Want,
     written: (Beside<written::Reading>, BTreeMap<PathBuf, Vec<String>>),
     clock: Clock,
@@ -129,6 +143,10 @@ impl Reader {
     }
     /// What is shown, now; none, with nothing new read and no time to say again.
     pub fn look(&mut self, place: &Place, now: i64) -> Option<View> {
+        let first = self.come == Come::Nothing;
+        if first && self.beside && !self.patient {
+            return Some(self.begin(place, now));
+        }
         // (A little early rather than a whole beat late.)
         let mut due = |k: usize, every: i64| {
             let due = now - self.looked[k] > every - BEAT / 2;
@@ -139,14 +157,19 @@ impl Reader {
         };
         let (people, git, machine) = (due(0, SESSIONS), due(1, GIT), due(2, MACHINE));
         let mut new = taken(&mut self.turns.1, self.turns.0.read(&place.turns, now));
-        let waits = !self.beside || self.said == 0 && self.git.1 == Trunk::default();
         if git {
             let repo = place.repo.clone();
             self.git.0.ask(move |g| {
                 g.read(&repo);
             });
         }
-        if let Some(trunk) = self.git.0.told(waits).map(git::Reading::trunk).filter(|t| **t != self.git.1).cloned() {
+        if first && self.beside {
+            self.git.0.wait(PATIENCE);
+        }
+        let told = self.git.0.told(!self.beside).map(git::Reading::trunk);
+        let come = if told.is_some() { Come::All } else { self.come.max(Come::Own) };
+        new |= taken(&mut self.come, come);
+        if let Some(trunk) = told.filter(|t| **t != self.git.1).cloned() {
             (self.bugs, self.later, self.budgets) = (docs::bugs(&trunk.bugs), docs::later(&trunk.later), docs::budgets(&trunk.budgets));
             self.git.1 = trunk;
             new = true;
@@ -159,7 +182,7 @@ impl Reader {
         }
         if machine {
             self.clock = machine::clock();
-            let read = machine::read(&self.machine, ['C', 'F']);
+            let read = Machine { cleared: swept::since(&place.turns, self.clock.midnight(now)), ..machine::read(&self.machine, ['C', 'F']) };
             new |= taken(&mut self.machine, read);
             new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
         }
@@ -198,7 +221,7 @@ impl Reader {
             return None;
         }
         self.said = now;
-        let seen = view(&self.read(), self.clock, now);
+        let seen = View { come: self.come, ..view(&self.read(), self.clock, now) };
         if self.beside && !self.sessions.1.is_empty() {
             let titles = crate::view::titles(&self.read());
             if titles != self.titles && crate::read::laptop::names(&place.turns, &titles).is_ok() {
@@ -213,6 +236,17 @@ impl Reader {
             turns::pace(&place.turns, &pace).ok();
         }
         Some(self.web_told(place, seen, now))
+    }
+    /// The turns and the computer, before the rest is read; git is asked meanwhile.
+    fn begin(&mut self, place: &Place, now: i64) -> View {
+        let repo = place.repo.clone();
+        self.git.0.ask(move |g| {
+            g.read(&repo);
+        });
+        (self.clock, self.come) = (machine::clock(), Come::Turns);
+        self.turns.1 = self.turns.0.read(&place.turns, now);
+        self.machine = machine::read(&self.machine, ['C', 'F']);
+        View { come: self.come, ..view(&self.read(), self.clock, now) }
     }
     fn read(&self) -> Read<'_> {
         Read {
@@ -285,10 +319,10 @@ impl Small {
     }
 }
 
-/// Reads until the window is gone (`ask` hung up): what `ask` says, look now, and at what is wanted from then on. `send` is given each view that differs from the last.
-pub fn run(place: &Place, ask: &Receiver<Want>, mut send: impl FnMut(View)) {
+/// Reads until the window is gone (`ask` hung up), `patient` where it takes another's place: what `ask` says, look now, and at what is wanted from then on. `send` is given each view that differs from the last.
+pub fn run(place: &Place, patient: bool, ask: &Receiver<Want>, mut send: impl FnMut(View)) {
     let mut small = Small::default();
-    let mut reader = Reader { beside: true, ..Reader::default() };
+    let mut reader = Reader { beside: true, patient, ..Reader::default() };
     let mut last: Option<View> = None;
     let mut looked = 0;
     let mut open = 0;
@@ -312,7 +346,11 @@ pub fn run(place: &Place, ask: &Receiver<Want>, mut send: impl FnMut(View)) {
                 send(v);
             }
         }
-        match ask.recv_timeout(Duration::from_millis(BEAT as u64)) {
+        let soon = !place.small && reader.come < Come::All;
+        if soon {
+            looked = 0;
+        }
+        match ask.recv_timeout(Duration::from_millis(if soon { SOON } else { BEAT } as u64)) {
             Ok(want) => {
                 reader.ask(want);
                 looked = 0;

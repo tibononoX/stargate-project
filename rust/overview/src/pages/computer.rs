@@ -7,6 +7,7 @@ use super::turns::{column, lower};
 use crate::live::{Live, Point, SHOWN, Taker};
 use crate::parts::{Shape, bar, columns, heading, laid, lit, none, row, say, tip, under};
 use crate::read::heat::Heat;
+use crate::read::swept;
 use crate::view::View;
 
 /// How many of those that take the most stand here; how high one of the four figures is, units.
@@ -215,5 +216,12 @@ fn disks(ui: &mut Ui, r: Rect, v: &View, live: &Live) -> f32 {
         p.text(pos2(place.right(), y), Align2::RIGHT_TOP, format!("{mb:.0} MB a second"), look::read(0.95), look::SECOND);
         y += 1.4 * UNIT;
     }
-    y
+    if v.small {
+        return y;
+    }
+    // (Its room is there with nothing cleared yet, or what is under it would move.)
+    if let Some(words) = swept::told(v.machine.cleared) {
+        say(p, pos2(place.left(), y), laid(p, &words, look::read(0.95), look::SECOND, place.width(), 1));
+    }
+    y + 1.4 * UNIT
 }
