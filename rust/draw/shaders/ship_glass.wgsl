@@ -210,7 +210,10 @@ fn glassMarks_(n: vec3f, within: bool, px: f32) -> vec4f {
     let on: f32 = max(dot(n, to), 0.0);
     let ahead: f32 = max(-dot(v, to), 0.0);
     let thin: f32 = 0.7 * on + smoothstep(0.0, 0.1, on) * (0.1 * pow(ahead, 3.0) + 0.6 * pow(ahead, 14.0));
-    falls = 0.85 * falls + sun * mix(thin, (0.45 + 0.4 * (1.0 - o.thick)) * max(dot(m, to), 0.0), o.moss);
+    // (Before a black sky the same dirt hid the stars: there it is dimmer, never where the air is lit; the owner, 2026-12-29: "not strong enough to bother the player".)
+    let grey: vec3f = vec3f(0.2126, 0.7152, 0.0722);
+    let space: f32 = smoothstep(0.06, 0.01, dot(fallsShip_().ambient, grey) / max(dot(fallsShip_().direct, grey), 1e-5));
+    falls = (0.85 * falls + sun * mix(thin, (0.45 + 0.4 * (1.0 - o.thick)) * max(dot(m, to), 0.0), o.moss)) * mix(1.0, 0.3, space);
   } else {
     falls += sun * max(dot(m, to), 0.0);
   }

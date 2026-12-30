@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use launcher::brings::{Fault, Way};
 use launcher::folders::{Which, copied, free, game_to, saved_to, taken};
 use launcher::home::{Home, LAUNCHER, OLD, OURS};
+use launcher::list::Branch;
 use launcher::work::alone;
 
 struct Dir(PathBuf);
@@ -41,7 +42,7 @@ impl Dir {
         }
         let home = Home(self.0.join("old"));
         home.saves(&self.0.join(saved)).expect("said");
-        for (f, t) in [("Live/settings.json", "{}"), ("Live/places.txt", "home"), ("Dev/logs/fault-1.txt", "why"), ("Live/tracks/3/4", "steps")] {
+        for (f, t) in [("Live/settings.json", "{}"), ("Live/save/places.txt", "home"), ("Dev/logs/fault-1.txt", "why"), ("Live/save/tracks/3/4", "steps")] {
             self.put(&format!("{saved}/{f}"), t);
         }
         home
@@ -52,7 +53,9 @@ impl Drop for Dir {
         fs::remove_dir_all(&self.0).ok();
     }
 }
-const OWN: [&str; 9] = ["Dev", "Dev/logs", "Dev/logs/fault-1.txt", "Live", "Live/places.txt", "Live/settings.json", "Live/tracks", "Live/tracks/3", "Live/tracks/3/4"];
+const OWN: [&str; 10] = [
+    "Dev", "Dev/logs", "Dev/logs/fault-1.txt", "Live", "Live/save", "Live/save/places.txt", "Live/save/tracks", "Live/save/tracks/3", "Live/save/tracks/3/4", "Live/settings.json",
+];
 
 #[test]
 fn what_is_picked_gets_a_folder_of_our_name_and_nothing_is_left_of_the_look() {
@@ -111,11 +114,11 @@ fn the_players_files_move_whole_and_the_game_knows_where() {
 fn a_move_that_fails_leaves_all_as_it_was() {
     let d = Dir::new("fails");
     let home = d.home("s1");
-    d.put("s2/Live/tracks/3/4", "in the way");
+    d.put("s2/Dev/logs/fault-1.txt", "in the way");
     let e = saved_to(&home, &d.0.join("s2"), &Way::default());
     assert!(matches!(e, Err(Fault::Disk(_))), "{e:?}");
     assert_eq!((home.saved(), d.all("s1")), (d.0.join("s1"), OWN.map(String::from).to_vec()));
-    assert_eq!((d.all("s2"), fs::read_to_string(d.0.join("s2/Live/tracks/3/4")).expect("there")), (["Live", "Live/tracks", "Live/tracks/3", "Live/tracks/3/4"].map(String::from).to_vec(), "in the way".into()));
+    assert_eq!((d.all("s2"), fs::read_to_string(d.0.join("s2/Dev/logs/fault-1.txt")).expect("there")), (["Dev", "Dev/logs", "Dev/logs/fault-1.txt"].map(String::from).to_vec(), "in the way".into()));
     let way = Way::default();
     way.stop.store(true, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(copied(&d.0.join("s1"), &d.0.join("new/deep"), |_| true, &way), Err(Fault::Stopped));
@@ -176,4 +179,16 @@ fn what_is_still_held_is_waited_for_then_named() {
         home.cleared(Duration::from_secs(20)).expect("let go of");
     });
     assert_eq!(d.all("old").len(), OWN.len() + 1, "the player's own alone");
+}
+
+#[test]
+fn a_save_is_erased_whole_and_nothing_else_of_the_players() {
+    let d = Dir::new("erased");
+    let home = d.home("mine");
+    d.put("mine/Dev/save/world.txt", "12");
+    assert!(home.has_save(Branch::Live) && home.has_save(Branch::Dev));
+    home.erases(Branch::Live).expect("erased");
+    assert!(!home.has_save(Branch::Live) && home.has_save(Branch::Dev), "the other branch's is another game");
+    assert_eq!(d.all("mine"), ["Dev", "Dev/logs", "Dev/logs/fault-1.txt", "Dev/save", "Dev/save/world.txt", "Live", "Live/settings.json"]);
+    assert!(home.erases(Branch::Live).is_err(), "there is none left, and it is said");
 }

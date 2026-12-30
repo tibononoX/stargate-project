@@ -115,7 +115,8 @@ impl Reports {
     fn told(&self, t: &Told) {
         let b = &self.black;
         if let Some(w) = &t.world_named {
-            b.fact("world", w.clone());
+            // (A first one being drawn may be another once it is made: told then, `window.rs`.)
+            b.fact("world", if t.from.first.is_some() { "a first one, being drawn".into() } else { w.clone() });
         }
         if let crate::start::From { gate: world::worlds::Stand::At(up, facing), .. } = t.from {
             b.fact("gate", [up[0], up[1], up[2], facing].map(|v| v.to_string()).join(","));

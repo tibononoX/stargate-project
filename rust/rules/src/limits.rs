@@ -184,3 +184,39 @@ pub fn gate_survival(env: &Environment, system: &StarSystem) -> Vec<SurvivalProb
     out.extend(survival(env, system.planet.gravity, Some(warmth)));
     out
 }
+/// Whether a person can live by its gate with nothing but their clothes, as far as its seed tells: its air breathed, its weight borne, no star nor giant that kills, its year's
+/// warmth bearable over the whole of it. (The gate then looks for a kind place there: `world::map::place`.) A game begins on such a world alone (the owner, 2026-12-30:
+/// "worlds that can support life as we know it and where a human can live", "it can be in any biomes tho, as long as it's breathable and survivable").
+pub fn livable(env: &Environment, system: &StarSystem) -> bool {
+    use SurvivalProblem::*;
+    let there = gate_survival(env, system);
+    survival(env, system.planet.gravity, None).is_empty() && there.iter().all(|p| matches!(p, TooCold | TooHot | DampHeat))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::environment::{BIOMES, derive_environment};
+    use crate::system::star_system;
+
+    #[test]
+    fn a_game_may_begin_in_any_biome_a_person_can_live_in() {
+        let mut found = [[0; 2]; BIOMES.len()];
+        for seed in 0..4000 {
+            let env = derive_environment(seed);
+            let k = BIOMES.iter().position(|o| *o == env.biome).expect("one of them");
+            found[k][0] += 1;
+            found[k][1] += u32::from(livable(&env, &star_system(&env, seed)));
+        }
+        let told: Vec<String> = BIOMES.iter().zip(found).map(|(b, [all, good])| format!("{b:?} {good} of {all}")).collect();
+        println!("{}", told.join(", "));
+        for (b, [all, good]) in BIOMES.iter().zip(found) {
+            assert!(all < 40 || good * 6 > all, "{b:?} is hardly ever one: {told:?}");
+        }
+        // (Those with no air, Mars's, Titan's: never.)
+        let env = derive_environment(3000);
+        assert!(livable(&env, &star_system(&env, 3000)));
+        let bare = Environment { atmosphere: crate::environment::Atmosphere { pressure: 0.0, ..env.atmosphere }, ..env.clone() };
+        assert!(!livable(&bare, &star_system(&bare, 3000)));
+    }
+}
