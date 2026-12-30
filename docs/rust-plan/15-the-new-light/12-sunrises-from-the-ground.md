@@ -111,6 +111,7 @@ next. Held now by what is seven pixels round it too. The spreading was squarish 
 glow, a card behind each strip (`made/pass_ship.wgsl`, pass 4): blue to cyan, by how far the strip is, no brighter in the dark than twice by day; the strips (material 7) white, dimmer and faintly orange at their edges, as in SGA 1x01 at
 1:21:50 (the owner's references, "Jumper, Back, Engine Pods"). Its glow had never been
 drawn: the card's corners all stand at one place, and `indexed` left it out as having no area (the headlight's still is). First seen it was far too strong; then "too wide" (the owner, the same day): it ends about a strip's width off it now.
+"What about the orange/yellow from the reference picture? Doesn't seem to show at all": on the strip's own edge it is thinner than a pixel from behind the ship; laid round the strip too, 5 cm wide, inside the blue.
 
 **The rim of a planet seen from afar** (found by World - Suns, 2026-12-30): its air was lit as from without end, far round into its night; now where a way from the eye touches it (`pass_sky`, at `planetLimb`), the short thin arc it has from
 close by (`desk:ball`, 0.7 of 255 apart at 155 degrees, under the old wide glare). A little paler and less blue than from close by still: the balls' simpler air. The owner, once told it was

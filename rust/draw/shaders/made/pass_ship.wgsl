@@ -24,11 +24,14 @@ fn main_() {
     // bit of cyan, very faintly": the owner, 2026-12-30; never by more than twice an eye open as by day.)
     // (By how far from the strip's own line one is, 0.4 m of it; gone about a strip's width off it: twice as far, it was "too wide", the owner, 2026-12-30.)
     let off: vec2f = abs(v_local_ship.xy * v_local_ship.zw);
-    let far: f32 = min(length(vec2f(off.x, max(off.y - 0.2, 0.0))) / 0.26, 1.0);
+    let from_: f32 = length(vec2f(off.x, max(off.y - 0.2, 0.0)));
+    let far: f32 = min(from_ / 0.17, 1.0);
     let behind: f32 = dot(normalize(v_normal), normalize(shp.u_shipEye - v_world));
     let light: f32 = pow(1.0 - far, 3.0) * smoothstep(-0.05, 0.8, behind) * shp.u_glow;
     // (Laid on the picture as its edges are smoothed, by its root (`evened`): what is faint shows more than its light, so it falls off the faster.)
-    let glow = seen__ship(mix(vec3f(0.08, 0.45, 1.0), vec3f(0.35, 0.75, 1.0), pow(1.0 - far, 2.5)) * light * 1800.0 * min(shp.u_cd, 1e-4), 0.0);
+    // (Orange right beside the strip, 5 cm from its line, as on the show's: on the strip's own edge alone, it was seen from close by only; the owner, the same day.)
+    let tint = mix(vec3f(2.6, 1.35, 0.42), vec3f(0.08, 0.45, 1.0), smoothstep(0.05, 0.105, from_));
+    let glow = seen__ship(tint * light * 1800.0 * min(shp.u_cd, 1e-4), 0.0);
     o = vec4f(glow, 0.0);
     return;
   }
