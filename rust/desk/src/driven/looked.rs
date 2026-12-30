@@ -205,6 +205,23 @@ impl Over {
             None => Some(String::new()),
         }
     }
+    /// A place by its name: a thing that stands here, or by the gate of this world, or what is so called on it, sought till it is found: its way from the planet's
+    /// middle (of a water, its bank), what is to be said of it.
+    pub(super) fn named(&mut self, f: &Flown, pool: &Pool, name: &str, first: bool) -> Result<Option<(world::map::ways::V3, String)>, String> {
+        if first {
+            self.eye.finder.begins();
+            self.eye.found = None;
+        }
+        let stands = if is_land(name) { Err(String::new()) } else { thing(f, name) };
+        match stands {
+            Ok(of) => Ok(Some((f.over.under.chart.way([of.at[0], of.at[2]], f.over.radius()), String::new()))),
+            Err(_) if by_gate(f, name) => Ok(Some((world::moment::Chart::default().turn[1], String::new()))),
+            Err(why) => {
+                let found = self.finds(f, pool, name).map_err(|e| if e.starts_with(NOTHING) && !why.is_empty() { format!("{e}; {why}") } else { e })?;
+                Ok(found.map(|q| (q.stand.unwrap_or(q.at), q.says)))
+            }
+        }
+    }
     /// Sought by what it is: once it is found.
     fn finds(&mut self, f: &Flown, pool: &Pool, name: &str) -> Result<Option<Found>, String> {
         if self.eye.found.is_none() {
