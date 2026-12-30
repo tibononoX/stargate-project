@@ -386,7 +386,6 @@ impl Running {
         asked
     }
 
-
     fn draw(&mut self, o: &Opened) -> Result<crate::screened::Wishes, String> {
         use wgpu::CurrentSurfaceTexture as T;
         let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(Default::default()) };
@@ -430,16 +429,19 @@ impl Running {
             scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
             true
         };
-        if there {
+        let size = [s.config.width, s.config.height];
+        let screens = self.profiler.span(Lane::Frame, &"the screens");
+        let asked = self.screened.told(size, self.flown.as_ref(), self.grounds.afar.told());
+        drop(screens);
+        // (Nothing of the world under a map that hides it all: its beat goes on, so that it is there on the way back.)
+        if self.screened.fills(size) {
+            s.times.iter_mut().for_each(Times::rests);
+        } else if there {
             let _drawn = self.profiler.span(Lane::Frame, &"the scene told the card");
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());
         }
         let cubes: Vec<_> = scene.globe().map(|g| (0, self.grounds.afar.home_or(self.flown.as_ref(), g))).into_iter().chain(self.grounds.afar.cubes()).collect();
-        let grounds = (self.grounds.afar.told(), cubes.as_slice());
-        let asked = {
-            let _screens = self.profiler.span(Lane::Frame, &"the screens");
-            self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), grounds)
-        };
+        self.screened.laid(&s.card, &mut encoder, &into, size, s.config.format, &cubes);
         let orders = {
             let _closed = self.profiler.span(Lane::Frame, &"the card's orders written");
             encoder.finish()
@@ -448,9 +450,7 @@ impl Running {
             let _sent = self.profiler.span(Lane::Frame, &"sent to the card");
             s.card.queue.submit([orders]);
         }
-        if let Some(f) = &mut self.flown {
-            f.sent(scene);
-        }
+        self.flown.iter_mut().for_each(|f| f.sent(scene));
         if let Some(t) = &mut s.times {
             t.sent();
         }

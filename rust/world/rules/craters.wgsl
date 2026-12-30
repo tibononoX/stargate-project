@@ -126,6 +126,13 @@ fn levelMean_(cellKm: f32, hold: vec2f, age: f32) -> f32 {
   return hold.x / (cellKm * cellKm * 1e6) * v / 5.0;
 }
 
+// Whether nothing in the cell `o` cells off comes within `far` of the place (f: where it is in its own cell) and within half a cell of its ground (u: its way up, slab: half
+// how far a cell goes along it): told before any of the cell's numbers is drawn, for most of the 27 about a place.
+fn cellPast_(f: vec3f, o: vec3f, u: vec3f, slab: f32, far: f32) -> bool {
+  let out_: vec3f = max(max(o - f, f - o - 1.0), vec3f(0.0));
+  return dot(out_, out_) >= far * far || abs(dot(f - o - 0.5, u)) >= slab + 0.501;
+}
+
 fn cratersOf2(q: vec3f, up: vec3f, over: f32, px: f32, px2: f32, levels: i32, differ: bool) -> vec2f {
   if (world_.craterRule_.x <= 0.0) {
     return vec2f(0.0);
@@ -167,9 +174,14 @@ fn cratersOf2(q: vec3f, up: vec3f, over: f32, px: f32, px2: f32, levels: i32, di
     let cell: vec3f = floor(p);
     let c: vec3i = lattices.cell[i].xyz + vec3i(cell);
     let f: vec3f = p - cell;
+    let slab: f32 = 0.5 * (abs(u.x) + abs(u.y) + abs(u.z));
     var sum: vec2f = vec2f(0.0);
     for (var k: i32 = 0; k < 27 + lattices.zero; k++) {
       let o: vec3i = vec3i(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
+      // (A crater is no wider than 0.8 of its cell, and gone past its width: sqrt(0.8 * 0.8 + 0.5 * 0.5).)
+      if (cellPast_(f, vec3f(o), u, slab, 0.9444)) {
+        continue;
+      }
       let at: vec3i = c + o;
       if (one3(at, 71 + world_.craterSalt_) >= hold.x) {
         continue;
@@ -342,8 +354,13 @@ fn craterFresh(q: vec3f, up: vec3f, over: f32, px: f32) -> f32 {
     let cell: vec3f = floor(p);
     let c: vec3i = lattices.cell[i].xyz + vec3i(cell);
     let f: vec3f = p - cell;
+    let slab: f32 = 0.5 * (abs(u.x) + abs(u.y) + abs(u.z));
     for (var k: i32 = 0; k < 27 + lattices.zero; k++) {
       let o: vec3i = vec3i(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
+      // (Its rays go no further than a cell: sqrt(1 + 0.5 * 0.5).)
+      if (cellPast_(f, vec3f(o), u, slab, 1.1191)) {
+        continue;
+      }
       let at: vec3i = c + o;
       // (Its youth first, the draw most cells fail: none young past so many.)
       let young_: f32 = one3(at, 76 + world_.craterSalt_);
