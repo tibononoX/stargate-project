@@ -285,12 +285,16 @@ fn badsOver_(high: f32, q: vec3f, d: vec3f, p: vec2f, edge_: f32, px: f32) -> f3
   let blurs_: f32 = lost(px, 1400.0);
   let inside: f32 = select(-1.0, badIn_(p, px), fields > 0.0);
   if (inside > -0.2 || (blurs_ > 0.0 && fields > 0.0)) {
-    let ribs: f32 = 1.0 - lost(px, 60.0);
+    // (Gone before the land's points, or those its big forms are read by, stand too far apart to follow a crest.)
+    let ribs: f32 = 1.0 - lost(px, 22.0);
     let much: f32 = mix(smoothstep(-0.2, 0.1, inside), BAD_SHARE_, blurs_);
     var its: vec3f = much * vec3f(-14.0, BAD_FLOOR_, BAD_SIDES_);
     if (ribs > 0.0) {
       its = mix(its, badlands_(q, d, p, inside, px), ribs);
     }
+    // (None of them where the plain's own valleys lie lower already: laid over one, their crests stood at its rim's height again in a plumb wall of spikes, 18 m high.)
+    let under_: f32 = high * (1.0 - fields) + fields * its.x;
+    its = vec3f(its.x, its.yz * smoothstep(-0.2, 0.6, high - under_));
     // (Bare sides told as both, their sum over one by as much: `sidesTold_`.)
     let left_: f32 = 1.0 - fields * clamp(its.y + its.z, 0.0, 1.0);
     let bare: f32 = fields * its.z * (1.0 - its.y);
@@ -298,7 +302,7 @@ fn badsOver_(high: f32, q: vec3f, d: vec3f, p: vec2f, edge_: f32, px: f32) -> f3
     let both: vec2f = mix(told, vec2f(0.5 + 0.5 * bare), smoothstep(0.0, 0.1, bare));
     formLow_ = both.x;
     formHigh_ = both.y;
-    return high * left_ + fields * its.x;
+    return min(high, under_);
   }
   return high;
 }

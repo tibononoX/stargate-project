@@ -26,7 +26,7 @@ const ASKED: &[(&str, &[Entry])] = &[
     ("under", &[Entry { name: "underCell", same: &["b"] }]),
     ("ground", &[Entry { name: "groundHere", same: &[] }, Entry { name: "groundCovers", same: &["wide"] }, Entry { name: "heightAt", same: &["px"] }, Entry { name: "bedAt", same: &[] }, Entry { name: "riverRuns", same: &["pull", "which"] }, Entry { name: "icedAt", same: &["season"] }]),
     ("lies", &[Entry { name: "liesCell", same: &["b"] }]),
-    ("mapCover", &[Entry { name: "coverMost", same: &[] }, Entry { name: "bogMay_", same: &[] }]),
+    ("mapCover", &[Entry { name: "coverMost", same: &[] }, Entry { name: "bogMay_", same: &[] }, Entry { name: "formSettled_", same: &[] }]),
     ("clusters", &[Entry { name: "gathersAt", same: &[] }]),
     ("bushPlaces", &[Entry { name: "thicketAt_", same: &[] }, Entry { name: "thicketKept_", same: &["kept", "gathers"] }]),
     ("fields", &[Entry { name: "fieldAt_", same: &["ground"] }, Entry { name: "fieldBand_", same: &[] }]),
