@@ -4,7 +4,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { SHUT, advice, answers, sideOf, asks, away, beside, big, cut, doubtful, draws, free, gaveBack, goes, hidden, knows, laptop, loses, may, named, pack, wasLost } from './laptop.mjs';
+import { SHUT, advice, answers, asks, away, beside, big, cut, doubtful, draws, free, gaveBack, goes, hidden, knows, laptop, loses, lots, may, named, needs, pack, sideOf, wasLost } from './laptop.mjs';
 import { ours, putBack } from './laptopCargo.mjs';
 import { LIST, fell, pictured } from './laptopDrive.mjs';
 import { DRIVEN, begins, called, cleared, held, nobodys, opens, over, program, says, take, tells, wrote } from './laptopThere.mjs';
@@ -289,6 +289,20 @@ test('a copy built, then opened by itself for a list, is told of the one command
   const text = 'cd F:/r/rust\ncargo build --profile live -p desk --bin desk\ncp $T/live/desk.exe F:/x/a.exe\nnode tools/drive.mjs F:/x/out --open=F:/x/a.exe --do=F:/x/a.txt';
   const of = (more, t = text) => /--build --do=/.test(advice({ kind: 'open', plan: ['build', 'game'], lasts: 1, ...more }, t, wanted(t)) ?? '');
   expect([of({}), of({ kind: 'pictures' }), of({ far: true }), of({ timing: true }), of({}, text.replace('--do=F:/x/a.txt', '')), of({}, text.replace('cargo build', 'echo'))]).toEqual([true, true, false, false, false, false]);
+});
+
+test('what keeps the other place shut there is run first, then what draws: the rest leaves room beside it', () => {
+  const todo = ['world:lib', 'desk:landing', 'desk:lib', 'desk:memory', 'ascended:planet', 'desk:trees'].map((t) => ({ name: t.split(':')[0], unit: t.split(':')[1] }));
+  const names = (some) => some.map((t) => `${t.name}:${t.unit}`);
+  const all = lots(todo).map(names);
+  expect(all).toEqual([['desk:memory'], ['desk:landing', 'desk:trees'], ['ascended:planet'], ['world:lib'], ['desk:lib']]);
+  expect(all.map((_, k) => needs(all.slice(k).flat()))).toEqual([{ big: true, draws: true }, { big: false, draws: true }, { big: false, draws: true }, { big: false, draws: false }, { big: false, draws: false }]);
+  // One that searches, after the tests, takes all of it still.
+  expect(needs([], 'cargo run --profile live -p world --example gates').big).toBe(true);
+  // A job for the other place starts as soon as the first lot is over.
+  const other = { id: 'b', far: true, asked: 2 };
+  const beside = (more) => free([{ id: 'a', far: true, away: true, started: 1, asked: 1, ...more }, other], other);
+  expect([beside({ big: true, draws: true }), beside({ draws: true })]).toEqual([false, true]);
 });
 
 test('two versions of the scripts have each its own side there; whether it takes a job is asked of the one all know', () => {

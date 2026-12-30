@@ -58,6 +58,16 @@ export const big = (tests) => whole(tests).some((w) => w === 'desk' || /^desk:(?
  *  tests in a crate's own files take next to nothing of it. */
 export const draws = (tests) => whole(tests).some((w) => { const [crate, units] = w.split(':'); return DRAWN.includes(crate) && units !== 'lib'; })
   || drives(tests.rest ?? '').length > 0 || calls(tests.rest ?? '').some((c) => DRAWN.some((d) => c.includes(d)) && !(c[0] === 'test' && c.includes('--lib')));
+/** What such programs, `name:unit`, take of it: for those a job has still to run. */
+export const needs = (words, rest = '') => ({ big: big({ words, rest }), draws: draws({ words, rest }) });
+/** The programs of a job in the order they are run there, each lot by a call of cargo: first those that keep the other place shut, then those that draw, or a job held both places to its end for one of its programs
+ *  (the owner, 2026-12-30: "It looks like the laptop is being underused": 25 minutes at a fifth of its processor). */
+export function lots(todo) {
+  const rank = ({ name, unit }) => { const n = needs([`${name}:${unit}`]); return n.big ? 0 : n.draws ? 1 : 2; };
+  const all = new Map();
+  for (const t of todo) { const k = `${rank(t)} ${t.name}`; all.set(k, [...(all.get(k) ?? []), t]); }
+  return [...all].sort(([a], [b]) => a[0] - b[0]).map(([, some]) => some);
+}
 const SSH = process.platform === 'win32' ? 'C:/Windows/System32/OpenSSH/ssh.exe' : 'ssh';
 
 export function laptop(dir) {
@@ -299,10 +309,10 @@ export const bring = (l) => {
   const takes = `const f=require('fs'),p=[];process.stdin.on('data',d=>p.push(d)).on('end',()=>{for(const n of f.readdirSync('${l.folder}'))if(/^there-[0-9a-f]{8}[.]mjs$/.test(n)&&Date.now()-f.statSync('${l.folder}/'+n).mtimeMs>6048e5)f.rmSync('${l.folder}/'+n);for(const [n,t] of Object.entries(JSON.parse(Buffer.concat(p)))){const to='${l.folder}/'+n,by=to+process.pid;if(f.existsSync(to)&&f.readFileSync(to,'utf8')===t)continue;f.writeFileSync(by,t);f.renameSync(by,to)}})`;
   execFileSync(SSH, [...(l.config ? ['-F', l.config] : []), l.host, `${l.folder.replaceAll('/', '\\')}\\node\\node.exe`, '-e', `"${takes}"`], { input: JSON.stringify(own), timeout: 30_000, windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
 };
-/** Puts the job's checkout there, by its ticket: before each call of cargo, only what changed since the last. */
-export function begin(l, dir, root, id, tree, tool) {
+/** Puts the job's checkout there, by its ticket, but for what is known better `now`: before each call of cargo, only what changed since the last. */
+export function begin(l, dir, root, id, tree, tool, now = {}) {
   bring(l);
-  const { who, purpose, kind, asked, started, lasts, tested, big, brief } = JSON.parse(readFileSync(path.join(dir, `${id}.ticket`), 'utf8'));
+  const { who, purpose, kind, asked, started, lasts, tested, big, brief } = { ...JSON.parse(readFileSync(path.join(dir, `${id}.ticket`), 'utf8')), ...now };
   return send(l, root, tree, tool, { id, who, whose: titled(dir, who), purpose, kind, lasts, tested, big, brief, waited: started - asked, with: beside(dir, id) }, (words) => doing(dir, id, words));
 }
 /** What the last run there wrote in the checkout: `[path, contents]`. */
