@@ -1,6 +1,6 @@
 # Players' runs: what a whole session needs, and how it comes back
 
-Part of [17. In the browser](../17-in-the-browser.md); it is step RL6 of [one release and a launcher](06-one-release-and-a-launcher.md). **Agreed by the owner on 2026-12-30 ("Yes, with nicknames"): parts 1 to 4, with a nickname the player may give; then part 5 ("Yes, add the "Something is wrong here", bottom left corner of the pause menu after the rest"). Part 1 is built; the others are not begun.** Not live (the owner, the same day: "it doesn't have to be live, but the full session report should land in the overviewer when the player's session is finished").
+Part of [17. In the browser](../17-in-the-browser.md); it is step RL6 of [one release and a launcher](06-one-release-and-a-launcher.md). **Agreed by the owner on 2026-12-30 ("Yes, with nicknames"): parts 1 to 4, with a nickname the player may give; then part 5 ("Yes, add the "Something is wrong here", bottom left corner of the pause menu after the rest"). Parts 1 and 2 are built; the others are not begun.** Not live (the owner, the same day: "it doesn't have to be live, but the full session report should land in the overviewer when the player's session is finished").
 
 The owner, that day: "in the distributed game via the launcher, can we have a telemetry option, asked to them once and toggleable later on in launcher's settings, so we recover data from player's runs so we can use it for fixing and dev? Have [Doc - Research and plans] look into what kind of "debug"/telemetry we lack and what we would need to get a full session information from a player / We'd have [Tool - Overview app] display it in a dedicated section of the telemetry tab too "Players", ideally live or nearly live".
 
@@ -111,7 +111,7 @@ Beside `server/src/releases.ts`, the same way:
 
 | Asked | What it does |
 |---|---|
-| `PUT runs/<run>?from=<byte>` | Adds a packed piece; the player's secret in a header, never in the address. A piece had already is answered yes and not added twice |
+| `PUT runs/<run>?from=<byte>&of=<bytes in all>` | Adds a packed piece; the player's secret in a header, never in the address. A piece had already is not added twice. To the letter: [part 2](#part-2-how-the-launcher-asks-and-sends) |
 | `PUT runs/name` | The player's nickname, or none, by the secret |
 | `DELETE runs` | All of that player's, by the secret |
 | `GET runs/new?since=` | What came since, for the overview: signed by the key that signs the releases, with its time, good for a minute. **Nobody else reads anything**, the site's admins neither |
@@ -137,7 +137,7 @@ Hours are guesses [M]. The first two are of use with nobody's yes: our own runs 
 | | What | Who | Hours |
 |---|---|---|---|
 | **1. The game says more**: built, 2026-12-30 | [What it writes now](#part-1-what-the-game-writes-now) | Tool - Distribution | 5 to 9 |
-| **2. The launcher asks and sends** | The question, the settings, the sending, how a run ended. After RL4 | Tool - Distribution | 4 to 6 |
+| **2. The launcher asks and sends**: built, 2026-12-30 | [How it asks and sends](#part-2-how-the-launcher-asks-and-sends) | Tool - Distribution | 4 to 6 |
 | **3. The site takes and keeps** | The four routes, the limits, /legal, which names the nickname | Tool - Distribution | 3 to 5 |
 | **4. "Players"** | The section, the asking, the faults put together | Tool - Overview app | 4 to 8 |
 | **5. "Something is wrong here"**, can wait | In the pause menu: marks the moment and the place, with a picture of the game's own frame and, if they want, a sentence. Shown whole before it goes, and sent only by that press, yes or no to the rest | Tool - Distribution | 3 to 5 |
@@ -156,7 +156,35 @@ In `desk/src/telemetry.rs` and its three files, `telemetry/did.rs`, `options.rs`
 - **For part 2**: the launcher sends `logs/sent/*.jsonl` of the player's folder (`Places`, `launcher/src/home.rs`), those whose last line is `end` or whose game no longer runs; a file with no `end` is a run that ended without a word: Windows' number for how it ended is the launcher's to add. The files are named by when they began, ms: "a run begun before the yes" is told by the name.
 - **Seen, 2026-12-30**, in driven copies: a session of 4 min 18 s (options, a place marked, the jumper up and down, a gate gone through, quit from the menu) reads as it was played; its file is 62 KB, 13 KB
   packed. A fault of the frame's thread, one of a job and a lost card each leave their fault in it, and how the run ended. Neither Windows' user's name nor the computer's is in any of them.
+- **The log begins with the window** (`window.rs` `Running::window`, 2026-12-30, found as part 2 was tried): it began once the world was made, and a player's first start makes every shader first, a minute and more: who gave up then, or
+  had no card to draw with, left nothing. Shut while it loads, it says how far it had come.
 - **Not done**: the timing with it and without (timings wait for the owner's word); a game killed from outside. A lost card got back leaves a crash report nobody had: ticket 239, to mend before part 4 counts crashes.
+
+### Part 2, how the launcher asks and sends
+
+In `launcher/src/runs.rs` (the answer, the sending) and `page/runs.rs` (the question, its lines in the settings); its page: [the launcher](../../../rust/docs/systems/the-launcher.md).
+
+- **The question** is beside the gate from the first opening of the launcher installed, while the game still comes; Play waits for one of its two answers. Shut twice without one, it is a no. Its words are the plan's, cut into three
+  short lines under their names (what is sent, never, what for), since the owner wants no blocks of text; **Privacy** opens the site's `/legal`, which part 3 writes.
+- **Who sends**: the launcher opened again with `--send`, with no window. So the launcher closes with the game as it did, and is opened again at once by who wants to play on. After each game, and at each opening if something is left.
+- **A run goes** if it began after the yes, its game no longer holds it, and it did not go already. A yes, a no, a yes again: only what began after the last one. "Off" stops a sending at its next piece.
+- **How the game ended** as Windows tells it is a last line the launcher adds, `{"closed":3221225477}` (0: as it should); a run without it was not seen to its end.
+- **Kept** in the launcher's folder: `runs.json` (the answer, from when, the secret, the nickname), `sent.json` (what went). Both go with it when it is uninstalled: a player who comes back is a new one, and what was sent goes after its 30 days.
+
+**What part 3 is to answer, to the letter**, under `/galaxy/`. The secret is 64 signs of 0 to f, in the header `X-Player`; the site keeps the SHA-256 of those 64 signs as text. The code shown is of that sum's first six bytes: each byte's
+last five bits, a sign of `0123456789ABCDEFGHJKMNPQRSTVWXYZ`, a dash in the middle (64 zeros give `00V-HHN`, in the launcher's tests).
+
+| Asked | Answered |
+|---|---|
+| `PUT runs/live-<ms>?from=&of=` (or `dev-`), a gzip of its own: at most 256 KB, of at most 1 MB; `from` and `of` in bytes of the file unpacked | 200 `{"has":<bytes>}`, once added. 409 `{"has":<bytes>}` where `from` is not what it has: the launcher goes on from there. 400, 410, 413: never this run again. Anything else: at the next opening |
+| `PUT runs/name`, `{"name":"…"}`, empty for none | 200 |
+| `DELETE runs` | 204, or 404 with nothing of theirs there |
+
+Until the site has it, a yes keeps the runs waiting on the player's own disk, 20 at the most, and nothing leaves.
+
+**Seen**, 2026-12-30, on this computer, the player's game and the launcher built, the site's part stood in for by a small server that does what is written above: asked once, nothing played before the answer; a nickname typed; five games, one given up as it loaded, one closed, one
+killed, one closed with no network (gone at the next opening), one with it off (nothing went); each run the same at the site to the byte; deleted there; neither Windows' user, the computer's name, the nickname nor the secret in any file. **Not seen**: a game played long and sent
+(its log by part 1's session, its pieces by a test), a true crash of the game, another computer.
 
 ## For the owner
 

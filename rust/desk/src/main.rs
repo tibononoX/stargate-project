@@ -26,7 +26,9 @@ fn main() {
     }
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if AWAY {
-        args = away::told(args, root().is_ok_and(|r| Reports::ended_well(&r.join("logs"))));
+        let own = root().unwrap_or_default();
+        let well = Reports::ended_well(&own.join("logs"));
+        args = away::told(args, well, || away::first_world(&own, well));
     }
     let told = Told::of(args.into_iter()).and_then(|t| Ok((root()?, t)));
     let (root, t) = match told {

@@ -16,7 +16,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Fullscreen, Window, WindowId};
 
 use crate::card::Card;
-use crate::coming::Coming;
+use crate::coming::{Begun, Coming};
 pub use crate::coming::Maker;
 use crate::files::Folder;
 use crate::flown::Flown;
@@ -170,7 +170,7 @@ struct Running {
 
 impl Running {
     /// The window, its card, its screens: a world is then made beside it (`coming.rs`).
-    fn window(events: &ActiveEventLoop, o: &Opened, page: &Page) -> Result<(Arc<Window>, Screen, Screened), String> {
+    fn window(events: &ActiveEventLoop, o: &Opened, page: &Page) -> Result<Begun, String> {
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
         let attributes = Window::default_attributes().with_title(o.told.titled("Stargate Galaxy", ""));
         #[cfg(not(target_arch = "wasm32"))]
@@ -184,15 +184,23 @@ impl Running {
         #[cfg(feature = "driven")]
         let attributes = driven::attributes(attributes, &o.told);
         let window = Arc::new(events.create_window(attributes).map_err(|e| e.to_string())?);
-        let screen = Screen::new(&o.told, &window, page.card())?;
+        let told = |card: &str, size| {
+            let t = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), card, size);
+            t.computer(&crate::computer::told(&window));
+            t
+        };
+        // (No card to draw with: a run too, and the one to know of.)
+        let screen = Screen::new(&o.told, &window, page.card()).inspect_err(|e| told("", [0, 0]).stopped(e))?;
+        o.reports.card(&screen.card);
+        let telemetry = told(&screen.card.name, [screen.config.width, screen.config.height]);
         let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), DEV);
         if o.told.drive.is_some() {
             screened.apart();
         }
-        Ok((window, screen, screened))
+        Ok((window, screen, screened, telemetry))
     }
     /// All of it in the window: the world made for it and its scene (none: a view, waited for).
-    fn new((window, screen, mut screened): (Arc<Window>, Screen, Screened), made: Option<(Flown, Scene)>, o: &Opened, page: &Page) -> Result<Running, String> {
+    fn new((window, screen, mut screened, telemetry): Begun, made: Option<(Flown, Scene)>, o: &Opened, page: &Page) -> Result<Running, String> {
         let size = [screen.config.width, screen.config.height];
         let (flown, mut scene) = if let Some((mut f, s)) = made {
             f.load.before("its window and its card", o.began);
@@ -211,7 +219,6 @@ impl Running {
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
         scene.smoothing().edges = o.told.edges.unwrap_or_default();
         scene.much_told(o.told.glow, o.told.squeeze);
-        o.reports.card(&screen.card);
         o.reports.watch(&mut scene);
         screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
@@ -235,8 +242,6 @@ impl Running {
             screened.heard(h);
         }
         screened.ui.version = crate::built::version();
-        let telemetry = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), &screen.card.name, size);
-        telemetry.computer(&crate::computer::told(&window));
         if screened.ui.dev.1 {
             (screened.watch.run, screened.watch.build) = (Some(telemetry.run()), crate::built::Built::found(&o.root));
         }
@@ -683,7 +688,10 @@ impl ApplicationHandler for App {
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         if let Some(c) = &mut self.coming {
             match event {
-                WindowEvent::CloseRequested => events.exit(),
+                WindowEvent::CloseRequested => {
+                    c.left();
+                    events.exit();
+                }
                 WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => c.sized(size.width, size.height),
                 WindowEvent::RedrawRequested => c.frame(),
                 _ => {}

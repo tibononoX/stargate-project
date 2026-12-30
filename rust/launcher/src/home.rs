@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 
 use crate::list::{Branch, File, Held, Told, held};
+use crate::runs::FILES;
 use crate::sums;
 
 pub const GAME: &str = "Stargate Galaxy.exe";
@@ -21,7 +22,7 @@ const PLACES: &str = "places.json";
 pub const OLD: &str = "Stargate Galaxy Launcher.old.exe";
 pub const NEXT: &str = "Stargate Galaxy Launcher.new.exe";
 /// All that is ours in it, and may be moved and removed: never the player's own.
-pub const OURS: [&str; 5] = [Branch::ALL_NAMES[0], Branch::ALL_NAMES[1], PLACES, LAUNCHER, "places.part"];
+pub const OURS: [&str; 9] = [Branch::ALL_NAMES[0], Branch::ALL_NAMES[1], PLACES, LAUNCHER, "places.part", FILES[0], FILES[1], "runs.part", "sent.part"];
 
 #[derive(Clone, Debug)]
 pub struct Home(pub PathBuf);

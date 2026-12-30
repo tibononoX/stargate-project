@@ -8,19 +8,20 @@ What a friend downloads, one file: it installs itself for them alone, brings the
 ## Owns
 
 - `launcher/src/*`
+- `launcher/src/page/runs.rs`
 - `launcher/build.rs`
 - `launcher/tests/*`
 - `painted/src/*`
 - `tools/launcher.mjs`
 
-**Door**: `Stargate Galaxy Launcher.exe`, the window; `--remove`; for who tries it, `--home=<folder>`, `--site=<address>`, `--shot=<file.ppm> --as=<state>` (`picking`, the menu of Live and Dev open), `--icon=<file.ico>`. `tools/launcher.mjs --site=<address>`, from `rust/`: builds it as a player has it. The crate `painted`: `paint` (`Painter`, `Sheet`, `Kept`, `Fade`), `gate::draw`, `icon` (`rgba`, `file`).
+**Door**: `Stargate Galaxy Launcher.exe`, the window; `--remove`; for who tries it, `--home=<folder>`, `--site=<address>`, `--shot=<file.ppm> --as=<state>` (`picking`, the menu of Live and Dev open; `asking`, the question of the player's runs); `--send`, its own word to one opened to send them, `--icon=<file.ico>`. `tools/launcher.mjs --site=<address>`, from `rust/`: builds it as a player has it. The crate `painted`: `paint` (`Painter`, `Sheet`, `Kept`, `Fade`), `gate::draw`, `icon` (`rgba`, `file`).
 
 Door sum: `14f0dc88`
 
 ## In and out
 
-In: of the site, `/galaxy/now.json` and `/galaxy/files/<sum>`, of Dev the same under `/galaxy/dev`; built into it, the site's address (`STARGATE_SITE`) and the key's public half (`releases.pub`).
-Out, all of it in the folder the player chose, `%LOCALAPPDATA%/Stargate Galaxy` unless they did: itself; `Live` and `Dev`, a game each: `game/<number>`, a release whole; `release.json`, what the site told last, as it was signed; `coming`, what is on its way; `cache`, what the game keeps to load faster; and `places.json`, which of the two is played, how new this launcher is, where the player's own files are, which the game reads (`desk/src/away.rs`), a `Live` and a `Dev` there too: `%LOCALAPPDATA%/Stargate Galaxy/player` unless they chose another. And what Windows is told, for this user alone: a shortcut in the Start menu, one on the desktop if it is wanted, a line among the apps installed.
+In: of the site, `/galaxy/now.json` and `/galaxy/files/<sum>`, of Dev the same under `/galaxy/dev`; of the game, `logs/sent/*.jsonl` in the player's own folder; built into it, the site's address (`STARGATE_SITE`) and the key's public half (`releases.pub`).
+Out, all of it in the folder the player chose, `%LOCALAPPDATA%/Stargate Galaxy` unless they did: itself; `Live` and `Dev`, a game each: `game/<number>`, a release whole; `release.json`, what the site told last, as it was signed; `coming`, what is on its way; `cache`, what the game keeps to load faster; and `places.json`, which of the two is played, how new this launcher is, where the player's own files are, which the game reads (`desk/src/away.rs`), a `Live` and a `Dev` there too: `%LOCALAPPDATA%/Stargate Galaxy/player` unless they chose another. `runs.json` and `sent.json`, what the player answered of their runs and what went; to the site, those runs, if they said yes (`/galaxy/runs`). And what Windows is told, for this user alone: a shortcut in the Start menu, one on the desktop if it is wanted, a line among the apps installed.
 
 ## How it is built
 
@@ -30,6 +31,7 @@ Out, all of it in the folder the player chose, `%LOCALAPPDATA%/Stargate Galaxy` 
 - **It renews itself first** (`work.rs`): Windows lets a program that runs be renamed, so the new one takes its place and is opened, this one ends. The new one can't be opened: the old one is put back. One opened so asks for no other of the same sum: two could else open each other without end. The two branches each bring a launcher: the one made last is kept (`places.json` `launcher`), or they would take each other's place at every turn.
 - **It installs itself**: opened from anywhere but its own folder, its one button is "Install". Downloaded again though it is there, it opens the one there.
 - **The two folders are the player's to choose** (`folders.rs`; the owner, 2026-12-30: "The user should be able to choose where to install the game, and where its "saved files"/"Documents" are stored too"), as it installs and in its settings after, each in Windows' own window for it. What is picked gets a folder of our name in it, unless it has that name or holds the player's own files already; a place with something else in it, or where nothing can be written, is refused with a word. What moves is copied, each file looked at, before anything of the old place goes; only what is ours goes, and a move that fails leaves all as it was. The game's folder moves with the launcher in it: the new one is opened, and lets go of the old one. Files of another time are where the player's own are to go: they are used, neither is written over.
+- **The player's runs** (`runs.rs`; the owner, 2026-12-30: "a telemetry option, asked to them once and toggleable later on in launcher's settings"): nothing goes without a yes, nor a run begun before it; each goes once its game is over, whole, by this program opened with `--send` and no window, so that nobody waits for it. What goes is the very file the game wrote. How the site is to take it: [the plan's page](../../../docs/rust-plan/17-in-the-browser/07-players-runs.md).
 - **While one plays** its window is hidden; the game ended as it should, it closes; by a fault, it comes back and says so.
 - **Drawn by the processor** (`painted`, the overview's own painter): the graphics card is the game's. It moves nothing while nothing changes.
 - **For any 64-bit processor**, where the game asks for AVX2 and stops without a word: it is what says so, before anything is downloaded.
@@ -56,6 +58,7 @@ Something more to set: a row in `page.rs` `settings`; something it does: `work.r
 - Live and Dev each have their own, neither touches the other's, an older launcher of the other branch is left alone: `live_and_dev_are_two_games_in_one_place`.
 - Opened twice, the one there comes to the front at once; one opened by another that closes waits for it: `a_second_launcher_gives_way_at_once_and_one_that_closes_is_waited_for`.
 - Removed from another disk than the temporary folder's, a copy of it there does it, once it has closed; what is still held is waited for, half a minute, then named: `what_is_still_held_is_waited_for_then_named`.
+- No run goes without a yes, nor one begun before it: `nothing_goes_without_a_yes_nor_what_was_before_it`; a run still played waits: `a_run_still_played_waits_and_one_the_site_refuses_is_not_asked_again`; cut, it goes on from there, nothing twice: `a_long_run_goes_in_pieces_and_goes_on_from_where_it_was_cut`; what is deleted is, and is said so only then: `the_nickname_goes_when_it_is_changed_and_all_is_deleted_when_it_is_asked`; over a real connection, never whose it is in the address: `what_is_sent_arrives_as_it_was`.
 - A new launcher that can't be opened leaves the old one: `a_new_launcher_that_cant_be_opened_leaves_the_old_one`.
 
 ## Why so

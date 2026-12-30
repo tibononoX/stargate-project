@@ -5,6 +5,9 @@ use egui::text::{LayoutJob, TextWrapping};
 use egui::{Align2, Color32, CursorIcon, FontId, Id, Painter, Pos2, Rect, ScrollArea, Sense, Shape, Stroke, Ui, UiBuilder, Vec2, pos2, vec2};
 use std::path::PathBuf;
 
+mod runs;
+pub use runs::Runs;
+
 use painted::gate;
 use ui::look::{self, UNIT};
 
@@ -34,6 +37,12 @@ pub enum Asked {
     Open(Which),
     Choose(Which),
     Remove,
+    /// Whether the player's runs are sent, as they answered it; the nickname changed; what the site has of them deleted; the files shown; the site's page of it.
+    Answer { yes: bool, name: String },
+    Name(String),
+    Forget,
+    Sent,
+    Privacy,
 }
 /// What is the page's own, from one frame to the next.
 #[derive(Clone, Debug)]
@@ -52,11 +61,12 @@ pub struct Shown {
     pub choosing: bool,
     /// Why the one picked can't be taken.
     pub word: Option<String>,
+    pub runs: Runs,
     pub asked: Vec<Asked>,
 }
 impl Default for Shown {
     fn default() -> Shown {
-        Shown { settings: false, desktop: true, branch: Branch::Live, offered: Vec::new(), installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, asked: Vec::new() }
+        Shown { settings: false, desktop: true, branch: Branch::Live, offered: Vec::new(), installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, runs: Runs::default(), asked: Vec::new() }
     }
 }
 
@@ -101,7 +111,7 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
     let share = if way[1] == 0 { 0.0 } else { way[0] as f32 / way[1] as f32 };
     let open = matches!(s.at, At::Ready | At::Playing);
     // (Nothing to tell beside it yet: it stands alone.)
-    let beside = shown.settings || s.release.as_ref().is_some_and(|r| !r.2.is_empty()) || s.at == At::New;
+    let beside = shown.settings || shown.runs.ask || s.release.as_ref().is_some_and(|r| !r.2.is_empty()) || s.at == At::New;
     let middle = at(all, if beside { MIDDLE[0] } else { SIZE[0] / 2.0 }, MIDDLE[1]);
     lit(&p, middle, open);
     if open {
@@ -118,7 +128,9 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
     let side = Rect::from_min_max(at(all, 40.5, 6.4), at(all, 69.0, 36.8));
     if beside {
         p.vline(side.left() - 1.5 * UNIT, side.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
-        if shown.settings {
+        if shown.runs.ask {
+            runs::question(ui, side, shown);
+        } else if shown.settings {
             settings(ui, side, s, shown);
         } else if s.at == At::New {
             chosen(ui, side, shown);
@@ -211,6 +223,10 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
     let button = place(PRESSED);
     let p = ui.painter().clone();
     match &s.at {
+        At::Ready if shown.runs.ask => {
+            p.text(c, Align2::CENTER_CENTER, "One question first", look::read(1.1), look::TEXT);
+            return;
+        }
         At::Ready => {
             if great(ui, button, "Play") {
                 shown.asked.push(Asked::Work(Do::Play));
@@ -328,12 +344,9 @@ fn corner(ui: &mut Ui, all: Rect, shown: &mut Shown) {
         shown.asked.push(Asked::PutAway);
     }
     if shown.installed
+        && !shown.runs.ask
         && one(2.0, if shown.settings { "Back to what is new" } else { "Settings" }, shown.settings, &|p, c, s| {
-            p.circle_stroke(c, 0.36 * UNIT, s);
-            for k in 0..8 {
-                let (y, x) = (k as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
-                p.line_segment([c + vec2(x, y) * 0.44 * UNIT, c + vec2(x, y) * 0.68 * UNIT], s);
-            }
+            look::gear(p, c, 0.66 * UNIT, s.color);
         })
     {
         shown.settings = !shown.settings;
@@ -455,17 +468,17 @@ fn settings(ui: &mut Ui, r: Rect, s: &State, shown: &mut Shown) {
         ui.add_space(0.8 * UNIT);
         folder(ui, Which::Game, GAME, shown, idle);
         folder(ui, Which::Saved, SAVED, shown, idle);
-        for (name, does, button, asks) in [
-            ("The game's files", "Looks at every file of the game, and brings again any that is damaged or missing.", "Check", Asked::Work(Do::Mend)),
-            ("Remove the game", "Takes the game and this launcher off this computer. Your own files stay where they are.", "Remove", Asked::Remove),
-        ] {
+        let line = |ui: &mut Ui, name: &str, does: &str, button: &str, asks: Asked, shown: &mut Shown| {
             let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 3.6 * UNIT), Sense::hover());
             named(ui, pos2(r.left(), r.center().y), name, does);
             if lesser(ui, Rect::from_center_size(pos2(r.right() - 3.4 * UNIT, r.center().y), vec2(6.8, 2.1) * UNIT), button, idle) {
                 shown.asked.push(asks);
             }
             under(ui, r);
-        }
+        };
+        line(ui, "The game's files", "Looks at every file of the game, and brings again any that is damaged or missing.", "Check", Asked::Work(Do::Mend), shown);
+        runs::settings(ui, shown);
+        line(ui, "Uninstall", "Takes the game and this launcher off this computer. Your own files stay where they are.", "Remove", Asked::Remove, shown);
     });
 }
 
