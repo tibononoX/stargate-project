@@ -21,7 +21,7 @@ use std::f64::consts::PI;
 use super::edge::told_from;
 use super::eye::Room;
 use super::given::{SUNS, Seen};
-use super::halo::{Halo, WARMS};
+use super::halo::{Halo, WARMS, comes_near};
 use super::hour::{Hour, in_sky};
 use super::light::LandLight;
 use super::looks::{DEAD, HOLE, HOLE_BARE, HOLE_DISC, Look, SHOWN_FROM, SHOWN_WIDE};
@@ -66,7 +66,7 @@ const WASHED: [f64; 2] = [0.2 * PI / 180.0, PI / 180.0];
 /// A flare that adds less, a share of its star's light, is none.
 const UNSEEN: f64 = 1e-4;
 /// From close: its ground's boiling, its pink edge and its arches come from a disc so wide to one so wide, its radius in radians.
-const CLOSE: [f64; 2] = [1.3 * PI / 180.0, 6.0 * PI / 180.0];
+const CLOSE: [f64; 2] = [0.8 * PI / 180.0, 9.0 * PI / 180.0];
 /// There the glass lets less through, so that all of its ground is seen; and its colour is its own again, the eye having nothing white by it: how much of each is left.
 const CLOSE_HELD: f64 = 0.7;
 /// Out in space, still a point, it blinds: so many times as bright as it is held through the air; from there it dims all the way in, to what it is from close (the owner: "The
@@ -113,7 +113,7 @@ const DISC_FROM: f64 = 0.06;
 const STREAKS_FROM: [f64; 2] = [4000.0, 1500.0];
 /// What stands round a dead star, its beams, its ring, its field, is told from so many of its radii away to so many; from there an eye has a glass on for it as for a wide disc, if a
 /// weaker one: a point as bright would drown it all. How bright it is shown, in the eye's own units; how bright a point is held then, as wide as so many radians.
-const DEAD_FROM: [f64; 2] = [400_000.0, 150_000.0];
+const DEAD_FROM: [f64; 2] = [2_500_000.0, 120_000.0];
 const DEAD_SHOWN: f64 = 0.8;
 const DEAD_VEILED: f64 = 0.5;
 /// The most its glare is made of from close, in the eye's own units: a halo some six degrees wide. Its light grows to the last and it is a point almost as long, so it was one grey fog.
@@ -278,6 +278,21 @@ impl SunFace {
     fn stands(&self, [x, y]: [f64; 2]) -> V3 {
         let [across, along] = self.across();
         add3(add3(scale3(along, x), scale3(across, y)), scale3(self.to_world, (1.0 - x * x - y * y).max(0.0).sqrt()))
+    }
+    /// How its ground goes from close (`SunTold::close`): begun again every three hours of play, no later: past that the card's numbers are too coarse for what moves by it to go
+    /// smoothly.
+    fn boils(&self, time: f64, near: f64) -> [f32; 4] {
+        let arches = self.face.corona.map_or(0.0, |c| (6.0 + 8.0 * c.round).round());
+        [(time * EARTH_PACE / BOILS).rem_euclid(512.0), arches, near, 0.0].map(|v| v as f32)
+    }
+    /// Its colour, the most of it 1; and its fire's from close, which `deep` turns that into.
+    fn own_colour(&self) -> V3 {
+        let c = self.face.color;
+        c.map(|v| (v / c[0].max(c[1]).max(c[2]).max(1e-9)).max(0.01))
+    }
+    fn fires(&self) -> V3 {
+        let own = self.own_colour();
+        each(|c| own[c] * self.deep[c])
     }
     /// How strong its beams are beside a pulsar's: a dead star with none has none.
     fn look_beams(&self) -> f64 {
@@ -681,8 +696,11 @@ impl Sky {
             let middle = open * reaches / (PI * drawn * drawn).max(1e-12);
             // (Among a hole's disc's own light it is held to what is round the eye, not to its mean: its middle, many times as bright, was one white.)
             let held_at = if look.kind == HOLE_DISC && k == 0 { look.bright_at(self.out_from(h) / (h.heavens.sun_radius * h.heavens.sun_far)) } else { 1.0 };
-            let most = between(HELD[0], HELD[1], low) * if burns { pow(BLINDS, clear - warm) * pow(CLOSE_HELD, warm) } else { between(1.0, CLOSE_HELD, warm) } / held_at;
-            let glass = if wide > 0.0 && middle > most { between(1.0, most / middle, wide) } else { 1.0 };
+            let (held, tone) = held_there(f, burns, clear, warm);
+            let most = between(HELD[0], HELD[1], low) * held / held_at;
+            // (Out in space held before its colour comes, while it is one white either way.)
+            let holds = if burns { wide.max(clear * smooth(0.4 * WARMS[0], WARMS[0], drawn)) } else { wide };
+            let glass = if holds > 0.0 && middle > most { between(1.0, most / middle, holds) } else { 1.0 };
             // (And less over the hole that is seen from its world, whose middle is black: it was grey.)
             let veiled = if look.kind == HOLE {
                 0.04 * VEILED
@@ -695,18 +713,12 @@ impl Sky {
             s.seen = four(if other.is_some() { self.raised(at, eye.y) } else { h.sun.glare }, 1.0 - hidden);
             let [prime, on, north] = f.axes;
             let whole = look.of_round(dot3(north, at));
-            let fire = f.fire * near;
-            let tone = f.deep.map(|v| between(1.0, FIRE_HELD, warm) * pow(v, warm));
-            s.high[3] = fire as f32;
+            s.high[3] = (f.fire * near) as f32;
             let hole = [HOLE_DISC, HOLE_BARE].contains(&look.kind);
-            s.close = if look.kind == HOLE {
-                self.hole_shown(h, radius, clear)
-            } else if hole && k == 0 {
-                self.hole_near(h, f.body, look)
-            } else {
-                let arches = face.corona.map_or(0.0, |c| (6.0 + 8.0 * c.round).round());
-                // (Begun again every three hours of play, no later: past that the card's numbers are too coarse for what moves by it to go smoothly.)
-                [(h.time * EARTH_PACE / BOILS).rem_euclid(512.0), arches, near, 0.0].map(|v| v as f32)
+            s.close = match look.kind {
+                HOLE => self.hole_shown(h, radius, clear),
+                HOLE_DISC | HOLE_BARE if k == 0 => self.hole_near(h, f.body, look),
+                _ => f.boils(h.time, near),
             };
             // (Hidden by a moon, not by the world's own edge, which is no hole in its glare. Never in `close`, whose fourth says it is a black hole: its disc was gone as it rose.)
             // (By how much more is hidden than the edge hides: by the sun's height alone, the hole stood grey under the rim of a world whose air lifts it far.)
@@ -735,7 +747,7 @@ impl Sky {
                     s.lies_under(f.axes, at, 1.0 / sin(radius) - 1.0);
                 }
             }
-            s.halo = f.halo.told(self.own_glares(h, (eye, seen), k, at) * smooth(PART[0], PART[1], shows) * (1.0 - hidden), whole_light / lum(self.star).max(1e-30), drawn, (f.deep, if burns { warm } else { 0.0 }));
+            s.halo = f.halo.told(self.own_glares(h, (eye, seen), k, at) * smooth(PART[0], PART[1], shows) * (1.0 - hidden), whole_light / lum(self.star).max(1e-30), radius * look.wide, (f.fires(), if burns { warm } else { 0.0 }));
             if look.kind == DEAD {
                 self.dead_told(f, radius, dead * DEAD_SHOWN * PI / (open * reaches).max(1e-12), s);
             }
@@ -748,13 +760,19 @@ impl Sky {
         t
     }
 }
-/// How near a star is, 0 to 1, from a disc so wide to one so wide: as fast at every step of the way, each a share of what is left of it.
-fn comes_near([from, to]: [f64; 2], wide: f64) -> f64 {
-    smooth(log(from), log(to), log(wide.max(1e-12)))
+/// How bright a star is held, beside what it is through the air, and what colour it has there, out of the air (`clear`) and so near: from a white that blinds to its fire from close,
+/// as much of the way on the screen as there is of `warm`. (By its light alone it was white for long, then orange in a moment.)
+fn held_there(f: &SunFace, burns: bool, clear: f64, warm: f64) -> (f64, V3) {
+    if !burns {
+        return (between(1.0, CLOSE_HELD, warm), f.deep.map(|c| between(1.0, FIRE_HELD, warm) * pow(c, warm)));
+    }
+    let (most, own) = (pow(BLINDS, clear - warm) * pow(CLOSE_HELD, warm), f.own_colour());
+    let left = |light: f64| exp(-HELD[0] * light);
+    (most, each(|c| -log(between(left(pow(BLINDS, clear) * own[c]), left(CLOSE_HELD * FIRE_HELD * f.deep[c] * own[c]), warm)) / (HELD[0] * most * own[c])))
 }
 /// How much of what stands round a dead star is shown, so wide a ball, its radius in radians: by how far it is, all of them being as wide.
 fn dead_shown(radius: f64) -> f64 {
-    smooth(DEAD_FROM[0], DEAD_FROM[1], 1.0 / sin(radius).max(1e-12))
+    comes_near(DEAD_FROM.map(|far| 1.0 / far), radius)
 }
 fn unit(v: V3) -> V3 {
     let l = dot3(v, v).sqrt();

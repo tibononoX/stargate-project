@@ -61,7 +61,7 @@ fn sunInEye_(uv: vec2f, clear: vec3f) -> vec3f {
     g = whitened_(asSeen(g));
     // (Dirt, moss and frost on a windshield, before a sun, hold its own: `clear`, how much of its light they leave.)
     let px = degrees(2.0 * length(fr.u_way[1]) / shafts.window.y);
-    for (var k = 0; k <= min(fr.u_sunCount, 2); k++) { g += pow(clear[k], THROUGH_DIRT_) * sunHalo_(k, d, px); }
+    for (var k = 0; k <= min(fr.u_sunCount, 2); k++) { g += pow(clear[k], THROUGH_DIRT_) * sunHalo_(k, d); }
   }
   var s = vec3f(0.0);
   if (shafts.on > 0.5) {

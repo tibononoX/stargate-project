@@ -18,7 +18,16 @@ const WIDEST: [f64; 2] = [1.5, 3.0];
 /// From a disc so wide, no longer a point, to one so wide, its radius in radians: its own colour comes, it dims from what blinds to what it is from close, and its glare draws back to
 /// an edge, all by the one curve (faces.rs; halo.wgsl has the two too), so much of the glare left at the end, or it stood round the ball as a ring brighter than it (the owner: "a
 /// darked outline than the glow around it, which is not intented"); round a dead star less, for what stands round it to be seen.
-pub(super) const WARMS: [f64; 2] = [0.3 * PI / 180.0, 6.0 * PI / 180.0];
+pub(super) const WARMS: [f64; 2] = [0.12 * PI / 180.0, 11.0 * PI / 180.0];
+/// Where it is no point any more, its radius in radians: as strong as it gets.
+const A_DISC: f64 = 0.3 * PI / 180.0;
+/// How near a star is, 0 to 1, from a disc so wide to one so wide: at one pace all the way in, eased at both ends alone.
+pub(super) fn comes_near([from, to]: [f64; 2], wide: f64) -> f64 {
+    const EASED: f64 = 0.3;
+    let x = ((log(wide.max(1e-12)) - log(from)) / (log(to) - log(from))).clamp(0.0, 1.0);
+    let eases = |x: f64| x * x / (2.0 * EASED * (1.0 - EASED));
+    if x < EASED { eases(x) } else if x > 1.0 - EASED { 1.0 - eases(1.0 - x) } else { (x - 0.5 * EASED) / (1.0 - EASED) }
+}
 const EDGE_LEFT: f64 = 0.2;
 const DEAD_LEFT: f64 = 0.1;
 
@@ -86,12 +95,12 @@ impl Halo {
     fn by_distance(&self, light: f64, wide: f64) -> [f64; 2] {
         let l = log(light.max(1e-30));
         // (How much light more it has to give yet, from its world, before it is a disc: a sun some 14 times, a dead star ten thousand million.)
-        let to_go = 2.0 * log(WARMS[0] / wide.max(1e-12)) + l;
+        let to_go = 2.0 * log(A_DISC / wide.max(1e-12)) + l;
         let widest = WIDEST[0] + (WIDEST[1] - WIDEST[0]) * smooth(3.0, 20.0, to_go);
         // (As steep by its world on either side, and never past the most.)
         let slows = |power: f64, most: f64| exp(log(most) * (1.0 - exp(-power * l / log(most))));
         let grows = if l < 0.0 { [exp(BY_LIGHT[0] * l), NARROWEST + (1.0 - NARROWEST) * exp(BY_LIGHT[1] * l / (1.0 - NARROWEST))] } else { [slows(BY_LIGHT[0], STRONGEST), slows(BY_LIGHT[1], widest)] };
-        let back = 1.0 + (self.left - 1.0) * smooth(log(WARMS[0]), log(WARMS[1]), log(wide.max(1e-12)));
+        let back = 1.0 + (self.left - 1.0) * comes_near(WARMS, wide);
         [grows[0] * back, grows[1]]
     }
     /// What the card is told of it, `much` of it there (`sunHalo_`, whose lines say what each is). `fire`: its star's colour from close, and how much of it is come to: it is of
@@ -124,7 +133,7 @@ mod tests {
         for w in ways.windows(2) {
             let ([a, x], [b, y]) = (at(w[0]), at(w[1]));
             assert!((a / b - 1.0).abs() < 0.03 && y >= x - 1e-9, "{}: {a} {b}, {x} {y}", w[1]);
-            assert!(home / w[1] > WARMS[0] || b > a && y > x, "{}: no growth as it nears", w[1]);
+            assert!(home / w[1] > A_DISC || b > a && y > x, "{}: no growth as it nears", w[1]);
         }
         assert!(at(0.85)[0] > 1.05 && at(0.02)[0] < 0.4);
         // (As fast just past its world as just before it.)

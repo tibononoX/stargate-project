@@ -8,7 +8,7 @@ From the light the scene's programs work out to the screen's numbers: the eye's 
 ## Owns
 
 - `draw/src/light.rs`
-- `draw/shaders/pass/tone.wgsl`
+- `draw/shaders/pass/tone.wgsl`, `draw/shaders/pass/tone_corners.wgsl`
 - `draw/src/glow.rs`
 - `draw/shaders/squeeze.wgsl`
 - `draw/shaders/glowing.wgsl`

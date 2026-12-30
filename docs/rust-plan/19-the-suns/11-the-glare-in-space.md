@@ -41,14 +41,16 @@ long points, the magnetar's shells and the white dwarf's edged haze are gone; an
 
 **By how far it is** (the owner, the same day: "a lot of the size differnece in glares should be tied to how close you are from the star. When you're very far the glare should be faint, as you get closer, it should get
 stronger until the star isn't a single dot anymore"): the table is what is seen from its own world's way round it. Farther, it is fainter and smaller, by the light that comes; nearer, it goes on from there at the same pace, slower and slower, with no step anywhere, until it is a point no longer (0.3 degrees in radius): a dead star, a point almost
-to its ground, grows wider all the way there. Its disc comes out of the middle of its halo, which then draws back by degrees to an edge as the disc grows to 6 degrees, a fifth of it left. It lies over the disc too until then, so that no star is darker than the glow round it. To try it: `rust/out/glares/distance.html`, not in
+to its ground, grows wider all the way there. Its disc comes out of the middle of its halo, which then draws back by degrees to an edge as the disc grows to 11 degrees, a fifth of it left. It lies over the disc too until then, so that no star is darker than the glow round it. To try it: `rust/out/glares/distance.html`, not in
 the repository.
 
 **The same star all the way** (the owner, 2026-12-30: "all stars should look coherent at any distance and seamlessly transition as you approach them"). It was a blue white disc at 40 radii and an orange ball at 6, all of the
-change between 23 and 10. Now its own colour begins at a disc of 0.3 degrees and deepens evenly to 6 (`WARMS`, `comes_near` in `faces.rs`): the disc, how bright it is held, its halo and the light it casts go by that one curve;
-its ground, edge and arches come from 1.3 degrees on (`CLOSE`).
+change between 23 and 10. Now its own colour begins at a disc of 0.12 degrees in radius and deepens to 11 (`WARMS`, `comes_near` in `halo.rs`), at one pace on the screen ("make the transitions smoother": `held_there`; by its light alone it was white for long, then orange in a moment): the disc, how bright it is held, its halo and the light it casts go by that one curve;
+its ground, edge and arches come from 0.8 degrees to 9 (`CLOSE`).
 "The stars would progressly dim as you get closer to reach the visuals we have currently": a point in space blinds, four times as bright as it is held through the air (`BLINDS`), and dims by the same curve down to the
 look from close, which is as it was.
+"The player really shouldn't notice any abrupt changes": a test follows a star of every kind from its world to four of its radii, a hundredth nearer at a time, and finds no jump in what is told of it
+(`no_star_changes_by_a_jump_on_the_way_in`). A pulsar's beams come over a longer way, from 2.5 million of its radii to 120 000 (`DEAD_FROM`); an oval star's glare begins at its own edge.
 
 How:
 1. Each kind's numbers and the law of its distance: `world/src/sky/halo.rs`; stars on the main sequence between two of the table go from one to the other by their warmth. Told with its face (`SunTold`).
