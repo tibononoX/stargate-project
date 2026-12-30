@@ -18,6 +18,9 @@ pub const PIXELS: f32 = 15.0;
 const MIDDLE: [f32; 2] = [20.5, 21.0];
 const RADIUS: f32 = 15.0;
 const SEGMENTS: usize = 40;
+/// Where the menu of the two games is, from the gate's middle; and in the window.
+const UNDER: f32 = 4.0;
+pub const BRANCH: [f32; 2] = [MIDDLE[0], MIDDLE[1] + UNDER - 0.8];
 
 /// What the window itself is asked.
 #[derive(Clone, Debug, PartialEq)]
@@ -192,7 +195,7 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
         }
     }
     if matches!(s.at, At::New | At::Ready | At::Stuck(_)) {
-        branches(ui, button.translate(vec2(0.0, 4.0 * UNIT)), shown);
+        branches(ui, button.translate(vec2(0.0, UNDER * UNIT)), shown);
     }
 }
 /// Under what is to be pressed: which of the two games it is.

@@ -1,7 +1,7 @@
 //! `Stargate Galaxy Launcher.exe` (docs/systems/the-launcher.md), no console beside it. Opened from anywhere else than its own folder, it installs itself.
 //! `--remove`: it and the game taken off this computer, asked first (Windows' own list of apps calls it so).
 //! Its own words to the next one: `--renewed=<sum>`, `--left=<folder>` (it was there before, let go of), `--gone=<folder>` (the same, and no more than that).
-//! For who tries it: `--home=<folder>`, in place of the player's own, Windows told nothing; `--site=<address>`; `--shot=<file.ppm> [--as=new|looking|coming|moving|ready|offline|stuck|settings]
+//! For who tries it: `--home=<folder>`, in place of the player's own, Windows told nothing; `--site=<address>`; `--shot=<file.ppm> [--as=new|looking|coming|moving|ready|picking|offline|stuck|settings]
 //! [--size=1080x645]`, a picture with no window; `--icon=<file.ico>`.
 #![windows_subsystem = "windows"]
 
@@ -117,7 +117,7 @@ fn shot(file: &str, named: &str, size: &str) -> Result<(), String> {
         _ => at(At::Ready),
     };
     let way = if ["coming", "moving"].contains(&named) { [21_400_000, 33_400_000] } else { [0, 0] };
-    let pixels = window::still(&s, way, &shown, [w, h]);
+    let pixels = window::still(&s, way, &shown, [w, h], (named == "picking").then_some(page::BRANCH));
     let mut out = format!("P6 {w} {h} 255\n").into_bytes();
     out.extend(painted::paint::rgb(&pixels));
     std::fs::write(file, out).map_err(|e| e.to_string())

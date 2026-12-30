@@ -67,11 +67,18 @@ impl Drawn {
         self.kept.paint(&self.painter, &self.ctx, pixels, Drawn::ppp(size));
     }
 }
-/// A picture of it, no window opened: for who looks, and the tests.
-pub fn still(s: &State, way: [u64; 2], shown: &Shown, size: [usize; 2]) -> Vec<u32> {
+/// A picture of it, no window opened: for who looks, and the tests. `press`: pressed there before it, units.
+pub fn still(s: &State, way: [u64; 2], shown: &Shown, size: [usize; 2], press: Option<[f32; 2]>) -> Vec<u32> {
     let (mut d, mut shown, mut pixels) = (Drawn::new(), shown.clone(), vec![0; size[0] * size[1]]);
-    for k in 0..2 {
-        d.lay(size, RawInput { time: Some(f64::from(k)), ..RawInput::default() }, s, way, &mut shown);
+    let press = press.map(|p| pos2(p[0], p[1]) * UNIT);
+    let button = |pos, pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    for k in 0..if press.is_some() { 6 } else { 2 } {
+        let events = match (k, press) {
+            (2, Some(p)) => vec![Event::PointerMoved(p), button(p, true)],
+            (3, Some(p)) => vec![button(p, false)],
+            _ => Vec::new(),
+        };
+        d.lay(size, RawInput { time: Some(f64::from(k)), events, ..RawInput::default() }, s, way, &mut shown);
         d.paint(&mut pixels, size);
     }
     pixels

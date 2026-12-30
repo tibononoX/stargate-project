@@ -70,4 +70,4 @@ Closed while nobody plays. Open and hidden while one does, it waits for the game
 
 ## State
 
-Being built, 2026-12-30 ([the plan](../../../docs/rust-plan/17-in-the-browser/06-one-release-and-a-launcher.md), RL4).
+Being tried, 2026-12-30, Live and Dev in it ([the plan](../../../docs/rust-plan/17-in-the-browser/06-one-release-and-a-launcher.md), RL4).
