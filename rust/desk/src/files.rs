@@ -17,12 +17,14 @@ pub fn text(file: &Path) -> Option<String> {
     #[cfg(not(target_arch = "wasm32"))]
     std::fs::read_to_string(file).ok()
 }
-/// A file of the player's, written.
-pub fn keep(file: &Path, text: &str) {
+/// A file of the player's, written. False: it could not be.
+pub fn keep(file: &Path, text: &str) -> bool {
     #[cfg(target_arch = "wasm32")]
     crate::web::write(&file.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(), text);
+    #[cfg(target_arch = "wasm32")]
+    return true;
     #[cfg(not(target_arch = "wasm32"))]
-    let _ = std::fs::write(file, text);
+    std::fs::write(file, text).is_ok()
 }
 
 /// The number of this run of the program among those open now. A page has none, and stops where it is asked for one: two of them are told apart by the clock.
