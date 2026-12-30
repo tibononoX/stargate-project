@@ -9,7 +9,7 @@ use crate::moment::Chart;
 use crate::patch::around::Around;
 use crate::patch::stand::{Cell, Maker};
 use crate::patch::trees::{BLOCK, TILE, Tile, What};
-use crate::tiles::{Lists, TileKey, TileNumbers};
+use crate::tiles::{TileKey, TileNumbers};
 use crate::worlds::{Ground, Placed};
 
 /// A tree's ages, as the pool has them: which of the pool it is is its kind times this and its age.
@@ -209,7 +209,6 @@ const TRUNK: f64 = 0.8;
 pub struct Woods {
     ground: Ground,
     maker: Maker,
-    lists: Lists,
     keys: Vec<TileKey>,
     /// The squares read last (`squares`).
     read: Vec<(TileKey, Arc<TileNumbers>)>,
@@ -223,7 +222,7 @@ pub struct Woods {
 impl Woods {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Woods {
-        Woods { ground: Ground::new(size), maker: Maker::default(), lists: Lists::default(), keys: Vec::new(), read: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), near: Vec::with_capacity(4 * KEPT), crowns: None }
+        Woods { ground: Ground::new(size), maker: Maker::default(), keys: Vec::new(), read: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), near: Vec::with_capacity(4 * KEPT), crowns: None }
     }
     /// Another world's forgotten.
     pub fn clear(&mut self) {
@@ -286,7 +285,7 @@ impl Woods {
         p.lattice.reads(t, &mut self.keys);
         // (Those it read before let go first: their room is another's.)
         self.read.clear();
-        self.read.extend(self.keys.iter().map(|key| (*key, p.mapped.square(*key, &mut self.lists))));
+        self.read.extend(self.keys.iter().map(|key| (*key, p.mapped.square(*key))));
     }
     /// The ground's lowest under each of a tile's patches (`PATCHES`, the first row first), m over the gate's ground: what hides what is behind it
     /// (`sim::skyline`). Read every `LOW_STEP` cells, each patch lowered by half the steepest step between two readings next to each other in it, as the

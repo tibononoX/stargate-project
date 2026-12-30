@@ -5,7 +5,7 @@ use std::sync::Arc;
 use world::map::ways::{V3, aside, cell_of, cross, face_way, unit};
 use world::patch::held;
 use world::patch::trees::tile_at;
-use world::tiles::{CELLS, Lists, SIDE, TileKey, TileNumbers, cell_km};
+use world::tiles::{CELLS, SIDE, TileKey, TileNumbers, cell_km};
 use world::worlds::{Bottom, Ground, Placed, River, Runs};
 
 /// How far a walk goes each way, m; the shortest stretch of one river judged, m.
@@ -25,7 +25,6 @@ pub struct Walker<'a> {
     /// Its map's finest squares it has read: a line over the edge of two asked for both again at every step.
     pub kept: HashMap<TileKey, Arc<TileNumbers>>,
     pub keys: Vec<TileKey>,
-    pub lists: Lists,
     pub radius: f64,
 }
 /// A step on a river: how far along, m, where, its water's top, half its width as its map keeps it, m, which river of those near; how it says it runs there.
@@ -88,7 +87,7 @@ pub fn apart(a: V3, b: V3, radius: f64) -> f64 {
 }
 impl<'a> Walker<'a> {
     pub fn of(p: &'a Placed) -> Walker<'a> {
-        Walker { p, ground: Ground::new(96), kept: HashMap::new(), keys: Vec::new(), lists: Lists::default(), radius: f64::from(p.numbers.R_) }
+        Walker { p, ground: Ground::new(96), kept: HashMap::new(), keys: Vec::new(), radius: f64::from(p.numbers.R_) }
     }
     fn hold(&mut self, d: V3) {
         self.p.lattice.reads(tile_at(self.p.lattice, self.p.globe.to_map(d)).0, &mut self.keys);
@@ -96,7 +95,7 @@ impl<'a> Walker<'a> {
             self.kept.clear();
         }
         for k in &self.keys {
-            self.kept.entry(*k).or_insert_with(|| self.p.mapped.square(*k, &mut self.lists));
+            self.kept.entry(*k).or_insert_with(|| self.p.mapped.square(*k));
         }
         self.ground.hold(self.p, d, |k| self.kept.get(&k).map(|s| &**s));
     }
@@ -338,9 +337,8 @@ pub fn beside(p: &Placed, ways: impl Iterator<Item = V3>, out: &mut Lies, begins
     keys.dedup();
     let (map, lakes) = (&p.mapped.map, &p.mapped.plan.water);
     let cell = 1000.0 * cell_km(world::tiles::LEVELS, map.radius_km) as f32;
-    let mut lists = Lists::default();
     for key in keys {
-        let tile = p.mapped.square(key, &mut lists);
+        let tile = p.mapped.square(key);
         let across = f64::from(world::tiles::level_size(key.level));
         let at = |k: u32, n: f64| (f64::from(k * world::tiles::TILE) + n - 0.5) / across;
         let spot = |x: f64, y: f64| face_way(key.face as usize, at(key.i, x), at(key.j, y));

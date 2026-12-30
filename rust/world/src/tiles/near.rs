@@ -1,10 +1,13 @@
 //! A world's finest squares as its trees and things read them, a tile at a time on any thread: each made once and shared. One is some 24 km wide on a
 //! planet and a tile of trees 358 m, so that the 1,360 tiles within 6.5 km of an eye read one to four of them; until 2026-12-23 each tile made its own,
 //! twice: a third of what a tile took, 17 ms of 50.
+//! What a square is made in, its lists, is kept with them, a few for all: a small moon's take up to 200 MB, a planet's some 20, and until 2026-12-31 each of
+//! the 170 that read the ground had its own and kept it: 40 GB, coming down on a moon (ticket 257).
 use std::sync::{Arc, Mutex, PoisonError};
 
 use base::held::held;
 
+use super::lists::Lists;
 use super::{TileKey, TileNumbers};
 
 /// Kept by where they lie, 4 by 4 of them apart, two faces of the cube: more than a tile reads, and than lie within the trees' reach of an eye on any
@@ -12,17 +15,37 @@ use super::{TileKey, TileNumbers};
 const APART: u32 = 4;
 const FACES: u32 = 2;
 
+/// So many lists wait for the next squares, for those made side by side; none that has grown larger than this, bytes: a small moon's, made again.
+const SPARE: usize = 4;
+const LARGE: usize = 48 << 20;
+
 type Slot = Mutex<Option<(TileKey, Arc<TileNumbers>)>>;
 /// Only ever what would be worked out again, so any number of threads may read and fill it: who asks for one being made waits for it.
-pub struct Near(Vec<Slot>);
+pub struct Near {
+    slots: Vec<Slot>,
+    spare: Mutex<Vec<Lists>>,
+}
 impl Near {
     pub(super) fn new() -> Near {
-        Near((0..FACES * APART * APART).map(|_| Mutex::default()).collect())
+        Near { slots: (0..FACES * APART * APART).map(|_| Mutex::default()).collect(), spare: Mutex::new(Vec::with_capacity(SPARE)) }
+    }
+    /// Lists to make a square in, for as long as it is made.
+    pub(crate) fn lent<T>(&self, making: impl FnOnce(&mut Lists) -> T) -> T {
+        let spare = || held(&self.spare).unwrap_or_else(PoisonError::into_inner);
+        let mut lists = spare().pop().unwrap_or_default();
+        let made = making(&mut lists);
+        if lists.held() <= LARGE {
+            let mut spare = spare();
+            if spare.len() < SPARE {
+                spare.push(lists);
+            }
+        }
+        made
     }
     /// A square, `made` if it is not the one kept in its place: into the room of the one it takes the place of, if nobody reads that any more.
     pub(crate) fn square(&self, key: TileKey, made: impl FnOnce(&mut TileNumbers)) -> Arc<TileNumbers> {
         let k = ((key.face % FACES) * APART + key.j % APART) * APART + key.i % APART;
-        let mut slot = held(&self.0[k as usize]).unwrap_or_else(PoisonError::into_inner);
+        let mut slot = held(&self.slots[k as usize]).unwrap_or_else(PoisonError::into_inner);
         if let Some((_, square)) = slot.as_ref().filter(|s| s.0 == key) {
             return square.clone();
         }
@@ -45,6 +68,21 @@ mod tests {
     use super::*;
     use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
+    /// A few lists wait for the next, however many were lent at once; none that has grown large.
+    #[test]
+    fn few_lists_are_kept() {
+        fn all(near: &Near, more: usize) {
+            near.lent(|_| if more > 0 { all(near, more - 1) });
+        }
+        let near = Near::new();
+        let waits = || near.spare.lock().unwrap().len();
+        all(&near, 3 * SPARE);
+        assert_eq!(waits(), SPARE);
+        near.lent(|l| l.texels.reserve(LARGE / 16 + 1));
+        assert_eq!(waits(), SPARE - 1, "a large one is let go");
+        near.lent(|l| assert_eq!(l.held(), 0));
+        assert_eq!(waits(), SPARE - 1);
+    }
     #[test]
     fn a_square_is_made_once_whoever_asks() {
         let (near, made) = (Near::new(), AtomicUsize::new(0));
