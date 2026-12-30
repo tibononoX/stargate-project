@@ -21,13 +21,13 @@ In: each beat, what the hands ask (`sim::beat::Asked`: right, up and ahead, how 
 
 ## How it is built
 
-**Tied, untied** (`is_out`): over its world's ground by more than a twentieth of its radius (some 300 km on an Earth) the eye is kept from a body's middle in the ways of the stars (`Freed`), a little lower again over the ground, as `beats.rs` has it: there its way bends round with the ground, and higher up it would miss what one points at. It is kept by the body whose pull holds it, a moon it is close to first, so that it goes along with that one as it goes round. Told by the bodies' numbers on the system's map, which are the same from every world: another world takes the frame and nothing of the eye changes (`freed_over`). Put elsewhere by anything else (an order, a spot, a gate), it is taken from there anew: the eye told last is compared.
+**Tied, untied** (`is_out`): over its world's ground by more than a fiftieth of its radius (some 130 km on an Earth; 20 km at least) the eye is kept from a body's middle in the ways of the stars (`Freed`), a little lower again over the ground, as `beats.rs` has it: there its way bends round with the ground, and higher up it would miss what one points at. It is kept by the body whose pull holds it, a moon it is close to first, so that it goes along with that one as it goes round. Told by the bodies' numbers on the system's map, which are the same from every world: another world takes the frame and nothing of the eye changes (`freed_over`). Put elsewhere by anything else (an order, a spot, a gate), it is taken from there anew: the eye told last is compared.
 
 **Where it points** (`Freed::step`): W goes straight where one looks. A body too small to be aimed at, within 2 degrees of the middle, is gone to straight (`pointed`); a moon not yet seen apart from its planet stands for the planet; a ring, its name and how far it is are drawn there (`ui/src/pointed.rs`).
 
 **How fast** (`speed`): a share a second (0.5; the wheel changes it, Shift five times) of what is left to the ground that lets it least, three times that straight away from it (`climbs`, from 30 m up); and of how far off what is ahead is, or 6 million km with nothing there. So it is fast between worlds and slow by one, never past it nor into it. Tied to its world it goes by the same share of its height: from the gate into space in some twelve seconds, a few with Shift.
 
-**The world it is sent to is made ahead from afar** (`Freed::aims`, the target `near_now` tells `sim::near`): the body last pointed at with W held, as a ship's is only as it nears; the camera is there in seconds. Not made yet, it is kept off by a quarter of its radius, where its ball is still good to look at, and goes on down as that world takes it.
+**The world it is sent to is made ahead from afar** (`Freed::aims`, the target `near_now` tells `sim::near`, before any other half made): the body last pointed at with W held, as a ship's is only as it nears; the camera is there in seconds. Not made yet, it is kept off by a quarter of its radius, where its ball is still good to look at, and goes on down as that world takes it.
 
 **How it turns** (`turned`): by a body its up is the view's, and it comes level as it is moved; from 1.5 to 4 of its radii that goes, and in the open it turns round its own ways, nothing stops it.
 
@@ -41,6 +41,7 @@ Its numbers are the constants at the top of `sim/src/freed.rs`.
 
 - It stays among the stars as the world under it turns, and goes with the moon it is by: `it_stays_among_the_stars_as_its_world_turns`.
 - One key held, it is at the world it points at in under a minute (15 s with Shift), slower as it nears, never into it: `it_goes_where_it_points`; a little off a far one too, and with nothing before it it does not run off: `it_goes_to_what_is_pointed_at_and_never_runs_off`.
+- The world aimed at is made before any other: `the_world_aimed_at_is_made_first`.
 - Another world's frame changes nothing of it: `another_worlds_frame_changes_nothing`.
 - A moon far off is not told from its world, nearer it is: `a_moon_far_off_is_not_told_from_its_world`.
 - It climbs into space soon, and by the ground goes no faster than before: `it_climbs_out_soon`.

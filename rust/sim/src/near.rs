@@ -120,7 +120,14 @@ pub fn worlds_near(at: V3, ahead: V3, own: &Own, bodies: &[Body], may: &May, nea
             } else {
                 inside && radii < PLANET[0] && (heading > 0.7 || radii < PLANET[1])
             };
-        let done = !aimed && if moon { share > MOON[2] && px < MADE_PX } else if round && home { out < LEAVING[1] * own.sphere } else { radii > PLANET[2] };
+        let done = !aimed
+            && if moon {
+                share > MOON[2] && px < MADE_PX
+            } else if round && home {
+                out < LEAVING[1] * own.sphere
+            } else {
+                radii > PLANET[2]
+            };
         let one = Near { b: *b, id, near: radii, over: if inside { over } else { 0.0 }, share, heading, px, aimed, make, done, takes: inside && radii < over };
         // (Kept in order as they come, the nearest first: no memory asked for.)
         let after = near.iter().position(|n| n.share > one.share).unwrap_or(near.len());
@@ -149,7 +156,9 @@ pub fn worlds_wanted(near: &[Near], held: &[HeldAs], out: &mut Wanted) {
     let ranked = || near.iter().filter(|n| n.aimed).chain(near.iter().filter(|n| !n.aimed));
     let rank = |id: u32| ranked().position(|n| n.id == id).unwrap_or(usize::MAX);
     out.leave.clear();
-    out.leave.extend(held.iter().filter(|h| !h.whole && near.iter().find(|n| n.id == h.id).is_none_or(|n| n.done)).map(|h| h.id));
+    // (The one aimed at waits for none: another half made is let go of for it.)
+    let first = near.iter().any(|n| n.aimed && by(n.id).is_none());
+    out.leave.extend(held.iter().filter(|h| !h.whole && (first || near.iter().find(|n| n.id == h.id).is_none_or(|n| n.done))).map(|h| h.id));
     let making = held.iter().any(|h| !h.whole && !out.leave.contains(&h.id));
     out.make = if making { None } else { ranked().find(|n| n.make && by(n.id).is_none()).map(|n| n.id) };
     // (Past the most held, the farthest let go of first.)
@@ -163,6 +172,28 @@ pub fn worlds_wanted(near: &[Near], held: &[HeldAs], out: &mut Wanted) {
         out.leave.push(last);
     }
     out.scenes.clear();
-    let scenes = ranked().filter(|n| by(n.id).is_some_and(|h| h.whole && !out.leave.contains(&n.id) && (n.aimed || n.share < SCENE_FROM * if h.scene { 2.0 } else { 1.0 } || n.px > MADE_PX)));
+    let scenes = ranked()
+        .filter(|n| by(n.id).is_some_and(|h| h.whole && !out.leave.contains(&n.id) && (n.aimed || n.share < SCENE_FROM * if h.scene { 2.0 } else { 1.0 } || n.px > MADE_PX)));
     out.scenes.extend(scenes.take(SCENES_MOST).map(|n| n.id));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One world is made at a time; the one aimed at is not kept waiting by another half made.
+    #[test]
+    fn the_world_aimed_at_is_made_first() {
+        let b = |id: u32| Body { key: Which::Moon(id as u8), id: Some(id), at: [1e9, 0.0, 0.0], radius: 1e6, mass: 0.01, sphere: 1e8 };
+        let near = |aimed: Option<u32>| {
+            [1, 2].map(|id| Near { b: b(id), id, near: 9.0, over: 10.0, share: 0.9, heading: 1.0, px: 1.0, aimed: aimed == Some(id), make: true, done: false, takes: false })
+        };
+        let (held, mut out) = ([HeldAs { id: 1, whole: false, scene: false }], Wanted::default());
+        worlds_wanted(&near(None), &held, &mut out);
+        assert_eq!((out.make, out.leave.as_slice()), (None, &[][..]));
+        worlds_wanted(&near(Some(2)), &held, &mut out);
+        assert_eq!((out.make, out.leave.as_slice()), (Some(2), &[1][..]));
+        worlds_wanted(&near(Some(1)), &held, &mut out);
+        assert_eq!((out.make, out.leave.as_slice()), (None, &[][..]));
+    }
 }

@@ -6,9 +6,9 @@ use base::sums::{atan2, cos, exp, length, sin, smooth};
 use crate::ship::{V3, add, cross, dot};
 use crate::space::{Body, CRUISE_TOP, Kind, frame_of, moon_sphere, within_reach};
 
-/// Out past so many of its world's radii over the ground it is untied (some 300 km on an Earth): tied, its way bends round with the ground. Tied to it
-/// again nearer than the second.
-const LEAVES: [f64; 2] = [0.05, 0.045];
+/// Out past so large a share of its world's radius over the ground (some 130 km on an Earth), at least so high, m, it is untied: tied, its way bends
+/// round with the ground. Tied to it again under so much of that.
+const LEAVES: (f64, f64, f64) = (0.02, 20_000.0, 0.9);
 /// A moon holds it within so many of its radii at least: a small one's own pull ends under its hills.
 const BY_MOON: f64 = 8.0;
 /// By a body its up is the view's, wholly within so many of its radii over its ground, not at all from the second: in the open there is no level.
@@ -95,7 +95,7 @@ fn about(v: V3, axis: V3, by: f64) -> V3 {
 
 /// Whether an eye so high over a world's ground is untied from it, `was` it before.
 pub fn is_out(high: f64, radius: f64, was: bool) -> bool {
-    high > LEAVES[usize::from(was)] * radius
+    high > (LEAVES.0 * radius).max(LEAVES.1) * if was { LEAVES.2 } else { 1.0 }
 }
 
 /// How many times as fast as along it or down to it one goes, so high over a ground, m, one's way so far up from it (1 straight up): not by the
@@ -354,9 +354,8 @@ mod tests {
     }
     #[test]
     fn it_is_untied_high_up_and_tied_again_low() {
-        assert_eq!(
-            [0.048, 0.052].map(|h| is_out(h * R, R, false)).into_iter().chain([0.048, 0.044].map(|h| is_out(h * R, R, true))).collect::<Vec<_>>(),
-            [false, true, true, false]
-        );
+        let out = |r: f64, high: f64, was: bool| is_out(high, r, was);
+        assert_eq!([out(R, 0.019 * R, false), out(R, 0.021 * R, false), out(R, 0.019 * R, true), out(R, 0.017 * R, true)], [false, true, true, false]);
+        assert_eq!([out(1.0e5, 19_000.0, false), out(1.0e5, 21_000.0, false)], [false, true], "over a small moon's hills");
     }
 }

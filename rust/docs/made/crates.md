@@ -18,7 +18,7 @@ Made from the code by `tools docs`, never by hand.
 | `overview` | `ui` |  | 108 | 24063 |
 | `packet` |  |  | 4 | 309 |
 | `rules` | `base` | `today` | 86 | 17257 |
-| `sim` | `base`, `rules`, `forms` |  | 146 | 26286 |
+| `sim` | `base`, `rules`, `forms` |  | 146 | 26316 |
 | `site` |  | `base`, `desk`, `sound` | 7 | 443 |
 | `sound` | `base`, `rules` |  | 125 | 25836 |
 | `today` | `base` |  | 2 | 294 |
