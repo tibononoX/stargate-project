@@ -2,7 +2,7 @@
 
 Part of [caves and overhangs](../27-caves.md). Asked by the owner on 2026-12-30, of the caves in the game: "Have [Doc - Research and plans] do a high intensity research on caves, specifically. You need more data to follow because right now your caves aren't what I'm expecting (good start still, and good work)". Researched the same day by Doc - High Intensity, for World - Better land; read against the code by Doc - Research and plans, who put part 9 right in five places.
 
-**A proposal: nothing here is built, and its steps C12 to C19 are not agreed.** The owner did not say what falls short: every cause named in these pages is our guess, marked so.
+**The owner's word, 2026-12-30: "go ahead with the caves"**, told that the walls (C12) come first and that the rest is shown to them step by step. Nothing here is built yet. The owner did not say what falls short: every cause named in these pages is our guess, marked so.
 
 Marks: **[R]** a page read, in whole or in the part that holds the figure; **[S]** told by a search's answer, the page not opened; **[P]** photographs looked at, as small pictures in a search of Wikimedia Commons; **[C]** read in the code, in World - Better land's folder on 2026-12-30 (paths from `rust/`); **[D]** our docs; **[sum]** worked out here from figures so marked; **[M]** memory or judgement, to be checked before it is leaned on.
 
