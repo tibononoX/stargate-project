@@ -1,7 +1,6 @@
 //! Where the birds of world 3000 sing from by its gate: trees the game stands there.
 
 use crate::common::shared::on_3000;
-use desk::flown::Flown;
 use desk::round::There;
 use desk::start::From;
 use sound::place::{Around, Trees};
