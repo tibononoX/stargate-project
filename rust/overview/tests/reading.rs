@@ -636,6 +636,29 @@ fn a_run_of_the_game_is_read_from_its_log_as_it_is_written() {
     assert_eq!(std::fs::read_to_string(&kept).expect("still there"), page);
 }
 
+/// A run that stopped on a fault says so in its own log, and what it tells of what was done is no fault of the reading's.
+#[test]
+fn a_run_that_failed_is_told_as_one() {
+    use overview::read::runs::Reading;
+    let f = Folder::new("failed");
+    let now = overview::clock::now();
+    let lines = [
+        json!({"at": now, "t": 0.0, "first": true}),
+        json!({"computer": {"threads": 16}, "version": "0.1.0", "fresh": true, "t": 0.1}),
+        json!({"settings": {"graphics.trees": "Low"}, "t": 0.2}),
+        json!({"loaded": 9.0, "world": "3000", "steps": [["its trees", 0.0, 9.0]], "t": 9.0}),
+        json!({"did": "taken off", "t": 12.0}),
+        json!({"t": 14.0, "for": 2.0, "frames": 100, "world": "3000"}),
+        json!({"fault": "Stargate Galaxy, a fault", "t": 15.0}),
+        json!({"end": false, "how": "a fault", "t": 15.0}),
+    ];
+    f.write(".claude/worktrees/sea/rust/logs/runs/1.jsonl", &lines.map(|l| l.to_string() + "\n").concat());
+    // (The one that may be sent is the same run told again.)
+    f.write(".claude/worktrees/sea/rust/logs/sent/1.jsonl", &lines.map(|l| l.to_string() + "\n").concat());
+    let all = Reading::default().read(&f.0, &f.0.join("runs.jsonl"), true, now).to_vec();
+    assert_eq!(all.iter().map(|r| (r.end, r.points.len(), r.frames)).collect::<Vec<_>>(), [(End::Fault, 1, 100.0)]);
+}
+
 /// Two reports of one run are one; and what is kept stays within its bounds while the overview is open, not only as it starts.
 #[test]
 fn the_runs_kept_are_the_newest_and_each_once() {
