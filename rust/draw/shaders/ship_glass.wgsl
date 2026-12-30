@@ -1,4 +1,4 @@
-//! uses: falls/ship, made/flora, metal, noised, ship, ship_aged, wear
+//! uses: falls/ship, made/flora, metal, noised, ship, ship_scratches, wear
 
 // What lies on a ship's windshield of the places it stood in (the owner, 2026-12-29: "glass should have SOME of the effect, not strong enough to bother the player [...] on the rim and edges of the
 // windshields, with some little marks in the middle, but not bothering or big enough to obstruct your view"): a thin veil over all of it, more along its rim.
@@ -155,27 +155,21 @@ fn onGlass_(p: vec3f, px: f32) -> OnGlass_ {
   let slope: vec3f = noiseBack_(noiseBack_(noiseBack_(0.35 * d.xyz + noiseBack_(0.6 * e.xyz))));
   return OnGlass_(o, is_, thick, is_ * slope);
 }
-// The light its scratches send to the eye: each spreads what falls on it square to itself, off the glass and through it alike, so that one is seen only where the sun, it and the eye stand so (the
-// owner, 2026-12-29: "a scratch should be visible under specific light"): in arcs round the sun when one looks towards it. `v`: the way to the eye.
-fn glints_(n: vec3f, v: vec3f, within: bool, px: f32) -> f32 {
-  let old: f32 = shp.u_scars.w;
-  let worn: f32 = max(old, shp.u_scars.y);
+// Its scratches (`ship_scratches.wgsl`): the sun's light they send to the eye (xyz), how much they hide (w). Each spreads what falls on it square to itself, off the glass and through it alike, so that one is
+// seen only where the sun, it and the eye stand so (the owner, 2026-12-29: "a scratch should be visible under specific light"): round the sun when one looks towards it. `v`: the way to the eye.
+fn glints_(n: vec3f, v: vec3f, within: bool, px: f32) -> vec4f {
+  let struck: f32 = shp.u_scars.w;
+  let worn: f32 = max(struck, shp.u_scars.y);
   if (worn <= 0.0) {
-    return 0.0;
+    return vec4f(0.0);
   }
   let to: vec3f = fallsShip_().to;
   let turned: vec3f = v + to;
   let q: vec2f = vec2f(v_at.x, dot(v_at, UP_GLASS_)) + shp.u_worn[3].w;
-  var all: f32 = 0.0;
-  // (The long ones of what it struck; two sets of hairlines, of all that was ever wiped off it, that nothing else shows.)
-  for (var k: i32 = 0; k < 3; k++) {
-    let one: Scratch_ = scratchesOf_(q + 0.37 * f32(k), select(select(0.047, 0.081, k == 1), 0.29, k == 0), select(0.12 + 0.6 * worn, 0.35 * old, k == 0), 1.0, px);
-    let way: vec3f = vec3f(one.way.x, 0.0, 0.0) + one.way.y * UP_GLASS_;
-    all += one.much * select(0.45, 1.0, k == 0) * catches_(normalize(way - n * dot(way, n)), turned);
-  }
-  // (Through it, brightest close to the sun.)
-  let near: f32 = dot(turned, turned);
-  return all * select(0.8, 0.02 + 1.6 * exp(-5.0 * near), within) * smoothstep(0.0, 0.1, dot(n, to));
+  let along: vec3f = turned - n * dot(turned, n);
+  // (Seen from outside: no sun to look into, its light thrown back.)
+  let s: vec4f = scratched_(q, vec2f(along.x, dot(along, UP_GLASS_)), select(0.3, dot(turned, turned), within), worn, struck, px);
+  return vec4f(s.xyz * smoothstep(0.0, 0.1, dot(n, to)), s.w);
 }
 // The light of all that, as much of it as it covers, and how much; from within, what comes through it.
 fn glassMarks_(n: vec3f, within: bool, px: f32) -> vec4f {
@@ -199,5 +193,7 @@ fn glassMarks_(n: vec3f, within: bool, px: f32) -> vec4f {
     falls += sun * max(dot(m, to), 0.0);
   }
   // (Nothing glints under its moss.)
-  return vec4f(reflects(o.c.xyz) * falls * o.c.w + sun * glints_(n, v, within, px) * (1.0 - o.moss), o.c.w);
+  // (A deep scratch is a pale line by any light.)
+  let marks: vec4f = glints_(n, v, within, px) * (1.0 - o.moss);
+  return vec4f((reflects(o.c.xyz) * o.c.w * (1.0 - marks.w) + 0.3 * marks.w) * falls + sun * marks.xyz, o.c.w + marks.w * (1.0 - o.c.w));
 }

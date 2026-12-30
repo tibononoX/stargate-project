@@ -16,6 +16,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `draw/shaders/wear.wgsl`
 - `draw/shaders/ship_worn.wgsl`
 - `draw/shaders/ship_glass.wgsl`
+- `draw/shaders/ship_scratches.wgsl`
 - `draw/shaders/ship_aged.wgsl`
 - `world/src/moment/ship_worn.rs`
 - `world/src/moment/ship_aged.rs`
