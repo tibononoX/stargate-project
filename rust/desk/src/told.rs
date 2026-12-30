@@ -73,7 +73,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
   --torch           his flashlight on from the start (with --shot and --walk: its beam on what is before him, at night by --hour)
-  --rock-kept       the paint of the cliffs kept from frame to frame, to be judged (docs/rust-plan/14, V5): faster beside them
+  --rock-anew       the paint of the cliffs worked out at every frame, not kept from the last: slower beside them, to compare
   --old-look        as today's game had it, to compare: from high up, the eye metered with the black round the planet, the land's air not read from the air's picture alone; its land without its mountains' ranges
   --keep=out/walk.asks  what is asked, beat by beat, written there as the window closes
   --play=out/walk.asks  such a file played from where one starts, before the picture is taken (with --shot)
@@ -185,7 +185,7 @@ pub struct By {
     pub fxc: bool,
     pub text: bool,
     pub unchecked: bool,
-    pub rock_kept: bool,
+    pub rock_anew: bool,
     pub salt: Option<u32>,
 }
 
@@ -229,7 +229,7 @@ impl By {
             "--fxc" => &mut self.fxc,
             "--by-text" => &mut self.text,
             "--unchecked" => &mut self.unchecked,
-            "--rock-kept" => &mut self.rock_kept,
+            "--rock-anew" => &mut self.rock_anew,
             // (The game's own since 2026-12-25, the last since 2026-12-28: they say nothing any more.)
             "--new-light" | "--new-suns" | "--new-body" => return true,
             _ => return false,
