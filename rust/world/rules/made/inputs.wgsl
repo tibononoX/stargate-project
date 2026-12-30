@@ -123,7 +123,8 @@ fn rockPoint_(told: vec2f) -> f32 {
 // (Between a point told a cut's low floor and the next its bare side, both of clay or of peat, a pixel is told as a wall of rock is, which neither of them is: a badland's rims and its
 // gullies were drawn as jagged trails and beads of rock, even over snow, the owner, 2026-12-29. Its low share is let go of there, as far as none of its points is a wall's.)
 fn formSettled_() {
-  let low: f32 = max(pieceForm_.y, min(pieceForm_.x, 0.83 - pieceForm_.y));
+  // (Let go of, never given: a place told high alone was told as low too, and every dry top was bare clay, 2026-12-30.)
+  let low: f32 = min(pieceForm_.x, max(pieceForm_.y, 0.83 - pieceForm_.y));
   pieceForm_.x = mix(low, pieceForm_.x, smoothstep(0.0, 0.1, pieceRock_));
 }
 // What a pixel of a piece that turns into its parent is told, `by` of the way: `a` by its own points, `b` by its parent's; how much of each is a wall of rock or what fell from one.
