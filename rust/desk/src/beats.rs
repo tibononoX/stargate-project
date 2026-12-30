@@ -105,15 +105,15 @@ impl Flown {
             let goes = ship.flying.ship.flight().least > 0.0 || a.throttle > 0.0;
             (self.hud.avoids.of, ship.brings) = (ship.flying.ship.craft, self.hud.modes.arriving.bringing.has());
             ship.avoids = self.hud.avoids.on() || !pilots && goes || ship.brings;
-            // (Put in the air as a run starts again, it stays there till the world round it is: behind the loading screen no key of its is heard, and flown
-            // on it, that screen never went, the world never all there.)
+            // (Put in the air as a run starts again, it stays there till the world round it is (`beat_hidden`), asleep: behind the loading screen no key of its is heard.)
             if ship.flying.ship.on && ship.flying.ship.flies {
                 ship.flying.ship.asleep = opens;
             }
             let from = web_time::Instant::now();
             // (Between two gates it stands where it was taken, then where it comes out, till the tunnel's white is gone: one sees it come out.)
             if !self.trip.going() && !(ship.carried.is_some() && self.trip.covers()) {
-                ship.beat(&mut self.over, (squares, self.forest.crests()), (if pilots { ask } else { alone }, a.throttle), held, BEAT);
+                let (lands, asked) = ((squares, self.forest.crests()), (if pilots { ask } else { alone }, a.throttle));
+                if opens { ship.beat_hidden(&mut self.over, lands, asked, held, BEAT) } else { ship.beat(&mut self.over, lands, asked, held, BEAT) }
             }
             self.parts.push((&"play: the jumper's flight", from, from.elapsed()));
             // (Whoever is aboard it with it.)
@@ -274,7 +274,11 @@ impl Flown {
         if !self.walks && !self.has_ground() {
             return;
         }
-        self.walks = !self.walks;
+        self.walks_again(!self.walks);
+    }
+    /// On foot or flying, as one was as the game was left: a ship out in space is a ground to one in it.
+    pub(crate) fn walks_again(&mut self, walks: bool) {
+        self.walks = walks;
         self.trip.stands();
         self.walking.anew();
     }

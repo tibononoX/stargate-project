@@ -87,5 +87,6 @@ about them, and what was ruled out; the step of the plan one is at, and what is 
 
 - Work goes on `rebuild`, which the owner allows pushing to GitHub. **Never touch `main` unasked**: a push there is built on the VPS to go live, and that build has taken Questline down.
 - **The repository is public**: nothing private goes in it (dump data, secrets, emails).
-- **Nothing else is built on the VPS.** A push to `rebuild` updates the test site: GitHub builds the image, and the VPS only downloads it, by following the branch
-  `rebuild-image`, which GitHub alone writes (docs/rebuild-plan/02, phase 8). Never set that app back to `rebuild`.
+- **The test site is built on the VPS at each push to `rebuild`** (the owner, 2026-12-30, on the new server: "so it builds each time we push on that branch, like before"): CapRover
+  does it by itself, in some two minutes (docs/rebuild-plan/02, phase 8). So the full check passes before a push, for nothing checks it after. The game is never compiled there: it comes as a
+  release made on the owner's computer (docs/RELEASES.md). No other Stargate app is set to build there unasked.

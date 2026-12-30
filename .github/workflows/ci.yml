@@ -105,8 +105,8 @@ jobs:
             docker push "$IMAGE:$tag"
           done
 
-  # CapRover follows the branch rebuild-image, which holds one file, the name of the image to run: the server downloads it and
-  # builds nothing. Only once every check has passed.
+  # The branch rebuild-image, which holds one file, the name of the last image: what the overview reads to say what is live. The test site no longer
+  # follows it (2026-12-30): the server builds rebuild itself.
   deploy:
     name: Tell the test site
     needs: [check, docker]

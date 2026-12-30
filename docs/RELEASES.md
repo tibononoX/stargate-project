@@ -11,7 +11,7 @@ part, `server/src/releases.ts` (its tests: `server/test/releases.test.ts`, `rele
 | Command | What it does |
 |---|---|
 | `node scripts/release.mjs` | Makes a release of the trunk as it is and sends it: the next two, one after the other |
-| `node scripts/release.mjs make` | Builds the Windows game and the page from one commit (`--of=`, else `rust-conversion`'s last), opens each once (stopped if one draws nothing, or the page tells an error), packs them. Nothing leaves the computer; the two pictures are in `looked/` |
+| `node scripts/release.mjs make` | Builds the Windows game and the page from one commit (`--of=`, else `rust-conversion`'s last), opens the game and the launcher once (stopped if one draws nothing; the page too with `--open-page`, six minutes), packs them. Nothing leaves the computer; the two pictures are in `looked/` |
 | `node scripts/release.mjs send` | Sends what was made, only what the site lacks, and makes it the current one; then looks that the site gives its page. A file cut on the way is sent again |
 | `node scripts/release.mjs back` | The site goes back to the release before; the same again returns to the later one |
 | `node scripts/release.mjs there` | What the site has |

@@ -65,6 +65,7 @@ fn he_walks_in_it_on_a_slope_and_as_it_flies() {
         sat_in_flight(f, &mut shot);
         used_out_in_space(f);
         left_falling(f, &mut |f: &mut Flown| f.frame(card, pool, scene, 1.0 / 60.0).map(|_| ()).expect("a frame"));
+        left_in_orbit(f, pool, &mut |f: &mut Flown| f.frame(card, pool, scene, 1.0 / 60.0).map(|_| ()).expect("a frame"));
     });
 }
 /// How far off the slope asked a place's is, uneven ground counted against it, and its slope each way.
@@ -315,6 +316,44 @@ fn left_falling(f: &mut Flown, frame: &mut dyn FnMut(&mut Flown)) {
         }
         println!("up from its seat as it falls at {falls} m/s, {:.0} m/s at the end: {off:.3} m from where he stood in it", f.ship.as_ref().unwrap().speed(r));
         assert!(off < 0.01, "{off}");
+    }
+}
+/// The game left in orbit at its controls, started again: one is in the seat, however high (the first try of 0.1.0, 2026-12-30: over 169 km one was put
+/// outside it, the free camera having no ground there); it stays where it was till its loading screen goes, which is soon; then it flies on.
+fn left_in_orbit(f: &mut Flown, pool: &base::jobs::Pool, frame: &mut dyn FnMut(&mut Flown)) {
+    use desk::resume::{Jumper, Resume};
+    let (r, up) = (f.over.radius(), f.at.up);
+    for high in [100.0e3, 0.06 * r] {
+        // (The chart there now: flown on from the height before, another was laid.)
+        let chart = f.over.under.chart;
+        let [x, z] = chart.flat(up, r);
+        let j = Jumper { id: f.ship.as_ref().unwrap().id, up, chart, at: [x, high, z], q: round_up(0.4), on: true, flies: true, stands: false };
+        let eye = [up[0], up[1], up[2], high, 0.0, 0.0];
+        let left = Resume { world: "3000".into(), gate: None, eye, clock: None, held: None, walks: true, view: 3, jumper: Some(j), seated: true, chased: None, shown: None, panel: false };
+        // (As a run starts: the eye where it was, flying free, nobody aboard.)
+        (f.seated, f.walks, f.boarding) = (false, false, None);
+        f.at = world::moment::At { up, y: high, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        left.stood(f);
+        assert!(f.seated && f.walks, "at {high} m: in the seat it was left from");
+        f.settle_anew(pool);
+        // (From its world's middle: its chart may be laid anew under it, so high.)
+        let place = |f: &Flown| {
+            let at = f.ship.as_ref().unwrap().flying.ship.at;
+            f.over.under.chart.way([at[0], at[2]], r).map(|c| c * (r + at[1]))
+        };
+        let off = |a: [f64; 3], b: [f64; 3]| long([0, 1, 2].map(|k| a[k] - b[k]));
+        let (was, from) = (place(f), std::time::Instant::now());
+        while f.loading().is_some() {
+            sits(f, 1.0, [0.0; 6]);
+            assert!(off(place(f), was) < 1e-3, "at {high} m: {} m on, and it waits for its world", off(place(f), was));
+            frame(f);
+            assert!(from.elapsed().as_secs() < 60, "at {high} m: its loading screen stays");
+        }
+        println!("left at {:.0} km, its loading screen gone after {:.1} s", high / 1e3, from.elapsed().as_secs_f64());
+        for _ in 0..240 {
+            sits(f, 1.0, [0.0; 6]);
+        }
+        assert!(f.seated && f.ship.as_ref().unwrap().speed(r) > 20.0 && off(place(f), was) > 20.0, "at {high} m: it flies on");
     }
 }
 /// Flown fast, the places it is drawn at are as far apart as the time between its frames, whatever their rate (ticket 136), and its pilot's eye with it.
