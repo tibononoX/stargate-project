@@ -38,6 +38,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --camera=eyes     on foot, seen so: near, middle, far (behind him), eyes
   --open=options:sound   a screen open from the start: paused, options:<game, graphics, sound, controls, interface>, map:<planet, system, galaxy>
   --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
+  --visit           with --world: as a new game there, the player's save neither read nor written (what the launcher's seed asks)
   --drive=<folder>  given orders by files written there, while open: rust/docs/recipes/driving-an-open-copy.md (a development build's alone); its
                     window behind the others, silent, --size its size; the player's settings read, never written
   --unseen          with --drive: drawn into a picture of its own, for a computer with no screen to be had, reached over the network
@@ -170,6 +171,8 @@ pub struct Told {
     pub eye: Option<Vec<f32>>,
     /// Where it is kept in `resume.txt`: none, not; true, it starts from there.
     pub resume: Option<bool>,
+    /// `--visit`: the player's save neither read nor written, whatever is done there.
+    pub visit: bool,
     pub walk: bool,
     /// Flying freely from the start (`--fly`, or a place told by `--from` or `--from-report`): else the window starts on foot.
     pub fly: bool,
@@ -281,11 +284,11 @@ impl Told {
                 "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--world" => (t.world, t.world_named) = (Some(which(value).ok_or_else(wrong)?), Some(value.into())),
-                "--walk" => t.walk = true,
-                "--fly" => t.fly = true,
+                "--walk" | "--fly" => *(if name == "--walk" { &mut t.walk } else { &mut t.fly }) = true,
                 "--camera" => t.camera = Some(crate::resume::VIEWS.iter().position(|v| *v == value).ok_or_else(wrong)?),
                 "--open" => t.open = Some(crate::resume::shown_of(value).ok_or_else(wrong)?),
                 "--resume" => t.resume = Some(value != "new"),
+                "--visit" => t.visit = true,
                 "--logs" => t.logs = Some(value.into()),
                 "--who" => t.who = Some(value.into()),
                 "--drive" if cfg!(feature = "driven") && !value.is_empty() => t.drive = Some(value.into()),

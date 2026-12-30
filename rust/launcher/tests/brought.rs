@@ -381,7 +381,7 @@ fn with_no_network_the_game_here_is_played_and_a_missing_file_comes_back() {
     assert_eq!((s.at, place.read(1, "s") == sound), (At::Ready, true));
     assert!(s.word.is_some_and(|w| w.contains("One file")));
     // A game Windows will not start: said, and the launcher stays.
-    let (_, s, over) = worked(&site, &key, &place.0, own, &[Do::Play]);
+    let (_, s, over) = worked(&site, &key, &place.0, own, &[Do::Play(None)]);
     assert_eq!((s.at, over), (At::Ready, false));
     assert!(s.word.is_some_and(|w| w.contains("couldn't be started")));
 

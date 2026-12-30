@@ -123,6 +123,11 @@ fn shot(file: &str, named: &str, size: &str) -> Result<(), String> {
             (shown.settings, shown.save, shown.erasing) = (true, true, true);
             at(At::Ready)
         }
+        "seed" => {
+            (shown.settings, shown.save, shown.custom, shown.seed) = (true, true, true, "643809".into());
+            shown.runs = Runs { yes: true, code: Some("K7F-42Q".into()), any: true, name: "Someone".into(), ..Runs::default() };
+            at(At::Ready)
+        }
         "asking" => {
             shown.runs.ask = true;
             at(At::Ready)

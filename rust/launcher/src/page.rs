@@ -67,11 +67,14 @@ pub struct Shown {
     /// Whether that branch has a save; whether to erase it is being asked.
     pub save: bool,
     pub erasing: bool,
+    /// Play starts from a seed, not from the save: that one, as it is written.
+    pub custom: bool,
+    pub seed: String,
     pub asked: Vec<Asked>,
 }
 impl Default for Shown {
     fn default() -> Shown {
-        Shown { settings: false, desktop: true, branch: Branch::Live, offered: Vec::new(), installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, runs: Runs::default(), save: false, erasing: false, asked: Vec::new() }
+        Shown { settings: false, desktop: true, branch: Branch::Live, offered: Vec::new(), installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, runs: Runs::default(), save: false, erasing: false, custom: false, seed: String::new(), asked: Vec::new() }
     }
 }
 
@@ -234,7 +237,12 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
         }
         At::Ready => {
             if great(ui, button, "Play") {
-                shown.asked.push(Asked::Work(Do::Play));
+                let seed = shown.seed.parse().ok().filter(|_| shown.custom);
+                if shown.custom && seed.is_none() {
+                    (shown.settings, shown.word) = (true, Some("Write the seed to start from, or choose your save".into()));
+                } else {
+                    shown.asked.push(Asked::Work(Do::Play(seed)));
+                }
             }
         }
         At::New => {
@@ -467,7 +475,7 @@ fn chosen(ui: &mut Ui, r: Rect, shown: &mut Shown) {
     });
 }
 /// How high a line of the settings is, so that all of them have room.
-const LINE: f32 = 3.2;
+const LINE: f32 = 2.95;
 /// The save of the branch shown, and to begin again: asked twice, for there is no way back.
 fn save(ui: &mut Ui, shown: &mut Shown, idle: bool) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), LINE * UNIT), Sense::hover());
@@ -490,6 +498,48 @@ fn save(ui: &mut Ui, shown: &mut Shown, idle: bool) {
     }
     under(ui, r);
 }
+const FROM: &str = "Custom Seed starts at that world's gate, as a new game: your save is neither read nor changed. It is back on your save the next time the launcher opens.";
+/// The longest seed that is written: all of that many figures are worlds.
+const FIGURES: usize = 9;
+/// What Play starts from: the save, or a seed, written beside it.
+fn starts(ui: &mut Ui, shown: &mut Shown, idle: bool) {
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), LINE * UNIT), Sense::hover());
+    named(ui, pos2(r.left(), r.center().y), "Start from", FROM);
+    let mut right = r.right();
+    if shown.custom {
+        let field = Rect::from_min_max(pos2(right - 6.8 * UNIT, r.center().y - 1.05 * UNIT), pos2(right, r.center().y + 1.05 * UNIT));
+        written(ui, field, &mut shown.seed);
+        right = field.left() - 0.6 * UNIT;
+    }
+    for (text, wide, custom) in [("Custom Seed", 7.6, true), ("Save", 4.2, false)] {
+        let place = Rect::from_min_max(pos2(right - wide * UNIT, r.center().y - 1.05 * UNIT), pos2(right, r.center().y + 1.05 * UNIT));
+        if half(ui, place, text, shown.custom == custom, idle) {
+            (shown.custom, shown.word) = (custom, None);
+        }
+        right = place.left();
+    }
+    under(ui, r);
+}
+/// One of two choices side by side: the one that holds is filled.
+fn half(ui: &mut Ui, r: Rect, text: &str, on: bool, able: bool) -> bool {
+    let seen = ui.interact(r, Id::unique(text), if able { Sense::click() } else { Sense::hover() }).on_hover_cursor(CursorIcon::PointingHand);
+    seen.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, able, on, text));
+    let p = ui.painter();
+    p.rect_filled(r, 0.0, if on { look::faded(look::CYAN, 0.3) } else { look::faded(look::GROUND, 0.8) });
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, if on || seen.hovered() { look::CYAN } else { look::LINE }), egui::StrokeKind::Inside);
+    p.text(r.center(), Align2::CENTER_CENTER, text, look::read(1.0), if on { look::WHITE } else { look::SECOND });
+    seen.clicked()
+}
+fn written(ui: &mut Ui, r: Rect, seed: &mut String) {
+    let round = look::cut_two(r, 0.45 * UNIT);
+    ui.painter().add(PathShape::convex_polygon(round.clone(), look::faded(look::GROUND, 0.8), PathStroke::NONE));
+    let hint = egui::RichText::new("643809").color(look::faded(look::SECOND, 0.5));
+    let edit = egui::TextEdit::singleline(seed).id_salt("seed").font(look::read(1.0)).hint_text(hint).char_limit(FIGURES).frame(egui::Frame::NONE);
+    let within = Rect::from_center_size(r.center(), vec2(r.width() - 1.6 * UNIT, 1.4 * UNIT));
+    let seen = ui.new_child(UiBuilder::new().max_rect(within)).put(within, edit.desired_width(within.width()));
+    seed.retain(|c| c.is_ascii_digit());
+    ui.painter().add(PathShape::closed_line(round, Stroke::new(1.0, if seen.has_focus() || seen.hovered() { look::CYAN } else { look::LINE })));
+}
 fn settings(ui: &mut Ui, r: Rect, s: &State, shown: &mut Shown) {
     let idle = matches!(s.at, At::Ready | At::Stuck(_));
     column(ui, r, |ui| {
@@ -500,6 +550,7 @@ fn settings(ui: &mut Ui, r: Rect, s: &State, shown: &mut Shown) {
         if shown.save {
             save(ui, shown, idle);
         }
+        starts(ui, shown, idle);
         let line = |ui: &mut Ui, name: &str, does: &str, button: &str, asks: Asked, shown: &mut Shown| {
             let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), LINE * UNIT), Sense::hover());
             named(ui, pos2(r.left(), r.center().y), name, does);
@@ -521,7 +572,8 @@ fn foot(ui: &mut Ui, all: Rect, (s, shown): (&State, &Shown), way: [u64; 2], sha
     p.hline(line.x_range(), line.top(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
     let y = line.top() + 1.75 * UNIT;
     let mut right = line.right();
-    let picked = shown.word.as_deref();
+    let from = (shown.custom && s.at == At::Ready && !shown.seed.is_empty()).then(|| format!("Play starts from seed {}, not from your save", shown.seed));
+    let picked = shown.word.as_deref().or(from.as_deref());
     let there = shown.offered.iter().find(|o| s.at == At::New && o.branch == shown.branch).map(|o| (&o.version, &o.made));
     if let Some((version, made)) = there.or(s.release.as_ref().map(|r| (&r.0, &r.1))) {
         let said = p.text(pos2(right, y), Align2::RIGHT_CENTER, format!("Version {version}, {}", day(*made)), look::read(1.0), look::SECOND);

@@ -179,7 +179,10 @@ mod tests {
             assert_eq!(of(place, true), place, "as it was told");
         }
         let t = crate::told::Told::of(told(Vec::new(), true, || 12).into_iter()).expect("its options");
-        assert!(t.window() && t.resume == Some(true) && t.world.is_some());
+        assert!(t.window() && t.resume == Some(true) && t.world.is_some() && !t.visit);
+        // (As the launcher asks for a seed: launcher/src/work.rs `visit`.)
+        let t = crate::told::Told::of(told(vec!["--world=643809".into(), "--visit".into()], true, || 12).into_iter()).expect("its options");
+        assert!(t.window() && t.visit && t.resume.is_none() && t.world == Some(Which::gate(643_809)), "at its gate, nothing kept");
     }
     #[test]
     fn each_player_begins_on_a_world_of_their_own() {

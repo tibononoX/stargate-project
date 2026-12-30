@@ -29,8 +29,10 @@ fn main() {
     if AWAY {
         let own = root().unwrap_or_default();
         let well = Reports::ended_well(&own.join("logs"));
-        let save = away::save(&own);
-        args = away::told(args, well, || away::first_world(&save, well).unwrap_or_else(|| first.insert(away::First::new(save.clone())).seed()));
+        args = away::told(args, well, || {
+            let save = away::save(&own);
+            away::first_world(&save, well).unwrap_or_else(|| first.insert(away::First::new(save)).seed())
+        });
     }
     let told = Told::of(args.into_iter()).and_then(|t| Ok((root()?, Told { from: desk::start::From { first, ..t.from }, ..t })));
     let (root, t) = match told {
