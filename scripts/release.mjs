@@ -39,7 +39,7 @@ const put = (file, what) => {
   writeFileSync(`${file}.part`, JSON.stringify(what));
   renameSync(`${file}.part`, file);
 };
-const git = (at, ...args) => execFileSync('git', args, { cwd: at, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 28 }).trim();
+const git = (at, ...args) => execFileSync('git', args, { cwd: at, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const beside = () => path.join(path.dirname(path.dirname(git(import.meta.dirname, 'rev-parse', '--path-format=absolute', '--git-common-dir'))), 'stargate-build');
 export const folder = () => process.env.STARGATE_RELEASE ?? path.join(beside(), 'release');
 
