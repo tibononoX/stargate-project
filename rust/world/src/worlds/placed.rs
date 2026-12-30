@@ -13,7 +13,7 @@ use crate::map::crew::Crew;
 use crate::map::ways::{V3, aside, map_at};
 use crate::patch::trees::{Lattice, tile_at};
 use crate::patch::{Globe, to_map};
-use crate::tiles::{Lists, TileKey, TileNumbers};
+use crate::tiles::{TileKey, TileNumbers};
 
 /// Its gate placed: all that its rules are given of it, which never changes.
 pub struct Placed {
@@ -47,7 +47,7 @@ impl Placed {
         drop(places);
         p.lattice.reads(tile_at(p.lattice, p.globe.to_map(UP)).0, &mut p.around);
         let not: Vec<TileKey> = p.around.iter().copied().filter(|key| !p.first.iter().any(|t| t.0 == *key)).collect();
-        let made = crew.few(not.len(), |k| m.square(not[k], &mut Lists::default()));
+        let made = crew.few(not.len(), |k| m.square(not[k]));
         p.first.extend(not.into_iter().zip(made.into_iter().map(Arc::unwrap_or_clone)));
         // Its sea as far under the gate as the gate's own ground is over it: the gate stands where its land is, nothing made for it.
         let mut ground = Ground::new(p.mapped.map.size);

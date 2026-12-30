@@ -18,7 +18,7 @@ use base::jobs::Pool;
 use walk::{Lies, MAY, On, Step, Walker, apart, beside, moved, picked, stretches};
 use world::map::ways::{V3, cross, dot, face_way, unit, way_face};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
-use world::tiles::{CELLS, Cutter, Lists, SIDE, TILE, TileKey, finest, level_size};
+use world::tiles::{CELLS, Cutter, Lists, SIDE, TILE, TileKey, TileNumbers, finest, level_size};
 use world::worlds::Which;
 
 fn told_at(w: V3) -> [f64; 2] {
@@ -235,8 +235,9 @@ fn a_river_told_on_either_hand_lies_between() {
 type Told = (i32, f32, f32);
 /// A square's cells side by side that have a river on either hand, and those of them it does not run between.
 fn either_hand(m: &world::worlds::Mapped, key: TileKey) -> (usize, Vec<Told>) {
-    let mut lists = Lists::default();
-    let (t, radius, g) = (m.square(key, &mut lists), m.map.radius_km * 1000.0, f64::from(level_size(key.level)));
+    let (mut lists, mut t) = (Lists::default(), TileNumbers::default());
+    m.tile(key, &mut lists, &mut t);
+    let (radius, g) = (m.map.radius_km * 1000.0, f64::from(level_size(key.level)));
     let cell = radius * std::f64::consts::FRAC_PI_2 / g;
     let cut = Cutter::of(&m.plan, &m.map, &m.planes, cell, true);
     let on = |tile: u32, k: usize| (f64::from(tile * TILE) + k as f64 - 0.5) / g;

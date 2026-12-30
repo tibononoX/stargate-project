@@ -12,7 +12,7 @@ use crate::numbers::sown;
 use crate::patch::around::Around;
 use crate::patch::stand::{Cell, Maker};
 use crate::patch::trees::{BLOCK, TILE, Tile, What};
-use crate::tiles::{Lists, TileKey, TileNumbers};
+use crate::tiles::{TileKey, TileNumbers};
 use crate::woods::{clear_by, draw_of};
 use crate::worlds::{Ground, Placed};
 
@@ -227,7 +227,6 @@ pub struct Strewn {
     what: What,
     ground: Ground,
     maker: Maker,
-    lists: Lists,
     keys: Vec<TileKey>,
     cells: Vec<Cell>,
     held: Vec<(Tile, Vec<Lying>)>,
@@ -239,7 +238,7 @@ pub struct Strewn {
 }
 impl Strewn {
     pub fn new(size: usize, what: What) -> Strewn {
-        Strewn { what, ground: Ground::new(size), maker: Maker::default(), lists: Lists::default(), keys: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), squares: Vec::new(), spare: (0..KEPT).map(|_| Vec::with_capacity(ROOM)).collect(), near: Vec::with_capacity(KEPT) }
+        Strewn { what, ground: Ground::new(size), maker: Maker::default(), keys: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), squares: Vec::new(), spare: (0..KEPT).map(|_| Vec::with_capacity(ROOM)).collect(), near: Vec::with_capacity(KEPT) }
     }
     /// The tiles within `reach` of a place, the nearest first: of big things or of small ones.
     pub fn round(p: &Placed, d: V3, reach: f64, what: What, near: &mut Vec<Tile>) {
@@ -357,7 +356,7 @@ impl Strewn {
         p.lattice.reads(t, &mut self.keys);
         // (Those it read before let go first: their room is another's.)
         self.squares.clear();
-        self.squares.extend(self.keys.iter().map(|key| (*key, p.mapped.square(*key, &mut self.lists))));
+        self.squares.extend(self.keys.iter().map(|key| (*key, p.mapped.square(*key))));
         let squares = &self.squares;
         if !self.ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
             return false;
