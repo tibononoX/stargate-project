@@ -252,11 +252,11 @@ impl Scene {
 
     /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
     pub fn again(self, device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
-        let glows = self.glows();
+        let much = self.much();
         let (eye, size, marks, edges, hidden) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden);
         let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
         (s.marks, s.aside.smooth.edges, s.hidden) = (marks, edges, hidden);
-        s.glow_as(glows);
+        s.much_as(much);
         s.resize(device, queue, size)?;
         if let Some((eye, _)) = eye {
             s.look(queue, &Packet { eye });
@@ -320,7 +320,7 @@ impl Scene {
             } else {
                 self.pictures = Pictures::new(device, queue, from.pictures.size, (false, !self.trust.rock_anew), Some(&from.pictures.common())).ok_or("no pictures")?;
             }
-            self.glow_sized(device, from.glows())?;
+            self.glow_sized(device, from.much())?;
             self.hands(from);
             self.regroup(device)?;
             self.air_shade_made(device)?;
@@ -371,7 +371,7 @@ impl Scene {
         self.pictured = None;
         self.specks = None;
         self.suns = None;
-        self.glow_sized(device, self.glows())?;
+        self.glow_sized(device, self.much())?;
         self.regroup(device)?;
         if let Some((eye, _)) = self.eye.take() {
             self.look(queue, &Packet { eye });
@@ -396,7 +396,7 @@ impl Scene {
             if let Some(w) = &mut self.whole {
                 w.sized(device, &mut self.data, size);
             }
-            self.glow_sized(device, self.glows())?;
+            self.glow_sized(device, self.much())?;
             self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
             self.sky_group(device)?;
         }

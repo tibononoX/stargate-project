@@ -4,6 +4,8 @@ Part of [the second research](01-the-second-research.md). Marks as there.
 
 ## For the owner
 
+**1 is answered** (2026-12-30, "go ahead with the caves"): the walls first. The others are asked when their step comes: 2 with C16, 3 with C15, 4 with C18, 5 with C19.
+
 | | The choice | Our advice |
 |---|---|---|
 | **1** | **What falls short**, since it was not said: the walls' smooth shape, the mouth, the formations, or the light | The walls first (C12), for they are in every picture and all the rest is built on them. A word from the owner changes the order after it, not C12 |

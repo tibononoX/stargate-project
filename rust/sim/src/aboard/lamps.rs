@@ -89,21 +89,22 @@ pub fn dimmer_turned(set: f64, notches: f64) -> f64 {
 }
 /// What the eye takes in it: how much of what it sees is its cabin, where that is brighter than outside (it closes for its lamps) and where it is darker
 /// (`opens`: with the outside on screen it is used to that, little opened by the dark round it: `in_view`); the light of the lamps on what it sees of the rooms (lux), the share of the day let in
-/// there.
+/// there; how much of its view the outside is.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct InCabin {
     pub share: f64,
     pub opens: f64,
     pub lux: f64,
     pub day: f64,
+    pub out: f64,
 }
 /// None of it.
-pub const OUT_OF_IT: InCabin = InCabin { share: 0.0, opens: 0.0, lux: 0.0, day: 0.0 };
+pub const OUT_OF_IT: InCabin = InCabin { share: 0.0, opens: 0.0, lux: 0.0, day: 0.0, out: 1.0 };
 impl InCabin {
     /// An eye so much in its rooms (`share`), so much of its view the outside, the rest of it lit so; how much less it closes for them with that on screen.
     pub fn seen(share: f64, (out, [lux, day]): (f64, [f64; 2]), dark: f64) -> InCabin {
         let opens = dark_of(out, day).max(CABIN.flown);
-        InCabin { share: share * (1.0 + dark * (opens - 1.0)), opens: share * opens, lux, day }
+        InCabin { share: share * (1.0 + dark * (opens - 1.0)), opens: share * opens, lux, day, out }
     }
 }
 /// Its windshield's outline, about, of one pane; its ramp's in its rear; its doorway's between its rooms (`craft::Spec::openings`).

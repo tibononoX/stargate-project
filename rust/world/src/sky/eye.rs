@@ -6,7 +6,7 @@ use rules::light::{SUN_CD, V3, lum};
 use rules::vec3::dot3;
 use std::f64::consts::PI;
 
-use super::hour::{Hour, LightOf};
+use super::hour::{Hour, LightOf, SUN_SIZE};
 use super::northern::share;
 use super::{Eye, Sky, SkyPlanet};
 
@@ -70,9 +70,14 @@ pub fn eye_for(m: &Metered, high: f64, cd: f64) -> f64 {
     let eye = if la >= weber { day(seen) } else { (day(weber / cd) * sees_from(weber)) / sees_from(la) };
     eye.max(LEAST).min(MOST)
 }
-/// The sun's glare's veil over where the eye looks, so far from it, radians.
-fn sun_veil(sun: f64, off: f64) -> f64 {
-    let deg = ((off * 180.0) / PI).max(1.0);
+/// Looked at straight, a small sun closes the eye no more than so far beside it, degrees; it is small to so wide, and as it is from so wide, radians (its radius).
+const LOOKED_AT: f64 = 20.0;
+const SMALL_SUN: [f64; 2] = [4.0 * SUN_SIZE, 20.0 * SUN_SIZE];
+/// The veil of the glare of a sun `wide` (its radius) over where the eye looks, so far from it, radians. Held as `LOOKED_AT` says: come over a planet's edge, a sun looked at closed the eye three
+/// hundred times over in a second, and the planet, its bright rim and the stars all went black round a white dot (the owner, 2026-12-29: "the sun washes out everything").
+fn sun_veil(sun: f64, off: f64, wide: f64) -> f64 {
+    let least = LOOKED_AT + (1.0 - LOOKED_AT) * smooth(SMALL_SUN[0], SMALL_SUN[1], wide);
+    let deg = ((off * 180.0) / PI).max(least);
     ((10.0 * sun) / (deg * deg)) * smooth(70.0, 50.0, deg)
 }
 
@@ -145,7 +150,7 @@ impl Sky {
         let dark = eye_for(&Metered::default(), eye.high, cd);
         let stars = pow(((STARS_IN_SPACE * dark) / open).max(1.0), smooth(STARS_RISE[0], STARS_RISE[1], eye.high));
         if let Some(look) = round.look.filter(|_| space) {
-            let veil = sun_veil(m.sun * h.sun.light * round.sun_seen, acos(dot3(look, h.sun.at).min(1.0).max(-1.0)));
+            let veil = sun_veil(m.sun * h.sun.light * round.sun_seen, acos(dot3(look, h.sun.at).min(1.0).max(-1.0)), h.sun.radius);
             if veil > 0.0 {
                 open = open.min(eye_for(&Metered { sky: veil, below: veil, ground: 0.0, land: veil, sun: 0.0 }, eye.high, cd));
             }
@@ -252,5 +257,21 @@ impl Opened {
         };
         let k = if self.adapt == 1.0 && s == 0.0 { 1.0 } else { 1.0 - exp(-s / tau) };
         Opened { adapt: exp(log(self.adapt) + (log(want) - log(self.adapt)) * k), settling: (self.settling - s).max(0.0) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A small sun closes the eye as much looked at straight as 20 degrees beside it, less past that; one that fills the view closes it all the way.
+    #[test]
+    fn a_small_sun_looked_at_does_not_shut_the_eye() {
+        let at = |deg: f64, wide: f64| sun_veil(1.0, deg.to_radians(), wide);
+        assert_eq!([at(0.0, SUN_SIZE), at(10.0, SUN_SIZE)], [at(20.0, SUN_SIZE); 2]);
+        assert!(at(30.0, SUN_SIZE) < at(20.0, SUN_SIZE) && at(71.0, SUN_SIZE) == 0.0);
+        assert!((at(0.0, 0.2) - 10.0).abs() < 1e-9, "a great one, as it was: {}", at(0.0, 0.2));
+        let all: Vec<f64> = (0..200).map(|k| at(0.0, 0.0005 * f64::from(k))).collect();
+        assert!(all.windows(2).all(|w| w[1] >= w[0]), "one come nearer to closes it more and more");
     }
 }

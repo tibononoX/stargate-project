@@ -1,6 +1,7 @@
 //! A world's sky and its light: what is worked out once of it, and what it is at a moment from where an eye is.
 mod bodies;
 mod colors;
+mod edge;
 pub mod eye;
 pub mod faces;
 pub mod given;
@@ -25,6 +26,7 @@ use rules::environment::{Environment, Made};
 use rules::heavens::{PhaseLaw, Seat, SkySystem, law_of};
 use rules::light::air::{AirLayers, air_layers, air_layers_everywhere, sun_left};
 use rules::light::atmosphere::{EARTH_DAY, exposure_to, optics, star_color};
+use rules::light::rim::Turns;
 use rules::light::{SUN_CD, V3, each};
 use rules::moons::MoonSurface;
 use rules::system::SpaceWeather;
@@ -104,6 +106,8 @@ pub struct Sky {
     pub night: V3,
     /// How much its air bends light near the horizon, Earth's 1.
     pub refract: f64,
+    /// How far its air turns what is seen, from the ground out to space.
+    turns: Turns,
     /// How far the eye opens by day.
     pub exposure: f64,
     /// The look from high up as the plan's part 11 has it, where it is not today's: the game's own since 2026-12-21 (the owner); off, today's
@@ -193,6 +197,8 @@ impl Sky {
         let home_seen = home_seen(&home_bodies, index, surface);
         let radius = facts.body.radius_km * 1000.0;
         let air = air_layers(env, facts.body.scale_height * 1000.0, radius);
+        // (What its suns are seen through is what its sky is drawn by, `air_now`: by the land's own haze, a noon's glare was a quarter weaker.)
+        let everywhere = air_layers_everywhere(env, facts.body.scale_height * 1000.0, radius);
         let (colors, hue) = (colors_of(env, facts.seed), star_color(env.star.temperature));
         let glow = Glow { at: air.glow, ..glow_of(env, &air) };
         let mut earthly = env.clone();
@@ -201,6 +207,7 @@ impl Sky {
         }
         let (system, [latitude, facing, longitude]) = seated(p)?;
         let suns = faces::Suns::of(&system, home_bodies.system.clone(), seed, env.star.insolation, hue, |light| exposure_to(&earthly.atmosphere, light) * EXPOSED);
+        let refract = sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5);
         Some(Sky {
             system,
             rays: 1.0,
@@ -212,7 +219,8 @@ impl Sky {
             facing,
             longitude,
             night: night_light(&air, &glow),
-            refract: sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5),
+            refract,
+            turns: Turns::of(&everywhere, refract),
             exposure: suns.lit.exposure,
             from_high: true,
             tinted: false,
@@ -233,7 +241,7 @@ impl Sky {
             dry: p.mapped.map.kit.no_water > 0.5,
             env: Environment { year: Some(year), ..env.clone() },
             body: facts.body.clone(),
-            air_everywhere: air_layers_everywhere(env, facts.body.scale_height * 1000.0, radius),
+            air_everywhere: everywhere,
             air,
             glow,
             colors,
@@ -272,7 +280,10 @@ impl Sky {
     }
     /// The look from high up, or today's: its air, and the balls of its planets in it (`Neighbour::seen_through`).
     pub fn look_from_high(&mut self, on: bool) {
-        self.from_high = on;
+        if self.from_high != on {
+            self.from_high = on;
+            self.turns = Turns::of(self.air_now(), self.refract);
+        }
         let hazy = self.hazy();
         self.neighbours.iter_mut().chain(&mut self.home_seen).for_each(|n| n.seen_through(hazy));
         if let Some(h) = &self.home_seen {

@@ -272,14 +272,15 @@ fn from_orbit_the_corona_rises_first() {
     let steps: Vec<(f64, f32, f64)> = (0..=9000).map(|k| from(f64::from(k) / 100.0, 1e6)).collect();
     assert!(steps[0].0 == 1.0 && steps[0].1 > 0.0, "{:?}", steps[0]);
     let first = steps.iter().position(|s| s.0 < 1.0).unwrap();
-    let whole = steps.iter().position(|s| s.0 == 0.0).unwrap();
-    assert!((20..200).contains(&(whole - first)) && steps[..first].iter().all(|s| s.1 > 0.0) && steps[whole..].iter().all(|s| s.1 == 0.0), "{first} to {whole}");
-    assert!(steps.windows(2).all(|w| w[1].0 <= w[0].0 && w[0].0 - w[1].0 < 0.06 && w[1].2 >= w[0].2), "by degrees");
+    // (All of it over the edge, but pressed flat by the air's rim: whole once that is past, a hundredth from it.)
+    let whole = steps.iter().position(|s| s.0 < 0.01).unwrap();
+    assert!((20..300).contains(&(whole - first)) && steps[..first].iter().all(|s| s.1 > 0.0) && steps[whole..].iter().all(|s| s.1 == 0.0), "{first} to {whole}");
+    let wrong = steps.windows(2).enumerate().find(|(_, w)| !(w[1].0 <= w[0].0 + 1e-9 && w[0].0 - w[1].0 < 0.06 && w[1].2 >= w[0].2 - 1e-9));
+    assert!(wrong.is_none(), "by degrees: {wrong:?}, from {first} to {whole}");
     assert_eq!(from(0.0, 90_000.0).0, 0.0);
 }
 
-/// A sun's glare is round its disc as its sky's pass draws it, raised by the air as much, from the ground to orbit: less the higher the eye, and not at all out there,
-/// where a disc stood its own width over its glare.
+/// A sun's glare is round its disc as its sky's pass draws it, raised by the air as much, by one rule from the ground to orbit.
 #[test]
 fn the_air_raises_a_sun_and_its_glare_as_much() {
     let mut hour = Hour::default();
@@ -292,21 +293,36 @@ fn the_air_raises_a_sun_and_its_glare_as_much() {
         sky.at(at + day * f64::from(k) / 600.0, None, &eye, &mut hour);
         sky.give(&hour, &eye, &SEEN, &mut f);
         let sine = |v: V3| v[1].clamp(-1.0, 1.0).asin().to_degrees();
-        let (there, seen, bends) = (sine(hour.sun.at), sine(hour.sun.glare), f64::from(f.u_refract));
+        let (there, seen) = (sine(hour.sun.at), sine(hour.sun.glare));
         // (Once it is under the planet's edge none of its glare is left: at midnight it shone red through the ground.)
         let edge = -(sky.radius / (sky.radius + y)).acos().to_degrees();
         assert!(there > edge - 2.0 || f.u_glare[3] * f.u_glare[0] < 1e-6 || hour.hides[0] >= 1.0, "{y} m, {there}: {:?}", f.u_glare);
         if hour.eclipsed > 0.0 || hour.hides[0] > 0.0 || there < -20.0 {
             continue;
         }
-        assert!(bends <= sky.refract + 1e-6 && (y < 1e5 || bends < 1e-6), "{y} m: {bends}");
-        // (Bennett's, as pass_sky.wgsl has it: from where a pixel is to what it shows.)
-        let e = seen.max(-1.0);
-        let shows = seen - bends / 60.0 / (e + 7.31 / (e + 4.4)).to_radians().tan();
+        // (From where a pixel is to what it shows, as the sky's pass has it.)
+        let shows = seen - sky.bent_down(seen.to_radians(), y).to_degrees();
         assert!((shows - there).abs() < 0.01, "{y} m: at {there}, seen at {seen}, where the sky has {shows}");
         low += i32::from(y == 0.0 && seen - there > 0.3);
     }
     assert!(low > 0, "seen setting");
+}
+
+/// From orbit the sun comes up through the air's rim, before it would if its light went straight, pressed flat: as the whole of its disc has just come it gives a small
+/// share of its light, and all of it only once it stands clear of the air (the owner, 2026-12-29: "focus on the sun itself precisely").
+#[test]
+fn from_orbit_the_sun_comes_as_a_thin_lens() {
+    let mut hour = Hour::default();
+    let (_, sky, _) = by_day(|f| alone(f, StellarKind::Main, 5000.0..6000.0) && f.env.atmosphere.pressure > 0.5, &mut hour);
+    let (y, wide) = (4e5, 0.0047f64);
+    let edge = -(sky.radius / (sky.radius + y)).acos();
+    let past = |up: f64| sky.seen_past_rim(edge + up.to_radians(), wide, y);
+    let first = (-400..0).map(|k| f64::from(k) / 100.0).find(|up| past(*up) > 0.0).expect("it comes before the straight edge");
+    let lens = past(first + 2.0 * wide.to_degrees());
+    println!("it breaks the edge {first} degrees under the straight one; its disc whole, {lens} of its light");
+    assert!(first < -0.6 - wide.to_degrees() && (0.05..0.5).contains(&lens), "{first} {lens}");
+    assert!((0..600).map(|k| past(first + f64::from(k) / 100.0)).collect::<Vec<_>>().windows(2).all(|w| w[1] >= w[0] - 1e-6 && w[1] - w[0] < 0.03), "by degrees");
+    assert!(past(6.0) > 0.99);
 }
 
 /// A wide red sun is never drawn brighter than its dark glass has it, down to the last of it: its spots are seen as it sets.
