@@ -45,6 +45,8 @@ cover there is a faint veil and much of it whole. Fair weather's heaps are a haz
 
 **Worlds beside this one** have the same pass in their own scenes (`Ahead::clouded`). As the ship goes over to one, its clouds are the frame's at once, and those of the world left go with its map to the scene that draws it beside (`clouds_from`): none made again.
 
+**A thin one always sends some light back** (`sentBack_`): of what goes on ahead at its droplets (0.86) none counts as lost to a light higher than 42 degrees; counted, till 2026-12-31, the sum came under nought there, and thin clouds lay as dark stains on the land under a giant overhead.
+
 **Worlds that are balls in the sky** (and in the star map) have theirs laid into the picture of their ground, on a job's thread (`clouded_balls.rs`): the ground's faces read back once, their weather asked at 128 points a face, the 512 a face of a big ball cut by the shapes as they are from afar, combed and thin at their edges as those are (`Under::shape`), by the shapes' smaller sizes (`shapes::coarser`), four times coarser yet for what is combed: finer, it came out as fine lines side by side. Again each hour of their weather, a minute of ours. The sky's program knows nothing of it. The map draws the world one is on with that world's own ground, which has none: as the map opens, that ground is copied and its clouds laid in the same way (`Home`).
 
 **Its making**: the shapes, in 16 parts, then a world's weather, on threads; the map's six faces, one a frame. They come in over 1.5 s once the map is whole. A driven copy's `wait settled` waits for them. Off, or on a world without air: the map and the shapes leave the card.
