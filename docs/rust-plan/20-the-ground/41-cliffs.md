@@ -70,7 +70,7 @@ What the first five lacked, by my own look at them; the owner said only "Improve
 
 ## No teeth
 
-**Asked for on 2026-12-29, in hand** (12 and 13 and the panels mended that evening, not yet seen in the game). The teeth are in the land's shape, not in its paint alone. The land is drawn by points 2.4 m apart up to some 300 m from the eye, twice that at twice as far, and so on; a wall is a fast change between two heights.
+**Asked for on 2026-12-29, in hand** (all mended; 16 and 19 not yet seen in the game). The teeth are in the land's shape, not in its paint alone. The land is drawn by points 2.4 m apart up to some 300 m from the eye, twice that at twice as far, and so on; a wall is a fast change between two heights.
 Drawn over too few points, its line can only go by whole points, and comes out as a saw. Measured outside the game, a straight wall at every angle over such triangles, its worst teeth and their mean as a share of its height:
 
 | Its width, in points | 1 | 1.6 | 2.5 | 3.5 | 4 | 6 |
@@ -95,11 +95,16 @@ The causes found, each against a rule from now on (`lattice.wgsl` `WALL_POINTS_`
 13. **Rock told for finer land than the land it is laid on**: what a point is told as is kept at twice as many points as the triangles have, and was worked out as for land that much finer, where a wall is narrower and its lip stands some metres farther out. So the top of every wall seen from afar was sand, running down its face in teeth: the last of them, on basalt, shown outside the game from the very points before it was mended. Told now as the triangles are made (`canyons.wgsl` `canyonShape_`, asked twice).
 14. **Half-way between two spacings**: a piece of land turning into its coarser parent has a wall half-way between two, and was told rock by halves of both: the strip that was one's alone was sand on a steep face. Rock as far as either has it, the whole passage long (`made/inputs.wgsl` `formBetween_`).
 15. **Lone cones** (slate, seen on 2026-12-29): on gentle ground the wall's turns cut hills off it too narrow for a top. There it turns twice as broadly: mesas (`canyons.wgsl` `canyonTurns_`).
+16. **A climb read cell by cell**: how fast the ground climbs, which makes a wall's line and its width, was read from the four of the map's cells round a place, and leapt at each cell's border (0.32 to 0.04 on basalt): the wall's line dropped 40 m from one point to
+   the next, a plumb step told as no rock, so a tall patch of sand stood in the middle of the cliff. Read smooth now (`uphill_`): against the land's true climb at four canyons its worst leap went from 0.34 to 0.001, and it is as near the truth or nearer (`canyons.wgsl` `canyonClimb_`). The river that shapes a place alone counts there (`canyonBank_`).
+17. **Hollows and clay sides taken for fallen stones**: told low, or low and high a little over one, they passed the bar (`soils.wgsl` `fellBy_`; `world/tests/soils.rs` caught it).
+18. **A third kind of ground met at once**: near, the strongest kind shows alone; farther, the mean of all three: gone from one to the other over 18 to 36 cm of pixel, the ground was darker past a ring round the eye. By degrees now, up to 2 m (`met.wgsl` `metFar_`; `desk/tests/rings.rs` caught it).
+19. **A dry top told as bare clay**: what lets a cut's low share go (7) gave one to places told high alone: savannas' mounds, deserts' tops (`made/inputs.wgsl` `formSettled_`). Found on the meadows before any of it was handed over.
 
 Three edges that were not teeth, seen with them: **pale flat panels in a snowy ravine**, a wall's blocks cut into badlands' clay by its steepness alone, where no rock is painted (`made/pass_pack.wgsl` `rockMet_`; none now in clay or peat); **brown lines on snow** wherever the second kind of ground under it gave way to a third (the first took the colour of all three; `draw/shaders/ground/met.wgsl` `metBy_` takes it by all three), and **an orange rim round every cliff and heap** of a desert, where the rock was not yet whole and its share was read as a low washed place (`made/cover.wgsl` `formed_`).
 
 What it gave, in cells of the land with a tooth, before and after, points 2.4 and 19 m apart: granite 1,780 to 680 and 43 to 20; sandstone 3,097 to 777 and 38 to 10; world 12's worst ravine from afar 205 to 23.
-Looked at in the game on 2026-12-29: granite, sandstone and the glacier clean, near and from the air. **Left**: the ravines close by, ticket 214 (a river's valley let into a volcano, 8 km high in 300 m).
+Looked at in the game on 2026-12-29: granite, sandstone and the glacier clean, near and from the air. **Left**: a faint pale panel under one ravine's lip.
 
 A tool finds them on the game's own rules with no game open (`teeth`, outside the repository): the land's triangles against the rule between their corners, over places all round a world, near and far, and what made each.
 
