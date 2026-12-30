@@ -55,8 +55,9 @@ fn every_slot_is_read_and_set_the_same_way() {
         }
     }
     assert_eq!(c, Controls::default());
-    assert_eq!(controls::key_name(&Key::of("ShiftLeft")), "Left Shift");
-    assert_eq!(controls::key_name(&Key::of("KeyW")), "W");
+    assert_eq!(controls::key_name(&Key::of("ShiftLeft"), &Default::default()), "Left Shift");
+    assert_eq!(controls::key_name(&Key::of("KeyW"), &Default::default()), "W");
+    assert_eq!(controls::key_name(&Key::of("KeyW"), &controls::Caps(vec![("KeyW", 'z')])), "Z", "a French one's");
 }
 
 /// A controller's Menu opens Esc's menu; its cross goes down it, A does what is in hand, B goes back; a bar in hand is set left and right.

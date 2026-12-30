@@ -62,21 +62,16 @@ pub struct Dialling {
     /// How many it cued in all.
     pub cued: u64,
 }
-/// The world this player began on, once it is theirs (`away.rs`): any gate's book has it.
-static OWN: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
-pub fn began_on(seed: u32) {
-    let _ = OWN.set(seed);
-}
 /// So many cues kept.
 const CUES: usize = 64;
 impl Dialling {
     /// The book of the world of `here`: it first, then the canon worlds, Earth first (today's `canonGates`), then the gates to test on, whether the book lists them or not (`booked.rs`). Every gate dials with its DHD and none
     /// has an iris, in 3D (docs/webgl-features/03-dialling.md).
     pub fn new(here: u32) -> Dialling {
-        Dialling::with(here, OWN.get().copied())
+        Dialling::with(here, None)
     }
     /// The same, for a player whose first world is `own`: theirs is no other list's, and the game closed on another world, no gate led home any more (ticket 255).
-    fn with(here: u32, own: Option<u32>) -> Dialling {
+    pub fn with(here: u32, own: Option<u32>) -> Dialling {
         let own = own.filter(|o| *o != here && canon_of(*o).is_none());
         let (canon, tried) = (CANON.iter().filter(|c| c.seed != here).map(World::from), tried::gates().filter(|t| t.1 != here && Some(t.1) != own).map(World::tried));
         let worlds: Vec<World> = std::iter::once(World::of(here)).chain(canon).chain(own.map(World::of)).chain(tried).collect();

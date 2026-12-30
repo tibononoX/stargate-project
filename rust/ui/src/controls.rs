@@ -201,23 +201,19 @@ pub fn set(c: &mut Controls, s: Slot, b: Option<Bound>) {
     }
 }
 
-/// What is written on the letters' and the signs' keys of the player's own keyboard, by the keys' places: told by the window (`caps_are`); none told, an American one's.
-static CAPS: std::sync::RwLock<Vec<(&'static str, char)>> = std::sync::RwLock::new(Vec::new());
 /// The places told so: the others' names are the same on every keyboard.
 pub const CAPPED: [&str; 37] = [
     "KeyA", "KeyB", "KeyC", "KeyD", "KeyE", "KeyF", "KeyG", "KeyH", "KeyI", "KeyJ", "KeyK", "KeyL", "KeyM", "KeyN", "KeyO", "KeyP", "KeyQ", "KeyR", "KeyS", "KeyT", "KeyU", "KeyV", "KeyW",
     "KeyX", "KeyY", "KeyZ", "Comma", "Period", "Semicolon", "Quote", "Slash", "Backslash", "BracketLeft", "BracketRight", "Minus", "Equal", "Backquote",
 ];
-pub fn caps_are(caps: Vec<(&'static str, char)>) {
-    if let Ok(mut all) = CAPS.write() {
-        *all = caps;
-    }
-}
+/// What is written on the letters' and the signs' keys of the player's own keyboard, by the keys' places: told by the window; none told, an American one's.
+#[derive(Clone, Debug, Default)]
+pub struct Caps(pub Vec<(&'static str, char)>);
 
 /// A key's name as it is written on it: `KeyW` W (Z on a French keyboard), `ShiftLeft` Left Shift.
-pub fn key_name(k: &Key) -> String {
+pub fn key_name(k: &Key, caps: &Caps) -> String {
     let code = k.code();
-    if let Some((_, c)) = CAPS.read().ok().as_deref().and_then(|all| all.iter().find(|(at, _)| *at == code)) {
+    if let Some((_, c)) = caps.0.iter().find(|(at, _)| *at == code) {
         return c.to_uppercase().collect();
     }
     if let Some(l) = code.strip_prefix("Key").or(code.strip_prefix("Digit")) {
@@ -293,10 +289,10 @@ pub fn way_name(standard: bool, i: usize, way: Way) -> String {
     }
 }
 
-pub fn bound_name(b: &Bound) -> String {
+pub fn bound_name(b: &Bound, caps: &Caps) -> String {
     let device = |d: &Option<std::sync::Arc<str>>| d.as_ref().map_or(String::new(), |n| format!("{n}: "));
     match b {
-        Bound::Press(Press::Key(k)) => key_name(k),
+        Bound::Press(Press::Key(k)) => key_name(k, caps),
         Bound::Press(Press::Button(d, i)) => format!("{}{}", device(d), button_name(d.is_none(), *i)),
         Bound::Press(Press::Axis(d, i, way)) => format!("{}{}", device(d), way_name(d.is_none(), *i, *way)),
         Bound::Source(Source::MouseX) => "Mouse across".into(),

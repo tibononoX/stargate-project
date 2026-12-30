@@ -58,7 +58,7 @@ What is laid over the game: the pause menu (Resume; Respawn, the whole game begu
 
 **For the Ascended Editor** (2026-12-22): `Screens::lend` (a picture of the card's own lent as egui's `TextureId::User(n)`, its view of the world); `look::hinted` and `look::hint_width` (a hint with its own verb, "Hold", "Turn", and its width); `ui::help` (`Page`, `Part`, `Key`, `Verb`: a tool's or a tab's help); `ui::input` is [the editor's](the-ascended-editor.md); F2 among the developer's buttons ([the light shown](the-light-shown.md)).
 
-Door sum: `06619211`
+Door sum: `3d372b28`
 
 ## In and out
 
@@ -97,7 +97,7 @@ While a screen is open, play hears none of the keys, the mouse or the pads (`Run
 
 ## What must hold
 
-- In the wormhole (`Here::tunnel`) nothing shows over it but Esc's menu, without its Respawn, and its pages: `over_the_tunnel_only_esc_s_menu_shows`. A controller goes about in the menus: `a_controller_goes_about_in_the_menus`; to the nearest control that way: `the_nearest_that_way_is_next`. Asked for a key on foot, its B lets go: `a_controller_lets_go_of_a_key_asked_for`. The maps' lists and cards keep the wheel, clicks and drags to themselves (`map::covered`): `the_pointer_is_a_hand_over_a_system_of_the_star_map`. Keys are named as the player's keyboard has them (`controls::caps_are`, told by desk's `controls::caps`): `the_keys_are_named_as_they_are_written`. F11 changes the setting, with a menu open too; a mouse's left and right buttons alone click: `its_left_and_right_buttons_alone_click` (ticket 253).
+- In the wormhole (`Here::tunnel`) nothing shows over it but Esc's menu, without its Respawn, and its pages: `over_the_tunnel_only_esc_s_menu_shows`. A controller goes about in the menus: `a_controller_goes_about_in_the_menus`; to the nearest control that way: `the_nearest_that_way_is_next`. Asked for a key on foot, its B lets go: `a_controller_lets_go_of_a_key_asked_for`. The maps' lists and cards keep the wheel, clicks and drags to themselves (`map::covered`): `the_pointer_is_a_hand_over_a_system_of_the_star_map`. Keys are named as the player's keyboard has them (`controls::Caps`, kept in `Pick`, told by desk's `controls::caps`): `the_keys_are_named_as_they_are_written`. F11 changes the setting, with a menu open too; a mouse's left and right buttons alone click: `its_left_and_right_buttons_alone_click` (ticket 253).
 - The settings written are read again the same: `settings_are_written_and_read_again`; every slot of the list: `every_slot_is_read_and_set_the_same_way`. A click on Options opens them and draws them: `options_is_opened_by_a_click`; over a system of the star map the pointer is a hand, over nothing as it is: `the_pointer_is_a_hand_over_a_system_of_the_star_map`. Esc opens the menu and shuts it, a step at a time: `esc_opens_the_menu_and_shuts_it`; with no motion, at once: `the_menus_open_at_once_without_motion`.
 - Every screen is drawn on the card, and draws nothing where it is not; the star map's levels but the ground, space over all the view: `every_screen_is_drawn` (its pictures left in `out/screens-*.rgba`).
 - Today's map programs are good WGSL: `today_s_map_programs_are_good_wgsl`; their numbers laid where the blocks have them: `numbers_are_laid_where_the_block_has_them`; today's seeded numbers and star colours: `today_s_seeded_numbers`, `the_galaxy_s_stars_have_the_colours_their_heat_gives`.

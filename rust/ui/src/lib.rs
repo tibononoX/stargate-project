@@ -211,7 +211,7 @@ pub struct Screens {
     pub dev: (bool, bool),
     /// The game's version, for the paused menu to say.
     pub version: String,
-    pick: pick::Pick,
+    pub pick: pick::Pick,
     /// The toast last shown, and when it came, s.
     toasted: (Option<Toast>, f64),
     out: Shapes,
@@ -321,7 +321,9 @@ impl Screens {
             self.paged = self.last;
         }
         self.shown = s;
+        let caps = std::mem::take(&mut self.pick.caps);
         self.pick = pick::Pick::default();
+        self.pick.caps = caps;
     }
 
     /// Esc, the map's key, the panel's: what they open and shut. True if the key was the screens'.
@@ -503,11 +505,7 @@ impl Screens {
         let prims = ctx.tessellate(std::mem::take(&mut full.shapes), ppp);
         shapes::fill(&mut self.out, &prims, &full.textures_delta, ppp);
         full.textures_delta.clear();
-        // (The star map's own drawing, under the screens.)
-        if let (Some(Shown::Map(_)), Some(c)) = (self.shown, self.mapped.cut.take()) {
-            let draws = std::mem::take(&mut self.mapped.painted);
-            self.out.map = (!draws.is_empty()).then(|| packet::map::Map { cut: [c.min.x, c.min.y, c.width(), c.height()], scale: ppp, draws });
-        }
+        self.map_out(ppp);
         // (In a field of words alone: a control in hand on a controller has the keyboard too.)
         self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_) | Shown::Options(_)))) && ctx.text_edit_focused();
         asked.holds = self.holds() || here.loading.is_some() || here.tunnel;
@@ -515,6 +513,13 @@ impl Screens {
         (&self.out, asked)
     }
 
+    /// The star map's own drawing, under the screens.
+    fn map_out(&mut self, scale: f32) {
+        if let (Some(Shown::Map(_)), Some(c)) = (self.shown, self.mapped.cut.take()) {
+            let draws = std::mem::take(&mut self.mapped.painted);
+            self.out.map = (!draws.is_empty()).then(|| packet::map::Map { cut: [c.min.x, c.min.y, c.width(), c.height()], scale, draws });
+        }
+    }
     /// Whether anything is to be drawn: a menu, a loading screen, or what is play's own, none of it over the tunnel between two gates.
     fn anything(&self, here: &Here) -> bool {
         let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.pointed.is_some() || here.compass.is_some() || going::speaks(&here.places);
@@ -690,7 +695,7 @@ impl Screens {
         let turns = turns.filter(|_| self.padded.on && !self.pick.taking()).and_then(|does| {
             let b = self.settings.controls.controls().binds;
             let pad = |w: usize| b.buttons[w].iter().find(|p| matches!(p, sim::binds::Press::Button(None, _))).cloned();
-            let name = |w: usize| pad(w).map(|p| controls::bound_name(&controls::Bound::Press(p)));
+            let name = |w: usize| pad(w).map(|p| controls::bound_name(&controls::Bound::Press(p), &self.pick.caps));
             Some((format!("{} / {}", name(sim::binds::TAB_LEFT)?, name(sim::binds::TAB_RIGHT)?), does))
         });
         let mut y = screen.bottom() - 1.6 * look::UNIT;

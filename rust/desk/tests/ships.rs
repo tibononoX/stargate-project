@@ -107,26 +107,35 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
         f.step(&sat);
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
     }
-    let mut want = vec!["3000-jumper-1".to_string(), ShipId::own(there, Craft::Jumper).to_string(), ShipId::own(there, Craft::Teltak).to_string()];
-    want.sort();
-    assert_eq!(ids(&f), want);
+    let want = with_its_own(&f, there);
     assert_eq!(f.ship.as_ref().unwrap().id, ShipId::own(3000, Craft::Jumper), "the one flown is the one at hand");
     sandy_still(&f, flown, ShipId::own(there, Craft::Jumper));
     let rest = f.ship.as_ref().unwrap().flying.ship.at;
     println!("it rests at {rest:?}");
     // (Out of its seat, its engine off: it stands there.)
     f.step(&Asked { does: ENGINE, ..sat });
-    for _ in 0..900 {
-        f.step(&sat);
-    }
+    (0..900).for_each(|_| f.step(&sat));
     f.step(&Asked { does: LEAVE, ..sat });
     let stood = f.ship.as_ref().unwrap().flying.ship;
     assert!(stood.touching, "{stood:?}");
-    // World 3000 opened again: its jumper is not there; back there, it is where it was left.
+    left_there((&card, &pool), (&mut f, &mut scene), (there, &want, stood));
+    begun_again((&card, &pool), (&mut f, &mut scene), &from);
+    card_lost((&card, &pool), (f, scene));
+}
+
+/// The ships there: that gate's own two, and the jumper of world 3000.
+fn with_its_own(f: &Flown, there: u32) -> Vec<String> {
+    let mut want = vec!["3000-jumper-1".to_string(), ShipId::own(there, Craft::Jumper).to_string(), ShipId::own(there, Craft::Teltak).to_string()];
+    want.sort();
+    assert_eq!(ids(f), want);
+    want
+}
+/// World 3000 opened again: its jumper is not there; back there, it is where it was left.
+fn left_there((card, pool): (&Card, &Pool), (f, scene): (&mut Flown, &mut Scene), (there, want, stood): (u32, &[String], Body)) {
     let mut goes = |f: &mut Flown, to: u32| {
-        assert!(f.open(Which::gate(to), None, &pool), "room for it");
+        assert!(f.open(Which::gate(to), None, pool), "room for it");
         for _ in 0..20_000 {
-            f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+            f.frame(card, pool, scene, 1.0 / 60.0).expect("a frame");
             f.step(&Asked::default());
             if f.opening().is_none() && f.which().seed == to && f.squares().is_some() && f.vessels().count() > 0 {
                 break;
@@ -134,20 +143,21 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
         }
         (0..60).for_each(|_| f.step(&Asked::default()));
     };
-    goes(&mut f, 3000);
-    assert_eq!(ids(&f), ["3000-teltak-1"], "it was flown away");
-    goes(&mut f, there);
-    assert_eq!(ids(&f), want);
+    goes(f, 3000);
+    assert_eq!(ids(f), ["3000-teltak-1"], "it was flown away");
+    goes(f, there);
+    assert_eq!(ids(f), want);
     let at = f.vessels().find(|v| v.0.id == ShipId::own(3000, Craft::Jumper)).unwrap().0.flying.ship.at;
     assert!((0..3).all(|k| (at[k] - stood.at[k]).abs() < 0.3), "left at {:?}, found at {at:?}", stood.at);
-    begun_again((&card, &pool), (&mut f, &mut scene), &from);
-    // The card lost with the ships in the view: drawn on the next, nothing of theirs left from the first.
+}
+/// The card lost with the ships in the view: drawn on the next, nothing of theirs left from the first.
+fn card_lost((card, pool): (&Card, &Pool), (mut f, scene): (Flown, Scene)) {
     card.lose();
     let next = common::card(false).expect("the card again");
     let trust = open::trust(&next, By::default(), &PathBuf::from("../cache"));
-    let mut scene = f.again(&next, &pool, (scene.size(), common::PLAIN), trust).expect("all made again");
-    f.settled(&next, &pool, &mut scene).expect("settled");
-    f.frame(&next, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    let mut scene = f.again(&next, pool, (scene.size(), common::PLAIN), trust).expect("all made again");
+    f.settled(&next, pool, &mut scene).expect("settled");
+    f.frame(&next, pool, &mut scene, 1.0 / 60.0).expect("a frame");
 }
 
 /// The jumper of world 3000 as if it had stood in sand for long: what it bears is to cross the gate with it.

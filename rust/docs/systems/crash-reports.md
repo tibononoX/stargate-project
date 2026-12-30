@@ -11,9 +11,9 @@ What a run knew when it failed, left in a file on the player's own computer, and
 - `desk/src/reports.rs`
 - `desk/tests/reports.rs`
 
-**Door**: `base::report`: `Black` (`new`, `fact`, `passes`, `was`, `pass`, `say`, `report`, `told_once`, `facts`, `ran`), `Was`, `hidden`, `said`; `desk::reports`: `Reports` (`ended_well`, whether the last run did, asked before `start`; `start`, `card`, `watch`, `at`, `write`, `failed`, `ended`, `folder`, `hide`, what is taken out of every line; `faults`, what failed since it was last asked), `read`, `Where`, `now`, `stamp`; told: `--logs`, `--from-report`, `--fault`.
+**Door**: `base::report`: `Black` (`new`, `fact`, `passes`, `was`, `pass`, `say`, `report`, `told_once`, `facts`, `ran`), `Was`, `hidden`, `said`; `desk::reports`: `Reports` (`ended_well`, whether the last run did, asked before `start`; `start`, `card`, `watch`, `at`, `plays`: how long it has been played, `write`, `failed`, `ended`, `folder`, `hide`, what is taken out of every line; `faults`, what failed since it was last asked), `read`, `Where`, `now`, `stamp`; told: `--logs`, `--from-report`, `--fault`.
 
-Door sum: `00ad4af3`
+Door sum: `0c9eef9a`
 
 ## In and out
 

@@ -41,6 +41,8 @@ pub struct Pick {
     pub may_ask: bool,
     /// The devices opened on the devices' card, by their names: shut at first.
     pub devices: Vec<String>,
+    /// What the player's keys are called.
+    pub caps: controls::Caps,
     /// The mouse's moves summed while a slot waits.
     moved: [f64; 2],
     /// Where each device's axes were when the wait began (a throttle or pedals rest anywhere): an axis is picked as it leaves it.
@@ -194,7 +196,7 @@ mod tests {
             assert_eq!(p.take(&mut s, &[], &[], [0.0; 2]), (true, true));
             let bound = slot(&s).expect("bound");
             assert_eq!(bound, Bound::Press(Press::Axis(Some("VKB".into()), 2, way)));
-            assert_eq!(controls::bound_name(&bound), name);
+            assert_eq!(controls::bound_name(&bound, &p.caps), name);
         }
         for (i, way, name) in [(0, Way::Up, "Left stick right"), (1, Way::Up, "Left stick down"), (3, Way::Down, "Right stick up")] {
             assert_eq!(controls::way_name(true, i, way), name);
@@ -313,7 +315,7 @@ mod tests {
         let mut moved = rest.clone();
         moved[11] = Some(-0.8);
         assert_eq!(waited(&[vec![stick(&rest)], vec![stick(&moved)]]), its(11));
-        assert_eq!(controls::bound_name(&its(11).expect("bound")), "VPC Stick MT-50CM3: Axis 12");
+        assert_eq!(controls::bound_name(&its(11).expect("bound"), &Default::default()), "VPC Stick MT-50CM3: Axis 12");
         let mut hat = rest.clone();
         hat[crate::HAT + 1] = Some(1.0);
         assert_eq!(waited(&[vec![stick(&rest)], vec![stick(&hat)]]), its(crate::HAT + 1));

@@ -9,9 +9,9 @@ Work done beside the frame, on all of the computer's threads but a few, the most
 
 - `base/src/jobs.rs`
 
-**Door**: `Pool` (`ask`, `asker`, `asker_for`, `each`, `help`, `lend`, `rest`; `all_hands`, `hands_but`, `at_work`, `hands`; `worked`, `worked_by`; `lives`: its threads started by another, a `Life` each; `in_a_page`: how many a page's), `left` and `found` (a life handed to a thread that shares the memory and nothing else), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
+**Door**: `Pool` (`ask`, `asker`, `asker_for`, `each`, `help`, `lend`, `rest`; `all_hands`, `hands_but`, `at_work`, `hands`; `worked`, `worked_by`; `lives`: its threads started by another, a `Life` each; `in_a_page`: how many a page's), `left` and `found` (a life handed to a thread that shares the memory and nothing else), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`; `NAMED` (what its threads' names begin with).
 
-Door sum: `af7c4d4f`
+Door sum: `aeee7ef0`
 
 ## In and out
 

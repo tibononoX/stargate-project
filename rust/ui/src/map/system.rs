@@ -255,14 +255,18 @@ impl Sys {
         }
     }
 
+    /// How far it has eased to its true scale, or from it.
+    fn eased(&mut self, t: &Told) -> f64 {
+        let goal = if self.truth.0 { 1.0 } else { 0.0 };
+        self.truth.1 = if t.still { goal } else { self.truth.1 + (goal - self.truth.1).clamp(-t.dt, t.dt) };
+        smooth(self.truth.1)
+    }
     /// The map drawn in `r`, its tools over it. What is asked of the map.
     pub fn drawn(&mut self, ui: &mut Ui, (whole, r): (Rect, Rect), t: &Told, (own, marked): (&mut Own, &mut Marked), out: &mut Vec<Draw>) -> Option<Went> {
         let mut went = None;
         self.keyed(t);
         let moment = self.clock.step(t.now, t.dt);
-        let goal = if self.truth.0 { 1.0 } else { 0.0 };
-        self.truth.1 = if t.still { goal } else { self.truth.1 + (goal - self.truth.1).clamp(-t.dt, t.dt) };
-        let truth = smooth(self.truth.1);
+        let truth = self.eased(t);
         self.laid = laid::laid(&self.b, &self.up, moment, truth);
         if let Some(i) = self.picked {
             self.cam.to.at = view::add(self.laid.at[i], self.aside);

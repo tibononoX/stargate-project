@@ -202,7 +202,7 @@ impl Screened {
             }
             let now = self.fresh.told(Hinted::of(f), self.input.time);
             if self.hinted != Some(now) {
-                (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls()), Some(now));
+                (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls(), &self.ui.pick.caps), Some(now));
             }
             self.here.toast = f.ramp_warned().map(|text| ui::Toast { text, busy: true }).or(f.no_ground().map(|text| ui::Toast { text, busy: false })).or(self.built);
             self.pointed_told(f);
@@ -334,7 +334,7 @@ impl Screened {
     }
     /// The keys named as the player's keyboard has them now; the hints said anew.
     pub(crate) fn keys_named(&mut self) {
-        ui::controls::caps_are(crate::computer::caps());
+        self.ui.pick.caps = ui::controls::Caps(crate::controls::caps());
         self.hinted = None;
     }
     /// Whether the window is to be full screen: as its setting has it, or as it was started, till that is changed.
@@ -355,7 +355,7 @@ impl Screened {
             f.hud.kept(&s.game);
             let c = s.controls.controls();
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
-            f.hud.displays.named(&f.controls.binds);
+            f.hud.displays.named(&f.controls.binds, &self.ui.pick.caps);
             drawn_by(f, g);
         }
         if let Some(scene) = scene {

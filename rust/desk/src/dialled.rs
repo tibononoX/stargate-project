@@ -67,7 +67,10 @@ impl Dialled {
     }
     /// The machine of the world of this seed, with the book's other worlds. `ago`: the first of them dialled so long ago, ms.
     pub fn new(seed: u32, ago: Option<f64>) -> Dialled {
-        Dialled { machine: Dialling::new(seed), here: HERE, gating: Gating::default(), ago, moves: None, came: None, out: None, lit: None, hushed: false, phase: None, seq: String::new() }
+        Dialled::of(Dialling::new(seed), ago)
+    }
+    pub fn of(machine: Dialling, ago: Option<f64>) -> Dialled {
+        Dialled { machine, here: HERE, gating: Gating::default(), ago, moves: None, came: None, out: None, lit: None, hushed: false, phase: None, seq: String::new() }
     }
     /// A frame at `now`, the clock's ms: what the gate does, and what its DHD of these keys shows (`look`, refilled).
     pub fn beat(&mut self, keys: &[DhdKey], now: f64, look: &mut Look) -> Doing {

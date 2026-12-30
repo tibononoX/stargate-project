@@ -15,6 +15,9 @@ pub type Forms = world::numbers::grass::Forms;
 /// The most other worlds held beside its own, made ahead as a ship nears them: as many as the ship's choice holds (`sim::near`). With two, a
 /// third world near was never made: its choice kept asking, the table full.
 pub const OTHERS: usize = sim::near::HELD_MOST;
+/// Room for those besides: the one the open gate leads to, and one opened in the place of one's own (picked on a map, or begun again). In the others' own room, a ship that had come
+/// down with four of its neighbours held found none left: its gate opened, and led nowhere (ticket 265).
+const GONE_TO: usize = 2;
 /// The most of them with a scene of their own, drawn beside one's own at once (`ahead.rs`).
 pub const SCENES: usize = sim::near::SCENES_MOST;
 /// A world not there in so long never will be.
@@ -38,7 +41,7 @@ impl Made {
     /// `told`: the step it is at, again and again while it waits (`loading::STEPS`: its maps, then its gate).
     pub fn new(which: Which, (gate, today_s, keeper): (Stand, bool, Option<Keeper>), squares: usize, (pool, told): (&Pool, &mut dyn FnMut(usize))) -> Result<(Made, Arc<Placed>), String> {
         let from = Instant::now();
-        let mut worlds = Worlds::new(1 + OTHERS, squares, pool.hands()).as_today(today_s);
+        let mut worlds = Worlds::new(1 + OTHERS + GONE_TO, squares, pool.hands()).as_today(today_s);
         // (What the Ascended Editor saved, over the code's numbers: none on land held to today's.)
         worlds.saved = crate::saved::built();
         worlds.keeper = keeper;

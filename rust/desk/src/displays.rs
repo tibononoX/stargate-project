@@ -243,16 +243,16 @@ impl Displays {
         [self.called.takes_keys(), self.called.ringing()]
     }
     fn with_keys(mut self) -> Displays {
-        self.named(&sim::binds::Binds::default());
+        self.named(&sim::binds::Binds::default(), &Default::default());
         self
     }
     /// The keys the jumper's display names, as the player has them now.
-    pub fn named(&mut self, binds: &sim::binds::Binds) {
+    pub fn named(&mut self, binds: &sim::binds::Binds, caps: &ui::controls::Caps) {
         use sim::binds::{LIGHTS, ENGINE, RAMP};
         for (w, which) in self.keys.iter_mut().zip([ENGINE, LIGHTS, RAMP]) {
             w.clear();
             if let Some(p) = binds.buttons[which].first() {
-                let _ = core::fmt::Write::write_str(w, &ui::controls::bound_name(&ui::controls::Bound::Press(p.clone())));
+                let _ = core::fmt::Write::write_str(w, &ui::controls::bound_name(&ui::controls::Bound::Press(p.clone()), caps));
             }
         }
     }

@@ -15,7 +15,7 @@ What a friend downloads, one file: it installs itself for them alone, brings the
 
 **Door**: `Stargate Galaxy Launcher.exe`, the window; `--remove`; for who tries it, `--home=<folder>`, `--site=<address>`, `--shot=<file.ppm> --as=<state>` (`picking`, the menu of Live and Dev open; `asking`, the question of the player's runs; `erasing`, that of the save; `seed`, one written); `--send`, its own word to one opened to send them, `--icon=<file.ico>`. `tools/launcher.mjs --site=<address>`, from `rust/`: builds it as a player has it. The crate `painted`: `paint` (`Painter`, `Sheet`, `Kept`, `Fade`), `gate::draw`, `icon` (`rgba`, `file`).
 
-Door sum: `5a108bae`
+Door sum: `5c06554d`
 
 ## In and out
 
