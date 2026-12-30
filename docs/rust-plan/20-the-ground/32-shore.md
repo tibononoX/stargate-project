@@ -1,6 +1,6 @@
 # The ground, 32: the shore
 
-Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the fourth of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers what lies between the lowest tide and the last dune: beaches, the first dunes, tidal mud and marsh, rock platforms. Where coasts run and how the sea floor falls is [2.14](../../terrain/2.14-coasts.md)'s; the water itself is not here. Nothing of it is drawn yet.
+Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the fourth of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers what lies between the lowest tide and the last dune: beaches, the first dunes, tidal mud and marsh, rock platforms. Where coasts run and how the sea floor falls is [2.14](../../terrain/2.14-coasts.md)'s; the water itself is not here. Drawn outside the game on 2026-12-27 and agreed; being built since 2026-12-30 ([how](#how-it-goes-in-the-game)).
 
 **How sure**: a letter in brackets is a source, at the end; **"told"** there means a search told it, the page was not opened. **[c]** is common knowledge, not checked. **[p]** is my own judgement or sum. Nothing here was tried in the game.
 
@@ -97,6 +97,19 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 **In games** the best shores are remembered for the wet edge: how the last thin water darkens the sand and how it dries. A judgement from common knowledge, no source.
 
 **What looks fake** [p]: sand that ends in grass along one clean line; the same width all along; a beach on every coast; sand up a cliff; water that meets dry pale sand; dunes with no gap; marsh creeks like cracks in clay.
+
+## How it goes in the game
+
+Begun on 2026-12-30, after bare rock. Today a beach is whatever stands under 1 m over the sea (`cw16_`, `made/cover.wgsl` `coverWeights`), heaped 0.8 m high within a step of the water (`shored`, `made/relief.wgsl`).
+
+**Whose is what**: the beach's own shapes and the sand the sea has wetted are the ground's; waves, foam, bars of surf, how far the water runs up and the tide are [the water's](../28-water/06-who-and-choices.md) (WA7, WA10). No shoreline moves: every shape starts at the sea's level, where the land meets it today.
+
+1. **How far from the sea**: height over slope. The slope is the map's own with a twenty-fifth of the hills' (`uphill_`, `slopeWay_`), never under 1 in 250; the height is the land's as it is told now, today's 0.8 m taken off.
+2. **Sand** (`world/rules/shores.wgsl`, new; called in `landAt`, `made/pieces.wgsl`, before `shallowsOver`): the face, by the slope behind it (gentle: long and of fine sand; steeper: short, of shingle), its flat top, first mounds, the dune with its gaps, the damp hollow, then the land as it was. None where the coast is steep.
+3. **Its mark**: low 8/15 with high from 10/15 to 1, by how sandy, beside bare rock's 7/15 (`soils.wgsl`, `made/inputs.wgsl`, `made/cover.wgsl`), so that the paint, the grass and the stones all follow it.
+4. **What the pixel adds** (`shoresSeen.wgsl`): the wet band, dark and shining, the weed's broken line, shells, the dune's pale grass.
+5. **Salt marsh**, where `shallows.wgsl` lays its tidal flats now and it is not hot: creeks that wind and widen to the mud, banks with an edge, pools with no way out.
+6. Then a rock shore's platform and pools; a stream's fan is left to the rivers.
 
 ## What a first drawing must show, most important first
 
