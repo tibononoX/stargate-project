@@ -1,4 +1,4 @@
-# The suns: no glare in space
+# The suns: the glare in space, one for each kind of star
 
 Part of [the suns](../19-the-suns.md). Before it: [the background stars](10-the-background-stars.md).
 
@@ -14,3 +14,13 @@ What keeps its light: the sun from the ground and from low flight, through air; 
 up; the small halo a pulsar's or a magnetar's own point is seen by; the corona at an eclipse and from close.
 
 A softer glow in its place, held by the dirt on the glass, was written and dropped at the owner's word before they saw it.
+
+## A glare for each kind of star (asked for on 2026-12-30, waits for the owner's choice)
+
+On a picture of world 43's pulsar from orbit, the only glare left: "Actually the one is good, just needs to be a bit more discreet"; then "Each stars should get their dedicated glare, do me mockups so I can choose from
+multiple choices". So "No glare in space" above is not handed over: it stays on this session's branch until these take its place.
+
+Mockups made: thirteen kinds of star, three choices each, their strength set by a bar (`rust/out/glares/glares.html`, not in the repository). To build once chosen:
+1. Each kind's own numbers (how strong, how far, its rays, its tone) told with its face (`SunTold`, `world/src/sky/faces.rs`), drawn by `glareFrom_` (`draw/shaders/shafts.wgsl`) in space; from the ground as it is.
+2. What covers a windshield before the sun dims it, or it lies over the moss as before.
+3. The general glow (`besideSuns_`, `draw/shaders/pass/glowFrom.wgsl`) leaves a sun out in space too: with no glare told, it laid a square halo of its own round the disc, seen on world 3000 from 400 km.
