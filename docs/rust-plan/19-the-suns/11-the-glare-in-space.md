@@ -29,16 +29,20 @@ multiple choices". Thirteen kinds of star, some twenty shapes, each adjusted as 
 | White star (A-2-3-3) | tight and white, blue outside | 0.20 |
 | Hot blue star (A-1-4-2) | wide and soft, violet outside | 1.52 |
 | Wolf-Rayet (A-1-3-4-2) | soft, plum outside | 0.92 |
-| White dwarf (A-2-1-4-2) | hardly any, in a faint wide blue haze | 0.39 |
+| White dwarf | small and white, blue outside | 0.30 |
 | Brown dwarf (B-2-3-2) | a dull red edge | 0.76 |
-| Neutron star (C-2-4-3-2-2-3) | soft, with two long points along its poles | 0.40 |
+| Neutron star | as the pulsar's, smaller, paler and rounder ("needs rework (more like pulsars)") | 0.50 |
 | Pulsar (C-1-4-3-3-2) | drawn out along its poles. "keep the halo but removethe two rays" | 0.71 |
-| Magnetar (C-3-3-3-3) | tiny and violet, in broken shells | 0.05 |
-| Black hole (B-1) | faint, along its disc | 1.43 |
+| Magnetar | a violet halo | 0.50 |
+| Black hole (B-1) | faint, a little longer along its disc | 1.20 |
+
+Of the first choices the owner then said: "Most glares are good when it's a halo/haze around, but the special ones aren't good, and they don't grow seamlessly as they should". So every one is a halo: the neutron star's
+long points, the magnetar's shells and the white dwarf's edged haze are gone.
 
 **By how far it is** (the owner, the same day: "a lot of the size differnece in glares should be tied to how close you are from the star. When you're very far the glare should be faint, as you get closer, it should get
-stronger until the star isn't a single dot anymore"): the table is what is seen from its own world's way round it. Farther, it is fainter and smaller, by the light that comes; nearer, stronger and wider until its disc is a
-degree in radius; past that the disc is what is seen, and its glare draws back to an edge.
+stronger until the star isn't a single dot anymore"): the table is what is seen from its own world's way round it. Farther, it is fainter and smaller, by the light that comes; nearer, it goes on from there at the same pace, slower and slower, with no step anywhere, until its disc is a degree in radius: a dead star, a point almost
+to its ground, grows wider all the way there. Its disc comes out of the middle of its halo, which then draws back by degrees to an edge as the disc fills the view (15 degrees). To try it: `rust/out/glares/distance.html`, not in
+the repository.
 
 How:
 1. Each kind's numbers and the law of its distance: `world/src/sky/halo.rs`; stars on the main sequence between two of the table go from one to the other by their warmth. Told with its face (`SunTold`).

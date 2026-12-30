@@ -383,7 +383,7 @@ pub struct SunTold {
     pub askew: [i32; 4],
     pub rest: [f32; 4],
     pub askew_rest: [f32; 4],
-    pub halo: [[f32; 4]; 5],
+    pub halo: [[f32; 4]; 3],
     pub spots: [[f32; 4]; SPOTS],
 }
 impl SunTold {

@@ -8,17 +8,18 @@ use std::f64::consts::PI;
 use super::faces::four;
 
 /// How it goes with the distance (the owner: "When you're very far the glare should be faint, as you get closer, it should get stronger until the star isn't a single dot
-/// anymore"). Farther than its own world, by that power of the light left: how strong, how wide, and no narrower than such a share.
-const FARTHER: [f64; 2] = [0.35, 0.12];
+/// anymore"), all in one go (theirs too, of the first try: "they don't grow seamlessly as they should"). By that power of the light: how strong, how wide; no narrower than such
+/// a share from the farthest. Nearer than its own world it goes on from there at the same pace, slower and slower, to so many times as strong; and to so many times as wide, a
+/// point that has farther to go before it is a disc more than a sun.
+const BY_LIGHT: [f64; 2] = [0.35, 0.12];
 const NARROWEST: f64 = 0.3;
-/// Nearer, by that power of how much more comes, till its disc is so wide, its radius in radians, or so much more has come: one a point almost to its ground.
-const NEARER: [f64; 2] = [0.15, 0.1];
+const STRONGEST: f64 = 1.6;
+const WIDEST: [f64; 2] = [1.5, 3.0];
+/// From such a disc to such a disc, its radius in radians, it draws back to an edge, so much of it left; round a dead star less, for what stands round it to be seen.
 const A_DISC: f64 = PI / 180.0;
-const MOST_LIGHT: f64 = 30.0;
-/// From such a disc to such a disc it draws back to an edge, so much of it left; round a dead star less, for what stands round it to be seen.
-const DRAWS_BACK: [f64; 2] = [2.0 * PI / 180.0, 6.0 * PI / 180.0];
+const FILLS: f64 = 15.0 * PI / 180.0;
 const EDGE_LEFT: f64 = 0.35;
-const DEAD_LEFT: f64 = 0.05;
+const DEAD_LEFT: f64 = 0.1;
 
 /// As the owner chose it, seen from its own world's way round it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -33,12 +34,8 @@ pub(super) struct Halo {
     tone: V3,
     outer: V3,
     white: f64,
-    /// How much sooner it is gone across its poles, and along them.
-    pressed: [f64; 2],
-    /// A long point over each pole: how strong, how long, how wide at its foot.
-    points: V3,
-    /// Broken shells: how strong, how far out, how thick; less than none: an even haze to there.
-    shells: V3,
+    /// How much sooner it is gone across its poles (over 0) or along them (under), 0 as soon: none of it left round a wide disc.
+    pressed: f64,
     /// How much is left from close.
     left: f64,
 }
@@ -47,7 +44,7 @@ fn deep(tone: V3) -> V3 {
     tone.map(|c| pow(c, 1.6))
 }
 impl Halo {
-    const NONE: Halo = Halo { strong: 0.0, reach: 1.0, steep: 2.3, from: 0.0, tone: [1.0; 3], outer: [1.0; 3], white: 0.45, pressed: [1.0; 2], points: [0.0; 3], shells: [0.0; 3], left: EDGE_LEFT };
+    const NONE: Halo = Halo { strong: 0.0, reach: 1.0, steep: 2.3, from: 0.0, tone: [1.0; 3], outer: [1.0; 3], white: 0.45, pressed: 0.0, left: EDGE_LEFT };
 
     fn soft([strong, reach, steep]: V3, tone: V3) -> Halo {
         Halo { strong, reach, steep, tone: deep(tone), outer: deep(tone), ..Halo::NONE }
@@ -58,13 +55,14 @@ impl Halo {
             StellarKind::Main => Halo::burning(star.temperature),
             StellarKind::Giant | StellarKind::Supergiant => Halo::soft([0.786, 0.309, 1.7], [1.0, 0.5, 0.2]),
             StellarKind::WolfRayet => Halo { from: 0.05, outer: [0.65, 0.12, 0.6], ..Halo::soft([0.96, 0.92, 2.3], [0.62, 0.66, 1.0]) },
-            StellarKind::WhiteDwarf => Halo { from: 0.09, outer: [0.35, 0.5, 1.0], shells: [0.057, 1.76, -1.0], ..Halo::soft([0.152, 0.385, 2.2], [0.88, 0.94, 1.0]) },
+            StellarKind::WhiteDwarf => Halo { from: 0.05, outer: [0.35, 0.5, 1.0], ..Halo::soft([0.75, 0.3, 2.0], [0.88, 0.94, 1.0]) },
             StellarKind::BrownDwarf => Halo { outer: [0.35, 0.02, 0.2], white: 0.07, ..Halo::soft([0.43, 0.76, 1.7], [0.85, 0.2, 0.13]) },
-            StellarKind::NeutronStar => dead(0.05, Halo { outer: [0.2, 0.35, 1.0], points: [1.049, 1.6, 0.104], ..Halo::soft([0.918, 0.4, 2.3], [0.68, 0.82, 1.0]) }),
+            // ("more like pulsars": smaller, paler, rounder.)
+            StellarKind::NeutronStar => dead(0.08, Halo { outer: [0.25, 0.4, 1.0], pressed: 0.9, ..Halo::soft([1.1, 0.5, 2.1], [0.78, 0.88, 1.0]) }),
             // ("keep the halo but remove the two rays".)
-            StellarKind::Pulsar => dead(0.12, Halo { outer: [0.25, 0.3, 1.0], pressed: [3.2, 1.0], ..Halo::soft([1.393, 0.712, 2.3], [0.62, 0.76, 1.0]) }),
-            StellarKind::Magnetar => dead(0.12, Halo { shells: [2.212, 0.131, 0.016], ..Halo::soft([2.212, 0.05, 2.3], [0.76, 0.55, 1.0]) }),
-            StellarKind::BlackHole => Halo { white: 0.0, pressed: [1.0, 3.2], left: DEAD_LEFT, ..Halo::soft([0.45, 1.425, 2.3], [1.0, 0.68, 0.38]) },
+            StellarKind::Pulsar => dead(0.12, Halo { outer: [0.25, 0.3, 1.0], pressed: 2.2, ..Halo::soft([1.393, 0.712, 2.3], [0.62, 0.76, 1.0]) }),
+            StellarKind::Magnetar => dead(0.1, Halo { outer: [0.5, 0.14, 0.75], ..Halo::soft([1.15, 0.5, 2.2], [0.76, 0.55, 1.0]) }),
+            StellarKind::BlackHole => Halo { white: 0.0, pressed: -0.8, left: DEAD_LEFT, ..Halo::soft([0.45, 1.2, 2.1], [1.0, 0.68, 0.38]) },
         }
     }
     /// One on the main sequence, between two of those chosen by its warmth.
@@ -86,30 +84,26 @@ impl Halo {
     }
     /// How much stronger and how much wider it is than from its own world, where its light is so many times what it is there and its disc so wide, its radius in radians.
     fn by_distance(&self, light: f64, wide: f64) -> [f64; 2] {
-        if light < 1.0 {
-            let l = light.max(1e-30);
-            return [pow(l, FARTHER[0]), pow(l, FARTHER[1]).max(NARROWEST)];
-        }
-        let more = light.min((A_DISC / wide.max(1e-12)).powi(2) * light).clamp(1.0, MOST_LIGHT);
-        let back = 1.0 + (self.left - 1.0) * smooth(DRAWS_BACK[0], DRAWS_BACK[1], wide);
-        [pow(more, NEARER[0]) * back, pow(more, NEARER[1])]
+        let l = log(light.max(1e-30));
+        // (How much light more it has to give yet, from its world, before it is a disc: a sun some 14 times, a dead star ten thousand million.)
+        let to_go = 2.0 * log(A_DISC / wide.max(1e-12)) + l;
+        let widest = WIDEST[0] + (WIDEST[1] - WIDEST[0]) * smooth(3.0, 20.0, to_go);
+        // (As steep by its world on either side, and never past the most.)
+        let slows = |power: f64, most: f64| exp(log(most) * (1.0 - exp(-power * l / log(most))));
+        let grows = if l < 0.0 { [exp(BY_LIGHT[0] * l), NARROWEST + (1.0 - NARROWEST) * exp(BY_LIGHT[1] * l / (1.0 - NARROWEST))] } else { [slows(BY_LIGHT[0], STRONGEST), slows(BY_LIGHT[1], widest)] };
+        let back = 1.0 + (self.left - 1.0) * smooth(log(A_DISC), log(FILLS), log(wide.max(1e-12)));
+        [grows[0] * back, grows[1]]
     }
     /// What the card is told of it, `much` of it there (`sunHalo_`, whose lines say what each is).
-    pub fn told(&self, much: f64, light: f64, wide: f64) -> [[f32; 4]; 5] {
+    pub fn told(&self, much: f64, light: f64, wide: f64) -> [[f32; 4]; 3] {
         let [strong, reach] = self.by_distance(light, wide);
-        let strong = much * strong;
-        if self.strong * strong < 1e-3 {
-            return [[0.0; 4]; 5];
+        let strong = self.strong * much * strong;
+        if strong < 1e-3 {
+            return [[0.0; 4]; 3];
         }
-        let from = wide.to_degrees().max(self.from * reach);
-        let ([point, long, foot], [shell, at, thick]) = (self.points, self.shells);
-        [
-            four([self.strong * strong, self.reach * reach, self.steep], from),
-            four(self.tone, self.white),
-            four(self.outer, point * strong),
-            four([self.pressed[0], self.pressed[1], long * reach], foot * reach),
-            four([shell * strong, at * reach, thick * reach], 0.0),
-        ]
+        // (A point's own middle and its disc, the one going into the other as it comes.)
+        let (disc, from) = (wide.to_degrees(), self.from * reach);
+        [four([strong, self.reach * reach, self.steep], disc.hypot(from)), four(self.tone, self.white), four(self.outer, self.pressed / (1.0 + 2.0 * disc))]
     }
 }
 
@@ -129,9 +123,25 @@ mod tests {
         for w in ways.windows(2) {
             let ([a, x], [b, y]) = (at(w[0]), at(w[1]));
             assert!((a / b - 1.0).abs() < 0.03 && y >= x - 1e-9, "{}: {a} {b}, {x} {y}", w[1]);
-            assert!(home / w[1] > DRAWS_BACK[0] || b >= a - 1e-9, "{} fainter as it nears", w[1]);
+            assert!(home / w[1] > A_DISC || b > a && y > x, "{}: no growth as it nears", w[1]);
         }
-        assert!(at(0.27)[0] > 1.4 && at(0.02)[0] < 0.6);
+        assert!(at(0.27)[0] > 1.4 && at(0.02)[0] < 0.7);
+        // (As fast just past its world as just before it.)
+        let pace = |far: f64| (at(far * 0.99)[0] / at(far)[0]).ln();
+        assert!((pace(1.05) / pace(0.95) - 1.0).abs() < 0.2, "{} {}", pace(1.05), pace(0.95));
+    }
+    /// A dead star, a point almost to its ground, grows all the way there.
+    #[test]
+    fn a_point_grows_all_the_way() {
+        let home = 8e-8f64;
+        let mut was = 0.0;
+        for k in 0..=40 {
+            let far = 1e-5f64.powf(f64::from(k) / 40.0);
+            let own = Halo::soft([1.0; 3], [1.0; 3]).by_distance(far.powi(-2), home / far);
+            assert!(own[1] > was * 1.004, "{far}: {} after {was}", own[1]);
+            was = own[1];
+        }
+        assert!(was > 2.4, "{was}");
     }
     /// The five chosen for the main sequence are met at their own warmth, and nothing jumps between them.
     #[test]
