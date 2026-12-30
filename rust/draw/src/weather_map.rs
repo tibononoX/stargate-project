@@ -234,14 +234,15 @@ impl WeatherMap {
             self.turn_to(queue, of, hour);
         }
         self.look(queue, eye);
-        let mut made = 0;
+        // (Its faces counted by themselves: an eye so fast that its windows are made each beat had left the next hour without any, and at that hour no cloud.)
+        let (mut made, mut faces) = (0, 0);
         for hour in [now, now + 1] {
             let h = hour.rem_euclid(2) as usize;
-            while self.halves[h].lacks > 0 && made < most {
+            while self.halves[h].lacks > 0 && faces < most {
                 let face = FACES - self.halves[h].lacks;
                 self.make(encoder, h, face);
                 self.halves[h].lacks -= 1;
-                made += 1;
+                (made, faces) = (made + 1, faces + 1);
             }
             // (Both its moments' windows in one beat, or the eye would see one place's beside another's.)
             for w in 0..WINDOWS.len() {

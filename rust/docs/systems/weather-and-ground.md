@@ -23,7 +23,7 @@ The weather of a world, a function of its seed, the shared moment and the place:
 
 **Door**: `Clock`, `Hours`; `Table` (`land_at`), `Belts` (`give`), `in_season`, `falls_in`; `Ground` (`on`), `Grounds` (`new`, `turned`, `at`); `AtEye` (`of`, `towards`, `shown`, `word`, `CLEAR`); `cells`: `Cells` (`born`, `slot`, `slots`), `Shower`, `under`; `flashes`: `flashes`, `Flash`, `rate`; `round`: `Round` (`beat`, `whole`, `showers`), `born`; `wind_at`, `Wind`, `pushes`; `systems`: `Made` (`at`, `find`), `Systems` (`give`), `over` (`Over`, its `combed`: the wind its clouds are combed by); of the 2D game's: `Skies` (`of`, `at`, `worked_out`, `between`, `shown`, `round`), `weather_at`, `climate`, `storm_power`, `local_temperature`; `wind_at`, `gust_factor`, `squalls_between`; `ground_since`, `ground_wetness`, `ground_after`; `storm_flashes`, `flashes_of`, `lightning_at`.
 
-Door sum: `68b9d014`
+Door sum: `f9ca5777`
 
 ## In and out
 
@@ -32,6 +32,7 @@ In: an environment, its seed, the server's ms. Out: a `Weather` (parts from 0 to
 ## How it is built
 
 - **The one wind** is one rule, `winds.wgsl` `windOver`: its ways are the climate's own (its trades, its westerlies under its jets, its polar easterlies, a monsoon's turned trades; on a locked world from its night to under its sun), eased where the climate's four moments step, its belts gone with the sun. Four numbers of `World_` tell a world's belts, `u_light.x` how far its sun leans now. The processor asks it for what grows and for the ear, at the middle of the grass's chart (`Meadow::wind`) and by thirty-seconds of its sun's lean: its gusts are counted from there, and would run back and forth if it turned as one went. **Its strength by belt is ours** (4 m/s under the rain belt, 6.5 in the trades, 10 under the jets, 6 beyond, 0.7 of it over land) till the climate has it (docs/rust-weather-plan/12, weather 1b). A tree's lasting bend (`bend.rs`) still goes by its latitude alone.
+- **Its storms blow over it** (`weather.wgsl` `weatherWind_`, `gale_`; 2026-12-30): the belts' wind, harder and slacker by the hour and a sixth less under the jets, and what each system turns, in to a low and out of a block, a cyclone's the most at its eye's wall. The map on the card has it (its third layer), and `AtEye::wind` how far it is from the belts' at the eye: what grows and what is heard add that (`Meadow::wind`), its way held till it has turned some 15°, then taken in a lull of 4 s. The sea's glint and waves still read the belts' alone.
 - **What it keeps of the climate** is `MapPlan::weather`, copied as the climate is worked out, never in `GlobeMap`. `in_season` reads four moments as a smooth wave whose seasons have their means: for warmth and belts; `falls_in` for what falls and dries, never under nought.
 - **Its clock** is the worlds' own (`Hours`: an Earth's day in 24 minutes of the rules' clock).
 - **Its systems** (`systems/`) are worked out in closed form at any hour: nothing is carried from one moment to the next. `Placed::weather` makes what is made once
@@ -71,7 +72,8 @@ The 2D game's, a weather: a name in `WeatherKind`, its parts in `parts_of`, how 
 
 ## What must hold
 
-- Plants, sound and glint have one wind at a place: `plants_sound_and_glint_have_one_wind`; it blows the climate's own way: `it_blows_as_its_climate_has_it`.
+- With no weather there, plants, sound and glint have one wind at a place: `plants_sound_and_glint_have_one_wind`; it blows the climate's own way: `it_blows_as_its_climate_has_it`.
+- Storms raise it, turning round their middle and in to it, a cyclone's eye still: `storms_blow_at_the_ground`; it turns in a lull, never at once: `the_wind_veers_in_a_lull`.
 - Two players at one moment have one weather, and the table is the map's own: `two_players_have_one_weather`.
 - A low passes every 3 to 4 days under its track, over ten years: `a_low_passes_every_three_to_four_days`; never more systems than the card is told: `the_systems_are_few`.
 - None unwinds, none lies in another: `none_unwinds_nor_lies_in_another`. One moment is the same for all, at one cost: `any_moment_is_the_same_for_all_at_one_cost`.

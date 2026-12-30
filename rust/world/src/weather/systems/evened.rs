@@ -1,4 +1,4 @@
-//! What the systems bring made even: how often each layer's field lies under each of its values, by how far a place is from its rain belt and by season, sampled from the very
+//! What the systems bring made even: how often each layer's field lies under each of its values, by a place's latitude and by season (its systems are placed by both), sampled from the very
 //! rule at moments of many years as the world is made. So a cover cut where the climate's share leaves off has that share, on a storm track and off it alike
 //! (docs/rust-weather-plan/04, "The cut by the climate").
 use base::num::{V3 as Three, V4};
@@ -9,8 +9,8 @@ use crate::map::ways::RAD;
 use crate::weather::table::LATE;
 use crate::weather::{Clock, Table};
 
-/// How many places from its rain belt's far south to its far north, how many values of a field: `weather.wgsl` `even_`.
-pub const BANDS: usize = 24;
+/// How many places from its south pole to its north one, how many values of a field: `weather.wgsl` `even_`.
+pub const BANDS: usize = 48;
 pub const KNOTS: usize = 32;
 /// Its year's quarters; moments looked at in each, years apart; places a moment: rows of latitudes, and how many round each.
 const QUARTERS: usize = 4;
@@ -29,11 +29,13 @@ impl Evened {
         let mut counts = vec![[0f32; 4]; QUARTERS * BANDS * KNOTS];
         let (mut room, mut all, mut told) = (Lows::new(), Systems::new(), Box::new(<Systems_ as base::bytemuck::Zeroable>::zeroed()));
         let year = made.tracks.clock.hours();
+        // (From a year's beginning, or each quarter is another one's.)
+        let first = FROM - year * made.tracks.clock.phase_at(FROM);
         for q in 0..QUARTERS {
             for m in 0..MOMENTS {
                 // (Each some way off the last one's hour, day and place in its quarter.)
                 let late = (m as f64 * 0.618_034) % 1.0;
-                let hours = FROM + year * ((3 * m) as f64 + q as f64 / QUARTERS as f64 + LATE + 0.06 * (late - 0.5));
+                let hours = first + year * ((3 * m) as f64 + q as f64 / QUARTERS as f64 + LATE + 0.06 * (late - 0.5));
                 made.at(table, hours, &mut room, &mut all);
                 all.told(&made.tracks, &mut told);
                 let mut s = crate::weatherRule::one::State::new(world, &told);
@@ -41,7 +43,7 @@ impl Evened {
                     let (row, round) = (k / ROWS[1], k % ROWS[1]);
                     let d = way((-88.0 + 176.0 * (row as f64 + late) / ROWS[0] as f64) * RAD, (round as f64 + late + 0.37 * row as f64) * 360.0 / ROWS[1] as f64 * RAD);
                     let f = s.weatherFields(Three::from(d.map(|c| c as f32)), table.land_at(d) as f32);
-                    let at = ((s.band_ + 90.0) / 180.0).clamp(0.0, 1.0) * (BANDS - 1) as f32;
+                    let at = ((s.lat_ + 90.0) / 180.0).clamp(0.0, 1.0) * (BANDS - 1) as f32;
                     let (b, share) = ((at as usize).min(BANDS - 2), at - at.floor());
                     for (c, v) in [f.x, f.y, f.z, f.w].into_iter().enumerate() {
                         let k = 1 + ((v * (KNOTS - 1) as f32) as usize).min(KNOTS - 2);
