@@ -142,6 +142,16 @@ impl Flown {
         self.freed.out = Some((out, self.at));
         true
     }
+    /// A beat of it tied to its world: by how high over the ground it is.
+    pub(crate) fn goes_tied(&mut self, a: &Asked) {
+        if a.go == [0.0; 3] {
+            return;
+        }
+        // (How far up it goes: ahead where it looks, and its own up.)
+        let (rises, whole) = (-self.at.pitch.sin() * a.go[2] + self.at.pitch.cos() * a.go[1], length(a.go).max(1.0));
+        let by = a.speed * if a.fast { 5.0 } else { 1.0 } * self.high().max(20.0) * freed::climbs(self.high(), rises / whole) * BEAT;
+        self.at = self.at.flown(&self.over.under.chart, a.go.map(|v| v * by), self.over.radius());
+    }
     /// Another world of its system is the one flown over from now on, its hour told: the eye where it was among the stars.
     pub(crate) fn freed_over(&mut self) {
         self.freed_told();

@@ -158,15 +158,7 @@ impl Flown {
             }
             return self.timed(&"play: on foot", |f| f.afoot(a));
         }
-        if a.go != [0.0; 3] {
-            let by = a.speed * if a.fast { 5.0 } else { 1.0 } * self.high().max(20.0) * BEAT;
-            let r = self.over.radius();
-            // (How far up it goes: ahead where it looks, and its own up.)
-            let (rises, ups) = (-self.at.pitch.sin() * a.go[2] + self.at.pitch.cos() * a.go[1], a.go.iter().map(|g| g * g).sum::<f64>().sqrt().max(1.0));
-            let by = by * sim::freed::climbs(self.high(), rises / ups);
-            let [right, up, ahead] = a.go.map(|v| v * by);
-            self.at = self.at.flown(&self.over.under.chart, [right, up, ahead], r);
-        }
+        self.goes_tied(a);
         self.over.follow(&mut self.at);
         if let Some(squares) = self.made.squares().filter(|_| self.posed.is_none())
             && let Some(ground) = self.over.under.bottom(self.at.up, squares, self.at.y - self.lowest)

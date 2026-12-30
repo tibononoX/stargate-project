@@ -245,6 +245,13 @@ impl Flown {
         self.others.gate_made = None;
         self.others.gate_left = self.others.gate_left.take().or(left);
     }
+    /// The free camera's eye told from the new world, and what is near it there.
+    fn free_eye_over(&mut self, goes: bool, size: [u32; 2], pool: &Pool) {
+        if goes && self.flies_free() {
+            self.freed_over();
+            self.near_now(size, pool);
+        }
+    }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
         let (began, left_on) = (Instant::now(), (self.over.place().mapped.facts.which, self.over.radius()));
@@ -339,10 +346,7 @@ impl Flown {
                 self.kept_aboard(&looked);
             }
         }
-        if to.is_some() && self.flies_free() {
-            self.freed_over();
-            self.near_now(size, pool);
-        }
+        self.free_eye_over(to.is_some(), size, pool);
         self.hud.modes.arriving.over();
         self.others.from_below = from_below.map(|g| (g, 0.0));
         self.others.gone += 1;

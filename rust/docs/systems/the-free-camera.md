@@ -13,7 +13,7 @@ The eye that flies by itself (F6; the Ascended Editor's view opens with it), any
 
 **Door**: `sim::freed` (`Freed`: `new`, `eye`, `step`; `Goes`, `Skies`; `is_out`, `climbs`, `pointed`, `speed`); `desk`'s `freed::Freed` (`bodies`: the sky's, for `switching.rs`) and on `Flown` `flies_free`, `is_out`, `pointed`; `ui::Pointed` (`Here::pointed`).
 
-Door sum: `00000000`
+Door sum: `69089c54`
 
 ## In and out
 

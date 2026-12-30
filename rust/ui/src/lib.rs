@@ -632,13 +632,8 @@ impl Screens {
         }
         // (Over a world being opened, and over the tunnel between two gates, none of play's: its compass, its aim, its hints.)
         let playing = here.loading.is_none() && !here.tunnel;
-        if let (None, Some(c), true) = (self.drawn, &here.compass, playing) {
-            map::ground::compass(ui.painter(), screen, c);
-        }
-        if let (None, Some(at), true) = (self.drawn, &here.pointed, playing) {
-            pointed::drawn(ui.painter(), screen, at);
-        }
         if self.drawn.is_none() && playing {
+            told_of_the_way(ui.painter(), screen, here);
             match &here.book {
                 Some(b) => {
                     let mut own = Own { told: &here.places, asks: &mut asked.places };
@@ -700,6 +695,15 @@ impl Screens {
     }
 }
 
+/// Over play: on foot its compass; out in space what the free camera points at.
+fn told_of_the_way(p: &egui::Painter, screen: egui::Rect, here: &Here) {
+    if let Some(c) = &here.compass {
+        map::ground::compass(p, screen, c);
+    }
+    if let Some(at) = &here.pointed {
+        pointed::drawn(p, screen, at);
+    }
+}
 fn input_cleared(i: &mut Input) {
     i.clicks.clear();
     i.keys.clear();
