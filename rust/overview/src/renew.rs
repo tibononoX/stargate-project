@@ -100,7 +100,7 @@ pub fn args(s: &Shown, at: Stands) -> Vec<String> {
     more("place", s.place.clone());
     more("down", (s.at >= 1.0).then(|| format!("{:.1}", s.at)));
     more("ticket", if let Some(Picked::Ticket(n)) = &s.issue { Some(n.to_string()) } else { None });
-    out.extend([(s.all, "--all"), (s.trends, "--trends"), (s.game.way, "--way"), (s.threads, "--threads")].into_iter().filter(|w| w.0).map(|w| w.1.to_string()));
+    out.extend([(s.all, "--all"), (s.trends, "--trends"), (s.game.way, "--way"), (s.threads, "--threads"), (s.ordered, "--ordered")].into_iter().filter(|w| w.0).map(|w| w.1.to_string()));
     out
 }
 fn told(args: &[String], k: &str) -> Option<String> {
@@ -134,6 +134,7 @@ pub fn shown(args: &[String]) -> Shown {
         used: told("used").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),
         trends: args.iter().any(|a| a == "--trends"),
         threads: args.iter().any(|a| a == "--threads"),
+        ordered: args.iter().any(|a| a == "--ordered"),
         place: told("place"),
         down: told("down").and_then(|d| d.parse().ok()),
         ..Shown::default()

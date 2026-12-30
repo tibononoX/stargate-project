@@ -232,6 +232,10 @@ impl Reader {
         if self.beside && seen.favour != self.turns.1.favour {
             turns::favour(&place.turns, &seen.favour).ok();
         }
+        let first = if self.beside && self.told.1.order.is_empty() { crate::view::order::first(&self.read(), now) } else { Vec::new() };
+        if !first.is_empty() {
+            crate::read::told::rank(&place.told, &first).ok();
+        }
         if let Some(pace) = seen.week.as_ref().and_then(|w| w.pace.clone()).filter(|p| self.beside && self.turns.1.pace.as_ref() != Some(p)) {
             turns::pace(&place.turns, &pace).ok();
         }
