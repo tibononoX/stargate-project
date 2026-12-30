@@ -20,7 +20,7 @@ A softer glow in its place, held by the dirt on the glass, was written and dropp
 On a picture of world 43's pulsar from orbit, the only glare left: "Actually the one is good, just needs to be a bit more discreet"; then "Each stars should get their dedicated glare, do me mockups so I can choose from
 multiple choices". So "No glare in space" above is not handed over: it stays on this session's branch until these take its place.
 
-Mockups made: thirteen kinds of star, three choices each, their strength set by a bar; since the owner asked, a choice opens five finer ones of it below, as often as wanted ("B-4-1") (`rust/out/glares/glares.html`, not in the repository). To build once chosen:
+Mockups made: thirteen kinds of star, three choices each, their strength set by a bar; since the owner asked, a choice opens five more below it ("B-4"), then five amounts of that one ("B-4-1"). "The different choices aren't varied enough": the five are now five shapes, of some twenty (`F` in the page: ball, veil, halo, seven points, rays standing off, hairs, streamers, fans, plume, shells, sparks, clouds…) (`rust/out/glares/glares.html`, not in the repository). To build once chosen:
 1. Each kind's own numbers (how strong, how far, its rays, its tone) told with its face (`SunTold`, `world/src/sky/faces.rs`), drawn by `glareFrom_` (`draw/shaders/shafts.wgsl`) in space; from the ground as it is.
 2. What covers a windshield before the sun dims it, or it lies over the moss as before.
 3. The general glow (`besideSuns_`, `draw/shaders/pass/glowFrom.wgsl`) leaves a sun out in space too: with no glare told, it laid a square halo of its own round the disc, seen on world 3000 from 400 km.
