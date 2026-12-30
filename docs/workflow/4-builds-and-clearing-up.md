@@ -19,7 +19,7 @@ built by parts as before, never from it. A build that behaves oddly: once with `
 waits for it any more, and at the latest once a piece is merged, delete what you made: in your folder under `stargate-build`, in your scratchpad (on C:), and any throwaway worktree or copy.
 
 - **It goes**: copies of the game kept for a before and after, builds of another kind or for a try, worlds, pictures and recordings made for a check, downloads once measured.
-- **It stays**: the one build you work with; what the owner has still to look at, listen to or try; what a doc, a test or another session's note names.
+- **It stays**: the one build you work with; the "before" pictures of a piece not merged yet, taken once ([5](5-one-open-copy.md)), though not the build they came from; what the owner has still to look at, listen to or try; what a doc, a test or another session's note names.
 - **Only your own**, looked at first, by its full path, no wildcard, nothing running from it. What seems left behind by another: a note to its session, or to `stargate-game` if it is gone.
 
 **The old leftovers go by themselves** (the owner, 2026-12-30: "How can we automatically delete the files that takes space automatically, so I don't have to manually tell you to deleted them when they
