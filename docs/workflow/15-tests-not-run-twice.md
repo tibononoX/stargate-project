@@ -34,6 +34,8 @@ A crate whole (`world`), or its test programs named (`desk:rings,sea`; `lib` for
 - **A program nothing has changed for since it last passed is left out**, whichever session ran it and in whatever folder: so what you ran before handing a piece over is not run again by `merging`, if
   `rust-conversion` was merged in first.
 - **`--list` says what would run and how long it took the last time**, in a second or two, with no turn: the turn asks it by itself, and the line and the owner's overview go by it (`scripts/turnTests.mjs`).
+- **After a mend, `--again`**: what failed in your folder's last run, or had not run, and any program you name with it (`--again desk:hud`), not the whole list. It ends with "passed before the mend, not run
+  since": say those in your note to `merging`, as such; they are no pass, and the night's long run holds them. One program tried alone in between does not lose the list (`stargate-build/tests-passed/last/`).
 - **One test alone, by its name, or one that prints what you want to read**: `cargo test`, as before, in a turn. Its passing is not kept.
 - **`--all` runs everything asked for**: before a push, once (`long --all`), and when you doubt.
 

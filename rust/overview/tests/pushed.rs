@@ -3,9 +3,6 @@ use std::path::Path;
 use std::process::Command;
 
 use overview::read::git::Reading;
-use overview::read::pushed::{Pushed, due, image};
-
-const HOUR: i64 = 3_600_000;
 
 fn git(at: &Path, args: &[&str]) -> String {
     let mut c = Command::new("git");
@@ -15,9 +12,9 @@ fn git(at: &Path, args: &[&str]) -> String {
     String::from_utf8_lossy(&out.stdout).trim().to_string()
 }
 
-/// What came in after the commit the image is made of is to come, by whatever way that commit has it; one pushed since is awaited until its image is there.
+/// What came in after the commit pushed last is to come, by whatever way that commit has it.
 #[test]
-fn the_live_build_is_the_one_its_image_names() {
+fn the_live_build_is_the_one_pushed_last() {
     let dir = std::env::temp_dir().join(format!("overview-pushed-{}", std::process::id()));
     std::fs::remove_dir_all(&dir).ok();
     std::fs::create_dir_all(&dir).expect("a folder");
@@ -26,11 +23,8 @@ fn the_live_build_is_the_one_its_image_names() {
         g(&["commit", "-q", "--allow-empty", "-m", words]);
         g(&["rev-parse", "HEAD"])
     };
-    let names = |of: &str| {
-        // (As GitHub writes it: a commit with no parent, on a branch of its own.)
-        let tree = g(&["write-tree"]);
-        let id = g(&["commit-tree", &tree, "-m", &format!("Run the image of {of}")]);
-        g(&["update-ref", "refs/remotes/origin/rebuild-image", &id]);
+    let push = |of: &str| {
+        g(&["update-ref", "refs/remotes/origin/rebuild", of]);
     };
     g(&["init", "-q", "-b", "rust-conversion"]);
     commit("One");
@@ -48,17 +42,11 @@ fn the_live_build_is_the_one_its_image_names() {
     g(&["checkout", "-q", "rust-conversion"]);
     commit("Three");
     commit("Four");
-    g(&["update-ref", "refs/remotes/origin/rebuild", &sent]);
-    names(&sent);
+    push(&sent);
     let first = read().expect("a build is live");
-    assert_eq!((first.lacks, first.next, first.at > 0, first.till > 0), (2, None, true, true));
-    // Another is pushed: what is live is the same till its image is there.
-    let more = g(&["rev-parse", "HEAD"]);
-    g(&["update-ref", "refs/remotes/origin/rebuild", &more]);
-    let waits = read().expect("still live");
-    assert!(waits.lacks == 2 && waits.next.is_some());
-    names(&more);
-    assert_eq!(read().map(|p| (p.lacks, p.next)), Some((0, None)));
+    assert_eq!((first.lacks, first.at > 0, first.till > 0), (2, true, true));
+    push(&g(&["rev-parse", "HEAD"]));
+    assert_eq!(read().map(|p| p.lacks), Some(0));
     // Its time is the game's own on that branch: the site pushed alone, later, is the same build.
     let dated = |file: &str, when: &str| {
         std::fs::create_dir_all(dir.join(file).parent().expect("a folder")).expect("a folder");
@@ -75,19 +63,7 @@ fn the_live_build_is_the_one_its_image_names() {
     };
     dated("rust/world/a.rs", "2026-12-20T10:00:00Z");
     dated("rust/docs/a.md", "2026-12-21T10:00:00Z");
-    names(&dated("server/a.ts", "2026-12-22T10:00:00Z"));
+    push(&dated("server/a.ts", "2026-12-22T10:00:00Z"));
     assert_eq!(read().map(|p| p.at), Some(1_797_760_800_000));
     std::fs::remove_dir_all(&dir).ok();
-}
-
-#[test]
-fn github_is_asked_while_a_build_is_awaited_alone() {
-    let of = |next| Pushed { next, ..Pushed::default() };
-    let now = 100 * HOUR;
-    assert!(!due(&of(None), 0, now), "all that was pushed is there");
-    assert!(due(&of(Some(now - HOUR)), now - 130_000, now) && !due(&of(Some(now - HOUR)), now - 60_000, now));
-    assert!(!due(&of(Some(now - 9 * HOUR)), now - 130_000, now) && due(&of(Some(now - 9 * HOUR)), now - 2 * HOUR, now), "one whose making failed");
-    let id = "6d69309c307ae8c4223837d14cac4dcb2e248024";
-    assert_eq!(image(&format!("5\u{1f}Run the image of {id}\n")), Some((5000, id)));
-    assert_eq!(image("5\u{1f}Something else"), None);
 }
