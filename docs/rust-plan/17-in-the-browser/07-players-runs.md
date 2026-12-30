@@ -1,6 +1,6 @@
 # Players' runs: what a whole session needs, and how it comes back
 
-Part of [17. In the browser](../17-in-the-browser.md); it is step RL6 of [one release and a launcher](06-one-release-and-a-launcher.md). **A proposal of 2026-12-30: nothing here is built or agreed.**
+Part of [17. In the browser](../17-in-the-browser.md); it is step RL6 of [one release and a launcher](06-one-release-and-a-launcher.md). **Agreed by the owner on 2026-12-30 ("Yes, with nicknames"): parts 1 to 4, with a nickname the player may give. Nothing is built yet.**
 
 The owner, that day: "in the distributed game via the launcher, can we have a telemetry option, asked to them once and toggleable later on in launcher's settings, so we recover data from player's runs so we can use it for fixing and dev? Have [Doc - Research and plans] look into what kind of "debug"/telemetry we lack and what we would need to get a full session information from a player / We'd have [Tool - Overview app] display it in a dedicated section of the telemetry tab too "Players", ideally live or nearly live".
 
@@ -45,8 +45,8 @@ What "the last things before a crash" are for others is the same list: the actio
 
 ### Never in it
 
-- A name: the player's, the computer's, of a folder, a network, **a pair of headphones or a screen** (Windows calls them "Paul's AirPods"): their kind alone.
-- **What the player typed**: the names given to places and ships; anything typed at all. A place marked is "a place marked".
+- A name nobody gave us: the player's, the computer's, of a folder, a network, **a pair of headphones or a screen** (Windows calls them "Paul's AirPods"): their kind alone. The one name there may be is the nickname they typed for this very purpose.
+- **What the player typed**: the names given to places and ships; anything else typed at all. A place marked is "a place marked".
 - An address on the network, a serial number, any number of the computer's own. The files, programs and other windows.
 - A picture, a sound or a key pressed: of the keys, what they did in the game.
 
@@ -84,14 +84,15 @@ With a number for each player, it is also personal data, though nobody is named 
 
 > **Help fix the game?**
 > While you play, the launcher can send how the game runs here: this computer's graphics card, processor, memory and screen, the game's settings, how fast it draws, where you are in the game and what you do there, and its errors.
-> It goes to the game's author, only to fix and improve it, and is deleted after 30 days. Never your name, your files or anything you type.
+> It goes to the game's author, only to fix and improve it, and is deleted after 30 days. Never your files, your computer's name or anything you type in the game.
+> A nickname, if you want the author to know which runs are yours: [ __________ ] (you can leave it empty)
 > The game is the same if you say no. You can change your mind in the launcher's settings.
 > **[ Yes, send it ]   [ No ]**   *More: the privacy page*
 
-**In the launcher's settings**: the same switch; "See what is sent" (opens the folder); "Delete what was sent"; the player's code.
+**In the launcher's settings**: the same switch; "See what is sent" (opens the folder); "Delete what was sent"; the nickname, to change or empty; the player's code.
 
 - **Off means now**: what waited is thrown away, not sent.
-- **Deleting is real**: the site drops every run of that player, and the overview's copies go when it next asks.
+- **Deleting is real**: the site drops every run of that player and the nickname, and the overview's copies go when it next asks.
 - **Asked again only if more is to be sent** than the question said. The launcher keeps which wording was answered, and when.
 - **How long**: 30 days for a run; the reports of faults until mended, 6 months at the most. After that only sums with no player in them: so many hours on such a card, at such a rate, in such a release. (The French authority's 6 to 12 months for logs [S] are for security logs, not these.)
 - **[/legal](../../../web/src/pages/LegalPage.tsx) in the same change**: a paragraph of its own, and "no analytics" there is no longer true for the launcher. Its `legal.test.ts` looks at what the browser keeps: it will not catch this.
@@ -100,7 +101,9 @@ With a number for each player, it is also personal data, though nobody is named 
 
 Runs have to be known as the same player's: "it is slow on one computer" and "on all" are two different faults, and deleting needs it. The launcher makes a long secret by chance at the yes, of nothing from the computer. The site keeps its print (SHA-256), never itself; what is seen is a short code from that print, such as `K7F-42Q`, shown in the launcher's settings, so that a friend who says "it was me" can say which.
 
-The owner's friends are few: with a code, the owner may well guess who it is. That is why **the question says "where you are and what you do"** and not only "technical data".
+**The nickname** (the owner, 2026-12-30: "Yes, with nicknames"): optional, empty until typed, 24 letters at the most, never filled in from Windows' own user. It is sent with the player's print, not written in the runs' files: changed or emptied, it is so at once for all of them, and it goes with them when they are deleted. Where there is one the overview shows it, the code beside it.
+
+The owner's friends are few: even with a code alone, the owner may well guess who it is. That is why **the question says "where you are and what you do"** and not only "technical data".
 
 ## The site's side
 
@@ -109,6 +112,7 @@ Beside `server/src/releases.ts`, the same way:
 | Asked | What it does |
 |---|---|
 | `PUT runs/<run>?from=<byte>` | Adds a packed piece; the player's secret in a header, never in the address. A piece had already is answered yes and not added twice |
+| `PUT runs/name` | The player's nickname, or none, by the secret |
 | `DELETE runs` | All of that player's, by the secret |
 | `GET runs/new?since=` | What came since, for the overview: signed by the key that signs the releases, with its time, good for a minute. **Nobody else reads anything**, the site's admins neither |
 
@@ -121,8 +125,8 @@ Beside `server/src/releases.ts`, the same way:
 
 [M], for Tool - Overview app to shape by [the gate room's computer](../../UI_STYLE.md):
 
-- **Playing now**: a line a player: the code, since when, the world, on foot or flying, the rate, the last thing done. "30 s ago" is said, for it is never quite now.
-- **The runs**: by day; code, release, card, how long, its rate and its slowest, faults, how it ended. A run opens on the page a run of ours has today (`read/runs.rs` reads the same lines), with what was done along its time.
+- **Playing now**: a line a player: the nickname or the code, since when, the world, on foot or flying, the rate, the last thing done. "30 s ago" is said, for it is never quite now.
+- **The runs**: by day; nickname or code, release, card, how long, its rate and its slowest, faults, how it ended. A run opens on the page a run of ours has today (`read/runs.rs` reads the same lines), with what was done along its time.
 - **Faults, alike put together**: the same error at the same place is one line, "4 times, 2 players, since release 7". This is what is worth looking at first.
 - **By card and by processor**: the rate each has at each quality level.
 - **Kept apart from the sessions' runs**: neither the targets nor the trends count them.
@@ -135,7 +139,7 @@ Hours are guesses [M]. The first two are of use with nobody's yes: our own runs 
 |---|---|---|---|
 | **1. The game says more** | The two tables above: a `Telemetry::did` for what one does, the computer, the settings, the loads, `here` without the panel, faults in the run's log, all through `hidden`; the smaller file. `desk/src/telemetry.rs`, `reports.rs`, `loading.rs`, `memory.rs`, `card.rs`, `window/telling.rs` | Game - Browser version | 5 to 9 |
 | **2. The launcher asks and sends** | The question, the settings, the sending, how a run ended. After RL4 | Game - Browser version | 4 to 6 |
-| **3. The site takes and keeps** | The three routes, the limits, /legal | Game - Browser version | 3 to 5 |
+| **3. The site takes and keeps** | The four routes, the limits, /legal, which names the nickname | Game - Browser version | 3 to 5 |
 | **4. "Players"** | The section, the asking, the faults put together | Tool - Overview app | 4 to 8 |
 | **5. "Something is wrong here"**, can wait | In the pause menu: marks the moment and the place, with a picture of the game's own frame and, if they want, a sentence. Shown whole before it goes, and sent only by that press, yes or no to the rest | Game - Browser version | 3 to 5 |
 
@@ -145,9 +149,9 @@ Hours are guesses [M]. The first two are of use with nobody's yes: our own runs 
 
 ## For the owner
 
-1. **Whose run it is**: a code alone, or a code and a nickname the player may type. Our advice: **the nickname, left empty and optional**. These are friends: "Paul's game stops at the gate" is worth more than a code, and whoever would rather not leaves it empty. It is then a name they gave, and the question must say so.
-2. **The button "Something is wrong here"**: yes, after the rest. It is the only one that tells what looks wrong.
-3. **30 days**: enough to mend what a release broke. Longer costs room and is harder to justify.
+1. **Whose run it is. Answered, 2026-12-30: "Yes, with nicknames"**: a code, and a nickname the player may give.
+2. **The button "Something is wrong here"**, still to be said: our advice, yes, after the rest. It is the only one that tells what looks wrong.
+3. **30 days**, told to the owner and kept unless they say otherwise: enough to mend what a release broke. Longer costs room and is harder to justify.
 
 ## Not verified
 
