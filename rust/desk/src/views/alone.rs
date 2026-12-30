@@ -215,6 +215,20 @@ pub(super) fn ridden(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene,
     }
     Err("one never got into the gate: is it open? (dialled=20000)".into())
 }
+/// The eye carried to its right so fast, m/s, for a second, each frame of it drawn and no other time gone by; no frame before the first.
+#[cfg(feature = "watch")]
+pub(crate) fn slid(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, by: f64) -> Result<(), String> {
+    let (from, chart, r) = (f.at, f.over.under.chart, f.over.radius());
+    let [x, z] = chart.flat(from.up, r);
+    let edges = std::mem::take(scene.smoothing()).edges;
+    scene.smoothing().edges = edges;
+    for k in 0..=60 {
+        let far = by * BEAT * f64::from(k);
+        f.at = world::moment::At::on_chart(&chart, [x + far * from.yaw.cos(), z - far * from.yaw.sin()], from.y, from.yaw, from.pitch, r);
+        drawn(card, pool, f, scene, 0.0)?;
+    }
+    Ok(())
+}
 impl Flown {
     /// The eye, flying, on the way from the world's middle to its sun, so many of that sun's radii from its middle. Refused where that is no nearer than the world: past it the
     /// height is under its ground, whose sky has no stars.
