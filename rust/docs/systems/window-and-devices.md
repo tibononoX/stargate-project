@@ -84,7 +84,7 @@ the old one takes a minute where it takes six seconds.
 
 ## Cost
 
-The window's own part of a frame: 0.6 ms of the processor's, the most of it wgpu's. While a world loads (no test holds it): asked every 0.1 s through a load of 25 s, 2026-12-23, the window answered within 0.4 s; closed at 3, 6 and 12 s, it was gone in 0.1.
+The window's own part of a frame: 0.6 ms of the processor's, the most of it wgpu's. While a world loads (no test holds it): asked every 0.1 s through a load of 25 s, 2026-12-23, the window answered within 0.4 s; closed at 3, 6 and 12 s, it was gone in 0.1. Closed after a while of play it stood there 15 s and more, waiting for the card's driver, which goes over the shaders again by itself: now the player's files are written (`telling::run`, `leaves`) and nothing else is waited for (ticket 256, 2026-12-30).
 
 **On the machine**: Rust 1.98.1, the Windows SDK (its DirectX compiler; without it the old one, slow, and no code is kept), Node 22 for the scripts.
 
