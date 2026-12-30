@@ -142,8 +142,8 @@ fn cyclone_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   let deep: f32 = e.w / 60.0;
   let edge: f32 = u + 0.2 * fine_ + 0.15 * broad_;
   let core: f32 = 1.0 - ease_(0.28, 0.5, edge);
-  // (Its arms apart from one another, clear between them, and out to twice its radius: closer, what is drawn, its cover read over some 60 km, made one white disc of them.)
-  let bands: f32 = ease_(0.68, 1.0, arms + 0.25 * fine_) * (1.0 - ease_(1.2, 2.1, edge));
+  // (Its arms apart from one another, clear between them, and out to twice its radius: closer, what is drawn, its cover read over some 60 km, made one white disc of them. Torn, and one longer than the other.)
+  let bands: f32 = ease_(0.68, 1.0, arms - 0.08 + 0.08 * x / v + 0.6 * fine_ + 0.3 * broad_) * (1.0 - ease_(1.2, 2.1, edge + 0.5 * broad_ - 0.25 * x / v));
   // (Its eye as wide as the widest of the Earth's at the least, some 45 km from its middle to its wall, for the same.)
   let wall: f32 = max(0.06, 46.0 / km);
   let eye: f32 = ease_(0.5, 0.9, deep * c.x) * (1.0 - ease_(0.5 * wall, wall, u));
