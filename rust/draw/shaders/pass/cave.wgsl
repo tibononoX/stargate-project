@@ -42,10 +42,6 @@ fn caveSun_(c: CaveOf, at: vec3f, to: vec3f, ragged: f32) -> f32 {
 // of the sky as its corner sees, and by whatever lamp is there.
 @fragment
 fn pixels(in: CaveSeen) -> @location(0) vec4f {
-  // (What of it would stand out of the land, by its mouth, is not there.)
-  if (in.told.y < -0.08) {
-    discard;
-  }
   grainAt_ = in.at.xy;
   let c = &cavesOf[in.which];
   let n0: vec3f = normalize(in.out);
@@ -57,6 +53,12 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let q: vec3f = in.spot + 19.0 * vec3f(own, fract(own * 7.31), fract(own * 23.17));
   let broad: vec4f = rockRelief(q, 0.35);
   let mid: vec4f = rockRelief(q, 1.9);
+  // (What of it would stand out of the land, by its mouth, is not there. The earth spilt from its floor over the grass, told as -1 to -2, ends ragged:
+  // world/src/caves/walled.rs `SPILLS`.)
+  let ends_: f32 = -1.2 - 0.75 * smoothstep(0.3, 0.7, 0.5 * (broad.x + mid.x));
+  if (in.told.y < select(-0.082, ends_, in.told.y < -0.9)) {
+    discard;
+  }
   // (Its lines run along it, a hand's width apart or so, on its walls alone.)
   let side: f32 = 1.0 - smoothstep(0.35, 0.8, abs(n0.y));
   // (Limestone's run down.)

@@ -30,11 +30,11 @@ const BACK: f64 = 0.25;
 const NEAR: f64 = 14.0;
 /// The hole in the land, and what is drawn of the walls (`cave.wgsl`), go so much past where the two meet, m: the land is drawn some centimetres off its own height.
 const PAST: f64 = 0.08;
-/// The rock along the lid's edge, from so far over the land to so far: by its floor, by its roof. A corner is on that edge to so much, m.
-const RIMS: [[f64; 2]; 2] = [[-PAST, PAST], [-PAST, 0.0]];
-/// By its floor it goes down so far out, m, as earth trodden there: no kerb in the grass.
-const SLOPES: f64 = 0.7;
+/// A corner is on the lid's edge to so much, m.
 const ON: f64 = 1e-7;
+/// By its floor that is earth, trodden out over the grass so far, m, and told from its walls by these (`Corner`'s land over it): at the lid's edge, at its end.
+const SPILT: f64 = 0.6;
+const SPILLS: [f32; 2] = [-1.0, -2.0];
 /// How much of the sky that by its floor sees at least: it stands on the land.
 const IN_THE_OPEN: f64 = 0.9;
 /// So many shapes of blocks; one is that much wider than its floor hides of it.
@@ -149,21 +149,24 @@ impl Site {
         if !ground.hold_own(p, self.chart.turn[1], own) {
             return None;
         }
-        let mesh = Mesh::of(&*self.cave, self.open());
+        let mut mesh = Mesh::of(&*self.cave, self.open());
         let ways: Vec<V3> = mesh.corners.iter().map(|c| self.chart.way([f64::from(c.at[0]), f64::from(c.at[2])], radius)).collect();
         let mut land = vec![0.0; ways.len()];
         ground.beds(p, &ways, &mut land);
-        let over: Vec<f32> = land.iter().zip(&mesh.corners).map(|(l, c)| (l - self.high) as f32 - c.at[1]).collect();
+        let mut over: Vec<f32> = land.iter().zip(&mesh.corners).map(|(l, c)| (l - self.high) as f32 - c.at[1]).collect();
         let pieces = opened(&mesh, &over);
-        let sky = self.seen(&mesh, &pieces);
+        let mut sky = self.seen(&mesh, &pieces);
         let land = |at: [f64; 2]| ground.bed(p, self.chart.way(at, radius)) - self.high;
         let mut blocks = (Vec::new(), Vec::new());
-        let lid = lid(&mesh, (&sky, &over), &mut blocks);
+        let mut edge = Vec::new();
+        let lid = lid(&mesh, (&sky, &over), (&mut blocks, &mut edge));
         let gap = Gap::of(&lid);
         self.blocks(&mesh, (&sky, &over), rubble, (land, &gap), &mut blocks);
         let on = |r: usize| (0..=mesh.columns).map(|k| sky[r * mesh.ring + k]).sum::<f32>() / (mesh.columns + 1) as f32;
         let day = mesh.rings.iter().enumerate().map(|(r, s)| (*s, on(r))).collect();
-        Some(Walled { drips: self.drips(&mesh, &sky), blocks, opening: Opening::of(&pieces), gap, lid, day, mesh, sky, over })
+        let drips = self.drips(&mesh, &sky);
+        spilt(&edge, land, (&mut mesh, &mut sky, &mut over));
+        Some(Walled { drips, blocks, opening: Opening::of(&pieces), gap, lid, day, mesh, sky, over })
     }
     /// How much of the sky each corner sees: of each piece of the opening, as much as it fills of what the corner looks at; then what the walls round it give back.
     fn seen(&self, mesh: &Mesh, pieces: &[Piece]) -> Vec<f32> {
@@ -336,7 +339,8 @@ fn cut(shape: &[Told], by: usize) -> Vec<Told> {
 }
 /// The land over its opening, cut along the very lines where its floor and its roof come out of the land: by the same triangles as its walls'.
 /// Between those lines and its floor or its roof, a hair apart (`PAST`), rock is put to `rocks`: seen from low the sky showed through.
-fn lid(mesh: &Mesh, (sky, over): (&[f32], &[f32]), rocks: &mut (Vec<(Corner, f32)>, Vec<[u32; 3]>)) -> (Vec<[f32; 3]>, Vec<[u32; 3]>) {
+/// By its floor it is told to `edge`, for the earth that is spilt there: each stretch of it, the lid on its left.
+fn lid(mesh: &Mesh, (sky, over): (&[f32], &[f32]), (rocks, edge): (&mut (Vec<(Corner, f32)>, Vec<[u32; 3]>), &mut Vec<[Told; 2]>)) -> (Vec<[f32; 3]>, Vec<[u32; 3]>) {
     let (mut corners, mut faces) = (Vec::new(), Vec::new());
     let told = |r: usize, k: usize| {
         let [floor, roof] = [r * mesh.ring + k, mesh.roof(r, k)];
@@ -350,25 +354,54 @@ fn lid(mesh: &Mesh, (sky, over): (&[f32], &[f32]), rocks: &mut (Vec<(Corner, f32
             corners.extend(left.iter().map(|(at, _)| at.map(|c| c as f32)));
             for (n, a) in left.iter().enumerate() {
                 let b = &left[(n + 1) % left.len()];
-                for (by, [low, high]) in RIMS.into_iter().enumerate() {
-                    if a.1[by].abs() < ON && b.1[by].abs() < ON {
-                        let first = rocks.0.len() as u32;
-                        let at = |(p, told): &Told, up: f64| (Corner { at: [p[0], p[1] + up, p[2]].map(|c| c as f32), out: [0.0, 1.0, 0.0] }, (if by == 0 { told[2].max(IN_THE_OPEN) } else { told[3] }) as f32);
-                        // (Out of the lid: away from its middle.)
-                        let mid: V3 = core::array::from_fn(|i| left.iter().map(|l| l.0[i]).sum::<f64>() / left.len() as f64);
-                        let (dx, dz) = (b.0[0] - a.0[0], b.0[2] - a.0[2]);
-                        let l = length([dx, dz]).max(1e-9);
-                        let side = if (mid[0] - a.0[0]) * dz - (mid[2] - a.0[2]) * dx > 0.0 { -1.0 } else { 1.0 };
-                        let out = if by == 0 { SLOPES * side / l } else { 0.0 };
-                        let foot = |c: &Told| (([c.0[0] + dz * out, c.0[1], c.0[2] - dx * out]), c.1);
-                        rocks.0.extend([at(&foot(a), low), at(&foot(b), low), at(b, high), at(a, high)]);
-                        rocks.1.extend([[first, first + 1, first + 2], [first, first + 2, first + 3]]);
-                    }
+                if a.1[0].abs() < ON && b.1[0].abs() < ON {
+                    let (dx, dz) = (b.0[0] - a.0[0], b.0[2] - a.0[2]);
+                    let within = left.iter().map(|c| (c.0[2] - a.0[2]) * dx - (c.0[0] - a.0[0]) * dz).sum::<f64>();
+                    edge.push(if within < 0.0 { [*a, *b] } else { [*b, *a] });
+                }
+                if a.1[1].abs() < ON && b.1[1].abs() < ON {
+                    let first = rocks.0.len() as u32;
+                    let at = |(p, told): &Told, up: f64| (Corner { at: [p[0], p[1] + up, p[2]].map(|c| c as f32), out: [0.0, 1.0, 0.0] }, told[3] as f32);
+                    rocks.0.extend([at(a, -PAST), at(b, -PAST), at(b, 0.0), at(a, 0.0)]);
+                    rocks.1.extend([[first, first + 1, first + 2], [first, first + 2, first + 3]]);
                 }
             }
         }
     }
     (corners, faces)
+}
+/// The earth along the edge of the lid, from its floor out over the land and down to it: added to its walls. As one with its floor, or it was a kerb in the grass, or planks.
+fn spilt(edge: &[[Told; 2]], land: impl Fn([f64; 2]) -> f64, (mesh, sky, over): (&mut Mesh, &mut Vec<f32>, &mut Vec<f32>)) {
+    // (Each of its corners once, going out the way between its two stretches.)
+    let mut all: Vec<(V3, [f64; 2])> = Vec::new();
+    let mut of = |at: V3, out: [f64; 2]| {
+        let k = all.iter().position(|c| length([c.0[0] - at[0], c.0[2] - at[2]]) < 1e-3).unwrap_or_else(|| {
+            all.push((at, [0.0; 2]));
+            all.len() - 1
+        });
+        all[k].1 = [all[k].1[0] + out[0], all[k].1[1] + out[1]];
+        k
+    };
+    let mut runs = Vec::with_capacity(edge.len());
+    for [a, b] in edge {
+        let (dx, dz) = (b.0[0] - a.0[0], b.0[2] - a.0[2]);
+        let out = [-dz, dx];
+        runs.push([of(a.0, out), of(b.0, out)]);
+    }
+    let first = mesh.corners.len() as u32;
+    for (at, out) in all {
+        let l = length(out).max(1e-9);
+        let end = [at[0] + out[0] / l * SPILT, at[2] + out[1] / l * SPILT];
+        for (at, told) in [([at[0], at[1] + PAST, at[2]], SPILLS[0]), ([end[0], land(end) - 0.03, end[1]], SPILLS[1])] {
+            mesh.corners.push(Corner { at: at.map(|c| c as f32), out: [0.0, 1.0, 0.0] });
+            sky.push(IN_THE_OPEN as f32);
+            over.push(told);
+        }
+    }
+    for [a, b] in runs {
+        let [a, b] = [a, b].map(|k| first + 2 * k as u32);
+        mesh.faces.extend([[a, a + 1, b], [b, a + 1, b + 1]]);
+    }
 }
 /// The same in pieces.
 fn opened(mesh: &Mesh, over: &[f32]) -> Vec<Piece> {
