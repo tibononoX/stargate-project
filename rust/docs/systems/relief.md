@@ -7,7 +7,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 
 ## Owns
 
-- `world/rules/sheet.wgsl`, `world/rules/forms.wgsl`, `world/rules/creeps.wgsl`, `world/rules/thaw.wgsl`, `world/rules/washes.wgsl`, `world/rules/dunes.wgsl`, `world/rules/badlands.wgsl`, `world/rules/savannas.wgsl`, `world/rules/woodland.wgsl`: the land's own shapes (frozen plains, moors, stony deserts, sand seas, badlands, savannas, woods), by their flat sheets; `world/rules/oldBends.wgsl`: pools in old bends beside slow rivers, laid as a small lake is (its small lakes, below)
+- `world/rules/sheet.wgsl`, `world/rules/forms.wgsl`, `world/rules/creeps.wgsl`, `world/rules/thaw.wgsl`, `world/rules/washes.wgsl`, `world/rules/dunes.wgsl`, `world/rules/badlands.wgsl`, `world/rules/savannas.wgsl`, `world/rules/meadows.wgsl`, `world/rules/woodland.wgsl`: the land's own shapes (frozen plains, moors, stony deserts, sand seas, badlands, savannas, meadows, woods), by their flat sheets; `world/rules/oldBends.wgsl`: pools in old bends beside slow rivers, laid as a small lake is (its small lakes, below)
 - `world/rules/relief.wgsl`
 - `world/rules/overBeds.wgsl`
 - `world/rules/lined.wgsl`
@@ -28,6 +28,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 - `world/tests/shallows.rs`
 - `world/tests/meres.rs`
 - `world/tests/walls.rs`
+- `world/tests/meadows.rs`
 - `desk/tests/sea.rs`
 
 **Door**: none of its own: asked through `world/rules/land.wgsl` ([rules once](rules-once.md)), or by name from a shader (`reliefOf`, `reliefRise`: how much higher one width of a pixel sees it than another, each size read once for both; `reliefSlopes`, `cratersOf2`, `craterFresh`).
@@ -56,7 +57,7 @@ In: a point, a step from the eye, m; how mountainous and how cut its country is;
 - **A flow by its edges** (`made/fire.wgsl`, `made/cover.wgsl`; 2026-12-29): a living river of lava lies level to a cell of the mesh past its glow's edge, where its bank begins (the edge halfway up that bank ran in saw's teeth, ticket 212); an old flow and ash are painted on no wall of rock (`fired`, by `wallHere_`: ticket 205).
 - Craters: in each cell of seven lattices at most one, as many and as wide as its world's age and air allow; they wear, the young ones keep their rays. Those all too small to see give their mean. On a small moon, none as wide as 0.07 of its sphere's radius (`widest_`): those are its map's ([its plates and its sea](plates-and-sea.md)).
 - A small moon, under 300 km of radius, has no hills (`hilly_`): no rolling land, no ridges and no valleys, its relief nothing and its slopes none; its craters and its finest bumps alone (the owner, 2026-12-21: "Do what is realistic").
-- A cell of craters that none can reach the place from is left before any of its numbers is drawn (`cellPast_`): the same sum, some half the work. Which cover its craters leave an airless world is asked with the covers, never where the ground is read from its rings (2026-12-30).
+- A cell of craters that none can reach the place from is left before any of its numbers is drawn (`cellPast_`): the same sum, some half the work. Which cover its craters leave a world without water is asked with the covers, never where the ground is read from its rings (2026-12-30).
 - A lattice's cell and place are told from the eye in whole numbers (`Lattices`), so that the card's 32 bits hold anywhere on the planet.
 
 ## What is modular

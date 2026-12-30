@@ -1,4 +1,4 @@
-// In the place of rings: the viewer's ground is never read from what is kept of it, but worked out where it is seen, as the game does where no ring holds it.
+// In the place of rings: no ground read from what is kept of it. For the program that paints the walls of rock (pass/walls.wgsl; no ring holds a wall, and three pictures less are bound), and for the editor's texture viewer, whose ground is worked out where it is seen.
 fn ringFor(p: vec2f, narrow: f32) -> i32 { return -1; }
 fn ringChance(p: vec2f) -> f32 { return 0.0; }
 fn ringColour(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec4f { return vec4f(0.0); }
