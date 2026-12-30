@@ -1,4 +1,4 @@
-//! uses: bound, farPages, fieldsSeen, landTone, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, soils, winds, world
+//! uses: bound, farPages, fieldsSeen, landTone, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, sheet, soils, winds, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -249,14 +249,50 @@ const FLOE_LAT_: array<i32, 5> = array<i32, 5>(19, 20, 21, 22, 3);
 // in fields of 60, over a band as wide, more of them the further in; too small to see, the share of them. Nearer (9b, b: floes as from afar, near), each
 // one's edge breaks into pieces of 1.6 km, 400, 100, 25 and 3 m (the relief's lattices, exact near the eye), sharp once a pixel shows them: till then its edge is as soft as they make it, so that from afar
 // it is as it was. Without them a floe seen from under some 30 km was a white blur 700 m wide at its rim.
-fn floesBy(today: f32, t: f32, d: vec3f, q: vec3f, px: f32) -> f32 {
+// sea: how much of a sea's it is, 0 on a lake.
+fn floesBy(today: f32, t: f32, d: vec3f, q: vec3f, px: f32, sea: f32) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return today;
   }
-  return floesOf_(t, d, q, px);
+  return floesOf_(t, d, q, px, sea);
 }
-// The same whatever the switch.
-fn floesOf_(t: f32, d: vec3f, q: vec3f, px: f32) -> f32 {
+
+// How far into its ice, of that field, a sheet of the sea's is still broken into floes, and as far out of it they lie: some km.
+const RIM_: f32 = 0.1;
+// One size of a rim's floes, so many cells to the sheet's: how much of a pixel at p is one's. at_: how far into the ice, -1 to 1: each floe grows from nothing at an `at_` of its own, all of
+// them whole and closed up at 1. (Grown, never there or not by its pixel's `at_`: that cut floes along a line.)
+fn rimFloes_(p: vec2f, n: i32, at_: f32, salt: i32, px: f32) -> f32 {
+  if (at_ <= -1.0) {
+    return 0.0;
+  }
+  let wide: f32 = SHEET_ / f32(n);
+  let g: vec2f = p / wide + 0.3 * (sheetSoft_(p, 4 * n, salt + 1) - 0.5);
+  let o: vec2f = floor(g);
+  let c: vec2i = sheetCell_.xy * n + vec2i(o);
+  var first: f32 = 9.0;
+  var second: f32 = 9.0;
+  var whose: f32 = 0.0;
+  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
+    let k: vec2i = vec2i(i % 3 - 1, i / 3 - 1);
+    let r: vec4f = sheetFour_(c + k, salt);
+    let off: f32 = length(vec2f(k) + 0.5 + 0.8 * (r.xy - 0.5) - (g - o));
+    if (off < first) {
+      second = first;
+      first = off;
+      whose = r.z;
+    } else {
+      second = min(second, off);
+    }
+  }
+  let grown: f32 = clamp((at_ + 1.0 - 1.4 * whose) / 0.6, 0.0, 1.0);
+  let gap: f32 = 0.5 * (1.0 - grown) + 0.03 * (1.0 - at_) - 0.1 * smoothstep(0.7, 1.0, at_);
+  let soft: f32 = 0.2 + 0.7 * px;
+  return step(1e-3, grown) * smoothstep(-soft, soft, (0.5 * (second - first) - gap) * wide);
+}
+
+// The same whatever the switch. (A sea's sheet breaks into floes along its rim, of 340 m, 80 and 20, the smaller between the greater, and they lie loose off it. By its field's one line it ended
+// in a clean edge on open water, km of it: ticket 242. From where a pixel no longer shows them, that line, which has as much ice on either side.)
+fn floesOf_(t: f32, d: vec3f, q: vec3f, px: f32, sea: f32) -> f32 {
   // (So far from its edge that no floe of it can lie there, nor any gap.)
   if (abs(t) >= 2.0) {
     return step(0.0, t);
@@ -268,10 +304,19 @@ fn floesOf_(t: f32, d: vec3f, q: vec3f, px: f32) -> f32 {
   // (Its edge as soft as the noise changes across a pixel, and as wide as what is lost of it.)
   var e: f32 = 0.03 + 0.3 * (0.5 * l0 + 0.5 * la) + 1.5 * px * (0.5 * (1.0 - l0) / 60000.0 + 0.5 * (1.0 - la) / 9000.0);
   var ice: f32 = 0.5 * t + n;
+  var broken: f32 = sea * (1.0 - smoothstep(20.0, 80.0, px));
   // (Only where they can change it.)
-  if (px < 1280.0 && abs(ice) < 0.19 + e) {
+  if (px < 1280.0 && abs(ice) < 0.19 + max(e, broken * RIM_)) {
     var much: f32 = 0.16;
+    var rim: f32 = ice;
     for (var k: i32 = 0; k < 5 + lattices.zero; k++) {
+      // (Its floes stand in the place of its three finest.)
+      if (k == 2) {
+        rim = ice;
+        if (broken >= 1.0) {
+          break;
+        }
+      }
       let i: i32 = FLOE_LAT_[k];
       let size: f32 = SIZE_ALL_[i];
       let seen: f32 = much * (1.0 - lost(px, size));
@@ -282,6 +327,19 @@ fn floesOf_(t: f32, d: vec3f, q: vec3f, px: f32) -> f32 {
       e += seen * (1.5 * px / size - 0.0952);
       much *= 0.5;
     }
+    if (broken > 0.0) {
+      let p2: vec2f = sheetAt_(q, d);
+      // (Its plain line again along the edges of the sheet's faces, where its cells do not meet.)
+      let at_: f32 = rim / RIM_;
+      var floes: f32 = step(0.0, at_);
+      if (abs(at_) < 1.0) {
+        floes = rimFloes_(p2, 3, at_, 7121, px);
+        if (floes < 1.0) {
+          floes = max(floes, max(rimFloes_(p2, 13, at_ - 0.25, 7123, px), rimFloes_(p2, 51, at_ - 0.5, 7125, px)));
+        }
+      }
+      return mix(smoothstep(-e, e, ice), floes, broken * smoothstep(0.0, 1000.0, sheetEdge_));
+    }
   }
   return smoothstep(-e, e, ice);
 }
@@ -291,7 +349,7 @@ fn floesPast(px: f32) -> f32 {
   let l0: f32 = lost(px, 60000.0);
   let la: f32 = lost(px, 9000.0);
   let e: f32 = 0.03 + 0.3 * (0.5 * l0 + 0.5 * la) + 1.5 * px * (0.5 * (1.0 - l0) / 60000.0 + 0.5 * (1.0 - la) / 9000.0);
-  return min(2.0, 1.38 + 2.0 * e);
+  return min(2.0, 1.38 + 2.0 * max(e, RIM_));
 }
 
 // The ice of its water near the eye (nearWaterPaint.wgsl waterOver), as the far land has it (globe.wgsl groundAt: the same warmth, the same floes at the same
@@ -320,7 +378,7 @@ fn iceBy_(summer: f32, now: f32, deep: f32, over: f32, q: vec3f, px: f32) -> f32
   }
   let country: f32 = 0.6 * lookAt_(20, LOOK20_, q, 97) + 0.4 * lookAt_(21, LOOK21_, q, 98);
   let sooner: f32 = shallow - 3.0 * (country - 0.5);
-  return max(floesOf_((0.5 - (summer - sooner)) / 1.5, nearWay_, q, px), 0.97 * floesOf_((-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / 0.3, nearWay_, q, px));
+  return max(floesOf_((0.5 - (summer - sooner)) / 1.5, nearWay_, q, px, 1.0 - lakes), 0.97 * floesOf_((-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / 0.3, nearWay_, q, px, 1.0 - lakes));
 }
 
 // Water (part 11, A5), behind the same switch. A lake district's lakes (tileShapes.wgsl districtLake: three sizes, 16, 4 and 1 km apart, each some

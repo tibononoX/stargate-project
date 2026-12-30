@@ -19,8 +19,7 @@ use walk::{Lies, MAY, On, Step, Walker, apart, beside, moved, picked, stretches}
 use world::map::ways::{V3, cross, dot, face_way, unit, way_face};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
 use world::map::valleys::width_of;
-use world::tiles::chords::NARROWEST;
-use world::tiles::{CELLS, Cutter, Lists, SIDE, TILE, TileKey, finest, level_size};
+use world::tiles::{CELLS, Cutter, Lists, NARROWEST, SIDE, TILE, TileKey, finest, level_size};
 use world::worlds::Which;
 
 fn told_at(w: V3) -> [f64; 2] {
