@@ -94,7 +94,7 @@ big alone), and a stone of 0.6 m to the big floor would be. Tested by walking at
 
 - **By our things' programs** (slice 2 brings them: part 01), with their rows in `programs.txt`, `draw/src/list.rs` `FRAME`, `draw/src/suns.rs`
   and the sight's `ASKS`; today's programs draw only what no slice has reached. Laid, sunk, painted and lit as today's are (`rockPaint` l.268,
-  `stone_things` l.348, written anew), each kind by its own numbers in place of the world's one colour, grain and beds: painterly, broad patches
+  `stone_things` l.348, written anew), each kind by its own numbers in place of the world's one colour, grain and beds: broad patches
   and few straight marks, as today's.
 - **A kind's numbers** at the end of `World_` (after `shallows_`), 16 rows filled in `numbers::with` (`world/src/numbers/mod.rs` l.100) as
   `tree_rows` (l.80) is: its ball, sizes, room, burial and lie; colour, grain, beds, skins, life's palette, its tone far off; where it lies
