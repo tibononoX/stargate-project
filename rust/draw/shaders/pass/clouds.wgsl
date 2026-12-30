@@ -60,7 +60,8 @@ fn shadeOn_(o: vec3f, to: vec3f, land: f32, pixel: f32, sun: vec3f) -> f32 {
   // far off: under a deck the land has some half of its light, and a shadow's edge is seen.)
   let far_: f32 = 0.6 * (1.0 - letThrough_(c, max(mu, 0.05)));
   let near_: f32 = SHADED_ * anyOf_(c) * (1.0 - exp(-0.35 * thickHere_(c)));
-  return 1.0 - mix(near_, far_, smoothstep(0.3, 1.5, wide)) * smoothstep(-0.05, 0.12, mu) * clouded_.rests.y * smoothstep(0.0, PALES_, rise * world_.R_);
+  // (Of a sun that is hidden, none: what is left of its light comes from all round.)
+  return 1.0 - mix(near_, far_, smoothstep(0.3, 1.5, wide)) * smoothstep(-0.05, 0.12, mu) * min(fr.u_sunShows, 1.0) * clouded_.rests.y * smoothstep(0.0, PALES_, rise * world_.R_);
 }
 
 // How low a sun or a moon stands over them, 0 to 1, by its height's sine. (Not from far off: a world's evening edge is as its light is.)
