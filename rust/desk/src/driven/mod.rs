@@ -6,6 +6,7 @@
 //! browser's storage (`in_a_page.rs`).
 mod answer;
 mod be;
+mod begins;
 pub mod by_gate;
 mod dial;
 #[cfg(not(target_arch = "wasm32"))]
@@ -341,12 +342,20 @@ fn orders_of(text: &str) -> Result<Vec<(String, Order)>, String> {
 }
 
 /// `--reads=<file>`: a file of orders read, no more, for whoever is about to open a copy for them; each line that is not one said, with why. None: not asked;
-/// else whether all of it is understood.
+/// else whether all of it is understood; and, for the game, where it is to begin (`begins.rs`).
 pub fn reads(mut args: impl Iterator<Item = String>) -> Option<bool> {
     let file = args.find_map(|a| a.strip_prefix("--reads=").map(String::from))?;
     let read = std::fs::read_to_string(&file).map_err(|e| format!("{file}: {e}\n")).and_then(|t| orders_of(&t));
     match &read {
-        Ok(all) => println!("understood: {} orders", all.len()),
+        Ok(all) => {
+            println!("understood: {} orders", all.len());
+            if let Some(b) = begins::begins(all) {
+                b.options.iter().for_each(|o| println!("begins {o}"));
+                if b.done {
+                    println!("begins done");
+                }
+            }
+        }
         Err(wrong) => print!("not all of it is understood\n{wrong}"),
     }
     Some(read.is_ok())
