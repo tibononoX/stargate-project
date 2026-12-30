@@ -8,6 +8,7 @@ Where the sun, the moons, the giant, the other suns and planets are at a moment 
 ## Owns
 
 - `rules/src/heavens/mod.rs`
+- `rules/src/heavens/shine.rs`
 - `rules/src/heavens/now.rs`
 - `rules/src/heavens/reflects.rs`
 - `rules/src/heavens/giant_face.rs`
@@ -26,6 +27,7 @@ In: a system's bodies and which of them one is on (`Seat`), once; then the serve
 - The stars stay still; the land turns. `at` finds the land's three ways in the system's frame, then tells every body in them.
 - The gate's world's moons go round as its sky has always had them, each on a plane of its own: between its equator's and its orbit's, a few degrees off. Seen from another world they are there too.
 - A moon's face is to what it goes round. All moons are one list, each with what it goes `Round`.
+- `shine.rs`: what a ball lit from afar sends to a place out from it, summed over 448 places of the face it shows there.
 
 ## What is modular
 

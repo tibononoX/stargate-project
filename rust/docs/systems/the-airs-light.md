@@ -13,6 +13,8 @@ What a world's air does to its star's light: what each part of it scatters and t
 - `rules/src/light/sky_light.rs`
 - `rules/src/light/planet_air.rs`
 - `rules/src/light/rim.rs`
+- `rules/src/light/low_sun.rs`
+- `world/rules/lowSun.wgsl`
 - `rules/src/light/aurora.rs`
 - `rules/tests/skies.rs`
 - `rules/tests/air_from_above.rs`
@@ -32,6 +34,8 @@ In: an environment, and its body's scale height and radius, m. Out: numbers by c
 - `Rim::of` (`rim.rs`, since 2026-12-29; [the plan's part 11](../../../docs/rust-plan/15-the-new-light/11-the-sunrise-from-orbit.md)) is the same for the rim of the air seen from outside it, its sun low: by four wavelengths,
   turned into colours at the end, where all other air is by three taken for red, green and blue; the star's way bent by the air (the Earth's bend, by how much gas there is); what is scattered many times, its columns close
   together round the level; and the air's own numbers at the four, its ozone the Earth's true 300 Dobson units (`REAL`: the other air's has a third more). How far what is seen is turned on its way to an eye at each height, from the ground out to space (`Turns`; of `Sky::air_now`, the air its sky is drawn with, made again as that changes). One table, 64 by 114.
+- **A low sun, from the ground** (`low_sun.rs`, `lowSun.wgsl`, since 2026-12-30; [part 12](../../../docs/rust-plan/15-the-new-light/12-sunrises-from-the-ground.md)): the same four wavelengths and the same table for the sky, the far land's air, the light on the land and the sun's
+  own colour: all of it under 5 degrees, none from 15, so that full day is as it was. `Turns::in_shadow`: what an air bends into its world's shadow, on a moon there.
 - `sky_light_at` is the processor's own coarse table of the sky's light; a card makes a finer one, which `SkyLight` reads the same way.
 - An aurora is its oval by its field and its stars' wind, its brightness by its strength; its light on the land is summed over the sky above.
 

@@ -10,6 +10,7 @@ part 11 has the owner's yes since 2026-12-30.
 - 2026-12-30, on a picture of a white blue star with a violet halo over a sea world, its glint orange, the air its usual blue: "Work with World - Suns to make sure the atmosphere and planet properly adapts/reflects the new star visuals".
 - 2026-12-30, asked whether a ship in space should redden at a sunrise: "Yes, if the light that reaches the ship is scattered by an atmosphere (with compotion, density etc ofc), it only recieve what it should recieve and have proper
   coloration"; then: "That shouldbe the case for ANYTHING in space", "Light should be unified and behaving realisticallyat all scales".
+- 2026-12-30, shown it before and after on worlds 3000, 45, 77 and 6, with the light a planet sends back, asked whether it goes into the first release: "Yes, put them in".
 
 ## What it would bring
 
@@ -43,13 +44,13 @@ Left out: clouds, the haze's part that goes straight on (G4), and how the eye op
 | Step | What | State |
 |---|---|---|
 | G1 | A dusk off the game by twelve wavelengths beside our three, from the ground, for world 3000's air and the Earth's: how far ours is off, overhead and round the sun, by the sun's height. If it is little, stop there and say so | Done, 2026-12-30: much, once the sun is low (below). Worth building |
-| G2 | The sky by the four wavelengths while the sun is low, by the rim's table (`rules/src/light/rim.rs`), which has the bent light and the closer columns already | Built on 2026-12-30, to be shown before and after |
+| G2 | The sky by the four wavelengths while the sun is low, by the rim's table (`rules/src/light/rim.rs`), which has the bent light and the closer columns already | Built on 2026-12-30 |
 | G3 | With it, by the same rule and at the same time: the far land's air, the sky's light on the land, the sun's own colour on it, and the eye's metering, or the hills no longer go with their sky | Built with it |
 | G4 | Haze round a low sun, held so that it stays gentle | Built with it: the rim's own (a fifth of what haze scatters goes nearly straight on) |
-| G5a | A world's air, sea and land take each star's new look, with World - Suns ([the glare in space](../19-the-suns/11-the-glare-in-space.md)): the light a star casts and its halo from one colour | Begun on 2026-12-30 ("Each star's own light", below) |
-| G5b | All that is in space lit by what truly comes to it, through the air it came by: ships, moons in their world's shadow, a second sun's light | Being built since 2026-12-30, on the owner's word ("The light in space", below) |
-| G5c | Planetshine: the light a world's lit side sends back out to space, on ships, moons and other worlds | Being built since 2026-12-30, on the owner's word ("Planetshine", below) |
-| G5 | Sunsets and sunrises before and after on several worlds: clear, hazy, dusty, thin; the cost, timed alone; the owner's yes on the look | To do |
+| G5a | A world's air, sea and land take each star's new look, with World - Suns ([the glare in space](../19-the-suns/11-the-glare-in-space.md)): the light a star casts and its halo from one colour | Looked into on 2026-12-30: the air, land and sea take a star's colour by its warmth, right as they are ("Each star's own light", below) |
+| G5b | All that is in space lit by what truly comes to it, through the air it came by: ships, moons in their world's shadow, a second sun's light | Being built since 2026-12-30, on the owner's word ("The light in space", below); done that day |
+| G5c | Planetshine: the light a world's lit side sends back out to space, on ships, moons and other worlds | Being built since 2026-12-30, on the owner's word ("Planetshine", below); done that day |
+| G5 | Sunsets and sunrises before and after on several worlds: clear, hazy, dusty, thin; the cost, timed alone; the owner's yes on the look | The yes given on 2026-12-30. Its cost is not timed: the owner has the timings turned off |
 
 ## How it is built (G2 to G4, 2026-12-30)
 
