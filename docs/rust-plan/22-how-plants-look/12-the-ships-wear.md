@@ -49,6 +49,37 @@ within all of it now has nearly the light it has outside (`glassMarks_`).
 And of the jumper's outline: "make sure it correctly follows the outlines of the windshields, on the jumper some parts are ignored". Its rim was a box with round corners, up to a hand off at the steps of its
 foot and head; it is now the opening's own lines (`jumperIn_`), each corner of the glass within 12 mm of them by the test (`forms/tests/glass.rs`).
 
+### Its scratches, made anew (2026-12-30)
+
+The owner, with a picture from the jumper's seat before the sun in space: "Those scratches needs much improvements, look for free resources online as reference". They were short dashes, one in the middle
+of each cell of a grid, most with a twin beside it.
+
+Looked at (nothing taken from them, none kept: they are stock pictures): worn plane windows and car windscreens against the sun, by "scratched airplane window sun" and "windshield wiper scratches" in a
+picture search; the best, a Cessna 182's window (dreamstime 148139880). What they have in common: hundreds of hairlines, long, a little bent, every way across each other; of each only the stretch square to
+the light shines, a web round the sun, thick close to it; broken, pressed harder here than there; whole patches rubbed, others nearly clean; pits between; against a bright sky the deep ones are thin dark lines.
+
+`draw/shaders/ship_scratches.wgsl`: a pixel works out which way a scratch must run to shine there, and looks for the lines of that way alone, of 13 ways of hairlines and 11 of longer ones; so there are
+thousands for the price of four. Three ways of deep ones, few, are looked for everywhere. The glass they are laid on is pulled about by a noise, so that they bend together. Tried first on paper, with no
+game: the first were too neat, as stars' trails, and too many pits looked like stars.
+
+### Kept out of their rooms (2026-12-30)
+
+The owner, with a picture of the jumper's dashboard, moss in its slots: "the new weathering layers can bleed INSIDE the model sometimes". The wear goes by a surface's material, and what is dark and sunk
+in the jumper's rooms (the dashboard's slots, the bulkhead's grooves, the hollows of the aft bays) was of the hull's seams' (`mat::GAP`); so was the dark sheet behind the rear, whose foot is seen from the cabin over the shut ramp's hinge. Both are now of one of their own, `mat::SLOT`, as dark as the grooves, which mirrors no sky: a surface seen from its back mirrored all of it, a pale line across the cabin's floor.
+What bears the weather is told once, `mat::WEATHERED`, and a test holds both ships' rooms to none of it, at every level of detail (`forms/tests/worn.rs`).
+
+### Seen close (2026-12-30)
+
+The owner, with a picture of the windshield's film and moss a metre from the eye: "if you can improve the weathering/dirt/moss etc resolution when up close it'd be great, lacks a bit of details/depth". It was
+noise alone, its finest blots some six pixels wide there. What there is to be seen from close by (`closeUp_`, `draw/shaders/wear.wgsl`), on the ships, the gate and its DHD alike: round things side by side, lumps 11 mm
+wide with others 3 mm wide on them, each with a slope of its own that takes the light, a little darker between them (black there, a hull was a field of pebbles), what is low seen past what is high as one goes by. Moss is cushions of shoots, its edge breaking up into single
+ones; dust lumps of grains; snow and rime crystals. Gone by itself from farther than it can be told (5 mm a pixel). On the glass a finer grain too, and flecks of dirt by themselves.
+
+### Beside the suns' glares
+
+World - Suns gives each kind of star its own halo out in space, held by what covers the glass (`draw/shaders/clearing.wgsl`, reading how much the glass's paint covers). So the scratches light no glow of their own round the
+sun: their lines alone.
+
 ## How fast, in real time
 
 From none to all, and from all to none where nothing hastens it: the constants of `world/src/moment/ship_worn.rs`, to be changed there. Twelve hours at the most (the owner, 2026-12-29; one hour at first).
@@ -94,3 +125,6 @@ Each ship begins with a few of its own. No scorch from heat: a jumper does not g
 | SW1 | The marks on both ships, by their place; each ship its own, kept; laid and gone in time; a pick in the Model Viewer, an order for a driven copy (`worn 20`: twenty minutes on) | looked at in sand, ice, a wood and a jungle; one flown from sand to ice seen beside that world's own; timed | Done 2026-12-29 |
 | SW1b | A better look with no patterns, up to 12 hours, a little on the glass (the owner, 2026-12-29) | both ships looked at in the Model Viewer by each kind of place, and from the seats | Done and timed 2026-12-29 |
 | SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Done and timed 2026-12-29, the glass made anew with it |
+| SW3 | The windshields' scratches made anew, after photographs (the owner, 2026-12-30) | looked at from both ships' seats before the sun, by day and in space; timed | Done 2026-12-30, but its cost, to be timed |
+| SW4 | None of it in the ships' rooms (the owner, 2026-12-30) | a test on both ships; looked at from their seats and their aft rooms | Done 2026-12-30 |
+| SW5 | More to see from close by: tufts, grains, flecks (the owner, 2026-12-30) | looked at from the seat and from a metre or two, ships, gate, DHD; timed | Done 2026-12-30, but its cost, to be timed |
