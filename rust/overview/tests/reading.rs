@@ -88,14 +88,13 @@ fn a_timing_waits_for_the_open_copies_and_the_others_go_on() {
         f.write(&format!("{id}.ticket"), &t.to_string());
     };
     let ids = || turns::Reading::default().read(&f.0, now).next.into_iter().map(|t| t.id).collect::<Vec<_>>();
-    write("load", json!({"timing": true, "copies": ["editor"], "asked": now - 9}));
+    write("load", json!({"timing": true, "copies": ["editor"], "loose": true, "asked": now - 9}));
     write("open", json!({"kind": "open", "asked": now - 5}));
     write("tests", json!({"kind": "tests"}));
     assert_eq!(ids(), ["tests", "load", "open"]);
     // (One that holds a turn is waited for as any job is.)
-    write("editor", json!({"kind": "open", "asked": now - 20, "started": now - 20}));
+    write("load", json!({"timing": true, "copies": ["editor"], "asked": now - 9}));
     assert_eq!(ids(), ["load", "tests", "open"]);
-    write("load", json!({"timing": true, "asked": now - 9}));
     // The owner's own game goes before them all.
     write("play", json!({"timing": true, "play": true, "first": true, "asked": now}));
     assert_eq!(ids(), ["play", "load", "tests", "open"]);
@@ -111,6 +110,7 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     assert!(script.contains(&format!("const FIRST = ['{MERGES}'")));
     assert!(script.contains(&format!("const OWNER = '{}';", turns::OWNER)));
     assert!(script.contains(&format!("path.join(dir, '{}')", turns::PAUSED)));
+    assert!(include_str!("../../../scripts/turnTimed.mjs").contains(&format!("path.join(dir, '{}')", turns::UNTIMED)));
     assert!(script.contains(&format!("path.join(dir, '{}')", turns::MODE)));
     assert!(script.contains(&format!("export const WITH_ROOM = {};", turns::WITH_ROOM)));
     let load = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turnLoad.mjs")).expect("scripts/turnLoad.mjs");

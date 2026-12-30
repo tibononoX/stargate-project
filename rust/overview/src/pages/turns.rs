@@ -21,6 +21,9 @@ const STARTS: &str = "Those in line start again, in their order.";
 const SHOWS: &str = "The game's hidden runs open a window too, behind your others like the open copies, titled by whose it is and what for. Their results stay the same. A timing's window stands still while frames are timed. Tests that draw nothing have nothing to show.";
 /// What "Sound" does.
 const HEARS: &str = "The game or the editor a session has open plays its sound while you have its window in front: click it to hear it, click elsewhere and it is silent. One at a time, by itself. Hidden runs have no sound.";
+/// What the timings' switch does, and the button beside it while they are off.
+const TIMES: &str = "Off, no timing starts: those asked for gather in line and hold nobody back. One that runs goes on to its end. On again, they go first, as ever. In Slower none starts either way.";
+const RUNS: &str = "The timings that wait now run one after another, once what runs is done. Until then only jobs short enough to be over by that time start. After the last, the others go on, and new timings gather again.";
 /// How high a turn's place is here, units: two lines for what runs in it.
 pub(super) const CARD: f32 = 7.4;
 const NAMES: [&str; 3] = ["First turn", "Second turn", "Third turn"];
@@ -43,10 +46,13 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     shown.at = sheet(ui, r, "turns", down, |ui, r| page(ui, r, v, shown));
 }
 fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
-    at_right(ui, Rect::from_min_size(pos2(r.right() - 38.0 * UNIT, r.top()), vec2(38.0, 1.8) * UNIT), |ui| {
+    at_right(ui, Rect::from_min_size(pos2(r.right() - 54.0 * UNIT, r.top()), vec2(54.0, 1.8) * UNIT), |ui| {
         ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
         if switch(ui, Switch::Runs, !v.paused, if v.paused { "Start" } else { "Pause" }, if v.paused { STARTS } else { PAUSES }) {
             shown.asked.push(Asked::Pause(!v.paused));
+        }
+        if switch(ui, Switch::Timings, v.timings, if v.timings { "Timings: on" } else { "Timings: off" }, TIMES) {
+            shown.asked.push(Asked::Timings(!v.timings));
         }
         if switch(ui, Switch::Heard, v.heard, if v.heard { "Sound: on" } else { "Sound: off" }, HEARS) {
             shown.asked.push(Asked::Heard(!v.heard));
@@ -56,6 +62,14 @@ fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         }
         ui.add_space(1.2 * UNIT);
         modes(ui, v, shown);
+        // (The last of the row: it comes and goes, and moves none of the others.)
+        if !v.timings && v.gathered > 0 {
+            ui.add_space(1.2 * UNIT);
+            let words = if v.gathered == 1 { "Run the timing".into() } else { format!("Run the {} timings", v.gathered) };
+            if look::button(ui, &words, false, false).on_hover_ui(|ui| tip(ui, RUNS)).clicked() {
+                shown.asked.push(Asked::RunTimings);
+            }
+        }
     });
     let rest = lower(heading(ui, r, if v.paused { "Turns at the computer: paused" } else { "Turns at the computer" }), 0.7);
     let (top, rest) = under(rest, CARD);

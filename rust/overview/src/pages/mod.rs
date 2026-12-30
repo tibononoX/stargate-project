@@ -107,6 +107,10 @@ pub enum Asked {
     Seen(bool),
     /// The sessions' open copies heard while one's window has the focus, or not.
     Heard(bool),
+    /// The timings on, or off: gathered in line.
+    Timings(bool),
+    /// Those gathered by now let go, one after another.
+    RunTimings,
     /// The laptop given jobs, or not.
     Laptop(bool),
     /// What came in with that commit is hidden from the friends' page, or shown there again.
