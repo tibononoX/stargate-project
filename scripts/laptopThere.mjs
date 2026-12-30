@@ -217,7 +217,8 @@ function run(base, name, id, words) {
   os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
   // (Beside another, or held to half of the processor, it asks for half of its threads: each compiler and each test at work takes memory too.)
   const half = slower(base) || tickets(base).some((t) => t.id !== id) ? String(Math.ceil(os.cpus().length / 2)) : undefined;
-  const env = { ...process.env, CARGO_TARGET_DIR: path.join(home, 'target'), STARGATE_TURN: ticket.who, ...(half && { CARGO_BUILD_JOBS: half, RUST_TEST_THREADS: half }) };
+  // (The driver asks who else has a copy open: nobody there.)
+  const env = { ...process.env, CARGO_TARGET_DIR: path.join(home, 'target'), STARGATE_TURNS: path.join(home, 'turns'), STARGATE_TURN: ticket.who, ...(half && { CARGO_BUILD_JOBS: half, RUST_TEST_THREADS: half }) };
   // (Both of cargo's voices to one file, as scripts/rustTests.mjs has them, so that each result stays under its program's name.)
   const log = path.join(home, 'said.txt');
   const fd = openSync(log, 'w');

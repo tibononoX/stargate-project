@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::guess::{over, usual};
 use super::laptop::{Asking, Laptop, Link};
 use super::steps::{Step, steps};
-use super::{lines, mark, text, texts, whole, yes};
+use super::{guess::{late, short}, lines, mark, text, texts, whole, yes};
 
 /// scripts/turn.mjs's own numbers: heavy jobs at once, how long a timing waits for others to join it.
 pub const AT_ONCE: usize = 2;
@@ -413,18 +413,20 @@ fn with_time(mut all: Vec<Ticket>, tickets: &[Ticket], now: i64, mode: Mode, out
     if tickets.iter().any(|t| t.play || (t.started.is_some() && t.timing)) {
         return all;
     }
+    // (One that runs past its time goes on for as much more as such ones did, for short tests and builds alone: the owner, 2026-12-30.)
+    let late = tickets.iter().filter_map(|t| late(t, now)).fold(last, i64::max);
     let running = tickets.iter().filter(|t| t.started.is_some()).count();
     let most = if mode.third() == FREE { WITH_ROOM } else { AT_ONCE };
     // (One that runs past its time, or told none, keeps its turn to the end.)
-    let mut turns: Vec<i64> = ends.into_iter().map(|e| if e > now { e } else { last }).collect();
-    turns.resize(running.max(turns.len()), last);
+    let mut turns: Vec<i64> = ends.into_iter().map(|e| if e > now { e } else { late }).collect();
+    turns.resize(running.max(turns.len()), late);
     turns.resize(turns.len().max(most), now);
     let mut before: Vec<Ticket> = Vec::new();
     let mut k = at;
     while k < all.len() {
         let t = &all[k];
         let may = !t.timing && !out.contains(&t.id) && !tickets.iter().any(|o| o.started.is_none() && uses(t, o));
-        let free = (0..turns.len()).min_by_key(|k| turns[*k]).filter(|k| may && t.lasts.is_some_and(|long| long > 0 && turns[*k] + long <= last));
+        let free = (0..turns.len()).min_by_key(|k| turns[*k]).filter(|k| may && t.lasts.is_some_and(|long| long > 0 && turns[*k] + long <= if short(t) { late } else { last }));
         if let Some(turn) = free {
             turns[turn] += t.lasts.unwrap_or(0);
             before.push(all.remove(k));

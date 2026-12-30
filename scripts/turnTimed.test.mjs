@@ -25,8 +25,7 @@ test('a timing that is next shuts the turns only to what would not be over befor
   // (The long one no longer fits: the short one behind it goes. Then neither does.)
   expect(go(8 * MIN)).toEqual(['short']);
   expect(go(14 * MIN)).toEqual([]);
-  // Past its time it is about to end; one that told no time says nothing; and a job let in does not make room for more.
-  expect(go(20 * MIN)).toEqual([]);
+  // One that told no time says nothing; and a job let in does not make room for more.
   expect(go(2 * MIN, [{ ...merge, lasts: undefined }, ...all.slice(1)])).toEqual([]);
   const beside = all.map((o) => (o.id === 'long' ? { ...o, started: 7 * MIN } : o));
   expect(go(14 * MIN, beside, { most: 3 })).toEqual([]);
@@ -34,6 +33,22 @@ test('a timing that is next shuts the turns only to what would not be over befor
   expect(go(2 * MIN, [{ ...timing, started: 1 }, ...all.slice(2)])).toEqual([]);
   expect(go(2 * MIN, all.slice(1))).toEqual(['timing']);
   expect(fits({ lasts: 5 }, [{ started: 0, lasts: 100, play: true }], 1)).toBe(false);
+});
+
+test('one that runs past its time lets short tests and builds in before a timing, and those let in let in nobody', () => {
+  const MIN = 60_000;
+  const t = (id, asked, more = {}) => ({ id, who: id, asked, ...more });
+  // (The owner's own picture of 2026-12-30: two that open the game, told 2 min 20 s and 3 min, five minutes in.)
+  const [one, two] = [t('one', 1, { kind: 'pictures', started: 1, lasts: 2.3 * MIN }), t('two', 2, { kind: 'open', started: 1, lasts: 3 * MIN })];
+  const waits = [t('timing', 3, { timing: true, lasts: MIN }), t('tests', 4, { kind: 'tests', lasts: 0.8 * MIN }), t('build', 5, { kind: 'build', lasts: 3 * MIN }), t('look', 6, { kind: 'open', lasts: MIN }), t('long', 7, { kind: 'tests', lasts: 4 * MIN })];
+  const go = (now, of) => of.filter((o) => mayStart(of, o.id, now, { most: 3 })).map((o) => o.id);
+  expect(go(5 * MIN, [one, two, ...waits])).toEqual(['tests']);
+  // (Ten minutes in, the longer build too; never the game, nor what is long.)
+  expect(['tests', 'build', 'look', 'long'].filter((id) => fits(waits.find((o) => o.id === id), [one, two], 10 * MIN))).toEqual(['tests', 'build']);
+  // Just past its time it may well be over at once; the ones let in, late in their turn, hold the timing back no more.
+  expect(fits(waits[1], [one], 1.6 * MIN)).toBe(false);
+  expect(fits(waits[1], [{ ...waits[2], started: 1 }], 9 * MIN)).toBe(false);
+  expect(go(12 * MIN, [{ ...waits[2], started: 5 * MIN }, waits[0], waits[1]])).toEqual([]);
 });
 
 test('how long a job lasts is what it told, put right by how the last ones turned out', () => {

@@ -12,7 +12,7 @@ import { folder as turns } from './turn.mjs';
 /** Its list, in the checkout: sent with it, though git knows nothing of it. */
 export const LIST = 'rust/out/driven-there.txt';
 /** Whether the copy fell or never opened, by its driver's end and words: its card's memory may be what it lacked, so it is done again here. */
-export const fell = (code, said) => code > 1 || /^(?:it ended with|it is shut, or it fell|no program is driven)|it did not close: ended|not enough memory|out of memory/im.test(said);
+export const fell = (code, said) => code > 1 || !/^(?:done \d+ of|\d+ of \d+ done|nothing opened)/m.test(said) || /^(?:it ended with|it is shut, or it fell|no program is driven)|it did not close: ended|not enough memory|out of memory/im.test(said);
 /** What of the files that came back is the copy's own, by their names in its folder. */
 export const pictured = (files) => files.flatMap(([p, d]) => (p.startsWith(`${DRIVEN}/`) ? [[p.slice(DRIVEN.length + 1), d]] : []));
 

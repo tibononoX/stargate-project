@@ -7,7 +7,7 @@
 //! Tried on the 1423 of 2026-12-25 to 27 whose steps are kept, fitted on the first half, told on the other: 73 in 100 within twice as it is; with the steps its
 //! scripts are to go through, 73 too; with the very crates and tests it then went through, which nobody knows before, 77. Not worth guessing by.
 //! One that runs the Rust game's tests by their script says it by those very tests since 2026-12-29 (scripts/turnTests.mjs): 93 in 100 within twice, by its words 69.
-use super::turns::{Done, OPENS, Ticket, plain};
+use super::turns::{Done, OPENS, Ticket, plain, plays};
 
 /// The time told in some words, ms, the last one told: "half a minute", "some two minutes", "a minute and a half", "two or three minutes".
 pub fn said(words: &str) -> Option<i64> {
@@ -114,7 +114,7 @@ pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
 
 /// How much longer than they had run already those went on for that were past their guess: of 739 turns the 380 past theirs ended at 1.48 times it, the
 /// middle one of them, the 189 past that at 1.43 times that, the 94 past that one at 1.41 times it again.
-pub(super) const MORE: f64 = 1.45;
+pub const MORE: f64 = 1.45;
 /// How long one is reckoned to take in all once it has run for `ran`: its guess, and past that the next, by as much more as it goes on for.
 pub fn whole(guess: i64, ran: i64) -> i64 {
     let mut all = guess.max(1000);
@@ -122,6 +122,17 @@ pub fn whole(guess: i64, ran: i64) -> i64 {
         all = (all as f64 * MORE).round() as i64;
     }
     all
+}
+
+/// Tests or a build of this long at most go before a timing while another runs past its time (`fits` of scripts/turnTimed.mjs).
+pub const SHORT_MS: i64 = 3 * 60_000;
+pub(super) fn short(t: &Ticket) -> bool {
+    t.lasts.is_some_and(|long| long <= SHORT_MS) && !plays(t)
+}
+/// Until when one past the time it told holds its turn to those, by what it ran already: none makes such room that was itself let in so.
+pub(super) fn late(t: &Ticket, now: i64) -> Option<i64> {
+    let (from, long) = t.started.filter(|_| !t.timing && !short(t)).zip(t.lasts)?;
+    (from + long <= now).then(|| now + ((now - from) as f64 * (MORE - 1.0)) as i64)
 }
 
 /// When one that runs should be over: at its guess; one near it or past it goes on for as much more as those before it did.

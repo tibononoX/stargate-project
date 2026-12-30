@@ -18,9 +18,10 @@ fn short_jobs_go_before_a_timing_that_waits_for_a_long_one() {
     assert_eq!(ids(&all, 6 * MIN, Mode::Slow), ["long", "timing", "short", "silent"], "no time for both");
     assert_eq!(ids(&all, 6 * MIN, Mode::Normal), ["long", "short", "timing", "silent"], "with two turns free");
     assert_eq!(ids(&all, 8 * MIN, Mode::Slow), ["short", "timing", "long", "silent"]);
-    for now in [14, 20] {
-        assert_eq!(ids(&all, now * MIN, Mode::Normal), ["timing", "long", "short", "silent"], "near its end, or past it");
-    }
+    assert_eq!(ids(&all, 14 * MIN, Mode::Normal), ["timing", "long", "short", "silent"], "near its end");
+    assert_eq!(ids(&all, 20 * MIN, Mode::Normal), ["short", "timing", "long", "silent"], "past it, short ones alone (the owner, 2026-12-30)");
+    let game = all.clone().map(|t| if t.id == "short" { Ticket { kind: "open".into(), ..t } } else { t });
+    assert_eq!(ids(&game, 20 * MIN, Mode::Normal), ["timing", "long", "short", "silent"], "never the game");
     let unsaid = [Ticket { lasts: None, ..merge.clone() }, timing.clone(), ticket("short", 4, 3)];
     assert_eq!(ids(&unsaid, 2 * MIN, Mode::Normal), ["timing", "short"]);
     let timed = [Ticket { started: Some(1), ..timing.clone() }, Ticket { id: "next".into(), ..timing.clone() }, ticket("short", 4, 3)];

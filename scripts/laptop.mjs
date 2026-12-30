@@ -53,7 +53,11 @@ const full = (tests) => whole(tests).some((w) => w === 'desk' || /^desk:(?:.*,)?
 /** Whether a job takes so much there that nothing goes beside it (the owner, 2026-12-29: "Even if it means taking both slots like a timing would"): `memory` of desk takes six of its sixteen GB at its height; `opening`
  *  holds two worlds on its card of four GB, which ran out twice that day, both times beside another that draws; a program that searches takes all the threads. `tests` as for `goes`. */
 export const big = (tests) => whole(tests).some((w) => w === 'desk' || /^desk:(?:.*,)?(?:memory|opening)(?:,|$)/.test(w))
-  || drives(tests.rest ?? '').length > 0 || calls(tests.rest ?? '').some((c) => c[0] === 'run' || (c.includes('desk') && (!c.some((w) => /^--(test|lib|bin)$/.test(w)) || c.some((w) => /^(memory|opening)$|\$/.test(w)))));
+  || calls(tests.rest ?? '').some((c) => c[0] === 'run' || (c.includes('desk') && (!c.some((w) => /^--(test|lib|bin)$/.test(w)) || c.some((w) => /^(memory|opening)$|\$/.test(w)))));
+/** Whether it opens worlds on its card of four GB: one at a time there, beside one that does not. (2026-12-30: the editor's grounds beside the desk's rings, twenty minutes of tests lost as the card was full.) The small
+ *  tests in a crate's own files take next to nothing of it. */
+export const draws = (tests) => whole(tests).some((w) => { const [crate, units] = w.split(':'); return DRAWN.includes(crate) && units !== 'lib'; })
+  || drives(tests.rest ?? '').length > 0 || calls(tests.rest ?? '').some((c) => DRAWN.some((d) => c.includes(d)) && !(c[0] === 'test' && c.includes('--lib')));
 const SSH = process.platform === 'win32' ? 'C:/Windows/System32/OpenSSH/ssh.exe' : 'ssh';
 
 export function laptop(dir) {
@@ -111,11 +115,11 @@ export const beside = (dir, id) => readdirSync(dir).filter((f) => f.endsWith('.t
   }
 });
 
-/** Whether the turn `me` may start there now, among `all`: two at a time, none beside a big one; those the owner put first before the others, then by when they
+/** Whether the turn `me` may start there now, among `all`: two at a time, none beside a big one, one alone that draws; those the owner put first before the others, then by when they
  *  were asked for. One that must wait for what is there holds back nobody. */
 export function free(all, me) {
   const there = all.filter((t) => t.started && t.away);
-  const may = (t) => t?.far && !t.started && !t.mends && there.length < PLACES && !there.some((o) => o.big || t.big);
+  const may = (t) => t?.far && !t.started && !t.mends && there.length < PLACES && !there.some((o) => o.big || t.big || (o.draws && t.draws));
   const mine = all.find((t) => t.id === me.id);
   if (!may(mine)) return false;
   const put = (t) => t.put ?? 1e9;

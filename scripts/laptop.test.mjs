@@ -4,7 +4,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { SHUT, advice, answers, asks, away, beside, big, cut, doubtful, free, gaveBack, goes, hidden, knows, laptop, loses, may, named, pack, wasLost } from './laptop.mjs';
+import { SHUT, advice, answers, asks, away, beside, big, cut, doubtful, draws, free, gaveBack, goes, hidden, knows, laptop, loses, may, named, pack, wasLost } from './laptop.mjs';
 import { ours, putBack } from './laptopCargo.mjs';
 import { LIST, fell, pictured } from './laptopDrive.mjs';
 import { DRIVEN, begins, called, cleared, held, nobodys, opens, over, program, says, take, tells, wrote } from './laptopThere.mjs';
@@ -126,6 +126,19 @@ test('a script goes there where all that is heavy in it is tests or a search wit
     'cargo test -p world; cargo clippy -p world', 'STARGATE_KEEP=1 cargo test -p world', 'python x.py; cargo test -p world', 'bash other.sh; cargo test -p world', 'cargo test -p world; "$W/show"', 'node other.mjs; cargo test -p world', 'echo "$(cargo build)"; cargo test -p world'];
   expect(no.filter((l) => of(l)[0])).toEqual([]);
   expect([['test', '-p', 'world'], ['run', '-p', 'world'], ['test', '-p', 'world', '--', 'out=F:/x'], ['test'], ['test', '-p', 'world', '../x']].map((w) => typeof may(w))).toEqual(['undefined', 'string', 'string', 'string', 'string']);
+});
+
+test('of two that draw, one at a time is there: its card holds no more', () => {
+  const of = (w) => draws(wanted(`node scripts/rustTests.mjs ${w}`));
+  expect(['desk:rings', 'desk:lib,hud', 'ascended', 'world sim desk:globe'].map(of)).toEqual([true, true, true, true]);
+  expect(['desk:lib', 'world:suns,places', 'draw:lib ui:lib sim'].map(of)).toEqual([false, false, false]);
+  expect(['cargo test -p desk --test light', 'cargo test -p desk --lib told', 'cargo run -p world --example gates'].map((c) => draws(wanted(c)))).toEqual([true, false, false]);
+  const t = (id, more) => ({ id, root: id, far: true, asked: Number(id), lasts: 1, ...more });
+  const there = t('0', { away: true, started: 1, draws: true });
+  // (It holds back nobody who does not.)
+  const line = [there, t('1', { draws: true }), t('2')];
+  expect(['1', '2'].filter((id) => free(line, { id }))).toEqual(['2']);
+  expect(free([{ ...there, draws: undefined }, ...line.slice(1)], { id: '1' })).toBe(true);
 });
 
 test('one that takes both places for long lets the short ones go first, but for one the owner put first', () => {
@@ -282,10 +295,10 @@ test('each call of the desktop says that it is there', () => within((base) => {
   expect(readFileSync(path.join(base, 'turns', 'desktop-called.json'), 'utf8')).toBe('{"at":5}');
 }));
 
-test('a list done in the game built from the checkout may go there, and nothing goes beside it', () => within((dir) => {
+test('a list done in the game built from the checkout may go there, beside one that does not draw', () => within((dir) => {
   const of = (text) => goes(wanted(text), {});
   const one = 'node tools/drive.mjs F:/x/out --build --world=3000 --who="World - Better land" --do=F:/x/a.txt --most=600';
-  expect([of(one), of(`cd F:/r/rust || exit 1\nexport CARGO_TARGET_DIR=F:/x\n${one} 2>&1 | cut -c1-200`), big(wanted(one))]).toEqual([true, true, true]);
+  expect([of(one), of(`cd F:/r/rust || exit 1\nexport CARGO_TARGET_DIR=F:/x\n${one} 2>&1 | cut -c1-200`), draws(wanted(one)), big(wanted(one))]).toEqual([true, true, true, false]);
   // (A program of this computer's own, one kept or compared here, the editor, no list, a run or devices of here; the game by its name beside it.)
   const not = ['--open=F:/x/desk.exe --do=a.txt', '--build --keep=before', '--build --do=a.txt --before=before', '--build=ascended --do=a.txt', '--build', '--build --do=a.txt --pads', '--build --do=a.txt --from-run=17:3'];
   expect(not.map((w) => of(`node tools/drive.mjs F:/x/out ${w}`))).toEqual(not.map(() => false));
@@ -321,7 +334,7 @@ test('a second job of one checkout there has a folder of its own', () => within(
 }), 60_000);
 
 test('a copy that fell there is told from one whose orders went wrong, and its pictures are its own', () => {
-  expect([fell(0, 'done: 9 orders'), fell(1, 'not all done: 1 of 9'), fell(1, 'it ended with 101\n'), fell(2, ''), fell(1, 'done\nit did not close: ended')]).toEqual([false, false, true, true, true]);
+  expect([fell(0, 'was open, process 7\ndone 9 of 9'), fell(1, '8 of 9 done; the 2nd not: click "Page"'), fell(1, 'fatal: not a git repository'), fell(1, 'it ended with 101\n'), fell(2, ''), fell(1, 'done 9 of 9\nit did not close: ended')]).toEqual([false, false, true, true, true, true]);
   expect(pictured([['rust/out/driven/a.png', 1], ['rust/out/driven/round/b.png', 2], ['rust/out/other.png', 3], ['rust/x.rs', 4]])).toEqual([['a.png', 1], ['round/b.png', 2]]);
 });
 

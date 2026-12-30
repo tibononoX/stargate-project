@@ -729,7 +729,12 @@ impl ApplicationHandler for App {
             r.paced = if now - next < each { next } else { now };
         }
         events.set_control_flow(ControlFlow::Poll);
-        r.window.request_redraw();
+        if !self.o.told.unseen {
+            return r.window.request_redraw();
+        }
+        // (Where there is no screen Windows asks no window for its picture: it never drew, nor took an order, 2026-12-30.)
+        let id = r.window.id();
+        self.window_event(events, id, WindowEvent::RedrawRequested);
     }
 }
 
