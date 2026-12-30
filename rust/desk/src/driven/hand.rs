@@ -6,9 +6,11 @@ use std::task::Poll;
 use ui::told::{Found, figure, into_view};
 use winit::keyboard::KeyCode;
 
+use super::flies::{Flies, Fly};
 use super::goals::{Goal, Going};
 use super::look::Look;
-use super::orders::{Button, For, HELP, Order, Place, SETTLES, Than, To, typed};
+use super::help::HELP;
+use super::orders::{Button, For, Order, Place, SETTLES, Than, To, typed};
 use super::{Drives, Input, Sat};
 
 /// A key or a button is down so long at the least (s, and frames): a beat reads what is held, so one pressed and let go of between two is not heard.
@@ -97,6 +99,8 @@ enum Act {
     Tell(bool),
     /// Gone about by a goal (`goals.rs`).
     Goal,
+    /// A ship flown (`flies.rs`).
+    Fly,
     /// The program's own to do; the same, one a look is made of.
     Own,
     Does(Order),
@@ -109,6 +113,7 @@ pub struct Hand {
     now: Now,
     said: Vec<String>,
     going: Option<Going>,
+    flies: Option<Flies>,
     /// All waited to be in round the eye: whether it is not, out of time.
     pub lacks: Option<bool>,
     /// What a look's next picture is told with.
@@ -186,6 +191,8 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         // (The view first, for those that look at what they use.)
         Order::Goal(Goal::Engine(_) | Goal::Leave) => vec![Act::Goal],
         Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
+        Order::Fly(Fly::To(..)) => vec![Act::Catch(true), Act::Own, Act::Fly],
+        Order::Fly(_) => vec![Act::Catch(true), Act::Fly],
         Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Respawn | Order::Keep(_) | Order::Back(_) | Order::Go(..) | Order::Near(..) | Order::Spot(_) | Order::Be(_) | Order::Hour(_) | Order::Worn(_) | Order::Flare(..) | Order::Weather(_) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) | Order::Wormhole(_) | Order::Wormholes(..) => vec![Act::Own],
         Order::Eye(_) | Order::Level | Order::Looked | Order::SheetOf(..) | Order::Stay(_) | Order::Stops | Order::Help | Order::Close => Vec::new(),
     }
@@ -243,8 +250,9 @@ impl Hand {
     }
     pub fn new(order: Order, held: &Held) -> Hand {
         let going = if let Order::Goal(g) = &order { Some(Going::new(g.clone())) } else { None };
+        let flies = if let Order::Fly(g) = &order { Some(Flies::new(g.clone())) } else { None };
         let said = if order == Order::Help { vec![HELP.into()] } else { Vec::new() };
-        Hand { left: plan(&order, held).into(), order, now: Now::default(), said, going, lacks: None, notes: Vec::new(), short: false }
+        Hand { left: plan(&order, held).into(), order, now: Now::default(), said, going, flies, lacks: None, notes: Vec::new(), short: false }
     }
     pub fn order(&self) -> &Order {
         &self.order
@@ -320,6 +328,12 @@ impl Hand {
                 Some(Poll::Pending) => return Poll::Pending,
                 Some(Poll::Ready(Err(e))) => return Poll::Ready(Err(e)),
                 Some(Poll::Ready(Ok(said))) => self.said.extend((!said.is_empty()).then_some(said)),
+                None => {}
+            },
+            Act::Fly => match self.flies.as_mut().map(|g| g.beat(p, held, now)) {
+                Some(Poll::Pending) => return Poll::Pending,
+                Some(Poll::Ready(Err(e))) => return Poll::Ready(Err(e)),
+                Some(Poll::Ready(Ok(said))) => self.said.push(said),
                 None => {}
             },
             Act::Own => match p.does(&self.order, self.now.frames == 0) {
@@ -539,9 +553,7 @@ impl Hand {
     }
     /// A ship turned by its stick till its nose is where it was asked, and still: pushed by how far it is yet, less the faster it turns.
     fn steers(&mut self, by: [f64; 2], (way, at, most): ([f64; 2], [f64; 2], f64), p: &mut impl Drives, held: &mut Held, (now, gone): (f64, f64)) -> Poll<Result<(), String>> {
-        // (Degrees off at which it is pushed all the way; s ahead it is reckoned to turn on; near enough, degrees and degrees a second; s it may come no nearer.)
-        const FULL: f64 = 12.0;
-        const AHEAD: f64 = 0.35;
+        // (Near enough, degrees and degrees a second; s it may come no nearer.)
         const NEAR: [f64; 2] = [0.4, 0.6];
         const NO_NEARER: f64 = 4.0;
         let round = |d: f64| (d + 180.0).rem_euclid(360.0) - 180.0;
@@ -560,8 +572,8 @@ impl Hand {
         }
         let there = (0..2).all(|k| off[k].abs() < NEAR[0] && turns[k].abs() < NEAR[1]);
         let stuck = n.quiet.is_some_and(|(_, from)| gone > from + NO_NEARER);
-        let to = |k: usize| if there || stuck { 0.0 } else { ((off[k] - turns[k] * AHEAD) / FULL).clamp(-1.0, 1.0) };
-        held.hears(p, Input::Mouse([(to(0) - at[0]) * most, (-to(1) - at[1]) * most]));
+        let (by, on) = if there || stuck { ([0.0; 2], [0.0; 2]) } else { (off, turns) };
+        held.hears(p, Input::Mouse(super::sat::pushed(by, on, (at, most))));
         if !there && !stuck {
             return Poll::Pending;
         }

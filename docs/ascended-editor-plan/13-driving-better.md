@@ -1,7 +1,7 @@
 # The Ascended Editor, part 13: driving by orders, its shortcomings mended
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
-plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5 to DG9 are built; DG10 is the next.**
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5 to DG10 are built; DG11 is the next.**
 Kept true from here on by Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-29)
@@ -136,6 +136,10 @@ hold neither the menus, nor the HUD's pages, nor the tracks on the ground.
 says what stopped it. It is part 08's DG4, asked for by nobody then; the ships' work has flown by held keys since.
 
 **It ends when** each ship goes from the gate to a place 20 km off and down again by one command, nothing struck.
+
+**Built, 2026-12-30** (`desk/src/driven/flies.rs`). The jumper 24 km off in 94 s and down in 12; the Tel'tak 18 km off in 130 s, down in 56 from 80 m, back to the gate in 151 and down: one list,
+nothing struck. Far off, the game's own approach brings the ship in, as for a player who picks a place and lets go; under 900 m it is hovered. Its throttle goes to its notch, three quarters. By
+the place the order takes the ship back: the approach goes by the world's whole map there, and set the jumper on the ground (ticket 235).
 
 ### DG11. Shorter waits
 

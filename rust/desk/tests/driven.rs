@@ -214,6 +214,10 @@ fn a_world_is_dialled_and_the_gate_gone_into_by_one_order_each() {
     let (more, took) = p.done(&mut d, "turn 90");
     println!("{took:.1} s\n{said}{more}");
     assert!((turned(was, &p) - 90.0).abs() < 1.5 && !more.contains("as far as it goes"), "the jumper: {said}{more}");
+    // (Flown by one order each: up, lower, down, off again, to a place near by.)
+    let (said, took) = p.done(&mut d, "fly up 25\nhover 6\nland\nexpect \"it stands\" \"on the ground\"\nfly to \"the gate\"");
+    println!("{took:.1} s\n{said}");
+    assert!(said.starts_with("done 5 of 5") && !said.contains("struck"), "{said}");
     // (Kept moments put back: up in it, turned as it was; then on foot by the DHD, the gate open.)
     let was = over::way(&p.f)[0];
     let (said, _) = p.done(&mut d, "keep \"up\"\nturn 40\nkey KeyC 2\nback \"up\"\nexpect \"it stands\" \"in the air\"\nexpect \"you\" \"sat in the pilot's seat\"");
