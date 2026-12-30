@@ -22,12 +22,15 @@ fn main_() {
     if (v_slots.y >= 0 && v_abk.z > 0.0) {
       let craters: vec2f = pieceCraters_;
       let form: vec2f = pieceForm_;
+      let rock: f32 = pieceRock_;
       let water: vec4f = pieceWater_;
       s = mix(s, slopesAt(v_slots.y, vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z);
       pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
-      pieceForm_ = mix(form, pieceForm_, v_abk.z);
+      pieceForm_ = formBetween_(form, pieceForm_, rock, pieceRock_, v_abk.z);
+      pieceRock_ = mix(rock, pieceRock_, v_abk.z);
       pieceWater_ = waterBetween_(water, pieceWater_, v_abk.z);
     }
+    formSettled_();
     if (riversBy_) {
       riversOver(v_slots.x, v_abk.xy, select(-1, v_slots.y, v_abk.z > 0.0), 0.5 * (vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z, ab_.xy, ab_.zw, world_.spacing_ / exp2(v_depth));
     }
@@ -92,10 +95,13 @@ fn relHere_() -> vec3f {
 fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function, f32>) {
   let far: f32 = length(rel);
   let way: vec3f = rel / far;
-  // (What fell from it: none up the wall itself, where the land's own triangles drew the heap's top out in spikes.)
-  pieceForm_ *= 1.0 - smoothstep(1.9, 2.7, length((*n).xz) / max((*n).y, 0.05)) * smoothstep(0.05, 0.12, pieceForm_.x - pieceForm_.y);
-  let fell: f32 = rubbleHere_(v_at.xz, 0.7 * far * step_);
-  let steep: f32 = max(fell, smoothstep(1.3, 2.1, length((*n).xz) / max((*n).y, 0.05)));
+  // (Which of the two it is as the land's points tell it: by how steep each triangle is alone, a heap's top was a row of spikes.)
+  let told: vec2f = rockForm_(v_at.xz, 0.7 * far * step_);
+  let fell: f32 = select(0.0, told.y, told.y > told.x);
+  // (None by its steepness alone where the ground is told a badland's clay or a bog's peat, forms.wgsl `sidesTold_`: no rock shows through either, and a snowy ravine's sides were cut into
+  // blocks all the same, as pale flat panels of the snow, the owner, 2026-12-29.)
+  let soft: f32 = smoothstep(0.0, 0.08, pieceForm_.x + pieceForm_.y - 1.0) * (1.0 - smoothstep(0.05, 0.12, abs(pieceForm_.x - pieceForm_.y)));
+  let steep: f32 = max(max(fell, 0.7 * told.x), (1.0 - soft) * steepShown_(0.7 * far * step_) * smoothstep(1.9, 2.5, length((*n).xz) / max((*n).y, 0.05)));
   let seen: f32 = 0.7 * far * step_ / max(-dot(*n, way), 0.3);
   // (Seen from straight above, for the ground's kept paint, none: iceMet_.)
   if (steep <= 0.0 || seen > 9.0 || (dr.u_see[0].w == 0.0 && dr.u_see[1].w == 0.0 && dr.u_see[2].w == 0.0)) {
