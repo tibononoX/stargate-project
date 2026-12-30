@@ -45,7 +45,8 @@ pub fn timing_next(turns: &Turns) -> bool {
 
 /// Whether a timing waits for what runs alone, others short enough before it in line.
 pub fn shuts(turns: &Turns) -> bool {
-    turns.mode.timings() && door_closed(&[&turns.running[..], &turns.next[..]].concat(), false)
+    let count = |t: &&Ticket| turns.ways().count(t);
+    door_closed(&turns.running.iter().chain(&turns.next).filter(count).cloned().collect::<Vec<_>>(), false)
 }
 
 pub fn third(turns: &Turns) -> Third {

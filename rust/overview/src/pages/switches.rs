@@ -1,5 +1,5 @@
 //! The turns' switches as icons (the owner, 2026-12-26: "replace these by icons"), no square round them: whether the hidden runs are seen, an eye; whether the open
-//! copies are heard, a speaker; the turns paused, or started again. One that is off is the same drawing, fainter, struck through its middle; pointed at, each says its name and what it does.
+//! copies are heard, a speaker; whether timings start, a stopwatch; the turns paused, or started again. One that is off is the same drawing, fainter, struck through its middle; pointed at, each says its name and what it does.
 use egui::{CursorIcon, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui, vec2};
 use ui::look::{self, UNIT};
 
@@ -14,6 +14,8 @@ pub enum Switch {
     Heard,
     /// Bars while they run; an arrow while they are paused.
     Runs,
+    /// A stopwatch: the timings are on.
+    Timings,
     /// The laptop is given jobs.
     Laptop,
 }
@@ -59,6 +61,12 @@ fn icon(p: &Painter, what: Switch, on: bool, c: Pos2, size: f32, bright: egui::C
             // (Its waves too where it is off: the line is through the middle of all of it, and it is one drawing in both.)
             arc(0.02, 0.0, 0.48, 0.48, -0.85, 0.85);
             arc(0.02, 0.0, 0.92, 0.92, -0.85, 0.85);
+        }
+        Switch::Timings => {
+            p.circle_stroke(at(0.0, 0.14), 0.78 * size, pen);
+            p.line_segment([at(0.0, 0.14), at(0.0, -0.32)], pen);
+            p.line_segment([at(0.0, -0.64), at(0.0, -0.96)], pen);
+            p.line_segment([at(-0.3, -0.98), at(0.3, -0.98)], pen);
         }
         Switch::Runs if on => {
             for x in [-0.42, 0.42] {
