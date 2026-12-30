@@ -58,11 +58,11 @@ fn jointsFar_(p: vec2f, m: vec4i, wide: vec2f, salt: i32, px: f32) -> f32 {
   for (var k: i32 = 0; k < 4; k++) {
     let at: vec2i = vec2i(k & 1, k >> 1u);
     let h: vec4f = sheetFour_(c + at, salt);
-    // (None of it past the next corner: 0.3 cells off its own, 0.65 half its length, 0.25 aside by its lean.)
-    let half_: f32 = 0.2 + 0.45 * h.z;
+    // (None of it past the next corner: 0.3 cells off its own, 0.62 half its length, 0.25 aside by its lean.)
+    let half_: f32 = 0.12 + 0.5 * h.z * h.z;
     let to: vec2f = g - o - vec2f(at) - 0.6 * (h.xy - 0.5);
     let left: f32 = 1.0 - abs(to.y) / half_;
-    if (left <= 0.0 || h.w < 0.3) {
+    if (left <= 0.0 || h.w < 0.55) {
       continue;
     }
     let lean: f32 = 0.16 * (fract(7.0 * h.w) - 0.5);
@@ -123,10 +123,10 @@ fn landShown_(c: vec3f, q: vec3f, d: vec3f, tone: f32, much: f32, px: f32) -> ve
     if (rock > 0.0) {
       // (Damp and dark with its lichens, or worn pale; its joints, long and straight.)
       var r: vec3f = mix(vec3f(1.0), vec3f(0.86, 0.87, 0.89), wet * (0.4 + 0.6 * stone)) * mix(vec3f(1.0), vec3f(1.05, 1.035, 1.01), dry);
-      let joints: f32 = 0.24 * stone * on * (1.0 - smoothstep(8.0, 30.0, px)) * (1.0 - near_);
+      let joints: f32 = 0.15 * smoothstep(-0.12, 0.2, n.y + 0.5 * n.z) * stone * on * (1.0 - smoothstep(8.0, 30.0, px)) * (1.0 - near_);
       if (joints > 0.0) {
-        // (Two sets of them, some 70 degrees from each other.)
-        r *= 1.0 - joints * max(jointsFar_(p, vec4i(9, 4, -1, 2), vec2f(104.0, 458.0), 3220, px), jointsFar_(p, vec4i(-7, 8, 2, 2), vec2f(96.0, 362.0), 3221, px));
+        // (Two sets of them, some 70 degrees from each other, the second fainter; in swarms, with whole slopes between that have none: all over and darker, they were a net thrown on the rock.)
+        r *= 1.0 - joints * max(jointsFar_(p, vec4i(9, 4, -1, 2), vec2f(104.0, 458.0), 3220, px), 0.6 * jointsFar_(p, vec4i(-7, 8, 2, 2), vec2f(96.0, 362.0), 3221, px));
       }
       by += rock * r;
     }

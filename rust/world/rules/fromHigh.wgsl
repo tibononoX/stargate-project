@@ -258,7 +258,7 @@ fn floesBy(today: f32, t: f32, d: vec3f, q: vec3f, px: f32, sea: f32) -> f32 {
 }
 
 // How far into its ice, of that field, a sheet of the sea's is still broken into floes, and as far out of it they lie: some km.
-const FLOE_RIM_: f32 = 0.1;
+const FLOE_RIM_: f32 = 0.2;
 // One size of a rim's floes, so many cells to the sheet's: how much of a pixel at p is one's. at_: how far into the ice, -1 to 1: each floe grows from nothing at an `at_` of its own, all of
 // them whole and closed up at 1. (Grown, never there or not by its pixel's `at_`: that cut floes along a line.)
 fn rimFloes_(p: vec2f, n: i32, at_: f32, salt: i32, px: f32) -> f32 {

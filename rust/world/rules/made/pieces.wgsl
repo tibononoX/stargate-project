@@ -472,8 +472,10 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   if (canyon_ > 0.0) {
     h += canyonWalls_(own, d, banks.x + fr.u_high, canyonClimb_(water, m.x, fr.u_high), overLine_ + h - banks.x, px) * off_;
     // (Its walls and its fallen stones, told as low and high at once but more low: canyons.wgsl `canyonTold_`.)
-    formLow_ = max(formLow_, canyonTold_.x * off_);
-    formHigh_ = max(formHigh_, canyonTold_.y * off_);
+    // (The land's own hollows and backs end where a wall begins: the two told together were neither.)
+    let bare_: f32 = 1.0 - smoothstep(0.0, 0.2, canyonTold_.x * off_);
+    formLow_ = max(formLow_ * bare_, canyonTold_.x * off_);
+    formHigh_ = max(formHigh_ * bare_, canyonTold_.y * off_);
   }
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   h = onLines(water, h, fr.u_high);
