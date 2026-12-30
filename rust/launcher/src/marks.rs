@@ -125,6 +125,11 @@ pub fn show(folder: &Path) {
     // SAFETY: the texts outlive the call.
     unsafe { ShellExecuteW(None, w!("explore"), &HSTRING::from(folder.as_os_str()), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
 }
+/// A page of the site opened in the player's own browser.
+pub fn goes(address: &str) {
+    // SAFETY: the texts outlive the call.
+    unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+}
 /// The launcher already open brought to the front.
 pub fn front() {
     // SAFETY: plain calls on a window that may be gone meanwhile: they then do nothing.

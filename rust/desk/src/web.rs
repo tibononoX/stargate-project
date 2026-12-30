@@ -84,11 +84,16 @@ impl Waits {
     }
 }
 
-/// Quit: the site's first page in its place, as Play in 3D's did; the game stopped alone left its last picture there, its menu on it, answering nothing.
+/// Whether this is the page given to whoever has its address, a release's at `/galaxy/` (docs/RELEASES.md), not the admins' own.
+pub fn given() -> bool {
+    web_sys::window().and_then(|w| w.location().pathname().ok()).is_some_and(|p| p.starts_with("/galaxy/"))
+}
+
+/// Quit: the game's own page where it was given from there; else the site's first page in its place, as Play in 3D's did; the game stopped alone left its last picture there, its menu on it, answering nothing.
 pub fn left() {
     let Some(w) = web_sys::window() else { return };
     let whole = w.top().ok().flatten().unwrap_or(w);
-    let _ = whole.location().assign("/");
+    let _ = whole.location().assign(if given() { "/galaxy" } else { "/" });
 }
 
 /// The version of the release this page is of (scripts/release.mjs); empty in a build of ours.

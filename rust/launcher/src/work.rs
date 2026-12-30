@@ -12,7 +12,7 @@ use crate::brings::{self, Fault, Site, Way};
 use crate::folders::{self, Which};
 use crate::home::{Game, Here, Home, LAUNCHER, NEXT, OLD, patient};
 use crate::list::{Branch, Held, New, Release};
-use crate::{marks, sums};
+use crate::{marks, runs, sums};
 
 /// How far it is, as the window shows it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -104,6 +104,8 @@ impl Work {
             return self.say(At::Stuck("The game needs a processor with AVX2: most of those made since 2013.".into()), say);
         }
         self.state.branch = self.home.branch();
+        // (Of a game the launcher was not there to see the end of, or with no network then.)
+        self.sends();
         self.state.places = Some([self.home.0.clone(), self.home.saved()]);
         let mut next = if self.installed() { Some(Do::Look) } else { None };
         if next.is_none() {
@@ -313,6 +315,12 @@ impl Work {
         over
     }
 
+    /// The runs sent, by this very program opened with no window: neither the player nor the launcher's own end waits for it.
+    pub fn sends(&self) {
+        if self.installed() && runs::due(&self.home) {
+            self.opens(&self.home, &[SEND.into()]).ok();
+        }
+    }
     fn plays(&mut self, say: &dyn Fn(Say)) -> bool {
         self.state.word = None;
         let Some(here) = self.game().here(&self.key).filter(Here::whole) else { return self.looks(say) };
@@ -323,11 +331,16 @@ impl Work {
             self.say(At::Ready, say);
             return false;
         }
+        let from = runs::now();
         let began = Command::new(here.game()).current_dir(&here.folder).spawn();
         let ended = began.and_then(|mut game| {
             self.say(At::Playing, say);
             game.wait()
         });
+        if let Ok(how) = &ended {
+            runs::ended(&self.home, self.state.branch, from, how.code());
+            self.sends();
+        }
         self.state.word = match ended {
             Ok(how) if how.success() => return true,
             Ok(_) => Some("The game stopped by a fault. What it knew is kept beside your settings".into()),
@@ -378,11 +391,17 @@ pub fn removed(home: &Home, marked: bool) -> io::Result<()> {
 }
 /// Said to the one opened by one that closes.
 pub const AFTER: &str = "--after";
+/// Said to one opened to send the player's runs, and no more than that.
+pub const SEND: &str = "--send";
 /// One launcher at a time: held as long as this is. `wait`: the one before it is just closing.
 pub fn alone(home: &Home, wait: bool) -> Option<fs::File> {
+    held(home, "launcher", wait)
+}
+/// One at a time of what that names, of one folder.
+pub fn held(home: &Home, what: &str, wait: bool) -> Option<fs::File> {
     let dir = std::env::temp_dir();
     let name = sums::of(home.0.to_string_lossy().to_lowercase().as_bytes());
-    let f = fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join(format!("stargate-launcher-{}.lock", &name[..12]))).ok()?;
+    let f = fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join(format!("stargate-{what}-{}.lock", &name[..12]))).ok()?;
     for _ in 0..if wait { 50 } else { 3 } {
         if f.try_lock().is_ok() {
             return Some(f);

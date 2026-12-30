@@ -6,6 +6,7 @@ pub mod home;
 pub mod list;
 pub mod marks;
 pub mod page;
+pub mod runs;
 pub mod site;
 pub mod sums;
 pub mod work;

@@ -16,7 +16,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Fullscreen, Window, WindowId};
 
 use crate::card::Card;
-use crate::coming::Coming;
+use crate::coming::{Begun, Coming};
 pub use crate::coming::Maker;
 use crate::files::Folder;
 use crate::flown::Flown;
@@ -39,8 +39,15 @@ U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight 
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
 F2: no glow round what is bright, the range of light not squeezed, or both as they are; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
 F5: the jumper's HUD hidden, or not; F11; Escape.";
-/// The developer's panel (F3) and its keys: a development build's, and a page's, which the site gives to its admins alone.
-const DEV: bool = cfg!(any(feature = "watch", target_arch = "wasm32"));
+/// The developer's panel (F3) and its keys: a development build's, and the page's the site gives to its admins alone.
+#[cfg(not(target_arch = "wasm32"))]
+fn dev() -> bool {
+    cfg!(feature = "watch")
+}
+#[cfg(target_arch = "wasm32")]
+fn dev() -> bool {
+    !crate::web::given()
+}
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
 baked, the page that gives most: from the coarsest violet, blue, cyan, white, pink, dark green";
@@ -170,7 +177,7 @@ struct Running {
 
 impl Running {
     /// The window, its card, its screens: a world is then made beside it (`coming.rs`).
-    fn window(events: &ActiveEventLoop, o: &Opened, page: &Page) -> Result<(Arc<Window>, Screen, Screened), String> {
+    fn window(events: &ActiveEventLoop, o: &Opened, page: &Page) -> Result<Begun, String> {
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
         let attributes = Window::default_attributes().with_title(o.told.titled("Stargate Galaxy", ""));
         #[cfg(not(target_arch = "wasm32"))]
@@ -184,15 +191,23 @@ impl Running {
         #[cfg(feature = "driven")]
         let attributes = driven::attributes(attributes, &o.told);
         let window = Arc::new(events.create_window(attributes).map_err(|e| e.to_string())?);
-        let screen = Screen::new(&o.told, &window, page.card())?;
-        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), DEV);
+        let told = |card: &str, size| {
+            let t = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), card, size);
+            t.computer(&crate::computer::told(&window));
+            t
+        };
+        // (No card to draw with: a run too, and the one to know of.)
+        let screen = Screen::new(&o.told, &window, page.card()).inspect_err(|e| told("", [0, 0]).stopped(e))?;
+        o.reports.card(&screen.card);
+        let telemetry = told(&screen.card.name, [screen.config.width, screen.config.height]);
+        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), dev());
         if o.told.drive.is_some() {
             screened.apart();
         }
-        Ok((window, screen, screened))
+        Ok((window, screen, screened, telemetry))
     }
     /// All of it in the window: the world made for it and its scene (none: a view, waited for).
-    fn new((window, screen, mut screened): (Arc<Window>, Screen, Screened), made: Option<(Flown, Scene)>, o: &Opened, page: &Page) -> Result<Running, String> {
+    fn new((window, screen, mut screened, telemetry): Begun, made: Option<(Flown, Scene)>, o: &Opened, page: &Page) -> Result<Running, String> {
         let size = [screen.config.width, screen.config.height];
         let (flown, mut scene) = if let Some((mut f, s)) = made {
             f.load.before("its window and its card", o.began);
@@ -211,8 +226,12 @@ impl Running {
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
         scene.smoothing().edges = o.told.edges.unwrap_or_default();
         scene.much_told(o.told.glow, o.told.squeeze);
-        o.reports.card(&screen.card);
         o.reports.watch(&mut scene);
+        if let Some(f) = flown.as_ref().filter(|_| o.told.from.first.is_some()) {
+            let world = crate::resume::named(f.over.place().mapped.facts.which);
+            telemetry.said(&format!("begins on {world}"));
+            o.reports.black.fact("world", world);
+        }
         screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
@@ -235,8 +254,6 @@ impl Running {
             screened.heard(h);
         }
         screened.ui.version = crate::built::version();
-        let telemetry = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), &screen.card.name, size);
-        telemetry.computer(&crate::computer::told(&window));
         if screened.ui.dev.1 {
             (screened.watch.run, screened.watch.build) = (Some(telemetry.run()), crate::built::Built::found(&o.root));
         }
@@ -683,7 +700,10 @@ impl ApplicationHandler for App {
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         if let Some(c) = &mut self.coming {
             match event {
-                WindowEvent::CloseRequested => events.exit(),
+                WindowEvent::CloseRequested => {
+                    c.left();
+                    events.exit();
+                }
                 WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => c.sized(size.width, size.height),
                 WindowEvent::RedrawRequested => c.frame(),
                 _ => {}
