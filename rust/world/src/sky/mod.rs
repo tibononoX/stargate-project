@@ -14,6 +14,7 @@ pub mod northern;
 mod regions;
 pub mod seasons;
 pub mod shed;
+mod shine;
 
 pub use bodies::{Close, CloseMoon, Grounds, PLANET_SLOTS, PLANETS, SkyPlanet, Turn, ground_turn, horizon_dip, moon_face, turned, under};
 pub use colors::Colors;
@@ -35,7 +36,7 @@ use std::f64::consts::PI;
 use crate::other_world::{Body, NO_AIR, lat_lon_on_planet};
 use crate::weather::AtEye;
 use crate::worlds::Placed;
-use colors::{colors_of, reflected};
+use colors::{ByPlace, colors_of, reflected};
 use neighbours::{Drawn, Glow, Neighbour, glow_of, home_drawn, home_seen, neighbours_from};
 use seasons::Tones;
 
@@ -129,6 +130,9 @@ pub struct Sky {
     pub ordered: Option<faces::Ordered>,
     /// What it reflects on the whole.
     pub reflects: V3,
+    /// The same by place of its map, and the map's way for a way of the land's.
+    by_place: ByPlace,
+    on_map: [f64; 9],
     pub neighbours: Vec<Neighbour>,
     /// The grounds the card keeps of its bodies, as the game tells them each frame.
     pub grounds: Grounds,
@@ -206,6 +210,7 @@ impl Sky {
             earthly.atmosphere = EARTH_DAY;
         }
         let (system, [latitude, facing, longitude]) = seated(p)?;
+        let (reflects, by_place) = reflected(&p.mapped.map, env, &colors, air);
         let suns = faces::Suns::of(&system, home_bodies.system.clone(), seed, env.star.insolation, hue, |light| exposure_to(&earthly.atmosphere, light) * EXPOSED);
         let refract = sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5);
         Some(Sky {
@@ -226,7 +231,9 @@ impl Sky {
             tinted: false,
             star: suns.lit.star,
             suns,
-            reflects: reflected(&p.mapped.map, env, &colors, air),
+            reflects,
+            by_place,
+            on_map: crate::patch::to_map(&p.gate.place),
             home: home_drawn(home_seen.as_ref(), surface),
             home_seen,
             neighbours,

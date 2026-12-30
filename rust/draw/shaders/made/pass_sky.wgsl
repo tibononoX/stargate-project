@@ -95,6 +95,7 @@ fn main_() {
       let a3_: vec4f = fetch_u_planetAirs(vec2i(3, i), 0);
       let a4_: vec4f = fetch_u_planetAirs(vec2i(4, i), 0);
       let a5_: vec4f = fetch_u_planetAirs(vec2i(5, i), 0);
+      let a6_: vec4f = fetch_u_planetAirs(vec2i(6, i), 0);
       // (All its light over its disc and round it as its air lays it, by its phase: its whole, a share of each place's.)
       let whole_: vec3f = light_ / (3.1415927 * r_ * r_ * max(a4_.xyz, vec3f(1e-12)));
       let s_: vec3f = fr.u_planetSun[i].xyz;
@@ -149,8 +150,8 @@ fn main_() {
           }
         }
         face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_ * lit_, mu_, dot(n_, s_), c_) * (1.0 - shade_);
-        // (And the planet's own light on it, lit from where the eye nearly is: its dark side's glow, as the moons' planetshine; its light per light on it.)
-        face_ += fr.u_sun.xyz * a5_.xyz * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, mu_, -1.0);
+        // (And the light of the planet it goes by on it (planetshine), from where that one is: its dark side's glow, on the half turned there; its light per light on it.)
+        face_ += fr.u_sun.xyz * a5_.xyz * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, dot(n_, a6_.xyz), dot(a6_.xyz, way));
         // (Close: its moons' light on it, each from where it is (its night side lit as the Moon lights the Earth's); its air's own glow, through its layer.)
         if (i == fr.u_near) {
           for (var k: i32 = 0; k < 6; k++) {

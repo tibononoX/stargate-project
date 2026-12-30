@@ -4879,12 +4879,13 @@ fn sky_ship(d: vec3f, rough: f32) -> vec3f {
   } else {
     sky = skySeen_(to, l.ambient);
   }
-  return mix(l.ground, overSeen_(l, v_chart, to, sky), smoothstep(-0.04, 0.04, to.y)) + wideSeen_(d);
+  let up: f32 = smoothstep(-0.04, 0.04, to.y);
+  return overSeen_(l, v_chart, to, sky) * up + groundSeen_(d, up) + wideSeen_(d);
 }
 
 // The light a face open all round takes: the sky_ship's as much as it looks up, the sunlit ground's as much as it looks down.
 fn open__ship(n: vec3f) -> vec3f {
-  return fallsShip_().ambient * (0.5 + 0.5 * n.y) + fallsShip_().ground * (0.5 - 0.5 * n.y);
+  return fallsShip_().ambient * (0.5 + 0.5 * dot(n, upShip_())) + groundShip_(n);
 }
 
 // Its cell's edges: a wall darker to its foot; on a face, shade at the foot of a wall, a plate's rim worn_ship pale, a seam a thin line.

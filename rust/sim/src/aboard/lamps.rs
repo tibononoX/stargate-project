@@ -220,17 +220,19 @@ pub fn outside_seen(outside: f64, open: f64, high: f64) -> f64 {
     outside.max(by_eye * smooth(500.0, 30_000.0, high))
 }
 /// The light on it out of its world's air (today's glTrial.ts `spaceLit`): the sun's own from wherever it is, whatever hour the land under it
-/// has, none of a sky's; from below, what the land under it sends up, as much as the planet fills its view.
+/// has, none of a sky's; and what the lit side of its world sends up to it (`Sky::shine`): `to`, the way that comes from, `wide`, the sine of half its width.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SpaceLit {
     pub direct: V3,
     pub ground: V3,
+    pub to: V3,
+    pub wide: f64,
 }
 /// `star`: its light's colour; `sun`: how strong it is there, beside its light at the planet, and how much of it comes there, by colour (`Sky::sun_out_there`); `open`: how
-/// open the eye is; `ground`: what the land sends up; `radius`, `high`: the planet's, and how high over it, m.
-pub fn space_lit(star: V3, sun: (f64, V3), open: f64, ground: V3, [radius, high]: [f64; 2]) -> SpaceLit {
-    let (k, fill) = ((open / core::f64::consts::PI) * sun.0, power(radius / (radius + high.max(0.0)), 2.0));
-    SpaceLit { direct: core::array::from_fn(|c| star[c] * k * sun.1[c]), ground: ground.map(|c| c * fill) }
+/// open the eye is; `shine`: what its world sends up, the way it comes from, how wide.
+pub fn space_lit(star: V3, sun: (f64, V3), open: f64, (ground, to, wide): (V3, V3, f64)) -> SpaceLit {
+    let k = (open / core::f64::consts::PI) * sun.0;
+    SpaceLit { direct: core::array::from_fn(|c| star[c] * k * sun.1[c]), ground, to, wide }
 }
 /// Its look's lamps as they are drawn: dimmed by the light outside (lux), by its dimmers (none: full) and as far as it is flown (today's
 /// glTrial.ts `dimmed`): those overhead ([cockpit, aft]) and its panels ([sides, dash]; none: as its cockpit's lamps).

@@ -48,6 +48,7 @@ Left out: clouds, the haze's part that goes straight on (G4), and how the eye op
 | G4 | Haze round a low sun, held so that it stays gentle | Built with it: the rim's own (a fifth of what haze scatters goes nearly straight on) |
 | G5a | A world's air, sea and land take each star's new look, with World - Suns ([the glare in space](../19-the-suns/11-the-glare-in-space.md)): the light a star casts and its halo from one colour | Begun on 2026-12-30 ("Each star's own light", below) |
 | G5b | All that is in space lit by what truly comes to it, through the air it came by: ships, moons in their world's shadow, a second sun's light | Being built since 2026-12-30, on the owner's word ("The light in space", below) |
+| G5c | Planetshine: the light a world's lit side sends back out to space, on ships, moons and other worlds | Being built since 2026-12-30, on the owner's word ("Planetshine", below) |
 | G5 | Sunsets and sunrises before and after on several worlds: clear, hazy, dusty, thin; the cost, timed alone; the owner's yes on the look | To do |
 
 ## How it is built (G2 to G4, 2026-12-30)
@@ -81,6 +82,23 @@ One sum for all, `Turns` (`rules/src/light/low_sun.rs`, `rim.rs`), the sky's and
 | The land, sea, clouds and air seen from space | The one sum since G2 and G3 | |
 
 Left as it is: other planets seen from afar keep a simpler air, and one copper for their moons, till one comes near enough for the game to be on that world. The light a sunlit air sends to a ship beside it (its blue) is told by the land's alone.
+
+## Planetshine (G5c)
+
+The owner, 2026-12-30: "have a look at the "planetshine", the light reflected back to space by planets lit side / I think we have a rough implementation but it's old and clanky, not smoothed".
+
+**What there was**: a ship took the light of the one place straight under it, lessened by how much of its view the world fills. So it went out as that place met its night with half the lit side still in view, took the colour of whatever lay
+there, came from straight "down" in the ship's own ways however it was turned, and changed rule at the top of the air. A moon's dark side was lit from where the eye is, as if that were the planet.
+
+**Now, one sum** from the ground to deep space, `Sky::shine` (`world/src/sky/shine.rs`, over `rules/src/heavens/shine.rs`):
+
+- All of its world's face in view, 448 places of it: each lit by its own sun's height there, twilight and its reds with it (`by_height`: the land's own light), and sending back what its own sea, ice or land does under that world's air and
+  clouds (`ByPlace`, `world/src/sky/colors.rs`). Near the ground it is the land's light as it was, by degrees over some 8 km.
+- Told as a colour, the way it comes from and how wide it is (`ShineTold`, `u_groundTo`): a hull is lit from the lit side, all round near the ground, nearly a beam from far off (`broad_`, `draw/shaders/falls/ship.wgsl`), and mirrors that
+  side alone (`groundSeen_`).
+- Its moons, the giant it goes round and other planets add theirs to a ship that comes near.
+- A moon's, or another planet's, dark side is lit from where its planet is (`SkyPlanet::shone`, `pass_sky`).
+- The sky's light on a ship comes from the sky's own up, not from its roof, however it banks.
 
 ## Where to begin (what part 11 leaves)
 

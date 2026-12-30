@@ -62,6 +62,8 @@ pub struct SkyPlanet {
     pub spread: V3,
     pub reach: f64,
     pub shine: V3,
+    /// The way from it to what lights its dark side so.
+    pub shone: V3,
     pub far: f64,
     pub close: Option<Close>,
 }
@@ -202,6 +204,7 @@ impl Sky {
             light,
             before: far < from.sun_far,
             shine: self.reflects.map(|c| c * k),
+            shone: p.way.map(|c| -c),
             far,
             ..shown(&n.drawn, alpha)
         })
@@ -256,7 +259,7 @@ impl Sky {
         let (ground, near) = self.grounded(Some(m.body), m.axis, moon_face(m.axis, to_planet), Some(PLANET_SLOTS));
         let its = shown(drawn, alpha);
         let mean = self.grounds.means.iter().find(|g| g.0 == Some(m.body)).map_or(its.mean, |g| g.1);
-        let seen = SkyPlanet { body: Some(m.body), ground, near, moon: Some(m.body), at: way, wide: asin(wide), sun: of.sun, light, before: far < from.sun_far, shine, far, mean, ..its };
+        let seen = SkyPlanet { body: Some(m.body), ground, near, moon: Some(m.body), at: way, wide: asin(wide), sun: of.sun, light, before: far < from.sun_far, shine, shone: to_planet.map(|c| c / planet_far), far, mean, ..its };
         (on_planet, Some(seen))
     }
 }
@@ -340,6 +343,7 @@ fn shown(d: &Drawn, alpha: f64) -> SkyPlanet {
         spread: d.spread_at(alpha),
         reach: reach_of(d.air.as_ref()),
         shine: [0.0; 3],
+        shone: [0.0; 3],
         far: 0.0,
         close: None,
     }

@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use base::num::{V2, V4};
 use rules::galaxy::GalaxySky;
+use rules::heavens::ShineTold;
 
 use rules::light::rim::Rim;
 use rules::light::{SUN_CD, V3, lum};
@@ -71,6 +72,8 @@ pub struct Light {
     pub no_hills: bool,
     /// The light on a ship where the eye is, this beat, while it is in the air (`Sky::ship_light`).
     pub aboard: Option<LandLight>,
+    /// What comes up to it from the lit side of its world, high or low (`Sky::shine`).
+    pub shine: Option<ShineTold>,
     /// The world's own light on its land this beat, under a lamp: what its sky's own pass is told.
     own: Option<LandLight>,
     northern: [f64; 2],
@@ -179,6 +182,7 @@ impl Light {
             no_northern: false,
             no_hills: false,
             aboard: None,
+            shine: None,
             own: None,
             northern: [0.0; 2],
             cast: Northern::default(),
@@ -298,6 +302,8 @@ impl Light {
         let lamped = |l: LandLight| self.lamp.map_or(l, |lamp| lamp.over(&l, self.sky.star, open));
         let (land, aboard) = (land.map(lamped), self.aboard.map(lamped));
         self.aboard = aboard;
+        // (Under a lamp, a viewer's, no world is round it.)
+        self.shine = land.as_ref().zip(back.light.as_ref()).filter(|_| self.lamp.is_none()).map(|(l, t)| self.sky.shine(&self.hour, e, t, l, self.around, open));
         if let Some(l) = &land {
             give_light(l, self.around, f);
         }

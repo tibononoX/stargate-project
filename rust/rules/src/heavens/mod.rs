@@ -3,10 +3,12 @@
 mod giant_face;
 mod now;
 mod reflects;
+mod shine;
 
 pub use giant_face::{FaceBand, FaceRings, GAS_TAKES, GiantAir, GiantFace, HAZE_TAKES, Storm, giant_albedo, giant_face};
 pub use now::{GiantNow, Heavens, MoonNow, PlanetNow, Round, SunNow, WayRound, gate_basis};
 pub use reflects::*;
+pub use shine::{Shine, ShineTold};
 
 use base::stream::Stream;
 use base::sums::{acos, atan2, cbrt, cos, pow, sin};
