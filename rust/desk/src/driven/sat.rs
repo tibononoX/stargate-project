@@ -24,6 +24,14 @@ fn free(f: &Flown) -> bool {
 fn flown(f: &Flown) -> bool {
     f.ship.as_ref().is_some_and(|p| p.flying.ship.on && !p.flying.ship.touching)
 }
+/// The mouse that puts a ship's stick where it turns its nose by so much (`off`, degrees right and up): all the way from so many degrees off, less the faster it turns
+/// already (`turns`, degrees a second; it goes on turning a while). The stick stands so, and is so many px from its middle to its end.
+pub(super) fn pushed(off: [f64; 2], turns: [f64; 2], (at, most): ([f64; 2], f64)) -> [f64; 2] {
+    const FULL: f64 = 12.0;
+    const AHEAD: f64 = 0.35;
+    let to = [0, 1].map(|k| ((off[k] - turns[k] * AHEAD) / FULL).clamp(-1.0, 1.0));
+    [(to[0] - at[0]) * most, (-to[1] - at[1]) * most]
+}
 /// What looks at a thing from there: one's eyes; seen from outside, the ship's nose, as its stick turns it (the eye behind it swings round it, and leans down after it).
 pub fn eye(f: &Flown) -> At {
     let Some(p) = f.ship.as_ref().filter(|_| f.seated && f.chased.is_some() && !free(f) && flown(f)) else { return f.at };
