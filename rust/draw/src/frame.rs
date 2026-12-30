@@ -315,7 +315,7 @@ impl Scene {
                 p.set_stencil_reference(0);
                 self.gate.cut(p);
             }
-            "gate" | "gate_early" | "gateLines" | "under" => {}
+            "cave" | "caveLid" | "caveHole" if self.caves.drawn() && self.with(p, base, None).is_some() => self.caves.draw(p, base),
             "cards" | "blades" => match self.with(p, base, None) {
                 Some(_) if base == "cards" => self.meadow.draw(p, &self.data),
                 Some(_) => self.grass.draw(p, &self.data),
@@ -339,7 +339,7 @@ impl Scene {
             "outlined" if !self.outlined.drawn() => {}
             "sped" if self.sped.drawn() && self.with(p, base, None).is_some() => self.sped.draw(p),
             "hud" if self.hud.drawn() && self.with(p, base, None).is_some() => self.hud.draw(p),
-            "sped" | "hud" => {}
+            "sped" | "hud" | "gate" | "gate_early" | "gateLines" | "under" | "cave" | "caveLid" | "caveHole" => {}
             _ => {
                 if self.with(p, base, None).is_some() {
                     p.set_stencil_reference(match base {

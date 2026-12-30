@@ -348,6 +348,9 @@ impl Strewn {
         } else {
             filled(lying, |kind| crate::numbers::bushes::gathers(&p.numbers, kind), metre);
         }
+        let wide = f64::from(TILE) / f64::from(t.what.fine());
+        self.maker.bare.look(p, t, wide);
+        lying.retain(|l| self.maker.bare.keeps(p, || l.way(p), if small { SMALL_ROOM } else { sown::room_of(&p.numbers, l.kind).unwrap_or(0.5) * l.size }));
     }
     /// What lies in each of a tile's cells, by the rules. False: its squares are not there.
     fn make(&mut self, p: &Placed, t: Tile, cells: &mut Vec<Cell>) -> bool {
