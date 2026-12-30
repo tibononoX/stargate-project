@@ -139,7 +139,7 @@ uses (l.378).
 - **Blades**, to 32 m: each tuft's kind gives its blades' height, width, taper, droop, twist, section (the normal rounded across a bristle or a
   rush, folded across a keel), rolled when dry, how many of its six show, its heads' form and colour, its straw now. From render-tricks/06
   §14.6, as numbers of each kind, not new passes: clumps from cells, their tufts one height and facing; blades turned toward the eye; rounded
-  normals; the clump's normal far off, a field lit as one mass (The Witness's look); edge-on blades left out; fewer and wider farther as now
+  normals; the clump's normal far off, a field lit as one mass; edge-on blades left out; fewer and wider farther as now
   (`there`, `wider / there`: `pass_tufts_corners.wgsl` l.80, l.103), the last fading by its width.
 - **Cards**, 32 to 750 m: each kind's pictures, its layer its kind × 32 + its ring's first + one of eight (`pass_cards_corners.wgsl` l.36). A picture
   holds brightness, how far up its blade, straw and cover (`grass.rs` l.129-131); tint, straw, heads' colours and how cured now come from the

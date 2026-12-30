@@ -2,7 +2,7 @@
 
 Part of [docs/RENDER_TRICKS.md](../RENDER_TRICKS.md); section 23. Researched 2026-12-25, asked for by the owner: "how we could add in reflection that'd be cheap?
 For example, right now the wet ground reflects a bit the sky but ignores completely the trees, making it look weird." For the Rust game: 2560 x 1440 on an
-RTX 4060 Ti, 60 frames a second, no hardware ray tracing, also in a browser; painterly: a soft smear, the right colour in the right place.
+RTX 4060 Ti, 60 frames a second, no hardware ray tracing, also in a browser; a soft smear, the right colour in the right place.
 
 How sure: a letter in brackets is a source at the end; **[s]** worked out here (a sum, not a source); **[us]** read in our code; **[c]** common knowledge;
 **[p]** a proposal or a guess, to be tried. Nothing here was tried in the game.

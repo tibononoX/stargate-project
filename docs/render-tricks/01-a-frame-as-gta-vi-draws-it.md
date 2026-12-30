@@ -68,7 +68,7 @@ rivers (TERRAIN_PLAN phase 5) don't reflect yet.
 **Could do:** for still water in 3D, **SSR over the trial's frame** (a short march, few steps, at half resolution),
 falling back on the sky's colour where the ray leaves the screen (the sky is drawn whole by `glSky360.ts`, so the
 fallback is good). Ruffled by the wind as the 2D puddles are. A lake reflecting its far shore and the sky is most of
-what water looks like in the Witness's style.
+what water looks like.
 
 (For the Rust game, with what each way costs: [section 23](15-reflections.md).)
 
@@ -152,7 +152,7 @@ crown's ambient occlusion in the colour's spare channel.
 - Two triangles a tree instead of 5k to 19k, and the silhouette right from any side, **from above too**: Play in 3D
   flies up and out into space, where crossed cards or a billboard turned only round its axis fall apart.
 - The sun moves and the weather changes: lit per pixel from its normals, the impostor follows the light, the shadow
-  side cool and the lit side warm, by the same painterly rule as the full tree (glTrees.ts's lighting, shared).
+  side cool and the lit side warm, by the same rule as the full tree (glTrees.ts's lighting, shared).
 - Baked in the browser, no files: the trees are generated (make.ts), so the atlas is drawn on the graphics card once a
   species as the world loads, a few milliseconds, and nothing goes in the public repo.
 - Each tree turned and tinted its own way for free: the lookup uses the eye's direction in the tree's own frame.

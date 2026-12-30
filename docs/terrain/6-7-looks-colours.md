@@ -61,5 +61,5 @@ moons (`moons.ts` `MoonSurface`) and for later.
 - **Space weathering**: an airless world darkens and reddens with age; its fresh craters and rays bright, its old ones the ground's.
 - **Ice**: white fresh, blue where clear and deep, grey-brown where dusty; tinted by what the star's wind and dust do to it.
 - **Plants**: as they are (`plantColor`, `alienPigment`); this only gives what lies under them.
-- **The art**: flat, crisp, a few tones each (the owner's): a province is one family of colours, never a photograph.
+- **The art**: the game's look as it is now (docs/LOOK_RULES.md): a province is one family of colours, never a photograph.
 - **Source**: [S9], [S15].

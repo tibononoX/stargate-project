@@ -19,11 +19,25 @@ Judged from the code and from real skies; nothing tried on the ground yet.
 | The sun's light bent on its way into the air | Straight | Small: the last light a few minutes longer |
 | The sun itself: raised, pressed flat, reddened | The same as from space, by one rule: done in part 11 (the owner, 2026-12-29) | Done there |
 
+## How far ours is off (G1, worked out off the game, 2026-12-30)
+
+The sky from the ground by twelve wavelengths, by our three as the game sums them, and by the rim's four, for the airs of worlds 3000, 5 and 45 and the Earth's, the sun from 20 degrees up to 9 under.
+
+- **By day nothing is wrong**: with the sun 20 degrees up ours is within 1 or 2 (CIELAB's a and b) of the true one everywhere; at 10 degrees, 2 to 4. So the new sum comes in between some 15 and 5 degrees, unseen.
+- **At dusk ours is lilac**: overhead on world 3000, red to blue is 0.65 to 1.95 where it should be 0.48 to 1.95 with the sun 2 degrees up, 0.59 to 2.8 for 0.29 to 2.7 with it 2 under: 6, then 14 apart, some 20 at 6 under. It is our three
+  wavelengths: finer columns alone mend none of it. Near the sun ours is too red, by 12 to 17.
+- **After sunset it is too bright, by jumps**: our columns of the light scattered many times, 3.7 degrees apart, leave the sky away from the sun 3 times too bright with the sun 4 under on world 3000, 6 times with it 9 under. That is why the glow does
+  not gather where the sun went down.
+- **The light on the land goes the same way**: 6 apart at 2 up, 13 at 2 under, 18 at 6 under.
+- **The rim's four give the true sky** within 1 to 5 of colour and 5 % of brightness, at every height of the sun tried: no new numbers are needed.
+
+Left out: clouds, the haze's part that goes straight on (G4), and how the eye opens.
+
 ## The steps
 
 | Step | What | State |
 |---|---|---|
-| G1 | A dusk off the game by twelve wavelengths beside our three, from the ground, for world 3000's air and the Earth's: how far ours is off, overhead and round the sun, by the sun's height. If it is little, stop there and say so | To do |
+| G1 | A dusk off the game by twelve wavelengths beside our three, from the ground, for world 3000's air and the Earth's: how far ours is off, overhead and round the sun, by the sun's height. If it is little, stop there and say so || Done, 2026-12-30: much, once the sun is low (below). Worth building |
 | G2 | The sky's picture (`pass/skyview`) by the four wavelengths while the sun is low, by the rim's table (`rules/src/light/rim.rs`), which has the bent light and the closer columns already | To do |
 | G3 | With it, by the same rule and at the same time: the far land's air (`pass_air`), the sky's light on the land (`sky_light.rs`, `pass/skylight`), the sun's own colour on it (`sunThrough`), and the eye's metering, or the hills no longer go with their sky | To do |
 | G4 | Haze round a low sun, held so that it stays gentle | To do |
