@@ -51,7 +51,9 @@ struct SunFace {
   beam: vec4f,
   turns: vec4f,
   // Low over it: the point under the eye, in the star's own ways (`prime`, `cross(north, prime)`, `north`), in 2^30ths of its radius, and how high the eye is, its radii, the bits
-  // of a float; the same turned by `ASKEW_`, and whether it is told; what either leaves out.
+  // of a float; the same turned by `ASKEW_`, and whether it is told; what either leaves out. The third's
+  // last: 1 where it is a moon that would hide it, 0 where the world's own edge does. The fourth's last: how much of its glare's hard middle is taken away, as but a part of
+  // it is over that edge.
   under: vec4i,
   askew: vec4i,
   rest: vec4f,

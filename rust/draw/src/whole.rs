@@ -2,6 +2,7 @@
 use base::bytemuck;
 use rules::galaxy::{GalaxySky, STAR_CELLS};
 use rules::light::air::TABLE;
+use rules::light::rim::{HIGH as RIM_HIGH, WIDE as RIM_WIDE};
 use world::moment::{Back, Moment, Over};
 use world::sky::{PLANETS, SunsTold};
 use world::sky::given::AIR_TEXELS;
@@ -27,6 +28,7 @@ pub(crate) struct Whole {
     tables: Tables,
     /// The star's light through its air (`Light::through`).
     through: wgpu::Texture,
+    rim: wgpu::Texture,
     airs: wgpu::Texture,
     pub(crate) sky: wgpu::Buffer,
     paint: Paint,
@@ -57,6 +59,8 @@ impl Scene {
         let mut put = |name: &str, t: &wgpu::Texture| self.data.pictures.insert(name.into(), t.create_view(&Default::default()));
         let through = picture(device, queue, "u_through", [wide as u32, high as u32], F::Rgba32Float, bytemuck::cast_slice(&o.through));
         put("u_through", &through);
+        let rim = picture(device, queue, "u_rim", [RIM_WIDE as u32, RIM_HIGH as u32], F::Rgba32Float, bytemuck::cast_slice(&o.rim));
+        put("u_rim", &rim);
         let airs = picture(device, queue, "u_planetAirs", [AIR_TEXELS as u32, PLANETS as u32], F::Rgba32Float, bytemuck::bytes_of(&Moment::default().airs));
         put("u_planetAirs", &airs);
         let sky = device.create_buffer(&wgpu::BufferDescriptor {
@@ -72,7 +76,7 @@ impl Scene {
         let waves = Waves::new(device);
         waves.put(&mut self.data);
         self.live_for(device, queue, &o.place, o.room)?;
-        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, waves, globed: Globed::new(device), grounds: None });
+        self.whole = Some(Whole { tables, through, rim, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, waves, globed: Globed::new(device), grounds: None });
         self.air_shade_made(device)?;
         self.sky_group(device)
     }
@@ -80,6 +84,7 @@ impl Scene {
     pub fn through_anew(&self, queue: &wgpu::Queue, o: &Over) {
         if let Some(w) = &self.whole {
             write(queue, &w.through, bytemuck::cast_slice(&o.light.through));
+            write(queue, &w.rim, bytemuck::cast_slice(&o.light.rim.0));
         }
     }
     /// The near ground as it is kept, a ring's colours (the root of half of each), once all are painted: for tools and tests.
@@ -153,16 +158,7 @@ impl Scene {
     }
     /// What a moment tells. False: its programs are not there yet.
     pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, o: &Over) -> bool {
-        // (Its others where they are seen, or as the frame tells them: their ways as the sky has them, turned to the land's frame.)
-        let other = |i: usize| {
-            if i as i32 >= m.frame.u_sunCount {
-                return [0.0; 4];
-            }
-            let s = m.frame.u_suns[i];
-            let [x, y, z, _] = m.faces.sun[i + 1].seen;
-            [x, y, -z, s.w]
-        };
-        self.sun_seen.ask(queue, &m.see, [m.sun, other(0), other(1)]);
+        self.sun_seen.ask(queue, &m.see, m.suns());
         let Some(w) = &self.whole else { return false };
         for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices)), ("suns_", bytemuck::bytes_of(&m.faces))] {
             if let Some(b) = self.data.buffers.get(name) {
@@ -177,7 +173,7 @@ impl Scene {
         let (rays, glare) = if self.hidden.no_sun_in_the_eye() { ([0.0; 3], none) } else { (m.shafts, glare) };
         let (mut b, laid) = crate::shafts::told(&m.see, m.sun, rays, glare, self.pictures.size);
         b.pool = if self.hidden.hides("sheet") { 0.0 } else { self.horizon.middle };
-        b.glows = self.aside.glow.as_mut().map_or(0.0, |g| g.told(&m.see, self.pictures.size[1]));
+        (b.glows, b.squeeze) = self.aside.glow.as_mut().map_or((0.0, 0.0), |g| (g.told(&m.see, self.pictures.size[1]), g.much.squeeze as f32));
         if let Some(into) = self.data.buffers.get("shafts") {
             queue.write_buffer(into, 0, bytemuck::bytes_of(&b));
         }
@@ -231,9 +227,7 @@ impl Scene {
     /// Once the frame is the card's: what it is to send back asked for; what has come since, taken.
     pub fn sent(&mut self, back: &mut Back) {
         self.sun_seen.sent();
-        if let Some(seen) = self.sun_seen.back() {
-            back.sun_seen = Some(seen);
-        }
+        self.sun_seen.back(&mut back.sun_seen);
         if let Some(w) = &mut self.whole {
             w.tables.sent();
             w.tables.back(back);

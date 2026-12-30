@@ -124,6 +124,19 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     let is = lit(&open);
     let share = is.map(|v| 100.0 * v / is.iter().sum::<f64>());
     println!("the open gate at noon: {is:.3?} of the most a pixel gives, its colours {share:.1?} of a hundred");
+    // (With the range of light squeezed and not, no time gone by between the two, as its water moves: by day on foot the view is the same.)
+    let mut told = |squeeze: f64| {
+        scene.squeeze_as(squeeze);
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        f.beat(&card, &pool, &mut scene, &mut encoder, 0.0).expect("a beat");
+        card.queue.submit([encoder.finish()]);
+        f.sent(&mut scene);
+        desk::bench::picture(&card, &mut scene).expect("the open gate, squeezed or not")
+    };
+    let (as_it_is, squeezed) = (told(0.0), told(1.0));
+    let (less, at_most) = apart(&squeezed, &as_it_is);
+    println!("the open gate at noon, squeezed or not: {less:.3} of 255 apart, {at_most} at the most");
+    assert!(less < 0.3, "by day on foot the squeeze changes the view by {less} of 255");
     assert!(is[1] > GLOWS, "the open gate by day gives off its light");
     assert!(share.iter().zip(ITS_COLOURS).all(|(a, b)| (a - b).abs() < 3.0), "the event horizon's colour is not touched");
     behind_the_gate(&card, &pool, &mut f, &mut scene);
@@ -152,20 +165,28 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         let sum = |p: &[u8]| p.iter().map(|v| u64::from(*v)).sum::<u64>();
         // (Then the glow, told with the next frame: a little more light round what shines, no less anywhere.)
         // (Both a beat later with no time gone by, but for it.)
-        let mut told = |glow: f64| {
+        let mut told = |glow: f64, squeeze: f64| {
             scene.glow_as(glow);
+            scene.squeeze_as(squeeze);
             let mut encoder = card.device.create_command_encoder(&Default::default());
             f.beat(&card, &pool, &mut scene, &mut encoder, 0.0).expect("a beat");
             card.queue.submit([encoder.finish()]);
             f.sent(&mut scene);
             desk::bench::picture(&card, &mut scene).expect("with its glow, or without")
         };
-        let (new, was, glowing) = (told(0.0), new, told(1.0));
+        let (new, was, glowing) = (told(0.0, 1.0), new, told(1.0, 1.0));
         println!("{name}: a beat later {:?}, {} darker", apart(&was, &new), darker(&new, &was));
         let (more, at_most) = apart(&new, &glowing);
         println!("{name}: its glow {more:.3} of 255, {at_most} at the most");
         assert!(more > 0.0 && more < 1.5 && sum(&glowing) > sum(&new), "{name}: its glow {more} of 255");
         assert_eq!(darker(&glowing, &new), 0, "{name}: darker for its glow");
+        // (The range of light squeezed: on foot the eye is set for what it sees, and the view stays as it is; never lighter for it anywhere.)
+        let as_it_is = told(0.0, 0.0);
+        let (less, at_most) = apart(&new, &as_it_is);
+        println!("{name}: squeezed, {less:.3} of 255 apart, {at_most} at the most, {} lighter", darker(&as_it_is, &new));
+        assert!(less < 0.3, "{name}: on foot the squeeze changes the view by {less} of 255");
+        assert_eq!(darker(&as_it_is, &new), 0, "{name}: lighter for the squeeze");
+        scene.squeeze_as(1.0);
         scene.glow_as(0.0);
         if later == 0.0 {
             f.later(LOW);
