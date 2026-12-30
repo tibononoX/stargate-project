@@ -36,8 +36,8 @@ fn round([x, z]: [f64; 2], (from, to): (f64, f64), wide: &dyn Fn(f64) -> f64, ow
     let at = |k: usize| k as f64 / RINGS as f64;
     for k in 0..=RINGS {
         let t = at(k);
-        // (Swollen here and there, as it grew.)
-        let r = wide(t) * (1.0 + 0.16 * along(t * 7.0, own));
+        // (Swollen here and there, as it grew; as said at its end, where it may meet another.)
+        let r = wide(t) * (1.0 + 0.16 * (1.0 - t * t) * along(t * 7.0, own));
         // (How it narrows tells how far its sides look up or down.)
         let leans = (wide((t - 0.05).max(0.0)) - wide((t + 0.05).min(1.0))) / (0.1 * (to - from).abs()).max(1e-6) * (to - from).signum();
         for j in 0..n {

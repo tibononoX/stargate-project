@@ -60,7 +60,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   spot \"3000 5.082912N 29.937443E 1.7m h94.2 d12.0 t29561280 foot c47\"   where the developer's panel says a recorded run was: its world opened,
                     the eye put there (up from a seat first), turned so, at that moment, on foot or flying; a figure read wrong is told
   be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from
-                    wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal)
+                    wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal); \"the cave 45\":
+                    45 m into the nearest cave drawn, looking on along it (a spot by its mouth first)
   hour 14.5         the hour where one is
   worn 20           what each ship here bears of where it stands (sand, moss, snow), so many minutes on; worn: told alone
   weather off       without its clouds seen from high up (the weather as far as it is built); on: with them, as by itself

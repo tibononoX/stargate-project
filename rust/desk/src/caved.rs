@@ -246,10 +246,17 @@ impl Caved {
         let (on, to) = ((&over.under.chart, over.radius()), moment.frame.u_sunTo);
         self.near().into_iter().flatten().find_map(|c| c.lit(on, p, [to.x, to.y, to.z].map(f64::from)))
     }
-    /// From in one, under the land, the walls that hang from its pieces' edges would stand before all else: none then.
+    /// From in one, under the land, the walls that hang from its pieces' edges would stand before all else: none then. Nor is there more of the suns' glare,
+    /// or of their rays, than comes in there: to an eye used to the dark, it was a white haze through the rock.
     pub(crate) fn from_under(&self, eye: V, over: &mut Over, moment: &mut Moment) {
-        if self.lit(eye, over, moment).is_some() {
+        if let Some([_, sun]) = self.lit(eye, over, moment) {
             (over.land.hung, moment.frame.u_range[0].y) = (0.0, 0.0);
+            let sun = sun.clamp(0.0, 1.0) as f32;
+            moment.frame.u_glare.w *= sun;
+            moment.shafts = moment.shafts.map(|c| c * sun);
+            for s in &mut moment.frame.u_sunsGlare {
+                (s.x, s.y, s.z) = (s.x * sun, s.y * sun, s.z * sun);
+            }
         }
     }
     /// Those drawn now, each at the card's number.

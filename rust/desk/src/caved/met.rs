@@ -23,6 +23,10 @@ const HIGH: f64 = 0.6;
 const DRIPS: f64 = 0.12;
 const DRIP: f64 = 0.35;
 const HEAD: f64 = 2.2;
+/// One of so many of its stones lets drops fall, each after so long, s, by its own pace; they are heard from so near, m.
+const DRIPPING: usize = 7;
+const EVERY: [f64; 2] = [3.0, 17.0];
+const HEARD: f64 = 40.0;
 /// A view behind them goes on in steps so long, and keeps so far from the rock, m.
 const LOOKS: f64 = 0.3;
 const OFF: f64 = 0.15;
@@ -157,6 +161,21 @@ impl Hollows {
     pub(crate) fn within(&self) -> bool {
         self.within
     }
+    /// The drops that fall between two moments, s, in the one walked in: where each lands, on the chart, and a number of its own.
+    pub(crate) fn drops(&self, [was, now]: [f64; 2], ear: V) -> impl Iterator<Item = (V, u32)> + '_ {
+        self.all.iter().filter(|_| self.within).flat_map(move |h| {
+            h.site.cave.drips().iter().enumerate().step_by(DRIPPING).filter_map(move |(n, d)| {
+                let own = n as f64 * 0.618_034 % 1.0;
+                let falls = |t: f64| (t / (EVERY[0] + (EVERY[1] - EVERY[0]) * own) + 7.0 * own).floor();
+                if falls(was) == falls(now) {
+                    return None;
+                }
+                let [x, z] = [0, 2].map(|k| h.at[k] + h.right[k] * d.at[0] + h.back[k] * d.at[1]);
+                let y = h.sheets([x, z])?[0] + d.rises;
+                (length([x - ear[0], y - ear[1], z - ear[2]]) < HEARD).then_some(([x, y, z], (n as u32).wrapping_mul(977) ^ falls(now) as u32))
+            })
+        })
+    }
     /// Where what goes out of one that way meets rock, or the land outside, `far` m at the most: how far, and its way out there. For what is heard.
     pub(crate) fn met(&self, from: V, way: V, far: f64, land: &dyn Fn(f64, f64) -> f64) -> Option<(f64, V)> {
         // (How far a place is from any rock, up or down; less than 0 in it.)
@@ -247,6 +266,28 @@ mod tests {
         println!("its tail {:.2} s by its mouth, as loud as {:.3}; {:.2} s, {:.3} far in; {:.2} s, {:.3} outside", mouth.tail, mouth.tail_gain, deep.tail, deep.tail_gain, out.tail, out.tail_gain);
         assert!(deep.tail_gain > 0.3 && deep.tail > 0.6 && deep.tail < 3.0, "{deep:?}");
         assert!(mouth.tail_gain < 0.8 * deep.tail_gain && out.tail_gain < 0.1, "{mouth:?}, {out:?}");
+    }
+
+    /// A wet cave drips while one is in it, a few drops a second at the most, each on its floor or on what rose there; none is heard from outside.
+    #[test]
+    fn a_wet_cave_drips() {
+        let cave = Kind::Limestone(Halls::new(5, 9.81, Mouth::Hillside, 1.0));
+        let long = cave.line().long();
+        let mut hollows = Hollows::default();
+        let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, cave });
+        hollows.lay(std::iter::once((site.clone(), [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3])));
+        let [x, z] = site.cave.line().place([0.5 * long, 0.0]);
+        let ear = [x, site.cave.at([x, z]).unwrap().floor + 1.7, z];
+        let heard = |h: &Hollows| (0..3600).flat_map(|k| h.drops([f64::from(k) / 60.0, f64::from(k + 1) / 60.0], ear).collect::<Vec<_>>()).collect::<Vec<_>>();
+        assert!(heard(&hollows).is_empty());
+        hollows.enters([x, z], ear[1] - 1.7, 20.0);
+        let all = heard(&hollows);
+        println!("{} drops in a minute, of {} stones", all.len(), site.cave.drips().len());
+        assert!((10..240).contains(&all.len()), "{}", all.len());
+        for (at, _) in all {
+            let h = site.cave.at([at[0], at[2]]).unwrap();
+            assert!(at[1] > h.floor - 1e-9 && at[1] < h.roof, "{at:?} {h:?}");
+        }
     }
 
     /// One who walks about a cave at random, runs and jumps, never goes through its walls or its floor, and never stands on the land over it but by its mouth;

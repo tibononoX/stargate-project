@@ -98,6 +98,8 @@ pub const TABLE: &[Row] = &[
     made("key", Screens, 62.0, 0.0, HAND, 0.0, 0.6),
     made("beep", Screens, 66.0, 0.0, HAND, 0.0, 0.6),
     made("step", Steps, 60.0, 0.0, OWN, 0.1, 1.0),
+    // (A drop from a cave's roof: the ear is in there with it.)
+    made("drop", Water, 50.0, 0.0, AIR, 0.0, 1.0),
     made("landing", Steps, 60.0, 0.0, OWN, 0.6, 1.0),
     // (Each of its two sides, from where it is: no width put on it; outside, the place sends it back as it does the rest; the cabin's, as loud as they are to who is in it.)
     made("engine", Jumper, 101.0, 0.0, AIR, 0.8, 1.0),

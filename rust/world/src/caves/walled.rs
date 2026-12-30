@@ -22,6 +22,8 @@ const ASKED: usize = 4;
 const ACROSS: [f64; 5] = [-0.8, -0.4, 0.0, 0.4, 0.8];
 const LOOKS: [f64; 2] = [10.0, 40.0];
 const APART: f64 = 1.5;
+/// Where it is no wider each way than this, m, its middle tells for all of it.
+const NARROW: f64 = 4.0;
 /// What its walls give back of what falls on them.
 const BACK: f64 = 0.25;
 /// A piece nearer than this many times its size (both squared) is told by its edges.
@@ -30,6 +32,8 @@ const NEAR: f64 = 14.0;
 const PAST: f64 = 0.08;
 /// The rock along the lid's edge, from so far over the land to so far: by its floor, by its roof. A corner is on that edge to so much, m.
 const RIMS: [[f64; 2]; 2] = [[-PAST, PAST], [-PAST, 0.0]];
+/// By its floor it goes down so far out, m, as earth trodden there: no kerb in the grass.
+const SLOPES: f64 = 0.7;
 const ON: f64 = 1e-7;
 /// How much of the sky that by its floor sees at least: it stands on the land.
 const IN_THE_OPEN: f64 = 0.9;
@@ -168,7 +172,12 @@ impl Site {
         let clear: Vec<[Vec<f64>; ACROSS.len()]> = asked.iter().map(|r| {
             let s = mesh.rings[*r];
             let half = self.cave.half_at(s);
-            ACROSS.map(|t| pieces.iter().map(|e| self.clear([s, t * half], e.at)).collect())
+            let at = |right: f64| -> Vec<f64> { pieces.iter().map(|e| self.clear([s, right], e.at)).collect() };
+            if half < NARROW {
+                let middle = at(0.0);
+                return ACROSS.map(|_| middle.clone());
+            }
+            ACROSS.map(|t| at(t * half))
         }).collect();
         let mut sky = vec![0.0; mesh.corners.len()];
         let mut mean = vec![0.0; many];
@@ -345,7 +354,14 @@ fn lid(mesh: &Mesh, (sky, over): (&[f32], &[f32]), rocks: &mut (Vec<(Corner, f32
                     if a.1[by].abs() < ON && b.1[by].abs() < ON {
                         let first = rocks.0.len() as u32;
                         let at = |(p, told): &Told, up: f64| (Corner { at: [p[0], p[1] + up, p[2]].map(|c| c as f32), out: [0.0, 1.0, 0.0] }, (if by == 0 { told[2].max(IN_THE_OPEN) } else { told[3] }) as f32);
-                        rocks.0.extend([at(a, low), at(b, low), at(b, high), at(a, high)]);
+                        // (Out of the lid: away from its middle.)
+                        let mid: V3 = core::array::from_fn(|i| left.iter().map(|l| l.0[i]).sum::<f64>() / left.len() as f64);
+                        let (dx, dz) = (b.0[0] - a.0[0], b.0[2] - a.0[2]);
+                        let l = length([dx, dz]).max(1e-9);
+                        let side = if (mid[0] - a.0[0]) * dz - (mid[2] - a.0[2]) * dx > 0.0 { -1.0 } else { 1.0 };
+                        let out = if by == 0 { SLOPES * side / l } else { 0.0 };
+                        let foot = |c: &Told| (([c.0[0] + dz * out, c.0[1], c.0[2] - dx * out]), c.1);
+                        rocks.0.extend([at(&foot(a), low), at(&foot(b), low), at(b, high), at(a, high)]);
                         rocks.1.extend([[first, first + 1, first + 2], [first, first + 2, first + 3]]);
                     }
                 }
