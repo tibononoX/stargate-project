@@ -65,7 +65,7 @@ game: the first were too neat, as stars' trails, and too many pits looked like s
 ### Kept out of their rooms (2026-12-30)
 
 The owner, with a picture of the jumper's dashboard, moss in its slots: "the new weathering layers can bleed INSIDE the model sometimes". The wear goes by a surface's material, and what is dark and sunk
-in the jumper's rooms (the dashboard's slots, the bulkhead's grooves, the hollows of the aft bays) was of the hull's seams' (`mat::GAP`); so was the dark sheet behind the rear, whose foot is seen from the cabin over the shut ramp's hinge. Both are now of one of their own, `mat::SLOT`; the sheet, lit as the hull is, is as dark as the grooves too, or it shone in there.
+in the jumper's rooms (the dashboard's slots, the bulkhead's grooves, the hollows of the aft bays) was of the hull's seams' (`mat::GAP`); so was the dark sheet behind the rear, whose foot is seen from the cabin over the shut ramp's hinge. Both are now of one of their own, `mat::SLOT`, as dark as the grooves, which mirrors no sky: a surface seen from its back mirrored all of it, a pale line across the cabin's floor.
 What bears the weather is told once, `mat::WEATHERED`, and a test holds both ships' rooms to none of it, at every level of detail (`forms/tests/worn.rs`).
 
 ### Seen close (2026-12-30)
