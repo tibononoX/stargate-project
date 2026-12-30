@@ -40,6 +40,8 @@ could start earlier, a planet's weather is seen from orbit first, behind a switc
 | [18-the-check-of-2026-12-23.md](rust-weather-plan/18-the-check-of-2026-12-23.md) | The plan checked afresh on 2026-12-23, with a small try of its model: what would break it, what would cost hours, what is small; what moved since it was written; the order and the hours; what the owner took of it that day, and what is still open |
 | [19-the-lows-and-their-fronts.md](rust-weather-plan/19-the-lows-and-their-fronts.md) | Cut out of part 04: rings of six slots under the storm tracks, lows born in families, their odds and depth, cyclones, easterly waves; the fronts by the summed twist, their shape set from pictures first; a dying low; how far a place is from a front; the try's figures |
 | [20-what-the-air-carries.md](rust-weather-plan/20-what-the-air-carries.md) | Sea salt, dust, haze and ash that drift with the weather's own wind; volcanoes that erupt in time, their plumes, the high veil of a great one; weather 11b, steps AC1 to AC4, not begun |
+| [21-the-earths-own-figures.md](rust-weather-plan/21-the-earths-own-figures.md) | The Earth's own figures, each with its source: days of rain at 40 places, clouds by latitude, their heights, storm tracks |
+| [22-the-earths-own-figures-the-air.md](rust-weather-plan/22-the-earths-own-figures-the-air.md) | The same: how its warmth strays, its wind, its rain by day and by front, sizes and lives of clouds, tropical cyclones |
 
 **In short**
 1. **The weather is a pure function** of the world's seed, the shared moment (the live clock's: at 1x the real date) and the place, from inputs every player shares:

@@ -77,6 +77,8 @@ pub struct Under {
     pub time: f64,
     /// How far north its sun leans for its winds (`weather::Clock::lean`).
     pub lean: f64,
+    /// What the weather there brings to that wind (`weather::AtEye::wind`).
+    pub storm: V3,
     pub reach: Reach,
 }
 /// The square the sea's waves come round in, m, and the time, s: sea.wgsl's `SEA_SIDE_`, `SEA_TIME_`.
@@ -103,6 +105,7 @@ impl Under {
             meadow: Default::default(),
             time: 0.0,
             lean: 0.0,
+            storm: [0.0; 3],
             reach: Reach::default(),
         }
     }
@@ -120,7 +123,7 @@ impl Under {
     pub fn read(&mut self, way: V3, squares: &Squares) {
         self.grass_anew(way);
         let middle = self.grass.way([0.0, 0.0], self.radius());
-        self.meadow.wind(&self.place, &self.grass, middle, self.lean);
+        self.meadow.wind((&self.place, &self.grass), middle, (self.lean, self.storm), self.time);
         self.meadow.read(&mut self.reader, &self.place, squares, middle);
         let gate = [0.0, 1.0, 0.0];
         if self.shut.is_none() && way[1] > 0.0 && way[0].hypot(way[2]) * self.radius() < 500.0 && self.reader.hold(&self.place, gate, |k| squares.get(k)) {

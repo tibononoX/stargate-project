@@ -340,8 +340,15 @@ fn made_yet(f: &Flown, from: std::time::Instant) -> bool {
 
 /// Whether the ball of the planet left has had its time: the jobs that make it ready take theirs whatever the frames take, so that past the frames that are enough on a computer left alone, it is
 /// by the clock, from when it was turned away from.
-fn is_late(after: usize, turned: &mut std::time::Instant) -> bool {
-    if after <= 960 {
+/// Looked at till its ball's ground is there, which is asked for in view alone: a busy computer had it turned away from before, for ever.
+fn is_late(f: &Flown, after: &mut usize, turned: &mut std::time::Instant) -> bool {
+    if *after < 960 || f.balls_there() || turned.elapsed().as_secs() > 120 {
+        *after += 1;
+    } else {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let after = *after;
+    if after < 960 {
         *turned = std::time::Instant::now();
     } else if after > 4800 {
         std::thread::sleep(std::time::Duration::from_millis(5));
@@ -391,8 +398,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             }
         } else if !down {
             // (After it, round to the planet left, which is drawn beside whenever it is in view, from the first frame.)
-            after += 1;
-            if is_late(after, &mut turned) || (after > 960 && seen.to_ball.is_some()) {
+            if is_late(&f, &mut after, &mut turned) || (after > 960 && seen.to_ball.is_some()) {
                 break;
             }
             // (Then away from it: out of the view, its ball stands for it.)

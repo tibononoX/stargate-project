@@ -486,7 +486,7 @@ impl Flown {
         self.outside_told();
         self.stops_told();
         let part = (&"the worlds beside, the trip", Instant::now());
-        self.others(card, pool, scene)?;
+        self.others(card, pool, scene, s)?;
         if self.wading.is_some() { self.wades(scene) } else { self.trip(card, pool, scene)? }
         self.opened(card, pool, scene)?;
         self.made_again(card, pool, scene)?;
@@ -536,6 +536,7 @@ impl Flown {
         // page: a minute and a half of its browser's compilers, all its windows held still if it is left meanwhile, and no less for the card, 2026-12-23.)
         if !self.settles() && !cfg!(target_arch = "wasm32") {
             scene.programs.more(pool, 2);
+            self.others.ahead.other_kind(card, pool, (&self.over, self.screen), &self.trust);
         }
         if self.settles() {
             self.load.beat(&self.parts, pool);

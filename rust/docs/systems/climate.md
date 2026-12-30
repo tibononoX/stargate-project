@@ -16,10 +16,11 @@ A world's year, cell by cell: its warmth, its rain, its seasons, its driest mome
 - `world/tests/earth/score.rs`
 - `world/tests/earth/picture.rs`
 - `world/tests/earth/solar.rs`
+- `world/tests/earth/weather.rs`
 
 **Door**: `climate`: `swings_in`, `sunward_of`, `today_s_round` (for what is held to today's alone), `real_orbit` (a planet of the Sun's), `past_noon`, `edge_of`, `Winds`, `Bands`, `jet_at`, `Koppen`, `MOMENTS`; `Climate::table`, what the weather keeps of it; `year`'s `climate_of` is the map's, and the Earth's check's, which gives it a land whole (its door through `map`'s, with `warmth`'s `years_by_latitude`).
 
-Door sum: `56ca364e`
+Door sum: `4d45d1c4`
 
 ## In and out
 

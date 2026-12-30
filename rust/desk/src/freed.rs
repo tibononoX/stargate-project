@@ -62,6 +62,24 @@ pub(crate) fn eye_of(p: [f64; 3], [right, _, back]: [[f64; 3]; 3], chart: &Chart
 }
 
 impl Flown {
+    /// The nose of the ship told what it points at, out in space.
+    pub(crate) fn nose_told(&mut self, s: f64) {
+        let Some((ship, a)) = self.ship.as_ref().zip(self.aloft()) else { return self.others.nose = sim::near::Nose::default() };
+        let at = sim::freed::pointed(ship.bodies(), a.p, sim::drive::nose_of(a.q)).and_then(|b| b.id);
+        self.others.nose.points(at, s);
+    }
+    /// Where one goes, its world made before any other (`sim::near`): the free camera, to what it was sent to; in a ship, to the body set on its
+    /// list, else to what its nose was held on.
+    pub(crate) fn goes_to(&self) -> Option<u32> {
+        if self.flies_free() {
+            return self.freed.aims;
+        }
+        let listed = match self.hud.displays.go.picked.filter(|_| self.in_ship()) {
+            Some(crate::displays::go::Of::Body(b)) => Some(b),
+            _ => None,
+        };
+        listed.or(self.others.nose.to)
+    }
     /// Whether the eye is the free camera's: on foot nowhere, in no seat.
     pub fn flies_free(&self) -> bool {
         !self.walks && !self.seated

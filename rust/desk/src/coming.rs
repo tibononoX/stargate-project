@@ -81,7 +81,10 @@ impl Maker {
         let from = crate::start::From { cache: Some(cache.clone()), who, ..told.from.clone() };
         let made = move || {
             let trust = open::trust(&card, by, &cache);
-            Flown::new_told(&card, (*pool).borrow(), which, &from, window, trust, &mut |k, within| *step.lock().unwrap_or_else(PoisonError::into_inner) = (k, within))
+            let told = &mut |k, within| *step.lock().unwrap_or_else(PoisonError::into_inner) = (k, within);
+            let (mut flown, scene) = Flown::new_told(&card, (*pool).borrow(), which, &from, window, trust, told)?;
+            flown.others.ahead.kinds.ahead = true;
+            Ok((flown, scene))
         };
         Ok(Maker { which, first: told.from.first.clone(), at, thread: begun(made)? })
     }

@@ -20,7 +20,7 @@ Where a gate can stand on its planet, where its seed draws it, and what it is th
 
 **Door**: `place`: `RULE` (counts the rules that placed the gates), `Places` (`new`, `draw`, `draw_in`: among some covers alone, `place_at`, `spot`), `Placed`, `dangers_of`, `placed_environment`, the trait `Finest`; `covers`: `MapCovers` (`cover_at`, `biome_at`), `There`, `QuickBiome`; `own`: `Carved` (`of`, `at`), `Own` (`new`, `standing`, `drawn`, `bare`, `fine`, `lattice`); `rolling`: `mid_of`, `mid_shift`, `grows`.
 
-Door sum: `514821a1`
+Door sum: `fb2c2226`
 
 ## In and out
 
@@ -61,6 +61,7 @@ What makes a place likelier: `Places::new`. A biome: `QuickBiome`, its line in `
 
 ## What must hold
 
+- On a small moon, on the finest ground it has, no finer (`tiles::finest`, `Underfoot.level`): `a_small_moon_is_come_down_on_by_the_ground_it_has` (world/tests/rock.rs).
 - A valley is looked along, a drop looked over, a plain and a sea floor told as neither: `a_valley_is_looked_along`, `a_drop_is_looked_over`.
 - World 3000's gate stands in its jungle, within 100 km of where it was held, facing as it did: `world_3000_has_its_gate_in_its_jungle`.
 - A glade opens before its gate alone, whatever its length, and its ground is painted by the shape its trees are left out by: `a_glade_opens_before_its_gate_alone`, `its_ground_is_painted_by_the_same_shape`.
