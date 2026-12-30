@@ -100,6 +100,10 @@ there, came from straight "down" in the ship's own ways however it was turned, a
 - A moon's, or another planet's, dark side is lit from where its planet is (`SkyPlanet::shone`, `pass_sky`).
 - The sky's light on a ship comes from the sky's own up, not from its roof, however it banks.
 
+**The rim of a planet seen from afar** (found by World - Suns, 2026-12-30): its air was lit as from without end, far round into its night; now where a way from the eye touches it (`pass_sky`, at `planetLimb`), the short thin arc it has from
+close by (`desk:ball`, 0.7 of 255 apart at 155 degrees, under the old wide glare). A little paler and less blue than from close by still: the balls' simpler air. The owner: "If the rim is realistic, keep it / And wait for the rest to put
+it": it goes in with all of this part, and World - Suns' halos, whose small glare shows the fault, need it.
+
 ## Where to begin (what part 11 leaves)
 
 - One sum already for the sun at every height: `rules/src/light/rim.rs` (`Turns`, the table), `draw/shaders/rim.wgsl` (`rimOver_`, `rimTurn_`, `rimLeaves_`), `world/src/sky/edge.rs` (`Sky::comes`, `lift`, `bent_down`).
