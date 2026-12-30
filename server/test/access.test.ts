@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
 import argon2 from 'argon2';
@@ -16,6 +17,7 @@ import { loadConfig } from '../src/config.js';
 import type { Config } from '../src/config.js';
 import type { Role } from '../src/db/repositories.js';
 import { fakeWebBuild, testApp } from './helpers.js';
+import { HTML, line, made, ours, signed } from './releaseMade.js';
 
 const PASSWORD = 'correct horse battery';
 /** Its hash, made once for the file at the server's own settings (each login only checks it: argon2's defaults made every login hash it again). */
@@ -302,6 +304,21 @@ describe('the tools (the hub, the viewer, the galaxy explorer, /tools)', () => {
     // (From another site, its cookie held back: the web app's page, which asks again.)
     const from = await request(app).get('/tools/camera').set('Sec-Fetch-Site', 'cross-site');
     expect([from.status, from.text.includes('the galaxy')]).toEqual([200, false]);
+  });
+
+  it("give the current release's page in the place of the one the site was built with, to admins alone; the release itself is open to all", async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'releases-'));
+    const { app, player, admin } = await setup({ webDir: web.dir, dataDir, releasesKey: line(ours.publicKey) });
+    const r = made(1);
+    const { ticket } = (await request(app).put('/galaxy/in/list').send(signed(r.list))).body;
+    for (const [name, blob] of r.blobs) await request(app).put(`/galaxy/in/files/${name}`).set('Authorization', `Bearer ${ticket}`).set('Content-Type', 'application/octet-stream').send(blob);
+    expect((await admin.agent.get('/tools/camera')).text).not.toContain('/galaxy/r/1/');
+    await request(app).put('/galaxy/in/now').send(signed({ what: 'order', now: 1, at: 1 }));
+    const theirs = HTML.replaceAll('/assets/tools/galaxy/', '/galaxy/r/1/');
+    expect((await admin.agent.get('/tools/camera?seed=3000')).text).toBe(theirs);
+    expect((await player.agent.get('/tools/camera')).headers.location).toBe('/play');
+    expect((await player.agent.get('/galaxy/play')).text).toBe(theirs);
+    fs.rmSync(dataDir, { recursive: true, force: true });
   });
 
   it("give the page, which holds no tool, to someone following a link from another site: the browser keeps the session's cookie back", async () => {
