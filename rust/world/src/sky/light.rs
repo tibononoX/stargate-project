@@ -126,7 +126,8 @@ impl Sky {
         };
         for (i, body) in h.lights.iter().enumerate() {
             let at = self.seen_at(h, i);
-            if at[1] <= -0.1 {
+            // (A moon this far down gives nothing; another sun has its own twilight, to its end.)
+            if at[1] <= -0.1 && !body.bright {
                 continue;
             }
             let light = times(h.star.map(|c| c * k), body.light);

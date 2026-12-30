@@ -13,7 +13,7 @@ Its numbers, `world/src/numbers/glows.rs`, are [a world's numbers](a-worlds-numb
 - `draw/shaders/glowed.wgsl`
 - `draw/shaders/glowed_near.wgsl`
 
-**Door**: `world::numbers::glows` (`Glows::of` a world, none where nothing glows; `tree`, `creeping`, `small`, `bush`, `mushroom`, `left`: a kind's `Glow`; `Glow::told`, `mean`, `afar`: as the card and the lamps have it), `Mapped::glows`; `glows_plant` near, `glowNow_`, `glowChance_`, `glowSpots_` far; `desk::glowing::Glowing` (`tree`, `small`, `lamps`), `Flown::plants_shine`.
+**Door**: `world::numbers::glows` (`Glows::of` a world, none where nothing glows; `tree`, `creeping`, `small`, `bush`, `mushroom`, `left`: a kind's `Glow`; `Glow::told`, `mean`, `afar`: as the card and the lamps have it), `Mapped::glows`; `glows_plant` near, `glowNow_`, `glowChance_`, `glowAfar_` far; `desk::glowing::Glowing` (`tree`, `small`, `lamps`), `Flown::plants_shine`.
 
 Door sum: `4fd0bfc1`
 
@@ -25,7 +25,7 @@ In: the world's seed, its covers, how long its nights are, whether its life is s
 
 **In cd/m²**, like all light here: the shaders divide by what the eye is used to (`fr.u_adapted.y`), so that by day the sun drowns it and nothing says "at night"; each plant comes on at its own moment of the dusk (`glowNow_`, by how light it is among its kind).
 
-**A part, never the whole** (`glowOf_`): lights on one or two cards of leaves in five; along the veins; patches in the bark's cracks at a trunk's foot; the ends of what hangs; flowers and fruit; a mushroom's gills. Past where a pixel tells them apart, each its mean, the same that its far pictures have (`LIT`).
+**A part, never the whole** (`glowOf_`): lights on one or two cards of leaves in five; along the veins; patches in the bark's cracks at a trunk's foot; the ends of what hangs; flowers and fruit; a mushroom's gills. Past where a pixel tells them apart, each its mean, the same that its far pictures have (`LIT`). A far crown keeps lights of its own (`glowAfar_`): in places two pixels wide at least, wider by degrees as it goes off, one spray in forty lit forty times as bright, and the more sprays a place holds the nearer all are to that mean. So a wood has no line past which it is one flat grey band (ticket 237).
 
 **On the ground** (`glowing.rs`): the trees within 30 m one by one, its crown a lamp and its foot another, small things by patches of 3 m within 16 m, a field's together little more than a few scattered ones (`FIELDED`), each as strong as what of it glows is wide, told soft (`Lamp::soft`): many small lights over a patch light no hot spot. The strongest first, beside the gate's own.
 

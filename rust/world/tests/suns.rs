@@ -138,6 +138,29 @@ fn two_suns_give_what_both_do() {
     assert!(dusk.0 < 1e-3 * day.0 && day.1 > 0.0 && (dusk.1 / day.1 - 1.0).abs() < 1e-4, "{seed}: {day:?} {dusk:?}");
 }
 
+/// Another sun's dusk ends as slowly as the first's: its light was cut off whole as it came 5.7° under the horizon, down a line across the land seen from space.
+#[test]
+fn another_suns_dusk_is_never_cut() {
+    let (sky, mut hour) = (sky_of(182), Hour::default());
+    // (A sky as bright whatever the sun's height: what is left out of it shows.)
+    let table = SkyLight { values: vec![[0.05; 3]; 1024], top: sky.air.top };
+    let day = sky.env.day.minutes * 60_000.0;
+    let mut lit = |k: u32| {
+        sky.at(NOW + day * f64::from(k) / 1000.0, None, &Eye::GATE, &mut hour);
+        (hour.suns[0].at[1], lum(sky.land_light(&hour, &Eye::GATE, &table, 0.0, 1.0).ambient))
+    };
+    let (mut last, mut sets) = (lit(0), 0);
+    for k in 1..=1000 {
+        let now = lit(k);
+        if (last.0 > -0.1) != (now.0 > -0.1) {
+            assert!((now.1 / last.1 - 1.0).abs() < 0.01, "{last:?} then {now:?}");
+            sets += 1;
+        }
+        last = now;
+    }
+    assert!(sets >= 2, "it sets and rises: {sets}");
+}
+
 /// Of two suns that light the days, the lesser has its own way: what is told of it apart is what level ground has of it already, so that only what is
 /// turned to it or from it changes. None under one sun.
 #[test]

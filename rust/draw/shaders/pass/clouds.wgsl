@@ -162,7 +162,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
     // (By day only the bright: a second sun, a lit giant.)
     if (fr.u_bodyLight[m].w < 1.5 && mu >= 0.1) { continue; }
     let its: f32 = dot(d, fr.u_bodyAt[m]);
-    if (its <= -0.1) { continue; }
+    if (its <= -0.1 && fr.u_bodyLight[m].w < 1.5) { continue; }
     let light: vec3f = bodyOn_(m, its, up_, &ambient);
     let low: f32 = evening_(its, wide);
     let near: f32 = dot(to, fr.u_bodyAt[m]);

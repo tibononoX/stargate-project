@@ -530,7 +530,7 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
       continue;
     }
     let body: vec3f = carried(fr.u_bodyAt[m], d, fr.u_chart[1]) * fr.u_chart;
-    if (body.y <= -0.1) {
+    if (body.y <= -0.1 && fr.u_bodyLight[m].w < 1.5) {
       continue;
     }
     let bodyLight: vec3f = star * fr.u_bodyLight[m].xyz;
