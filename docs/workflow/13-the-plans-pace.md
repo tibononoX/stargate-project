@@ -70,4 +70,7 @@ The owner, 2026-12-30: "Next week's reset will remove the x2 usage Anthropic gav
 | H2 | **The 20 hours are used**: while what is used counts half and that ends before the week does, the sessions are told to go ahead, and until when | **Built** |
 | H3 | **Fewer sessions at once, in the owner's order**: the first ones go on at full care, the others finish the piece in hand and wait until there is room, then go on by themselves. In the place of P4 and P5 | **Built** |
 
+What sessions are told of it (`scripts/workflowHook.mjs`, `scripts/planTurn.mjs`) goes to the main folder once the first release is out, before Sunday 3 January, 05:00; the hook in use until then reads the
+overview's new figures as before, and tells nobody to wait.
+
 How H3 works: [9, "By the plan's pace"](9-tokens.md#by-the-plans-pace). **To look at on Monday 4 and Tuesday 5 January**: what a percent buys then, how many wait, and whether those that wait come back.
