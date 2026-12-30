@@ -1,9 +1,9 @@
 //! The bodies of the sky by their names, for the free camera out in space: which way one is, and which it is by.
-use std::task::Poll;
-
 use base::sums::length;
-use sim::aloft::quat_of;
-use sim::space::{Body, Which};
+use sim::aloft::{aloft_of, quat_of};
+use sim::drive::far_of;
+use sim::flying::Flying;
+use sim::space::{Body, Which, is_far};
 
 use crate::flown::Flown;
 use crate::freed::eye_of;
@@ -24,50 +24,19 @@ fn so_called<'a>(f: &'a Flown, name: &str) -> Option<(String, &'a Body)> {
     let called = |whole: bool| named(f).find(|(n, _)| if whole { n.to_lowercase() == want } else { n.to_lowercase().ends_with(&format!(" {want}")) });
     called(true).or_else(|| called(false)).or_else(|| named(f).find(|(_, b)| want == "the sun" && b.key == Which::Sun))
 }
-/// A body watched as it goes: where it was each time its sky was worked out anew, m, and how long had been played then, ms (not the worlds' clock, that goes at a
-/// pace of its own): the first time, the last.
-#[derive(Default)]
-pub struct Watched {
-    seen: Option<[f64; 3]>,
-    first: Option<([f64; 3], f64)>,
-    last: Option<([f64; 3], f64)>,
+/// A ship put out in space, at rest as whoever carries it there sees it (`ship`: it on the chart, `up`, `frame`: the way there and its level frame; `r`: its world's
+/// radius; `axes`: its sky's): kept still among the stars, as one that flew there is. Left in its land's frame, that one's turning was its own speed, kilometres a second
+/// of it, as soon as the moon it was by took it over.
+fn out_there(flying: &mut Flying, up: [f64; 3], frame: &[[f64; 3]; 3], r: f64, axes: &[[f64; 3]; 3]) {
+    flying.ship.v = [0.0; 3];
+    if !is_far(up.map(|c| c * (r + flying.ship.at[1])), r, false) {
+        return;
+    }
+    let a = aloft_of(&flying.ship, up, frame, r);
+    (flying.aloft, flying.far) = (Some(a), Some(far_of(&a, axes, [0.0; 3])));
 }
-impl Watched {
-    /// It is there now.
-    fn at(&mut self, at: [f64; 3], played: f64) {
-        if self.seen.replace(at).is_some_and(|was| was != at) {
-            self.first.get_or_insert((at, played));
-            self.last = Some((at, played));
-        }
-    }
-    /// How long it was watched, s, and how fast it goes, m/s.
-    fn goes(&self) -> (f64, [f64; 3]) {
-        let (Some((from, then)), Some((to, now))) = (self.first, self.last) else { return (0.0, [0.0; 3]) };
-        let s = (now - then) / 1000.0;
-        (s, if s > 0.0 { [0, 1, 2].map(|k| (to[k] - from[k]) / s) } else { [0.0; 3] })
-    }
-}
-/// It is watched so long before a ship is put by it: s, and frames at the most (the clock may stand).
-const WATCHED: (f64, u32) = (0.5, 120);
-/// `near`, a frame of it: a ship waits till it is known how fast that body goes in this world's frame, so as to stay by it.
-pub fn nears(f: &mut Flown, (name, radii): (&str, f64), watched: &mut Watched, frames: u32) -> Poll<Result<String, String>> {
-    if frames == 0 {
-        *watched = Watched::default();
-    }
-    if f.seated
-        && f.loading().is_none()
-        && !f.trip.covers()
-        && let Some(at) = so_called(f, name).map(|(_, b)| b.at)
-    {
-        watched.at(at, f.when.played);
-        if watched.goes().0 < WATCHED.0 && frames < WATCHED.1 {
-            return Poll::Pending;
-        }
-    }
-    Poll::Ready(near(f, name, radii, watched.goes().1))
-}
-/// The eye, flying freely, or the ship one sits in, going as that body does (`goes`, m/s, this world's frame), put so many of a body's radii from its middle, on its lit side, looking at it.
-fn near(f: &mut Flown, name: &str, radii: f64, goes: [f64; 3]) -> Result<String, String> {
+/// The eye, flying freely, or the ship one sits in, going as that body does, put so many of a body's radii from its middle, on its lit side, looking at it.
+pub fn near(f: &mut Flown, name: &str, radii: f64) -> Result<String, String> {
     if f.loading().is_some() || f.trip.covers() {
         return Err("a world is being loaded, or one is in the wormhole: wait settled".into());
     }
@@ -94,9 +63,11 @@ fn near(f: &mut Flown, name: &str, radii: f64, goes: [f64; 3]) -> Result<String,
         put_flown(f, unit(p), length(p) - r);
         let frame = f.over.under.chart.frame(unit(p));
         let on = |v: [f64; 3]| frame.map(|w| w[0] * v[0] + w[1] * v[1] + w[2] * v[2]);
-        let Some(ship) = f.ship.as_mut().map(|p| &mut p.flying.ship) else { return Err("no ship at hand".into()) };
+        let axes = f.over.light.hour.heavens.axes;
+        let Some(flying) = f.ship.as_mut().map(|p| &mut p.flying) else { return Err("no ship at hand".into()) };
         // (Its own axes: its left, its up, its nose.)
-        (ship.q, ship.v) = (quat_of([right.map(|c| -c), up, back.map(|c| -c)].map(on)), on(goes));
+        flying.ship.q = quat_of([right.map(|c| -c), up, back.map(|c| -c)].map(on));
+        out_there(flying, unit(p), &frame, r, &axes);
     } else {
         if f.walks {
             f.walk();
@@ -134,19 +105,22 @@ pub fn told(f: &Flown) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sim::flying::{Here, Sky};
 
-    /// By how long was played between two workings of its sky, whatever frames came between.
+    /// Taken over by a far moon's world, it is at rest by it, not going as the land it was put from turns.
     #[test]
-    fn how_fast_a_body_goes_is_told_from_its_sky() {
-        let mut w = Watched::default();
-        for k in 0..60 {
-            // (Its sky worked out anew each fifth frame.)
-            w.at([1000.0 * f64::from(k / 5), 0.0, 7.0], 1e12 + 20.0 * f64::from(k));
-        }
-        let (s, v) = w.goes();
-        assert!((s - 1.0).abs() < 1e-9 && (v[0] - 10_000.0).abs() < 1e-6 && v[1..] == [0.0; 2], "{s} {v:?}");
-        let mut still = Watched::default();
-        (0..60).for_each(|k| still.at([5.0; 3], f64::from(k)));
-        assert_eq!(still.goes(), (0.0, [0.0; 3]), "the clock held");
+    fn a_ship_put_by_a_moon_is_at_rest_by_it() {
+        let (r, axes, frame) = (6.0e6, [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [[0.0, 0.0, -1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]);
+        let here = Here { gravity: 9.8, radius: r, sea: 0.0, air: None, highest: 0.0, spin: [0.0, 5.0e-5, 0.0] };
+        let moon = Body { key: Which::Moon(0), id: Some(1), at: [1.9e8, 0.0, 0.0], radius: 1.8e6, mass: 0.01, sphere: 2.0e7 };
+        let mut f = Flying::new(sim::ship::Body::parked([0.0, 1.95e8 - r, 0.0], 0.3));
+        (f.ship.at[1], f.ship.v) = (1.95e8 - r, [40.0, 0.0, 3.0]);
+        out_there(&mut f, [1.0, 0.0, 0.0], &frame, r, &axes);
+        let by = f.seen_from(&moon, &Sky { bodies: &[moon], axes, grounds: &[] }, &here).unwrap();
+        assert!(length(by.v) < 1e-9 && length([by.p[0] - 5.0e6, by.p[1], by.p[2]]) < 1e-3, "{by:?}");
+        // (Low over its own world it stays with the land.)
+        f = Flying::new(sim::ship::Body::parked([0.0, 1000.0, 0.0], 0.3));
+        out_there(&mut f, [1.0, 0.0, 0.0], &frame, r, &axes);
+        assert!(f.far.is_none() && f.aloft.is_none());
     }
 }
