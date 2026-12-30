@@ -45,6 +45,10 @@ fn opened(from: &From, size: [u32; 2]) -> Option<Shared> {
 pub fn on_3000(from: From, size: [u32; 2], test: impl FnOnce(&Card, &Pool, &mut Flown, &mut Scene) + Send + 'static) {
     let (done, said) = channel::<Result<(), Box<dyn Any + Send>>>();
     let run = move |world: &mut Option<Shared>| {
+        // (Nor on a world a test before went to and stayed on.)
+        if world.as_ref().is_some_and(|w| w.flown.which() != Which::gate(3000)) {
+            *world = None;
+        }
         let ran = catch_unwind(AssertUnwindSafe(|| {
             match world {
                 Some(w) => {
