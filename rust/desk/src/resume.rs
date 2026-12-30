@@ -226,8 +226,14 @@ impl Resume {
 
     /// The rest, once its world is open: on foot or not, the camera, the jumper and its seat, the screen open.
     pub fn put(&self, f: &mut Flown, screened: &mut Screened) {
+        self.stood(f);
+        screened.ui.show(self.shown);
+        screened.ui.dev.0 = self.panel && screened.ui.dev.1;
+    }
+    /// All of that but the screen: a ship out in space is one's ground there, whatever the free camera is refused.
+    pub fn stood(&self, f: &mut Flown) {
         if self.walks != f.walks {
-            f.walk();
+            f.walks_again(self.walks);
         }
         f.walking.view = View::ALL[self.view.min(View::ALL.len() - 1)];
         if let Some(j) = self.jumper {
@@ -236,8 +242,6 @@ impl Resume {
                 f.seen_from(far);
             }
         }
-        screened.ui.show(self.shown);
-        screened.ui.dev.0 = self.panel && screened.ui.dev.1;
     }
 }
 

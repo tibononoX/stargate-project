@@ -11,7 +11,7 @@ b { font-weight: 600; color: #fff; }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 h1 { font: 400 clamp(1.5rem, 6vw, 3rem)/1.2 Michroma, sans-serif; color: var(--cyan); text-transform: uppercase; }
 
-.front { display: grid; grid-template-rows: 1fr auto; background: linear-gradient(rgb(1 7 13 / 0.35), rgb(1 7 13 / 0.8)), url(game.webp) center / cover fixed, var(--ground); }
+.front { display: grid; grid-template-rows: 1fr auto; background: linear-gradient(rgb(1 7 13 / 0.05), rgb(1 7 13 / 0.45)), url(game.webp) center / cover fixed, var(--ground); }
 .front main { display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 2rem 1rem; text-align: center; }
 .get { margin-top: 1.2rem; padding: 1rem 2.4rem; background: var(--cyan); color: var(--ground); font: 600 1.4rem/1.2 Chakra, sans-serif; text-decoration: none; clip-path: polygon(0.9rem 0, 100% 0, 100% calc(100% - 0.9rem), calc(100% - 0.9rem) 100%, 0 100%, 0 0.9rem); }
 .get:focus-visible { outline: none; background: #fff; }
