@@ -51,6 +51,10 @@ fn none_of_its_rock_is_in_the_way() {
         let (mut worst, mut back) = (0.0f64, 0);
         for c in &w.corners {
             let [x, y, z] = c.at.map(f64::from);
+            // (Across its way out there is a wall that the land's own walls leave out.)
+            if cave.line().beside([x, z])[0] < 1.0 {
+                continue;
+            }
             match cave.at([x, z]) {
                 // (Between its floor and its roof, as far in as that is from the nearer.)
                 Some(h) => { worst = worst.max((y - h.floor).min(h.roof - y)); back += usize::from(y > h.roof + 0.3); }
@@ -73,8 +77,10 @@ fn its_mouth_is_as_its_sheets() {
         let w = net(&Field::new(&*cave, (seed, lava), Land::over(&*cave, over)));
         for c in &w.corners {
             let [x, y, z] = c.at.map(f64::from);
-            if let Some(h) = cave.at([x, z]) {
-                assert!(y < h.roof + 0.25, "{seed}: {:.2} m over its roof", y - h.roof);
+            // (By the highest its roof is within a hand's breadth: by its walls it falls steeply.)
+            let round = [-0.3, 0.0, 0.3].into_iter().flat_map(|a| [-0.3, 0.0, 0.3].map(|b| [x + a, z + b]));
+            if let Some(roof) = round.filter_map(|at| cave.at(at)).map(|h| h.roof).reduce(f64::max) {
+                assert!(y < roof + 0.1, "{seed}: {:.2} m over its roof", y - roof);
             }
         }
     }
