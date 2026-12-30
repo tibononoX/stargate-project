@@ -49,7 +49,7 @@ pub trait Writes {
     /// These bytes put there, for all that is sent from now on: a whole number of fours, from one.
     fn put(&self, to: &wgpu::Buffer, at: u64, bytes: &[u8]);
     /// Orders sent, after what was put.
-    fn send(&self, orders: wgpu::CommandBuffer) -> wgpu::SubmissionIndex;
+    fn send(&self, orders: wgpu::CommandBuffer) -> Option<wgpu::SubmissionIndex>;
 }
 /// The one open for this queue, on this thread.
 fn with<T>(queue: &wgpu::Queue, does: impl FnOnce(&mut Open) -> T) -> Option<T> {
@@ -73,7 +73,7 @@ impl Writes for wgpu::Queue {
         }
         self.write_buffer(to, at, bytes);
     }
-    fn send(&self, orders: wgpu::CommandBuffer) -> wgpu::SubmissionIndex {
+    fn send(&self, orders: wgpu::CommandBuffer) -> Option<wgpu::SubmissionIndex> {
         // (Sent with nothing of it borrowed: what a sending ends may be told on this thread.)
         let Some(copies) = with(self, Open::copied).flatten() else { return self.submit([orders]) };
         let sent = self.submit([copies, orders]);
