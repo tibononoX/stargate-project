@@ -77,7 +77,7 @@ fn asks(o: &Order) -> bool {
     use Order as O;
     matches!(
         o,
-        O::Here(_) | O::Find(_) | O::What(_) | O::Screen(..) | O::Frames(_) | O::Sound(_) | O::Sounds(..) | O::Ground(_) | O::Grounds(..) | O::Wormhole(_) | O::Wormholes(..) | O::Worn(_) | O::Set(..) | O::Spot(_) | O::Help
+        O::Here(_) | O::Fly(_) | O::Find(_) | O::What(_) | O::Screen(..) | O::Frames(_) | O::Sound(_) | O::Sounds(..) | O::Ground(_) | O::Grounds(..) | O::Wormhole(_) | O::Wormholes(..) | O::Worn(_) | O::Set(..) | O::Spot(_) | O::Help
     )
 }
 /// One that does as a hand would: what it changed is its answer.
