@@ -17,12 +17,7 @@ The look stays the same. Figures: 2560x1440, Ultra, the owner's card, alone (`--
 | Memory taken 256 MB at a time | held in play 2.8 to 3.8 GB, to 6.7 GB with other worlds beside | Debug - Freezes | next: smaller blocks compared (`--blocks`) |
 | The walls' two sets of kept pictures | 88 MB of the card | Debug - Freezes | counted with the rest |
 | Stops of 2 to 5 s as one comes to a new world | seen in play beside other jobs, never yet alone | Debug - Freezes | next: the window's thread sampled as it happens |
-| Single frames in play, "the card's orders written" | 80 to 216 ms, 2 to 8 s after a start and now and then later | Debug - Freezes | next: the same; nothing of ours is named in them |
-| Single frames, "the screen's picture" (the card is waited for) | 130 to 282 ms, often the frame after "the woods: pictures wanted, afar" | Debug - Freezes | |
-| Out of the gate at another world, one frame | 326 to 345 ms, 185 to 199 of it the world changed | Debug - Freezes | last: it is hidden in the white as the tunnel begins |
-| A world's first frame | 430 to 560 ms: the gate 170 to 214, the woods 150 to 170 | Debug - Freezes | last: behind the loading screen |
-| After a jump of the eye: near trees listed, what lies about | 73 to 126 ms, 50 to 100 ms | Debug - Freezes | |
-| Tests that open a world each | 10 of 72 hours in three days | Debug - Optimization | [ND3](../../workflow/17-nothing-done-twice.md), a program at a time |
+| Single frames in play, "the card's orders written" | 80 to 720 ms | Debug - Freezes | next: likely the 256 MB blocks: the card's memory grew in the same 2 s for 19 of 32 of them, but in only 44 of 690 such lines in all (26 runs alone, after 12 s) |
 
 ## Done
 
@@ -32,4 +27,5 @@ The look stays the same. Figures: 2560x1440, Ultra, the owner's card, alone (`--
 
 ## Looked at, and left
 
+- **Gaps of 180 to 720 ms in which the run's log names nothing**, 22 in 11 of the 26 runs made alone: nine lie 0.2 to 0.4 s before the run's end, as the copy closes, ten in the first moments of two runs of the plants'. Three in the middle of a run (249 to 523 ms) have no cause found yet: the window's thread sampled is to tell.
 - **A ravine's foot on world 3000**, 112 to 103 since the cliffs' paint is kept: its rock looked for more sparingly, three ways, wins 0 to 0.2 ms.
