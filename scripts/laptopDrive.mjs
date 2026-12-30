@@ -43,7 +43,7 @@ export async function there(root, folder, list, rest) {
       mkdirSync(path.dirname(to), { recursive: true });
       writeFileSync(to, d);
     }
-    return { code, answer: `[laptop] ${said.replaceAll(/[A-Za-z]:[^\n"]*?[\\/]out[\\/]driven(?=[\\/;,\s]|$)/g, folder)}` };
+    return { code, answer: `[laptop] ${said.replaceAll(/[A-Za-z]:[\\/][^\n"]*?[\\/]out[\\/]driven(?=[\\/;,\s]|$)/g, folder)}` };
   } catch (e) {
     return gone(e.message);
   } finally {

@@ -223,9 +223,11 @@ const second = (dir, me) => beside(dir, me.id).some((id) => {
 });
 
 const itsText = (from) => readFileSync(path.join(import.meta.dirname, from), 'utf8');
+// (Read once: changed here while a job runs, it is not the one the job began with there.)
+const SIDE = itsText('laptopThere.mjs');
 /** The laptop's own side, by its version: two sessions' scripts are not always the same, and the older one, sent a moment later, took the place of the other as its job began (2026-12-30). By one name
  *  for all, whether it takes a job: asked before anything is sent, and by the overview. */
-export const sideOf = (words, text = itsText('laptopThere.mjs')) => (words[0] === 'open' ? 'there.mjs' : `there-${createHash('sha256').update(text).digest('hex').slice(0, 8)}.mjs`);
+export const sideOf = (words, text = SIDE) => (words[0] === 'open' ? 'there.mjs' : `there-${createHash('sha256').update(text).digest('hex').slice(0, 8)}.mjs`);
 const there = (l, words) => spawn(SSH, [...(l.config ? ['-F', l.config] : []), l.host, ...(l.node ?? [`${l.folder}/node/node.exe`]).map((w) => w.replaceAll('/', '\\')), `${l.folder}/${sideOf(words)}`, ...words], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
 /** Runs one of its scripts to the end, `input` given to it. */
 function ask(l, words, input, ms, sent) {
@@ -305,7 +307,7 @@ export const over = (l, root, id, code, ms = 20_000) => ask(l, ['over', named(ro
 
 /** The laptop's own side and what holds it to its owner's mode, as they are here: some kilobytes, sent with each job, written there where they differ, whole or not at all: another job may be starting by them. */
 export const bring = (l) => {
-  const own = Object.fromEntries([['there.mjs', 'laptopThere.mjs'], [sideOf([]), 'laptopThere.mjs'], ['turnCap.ps1', 'turnCap.ps1']].map(([to, from]) => [to, itsText(from)]));
+  const own = Object.fromEntries([['there.mjs', SIDE], [sideOf([]), SIDE], ['turnCap.ps1', itsText('turnCap.ps1')]]);
   const takes = `const f=require('fs'),p=[];process.stdin.on('data',d=>p.push(d)).on('end',()=>{for(const n of f.readdirSync('${l.folder}'))if(/^there-[0-9a-f]{8}[.]mjs$/.test(n)&&Date.now()-f.statSync('${l.folder}/'+n).mtimeMs>6048e5)f.rmSync('${l.folder}/'+n);for(const [n,t] of Object.entries(JSON.parse(Buffer.concat(p)))){const to='${l.folder}/'+n,by=to+process.pid;if(f.existsSync(to)&&f.readFileSync(to,'utf8')===t)continue;f.writeFileSync(by,t);f.renameSync(by,to)}})`;
   execFileSync(SSH, [...(l.config ? ['-F', l.config] : []), l.host, `${l.folder.replaceAll('/', '\\')}\\node\\node.exe`, '-e', `"${takes}"`], { input: JSON.stringify(own), timeout: 30_000, windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
 };

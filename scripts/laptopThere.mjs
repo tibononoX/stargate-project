@@ -79,6 +79,19 @@ export function cleared(base, name, room = () => free(base)) {
   return out;
 }
 
+/** What the card's driver keeps of the programs it compiled, in this user's own folder: made again for each build of the game, never let go of. 16 GB in a night and a morning, of the 118 of its owner's disk C:
+ *  (2026-12-30). The oldest go until no more than `most` GB is left; not one written in the last ten minutes, nor one in use. How many. */
+export function faded(kept = path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'NVIDIA', 'DXCache'), most = 3, now = Date.now()) {
+  if (!existsSync(kept)) return 0;
+  const all = readdirSync(kept).map((n) => path.join(kept, n)).flatMap((f) => { const s = statSync(f, { throwIfNoEntry: false }); return s?.isFile() ? [{ f, size: s.size, at: s.mtimeMs }] : []; }).sort((a, b) => a.at - b.at);
+  let [left, gone] = [all.reduce((n, a) => n + a.size, 0), 0];
+  for (const { f, size, at } of all) {
+    if (left <= most * 2 ** 30 || now - at < 10 * 60_000) break;
+    try { rmSync(f); left -= size; gone++; } catch { /* in use: another time */ }
+  }
+  return gone;
+}
+
 /** Where a copy driven there writes, in its checkout; `LIST` of scripts/laptopDrive.mjs beside it. */
 export const DRIVEN = 'rust/out/driven';
 const BACK_MB = 150;
@@ -290,6 +303,7 @@ async function main([what, name, ...rest]) {
     const no = { no: 'it was paused on the laptop itself', closed: 'its own overview was closed', full: 'it is set to one job at a time' }[opens(base, about.id)];
     if (no) throw new Error(no);
     begins(base, { ...about, checkout: name });
+    faded();
     console.log(JSON.stringify({ tool: execFileSync('rustc', ['-V'], { encoding: 'utf8' }).trim(), free: Math.round(free(base)), memory: os.freemem() / 2 ** 30, tree: held(base, name) }));
   }
   else if (what === 'take') {

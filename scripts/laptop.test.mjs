@@ -7,7 +7,7 @@ import { expect, test, vi } from 'vitest';
 import { SHUT, advice, answers, asks, away, beside, big, cut, doubtful, draws, free, gaveBack, goes, hidden, knows, laptop, loses, lots, may, named, needs, pack, sideOf, wasLost } from './laptop.mjs';
 import { ours, putBack } from './laptopCargo.mjs';
 import { LIST, fell, pictured } from './laptopDrive.mjs';
-import { DRIVEN, begins, called, cleared, held, nobodys, opens, over, program, says, take, tells, wrote } from './laptopThere.mjs';
+import { DRIVEN, begins, called, cleared, faded, held, nobodys, opens, over, program, says, take, tells, wrote } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { textOf } from './turnCheck.mjs';
 import { wanted } from './turnTests.mjs';
@@ -304,6 +304,16 @@ test('what keeps the other place shut there is run first, then what draws: the r
   const beside = (more) => free([{ id: 'a', far: true, away: true, started: 1, asked: 1, ...more }, other], other);
   expect([beside({ big: true, draws: true }), beside({ draws: true })]).toEqual([false, true]);
 });
+
+test('what the card keeps of old builds goes, the oldest first, down to what it may take', () => within((dir) => {
+  const now = Date.now();
+  const put3 = () => [['old', 300], ['older', 600], ['new', 5]].forEach(([n, age]) => { const f = path.join(dir, n); writeFileSync(f, 'x'.repeat(1000)); utimesSync(f, new Date(now - age * 60_000), new Date(now - age * 60_000)); });
+  const gb = (bytes) => bytes / 2 ** 30;
+  put3();
+  expect([faded(dir, gb(3000), now), faded(dir, gb(2000), now), readdirSync(dir).sort()]).toEqual([0, 1, ['new', 'old']]);
+  // One just written is another job's.
+  expect([faded(dir, 0, now), readdirSync(dir), faded(path.join(dir, 'none'), 0, now)]).toEqual([1, ['new'], 0]);
+}));
 
 test('two versions of the scripts have each its own side there; whether it takes a job is asked of the one all know', () => {
   const [one, other] = ['a', 'b'].map((text) => sideOf(['run'], text));
