@@ -38,7 +38,7 @@ fn glowAfar_(p: vec3f, seed: f32, spray: f32, seen: f32) -> f32 {
   let wide: f32 = spray * exp2(k);
   let many: f32 = exp2(2.0 * k);
   // (Seen some pixels wide it is a round light, as many times brighter as it is smaller; or it was a square.)
-  let round: f32 = smoothstep(0.5, 0.15, length(fract(p / spray) - 0.5)) / 0.169;
-  let first: f32 = glowLit_(floor(p / wide), seed + k, many) * mix(1.0, round, smoothstep(2.5, 5.0, spray / max(seen, 1e-9)));
+  let disc_: f32 = smoothstep(0.5, 0.15, length(fract(p / spray) - 0.5)) / 0.169;
+  let first: f32 = glowLit_(floor(p / wide), seed + k, many) * mix(1.0, disc_, smoothstep(2.5, 5.0, spray / max(seen, 1e-9)));
   return mix(first, glowLit_(floor(0.5 * p / wide), seed + k + 1.0, 4.0 * many), by - k);
 }
