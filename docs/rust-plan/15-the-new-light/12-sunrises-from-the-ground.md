@@ -101,8 +101,8 @@ there, came from straight "down" in the ship's own ways however it was turned, a
 - The sky's light on a ship comes from the sky's own up, not from its roof, however it banks.
 
 **The rim of a planet seen from afar** (found by World - Suns, 2026-12-30): its air was lit as from without end, far round into its night; now where a way from the eye touches it (`pass_sky`, at `planetLimb`), the short thin arc it has from
-close by (`desk:ball`, 0.7 of 255 apart at 155 degrees, under the old wide glare). A little paler and less blue than from close by still: the balls' simpler air. The owner: "If the rim is realistic, keep it / And wait for the rest to put
-it": it goes in with all of this part, and World - Suns' halos, whose small glare shows the fault, need it.
+close by (`desk:ball`, 0.7 of 255 apart at 155 degrees, under the old wide glare). A little paler and less blue than from close by still: the balls' simpler air. The owner, once told it was
+for World - Suns' halos, whose small glare shows the fault: put in now, by itself, ahead of the rest (`246ecd8c5`, handed over 2026-12-30).
 
 ## Where to begin (what part 11 leaves)
 
