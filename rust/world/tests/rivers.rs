@@ -18,6 +18,8 @@ use base::jobs::Pool;
 use walk::{Lies, MAY, On, Step, Walker, apart, beside, moved, picked, stretches};
 use world::map::ways::{V3, cross, dot, face_way, unit, way_face};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
+use world::map::valleys::width_of;
+use world::tiles::chords::NARROWEST;
 use world::tiles::{CELLS, Cutter, Lists, SIDE, TILE, TileKey, finest, level_size};
 use world::worlds::Which;
 
@@ -202,6 +204,42 @@ fn no_river_runs_through_a_volcano() {
         assert!(l.by > 1000 && high * 50 < l.by && wall * 1000 < l.by, "world {seed}: {high} and {wall} of {}, the worst {:?}", l.by, l.worst.first());
         assert!(l.under * 100 < l.by, "world {seed}: {} of {} on walls, the worst {:?}", l.under, l.by, l.lowest.first());
     }
+}
+
+/// One river that runs into another is no wider in the cell they meet in than where it comes from, over a whole map; and by the great river of world 3000 its square tells one wide river, not three.
+/// (Each was told as wide as the one it ran into: five of 43 m and less lay on that one, each 1,750 m wide, more than a place keeps of, and its water stood in teeth 15 m high. Ticket 233.)
+#[test]
+fn a_side_stream_is_no_wider_than_itself() {
+    let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
+    let m = &p.mapped;
+    let (map, water) = (&m.map, &m.plan.water);
+    let cut = Cutter::of(&m.plan, map, &m.planes, map.radius_km * 1000.0 * std::f64::consts::FRAC_PI_2 / map.size as f64, true);
+    let (mut all, mut joined) = (Vec::new(), 0);
+    for c in 0..6 * map.size * map.size {
+        all.clear();
+        cut.chords(c, &mut all);
+        let widest = m.plan.valleys.into_cell(c).iter().map(|u| width_of(f64::from(water.flow[*u as usize])) / 2.0);
+        // (All that come in but the river itself, the greatest of them.)
+        let mut widest: Vec<f64> = widest.collect();
+        widest.sort_by(|a, b| b.total_cmp(a));
+        let most = widest.get(1).map_or(0.0, |w| w.max(NARROWEST));
+        for k in all.iter().filter(|k| k.into != 0) {
+            joined += 1;
+            assert!(k.wide <= most + 1e-6, "cell {c}: {} runs into {} {:.1} m wide, the widest that comes in beside it {most:.1}", k.stem, k.into, k.wide);
+        }
+    }
+    println!("{joined} pieces of rivers that run into another");
+    assert!(joined > 1000);
+
+    let way = world::map::ways::aside(way_on_planet(3000, -52.8022, -19.7614), map.radius_km);
+    let ((face, s, t), level) = (way_face(way), finest(map.radius_km));
+    let g = f64::from(level_size(level) / TILE);
+    let key = TileKey { face: face as u32, level, i: (s * g) as u32, j: (t * g) as u32 };
+    let square = m.square(key, &mut Lists::default());
+    let wide = |c: usize| (1..4).map(|k| &square.water[4 * (k * CELLS + c)..][..4]).filter(|v| v[3] as i32 & 2047 != 0 && (v[1] / 128.0).floor() > 1000.0).count();
+    let (some, several) = (0..CELLS).map(wide).fold((0, 0), |n, k| (n.0 + usize::from(k > 0), n.1 + usize::from(k > 1)));
+    println!("{some} cells of its square know of a river over 200 m wide, {several} of more than one");
+    assert!(some > 100 && several == 0, "{several} of {some}");
 }
 
 /// Cells side by side that have a river on either hand have it between them: past a corner sharper than a right angle they told it on other sides, hundreds of metres off, and it was drawn there, run
