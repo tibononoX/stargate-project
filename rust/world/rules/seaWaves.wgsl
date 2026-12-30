@@ -41,10 +41,11 @@ fn seaAside_(cell: vec2i, c: i32) -> vec2f {
 
 // How the surface leans at rel, m off the eye along its chart, and how high it stands there, m; the spread of the leanings left to its roughness, of `spread` in all.
 // look: the way to the eye there; px: a pixel there, m, square to the view; lake: 1 on a lake.
-// blows: how much whiter its own wind makes it than where the eye is (`seaWhite_`); white: how much of the pixel its broken crests and what they left behind cover.
-struct SeaWaves_ { lean: vec2f, left: f32, high: f32, white: f32 }
+// blows: how much whiter its own wind makes it than where the eye is (`seaWhite_`); white: how much of the pixel its broken crests and what they left behind cover;
+// thick: how thick that lies, 1 where it breaks.
+struct SeaWaves_ { lean: vec2f, left: f32, high: f32, white: f32, thick: f32 }
 fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32) -> SeaWaves_ {
-  var o: SeaWaves_ = SeaWaves_(vec2f(0.0), spread, 0.0, 0.0);
+  var o: SeaWaves_ = SeaWaves_(vec2f(0.0), spread, 0.0, 0.0, 0.0);
   if (seaTold_.world.x == 0.0) {
     return o;
   }
@@ -57,8 +58,9 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
   let along: f32 = px / max(look.y, 0.01);
   let least: f32 = max(px, along / 8.0);
   let whitens: bool = seaTold_.white.w > 0.0 && blows > 0.0;
-  // (What is left bare by each picture's white; the field that tears it, and how much of that is not too fine for the pixel.)
+  // (What is left bare by each picture's white, and by the haze of what of it is under a pixel; the field that tears it, and how much of that is not too fine for the pixel.)
   var bare: f32 = 1.0;
+  var clear: f32 = 1.0;
   var torn: f32 = 0.0;
   var tears: vec2f = vec2f(0.0);
   for (var c: i32 = 0; c < 4; c++) {
@@ -67,11 +69,11 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
     let keep: f32 = 1.0 - smoothstep(0.25, 0.5, least / SEA_ENDS_[c]);
     let share: f32 = select(0.0, seaTold_.white[c], c < 3);
     if (keep <= 0.0 || shares[c] <= 0.0) {
-      bare *= 1.0 - share;
+      clear *= 1.0 - share;
       continue;
     }
     // (Its white and its field in the second four pictures: the first where it whitens, the second only where there is white to tear.)
-    let foams: bool = whitens && (share > 0.0 || (c > 1 && bare < 0.997));
+    let foams: bool = whitens && (share > 0.0 || (c > 0 && bare < 0.997));
     var foam: vec2f = vec2f(0.0);
     var lean: vec2f = vec2f(0.0);
     var lost: f32 = 0.0;
@@ -116,22 +118,32 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
     o.lean += sqrt(shares[c]) * keep * lean;
     o.high += sqrt(shares[c]) * keep * high;
     o.left -= shares[c] * keep * keep * (1.0 - min(lost, 1.0));
-    bare *= 1.0 - mix(share, foam.x, keep);
-    if (foams && c > 1) {
-      // (Its smallest patches are four points wide.)
-      let fine: f32 = (1.0 - smoothstep(0.7, 2.0, least / (wide / 64.0))) * select(0.6, 0.8, c == 2);
+    bare *= 1.0 - foam.x * keep;
+    clear *= 1.0 - share * (1.0 - keep);
+    if (foams && c > 0) {
+      // (Its smallest patches are four points wide: the finest of them that a pixel can show tears it the most, the widest from high up alone.)
+      let seen: f32 = 1.0 - smoothstep(0.7, 2.0, least / (wide / 64.0));
+      let fine: f32 = seen * (0.1 + 0.3 * f32(c));
       torn += fine * foam.y;
-      tears += vec2f(fine * fine, select(0.0, fine / 0.8, c == 2));
+      tears = vec2f(tears.x + fine * fine, max(tears.y, seen));
     }
   }
   if (whitens) {
     let much: f32 = min((1.0 - bare) * blows, 1.0);
-    o.white = much;
+    let haze: f32 = min((1.0 - clear) * blows, 1.0);
+    var white: f32 = much;
     if (tears.x > 0.0 && much > 0.0) {
-      // (Thick where it broke, it opens into patches as it goes: as much of it as before, where the field stands under it. The field as evenly spread as a share is.)
-      let at: f32 = 1.0 / (1.0 + exp(-1.702 * torn / sqrt(tears.x)));
-      o.white = mix(much, smoothstep(at - 0.12, at + 0.12, 1.24 * much - 0.12), tears.y);
+      // (Thick where it broke, it opens into patches as it goes: as much of it as before, where the field stands under it. The field as evenly spread as a share is,
+      // by the bell curve to its very ends (Bowling and others 2009): thin white lies there, and by a rougher one half of it was lost.)
+      let z: f32 = clamp(torn / sqrt(tears.x), -4.0, 4.0);
+      let at: f32 = 1.0 / (1.0 + exp(-z * (1.5976 + 0.07056 * z * z)));
+      // (Its edges no softer than there is white, or bare water, to have them in: thin white was lost whole.)
+      let soft: f32 = max(min(0.3, min(much, 1.0 - much)), 1e-4);
+      white = mix(much, smoothstep(at - soft, at + soft, much), tears.y);
     }
+    // (The haze over it whole, never torn: so thin, no patch of it would stand. As thick as white is on the whole.)
+    o.white = 1.0 - (1.0 - white) * (1.0 - haze);
+    o.thick = mix(0.5, much, white / max(white + haze, 1e-9));
   }
   return o;
 }

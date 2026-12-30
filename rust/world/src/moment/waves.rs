@@ -57,10 +57,10 @@ impl Raised {
         let step = (to - from) / 48.0;
         (0..48).map(|n| self.at((from + (f64::from(n) + 0.5) * step).exp()) * step).sum()
     }
-    /// How much of it is white by each picture's crests, `white` in all, and how far each folds before it breaks. What breaks is a quarter as long as its longest wave, more
-    /// or less (Phillips's crests by their speed, a half of the longest's); the last picture's are too short to hold any air.
+    /// How much of it is white by each picture's crests, `white` in all, and how far each folds before it breaks. What breaks is an eighth as long as its longest wave, more
+    /// or less (its crests run at some third of the longest's speed; at a quarter, the largest were white rafts 20 m wide); the last picture's are too short to hold any air.
     fn breaks(&self, pull: f64, white: f64) -> [[f64; 2]; 3] {
-        let by = [0, 1, 2].map(|c| if self.held(c, 0.0) > 1e-6 { (-0.5 * (((ENDS[c] * ENDS[c + 1]).sqrt() / (0.25 * self.long)).ln() / 0.9).powi(2)).exp() } else { 0.0 });
+        let by = [0, 1, 2].map(|c| if self.held(c, 0.0) > 1e-6 { (-0.5 * (((ENDS[c] * ENDS[c + 1]).sqrt() / (0.12 * self.long)).ln() / 0.9).powi(2)).exp() } else { 0.0 });
         let all: f64 = by.iter().sum::<f64>().max(1e-9);
         [0, 1, 2].map(|c| {
             let much = white * by[c] / all;

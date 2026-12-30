@@ -6,11 +6,14 @@ use world::moment::Chart;
 use world::moment::waves::{Body, Raising, Swell, Waves};
 
 fn sea(wind: f64, on_lake: f64) -> Waves {
+    sea_at(wind, on_lake, 412.3)
+}
+fn sea_at(wind: f64, on_lake: f64, time: f64) -> Waves {
     let swell = Swell { to: [0.6, 0.0, 0.8], long: 210.0, high: 1.5 };
     let raising = Raising { wind, to: [0.8, 0.0, -0.6], sea: 8e5, lake: 900.0, on_lake, swell };
     let chart = Chart::default();
     let body = Body { radius: 6.2e6, pull: 8.2, push: 1.0, seed: 3000 };
-    Waves::told_outright(raising, body, &chart, chart.way([1_234.0, -777.0], body.radius), 412.3)
+    Waves::told_outright(raising, body, &chart, chart.way([1_234.0, -777.0], body.radius), time)
 }
 
 #[test]
@@ -49,20 +52,24 @@ fn what_a_pixel_cannot_show_goes_into_its_roughness() {
 #[test]
 fn a_sea_is_as_white_as_its_wind_makes_it() {
     let Some(card) = common::card(false) else { return };
+    const EACH: usize = 512 * 512;
+    const WIDE: [f32; 4] = [0.05, 1.0, 5.0, 300.0];
+    let places: Vec<[f32; 4]> = WIDE.iter().flat_map(|px| (0..EACH).map(move |k| [(k % 512) as f32 * 5.87 - 1500.0, (k / 512) as f32 * 5.63 - 1440.0, *px, 0.0])).collect();
     let mut wrong = Vec::new();
     for wind in [3.0, 5.0, 8.0, 11.0, 15.0, 25.0] {
-        let w = sea(wind, 0.0);
         let rule = world::moment::waves::whitened(wind);
-        for px in [0.05f32, 1.0, 5.0, 300.0] {
-            let places: Vec<[f32; 4]> = (0..262_144).map(|k| [(k % 512) as f32 * 5.87 - 1500.0, (k / 512) as f32 * 5.63 - 1440.0, px, 0.0]).collect();
+        // (At several moments, more in a light wind: it whitens some 2 m² of the 47 m its waves come round in, a crest or two at once.)
+        let moments = if wind < 10.0 { 12 } else { 3 };
+        let mut much = [0.0; 4];
+        for k in 0..moments {
+            let w = sea_at(wind, 0.0, 100.0 + 43.0 * f64::from(k));
             let got = asked(&card.device, &card.queue, (&w.ask, &w.told), &places).expect("asked");
-            let much = got.iter().map(|g| f64::from(g[1][0])).sum::<f64>() / got.len() as f64;
-            let whole = got.iter().filter(|g| g[1][0] > 0.5).count() as f64 / got.len() as f64;
-            println!("{wind} m/s, a pixel of {px} m: {:.3} % white, {:.3} by the rule; {:.3} % more than half", 100.0 * much, 100.0 * rule, 100.0 * whole);
-            if (much - rule).abs() > 0.25 * rule + 1e-5 {
-                wrong.push((wind, px, much, rule));
+            for (sum, all) in much.iter_mut().zip(got.chunks(EACH)) {
+                *sum += all.iter().map(|g| f64::from(g[1][0])).sum::<f64>() / EACH as f64 / f64::from(moments);
             }
         }
+        println!("{wind} m/s: {:.3} % white by the rule; pixels of {WIDE:?} m: {:.3?}", 100.0 * rule, much.map(|m| 100.0 * m));
+        wrong.extend(WIDE.iter().zip(much).filter(|(_, m)| (m - rule).abs() > 0.25 * rule + 1e-5).map(|(px, m)| (wind, *px, m, rule)));
     }
     assert!(wrong.is_empty(), "{wrong:?}");
 }

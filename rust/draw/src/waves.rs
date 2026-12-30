@@ -19,9 +19,10 @@ const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 /// What makes them, in order, and how many of its jobs each does: the first once for good, the second once for a wind.
 const STEPS: [(&str, [u32; 3]); 5] =
     [("sea_laced", [32, 32, PICTURES]), ("sea_begun", [16, 16, PICTURES]), ("sea_rows", [128, PICTURES, 1]), ("sea_columns", [256, PICTURES, 1]), ("sea_halved", [8, 8, 2 * PICTURES])];
-/// So many moments before a sea come upon are gone through for its white, so far apart, s.
-const BEFORE: usize = 16;
-const APART: f64 = 0.3;
+/// So many moments before a sea come upon are gone through for its white, so far apart, s: two and a half times as long as white stays, or a part of what lies there was missing; and no
+/// further apart than a short crest takes to fold over: 0.3 s apart, half of those that broke were never seen to.
+const BEFORE: usize = 90;
+const APART: f64 = 0.1;
 /// What they are told and what holds them, as the shaders name them.
 const ASK: &str = "seaAsk_";
 const TOLD: &str = "seaTold_";
@@ -110,7 +111,12 @@ impl Waves {
         self.anew |= self.by.replace(still) != Some(still);
         self.seen = told.world[3] > 0.0;
         self.whitens = told.white[3] > 0.0;
-        self.upon |= ask.foam[1] > 0.0 || !self.seen || !self.whitens;
+        // (A sea that a rising wind begins to whiten is not come upon: it was bare.)
+        self.upon |= ask.foam[1] > 0.0 || !self.seen;
+        if self.upon {
+            let bare = Ask { foam: [0.0; 4], ..*ask };
+            queue.write_buffer(&self.ask, 0, bytemuck::bytes_of(&bare));
+        }
         if self.upon && self.seen && self.whitens {
             let mut all = [*ask; BEFORE + 1];
             for (k, one) in all[..BEFORE].iter_mut().enumerate() {
@@ -160,7 +166,7 @@ impl Waves {
                 p.dispatch_workgroups(x, y, if k == 4 && !whitens { PICTURES } else { z });
             }
         };
-        if whitens && std::mem::take(&mut self.upon) {
+        if std::mem::take(&mut self.upon) && whitens {
             let size = size_of::<Ask>() as u64;
             for k in 0..BEFORE as u64 {
                 encoder.copy_buffer_to_buffer(&self.before, k * size, &self.ask, 0, size);

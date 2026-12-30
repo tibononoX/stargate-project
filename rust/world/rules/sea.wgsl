@@ -60,11 +60,11 @@ fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lak
   let p: vec2f = fr.u_seaWaves.xy + v_rel.xz;
   let runs: f32 = smoothstep(FLOWS_LEAST_, 0.15, length(flow_));
   var waves: vec3f = vec3f(0.0);
-  var foam: f32 = 0.0;
+  var foam: vec2f = vec2f(0.0);
   if (runs < 1.0) {
     let sea: SeaWaves_ = wavesAt(v_rel.xz, look, px, spread, lake, seaWhite_(wind) / max(seaTold_.white.w, 1e-6));
     waves = vec3f(sea.lean, sea.left);
-    foam = (1.0 - runs) * sea.white;
+    foam = vec2f((1.0 - runs) * sea.white, sea.thick);
   }
   if (runs > 0.0) {
     waves = mix(waves, flowWaves_(p, look, px, spread, max(pieceWater_.x, 0.0)), runs);
@@ -86,16 +86,19 @@ fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lak
   if (sun.y > 0.0) {
     // (The slope that throws the star's light at the eye, off those that lean the pixel: as much of it as there is.)
     let half_: vec3f = normalize(look + sun);
-    let apart: vec2f = half_.xz / max(half_.y, 0.05) + waves.xy;
+    // (Wave by wave its light was all there or none of it, and dark lines like cracks ran over the star's path: some of how they lean is told as roughness, more the more of them a pixel shows.)
+    let told: f32 = mix(0.9, 0.6, smoothstep(0.01, 0.3, px));
+    let wide: f32 = waves.z + (1.0 - told * told) * max(spread - waves.z, 0.0);
+    let apart: vec2f = half_.xz / max(half_.y, 0.05) + told * waves.xy;
     let up2: f32 = max(half_.y * half_.y, 1e-3);
-    let lobe: f32 = exp(-dot(apart, apart) / waves.z) / (waves.z * up2 * up2);
+    let lobe: f32 = exp(-dot(apart, apart) / wide) / (wide * up2 * up2);
     let shown: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look, half_), 0.0, 1.0), 5.0);
     o += direct * shown * lobe / (4.0 * max(look.y, 0.1));
   }
-  // (Its broken crests over all of that, lit as snow is, thinner where little is left of them.)
-  if (foam > 0.0) {
+  // (Its broken crests over all of that, lit as snow is; what they left behind is thin, the water seen through it.)
+  if (foam.x > 0.0) {
     let lit: vec3f = vec3f(0.74, 0.80, 0.81) * (ambient + direct * 0.75 * max(dot(normalize(vec3f(-waves.x, 1.0, -waves.y)), sun), 0.0));
-    o = mix(o, lit, foam * (0.6 + 0.35 * foam));
+    o = mix(o, lit, foam.x * (0.35 + 0.6 * foam.y));
   }
   // (White water throws all light back every way: no mirror.)
   return mix(c, o, much * (1.0 - 0.9 * white_));
