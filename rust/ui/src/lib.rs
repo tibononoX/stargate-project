@@ -19,10 +19,12 @@ mod pick;
 pub mod settings;
 pub mod shapes;
 pub mod stored;
+mod pointed;
 mod toast;
 pub mod told;
 mod tune;
 pub use egui::CursorIcon;
+pub use pointed::Pointed;
 pub use toast::Toast;
 
 use egui::output::OutputEvent;
@@ -113,6 +115,8 @@ pub struct Here {
     pub aim: bool,
     /// A word top right (the build's, from `tools/dev.ps1`); none, nothing.
     pub toast: Option<Toast>,
+    /// Out in space with the free camera: the body it points at; none, nothing is.
+    pub pointed: Option<Pointed>,
     /// On foot: where one looks and the gate's way, for the compass at the top of the view; none, no compass.
     pub compass: Option<map::ground::Compass>,
     /// A world being opened: its loading screen over the view (`loading`); nothing is taken from the player meanwhile, for play or for a menu.
@@ -497,7 +501,7 @@ impl Screens {
 
     /// Whether anything is to be drawn: a menu, a loading screen, or what is play's own, none of it over the tunnel between two gates.
     fn anything(&self, here: &Here) -> bool {
-        let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.compass.is_some() || going::speaks(&here.places);
+        let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.pointed.is_some() || here.compass.is_some() || going::speaks(&here.places);
         self.drawn.is_some() || here.loading.is_some() || (plays && !here.tunnel)
     }
 
@@ -630,6 +634,9 @@ impl Screens {
         let playing = here.loading.is_none() && !here.tunnel;
         if let (None, Some(c), true) = (self.drawn, &here.compass, playing) {
             map::ground::compass(ui.painter(), screen, c);
+        }
+        if let (None, Some(at), true) = (self.drawn, &here.pointed, playing) {
+            pointed::drawn(ui.painter(), screen, at);
         }
         if self.drawn.is_none() && playing {
             match &here.book {

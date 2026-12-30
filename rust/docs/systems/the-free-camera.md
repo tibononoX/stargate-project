@@ -1,0 +1,61 @@
+# The free camera
+
+## Job
+
+The eye that flies by itself (F6; the Ascended Editor's view opens with it), anywhere in the system one is in: low down it goes with the ground, out in space it is untied from its world and goes where it points, and it comes down on any world there (the owner, 2026-12-30; [its plan](../../../docs/rust-plan/32-the-free-camera.md)).
+**Not its job**: worlds made ahead and one taking the frame ([a world flown over](a-world-flown-over.md), `switching.rs`: the same as for a ship); the ships' flight ([play](play.md)); the keys themselves (`desk/src/fly.rs`, [the window](window-and-devices.md)).
+
+## Owns
+
+- `sim/src/freed.rs`
+- `desk/src/freed.rs`
+- `ui/src/pointed.rs`
+
+**Door**: `sim::freed` (`Freed`: `new`, `eye`, `step`; `Goes`, `Skies`; `is_out`, `climbs`, `pointed`, `speed`); `desk`'s `freed::Freed` (`bodies`: the sky's, for `switching.rs`) and on `Flown` `flies_free`, `is_out`, `pointed`; `ui::Pointed` (`Here::pointed`).
+
+Door sum: `00000000`
+
+## In and out
+
+In: each beat, what the hands ask (`sim::beat::Asked`: right, up and ahead, how fast, the turn), and the sky's bodies as they are from the world there, told anew as its clock goes on (`piloting::told`). Out: the eye over the world there (`world::moment::At`), the same eye everything else is drawn and heard from; the body pointed at, for the screens.
+
+## How it is built
+
+**Tied, untied** (`is_out`): over its world's ground by more than a twentieth of its radius (some 300 km on an Earth) the eye is kept from a body's middle in the ways of the stars (`Freed`), a little lower again over the ground, as `beats.rs` has it: there its way bends round with the ground, and higher up it would miss what one points at. It is kept by the body whose pull holds it, a moon it is close to first, so that it goes along with that one as it goes round. Told by the bodies' numbers on the system's map, which are the same from every world: another world takes the frame and nothing of the eye changes (`freed_over`). Put elsewhere by anything else (an order, a spot, a gate), it is taken from there anew: the eye told last is compared.
+
+**Where it points** (`Freed::step`): W goes straight where one looks. A body too small to be aimed at, within 2 degrees of the middle, is gone to straight (`pointed`); a moon not yet seen apart from its planet stands for the planet; a ring, its name and how far it is are drawn there (`ui/src/pointed.rs`).
+
+**How fast** (`speed`): a share a second (0.5; the wheel changes it, Shift five times) of what is left to the ground that lets it least, three times that straight away from it (`climbs`, from 30 m up); and of how far off what is ahead is, or 6 million km with nothing there. So it is fast between worlds and slow by one, never past it nor into it. Tied to its world it goes by the same share of its height: from the gate into space in some twelve seconds, a few with Shift.
+
+**The world it is sent to is made ahead from afar** (`Freed::aims`, the target `near_now` tells `sim::near`): the body last pointed at with W held, as a ship's is only as it nears; the camera is there in seconds. Not made yet, it is kept off by a quarter of its radius, where its ball is still good to look at, and goes on down as that world takes it.
+
+**How it turns** (`turned`): by a body its up is the view's, and it comes level as it is moved; from 1.5 to 4 of its radii that goes, and in the open it turns round its own ways, nothing stops it.
+
+**On foot** (F6) only where there is a ground: out in space it stays, and a toast says so (`has_ground`). A ship stays where it was left.
+
+## What is modular
+
+Its numbers are the constants at the top of `sim/src/freed.rs`.
+
+## What must hold
+
+- It stays among the stars as the world under it turns, and goes with the moon it is by: `it_stays_among_the_stars_as_its_world_turns`.
+- One key held, it is at the world it points at in under a minute (15 s with Shift), slower as it nears, never into it: `it_goes_where_it_points`; a little off a far one too, and with nothing before it it does not run off: `it_goes_to_what_is_pointed_at_and_never_runs_off`.
+- Another world's frame changes nothing of it: `another_worlds_frame_changes_nothing`.
+- A moon far off is not told from its world, nearer it is: `a_moon_far_off_is_not_told_from_its_world`.
+- It climbs into space soon, and by the ground goes no faster than before: `it_climbs_out_soon`.
+- It turns any way, comes level by a body, and left alone does not move: `it_turns_any_way_and_comes_level`.
+- It is untied high up and tied again lower, so that it never goes to and fro: `it_is_untied_high_up_and_tied_again_low`.
+- How far is told in the words that fit: `how_far_is_told_in_the_words_that_fit`.
+
+## Why so
+
+A share of the way left is the one speed that fits a hill and a planet alike. Kept from a body and not from the sun: at the sun's distance the numbers would still do, but a moon would leave it behind.
+
+## Cost
+
+The bodies told and a few sums each beat; nothing on the card.
+
+## State
+
+Works.

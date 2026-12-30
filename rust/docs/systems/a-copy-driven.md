@@ -35,7 +35,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/window/driven.rs`
 - `desk/src/ear.rs`
 - `ascended/src/host/driven.rs`
-- `desk/src/driven/by_gate.rs`
+- `desk/src/driven/by_gate.rs`, `desk/src/driven/skies.rs` (the sky's bodies by name, for [the free camera](the-free-camera.md))
 - `ui/src/told.rs`
 - `tools/drive.mjs`
 - `tools/drive.test.mjs`

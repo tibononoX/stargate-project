@@ -186,16 +186,20 @@ impl Flown {
     /// without a jumper.
     fn near_now(&mut self, size: [u32; 2], pool: &Pool) -> Option<bool> {
         let settles = self.settles();
-        let Some(s) = self.ship.as_ref() else {
+        // (The free camera's own sky, whether or not a ship is on this world.)
+        let free = self.freed.bodies().filter(|_| self.flies_free());
+        let Some(bodies) = free.or_else(|| self.ship.as_ref().map(|s| s.bodies())) else {
             self.others.near.clear();
             return None;
         };
-        let (aloft, bodies) = (s.flying.aloft.filter(|_| self.seated || self.walking.is_aboard()), s.bodies());
+        let aloft = self.ship.as_ref().and_then(|s| s.flying.aloft).filter(|_| self.seated || self.walking.is_aboard());
         let (at, ahead) = aloft.map_or_else(
             || (self.at.up.map(|c| c * (self.over.radius() + self.at.y)), crate::beside::ahead_of(&self.at, &self.over.under.chart)),
             |a| (a.p, nose_of(a.q)),
         );
         let (system, seed, wide) = (&self.over.light.sky.system, self.over.place().mapped.facts.which.seed, f64::from(self.wide()));
+        // (What the free camera was sent to: made ahead from afar.)
+        let aims = self.freed.aims.filter(|_| self.flies_free());
         let (map, o) = (&system.map, &mut self.others);
         // (One's own world: the moon it is, the planet that moon goes round, how far its pull holds.)
         let me = &map.bodies[system.me];
@@ -223,13 +227,13 @@ impl Flown {
         }
         let lands = &o.lands;
         // (Every moon a world, a small one too, taken within as many of its radii as it lets go of the ship at least: phase 9a.)
-        let may = May { land: &|k| lands.get(usize::from(k)).is_some_and(|l| *l), big_as: 0.0, least: sim::drive::MOON_REACH_LEAST, per_radian: f64::from(size[0]) / (2.0 * wide), target: None };
+        let may = May { land: &|k| lands.get(usize::from(k)).is_some_and(|l| *l), big_as: 0.0, least: sim::drive::MOON_REACH_LEAST, per_radian: f64::from(size[0]) / (2.0 * wide), target: aims };
         o.per_radian = may.per_radian;
         if o.near.capacity() == 0 {
             o.near.reserve(sim::flying::BODIES);
         }
         worlds_near(at, ahead, &own, bodies, &may, &mut o.near);
-        Some(aloft.is_some())
+        Some(aloft.is_some() || self.is_out())
     }
     /// A gate and its DHD stand on their own world alone (ticket 118): kept as they are while the jumper is over another, for its coming back.
     fn gate_left(&mut self) {
@@ -314,7 +318,7 @@ impl Flown {
             self.over.light.galaxy = Some(g.clone());
         }
         // (Aboard the jumper that is taken, one stands or sits in it as one did.)
-        let goes = to.is_some() || self.trip.flown();
+        let goes = to.is_some() && !self.flies_free() || self.trip.flown();
         let (aboard, looked) = (self.left_it(left_on, goes), self.at);
         // (Its hour told as it is now, for where its sky's bodies are; then the jumper where it is from its middle.)
         let size = scene.size();
@@ -334,6 +338,10 @@ impl Flown {
             if aboard {
                 self.kept_aboard(&looked);
             }
+        }
+        if to.is_some() && self.flies_free() {
+            self.freed_over();
+            self.near_now(size, pool);
         }
         self.hud.modes.arriving.over();
         self.others.from_below = from_below.map(|g| (g, 0.0));

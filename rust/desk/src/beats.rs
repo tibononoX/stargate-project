@@ -46,7 +46,7 @@ impl Flown {
             let ship = self.ship.as_ref().map(|p| p.flying.ship);
             let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes(), tabs: self.hud_tabs(), zooms: self.hud_zooms(), outside: self.chased.as_ref().and_then(Chased::orbit) };
             let mouse = core::mem::take(&mut held.mouse);
-            let mut a = self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT);
+            let mut a = if self.is_out() { self.turned_freely(held, mouse, seen, (h, speed)) } else { self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT) };
             self.brought(&mut a, BEAT);
             let was = self.stands();
             self.step(&a);
@@ -145,6 +145,10 @@ impl Flown {
                 return;
             }
         }
+        let turn = [a.yaw - self.at.yaw, a.pitch - self.at.pitch];
+        if !self.walks && self.goes_freely(a, turn) {
+            return;
+        }
         (self.at.yaw, self.at.pitch) = (a.yaw, a.pitch);
         if self.walks {
             if !moves {
@@ -157,6 +161,9 @@ impl Flown {
         if a.go != [0.0; 3] {
             let by = a.speed * if a.fast { 5.0 } else { 1.0 } * self.high().max(20.0) * BEAT;
             let r = self.over.radius();
+            // (How far up it goes: ahead where it looks, and its own up.)
+            let (rises, ups) = (-self.at.pitch.sin() * a.go[2] + self.at.pitch.cos() * a.go[1], a.go.iter().map(|g| g * g).sum::<f64>().sqrt().max(1.0));
+            let by = by * sim::freed::climbs(self.high(), rises / ups);
             let [right, up, ahead] = a.go.map(|v| v * by);
             self.at = self.at.flown(&self.over.under.chart, [right, up, ahead], r);
         }
@@ -272,6 +279,9 @@ impl Flown {
     }
     /// On foot, or flying again from there.
     pub fn walk(&mut self) {
+        if !self.walks && !self.has_ground() {
+            return;
+        }
         self.walks = !self.walks;
         self.trip.stands();
         self.walking.anew();

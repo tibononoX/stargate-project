@@ -84,7 +84,7 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 | what light falls on a place, for all that is drawn; the hills' shadow; how light is given to the screen | [the light that falls](systems/the-light-that-falls.md); [the land's shadow](systems/the-lands-shadow.md); [the light shown](systems/the-light-shown.md) |
 | where one is over a world, what the shaders are told | [a moment](systems/a-moment.md) |
 | the northern lights, the ground's textures, an air's tables | [a world on the card](systems/a-world-on-the-card.md) |
-| flying over a world, walking on it, `--world`; how long a world takes to load, what of it is kept on disk | [a world flown over](systems/a-world-flown-over.md); [a world's load](systems/a-worlds-load.md) |
+| the free camera (F6): [its page](systems/the-free-camera.md); flying over a world, walking on it, `--world`; how long a world takes to load, what of it is kept on disk | [a world flown over](systems/a-world-flown-over.md); [a world's load](systems/a-worlds-load.md) |
 | the sky, the air; how light goes through an air, an aurora | [sky and air](systems/sky-and-air.md); [the air's light](systems/the-airs-light.md) |
 | a number, a table of tones | [a number](recipes/a-number.md) |
 | a shader, a program, what compiles slowly | [programs and shaders](systems/programs-and-shaders.md), [a shader module](recipes/a-shader-module.md) |
