@@ -481,6 +481,10 @@ impl Program {
                 turns::put_order(&self.place.turns, &ids).ok();
                 self.look();
             }
+            Asked::Rank(ids) => {
+                told::rank(&self.place.told, &ids).ok();
+                self.look();
+            }
             Asked::Goal(goal) => {
                 told::aim(&self.place.told, goal).ok();
                 self.look();

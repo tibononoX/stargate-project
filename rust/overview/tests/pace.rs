@@ -1,9 +1,9 @@
 //! How freely the sessions are to use the plan (docs/workflow/13-the-plans-pace.md): it follows what a day may take, neither comes and goes nor waits where the plan runs out.
-use std::collections::BTreeMap;
-
 use overview::clock::{DAY, HOUR};
 use overview::read::turns::{Level, Pace, Reading, pace};
-use overview::view::pace::{Today, lands, level, shares, turned};
+use overview::view::order::{One, waits};
+use overview::view::pace::{Today, lands, level, turned};
+use overview::view::week::weight;
 
 const NOW: i64 = 1_798_000_000_000;
 
@@ -51,22 +51,42 @@ fn it_lands_near_the_end_and_goes_on_only_past_five_hours() {
 }
 
 #[test]
-fn a_day_s_plan_is_shared_by_what_each_took_twice_for_a_favoured_one() {
+fn a_day_has_its_part_of_the_plan_and_frees_it_as_it_goes() {
+    let days = |a: i64, b: i64| (b - a) as f64 / DAY as f64;
     let midnight = NOW.div_euclid(DAY) * DAY;
-    let day = Today::of(midnight, (midnight - 5 * DAY, midnight + 2 * DAY), |_| 28.0);
+    let day = Today::of(midnight, (midnight - 5 * DAY, midnight + 2 * DAY), days, |_| 28.0);
     assert_eq!((day.from, day.till, day.all), (midnight, midnight + DAY, 14.0));
+    assert_eq!([0, 12, 18, 24].map(|h| day.room(midnight + h * HOUR, days)), [3.5, 10.5, 14.0, 14.0], "six hours ahead of its time");
     // The day the week starts again: till then all that is left, then its own part.
-    let last = Today::of(midnight, (midnight + 5 * HOUR - 7 * DAY, midnight + 5 * HOUR), |_| 3.0);
-    assert_eq!((last.till, last.all), (midnight + 5 * HOUR, 3.0));
-    let first = Today::of(midnight, (midnight + 5 * HOUR, midnight + 5 * HOUR + 7 * DAY), |from| if from == midnight + 5 * HOUR { 98.0 } else { 0.0 });
+    let last = Today::of(midnight, (midnight + 5 * HOUR - 7 * DAY, midnight + 5 * HOUR), days, |_| 3.0);
+    assert!(last.till == midnight + 5 * HOUR && (last.all - 3.0).abs() < 1e-9);
+    let first = Today::of(midnight, (midnight + 5 * HOUR, midnight + 5 * HOUR + 7 * DAY), days, |from| if from == midnight + 5 * HOUR { 98.0 } else { 0.0 });
     assert!((first.all - 98.0 * 19.0 / 168.0).abs() < 1e-9);
+}
 
-    let took = BTreeMap::from([("a", 60.0), ("b", 30.0), ("c", 0.0)]);
-    let (of, another) = shares(10.5, &took, |_| false);
-    assert_eq!([of["a"], of["b"], of["c"], another], [6.0, 3.0, 1.5, 1.5], "a small one as half of the mean");
-    let (of, _) = shares(13.5, &took, |who| who == "b");
-    assert_eq!([of["a"], of["b"], of["c"]], [6.0, 6.0, 1.5]);
-    assert_eq!(shares(10.0, &BTreeMap::new(), |_| false), (BTreeMap::new(), 0.0));
+/// The first of the owner's order go on, as many as there is room for; those after one that waits wait too.
+#[test]
+fn the_first_of_the_order_go_on_and_none_comes_and_goes() {
+    let one = |live, claim, went| One { live, claim, went };
+    let all = [one(true, 4.0, true), one(true, 4.0, true), one(true, 4.0, true), one(true, 1.0, true)];
+    assert_eq!(waits(20.0, &all), [false; 4], "room for all");
+    assert_eq!(waits(7.0, &all), [false, false, true, true], "one that went goes on while there is any");
+    assert_eq!(waits(-3.0, &all), [false, true, true, true], "the first always does");
+    let back = [one(true, 4.0, true), one(true, 4.0, false), one(true, 1.0, false)];
+    assert_eq!(waits(7.0, &back), [false, true, true], "one that waited goes once all it takes has room, and nobody before it");
+    assert_eq!(waits(9.0, &back), [false; 3]);
+    let rests = [one(false, 4.0, true), one(true, 4.0, true), one(false, 4.0, true), one(true, 4.0, true)];
+    assert_eq!(waits(8.5, &rests), [false; 4], "one at rest takes no room");
+    assert_eq!(waits(3.0, &rests), [false, false, true, true]);
+}
+
+/// What counts half for a time (Claude's holiday of 2026) makes shorter days of the plan.
+#[test]
+fn the_days_of_an_offer_count_half() {
+    let ends = 1_799_020_800_000;
+    assert_eq!([weight(ends - DAY, ends), weight(ends, ends + DAY), weight(ends - DAY, ends + DAY)], [0.5, 1.0, 1.5]);
+    let week = ends - 20 * HOUR;
+    assert!((weight(week, week + 7 * DAY) - (7.0 - 10.0 / 24.0)).abs() < 1e-9, "the week that began twenty hours before its end");
 }
 
 #[test]
@@ -80,16 +100,15 @@ fn it_is_written_for_the_sessions_hook_and_read_again() {
         figures: [46, 81, 99, 13, 19],
         times: 146,
         asks: Some((Level::Usual, 7)),
-        from: 3,
-        shares: vec![("a-1".into(), [15, 9])],
-        another: 4,
+        half: Some(3),
+        waits: Some(vec!["a-1".into()]),
     };
     pace(&dir, &one).expect("written");
     assert_eq!(Reading::default().read(&dir, NOW).pace, Some(one.clone()));
     let kept =
-        r#"{"another":4,"asked":7,"asks":"usual","at":9,"day":13,"ends":81,"from":3,"goal":99,"level":"more","may":19,"shares":{"a-1":[15,9]},"since":5,"times":146,"used":46}"#;
+        r#"{"asked":7,"asks":"usual","at":9,"day":13,"ends":81,"goal":99,"half":3,"level":"more","may":19,"since":5,"times":146,"used":46,"waits":["a-1"]}"#;
     assert_eq!(std::fs::read_to_string(dir.join("pace.json")).expect("kept"), kept);
-    let two = Pace { asks: None, ..one };
+    let two = Pace { asks: None, half: None, waits: None, ..one };
     pace(&dir, &two).expect("written");
     assert_eq!(Reading::default().read(&dir, NOW).pace, Some(two));
     std::fs::remove_dir_all(&dir).ok();
