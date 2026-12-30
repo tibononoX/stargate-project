@@ -244,6 +244,8 @@ pub struct Turns {
     pub favour: Favour,
     /// What the sessions were last told of the plan's pace.
     pub pace: Option<Pace>,
+    /// The sessions that wait for room in the plan, by their records' names: `awaits`.
+    pub awaits: Vec<String>,
     /// The last of them, from the oldest.
     pub done: Vec<Done>,
     /// The jobs the laptop gave back, done here after.
@@ -573,17 +575,15 @@ pub struct Pace {
     pub times: i64,
     /// The level the Claude app's last figures ask for alone, and when they were told: it turns if the next ones do too.
     pub asks: Option<(Level, i64)>,
-    /// Since when today's plan is counted; what each session may take of it and has taken, by its id, in tenths of a percent; what one not named may.
-    pub from: i64,
-    pub shares: Vec<(String, [i64; 2])>,
-    pub another: i64,
+    /// Until when what is used counts half on the plan, while that ends before its week does.
+    pub half: Option<i64>,
+    /// The sessions told to wait, by their records' names; none, where there is enough for all.
+    pub waits: Option<Vec<String>>,
 }
 impl Pace {
     fn of(v: &Value) -> Option<Pace> {
         let word = |key: &str| Level::WORDS.iter().find(|w| w.1 == text(v, key)).map(|w| w.0);
         let level = word("level")?;
-        let shares =
-            v.get("shares").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, t)| Some((id.clone(), [t.get(0)?.as_i64()?, t.get(1)?.as_i64()?]))).collect();
         Some(Pace {
             level,
             since: whole(v, "since")?,
@@ -591,20 +591,23 @@ impl Pace {
             figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)),
             times: whole(v, "times").unwrap_or(100),
             asks: word("asks").zip(whole(v, "asked")),
-            from: whole(v, "from").unwrap_or(0),
-            shares,
-            another: whole(v, "another").unwrap_or(0),
+            half: whole(v, "half"),
+            waits: v.get("waits").and_then(Value::as_array).map(|_| texts(v, "waits")),
         })
     }
+}
+/// Those that wait for room in the plan (scripts/planTurn.mjs): a mark each, renewed while it does.
+fn awaits(dir: &Path, now: i64) -> Vec<String> {
+    let all = std::fs::read_dir(dir.join("awaits")).into_iter().flatten().flatten();
+    all.filter(|e| mark(&e.path()).is_some_and(|m| now - m.0 <= DEAD_MS)).map(|e| e.file_name().to_string_lossy().into_owned()).collect()
 }
 pub const PACE: &str = "pace.json";
 pub fn pace(dir: &Path, p: &Pace) -> std::io::Result<()> {
     let [used, ends, goal, day, may] = p.figures;
-    let shares: serde_json::Map<String, Value> = p.shares.iter().map(|(id, t)| (id.clone(), Value::from(t.to_vec()))).collect();
     let asks = p.asks.map(|a| a.0.word());
     let what = serde_json::json!({
         "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may, "times": p.times,
-        "asks": asks, "asked": p.asks.map(|a| a.1), "from": p.from, "shares": shares, "another": p.another,
+        "asks": asks, "asked": p.asks.map(|a| a.1), "half": p.half, "waits": p.waits,
     });
     std::fs::write(dir.join(PACE), what.to_string())
 }
@@ -732,6 +735,7 @@ impl Reading {
             mode,
             favour,
             pace,
+            awaits: awaits(dir, now),
             done: self.done.clone(),
             back: super::laptop::back(dir),
             past: self.past.clone(),
