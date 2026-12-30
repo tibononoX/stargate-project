@@ -67,6 +67,7 @@ struct Moved {
 /// The jumper and all that is kept of its flight from beat to beat: it on the chart; kept from its planet's middle, high up; out in space; its
 /// drive's part past its own speed, m/s; the most space mode may go there and what holds it back; the moon that carries it and its ground's
 /// turning; how much of its sun it sees.
+#[derive(Clone)]
 pub struct Flying {
     pub ship: Body,
     pub aloft: Option<Aloft>,

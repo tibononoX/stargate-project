@@ -4,6 +4,7 @@
 //   node tools/drive.mjs <folder> 'click "Page"' 'wait settled' screen     an order each, done in turn; none: a line each from the standard input
 //   node tools/drive.mjs <folder> --build --do=<file>     in a turn: the game built (`--build=ascended`: the editor) in your own CARGO_TARGET_DIR, set aside so that your next
 //                   build may begin, opened, that list done, closed; a build that fails: its errors, and nothing opened. In the place of `--open=`
+//   a line `do "aboard"`     the orders of rust/looks/aboard.txt in its place: a short list for each main thing of the game, for all
 //   ... --before=<.exe, or a name kept>     the same list in that one first, then in this one; each pair of pictures told by how much of it differs, those that do on one sheet
 //   ... --keep=before     what was built kept under that name, the last one kept let go of; with no --do, that alone
 //   ... --whole     all that each order said, with how long it took, in the place of the short answer (it is in answer.txt either way)
@@ -24,6 +25,23 @@ const DOES = 900;
 const CLOSES = 15;
 /** One that was closed may take so long to be gone, s: waited for before another is refused its place. */
 const ENDS = 8;
+
+/** The lists kept for all, one for each main thing of the game. */
+const LOOKS = path.join(RUST, 'looks');
+/** A list's lines, `do "aboard"` replaced by those of the shared list of that name, which may do others. */
+export function whole_of(lines, from = LOOKS, within = []) {
+  return lines.flatMap((line) => {
+    const name = /^\s*do\s+"?([^"]+?)"?\s*$/i.exec(line)?.[1];
+    if (!name) return [line];
+    const file = path.join(from, `${name}.txt`);
+    if (within.includes(name)) throw new Error(`do "${name}": it does itself (${[...within, name].join(', ')})`);
+    if (!/^[\w -]+$/.test(name) || !existsSync(file)) {
+      const there = existsSync(from) ? readdirSync(from).filter((f) => f.endsWith('.txt')).map((f) => `"${f.slice(0, -4)}"`) : [];
+      throw new Error(`no list "${name}" in rust/looks: ${there.join(', ') || 'none'}`);
+    }
+    return whole_of(readFileSync(file, 'utf8').split(/\r?\n/), from, [...within, name]);
+  });
+}
 
 /** What was asked for: the folder, the orders, what is to be opened and its own options. */
 export function asked(args) {
@@ -234,6 +252,15 @@ export const apartNamed = (list) => /(?:^|\s)"?((?:[A-Za-z]:|[\\/])\S*\.png)/m.e
 
 async function main() {
   const a = asked(process.argv.slice(2));
+  if (a.list) {
+    const lines = readFileSync(a.list, 'utf8').split(/\r?\n/);
+    const all = whole_of(lines);
+    if (all.length !== lines.length) {
+      mkdirSync(a.folder, { recursive: true });
+      a.list = path.join(a.folder, 'whole-list.txt');
+      writeFileSync(a.list, all.join('\n'));
+    }
+  }
   if (a.build) {
     const { exe, wrong } = built(a.build);
     if (wrong) {
@@ -247,7 +274,7 @@ async function main() {
     }
     a.open = aside(exe, path.join(a.folder, 'program'));
   }
-  const orders = a.open || a.orders.length ? a.orders : readFileSync(0, 'utf8').split(/\r?\n/);
+  const orders = whole_of(a.open || a.orders.length ? a.orders : readFileSync(0, 'utf8').split(/\r?\n/));
   const { code, answer } = a.before ? await both(a) : a.open ? await opened(a.folder, a.open, a.options, a.most, a) : await sent(a.folder, orders, a);
   process.stdout.write(answer);
   const now = a.open || orders.at(-1)?.trim() === 'close' ? [] : tickets();

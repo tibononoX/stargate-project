@@ -32,6 +32,8 @@ pub struct Over {
     seen: ([u32; 2], [f32; 2]),
     /// The worlds' clock is held, by a sun (`near`).
     holds: bool,
+    /// The moments kept.
+    kept: super::kept::Moments,
 }
 impl Over {
     /// Where one is, as the last frame had it; the DHD's keys as they are on the view, `size` px, laid into the screen from `at` on.
@@ -58,6 +60,11 @@ impl Over {
                     f.respawn();
                 }
                 if first || f.loading().is_some() { Poll::Pending } else { done() }
+            }
+            Order::Keep(name) => Poll::Ready(self.kept.keeps(f, name)),
+            Order::Back(name) => {
+                self.holds = false;
+                self.kept.back(f, pool, name, first)
             }
             Order::Go(on, high) if f.seated => {
                 let place = f.over.place();
@@ -147,6 +154,12 @@ impl Over {
         }
     }
 
+    /// The world one is on, as it was last seen, and all that `round.rs` tells.
+    pub fn states(&self, f: &Flown) -> Vec<super::State> {
+        let mut all = super::round::states(f);
+        all.push(("the world".into(), self.here.world.clone()));
+        all
+    }
     /// Where one is, what one does there, what stands round one (`round.rs`); `all`: the developer's panel's own lines after them. `caught`: the mouse
     /// turns the view.
     pub fn told(&self, f: &Flown, caught: bool, all: bool) -> String {

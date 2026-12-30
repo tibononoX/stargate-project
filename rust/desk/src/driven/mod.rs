@@ -16,6 +16,7 @@ mod files;
 pub mod finds;
 mod goals;
 mod hand;
+mod kept;
 mod look;
 mod looked;
 mod meets;
@@ -159,6 +160,8 @@ struct Batch {
     stops: bool,
     /// What is in hand is the picture of one gone wrong: whether the world one is on is not the one that was meant.
     wrong: Option<bool>,
+    /// It was only something expected: nothing after it hangs on that.
+    alone: bool,
     /// Not all was in round the eye when it was to be: a picture taken since says what is still waited for.
     lacks: bool,
 }
@@ -252,7 +255,7 @@ impl Driver {
             let Some((name, text)) = self.files.next(now) else { return self.left_alone() };
             self.since = now;
             match orders_of(&text) {
-                Ok(orders) => self.batch = Some(Batch { name, many: orders.len(), left: orders.into(), hand: None, answer: Answer::default(), was: p.states(), stops: false, wrong: None, lacks: false }),
+                Ok(orders) => self.batch = Some(Batch { name, many: orders.len(), left: orders.into(), hand: None, answer: Answer::default(), was: p.states(), stops: false, wrong: None, alone: false, lacks: false }),
                 Err(wrong) => {
                     self.closes |= text.lines().filter_map(|l| orders::read(l).transpose()).last() == Some(Ok(Order::Close));
                     return self.files.answer(&name, &format!("nothing done: not all of it is understood\n{wrong}{}", if self.closes { CLOSED } else { "" }), None);
@@ -280,7 +283,7 @@ impl Driver {
             let Poll::Ready(went) = hand.beat(p, &mut self.held, now) else { return };
             if let Some(lost) = b.wrong.take() {
                 // (Its picture taken, or none could be.)
-                let left = b.leaves(lost);
+                let left = if core::mem::take(&mut b.alone) && !b.stops { Vec::new() } else { b.leaves(lost) };
                 b.answer.left(went.ok(), left);
                 (b.hand, b.was) = (None, p.states());
                 continue;
@@ -305,7 +308,10 @@ impl Driver {
                     let failed = Failed { nth: b.many - b.left.len(), line: line.clone(), why, ..Failed::default() };
                     b.wrong = Some(hand.order().moves_world());
                     b.answer.wrong(now - *began, failed, &p.here(false));
-                    self.held.let_go(p);
+                    b.alone = matches!(hand.order(), Order::Expect(_));
+                    if !b.alone || b.stops {
+                        self.held.let_go(p);
+                    }
                     let shot = Order::Shot(answer::wrong(b.answer.failed.len()).into(), false);
                     b.hand = Some((String::new(), Hand::new(shot, &self.held), now));
                 }

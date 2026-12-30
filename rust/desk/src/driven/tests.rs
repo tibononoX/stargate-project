@@ -289,7 +289,7 @@ fn on_another_world_than_was_meant_nothing_is_done_till_one_is_named() {
     let read = |l: &str| orders::read(l).expect(l).expect(l);
     let left = |failed: &str, list: &[&str]| {
         let left = list.iter().map(|l| (l.to_string(), read(l))).collect();
-        let mut b = Batch { name: String::new(), left, many: 0, hand: None, answer: Answer::default(), was: Vec::new(), stops: false, wrong: None, lacks: false };
+        let mut b = Batch { name: String::new(), left, many: 0, hand: None, answer: Answer::default(), was: Vec::new(), stops: false, alone: false, wrong: None, lacks: false };
         (b.leaves(read(failed).moves_world()), b.left.into_iter().map(|l| l.0).collect::<Vec<_>>())
     };
     let list = ["through", "hour 5", "go 1,2", "shot a.png", "world 3001", "go 3,4"];
@@ -304,6 +304,16 @@ fn a_bar_is_moved_till_its_figure_is_the_one_asked() {
     let ((mut d, folder), mut p) = (driver("bars"), Page::new());
     let said = answered_to(&mut p, &mut d, "set \"Height\" 2.5\nset \"Height\" 40%");
     assert!(said.contains("set \"Height\" 2.5  ->  250 cm") && said.contains("40%  ->  4") && !p.down, "{said}");
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+/// What is expected is so or not, by its state, a figure, the words shown; one wrong has its picture taken, and all after it is done all the same.
+#[test]
+fn what_is_expected_is_told_right_or_wrong_and_the_list_goes_on() {
+    let ((mut d, folder), mut p) = (driver("expects"), Page::new());
+    let said = shortly(&mut p, &mut d, "expect \"Height\" under 1\nexpect \"Height\" over 1\nexpect \"Speed\" over 1\nset \"Height\" 2.5\nexpect \"Height\" about 2.5");
+    assert!(said.starts_with("3 of 5 done") && said.contains("Height is 0, not over 1") && said.contains("no figure \"Speed\" here") && said.contains("wrong.png"), "{said}");
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }

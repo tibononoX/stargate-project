@@ -1,7 +1,7 @@
 # The Ascended Editor, part 13: driving by orders, its shortcomings mended
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
-plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5 to DG8 are built; DG9 is the next.**
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5 to DG9 are built; DG10 is the next.**
 Kept true from here on by Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-29)
@@ -125,6 +125,10 @@ worlds, 3000 among them. A river's asked width is met by the nearest to it found
   a landing, a swim, a cave, the menus). A piece that changes one runs its list; its session keeps it true.
 
 **It ends when** six such lists are there, each under a minute and passing by its words alone, no picture looked at. They take the place of no test.
+
+**Built, 2026-12-30.** The six: `boarding`, `landing`, `teltak`, `dialling`, `walking`, `menus`, 11 to 39 s each. No swim nor cave: the game has neither yet; whoever builds one adds its list. The
+world one is on is a state too (`expect "the world" "Chulak"`). A name of its own now wins over one a bar or a field takes from the words beside it (`click "Audio Tuner"` found two). Kept moments
+hold neither the menus, nor the HUD's pages, nor the tracks on the ground.
 
 ### DG10. Fly
 

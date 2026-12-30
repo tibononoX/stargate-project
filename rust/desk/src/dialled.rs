@@ -36,6 +36,7 @@ pub struct Leads {
     pub seed: u32,
     pub ready: bool,
 }
+#[derive(Clone)]
 pub struct Dialled {
     pub machine: Dialling,
     /// Which planet of its book one is on.
@@ -58,6 +59,12 @@ pub struct Dialled {
     seq: String,
 }
 impl Dialled {
+    /// It again, kept some time ago: what its rules had cued by then is not heard twice.
+    pub(crate) fn again(&self) -> Dialled {
+        let mut d = self.clone();
+        d.machine.cues.clear();
+        d
+    }
     /// The machine of the world of this seed, with the book's other worlds. `ago`: the first of them dialled so long ago, ms.
     pub fn new(seed: u32, ago: Option<f64>) -> Dialled {
         Dialled { machine: Dialling::new(seed), here: HERE, gating: Gating::default(), ago, moves: None, came: None, out: None, lit: None, hushed: false, phase: None, seq: String::new() }

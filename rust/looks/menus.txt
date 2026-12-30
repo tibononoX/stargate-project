@@ -1,0 +1,20 @@
+# The menus: paused, each page of the options, back to play
+respawn
+wait settled
+key Escape
+expect "the screen" "Paused open"
+click "Options"
+expect "the screen" "Options(Game) open"
+click "Graphics"
+expect "the screen" "Options(Graphics) open"
+click "Sound"
+expect "the screen" "Options(Sound) open"
+click "Controls"
+expect "the screen" "Options(Controls) open"
+click "Interface"
+expect "the screen" "Options(Interface) open"
+key Escape
+expect "the screen" "Paused open"
+key Escape
+expect "the screen" "play"
+expect no "PAUSED"

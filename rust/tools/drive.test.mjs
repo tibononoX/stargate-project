@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { apartNamed, errors, asked, behind, cleared, done, driven, held, sent, timing, whole } from './drive.mjs';
+import { apartNamed, errors, asked, behind, cleared, done, driven, held, sent, timing, whole, whole_of } from './drive.mjs';
 
 /** A folder, with a program that takes its orders and answers `says` to each file of them. */
 function copy(t, says) {
@@ -111,4 +111,23 @@ test('one that closed by itself is told so', async (t) => {
   const { folder } = copy(t, '');
   writeFileSync(path.join(folder, 'log.txt'), 'a card\nclosed by itself: no order for 180 s\n');
   assert.match((await sent(folder, ['screen'], { runs: () => false })).answer, /closed by itself: no order for 180 s; 'stay 10'/);
+});
+test('a shared list put in the place of its name', (t) => {
+  const from = mkdtempSync(path.join(tmpdir(), 'looks-'));
+  t.after(() => rmSync(from, { recursive: true, force: true }));
+  writeFileSync(path.join(from, 'aboard.txt'), 'sit "a seat"\nexpect "you" sat\n');
+  writeFileSync(path.join(from, 'aloft.txt'), 'do "aboard"\nengine on');
+  writeFileSync(path.join(from, 'round.txt'), 'do round');
+  assert.deepEqual(whole_of(['do "aloft"', 'close'], from), ['sit "a seat"', 'expect "you" sat', '', 'engine on', 'close']);
+  assert.throws(() => whole_of(['do "round"'], from), /it does itself/);
+  assert.throws(() => whole_of(['do "boat"'], from), /no list "boat" in rust\/looks: "aboard", "aloft", "round"/);
+});
+test('the lists kept for all: each is there, and says what it checks', () => {
+  const at = path.join(import.meta.dirname, '..', 'looks');
+  const all = readdirSync(at);
+  assert.ok(all.length >= 6);
+  for (const f of all) {
+    const text = readFileSync(path.join(at, f), 'utf8');
+    assert.ok(text.startsWith('# ') && /^expect /m.test(text), f);
+  }
 });
