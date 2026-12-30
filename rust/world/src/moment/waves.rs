@@ -57,10 +57,44 @@ impl Raised {
         let step = (to - from) / 48.0;
         (0..48).map(|n| self.at((from + (f64::from(n) + 0.5) * step).exp()) * step).sum()
     }
+    /// How much of it is white by each picture's crests, `white` in all, and how far each folds before it breaks. What breaks is a quarter as long as its longest wave, more
+    /// or less (Phillips's crests by their speed, a half of the longest's); the last picture's are too short to hold any air.
+    fn breaks(&self, pull: f64, white: f64) -> [[f64; 2]; 3] {
+        let by = [0, 1, 2].map(|c| if self.held(c, 0.0) > 1e-6 { (-0.5 * (((ENDS[c] * ENDS[c + 1]).sqrt() / (0.25 * self.long)).ln() / 0.9).powi(2)).exp() } else { 0.0 });
+        let all: f64 = by.iter().sum::<f64>().max(1e-9);
+        [0, 1, 2].map(|c| {
+            let much = white * by[c] / all;
+            if much < 1e-5 {
+                return [0.0, f64::from(NEVER)];
+            }
+            // (So much of it past the mark at once, and so often again at a place: how fast its waves rise and fall, by the folds they make.)
+            let [from, to] = [TAU / ENDS[c], TAU / ENDS[c + 1]].map(f64::ln);
+            let (mut folds, mut fast) = (0.0, 0.0);
+            for n in 0..48 {
+                let k = (from + (f64::from(n) + 0.5) * (to - from) / 48.0).exp();
+                (folds, fast) = (folds + self.at(k), fast + self.at(k) * pull * k);
+            }
+            let often = (fast / folds.max(1e-12)).sqrt() / TAU;
+            let shown = |m: f64| 1.0 - (-(past(m) + often * LINGERS * (-0.5 * m * m).exp())).exp();
+            let (mut low, mut high) = (-1.0, 6.0);
+            for _ in 0..30 {
+                let m = 0.5 * (low + high);
+                if shown(m) > much { low = m } else { high = m }
+            }
+            [much, low - 0.5 * SOFT]
+        })
+    }
     /// How narrowly its waves of the number k run with the wind: the longest most, the short ones nearly every way (Mitsuyasu and others 1975).
     fn narrow(&self, k: f64) -> f64 {
         (8.0 * (k * self.long / TAU).max(1.0).powf(-0.6)).max(1.2)
     }
+}
+
+/// How much of a field of many waves stands over m, its spread 1 (Abramowitz and Stegun, 26.2.17).
+fn past(m: f64) -> f64 {
+    let t = 1.0 / (1.0 + 0.2316419 * m.abs());
+    let over = (-0.5 * m * m).exp() / TAU.sqrt() * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+    if m < 0.0 { 1.0 - over } else { over }
 }
 
 /// A swell, come from its world's windiest belt: the way it runs, a unit; its length, m; its height, m.
@@ -100,10 +134,14 @@ impl Raising {
     fn both(&self, pull: f64) -> [Raised; 2] {
         [Raised::by(self.wind, self.sea, pull), Raised::by(self.wind * sheltered(self.lake), self.lake, pull)]
     }
+    /// The wind over the water the eye is by.
+    fn over(&self) -> f64 {
+        self.wind * (1.0 + (sheltered(self.lake) - 1.0) * self.on_lake)
+    }
     /// What the pictures are made for: between the two as the eye goes from the one to the other.
     fn form(&self, pull: f64) -> Raised {
         let t = self.on_lake;
-        Raised::by(self.wind * (1.0 + (sheltered(self.lake) - 1.0) * t), (self.sea.ln() + (self.lake.ln() - self.sea.ln()) * t).exp(), pull)
+        Raised::by(self.over(), (self.sea.ln() + (self.lake.ln() - self.sea.ln()) * t).exp(), pull)
     }
     fn far(&self, was: &Raising) -> bool {
         let off = |a: f64, b: f64| (a - b).abs() > 0.005 * a.abs().max(b.abs());
@@ -130,6 +168,20 @@ pub struct Ask {
     /// How steep its short ones are; the world's pull, m/s²; the time, a share of `TIME`.
     pub more: [f32; 3],
     pub seed: u32,
+    /// How far each picture's surface folds, of its folds' spread, before it breaks white; `NEVER` where none does.
+    pub marks: [f32; 4],
+    /// How much of its white is left since the frame before; whether what was there is of another place, 1; free.
+    pub foam: [f32; 4],
+}
+/// Past any fold.
+const NEVER: f32 = 99.0;
+/// How long white stays where a crest broke, s: a third of it left after so long.
+pub const LINGERS: f64 = 3.5;
+/// Of its folds' spread, how much further than its mark a crest folds before it is all white.
+const SOFT: f64 = 0.5;
+/// How much of a sea is white by its wind, m/s (Monahan and O'Muircheartaigh 1980): none till its first crests break (3.4 m/s); seaWaves.wgsl's `seaWhite_`.
+pub fn whitened(wind: f64) -> f64 {
+    3.84e-6 * wind.max(0.0).powf(3.41) * base::sums::smooth(3.4, 5.0, wind)
 }
 /// What reads them (sea.wgsl `SeaTold_`).
 #[repr(C)]
@@ -146,6 +198,8 @@ pub struct Told {
     pub lake: [f32; 4],
     /// Whether any are told; how hard its air pushes, the Earth's 1; how much of the wind a lake has; whether the eye is low enough to see one.
     pub world: [f32; 4],
+    /// How much of the sea is white by the crests of each of the first three pictures, and by all: none, 0.
+    pub white: [f32; 4],
 }
 
 /// A chart the sea's waves are laid on, the same for whoever is there: its middle one of the places of a net over the planet, so that near it nothing is drawn out
@@ -257,6 +311,9 @@ pub struct Waves {
     eye: V3,
     /// Its clock, s: the moment's own as the world is opened, so that a crest stands where it does for all who are there.
     time: Option<f64>,
+    /// Since the beat before, s; whether it is elsewhere than then.
+    since: f64,
+    elsewhere: bool,
     pub ask: Ask,
     pub told: Told,
 }
@@ -340,6 +397,8 @@ impl Waves {
             lake: Lake::default(),
             eye: [0.0, 1.0, 0.0],
             time: None,
+            since: 0.0,
+            elsewhere: true,
             ask: Ask::default(),
             told: Told::default(),
         }
@@ -372,6 +431,7 @@ impl Waves {
         let gone = radius * dot3(self.eye, eye).clamp(-1.0, 1.0).acos();
         self.eye = eye;
         let anew = self.raising.is_none() || gone > ELSEWHERE;
+        (self.since, self.elsewhere) = (since, anew);
         self.lay(eye, high, radius, time, anew);
         let reader = &mut self.reader;
         let mut water = |[x, z]: [f64; 2]| {
@@ -481,6 +541,7 @@ impl Waves {
             }
         }
         self.ask.more[2] = (time.rem_euclid(TIME) / TIME) as f32;
+        self.ask.foam = [(-self.since / LINGERS).exp() as f32, f32::from(self.elsewhere), 0.0, 0.0];
         if self.was.is_some_and(|(was, on)| on == laid.place && !r.far(&was)) {
             return;
         }
@@ -502,6 +563,10 @@ impl Waves {
             };
             self.ask.pictures[c] = [wide as f32, (1.0 / all.max(1e-9)) as f32, ENDS[c] as f32, ENDS[c + 1] as f32];
         }
+        let white = whitened(r.over());
+        let breaks = form.breaks(pull, white);
+        self.ask.marks = [breaks[0][1] as f32, breaks[1][1] as f32, breaks[2][1] as f32, NEVER];
+        self.told.white = [breaks[0][0] as f32, breaks[1][0] as f32, breaks[2][0] as f32, if white > 1e-5 { white as f32 } else { 0.0 }];
         let shares = r.both(pull).map(|of| core::array::from_fn::<f64, 4, _>(|c| of.held(c, 0.0)));
         let capped = |s: [f64; 4], wind: f64| {
             let by = (HELD * spread(wind) / s.iter().sum::<f64>().max(1e-9)).min(1.0);
@@ -658,6 +723,16 @@ mod tests {
             let (p, q) = (one.high(&w, from(&gate, a), false), other.high(&v, from(&anew, b), false));
             assert!((p - q).abs() < 0.02, "{at:?}: {p} and {q}");
         }
+    }
+    /// No white under the wind that breaks the first crests; more by a stronger one, from longer waves.
+    #[test]
+    fn a_sea_whitens_with_its_wind() {
+        assert_eq!(sea(3.0, 1e7).told.white, [0.0; 4]);
+        let [light, fresh, gale] = [6.0, 11.0, 20.0].map(|wind| sea(wind, 1e7).told.white);
+        assert!((fresh[3] - 0.0136).abs() < 0.001 && light[3] < 0.2 * fresh[3] && gale[3] > 6.0 * fresh[3], "{light:?} {fresh:?} {gale:?}");
+        assert!(light[2] > light[1] && fresh[1] > fresh[2] && gale[0] > gale[2], "{light:?} {fresh:?} {gale:?}");
+        assert!((fresh[..3].iter().sum::<f32>() / fresh[3] - 1.0).abs() < 0.01);
+        assert!((past(1.0) - 0.158655).abs() < 1e-5 && (past(-1.0) - 0.841345).abs() < 1e-5);
     }
     /// The card's own numbers (seaWaves.wgsl) are these.
     #[test]

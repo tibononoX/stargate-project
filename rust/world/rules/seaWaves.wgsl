@@ -1,6 +1,6 @@
 //! uses: bound
 
-// The sea's waves as they are read (docs/rust-plan/28-water, WA1): four pictures of 256 by 256 waves made each frame (pass/sea_waves.wgsl), some 1,400, 260, 47 and 9 m
+// The sea's waves as they are read (docs/rust-plan/28-water, WA1): four pictures of 256 by 256 waves, and their white, made each frame (pass/sea_waves.wgsl), some 1,400, 260, 47 and 9 m
 // wide. None is ever seen to come round: each is laid by a net of triangles as wide as itself, every corner of it reading the picture from another place, one giving way to
 // the next over a wave or two. A wave narrower than a pixel goes from the leaning into the roughness, by the pictures' smaller copies, from a boot to orbit.
 struct SeaTold_ {
@@ -14,6 +14,8 @@ struct SeaTold_ {
   lake: vec4f,
   // Whether any are told; how hard its air pushes, the Earth's 1; how much of the wind a lake has; free.
   world: vec4f,
+  // How much of the sea is white by the crests of each of the first three pictures, and by all.
+  white: vec4f,
 }
 @group(3) @binding(158) var<uniform> seaTold_: SeaTold_;
 @group(3) @binding(159) var u_seaPictures: texture_2d_array<f32>;
@@ -24,6 +26,10 @@ const SEA_ENDS_: array<f32, 4> = array<f32, 4>(700.0, 43.3, 7.8, 1.43);
 // How far a corner's picture falls short of the next: the more, the fewer are read at a place (1.7 of the three on the mean).
 const SEA_APART_: f32 = 0.25;
 
+// How much of a sea is white by its wind, m/s (Monahan and O'Muircheartaigh 1980): none till its first crests break (world/src/moment/waves.rs `whitened`).
+fn seaWhite_(wind: f32) -> f32 {
+  return 3.84e-6 * pow(max(wind, 0.0), 3.41) * smoothstep(3.4, 5.0, wind);
+}
 // How far aside a cell's corner reads its picture (world/src/moment/waves.rs `aside`).
 fn seaAside_(cell: vec2i, c: i32) -> vec2f {
   var h: u32 = (bitcast<u32>(cell.x) * 0x9E3779B1u) ^ (bitcast<u32>(cell.y) * 0x85EBCA77u) ^ (u32(c) * 0xC2B2AE3Du);
@@ -35,9 +41,10 @@ fn seaAside_(cell: vec2i, c: i32) -> vec2f {
 
 // How the surface leans at rel, m off the eye along its chart, and how high it stands there, m; the spread of the leanings left to its roughness, of `spread` in all.
 // look: the way to the eye there; px: a pixel there, m, square to the view; lake: 1 on a lake.
-struct SeaWaves_ { lean: vec2f, left: f32, high: f32 }
-fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32) -> SeaWaves_ {
-  var o: SeaWaves_ = SeaWaves_(vec2f(0.0), spread, 0.0);
+// blows: how much whiter its own wind makes it than where the eye is (`seaWhite_`); white: how much of the pixel its broken crests and what they left behind cover.
+struct SeaWaves_ { lean: vec2f, left: f32, high: f32, white: f32 }
+fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32) -> SeaWaves_ {
+  var o: SeaWaves_ = SeaWaves_(vec2f(0.0), spread, 0.0, 0.0);
   if (seaTold_.world.x == 0.0) {
     return o;
   }
@@ -49,13 +56,23 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32) -> SeaWaves
   let flat_: vec2f = look.xz / max(length(look.xz), 1e-4);
   let along: f32 = px / max(look.y, 0.01);
   let least: f32 = max(px, along / 8.0);
+  let whitens: bool = seaTold_.white.w > 0.0 && blows > 0.0;
+  // (What is left bare by each picture's white; the field that tears it, and how much of that is not too fine for the pixel.)
+  var bare: f32 = 1.0;
+  var torn: f32 = 0.0;
+  var tears: vec2f = vec2f(0.0);
   for (var c: i32 = 0; c < 4; c++) {
     let wide: f32 = SEA_WIDES_[c];
     // (All of a picture's waves far under a pixel: its smallest copy has none left, and it is not read.)
     let keep: f32 = 1.0 - smoothstep(0.25, 0.5, least / SEA_ENDS_[c]);
+    let share: f32 = select(0.0, seaTold_.white[c], c < 3);
     if (keep <= 0.0 || shares[c] <= 0.0) {
+      bare *= 1.0 - share;
       continue;
     }
+    // (Its white and its field in the second four pictures: the first where it whitens, the second only where there is white to tear.)
+    let foams: bool = whitens && (share > 0.0 || (c > 1 && bare < 0.997));
+    var foam: vec2f = vec2f(0.0);
     var lean: vec2f = vec2f(0.0);
     var lost: f32 = 0.0;
     var high: f32 = 0.0;
@@ -88,6 +105,10 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32) -> SeaWaves
         s += w[j] * read.xy;
         lost += turn.z * w[j] * w[j] * max(read.z - dot(read.xy, read.xy), 0.0);
         high += sqrt(turn.z) * w[j] * read.w;
+        if (foams) {
+          let white: vec2f = textureSampleGrad(u_seaPictures, paint, at.xy + q + seaAside_(corner, c) + 0.5 / 256.0, c + 4, dx, dy).xy;
+          foam += vec2f(turn.z * w[j] * w[j] * white.x, sqrt(turn.z) * w[j] * white.y);
+        }
       }
       // (Back on the eye's own chart.)
       lean += sqrt(turn.z) * (s * to);
@@ -95,6 +116,22 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32) -> SeaWaves
     o.lean += sqrt(shares[c]) * keep * lean;
     o.high += sqrt(shares[c]) * keep * high;
     o.left -= shares[c] * keep * keep * (1.0 - min(lost, 1.0));
+    bare *= 1.0 - mix(share, foam.x, keep);
+    if (foams && c > 1) {
+      // (Its smallest patches are four points wide.)
+      let fine: f32 = (1.0 - smoothstep(0.7, 2.0, least / (wide / 64.0))) * select(0.6, 0.8, c == 2);
+      torn += fine * foam.y;
+      tears += vec2f(fine * fine, select(0.0, fine / 0.8, c == 2));
+    }
+  }
+  if (whitens) {
+    let much: f32 = min((1.0 - bare) * blows, 1.0);
+    o.white = much;
+    if (tears.x > 0.0 && much > 0.0) {
+      // (Thick where it broke, it opens into patches as it goes: as much of it as before, where the field stands under it. The field as evenly spread as a share is.)
+      let at: f32 = 1.0 / (1.0 + exp(-1.702 * torn / sqrt(tears.x)));
+      o.white = mix(much, smoothstep(at - 0.12, at + 0.12, 1.24 * much - 0.12), tears.y);
+    }
   }
   return o;
 }

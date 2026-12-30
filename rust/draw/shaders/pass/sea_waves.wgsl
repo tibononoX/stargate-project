@@ -4,13 +4,16 @@
 // the clock, summed by the transform that does so many at once (Tessendorf 2001). Each point holds how the surface leans there along x and z, that squared, how high it
 // stands: as much as makes the leanings' spread 1, for its reader has each picture's own (sea.wgsl). Then smaller copies, the mean of each four, for what lies far:
 // what the mean of the leanings lost, that of their squares still has.
-struct SeaAsk_ { pictures: array<vec4f, 4>, wind: vec4f, swell: vec4f, push: vec3f, seed: u32 }
+struct SeaAsk_ { pictures: array<vec4f, 4>, wind: vec4f, swell: vec4f, push: vec3f, seed: u32, marks: vec4f, foam: vec4f }
 @group(3) @binding(160) var<uniform> seaAsk_: SeaAsk_;
 // Each wave as it is at the clock's nought; after the lines are summed along x.
 @group(3) @binding(161) var<storage, read_write> seaBegun_: array<vec2f>;
 @group(3) @binding(162) var<storage, read_write> seaRows_: array<vec4f>;
 // The pictures' points, two halves a number: each picture whole, then its smaller copies one after the other, copied into `u_seaWaves` after.
 @group(3) @binding(163) var<storage, read_write> seaMade_: array<vec2u>;
+
+// Each picture's white as it was the frame before, and the soft field that tears it, a spread of 1, the same for good.
+@group(3) @binding(166) var<storage, read_write> seaFoam_: array<vec2f>;
 
 // (Of the 256 each way, none past the 64th is any: the shortest wave of a picture is four points long.)
 const SEA_MOST_: i32 = 64;
@@ -122,7 +125,9 @@ fn rows(@builtin(workgroup_id) of_: vec3u, @builtin(local_invocation_index) i: u
       let b: vec2f = seaBegun_[seaKept_(c, -n)];
       // (The one goes on, less; the other, its mirror, more.)
       let h: vec2f = 0.5 * (vec2f(a.x * w.x + a.y * w.y, a.y * w.x - a.x * w.y) + vec2f(b.x * w.x + b.y * w.y, b.x * w.y - b.y * w.x));
-      o = vec4f(-k.x * h.y - k.y * h.x, k.x * h.x - k.y * h.y, h);
+      // (With its height, as the other half of the number, how far it folds: nearest at its crests, where the water runs together.)
+      let fold: f32 = length(k);
+      o = vec4f(-k.x * h.y - k.y * h.x, k.x * h.x - k.y * h.y, h.x - fold * h.y, h.y + fold * h.x);
     }
     line_[at] = o;
   }
@@ -152,7 +157,41 @@ fn columns(@builtin(workgroup_id) of_: vec3u, @builtin(local_invocation_index) i
     let at: u32 = i + 64u * j;
     let o: vec4f = line_[at];
     seaMade_[of_.y * SEA_LONG_ + at * 256u + of_.x] = vec2u(pack2x16float(o.xy), pack2x16float(vec2f(dot(o.xy, o.xy), o.z)));
+    // (Where it folds past its mark it breaks white, and the white stays on the water as the crest goes on, less and less of it.)
+    let p: u32 = of_.y * 65536u + at * 256u + of_.x;
+    var foam: vec2f = seaFoam_[p];
+    let mark: f32 = seaAsk_.marks[of_.y];
+    foam.x = max(smoothstep(mark, mark + 0.5, o.w), foam.x * seaAsk_.foam.x);
+    seaFoam_[p] = foam;
+    seaMade_[(of_.y + 4u) * SEA_LONG_ + at * 256u + of_.x] = vec2u(pack2x16float(foam), 0u);
   }
+}
+
+// A soft field that comes round with its picture, so many of its cells across.
+fn seaCell_(p: vec2i, many: i32, n: i32) -> f32 {
+  let q: vec2i = p & vec2i(many - 1);
+  var h: u32 = (u32(q.x + q.y * 16411 + n * 7919)) * 2654435769u;
+  h = (h ^ (h >> 15u)) * 2246822519u;
+  h = (h ^ (h >> 13u)) * 0x297A2D39u;
+  return f32(h >> 8u) * (2.0 / 16777216.0) - 1.0;
+}
+fn seaSoft_(at: vec2f, many: i32, n: i32) -> f32 {
+  let p: vec2f = at * (f32(many) / 256.0);
+  let low: vec2f = floor(p);
+  let f: vec2f = p - low;
+  let u: vec2f = f * f * (3.0 - 2.0 * f);
+  let i: vec2i = vec2i(low);
+  return mix(mix(seaCell_(i, many, n), seaCell_(i + vec2i(1, 0), many, n), u.x), mix(seaCell_(i + vec2i(0, 1), many, n), seaCell_(i + vec2i(1, 1), many, n), u.x), u.y);
+}
+// What tears the white, once for good: three sizes of patches, each bent by the one before, or their cells showed as squares.
+@compute @workgroup_size(8, 8)
+fn laced(@builtin(global_invocation_id) id: vec3u) {
+  let n: i32 = i32(id.z) * 5;
+  let at: vec2f = vec2f(id.xy);
+  let a: f32 = seaSoft_(at, 16, n);
+  let b: f32 = seaSoft_(at + 7.0 * vec2f(a, seaSoft_(at, 16, n + 1)), 32, n + 2);
+  let c: f32 = seaSoft_(at + 4.0 * vec2f(b, seaSoft_(at, 32, n + 3)), 64, n + 4);
+  seaFoam_[(id.z * 256u + id.y) * 256u + id.x] = vec2f(0.0, 1.65 * (0.7 * a + b + 0.8 * c));
 }
 
 var<workgroup> halves_: array<vec4f, 64>;

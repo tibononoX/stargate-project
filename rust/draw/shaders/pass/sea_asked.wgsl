@@ -8,6 +8,7 @@
 fn asked(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= arrayLength(&seaPlaces_)) { return; }
   let p: vec4f = seaPlaces_[id.x];
-  let s: SeaWaves_ = wavesAt(p.xy, vec3f(0.0, 1.0, 0.0), p.z, 1.0, p.w);
-  seaSaid_[id.x] = vec4f(s.lean, s.left, s.high);
+  let s: SeaWaves_ = wavesAt(p.xy, vec3f(0.0, 1.0, 0.0), p.z, 1.0, p.w, 1.0);
+  seaSaid_[2u * id.x] = vec4f(s.lean, s.left, s.high);
+  seaSaid_[2u * id.x + 1u] = vec4f(s.white, 0.0, 0.0, 0.0);
 }

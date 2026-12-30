@@ -38,6 +38,9 @@ In: `Moment::waves` (what makes the waves, what reads them). `u_seaWaves` (`worl
 - **Never seen to come round** (`wavesAt`, `seaWaves.wgsl`): each picture is laid by a net of triangles as wide as itself, every corner reading it from another place; between corners one gives way to the next over a wave or two.
 - **The same for all**: the net lies on a chart of the sea's own, one of 27 by 27 a face of the planet, never the eye's, which is laid anew every 1,500 m (the waves of before jumped then). From one to the next it goes over in 6 s.
 - **From a boot to orbit**: what a picture's smaller copy lost of the leaning goes into the roughness (`left`), wave by wave, as the pixel widens.
+- **White on it** (WA2, 2026-12-30): a wave that folds past a mark breaks, and its white stays where it broke, a third of it left after 3.5 s (`columns`, `LINGERS`). The mark is set so that as much of the sea is white as its wind makes it (`whitened`,
+  `Raised::breaks`; Monahan and O'Muircheartaigh 1980: none under 3.4 m/s, 0.5 % at 8, 4 % at 15), shared among the first three pictures by how long the waves are that break. Four pictures more hold it, with a soft field that tears it into patches
+  as it goes (`laced`, made once). Narrower than a pixel it is its share by the wind (`wavesAt`), so that a sea seen from high up pales evenly. It is laid over what the water gives back, lit as snow is (`seaWaved`). A sea come upon has its last 5 s gone through first (`BEFORE`).
 - The wind over it is the one wind ([weather](weather-and-ground.md), `windOver`), by its world's belts and their season since 2026-12-26 (`seaWind_`; 4, 6 and 10 m/s by the Earth's before), a lake's by its width (0.45 of it on any, before). How far its slopes spread by it as Cox and Munk measured in 1954: 0.003 + 0.00512 a m/s.
 - What is given back: the sky the surface leans to by a rough sea's own share (Fresnel's), the star's light spread over the slopes not told one by one.
 
@@ -70,7 +73,7 @@ In: `Moment::waves` (what makes the waves, what reads them). `u_seaWaves` (`worl
 
 ## What is modular
 
-A wind: `seaWind_`. How a wind raises waves: `Raised::by`, `sheltered`, the swell in `Waves::raised`. The pictures' widths and lengths: `WIDES`, `ENDS`, the same in `seaWaves.wgsl`. A river's ripples: `SEA_TOLD_`. A river's white water: `flowSeen_`'s `edge` and `cover`, which go together.
+A wind: `seaWind_`. How a wind raises waves: `Raised::by`, `sheltered`, the swell in `Waves::raised`. The pictures' widths and lengths: `WIDES`, `ENDS`, the same in `seaWaves.wgsl`. How long white stays: `LINGERS`; how much there is by the wind: `whitened`, and `seaWhite_` in `seaWaves.wgsl`, the same. A river's ripples: `SEA_TOLD_`. A river's white water: `flowSeen_`'s `edge` and `cover`, which go together.
 
 ## What must hold
 
@@ -78,6 +81,7 @@ A wind: `seaWind_`. How a wind raises waves: `Raised::by`, `sheltered`, the swel
 - The eye's place and the clock come round where the waves do: `the_sea_s_waves_come_round_where_the_eye_does`.
 - The table of a river's ripples is their rule's: `the_waves_told_are_those_of_their_rule`.
 - The card's waves are the processor's, `the_card_s_waves_are_the_processor_s`; as high as their wind raises them, `a_sea_is_as_high_as_its_wind_raises_it`; where they stand for all, `a_crest_stands_where_it_does_for_all`; what a pixel cannot show is in its roughness, `what_a_pixel_cannot_show_goes_into_its_roughness`.
+- As much of a sea is white as its wind makes it, from near and from high up: `a_sea_is_as_white_as_its_wind_makes_it`, `a_sea_whitens_with_its_wind`.
 - From 40 m, 4 km and 20 km up the star's path lies on it and the sea beside is the sky's, never black: `the_open_sea_gives_back_its_star_and_its_sky`.
 
 - Its floor lies within what is told of it first: `the_sea_s_floor_lies_within_what_is_told_of_it_first`.

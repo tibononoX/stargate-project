@@ -22,7 +22,7 @@ fn the_card_s_waves_are_the_processor_s() {
     let waves = w.strongest(usize::MAX);
     let mine: Vec<f64> = places.iter().map(|p| w.high(&waves, [p[0], p[1]].map(f64::from), true)).collect();
     let spread = (mine.iter().map(|h| h * h).sum::<f64>() / 100.0).sqrt();
-    let most = mine.iter().zip(&got).map(|(a, b)| (a - f64::from(b[3])).abs()).fold(0.0, f64::max);
+    let most = mine.iter().zip(&got).map(|(a, b)| (a - f64::from(b[0][3])).abs()).fold(0.0, f64::max);
     println!("heights spread over {spread:.3} m, {most:.4} apart at the most, of {} waves", waves.len());
     assert!(spread > 0.3 && most < 0.01 * spread, "{most} m apart, of {spread}");
 }
@@ -35,7 +35,7 @@ fn what_a_pixel_cannot_show_goes_into_its_roughness() {
     for px in [0.002f32, 0.1, 1.0, 10.0, 100.0, 1000.0] {
         let places: Vec<[f32; 4]> = (0..16_384).map(|k| [(k % 128) as f32 * 23.7 - 1500.0, (k / 128) as f32 * 19.3 - 1200.0, px, 0.0]).collect();
         let got = asked(&card.device, &card.queue, (&w.ask, &w.told), &places).expect("asked");
-        let mean = |f: &dyn Fn(&[f32; 4]) -> f32| got.iter().map(f).sum::<f32>() / got.len() as f32;
+        let mean = |f: &dyn Fn(&[f32; 4]) -> f32| got.iter().map(|g| f(&g[0])).sum::<f32>() / got.len() as f32;
         let (leans, left) = (mean(&|g| g[0] * g[0] + g[1] * g[1]), 1.0 - mean(&|g| g[2]));
         println!("a pixel of {px} m: they lean by {leans:.5}, {left:.5} taken from the roughness");
         assert!((leans - left).abs() < 0.1 * left.max(0.002), "a pixel of {px} m: {leans} seen, {left} taken away");
@@ -43,4 +43,26 @@ fn what_a_pixel_cannot_show_goes_into_its_roughness() {
         was = leans;
     }
     assert!(was == 0.0, "none from orbit");
+}
+
+/// As much of a sea is white as its wind makes it, from near, where it lies in patches, and from so high that they are a haze.
+#[test]
+fn a_sea_is_as_white_as_its_wind_makes_it() {
+    let Some(card) = common::card(false) else { return };
+    let mut wrong = Vec::new();
+    for wind in [3.0, 5.0, 8.0, 11.0, 15.0, 25.0] {
+        let w = sea(wind, 0.0);
+        let rule = world::moment::waves::whitened(wind);
+        for px in [0.05f32, 1.0, 5.0, 300.0] {
+            let places: Vec<[f32; 4]> = (0..262_144).map(|k| [(k % 512) as f32 * 5.87 - 1500.0, (k / 512) as f32 * 5.63 - 1440.0, px, 0.0]).collect();
+            let got = asked(&card.device, &card.queue, (&w.ask, &w.told), &places).expect("asked");
+            let much = got.iter().map(|g| f64::from(g[1][0])).sum::<f64>() / got.len() as f64;
+            let whole = got.iter().filter(|g| g[1][0] > 0.5).count() as f64 / got.len() as f64;
+            println!("{wind} m/s, a pixel of {px} m: {:.3} % white, {:.3} by the rule; {:.3} % more than half", 100.0 * much, 100.0 * rule, 100.0 * whole);
+            if (much - rule).abs() > 0.25 * rule + 1e-5 {
+                wrong.push((wind, px, much, rule));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }

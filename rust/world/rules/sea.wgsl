@@ -60,9 +60,11 @@ fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lak
   let p: vec2f = fr.u_seaWaves.xy + v_rel.xz;
   let runs: f32 = smoothstep(FLOWS_LEAST_, 0.15, length(flow_));
   var waves: vec3f = vec3f(0.0);
+  var foam: f32 = 0.0;
   if (runs < 1.0) {
-    let sea: SeaWaves_ = wavesAt(v_rel.xz, look, px, spread, lake);
+    let sea: SeaWaves_ = wavesAt(v_rel.xz, look, px, spread, lake, seaWhite_(wind) / max(seaTold_.white.w, 1e-6));
     waves = vec3f(sea.lean, sea.left);
+    foam = (1.0 - runs) * sea.white;
   }
   if (runs > 0.0) {
     waves = mix(waves, flowWaves_(p, look, px, spread, max(pieceWater_.x, 0.0)), runs);
@@ -89,6 +91,11 @@ fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lak
     let lobe: f32 = exp(-dot(apart, apart) / waves.z) / (waves.z * up2 * up2);
     let shown: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look, half_), 0.0, 1.0), 5.0);
     o += direct * shown * lobe / (4.0 * max(look.y, 0.1));
+  }
+  // (Its broken crests over all of that, lit as snow is, thinner where little is left of them.)
+  if (foam > 0.0) {
+    let lit: vec3f = vec3f(0.74, 0.80, 0.81) * (ambient + direct * 0.75 * max(dot(normalize(vec3f(-waves.x, 1.0, -waves.y)), sun), 0.0));
+    o = mix(o, lit, foam * (0.6 + 0.35 * foam));
   }
   // (White water throws all light back every way: no mirror.)
   return mix(c, o, much * (1.0 - 0.9 * white_));
