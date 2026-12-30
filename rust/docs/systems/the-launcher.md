@@ -13,9 +13,9 @@ What a friend downloads, one file: it installs itself for them alone, brings the
 - `painted/src/*`
 - `tools/launcher.mjs`
 
-**Door**: `Stargate Galaxy Launcher.exe`, the window; `--remove`; for who tries it, `--home=<folder>`, `--site=<address>`, `--shot=<file.ppm> --as=<state>`, `--icon=<file.ico>`. `tools/launcher.mjs --site=<address>`, from `rust/`: builds it as a player has it. The crate `painted`: `paint` (`Painter`, `Sheet`, `Kept`, `Fade`), `gate::draw`, `icon` (`rgba`, `file`).
+**Door**: `Stargate Galaxy Launcher.exe`, the window; `--remove`; for who tries it, `--home=<folder>`, `--site=<address>`, `--shot=<file.ppm> --as=<state>` (`picking`, the menu of Live and Dev open), `--icon=<file.ico>`. `tools/launcher.mjs --site=<address>`, from `rust/`: builds it as a player has it. The crate `painted`: `paint` (`Painter`, `Sheet`, `Kept`, `Fade`), `gate::draw`, `icon` (`rgba`, `file`).
 
-Door sum: ``
+Door sum: `48908acb`
 
 ## In and out
 
@@ -45,7 +45,7 @@ Something more to set: a row in `page.rs` `settings`; something it does: `work.r
 - A cut leaves the game that was, and what came is not asked for again: `a_cut_leaves_what_came_and_the_game_that_was`.
 - Changed on the way, too long, too short, not what its list says: refused: `what_was_changed_on_the_way_is_refused`.
 - Another's key, another's order, an old order given again: refused: `only_what_the_key_signed_is_taken_and_never_an_older_order`.
-- A site that can give no file from its middle gives it whole again: the same test.
+- A site that can give no file from its middle gives it whole again: `a_cut_leaves_what_came_and_the_game_that_was`.
 - A file an antivirus holds for a moment is waited for, not given up on: `a_file_held_a_moment_by_another_is_waited_for`.
 - No name leaves its folder: `no_name_leaves_its_folder`.
 - No room on the disk is said before anything is asked for: `it_says_so_where_there_is_no_room`.
