@@ -102,7 +102,7 @@ impl Running {
             f.tracks.ends();
             f.fleet.ends();
         }
-        self.telemetry.ends();
+        self.telemetry.closes();
         self.aside.ends();
     }
     /// `--resume`: where it is written, if it is time (`now`: it closes).
