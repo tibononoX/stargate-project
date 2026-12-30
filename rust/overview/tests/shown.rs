@@ -225,8 +225,10 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     all.turns.next[0].copies = vec!["sea-waves".into()];
     assert_eq!(said(&all), "The timing waits for an open copy: Sea waves. Only shorter jobs still start.", "it holds a turn");
     all.turns.next[0].copies = vec!["nobody".into()];
+    all.turns.next[0].held.loose = true;
     assert!(said(&all).ends_with(". Others go on."), "it holds none: {}", said(&all));
     all.turns.next[0].copies.clear();
+    all.turns.next[0].held.loose = false;
     all.turns.running[0].timing = true;
     assert_eq!(said(&all), "", "one runs already: nothing starts as a turn frees");
 }

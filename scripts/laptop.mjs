@@ -7,14 +7,18 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSyn
 import net from 'node:net';
 import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { doing } from './laptopThere.mjs';
+import { doing, tells } from './laptopThere.mjs';
 import { LONG } from './rustTests.mjs';
 
 /** Those whose tests need nothing of this computer but their checkout: not `overview`, which asks git, nor `frames`, which has ffmpeg read videos. */
 export const CRATES = ['ascended', 'base', 'cache', 'desk', 'draw', 'forms', 'packet', 'rules', 'sim', 'sound', 'tools', 'ui', 'world'];
-/** Whether what `log` says of a crate that went wrong there may be that computer's doing: it is run again here before it counts. Its graphics card is another, and it is slower: a test of the world's that waits so long for
- *  the land ran out of time there (rivers, 2026-12-29). One that does not compile would not here either. */
-export const doubtful = (log) => !/^error: could not compile/m.test(log);
+/** The crates whose tests draw by its graphics card, another than here. */
+const DRAWN = ['ascended', 'desk', 'draw', 'ui'];
+/** What a test says that went wrong by the clock, the computer being slower, or by the card. */
+const ITS = /\b(?:in time|too (?:long|late|slow)|timed? ?out|elapsed|deadline|waited|slower|took|seconds?|\d+(?:\.\d+)? ?m?s)\b|\b(?:adapter|wgpu|graphics card|device lost)\b/i;
+/** Whether what `log` says of `crate`, that went wrong there, may be that computer's doing: it is run again here before it counts. A test of the world's that waits so long for the land ran out of time there (rivers,
+ *  2026-12-29). One that does not compile would not here either, nor would a sum that comes out wrong: run again here all the same, eight of better-land's on 2026-12-30 waited ten minutes each to be told so. */
+export const doubtful = (log, crate) => !/^error: could not compile/m.test(log) && (!crate || DRAWN.includes(crate) || !/ panicked at /.test(log) || log.split(/ panicked at /).slice(1).some((p) => ITS.test(p.split('\n').slice(1, 5).join('\n'))));
 export const DOUBT = 'what failed there may be its slower processor or its other graphics card';
 /** So many jobs at once there (the owner, 2026-12-29: "you can give it a 2nd slot, the laptop"). */
 export const PLACES = 2;
@@ -28,6 +32,10 @@ const RUNS = ['base', 'forms', 'packet', 'rules', 'sim', 'world'];
 const CARGO = /\bcargo(?:\.exe)?[ \t]+((?:test|run)\b[^\n;|&<>()]*)/g;
 /** The calls of cargo in a text that go there with it (scripts/laptopCargo.mjs), each its words. */
 const calls = (rest) => [...rest.matchAll(CARGO)].map((m) => m[1].trim().replace(/\s\d$/, '').split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')));
+/** The calls of the game's driver in a text, each its words; those that may go there: the game of the checkout built, a list done in it, closed (scripts/laptopDrive.mjs). */
+const DRIVE = /(?:\bnode(?:\.exe)?[ \t]+)?["']?([^\s"'=;|&<>()]*\bdrive\.mjs)["']?[ \t]+([^\n;|&<>]*)/g;
+const drives = (rest) => [...rest.replace(/\\\r?\n/g, ' ').matchAll(DRIVE)].map((m) => ({ file: m[1], words: m[2] }));
+const driven = ({ words }) => /(^|\s)--build(\s|$)/.test(words) && /(^|\s)["']?--do=/.test(words) && !/--(?:open|build|before|keep|resume|logs|from-run|from-report)=|--(?:pads|resume)\b/.test(words);
 /** Why a call of cargo cannot be done there; undefined, it can. */
 export function may(words) {
   const crate = words[words.findIndex((w) => w === '-p' || w === '--package') + 1];
@@ -46,6 +54,20 @@ const full = (tests) => whole(tests).some((w) => w === 'desk' || /^desk:(?:.*,)?
  *  holds two worlds on its card of four GB, which ran out twice that day, both times beside another that draws; a program that searches takes all the threads. `tests` as for `goes`. */
 export const big = (tests) => whole(tests).some((w) => w === 'desk' || /^desk:(?:.*,)?(?:memory|opening)(?:,|$)/.test(w))
   || calls(tests.rest ?? '').some((c) => c[0] === 'run' || (c.includes('desk') && (!c.some((w) => /^--(test|lib|bin)$/.test(w)) || c.some((w) => /^(memory|opening)$|\$/.test(w)))));
+/** Whether it opens worlds on its card of four GB: one at a time there, beside one that does not. (2026-12-30: the editor's grounds beside the desk's rings, twenty minutes of tests lost as the card was full.) The small
+ *  tests in a crate's own files take next to nothing of it. */
+export const draws = (tests) => whole(tests).some((w) => { const [crate, units] = w.split(':'); return DRAWN.includes(crate) && units !== 'lib'; })
+  || drives(tests.rest ?? '').length > 0 || calls(tests.rest ?? '').some((c) => DRAWN.some((d) => c.includes(d)) && !(c[0] === 'test' && c.includes('--lib')));
+/** What such programs, `name:unit`, take of it: for those a job has still to run. */
+export const needs = (words, rest = '') => ({ big: big({ words, rest }), draws: draws({ words, rest }) });
+/** The programs of a job in the order they are run there, each lot by a call of cargo: first those that keep the other place shut, then those that draw, or a job held both places to its end for one of its programs
+ *  (the owner, 2026-12-30: "It looks like the laptop is being underused": 25 minutes at a fifth of its processor). */
+export function lots(todo) {
+  const rank = ({ name, unit }) => { const n = needs([`${name}:${unit}`]); return n.big ? 0 : n.draws ? 1 : 2; };
+  const all = new Map();
+  for (const t of todo) { const k = `${rank(t)} ${t.name}`; all.set(k, [...(all.get(k) ?? []), t]); }
+  return [...all].sort(([a], [b]) => a[0] - b[0]).map(([, some]) => some);
+}
 const SSH = process.platform === 'win32' ? 'C:/Windows/System32/OpenSSH/ssh.exe' : 'ssh';
 
 export function laptop(dir) {
@@ -64,7 +86,7 @@ const FIRST = /^(?:(?:if|then|else|elif|while|until|do|!|time|timeout(?:\s+-\S+(
 /** What else would be heavy here, or not the same there: other work of cargo's, a program built, the game, what is told to it by the environment. */
 const HEAVY = /\bcargo(?:\.exe)?[ \t]+(?!and\b|or\b)[+$\w-]|\.exe\b|\b(?:drive\.mjs|vitest|npm|npx|python3?|powershell|eval|xargs)\b|\b(?:STARGATE_(?!WORLDS\b|ANSWERS\b)\w+|RUSTFLAGS|RUSTUP_\w+|CARGO_(?!TARGET_DIR\b|TERM_COLOR\b|INCREMENTAL\b|BUILD_JOBS\b)\w+)=/;
 function light(rest) {
-  const words = rest.replace(/(^|\s)#.*$/gm, '$1').replace(CARGO, '').replace(/\\\r?\n/g, ' ').replace(/\S*\btools(?:\.exe)?["']?[ \t]+docs\b/g, 'true');
+  const words = rest.replace(/(^|\s)#.*$/gm, '$1').replace(CARGO, '').replace(/\\\r?\n/g, ' ').replace(DRIVE, (said, file, more) => (driven({ words: more }) ? 'true' : said)).replace(/\S*\btools(?:\.exe)?["']?[ \t]+docs\b/g, 'true');
   if (HEAVY.test(words)) return false;
   const [own, plain] = [new Set([...words.matchAll(/(\w+)\s*\(\)\s*\{/g)].map((m) => m[1])), words.replace(/'[^']*'|"[^"]*"/g, 'Q').replace(/\$?\(\([^\n]*?\)\)/g, 'true').replace(/\$\{[^}\n]*\}/g, 'V')];
   return plain.replace(/\d?>{1,2}\s*(?:&\d|[^\s;|&]+)|<\s*\S+/g, '').split(/[\n;|(){}]|&&?/).every((p) => {
@@ -77,7 +99,7 @@ function light(rest) {
 /** Whether a job may go there: `tests` as `wanted` of scripts/turnTests.mjs gives them. All that is heavy in it is tests, or a search or count with no window. */
 export const goes = (tests, env = process.env) => {
   const [crates, all] = [whole(tests).map((w) => w.split(':')[0]), calls(tests.rest)];
-  return crates.length + all.length > 0 && !full(tests) && !env.STARGATE_KEEP && crates.every((c) => CRATES.includes(c)) && all.every((c) => !may(c)) && light(tests.rest);
+  return crates.length + all.length + drives(tests.rest).length > 0 && !full(tests) && !env.STARGATE_KEEP && crates.every((c) => CRATES.includes(c)) && all.every((c) => !may(c)) && light(tests.rest);
 };
 
 /** Whether the tests' script that `text` calls is one that sends its work there, two jobs at once: a checkout's own, older, would do it all here, beside the turns and uncounted, or end the other's job there. */
@@ -85,7 +107,11 @@ export const knows = (text, cwd = process.cwd()) => {
   // (A script may name its folder once: `S=F:/...; node $S/rustTests.mjs`.)
   const names = Object.fromEntries([...text.matchAll(/(?:^|[\s;])(\w+)=["']?([^\s;"'$]+)/g)].map((m) => [m[1], m[2]]));
   const files = [...text.matchAll(/([^\s"'=]*rustTests\.mjs)/g)].map((m) => path.resolve(cwd, m[1].replace(/\$\{?(\w+)\}?/g, (v, n) => names[n] ?? v).replace(/^\/([a-z])\//i, '$1:/')));
-  return (files.length > 0 || calls(text).length > 0) && files.map((f) => path.join(path.dirname(f), 'laptop.mjs')).every((f) => existsSync(f) && readFileSync(f, 'utf8').includes('PLACES'));
+  // (The driver is the checkout's own, wherever its script goes first.)
+  const from = [cwd, ...[...text.matchAll(/(?:^|[\s;&(])cd\s+["']?([^\s"';&|)]+)/g)].map((m) => path.resolve(cwd, m[1].replace(/\$\{?(\w+)\}?/g, (v, n) => names[n] ?? v).replace(/^\/([a-z])\//i, '$1:/')))].flatMap((d) => [d, path.join(d, 'rust')]);
+  const drivers = drives(text).map(({ file }) => from.map((d) => path.resolve(d, file)).filter((f) => existsSync(f)));
+  if (!drivers.every((d) => d.length && d.every((f) => readFileSync(f, 'utf8').includes('laptopDrive.mjs')))) return false;
+  return (files.length + drivers.length > 0 || calls(text).length > 0) && files.map((f) => path.join(path.dirname(f), 'laptop.mjs')).every((f) => existsSync(f) && readFileSync(f, 'utf8').includes('PLACES'));
 };
 
 /** The jobs there now, of the turns `dir` keeps, by their numbers; not `id`. */
@@ -99,11 +125,11 @@ export const beside = (dir, id) => readdirSync(dir).filter((f) => f.endsWith('.t
   }
 });
 
-/** Whether the turn `me` may start there now, among `all`: two at a time, never two of one checkout, which has one folder there, nor any beside a big one; those the owner put first before the others, then by when they
+/** Whether the turn `me` may start there now, among `all`: two at a time, none beside a big one, one alone that draws; those the owner put first before the others, then by when they
  *  were asked for. One that must wait for what is there holds back nobody. */
 export function free(all, me) {
   const there = all.filter((t) => t.started && t.away);
-  const may = (t) => t?.far && !t.started && !t.mends && there.length < PLACES && !there.some((o) => o.root === t.root || o.big || t.big);
+  const may = (t) => t?.far && !t.started && !t.mends && there.length < PLACES && !there.some((o) => o.big || t.big || (o.draws && t.draws));
   const mine = all.find((t) => t.id === me.id);
   if (!may(mine)) return false;
   const put = (t) => t.put ?? 1e9;
@@ -133,7 +159,12 @@ export const hidden = (me, text, tests) => {
   const crates = tests?.calls ? tests.words.filter((w) => !w.startsWith('--')).map((w) => w.split(':')[0]) : [...text.matchAll(/\s-p\s+([\w-]+)/g)].map((m) => m[1]);
   return !me.far && !me.timing && me.lasts > 5 * 60_000 && Boolean(me.plan?.includes('test')) && me.plan.every((k) => k === 'build' || k === 'test') && crates.length > 0 && crates.every((c) => CRATES.includes(c));
 };
-export const HIDDEN = '[turn] it only runs tests: with nothing else heavy in its script than scripts/rustTests.mjs, `cargo test -p` or `cargo run -p ... --example`, no program started by its .exe nor folder of this computer named to them, such a job may be done on the laptop, beside those here (docs/workflow/16-the-laptop.md)';
+const HIDDEN = '[turn] it only runs tests: with nothing else heavy in its script than scripts/rustTests.mjs, `cargo test -p` or `cargo run -p ... --example`, no program started by its .exe nor folder of this computer named to them, such a job may be done on the laptop, beside those here (docs/workflow/16-the-laptop.md)';
+/** Whether the job `me` builds the game, opens it and does a list in it, but with the build and the copy each by itself: as one command it could go there. */
+const opened = (me, text) => !me.far && !me.timing && ['open', 'pictures'].includes(me.kind) && /\bcargo(?:\.exe)?[ \t]+build\b[^\n]*-p[ \t]+desk\b/.test(text) && drives(text).some(({ words }) => /--open=/.test(words) && /--do=/.test(words));
+const OPENED = '[turn] it builds the game, then opens it for a list: as `node tools/drive.mjs <folder> --build --do=<file>` (in the place of the cargo build and of --open=), with nothing else heavy in its script, it may be done on the laptop, beside those here; the pictures come back in <folder> (docs/workflow/16-the-laptop.md)';
+/** What to tell a job that could go there, asked for another way. */
+export const advice = (me, text, tests) => (hidden(me, text, tests) ? HIDDEN : opened(me, text) ? OPENED : undefined);
 
 /** A session's title, by its short name, as the owner's overview has it (it alone writes that file): the laptop's says the same. */
 export function titled(dir, who) {
@@ -179,10 +210,25 @@ const opens = (l, ms) => new Promise((done) => {
   s.once('connect', () => over(true)).once('error', () => over(false));
 });
 
-/** What a checkout is called there: its folder's name, and what tells it from another of that name. */
-export const named = (root) => `${path.basename(root).replace(/[^\w.-]/g, '-')}-${createHash('sha256').update(path.resolve(root).toLowerCase()).digest('hex').slice(0, 6)}`;
+/** What a checkout is called there: its folder's name, and what tells it from another of that name; and from the same one's, where two of its jobs are there at once (`second`). */
+export const named = (root) => `${path.basename(root).replace(/[^\w.-]/g, '-')}-${createHash('sha256').update(path.resolve(root).toLowerCase()).digest('hex').slice(0, 6)}${process.env.STARGATE_SECOND ? '-2' : ''}`;
+/** Whether another job of the same checkout is there, in the folder it has: this one has a second, for the first may be building what is changed meanwhile. */
+const second = (dir, me) => beside(dir, me.id).some((id) => {
+  try {
+    const t = JSON.parse(readFileSync(path.join(dir, `${id}.ticket`), 'utf8'));
+    return t.root === me.root && !t.second && (t.started < me.started || (t.started === me.started && t.id < me.id));
+  } catch {
+    return true;
+  }
+});
 
-const there = (l, words) => spawn(SSH, [...(l.config ? ['-F', l.config] : []), l.host, ...(l.node ?? [`${l.folder}/node/node.exe`]).map((w) => w.replaceAll('/', '\\')), `${l.folder}/there.mjs`, ...words], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+const itsText = (from) => readFileSync(path.join(import.meta.dirname, from), 'utf8');
+// (Read once: changed here while a job runs, it is not the one the job began with there.)
+const SIDE = itsText('laptopThere.mjs');
+/** The laptop's own side, by its version: two sessions' scripts are not always the same, and the older one, sent a moment later, took the place of the other as its job began (2026-12-30). By one name
+ *  for all, whether it takes a job: asked before anything is sent, and by the overview. */
+export const sideOf = (words, text = SIDE) => (words[0] === 'open' ? 'there.mjs' : `there-${createHash('sha256').update(text).digest('hex').slice(0, 8)}.mjs`);
+const there = (l, words) => spawn(SSH, [...(l.config ? ['-F', l.config] : []), l.host, ...(l.node ?? [`${l.folder}/node/node.exe`]).map((w) => w.replaceAll('/', '\\')), `${l.folder}/${sideOf(words)}`, ...words], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
 /** Runs one of its scripts to the end, `input` given to it. */
 function ask(l, words, input, ms, sent) {
   return new Promise((done, fail) => {
@@ -236,6 +282,19 @@ export async function send(l, root, tree, tool, about, says = () => {}) {
 
 /** cargo there, in the place of cargo here: a program that says the same and ends as it does; ended, so is what runs there, its input being cut. */
 export const cargo = (l, root, id, words) => there(l, ['run', named(root), id, ...words]);
+/** One of its programs run there to its end, or until its turn's time is over: how it ended, and the last of all it said; `tell`, each part of it as it comes, and from which of its voices. */
+export async function ran(l, dir, root, id, words, crate, tell = () => {}) {
+  const hears = tells(dir, id);
+  let said = '';
+  const code = await new Promise((done) => {
+    const run = cargo(l, root, id, words);
+    const late = setTimeout(() => run.kill(), Number(process.env.STARGATE_AWAY)); // Not an animation: a script's own wait.
+    for (const from of ['stdout', 'stderr']) run[from].on('data', (d) => { tell(d, from); said = (said + d.toString('latin1')).slice(-200_000); hears(d.toString('latin1'), crate); });
+    run.on('error', () => done(-1));
+    run.on('close', (c) => { clearTimeout(late); done(c ?? -1); });
+  });
+  return { code, said };
+}
 /** Speaks of the job every so often while it runs there, `lasts` how long it should take now: one that is spoken of no more is stopped there (`nobodys`). What ends that. */
 export function speaks(l, id, lasts, every = 20_000) {
   const say = () => ask(l, ['open', '-', `${id}=${Math.round(lasts() ?? 0)}`], undefined, 15_000).catch(() => { /* out of reach: the job is lost by another way */ });
@@ -248,15 +307,15 @@ export const over = (l, root, id, code, ms = 20_000) => ask(l, ['over', named(ro
 
 /** The laptop's own side and what holds it to its owner's mode, as they are here: some kilobytes, sent with each job, written there where they differ, whole or not at all: another job may be starting by them. */
 export const bring = (l) => {
-  const own = Object.fromEntries([['there.mjs', 'laptopThere.mjs'], ['turnCap.ps1', 'turnCap.ps1']].map(([to, from]) => [to, readFileSync(path.join(import.meta.dirname, from), 'utf8')]));
-  const takes = `const f=require('fs'),p=[];process.stdin.on('data',d=>p.push(d)).on('end',()=>{for(const [n,t] of Object.entries(JSON.parse(Buffer.concat(p)))){const to='${l.folder}/'+n,by=to+process.pid;if(f.existsSync(to)&&f.readFileSync(to,'utf8')===t)continue;f.writeFileSync(by,t);f.renameSync(by,to)}})`;
+  const own = Object.fromEntries([['there.mjs', SIDE], [sideOf([]), SIDE], ['turnCap.ps1', itsText('turnCap.ps1')]]);
+  const takes = `const f=require('fs'),p=[];process.stdin.on('data',d=>p.push(d)).on('end',()=>{for(const n of f.readdirSync('${l.folder}'))if(/^there-[0-9a-f]{8}[.]mjs$/.test(n)&&Date.now()-f.statSync('${l.folder}/'+n).mtimeMs>6048e5)f.rmSync('${l.folder}/'+n);for(const [n,t] of Object.entries(JSON.parse(Buffer.concat(p)))){const to='${l.folder}/'+n,by=to+process.pid;if(f.existsSync(to)&&f.readFileSync(to,'utf8')===t)continue;f.writeFileSync(by,t);f.renameSync(by,to)}})`;
   execFileSync(SSH, [...(l.config ? ['-F', l.config] : []), l.host, `${l.folder.replaceAll('/', '\\')}\\node\\node.exe`, '-e', `"${takes}"`], { input: JSON.stringify(own), timeout: 30_000, windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
 };
-/** Puts the job's checkout there, by its ticket: before each call of cargo, only what changed since the last. */
-export function begin(l, dir, root, id, tree, tool) {
+/** Puts the job's checkout there, by its ticket, but for what is known better `now`: before each call of cargo, only what changed since the last. */
+export function begin(l, dir, root, id, tree, tool, now = {}) {
   bring(l);
-  const { who, purpose, asked, started, lasts, tested, big, brief } = JSON.parse(readFileSync(path.join(dir, `${id}.ticket`), 'utf8'));
-  return send(l, root, tree, tool, { id, who, whose: titled(dir, who), purpose, lasts, tested, big, brief, waited: started - asked, with: beside(dir, id) }, (words) => doing(dir, id, words));
+  const { who, purpose, kind, asked, started, lasts, tested, big, brief } = { ...JSON.parse(readFileSync(path.join(dir, `${id}.ticket`), 'utf8')), ...now };
+  return send(l, root, tree, tool, { id, who, whose: titled(dir, who), purpose, kind, lasts, tested, big, brief, waited: started - asked, with: beside(dir, id) }, (words) => doing(dir, id, words));
 }
 /** What the last run there wrote in the checkout: `[path, contents]`. */
 export const wrote = async (l, root) => JSON.parse(gunzipSync(Buffer.from(await ask(l, ['wrote', named(root)], undefined, 5 * 60_000), 'base64'))).map(([p, d]) => [p, Buffer.from(d, 'base64')]);
@@ -276,11 +335,17 @@ export const instead = ([cmd, ...rest]) => (/^cargo(\.exe)?$/.test(cmd) ? [proce
 /** The turn `me` goes there, `ms` at most: its environment says so. What is to be called once it is over, with how it ended; with nothing, it was lost. */
 export function away(env, dir, l, me, ms) {
   env.STARGATE_AWAY = String(ms);
+  if (second(dir, me)) {
+    me.second = true;
+    writeFileSync(path.join(dir, `${me.id}.ticket`), JSON.stringify(me));
+    env.STARGATE_SECOND = process.env.STARGATE_SECOND = '1';
+  }
   const name = Object.keys(env).find((k) => /^path$/i.test(k)) ?? 'PATH';
   env[name] = [before(dir), env[name]].join(path.delimiter);
   const quiet = speaks(l, me.id, () => me.lasts);
   return async (code) => {
     quiet();
     await (code === undefined ? over(l, me.root ?? '.', me.id, 1, 5000) : over(l, me.root ?? '.', me.id, code));
+    delete process.env.STARGATE_SECOND;
   };
 }

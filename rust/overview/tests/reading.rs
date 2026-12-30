@@ -88,14 +88,13 @@ fn a_timing_waits_for_the_open_copies_and_the_others_go_on() {
         f.write(&format!("{id}.ticket"), &t.to_string());
     };
     let ids = || turns::Reading::default().read(&f.0, now).next.into_iter().map(|t| t.id).collect::<Vec<_>>();
-    write("load", json!({"timing": true, "copies": ["editor"], "asked": now - 9}));
+    write("load", json!({"timing": true, "copies": ["editor"], "loose": true, "asked": now - 9}));
     write("open", json!({"kind": "open", "asked": now - 5}));
     write("tests", json!({"kind": "tests"}));
     assert_eq!(ids(), ["tests", "load", "open"]);
     // (One that holds a turn is waited for as any job is.)
-    write("editor", json!({"kind": "open", "asked": now - 20, "started": now - 20}));
+    write("load", json!({"timing": true, "copies": ["editor"], "asked": now - 9}));
     assert_eq!(ids(), ["load", "tests", "open"]);
-    write("load", json!({"timing": true, "asked": now - 9}));
     // The owner's own game goes before them all.
     write("play", json!({"timing": true, "play": true, "first": true, "asked": now}));
     assert_eq!(ids(), ["play", "load", "tests", "open"]);
