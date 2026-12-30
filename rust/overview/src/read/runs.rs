@@ -222,6 +222,9 @@ impl Run {
         } else if yes(v, "end") {
             self.end = End::Well;
             self.lates_in();
+        } else if v.get("end").is_some() {
+            self.end = End::Fault;
+            self.lates_in();
         } else if v.get("frames").is_some() {
             let (frames, time) = (n("frames"), n("for").max(0.001));
             let world = text(v, "world");

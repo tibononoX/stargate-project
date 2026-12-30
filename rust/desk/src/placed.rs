@@ -70,6 +70,8 @@ pub struct OwnPlaces {
     /// How many were made by this run, the last of them.
     made: u32,
     pub last: Option<u64>,
+    /// The file could not be written the last time.
+    pub(crate) unkept: bool,
     /// Places to be marked on the world one is on: what is there is read by a job, one after another; the one it has.
     marking: Hand<Marking>,
     marks_at: VecDeque<(Arc<Placed>, There, String)>,
@@ -95,6 +97,7 @@ impl Default for OwnPlaces {
             asked: None,
             made: 0,
             last: None,
+            unkept: false,
             marking: Hand::new(Marking::default(), looked),
             marks_at: VecDeque::new(),
             marked: None,
@@ -102,6 +105,10 @@ impl Default for OwnPlaces {
     }
 }
 impl OwnPlaces {
+    /// How many are marked; none: not known while their file is read.
+    pub(crate) fn many(&self) -> Option<usize> {
+        self.reading.is_none().then(|| self.marks.len())
+    }
     /// Where they are kept from now on, and what is there, read beside the frame.
     pub fn keeps(&mut self, root: &Path, pool: Option<&Pool>) {
         let file = root.join(FILE);
@@ -140,7 +147,9 @@ impl OwnPlaces {
         let Some(file) = self.file.clone().filter(|_| !self.foreign) else {
             return Arc::make_mut(&mut self.marks).does(c);
         };
-        if let Err(e) = self.adds(&file, c) {
+        let done = self.adds(&file, c);
+        self.unkept = done.is_err();
+        if let Err(e) = done {
             eprintln!("{}: {e}", file.display());
         }
     }

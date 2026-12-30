@@ -124,6 +124,10 @@ impl Heard {
     pub fn given_back(&mut self) {
         self.aloud.given_back();
     }
+    /// Whether a device plays it.
+    pub fn played(&self) -> bool {
+        self.aloud.played()
+    }
     /// What it is heard through in fact: as the device was found, or as chosen.
     pub fn through(&self) -> ui::settings::Through {
         self.aloud.heard_by()

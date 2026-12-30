@@ -62,6 +62,8 @@ pub struct Screened {
     pub aim: bool,
     /// The game started full screen by a word (`--full`), whatever its settings had: what those said then. So till that setting is changed.
     pub full: Option<bool>,
+    /// The settings could not be written the last time.
+    pub unkept: bool,
 }
 
 impl Screened {
@@ -88,6 +90,7 @@ impl Screened {
             watch: Default::default(),
             aim: false,
             full: None,
+            unkept: false,
         }
     }
     /// The game's screens for another program's view (the Ascended Editor): the player's settings read from `file`, never written.
@@ -363,9 +366,9 @@ impl Screened {
         (l > 0).then(|| 1.0 / f64::from(l))
     }
 
-    fn write(&self) {
+    fn write(&mut self) {
         if let Some(f) = &self.file {
-            crate::files::keep(f, &self.ui.settings.written());
+            self.unkept = !crate::files::keep(f, &self.ui.settings.written());
         }
     }
 }

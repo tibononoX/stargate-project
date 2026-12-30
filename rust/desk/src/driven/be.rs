@@ -57,6 +57,10 @@ fn puts(f: &mut Flown, to: Option<(Craft, usize)>, frames: u32) -> Poll<Result<S
     }
     let Some((craft, k)) = to else { return Poll::Ready(Ok(PUT.into())) };
     let Some(id) = f.vessel(craft).filter(|v| v.1.is_some()).map(|v| v.0.id) else { return late(craft.spec().name) };
+    // (Up from another ship's seat first: he would be left sitting there, with no head, and drawn so.)
+    if f.ship.as_ref().is_some_and(|p| p.id != id) {
+        up(f);
+    }
     f.takes(id);
     if !f.seated || f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).is_none_or(|s| s.place != k) {
         crate::resume::sat_in(f, k);

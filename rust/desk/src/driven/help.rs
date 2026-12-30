@@ -65,6 +65,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying; sat at a jumper's controls, the jumper there with one
   near 3            out in space, so many of its sun's radii from that sun's middle, on the side of the world one is on, in the jumper if one sits in it; then face \"the sun\". The worlds'
                     clock is held; near 3 1: the same a second of play later, to see what moves on that sun
+  near \"4b\" 3       the same of any body of its sky, by its name or its end, as here tells them (3 if not said): on its lit side, looking at it, flying freely or in the ship one
+                    sits in, at rest; no flight there
   spot \"3000 5.082912N 29.937443E 1.7m h94.2 d12.0 t29561280 foot c47\"   where the developer's panel says a recorded run was: its world opened,
                     the eye put there (up from a seat first), turned so, at that moment, on foot or flying; a figure read wrong is told
   be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from
