@@ -87,19 +87,22 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 
 ## Rules that work at one point alone
 
-- **The grid of blocks**: two bearings a region (60 to 100° between them, drifting under 10° over kilometres). Along each, the ground cut at distances drawn by a hash about one mean: **unequal, so no grid is seen** (from half to three times the mean), and each line stops after some blocks where the other set stops it. In code: a cell in each bearing, its border moved by its hash; the block's number gives its height, its tilt (under 8°) and its tone.
+- **No grid of blocks** (the owner, 2026-12-30, of slabs parted by two sets of cracks, each block its own tone: "The slabs looks too even, it's like a grid, doesn't look natural"). In its place,
+  drawn alone on that day and being built: each crack a line of its own, one a cell of 39 by 6.6 m on two bearings some 80° apart, turned and bent a little, 10 to 75 m long, thinning out to its ends, a few
+  wide and most a hair; many in swarms, hardly any between them; where both swarms are thick, broken up fine. Ledges some 20 cm high where thin sheets came away, in pieces of many sides, seen only where two
+  neighbours differ. No tone by block: broad stains, streaks along the ice's way, lichen. Bare over a hundred metres in places, small humps' backs in others.
 - **Two sizes**: great blocks 8 to 30 m (the mesh's: steps of 0.5 to 4 m), small 0.5 to 3 m (the pixel's: a dark joint, an edge, a tone, relief by parallax). At 2.4 m a point the mesh cannot hold an upright step: great steps are drawn as slopes of 45 to 60°, with the rock's own colour on them, and rows of stones as things hide their foot.
-- **How much rock**: one number by slope, height and "how low" (F2): rock over 38°, on noses and tops; turf in hollows. Its border follows the blocks' edges, never a smooth line: a block is bare or it is not.
+- **How much rock**: one number by slope, height and "how low" (F2): rock over 38°, on noses and tops; turf in hollows. Its border is torn, turf creeping in along the wide cracks.
 - **Humps**: one a cell of 12 to 25 m, drawn out twice along the ice's way; a gentle rise, a cut-off end by the nearest crack. Great ones one a cell of 200 m.
 - **Block fields**: stones side by side as the pixel's pattern, a stone in ten a thing standing out of it.
 - **Scree**: the gullies' tree from the cliff's foot down, turned over (a ridge where it had a bed) at 32 to 35°, stones growing from 0.1 m at the tip to 1 m at the foot, in lines down the slope.
-- **From far**: the grid fades to its mean colour before a block is a pixel wide; the bands of sound and broken rock stay to 30 km.
+- **From far**: the cracks fade to its mean colour before one is a tenth of a pixel wide; the bands of sound and broken rock stay to 30 km.
 
 **What looks fake** [p]: noise in place of blocks; cracks that wave; all blocks one size; the same grey everywhere; rock stretched down a cliff; moss on every top; a soft, painted border from grass to rock; stones that float on a scree.
 
 ## What a first drawing must show, most important first
 
-1. From some 100 m up: slabs and steps with two bearings of cracks, green lines in them, blocks of very unequal size.
+1. From some 100 m up: slabs and steps, long cracks at very uneven distances, green in the wide ones, no two pieces of one size.
 2. Humps all one way, smooth one side, broken the other, a tarn between two.
 3. A cliff, its cones side by side below, large blocks at their feet and a few beyond. (Cliffs have a page of their own, before this one: [part 41](41-cliffs.md).)
 4. A lone balanced stone, and a tor on the skyline.
