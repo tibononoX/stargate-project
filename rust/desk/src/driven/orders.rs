@@ -345,6 +345,14 @@ fn padded(w: &mut Words) -> Result<Order, String> {
     Ok(Order::Pad(pad, if holds { None } else { Some(w.number().unwrap_or(0.0)) }))
 }
 
+/// Out in space: by its sun, or by a body of the sky by its name.
+fn near(w: &mut Words) -> Result<Order, String> {
+    if w.all.peek().is_some_and(|w| w.0.parse::<f64>().is_err()) {
+        let named = w.text("which body")?;
+        return Ok(Order::NearBody(named, w.number().unwrap_or(3.0)));
+    }
+    Ok(Order::Near(w.needed("how many of the sun's radii")?.max(1e-6), w.number().unwrap_or(0.0)))
+}
 /// What is to be so now: waited for in the same words, but for a time, or till all is in.
 fn expected(w: &mut Words) -> Result<Order, String> {
     match waited(w)? {
@@ -421,11 +429,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             let named = w.all.peek().map_or(String::new(), |w| w.0.clone());
             Order::Go(w.pair().ok_or(format!("{named}: a latitude and a longitude, degrees: 25.871,41.296"))?, w.number().unwrap_or(60.0))
         }
-        "near" if w.all.peek().is_some_and(|w| w.0.parse::<f64>().is_err()) => {
-            let named = w.text("which body")?;
-            Order::NearBody(named, w.number().unwrap_or(3.0))
-        }
-        "near" => Order::Near(w.needed("how many of the sun's radii")?.max(1e-6), w.number().unwrap_or(0.0)),
+        "near" => near(&mut w)?,
         "hour" => Order::Hour(w.needed("which hour")?),
         "worn" => Order::Worn(w.number().unwrap_or(0.0)),
         "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
@@ -575,6 +579,12 @@ mod tests {
     }
 
     #[test]
+    fn a_body_of_the_sky_is_gone_near_by_its_name() {
+        let of = |line: &str| read(line).expect("read").expect("an order");
+        assert_eq!(of("near \"4b\" 2.5"), Order::NearBody("4b".into(), 2.5));
+        assert_eq!((of("near 4b"), of("near 3")), (Order::NearBody("4b".into(), 3.0), Order::Near(3.0, 0.0)));
+    }
+    #[test]
     fn every_order_is_read_as_it_is_written() {
         let named = |n: &str, k| Place::Named(n.into(), k);
         for (line, order) in [
@@ -653,8 +663,6 @@ mod tests {
             ("go 10.4 84.9 20", Order::Go([10.4, 84.9], 20.0)),
             ("near 3", Order::Near(3.0, 0.0)),
             ("near 3 0.5", Order::Near(3.0, 0.5)),
-            ("near \"4b\" 2.5", Order::NearBody("4b".into(), 2.5)),
-            ("near 4b", Order::NearBody("4b".into(), 3.0)),
             (
                 "spot \"3000 5.5N 29.25W 1.7m h94.5 d12.5 t29561280 foot\"",
                 Order::Spot(crate::spot::Spot { which: Which::gate(3000), on: [5.5, -29.25], high: 1.7, facing: 94.5, up: -12.5, time: 29_561_280.0, walks: true }),
