@@ -28,6 +28,8 @@ mod came;
 mod figures;
 #[path = "shown/gate.rs"]
 mod gate;
+#[path = "shown/order.rs"]
+mod order;
 #[path = "shown/issues.rs"]
 mod issues;
 #[path = "shown/laptop.rs"]

@@ -124,7 +124,7 @@ fn sandy(f: &mut Flown) -> ShipId {
     let (flown, sand) = (ShipId::own(3000, Craft::Jumper), world::moment::ship_worn::SHOWN[1].1);
     (0..120).for_each(|_| f.step(&Asked { walks: true, ..Asked::default() }));
     assert!(f.fleet.worn(flown).is_some_and(|b| b.lain != sand), "what its own place lays on it");
-    f.fleet.wears(flown, desk::ships_worn::Bears { lain: sand, aged: world::moment::ship_aged::AGES[2].1, seen: desk::clocked::now_ms() });
+    f.fleet.wears(flown, desk::ships_worn::Bears { lain: sand, podded: Default::default(), aged: world::moment::ship_aged::AGES[2].1, seen: desk::clocked::now_ms() });
     flown
 }
 fn sandy_still(f: &Flown, flown: ShipId, other: ShipId) {
