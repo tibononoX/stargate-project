@@ -1,0 +1,17 @@
+# On foot by the gate: walked, run, back where one began
+respawn
+wait settled
+expect "you" "on foot"
+expect "the gate" idle
+keep "walking"
+hold W
+wait 1
+expect "Speed" over 1
+hold ShiftLeft
+wait 1
+expect "Speed" over 2.5
+release
+wait 1
+expect "Speed" under 0.1
+back "walking"
+expect "you" "on foot"

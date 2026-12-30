@@ -8,7 +8,7 @@ use winit::keyboard::KeyCode;
 
 use super::goals::{Goal, Going};
 use super::look::Look;
-use super::orders::{Button, For, HELP, Order, Place, SETTLES, To, typed};
+use super::orders::{Button, For, HELP, Order, Place, SETTLES, Than, To, typed};
 use super::{Drives, Input, Sat};
 
 /// A key or a button is down so long at the least (s, and frames): a beat reads what is held, so one pressed and let go of between two is not heard.
@@ -176,18 +176,23 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Set(which, to) => vec![Act::Bar(which.clone(), *to)],
         Order::Wait(For::Seconds(s), _) => vec![Act::Rest(1, *s)],
         Order::Wait(what, most) => vec![Act::Till(what.clone(), *most)],
+        Order::Expect(what) => vec![Act::Rest(FRAMES, 0.0), Act::Till(what.clone(), AT_ONCE)],
         Order::Frames(s) => vec![Act::Frames(*s)],
         Order::Screen(..) => vec![Act::Tell(true)],
         Order::Here(_) => vec![Act::Tell(false)],
         Order::Look(l) => looks(l),
+        Order::Find(l) => vec![Act::Does(Order::Eye(Box::new(l.eyes[0].1.clone()))), Act::Rest(FRAMES, 0.0), Act::Does(Order::Looked)],
+        Order::What(_) => vec![Act::Own],
         // (The view first, for those that look at what they use.)
         Order::Goal(Goal::Engine(_) | Goal::Leave) => vec![Act::Goal],
         Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
-        Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Respawn | Order::Go(..) | Order::Near(..) | Order::Spot(_) | Order::Be(_) | Order::Hour(_) | Order::Worn(_) | Order::Flare(..) | Order::Weather(_) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) | Order::Wormhole(_) | Order::Wormholes(..) => vec![Act::Own],
+        Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Respawn | Order::Keep(_) | Order::Back(_) | Order::Go(..) | Order::Near(..) | Order::Spot(_) | Order::Be(_) | Order::Hour(_) | Order::Worn(_) | Order::Flare(..) | Order::Weather(_) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) | Order::Wormhole(_) | Order::Wormholes(..) => vec![Act::Own],
         Order::Eye(_) | Order::Level | Order::Looked | Order::SheetOf(..) | Order::Stay(_) | Order::Stops | Order::Help | Order::Close => Vec::new(),
     }
 }
 
+/// What is expected is so within this, s: what an order before it changed may show a moment later.
+const AT_ONCE: f64 = 0.5;
 /// So many frames of a thing that stands still, and its edges are smoothed of nothing that was before.
 const STOOD: u32 = 24;
 /// A look's: each eye put there, all of it waited for, its height put right by its ground, its picture; those of several on one sheet, each by itself in a folder of its name.
@@ -232,6 +237,7 @@ impl Hand {
                 }
             }
             Order::SheetOf(..) => self.said.insert(0, said),
+            Order::Looked if matches!(self.order, Order::Find(_)) => self.said.append(&mut self.notes),
             _ => self.notes.extend((!said.is_empty()).then_some(said)),
         }
     }
@@ -639,7 +645,7 @@ impl Hand {
             For::Is(name, how) => {
                 let is = p.states().into_iter().find(|s| s.0.eq_ignore_ascii_case(name)).map(|s| s.1);
                 // ("open" is so of "open, to world 3100", not of "opening".)
-                let so = is.as_ref().is_some_and(|is| is.strip_prefix(how.as_str()).is_some_and(|more| more.is_empty() || more.starts_with(',')));
+                let so = is.as_ref().is_some_and(|is| is.strip_prefix(how.as_str()).is_some_and(|more| more.is_empty() || more.starts_with([',', ' '])));
                 let names = || p.states().iter().map(|s| format!("\"{}\"", s.0)).collect::<Vec<_>>().join(", ");
                 let lacks = is.as_ref().map_or_else(|| format!("no \"{name}\" here: {}", names()), |is| format!("{name} is {is}, not {how}"));
                 if is.is_none() {
@@ -647,6 +653,18 @@ impl Hand {
                 }
                 (so, lacks)
             }
+            For::Figure(name, than, to) => match told_at(p, name) {
+                Ok(is) => {
+                    let (so, word) = match than {
+                        Than::Over => (is > *to, "over"),
+                        Than::Under => (is < *to, "under"),
+                        Than::About => ((is - to).abs() <= (0.01 * to.abs()).max(0.01), "at"),
+                    };
+                    self.now.lacked = format!("{name} {is}");
+                    (so, format!("{name} is {is}, not {word} {to}"))
+                }
+                Err(e) => return Poll::Ready(Err(e)),
+            },
             For::NoWords(w) => (!p.screen().says(w), format!("\"{w}\" is still on the screen")),
             For::Settled(_) => {
                 let waits = p.waits();
@@ -688,6 +706,20 @@ impl Hand {
             false => Poll::Pending,
         }
     }
+}
+
+/// A figure by its name: the first number of its line in what `here all` tells, or what a bar of that name on the screen is at.
+fn told_at(p: &mut impl Drives, name: &str) -> Result<f64, String> {
+    let told = p.here(true);
+    let rows: Vec<(&str, &str)> = told.lines().filter_map(|l| l.split_once(": ")).collect();
+    let bars = p.screen().told(true);
+    let bar = bars.lines().find(|l| l.to_lowercase().contains(&format!("\"{}\"", name.to_lowercase())));
+    let of = rows.iter().find(|r| r.0.trim().eq_ignore_ascii_case(name)).map(|r| r.1).or(bar.and_then(|l| l.rsplit('"').next()));
+    let Some(of) = of else {
+        let names: Vec<&str> = rows.iter().filter(|r| figure(r.1).is_some()).map(|r| r.0.trim()).collect();
+        return Err(format!("no figure \"{name}\" here: {}", names.join(", ")));
+    };
+    figure(of).ok_or_else(|| format!("{name} is \"{}\", no figure", of.trim()))
 }
 
 fn middle([l, t, w, h]: [f32; 4]) -> [f64; 2] {

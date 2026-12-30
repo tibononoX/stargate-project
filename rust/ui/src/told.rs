@@ -252,6 +252,10 @@ impl Screen {
         let pressed = |(k, f): &(usize, Found<'_>)| *k <= 2 && matches!(f, Found::Control(c) if c.clicks);
         let all: Vec<_> = if all.iter().any(pressed) { all.into_iter().filter(pressed).collect() } else { all };
         let Some(best) = all.iter().map(|a| a.0).min() else { return Err(format!("nothing named \"{name}\" on the screen{}", self.nearest(name))) };
+        // (One named by the words beside it alone, a bar, a field: an open list's may lie there. What bears the name itself comes first.)
+        let lent = |f: &Found<'_>| matches!(f, Found::Control(c) if !c.row.is_empty() && c.name == c.row && matches!(&*c.what, "slider" | "textinput" | "spinbutton"));
+        let own = all.iter().any(|(k, f)| *k == best && !lent(f) && matches!(f, Found::Control(c) if c.clicks));
+        let all: Vec<_> = all.into_iter().filter(|(_, f)| !own || !lent(f)).collect();
         // (A control and the words drawn on it are one; of two controls one in the other, the inner: a tab, not the bar it is alone in.)
         let mut of: Vec<Found<'_>> = Vec::new();
         for (_, f) in all.into_iter().filter(|(k, _)| *k == best) {
