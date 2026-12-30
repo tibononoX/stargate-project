@@ -23,7 +23,13 @@ fn aheadAt_(p: vec2i) -> f32 {
 // Whether the land is drawn at a point of the window; and how deep it says it lies there, m.
 fn land_(p: vec2i) -> bool { return (textureLoad(marks, p, 0).x & 3u) == 1u; }
 fn landDeep_(p: vec2i) -> f32 { return waterFrom(textureLoad(u_g, p, 1, 0).y).x; }
-// What is under the top at a point of the window: whether it is; how deep it lies, m, of what is not painted on it; and in all. past: how far under the top it is, by where it is drawn.
+// How much of its water, m, is painted there already.
+fn painted_(p: vec2i) -> f32 {
+  if (!land_(p)) { return 0.0; }
+  sunkRead_(textureLoad(u_g, p, 0, 0).w);
+  return (1.0 - sunk_) * max(landDeep_(p), 0.0);
+}
+// What is under the top at a point of the window: whether it is; how deep it is drawn, m; and how deep it lies. past: how far under the top it is, by where it is drawn.
 struct Under_ { is_: bool, deep: f32, whole: f32 }
 fn under_(p: vec2i, past: f32) -> Under_ {
   if (land_(p)) {
@@ -140,7 +146,8 @@ fn pixels(in: Packed) -> @location(0) vec4f {
     own = reflects(mix(seaShown(own), vec3f(0.2, 0.46, 0.48), 0.7 * salt));
   }
   own *= falls_.ambient + falls_.direct * lit * open_;
-  let through: vec3f = exp(-takes * max(seen.deep, 0.0));
+  // (All of its water, but what is painted already on what is seen: that lies farther off, or nearer, and has more or less of it.)
+  let through: vec3f = exp(-takes * max(seen.whole - painted_(vec2i(at)), 0.0));
 
   // The air before it (made/pass_colour.wgsl): off what is behind, and over all of it again.
   let middle_: vec3f = fr.u_origin[1];
