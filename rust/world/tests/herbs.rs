@@ -18,8 +18,9 @@ use world::worlds::{Facts, Mapped, Placed, Stand, Which};
 /// same; its block's rows read back as they were made; what a cover's part is told as, a kind that takes it in one of that cover's places.
 #[test]
 fn a_world_s_small_plants_are_its_places_and_its_block_tells_them() {
-    let (mut with, mut without) = (0, 0);
-    for seed in 1..=16 {
+    let pool = Pool::for_this_computer();
+    let grown = Crew(Some(&pool)).few(16, |k| {
+        let seed = k as u32 + 1;
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
         let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit(&env, seed), None).0;
@@ -31,8 +32,6 @@ fn a_world_s_small_plants_are_its_places_and_its_block_tells_them() {
         if map.kit.no_plants > 0.5 || map.kit.no_water > 0.5 {
             assert!(all.is_empty(), "{seed}: plants where nothing grows");
         }
-        with += usize::from(!all.is_empty());
-        without += usize::from(all.is_empty());
         assert!(all.len() <= MOST && all.iter().enumerate().all(|(i, k)| all[..i].iter().all(|o| o.0 != k.0) && herbs::KINDS.contains(&k.0)), "{seed}");
         for (kind, k) in &all {
             assert!(all.iter().filter(|o| o.1.part == k.part).any(|o| o.0 == usize::from(k.part)), "{seed}: its part's own number, {}", k.name());
@@ -53,7 +52,10 @@ fn a_world_s_small_plants_are_its_places_and_its_block_tells_them() {
                 assert!(own.is_none_or(|n| all.iter().any(|k| k.0 == n && takes(&k.1))), "{seed}: {part} on {cover:?}");
             }
         }
-    }
+        !all.is_empty()
+    });
+    let with = grown.iter().filter(|g| **g).count();
+    let without = grown.len() - with;
     println!("{with} worlds with small plants, {without} without");
     assert!(with > 0 && without > 0);
 }
@@ -73,9 +75,10 @@ fn small_plants_stand_in_their_own_covers() {
         for what in [What::Big, What::Small] {
             let reach = if what == What::Small { 40.0 } else { 150.0 };
             let hectares = std::f64::consts::PI * reach * reach / 1e4;
-            let mut strewn = Strewn::new(n, what);
-            for (c, cover) in COVERS.iter().enumerate() {
-                let Cover::Map(q) = cover else { continue };
+            // (Each cover's places by whichever thread is free, its ground held anew.)
+            let said = Crew(Some(&pool)).few(COVERS.len(), |c| {
+                let Cover::Map(q) = &COVERS[c] else { return String::new() };
+                let mut strewn = Strewn::new(n, what);
                 let cells: Vec<usize> = (0..on.len()).filter(|i| on[*i] == Some(*q)).collect();
                 let mut by = [0usize; MOST];
                 let mut fielded = 0;
@@ -101,15 +104,19 @@ fn small_plants_stand_in_their_own_covers() {
                     }
                 }
                 let there: usize = by.iter().sum();
-                if looked > 0 {
+                let said = if looked > 0 {
                     let each: Vec<String> = kinds.iter().zip(by).filter(|(_, m)| *m > 0).map(|(k, m)| format!("{} {:.0}", k.1.name(), m as f64 / looked as f64 / hectares)).collect();
-                    println!("{what:?} on {q:?}: {} a hectare", if each.is_empty() { "none".into() } else { each.join(", ") });
-                }
+                    format!("{what:?} on {q:?}: {} a hectare", if each.is_empty() { "none".into() } else { each.join(", ") })
+                } else {
+                    String::new()
+                };
                 let wood = matches!(q, Q::Taiga | Q::Woods | Q::Jungle | Q::EvergreenForest | Q::TemperateRainforest);
                 let most = if what == What::Big { 150.0 } else if wood { 50_000.0 } else { 4000.0 };
                 let each = |many: usize| many as f64 / looked.max(1) as f64 / hectares;
                 assert!(each(there - fielded) <= most && each(fielded) <= 50_000.0, "{seed}: {there} on {q:?}, {fielded} of them in fields");
-            }
+                said
+            });
+            said.iter().filter(|s| !s.is_empty()).for_each(|s| println!("{s}"));
         }
     }
 }

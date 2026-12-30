@@ -17,8 +17,9 @@ use world::worlds::{Facts, Mapped, Placed, Stand, Which};
 /// same seed the same; its block's rows read back as they were made, each a thing's kind of its own under 64.
 #[test]
 fn a_world_s_bushes_are_its_places_and_its_block_tells_them() {
-    let (mut with, mut without) = (0, 0);
-    for seed in 1..=16 {
+    let pool = Pool::for_this_computer();
+    let grown = Crew(Some(&pool)).few(16, |k| {
+        let seed = k as u32 + 1;
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
         let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit(&env, seed), None).0;
@@ -30,8 +31,6 @@ fn a_world_s_bushes_are_its_places_and_its_block_tells_them() {
         if map.kit.no_plants > 0.5 || map.kit.no_water > 0.5 {
             assert!(all.is_empty(), "{seed}: bushes where nothing grows");
         }
-        with += usize::from(!all.is_empty());
-        without += usize::from(all.is_empty());
         assert!(all.len() <= MOST && all.iter().enumerate().all(|(i, k)| all[..i].iter().all(|o| o.form != k.form)), "{seed}");
         for c in COVERS {
             for low in [false, true] {
@@ -48,7 +47,10 @@ fn a_world_s_bushes_are_its_places_and_its_block_tells_them() {
             assert!(near(sown::size_of(&block, kind, 0), k.sized[0]) && near(sown::size_of(&block, kind, 127), k.tall) && kind < 64, "{seed}: {}", k.name());
             assert_eq!(sown::room_of(&block, kind).is_none(), k.low(), "{seed}: {}", k.name());
         }
-    }
+        !all.is_empty()
+    });
+    let with = grown.iter().filter(|g| **g).count();
+    let without = grown.len() - with;
     println!("{with} worlds with bushes, {without} without");
     assert!(with > 0 && without > 0);
 }
@@ -67,9 +69,10 @@ fn bushes_stand_in_their_own_covers() {
         for what in [What::Big, What::Small] {
             let reach = if what == What::Small { 40.0 } else { 150.0 };
             let hectares = std::f64::consts::PI * reach * reach / 1e4;
-            let mut strewn = Strewn::new(n, what);
-            for (c, cover) in COVERS.iter().enumerate() {
-                let Cover::Map(q) = cover else { continue };
+            // (Each cover's places by whichever thread is free, its ground held anew.)
+            let said = Crew(Some(&pool)).few(COVERS.len(), |c| {
+                let Cover::Map(q) = &COVERS[c] else { return String::new() };
+                let mut strewn = Strewn::new(n, what);
                 let cells: Vec<usize> = (0..on.len()).filter(|i| on[*i] == Some(*q)).collect();
                 let mut by = [0usize; MOST];
                 let looked = 3.min(cells.len());
@@ -88,13 +91,17 @@ fn bushes_stand_in_their_own_covers() {
                     }
                 }
                 let there: usize = by.iter().sum();
-                if looked > 0 {
+                let said = if looked > 0 {
                     let each: Vec<String> = kinds.iter().zip(by).filter(|(_, m)| *m > 0).map(|(k, m)| format!("{} {:.0}", k.name(), m as f64 / looked as f64 / hectares)).collect();
-                    println!("{what:?} on {q:?}: {} a hectare", if each.is_empty() { "none".into() } else { each.join(", ") });
-                }
+                    format!("{what:?} on {q:?}: {} a hectare", if each.is_empty() { "none".into() } else { each.join(", ") })
+                } else {
+                    String::new()
+                };
                 let most = if what == What::Small { 2500.0 } else { 150.0 };
                 assert!(there as f64 / looked.max(1) as f64 / hectares <= most, "{seed}: {there} on {q:?}");
-            }
+                said
+            });
+            said.iter().filter(|s| !s.is_empty()).for_each(|s| println!("{s}"));
         }
     }
 }
