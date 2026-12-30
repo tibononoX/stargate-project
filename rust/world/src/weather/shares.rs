@@ -45,14 +45,16 @@ fn shares(cell: Cell, any: f64) -> Ground {
     let cool = 1.0 - smooth(8.0, 25.0, warmth);
     let damp = rain / (rain + 0.5 * dries.max(0.05));
     // (The seas grey under their lid, most where they are cool; the land by how damp it stays.)
-    let sea = 0.24 + 0.24 * cool + 0.22 * colder + 0.12 * fog + 0.06 * wet;
-    let ground = 0.03 + damp * (0.17 + 0.2 * cool) + 0.15 * fog;
+    let sea = 0.26 + 0.32 * cool + 0.22 * colder + 0.12 * fog + 0.08 * wet;
+    let ground = 0.06 + damp * (0.25 + 0.22 * cool) + 0.15 * fog;
     let low = sea + (ground - sea) * inland;
-    let middle = 0.04 + 0.34 * wet * (1.0 - 0.45 * towering) + 0.05 * cool * damp;
-    let high = 0.08 + 0.34 * wet * (0.65 + 0.6 * towering);
+    let middle = 0.07 + 0.34 * wet * (1.0 - 0.45 * towering) + 0.05 * cool * damp;
+    let high = 0.15 + 0.32 * wet * (0.65 + 0.6 * towering);
     let tower = 0.2 * towering * wet;
     let skies = [low, middle, high, tower].map(|s| (s * any).clamp(0.0, 0.92));
-    let hard = |of: [f64; 3]| (of[0] * exp(WARMER * (warmth - 10.0))).clamp(of[1], of[2]);
+    // (Often and softly where the air stays damp, seldom and hard where it is dry.)
+    let softer = 1.25 - 0.85 * damp;
+    let hard = |of: [f64; 3]| (softer * of[0] * exp(WARMER * (warmth - 10.0))).clamp(of[1], of[2]);
     // (Never more often than under the thick of the cloud it falls from: what is over falls harder.)
     let under = |much: f64, of: [f64; 3], sky: f64, ramp: f64| {
         let often = (much * EVEN / hard(of)).min(sky - 0.3 * ramp.min(2.0 * sky)).max(0.0);

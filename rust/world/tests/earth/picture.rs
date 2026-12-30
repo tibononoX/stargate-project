@@ -35,8 +35,7 @@ fn crc(bytes: &[u8]) -> u32 {
     !bytes.iter().fold(!0u32, |c, b| (0..8).fold(c ^ u32::from(*b), |c, _| if c & 1 != 0 { 0xedb8_8320 ^ (c >> 1) } else { c >> 1 }))
 }
 /// A colour picture as a PNG (not packed: a row's bytes as they are).
-fn png(file: &str, rgb: &[u8]) {
-    let (wide, high) = SIZE;
+pub fn png(file: &str, (wide, high): (usize, usize), rgb: &[u8]) {
     let mut rows = Vec::new();
     rgb.chunks_exact(wide * 3).for_each(|row| {
         rows.push(0);
@@ -70,7 +69,7 @@ fn png(file: &str, rgb: &[u8]) {
 fn picture(grid: &Grid, file: &str, colour: &dyn Fn(usize) -> [u8; 3]) {
     let (wide, high) = SIZE;
     let rgb: Vec<u8> = (0..wide * high).flat_map(|p| colour(cell_of(way_of(p % wide, p / wide, SIZE), grid.size))).collect();
-    png(file, &rgb);
+    png(file, SIZE, &rgb);
 }
 /// Blue under, white at, red over: -1 to 1.
 fn apart(v: f64) -> [u8; 3] {

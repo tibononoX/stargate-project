@@ -36,6 +36,21 @@ of space, not four of 0.9 s in squares, so that no seam of the map's cube parts 
 when the switch becomes the game's (below); **no dust on the ships** till weather 11 makes some; the clear sky is what `--clear` and the Ascended Editor hold, other weathers are held by tests alone. The old rules (`rules/src/weather.rs`, `ground.rs`, `lightning.rs`) stay, read by the game no more,
 till weather 7 and 10 have taken what they need of them. With it 2c is whole; put off: breezes, föhn's warmth, caps and lenses, valley fog, lake snow.
 
+**The model made right before the clouds near** (the owner, 2026-12-30: "I want you to refine the work you already did before doing the 3d clouds, as it'll be the baseline for them, we need to get the weather model SPOT ON"). Weather 5 waits for it. **First the measure**: part of 2b brought
+forward, with published figures alone, no record downloaded: `world/tests/earth/weather.rs` runs the weather on the Earth's own land, on its own seasons and on the map's of it ([part 16](16-the-weather-against-the-earth.md), runs A and B): cloud by latitude and layer, days of rain at forty places, spells, the hour it falls,
+how alike two skies are over time and distance, the pressure's and the warmth's spread, cyclones by sea. **Then the mends**, the worst first, each measured before and after. Seen by reading the rule, before any figure: no front changes the warmth of the air; no storm raises the wind at the ground
+(`windOver` knows the belts alone); only the low clouds have a height, and weather 5 needs a base and a top of each layer.
+
+*The mends, the worst first* (measured on the Earth's own seasons; its published figures: stations' and services' climate tables, CALIPSO's, MODIS's and ships' cloud, GWGEN's rules of wet days [gmd-2017-42], Lukens et al. 2018 for the storms):
+- [x] **Each season had another season's storms**: `Evened::of` counted its quarters from any hour, not from the year's beginning, so its rain and clouds were cut by the wrong quarter's. Rain given of what is asked, over the sea: 2.0 at 15° N, 0.63 at 5° N; now 1.25 and 0.96.
+- [x] **By latitude, not by the rain belt**: made even by where its systems are placed, in 48 steps: rain given of what is asked, 0.86 to 1.11 over every sea.
+- [x] **Too clear a sky**: 0.51 of it over the sea and 0.35 over land, against some 0.65 to 0.72 and 0.52 to 0.55: its layers lay over one another too often. The middle and high ones have a pattern of their own (`veil_`), and each climate more of each (`shares.rs`): 0.65 and 0.48. Northern lands are still some 10 points short.
+- [ ] **Too few days of rain, each too hard**: London 88 of 9.0 mm (114 of 5.5), Bergen 119 (201), Manaus 70 (151); the dry places are right (Madrid 68, 59; Rome 85, 74). Softer and oftener where the air is damp (`shares.rs`): London 96 of 7.3 mm, Bergen 122, Manaus 101; what is left waits for showers behind the fronts.
+- [ ] **Its warmth hardly changes from day to day**: 0.7 °C in London and 1.5 in Moscow, against 3 to 6 in winter: no front brings its air.
+- [ ] **Its storms too alike**: some 16 % of the Earth's winter lows are strong and bring 30 to 50 % of the storm tracks' rain; cold fronts drawn as hard bars.
+- [ ] **Tropical cyclones**: 11 a year for some 86; one place may have over 390 mm in a day.
+- [ ] **No storm raises the wind at the ground**; a base and a top for every layer (weather 5).
+
 **The clouds seen from space, once more** (the owner, 2026-12-29: "Clouds from space needs improvements", with a video of a year of the Earth's clouds, kept: `earth-clouds-a-year`, tags Clouds, Space). It comes before the rest
 of slice 3. The video is infrared: high, cold clouds are white in it and low ones hardly told, so it is the measure of shapes, not of how much low cloud there is. Against it (31 March 2022, laid on a ball beside world 3000):
 

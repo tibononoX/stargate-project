@@ -9,7 +9,7 @@
 // 2 a cyclone, 3 an easterly wave); how far wound, how far its fronts lie from its middle and how long its cold one is, radii, how deep it is, hPa. Then what makes its fields even: by 24 bands from
 // its rain belt, by 32 values of a field, the share of the hours each of the four lies under it (`systems/evened.rs`).
 // (Then the way to its sun, and how much its day does: 0 on a world locked to it.)
-struct Systems_ { many: vec4i, drift: vec4f, season: vec4f, sun: vec4f, told: array<vec4f, 384>, even: array<vec4f, 768> }
+struct Systems_ { many: vec4i, drift: vec4f, season: vec4f, sun: vec4f, told: array<vec4f, 384>, even: array<vec4f, 1536> }
 @group(3) @binding(130) var<uniform> systems_: Systems_;
 
 // What is over a place: its clouds low, middle and high, 0 to 1, its towers; how hard it rains, mm/h; how much its air presses, hPa from its belt's; how
@@ -23,11 +23,15 @@ var<private> broad_: f32;
 var<private> fine_: f32;
 // (Where a sea is broken by clouds and where it lies clear, 2500 km: heaps and storms come in groups, with wide clear seas between.)
 var<private> vast_: f32;
+// (What the air aloft carries of its own, 1500 km: its middle and high clouds lie over clear air as often as over low ones.)
+var<private> veil_: f32;
 // (The wind that combs what is there: its drift and its turn round each low, m/s, in the map's own frame.)
 var<private> combed_: vec3f;
 // (How much of what drifts there goes with the westerlies; how far it is from its rain belt, degrees north; how much a cyclone's eye clears it.)
 var<private> west_: f32;
 var<private> band_: f32;
+// Its latitude, degrees north: what its systems are placed by, so what they are made even by.
+var<private> lat_: f32;
 var<private> eye_: f32;
 // (How thick its fog lies, 0 to 1; how warm it is now, °C; how hard the land lifts its wind, -1 to 1; how much of its rain is no shower's, mm/h.)
 var<private> place_: vec4f;
@@ -158,14 +162,15 @@ fn easterly_(x: f32, y: f32, c: vec4f) {
 fn weatherSum_(d: vec3f, land: f32) {
   sky_ = Sky_(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 9999.0, 0.0, vec4f(0.0), vec2f(0.0));
   let km: f32 = world_.R_ * 0.001;
-  let lat: f32 = asin_(clamp(d.y, -1.0, 1.0)) * 57.2957795;
-  band_ = select(windsBand_(windsBent_(d, lat), land, systems_.drift.w), 90.0, world_.locked_ > 0.5);
+  lat_ = asin_(clamp(d.y, -1.0, 1.0)) * 57.2957795;
+  band_ = select(windsBand_(windsBent_(d, lat_), land, systems_.drift.w), 90.0, world_.locked_ > 0.5);
   // (What the trades carry goes one way, what the westerlies do the other.)
   let west: f32 = ease_(world_.windBelts_.x - 6.0, world_.windBelts_.x + 4.0, abs(band_));
   west_ = west;
   eye_ = 0.0;
   broad_ = 0.0;
   vast_ = 0.0;
+  veil_ = 0.0;
   fine_ = 0.0;
   for (var k: i32 = 0; k < 2; k++) {
     let share: f32 = select(west, 1.0 - west, k == 0);
@@ -175,6 +180,7 @@ fn weatherSum_(d: vec3f, land: f32) {
       broad_ += share * aged_(p * (km / 700.0), salt);
       fine_ += share * aged_(p * (km / 210.0), salt + 4096);
       vast_ += share * aged_(p * (km / 2500.0), salt + 512);
+      veil_ += share * aged_(p * (km / 1500.0), salt + 8192);
     }
   }
   let east_: vec3f = vec3f(d.z, 0.0, -d.x) / max(length(d.xz), 1e-4);
@@ -210,9 +216,10 @@ fn weatherSum_(d: vec3f, land: f32) {
 }
 
 // A field between 0 and 1, by finer steps the nearer it is to what it has most hours: `even_` tells it by few, and most hours in one of them, or the wettest all in the last, have
-// less than their share.
-fn spread_(f: f32, most: f32, fine: f32) -> f32 {
-  let off: f32 = log_(1.0 + fine * abs(f - most)) / log_(1.0 + 3.0 * fine);
+// less than their share. Over it by steps of their own (`rare`), wide enough apart up there: a storm's heart told from its edge, or all of one has the rarest's rain.
+fn spread_(f: f32, most: f32, fine: f32, rare: f32) -> f32 {
+  let by: f32 = select(fine, rare, f > most);
+  let off: f32 = log_(1.0 + by * abs(f - most)) / log_(1.0 + select(3.0, 2.6, f > most) * by);
   return clamp(0.5 + select(-0.5, 0.5, f > most) * off, 0.0, 1.0);
 }
 // Each layer's field there, 0 to 1: what the systems bring, how the air presses between them (under a high it sinks and clears), and less of the noise than of either.
@@ -221,20 +228,20 @@ fn weatherFields(d: vec3f, land: f32) -> vec4f {
   let press: f32 = clamp(sky_.press, -30.0, 30.0);
   let f: vec4f = vec4f(
     1.8 * sky_.low - 0.017 * press + 0.42 * vast_ + 0.3 * broad_ + 0.22 * fine_,
-    2.2 * sky_.middle - 0.019 * press + 0.14 * vast_ + 0.16 * broad_ + 0.12 * fine_,
-    1.25 * sky_.high + 0.3 * sky_.middle + 0.35 * sky_.tower - 0.015 * press + 0.3 * vast_ + 0.3 * broad_ + 0.1 * fine_,
+    2.2 * sky_.middle - 0.019 * press + 0.28 * veil_ + 0.12 * fine_,
+    1.25 * sky_.high + 0.3 * sky_.middle + 0.35 * sky_.tower - 0.015 * press + 0.55 * veil_ + 0.1 * fine_,
     1.2 * sky_.tower + 0.15 * sky_.rain - 0.012 * press + 0.8 * vast_ + 0.65 * broad_ + 0.35 * fine_);
-  return vec4f(spread_(f.x, 0.02, 30.0), spread_(f.y, 0.01, 50.0), spread_(f.z, 0.02, 30.0), spread_(f.w, 0.03, 10.0));
+  return vec4f(spread_(f.x, 0.02, 30.0, 8.0), spread_(f.y, 0.01, 50.0, 12.0), spread_(f.z, 0.02, 30.0, 8.0), spread_(f.w, 0.03, 10.0, 2.0));
 }
 // How often a field lies under its value there: as often at any share as at any other, wherever on the world.
 fn even_(field: f32, layer: i32) -> f32 {
-  let b: f32 = clamp((band_ + 90.0) / 180.0, 0.0, 1.0) * 23.0;
+  let b: f32 = clamp((lat_ + 90.0) / 180.0, 0.0, 1.0) * 47.0;
   let k: f32 = clamp(field, 0.0, 1.0) * 31.0;
-  let i: i32 = min(i32(b), 22) * 32 + min(i32(k), 30);
+  let i: i32 = min(i32(b), 46) * 32 + min(i32(k), 30);
   let u: f32 = k - f32(min(i32(k), 30));
   let south: f32 = mix(systems_.even[i][layer], systems_.even[i + 1][layer], u);
   let north: f32 = mix(systems_.even[i + 32][layer], systems_.even[i + 33][layer], u);
-  return mix(south, north, b - f32(min(i32(b), 22)));
+  return mix(south, north, b - f32(min(i32(b), 46)));
 }
 // So much of a sky covered in the mean: none, some, all of it by how far over its cut a moment is. (At most so wide a ramp: `shares.rs` `RAMPS`.)
 fn covered_(share: f32, even: f32, ramp: f32) -> f32 {
