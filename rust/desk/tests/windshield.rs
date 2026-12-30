@@ -98,7 +98,7 @@ fn through_the_windshield_the_land_is_as_outside() {
     let id = ShipId::own(3000, Craft::Jumper);
     let bears = |f: &mut Flown, k: usize, old: usize| {
         let (lain, aged) = (world::moment::ship_worn::SHOWN[k].1, world::moment::ship_aged::AGES[old].1);
-        f.fleet.wears(id, desk::ships_worn::Bears { lain, aged, seen: desk::clocked::now_ms() });
+        f.fleet.wears(id, desk::ships_worn::Bears { lain, podded: Default::default(), aged, seen: desk::clocked::now_ms() });
     };
     bears(&mut f, 0, 0);
     let [with, without] = [true, false].map(|glass| pictured(&card, &pool, (&mut f, &mut s), if glass { "flight" } else { "flight-bare" }, glass));

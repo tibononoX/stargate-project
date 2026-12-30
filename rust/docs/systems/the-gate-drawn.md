@@ -13,6 +13,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `draw/shaders/metal.wgsl`
 - `draw/shaders/noised.wgsl`
 - `draw/shaders/worn.wgsl`
+- `draw/shaders/kept.wgsl`
 - `draw/shaders/wear.wgsl`
 - `draw/shaders/ship_worn.wgsl`
 - `draw/shaders/ship_glass.wgsl`
@@ -41,7 +42,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 
 **Door**: `draw::gate`: `Gate` (`put`, `tell`, `count`), `Told` (`put`: a uniform laid by today's name), `Piece`, `Cuts`, `BLOCK`, `DRAWN`; `Scene::gate_cast` (its shadow into the sun's near map, or another sun's), `gate_light` (its light's block written), `small_lamps` (the list of [the small lamps](the-light-that-falls.md), in the same block), `torch_light` (the block `Torch_` written: his flashlight or the jumper's headlight, `desk/src/torch.rs`), `gate_put` (its pieces, room for its block, the waves its water throws, `gate_waves`: a scene has none till then, and its programs draw nothing), `gate_has`, `gate_told`, `lips_told` (the lips of soil round the rocks near the eye, `Mounds_`: [a world flown over](a-world-flown-over.md)). `desk::gated`: `Gated` (`new`, `of_seed`, `beat`, `doing`, `dial`: how many of its chevrons are locked and how long it stays open, for [the jumper's displays](the-jumpers-hud-displays.md), `foot`, `hand`: its DHD used by hand; `triangles`), `Doing`, `Seen`, `BALL`; `world::moment::gate_foot`: `GateFoot` (`high_at`, `high_under`: how high the land is drawn at a place, by the chart or by its way). `desk::stands`: `Flown::gate_beat` (whether it is here and in the view, how it is seen; its DHD with it). `forms::gate::told`: `draws` and `told` (the same, each draw given to a `Sink` as it comes, in a `Room` kept; `Table`) (`Now`, `Light`, `Foot`, `Counts`, `Count`, `Draw`, `Program`, `Piece`), `Lamps`, `lit_sectors`, `CHEVRON_SECTORS`, `slid_of`, `swung_of`, `light_on`, `centre_of`, `centre_for`, `Footing`, `reflects`, `seen_grey`, `LINES`, `GLASS`, `stone` (`STONES`, `PATCHES`, `WORN`, `NUMBERS`, `palette`, `shades`). `world::moment::gate_foot`: `GateFoot` (`new`, `foot`, `high_at`: the land's height at a place of the gate's chart), `foot_of`, `tones_of`, `north_of`, `GROWS`, `LEGS`.
 
-Door sum: `8e110478`
+Door sum: `5b1a472e`
 
 ## In and out
 
@@ -69,6 +70,8 @@ In: the gate's four pieces ([made](the-gate-made.md)); what it does now (`Doing`
 
 **What a ship bears of the places it stood in** (the owner, 2026-12-29; [the plan's page](../../../docs/rust-plan/22-how-plants-look/12-the-ships-wear.md)): what the gate bears, by the ground under each ship (`gate_worn::lain`), laid and gone in hours (`ship_worn.rs` `goes_on`), told on twice a second for the ships here (`ships_worn.rs`), kept by its ID with the moment it was last told (`fleet.rs`), so that the time away or shut counts. One seen for the first time bears all of it. Painted on the outside of both hulls (`ship_worn.wgsl`: `paintWorn_`; `teltak_lit.wgsl` `skinWorn_`), in the ship's own frame; its noise worked out once a pixel. **Under it, what the ship keeps for good** (`ship_aged.rs`): paint faded, edges rubbed, stains, scratches, 0 to 1 each, a few of its own to begin with; faded and rubbed as it flies, stained where it is green or rained on, scratched by what it strikes (`Stops::blows`); kept beside the rest in `fleet.rs`, painted by `ship_aged.wgsl` `scarred_`.
 
+**What it and its DHD keep for good** (`kept.wgsl` `keptOn_`, how much by `gate_worn.rs` `kept`; the owner, 2026-12-30): scuffs, a few shallow marks, edges and keys rubbed smooth, stains; nothing chipped.
+
 ## What is modular
 
 Another gate's ring: `Gated::new` with its address and point of origin. Another stone: `stone::Numbers`.
@@ -80,6 +83,7 @@ Another gate's ring: `Gated::new` with its address and point of origin. Another 
 - A frame with it asks for no memory: the draw list is told in a room kept from one frame to the next (`told::Room`), each draw laid as it comes: `a_beat_of_a_whole_world_asks_for_no_memory`.
 - What a ship bears is gone in twelve hours at the most, ice in minutes where it is warm; another place lays its own over it: `all_is_gone_in_twelve_hours`, `a_place_lays_its_own_over_what_was`. Each its own, through the gate too: `a_jumper_flown_through_the_gate_stands_beside_the_one_there` (`desk/tests/ships.rs`).
 - Nothing in a ship's rooms bears any of it: what is dark and sunk there is `mat::SLOT`, not the hull's `mat::GAP`: `nothing_in_a_ship_s_rooms_bears_the_weather` (`forms/tests/worn.rs`).
+- What is folded away (a pod, its bay, a weapon bay) is told apart from the hull, and bears only what was laid on it as it was out: `what_is_folded_away_is_told_apart`; each part's own is read again as written: `what_one_bears_is_read_again_as_written` (`desk/src/ships_worn.rs`).
 - The marks for good only ever grow, never over all there is, and no two ships begin alike: `what_a_ship_keeps_only_grows`, `each_ship_begins_with_its_own_marks`.
 
 ## Why so

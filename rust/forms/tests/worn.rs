@@ -1,8 +1,10 @@
 //! What of the ships bears the weather (`draw/shaders/ship_worn.wgsl`): their outsides alone.
 use forms::jumper::hull::{Jumper, make_jumper};
 use forms::jumper::mesh::{STRIDE, cross, dot, mat, sub};
+use forms::jumper::pods::PodPart;
 use forms::jumper::ramp::hinge;
 use forms::jumper::shape::SHAPE;
+use forms::jumper::weapons::WeaponKind;
 use forms::teltak::make_teltak;
 
 /// The materials of some triangles that bear it, how many corners of each, and where one is.
@@ -74,5 +76,32 @@ fn from_its_cabin_nothing_weathered_is_seen_round_the_shut_ramp() {
             }
         }
         assert!(seen.is_empty(), "from {eye:.2?}: {} places, {:#?}", seen.len(), &seen[..seen.len().min(8)]);
+    }
+}
+
+/// The owner, 2026-12-30: "The jumper seems to have gotten weathering in its pods arms and inside of the pods, which shouldn't be the case as they're closed when landed": what is folded away is told
+/// apart from the hull, the panels' outer sides still the hull's.
+#[test]
+fn what_is_folded_away_is_told_apart() {
+    for level in 0..4 {
+        let j = make_jumper(&SHAPE, level);
+        let of = |data: &[f32]| -> Vec<(f64, f64, [f64; 3])> {
+            data.chunks_exact(STRIDE).map(|c| (f64::from(c[13]), mat::plain(f64::from(c[13])), [0, 1, 2].map(|i| f64::from(c[i])))).filter(|c| mat::WEATHERED.contains(&c.1)).collect()
+        };
+        for p in &j.pods {
+            let all = of(&p.data);
+            let shut = all.iter().filter(|c| c.0 == c.1 + mat::IN_POD).count();
+            assert!(if p.part == PodPart::Panel { shut > 0 && shut < all.len() } else { shut == all.len() }, "{:?}, level {level}: {shut} of {}", p.part, all.len());
+        }
+        for w in &j.weapons {
+            let all = of(&w.data);
+            let shut = all.iter().filter(|c| c.0 == c.1 + mat::IN_BAY).count();
+            assert!(if w.part == WeaponKind::Outer { shut > 0 && shut < all.len() } else { shut == all.len() }, "{:?}, level {level}: {shut} of {}", w.part, all.len());
+        }
+        // (The bays, cut in the hull: their backs, and nothing of its roof or its belly.)
+        for behind in [mat::IN_POD, mat::IN_BAY] {
+            let bay: Vec<_> = of(&j.outside).into_iter().filter(|c| c.0 == c.1 + behind).collect();
+            assert!(!bay.is_empty() && bay.iter().all(|(_, _, p)| p[0].abs() > 0.6 && p[1] > 0.0 && p[1] < 2.0), "level {level}: {:?}", bay.iter().find(|c| c.2[0].abs() <= 0.6 || c.2[1] >= 2.0));
+        }
     }
 }

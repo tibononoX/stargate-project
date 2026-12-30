@@ -60,6 +60,14 @@ pub const PANE_EDGE: f64 = 43.0;
 pub const SLOT: f64 = 44.0;
 /// What bears the marks of the places its ship stood in (`draw/shaders/ship_worn.wgsl`): the outside alone, never a thing of its rooms.
 pub const WEATHERED: [f64; 14] = [HULL, GAP, BEZEL, BELLY, LEAF, RIM, ROUGH, TILE, STONE, GOLD, SIGNS, PLATES, RIDGE, BRASS];
+/// What is folded away behind a shut panel, its drive pods' and its weapon bays': the hull's own materials so many on, for what bears the weather. The hull's weather never gets to it: a pod
+/// has what was laid on it as it was out, a weapon bay nothing (the owner, 2026-12-30: "they're closed when landed").
+pub const IN_POD: f64 = 64.0;
+pub const IN_BAY: f64 = 128.0;
+/// Which it is, folded away or not.
+pub fn plain(of: f64) -> f64 {
+    of % IN_POD
+}
 /// A material's colour (today's `COLOURS`: those that have one).
 pub fn colour(of: f64) -> V3 {
     const ALL: [(f64, V3); 16] = [

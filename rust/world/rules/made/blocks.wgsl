@@ -574,6 +574,8 @@ struct Ship {
   u_stood: vec4f,
   // (How far the shade in its corners has come on it: nooks.wgsl.)
   u_nooked: f32,
+  // (What its pods bear of those places, as `u_worn` has it: laid on them as they were out.)
+  u_podded: array<vec4f, 4>,
 }
 
 struct Bake {

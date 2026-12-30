@@ -25,10 +25,14 @@ fn main() {
         std::process::exit(i32::from(!all));
     }
     let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let mut first = None;
     if AWAY {
-        args = away::told(args, root().is_ok_and(|r| Reports::ended_well(&r.join("logs"))));
+        let own = root().unwrap_or_default();
+        let well = Reports::ended_well(&own.join("logs"));
+        let save = away::save(&own);
+        args = away::told(args, well, || away::first_world(&save, well).unwrap_or_else(|| first.insert(away::First::new(save.clone())).seed()));
     }
-    let told = Told::of(args.into_iter()).and_then(|t| Ok((root()?, t)));
+    let told = Told::of(args.into_iter()).and_then(|t| Ok((root()?, Told { from: desk::start::From { first, ..t.from }, ..t })));
     let (root, t) = match told {
         Ok(told) if told.1.help => {
             println!("{HELP}");
