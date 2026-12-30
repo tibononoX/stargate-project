@@ -11,6 +11,7 @@ pub mod issues;
 pub mod kept;
 pub mod laptop;
 pub mod logs;
+pub mod owners;
 pub mod machine;
 pub mod paces;
 pub mod pictured;
