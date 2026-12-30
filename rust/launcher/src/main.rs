@@ -14,7 +14,7 @@ use launcher::home::Home;
 use launcher::list::{Branch, KEY, New};
 use launcher::page::{self, Shown};
 use launcher::site::{ADDRESS, Web};
-use launcher::work::{AFTER, At, Offer, State, Work, alone, removed};
+use launcher::work::{AFTER, At, HELD, Offer, State, Work, alone, removed};
 use launcher::{marks, sums};
 
 fn main() {
@@ -25,8 +25,7 @@ fn main() {
     } else if let Some(file) = told("shot") {
         shot(&file, &told("as").unwrap_or_default(), &told("size").unwrap_or("1080x645".into()))
     } else if let Some(folder) = told("gone") {
-        Home(folder.into()).left();
-        Ok(())
+        Home(folder.into()).cleared(HELD).map_err(|e| format!("It couldn't all be removed. Still held: {e}"))
     } else {
         opens(&args, told("home"), &told("site").unwrap_or(ADDRESS.into()), told("renewed"), told("left"))
     };
@@ -75,7 +74,7 @@ fn opens(args: &[String], place: Option<String>, site: &str, renewed: Option<Str
     }
     let sure = marks::sure(&format!("Remove Stargate Galaxy from this computer?\n\nYour own files stay, in {}", home.saved().display()));
     if sure {
-        removed(&home, marked).map_err(|e| format!("It couldn't all be removed: {e}"))?;
+        removed(&home, marked).map_err(|e| format!("It couldn't all be removed. Still held: {e}"))?;
     }
     drop(held);
     Ok(())

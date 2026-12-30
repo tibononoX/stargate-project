@@ -4,6 +4,7 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
@@ -112,11 +113,7 @@ impl Home {
     }
     /// All of ours let go of, the player's own left; the folder too if nothing else is in it.
     pub fn left(&self) -> bool {
-        self.left_but("")
-    }
-    /// The same but one file, which can't go yet.
-    pub fn left_but(&self, held: &str) -> bool {
-        for name in OURS.iter().chain(&[OLD, NEXT]).filter(|n| **n != held) {
+        for name in OURS.iter().chain(&[OLD, NEXT]) {
             let at = self.0.join(name);
             if at.is_dir() {
                 patient(|| fs::remove_dir_all(&at)).ok();
@@ -127,6 +124,30 @@ impl Home {
         fs::remove_dir(&self.0).ok();
         !OURS.iter().any(|n| self.0.join(n).exists())
     }
+}
+impl Home {
+    /// The same for good, asked again as long as `most` whatever refuses it; else what is still held, and why.
+    pub fn cleared(&self, most: Duration) -> io::Result<()> {
+        let end = Instant::now() + most;
+        loop {
+            let mut held = None;
+            for at in OURS.iter().chain(&[OLD, NEXT]).map(|n| self.0.join(n)).filter(|a| a.exists()) {
+                let done = if at.is_dir() { fs::remove_dir_all(&at) } else { fs::remove_file(&at) };
+                held = done.err().filter(|_| at.exists()).map(|e| (first(&at), e)).or(held);
+            }
+            fs::remove_dir(&self.0).ok();
+            match held {
+                None => return Ok(()),
+                Some((at, e)) if Instant::now() > end => return Err(io::Error::new(e.kind(), format!("{}: {e}", at.display()))),
+                Some(_) => std::thread::sleep(Duration::from_millis(200)),
+            }
+        }
+    }
+}
+/// The first file left in it, however deep; itself if there is none.
+fn first(at: &Path) -> PathBuf {
+    let within = fs::read_dir(at).ok().and_then(|mut d| d.next()?.ok());
+    within.map_or_else(|| at.into(), |e| first(&e.path()))
 }
 impl Game {
     pub fn coming(&self) -> PathBuf {
@@ -180,7 +201,7 @@ pub fn patient<T>(does: impl Fn() -> io::Result<T>) -> io::Result<T> {
     const HELD: [i32; 3] = [5, 32, 145];
     for k in 1..=30 {
         match does() {
-            Err(e) if e.raw_os_error().is_some_and(|c| HELD.contains(&c)) => std::thread::sleep(std::time::Duration::from_millis(10 * k)),
+            Err(e) if e.raw_os_error().is_some_and(|c| HELD.contains(&c)) => std::thread::sleep(Duration::from_millis(10 * k)),
             done => return done,
         }
     }

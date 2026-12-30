@@ -14,7 +14,7 @@ Made from the code by `tools docs`, never by hand.
 | `land_ground` | `base`, `land_given` |  | 2 | 10 |
 | `land_places` | `base`, `land_given` |  | 2 | 10 |
 | `land_rest` | `base`, `land_given` |  | 2 | 19 |
-| `launcher` | `painted`, `ui` |  | 15 | 3289 |
+| `launcher` | `painted`, `ui` |  | 15 | 3320 |
 | `make` |  |  | 13 | 2186 |
 | `overview` | `painted`, `ui` |  | 109 | 23881 |
 | `packet` |  |  | 4 | 309 |

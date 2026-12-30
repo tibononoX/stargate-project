@@ -358,24 +358,23 @@ fn alike(a: &Path, b: &Path) -> bool {
     fs::canonicalize(a).ok().zip(fs::canonicalize(b).ok()).is_some_and(|(a, b)| a == b)
 }
 
-/// All of it taken off this computer but the player's own folder; this very program is put out of the way, for Windows deletes none that runs.
+/// How long what is still held is asked for again as all is removed.
+pub const HELD: Duration = Duration::from_secs(30);
+/// All of it taken off this computer but the player's own folder; this very program is put out of the way first, for Windows deletes none that runs.
 pub fn removed(home: &Home, marked: bool) -> io::Result<()> {
-    if marked {
-        marks::unset();
-    }
     let away = std::env::temp_dir().join(format!("stargate-galaxy-removed-{}.exe", std::process::id()));
-    if fs::rename(home.launcher(), &away).is_err() {
-        // (On another disk: a copy of it there lets go of the last of it, once this one has closed.)
+    let here = fs::rename(home.launcher(), &away).is_ok();
+    if !here {
+        // (On another disk: a copy of it there does it all, once this one has closed.)
         let old = home.0.join(OLD);
         patient(|| fs::rename(home.launcher(), &old))?;
         fs::copy(&old, &away)?;
-        home.left_but(OLD);
-        // (Last of all: it waits some seconds alone for this one to close.)
         Command::new(&away).arg(format!("--gone={}", home.0.display())).current_dir(std::env::temp_dir()).spawn()?;
-    } else {
-        home.left();
     }
-    if Branch::ALL.iter().any(|b| home.game(*b).at.exists()) { Err(io::Error::other(format!("some of it is still used, in {}", home.0.display()))) } else { Ok(()) }
+    if marked {
+        marks::unset();
+    }
+    if here { home.cleared(HELD) } else { Ok(()) }
 }
 /// Said to the one opened by one that closes.
 pub const AFTER: &str = "--after";

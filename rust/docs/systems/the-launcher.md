@@ -55,7 +55,7 @@ Something more to set: a row in `page.rs` `settings`; something it does: `work.r
 - The game keeps the player's files where the launcher says: `the_players_files_are_where_the_launcher_says` (desk).
 - Live and Dev each have their own, neither touches the other's, an older launcher of the other branch is left alone: `live_and_dev_are_two_games_in_one_place`.
 - Opened twice, the one there comes to the front at once; one opened by another that closes waits for it: `a_second_launcher_gives_way_at_once_and_one_that_closes_is_waited_for`.
-- Removed from another disk than the temporary folder's, its own file goes last, by a copy, once it has closed: `what_still_runs_is_left_for_last_with_its_folder`.
+- Removed from another disk than the temporary folder's, a copy of it there does it, once it has closed; what is still held is waited for, half a minute, then named: `what_is_still_held_is_waited_for_then_named`.
 - A new launcher that can't be opened leaves the old one: `a_new_launcher_that_cant_be_opened_leaves_the_old_one`.
 
 ## Why so

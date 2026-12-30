@@ -156,12 +156,24 @@ fn a_second_launcher_gives_way_at_once_and_one_that_closes_is_waited_for() {
 }
 
 #[test]
-fn what_still_runs_is_left_for_last_with_its_folder() {
-    let d = Dir::new("last");
+fn what_is_still_held_is_waited_for_then_named() {
+    use std::os::windows::fs::OpenOptionsExt;
+    use std::time::Duration;
+    let d = Dir::new("held");
     let home = d.home("old/player");
-    d.put(&format!("old/{OLD}"), "it runs");
-    fs::remove_dir_all(d.0.join("old/player")).ok();
-    home.left_but(OLD);
-    assert_eq!(d.all("old"), [OLD]);
-    assert!(home.left() && !home.0.exists());
+    d.put(&format!("old/{OLD}"), "it ran");
+    let file = d.0.join("old/Live/game/3/sounds/a.mp3");
+    // (Shared with nobody, as a program that runs, or one that looks through every file.)
+    let hold = || fs::OpenOptions::new().read(true).share_mode(0).open(&file).expect("held");
+    let held = hold();
+    let said = home.cleared(Duration::from_millis(300)).expect_err("it is held").to_string();
+    assert!(said.contains("a.mp3"), "{said}");
+    std::thread::scope(|s| {
+        s.spawn(move || {
+            std::thread::sleep(Duration::from_millis(700));
+            drop(held);
+        });
+        home.cleared(Duration::from_secs(20)).expect("let go of");
+    });
+    assert_eq!(d.all("old").len(), OWN.len() + 1, "the player's own alone");
 }
