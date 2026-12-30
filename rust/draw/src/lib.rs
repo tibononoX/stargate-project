@@ -67,6 +67,7 @@ pub mod ship;
 pub mod through;
 pub mod tracked;
 pub mod trip;
+mod waters;
 pub mod waves;
 pub mod weather_map;
 pub mod whole;

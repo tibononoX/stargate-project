@@ -1,4 +1,4 @@
-//! uses: fromHigh, lattice, made/blocks, made/cover, shallows, world
+//! uses: apart, fromHigh, lattice, made/blocks, made/cover, shallows, world
 
 // The sea's colour by its depth and what lies under it (9b, t; the owner, 2026-12-22, asked whether the near sea should show its bed through clear
 // water: "Yes, make sea look realistic too (not full water work ye[t])"). Today's sea is a colour by its depth alone (seaAt: a pale sand at any depth
@@ -34,10 +34,11 @@ fn seaShown(l_in: vec3f) -> vec3f {
   return clamp(x, vec3f(0.0), vec3f(1.0));
 }
 
-// How much of its light reaches a floor so deep (m) and back, by colour, its water so warm (warm: shallowsWarm's, 0 to 1).
+// How much of its light reaches a floor so deep (m) and back, by colour, its water so warm (warm: shallowsWarm's, 0 to 1): what of it is not drawn apart (apart.wgsl).
 fn seaThrough(down: f32, warm: f32) -> vec3f {
-  return exp(-SEA_TAKES_ * mix(SEA_COLD_TAKES_, 1.0, warm) * (max(0.0, down) + 0.3));
+  return exp(-seaTakes_(warm) * ((1.0 - sunk_) * max(0.0, down) + 0.3));
 }
+fn seaTakes_(warm: f32) -> vec3f { return SEA_TAKES_ * mix(SEA_COLD_TAKES_, 1.0, warm); }
 
 // How much of a floor a kind covers at p (its cells so wide, m: cell, and finer ones a third and an eighth of it), a pixel so wide (px, m): where a field
 // of three noises is over t, its edges as soft as a pixel; mean of it once the pixel is wider than they all are (each noise its mean then too).
@@ -81,9 +82,14 @@ fn seaBed(d: vec3f, px: f32, down: f32, warm: f32, reef: f32, mountains: f32) ->
 // What the sea reflects over its floor so deep (down, m), its floor reflecting bed, its water so warm: the floor's light through its water, the
 // water's own (seaAt's, darker from 40 to 260 m down).
 fn seaOver(down: f32, bed: vec3f, warm: f32) -> vec3f {
-  let own: vec3f = reflects(mix(vec3f(0.025, 0.085, 0.17), vec3f(0.05, 0.19, 0.28), 1.0 - smoothstep(40.0, 260.0, down)));
-  return mix(own, bed, seaThrough(down, warm));
+  return mix(seaOwn_(down), bed, seaThrough(down, warm));
 }
+fn seaOwn_(down: f32) -> vec3f {
+  return reflects(mix(vec3f(0.025, 0.085, 0.17), vec3f(0.05, 0.19, 0.28), 1.0 - smoothstep(40.0, 260.0, down)));
+}
+
+// How much of how deep it lies there is its land's own points' (openSea.wgsl `floorHere_`), its banks, its reefs and its heights in it already: none are laid on it again.
+var<private> floorTold_: f32 = 0.0;
 
 // The far land's sea there, as seen (in the place of seaBy and shallowsFar): raw how far under its surface its floor lies as its map and relief have it
 // (under 0), under the same with its banks and reefs (shallowsUnder: today's look's), px how wide a pixel is, m, k, w its map, climate and water there,
@@ -101,9 +107,9 @@ fn seaSeen(raw: f32, under: f32, px: f32, m: vec4f, k: vec4f, w: vec4f, d: vec3f
   let warm: f32 = shallowsWarm(cold);
   // (Its floor's heights of 6 to 80 km, seaBy's, as a share of its depth, some two fifths up or down: a shelf 15 m deep from some 10 to 22 m, never out
   // of its water, which seaBy's laid on any depth alike made of a shallow shelf's half; its banks' and reefs' tops laid flat on them.)
-  let u: f32 = min(raw, 0.0) * exp(farRough(d, px) / 400.0);
+  let u: f32 = min(raw, 0.0) * exp((1.0 - floorTold_) * farRough(d, px) / 400.0);
   let deep: f32 = w.x - m.x;
-  let down: f32 = select(shallowsLift(-u, deep, cold, 0.0, d, 1.0), -u, world_.shallows_ <= 0.0);
+  let down: f32 = select(mix(shallowsLift(-u, deep, cold, 0.0, d, 1.0), -u, floorTold_), -u, world_.shallows_ <= 0.0);
   // (Its reefs where they grow, as shallowsFar has them, before a pixel.)
   let along: f32 = (deep - shallowsFringe(d)) / 3.0;
   let reef: f32 = select(shallowsWarm(cold) * shallowsPatchy(d) * exp(-along * along), 0.0, world_.shallows_ <= 0.0);

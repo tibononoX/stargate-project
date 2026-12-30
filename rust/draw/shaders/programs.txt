@@ -97,6 +97,8 @@ draw trees pass/trees_corners pass/trees world
 draw afar pass/afar_corners pass/afar
 draw dotted pass/dotted_corners pass/dotted
 draw dots pass/dots_corners pass/dots
+# The water's top near the eye, over what is under it: draw/src/waters.rs.
+draw water pass/pack_corners pass/water world apart_bed=apart_top
 # How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
 draw sunseen pass/sunseen_corners pass/sunseen
 # The sun's light through what stands before it, which `tone` lays over the view: draw/src/shafts.rs.

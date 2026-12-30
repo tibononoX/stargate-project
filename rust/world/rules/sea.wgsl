@@ -52,8 +52,9 @@ fn seaWind_(d: vec3f, lake: f32) -> f32 {
   return wind * seaTold_.world.y * mix(1.0, seaTold_.world.z, lake);
 }
 
-// What the water gives back over its own light c, so much of the pixel water; sun, direct: the way to the light there and its light; ambient: the sky's.
-fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lake: f32, ambient: vec3f, direct: vec3f) -> vec3f {
+// How the water lies there: how it leans, and the spread of what leans in it too fine to see; how much of it is white, and how thick; the spread its wind makes in all.
+struct SeaMet_ { waves: vec3f, foam: vec2f, spread: f32 }
+fn seaMet_(d: vec3f, look: vec3f, px: f32, lake: f32) -> SeaMet_ {
   let wind: f32 = seaWind_(d, lake);
   let spread: f32 = 0.003 + 0.00512 * wind;
   // (A river's own, flow.wgsl; as it comes to rest in a lake or by its bank the one turns into the other.)
@@ -69,6 +70,17 @@ fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lak
   if (runs > 0.0) {
     waves = mix(waves, flowWaves_(p, look, px, spread, max(pieceWater_.x, 0.0)), runs);
   }
+  return SeaMet_(waves, foam, spread);
+}
+
+// What the water gives back over its own light c, so much of the pixel water; sun, direct: the way to the light there and its light; ambient: the sky's.
+fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lake: f32, ambient: vec3f, direct: vec3f) -> vec3f {
+  return seaBack_(c, much, seaMet_(d, look, px, lake), look, sun, px, ambient, direct);
+}
+fn seaBack_(c: vec3f, much: f32, met: SeaMet_, look: vec3f, sun: vec3f, px: f32, ambient: vec3f, direct: vec3f) -> vec3f {
+  let waves: vec3f = met.waves;
+  let foam: vec2f = met.foam;
+  let spread: f32 = met.spread;
   let rough: f32 = sqrt(waves.z);
   // (Of the slopes too fine to see, those that face the eye show the most: a little over a long view down, as far as they go at a grazing one.)
   let flat_: f32 = length(look.xz);

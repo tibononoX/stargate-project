@@ -60,6 +60,7 @@ fn frame() -> String {
     for (k, p) in FRAME.iter().enumerate() {
         let (into, depth) = match p.into {
             Into::Lists(l) => (named(l.iter().copied()), String::new()),
+            Into::Copied(from, to) => (format!("{to:?}, copied from {from:?}"), String::new()),
             Into::Colours { colours, depth, one } => {
                 let each = colours.iter().map(|(r, new)| format!("{r:?}{}", if *new { "" } else { ", as it was left" }));
                 let one = one.map(|r| format!("its samples made one in {r:?}"));
