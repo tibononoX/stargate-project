@@ -1,6 +1,6 @@
 # 17. In the browser: the Rust game takes Play in 3D's place on the site
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Phases 1 to 5 agreed on 2026-12-23, in hand by "Game - Browser version".** The owner, that day: "I'd like to start looking forward to running the rurst version on browser, and see what needs to be adapted or optimized for it";
+Part of [RUST_PLAN](../RUST_PLAN.md). **Phases 1 to 5 agreed on 2026-12-23, in hand by "Tool - Distribution".** The owner, that day: "I'd like to start looking forward to running the rurst version on browser, and see what needs to be adapted or optimized for it";
 then, the aim: **"The browser version should replace completely the Play in 3D from the current rebuild branch"**.
 Then, of what would make it fast ([part 5](17-in-the-browser/05-what-makes-it-fast.md)): "Adapt your plan to implement these things, and start working on it yes".
 

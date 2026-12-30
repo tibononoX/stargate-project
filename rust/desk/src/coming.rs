@@ -74,7 +74,7 @@ impl Maker {
         window: ([u32; 2], wgpu::TextureFormat),
     ) -> Result<Maker, String> {
         let at = Arc::<Mutex<(usize, f64)>>::default();
-        let (card, step, by, cache) = (card.clone(), at.clone(), told.by, root.join("cache"));
+        let (card, step, by, cache) = (card.clone(), at.clone(), told.by, crate::files::cache(root));
         let from = crate::start::From { cache: Some(cache.clone()), who, ..told.from.clone() };
         let made = move || {
             let trust = open::trust(&card, by, &cache);
@@ -135,8 +135,7 @@ impl Coming {
         None
     }
     pub fn sized(&mut self, wide: u32, tall: u32) {
-        (self.screen.config.width, self.screen.config.height) = (wide, tall);
-        self.screen.set();
+        self.screen.sized(wide, tall);
     }
     /// A frame of its loading screen.
     pub fn frame(&mut self) {
@@ -152,10 +151,8 @@ pub(crate) fn windows_own(e: &WindowEvent) -> bool {
 
 /// A frame of the loading screen alone, on black, before there is a world to draw.
 fn loading_frame(s: &Screen, screened: &mut Screened, l: Loading) {
-    use wgpu::CurrentSurfaceTexture as T;
-    let Some(surface) = &s.surface else { return };
-    let (T::Success(frame) | T::Suboptimal(frame)) = surface.get_current_texture() else { return };
-    let into = frame.texture.create_view(&Default::default());
+    let Some(frame) = s.frame() else { return };
+    let into = frame.texture().create_view(&Default::default());
     let mut encoder = s.card.device.create_command_encoder(&Default::default());
     drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
         label: Some("loading"),
@@ -170,7 +167,7 @@ fn loading_frame(s: &Screen, screened: &mut Screened, l: Loading) {
     screened.loading(Some(l));
     let _ = screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, None, (Vec::new(), &[]));
     s.card.queue.submit([encoder.finish()]);
-    s.card.queue.present(frame);
+    frame.shown(&s.card.queue);
 }
 
 #[cfg(test)]

@@ -84,6 +84,13 @@ test('the turn hears its tests as they end, and what they said goes with it', as
     const deaf2 = follow(at, more, { build: 0, builds: true, games: 0, later: true }, () => {}, 10);
     await vi.waitFor(() => expect(more.lasts).toBe(50_000));
     deaf2();
+    // On the laptop, it takes no more than what is left does, known or not how long that is; what else is in the job counts to its end.
+    const [far, then] = [undefined, 'cargo run -p world --example gates'].map((rest) => ({ me: { ...me, far: true, big: true, draws: true }, rest }));
+    const ends = [far, then].map((t) => follow(at, t.me, { build: 0, builds: false, games: 0, rest: t.rest }, () => {}, 10));
+    tell(at, 'a', { unsure: true, at: 5, left: 1, crates: 0, of: 1, needs: { big: false, draws: true } });
+    await vi.waitFor(() => expect(far.me).toMatchObject({ big: undefined, draws: true }));
+    await vi.waitFor(() => expect(then.me).toMatchObject({ big: true, draws: true }));
+    ends.forEach((end) => end());
     gone(at, 'a');
     expect(readdirSync(at)).toEqual([]);
     tell(at, undefined, {});

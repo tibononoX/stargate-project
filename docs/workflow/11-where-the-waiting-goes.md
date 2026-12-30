@@ -44,6 +44,7 @@ with none (1.0 to 1.05 of it in each case, some 1,400 crates looked at). So the 
 | **W3**, built, taken out the same day | **A timing waits for the night** (0:00 to 7:00), or until nothing else runs or waits, unless its session says what waits for its figures (`--now="..."`) or the owner puts it first | 65 timings, 2 h 47 of work, waited 20 h 36 by day and held the others for 7.8 h more; that night 51 of them waited 1 h 44. The owner, 2026-12-26: "timing runs shouldn't only run during the night, it's okay" |
 | **W4**, built, taken out the same day | No third job that builds Rust beside two that do | Agreed before the crates' times above were known: three at once are no slower for it, though they were for 0.8 h of that day only. The owner, 2026-12-26: "No point in limiting if it's not gaining anything" |
 | **W5**, built | **From when a timing asks, a job starts only if it should be over before the last of those that run**, by the times told (`fits`, `doorClosed`). An open copy that holds a turn is waited for the same way. In place of W2's hour, and of a door shut to all | The owner, 2026-12-26: "it should prevent jobs that'll take long than the remaining time left to lock for timing of the long job". For that first hour every new job went before it: one asked at 10:42 still waited at 11:33. Three days of turns (2,935, 291 of them timings) played again: a timing waits 2.6 minutes in place of 6.1, 13 at the longest in place of 74; the others 3.3 in place of 1.6; the places left free while some wait, the same (15 hours) |
+| **W6**, built | **While a job runs past the time told, short tests and builds (three minutes at most, never the game) may go before a timing**: it is reckoned to go on for 0.45 of what it has run, as such ones did. Those let in so let in nobody | The owner, 2026-12-30: "Yes, let short jobs in when running ones overrun". Both that ran were past their time, so taken for about to end, and a turn stood empty: some 33 minutes in ten hours. A timing starts a minute or two later, at times |
 
 ## 27 December: the line is right, the work is too much
 
@@ -62,6 +63,19 @@ The owner: "With our turns slots data, job length etc, is there any more optimiz
 | **W8**, begun 2026-12-27 (Tool - Merging; [the rule](3-one-session-merges.md)) | **The long tests of a merge once for several merges**: every merge keeps its build, its picture and the small tests; the whole of the land's tests and the memory's run every three hours or so, and before the owner is told that something big is in | Merging takes 13.6 h, 6.4 of it tests that the piece's own session has mostly run. Its jobs are the longest of all, 20 to 30 minutes. The price: a fault between two pieces may be found some hours later, among a few merges | Not played |
 
 With builds a third shorter and pictures a quarter, 44 h; with W6 as well, 29. The model leaves out some of the line's rules and gives 94 h where 155 were waited: go by how the figures compare, not by the hours.
+
+## 30 December: the timings gathered, and the door shut for good
+
+Five timings stood in line all morning while 156 other jobs started: the owner had laid them there ("They're not stuck ,I just keep pushing them back manually to prioritize other jobs"). One laid behind others by hand holds
+none of them back. Looked for meanwhile, two small faults of the line, by reading and by tests, how often they counted not known; mended by Tool - Overview app, `scripts/turnTimed.mjs`:
+
+- As a turn with a copy open ended, the timings' tickets named that copy for up to two seconds more; taken for a copy that holds no turn, it let anybody start. Now that has to be so for 20 seconds (`lonely`, `loose` on the ticket).
+- A job let in before a timing makes room for others only up to the time it was let in for (`until`), however late it runs or is found to be: else one after another moves the timing's start on.
+
+**The timings gathered, and run together** (the owner, the same day: "let sessions crank as much work as possible until they wait for timings (that accumulates), then a button [...] Or would that slow down overall process?").
+In the eight days to then, 523 timings ran in 351 groups, 1,588 minutes; before each group the places stood empty for 2.3 minutes on average (one place's minutes), some 100 a day. Gathered in three or four groups a day, most
+of those 100 minutes are won back; the timings themselves take as long as ever. So it is a little quicker for the whole, some 3 %, not slower, but a session whose next step hangs on a figure waits hours for it, not minutes.
+Built as the owner's switch ([part 1](1-a-turn.md)), used when they like.
 
 ## Looked at, and not worth it
 

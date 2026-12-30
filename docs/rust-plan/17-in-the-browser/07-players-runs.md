@@ -137,11 +137,11 @@ Hours are guesses [M]. The first two are of use with nobody's yes: our own runs 
 
 | | What | Who | Hours |
 |---|---|---|---|
-| **1. The game says more** | The two tables above: a `Telemetry::did` for what one does, the computer, the settings, the loads, `here` without the panel, faults in the run's log, all through `hidden`; the smaller file. `desk/src/telemetry.rs`, `reports.rs`, `loading.rs`, `memory.rs`, `card.rs`, `window/telling.rs` | Game - Browser version | 5 to 9 |
-| **2. The launcher asks and sends** | The question, the settings, the sending, how a run ended. After RL4 | Game - Browser version | 4 to 6 |
-| **3. The site takes and keeps** | The four routes, the limits, /legal, which names the nickname | Game - Browser version | 3 to 5 |
+| **1. The game says more** | The two tables above: a `Telemetry::did` for what one does, the computer, the settings, the loads, `here` without the panel, faults in the run's log, all through `hidden`; the smaller file. `desk/src/telemetry.rs`, `reports.rs`, `loading.rs`, `memory.rs`, `card.rs`, `window/telling.rs` | Tool - Distribution | 5 to 9 |
+| **2. The launcher asks and sends** | The question, the settings, the sending, how a run ended. After RL4 | Tool - Distribution | 4 to 6 |
+| **3. The site takes and keeps** | The four routes, the limits, /legal, which names the nickname | Tool - Distribution | 3 to 5 |
 | **4. "Players"** | The section, the asking, the faults put together | Tool - Overview app | 4 to 8 |
-| **5. "Something is wrong here"**, can wait | In the pause menu: marks the moment and the place, with a picture of the game's own frame and, if they want, a sentence. Shown whole before it goes, and sent only by that press, yes or no to the rest | Game - Browser version | 3 to 5 |
+| **5. "Something is wrong here"**, can wait | In the pause menu: marks the moment and the place, with a picture of the game's own frame and, if they want, a sentence. Shown whole before it goes, and sent only by that press, yes or no to the rest | Tool - Distribution | 3 to 5 |
 
 1 to 4 are 16 to 28 hours.
 

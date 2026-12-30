@@ -24,7 +24,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   type \"3000\"       typed
   turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught;
                     turn 40: right alone. In a seat: the ship itself by its stick, in the air, its engine on; else one's head (at the controls, by free view)
-  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat, \"the sun\"
+  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat, \"the sun\";
+                    flying free, any body of its system by its name or its end: \"4b\"
   mouse 300 -20 [1] the mouse moved so far right and down, as the device counts
   pad X+left:-1,0 1 a controller's button X down and its left stick pushed left (each right and down +, -1 to 1), 1 s, then let go; its buttons A, LB,
                     d-pad-up, right-stick-in...; pad hold X: till the next pad; pad alone: all let go

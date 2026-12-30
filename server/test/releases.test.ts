@@ -36,7 +36,7 @@ const list = (app: App, what: unknown) => request(app).put('/galaxy/in/list').se
 const give = (app: App, ticket: string, name: string, bytes: Buffer) => request(app).put(`/galaxy/in/files/${name}`).set('Authorization', `Bearer ${ticket}`).set('Content-Type', 'application/octet-stream').send(bytes);
 const now = (app: App, number: number, key = ours.privateKey) => {
   clock = new Date(clock.getTime() + 1000);
-  return request(app).put('/galaxy/in/now').send(signed({ what: 'order', now: number, at: clock.getTime() }, key));
+  return request(app).put('/galaxy/in/now').send(signed({ what: 'order', branch: 'live', now: number, at: clock.getTime() }, key));
 };
 async function sent(app: App, r: ReturnType<typeof made>) {
   const { body } = await list(app, signed(r.list));
@@ -117,7 +117,7 @@ describe('what is refused', () => {
     expect((await now(app, 1, other)).status).toBe(403);
     // (A list is no order, an order no list.)
     expect((await request(app).put('/galaxy/in/now').send(theirs)).status).toBe(400);
-    expect((await list(app, signed({ what: 'order', now: 1, at: clock.getTime() }))).status).toBe(400);
+    expect((await list(app, signed({ what: 'order', branch: 'live', now: 1, at: clock.getTime() }))).status).toBe(400);
     expect(await current(app)).toBe(1);
   });
 
@@ -180,9 +180,31 @@ describe('what is refused', () => {
     const { body } = await request(app).get('/galaxy/now.json');
     await out(app, 2);
     expect((await request(app).put('/galaxy/in/now').send(body.order)).body.error.code).toBe('old_order');
-    expect((await request(app).put('/galaxy/in/now').send(signed({ what: 'order', now: 1, at: clock.getTime() + 3_600_000 }))).body.error.code).toBe('old_order');
+    expect((await request(app).put('/galaxy/in/now').send(signed({ what: 'order', branch: 'live', now: 1, at: clock.getTime() + 3_600_000 }))).body.error.code).toBe('old_order');
     expect((await now(app, 7)).status).toBe(404);
     expect(await current(app)).toBe(2);
+  });
+});
+
+describe('live and dev', () => {
+  it('are two lines, each with its own: what is signed for one is refused by the other', async () => {
+    const { app } = testApp({ config: { dataDir: dir, releasesKey: line(ours.publicKey) } }) as unknown as { app: App };
+    clock = new Date('2026-12-03T12:00:00.000Z'); // (testApp's)
+    const dev = made(7, { branch: 'dev', version: '0.8.0-dev' });
+    expect((await list(app, signed(dev.list))).body.error.code).toBe('other_branch');
+    const { body } = await request(app).put('/galaxy/dev/in/list').send(signed(dev.list));
+    for (const s of body.lacks) expect((await request(app).put(`/galaxy/dev/in/files/${s}`).set('Authorization', `Bearer ${body.ticket}`).set('Content-Type', 'application/octet-stream').send(dev.blobs.get(s)!)).status).toBe(200);
+    const turn = (branch: string) => request(app).put('/galaxy/dev/in/now').send(signed({ what: 'order', branch, now: 7, at: clock.getTime() + 1 }));
+    expect((await turn('live')).body.error.code).toBe('other_branch');
+    expect((await turn('dev')).body).toEqual({ now: 7, kept: [7] });
+    expect(await current(app)).toBeNull();
+    await out(app, 1);
+    expect(await current(app)).toBe(1);
+    expect(JSON.parse((await request(app).get('/galaxy/dev/now.json')).body.release.text)).toMatchObject({ number: 7, version: '0.8.0-dev' });
+    const page = await request(app).get('/galaxy/dev/play');
+    expect(page.text).toContain('/galaxy/dev/r/7/page.js');
+    expect((await request(app).get('/galaxy/dev/r/7/page.js')).status).toBe(200);
+    expect((await request(app).get('/galaxy/play')).text).toContain('/galaxy/r/1/');
   });
 });
 

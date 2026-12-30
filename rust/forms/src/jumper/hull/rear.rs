@@ -154,9 +154,10 @@ pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[R
         plain(&[&port[..], notch, &over, &other, &star].concat())
     };
     set_back(solid, &surf, &within(REAR_SUNK));
-    // (Behind it a dark sheet: the night's sky came through between its pieces, a pixel here and there.)
+    // (Behind it a dark sheet: the night's sky came through between its pieces, a pixel here and there. Its foot is seen from the cabin, by the ramp's
+    // hinge, and is lit as the hull is: of a seam's paint, moss grew on it there, and cleaned of that it shone in there. As dark as the cabin's grooves.)
     let sheet = with_holes(&within(BEHIND), &[doorway(super::super::ramp::FOOT)]);
-    solid.laid(&surf, &sheet, -BEHIND, colour(mat::GAP), mat::GAP, false, None);
+    solid.laid(&surf, &sheet, -BEHIND, [0.03, 0.03, 0.032], mat::SLOT, false, None);
     jambs(solid, hull, &mouth, [in_over[0][0], in_port[in_port.len() - 1][0]]);
     ramp(door_mesh, s);
     // The slot its root turns in, dark, under the doorway's foot; its hinge along that, a post at each end.

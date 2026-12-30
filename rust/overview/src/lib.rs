@@ -2,15 +2,14 @@
 //! ahead, what came in. It reads what is kept already (the turns, the Claude app's sessions and their task lists, git, the docs) and draws it by the
 //! processor alone, only when something it shows has changed.
 pub mod clock;
-pub mod gate;
 pub mod handed;
 pub mod live;
 pub mod opens;
 pub mod pages;
-pub mod paint;
 pub mod parts;
 pub mod pictures;
 pub mod read;
 pub mod reader;
 pub mod renew;
 pub mod view;
+pub use painted::{gate, paint};

@@ -47,6 +47,7 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
     f.bare = true;
     f.settled(&card, &pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
+    f.stays_by_its_world();
     let mut sky = desk::skyward::Skyward::default();
     // (So many beats from so far, in its radii, its sun so far aside of the eye from it, degrees: how many had its land laid in, and the last one's picture.)
     let mut seen = |f: &mut Flown, beats: usize, radii: f64, phase: f64| {
