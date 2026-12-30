@@ -119,7 +119,7 @@ fn it_flies_up_into_space() {
 fn sun_of(f: &Flown) -> f64 {
     let (light, up, y) = (&f.over.light, f.at.up, f.at.y);
     let mut hour = world::sky::Hour::default();
-    light.sky.at(f.when.time, f.when.forced, &world::sky::Eye { up, frame: f.over.under.chart.frame(up), y, high: y, aloft: Some(1.0) }, &mut hour);
+    light.sky.at(f.now(), None, &world::sky::Eye { up, frame: f.over.under.chart.frame(up), y, high: y, aloft: Some(1.0) }, &mut hour);
     light.sky.sun_out_there(&hour, 0, y)[0]
 }
 
