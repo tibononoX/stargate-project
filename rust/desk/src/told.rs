@@ -45,7 +45,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --pads            with --drive: the game controllers read too, as in the game played (without it a driven copy hears none)
   --logs=<folder>   where reports of faults are written; without it logs/
   --who=<name>      whose copy it is, in the window's title (a session trying things names its own; <name>, timing if it times)
-  --fault=main      a fault made on purpose once its world is drawn, to try its report: main, pool (a job's), card (lost for good)
+  --fault=main      a fault made on purpose once its world is drawn, to try its report and its run's log: main, pool (a job's), card (lost for good)
   --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
   --at=25.871,41.296  over there instead, its latitude and longitude as the developer's panel tells them (--from's height and turns kept)
   --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the rules' clock's time, held still; time going so many times as fast as life (60: an

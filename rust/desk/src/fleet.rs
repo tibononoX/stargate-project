@@ -77,10 +77,12 @@ pub struct Fleet {
     since: f64,
     /// Something set of one since it was written.
     sets: bool,
+    /// The file could not be written the last time.
+    pub(crate) unkept: bool,
 }
 impl Default for Fleet {
     fn default() -> Fleet {
-        Fleet { by: crate::saved::ships_built(), all: Vec::new(), file: None, written: String::new(), since: 0.0, sets: false }
+        Fleet { by: crate::saved::ships_built(), all: Vec::new(), file: None, written: String::new(), since: 0.0, sets: false, unkept: false }
     }
 }
 impl Fleet {
@@ -206,7 +208,9 @@ impl Fleet {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let new = file.with_extension("txt.new");
-            if let Err(e) = std::fs::write(&new, &text).and_then(|()| std::fs::rename(&new, file)) {
+            let done = std::fs::write(&new, &text).and_then(|()| std::fs::rename(&new, file));
+            self.unkept = done.is_err();
+            if let Err(e) = done {
                 eprintln!("{}: {e}", file.display());
             }
         }

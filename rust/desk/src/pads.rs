@@ -157,22 +157,9 @@ fn name_of(p: &gilrs::Gamepad, taken: &[(GamepadId, String)]) -> String {
 
 /// The name Windows keeps for a device in its game controllers' list (DirectInput's: `OEMName` under its vendor and product numbers).
 #[cfg(windows)]
-#[allow(unsafe_code)] // (Windows' registry read through its own call: the one way to it without a crate.)
 fn kept_name(vendor: u16, product: u16) -> Option<String> {
-    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
-    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    let key = wide(&format!(r"System\CurrentControlSet\Control\MediaProperties\PrivateProperties\Joystick\OEM\VID_{vendor:04X}&PID_{product:04X}"));
-    let value = wide("OEMName");
-    let mut buf = [0u16; 256];
-    let mut size = (buf.len() * 2) as u32;
-    // SAFETY: every pointer is to a live buffer of the size told; the key and the value end in 0.
-    let status = unsafe { RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), value.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &raw mut size) };
-    if status != 0 {
-        return None;
-    }
-    let n = (size as usize / 2).min(buf.len());
-    let name = String::from_utf16_lossy(&buf[..n]).trim_end_matches('\0').trim().to_string();
-    (!name.is_empty()).then_some(name)
+    let key = format!(r"System\CurrentControlSet\Control\MediaProperties\PrivateProperties\Joystick\OEM\VID_{vendor:04X}&PID_{product:04X}");
+    crate::computer::registered(crate::computer::HKEY_CURRENT_USER, &key, "OEMName")
 }
 #[cfg(not(any(windows, target_arch = "wasm32")))]
 fn kept_name(_: u16, _: u16) -> Option<String> {
@@ -207,6 +194,14 @@ impl Pads {
         false
     }
     pub fn ask(&self) {}
+    /// Their models, for a run's log: as Windows' list has them, or by their maker's numbers; never as a device calls itself, which may be after somebody.
+    pub fn models(&self) -> Vec<String> {
+        let model = |p: gilrs::Gamepad| {
+            let (v, d) = (p.vendor_id().unwrap_or(0), p.product_id().unwrap_or(0));
+            kept_name(v, d).unwrap_or_else(|| format!("{v:04X}:{d:04X}"))
+        };
+        self.gilrs.iter().flat_map(|g| g.gamepads().take(MOST).map(|(_, p)| model(p))).collect()
+    }
     /// What the devices did since the last frame: the buttons just pressed pushed into `pressed` with their device (none, any standard pad),
     /// for the screens.
     fn heard(&mut self, pressed: &mut Vec<(Option<String>, usize)>) {
