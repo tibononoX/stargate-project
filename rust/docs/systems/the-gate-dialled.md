@@ -43,6 +43,7 @@ Another book: `Dialling::new`'s seeds. The gates to test on (`world::tried`, 202
 ## What must hold
 
 - A world of the book dialled opens, its other end dialled to: `a_world_of_the_book_dialled_opens`.
+- The world the player began on is in every gate's book (`began_on`, told as the game opens; ticket 255): `one_s_own_first_world_is_in_every_book`.
 - A gate dialled long ago shows its chevrons, its wormhole and its lit dome: `a_gate_dialled_long_ago_shows_its_chevrons_and_its_wormhole`.
 - A gate shuts by itself behind whoever came through, 5 s after he stepped out of it, or as soon after as nobody is within 3 m of its event horizon (`sim::passing::CLOSE`: whoever stays close keeps it open, and whoever is in the place behind its water; nobody at the DHD does: `nobody_at_the_dhd_is_close_to_the_event_horizon`; `SHUTS_BEHIND`, `Dialled::shuts_behind`; the owner, 2026-12-25), not one that another opened: `the_gate_shuts_by_itself_behind_whoever_came_through`. At once on P3W-451, whose gate leads nowhere: `the_black_hole_s_world_strands_whoever_comes`.
 - Whoever came through a gate may shut it sooner, by its DHD's dome (`Dialled`'s `came`, `may_shut`; ticket 114); a wormhole another opened stays: `a_part_pressed_asks_its_own_thing_of_the_gate` (sim/tests/dhd_use.rs).

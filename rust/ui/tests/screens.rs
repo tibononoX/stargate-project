@@ -491,7 +491,7 @@ fn the_pointer_is_a_hand_over_a_system_of_the_star_map() {
         s.frame(&mut Input { size: [1920, 1080], time: 3.0, pointer: Some(p), wheel: 1.0, ..Input::default() }, &here);
         s.mapped_far() / far
     };
-    let row = |s: &Screens| s.told.as_ref().and_then(|t| t.controls.iter().find(|c| c.name.contains("World 7")).and_then(|c| c.at)).expect("a row");
+    let row = |s: &Screens| s.told.as_ref().and_then(|t| t.controls.iter().filter(|c| c.name.contains("World ")).find_map(|c| c.at.filter(|a| a[2] > 100.0))).unwrap_or_else(|| panic!("a row: {:?}", s.told.as_ref().map(|t| t.told(true))));
     s.tells();
     wheels(&mut s, [960.0, 700.0]);
     let [x, y, w, h] = row(&s);

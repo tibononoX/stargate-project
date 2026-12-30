@@ -39,7 +39,7 @@ fn main() {
         let well = Reports::ended_well(&own.join("logs"));
         args = away::told(args, well, || {
             let save = away::save(&own);
-            away::first_world(&save, well).unwrap_or_else(|| first.insert(away::First::new(save)).seed())
+            away::first_world(&save, well).inspect(|s| desk::dialling::began_on(*s)).unwrap_or_else(|| first.insert(away::First::new(save)).seed())
         });
     }
     let told = Told::of(args.into_iter()).and_then(|t| Ok((root()?, Told { from: desk::start::From { first, ..t.from }, ..t })));

@@ -386,6 +386,7 @@ impl Controls {
 
 /// What is written on the player's own letters' and signs' keys, by the keys' places (`ui::controls::CAPPED`), as Windows has their keyboard now: a French one's W is a Z.
 #[cfg(windows)]
+#[allow(unsafe_code)] // (Windows' own keyboard, read by its calls alone.)
 pub fn caps() -> Vec<(&'static str, char)> {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyboardLayout, MAPVK_VK_TO_CHAR, MAPVK_VSC_TO_VK_EX, MapVirtualKeyExW};
     // (Each one's scan code, in that list's order.)

@@ -40,12 +40,16 @@ fn moon_out(order: f64) -> f64 {
 }
 /// How big each is on the readable map: as `readable_size` has it where its system has room, as the Earth's has. Round a small star the orbits lie so close that its giants
 /// were wider than what is between them, and than the star itself (the owner, 2026-12-30: "gas giants being too huge"; ticket 254). So all that go round it are smaller there,
-/// by as much each, so that their sizes still compare: two neighbours fill no more than half of what is between their orbits, a moon's orbit does not reach the next planet's,
-/// none is wider than three quarters of its star, but one that is truly smaller than they are.
+/// by as much each, so that their sizes still compare: two neighbours fill no more than seven tenths of what is between their orbits, a moon's orbit goes little past the next planet's,
+/// Then a giant is held under its star, whichever the system (a Jupiter was as wide as the Sun): what is over a third of it grows less and less, never to two thirds, but
+/// round a star truly smaller than they are.
 pub fn readable_sizes(b: &SystemBodies, up: &[Option<usize>]) -> Vec<f64> {
     let mut size: Vec<f64> = b.bodies.iter().map(readable_size).collect();
-    for sun in (0..size.len()).filter(|i| b.bodies[*i].role == Role::Star) {
-        let mut round: Vec<(f64, usize)> = (0..size.len()).filter(|i| up[*i] == Some(sun) && b.bodies[*i].role != Role::Star).filter_map(|i| Some((b.bodies[i].orbit.as_ref()?.distance.sqrt(), i))).collect();
+    let is_star = |i: usize| b.bodies[i].role == Role::Star;
+    // (Those that go round one star of several, by it; those that go round the middle of all, told of none, by the widest star there.)
+    let middle = (0..size.len()).filter(|i| is_star(*i) && up[*i].is_none()).max_by(|x, y| size[*x].total_cmp(&size[*y]));
+    for (of, sun) in middle.map(|s| (None, s)).into_iter().chain((0..size.len()).filter(|i| is_star(*i)).map(|i| (Some(i), i))) {
+        let mut round: Vec<(f64, usize)> = (0..size.len()).filter(|i| up[*i] == of && !is_star(*i)).filter_map(|i| Some((b.bodies[i].orbit.as_ref()?.distance.sqrt(), i))).collect();
         round.sort_by(|x, y| x.0.total_cmp(&y.0));
         let Some(first) = round.first() else { continue };
         let reach = |i: usize| (0..size.len()).filter(|m| up[*m] == Some(i)).map(|m| moon_out(b.bodies[m].order as f64)).fold(1.0, f64::max) * size[i];
@@ -53,22 +57,24 @@ pub fn readable_sizes(b: &SystemBodies, up: &[Option<usize>]) -> Vec<f64> {
         let mut k: f64 = 1.0;
         for two in round.windows(2) {
             let (apart, [x, y]) = (two[1].0 - two[0].0, [two[0].1, two[1].1]);
-            k = k.min(0.5 * apart / (size[x] + size[y])).min(apart / reach(x).max(reach(y)));
+            k = k.min(0.7 * apart / (size[x] + size[y])).min(1.5 * apart / reach(x).max(reach(y)));
         }
         k = k.min(0.5 * (first.0 - star) / size[first.1]);
-        for (_, i) in round.iter().filter(|(_, i)| radius_km(&b.bodies[*i]) < radius_km(&b.bodies[sun])) {
-            k = k.min(0.75 * star / size[*i]);
-        }
         size[sun] = star;
         // (And all that goes round them.)
         for i in 0..size.len() {
-            let mut on = up[i];
-            while let Some(p) = on {
-                if p == sun && b.bodies[i].role != Role::Star {
-                    size[i] *= k;
-                }
-                on = up[p].filter(|_| p != sun);
+            let mut on = i;
+            while let Some(p) = up[on].filter(|p| !is_star(*p)) {
+                on = p;
             }
+            if !is_star(i) && up[on] == of {
+                size[i] *= k;
+            }
+        }
+        for (_, i) in round.iter().filter(|(_, i)| radius_km(&b.bodies[*i]) < radius_km(&b.bodies[sun])) {
+            let third = star / 3.0;
+            let over = (size[*i] / third - 1.0).max(0.0);
+            size[*i] = size[*i].min(third * (2.0 - (-over).exp()));
         }
     }
     size
@@ -225,14 +231,20 @@ mod tests {
             let up = parents(&b);
             let (was, now): (Vec<f64>, _) = (b.bodies.iter().map(readable_size).collect(), readable_sizes(&b, &up));
             let sun = (0..now.len()).find(|i| b.bodies[*i].role == Role::Star).expect("a star");
-            let mut round: Vec<(f64, usize)> = (0..now.len()).filter(|i| up[*i] == Some(sun) && b.bodies[*i].role == Role::Planet).map(|i| (b.bodies[i].orbit.as_ref().expect("an orbit").distance.sqrt(), i)).collect();
+            let of = |i: usize| up[i].filter(|p| b.bodies[*p].role != Role::Star || *p != sun);
+            let mut round: Vec<(f64, usize)> = (0..now.len()).filter(|i| of(*i).is_none() && b.bodies[*i].role == Role::Planet).map(|i| (b.bodies[i].orbit.as_ref().expect("an orbit").distance.sqrt(), i)).collect();
             round.sort_by(|x, y| x.0.total_cmp(&y.0));
             for two in round.windows(2) {
-                assert!(now[two[0].1] + now[two[1].1] <= 0.51 * (two[1].0 - two[0].0), "seed {seed}: two fill what is between them");
+                assert!(now[two[0].1] + now[two[1].1] <= 0.71 * (two[1].0 - two[0].0), "seed {seed}: two fill what is between them");
             }
-            let k = round.first().map_or(1.0, |r| now[r.1] / was[r.1]);
+            let k = round.iter().map(|r| now[r.1] / was[r.1]).fold(0.0, f64::max).min(1.0);
+            for (x, y) in round.iter().flat_map(|x| round.iter().map(move |y| (x.1, y.1))).filter(|(x, y)| radius_km(&b.bodies[*x]) < radius_km(&b.bodies[*y])) {
+                assert!(now[x] <= now[y] * 1.0001, "seed {seed}: the bigger stays the bigger");
+            }
+            assert!(round.iter().all(|r| now[r.1] < 0.67 * now[sun] || radius_km(&b.bodies[r.1]) >= radius_km(&b.bodies[sun])), "seed {seed}: one as wide as its star");
             (all, as_were, least) = (all + 1, as_were + usize::from(k > 0.999), least.min(k));
             if [42, 3000].contains(&seed) {
+                assert!(round.len() > 3, "seed {seed}: its planets");
                 println!("seed {seed}: {k:.2} as big, its star {:.3}, its planets {:?}", now[sun], round.iter().map(|r| ((r.0 * 1e3).round() / 1e3, (now[r.1] * 1e4).round() / 1e4)).collect::<Vec<_>>());
             }
         }
@@ -241,7 +253,7 @@ mod tests {
         let earth = rules::bodies::system_bodies(&suns, &env, crate::map::EARTH);
         let up = parents(&earth);
         for (x, now) in earth.bodies.iter().zip(readable_sizes(&earth, &up)) {
-            assert!(now >= 0.99 * readable_size(x), "{}: the Sun's have room", x.id);
+            assert!(now >= 0.99 * readable_size(x) || radius_km(x) > 3.0 * EARTH_KM, "{}: the Sun's have room: {now} of {}", x.id, readable_size(x));
         }
     }
     /// True scale draws each orbit as the rules lay it (docs/planet-plan/03-orbits.md): its ellipse, its tilt, the body on it.

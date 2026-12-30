@@ -98,6 +98,10 @@ fn files(folder: &Path) -> io::Result<Vec<PathBuf>> {
 }
 /// Copied, each file looked at once it is there. A fault, or stopped: nothing of it is left in the new place, and the old one is as it was. The files copied.
 pub fn copied(from: &Path, to: &Path, only: impl Fn(&Path) -> bool, way: &Way) -> Result<Vec<PathBuf>, Fault> {
+    copied_on((from, to), only, way, false)
+}
+/// The same, over what a copy cut short left there (`cut`): else a file that is there already is somebody's, and never written over.
+fn copied_on((from, to): (&Path, &Path), only: impl Fn(&Path) -> bool, way: &Way, cut: bool) -> Result<Vec<PathBuf>, Fault> {
     let all: Vec<PathBuf> = files(from)?.into_iter().filter(|f| only(f)).collect();
     let long = |f: &PathBuf| fs::metadata(from.join(f)).map_or(0, |m| m.len());
     let needs: u64 = all.iter().map(long).sum();
@@ -108,8 +112,6 @@ pub fn copied(from: &Path, to: &Path, only: impl Fn(&Path) -> bool, way: &Way) -
     }
     let lacks: Vec<PathBuf> = to.ancestors().take_while(|d| !d.exists()).map(Path::to_path_buf).collect();
     let mut made: Vec<PathBuf> = Vec::new();
-    // (What a copy cut short left is written over.)
-    let cut = to.join(MOVING).exists();
     let mut one = |f: &PathBuf| -> Result<(), Fault> {
         if way.stop.load(Ordering::Relaxed) {
             return Err(Fault::Stopped);
@@ -162,13 +164,14 @@ pub fn saved_to(home: &Home, to: &Path, way: &Way) -> Result<String, Fault> {
     }
     let lacks: Vec<PathBuf> = to.ancestors().take_while(|d| !d.exists()).map(Path::to_path_buf).collect();
     let moving = to.join(MOVING);
+    let cut = moving.exists();
     // (Taken away once they are said to be there: cut before, they are where they were, and copied again another time.)
     let undone = || {
         patient(|| fs::remove_file(&moving)).ok();
         lacks.iter().for_each(|d| _ = fs::remove_dir(d));
     };
     fs::create_dir_all(to).and_then(|()| fs::write(&moving, "The files here are being copied.")).inspect_err(|_| undone())?;
-    let moved = if from.exists() { copied(&from, to, |_| true, way).inspect_err(|_| undone())? } else { Vec::new() };
+    let moved = if from.exists() { copied_on((&from, to), |_| true, way, cut).inspect_err(|_| undone())? } else { Vec::new() };
     if let Err(e) = home.saves(to) {
         cleared(to, &moved);
         undone();

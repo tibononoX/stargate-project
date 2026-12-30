@@ -113,7 +113,11 @@ impl First {
     }
     /// The one drawn last, its gate standing: another to make in its place; none: it is theirs from now on.
     pub fn another(&self, made: &Placed) -> Option<Which> {
-        self.settles(mild(made)).map(Which::gate)
+        let another = self.settles(mild(made)).map(Which::gate);
+        if another.is_none() {
+            crate::dialling::began_on(self.seed());
+        }
+        another
     }
     fn settles(&self, mild: bool) -> Option<u32> {
         if mild || self.now[1].fetch_add(1, Relaxed) >= LOOKED {

@@ -62,14 +62,24 @@ pub struct Dialling {
     /// How many it cued in all.
     pub cued: u64,
 }
+/// The world this player began on, once it is theirs (`away.rs`): any gate's book has it.
+static OWN: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+pub fn began_on(seed: u32) {
+    let _ = OWN.set(seed);
+}
 /// So many cues kept.
 const CUES: usize = 64;
 impl Dialling {
     /// The book of the world of `here`: it first, then the canon worlds, Earth first (today's `canonGates`), then the gates to test on, whether the book lists them or not (`booked.rs`). Every gate dials with its DHD and none
     /// has an iris, in 3D (docs/webgl-features/03-dialling.md).
     pub fn new(here: u32) -> Dialling {
-        let (canon, tried) = (CANON.iter().filter(|c| c.seed != here).map(World::from), tried::gates().filter(|t| t.1 != here).map(World::tried));
-        let worlds: Vec<World> = std::iter::once(World::of(here)).chain(canon).chain(tried).collect();
+        Dialling::with(here, OWN.get().copied())
+    }
+    /// The same, for a player whose first world is `own`: theirs is no other list's, and the game closed on another world, no gate led home any more (ticket 255).
+    fn with(here: u32, own: Option<u32>) -> Dialling {
+        let own = own.filter(|o| *o != here && canon_of(*o).is_none());
+        let (canon, tried) = (CANON.iter().filter(|c| c.seed != here).map(World::from), tried::gates().filter(|t| t.1 != here && Some(t.1) != own).map(World::tried));
+        let worlds: Vec<World> = std::iter::once(World::of(here)).chain(canon).chain(own.map(World::of)).chain(tried).collect();
         let planets = (1..)
             .zip(&worlds)
             .filter(|(id, w)| *id == HERE || w.gone.is_none())
@@ -176,6 +186,22 @@ mod tests {
         assert!(seen.contains(&GatePhase::Opening) && seen.contains(&GatePhase::Open), "{seen:?}");
         // (The other end is dialled to: its gate is another's.)
         assert_eq!(d.gate(2).and_then(|g| g.peer), Some(HERE));
+    }
+
+    /// From any other world a gate leads back to the one the player began on, listed once.
+    #[test]
+    fn one_s_own_first_world_is_in_every_book() {
+        for here in [CANON[1].seed, 12] {
+            let d = Dialling::with(here, Some(4321));
+            let own: Vec<u32> = (1..=d.count()).filter(|id| d.seed_of(*id) == Some(4321)).collect();
+            assert_eq!(own.len(), 1);
+            let w = d.world(own[0]).expect("listed");
+            assert!(w.name == "World 4321" && w.tried.is_none() && d.planet(own[0]).is_some());
+            assert_eq!(d.count(), Dialling::with(here, None).count() + 1);
+        }
+        let as_many = |here, own| Dialling::with(here, own).count();
+        assert_eq!(as_many(4321, Some(4321)), as_many(4321, None), "at home it is the first of them already");
+        assert_eq!(as_many(4321, Some(CANON[1].seed)), as_many(4321, None), "the show's are there");
     }
 
     #[test]
