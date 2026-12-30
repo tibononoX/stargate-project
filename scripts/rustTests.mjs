@@ -262,7 +262,7 @@ async function main(args) {
   const todo = [];
   let saved = 0;
   let left = 0;
-  const last = lastRun(dir, root);
+  const last = lastRun(dir, root) ?? (mended && words.length ? { all: {} } : undefined);
   if (mended && !last) throw new Error('--again: no run of this folder is kept, name what to test');
   // (A program of the last run that is there no more is left out.)
   const there = ([name, unit]) => crates[name]?.units.includes(unit);
