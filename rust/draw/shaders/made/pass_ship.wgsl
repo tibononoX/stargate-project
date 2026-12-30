@@ -22,11 +22,12 @@ fn main_() {
   if (shp.u_pass == 4) {
     // (Seen the more the further behind it one is; from in front not at all. Blue to cyan and round, as the show's film of it: SGA 1x01, 1:21:50. An eye open to the night had it
     // white to its rim, a tall slab round each strip: "a weird squary bloom", the owner, 2026-12-30: never by more than twice an eye open as by day.)
-    let far: f32 = min(length(v_local_ship.xy * v_local_ship.zw) / 0.5, 1.0);
+    // (By how far from the strip's own line one is, 0.4 m of it.)
+    let off: vec2f = abs(v_local_ship.xy * v_local_ship.zw);
+    let far: f32 = min(length(vec2f(off.x, max(off.y - 0.2, 0.0))) / 0.5, 1.0);
     let behind: f32 = dot(normalize(v_normal), normalize(shp.u_shipEye - v_world));
-    let light: f32 = pow(max(1.0 - far, 0.0), 2.0) * smoothstep(-0.05, 0.8, behind) * shp.u_glow;
-    var glow: vec3f = mix(vec3f(0.42, 0.78, 1.0), vec3f(0.8, 0.95, 1.0), pow(max(1.0 - far, 0.0), 2.5)) * light * 0.85;
-    glow = seen__ship(((reflects(glow) * 20000.0) * min(shp.u_cd, 1e-4)), 0.0);
+    let light: f32 = pow(1.0 - far, 3.0) * smoothstep(-0.05, 0.8, behind) * shp.u_glow;
+    let glow = seen__ship(mix(vec3f(0.2, 0.6, 1.0), vec3f(0.55, 0.85, 1.0), pow(1.0 - far, 2.5)) * light * 14000.0 * min(shp.u_cd, 1e-4), 0.0);
     o = vec4f(glow, 0.0);
     return;
   }
@@ -156,8 +157,9 @@ fn main_() {
     // (A nozzle's light, white in its middle, faintly orange to its edge, as in the show's stills of it: the owner, 2026-12-30; its blue is its glow's, round it. A dark glass while
     // it is out.)
     let off: vec2f = abs(v_local_ship.xy - 0.5) * 2.0;
-    let middle: f32 = (1.0 - smoothstep(0.3, 1.1, off.x)) * (1.0 - smoothstep(0.55, 1.05, off.y));
-    o = vec4f(seen__ship(reflects(col * 0.1) * (open__ship(n) + lamps_(n)) + ((reflects(mix(vec3f(1.0, 0.86, 0.7), vec3f(1.0, 0.985, 0.95), middle) * (0.85 + 0.3 * middle)) * 20000.0 * shp.u_glow) * shp.u_cd), 1.0), 1.0);
+    // (Never by more than some whites, or an eye open to the night had its edges as white as its middle.)
+    let middle: f32 = (1.0 - smoothstep(0.45, 1.05, off.x)) * (1.0 - smoothstep(0.7, 1.05, off.y));
+    o = vec4f(seen__ship(reflects(col * 0.1) * (open__ship(n) + lamps_(n)) + (mix(vec3f(0.42, 0.3, 0.17), vec3f(1.3, 1.32, 1.36), middle) * 20000.0 * shp.u_glow * min(shp.u_cd, 3e-4)), 1.0), 1.0);
     return;
   }
   if (mat == 2 && v_local_ship.x < 400.0 && abs(v_how_ship.y) < 0.5) {
