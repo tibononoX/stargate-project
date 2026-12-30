@@ -322,8 +322,10 @@ fn left_falling(f: &mut Flown, frame: &mut dyn FnMut(&mut Flown)) {
 /// outside it, the free camera having no ground there); it stays where it was till its loading screen goes, which is soon; then it flies on.
 fn left_in_orbit(f: &mut Flown, pool: &base::jobs::Pool, frame: &mut dyn FnMut(&mut Flown)) {
     use desk::resume::{Jumper, Resume};
-    let (r, up, chart) = (f.over.radius(), f.at.up, f.over.under.chart);
+    let (r, up) = (f.over.radius(), f.at.up);
     for high in [100.0e3, 0.06 * r] {
+        // (The chart there now: flown on from the height before, another was laid.)
+        let chart = f.over.under.chart;
         let [x, z] = chart.flat(up, r);
         let j = Jumper { id: f.ship.as_ref().unwrap().id, up, chart, at: [x, high, z], q: round_up(0.4), on: true, flies: true, stands: false };
         let eye = [up[0], up[1], up[2], high, 0.0, 0.0];
