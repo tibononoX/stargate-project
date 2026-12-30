@@ -1,6 +1,7 @@
 //! The caves near the eye (docs/rust-plan/27-caves.md, C3): each square of ground round it asked of the jobs for its cave, one at a time, the nearest first; its walls
 //! kept on the card, and the few nearest told to it each beat, where they lie on the chart now and what they are painted as.
 pub(crate) mod met;
+mod snowed;
 
 use std::sync::Arc;
 
@@ -8,10 +9,10 @@ use base::jobs::{At, Hand, Need, Pool, Wanted};
 use base::sums::length;
 use draw::caves::{Corner, MOST, Told, Walls};
 use draw::scene::Scene;
+use forms::rocks::families::Family;
 use world::caves::walled::{Gap, Opening, Rubble, Walled};
 use world::caves::{Cell, Site, cells_round};
 use world::moment::{Chart, Moment, Over};
-use world::sky::seasons::{SNOWS, Year, warmth};
 use world::worlds::{Ground, Here, Own, Placed};
 
 use crate::card::Card;
@@ -30,22 +31,27 @@ const LOW: f64 = 3000.0;
 const KNOWN: usize = 128;
 /// The eye opens to a cave's dark so much of the way (in its log): it stays a dark place, and a lamp is worth having.
 const OPENS: f64 = 0.9;
-/// So many degrees warmer than elsewhere the last of its snow goes.
-const LASTS: f64 = 2.5;
 /// Whoever is so near its floor or its roof, m, is in it.
 const IN: f64 = 0.3;
 /// Old lava's colour, as the eye has it, and how much of its ground's lies on its floor; how glazed its walls are.
 const LAVA: [f32; 3] = [0.33, 0.305, 0.29];
 const DUST: f32 = 0.85;
 const GLAZE: f32 = 0.5;
+/// Limestone's, inside, and the clay on its floor.
+const LIME: [f32; 3] = [0.66, 0.61, 0.52];
+const CLAY: [f32; 3] = [0.40, 0.30, 0.21];
+/// Its stones that dripped are told from its walls by so much land over them, m: more than those are ever told (`cave.wgsl`). So many in one: it drips all over.
+const DRIPPED: f32 = 100.0;
+const DEEPEST: f32 = 50.0;
+const ALL_OVER: f32 = 80.0;
 
 /// A cave known: where it is, its opening, its walls on the card, and the ball they lie in, in its own places.
 pub(crate) struct Cave {
     pub site: Arc<Site>,
     /// The land at its mouth, for the season's snow.
     here: Here,
-    pub opening: Opening,
-    gap: Gap,
+    pub openings: [Opening; 2],
+    gaps: [Gap; 2],
     /// How much of its ground lies under ice the year round; how light it is so far along it (`Walled::day`).
     ice: f32,
     day: Vec<(f64, f32)>,
@@ -87,24 +93,23 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     }
     let Some((_, ground, own)) = &mut room.ground else { return };
     let Some(site) = p.cave(cell, ground, own) else { return };
-    let Some(Walled { mesh, sky, over, opening, gap, lid, blocks, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
-    let mut corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: *over }).collect();
+    let Some(Walled { mesh, sky, over, openings, gaps, lid, blocks, drips, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
+    let mut corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: over.min(DEEPEST) }).collect();
     // (Its blocks with them: none of a block is left out for standing out of the land.)
-    let (first, mut faces) = (corners.len() as u32, mesh.faces);
-    corners.extend(blocks.0.iter().map(|(c, sky)| Corner { at: c.at, out: c.out, sky: *sky, over: 1.0 }));
-    faces.extend(blocks.1.iter().map(|f| f.map(|k| k + first)));
+    let mut faces = mesh.faces;
+    for ((more, theirs), over) in [(&blocks, 1.0), (&drips, DRIPPED)] {
+        let first = corners.len() as u32;
+        corners.extend(more.iter().map(|(c, sky)| Corner { at: c.at, out: c.out, sky: *sky, over }));
+        faces.extend(theirs.iter().map(|f| f.map(|k| k + first)));
+    }
     let low: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MAX, f64::min));
     let high: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MIN, f64::max));
     let middle = core::array::from_fn(|k| (low[k] + high[k]) / 2.0);
     let round = length(core::array::from_fn::<f64, 3, _>(|k| high[k] - middle[k]));
     let ice = ground.covers(&p, site.chart.turn[1], 0.0).shares[0];
-    room.made = Some(Cave { ice, day, walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, opening, gap, middle, round });
+    room.made = Some(Cave { ice, day, walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, openings, gaps, middle, round });
 }
 
-/// How much snow lies on what of a cave's floor is open to the sky, 0 to 1: longer than on level ground, as it does in all that lies low (`ground.wgsl` `snowNow_`).
-fn snow_in(h: &Here, year: Year) -> f32 {
-    if year.snows { ((SNOWS + LASTS - warmth(h, year)) / LASTS).clamp(0.0, 1.0) as f32 } else { 0.0 }
-}
 impl Cave {
     /// Its ways on a chart (its x and its z, level both), and where its mouth lies on it.
     fn laid(&self, chart: &Chart, radius: f64) -> ([V; 2], V) {
@@ -119,32 +124,34 @@ impl Cave {
         ([on(right), on(back)], [x, self.site.high, z])
     }
     /// What of the grass is left out over it (`tufts.wgsl` `Gap`).
-    fn gapped(&self, chart: &Chart, radius: f64) -> draw::caves::Gap {
+    fn gapped(&self, chart: &Chart, radius: f64) -> [draw::caves::Gap; 2] {
         let ([right, back], at) = self.laid(chart, radius);
-        let g = &self.gap;
-        draw::caves::Gap { at: [at[0] as f32, at[2] as f32, g.from, g.step], way: [right[0], right[2], back[0], back[2]].map(|v| v as f32), sides: g.sides }
+        self.gaps.map(|g| draw::caves::Gap { at: [at[0] as f32, at[2] as f32, g.from, g.step], way: [right[0], right[2], back[0], back[2]].map(|v| v as f32), sides: g.sides })
     }
     /// How much of the sky's light, and of the sun's (`to`: its way), comes to a place of the chart, if that is in it.
     fn lit(&self, (chart, radius): (&Chart, f64), p: V, to: V) -> Option<[f64; 2]> {
         let ([right, back], at) = self.laid(chart, radius);
         let own = |v: V| [v[0] * right[0] + v[2] * right[2], v[1], v[0] * back[0] + v[2] * back[2]];
         let q = own([p[0] - at[0], p[1] - at[1], p[2] - at[2]]);
-        let tube = &self.site.tube;
-        if length([q[0], q[2]]) > tube.line.long() + 2.0 * tube.half {
+        let cave = &self.site.cave;
+        if length([q[0], q[2]]) > cave.line().long() + 2.0 * cave.half() {
             return None;
         }
-        let h = tube.at([q[0], q[2]])?;
+        let h = cave.at([q[0], q[2]])?;
         if q[1] < h.floor - IN || q[1] > h.roof + IN {
             return None;
         }
-        let s = tube.line.beside([q[0], q[2]])[0];
+        let s = cave.line().beside([q[0], q[2]])[0];
         let n = self.day.partition_point(|d| d.0 < s).min(self.day.len().checked_sub(1)?);
         let [a, b] = [self.day[n.saturating_sub(1)], self.day[n]];
         let share = if b.0 > a.0 { ((s - a.0) / (b.0 - a.0)).clamp(0.0, 1.0) } else { 0.0 };
         let day = f64::from(a.1) + f64::from(b.1 - a.1) * share;
         // (Before its mouth one stands in the open.)
         let open = (-s).clamp(0.0, 1.0);
-        Some([day + (1.0 - day) * open, self.opening.lets(q, own(to))])
+        // (In the throat of a hole in its roof, the more so the higher.)
+        let hole = cave.hole().filter(|h| length([q[0] - h.at[0], q[2] - h.at[1]]) < 1.2 * h.wide);
+        let open = hole.map_or(open, |h| open.max(((q[1] - h.roof) / (h.top - 1.5 - h.roof).max(0.5)).clamp(0.0, 1.0)));
+        Some([day + (1.0 - day) * open, self.openings.iter().map(|o| o.lets(q, own(to))).fold(0.0, f64::max)])
     }
 }
 
@@ -235,10 +242,17 @@ impl Caved {
         let (on, to) = ((&over.under.chart, over.radius()), moment.frame.u_sunTo);
         self.near().into_iter().flatten().find_map(|c| c.lit(on, p, [to.x, to.y, to.z].map(f64::from)))
     }
-    /// From in one, under the land, the walls that hang from its pieces' edges would stand before all else: none then.
+    /// From in one, under the land, the walls that hang from its pieces' edges would stand before all else: none then. Nor is there more of the suns' glare,
+    /// or of their rays, than comes in there: to an eye used to the dark, it was a white haze through the rock.
     pub(crate) fn from_under(&self, eye: V, over: &mut Over, moment: &mut Moment) {
-        if self.lit(eye, over, moment).is_some() {
+        if let Some([_, sun]) = self.lit(eye, over, moment) {
             (over.land.hung, moment.frame.u_range[0].y) = (0.0, 0.0);
+            let sun = sun.clamp(0.0, 1.0) as f32;
+            moment.frame.u_glare.w *= sun;
+            moment.shafts = moment.shafts.map(|c| c * sun);
+            for s in &mut moment.frame.u_sunsGlare {
+                (s.x, s.y, s.z) = (s.x * sun, s.y * sun, s.z * sun);
+            }
         }
     }
     /// Those drawn now, each at the card's number.
@@ -271,8 +285,9 @@ impl Flown {
         if scene.caves_has() {
             scene.caves_gapped(&card.queue, &near.map(|c| c.map_or(Default::default(), |c| c.gapped(chart, radius))));
         }
-        let layers = self.forest.things().stones().lava_worn();
-        let year = Year::at(self.over.light.hour.season, Year::of(place, 0.0).snows);
+        let stones = self.forest.things().stones();
+        let worn = [[Family::Volcanic, Family::Pyroclastic], [Family::Carbonate; 2]].map(|of| stones.pictured(of));
+        let year = snowed::year_now(place, &self.over);
         let told = near.map(|c| {
             let c = c?;
             let ([right, back], at) = c.laid(chart, radius);
@@ -280,17 +295,18 @@ impl Flown {
             let middle = [at[0] + right[0] * x + back[0] * z, at[1] + y, at[2] + right[2] * x + back[2] * z];
             let four = |v: V, w: f32| [v[0] as f32, v[1] as f32, v[2] as f32, w];
             let seen = self.sight.shows(middle, c.round);
+            let lime = matches!(c.site.cave, forms::caves::sheets::Cave::Limestone(_));
+            let (layers, wet) = (worn[usize::from(lime)], (c.site.cave.drips().len() as f32 / ALL_OVER).min(1.0));
+            let (rock, dust) = if lime { (LIME, CLAY) } else { (LAVA, [1.21 * LAVA[0], 1.14 * LAVA[1], 1.06 * LAVA[2]]) };
             seen.then(|| Told {
-                right: four(right, 0.0),
-                up: [0.0, 1.0, 0.0, 0.0],
-                back: four(back, 0.0),
-                at: four(at, snow_in(&c.here, year).max(c.ice)),
-                rock: [LAVA[0], LAVA[1], LAVA[2], layers[0].or(layers[1]).unwrap_or(-1.0)],
-                dust: [1.21 * LAVA[0], 1.14 * LAVA[1], 1.06 * LAVA[2], DUST],
+                right: four(right, if lime { 1.0 } else { 0.0 }),
+                up: [0.0, 1.0, 0.0, wet],
+                back: four(back, c.site.cell.j as f32 * 0.618_034 % 1.0),
+                at: four(at, snowed::snow_in(&c.here, year).max(c.ice)),
+                rock: [rock[0], rock[1], rock[2], layers[0].or(layers[1]).unwrap_or(-1.0)],
+                dust: [dust[0], dust[1], dust[2], DUST],
                 how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, eye],
-                mouth: four(c.opening.at, 0.0),
-                wide: four(c.opening.axes[0], 0.0),
-                tall: four(c.opening.axes[1], 0.0),
+                open: c.openings.map(|o| [four(o.at, 0.0), four(o.axes[0], 0.0), four(o.axes[1], 0.0)]),
             })
         });
         scene.caves_told(&card.queue, &told);

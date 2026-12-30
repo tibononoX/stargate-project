@@ -106,7 +106,7 @@ fn main_() {
 
 // Whether a place, or one so near it, is over a cave's mouth, where the land is open.
 fn overMouth_(p: vec2f, near: f32) -> bool {
-  for (var k: i32 = 0; k < 4; k++) {
+  for (var k: i32 = 0; k < 8; k++) {
     let g = &trodden.gaps[k];
     if ((*g).at.w <= 0.0) { continue; }
     let rel: vec2f = p - (*g).at.xy;

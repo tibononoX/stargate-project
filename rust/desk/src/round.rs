@@ -104,11 +104,17 @@ impl Around for InCave<'_> {
         let turned = |v: Vec3| [f64::from(v.x), f64::from(v.y), -f64::from(v.z)];
         let begins = turned(from);
         let (t, n) = self.hollows.met(core::array::from_fn(|k| self.ear[k] + begins[k]), turned(dir), f64::from(far), self.land)?;
-        Some(Met { far: t as f32, normal: Vec3::new(n[0] as f32, n[1] as f32, -n[2] as f32), stuff: Stuff::Lava })
+        Some(Met { far: t as f32, normal: Vec3::new(n[0] as f32, n[1] as f32, -n[2] as f32), stuff: if self.hollows.lime() { Stuff::Limestone } else { Stuff::Lava } })
     }
 }
-/// How much of the wind and of what is outside a cave keeps out where no daylight comes in.
+/// How much of the wind and of what is outside a cave keeps out where no daylight comes in; at the most, in the walls of a cabin.
 const KEPT_OUT: f64 = 0.85;
+const AT_MOST: f64 = 2.5;
+/// How shut in one is where so much of the daylight comes: far in, what is outside comes by its mouth alone, as the light does (ten times less of it is 10 dB).
+fn shut_by(day: f64) -> f64 {
+    let day = day.clamp(1e-6, 1.0);
+    (KEPT_OUT * (1.0 - day)).max(-0.5 * day.log10()).min(AT_MOST)
+}
 /// The land round the ear: as its lay was asked; what a ray meets of its ground, by its map's coarse heights.
 pub struct Round<'a> {
     pub under: &'a Under,
@@ -235,13 +241,13 @@ impl There<'_> {
         let thins = crate::airs::thins(f, ear[1] - land.sea.unwrap_or(0.0));
         let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure * if drowned { 1.0 } else { thins }, celsius, drowned);
         let wind = under.wind();
-        let caved = f.walking.hollows.within().then(|| f.cave_lit(ear)).flatten().map(|[day, _]| KEPT_OUT * (1.0 - day.clamp(0.0, 1.0)));
+        let caved = f.walking.hollows.within().then(|| f.cave_lit(ear)).flatten().map(|[day, _]| shut_by(day));
         let (deep, spot) = (caved.unwrap_or(0.0), land.spot((ear[1] - ground).max(0.0) as f32));
         There {
             deep,
             fronts: Fronts { at: wind.fronts([ex, ez], f.when.played / 1000.0, under.grass_by), from: from_of(&wind) },
             listener: Listener { at: ear, ahead: [look[0], look[1], -look[2]], top: f.at.overhead(), up: [0.0, 1.0, 0.0], air },
-            spot: Spot { breeze: spot.breeze * (1.0 - deep) as f32, ..spot },
+            spot: Spot { breeze: spot.breeze * (1.0 - deep).max(0.0) as f32, ..spot },
             world: World { biome: env.biome, variant: env.variant, lives: facts.body.life, habitability: facts.body.habitability as f32, seed: facts.seed },
             ground,
             drowned,
