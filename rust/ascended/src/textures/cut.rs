@@ -21,7 +21,8 @@ const PLACES: &[Place] = &[
     // Where its ground is: the piece's, not what was laid of a world's land.
     at(NEAR, "  fromG();\n", "  fromTold(gl_FragCoord.xy);\n"),
     // (A dry world's craters, read from what was laid too: none.)
-    Place { module: NEAR, words: "  // (A world without water's high ground and plains told by its ground", until: Some("  // (Kept: where a ring holds the place"), put: "" },
+    Place { module: NEAR, words: "  if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {\n", until: Some("  // (Kept: where a ring holds the place"), put: "" },
+    Place { module: NEAR, words: "    // (A world without water's high ground and plains told by its ground", until: Some("  coversHere(q_, v_at.y"), put: "" },
     at(
         NEAR,
         "  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));\n  }\n",
