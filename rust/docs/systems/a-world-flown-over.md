@@ -105,7 +105,7 @@ Nothing: it is the plainest use there is, and goes when `sim` and `game` come.
 
 ## Why so
 
-It waits for its world before it opens, a loading screen drawn meanwhile (`Flown::new_told`); how long all of it took is kept with the turn it is in (`Load::over`). A trip shows nothing to wait for: its world is made ahead, unseen ([the trip through](the-trip-through.md)).
+It waits for its world before it opens, a loading screen drawn meanwhile (`Flown::new_told`); how long all of it took is kept with the turn it is in (`Load::over`). A ship in the air or in space stays where it was left till then (`Piloting::beat_hidden`), one in its seat (`Resume::stood`). A trip shows nothing to wait for: its world is made ahead, unseen ([the trip through](the-trip-through.md)).
 
 ## Cost
 
