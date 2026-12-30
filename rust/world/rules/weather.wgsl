@@ -171,8 +171,8 @@ fn easterly_(x: f32, y: f32, c: vec4f) {
 // and 900 km wide some 13, over what its belt blows already); a cyclone by the root of how deep it is, the most at its eye's wall, still in its eye, next to none at its edge.
 fn gale_(u: f32, km: f32, c: vec4f, e: vec4f) -> f32 {
   if (c.w > 1.5) {
-    let y: f32 = max(u, 0.001) * 10.3;
-    return select(5.6 * sqrt(max(e.w, 0.0)) * 1.97 * y / (1.0 + exp_(1.7 * log_(y))) * (1.0 - ease_(0.35, 1.1, u)), 0.0, c.w > 2.5);
+    let y: f32 = max(u, 0.001) * 15.4;
+    return select(5.6 * sqrt(max(e.w, 0.0)) * 1.97 * y / (1.0 + exp_(1.7 * log_(y))) * (1.0 - ease_(0.25, 0.85, u)), 0.0, c.w > 2.5);
   }
   let by: f32 = 540.0 * e.w * select(1.0, -c.x, c.w > 0.5) / (km * max(systems_.season.z, 0.1)) * u * exp_(-u * u / 1.6);
   return by / sqrt(1.0 + by * by / 2000.0);

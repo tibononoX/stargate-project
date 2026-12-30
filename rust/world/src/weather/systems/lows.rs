@@ -10,11 +10,11 @@ use super::tracks::{GOES, Ring, Tracks, way};
 use crate::map::ways::{RAD, V3, dot};
 
 /// How likely a slot's family is born, and each of its next two waves after the one before.
-const ODDS: [f64; 3] = [0.95, 0.75, 0.52];
+const ODDS: [f64; 3] = [0.97, 0.82, 0.6];
 /// The shortest and the longest life on an Earth, h.
 const LIVES: [f64; 2] = [62.0, 140.0];
 /// No two nearer than this, of the larger one's radius, over the life they share.
-const NEAR: f64 = 0.75;
+const NEAR: f64 = 0.66;
 /// Waves a family.
 const WAVES: usize = 3;
 /// From here on in its life it pales.

@@ -4,6 +4,7 @@ use std::f64::consts::PI;
 use base::stream::{Stream, cell};
 use base::sums::{cos, exp, mix, sin, smooth, sqrt};
 
+use super::apart;
 use super::tracks::{Tracks, latitude_of, longitude_of, way};
 use crate::map::climate::MOMENTS;
 use crate::map::ways::{RAD, V3, face_way};
@@ -78,11 +79,16 @@ pub struct Cyclone {
     pub age: f64,
     pub id: (i32, i32),
 }
+/// Two that come near one another are one, the elder: how far the other shows still by how far apart they are, of both their radii.
+const SWALLOWS: [f64; 2] = [0.35, 0.7];
+/// So many are looked at for that, at most.
+const NEAR: usize = 32;
 /// Every cyclone alive at a moment. Each path followed from its birth over the land and the sea it meets: `FOLLOWED` steps at most.
 pub fn cyclones(of: &Tracks, table: &Table, sea: &WarmSea, t: f64, mut each: impl FnMut(Cyclone)) {
     let Some(all) = sea.sum.last() else { return };
     let now = (t / STEP).floor() as i32;
     let back = (LIVES[2] / STEP).ceil() as i32 + 1;
+    let (mut elders, mut many) = ([([0.0; 3], 0.0, 0.0); NEAR], 0);
     for g in now - back..=now {
         for lane in 0..LANES {
             let mut own = Stream::new(cell(lane, g, 2, of.seed.cast_signed()), 3);
@@ -104,7 +110,15 @@ pub fn cyclones(of: &Tracks, table: &Table, sea: &WarmSea, t: f64, mut each: imp
             let path = followed(of, table, sea, from, (born, age, life));
             if path.alive > 0.02 {
                 let half = if path.at[1] < 0.0 { -1.0 } else { 1.0 };
-                let shown = path.alive * smooth(0.0, 30.0, age) * smooth(0.0, 36.0, life - age);
+                let mut shown = path.alive * smooth(0.0, 30.0, age) * smooth(0.0, 36.0, life - age);
+                let own = (path.at, radius, shown);
+                for &(at, wide, there) in &elders[..many] {
+                    shown *= 1.0 - there * (1.0 - smooth(SWALLOWS[0], SWALLOWS[1], apart(at, own.0, of.radius) / (wide + radius)));
+                }
+                if many < NEAR {
+                    elders[many] = own;
+                    many += 1;
+                }
                 each(Cyclone { at: path.at, down: path.goes, hand: half * of.turns, radius, deep: mix(DEEP[0], DEEP[1], deep * deep), shown, age: age / life, id: (g, lane) });
             }
         }
