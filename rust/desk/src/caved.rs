@@ -303,7 +303,7 @@ impl Flown {
     pub(crate) fn cave_seen(&self) -> Option<world::moment::Room> {
         let eye = self.eye_there();
         let [here, _] = self.cave_lit(eye)?;
-        let seen = seen_from(eye, crate::dhd_hand::view_axes(&self.at), here, |p| self.cave_lit(p).map(|l| l[0]));
+        let seen = seen_from(eye, self.eye_axes(), here, |p| self.cave_lit(p).map(|l| l[0]));
         let day = here * here + (1.0 - here) * seen;
         Some(world::moment::Room { share: 1.0 - day, opens: OPENS * (1.0 - day), lux: 0.0, day, lighting: false })
     }

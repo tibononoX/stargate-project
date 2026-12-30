@@ -33,7 +33,7 @@ impl crate::flown::Flown {
             return [0.0, 0.0, 0.0, 2.0];
         }
         let to = [sun.at[0], sun.at[1], -sun.at[2]];
-        let [x, y, z] = crate::dhd_hand::view_axes(&self.at).map(|a| (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) as f32);
+        let [x, y, z] = self.eye_axes().map(|a| (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) as f32);
         // (Its third way is back.)
         [x, y, -z, sun.radius.cos() as f32]
     }
@@ -58,7 +58,7 @@ impl crate::flown::Flown {
     /// their light as much as it sees of it, its view so high for its width (`tall`). None: no ship here.
     pub(crate) fn cabin_seen(&self, tall: f64) -> Option<(InCabin, bool)> {
         let wide = f64::from(self.wide());
-        let eye = Gaze { at: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), half: [wide, wide * tall] };
+        let eye = Gaze { at: self.eye_there(), axes: self.eye_axes(), half: [wide, wide * tall] };
         self.vessels().filter_map(|v| self.cabin_of(v, &eye)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
     }
     pub(crate) fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>), eye: &Gaze) -> Option<(InCabin, bool)> {
@@ -72,6 +72,10 @@ impl crate::flown::Flown {
     pub(crate) fn eye_there(&self) -> [f64; 3] {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         [x, self.at.y, z]
+    }
+    /// Its axes there: right, up, back.
+    pub(crate) fn eye_axes(&self) -> [[f64; 3]; 3] {
+        crate::dhd_hand::view_axes(&self.at)
     }
     /// Where the jumper is, as the eye this frame is drawn from is told (`Moment::stood`): what the smoothing over frames looks for its hull and its
     /// cabin by (ticket 135: they shivered as it flew, looked for where the land had been). From the eye as it is drawn, on its chart.
@@ -142,7 +146,7 @@ impl crate::flown::Flown {
     /// The eye as a ship is seen from it.
     pub(crate) fn eye_seen(&self, scene: &Scene, focal: f64) -> Seen {
         let size = scene.size();
-        Seen { eye: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), px: focal, size: (f64::from(size[0]), f64::from(size[1])) }
+        Seen { eye: self.eye_there(), axes: self.eye_axes(), px: focal, size: (f64::from(size[0]), f64::from(size[1])) }
     }
     /// One of them this frame, on this world's chart.
     fn ship_beat(&self, (p, boarding): (&Piloting, Option<&Boarding>), shipped: &mut Shipped, (card, pool): (&Card, &base::jobs::Pool), scene: &mut Scene, focal: f64) -> Result<(), String> {

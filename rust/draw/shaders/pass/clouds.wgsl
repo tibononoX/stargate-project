@@ -99,6 +99,31 @@ fn skyThrough_(evening: f32, thick: f32, any: f32, ambient: vec3f) -> vec3f {
 // with rims. So as by a higher one's.)
 fn backOf_(thick: f32, mu: f32, evening: f32, lit: f32) -> f32 { return sentBack_(thick, clamp(mix(mu, 0.7, evening), 0.05, 1.0)) * lit; }
 
+// The light of all but the first sun, whose height's sine is `mu` there, as clouds so thick show it to the way `to`; what they give their sky, added to it. Each sun and moon by itself,
+// at its own height: told as the land is, by the strongest alone, they lost a moon's light where the last of the sun's fell under it, along a straight line across the dusk, and had
+// none of it at all past there (ticket 227).
+fn othersOn_(d: vec3f, to: vec3f, mu: f32, up: f32, wide: f32, c: Cloud_, under: bool, sky: ptr<function, vec3f>) -> vec3f {
+  let any: f32 = anyOf_(c);
+  let thick: f32 = thickHere_(c);
+  var others: vec3f = vec3f(0.0);
+  for (var m: i32 = 0; m < 6; m++) {
+    if (fr.u_bodyLight[m].w <= 0.0) { break; }
+    // (By day only the bright: a second sun, a lit giant.)
+    if (fr.u_bodyLight[m].w < 1.5 && mu >= 0.1) { continue; }
+    let its: f32 = dot(d, fr.u_bodyAt[m]);
+    if (its <= -0.1 && fr.u_bodyLight[m].w < 1.5) { continue; }
+    let light: vec3f = bodyOn_(m, its, up, sky);
+    let low: f32 = evening_(its, wide);
+    let near: f32 = dot(to, fr.u_bodyAt[m]);
+    if (under) {
+      others += throughOf_(near, its, low, thick, any, light);
+    } else {
+      others += backOf_(thick, its, low, max(its, 0.0)) * warm_(light, low, near);
+    }
+  }
+  return others;
+}
+
 @fragment
 fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location(0) vec4f {
   let deep: f32 = textureLoad(u_onceDepth, vec2i(px.xy), 0);
@@ -147,8 +172,6 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   let any: f32 = anyOf_(c);
   let thick: f32 = thickHere_(c);
   let mu: f32 = dot(on, sun);
-  // (Each sun and moon by itself, at its own height: told as the land is, by the strongest alone, they lost a moon's light where the last of the sun's fell under it, along a
-  // straight line across the dusk, and had none of it at all past there: ticket 227.)
   let up_: f32 = max(0.0, high) / world_.R_;
   let star: vec3f = fr.u_star * (fr.u_eye / 3.1415927);
   let evening: f32 = evening_(mu, wide);
@@ -156,22 +179,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   var ambient: vec3f = star * fr.u_skyShows * skyLightAt(up_, mu) + fr.u_night * (fr.u_eye / 3.1415927) + northernOn_(d) * (fr.u_eye / 3.1415927);
   var direct: vec3f = star * fr.u_sunShows * sunOnLand(up_, mu);
   mistVeil(high + fr.u_land.x, &direct, &ambient, mu);
-  var others: vec3f = vec3f(0.0);
-  for (var m: i32 = 0; m < 6; m++) {
-    if (fr.u_bodyLight[m].w <= 0.0) { break; }
-    // (By day only the bright: a second sun, a lit giant.)
-    if (fr.u_bodyLight[m].w < 1.5 && mu >= 0.1) { continue; }
-    let its: f32 = dot(d, fr.u_bodyAt[m]);
-    if (its <= -0.1 && fr.u_bodyLight[m].w < 1.5) { continue; }
-    let light: vec3f = bodyOn_(m, its, up_, &ambient);
-    let low: f32 = evening_(its, wide);
-    let near: f32 = dot(to, fr.u_bodyAt[m]);
-    if (under) {
-      others += throughOf_(near, its, low, thick, any, light);
-    } else {
-      others += backOf_(thick, its, low, max(its, 0.0)) * warm_(light, low, near);
-    }
-  }
+  let others: vec3f = othersOn_(d, to, mu, up_, wide, c, under, &ambient);
 
   var much: f32 = clouded_.much;
   if (may > 0.0 && above > 0.0) { much *= 1.0 - smoothstep(0.0, may, above); }
