@@ -51,6 +51,10 @@ impl Eye {
             _ => None,
         }
     }
+    /// Its latitude and longitude, if it is a place said so.
+    pub fn on(&self) -> Option<[f64; 2]> {
+        if let Some(Where::On(_, on)) = &self.place { Some(*on) } else { None }
+    }
 }
 /// A look: into which file, the view alone or the whole window; each of its eyes, by a name of its own if they are several; so many pictures, so many s apart.
 #[derive(Clone, Debug, PartialEq)]

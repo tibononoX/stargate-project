@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { apartNamed, errors, asked, behind, cleared, done, driven, held, sent, timing, whole, whole_of } from './drive.mjs';
+import { apartNamed, errors, asked, begun, behind, cleared, done, driven, held, sent, timing, whole, whole_of } from './drive.mjs';
 
 /** A folder, with a program that takes its orders and answers `says` to each file of them. */
 function copy(t, says) {
@@ -42,6 +42,15 @@ test('the program built in the place of one named, and the one of before', () =>
   for (const wrong of [['--build', '--open=a.exe'], ['--build=web'], ['--before=a.exe', '--build'], ['--keep=before', '--open=a.exe'], ['--build', '--keep=../up']]) assert.throws(() => asked(['out', ...wrong]), wrong.join(' '));
   assert.equal(apartNamed('look a.png north\nshot F:/pics/b.png view'), 'F:/pics/b.png');
   assert.equal(apartNamed('look a.png "the gate" from 5 m\nshot b.png'), undefined);
+});
+test('a copy opened for a list begins at its first place, unless its caller chose', () => {
+  const list = ['wait settled', 'world 43', 'shot a.png'];
+  const said = 'understood: 3 orders\nbegins --world=43\nbegins --from=0,12,60,0,5\nbegins done\n';
+  assert.deepEqual(begun(said, ['--world=3000', '--who=me'], list), { options: ['--who=me', '--world=43', '--from=0,12,60,0,5'], list: ['wait settled', 'wait settled', 'shot a.png'] });
+  const spot = begun('understood: 1 orders\nbegins --spot=20 5N 6E t0\n', ['--world=3000'], ['spot "20 5N 6E t0"']);
+  assert.deepEqual(spot, { options: ['--spot=20 5N 6E t0'], list: ['spot "20 5N 6E t0"'] });
+  for (const mine of ['--at=5,6', '--spot=20 5N 6E t0', '--resume']) assert.deepEqual(begun(said, [mine], list), { options: [mine], list });
+  assert.deepEqual(begun('understood: 3 orders\n', ['--world=3000'], list), { options: ['--world=3000'], list });
 });
 test('of a build that failed its errors alone', () => {
   const said = 'warning: unused\n --> a.rs:1\n\nerror[E0425]: no `x`\n --> b.rs:2\n  |\n\n   Compiling desk\nerror: could not compile `desk`\n';
