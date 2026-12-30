@@ -99,6 +99,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 - What is expected told right or wrong, the list going on: `what_is_expected_is_told_right_or_wrong_and_the_list_goes_on`; a moment kept put back as it was, in the air and with the gate open: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each` (desk/tests/driven.rs).
 - Flown by one order: up, down to a height, set down, off to a place near by, nothing struck: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each`.
 - A copy opened for a list begins at its first place, by the program's own options: `a_copy_opened_for_a_list_begins_at_its_first_place`, `its_options_are_the_program_s_own`.
+- A ship put by a body of the sky goes as that body goes: `how_fast_a_body_goes_is_told_from_its_sky`.
 - One program alone driven from a folder: `a_folder_drives_one_program_alone`.
 - A control named by its row, two alike told apart: `a_dropdown_and_a_bar_are_named_by_their_row`, `two_alike_are_told_apart_by_their_rows_or_their_number`; one out of sight told so, brought into view: `one_scrolled_out_of_sight_cannot_be_reached_till_it_is_brought_into_view`; figures read in metres: `a_figure_is_read_out_of_its_words_lengths_in_metres`.
 

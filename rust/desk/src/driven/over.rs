@@ -32,8 +32,8 @@ pub struct Over {
     seen: ([u32; 2], [f32; 2]),
     /// The worlds' clock is held, by a sun (`near`).
     holds: bool,
-    /// Where the body to be put by was, as that was asked.
-    went: super::skies::Was,
+    /// The body to be put by, watched as it goes.
+    went: super::skies::Watched,
     /// The moments kept.
     kept: super::kept::Moments,
 }

@@ -24,30 +24,47 @@ fn so_called<'a>(f: &'a Flown, name: &str) -> Option<(String, &'a Body)> {
     let called = |whole: bool| named(f).find(|(n, _)| if whole { n.to_lowercase() == want } else { n.to_lowercase().ends_with(&format!(" {want}")) });
     called(true).or_else(|| called(false)).or_else(|| named(f).find(|(_, b)| want == "the sun" && b.key == Which::Sun))
 }
-/// Where a body was, m, and the worlds' clock then, ms.
-pub type Was = Option<([f64; 3], f64)>;
-/// It is watched so long before a ship is put by it, to go as it goes: s of play, and frames at the most (the clock may stand).
-const WATCHED: (f64, u32) = (0.5, 120);
-/// `near`, a frame of it: a ship waits till it is known how fast that body goes in this world's frame, so as to be at rest by it.
-pub fn nears(f: &mut Flown, (name, radii): (&str, f64), was: &mut Was, frames: u32) -> Poll<Result<String, String>> {
-    if frames == 0 {
-        *was = None;
-    }
-    let mut goes = [0.0; 3];
-    if f.seated && f.loading().is_none() && !f.trip.covers() {
-        let time = f.over.light.hour.time;
-        if let Some(at) = so_called(f, name).map(|(_, b)| b.at) {
-            let (from, then) = *was.get_or_insert((at, time));
-            let s = (time - then) / 1000.0 / sim::clock::REAL;
-            if s < WATCHED.0 && frames < WATCHED.1 {
-                return Poll::Pending;
-            }
-            if s > 0.0 {
-                goes = [0, 1, 2].map(|k| (at[k] - from[k]) / s);
-            }
+/// A body watched as it goes: where it was each time its sky was worked out anew, m, and how long had been played then, ms (not the worlds' clock, that goes at a
+/// pace of its own): the first time, the last.
+#[derive(Default)]
+pub struct Watched {
+    seen: Option<[f64; 3]>,
+    first: Option<([f64; 3], f64)>,
+    last: Option<([f64; 3], f64)>,
+}
+impl Watched {
+    /// It is there now.
+    fn at(&mut self, at: [f64; 3], played: f64) {
+        if self.seen.replace(at).is_some_and(|was| was != at) {
+            self.first.get_or_insert((at, played));
+            self.last = Some((at, played));
         }
     }
-    Poll::Ready(near(f, name, radii, goes))
+    /// How long it was watched, s, and how fast it goes, m/s.
+    fn goes(&self) -> (f64, [f64; 3]) {
+        let (Some((from, then)), Some((to, now))) = (self.first, self.last) else { return (0.0, [0.0; 3]) };
+        let s = (now - then) / 1000.0;
+        (s, if s > 0.0 { [0, 1, 2].map(|k| (to[k] - from[k]) / s) } else { [0.0; 3] })
+    }
+}
+/// It is watched so long before a ship is put by it: s, and frames at the most (the clock may stand).
+const WATCHED: (f64, u32) = (0.5, 120);
+/// `near`, a frame of it: a ship waits till it is known how fast that body goes in this world's frame, so as to stay by it.
+pub fn nears(f: &mut Flown, (name, radii): (&str, f64), watched: &mut Watched, frames: u32) -> Poll<Result<String, String>> {
+    if frames == 0 {
+        *watched = Watched::default();
+    }
+    if f.seated
+        && f.loading().is_none()
+        && !f.trip.covers()
+        && let Some(at) = so_called(f, name).map(|(_, b)| b.at)
+    {
+        watched.at(at, f.when.played);
+        if watched.goes().0 < WATCHED.0 && frames < WATCHED.1 {
+            return Poll::Pending;
+        }
+    }
+    Poll::Ready(near(f, name, radii, watched.goes().1))
 }
 /// The eye, flying freely, or the ship one sits in, going as that body does (`goes`, m/s, this world's frame), put so many of a body's radii from its middle, on its lit side, looking at it.
 fn near(f: &mut Flown, name: &str, radii: f64, goes: [f64; 3]) -> Result<String, String> {
@@ -112,4 +129,24 @@ pub fn told(f: &Flown) -> String {
     all.sort_by(|a, b| a.0.total_cmp(&b.0));
     all.truncate(6);
     format!("\nout in space, untied, over: {}", all.into_iter().map(|a| a.1).collect::<Vec<_>>().join(", "))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// By how long was played between two workings of its sky, whatever frames came between.
+    #[test]
+    fn how_fast_a_body_goes_is_told_from_its_sky() {
+        let mut w = Watched::default();
+        for k in 0..60 {
+            // (Its sky worked out anew each fifth frame.)
+            w.at([1000.0 * f64::from(k / 5), 0.0, 7.0], 1e12 + 20.0 * f64::from(k));
+        }
+        let (s, v) = w.goes();
+        assert!((s - 1.0).abs() < 1e-9 && (v[0] - 10_000.0).abs() < 1e-6 && v[1..] == [0.0; 2], "{s} {v:?}");
+        let mut still = Watched::default();
+        (0..60).for_each(|k| still.at([5.0; 3], f64::from(k)));
+        assert_eq!(still.goes(), (0.0, [0.0; 3]), "the clock held");
+    }
 }
