@@ -109,6 +109,7 @@ pub mod maps_ahead;
 pub mod onland;
 pub mod open;
 pub mod opening;
+mod kinds;
 mod opens;
 pub mod packed;
 pub mod pads;

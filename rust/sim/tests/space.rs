@@ -13,7 +13,7 @@ fn a_small_moon_s_frame_takes_the_ship() {
     let own = Own { moon: None, round: None, sphere: 1e12 };
     let near = |from: f64, least: f64| {
         let mut out: Vec<Near> = Vec::with_capacity(4);
-        worlds_near([from, 0.0, 0.0], [-1.0, 0.0, 0.0], &own, &bodies, &May { land: &|_| false, big_as: 0.0, least, per_radian: 1000.0, target: None }, &mut out);
+        worlds_near([from, 0.0, 0.0], [-1.0, 0.0, 0.0], &own, &bodies, &May { land: &|_| false, big_as: 0.0, least, per_radian: 1000.0, target: None, mine: [false; 2] }, &mut out);
         out.into_iter().find(|n| n.id == 2).unwrap()
     };
     assert!(near(5.0 * 12_200.0, 0.0).over < 3.0 && !near(5.0 * 12_200.0, 0.0).takes);

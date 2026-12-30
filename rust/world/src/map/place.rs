@@ -33,9 +33,10 @@ const DRY: f64 = 2.0;
 /// Tries at a place drawn within its cell before its cell's middle.
 const TRIES: i32 = 8;
 /// Its own ground judged on its finest level: so many of its tiles made at most, so many a cell before another is drawn, so many places tried round each
-/// within so many m.
+/// within so many m. So many rounds at most: a tiny moon may have fewer tiles than that to draw from, and no level ground on any.
 pub struct Fine {
     pub tiles: usize,
+    pub rounds: usize,
     pub per_cell: usize,
     pub tries: i32,
     pub within: f64,
@@ -53,7 +54,7 @@ const NEAR: Near = Near { within: 5_000.0, across: 32, tries: 40, apart: 300.0, 
 /// The same among high land, by the ground alone (`level_within`), its steepness told by rise over run there; no steeper than so by its squares.
 const AMONG: Near = Near { within: 2_400.0, across: 16, tries: 24, apart: 0.0, farther: 0.02 };
 const GENTLE: f64 = 0.05;
-pub const FINE: Fine = Fine { tiles: 12, per_cell: 3, tries: 160, within: 8000.0 };
+pub const FINE: Fine = Fine { tiles: 12, rounds: 240, per_cell: 3, tries: 160, within: 8000.0 };
 
 /// What a place is to the gate: its map there, its climate, its water (`GlobeMap`'s lists), whether it can stand there, how steep its own ground and its region
 /// are, degrees, whether kind, by water, lit; how mountainous and how cut.
@@ -246,7 +247,7 @@ impl<'a> Places<'a> {
     fn finer(&self, random: &mut Stream, (mut cell, likely): (usize, (&[f64], f64)), good: &dyn Fn(V3, &Spot) -> bool, finest: &mut dyn Finest) -> Option<(V3, Spot, f64)> {
         let (mut best, before): (Option<(V3, Spot, f64)>, usize) = (None, finest.made());
         let mut round = 0;
-        while finest.made() - before < FINE.tiles && best.is_none_or(|b| b.2 > FLAT) {
+        while round < FINE.rounds && finest.made() - before < FINE.tiles && best.is_none_or(|b| b.2 > FLAT) {
             if round > 0 && round % FINE.per_cell == 0 {
                 cell = self.cell(random, likely);
             }
