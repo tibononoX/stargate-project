@@ -50,6 +50,9 @@ pub struct Meadow {
     /// The cells whose cards' numbers are still to be worked out, till a frame is drawn that does; how many of them the card is told now.
     todo: Vec<[u32; 2]>,
     work: u32,
+    /// The climate the cards' numbers were last worked out by (`Frame::u_here`: its summer, °C, its rain); whether it is another since: they are all to be worked out again.
+    by: Option<[f32; 2]>,
+    old: bool,
     /// How many layers its pictures have, once given (`Scene::meadow_pictured`); none before.
     layers: u32,
 }
@@ -85,6 +88,18 @@ impl Meadow {
     /// How many cards are drawn this frame, in how many runs; how many cells are worked out.
     pub fn count(&self) -> (u32, usize, u32) {
         (self.runs.iter().map(|r| r[1]).sum(), self.runs.len(), self.work)
+    }
+    /// Whether its cards' numbers are of another climate than the one now, told once: as one comes to a place some are worked out before its climate is
+    /// read, and grass stood on a frozen plain's snow (2026-12-26).
+    pub fn grown_old(&mut self) -> bool {
+        std::mem::take(&mut self.old)
+    }
+    /// A frame's climate told (`Frame::u_here`), before what waits is worked out by it.
+    pub(crate) fn lies(&mut self, here: [f32; 2]) {
+        if self.by.is_none_or(|was| (was[0] - here[0]).abs() > 0.2 || (was[1] - here[1]).abs() > 0.02) {
+            self.old |= self.by.is_some();
+            self.by = Some(here);
+        }
     }
     /// The cards' numbers that wait worked out, as a frame is drawn.
     pub(crate) fn work(&mut self, encoder: &mut wgpu::CommandEncoder, programs: &Programs, groups: &Groups) {

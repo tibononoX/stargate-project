@@ -16,7 +16,7 @@ const MOST: usize = 200;
 const GIVES: f64 = 0.15;
 const LEAST: f64 = 0.6;
 
-/// The hard things near, by share, on the chart they were told on; how fast it last struck one, m/s.
+/// The hard things near, by share, on the chart they were told on; how fast it last struck one, m/s; all it struck harder than leaves a mark, by how much, since it was made here.
 #[derive(Default)]
 pub struct Stops {
     near: [Vec<Hard>; SHARES],
@@ -24,6 +24,7 @@ pub struct Stops {
     share: usize,
     chart: Option<Chart>,
     pub struck: f64,
+    pub blows: f64,
 }
 /// A thing as the hull meets it: a tree its trunk, up to its top; a rock itself; leaves and bushes nothing.
 fn hard(s: &Stands) -> Option<Hard> {
@@ -37,9 +38,14 @@ fn hard(s: &Stands) -> Option<Hard> {
     }
 }
 impl Stops {
+    /// It struck something so fast, m/s.
+    pub(crate) fn strikes(&mut self, hit: f64) {
+        self.struck = hit;
+        self.blows += (hit - world::moment::ship_aged::SOFT).max(0.0);
+    }
     /// A frame on: a share of them told anew round where it is (`at`, going `v`, `high` over the ground); none from so high up that nothing stands
     /// there. `gate`: how high its ring's middle and its DHD's foot are, on its own chart.
-    pub fn told(&mut self, p: &world::worlds::Placed, chart: &Chart, forest: &crate::forest::Forest, (at, v, high): (V3, V3, f64), gate: Option<(f64, Option<f64>)>) {
+    pub fn told(&mut self, p: &world::worlds::Placed, chart: &Chart, forest: &crate::forest::Forest, (at, v, high): (V3, V3, f64), (gate, moored): (Option<(f64, Option<f64>)>, &crate::berths::Berths)) {
         if self.chart.as_ref() != Some(chart) || high > LOW {
             self.near.iter_mut().for_each(Vec::clear);
             self.chart = Some(*chart);
@@ -55,7 +61,7 @@ impl Stops {
         if list.capacity() < MOST {
             list.reserve(MOST);
         }
-        around(forest, ([f64::INFINITY; 2], false), &near, &mut |s| {
+        around(forest, (([f64::INFINITY; 2], false), None), &near, &mut |s| {
             // (Only what is by its way: beside it, no farther aside than its hull reaches and may turn.)
             let d = [s.at[0] - at[0], s.at[1] - at[2]];
             let by = ((d[0] * v[0] + d[1] * v[2]) / (v[0] * v[0] + v[2] * v[2]).max(1e-9)).clamp(0.0, AHEAD);
@@ -64,8 +70,9 @@ impl Stops {
                 list.extend(hard(&s));
             }
         });
-        if self.all.capacity() < SHARES * MOST + 2 {
-            self.all.reserve(SHARES * MOST + 2);
+        let most = SHARES * MOST + 2 + moored.many();
+        if self.all.capacity() < most {
+            self.all.reserve(most);
         }
         self.near.iter().for_each(|l| self.all.extend_from_slice(l));
         if let Some((middle, dhd)) = gate {
@@ -73,10 +80,14 @@ impl Stops {
             self.all.push(Hard::Ring { middle: [0.0, middle, 0.0], way: [0.0, 0.0, 1.0], radii: [BAND.opening * RADIUS, RADIUS], thick: THICK });
             self.all.extend(dhd.map(|y| Hard::Post { foot: [x, y, z], high: DHD[1], wide: DHD[0] }));
         }
+        self.all.extend(moored.posts(at).map(|(foot, high, wide)| Hard::Post { foot, high, wide }));
     }
     /// What is hard near it on this chart: none till told on it.
-    pub fn on(&self, chart: &Chart) -> &[Hard] {
-        if self.chart.as_ref() == Some(chart) { &self.all } else { &[] }
+    /// (`in_water`: in the open gate's, its ring alone: what stands behind it is not met there.)
+    pub fn on(&self, chart: &Chart, in_water: bool) -> &[Hard] {
+        let all: &[Hard] = if self.chart.as_ref() == Some(chart) { &self.all } else { &[] };
+        let ring = || all.iter().find(|h| matches!(h, Hard::Ring { .. })).map_or(&[] as &[Hard], core::slice::from_ref);
+        if in_water { ring() } else { all }
     }
 }
 impl crate::flown::Flown {
@@ -86,7 +97,7 @@ impl crate::flown::Flown {
         let Some(p) = self.ship.as_mut().filter(|p| !p.flying.ship.asleep && p.flying.aloft.is_none()) else { return };
         let (at, v) = (p.flying.ship.at, p.goes(r));
         let gate = self.gated.as_ref().filter(|_| chart.at_gate).map(|g| (g.horizon.centre(), g.dhd_high));
-        p.stops.told(self.over.place(), chart, &self.forest, (at, v, p.high.unwrap_or(at[1])), gate);
+        p.stops.told(self.over.place(), chart, &self.forest, (at, v, p.high.unwrap_or(at[1])), (gate, &self.berths));
     }
 }
 

@@ -23,8 +23,13 @@ pub(crate) const METAL: f64 = mat::BELLY;
 fn at(p: P2, z: f64) -> V3 {
     [p[0], p[1], z]
 }
-/// An outline across the ship drawn out along it, from one place to another, its ends closed.
+/// An outline across the ship drawn out along it, from one place to another, its ends closed; lit round where it is.
 fn prism(mesh: &Mesh, outline: &[P2], z0: f64, z1: f64, col: V3, mat: f64) {
+    mesh.rounded(ROUND, || prism_of(mesh, outline, [z0, z1], col, mat));
+}
+/// Sharper than this, degrees, an edge of it is lit as one.
+const ROUND: f64 = 30.0;
+fn prism_of(mesh: &Mesh, outline: &[P2], [z0, z1]: P2, col: V3, mat: f64) {
     let mut round = outline.to_vec();
     if !(area2(outline) > 0.0) {
         round.reverse();
@@ -128,7 +133,7 @@ fn cage(mesh: &Mesh, h: &Half) {
         let wide = 0.026;
         let l = length([b[0] - a[0], b[1] - a[1]]);
         let n = [(-(b[1] - a[1]) / l) * (wide / 2.0), ((b[0] - a[0]) / l) * (wide / 2.0)];
-        mesh.slab(&flat, &[[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]], -0.02, 0.016, PALE, METAL, None);
+        mesh.slab(&flat, &[[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]], -0.02, 0.016, PALE, METAL);
     };
     let line = [[h.rail, fore + 0.005], [h.rail, -1.5], [h.waist, -1.6], [h.waist, -1.67], [h.rail, -1.77], [h.rail, aft - 0.005]];
     for l in line.windows(2) {
@@ -184,7 +189,7 @@ fn channel(mesh: &Mesh, out: &[P2], within: &[P2], [z0, z1]: P2, col: V3) {
 /// A length of a half: of the sleeve hollow, of the other solid.
 fn drawn(mesh: &Mesh, h: &Half, of: &Length, round: P2, col: V3) {
     if h.outer {
-        channel(mesh, &round_of(h, of, round), &room_of(of, round), of.z, col);
+        mesh.rounded(ROUND, || channel(mesh, &round_of(h, of, round), &room_of(of, round), of.z, col));
     } else {
         prism(mesh, &round_of(h, of, round), of.z[0], of.z[1], col, METAL);
     }
@@ -353,6 +358,6 @@ pub fn strut(mesh: &Mesh, long: f64) {
     let line = Surface::new(|z, y, o| [o, y, z], |_, _| [1.0, 0.0, 0.0], Vec::new());
     let shape: [P2; 8] =
         [[-0.028, -0.014], [-0.016, -0.026], [long + 0.016, -0.026], [long + 0.028, -0.014], [long + 0.028, 0.014], [long + 0.016, 0.026], [-0.016, 0.026], [-0.028, 0.014]];
-    mesh.slab(&line, &shape, -0.009, 0.009, PALE, METAL, None);
+    mesh.slab(&line, &shape, -0.009, 0.009, PALE, METAL);
     mesh.laid(&line, &shape, -0.009, PALE, METAL, true, None);
 }

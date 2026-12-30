@@ -1,6 +1,6 @@
 use sim::binds::{Key, Press};
 use ui::controls::{self, Bound, Controls, Slot};
-use ui::settings::{Level, Settings, Units};
+use ui::settings::{Level, Person, Settings, Units};
 use ui::stored::Stored;
 use ui::{Here, Input, Page, Screens, Shown};
 
@@ -17,9 +17,10 @@ fn idle(s: &mut Screens, t: f64) -> (usize, ui::Asked) {
 #[test]
 fn settings_are_written_and_read_again() {
     let mut s = Settings::default();
-    s.game.units = Units::Feet;
+    (s.game.units, s.game.person) = (Units::Feet, Person::Woman);
     s.graphics.at(Level::Low);
     s.sound.kinds[2] = 0.25;
+    s.book.tried = true;
     let mut c = s.controls.controls();
     controls::set(&mut c, Slot::Foot(0), Some(Bound::Press(Press::Key(Key::of("ArrowUp")))));
     controls::set(&mut c, Slot::Button { button: 0, index: 2 }, Some(Bound::Press(Press::Button(Some("Its stick".into()), 7))));
@@ -32,7 +33,7 @@ fn settings_are_written_and_read_again() {
     assert_eq!(Settings::read(r#"{"game":{"wide":400}}"#).game.wide, ui::settings::WIDES[1]);
     // (A file from when a player could hold the worlds' clock: that forgotten, the rest kept.)
     let old = Settings::read(r#"{"game":{"clock":"Held","wide":70,"units":"Feet"},"sound":{"whole":0.5}}"#);
-    assert_eq!((old.game.wide, old.game.units, old.sound.whole), (70.0, Units::Feet, 0.5));
+    assert_eq!((old.game.wide, old.game.units, old.sound.whole, old.game.person), (70.0, Units::Feet, 0.5, Person::Man));
     assert!(!old.written().contains("clock"));
 }
 
@@ -196,7 +197,7 @@ fn the_controls_options_are_kept() {
     use sim::binds::{AxisBind, Source};
     let mut s = Settings::default();
     let mut c = s.controls.controls();
-    c.looks = sim::binds::Looks { invert: true, turn: 140.0, turn_up: 80.0, soft: 0.3, curve_x: 1.0, curve_y: 2.5, curve_walk: 1.0, dead: 0.1 };
+    c.looks = sim::binds::Looks { invert: true, turn: 140.0, turn_up: 80.0, soft: 0.3, curve_x: 1.0, curve_y: 2.5, curve_walk: 1.0, dead: 0.1, dead_walk: 0.3 };
     let throttle = c.binds.axes[0].len();
     let slot = controls::new_axis(&c, 0);
     controls::set(&mut c, slot, Some(Bound::Source(Source::Axis(Some("Lever".into()), 2))));
@@ -488,4 +489,125 @@ fn the_pointer_is_a_hand_over_a_system_of_the_star_map() {
         looks(&mut s, [960.0, 540.0]);
     }
     assert_eq!(looks(&mut s, [960.0, 540.0]), ui::CursorIcon::Default, "the map shut");
+}
+
+/// On foot, where one goes is on the compass, how far it is under it, and off it once let go.
+#[test]
+fn where_one_goes_is_on_the_compass() {
+    let mut s = Screens::new(Settings::default(), false);
+    s.tells();
+    let mut t = 0.0;
+    let mut far = |s: &mut Screens, set: bool| {
+        t += 0.05;
+        let compass = Some(ui::ground::Compass { heading: 30.0, to: set.then_some(ui::ground::Pointed { bearing: 60.0, far: 4240.0, rise: 300.0, sign: ui::going::Sign::Gate }) });
+        s.frame(&mut Input { size: [1920, 1080], time: t, ..Input::default() }, &Here { compass, ..Here::default() });
+        s.told.as_ref().is_some_and(|told| told.told(true).contains("4.2 km"))
+    };
+    assert_eq!([false, true, true, false].map(|set| far(&mut s, set)), [false, true, true, false], "there while one goes there");
+}
+
+/// One's own marks are on the planet's ball and its card at the star map, and each is told where it is there; P marks the place under the pointer, which is asked of the game as the
+/// ball has it: a mark put back there is where the pointer was. One pressed has its card, whose words change it.
+#[test]
+fn a_mark_is_made_and_seen_on_the_planet_s_ball() {
+    use sim::places::store::{Change, Mark, Marks};
+    use sim::places::{Key as Of, Place, Spot};
+    let world = Place::world("3000").expect("a world");
+    let mut here = Here {
+        map: Some(ui::Map { world: "World 3000".into(), seed: 3000, now: 1.765e12, chart: Some(ui::Chart { radius: 6100.0, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]), ..Default::default() }), ..Default::default() }),
+        places: ui::Places { marks: Some(Default::default()), land: 1, made: None, going: None },
+        ..Here::default()
+    };
+    let env = rules::environment::seeded_planet(3000);
+    here.map.as_mut().expect("it").on = Some(rules::bodies::system_bodies(&rules::system::star_system(&env, 3000), &env, 3000).gate().id.clone());
+    let mut s = Screens::new(Settings::default(), false);
+    s.tells();
+    s.show(Some(Shown::Map(ui::MapLevel::Planet)));
+    let mut t = 0.0;
+    let mut frame = |s: &mut Screens, here: &Here, p: [f32; 2], keys: &[&str], clicks: &[(usize, bool)]| {
+        t += 0.05;
+        let keys = keys.iter().flat_map(|k| [(Key::of(k), true), (Key::of(k), false)]).collect();
+        s.frame(&mut Input { size: [1920, 1080], time: t, pointer: Some(p), keys, clicks: clicks.to_vec(), ..Input::default() }, here).1.places
+    };
+    let at = [1010.0, 500.0];
+    for _ in 0..60 {
+        assert!(frame(&mut s, &here, at, &[], &[]).is_empty());
+    }
+    let asked = frame(&mut s, &here, at, &["KeyP"], &[]);
+    let [ui::Placing::At(place, body)] = &asked[..] else { panic!("{asked:?}") };
+    assert!(matches!(place.spot, Some(Spot::On { .. })) && (&place.system, &place.body) == (&world.system, &world.body), "{place}");
+    assert_eq!(body, "World 3000");
+    let mut marks = Marks::default();
+    marks.does(Change::Put(Mark::new(7, place.clone(), "Taiga 1").with("taiga", body, (1.0, 1))));
+    here.places.marks = Some(marks.into());
+    for _ in 0..3 {
+        frame(&mut s, &here, [5.0, 5.0], &[], &[]);
+    }
+    // (Its icon is as wide as high; its row on the card has its name too.)
+    let mark = |s: &Screens| s.told.as_ref().and_then(|told| told.controls.iter().filter(|c| c.name == "Taiga 1").filter_map(|c| c.at).find(|a| (a[2] - a[3]).abs() < 2.0));
+    let [x, y, w, h] = mark(&s).expect("on the ball");
+    assert!((x + w / 2.0 - at[0]).abs() < 2.0 && (y + h / 2.0 - at[1]).abs() < 2.0, "{x} {y} {w} {h}: under the pointer");
+    for clicks in [&[][..], &[(0, true)], &[(0, false)], &[], &[]] {
+        frame(&mut s, &here, at, &[], clicks);
+    }
+    let told = s.told.as_ref().expect("told").told(true);
+    assert!(told.contains("Take off") && told.contains("YOUR MARKS") && told.contains("taiga"), "its card, and the body's: {told}");
+    assert_eq!(here.places.marks.as_ref().map(|m| m.many(Of::Gate(3000))), Some(1));
+}
+/// What stands on a world is seen at a glance on its ball: the gate and the ships by it in a row, named, a ship on the far side at the ball's edge, pressed, the ball turns to it; the sights of the
+/// near side; the card of the one picked; a kind put out by its icon is on the ball no more.
+#[test]
+fn what_stands_on_a_world_is_seen_at_a_glance() {
+    use sim::craft::{Craft, ShipId};
+    use ui::map::sights::{Kind, Sight};
+    use ui::map::stands::Ship;
+    let ship = |home, craft, name: &str, at| Ship { id: ShipId::own(home, craft), name: name.into(), seed: 3000, body: String::new(), at: Some(at), stands: true, moved: true };
+    let sight = |what, at| Sight { kind: Kind::Lake, what, fact: "4,200 km²".into(), at };
+    let ships = vec![ship(3000, Craft::Jumper, "Jumper", [31.0, 12.0]), ship(3000, Craft::Teltak, "Tel'tak", [31.001, 12.0]), ship(42, Craft::Jumper, "Jumper from afar", [-31.0, -168.0])];
+    let stands = ui::Stands { ships, sights: std::sync::Arc::new(vec![sight("Largest lake", [31.0, 40.0]), sight("Lake", [-31.0, -150.0])]) };
+    let env = rules::environment::seeded_planet(3000);
+    let on = rules::bodies::system_bodies(&rules::system::star_system(&env, 3000), &env, 3000).gate().id.clone();
+    let chart = ui::Chart { radius: 6100.0, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]), ..Default::default() };
+    let map = ui::Map { world: "World 3000".into(), called: "World 3000".into(), seed: 3000, now: 1.765e12, on: Some(on), chart: Some(chart), stands, ..Default::default() };
+    let here = Here { map: Some(map), ..Here::default() };
+    let mut s = Screens::new(Settings::default(), false);
+    s.tells();
+    s.show(Some(Shown::Map(ui::MapLevel::Planet)));
+    let mut t = 0.0;
+    let mut frames = |s: &mut Screens, n: usize, p: [f32; 2], clicks: &[(usize, bool)]| {
+        for k in 0..n {
+            t += 0.05;
+            let clicks = if k == 0 { clicks.to_vec() } else { Vec::new() };
+            s.frame(&mut Input { size: [1920, 1080], time: t, pointer: Some(p), clicks, ..Input::default() }, &here);
+        }
+    };
+    const AWAY: [f32; 2] = [5.0, 5.0];
+    // (On the ball: as wide as high, where a list's row is not.)
+    let on = |s: &Screens, name: &str| s.told.as_ref().expect("told").controls.iter().filter(|c| c.name == name).filter_map(|c| c.at).find(|a| (a[2] - a[3]).abs() < 2.0).map(|a| [a[0] + a[2] / 2.0, a[1] + a[3] / 2.0]);
+    let click = |s: &mut Screens, frames: &mut dyn FnMut(&mut Screens, usize, [f32; 2], &[(usize, bool)]), at: [f32; 2]| {
+        frames(s, 1, at, &[]);
+        frames(s, 1, at, &[(0, true)]);
+        frames(s, 1, at, &[(0, false)]);
+        frames(s, 60, AWAY, &[]);
+    };
+    frames(&mut s, 60, AWAY, &[]);
+    let [gate, jumper, teltak, far] = ["The Stargate", "Jumper", "Tel'tak", "Jumper from afar"].map(|n| on(&s, n).unwrap_or_else(|| panic!("no {n} on the ball")));
+    assert!((gate[1] - jumper[1]).abs() < 1.0 && (gate[1] - teltak[1]).abs() < 1.0, "in a row: {gate:?} {jumper:?} {teltak:?}");
+    assert!(jumper[0] - gate[0] > 20.0 && teltak[0] - jumper[0] > 20.0, "none over another: {gate:?} {jumper:?} {teltak:?}");
+    assert!(on(&s, "Largest lake, 4,200 km²").is_some() && on(&s, "Lake, 4,200 km²").is_none(), "the sight one sees, not that of the far side");
+    // (The far one pressed: its card, and its side turned to one, the gate now on the far one.)
+    click(&mut s, &mut frames, far);
+    let told = s.told.as_ref().expect("told").told(true);
+    assert!(told.contains("From you") && told.contains("31.00° S"), "its card: {told}");
+    let now = on(&s, "Jumper from afar").expect("still there");
+    assert!((now[0] - 960.0).hypot(now[1] - 540.0) < 40.0, "turned to: {now:?}");
+    assert!(on(&s, "Lake, 4,200 km²").is_some() && on(&s, "Largest lake, 4,200 km²").is_none());
+    // (The ships put out by their icon over the list.)
+    let icon = on_card(&s, "Ships").expect("their icon");
+    click(&mut s, &mut frames, icon);
+    assert!(on(&s, "Jumper from afar").is_none() && on(&s, "The Stargate").is_some());
+}
+/// Where a control of that name is, its middle.
+fn on_card(s: &Screens, name: &str) -> Option<[f32; 2]> {
+    s.told.as_ref()?.controls.iter().filter(|c| c.name == name).find_map(|c| c.at).map(|a| [a[0] + a[2] / 2.0, a[1] + a[3] / 2.0])
 }

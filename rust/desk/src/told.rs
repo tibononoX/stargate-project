@@ -27,6 +27,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --new-light       said no more, taken still: the game's own light since 2026-12-25 (docs/rust-plan/15-the-new-light)
   --creepers=0.6    how much of its creeping plant a gate wears, 0 to 1, whatever its world drew; 0.6,7: as world 7 has it
   --glow=1          how much of the glow round what is brighter than the screen can show: 0, none; F2 in the window turns it off or on
+  --squeeze=1       how much the brightest parts of a view are brought down toward the rest: 0, not; F2 again
   --new-suns        said no more, taken still: the game's own suns since 2026-12-25 (docs/rust-plan/19-the-suns)
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
@@ -39,11 +40,12 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
   --drive=<folder>  given orders by files written there, while open: rust/docs/recipes/driving-an-open-copy.md (a development build's alone); its
                     window behind the others, silent, --size its size; the player's settings read, never written
+  --unseen          with --drive: drawn into a picture of its own, for a computer with no screen to be had, reached over the network
   --reads=<file>    a file of such orders read, and no more: each line that is not one said, with why
   --pads            with --drive: the game controllers read too, as in the game played (without it a driven copy hears none)
   --logs=<folder>   where reports of faults are written; without it logs/
   --who=<name>      whose copy it is, in the window's title (a session trying things names its own; <name>, timing if it times)
-  --fault=main      a fault made on purpose once its world is drawn, to try its report: main, pool (a job's), card (lost for good)
+  --fault=main      a fault made on purpose once its world is drawn, to try its report and its run's log: main, pool (a job's), card (lost for good)
   --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
   --at=25.871,41.296  over there instead, its latitude and longitude as the developer's panel tells them (--from's height and turns kept)
   --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the rules' clock's time, held still; time going so many times as fast as life (60: an
@@ -64,14 +66,16 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     there, as they were written before, not drawn again (minutes each)
   --views=out/list.txt  many pictures from one start: each view of a list, a line each, `name latitude,longitude hour metres,left,down` (`gate` for a
                     place: over the gate), written to --shot's name, -<the view's> and .rgba
-                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s);
+                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s); with --tries, slides=1.4 (m/s);
                     with --time=200 what each pass takes in each, in the place of its picture
   --alike           with --views and --now, each begun as if alone, its world opened anew: the same picture each time, within 1 of 255, whatever was seen
                     before it, for twice the time; and the frame after each, no time gone by
+  --no-weather      without its weather as far as it is built: no clouds seen from high up
   --before-air      its land drawn without its air, its colour as it is lit (with --shot)
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
   --torch           his flashlight on from the start (with --shot and --walk: its beam on what is before him, at night by --hour)
+  --rock-anew       the paint of the cliffs worked out at every frame, not kept from the last: slower beside them, to compare
   --old-look        as today's game had it, to compare: from high up, the eye metered with the black round the planet, the land's air not read from the air's picture alone; its land without its mountains' ranges
   --keep=out/walk.asks  what is asked, beat by beat, written there as the window closes
   --play=out/walk.asks  such a file played from where one starts, before the picture is taken (with --shot)
@@ -107,6 +111,8 @@ pub struct Told {
     /// How edges are smoothed; none: over several frames.
     pub edges: Option<Edges>,
     pub quality: Option<Level>,
+    /// `--squeeze`: how much the range of light is squeezed with it (none: as the game has it, 1; F2).
+    pub squeeze: Option<f64>,
     /// `--glow`: how much of the glow round what is brighter than the screen can show is laid with it (none: the eye's own, 1; F2).
     pub glow: Option<f64>,
     /// `--creepers`: how much of its creeping plant a gate wears (0 to 1), whatever its world's own draw, and the seed its habit is drawn from (its world's); none: its own.
@@ -120,6 +126,8 @@ pub struct Told {
     pub logs: Option<String>,
     /// Given orders by files written there, while open (`driven`).
     pub drive: Option<std::path::PathBuf>,
+    /// Drawn where no screen is to be had (`--unseen`, `window/screen.rs`): a driven copy alone.
+    pub unseen: bool,
     /// Its controllers read all the same (`--pads`): to try what they do.
     pub pads: bool,
     /// Whose copy it is, in its window's title (`--who`): a session that opens one to try things names it, so the owner sees whose it is.
@@ -170,6 +178,8 @@ pub struct Told {
     pub open: Option<ui::Shown>,
     /// What it started from, put to work once its world is open.
     pub resumed: Option<crate::resume::Resume>,
+    /// The world and the moment told before that was read, which Respawn begins again from (`anew.rs`).
+    pub home: Option<(Which, crate::start::From)>,
     /// A spot read off a picture (`--spot`), and a run's second (`--from-run`).
     pub spot: Option<crate::spot::Spot>,
     pub run: Option<String>,
@@ -181,6 +191,7 @@ pub struct By {
     pub fxc: bool,
     pub text: bool,
     pub unchecked: bool,
+    pub rock_anew: bool,
     pub salt: Option<u32>,
 }
 
@@ -224,8 +235,9 @@ impl By {
             "--fxc" => &mut self.fxc,
             "--by-text" => &mut self.text,
             "--unchecked" => &mut self.unchecked,
-            // (The game's own since 2026-12-25: it says nothing any more.)
-            "--new-light" | "--new-suns" => return true,
+            "--rock-anew" => &mut self.rock_anew,
+            // (The game's own since 2026-12-25, the last since 2026-12-28: they say nothing any more.)
+            "--new-light" | "--new-suns" | "--new-body" => return true,
             _ => return false,
         } = true;
         true
@@ -251,6 +263,7 @@ impl Told {
     }
     pub fn of(args: impl Iterator<Item = String>) -> Result<Told, String> {
         let mut t = Told { view: "1km".into(), ..Told::default() };
+        t.from.weather = true;
         for a in args {
             let (name, value) = a.split_once('=').unwrap_or((&a, ""));
             let wrong = || format!("{a}?\n{HELP}");
@@ -280,7 +293,7 @@ impl Told {
                 "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
                 "--quality" => t.quality = Some(Level::ALL.into_iter().find(|l| l.name().eq_ignore_ascii_case(value)).ok_or_else(wrong)?),
                 "--creepers" => t.creepers = Some(crate::creepers::told(value).ok_or_else(wrong)?),
-                "--glow" => t.glow = Some(value.parse().ok().filter(|v| (0.0..=10.0).contains(v)).ok_or_else(wrong)?),
+                "--glow" | "--squeeze" => *(if name == "--glow" { &mut t.glow } else { &mut t.squeeze }) = Some(value.parse().ok().filter(|v| (0.0..=10.0).contains(v)).ok_or_else(wrong)?),
                 "--fault" => t.fault = Some(value.into()),
                 "--from-report" => {
                     let was = crate::reports::read(value)?;
@@ -313,6 +326,7 @@ impl Told {
                 "--alike" => t.alike = true,
                 "--again" => t.again = true,
                 "--before-air" => t.before_air = true,
+                "--no-weather" => t.from.weather = false,
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
                 "--pops" => {
                     let (s, high) = value.split_once(',').map_or((value, None), |(s, h)| (s, Some(h)));
@@ -327,7 +341,7 @@ impl Told {
                 "--levels" => t.levels = true,
                 "--bare" => t.bare = true,
                 "--torch" => t.torch = true,
-                "--pads" => t.pads = true,
+                "--pads" | "--unseen" => *(if name == "--pads" { &mut t.pads } else { &mut t.unseen }) = true,
                 "--old-look" => (t.old_look, t.from.today_s_land) = (true, true),
                 "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
@@ -345,7 +359,7 @@ impl Told {
             }
         }
         // (Driven: silent, and where it is is no one's to resume.)
-        Ok(if t.drive.is_some() { Told { quiet: true, resume: None, ..t } } else { t })
+        Ok(if t.drive.is_some() { Told { quiet: true, resume: None, ..t } } else { Told { unseen: false, ..t } })
     }
 
     pub fn window(&self) -> bool {
@@ -379,6 +393,7 @@ mod tests {
         assert!(of("--world=3000 --glow=0").is_ok_and(|t| t.glow == Some(0.0)) && of("--world=3000 --glow=-1").is_err() && of("--world=3000 --glow=x").is_err());
         assert!(of("--world=3000 --quality=ultra").is_ok_and(|t| t.quality == Some(Level::Ultra)) && of("--world=3000 --quality=best").is_err());
         assert!(of("--world=3000 --new-suns").is_ok_and(|t| t.window()));
+        assert!(of("--world=3000").is_ok_and(|t| t.from.weather) && of("--world=3000 --no-weather").is_ok_and(|t| !t.from.weather));
     }
     /// The game's and the editor's, whose options are read here too (the owner, 2026-12-23: "Sound should be disabled in a driven copy").
     #[test]
@@ -386,6 +401,7 @@ mod tests {
         let of = |a: &str| Told::of(a.split(' ').map(String::from)).expect("its options");
         assert!(["--drive=out", "--drive=out --resume", "--resume --world=3000 --drive=out"].iter().all(|a| of(a).window() && of(a).quiet && of(a).resume.is_none()));
         assert!(!of("--world=3000").quiet, "the game played is heard");
+        assert!(of("--drive=out --unseen").unseen && !of("--unseen --world=3000").unseen, "only who gives it orders can do without its screen");
     }
     /// The flights that tell pops over a place told by `--at` (shot.rs flies them over it): its latitude and longitude kept, no window.
     #[test]

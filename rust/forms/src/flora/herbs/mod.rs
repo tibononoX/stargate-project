@@ -1,5 +1,5 @@
 //! The small plants (the plant maker's slice 7, docs/plant-maker-plan/10-small-plants.md): a world's own kinds, twenty-two at most, each of one of
-//! thirty-six forms (ferns, horsetails, flowers, tall herbs, creepers, cushions, lichens, rosettes, big leaves, what stands in water or salt, breathing
+//! forty-four forms (ferns, horsetails, flowers, tall herbs, creepers, cushions, lichens, rosettes, big leaves, what stands in water or salt, breathing
 //! roots, what is like grass), as its nine sorts of places call for (`Home`): what each needs, in turn (`Home::needs`), the widest places first. A
 //! kind's genes are drawn by its own seed within its form's ranges (one table, `table::RANGES`), its greens and its year by its place and its world,
 //! as the trees' are; what is like grass takes the green and the straw of the grass that grows there. Its model is at its true size in metres
@@ -17,9 +17,11 @@ use crate::species::seed_in;
 use crate::things::Ball;
 use crate::year::{Asks, Habit, LeafYear, YearHere};
 
+mod blooms;
 mod bursts;
 mod shapes;
 mod table;
+pub use blooms::{Mark, SHARES, SORTS, Sort, Tip, packed};
 pub use table::{FORMS, RANGES};
 
 /// The plant maker's salts for the small plants (docs/plant-maker-plan/01: 6120 to 6139): the world's choice of forms; a kind's sizes, its leaves' cut,
@@ -32,6 +34,8 @@ const HUES: u32 = 6124;
 const MODEL: u32 = 6125;
 /// A kind's own seed: `seed_in` its world's by this salt, then by its place in what its world needs.
 const NTH: u32 = 6126;
+/// Whether its flowers close by night.
+const CLOSES: u32 = 6127;
 
 /// The most kinds a world has: as many as the things' numbers today's 22 had.
 pub const MOST: usize = 22;
@@ -103,6 +107,22 @@ pub enum Form {
     Cotton,
     Feather,
     Hummock,
+    /// After the Turk's cap and the daylily: funnels of six petals, turned aside.
+    Lily,
+    /// After the tulip and the crocus: a closed cup.
+    Tulip,
+    /// After the coneflower and the rudbeckia: petals hung round a raised heart.
+    Coneflower,
+    /// After the marigold and the peony: petals in rows.
+    Marigold,
+    /// Flowers with a face, a lip under it, along an arch.
+    Orchid,
+    /// After the larkspur and the gladiolus: such flowers all round a tall stem.
+    Wand,
+    /// After the meadowsweet and the astilbe: a plume of tiny flowers.
+    Froth,
+    /// After the torch lily and the torch ginger: a great spike in two colours.
+    Torch,
 }
 impl Form {
     pub fn name(self) -> &'static str {
@@ -117,7 +137,7 @@ impl Form {
             Form::Paddles | Form::Hearts | Form::Pads => 0.85,
             Form::Tongue => 0.7,
             Form::Rosette => 0.4,
-            Form::Swords | Form::Creeper => 0.3,
+            Form::Swords | Form::Creeper | Form::Orchid | Form::Torch => 0.3,
             Form::Vase | Form::Shuttlecock | Form::TallHerb => 0.12,
             _ => 0.0,
         }
@@ -170,12 +190,12 @@ impl Home {
     pub fn needs(self) -> &'static [Need] {
         use Form::*;
         match self {
-            Home::Woods => &[(10, &[Vase, Shuttlecock, OakFern, Tongue]), (21, &[Spire, Bell]), (20, &[Moss]), (14, &[Cup, Daisy]), (33, &[Bracken, TallHerb]), (16, &[Umbel]), (15, &[Bell, Globe]), (13, &[Tuft]), (19, &[Lichen]), (25, &[Tussock])],
-            Home::Meadow => &[(14, &[Daisy, Cup]), (16, &[Umbel, Daisy]), (15, &[Globe, Thistle]), (21, &[Spire, Bell]), (20, &[Creeper]), (33, &[TallHerb, Bracken]), (13, &[Tuft]), (25, &[Tussock]), (19, &[Lichen])],
-            Home::Dry => &[(25, &[Tussock]), (15, &[Thistle, Globe]), (14, &[Cup, Daisy]), (30, &[Feather]), (20, &[Rosette, Creeper]), (21, &[Spire]), (16, &[Umbel, Daisy]), (33, &[Bracken]), (13, &[Tuft]), (19, &[Lichen]), (10, &[Tongue])],
-            Home::Cold => &[(20, &[Cushion]), (19, &[Lichen]), (14, &[Cup, Daisy]), (29, &[Cotton]), (31, &[Hummock]), (21, &[Bell, Spire]), (15, &[Globe]), (33, &[TallHerb]), (16, &[Daisy, Umbel]), (25, &[Tussock]), (13, &[Tuft])],
-            Home::Desert => &[(25, &[Tussock]), (20, &[Rosette]), (19, &[Lichen])],
-            Home::Jungle => &[(26, &[Paddles]), (27, &[Hearts]), (10, &[Vase, Tongue])],
+            Home::Woods => &[(10, &[Vase, Shuttlecock, OakFern, Tongue]), (21, &[Spire, Bell, Wand, Froth]), (20, &[Moss]), (14, &[Cup, Daisy, Tulip, Lily]), (33, &[Bracken, TallHerb]), (16, &[Umbel, Froth]), (15, &[Bell, Globe, Orchid, Lily]), (13, &[Tuft]), (19, &[Lichen]), (25, &[Tussock])],
+            Home::Meadow => &[(14, &[Daisy, Cup, Tulip, Coneflower]), (16, &[Umbel, Daisy, Froth, Marigold]), (15, &[Globe, Thistle, Marigold, Lily]), (21, &[Spire, Bell, Wand, Orchid]), (20, &[Creeper]), (33, &[TallHerb, Bracken]), (13, &[Tuft]), (25, &[Tussock]), (19, &[Lichen])],
+            Home::Dry => &[(25, &[Tussock]), (15, &[Thistle, Globe, Coneflower, Marigold]), (14, &[Cup, Daisy, Tulip]), (30, &[Feather]), (20, &[Rosette, Creeper]), (21, &[Spire, Torch, Wand]), (16, &[Umbel, Daisy, Coneflower]), (33, &[Bracken]), (13, &[Tuft]), (19, &[Lichen]), (10, &[Tongue])],
+            Home::Cold => &[(20, &[Cushion]), (19, &[Lichen]), (14, &[Cup, Daisy, Tulip]), (29, &[Cotton]), (31, &[Hummock]), (21, &[Bell, Spire, Wand]), (15, &[Globe]), (33, &[TallHerb]), (16, &[Daisy, Umbel]), (25, &[Tussock]), (13, &[Tuft])],
+            Home::Desert => &[(25, &[Tussock]), (20, &[Rosette]), (14, &[Lily, Torch]), (19, &[Lichen])],
+            Home::Jungle => &[(26, &[Paddles]), (27, &[Hearts]), (10, &[Vase, Tongue]), (21, &[Torch, Orchid]), (14, &[Orchid, Lily])],
             Home::Wet => &[(38, &[Reed, Plume]), (37, &[Pads]), (41, &[Swords, Rushes]), (39, &[Clubs]), (10, &[Horsetail, Shuttlecock]), (40, &[Mops]), (42, &[Knees])],
             Home::Salt => &[(36, &[Candles])],
             Home::Mangrove => &[(42, &[Pencils, Knees])],
@@ -194,6 +214,13 @@ pub enum Head {
     Thistle = 4,
     Umbel = 5,
     Spire = 6,
+    /// Its petals each a card of its own (`blooms::petals`).
+    Petals = 7,
+    /// A face, its lip under it (`blooms::faces`).
+    Face = 8,
+    Froth = 9,
+    Double = 10,
+    Torch = 11,
 }
 /// How a leaf or a frond is cut (draw/shaders/herbs.wgsl): its pairs of pinnae or lobes (0: entire); where it is widest, a share of its blade; how wide
 /// its blade's foot is, of its widest; how deep it is cut, 1 to its rib; its bare stalk, a share of it; how much its pinnae are cut again.
@@ -231,7 +258,8 @@ pub enum End {
     Stands(V3),
 }
 /// Which law of how thick it stands it follows (world/rules/herbPlaces.wgsl): its part's, as today's; a floor's or a sward's creeping plant's; a dry
-/// stony place's; a tall herb's, on deep wet ground; a bracken's.
+/// stony place's; a tall herb's, on deep wet ground; a bracken's;
+/// a flower's that stands anywhere there is soil, a jungle's floor, a desert's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Law {
     Part = 0,
@@ -239,6 +267,7 @@ pub enum Law {
     Dry = 2,
     Deep = 3,
     Bracken = 4,
+    Floor = 5,
 }
 /// A form's ranges: its height, m; its patch's width over that; how many clumps (or domes, stalks, fronds) in it; the leaves of each and how long, of its
 /// height, how wide, half over their length; how its youngest and its oldest rise, radians; how much they droop; its stems a clump; its leaves' cut;
@@ -313,7 +342,8 @@ pub struct Herb {
     pub habit: Habit,
     pub year: LeafYear,
     pub skin: V3,
-    pub bloom: V3,
+    /// The sorts its flowers come in, the first the most of them.
+    pub sorts: Vec<Sort>,
     /// How steady its place's year is (`TreePlace::steady`): some of its flowers are always open there.
     pub steady: f64,
     pub ranges: Ranges,
@@ -381,12 +411,12 @@ const SILVER: V3 = [0.6, 0.62, 0.55];
 /// How many of the Earth's flowers are of each colour, over eight floras (F214): yellow and orange, white, red and pink, purple and violet, green, blue
 /// (twice as many in mountain ones).
 const HUES_OF: [(f64, &[V3]); 6] = [
-    (0.31, &[[0.95, 0.83, 0.16], [0.95, 0.68, 0.14], [0.94, 0.9, 0.45]]),
-    (0.26, &[[0.93, 0.92, 0.88], [0.94, 0.91, 0.8]]),
-    (0.15, &[[0.88, 0.42, 0.58], [0.8, 0.14, 0.12], [0.93, 0.66, 0.74]]),
-    (0.14, &[[0.6, 0.3, 0.68], [0.5, 0.38, 0.8], [0.72, 0.45, 0.72]]),
-    (0.05, &[[0.72, 0.8, 0.42]]),
-    (0.05, &[[0.25, 0.38, 0.85], [0.42, 0.56, 0.9]]),
+    (0.31, &[[0.95, 0.83, 0.16], [0.95, 0.68, 0.14], [0.94, 0.9, 0.45], [0.94, 0.5, 0.12], [0.95, 0.74, 0.4], [0.9, 0.86, 0.24], [0.86, 0.58, 0.16]]),
+    (0.26, &[[0.93, 0.92, 0.88], [0.94, 0.91, 0.8], [0.93, 0.86, 0.88], [0.86, 0.9, 0.93]]),
+    (0.15, &[[0.88, 0.42, 0.58], [0.8, 0.14, 0.12], [0.93, 0.66, 0.74], [0.9, 0.34, 0.2], [0.78, 0.16, 0.36], [0.93, 0.58, 0.48], [0.5, 0.08, 0.14]]),
+    (0.14, &[[0.6, 0.3, 0.68], [0.5, 0.38, 0.8], [0.72, 0.45, 0.72], [0.72, 0.22, 0.58], [0.38, 0.2, 0.56], [0.76, 0.66, 0.88]]),
+    (0.05, &[[0.72, 0.8, 0.42], [0.8, 0.86, 0.66], [0.56, 0.7, 0.34]]),
+    (0.05, &[[0.25, 0.38, 0.85], [0.42, 0.56, 0.9], [0.18, 0.24, 0.66], [0.5, 0.76, 0.88], [0.36, 0.42, 0.76]]),
 ];
 
 impl Herb {
@@ -440,7 +470,7 @@ impl Herb {
             None => colours.cols,
         };
         let mut h = Stream::new(seed, HUES);
-        let bloom = hue_of(f.flowers.hues, takes.first().is_some_and(|t| t.0 == Home::Cold as usize), &mut h);
+        let sorts = blooms::sorts(form, f, takes.first().is_some_and(|t| t.0 == Home::Cold as usize), &mut h);
         let skin = if f.skins.is_empty() { mul(mix(cols[0], cols[1], 0.5), 0.95) } else { hue_of(f.skins, false, &mut h) };
         let mut k = Herb {
             form,
@@ -462,7 +492,7 @@ impl Herb {
             habit,
             year,
             skin,
-            bloom,
+            sorts,
             steady: place.steady(),
             ranges: *f,
             tall: 0.0,
@@ -525,7 +555,10 @@ impl Herb {
             _ => 0.0,
         };
         let y = f.yolk;
-        ([round(pairs), widest, foot, deep, stalk, again, whorl, 0.0, f64::from(f.head as i8), self.head[2], f.heart, 0.0], [y[0], y[1], y[2], 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        // (Its sorts: the first by its cut and its second colour, its own its year's; the others each by three numbers, none where it has fewer.)
+        let first = self.sorts[0].told();
+        let [b, c, d] = [1, 2, 3].map(|n| self.sorts.get(n).map_or([0.0; 3], Sort::told));
+        ([round(pairs), widest, foot, deep, stalk, again, whorl, first[0], f64::from(f.head as i8), self.head[2], f.heart, first[2]], [y[0], y[1], y[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]])
     }
 
     /// How many of its flowers are open at `phase`, a share of their most; those in seed after them.
@@ -558,18 +591,59 @@ impl Herb {
         let [flowers, seeds] = self.open(phase);
         let bit = |c: V3, share: f64| [c[0], c[1], c[2], share];
         let f = &self.ranges.flowers;
-        LookNow { tone_a: tone[0], tone_b: tone[1], leaves, bloom: bit(self.bloom, f.share * flowers), fruit: bit(f.seed, (f.seeds * seeds).min(1.0 - f.share * flowers)), buds: 1.0 }
+        LookNow { tone_a: tone[0], tone_b: tone[1], leaves, bloom: bit(self.sorts[0].hue, f.share * flowers), fruit: bit(f.seed, (f.seeds * seeds).min(1.0 - f.share * flowers)), buds: 1.0 }
     }
     /// The look its pictures are painted in: all its leaves, and what of its flowers is seen from afar most of its season (`speck` tints both).
     pub fn picture_look(&self) -> Look {
-        Look { tone: [[1.0; 3]; 2], leaves: 1.0, bloom: None, fruit: None, on_buds: true }
+        // (A share of 2: its heads told apart, `headed`: made/pass_sprigged.)
+        Look { tone: [[1.0; 3]; 2], leaves: 1.0, bloom: self.headed().then_some(([1.0; 3], 2.0)), fruit: None, on_buds: true }
     }
-    /// Its colour far off now: its leaves in their tones, its flowers over them.
+    /// Whether it is flowers on stems over low leaves (`shapes::flowers`), whose middle level has every head its whole one has.
+    pub fn stemmed(&self) -> bool {
+        use Form::{Bell, Coneflower, Cup, Daisy, Froth, Globe, Lily, Marigold, Orchid, Spire, Swords, TallHerb, Thistle, Torch, Tulip, Umbel, Wand};
+        matches!(self.form, Cup | Daisy | Globe | Thistle | Umbel | Spire | Bell | TallHerb | Swords | Lily | Tulip | Coneflower | Marigold | Orchid | Wand | Froth | Torch)
+    }
+    /// Whether its flowers close by night: three in four of the kinds whose petals can.
+    pub fn closes(&self) -> bool {
+        blooms::folds(self.form) && Stream::new(self.seed, CLOSES).share() < 0.75
+    }
+    /// Whether its pictures hold its flowers' heads apart from its leaves, coloured where they are seen by its plant's own sort, as many as are open (a cushion's lie on it; a reed's
+    /// plume, a rush's and a grass's are painted as spikes, a water lily's as its own: their colour is told with their leaves').
+    pub fn headed(&self) -> bool {
+        self.ranges.flowers.head != Head::None && !matches!(self.form, Form::Cushion | Form::Reed | Form::Plume | Form::Rushes | Form::Feather | Form::Pads)
+    }
+    /// Its colour far off now: its leaves in their tones; its flowers over them where its pictures do not hold them.
     pub fn far(&self, now: &LookNow) -> V3 {
         let own: V3 = if self.skinned() { self.mean } else { core::array::from_fn(|k| self.mean[k] * 0.5 * (now.tone_a[k] + now.tone_b[k])) };
+        if self.headed() {
+            return own;
+        }
+        let [flowers, seeds] = self.over(now);
+        mix(mix(own, self.sorts[0].hue, flowers), self.ranges.flowers.seed, seeds)
+    }
+    /// How much of its far colour its flowers and its seeds are now.
+    fn over(&self, now: &LookNow) -> [f64; 2] {
         let over = shapes::flowered(self);
-        let c = mix(own, self.bloom, within(over * now.bloom[3], 0.0, 0.7));
-        mix(c, self.ranges.flowers.seed, within(over * now.fruit[3], 0.0, 0.5))
+        [within(over * now.bloom[3], 0.0, 0.7), within(over * now.fruit[3], 0.0, 0.5)]
+    }
+    /// What a field of it is from afar now: its leaves' colour and its flowers' of all its sorts together, or its seeds'; and how much of its ground they hide.
+    pub fn field(&self, now: &LookNow) -> (V3, f64) {
+        let all: f64 = SHARES[..self.sorts.len()].iter().sum();
+        let (_, hues) = self.bloomed(now);
+        let hue = core::array::from_fn(|c| hues.iter().zip(&SHARES[..self.sorts.len()]).map(|(s, w)| s[c] * w / all).sum());
+        let over = self.over(now);
+        (mix(self.far(now), hue, within(1.6 * (over[0] + over[1]), 0.0, 0.8)), 0.55)
+    }
+    /// How its flowers are told far off, and each of its sorts' colour, its first's where it has no more: under 0, one less than less its share of heads open, in flower
+    /// or in seed (`headed`); else how much of its far colour is its flowers' own in the end, where they are of several sorts.
+    pub fn bloomed(&self, now: &LookNow) -> (f64, [V3; SORTS]) {
+        let [flowers, seeds] = self.over(now);
+        let hues = core::array::from_fn(|n| self.sorts.get(n).unwrap_or(&self.sorts[0]).hue);
+        if self.headed() {
+            let open = now.bloom[3] + now.fruit[3];
+            return (-1.0 - open, hues.map(|h| mix(h, self.ranges.flowers.seed, now.fruit[3] / open.max(1e-6))));
+        }
+        (if self.sorts.len() > 1 { flowers * (1.0 - seeds) } else { 0.0 }, hues)
     }
 }
 

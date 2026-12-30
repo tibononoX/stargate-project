@@ -1,6 +1,6 @@
 //! uses: sped
 
-// A grain's four corners on the window: along it from its tail to its head and a pixel past them, across it by its half width at each end, never under a
+// A line's four corners on the window: along it from its tail to its head and a pixel past them, across it by its half width at each end, never under a
 // pixel. Cut where it comes nearer than 10 cm.
 @vertex
 fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpedSeen {

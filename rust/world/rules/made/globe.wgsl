@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, falls, fires, fromHigh, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
+//! uses: apart, bound, falls, fires, forms, fromHigh, landTone, thaw, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -104,6 +104,43 @@ fn onCube_(q: vec3f, face: ptr<function, i32>) -> vec2f {
   return st * 0.5 + 0.5;
 }
 
+// The way through a place of a face of the cube, 0 to 1, a little past its edges too: `onCube_` the other way.
+fn offCube_(face: i32, st: vec2f) -> vec3f {
+  let a: vec2f = 2.0 * st - 1.0;
+  switch (face) {
+    case 0: { return vec3f(1.0, -a.y, -a.x); }
+    case 1: { return vec3f(-1.0, -a.y, a.x); }
+    case 2: { return vec3f(a.x, 1.0, a.y); }
+    case 3: { return vec3f(a.x, -1.0, -a.y); }
+    case 4: { return vec3f(a.x, -a.y, 1.0); }
+    default: { return vec3f(-a.x, -a.y, -1.0); }
+  }
+}
+
+// The coarsest map there (and its water, w) by smooth curves (cubic B-splines) through the sixteen cells round it: four reads, each between four of them.
+fn smoothMap_(face: i32, st: vec2f, w: ptr<function, vec4f>) -> vec4f {
+  let x: vec2f = st * 96.0 - 0.5;
+  let i: vec2f = floor(x);
+  let f: vec2f = x - i;
+  let o: vec2f = 1.0 - f;
+  let w0: vec2f = o * o * o / 6.0;
+  let w1: vec2f = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
+  let w3: vec2f = f * f * f / 6.0;
+  let past: vec2f = 1.0 - w0 - w1;
+  let low: vec2f = i - 1.0 + w1 / (w0 + w1);
+  let high: vec2f = i + 1.0 + w3 / past;
+  var m: vec4f = vec4f(0.0);
+  *w = vec4f(0.0);
+  for (var k: i32 = 0; k < 4 + fr.u_zero; k++) {
+    let far: vec2<bool> = vec2<bool>((k & 1) == 1, k > 1);
+    let by: vec2f = select(1.0 - past, past, far);
+    let way: vec3f = offCube_(face, (select(low, high, far) + 0.5) / 96.0);
+    m += by.x * by.y * look_u_map(way, 0.0);
+    *w += by.x * by.y * look_u_water(way, 0.0);
+  }
+  return m;
+}
+
 // How much of a level's square shows at a place of a face, `off` the eye's own way (0: it is not there; under 0: neither it nor a finer one reaches so
 // far), and where its picture holds it.
 fn squareAt_(l: i32, face: i32, st: vec2f, off: f32, there: ptr<function, vec3f>) -> f32 {
@@ -129,20 +166,32 @@ fn squareAt_(l: i32, face: i32, st: vec2f, off: f32, there: ptr<function, vec3f>
 // Its map the way d (globe.ts mapHere): read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight; its finer levels
 // over it round where one is, each within its reach, as lod.ts Lod.at has them; its water there in w, read the same way.
 // (How its land lies there with it: overBeds.wgsl.)
+// (Its coarsest map, where no finer square is in yet, by curves through its sixteen cells round there and not straight from one to the next: its cells are 100 km wide, and for the
+// seconds a planet is first seen its coasts went in a staircase of them, its lakes as rounded squares, ticket 142. Not where the star map's ground is baked, which
+// has its own way with its coasts: `straight_`, set by globed.wgsl.)
+var<private> straight_: bool = false;
 fn mapAt(d: vec3f, w: ptr<function, vec4f>) -> vec4f {
   let from_: vec3f = fr.u_toMap * d;
   let q: vec3f = asideOf(from_);
   var lie: vec4f = levelAt_(q);
-  var m: vec4f = look_u_map(q, 0.0);
-  *w = look_u_water(q, 0.0);
-  pondsOnMap(w);
   let off: f32 = length(q - fr.u_mapFocus);
-  if (fr.u_levelReach.x <= 0.0 || off >= 0.85 * fr.u_levelReach.x) {
+  let none: bool = fr.u_levelReach.x <= 0.0 || off >= 0.85 * fr.u_levelReach.x;
+  var face: i32;
+  let st: vec2f = onCube_(q, &face);
+  var held0: vec3f;
+  let smooth_: bool = fr.u_globe.w >= 1.5 && !straight_ && (none || squareAt_(0, face, st, off, &held0) < 0.999);
+  var m: vec4f;
+  if (smooth_) {
+    m = smoothMap_(face, st, w);
+  } else {
+    m = look_u_map(q, 0.0);
+    *w = look_u_water(q, 0.0);
+  }
+  pondsOnMap(w);
+  if (none) {
     lieAside_(from_, lie, m.x);
     return m;
   }
-  var face: i32;
-  let st: vec2f = onCube_(q, &face);
   for (var l: i32 = 0; l < 4; l++) {
     var st3: vec3f;
     let k: f32 = squareAt_(l, face, st, off, &st3);
@@ -187,9 +236,16 @@ fn lieAt(d: vec3f, high: f32) {
   lieAside_(from_, lie, high);
 }
 
+// How those three noises grow there, a cell of theirs (steps.wgsl).
+var<private> asideX_: vec3f;
+var<private> asideY_: vec3f;
+var<private> asideZ_: vec3f;
 // The same as a square tells it, the way q, by the three noises that move it aside (`asideOf`) there and their slopes: a slope read aside, turned as
 // the way there is, then to the land's frame.
 fn lieBy_(told: vec4f, high: f32, q: vec3f, a: vec4f, b: vec4f, c: vec4f) {
+  asideX_ = a.yzw;
+  asideY_ = b.yzw;
+  asideZ_ = c.yzw;
   let at: vec3f = normalize(q + ASIDE_ * (vec3f(a.x, b.x, c.x) - 0.5));
   let over: f32 = dot(told.xyz, at);
   let up: vec3f = told.xyz - over * at;
@@ -342,7 +398,7 @@ fn takesAt(n: vec4f) -> vec3f {
 fn sunThrough(high: f32, sun: f32) -> vec3f {
   // (An airless world's top 0: every height its ground's.)
   let at: vec2f = vec2f(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / max(fr.u_airs.z, 1e-9), 0.0, 1.0)));
-  let t: vec4f = look_u_through((at * vec2f(255.0, 63.0) + 0.5) / vec2f(256.0, 64.0), 0.0);
+  let t: vec4f = look_u_through((at * vec2f(255.0, 63.0) + 0.5) / vec2f(256.0, 178.0), 0.0);
   return t.w * exp(-t.xyz);
 }
 
@@ -351,8 +407,10 @@ fn manyTimes(high: f32, sun: f32) -> vec3f {
   if (fr.u_manyOn < 0.5) {
     return 0.0035 * smoothstep(-0.16, 0.25, sun) * vec3f(0.7, 0.85, 1.0);
   }
-  let at: vec2f = vec2f(0.5 + 0.5 * sun, clamp(high / fr.u_airs.z, 0.0, 1.0));
-  return look_u_manyTimes((at * 31.0 + 0.5) / 32.0, 0.0).xyz;
+  // (Its columns closer together round the level: 3.7 degrees apart, as they all were, a dusk's sky was up to six times too bright, and by jumps. `pass_many`.)
+  let v: f32 = sign(sun) * (sqrt(0.01 + 3.6 * min(abs(sun), 1.0)) - 0.1) / 1.8;
+  let at: vec2f = vec2f(0.5 + 0.5 * v, clamp(high / fr.u_airs.z, 0.0, 1.0));
+  return look_u_manyTimes((at * vec2f(63.0, 31.0) + 0.5) / vec2f(64.0, 32.0), 0.0).xyz;
 }
 
 fn phaseR(c: f32) -> f32 {
@@ -420,6 +478,13 @@ fn steepOver(ny: f32, high: f32) -> f32 {
   return 0.81 - ny + 0.00003 * (high - fr.u_sea - 1000.0) * (1.0 - isDry());
 }
 
+// Where cold alone lays rock bare, so high over the gate's ground: in its highlands, as its covers have them (cover.wgsl `polar_`). A cold plain has its polar ground, its stones and its moss:
+// it was bare rock all over wherever its summers stay under 3 °C, over its snow too (2026-12-26).
+// (By how much colder a lower place must be for it, °C: a line, never rock half laid over what grows there.)
+fn lowland_(high: f32) -> f32 {
+  return 8.0 * (1.0 - smoothstep(-300.0, 300.0, high - fr.u_sea - 1100.0));
+}
+
 // The same for what tints a whole country, sooner (look.ts COUNTRY_GOES): never specks.
 fn blurred(px: f32, size: f32) -> f32 {
   return smoothstep(0.08, 0.28, px / size);
@@ -428,7 +493,7 @@ fn blurred(px: f32, size: f32) -> f32 {
 // How high over the gate's ground its land stands the way d, at the flat place p, m, over its relief as it was last read (reliefAt: the sum of the two is land.ts farHeight, less of it
 // near its sea: relief.ts shored).
 fn overAt(d: vec3f, p: vec2f, m: vec4f, px: f32) -> f32 {
-  return m.x + fr.u_land.x + shored(m.x, midAt(d, px, m.x), whole_, mean_) - byShore_ * whole_;
+  return m.x + fr.u_land.x + shored(m.x, streamed(midAt(d, px, m.x), m.x, bedUnder_), whole_, mean_) - byShore_ * whole_;
 }
 
 // The sun's light on the land so high over its sea (radii), as much as the air leaves; on a world without water setting at the land's own horizon (air.ts
@@ -590,6 +655,8 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
     t1_ = 0.0;
   }
   wetTide_ = t1_;
+  formsTold_(warm, summer, wets, wetTan_ * wetTan_, wetTan_ * wetTan_);
+  formTold_ = formsMean_();
   coverWeights(summer, warm, winter, wets, growing, dryOf(rain, k.z), k.y, 0.0, field, farBordersBy(farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), px, warm, k.y), above_);
   // (What fire laid over them, as the near land has read it for this pixel: fire.ts.)
   if (burns()) {
@@ -632,13 +699,16 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
     cw31_ *= 1.0 - green_;
     cw29_ += green_;
   }
+  toneKinds_ = toneKindsNow_();
+  fieldShares_ = fieldSharesNow_();
+  toneFar_ = true;
   let north: f32 = smoothstep(-0.05, 0.05, (fr.u_toMap * d).y);
   tonesHere(north);
   let grass: vec3f = tonesNow_[0];
   let leaf: vec3f = tonesNow_[1];
   let soil0_: vec3f = tonesNow_[2];
   stonyBy(n.y, steepOver(n.y, landHigh_), 0.0, farSteepW_);
-  let soil: vec3f = soil0_ * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);
+  let soil: vec3f = varnished_(soil0_) * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);
   // How much of it is wooded, its woods thinning towards their limit (land.ts woodedAt), its trees standing as the near land's do (turf.ts woodsAt); how
   // much of its open ground is bare soil (no grass: a desert's, the bare grounds', a tundra's patches as they average out).
   let grown_: f32 = grownIn(growing, 0.0, wets, field);
@@ -647,7 +717,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // (Standing as its covers' trees stand, under one roof or in groves (biomeKit.ts stand); where it lies is too small to see from here.)
   let stood_: f32 = woodsBy(q, px, 0.03, standHere(0.0, 0.0, 0.0));
   let woods: f32 = crownsShown(stood_ * wooded, grazes_, 1e9);
-  var bareSoil: f32 = cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw19_ + cw25_ + cw27_ + cw30_;
+  var bareSoil: f32 = cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + 0.07 * cw19_ + cw25_ + cw27_ + cw30_;
   bareSoil = mix(bareSoil, 1.0, 0.8 * stony_);
   floor_ = floorShare(stood_ * wooded, bareSoil);
   let tundra_: f32 = 0.08 * cw2_;
@@ -712,7 +782,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let soft: f32 = 14.0 + length(vec2f(0.5 * px * max(min(wetTan_, 1.0), linesRise(0.03 + 0.12 * m.w, px, m.w * fr.u_land.y)), 90.0 * lost(px, 900.0))) + farRoughLost(px);
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line: by its warmth there (the gate's country by its own).
   let steep: f32 = max(farSteep(steepOver(n.y, landHigh_)), hiddenSteep(m.w * fr.u_land.y, landHigh_, px));
-  let bare: f32 = max(smoothstep(-1.0, 1.0, (3.0 - summer + 0.006 * rough) / linesWide(0.1 + 0.004 * soft)) * (1.0 - isDry()), steep);
+  let bare: f32 = max(smoothstep(-1.0, 1.0, (3.0 - summer - lowland_(landHigh_ + rough) + 0.006 * rough) / linesWide(0.1 + 0.004 * soft)) * (1.0 - isDry()), steep);
   c = mix(c, stone, bare);
   var ice: f32 = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / linesWide(0.1 + 0.004 * soft));
   // (Without water, its caps alone: where even its summer stays colder than its coldest land's, kit.ts.)
@@ -753,7 +823,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   c = mix(c, mix(vec3f(0.06, 0.16, 0.24), fr.u_snow, floes), river);
   canopyFar_ *= (1.0 - bare) * (1.0 - ice) * (1.0 - min(1.0, burnt.x + burnt.y + burnt.z)) * (1.0 - gravel) * (1.0 - salt) * (1.0 - river) * (1.0 - sea) * (1.0 - lies * (1.0 - 0.45 * min(1.0, lushWoods)));
   c = farMosaic(c, d, px, woods);
-  let ponds_: f32 = pondsFar(sea + river);
+  let ponds_: f32 = max(pondsFar(sea + river), thawLeft_(formsBy_.x, wetTan_ * wetTan_, 1000.0) * (1.0 - clamp(sea + river, 0.0, 1.0)));
   canopyFar_ *= 1.0 - ponds_;
   return vec4f(mix(mix(c, mix(seaAt(-4.0), lakeIceOf_(seaAt(-4.0), snowed_), floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));
 }
@@ -795,7 +865,9 @@ fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: ve
   }
   var c: vec3f = pageLit(reflects(g.xyz) * light, falls_, lit, n, look, open_);
   if (fr.u_globe.w >= 1.5) {
-    return select(c, seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), falls_.ambient, falls_.direct * open_), g.w > 0.0);
+    // (Its water drawn apart from it: what its top gives back is that one's, pass/water.wgsl.)
+    if (g.w <= 0.0 || sunk_ > 0.0) { return c; }
+    return seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), falls_.ambient, falls_.direct * open_);
   }
   // The star in the sea: its light off the water as off a mirror a little rough (Blinn's, as much light as comes in; Schlick's share of it reflected,
   // 2 % straight down, all of it grazing).

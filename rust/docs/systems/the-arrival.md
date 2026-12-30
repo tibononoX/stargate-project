@@ -19,7 +19,7 @@ place is picked ([its displays](the-jumpers-hud-displays.md)).
 **Door**: `sim::arrive`: `To`, `OVER_PLACE`, `HOVERS`, `BESIDE`, `EASES`, `NEARS_OUT`, `LEVELS`, `Route` (`of`, `told`, `at`, `long`), `Rules` (`of`, `over`, `over_land`, `level`, `nears`, `sea`, `radius`, `flight`), `time_left`. `sim::bring`: `Bring` (`new`, `set`, `beat`), `Sees`, `Gives`, `Stands`, `heads`, `NOSE`, `ALONE`, `LEAST`.
 `desk::arriving`: `Aim`, `Soon`, `Arriving` (`target`, `bringing`, `left`, `told`, `on`, `step`, `over`), `Read` (`of`; `free`: nothing keeps it off the ground, its mode amber), `CLIMB`; `Piloting::from_middle`. `desk::bringing`: `Bringing` (`off`, `says`, `has`, `since`, `has_it`, `by`, `let_go`, `beat`).
 
-Door sum: `3de2e6dd`
+Door sum: `c2cc97e7`
 
 ## In and out
 
@@ -43,7 +43,7 @@ over it, less as it nears the end; within 220 m of a place (or 2.5 s) it goes on
 No nearer in 20 s, it hovers and says it knows no way.
 
 **Who has the hand** (`Bringing`): it takes it in flight and space mode, a place picked, the nose within 10° of the way or of the place, over 6 s to go, the throttle not at nothing, nothing touched for 2 s. A way moved by 4 % or held, the throttle, the
-mode, the engine, the seat give it back at once, as it is, the throttle where it was left; a device's lever that stands where it stood is no touch. The player's setting "Brings itself in" is the last word. The tab says BRINGING IN, or NO WAY IN; a
+mode, the engine, the seat give it back at once, as it is, the throttle where it was left; a device's lever that stands where it stood is no touch. The player's option "Auto-approach" (under the gear of [its list](the-jumpers-hud-displays.md)) is the last word. The tab says BRINGING IN, or NO WAY IN; a
 light runs along the edge as it takes the hand or gives it back.
 
 ## What is modular
@@ -70,4 +70,4 @@ The time left: 0.033 ms, four times a second (`it_is_quick`), under its limit of
 
 ## State
 
-Built on 2026-12-24, flown four times that day on world 3000: from orbit to its gate, any touch giving it back at once. Told and true, at the most past four seconds: 6 % and 3 % off from orbit, 12 % from 4.5 km. Not flown yet: a world with mountains, a body standing between.
+Built on 2026-12-24, flown four times that day on world 3000: from orbit to its gate, any touch giving it back at once. Told and true, at the most past four seconds: 6 % and 3 % off from orbit, 12 % from 4.5 km. Over mountains on 2026-12-27, world 114: from 1 km over the snow, a peak of 9,197 m between, to a mark 144 km off on a steep slope: up to 32 km, there in 95 s, hovering 46 m over it. Not flown yet: a body standing between; a ridge it can only just clear (its test has one).

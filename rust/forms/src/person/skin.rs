@@ -1,6 +1,7 @@
 //! The model in a pose (today's `rig/model.ts` `skinOf`, `carried`): every joint of it for the card, three rows of four each.
 use super::math::{NO_TURN, Quat, V3, add, blend, dot, least, most, scale, sub, times, turn, undo, unit};
 use super::model::{Extra, Model};
+use super::skeleton;
 use base::sums::{atan2, cos, sin, sqrt};
 
 /// Where a bent joint is widened, as a bent tube is across the bend.
@@ -61,6 +62,12 @@ pub fn skin_into(model: &Model, (turns, hips, swings): (&[Quat], V3, &[(usize, Q
                     let a = (atan2(sin(angle), cos(angle)) * share) / 2.0;
                     q = times(t[up], [axis[0] * sin(a), axis[1] * sin(a), axis[2] * sin(a), cos(a)]);
                 }
+                Extra::Bends { bone, share } => {
+                    let own = times(undo(skeleton::parent(bone).map_or(NO_TURN, there)), there(bone));
+                    // (Half of it and half again: more than the whole of a turn is asked of some.)
+                    let half = blend(NO_TURN, own, share / 2.0);
+                    q = times(t[up], times(half, half));
+                }
                 Extra::Spring(_) => {
                     if let Some((_, s)) = swings.iter().find(|(node, _)| *node == i) {
                         q = times(*s, t[up]);
@@ -84,6 +91,11 @@ pub fn skin_into(model: &Model, (turns, hips, swings): (&[Quat], V3, &[(usize, Q
             out[o + 3] = (p[i][r] - x[r] * at[0] - y[r] * at[1] - z[r] * at[2]) as f32;
         }
     }
+}
+/// Where each corner of a model is with its joints so: as the card puts it, for what is reckoned of it here.
+pub fn corners_at(model: &Model, skin: &[f32]) -> Vec<V3> {
+    let place = |c: &[f64; 23]| (0..4).filter(|k| c[19 + k] > 0.0).fold([0.0; 3], |s, k| super::math::add_k(s, carried(skin, c[15 + k] as usize, [c[0], c[1], c[2]]), c[19 + k]));
+    super::model::corners::read_back(&model.corners).iter().map(place).collect()
 }
 /// A point of the model, as it was made, where a joint of it takes it (today's `carried`).
 pub fn carried(skin: &[f32], node: usize, p: V3) -> V3 {

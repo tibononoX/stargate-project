@@ -21,11 +21,12 @@ const PLACES: &[Place] = &[
     // Where its ground is: the piece's, not what was laid of a world's land.
     at(NEAR, "  fromG();\n", "  fromTold(gl_FragCoord.xy);\n"),
     // (A dry world's craters, read from what was laid too: none.)
-    Place { module: NEAR, words: "  // (A world without water's high ground and plains told by its ground", until: Some("  // (Kept: where a ring holds the place"), put: "" },
+    Place { module: NEAR, words: "  if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {\n", until: Some("  // (Kept: where a ring holds the place"), put: "" },
+    Place { module: NEAR, words: "    // (A world without water's high ground and plains told by its ground", until: Some("  coversHere(q_, v_at.y"), put: "" },
     at(
         NEAR,
-        "    if (kLips && cw9_ + cw15_ + cw16_ > 0.02) {\n      ring_ = -1;\n    }\n  }\n",
-        "    if (kLips && cw9_ + cw15_ + cw16_ > 0.02) {\n      ring_ = -1;\n    }\n  }\n  coversTold();\n",
+        "  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));\n  }\n",
+        "  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));\n  }\n  coversTold();\n",
     ),
     at(NEAR, "  let from_: vec3f = falls_.to;\n", "  let from_: vec3f = falls_.to;\n  lightTold(&falls_);\n"),
     // Which kinds are there: those laid.
@@ -39,7 +40,7 @@ const PLACES: &[Place] = &[
     at(NEAR, "        var h: f32 = laidGround_(gaS * hA + gbS * hB, gSole);\n", "        var h: f32 = overTold(gaS * hA + gbS * hB, gSole, o, select(gKb, gKa, gaS >= 0.5), px);\n"),
     at(
         NEAR,
-        "    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);\n",
+        "    c = groundToned_(c, stone_, gT.x, gA, gB, mix(gBy, 1.0, gOne), (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);\n",
         "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);\n",
     ),
     at(NEAR, "    stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);\n", "    stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);\n    fellTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, kFine);\n"),
@@ -57,7 +58,7 @@ const PLACES: &[Place] = &[
     at("made/groundPaint", "  var sum: vec3f = vec3f(0.0);\n", "  edgeTold(sharp);\n  var sum: vec3f = vec3f(0.0);\n"),
 ];
 /// Whole modules in the place of others: the land's tiles of no fire, nothing far (`draw/shaders/programs.txt`, tile 4), no air between, no ring, no shade, no lamp.
-const SWAPS: [(&str, &str); 12] = [
+const SWAPS: [(&str, &str); 13] = [
     ("sums", "sums_card"),
     ("fires", "no_fire"),
     ("made/fire", "no_fire"),
@@ -66,7 +67,8 @@ const SWAPS: [(&str, &str); 12] = [
     ("made/pass_colour", NEAR),
     ("made/airNear", "no_air"),
     ("made/airFar", "no_air"),
-    ("rings", "textures/no_rings"),
+    ("rings", "no_rings"),
+    ("walls", "textures/no_walls"),
     ("ground/laid_by", "textures/laid_by"),
     ("falls/shade", "textures/no_shade"),
     ("falls/lamps", "textures/no_lamps"),

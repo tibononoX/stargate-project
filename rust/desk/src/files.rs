@@ -17,12 +17,19 @@ pub fn text(file: &Path) -> Option<String> {
     #[cfg(not(target_arch = "wasm32"))]
     std::fs::read_to_string(file).ok()
 }
-/// A file of the player's, written.
-pub fn keep(file: &Path, text: &str) {
+/// A file of the player's, written. False: it could not be.
+pub fn keep(file: &Path, text: &str) -> bool {
     #[cfg(target_arch = "wasm32")]
     crate::web::write(&file.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(), text);
+    #[cfg(target_arch = "wasm32")]
+    return true;
     #[cfg(not(target_arch = "wasm32"))]
-    let _ = std::fs::write(file, text);
+    std::fs::write(file, text).is_ok()
+}
+
+/// The number of this run of the program among those open now. A page has none, and stops where it is asked for one: two of them are told apart by the clock.
+pub fn run() -> u32 {
+    if cfg!(target_arch = "wasm32") { 0 } else { std::process::id() }
 }
 
 /// When any file in it, or in a folder of it, last changed.
@@ -34,12 +41,20 @@ pub fn newest(dir: &Path) -> Option<SystemTime> {
     std::fs::read_dir(dir).ok()?.flatten().filter_map(each).max()
 }
 
-/// rust/, wherever the program is started from.
+/// rust/, wherever the program is started from; the player's own folder, in the game as a player has it (`away.rs`), wherever that is.
 pub fn root() -> Result<PathBuf, String> {
+    if crate::away::AWAY {
+        return crate::away::own();
+    }
     let here = std::env::current_dir().map_err(|e| e.to_string())?;
     let built = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut all = here.ancestors().chain(built.ancestors()).flat_map(|d| [d.to_path_buf(), d.join("rust")]);
     all.find(|d| d.join("draw/shaders").is_dir()).ok_or("rust/ is not found from here".into())
+}
+
+/// Where what only makes it load faster is kept: beside the rest, but in a game the launcher brought (`away.rs`).
+pub fn cache(root: &Path) -> PathBuf {
+    crate::away::cache().unwrap_or_else(|| root.join("cache"))
 }
 
 /// The same folder in the repository's other checkouts (git's worktrees and the one they are of): none where this is no checkout.
@@ -60,8 +75,12 @@ pub fn elsewhere(folder: &Path) -> Vec<PathBuf> {
     of().unwrap_or_default()
 }
 
-/// DirectX's new shader compiler, of the Windows SDK: the newest there is.
+/// DirectX's new shader compiler: the one that came with the game, else the newest of the Windows SDK.
 pub fn dxc() -> Option<String> {
+    // (First, whatever a player's computer says of its own.)
+    if let Some(ours) = crate::away::beside("compiler/dxcompiler.dll") {
+        return Some(ours.to_string_lossy().into_owned());
+    }
     if let Ok(path) = std::env::var("DXC") {
         return Some(path);
     }

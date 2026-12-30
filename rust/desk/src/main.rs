@@ -1,8 +1,11 @@
+// (The game as a player has it opens no console beside its window: `desk::away`.)
+#![cfg_attr(not(feature = "watch"), windows_subsystem = "windows")]
 use std::path::PathBuf;
 use std::sync::Arc;
 use web_time::Instant;
 
 use base::jobs::Pool;
+use desk::away::{self, AWAY};
 use desk::card::Card;
 use desk::files::{Folder, root};
 use desk::reports::Reports;
@@ -17,11 +20,19 @@ const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 fn main() {
     let began = Instant::now();
-    #[cfg(feature = "watch")]
+    #[cfg(feature = "driven")]
     if let Some(all) = desk::told::reads(std::env::args()) {
         std::process::exit(i32::from(!all));
     }
-    let told = Told::of(std::env::args().skip(1)).and_then(|t| Ok((root()?, t)));
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let mut first = None;
+    if AWAY {
+        let own = root().unwrap_or_default();
+        let well = Reports::ended_well(&own.join("logs"));
+        let save = away::save(&own);
+        args = away::told(args, well, || away::first_world(&save, well).unwrap_or_else(|| first.insert(away::First::new(save.clone())).seed()));
+    }
+    let told = Told::of(args.into_iter()).and_then(|t| Ok((root()?, Told { from: desk::start::From { first, ..t.from }, ..t })));
     let (root, t) = match told {
         Ok(told) if told.1.help => {
             println!("{HELP}");
@@ -32,15 +43,29 @@ fn main() {
         Ok(told) => told,
         Err(e) => {
             eprintln!("{e}");
+            if AWAY {
+                away::stopped(&e, &root().unwrap_or_default());
+            }
             std::process::exit(1);
         }
     };
+    // (A picture or a timing is asked for by who reads what it prints; a driven copy too.)
+    let played = AWAY && t.window() && t.drive.is_none();
     let reports = Reports::start(&t.logs.as_ref().map_or_else(|| root.join("logs"), PathBuf::from), &t);
-    match run(t, root, &reports, began) {
+    let ran = if played {
+        // (A panic too: the hook has written its report, and the window would only be gone.)
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(t, root, &reports, began))).unwrap_or_else(|_| Err("Something went wrong in it.".into()))
+    } else {
+        run(t, root, &reports, began)
+    };
+    match ran {
         Ok(()) => reports.ended(),
         Err(e) => {
             reports.failed(&e);
             eprintln!("{e}");
+            if played {
+                away::stopped(&e, reports.folder());
+            }
             std::process::exit(1);
         }
     }
@@ -52,7 +77,7 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Re
         return shot::warmed(&t, &root, reports);
     }
     if t.world.is_some() && !t.window() {
-        return shot::whole(&t, &root, PLAIN, reports);
+        return shot::whole(&t, &root, PLAIN, reports, began);
     }
     let folder = root.join("worlds").join(&t.view).join("card");
     if t.world.is_none() && !folder.join("view.txt").exists() {
@@ -65,9 +90,9 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Re
     let card = Card::new(t.by)?;
     println!("{}", card.name);
     reports.card(&card);
-    let mut scene = open::opened(&card, &pool, Given::read(&Folder(folder))?, PLAIN, open::trust(&card, t.by, &root.join("cache")))?;
+    let mut scene = open::opened(&card, &pool, Given::read(&Folder(folder))?, PLAIN, open::trust(&card, t.by, &desk::files::cache(&root)))?;
     scene.smoothing().edges = t.edges.unwrap_or_default();
-    scene.glow_as(t.glow.unwrap_or(1.0));
+    scene.much_told(t.glow, t.squeeze);
     reports.watch(&mut scene);
     if let Some(size) = t.size {
         scene.resize(&card.device, &card.queue, size)?;

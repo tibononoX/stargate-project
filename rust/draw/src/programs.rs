@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::sync::{Arc, OnceLock};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use base::jobs::{Need, Pool, State};
 use web_time::Instant;
@@ -101,6 +102,8 @@ pub struct Trust {
     pub dxil: Option<Arc<dyn Dxil>>,
     /// Each changed in what it answers, by less than can be seen: no compiler has kept it. What a first start takes.
     pub salt: Option<u32>,
+    /// The paint of the walls of rock worked out at every frame, none of it kept from the last (`pass/walls.wgsl`), to compare (`--rock-anew`).
+    pub rock_anew: bool,
 }
 
 /// The kind of tile whose program draws another kind's until that one's own is made: the same ground, told besides of what none of it has (no volcano,
@@ -124,13 +127,18 @@ pub(crate) struct Order {
     trust: Trust,
 }
 
+/// What the names of those begin with that no frame draws with (`weather_map.rs`), and what those end with that only a test asks (`waves.rs`).
+const APART: &str = "weather_";
+const ASKED: &str = "_asked";
+
 impl Programs {
     pub fn new(device: &wgpu::Device, kind: &str, near: bool, screen: wgpu::TextureFormat) -> Programs {
         let mine = |p: &&'static Program| {
             let mut parts = p.name.split('.');
             let base = parts.next().unwrap_or("");
             let other = parts.next().is_some_and(|w| w != kind && w.parse::<u32>().is_err());
-            !other && (near || base != "near")
+            // (The weather's map is made only by who asks for one.)
+            !other && (near || base != "near") && !base.starts_with(APART) && !base.ends_with(ASKED)
         };
         let slots: Vec<Slot> = made::PROGRAMS
             .iter()
@@ -178,6 +186,46 @@ impl Programs {
     /// Asked for again wherever its text is not the one it was made from: what the land is made with, then the longest first, which take the longest;
     /// those another draws for meanwhile left for later (`more`). Answers how many were asked.
     pub fn ask(&mut self, device: &wgpu::Device, pool: &Pool, trust: &Trust, texts: Option<&dyn Fn(&str) -> Option<Texts>>) -> usize {
+        let orders = self.orders(device, trust, (texts, false));
+        let asked = orders.len();
+        if !self.waiting() {
+            self.since = Some((Instant::now(), pool.at_work()));
+        }
+        for (k, about, order) in orders {
+            let (s, begun) = (&mut self.slots[k], Arc::<OnceLock<_>>::default());
+            s.about = about;
+            s.begun = begun.clone();
+            s.asked = Some(Making::of(order, pool, Need::UnderTheFeet, begun));
+        }
+        asked
+    }
+    /// All those of a sort of world (`kind`) made by `beside`'s threads, no more than so many at a time, each told in `lent` as it comes and none made
+    /// again that is there; till it is wanted no more (`still`). Not in a page: what is on its card stays with the thread that made it.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn few_by_few(
+        (device, trust): (&wgpu::Device, &Trust),
+        (kind, screen): (&str, wgpu::TextureFormat),
+        (beside, most): (&Pool, usize),
+        lent: &Mutex<Option<Lent>>,
+        still: impl Fn() -> bool + Sync,
+    ) {
+        let told = || lent.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut all = Programs::new(device, kind, false, screen);
+        told().iter().for_each(|l| all.share(l));
+        let (orders, next) = (all.orders(device, trust, (None, true)), AtomicUsize::new(0));
+        *told() = Some(all.lent());
+        beside.each(most, |_| {
+            while let Some((_, _, order)) = orders.get(next.fetch_add(1, Relaxed)).filter(|_| still()) {
+                // (One that is wrong is told by the scene that asks for it.)
+                if let Ok((made, _)) = order.made() {
+                    told().iter_mut().for_each(|l| l.made.push((order.name, order.texts.clone(), made.clone())));
+                }
+            }
+        });
+    }
+    /// Those to be made, in their order, each its place, how long it should take and what makes it; those another draws for meanwhile left for later, or
+    /// among them (`all`).
+    fn orders(&mut self, device: &wgpu::Device, trust: &Trust, (texts, all): (Option<&dyn Fn(&str) -> Option<Texts>>, bool)) -> Vec<(usize, f64, Order)> {
         let (shared, own, binds, screen) = (&self.shared, &self.own, &self.binds, self.screen);
         let mut orders = Vec::new();
         for (k, s) in self.slots.iter_mut().enumerate() {
@@ -200,7 +248,7 @@ impl Programs {
                 screen,
                 trust: trust.clone(),
             };
-            if s.ready.is_none() && stand_in(s.base, s.tile).is_some() {
+            if !all && s.ready.is_none() && stand_in(s.base, s.tile).is_some() {
                 (s.asked, s.later) = (None, Some(order));
             } else {
                 orders.push((k, order));
@@ -212,17 +260,11 @@ impl Programs {
         orders.sort_by_key(|(_, o)| !crate::ground::MADE_WITH.contains(&o.base));
         // (Where nothing of ours is kept, by Vulkan, one is no use to another.)
         let orders = same_last(orders, |(_, a), (_, b)| trust.dxil.is_some() && a.tile == b.tile && a.texts == b.texts);
-        let asked = orders.len();
-        if !self.waiting() {
-            self.since = Some((Instant::now(), pool.at_work()));
-        }
-        for (k, order) in orders {
-            let (s, begun) = (&mut self.slots[k], Arc::<OnceLock<_>>::default());
-            s.about = about(&order);
-            s.begun = begun.clone();
-            s.asked = Some(Making::of(order, pool, Need::UnderTheFeet, begun));
-        }
-        asked
+        orders.into_iter().map(|(k, o)| (k, about(&o), o)).collect()
+    }
+    /// How many there are to draw with, and of how many.
+    pub fn there(&self) -> [usize; 2] {
+        [self.slots.iter().filter(|s| s.ready.is_some()).count(), self.slots.len()]
     }
     /// Those left for later asked for, no more than `most` being made at a time. False: none is left, nor being made.
     pub fn more(&mut self, pool: &Pool, most: usize) -> bool {
@@ -314,6 +356,10 @@ impl Order {
     pub(crate) fn painter(device: &wgpu::Device, name: &'static str, texts: Texts, layout: wgpu::PipelineLayout, own: Arc<[Bind]>, trust: &Trust) -> Order {
         Order { device: device.clone(), name, base: "paint", entry: "", texts, layout, own, tile: None, screen: crate::paint::FORMAT, trust: trust.clone() }
     }
+    /// One that runs, of no frame's list either: its name and its entry. Its groups are its own, not those `dxil.rs` counts its registers by: compiled anew.
+    pub(crate) fn runner(device: &wgpu::Device, (name, entry): (&'static str, &'static str), texts: Texts, layout: wgpu::PipelineLayout, trust: &Trust) -> Order {
+        Order { device: device.clone(), name, base: name, entry, texts, layout, own: Arc::default(), tile: None, screen: crate::paint::FORMAT, trust: Trust { dxil: None, ..trust.clone() } }
+    }
     #[cfg(target_arch = "wasm32")]
     pub(crate) fn device(&self) -> &wgpu::Device {
         &self.device
@@ -395,16 +441,17 @@ impl Order {
             "pages" => crate::pages::targets(),
             "aurora" => vec![Some(crate::aurora::FORMAT.into())],
             "glowFrom" | "glowDown" => vec![Some(crate::glow::FORMAT.into())],
-            "glowUp" => vec![Some(wgpu::ColorTargetState { format: crate::glow::FORMAT, blend: Some(crate::glow::LAID), write_mask: wgpu::ColorWrites::ALL })],
+            "glowUp" => vec![Some(wgpu::ColorTargetState { format: crate::glow::FORMAT, blend: Some(crate::glow::LAID), write_mask: wgpu::ColorWrites::COLOR })],
             "over" => mixed(crate::aurora::ADDED),
             "paint" | "halve" => vec![Some(crate::paint::FORMAT.into())],
             "sunseen" => targets(colours, of).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
             "globed" => vec![Some(crate::globed::FORMAT.into())],
             "baked" => BAKED.map(|f| Some(f.into())).into(),
-            "holoflat" => vec![Some(crate::holo::FORMAT.into())],
+            "holoflat" | "hologround" | "holoship" => vec![Some(crate::holo::FORMAT.into())],
             // (The hologram's trees over what is behind them, as much as they cover: the jumper seen a little through one before it.)
             "holocards" => vec![Some(wgpu::ColorTargetState { format: crate::holo::FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
             base if crate::solids::is(base) => vec![Some(crate::solids::target(base))],
+            base if crate::hud::pictured(base).is_some() => vec![crate::hud::pictured(base).map(wgpu::ColorTargetState::from)],
             // (A tree's pictures: its colour and its surface; its twigs where nothing stands.)
             "bake" | "bake_twigs" | "mean4" | "mean2" | "grouper" | "stonePainter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "ringed" => vec![Some(crate::rings::FORMAT.into()), Some(crate::rings::FORMAT.into()), Some(crate::rings::MORE.into())],
@@ -412,7 +459,7 @@ impl Order {
             // (A line engraved, over the stone it is in: as much of it as it covers, what was told of how far that lies kept.)
             "gateLines" | "under" => mixed(ENGRAVED),
             // (Its panes and its glows over what is there, as much as they cover: today's ONE, ONE_MINUS_SRC_ALPHA.)
-            "shipGlass" | "shipGlow" | "onland" | "sped" | "hud" | "beyond" | "beyondHim" | "imprint" => mixed(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+            "clouds" | "shipGlass" | "shipGlow" | "onland" | "outlined" | "sped" | "hud" | "beyond" | "beyondHim" | "imprint" => mixed(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
             base if crate::horizon::targets(base, &[]).is_some() => crate::horizon::targets(base, &targets(colours, of)).unwrap_or_default(),
             _ => targets(colours, of),
         };
@@ -423,7 +470,7 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "under" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
+        let strip = matches!(self.base, "mark" | "walls" | "wallsKept" | "sky" | "others" | "clouds" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "under" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -444,7 +491,7 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
-            } else if let Some(own) = pictured_depth(self.base) {
+            } else if let Some(own) = crate::hud::pictured_depth(self.base) {
                 Some(own)
             } else if matches!(self.base, "puffs0" | "puffs1") {
                 // (Its nearest first, then its colour where that is.)
@@ -473,14 +520,6 @@ impl Order {
             multiview_mask: None,
             cache: None,
         })))
-    }
-}
-
-/// The depth of what is drawn in a picture of its own for the HUD: the hologram's, the displays' solids.
-fn pictured_depth(base: &str) -> Option<wgpu::DepthStencilState> {
-    match base {
-        "holoflat" | "holocards" => Some(crate::holo::depth()),
-        _ => crate::solids::is(base).then(|| crate::solids::depth(base)),
     }
 }
 fn salted(text: &str, salt: u32) -> String {
@@ -512,6 +551,7 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
     let of = |r: Res| match r {
         Res::Screen => (screen, 1),
         Res::FarAir => (wgpu::TextureFormat::Rgba16Float, crate::data::AIR[2]),
+        Res::Dotted => crate::data::DOTTED,
         _ => pictures::made(r).map_or((pictures::COLOUR, 1), |m| (m.format, m.layers)),
     };
     let one = |format| Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL });
@@ -524,15 +564,20 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
         .collect()
 }
 
-/// How a program's triangles are laid. The jumper's glass is seen from its outside alone, as today's culls its back: from within, what is out there
-/// as it is outside. Its triangles turn the other way round here than in today's, the chart being a mirror of today's world: its front is culled.
+/// How a program's triangles are laid. The ships' glass from both sides: from within only what lies on it is drawn
+/// (`ship_glass.wgsl`), what is out there as it is outside.
 fn primitive(base: &str, strip: bool) -> wgpu::PrimitiveState {
-    wgpu::PrimitiveState { topology: crate::shafts::topology(base, strip), cull_mode: (base == "shipGlass").then_some(wgpu::Face::Front), ..Default::default() }
+    wgpu::PrimitiveState { topology: crate::shafts::topology(base, strip), ..Default::default() }
 }
 
 /// Whether a program draws before the land's colour, which is then left out where it drew.
 fn before_the_land(base: &str) -> bool {
     FRAME.iter().take_while(|p| p.name != "colour").any(|p| p.programs.contains(&base))
+}
+
+/// Whether a program lights what another (`_early`) laid the depth of first.
+fn lit_after(base: &str) -> bool {
+    matches!(base, "trees" | "sown" | "gate" | "dhd" | "ship")
 }
 
 /// How each program meets the depth and the marks already there.
@@ -541,7 +586,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     let face = |compare, pass_op| wgpu::StencilFaceState { compare, fail_op: S::Keep, depth_fail_op: S::Keep, pass_op };
     let marks = |compare, pass_op, read_mask, write_mask| wgpu::StencilState { front: face(compare, pass_op), back: face(compare, pass_op), read_mask, write_mask };
     // (What lies over the land is told at no depth: it is drawn where something is nearer.)
-    let writes = matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow" | "sunseen" | "beyond" | "beyondHim" | "imprint");
+    let writes = matches!(d, Deep::New | Deep::On) && !lit_after(base) && !matches!(base, "over" | "caveLid" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow" | "sunseen" | "beyond" | "beyondHim" | "imprint");
     let stencil = match base {
         "pack" => marks(C::Always, S::Replace, 0xff, 0xff),
         // (A tile's own pixels, 1 in their two lowest bits, given their kind above them.)
@@ -549,12 +594,17 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         "coarse" => marks(C::Equal, S::Keep, 0x80, 0),
         "colour" => marks(C::Equal, S::Keep, 0xff, 0),
         // (Its own mark, so that its lines go no farther than it and the land beside it: over the trees behind, not.)
-        "gate" => marks(C::Always, S::Replace, 0, 0xff),
+        // (By the one that lays its depth: a program that marks and may leave a pixel out is run where it is hidden too, and its light was a third dearer.)
+        "gate_early" => marks(C::Always, S::Replace, 0, 0xff),
         // (On the land alone, whatever its tiles' kinds: 1 in its two lowest bits.)
-        "under" => marks(C::Equal, S::Keep, 3, 0),
+        "under" | "walls" | "wallsKept" => marks(C::Equal, S::Keep, 3, 0),
         "gateLines" => marks(C::NotEqual, S::Keep, 3, 0),
         // (Himself: the place behind the gate's water is laid round him, not over him.)
-        "person" => marks(C::Always, S::Replace, 0, 0xff),
+        // (And the ship he is in, while it is in there: `frame.rs`.)
+        "person" | "ship_early" => marks(C::Always, S::Replace, 0, 0xff),
+        // (The land over a cave's mouth, where it is the nearest; then that land gone: caves.rs.)
+        "caveLid" => marks(C::Always, S::Replace, 0, 0xff),
+        "caveHole" => marks(C::Equal, S::Zero, 0xff, 0xff),
         "beyond" => marks(C::NotEqual, S::Keep, crate::frame::OF_HIM, 0),
         "beyondHim" => marks(C::Equal, S::Keep, crate::frame::OF_HIM, 0),
         // (Where it is the nearest, no land to work out under it.)
@@ -566,9 +616,9 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         depth_write_enabled: Some(writes),
         depth_compare: Some(if base == "over" {
             C::Less
-        } else if matches!(base, "beyond" | "beyondHim") {
+        } else if matches!(base, "beyond" | "beyondHim" | "caveHole") {
             C::Always
-        } else if matches!(base, "trees" | "sown") {
+        } else if lit_after(base) {
             // (Lit where its own depth, drawn first, is the nearest.)
             C::Equal
         } else if matches!(d, Deep::New | Deep::On) || matches!(base, "sped" | "hud" | "gateLines") {
@@ -616,14 +666,14 @@ mod tests {
     fn the_land_is_left_out_under_what_stands_on_it() {
         let colour = FRAME.iter().take_while(|p| p.name != "colour").count();
         let standing: Vec<_> = FRAME[..colour].iter().filter(|p| p.writes().any(|r| r == Res::Colour) || p.name == "early").collect();
-        assert_eq!(standing.iter().map(|p| p.name).collect::<Vec<_>>(), ["things", "early", "trees", "afar", "dots"]);
+        assert_eq!(standing.iter().map(|p| p.name).collect::<Vec<_>>(), ["early", "things", "trees", "afar", "dots"]);
         for (base, p) in standing.iter().flat_map(|p| p.programs.iter().map(move |b| (*b, *p))).filter(|(b, _)| *b != "sunseen") {
             let Into::Colours { depth: Some((r, d)), .. } = p.into else { panic!("{base}: no depth") };
-            assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "onland" | "sped" | "hud" | "over") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
+            assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "onland" | "outlined" | "sped" | "hud" | "over") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
             let of = deep(base, r, d);
-            let clears = of.stencil.front.pass_op == (if matches!(base, "gate" | "person") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
+            let clears = of.stencil.front.pass_op == (if matches!(base, "gate_early" | "person" | "ship_early" | "caveLid") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
             // (Lit where their depth, drawn first, is the nearest: that one cleared it.)
-            assert_eq!(clears, !matches!(base, "trees" | "sown"), "{base}");
+            assert_eq!(clears, !lit_after(base), "{base}");
         }
         assert_eq!(deep("sunseen", Res::Depth, Deep::On).stencil, wgpu::StencilState::default(), "the sun's points stand before nothing");
     }
@@ -655,6 +705,35 @@ mod tests {
         assert_eq!([1, 3, 5, 7, 10, 11].map(far), [true; 6]);
     }
 
+    /// A browser refuses `a && b || c` with no brackets, and the page stops at its first refused shader; naga, by which the desktop reads them, takes it.
+    #[test]
+    fn and_beside_or_is_in_brackets() {
+        fn mixed(line: &str) -> bool {
+            let mut within = vec![(false, false)];
+            for (i, c) in line.char_indices() {
+                match c {
+                    '(' | '[' | '{' => within.push((false, false)),
+                    ')' | ']' | '}' if within.len() > 1 => drop(within.pop()),
+                    ',' | ';' => *within.last_mut().unwrap() = (false, false),
+                    '&' if line[i..].starts_with("&&") => within.last_mut().unwrap().0 = true,
+                    '|' if line[i..].starts_with("||") => within.last_mut().unwrap().1 = true,
+                    _ => {}
+                }
+                if within.last() == Some(&(true, true)) {
+                    return true;
+                }
+            }
+            false
+        }
+        assert!(mixed("let a = f(x > 1 && x < 2 || x > 3, 4);") && !mixed("let a = (b && c) || (d && e), f = g && h;"));
+        for p in made::PROGRAMS {
+            for text in [p.corners, p.pixels, p.run].into_iter().flatten() {
+                let wrong: Vec<&str> = text.lines().map(|l| l.split("//").next().unwrap_or("")).filter(|l| mixed(l)).collect();
+                assert!(wrong.is_empty(), "{}: {wrong:?}", p.name);
+            }
+        }
+    }
+
     #[test]
     fn a_salted_shader_is_another() {
         for p in made::PROGRAMS.iter().filter(|p| ["colour", "sky"].contains(&p.name.split('.').next().unwrap_or(""))) {
@@ -666,12 +745,26 @@ mod tests {
         assert_eq!(salted(whole, 1), whole);
     }
 
+    /// Whatever a ship's programs, or those of the one who sits in it, wait for goes with it to another world: a picture left behind (its nooks', 2026-12-29) was still the flat
+    /// point a scene begins with as its draws were got ready there, and the card refused them: the game closed.
+    #[test]
+    fn all_a_ship_waits_for_goes_with_it() {
+        let mut seen = 0;
+        for p in made::PROGRAMS.iter().filter(|p| ["ship", "person"].iter().any(|of| p.name.starts_with(of))) {
+            for b in p.own.iter().filter(|b| crate::scene::WAITED.contains(&b.name)) {
+                assert!(crate::carried::BUFFERS.contains(&b.name) || crate::carried::PICTURES.contains(&b.name), "{}: {} stays in the world left", p.name, b.name);
+                seen += 1;
+            }
+        }
+        assert!(seen > 4, "it reads some: {seen}");
+    }
+
     /// No program asks for another thing's numbers: a name in one shader that is another's function's brings in all that one reads, and what draws with it
     /// has none to give (2026-12-22: `rubbed`, the bamboo's and the ship's: the ship's numbers in every tree's pictures, never made, and no world came).
     #[test]
     fn a_thing_s_numbers_are_asked_by_its_own_programs() {
         // (The jumper's, who sits in it too: he is lit as its cabin is.)
-        let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud"), ("sped", "sped"), ("onland", "onland"), ("solidOf", "solid")];
+        let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud"), ("sped", "sped"), ("onland", "onland"), ("outlined", "outlined"), ("solidOf", "solid"), ("cut", "cut"), ("cavesOf", "cave")];
         for p in made::PROGRAMS {
             for (block, of) in own.iter().filter(|(block, _)| p.own.iter().any(|b| b.name == *block)) {
                 assert!(p.name.starts_with(of) || (*block == "shp" && p.name.starts_with("person")), "{} asks for {block}", p.name);

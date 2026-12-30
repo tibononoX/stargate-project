@@ -49,10 +49,13 @@ fn soft_(i: i32, m: mat3x3f, size: f32, q: vec3f, n: i32, px: f32) -> f32 {
   return t1_;
 }
 
+// What its finest bumps rise and fall about, m.
+const FINE_MEAN_: f32 = 2.0800000000000005;
+
 // Its finest bumps, held by the slopes of the relief read last (reliefOf: relief.ts heldFine).
 fn fineOf(q: vec3f, px: f32) -> f32 {
   let k: f32 = held_(slopes_);
-  return 2.0800000000000005 + k * (26.0 * (soft_(0, R0_, 130.0, q, 1, px) - 0.5) + 9.0 * (soft_(1, R1_, 47.0, q, 2, px) - 0.5) + 1.3 * (soft_(2, R2_, 13.0, q, 3, px) - 0.5) + 0.12 * (soft_(3, R3_, 3.0, q, 4, px) - 0.5));
+  return FINE_MEAN_ + k * (26.0 * (soft_(0, R0_, 130.0, q, 1, px) - 0.5) + 9.0 * (soft_(1, R1_, 47.0, q, 2, px) - 0.5) + 1.3 * (soft_(2, R2_, 13.0, q, 3, px) - 0.5) + 0.12 * (soft_(3, R3_, 3.0, q, 4, px) - 0.5));
 }
 
 // Frost-cracked ground (relief.ts cracks, frostAt: the same): how far from the nearest crack, in cells; how far its cracks lower the land, m, by its year's

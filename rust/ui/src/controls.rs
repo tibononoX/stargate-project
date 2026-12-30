@@ -1,6 +1,6 @@
 //! Every key, button and stick the game reads, in one list (the Controls page): the binds of `sim` (on foot, flying, the jumper's buttons) and the
 //! game's own keys beside them; each place a key or a stick is bound to is a `Slot`, read and set the same way, named as the player says it.
-use sim::binds::{AxisBind, Binds, DEAD, Key, Looks, Press, Source, TUNING, Tuning};
+use sim::binds::{AxisBind, Binds, DEAD, Key, Looks, Press, Source, TUNING, Tuning, Way};
 
 /// The game's own keys, beside the binds: what uses what one stands by, the next way of seeing, the star map, the address book.
 pub const OWN: [&str; 5] = ["Use", "Change the view", "Star map", "Address book", "Flashlight"];
@@ -61,11 +61,11 @@ pub struct Row {
 
 /// Their names, today's (`binds.ts` `NAMES`).
 pub const FOOT: [&str; 8] = ["Forward", "Back", "Left", "Right", "Sprint (held)", "Walk or run (tapped)", "Jump", "Crouch"];
-/// The flight's axes, as the list names them: what the minus way does, then the plus.
-pub const AXES: [&str; 6] = ["Forward / back", "Left / right", "Up / down", "Yaw (nose left / right)", "Pitch (nose down / up)", "Roll (left / right)"];
+/// The flight's axes, as the list names them: what the minus way does, then the plus; then the view's (`sim::binds::VIEW`).
+pub const AXES: [&str; 8] = ["Forward / back", "Left / right", "Up / down", "Yaw (nose left / right)", "Pitch (nose down / up)", "Roll (left / right)", "Turn the view left / right", "Turn the view down / up"];
 /// Each pair's two ways, as they are said: the minus, the plus.
-pub const WAYS: [[&str; 2]; 6] = [["Back", "Forward"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"]];
-pub const BUTTONS: [&str; 25] = [
+pub const WAYS: [[&str; 2]; 8] = [["Back", "Forward"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Left", "Right"], ["Down", "Up"]];
+pub const BUTTONS: [&str; 28] = [
     "Engine on / off",
     "Hover / flight mode",
     "Throttle reverse",
@@ -81,7 +81,7 @@ pub const BUTTONS: [&str; 25] = [
     "Do it in a display",
     "Where to go",
     "The jumper",
-    "What is under it",
+    "Reference Body",
     "HUD from outside, on / off",
     "Look round the jumper from outside (held; tapped, on or off)",
     "Marks on the land: all, landing alone, none",
@@ -89,9 +89,15 @@ pub const BUTTONS: [&str; 25] = [
     "Tab to the left (displays, menus)",
     "Tab to the right (displays, menus)",
     "Keeps off the ground, on / off",
-    "What is under it: nearer",
-    "What is under it: farther",
+    "Reference Body: nearer",
+    "Reference Body: farther",
+    "Precision mode, on / off",
+    "Night vision, on / off",
+    "Landing gear in / out",
 ];
+
+/// Those of the ship itself, that are told with its first ones.
+pub const IN_FLIGHT: [usize; 4] = [sim::binds::GEAR, sim::binds::ORBIT, sim::binds::AVOIDS, sim::binds::PRECISION];
 
 /// The rows of the list, in the order it shows them.
 pub fn rows(c: &Controls) -> Vec<Row> {
@@ -106,14 +112,14 @@ pub fn rows(c: &Controls) -> Vec<Row> {
                 AxisBind::Axis(..) => vec![Slot::Axis { axis, bind }],
             })
             .collect();
-        rows.push(Row { group: "Flying the jumper", name, slots, axis: Some(axis) });
+        rows.push(Row { group: if axis < sim::binds::VIEW { "Flying the jumper" } else { "Camera" }, name, slots, axis: Some(axis) });
     }
     // (Reverse only once a throttle has its full range, as today's.)
     let full = c.binds.axes[0].iter().any(|b| matches!(b, AxisBind::Axis(_, t) if t.full));
-    let order = (0..sim::binds::DISPLAYS).chain([sim::binds::ORBIT, sim::binds::AVOIDS]).chain(sim::binds::DISPLAYS..sim::binds::ORBIT).chain([sim::binds::ZOOM_IN, sim::binds::ZOOM_OUT, sim::binds::DISPLAY_BACK, sim::binds::TAB_LEFT, sim::binds::TAB_RIGHT, sim::binds::ON_LAND]);
+    let order = (0..sim::binds::DISPLAYS).chain(IN_FLIGHT).chain(sim::binds::DISPLAYS..sim::binds::ORBIT).chain([sim::binds::ZOOM_IN, sim::binds::ZOOM_OUT, sim::binds::DISPLAY_BACK, sim::binds::TAB_LEFT, sim::binds::TAB_RIGHT, sim::binds::ON_LAND, sim::binds::NIGHT_VISION]);
     for (button, name) in order.map(|b| (b, BUTTONS[b])).filter(|(b, _)| *b != sim::binds::REVERSE || full) {
         let n = c.binds.buttons[button].len().max(1);
-        let group = if button < sim::binds::DISPLAYS || [sim::binds::ORBIT, sim::binds::AVOIDS].contains(&button) { "In the jumper" } else { "The jumper's displays" };
+        let group = if button < sim::binds::DISPLAYS || IN_FLIGHT.contains(&button) { "In the jumper" } else { "The jumper's displays" };
         rows.push(Row { group, name, slots: (0..n + 1).map(|index| Slot::Button { button, index }).collect(), axis: None });
     }
     rows
@@ -175,7 +181,9 @@ pub fn set(c: &mut Controls, s: Slot, b: Option<Bound>) {
                     Source::Axis(None, _) => DEAD[1],
                     Source::MouseX | Source::MouseY => DEAD[2],
                 };
-                list.push(AxisBind::Axis(source, Tuning { dead, ..TUNING }));
+                // (A stick pushed on goes to -: up for the view at first, as a controller's; a hat's up is +.)
+                let invert = axis == sim::binds::VIEW + 1 && matches!(source, Source::Axis(_, i) if i < crate::HAT);
+                list.push(AxisBind::Axis(source, Tuning { dead, invert, ..TUNING }));
             } else if let Some(AxisBind::Axis(s, _)) = list.get_mut(bind) {
                 *s = source;
             }
@@ -251,11 +259,30 @@ pub fn button_name(standard: bool, i: usize) -> String {
     }
 }
 
+/// An axis pressed one way, by its name: a stick's or a hat's by where it is pushed; one off its end by the axis's own.
+pub fn way_name(standard: bool, i: usize, way: Way) -> String {
+    let up = way == Way::Up;
+    let told = |across: bool, high: bool| match (across, high) {
+        (true, true) => "right",
+        (true, false) => "left",
+        (false, true) => "up",
+        (false, false) => "down",
+    };
+    match way {
+        Way::FromLow | Way::FromHigh => axis_name(standard, i),
+        // (A standard controller's sticks go up to -, a hat's to +.)
+        _ if standard && i < 4 => format!("{} stick {}", ["Left", "Right"][i / 2], told(i.is_multiple_of(2), up == i.is_multiple_of(2))),
+        _ if !standard && i >= crate::HAT => format!("Hat {} {}", (i - crate::HAT) / 2 + 1, told((i - crate::HAT).is_multiple_of(2), up)),
+        _ => format!("{} {}", axis_name(standard, i), if up { "+" } else { "-" }),
+    }
+}
+
 pub fn bound_name(b: &Bound) -> String {
     let device = |d: &Option<std::sync::Arc<str>>| d.as_ref().map_or(String::new(), |n| format!("{n}: "));
     match b {
         Bound::Press(Press::Key(k)) => key_name(k),
         Bound::Press(Press::Button(d, i)) => format!("{}{}", device(d), button_name(d.is_none(), *i)),
+        Bound::Press(Press::Axis(d, i, way)) => format!("{}{}", device(d), way_name(d.is_none(), *i, *way)),
         Bound::Source(Source::MouseX) => "Mouse across".into(),
         Bound::Source(Source::MouseY) => "Mouse up and down".into(),
         Bound::Source(Source::Axis(d, i)) => format!("{}{}", device(d), axis_name(d.is_none(), *i)),

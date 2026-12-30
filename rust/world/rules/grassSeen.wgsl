@@ -80,6 +80,7 @@ fn grassShare(cover: i32) -> f32 {
     case 5: { return cw5_; }
     case 6: { return cw6_; }
     case 7: { return cw7_; }
+    case 19: { return cw19_; }
     case 20: { return cw20_; }
     case 21: { return cw21_; }
     case 22: { return cw22_; }
@@ -96,7 +97,7 @@ fn grassShare(cover: i32) -> f32 {
 // Which of them there are, a bit a cover.
 fn grassCovers_() -> u32 {
   return select(0u, 4u, cw2_ > 0.0) | select(0u, 16u, cw4_ > 0.0) | select(0u, 32u, cw5_ > 0.0) | select(0u, 64u, cw6_ > 0.0)
-    | select(0u, 128u, cw7_ > 0.0) | select(0u, 1048576u, cw20_ > 0.0) | select(0u, 2097152u, cw21_ > 0.0) | select(0u, 4194304u, cw22_ > 0.0)
+    | select(0u, 128u, cw7_ > 0.0) | select(0u, 524288u, cw19_ > 0.0) | select(0u, 1048576u, cw20_ > 0.0) | select(0u, 2097152u, cw21_ > 0.0) | select(0u, 4194304u, cw22_ > 0.0)
     | select(0u, 8388608u, cw23_ > 0.0) | select(0u, 16777216u, cw24_ > 0.0) | select(0u, 67108864u, cw26_ > 0.0) | select(0u, 268435456u, cw28_ > 0.0)
     | select(0u, 536870912u, cw29_ > 0.0) | select(0u, 2147483648u, cw31_ > 0.0);
 }

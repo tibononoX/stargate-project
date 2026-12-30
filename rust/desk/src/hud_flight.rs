@@ -61,7 +61,9 @@ impl Horizon {
 /// The level through the eye where it falls on the window, the near rail on the side `side` (1 the window's left): none, looking straight up or down.
 pub fn horizon(lens: &Lens, side: f64) -> Option<Horizon> {
     // (A way is level where it is square to the up: on the window, a straight line whatever the bank.)
-    let u = lens.turned([0.0, 1.0, 0.0]);
+    let u = lens.laid_plane(lens.turned([0.0, 1.0, 0.0]));
+    let long = u[0].hypot(u[1]).hypot(u[2]).max(1e-12);
+    let u = u.map(|c| c / long);
     let flat = u[0] * u[0] + u[1] * u[1];
     if flat < 1e-9 {
         return None;
@@ -70,7 +72,8 @@ pub fn horizon(lens: &Lens, side: f64) -> Option<Horizon> {
     let at = [0.5 * lens.size[0] - u[2] * f * u[0] / flat, 0.5 * lens.size[1] + u[2] * f * u[1] / flat];
     let along = [side * u[1] / root, side * u[0] / root];
     let down = [-u[0] / root, u[1] / root];
-    let (from, to) = clipped(at, along, [0.0; 2], lens.size)?;
+    let [x0, y0, x1, y1] = lens.bounds();
+    let (from, to) = clipped(at, along, [x0, y0], [x1, y1])?;
     Some(Horizon { at, along, down, from, to })
 }
 
@@ -285,7 +288,7 @@ mod tests {
 
     fn lens(yaw: f64, pitch: f64, roll: f64) -> Lens {
         let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw, pitch, roll };
-        Lens { eye: [0.0; 3], axes: crate::dhd_hand::view_axes(&at), focal: 771.0, size: [1584.0, 861.0] }
+        Lens { eye: [0.0; 3], axes: crate::dhd_hand::view_axes(&at), focal: 771.0, size: [1584.0, 861.0], still: None }
     }
 
     /// The horizon on the window is the level: every level way in front falls on its line, at any bank and pitch; what is under the level falls on its

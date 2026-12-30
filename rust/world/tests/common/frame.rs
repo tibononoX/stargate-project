@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
 use base::bytemuck;
 use base::jobs::Pool;
@@ -30,17 +30,12 @@ pub fn world_at(which: Which, pool: &Pool, gate: Option<([f64; 3], f64)>) -> (Pl
 /// A gate's world's sky as the game has it.
 #[allow(dead_code)]
 pub fn sky_of(seed: u32) -> Sky {
-    let pool = Pool::for_this_computer();
-    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
-    Sky::new(&p).unwrap()
-}
-
-/// A world of these facts with its gate placed as drawn, and its sky.
-#[allow(dead_code)]
-pub fn drawn_with(facts: Facts, pool: &Pool) -> (Placed, Sky) {
-    let p = Placed::new(Arc::new(Mapped::new(Arc::new(facts), Crew(Some(pool)))), Stand::Drawn, Crew(Some(pool)));
-    let sky = Sky::new(&p).unwrap();
-    (p, sky)
+    /// One pool for all of a program's tests, each world made once: those that ask for the same one wait for it, and each has a sky of its own.
+    static POOL: LazyLock<Pool> = LazyLock::new(Pool::for_this_computer);
+    static MADE: Mutex<BTreeMap<u32, Arc<OnceLock<Placed>>>> = Mutex::new(BTreeMap::new());
+    let its = MADE.lock().unwrap().entry(seed).or_default().clone();
+    let crew = Crew(Some(&POOL));
+    Sky::new(its.get_or_init(|| Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), crew)), Stand::Drawn, crew))).unwrap()
 }
 
 /// Where each name of a block is in it, by the rules of WGSL. Its place, how many, its columns, its rows, whether whole.

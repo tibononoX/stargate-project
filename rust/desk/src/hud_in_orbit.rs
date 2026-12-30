@@ -4,10 +4,11 @@
 use core::f64::consts::{PI, TAU};
 use core::fmt::Write;
 
-use sim::ship::FLIGHT;
+use sim::space::Which;
 
 use crate::hud_edge::{Edged, Laid};
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, GREEN, Ink, PALE, Painter, Pen, WHITE, Words};
+use crate::hud_signs::{Sign, laid};
 use crate::piloting::Piloting;
 
 type V3 = [f64; 3];
@@ -47,6 +48,57 @@ fn cross(a: V3, b: V3) -> V3 {
     [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 }
 
+/// What holds the jumper: the moon that carries it, the body whose pull holds it far out, its sun too, or its world. Where its middle is from its world's; the
+/// jumper from that one, and how it goes as the stars see it (m, m/s; all in the land's ways); its pull; its ground, and where space begins over it, from its middle;
+/// how far it holds, m; how its ground turns, where that is told, and whether it has air.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct By {
+    pub key: Which,
+    pub at: V3,
+    pub p: V3,
+    pub v: V3,
+    pub mu: f64,
+    pub near: [f64; 2],
+    reach: f64,
+    spin: V3,
+    airs: bool,
+}
+impl By {
+    pub fn now(p: &Piloting, radius: f64, sea: Option<f64>) -> Option<By> {
+        let (f, flight) = (&p.flying, p.flying.ship.flight());
+        let home = sim::flying::tops(p.here()?, flight).0;
+        let a = f.aloft.as_ref()?;
+        let body = |key| p.bodies().iter().find(|b| b.key == key);
+        // (All of it in the land's ways, as the jumper is kept in them; its speed as the stars have it: by a moon near its world, it has it so already.)
+        let turning = if f.carry.is_some_and(|c| c.share >= 0.5) && f.far.is_none() { [0.0; 3] } else { cross(p.spin(), a.p) };
+        let v = [0, 1, 2].map(|k| a.v[k] + turning[k]);
+        let round = |key, reach: Option<f64>| {
+            let b = body(key)?;
+            let near = [b.radius, b.radius + sim::flying::meets(b, home, flight).top];
+            Some(By {
+                key,
+                at: b.at,
+                p: [0, 1, 2].map(|k| a.p[k] - b.at[k]),
+                v,
+                mu: sim::drive::GM_EARTH * b.mass,
+                near,
+                reach: reach.unwrap_or(b.sphere),
+                spin: [0.0; 3],
+                airs: false,
+            })
+        };
+        if let Some(c) = f.carry.as_ref().filter(|c| c.share >= 0.5) {
+            return round(c.key, Some(c.reach));
+        }
+        if let Some(far) = f.far.as_ref().filter(|far| far.of != Which::Home) {
+            return round(far.of, None);
+        }
+        let ground = radius + sea.unwrap_or(0.0);
+        let reach = body(Which::Home).map_or(f64::INFINITY, |b| b.sphere);
+        Some(By { key: Which::Home, at: [0.0; 3], p: a.p, v, mu: p.gravity() * radius * radius, near: [ground, ground + home.top], reach, spin: p.spin(), airs: p.air().is_some() })
+    }
+}
+
 impl Orbit {
     /// From its place and its speed about the middle of what holds it (as the stars see it), that one's pull, its ground and where space begins over it.
     pub fn of(p: V3, v: V3, mu: f64, [ground, air]: [f64; 2]) -> Option<Orbit> {
@@ -63,29 +115,10 @@ impl Orbit {
         let lies = [[0, 1, 2].map(|k| c * up[k] - s * ahead[k]), [0, 1, 2].map(|k| s * up[k] + c * ahead[k])];
         Some(Orbit { ground, air, e: on.hypot(off), l, angle, turns, mu, goes: dot(v, v).sqrt(), mid: [0.0; 3], lies, spin: [0.0; 3], reach: f64::INFINITY, airs: true })
     }
-    /// The jumper's now: round the moon that carries it, the body whose pull holds it far out, or its world.
+    /// The jumper's now, round what holds it.
     pub fn now(p: &Piloting, radius: f64, sea: Option<f64>) -> Option<Orbit> {
-        let (f, home) = (&p.flying, sim::flying::tops(p.here()?, &FLIGHT).0);
-        let a = f.aloft.as_ref()?;
-        let body = |key| p.bodies().iter().find(|b| b.key == key);
-        // (All of it in the land's ways, as the jumper is kept in them; its speed as the stars have it: by a moon near its world, it has it so already.)
-        let turning = if f.carry.is_some_and(|c| c.share >= 0.5) && f.far.is_none() { [0.0; 3] } else { cross(p.spin(), a.p) };
-        let v = [0, 1, 2].map(|k| a.v[k] + turning[k]);
-        let round = |key, reach: Option<f64>| {
-            let b = body(key)?;
-            let near = [b.radius, b.radius + sim::flying::meets(b, home, &FLIGHT).top];
-            let o = Orbit::of([0, 1, 2].map(|k| a.p[k] - b.at[k]), v, sim::drive::GM_EARTH * b.mass, near)?;
-            Some(Orbit { mid: b.at, reach: reach.unwrap_or(b.sphere), airs: false, ..o })
-        };
-        if let Some(c) = f.carry.as_ref().filter(|c| c.share >= 0.5) {
-            return round(c.key, Some(c.reach));
-        }
-        if let Some(far) = f.far.as_ref().filter(|far| far.of != sim::space::Which::Home) {
-            return round(far.of, None);
-        }
-        let ground = radius + sea.unwrap_or(0.0);
-        let reach = body(sim::space::Which::Home).map_or(f64::INFINITY, |b| b.sphere);
-        Orbit::of(a.p, v, p.gravity() * radius * radius, [ground, ground + home.top]).map(|o| Orbit { spin: p.spin(), reach, airs: p.air().is_some(), ..o })
+        let by = By::now(p, radius, sea)?;
+        Orbit::of(by.p, by.v, by.mu, by.near).map(|o| Orbit { mid: by.at, spin: by.spin, reach: by.reach, airs: by.airs, ..o })
     }
     /// The way from its middle so far round from its lowest.
     pub(crate) fn way(&self, angle: f64) -> V3 {
@@ -238,16 +271,18 @@ pub fn orbit(p: &mut Painter, l: &Laid<'_>, e: &Edged, o: &Orbit, much: f64) {
     }
     let ink = Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.4 };
     let mut words = Words::default();
-    let said = |p: &mut Painter, w: &mut Words, name: &str, (r, angle): (f64, f64), (x, align): (f64, Align)| {
-        p.word(at(x, UP + 18.0), name, &ink, align);
+    // (Its sign beside how high, and under that how soon.)
+    let said = |p: &mut Painter, w: &mut Words, sign: Sign, (r, angle): (f64, f64), (x, align): (f64, Align)| {
         w.clear();
         let unit = crate::hud_painter::height(r - o.ground, w);
         let _ = write!(w, " {unit}");
-        p.word(at(x, UP + 1.0), w.as_str(), &Ink { size: 5, colour: WHITE, ..ink }, align);
+        let way = if align == Align::Start { 1.0 } else { -1.0 };
+        let c = at(x + 7.0 * way, UP + 6.5);
+        laid(p, c, sign, &Pen::of(PALE, 1.0, 1.5), 1.05);
+        p.word(at(x + 19.0 * way, UP + 1.0), w.as_str(), &Ink { size: 5, colour: WHITE, ..ink }, align);
         w.clear();
-        let _ = write!(w, "in ");
         soon(o.till(angle), w);
-        p.word(at(x, UP - 14.0), w.as_str(), &ink, align);
+        p.word(at(x + 19.0 * way, UP - 14.0), w.as_str(), &ink, align);
     };
     // (The highest and the lowest: a mark on its path, how high, how soon; the lowest under the air is none it comes to.)
     let side = WIDE + 14.0;
@@ -256,13 +291,13 @@ pub fn orbit(p: &mut Painter, l: &Laid<'_>, e: &Edged, o: &Orbit, much: f64) {
         if let Some(c) = on(PI) {
             p.diamond(c, 3.6, &Pen::of(WHITE, 1.0, 1.4));
         }
-        said(p, &mut words, "HIGHEST", (high, PI), (side, Align::Start));
+        said(p, &mut words, Sign::Peak, (high, PI), (side, Align::Start));
     }
     if o.low() >= o.air && (o.high().is_some() || o.angle > PI) {
         if let Some(c) = on(0.0) {
             p.diamond(c, 3.6, &Pen::of(WHITE, 1.0, 1.4));
         }
-        said(p, &mut words, "LOWEST", (o.low(), 0.0), (-side, Align::End));
+        said(p, &mut words, Sign::Low, (o.low(), 0.0), (-side, Align::End));
     }
     // (The jumper, pointing the way it goes.)
     if let (Some(a), Some(b)) = (on(o.angle), on(o.angle + 0.02)) {
@@ -271,41 +306,46 @@ pub fn orbit(p: &mut Painter, l: &Laid<'_>, e: &Edged, o: &Orbit, much: f64) {
         let c = |on: f64, aside: f64| [a[0] + x * on - y * aside, a[1] + y * on + x * aside];
         p.triangle([c(4.5, 0.0), c(-2.5, 2.2), c(-2.5, -2.2)], GOLD, 1.0);
     }
-    // (In a word, and what goes with it.)
-    let (word, tint) = match holds {
-        Holds::Stays => ("STABLE ORBIT", GREEN),
-        Holds::Falls(_) => ("COMING DOWN", AMBER),
-        Holds::Leaves => ("LEAVING", AMBER),
+    // (Whether it stays up, in a sign, and in how long it is once round, or down; under that how much faster or slower keeps it up.)
+    let (sign, tint) = match holds {
+        Holds::Stays => (Sign::Stays, GREEN),
+        Holds::Falls(_) => (Sign::Falls, AMBER),
+        Holds::Leaves => (Sign::Leaves, AMBER),
     };
-    p.word(at(0.0, UP + WIDE + 39.0), word, &Ink { size: 5, colour: tint, alpha: 1.0, spacing: 2.0 }, Align::Middle);
+    let row = |p: &mut Painter, y: f64, sign: Sign, (tint, k): ([f32; 3], f64), words: &Words, ink: &Ink| {
+        let wide = p.wide(words.as_str(), ink) / u;
+        let gap = if wide > 0.0 { 7.0 } else { 0.0 };
+        let left = -0.5 * (12.0 * k + gap + wide);
+        laid(p, at(left + 6.0 * k, y + 5.5), sign, &Pen::of(tint, 1.0, 1.8).glowing(3.0), k);
+        p.word(at(left + 12.0 * k + gap, y), words.as_str(), ink, Align::Start);
+    };
     words.clear();
     match holds {
-        Holds::Stays => {
-            let _ = write!(words, "once round in ");
-            soon(o.round().unwrap_or(0.0), &mut words);
-        }
-        Holds::Falls(t) => {
-            let _ = write!(words, "{} in ", if o.airs { "in the air" } else { "down" });
-            soon(t, &mut words);
-        }
+        Holds::Stays => soon(o.round().unwrap_or(0.0), &mut words),
+        Holds::Falls(t) => soon(t, &mut words),
         Holds::Leaves => {}
     }
-    p.word(at(0.0, UP + WIDE + 24.0), words.as_str(), &ink, Align::Middle);
-    words.clear();
-    let asks = o.asks();
-    if asks.is_none() && holds != Holds::Stays {
-        let _ = write!(words, "too steep to stay");
+    row(p, UP + WIDE + 32.0, sign, (tint, 1.7), &words, &Ink { size: 5, colour: tint, ..ink });
+    if let Some(asks) = o.asks().filter(|a| a.abs() >= 1.0) {
+        so_fast(asks, &mut words);
+        row(p, UP + WIDE + 9.0, if asks > 0.0 { Sign::Faster } else { Sign::Slower }, (WHITE, 1.0), &words, &ink);
     }
-    if let Some(asks) = asks.filter(|a| a.abs() >= 1.0) {
-        let _ = write!(words, "{} by ", if asks > 0.0 { "speed up" } else { "slow" });
-        words.grouped(asks.abs().ceil());
-        let _ = write!(words, " m/s to stay");
-    }
-    p.word(at(0.0, UP + WIDE + 9.0), words.as_str(), &ink, Align::Middle);
     // (A soft pane under it all: over a bright world its thin lines were lost.)
     let [a, b, c] = [at(-SIDE - 34.0, TOP + 26.0), at(SIDE + 34.0, TOP + 26.0), at(-SIDE - 34.0, 34.0)];
     p.pane_piece(from, [a, b, c], 44.0, 0.3, (0.0, (c[1] - a[1]).abs(), Some([a[0], b[0]])));
     p.dimmed(all, much as f32);
+}
+
+/// How much faster or slower, m/s: to the metre while one can thrust so finely, then as speed is said.
+fn so_fast(asks: f64, words: &mut Words) {
+    words.clear();
+    if asks.abs() < 10_000.0 {
+        words.grouped(asks.abs().ceil());
+        let _ = write!(words, " m/s");
+    } else {
+        let unit = crate::hud_painter::speed(asks, words);
+        let _ = write!(words, " {unit}");
+    }
 }
 
 #[cfg(test)]

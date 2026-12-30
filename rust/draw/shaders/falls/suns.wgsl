@@ -30,6 +30,14 @@ fn besideFalls_(at: vec3f, n: vec3f) -> vec3f {
   }
   return besideOn_(suns_.besideTo.xyz, suns_.beside.xyz, suns_.beside.w, at, n, max(-suns_.besideTo.w, 0.0));
 }
+// The same on what has the sky's light by how far it looks up, half of it on a wall (metal.wgsl `metalLit_`): as much of that sun taken off as came with it. The whole
+// of it was, and the gate's side turned from its world's second sun had less than no red nor green: blue-black (ticket 182, 2026-12-26).
+fn besideMetal_(at: vec3f, n: vec3f) -> vec3f {
+  if (suns_.beside.y <= 0.0) {
+    return vec3f(0.0);
+  }
+  return besideOn_(suns_.besideTo.xyz, suns_.beside.xyz, suns_.beside.w * (0.5 + 0.5 * n.y), at, n, max(-suns_.besideTo.w, 0.0));
+}
 // On the land, pixel by pixel, as its own place has that sun: told by `starLitAt`, asked before.
 fn besideLand_(at: vec3f, n: vec3f) -> vec3f {
   if (besideLight_.y <= 0.0) {

@@ -1,10 +1,28 @@
-//! uses: bound, carries, falls/lamps, made/blocks, made/crowns, made/flora, made/sky, made/specked, made/strewn, sown/kinds, specks, stones/seated
+//! uses: bound, carries, falls/lamps, glowed, made/blocks, made/crowns, made/flora, made/sky, made/specked, made/strewn, sown/kinds, sown/opens, specks, stones/seated
 
 // Upright turned to stand on a slope, `by` how much its ground rises along x and z.
 fn onSlope_(by: vec2f) -> mat3x3f {
   let n: vec3f = normalize(vec3f(-by.x, 1.0, -by.y));
   let k: f32 = 1.0 / (1.0 + n.y);
   return mat3x3f(1.0 - k * n.x * n.x, -n.x, -k * n.x * n.z, n.x, n.y, n.z, -k * n.x * n.z, -n.z, 1.0 - k * n.z * n.z);
+}
+
+// What a plant's picture glows by night, in a stone's soil's place (made/pass_specks): nothing of what is left on the ground, whose soil is there.
+fn glowsFar_(i: i32, south: i32, snow: f32, light: f32) {
+  let glows_: vec3f = sownKinds.glows[i * 2 + south].xyz;
+  if (!sownLeft(i) && glows_.y > 0.0) {
+    v_soil = vec4f(glows_ * ((1.0 - 0.8 * snow) * glowNow_(glowChance_(light))), -1.0);
+  }
+}
+
+// Its flowers' heads, where its pictures hold them: their colour, how many are open; told by -9 in a stone's skin's place.
+fn headsFar_(i: i32, south: i32, light: f32) {
+  let heads_: f32 = sownHeads_(i, south);
+  if (heads_ >= 0.0) {
+    v_tintB = sownHead_(i, south, light) * light;
+    // (Less of them by night, where they close: `Own::steady`.)
+    v_much = vec2f(heads_ * select(1.0, mix(0.5, 1.0, wakes_(light)), sownKinds.own[i].w < -0.5), -9.0);
+  }
 }
 
 // A thing of a world's own kind lying far, seen by its pictures (their layer its kind), as today's plants are (made/pass_specks_corners):
@@ -40,7 +58,7 @@ fn main_() {
   let far: f32 = length(fr.u_eyeAt - about);
   let spare: f32 = 2.0 * r + 0.02 * far;
   let there: vec4f = dr.u_see * vec4f(about - fr.u_eyeAt, 1.0);
-  if (r <= 0.0 || 2.0 * r * fr.u_focal < 0.9 * (far - spare) || abs(there.x) > there.w + (1.0 + 2.0 * fr.u_focal / sp.u_window.x) * spare || abs(there.y) > there.w + (1.0 + 2.0 * fr.u_focal / sp.u_window.y) * spare) {
+  if (r <= 0.0 || far > a_more.z || 2.0 * r * fr.u_focal < 0.9 * (far - spare) || abs(there.x) > there.w + (1.0 + 2.0 * fr.u_focal / sp.u_window.x) * spare || abs(there.y) > there.w + (1.0 + 2.0 * fr.u_focal / sp.u_window.y) * spare) {
     return;
   }
   let own: vec3f = vec3f(a_how.x, a_how.y, a_more.x);
@@ -88,8 +106,8 @@ fn main_() {
   v_centre = centre;
   // (Its radius; how soft its light's edges are, the smaller the softer; how much of a pixel it fills where it is less than one; how thick its wood is there.)
   v_ball = vec4f(r, mix(0.34, 0.03, clamp((px - 4.0) / 20.0, 0.0, 1.0)), min(1.0, px * px), a_more.y);
-  v_tintA = look_.xyz * own.y * select(sownHue_(own.y), vec3f(1.0), sownLeft(i));
-  v_tintB = vec3f(0.0);
+  v_tintA = (look_.xyz + sownSort_(i, i32(south), own.y)) * own.y * select(sownHue_(own.y), vec3f(1.0), sownLeft(i));
+  headsFar_(i, i32(south), own.y);
   // (What is left on the ground, a stump, driftwood, a mound: its ground on its foot, as near; told as a stone's far off: stones/far.)
   if (sownLeft(i)) {
     let soil_: vec4f = groundAt_(cover, south, snow, foot.xz);
@@ -97,6 +115,7 @@ fn main_() {
     // (Its ground's slope, in place of a stone's moss and skin.)
     v_much = a_how.zw;
   }
+  glowsFar_(i, i32(south), snow, own.y);
   v_snow = snow;
   v_shown = vec2f(0.0, shown);
   let with_: Carries_ = carries_(centre);

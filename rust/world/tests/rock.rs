@@ -1,7 +1,7 @@
 //! A small moon's shape against today's (web/src/tuner/camera/rock.ts `rockShape`, `rockRadius` without its craters; written down from it on 2026-12-21, as
 //! today's answers keep none): its axes and how far its ground is along seven ways, for five moons of three systems. Then its land as the generator makes it
 //! stands where its shape has it: its map, and its squares at each of its levels. Its craters as its stream draws them, against today's, given today's surface.
-//! None of a world's hills on it.
+//! None of a world's hills on it. Where one comes down on it, looked for on no finer ground than it has.
 #![allow(clippy::unwrap_used)]
 
 mod common;
@@ -11,8 +11,10 @@ use std::sync::Arc;
 use base::jobs::Pool;
 use world::map::craters::{CRATER_SHAPE, CraterSurface, complex_from, shallower};
 use world::map::crew::Crew;
+use world::map::place::Finest;
 use world::map::rock::{self, RockShape};
 use world::map::ways::face_way;
+use world::tiles::finest::Underfoot;
 use world::tiles::{Lists, SIDE, TILE, TileKey, TileNumbers, finest, level_size};
 use world::worlds::{Facts, Mapped, Which};
 
@@ -170,6 +172,22 @@ fn a_small_moon_is_one_size_in_a_sky_and_as_its_own_world() {
     let mean = (0..cells).map(|c| sphere + f64::from(m.map.cells[4 * c])).sum::<f64>() / cells as f64;
     println!("its map's sphere {:.1} km, its land {:.1} km from its middle on the mean", sphere / 1000.0, mean / 1000.0);
     assert!((mean - 180_000.0).abs() < 3600.0 && sphere < mean - 10_000.0, "{sphere} {mean}");
+}
+
+/// The place one comes down at is looked for on the finest ground its world has: a planet's fourth level; on a small moon, whose squares of that level
+/// are some 35 m wide and take seconds each to make, no finer than it is ever drawn (12 of them took 87 s on a moon of 12 km, and another planet's
+/// moon was never ready for who flew there, 2026-12-30).
+#[test]
+fn a_small_moon_is_come_down_on_by_the_ground_it_has() {
+    let pool = Pool::for_this_computer();
+    for (which, level) in [("planet-3000-1-1", 1), ("planet-3000-2-1", 1), ("planet-3000-7-2", 2)] {
+        let m = Mapped::new(Arc::new(Facts::new(Which::named(3000, which).unwrap()).unwrap()), Crew(Some(&pool)));
+        assert_eq!(finest(m.map.radius_km).max(1), level, "{which}");
+        let mut under = Underfoot::new(&m.plan, &m.map, &m.planes, true, Crew(Some(&pool)));
+        under.tilt_at(face_way(2, 0.4, 0.6));
+        let made = under.into_tiles();
+        assert!(!made.is_empty() && made.iter().all(|(key, _)| key.level == level), "{which}: {:?}", made.iter().map(|t| t.0).collect::<Vec<_>>());
+    }
 }
 
 /// None of a world's hills on a small moon (world/rules/relief.wgsl `hilly_`): its relief nothing and its slopes none, at any land, by any climate; the same

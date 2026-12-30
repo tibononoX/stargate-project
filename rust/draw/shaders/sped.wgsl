@@ -1,4 +1,4 @@
-// The grains the jumper goes by in space (draw/src/sped.rs): what its pass is told each frame, each of them.
+// The lines that come under the jumper in space (draw/src/sped.rs): what its pass is told each frame, each of them.
 struct Sped {
   // The window, px; a pixel's way from the eye a pixel off its middle.
   window: vec2f,
@@ -8,7 +8,7 @@ struct Sped {
   light: vec4f,
 }
 @group(3) @binding(121) var<uniform> sped: Sped;
-// A grain, two in a row: its tail in the eye's frame (right, up, ahead; m) and half its width; its head and how strong it is.
+// A line, two in a row: one end in the eye's frame (right, up, ahead; m) and half its thickness; its other end and how strong it is.
 @group(3) @binding(122) var<storage, read> spedMarks: array<vec4f>;
 
 struct SpedSeen {

@@ -26,7 +26,7 @@ in its trees; each with its levels of detail and a name; colours by their planet
 | Phase | In the Rust game |
 |---|---|
 | 1 to 4 | In the game: each world its own species, their seven ages, their year, how they stand; no hand-made tree is left. They lean, sag and fall too ([part 10](seeded-trees-plan/10-light-wind-and-weight.md)) and move in the wind |
-| 5, those that glow at night | Not built, and in no phase: [the backlog](backlog/03-the-3d-game.md) |
+| 5, those that glow at night | Done on 2026-12-27 with all that grows: [How plants look, part 11](rust-plan/22-how-plants-look/11-what-glows-by-night.md) |
 | 6, no two neighbours alike | **Agreed by the owner on 2026-12-25** ("you have my ok for the three items waiting for me"), planned ([part 11](seeded-trees-plan/11-no-two-neighbours-alike.md)); turned apart, mirrored, taller and broader built that night (N1, N2), being looked at |
 | 7, all that grows | [The plant maker](PLANT_MAKER_PLAN.md)'s, done |
 
@@ -112,8 +112,8 @@ One at a time, each shown before the next.
    **3b. How they stand** (the owner, 2026-12-16: "We'll need to rethink how the trees are distributed as well"): each species its own way to stand, clumps, a lower storey, the young where they would be;
    researched, agreed, then tried in the tool's patch of forest beside today's rule ([07](seeded-trees-plan/07-how-they-stand.md)). **Researched and in the tool 2026-12-16**, to be judged by the owner; jungles and cold woods measured again with phase 3's trees. *Done when a wood, a jungle and a savanna can be told apart by their trunks alone.*
 4. **Into Play in 3D, role by role**: the woods first, then the savanna, the jungle, the coasts; each tree's year by its own place, from the valley to the ridge. Time to load, memory and frame compared before and after ([05](seeded-trees-plan/05-what-they-may-cost.md)): none may be worse. At its end no hand-made tree is left in the game, and their code goes. **In the game 2026-12-16** ([09](seeded-trees-plan/09-into-the-game.md)), all roles at once; not timed against before, the hand-made trees' code still there.
-5. **Glowing ones**, near and far, by night.
-6. **No twins.** More grown shapes a species, mirrored and stretched a little each way, and never the same beside itself. By chance alone one of six neighbours
+5. **Glowing ones**, near and far, by night. **Moved** to [how plants look](rust-plan/22-how-plants-look/11-what-glows-by-night.md) (PL10), done there with all plants on 2026-12-27.
+6. **No twins.** **Built 2026-12-25**, being looked at. More grown shapes a species, mirrored and stretched a little each way, and never the same beside itself. By chance alone one of six neighbours
    is a tree's twin 82 times in 100 with 4 shapes, 26 with 20: the rule of who stands beside whom does more than models.
 7. **All that grows** (the owner, 2026-12-16: "extended to generation procedural vegetation as a whole, including grass etc"), a family at a time, on the same genes, world's
    rule, colours and names: **bushes** and dwarf trees (the same grower, many stems, small); **grasses** (each type's numbers, in `grassCards.ts` GRASSES, from genes: height, width, lean,

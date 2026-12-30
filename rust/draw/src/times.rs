@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-// (The frame's passes, the jumper's hologram's, `holo.rs`, and the glow's, `glow.rs`.)
-const PASSES: u32 = crate::list::FRAME.len() as u32 + 3;
+// (The frame's passes, the sea's waves', `waves.rs`, the jumper's hologram's, `holo.rs`, and the glow's, `glow.rs`.)
+const PASSES: u32 = crate::list::FRAME.len() as u32 + 4;
 /// How many frames' answers are on their way at once.
 const AWAY: usize = 4;
 
@@ -102,6 +102,11 @@ impl Times {
             self.into = None;
         }
         self.now.clear();
+    }
+
+    /// Nothing timed this frame, as nothing was drawn: no figure of an older one left.
+    pub fn rests(&mut self) {
+        self.last.clear();
     }
 
     /// Once it is sent: its answer asked for, and those that came since read.

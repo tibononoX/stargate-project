@@ -1,9 +1,10 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: dhd, falls, falls/lamps, falls/shade, falls/suns, foot, glows, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, metal, things, worn
+//! uses: dhd, falls, falls/lamps, falls/shade, falls/suns, foot, glows, kept, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, metal, things, worn
 
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   if (dh.u_cast > 0.5) {
     var k: f32 = dh.u_shadow.w * (1.0 - smoothstep(1.6, 3.4, length(v_at + UP * 0.820)));
     k *= 1.0 - dh.u_ring.z * ring_dhd(v_at * dh.u_world + fr.u_stands, vec4f(dh.u_sun * dh.u_world, 0.005), dh.u_ring.xy);
@@ -31,6 +32,8 @@ fn main_() {
   // Its own light, and what of it spreads.
   var glow: vec3f = vec3f(0.0);
   var halo: vec3f = vec3f(0.0);
+  // How near a key's own edge, where what blows about stays.
+  var brim_: f32 = 0.0;
   let grained: vec3f = grain_dhd(n) * select(bronze.tint, vec3f(mix(1.0, dot(bronze.tint, vec3f(0.3, 0.59, 0.11)), 0.35)), v_part_dhd == 3);
   if (v_part_dhd == 3 || v_part_dhd == 4) {
     var k: vec4f = dh.u_keys[v_key];
@@ -63,6 +66,7 @@ fn main_() {
       let r: f32 = length(p);
       let da: f32 = abs(atan2(dot(p, right), dot(p, outward)));
       let edge: f32 = min(min(place.w - r, r - place.z), r * sin(max(0.0, place.y - da))) - 0.006;
+      brim_ = 1.0 - smoothstep(-0.002, 0.007, edge);
       let on: f32 = max(k.x, k.y);
       // (Lit, a thin line_dhd, but never too thin to show.)
       let frame: f32 = 1.0 - past_dhd(edge, mix(0.0052, max(0.0024, 1.5 * fwidth(edge)), on));
@@ -163,18 +167,46 @@ fn main_() {
     return;
   }
   let hollow_: f32 = select(select(select(0.0, 0.35, v_part_dhd == 9), 0.45, v_part_dhd == 0), 0.75, v_part_dhd == 4);
+  // (What it keeps for good, kept.wgsl: its keys rubbed smooth where they are pressed, their signs hardly marked, none on its dome.)
+  let to_: vec3f = fallsHere_().to;
+  let half_: vec3f = normalize(transpose(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz)) * (normalize(fr.u_eyeAt - v_world) + to_) + vec3f(1e-6)) * length(normalize(fr.u_eyeAt - v_world) + to_);
+  let key_: bool = v_part_dhd == 3;
+  let side_: vec3f = abs(n);
+  var marked_: KeptAt_;
+  marked_.at_ = v_at + 5.3;
+  marked_.q = v_at.xy;
+  marked_.h = half_.xy;
+  if (side_.y > max(side_.x, side_.z)) {
+    marked_.q = v_at.xz;
+    marked_.h = half_.xz;
+  } else if (side_.x > side_.z) {
+    marked_.q = v_at.zy;
+    marked_.h = half_.zy;
+  }
+  marked_.ways = 1.0;
+  marked_.hollow = select(hollow_, 0.45, v_part_dhd == 2 || v_part_dhd == 5 || v_part_dhd == 11);
+  marked_.edge = select(1.0, 0.014 * (1.0 - brim_), key_);
+  marked_.touched = select(select(0.0, 0.5 * max(n.y, 0.0), v_part_dhd == 1), 1.0 - 0.6 * brim_, key_);
+  marked_.wet = select(1.0 - side_.y, 0.0, key_);
+  marked_.run = vec2f(v_at.x + v_at.z, v_at.y);
+  let kept_: Kept_ = keptOn_(c, marked_, select(select(1.0, 0.3, v_part_dhd == 4), 0.0, v_part_dhd == 6), 0.7 * length(fwidth(v_world)));
+  c = kept_.colour;
   c = standsIn_(c, v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.25, hollow_, 0.7 * length(fwidth(v_world)), dh.u_foot, dh.u_aged);
   // (What its place lays on it, worn.wgsl: little on its keys, less on their signs, none on its dome when that is lit.)
-  let takes_: f32 = select(select(select(1.0, 0.45, v_part_dhd == 3), 0.12, v_part_dhd == 4), 0.5 * (1.0 - min(1.0, dh.u_dome.x + dh.u_dome.y)), v_part_dhd == 6);
-  let wears_: Wears_ = wornOn_(c, v_at * 2.6 + 5.3, (dh.u_put * vec4f(n, 0.0)).y, 0.5 * hollow_, v_world.y - dh.u_foot.w, wrn.cold.z, takes_, 0.7 * length(fwidth(v_world)));
+  let takes_: f32 = select(select(select(1.0, 0.45, v_part_dhd == 3), 0.12, v_part_dhd == 4), 0.3 * (1.0 - min(1.0, dh.u_dome.x + dh.u_dome.y)), v_part_dhd == 6);
+  // (What blows about stays along its keys' edges, between them and in its pleats.)
+  let held_: f32 = select(max(0.5 * hollow_, 0.8 * brim_), 0.45, v_part_dhd == 2 || v_part_dhd == 5 || v_part_dhd == 11);
+  let wears_: Wears_ = wornOn_(c, v_at * 1.5 + 5.3, n, (dh.u_put * vec4f(n, 0.0)).y, held_, v_world.y - dh.u_foot.w, wrn.cold.z, takes_, 1.05 * length(fwidth(v_world)));
   c = wears_.colour;
   // (Lit, a key, its symbol, the dome are of their lamp's colours by the day's light too; what glows is added below.)
   c = min(c + glow, vec3f(1.0));
   // (What it reflects: docs/real-sky-plan/05 phase 2.)
   c = reflects(c);
   // (Its light: the jumper's sum, metal.wgsl; painted to be lit by three tenths more than all there is, forms/src/dhd/told.rs.)
-  let faces_: vec3f = normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * metalOut_(n, cast_ * (1.0 - 0.8 * wears_.over) * bronze.slope));
-  var seen: vec3f = metalLit_(fallsHere_(), v_world, fr.u_eyeAt, 1.3 * c, faces_, openAt(v_world, faces_) * v_shine_dhd.w, 1.0 - 0.6 * hollow_, select(1.6, 3.0, v_part_dhd == 6) * (1.0 - 0.85 * wears_.over));
+  let faces_: vec3f = normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * metalOut_(n, cast_ * (1.0 - 0.6 * wears_.over) * bronze.slope + wears_.slope));
+  let open_: f32 = openAt(v_world, faces_) * v_shine_dhd.w;
+  var seen: vec3f = metalLit_(fallsHere_(), v_world, fr.u_eyeAt, 1.3 * c, faces_, open_, 1.0 - 0.6 * hollow_, (select(1.6, 3.0, v_part_dhd == 6) + kept_.polish_) * (1.0 - 0.85 * wears_.over));
+  seen += fallsHere_().direct * (1.4 * c + 0.03) * (kept_.lit * open_ * step(0.0, dot(faces_, to_)) * (1.0 - wears_.over));
   // The open gate's light: a wide disc's, soft round every shape, and its sheen on the bronze where that mirrors it (the far keys; hardly any:
   // a blue key is the next one to press).
   if (body.x < 0.0) {
@@ -188,7 +220,7 @@ fn main_() {
     let strong_: f32 = lampStrong_();
     seen += (c + 0.012) * vec3f(1.0, 0.41, 0.09) * strong_ * (0.12 * dh.u_dome.x + dh.u_dome.y) * exp(-max(0.0, length(way) - 0.1) * 8.0) * max(0.0, 0.35 + dot(n, normalize(way)));
   }
-  seen += c * besideFalls_(v_world, faces_) * (1.0 - 0.6 * hollow_);
+  seen += c * besideMetal_(v_world, faces_) * (1.0 - 0.6 * hollow_);
   seen += c * lampsFall_(v_world - fr.u_eyeAt, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.0, gateFalls_(v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n)));
   let seen_: vec3f = asSeen(seen * v_shine_dhd.xyz + v_air_dhd.xyz);
   o = vec4f(dithered(seen_ + glows_(glow) * v_shine_dhd.xyz), 1.0);

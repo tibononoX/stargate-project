@@ -28,6 +28,7 @@ Door sum: `fc733ce1`
 3. Once the programs are there, a beat makes as much as is ready (`Haste::Hidden`), not the little it does in play (`Played`): all the jobs' threads at work (`Pool::all_hands`), 64 of the land's pages, 8 baked for afar (`Land::hurried`), and what comes is there at once, not eased in, each beat a second for the eye. `Whole`: all of it in the beat, for a picture.
 4. Its loading screen's bar goes by time: each step's part of it is about as long as it takes (`loading::SHARES`), the shaders' step filled as they come (`Programs::come`: how long it has been, of that and what is left by what each program took the last time, `rust/cache/took.txt`; by its text's length where none is known).
 5. It is ready when nothing of `Flown::waited` waits, its frame with every program it is drawn with (`Scene::lacks`) as much as its land, its trees and its light ([`opening.rs`](the-trip-through.md): the one rule of it, each wait by its name) for 30 beats in a row.
+6. The same haste with no loading screen, while a driven copy waits for all of it by order (`Flown::hurry`, said again each frame; the clouds, which fade in over 1.5 s as one plays, there at once): nobody watches those frames. Of the tiles far off, those alone that the view may hold are then asked for and waited for (`Haste::OneView`, `Spread::only`, `Sight::may_hold`): the rest as one plays.
 
 **Kept from one start to the next** (`world::kept`, told where by `desk::stood`): what stands on each tile (`trees-…`, `lies-…`), the coarse squares' heights (`heights-…`), a file each in `rust/cache/worlds/`, 400 MB of them at the most, the last read kept; read from the repository's other checkouts too. Its name begins with the sum of the world (its map, its gate, its numbers, what the Ascended Editor saved) and of the rules' text (`desk/build.rs` `RULES_SUM`: `base`, `forms`, `make`, `packet`, `rules`, `world`), so what other rules made is never found. And the first ones read of each kind are made again and compared: one that differs, and none is believed. The folder may be deleted. The shaders' code is kept beside it ([programs](programs-and-shaders.md)).
 
@@ -43,6 +44,7 @@ Another thing kept: a kind of its own, its name, and `kept` round what makes it.
 - No piece of the land, no page of it, nor its shadow is asked for before the card can make it (`Land::lacks`, `Scene::lacks_land`): held as made once told, those a page's card could not make yet stayed flat and white for good (2026-12-23): `a_land_that_nobody_sees_comes_whole_at_once`. What makes them is asked of the compiler first.
 - A loading screen stays till a frame of its world can be drawn, every program of it there: `a_picture_shows_the_hour_asked_however_long_it_waited`, its end. A page's programs come one by one, on a computer all of them before its world.
 - A load is no longer than its parts, none of them grown by much, and the eye is used to the light, by night too, as its loading screen lifts: `a_load_holds_to_its_parts`.
+- What cannot be in the view is known before it is made, and what may be is never left out: `what_cannot_be_in_the_view_is_known_before_it_is_made`.
 
 ## Why so
 

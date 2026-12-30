@@ -1,4 +1,4 @@
-//! What the jumper's HUD lays on the land itself (rust/docs/systems/marks-on-the-land.md), on the card: where it may set down, the ridges in the dark, the
+//! What the jumper's HUD lays on the land itself (rust/docs/systems/marks-on-the-land.md), on the card: where it may set down, the land's edges in the dark, the
 //! sweep; one pass over the view by the depth it was drawn with, before the HUD's own marks (`pass/onland.wgsl`): on the very ground, hidden by what stands
 //! before it.
 use base::bytemuck::{self, Pod, Zeroable};
@@ -13,7 +13,8 @@ pub type Print = [[f32; 4]; 4];
 /// What its pass is told each frame, all in the eye's frame (m): the window, px; a pixel's way from the eye a pixel off the middle (one over the focal
 /// length); how bright it all is; the way up and how much the eye lacks light (0 to 1); the jumper, the middle of its room (then 1 where the eye is in it)
 /// and its three ways, port, roof and nose, each with half of how far it reaches there; two outlines; the sweep, the ground it goes out from and for how
-/// long it has gone, s (none: under 0); the gate's middle and how far round it reaches (0: none).
+/// long it has gone, s (none: under 0); the gate's middle and how far round it reaches (0: none); the colour of the edges in the dark; which ship's outline (its last, `sim::craft::Craft::number`: the
+/// rest as `sole_given` had it, put in here); how the first outline is, what stands in its way, where its ground refuses it (`onland.wgsl`).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
@@ -29,6 +30,11 @@ pub struct Block {
     pub prints: [Print; 2],
     pub sweep: [f32; 4],
     pub gate: [f32; 4],
+    pub edge: [f32; 4],
+    pub sole: [f32; 4],
+    pub how: [f32; 4],
+    pub against: [[f32; 4]; 4],
+    pub ill: [[f32; 4]; 3],
 }
 impl Block {
     /// Whether there is anything to lay: else no pixel of it is drawn.
@@ -62,7 +68,7 @@ impl crate::scene::Scene {
     pub fn onland_told(&mut self, queue: &wgpu::Queue, block: &Block) {
         self.onland.shown = block.any() && self.onland_has();
         if let Some(b) = self.data.buffers.get(BLOCK).filter(|_| self.onland.shown) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(block));
+            queue.write_buffer(b, 0, bytemuck::bytes_of(&Block { sole: self.soles.outline(block.sole[3]), ..*block }));
         }
     }
 }

@@ -63,7 +63,7 @@ rules' finer looks (heath, rainforest, reg; badlands later still): now docs/BIOM
 ### Clouds in Play in 3D (taken out by the owner, 2026-12-11)
 The 2D game's clouds drawn into the 3D sky, the deck seen from above, and their shadows were taken out of Play in 3D (docs/land-up-close-plan/
 09-each-pixel-once-built.md): "we don't need them right now". To come back as 3D clouds of their own, drawn with the planet's real sky (docs/
-REAL_SKY_PLAN.md), never the 2D game's pictures. Waits on: the owner.
+REAL_SKY_PLAN.md), never the 2D game's pictures. In the Rust game they are [the weather's](../RUST_WEATHER_PLAN.md), begun: seen from orbit since 2026-12-27. Nothing waits here any more.
 
 ### Each land pixel shaded once under 3 km too (docs/land-up-close-plan/08-each-pixel-once.md phase 4, 2026-12-11)
 From 3 km up the land is coloured once a pixel (built, part 09). Under it, where trees, grass and the gate stand on it, the land is drawn as
@@ -96,7 +96,14 @@ Waits on: the owner; and the Earth check's fixes first.
 ### The plant maker: what is left (docs/PLANT_MAKER_PLAN.md, the Rust game)
 Its eight families stand since 2026-12-23. Left out of them:
 - **Climbers**: veils on edge trees, stranglers, rattans, dry vines, climbers on palms, cliffs and ruins; lianas from tree to tree (its O19); wind (O11).
-- **Bushes**: snow on their stems, a clone's many stems over its ground, rings of old hazels and creosotes (its part 16). Bamboo of the mountains, which
+- **Bushes**: rings of old hazels and creosotes (its part 16). Bamboo of the mountains, which
   stands on no world (O4).
 - **Colours past the pictures**: a meadow in flower or a heath seen from the air is its grass (its part 17).
 - **Timed**, 2026-12-23: [plant-maker-plan/22](../plant-maker-plan/22-what-it-costs.md). Not the cacti nor the mushrooms by themselves ("Skip the timings for these").
+
+### Snow with a real depth (the owner, 2026-12-27)
+"We'll have a high intensity research to make a dedicated snow plan later on, so we can have actual volumetric snow that can cover and accumulate." To be researched when they say so,
+by Doc - High Intensity, then planned: snow that lies on the ground and on things, gathers as it falls and drifts, and that a boot and a jumper go into (the tracks' step T5, put off to it:
+[26](../rust-plan/26-tracks.md)). What is known already: [terrain/3.13](../terrain/3.13-snow.md), [render tricks 2](../render-tricks/02-snow.md), the snowfall of [the weather's plan](../rust-weather-plan/08-wind-rain-snow-and-what-lies.md).
+One thing to settle there: the owner refused moving the land's mesh, and snow drawn as deeper relief holds 25 cm at the most.
+Waits on: the owner.

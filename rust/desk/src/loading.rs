@@ -1,10 +1,12 @@
 //! How far a world being opened has come, for a loading screen (`ui::loading`; the owner, 2026-12-22: "make the viewport black with a loading
 //! screen & progress bar until the scene is fully loaded", "I want that loading screen on the normal game too"): its steps, made aside then
 //! round the eye, and where it is (`Flown::loading`, `opening.rs`; `Flown::new_told` at the game's start).
+use std::io::Write;
 use std::time::Duration;
-use web_time::Instant;
+use web_time::{Instant, SystemTime, UNIX_EPOCH};
 
 use base::jobs::{Pool, Worked};
+use world::other_world::Body;
 use world::worlds::Which;
 
 /// The steps of a world opened, as a loading screen says them (the owner, 2026-12-22: "more explicit like "Generating maps", "Compiling its
@@ -21,11 +23,13 @@ const WHOLES: [f64; 7] = [SHARES[0], SHARES[1], SHARES[2], SHARES[3], SHARES[5],
 /// The first step round the eye.
 pub const ROUND: usize = 4;
 /// How a beat makes what it lacks: as play does, a little of it, so that no frame waits; behind a loading screen, as much as is ready, all hands at
-/// work (`Pool::all_hands`); or all of it, waited for in the beat (a picture's, `Flown::settled`).
+/// work (`Pool::all_hands`); the same for one view that is waited for (a driven copy's: `Flown::hurry`), what stands far off out of it left for later; or
+/// all of it, waited for in the beat (a picture's, `Flown::settled`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Haste {
     Played,
     Hidden,
+    OneView,
     Whole,
 }
 impl Haste {
@@ -33,7 +37,7 @@ impl Haste {
     pub fn may_take(self, played: Duration) -> Duration {
         match self {
             Haste::Played => played,
-            Haste::Hidden => HIDDEN,
+            Haste::Hidden | Haste::OneView => HIDDEN,
             Haste::Whole => Duration::MAX,
         }
     }
@@ -80,9 +84,17 @@ impl Forward {
         }
     }
 }
-/// As the loading screen says it (`ui::loading`): the world's name, as `--world` takes it.
+/// The world's name, as the loading screen says it before its system is made: a gate's its own, a planet by its star, a moon by its planet.
+pub(crate) fn called(w: Which) -> String {
+    match w.body {
+        Body::Gate => rules::names::gate_world(w.seed),
+        Body::Planet(k) => format!("{} {}", rules::names::star_of(w.seed), k + 1),
+        Body::Moon(m) => format!("A moon of {} {}", rules::names::star_of(w.seed), m.planet + 1),
+    }
+}
+/// As the loading screen says it (`ui::loading`).
 pub fn shown(l: Loading) -> ui::loading::Opening {
-    ui::loading::Opening { name: format!("World {}", crate::resume::named(l.which)), steps: &STEPS, shares: &SHARES, step: l.step, within: l.within }
+    ui::loading::Opening { name: called(l.which), steps: &STEPS, shares: &SHARES, step: l.step, within: l.within }
 }
 /// The same, by the steps of a world waited for whole (`WHOLE`).
 pub fn shown_whole(l: Loading) -> ui::loading::Opening {
@@ -103,6 +115,12 @@ pub struct Load {
     worked: [Duration; 2],
     /// Their jobs' times by where they were asked, since the game's start.
     pub jobs: Vec<Worked>,
+    kept: bool,
+}
+/// A start's line in the file that scripts/turn.mjs names (`STARGATE_LOADED`), kept with the turn it is in: when it was over, how long it loaded, how much of
+/// that its shaders were waited for, ms.
+fn line(at: Duration, took: Duration, shaders: Duration) -> String {
+    format!("{{\"at\":{},\"took\":{},\"shaders\":{}}}\n", at.as_millis(), took.as_millis(), shaders.as_millis())
 }
 impl Load {
     pub fn new(pool: &Pool) -> Load {
@@ -132,6 +150,18 @@ impl Load {
         if let Some((s, began)) = self.step.take() {
             self.part(STEPS[s], began);
         }
+    }
+    /// All of it in round the eye, for the first time: kept with the turn it is in; out of one, nothing.
+    pub fn over(&mut self) {
+        let (was, first, to) = (std::mem::replace(&mut self.kept, true), self.parts.iter().map(|p| p.1).min(), std::env::var_os("STARGATE_LOADED"));
+        if let (false, Some(first), Some(to)) = (was, first, to) {
+            let line = line(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default(), first.elapsed(), self.shaders());
+            // (Whether it could be written changes nothing for who plays.)
+            let _ = std::fs::OpenOptions::new().create(true).append(true).open(to).and_then(|mut f| f.write_all(line.as_bytes()));
+        }
+    }
+    fn shaders(&self) -> Duration {
+        self.parts.iter().filter(|p| p.0 == STEPS[3]).map(|p| p.2 - p.1).sum()
     }
     /// Something still waited for in this beat: from the first beat it was to the last.
     pub fn waits(&mut self, name: &'static str) {
@@ -187,6 +217,15 @@ impl Load {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_start_says_how_long_it_loaded_and_how_much_of_it_were_its_shaders() {
+        let ms = Duration::from_millis;
+        assert_eq!(line(ms(9000), ms(2500), ms(1200)), "{\"at\":9000,\"took\":2500,\"shaders\":1200}\n");
+        let now = Instant::now();
+        let load = Load { parts: vec![(STEPS[0], now, now + ms(300)), (STEPS[3], now + ms(300), now + ms(1000))], ..Load::default() };
+        assert_eq!(load.shaders(), ms(700));
+    }
 
     #[test]
     fn a_loading_screen_only_goes_forward() {

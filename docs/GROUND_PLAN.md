@@ -14,7 +14,7 @@ program of its own, the air and the clouds' shadows worked out at the corners; t
 ## What was chosen (the owner, 2026-12-08)
 
 - **3D assets, made by our own code**, as the gate, the DHD and the characters are: lit and shadowed for real, walked round. Not flat drawings done again.
-- Driven by real data, in our art style: flat, crisp, one coherent look, never photographic.
+- Driven by real data, in the game's look as it is now (LOOK_RULES.md), never photographic.
 
 The rest of this plan is a proposal until they say so.
 
@@ -91,7 +91,7 @@ its bubbles drawn the nearest first, the calm surface not worked out under the d
 ## What must hold
 
 - A world keeps its biome, its seed, its gate, its platform and its DHD's place; its stones and plants move.
-- The owner's rules: believable, varied by seed; flat, crisp, never photographic, never marbled; no flat ovals, no repeated balls, no ruled flat bottoms, nothing standing on something else;
+- The owner's rules: believable, varied by seed; in the game's look as it is now, never photographic, never marbled; no flat ovals, no repeated balls, no ruled flat bottoms, nothing standing on something else;
   no buildings or ruins (the civilisation layer's); no light that comes from nowhere; a biome shown in one season is shown in all of them.
 - The way from the gate and to the DHD stays clear, and what the character bumps into is what one sees.
 - **In Chromium browsers only, for now** (the owner, 2026-12-14: "We're dropping firefox support for now"): Firefox and its forks (Floorp, LibreWolf) get a page saying so and

@@ -62,6 +62,28 @@ fn asked(@builtin(global_invocation_id) id: vec3u) {
 }
 ";
 
+const FLOOR: &str = "
+struct Point { q: vec3f, over: f32, up: vec3f, px: f32, land: vec2f, climate: array<f32, 3>, pad: array<f32, 3>, lies: vec4f }
+@group(1) @binding(0) var<storage, read> points: array<Point>;
+@group(1) @binding(1) var<storage, read_write> answers: array<array<f32, 10>>;
+@compute @workgroup_size(64)
+fn asked(@builtin(global_invocation_id) id: vec3u) {
+  let n = id.x + id.y * 4096u;
+  if (n >= arrayLength(&points)) { return; }
+  let p = points[n];
+  // (A place of a face, there and back; not on its very edge, which is two faces' at once.)
+  let face = i32(n % 6u);
+  let st = 0.005 + 0.99 * fract(vec2f(f32(n) * 0.7548777, f32(n) * 0.5698403));
+  var on: i32;
+  let back = onCube_(offCube_(face, st), &on);
+  // (Its map's land so high over the sea, and a crater dug to so deep under the sea; then with no water there, and with a lake's, 20 m over the sea; the first by points 2 km apart, the last again by points 50 m apart.)
+  let m = vec4f(p.over, 0.0, 0.0, 0.0);
+  answers[n] = array<f32, 10>(back.x - st.x, back.y - st.y, f32(on - face), craterFloor_(p.over, 0.0, p.px, 2000.0, m), craterFloor_(p.over, 0.0, -1.0, 50.0, m),
+    craterFloor_(p.over, 20.0, p.px, 50.0, m), craterFloor_(p.over, 0.0, p.px, 50.0, m),
+    floorHere_(p.over, 0.0, p.px, 50.0), floorHere_(p.over, 0.0, p.px, 1500.0), floorHere_(p.over, 20.0, p.px, 50.0));
+}
+";
+
 fn device(backends: wgpu::Backends) -> Option<(wgpu::Device, wgpu::Queue)> {
     let mut wanted = wgpu::InstanceDescriptor::new_without_display_handle();
     wanted.backends = backends;
@@ -198,5 +220,44 @@ fn the_sea_s_floor_lies_within_what_is_told_of_it_first() {
             println!("ranges of {ranges} m, a pixel of {px} m: {out} of {POINTS} outside, the nearest of its limits {:.1} m off under 1 km; {:.0} m told apart on average", -most, wide / POINTS as f64);
             assert_eq!(out, 0, "a pixel of {px} m");
         }
+    }
+}
+
+/// A place of the map's faces, and its floors, by how high its land is and how deep its water (`FLOOR`); none with no card here.
+fn floors() -> Vec<(Answers, Point)> {
+    let library = Library::read(&["rules", "../draw/shaders"].map(std::path::Path::new)).expect("the rules");
+    let swaps = [("sums".into(), "sums_card".into())];
+    let text = library.joined_with("openSea", &["craterFloor_", "floorHere_", "onCube_", "offCube_"], true, &swaps).expect("joined").text + FLOOR;
+    let Some((device, queue)) = device(wgpu::Backends::DX12) else {
+        println!("no card here: nothing asked");
+        return Vec::new();
+    };
+    let mut all = points(&given("living").0, 6000);
+    for (k, p) in all.iter_mut().enumerate() {
+        (p.over, p.px) = (k as f32 / 10.0 - 100.0, 1.0 + k as f32 / 5.0);
+    }
+    asked(&device, &queue, &text, &[(0, &vec![0u8; 65536])], &all).into_iter().zip(all).collect()
+}
+
+/// A crater dug under the sea's level in land that the map has over it is deep water by its own depth (`craterFloor_`, ticket 191), nothing else moved: not low
+/// land by points far apart, nor low land that lies under the sea by its map already, nor where there is no water, nor under a lake of its own height. And a way through a place of the map's faces is that place's (`offCube_`, ticket 142).
+#[test]
+fn a_crater_under_the_sea_is_as_deep_as_it_was_dug() {
+    for (a, p) in floors() {
+        assert!(a[0].abs() < 1e-5 && a[1].abs() < 1e-5 && a[2] == 0.0, "a face's place there and back: {a:?}");
+        let floor = if p.over <= 40.0 { p.over } else if p.over >= 80.0 { -p.px } else { a[3].clamp(-p.px, p.over) };
+        assert!((a[3] - floor).abs() < 0.01 && a[4] == p.over && a[5] == p.over, "land {} m up, water {} m deep: {a:?}", p.over, p.px);
+        let near = if p.over <= 0.0 { p.over } else if p.px >= 9.0 && p.over >= 4.0 || p.over >= 80.0 { -p.px } else { a[6].clamp(-p.px, p.over) };
+        assert!((a[6] - near).abs() < 0.01, "land {} m up, water {} m deep, from near: {a:?}", p.over, p.px);
+    }
+}
+
+/// Near the eye the sea's floor is where the land's own points have it (`floorHere_`), but not where it lies deeper than they can tell, 256 m: told as that, the floor of a cold deep sea was some 20 degrees colder than it is, and all the sea round
+/// the eye ice (2026-12-30). None of it from 1,500 m off, nor under a lake.
+#[test]
+fn a_deep_sea_s_floor_is_its_map_s() {
+    for (a, p) in floors() {
+        let near = if p.px <= 150.0 { -p.px } else if p.px >= 240.0 { p.over } else { a[7].clamp(p.over.min(-p.px), p.over.max(-p.px)) };
+        assert!((a[7] - near).abs() < 0.01 && a[8] == p.over && a[9] == p.over, "its map's floor at {} m, its water told {} m deep: {a:?}", p.over, p.px);
     }
 }

@@ -4,6 +4,7 @@ use std::task::Poll;
 
 use sim::aboard::{REACH, ShipPart};
 use sim::binds;
+use sim::craft::{ALL, Craft};
 use sim::dhd_use::Spot;
 use sim::seated::flies_from;
 use winit::keyboard::KeyCode;
@@ -214,7 +215,7 @@ impl Going {
             Goal::Use(what) => {
                 let thing = named_thing(f, what)?;
                 match thing {
-                    Thing::Part(ShipPart::Place(k)) => self.sits(f, k, now),
+                    Thing::Part(craft, ShipPart::Place(k)) => self.sits(f, (craft, k), now),
                     Thing::Gate => Err("the gate is not used: dial \"Chulak\" opens it, through goes into it".into()),
                     // (Its effect: the book open, if that is what it was pressed for; a symbol, the dome: pressed.)
                     Thing::Dhd if self.used && self.want.is_some() && super::round::book(f) == Some(false) => Ok(Then::Wait("waiting for the address book", AT_ONCE)),
@@ -223,15 +224,16 @@ impl Going {
                         Some(then) => Ok(then),
                         None => self.toward(f, thing, now),
                     },
-                    Thing::Part(part) => {
-                        let is = goes(f, part)?;
+                    Thing::Part(craft, ShipPart::Starter) => self.starts(f, craft, now),
+                    Thing::Part(..) => {
+                        let is = goes(f, thing)?;
                         let want = *self.want.get_or_insert(1.0 - is[1]);
-                        Ok(self.opened(f, part, want, now)?.unwrap_or(Then::Done(String::new())))
+                        Ok(self.opened(f, thing, want, now)?.unwrap_or(Then::Done(String::new())))
                     }
                 }
             }
             Goal::Sit(what) => match named_thing(f, what)? {
-                Thing::Part(ShipPart::Place(k)) => self.sits(f, k, now),
+                Thing::Part(craft, ShipPart::Place(k)) => self.sits(f, (craft, k), now),
                 other => Err(format!("{} is no seat", name(other))),
             },
         }
@@ -287,10 +289,24 @@ impl Going {
         self.toward(f, Thing::Gate, now)
     }
 
+    /// Its engine started by hand, or stopped: the hood over what does that opened first; done once it is.
+    fn starts(&mut self, f: &mut Flown, craft: Craft, now: f64) -> Result<Then, String> {
+        let on = f.vessel(craft).is_some_and(|v| v.0.flying.ship.on);
+        if on == (*self.want.get_or_insert(if on { 0.0 } else { 1.0 }) > 0.5) {
+            return Ok(Then::Done(String::new()));
+        }
+        if let Some(then) = self.on_foot(f, now)? {
+            return Ok(then);
+        }
+        if let Some(then) = self.opened(f, Thing::Part(craft, ShipPart::Hood), 1.0, now)? {
+            return Ok(then);
+        }
+        self.toward(f, Thing::Part(craft, ShipPart::Starter), now)
+    }
     /// Sat down in a place: its ramp lowered, its door opened first, if one has to go by them.
-    fn sits(&mut self, f: &mut Flown, k: usize, now: f64) -> Result<Then, String> {
+    fn sits(&mut self, f: &mut Flown, (craft, k): (Craft, usize), now: f64) -> Result<Then, String> {
         let sitting = f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).map(|s| s.place);
-        if f.seated && sitting.unwrap_or_else(sim::seated::pilot) == k {
+        if f.seated && f.craft() == craft && sitting.unwrap_or_else(|| sim::seated::pilot_of(craft)) == k {
             return Ok(Then::Done(String::new()));
         }
         if sitting.is_some() && !f.seated {
@@ -299,33 +315,34 @@ impl Going {
         if let Some(then) = self.on_foot(f, now)? {
             return Ok(then);
         }
-        let inside = super::round::room(f);
+        let inside = super::round::room(f, craft);
         if inside.is_none()
-            && let Some(then) = self.opened(f, ShipPart::Ramp, 1.0, now)?
+            && let Some(then) = self.opened(f, Thing::Part(craft, ShipPart::Ramp), 1.0, now)?
         {
             return Ok(then);
         }
-        // (The door between its rooms, where the seat is in the other.)
+        // (The door between the jumper's rooms, where the seat is in the other.)
         let cockpit = k < 4;
-        if (inside == Some("in its cockpit")) != cockpit
-            && let Some(then) = self.opened(f, ShipPart::Door, 1.0, now)?
+        if craft == Craft::Jumper
+            && (inside == Some("in its cockpit")) != cockpit
+            && let Some(then) = self.opened(f, Thing::Part(craft, ShipPart::Door), 1.0, now)?
         {
             return Ok(then);
         }
-        self.toward(f, Thing::Part(ShipPart::Place(k)), now)
+        self.toward(f, Thing::Part(craft, ShipPart::Place(k)), now)
     }
 
     /// The ramp or the door made to be so (1: down, open), and waited for till it is still; none: it is.
-    fn opened(&mut self, f: &mut Flown, part: ShipPart, want: f64, now: f64) -> Result<Option<Then>, String> {
-        let [at, to] = goes(f, part)?;
+    fn opened(&mut self, f: &mut Flown, thing: Thing, want: f64, now: f64) -> Result<Option<Then>, String> {
+        let [at, to] = goes(f, thing)?;
         if (to - want).abs() > 0.5 {
             if let Some(then) = self.on_foot(f, now)? {
                 return Ok(Some(then));
             }
-            return self.toward(f, Thing::Part(part), now).map(Some);
+            return self.toward(f, thing, now).map(Some);
         }
         // (To the last hair: till it is at rest its ramp is a plate on its way, which one walks onto nowhere.)
-        Ok((at != to).then_some(Then::Wait(if part == ShipPart::Ramp { "waiting for the ramp" } else { "waiting for the door" }, MOVES)))
+        Ok((at != to).then_some(Then::Wait(if matches!(thing, Thing::Part(_, ShipPart::Ramp)) { "waiting for the ramp" } else { "waiting for the door" }, MOVES)))
     }
 
     /// To where the use key acts on it, then turned to it.
@@ -339,8 +356,9 @@ impl Going {
             return Err(format!("walked {WALKS} times to {}, and F does not act on it from there", name(thing)));
         }
         // (Aboard, with its ramp up: said so, not what hull is in the way.)
-        let from_out = matches!(thing, Thing::Part(ShipPart::Door | ShipPart::Place(_))) && super::round::room(f).is_none();
-        let up = goes(f, ShipPart::Ramp).is_ok_and(|r| r[0] < 0.99);
+        let of = if let Thing::Part(craft, ShipPart::Door | ShipPart::Place(_) | ShipPart::Hood | ShipPart::Starter) = thing { Some(craft) } else { None };
+        let from_out = of.is_some_and(|c| super::round::room(f, c).is_none());
+        let up = of.is_some_and(|c| goes(f, Thing::Part(c, ShipPart::Ramp)).is_ok_and(|r| r[0] < 0.99));
         match Walk::to(f, thing) {
             Ok(walk) => Ok(Then::Do(Step::Walk(Box::new(walk)))),
             Err(e) if from_out && up => Err(format!("{e}: the ramp is up (sit lowers it by itself, or use \"the ramp\")")),
@@ -385,8 +403,8 @@ impl Going {
         }
         if !f.pilots() {
             let k = f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).map(|s| s.place);
-            return Err(match k.filter(|k| f.seated && !flies_from(*k)) {
-                Some(k) => format!("not from {}: sit \"the pilot's seat\"", seat(k)),
+            return Err(match k.filter(|k| f.seated && !flies_from(f.craft(), *k)) {
+                Some(k) => format!("not from {}: sit \"the pilot's seat\"", seat(f.craft(), k)),
                 None => "from the pilot's or the co-pilot's seat alone: sit \"the pilot's seat\" first".into(),
             });
         }
@@ -408,17 +426,23 @@ pub(super) fn code(k: &binds::Key) -> Result<KeyCode, String> {
 }
 pub fn name(t: Thing) -> String {
     match t {
-        Thing::Part(p) => named(p),
+        Thing::Part(craft, p) => named(craft, p),
         Thing::Dhd => "its DHD".into(),
         Thing::Dial(Spot::Dome) => "the DHD's dome".into(),
         Thing::Dial(Spot::Key(_)) => "a symbol of the DHD".into(),
         Thing::Gate => "the gate".into(),
     }
 }
-/// How far the ramp or the door is on its way, and where it goes.
-fn goes(f: &Flown, part: ShipPart) -> Result<[f64; 2], String> {
-    let [ramp, door] = f.boarding.as_ref().ok_or("no jumper here, or it is not there yet")?.goes();
-    Ok(if part == ShipPart::Ramp { ramp } else { door })
+/// How far the ramp or a door is on its way, and where it goes.
+fn goes(f: &Flown, thing: Thing) -> Result<[f64; 2], String> {
+    let Thing::Part(craft, part) = thing else { return Err("it neither opens nor shuts".into()) };
+    let inside = f.vessel(craft).and_then(|v| v.1).ok_or(format!("{} is not here, or not yet", craft.spec().name))?;
+    let [ramp, door] = inside.goes();
+    Ok(match part {
+        ShipPart::Ramp => ramp,
+        ShipPart::Hood => inside.hood_goes(),
+        _ => door,
+    })
 }
 
 /// The view turned a frame's worth to what is looked at: whether the use key acts on it now. (`k`: which of its places is tried; another once this one
@@ -460,9 +484,9 @@ pub(super) fn eased(to: [f64; 2], each: [f64; 2], dt: f64) -> [f64; 2] {
 /// Whether the use key would act on that very thing now.
 fn acts_now(f: &Flown, thing: Thing) -> bool {
     match thing {
-        Thing::Part(part) => super::round::looked(f).is_some_and(|(p, off)| p == part && off <= REACH),
+        Thing::Part(craft, part) => f.craft() == craft && super::round::looked(f).is_some_and(|(p, off)| p == part && off <= REACH),
         Thing::Dhd => super::round::use_key(f).is_some_and(|(_, does, _)| ["open the address book", "press the DHD's dome", "use the DHD"].contains(&does.as_str())),
-        Thing::Dial(part) => super::round::aimed(f) == Some(Some(part)),
+        Thing::Dial(part) => f.dhd_aimed() == Some(Some(part)),
         Thing::Gate => true,
     }
 }
@@ -506,7 +530,7 @@ pub(super) fn found(f: &mut Flown, thing: Thing) -> Result<(Vec<Stop>, End, Meet
     // (Where F acts from is asked apart from the world, whose ground is asked meanwhile.)
     let acts = Acts::of(f, thing);
     let to = acts.place().ok_or(format!("{} is not here", name(thing)))?;
-    let (meets, lie) = (Meets::of(f), lie(f));
+    let (meets, lie) = (Meets::of(f), lie(f, thing));
     // (From a little all round it too, for one never stops to the hair; only else where it is from that very place.)
     let mut sure = |[x, y, z]: [f64; 3]| [[0.0, 0.0], [SURE, 0.0], [-SURE, 0.0], [0.0, SURE], [0.0, -SURE]].iter().all(|d| acts.from([x + d[0], y, z + d[1]]));
     let laid = meets.stands(f, |stands| match way(&lie, feet, to, stands, &mut sure) {
@@ -518,7 +542,7 @@ pub(super) fn found(f: &mut Flown, thing: Thing) -> Result<(Vec<Stop>, End, Meet
 }
 /// How far one has to walk to the ramp and to the DHD, in a line, on foot near them; none: neither is near, or one is aboard.
 pub fn to_walk(f: &mut Flown) -> Option<String> {
-    if !f.walks || f.seated || f.trip.going() || super::round::room(f).is_some() || f.boarding.as_ref().is_some_and(|b| b.sitting.is_some()) {
+    if !f.walks || f.seated || f.trip.going() || ALL.into_iter().any(|c| super::round::room(f, c).is_some()) || f.boarding.as_ref().is_some_and(|b| b.sitting.is_some()) {
         return None;
     }
     let feet = f.walking.feet()?;
@@ -531,6 +555,6 @@ pub fn to_walk(f: &mut Flown) -> Option<String> {
             End::Edge => None,
         }
     };
-    let all: Vec<String> = [Thing::Part(ShipPart::Ramp), Thing::Dhd].into_iter().filter_map(one).collect();
+    let all: Vec<String> = ALL.map(|c| Thing::Part(c, ShipPart::Ramp)).into_iter().chain([Thing::Dhd]).filter_map(one).collect();
     (!all.is_empty()).then(|| format!("to walk: {}", all.join(", ")))
 }

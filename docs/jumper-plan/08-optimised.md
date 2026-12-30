@@ -32,7 +32,7 @@ details up close? It'll need LODs too."
   before the windshield's plane, what is fore, and the aft too with the door open; behind that plane, none of it. In the ship's shadow on the grass none of
   it while the ramp is shut: the hull's own covers all it would. Rays from all round, pods and weapon bays in and out, never meet it first from where it is
   not drawn, and the shadow covers the very same ground without it (to 1 cm).
-- **The day's light worked out at the same places, in fewer triangles** (mesh.ts `shaded`, relief.ts `joined`): on a flat face (the nose's, the rear's,
+- **The day's light worked out at the same places, in fewer triangles** (gone on 2026-12-29: that shade is no longer in the paint, and those faces are laid whole, [its nooks](../../rust/docs/systems/the-nooks.md); mesh.ts `shaded`, relief.ts `joined`): on a flat face (the nose's, the rear's,
   the ramp's), the pieces a cell was cut in, one for each long thin triangle of the face crossing it, are one shape again, through the corners the light was
   worked out at, but those along a cell's edge where it is what the corners either side give (`EVEN`, a thousandth). Where the face bends the cells stay
   (they follow the bend), and in the cabin too (each corner picks up its lamps' light there); a flat face with the light the same all over is laid whole.
@@ -77,6 +77,13 @@ details up close? It'll need LODs too."
   grid as fine as a pixel is from as near as it is taken; its hull's curve within a quarter of a pixel of the true one (the outline alone let a section
   six times coarser by); its windshield open; all its moving parts at every level; the levels taken as the screen asks,
   with their margin. Four faults put back on a copy, each caught (`faults2.py`, outside the repo).
+
+## Its round parts, lit round (the Rust game, 2026-12-27)
+
+The owner: "Can you smooth out those kind of surfaces visually? Without adding more polygons?", of the Tel'tak, "There is some shading issues like this in the jumper as well (the rim of the windshield from pilot view)", then,
+over a picture of the window's opening from inside: "I was mainly talking about these". That opening's side in the hull's plate was lit piece by piece, 24 flat ones round each upper corner. It is now lit as one bent face,
+by `Mesh::rounded` (`rust/forms/src/jumper/mesh/rounded.rs`), and so are the frame's outer side, the engines' round corners and their necks, the round things on its belly, the lamps' bent sheets, the drones' leaves. Not
+one triangle more. Left as they are: the knobs on its desks, whose facets are meant ("its edges bright, one facet more than the next"), and every edge that turns sharply.
 
 ## Not done
 

@@ -1,4 +1,4 @@
-//! What must be told, since nothing keeps it: what is new for a player, a question or a thing to try, a figure measured. What was brought from the
+//! What must be told, since nothing keeps it: a question or a thing to try, a figure measured. What was brought from the
 //! two dashboards of before (`plan.json`, once: the first plan, finished, among it), then a line for each thing told since
 //! (`told.jsonl`, written by scripts/tell.mjs). Kept beside the repository, never in it.
 use std::path::Path;
@@ -175,8 +175,6 @@ pub struct Told {
     pub alerts: Vec<Alert>,
     /// The first plan, as it was brought.
     pub plans: Vec<Plan>,
-    /// What is new, for a player, the newest first.
-    pub news: Vec<Line>,
     /// What the sessions wrote on their board, the newest first.
     pub log: Vec<Line>,
     pub waits: Vec<Wait>,
@@ -190,6 +188,8 @@ pub struct Told {
     pub away: Vec<String>,
     /// The plan the owner pinned to the first page, by its name.
     pub pinned: Option<String>,
+    /// The sessions in the order the owner has them go on where the plan has not enough for all, by their names in the Claude app.
+    pub order: Vec<String>,
 }
 
 fn at(state: &str) -> At {
@@ -238,7 +238,6 @@ pub const WHOLE: &str = "Finishing the game";
 pub fn told(plan: &Value, since: &[Value]) -> Told {
     let mut out = Told {
         plans: list(plan, "dials").filter(|d| text(d, "name") != WHOLE).map(|d| Plan { name: text(d, "name"), line: text(d, "line"), phases: list(d, "phases").map(phase).collect(), ..Plan::default() }).collect(),
-        news: list(plan, "news").map(|n| line(n, "text")).collect(),
         log: list(plan, "log").map(|n| line(n, "text")).collect(),
         waits: list(plan, "waits").map(|w| wait(w, "text", !super::yes(w, "ask"))).collect(),
         figures: list(plan, "figures").map(|f| figure(f, text(f, "name"))).collect(),
@@ -247,7 +246,6 @@ pub fn told(plan: &Value, since: &[Value]) -> Told {
     for v in since {
         out.take(v);
     }
-    out.news.sort_by_key(|n| -n.at);
     out.log.sort_by_key(|n| -n.at);
     out.waits.sort_by_key(|n| -n.at);
     out
@@ -268,8 +266,6 @@ impl Told {
             self.alerts.retain(|a| a.id != id);
         } else if has("alert") {
             self.alert(v);
-        } else if has("new") {
-            self.news.push(line(v, "new"));
         } else if has("figure") {
             self.measured(figure(v, text(v, "figure")));
         } else if let (Some(used), Some(resets)) = (v.get("plan").and_then(Value::as_f64), whole(v, "resets")) {
@@ -308,24 +304,26 @@ impl Told {
 /// What was read of it, kept from one look to the next.
 #[derive(Default)]
 pub struct Reading {
-    marks: [Option<(i64, u64)>; 5],
+    marks: [Option<(i64, u64)>; 6],
     told: Told,
 }
 impl Reading {
     pub fn read(&mut self, dir: &Path) -> &Told {
-        let files = ["plan.json", "told.jsonl", "away.json", "pinned.json", "goal.json"].map(|f| dir.join(f));
-        let marks = [0, 1, 2, 3, 4].map(|k| mark(&files[k]));
+        let files = ["plan.json", "told.jsonl", "away.json", "pinned.json", "goal.json", "order.json"].map(|f| dir.join(f));
+        let marks = [0, 1, 2, 3, 4, 5].map(|k| mark(&files[k]));
         if marks != self.marks {
             self.marks = marks;
             let whole = |f: &Path| std::fs::read_to_string(f).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
             self.told = told(&whole(&files[0]), &lines(&files[1]));
             self.told.away = away(&whole(&files[2]));
             self.told.goal = whole(&files[4]).as_i64();
+            self.told.order = away(&whole(&files[5]));
             self.told.pinned = whole(&files[3]).as_str().map(String::from);
         }
         &self.told
     }
 }
+/// A file that is a list of names.
 fn away(v: &Value) -> Vec<String> {
     v.as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
 }
@@ -333,6 +331,11 @@ fn away(v: &Value) -> Vec<String> {
 pub fn pin(dir: &Path, plan: Option<&str>) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     std::fs::write(dir.join("pinned.json"), Value::from(plan).to_string())
+}
+/// The sessions in the owner's order, the first to go on first.
+pub fn rank(dir: &Path, ids: &[String]) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(dir.join("order.json"), Value::from(ids).to_string())
 }
 /// How much of the plan the owner means to have used when it starts again, percent.
 pub fn aim(dir: &Path, goal: i64) -> std::io::Result<()> {

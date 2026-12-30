@@ -179,7 +179,10 @@ dependencies = [
  "crossbeam-queue",
  "glam",
  "libm",
+ "memchr",
  "num_cpus",
+ "syn 2.0.119",
+ "syn 3.0.10",
  "web-time",
 ]
 
@@ -584,12 +587,17 @@ name = "draw"
 version = "0.1.0"
 dependencies = [
  "base",
+ "log",
  "make",
+ "num-traits",
  "packet",
  "rules",
+ "smallvec",
  "wasm-bindgen",
  "web-time",
  "wgpu",
+ "windows",
+ "windows-core",
  "world",
 ]
 
@@ -1198,6 +1206,53 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
+]
+
+[[package]]
+name = "land_given"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "make",
+]
+
+[[package]]
+name = "land_ground"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "land_given",
+]
+
+[[package]]
+name = "land_places"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "land_given",
+]
+
+[[package]]
+name = "land_rest"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "land_given",
+]
+
+[[package]]
+name = "launcher"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "flate2",
+ "painted",
+ "serde",
+ "serde_json",
+ "softbuffer",
+ "ui",
+ "windows",
+ "winit",
 ]
 
 [[package]]
@@ -1927,6 +1982,7 @@ dependencies = [
  "image",
  "memchr",
  "nvml-wrapper",
+ "painted",
  "serde_json",
  "softbuffer",
  "sysinfo",
@@ -1947,6 +2003,14 @@ dependencies = [
 [[package]]
 name = "packet"
 version = "0.1.0"
+
+[[package]]
+name = "painted"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "ui",
+]
 
 [[package]]
 name = "parking_lot"
@@ -2757,11 +2821,16 @@ version = "0.1.0"
 dependencies = [
  "base",
  "egui",
+ "hashbrown 0.17.2",
+ "num-traits",
+ "once_cell",
  "packet",
  "rules",
  "serde",
  "serde_json",
  "sim",
+ "uuid",
+ "zerocopy",
 ]
 
 [[package]]
@@ -3561,6 +3630,10 @@ version = "0.1.0"
 dependencies = [
  "base",
  "forms",
+ "land_given",
+ "land_ground",
+ "land_places",
+ "land_rest",
  "make",
  "packet",
  "pollster",

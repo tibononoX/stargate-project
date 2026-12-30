@@ -22,6 +22,8 @@ pub const ROOM: usize = 1024;
 pub const BESIDE_ROOM: usize = 256;
 /// How long a new piece takes to come from its parent's shape to its own, s.
 const FADE: f64 = 0.6;
+/// The most a wall hangs from a quarter's edge, m.
+const HUNG_MOST: f64 = 5500.0;
 /// How many pieces and pages an eye on the ground has, about (world 3000's: 593 and 514).
 const USUAL: usize = 1000;
 /// The most the land rises or falls from a piece's middle on the sphere, m: for how near it may come.
@@ -192,6 +194,9 @@ pub struct Land {
     /// How far round the ground under the eye none of the coarsest pieces lies, m (under 0: they are under it): what is painted of the near ground
     /// is painted from the others alone.
     pub clear: f64,
+    /// How far walls hang from its quarters' edges, m: over any gap between a fine one and a coarse one that stands in for what is not made yet, or one that still turns into its own shape
+    /// (ticket 162). None once all has come.
+    pub hung: f64,
     /// Where each of them reads its finer relief, in the same order.
     pub pages_of: Vec<Pages>,
     /// Goes up as a piece is made that its own shadow is drawn from.
@@ -208,6 +213,10 @@ pub struct Land {
     pub hurried: bool,
     /// No room left for the pieces its shadow lacks: they are not asked for.
     crowded: bool,
+    /// How many pieces the eye goes through, and its shadow past those or lacks, the last beat.
+    asked_for: [usize; 2],
+    /// To what share of the distances it has near the ground its shadow asks for pieces out of sight, for want of room.
+    shade_share: f64,
     /// Its last beat's time, s: when its pieces were made is told by the same clock, and by no other.
     now: f64,
     /// The map's squares the pieces that wait are made from.
@@ -286,11 +295,14 @@ impl Land {
             near: 0,
             fine: 0,
             clear: f64::NEG_INFINITY,
+            hung: 0.0,
             pages_of: Vec::with_capacity(4 * ROOM),
             paging: Vec::with_capacity(PAGING_HURRIED),
             lacks: false,
             hurried: false,
             crowded: false,
+            asked_for: [0; 2],
+            shade_share: 1.0,
             now: 0.0,
             broad: 0,
             wide: 0,
@@ -343,11 +355,6 @@ impl Land {
         let made = pieces + pages.ready;
         (made, (self.missing.len() + pages.waiting).max(USUAL.saturating_sub(made)))
     }
-    /// Whether its shadow, drawn again, may have more than it has: not once all in sight is made and there is no room for what it lacks (world 114's lacked
-    /// 38 pieces for ever, and a load waited two minutes for them).
-    pub fn shade_comes(&self) -> bool {
-        !(self.crowded && !self.shading.is_empty())
-    }
     /// Whether all the pieces its own shadow is drawn from are made: those in sight drawn, or none in sight and none asked for (an eye turned to the sky was
     /// owed its shadow for ever).
     pub(super) fn broad_whole(&self) -> bool {
@@ -364,20 +371,23 @@ impl Land {
         let bounds = &self.bounds;
         let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
         let (held, shading, through, making, hurried) = (&mut self.held, &mut self.shading, &mut self.through, &self.making, self.hurried);
+        self.shade_share = super::shade::asks(self.shade_share, self.asked_for, (self.crowded && !shading.is_empty(), self.missing.is_empty()));
         shading.clear();
         through.clear();
-        let near_ground = Ranges::new(g.radius + sea, self.detail.nearer(self.share));
+        let near_ground = Ranges::new(g.radius + sea, self.detail.nearer(self.share * self.shade_share));
+        // (Nothing at all at a share of 0: the coarsest reach any distance, and one of them 1,200 km off was lacked for ever by world 7's gate, ticket 213.)
+        let asks = self.shade_share > 0.0;
         let mut coming = false;
         let mut there = |n: Node, near: f64| {
             // (One made this very beat is on the card from the next: its parent stands in, as in sight.)
             let made = if let Found::Own(piece) = held.get(n) { Some(piece.since < now && !(hurried && making.iter().any(|m| m.node == n))) } else { None };
             if let Some(there) = made {
-                held.want(n, SHADES);
                 if through.len() < through.capacity() {
+                    held.want(n, SHADES);
                     through.push(n);
                 }
                 coming |= !there;
-            } else if near <= near_ground.range[usize::from(n.depth)] && shading.len() < shading.capacity() {
+            } else if asks && near <= near_ground.range[usize::from(n.depth)] && shading.len() < shading.capacity() {
                 shading.push((n, near));
             }
             made == Some(true)
@@ -477,6 +487,8 @@ impl Land {
         let mut asked = Asked { held: &mut self.held, missing: &mut self.missing, used: 0 };
         choice.choose(&mut self.shapes, &mut asked, &mut self.drawn);
         let used = asked.used;
+        // (By the coarsest that stands in for another: the parent of what is missing.)
+        self.hung = self.missing.iter().map(|(n, _)| hung_by(usize::from(n.depth), g.radius)).fold(0.0, f64::max);
         // (What stands in the light's way out of sight: held on, and what it lacks made once all in sight is, while there is room.)
         // (Counted once where it is in sight as well: ticket 130. With what it goes through to come to it: let go between two of its pictures where room was
         // short, that was made again in the place of what had just been, for ever at some gates: ticket 168.)
@@ -487,6 +499,7 @@ impl Land {
                 self.held.want(*n, SHADES);
             }
         }
+        self.asked_for = [used, aside];
         self.crowded = self.missing.is_empty() && used + aside >= ROOM;
         if self.missing.is_empty() && !self.crowded {
             self.missing.extend(self.shading.iter().filter(|(n, _)| !matches!(self.held.get(*n), Found::Own(_))));
@@ -554,6 +567,9 @@ impl Land {
             // (Its parent's slopes too, as it turns into it: gone through this beat, so it is there.)
             let parent = n.parent().and_then(|up| self.held.slot(up)).map_or(0, |s| s + 1);
             let fade = ((now - piece.since) / FADE).min(1.0);
+            if fade < 1.0 {
+                self.hung = self.hung.max(hung_by(depth, r));
+            }
             let part = if depth <= COARSE {
                 Part::Coarse
             } else if depth <= deep {
@@ -671,6 +687,8 @@ impl Land {
         f.u_terrain = V2::new(eye.ground as f32, g.land[0] as f32);
         let four = |v: f64| V4::new(if v.is_finite() { v as f32 } else { 1e30 }, 0.0, 0.0, 0.0);
         (f.u_range, f.u_start) = (self.ranges.1.range.map(four), self.ranges.1.start.map(four));
+        // (Beside the first range, which no piece reads: how far its walls hang, `pass/pack_corners.wgsl`.)
+        f.u_range[0].y = self.hung as f32;
         f.u_fireCount = fires::put(&g.fires, &self.burning.near, g.point(eye.up), &mut f.u_fires);
     }
 }
@@ -745,6 +763,10 @@ pub fn give(p: &Placed, n: Node, f: &mut Frame, l: &mut Lattices) {
     f.u_depth = V4::new(depth as i32, level_of(depth), level_of(up), 0);
     f.u_spacing = V2::new(spacing_of(depth, g.radius) as f32, spacing_of(up, g.radius) as f32);
     f.u_zero = 0;
+}
+/// How far a wall hangs that hides the gap by a piece's parent, in its place or in its shape: twice as far as its points are apart, no more than land is high.
+fn hung_by(depth: usize, radius: f64) -> f64 {
+    (2.0 * spacing_of(depth.saturating_sub(1), radius)).min(HUNG_MOST)
 }
 /// The map's level a piece is read from: never finer than it, never finer than the map has.
 fn level_of(depth: usize) -> i32 {

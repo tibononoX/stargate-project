@@ -1,7 +1,7 @@
 //! The pictures of what was made (the owner, 2026-12-26: "pictures (when available) would be great", "reuse final test pics IF they exist"): those a session showed the owner,
 //! with what it said of them, by its record; those it handed over with a finished piece (`scripts/turn.mjs --picture`). A session clears its own away within hours: each is made
 //! small and kept in the overview's own folder as it is seen, the oldest gone once they take too much.
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -104,7 +104,7 @@ impl Reading {
             self.fit(&dir, room);
         }
         if added || read {
-            self.kept = Arc::new(self.known.iter().map(|k| k.1.clone()).collect());
+            self.kept = Arc::new(alike(self.known.iter().map(|k| k.1.clone()).collect()));
         }
     }
     /// Those not kept yet made small and kept; whether there was any.
@@ -148,6 +148,21 @@ impl Reading {
         let _ = std::fs::write(&new, page).and_then(|()| std::fs::rename(&new, &file));
         self.was = mark(&file);
     }
+}
+/// Each picture by one file, the first that has it: one shown to the owner and handed over is kept twice. Only those as long are read.
+fn alike(mut all: Vec<Sent>) -> Vec<Sent> {
+    let mut met: BTreeMap<(u64, [u32; 2]), Vec<PathBuf>> = BTreeMap::new();
+    for (file, size) in all.iter_mut().flat_map(|s| s.files.iter_mut()) {
+        let Ok(there) = std::fs::metadata(&*file) else { continue };
+        let of = met.entry((there.len(), *size)).or_default();
+        let same = |o: &&PathBuf| *o == &*file || matches!((std::fs::read(o), std::fs::read(&*file)), (Ok(a), Ok(b)) if a == b);
+        if let Some(first) = of.iter().find(same).cloned() {
+            *file = first;
+        } else {
+            of.push(file.clone());
+        }
+    }
+    all
 }
 /// The pictures of one message made small and written, those that can be read; none of them, if one cannot be written.
 fn keep(dir: &Path, id: &str, files: &[(PathBuf, [u32; 2])]) -> Option<Vec<(PathBuf, [u32; 2])>> {

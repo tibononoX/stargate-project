@@ -253,6 +253,7 @@ impl Flown {
         if !a.scene.told(&card.queue, encoder, &a.moment, &a.over) {
             return None;
         }
+        a.clouded.told(None, &card.queue, encoder, &mut a.scene, (&a.over, &b.at, a.moment.frame.u_airs.x), self.clouded.step);
         a.scene.afar(&card.device, &card.queue, encoder, &a.moment.frame, (&a.over.land.afar, &place, squares)).ok()?;
         a.over.land.afar.all = false;
         if crate::flown::season(&mut a.season, a.over.light.hour.season, &mut a.scene) {
@@ -299,6 +300,11 @@ impl Flown {
     /// Whether a world beside was left undrawn this beat, out of the view.
     pub fn beside_unseen(&self) -> bool {
         self.others.beside.iter().any(|b| !b.shown)
+    }
+    /// Whether the balls of those beside have all they need to stand for them (`ball_kept`): asked for while they are in view alone.
+    pub fn balls_there(&self) -> bool {
+        let o = &self.others;
+        o.beside.iter().all(|b| o.near.iter().any(|n| n.id == b.id && ball_kept(&o.balls, n.id, n.near, o.per_radian)))
     }
     /// Whether another world's land was laid into this beat's frame.
     pub fn drawn_beside(&self) -> bool {

@@ -178,8 +178,18 @@ fn heard() {
     views.each().for_each(|v| v.focus(false));
     settled(&mut views);
     assert!(views.hears().is_some_and(|v| v.orbits()), "its view hears now");
+    let hour = views.trees.as_ref().and_then(|v| v.here().hour).expect("a day there");
+    assert!((hour - 15.0).abs() < 0.1, "it opens in daylight, whatever the hour there: {hour}");
 
     views.want_models();
     views.shut(Shown::Models);
     assert!(!views.models_wanted && views.shown == Shown::World, "its tab shut: asked for no more");
+    // (The Spaceship editor's is the same view: kept while either's tab is open.)
+    views.want_models();
+    views.want_ship();
+    assert!(views.models_wanted && views.shown == Shown::Ship);
+    views.shut(Shown::Models);
+    assert!(views.models_wanted && views.shown == Shown::Ship, "the other tab shut: the ship is still asked for");
+    views.shut(Shown::Ship);
+    assert!(!views.models_wanted && views.shown == Shown::World, "both shut: no more");
 }

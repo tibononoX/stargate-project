@@ -32,7 +32,7 @@ chooses, and only then the game. Marks: [C] read in the code, [P] seen in pictur
 - **What lies on them** (4): lichens as crusts, ragged at the rim, paler there, worn through in the middle, in companies of several sizes; moss from the cracks out; streaks and a desert's dark skin kept as they are.
 - **The dots** (6): the change from one model to the next made short, so that one never stands in it for long; or none, if the two are alike enough once painted better.
 - **Three of our nine rocks have no picture there**: scoria (a volcano's), gneiss and conglomerate (a world's second rock). One each, after the six; quartzite takes quartz's.
-- **Kept**: straight marks, never marbled; painterly, a few clear shapes over a calm body; nothing living on a lifeless world.
+- **Kept**: straight marks, never marbled; a few clear shapes over a calm body; nothing living on a lifeless world.
 
 **What it costs ~**: pictures of their own, apart from the ground's, which hold one stone a world: 1.4 MB each, two a rock, three rocks a world at the most: 8.4 MB. Each painted once, some 2 to 3 ms (the ground's as first painted).
 In a frame, one to three reads of a picture in place of today's eight or so of two blocks: about the same, to be timed.
@@ -47,6 +47,7 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 | T4, **done 2026-12-24** (the owner: "Put them in"; then, of T4 to T6 on their pictures, "Put them in once the checks pass") | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
 | T5, **done 2026-12-24** with T4 (the owner, on a picture of T4 in the game: "You'll need to find a way to make those stones fit better on their ground visually, right now they look out of place"; then "way more rocks needs to be a bit burried, right now they look like they're floating, not fully part of the ground or like it's not been there for a long time") | The stones seated in their ground, near and far; the last of the dots | with T4's pictures, one yes for both; timed too |
 | T6, **done 2026-12-24** with T4 (the owner, on T5's pictures: "improve how the texture applied on rocks/objects takes the ground etc") | The ground on a stone's own skin, and on all else that stands: [G14 of the ground's plan](../rust-plan/20-the-ground/06-the-steps.md), one rule for a stone, a trunk, dead wood, the gate and its DHD (`rust/draw/shaders/foot.wgsl`): its ground fills the low places of its own texture first, thinning up it by its grain | with T4 and T5 for the stones; the gate, a trunk and dead wood before and after; under 0.05 ms ~ |
+| T7, **done 2026-12-26** (the owner: "some seem to be floating a little bit over the ground") | Every stone down in its ground | [Stones that seemed to float](24-more-shapes-for-stones.md) |
 
 **T1 as built** (2026-12-24, in the editor alone: Nature Viewer, Stones, Granite, "Shown", "Its paints"): three propositions, each a broken and a worn picture (`rust/draw/shaders/stones/looks/granite/` since T4): **A** flat faces
 that meet at every angle, **B** its grains first, few faces, **C** sheets come off, what they lay on darker and rougher. Seen [P]:

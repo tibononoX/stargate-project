@@ -9,6 +9,8 @@ pub const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// Kinds of tiles, as the sorting numbers them: 1, far colours or sea in it; 2, a volcano's reach; 4, near land, with its ground's textures. Then open sea's;
 /// 4 and 5 where none of it is at one's feet; 5 where a glacier's clear ice is near, seen into; 5 where a frozen lake may be.
 pub const KINDS: u32 = 13;
+/// Their lists: one a kind, then the tiles that may hold a wall of rock, whatever their kind (`pass/walls.wgsl`).
+pub const LISTS: u32 = KINDS + 1;
 
 /// What a thing made in a frame is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,10 +30,12 @@ pub fn made(r: Res) -> Option<Made> {
     Some(match r {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
         Res::Normal => one(F::Rg32Uint, 8),
+        Res::Walls | Res::WallsWere => Made { layers: 3, ..one(COLOUR, 4) },
         Res::Depth => one(DEEP, 8),
         // (Light, in floats. Read back by a test.)
         Res::Colour => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(F::Rgba16Float, 8) },
-        Res::Smoothed => one(F::Rgba16Float, 8),
+        // (Alike, so that they share their memory: the one is done with before the other is begun.)
+        Res::Smoothed | Res::Behind => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_DST, ..one(F::Rgba16Float, 8) },
         // (Handed from one scene to the next at a switch: `Scene::take_over`.)
         Res::History => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC | U::COPY_DST, ..one(F::Rgba16Float, 8) },
         Res::Shafts => Made { halved: 2, ..one(F::R8Unorm, 1) },
@@ -40,10 +44,10 @@ pub fn made(r: Res) -> Option<Made> {
     })
 }
 
-const PICTURES: [Res; 8] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::History, Res::Shafts];
+const PICTURES: [Res; 9] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
 /// What a scene drawn only to be laid into another's has none of (`Scene::beside_only`): its smoothing over frames and what it keeps of them, its
-/// sun's rays.
-pub const NOT_BESIDE: [Res; 3] = [Res::Smoothed, Res::History, Res::Shafts];
+/// sun's rays, its water near the eye.
+pub const NOT_BESIDE: [Res; 4] = [Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
 
 /// What scenes drawn one after the other in a frame have one of between them: each begins it anew in its own frame, and nobody reads it after that (what a
 /// scene drawn beside is laid in by is its colour and its depth, `Scene::as_drawn`). Some 280 MB of the card's a world beside at 2560 x 1440, 120 at 1600 x 900.
@@ -83,6 +87,8 @@ pub struct Pictures {
     pub size: [u32; 2],
     views: HashMap<Res, wgpu::TextureView>,
     pub layers: [wgpu::TextureView; 4],
+    /// The paint of the walls of rock, twice, which take turns (`Groups::turned`): each whole and by its layers. A point of nothing for one drawn beside, whose walls are painted as they are lit.
+    pub walls: [(wgpu::TextureView, [wgpu::TextureView; 3]); 2],
     pub deep: wgpu::TextureView,
     pub marks: wgpu::TextureView,
     pub view: wgpu::Texture,
@@ -93,8 +99,8 @@ pub struct Pictures {
 }
 
 impl Pictures {
-    /// `lean`: none of `NOT_BESIDE`; `by`: what another scene drawn in the same frames has in common with it (`common`), if it is as large.
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], lean: bool, by: Option<&Common>) -> Option<Pictures> {
+    /// `lean`: none of `NOT_BESIDE`; `rock_kept`: with those of the walls of rock (`Trust::rock_anew`); `by`: what another scene drawn in the same frames has in common with it (`common`), if it is as large.
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], (lean, rock_kept): (bool, bool), by: Option<&Common>) -> Option<Pictures> {
         let by = by.filter(|b| b.size == size);
         let [width, height] = size;
         let mut all: Vec<(usize, wgpu::Texture)> = Vec::new();
@@ -126,6 +132,8 @@ impl Pictures {
                 texture_binding_view_dimension: None,
             })));
         }
+        let walls = Pictures::walls(device, if lean || !rock_kept { [1, 1] } else { size })?;
+        bytes += walls.iter().map(|(w, _)| w.texture().size()).map(|s| 4 * u64::from(s.width) * u64::from(s.height) * u64::from(s.depth_or_array_layers)).sum::<u64>();
         let of = |r: Res| placed.iter().find(|(o, _)| *o == r).and_then(|(_, k)| all.iter().find(|(j, _)| j == k)).map(|(_, t)| t);
         let layer = |g: &wgpu::Texture, k: u32| {
             g.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: k, array_layer_count: Some(1), ..Default::default() })
@@ -137,13 +145,13 @@ impl Pictures {
         use wgpu::BufferUsages as U;
         // (The lists the tiles are sorted into: begun anew each frame too.)
         let (fresh, lists) = by.map(|b| (b.fresh.clone(), b.lists.clone())).unwrap_or_else(|| {
-            let fresh = list("the squares, none yet", 16 * u64::from(KINDS), U::COPY_SRC | U::COPY_DST);
-            queue.write_buffer(&fresh, 0, base::bytemuck::bytes_of(&[[4u32, 0, 0, 0]; KINDS as usize]));
+            let fresh = list("the squares, none yet", 16 * u64::from(LISTS), U::COPY_SRC | U::COPY_DST);
+            queue.write_buffer(&fresh, 0, base::bytemuck::bytes_of(&[[4u32, 0, 0, 0]; LISTS as usize]));
             bytes += 36 * tiles;
             (fresh, HashMap::from([
-                (Res::Tiles, list("the tiles", 8 * tiles * u64::from(KINDS), U::STORAGE)),
+                (Res::Tiles, list("the tiles", 8 * tiles * u64::from(LISTS), U::STORAGE)),
                 (Res::Burning, list("each tile's volcanoes", 4 * tiles, U::STORAGE)),
-                (Res::Drawn, list("how the squares are drawn", 16 * u64::from(KINDS), U::STORAGE | U::INDIRECT | U::COPY_DST)),
+                (Res::Drawn, list("how the squares are drawn", 16 * u64::from(LISTS), U::STORAGE | U::INDIRECT | U::COPY_DST)),
             ]))
         });
         Some(Pictures {
@@ -151,12 +159,37 @@ impl Pictures {
             layers: core::array::from_fn(|k| layer(packed, k as u32)),
             deep: part(depth, wgpu::TextureAspect::DepthOnly),
             marks: part(depth, wgpu::TextureAspect::StencilOnly),
-            views: PICTURES.into_iter().filter_map(|r| Some((r, of(r)?.create_view(&Default::default())))).collect(),
+            views: PICTURES
+                .into_iter()
+                .filter_map(|r| Some((r, of(r)?.create_view(&Default::default()))))
+                .chain([(Res::Walls, walls[0].0.clone()), (Res::WallsWere, walls[1].0.clone())])
+                .collect(),
+            walls,
             view: of(Res::View)?.clone(),
             lists,
             fresh,
             bytes,
         })
+    }
+
+    fn walls(device: &wgpu::Device, [width, height]: [u32; 2]) -> Option<[(wgpu::TextureView, [wgpu::TextureView; 3]); 2]> {
+        let m = made(Res::Walls)?;
+        let one = |label| {
+            let t = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(label),
+                size: wgpu::Extent3d { width, height, depth_or_array_layers: m.layers },
+                mip_level_count: 1,
+                sample_count: m.samples,
+                dimension: wgpu::TextureDimension::D2,
+                format: m.format,
+                usage: m.usage,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            });
+            let layer = |k| t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: k, array_layer_count: Some(1), ..Default::default() });
+            (t.create_view(&Default::default()), [0, 1, 2].map(layer))
+        };
+        Some([one("the walls' paint"), one("the walls' paint, the other")])
     }
 
     /// What another scene drawn in the same frames has in common with it.

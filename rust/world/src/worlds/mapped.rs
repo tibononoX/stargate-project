@@ -38,7 +38,7 @@ impl Mapped {
     }
     /// How its land is carved: none of it where it is held to today's.
     pub fn carved(&self) -> Carved {
-        Carved::of(&self.map, self.facts.ranges)
+        Carved::of(&self.map, self.facts.ranges, self.facts.seed)
     }
     /// Where its gate could stand.
     pub fn places(&self, crew: Crew<'_>) -> Places<'_> {
@@ -47,18 +47,18 @@ impl Mapped {
     }
     /// Its gate's place drawn among them, its finest squares made meanwhile with it.
     pub fn gate(self: &Arc<Self>, places: &Places<'_>) -> (Gate, Vec<(TileKey, TileNumbers)>) {
-        let drawn = Trodden::drawn(self, places);
+        let drawn = Trodden::drawn(self, places, true, Crew(None));
         (drawn.gate, drawn.first)
     }
     /// Its gate where it is said to stand (the way to it, how it faces, radians), whatever its ground.
     pub fn stated(&self, places: &Places<'_>, up: [f64; 3], facing: f64) -> Gate {
         let place = places.place_at(up, facing);
-        Gate { env: placed_environment(&self.facts.env, &place), place }
+        Gate { env: placed_environment(&self.facts.env, &place), place, glade: 0.0 }
     }
     /// The place one comes down at: its latitude and its longitude, degrees, whatever its ground.
     pub fn landing(&self, places: &Places<'_>, [latitude, longitude]: [f64; 2]) -> Gate {
         let place = places.place_at(way_on_planet(self.facts.seed, latitude, longitude), 0.0);
-        Gate { env: placed_environment(&self.facts.env, &place), place }
+        Gate { env: placed_environment(&self.facts.env, &place), place, glade: 0.0 }
     }
     /// Its grass's own kinds (none where nothing grows), as its block's grass rows are made from them (some milliseconds): what its far cards'
     /// pictures are painted by.
@@ -86,6 +86,11 @@ impl Mapped {
         let f = &self.facts;
         numbers::remains::of_map(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, self.trees().as_ref(), self.grass().as_ref())
     }
+    /// What of what grows on it glows by night (none on most worlds).
+    pub fn glows(&self) -> Option<numbers::glows::Glows> {
+        let f = &self.facts;
+        numbers::glows::Glows::of(&self.map, f.seed, (f.env.day.minutes, f.env.day.locked.is_some(), rules::environment::ALIEN_BIOMES.contains(&f.env.biome)))
+    }
     /// The patches of what creeps over its woods' ground (none where nothing does).
     pub fn creepers(&self) -> Option<forms::climbers::creep::patch::Patch> {
         numbers::creeping::patches(self.facts.seed, self.trees().as_ref())
@@ -99,6 +104,7 @@ impl Mapped {
     pub fn numbers(&self) -> World_ {
         let f = &self.facts;
         let mut n = numbers::of(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, &self.map);
+        self.plan.weather.belts.give(&mut n);
         if !f.ranges {
             n.ranges_ = 0.0;
             n.glaciers_ = 0.0;
@@ -106,6 +112,7 @@ impl Mapped {
             n.meres_ = 0.0;
             n.gullies_ = 0.0;
             n.spurs_ = 0.0;
+            n.ownForms_ = 0.0;
         }
         n
     }
@@ -128,6 +135,8 @@ impl Mapped {
 pub enum Stand {
     #[default]
     Drawn,
+    /// The same, but facing as its seed drew it, turned to nothing: what turning it is held against (`examples/gates`).
+    Unturned,
     Landing([f64; 2]),
     At([f64; 3], f64),
 }
@@ -141,4 +150,6 @@ impl Stand {
 pub struct Gate {
     pub place: Placed,
     pub env: Environment,
+    /// How long the glade before it is, m (`crate::glade`); 0: none.
+    pub glade: f64,
 }

@@ -84,8 +84,8 @@ impl Made {
         let begins = self.worlds.begins(which);
         pool.ask(Need::UnderTheFeet, move |_| begins())
     }
-    pub(crate) fn begun(&mut self, b: Begun, pool: &Pool) -> Option<Id<World>> {
-        self.worlds.begun(b, Need::Ahead, pool)
+    pub(crate) fn begun(&mut self, b: Begun, need: Need, pool: &Pool) -> Option<Id<World>> {
+        self.worlds.begun(b, need, pool)
     }
     /// What the Ascended Editor saved, read again: laid over the code's for every world made from now.
     pub(crate) fn saved_anew(&mut self, saved: Saved) {

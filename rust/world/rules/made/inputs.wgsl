@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, kit, lattice, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, meres, sums, world
+//! uses: bound, kit, lattice, lined, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, meres, sums, world
 
 // Its way from the planet's middle (the gate's land's frame): what its map and the gate's country are read by.
 var<private> v_way: vec3f;
@@ -41,6 +41,8 @@ var<private> pieceWater_: vec4f = vec4f(-60.0, 0.0, 0.0, 0.0);
 
 // A dry world's craters where its slopes were read last (terrain.ts CRATERS_KEPT_GLSL): how high they lie, m, how fresh they are; 0 elsewhere.
 var<private> pieceCraters_: vec2f = vec2f(0.0);
+// How low, how high the land there lies by its own forms, 0 to 1 each (forms.wgsl).
+var<private> pieceForm_: vec2f = vec2f(0.0);
 
 // Whether a river is near enough there for each pixel to draw it (riverPixels.ts).
 var<private> riversBy_: bool = false;
@@ -113,6 +115,27 @@ fn iceFaced_(s: vec2f, ab: vec4f, high: vec2f, cell: f32) -> vec2f {
   return mix(s, face, max(smoothstep(0.2, 0.5, steeper), smoothstep(0.02, 0.1, steeper) * (1.0 - smoothstep(0.62, 0.74, up))));
 }
 
+// How much of the pixel lies by points that are themselves told a wall of rock or what fell from one (canyons.wgsl), 0 to 1. `formSettled_`.
+var<private> pieceRock_: f32 = 0.0;
+fn rockPoint_(told: vec2f) -> f32 {
+  return step(1.08, told.x + told.y) * step(0.13, told.x - told.y);
+}
+// (Between a point told a cut's low floor and the next its bare side, both of clay or of peat, a pixel is told as a wall of rock is, which neither of them is: a badland's rims and its
+// gullies were drawn as jagged trails and beads of rock, even over snow, the owner, 2026-12-29. Its low share is let go of there, as far as none of its points is a wall's.)
+fn formSettled_() {
+  // (Let go of, never given: a place told high alone was told as low too, and every dry top was bare clay, 2026-12-30.)
+  let low: f32 = min(pieceForm_.x, max(pieceForm_.y, 0.83 - pieceForm_.y));
+  pieceForm_.x = mix(low, pieceForm_.x, smoothstep(0.0, 0.1, pieceRock_));
+}
+// What a pixel of a piece that turns into its parent is told, `by` of the way: `a` by its own points, `b` by its parent's; how much of each is a wall of rock or what fell from one.
+// (A wall's rock as far as either has it, the whole way but its ends: its shape is half-way between two walls, the parent's the wider, and by halves of both shares the strip that is one's
+// alone was sand down a steep face, in teeth, 2026-12-29.)
+fn formBetween_(a: vec2f, b: vec2f, rockA: f32, rockB: f32, by: f32) -> vec2f {
+  let even: vec2f = mix(a, b, by);
+  let some: f32 = max(a.x * (1.0 - smoothstep(0.7, 1.0, by)), b.x * smoothstep(0.0, 0.3, by));
+  return mix(even, some * vec2f(1.0, even.y / max(even.x, 0.01)), smoothstep(0.0, 0.1, max(rockA, rockB)));
+}
+
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
   let f: vec2f = clamp(t, vec2f(0.0), vec2f(64.0));
@@ -132,11 +155,34 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   } else if (cratersKept()) {
     pieceCraters_ = mix(mix(cratersFrom(a_.z), cratersFrom(b_.z), w.x), mix(cratersFrom(c_.z), cratersFrom(e_.z), w.x), w.y);
   }
+  pieceForm_ = mix(mix(formFrom_(a_.y), formFrom_(b_.y), w.x), mix(formFrom_(c_.y), formFrom_(e_.y), w.x), w.y);
+  // (A wall of rock and what fell from it, canyons.wgsl: by its triangles' own corners, every other point. By a point between, a heap was told half-way up a triangle that hangs down its
+  // wall, and its top was a row of spikes.)
+  pieceRock_ = 0.0;
+  if (pieceForm_.x - pieceForm_.y > 0.12 && pieceForm_.x + pieceForm_.y > 0.9) {
+    let i2: vec2i = i / 2 * 2;
+    let w2: vec2f = 0.5 * (f - vec2f(i2));
+    let o: vec2i = base + i2;
+    let p0: vec2f = formFrom_(fetch_u_slopes(o, 0).y);
+    let p1: vec2f = formFrom_(fetch_u_slopes(o + vec2i(2, 0), 0).y);
+    let p2: vec2f = formFrom_(fetch_u_slopes(o + vec2i(0, 2), 0).y);
+    let p3: vec2f = formFrom_(fetch_u_slopes(o + vec2i(2, 2), 0).y);
+    pieceForm_ = mix(mix(p0, p1, w2.x), mix(p2, p3, w2.x), w2.y);
+    pieceRock_ = mix(mix(rockPoint_(p0), rockPoint_(p1), w2.x), mix(rockPoint_(p2), rockPoint_(p3), w2.x), w2.y);
+  }
   let a: vec2u = a_.xy;
   let b: vec2u = b_.xy;
   let c: vec2u = c_.xy;
   let e: vec2u = e_.xy;
   return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));
+}
+
+// The same, kept in the last eight bits of its climate's two numbers, a millionth of them (made/pass_pack.wgsl): laid there, then read.
+fn formedClimate_(climate: vec2f) -> vec2u {
+  return (bitcast<vec2u>(climate) & vec2u(0xffffff00u)) | vec2u(clamp(pieceForm_, vec2f(0.0), vec2f(1.0)) * 255.0 + 0.5);
+}
+fn formOf_(kept: vec2u) -> vec2f {
+  return vec2f(kept & vec2u(255u)) / 255.0;
 }
 
 // How much lower than its ground a crack makes a piece's triangles there, m, by their corners (given.rs `triangles`); how deep it is so far along it, by the points between them.
@@ -163,21 +209,26 @@ fn cutUnder_(slots: vec4i, abk: vec3f) -> vec3f {
 }
 
 // How deep the water is over a place of a piece (its points twice as fine as its mesh's), m, none under 0.
-fn deepOn(slot: i32, t: vec2f) -> f32 {
+fn deepOn(slot: i32, t: vec2f) -> f32 { return max(waterOn_(slot, t), 0.0); }
+fn waterOn_(slot: i32, t: vec2f) -> f32 {
   let kept: vec4f = pieceWater_;
   _ = slopesAt(slot, t);
-  let deep: f32 = clamp(pieceWater_.x, 0.0, DEEPEST_);
+  let deep: f32 = min(pieceWater_.x, DEEPEST_);
   pieceWater_ = kept;
   return deep;
 }
 
 // The same on a piece as it is drawn, as far as it has turned into its parent its parent's (slots, abk: v_slots, v_abk).
 fn bedUnder(slot: i32, slots: vec4i, abk: vec3f) -> f32 {
-  let own: f32 = deepOn(slot, 2.0 * abk.xy);
+  return max(waterUnder_(slot, slots, abk), 0.0);
+}
+// The same, under 0 where it is dry: how far under it its water's top would be.
+fn waterUnder_(slot: i32, slots: vec4i, abk: vec3f) -> f32 {
+  let own: f32 = waterOn_(slot, 2.0 * abk.xy);
   if (slots.y < 0 || abk.z <= 0.0) {
     return own;
   }
-  return mix(own, deepOn(slots.y, vec2f(slots.zw) * 32.0 + abk.xy), abk.z);
+  return mix(own, waterOn_(slots.y, vec2f(slots.zw) * 32.0 + abk.xy), abk.z);
 }
 
 // A point's two rivers, the first at its place, the second beside it (riverPixels.ts secondAt), and its water's number, which has the rest of which they are.
@@ -185,6 +236,12 @@ fn riversAt(slot: i32, p: vec2i) -> vec3u {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
   let one: vec2u = fetch_u_slopes(base + 2 * p, 0).wz;
   return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * (p.y % 32) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, one.y);
+}
+
+// How its two rivers run (flow.wgsl `runsPacked_`), beside them.
+fn runsAt_(slot: i32, p: vec2i) -> u32 {
+  let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
+  return fetch_u_slopes(base + select(select(vec2i(2 * p.x + 1, 5), vec2i(1, 7), p.x == 32), 2 * p + vec2i(0, 1), p.y < 32), 0).w;
 }
 
 fn octOf(n_in: vec3f) -> u32 {
@@ -296,18 +353,10 @@ fn midAt(d: vec3f, px: f32, over: f32) -> f32 {
   return sum;
 }
 
-fn shadowAt_sunMap2(q: vec3f, texel: f32, bias: f32) -> f32 {
+fn shadowAt_sunMap2(q: vec3f, which: i32, texel: f32, bias: f32) -> f32 {
   var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * shade_u_sunMap2(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
-  }
-  return sum;
-}
-
-fn shadowAt_sunMap(q: vec3f, texel: f32, bias: f32) -> f32 {
-  var sum: f32 = 0.0;
-  for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * shade_u_sunMap(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
+    sum += 0.25 * shade_u_sunMap2(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias), which);
   }
   return sum;
 }
@@ -375,6 +424,16 @@ fn noWater() -> Water_ {
   return w;
 }
 
+// How much each of three cells in a row counts, `mid` the middle one, a place so far (`in_`) past the cell `at`: by a smooth curve; towards its square's edge, whose
+// next cell but one it does not hold, by the straight line between two, as the square beside has them too. By the curve alone the two sides told a river up to
+// 96 m apart, and its banks stood as a wall along the edge (ticket 116).
+fn nineBy_(at: i32, mid: i32, in_: f32) -> vec3f {
+  let t: f32 = f32(at - mid) + in_;
+  let curve: vec3f = threeCells_(t);
+  let from_edge: f32 = min(f32(at - 1), f32(64 - at)) + select(in_, 1.0 - in_, 2 * at > 64);
+  return mix(vec3f(max(0.0, -t), 1.0 - abs(t), max(0.0, t)), curve, smoothstep(0.0, 1.0, from_edge));
+}
+
 // Its water there (lod.ts waterWhole, the same; globeMap.ts WET and NEAR): its surface, its salt and its gravel between the four cells round it; its rivers (none asked for: whether
 // there are any) smoothed over nine (a quadratic B-spline: a straight line kept, no kink at a cell's edge), each by its number (nearWater.ts KNOWN).
 fn waterThere(rivers: bool) -> Water_ {
@@ -387,9 +446,8 @@ fn waterThere(rivers: bool) -> Water_ {
   let z: i32 = read_ + 128;
   w.a = mix(mix(fetch_u_tiles(vec3i(readAt_, z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 0), z), 0), readIn_.x), mix(fetch_u_tiles(vec3i(readAt_ + vec2i(0, 1), z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 1), z), 0), readIn_.x), readIn_.y);
   let mid: vec2i = clamp(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1), vec2i(64));
-  let t: vec2f = vec2f(readAt_ - mid) + readIn_;
-  let wx: vec3f = vec3f(0.5 * (0.5 - t.x) * (0.5 - t.x), 0.75 - t.x * t.x, 0.5 * (0.5 + t.x) * (0.5 + t.x));
-  let wy: vec3f = vec3f(0.5 * (0.5 - t.y) * (0.5 - t.y), 0.75 - t.y * t.y, 0.5 * (0.5 + t.y) * (0.5 + t.y));
+  let wx: vec3f = nineBy_(readAt_.x, mid.x, readIn_.x);
+  let wy: vec3f = nineBy_(readAt_.y, mid.y, readIn_.y);
   // (Those near, each once, up to eight, four to a vector: no array written by a number worked out as it runs, which Windows' compiler takes minutes over, 2026-12-16. Each's number; by its
   // mouth, the one it runs into there, under 0 by its right; its sums over the cells that know of it: how many, its off, its width, its bed, how much of a river, its threads.)
   var calm: f32 = 0.0;
@@ -505,50 +563,51 @@ fn waterThere(rivers: bool) -> Water_ {
   if (into0.x != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into0.x)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into0.x)))) * vec4f((stem1 > vec4i(0)));
-    ends0.x = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.x) * (dot(a, off0) + dot(b, off1)));
+    ends0.x = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into0.x) * (dot(a, off0) + dot(b, off1)));
   }
   if (into0.y != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into0.y)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into0.y)))) * vec4f((stem1 > vec4i(0)));
-    ends0.y = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.y) * (dot(a, off0) + dot(b, off1)));
+    ends0.y = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into0.y) * (dot(a, off0) + dot(b, off1)));
   }
   if (into0.z != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into0.z)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into0.z)))) * vec4f((stem1 > vec4i(0)));
-    ends0.z = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.z) * (dot(a, off0) + dot(b, off1)));
+    ends0.z = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into0.z) * (dot(a, off0) + dot(b, off1)));
   }
   if (into0.w != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into0.w)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into0.w)))) * vec4f((stem1 > vec4i(0)));
-    ends0.w = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.w) * (dot(a, off0) + dot(b, off1)));
+    ends0.w = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into0.w) * (dot(a, off0) + dot(b, off1)));
   }
   if (into1.x != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into1.x)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into1.x)))) * vec4f((stem1 > vec4i(0)));
-    ends1.x = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.x) * (dot(a, off0) + dot(b, off1)));
+    ends1.x = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into1.x) * (dot(a, off0) + dot(b, off1)));
   }
   if (into1.y != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into1.y)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into1.y)))) * vec4f((stem1 > vec4i(0)));
-    ends1.y = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.y) * (dot(a, off0) + dot(b, off1)));
+    ends1.y = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into1.y) * (dot(a, off0) + dot(b, off1)));
   }
   if (into1.z != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into1.z)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into1.z)))) * vec4f((stem1 > vec4i(0)));
-    ends1.z = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.z) * (dot(a, off0) + dot(b, off1)));
+    ends1.z = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into1.z) * (dot(a, off0) + dot(b, off1)));
   }
   if (into1.w != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into1.w)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into1.w)))) * vec4f((stem1 > vec4i(0)));
-    ends1.w = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.w) * (dot(a, off0) + dot(b, off1)));
+    ends1.w = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into1.w) * (dot(a, off0) + dot(b, off1)));
   }
   full0 *= ends0;
   full1 *= ends1;
   // (The nearest alone, in their order; its width as much of it as it is yet. Never blended with 1e9 by mix: its 32 bits left their distances in steps of 64 m, and two as near came out as one.)
+  // (A young one as near as it is from where its water shows: put 300 m off for each tenth it lacked, a fall's own river was told by no pixel, and lay there still.)
   let has0: vec4f = vec4f((stem0 > vec4i(0)));
-  var far0: vec4f = has0 * (abs(off0) - wide0 + (1.0 - full0) * 3000.0) + (1.0 - has0) * 1e9;
+  var far0: vec4f = has0 * (abs(off0) - wide0 + (1.0 - min(full0 / SHOWN_, vec4f(1.0))) * 3000.0) + (1.0 - has0) * 1e9;
   let has1: vec4f = vec4f((stem1 > vec4i(0)));
-  var far1: vec4f = has1 * (abs(off1) - wide1 + (1.0 - full1) * 3000.0) + (1.0 - has1) * 1e9;
+  var far1: vec4f = has1 * (abs(off1) - wide1 + (1.0 - min(full1 / SHOWN_, vec4f(1.0))) * 3000.0) + (1.0 - has1) * 1e9;
   var whose: vec4f = vec4f(-1.0);
   var runs: vec4f = vec4f(0.0);
   {

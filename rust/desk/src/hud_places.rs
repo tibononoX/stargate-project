@@ -1,31 +1,36 @@
 //! The land's places and the destinations, on the HUD in every mode (rust/docs/systems/the-jumpers-hud-places.md, phase 5; the second round's
 //! `place`, `brackets` and `dock` in docs/jumper-plan/14-hud/edge.html). Places from the planet's making, found once a world on its map (its lakes, its
 //! volcanoes and craters, its mountains, its great rivers' mouths), each with one fact of its own numbers: far from where one looks a bare cyan diamond,
-//! near the view's middle its name and its fact; big ones seen from farther, as one climbs. Destinations, gold, never folded: the gate, and in space its
-//! world's moons and the system's planets, bracketed where they are, how far and how soon; out of sight, docked on the glass's edge.
+//! near the view's middle its name and its fact; big ones seen from farther, as one climbs. The gate, and in space every body of the system in view, a small
+//! mark over it with its name, how far as one looks at it. What is picked, gold: bracketed where it is, how far and how soon; out of sight, an arrow to it.
 use core::fmt::Write;
 use std::sync::Arc;
 use web_time::Instant;
 
 use base::jobs::{self, Asked, Need, Pool};
-use rules::bodies::Role;
 use sim::space::{Body, Which as Key};
 use world::worlds::{Placed, Which};
 
-use crate::hud_dock::{Glass, Marked, dock, pointed};
+use ui::settings::WorldNames;
+
+use crate::hud_dock::{Glass, Marked, pointed};
 use crate::hud_names::Names;
 use crate::hud_painter::{Align, CYAN, GOLD, Ink, PALE, Painter, Pen, WHITE, Words};
 use crate::hud_sights::{Place, Truing, found};
-use crate::hud_space::{From, Soon, time};
+use crate::hud_space::{From, Soon, beyond, time};
 
 /// Within this, m, every place is shown; past it, those as big as so many times their size (km) away.
 const NEAR: f64 = 400_000.0;
+/// A name longer than so many letters has no room in a row of the list.
+const LONG: usize = 20;
 const SEEN_BY_SIZE: f64 = 40.0;
 /// Within so far of the view's middle (radians), a place opens: its name and its fact; so many at most.
 const OPENS: f64 = 0.21;
 const OPEN: usize = 3;
 /// So many places considered a frame at most, the nearest the view's middle first.
 const MOST: usize = 24;
+/// Half as high as the gate is, m: its mark is over it.
+const GATE: f64 = 3.4;
 /// Closing on a destination faster than this, m/s, how soon is said; within this, s.
 const CLOSING: f64 = 1.0;
 const SOON: f64 = 3_600.0;
@@ -45,6 +50,8 @@ pub struct Places {
     /// The names on its rivers and its ranges (`hud_names.rs`), whether they are wanted.
     names: Names,
     pub named: bool,
+    /// Which of the sky's bodies are named over them, as the player has it.
+    pub worlds: WorldNames,
     /// The destinations marked this frame, and when; those of the world left as it was left, since when.
     marked: Vec<Marking>,
     laid: Option<Instant>,
@@ -60,6 +67,8 @@ pub struct Places {
     side: f64,
     /// The body picked as it was marked this frame: it goes by and by too as another world takes the jumper.
     aimed: Option<Marking>,
+    /// How far what is picked is and how soon it is there, as it was marked this frame.
+    pub far: Words,
 }
 /// So long the marks of one world take to give way to another's, s: at once, they told the frame in which its own took the jumper (the owner, 2026-12-25:
 /// "user shouldn't be able to tell when it happens").
@@ -71,9 +80,6 @@ struct Marking {
     way: [f64; 3],
     radius: f64,
     said: Words,
-    /// Where it was docked and the way it pointed; how far that is from where another world's marks leave it room (px).
-    docked: Option<([f64; 2], [f64; 2])>,
-    off: Option<[f64; 2]>,
 }
 
 /// What it is laid on this frame: the eye (`From`), the glass, the box the figures take (kept clear), the mode's being space, where the gate is (its way
@@ -133,7 +139,7 @@ impl Places {
             None => (self.list, self.names) = find(),
         }
         self.told += 1;
-        self.bodies = (0..bodies.bodies.len()).map(|i| name(bodies, i)).collect();
+        self.bodies = names(bodies, which.seed);
         self.seen = Vec::with_capacity(MOST);
     }
 
@@ -142,13 +148,13 @@ impl Places {
         let g = h.glass;
         g.side.set(if self.side < 0.0 { -1.0 } else { 1.0 });
         let mut m = destined(h, at, radius);
-        let placed = g.point(m.way, true);
-        (m.of, m.docked) = (h.bodies.iter().find(|b| b.at == at).and_then(|b| b.id), if let Some(Marked::Docked(at, dir)) = placed { Some((at, dir)) } else { None });
+        m.of = h.bodies.iter().find(|b| b.at == at).and_then(|b| b.id);
         self.aimed = m.of.map(|_| m);
-        match placed {
-            Some(Marked::Docked(at, dir)) => pointed(p, g, (at, dir), GOLD, (name, m.said.as_str())),
+        self.far = m.said;
+        match g.point(m.way) {
+            Some(Marked::Away(at, dir)) => pointed(p, g, (at, dir), GOLD, (name, m.said.as_str())),
             Some(Marked::Seen(w)) => {
-                marks(p, h, &m, Some(Marked::Seen(w)), name);
+                bracketed(p, h, &m, w, name);
                 // (Told from the others: a mark over its brackets, pointing down at it.)
                 let u = p.unit;
                 let r = seen_wide(h, &m) + 5.0;
@@ -170,44 +176,34 @@ impl Places {
         self.places(p, h);
         self.marked.clear();
         self.marked.extend(self.aimed.take());
-        let (marked, was) = (&mut self.marked, &mut self.was);
-        let mut marks = |p: &mut Painter, of: Option<u32>, at: [f64; 3], (name, radius): (&str, f64)| {
-            let mut m = Marking { of, ..destined(h, at, radius) };
-            let mut placed = h.glass.marked_clear(m.way);
-            let was = was.iter_mut().find(|w| w.of == of);
-            p.less = if was.is_some() { 0.0 } else { less };
-            // (Docked aside of what else is marked, and that is another world's now: from where it was to its own place, softly.)
-            if let (Some(w), Some(Marked::Docked(to, _))) = (was, &mut placed) {
-                let own = *to;
-                let from = *w.off.get_or_insert_with(|| w.docked.map_or([0.0; 2], |(d, _)| [d[0] - own[0], d[1] - own[1]]));
-                *to = [own[0] + from[0] * f64::from(less), own[1] + from[1] * f64::from(less)];
+        let (marked, was, worlds) = (&mut self.marked, &self.was, self.worlds);
+        let eye = scale(h.from.at.up, h.from.radius + h.from.at.y);
+        let mut mark = |p: &mut Painter, of: Option<u32>, at: [f64; 3], (name, radius): (&str, f64)| {
+            // (What is behind the planet is not in view, nor what a star, or any other, hides.)
+            if h.picked == Some(at) || h.from.seen(at).is_none() || hidden(h.bodies, eye, at) {
+                return;
             }
-            m.docked = if let Some(Marked::Docked(to, dir)) = placed { Some((to, dir)) } else { None };
-            self::marks(p, h, &m, placed, name);
+            let m = Marking { of, ..destined(h, at, radius) };
+            p.less = if was.iter().any(|w| w.of == of) { 0.0 } else { less };
+            over_it(p, h, &m, name, worlds);
             marked.push(m);
         };
-        // (Those seen through the glass first, so that the docks keep clear of their words.)
-        for docked in [false, true] {
-            if let Some(gate) = h.gate.filter(|g| h.picked != Some(*g) && is_docked(h, *g) == docked) {
-                marks(p, None, gate, ("Stargate", 0.0));
-            }
-            if !h.space {
-                continue;
-            }
-            for b in h.bodies.iter().filter(|b| matches!(b.key, Key::Moon(_) | Key::Planet(_) | Key::Giant | Key::GiantMoon(_))) {
-                let name = b.id.and_then(|i| self.bodies.get(i as usize)).map_or("", String::as_str);
-                // (A planet of the system marked only where it is seen; its own moons and the giant always; what is picked, by `target`.)
-                let always = !matches!(b.key, Key::Planet(_));
-                if (always || on_glass(h, b.at)) && h.picked != Some(b.at) && is_docked(h, b.at) == docked {
-                    marks(p, b.id, b.at, (name, b.radius));
+        if let Some(gate) = h.gate {
+            mark(p, None, gate, ("Stargate", GATE));
+        }
+        // (Its own moons and what it goes round first: where words would lie on others', the later ones' are left out.)
+        for own in [true, false] {
+            for b in h.bodies.iter().filter(|b| h.space && worlds != WorldNames::Off && b.key != Key::Home && own == matches!(b.key, Key::Moon(_) | Key::Giant | Key::GiantMoon(_))) {
+                if let Some(id) = b.id {
+                    mark(p, b.id, b.at, (self.bodies.get(id as usize).map_or("", String::as_str), b.radius));
                 }
             }
         }
         // (Those of the world left, where they were seen last.)
         p.less = 1.0 - less;
-        for w in self.was.iter().filter(|w| !self.marked.iter().any(|m| m.of == w.of)) {
+        for w in self.was.iter().filter(|w| (worlds != WorldNames::Off || w.of.is_none()) && !self.marked.iter().any(|m| m.of == w.of)) {
             let name = w.of.map_or("Stargate", |i| self.bodies.get(i as usize).map_or("", String::as_str));
-            self::marks(p, h, w, w.docked.map(|(at, dir)| Marked::Docked(at, dir)).or_else(|| h.glass.marked_clear(w.way)), name);
+            over_it(p, h, w, name, worlds);
         }
         p.less = 0.0;
         self.laid = Some(Instant::now());
@@ -286,14 +282,14 @@ fn mark(p: &mut Painter, w: [f64; 2], said: Option<(&str, &str)>) {
     }
 }
 
-/// Whether a destination (its place from the planet's middle) is out of sight through the glass, to be docked.
-fn is_docked(h: &Here<'_>, at: [f64; 3]) -> bool {
-    !on_glass(h, at)
+/// How far from its middle a ball's edge is seen, px, its middle ahead: from near, wider than its radius over how far off it is; from its ground, far
+/// wider than any window.
+fn edge_seen(focal: f64, radius: f64, far: f64) -> f64 {
+    focal * radius / (far * far - radius * radius).max(1e-6 * radius * radius).sqrt()
 }
-
 /// How far from its middle a destination's brackets are, points: as wide as it is seen, at least so wide.
 fn seen_wide(h: &Here<'_>, m: &Marking) -> f64 {
-    let seen = if m.way[2] > 0.0 { h.glass.lens.focal * m.radius / length(m.way).max(1.0) } else { 0.0 };
+    let seen = if m.way[2] > 0.0 && m.radius > 0.0 { edge_seen(h.glass.lens.px_a_radian(m.way), m.radius, length(m.way)) } else { 0.0 };
     (seen / h.glass.unit + 6.0).max(13.0)
 }
 /// A destination (its place from the planet's middle; its radius, m) as it is to be marked: how far to it (to its ground) and how soon one is there, where that is known.
@@ -310,37 +306,66 @@ fn destined(h: &Here<'_>, at: [f64; 3], radius: f64) -> Marking {
         let _ = write!(said, " · ");
         time(t, &mut said);
     }
-    Marking { of: None, way: h.glass.lens.turned(e), radius, said, docked: None, off: None }
+    Marking { of: None, way: h.glass.lens.turned(e), radius, said }
 }
-/// A destination marked, `placed` on the glass: bracketed where it is seen, its name and what is said of it by it; else docked on the glass's edge, the same said.
-fn marks(p: &mut Painter, h: &Here<'_>, m: &Marking, placed: Option<Marked>, name: &str) {
-    let u = p.unit;
-    let said = m.said;
-    match placed {
-        Some(Marked::Seen(w)) => {
-            let r = seen_wide(h, m);
-            let (first, second) = (Ink { size: 2, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.0 });
-            let off = (r + 9.0) * u;
-            let (x, wide) = (w[0] + off, p.wide(name, &first).max(p.wide(said.as_str(), &second)));
-            let y = w[1] - h.glass.raised([x, w[1] - 16.0 * u, x + wide, w[1] + 18.0 * u]);
-            // (Behind a display out, its brackets are fainter; its words go to its other side where they would run over that one's, or are left out.)
-            let on = |x0: f64| h.glass.kept([x0, y - 16.0 * u, x0 + wide, y + 18.0 * u], 2.0 * u);
-            let side = if !on(x) { Some((x, Align::Start)) } else { Some((w[0] - off, Align::End)).filter(|_| w[0] - off - wide > 6.0 * u && !on(w[0] - off - wide)) };
-            brackets(p, w, r, if h.glass.kept([w[0], w[1], w[0], w[1]], 0.0) { 0.4 } else { 1.0 });
-            h.glass.take([w[0] + 40.0 * u, w[1]]);
-            if let Some((x, align)) = side {
-                p.word([x, y - 4.0 * u], name, &first, align);
-                p.word([x, y + 14.0 * u], said.as_str(), &second, align);
-            }
-        }
-        Some(Marked::Docked(at, dir)) => dock(p, h.glass, (at, dir), GOLD, (name, Some(said.as_str()))),
-        None => {}
+/// What is picked, seen at a place of the window: bracketed, its name and what is said of it by it.
+fn bracketed(p: &mut Painter, h: &Here<'_>, m: &Marking, w: [f64; 2], name: &str) {
+    let (u, said, r) = (p.unit, m.said, seen_wide(h, m));
+    let (first, second) = (Ink { size: 2, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.0 });
+    let off = (r + 9.0) * u;
+    let (x, wide) = (w[0] + off, p.wide(name, &first).max(p.wide(said.as_str(), &second)));
+    let y = w[1] - h.glass.raised([x, w[1] - 16.0 * u, x + wide, w[1] + 18.0 * u]);
+    // (Behind a display out, its brackets are fainter; its words go to its other side where they would run over that one's, or are left out.)
+    let on = |x0: f64| h.glass.kept([x0, y - 16.0 * u, x0 + wide, y + 18.0 * u], 2.0 * u);
+    let side = if !on(x) { Some((x, Align::Start)) } else { Some((w[0] - off, Align::End)).filter(|_| w[0] - off - wide > 6.0 * u && !on(w[0] - off - wide)) };
+    brackets(p, w, r, if h.glass.kept([w[0], w[1], w[0], w[1]], 0.0) { 0.4 } else { 1.0 });
+    h.glass.take([w[0] + 40.0 * u, w[1]]);
+    if let Some((x, align)) = side {
+        p.word([x, y - 4.0 * u], name, &first, align);
+        p.word([x, y + 14.0 * u], said.as_str(), &second, align);
+        let x0 = if align == Align::Start { x } else { x - wide };
+        h.glass.keep([x0, y - 16.0 * u, x0 + wide, y + 18.0 * u]);
     }
 }
-/// Whether a place (from the planet's middle) is seen through the glass.
-fn on_glass(h: &Here<'_>, at: [f64; 3]) -> bool {
-    let lens = h.glass.lens;
-    lens.on_window(lens.turned(h.from.way(at))).is_some_and(|w| h.glass.clear_at(w))
+/// Whether what is seen at `at`, so big round it, its mark at `tip`, is looked at: the middle of the view on it, or within `near` of its mark, px.
+fn looked_at(middle: [f64; 2], (at, seen): ([f64; 2], f64), tip: [f64; 2], near: f64) -> bool {
+    let off = |p: [f64; 2]| (p[0] - middle[0]).hypot(p[1] - middle[1]);
+    off(tip) < near || off(at) < seen
+}
+
+/// What is in view and not picked: a small mark over it, its name over that, how far as one looks at it. Its words left out where they would lie on others.
+fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str, worlds: WorldNames) {
+    let (g, u) = (h.glass, p.unit);
+    let Some(w) = g.lens.on_window(m.way) else { return };
+    // (Over its top as it is seen; one so near that its top is off the glass needs none.)
+    let seen = if m.radius > 0.0 { edge_seen(g.lens.px_a_radian(m.way), m.radius, length(m.way)) } else { 0.0 };
+    let tip = [w[0], w[1] - seen.max(3.0 * u) - 5.0 * u];
+    if !g.clear_at(tip) || g.kept([tip[0], tip[1], tip[0], tip[1]], 2.0 * u) {
+        return;
+    }
+    p.path(&[[tip[0] - 4.5 * u, tip[1] - 4.5 * u], tip, [tip[0] + 4.5 * u, tip[1] - 4.5 * u]], &Pen::of(PALE, 0.7, 1.3), false);
+    let middle = g.lens.looked();
+    let looked = looked_at(middle, (w, seen), tip, OPENS.tan() * g.lens.focal) || (worlds == WorldNames::All && m.of.is_some());
+    g.take(tip);
+    // (Its name and how far, only as one looks at it: the chevron alone says that something is there.)
+    if !looked {
+        return;
+    }
+    let (first, second) = (Ink { size: 3, colour: PALE, alpha: 0.8, spacing: 0.0 }, Ink { size: 3, colour: PALE, alpha: 0.55, spacing: 0.0 });
+    let wide = p.wide(name, &first).max(p.wide(m.said.as_str(), &second));
+    let foot = tip[1] - 9.0 * u;
+    let b = [tip[0] - 0.5 * wide, foot - 27.0 * u, tip[0] + 0.5 * wide, foot + 2.0 * u];
+    if g.kept(b, 3.0 * u) || !g.clear_at([tip[0], b[1]]) {
+        return;
+    }
+    p.word([tip[0], foot - 14.0 * u], name, &first, Align::Middle);
+    p.word([tip[0], foot], m.said.as_str(), &second, Align::Middle);
+    g.keep(b);
+}
+/// Whether one of the sky's bodies hides a place from the eye (both from the planet's middle, m), but the planet itself (`From::seen`) and the one whose place it is.
+fn hidden(bodies: &[Body], eye: [f64; 3], at: [f64; 3]) -> bool {
+    let from = |v: [f64; 3], b: &Body| core::array::from_fn(|i| v[i] - b.at[i]);
+    bodies.iter().any(|b| b.key != Key::Home && b.at != at && beyond(from(eye, b), from(at, b), b.radius))
 }
 /// Four corners about a place, so far (points), gold, so strong.
 fn brackets(p: &mut Painter, w: [f64; 2], r: f64, strong: f32) {
@@ -359,25 +384,11 @@ fn coarse(place: &Placed, way: [f64; 3]) -> f64 {
 fn sea(place: &Placed) -> Option<f64> {
     (place.mapped.map.kit.no_water <= 0.5).then_some(place.globe.land[0])
 }
-/// A body's name, as the star map says it: a real one's; else by its order, a moon by what it goes round.
-fn name(b: &rules::bodies::SystemBodies, i: usize) -> String {
-    let x = &b.bodies[i];
-    if let Some(n) = x.name {
-        return n.into();
-    }
-    match x.role {
-        Role::Star => "The star".into(),
-        Role::Planet => format!("Planet {}", x.order),
-        Role::Moon => {
-            let up = x.parent.as_ref().and_then(|p| b.bodies.iter().position(|y| y.id == *p));
-            let roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
-            let n = roman.get(x.order.wrapping_sub(1)).map_or_else(|| x.order.to_string(), |s| (*s).to_string());
-            match up {
-                Some(u) if !b.bodies[u].gate => format!("{} {n}", name(b, u)),
-                _ => format!("Moon {n}"),
-            }
-        }
-    }
+/// Its system's bodies' names, as the star map says them (`rules::names`); a gate's world by where it is, where its own name is too long for a row.
+fn names(b: &rules::bodies::SystemBodies, seed: u32) -> Vec<String> {
+    let (star, world) = (rules::names::star_of(seed), rules::names::gate_world(seed));
+    let long = world.chars().count() > LONG;
+    (0..b.bodies.len()).map(|i| if long && b.bodies[i].gate { rules::names::place(b, &star, i) } else { rules::names::body(b, &star, i, &world) }).collect()
 }
 /// A distance as the HUD says it (the owner, 2026-12-22: "The units should be ly, ls, km, m"): m, then km with a tenth, then whole km, then
 /// light-seconds and light-years (`hud_painter::light`).
@@ -421,6 +432,27 @@ fn length(a: [f64; 3]) -> f64 {
 mod tests {
     use super::*;
 
+    /// A star hides what is behind it, not what is beside it or before it; nor itself.
+    #[test]
+    fn what_is_behind_a_star_is_not_marked() {
+        let body = |key, at, radius| Body { key, id: None, at, radius, mass: 1.0, sphere: 0.0 };
+        let star = [0.0, 0.0, -2e9];
+        let bodies = [body(Key::Home, [0.0; 3], 6e6), body(Key::Sun, star, 7e8)];
+        let hid = |at| hidden(&bodies, [0.0, 7e6, 0.0], at);
+        assert_eq!([[0.0, 1e8, -9e10], [6e10, 0.0, -9e10], [0.0, 0.0, -1e9], [0.0, 0.0, 9e10], star].map(hid), [true, false, false, false, false]);
+    }
+    /// A ball's edge is where the eye's way just touches it: from two radii off its middle, 30 degrees aside.
+    #[test]
+    fn a_mark_is_over_the_edge_one_sees() {
+        assert!((edge_seen(771.0, 1.0, 2.0) - 771.0 * 30f64.to_radians().tan()).abs() < 1e-9);
+        assert!((edge_seen(771.0, 1.0, 1000.0) - 0.771).abs() < 1e-5 && [1.0, 0.5].iter().all(|far| (edge_seen(771.0, 1.0, *far) - 771_000.0).abs() < 1.0));
+    }
+    /// One that fills much of the view is looked at though its mark, over its top, is far from where one looks; one beside is not.
+    #[test]
+    fn what_one_faces_is_looked_at() {
+        let at = |x: f64, seen: f64| looked_at([800.0, 430.0], ([x, 430.0], seen), [x, 430.0 - seen], 160.0);
+        assert_eq!([at(800.0, 270.0), at(1_000.0, 270.0), at(1_200.0, 270.0), at(900.0, 3.0), at(1_000.0, 3.0)], [true, true, false, true, false]);
+    }
     #[test]
     fn a_number_is_parted_by_thousands() {
         let said = |v: f64| {

@@ -32,11 +32,66 @@ impl core::fmt::Debug for Key {
 }
 /// A device by its name; none: any controller laid out as the standard one.
 pub type Device = Option<Arc<str>>;
-/// What is pressed: a key, or a device's button (a trigger's as far as it is pulled).
+/// Which way an axis goes to count as pressed: from its middle, to its + or its - end; or, one that rests at an end (a pedal, a lever), off its low or its high end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    Up,
+    Down,
+    FromLow,
+    FromHigh,
+}
+pub const WAYS: [Way; 4] = [Way::Up, Way::Down, Way::FromLow, Way::FromHigh];
+impl Way {
+    /// The way of an axis that rested there and is now there.
+    pub fn of(rest: f64, now: f64) -> Way {
+        match (rest, now > rest) {
+            (r, _) if r < -0.5 => Way::FromLow,
+            (r, _) if r > 0.5 => Way::FromHigh,
+            (_, true) => Way::Up,
+            _ => Way::Down,
+        }
+    }
+    /// How far along that way an axis is, 0 to 1.
+    fn far(self, v: f64) -> f64 {
+        match self {
+            Way::Up => v,
+            Way::Down => -v,
+            Way::FromLow => 0.5 * (v + 1.0),
+            Way::FromHigh => 0.5 * (1.0 - v),
+        }
+    }
+}
+/// An axis is pressed from so far along its way on, and let go from so far back: no hand holds it so still that it would flicker (the owner, 2026-12-26:
+/// "read them as a 0/1 button too (when the axis reaches like 25 or 50%").
+const ON: f64 = 0.5;
+const OFF: f64 = 0.4;
+/// Which of its ways each axis of a device is pressed, kept from beat to beat: a bit a way.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Pushed(pub [u8; 32]);
+impl Pushed {
+    /// Those that are these too; those that are not these.
+    pub fn of(self, these: &Pushed) -> Pushed {
+        Pushed(std::array::from_fn(|i| self.0[i] & these.0[i]))
+    }
+    pub fn but(self, these: &Pushed) -> Pushed {
+        Pushed(std::array::from_fn(|i| self.0[i] & !these.0[i]))
+    }
+    /// A beat of them, those heard from (`Pad::seen`); `fresh` told of each that is pressed by it.
+    pub fn step(&mut self, axes: &[f64], seen: &[bool], mut fresh: impl FnMut(usize, Way)) {
+        for (i, bits) in self.0.iter_mut().enumerate() {
+            let was = *bits;
+            let v = axes.get(i).filter(|_| seen.get(i).copied().unwrap_or(true));
+            *bits = v.map_or(0, |v| WAYS.iter().enumerate().fold(0, |b, (k, w)| b | u8::from(w.far(*v) >= if *bits >> k & 1 == 1 { OFF } else { ON }) << k));
+            WAYS.iter().enumerate().filter(|(k, _)| (*bits & !was) >> k & 1 == 1).for_each(|(_, w)| fresh(i, *w));
+        }
+    }
+}
+/// What is pressed: a key, a device's button (a trigger's as far as it is pulled), or its axis one way (all or nothing).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Press {
     Key(Key),
     Button(Device, usize),
+    Axis(Device, usize, Way),
 }
 /// Where an axis comes from: a device's, or the mouse as a stick (across, or up and down).
 #[derive(Clone, Debug, PartialEq)]
@@ -78,12 +133,14 @@ pub struct FootKeys {
     pub jump: Key,
     pub crouch: Key,
 }
-/// In flight: the ways it goes (forward, to its right, up) and turns (its nose to the right, up, its right wing down), in this order everywhere.
-pub const AXES: [&str; 6] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll"];
+/// In flight: the ways it goes (forward, to its right, up) and turns (its nose to the right, up, its right wing down), in this order everywhere; then, from
+/// `VIEW` on, the view's own turns (to the right, up), anywhere (the owner, 2026-12-28: "add axis bindings to pan/turn the view").
+pub const AXES: [&str; 8] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll", "view-across", "view-up"];
+pub const VIEW: usize = 6;
 /// The jumper's buttons, in this order; then, from `DISPLAYS` on, its displays' at the controls (the owner, 2026-12-23: "Dont forget to add proper
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
-pub const BUTTONS: [&str; 25] =
-    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right", "avoids", "zoom-in", "zoom-out"];
+pub const BUTTONS: [&str; 28] =
+    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right", "avoids", "zoom-in", "zoom-out", "precision", "night-vision", "landing-gear"];
 pub const ENGINE: usize = 0;
 pub const MODE: usize = 1;
 pub const REVERSE: usize = 2;
@@ -118,12 +175,18 @@ pub const AVOIDS: usize = 22;
 /// and down menu"). A controller has its cross's up and down for it too, which are otherwise its rows', while that display has none.
 pub const ZOOM_IN: usize = 23;
 pub const ZOOM_OUT: usize = 24;
+/// Its throttle gentler in space, on or off (the owner, 2026-12-27: "make it a toggle binding for a new "precision mode"").
+pub const PRECISION: usize = 25;
+/// What the land's shape is drawn by in the dark, on or off (the owner, 2026-12-28: "should be a toggle option "night vision" for both ships, with its own bindable key").
+pub const NIGHT_VISION: usize = 26;
+/// Its landing gear in or out, in a ship whose gear goes in (the owner, 2026-12-28: "I would add a new binding: landing gear / Separate from wings fold").
+pub const GEAR: usize = 27;
 /// The binds: `ramp`, how long a key held takes to give all of its axis, s; `mouse`, how far the mouse as a stick goes, px, from the middle to all
 /// of its way; `recenter`, how soon it comes back to the middle by itself as it rests, s (0: never).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Binds {
     pub foot: FootKeys,
-    pub axes: [Vec<AxisBind>; 6],
+    pub axes: [Vec<AxisBind>; AXES.len()],
     pub buttons: [Vec<Press>; BUTTONS.len()],
     pub ramp: f64,
     pub mouse: f64,
@@ -131,8 +194,8 @@ pub struct Binds {
 }
 impl Default for Binds {
     /// As they are until the player changes them: the owner's (W/S, A/D, Space/C, Q/E to roll, the mouse to yaw and pitch, U the power, X the
-    /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round, from the seat or round the jumper from outside; H the displays, the arrows and Enter in them, Page Up and Page Down what is under it nearer and farther, O the HUD from outside, L its marks on the land); an Xbox controller's
-    /// left stick for its nose and to roll, its right stick to yaw and to go up and down, its triggers back and forward, its bumpers aside (the owner, 2026-12-25), Y to leave a seat (and, on foot, to use things), X the displays, its cross, A and B in them, its right stick clicked for free view; with no display out its cross up the lights, down the ramp, right the engine.
+    /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round, from the seat or round the jumper from outside; H the displays, the arrows and Enter in them, Page Up and Page Down what is under it nearer and farther, O the HUD from outside, L its marks on the land, B its throttle gentler in space, N night vision, J its landing gear); an Xbox controller's
+    /// left stick for its nose (pulled back, it goes up, as a plane's: the owner, 2026-12-26) and to roll, its right stick to yaw and to go up and down, its triggers back and forward, its bumpers aside (the owner, 2026-12-25), Y to leave a seat (and, on foot, to use things), X the displays, its cross, A and B in them, its right stick clicked for free view; with no display out its cross up the lights, down the ramp, right the engine.
     fn default() -> Binds {
         let key = |code: &str| Press::Key(Key::of(code));
         let keys = |minus: Press, plus: Press| AxisBind::Keys(Some(minus), Some(plus));
@@ -146,8 +209,10 @@ impl Default for Binds {
                 vec![keys(key("KeyA"), key("KeyD")), keys(button(4), button(5))],
                 vec![keys(key("KeyC"), key("Space")), axis(3, true)],
                 vec![mouse(Source::MouseX, false), axis(2, false)],
-                vec![mouse(Source::MouseY, true), axis(1, true)],
+                vec![mouse(Source::MouseY, true), axis(1, false)],
                 vec![keys(key("KeyQ"), key("KeyE")), axis(0, false)],
+                vec![],
+                vec![],
             ],
             buttons: [
                 vec![key("KeyU"), button(15)],
@@ -175,6 +240,9 @@ impl Default for Binds {
                 vec![key("KeyG")],
                 vec![key("PageUp"), key("NumpadAdd"), button(12)],
                 vec![key("PageDown"), key("NumpadSubtract"), button(13)],
+                vec![key("KeyB")],
+                vec![key("KeyN")],
+                vec![key("KeyJ")],
             ],
             ramp: 0.3,
             mouse: 250.0,
@@ -214,6 +282,8 @@ pub struct Pad<'a> {
     pub axes: &'a [f64],
     /// Whether each axis has told where it is yet (a lever may only once it moves): one that has not asks nothing. None told of: all have.
     pub seen: &'a [bool],
+    /// Which ways each is pressed (`Pushed`). None told of: by where it is now.
+    pub pushed: &'a [u8],
     pub buttons: &'a [(bool, f64)],
 }
 /// What is held this beat: the keys down, the mouse as a stick (each way -1 to 1), the devices.
@@ -232,6 +302,13 @@ pub fn press_of(p: Option<&Press>, now: &Now) -> f64 {
         None => 0.0,
         Some(Press::Key(k)) => f64::from(u8::from(now.keys.contains(k))),
         Some(Press::Button(device, index)) => pads_of(now, device).fold(0.0, |most: f64, pad| most.max(pad.buttons.get(*index).map_or(0.0, |b| b.1))),
+        Some(Press::Axis(device, index, way)) => {
+            let on = |p: &Pad| match p.pushed.get(*index) {
+                Some(bits) => bits >> (*way as u8) & 1 == 1,
+                None => p.seen.get(*index).copied().unwrap_or(true) && p.axes.get(*index).is_some_and(|v| way.far(*v) >= ON),
+            };
+            f64::from(u8::from(pads_of(now, device).any(on)))
+        }
     }
 }
 /// Where an axis is (-1 to 1), as it comes: the furthest from its middle of those it may be.
@@ -261,9 +338,16 @@ pub fn held_of(presses: &[Press], now: &Now) -> bool {
 pub fn held_past(presses: &[Press], taken: &[&[Vec<Press>]], now: &Now) -> bool {
     presses.iter().any(|p| press_of(Some(p), now) > 0.5 && !taken.iter().copied().flatten().any(|t| t.contains(p)))
 }
+/// Whether a key or a button is one of a pair on any of these axes; whether an axis is bound to any of them.
+fn pressed_in(axes: &[Vec<AxisBind>], p: &Press) -> bool {
+    axes.iter().flatten().any(|a| matches!(a, AxisBind::Keys(minus, plus) if minus.as_ref() == Some(p) || plus.as_ref() == Some(p)))
+}
+fn moved_in(axes: &[Vec<AxisBind>], s: &Source) -> bool {
+    axes.iter().flatten().any(|a| matches!(a, AxisBind::Axis(from, _) if from == s))
+}
 /// Whether a key or a button flies it: one of a pair on any of its ways.
 pub fn flies(b: &Binds, p: &Press) -> bool {
-    b.axes.iter().flatten().any(|a| matches!(a, AxisBind::Keys(minus, plus) if minus.as_ref() == Some(p) || plus.as_ref() == Some(p)))
+    pressed_in(&b.axes[..VIEW], p)
 }
 /// `now` on its way to `to`, `dt` s on, all of the way in `time` s.
 pub fn ramped(now: f64, to: f64, dt: f64, time: f64) -> f64 {
@@ -272,18 +356,19 @@ pub fn ramped(now: f64, to: f64, dt: f64, time: f64) -> f64 {
 /// What each axis of flight asks this beat (-1 to 1): the strongest of its axes, tuned, and of its keys and buttons together, ramped (`ramps`:
 /// the keys' share of each axis, on its way; moved on). `reversed`: a throttle's whole way turned to back.
 pub fn flight_of(b: &Binds, now: &Now, ramps: &mut [f64; 6], dt: f64, reversed: bool) -> [f64; 6] {
-    flight_past(b, &[], now, ramps, dt, reversed)
+    flight_past(b, (&[], false), now, ramps, dt, reversed)
 }
-/// The same, but for the keys and the buttons that are something else's now (a display's tabs).
-pub fn flight_past(b: &Binds, taken: &[Vec<Press>], now: &Now, ramps: &mut [f64; 6], dt: f64, reversed: bool) -> [f64; 6] {
-    let of = |p: &Option<Press>| p.as_ref().filter(|p| !taken.iter().any(|t| t.contains(p))).map_or(0.0, |p| press_of(Some(p), now));
+/// The same, but for the keys and the buttons that are something else's now (a display's tabs) and, `looking` round, for what is bound to turn the view too.
+pub fn flight_past(b: &Binds, (taken, looking): (&[Vec<Press>], bool), now: &Now, ramps: &mut [f64; 6], dt: f64, reversed: bool) -> [f64; 6] {
+    let views = if looking { &b.axes[VIEW..] } else { &[] };
+    let of = |p: &Option<Press>| p.as_ref().filter(|p| !taken.iter().any(|t| t.contains(p)) && !pressed_in(views, p)).map_or(0.0, |p| press_of(Some(p), now));
     let mut asks = [0.0; 6];
     for a in 0..6 {
         let (mut pressed, mut strongest) = (0.0, 0.0f64);
         for bind in &b.axes[a] {
             match bind {
                 AxisBind::Keys(minus, plus) => pressed += of(plus) - of(minus),
-                AxisBind::Axis(from, tune) if heard(from, now) => {
+                AxisBind::Axis(from, tune) if heard(from, now) && !moved_in(views, from) => {
                     let v = tuned(raw_of(from, now), tune) * if tune.full && reversed { -1.0 } else { 1.0 };
                     if v.abs() > strongest.abs() {
                         strongest = v;
@@ -378,8 +463,7 @@ impl Throttle {
 /// How long the key or button to leave a seat is held before one stands up, s.
 pub const LEAVE_HOLD: f64 = 0.5;
 
-/// A standard controller on foot: its left stick's dead zone and where it gives all; A and B, the left bumper, the left stick pressed, the cross.
-const STICK_DEAD: f64 = 0.18;
+/// A standard controller on foot: where its left stick gives all (its dead zone: `Looks::dead_walk`); A and B, the left bumper, the left stick pressed, the cross.
 const STICK_FULL: f64 = 0.95;
 const CROSS: [(usize, f64, f64); 4] = [(12, 0.0, -1.0), (13, 0.0, 1.0), (14, -1.0, 0.0), (15, 1.0, 0.0)];
 /// The keys held down, as a way to go: 1 long whichever way; sprinting by either Shift while it is a Shift.
@@ -399,16 +483,16 @@ pub fn from_keys(down: &[Key], k: &FootKeys) -> Input {
     };
     let shifts = [Key::of("ShiftLeft"), Key::of("ShiftRight")];
     let sprints = if shifts.contains(&k.sprint) { down.iter().any(|d| shifts.contains(d)) } else { down.contains(&k.sprint) };
-    Input { x: x / n, z: z / n, pace: if sprints { Pace::Sprint } else { Pace::Run }, jump: down.contains(&k.jump), crouch: down.contains(&k.crouch) }
+    Input { x: x / n, z: z / n, pace: if sprints { Pace::Sprint } else { Pace::Run }, jump: down.contains(&k.jump), crouch: down.contains(&k.crouch), ..STILL }
 }
 /// A controller's left stick (or its cross, unless `cross` is false: something else has it), A and B; it sprints while the stick is pressed.
-pub fn from_pad(pad: &Pad, cross: bool) -> Input {
+pub fn from_pad(pad: &Pad, cross: bool, dead: f64) -> Input {
     let pressed = |i: usize| pad.buttons.get(i).is_some_and(|b| b.0);
     let (sx, sz) = (pad.axes.first().copied().unwrap_or(0.0), pad.axes.get(1).copied().unwrap_or(0.0));
     let tilt = length([sx, sz]);
     let held = Input { pace: if pressed(10) { Pace::Sprint } else { Pace::Run }, jump: pressed(0), crouch: pressed(1), ..STILL };
-    if tilt > STICK_DEAD {
-        let k = ((tilt - STICK_DEAD) / (STICK_FULL - STICK_DEAD)).min(1.0) / tilt;
+    if tilt > dead {
+        let k = ((tilt - dead) / (STICK_FULL - dead)).min(1.0) / tilt;
         return Input { x: sx * k, z: sz * k, ..held };
     }
     if !cross {
@@ -437,8 +521,8 @@ impl Default for Feet {
     }
 }
 impl Feet {
-    /// What he is asked this beat: the strongest way of the keys' and each standard controller's, sprinting if any does, jumping or crouching if any does.
-    pub fn read(&mut self, now: &Now, k: &FootKeys, cross: bool) -> Input {
+    /// What he is asked this beat (`dead`, a controller's left stick's dead zone): the strongest way of the keys' and each standard controller's, sprinting if any does, jumping or crouching if any does.
+    pub fn read(&mut self, now: &Now, k: &FootKeys, cross: bool, dead: f64) -> Input {
         let his = [k.forward, k.back, k.left, k.right, k.sprint, k.jump, k.crouch, k.walk, Key::of("ShiftLeft"), Key::of("ShiftRight")];
         match (now.keys.contains(&k.walk), self.alt) {
             (true, None) => self.alt = Some(true),
@@ -454,7 +538,7 @@ impl Feet {
         self.walking ^= bumper && !self.bumper;
         self.bumper = bumper;
         let led = |i: &Input| i.x != 0.0 || i.z != 0.0;
-        let sticks = || pads().map(|p| from_pad(p, cross));
+        let sticks = || pads().map(|p| from_pad(p, cross, dead));
         self.dash = sticks().any(|i| led(&i)) && (self.dash || sticks().any(|i| led(&i) && i.pace == Pace::Sprint));
         let keys = from_keys(now.keys, k);
         let mut asked = Input { pace: Pace::Run, ..keys };
@@ -475,7 +559,7 @@ impl Feet {
 /// Looking round (today's `rig.ts` settings and `hand.ts`): the mouse's up and down turned the other way; how fast the arrows and a standard
 /// controller's right stick turn the view all of their way, across and up and down, degrees a second; how softly the view follows, s (none
 /// through one's eyes); the right stick's curves across and up and down, and its dead zone (a share of its way); the left stick's, from its tilt
-/// to one's speed.
+/// to one's speed, and its dead zone.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Looks {
     pub invert: bool,
@@ -486,10 +570,11 @@ pub struct Looks {
     pub curve_y: f64,
     pub curve_walk: f64,
     pub dead: f64,
+    pub dead_walk: f64,
 }
 impl Default for Looks {
     fn default() -> Looks {
-        Looks { invert: false, turn: 95.0, turn_up: 57.0, soft: 0.1, curve_x: 2.0, curve_y: 1.8, curve_walk: 1.4, dead: 0.2 }
+        Looks { invert: false, turn: 95.0, turn_up: 57.0, soft: 0.1, curve_x: 2.0, curve_y: 1.8, curve_walk: 1.4, dead: 0.2, dead_walk: 0.18 }
     }
 }
 /// A standard controller's right stick: across, and up and down.
@@ -507,6 +592,38 @@ pub fn look_of(now: &Now, l: &Looks) -> [f64; 2] {
     };
     let or = |keys: f64, stick: f64| if keys != 0.0 { keys } else { stick };
     [or(key("ArrowLeft") - key("ArrowRight"), stick(0, l.curve_x)), or(key("ArrowUp") - key("ArrowDown"), stick(1, l.curve_y))]
+}
+/// How far the axes bound to it (`VIEW`) ask the view round, to the right and up, -1 to 1 each: the strongest of them, tuned, or its keys and buttons together.
+/// Not what is a display's now (`taken`); `flying`, not looking round, not what flies the ship too: that turns the view in free view alone; looking round, not
+/// what does by itself (`look_of`: the arrows, a controller's right stick), or it would twice; nor the mouse, which always does.
+pub fn view_of(b: &Binds, taken: &[&[Vec<Press>]], now: &Now, flying: bool) -> [f64; 2] {
+    let theirs = || taken.iter().copied().flatten().flatten();
+    let of = |p: &Option<Press>| {
+        let does = |p: &&Press| if flying { !flies(b, p) } else { !matches!(p, Press::Key(k) if k.code().starts_with("Arrow")) };
+        p.as_ref().filter(does).filter(|p| !theirs().any(|t| t == *p)).map_or(0.0, |p| press_of(Some(p), now))
+    };
+    let asks = |s: &Source| match s {
+        Source::Axis(d, i) => {
+            let other = if flying { moved_in(&b.axes[..VIEW], s) } else { d.is_none() && RIGHT.contains(i) };
+            !other && heard(s, now) && !theirs().any(|t| matches!(t, Press::Axis(e, j, _) if e == d && j == i))
+        }
+        Source::MouseX | Source::MouseY => false,
+    };
+    [VIEW, VIEW + 1].map(|a| {
+        let (mut pressed, mut strongest) = (0.0, 0.0f64);
+        for bind in &b.axes[a] {
+            match bind {
+                AxisBind::Keys(minus, plus) => pressed += of(plus) - of(minus),
+                AxisBind::Axis(from, tune) if asks(from) => {
+                    let v = tuned(raw_of(from, now), tune);
+                    strongest = if v.abs() > strongest.abs() { v } else { strongest };
+                }
+                AxisBind::Axis(..) => {}
+            }
+        }
+        let pressed = pressed.min(1.0).max(-1.0);
+        if pressed.abs() > strongest.abs() { pressed } else { strongest }
+    })
 }
 /// The way asked on foot with a stick's tilt (under 1 long) taken along `curve` to one's speed (today's `speedFor`); the keys' (1 long) as they are.
 pub fn walk_curved([x, z]: [f64; 2], curve: f64) -> [f64; 2] {

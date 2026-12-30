@@ -11,6 +11,7 @@ use forms::flora::shrubs::{GROWN, Marked, STANDS, Shrub};
 use forms::flora::year::{Blooms, Look, LookNow};
 use forms::year::Habit;
 use forms::things::Ball;
+use crate::glowing::{Glow, Glows};
 
 /// How far a prickly pear's pads stray from facing east and west, radians, one standard deviation (~: some twist of their own on top, in its model).
 const PADS_SPREAD: f64 = 0.35;
@@ -94,8 +95,13 @@ impl Own {
             Own::Left(_) => forms::flora::remains::EACH,
             Own::Creeper(_) => patch::EACH,
             Own::Cactus(k) if k.stands() > 1 => k.stands(),
+            Own::Herb(k) if k.stemmed() && !k.beds() => 1,
             _ => 0,
         }
+    }
+    /// How many times nearer than the others' its whole model gives way to its middle one (`draw::sown::LEVELS`): a small plant's, whole from 75 pixels across.
+    pub(super) fn nearer(&self) -> f64 {
+        if matches!(self, Own::Herb(_)) { 2.0 } else { 1.0 }
     }
     /// Whether one of its plants is one the wind has shaped.
     pub(super) fn blown(&self, nth: usize) -> bool {
@@ -171,6 +177,19 @@ impl Own {
             Own::Cactus(_) | Own::Mushroom(_) | Own::Left(_) | Own::Creeper(_) => 0.0,
         }
     }
+    /// What of it glows by night on such a world, a kind of this number of the things'.
+    pub(super) fn glow(&self, kind: usize, of: &Glows) -> Option<Glow> {
+        use world::numbers::{bushes, fungi};
+        let nth = |all: &[usize]| all.iter().position(|k| *k == kind).unwrap_or(0);
+        match self {
+            Own::Cactus(_) => None,
+            Own::Mushroom(_) => of.mushroom(nth(&fungi::KINDS)),
+            Own::Bush(_) => of.bush(nth(&bushes::KINDS)),
+            Own::Herb(k) => of.small(kind, k.form),
+            Own::Left(k) => of.left(k.form),
+            Own::Creeper(_) => of.creeping(),
+        }
+    }
     pub(super) fn lies(&self) -> Lies {
         match self {
             Own::Cactus(_) => Lies::Cacti,
@@ -192,6 +211,8 @@ impl Own {
     }
     pub(super) fn steady(&self) -> f64 {
         match self {
+            // (Always there, its flowers closing by night: draw/shaders/sown/opens.wgsl.)
+            Own::Herb(k) if k.closes() => -1.0,
             Own::Cactus(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) | Own::Creeper(_) => 0.0,
             Own::Mushroom(k) => k.steady,
         }
@@ -247,6 +268,14 @@ impl Own {
             Own::Bush(k) => k.low(),
             Own::Herb(k) => k.low(),
         }
+    }
+    /// How much of that is its flowers', where they are of several sorts, and those sorts' colours.
+    pub(super) fn bloomed(&self, now: &LookNow) -> (f64, [[f64; 3]; 4]) {
+        if let Own::Herb(k) = self { k.bloomed(now) } else { (0.0, [[0.0; 3]; 4]) }
+    }
+    /// What a field of it is from afar now (world/rules/fieldsSeen.wgsl): its colour, how much of it.
+    pub(super) fn field(&self, now: &LookNow) -> ([f64; 3], f64) {
+        if let Own::Herb(k) = self { k.field(now) } else { ([0.0; 3], 0.0) }
     }
     /// Its colour far off now, before how many of it stand: a cactus's and a mushroom's in its tones, a bush's its twigs' too, its flowers', a small plant's its flowers' too.
     pub(super) fn far(&self, now: &LookNow) -> [f64; 3] {

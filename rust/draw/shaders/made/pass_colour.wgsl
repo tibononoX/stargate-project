@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, fires, ground/lake_flat, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, shed, world
+//! uses: apart, bound, craters, falls, falls/lamps, falls/shade, falls/suns, fires, ground/lake_flat, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, rockWalls, shed, world
 
 var<private> v_at: vec3f;
 
@@ -32,6 +32,7 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
+  wallHere_ = rockTold_(v_at.xz, px, n);
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
@@ -104,7 +105,7 @@ fn main_() {
   {
     let nrm: vec3f = mesh;
     crownUp_ = clamp(look_.y, 0.0, 1.0);
-    basesAt(q_, nrm, off, px);
+    basesAt(q_, nrm, grassOff_(off), px);
     let wood: f32 = 0.0;
     if (off > fr.u_nearGround.x) {
       let far_: f32 = smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off);
@@ -122,7 +123,7 @@ fn main_() {
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
     c = waterOver(c, q_, v_at.xz, v_at.y, px);
     c = lakeIce_(c, v_at.xz, v_rel, px);
-    lit = lakeLit_(mix(lit, dryLit_, max(waterK_, filmK_)), lakeK_ * lakeSnow_, from_, px);
+    lit = lakeLit_(mix(lit, dryLit_, max(waterK_ * (1.0 - sunk_), filmK_)), lakeK_ * lakeSnow_, from_, px);
   }
   if (waterKept()) {
     c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));
@@ -133,7 +134,7 @@ fn main_() {
     c = fireOver(c, px);
   }
   // What stands in the way of the light.
-  var open_: f32 = 1.0;
+  var open_: f32 = wideOpen_(v_at, max(floor_, canopy_));
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
   var hills_: f32 = 1.0;
   if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {
@@ -190,15 +191,17 @@ fn main_() {
   if (filmK_ > 0.0) {
     c = mix(c, under.ambient, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
   }
-  let open0_: f32 = select(0.0, waterK_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
+  // (Its water drawn apart from it: its top's, pass/water.wgsl.)
+  let seen_: f32 = waterK_ * f32(sunk_ <= 0.0);
+  let open0_: f32 = select(0.0, seen_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
   if (open0_ > 0.0) {
     c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, under.ambient, falls_.direct * open_);
   }
-  if (filmK_ + waterK_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
+  if (filmK_ + seen_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
     let half_: vec3f = normalize(look_ + from_);
     let shine: f32 = max(half_.y, 1e-4);
     let reflected: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look_, half_), 0.0, 1.0), 5.0);
-    c += max(waterK_ * (1.0 - min(iceK_, 1.0)), filmK_) * (1.0 - planet) * reflected * open_ * falls_.direct * from_.y * (6.1 * pow(shine, 90.0) + 56.8 * pow(shine, 900.0));
+    c += max(seen_ * (1.0 - min(iceK_, 1.0)), filmK_) * (1.0 - planet) * reflected * open_ * falls_.direct * from_.y * (6.1 * pow(shine, 90.0) + 56.8 * pow(shine, 900.0));
   }
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
@@ -258,6 +261,11 @@ fn fromG() {
     pieceWater_ = waterFrom(b.y);
   }
   v_climate = bitcast<vec2f>(b.zw);
+  if (waterKept()) {
+    flowRead_(a.w, b.y, b.zw);
+    if (!flows_(b.y)) { sunkRead_(a.w); }
+  }
+  pieceForm_ = formOf_(b.zw);
   let kz_: vec2f = unpack2x16float(c.y);
   v_k = vec3f(unpack2x16float(c.x), kz_.x);
   g_lie = vec3f(unpack2x16float(c.z), kz_.y);
@@ -314,8 +322,8 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
   floor_ = floorShare(stood_ * crownsC_, soil_);
-  let bare_: vec3f = soilC_ * select(bareTint(soilC_, stone_, bared_, saltK_, own_.y), vec3f(1.0), fr.u_groundOn > 0.5 && px < 2.58);
-  let open: vec3f = among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_);
+  let bare_: vec3f = soilC_ * mix(vec3f(1.0), bareTint(soilC_, stone_, bared_, saltK_, own_.y), select(1.0, paintedFar_(px), fr.u_groundOn > 0.5));
+  let open: vec3f = peated_(among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_));
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = open;

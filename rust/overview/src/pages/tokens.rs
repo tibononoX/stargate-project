@@ -4,7 +4,7 @@ use ui::look::{self, UNIT};
 
 use super::issues::at_right;
 use super::turns::choice;
-use super::{Asked, Shown, spending};
+use super::{Asked, Page, Shown, spending};
 use super::past::{Curve, curve, times};
 use crate::parts::{Bit, columns, dropdown, heading, laid, none, plaque, pointed, say, scrolled, sheet, under};
 use crate::read::prices::Cost;
@@ -214,14 +214,20 @@ fn plan(ui: &mut Ui, r: Rect, w: &Week, shown: &mut Shown) {
     let days = p.text(pos2(inside.left(), low), Align2::LEFT_CENTER, &w.days, look::read(1.0), look::TEXT);
     if let Some(pace) = &w.pace {
         let (words, tone) = match pace.level {
+            _ if pace.waits.as_ref().is_some_and(|w| !w.is_empty()) => ("Sessions: the first of your order go on".to_string(), look::AMBER),
             Level::More => ("Sessions: the next piece may begin".to_string(), look::LIME),
             Level::Usual => ("Sessions: as usual".to_string(), look::GREEN),
             Level::Land => ("Sessions: told to land".to_string(), look::AMBER),
             // (By tens: it is no finer than that.)
             Level::Save | Level::Tight => (format!("Sessions: told to use {} % less", ((100 - pace.times + 5) / 10 * 10).max(10)), look::AMBER),
         };
-        p.text(pos2(days.right() + 2.4 * UNIT, low), Align2::LEFT_CENTER, words, look::strong(1.0), tone);
+        let words = p.text(pos2(days.right() + 2.4 * UNIT, low), Align2::LEFT_CENTER, words, look::strong(1.0), tone);
+        let seen = ui.interact(words, ui.scope_id().with("to their order"), egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        if seen.on_hover_ui(|ui| crate::parts::tip(ui, "Opens your order of them")).clicked() {
+            (shown.page, shown.ordered) = (Page::Sessions, true);
+        }
     }
+    let p = ui.painter();
     p.text(pos2(inside.right(), low), Align2::RIGHT_CENTER, &w.others, look::read(0.95), look::SECOND);
     pointed(ui, ui.interact(bar.expand2(vec2(0.0, 0.3 * UNIT)), ui.scope_id().with("plan's bar"), egui::Sense::hover()), &bits, "");
     let names = GOALS.map(|g| format!("Goal: {g} %"));

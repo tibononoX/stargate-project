@@ -174,4 +174,24 @@ mod tests {
         }
         assert!(bogs > 10_000, "bogs among them: {bogs}, asked {asked}");
     }
+
+    /// A pixel between a cut's floor and its bare side lets go of its low share; nothing is ever given one it had not: every dry top was told as bare clay by it (2026-12-30).
+    #[test]
+    fn what_is_told_high_alone_is_never_told_low() {
+        let world = World_::zeroed();
+        let mut s = State::new(&world);
+        for i in 0..=20 {
+            for j in 0..=20 {
+                let (low, high) = (i as f32 / 20.0, j as f32 / 20.0);
+                for rock in [0.0, 1.0] {
+                    (s.pieceForm_, s.pieceRock_) = (V2::new(low, high), rock);
+                    s.formSettled_();
+                    let now = s.pieceForm_;
+                    assert!(now.y == high && now.x <= low, "{low} low and {high} high is told {} and {}", now.x, now.y);
+                    // (As low as it is high, a bare side; or both together short of a wall's.)
+                    assert!(if rock > 0.0 || low <= high { now.x == low } else { now.x <= high.max(0.83 - high) + 1e-6 }, "{low} low and {high} high, rock {rock}: {}", now.x);
+                }
+            }
+        }
+    }
 }

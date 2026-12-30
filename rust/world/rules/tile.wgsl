@@ -18,6 +18,8 @@ const TREADS: f32 = -0.375;
 var<private> land_: vec4f;
 var<private> water_: vec4f;
 var<private> beside_: array<vec4f, 3>;
+// How each of these runs (runsKept), nought where there is none; its fourth how much of a canyon it lies in (canyons.wgsl).
+var<private> runs_: vec4f;
 
 // The ground at a place, as `groundAt` leaves it.
 var<private> g_h: f32;
@@ -93,18 +95,34 @@ fn summitOver(d: vec3f, h: f32, mount: f32) -> f32 {
 }
 
 // Its rivers' valleys cut into it, their sides in steps where their treads are as wide as its cells. The way to them wanders, so that none runs straight.
-fn carvedAt(d: vec3f) {
+fn asideOf(d: vec3f) -> vec3f {
   var aside: vec3f = vec3f(0.0);
   for (var i: i32 = 0; i < select(select(3, 6, tile_.cellM < 10000.0), 9, tile_.cellM < 3000.0); i++) {
     let k: f32 = select(select(tile_.radiusKm / 2.5, tile_.radiusKm / 8.0, i < 6), tile_.radiusKm / 30.0, i < 3);
     aside[i % 3] += select(select(1.2, 4.0, i < 6), 12.0, i < 3) * (noise3(vec3f(d.x * k + f32(i), d.y * k - f32(i), d.z * k + 2.0 * f32(i)), 2053 + i) - 0.5);
   }
-  let wd: vec3f = unit(d + aside / tile_.radiusKm);
+  return aside / tile_.radiusKm;
+}
+// The lake round a place (`lakeRound`); the way its rivers are read by.
+var<private> g_round: vec4f;
+fn rimAt(wd: vec3f) {
+  g_round = lakeRound(wd);
+  v_rim = select(-BIG, g_round.y, g_round.x > 0.1);
+  v_out = vec3f(BIG, 0.0, 0.0);
+}
+// How much of a canyon it lies in: none on its rim, whole a step under it.
+var<private> g_canyon: f32;
+fn carvedAt(d: vec3f) {
+  g_canyon = 0.0;
+  let wd: vec3f = unit(d + asideOf(d));
   nearWay_ = wd;
   var side: i32 = tile_.size;
+  if (tile_.meant > 0) { rimAt(wd); }
   for (var l: i32 = 0; l <= tile_.streams; l++) {
     valleys(listOf(l, cellIn(wd, side)), wd, tile_.cellM, g_h);
     side *= 4;
+    // (The map's own rivers alone lead out of a lake.)
+    v_rim = -BIG;
   }
   g_under = underBy(v_foot, v_low < 1.0e20 && tile_.streams >= 2);
   if (v_low >= g_h) { return; }
@@ -114,6 +132,7 @@ fn carvedAt(d: vec3f) {
   g_under = max(0.0, g_under + v_low - g_h);
   g_h = v_low;
   let s: f32 = abs(v_stepHigh);
+  g_canyon = select(0.0, smooth_(0.0, max(1.0, 0.4 * s), cut), v_stepHigh < 0.0);
   if (s > 0.0 && g_h > v_bed) {
     let rel: f32 = g_h - v_bed;
     let low: f32 = select(1.0, 1.0 - smooth_(3.0 * s, 4.0 * s, rel), v_stepHigh > 0.0);
@@ -123,12 +142,64 @@ fn carvedAt(d: vec3f) {
   }
 }
 
+// How much of a lake there is where its water ends: a little out from its cells' edge.
+const SHORE_: f32 = 0.42;
+// How far its bays and its capes go in and out, by how much of it there is: four sizes of them, each some third of the one before; so many to a cell of the map.
+const BAYS_: array<vec2f, 4> = array<vec2f, 4>(vec2f(0.5, 0.4), vec2f(1.6, 0.16), vec2f(5.0, 0.05), vec2f(15.0, 0.016));
+fn baysAt(d: vec3f) -> f32 {
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    let k: f32 = BAYS_[i].x * f32(tile_.size);
+    if (tile_.cellM * k > 700.0 * tile_.radiusKm) { continue; }
+    let p: vec3f = TURN[(3 * i + 5) % 24] * d;
+    sum += BAYS_[i].y * (2.0 * noise3(p * k + vec3f(f32(i)), 2095 + i) - 1.0);
+  }
+  return sum;
+}
+// A lake's shore is its land's (docs/rust-plan/24, RW6): it goes in and out by bays and capes, up its valleys and round its ridges, islands off it; its floor comes up to its level there, and the
+// land stands over it from there on as high as it stands, by degrees.
+fn shoredAt(d: vec3f) {
+  let lake: vec4f = g_round;
+  g_lake = vec3f(max(0.0, lake.x - 0.1), lake.y, 0.0);
+  if (g_lake.x <= 0.0) { return; }
+  let level: f32 = lake.y;
+  let known: bool = v_low < 1.0e20;
+  // (A river that leads down from it, but for one in its own middle: it runs in a gorge through the lake's rim, as wide as its floor; the lake ends short of it, the land between stands over them both.)
+  let leads: f32 = smooth_(1.0, 4.0, level - v_out.y) * select(0.0, 1.0, v_out.x < 1.0e20);
+  let gorge: f32 = max(v_out.z, max(500.0, 1.5 * tile_.cellM));
+  let dry: f32 = leads * (1.0 - smooth_(2.5 * gorge, 4.0 * gorge, v_out.x)) * (1.0 - smooth_(0.6, 0.7, lake.x));
+  let kept: f32 = (1.0 - smooth_(gorge, 2.5 * gorge, v_out.x)) * (1.0 - smooth_(0.5, 0.6, lake.x));
+  let by: f32 = baysAt(d) + 0.2 * (OVERS - select(OVERS, g_over, known));
+  var much: f32 = lake.x + smooth_(0.1, 0.3, lake.x) * by;
+  much = mix(much, max(much, SHORE_ + 0.14), lake.w);
+  much = mix(much, min(much, 0.0), dry);
+  let out: f32 = clamp((SHORE_ - much) / (SHORE_ - 0.1), 0.0, 1.0);
+  let floor_: f32 = -lake.z * smooth_(0.0, 0.25, much - SHORE_);
+  let land: f32 = 20.0 * out + max(0.0, g_h - level) * smooth_(0.0, 0.25, out);
+  let near: f32 = smooth_(0.1, SHORE_ - 0.15, max(lake.x, much));
+  // (Nor any land by that river lower than its bed: a deep's floor, where its line crosses one.)
+  g_h += near * (1.0 - smooth_(2.5 * gorge, 4.0 * gorge, v_out.x)) * max(0.0, v_out.y - g_h);
+  let more: f32 = near * (level + select(land, floor_, much > SHORE_) - g_h);
+  // (All of it alike, its streams' beds too, which are laid after it: tiles/beds.rs `Bare`. Let be by how high it stood over its own stream, it was cut in squares where that is another one.)
+  g_h += more * (1.0 - kept * leads);
+  // (Its shore is held to no parent's mean, whichever way it goes: tiles/levels.rs `free`. Its rim was let down under its water.)
+  g_lake.x = max(g_lake.x, 0.3 * near);
+  g_lake.y -= select(0.0, 600.0, much < SHORE_ - 0.12);
+}
+
 // Under a lake's water never higher than its floor; its surface falling away under its land at its end; the sea held back from a hollow lower than it.
 fn filledAt(d: vec3f, settled: f32) {
   g_lake = lakeAt(d);
   g_still = -30000.0;
-  if (g_lake.x > 0.0) {
-    g_h += g_lake.x * min(0.0, settled - g_h);
+  if (tile_.meant > 0) {
+    let seas: f32 = g_lake.z;
+    shoredAt(d);
+    g_lake.z = seas;
+    g_still = select(-30000.0, g_lake.y, g_lake.x > 0.0);
+  } else if (g_lake.x > 0.0) {
+    // (Towards the lake whole, and wherever its stream is down at its level: it ran on through the shallows between banks of its own. Further off its streams' beds stay where they run.)
+    let down: f32 = g_lake.x * min(0.0, settled - g_h);
+    g_h += down * mix(letCut_(-down), 1.0, max(smooth_(0.3, 0.7, g_lake.x), 1.0 - smooth_(0.0, 2.0, v_foot - g_lake.y)));
     g_lake.y -= 600.0 * (1.0 - smooth_(0.0, 0.1, g_lake.x));
     g_h = max(g_h, g_lake.y + 2.0 - 1000.0 * smooth_(0.15, 0.3, g_lake.x));
     g_still = g_lake.y;
@@ -155,6 +226,12 @@ fn wobbled(d: vec3f) -> f32 {
   return sum;
 }
 
+// How much of what is cut in its land once its streams are laid, so deep (m), is let be: on their beds nothing, all from half as high again over them. (Old shorelines, a megaflood's
+// channels, a lake's hollow cut under them: a stream was left up to 60 m over the ground round it, on a dike. A cut of nothing is measured against 1 m: against none it is no number.)
+fn letCut_(deep: f32) -> f32 {
+  return select(1.0, smooth_(0.0, max(1.0, 1.5 * deep), g_h - v_foot), tile_.meant > 0 && v_low < 1.0e20);
+}
+
 // Benches, scablands, its volcanoes over all, inselbergs, low coasts.
 fn markedAt(d: vec3f, E: vec4f) {
   let radiusM: f32 = tile_.radiusKm * 1000.0;
@@ -162,16 +239,18 @@ fn markedAt(d: vec3f, E: vec4f) {
   if (D.x > 0.0) {
     let own: vec4f = cell(BENCHES_, cellIn(d, tile_.size));
     if (own.w > 0.0 && g_h > own.y && g_h < own.z) {
-      let much: f32 = smooth_(0.5, 1.0, D.x) * (1.0 - smooth_(0.2, 0.5, g_mount));
+      let much: f32 = smooth_(0.5, 1.0, D.x) * (1.0 - smooth_(0.2, 0.5, g_mount)) * letCut_(own.w);
       let shown: f32 = 1.0 - smooth_(2000.0, 6000.0, tile_.cellM);
       g_h += much * shown * (own.y + stepped(g_h - own.y, own.w) - g_h) + much * unshown(shown, own.w, g_h - own.y);
     }
   }
   if (E.z > 0.0 && g_h > 0.0) {
+    // (None by a lake: its rim was cut through under its level.)
+    let deep: f32 = E.z * 60.0 * letCut_(60.0) * (1.0 - select(0.0, smooth_(0.0, 0.05, g_lake.x), tile_.meant > 0));
     if (tile_.cellM < 2400.0) {
-      g_h -= E.z * 60.0 * net(noise3(d * (radiusM / 6000.0), 2083), 0.55, 0.75);
+      g_h -= deep * net(noise3(d * (radiusM / 6000.0), 2083), 0.55, 0.75);
     } else if (tile_.meant > 0) {
-      g_h -= E.z * 60.0 * CHANNELS;
+      g_h -= deep * CHANNELS;
     }
     g_gravel = max(g_gravel, 0.7 * E.z);
   }
@@ -180,6 +259,37 @@ fn markedAt(d: vec3f, E: vec4f) {
   let low: f32 = 1.0 - smooth_(1.5, 6.0, abs(g_h));
   if (low > 0.0) { g_h += low * 4.0 * wobbled(d); }
   g_mount = max(g_mount, g_rough);
+}
+
+// Its hollows filled by its rivers' rock (B); brought down to its great rivers; its loess, so deep, cut by gullies; its ridges over its mean as far as its valleys go under it.
+fn laidAt(d: vec3f, loess: f32, B: vec4f) {
+  if (B.x > 0.0) { g_h += B.x * max(0.0, B.y - g_h); }
+  // (map/graded.rs `MOST`, the same: never down to its sea for it.)
+  g_h -= min(plane(LOWERED_, d).x, 0.75 * max(0.0, g_h));
+  if (loess > 0.0 && g_h > 0.0) {
+    g_mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, loess);
+    var gullied: f32 = select(0.0, 0.5 * GULLIES, tile_.meant > 0);
+    if (tile_.cellM < 1600.0) { gullied = 0.5 * net(noise3(d * (tile_.radiusKm * 1000.0 / 4000.0), 2081), 0.82, 0.95); }
+    g_h += loess * (1.0 - gullied);
+  }
+  g_h += summitOver(d, g_h, g_mount);
+}
+
+// The land a river told to run by q crosses, before any valley is cut in it, m (g_h): there, or where the way aside leads back from (tiles/beds.rs). Round a lake it comes down to
+// that lake's floor, as it does once cut; where water stands, its level.
+fn bareAt(q: vec3f) {
+  var d: vec3f = q;
+  for (var n: i32 = 0; n < 2; n++) { d = unit(q - asideOf(d)); }
+  let E: vec4f = plane(MANTLE_, d);
+  madeAt(d, E.w);
+  let B: vec4f = plane(WATERS_, d);
+  laidAt(d, E.x, B);
+  v_low = BIG;
+  if (tile_.meant > 0) { rimAt(q); }
+  v_rim = -BIG;
+  filledAt(d, B.y);
+  // (Its volcanoes are over that: one that stands on its sea's floor had its rivers told from its sea's top up, 2,900 m over its sides, ticket 214.)
+  g_h = max(g_h, g_still - g_rise);
 }
 
 // The ground at a place, before its lake district's lakes.
@@ -191,20 +301,10 @@ fn groundAt(d: vec3f) {
   }
   let E: vec4f = plane(MANTLE_, d);
   madeAt(d, E.w);
-  // Its hollows filled by its rivers' rock; its loess, cut by gullies; its ridges over its mean as far as its valleys go under it.
   // (A small moon's ground is its shape alone, as made: no rivers, no loess, no marks.)
   let rock: bool = tile_.rock.w > 0.0;
   let B: vec4f = plane(WATERS_, d);
-  if (!rock) {
-    if (B.x > 0.0) { g_h += B.x * max(0.0, B.y - g_h); }
-    if (E.x > 0.0 && g_h > 0.0) {
-      g_mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, E.x);
-      var gullied: f32 = select(0.0, 0.5 * GULLIES, tile_.meant > 0);
-      if (tile_.cellM < 1600.0) { gullied = 0.5 * net(noise3(d * (radiusM / 4000.0), 2081), 0.82, 0.95); }
-      g_h += E.x * (1.0 - gullied);
-    }
-    g_h += summitOver(d, g_h, g_mount);
-  }
+  if (!rock) { laidAt(d, E.x, B); }
   g_river = 0.0;
   g_gravel = 0.0;
   g_sea = false;
@@ -282,6 +382,8 @@ fn waterOf(surface: f32, ponded: bool, salted: f32, over: f32) -> vec4f {
     stream = channel(v_off, v_wide, box);
   }
   if (ponded && p_off < 0.0) { stream = 0.0; }
+  // (None drawn under a lake it has come into.)
+  if (tile_.meant > 0 && g_lake.x > 0.0) { stream *= 1.0 - smooth_(2.0, 8.0, surface - g_h); }
   let salt: f32 = select(salted, salted * (0.9 * (1.0 - smooth_(2.0, 20.0, over)) + 0.1 * (1.0 - smooth_(10.0, 150.0, over))), salted > 0.0);
   return vec4f(surface, floor(max(stream, g_river) * 1000.0 + 0.5) / 1000.0, floor(salt * 1000.0 + 0.5) / 1000.0, floor(g_gravel * 1000.0 + 0.5) / 1000.0);
 }
@@ -291,11 +393,26 @@ fn waterOf(surface: f32, ponded: bool, salted: f32, over: f32) -> vec4f {
 fn besideOf(ponded: bool, share: f32, district: i32) {
   var calm: f32 = 1.0;
   if (ponded) { calm = smooth_(0.0, p_holds - 1.5 * tile_.cellM, p_off); }
-  if (g_lake.x > 0.0) { calm = 0.0; }
+  if (g_lake.x > 0.0) { calm = select(0.0, 1.0 - smooth_(0.0, 0.1, g_lake.x), tile_.meant > 0); }
+  runs_ = vec4f(0.0);
   for (var k: i32 = 0; k < 3; k++) {
     let kept: f32 = select(select(calm, clamp(share / MERE_SHARE_KEPT, 0.0, 1.0), k == 1), f32(district) / 63.0, k == 2);
     beside_[k] = vec4f(5.0 * tile_.cellM, 0.0, 6144000.0 + floor(kept * 63.0 + 0.5), 0.0);
-    if (nearest_[k].y != 0) { beside_[k] = riverKept(nearest_[k].x, nearWay_, tile_.cellM, kept); }
+    if (nearest_[k].y != 0) { 
+      beside_[k] = riverKept(nearest_[k].x, nearWay_, tile_.cellM, kept);
+      runs_[k] = runsKept(nearest_[k].x, nearWay_);
+    }
+  }
+  // (Past its mouth, as high as the one it runs into there.)
+  let told: array<vec4f, 3> = beside_;
+  for (var k: i32 = 0; k < 3; k++) {
+    let past: vec2f = pastIt_(k, nearWay_, tile_.cellM);
+    if (past.x >= 0.0 && tile_.meant > 0) {
+      let full: f32 = told[k].y - 128.0 * floor(told[k].y / 128.0);
+      let calmed: f32 = told[k].z - 64.0 * floor(told[k].z / 64.0);
+      beside_[k].y = told[k].y - full + floor(full * past.y + 0.5);
+      beside_[k].z = 64.0 * floor(told[i32(past.x)].z / 64.0) + calmed;
+    }
   }
 }
 // The most of a district's share kept there (the ice's is 0.12 at most: map/shapes.rs GLACIAL_SHARE).
@@ -349,5 +466,8 @@ fn tileCell(a: i32, b: i32) {
   let m: vec4f = plane(CELLS_, own);
   land_ = landOf(own, m, C.y);
   water_ = waterOf(select(floor(select(g_still, level, ponded) + 0.5), 0.0, g_sea), ponded, C.x, g_h - m.x);
-  if (tile_.beside > 0) { besideOf(ponded, C.z, district); }
+  if (tile_.beside > 0) {
+    besideOf(ponded, C.z, district);
+    runs_.w = floor(g_canyon * 63.0 + 0.5) / 63.0;
+  }
 }

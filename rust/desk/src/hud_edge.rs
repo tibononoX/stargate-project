@@ -7,6 +7,7 @@ pub use sim::felt::Mode;
 use crate::arriving::{CLIMB, Read};
 use crate::hud::{Lens, Pane};
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, Ink, LIGHT, PALE, Painter, Pen, WHITE, Words, height, speed};
+use crate::hud_signs::{Sign, laid};
 use crate::hud_space::clock;
 
 /// The letters' sizes, by their place in `hud::SIZES`.
@@ -106,8 +107,8 @@ pub struct Flight {
     pub nose: [f64; 3],
     pub going: Option<[f64; 3]>,
     pub speed: f64,
-    pub height: (Option<&'static str>, f64),
-    pub under: Option<(&'static str, f64)>,
+    pub height: (Option<Sign>, f64),
+    pub under: Option<(Sign, f64)>,
     pub engine: Engine,
     pub read: Read,
 }
@@ -398,29 +399,34 @@ fn tab_line(p: &Painter, l: &Laid<'_>, (tab, sign): (&Tab, f64)) -> Option<([f64
     Some(if start[0] <= end[0] { (start, end) } else { (end, start) })
 }
 
+/// The mode by its word, or what is so in its place; whether that is a warning.
+pub fn says(f: &Flight) -> (&'static str, bool) {
+    match (f.engine.on, f.read.brings, f.mode) {
+        (false, ..) => ("ENGINE OFF", true),
+        (_, Some(true), _) => ("NO WAY IN", true),
+        (_, Some(false), _) => ("BRINGING IN", false),
+        (.., Mode::Hover) => ("HOVER", false),
+        (.., Mode::Flight) => ("FLIGHT", f.read.free),
+        (.., Mode::Space) => (if f.read.fine { "PRECISION" } else { "SPACE" }, false),
+        (.., Mode::Orbit) => ("ORBIT", false),
+    }
+}
 /// The mode in the tab, level, and its bar to the tab's end; its engine off, that alone, in amber, beating as it falls; the box the tab takes.
 fn tab_words(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Option<[f64; 4]> {
     let (start, end) = tab_line(p, l, tab)?;
-    let u = p.unit;
+    let (u, (mode, warns)) = (p.unit, says(f));
     if !f.engine.on {
         // (It beats by growing paler, never fainter: read at any moment of it over land that comes up.)
         let beats = if f.engine.falls { 0.5 - 0.5 * (core::f64::consts::TAU * 1.2 * f.engine.since).cos() } else { 0.0 } as f32;
         let colour = [0, 1, 2].map(|k| AMBER[k] + 0.6 * beats * (WHITE[k] - AMBER[k]));
-        p.word([start[0] + 14.0 * u, start[1]], "ENGINE OFF", &Ink { size: SAID, colour, alpha: 1.0, spacing: 2.6 }, Align::Start);
+        p.word([start[0] + 14.0 * u, start[1]], mode, &Ink { size: SAID, colour, alpha: 1.0, spacing: 2.6 }, Align::Start);
         return Some([start[0], start[1] - 22.0 * u, end[0], start[1] + 6.0 * u]);
     }
-    let mode = match f.mode {
-        Mode::Hover => "HOVER",
-        Mode::Flight => "FLIGHT",
-        Mode::Space => "SPACE",
-        Mode::Orbit => "ORBIT",
-    };
     let from = start[0] + 14.0 * u;
     // (Bringing itself in, that in the mode's place, closer, its bar shorter.)
-    let (mode, ink) = match f.read.brings {
-        Some((says, warns)) => (says, Ink { size: SAID, colour: if warns { AMBER } else { GOLD }, alpha: 1.0, spacing: 0.6 }),
-        None => (mode, Ink { size: SAID, colour: if f.read.free && f.mode == Mode::Flight { AMBER } else { LIGHT }, alpha: 1.0, spacing: 2.6 }),
-    };
+    let brings = f.read.brings.is_some();
+    let colour = if warns { AMBER } else if brings { GOLD } else { LIGHT };
+    let ink = Ink { size: SAID, colour, alpha: 1.0, spacing: if brings || f.read.fine { 0.6 } else { 2.6 } };
     let wide = p.word([from, start[1]], mode, &ink, Align::Start);
     if let Some(goes) = f.read.goes {
         bar(p, [from + wide + 12.0 * u, end[0] - 12.0 * u], start[1], (goes, f.read.asks), (f.read.most.as_str(), f.read.less));
@@ -495,7 +501,8 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
     let mut x = if f.read.left.is_some() { ends + 4.0 * u } else { ends.max(start[0] + HEIGHT * u) };
     p.less = f.read.less;
     if let Some(what) = f.height.0 {
-        x += p.word([x, line], what, &Ink { colour: CYAN, ..unit }, Align::Start) + gap;
+        laid(p, [x + 6.0 * u, line - 5.5 * u], what, &Pen::of(CYAN, 1.0, 1.4), 0.95);
+        x += 13.0 * u + gap;
     }
     let said = height(f.height.1, &mut words);
     x += p.word([x, line], words.as_str(), &figure, Align::Start) + gap;
@@ -519,11 +526,12 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
         let small = Ink { size: SMALL, colour: CYAN, alpha: 0.85, spacing: 0.0 };
         let said = height(v, &mut words);
         // (Closer to the height where a height of thousands of km leaves it no room.)
-        let wide = p.wide(what, &small) + p.wide(words.as_str(), &small) + p.wide(said, &small) + 2.0 * gap;
+        let wide = 11.0 * u + p.wide(words.as_str(), &small) + p.wide(said, &small) + 2.0 * gap;
         let room = end[0] - 5.0 * u - wide - x;
         if room >= 5.0 * u || f.read.left.is_none() {
             x += room.clamp(6.0 * u, 12.0 * u);
-            x += p.word([x, line], what, &small, Align::Start) + gap;
+            laid(p, [x + 5.0 * u, line - 4.5 * u], what, &Pen::of(CYAN, 0.85, 1.2), 0.78);
+            x += 11.0 * u + gap;
             x += p.word([x, line], words.as_str(), &small, Align::Start) + gap;
             p.word([x, line], said, &small, Align::Start);
         }
@@ -568,18 +576,18 @@ mod tests {
         let glass = forms::jumper::windshield::glass();
         let mut p = Painter { letters: Some(ui::letters::made(&crate::hud::SIZES.map(|s| s as f32))), ..Painter::default() };
         let said = [
-            (Mode::Hover, 0.0, 0.0, (Some("R"), 3.6), Some(("alt", 576.0))),
-            (Mode::Hover, 1.0, 88.8, (Some("R"), 9_888.0), Some(("alt", 9_888.0))),
-            (Mode::Flight, 1.0, 888.8, (None, 9_888.0), Some(("R", 9_888.0))),
-            (Mode::Flight, -1.0, 999.9, (None, 88_800.0), Some(("R", 88_800.0))),
-            (Mode::Flight, 1.0, 88_880.0, (None, 98_800.0), Some(("R", 98_800.0))),
-            (Mode::Flight, 1.0, 8_880.0, (None, 28_800.0), Some(("R", 28_800.0))),
-            (Mode::Space, 1.0, 3_870.0, (None, 888_800.0), Some(("AP", 888_800.0))),
-            (Mode::Space, 1.0, 888_000.0, (None, 8.888e7), Some(("AP", 8.888e7))),
-            (Mode::Space, 1.0, 8.8e7, (None, 2.88e8), Some(("AP", f64::INFINITY))),
-            (Mode::Space, 1.0, 88.888 * C, (None, 1_288.0 * C), Some(("AP", f64::INFINITY))),
-            (Mode::Space, 1.0, 888.8 * C, (None, 8_888.0 * C), Some(("AP", f64::INFINITY))),
-            (Mode::Space, 1.0, 8_888.0 * C, (None, 8_888.0 * C), Some(("AP", f64::INFINITY))),
+            (Mode::Hover, 0.0, 0.0, (Some(Sign::Over), 3.6), Some((Sign::High, 576.0))),
+            (Mode::Hover, 1.0, 88.8, (Some(Sign::Over), 9_888.0), Some((Sign::High, 9_888.0))),
+            (Mode::Flight, 1.0, 888.8, (None, 9_888.0), Some((Sign::Over, 9_888.0))),
+            (Mode::Flight, -1.0, 999.9, (None, 88_800.0), Some((Sign::Over, 88_800.0))),
+            (Mode::Flight, 1.0, 88_880.0, (None, 98_800.0), Some((Sign::Over, 98_800.0))),
+            (Mode::Flight, 1.0, 8_880.0, (None, 28_800.0), Some((Sign::Over, 28_800.0))),
+            (Mode::Space, 1.0, 3_870.0, (None, 888_800.0), Some((Sign::Peak, 888_800.0))),
+            (Mode::Space, 1.0, 888_000.0, (None, 8.888e7), Some((Sign::Peak, 8.888e7))),
+            (Mode::Space, 1.0, 8.8e7, (None, 2.88e8), Some((Sign::Peak, f64::INFINITY))),
+            (Mode::Space, 1.0, 88.888 * C, (None, 1_288.0 * C), Some((Sign::Peak, f64::INFINITY))),
+            (Mode::Space, 1.0, 888.8 * C, (None, 8_888.0 * C), Some((Sign::Peak, f64::INFINITY))),
+            (Mode::Space, 1.0, 8_888.0 * C, (None, 8_888.0 * C), Some((Sign::Peak, f64::INFINITY))),
         ];
         let mut faults = Vec::new();
         for (side, wider) in [(1.0, 1.0), (-1.0, 1.0), (1.0, 1.1), (-1.0, 1.1)] {
@@ -589,10 +597,10 @@ mod tests {
             for ((mode, throttle, speed, height, under), runs, left) in said.into_iter().flat_map(|s| [(s, true, None), (s, false, None), (s, true, Some(3_599.0)), (s, true, Some(9.0))]) {
                 let what = format!("seat {side}, {wider} times as wide, {mode:?}, its engine on: {runs}, {speed} m/s, {height:?}, {left:?} s to go");
                 let mut most = Words::default();
-                let _ = core::fmt::Write::write_str(&mut most, if mode == Mode::Space { "Planet 11 VIII" } else { "888.8 km/s" });
+                let _ = core::fmt::Write::write_str(&mut most, if mode == Mode::Space { "CMa 248888 12b" } else { "888.8 km/s" });
                 let set = f64::abs(throttle);
-                let brings = left.filter(|_| mode != Mode::Hover).map(|l| if l > 60.0 { ("BRINGING IN", false) } else { ("NO WAY IN", true) });
-                let read = Read { goes: Some(set), asks: (mode != Mode::Hover).then_some([set, 0.75]), most, left, brings, free: false, climb: (mode == Mode::Flight && height.1 > 50_000.0).then_some([0.9, 98_800.0]), less: 0.0 };
+                let brings = left.filter(|_| mode != Mode::Hover).map(|l| l < 60.0);
+                let read = Read { goes: Some(set), asks: (mode != Mode::Hover).then_some([set, 0.75]), most, left, brings, free: false, fine: mode == Mode::Space && speed > 1e6, climb: (mode == Mode::Flight && height.1 > 50_000.0).then_some([0.9, 98_800.0]), less: 0.0 };
                 let flight = Flight { mode, throttle, nose: [0.0, 0.0, -1.0], going: None, speed, height, under, engine: Engine { on: runs, ..Engine::RUNS }, read };
                 p.begin(1.0 / wider);
                 p.own = 1.0;
@@ -613,8 +621,9 @@ mod tests {
                 // from the co-pilot's seat.)
                 let mode_of = match mode {
                     _ if !runs => "ENGINEOFF".len(),
-                    _ if brings.is_some() => brings.map_or(0, |b| b.0.replace(' ', "").len()),
+                    _ if brings.is_some() => brings.map_or(0, |warns| if warns { "NOWAYIN" } else { "BRINGINGIN" }.len()),
                     Mode::Flight => 6,
+                    Mode::Space if read.fine => "PRECISION".len(),
                     _ => 5,
                 };
                 let tab = edged.figures.expect("its figures' box");

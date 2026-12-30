@@ -10,12 +10,13 @@ One sample a pixel for everything, its edges smoothed: over several frames (the 
 - `draw/src/smooth.rs`
 - `draw/shaders/pass/smooth.wgsl`
 - `draw/shaders/smoothing.wgsl`
+- `draw/shaders/smoothing_told.wgsl`
 - `draw/shaders/pass/keep.wgsl`
 - `draw/shaders/swift.wgsl`
 
-**Door**: `Edges` (`Off`, `Simple`, `Frames`), `Smooth` (`edges`, `step`, `turned`, `anew`, `as_with`: as far aside as another's; `ahead`: the next frame's shift told before it; `grain`: how far the noise between two levels of detail is moved this frame), `Block`, `Ridden`; `Scene::smoothing`; `Scene::aside_as`: a scene drawn beside another, its frame seen as far aside as the other's next ([a world flown over](a-world-flown-over.md)); `Scene::shaken`: the shift for what draws by a view of its own (the jumper, 2026-12-21: drawn unshifted, its edges were never smoothed); `packet::Stood`, `packet::eye::shifted`; the passes `smooth` and `keep`; told: `--edges=off|simple|frames`, E in the window; `Smooth::open`, `Smooth::kept_of` (how open the eye was over the picture kept: [the light shown](the-light-shown.md)).
+**Door**: `Edges` (`Off`, `Simple`, `Frames`), `Smooth` (`edges`, `step`, `turned`, `anew`, `begins`: anew, from the first place within a pixel, for a picture that is to be alike each time, `as_with`: as far aside as another's; `ahead`: the next frame's shift told before it; `grain`: how far the noise between two levels of detail is moved this frame), `Block`, `Ridden`; `Scene::smoothing`; `Scene::aside_as`: a scene drawn beside another, its frame seen as far aside as the other's next ([a world flown over](a-world-flown-over.md)); `Scene::shaken`: the shift for what draws by a view of its own (the jumper, 2026-12-21: drawn unshifted, its edges were never smoothed); `packet::Stood`, `packet::eye::shifted`; the passes `smooth` and `keep`; told: `--edges=off|simple|frames`, E in the window; `Smooth::open`, `Smooth::kept_of` (how open the eye was over the picture kept: [the light shown](the-light-shown.md)).
 
-Door sum: `f2ba0085`
+Door sum: `e58d226c`
 
 ## In and out
 
@@ -28,15 +29,17 @@ In: each frame, where the eye stands (`Stood`: its place and its right, up and b
 - What is seen from under water goes through it here, last, in what is shown and not in what is kept ([the sea](the-sea-seen.md)): this pass has the picture and its depth both.
 - **Two levels of detail are mixed by it** (ticket 152, 2026-12-25): a plant, a stone, a tree gives way to its next level by some of its pixels, and those are others each frame (`Smooth::grain`, told with the frame in `u_light.y`; `made/flora.wgsl` `shownNow`; `pass/blades.wgsl` for the grass; a far tree's bare twigs, as much of a pixel as they cover, the same way), so that the frames together show both melted; always the same ones, they showed as dots. The same ones still (`shownBy`) in what is drawn once and kept (the shadow's maps, a tree's pictures) and in what is a few pixels wide, which would flicker. With no past to lay it over (`Simple`, `Off`) the dots stay.
 - **`keep`** copies the smoothed frame for the next one. `Simple`: a pixel whose four neighbours differ enough to be an edge takes up to half of the two across it. `Off`: the frame as it is.
+- **A star's pixels are taken as they are** (`STAR_IS_`, the fourth channel's 254 in the open sky; the owner, 2026-12-29): laid over their past the stars were blurred, and would not shimmer. Beside anything nearer they are smoothed with it.
 - Colours are smoothed as [the light they are](the-light-shown.md), by a root (`evened`: the root of x / (1 + x)), which leaves an edge nearly as it is shown (3.5 of 255 on the mean, by sums) with no exponential; `smoothed` (`smoothing.wgsl`) does it, for `pass/smooth.wgsl`.
 
 ## What is modular
 
-What sways in the wind says how fast it goes along it, m/s, in the picture's fourth channel (`swift.wgsl`: eight bits, 0 and 255 what stays still, all the rest of the frame; from -1.5 to 1.5 m/s between, the finer the slower): `smooth` takes the way it went since the last frame off its place, by the wind's own clock (`Block`'s `later`; none when that clock was moved by hand). The grass does not say it yet. The jumper's hull and cabin, and who is aboard, say in the same channel that they go with it (254): where the jumper is is told before each frame (`Smooth::ridden`, from `desk/src/jumpered.rs`), and what goes with it is looked for where it was in it (`Block`'s `rides_turn`, `rides_went`; ticket 135, 2026-12-24: the cabin shivered in flight, looked for as far off as the jumper had flown). What of it moves by itself (its ramp, its door, a hand) is taken as going with it. Its glass and its glows, laid over what is behind them, are carried with that. What else moves by itself (people on foot, a gate) will say how it moved, with its depth: one more picture read by `smooth` in the place of the eye's own sum, as each comes. Rain, sparks and glass are to be marked so that the new frame counts for more.
+What sways in the wind says how fast it goes along it, m/s (and 0.45 of that up: `SLANT_`), in the picture's fourth channel (`swift.wgsl`: eight bits, 0 and 255 what stays still, all the rest of the frame; from -1.5 to 1.5 m/s between, the finer the slower): `smooth` takes the way it went since the last frame off its place, by the wind's own clock (`Block`'s `later`; none when that clock was moved by hand). The grass does not say it yet. The jumper's hull and cabin, and who is aboard, say in the same channel that they go with it (254): where the jumper is is told before each frame (`Smooth::ridden`, from `desk/src/jumpered.rs`), and what goes with it is looked for where it was in it (`Block`'s `rides_turn`, `rides_went`; ticket 135, 2026-12-24: the cabin shivered in flight, looked for as far off as the jumper had flown). What of it moves by itself (its ramp, its door, a hand) is taken as going with it. Its glass and its glows, laid over what is behind them, are carried with that. What else moves by itself (people on foot, a gate) will say how it moved, with its depth: one more picture read by `smooth` in the place of the eye's own sum, as each comes. Rain, sparks and glass are to be marked so that the new frame counts for more.
 
 ## What must hold
 
 - The places within a pixel fill it evenly: `the_places_within_a_pixel_fill_it_evenly`.
+- Begun again, it goes through the same places: `begun_again_it_goes_through_the_same_places`.
 - Two levels of detail half way from one to the other show near half of each over the frames together: `the_frames_together_mix_two_levels`.
 - What goes with the jumper is looked for in it, whatever it flew between two frames: `what_goes_with_the_jumper_is_looked_for_in_it`.
 - A frame is carried to where the last one saw it: `a_frame_is_carried_to_where_the_last_one_saw_it`.

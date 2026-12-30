@@ -25,6 +25,10 @@ fn a_merge_is_told_by_its_own_names_its_sentence_and_its_area() {
     all.trunk.plans.clone_from(&all.told.plans);
     all.trunk.plans[0].under = Under::Category(8);
     assert_eq!(knot(&all).area, Some(2), "its session's plan, before its words");
+    let title = knot(&all).row.who;
+    all.trunk.features.push(Area { n: 6, name: title.rsplit(" - ").next().unwrap_or_default().into(), ..Area::default() });
+    assert_eq!(knot(&all).area, Some(3), "the one its session is named after ({title}), before all else");
+    all.trunk.features.pop();
     all.trunk.plans.clear();
     all.trunk.commits[0].text = "Merge claude/a (def), into rust-conversion: rain falls from its own clouds".into();
     assert_eq!(knot(&all).area, Some(1), "by its words");
@@ -34,6 +38,26 @@ fn a_merge_is_told_by_its_own_names_its_sentence_and_its_area() {
     assert_eq!(knot(&all).area, Some(2));
     assert_eq!(says("The Rust game: the sea."), "The sea.");
     assert_eq!(says("Merge claude/a (def), into rust-conversion: `near` told.; the docs alone."), "Near told.");
+}
+
+/// The owner, 2026-12-27, of the DHD's cards that said Spaceships, their session's one plan being the Tel'tak: "Fix those cards".
+#[test]
+fn a_merge_that_names_another_part_s_things_is_of_that_part() {
+    let mut all = All::made();
+    all.trunk.features = [(5, "The gate"), (6, "Spaceships"), (7, "The sound")].map(|(n, name)| Area { n, name: name.into(), ..Area::default() }).to_vec();
+    all.trunk.plans.clone_from(&all.told.plans);
+    all.trunk.commits[0].kind = Kind::Game;
+    let mut of = |plan: i64, name: &str, text: &str| {
+        all.trunk.plans[0].under = Under::Category(plan);
+        all.trunk.commits[0].features = vec![name.into()];
+        all.trunk.commits[0].text = format!("Merge claude/a (def), into rust-conversion: {text}");
+        all.view(NOW).tree.knots[0].area
+    };
+    assert_eq!(of(6, "DHD without false shades", "the DHD asks for none of the jumper's numbers"), Some(0), "a word of its plan's in passing");
+    assert_eq!(of(6, "Finer metal", "its plates and its rivets"), Some(1), "of nothing else: its plan's");
+    assert_eq!(of(6, "Gate in the ship's cabin", "carried along"), Some(1), "its names have a thing of its plan's");
+    assert_eq!(of(7, "Jumper's wind outside", "louder the faster"), Some(2), "a sound is of anything");
+    assert_eq!(of(7, "Gate hushed", "behind a wall"), Some(2));
 }
 
 /// The first view has what changes the game and names it; one that names nothing is upkeep, and only among all the work: but those of before any named what it brought.
@@ -75,16 +99,29 @@ fn a_picture_goes_with_the_merge_it_shows() {
     assert_eq!(of(vec![sent("a", 8 * 60, "The waves on the shore")]).concat().len(), 1, "two words are enough");
     let twice = of(vec![sent("a", 90, "The waves at noon"), sent("a", 90, "The waves at noon")]);
     assert_eq!(twice, [["The waves at noon"]], "a conversation copied shows it twice");
-    let handed = Sent { files: vec![("b.jpg".into(), [1600, 900])], note: "Waves: cde4567 on claude/a, tests passed".into(), ..sent("sea", 1, "") };
+    let handed = Sent { files: vec![("b.jpg".into(), [1600, 900])], note: "Waves: cde4567 on claude/a, tests passed".into(), ..sent("nobody", 61, "") };
     assert_eq!(of(vec![handed.clone()]), none, "a commit nobody merged");
+    assert_eq!(of(vec![Sent { who: "sea".into(), ..handed.clone() }]), [[""]], "of a session's own, its next merge");
+    assert_eq!(of(vec![Sent { who: "sea".into(), at: NOW, ..handed.clone() }]), none, "not merged yet");
     all.trunk.commits[0].brought[0].id = "cde456789".into();
     all.pictured = vec![sent("a", 90, "The waves at noon"), handed];
     let first = all.view(NOW).tree.knots[0].pictures.iter().map(|p| p.words.clone()).collect::<Vec<_>>();
     assert_eq!(first, ["", "The waves at noon"], "what was handed over with it comes first");
-    // Of two merges of its session, the one it has the most words of.
     let mut later = all.trunk.commits[0].clone();
     (later.id, later.at, later.text) = ("abd".into(), NOW - MINUTE, "Merge claude/a (dee), into rust-conversion: foam on the rocks at dusk".into());
     all.trunk.commits.insert(0, later);
+    // A note names what its piece caught up with too: its pictures are of the merge that came after it, and so is the same one shown to the owner, whatever is said of it.
+    all.trunk.commits[0].brought[0].id = "dee456789".into();
+    let note = |ago: i64| Sent { files: vec![("c.jpg".into(), [1600, 900])], note: "Foam: dee4567 on claude/a, caught up with cde4567".into(), ..sent("sea", ago, "Foam") };
+    let mut each = |s: Vec<Sent>| {
+        all.pictured = s;
+        all.view(NOW).tree.knots.iter().map(|k| k.pictures.len()).collect::<Vec<_>>()
+    };
+    assert_eq!(each(vec![note(30)]), [1, 0], "what it caught up with came before it");
+    let seen = Sent { files: note(30).files, ..sent("a", 31, "The waves on the shore") };
+    assert_eq!(each(vec![seen.clone()]), [0, 1], "by its words alone");
+    assert_eq!(each(vec![seen, note(30)]), [1, 0], "once, with what it was handed over with");
+    // Of two merges of its session, the one it has the most words of.
     all.pictured = vec![sent("a", 90, "Foam at dusk, beside the waves"), sent("a", 95, "The waves")];
     let v = all.view(NOW);
     assert_eq!(v.tree.knots.iter().map(|k| k.pictures[0].words.as_str()).collect::<Vec<_>>(), ["Foam at dusk, beside the waves", "The waves"]);

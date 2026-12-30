@@ -47,7 +47,8 @@ fn light_through_an_air_is_today_s() {
         apart.look(seed, "land", &line["land"], &sun_on_land(&a, high, sun, true), LAST_PLACES);
         let now = [1_765_000_000_000.0, 1_765_321_987_654.0, 1_801_234_567_890.0][seed as usize % 3];
         let mist = [WeatherKind::Fog, WeatherKind::Dust, WeatherKind::Rain, WeatherKind::Clear].map(|k| {
-            let m = mist_of(&weather_at(&env, seed, now, Some(k)));
+            let w = weather_at(&env, seed, now, Some(k));
+            let m = mist_of(w.fog, w.dust);
             let eye = mist_at_eye(m, 120.0);
             let (direct, ambient) = mist_veil(eye, 0.6, [1.0, 0.8, 0.5], [0.1, 0.2, 0.3]);
             json!([m, eye, { "direct": direct, "ambient": ambient }])
@@ -153,6 +154,38 @@ fn the_sky_s_bodies_are_where_today_s_are() {
     apart.none();
 }
 
+/// The way told of each body goes round where what it goes round is seen, from any world, and through where it is itself, now and later.
+#[test]
+fn a_way_goes_round_what_its_body_does() {
+    use rules::vec3::{length3, sub3};
+    let (now, mut many, mut worst) = (1.797e12, 0, 0.0_f64);
+    for seed in [3000, 1, 7, 42, 114, 2024, 555] {
+        let env = seeded_planet(seed);
+        let map = rules::bodies::system_bodies(&star_system(&env, seed), &env, seed);
+        for seat in [Seat::Gate, Seat::Planet(0), Seat::Planet(1)] {
+            let Some(s) = SkySystem::of(map.clone(), seat) else { continue };
+            let (mut h, mut later) = (Heavens::default(), Heavens::default());
+            s.at(now, 40.0, 0.0, 0.0, &mut h);
+            let mut seen = vec![(s.me, [0.0; 3]), (s.stars().0, h.sun.map(|c| c * h.sun_far))];
+            seen.extend(h.planets.iter().map(|p| (p.body, p.way.map(|c| c * p.far))));
+            seen.extend(h.giant.zip(s.giant.as_ref()).map(|(g, of)| (of.body, g.at)));
+            seen.extend(h.moons.iter().map(|m| (m.body, m.at)));
+            for (body, at) in &seen {
+                let Some(way) = s.way_round(*body, *at, &h, now) else { continue };
+                let Some(round) = map.parent(&map.bodies[*body]).and_then(|p| seen.iter().find(|(k, _)| map.bodies[*k].id == p.id)) else { continue };
+                let off = length3(sub3(way.mid, round.1)) / way.long;
+                worst = worst.max(off);
+                many += 1;
+            }
+            // (Its own way, a few hours on: still through where it is, the land turned meanwhile.)
+            s.at(now + 1.0e7, 40.0, 0.0, 0.0, &mut later);
+            let (a, b) = (s.way_round(s.me, [0.0; 3], &h, now), s.way_round(s.me, [0.0; 3], &later, now + 1.0e7));
+            assert_eq!(a.map(|w| w.long), b.map(|w| w.long));
+        }
+    }
+    println!("{many} ways, the middle of one {worst:.1e} of its length off what it goes round at the most");
+    assert!(many > 60 && worst < 1e-6, "{many} {worst}");
+}
 #[test]
 fn what_hides_what_is_today_s() {
     let mut apart = Apart::default();

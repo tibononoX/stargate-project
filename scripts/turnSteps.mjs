@@ -10,7 +10,9 @@ const OF = [
   [/\bcargo(?:\.exe)?\s+(?:\+\S+\s+)?(?:clippy|check|c)\b/g, ['check']],
   [/\bcargo(?:\.exe)?\s+(?:\+\S+\s+)?(?:build|b|run|r)\b/g, ['build']],
   [/\bcargo(?:\.exe)?\s+(?:\+\S+\s+)?(?:test|t|bench)\b/g, ['build', 'test']],
+  [/\brustTests\.mjs["']?[ \t]+(?![^\n;|&]*--list)[\w-]/g, ['build', 'test']],
   [/\bvitest\b/g, ['test']],
+  [/\bdrive\.mjs\b[^\n]*--build\b[^\n]*--do=|\bdrive\.mjs\b[^\n]*--do=[^\n]*--build\b/g, ['build', 'game']],
   [/\bdrive\.mjs\b[^\n]*--open|\b(?:desk|ascended)[\w-]*\.exe/g, ['game']],
 ];
 
@@ -22,23 +24,40 @@ export function plan(text) {
   return out.length && out.length <= MOST ? out : undefined;
 }
 
-/** Those a turn went through, for those done; its file taken away. */
-export function gone(dir, id) {
-  const file = path.join(dir, `${id}.steps`);
-  if (!existsSync(file)) return undefined;
-  try {
-    const { steps } = JSON.parse(readFileSync(file, 'utf8'));
-    return steps?.length ? steps : undefined;
-  } catch {
-    return undefined;
-  } finally {
+/** The turns' script sees a program some seconds after it began. */
+const LATE_MS = 5000;
+
+/** Those a turn begun at `began` went through, for those done, its files taken away. In each, `loads`: [when it was over, how long it took, its shaders' part of it], ms, for each
+ *  start of the game or the editor that said so (rust/desk/src/loading.rs, `Load::over`; docs/workflow/11, W7). */
+export function gone(dir, id, began = 0) {
+  const taken = (end) => {
+    const file = path.join(dir, `${id}.${end}`);
+    const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
     rmSync(file, { force: true });
+    return text;
+  };
+  const read = (text) => {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return undefined;
+    }
+  };
+  const all = read(taken('steps'))?.steps ?? [];
+  taken('tests');
+  const loads = taken('loaded').split('\n').map(read).filter((l) => l?.took >= 0);
+  const steps = all.length || !loads.length ? all : [{ kind: 'game', from: 0, marks: [] }];
+  for (const { at, took, shaders } of loads) {
+    const over = at - began;
+    const step = steps.findLast((s) => /^(game|test)$/.test(s.kind) && s.from <= over + LATE_MS) ?? steps.findLast((s) => s.from <= over) ?? steps[0];
+    (step.loads ??= []).push([over, took, ...(shaders === undefined ? [] : [shaders])]);
   }
+  return steps.length ? steps : undefined;
 }
 
 /** What a turn that was ended from outside left behind. */
 export function swept(dir, now, day = 24 * 3600_000) {
-  for (const f of readdirSync(dir).filter((f) => /\.steps(\.new)?$/.test(f))) {
+  for (const f of readdirSync(dir).filter((f) => /\.(steps(\.new)?|loaded|tests)$/.test(f))) {
     const file = path.join(dir, f);
     if (now - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? now) > day) rmSync(file, { force: true });
   }

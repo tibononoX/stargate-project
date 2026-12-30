@@ -11,6 +11,10 @@ use crate::hud_lens::{Lens, Pane};
 /// A metre of the glass, points, as the pilot's eye has it before him; how far over the window's edge the glass's foot is here, points.
 const METRE: f64 = 540.0;
 const FOOT: f64 = 26.0;
+/// So much smaller there, a HUD that stands as a sheet of light in its cockpit, and so much of its plates and of their lines (the owner, 2026-12-28: "external HUD is too big and not
+/// discreet enough").
+pub const SMALLER: f64 = 0.66;
+pub const FAINTER: [f64; 2] = [0.5, 0.6];
 /// How far its line goes either side of the window's middle, m.
 const HALF: f64 = 0.92;
 /// The window it is laid out for, points: smaller where a window has no such room.

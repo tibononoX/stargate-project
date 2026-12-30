@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/inputs, made/look
+//! uses: glade, made/blocks, made/inputs, made/look
 
 // The woods, one pattern from space to the gate (the owner, 2026-12-10: the levels' seams; before, the near land's groves, the far land's broad woods
 // and the planet's were three patterns, swapped one for the next as one came down): wooded country over some hundreds of metres (broadAt: woods
@@ -109,7 +109,7 @@ fn same(p: vec2f, n: i32) -> f32 {
 }
 
 fn woodAt_1(q: vec3f, p: vec2f, m: vec3f) -> f32 {
-  return smoothstep(24.0, 62.0, length(p - fr.u_gateAt - vec2f(0.0, 4.0))) * woodsBy(q, 0.0, 0.11, m);
+  return smoothstep(24.0, 62.0, length(p - fr.u_gateAt - vec2f(0.0, 4.0))) * outOfGlade_(p - fr.u_gateAt) * woodsBy(q, 0.0, 0.11, m);
 }
 
 fn woodAt_2(q: vec3f, p: vec2f) -> f32 {
@@ -147,5 +147,5 @@ fn edgesBy(q: vec3f, m: vec3f) -> f32 {
 }
 
 fn grassOf_(i: i32) -> f32 {
-  return select(select(select(select(select(select(select(select(select(select(select(select(select(select(0.0, 0.35, i == 31), 1.0, i == 29), 1.0, i == 28), 0.5, i == 26), 1.0, i == 24), 0.3, i == 23), 0.5, i == 22), 1.0, i == 21), 0.5, i == 20), 1.0, i == 7), 1.0, i == 6), 1.0, i == 5), 1.0, i == 4), 1.0, i == 2);
+  return select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(0.0, 0.35, i == 31), 1.0, i == 29), 1.0, i == 28), 0.5, i == 26), 1.0, i == 24), 0.3, i == 23), 0.5, i == 22), 1.0, i == 21), 0.5, i == 20), 0.6, i == 19), 1.0, i == 7), 1.0, i == 6), 1.0, i == 5), 1.0, i == 4), 1.0, i == 2);
 }

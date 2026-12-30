@@ -65,15 +65,16 @@ fn panel(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     mesh.laid(&surf, &with_holes(&poly, &[RECESS.to_vec()]), 0.0, hull, mat::HULL, false, None);
     // (Rubbed but where it comes against the corner that stays.)
     mesh.worn(&surf, &poly, 0.0, hull, Worn { keep: Some(&|i| i > 1), ..Worn::default() });
-    mesh.wall(&surf, &poly, [-THICK, 0.0], mul(hull, 0.92), mat::HULL, false, &every);
-    mesh.laid(&surf, &poly, -THICK, mul(hull, 0.45), mat::HULL, true, None);
+    let within = mesh.folded(mat::IN_POD);
+    within.wall(&surf, &poly, [-THICK, 0.0], mul(hull, 0.92), mat::HULL, false, &every);
+    within.laid(&surf, &poly, -THICK, mul(hull, 0.45), mat::HULL, true, None);
     let (up, low) = (tilted(&surf, |_, _| STAND), tilted(&surf, |_, _| STAND));
     let floor = tilted(&surf, slant([4.731, 1.951, -0.05], [3.056, 1.951, -0.05], [2.13, 2.3, -0.03]));
     standing(mesh, &surf, &up, &UPPER, hull, &[]);
     standing(mesh, &surf, &low, &LOWER, hull, &[]);
     cut_in(mesh, &surf, &floor, &RECESS, hull, 0.3, &[SLOT.to_vec()], true);
     cut_in(mesh, &floor, &tilted(&surf, slant([4.723, 1.959, -0.092], [4.723, 2.034, -0.088], [3.075, 1.959, -0.052])), &SLOT, hull, 0.12, &[], false);
-    inside::dressed(mesh, &surf);
+    inside::dressed(&within, &surf);
     closing::closing(mesh, s, flank);
 }
 
@@ -143,6 +144,8 @@ pub fn pods(s: &Shape, flank: &[Round], level: Level) -> Vec<Pod> {
         for part in POD_PARTS {
             let whole = Mesh::new(level);
             let to = if side > 0.0 { whole.clone() } else { mirrored(&whole) };
+            // (But its panel, all of it is within: `panel` tells its own two sides apart.)
+            let to = if part == PodPart::Panel { to } else { to.folded(mat::IN_POD) };
             match part {
                 PodPart::Panel => panel(&to, s, flank),
                 PodPart::Engine => engine::engine(&made(&to, FOLD), &engine_pins()),

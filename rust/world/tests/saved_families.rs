@@ -2,7 +2,10 @@
 //! (`world::numbers::family_rows`, laid by `world::saved`): each family's makers given them as values.
 #![allow(clippy::unwrap_used)]
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use forms::climbers::{Climber, Climbers};
 use forms::flora::culms::{BAMBOO_FORMS, whole_in};
@@ -14,7 +17,7 @@ use forms::mesh::mat::{FROND, HEAD, WHORL};
 use forms::place::TreeWorld;
 use forms::rocks::kinds::{Place, Stone, Way};
 use forms::rocks::whole::form_of;
-use forms::species::{Sort, Want, whole_of};
+use forms::species::{Sort, Want, Whole, whole_of};
 use rules::environment::seeded_planet;
 use rules::system::star_system;
 use world::map::{gate_orbit, globe_plan};
@@ -28,6 +31,10 @@ const SEED: u32 = 3000;
 /// The Earth to what grows.
 fn earth() -> TreeWorld {
     TreeWorld { gravity: 1.0, pressure: 1.0, mass: 29.0, oxygen: 0.21, co2: 400.0, star: 5772.0, sun: 1.0, harsh: 0.0 }
+}
+thread_local! {
+    /// The trees climbers are tried on, by their seeds: each grown once a thread.
+    static TREES: RefCell<HashMap<u32, Whole>> = RefCell::default();
 }
 /// What is seen of a thing of a family as `s` has it: its model and its year; and what is told of how much of it stands.
 fn seen((family, k): (&str, usize), seed: u32, s: &Saved) -> (Vec<f32>, String) {
@@ -50,7 +57,9 @@ fn seen((family, k): (&str, usize), seed: u32, s: &Saved) -> (Vec<f32>, String) 
             let has = |m: f64| model.full.chunks_exact(STRIDE).any(|c| (f64::from(c[9]) - m).abs() < 0.5);
             let numbers = h.painted().0;
             let cut = (has(FROND).then(|| numbers[..6].to_vec()), has(WHORL).then(|| numbers[6]), has(HEAD).then(|| numbers[8..].to_vec()));
-            let blooms = looks.map(|l| (h.far(&l) != h.far(&LookNow { bloom: [0.0; 4], fruit: [0.0; 4], ..l })).then_some((l.bloom, l.fruit)));
+            // (Where its pictures hold its heads, what they are told by, not its leaves' colour.)
+            let shows = |l: &LookNow| h.far(l) != h.far(&LookNow { bloom: [0.0; 4], fruit: [0.0; 4], ..*l }) || has(HEAD) && h.bloomed(l).0 < -1.0;
+            let blooms = looks.map(|l| shows(&l).then_some((l.bloom, l.fruit)));
             let leaves = looks.map(|l| (l.tone_a, l.tone_b, l.leaves));
             (model.full, format!("{:?} {cut:?} {blooms:?} {leaves:?} {}", model.bark, h.ranges.stands))
         }
@@ -69,7 +78,7 @@ fn seen((family, k): (&str, usize), seed: u32, s: &Saved) -> (Vec<f32>, String) 
             (all.iter().flat_map(|k| form_of(k, 0).full.corners).collect(), format!("{:?}", all[1].paint))
         }
         "climbers" => {
-            let mut tree = whole_of(seed, &warm, &w, Want::a(Sort::Broad));
+            let mut tree = TREES.with_borrow_mut(|t| t.entry(seed).or_insert_with(|| whole_of(seed, &warm, &w, Want::a(Sort::Broad))).clone());
             let c = Climber::of_in(forms::climbers::FORMS[k], seed, &warm, &w, &s.climbers[k]);
             tree.matter.climbers = Some(Climbers { all: [Some(c), None, None] });
             // (An old one: shelves of fungus come late.)
@@ -129,6 +138,8 @@ const WHERE: [&str; 4] = ["cold", "warm", "wet", "odds"];
 fn moved((family, thing): (&str, &str), k: usize) -> Vec<String> {
     let (code, form) = (seen((family, k), SEED, &CODE), (family, k));
     let (mut wrong, mut most) = (Vec::new(), (0usize, ""));
+    // (As the code has it on the other seeds, each made once.)
+    let mut others = HashMap::new();
     for row in rows_of(family) {
         let at = |end: f64| {
             let mut s = Saved::default();
@@ -145,8 +156,12 @@ fn moved((family, thing): (&str, &str), k: usize) -> Vec<String> {
         // (Its middle too: a time of the year is the same at both ends.)
         let ends = [row.ends[0], row.ends[1], 0.5 * (row.ends[0] + row.ends[1])];
         let left_out = moot(family, k, row.key);
-        let moves = moves || !left_out && (SEED..SEED + OTHERS).any(|seed| ends.iter().any(|end| seen(form, seed, &at(*end)) != seen(form, seed, &CODE)));
-        if moves == left_out && !WHERE.contains(&row.key) {
+        let asked = !WHERE.contains(&row.key);
+        let moves = moves || asked && !left_out && (SEED..SEED + OTHERS).any(|seed| {
+            let theirs = others.entry(seed).or_insert_with(|| seen(form, seed, &CODE));
+            ends.iter().any(|end| seen(form, seed, &at(*end)) != *theirs)
+        });
+        if moves == left_out && asked {
             wrong.push(format!("{family} {thing}: {} {}", row.key, if moves { "changes it, and is left out" } else { "does nothing" }));
         }
     }
@@ -157,28 +172,25 @@ fn moved((family, thing): (&str, &str), k: usize) -> Vec<String> {
 /// How many seeds what moves nothing is tried on.
 const OTHERS: u32 = 6;
 
-/// Each number of each form does something to it, or has no row under it (`moved`).
+/// Each number of each form does something to it, or has no row under it (`moved`): on five threads, the bushes first, whose four plants take the longest
+/// to grow.
 #[test]
 fn each_number_at_its_ends_makes_a_form_and_changes_it() {
-    let families = FAMILIES[3..].iter().filter(|f| f.0 != "bushes");
-    let wrong: Vec<String> = families.flat_map(|(family, things)| things.iter().enumerate().flat_map(move |(k, thing)| moved((family, thing), k))).collect();
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-}
-/// The same of the bushes, whose four plants take the longest to grow: on four threads.
-#[test]
-fn each_bush_s_number_at_its_ends_makes_it_and_changes_it() {
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let one = || {
+    let mut all: Vec<(&str, &str, usize)> =
+        FAMILIES[3..].iter().flat_map(|(family, things)| things.iter().enumerate().map(move |(k, thing)| (*family, *thing, k))).collect();
+    all.sort_by_key(|one| one.0 != "bushes");
+    assert_eq!(all.iter().filter(|one| one.0 == "bushes").count(), shrubs::FORMS.len());
+    let next = AtomicUsize::new(0);
+    let some = || {
         let mut wrong = Vec::new();
-        loop {
-            let k = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let Some((name, _)) = shrubs::FORMS.get(k) else { return wrong };
-            wrong.extend(moved(("bushes", name), k));
+        while let Some((family, thing, k)) = all.get(next.fetch_add(1, Ordering::Relaxed)) {
+            wrong.extend(moved((family, thing), *k));
         }
+        wrong
     };
     let wrong: Vec<String> = std::thread::scope(|t| {
-        let all = [0; 4].map(|_| t.spawn(one));
-        all.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        let threads = [0; 5].map(|_| t.spawn(some));
+        threads.into_iter().flat_map(|h| h.join().unwrap()).collect()
     });
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

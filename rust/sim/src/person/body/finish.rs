@@ -2,7 +2,7 @@
 use super::{Walker, follows as fl};
 use crate::person::holds::Figure;
 use crate::person::recorded::{Ease, Feet, Going, ease_from, eased_on, footed, going_from, jointed};
-use crate::person::springs::dressed;
+use crate::person::over::springs::dressed;
 use base::sums::sqrt;
 use crate::foot::{Mover, Solid};
 use forms::person::math::{V3, add, add_k, chase, clamp, ease, least, length, most, scale, sub};

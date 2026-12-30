@@ -1,6 +1,7 @@
 //! What stands by the gate of a world driven by orders: the gate, its DHD and its keys, the jumper: how to turn to each, where a key is pressed on the
 //! view (in what state each is: `round.rs`).
 use sim::dhd_use::{Eye, Size, Spot, Using, part_at};
+use sim::craft::ALL;
 use ui::told::Control;
 
 use super::over::way;
@@ -9,27 +10,32 @@ use crate::flown::Flown;
 /// The view searched for the DHD's keys at so many places across and down.
 const ACROSS: [u32; 2] = [160, 90];
 
-/// What one may go to by the gate, by its name, each its middle on the chart: the gate, its DHD (its dome), the jumper one is not in.
+/// What one may go to by the gate, by its name, each its middle on the chart: the gate, its DHD (its dome), the ships one is not in.
 pub(super) fn stands(f: &Flown) -> Vec<(&'static str, [f64; 3])> {
     if !f.over.under.chart.at_gate || f.over.place().mapped.facts.which.body != world::other_world::Body::Gate {
         return Vec::new();
     }
     let dhd = forms::dhd::told::place_at(f.gated.as_ref().and_then(|g| g.dhd_high).unwrap_or(0.0));
-    let ship = f.ship.as_ref().filter(|_| !f.seated).map(|s| ("the jumper", s.flying.ship.at));
+    let ships = ALL.into_iter().filter(|c| !(f.seated && f.craft() == *c)).filter_map(|c| Some((c.spec().name, f.vessel(c)?.0.flying.ship.at)));
     [("the gate", [0.0, forms::gate::told::centre_for(forms::gate::told::Footing::Buried), 0.0]), ("its DHD", forms::dhd::place::to_world(&dhd, [0.0; 3]))]
         .into_iter()
-        .chain(ship)
+        .chain(ships)
         .collect()
 }
 /// How far right and up, degrees, one turns to look at one of them.
 pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
+    if let Some(by) = (f.flies_free() || f.seated && !name.to_lowercase().ends_with("sun")).then(|| super::skies::toward(f, name)).flatten() {
+        return Ok(by);
+    }
     let all = stands(f);
     let want = name.to_lowercase();
+    // (As he is reckoned, on foot aboard: the mouse turns him in it, however it is tilted. Sat in it, his eye is told on the chart, its tilt in it already.)
+    let own = |v| if f.seated { v } else { f.walking.own_way(v) };
     if want.ends_with("sun") {
         // (As the land lies, the sky's third way is its other way round.)
         let hour = &f.over.light.hour;
         let [x, y, z] = if want.contains("other") { hour.suns.first().ok_or("no other sun")?.at } else { hour.sun.at };
-        let d = f.walking.own_way([x, y, -z]);
+        let d = own([x, y, -z]);
         let (far, right) = aside([0.0; 2], f.at.yaw, [d[0], d[2]]);
         return Ok([right, d[1].atan2(far).to_degrees() - way(f)[1]]);
     }
@@ -38,11 +44,16 @@ pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
         Some((_, to)) => *to,
         None => super::things::middle(f, name)?,
     };
-    let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
-    // (As he is reckoned, aboard: the mouse turns him in it, however it is tilted.)
-    let d = f.walking.own_way([to[0] - x, to[1] - f.at.y, to[2] - z]);
-    let (far, right) = aside([0.0; 2], f.at.yaw, [d[0], d[2]]);
-    Ok([right, d[1].atan2(far).to_degrees() - way(f)[1]])
+    // (Seen from outside, from the ship: the eye swings round it as it turns.)
+    let ship = f.ship.as_ref().filter(|_| f.seated && f.chased.is_some()).map(|p| p.flying.ship.at);
+    let [x, y, z] = ship.unwrap_or_else(|| {
+        let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
+        [x, f.at.y, z]
+    });
+    let d = own([to[0] - x, to[1] - y, to[2] - z]);
+    let eye = super::sat::eye(f);
+    let (far, right) = aside([0.0; 2], eye.yaw, [d[0], d[2]]);
+    Ok([right, (d[1].atan2(far) + eye.pitch).to_degrees()])
 }
 
 /// How far a place of the chart is from another, m, and how much one looking that way (`yaw`) turns right to face it, degrees.

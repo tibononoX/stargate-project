@@ -86,13 +86,19 @@ draw baked pass/window pass/baked world
 draw ringed pass/window pass/ring world
 draw pages pass/pages_corners pass/pages world
 draw mark pass/mark - tile
+# The paint of the walls of rock, kept from frame to frame.
+draw wallsKept pass/walls_kept_corners pass/walls_kept
+draw walls pass/walls_corners pass/walls world walls=walls_laid rings=no_rings fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
 draw colour pass/window pass/colour world tile
 # The trees by their corners, near and in the middle distance: draw/src/trees.rs.
 draw trees_early pass/trees_corners pass/trees_early world
 draw trees pass/trees_corners pass/trees world
 # The trees drawn by their pictures: draw/src/pictured.rs.
 draw afar pass/afar_corners pass/afar
+draw dotted pass/dotted_corners pass/dotted
 draw dots pass/dots_corners pass/dots
+# The water's top near the eye, over what is under it: draw/src/waters.rs.
+draw water pass/pack_corners pass/water world apart_bed=apart_top
 # How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
 draw sunseen pass/sunseen_corners pass/sunseen
 # The sun's light through what stands before it, which `tone` lays over the view: draw/src/shafts.rs.
@@ -108,17 +114,24 @@ draw sownShade pass/sownShade_corners pass/plantshade
 draw stones pass/stones_corners pass/stones world
 draw stoneFar pass/stoneFar_corners pass/specks world
 draw stoneShade pass/stoneShade_corners pass/rockshade
+# The caves near, by their walls: draw/src/caves.rs.
+draw cave pass/cave_corners pass/cave world
+draw caveLid pass/caveLid_corners -
+draw caveHole pass/caveHole_corners -
 draw stonePainter pass/painter_corners pass/stonePainter
 # The gate by its model's corners, then the lines engraved in it: draw/src/gate.rs.
+draw gate_early pass/gate_corners pass/gate_early world
 draw gate pass/gate_corners pass/gate world
 # The shade of what grows near on its ground.
 draw under pass/under_corners pass/under world
 draw gateLines pass/gateLines_corners pass/gateLines world
 draw gateshade pass/gateshade_corners pass/rockshade
 # Its DHD, and its shadow: draw/src/dhd.rs.
+draw dhd_early pass/dhd_corners pass/dhd_early world
 draw dhd pass/dhd_corners pass/dhd world
 draw dhdshade pass/dhdshade_corners pass/rockshade
 # The jumper: solid, glass, glows; its own sun picture; its shadow: draw/src/ship.rs.
+draw ship_early pass/ship_corners pass/ship_early world
 draw ship pass/ship_corners pass/ship world
 draw shipGlass pass/ship_corners pass/ship world
 draw shipGlow pass/ship_corners pass/ship world
@@ -146,9 +159,11 @@ draw mean2 pass/window pass/mean2
 # Another world's land beside this one's, drawn by its own scene from the same eye: desk/src/beside.rs.
 draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
+# A world's clouds from high up, behind the weather's switch: draw/src/clouds.rs.
+draw clouds pass/sky_corners pass/clouds
 draw smooth pass/window pass/smooth
 # The one pass that gives the light to the screen (docs/rust-plan/15-the-new-light).
-draw tone pass/window pass/tone
+draw tone pass/tone_corners pass/tone
 # The glow round what is brighter than the screen can show: draw/src/glow.rs.
 draw glowFrom pass/window pass/glowFrom
 draw glowDown pass/window pass/glowDown
@@ -156,11 +171,15 @@ draw glowUp pass/window pass/glowUp
 draw keep pass/window pass/keep
 # What the jumper's HUD lays on the land itself, by the depth the view was drawn with: draw/src/onland.rs.
 draw onland pass/window pass/onland
+# The thin line round what the use key would act on, by the same depth: draw/src/outlined.rs.
+draw outlined pass/window pass/outlined
 # What is seen of the jumper's speed: the grains it goes by in space: draw/src/sped.rs.
 draw sped pass/sped_corners pass/sped
 # The jumper's HUD on its glass, over the view once all else is drawn: draw/src/hud.rs.
 draw hud pass/hud_corners pass/hud
-# Its hologram in hover, into a picture of its own the HUD lays on the glass: its flat faces, then the trees by their pictures: draw/src/holo.rs.
+# Its hologram in hover, into a picture of its own the HUD lays on the glass: its ground, the ship by its own model, flat faces, then the trees by their pictures: draw/src/holo.rs.
+draw hologround pass/holo_ground_corners pass/holo_ground
+draw holoship pass/holo_ship_corners pass/holo_ship
 draw holoflat pass/holo_flat_corners pass/holo_flat
 draw holocards pass/holo_cards_corners pass/holo_cards
 # The solids of its displays, in light, into a picture of their own the HUD lays on the glass: the jumper, the gate (their faces, their edges), a piece of
@@ -169,8 +188,26 @@ draw solid pass/solid_corners pass/solid
 draw solidEdges pass/solid_corners pass/solid
 draw solidLand pass/solid_land_corners pass/solid_land
 draw solidWorld pass/solid_world_corners pass/solid_world
+# A ship's inside seen from above, for its own screen, into pictures of its own: its hull's shade, its rooms cut open, then both as light, which the HUD lays: draw/src/cutaway.rs.
+draw cutHull pass/cut_corners pass/cut_hull
+draw cutRoom pass/cut_corners pass/cut_room
+draw cutShow pass/window pass/cut_show
 draw show pass/window pass/show
 run sort pass/sort.tiles_
+# How much of the sky the near ground's bumps shut out on the mean: draw/src/rings.rs.
+run ring_mean pass/ring_mean.means
+# The sea's waves, made each frame; what asks them at places, for its tests alone: draw/src/waves.rs.
+run sea_begun pass/sea_waves.begun
+run sea_laced pass/sea_waves.laced
+run sea_rows pass/sea_waves.rows
+run sea_columns pass/sea_waves.columns
+run sea_halved pass/sea_waves.halved
+run sea_asked pass/sea_asked.asked
+# The weather's map: none of a frame's, made only once it is asked for (draw/src/weather_map.rs).
+run weather_worked pass/weather_map.worked
+run weather_halved pass/weather_map.halved
+run weather_showers pass/weather_showers.laid
+run weather_asked pass/weather_asked.asked
 run heights pass/make.heights world
 run fine pass/make.fine world
 run slopes pass/make.slopes world

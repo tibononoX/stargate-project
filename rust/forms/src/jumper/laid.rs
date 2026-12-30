@@ -1,25 +1,21 @@
-//! A mesh's shapes on surfaces (today's `ships/mesh.ts` `Mesh`): a polygon laid on one, the same as the day's light falls on it, walls along an
+//! A mesh's shapes on surfaces (today's `ships/mesh.ts` `Mesh`): a polygon laid on one, the same cut in squares, walls along an
 //! outline, a plate's rubbed edge, slabs, boxes, rods, grooves. Sums in today's order, to the bit.
-use super::cells::{cells, joined};
+use super::cells::cells;
 use super::mesh::{CELLS, Corner, How, Mesh, WALL, WORN, add, colour, cross, dot, mat, mul, sub, unit};
 use super::relief::{Surface, along, area2, inset, least, most, pieces, ribbon, triangles};
 use super::{P2, V3};
 use crate::jumper::trig::{cos, sin};
 use base::sums::length;
-use std::collections::HashMap;
 use std::f64::consts::PI;
 
-/// How much of the day's light reaches a place on a surface, 0 to 1.
-pub type Light<'a> = &'a dyn Fn(f64, f64) -> f64;
 /// Every edge of an outline.
 pub fn every(_: usize) -> bool {
     true
 }
-/// How a plate's edge is rubbed: as the day's light falls on it; round a hole; only along the edges `keep` says (each by its first corner); only
+/// How a plate's edge is rubbed: round a hole; only along the edges `keep` says (each by its first corner); only
 /// what `cut` leaves of each piece of it.
 #[derive(Clone, Copy, Default)]
 pub struct Worn<'a> {
-    pub light: Option<Light<'a>>,
     pub hole: bool,
     pub keep: Option<&'a dyn Fn(usize) -> bool>,
     pub cut: Option<&'a dyn Fn(Vec<P2>) -> Vec<P2>>,
@@ -42,47 +38,24 @@ impl Mesh {
             }
         }
     }
-    /// The same, facing out of the surface, as the day's light falls on it (worked out every so far, m; further apart at a coarser level).
+    /// The same, facing out of the surface, cut in squares so wide (m; wider at a coarser level): for its lamps' light to be worked out at each of their
+    /// corners, in a room (`Stage::Inside`), and where the surface bends. Flat anywhere else, whole.
     #[allow(clippy::too_many_arguments)]
-    pub fn shaded(&self, surf: &Surface, poly: &[P2], h: f64, col: V3, mat: f64, light: Light, every: f64) {
-        let size = every * CELLS[self.level];
+    pub fn squared(&self, surf: &Surface, poly: &[P2], h: f64, col: V3, mat: f64, every: f64) {
         let put = |piece: &[P2]| {
-            let corners: Vec<Corner> = piece.iter().map(|&[a, b]| Corner { p: surf.at(a, b, h), n: surf.out(a, b), l: None, lit: Some(light(a, b)) }).collect();
+            let corners: Vec<Corner> = piece.iter().map(|&[a, b]| Corner { p: surf.at(a, b, h), n: surf.out(a, b), l: None, lit: None }).collect();
             self.poly(&corners, col, mat, How::facing(corners[0].n));
         };
         let whole: Vec<Vec<P2>> = triangles(poly).iter().map(|t| t.iter().map(|&i| poly[i]).collect()).collect();
-        let all = cells(&whole, size);
-        // (Where the surface bends, the cells follow it: as they are.)
-        let points: Vec<P2> = all.iter().flatten().copied().collect();
-        let (p0, n0) = (surf.at(points[0][0], points[0][1], h), surf.out(points[0][0], points[0][1]));
-        let flat = points.iter().all(|&[a, b]| {
+        let all = cells(&whole, every * CELLS[self.level]);
+        let first = all[0][0];
+        let (p0, n0) = (surf.at(first[0], first[1], h), surf.out(first[0], first[1]));
+        let flat = all.iter().flatten().all(|&[a, b]| {
             let (p, n) = (surf.at(a, b, h), surf.out(a, b));
             dot(sub(p, p0), n0).abs() < 1e-7 && length(sub(n, n0)) < 1e-9
         });
-        if !flat || self.own_light() {
-            return all.iter().for_each(|piece| put(piece));
-        }
-        // (Flat, the light the same all over it: the face whole, as it is laid.)
-        let lights = || points.iter().map(|&[a, b]| light(a, b));
-        if most(lights()) - least(lights()) < 1e-9 {
-            return whole.iter().for_each(|t| put(t));
-        }
-        // (Flat: the pieces cut in each cell as one shape, through the corners the light is worked out at on the cells' edges.)
-        let mut by_cell: Vec<Vec<Vec<P2>>> = Vec::new();
-        let mut place: HashMap<(i64, i64), usize> = HashMap::new();
-        for piece in all {
-            let n = piece.len() as f64;
-            let [cx, cy] = piece.iter().fold([0.0, 0.0], |m, q| [m[0] + q[0] / n, m[1] + q[1] / n]);
-            let at = *place.entry(((cx / size).floor() as i64, (cy / size).floor() as i64)).or_insert_with(|| {
-                by_cell.push(Vec::new());
-                by_cell.len() - 1
-            });
-            by_cell[at].push(piece);
-        }
-        for cell in by_cell {
-            let one = joined(&cell, size, &|[a, b]| light(a, b));
-            one.as_ref().unwrap_or(&cell).iter().for_each(|piece| put(piece));
-        }
+        let of = if flat && !self.own_light() { &whole } else { &all };
+        of.iter().for_each(|piece| put(piece));
     }
     /// A wall along an outline on a surface, from one height off it to another, facing away from the outline's inside (or into it); only along the
     /// edges `keep` says (each by its first corner).
@@ -112,39 +85,25 @@ impl Mesh {
                 continue;
             }
             let off = |p: P2| [((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])).abs() / l, 0.0];
-            // (In pieces as short as the day's light changes along it.)
-            let n = if how.light.is_some() { (l / 0.2).ceil() } else { 1.0 };
-            let on = |p: P2, q: P2, t: f64| [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-            for k in 0..n as usize {
-                let (k0, k1) = (k as f64 / n, (k + 1) as f64 / n);
-                let quad = [on(a, b, k0), on(a, b, k1), on(d, c, k1), on(d, c, k0)];
-                for half in [[0, 1, 2], [0, 2, 3]] {
-                    for whole in pieces(&half.map(|q| quad[q]), &surf.bends) {
-                        let piece = how.cut.map_or(whole.clone(), |cut| cut(whole));
-                        let corners: Vec<Corner> = piece
-                            .iter()
-                            .map(|&p| Corner { p: surf.at(p[0], p[1], h + 0.002), n: surf.out(p[0], p[1]), l: Some(off(p)), lit: how.light.map(|f| f(p[0], p[1])) })
-                            .collect();
-                        self.poly(&corners, col, mat::RIM, How::facing(corners.iter().fold([0.0; 3], |m, q| add(m, q.n))));
-                    }
+            for half in [[a, b, c], [a, c, d]] {
+                for whole in pieces(&half, &surf.bends) {
+                    let piece = how.cut.map_or(whole.clone(), |cut| cut(whole));
+                    let corners: Vec<Corner> = piece.iter().map(|&p| Corner { p: surf.at(p[0], p[1], h + 0.002), n: surf.out(p[0], p[1]), l: Some(off(p)), lit: None }).collect();
+                    self.poly(&corners, col, mat::RIM, How::facing(corners.iter().fold([0.0; 3], |m, q| add(m, q.n))));
                 }
             }
         }
     }
-    /// A slab: an outline standing on a surface from `lo` to `hi`, its top (as the day's light falls on it, if said), its edge worn if it is the
-    /// hull's, its walls.
+    /// A slab: an outline standing on a surface from `lo` to `hi`, its top, its edge worn if it is the hull's, its walls.
     #[allow(clippy::too_many_arguments)]
-    pub fn slab(&self, surf: &Surface, poly: &[P2], lo: f64, hi: f64, col: V3, mat: f64, light: Option<Light>) {
+    pub fn slab(&self, surf: &Surface, poly: &[P2], lo: f64, hi: f64, col: V3, mat: f64) {
         let wide = |k: usize| most(poly.iter().map(|p| p[k])) - least(poly.iter().map(|p| p[k]));
         if self.tiny(most([wide(0), wide(1)])) {
             return;
         }
-        match light {
-            Some(light) => self.shaded(surf, poly, hi, col, mat, light, 0.16),
-            None => self.laid(surf, poly, hi, col, mat, false, None),
-        }
+        self.laid(surf, poly, hi, col, mat, false, None);
         if mat == mat::HULL {
-            self.worn(surf, poly, hi, col, Worn { light, ..Worn::default() });
+            self.worn(surf, poly, hi, col, Worn::default());
         }
         self.wall(surf, poly, [lo, hi], mul(col, 0.86), mat, false, &every);
     }
@@ -212,7 +171,7 @@ impl Mesh {
     }
     /// A groove: a dark line on a surface, lying on what is so far off it; along its lower side (its far side if it runs up and down) a pale lip,
     /// the groove's wall that faces up catching the light.
-    pub fn groove(&self, surf: &Surface, line: &[P2], wide: f64, h: f64, light: Option<Light>) {
+    pub fn groove(&self, surf: &Surface, line: &[P2], wide: f64, h: f64) {
         for quad in ribbon(line, wide / 2.0) {
             self.laid(surf, &quad, h + 0.003, colour(mat::GAP), mat::GAP, false, None);
         }
@@ -228,8 +187,7 @@ impl Mesh {
             }
             let (o, w) = (wide / 2.0, least([0.012, wide * 0.25]));
             let lip = [[a[0] + nu * o, a[1] + nv * o], [b[0] + nu * o, b[1] + nv * o], [b[0] + nu * (o + w), b[1] + nv * (o + w)], [a[0] + nu * (o + w), a[1] + nv * (o + w)]];
-            let lit = light.map_or(1.0, |f| f((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0));
-            self.laid(surf, &lip, h + 0.003, mul(colour(mat::HULL), 1.45 * lit), mat::HULL, false, None);
+            self.laid(surf, &lip, h + 0.003, mul(colour(mat::HULL), 1.45), mat::HULL, false, None);
         }
     }
 }

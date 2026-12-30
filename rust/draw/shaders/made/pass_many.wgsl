@@ -1,10 +1,19 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/globe
+//! uses: lowSun, made/blocks, made/globe
 
 fn main_() {
-  let at: vec2f = (gl_FragCoord.xy - 0.5) / 31.0;
-  let mu: f32 = 2.0 * at.x - 1.0;
+  let at: vec2f = (gl_FragCoord.xy - 0.5) / vec2f(63.0, 31.0);
+  // (Its columns as `manyTimes` reads them.)
+  let v_: f32 = 2.0 * at.x - 1.0;
+  let mu: f32 = 0.9 * v_ * abs(v_) + 0.1 * v_;
   let high: f32 = max(1e-7, at.y * fr.u_airs.z);
+  // With the sun low, in its true colours: the rim's own sum of it, by the four (docs/rust-plan/15-the-new-light, part 12).
+  let low_: f32 = rimLow_(mu);
+  let true_: vec3f = rimColour_(rimMany_(sqrt(at.y), mu));
+  if (low_ >= 1.0) {
+    o = vec4f(true_, 1.0);
+    return;
+  }
   let sun: vec3f = vec3f(sqrt(max(0.0, 1.0 - mu * mu)), mu, 0.0);
   let from_: vec3f = vec3f(0.0, 1.0 + high, 0.0);
   var second: vec3f = vec3f(0.0);
@@ -46,7 +55,7 @@ fn main_() {
       back += sends / 64.0;
     }
   }
-  o = vec4f(second / (1.0 - min(back, vec3f(0.95))), 1.0);
+  o = vec4f(mix(second / (1.0 - min(back, vec3f(0.95))), true_, low_), 1.0);
 }
 
 var<private> o: vec4f;

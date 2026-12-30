@@ -85,7 +85,7 @@ fn with_grass() -> impl Iterator<Item = (u32, &'static WorldGrass)> {
 fn cover_is(cover: usize, of: &[Cover]) -> bool {
     of.contains(&COVERS[cover])
 }
-const WET_OR_COLD: [Cover; 5] = [Cover::Map(world::map::covers::QuickBiome::Tundra), Cover::Map(world::map::covers::QuickBiome::HeathAndMoor), Cover::Bog, Cover::Marsh, Cover::GreenRibbon];
+const WET_OR_COLD: [Cover; 6] = [Cover::Map(world::map::covers::QuickBiome::TussockMoor), Cover::Map(world::map::covers::QuickBiome::Tundra), Cover::Map(world::map::covers::QuickBiome::HeathAndMoor), Cover::Bog, Cover::Marsh, Cover::GreenRibbon];
 const DRY: [Cover; 3] = [Cover::Map(world::map::covers::QuickBiome::Steppe), Cover::Map(world::map::covers::QuickBiome::Mediterranean), Cover::OldLava];
 
 #[test]
@@ -96,7 +96,7 @@ fn a_world_s_kinds_are_plausible_by_place() {
         for n in &g.niches {
             niches += 1;
             let (k, p) = (&g.kinds[n.kind], &n.place);
-            let dry_or_cold = cover_is(n.cover, &DRY) || cover_is(n.cover, &WET_OR_COLD[..3]) || p.summer < g.lines.cold || p.wets < 1.0;
+            let dry_or_cold = cover_is(n.cover, &DRY) || cover_is(n.cover, &WET_OR_COLD[..4]) || p.summer < g.lines.cold || p.wets < 1.0;
             let salt = COVERS[n.cover] == Cover::SaltMarsh;
             let rules = [
                 (!k.c4 || p.mean > 8.9, "the warm path where the mean year is under 8.9 °C"),

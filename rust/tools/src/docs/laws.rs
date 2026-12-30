@@ -4,7 +4,7 @@ use super::code::Code;
 use crate::tree::Tree;
 
 /// Crates that may hold `unsafe`, each place with its reason.
-const UNSAFE: [&str; 3] = ["base", "draw", "desk"];
+const UNSAFE: [&str; 4] = ["base", "draw", "desk", "launcher"];
 /// Where a thread keeps what is its own in a page, which the standard library does for it on a computer: whether it may wait, the memory it let go of.
 /// Nothing of the game's.
 const ITS_OWN: [&str; 2] = ["base/src/held.rs", "base/src/memory.rs"];

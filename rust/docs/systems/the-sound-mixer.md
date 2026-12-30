@@ -23,9 +23,9 @@ Every sound mixed into the device's channels on the sound thread: points placed 
 - `sound/examples/cost/*`: what each part of the mixer costs, timed alone
 - `desk/examples/half_hour.rs`: how loud half an hour of play is, with no window
 
-**Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`), `Layout` (`speakers`, `of`, `on`), `HeadSet`, `HEADS`, `Binaural`, `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear` (`minding`), `Range`, `sum`, the loudness constants; `Top` (`new`, `hold`, `gain`, `held`), `TOP`; `Rates` (`to`, `next`); `bed` (a wide sound begun, all its orders); `render`, `channel`, `level`, `band`, `write_wav`, `Between` (a hearing and its mixer with no device between them); `Order::Out`, `HUSHED`; `Meter` (`new`, `hear`, `steps`, `now`, `all`, `over`), `Loud`, `SILENT`; `BLOCK`, `RATE`; the filters of `dsp`; the crate's own list, `covers` and `living` in it ([what is heard](what-is-heard.md)).
+**Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`), `Layout` (`speakers`, `of`, `on`), `HeadSet`, `HEADS`, `Binaural`, `Ways` (`new`, `way`, `swap`, `feed`, `run`), `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear` (`minding`), `Range`, `sum`, the loudness constants; `Top` (`new`, `hold`, `gain`, `held`), `TOP`; `Rates` (`to`, `next`); `bed` (a wide sound begun, all its orders); `render`, `channel`, `level`, `band`, `write_wav`, `Between` (a hearing and its mixer with no device between them); `Order::Out`, `HUSHED`; `Meter` (`new`, `hear`, `steps`, `now`, `all`, `over`), `Loud`, `SILENT`; `BLOCK`, `RATE`; the filters of `dsp`; the crate's own list, `covers` and `living` in it ([what is heard](what-is-heard.md)).
 
-Door sum: `cfcc6f14`
+Door sum: `5afdf002`
 
 ## In and out
 
@@ -33,7 +33,7 @@ The game's side sends `Order`s through a ring (rtrb, no lock): a point started w
 
 ## How it is built
 
-24 points, 16 beds of 4 streams. All is made and mixed at 48 kHz, and brought to the device's own rate as it goes out (`rates.rs`): till 2026-12-24 a device at 44.1 heard all that is made here 8 % low. A voice taken from what still sounds dies away in one of six spare points, not cut (a kawoosh takes five at once). A point is late by a delay line (skipped when not late), dulled by a one-pole, then for speakers panned between the two nearest (VBAP by pairs, 2.0 to 7.1), for headphones through a model of the head: late and shadowed at the far ear (Woodworth, Brown and Duda), the ear's shape behind and above (a shelf and a notch); three sets of ears (`HEADS`). Beds and the echoes go round the ear in the first order (W, X, Y, Z), turned with the head, decoded in phase to the speakers or to nine virtual ones heard through the head's model. The echoes: 12 first taps from a line, the tail by eight lines mixed by a Hadamard (lengths prime, 31 to 89 ms). **Wide points**: a sound that stands wide before one (a gate near by) is heard from its middle, all of it, and from its flanks what makes the one side unlike the other: the same turned about by its pitches (`Turned`), put on at the one and taken off at the other. The two together are what it was, and nothing is late in it; far off, it is one place again. (Till 2026-12-25 its flanks went through rows of short delays, which rang like a can.) **A recording** (`as_is`) is heard as it was made: no ear's colour is put on it, but the head's shadow as it is to a side. **Bloom** (`Bloom`): some of a point's sound given back by the air close round it, from all sides within some 60 ms: **no row uses it since 2026-12-25**, it was half of what made the jumper and the gate sound in a can; its figure is still in the tuner. The ride through the wormhole ([the ride heard](the-ride-heard.md)) is mixed beside all of it and says how much of the world is let through. The deep way: a fourth-order low-pass at 100 Hz to the subwoofer, or to the mains. **The top** (`top.rs`): what would come out over −1 dB, between two samples too, is seen 3 ms before it is heard, and all is brought down with it by as much, smoothly, then let up in some 0.1 s; nothing is ever cut flat, and what is under comes out as it was.
+24 points, 16 beds of 4 streams. All is made and mixed at 48 kHz, and brought to the device's own rate as it goes out (`rates.rs`): till 2026-12-24 a device at 44.1 heard all that is made here 8 % low. A voice taken from what still sounds dies away in one of six spare points, not cut (a kawoosh takes five at once). A point is late by a delay line (skipped when not late; 2.6 s at the most, `LATEST`); a ship going by is played as much faster or slower as it is heard higher or lower (`Placing::pitch`, `Bent`), eased from one telling to the next, dulled by a one-pole, then for speakers panned between the two nearest (VBAP by pairs, 2.0 to 7.1), for headphones through a model of the head: late and shadowed at the far ear (Woodworth, Brown and Duda), the ear's shape behind and above (a shelf and a notch); three sets of ears (`HEADS`). Beds and the echoes go round the ear in the first order (W, X, Y, Z), turned with the head, decoded in phase to the speakers or to nine virtual ones heard through the head's model. The echoes: 12 first taps from a line, the tail by eight lines mixed by a Hadamard (lengths prime, 31 to 89 ms). **Wide points**: a sound that stands wide before one (a gate near by) is heard from its middle, all of it, and from its flanks what makes the one side unlike the other: the same turned about by its pitches (`Turned`), put on at the one and taken off at the other. The two together are what it was, and nothing is late in it; far off, it is one place again. (Till 2026-12-25 its flanks went through rows of short delays, which rang like a can.) **A recording** (`as_is`) is heard as it was made: no ear's colour is put on it, but the head's shadow as it is to a side. **Bloom** (`Bloom`): what a wood gives back of a point's sound, from all sides, dull, dense from some 30 ms on, over in a second, its lines straying all the time so that no note rings on; sent by what lives, the land, water and steps alone, by how thick the woods round one are ([the air and the woods between](what-is-heard.md)). Till 2026-12-29 it was the air close round a sound, within 60 ms, that no row used since the 25th: it was half of what made the jumper and the gate sound in a can. **No row has any of its own**; its figure is still in the tuner. The ride through the wormhole ([the ride heard](the-ride-heard.md)) is mixed beside all of it and says how much of the world is let through. The deep way: a fourth-order low-pass at 100 Hz to the subwoofer, or to the mains. **The top** (`top.rs`): what would come out over −1 dB, between two samples too, is seen 3 ms before it is heard, and all is brought down with it by as much, smoothly, then let up in some 0.1 s; nothing is ever cut flat, and what is under comes out as it was.
 
 Loudness (`Ear`): what the ear is used to (what lasts round it, up in 1.2 s, down in 12) comes out at −30 dBFS; a dB louder in the world comes out 0.4 dB louder (Night 0.3, Cinema 0.55), six tenths of that over −21, never over −9. **What one minds** (the gate's machines and its DHD, `minding`) is heard as if one were used to 58 dB at the most: a wind no longer lets a kawoosh down, nor hides a key. Every source is kept at −12 dBFS over its loudest tenth of a second for a gain of one.
 
@@ -67,21 +67,21 @@ The browser's nodes (today's) cost a node an idea and run on the browser's clock
 
 ## Cost
 
-Timed alone, no other game open, 2026-12-23, and again on the 24th with the top held: no figure moved but the wood's, 1.7 where it was 2.7 (`cargo run --profile live -p sound --example cost`, in a turn with `--timing`): per cent of one core, the least of five times 4 s of sound.
+Timed alone, no other game open, 2026-12-23, and again on the 24th with the top held: no figure moved but the wood's, 1.7 where it was 2.7; the whole scenes and quiet again on the 27th, eight sounds at once through the ears (`Ways`) (`cargo run --profile live -p sound --example cost`, in a turn with `--timing`): per cent of one core, the least of five times 4 s of sound.
 
 | | Headphones | Two speakers | 7.1 |
 |---|---|---|---|
-| Nothing playing | 0.72 | 0.27 | 0.29 |
+| Nothing playing | 0.46 | 0.28 | 0.33 |
 | A point: a recording; leaves; the wind | 0.09 to 0.12 | 0.05 to 0.08 | 0.08 to 0.10 |
 | A point: a song; a caw; a brook; a coo; the jumper | 0.14 to 0.30 | 0.09 to 0.25 | 0.12 to 0.28 |
 | A point: three crickets, or three frogs | 0.35 to 0.37 | 0.29 to 0.32 | 0.32 to 0.35 |
 | A wide sound: leaves, the sea, surf, the wind | 0.16 to 0.22 | the same | the same |
 | A wide sound: a river; cicadas | 0.51; 0.64 | the same | the same |
 | A wide sound: frogs; crickets; bees | 1.13; 1.24; 1.31 | the same | the same |
-| **The full scene of its test** (24 points, 8 wide sounds, the echoes) | **5.0** | 3.5 | 4.3 |
-| A wood at dawn by a brook, as the game has it | 1.7 | 1.2 | 1.3 |
+| **The full scene of its test** (24 points, 8 wide sounds, the echoes) | **4.2** | 3.7 | 4.0 |
+| A wood at dawn by a brook, as the game has it, its trees near on the 27th | 1.5; 1.8 on the 29th, a wood giving back what sounds in it | 1.3; 1.6 | 1.4; 1.7 |
 
-- **The test's aim, 5 % of a core, holds, with nothing to spare**: 4.96 % through headphones on the 25th (4.8 on the 24th), the dearest way out. It passes alone and fails on a busy machine (3.6 to 3.9 s a minute at 79 % of other work): run it in a turn with `--timing`. What is proposed to the owner: leave the aim at 5 %.
+- **The test's aim, 5 % of a core, holds, with some 0.8 % to spare since the 27th**: its test takes 2.49 s a minute through headphones, still the dearest way out (2.91 before), and 2.39 in 7.1; 3.0 at the most. It passes alone and fails on a busy machine (3.6 to 3.9 s a minute at 79 % of other work): run it in a turn with `--timing`. What is proposed to the owner: leave the aim at 5 %.
 - **A point costs 0.1 to 0.4 %, 0.2 as a rule.** Sixteen more than the 24 there are would take some 3 %: over the aim. What a step wants more of is found in the wide insects, frogs and bees: each costs as much as five to eight points, for being twelve callers and more on four sides (what the sound's plan makes of them as near callers, S6, takes their place).
 - **Quiet costs no more than nothing playing**: no slowing of the processor by numbers near nought was found.
 - The game's side, what is heard worked out and sent: 8 µs a beat. The meter, on two channels: 0.16 %.
@@ -90,15 +90,15 @@ No memory asked in `block`.
 
 ### How loud the game is
 
-`desk --example half_hour`: thirty minutes as the game tells its sound of them, through headphones, the player's volumes at their most: a wood at dawn, a plain, a flight in the jumper, a desert at noon, a shore, a jungle at night, and between them four gates dialled and walked through. On flat land of one biome each. 2026-12-24, set to what the owner chose (−23 LUFS, no peak over −1 dB):
+`desk --example half_hour`: thirty minutes as the game tells its sound of them, through headphones, the player's volumes at their most: a wood at dawn, a plain, a flight in the jumper, a desert at noon, a shore, a jungle at night, and between them four gates dialled and walked through. On flat land of one biome each. Set to what the owner chose on 2026-12-24 (−23 LUFS, no peak over −1 dB); measured again on 2026-12-29, after [the pass over every sound but the gate's and the ships'](../../../docs/rust-plan/21-the-sound/11-held-to-the-real-thing.md):
 
 | | Whole, LUFS | Quiet to loud, LU | Loudest 0.4 s | Loudest 3 s | True peak, dBTP |
 |---|---|---|---|---|---|
-| Night | −24.9 | 10.6 | −9.7 | −13.9 | −1.3 |
-| **Normal** | **−24.3** | 12.8 | −8.9 | −12.0 | −1.3 |
-| Cinema | −22.9 | 16.0 | −8.2 | −10.4 | −1.3 |
+| Night | −23.9 | 11.6 | −16.7 | −18.4 | −4.9 |
+| **Normal** | **−23.7** | 13.2 | −13.3 | −15.0 | −4.5 |
+| Cinema | −22.8 | 16.0 | −10.3 | −12.0 | −1.3 |
 
-In Normal, part by part (whole, then loudest 0.4 s): the wood −22.4, −12.4; the plain −27.3, −21.5; the flight −22.6, −19.9; the desert −30.4, −25.7; the shore −27.8, −20.8; the jungle at night −33.1, −29.1. Its gate, dialled and gone through: −17 to −22, −9 to −10 everywhere.
+In Normal, part by part (whole, then loudest 0.4 s): the wood −24.1, −18.9; the plain −23.8, −18.9; the flight −20.4, −18.0; the desert −30.6, −25.2; the shore −27.8, −19.9; the jungle at night −32.7, −27.9. Its gate, dialled and gone through: −21 to −24, −13 to −17.
 
 - **Some 10 dB louder than it was**: −34.5 that morning, −31.5 on the 23rd, when the land's voices were not in.
 - **A gate is as loud on a windy plain as in a still wood**, within 1.5 dB; it was 12 softer there.

@@ -1,9 +1,10 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/shade, falls/suns, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, ship
+//! uses: falls, falls/lamps, falls/shade, falls/suns, falls/teltak, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, ship
 
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   if (prs.u_there < 1.0) {
     let at_: vec2i = vec2i(gl_FragCoord.xy);
     let mixed: i32 = at_.x ^ at_.y;
@@ -16,6 +17,8 @@ fn main_() {
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   // (In the jumper, what comes in to him there, and its lamps.)
   let aboard_: bool = prs.u_there > 1.5;
+  // (The Tel'tak's: u_there 3.)
+  let golden_in_: bool = prs.u_there > 2.5;
   // What stands in the way of the light.
   var open_: f32 = 1.0;
   if (!aboard_) {
@@ -31,11 +34,17 @@ fn main_() {
   // low sun's wash gone with its light.)
   var l: Falls_ = fallsHere_();
   var its_: vec3f = vec3f(0.0);
-  if (aboard_) {
+  if (golden_in_) {
+    l = fallsTeltak_(v_at, n, v_shine_person.w, &its_);
+  } else if (aboard_) {
     l = fallsAboard_(v_at, n, v_shine_person.w, &its_);
   }
   var beside_: vec3f = vec3f(0.0);
   if (!aboard_) {
+    // (In a cave, no more of the sky's light and of the sun's than comes in to him.)
+    // (As its walls are, by its floor in the sun as well: `cave.wgsl`.)
+    let sees_: f32 = pow(1.0 - prs.u_from.x, 0.85);
+    l = Falls_(l.to, l.direct * (1.0 - prs.u_from.y), (l.ambient + l.direct * (0.13 * max(l.to.y, 0.0) * prs.u_from.x)) * sees_, l.ground * sees_);
     beside_ = besideFalls_(v_at, n);
   }
   c = person_person(l, n, -way, open_);

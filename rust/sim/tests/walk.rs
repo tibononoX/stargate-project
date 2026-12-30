@@ -9,7 +9,7 @@ fn run_at(blocks: &[Solid], high: f64, from: [f64; 2], to: [f64; 2]) -> ([f64; 2
     let ground = Ground { earth: &earth, solids: &[], blocks };
     let (dx, dz) = (to[0] - from[0], to[1] - from[1]);
     let l = dx.hypot(dz);
-    let input = Input { x: dx / l, z: dz / l, pace: Pace::Run, jump: false, crouch: false };
+    let input = Input { x: dx / l, z: dz / l, pace: Pace::Run, jump: false, crouch: false, faces: None };
     let mut m = Mover::standing([from[0], high, from[1]], 0.0);
     let mut nearest = f64::INFINITY;
     for _ in 0..360 {

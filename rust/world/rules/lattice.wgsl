@@ -1,6 +1,7 @@
 //! uses: hash
 
-struct Lattices { cell: array<vec4i, 23>, within: array<vec4f, 23>, zero: i32 }
+// (Then the planet's three flat sheets by the same middle, one a pair of its cube's faces: the cell it is in and which face; where in it, m, and where on its face's plane: sheet.wgsl.)
+struct Lattices { cell: array<vec4i, 23>, within: array<vec4f, 23>, zero: i32, sheet: array<vec4i, 3>, sheetIn: array<vec4f, 3> }
 @group(0) @binding(5) var<uniform> lattices: Lattices;
 
 const R0_: mat3x3f = mat3x3f(0.000181217508, -0.00588535727, -0.00494988157, 0.00763498974, -0.000454393748, 0.000819789990, -0.000919613789, -0.00493231119, 0.00583079878);
@@ -62,6 +63,18 @@ var<private> crestWide_: f32 = 1.0;
 
 fn lost(px: f32, size: f32) -> f32 {
   return smoothstep(0.22, 0.8, px / size);
+}
+
+// A wall's least width, in the points it is drawn by (rust-plan/20, part 41, "No teeth"): over fewer its line goes from point to point as a saw's, a quarter of its height at one and
+// a half, a sixteenth at this. How far apart those stand, m: the finest land's, told as none (0), stand so far all the same.
+const WALL_POINTS_: f32 = 4.0;
+fn apart_(px: f32) -> f32 {
+  return max(px, world_.spacing_ / 65536.0);
+}
+
+// The same for the land's own shapes, whose rules are given 0.44 of it (made/pieces.wgsl `landAt`).
+fn apartBy_(g: f32) -> f32 {
+  return apart_(g / 0.44);
 }
 
 fn latticeD_(i: i32, m: mat3x3f, q: vec3f, n: i32, slot: i32) -> vec4f {

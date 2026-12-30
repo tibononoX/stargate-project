@@ -8,8 +8,10 @@
 
 use world::moment::{Chart, moved_by};
 use world::patch::around::Around;
-use world::patch::trees::{Tile, What};
+use world::patch::trees::{CELL, TILE, Tile, What};
 use world::worlds::Placed;
+
+use crate::sight::Sight;
 
 /// How far round its place on the ground an eye `above` m over all the land there sees what is drawn to `reach` m; none: nothing of it.
 pub fn over_the_ground(reach: f64, above: f64) -> Option<f64> {
@@ -47,8 +49,17 @@ impl Spot {
     }
     /// How far the nearest of its ball is from an eye on the chart now, m.
     pub fn off(&self, eye: [f64; 3]) -> f64 {
+        self.off_ball(eye, self.middle, self.radius)
+    }
+    /// The same of a ball within it, told on the chart it was laid on.
+    pub fn off_ball(&self, eye: [f64; 3], middle: [f64; 3], radius: f64) -> f64 {
+        let middle = self.now(middle);
+        ((0..3).map(|k| (middle[k] - eye[k]).powi(2)).sum::<f64>().sqrt() - radius).max(0.0)
+    }
+    /// And how far the farthest of it is, m.
+    pub fn far(&self, eye: [f64; 3]) -> f64 {
         let middle = self.now(self.middle);
-        ((0..3).map(|k| (middle[k] - eye[k]).powi(2)).sum::<f64>().sqrt() - self.radius).max(0.0)
+        base::sums::length([0, 1, 2].map(|k| middle[k] - eye[k])) + self.radius
     }
 }
 
@@ -59,13 +70,15 @@ pub struct Spread {
     around: Option<Around>,
     /// The tiles within reach, the nearest first.
     round: Vec<Tile>,
+    /// Which of them the one view waited for (`Haste::OneView`) cannot hold: neither asked for nor waited for. None: all are.
+    aside: Vec<bool>,
     /// Those that are there or being made.
     known: base::quick::QuickSet<Tile>,
 }
 impl Spread {
     /// Room for so many tiles, there or being made: none is asked for in a beat.
     pub fn with_room(many: usize) -> Spread {
-        Spread { chart: None, laid: 0, around: None, round: Vec::with_capacity(2 * many), known: base::quick::QuickSet::with_capacity_and_hasher(2 * many, Default::default()) }
+        Spread { chart: None, laid: 0, around: None, round: Vec::with_capacity(2 * many), aside: Vec::new(), known: base::quick::QuickSet::with_capacity_and_hasher(2 * many, Default::default()) }
     }
     /// The chart is this one from now on.
     pub fn onto(&mut self, chart: &Chart) {
@@ -84,6 +97,17 @@ impl Spread {
             }
         }
     }
+    /// This beat, those alone that the view of `sight` may hold; none: all of them.
+    pub fn only(&mut self, p: &Placed, chart: &Chart, sight: Option<&Sight>) {
+        self.aside.clear();
+        let Some(sight) = sight else { return };
+        self.aside.extend(self.round.iter().map(|t| {
+            let wide = f64::from(t.what.fine());
+            let middle = |k: i32| (f64::from(k) + 0.5) * f64::from(TILE) / wide;
+            let way = p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j)));
+            !sight.may_hold(chart.flat(way, p.globe.radius), f64::from(TILE) * CELL / wide)
+        }));
+    }
     /// The tiles within reach, the nearest first.
     pub fn round(&self) -> &[Tile] {
         &self.round
@@ -91,9 +115,9 @@ impl Spread {
     pub fn holds(&self, t: Tile) -> bool {
         self.around.as_ref().is_some_and(|a| a.holds(t))
     }
-    /// The nearest tile within reach neither there nor being made, from the `from`th on: its place among them, and it.
+    /// The nearest tile within reach neither there nor being made, nor out of the one view waited for, from the `from`th on: its place among them, and it.
     pub fn lacks(&self, from: usize) -> Option<(usize, Tile)> {
-        self.round.iter().copied().enumerate().skip(from).find(|(_, t)| !self.known.contains(t))
+        self.round.iter().copied().enumerate().skip(from).find(|(k, t)| !self.known.contains(t) && !self.aside.get(*k).is_some_and(|aside| *aside))
     }
     /// A tile there or being made from now on; no more.
     pub fn knows(&mut self, t: Tile) {

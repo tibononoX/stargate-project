@@ -32,6 +32,35 @@ fn a_game_too_many_waits_for_one_to_be_closed() {
     assert_eq!(starts(&[shot("new", 1, Some(10))], &[tests, open("b", 2, None)], &done, 20, Mode::Slower), [Some(20), None], "nothing known of pictures");
 }
 
+/// Turned off by the owner, the timings gather behind all the others and shut nobody out; let go, those of before run first, and none asked for since (2026-12-30).
+#[test]
+fn the_timings_turned_off_gather_until_they_are_let_go() {
+    use overview::read::turns::{Ways, run_timings, untime};
+    let time = |id: &str, asked: i64| Ticket { timing: true, ..ticket(id, id, asked) };
+    let line = [time("one", 1), ticket("build", "land", 2), time("two", 3)];
+    let ids = |off| queue(&line, 9, Ways { mode: Mode::Slow, off }).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    assert_eq!([ids(None), ids(Some(0)), ids(Some(2))], [["one", "two", "build"], ["build", "one", "two"], ["one", "build", "two"]]);
+    assert_eq!(starts(&[], &[time("one", 1)], &[], 9, Ways { mode: Mode::Slow, off: Some(0) }), [None]);
+    let dir = std::env::temp_dir().join(format!("overview-untimed-{}", std::process::id()));
+    let read = || Reading::default().read(&dir, NOW).off;
+    assert!(include_str!("../../../../scripts/turnTimed.mjs").contains(&format!("path.join(dir, '{}')", overview::read::turns::UNTIMED)));
+    assert_eq!(read(), None);
+    untime(&dir, true, NOW).expect("off");
+    assert_eq!(read(), Some(0));
+    run_timings(&dir, NOW).expect("let go");
+    assert_eq!(read(), Some(NOW));
+    untime(&dir, false, NOW).expect("on");
+    assert_eq!(read(), None);
+    std::fs::remove_dir_all(&dir).expect("taken away");
+    // What is told of it, and how many the button lets go.
+    let mut all = All::made();
+    (all.turns.next, all.turns.off) = (queue(&line, 9, Ways { mode: Mode::Slow, off: Some(0) }), Some(0));
+    let told = |all: &All| (all.view(NOW).timings, all.view(NOW).gathered, all.view(NOW).shut, all.view(NOW).gather.unwrap_or_default());
+    assert_eq!(told(&all), (false, 2, false, "Timings are off: 2 wait until you let them go. Others go on.".into()));
+    (all.turns.next, all.turns.off) = (queue(&line, 9, Ways { mode: Mode::Slow, off: Some(2) }), Some(2));
+    assert_eq!((told(&all).1, told(&all).2), (1, true), "one asked for since waits; the one let go is next, alone");
+}
+
 /// Kept beside the turns for the script and its helper to read; as usual where nothing is told, or something unknown.
 #[test]
 fn the_mode_is_picked_and_read_again() {
@@ -309,4 +338,90 @@ fn a_job_that_builds_is_marked_heavy() {
     assert_eq!(v.slots.iter().map(|s| (s.heavy, s.about.contains("heavy"))).collect::<Vec<_>>(), [(true, true), (false, false)]);
     assert_eq!(v.next.iter().map(|n| n.heavy).collect::<Vec<_>>(), [true, false, false, false]);
     assert!(v.done[0].heavy && v.done[0].whole.contains("It was heavy"));
+}
+
+/// The processor whole or thread by thread (the owner, 2026-12-27: "show each threads individually? With a little switch in that window"): the icon clicked
+/// gives its way, a second click leaves it, and nothing under it moves. Where its threads are not told, there is no icon.
+#[test]
+fn the_processor_is_seen_whole_or_thread_by_thread() {
+    use overview::pages::computer::by_steps;
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let v = All::made().view(NOW);
+    let points = |threads: usize| (0..100).map(|k| Point { at: NOW + 1000 * k, processor: 0.5, threads: (0..threads).map(|t| (t % 2) as f32).collect(), ..Point::default() }).collect();
+    let mut shown = Shown { page: Page::Turns, live: Live { points: points(16), ..Live::default() }, ..Shown::default() };
+    let mut time = 0.0;
+    let nowhere = egui::Pos2::new(5.0, 1400.0);
+    click(&ctx, &v, &mut shown, false, nowhere, &mut time);
+    let ppp = ui::look::pixels_per_point([2560, 1440]);
+    let way = |k: usize| ctx.read_response(egui::Id::unique(("the processor's ways", k))).map(|r| r.rect.center() * ppp);
+    let thread = |k: usize| ctx.read_response(egui::Id::unique(("a thread", k))).map(|r| r.rect);
+    let (whole, each) = (way(0).expect("an icon"), way(1).expect("an icon"));
+    for (at, is) in [(whole, false), (each, true), (each, true), (whole, false), (each, true)] {
+        click(&ctx, &v, &mut shown, false, at, &mut time);
+        click(&ctx, &v, &mut shown, false, nowhere, &mut time);
+        assert_eq!((shown.threads, thread(15).is_some(), thread(16)), (is, is, None));
+        assert_eq!((way(0), way(1)), (Some(whole), Some(each)), "where they were");
+    }
+    // Its heat beside them, whichever is lit; none, where Core Temp does not run.
+    let heat = || ctx.read_response(egui::Id::unique("the processor's heat")).map(|r| r.rect.right());
+    assert_eq!(heat(), None);
+    shown.live.heat = Some(overview::read::heat::Heat { heat: 100.4, watts: Some(142.0) });
+    for at in [whole, each] {
+        click(&ctx, &v, &mut shown, false, at, &mut time);
+        click(&ctx, &v, &mut shown, false, nowhere, &mut time);
+        let icon = ctx.read_response(egui::Id::unique(("the processor's ways", 0usize))).expect("an icon").rect.left();
+        assert!(heat().is_some_and(|right| right <= icon + 1.0 && right > icon - 24.0), "{:?} beside {icon}", heat());
+        if at == each {
+            // (The owner, 2026-12-29, a picture: "56 %75 °C, 76 W".)
+            let [figure, heat] = ["the processor's figure", "the processor's heat"].map(|id| ctx.read_response(egui::Id::unique(id)).expect("drawn").rect);
+            assert!(figure.right() + 8.0 < heat.left(), "{figure:?} runs into {heat:?}");
+        }
+    }
+    let (first, last) = (thread(0).expect("drawn"), thread(15).expect("drawn"));
+    assert!(first.right() < last.left() && first.bottom() < last.top(), "two rows of them: {first:?} {last:?}");
+    shown.live.points = points(0);
+    for _ in 0..2 {
+        click(&ctx, &v, &mut shown, false, nowhere, &mut time);
+    }
+    assert_eq!((way(0), thread(0)), (None, None));
+    // A thread by steps of the clock: the same ones as time goes on, but for the last.
+    let mut of: Vec<Point> = (0..20).map(|k| Point { at: NOW + 1000 * k, threads: vec![k as f32], ..Point::default() }).collect();
+    let before = by_steps(&of, 0);
+    of.push(Point { at: NOW + 20_000, threads: vec![9.0], ..Point::default() });
+    let after = by_steps(&of, 0);
+    assert_eq!(before[..before.len() - 1], after[..before.len() - 1]);
+    assert!(before.iter().all(|s| s.0 % 4000 == 0) && by_steps(&of, 1).is_empty(), "{before:?}");
+}
+
+/// A line longer than the window goes down to its foot and is scrolled in its place (the owner, 2026-12-29: "should have its height clamped to fit the screen at
+/// all times", "go down to the bottom"); over it the wheel never moves the page, at its end neither ("should prevent you from scrolling the main page").
+#[test]
+fn a_long_line_is_scrolled_in_its_place() {
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut all = All::made();
+    all.turns.next = (0..30).map(|k| ticket(&format!("t{k}"), "plants", NOW - k * MINUTE)).collect();
+    let (v, mut time) = (all.view(NOW), 0.0);
+    let mut shown = Shown { page: Page::Turns, down: Some(0.0), ..Shown::default() };
+    let line = egui::Pos2::new(500.0, 600.0);
+    // (The line's own ends that fade: the page's clip reaches wider than the line's.)
+    let mut look = |shown: &mut Shown, at: egui::Pos2, down: f32| {
+        time += 0.1;
+        let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -down), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::NONE };
+        let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1900.0, 1000.0))), time: Some(time), events: vec![egui::Event::PointerMoved(at), wheel], ..RawInput::default() };
+        let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, false));
+        overview::parts::fades(&ctx).into_iter().filter(|f| f.clip.right() < 1400.0 && f.clip.contains(line)).map(|f| (f.clip, f.ends)).collect::<Vec<_>>()
+    };
+    let first = look(&mut shown, line, 0.0);
+    assert_eq!((first.len(), first[0].1), (1, [0.0, 1.0]), "it goes on at its foot: {first:?}");
+    assert!((1000.0 - 7.0 * ui::look::UNIT..1000.0).contains(&first[0].0.bottom()), "down to the foot of the window: {first:?}");
+    (0..12).for_each(|_| _ = look(&mut shown, line, 20.0));
+    let on = look(&mut shown, line, 0.0);
+    assert!(shown.at < 0.1 && on[0].1[0] > 0.0 && on[0].0 == first[0].0, "the line alone: {} {on:?}", shown.at);
+    (0..40).for_each(|_| _ = look(&mut shown, line, 200.0));
+    let end = look(&mut shown, line, 0.0);
+    assert!(shown.at < 0.1 && end[0].1[1] == 0.0, "at its end, and the page still where it was: {} {end:?}", shown.at);
+    (0..5).for_each(|_| _ = look(&mut shown, egui::Pos2::new(1600.0, 600.0), 200.0));
+    assert!(shown.at > 5.0, "beside it, the page: {}", shown.at);
 }

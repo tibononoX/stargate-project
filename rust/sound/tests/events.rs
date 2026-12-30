@@ -10,6 +10,7 @@ use sound::ears::{Ears, HEADS};
 use sound::events::{self, Alarm, Body, From, GateLoops, GateNow, Jumper, JumperNow, Stands, of_cue};
 use sound::foley::{Ground, HitKind};
 use sound::frame::Frame;
+use sound::layers::{Layer, Layers};
 use sound::life::Moment;
 use sound::loudness::Range;
 use sound::made::{Gen, Wind};
@@ -155,18 +156,23 @@ fn ones_own_steps_and_the_interface_are_heard_without_air_and_the_jumper_from_ou
     let clips = todays();
     let step = |air, ground| {
         let pcm = heard(&clips, air, 1.0, |h, _, t| {
+            // (Itself, not the wind it is heard in.)
+            h.layers = Layers::alone(Layer::Steps);
             if t == 0.0 {
                 events::body(h, Body::Step, ground, 0.5, 0.0, None, 3);
             }
         });
-        (level(&channel(&pcm, 2, 0)), band(&channel(&pcm, 2, 0), 3000.0, 10000.0, RATE))
+        let x = channel(&pcm, 2, 0);
+        (level(&x), band(&x, 3000.0, 10000.0, RATE), [300.0, 700.0, 1600.0, 3600.0].map(|lo| band(&x, lo, 2.2 * lo, RATE) - level(&x)))
     };
-    let ((air, _), (body, body_highs)) = (step(EARTH, Ground::Gravel), step(NO_AIR, Ground::Gravel));
+    let ((air, ..), (body, body_highs, _)) = (step(EARTH, Ground::Gravel), step(NO_AIR, Ground::Gravel));
     assert!(body > -70.0 && body < air, "a step through the body alone {body:.1}, with air {air:.1}");
     assert!(body_highs < step(EARTH, Ground::Gravel).1 - 10.0, "through the body, dull: {body_highs:.1}");
-    let (_, gravel) = step(EARTH, Ground::Gravel);
-    let (_, grass) = step(EARTH, Ground::Grass);
-    assert!((gravel - grass).abs() > 2.0, "gravel {gravel:.1} and grass {grass:.1} told apart");
+    // (By their colour, whatever their level.)
+    let [rock, grass] = [Ground::Rock, Ground::Grass].map(|g| step(EARTH, g).2);
+    let apart = rock.iter().zip(grass).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+    println!("rock {rock:.1?} and grass {grass:.1?}, apart by {apart:.1}");
+    assert!(apart > 4.0, "rock {rock:.1?} and grass {grass:.1?} told apart");
     let chat = heard(&clips, NO_AIR, 1.0, |h, _, t| {
         if t == 0.0 {
             events::chat(h);
@@ -221,16 +227,17 @@ fn the_jumper_s_speed_is_told_by_ear() {
         let mut j = Jumper::default();
         let pcm = heard(&clips, EARTH, 3.0, |h, f, _| j.set(h, &JumperNow { up: 1.0, aboard, at: at(f, Vec3::new(0.0, 0.0, 15.0)), strain, press }, 9));
         let one = channel(&pcm[RATE as usize * 2..], 2, 0);
-        (level(&one), band(&one, 250.0, 1200.0, RATE))
+        (level(&one), band(&one, 250.0, 1200.0, RATE), band(&one, 2000.0, 6000.0, RATE))
     };
     let (coasts, pushes, dives) = (of(true, 0.0, 0.0), of(true, 1.0, 0.0), of(true, 0.0, 1.0));
     let (by, through) = (of(false, 0.0, 0.0), of(false, 0.0, 1.0));
     println!(
-        "dB, all of it and its middle: coasting in space {coasts:.1?}, pushed there {pushes:.1?}, coasting through thick air {dives:.1?}; from outside {by:.1?}, through thick air {through:.1?}"
+        "dB, all of it, its middle and its highs: coasting in space {coasts:.1?}, pushed there {pushes:.1?}, coasting through thick air {dives:.1?}; from outside {by:.1?}, through thick air {through:.1?}"
     );
     assert!(pushes.0 > coasts.0 + 4.0, "pushed {pushes:?}, coasting {coasts:?}");
     assert!(dives.0 < coasts.0 + 1.5 && dives.1 < coasts.1 + 1.5, "a trace at the most: in the air {dives:?}, in space {coasts:?}");
-    assert!(through.0 > by.0 + 8.0 && through.1 > by.1 + 5.0, "from outside: in the air {through:?}, in space {by:?}");
+    // (Told by its hiss and its drive held against the air; that the wind is under the engine: `craft.rs`.)
+    assert!(through.2 > by.2 + 3.0 && through.0 < by.0 + 8.0, "from outside: in the air {through:?}, in space {by:?}");
     let j = Jumper::default();
     let with = |notes: bool| {
         let pcm = heard(&clips, EARTH, 3.0, |h, _, t| {

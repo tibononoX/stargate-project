@@ -6,7 +6,7 @@ use crate::controls::Controls;
 use crate::look::{self, CYAN, LINE, TEXT, UNIT};
 
 use crate::pick::Pick;
-use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, OnLand, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
+use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, Person, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
 use crate::stored::Stored;
 use crate::Page;
 
@@ -76,7 +76,11 @@ pub(crate) fn bar_sized(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], (siz
 /// A page's settings back to the game's own.
 pub fn reset(page: Page, s: &mut Settings) {
     match page {
-        Page::Game => s.game = Game::default(),
+        // (The jumper's own are set in the jumper, under the gear of its list: not this page's.)
+        Page::Game => {
+            let Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, .. } = s.game;
+            s.game = Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, ..Game::default() };
+        }
         Page::Graphics => s.graphics = Graphics::default(),
         Page::Sound => s.sound = Sound::default(),
         Page::Controls => s.controls = Stored::from(&Controls::default()),
@@ -105,11 +109,21 @@ fn interface(ui: &mut Ui, i: &mut Interface) -> bool {
     changed |= row(ui, "Aiming dot", "How clear the dot in the middle of the view is, that shows what you aim at: 0 % none, 100 % as at first.", |ui| {
         bar(ui, &mut i.reticle, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0))
     });
+    changed |= row(ui, "Outline what you can use", "On foot, a thin line goes round the door or the seat your use key would act on. What the key does there is said in the corner either way.", |ui| {
+        choices(ui, &mut i.outlines, &[(true, "On"), (false, "Off")])
+    });
     changed
 }
 
 fn game(ui: &mut Ui, g: &mut Game) -> bool {
     let mut changed = false;
+    look::heading(ui, "Your person");
+    changed |= row(ui, "You play", "Whom you play: a man or a woman, each with their own way of walking and their own eyes' height. Changed at once, wherever you are.", |ui| {
+        choices(ui, &mut g.person, &[(Person::Man, "Man"), (Person::Woman, "Woman")])
+    });
+    changed |= row(ui, "Hide your body in first person", "Through your own eyes, on foot and in a seat, your body and hands are not drawn; your shadow still is. Seen from behind, you are there as ever.", |ui| {
+        choices(ui, &mut g.bodiless, &[(false, "Off"), (true, "On")])
+    });
     look::heading(ui, "The view");
     changed |= row(ui, "Width of the view", "How wide the view is, from its left edge to its right: on foot, through one's eyes and flying alike.", |ui| {
         bar(ui, &mut g.wide, [WIDES[0], WIDES[1], 0.5], |v| format!("{v:.0}°"))
@@ -125,31 +139,6 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
         "Sun's rays and flares",
         "For comfort: the fine rays an eye sees round a bright sun; how much a red sun brightens the day as it flares, for some minutes. 100 % as they are, 0 % none. Seen with the new light alone (F1).",
         |ui| bar(ui, &mut g.rays, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0)),
-    );
-    look::heading(ui, "The jumper");
-    changed |= row(
-        ui,
-        "Brings itself in",
-        "Flying, with a place picked to go to and the nose near it, leave the stick alone for 2 seconds: the jumper goes there by itself, never faster than your throttle, slows down and stops, level: 30 m over the ground beside it, or over a planet or a moon, 100 km up at least. Touch the stick, the throttle or a key of its flight and it is yours again.",
-        |ui| choices(ui, &mut g.brings, &[(true, "On"), (false, "Off")]),
-    );
-    changed |= row(
-        ui,
-        "Keeps off the ground",
-        "In flight mode, the jumper climbs over the hills and the treetops ahead by itself, 7 m over them at the least. Off, it goes where you point it: into the trees, along a river, and into the ground, which stops it. Its mode is then amber on its HUD. With nobody at its controls, or as it brings itself in, it keeps off the ground all the same; hovering, it always comes down gently. As you fly, a key turns it on or off (Controls, In the jumper).",
-        |ui| choices(ui, &mut g.avoids, &[(true, "On"), (false, "Off")]),
-    );
-    changed |= row(
-        ui,
-        "HUD from outside",
-        "Seeing the jumper from outside, what its windshield shows is laid on the window: its mode, speed and heights along the foot, where you go and your places over the view, its displays at the sides with the same keys. As you fly, a key turns it on or off (Controls, The jumper's displays).",
-        |ui| choices(ui, &mut g.hud_outside, &[(true, "On"), (false, "Off")]),
-    );
-    changed |= row(
-        ui,
-        "Marks on the land",
-        "What the jumper's HUD lays on the ground itself. Hovering under 60 m, its own outline, where it will be in a second: green where it may set down, amber and barred where it may not. In the dark, from 20 m up, a line on each ridge. As you call what is under it, a ring of light goes 3 km out over the ground, and water, cliffs and the gate stay lit for 2 seconds. From 5 km up, great rivers and ranges have their length or their height written along them. Landing: the outline alone. As you fly, a key does it too (L at first): the controls have it, with the jumper's displays.",
-        |ui| choices(ui, &mut g.on_land, &[(OnLand::All, "All"), (OnLand::Outline, "Landing"), (OnLand::Off, "Off")]),
     );
     look::heading(ui, "Units");
     changed |=

@@ -1,0 +1,4 @@
+The body, the shapes, the joints and the weights in body.pack are MakeHuman's (https://static.makehumancommunity.org), from makehumancommunity/mpfb2 at 30c159e4632ce72a6c0c6ec9650987cf432608cc, src/mpfb/data, given to all under CC0 1.0:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+They were cut into it by rust/tools/body.mjs. The cut of the shirt, the shorts and the shoes, the hairline and the colours are ours.

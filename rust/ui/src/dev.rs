@@ -1,4 +1,4 @@
-//! The developer's panel (F3, in a development build alone): what is tuned or tried while the game is made, out of the players' menus. Small,
+//! The developer's panel (F3, in a development build, and in a page, the site's admins' alone): what is tuned or tried while the game is made, out of the players' menus. Small,
 //! at the bottom left; its figures come from the game live, in groups that follow what one does (as today's figures in the view's corner); its
 //! buttons are the keys of `desk` that try things.
 use egui::{Rect, Sense, Ui, UiBuilder, pos2, vec2};
@@ -67,8 +67,8 @@ pub const HIGHEST: f32 = 6.0;
 /// The panel at the bottom left, small and see-through: its figures in groups as the game gives them (what one does decides which), then the worlds'
 /// clock's pace and hour, then its buttons, a row of small ones.
 /// Its left side at `left`, never higher than `most` units down (under the options' box that says what a setting does): its first lines alone if not all
-/// have room. Gives where it is drawn.
-pub fn panel(ui: &mut Ui, (left, most): (f32, f32), lines: &[DevLine], (pace, hour): (Option<Pace>, Option<f64>), asked: &mut Asked) -> Rect {
+/// have room. `tried`: whether the address book lists the gates to test on, its last button's. Gives where it is drawn.
+pub fn panel(ui: &mut Ui, (left, most): (f32, f32), lines: &[DevLine], (pace, hour): (Option<Pace>, Option<f64>), (asked, tried): (&mut Asked, &mut bool)) -> Rect {
     let screen = ui.max_rect();
     let room = Rect::from_min_max(pos2(left, screen.top() + most * UNIT), pos2(left + WIDE, screen.bottom() - 1.2 * UNIT));
     let behind = ui.painter().add(egui::Shape::Noop);
@@ -107,10 +107,16 @@ pub fn panel(ui: &mut Ui, (left, most): (f32, f32), lines: &[DevLine], (pace, ho
         ui.add_space(0.35 * UNIT);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(0.25 * UNIT, 0.25 * UNIT);
-            for (does, name) in BUTTONS {
-                if chip(ui, name).clicked() {
+            // (What a page has: a browser always waits for the screen, and a card lost there is not asked for again.)
+            for (does, name) in BUTTONS.into_iter().filter(|b| !cfg!(target_arch = "wasm32") || !matches!(b.0, Do::Waits | Do::Lose)) {
+                if chip(ui, name, false).clicked() {
                     asked.dev.push(does);
                 }
+            }
+            // (Kept over runs, with the book's own.)
+            if chip(ui, "test gates", *tried).clicked() {
+                *tried = !*tried;
+                asked.changed = true;
             }
         });
     });
@@ -181,11 +187,11 @@ fn graph(ui: &mut Ui, values: &[f32], mark: f32) {
     }
 }
 
-/// A small button: its words faint in a thin box, cyan when pointed at.
-fn chip(ui: &mut Ui, text: &str) -> egui::Response {
+/// A small button: its words faint in a thin box, cyan when pointed at or `on`.
+fn chip(ui: &mut Ui, text: &str, on: bool) -> egui::Response {
     let g = ui.painter().layout_no_wrap(text.into(), look::read(0.66), SECOND);
     let (r, response) = ui.allocate_exact_size(vec2(g.size().x + 0.7 * UNIT, 1.15 * UNIT), Sense::click());
-    let hot = response.hovered();
+    let hot = on || response.hovered();
     ui.painter().rect_stroke(r, 0.0, egui::Stroke::new(1.0, look::faded(if hot { look::CYAN } else { look::LINE }, if hot { 0.9 } else { 0.35 })), egui::StrokeKind::Inside);
     ui.painter().galley(r.center() - g.size() / 2.0, g, if hot { look::CYAN } else { SECOND });
     response

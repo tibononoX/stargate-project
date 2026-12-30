@@ -3,7 +3,7 @@ use super::{Frame, Stands};
 use crate::person::body::follows as fl;
 use crate::person::feet::{Foot, Manner, Spot, even_at, heel_for, home, lifted, put_down, stance_slope, stays, swings, ways};
 use crate::person::feet::swing::Round;
-use crate::person::gestures::{GESTURES, IDLE, into_gesture};
+use crate::person::over::gestures::{GESTURES, IDLE, into_gesture};
 use crate::person::holds::Figure;
 use base::sums::{cos, sin};
 use forms::person::math::{RAD, clamp, hypot2, least, mix, most, sign, toward, turn_to};
@@ -31,7 +31,7 @@ impl Frame<'_> {
     /// Standing: his weight from one leg to the other, his hands finding something to do.
     pub(in crate::person::body) fn stands(&mut self) {
         let (w, m, dt) = (self.w, self.m, self.dt);
-        let manner = w.manner;
+        let (manner, own_eyes) = (w.manner, self.who.own_eyes);
         let standing = m.grounded && !self.s.moving && !m.crouched;
         let Stands { mut random, mut onto, mut shift, mut gesture, .. } = self.st;
         let mut roll = || {
@@ -46,7 +46,8 @@ impl Frame<'_> {
                 shift = 7.0 + roll() * 9.0;
                 if gesture.is_none() && roll() < 0.62 {
                     let name = IDLE[(roll() * IDLE.len() as f64).floor() as usize];
-                    gesture = Some((name, -0.4 - roll() * 1.5));
+                    // (No hand at his cap or his neck through his own eyes: it was across the view, 2026-12-29.)
+                    gesture = Some((name, -0.4 - roll() * 1.5)).filter(|_| !(own_eyes && GESTURES[name].at_face()));
                 }
             }
         } else {
@@ -55,8 +56,9 @@ impl Frame<'_> {
         if let Some((name, t0)) = gesture {
             let of = &GESTURES[name];
             let t = t0 + dt;
-            // (Called away: his hands come back as fast as they went.)
-            gesture = if t >= of.long { None } else { Some((name, if !standing && t < of.long - of.into * 0.8 { of.long - of.into * 0.8 * into_gesture(of, most(0.0, t)) } else { t })) };
+            // (Called away, or seen through his eyes from now on: his hands come back as fast as they went.)
+            let stays = standing && !(own_eyes && of.at_face());
+            gesture = if t >= of.long { None } else { Some((name, if !stays && t < of.long - of.into * 0.8 { of.long - of.into * 0.8 * into_gesture(of, most(0.0, t)) } else { t })) };
         }
         let on = self.follow(fl::ON, if standing { onto } else { 0.0 }, if standing { 4.5 } else { 12.0 });
         let stance = if standing && manner.motion != Figure::Man { stance_on(onto) } else { even_at(manner.apart) };

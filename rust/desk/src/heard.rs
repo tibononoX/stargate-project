@@ -28,6 +28,8 @@ pub struct Heard {
     /// How many times its mode had changed as it was last heard; how far up its engine is wound, 0 to 1, as last told at such a time, s.
     changes: u32,
     wound: (f64, f64),
+    /// Whether the ship flown is down on the ground, and when it last stood there, s.
+    down: (bool, f64),
     /// Which of the gate's cues were heard.
     cued: cued::Cued,
     world: Option<u32>,
@@ -44,6 +46,10 @@ pub struct Heard {
     beats: u32,
     /// Its world is being loaded: nothing is heard.
     waits: bool,
+    /// How many times one had come to where one went.
+    came: Option<u32>,
+    /// When a cave's drops were last heard, s.
+    dripped: f64,
     /// No device plays it: mixed and kept here, to be written (a copy given orders); when it was last mixed, s.
     taped: Option<(Taped, f64)>,
 }
@@ -92,6 +98,7 @@ impl Heard {
             jumper: Jumper::default(),
             changes: 0,
             wound: (0.0, f64::INFINITY),
+            down: (true, f64::INFINITY),
             cued: cued::Cued::default(),
             world: None,
             way: water::Way::default(),
@@ -102,6 +109,7 @@ impl Heard {
             rises: false,
             beats: 0,
             waits: false,
+            came: None, dripped: f64::NEG_INFINITY,
         }
     }
     /// The player's sound settings, heard from the next beat.
@@ -115,6 +123,10 @@ impl Heard {
     /// The game's own again, all of it, once it was lent; its volumes and its ears are the settings' (`set`).
     pub fn given_back(&mut self) {
         self.aloud.given_back();
+    }
+    /// Whether a device plays it.
+    pub fn played(&self) -> bool {
+        self.aloud.played()
     }
     /// What it is heard through in fact: as the device was found, or as chosen.
     pub fn through(&self) -> ui::settings::Through {
@@ -195,11 +207,27 @@ impl Heard {
         let moment = there.moment(self.rises, self.aloud.hearing.wind.speed);
         self.aloud.hearing.fronts = Some(there.fronts);
         self.aloud.hearing.beat(s, &there.listener, &there.land, &there.land, &moment, &there.spot);
-        let (underfoot, stands, drowned) = (there.underfoot, there.gate, there.drowned);
+        let (underfoot, stands, drowned, deep) = (there.underfoot, there.gate, there.drowned, there.deep);
         self.gate_heard(f, f.when.played);
         self.water_heard(f, ride.filter(|r| r.1).map(|r| r.0.riding().t));
         self.ride_heard(ride.map(|r| r.0));
         self.ship_heard(f, s);
+        // (Far in a cave, what is outside is all but gone.)
+        if deep > 0.0 {
+            self.aloud.hearing.shut_in(deep as f32);
+        }
+        // (Its own drops, each where it falls.)
+        let was = std::mem::replace(&mut self.dripped, s);
+        if (0.0..1.0).contains(&(s - was)) {
+            for (at, seed) in f.walking.hollows.drops([was, s], there.listener.at) {
+                events::drop_falls(&mut self.aloud.hearing, at, seed);
+            }
+        }
+        // (Where one went, come to: a short tone.)
+        let came = Some(f.placed.going.came);
+        if self.came.replace(f.placed.going.came).is_some_and(|was| Some(was) != came) {
+            events::on_screen(&mut self.aloud.hearing, HitKind::Beep(880.0, 0.14), self.beats);
+        }
         self.body_heard(f, (underfoot, stands), drowned);
     }
     fn gate_heard(&mut self, f: &Flown, now: f64) {
@@ -262,7 +290,10 @@ impl Heard {
             } else {
                 stood_on(at, *raised, there)
             };
-            let (h, seed, force) = (&mut self.aloud.hearing, self.beats.wrapping_mul(16).wrapping_add(k as u32), d.force as f32);
+            // (On what one pressed before: firmer.)
+            let again = !pale && !aboard && !raised && matches!(d.kind, Cue::Step | Cue::Push) && f.trodden(at);
+            let (on, firm) = if again { trod_again(on) } else { (on, 1.0) };
+            let (h, seed, force) = (&mut self.aloud.hearing, self.beats.wrapping_mul(16).wrapping_add(k as u32), firm * d.force as f32);
             events::body(h, kind, on, force, d.seconds.unwrap_or(0.0) as f32, Some(at), seed);
             if d.kind == Cue::Push && !aboard && !raised && !pale {
                 events::brushed(h, sound::dsp::smooth(KNEES.0, KNEES.1, f.lay.grown()), force, Some(at), seed ^ 3);
@@ -277,11 +308,26 @@ fn stood_on(at: [f64; 3], raised: bool, (land, gate): (Ground, Option<[f64; 3]>)
     }
     if gate.is_some_and(|g| (at[0] - g[0]).hypot(at[2] - g[2]) < BY_GATE) { Ground::Stone } else { Ground::Rock }
 }
+/// A step where one stepped before: what it is on by then, and how much of the step's force is heard: snow is packed, the rest gives less.
+fn trod_again(on: Ground) -> (Ground, f32) {
+    match on {
+        Ground::Snow => (Ground::HardSnow, 0.8),
+        Ground::Sand | Ground::DampSand | Ground::Mud | Ground::Dirt | Ground::Ash | Ground::Moss | Ground::Litter | Ground::WetLitter | Ground::Grass | Ground::Salt => (on, 0.75),
+        _ => (on, 1.0),
+    }
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// Fresh snow stepped in before sounds packed; stone is stone.
+    #[test]
+    fn trodden_ground_sounds_firmer() {
+        assert_eq!(trod_again(Ground::Snow), (Ground::HardSnow, 0.8));
+        assert!(trod_again(Ground::Mud).1 < 1.0);
+        assert_eq!(trod_again(Ground::Stone), (Ground::Stone, 1.0));
+    }
     #[test]
     fn a_foot_is_heard_on_what_it_stands_on() {
         let on = |at, raised| stood_on(at, raised, (Ground::Grass, Some([0.0, 13.0, 0.0])));

@@ -11,6 +11,7 @@ use std::rc::Rc;
 pub mod holes;
 pub mod indexed;
 pub mod mat;
+pub mod rounded;
 pub use holes::{with_hole, with_holes};
 pub use indexed::indexed;
 pub use mat::colour;
@@ -123,10 +124,16 @@ pub struct Mesh {
     out: Rc<RefCell<Vec<f64>>>,
     pub level: Level,
     stages: Vec<Stage>,
+    /// Behind what it is folded away: `mat::IN_POD`, `mat::IN_BAY`; 0: nothing.
+    folded: f64,
 }
 impl Mesh {
     pub fn new(level: Level) -> Mesh {
-        Mesh { out: Rc::default(), level, stages: Vec::new() }
+        Mesh { out: Rc::default(), level, stages: Vec::new(), folded: 0.0 }
+    }
+    /// What is folded away, made on into this (`mat::IN_POD`, `mat::IN_BAY`).
+    pub fn folded(&self, behind: f64) -> Mesh {
+        Mesh { folded: behind, ..self.clone() }
     }
     /// What is in a room, made on into this: only as much of each polygon as is inside, each corner with how much of the light of the lamps near by
     /// reaches it (today's room.ts `Inside`).
@@ -216,6 +223,7 @@ impl Mesh {
         if dot(g, want) < 0.0 {
             cc.reverse();
         }
+        let mat = if mat::WEATHERED.contains(&mat) { mat + self.folded } else { mat };
         let [su, sv] = how.size.unwrap_or([1000.0, 1000.0]);
         let mut out = self.out.borrow_mut();
         for k in 1..cc.len() - 1 {

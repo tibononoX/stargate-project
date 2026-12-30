@@ -1,5 +1,8 @@
 //! The map's finer levels, a tile at a time: what each is worked out from, then the rule (`world/rules/tile.wgsl`), eight cells at once.
+mod beds;
 mod chords;
+pub mod bowls;
+pub mod cones;
 pub mod courses;
 pub mod finest;
 mod lakes;
@@ -16,6 +19,7 @@ use base::num::{F8, I8, M8, V4, Wide};
 use base::sums;
 
 pub use chords::{Chord, Cutter, NARROWEST};
+pub use lakes::Kind as LakeKind;
 pub use lists::{Lists, set_up};
 
 use crate::map::crew::Crew;
@@ -73,13 +77,21 @@ struct Standing {
     all: Vec<Volcano>,
 }
 /// What all its tiles read of a world, worked out once and never changed, so that any number of them may be made at the same time: its first level as the rule
-/// reads it (cells, waters, salts, benches, mantle, shelves, one after another), its cells, where its rivers wander through them, its small volcanoes.
+/// reads it (cells, waters, salts, benches, mantle, shelves, how far it came down, one after another), its cells, where its rivers wander through them, its small volcanoes.
 pub struct Planes {
     pub cells: Vec<V4<f32>>,
     pub(crate) grid: Grid,
     pub(crate) wander: Vec<V3>,
+    /// Its volcanoes as its rivers know them.
+    pub cones: cones::Cones,
+    /// Its great craters as its rivers leave them.
+    pub bowls: bowls::Bowls,
+    /// Its rivers' beds as its land lets them be.
+    pub(crate) beds: beds::Beds,
     /// Whether it has lake districts at all.
     pub(crate) ponds: bool,
+    /// Whether tarns lie in its mountains.
+    pub(crate) tarns: bool,
     standing: Vec<Standing>,
     /// Its coarser tiles' heights, kept for the levels under them.
     pub levels: levels::Levels,
@@ -97,14 +109,26 @@ impl Planes {
         cells.extend(mixed([&plan.raised, &plan.settled, &plan.lakes, &plan.surface]));
         cells.extend(mixed([&plan.salt, &plan.base_rain, &plan.shapes.lake_share, &district]));
         [&plan.benches, &plan.mantle, &plan.shelves].into_iter().for_each(|v| cells.extend(four(v)));
+        cells.extend(plan.lowered.iter().map(|v| V4::new(*v, 0.0, 0.0, 0.0)));
         // (A lid's small shields are too many to keep and ask nothing of the map: each tile draws its own.)
         let kept = Lattice::of(plan.ground.land.regime).iter().filter(|l| **l != Lattice::Shields);
-        let standing = kept.map(|l| Standing::new(*l, &small_facts(plan), crew)).collect();
+        let standing: Vec<Standing> = kept.map(|l| Standing::new(*l, &small_facts(plan), crew)).collect();
+        let mut cones = cones::Cones::new(plan, standing.iter().flat_map(|s| &s.all), &grid);
+        let mut wander = chords::wanders(&grid, crew);
+        cones.round(plan, &grid, &mut wander, crew);
+        // (Its land as its finest squares have it.)
+        let mut bare = lists::numbers(plan, map, TileKey { level: finest(plan.ground.radius_km).max(1), face: 0, i: 0, j: 0 });
+        bare.meant = 1;
+        let mut bowls = bowls::Bowls::new(plan, &cones, &grid);
         Planes {
+            beds: beds::Beds::new(plan, map, (&grid, &wander), (bare, &cells, &mut cones, &mut bowls), crew),
             cells,
-            wander: chords::wanders(&grid, crew),
+            wander,
+            cones,
+            bowls,
             grid,
             ponds: plan.shapes.lake_share.iter().any(|v| *v > 0.0),
+            tarns: plan.shapes.tarns.iter().any(|v| *v > 0.0),
             standing,
             levels: levels::Levels::new(),
             near: near::Near::new(),
@@ -156,25 +180,27 @@ impl Standing {
 
 /// A tile: its land (height, m over the sea, warmth, °C, rain, m a year, mountains) and its water (its surface, m, how much of it a river covers, its salt, its
 /// gravel; then the three rivers beside each cell, one after another) and how it lies (the way up its slope on its map's frame, rise over run; how high it
-/// stands over its stream's bed, 0 to 1; nothing for a land held to today's), four numbers a cell, `SIDE` by `SIDE` of them.
+/// stands over its stream's bed, 0 to 1; nothing for a land held to today's) and how those three rivers run (`world/rules/tileRivers.wgsl` `runsKept`), four
+/// numbers a cell, `SIDE` by `SIDE` of them.
 #[derive(Clone, Debug, Default)]
 pub struct TileNumbers {
     pub land: Vec<f32>,
     pub water: Vec<f32>,
     pub lies: Vec<f32>,
+    pub runs: Vec<f32>,
 }
 /// The kinds of four numbers a tile has of each cell.
-pub const KINDS: usize = 3 + RIVERS_KEPT;
+pub const KINDS: usize = 4 + RIVERS_KEPT;
 impl TileNumbers {
     /// As many as a tile has.
     fn room(&mut self) {
-        for (v, kinds) in [(&mut self.land, 1), (&mut self.water, 1 + RIVERS_KEPT), (&mut self.lies, 1)] {
+        for (v, kinds) in [(&mut self.land, 1), (&mut self.water, 1 + RIVERS_KEPT), (&mut self.lies, 1), (&mut self.runs, 1)] {
             v.resize(4 * CELLS * kinds, 0.0);
         }
     }
     /// Each kind's, as the rules read them one after another.
     pub fn kinds(&self) -> impl Iterator<Item = &[f32]> {
-        [&self.land, &self.water, &self.lies].into_iter().flat_map(|v| v.chunks_exact(4 * CELLS))
+        [&self.land, &self.water, &self.lies, &self.runs].into_iter().flat_map(|v| v.chunks_exact(4 * CELLS))
     }
 }
 /// Makes a tile: its lists, then the rule over all its cells; each of its parent's its cells' mean (`levels.rs`) if `held` (a world's own new land,
@@ -195,6 +221,7 @@ pub fn make(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists
             let c = b * SIDE + a;
             put(&mut out.land, c, lanes, s.land_);
             put(seen, c, lanes, s.water_);
+            put(&mut out.runs, c, lanes, s.runs_);
             for (k, v) in s.beside_.into_iter().enumerate() {
                 put(beside, k * CELLS + c, lanes, v);
             }

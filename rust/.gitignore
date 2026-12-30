@@ -8,5 +8,10 @@ target
 /resume.txt
 /marks.txt
 /marks.txt.new
+/places.txt
+/places.txt.new
+/ships.txt
+/ships.txt.new
+/tracks/
 /ascended.json
 /ascended.json.new

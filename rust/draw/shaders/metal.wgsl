@@ -1,38 +1,8 @@
-//! uses: falls, mirrored
+//! uses: falls, mirrored, noised
 
 // The metal the gate and its DHD are cast in (the owner, 2026-12-25: "improve the gate's textures and the DHD texture too"), as the show's stills and the replica's
 // photographs have it: rubbed paler in soft swipes that go each its own way and fade out, a cast grain that catches the light, and the jumper's dull gloss. In tones alone, never a colour of its own; no line is drawn: a scratch would end in the middle of the stone. All of it is its mean
 // where a pixel is too wide for it, so that from afar they are as light as they were.
-
-fn metalHash_(p: vec3f) -> f32 {
-  var q: vec3f = fract(p * vec3f(0.1031, 0.1030, 0.0973));
-  q += dot(q, q.yxz + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
-// A noise, 0 to 1 (w), and how it slopes (xyz).
-fn metalNoise_(p: vec3f) -> vec4f {
-  let i: vec3f = floor(p);
-  let f: vec3f = fract(p);
-  let u: vec3f = f * f * (3.0 - 2.0 * f);
-  let d: vec3f = 6.0 * f * (1.0 - f);
-  let a: f32 = metalHash_(i);
-  let b: f32 = metalHash_(i + vec3f(1.0, 0.0, 0.0));
-  let c: f32 = metalHash_(i + vec3f(0.0, 1.0, 0.0));
-  let e: f32 = metalHash_(i + vec3f(1.0, 1.0, 0.0));
-  let g: f32 = metalHash_(i + vec3f(0.0, 0.0, 1.0));
-  let h: f32 = metalHash_(i + vec3f(1.0, 0.0, 1.0));
-  let j: f32 = metalHash_(i + vec3f(0.0, 1.0, 1.0));
-  let k: f32 = metalHash_(i + vec3f(1.0, 1.0, 1.0));
-  let x0: f32 = mix(a, b, u.x);
-  let x1: f32 = mix(c, e, u.x);
-  let x2: f32 = mix(g, h, u.x);
-  let x3: f32 = mix(j, k, u.x);
-  let y0: f32 = mix(x0, x1, u.y);
-  let y1: f32 = mix(x2, x3, u.y);
-  let widthways_: f32 = mix(mix(b - a, e - c, u.y), mix(h - g, k - j, u.y), u.z);
-  let up: f32 = mix(x1 - x0, x3 - x2, u.z);
-  return vec4f(d * vec3f(widthways_, up, y1 - y0), mix(y0, y1, u.z));
-}
 
 // What a place of it is like: how light against its mean, 1 as it is; how much it is rubbed, 0 to 1; the slope of its grain.
 struct Metal_ {

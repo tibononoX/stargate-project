@@ -2,6 +2,7 @@
 //! kept out of what stands in the way, bumped up onto what is near the ground, jumping, falling, crouching. As Play in 3D calls it: the ground
 //! itself to stand on (its rocks' tops in it), and what is built on it (`Ground::solids`: a parked ship's floors and ramp, `steps`), no screen's
 //! sides, no gate's ring in the way, no getting up onto an edge with one's hands (today's acts). Steps of 1/90 s at the most. Pure.
+mod acts;
 mod steps;
 mod walls;
 
@@ -38,9 +39,6 @@ pub const MOVES: Moves = Moves { walk: 1.5, run: 3.8, sprint: 6.2, crouch: 0.95,
 /// How fast he rises onto what is higher than `EASED` over his feet, m/s.
 const RISE: f64 = 2.5;
 const EASED: f64 = 0.05;
-/// A jump pressed this long before he lands, or this long after he left an edge, still counts, s.
-const EARLY: f64 = 0.12;
-const LATE: f64 = 0.09;
 /// How soon he turns as fast as he does, a second; how much of his push he has with both feet off the ground in a stride; how fast what he drops
 /// beside pushes him clear of it, m/s; the longest step of time worked out at once, s; how much faster or slower than his legs he may go, m/s.
 const TURN_EASE: f64 = 13.0;
@@ -56,6 +54,11 @@ const WITHIN_EDGE: f64 = 0.12;
 /// slows down onto them, m/s².
 pub const ON_STEPS: [f64; 3] = [0.58, 0.5, 0.4];
 const EDGE: f64 = 8.0;
+/// Facing where he looks (`Input::faces`), the share of his speed he has aside of it and back from it; a sprint is only for a way this near to it, radians.
+pub const ASIDE: f64 = 0.75;
+pub const BACK: f64 = 0.5;
+const SPRINTS: f64 = 50.0 * RAD;
+const RAD: f64 = std::f64::consts::PI / 180.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pace {
@@ -63,7 +66,8 @@ pub enum Pace {
     Run,
     Sprint,
 }
-/// What is asked: a way to go (1 long at the most, shorter for slower), how fast, what is held down.
+/// What is asked: a way to go (1 long at the most, shorter for slower), how fast, what is held down; the way he looks (radians, as `Mover::facing`), which he then
+/// faces whichever way he goes, as he does through his own eyes: none, he turns to the way he goes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Input {
     pub x: f64,
@@ -71,12 +75,14 @@ pub struct Input {
     pub pace: Pace,
     pub jump: bool,
     pub crouch: bool,
+    pub faces: Option<f64>,
 }
-pub const STILL: Input = Input { x: 0.0, z: 0.0, pace: Pace::Run, jump: false, crouch: false };
+pub const STILL: Input = Input { x: 0.0, z: 0.0, pace: Pace::Run, jump: false, crouch: false, faces: None };
 
 /// Him: where, how fast, which way he faces (radians: 0 along z, a quarter turn along x); on the ground or not; how hard he last came down; going up
 /// from a jump still held, the jump held last time, how long a press still counts and how long he has been off the ground, s; his knees bending
-/// before a jump, this long still; the speed he is asked to go at; how fast his legs carry him and whether a foot is down to push, if his body says.
+/// before a jump, this long still; the speed he is asked to go at; how fast his legs carry him and whether a foot is down to push, if his body says;
+/// whether he faces where he looks (`Input::faces`), not the way he goes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Mover {
     pub x: f64,
@@ -96,11 +102,12 @@ pub struct Mover {
     pub wind: f64,
     pub go: [f64; 2],
     pub legs: Option<([f64; 2], bool)>,
+    pub looks: bool,
 }
 impl Mover {
     /// Standing at a place, facing the way said.
     pub fn standing([x, y, z]: [f64; 3], facing: f64) -> Mover {
-        Mover { x, y, z, vx: 0.0, vy: 0.0, vz: 0.0, facing, grounded: true, landed: 0.0, crouched: false, leap: false, held: false, wish: 0.0, off: 0.0, wind: 0.0, go: [0.0; 2], legs: None }
+        Mover { x, y, z, vx: 0.0, vy: 0.0, vz: 0.0, facing, grounded: true, landed: 0.0, crouched: false, leap: false, held: false, wish: 0.0, off: 0.0, wind: 0.0, go: [0.0; 2], legs: None, looks: false }
     }
 }
 
@@ -245,6 +252,13 @@ fn faced(facing: f64, way: (f64, f64), (vx, vz, speed): (f64, f64, f64), slid: b
     turn_to(0.0, facing + if turn > 0.0 { by } else if turn < 0.0 { -by } else { 0.0 })
 }
 
+/// How fast he goes a way so far from where he looks, radians, of how fast he goes ahead: all of it within 45 degrees, three quarters aside, half back.
+fn share(off: f64) -> f64 {
+    let off = off.abs() / RAD;
+    let part = |a: f64, b: f64| ((off - a) / (b - a)).clamp(0.0, 1.0);
+    1.0 - (1.0 - ASIDE) * part(45.0, 90.0) - (ASIDE - BACK) * part(90.0, 135.0)
+}
+
 fn tick(m: &Mover, input: &Input, g: &Ground<'_>, dt: f64, gravity: f64) -> Mover {
     let asked = length([input.x, input.z]).min(1.0);
     let way = if asked > 0.0 { (input.x / length([input.x, input.z]), input.z / length([input.x, input.z])) } else { (0.0, 0.0) };
@@ -252,16 +266,18 @@ fn tick(m: &Mover, input: &Input, g: &Ground<'_>, dt: f64, gravity: f64) -> Move
     let low = g.ceiling(m.x, m.z, m.y, if m.crouched { RADIUS + 0.01 } else { RADIUS - 0.03 }) < m.y + TALL;
     let steep = if asked > 0.0 && m.grounded { g.steep_at(m.x, m.z, m.y, way) } else { 0.0 };
     let crouched = m.grounded && (input.crouch || low);
+    let off = input.faces.filter(|_| asked > 0.0).map_or(0.0, |f| turn_to(f, atan2(way.0, way.1)));
     let top = if crouched {
         MOVES.crouch * (1.0 - 0.3 * steep)
     } else {
         let (pace, on_steps) = match input.pace {
             Pace::Walk => (MOVES.walk, ON_STEPS[0]),
             Pace::Run => (MOVES.run, ON_STEPS[1]),
+            Pace::Sprint if off.abs() > SPRINTS => (MOVES.run, ON_STEPS[1]),
             Pace::Sprint => (MOVES.sprint, ON_STEPS[2]),
         };
         pace * (1.0 - (1.0 - on_steps) * steep)
-    };
+    } * share(off);
     let (want, (mut vx, mut vz)) = sped(m, (way, asked), top, steep, dt);
     let free = (m.x + vx * dt, m.z + vz * dt);
     let tall = if crouched { DUCK } else { TALL };
@@ -271,27 +287,8 @@ fn tick(m: &Mover, input: &Input, g: &Ground<'_>, dt: f64, gravity: f64) -> Move
     if g.inside(at.0, at.1, m.y, tall) && !g.inside(m.x, m.z, m.y, tall) {
         at = (m.x, m.z);
     }
-    let (mut y, mut vy, mut grounded, mut leap) = (m.y, m.vy, m.grounded, m.leap);
-    let mut landed = (m.landed - 12.0 * dt).max(0.0);
-    let mut wish = if input.jump && !m.held { EARLY } else { (m.wish - dt).max(0.0) };
-    let mut off = if grounded { 0.0 } else { m.off + dt };
-    let mut wind = (m.wind - dt).max(0.0);
-    let mut up = m.wind > 0.0 && wind == 0.0;
-    if wish > 0.0 && off < LATE && m.wind == 0.0 && !low {
-        // His knees bend; just after an edge, they don't.
-        wish = 0.0;
-        if grounded && MOVES.wind > 0.0 {
-            wind = MOVES.wind;
-        } else {
-            up = true;
-        }
-    }
-    if up {
-        (vy, grounded, leap, wish, off) = (MOVES.jump, false, true, 0.0, LATE);
-    }
-    if !input.jump {
-        leap = false;
-    }
+    let (mut y, mut landed) = (m.y, (m.landed - 12.0 * dt).max(0.0));
+    let acts::Acting { mut vy, mut grounded, mut leap, wish, off, wind } = acts::acted(&acts::Now { m, input, low, dt });
     let under = g.surface_at(at.0, at.1, y + BUMP);
     if grounded {
         // (Risen onto what is higher than `EASED`, not at once.)
@@ -332,8 +329,12 @@ fn tick(m: &Mover, input: &Input, g: &Ground<'_>, dt: f64, gravity: f64) -> Move
     if asked == 0.0 && speed < 0.02 {
         (vx, vz) = (0.0, 0.0);
     }
-    let facing = if asked > 0.0 { faced(m.facing, way, (vx, vz, speed), held && grounded, grounded, dt) } else { m.facing };
-    Mover { x: at.0, y, z: at.1, vx, vy, vz, facing, grounded, landed, crouched: crouched && grounded, leap, held: input.jump, wish, off, wind: if grounded || wind > 0.0 { wind } else { 0.0 }, go: [want.0, want.1], legs: m.legs }
+    let facing = match input.faces {
+        Some(looks) => turn_to(0.0, looks),
+        None if asked > 0.0 => faced(m.facing, way, (vx, vz, speed), held && grounded, grounded, dt),
+        None => m.facing,
+    };
+    Mover { x: at.0, y, z: at.1, vx, vy, vz, facing, grounded, landed, crouched: crouched && grounded, leap, held: input.jump, wish, off, wind: if grounded || wind > 0.0 { wind } else { 0.0 }, go: [want.0, want.1], legs: m.legs, looks: input.faces.is_some() }
 }
 
 /// Him `seconds` later, asked `input` meanwhile; `gravity`: the planet's, in Earth's.

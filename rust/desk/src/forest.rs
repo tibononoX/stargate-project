@@ -9,7 +9,7 @@ use base::jobs::{At as Hold, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
 use draw::suns;
 use draw::trees::{LEVELS, RUNS, Run, Stood};
-use world::moment::suns::{BESIDE_POINTS, Draws, FAR_POINTS, NEAR_POINTS};
+use world::moment::suns::{BESIDE_POINTS, Draws, FAR_POINTS, NEAR_POINTS, WIDE as WIDE_ONE};
 use world::moment::{At, Chart};
 use world::woods::{SHAPED, Woods};
 use world::worlds::{Placed, Squares};
@@ -90,7 +90,7 @@ pub struct Forest {
     shaded: (Vec<(usize, Stood)>, Vec<Stood>, Vec<Run>, Vec<u64>),
     /// How many corners the trees in its near map had, as it was drawn last.
     crowd: u64,
-    /// How many tiles of near trees have been made: a number that changes as they come.
+    /// How many times tiles near have come, of trees or of what lies among them: a number that changes as they do.
     made: u64,
     /// The hand that makes the near tiles' trees, and the tile it is at: a beat makes none itself.
     tiler: (Hand<Tiling>, Option<world::patch::trees::Tile>),
@@ -189,7 +189,7 @@ impl Forest {
     pub fn waits_for(&self) -> String {
         format!("{}, its rocks made {}", self.grown.waits_for(), !self.things.waits())
     }
-    /// A number that changes as its trees come (their models, their tiles near and far): what stands in the sun's maps is drawn again then.
+    /// A number that changes as its trees come (their models, their tiles near and far) and what lies near: what stands in the sun's maps is drawn again then.
     pub fn stood(&self) -> u64 {
         self.grown.there() as u64 * 1_000_000 + self.made * 4096 + self.afield.there() as u64 + (self.shown_told << 40)
     }
@@ -240,7 +240,7 @@ impl Forest {
 
     /// The sun's maps to be drawn again this beat (`world::moment::suns`): the near one with the trees standing in it, each at its middle level;
     /// the far one with the tiles of trees in it.
-    fn shade(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, chart: &Chart, draws: &[Option<Draws>; 3]) {
+    fn shade(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, chart: &Chart, draws: &[Option<Draws>; 4]) {
         let (card, points) = ((&card.device, &card.queue), ([NEAR_POINTS, FAR_POINTS], self.grown.treeless()));
         let (lists, stood, runs, tiles) = &mut self.shaded;
         let mut from = Instant::now();
@@ -269,7 +269,7 @@ impl Forest {
                     }
                 }
             }
-            for s in self.shown.iter().chain(&self.crept).filter(|s| d.shines && chart.at_gate && (s.at[0] - d.at[0]).abs().max((s.at[1] - d.at[2]).abs()) <= d.reach + ROUND) {
+            for s in self.shown.iter().chain(creeps(&self.crept, kept)).filter(|s| d.shines && chart.at_gate && (s.at[0] - d.at[0]).abs().max((s.at[1] - d.at[2]).abs()) <= d.reach + ROUND) {
                 let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
                 lists.push((
                     s.slot,
@@ -312,11 +312,11 @@ impl Forest {
             scene.shade_sent(card.1);
             lap(&mut self.parts, &"the shade: casts");
         }
-        if let Some(d) = &draws[1] {
+        for (which, d) in [(suns::FAR, &draws[1]), (suns::WIDE, &draws[WIDE_ONE])].into_iter().filter_map(|(k, d)| Some((k, d.as_ref()?))) {
             self.afield.within(d.at, if d.shines { d.reach } else { -1e9 }, tiles);
             let lying = if d.shines { self.things.cast(scene, p, chart, (d.at, d.reach), true) } else { (&[][..], &[][..]) };
             lap(&mut self.parts, &"the shade: far listed");
-            scene.trees_shade_far(card, points, &d.see, tiles, lying);
+            scene.trees_shade_far(card, which, points, &d.see, tiles, lying);
             lap(&mut self.parts, &"the shade: far told the card");
         }
     }
@@ -327,6 +327,10 @@ impl Forest {
     /// What the land is told of the woods' crowns, when it has changed: once.
     pub fn crowns(&mut self) -> Option<world::moment::Crowns> {
         self.grown.canopy().told()
+    }
+    /// Its fields of flowers' colours now, from afar.
+    pub fn fields(&self) -> &[[f32; 4]; 32] {
+        self.things.fields()
     }
     /// Things shown where they are asked (`Lying::show_things`): the sun's maps drawn again with them.
     pub fn show_things(&mut self, shown: &[crate::lying::ShownThing]) {
@@ -345,6 +349,29 @@ impl Forest {
     /// trunk is at its foot (its radius, m at its size 1): for the jumper's HUD.
     pub fn tiles(&self) -> impl Iterator<Item = (world::patch::trees::Tile, &[world::woods::Standing])> {
         self.woods.tiles()
+    }
+    /// Whether something glows by night here (`world::numbers::glows`).
+    pub fn glows(&self) -> bool {
+        self.grown.glows() || self.things.glows()
+    }
+    /// What glows round an eye, its light given (`crate::glowing`): the sun's height and the season's told.
+    pub(crate) fn shining(&self, (p, chart): (&Placed, &Chart), (eye, sun, season): ([f64; 3], f64, f64), out: &mut crate::glowing::Glowing) {
+        let [reach, _] = crate::glowing::Glowing::reach();
+        for t in self.woods.tiles().flat_map(|(_, trees)| trees) {
+            let Some(g) = self.grown.glow(t.tree) else { continue };
+            let ([x, z], _) = t.on(p, chart);
+            let off = ((x - eye[0]).powi(2) + (z - eye[2]).powi(2)).sqrt();
+            let Some((_, m)) = self.grown.model(t.tree).filter(|_| off < reach) else { continue };
+            let lit = crate::glowing::now(t.light, sun);
+            let crown = 0.5 * (m.crown_size[0] + m.crown_size[2]) * t.size;
+            let [leaves, foot] = crate::glowing::of_tree(g, crown, t.size).map(|c| c.map(|c| c * lit));
+            // (A dead one has no leaf that does.)
+            if !self.grown.dead(t.tree) {
+                out.tree([x, t.foot + m.crown[1] * t.size, z], leaves, (off, crown));
+            }
+            out.tree([x, t.foot + 0.7, z], foot, (off, 0.8));
+        }
+        self.things.shining((p, chart), (eye, sun, season), out);
     }
     /// How high its woods stand, as far as its trees are there: for the jumper, low over them.
     pub fn crests(&self) -> &crate::crests::Crests {
@@ -438,7 +465,7 @@ impl Forest {
     /// `detail.trees`, by the Graphics setting: `Reach::trees`, Low 3 km, Medium 5, High 6.5, Ultra 8; it was 6.5 at every quality till 2026-12-22); `phase`, its north's year from its spring's
     /// equinox, the south's `later` more; `haste`: a little more of it made a beat, as much as is ready, or every tile near now; `grass`: the grass's own chart and its step onto the
     /// chart now (world::moment `Under::grass`).
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), sight): (&At, (&Chart, (&Chart, [f64; 2])), &Sight), (focal, (high, above), (trees, models)): (f64, (f64, f64), (f64, f64)), (phase, later): (f64, f64), (haste, suns, painted): (Haste, &[Option<Draws>; 3], bool)) {
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), sight): (&At, (&Chart, (&Chart, [f64; 2])), &Sight), (focal, (high, above), (trees, models)): (f64, (f64, f64), (f64, f64)), (phase, later): (f64, f64), (haste, suns, painted): (Haste, &[Option<Draws>; 4], bool)) {
         self.parts.clear();
         self.from = Instant::now();
         let (all, zoom) = (haste != Haste::Played, SEEN_AT / focal.max(1.0));
@@ -503,7 +530,7 @@ impl Forest {
             }
         }
         // (Those stood from outside, near the gate: listed as the world's, culled by the same sight.)
-        listed(self.shown.iter().chain(&self.crept), &mut lists, (chart, sight), eye, (zoom, to, self.level));
+        listed(self.shown.iter().chain(creeps(&self.crept, kept)), &mut lists, (chart, sight), eye, (zoom, to, self.level));
         // (The nearest first, of one model and of all: a leaf behind another tree's is then left out before it is cut out. 2.7 to 2.3 ms in a wet forest.)
         lists.sort_unstable_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then_with(|| off_from(eye, &a.2.place).total_cmp(&off_from(eye, &b.2.place))));
         self.run(&lists);
@@ -516,9 +543,10 @@ impl Forest {
             return;
         }
         // (What lies among them, near enough for its model.)
-        let window = scene.size().map(|v| v as f32);
+        let (window, lay) = (scene.size().map(|v| v as f32), self.things.held());
         self.things.sooner(models <= SOONER);
         self.things.beat((card, scene, pool), (p, squares), (at, (chart, grass), eye), (focal, high, window), sight, (haste, phase, later, painted));
+        self.made += (self.things.held() != lay) as u64;
         self.lap(&"the woods: what lies among them");
         self.parts.append(&mut self.things.parts);
         // (Those farther, by the tile: by their pictures as far as `reach`, as dots farther still, no farther than trees end.)
@@ -528,7 +556,7 @@ impl Forest {
         self.grown.dots(&card.queue, scene, window);
         self.lap(&"the woods: tops, dots");
         let (own, (_, tops, heights)) = (self.grown.own(), &self.tops);
-        let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, round: crate::spread::over_the_ground(trees, above), pictured: reach, own: &own, tops, heights, all, grown: !self.grown.grows(), zoom };
+        let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, round: crate::spread::over_the_ground(trees, above), pictured: reach, own: &own, tops, heights, haste, grown: !self.grown.grows(), zoom };
         self.afield.beat((card, scene), pool, &asks, sight, &mut self.nearest);
         self.lap(&"the woods: afield");
         self.wants((card, scene), (all, world::moment::gate_foot::north_at(p, at.up) < 0.5));
@@ -578,7 +606,7 @@ impl Forest {
             own: &own,
             tops: &tops,
             heights: &heights,
-            all: true,
+            haste: Haste::Hidden,
             grown: !self.grown.grows(),
             zoom: 1.0,
         };
@@ -658,6 +686,10 @@ fn levelled(lists: &mut Vec<(usize, u8, Stood)>, which: usize, (to, far): (&[f64
 /// How far what stands at `place` is from the eye, m, squared: by which what is drawn is sorted.
 pub fn off_from(eye: [f64; 3], place: &[f32; 4]) -> f32 {
     (0..3).map(|k| place[k] - eye[k] as f32).map(|d| d * d).sum()
+}
+/// What creeps at the gate, where that stands in the patch the world's trees are kept to: it is one of what grows there.
+fn creeps(crept: &Option<Shown>, kept: Option<([f64; 2], f64)>) -> impl Iterator<Item = &Shown> {
+    crept.iter().filter(move |s| !outside(kept, s.at))
 }
 /// Whether a world's tree there is left out, past the patch they are kept to (its middle on the chart now, its reach, m).
 pub(crate) fn outside(kept: Option<([f64; 2], f64)>, [x, z]: [f64; 2]) -> bool {

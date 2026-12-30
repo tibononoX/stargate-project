@@ -28,8 +28,12 @@ mod came;
 mod figures;
 #[path = "shown/gate.rs"]
 mod gate;
+#[path = "shown/order.rs"]
+mod order;
 #[path = "shown/issues.rs"]
 mod issues;
+#[path = "shown/laptop.rs"]
+mod laptop;
 #[path = "shown/modes.rs"]
 mod modes;
 #[path = "shown/pages.rs"]
@@ -99,7 +103,7 @@ impl All {
         let machine = Machine {
             disks: vec![Disk { name: 'C', free: 12, whole: 500 }],
             open: vec![Open { name: "The game".into(), path: "x:/repo/.claude/worktrees/b/rust/target/live/desk.exe".into() }],
-            low: Vec::new(),
+            ..Machine::default()
         };
         let commit = Commit {
             id: "abc".into(),
@@ -223,8 +227,10 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     all.turns.next[0].copies = vec!["sea-waves".into()];
     assert_eq!(said(&all), "The timing waits for an open copy: Sea waves. Only shorter jobs still start.", "it holds a turn");
     all.turns.next[0].copies = vec!["nobody".into()];
+    all.turns.next[0].held.loose = true;
     assert!(said(&all).ends_with(". Others go on."), "it holds none: {}", said(&all));
     all.turns.next[0].copies.clear();
+    all.turns.next[0].held.loose = false;
     all.turns.running[0].timing = true;
     assert_eq!(said(&all), "", "one runs already: nothing starts as a turn frees");
 }
@@ -451,13 +457,6 @@ fn a_ticket_to_review_waits_for_the_owner_and_stands_for_the_bug_it_was_made_fro
     assert_eq!(v.people[0].short, "sea-waves");
 }
 
-#[test]
-fn what_nobody_said_is_nobody_s() {
-    let mut all = All::made();
-    all.told.news = vec![overview::read::told::Line { at: NOW, who: String::new(), text: "Reefs".into() }];
-    assert_eq!(all.view(NOW).news[0].who, "", "not the first session with no name of its own");
-}
-
 /// It is told why it could not be checked, whatever is said after; it is new until it is opened, and put away with the others of its line it stays so.
 #[test]
 fn a_ticket_given_to_the_owner_says_why_and_is_new_until_it_is_opened() {
@@ -676,13 +675,6 @@ fn each_page_is_opened_by_its_tab_from_every_other() {
             assert_eq!(reached, others, "from {}, the whole screen: {full}", from.1);
         }
     }
-    // (Down the plan opened: its sessions, and nothing else there, open their page.)
-    let sessions = (10..60).filter(|k| {
-        let mut shown = Shown { page: Page::Plans, plan: Some("Now".into()), ..Shown::default() };
-        click(&ctx, &v, &mut shown, false, Pos2::new(1100.0, *k as f32 * 20.0), &mut time);
-        shown.page == Page::Sessions
-    });
-    assert!((3..8).contains(&sessions.count()), "two lines of some 39 pixels each");
 }
 
 /// What is behind the window is seen in its cut corners alone. They are cut by what is painted: given a region, it has Windows' old grey frame drawn

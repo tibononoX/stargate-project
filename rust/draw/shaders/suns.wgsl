@@ -20,7 +20,7 @@ fn sunWide_(rs: f32, px: f32) -> f32 { return max(rs, 0.7 * px); }
 // How far apart two ways are, radians. (By the cosine a thousandth of a radian has three steps: a point of a sun trembled.)
 fn sunOff_(t: vec3f, way: vec3f) -> f32 { return 2.0 * asin(min(1.0, 0.5 * length(t - way))); }
 // Where a way meets its ball, the eye near it or far: how far out on its disc, its edge 1; how squarely, the cosine; the way out of it there, as on a round ball. (An oval is
-// a ball pressed along its axis: met as one, all ways stretched as much.)
+// a ball pressed along its axis: met as one, all ways stretched as much.) Looking away from it, more than a quarter turn from its middle, one comes no nearer than one is.
 struct OnSun_ { q: f32, mu: f32, n: vec3f }
 fn onSun_(k: i32, t: vec3f, way: vec3f, rs: f32) -> OnSun_ {
   let more = suns_.sun[k].shape.x - 1.0;
@@ -31,17 +31,20 @@ fn onSun_(k: i32, t: vec3f, way: vec3f, rs: f32) -> OnSun_ {
   if (oval) { to += north * (dot(to, north) * more); ray += north * (dot(ray, north) * more); }
   let far = dot(ray, ray);
   let out_ = (to - ray * (dot(to, ray) / far)) / sin(rs);
-  let q = length(out_);
-  let mu = sqrt(max(0.0, 1.0 - q * q));
-  let n = out_ * min(1.0, 1.0 / max(q, 1e-9)) - ray * (mu / sqrt(far));
+  let beside = length(out_);
+  let away = dot(ray, ray - to) <= 0.0;
+  let q = select(beside, max(1.0, length(ray - to) / sin(rs)), away);
+  let mu = select(sqrt(max(0.0, 1.0 - q * q)), 0.0, away);
+  let n = out_ * min(1.0, 1.0 / max(beside, 1e-9)) - ray * (mu / sqrt(far));
   if (!oval) { return OnSun_(q, mu, n); }
   return OnSun_(q, clamp(-dot(normalize(n + north * (dot(n, north) * more)), t), 0.0, 1.0), n);
 }
 fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4f {
-  let rs = min(told_ * suns_.sun[k].shape.y, 1.55);
+  let rs = min(told_ * suns_.sun[k].shape.y, 1.5707);
   let fine = px / tan(rs);
   let soft = max(fine, suns_.sun[k].edge.w);
-  if (off > rs * (1.0 + soft) + px) { return vec4f(0.0); }
+  // (Near it, a width is no angle: `onSun_` says how near the look comes.)
+  if (rs < 0.4 && off > 1.25 * rs * (1.0 + soft) + px) { return vec4f(0.0); }
   let kind = i32(suns_.sun[k].shape.w);
   // (What bends the light: close.wgsl.)
   if (kind == HOLE_BARE_ || kind == HOLE_) { return vec4f(0.0); }
@@ -62,7 +65,7 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   let takes = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, on.q);
   if (takes <= 0.0) { return vec4f(0.0); }
   let mu = on.mu;
-  let n = sunHaze_(k, select(on.n, sunBent_(k, on.n, t, mu), kind == DEAD_), mu, fine);
+  let n = select(on.n, sunBent_(k, on.n, t, mu), kind == DEAD_);
   let powers = suns_.sun[k].edge.xyz;
   // (A pixel over its edge has the mean of what is in it, not its rim's dark; hardly wider than a pixel, it is of one light; and its soft edge, which reaches as far
   // out as in, takes no more light than it has: so it gives all its light however wide it is, or one flown away from grew brighter by half as it became a point.)
@@ -70,11 +73,16 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   var c = mix(pow(vec3f(max(mu, rim)), powers) * (powers + 2.0) * 0.5, vec3f(1.0), smoothstep(0.15, 0.4, fine)) / (1.0 + 0.2 * soft * soft);
   c *= sunTones_(k, n, fine) * sunLimb_(k, mu);
   // (A pixel's width on it where it is met: from close, its middle is far nearer than its edge.)
-  var ground = sunGround_(k, n, px * max(0.0, dot(t, way) / sin(rs) - mu) / max(mu, 0.35));
+  var at = sunAt_(k, t, way, n);
+  let met = select(max(0.0, dot(t, way) / sin(rs) - mu), at.far_, at.far_ >= 0.0);
+  if (suns_.sun[k].close.z > 0.0) { at = sunDrawn_(k, at, n); }
+  var ground = sunGround_(k, at, n, mu, px * max(met, 1e-9) / max(pow(mu, 0.7), 0.06));
   // (Its spots once its disc is wide enough in the view for one to be seen.)
-  let wide = smoothstep(6.0, 10.0, 1.0 / fine);
+  let wide = smoothstep(5.0, 26.0, 1.0 / fine);
   if (wide > 0.0) {
     var dark = 0.0;
+    var deep = 0.0;
+    let along = t - n * dot(t, n);
     let each_ = px / sin(rs);
     for (var i = 0; i < i32(suns_.sun[k].disc.w); i++) {
       let spot = suns_.sun[k].spots[i];
@@ -83,30 +91,41 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
       // (From close, fine straight streaks round it, out from its middle.)
       let streaks = suns_.sun[k].close.z * (1.0 - smoothstep(0.02, 0.06, each_ / spot.w));
       var streak = 0.0;
-      var inner = x;
+      // (Its dark middle lies lower than its ground: seen aslant it is past where it would be.)
+      let low = length(n + along * (0.08 * spot.w * suns_.sun[k].close.z / max(mu, 0.35)) - spot.xyz);
+      var inner = low;
       if (streaks > 0.0) {
         let aside = normalize(cross(spot.xyz, vec3f(0.31, 0.87, 0.38)));
         let round_ = fract(atan2(dot(n, cross(spot.xyz, aside)), dot(n, aside)) / 6.2831853 + 1.0);
         // (Not round: a little in here, out there, its dark middle by itself. That has no streaks.)
         let fray = 0.09 * sunRound_(round_, 11u, u32(i + 50)) + 0.07 * sunRound_(round_, 27u, u32(i + 40)) - 0.08;
-        inner = x * (1.0 + suns_.sun[k].close.z * (0.2 * sunRound_(round_, 4u, u32(i + 20)) - 0.1 - fray));
+        inner = low * (1.0 + suns_.sun[k].close.z * (0.2 * sunRound_(round_, 4u, u32(i + 20)) - 0.1 - 0.4 * fray));
         x *= 1.0 + suns_.sun[k].close.z * (0.16 * sunRound_(round_, 5u, u32(i + 30)) - 0.08 + fray);
         streak = streaks * smoothstep(0.5 * spot.w, 0.62 * spot.w, x) * (0.5 * sunRound_(round_, 61u, u32(i + 90)) + 0.5 * sunRound_(round_, 157u, u32(i + 70)) - 0.5);
         x += 0.14 * spot.w * streak;
       }
       let edge = max(each_ / max(mu, 0.25), 0.12 * spot.w);
+      deep = max(deep, 1.0 - smoothstep(0.1 * spot.w, 0.55 * spot.w, inner));
       dark = max(dark, (0.45 + 0.8 * streak) * (1.0 - smoothstep(spot.w - edge, spot.w + edge, x)) + 0.55 * (1.0 - smoothstep(0.5 * spot.w - edge, 0.5 * spot.w + edge, inner)));
     }
     c *= mix(vec3f(1.0), suns_.sun[k].left.xyz, dark * wide);
-    // (It does not boil there.)
-    ground = mix(ground, vec3f(1.0), min(1.0, 2.0 * dark));
+    // (Deep in it only a red glow is left.)
+    c *= mix(vec3f(1.0), vec3f(0.95, 0.66, 0.52), deep * wide * suns_.sun[k].close.z);
+    // (And where it lives a spot is of its own fire, no grey.)
+    if (suns_.sun[k].pace.w > 0.0) { c *= mix(vec3f(1.0), vec3f(1.0, 0.74, 0.45), min(1.0, 1.4 * dark) * wide * suns_.sun[k].high.w); }
+    // (It hardly boils there, the less the darker it is.)
+    // (Where it lives, it lies as dark as the ground about it.)
+    let still = select(vec3f(1.0), mix(vec3f(1.0), vec3f(0.3, 0.13, 0.045), suns_.sun[k].high.w), suns_.sun[k].pace.w > 0.0);
+    ground = mix(ground, still, min(1.0, 2.0 * dark) * 0.85 * (1.0 - suns_.sun[k].left.y));
   }
   c *= ground * suns_.sun[k].disc.xyz;
   // (A flare's patch, a pixel wide at the least, all its light in it; past a point's edge it is lost, in the glare.)
   if (suns_.sun[k].burns.w > 0.5) {
     let patch_ = suns_.sun[k].flare;
     let shown_ = max(patch_.w, fine);
-    c += suns_.sun[k].burns.xyz * (patch_.w * patch_.w / (shown_ * shown_)) * (1.0 - smoothstep(0.6 * shown_, 1.4 * shown_, length(n - patch_.xyz)));
+    let near = suns_.sun[k].close.z;
+    if (near < 1.0) { c += (1.0 - near) * suns_.sun[k].burns.xyz * (patch_.w * patch_.w / (shown_ * shown_)) * (1.0 - smoothstep(0.6 * shown_, 1.4 * shown_, length(n - patch_.xyz))); }
+    if (near > 0.0) { c = mix(c, sunBurns_(k, n, c, fine), near); }
   }
   return vec4f(c, takes);
 }
@@ -167,7 +186,8 @@ fn beamsHeld_(x: vec3f, d: vec3f) -> vec3f {
 // fibres), as bright on the whole as with none; held under what it is held to. `right`, `up`: the eye's ways; `px`: a pixel's width, degrees.
 fn sunVeil_(k: i32, d: vec3f, way: vec3f, off: f32, bright: f32, right: vec3f, up: vec3f, px: f32) -> f32 {
   var by = 1.0;
-  let much = suns_.sun[k].left.w * smoothstep(0.4, 1.6, off) * (1.0 - smoothstep(4.0, 12.0, off));
+  // (None while but a part of it is over the world's edge: a sunrise from orbit has no star of rays, a camera's; the owner, 2026-12-29.)
+  let much = suns_.sun[k].left.w * (1.0 - suns_.sun[k].askew_rest.w) * smoothstep(0.4, 1.6, off) * (1.0 - smoothstep(4.0, 12.0, off));
   if (much > 0.0) {
     let across = d - way * dot(d, way);
     let x = clamp(atan2(dot(across, up), dot(across, right)) / 6.2831853 + 0.5, 0.0, 0.999999);
@@ -179,7 +199,8 @@ fn sunVeil_(k: i32, d: vec3f, way: vec3f, off: f32, bright: f32, right: vec3f, u
   let most = suns_.held[k];
   if (most > 0.0) { by *= most / (most + bright * by); }
   // (None over what hides it, once it is hidden: a hole in so bright a ring is black to an eye; it was a grey disc, brighter than the sky.)
-  let hidden_ = min(suns_.sun[k].north.w, 1.0);
+  // (The world's own edge is no such hole: it hides from under.)
+  let hidden_ = min(suns_.sun[k].north.w, 1.0) * suns_.sun[k].rest.w;
   if (hidden_ > 0.0) {
     var rs = degrees(fr.u_seen.x);
     if (k > 0) { rs = degrees(fr.u_suns[k - 1].w); }

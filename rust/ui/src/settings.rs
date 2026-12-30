@@ -11,6 +11,23 @@ pub enum Units {
     Feet,
 }
 
+/// Whom one plays.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Person {
+    #[default]
+    Man,
+    Woman,
+}
+impl Person {
+    /// Their figure, as the rules have it.
+    pub fn figure(self) -> sim::person::holds::Figure {
+        match self {
+            Person::Man => sim::person::holds::Figure::Man,
+            Person::Woman => sim::person::holds::Figure::Woman,
+        }
+    }
+}
+
 /// What the jumper's HUD lays on the land itself: all of it; its outline alone, where it may set down; nothing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum OnLand {
@@ -20,9 +37,23 @@ pub enum OnLand {
     Off,
 }
 
+/// Which of the sky's bodies the jumper's HUD names over them: none; those one looks at; all in view.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WorldNames {
+    Off,
+    #[default]
+    Looked,
+    All,
+}
+/// How bright its HUD may be, of 1.
+pub const HUD_LIGHTS: [f32; 5] = [0.5, 0.75, 1.0, 1.25, 1.5];
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Game {
+    pub person: Person,
+    /// Through one's own eyes one's body is not drawn (its shadow is).
+    pub bodiless: bool,
     /// How wide the view is, from its left edge to its right, degrees.
     pub wide: f32,
     /// How much the view moves with what one does (the jumper's inertia, one's head with one's steps), 0 to 1; 1 as the game has it, 0 still.
@@ -30,14 +61,27 @@ pub struct Game {
     pub motion: f32,
     /// How strong the fine rays round a bright sun and a sun's flares are, 0 to 1; 1 as they are, 0 none.
     pub rays: f32,
-    /// The jumper brings itself in to the place picked, the stick left alone.
+    /// The jumper's own options, set in its list of places, under the gear (`desk`'s `hud_options.rs`), not on a page of the menu: it brings itself in to the
+    /// place picked, the stick left alone.
     pub brings: bool,
-    /// In flight mode it keeps itself off the ground.
+    /// In flight mode it keeps itself off the ground: the jumper; the Tel'tak.
     pub avoids: bool,
+    pub avoids_teltak: bool,
     /// Its HUD is shown as one sees it from outside too.
     pub hud_outside: bool,
     /// What of it lies on the land.
     pub on_land: OnLand,
+    /// In the dark, the land's edges drawn over it.
+    pub night_vision: bool,
+    /// With it, the cabin's bright white lights let down.
+    pub night_dims: bool,
+    /// How bright its HUD is, of 1; which worlds it names.
+    pub hud_light: f32,
+    pub world_names: WorldNames,
+    /// Whether the bodies' own orbits are drawn on it, in space.
+    pub orbit_lines: bool,
+    /// The Tel'tak's screens stand at its cockpit's sides, not over the middle of its console.
+    pub hud_sides: bool,
     pub units: Units,
 }
 /// The view's width at first, degrees: the game's own (`desk`'s `WIDE`, half of it).
@@ -45,7 +89,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, hud_outside: true, on_land: OnLand::All, units: Units::Metres }
+        Game { person: Person::Man, bodiless: false, wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, night_vision: true, night_dims: true, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, units: Units::Metres }
     }
 }
 
@@ -210,12 +254,14 @@ pub struct Interface {
     pub glass: f32,
     /// How clear the dot in the view's middle is: 0 not drawn, 1 as it is drawn at first.
     pub reticle: f32,
+    /// Whether what the use key would act on is outlined in the view.
+    pub outlines: bool,
 }
 /// The glass at first (the owner, 2026-12-21).
 pub const GLASS: f32 = 0.75;
 impl Default for Interface {
     fn default() -> Interface {
-        Interface { glass: GLASS, reticle: 1.0 }
+        Interface { glass: GLASS, reticle: 1.0, outlines: true }
     }
 }
 
@@ -242,6 +288,7 @@ impl Settings {
         s.game.wide = s.game.wide.clamp(WIDES[0], WIDES[1]);
         s.game.motion = s.game.motion.clamp(0.0, 1.0);
         s.game.rays = s.game.rays.clamp(0.0, 1.0);
+        s.game.hud_light = s.game.hud_light.clamp(HUD_LIGHTS[0], HUD_LIGHTS[HUD_LIGHTS.len() - 1]);
         s.interface.glass = s.interface.glass.clamp(0.0, 1.0);
         s.interface.reticle = s.interface.reticle.clamp(0.0, 1.0);
         s

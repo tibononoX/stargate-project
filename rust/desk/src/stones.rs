@@ -11,6 +11,7 @@ use draw::sown::MANY;
 use draw::stones::{FORMS, Kinds, Level, ROWS, slot};
 use draw::strewn::{Drawn, Model, Triangles};
 pub use forms::rocks::kinds::Stone;
+use forms::rocks::families::Family;
 use forms::rocks::shape::Shape;
 use forms::rocks::whole::{Form, form_of};
 use forms::things::Ball;
@@ -73,6 +74,13 @@ impl Stones {
     }
     fn get(&self, kind: usize) -> Option<&Kept> {
         self.kinds.iter().chain(&self.shown).find(|k| k.0 == kind)
+    }
+    /// The layers of the pictures this world's stones of two families wear; none: it has none, or it is still to be painted.
+    pub(crate) fn pictured(&self, of: [Family; 2]) -> [Option<f32>; 2] {
+        of.map(|of| {
+            let k = self.kinds.iter().find(|k| k.1.family == of)?;
+            Some(self.dress.row(&k.1.wears)[0] as f32).filter(|l| *l >= 0.0)
+        })
     }
     /// The things' kinds they are.
     pub fn kinds(&self) -> impl Iterator<Item = usize> + Clone + '_ {
@@ -209,7 +217,6 @@ fn block_of<'a>(kinds: impl Iterator<Item = (usize, &'a Stone)>, dress: &Dress) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use forms::rocks::families::Family;
     use forms::rocks::kinds::{Place, Way};
 
     fn stones() -> Stones {

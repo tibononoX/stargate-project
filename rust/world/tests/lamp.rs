@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
 use rules::environment::time_at;
-use rules::weather::WeatherKind;
+use world::weather::AtEye;
 use world::moment::{At, Chart, Moment, Over, View, When};
 use world::pieces::{Detail, Land};
 use world::worlds::{Eye, Stand, Which, Worlds};
@@ -25,8 +25,12 @@ fn at_the_gate(pool: &Pool, hour: f64) -> (Worlds, Over, At, View, f64) {
     at_the_gate_of(3000, pool, hour)
 }
 fn at_the_gate_of(seed: u32, pool: &Pool, hour: f64) -> (Worlds, Over, At, View, f64) {
+    standing_on((seed, Stand::Drawn), pool, hour)
+}
+/// The same where one is said to stand.
+fn standing_on((seed, stand): (u32, Stand), pool: &Pool, hour: f64) -> (Worlds, Over, At, View, f64) {
     let mut worlds = Worlds::new(1, 128, pool.threads());
-    let id = worlds.ask_at(Which::gate(seed), Stand::Drawn, Need::Ahead, pool).unwrap();
+    let id = worlds.ask_at(Which::gate(seed), stand, Need::Ahead, pool).unwrap();
     let from = Instant::now();
     while !worlds.get(id).unwrap().ready() {
         worlds.beat(&[], pool);
@@ -55,7 +59,7 @@ fn a_world_opened_after_another_waits_for_its_own_ground() {
     let pool = Pool::for_this_computer();
     let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 12.0);
     let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &pool).unwrap();
-    let when = When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) };
+    let when = When { time, played: time, since: 0.05, forced: Some(AtEye::CLEAR) };
     let mut m = Moment::default();
     for (there, on) in [(false, 0.0), (true, 1.0), (false, 0.0)] {
         over.back.ground = there.then(|| core::array::from_fn(|_| Default::default()));
@@ -72,7 +76,7 @@ fn the_ground_lights_the_shade_by_its_own_colours() {
         let (mut worlds, mut over, at, v, time) = at_the_gate_of(seed, &pool, 12.0);
         let mut m = Moment::default();
         let id = worlds.ask_at(Which::gate(seed), Stand::Drawn, Need::Ahead, &pool).unwrap();
-        over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
+        over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(AtEye::CLEAR) }, &mut m);
         let here = over.under.here(at.up);
         let k = world::numbers::covers::COVERS.iter().position(|c| *c == here.cover).unwrap();
         let (around, colors, tones) = (three!(m.frame.u_around), &over.light.sky.colors, m.frame.u_tones);
@@ -91,7 +95,7 @@ fn beat(worlds: &mut Worlds, over: &mut Over, (at, v, time): (&At, &View, f64), 
     // (Asked again, the world already there: its own.)
     let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &Pool::for_this_computer()).unwrap();
     over.suns.on = over.light.casts();
-    over.at(at, v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) }, m);
+    over.at(at, v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(AtEye::CLEAR) }, m);
 }
 
 /// A lamp lights the land as told (the Ascended Editor's, A4): from its way, a unit long, its colour times its strength as strong as the eye is
@@ -178,7 +182,7 @@ fn a_lamp_casts_its_own_shadows() {
     let n = (back.iter().map(|c| c * c).sum::<f64>()).sqrt();
     let to = three!(m.frame.u_sunTo);
     assert!((0..3).all(|k| (back[k] / n - to[k]).abs() < 1e-3), "its map seen from its way {to:?}: {back:?}");
-    assert!(m.frame.u_shaded == 1.0, "its shadows read");
+    assert!(m.frame.u_shaded >= 1.0, "its shadows read");
 }
 
 /// A lamp without shadows has neither the sun's maps nor the hills' shadow read, nor drawn.
@@ -189,7 +193,7 @@ fn a_lamp_without_shadows_reads_no_map() {
     let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 13.0);
     let mut m = Moment::default();
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
-    assert!(m.frame.u_shaded == 1.0, "the sun's shadows read first");
+    assert!(m.frame.u_shaded >= 1.0, "the sun's shadows read first");
     over.light.lamp = Some(Lamp { way: [0.0, 1.0, 0.0], colour: [1.0; 3], strength: 1.0, sky: true, shadows: false });
     for _ in 0..3 {
         beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
@@ -225,13 +229,13 @@ fn shadows_switched_off_are_gone() {
     let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 13.0);
     let mut m = Moment::default();
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
-    assert!(m.frame.u_shaded == 1.0);
+    assert!(m.frame.u_shaded >= 1.0);
     over.suns.on = false;
     let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &pool).unwrap();
-    over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
+    over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(AtEye::CLEAR) }, &mut m);
     assert!(m.frame.u_shaded == 0.0, "gone");
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
-    assert!(m.frame.u_shaded == 1.0 && over.suns.draws[0].is_some(), "back, its near map drawn again");
+    assert!(m.frame.u_shaded >= 1.0 && over.suns.draws[0].is_some(), "back, its near map drawn again");
     over.light.no_hills = true;
     over.light.no_northern = true;
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
@@ -248,7 +252,7 @@ fn a_room_opens_the_eye_under_a_lamp_too() {
     let mut m = Moment::default();
     let mut opened = |lamp: Option<Lamp>, share: f64| {
         over.light.lamp = lamp;
-        over.light.room = Some(Room { share, lux: 60.0, day: 0.0, lighting: false });
+        over.light.room = Some(Room { share, opens: share, lux: 60.0, day: 0.0, lighting: false });
         for _ in 0..300 {
             beat(&mut worlds, &mut over, (&at, &v, noon), &mut m);
         }
@@ -260,26 +264,51 @@ fn a_room_opens_the_eye_under_a_lamp_too() {
     assert!(outside < 0.5 * inside, "none of it seen, the lamp's: {outside} against {inside}");
 }
 
+/// Looking out of a room by a window, the eye opens little for the dark in it, and closes for its lamps as in any (the owner, 2026-12-28: a jumper's land by day was
+/// white from its seat, but in flight).
+#[test]
+fn by_a_window_the_eye_is_used_to_the_day() {
+    use world::sky::eye::Room;
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, noon) = at_the_gate(&pool, 13.0);
+    let mut m = Moment::default();
+    over.back.read = Some(world::sky::eye::Read { sky: 0.3, below: 0.3 });
+    let mut opened = |share: f64, opens: f64, lux: f64| {
+        over.light.room = Some(Room { share, opens, lux, day: 0.0, lighting: false });
+        for _ in 0..300 {
+            beat(&mut worlds, &mut over, (&at, &v, noon), &mut m);
+        }
+        m.opened
+    };
+    let (out, dark, window) = (opened(0.0, 0.0, 60.0), opened(1.0, 1.0, 60.0), opened(1.0, 0.2, 60.0));
+    assert!(((window / out).ln() / (dark / out).ln() - 0.2).abs() < 0.02, "a fifth of the way: {out} outside, {dark} in the dark, {window} by its window");
+    let (lit, seen_from) = (opened(1.0, 1.0, 2e6), opened(1.0, 0.2, 2e6));
+    assert!(lit < out && (seen_from / lit - 1.0).abs() < 0.02, "its lamps brighter than the day: {lit}, {seen_from} by its window");
+}
+
 /// The gate's light, his flashlight and the headlight are told for an eye used to them by night: lit ground some of the way to white, near it at the most, and its
 /// colours kept; by day and with nothing lit, to the bit as all light is (`Light::used_to`; ticket 139, the owner, 2026-12-24).
 #[test]
 fn a_lamp_on_snow_by_night_is_told_for_snow() {
     let pool = Pool::for_this_computer();
-    let (mut worlds, mut over, at, v, _) = at_the_gate_of(1_700_000_335, &pool, 1.0);
+    // (Its own place, no gate's: those move, and one came to stand where the sun is up all night in summer, ticket 210. Here every night is dark.)
+    let there = (3000, Stand::Landing([52.0, 100.0]));
+    let (mut worlds, mut over, at, v, _) = standing_on(there, &pool, 1.0);
     let mut m = Moment::default();
-    let id = worlds.ask_at(Which::gate(1_700_000_335), Stand::Drawn, Need::Ahead, &pool).unwrap();
+    let id = worlds.ask_at(Which::gate(there.0), there.1, Need::Ahead, &pool).unwrap();
     over.back.light = Some(rules::light::sky_light::SkyLight { values: vec![[0.0; 3]; 64 * 16], top: 1.0 });
     let (mut least, mut most) = (f64::MAX, 0.0f64);
     for month in 0..12 {
         let time = time_at(&over.place().gate.env.day, 1.0, 0.0, 1_797_000_000_000.0 + f64::from(month) * 30.4 * 86_400_000.0);
         let mut was = over.light.gives_back();
         for n in 0..240 {
-            let when = When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) };
+            let when = When { time, played: time, since: 0.05, forced: Some(AtEye::CLEAR) };
             over.at(&at, &v, &worlds.get(id).unwrap().squares, &when, &mut m);
             let now = over.light.gives_back();
             assert!((month == 0 && n == 0) || (now / was).max(was / now) < 1.4, "it jumped from {was} to {now}");
             was = now;
         }
+        assert!(m.sun[1] <= 0.0, "a night with its sun up: {:?}", m.sun);
         let used = over.light.used_to([800.0 / rules::light::SUN_CD; 3]);
         let seen = was * 800.0 / rules::light::SUN_CD / std::f64::consts::PI * used.open;
         println!("month {month}: the land gives back {was:.3}, in the beam 3 m off {seen:.2} of white");

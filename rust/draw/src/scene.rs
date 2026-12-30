@@ -35,6 +35,8 @@ pub struct Scene {
     /// The eye as it was last drawn from, on a window so large; whether it has climbed since the air's picture was drawn.
     eye: Option<(Eye, [u32; 2])>,
     pub(crate) climbed: bool,
+    /// The pieces near enough for their water to be drawn apart from its bed, run by run (`waters.rs`).
+    pub(crate) watered: Vec<core::ops::Range<u32>>,
     /// Whether northern lights lie over the land, the eye over them.
     pub(crate) northern: bool,
     /// The passes that run: with a screen to show it on, without, and drawn only to be laid into another's (`beside_only`).
@@ -48,6 +50,8 @@ pub struct Scene {
     pub(crate) ground: Option<Ground>,
     /// A world drawn whole by its own numbers (`over`).
     pub(crate) whole: Option<Whole>,
+    /// The sea's waves, once a world is drawn whole.
+    pub(crate) waves: Option<crate::waves::Waves>,
     /// Told which pass is being drawn.
     pub marks: Marks,
     /// How each frame is seen a hair aside from the last, its edges smoothed.
@@ -71,16 +75,28 @@ pub struct Scene {
     pub gate: crate::gate::Gate,
     /// The puddle jumper.
     pub ship: crate::ship::Ship,
+    /// The ships seen from under, by which they press down what grows.
+    pub(crate) soles: crate::pressed::Soles,
+    /// The other ships there are, drawn as the jumper is, each in its turn (`Scene::ship_in_turn`); whose turn it is: 0 the jumper's.
+    pub(crate) moored: Vec<crate::ship::Ship>,
+    pub(crate) in_turn: usize,
     /// The person one plays.
     pub person: crate::person::Person,
     /// What the jumper's HUD lays on the land; what is seen of its speed, and its HUD.
     pub(crate) onland: crate::onland::OnLand,
+    /// The caves near.
+    pub(crate) caves: crate::caves::Caves,
+    pub(crate) outlined: crate::outlined::Line,
+    /// Its world's clouds from high up.
+    pub(crate) clouds: crate::clouds::Clouds,
     pub(crate) sped: crate::sped::Sped,
     pub(crate) hud: crate::hud::Hud,
     /// Its hologram in hover, the picture the HUD lays on the glass.
     pub(crate) holo: crate::holo::Holo,
     /// Its displays' solids, in light, and the picture they go in.
     pub(crate) solids: crate::solids::Solids,
+    /// A ship's inside seen from above, and the pictures it is drawn in.
+    pub(crate) cutaway: crate::cutaway::Cutaway,
     pub dhd: crate::dhd::Dhd,
     pub horizon: crate::horizon::Horizon,
     pub kawoosh: crate::kawoosh::Kawoosh,
@@ -97,6 +113,8 @@ pub struct Scene {
     pub(crate) land_clear: f64,
     /// Which of its pieces drawn lie round the eye (`rings::Under`).
     pub(crate) land_under: crate::rings::Under,
+    /// What crossed the ground near the eye, as the card was told.
+    pub(crate) tracked: crate::tracked::Tracked,
     /// Their pictures from all sides, once the first is made.
     pub(crate) pictured: Option<crate::pictured::Pictured>,
     /// How much of the sun's disc all that stands leaves seen.
@@ -111,6 +129,8 @@ pub struct Scene {
 #[derive(Clone)]
 pub struct Lends {
     programs: Lent,
+    /// Others of its sort of world made already, if any.
+    pub more: Option<Lent>,
     pictures: Common,
 }
 
@@ -136,7 +156,7 @@ impl Scene {
     }
     /// What it lends one drawn beside it.
     pub fn lends(&self) -> Lends {
-        Lends { programs: self.programs.lent(), pictures: self.pictures.common() }
+        Lends { programs: self.programs.lent(), more: None, pictures: self.pictures.common() }
     }
     /// Its programs asked for, those it has not.
     pub fn asks(&mut self, device: &wgpu::Device, pool: &Pool) {
@@ -147,15 +167,18 @@ impl Scene {
         let mut programs = Programs::new(device, &given.kind, given.has_near(), screen);
         if let Some(by) = beside {
             programs.share(&by.programs);
+            by.more.iter().for_each(|l| programs.share(l));
         }
         let mut data = Data::new(device, queue, &given)?;
+        crate::waves::none(device, &mut data);
+        data.pressed_begun(device);
         data.no_shade_in_the_air(device);
         if !beside_only {
             data.grass(device);
         }
         // (None but where a world's land is made: `live`.)
         Pages::new(device, &mut data, 1, false);
-        let pictures = Pictures::new(device, queue, given.size, beside_only, beside.map(|by| &by.pictures)).ok_or("no pictures")?;
+        let pictures = Pictures::new(device, queue, given.size, (beside_only, !trust.rock_anew), beside.map(|by| &by.pictures)).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("draws"),
             size: size_of::<made::Draw>() as u64,
@@ -166,6 +189,7 @@ impl Scene {
         let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None, numbers: &[], but: &[] })?;
         let mut beside = needed(FRAME, &[Res::Colour, Res::Depth]);
         // (An airless world's sky is not laid in: the one it is laid into draws its own there.)
+        beside.iter_mut().zip(FRAME).filter(|(_, p)| p.name == "walls").for_each(|(r, _)| *r = false);
         if given.kind == "airless" {
             beside.iter_mut().zip(FRAME).filter(|(_, p)| p.name == "sky").for_each(|(r, _)| *r = false);
         }
@@ -181,6 +205,8 @@ impl Scene {
             trust,
             eye: None,
             climbed: false,
+            watered: Vec::new(),
+            waves: None,
             northern: false,
             runs,
             beside_only,
@@ -203,11 +229,18 @@ impl Scene {
             gate: Default::default(),
             person: Default::default(),
             onland: Default::default(),
+            caves: Default::default(),
+            outlined: Default::default(),
+            clouds: Default::default(),
             sped: Default::default(),
             hud: Default::default(),
             holo: Default::default(),
             solids: Default::default(),
+            cutaway: Default::default(),
             ship: Default::default(),
+            moored: Vec::new(),
+            soles: Default::default(),
+            in_turn: 0,
             dhd: Default::default(),
             horizon: Default::default(),
             kawoosh: Default::default(),
@@ -217,6 +250,7 @@ impl Scene {
             land_whole: true,
             land_clear: f64::INFINITY,
             land_under: Default::default(),
+            tracked: Default::default(),
             sun_seen: crate::sunseen::SunSeen::new(device),
             sun_laid: false,
             hidden: crate::layers::Layers::ALL,
@@ -228,11 +262,11 @@ impl Scene {
 
     /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
     pub fn again(self, device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
-        let glows = self.glows();
+        let much = self.much();
         let (eye, size, marks, edges, hidden) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden);
         let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
         (s.marks, s.aside.smooth.edges, s.hidden) = (marks, edges, hidden);
-        s.glow_as(glows);
+        s.much_as(much);
         s.resize(device, queue, size)?;
         if let Some((eye, _)) = eye {
             s.look(queue, &Packet { eye });
@@ -284,6 +318,8 @@ impl Scene {
     /// pictures too, and what that one kept of its frames handed to it, so that its first frame is smoothed as that one's next would have been,
     /// from what was seen.
     pub fn take_over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &mut Scene) -> Result<(), String> {
+        // (The walls' paint kept in them is that one's.)
+        (self.aside.walls.laid, from.aside.walls.laid) = (false, false);
         if self.beside_only {
             self.beside_only = false;
             self.made_whole(device, queue);
@@ -292,9 +328,9 @@ impl Scene {
             if whole {
                 std::mem::swap(&mut self.pictures, &mut from.pictures);
             } else {
-                self.pictures = Pictures::new(device, queue, from.pictures.size, false, Some(&from.pictures.common())).ok_or("no pictures")?;
+                self.pictures = Pictures::new(device, queue, from.pictures.size, (false, !self.trust.rock_anew), Some(&from.pictures.common())).ok_or("no pictures")?;
             }
-            self.glow_sized(device, from.glows())?;
+            self.glow_sized(device, from.much())?;
             self.hands(from);
             self.regroup(device)?;
             self.air_shade_made(device)?;
@@ -335,6 +371,8 @@ impl Scene {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let mut data = Data::new(device, queue, &given)?;
+        crate::waves::none(device, &mut data);
+        data.pressed_begun(device);
         data.no_shade_in_the_air(device);
         if self.data.has_grass() {
             data.grass(device);
@@ -344,7 +382,7 @@ impl Scene {
         self.pictured = None;
         self.specks = None;
         self.suns = None;
-        self.glow_sized(device, self.glows())?;
+        self.glow_sized(device, self.much())?;
         self.regroup(device)?;
         if let Some((eye, _)) = self.eye.take() {
             self.look(queue, &Packet { eye });
@@ -365,11 +403,11 @@ impl Scene {
     /// The same of one drawn beside another's (`by`): what they share of their pictures, that one's (`pictures::SHARED`).
     pub fn resize_by(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], by: Option<&Scene>) -> Result<(), String> {
         if size != self.pictures.size && size[0] > 0 && size[1] > 0 {
-            self.pictures = Pictures::new(device, queue, size, self.beside_only, by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
+            self.pictures = Pictures::new(device, queue, size, (self.beside_only, !self.trust.rock_anew), by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
             if let Some(w) = &mut self.whole {
                 w.sized(device, &mut self.data, size);
             }
-            self.glow_sized(device, self.glows())?;
+            self.glow_sized(device, self.much())?;
             self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
             self.sky_group(device)?;
         }
@@ -483,24 +521,35 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 pub(crate) type Through = crate::through::Block;
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 43] = [
+pub(crate) const WAITED: [&str; 61] = [
+    // (A world's clouds, its weather's map: `Scene::clouds_put`.)
+    "clouded_", "u_cloudShapes", "weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns", "u_weatherShowers",
     "wrn",
     "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
-    "u_halved", "u_glowFrom", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],
+    "u_halved", "u_glowFrom", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", "u_nooks", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],
     // (The jumper's HUD's block, its lists and letters made as it is first put: `Scene::hud_put`; what is seen of its speed: `Scene::sped_put`; what it lays on the
     // land: `Scene::onland_put`.)
     "hud",
     "onland",
+    // (Its caves' list, made as the first is given: `Scene::caves_put`.)
+    "cavesOf",
+    // (The line round what is used: `Scene::outlined_put`.)
+    "outlined",
     "sped",
     "spedMarks",
+    // (Its near ground's rings': `Rings::new`.)
+    crate::rings::MEANT,
     // (Its hologram's block and picture, made as the HUD is first put: `Scene::holo_sized`.)
     "holo",
+    "holoLand",
     "u_holo",
     // (Its displays' solids, given as the HUD is first put: `Scene::solids_put`.)
     "solidOf",
     "solidParts",
     "solidHigh",
     "u_solids",
+    // (A ship's inside from above, made as the HUD is first put: `Scene::cutaway_made`.)
+    "cut", "cutParts", "u_cut", "u_cutRooms", "u_cutHull",
 ];
 /// The most other worlds' lands laid in beside this one's at once: as many as are drawn beside (`sim::near::SCENES_MOST`).
 pub const BESIDE: usize = 3;
@@ -510,7 +559,8 @@ pub(crate) const BESIDES: &str = "besides";
 
 pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) -> Result<Groups, String> {
     let shared = |g: usize| from.group(device, "shared", &p.shared[g], made::SHARED[g]);
-    let mut own = HashMap::new();
+    let (mut own, mut turned) = (HashMap::new(), HashMap::new());
+    let walls = from.pictures.map(|p| [("u_walls", &p.walls[1].0), ("u_wallsWere", &p.walls[0].0)]);
     for s in &p.slots {
         if !own.contains_key(s.base) {
             let binds = &p.binds[s.base];
@@ -527,8 +577,12 @@ pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) ->
             if binds.iter().any(|b| crate::data::grass_lists().any(|(n, ..)| n == b.name) && !from.data.buffers.contains_key(b.name)) {
                 continue;
             }
-            own.insert(s.base, (from.group(device, s.base, &p.own[s.base], binds)?, binds.iter().any(|b| b.what == What::Draw)));
+            let draw = binds.iter().any(|b| b.what == What::Draw);
+            if let Some(but) = walls.as_ref().filter(|w| binds.iter().any(|b| w.iter().any(|(n, _)| *n == b.name))) {
+                turned.insert(s.base, (Source { but, ..*from }.group(device, s.base, &p.own[s.base], binds)?, draw));
+            }
+            own.insert(s.base, (from.group(device, s.base, &p.own[s.base], binds)?, draw));
         }
     }
-    Ok(Groups { shared: [shared(0)?, shared(1)?, shared(2)?], sky: None, own })
+    Ok(Groups { shared: [shared(0)?, shared(1)?, shared(2)?], sky: None, own, turned })
 }

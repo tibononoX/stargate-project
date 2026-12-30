@@ -89,7 +89,7 @@ pub(super) fn boarded(f: &mut Flown, far: f64) {
     let [x, z] = chart.flat(at.up, f.over.radius());
     f.walk();
     let foot = [x, at.y, z];
-    jumper_at(f, Jumper { up: at.up, chart, at: foot, q: sim::ship::round_up(at.yaw), on: true, flies: true }, true);
+    jumper_at(f, Jumper { id: sim::craft::ShipId::lent(f.which().seed, Default::default()), up: at.up, chart, at: foot, q: sim::ship::round_up(at.yaw), on: true, flies: true, stands: false }, true);
     if far > 0.0 {
         f.seen_from(far);
     }
@@ -215,6 +215,20 @@ pub(super) fn ridden(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene,
     }
     Err("one never got into the gate: is it open? (dialled=20000)".into())
 }
+/// The eye carried to its right so fast, m/s, for a second, each frame of it drawn and no other time gone by; no frame before the first.
+#[cfg(feature = "watch")]
+pub(crate) fn slid(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, by: f64) -> Result<(), String> {
+    let (from, chart, r) = (f.at, f.over.under.chart, f.over.radius());
+    let [x, z] = chart.flat(from.up, r);
+    let edges = std::mem::take(scene.smoothing()).edges;
+    scene.smoothing().edges = edges;
+    for k in 0..=60 {
+        let far = by * BEAT * f64::from(k);
+        f.at = world::moment::At::on_chart(&chart, [x + far * from.yaw.cos(), z - far * from.yaw.sin()], from.y, from.yaw, from.pitch, r);
+        drawn(card, pool, f, scene, 0.0)?;
+    }
+    Ok(())
+}
 impl Flown {
     /// The eye, flying, on the way from the world's middle to its sun, so many of that sun's radii from its middle. Refused where that is no nearer than the world: past it the
     /// height is under its ground, whose sky has no stars.
@@ -242,18 +256,19 @@ impl Flown {
         Ok(())
     }
 }
-/// The jumper one sits in put over a place, the way there from the planet's middle, so high over its ground as its map has it, m: level, its nose and its
+/// The jumper one sits in put over a place, the way there from the planet's middle, so high over its ground (as its map has it, where its squares are not at hand yet), m: level, its nose and its
 /// speed as they were by the chart laid there.
 pub(crate) fn put_flown(f: &mut Flown, up: [f64; 3], high: f64) {
     let r = f.over.radius();
     let mut at = world::moment::At { up, y: high, yaw: 0.0, pitch: 0.0, roll: 0.0 };
     f.over.follow(&mut at);
+    let bed = f.made.squares().and_then(|s| f.over.under.bed(up, s, f64::INFINITY));
     let under = &f.over.under;
-    let ground = under.coarse(up).max(under.sea().unwrap_or(f64::NEG_INFINITY));
+    let ground = bed.unwrap_or_else(|| under.coarse(up)).max(under.sea().unwrap_or(f64::NEG_INFINITY));
     let Some(p) = f.ship.as_mut() else { return };
     let was = p.flying.ship;
     let ([x, z], nose) = (under.chart.flat(up, r), sim::drive::nose_of(was.q));
-    let mut b = sim::ship::Body::parked([x, ground + high, z], nose[0].atan2(nose[2]));
+    let mut b = sim::ship::Body::parked_as(was.craft, [x, ground + high, z], nose[0].atan2(nose[2]));
     (b.on, b.flies, b.drive, b.touching, b.asleep) = (was.on, was.flies, was.drive, false, false);
     b.v = sim::drive::nose_of(b.q).map(|n| n * was.v[0].hypot(was.v[1]).hypot(was.v[2]));
     // (Its flight begun anew: out in space it is kept from the planet's middle, not by its chart.)

@@ -12,10 +12,14 @@ pub struct Data {
     pub pictures: HashMap<String, wgpu::TextureView>,
     /// The air's picture's two layers, as its pass draws into them.
     pub(crate) airs: [wgpu::TextureView; 2],
+    /// What the far trees seen as dots are told, its layers as their pass draws into them (`dotted.rs`).
+    pub(crate) dotted: [wgpu::TextureView; 4],
     pub samplers: HashMap<&'static str, wgpu::Sampler>,
     pub pieces: wgpu::Buffer,
     pub grid: wgpu::Buffer,
     pub index: wgpu::Buffer,
+    /// The walls that hang from a piece's edges (`given::walls`).
+    pub walls: wgpu::Buffer,
     pub bytes: u64,
 }
 
@@ -35,6 +39,8 @@ pub(crate) fn grass_list(device: &wgpu::Device, name: &str, bytes: usize, usage:
 const DRAWN: &str = "u_farAirs";
 /// Its size: so many ways round; so many heights of so many distances; its light and what it lets through (`pass/air.wgsl`).
 pub(crate) const AIR: [u32; 3] = [96, 1280, 2];
+/// How a layer of what the far trees' dots are told is kept, and how many they are (`dotted.rs`).
+pub(crate) const DOTTED: (wgpu::TextureFormat, u32) = (crate::dotted::FORMAT, crate::dotted::LAYERS);
 
 impl Data {
     /// Its grass's lists, near and far, if it has none: not in a scene drawn only beside another's (`Scene::new_beside`), whose eye is never near
@@ -101,16 +107,21 @@ impl Data {
         buffers.insert(crate::trees::LIST.into(), buffer(crate::trees::LIST, &vec![0; crate::trees::MOST * size_of::<made::Tree>()], wgpu::BufferUsages::STORAGE));
         // (How supple each of them and of the things' kinds is: still till it is told, `Scene::supple_told`.)
         buffers.insert(crate::sway::LIST.into(), buffer(crate::sway::LIST, &vec![0; crate::sway::BYTES], wgpu::BufferUsages::UNIFORM));
+        // (What crossed the ground near: none till it is told, `Scene::tracks_told`.)
+        buffers.insert(crate::tracked::LIST.into(), buffer(crate::tracked::LIST, &vec![0; crate::tracked::BYTES], wgpu::BufferUsages::STORAGE));
         buffers.insert(crate::pages::WHICH.into(), buffer(crate::pages::WHICH, &vec![0; 8 * g.pieces.len()], wgpu::BufferUsages::STORAGE));
         let pieces = buffer("the pieces", bytemuck::cast_slice(&g.pieces), wgpu::BufferUsages::VERTEX);
         let grid = buffer("the grid's corners", &g.grid, wgpu::BufferUsages::VERTEX);
         let index = buffer("the grid's triangles", &g.index, wgpu::BufferUsages::INDEX);
+        let walls = buffer("the walls under its edges", &crate::given::walls(), wgpu::BufferUsages::INDEX);
         let mut pictures = HashMap::new();
         let mut depths = None;
         // (Always of its own size: a pass draws it, whatever a view recorded holds of today's.)
         let (whole, airs) = air(device);
         pictures.insert(DRAWN.to_string(), whole);
-        for p in g.pictures.iter().filter(|p| p.name != DRAWN) {
+        let dotted = crate::dotted::Dotted::new(device, false);
+        pictures.insert(crate::dotted::NAME.to_string(), dotted.whole);
+        for p in g.pictures.iter().filter(|p| p.name != DRAWN && p.name != crate::dotted::NAME) {
             let (view, size) = match p.format {
                 Format::Depth => depths.get_or_insert_with(|| Depths::new(device)).made(device, queue, p)?,
                 Format::Colour(format, each) => picture(device, queue, p, format, each)?,
@@ -133,7 +144,7 @@ impl Data {
             let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
             pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         }
-        Ok(Data { buffers, pictures, airs, samplers: samplers(device), pieces, grid, index, bytes })
+        Ok(Data { buffers, pictures, airs, dotted: dotted.layers, samplers: samplers(device), pieces, grid, index, walls, bytes })
     }
 }
 
@@ -221,6 +232,11 @@ fn picture(device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture, format: wgpu
     Ok((texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(dimension), ..Default::default() }), bytes))
 }
 
+/// One of them alone: for what asks the card something in a test.
+pub(crate) fn sampler_of(device: &wgpu::Device, name: &str) -> wgpu::Sampler {
+    let mut all = samplers(device);
+    all.remove(name).unwrap_or_else(|| device.create_sampler(&Default::default()))
+}
 /// The samplers, by the names the shaders call them.
 fn samplers(device: &wgpu::Device) -> HashMap<&'static str, wgpu::Sampler> {
     use wgpu::AddressMode::{ClampToEdge as Held, Repeat};
@@ -251,6 +267,9 @@ fn samplers(device: &wgpu::Device) -> HashMap<&'static str, wgpu::Sampler> {
         // (The tunnel's: its wall's clouds go round every way; its picture and the last view are held at their edges.)
         ("clouded", device.create_sampler(&wgpu::SamplerDescriptor { label: Some("clouded"), address_mode_u: Repeat, address_mode_v: Repeat, address_mode_w: Repeat, mag_filter: Linear, min_filter: Linear, mipmap_filter: Mip::Linear, ..Default::default() })),
         ("walled", one("walled", [Held, Held], Mip::Linear, None, 1)),
+        // (The weather's map; the shapes its clouds are cut to, going on past their sides.)
+        ("weatherHolds_", one("weatherHolds_", [Held, Held], Mip::Linear, None, 1)),
+        ("cloudHolds_", device.create_sampler(&wgpu::SamplerDescriptor { label: Some("cloudHolds_"), address_mode_u: Repeat, address_mode_v: Repeat, address_mode_w: Repeat, mag_filter: Linear, min_filter: Linear, mipmap_filter: Mip::Linear, ..Default::default() })),
         ("wased", device.create_sampler(&wgpu::SamplerDescriptor { label: Some("wased"), address_mode_u: wgpu::AddressMode::MirrorRepeat, address_mode_v: Held, mag_filter: Linear, min_filter: Linear, mipmap_filter: Mip::Linear, ..Default::default() })),
         // (Round every way: a block of noise goes on past its sides.)
         ("grained", device.create_sampler(&wgpu::SamplerDescriptor { label: Some("grained"), address_mode_u: Repeat, address_mode_v: Repeat, address_mode_w: Repeat, mag_filter: Linear, min_filter: Linear, mipmap_filter: Mip::Linear, ..Default::default() })),

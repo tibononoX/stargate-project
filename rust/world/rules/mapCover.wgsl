@@ -6,6 +6,7 @@
 fn coverMost(summer: f32, half_: f32, rain: f32, season: vec2f, belts: f32, above: f32) -> i32 {
   let warm: f32 = summer - half_;
   let wets: f32 = rain / max(0.02, 0.02 * warm + season.x);
+  formTold_ = vec2f(0.0);
   coverWeights(summer, warm, warm - half_, wets, growingWarmth(warm, half_), dryOf(rain, season.y), season.x, belts, 0.0, 0.0, above);
   var all: array<f32, 24> = array<f32, 24>(cw0_, cw1_, cw2_, cw3_, cw4_, cw5_, cw6_, cw7_, cw8_, cw9_, cw10_, cw11_, cw12_, cw13_, cw14_, cw15_, cw16_, cw17_, cw18_, cw19_, cw20_, cw21_, cw22_, cw23_);
   var most: i32 = 0;

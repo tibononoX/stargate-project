@@ -5,7 +5,7 @@ use core::fmt::Write;
 
 use sim::arrive::{OVER_PLACE, Route, Rules, To, time_left};
 use sim::felt::Mode;
-use sim::ship::{FLIGHT, V3, limits_of};
+use sim::ship::{V3, limits_of};
 use sim::space::Which;
 
 use crate::bringing::Bringing;
@@ -59,7 +59,7 @@ impl Arriving {
         let [port, up, nose] = p.ways().map(|w| w[0] * to[0] + w[1] * to[1] + w[2] * to[2]);
         let off = [(-port).atan2(nose), up.atan2(port.hypot(nose))].map(f64::to_degrees);
         let left = self.left.map_or("no time told".into(), |l| format!("{l:.1} s still"));
-        let says = self.bringing.says().map_or(String::new(), |s| format!(", {}", s.0));
+        let says = self.bringing.says().map_or(String::new(), |lost| format!(", {}", if lost { "no way in" } else { "bringing itself in" }));
         Some(format!("{:?}, {:.4e} m over it, {left}, its nose {:.0}° left of the way there, {:.0}° under it{says}", t.of, base::sums::length(to) - t.radius, off[0], off[1]))
     }
     /// The way from the planet's middle to the place of its own land gone to: none for another body.
@@ -117,8 +117,7 @@ fn heads(h: &Here<'_>) -> Option<Aim> {
         (along / (far * base::sums::length(way)).max(1e-9)).clamp(-1.0, 1.0).acos() - (a.radius / far.max(1.0)).min(1.0).asin()
     };
     let gate = h.gate.map(|at| Aim { of: Of::Gate, at, radius: 0.0 });
-    let marked = |b: &&sim::space::Body| matches!(b.key, Which::Moon(_) | Which::Planet(_) | Which::Giant | Which::GiantMoon(_));
-    let bodies = h.bodies.iter().filter(|_| h.space).filter(marked).filter_map(|b| Some(Aim { of: Of::Body(b.id?), at: b.at, radius: b.radius }));
+    let bodies = h.bodies.iter().filter(|b| h.space && b.key != Which::Home).filter_map(|b| Some(Aim { of: Of::Body(b.id?), at: b.at, radius: b.radius }));
     gate.into_iter().chain(bodies).map(|a| (off(&a), a)).filter(|a| a.0 < HEADS).min_by(|a, b| a.0.total_cmp(&b.0)).map(|a| a.1)
 }
 
@@ -133,9 +132,11 @@ pub struct Read {
     pub left: Option<f64>,
     pub climb: Option<[f64; 2]>,
     /// What it says of bringing itself in, in the mode's place (true: a warning).
-    pub brings: Option<(&'static str, bool)>,
+    pub brings: Option<bool>,
     /// Nothing keeps it off the ground: its mode in amber.
     pub free: bool,
+    /// Precision mode: that in the place of space mode's name.
+    pub fine: bool,
     /// How much less of its height's figures there is, 0 to 1: just told over another world (`hud::Heights`).
     pub less: f32,
 }
@@ -144,16 +145,15 @@ const CLIMBS: f64 = 0.25;
 pub const CLIMB: f64 = 1.25;
 impl Read {
     pub fn of(p: &Piloting, (throttle, radius): (f64, f64), places: &Places, arriving: &Arriving) -> Read {
-        let mut read = Read { left: arriving.left(), brings: arriving.bringing.says(), ..Read::default() };
+        let mut read = Read { fine: p.flying.fine, left: arriving.left(), brings: arriving.bringing.says(), ..Read::default() };
         if let Some(here) = p.here().filter(|_| p.mode() != Mode::Hover) {
-            let top = sim::flying::tops(here, &FLIGHT).0.top.max(1.0);
+            let top = sim::flying::tops(here, p.flying.ship.flight()).0.top.max(1.0);
             read.climb = Some([(p.flying.ship.at[1] - here.sea) / top, top]).filter(|c| (CLIMBS..CLIMB).contains(&c[0]));
         }
         let Some(m) = p.most() else { return read };
         read.goes = Some((p.speed(radius) / m.most.max(1.0)).clamp(0.0, 1.0));
         read.asks = m.least.map(|l| [throttle.clamp(0.0, 1.0), sim::binds::NOTCH].map(|t| l + t * (1.0 - l)));
         let _ = match m.by {
-            Some(Which::Sun | Which::Star(_)) => read.most.write_str("Sun"),
             // (Its own world as the others: held back by the one it nears, the name was gone as that one's frame took it.)
             Some(Which::Home) => read.most.write_str(places.name_of(places.me as u32)),
             Some(by) => read.most.write_str(p.bodies().iter().find(|b| b.key == by).and_then(|b| b.id).map_or("", |i| places.name_of(i))),
@@ -201,7 +201,7 @@ impl Piloting {
         let at = self.from_middle(radius)[0];
         let over = |p: V3| base::sums::length(p) - radius - here.sea;
         let there = if matches!(aim.of, Of::Body(_)) { 0.0 } else { over(aim.at) };
-        Some(Rules::of(here, self.bodies(), throttle, &FLIGHT).over_land((at, self.high.map_or(0.0, |h| over(at) - h)), (aim.at, there)))
+        Some(Rules::of(here, self.bodies(), throttle, self.flying.ship.flight()).over_land((at, self.high.map_or(0.0, |h| over(at) - h)), (aim.at, there)))
     }
     /// How long the way to a place still is, s, at so much throttle.
     pub(crate) fn left_to(&self, aim: &Aim, (throttle, radius): (f64, f64)) -> Option<f64> {
@@ -210,6 +210,13 @@ impl Piloting {
         let [at, v] = self.from_middle(radius);
         let route = Route::told(at, &to, &rules);
         time_left(&route, v, &rules)
+    }
+    /// What its throttle is set to as it goes into flight mode, so that it goes on as fast as it hovered: none for a ship that has a least speed there, nor in space.
+    pub(crate) fn goes_on(&self) -> f64 {
+        let b = &self.flying.ship;
+        let none = b.flight().least > 0.0 || !b.flies || self.flying.aloft.is_some();
+        let ahead = world::map::ways::dot(sim::drive::nose_of(b.q), b.v).max(0.0);
+        self.most().filter(|_| !none).map_or(0.0, |m| (ahead / m.most.max(1.0)).min(1.0))
     }
     /// The most it may go here.
     fn most(&self) -> Option<Most> {
@@ -223,9 +230,9 @@ impl Piloting {
         let here = self.here()?;
         let over = self.high.unwrap_or(self.flying.ship.at[1]);
         if !self.flying.ship.flies {
-            return Some(Most { most: limits_of(&FLIGHT, over, 0.0).0.forward, least: None, by: None });
+            return Some(Most { most: limits_of(self.flying.ship.flight(), over, 0.0).0.forward, least: None, by: None });
         }
-        let [least, most] = Rules::of(here, self.bodies(), 1.0, &FLIGHT).level(over);
+        let [least, most] = Rules::of(here, self.bodies(), 1.0, self.flying.ship.flight()).level(over);
         let most = self.flying.helped.map_or(most, |m| m.max(most));
         Some(Most { most, least: Some((least / most.max(1.0)).min(1.0)), by: None })
     }

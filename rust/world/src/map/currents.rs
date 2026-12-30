@@ -25,6 +25,12 @@ struct Highs {
     step: f64,
     coast: f64,
 }
+/// Its ocean's sides are read along so many latitudes round a place, so many quarters of a degree apart: along its own alone, a land's last cape or an island ended its rain
+/// in a line along that latitude (the owner, 2026-12-29).
+const ALONG: [i32; 9] = [-32, -24, -16, -8, 0, 8, 16, 24, 32];
+const ALONG_WIDE: f64 = 16.0;
+/// Its highs reach no nearer its equator than this, degrees: each half's leans its own way, and they met there in a line.
+const HIGHS_FROM: f64 = 15.0;
 const HIGHS: Highs = Highs { by: 0.85, wet: 2.5, inland: 0.9, under: 4.0, wide: 11.0, follows: 8.0, ocean: 6000.0, step: 300.0, coast: 1200.0 };
 /// The storms that pass draw water from any sea near: so much of its rain on its coast, half of it lost in so many km.
 const STORMS_SHARE: f64 = 0.7;
@@ -193,7 +199,7 @@ impl Seas {
         let sides = crew.fill(n, |c| across(s, &rings, c));
         let across = smoothed(s, sides.iter().map(|v| v[0]).collect(), crew);
         let mut gyres = crew.fill(n, |c| gyre(s, c, f64::from(across[c])));
-        let flank: Vec<f32> = sides.iter().map(|v| v[1]).collect();
+        let flank = smoothed(s, sides.iter().map(|v| v[1]).collect(), crew);
         // (A continent's east coast takes a share of its ocean's west beside it. Its west coasts have the westerlies' mildness already.)
         if f.liquid && s.turning > 0.0 {
             let of = |c: usize| {
@@ -205,10 +211,10 @@ impl Seas {
             gyres.iter_mut().zip(shares).for_each(|(g, share)| *g = share.unwrap_or(*g));
         }
         let on_coasts = crew.fill(n, |c| if f.land(c) && s.in_band(c) { Some(coast(s, &coasts.of[c], &flank, s.lat(c).abs())) } else { None });
-        let beside = on_coasts.iter().map(|v| v.map_or(Beside::default(), |v| v.1)).collect();
+        let beside = on_coasts.iter().map(|v| v.map_or(Beside::default(), |v| v.2)).collect();
         // (Inland beyond its coasts' reach, the high's air comes down on it dry: docs/terrain/4.10, fix 3.)
         let inland = -HIGHS.inland as f32;
-        let flank = on_coasts.iter().zip(&flank).map(|(v, sea)| match v { Some(v) => v.0.unwrap_or(inland), None => *sea }).collect();
+        let flank = on_coasts.iter().zip(&flank).map(|(v, sea)| match v { Some((side, near, _)) => side + inland * (1.0 - near), None => *sea }).collect();
         Seas { gyres, flank, beside }
     }
     /// How much its ocean's high makes a place's rain at a moment more or less, the high nearer its pole in its summer.
@@ -217,27 +223,36 @@ impl Seas {
         let centre = s.f.tropics - HIGHS.under + HIGHS.follows * (s.f.tilt / 23.44).min(1.0) * lean * side(lat);
         let flank = f64::from(self.flank[c]);
         let by = if flank > 0.0 { HIGHS.wet } else { HIGHS.by };
-        (1.0 + by * s.turning * flank * bell(lat.abs() - centre, HIGHS.wide)).max(0.02)
+        (1.0 + by * s.turning * flank * bell(lat.abs() - centre, HIGHS.wide) * smooth(0.0, HIGHS_FROM, lat.abs())).max(0.02)
     }
 }
 /// Where a sea's cell lies across its ocean, 1 its west, -1 its east, 0 with no land round it along its latitude: for its gyres, for its high.
 fn across(s: &Skies<'_>, rings: &[Option<Ring>], c: usize) -> [f32; 2] {
     let f = s.f;
-    if f.land(c) || !f.liquid || s.turning <= 0.0 || s.lat(c).abs() > 82.0 {
+    // (Near a pole its way round is too short to tell one side from the other: less and less of it.)
+    let told = 1.0 - smooth(70.0, 82.0, s.lat(c).abs());
+    if f.land(c) || !f.liquid || s.turning <= 0.0 || told <= 0.0 {
         return [0.0; 2];
     }
     let d = f.grid.ways[c];
-    let row = sums::round((sums::asin(d[1].min(1.0).max(-1.0)) / RAD + 90.0) * 4.0) as usize;
-    let Some(ring) = &rings[row] else { return [0.0; 2] };
-    let n = ring.east.len() as i64;
-    let i = (sums::round(sums::atan2(d[0], d[2]) / ((2.0 * PI) / n as f64)) as i64).rem_euclid(n) as usize;
-    let (ahead, back) = if s.turns() > 0.0 { (ring.east[i], ring.west[i]) } else { (ring.west[i], ring.east[i]) };
-    let within = |reach: f64| {
-        let to = |km: f32| if f64::from(km) <= reach { f64::from(km) } else { reach + HIGHS.step };
-        let (west, east) = (to(back), to(ahead));
-        if west <= reach || east <= reach { (1.0 - 2.0 * smooth(0.2, 0.8, west / (west + east))) as f32 } else { 0.0 }
-    };
-    [within(GYRES.ocean), if s.in_band(c) { within(HIGHS.ocean) } else { 0.0 }]
+    let row = sums::round((sums::asin(d[1].min(1.0).max(-1.0)) / RAD + 90.0) * 4.0) as i32;
+    let way = sums::atan2(d[0], d[2]);
+    let (mut sum, mut all) = ([0.0; 2], 0.0);
+    for off in ALONG {
+        let Some(Some(ring)) = usize::try_from(row + off).ok().and_then(|r| rings.get(r)) else { continue };
+        let n = ring.east.len() as i64;
+        let i = (sums::round(way / ((2.0 * PI) / n as f64)) as i64).rem_euclid(n) as usize;
+        let (ahead, back) = if s.turns() > 0.0 { (ring.east[i], ring.west[i]) } else { (ring.west[i], ring.east[i]) };
+        let within = |reach: f64| {
+            let to = |km: f32| if f64::from(km) <= reach { f64::from(km) } else { reach + HIGHS.step };
+            let (west, east) = (to(back), to(ahead));
+            if west <= reach || east <= reach { 1.0 - 2.0 * smooth(0.2, 0.8, west / (west + east)) } else { 0.0 }
+        };
+        let w = bell(f64::from(off), ALONG_WIDE);
+        sum = [sum[0] + w * within(GYRES.ocean), sum[1] + w * within(HIGHS.ocean)];
+        all += w;
+    }
+    [(told * sum[0] / all) as f32, if s.in_band(c) { (told * sum[1] / all) as f32 } else { 0.0 }]
 }
 /// Its sides found in steps left stripes, and a thin chain of islands is no shore to its currents.
 fn smoothed(s: &Skies<'_>, mut across: Vec<f32>, crew: Crew<'_>) -> Vec<f32> {
@@ -269,13 +284,13 @@ fn gyre(s: &Skies<'_>, c: usize, across: f64) -> f32 {
     let swirls = if f.sunward.is_some() { 1.0 } else { smooth(15.0, 35.0, a) };
     (f64::from(g) + 2.0 * GYRES.meander * f.wander(f.grid.ways[c], GYRES.meanders, 0.0) * swirls) as f32
 }
-/// A coast, the side of the ocean its sea is; its cold current's fog, its warm one's warmth.
-fn coast(s: &Skies<'_>, c: &Coast, flank: &[f32], a: f64) -> (Option<f32>, Beside) {
+/// A coast, the side of the ocean its sea is, and how near that is, 0 to 1 (its side by as much); its cold current's fog, its warm one's warmth.
+fn coast(s: &Skies<'_>, c: &Coast, flank: &[f32], a: f64) -> (f32, f32, Beside) {
     let t = s.f.tropics;
     let (w, e) = (near(c.west.far), near(c.east.far));
     let at = |hit: Option<u32>| hit.map_or(0.0, |h| f64::from(flank[h as usize]));
-    let side = if w + e > 0.0 { Some(((w * at(c.west.hit) + e * at(c.east.hit)) / (w + e).max(1.0)) as f32) } else { None };
+    let side = ((w * at(c.west.hit) + e * at(c.east.hit)) / (w + e).max(1.0)) as f32;
     let cold = smooth(t - 15.0, t - 8.0, a) * (1.0 - smooth(t, t + 6.0, a));
     let by = |far: f64| s.turning * (1.0 - far / UPWELLING_NEAR).max(0.0);
-    (side, Beside { fog: (by(c.west.far) * cold) as f32, warm: (by(c.east.far) * (1.0 - smooth(t, t + 8.0, a))) as f32 })
+    (side, (w + e).min(1.0) as f32, Beside { fog: (by(c.west.far) * cold) as f32, warm: (by(c.east.far) * (1.0 - smooth(t, t + 8.0, a))) as f32 })
 }

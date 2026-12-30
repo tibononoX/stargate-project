@@ -78,7 +78,7 @@ The law holds: **no light comes from nowhere**, and a world without air has none
 - **Aims**: no point moves by more than a pixel from one frame to the next but by one's own flight; mean colour within 3 ΔE all the way; no more time a frame than today's Rust.
 - **The last judge is the owner**: pictures at 3,000, 400, 37 and 5 km beside today's, and beside photographs of the Earth from the same heights; then they fly it.
 
-Painterly stays the rule ([LOOK_RULES](../LOOK_RULES.md)): the photographs say what is there and how strong, not how it is painted.
+The game's look as it is now stays the rule ([LOOK_RULES](../LOOK_RULES.md)): the photographs say what is there and how strong, not how it is painted.
 
 ## When: during, as a phase of its own after play
 

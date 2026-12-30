@@ -344,7 +344,8 @@ pub struct Winds {
 /// How far one wind gives way to the next, degrees either side of where they meet.
 pub const EASED: f64 = 4.0;
 impl Winds {
-    fn easterlies(&self) -> f64 {
+    /// Where its polar easterlies begin, degrees from its rain belt.
+    pub fn easterlies(&self) -> f64 {
         jet_at(self.tropics, self.jets, self.jets.max(1) - 1) + 10.0
     }
     /// At a latitude counted from its rain belt, as an east and a north share.

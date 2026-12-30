@@ -1,6 +1,7 @@
 //! uses: bound, suns_told
 
 // What each kind of star has on its face beside its edge and its spots (world/src/sky/looks.rs), by the numbers it is told of it: `shape.w` says which.
+const PLAIN_: i32 = 0;
 const CELLS_: i32 = 1;
 const BANDS_: i32 = 2;
 const POLES_: i32 = 3;
@@ -35,6 +36,26 @@ fn sunSoft_(p: vec3f) -> f32 {
   let y = mix(x.xz, x.yw, f.y);
   return mix(y.x, y.y, f.z);
 }
+// The same with no grid in it, about 0, as strong: slopes in the place of heights, no straight side.
+fn sunSlopes_(h_in: vec4u, x: vec4f, y: vec4f, z: vec4f) -> vec4f {
+  var h = (h_in ^ (h_in >> vec4u(13u))) * 1274126177u;
+  h = (h ^ (h >> vec4u(16u))) & vec4u(15u);
+  let u = select(y, x, h < vec4u(8u));
+  let v = select(select(z, x, (h | vec4u(2u)) == vec4u(14u)), y, h < vec4u(4u));
+  return select(u, -u, (h & vec4u(1u)) == vec4u(1u)) + select(v, -v, (h & vec4u(2u)) == vec4u(2u));
+}
+fn sunStirs_(p: vec3f) -> f32 { return sunStirsAt_(vec3i(floor(p)), fract(p)); }
+fn sunStirsAt_(i: vec3i, g: vec3f) -> f32 {
+  let f = g * g * g * (g * (g * 6.0 - 15.0) + 10.0);
+  let h = u32(i.x) * 374761393u + u32(i.y) * 668265263u + u32(i.z) * 1440662683u + vec4u(0u, 668265263u, 1440662683u, 2108927946u);
+  let ys = vec4f(g.y, g.y - 1.0, g.y, g.y - 1.0);
+  let zs = vec4f(g.z, g.z, g.z - 1.0, g.z - 1.0);
+  let x = mix(sunSlopes_(h, vec4f(g.x), ys, zs), sunSlopes_(h + 374761393u, vec4f(g.x - 1.0), ys, zs), f.x);
+  let y = mix(x.xz, x.yw, f.y);
+  return 0.62 * mix(y.x, y.y, f.z);
+}
+// A way turned, to lay one size of a noise askew to the last.
+const ASKEW_: mat3x3f = mat3x3f(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);
 fn sunPatches_(s: vec3f, own: f32) -> f32 {
   let a = mat3x3f(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * s;
   let b = mat3x3f(0.6, 0.0, 0.8, 0.48, 0.8, -0.36, -0.64, 0.6, 0.48) * s;

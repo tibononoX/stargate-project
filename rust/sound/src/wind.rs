@@ -50,7 +50,7 @@ pub fn gust(t: f64) -> f32 {
     (1.25 * n).exp() / 1.04
 }
 /// From -1 to 1, another each whole number, quick to rise and slower to fall between them.
-fn wander(t: f64, of: u32) -> f32 {
+pub(crate) fn wander(t: f64, of: u32) -> f32 {
     let at = |k: f64| {
         let mut h = (k.rem_euclid(65_536.0) as u32).wrapping_mul(7).wrapping_add(of).wrapping_mul(0x9E37_79B9);
         h = (h ^ (h >> 16)).wrapping_mul(0x85EB_CA6B);

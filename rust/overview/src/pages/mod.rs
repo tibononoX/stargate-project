@@ -1,17 +1,20 @@
 //! The pages, and what is round them: the heading that moves the window, the pages' names, the keys.
 mod alerts;
 pub mod came;
-mod computer;
+pub mod computer;
 pub mod game;
 mod figures;
 mod home;
 pub mod inside;
 pub mod issues;
 pub mod jobs;
+mod laptop;
 pub mod large;
 mod line;
 pub mod openers;
+mod order;
 mod past;
+pub mod plan;
 mod plans;
 mod spending;
 pub mod sessions;
@@ -33,6 +36,7 @@ use crate::live::{Live, Watch};
 use crate::opens::What;
 use crate::parts;
 use crate::pictures::Pictures;
+use crate::read::Come;
 use crate::read::issues::{Draft, State};
 use crate::reader::Want;
 use crate::view::{Person, View};
@@ -51,7 +55,17 @@ pub enum Page {
     Issues,
     Tokens,
 }
+/// What stands where something has not been read yet.
+const READING: &str = "Reading…";
 impl Page {
+    /// What must have been read for it to be shown.
+    fn needs(self) -> Come {
+        match self {
+            Page::Home | Page::Turns => Come::Turns,
+            Page::Sessions | Page::Issues | Page::Telemetry | Page::Tokens => Come::Own,
+            Page::Game | Page::Plans => Come::All,
+        }
+    }
     /// How closely the computer is looked at for it.
     pub fn watch(self) -> Watch {
         match self {
@@ -97,6 +111,8 @@ pub enum Asked {
     First(String),
     /// Those numbers are put before all that wait, in that order.
     Order(Vec<String>),
+    /// The sessions in the order they go on where the plan has not enough for all, by their names in the Claude app.
+    Rank(Vec<String>),
     /// How much of the plan is to be used by its end, percent.
     Goal(i64),
     /// The turns at the computer paused, or started again.
@@ -105,6 +121,12 @@ pub enum Asked {
     Seen(bool),
     /// The sessions' open copies heard while one's window has the focus, or not.
     Heard(bool),
+    /// The timings on, or off: gathered in line.
+    Timings(bool),
+    /// Those gathered by now let go, one after another.
+    RunTimings,
+    /// The laptop given jobs, or not.
+    Laptop(bool),
     /// What came in with that commit is hidden from the friends' page, or shown there again.
     Hide(String, bool),
     /// How much of the computer they may take.
@@ -195,10 +217,15 @@ pub struct Shown {
     pub down: Option<f32>,
     /// The places of the turns that run, side by side: since when each does, and whose.
     pub places: Vec<Option<(i64, String)>>,
+    /// The same of the laptop's.
+    pub far: Vec<Option<(i64, String)>>,
     /// The session picked, by its name in the Claude app.
     pub session: Option<String>,
-    /// The computer's last two minutes.
+    /// They are listed in the owner's order, not by name.
+    pub ordered: bool,
+    /// The computer's last two minutes; the processor's threads shown one by one.
     pub live: Live,
+    pub threads: bool,
     pub asked: Vec<Asked>,
     /// The notices shown last, and when one last came, s.
     pub rang: (Vec<crate::view::alerts::Alert>, f64),
@@ -237,25 +264,26 @@ Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Asc
         }
         Page::Sessions => {
             "Every session of the Rust game, by the Claude app's own list, always in the same place, by name.\n\n\
+Your order: who goes on first when the plan has not enough for all. Drag one to move it. Green: goes on. Amber: ends what it has in hand, then waits, and goes on by itself. Grey: at rest. What you ask of one is always done.\n\n\
 In amber: it asks you something, has a turn at the computer, or waits for one. A lamp: at work. Two bars: stopped with steps left. A tick: nothing left.\n\n\
 Today: over the line, the tokens it wrote each hour, the highest its busiest; under it, amber when it had the computer, faint while it waited, white where that failed.\n\n\
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
         }
         Page::Turns => {
-            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most. A weight marks the heavy ones, that build; an open copy holds its turn until closed.\n\n\
+            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most. A weight marks those that build; an open copy holds its turn until closed.\n\n\
 Slower: 50 % of the processor, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone.\n\n\
+The laptop does a job of tests beside all that; its icon switches it off.\n\n\
 Next in line: before the line of now, how long each has waited; after it, when it should run, how long. Drag one to move it.\n\n\
-Jobs of a minute go first, until longer ones have waited 15. A timing runs alone: while it waits, only what should be over before it can start does.\n\n\
-Bars: by a job's steps and its time.\n\n\
-Looking back, below: usual waits and runs; a timing counts for two. This week: since your plan's reset.\n\n\
+Jobs of a minute go first, until longer ones have waited 15. While a timing waits, only what should be over before it can start does.\n\n\
+Bars: a job's steps and time.\n\n\
+Looking back, below: a timing counts for two. This week: since your plan's reset.\n\n\
 Task Manager counts raised speed: it tells more."
         }
         Page::Plans => {
-            "Finishing the game is the sum of every plan left, in nine categories. Shares and bars go by hours; a step nobody guessed counts as the mean of its plan's. A lamp: a session at work on a plan of it.\n\n\
-The gate shows what is in hand and what comes next, of every plan; a chevron locks at each ninth of the whole that is done, not one a category. A category shows its plans; a new plan joins it by itself.\n\n\
-In a plan's bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first page.\n\n\
-The names are the sessions each is given to, by the docs: blue at work now, grey not.\n\n\
+            "At the left, every plan under its category, always in the same place; a click opens it. A lamp: a session at work on it. The gate, or Esc, goes back to all of them; the line on top of a plan says where it is.\n\n\
+Finishing the game is the sum of every plan left. Shares and hours go by what was guessed; a phase nobody guessed counts as the mean of its plan's. A chevron locks at each ninth of the whole that is done.\n\n\
+In a plan's bar, a piece a phase: green once done, amber in hand; in the plan opened, a click on one picks it. The pin puts a plan on the first page.\n\n\
 All is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
         }
         Page::Game => {
@@ -296,6 +324,9 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     let screen = ui.max_rect();
     parts::fades_anew(ui.ctx());
     edge(ui.painter(), screen);
+    if v.small {
+        return small(ui, screen, v, shown, full);
+    }
     keys(ui, shown);
     header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
     let body = Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT);
@@ -321,6 +352,9 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     let read = shown.reading.take();
     match shown.page {
         Page::Home => home::draw(ui, body, v, shown),
+        page if v.come < page.needs() => {
+            ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| parts::none(ui, READING));
+        }
         Page::Sessions => sessions::draw(ui, body, v, shown),
         Page::Turns => turns::draw(ui, body, v, shown),
         Page::Plans => plans::draw(ui, body, v, shown),
@@ -334,10 +368,14 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     }
     let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
     let opened = shown.page == Page::Game && (shown.branch.is_some() || shown.game.way);
-    let left = look::hint(ui.painter(), foot, "Esc", if opened { "back" } else { "put it away" }, 0.85);
+    let within = plans::inside(shown);
+    let left = look::hint(ui.painter(), foot, "Esc", if opened { "back" } else if within { "all plans" } else { "put it away" }, 0.85);
     let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 8", "the pages", 0.85);
     if shown.page == Page::Sessions {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the sessions", 0.85);
+    }
+    if plans::whole(shown) {
+        look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the phases", 0.85);
     }
     if shown.page == Page::Issues {
         let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
@@ -350,6 +388,17 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to look back", 0.85);
     }
     shown.typing = ui.ctx().text_edit_focused();
+}
+
+/// The laptop's own overview, all of it: its page, no other.
+fn small(ui: &mut Ui, screen: Rect, v: &View, shown: &mut Shown, full: bool) {
+    shown.page = Page::Turns;
+    if ui.input(|i| i.key_pressed(Key::Escape)) {
+        shown.asked.push(Asked::PutAway);
+    }
+    header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
+    laptop::page(ui, Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT), v, shown);
+    look::hint(ui.painter(), pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT), "Esc", "put it away", 0.85);
 }
 
 fn edge(p: &Painter, r: Rect) {
@@ -386,7 +435,7 @@ fn keys(ui: &Ui, shown: &mut Shown) {
         }
         if i.key_pressed(Key::Escape) && !menu {
             // (What is opened over a page is shut first.)
-            if shown.large.take().is_none() && !(shown.page == Page::Game && game::shut_one(shown)) {
+            if shown.large.take().is_none() && !(shown.page == Page::Game && game::shut_one(shown)) && !plans::shut_one(shown) {
                 if shown.all { shown.all = false } else { shown.asked.push(Asked::PutAway) }
             }
         }
@@ -411,9 +460,9 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
     } else if bar.drag_started() && !full {
         shown.asked.push(Asked::Drag);
     }
-    let title = ui.painter().text(pos2(r.left(), r.center().y), Align2::LEFT_CENTER, "STARGATE GALAXY // OVERVIEW", look::titled(1.25), look::CYAN);
+    let title = ui.painter().text(pos2(r.left(), r.center().y), Align2::LEFT_CENTER, if v.small { "STARGATE GALAXY // LAPTOP" } else { "STARGATE GALAXY // OVERVIEW" }, look::titled(1.25), look::CYAN);
     let mut x = title.right() + 3.0 * UNIT;
-    for (page, name, _) in PAGES {
+    for (page, name, _) in PAGES.into_iter().filter(|_| !v.small) {
         let words = parts::laid(ui.painter(), name, look::strong(1.15), look::SECOND, r.width(), 1);
         let place = Rect::from_min_size(pos2(x, r.top()), vec2(words.size().x + 1.6 * UNIT, r.height()));
         let seen = ui.interact(place, ui.scope_id().with(("tab", name)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -445,6 +494,9 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
         }
         x = place.right();
     }
+    if let Some(f) = v.far.as_ref().filter(|_| v.small) {
+        laptop::joined(ui, pos2(x, r.center().y), f);
+    }
     ui.painter().hline(r.left()..=r.right() - 0.8 * UNIT, r.bottom() + 0.45 * UNIT, Stroke::new(1.0, look::faded(look::LINE, 0.6)));
     let mut right = r.right();
     for (what, does) in [("close", Asked::Close), ("full", Asked::Full), ("away", Asked::PutAway)] {
@@ -455,8 +507,11 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
         }
     }
     let mark = Rect::from_center_size(pos2(right - 1.2 * UNIT, r.center().y), vec2(1.3, 1.3) * UNIT);
-    ui.scope_builder(egui::UiBuilder::new().max_rect(mark), |ui| look::help(ui, help(shown.page)));
+    ui.scope_builder(egui::UiBuilder::new().max_rect(mark), |ui| look::help(ui, if v.small { laptop::HELP } else { help(shown.page) }));
     let hour = ui.painter().text(pos2(mark.left() - 1.0 * UNIT, r.center().y), Align2::RIGHT_CENTER, format!("{}  {}", v.day, v.hour), look::strong(1.15), look::LIME);
+    if v.small {
+        return;
+    }
     if let Some(what) = openers::draw(ui, pos2(hour.left() - 1.6 * UNIT, r.center().y)) {
         shown.asked.push(Asked::Open(what));
     }

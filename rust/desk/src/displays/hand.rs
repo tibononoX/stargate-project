@@ -3,6 +3,7 @@
 //! far aside as what is being laid. Nothing here asks the computer for memory.
 use super::sheet::Sheet;
 use crate::hud_painter::{Align, BLUE, CYAN, GOLD, Ink, LIGHT, Painter, Pen, WHITE};
+use crate::hud_signs::Sign;
 
 pub type P2 = [f64; 2];
 /// So many corners of a line at the most.
@@ -31,9 +32,11 @@ pub enum Kind {
     Gate,
     Mark,
     Place,
+    Star,
     Planet,
     Moon,
     All,
+    Gear,
 }
 /// A display, by its icon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,6 +45,9 @@ pub enum Icon {
     Ship,
     Under,
 }
+
+/// How wide the tab of a display's title is, points.
+pub const TAB: f64 = 40.0;
 
 /// How a line is drawn: its colour, its width (points), how strong, its light round it, its dashes (on, off; points) and how far they have moved.
 #[derive(Clone, Copy, Debug)]
@@ -90,16 +96,17 @@ impl Say {
     }
 }
 
-/// What is laid with: the painter, the sheet, how strong what is laid is, how far aside (points).
+/// What is laid with: the painter, the sheet, how strong what is laid is, how far aside (points), how large.
 pub struct Hand<'a> {
     pub p: &'a mut Painter,
     pub s: &'a Sheet<'a>,
     pub a: f64,
     pub shift: P2,
+    pub k: f64,
 }
 impl<'a> Hand<'a> {
     pub fn new(p: &'a mut Painter, s: &'a Sheet<'a>) -> Hand<'a> {
-        Hand { p, s, a: 1.0, shift: [0.0; 2] }
+        Hand { p, s, a: 1.0, shift: [0.0; 2], k: 1.0 }
     }
     /// What `f` lays, so much of it.
     pub fn alpha(&mut self, a: f64, f: impl FnOnce(&mut Self)) {
@@ -113,17 +120,25 @@ impl<'a> Hand<'a> {
     /// What `f` lays, so far aside.
     pub fn moved(&mut self, by: P2, f: impl FnOnce(&mut Self)) {
         let was = self.shift;
-        self.shift = [was[0] + by[0], was[1] + by[1]];
+        self.shift = [was[0] + by[0] * self.k, was[1] + by[1] * self.k];
         f(self);
         self.shift = was;
     }
+    /// What `f` lays, so many times as large, its own middle at a place; its words no smaller than they are said.
+    pub fn scaled(&mut self, k: f64, at: P2, f: impl FnOnce(&mut Self)) {
+        let was = (self.shift, self.k);
+        self.shift = [was.0[0] + at[0] * was.1, was.0[1] + at[1] * was.1];
+        self.k *= k;
+        f(self);
+        (self.shift, self.k) = was;
+    }
     /// Where a point is on the window, px.
     pub fn on(&self, p: P2) -> Option<P2> {
-        self.s.on([p[0] + self.shift[0], p[1] + self.shift[1]])
+        self.s.on([p[0] * self.k + self.shift[0], p[1] * self.k + self.shift[1]])
     }
     /// And back: which point is at a place of the window (px).
     pub fn point(&self, w: P2) -> Option<P2> {
-        self.s.point(w).map(|p| [p[0] - self.shift[0], p[1] - self.shift[1]])
+        self.s.point(w).map(|p| [(p[0] - self.shift[0]) / self.k, (p[1] - self.shift[1]) / self.k])
     }
     fn all<const N: usize>(&self, p: [P2; N]) -> Option<[P2; N]> {
         let mut o = [[0.0; 2]; N];
@@ -221,10 +236,23 @@ impl<'a> Hand<'a> {
         // (Turned about with the sheet: right for left.)
         let part = if self.s.side < 0.0 && to - from < TURN[1] - 1e-6 { [core::f64::consts::PI - to, core::f64::consts::PI - from] } else { [from, to] };
         let pen = self.pen(l);
-        self.p.round(on, r, &pen, fill as f32, part);
+        self.p.round(on, r * self.k, &pen, fill as f32, part);
+    }
+    /// A box with rounded corners about a place, half so wide and so high, its corners' radius, so filled.
+    pub fn boxed(&mut self, at: P2, [a, b]: P2, r: f64, l: &Look, fill: f64) {
+        let Some([on, side]) = self.all([at, [at[0] + a, at[1]]]) else { return };
+        let pen = self.pen(l);
+        self.p.boxed(on, [side[0] - on[0], side[1] - on[1]], [b * self.k, r.min(a).min(b) * self.k], &pen, fill as f32);
     }
     /// How wide a word is, points.
     pub fn wide(&self, word: &str, say: &Say) -> f64 {
+        let k = self.k.max(1.0);
+        if self.s.stands() {
+            return self.p.stood_wide(word, say.size * k, say.ls * k) / self.k;
+        }
+        self.flat_wide(word, &Say { size: say.size * k, ls: say.ls * k, ..*say }) / self.k
+    }
+    fn flat_wide(&self, word: &str, say: &Say) -> f64 {
         let sizes = &crate::hud::SIZES;
         let Some((k, made)) = sizes.iter().enumerate().filter(|s| *s.1 >= say.size - 0.01).min_by(|a, b| a.1.total_cmp(b.1)) else { return 0.0 };
         let wide = self.p.wide(word, &Ink { size: k, colour: say.colour, alpha: 1.0, spacing: 0.0 }) / self.p.unit.max(1e-9);
@@ -234,8 +262,13 @@ impl<'a> Hand<'a> {
     pub fn word(&mut self, at: P2, word: &str, say: &Say) -> f64 {
         let Some(on) = self.on(at) else { return 0.0 };
         let to = if self.s.side > 0.0 { say.to } else { say.to.turned() };
-        let ink = Ink { size: 0, colour: say.colour, alpha: rooted(self.a * say.op), spacing: say.ls };
-        self.p.grown(on, word, say.size, &ink, to) / self.p.unit.max(1e-9)
+        let k = self.k.max(1.0);
+        let ink = Ink { size: 0, colour: say.colour, alpha: rooted(self.a * say.op), spacing: say.ls * k };
+        if self.s.stands() {
+            let (s, [x, y]) = (self.s, [at[0] * self.k + self.shift[0], at[1] * self.k + self.shift[1]]);
+            return self.p.stood(word, say.size * k, &ink, to, &|a, d| s.on([x + a, y + d])) / self.k;
+        }
+        self.p.grown(on, word, say.size * k, &ink, to) / (self.p.unit.max(1e-9) * self.k)
     }
     /// Two words one after the other on a line, so far apart, read in that order from either seat.
     pub fn words(&mut self, [x, y]: P2, [(a, la), (b, lb)]: [(&str, Say); 2], gap: f64) {
@@ -265,6 +298,13 @@ impl<'a> Hand<'a> {
                 }
             }
             Kind::Place => self.round(&[p(0.0, -5.0), p(5.0, 0.0), p(0.0, 5.0), p(-5.0, 0.0)], &pen(1.5)),
+            Kind::Star => {
+                self.ring([x, y], 3.2 * k, &pen(0.0), 1.0);
+                for a in 0..4 {
+                    let (s, c) = (core::f64::consts::FRAC_PI_2 * f64::from(a)).sin_cos();
+                    self.line(&[p(5.2 * c, 5.2 * s), p(8.0 * c, 8.0 * s)], &pen(1.4));
+                }
+            }
             Kind::Planet => {
                 self.ring([x, y], 3.7 * k, &pen(0.0), 1.0);
                 self.line(&[p(-8.0, 2.7), p(-4.6, 1.6)], &pen(1.3));
@@ -274,6 +314,14 @@ impl<'a> Hand<'a> {
             Kind::Mark => {
                 self.line(&[p(-3.0, 7.0), p(-3.0, -6.0)], &pen(1.5));
                 self.shape(&[p(-3.0, -6.5), p(6.0, -3.2), p(-3.0, 0.0)], colour, (op, glow));
+            }
+            Kind::Gear => {
+                let ([ring, line], [from, to, wide], many) = ui::look::GEAR;
+                self.ring([x, y], ring * k, &pen(line), 0.0);
+                for a in 0..many {
+                    let (s, c) = (core::f64::consts::TAU * a as f64 / many as f64).sin_cos();
+                    self.line(&[p(from * c, from * s), p(to * c, to * s)], &pen(wide));
+                }
             }
             Kind::All => {
                 for d in [-4.0, 0.0, 4.0] {
@@ -309,13 +357,26 @@ impl<'a> Hand<'a> {
             }
         }
     }
-    /// A display's title: a small tab, underlined in gold; `to`, which way across it runs.
-    pub fn title(&mut self, [x, y]: P2, word: &str, to: f64) {
-        let say = Say::of(12.0, WHITE).ls(2.2);
-        let w = self.wide(word, &say) + 20.0;
+    /// The small sign of what a figure is (`hud_signs`), so large.
+    pub fn sign(&mut self, [x, y]: P2, sign: Sign, l: &Look, k: f64) {
+        // (As a word is: the same from either seat, never the other way round.)
+        if let Some(on) = self.on([x, y]) {
+            let pen = self.pen(l);
+            crate::hud_signs::laid(self.p, on, sign, &pen, k * self.k.max(0.8));
+        }
+    }
+    /// So much of what is laid there; nothing laid where there is none.
+    pub fn there(&mut self, v: f64, lay: impl FnOnce(&mut Self)) {
+        if v > 0.01 {
+            self.alpha(v, lay);
+        }
+    }
+    /// A display's title: a small tab with its icon, underlined in gold; `to`, which way across it runs. (Its name is said in the ring.)
+    pub fn title(&mut self, [x, y]: P2, icon: Icon, to: f64) {
+        let w = TAB;
         let a = if to > 0.0 { x } else { x - w - 20.0 };
         self.line(&[[a, y], [a + 10.0, y - 12.0], [a + 10.0 + w, y - 12.0], [a + 20.0 + w, y]], &Look::of(BLUE, 1.8));
-        self.word([a + 0.5 * (w + 20.0), y], word, &say.to(Align::Middle));
+        self.icon([a + 0.5 * (w + 20.0), y - 3.5], icon, WHITE, 0.62);
         self.line(&[[a + 14.0, y + 5.0], [a + 14.0 + w, y + 5.0]], &Look::of(GOLD, 1.0).op(0.65).glow(2.0));
     }
     /// The same where that display is; from outside there is no pillar for the two at the sides to leave.

@@ -82,7 +82,11 @@ fn a_viewer_s_view_turns_round_its_spot() {
     v.moved(200.0, 0.0);
     v.clicked(true, false);
     assert!(!v.catches(), "let go, freed");
-    frames(&mut v, 60);
+    // (It eases there by the clock, however fast its frames come: some seconds at most.)
+    let from = std::time::Instant::now();
+    while (v.flown.at.yaw - (aim.round - 1.0)).abs() >= 0.05 && from.elapsed().as_secs() < 5 {
+        frames(&mut v, 10);
+    }
     assert!((v.flown.at.yaw - (aim.round - 1.0)).abs() < 0.05, "turned round: {}", v.flown.at.yaw);
     // (The right button held slides its spot over the ground, the ground following the mouse; where it was framed stays.)
     let was = v.orbit.as_ref().unwrap().asked.at;
@@ -144,7 +148,7 @@ fn every_species_has_its_names() {
 
 /// A viewer's view is framed only through its orbit's own doors (`jump`, `home`, `sent`), which set where it was framed with it: a spot set
 /// alone left the patch cut round where the view first stood (the owner's patch of forest all backdrop, 2026-12-22). (An orbit's fields are
-/// never `self`'s outside it.)
+/// never `self`'s outside it; what the Wormhole Viewer asks is no spot.)
 #[test]
 fn a_viewer_s_view_is_framed_through_its_doors() {
     let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
@@ -155,7 +159,7 @@ fn a_viewer_s_view_is_framed_through_its_doors() {
             files.extend(std::fs::read_dir(&p).unwrap().map(|e| e.unwrap().path()));
         } else if p.extension().is_some_and(|e| e == "rs") && p.file_name().is_some_and(|n| n != "orbit.rs") {
             let text = std::fs::read_to_string(&p).unwrap();
-            set.extend(text.lines().filter(|l| (l.contains(".asked = ") || l.contains(".middle = ")) && !l.contains("self.")).map(|l| format!("{}: {}", p.display(), l.trim())));
+            set.extend(text.lines().filter(|l| (l.contains(".asked = ") || l.contains(".middle = ")) && !l.contains("self.") && !l.contains("wormhole::Asked")).map(|l| format!("{}: {}", p.display(), l.trim())));
         }
     }
     assert!(set.is_empty(), "set outside the orbit's doors:\n{}", set.join("\n"));

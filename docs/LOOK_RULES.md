@@ -21,7 +21,7 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 - **The game as it is now is the reference** (2026-12-12). Never change or simplify how it looks unless the owner asked, not even with a stand-in for a while. What was
   never redone (the page's layout, its menus, the SVG gate) still matches the live app: `git show origin/dev:frontend/...`, or the site itself. Play in 3D is not held to
   the 2D game's look. **In the Rust game its light is the new one** since the owner's yes of 2026-12-25 (rust-plan/15-the-new-light.md).
-- Flat, crisp, one coherent art style: never photographic, never marbled (no wavy contour lines).
+- **The style to follow is the game's as it looks now** (the owner, 2026-12-30), no painting's and no other game's: one coherent style, never photographic, never marbled (no wavy contour lines).
 - **No light comes from nowhere** (2026-12-08): the land, the gate, the DHD and its panel, the characters, the clouds and the rain have only what shines there (the suns,
   the moons, a giant, the aurora, the night sky as it is drawn, the gate's lamps, his flashlight in Play in 3D): never a minimum, though a night without a moon or a dark cave be pitch black. The clouds
   and the weather keep their look.
@@ -29,7 +29,8 @@ A rule the owner replaced is taken out of here, not left beside the new one.
   never within 900 ms.
 - A biome shown in one season is shown in all of its seasons.
 - The gate and its DHD wear their place all over (the owner, 2026-12-26, [how](rust-plan/22-how-plants-look/10-the-gate-s-wear.md)): greened by the plant that climbs them and in its colours, mossy where it is
-  damp, dusty or sandy in dry lands, rimed and under snow in the cold, with the season; bare metal between the patches, less on a chevron's glass, next to none while it is lit, the signs and the chevrons always to be read.
+  damp, dusty or sandy in dry lands, rimed and under snow in the cold, with the season; bare metal between the patches, less on a chevron's glass, next to none while it is lit, the signs and the chevrons always to be read. Under it, for good (the owner, 2026-12-30): fine scuffs, stains, edges
+  rubbed smooth; never chipped or flaking, their metal being very durable; no scuff ends abruptly.
 - What stands on the ground takes its ground at its foot (the owner, 2026-12-13; camera/foot.ts): its colour and grain, most at the very base, less and less up
   it, ragged; a rock's up to some 45 cm, the gate's a metre, the DHD's half that, wholly its ground at the base. Rocks lie sunk in it, the worn ones the deepest.
 - The ground is pushed up round each rock sunk in, and as little round the gate's legs and the DHD's feet (the owner, 2026-12-13): a low, narrow, ragged lip, a few
@@ -41,7 +42,7 @@ A rule the owner replaced is taken out of here, not left beside the new one.
   hide what lies behind them as one moves and shade themselves from the sun, a decimetre or so deep at most (groundPaint.ts DEPTHS), where they are painted.
 - No small debris scattered as things on the ground near (twigs, branches, pebbles, sprigs): the owner's no, 2026-12-13 ("not individual branches"); small sticks are painted in a wood's floor (their yes on pictures, 2026-12-25). In
   woods, bigger things instead: fallen trunks, its own dead trees' (trees/ageing.ts; the hand-made logs are gone, 2026-12-16).
-- The ground near: painterly and procedural, every world its own, with controlled layers of detail that make it believable (the owner, 2026-12-13: "I'm not
+- The ground near: procedural, every world its own, with controlled layers of detail that make it believable (the owner, 2026-12-13: "I'm not
   aiming for photorealism, but controlled layers of detail that adds to the world"): sizes, materials, how they meet, wetness, colour; never photographic.
 - What stands on the ground never has a ruled flat bottom, its foot curves down (shapes.ts `footBack`, `grounded`), and never stands on something else (mount.ts and scene.ts
   keep solid things clear of each other: `reach`). No flat ovals on the ground.
@@ -233,6 +234,9 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
   crowns as the leaves hide it. Its light comes through the gaps of what stands before it and round its edges, spread from the bright sky round it
   (camera/sunSeen.ts, sunShafts.ts; render tricks part 04). Behind a moon or the giant, its glare comes from what is seen of it, never from its hidden middle
   (the owner, 2026-12-14: "The sun glows through that giant"; heavens.ts seenMiddle).
+- Out in space, and on a world with no air, each kind of star has its own glare, as the owner chose them one by one (2026-12-30; the table in rust-plan/19-the-suns/11-the-glare-in-space.md): discreet, faint from far
+  away, stronger as one comes until the star is a disc. No rays on a pulsar, no beams through the air, and dirt on a windshield holds it.
+  Kept: the soft light of its first part over a world's edge, the corona. What the next line says of a glow is of before.
 - Out in space the eye meters the sun's glare where it looks (the owner, 2026-12-15: "Rework the sun's look in space"; glSky360.ts sunVeil, Stiles and
   Holladay's veil): looking at the sun it closes, the disc crisp with a small glow. A sun's glare there only from within some 60 degrees of where the eye
   looks (glareInView). From the ground as before.
@@ -240,6 +244,7 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
 - High up the stars, the Milky Way and the galaxies are always seen: at least a fifth as bright as an eye opened for the dark sees them (glSky360.ts
   STARS_IN_SPACE; the owner, 2026-12-15: "a middle ground ... 15 or 20%"), the eye itself set as before, so a sunlit jumper is never blown white. Looking at
   the sun they go as the eye closes. They come as one climbs, from 40 km to 120 (STARS_RISE), never all at once.
+- The stars are sharp points, never soft dots, and shimmer a little under an air, less and less as one climbs, not at all in space (the owner, 2026-12-29).
 - Every body of the system that could be seen is drawn (the owner, 2026-12-14: "In the sky, every possibly visible bodys should be visible"): from the
   faintest star drawn up, wherever the eye is, as big and as bright as it is there; none left out by the drawing's own shortcuts (docs/real-sky-plan/12).
 - A world is drawn alike by its own page and by the others where a ship goes over from one to the next (docs/real-sky-plan/11 phase 5): an airless

@@ -1,7 +1,7 @@
 //! Where things stand, by the rule alone, on the game's own worlds: low cacti and mushrooms take what they may and nothing else; eight cells answer as one.
 #![allow(clippy::unwrap_used)]
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use base::jobs::Pool;
 use base::num::V4;
@@ -21,14 +21,20 @@ const TILE: usize = 64;
 
 /// A world made from its seed, and what a tile of it reads.
 struct There {
-    p: Placed,
+    p: Arc<Placed>,
     ground: Ground,
     lists: Lists,
 }
 impl There {
-    fn new(seed: u32, pool: &Pool) -> There {
-        let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(pool)))), Stand::Drawn, Crew(Some(pool)));
-        There { ground: Ground::new(p.mapped.map.size), p, lists: Lists::default() }
+    /// Each of the worlds made once for the tests that look at it.
+    fn new(k: usize, pool: &Pool) -> There {
+        static MADE: [OnceLock<Arc<Placed>>; SEEDS.len()] = [const { OnceLock::new() }; SEEDS.len()];
+        let crew = Crew(Some(pool));
+        There::on(MADE[k].get_or_init(|| Arc::new(Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(SEEDS[k])).unwrap()), crew)), Stand::Drawn, crew))))
+    }
+    /// That world with a ground of its own, for a thread of its own.
+    fn on(p: &Arc<Placed>) -> There {
+        There { ground: Ground::new(p.mapped.map.size), p: p.clone(), lists: Lists::default() }
     }
     /// Its tiles of these things at so many places at most of these covers, spread over them.
     fn tiles(&self, what: What, most: usize, on: impl Fn(QuickBiome) -> bool) -> Vec<Tile> {
@@ -116,10 +122,9 @@ fn as_it_must(c: &Cell, big: bool, tile: &str) {
 #[test]
 fn low_cacti_take_a_desert_s_grey_shrubs_and_tussocks_alone() {
     let pool = Pool::for_this_computer();
-    let (mut stood, mut moved, mut cold) = ([0usize; 2], 0usize, 0usize);
-    let (mut maker, mut grew, mut trees, mut made) = (Maker::default(), [Vec::new(), Vec::new()], Vec::new(), [Vec::new(), Vec::new()]);
-    for seed in SEEDS {
-        let mut there = There::new(seed, &pool);
+    let mut all: Vec<([usize; 2], usize, usize)> = Vec::new();
+    for (n, seed) in SEEDS.into_iter().enumerate() {
+        let there = There::new(n, &pool);
         let mut none = there.p.numbers;
         none.forms_ |= world::numbers::own_forms::CACTUS;
         // (Nor its other own things, which stand where these would.)
@@ -128,7 +133,11 @@ fn low_cacti_take_a_desert_s_grey_shrubs_and_tussocks_alone() {
         (low.lowMany_, low.lowKinds_) = (4.0, LOW.map(V4::from));
         let w = [none, low];
         for (what, big) in [(What::Big, true), (What::Small, false)] {
-            for t in there.tiles(what, 12, |q| q == QuickBiome::Desert) {
+            let tiles = there.tiles(what, 12, |q| q == QuickBiome::Desert);
+            all.extend(Crew(Some(&pool)).few(tiles.len(), |n| {
+                let (t, mut there) = (tiles[n], There::on(&there.p));
+                let (mut stood, mut moved, mut cold) = ([0usize; 2], 0usize, 0usize);
+                let (mut maker, mut grew, mut trees, mut made) = (Maker::default(), [Vec::new(), Vec::new()], Vec::new(), [Vec::new(), Vec::new()]);
                 let tile = format!("{seed} {t:?}");
                 let border = if big { ROUND } else { 0 };
                 if big {
@@ -161,7 +170,7 @@ fn low_cacti_take_a_desert_s_grey_shrubs_and_tussocks_alone() {
                     lows.push(((c % side) as i64, (c / side) as i64));
                 }
                 if !big {
-                    continue;
+                    return (stood, moved, cold);
                 }
                 // (What is clear: the same but within two cells of one, or the low cacti too cold for where they would stand, grey shrubs again.)
                 let r = i64::from(ROUND);
@@ -178,9 +187,11 @@ fn low_cacti_take_a_desert_s_grey_shrubs_and_tussocks_alone() {
                         moved += usize::from(b.w == 0 || kind_of(b) < LOW_AT);
                     }
                 }
-            }
+                (stood, moved, cold)
+            }));
         }
     }
+    let (stood, moved, cold) = all.iter().fold(([0; 2], 0, 0), |a, b| ([a.0[0] + b.0[0], a.0[1] + b.0[1]], a.1 + b.1, a.2 + b.2));
     println!("{} big low cacti stood, {cold} grey shrubs again where too cold, {moved} things cleared otherwise near them; {} globes", stood[0], stood[1]);
     assert!(stood[0] > 0 && stood[1] > 0 && cold > 0, "the low cacti tried");
 }
@@ -194,19 +205,23 @@ fn a_world_s_mushrooms_take_the_old_one_s_and_empty_cells_alone() {
     const WOODS: [f32; 2] = [280.0, 144.0];
     const GRASS: [f32; 2] = [224.0, 8224.0];
     let pool = Pool::for_this_computer();
-    let (mut same, mut lost, mut new, mut rings, mut again) = (0usize, 0usize, [0usize; 2], 0usize, 0usize);
-    let (mut maker, mut grew, mut all) = (Maker::default(), [Vec::new(), Vec::new()], Vec::new());
-    for seed in SEEDS {
-        let mut there = There::new(seed, &pool);
+    // (In the plain ones' places, those of them gone, new in woods and in grass, in woods' rings, other plants on them.)
+    let mut each: Vec<[usize; 6]> = Vec::new();
+    for (n, seed) in SEEDS.into_iter().enumerate() {
+        let there = There::new(n, &pool);
         let mut world = there.p.numbers;
         (world.lowMany_, world.fungiMany_, world.stoneMany_, world.bushMany_, world.herbMany_) = Default::default();
         let mut own = world;
         let rows = [WOODS, WOODS, GRASS, GRASS].map(|on| [[0.1, 0.05, on[0], on[1]], [0.3, f32::from(u8::from(on == WOODS)), 1.0, 0.0]]);
         (own.fungiMany_, own.fungiKinds_) = (4.0, core::array::from_fn(|k| V4::from(rows[k / 2][k % 2])));
         let w = [world, own];
-        let mut tiles = there.tiles(What::Small, 6, |q| Cover::Map(q).wooded() >= 1.0);
+        // (Woods enough: a ring is there but once in many of their tiles, and what stands on it is counted against them.)
+        let mut tiles = there.tiles(What::Small, 16, |q| Cover::Map(q).wooded() >= 1.0);
         tiles.extend(there.tiles(What::Small, 6, |q| q == QuickBiome::Meadows));
-        for t in tiles {
+        each.extend(Crew(Some(&pool)).few(tiles.len(), |n| {
+            let (t, mut there) = (tiles[n], There::on(&there.p));
+            let (mut same, mut lost, mut new, mut rings, mut again) = (0usize, 0usize, [0usize; 2], 0usize, 0usize);
+            let (mut maker, mut grew, mut all) = (Maker::default(), [Vec::new(), Vec::new()], Vec::new());
             let k = format!("{t:?}");
             there.give(t, &mut maker);
             for i in 0..2 {
@@ -240,8 +255,11 @@ fn a_world_s_mushrooms_take_the_old_one_s_and_empty_cells_alone() {
             }
             // (Under trees where nothing lay: a ring's alone.)
             rings += here;
-        }
+            [same, lost, new[0], new[1], rings, again]
+        }));
     }
+    let [same, lost, woods, grass, rings, again] = core::array::from_fn(|k| each.iter().map(|e| e[k]).sum::<usize>());
+    let new = [woods, grass];
     println!("{same} in the plain ones' places, {lost} of those gone, {new:?} new in woods and in grass; {rings} in woods' rings, {again} other plants on them");
     assert!(20 * again < rings, "few others: {again}");
     assert!(same > 0 && new[1] > 0 && rings > 0, "its mushrooms tried");

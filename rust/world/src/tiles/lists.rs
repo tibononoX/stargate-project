@@ -61,6 +61,22 @@ impl Box {
     }
 }
 
+/// A volcano as the rule reads it (`world/rules/tilePlates.wgsl` `volcano`).
+pub(super) fn told(v: &Volcano) -> [Texel; 3] {
+    [
+        texel([v.at[0], v.at[1], v.at[2], v.wide]),
+        texel([v.high, f64::from(v.kind as u8), if v.state == State::Extinct { 1.0 } else { 0.0 }, v.crater]),
+        texel([v.deep, 0.0, 0.0, 0.0]),
+    ]
+}
+
+impl Lists {
+    /// The small lakes on the tile made last: what holds each, where its middle is, half its width and its water's height, m.
+    pub fn small_lakes(&self) -> impl Iterator<Item = (super::LakeKind, V3, f64, f64)> + '_ {
+        self.lakes.stand()
+    }
+}
+
 /// A tile's numbers and its lists: `lists.texels` filled again.
 pub fn set_up(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists: &mut Lists) -> Tile_ {
     lay(plan, map, planes, key, lists, Asked { round: 1, next: false, ours: false })
@@ -81,8 +97,7 @@ pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey,
     let (g, km) = (f64::from(level_size(key.level)), cell_km(key.level, ground.radius_km));
     // (A world's own land: none of a size its cells are too wide to hold, four of them from one to the next: their valleys stand in the sides of the larger.)
     let streams = TRIBUTARIES.min(key.level - 1 + u32::from(next && !ours));
-    let cut =
-        Cutter { plan, map, grid: &planes.grid, wander: &planes.wander, radius_m: ground.radius_km * 1000.0, cell_rad: PI / 2.0 / map.size as f64, cell_m: km * 1000.0, ours };
+    let cut = Cutter::of(plan, map, planes, km * 1000.0, ours);
     let mut t = numbers(plan, map, key);
     t.streams = streams as i32;
     lists.clear(streams);
@@ -99,9 +114,9 @@ pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey,
     let cell_rad = km / ground.radius_km;
     let from = lists.texels.len();
     let close = |v: &&Volcano| angle(v.at, middle) < reach + v.wide.max(1.2 * cell_rad);
-    plan.volcanoes.iter().filter(close).for_each(|v| lists.volcano(v));
+    planes.bowls.volcanoes.iter().filter(close).for_each(|v| lists.volcano(v));
     planes.small(plan, middle, reach, if next { cell_km(key.level + 1, ground.radius_km) } else { km }, |v| lists.volcano(v));
-    plan.craters.iter().filter(close).for_each(|v| lists.volcano(v));
+    planes.bowls.craters.iter().filter(close).for_each(|v| lists.volcano(v));
     t.volcanoes = lists.told(from, 3);
     let near = Reach { cut: &cut, middle, reach };
     let from = lists.texels.len();
@@ -114,7 +129,7 @@ pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey,
 }
 
 /// A tile's numbers that hang on no list.
-fn numbers(plan: &MapPlan, map: &GlobeMap, key: TileKey) -> Tile_ {
+pub(super) fn numbers(plan: &MapPlan, map: &GlobeMap, key: TileKey) -> Tile_ {
     let (ground, s) = (&plan.ground, &plan.standing);
     let (land, km) = (&ground.land, cell_km(key.level, ground.radius_km));
     let mut t: Tile_ = base::bytemuck::Zeroable::zeroed();
@@ -222,7 +237,7 @@ impl Lists {
                 let here = Spot { level, face: b.face, i: b.i[0] + n % w, j: b.j[0] + n / w };
                 let from = self.texels.len();
                 self.around(cut, here);
-                let many = (self.texels.len() - from) / 4;
+                let many = (self.texels.len() - from) / PIECE;
                 if many > 0 {
                     self.texels[at + n as usize] = texel([from as f64, many as f64, 0.0, 0.0]);
                 }
@@ -249,22 +264,44 @@ impl Lists {
         for n in (0..all.len()).filter(|n| !all[..*n].contains(&all[*n])) {
             self.own(cut, all[n]);
         }
+        if !cut.ours {
+            return;
+        }
+        // (And those of the cells past them that end near enough: a stream may end in the next cell but its own, and told by the cells round its own alone it was let go of as little as a twentieth
+        // of a cell past its end, its valley there in a scarp of 200 m, ticket 203. A tile's cells so far off are worked out in fours with those it asks for already.)
+        let g = f64::from(Spot::side(cut.map.size, here.level));
+        let at = |v: u32, by: i32| (f64::from(v) + 0.5 + f64::from(by)) / g;
+        let far: [Spot; 25] = core::array::from_fn(|k| Spot::of(cut.map.size, here.level, face_way(here.face as usize, at(here.i, k as i32 % 5 - 2), at(here.j, k as i32 / 5 - 2))));
+        for n in (0..far.len()).filter(|n| !all.contains(&far[*n]) && !far[..*n].contains(&far[*n])) {
+            let (from, to) = self.told_of(cut, far[n]);
+            for k in (from as usize..to as usize).step_by(PIECE) {
+                let ends = |t: &Texel| here.by(cut.map.size, [t.x, t.y, t.z].map(f64::from), BY);
+                if self.pieces[k..k + 2].iter().any(ends) {
+                    self.texels.extend_from_slice(&self.pieces[k..k + PIECE]);
+                }
+            }
+        }
     }
     fn own(&mut self, cut: &Cutter<'_>, p: Spot) {
-        let key = p.key(cut.map.size);
-        let (from, to) = *self.cells.entry(key).or_insert_with(|| {
-            let (from, mark) = (self.pieces.len() as u32, self.twigs.mark());
-            self.twigs.fed(cut, p);
-            self.pieces.extend(self.twigs.told(mark).flat_map(piece));
-            self.twigs.forget(mark);
-            (from, self.pieces.len() as u32)
-        });
+        let (from, to) = self.told_of(cut, p);
         self.texels.extend_from_slice(&self.pieces[from as usize..to as usize]);
     }
+    /// A cell's own pieces, where they are kept.
+    fn told_of(&mut self, cut: &Cutter<'_>, p: Spot) -> (u32, u32) {
+        let key = p.key(cut.map.size);
+        *self.cells.entry(key).or_insert_with(|| {
+            let (from, mark) = (self.pieces.len() as u32, self.twigs.mark());
+            self.twigs.fed(cut, p);
+            if cut.ours {
+                self.twigs.part(cut, p, mark);
+            }
+            self.pieces.extend(self.twigs.told(mark).flat_map(|k| k.whole(cut.radius_m)).flatten().flat_map(|k| piece(&k)));
+            self.twigs.forget(mark);
+            (from, self.pieces.len() as u32)
+        })
+    }
     fn volcano(&mut self, v: &Volcano) {
-        self.texels.push(texel([v.at[0], v.at[1], v.at[2], v.wide]));
-        self.texels.push(texel([v.high, f64::from(v.kind as u8), if v.state == State::Extinct { 1.0 } else { 0.0 }, v.crater]));
-        self.texels.push(texel([v.deep, 0.0, 0.0, 0.0]));
+        self.texels.extend(told(v));
     }
     fn laid(&mut self, l: &Laid<'_>) {
         let three = |v: V3, w: f64| texel([v[0], v[1], v[2], w]);
@@ -286,8 +323,11 @@ impl Lists {
         ]);
     }
 }
-/// A piece of a river, in four texels.
-fn piece(k: &Chord) -> [Texel; 4] {
+/// How far off a cell's edge a stream from two cells off may end and be told in it, of its side.
+const BY: f64 = 0.5;
+/// How many texels a piece of a river takes (`world/rules/tileRivers.wgsl` `valleys`).
+const PIECE: usize = 5;
+fn piece(k: &Chord) -> [Texel; PIECE] {
     let flag = |is: bool, v: f64| if is { v } else { 0.0 };
     // (One that begins there: 16 more; that ends there: 32; whose meanders show: 64; then its river's number; by which side it comes into another; how much of its
     // width it begins with, in 31 steps.)
@@ -298,5 +338,7 @@ fn piece(k: &Chord) -> [Texel; 4] {
         texel([k.b[0], k.b[1], k.b[2], k.bed_b]),
         texel([k.side, k.floor, k.reach, k.wide]),
         texel([told, k.phase, f64::from(k.into), k.step]),
+        // (Half its trough, where a glacier carved it: `map/ice.rs`. Its outer sides past its ends; how far, round and round, so that it is whole to a metre in 32 bits: `FAR_ROUND`.)
+        texel([k.far.rem_euclid(262_144.0), f64::from(k.turns[0]), f64::from(k.turns[1]), k.trough]),
     ]
 }

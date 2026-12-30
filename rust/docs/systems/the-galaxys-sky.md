@@ -9,15 +9,17 @@ Where in the galaxy a system is, by its gate's address, and its night sky from t
 
 - `rules/src/galaxy/mod.rs`
 - `rules/src/galaxy/place.rs`
+- `rules/src/galaxy/region.rs`
+- `rules/src/galaxy/seen.rs`
 - `rules/src/galaxy/stars.rs`
 - `rules/src/galaxy/milky.rs`
 - `rules/src/galaxy/galaxies.rs`
 - `rules/src/galaxy/sky.rs`
 - `tools/today/galaxy.ts`
 
-**Door**: `Galaxy` (`new`, `place_of_seed`, `place_of`, `stars_at`, `suns`); `galaxy_sky`, `GalaxySky`, `GalaxySeen`; `stars_from`, `star_cells`, `milky_from`, `galaxies_from`, `galaxy_turn`; `STAR_CELLS`, `MILKY`, `MILKY_LOG`.
+**Door**: `Galaxy` (`new`, `place_of_seed`, `place_of`, `stars_at`, `suns`, `region`: which of its 24 sectors a place is in); `sector_named`, `constellation`: the one a place is seen in from Earth (docs/STAR_NAMES.md); `galaxy_sky`, `GalaxySky`, `GalaxySeen`; `stars_from`, `star_cells`, `milky_from`, `galaxies_from`, `galaxy_turn`; `STAR_CELLS`, `MILKY`, `MILKY_LOG`.
 
-Door sum: `9f849d75`
+Door sum: `061ab619`
 
 ## In and out
 
@@ -36,6 +38,7 @@ A kind of star: a line of `KINDS`. A galaxy: a line of `OTHERS`.
 ## What must hold
 
 - The places of 1,200 gates are today's; three skies to the byte, 777,600 of stars and the Milky Way's: `a_system_s_night_is_today_s`.
+- Earth, the one world of the book with no sun among the show's, is where its address puts it, on the Sun's own ring: `earth_is_where_its_address_is`; each of the book's has a place: `every_world_of_the_book_has_a_place`.
 
 ## Why so
 

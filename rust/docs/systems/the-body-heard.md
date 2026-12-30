@@ -24,7 +24,7 @@ In: a ground (`foley::Ground`), an act, a seed. Out: a `Take`, which the mixer p
 
 ## How it is built
 
-A step is the weight coming down, a dull thud, then what is under it giving way as the load comes on. Loose ground is all in the second, hard ground in the first. A `Take` holds a few things struck, up to four rubs (noise between two pitches, along a shape, catching and slipping) and up to four showers of grains: stones each at its own note, stems, bubbles, chips. The grains are drawn one by one as it plays, few loud and many faint, up to 22 at once: nothing is prepared, no step is heard twice, and none of it asks for memory.
+A step is the weight coming down, a dull thud, then what is under it giving way as the load comes on. Loose ground is all in the second, hard ground in the first. **And it settles** (`settles`, 2026-12-29): held against the real boots there are, the made ones were over in a third of the time, with a hole from 200 to 700 Hz where a real step is loudest, and too bright on rock; now the sole gives there, what was moved comes to rest over a quarter of a second, and hard ground keeps no more highs than rubber leaves (`keeps`). A `Take` holds a few things struck, up to four rubs (noise between two pitches, along a shape, catching and slipping) and up to four showers of grains: stones each at its own note, stems, bubbles, chips. The grains are drawn one by one as it plays, few loud and many faint, up to 22 at once: nothing is prepared, no step is heard twice, and none of it asks for memory.
 
 The figures are the web game's (`web/src/lib/ambience/foleySounds.ts`), which prepared some seven takes of each on a loop. What is new here is that they are live, and come from where the foot is.
 
@@ -48,7 +48,7 @@ A new ground: a `Ground` in `foley.rs`, its recipe in `treads.rs`, its level in 
 - Hard ground is struck, loose ground gives way: `hard_ground_is_struck_and_loose_ground_gives_way`.
 - What is done in two beats of one picture is all heard, and once: `what_he_did_in_two_beats_of_one_picture_is_all_told_and_once`.
 - No step is without a voice where much is heard: `no_step_is_lost_where_much_is_heard`.
-- A foot is heard on what it stands on: `a_foot_is_heard_on_what_it_stands_on`.
+- A foot is heard on what it stands on: `a_foot_is_heard_on_what_it_stands_on`; where one stepped before, firmer, fresh snow as packed (`trod_again`, by [the prints](play.md)): `trodden_ground_sounds_firmer`.
 
 ## Why so
 

@@ -58,7 +58,7 @@ pub fn worn_by(seed: u32, (family, way): (Family, Way), (wide, worn): (f64, bool
     // (Its world's: one body of rock, one grain.)
     let grain = (seed.wrapping_mul(0x9e37_79b9) >> 13) as usize & 1;
     let picture = |look| Picture { rock, look, worn };
-    let long_open = matches!(way, Way::InPlace | Way::Wind);
+    let long_open = matches!(way, Way::InPlace | Way::Wind) || way.stands();
     let look = match (family, way) {
         (Family::Plutonic, Way::Fallen | Way::Crater) => 0,
         (Family::Plutonic, Way::Frost) => 1,

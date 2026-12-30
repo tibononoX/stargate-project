@@ -20,6 +20,8 @@ pub struct Lamp {
     pub at: V3,
     pub light: V3,
     pub far: f64,
+    /// How spread what gives it is, m², past a flame (`SOFT`): what many small lights over a patch are as one.
+    pub soft: f64,
 }
 /// How far its light shows, m.
 pub fn reach(light: V3) -> f64 {
@@ -32,7 +34,7 @@ pub fn face_reach(light: V3, wide: f64) -> f64 {
 }
 
 /// As the card has them (`Gate_`, its last three): the boxes' first corner on the chart, x and z, how many of them a metre is, how many lamps there are; each one's place
-/// and reach, then its light; each box's lamps, a bit each.
+/// and reach, then its light and how spread it is; each box's lamps, a bit each.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Block {
     pub grid: [f32; 4],
@@ -61,7 +63,7 @@ pub fn block(all: &[Lamp]) -> Block {
     let wide = ((to[0] - from[0]).max(to[1] - from[1]) / SIDE as f64).max(LEAST_BOX);
     out.grid = [from[0], from[1], 1.0 / wide, lit.len() as f64].map(|v| v as f32);
     for (k, (l, r)) in lit.iter().enumerate() {
-        out.lamps[k] = [[l.at[0] as f32, l.at[1] as f32, l.at[2] as f32, *r as f32], [l.light[0] as f32, l.light[1] as f32, l.light[2] as f32, 0.0]];
+        out.lamps[k] = [[l.at[0] as f32, l.at[1] as f32, l.at[2] as f32, *r as f32], [l.light[0] as f32, l.light[1] as f32, l.light[2] as f32, l.soft as f32]];
         let [across, along] = [(l.at[0], from[0]), (l.at[2], from[1])].map(|(at, from)| {
             let of = |m: f64| (((m - from) / wide).max(0.0) as usize).min(SIDE - 1);
             of(at - r - wide)..=of(at + r + wide)
@@ -100,7 +102,7 @@ pub fn light_at(b: &Block, at: V3, n: V3, every: bool) -> V3 {
         let faces = (v.iter().zip(&n).map(|(a, b)| a * b).sum::<f64>() / sqrt(d2 + 0.01)).max(0.0);
         let ends = (1.0 - far * far) * (1.0 - far * far);
         for c in 0..3 {
-            sum[c] += light[c] * faces * ends / (d2 + SOFT);
+            sum[c] += light[c] * faces * ends / (d2 + SOFT + light[3]);
         }
     }
     sum

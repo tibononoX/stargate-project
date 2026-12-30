@@ -48,9 +48,11 @@ fn rays() -> [V3; 40] {
     })
 }
 /// How much light is left at a place of a rock, its way out n: what its ground and its other pieces near by hide of it, 0 to 1.
-fn left_at(p: V3, n: V3, others: &[&Vec<Side>], rays: &[V3; 40]) -> f64 {
+fn left_at(p: V3, n: V3, (others, hides): (&[&Vec<Side>], &[[V3; 3]]), rays: &[V3; 40]) -> f64 {
     let u = unit(cross(n, if n[1].abs() > 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] }));
     let v = cross(n, u);
+    // (No way goes to what lies all behind it.)
+    let before: Vec<[V3; 3]> = hides.iter().filter(|f| f.iter().any(|c| dot(sub(*c, p), n) > 0.0)).copied().collect();
     let mut sum = 0.0;
     for [x, y, z] in rays {
         let way = add(add(mul(u, *x), mul(n, *y)), mul(v, *z));
@@ -75,6 +77,9 @@ fn left_at(p: V3, n: V3, others: &[&Vec<Side>], rays: &[V3; 40]) -> f64 {
             if out > into + 1e-4 {
                 far = far.min(into);
             }
+        }
+        if !before.is_empty() {
+            far = far.min(super::arches::met(p, way, &before));
         }
         sum += if far == f64::INFINITY { 1.0 } else { 1.0 - exp(-far / 0.3) };
     }
@@ -101,6 +106,9 @@ fn fitted(skins: &[Skin], (high, radius): (f64, f64)) -> (f64, V3) {
 
 /// A piece's skin, worn by weather, or as it broke, its edges drawn in.
 fn skinned(p: &Piece, own: i32, fine: f64) -> Skin {
+    if let Some(d) = &p.drawn {
+        return d.skin.clone();
+    }
     let mut sides = p.sides.clone();
     sides.push(Side { n: [0.0, -1.0, 0.0], d: SUNK + 0.12 });
     let faces = joined(&solid(&sides), 0.35 * p.rim + 0.008);
@@ -156,7 +164,8 @@ fn folded(skin: &Skin, most: usize) -> Skin {
                     let d = dot(d, d);
                     if d < best.0 { (d, j) } else { best }
                 });
-                out.corner(p, way, skin.edge[near.1], None)
+                // (Its triangle folded to nothing: as the whole skin was there.)
+                out.corner(p, if way == [0.0; 3] { skin.out[near.1] } else { way }, skin.edge[near.1], None)
             })
         });
         let side = (0..sides.len()).max_by(|a, b| dot(sides[*a], own).total_cmp(&dot(sides[*b], own)));
@@ -198,13 +207,14 @@ pub fn edged(edge: f64, side: Option<V3>) -> f64 {
 struct Lit<'a> {
     pieces: &'a [Piece],
     solids: &'a [Vec<Side>],
+    hides: &'a [[V3; 3]],
     rays: [V3; 40],
 }
 impl Lit<'_> {
     /// How light a place of a piece is, its way out n: its ground's and its other pieces' shade, its own tone.
     fn at(&self, i: usize, p: V3, n: V3) -> f64 {
         let others: Vec<&Vec<Side>> = self.solids.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, s)| s).collect();
-        (if p[1] < -SUNK { 0.5 } else { 0.56 + 0.46 * smooth(0.25, 0.95, left_at(add(p, mul(n, 0.012)), n, &others, &self.rays)) }) * self.pieces[i].tone
+        (if p[1] < -SUNK { 0.5 } else { 0.56 + 0.46 * smooth(0.25, 0.95, left_at(add(p, mul(n, 0.012)), n, (&others, self.hides), &self.rays)) }) * self.pieces[i].tone
     }
     /// A level's corners and its triangles; where each piece's corners begin.
     fn told(&self, skins: &[Skin], light: &mut [Vec<Option<f64>>]) -> (Vec<f64>, Vec<u16>, Vec<usize>) {
@@ -264,13 +274,18 @@ pub fn form_of(k: &Stone, nth: usize) -> Form {
     let mut skins: Vec<Skin> = pieces.iter().enumerate().map(|(i, p)| skinned(p, (31 * nth + i) as i32 + (k.seed % 4096) as i32, match many { 1 => 0.15, 2..=5 => 0.2, _ => 0.26 })).collect();
     let (scale, from) = fitted(&skins, ball);
     let solids: Vec<Vec<Side>> = pieces.iter().map(|p| p.sides.iter().map(|s| Side { n: s.n, d: (s.d - dot(s.n, from)) * scale * if p.wear > 0 { 0.97 } else { 1.0 } }).collect()).collect();
-    let lit = Lit { pieces: &pieces, solids: &solids, rays: rays() };
+    let hides: Vec<[V3; 3]> = pieces.iter().filter_map(|p| p.drawn.as_ref()).flat_map(|d| d.hides.iter()).map(|t| t.map(|p| mul(sub(p, from), scale))).collect();
+    let lit = Lit { pieces: &pieces, solids: &solids, hides: &hides, rays: rays() };
     let mut light: Vec<Vec<Option<f64>>> = vec![Vec::new(); many];
     // (Finer where the light goes quickly, under a ledge or against another block: or its shade would run along whole triangles.)
     let least = if many > 6 { 0.3 } else if many > 3 { 0.2 } else { 0.1 };
     for (i, skin) in skins.iter_mut().enumerate() {
         for p in &mut skin.at {
             *p = mul(sub(*p, from), scale);
+        }
+        // (Told as fine as it needs.)
+        if pieces[i].drawn.is_some() {
+            continue;
         }
         let own = &mut light[i];
         let mut there = |s: &Skin, j: usize| {
@@ -283,15 +298,37 @@ pub fn form_of(k: &Stone, nth: usize) -> Form {
     }
     let whole: usize = skins.iter().map(|s| s.triangles.len()).sum();
     let middle: Vec<Skin> = skins.iter().map(|s| folded(s, (s.triangles.len() / 4).min(MIDDLE_MOST * s.triangles.len() / whole.max(1)))).collect();
+    // (What is drawn as it is told has its edges by how it turns.)
+    for (i, _) in pieces.iter().enumerate().filter(|(_, p)| p.drawn.is_some()) {
+        // (Its light told once a place, however many edges meet there.)
+        let (skin, of) = super::arches::creased(&skins[i]);
+        let own: Vec<f64> = skins[i].at.iter().zip(&skins[i].out).map(|(p, n)| lit.at(i, *p, *n)).collect();
+        (skins[i], light[i]) = (skin, of.into_iter().map(|j| Some(own[j])).collect());
+    }
     let (mut corners, triangles, starts) = lit.told(&skins, &mut light);
     let (mut fewer, fewer_triangles, _) = lit.told(&middle, &mut vec![Vec::new(); many]);
     within_ball([&mut corners, &mut fewer], ball);
-    let shape = super::shape::shape_of(&corners, &triangles, &starts, ball.1);
+    let stands = pieces.iter().any(|p| p.drawn.is_some());
+    let mut shape = super::shape::shape_of(&corners, &triangles, &starts, ball.1);
+    if stands {
+        shape.opened(&corners, &triangles, starts.get(1).copied());
+    }
     let mesh = |c: Vec<f64>, triangles| Mesh { corners: c.into_iter().map(|v| v as f32).collect(), triangles };
     let full = mesh(corners, triangles);
-    Form { rough: rough_mesh(&full, ball), full, middle: mesh(fewer, fewer_triangles), shape, buried, dip }
+    // (What one sees through throws a shadow one sees through.)
+    let rough = if stands { few_of(&hides) } else { rough_mesh(&full, ball) };
+    Form { rough, full, middle: mesh(fewer, fewer_triangles), shape, buried, dip }
 }
 
+/// The few faces a rock one sees through hides light with, as a mesh, for the sun's far shadows.
+fn few_of(hides: &[[V3; 3]]) -> Mesh {
+    let corners = hides.iter().flat_map(|t| {
+        let way = unit(cross(sub(t[1], t[0]), sub(t[2], t[0])));
+        let way = if way == [0.0; 3] { [0.0, 1.0, 0.0] } else { way };
+        t.iter().flat_map(move |p| p.iter().copied().chain(way).chain([0.0, 1.0, 0.0]).collect::<Vec<f64>>()).collect::<Vec<f64>>()
+    });
+    Mesh { corners: corners.map(|v| v as f32).collect(), triangles: (0..3 * hides.len() as u16).collect() }
+}
 /// A rock in as few faces as its outline takes, for the sun's far shadows: the flat sides that just hold it, from some ways round it; what of their
 /// corners stands out of its ball drawn in.
 fn rough_mesh(full: &Mesh, (high, radius): (f64, f64)) -> Mesh {

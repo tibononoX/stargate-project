@@ -10,7 +10,10 @@ fn stages(b: &Bind) -> wgpu::ShaderStages {
     use wgpu::ShaderStages as At;
     match b.name {
         _ if b.what == What::List(true) => At::COMPUTE,
-        crate::sway::LIST => At::VERTEX,
+        crate::sway::LIST | crate::pressed::SOLES => At::VERTEX,
+        crate::pressed::BLOCK => At::VERTEX | At::COMPUTE,
+        // (Read by no corner: room for what presses down the plants seen far off.)
+        "mounds_" => At::FRAGMENT | At::COMPUTE,
         "suns_" => At::FRAGMENT,
         _ => At::VERTEX_FRAGMENT | At::COMPUTE,
     }
@@ -38,6 +41,7 @@ pub fn layout(device: &wgpu::Device, label: &str, binds: &[Bind]) -> wgpu::BindG
                         Shape::D2 => D::D2,
                         Shape::D2Array => D::D2Array,
                         Shape::Cube => D::Cube,
+                        Shape::CubeArray => D::CubeArray,
                         Shape::D3 => D::D3,
                     },
                     multisampled: of == Of::Samples,
@@ -82,7 +86,7 @@ impl<'a> Source<'a> {
             "marks" => Some(&self.pictures?.marks),
             "u_onceDepth" => Some(&self.pictures?.deep),
             _ => match made_by_a_pass(name) {
-                Some(r) if r != Res::FarAir => self.pictures?.view(r),
+                Some(r) if !matches!(r, Res::FarAir | Res::Dotted) => self.pictures?.view(r),
                 _ => self.data.pictures.get(name),
             },
         }
@@ -152,6 +156,8 @@ pub struct Groups {
     /// The sky's pass's own numbers, where it is not told the land's.
     pub sky: Option<wgpu::BindGroup>,
     pub own: HashMap<&'static str, (wgpu::BindGroup, bool)>,
+    /// The same of those that read the walls' paint, its two pictures in one another's place: every other frame's (`Aside::walls`).
+    pub turned: HashMap<&'static str, (wgpu::BindGroup, bool)>,
 }
 
 #[cfg(test)]
@@ -170,7 +176,7 @@ mod tests {
                 let Some(text) = text else { continue };
                 let given = shared.iter().copied().chain(p.own).filter(|b| matches!(b.what, What::Numbers | What::Draw) && stages(b).contains(stage)).count();
                 assert!(given <= most as usize, "{}: {given} blocks in {stage:?}, of {most}", p.name);
-                for b in p.own.iter().filter(|b| !stages(b).contains(stage)) {
+                for b in shared.iter().copied().chain(p.own).filter(|b| !stages(b).contains(stage)) {
                     let reads = text.lines().any(|l| !l.contains("var<") && l.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|w| w == b.name));
                     assert!(!reads, "{}: {} is read in {stage:?}, where it is not given", p.name, b.name);
                 }

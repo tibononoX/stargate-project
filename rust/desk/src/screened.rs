@@ -54,13 +54,16 @@ pub struct Screened {
     hinted: Option<Hinted>,
     fresh: Fresh,
     /// The world last named for the map, and the body its system's map calls it.
-    galaxy: Option<(world::other_world::Which, Option<String>)>,
+    galaxy: Option<crate::whereabouts::Named>,
+    sights: crate::whereabouts::standing::Sights,
     /// What the developer's panel is told of the frames and of how fast one goes.
     pub watch: crate::watched::Watch,
     /// The mouse turns the view (the window's catch): the dot in its middle.
     pub aim: bool,
     /// The game started full screen by a word (`--full`), whatever its settings had: what those said then. So till that setting is changed.
     pub full: Option<bool>,
+    /// The settings could not be written the last time.
+    pub unkept: bool,
 }
 
 impl Screened {
@@ -83,9 +86,11 @@ impl Screened {
             fresh: Fresh::default(),
             built: None,
             galaxy: None,
+            sights: Default::default(),
             watch: Default::default(),
             aim: false,
             full: None,
+            unkept: false,
         }
     }
     /// The game's screens for another program's view (the Ascended Editor): the player's settings read from `file`, never written.
@@ -119,6 +124,11 @@ impl Screened {
             self.input.text.extend(t.chars().filter(|c| !c.is_control()));
         }
     }
+    /// Where the compass is on foot, while one is shown: left, top, width and height, as shares of the picture's own.
+    pub fn compass(&self) -> Option<[f32; 4]> {
+        self.here.compass.as_ref()?;
+        Some(ui::ground::compass_in(self.input.size, self.input.larger))
+    }
     /// Driven by orders: the player's settings as they were read, never written, in a window; what the screens show told as text.
     pub fn apart(&mut self) {
         self.file = None;
@@ -126,15 +136,21 @@ impl Screened {
         self.ui.tells();
     }
 
-    /// The address book asked: an address picked lights it on the DHD, and shuts it; Esc shuts it.
+    /// The address book asked: an address picked is where one goes, lit on the DHD, and shuts it; Esc shuts it.
     pub fn booked(flown: Option<&mut Flown>, asks: Option<ui::book::Asks>) {
-        let (Some(g), Some(asks)) = (flown.and_then(|f| f.gated.as_mut()), asks) else { return };
-        if let (ui::book::Asks::Pick(i), Some(d)) = (asks, &mut g.dialled)
-            && let Some(planet) = crate::booked::picked(d, i)
-        {
-            d.pick(planet);
+        let (Some(f), Some(asks)) = (flown, asks) else { return };
+        if let ui::book::Asks::Pick(seed) = asks {
+            f.goes_to_system(seed);
         }
-        g.hand.shut_book();
+        if let Some(g) = &mut f.gated {
+            g.hand.shut_book();
+        }
+    }
+    /// What was asked of the player's own places done; the bookmarks the settings had are moved among them.
+    pub fn placed(&mut self, flown: Option<&mut Flown>, asks: Vec<ui::Placing>) {
+        if flown.is_some_and(|f| f.places_asked(asks, &mut self.ui.settings.book.stars, self.input.size)) {
+            self.write();
+        }
     }
     /// A key pressed in play: the address book's, the player's, opens or shuts it; at the jumper's controls with its HUD up, a key that is also its
     /// displays' is theirs.
@@ -168,28 +184,26 @@ impl Screened {
         flown: Option<&Flown>,
         (kept, cubes): (Vec<ui::Kept>, &[(i32, &wgpu::TextureView)]),
     ) -> ui::Asked {
+        let asked = self.told(size, flown, kept);
+        self.laid(card, encoder, into, size, format, cubes);
+        asked
+    }
+    /// A frame of the screens worked out, for a window of so many pixels: before the world is drawn, which they may hide (`fills`). What they ask.
+    pub fn told(&mut self, size: [u32; 2], flown: Option<&Flown>, kept: Vec<ui::Kept>) -> ui::Asked {
         self.input.size = size;
         self.input.time = self.began.elapsed().as_secs_f64();
         let full = self.ui.shown.is_some() || self.ui.dev.0;
         if let Some(f) = flown {
-            // (Its HUD from outside turned on or off by its key: the player's choice from then on.)
-            if f.hud.outside.turned.take() {
-                self.ui.settings.game.hud_outside = f.hud.outside.on;
-                self.write();
-            }
-            if f.hud.onland.turned.take() {
-                self.ui.settings.game.on_land = f.hud.onland.much;
-                self.write();
-            }
-            if f.hud.avoids.turned.take() {
-                self.ui.settings.game.avoids = f.hud.avoids.on;
+            // (One of the jumper's options turned, by its key or in its list: the player's choice from then on.)
+            if f.hud.keep(&mut self.ui.settings.game) {
                 self.write();
             }
             let now = self.fresh.told(Hinted::of(f), self.input.time);
             if self.hinted != Some(now) {
                 (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls()), Some(now));
             }
-            self.here.toast = f.ramp_warned().map(|text| ui::Toast { text, busy: true }).or(self.built);
+            self.here.toast = f.ramp_warned().map(|text| ui::Toast { text, busy: true }).or(f.no_ground().map(|text| ui::Toast { text, busy: false })).or(self.built);
+            self.pointed_told(f);
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
                 self.watch.open = self.ui.shown;
@@ -198,14 +212,19 @@ impl Screened {
             }
         }
         if let Some(m) = self.here.map.as_mut() {
+            if let Some(f) = flown.filter(|_| full) {
+                m.stands = self.sights.stands(f, &kept);
+            }
             m.grounds = kept;
         }
         let gated = flown.and_then(|f| f.gated.as_ref());
+        let tried = self.ui.settings.book.tried;
+        let book = |d: &crate::dialled::Dialled| crate::booked::book_of(d, tried);
         // (The galaxy's systems are the address book's.)
         if let Some(m) = self.here.map.as_mut().filter(|_| full) {
-            m.book = gated.and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
+            m.book = gated.and_then(|g| g.dialled.as_ref()).map(book);
         }
-        self.here.book = gated.filter(|g| g.hand.book() != sim::dhd_use::Book::Shut).and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
+        self.here.book = gated.filter(|g| g.hand.book() != sim::dhd_use::Book::Shut).and_then(|g| g.dialled.as_ref()).map(book);
         self.here.aim = self.aim && flown.is_some_and(|f| f.walks && !f.seated);
         // (A world being opened: its loading screen, nothing else of play's; none told where there is no world yet, `loading`.)
         if let Some(f) = flown {
@@ -216,7 +235,36 @@ impl Screened {
         self.here.aim &= !loading;
         // (The compass at the top of the view on foot, no screen open; none in the place behind a gate's water, which has no north.)
         self.here.compass = flown.filter(|f| self.ui.shown.is_none() && !loading && !f.crossing.within).and_then(crate::whereabouts::compass_of);
-        let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
+        // (One's own places are lent to the screens for this frame alone; where one goes, in play too.)
+        self.here.places.going = None;
+        if let Some(f) = flown.filter(|f| full || self.here.book.is_some() || f.placed.marks.to.is_some()) {
+            self.here.places = f.places_lent();
+        }
+        let (_, asked) = self.ui.frame(&mut self.input, &self.here);
+        self.here.places.marks = None;
+        if asked.changed {
+            // (Its keys may be others now: the hints said anew.)
+            self.hinted = None;
+            self.write();
+        }
+        asked
+    }
+    /// The body the free camera points at, by its name (asked for as it changes alone).
+    fn pointed_told(&mut self, f: &Flown) {
+        let Some(p) = f.pointed() else {
+            self.here.pointed = None;
+            return;
+        };
+        let name = self.here.pointed.take().filter(|was| was.id == p.id).map(|was| was.name).or_else(|| f.called(p.id));
+        self.here.pointed = name.map(|name| ui::Pointed { id: p.id, name, far: p.far, on: p.on.map(|c| c as f32), large: p.large as f32 });
+    }
+    /// Whether the star map hides the whole window in the frame worked out: nothing of the world is seen, so nothing of it is drawn.
+    pub fn fills(&self, size: [u32; 2]) -> bool {
+        self.ui.shapes().map.as_ref().is_some_and(|m| m.fills(size))
+    }
+    /// The frame worked out (`told`) laid over what `into` holds.
+    pub fn laid(&mut self, card: &Card, encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureView, size: [u32; 2], format: wgpu::TextureFormat, cubes: &[(i32, &wgpu::TextureView)]) {
+        let shapes = self.ui.shapes();
         self.mapper = self.mapper.take().or_else(|| self.mapping.take());
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));
@@ -226,12 +274,6 @@ impl Screened {
             let painter = self.painter.get_or_insert_with(|| draw::screens::Screens::new(&card.device, format));
             painter.draw(&card.device, &card.queue, encoder, into, size, shapes);
         }
-        if asked.changed {
-            // (Its keys may be others now: the hints said anew.)
-            self.hinted = None;
-            self.write();
-        }
-        asked
     }
 
     /// The keys' hints drawn by who lends the view, none over the game: what they say then (`keys`).
@@ -293,9 +335,10 @@ impl Screened {
         let g = &s.graphics;
         if let Some(f) = flown {
             f.widen(s.game.wide);
+            f.walking.plays(s.game.person.figure());
+            (f.walking.bodiless, f.used.outlines) = (s.game.bodiless, s.interface.outlines);
             (f.motion, f.rays) = (f64::from(s.game.motion), f64::from(s.game.rays));
-            f.hud.modes.arriving.bringing.off = !s.game.brings;
-            (f.hud.outside.on, f.hud.onland.much, f.hud.avoids.on) = (s.game.hud_outside, s.game.on_land, s.game.avoids);
+            f.hud.kept(&s.game);
             let c = s.controls.controls();
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds);
@@ -323,9 +366,9 @@ impl Screened {
         (l > 0).then(|| 1.0 / f64::from(l))
     }
 
-    fn write(&self) {
+    fn write(&mut self) {
         if let Some(f) = &self.file {
-            crate::files::keep(f, &self.ui.settings.written());
+            self.unkept = !crate::files::keep(f, &self.ui.settings.written());
         }
     }
 }

@@ -3,7 +3,6 @@
 //! hanging under it; its ramp, its pods' and its weapon bays' moving parts, the leaves of the door between its rooms, its panes, each a mesh of
 //! its own. Its floor at y = 0, its nose towards +z, its port side +x. Meshes as the card takes them: 16 floats a corner, triangles.
 pub mod belly;
-pub mod daylight;
 pub mod drawn;
 pub mod face;
 pub mod measures;
@@ -15,7 +14,7 @@ pub mod tube;
 use super::V3;
 use super::bulkhead::LEAF;
 use super::cabin::{Rooms, cabin};
-use super::mesh::{Level, Mesh, STRIDE, add, dot, mul, sub};
+use super::mesh::{Level, Mesh, STRIDE, add, dot, mat, mul, sub};
 use super::pods::{PARTS, Place, Pod, Ways, across, bay, facing, mirrored, pods, put};
 use super::ramp::{hinge, ramp_at, ramp_down};
 use super::relief::{least, most};
@@ -75,12 +74,16 @@ pub struct Jumper {
     pub weapons: Vec<WeaponPart>,
     pub leaves: Vec<Leaf>,
     pub glass: Vec<f32>,
+    /// The Tel'tak's wings and its hatch, each where it is made (`teltak::moves`): the jumper has none.
+    pub moved: Vec<crate::teltak::moves::Moved>,
+    /// What of its inside the sun can light, its least corner and its greatest; none: as the jumper's is (`told::placed::lightable`).
+    pub lightable: Option<[V3; 2]>,
     pub centre: V3,
     pub radius: f64,
     /// The box round it all, in its own frame: its ramp up or down, its pods and weapons in or out, its least corner and its greatest.
     pub holds: [V3; 2],
 }
-/// A place on the windshield's pane, by its outline's own reckoning (across, and up the face from its lip, m), in the model's frame.
+/// A place on the windshield's pane, its inner face, by its outline's own reckoning (across, and up the face from its lip, m), in the model's frame.
 pub fn on_glass(x: f64, v: f64) -> V3 {
     face_surface(&SHAPE).at(x, v, -SUNK - PANE)
 }
@@ -106,8 +109,8 @@ pub fn make_jumper(s: &Shape, level: Level) -> Jumper {
     sides::sides(&solid, &hull, &flank);
     rear::rear(&solid, &door, &hull, &ring.iter().map(|c| c.p).collect::<Vec<_>>(), &flank);
     for to in [solid.clone(), mirrored(&solid)] {
-        bay(&to, s, &flank);
-        weapon_bay(&to, s, &flank);
+        bay(&to.folded(mat::IN_POD), s, &flank);
+        weapon_bay(&to.folded(mat::IN_BAY), s, &flank);
     }
     let leaves = [Mesh::new(level), Mesh::new(level)];
     // (Its inside's outline from the finest section whatever the level: a few broad faces, the window cut in the one, which a coarser one could close.)
@@ -126,6 +129,8 @@ pub fn make_jumper(s: &Shape, level: Level) -> Jumper {
         weapons: weapons(s, &flank, &plates::face_out(), level),
         leaves: leaves.iter().zip([1.0, -1.0]).map(|(m, side)| Leaf { side, data: m.data() }).collect(),
         glass: pane.data(),
+        moved: Vec::new(),
+        lightable: None,
         centre: [0.0; 3],
         radius: 0.0,
         holds: [[0.0; 3]; 2],
@@ -137,7 +142,7 @@ fn corners(data: &[f32]) -> impl Iterator<Item = V3> + '_ {
     data.chunks_exact(STRIDE).map(|c| [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])])
 }
 /// The least and the greatest of some places, each way.
-fn span(of: impl Iterator<Item = V3>) -> (V3, V3) {
+pub(crate) fn span(of: impl Iterator<Item = V3>) -> (V3, V3) {
     of.fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), |(lo, hi), p| (std::array::from_fn(|k| least([lo[k], p[k]])), std::array::from_fn(|k| most([hi[k], p[k]]))))
 }
 /// What holds it: a sphere round it all, its ramp shut or on its way down, to level with the ground it stands on, its pods in or on their way out;
@@ -156,7 +161,7 @@ fn held(j: &mut Jumper) {
     j.centre = mul(add(lo, hi), 0.5);
     j.radius = all.iter().fold(0.0, |r, p| most([r, length(sub(*p, j.centre))]));
     (j.lo, j.hi) = span(corners(&j.outside));
-    j.window.d = corners(&j.glass).fold(f64::INFINITY, |m, p| least([m, dot(p, j.window.n)])) - 0.01;
+    j.window.d = dot(on_glass(0.0, 0.0), j.window.n) - 0.01;
 }
 
 /// Which of its rooms are drawn.

@@ -99,10 +99,10 @@ fn bulge(r: f64) -> f64 {
     2.2 * exp(-(r / 3600.0 * (r / 3600.0)))
 }
 /// Four arms: where they are, as an angle, so far from the middle; how much they draw in there.
-fn arm_angle(r: f64) -> f64 {
+pub(super) fn arm_angle(r: f64) -> f64 {
     log(r.max(4000.0) / 4000.0) / tan(12.5 * RAD)
 }
-fn arm_share(r: f64) -> f64 {
+pub(super) fn arm_share(r: f64) -> f64 {
     (0.85 * (r / 12_000.0).min(1.0) * disc(r)) / (disc(r) + bulge(r))
 }
 /// The height so many of the stars are lower than.
@@ -137,6 +137,12 @@ impl Galaxy {
         let suns = suns.chunks_exact(6).map(|v| Sun { seed: v[0] as u32, at: [v[1], v[2], v[3]], luminosity: v[4], temperature: v[5] });
         Galaxy { all: within[STEPS], within, chart: numbers(CHART), suns: suns.collect() }
     }
+    /// How much of its stars is nearer its middle than so far, 0 to 1.
+    pub(super) fn share_within(&self, r: f64) -> f64 {
+        let at = (r / RADIUS * STEPS as f64).clamp(0.0, STEPS as f64);
+        let k = (at as usize).min(STEPS - 1);
+        (self.within[k] + (self.within[k + 1] - self.within[k]) * (at - k as f64)) / self.all
+    }
     /// Stars in a cubic light year.
     pub fn stars_at(&self, [x, y, z]: V3) -> f64 {
         let r = length([x, y]);
@@ -147,10 +153,11 @@ impl Galaxy {
                 sum + share / (4.0 * height * (c * c))
             })
     }
-    /// A world's: where the show's are, or where its seed's own address is. Light years.
+    /// A world's: where the show's are, or where its address is: the book's (Earth's, whose sun is among none of them), or its seed's own. Light years.
     pub fn place_of_seed(&self, seed: u32) -> Option<V3> {
         let named = self.suns.iter().find(|s| s.seed == seed).map(|s| s.at);
-        named.or_else(|| self.place_of(&crate::address::seeded_address(seed, |_| false)?.0))
+        let book = || crate::canon::canon_of(seed).and_then(|c| self.place_of(c.address));
+        named.or_else(book).or_else(|| self.place_of(&crate::address::seeded_address(seed, |_| false)?.0))
     }
     /// None: not six of the 38 glyphs, each once.
     pub fn place_of(&self, address: &str) -> Option<V3> {
@@ -196,11 +203,36 @@ impl Galaxy {
 }
 /// A glyph's, in the galaxy's axes.
 fn direction(glyph: usize) -> V3 {
-    let (ra, dec) = SKY[glyph];
-    let e = [cos(dec * RAD) * cos(ra * 15.0 * RAD), cos(dec * RAD) * sin(ra * 15.0 * RAD), sin(dec * RAD)];
+    let (hours, dec) = SKY[glyph];
+    way_of(hours, dec)
+}
+/// A way in our sky, hours and degrees, in the galaxy's axes.
+pub(super) fn way_of(hours: f64, dec: f64) -> V3 {
+    let e = [cos(dec * RAD) * cos(hours * 15.0 * RAD), cos(dec * RAD) * sin(hours * 15.0 * RAD), sin(dec * RAD)];
     GALACTIC.map(|g| g[0] * e[0] + g[1] * e[1] + g[2] * e[2])
 }
 /// A magnitude as a share of one of 0.
 pub(super) fn of_magnitude(mag: f64) -> f64 {
     power(10.0, -0.4 * mag)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Earth, whose sun is not among the show's, is where its address puts it, as whoever dials it finds it: on our Sun's own ring (ticket 161).
+    #[test]
+    fn earth_is_where_its_address_is() {
+        let g = Galaxy::new();
+        let at = g.place_of_seed(0).expect("a place");
+        assert_eq!(Some(at), g.place_of("bZEjKc"));
+        let far = length([at[0], at[1]]);
+        assert!((26_000.0..27_500.0).contains(&far), "{far} light years from the middle");
+    }
+    /// Every world of the book has a place in the galaxy, its address one of its own.
+    #[test]
+    fn every_world_of_the_book_has_a_place() {
+        let g = Galaxy::new();
+        assert!(crate::canon::CANON.iter().all(|c| g.place_of_seed(c.seed).is_some()));
+    }
 }

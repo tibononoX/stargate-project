@@ -3,15 +3,15 @@ use std::path::Path;
 
 /// What waits for the card, and where it may: runs of our own that are no page's, and what a page does another way.
 const WAITS: [&str; 6] = ["wait_indefinitely", "PollType::Wait", "pictures::read", "read_layer(", "read_layer_at(", "read_layers_at("];
-const MAY: [&str; 11] = [
+const MAY: [&str; 13] = [
     // Runs with no window: timed, pictured, flown for the tests.
-    "desk/src/bench.rs", "desk/src/live.rs", "desk/src/pops.rs", "desk/src/tour.rs", "desk/src/flown.rs",
+    "desk/src/bench.rs", "desk/src/live.rs", "desk/src/pops.rs", "desk/src/tour.rs", "desk/src/flown.rs", "desk/src/views/alone.rs",
     // A driven copy's pictures: a page's are its browser's.
     "desk/src/driven/pictured.rs",
     // Waited for on a computer alone, and asked for in a page.
     "desk/src/canopy.rs",
     // What waits, and what the tests alone ask of the scene.
-    "draw/src/pictures.rs", "draw/src/globed.rs", "draw/src/rings.rs", "draw/src/afar.rs",
+    "draw/src/pictures.rs", "draw/src/globed.rs", "draw/src/rings.rs", "draw/src/afar.rs", "draw/src/weather_map.rs",
 ];
 
 fn sources(folder: &Path, to: &mut Vec<(String, String)>) {

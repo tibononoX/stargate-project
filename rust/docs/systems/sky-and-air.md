@@ -11,6 +11,7 @@ The sky behind the land, and the air between the eye and the land.
 - `draw/shaders/pass/air.wgsl`
 - `draw/shaders/pass/sky.wgsl`
 - `draw/shaders/pass/sky_corners.wgsl`
+- `draw/shaders/rim.wgsl`
 
 Their sums are in `draw/shaders/made/`: today's ([today's shaders](todays-shaders.md)).
 
@@ -31,6 +32,15 @@ The far air's picture summed down to each of its heights (9b, y; the owner, 2026
 Haze by place (plan part 11, B2; the owner, 2026-12-21: "Do 1 & 2 right now"), with the look from high up alone: the sky's light, its picture, the star's light through the air and the eye's metering take an air with only the share of its haze that is everywhere (`Sky::air_now`, `rules` `haze_everywhere`: a quarter up to a haze of 0.2, all of it from 0.5, a Titan's), world 3000's some 0.045 at 550 nm of 0.18, the Earth's clean air (straight down from 400 km it adds 0.026 0.054 0.117 and lets through 85 % 81 % 70 %; the Earth's 0.026 0.051 0.110). The rest lies low where the climate puts it, a layer of 1.5 km over the sea (`fromHigh.wgsl` `hazePlaced`): along each way of the far air's picture, and in the near air on foot as it is where the eye is (`nearPlaced`). World 3000 at 550 nm: 0.14 over its land on the whole, 0.12 over its sea, its hot dry land's dust up to 0.4; at the gate (1,190 m, 22 °C, wet) 0.11, where the one air had 0.22. `light::Light::look_from_high` makes the star's table again when the look is changed; the card's is told again (`Scene::through_anew`).
 
 No haze over the land for now (the owner, 2026-12-22, of a haze that came over the sea from 2 km down, grey there, nearly white at 1 km: "remove it completely from the planet for now, no haze until weather is being worked on"), with the look from high up alone: the land and the sea are seen through the air's gas alone, near and far, from space to the ground: none of its haze (the share everywhere and the low layer by place above: `fromHigh.wgsl` `placedDensities`), its dust, the weather's fog and dust near the ground (none told: `world/src/sky/hour.rs`) or the gate country's low mist (`hazeOnLand`, laid into the near air by `tools/today/lean.mjs`). One switch each side, `world::sky::HAZE_ON_LAND` and `fromHigh.wgsl` `HAZE_ON_LAND_`, both off. The sky's own picture, its light and the eye's metering keep the share everywhere, and the weather its clouds. Straight down over world 3000's shelf, the pale band the low layer laid over the shallows (thicker over land and shallow sea than over the deep) is gone with it. The other planets' balls in the sky are seen through their gas alone too, with no clouds spread evenly over them (the owner, 2026-12-24, shown before and after: "Keep it"; `Neighbour::seen_through`; a Venus's deck stays), so that a planet far off is of the colours one lands on.
+
+The rim of the air from outside it (`rim.wgsl` `rimOver_`, since 2026-12-29): in the place of `globeOver` for a way that passes the ground and goes on out, while the sun stands less than some 6 degrees over the ground there (none
+from 14), and the eye is over 0.3 of the air's height (all of it from where the air ends). Sixteen steps on each side of the nearest place, by the rim's own table (`rules` `light/rim.rs`): the sun's light bent into the low air,
+its colours by four wavelengths. All else of the sky is as it was.
+The suns are seen by one rule from the ground out to space (`rimTurn_`, `rimLeaves_`; `Sky::bent_down` the same): looked for along the light's own way, turned and reddened by the air as from an eye so high. Low over the ground a sun is
+raised by half a degree and a little flat; from orbit it comes as a thin lens, with no shape drawn: there a pixel near it is up to six looks, one over another (`rimLooks_`). What covers it (`Hour::hides`), its light and where its glare
+lies go by the same bend ([a sky at an hour](a-sky-at-an-hour.md)).
+
+**The stars are points as fine as a pixel shows** (the owner, 2026-12-29; `starsAt`, `world/rules/made/sky.wgsl`): half a pixel wide in the window's own pixels, still while the rest is moved a hair each frame (the sky's own `u_light` tells it by how much: `Scene::aside`), and left alone by [the smoothing](smooth-edges.md) (`STAR_IS_`). They shimmer by the air before them, less and less as the eye climbs, none over it (`shimmer_`). Why and by how much: docs/rust-plan/19-the-suns/10-the-background-stars.md.
 
 ## What is modular
 

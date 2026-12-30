@@ -48,6 +48,9 @@ const LEG_: vec3f = vec3f(1.4315, 2.5161, 2.1351);
 const LEG_THICK_: array<vec2f, 5> = array<vec2f, 5>(vec2f(2.571, 0.046), vec2f(2.706, 0.11), vec2f(3.0, 0.135), vec2f(3.06, 0.183), vec2f(3.3, 0.236));
 // The DHD's foot, as wide as a stone so many m from its middle to its side.
 const FEET_WIDE_: f32 = 0.25;
+// Its middle; how far from it its foot's outline goes, m.
+const FEET_AT_: vec2f = vec2f(-4.1, 4.6);
+const FEET_ROUND_: f32 = 0.4901;
 
 // How far from the gate's nearer leg a place is, m, by that leg's own outline at the ground, 0 within it; how thick half of the leg is there, m.
 fn offLegs_(p: vec2f) -> vec2f {
@@ -88,12 +91,21 @@ fn bulgeAt(p: vec2f) -> f32 {
   if (offGate_(p)) {
     return 0.0;
   }
-  let ragged: f32 = 1.0 + world_.bulgeLook_.x * (bulgeSmooth(p, world_.bulgeLook_.y) - 0.5);
-  let lean: f32 = 1.0 + world_.bulgeLook_.w * clamp(p.y / 0.1, -1.0, 1.0);
   let leg: vec2f = offLegs_(p);
   let whole: f32 = leg.y / LEG_THICK_[4].y;
-  let legs: f32 = world_.bulge_.x * lean * mix(1.0 / world_.bulgeLook_.z, 1.0, whole) * bulgeBump(leg.x, 1.5 * world_.bulge_.y * mix(0.4, 1.0, whole));
-  let feet: f32 = world_.bulge_.z * bulgeBump(offFeet(p), 1.5 * world_.bulge_.w);
+  let wide: f32 = 1.5 * world_.bulge_.y * mix(0.4, 1.0, whole);
+  // (Past the reach of both, most of the ground between them, nothing more is asked: it is asked some twenty times a pixel.)
+  let byFeet: bool = length(p - FEET_AT_) < FEET_ROUND_ + 4.5 * world_.bulge_.w;
+  if (leg.x > 3.0 * wide && !byFeet) {
+    return 0.0;
+  }
+  let ragged: f32 = 1.0 + world_.bulgeLook_.x * (bulgeSmooth(p, world_.bulgeLook_.y) - 0.5);
+  let lean: f32 = 1.0 + world_.bulgeLook_.w * clamp(p.y / 0.1, -1.0, 1.0);
+  let legs: f32 = world_.bulge_.x * lean * mix(1.0 / world_.bulgeLook_.z, 1.0, whole) * bulgeBump(leg.x, wide);
+  var feet: f32 = 0.0;
+  if (byFeet) {
+    feet = world_.bulge_.z * bulgeBump(offFeet(p), 1.5 * world_.bulge_.w);
+  }
   return 0.6 * max(legs, feet) * ragged;
 }
 
@@ -109,6 +121,9 @@ fn moundsNear(p: vec2f) -> vec4i {
   return vec4i(own & 255, (own >> 8u) & 255, (own >> 16u) & 255, (own >> 24u) & 255);
 }
 
+// How high a lip is, m: one on sand is told a metre higher.
+fn lipHigh_(m: vec4f) -> f32 { return fract(m.w); }
+
 fn moundOne(k: i32, p: vec2f) -> f32 {
   if (k == 0) {
     return 0.0;
@@ -116,7 +131,7 @@ fn moundOne(k: i32, p: vec2f) -> f32 {
   let m: vec4f = mounds_.mound_[k - 1];
   let w: f32 = 0.5625 * m.z + 0.03;
   let d: f32 = max(0.0, length(p - m.xy) - m.z);
-  return select(m.w * exp(-(d / w) * (d / w)), 0.0, d > 3.0 * w);
+  return select(lipHigh_(m) * exp(-(d / w) * (d / w)), 0.0, d > 3.0 * w);
 }
 
 // What the ground does round a stone near (docs/plant-maker-plan/23, T5): how shut in it is against it (x), how far its wind's ripples have died down
@@ -142,14 +157,14 @@ fn stonesNear(off: f32) -> f32 {
 
 // How far from where it starts a stone shows on its ground, m: its lip over 1.5 mm, its ripples dying down (desk/src/lips.rs `reach`).
 fn lipReach_(m: vec4f) -> f32 {
-  return max((0.5625 * m.z + 0.03) * sqrt(log(max(m.w / 0.0015, 1.0))), 1.9 * (0.55 * m.z + 0.02));
+  return max((0.5625 * m.z + 0.03) * sqrt(log(max(lipHigh_(m) / 0.0015, 1.0))), 1.9 * (0.55 * m.z + 0.02));
 }
 
 // The highest of a square's lips, m.
 fn lipTop_(near: vec4i) -> f32 {
   var top: f32 = 0.0;
   for (var i = 0; i < 4; i++) {
-    if (near[i] > 0) { top = max(top, mounds_.mound_[near[i] - 1].w); }
+    if (near[i] > 0) { top = max(top, lipHigh_(mounds_.mound_[near[i] - 1])); }
   }
   return top;
 }
@@ -157,6 +172,15 @@ fn lipTop_(near: vec4i) -> f32 {
 fn stonesBy(p: vec2f) -> vec2f {
   let near: vec4i = moundsNear(p);
   return max(max(stoneBy(near.x, p), stoneBy(near.y, p)), max(stoneBy(near.z, p), stoneBy(near.w, p)));
+}
+
+// How far the wind's ripples have died down there, by the stones on sand alone, 0 to 1.
+fn sandBy_(p: vec2f, near: vec4i) -> f32 {
+  var by: f32 = 0.0;
+  for (var i = 0; i < 4; i++) {
+    if (near[i] > 0 && mounds_.mound_[near[i] - 1].w >= 1.0) { by = max(by, stoneBy(near[i], p).y); }
+  }
+  return by;
 }
 
 fn moundAt(p: vec2f, near: vec4i) -> f32 {

@@ -2,7 +2,7 @@
 
 use rules::environment::{Environment, seeded_planet};
 use rules::system::{StarSystem, star_system};
-use world::map::{GlobeMap, gate_orbit_as_today, globe_plan};
+use world::map::{GlobeMap, gate_orbit, globe_plan};
 use world::numbers::covers::covers_of;
 use world::numbers::trees::{roles_by, trees_by};
 use world::numbers::{Whose, own_forms};
@@ -17,7 +17,7 @@ impl Made {
     fn new(seed: u32, size: usize) -> Made {
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
-        let map = globe_plan(&env, seed, &system.planet, system.star.age, size, &gate_orbit_as_today(&env, seed), None).0;
+        let map = globe_plan(&env, seed, &system.planet, system.star.age, size, &gate_orbit(&env, seed), None).0;
         Made { seed, env, system, map }
     }
     fn whose(&self) -> Whose<'_> {

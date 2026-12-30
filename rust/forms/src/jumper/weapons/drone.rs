@@ -143,7 +143,7 @@ pub(super) fn drone(mesh: &Mesh, [x, y]: P2, from: f64) {
         if mesh.level > 0 {
             continue;
         }
-        leaf(mesh, lain, k as f64 * step);
+        mesh.rounded(45.0, || leaf(mesh, lain, k as f64 * step));
         veins(mesh, lain, turn);
         let (tip, root) = (lain.at(0.37, 0.46, turn), lain.at(0.225, 0.56, turn));
         let way = add(root, mul(tip, -1.0));

@@ -12,6 +12,7 @@ The stars a seed has, the planets and moons round them, where each is at a momen
 - `rules/src/giant.rs`
 - `rules/src/moons.rs`
 - `rules/src/bodies.rs`
+- `rules/src/names.rs`
 - `rules/src/orbits.rs`
 - `rules/src/bodies_ahead.rs`
 - `rules/src/sky.rs`
@@ -22,9 +23,9 @@ The stars a seed has, the planets and moons round them, where each is at a momen
 - `rules/tests/more.rs`
 - `rules/tests/orbits.rs`
 
- The orbits' shapes (`orbits`): `orbits_of`, `Orbits`, `Lie`, `ahead_of_even`, `nearest_season`, `axis_round`, `around_both_oval`; today's flat ones for the tests held to today's, `flat_orbits`, `system_bodies_as_today`.**Door**: `star_system`, `planet_body`, `giant::planet_giant`, `giant::rolled_orbit` (before its world is known), `giant::moon_round`, `space_weather`, `tidal_lock`; `SpaceWeather::slot` and `from_its_star` (each `Storm` its star sends: when, how long, how strong; a flare is told from it); `system_bodies` and what it gives, `SystemBodies` (`by_id`, `gate`, `places`, `places_in`, `round_of`: a world's eccentricity and nearest season, for its climate; `today_s`: laid as today's), each `SystemBody` with its `facing` and its `BodyOrbit`; `GateSky`, `sky_of`; `next_eclipse`, `next_horizon`, `next_nearest`, `next_full`, `in_shadow`; `planet_giant`, `giant_atmosphere`, `giant_color`; `system_sky`, `system_motion`; `neighbour_world`, `neighbour_moons`; `solar_system`, `earth_environment`, `nearest_season` (when a planet of the Sun is nearest it).
+ The orbits' shapes (`orbits`): `orbits_of`, `Orbits`, `Lie`, `ahead_of_even`, `nearest_season`, `axis_round`, `around_both_oval`; today's flat ones for the tests held to today's, `flat_orbits`, `system_bodies_as_today`.**Door**: what its bodies are called (`names`; docs/STAR_NAMES.md): `star_of`, `sector_of`, `gate_world`, `body`, `place`; `star_system`, `planet_body`, `giant::planet_giant`, `giant::rolled_orbit` (before its world is known), `giant::moon_round`, `space_weather`, `tidal_lock`; `SpaceWeather::slot` and `from_its_star` (each `Storm` its star sends: when, how long, how strong; a flare is told from it); `system_bodies` and what it gives, `SystemBodies` (`by_id`, `gate`, `places`, `places_in`, `round_of`: a world's eccentricity and nearest season, for its climate; `today_s`: laid as today's), each `SystemBody` with its `facing` and its `BodyOrbit`; `GateSky`, `sky_of`; `next_eclipse`, `next_horizon`, `next_nearest`, `next_full`, `in_shadow`; `planet_giant`, `giant_atmosphere`, `giant_color`; `system_sky`, `system_motion`; `neighbour_world`, `neighbour_moons`; `solar_system`, `earth_environment`, `nearest_season` (when a planet of the Sun is nearest it).
 
-Door sum: `c84ba3dc`
+Door sum: `72abecd6`
 
 ## In and out
 

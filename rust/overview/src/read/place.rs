@@ -6,7 +6,7 @@ pub struct Place {
     pub repo: PathBuf,
     /// The turns (scripts/turn.mjs).
     pub turns: PathBuf,
-    /// What was told the overview: the plan, what is new, questions (scripts/tell.mjs).
+    /// What was told the overview: the plan, questions (scripts/tell.mjs).
     pub told: PathBuf,
     /// The tickets (scripts/issue.mjs), and the pictures pasted for one not written yet.
     pub issues: PathBuf,
@@ -20,6 +20,8 @@ pub struct Place {
     pub records: PathBuf,
     /// Both the turns and what was told are a trial's own, not the owner's.
     pub own: bool,
+    /// It is the laptop's own (docs/workflow/16-the-laptop.md): there is nothing there but the jobs it does.
+    pub small: bool,
 }
 
 impl Place {
@@ -37,8 +39,14 @@ impl Place {
             web: var("STARGATE_PROGRESS").unwrap_or_else(|| builds.join("progress")),
             app: var("LOCALAPPDATA").unwrap_or_default().join("Claude-Data"),
             records: var("USERPROFILE").unwrap_or_default().join(".claude").join("projects"),
+            small: false,
             own: ["STARGATE_TURNS", "STARGATE_OVERVIEW"].iter().all(|k| var(k).is_some()),
         }
+    }
+
+    /// The laptop's, where its jobs are kept.
+    pub fn small(home: &Path) -> Place {
+        Place { repo: home.to_path_buf(), turns: home.join("turns"), told: home.join("overview"), small: true, ..Place::default() }
     }
 
     /// From where the program lies, or where it is run: a checkout of the repository, or the folder of builds beside it.

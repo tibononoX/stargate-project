@@ -86,27 +86,9 @@ pub fn angle_now(b: &SystemBodies, up: &[Option<usize>], laid: &Laid, i: usize) 
     dot(own, o.q).atan2(dot(own, o.p))
 }
 
-fn roman(n: usize) -> String {
-    let all = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"];
-    all.get(n.wrapping_sub(1)).map_or_else(|| n.to_string(), |s| s.to_string())
-}
-/// Its name: a real one's; the gate's world by the world's own; else by its order.
-pub fn name(b: &SystemBodies, up: &[Option<usize>], i: usize, gate_world: &str) -> String {
-    let x = &b.bodies[i];
-    if x.gate {
-        return gate_world.into();
-    }
-    if let Some(n) = x.name {
-        return n.into();
-    }
-    match x.role {
-        Role::Star => {
-            let stars = b.bodies.iter().filter(|y| y.role == Role::Star).count();
-            if stars == 1 { "The star".into() } else { format!("Star {}", (b'A' + x.order.saturating_sub(1).min(25) as u8) as char) }
-        }
-        Role::Planet => format!("Planet {}", x.order),
-        Role::Moon => format!("{} {}", up[i].map_or_else(String::new, |p| name(b, up, p, gate_world)), roman(x.order)),
-    }
+/// So many decimals tell a pull, g: a small moon's would read 0.00.
+pub fn decimals(gravity: f64) -> usize {
+    if gravity < 0.01 { 4 } else { 2 }
 }
 /// Its kind, in a few words.
 pub fn kind(x: &SystemBody) -> String {

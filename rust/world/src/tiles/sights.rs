@@ -8,7 +8,7 @@ use super::laid::Reach;
 use crate::map::fire::{Drawn, across_at};
 use crate::map::shapes::MouthKind;
 use crate::map::volcanoes::{Kind as Made, State};
-use crate::map::ways::{V3, angle, beside, unit};
+use crate::map::ways::{V3, angle, beside, laid, unit};
 use crate::map::{GlobeMap, MapPlan};
 
 /// What a sight is. Its `great`: how high over its sea (m) a volcano, a peak; how wide (km) a caldera, a crater, a basin; how deep (m) a canyon, a fjord; how far out (km) a delta;
@@ -106,7 +106,7 @@ pub fn sights(plan: &MapPlan, map: &GlobeMap, planes: &Planes, high_of: &dyn Fn(
     let of = |kind, at, great, wide| Sight { kind, at, great, wide, top: None, state: None };
     let cell_km = map.radius_km * core::f64::consts::FRAC_PI_2 / map.size as f64;
     let peaks = (0..grid.len()).filter(|c| f64::from(high(*c)) >= rule_of(Kind::Peak).least && is(*c));
-    let peaks = peaks.filter(|c| all[..apart].iter().all(|v| angle(v.at, grid.ways[*c]) > SAME)).map(|c| of(Kind::Peak, grid.ways[c], f64::from(high(c)), cell_km)).collect();
+    let peaks = peaks.filter(|c| all[..apart].iter().all(|v| angle(v.at, grid.ways[*c]) > SAME)).map(|c| of(Kind::Peak, laid(grid.ways[c], map.radius_km), f64::from(high(c)), cell_km)).collect();
     out_of(peaks, &mut all);
     waters(plan, map, planes, &mut all);
     all
@@ -148,9 +148,9 @@ fn fires(plan: &MapPlan, map: &GlobeMap, high_of: &dyn Fn(V3) -> Option<f64>, al
 /// Its canyons, its glaciers, its deltas, its fjords, its lakes.
 fn waters(plan: &MapPlan, map: &GlobeMap, planes: &Planes, all: &mut Vec<Sight>) {
     let (w, v, grid) = (&plan.water, &plan.valleys, &planes.grid);
-    let radius_m = map.radius_km * 1000.0;
-    let cut = Cutter { plan, map, grid, wander: &planes.wander, radius_m, cell_rad: core::f64::consts::FRAC_PI_2 / map.size as f64, cell_m: 500.0, ours: true };
-    let drawn = |p: V3| (0..2).fold(p, |d, _| back(p, d, cut.warp(d)));
+    let cut = Cutter::of(plan, map, planes, 500.0, true);
+    // (Where its land is drawn, not where its map is read.)
+    let drawn = |p: V3| laid((0..8).fold(p, |d, _| back(p, d, cut.warp(d))), map.radius_km);
     let on = |kind, c: usize, great: f64, wide: f64| cut.leaving(c).map(|l| Sight { kind, at: drawn(l.at), great, wide, top: None, state: None });
     let cell = |c: usize, k: usize| map.cells[4 * c + k];
     let canyons = (0..grid.len()).filter(|c| plan.marks.canyon.get(*c) == Some(&1) && v.runs(*c));
@@ -174,7 +174,7 @@ fn waters(plan: &MapPlan, map: &GlobeMap, planes: &Planes, all: &mut Vec<Sight>)
         });
         // (Over its deepest cell: its cells' middle may lie on land.)
         let deepest = |l: &crate::map::water::Lake| l.cells.iter().map(|c| *c as usize).max_by(|a, b| w.channels[4 * a].total_cmp(&w.channels[4 * b]));
-        out_of(lakes.filter_map(|l| Some(Sight { kind, at: grid.ways[deepest(l)?], great: l.area, wide: l.area.sqrt(), top: Some(l.level), state: None })).collect(), all);
+        out_of(lakes.filter_map(|l| Some(Sight { kind, at: laid(grid.ways[deepest(l)?], map.radius_km), great: l.area, wide: l.area.sqrt(), top: Some(l.level), state: None })).collect(), all);
     }
 }
 

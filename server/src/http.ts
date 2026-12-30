@@ -1,5 +1,5 @@
 // Errors as JSON `{ error: { code, message, fields? } }`. Never a stack trace or a database message in an answer.
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Request } from 'express';
 import type { z } from 'zod';
 
 export class HttpError extends Error {
@@ -26,6 +26,15 @@ export function parseBody<S extends z.ZodType>(schema: S, body: unknown): z.infe
   throw new HttpError(400, 'invalid', 'Some fields are not valid', fields);
 }
 
+/** What is sent, as it comes, for what is not read as JSON by the site's own reader. */
+export async function bytesOf(req: Request, most: number): Promise<Buffer> {
+  const parts: Buffer[] = [];
+  let size = 0;
+  // (Read to its end and not kept, where it is too large: a line cut short tells the sender nothing.)
+  for await (const p of req as AsyncIterable<Buffer>) if ((size += p.length) <= most) parts.push(p);
+  if (size > most) throw new HttpError(413, 'too_large', 'Request too large');
+  return Buffer.concat(parts);
+}
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof HttpError) {

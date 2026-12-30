@@ -54,6 +54,14 @@ often"), each true, from the generator's own numbers ([seeded trees, 02 and 03](
 world, who found one first, perhaps naming it. To settle: the key and the look (a panel on its own key, the camera left alone: the owner's rule on 3D interactions); what the server keeps
 (/legal, if it shows who found what); names players give (a filter). What it needs of the generator, to hold from its first day: a species is told by its world's seed, its number and
 the generator's version, so that what was found stays what it was. Waits on: the plan's phase 4 (its species standing in Play in 3D).
+The owner, 2026-12-28, of the person's camera: "could be used to scan plants etc, or used as a full blown scanner actually, we'll have to dig into that". To be researched by Doc - Research and plans before the kit is built
+([the person made anew](../rust-plan/30-the-person.md), PE7): one thing or two, what it can scan (plants, stones, stars, ruins), what it tells, what is kept.
+The owner, 2026-12-29: "Scanning gameplay will also give the player the ability to scan each individual plants and trees, get their names and comp and statistics etc, info coming from the generation framed in a scientific way you know? We'll need a place to list the discovered ones too".
+The place that lists them, what the game knows of a plant already, and what is left for the scanning's plan: [the maps, 11](../rust-plan/31-the-maps/11-the-catalogue.md).
+
+### Being hurt, and surviving (the owner, 2026-12-28: "full player damage/survival will be a thing for later")
+Falls, cold, no air, clothes against them, dying and coming back, going limp and getting up: left out of [the person made anew](../rust-plan/30-the-person.md), which keeps the room for them. What was worked out is there:
+[part 5](../rust-plan/30-the-person/05-carried-and-surroundings.md) and steps PE8 and PE9 of [part 7](../rust-plan/30-the-person/07-the-steps.md). A plan of its own first. Waits on: the owner.
 
 ### From space to the ground, the owner's video (P3W-451, 2026-12-14)
 The owner flew from 1,000 km down to the ground on an airless world ("atmosphere issues, LOD transitions quircks, terrain shadow square bug, bad
@@ -184,26 +192,9 @@ sounds and steps under water; the surface seen from below with its waves; light 
 "Dialing will be manual with the DHD inside the jumper, and work the same as the current DHD basically (the 3d model isn't right yet, for later)". So: no display dials
 ([the displays](../rust-plan/16-flying-better/06-the-displays.md)); the DHD between the front seats is pressed key by key as the gate's own is (`desk/src/dhd_hand.rs`, `sim/src/dhd_use.rs`), and dials the gate near by the same rules
 (`desk/src/dialling.rs`). In the show it stands on the console between the pilots ([the show](../jumper-plan/14-hud/01-the-show-and-games.md)).
+The jumper flies through the gate since 2026-12-28; dialling it from its seat is what that lacks (the owner, that day: for later). The next key lit on it is the maps' ([31](../rust-plan/31-the-maps/09-the-steps.md), MP3).
 
 Waits on: its 3D model put right.
-
-### Jumpers through the stargate (the owner, 2026-12-24: "later on")
-
-"Jumper will be able to go through the stargate later on so it won't be only one per world". In no plan before that day; a thing of the game alone first. It needs: **the ship to fit the ring**,
-its pods drawn in (ours held against our gate's opening: never measured); **its path in**, lined up and slow, by hand or held by the ship, and what a touch of the ring does; the vortex and the
-gate's back to end a ship as they end a walker (`desk/src/ending.rs`); **who is aboard to go too**, sat or standing; **the ride** seen from a seat (`desk/src/tripping.rs`); **the arrival in
-flight**, out of the far gate at speed, that world made ahead as for a walker; **the kawoosh and the ramp**: a jumper parked before a gate that opens, the gate's own steps under a ship flying in.
-It ends "one's jumper is found by the gate one walks through". Waits on: the owner; dialling from the jumper, above, goes with it. After it, all aboard cross together:
-[playing together](../rust-plan/23-playing-together/12-space-and-the-rest.md), TG23.
-
-### What the Rust game's plans left in no phase (found on 2026-12-23, every plan held against the code)
-
-- **Trees that glow at night** ([seeded trees](../SEEDED_TREES_PLAN.md), phase 5; [how](../seeded-trees-plan/03-colours-glow-and-names.md)): flowers, fruit, lures, rotting wood, on few worlds, near and far. After the new light, which gives what glows a true amount.
-- **Erosion over a whole planet** ([better land](../rust-plan/08-better-land.md), 9): soil carried down into valleys, fans and deltas, slopes that slide, ice that widens valleys. The valleys inside mountains are [where mountains stand](../rust-plan/18-where-mountains-stand.md)'s, steps 5 to 7: looked at again after them.
-- **Things that last** (the same, 12): tracks, landing marks, burnt or trodden ground, kept by place. Only the grass one walks through stays pushed aside, for a while.
-- **Caves and overhangs** (the same, 13): a plan of its own, research first. The game asks the ground by place and height already, which is the door for them.
-
-Waits on: the owner.
 
 ## Reflections in wet ground, water and metal
 
@@ -212,5 +203,18 @@ The owner, 2026-12-25: "look into how we could add in reflection that'd be cheap
 
 1. **What stands behind, in its place** (trunks, the open gate's light, the jumper): a short walk over the screen's depth, wet ground alone, the frame before read (`Res::History`); 0.2 to 0.5 ms guessed, timed before it is kept.
 2. **The same for puddles, rivers and lakes.** No second drawing of the world upside down.
+
+Waits on: the owner's word.
+
+## Biomes that melt into one another, and better tones
+
+The owner, 2026-12-29, on one of our worlds from space beside the Earth: "A better transition between biomes is needed, as well as better textures tones, note it in plan for later". Its steps: [the ground, 42](../rust-plan/20-the-ground/42-biomes-from-space.md).
+
+Waits on: the owner's word.
+
+## The Tel'tak's engines seen
+
+The owner, 2026-12-30: "The tel'tak doesn't have any visible effect besides some distortion under it, to be done later". The jumper's have their light and their glow (`draw/shaders/made/pass_ship.wgsl`, material 7 and pass 4);
+the show's own first: `scripts/showRef.mjs --find="Tel'tak"`.
 
 Waits on: the owner's word.

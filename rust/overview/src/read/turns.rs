@@ -7,51 +7,16 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::guess::{over, usual};
+pub(super) use super::owners::put_there;
+pub use super::owners::{FREE, HEARD, MODE, Mode, PAUSED, SHOWN, UNTIMED, Ways, hear, pause, pick, run_timings, show, untime};
+use super::laptop::{Asking, Laptop, Link, Takes, takes};
 use super::steps::{Step, steps};
-use super::{lines, mark, text, texts, whole, yes};
+use super::{guess::{late, short}, lines, mark, text, texts, whole, yes};
 
 /// scripts/turn.mjs's own numbers: heavy jobs at once, how long a timing waits for others to join it.
 pub const AT_ONCE: usize = 2;
 /// One more, where the processor has room for it.
 pub const WITH_ROOM: usize = 3;
-/// How much of the computer the sessions may take, as the owner picks it (2026-12-24: "there'll be 3 modes "Slow, normal, full" to cap how much the sessions
-/// can use from the computer"; the same day, their names: "Rename those in Slower, Slow, Normal"): scripts/turnLoad.mjs, `MODES`, whose figures these are.
-/// Windows holds them under it (scripts/turnCap.ps1).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Mode {
-    Slower,
-    #[default]
-    Slow,
-    Normal,
-}
-/// No limit for a third turn: the memory alone counts.
-pub const FREE: i64 = i64::MAX;
-impl Mode {
-    pub const ALL: [Mode; 3] = [Mode::Slower, Mode::Slow, Mode::Normal];
-    pub fn name(self) -> &'static str {
-        ["Slower", "Slow", "Normal"][self as usize]
-    }
-    /// Its word in the turns' script and in `mode.json`: those it had first, for a file or a script of before to be read right.
-    pub fn word(self) -> &'static str {
-        ["slow", "normal", "full"][self as usize]
-    }
-    /// The share of the processor's threads they are held to, percent; all of them, 0.
-    pub fn cap(self) -> u32 {
-        [50, 75, 0][self as usize]
-    }
-    /// Turns that run the game at once.
-    pub fn games(self) -> usize {
-        [1, 2, 2][self as usize]
-    }
-    /// In the first, no timing starts, and those that wait hold nobody back.
-    pub fn timings(self) -> bool {
-        self != Mode::Slower
-    }
-    /// A third turn may start while the processor stays under this, percent; never, 0; whatever it does, `FREE`.
-    pub fn third(self) -> i64 {
-        [0, 120, FREE][self as usize]
-    }
-}
 /// The session that merges every branch (scripts/workflowHook.mjs), by its short name; those that did before it, whose notes still stand.
 pub const MERGES: &str = "merging";
 /// Who the owner is there, when they play: no session.
@@ -87,6 +52,8 @@ const NOTES: usize = 200;
 pub struct Ticket {
     pub id: String,
     pub who: String,
+    /// Its session's title, on the laptop, which knows none.
+    pub whose: String,
     pub timing: bool,
     /// Before all the others: a merge of this very app.
     pub first: bool,
@@ -103,7 +70,7 @@ pub struct Ticket {
     pub what: String,
     pub purpose: String,
     pub root: String,
-    /// The steps it is to go through, by its scripts; those it went through; the crate or the tests it is at (`read/steps.rs`).
+    /// The steps it is to go through, by its scripts; those it went through; the crate or the tests it is at, or its own words (`read/steps.rs`).
     pub plan: Vec<String>,
     pub steps: Vec<Step>,
     pub now: String,
@@ -111,10 +78,33 @@ pub struct Ticket {
     pub started: Option<i64>,
     /// How long it should take, ms, as its ticket says it (`lasts` of scripts/turnTold.mjs).
     pub lasts: Option<i64>,
+    /// `lasts` goes by the tests it is to run, not by its session's words (scripts/turnTests.mjs): what it came to as it was asked for.
+    pub tested: Option<i64>,
     /// What it ran is over, but left a copy of the game or of the editor open: it holds the turn until that is closed.
     pub kept: bool,
     /// The owner's own game: a timing to the others, before all of them, until it is closed.
     pub play: bool,
+    /// On the laptop: no place here is taken by it, nothing of what it took tells of this computer.
+    pub away: bool,
+    /// It may go there, once there is a place, by what it takes.
+    pub far: Option<Takes>,
+    pub held: Held,
+}
+/// What the turns' script says of it and the timings (scripts/turnTimed.mjs): of the copies this one waits for, one holds no turn (`loose`); it was let in
+/// before one, for the time to there (`until`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Held {
+    pub loose: bool,
+    pub until: Option<i64>,
+}
+impl Turns {
+    pub fn ways(&self) -> Ways {
+        Ways { mode: self.mode, off: self.off }
+    }
+    /// All that runs, the laptop's too.
+    pub fn at_work(&self) -> impl Iterator<Item = &Ticket> {
+        self.running.iter().chain(self.laptop.iter().flat_map(|l| &l.jobs))
+    }
 }
 impl Ticket {
     pub fn tree(&self) -> &str {
@@ -158,6 +148,8 @@ pub struct Past {
     pub started: i64,
     pub ended: i64,
     pub good: bool,
+    /// The laptop did it.
+    pub away: bool,
     pub load: Option<Load>,
     /// What it was for, and the kinds of work it did: pictures or a copy driven, tests, a build.
     pub about: Arc<str>,
@@ -186,6 +178,7 @@ impl Done {
             started,
             ended: self.ended,
             good: self.good,
+            away: t.away,
             load: self.load.clone(),
             about: plain(t).into(),
             does: does(t),
@@ -236,6 +229,8 @@ pub struct Favour {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Turns {
     pub running: Vec<Ticket>,
+    /// The laptop's place; none, there is no such thing.
+    pub laptop: Option<Laptop>,
     pub next: Vec<Ticket>,
     /// Since when the owner has them paused: what runs ends, nothing new starts but their own game.
     pub paused: Option<i64>,
@@ -243,12 +238,18 @@ pub struct Turns {
     pub shown: bool,
     /// A session's open copy is heard while its window has the focus.
     pub heard: bool,
+    /// The timings are off, as `Ways` has it.
+    pub off: Option<i64>,
     pub mode: Mode,
     pub favour: Favour,
     /// What the sessions were last told of the plan's pace.
     pub pace: Option<Pace>,
+    /// The sessions that wait for room in the plan, by their records' names: `awaits`.
+    pub awaits: Vec<String>,
     /// The last of them, from the oldest.
     pub done: Vec<Done>,
+    /// The jobs the laptop gave back, done here after.
+    pub back: Vec<Done>,
     /// All those of a month, from the oldest.
     pub past: Arc<Vec<Past>>,
     /// The jobs of a month found not to compile while they waited (scripts/turnCheck.mjs): when, whose.
@@ -259,10 +260,11 @@ pub struct Turns {
     pub notes: Vec<Note>,
 }
 
-fn ticket(v: &Value) -> Ticket {
+pub(super) fn ticket(v: &Value) -> Ticket {
     Ticket {
         id: text(v, "id"),
         who: text(v, "who"),
+        whose: text(v, "whose"),
         timing: yes(v, "timing"),
         first: yes(v, "first"),
         brief: yes(v, "brief"),
@@ -271,6 +273,7 @@ fn ticket(v: &Value) -> Ticket {
         kind: text(v, "kind"),
         copies: texts(v, "copies"),
         lasts: whole(v, "lasts"),
+        tested: whole(v, "tested"),
         what: text(v, "what"),
         purpose: text(v, "purpose"),
         root: text(v, "root"),
@@ -281,6 +284,9 @@ fn ticket(v: &Value) -> Ticket {
         started: whole(v, "started"),
         kept: v.get("kept").is_some(),
         play: yes(v, "play"),
+        away: yes(v, "away"),
+        far: takes(v),
+        held: Held { loose: yes(v, "loose"), until: whole(v, "until") },
     }
 }
 
@@ -308,8 +314,7 @@ pub fn lifted(ids: &[String], tickets: &[Ticket]) -> Vec<String> {
 /// Whether a timing that waits holds back the heavy jobs that have not started, but those `with_time` lets by; one that waits for open copies which hold no
 /// turn, only the `opening` of one more.
 pub fn door_closed(tickets: &[Ticket], opening: bool) -> bool {
-    let turn = |who: &String| tickets.iter().any(|o| o.started.is_some() && o.who == *who);
-    tickets.iter().any(|t| t.timing && t.started.is_none() && (opening || t.copies.iter().all(turn)))
+    tickets.iter().any(|t| t.timing && t.started.is_none() && (opening || !t.held.loose))
 }
 
 /// Those that run the game, the owner's own apart.
@@ -318,10 +323,11 @@ fn games(tickets: &[Ticket]) -> impl Iterator<Item = &Ticket> {
 }
 
 /// Those that wait in the order they are to start, as `line` of scripts/turn.mjs has it: each is chosen beside those before it.
-pub fn queue(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
-    // (In Slower those that time something stand behind all the others.)
-    let (late, others): (Vec<Ticket>, Vec<Ticket>) = tickets.iter().cloned().partition(|t| t.timing && !t.play && t.started.is_none() && !mode.timings());
-    let mut out = in_line(&others, now, mode);
+pub fn queue(tickets: &[Ticket], now: i64, ways: impl Into<Ways>) -> Vec<Ticket> {
+    let ways = ways.into();
+    // (The timings that the owner keeps waiting stand behind all the others.)
+    let (late, others): (Vec<Ticket>, Vec<Ticket>) = tickets.iter().cloned().partition(|t| !ways.count(t));
+    let mut out = in_line(&others, now, ways.mode);
     out.extend(late);
     out
 }
@@ -331,7 +337,7 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let put = |t: &Ticket| t.put.unwrap_or(usize::MAX);
     let fair = |t: &Ticket, any: bool| any && !t.fav && now - t.asked < FAIR_MS;
     let any = timings.iter().any(|t| t.fav);
-    timings.sort_by_key(|t| (!t.copies.is_empty(), put(t), fair(t, any), t.asked, t.id.clone()));
+    timings.sort_by_key(|t| (t.held.loose, put(t), fair(t, any), t.asked, t.id.clone()));
     let played: Vec<Ticket> = timings.extract_if(.., |t| t.play).collect();
     // (So many run the game at once: the others that do wait, whatever is free.)
     let mut room = mode.games().saturating_sub(games(tickets).count());
@@ -379,23 +385,25 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
 /// scripts/turnTimed.mjs; the owner, 2026-12-26: "it should lock up much closer to the supposed end of long job"): as many as the turns that free
 /// themselves until then have room for. `out`: those that wait for a game to be closed.
 fn with_time(mut all: Vec<Ticket>, tickets: &[Ticket], now: i64, mode: Mode, out: &[String]) -> Vec<Ticket> {
-    let ends: Vec<i64> = tickets.iter().filter_map(|t| t.started.filter(|_| !t.timing && !t.play).zip(t.lasts)).map(|(from, long)| from + long).collect();
+    let ends: Vec<i64> = tickets.iter().filter_map(|t| t.started.filter(|_| !t.timing && !t.play).zip(t.lasts).map(|(from, long)| (from + long).min(t.held.until.unwrap_or(i64::MAX)))).collect();
     let (Some(last), Some(at)) = (ends.iter().copied().max(), all.iter().position(|t| t.timing && !t.play)) else { return all };
     if tickets.iter().any(|t| t.play || (t.started.is_some() && t.timing)) {
         return all;
     }
+    // (One that runs past its time goes on for as much more as such ones did, for short tests and builds alone: the owner, 2026-12-30.)
+    let late = tickets.iter().filter_map(|t| late(t, now)).fold(last, i64::max);
     let running = tickets.iter().filter(|t| t.started.is_some()).count();
     let most = if mode.third() == FREE { WITH_ROOM } else { AT_ONCE };
     // (One that runs past its time, or told none, keeps its turn to the end.)
-    let mut turns: Vec<i64> = ends.into_iter().map(|e| if e > now { e } else { last }).collect();
-    turns.resize(running.max(turns.len()), last);
+    let mut turns: Vec<i64> = ends.into_iter().map(|e| if e > now { e } else { late }).collect();
+    turns.resize(running.max(turns.len()), late);
     turns.resize(turns.len().max(most), now);
     let mut before: Vec<Ticket> = Vec::new();
     let mut k = at;
     while k < all.len() {
         let t = &all[k];
         let may = !t.timing && !out.contains(&t.id) && !tickets.iter().any(|o| o.started.is_none() && uses(t, o));
-        let free = (0..turns.len()).min_by_key(|k| turns[*k]).filter(|k| may && t.lasts.is_some_and(|long| long > 0 && turns[*k] + long <= last));
+        let free = (0..turns.len()).min_by_key(|k| turns[*k]).filter(|k| may && t.lasts.is_some_and(|long| long > 0 && turns[*k] + long <= if short(t) { late } else { last }));
         if let Some(turn) = free {
             turns[turn] += t.lasts.unwrap_or(0);
             before.push(all.remove(k));
@@ -409,7 +417,9 @@ fn with_time(mut all: Vec<Ticket>, tickets: &[Ticket], now: i64, mode: Mode, out
 
 /// When each of those that wait should start, by how long those before it should still take (`guess`); none where that is not known.
 /// (A third beside two is foreseen where the processor has no say in it.)
-pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode: Mode) -> Vec<Option<i64>> {
+pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, ways: impl Into<Ways>) -> Vec<Option<i64>> {
+    let ways = ways.into();
+    let mode = ways.mode;
     let most = if mode.third() == FREE { WITH_ROOM } else { AT_ONCE };
     let mut slots: Vec<Option<i64>> = running.iter().map(|t| over(done, t, now)).collect();
     if let Some(alone) = running.iter().position(|t| t.timing) {
@@ -423,7 +433,7 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
     let mut ends: Vec<(&Ticket, Option<i64>)> = running.iter().map(|t| (t, over(done, t, now))).collect();
     let mut one = |t: &Ticket, after: Option<i64>| {
         // (Until its copies are closed: the others go on.)
-        if !t.copies.is_empty() || (t.timing && !t.play && !mode.timings()) {
+        if !t.copies.is_empty() || !ways.count(t) {
             return None;
         }
         let long = usual(done, t);
@@ -530,32 +540,6 @@ fn fresh(file: &Path, at: &mut u64) -> (bool, Vec<Value>) {
     (anew, String::from_utf8_lossy(&bytes).lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
 }
 
-/// The owner's pause, as scripts/turn.mjs reads it: there, nothing new starts.
-pub const PAUSED: &str = "paused.json";
-/// The turns paused, or started again.
-pub fn pause(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
-    put_there(dir, PAUSED, on, now)
-}
-/// The game's hidden runs seen in a window (2026-12-25: "a switch somewhere to have all sessions show what they do"), as the game itself reads it
-/// (`desk/src/shown.rs`, told where by scripts/turn.mjs): there, they are.
-pub const SHOWN: &str = "show.json";
-pub fn show(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
-    put_there(dir, SHOWN, on, now)
-}
-/// A session's open copy heard while its window has the focus (the same day: "only the one I focus manually tho, and muted if not focused"), as the copy
-/// reads it (`desk/src/ear.rs`).
-pub const HEARD: &str = "sound.json";
-pub fn hear(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
-    put_there(dir, HEARD, on, now)
-}
-fn put_there(dir: &Path, name: &str, on: bool, now: i64) -> std::io::Result<()> {
-    let file = dir.join(name);
-    match on {
-        true => std::fs::create_dir_all(dir).and_then(|()| std::fs::write(file, serde_json::json!({ "at": now }).to_string())),
-        false => std::fs::remove_file(file),
-    }
-}
-
 /// The turns the owner put first by hand, the first of them first, as scripts/turn.mjs reads them.
 pub const FIRST: &str = "first.json";
 fn put(dir: &Path) -> Vec<String> {
@@ -591,17 +575,15 @@ pub struct Pace {
     pub times: i64,
     /// The level the Claude app's last figures ask for alone, and when they were told: it turns if the next ones do too.
     pub asks: Option<(Level, i64)>,
-    /// Since when today's plan is counted; what each session may take of it and has taken, by its id, in tenths of a percent; what one not named may.
-    pub from: i64,
-    pub shares: Vec<(String, [i64; 2])>,
-    pub another: i64,
+    /// Until when what is used counts half on the plan, while that ends before its week does.
+    pub half: Option<i64>,
+    /// The sessions told to wait, by their records' names; none, where there is enough for all.
+    pub waits: Option<Vec<String>>,
 }
 impl Pace {
     fn of(v: &Value) -> Option<Pace> {
         let word = |key: &str| Level::WORDS.iter().find(|w| w.1 == text(v, key)).map(|w| w.0);
         let level = word("level")?;
-        let shares =
-            v.get("shares").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, t)| Some((id.clone(), [t.get(0)?.as_i64()?, t.get(1)?.as_i64()?]))).collect();
         Some(Pace {
             level,
             since: whole(v, "since")?,
@@ -609,20 +591,23 @@ impl Pace {
             figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)),
             times: whole(v, "times").unwrap_or(100),
             asks: word("asks").zip(whole(v, "asked")),
-            from: whole(v, "from").unwrap_or(0),
-            shares,
-            another: whole(v, "another").unwrap_or(0),
+            half: whole(v, "half"),
+            waits: v.get("waits").and_then(Value::as_array).map(|_| texts(v, "waits")),
         })
     }
+}
+/// Those that wait for room in the plan (scripts/planTurn.mjs): a mark each, renewed while it does.
+fn awaits(dir: &Path, now: i64) -> Vec<String> {
+    let all = std::fs::read_dir(dir.join("awaits")).into_iter().flatten().flatten();
+    all.filter(|e| mark(&e.path()).is_some_and(|m| now - m.0 <= DEAD_MS)).map(|e| e.file_name().to_string_lossy().into_owned()).collect()
 }
 pub const PACE: &str = "pace.json";
 pub fn pace(dir: &Path, p: &Pace) -> std::io::Result<()> {
     let [used, ends, goal, day, may] = p.figures;
-    let shares: serde_json::Map<String, Value> = p.shares.iter().map(|(id, t)| (id.clone(), Value::from(t.to_vec()))).collect();
     let asks = p.asks.map(|a| a.0.word());
     let what = serde_json::json!({
         "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may, "times": p.times,
-        "asks": asks, "asked": p.asks.map(|a| a.1), "from": p.from, "shares": shares, "another": p.another,
+        "asks": asks, "asked": p.asks.map(|a| a.1), "half": p.half, "waits": p.waits,
     });
     std::fs::write(dir.join(PACE), what.to_string())
 }
@@ -648,16 +633,6 @@ pub fn put_order(dir: &Path, ids: &[String]) -> std::io::Result<()> {
     std::fs::write(dir.join(FIRST), serde_json::json!({ "ids": ids }).to_string())
 }
 
-/// The mode the owner picked, as scripts/turn.mjs and its helper read it; as usual, no file.
-pub const MODE: &str = "mode.json";
-pub fn pick(dir: &Path, mode: Mode, now: i64) -> std::io::Result<()> {
-    let file = dir.join(MODE);
-    match mode {
-        Mode::Slow => std::fs::remove_file(file),
-        _ => std::fs::create_dir_all(dir).and_then(|()| std::fs::write(file, serde_json::json!({ "mode": mode.word(), "at": now }).to_string())),
-    }
-}
-
 /// What was read of the turns, kept from one look to the next.
 #[derive(Default)]
 pub struct Reading {
@@ -671,6 +646,7 @@ pub struct Reading {
     caught: Arc<Vec<(i64, String)>>,
     names: Vec<String>,
     notes: Vec<Note>,
+    laptop: Asking,
 }
 impl Reading {
     pub fn read(&mut self, dir: &Path, now: i64) -> Turns {
@@ -690,7 +666,7 @@ impl Reading {
             let of = of.map(|v| (steps(&v), text(&v, "now"))).or_else(|| self.at_work.remove(&t.id));
             (t.steps, t.now) = of.unwrap_or_default();
         }
-        self.at_work = tickets.iter().filter(|t| !t.steps.is_empty()).map(|t| (t.id.clone(), (t.steps.clone(), t.now.clone()))).collect();
+        self.at_work = tickets.iter().filter(|t| !t.steps.is_empty() || !t.now.is_empty()).map(|t| (t.id.clone(), (t.steps.clone(), t.now.clone()))).collect();
         let first = lifted(&put(dir), &tickets);
         let told = std::fs::read_to_string(dir.join(FAVOUR)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null);
         let pace = std::fs::read_to_string(dir.join(PACE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| Pace::of(&v));
@@ -738,20 +714,30 @@ impl Reading {
         }
         let told = std::fs::read_to_string(dir.join(MODE)).ok().and_then(|t| serde_json::from_str(&t).ok()).map_or(String::new(), |v| text(&v, "mode"));
         let mode = Mode::ALL.into_iter().find(|m| m.word() == told).unwrap_or_default();
-        let next = queue(&tickets, now, mode);
+        let (mut jobs, tickets): (Vec<Ticket>, Vec<Ticket>) = tickets.into_iter().partition(|t| t.away && t.started.is_some());
+        jobs.sort_by_key(|t| t.started);
+        // (Its file taken away while it has a job, that is still told.)
+        let link = self.laptop.look(dir, &jobs, now);
+        let laptop = (link.is_some() || !jobs.is_empty()).then(|| Laptop { link: link.unwrap_or(Link::Off), jobs });
+        let off = super::owners::untimed(dir);
+        let next = queue(&tickets, now, Ways { mode, off });
         let paused = std::fs::read_to_string(dir.join(PAUSED)).ok().map(|t| serde_json::from_str(&t).ok().and_then(|v| whole(&v, "at")).unwrap_or(now));
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
         Turns {
             running,
+            laptop,
             next,
             paused,
             shown: dir.join(SHOWN).exists(),
             heard: dir.join(HEARD).exists(),
+            off,
             mode,
             favour,
             pace,
+            awaits: awaits(dir, now),
             done: self.done.clone(),
+            back: super::laptop::back(dir),
             past: self.past.clone(),
             caught: self.caught.clone(),
             names: self.names.clone(),

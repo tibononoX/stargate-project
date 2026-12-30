@@ -1,7 +1,5 @@
 //! How freely the sessions are to use the Claude plan (the owner, 2026-12-24: "Some kind of automatic throttling of each sessions"), by the week's sums (`week`):
-//! the level they are told, and what each may take today. What was measured of it and why it is so: docs/workflow/13-the-plans-pace.md.
-use std::collections::BTreeMap;
-
+//! the level they are told, and how much of a day's plan may have gone; which of them go on by it: `order`. What was measured of it and why it is so: docs/workflow/13-the-plans-pace.md.
 use crate::clock::{DAY, HOUR};
 use crate::read::turns::{Level, Pace};
 
@@ -51,20 +49,17 @@ pub struct Today {
     pub till: i64,
     pub all: f64,
 }
+/// Of a day's plan, what may go before its time: some six hours of it, so that a piece may begin at midnight, and enough is left for the evening.
+pub const HEAD: f64 = 0.25;
 impl Today {
-    /// The day that began at midnight, or as the week did; `left`, of the plan to its goal as the day began.
-    pub fn of(midnight: i64, (begun, resets): (i64, i64), left: impl Fn(i64) -> f64) -> Today {
+    /// The day that began at midnight, or as the week did; `left`, of the plan to its goal as the day began; `days`, how many there are between two times.
+    pub fn of(midnight: i64, (begun, resets): (i64, i64), days: fn(i64, i64) -> f64, left: impl Fn(i64) -> f64) -> Today {
         let from = midnight.max(begun);
         let till = (midnight + DAY).min(resets);
-        Today { from, till, all: left(from).max(0.0) * (till - from) as f64 / (resets - from).max(1) as f64 }
+        Today { from, till, all: left(from).max(0.0) * days(from, till) / days(from, resets).max(1e-6) }
     }
-}
-/// What each session may take of `all`, percent, by what it took in the last two days, twice as much where the owner favours it; one that took little, or nothing yet, as one that took
-/// half of the mean: the last figure, for whoever is not named.
-pub fn shares<'a>(all: f64, took: &BTreeMap<&'a str, f64>, liked: impl Fn(&str) -> bool) -> (BTreeMap<&'a str, f64>, f64) {
-    let least = took.values().sum::<f64>() / took.len().max(1) as f64 / 2.0;
-    let of = |who: &str, t: f64| t.max(least) * if liked(who) { 2.0 } else { 1.0 };
-    let sum: f64 = took.iter().map(|(who, t)| of(who, *t)).sum();
-    let one = if sum > 0.0 { all / sum } else { 0.0 };
-    (took.iter().map(|(who, t)| (*who, of(who, *t) * one)).collect(), least * one)
+    /// How much of it may have gone by now, percent.
+    pub fn room(&self, now: i64, days: fn(i64, i64) -> f64) -> f64 {
+        self.all * (days(self.from, now) / days(self.from, self.till).max(1e-6) + HEAD).min(1.0)
+    }
 }

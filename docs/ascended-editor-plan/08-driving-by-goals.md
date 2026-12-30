@@ -15,7 +15,7 @@ jumper, then take a screen, analyze it, figure it it was on its side, then give 
 
 Measured from the two sessions' own records of that morning, first command to last answer:
 
-| | Up to a jumper, aboard, powered, just off the ground (UI - Jumper HUD) | To the DHD, a world dialled, through (Debug - Tickets) |
+| | Up to a jumper, aboard, powered, just off the ground (Game - Spaceships) | To the DHD, a world dialled, through (Debug - Tickets) |
 |---|---|---|
 | In all | 190 s | 89 s |
 | The game and its answers | 101 s | 62 s |
@@ -168,6 +168,8 @@ On the slope that the mountains' second step had put that gate on (ticket 115, m
 at by its dome since, whatever the ground's lean. With the address book open `dial` is refused, and says that Esc shuts it. `use "the DHD"` before an open gate presses its dome, as F would: the gate shuts.
 
 ### DG4. Fly
+
+**Moved** to [part 13](13-driving-better.md), as its step DG10, for both ships.
 
 `fly up`, `fly to`, `land`, by the jumper's own stick and throttle, its own guards on. **It ends when**: from the gate to a place 20 km off and down again, with one command, nothing struck.
 Half an hour to an hour and a half; the least needed, so last.

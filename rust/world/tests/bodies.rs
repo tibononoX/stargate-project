@@ -81,7 +81,7 @@ fn what_a_body_is_is_today_s() {
 }
 
 fn mapped(which: Which, size: usize, pool: &Pool) -> Arc<Mapped> {
-    Arc::new(Mapped::sized(Arc::new(Facts::new(which).unwrap().with_today_s_orbits()), size, Crew(Some(pool))))
+    Arc::new(Mapped::sized(Arc::new(Facts::new(which).unwrap()), size, Crew(Some(pool))))
 }
 
 /// A place told, but its cells (they are its map's).
@@ -110,12 +110,19 @@ fn one_comes_down_on_a_body_where_it_did() {
     let pool = Pool::for_this_computer();
     let all = told("lands.jsonl");
     let mut wrong = Vec::new();
-    for line in all.lines() {
-        let m = mapped(which_of(line), 96, &pool);
-        let places = m.places(Crew(Some(&pool)));
-        let down = m.landing(&places, [0.5 / RAD, -1.2 / RAD]);
-        let drawn = m.gate(&places).0;
-        for (name, ours) in [("down", &down.place), ("drawn", &drawn.place)] {
+    let lines = all.lines();
+    // (All at once: each body's own search for its places is one thread's work for the most part.)
+    let made: Vec<[Placed; 2]> = std::thread::scope(|s| {
+        let one = |which| {
+            let m = mapped(which, 96, &pool);
+            let places = m.places(Crew(Some(&pool)));
+            [m.landing(&places, [0.5 / RAD, -1.2 / RAD]).place, m.gate(&places).0.place]
+        };
+        let each: Vec<_> = lines.iter().map(|line| which_of(line)).map(|w| s.spawn(move || one(w))).collect();
+        each.into_iter().map(|t| t.join().unwrap()).collect()
+    });
+    for (line, [down, drawn]) in lines.iter().zip(&made) {
+        for (name, ours) in [("down", down), ("drawn", drawn)] {
             let found = other(&line[name], ours);
             if !found.is_empty() {
                 all.found(&line[name], &bare(ours));

@@ -8,7 +8,9 @@ pub mod crew;
 mod currents;
 mod edges;
 pub mod fire;
+pub mod graded;
 pub mod grain;
+pub mod ice;
 pub mod kit;
 mod land;
 pub mod lattices;
@@ -40,7 +42,7 @@ use craters::CraterWorld;
 use fire::LiveFire;
 use kit::KitNumbers;
 use lattices::{PlaceFacts, Places, SmallFacts};
-pub use making::{MapOrbit, Stages, gate_orbit, gate_orbit_as_today, globe_plan, globe_steps};
+pub use making::{MapOrbit, Stages, gate_orbit, globe_plan, globe_steps};
 use marks::Marks;
 use plates::{Finer, Ground};
 use shapes::Shapes;
@@ -116,6 +118,9 @@ pub struct MapPlan {
     /// Each cell's ground once its rivers' rock settled, m over the sea, and 1 where it was raised.
     pub settled: Vec<f32>,
     pub raised: Vec<f32>,
+    /// How far its land came down to its great rivers, m (`graded`).
+    #[serde(skip)]
+    pub lowered: Vec<f32>,
     /// Its water's surface, its salt, and 1 where a lake's water stands.
     pub surface: Vec<f32>,
     pub salt: Vec<f32>,
@@ -125,6 +130,9 @@ pub struct MapPlan {
     /// its continents' insides stand (m).
     pub benches: Vec<f32>,
     pub mantle: Vec<f32>,
+    /// What its weather reads of its climate.
+    #[serde(skip)]
+    pub weather: crate::weather::Table,
 }
 /// What a cell may hold of the small volcanoes: an arc's or a rift's, a seamount.
 pub const VENTS: u8 = 1;

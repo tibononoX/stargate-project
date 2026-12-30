@@ -12,6 +12,7 @@ use world::moment::Over;
 use world::worlds::Placed;
 
 use crate::card::Card;
+use crate::kinds::{Kinds, kind_of};
 
 /// The window a scene is opened for: its size, the screen's colours.
 pub(crate) type Window = ([u32; 2], wgpu::TextureFormat);
@@ -27,9 +28,11 @@ pub(crate) struct Opens {
     by: Lends,
 }
 impl Opens {
-    pub fn of(card: &Card, over: &Over, (window, trust): (Window, &Trust), by: &Scene) -> Opens {
-        let kind = if over.light.sky.airless() { "airless" } else { "living" };
-        Opens { device: card.device.clone(), queue: card.queue.clone(), of: over.into(), kind, window, trust: trust.clone(), by: by.lends() }
+    pub fn of(card: &Card, over: &Over, (window, trust): (Window, &Trust), (by, kinds): (&Scene, &Kinds)) -> Opens {
+        let kind = kind_of(over);
+        let mut by = by.lends();
+        by.more = kinds.lent(kind);
+        Opens { device: card.device.clone(), queue: card.queue.clone(), of: over.into(), kind, window, trust: trust.clone(), by }
     }
     /// (Drawn beside one's own till its frame takes the jumper: its colour and its depth alone, and none of its land that cannot reach a pixel from so
     /// far, `Scene::take_over` then. Its relief's pages none till they may be wanted, `Scene::whole_land`.)

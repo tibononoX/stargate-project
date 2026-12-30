@@ -1,10 +1,12 @@
-//! WHAT IS UNDER IT: the display off the sill (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md, step 5; the mockup's `under`):
+//! REFERENCE BODY: the display off the sill (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md, step 5; the mockup's `under`):
 //! one piece of the world in every mode. In flight the land ahead as a solid strip, seen from behind the jumper, the jumper over it, the way it goes and where that meets the
 //! ground; in space the world as a ball with its path over it (`globe.rs`); hovering the ground right under it (`clear.rs`, on the hologram of `hud_holo.rs`). Three reaches,
 //! nearer and farther; a look ahead along the way, by hand. All of it to one scale and as the world is. Nothing here asks the computer for memory once it is begun.
 use core::fmt::Write;
 
-use sim::ship::{Body, FLIGHT};
+pub mod plated;
+
+use sim::ship::{Body, Flight};
 use sim::views::ways_in;
 use world::moment::Under;
 use world::worlds::Placed;
@@ -13,12 +15,13 @@ use super::ahead::{Ahead, Going};
 use super::called::eased;
 use super::go;
 use super::hand::{Hand, Kind, Look, P2, Say, mix, soft};
-use super::small::{self, AHEAD, ASIDE, LAND, LONG, Laid, Room, Ship, Small, V3, View, light, turns};
+use super::small::{self, AHEAD, ASIDE, Ball, LAND, LONG, Laid, Room, Ship, Small, V3, View, light, turns};
 use super::lying::{headed, rolled, steady, stood};
 use super::{Told, come_all, said};
 use crate::hud_edge::Mode;
 use crate::hud_land::cover_name;
 use crate::hud_painter::{AMBER, Align, CYAN, GOLD, LIGHT, PALE, WHITE, Words, height};
+use crate::hud_signs::Sign;
 use crate::hud_places::distance;
 use crate::hud_space::time;
 
@@ -68,6 +71,8 @@ pub struct Below<'a> {
     pub going: V3,
     /// How much of that is its drive's, m/s, and from so high over the sea, over so much, that helps it (`sim::drive::counted`): less of it the lower.
     pub drive: [f64; 3],
+    /// How the ship flies.
+    pub flight: &'static Flight,
     pub nose: V3,
     pub high: f64,
     pub warm: Option<f64>,
@@ -76,6 +81,10 @@ pub struct Below<'a> {
     pub need: f64,
     pub sun: V3,
     pub gate: Option<V3>,
+    /// What holds it, where it is not that world as its land turns (its path is round it then, its sun's way from it); which body of the system is told of, its name.
+    pub by: Option<&'a crate::hud_in_orbit::By>,
+    pub body: Option<u32>,
+    pub name: &'a str,
 }
 
 /// The way ahead: how long a strip (m); how fast along it, m/s; where it meets the ground and in how long (m, s); the highest it passes in the strip (how far, how high, m); by
@@ -168,8 +177,21 @@ pub struct State {
     /// Its path in space comes down near: its end is what is shown first.
     pub falls: bool,
     pub clear: super::clear::State,
+    /// The land ahead as last read, till its picture is laid.
+    found: Option<Along>,
 }
 impl State {
+    /// The land ahead, read in flight whether it is out or not (what it meets is told either way), `seen` whether it is; the place told of marked, where that was asked.
+    pub fn reads(&mut self, b: &Below<'_>, seen: bool, marks: &mut go::State) {
+        self.found = (self.flies || (self.mode() == Mode::Flight && seen)).then(|| self.along(b, seen)).flatten();
+        if core::mem::take(&mut self.ask)
+            && let Some(a) = &self.found
+        {
+            // (The place told of: under it, or where it is looked at ahead.)
+            let d = if self.look[0] > 0.01 { looked(self, &a.strip) } else { 0.0 };
+            mark(self, marks, b, &a.way, d);
+        }
+    }
     /// Called: at its middle reach, or on the path's end where that is near; looking nowhere ahead.
     pub fn called(&mut self) {
         let near = if self.mode == Some(Mode::Space) && self.falls { 2 } else { 1 };
@@ -279,7 +301,7 @@ impl State {
         let mut s = strip(long, v, [b.high, climb], &ground);
         if let Some([d, after]) = &mut s.hits {
             let (high, all) = (b.high - b.sea.unwrap_or(0.0), dot(b.going, b.going).sqrt());
-            *after *= sim::drive::longer([high, high + *d * climb], [all - b.drive[0], b.drive[0]], [b.drive[1], b.drive[2]], &FLIGHT);
+            *after *= sim::drive::longer([high, high + *d * climb], [all - b.drive[0], b.drive[0]], [b.drive[1], b.drive[2]], b.flight);
         }
         self.strip = Some(s);
         Some(Along { seen, way: g, strip: s, climb })
@@ -325,7 +347,7 @@ impl Along {
 pub fn behind(h: &mut Hand<'_>, s: &State, out: f64, mode: Mode) {
     let v = said(out);
     // (As wide as its words: past short ones it was a dark patch on bright land.)
-    h.pane_box([WORDS[0] - 18.0, 542.0, WORDS[0] + s.wide.max(80.0) + 18.0, 614.0], v, 17.0);
+    h.pane_box([WORDS[0] - 18.0, if mode == Mode::Space { 524.0 } else { 542.0 }, WORDS[0] + s.wide.max(80.0) + 18.0, 614.0], v, 17.0);
     let to = |a: P2, b: P2, y: f64| mix(a[0], b[0], ((y - a[1]) / (b[1] - a[1])).clamp(0.0, 1.0));
     match mode {
         Mode::Flight => h.pane(
@@ -364,17 +386,27 @@ pub struct Facts {
     pub name: Words,
     pub colour: [f32; 3],
     pub lines: [(Words, [f32; 3]); 2],
+    /// The sign before its name, and before each line.
+    pub signs: [Option<Sign>; 3],
 }
 impl Facts {
     pub fn new(colour: [f32; 3]) -> Facts {
-        Facts { name: Words::default(), colour, lines: [(Words::default(), CYAN), (Words::default(), PALE)] }
+        Facts { name: Words::default(), colour, lines: [(Words::default(), CYAN), (Words::default(), PALE)], signs: [None; 3] }
     }
     /// Laid; how wide the widest of them is, points.
     fn lay(&self, h: &mut Hand<'_>) -> f64 {
         let [x, y] = WORDS;
-        let mut wide = h.word([x, y], self.name.as_str(), &Say::of(16.0, self.colour));
+        let mut said = |sign: Option<Sign>, y: f64, w: &Words, say: &Say| {
+            let k = say.size / 13.0;
+            let past = if sign.is_some() { 18.0 * k } else { 0.0 };
+            if let Some(sign) = sign {
+                h.sign([x + 6.0 * k, y - 0.36 * say.size], sign, &Look::of(say.colour, 1.1 + 0.4 * k), k);
+            }
+            past + h.word([x + past, y], w.as_str(), say)
+        };
+        let mut wide = said(self.signs[0], y, &self.name, &Say::of(16.0, self.colour));
         for (i, (w, c)) in self.lines.iter().enumerate() {
-            wide = wide.max(h.word([x, y + 18.0 + 16.0 * i as f64], w.as_str(), &Say::of(12.5, *c)));
+            wide = wide.max(said(self.signs[i + 1], y + 18.0 + 16.0 * i as f64, w, &Say::of(12.5, *c)));
         }
         wide
     }
@@ -384,26 +416,20 @@ impl Facts {
 pub fn under(h: &mut Hand<'_>, small: &mut Small, s: &mut State, (out, form, hand): (f64, f64, bool), t: &Told<'_>, (n, marks): (&go::Near<'_>, &mut go::State), b: &Below<'_>) {
     let (v, all) = (soft(out), said(out));
     let mode = s.mode();
-    // (Flying, read whether it is out or not: what it meets is told either way.)
-    let along = (s.flies || (mode == Mode::Flight && out > 0.01)).then(|| s.along(b, out > 0.01)).flatten();
-    if core::mem::take(&mut s.ask)
-        && let Some(a) = &along
-    {
-        // (The place told of: under it, or where it is looked at ahead.)
-        let d = if s.look[0] > 0.01 { looked(s, &a.strip) } else { 0.0 };
-        mark(s, marks, b, &a.way, d);
-    }
+    s.reads(b, out > 0.01, marks);
+    let along = s.found.take();
     if v <= 0.01 {
         return;
     }
     let mut told = None;
+    let ball = b.by.and(b.body).and_then(|id| marks.ball(id)).unwrap_or(Ball::This);
     if mode != Mode::Hover {
         h.alpha(all, |h| {
             let (y, half) = if mode == Mode::Flight { (606.0, 118.0) } else { (610.0, 90.0) };
             shaft(h, [y, half], form);
             told = match (&along, mode) {
                 (Some(a), _) => Some(flight(h, small, s, a, form, (n, marks), (t, b))),
-                (None, Mode::Space) => Some(super::globe::globe(h, small, [between(&BALL, s.at), s.look[0]], form, t, b)),
+                (None, Mode::Space) => Some(super::globe::globe(h, small, [between(&BALL, s.at), s.look[0]], form, t, (b, ball))),
                 _ => {
                     // (Its land not read yet: formed once it is.)
                     s.formed = 0.0;
@@ -420,8 +446,14 @@ pub fn under(h: &mut Hand<'_>, small: &mut Small, s: &mut State, (out, form, han
                 let to = f.lay(h);
                 s.wide = if s.wide > 0.0 { eased(s.wide, to, s.dt, 0.25) } else { to };
             }
+            // (In space, whose name: over what is told, under the steps.)
+            let named = mode == Mode::Space && !b.name.is_empty();
+            if named {
+                h.word([WORDS[0], WORDS[1] - 20.0], b.name, &Say::of(12.5, PALE));
+                s.wide = s.wide.max(h.wide(b.name, &Say::of(12.5, PALE)));
+            }
             if hand {
-                steps(h, s, mode);
+                h.moved([0.0, if named { -20.0 } else { 0.0 }], |h| steps(h, s, mode));
             }
         });
     });
@@ -514,7 +546,7 @@ fn flight(
     let ship = |small: &mut Small, d: f64, c: V3, big: f64| {
         let [x, z] = a.on(d);
         let m = turns::all([turns::moved(put(x, way(d), z)), lying, turns::scaled(big)]);
-        small.ship(&view, &m, &Ship { ramp: 0.0, pods: 1.0, colours: [c, light(WHITE), c, c], lines: 0.0, formed: form });
+        small.ship(&view, &m, &Ship { ramp: 0.0, pods: 1.0, gear: 0.0, colours: [c, light(WHITE), c, c], lines: 0.0, formed: form });
     };
     ship(small, 0.0, light(GOLD), 0.028);
     // (No farther along its way than the land shown goes.)
@@ -582,41 +614,34 @@ fn flight(
 fn told(s: &State, (g, strip, climb): (&Going, &Strip, f64), look: f64, looks: bool, t: &Told<'_>, b: &Below<'_>) -> Facts {
     let mut f = Facts::new(WHITE);
     if looks {
+        f.signs = [Some(Sign::Right), Some(Sign::Over), None];
         if strip.v > SLOW {
-            let _ = write!(f.name, "In ");
             time(look / strip.v, &mut f.name);
-        } else {
-            let _ = write!(f.name, "Ahead");
+            let _ = write!(f.name, " · ");
         }
+        distance_on(look, &mut f.name);
         let over = b.high + look * climb - s.ahead.high(g, look, 0.0).map_or(b.high, |h| h.0);
         tall(over.max(0.0), &mut f.lines[0].0);
-        let _ = write!(f.lines[0].0, " over it · ");
-        distance_on(look, &mut f.lines[0].0);
         f.lines[1].0 = super::point::small(covered(s, g, look));
     } else if let Some([d, after]) = s.met(strip).filter(|h| h[0] <= strip.long) {
+        // (The ground met: how soon, how far; how much to climb to clear it.)
         f.colour = AMBER;
-        let _ = write!(f.name, "The ground");
-        let _ = write!(f.lines[0].0, "in ");
-        time(after, &mut f.lines[0].0);
-        let _ = write!(f.lines[0].0, " · ");
-        distance_on(d, &mut f.lines[0].0);
-        f.lines[0].1 = PALE;
-        if strip.need < 1.0 {
-            let _ = write!(f.lines[1].0, "level off to clear it");
-        } else {
-            let _ = write!(f.lines[1].0, "climb ");
-            tall((strip.need / 10.0).ceil() * 10.0, &mut f.lines[1].0);
-            let _ = write!(f.lines[1].0, " to clear it");
-        }
-        f.lines[1].1 = CYAN;
+        f.signs = [Some(Sign::Falls), None, None];
+        time(after, &mut f.name);
+        let _ = write!(f.name, " · ");
+        distance_on(d, &mut f.name);
+        f.signs[1] = Some(if strip.need < 1.0 { Sign::Right } else { Sign::Up });
+        tall((strip.need / 10.0).ceil().max(0.0) * 10.0, &mut f.lines[0].0);
     } else {
         let _ = write!(f.name, "{}", covered(s, g, 0.0));
+        // (It goes over it all by itself, or clears it by so much.)
         if s.keeps && strip.clear < 10.0 {
-            let _ = write!(f.lines[0].0, "goes over it by itself");
+            f.signs[1] = Some(Sign::Clear);
         } else {
-            let _ = write!(f.lines[0].0, "clears it all by ");
+            f.signs[1] = Some(Sign::Over);
             tall((strip.clear / 10.0).floor() * 10.0, &mut f.lines[0].0);
         }
+        f.signs[2] = Some(if t.air.is_some() { Sign::Air } else { Sign::NoAir });
         air(&mut f.lines[1].0, t, b);
     }
     f
@@ -626,7 +651,7 @@ pub fn air(w: &mut Words, t: &Told<'_>, b: &Below<'_>) {
     let _ = match (t.air, b.warm) {
         (Some(p), Some(c)) if p >= 1.0 => write!(w, "{p:.0} hPa · {c:.0} °C"),
         (Some(p), Some(c)) => write!(w, "{p:.1} hPa · {c:.0} °C"),
-        _ => write!(w, "no air"),
+        _ => Ok(()),
     };
 }
 /// A length after what is written.

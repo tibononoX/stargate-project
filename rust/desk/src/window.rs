@@ -16,7 +16,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Fullscreen, Window, WindowId};
 
 use crate::card::Card;
-use crate::coming::Coming;
+use crate::coming::{Begun, Coming};
 pub use crate::coming::Maker;
 use crate::files::Folder;
 use crate::flown::Flown;
@@ -29,14 +29,25 @@ use crate::told::Told;
 #[cfg(feature = "driven")]
 mod driven;
 mod pressed;
+mod screen;
 mod telling;
+pub(crate) use screen::{Clock, Screen};
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
 U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
-F2: the glow round what is bright, or none; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
+F2: no glow round what is bright, the range of light not squeezed, or both as they are; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
 F5: the jumper's HUD hidden, or not; F11; Escape.";
+/// The developer's panel (F3) and its keys: a development build's, and the page's the site gives to its admins alone.
+#[cfg(not(target_arch = "wasm32"))]
+fn dev() -> bool {
+    cfg!(feature = "watch")
+}
+#[cfg(target_arch = "wasm32")]
+fn dev() -> bool {
+    !crate::web::given()
+}
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
 baked, the page that gives most: from the coarsest violet, blue, cyan, white, pink, dark green";
@@ -157,52 +168,16 @@ struct Running {
     grounds: crate::skyward::Skyward,
     /// A mark asked for by the player (F12), left at the next chance.
     marks: bool,
+    /// `--fault=pool`: the job that fails (let go of, it would not run).
+    failing: Option<base::jobs::Asked<()>>,
     /// `--drive`: its orders.
     #[cfg(feature = "driven")]
     driven: Option<driven::Driving>,
 }
 
-/// What is the card's own, made anew when it is lost.
-pub(crate) struct Screen {
-    pub card: Card,
-    /// None once let go: a window takes another card's pictures only when the last one's are gone.
-    pub surface: Option<wgpu::Surface<'static>>,
-    pub config: wgpu::SurfaceConfiguration,
-    times: Option<Times>,
-}
-
-impl Screen {
-    /// On the card had (a page's), else on one asked for.
-    fn new(told: &Told, window: &Arc<Window>, had: Option<(Card, wgpu::Surface<'static>)>) -> Result<Screen, String> {
-        let (card, surface) = match had {
-            Some(had) => had,
-            None => Card::for_window(told.by, window.clone())?,
-        };
-        let can = surface.get_capabilities(&card.adapter);
-        // (The colours are as they are to be shown: a surface that leaves them so, if it has one.)
-        let format = can.formats.iter().copied().find(|f| f.remove_srgb_suffix() == *f).or(can.formats.first().copied()).ok_or("the window takes no picture")?;
-        let inner = window.inner_size();
-        let mut config = surface.get_default_config(&card.adapter, inner.width.max(1), inner.height.max(1)).ok_or("the window is not the card's")?;
-        config.format = format;
-        // (Driven: its picture read back when an order asks for it.)
-        if told.drive.is_some() {
-            config.usage |= can.usages & wgpu::TextureUsages::COPY_SRC;
-        }
-        config.present_mode = if told.free { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
-        surface.configure(&card.device, &config);
-        let times = Times::new(&card.device, &card.queue);
-        Ok(Screen { card, surface: Some(surface), config, times })
-    }
-    pub fn set(&self) {
-        if let Some(s) = &self.surface {
-            s.configure(&self.card.device, &self.config);
-        }
-    }
-}
-
 impl Running {
     /// The window, its card, its screens: a world is then made beside it (`coming.rs`).
-    fn window(events: &ActiveEventLoop, o: &Opened, page: &Page) -> Result<(Arc<Window>, Screen, Screened), String> {
+    fn window(events: &ActiveEventLoop, o: &Opened, page: &Page) -> Result<Begun, String> {
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
         let attributes = Window::default_attributes().with_title(o.told.titled("Stargate Galaxy", ""));
         #[cfg(not(target_arch = "wasm32"))]
@@ -216,15 +191,23 @@ impl Running {
         #[cfg(feature = "driven")]
         let attributes = driven::attributes(attributes, &o.told);
         let window = Arc::new(events.create_window(attributes).map_err(|e| e.to_string())?);
-        let screen = Screen::new(&o.told, &window, page.card())?;
-        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"));
+        let told = |card: &str, size| {
+            let t = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), card, size);
+            t.computer(&crate::computer::told(&window));
+            t
+        };
+        // (No card to draw with: a run too, and the one to know of.)
+        let screen = Screen::new(&o.told, &window, page.card()).inspect_err(|e| told("", [0, 0]).stopped(e))?;
+        o.reports.card(&screen.card);
+        let telemetry = told(&screen.card.name, [screen.config.width, screen.config.height]);
+        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), dev());
         if o.told.drive.is_some() {
             screened.apart();
         }
-        Ok((window, screen, screened))
+        Ok((window, screen, screened, telemetry))
     }
     /// All of it in the window: the world made for it and its scene (none: a view, waited for).
-    fn new((window, screen, mut screened): (Arc<Window>, Screen, Screened), made: Option<(Flown, Scene)>, o: &Opened, page: &Page) -> Result<Running, String> {
+    fn new((window, screen, mut screened, telemetry): Begun, made: Option<(Flown, Scene)>, o: &Opened, page: &Page) -> Result<Running, String> {
         let size = [screen.config.width, screen.config.height];
         let (flown, mut scene) = if let Some((mut f, s)) = made {
             f.load.before("its window and its card", o.began);
@@ -237,19 +220,26 @@ impl Running {
             }
             (Some(f), s)
         } else {
-            let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
+            let trust = open::trust(&screen.card, o.told.by, &crate::files::cache(&o.root));
             (None, open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?)
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
         scene.smoothing().edges = o.told.edges.unwrap_or_default();
-        scene.glow_as(o.told.glow.unwrap_or(1.0));
-        o.reports.card(&screen.card);
+        scene.much_told(o.told.glow, o.told.squeeze);
         o.reports.watch(&mut scene);
+        if let Some(f) = flown.as_ref().filter(|_| o.told.from.first.is_some()) {
+            let world = crate::resume::named(f.over.place().mapped.facts.which);
+            telemetry.said(&format!("begins on {world}"));
+            o.reports.black.fact("world", world);
+        }
         screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
-        flown.iter_mut().for_each(|f| f.hud_keeps(&o.told, &o.root));
+        flown.iter_mut().for_each(|f| {
+            f.home_as(&o.told);
+            f.hud_keeps(&o.told, &o.root, &o.pool);
+        });
         screened.apply(flown.as_mut(), Some(&mut scene), &window);
         match (&o.told.resumed, &mut flown) {
             (Some(r), Some(f)) => r.put(f, &mut screened),
@@ -263,7 +253,7 @@ impl Running {
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
-        let telemetry = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), &screen.card.name, size);
+        screened.ui.version = crate::built::version();
         if screened.ui.dev.1 {
             (screened.watch.run, screened.watch.build) = (Some(telemetry.run()), crate::built::Built::found(&o.root));
         }
@@ -298,6 +288,7 @@ impl Running {
             due: None,
             aside: base::aside::Aside::new(),
             marks: false,
+            failing: None,
         })
     }
 
@@ -310,14 +301,14 @@ impl Running {
         }
         let from = Instant::now();
         self.again = Some(from);
-        self.screen.surface = None;
+        self.screen.let_go();
         self.screen = Screen::new(&o.told, &self.window, None)?;
         let card = &self.screen.card;
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
             Some(f) => {
-                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?;
-                next.glow_as(scene.glows());
+                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &crate::files::cache(&o.root)))?;
+                next.much_as(scene.much());
                 next
             }
             None => scene.again(&card.device, &card.queue, &o.pool, format)?,
@@ -367,9 +358,10 @@ impl Running {
                 f.saved_anew(saved);
             }
             #[cfg(not(feature = "watch"))]
-            for _wrong in scene.programs.take().1 {
+            for (name, why) in scene.programs.take().1 {
+                self.telemetry.said(&format!("{name} could not be made: {why}"));
                 #[cfg(target_arch = "wasm32")]
-                crate::web::said(&_wrong.1);
+                crate::web::said(&why);
             }
         }
         let asked = self.draw(o);
@@ -381,29 +373,15 @@ impl Running {
         asked
     }
 
-
     fn draw(&mut self, o: &Opened) -> Result<crate::screened::Wishes, String> {
-        use wgpu::CurrentSurfaceTexture as T;
         let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(Default::default()) };
-        let Some(surface) = &s.surface else { return Ok(Default::default()) };
         let frame = {
             let _open = self.profiler.span(Lane::Frame, &"the screen's picture");
-            match surface.get_current_texture() {
-                T::Success(t) | T::Suboptimal(t) => t,
-                T::Timeout | T::Occluded => return Ok(Default::default()),
-                T::Outdated | T::Lost => {
-                    s.set();
-                    return Ok(Default::default());
-                }
-                // (A lost card refuses first, and says why later, if at all.)
-                T::Validation => {
-                    s.card.lose();
-                    return Ok(Default::default());
-                }
-            }
+            s.frame()
         };
+        let Some(frame) = frame else { return Ok(Default::default()) };
         let _open = self.profiler.span(Lane::Frame, &"drawn");
-        let into = frame.texture.create_view(&Default::default());
+        let into = frame.texture().create_view(&Default::default());
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
         // (The pads: their presses to the screens; to play, unless a screen holds them.)
         let pads = self.profiler.span(Lane::Frame, &"the pads");
@@ -413,9 +391,10 @@ impl Running {
             self.screened.input.may_ask = self.pads.may_ask();
         }
         drop(pads);
-        self.pads.to_play(&mut self.held.pads, self.holding);
+        self.pads.to_play(&mut self.held.pads, self.holding, &mut self.screened.input.pushed);
         let there = if let Some(f) = &mut self.flown {
             self.held.map = matches!(self.screened.ui.shown(), Some(ui::Shown::Map(_)));
+            f.placed.mapped = self.held.map;
             let with = crate::played::With { card: &s.card, pool: &o.pool, reports: &o.reports, profiler: &self.profiler };
             let there = crate::played::beat(f, scene, (&self.fly, &mut self.held, &mut self.grounds), with, &mut encoder, s.config.width)?;
             self.screened.input.map |= core::mem::take(&mut f.controls.maps);
@@ -424,16 +403,19 @@ impl Running {
             scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
             true
         };
-        if there {
+        let size = [s.config.width, s.config.height];
+        let screens = self.profiler.span(Lane::Frame, &"the screens");
+        let asked = self.screened.told(size, self.flown.as_ref(), self.grounds.afar.told());
+        drop(screens);
+        // (Nothing of the world under a map that hides it all: its beat goes on, so that it is there on the way back.)
+        if self.screened.fills(size) {
+            s.times.iter_mut().for_each(Times::rests);
+        } else if there {
             let _drawn = self.profiler.span(Lane::Frame, &"the scene told the card");
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());
         }
-        let cubes: Vec<_> = scene.globe().map(|g| (0, g)).into_iter().chain(self.grounds.afar.cubes()).collect();
-        let grounds = (self.grounds.afar.told(), cubes.as_slice());
-        let asked = {
-            let _screens = self.profiler.span(Lane::Frame, &"the screens");
-            self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), grounds)
-        };
+        let cubes: Vec<_> = scene.globe().map(|g| (0, self.grounds.afar.home_or(self.flown.as_ref(), g))).into_iter().chain(self.grounds.afar.cubes()).collect();
+        self.screened.laid(&s.card, &mut encoder, &into, size, s.config.format, &cubes);
         let orders = {
             let _closed = self.profiler.span(Lane::Frame, &"the card's orders written");
             encoder.finish()
@@ -442,25 +424,23 @@ impl Running {
             let _sent = self.profiler.span(Lane::Frame, &"sent to the card");
             s.card.queue.submit([orders]);
         }
-        if let Some(f) = &mut self.flown {
-            f.sent(scene);
-        }
+        self.flown.iter_mut().for_each(|f| f.sent(scene));
         if let Some(t) = &mut s.times {
             t.sent();
         }
         #[cfg(feature = "driven")]
         if let Some(d) = &mut self.driven {
-            d.shown(&s.card, &frame.texture);
+            d.shown(&s.card, frame.texture());
         }
         {
             let _shown = self.profiler.span(Lane::Frame, &"shown");
-            s.card.queue.present(frame);
+            frame.shown(&s.card.queue);
         }
         self.frames += 1;
         let ended = Instant::now();
         // (How long it took from when it was to begin, the card's own with it, as its last one read.)
         let card = s.times.as_ref().map_or(0.0, |t| t.last.iter().map(|(_, ms)| ms).sum::<f64>()) / 1000.0;
-        let seen = self.steps.sent(surface, ended.saturating_duration_since(self.paced) + Duration::from_secs_f64(card));
+        let seen = self.steps.sent(s.surface(), ended.saturating_duration_since(self.paced) + Duration::from_secs_f64(card));
         self.telemetry.frame(ended - self.longest.1, seen);
         self.longest = (self.longest.0.max(ended - self.longest.1), ended);
         Ok(asked)
@@ -471,6 +451,7 @@ impl Running {
         if a.quit {
             #[cfg(target_arch = "wasm32")]
             crate::web::left();
+            self.telemetry.ends("quit from the menu");
             events.exit();
         }
         if a.device {
@@ -505,17 +486,18 @@ impl Running {
             }
         }
         if let Some(f) = &mut self.flown {
-            let s = self.window.inner_size();
+            let s = &self.screen.config;
             f.hud_pointer(cursor.then(|| [self.caught.at[0] * f64::from(s.width), self.caught.at[1] * f64::from(s.height)]));
         }
         self.fly.looking = self.caught.on;
         self.screened.aim = self.caught.on;
         crate::screened::Screened::booked(self.flown.as_mut(), a.book);
+        self.screened.placed(self.flown.as_mut(), a.places);
         // (The star map's ground: the rig up over him as high as asked, the view dragged or sent back over him.)
         if let Some(f) = &mut self.flown {
             f.walking.map = a.ground.map(|g| g.high);
             if let Some(g) = a.ground {
-                let focal = f64::from(self.window.inner_size().width) / (2.0 * f64::from(f.wide()));
+                let focal = f64::from(self.screen.config.width) / (2.0 * f64::from(f.wide()));
                 f.walking.panned(g.drag, g.home, focal);
             }
         }
@@ -545,33 +527,34 @@ impl Running {
             KeyCode::PageUp if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(1.0)),
             KeyCode::PageDown if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
             KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
-            KeyCode::F9 => s.card.lose(),
+            // (A page asks for no other card yet: it would only stop.)
+            KeyCode::F9 if !cfg!(target_arch = "wasm32") => s.card.lose(),
             KeyCode::F12 => self.marks = self.screened.ui.dev.1,
             KeyCode::F2 if self.screened.ui.dev.1 => {
                 if let Some(scene) = &mut self.scene {
-                    let much = if scene.glows() > 0.0 { 0.0 } else { 1.0 };
-                    scene.glow_as(much);
-                    println!("the glow round what is bright: {much}");
+                    let much = scene.much().turned();
+                    scene.much_as(much);
+                    telling::says(&format!("the glow round what is bright: {}; the range of light squeezed: {}", much.glow, much.squeeze));
                 }
             }
             KeyCode::F4 => {
                 if let Some(f) = &mut self.flown {
                     let on = !f.levels_tinted();
                     f.tint_levels(on);
-                    println!("the far land coloured by its levels {}: {LEVELS_TOLD}", if on { "on" } else { "off" });
+                    telling::says(&format!("the far land coloured by its levels {}: {LEVELS_TOLD}", if on { "on" } else { "off" }));
                 }
             }
             KeyCode::F5 => self.flown.iter_mut().for_each(|f| f.hud.hid = !f.hud.hid),
-            KeyCode::F7 => self.scene.iter_mut().for_each(|scene| println!("edges smoothed {}", scene.smoothing().turned())),
+            KeyCode::F7 => self.scene.iter_mut().for_each(|scene| telling::says(&format!("edges smoothed {}", scene.smoothing().turned()))),
             KeyCode::F8 => {
                 let mut each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
                 if let Some(ms) = self.flown.as_ref().and_then(Flown::beside_took) {
                     each += &format!("{ms:>8.3} ms Card, the world beside\n");
                 }
-                for (map, ms) in ["near", "far"].iter().zip(self.scene.as_ref().map_or([None; 2], Scene::suns_took)) {
+                for (map, ms) in ["near", "far", "wide"].iter().zip(self.scene.as_ref().map_or([None; 3], Scene::suns_took)) {
                     each += &ms.map(|ms| format!("{ms:>8.3} ms Card, the sun's {map} map (its last drawing)\n")).unwrap_or_default();
                 }
-                println!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000)));
+                telling::says(&format!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000))));
             }
             KeyCode::F10 => {
                 let waits = s.config.present_mode == wgpu::PresentMode::AutoVsync;
@@ -621,8 +604,8 @@ impl Running {
     }
 
     fn sized(&mut self, width: u32, height: u32) -> Result<(), String> {
-        (self.screen.config.width, self.screen.config.height) = (width, height);
-        self.screen.set();
+        self.screen.sized(width, height);
+        let (width, height) = (self.screen.config.width, self.screen.config.height);
         let card = &self.screen.card;
         self.scene.as_mut().map_or(Ok(()), |s| s.resize(&card.device, &card.queue, [width, height]))
     }
@@ -632,6 +615,11 @@ impl App {
     fn failed(&mut self, events: &ActiveEventLoop, e: String) {
         #[cfg(target_arch = "wasm32")]
         crate::web::said(&e);
+        if let Some(r) = &mut self.running {
+            // (Its report written now, for the run's own log to have it.)
+            r.telemetry.stopped(&e);
+            self.o.reports.failed(&e);
+        }
         self.failed = Some(e);
         events.exit();
     }
@@ -646,16 +634,22 @@ impl App {
         let mut done = Ok(());
         let pointed = r.screened.ui.has_pointer();
         match event {
-            WindowEvent::CloseRequested => events.exit(),
+            WindowEvent::CloseRequested => {
+                r.telemetry.ends("its window shut");
+                events.exit();
+            }
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => done = r.sized(size.width, size.height),
             WindowEvent::Focused(false) => {
-                r.caught.wanted = false;
+                r.caught.left();
                 r.caught.keep(&r.window, true);
                 r.fly.let_go();
                 r.flown.iter_mut().for_each(Flown::let_go);
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 let (down, text) = (event.state == ElementState::Pressed, event.text.as_deref());
+                if cfg!(target_arch = "wasm32") {
+                    r.caught.keyed(event.physical_key == PhysicalKey::Code(KeyCode::Escape), down);
+                }
                 match event.physical_key {
                     PhysicalKey::Code(key) => r.keyed(key, (down, event.repeat), text),
                     PhysicalKey::Unidentified(_) => r.screened.keyed(None, (down, event.repeat), text),
@@ -706,7 +700,10 @@ impl ApplicationHandler for App {
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         if let Some(c) = &mut self.coming {
             match event {
-                WindowEvent::CloseRequested => events.exit(),
+                WindowEvent::CloseRequested => {
+                    c.left();
+                    events.exit();
+                }
                 WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => c.sized(size.width, size.height),
                 WindowEvent::RedrawRequested => c.frame(),
                 _ => {}
@@ -767,12 +764,15 @@ impl ApplicationHandler for App {
             r.paced = if now - next < each { next } else { now };
         }
         events.set_control_flow(ControlFlow::Poll);
-        r.window.request_redraw();
+        if !self.o.told.unseen {
+            return r.window.request_redraw();
+        }
+        // (Where there is no screen Windows asks no window for its picture: it never drew, nor took an order, 2026-12-30.)
+        let id = r.window.id();
+        self.window_event(events, id, WindowEvent::RedrawRequested);
     }
 }
 
-/// The card's clock, for a scene of its own (`switching::Others`).
-pub(crate) type Clock = Times;
 /// The card's clock for the scene beside, made the first time it is drawn (`beside.rs`).
 pub(crate) fn timed<'a>(times: &'a mut Option<Option<Times>>, card: &Card) -> Option<&'a mut Times> {
     times.get_or_insert_with(|| Times::new(&card.device, &card.queue)).as_mut()

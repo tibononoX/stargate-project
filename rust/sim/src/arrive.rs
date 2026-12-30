@@ -4,8 +4,8 @@ use base::sums::{acos, cos, length, sin};
 
 use crate::drive::{Meets, counted, from_rest, grows_in, level_at, space_most_of};
 use crate::flying::{BODIES, Here, meets, tops};
-use crate::ship::{Flight, V3, add, closing_at, dot, guard_of};
-use crate::space::{Body, FALL, WELL_TIME, Which, held_for};
+use crate::ship::{Flight, V3, add, builds_at, closing_at, dot, guard_of};
+use crate::space::{Body, FALL, Which, held_for};
 
 /// A place gone to: where it is from its world's middle in the land's frame, m; the body it is, or that it is on; how far from that body's middle it is
 /// come to, m (a place on it: its ground and so much over it).
@@ -240,8 +240,9 @@ struct May {
     most: f64,
     drives: Option<[f64; 2]>,
     falls: f64,
-    /// Under where space begins, how hard its own engines speed it up and slow it down, m/s².
+    /// Under where space begins, how hard its own engines speed it up and slow it down, m/s²; so high over the land.
     hard: f64,
+    high: f64,
 }
 impl<'a> Rules<'a> {
     pub fn of(here: &'a Here, bodies: &'a [Body], throttle: f64, flight: &'a Flight) -> Rules<'a> {
@@ -268,7 +269,8 @@ impl<'a> Rules<'a> {
     }
     /// How far from a body's middle it stops over it, with no place picked there, m.
     pub fn over(&self, of: Which) -> f64 {
-        self.met().find(|(b, _)| b.key == of).map_or(OVER_BODY, |(b, m)| b.radius + m.ground + OVER_BODY.max(OVER_TOP * m.top))
+        // (A star: at its edge.)
+        self.met().find(|(b, _)| b.key == of).map_or(OVER_BODY, |(b, m)| if matches!(of, Which::Sun | Which::Star(_)) { crate::space::edge_of(b) } else { b.radius + m.ground + OVER_BODY.max(OVER_TOP * m.top) })
     }
     /// Its sea's radius, m; its own; the jumper's numbers.
     pub fn sea(&self) -> f64 {
@@ -297,11 +299,11 @@ impl<'a> Rules<'a> {
         });
         let (own, hard) = engines.unwrap_or_default();
         if high < self.home.helps[0] {
-            return May { most: own, drives: None, falls: self.flight.open_reach, hard };
+            return May { most: own, drives: None, falls: self.flight.open_reach, hard, high };
         }
         let (most, by) = space_most_of(self.met(), at, ahead, self.flight);
-        let drives = Some([grows_in(self.bodies, at), from_rest(most)]);
-        May { most: own.max(throttle * most), drives, falls: FALL * by.map_or(1.0, held_for).min(1.0), hard }
+        let drives = Some([grows_in(self.bodies, at, self.flight), from_rest(most)]);
+        May { most: own.max(throttle * most), drives, falls: FALL * by.map_or(1.0, held_for).min(1.0), hard, high }
     }
     /// The fastest it nears a place of the ground it is to stop at, so far from it, so high over the land, m/s.
     pub fn nears(&self, left: f64, height: f64) -> f64 {
@@ -309,13 +311,14 @@ impl<'a> Rules<'a> {
             return COMES.min(((left - BESIDE) / SETTLES).max(CREEPS));
         }
         let slows = (SLOWS * self.level(height)[1] / self.flight.open_reach).min(guard_of(self.flight));
-        (COMES * COMES + 2.0 * slows * (left - HOVERS)).sqrt() + counted(left, DRIVEN) / WELL_TIME
+        (COMES * COMES + 2.0 * slows * (left - HOVERS)).sqrt() + counted(left, DRIVEN) / self.flight.nears
     }
     /// Its speed after `ds` m from `v`, going for `to`.
     fn on(&self, v: f64, to: f64, m: &May, ds: f64) -> f64 {
+        // (Slowed as hard as it can: it brings itself in so.)
+        let (on, back) = (builds_at(v, m.high.min(self.home.top).max(0.0), self.flight)[0].min(m.hard), m.hard);
         let Some([time, rest]) = m.drives else {
-            let by = 2.0 * m.hard * ds;
-            return if v <= to { (v * v + by).sqrt().min(to) } else { (v * v - by).max(0.0).sqrt().max(to) };
+            return if v <= to { (v * v + 2.0 * on * ds).sqrt().min(to) } else { (v * v - 2.0 * back * ds).max(0.0).sqrt().max(to) };
         };
         // (As fast as it nears what it goes for in so long: the same formula up and down, never past it.)
         let nears = |time: f64| {
@@ -325,7 +328,7 @@ impl<'a> Rules<'a> {
         if v <= to {
             // (Its drive's part by a share of its speed a second, its engines' beside it.)
             let drive = (v * v + 2.0 * rest / time * ds).sqrt().max(v + ds / time);
-            (drive + (v * v + 2.0 * m.hard * ds).sqrt() - v).min(to)
+            (drive + (v * v + 2.0 * on * ds).sqrt() - v).min(to)
         } else {
             nears(m.falls).max(to)
         }

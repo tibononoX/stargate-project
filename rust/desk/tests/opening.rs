@@ -3,6 +3,7 @@
 mod common;
 
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use base::jobs::Pool;
 use desk::flown::Flown;
@@ -21,22 +22,27 @@ fn a_world_opened_in_place_is_one_made_anew() {
     let trust = || open::trust(&card, By::default(), &PathBuf::from("../cache"));
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust()).expect("a world");
     f.settled(&card, &pool, &mut scene).expect("settled");
+    // (The weather's switch goes with one: worlds opened so, or gone to through a gate, had no clouds.)
+    f.clouded.on = true;
     let to = Which::gate(114);
     assert!(f.open(to, None, &pool), "room for it");
-    let mut beats = 0;
+    let (mut beats, from_here) = (0, Instant::now());
     while f.opening().is_some() {
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
         beats += 1;
-        assert!(beats < 6000, "opened within 6,000 beats");
+        assert!(from_here.elapsed() < Duration::from_secs(120), "opened within two minutes");
     }
     println!("opened in {beats} beats");
     assert_eq!(f.which(), to, "the world asked for");
     assert!(!f.walks && !f.seated, "flying");
+    assert!(f.clouded.on, "the weather's switch as it was");
     assert_eq!(f.switches(), 1, "its scene another one: whoever shows its picture lends it again");
-    // (Its land round the gate there, then its stars.)
+    // (Its land round the gate there, then its stars: a job's, waited for by time, for a card with little to draw is through any count of frames before a busy
+    // computer comes to it, ticket 208. One who plays sees none of it: a world is shown once its stars are there too, `Flown::waited`.)
     let (mut there, mut sky) = (false, false);
     let ours = rules::galaxy::galaxy_sky(&rules::galaxy::Galaxy::new(), 114).expect("its sky").turn;
-    for _ in 0..1200 {
+    let from_here = Instant::now();
+    while from_here.elapsed() < Duration::from_secs(90) {
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
         there |= f.squares().is_some();
         sky = f.over.light.galaxy.as_ref().is_some_and(|g| g.turn == ours);

@@ -36,10 +36,31 @@ struct SunFace {
   // From close (close.wgsl): the time, in its cells' lives; how many arches stand on it, or a black hole's disc's radius in the hole's own; how much of all this is shown;
   // how far a black hole is, in its own radii (0: it is none, or too far to bend a star). The hole that stands beside its sun has first how far it is beside that sun, third how much brighter it is drawn.
   close: vec4f,
+  // Its life from close (life.wgsl), far quicker than in truth: seconds, begun again every six hours; how many lives a second a cell of its radius would have, a smaller one more; how many radii its
+  // gas goes in one; how restless it is, 0 if nothing of that is on it.
+  pace: vec4f,
+  // Where its restless regions are, as many as its arches: ways, and their radii (`SunTold::settled`).
+  places: array<vec4f, 14>,
+  // What stands in them (world/src/sky/regions.rs), two rows each: the way to its foot, how tall it is, in radii (0: there is none); three arches a region, their ways along the
+  // ground, half their widths; the one its flare lights; seven fans a region, the way each's plane looks, how far it leans.
+  bows: array<vec4f, 84>,
+  flares: array<vec4f, 2>,
+  fans: array<vec4f, 196>,
   // A dead star's (dead.wgsl): the way one of its beams goes now, the pole its cap is on; how bright what stands round it is shown (0: nothing is). Then how far the eye is, in its
   // radii; how strong its beams are (1 a pulsar's, a half or less a magnetar's); a magnetar's flash: how long since it began, s, how strong.
   beam: vec4f,
   turns: vec4f,
+  // Low over it: the point under the eye, in the star's own ways (`prime`, `cross(north, prime)`, `north`), in 2^30ths of its radius, and how high the eye is, its radii, the bits
+  // of a float; the same turned by `ASKEW_`, and whether it is told; what either leaves out. The third's
+  // last: 1 where it is a moon that would hide it, 0 where the world's own edge does. The fourth's last: how much of its glare's hard middle is taken away, as but a part of
+  // it is over that edge.
+  under: vec4i,
+  askew: vec4i,
+  rest: vec4f,
+  askew_rest: vec4f,
+  // Its own glare out in space (halo.wgsl), in degrees as it is seen: how strong by its disc (0: there is none), half as strong so far out, how fast it goes, how wide that disc
+  // is; its colour, and how white it is at first; its colour farther out, and how soft its middle is.
+  halo: array<vec4f, 3>,
   // Its spots' places, ways too, and their radii.
   spots: array<vec4f, 14>,
 }

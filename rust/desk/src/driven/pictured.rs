@@ -19,6 +19,11 @@ impl Shooting {
             let Some((sheet, names)) = self.kept.sheet() else { return Some(Poll::Ready(Err("no picture taken since the last sheet".into()))) };
             return Some(Poll::Ready(written(&sheet, &folder.join(to)).map(|w| format!("{w}: {names}"))));
         }
+        if let Order::SheetOf(to, many) = order {
+            self.kept.last(*many);
+            let Some((sheet, _)) = self.kept.sheet() else { return Some(Poll::Ready(Err("no picture was taken".into()))) };
+            return Some(Poll::Ready(written(&sheet, &folder.join(to))));
+        }
         let Order::Shot(to, view) = order else { return None };
         if cfg!(target_arch = "wasm32") {
             return Some(Poll::Ready(Err("a page's pictures are taken by who drives it: tools/page.mjs, 'shot a.png'".into())));
@@ -60,7 +65,7 @@ impl Shooting {
         if let Some((to, alone)) = self.wanted.take() {
             let name = to.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned());
             self.done = Some(read(card, picture, view.filter(|_| alone)).and_then(|p| {
-                if name != super::WRONG {
+                if !super::answer::is_wrong(&name) {
                     self.kept.keep(&name, &p);
                 }
                 written(&p, &to)

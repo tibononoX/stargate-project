@@ -45,6 +45,41 @@ fn worth(f: &Flying) -> f64 {
     length(a.v).powi(2) / 2.0 - MU / length(a.p)
 }
 
+/// Low over a star it stays over the same ground, though the star turns by the worlds' clock: by the ground, not by the stars; from a radius over it, by the stars.
+#[test]
+fn a_star_carries_it() {
+    let (sun, far, rate) = (6.96e8, [1.5e11, 0.0, 0.0], 1.7e-4_f64);
+    let bodies = [
+        space::Body { key: Which::Home, id: Some(0), at: [0.0; 3], radius: EARTH.radius, mass: 1.0, sphere: 1e9 },
+        space::Body { key: Which::Sun, id: Some(1), at: far, radius: sun, mass: 333_000.0, sphere: f64::INFINITY },
+    ];
+    let chart = Chart { at: UP, radius: EARTH.radius };
+    let flat = |_: f64, _: f64| 0.0;
+    let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
+    let land = Land { ground: &flat, radio: &flat, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+    // (How far it went over the ground in two seconds, by where its ground was under it, beside how far the ground went by the stars.)
+    let slid = |high: f64| {
+        let mut f = Flying::new(Body { pods: Way { at: 1.0, speed: 0.0 }, ..Body::parked([0.0, 1e6, 0.0], 0.0) }.running(true).flight_mode(true));
+        let p = [-(sun * (1.0 + high)), 0.0, 0.0];
+        f.aloft = Some(Aloft { p: [far[0] + p[0], 0.0, 0.0], v: [0.0; 3], q: [1.0, 0.0, 0.0, 0.0], w: [0.0; 3] });
+        f.far = Some(sim::drive::Far { of: Which::Sun, a: Aloft { p, ..f.aloft.unwrap() } });
+        let mut at = Vec::new();
+        for i in 0..240 {
+            let (s, c) = (rate * f64::from(i) * DT).sin_cos();
+            let ground = [[c, 0.0, -s], [-s, 0.0, -c], UP];
+            let sky = Sky { bodies: &bodies, axes: [[1.0, 0.0, 0.0], UP, [0.0, 0.0, 1.0]], grounds: &[(Which::Sun, ground)] };
+            beat(&mut f, &Beat { ask: Ask::default(), throttle: 0.0, here: &EARTH, land: &land, sky: &sky, step: DT, flight: &FLIGHT });
+            let p = f.far.unwrap().a.p;
+            at.push(ground.map(|g| (g[0] * p[0] + g[1] * p[1] + g[2] * p[2]) / length(p)));
+        }
+        let (a, b) = (at[1], at[239]);
+        length([a[0] - b[0], a[1] - b[1], a[2] - b[2]]) / (rate * 238.0 * DT)
+    };
+    let all = [0.001, 0.09, 0.3, 1.0].map(slid);
+    println!("over the ground, a share of its turning: {all:?}");
+    assert!(all[0] < 0.01 && all[1] < 0.01 && (0.2..0.8).contains(&all[2]) && (all[3] - 1.0).abs() < 0.01, "{all:?}");
+}
+
 /// Out of flight mode in space its pods come in and it goes on as it went, for a quarter of an hour, round the world: what its drive gave it is its own.
 #[test]
 fn it_keeps_its_speed() {
@@ -74,6 +109,31 @@ fn it_keeps_its_speed() {
     let has = length(f.goes(EARTH.spin).unwrap());
     println!("{had:.0} m/s with its drive, 5 s on {has:.0}");
     assert!(f.drive == 0.0 && (has - had).abs() < 20.0);
+}
+/// With a fine hand on its throttle (the owner, 2026-12-27: "it should damp your accelleration from your main thrusters") it comes to an orbit's speed in half a
+/// minute or more, not at once, the more slowly the less it is open, and slows as evenly; from a trip's speed it is slowed to near an orbit's as ever.
+#[test]
+fn a_fine_hand_on_its_throttle() {
+    let round = (MU / (EARTH.radius + 1.0e6)).sqrt();
+    let of = |fine: bool, throttle: f64, drive: f64, seconds: f64| {
+        let mut f = up_there(1.0e6, [0.0, 0.0, 1_000.0], drive);
+        f.fine = fine;
+        let mut most = (0.0_f64, length(f.goes(EARTH.spin).unwrap()));
+        go(&mut f, Ask { throttle, ..Ask::default() }, seconds, &mut |f| {
+            let v = length(f.goes(EARTH.spin).unwrap());
+            most = (most.0.max((v - most.1).abs() / DT), v);
+        });
+        [most.1, most.0]
+    };
+    let [[fast, _], [fine, hard], [less, soft]] = [of(false, 1.0, 0.0, 10.0), of(true, 1.0, 0.0, 10.0), of(true, 0.2, 0.0, 10.0)];
+    println!("a round orbit {round:.0} m/s; 10 s on: {fast:.0} m/s as ever; {fine:.0} finely, {:.0} m/s² at the most; at a fifth {less:.0}, {soft:.0} m/s²", hard);
+    assert!(fast > 3.0 * round && fine < 0.6 * round && fine > 1_000.0 + 0.1 * round && less < fine);
+    let [slowed, hard] = of(true, 0.0, 6_000.0, 5.0);
+    println!("let go at 7,000 m/s: 5 s on {slowed:.0} m/s, {hard:.0} m/s² at the most");
+    assert!(slowed > 4_500.0 && slowed < 6_900.0);
+    let [came, _] = of(true, 0.0, 3.0e6, 15.0);
+    println!("from 3,000 km/s, let go: 15 s on {came:.0} m/s");
+    assert!(came < 3.0 * round);
 }
 /// Asked ahead for a second it gains what hover's push gives in one, and keeps it once let go.
 #[test]

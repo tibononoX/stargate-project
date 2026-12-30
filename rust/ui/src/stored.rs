@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use sim::binds::{AxisBind, Binds, FootKeys, Key, Looks, Press, Source, Tuning};
+use sim::binds::{AxisBind, Binds, FootKeys, Key, Looks, Press, Source, Tuning, WAYS};
 
 use crate::controls::Controls;
 
@@ -20,14 +20,15 @@ pub struct Stored {
     pub foot: [String; 8],
     /// (As many as were kept: a key added since is the game's own.)
     pub own: Vec<String>,
-    pub axes: [Vec<StoredAxis>; 6],
+    /// (As many as were kept: the view's, had since, are the game's.)
+    pub axes: Vec<Vec<StoredAxis>>,
     /// (As many as were kept: one added since is bound as the game has it.)
     pub buttons: Vec<Vec<String>>,
     pub ramp: f64,
     pub mouse: f64,
     pub recenter: f64,
     pub look: f32,
-    /// Looking round: up and down the other way; the arrows' and the right stick's speeds, degrees a second; softness, s; the curves; the dead zone.
+    /// Looking round: up and down the other way; the arrows' and the right stick's speeds, degrees a second; softness, s; the curves; the right stick's dead zone, the left's on foot.
     pub invert: bool,
     pub turn: f64,
     pub turn_up: f64,
@@ -36,12 +37,13 @@ pub struct Stored {
     pub curve_y: f64,
     pub curve_walk: f64,
     pub dead: f64,
+    pub dead_walk: f64,
     /// Which of the game's own layouts of a controller it was kept with (a file without it: the first).
     #[serde(default)]
     pub laid: u8,
 }
-/// The layout now, the owner's of 2026-12-25 (`Binds::default`).
-const LAID: u8 = 1;
+/// The layout now (`Binds::default`): 1, the owner's of 2026-12-25; 2, its nose the other way (2026-12-26).
+const LAID: u8 = 2;
 /// How a controller flew it in the first layout, a way each: its left stick to go, its triggers down and up, its right stick to yaw and for its nose, its
 /// bumpers to roll.
 fn first_layout() -> [AxisBind; 6] {
@@ -72,6 +74,13 @@ fn laid_anew(b: &mut Binds) {
         }
     }
 }
+/// Its nose on a controller's left stick as the layout before had it, pushed on for up: pulled back for up, as now. Tuned otherwise by the player: left so.
+fn nose_anew(b: &mut Binds) {
+    let left = |invert| AxisBind::Axis(Source::Axis(None, 1), Tuning { invert, ..sim::binds::TUNING });
+    for axis in b.axes[4].iter_mut().filter(|a| **a == left(true)) {
+        *axis = left(false);
+    }
+}
 impl Default for Stored {
     fn default() -> Stored {
         Stored::from(&Controls::default())
@@ -81,10 +90,13 @@ impl Default for Stored {
 fn device(name: &Option<Arc<str>>) -> String {
     name.as_ref().map_or(String::new(), |n| format!(" {n}"))
 }
+/// An axis pressed one way (`Way`), as it is written.
+const WAY_WORDS: [&str; 4] = ["up", "down", "from-low", "from-high"];
 fn press_word(p: &Press) -> String {
     match p {
         Press::Key(k) => k.code().into(),
         Press::Button(d, i) => format!("pad {i}{}", device(d)),
+        Press::Axis(d, i, way) => format!("{} {i}{}", WAY_WORDS[*way as usize], device(d)),
     }
 }
 fn source_word(s: &Source) -> String {
@@ -100,6 +112,11 @@ fn numbered(rest: &str) -> Option<(Option<Arc<str>>, usize)> {
     Some((name, n.parse().ok()?))
 }
 fn press_of(w: &str) -> Option<Press> {
+    if let Some((way, rest)) = w.split_once(' ')
+        && let Some(k) = WAY_WORDS.iter().position(|o| *o == way)
+    {
+        return numbered(rest).map(|(d, i)| Press::Axis(d, i, WAYS[k]));
+    }
     match w.strip_prefix("pad ") {
         Some(rest) => numbered(rest).map(|(d, i)| Press::Button(d, i)),
         None if !w.is_empty() && w.len() <= 20 => Some(Press::Key(Key::of(w))),
@@ -120,7 +137,7 @@ impl From<&Controls> for Stored {
         Stored {
             foot: [f.forward, f.back, f.left, f.right, f.sprint, f.walk, f.jump, f.crouch].map(|k| k.code().into()),
             own: c.own.iter().map(|k| k.code().into()).collect(),
-            axes: c.binds.axes.clone().map(|binds| {
+            axes: (c.binds.axes.iter()).map(|binds| {
                 binds
                     .iter()
                     .map(|b| match b {
@@ -130,7 +147,7 @@ impl From<&Controls> for Stored {
                         }
                     })
                     .collect()
-            }),
+            }).collect(),
             buttons: c.binds.buttons.iter().map(|list| list.iter().map(press_word).collect()).collect(),
             ramp: c.binds.ramp,
             mouse: c.binds.mouse,
@@ -144,6 +161,7 @@ impl From<&Controls> for Stored {
             curve_y: c.looks.curve_y,
             curve_walk: c.looks.curve_walk,
             dead: c.looks.dead,
+            dead_walk: c.looks.dead_walk,
             laid: LAID,
         }
     }
@@ -160,8 +178,8 @@ impl Stored {
         let was = [f.forward, f.back, f.left, f.right, f.sprint, f.walk, f.jump, f.crouch];
         let [forward, back, left, right, sprint, walk, jump, crouch] = std::array::from_fn(|i| key(&self.foot[i], was[i]));
         let axes = std::array::from_fn(|a| {
-            self.axes[a]
-                .iter()
+            let Some(kept) = self.axes.get(a) else { return d.binds.axes[a].clone() };
+            kept.iter()
                 .filter_map(|s| match s {
                     StoredAxis::Keys(m, p) => Some(AxisBind::Keys(m.as_deref().and_then(press_of), p.as_deref().and_then(press_of))),
                     StoredAxis::Axis { from, invert, dead, sat_x, sat_y, curve, full } => Some(AxisBind::Axis(
@@ -180,8 +198,11 @@ impl Stored {
             mouse: self.mouse.clamp(50.0, 2000.0),
             recenter: self.recenter.clamp(0.0, 10.0),
         };
-        if self.laid < LAID {
+        if self.laid < 1 {
             laid_anew(&mut binds);
+        }
+        if self.laid < LAID {
+            nose_anew(&mut binds);
         }
         Controls { binds, own: std::array::from_fn(|i| self.own.get(i).map_or(d.own[i], |w| key(w, d.own[i]))), look: self.look.clamp(0.1, 4.0), looks: self.looks() }
     }
@@ -197,6 +218,7 @@ impl Stored {
             curve_y: curve(self.curve_y),
             curve_walk: curve(self.curve_walk),
             dead: self.dead.clamp(0.0, 0.4),
+            dead_walk: self.dead_walk.clamp(0.0, 0.4),
         }
     }
 }
@@ -236,6 +258,38 @@ mod tests {
         let mut file = serde_json::to_value(Stored::default()).expect("written");
         file.as_object_mut().expect("its fields").remove("laid");
         assert_eq!(serde_json::from_value::<Stored>(file).expect("read").laid, 0, "a file from before");
+    }
+
+    /// Kept with its nose pushed on for up, as a controller had it before: the other way now; not where the player tuned it, nor once put back so by them.
+    #[test]
+    fn a_controller_s_nose_goes_the_other_way_where_it_was_left() {
+        let now = Controls::default();
+        let with = |t: Tuning| {
+            let mut c = now.clone();
+            c.binds.axes[4][1] = AxisBind::Axis(Source::Axis(None, 1), t);
+            c
+        };
+        let was = with(Tuning { invert: true, ..sim::binds::TUNING });
+        assert_ne!(was.binds, now.binds);
+        assert_eq!(Stored { laid: 1, ..Stored::from(&was) }.controls().binds, now.binds);
+        assert_eq!(Stored::from(&was).controls().binds, was.binds, "put back so by the player: left so");
+        let own = with(Tuning { invert: true, curve: 0.5, ..sim::binds::TUNING });
+        assert_eq!(Stored { laid: 1, ..Stored::from(&own) }.controls().binds, own.binds, "tuned by the player: left alone");
+    }
+
+    /// Controls kept before the view had axes (six): read as they were, the view's none; one bound to it is kept.
+    #[test]
+    fn controls_kept_before_the_view_had_axes_are_read() {
+        let mut c = Controls::default();
+        c.binds.axes[0].pop();
+        let mut file = serde_json::to_value(Stored::from(&c)).expect("written");
+        file["axes"].as_array_mut().expect("its axes").truncate(sim::binds::VIEW);
+        let read = |file| serde_json::from_value::<Stored>(file).expect("read").controls();
+        assert_eq!(read(file).binds, c.binds);
+        let slot = crate::controls::new_axis(&c, sim::binds::VIEW + 1);
+        crate::controls::set(&mut c, slot, Some(crate::controls::Bound::Source(Source::Axis(Some("Stick".into()), 4))));
+        assert!(matches!(&c.binds.axes[sim::binds::VIEW + 1][..], [AxisBind::Axis(_, t)] if t.invert), "pushed on, up");
+        assert_eq!(read(serde_json::to_value(Stored::from(&c)).expect("written")).binds, c.binds);
     }
 
     /// Controls kept before the jumper's displays had bindings of their own (seven buttons): what the player bound is kept, the displays' are the game's.

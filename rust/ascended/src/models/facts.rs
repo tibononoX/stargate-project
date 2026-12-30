@@ -1,33 +1,48 @@
-//! What is known of a model shown: how big it is, of how many triangles; the jumper's four levels counted on the pool, the once; a rock's or a
+//! What is known of a model shown: how big it is, of how many triangles; a ship's four levels counted on the pool, the once; a rock's or a
 //! plant's middle and reach.
 use base::jobs::{Asked, Need, Pool, State};
-use forms::jumper::hull::{Jumper, make_jumper};
+use sim::craft::Craft;
+use forms::jumper::hull::Jumper;
 use forms::jumper::mesh::STRIDE;
-use forms::jumper::shape::{SHAPE, size};
+use forms::jumper::shape::size;
 
 use super::Model;
 use crate::view::View;
 
-/// The jumper's triangles at each level, once counted.
+/// A ship's triangles at each level, once counted, and how big it is.
 #[derive(Default)]
 pub struct Counted {
-    asked: Option<Asked<[usize; 4]>>,
+    of: Craft,
+    asked: Option<Asked<([usize; 4], [f64; 3], [[f64; 3]; 2])>>,
     pub levels: Option<[usize; 4]>,
+    size: [f64; 3],
+    /// The box of its hull as it is made, in its own frame: its least corner and its greatest.
+    pub holds: Option<[[f64; 3]; 2]>,
 }
 
 fn triangles(j: &Jumper) -> usize {
     let parts = [&j.outside, &j.fore, &j.aft, &j.ramp].into_iter().chain(j.pods.iter().map(|p| &p.data));
-    let parts = parts.chain(j.weapons.iter().map(|w| &w.data)).chain(j.leaves.iter().map(|l| &l.data));
+    let parts = parts.chain(j.weapons.iter().map(|w| &w.data)).chain(j.leaves.iter().map(|l| &l.data)).chain(j.moved.iter().map(|m| &m.data));
     parts.map(Vec::len).sum::<usize>() / STRIDE / 3
 }
 impl Counted {
-    pub fn beat(&mut self, pool: &Pool) {
+    /// How long, wide and high it is as it is made, once counted (a ship with wings: out).
+    pub fn flying(&self) -> Option<[f64; 3]> {
+        self.levels.map(|_| self.size)
+    }
+    pub fn beat(&mut self, of: Craft, pool: &Pool) {
+        if self.of != of {
+            *self = Counted { of, ..Counted::default() };
+        }
         if self.levels.is_some() {
             return;
         }
-        let asked = self.asked.get_or_insert_with(|| pool.ask(Need::Ahead, |_| core::array::from_fn(|k| triangles(&make_jumper(&SHAPE, k)))));
-        if let State::Done(levels) = asked.take() {
-            (self.levels, self.asked) = (Some(levels), None);
+        let asked = self.asked.get_or_insert_with(|| pool.ask(Need::Ahead, move |_| {
+            let all: [Jumper; 4] = core::array::from_fn(|k| (of.spec().model)(k));
+            (all.each_ref().map(triangles), forms::teltak::size(&all[0]), [all[0].lo, all[0].hi])
+        }));
+        if let State::Done((levels, size, holds)) = asked.take() {
+            (self.levels, self.size, self.holds, self.asked) = (Some(levels), size, Some(holds), None);
         }
     }
 }
@@ -47,7 +62,9 @@ impl Thing {
         let [least, more] = lying.sized(kind);
         // (A stone's are by its world's law, not by its kind's: a metre, its ball's own.)
         let size = if least + more > 0.0 { least + more / 2.0 } else { 1.0 };
-        Some(Thing { size, middle: ball.centre.map(|c| c * size), radius: ball.radius * size })
+        // (Seen alone, a stone shows what its ground hides too, about as much as what is over it: its middle is at that ground, not its ball's over it.)
+        let middle = if forms::things::stone_of(kind).is_some() { [0.0; 3] } else { ball.centre.map(|c| c * size) };
+        Some(Thing { size, middle, radius: ball.radius * size })
     }
 }
 
@@ -70,10 +87,16 @@ pub fn of(model: Model, view: &View, (counted, kind): (&Counted, usize)) -> Vec<
     match model {
         Model::Gate => vec![("Size", "6.7 m across".into()), ("Made of", count(view.flown.gated.as_ref().map(desk::gated::Gated::triangles)))],
         Model::Dhd => vec![("Made of", count(view.flown.gated.as_ref().and_then(|g| g.dhd.as_ref()).map(desk::dhded::Dhded::triangles)))],
-        Model::Man => vec![("Made of", count(view.flown.walking.person.as_ref().map(desk::personed::Personed::triangles)))],
-        Model::Jumper => {
-            let [long, wide, tall, _] = size();
-            let mut all = vec![("Size, its pods in", format!("{long} m long, {wide} m wide, {tall} m tall"))];
+        Model::Man | Model::Woman => vec![("Made of", count(view.flown.walking.person.as_ref().map(desk::personed::Personed::triangles)))],
+        Model::Jumper | Model::Teltak => {
+            let mut all = Vec::new();
+            if model == Model::Jumper {
+                let [long, wide, tall, _] = size();
+                all.push(("Size, its pods in", format!("{long} m long, {wide} m wide, {tall} m tall")));
+            } else if counted.levels.is_some() {
+                let [long, wide, tall] = counted.size;
+                all.push(("Size, its wings out", format!("{long} m long, {wide} m wide, {tall} m tall")));
+            }
             match counted.levels {
                 Some(l) => all.push(("Triangles by level", l.map(thousands).join(" · "))),
                 None => all.push(("Triangles by level", "counting…".into())),

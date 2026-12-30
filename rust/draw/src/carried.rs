@@ -3,12 +3,12 @@
 //! world's frame takes the jumper in is no longer than the one before it (the owner, 2026-12-25: "user shouldn't be able to tell when it happens").
 use crate::data::Data;
 use crate::scene::Scene;
-use crate::{holo, hud, onland, person, ship, solids, sped, suns};
+use crate::{cutaway, holo, hud, onland, person, ship, solids, sped, suns};
 
 /// Its blocks and its lists, its pictures, as the shaders name them.
-const BUFFERS: [&str; 12] = [ship::BLOCK, person::BLOCK, hud::BLOCK, hud::MARKS, hud::GLASS, holo::BLOCK, solids::SOLIDS, solids::PARTS, solids::HIGHS, onland::BLOCK, sped::BLOCK, sped::MARKS];
+pub(crate) const BUFFERS: [&str; 16] = [cutaway::BLOCK, cutaway::PARTS, ship::BLOCK, person::BLOCK, hud::BLOCK, hud::MARKS, hud::GLASS, holo::BLOCK, holo::LAND, solids::SOLIDS, solids::PARTS, solids::HIGHS, onland::BLOCK, hud::OUTLINED, sped::BLOCK, sped::MARKS];
 /// (The sun's maps too, though not read till they are its own, `takes`: what the jumper is drawn by binds them, and was made again as they came.)
-const PICTURES: [&str; 7] = [ship::SUN, ship::GLYPHS, hud::LETTERS, holo::PICTURE, solids::PICTURE, suns::NAMES[0], suns::NAMES[1]];
+pub(crate) const PICTURES: [&str; 11] = [cutaway::PICTURE, cutaway::ROOMS, cutaway::HULL, ship::SUN, ship::GLYPHS, ship::NOOKS, hud::LETTERS, holo::PICTURE, solids::PICTURE, suns::NAMES[0], suns::NAMES[1]];
 
 /// Those of `from` in `to`, the same on the card: whether any was not there yet.
 fn handed(to: &mut Data, from: &Data) -> bool {
@@ -33,10 +33,17 @@ impl Scene {
     /// this one's groups are to be made again (`regroup`). Told as its world is got ready to be gone over to, and again as it is.
     pub fn hands(&mut self, from: &Scene) -> bool {
         self.ship.hands(&from.ship);
+        for (k, other) in from.moored.iter().enumerate() {
+            self.ship_in_turn(k + 1);
+            self.ship.hands(other);
+        }
+        self.ship_in_turn(0);
+        let soles = self.soles_from(from);
         self.person.hands(&from.person);
         self.holo.hands(&from.holo);
         self.solids.hands(&from.solids);
-        handed(&mut self.data, &from.data)
+        self.cutaway.hands(&from.cutaway);
+        handed(&mut self.data, &from.data) || soles
     }
     /// What the scene it takes the place of has no more use for, as its frames begin: a ride's tunnel, the sun's maps.
     pub fn takes(&mut self, left: &mut Scene) {

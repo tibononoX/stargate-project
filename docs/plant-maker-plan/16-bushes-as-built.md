@@ -57,8 +57,36 @@ things-drawn.md.
 - Its O15 stands again (tall ones grown), and goes further: the low ones too, by no maker of the flora's.
 - Krummholz and the other forms of the tree line grow in cold lands' covers: no cover is the tree line's band.
 - **Past their pictures** (3 km the tall, 250 m the low) the ground does not take their colour yet: a heath seen from the air is its ground's.
-- **Not there**: a snow's depth on their stems; one bush among its suckers as one clone; rings (an old hazel's, a creosote's).
+- **Not there**: wide rings. An old plant's stems already stand round an emptied middle (`Shrub::stand`, its fourth: `hollow` 0.42), as a creosote's ring of 1 m after some 1,500 years (docs/flora/23); a wider one would be a thicket with a hole, young on its rim (`thicketKept_`: none where `there.x` is near 1, for the kinds and the share of patches that do); thickets are built (below). Snow on their stems came with the snow on all plants, 2026-12-26 (`draw/shaders/made/pass_plant.wgsl`).
 - Today's six stayed in `kinds.rs` and its tests, as the mushroom did, drawn on no world; gone with the last of today's, 2026-12-23 (part 01, "Gone since").
+
+## Thickets, built on 2026-12-27
+
+One bush among its suckers as one clone: the willow and alder thicket, the dogwood, the hedge, the canes, the dwarf pine, the krummholz, the rosebay and the jungle's
+understorey gather in ragged patches 12 to 23 m wide, the tallest in the middle; how much of a kind does, by its own seed (`Shrub::gathers`); as many in all as before (within
+1 %, world/tests/thickets.rs), but no more gathered than the patches hold, 18 % of the ground.
+
+- `thicketAt_`, `thicketKept_`, `bushSpread_` (`world/rules/bushPlaces.wgsl`), called by `bushKept_` and `pass_grown.wgsl`; `lies.wgsl` lets those of a thicket touch.
+- One bush to a cell of 31 m² leaves gaps, so round one with five others of its kind within 8.5 m stand two or three young ones, on its slope (`filled`, `world/src/strewn.rs`).
+- **Found on the way**: `takes` counts by the m², `u_area`: 0.1 a m² offers nearly every free cell to a bush, and its ground says how many stay. A first rule that left
+  the area out had ten times too few bushes and cacti, and the land between its thickets bare.
+- **Seen** in an open copy on worlds 24 and 27 (leafless there, its dry season), by pictures on 3000 and 338. **Cost**, timed alone at 2560 x 1440, twice each, with and
+  without: world 24 with one in view 8.9 to 9.3 ms (105 to 101 frames a second), from 25 m up 8.5 to 8.9, world 3000 8.5 to 9.0, a wood of world 331 11.7 to 11.8.
+- **Made cheaper**, the same picture: what lies near is drawn nearest first, as the trees are (`lying.rs`): 0.09 ms less with a thicket before one, 0.02 from 25 m up. Tried and
+  left out: a thicket's young in their middle model from 13 m on, 0.01 to 0.08 ms for pixels that changed. What is left is the leaves one sees.
+- **Left**: those at the edge of a tile have fewer young ones, their neighbours over it not being counted; past 420 m the card draws the old ones alone.
+
+## What stands where no bush does, 2026-12-29
+
+A jungle's big leaves, a dry evergreen wood's bracken and a beach's driftwood stand in a tall bush's place. Ticket 206 left them the first three tenths of these cells, a third of
+what they had; most of the other cells stay empty, their bush not kept. Now such an empty cell may hold one of them (`afterBush_`, `world/rules/treePlaces.wgsl`).
+
+- **Counted** round some forty places of worlds 3000, 27, 2 and 53, a hectare: leaves 6.4, now 13.5; bracken 4.2, now 10.4; driftwood 0.6, now 1.4 (two beaches alone).
+  Bushes the same, but for up to three in a hundred that give way at a few places. By sums, two thirds to four fifths of what stood before ticket 206; the rest would take the bushes' own cells.
+- **Seen** in jungle gaps of worlds 27 and 3000, before and after, and a dry wood of 27, after alone. **Cost**, timed alone at 2560 x 1440, twice each, with and without: none over
+  what two runs differ by (world 27's jungle 7.9 and 7.6 ms against 8.0 and 7.5, its dry wood 12.9 against 12.9, world 3000's gap 14.9 against 15.6, a near leaf hiding much there).
+- **Tried and left out**: a greater share for each of these cells. It brought back 1.2 to 2 times: the leaves stand in gaps, where each such cell holds one already.
+- **Not touched by ticket 206 after all**: a savanna's big mounds have cells of their own (`moundOf_`), and a heath had no such plant on these worlds.
 
 ## Found on the way
 

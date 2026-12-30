@@ -156,15 +156,20 @@ turning and the amounts, `pace.rs`). Between two readings of the Claude app it g
 |---|---|---|
 | **More** | A day may take over 1.15 times as much | The next step of what the owner agreed may begin at once, inside the phase agreed: no more than that (it asked for helpers and for looking ahead until 2026-12-26: twice the cost a piece) |
 | **As usual** | Between | Nothing changes |
-| **Save** | Under 0.9 times | The piece in hand finished with all its care; the next, of the first four in the order below |
-| **Tight** | Under 0.65 times | The same, the next of the first three alone: else it stops there and says what is next |
+| **Save** | Under 0.9 times | Who goes on and who waits, by the owner's order (below) |
+| **Tight** | Under 0.65 times | The same |
 | **Landing** (2026-12-26) | From 97 % used, or with under three hours left of the pace of the day before; back past five | The piece in hand finished, committed, handed over; nothing begun; what the owner asks is done, once they are told how little is left. At 100 all stop where they stand |
 
 - **Waste goes at every level**: all asked for in one answer, few lines printed, nothing read twice, what stands alone to a helper, so that it never fills the main conversation.
 - **What goes first**: what the owner asked today; the piece in hand; bugs they reported; the agreed plan's next step; other tickets; research and tidying ahead of need.
-- **An amount each, for the day**, under "save" and "tight" alone (else what one leaves, another takes): today's part of what is left to the goal, shared by what each took in the last two days, a favoured
-  one's double, one that took little as half of the mean. It is told with the level, then as half and all of it is gone. All of it gone: the piece in hand is finished, another only if the owner asks for it.
-- **The sessions the owner favours** in the turns' line (`favour.json`, theirs alone to write) keep their pace under both; none favoured, all are told alike.
+- **Which sessions go on** (the owner, 2026-12-30, of fewer at once in their order: "Build all three"; [13](13-the-plans-pace.md)), under "save" and "tight", and until nobody waits any more. The order is theirs,
+  dragged in the overview's Sessions tab, "Your order" (`order.json` beside their goal; until they touch it, those that cost the most in the seven days before it was first made). From the first down, each that has
+  something to do takes six hours of what it takes a day, out of what of today's plan may have gone six hours from now; **once there is no more room the rest wait** (`view/order.rs`). They are told so as that changes:
+  - *Goes on*: all its care, the next step of what is agreed too. The levels' own words are not told then.
+  - *Waits*: ends the piece in hand, hands it over, begins nothing, but what the owner asks of it. With an agreed step left it starts `scripts/planTurn.mjs` in the background and ends its turn; that ends
+    once there is room, which wakes it. It costs nothing meanwhile.
+  - The first always goes on, and so do Tool - Merging and Stargate Galaxy, through which the others' work passes. One that waited goes on once all it takes has room, so that none comes and goes.
+- **An offer of Claude's** (`OFFERS` in `week.rs`, a line each, from its help page): what is used counts less for a time, and all sums know from when until when. Where that ends before the week does, all are told to go ahead.
 - **Quality never gives**, at any level (the owner, 2026-12-25: "I want to maintain quality that's very important, it's okay if some work take a bit more time"): the same thought, tests, checks and
   looks in the open copy, and a helper where it makes the piece better. What gives is how much is begun, and what is wasted.
 - **The landing goes by what the sessions told of the plan alone** (`landing`, `told.jsonl`), so it is told with the overview closed too; what the overview reckons since counts where it is newer. The plan is
@@ -172,7 +177,7 @@ turning and the amounts, `pace.rs`). Between two readings of the Claude app it g
 - A level holds an hour at least, goes back only past a margin (1.05, 1.0, 0.75), and turns only when two of the Claude app's figures ask for it one after the other; a tight one and the landing begin at once.
 - The percent is of the whole account, other projects too, so the level is one for all. Fable's own limit is left out of it.
 - **Nobody's effort setting is touched.** The trial above showed no saving at `medium`, and it was not kept: "save" does not mean `medium`.
-- It wakes no session that rests or waits for the owner.
+- It wakes no session that rests or waits for the owner: one that waits for room asked to be, itself.
 
 ## Measuring it again
 

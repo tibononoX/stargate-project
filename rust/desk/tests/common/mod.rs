@@ -1,4 +1,6 @@
 #![allow(dead_code)]
+pub mod shared;
+
 use std::path::PathBuf;
 
 use base::bytemuck::Zeroable;
@@ -45,3 +47,12 @@ pub fn scene(card: &Card, pool: &Pool) -> Scene {
     open::opened(card, pool, view(), PLAIN, trust).expect("a scene")
 }
 pub const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+
+/// How much of its sun's light comes to it out there, past the world's edge and through its air: of its red, that comes first.
+/// (Its sky asked for where it is: the light's own hour is told as a frame is drawn, and none is as it climbs.)
+pub fn sun_of(f: &desk::flown::Flown) -> f64 {
+    let (light, up, y) = (&f.over.light, f.at.up, f.at.y);
+    let mut hour = world::sky::Hour::default();
+    light.sky.at(f.now(), None, &world::sky::Eye { up, frame: f.over.under.chart.frame(up), y, high: y, aloft: Some(1.0) }, &mut hour);
+    light.sky.sun_out_there(&hour, 0, y)[0]
+}

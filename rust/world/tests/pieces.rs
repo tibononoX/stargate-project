@@ -28,7 +28,35 @@ fn a_land_that_nobody_sees_comes_whole_at_once() {
 /// 12 km up until 2026-12-24).
 #[test]
 fn the_ground_seen_from_high_up_has_all_its_pages() {
-    assert!(comes_whole(12_000.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40) > 0, "none of it drawn");
+    // (And from 40 and 60 km, where over half of the land read a coarser page than its own: ticket 109.)
+    for high in [12_000.0, 40_000.0, 60_000.0] {
+        assert!(comes_whole(high, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40) > 0, "none of it drawn");
+    }
+}
+/// While some of what is seen has not come, or still turns into its own shape, walls hang from its edges; once all has, none
+/// (ticket 162: black cracks across a moon just turned to).
+#[test]
+fn walls_hang_from_its_edges_till_all_has_come() {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, id, p) = opened(&pool);
+    let (eye, on) = over(&p, 25_000.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]]);
+    let (mut land, from, mut now, mut hung) = (Land::new(&p, Detail::default()), Instant::now(), 100.0, 0);
+    loop {
+        worlds.beat(&[(id, on)], &pool);
+        now += 1.0 / 60.0;
+        land.beat(&p, &worlds.get(id).unwrap().squares, &eye, now, 4);
+        worlds.also(id, &land.wanted);
+        let turns = land.quarters.iter().any(|q| q[11] < 1.0);
+        assert!(land.hung > 0.0 || !turns, "one turns into its own shape with no wall by it");
+        hung += u32::from(land.hung > 0.0 && !land.quarters.is_empty());
+        // (A piece may count as turning for a beat more than its share here tells, a number half as long: its walls gone too, or never.)
+        if land.waiting() == 0 && !turns && land.hung == 0.0 {
+            break;
+        }
+        assert!(from.elapsed() < Duration::from_secs(60), "walls of {} m, {}", land.hung, land.told());
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(hung > 10, "{hung} beats with walls");
 }
 /// With no land in sight there is nothing to wait for: an eye turned to the sky, from space and from over the mountains, waited for its shadow for ever (2026-12-23:
 /// a game opened so stayed two minutes behind its loading screen).
@@ -128,6 +156,50 @@ fn opened_of(seed: u32, pool: &Pool) -> (Worlds, Id<World>, std::sync::Arc<Place
     let p = worlds.get(id).unwrap().placed().unwrap().clone();
     (worlds, id, p)
 }
+/// By world 7's gate its land takes nearly all the room there is: whichever way one looks, its shadow comes to an end with what there is
+/// (ticket 213: some of it was lacked for ever, and drawn again four times a second).
+#[test]
+fn a_shadow_is_whole_whichever_way_one_looks() {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, id, p) = opened_of(7, &pool);
+    let chart = world::moment::Chart::default();
+    let up = [0.0, 1.0, 0.0];
+    let ground = p.high(up);
+    let axes = chart.frame(up);
+    let (mut now, from, mut never) = (100.0, Instant::now(), 0);
+    for sun in [[0.42, 0.561, -0.713], [-0.6, 0.6, 0.529], [0.8, 0.2, 0.566]] {
+        let (mut land, mut shade) = (Land::new(&p, Detail::default()), Shade::default());
+        for k in 0..12 {
+            let (s, c) = (f64::from(k) * std::f64::consts::TAU / 12.0).sin_cos();
+            // (Turned about its own up: right and back.)
+            let axes = [core::array::from_fn(|n| c * axes[0][n] - s * axes[2][n]), axes[1], core::array::from_fn(|n| s * axes[0][n] + c * axes[2][n])];
+            let sides = [[1.0, 0.0, -1.03, 0.0], [-1.0, 0.0, -1.03, 0.0], [0.0, 1.0, -0.58, 0.0], [0.0, -1.0, -0.58, 0.0]];
+            let eye = Seen { up, high: ground + 1.7, ground, axes, sides, pixel: 1e-3 };
+            let on = Eye { at: p.globe.to_map(up).map(|v| v * (1.0 + eye.high / p.globe.radius)), high: eye.high, reach: 4.2353 };
+            let (mut began, mut beats) = (now, 0);
+            let sun = [c * sun[0] - s * sun[2], sun[1], s * sun[0] + c * sun[2]];
+            while beats < 3 || land.waiting() > 0 || shade.owes {
+                worlds.beat(&[(id, on)], &pool);
+                now += 1.0 / 60.0;
+                land.beat(&p, &worlds.get(id).unwrap().squares, &eye, now, 16);
+                shade.beat(&mut land, &p, &eye, &By { sun, bright: 1.0, pixel: 1.0, now });
+                worlds.also(id, &land.wanted);
+                beats += 1;
+                // (Its squares are made on their own time, all else by its beats: so long after the last of what is in sight.)
+                if land.waiting() > 0 {
+                    began = now;
+                    std::thread::sleep(Duration::from_millis(1));
+                } else if now - began > 20.0 {
+                    never += 1;
+                    break;
+                }
+                assert!(from.elapsed() < Duration::from_secs(120), "{}", land.told());
+            }
+            println!("sun {:.1}, heading {k}: {:.1} s, {}, {}", sun[1], now - began, if shade.owes { "never" } else { "whole" }, land.told());
+        }
+    }
+    assert!(never == 0, "{never} of 36 never whole");
+}
 /// So high over the ground at its map's top, through those sides.
 fn over(p: &Placed, high: f64, sides: [[f64; 4]; 4]) -> (Seen, Eye) {
     let ground = p.globe.land[0].max(0.0);
@@ -157,7 +229,7 @@ fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
         assert!(!land.lacks || (asked == 0 && !shade.draws), "asked for before it can be made");
         worlds.also(id, &land.wanted);
         beats += 1;
-        if land.waiting() == 0 && !(shade.owes && land.shade_comes()) {
+        if land.waiting() == 0 && !shade.owes {
             break;
         }
         assert!(from.elapsed() < Duration::from_secs(most), "from {high} m: {} pieces wait, its shadow {}; {:?}", land.waiting(), shade.owes, land.paged());
@@ -201,7 +273,7 @@ fn a_land_short_of_room_makes_each_piece_once() {
             shade.beat(&mut land, &p, &eye, &By { sun: [half * round, half, 0.0], bright: 1.0, pixel: 1.0, now });
             made += land.making.len();
             worlds.also(id, &land.wanted);
-            if land.waiting() == 0 && !(shade.owes && land.shade_comes()) {
+            if land.waiting() == 0 && !shade.owes {
                 break;
             }
             assert!(from.elapsed() < Duration::from_secs(40), "{made} made: {}", land.told());
@@ -235,13 +307,15 @@ fn a_land_comes_whole_at_each_place_far_apart() {
             shade.beat(&mut land, &p, &eye, &By { sun: [0.6, 0.6, 0.529], bright: 1.0, pixel: 1.0, now });
             (made, beats) = (made + land.making.len(), beats + 1);
             worlds.also(id, &land.wanted);
-            if beats > 2 && land.waiting() == 0 && !(shade.owes && land.shade_comes()) {
+            if beats > 2 && land.waiting() == 0 && !shade.owes {
                 break;
             }
-            assert!(from.elapsed() < Duration::from_secs(20), "at {latitude}, {longitude}: {made} made: {}; {} wait, {} squares wanted", land.told(), land.waiting(), land.wanted.len());
+            assert!(from.elapsed() < Duration::from_secs(90), "at {latitude}, {longitude}: {made} made: {}; {} wait, {} squares wanted", land.told(), land.waiting(), land.wanted.len());
             std::thread::sleep(Duration::from_millis(1));
         }
-        println!("{latitude}, {longitude}: {beats} beats, {made} made: {}", land.told());
+        println!("{latitude}, {longitude}: {:.1} s, {beats} beats, {made} made: {}", from.elapsed().as_secs_f64(), land.told());
+        // (Its shadow has all it asks for, room or not: drawn again four times a second for ever else, ticket 130.)
+        assert!(land.all_there() && !shade.owes, "at {latitude}, {longitude}, its shadow: {}", land.told());
     }
 }
 

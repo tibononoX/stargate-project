@@ -30,6 +30,8 @@ pub struct Placed {
     pub(super) first: Vec<(TileKey, TileNumbers)>,
     /// Where what stands on it is kept (`crate::kept`), told as it is placed, if at all.
     pub kept: OnceLock<Kept>,
+    /// Its caves, as far as they were looked for.
+    pub(crate) caves: crate::caves::bare::Found,
 }
 impl Placed {
     /// Its gate drawn where one can stand; or where `at` says.
@@ -37,20 +39,16 @@ impl Placed {
         let m = &*mapped;
         let places = m.places(crew);
         let mut p = match at {
-            Stand::Drawn => Trodden::drawn(&mapped, &places),
+            Stand::Drawn => Trodden::drawn(&mapped, &places, true, crew),
+            Stand::Unturned => Trodden::drawn(&mapped, &places, false, crew),
             Stand::Landing(at) => Placed::standing(mapped.clone(), m.landing(&places, at)),
             Stand::At(up, facing) => Placed::standing(mapped.clone(), m.stated(&places, up, facing)),
         };
         drop(places);
         p.lattice.reads(tile_at(p.lattice, p.globe.to_map(UP)).0, &mut p.around);
-        let mut lists = Lists::default();
-        for key in &p.around {
-            if !p.first.iter().any(|t| t.0 == *key) {
-                let mut tile = TileNumbers::default();
-                m.tile(*key, &mut lists, &mut tile);
-                p.first.push((*key, tile));
-            }
-        }
+        let not: Vec<TileKey> = p.around.iter().copied().filter(|key| !p.first.iter().any(|t| t.0 == *key)).collect();
+        let made = crew.few(not.len(), |k| m.square(not[k], &mut Lists::default()));
+        p.first.extend(not.into_iter().zip(made.into_iter().map(Arc::unwrap_or_clone)));
         // Its sea as far under the gate as the gate's own ground is over it: the gate stands where its land is, nothing made for it.
         let mut ground = Ground::new(p.mapped.map.size);
         if ground.hold(&p, UP, |k| p.first.iter().find(|t| t.0 == k).map(|t| &t.1)) {
@@ -65,7 +63,7 @@ impl Placed {
         let (cells, climate) = (fours(&m.map.cells), fours(&m.map.climate));
         let globe = Globe::new(&m.map, to_map(&gate.place), 0.0, m.carved());
         let (numbers, lattice) = (m.numbers(), Lattice::new(globe.radius));
-        Placed { gate, globe, numbers, lattice, cells, climate, around: Vec::new(), first: Vec::new(), kept: OnceLock::new(), mapped }
+        Placed { gate, globe, numbers, lattice, cells, climate, around: Vec::new(), first: Vec::new(), kept: OnceLock::new(), caves: Default::default(), mapped }
     }
 }
 impl Placed {

@@ -6,7 +6,9 @@ pub mod cacti_rows;
 pub mod covers;
 pub mod creeping;
 pub mod family_rows;
+pub mod fields;
 pub mod fungi;
+pub mod glows;
 pub mod grass;
 pub mod grounds;
 pub mod herbs;
@@ -140,6 +142,7 @@ pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
     bushes::laid(&mut w, &bushes::bushes_of(map, &covers, world));
     herbs::laid(&mut w, &herbs::herbs_of(map, &covers, world, grass.as_ref()));
     creeping::laid(&mut w, world.seed, trees.as_ref());
+    fields::laid(&mut w, world.seed);
     w
 }
 /// A block's grass laid anew from a world's grass (none: none grows): how many kinds, their rows, each cover's slots, the kinds under trees. A
@@ -227,6 +230,11 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         stoneUnder_: [four([0.0; 4]); stones::KINDS.len()],
         stoneIce_: four([0.0; 4]),
         creepers_: four([0.0; 4]),
+        windBelts_: four([0.0; 4]),
+        windSun_: four([0.0; 4]),
+        ownForms_: if kit.no_water > 0.0 { 0.0 } else { 1.0 },
+        pad8: [0; 3],
+        fields_: four([0.0; 4]),
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

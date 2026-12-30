@@ -2,8 +2,8 @@
 use std::path::PathBuf;
 
 use rules::environment::{Day, time_at};
-use rules::weather::WeatherKind;
 use sim::clock::{Pace, real_moment};
+use sim::person::holds::Figure;
 use world::kept::Keeper;
 use world::worlds::Stand;
 
@@ -37,6 +37,8 @@ pub struct From {
     /// How many times as fast as life its clock goes; none: as life does.
     pub pace: Option<f64>,
     pub clear: bool,
+    /// Its weather as far as it is built, the clouds seen from high up (`clouded.rs`): on in the programs but for `--no-weather` (`Told::of`), off here, for the tests' own starts. Never with `clear`.
+    pub weather: bool,
     /// The eye itself, where a report says a run was: the way to it from its world's middle, how high, m, round and down, radians. In the place of `place`.
     pub at: Option<[f64; 6]>,
     /// Where on its world, its latitude and its longitude, degrees, as the developer's panel tells them (`--at`): in the place of `place`'s x and z.
@@ -49,12 +51,16 @@ pub struct From {
     pub today_s_land: bool,
     /// The folder what takes its worlds' rules long is kept in from one start to the next (`stood.rs`); none: made anew each time.
     pub cache: Option<PathBuf>,
+    /// Whom one plays, from the start.
+    pub who: Figure,
     /// Who keeps it in the folder's place.
     pub by: Option<By>,
+    /// The world told is the first of a new save, which may be another once its gate is seen.
+    pub first: Option<crate::away::First>,
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, kept: None, pace: None, clear: false, at: None, on: None, gate: Stand::Drawn, dialled: None, today_s_land: false, cache: None, by: None }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, kept: None, pace: None, clear: false, weather: false, at: None, on: None, gate: Stand::Drawn, who: Figure::Man, dialled: None, today_s_land: false, cache: None, by: None, first: None }
     }
 }
 impl From {
@@ -77,7 +83,7 @@ impl From {
         let [_, _, high, yaw, pitch] = self.place;
         self.on.map(|[latitude, longitude]| (world::other_world::way_on_planet(seed, latitude, longitude), [high, yaw.to_radians(), pitch.to_radians()]))
     }
-    pub fn weather(&self) -> Option<WeatherKind> {
-        self.clear.then_some(WeatherKind::Clear)
+    pub fn weather(&self) -> Option<world::weather::AtEye> {
+        self.clear.then_some(world::weather::AtEye::CLEAR)
     }
 }

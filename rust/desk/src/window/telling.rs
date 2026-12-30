@@ -10,6 +10,14 @@ use draw::scene::Scene;
 /// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
 
+/// What a key prints: a page has no terminal, its console alone.
+pub(super) fn says(text: &str) {
+    #[cfg(target_arch = "wasm32")]
+    crate::web::logged(text);
+    #[cfg(not(target_arch = "wasm32"))]
+    println!("{text}");
+}
+
 impl Running {
     /// Every half second: the title, the black box, the run's log, the panel's figures; a mark asked for, at once.
     pub(super) fn tell(&mut self, o: &Opened) {
@@ -59,6 +67,8 @@ impl Running {
         self.longest.0 = Duration::ZERO;
         self.kept(o, false);
         self.logged(o, false);
+        self.watched();
+        self.fails(o);
         self.told = Instant::now();
         self.frames = 0;
     }
@@ -70,13 +80,50 @@ impl Running {
         }
     }
 
-    /// Where it is kept in the run's log too, in a development build: `--from-run` starts there. With a mark of the player's (`mark`), told in the panel.
+    /// What the run's log is told of how things stand, and of what failed.
+    fn watched(&mut self) {
+        use crate::telemetry::did::{Looks, Seen};
+        let t = &mut self.telemetry;
+        t.faults();
+        t.set(&self.screened.ui.settings, (self.pads.list.len(), || self.pads.models()));
+        let Some(f) = &self.flown else { return };
+        let looks = match () {
+            () if self.window.is_minimized() == Some(true) => Looks::Away,
+            () if !self.window.has_focus() => Looks::Elsewhere,
+            () => Looks::Here,
+        };
+        let (loading, making) = (f.loading().is_some(), self.scene.as_ref().map_or(0, |s| s.programs.making()));
+        t.watched(f, loading, || {
+            let mut seen = Seen { open: self.screened.ui.shown(), looks, heard: self.heard.as_ref().map(|h| (h.played(), h.through())), shaders: making, ..Seen::of(f) };
+            seen.unkept[0] = self.screened.unkept;
+            seen
+        });
+    }
+
+    /// `--fault`: one made on purpose once its world is there, to try what a run leaves of it (`main`; `pool`, a job's; `card`, lost again and again).
+    fn fails(&mut self, o: &Opened) {
+        if o.told.fault.is_none() || self.flown.as_ref().is_none_or(|f| f.loading().is_some()) {
+            return;
+        }
+        match o.told.fault.as_deref() {
+            Some("main") => panic!("a fault made on purpose"),
+            Some("pool") if self.failing.is_none() => self.failing = Some(o.pool.ask(base::jobs::Need::Ahead, |_| panic!("a fault made on purpose, in a job"))),
+            Some("card") => self.screen.card.lose(),
+            _ => {}
+        }
+    }
+
+    /// Where it is kept in the run's log too: `--from-run` starts there. In a development build twice a second, and with a mark of the player's (`mark`), told
+    /// in the panel; a player's own every ten seconds.
     fn logged(&mut self, o: &Opened, mark: bool) {
-        let Some(f) = self.flown.as_ref().filter(|f| self.screened.ui.dev.1 && f.loading().is_none()) else { return };
+        let Some(f) = self.flown.as_ref().filter(|f| f.loading().is_none()) else { return };
+        if !self.screened.ui.dev.1 && !self.telemetry.placed_long_ago() {
+            return;
+        }
         let here = crate::resume::Resume::logged(f, &self.screened, &o.told);
         let mark = mark.then(|| (self.screened.watch.marked(), crate::spot::Spot::of(f).told().join(" ")));
         if let Some((n, spot)) = &mark {
-            println!("mark {n}: {spot}");
+            says(&format!("mark {n}: {spot}"));
         }
         self.telemetry.here(&here, mark);
     }

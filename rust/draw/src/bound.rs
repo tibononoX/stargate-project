@@ -22,6 +22,7 @@ pub enum Shape {
     D2,
     D2Array,
     Cube,
+    CubeArray,
     /// A block: the rocks' grain.
     D3,
 }
@@ -49,4 +50,17 @@ pub mod made {
     use super::{Bind, Of, Program, Shape, What};
     use base::num::{Pad, Part, V2, V3, V4};
     include!(concat!(env!("OUT_DIR"), "/shaders.rs"));
+}
+
+#[cfg(test)]
+mod tests {
+    /// Each program's text once in what is built: a list written as a `const` was copied wherever it was read, twelve times in the game (153 of its 177 MB, 2026-12-27).
+    #[test]
+    fn a_text_is_in_the_program_once() {
+        let all = std::fs::read(std::env::current_exe().expect("a path")).expect("itself");
+        let text = super::made::PROGRAMS.iter().filter_map(|p| p.pixels).max_by_key(|t| t.len()).expect("a text").as_bytes();
+        // (Whole: many share most of theirs. Looked for by its first eight letters.)
+        let found = all.windows(8).enumerate().filter(|(k, w)| *w == &text[..8] && all[*k..].starts_with(text)).count();
+        assert_eq!(found, 1, "the shaders' texts are in the program {found} times over");
+    }
 }

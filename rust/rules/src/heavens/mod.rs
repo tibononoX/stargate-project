@@ -3,10 +3,12 @@
 mod giant_face;
 mod now;
 mod reflects;
+mod shine;
 
 pub use giant_face::{FaceBand, FaceRings, GAS_TAKES, GiantAir, GiantFace, HAZE_TAKES, Storm, giant_albedo, giant_face};
-pub use now::{GiantNow, Heavens, MoonNow, PlanetNow, Round, SunNow, gate_basis};
+pub use now::{GiantNow, Heavens, MoonNow, PlanetNow, Round, SunNow, WayRound, gate_basis};
 pub use reflects::*;
+pub use shine::{Shine, ShineTold};
 
 use base::stream::Stream;
 use base::sums::{acos, atan2, cbrt, cos, pow, sin};
@@ -17,6 +19,7 @@ use crate::environment::sky_traits;
 use crate::giant::giant_atmosphere;
 use crate::moons::{AU_KM, EARTH_SUNS, MoonSurface};
 use crate::sky::{SUN_RADIUS_AU, system_sky};
+use crate::stars::StellarKind;
 use crate::stars::StarLayout;
 use crate::vec3::{Vec3, add3, cross3, dot3, scale3, unit3};
 use crate::{RAD, TURN, clamp};
@@ -116,6 +119,18 @@ pub struct SkySystem {
     /// The seat's own (Earth's 1), and how far its pull holds, m.
     pub mass: f64,
     pub sphere: f64,
+}
+impl SkySystem {
+    /// How the ground of a star that shines lies at `time`, in its world's land's ways: its axis, where its zero meridian looks. None of a dead one, which turns too fast to be told so.
+    pub fn star_lies(&self, body: usize, h: &Heavens, time: f64) -> Option<[Vec3; 2]> {
+        let b = self.map.bodies.get(body)?;
+        let shines = b.star.as_ref().is_some_and(|s| !matches!(s.kind, StellarKind::NeutronStar | StellarKind::Pulsar | StellarKind::Magnetar | StellarKind::BlackHole));
+        shines.then(|| [b.axis, b.facing(time)].map(|v| h.axes.map(|a| v[0] * a[0] + v[1] * a[1] + v[2] * a[2])))
+    }
+    /// Which of its bodies its sun is, and its other suns in the order the sky tells them (`Heavens::suns`).
+    pub fn stars(&self) -> (usize, &[usize]) {
+        (self.star, &self.others)
+    }
 }
 fn axis_of(b: &SystemBody) -> Vec3 {
     b.orbit.as_ref().map_or([0.0, 0.0, 1.0], |o| unit3(cross3(o.p, o.q)))

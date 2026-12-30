@@ -15,6 +15,7 @@ use world::worlds::{Placed, World};
 
 use crate::card::Card;
 use crate::forest::Forest;
+use crate::kinds::{Kinds, kind_of};
 use crate::made::SCENES;
 use crate::opens::{Opens, Window};
 
@@ -43,6 +44,8 @@ pub struct Ahead {
     pub(crate) growing: Option<base::jobs::Asked<Forest>>,
     /// Its relief's pages may be wanted soon (`beside.rs`): what makes them no longer gives way to the frame.
     pub(crate) hurries: Arc<AtomicBool>,
+    /// Its clouds from high up (`clouded.rs`).
+    pub(crate) clouded: crate::clouded::Clouded,
 }
 impl Ahead {
     /// Its woods and what lies among them begun, once: each kind grown on the jobs' threads before one is there (9c, w), not from the switch on. Through
@@ -139,6 +142,8 @@ pub struct Making {
     kept: Option<(WorldId, Asked<Result<Scene, String>>)>,
     made: Vec<Ahead>,
     count: u64,
+    /// The programs their scenes are opened with.
+    pub(crate) kinds: Kinds,
 }
 impl Making {
     /// A world's sky, land and scene asked for, its land as fine as one's own (`detail`), unless they are there or there is no room for one more
@@ -182,7 +187,7 @@ impl Making {
         if let Some(k) = self.kept.take() {
             drop(crate::laying::beside(pool, Need::Idle, move || drop(k)));
         }
-        self.kept = left.map(|(world, over)| (world, Opens::of(card, over, by_what, by).asked(pool)));
+        self.kept = left.map(|(world, over)| (world, Opens::of(card, over, by_what, (by, &self.kinds)).asked(pool)));
     }
     /// A frame: what was made taken, its scene opened (`window`: its size and the screen's colours; `by`: the one drawn now, whose programs it draws
     /// with where they are the same), its programs taken as they come.
@@ -196,7 +201,7 @@ impl Making {
                     let (id, world) = (*id, *world);
                     self.job = None;
                     over.land.hold_pages(false);
-                    let scene = Opens::of(card, &over, (window, trust), by).asked(pool);
+                    let scene = Opens::of(card, &over, (window, trust), (by, &self.kinds)).asked(pool);
                     self.opening = Some((id, world, Box::new(over), scene));
                 }
                 _ => self.job = None,
@@ -218,8 +223,14 @@ impl Making {
             if let Some((_, e)) = wrong.into_iter().next() {
                 return Err(e);
             }
+            self.kinds.have(kind_of(&a.over), &a.scene.programs);
         }
         Ok(())
+    }
+    /// The programs of the other sort of world than the one drawn (`over`, its screen's colours) made ahead.
+    pub(crate) fn other_kind(&mut self, card: &Card, pool: &Pool, (over, screen): (&Over, wgpu::TextureFormat), trust: &Trust) {
+        let waited = self.opening.is_some() || self.made.iter().any(|a| a.scene.programs.waiting());
+        self.kinds.beat(card, pool, (kind_of(over), screen), trust, waited);
     }
     /// A world's scene opened, held among those made with its sky and its land; its programs asked for.
     fn opened(&mut self, card: &Card, pool: &Pool, (id, world, over): (u32, WorldId, Over), mut scene: Scene) {
@@ -228,7 +239,7 @@ impl Making {
         if self.made.capacity() == 0 {
             self.made.reserve(SCENES);
         }
-        self.made.push(Ahead { id, world, over, scene, moment: Moment::default(), count: self.count, times: None, whole: false, wants_whole: false, making_whole: None, growing: None, hurries: Default::default(), far: Default::default(), season: None, forest: None });
+        self.made.push(Ahead { clouded: Default::default(), id, world, over, scene, moment: Moment::default(), count: self.count, times: None, whole: false, wants_whole: false, making_whole: None, growing: None, hurries: Default::default(), far: Default::default(), season: None, forest: None });
     }
     /// The world left at a switch kept as made, its sky and its land as they were (`over`): its land drawn beside the one gone over to from the
     /// first frame (the seamless-travel rule), none of it made again. Its scene is opened anew, as one made ahead is (`window`: its size and the
@@ -237,19 +248,21 @@ impl Making {
     /// Those made for the others stay, and the one being made: the one taken left room.
     pub fn keep(&mut self, card: &Card, pool: &Pool, (id, world, mut over): (u32, WorldId, Over), (window, trust): (Window, &Trust), was: &mut Scene) -> Result<(), String> {
         self.let_go(id);
+        self.kinds.have(kind_of(&over), &was.programs);
         if self.made.len() >= SCENES {
             self.made.swap_remove(0);
         }
         over.land.hold_pages(false);
         // (Opened ahead as the switch came near, `keeps`; here and now, if it is not there yet.)
         let ahead = self.kept.take().filter(|k| k.0 == world).map(|mut k| k.1.take());
-        let mut scene = if let Some(State::Done(scene)) = ahead { scene? } else { Opens::of(card, &over, (window, trust), was).open()? };
+        let mut scene = if let Some(State::Done(scene)) = ahead { scene? } else { Opens::of(card, &over, (window, trust), (&*was, &self.kinds)).open()? };
         scene.resize_by(&card.device, &card.queue, window.0, Some(was))?;
         self.opened(card, pool, (id, world, over), scene);
         match self.made.last_mut() {
             Some(a) => {
                 a.over.land.afar.bakes.clear();
                 a.over.land.afar.all = true;
+                a.scene.clouds_from(&card.device, was)?;
                 a.scene.pieces_from(&card.device, &card.queue, was)
             }
             None => Ok(()),
@@ -295,6 +308,7 @@ impl Making {
     /// The card lost: every scene made was on it. Each world still wanted has another made, on the next card (its sky and its land, which a job may be
     /// making, are not the card's).
     pub fn lost(&mut self) {
+        self.kinds.lost();
         self.made.clear();
     }
     /// A world let go of: what was made for it too.

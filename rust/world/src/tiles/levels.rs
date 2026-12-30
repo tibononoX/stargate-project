@@ -113,6 +113,8 @@ pub struct Room {
     high: Vec<f32>,
     free: Vec<f32>,
     takes: Vec<f32>,
+    /// How far off a lake each is, 0 on its shore to 1 (`hold`).
+    ashore: Vec<f32>,
     /// How high each stands over its stream's bed, m, those round it too.
     under: Vec<f32>,
     /// Its heights at last and its mountains, two cells more all round.
@@ -263,15 +265,17 @@ fn own(of: Of<'_>, key: TileKey, lists: &mut Lists, room: &mut Room, span: Span,
     let (round, [x0, y0, x1, y1]) = span;
     let (wide, last) = (x1 - x0, last(of));
     let t = meant(of, key, lists, round as u32);
-    for v in [&mut room.own, &mut room.high, &mut room.free] {
+    for v in [&mut room.own, &mut room.high, &mut room.free, &mut room.ashore] {
         v.resize(wide * (y1 - y0), 0.0);
     }
     let mut c = 0;
     room.under.clear();
     ruled(&mut State::new(&t, &of.planes.cells, &lists.texels, &of.plan.summers), span, |s, at, lanes| {
         let (h, mount, free) = (s.g_h.array(), s.g_mount.array(), free(s, if key.level == last { t.cellM } else { 0.0 }));
+        let lake = s.g_lake.x.array();
         for k in 0..lanes {
             (room.own[c], room.high[c], room.free[c]) = (told(h[k]), mount[k], free[k] * inside(&t, at, k));
+            room.ashore[c] = 1.0 - ease(0.0, 0.3, lake[k]);
             c += 1;
         }
         room.under.extend_from_slice(&s.g_under.array()[..lanes]);
@@ -302,6 +306,11 @@ fn water(out: &mut TileNumbers, s: &State<'_>, at: [i32; 2], lanes: usize) {
     let over = s.g_over.array();
     for (k, a) in (0..lanes).map(|k| (k, at[0] + k as i32)).filter(|(_, a)| (0..SIDE as i32).contains(a)) {
         out.lies[4 * (at[1] as usize * SIDE + a as usize) + 3] = over[k];
+    }
+    let runs = [s.runs_.x, s.runs_.y, s.runs_.z, s.runs_.w].map(F8::array);
+    for (k, a) in (0..lanes).map(|k| (k, at[0] + k as i32)).filter(|(_, a)| (0..SIDE as i32).contains(a)) {
+        let c = 4 * (at[1] as usize * SIDE + a as usize);
+        (0..4).for_each(|p| out.runs[c + p] = runs[p][k]);
     }
 }
 /// How high a tile's cells stand over their streams' beds, m, let rise from the lowest round them no faster than the side of a valley does, and no higher
@@ -406,6 +415,9 @@ fn hold(room: &mut Room, finest: bool) {
         // was dragged down to it, a few cells of it for all, 364 km deep: a sea stood there under a cliff, ticket 178.)
         let let_be = 16.0 * near(mount).min((room.above[p].max(sum / 16.0) - 100.0).max(0.0));
         *left -= left.clamp(-let_be, let_be);
+        // (By a lake as little of it as there is land off its shore: a shore is not where so wide a cell had it, and what that left, laid on the few cells beside it that could take it, stood
+        // them in squares.)
+        *left *= (0..4).map(|b| room.ashore[first(p) + b * WIDE..][..4].iter().sum::<f32>()).sum::<f32>() / 16.0;
     }
     room.takes.clear();
     room.takes.resize(WIDE * WIDE, 0.0);

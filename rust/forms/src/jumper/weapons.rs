@@ -104,8 +104,9 @@ fn panel(mesh: &Mesh, surf: &Surface, face: &[P2]) {
     let (hull, outline) = (colour(mat::HULL), weapon_panel());
     mesh.laid(surf, &outline, 0.0, hull, mat::HULL, false, None);
     mesh.worn(surf, &outline, 0.0, hull, Worn::default());
-    mesh.wall(surf, &outline, [-THICK, 0.0], mul(hull, 0.92), mat::HULL, false, &every);
-    mesh.laid(surf, &outline, -THICK, mul(hull, 0.45), mat::HULL, true, None);
+    let within = mesh.folded(mat::IN_BAY);
+    within.wall(surf, &outline, [-THICK, 0.0], mul(hull, 0.92), mat::HULL, false, &every);
+    within.laid(surf, &outline, -THICK, mul(hull, 0.45), mat::HULL, true, None);
     if face.len() > 2 {
         standing(mesh, surf, &tilted(surf, |_, _| STAND), face, hull, &[]);
     }
@@ -123,12 +124,13 @@ pub fn weapons(s: &Shape, flank: &[Round], face: &[P2], level: Level) -> Vec<Wea
         for part in WEAPON_PARTS {
             let whole = Mesh::new(level);
             let to = if side > 0.0 { whole.clone() } else { mirrored(&whole) };
+            let within = to.folded(mat::IN_BAY);
             if part == WeaponKind::Outer {
                 panel(&to, &surf, face);
-                rack::rack(&to, &surf, flank, bay::arm_top(&edges));
-                bay::stage(&to, &opening, &edges, 2, Some(&inner));
+                rack::rack(&within, &surf, flank, bay::arm_top(&edges));
+                bay::stage(&within, &opening, &edges, 2, Some(&inner));
             } else {
-                bay::stage(&to, &opening, &edges, 1, None);
+                bay::stage(&within, &opening, &edges, 1, None);
             }
             all.push(WeaponPart { part, side, data: whole.data() });
         }

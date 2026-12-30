@@ -1,10 +1,10 @@
 //! The view from outside the jumper while one sits in it (docs/rust-plan/16-flying-better/03-the-outside-camera.md): from behind it and over it, turning after
-//! it, its bank as the rest, how far off by how it flies (`sim::outside`); pushed back as it speeds up (`sim::views::followed`, `CHASE`), back behind it by
-//! itself as it goes ahead once not turned round for a moment (`back_behind`); from the seat out to it and back in half a second, a second from right before it; over a hill between, short
+//! it, its bank as the rest, how far off by how it flies (`sim::outside`); pushed back as it speeds up (`sim::views::followed`, `CHASE`), back behind it as free
+//! view is let go (`back_behind`); from the seat out to it and back in half a second, a second from right before it; over a hill between, short
 //! of what stands there (`kept_clear`, `sim::clear`), never under the ground.
 use base::sums::length;
 use sim::outside::{Going, Outside, STEEPEST, Seen, Slides, UNDER, WIDER, back_behind, held_over, kept_on};
-use sim::ship::{V3, into, matrix_of, out_of, times};
+use sim::ship::{V3, matrix_of, out_of, times};
 use sim::views::{CHASE, Follow, eye_between, eye_turn, followed, foot_of, round_and_down, ways_in};
 use world::moment::{At, Chart};
 
@@ -45,9 +45,9 @@ impl Default for Far {
     }
 }
 pub struct Chased {
-    /// Turned so far round it and down (radians), for so long not turned by hand (s).
+    /// Turned so far round it and down (radians); how fast it comes back from there, free view let go.
     orbit: [f64; 2],
-    idle: f64,
+    homes: [f64; 2],
     /// How it turns after the jumper; its push as that speeds up.
     trail: Option<Slides>,
     chase: Option<Follow>,
@@ -69,7 +69,7 @@ impl Default for Chased {
     fn default() -> Chased {
         Chased {
             orbit: [0.0; 2],
-            idle: 9.0,
+            homes: [0.0; 2],
             trail: None,
             chase: None,
             outside: Outside::default(),
@@ -106,28 +106,36 @@ impl Chased {
     }
     /// The eye `dt` s on, round the jumper; `seat`: where it is from its seat, slid out from and back to; `ground`: the land's height on the chart.
     pub fn eye(&mut self, p: &Piloting, (chart, r): (&Chart, f64), ground: impl Fn(f64, f64) -> f64, asks: &Asks, seat: At, dt: f64) -> At {
-        let b = &p.flying.ship;
+        let (b, own) = (&p.flying.ship, &p.flying.ship.numbers.outside);
+        let big = own.far;
         let m = matrix_of(b.q);
         let goes = p.goes(r);
         let going = Going { mode: p.mode(), v: goes, sinks: -goes[1], high: p.high };
         // (Its speed widens it as it does from the seat, only more.)
         let widens = p.feeling.half_wider(self.motion);
-        let Seen { far, over: high, down } = self.outside.step(&going, asks.far, [asks.half, WIDER * widens], dt);
+        let Seen { far, over: high, down } = self.outside.step(&going, asks.far * big, [asks.half, WIDER * widens], dt);
+        let (high, down) = (high * own.low, down + own.down);
         let lags = self.trail.get_or_insert(Slides::with(b.w)).step(b.w, self.motion, dt);
         let foot = foot_of(b);
-        let over = out_of(&m, [0.0, OVER, 0.0]);
+        let over = out_of(&m, [0.0, OVER * big, 0.0]);
         let middle = [0, 1, 2].map(|k| foot[k] + over[k]);
         let low = p.high.is_some_and(|h| h < LOW + far);
         // (How high its eye would be over the least it may, turned so; far from the ground, anywhere.)
         let over = |orbit: [f64; 2]| {
-            let nose = ways_in(times(times(b.q, lags[1]), round_and_down(orbit[0], (orbit[1] + down).min(STEEPEST))))[2];
+            let nose = ways_in(times(times(b.q, lags[1]), round_and_down(orbit[0], (orbit[1] + down).clamp(-STEEPEST, STEEPEST))))[2];
             let [x, y, z] = [0, 1, 2].map(|k| middle[k] - nose[k] * far);
             if low { y - ground(x, z) - OVER_LAND } else { f64::INFINITY }
         };
-        self.idle = if asks.orbit.is_some() { 0.0 } else { self.idle + dt };
-        let to = asks.orbit.unwrap_or_else(|| back_behind(self.orbit, into(&m, goes)[2], self.idle, dt));
+        let to;
+        (to, self.homes) = match asks.orbit {
+            Some(by) => (by, [0.0; 2]),
+            // (On its way in to the seat it goes from where it is; at no comfort asked for, a cut.)
+            None if self.back => (self.orbit, self.homes),
+            None if self.motion > 0.0 => back_behind(self.orbit, self.homes, dt),
+            None => ([0.0; 2], [0.0; 2]),
+        };
         self.orbit = if asks.orbit.is_some() || to[1].sin() < -UNDER { held_over(self.orbit, to, over, dt) } else { to };
-        let round = round_and_down(self.orbit[0], (self.orbit[1] + down).min(STEEPEST));
+        let round = round_and_down(self.orbit[0], (self.orbit[1] + down).clamp(-STEEPEST, STEEPEST));
         let c = followed(self.chase.as_ref(), b, round, p.gravity(), dt, &CHASE, self.motion);
         let [view, place] = lags.map(|lag| ways_in(times(times(b.q, lag), round)));
         let [port, up, nose] = view;
@@ -139,7 +147,7 @@ impl Chased {
         let from_it = |p: V3| length([0, 1, 2].map(|k| p[k] - middle[k]));
         let share = from_it(at) / from_it([out[0], out[1] + lift, out[2]]).max(1e-6);
         let near = ((HELD[0] - share) / (HELD[0] - HELD[1])).clamp(0.0, 1.0);
-        let rises = OVER_ROOF * near;
+        let rises = OVER_ROOF * big * near;
         at = [0, 1, 2].map(|k| at[k] + up[k] * rises);
         if p.high.is_some() {
             at[1] = at[1].max(ground(at[0], at[2]) + OVER_LAND);
@@ -156,7 +164,7 @@ impl Chased {
         self.wider = widens * (1.0 + (WIDER - 1.0) * t);
         if t < 1.0 {
             let from = chart.flat(seat.up, r);
-            let (from, by) = ([from[0], seat.y, from[1]], out_of(&m, BEFORE));
+            let (from, by) = ([from[0], seat.y, from[1]], out_of(&m, BEFORE.map(|v| v * big)));
             let by = [0, 1, 2].map(|k| foot[k] + by[k]);
             // (Bent towards the place over its windshield: past it, not through its roof.)
             at = [0, 1, 2].map(|k| (1.0 - t) * (1.0 - t) * from[k] + 2.0 * t * (1.0 - t) * by[k] + t * t * at[k]);

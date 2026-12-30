@@ -1,7 +1,9 @@
 //! A world drawn whole: its land, its sky, its light, all by what each moment tells.
 use base::bytemuck;
+use base::num::V4;
 use rules::galaxy::{GalaxySky, STAR_CELLS};
 use rules::light::air::TABLE;
+use rules::light::rim::{HIGH as RIM_HIGH, WIDE as RIM_WIDE};
 use world::moment::{Back, Moment, Over};
 use world::sky::{PLANETS, SunsTold};
 use world::sky::given::AIR_TEXELS;
@@ -47,13 +49,23 @@ impl Whole {
     }
 }
 
+/// The star's light through its air and, in the rows under it, the air's rim: one picture for the two, as the near land's colour reads as many as a card allows.
+fn air_tables(through: &[V4<f32>], rim: &[V4<f32>]) -> Vec<V4<f32>> {
+    let mut all = through.to_vec();
+    all.resize(TABLE[0] * (TABLE[1] + RIM_HIGH), V4::new(0.0, 0.0, 0.0, 0.0));
+    for (to, row) in all[TABLE[0] * TABLE[1]..].chunks_mut(TABLE[0]).zip(rim.chunks(RIM_WIDE)) {
+        to[..RIM_WIDE].copy_from_slice(row);
+    }
+    all
+}
+
 impl Scene {
     /// A world drawn whole: its land, its sky, its light, all by what each moment tells (`told`).
     pub fn over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, o: &Of) -> Result<(), String> {
         use wgpu::TextureFormat as F;
-        let [wide, high] = TABLE;
         let mut put = |name: &str, t: &wgpu::Texture| self.data.pictures.insert(name.into(), t.create_view(&Default::default()));
-        let through = picture(device, queue, "u_through", [wide as u32, high as u32], F::Rgba32Float, bytemuck::cast_slice(&o.through));
+        let size = [TABLE[0] as u32, (TABLE[1] + RIM_HIGH) as u32];
+        let through = picture(device, queue, "u_through", size, F::Rgba32Float, bytemuck::cast_slice(&air_tables(&o.through, &o.rim)));
         put("u_through", &through);
         let airs = picture(device, queue, "u_planetAirs", [AIR_TEXELS as u32, PLANETS as u32], F::Rgba32Float, bytemuck::bytes_of(&Moment::default().airs));
         put("u_planetAirs", &airs);
@@ -67,6 +79,7 @@ impl Scene {
         let paint = Paint::new(device, queue, &self.programs, &mut self.data, (o.seed, o.stuff))?;
         let shade = Shade::new(device, &self.programs, &mut self.data, shade::LAND)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
+        self.waves_begun(device);
         self.live_for(device, queue, &o.place, o.room)?;
         self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, globed: Globed::new(device), grounds: None });
         self.air_shade_made(device)?;
@@ -75,12 +88,22 @@ impl Scene {
     /// The star's light through its air told again, its table made again (`Light::look_from_high`).
     pub fn through_anew(&self, queue: &wgpu::Queue, o: &Over) {
         if let Some(w) = &self.whole {
-            write(queue, &w.through, bytemuck::cast_slice(&o.light.through));
+            write(queue, &w.through, bytemuck::cast_slice(&air_tables(&o.light.through, &o.light.rim.0)));
         }
     }
     /// The near ground as it is kept, a ring's colours (the root of half of each), once all are painted: for tools and tests.
     pub fn kept_ground(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).filter(|r| r.whole()).ok_or("its rings are not painted")?.read(device, queue, ring, which)
+    }
+    /// Which of the near ground's rings are kept now, 0 the finest there is; ring k in layer k % `rings::RINGS`: for tests.
+    pub fn rings_kept(&self) -> std::ops::Range<usize> {
+        self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0..0, rings::Rings::kept)
+    }
+    /// How open to the sky the ground of each of those kept is on the mean, as the card measured it last, waited for: for tests.
+    pub fn rings_meant(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<f32>, String> {
+        let b = self.data.buffers.get(rings::MEANT).ok_or("its rings are not made")?;
+        let by_layer = rings::means_read(device, queue, b)?;
+        Ok(self.rings_kept().map(|k| by_layer[k % rings::RINGS]).collect())
     }
     /// How many tiles of the near ground's rings were painted so far: for timings.
     pub fn tiles_painted(&self) -> usize {
@@ -97,6 +120,16 @@ impl Scene {
         if let Some(r) = self.whole.as_mut().and_then(|w| w.rings.as_mut()) {
             r.anew();
         }
+    }
+    /// The near ground to be painted again within `reach` m of a place of the chart: what lies on it changed.
+    pub fn ground_again(&mut self, at: [f64; 2], reach: f64) {
+        if let Some(r) = self.whole.as_mut().and_then(|w| w.rings.as_mut()) {
+            r.again(at, reach);
+        }
+    }
+    /// Whether some of the near ground is still to be painted, or painted again.
+    pub fn ground_waits(&self) -> bool {
+        self.whole.as_ref().and_then(|w| w.rings.as_ref()).is_some_and(|r| !r.whole())
     }
     /// The near ground's rings made, the first time its eye is within `rings::MADE_FROM` of its land (`high`, m): a world's scene made ahead and
     /// drawn beside one's own, whose eye is always far off, never has them (some 320 MB of the card's: six rings of 2048 x 2048 points and the
@@ -129,16 +162,7 @@ impl Scene {
     }
     /// What a moment tells. False: its programs are not there yet.
     pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, o: &Over) -> bool {
-        // (Its others where they are seen, or as the frame tells them: their ways as the sky has them, turned to the land's frame.)
-        let other = |i: usize| {
-            if i as i32 >= m.frame.u_sunCount {
-                return [0.0; 4];
-            }
-            let s = m.frame.u_suns[i];
-            let [x, y, z, _] = m.faces.sun[i + 1].seen;
-            [x, y, -z, s.w]
-        };
-        self.sun_seen.ask(queue, &m.see, [m.sun, other(0), other(1)]);
+        self.sun_seen.ask(queue, &m.see, m.suns());
         let Some(w) = &self.whole else { return false };
         for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices)), ("suns_", bytemuck::bytes_of(&m.faces))] {
             if let Some(b) = self.data.buffers.get(name) {
@@ -150,10 +174,11 @@ impl Scene {
         crate::shafts::made_blind(queue, &w.sky, &m.sky);
         let none = ([0.0; 4], [[0.0; 4]; 2]);
         let glare = self.data.buffers.get("fr").map_or(none, |fr| crate::shafts::made_blind(queue, fr, &m.frame));
-        let (rays, glare) = if self.hidden.no_sun_in_the_eye() { ([0.0; 3], none) } else { (m.shafts, glare) };
-        let (mut b, laid) = crate::shafts::told(&m.see, m.sun, rays, glare, self.pictures.size);
+        let own = m.faces.sun.iter().any(|s| s.halo[0][0] > 0.0);
+        let (rays, glare, own) = if self.hidden.no_sun_in_the_eye() { ([0.0; 3], none, false) } else { (m.shafts, glare, own) };
+        let (mut b, laid) = crate::shafts::told(&m.see, m.sun, rays, glare, own, self.pictures.size);
         b.pool = if self.hidden.hides("sheet") { 0.0 } else { self.horizon.middle };
-        b.glows = self.aside.glow.as_mut().map_or(0.0, |g| g.told(&m.see, self.pictures.size[1]));
+        (b.glows, b.squeeze) = self.aside.glow.as_mut().map_or((0.0, 0.0), |g| (g.told(&m.see, self.pictures.size[1]), g.much.squeeze as f32));
         if let Some(into) = self.data.buffers.get("shafts") {
             queue.write_buffer(into, 0, bytemuck::bytes_of(&b));
         }
@@ -162,6 +187,7 @@ impl Scene {
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
         let Some(w) = &mut self.whole else { return false };
+        self.meadow.lies([m.frame.u_here.x, m.frame.u_here.y]);
         self.climbed |= m.frame.u_farAir.w > 0.5;
         let (shade, airs) = (&o.shade, &o.air_shade);
         if shade.draws && !w.shade.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, (&shade.quarters, &shade.see)) {
@@ -179,6 +205,9 @@ impl Scene {
         if lights.x > 0.0 && !w.aurora.draw(encoder, &self.programs, &self.groups) {
             return false;
         }
+        if let Some(waves) = &mut self.waves {
+            waves.told(queue, &m.waves);
+        }
         // (Its ground from afar on a cube, once, for the star map.)
         w.globed.bake(encoder, &self.programs, &self.groups.shared, self.groups.own.get("globed"));
         if let Some((none, _)) = self.groups.own.get("paint") {
@@ -189,9 +218,10 @@ impl Scene {
             && let Some(rings) = &mut w.rings
         {
             let (data, triangles) = (&self.data, (self.given.index.len() / 2) as u32);
-            let by = rings::By { queue, programs: &self.programs, shared: &self.groups.shared, data };
-            self.land_under.seen(m.frame.u_eyeFrame.map(|a| [a.v.x, a.v.y, a.v.z]));
-            let over = rings::Over { high: w.over.0, pixel: w.over.1, reach: f64::from(m.frame.u_nearGround.x) };
+            let mean = self.groups.own.get("ring_mean").map(|g| &g.0);
+            let by = rings::By { queue, programs: &self.programs, shared: &self.groups.shared, mean, data };
+            self.land_under.seen(m.frame.u_eyeFrame.map(|a| [a.v.x, a.v.y, a.v.z]), rings.reaches());
+            let over = rings::Over { high: w.over.0, pixel: w.over.1 };
             rings.beat(&by, encoder, ([f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], self.land_whole, self.land_clear), over, &self.land_under, |p, runs| {
                 p.set_vertex_buffer(0, data.grid.slice(..));
                 p.set_vertex_buffer(1, data.pieces.slice(..));
@@ -204,9 +234,7 @@ impl Scene {
     /// Once the frame is the card's: what it is to send back asked for; what has come since, taken.
     pub fn sent(&mut self, back: &mut Back) {
         self.sun_seen.sent();
-        if let Some(seen) = self.sun_seen.back() {
-            back.sun_seen = Some(seen);
-        }
+        self.sun_seen.back(&mut back.sun_seen);
         if let Some(w) = &mut self.whole {
             w.tables.sent();
             w.tables.back(back);

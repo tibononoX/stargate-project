@@ -32,7 +32,8 @@ fn main_() {
     } else {
       t1_ = roomOf(n);
     }
-    let apart: f32 = room + t1_;
+    // (Those of a thicket grow into one another.)
+    let apart: f32 = (room + t1_) * select(1.0, 0.4, n.w != 0u && ((n.z ^ c.z) & 8064u) == 0u && bushGathers_(i32((c.z >> 7u) & 63u)));
     if ((tree.w != 0u && dot(e * e, fr.u_metric.xz) + 2.0 * fr.u_metric.y * e.x * e.y < least * least) || (n.w != 0u && orderAt(fr.u_first + t + by) < order && dot(a * a, fr.u_metric.xz) + 2.0 * fr.u_metric.y * a.x * a.y < apart * apart)) {
       o = vec4u(0u);
       break;

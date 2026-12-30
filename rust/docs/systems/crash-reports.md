@@ -11,9 +11,9 @@ What a run knew when it failed, left in a file on the player's own computer, and
 - `desk/src/reports.rs`
 - `desk/tests/reports.rs`
 
-**Door**: `base::report`: `Black` (`new`, `fact`, `passes`, `was`, `pass`, `say`, `report`, `told_once`, `facts`, `ran`), `Was`, `hidden`, `said`; `desk::reports`: `Reports` (`start`, `card`, `watch`, `at`, `write`, `failed`, `ended`, `folder`), `read`, `Where`, `now`, `stamp`; told: `--logs`, `--from-report`, `--fault`.
+**Door**: `base::report`: `Black` (`new`, `fact`, `passes`, `was`, `pass`, `say`, `report`, `told_once`, `facts`, `ran`), `Was`, `hidden`, `said`; `desk::reports`: `Reports` (`ended_well`, whether the last run did, asked before `start`; `start`, `card`, `watch`, `at`, `write`, `failed`, `ended`, `folder`, `hide`, what is taken out of every line; `faults`, what failed since it was last asked), `read`, `Where`, `now`, `stamp`; told: `--logs`, `--from-report`, `--fault`.
 
-Door sum: `13a93fe3`
+Door sum: `00ad4af3`
 
 ## In and out
 
@@ -26,7 +26,8 @@ In, as a run goes: a fact when it changes (`fact`: its world, its card, its sett
 - **A panic on any thread**: a hook, set at the start, writes the report, after the one that was there has spoken. A job's panic is met by the pool and the run goes on: its report is written all the same, the first of a run alone.
 - **An error that ends the run** once it has had a card (`failed`): a card lost that did not come back, a world never made. Before a card, it is a wrong word on the command line: no report.
 - **A run that ends without a word** (the card's driver, the power): `logs/running.txt` holds what the run knows, written again every 5 s by a thread of its own, taken away at a good end. A start that finds one says so, with where its report is; if it wrote none, what it last knew becomes one (`fault-<ms>-not-ended.txt`).
-- **Nobody's name**: the player's, the computer's and the folders that hold them are taken out of every line (`hidden`), whatever their letters' case, the panic's own text and its trace too.
+- **Nobody's name**: the player's, the computer's and the folders that hold them are taken out of every line (`hidden`), whatever their letters' case, the panic's own text and its trace too; a name of one or two letters where it is a word by itself. In a player's copy the folders they chose for the game and its files too.
+- **The run's own log has it** ([profiler](profiler.md)): the report's whole text, and one line of each job that fails after the first, whose report alone is written (`faults`).
 - The last ten are kept.
 
 ## What is modular

@@ -1,9 +1,10 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/specked, made/strewn, specks, suns_told, stones/seated
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, glowed, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/specked, made/strewn, specks, suns_told, stones/seated
 
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   // (Whether it is a rock; how much light is left in its hollows.)
   var rock_: bool = false;
   var left_: f32 = 1.0;
@@ -37,6 +38,16 @@ fn main_() {
   take_specks(cell_ + a_, 1.0 - max(in_.x, in_.y), spot_, &c_, &n_, &t_);
   take_specks(cell_ + b_, abs(in_.x - in_.y), spot_, &c_, &n_, &t_);
   take_specks(cell_ + d_, min(in_.x, in_.y), spot_, &c_, &n_, &t_);
+  // (A small plant's flowers' heads, told apart in its pictures, how bright and how many: only those open now are there; its colours by its tints alone.)
+  let headed_: bool = v_much.y < -8.0;
+  var heads_: f32 = 0.0;
+  if (headed_) {
+    heads_ = v_much.x * c_.x;
+    c_ = vec4f(0.0, 0.0, 0.0, max(c_.w - (1.0 - v_much.x) * c_.y, 0.0));
+    if (c_.w < 0.01) {
+      discard;
+    }
+  }
   // (A rock's edge no wider than a pixel, its inside whole: as soft as its pictures', three of them mixed, it was a fringe of dots all round it, like legs.
   // As it was where a pixel is wider than a few of their points, and what is left is how much of it is rock.)
   let edged_: f32 = clamp((c_.w - 0.5) / clamp(fwidth(c_.w), 0.05, 1.0) + 0.5, 0.0, 1.0);
@@ -66,7 +77,7 @@ fn main_() {
     let meets_: f32 = dot(v_centre - fr.u_eyeAt, v_to[1]) / min(dot(ray_, v_to[1]), -1e-3);
     v_at = fr.u_eyeAt + ray_ * clamp(meets_, 1.0 - deep_, 1.0 + deep_);
   }
-  v_color = (c_.xyz + 2.0 * (t_.x * v_tintA + t_.y * v_tintB)) / c_.w;
+  v_color = (c_.xyz + 2.0 * (t_.x * v_tintA + select(t_.y, 0.5 * heads_, headed_) * v_tintB)) / c_.w;
   if (rocky(kind)) {
     // (A rock: its stone_specks painted, times its colour here; how much light is left; how ready it is for moss there, its place in the world moved by how it lies.)
     rock_ = true;
@@ -175,6 +186,14 @@ fn main_() {
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
   c += reflects(min(own_, vec3f(1.0))) * (lampsFall_(v_at - fr.u_eyeAt, n, 0.5, gateWaved_(v_at, v_blue, v_orange)) + besideFalls_(v_at + 1.1 * v_ball.x * suns_.besideTo.xyz, n) * select(sky, mix(0.5, 1.0, left_), as_));
+  // (What a plant glows by night: sown/far. Its lights apart while they are told apart.)
+  if (v_soil.w < -0.5) {
+    let g__: vec2f = 24.0 * v_on;
+    let spot__: vec2f = floor(g__);
+    let own__: f32 = glowHash_(spot__.x + 3.7 * cell_.x, spot__.y + 9.1 * cell_.y);
+    let round__: f32 = smoothstep(0.4, 0.05, length(g__ - spot__ - 0.25 - 0.5 * fract(own__ * vec2f(61.0, 173.0))));
+    c += v_soil.xyz * mix(1.0, 0.7 + (4.0 + 200.0 * own__) * round__ * step(own__, 0.07), smoothstep(40.0, 110.0, 1.0 / max(fwidth(v_on.x), 1e-4)));
+  }
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine_specks.xyz + v_air_specks.xyz);
   o = vec4f(dithered(c), select(partly(filled_), filled_, sharp_ > 0.5));

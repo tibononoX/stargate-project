@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, carries, dots, falls, falls/airs, falls/lamps, falls/leaves, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, shaped, snowed, world
+//! uses: afar, bound, carries, dots, falls, falls/airs, falls/lamps, falls/leaves, glowed, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, shaped, snowed, wood_ends, world
 
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
@@ -42,9 +42,9 @@ fn main_() {
     toward /= off;
   }
   // Its share of the dither: from where its impostor gives way (where its impostor would begin, with no full pictures of it now); as its block came; gone
-  // where trees end, each a little its own.
+  // by degrees as the ground is painted in its stead.
   let from_: f32 = select(clamp((off * fa.u_zoom / big_ - 400.0) / 80.0, 0.0, 1.0), pictured_(off * fa.u_zoom / big_, fa.u_models), fa.u_pool[kind].y < 0.0);
-  let to: f32 = 1.0 * (1.0 - clamp((off / fa.u_reach - 0.84 - 0.12 * own.z) / 0.04, 0.0, 1.0));
+  let to: f32 = 1.0 - treeEnds_(off, fa.u_reach, own.yz);
   let clip: vec4f = dr.u_see * vec4f(centre - fr.u_eyeAt, 1.0);
   let px: f32 = 2.0 * r * 900.0 / fa.u_zoom / max(clip.w, 0.01);
   // (Out of the view: none of the rest is worked out.)
@@ -117,11 +117,7 @@ fn main_() {
   // all in the shade. A group's many trees: the share of them the sun reaches.)
   var line: f32 = ((fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, min(own.z * standsFor(far_), 1.0))) / r;
   if (group_ >= 0) {
-    // (Over every chance: shadeUnder's own law, at three heights of a crown 9 m deep, its trees' mean.)
-    let up_: f32 = max(steepOn(a_ground.xyz, fr.u_sunTo), 1e-3);
-    let deep_: vec3f = vec3f(0.9, 0.55, 0.2) * 9.0 / up_ - 4.0;
-    let its_: vec3f = exp(-max(deep_, vec3f(0.0)) / max(7.7 / max(a_how.w, 0.02) - 4.0, 0.1));
-    line = 2.5 * (its_.x + its_.y + its_.z) / 3.0 - 1.5;
+    line = 2.5 * woodLit_(steepOn(a_ground.xyz, fr.u_sunTo), a_how.w) - 1.5;
   }
   // The air before it, as the land's: what it leaves of the light by colour, what it adds of its own (glsl.ts airAt), before the eye's curve.
   var left: vec3f = v_shine_dots.xyz;
@@ -138,6 +134,11 @@ fn main_() {
     // phase 3.)
     left = mix(left, through, g);
     added = mix(added, shines, g);
+  }
+  // (What it glows by night, on the whole: with the air's own light, over all of it. The dead have no leaf that does.)
+  let glows_: vec4f = fa.u_glows[kind / 7 * 2 + (i32(a_ground.w + 0.5) & 1)];
+  if (glows_.w > 0.0) {
+    added += glows_.xyz * left * (fract(glows_.w) * look_.w * glowOwn_(own.y) * glowNow_(glowChance_(own.y)));
   }
   // (The eye's curve worked out once a dot, at its crown's mean light, not at each of its pixels (a far tree is a few of them; at each, twice the
   // trees' time): what its leaves reflect on the whole, as its crowns are seen from afar (canopy.ts), its light as the eye sees it on that, 0 to 1
