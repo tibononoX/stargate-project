@@ -33,6 +33,8 @@ var<private> band_: f32;
 // Its latitude, degrees north: what its systems are placed by, so what they are made even by.
 var<private> lat_: f32;
 var<private> eye_: f32;
+// (Whose air is there, by the lows that brought it: cold behind a front, warm between its two; 1 as far from its season's as its days stray.)
+var<private> airs_: f32;
 // (How thick its fog lies, 0 to 1; how warm it is now, °C; how hard the land lifts its wind, -1 to 1; how much of its rain is no shower's, mm/h.)
 var<private> place_: vec4f;
 
@@ -98,13 +100,15 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   let cold: f32 = 230.0 - 120.0 * ease_(0.2, 0.9 * e.z, -f.y);
   let out: f32 = size * mix(mix(cold, 420.0, warm), 240.0, young) * clamp(1.0 + 2.4 * broad_, 0.6, 1.5);
   let in_: f32 = -size * mix(150.0, 90.0, warm);
-  let from_: f32 = ease_(in_ - 110.0, in_ + 110.0, at);
+  // (Along its tail it frays: thin, broken, its edge no longer one line.)
+  let frays: f32 = (1.0 - warm) * ease_(0.7, 1.9, -f.y);
+  let from_: f32 = ease_(in_ - mix(110.0, 210.0, frays), in_ + mix(110.0, 210.0, frays), at);
   // (Its rear edge sharp, its fore side thinning out: as a front is seen from orbit.)
   let band: f32 = from_ * (1.0 - ease_(0.0, 1.5 * out, at)) * long_;
   let head: f32 = 0.9 * exp_(-2.0 * u * u) * ease_(0.35, 0.8, c.z) * ease_(-60.0, 60.0, at);
   // (Torn at its edges, whole at its heart.)
   let whole: f32 = max(band, head);
-  let deck: f32 = 0.95 * ease_(0.1, 1.05, whole * (1.0 + 3.2 * fine_ + 1.0 * broad_)) * (0.6 + 0.4 * long_);
+  let deck: f32 = 0.95 * ease_(0.1, 1.05, whole * (1.0 - 0.25 * frays + mix(3.2, 6.5, frays) * fine_ + mix(1.0, 2.6, frays) * broad_)) * (0.6 + 0.4 * long_);
   sky_.middle = over_(sky_.middle, grown * deck);
   sky_.low = over_(sky_.low, grown * max(0.8 * deck, 0.0));
   // (Its high cloud, thrown out ahead of its warm front and over its head.)
@@ -118,6 +122,9 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   }
   sky_.rain = max(sky_.rain, grown * ease_(0.45, 0.9, deck) * (1.0 - ease_(0.3 * out, 0.7 * out, at)));
   sky_.press -= e.w * exp_(-u * u / 1.6);
+  // (Over some 250 km at its front; its cold air follows far behind it, that ahead of its warm front is but cool.)
+  let brought: f32 = mix(1.8, -mix(1.4, 0.2, warm), ease_(-90.0, 160.0, f.x + 200.0 * fine_));
+  airs_ += grown * brought * exp_(-u * u / 5.0) * (1.0 - ease_(2.6, 3.7, u));
   if (long_ * grown > 0.25 && abs(f.x) < abs(sky_.front)) {
     sky_.front = f.x;
     sky_.arm = select(-1.0, 1.0, f.y > 0.0);
@@ -168,6 +175,7 @@ fn weatherSum_(d: vec3f, land: f32) {
   let west: f32 = ease_(world_.windBelts_.x - 6.0, world_.windBelts_.x + 4.0, abs(band_));
   west_ = west;
   eye_ = 0.0;
+  airs_ = 0.0;
   broad_ = 0.0;
   vast_ = 0.0;
   veil_ = 0.0;
@@ -228,7 +236,7 @@ fn weatherFields(d: vec3f, land: f32) -> vec4f {
   let press: f32 = clamp(sky_.press, -30.0, 30.0);
   let f: vec4f = vec4f(
     1.8 * sky_.low - 0.017 * press + 0.42 * vast_ + 0.3 * broad_ + 0.22 * fine_,
-    2.2 * sky_.middle - 0.019 * press + 0.28 * veil_ + 0.12 * fine_,
+    2.2 * sky_.middle - 0.019 * press + 0.28 * veil_ + 0.2 * fine_,
     1.25 * sky_.high + 0.3 * sky_.middle + 0.35 * sky_.tower - 0.015 * press + 0.55 * veil_ + 0.1 * fine_,
     1.2 * sky_.tower + 0.15 * sky_.rain - 0.012 * press + 0.8 * vast_ + 0.65 * broad_ + 0.35 * fine_);
   return vec4f(spread_(f.x, 0.02, 30.0, 8.0), spread_(f.y, 0.01, 50.0, 12.0), spread_(f.z, 0.02, 30.0, 8.0), spread_(f.w, 0.03, 10.0, 2.0));
@@ -278,7 +286,9 @@ fn placeOwn_(d: vec3f, on: vec4f, skies: vec4f, place: vec4f) -> vec4f {
   let turn: vec3f = turning_(d);
   let up: f32 = (dot(turn, east) * place.x + dot(turn, cross(d, east)) * place.y) / 0.06;
   place_.z = up / (1.0 + abs(up));
-  place_.y = on.y + land * min(1.5 + 0.4 * on.w, 9.0) * hourly_(d, 15.0);
+  // (And by the noise between its lows: a mild spell, a cold one.)
+  let air: f32 = clamp(airs_ + 2.6 * vast_ + 1.2 * broad_, -2.8, 2.6);
+  place_.y = on.y + place.w * air * ease_(0.05, 0.3, systems_.season.z);
   let low: f32 = mix(0.12 * dawn, mix(0.22 * dawn, 0.45 * warm * hourly_(d, 13.5), on.z), land) + 0.5 * place_.z;
   let high: f32 = 0.15 * land * warm * hourly_(d, 20.0);
   let tower: f32 = mix(0.2 * dawn, 0.8 * warm * hourly_(d, 17.0), land) + 0.4 * place_.z;
@@ -321,6 +331,9 @@ fn weatherAt(d: vec3f, on: vec4f, skies_: vec4f, falls_: vec4f, place: vec4f) {
   sky_.kinds = vec4f(heaped, 1.0 - ease_(0.15, 0.6, deck), ease_(0.1, 0.5, streaks), clear * covered_(min(3.0 * skies.w, 0.9 * skies.z), towers, 0.3));
   let base: f32 = 0.125 * max(on.w, 0.5) * mix(0.7, 1.0, heaped);
   sky_.heights = vec2f(base, base + mix(0.3 + 0.5 * sky_.low, 0.5 + 2.2 * sky_.low * sky_.low, heaped));
+  // (Its day's swing, held under cloud: least under an overcast.)
+  let over: f32 = max(sky_.low, sky_.middle);
+  place_.y += on.x * min(1.5 + 0.4 * on.w, 9.0) * mix(1.2, 0.6, over) * hourly_(d, 15.0);
   place_.x = fogAt_(d, on, place.z);
 }
 

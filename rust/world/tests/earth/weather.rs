@@ -269,7 +269,7 @@ pub fn at_places(w: &Whole, years: usize, out: &mut String) {
     let rows: Vec<Hour> = parts.concat();
     let _ = writeln!(out, "\nAt places, {years} years by the hour: rain asked and given, mm a year; days of 1 mm; mm a wet day; the 99th wet day; wet after wet, wet after dry; showers' share; hour of its most (local), how much more than the mean;");
     let _ = writeln!(out, "cloud; share of hours clear, overcast; alike 3, 12, 24 and 72 h on; the pressure's day to day spread, June to August, December to February; the day's mean warmth's; hours of fog");
-    let _ = writeln!(out, "{:<15}{:>6}{:>6} |{:>5}{:>6}{:>6}{:>6}{:>6} |{:>5}{:>5}{:>5} |{:>6}{:>6}{:>6} |{:>6}{:>6}{:>6}{:>6} |{:>6}{:>6} |{:>5} |{:>5}", "", "asked", "given", "days", "mm", "99th", "w|w", "w|d", "shwr", "hour", "more", "cloud", "clear", "overc", "3h", "12h", "24h", "72h", "JJA", "DJF", "warm", "fog%");
+    let _ = writeln!(out, "{:<15}{:>6}{:>6} |{:>5}{:>6}{:>6}{:>6}{:>6} |{:>5}{:>5}{:>5} |{:>6}{:>6}{:>6} |{:>6}{:>6}{:>6}{:>6} |{:>6}{:>6} |{:>5}{:>5} |{:>5}", "", "asked", "given", "days", "mm", "99th", "w|w", "w|d", "shwr", "hour", "more", "cloud", "clear", "overc", "3h", "12h", "24h", "72h", "JJA", "DJF", "JJA", "DJF", "fog%");
     for (p, (name, lat, lon)) in PLACES.iter().enumerate() {
         let of: Vec<Hour> = rows.iter().skip(p).step_by(PLACES.len()).copied().collect();
         let sum = |f: &dyn Fn(&Hour) -> f32| of.iter().map(|h| f64::from(f(h))).sum::<f64>();
@@ -302,7 +302,7 @@ pub fn at_places(w: &Whole, years: usize, out: &mut String) {
         let given = sum(&|h| h.rain) / years as f64;
         let _ = writeln!(
             out,
-            "{name:<15}{:6.0}{given:6.0} |{:5.0}{:6.1}{:6.0}{:6.2}{:6.2} |{:5.2}{most:5}{:5.2} |{:6.2}{:6.2}{:6.2} |{:6.2}{:6.2}{:6.2}{:6.2} |{:6.1}{:6.1} |{:5.1} |{:5.1}  {lat:.0}",
+            "{name:<15}{:6.0}{given:6.0} |{:5.0}{:6.1}{:6.0}{:6.2}{:6.2} |{:5.2}{most:5}{:5.2} |{:6.2}{:6.2}{:6.2} |{:6.2}{:6.2}{:6.2}{:6.2} |{:6.1}{:6.1} |{:5.1}{:5.1} |{:5.1}  {lat:.0}",
             sum(&|h| h.asked) / years as f64,
             wet.iter().filter(|v| **v).count() as f64 / days.len() as f64 * 365.25,
             hard.iter().sum::<f64>() / hard.len().max(1) as f64,
@@ -320,7 +320,8 @@ pub fn at_places(w: &Whole, years: usize, out: &mut String) {
             alike(&cloud, 72),
             spreads(&|h| h.press, Some(0)),
             spreads(&|h| h.press, Some(1)),
-            spreads(&|h| h.warmth, None),
+            spreads(&|h| h.warmth, Some(0)),
+            spreads(&|h| h.warmth, Some(1)),
             100.0 * share(of.iter().map(|h| h.fog > 0.5)),
         );
     }
@@ -383,6 +384,8 @@ pub fn across(w: &Whole, out: &mut String) {
         _ => 6,
     };
     let names = ["NW Pacific", "N Indian", "NE Pacific", "N Atlantic", "S Indian", "S Pacific", "S Atlantic"];
+    let warm = (0..8).map(|k| w.made.sea.rate(f64::from(k) / 8.0) * YEAR).sum::<f64>() / 8.0;
+    let _ = writeln!(out, "\nCyclones its warm seas should bear a year: {warm:.0}");
     let _ = writeln!(out, "\nCyclones a year by sea, and how many in each two months from January:");
     for (s, name) in names.iter().enumerate() {
         let of: Vec<f64> = born.iter().flat_map(|b| &b.0).filter(|c| sea(c.0) == s).map(|c| c.1).collect();

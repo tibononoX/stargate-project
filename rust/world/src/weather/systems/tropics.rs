@@ -9,10 +9,10 @@ use crate::map::climate::MOMENTS;
 use crate::map::ways::{RAD, V3, face_way};
 use crate::weather::{Table, in_season};
 
-/// The Earth's 85 a year over its warm seas past 5 degrees, some 80 million km2 in the year's mean.
-const BORN: f64 = 85.0 / 8766.0 / 80.0e6;
-/// °C its sea must have; at most so many may be born in a step, h; lives, h: the shortest, how much longer in the mean, the longest.
-const WARM: [f64; 2] = [25.8, 28.0];
+/// The Earth's 86 a year over its seas so warm past 5 degrees, some 39 million km2 in the year's mean on the map's own Earth (`tests/earth/weather.rs`).
+const BORN: f64 = 86.0 / 8766.0 / 38.6e6;
+/// °C the air over its sea must have (`Table::warmth` is the air's, some 1.3 colder than the water its cyclones live on: 25.8 and 28); at most so many may be born in a step, h; lives, h: the shortest, how much longer in the mean, the longest.
+const WARM: [f64; 2] = [24.5, 26.7];
 const LANES: i32 = 3;
 const STEP: f64 = 72.0;
 const LIVES: [f64; 3] = [48.0, 130.0, 720.0];
@@ -133,7 +133,7 @@ fn followed(of: &Tracks, table: &Table, _: &WarmSea, from: V3, (born, age, life)
         let d = way(lat, lon);
         let land = table.land_at(d);
         let sea = crate::map::ways::around(table.size, d).mix(|c| in_season(table.warmth[c], of.clock.phase_at(born)));
-        let loses = land / 14.0 + (1.0 - land) * (1.0 - smooth(19.0, 25.5, sea)) / 40.0;
+        let loses = land / 14.0 + (1.0 - land) * (1.0 - smooth(17.7, 24.2, sea)) / 40.0;
         alive *= exp(-loses * h);
         gone += h;
     }

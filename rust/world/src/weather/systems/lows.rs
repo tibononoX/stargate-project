@@ -142,7 +142,8 @@ impl Lows {
             if odds > likely {
                 break;
             }
-            let strong = (0.45 + 0.55 * strong) * (0.65 + 0.35 * winter);
+            // (Many weak ones and a few strong: some one in six of the Earth's winter ones, which bring a third to a half of all their rain.)
+            let strong = (0.3 + 0.7 * strong * strong) * (0.7 + 0.3 * winter);
             let here = self.all.len();
             if let Some(p) = was {
                 self.all[p].child = Some(here);
@@ -155,7 +156,7 @@ impl Lows {
                 up: (7.0 + 5.0 * up) * RAD * r.large.min(1.4),
                 goes,
                 strong,
-                radius: (650.0 + 600.0 * wide) * (0.7 + 0.3 * strong) * r.large,
+                radius: (480.0 + 900.0 * wide) * (0.75 + 0.35 * strong) * r.large,
                 parent: was,
                 child: None,
                 lives: true,
@@ -206,7 +207,7 @@ impl Lows {
             wound: l.wound(a),
             off: shape::off(a),
             tail: COLD - shorter,
-            deep: 50.0 * l.strong * smooth(0.0, 0.4, a) * shown * sqrt(of.air).min(4.0),
+            deep: 62.0 * l.strong * smooth(0.0, 0.4, a) * shown * sqrt(of.air).min(4.0),
             id: l.id,
         }
     }
