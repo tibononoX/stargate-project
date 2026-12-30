@@ -4,6 +4,7 @@
 //   --compressed  each large file beside itself as a browser takes it compressed (.br): the site's server sends those (server/src/app.ts serveGalaxy)
 //   --out         where the page goes; else in the build folder (CARGO_TARGET_DIR, rust/target): web-threads, or web
 //   --driven      it takes orders as a driven copy of desk does (tools/page.mjs, 'do ...'): for who tries it, never for the site
+//   --check       only whether it compiles, nothing made: what the game may do and a page may not (the card's things from thread to thread) is told in a minute or two
 //   --bound       nothing compiled: the page put together again from what was built last
 // Needs: the compiler's wasm32-unknown-unknown target (and rust-src, for the second); wasm-bindgen of Cargo.lock's version; Node.
 import { spawnSync } from 'node:child_process';
@@ -16,7 +17,7 @@ import { laidSounds, licences } from './beside.mjs';
 const SECOND = 'nightly-2026-12-20';
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const args = process.argv.slice(2);
-const [threads, compressed, bound, driven] = ['--threads', '--compressed', '--bound', '--driven'].map((a) => args.includes(a));
+const [threads, compressed, bound, driven, check] = ['--threads', '--compressed', '--bound', '--driven', '--check'].map((a) => args.includes(a));
 // (In the build folder one is told, as every session's own is: docs/WORKFLOW.md, 4.)
 const built = resolve(process.env.CARGO_TARGET_DIR ?? join(root, 'target'));
 const target = threads ? join(built, 'threads') : built;
@@ -29,7 +30,7 @@ function run(what, of, env = {}) {
 const from = (...names) => join(root, ...names);
 
 if (!bound) {
-  const build = ['build', '--locked', '--profile', 'live', '--target', 'wasm32-unknown-unknown', '-p', 'site', '--target-dir', target, ...(driven ? ['--features', 'driven'] : [])];
+  const build = [check ? 'check' : 'build', '--locked', '--profile', 'live', '--target', 'wasm32-unknown-unknown', '-p', 'site', '--target-dir', target, ...(driven ? ['--features', 'driven'] : [])];
   if (threads) {
     // (One memory for all of them, asked for by name: left out, it builds all the same and has none, so what is made is looked into below.)
     const link = ['--shared-memory', '--import-memory', '--max-memory=4294967296', ...['__wasm_init_tls', '__tls_size', '__tls_align', '__tls_base', '__heap_base'].map((e) => `--export=${e}`)];
@@ -38,6 +39,10 @@ if (!bound) {
   } else {
     run('cargo', build);
   }
+}
+if (check) {
+  console.log('it compiles for a page');
+  process.exit(0);
 }
 
 const version = /name = "wasm-bindgen"\r?\nversion = "([^"]+)"/.exec(readFileSync(from('Cargo.lock'), 'utf8'))[1];
