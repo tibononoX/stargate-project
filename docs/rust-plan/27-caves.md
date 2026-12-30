@@ -12,6 +12,7 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 - **The land is not changed.** No river, gate or erosion hangs on a cave, so this can be built beside 9 and 12.
 - **First a lava tube, whole**: the simplest shape, everything working in it. Then limestone caves, sea caves, ice. Arches and rock shelters are big rocks, not caves: they need none of it and can come at any time.
 - **One world in 500 should have its gate in a cave, and none has**: the game puts those gates out in the open.
+- **[The second research](27-caves/01-the-second-research.md)**, asked by the owner on 2026-12-30 because the first caves aren't what they expected: real caves by kind, ours against them, walls of beds and cracks from a field built on the two heights. Its steps, C12 to C19, 79 to 127 hours, are **proposed, not agreed**.
 - Eleven steps, 53 to 88 hours; the first cave one can walk through after eight, 35 to 57.
 
 ## What there is

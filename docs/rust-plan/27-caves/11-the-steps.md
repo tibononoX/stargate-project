@@ -21,7 +21,7 @@ Part of [the second research](01-the-second-research.md). Marks as there. They c
 
 All of [part 9](09-the-walls-field.md).
 
-- **Begins with a trial**, a day at the most: `build.rs`, `field.rs` and `nets.rs` for the limestone hall alone, drawn through today's `walled.rs` with its light flat; its seconds, its triangles, and one look with the lamp. [Part 8](08-sheets-or-field.md) says what result stops it.
+- **Begins with a trial**, a day at the most: `build.rs`, `field.rs` and `nets.rs` for the limestone hall alone, drawn through today's `walled.rs` with its light flat; its seconds, its triangles, and one look with the lamp, stones that dripped and all. [Part 8](08-sheets-or-field.md) says what result stops it.
 - Then: `forms/src/caves/build.rs`, `field.rs`, `nets.rs` (new); `mesh.rs` (its rings out); `world/src/caves/walled.rs` (`seen`, `under`, `land`, `cells`, `lid`, `spilt`); `world/src/caves.rs` (`OVER` with what the roof may go back, `fits`); `draw/shaders/pass/cave.wgsl` (`ran` by the stones alone); `draw/src/caves.rs` (`Told`: the beds' table); `forms/examples/cave_plan.rs`; the tests of `forms/tests/caves.rs`, `halls.rs`, `world/tests/caves.rs`.
 - **Checked by**: the tests of part 9; in an open copy, the hall, a tube, a fallen roof and a hole, each from outside and inside with the lamp; a timing of the four views of 2026-12-30.
 - **Moves no land.** Caves whose roof had under 3.2 m of rock are no longer there: a few on each world.

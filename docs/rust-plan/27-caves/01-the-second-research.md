@@ -1,6 +1,6 @@
 # Caves, the second research: what it found
 
-Part of [caves and overhangs](../27-caves.md). Asked by the owner on 2026-12-30, of the caves in the game: "Have [Doc - Research and plans] do a high intensity research on caves, specifically. You need more data to follow because right now your caves aren't what I'm expecting (good start still, and good work)". Researched the same day by Doc - High Intensity, for World - Better land.
+Part of [caves and overhangs](../27-caves.md). Asked by the owner on 2026-12-30, of the caves in the game: "Have [Doc - Research and plans] do a high intensity research on caves, specifically. You need more data to follow because right now your caves aren't what I'm expecting (good start still, and good work)". Researched the same day by Doc - High Intensity, for World - Better land; read against the code by Doc - Research and plans, who put part 9 right in five places.
 
 **A proposal: nothing here is built, and its steps C12 to C19 are not agreed.** The owner did not say what falls short: every cause named in these pages is our guess, marked so.
 
