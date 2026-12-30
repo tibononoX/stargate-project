@@ -123,13 +123,13 @@ impl<'a> Field<'a> {
             return What::Floor;
         }
         let [floor, mid] = c.mid;
+        let at = [c.at[0], y, c.at[1]];
+        let (way, far) = toward(at, [c.middle[0], mid, c.middle[1]]);
         // (Little of it went where little rock lies over it, and none at its mouth: its edge there is its sheets'.)
         let back = self.build.back(&c.post, y, (floor, c.hall)).min((c.land - y - THIN) * WEARS);
         if back <= 0.0 {
             return What::Rock;
         }
-        let at = [c.at[0], y, c.at[1]];
-        let (way, far) = toward(at, [c.middle[0], mid, c.middle[1]]);
         let q: [f64; 3] = core::array::from_fn(|k| at[k] + way[k] * back.min(far));
         // (So near by, it is beside the same stretch of its middle line.)
         self.of.here(self.of.line().beside_near(c.s, [q[0], q[2]])).map_or(What::Rock, |h| if q[1] >= h.roof { What::Rock } else if q[1].min(y) <= h.floor { What::Floor } else { What::Room })

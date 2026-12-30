@@ -212,31 +212,43 @@ impl Build {
         }
         rows
     }
+    /// Whether a block lies high enough to have fallen; how far it went back, whole: all of it gone, its bed a step, or not.
+    fn went(&self, c: Cell, dips: f64, (floor, hall): (f64, f64)) -> (bool, f64) {
+        let rock = self.rock;
+        let high = self.beds.end(c.bed) + self.from - dips - floor > self.head;
+        let far = if high && self.block(c)[0] < mix(rock.gone[0], rock.gone[1], hall) { rock.far } else if self.beds.of(c.bed) < rock.went { STEP } else { 0.0 };
+        (high, far)
+    }
     /// How far its wall went back over there at a height, m; its floor; how much of a hall it is in.
-    pub fn back(&self, post: &Post, y: f64, (floor, hall): (f64, f64)) -> f64 {
+    pub fn back(&self, post: &Post, y: f64, room: (f64, f64)) -> f64 {
         let rock = self.rock;
         let (bed, [past, before]) = self.beds.at(y + post.dips - self.from);
-        let high = y - past - floor > self.head;
-        let [fell, swells] = self.block(Cell { bed, between: post.between });
-        if high && fell < mix(rock.gone[0], rock.gone[1], hall) {
+        let own = Cell { bed, between: post.between };
+        let (high, went) = self.went(own, post.dips, room);
+        if went >= rock.far {
             return rock.far;
         }
+        let swells = self.block(own)[1];
+        // (A joint between two that went back unlike has no hollow: its edge is the step. One as shallow as a cell of its mesh, on that edge, was caught and missed by turns.)
+        let level = |c: Cell| self.went(c, post.dips, room).1 == went;
         // (A joint's own number, the same from both its sides.)
         let hollow = |[deep, wide]: [[f64; 2]; 2], of: f64, off: f64| mix(deep[0], deep[1], of * of) * (1.0 - off / mix(wide[0], wide[1], of)).max(0.0);
         let joint = |k: i32| f64::from(cell(k, 7, 7, FELL ^ self.own as i32) & 0xffff) / 65535.0;
-        let mut back = hollow(rock.joint, joint(bed), past) + hollow(rock.joint, joint(bed + 1), before);
+        let bedded = |k: i32, on: i32, off: f64| {
+            let deep = hollow(rock.joint, joint(k), off);
+            if deep > 0.0 && level(Cell { bed: bed + on, ..own }) { deep } else { 0.0 }
+        };
+        let mut back = went + bedded(bed, -1, past) + bedded(bed + 1, 1, before);
         let mut inner = (past.min(before) / 0.25).min(1.0);
         for (n, (k, of, off, along)) in post.near.into_iter().enumerate() {
             // (It opens and closes along its way.)
             let open = || smooth(-0.5, 0.1, over([along / 5.0 + f64::from(k) * 3.7, y / 4.0], self.own ^ (20 + n as u32)));
             let one = hollow(rock.crack, of, off);
-            back += if one > 0.0 { one * open() } else { 0.0 };
+            let beside = || { let mut c = own; c.between[n] += if k == c.between[n] { -1 } else { 1 }; c };
+            back += if one > 0.0 && level(beside()) { one * open() } else { 0.0 };
             inner *= (off / 0.35).min(1.0);
         }
         back += rock.swells * (1.0 - swells * inner);
-        if self.beds.of(bed) < rock.went {
-            back += STEP;
-        }
         back.min(if high { rock.far } else { LOW })
     }
 }
