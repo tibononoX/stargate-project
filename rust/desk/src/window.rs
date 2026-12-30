@@ -227,6 +227,11 @@ impl Running {
         scene.smoothing().edges = o.told.edges.unwrap_or_default();
         scene.much_told(o.told.glow, o.told.squeeze);
         o.reports.watch(&mut scene);
+        if let Some(f) = flown.as_ref().filter(|_| o.told.from.first.is_some()) {
+            let world = crate::resume::named(f.over.place().mapped.facts.which);
+            telemetry.said(&format!("begins on {world}"));
+            o.reports.black.fact("world", world);
+        }
         screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);

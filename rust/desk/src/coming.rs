@@ -61,6 +61,8 @@ const EACH: Duration = Duration::from_millis(16);
 /// for no one, its shaders kept for the next time.
 pub struct Maker {
     which: Which,
+    /// The first of a new save, drawn as it is made.
+    first: Option<crate::away::First>,
     /// The step it is at, how far into it (`loading::STEPS`).
     at: Arc<Mutex<(usize, f64)>>,
     thread: Hand,
@@ -81,15 +83,15 @@ impl Maker {
             let trust = open::trust(&card, by, &cache);
             Flown::new_told(&card, (*pool).borrow(), which, &from, window, trust, &mut |k, within| *step.lock().unwrap_or_else(PoisonError::into_inner) = (k, within))
         };
-        Ok(Maker { which, at, thread: begun(made)? })
+        Ok(Maker { which, first: told.from.first.clone(), at, thread: begun(made)? })
     }
     pub fn which(&self) -> Which {
-        self.which
+        self.first.as_ref().map_or(self.which, |f| Which::gate(f.seed()))
     }
     /// How far it has come, for its loading screen.
     pub fn loading(&self) -> Loading {
         let (step, within) = *self.at.lock().unwrap_or_else(PoisonError::into_inner);
-        Loading { which: self.which, step, within }
+        Loading { which: self.which(), step, within }
     }
     /// Whether it is made, or could not be.
     pub fn there(&self) -> bool {

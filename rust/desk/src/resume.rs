@@ -215,7 +215,7 @@ impl Resume {
         let Some(which) = crate::told::which(&self.world) else { return false };
         (t.world, t.world_named) = (Some(which), Some(self.world.clone()));
         t.from.gate = self.gate.map_or(Stand::Drawn, |[x, y, z, facing]| Stand::At([x, y, z], facing));
-        (t.from.at, t.from.hour) = (Some(self.eye), None);
+        (t.from.at, t.from.hour, t.from.first) = (Some(self.eye), None, None);
         (t.from.now, t.from.kept, t.from.pace) = (self.held, self.clock.map(|c| c[0]), self.clock.map(|c| c[1]));
         true
     }
@@ -291,7 +291,8 @@ pub const VIEWS: [&str; 4] = ["near", "middle", "far", "eyes"];
 
 /// The run told `--resume`: what it starts from; none, the file is not there or not of this making (the run starts as it was told).
 pub fn started(t: &mut Told, root: &Path) {
-    t.home = t.world.map(|w| (w, t.from.clone()));
+    // (Of a first world being drawn, its home is where it is made: `Flown::new_told`.)
+    t.home = t.world.filter(|_| t.from.first.is_none()).map(|w| (w, t.from.clone()));
     if let Some(run) = t.run.clone() {
         let logs = t.logs.as_ref().map_or_else(|| root.join("logs"), PathBuf::from);
         match Resume::of_run(&run, &logs) {
