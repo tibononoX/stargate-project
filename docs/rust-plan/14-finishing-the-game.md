@@ -80,7 +80,7 @@ Put right on 2026-12-29: the light, the suns, the mountains, the plants' look, f
    ([30](30-the-person.md)). **The maps** in their own order, by the gate first ([31](31-the-maps/09-the-steps.md)). The catalogue of finds (MP16) and the kit's scanner (PE7) wait for the scanning's own plan, to be researched before PE7.
 5. **New sounds go straight in the game**, and are put right as the owner hears them (the owner, 2026-12-24: "just improve the sounds and put them in"); till then each was to be chosen in the audio tuner first.
 6. **Playing together's first phase between two steps of the person**: both are in the same files, and a second person on the card is easier to add before the body is dressed in parts ([why](23-playing-together/13-the-game-since.md#when-to-begin)). It still waits
-   for the owner's word, as the water made anew does ([28](28-water.md)), whose first steps lean on nothing.
+   for the owner's word. The water made anew ([28](28-water.md)) has its session since 2026-12-30: its first steps lean on nothing.
 7. **Quality levels, DLSS and the installer come late**: clouds near (weather 5), the cliffs' other stones and the water still change what a frame costs, so levels set before them would be set again. DLSS waits for
    NVIDIA's terms, the owner's to accept ("It'll wait").
 8. **The browser goes on beside all of it** ("The browser version should replace completely the Play in 3D from the current rebuild branch", the owner, 2026-12-23). Taking Play in 3D's place no longer waits for the rest

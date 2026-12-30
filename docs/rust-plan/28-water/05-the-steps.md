@@ -1,6 +1,6 @@
 # The water, 5: the steps
 
-Part of [the water made anew](../28-water.md). In building order; each is finished, checked and merged alone. The rules are [part 4](04-the-design.md)'s. Paths from `rust/`. **Registered only: not to be started before the owner says.** Hours are of work for one session.
+Part of [the water made anew](../28-water.md). In building order; each is finished, checked and merged alone. The rules are [part 4](04-the-design.md)'s. Paths from `rust/`. **The owner gave it a session of its own on 2026-12-30** ("start a new session dedicated for water work, yes"), beginning with WA0 and WA1; the later steps wait for their word on WA1's pictures. Hours are of work for one session.
 
 **Costs** are ms a frame at 2560 by 1440 on the owner's card, in the view where the step costs the most. They are my guesses [M], from what the game's own pages measured: a frame of sea is 2.4 to 3.0 ms of land's colour today; its waves worked out at each pixel were 1.5 ms of it before their table; the walk over the screen was guessed at 0.2 to 0.5 ms for wet ground. **Each step ends with a timing turn in the same views; a step over its budget is not merged.** Added up at a windy shore they come to 1.5 to 3.7 ms more than today, at a calm lake to 1.3 to 3.2 [sum]; the land's colour has 10 ms (the owner's budget of 2026-12-23).
 
@@ -38,7 +38,7 @@ Read on 2026-12-29 by Doc - Research and plans (the owner: "see [...] if any nee
 | WA0, WA1 | Horseshoe pools beside slow rivers, great craters filled by theirs (30th) | Still water, narrow and shut in: one more view, one more pond for the wind's room |
 | All | Clouds from orbit, and a stand-in from the ground (29th), near ones later; stars that flare | What the water gives back asks the one sky the game has then: whether it gives back the clouds one sees now is not checked |
 
-**Still waiting for the owner**: the word to begin, and [three choices](06-who-and-choices.md#the-owners-choices).
+**Still waiting for the owner**: [two choices](06-who-and-choices.md#the-owners-choices), tides and how wild a sea may be; neither holds up a step before WA7.
 
 ## Each step
 

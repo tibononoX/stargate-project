@@ -1,6 +1,6 @@
 # 28. The water made anew: seas first, then every water
 
-Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-26 ("start a new high intensity research to make a plan about oceans and improving our water render in general"); it is the page "the water is to be made anew" (the owner, 2026-12-25) had not, which [rivers and lakes](24-rivers-and-lakes.md) waits for. Researched on 2026-12-27 by Doc - High Intensity. **Registered on 2026-12-27 on the owner's word ("Only register it"): nothing starts, and no session has it, until the owner says; the five choices were then unanswered.** **2026-12-30, the owner: "If possible, realistic waves and simulated water would be great": possible, and in the plan since ([part 7](28-water/07-real-waves-and-simulated-water.md)); still not begun.** Nothing was built, tried, timed or looked at for it. Read again on 2026-12-29: [what was built since](28-water/05-the-steps.md#what-was-built-since).
+Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-26 ("start a new high intensity research to make a plan about oceans and improving our water render in general"); it is the page "the water is to be made anew" (the owner, 2026-12-25) had not, which [rivers and lakes](24-rivers-and-lakes.md) waits for. Researched on 2026-12-27 by Doc - High Intensity. **Registered on 2026-12-27 on the owner's word ("Only register it"): nothing starts, and no session has it, until the owner says; the five choices were then unanswered.** **2026-12-30, the owner: "If possible, realistic waves and simulated water would be great": possible, and in the plan since ([part 7](28-water/07-real-waves-and-simulated-water.md)).** **The owner gave it a session of its own on 2026-12-30** ("start a new session dedicated for water work, yes"), beginning with WA0 and WA1; the later steps wait for their word on WA1's pictures. Nothing was built, tried, timed or looked at for it. Read again on 2026-12-29: [what was built since](28-water/05-the-steps.md#what-was-built-since).
 
 | Part | What it holds |
 |---|---|
@@ -60,4 +60,4 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-26 ("start a
 2. Tides (WA10). Advised: yes, last.
 3. How wild a sea may be where one stands. Advised: as the rule says, no cap.
 4. Breaking waves: **simulated near one, by rule far off**, by their wish for simulated water that day; never sculpted, no curling tube.
-5. A session for the water. Advised: one of its own, begun at WA0 and WA1.
+5. A session for the water: **yes, one of its own** (2026-12-30), begun at WA0 and WA1.
