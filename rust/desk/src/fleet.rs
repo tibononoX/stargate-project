@@ -253,7 +253,7 @@ fn read_set(line: &str) -> Option<(ShipId, Set)> {
 const WORN: &str = "worn ";
 fn written_worn(all: &[Known]) -> String {
     let moved = all.iter().filter(|k| !k.id.is_lent() && (k.stood.is_some() || k.away.is_some()));
-    moved.filter_map(|k| Some(format!("{WORN}{} {}\n", k.id, k.worn?.numbers().map(|n| n.to_string()).join(" ")))).collect()
+    moved.filter_map(|k| Some(format!("{WORN}{} {}\n", k.id, k.worn.as_ref()?.numbers().iter().map(f64::to_string).collect::<Vec<_>>().join(" ")))).collect()
 }
 fn read_worn(line: &str) -> Option<(ShipId, Bears)> {
     let mut parts = line.strip_prefix(WORN)?.split(' ');
@@ -320,7 +320,7 @@ mod tests {
         let set = Set { power: Held::On, dims: false, levels: [1.0, 0.5, 0.0, 1.0, 1.0, 0.3] };
         fleet.sets(b, set);
         // (What the one moved bears goes with it, wherever it is.)
-        let bears = Bears { lain: world::moment::ship_worn::shown(1, 0.5), aged: world::moment::ship_aged::AGES[1].1, seen: 60_000.0 * 29_700_000.0 };
+        let bears = Bears { lain: world::moment::ship_worn::shown(1, 0.5), podded: world::moment::ship_worn::shown(1, 0.3), aged: world::moment::ship_aged::AGES[1].1, seen: 60_000.0 * 29_700_000.0 };
         fleet.wears(a, bears);
         fleet.wears(b, bears);
         fleet.writes();

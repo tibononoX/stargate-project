@@ -4,8 +4,8 @@ use std::io::{self, Write};
 use std::path::Path;
 
 use windows::Win32::Security::Cryptography::{
-    BCRYPT_ALG_HANDLE, BCRYPT_ECCPUBLIC_BLOB, BCRYPT_ECDSA_P256_ALG_HANDLE, BCRYPT_ECDSA_PUBLIC_P256_MAGIC, BCRYPT_FLAGS, BCRYPT_HASH_HANDLE, BCRYPT_KEY_HANDLE, BCRYPT_SHA256_ALG_HANDLE, BCryptCreateHash,
-    BCryptDestroyHash, BCryptDestroyKey, BCryptFinishHash, BCryptHashData, BCryptImportKeyPair, BCryptVerifySignature,
+    BCRYPT_ALG_HANDLE, BCRYPT_ECCPUBLIC_BLOB, BCRYPT_ECDSA_P256_ALG_HANDLE, BCRYPT_ECDSA_PUBLIC_P256_MAGIC, BCRYPT_FLAGS, BCRYPT_HASH_HANDLE, BCRYPT_KEY_HANDLE, BCRYPT_SHA256_ALG_HANDLE,
+    BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptCreateHash, BCryptDestroyHash, BCryptDestroyKey, BCryptFinishHash, BCryptGenRandom, BCryptHashData, BCryptImportKeyPair, BCryptVerifySignature,
 };
 
 const SHA256: BCRYPT_ALG_HANDLE = BCRYPT_SHA256_ALG_HANDLE;
@@ -32,7 +32,7 @@ impl Sum {
     }
     /// As the lists write it.
     pub fn done(mut self) -> String {
-        self.bytes().iter().map(|b| format!("{b:02x}")).collect()
+        written(&self.bytes())
     }
 }
 impl Write for Sum {
@@ -52,6 +52,15 @@ impl Drop for Sum {
     }
 }
 
+fn written(bytes: &[u8; 32]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+/// 256 bits by chance, Windows' own, written as a sum is.
+pub fn chance() -> Option<String> {
+    let mut all = [0; 32];
+    // SAFETY: `all` outlives the call, which writes it.
+    unsafe { BCryptGenRandom(None, &mut all, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }.is_ok().then(|| written(&all))
+}
 pub fn of(bytes: &[u8]) -> String {
     let mut s = Sum::new();
     s.write_all(bytes).ok();

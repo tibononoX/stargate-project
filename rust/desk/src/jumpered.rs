@@ -177,7 +177,8 @@ impl crate::flown::Flown {
         let seen = self.sight.shows(parked.at, craft.numbers().reach).then_some(&eye);
         // (It stood still on its chart there, and the near map's own grain speckled its rim, till another world's frame took it: 2026-12-25.)
         shipped.alone = space.is_some();
-        scene.ship_worn(self.ship_worn(p.id));
+        let (worn, scars) = self.ship_worn(p.id);
+        scene.ship_worn(worn, scars);
         shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref().map(|(k, see)| (*k, see)), seen)
     }
 }

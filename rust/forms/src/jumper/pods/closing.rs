@@ -75,12 +75,13 @@ pub fn closing(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     let dark = between(&rim, foot - higher + SEAM, head - higher - SEAM);
     mesh.groove(&surf, &flat(&dark, 0.0), 0.03, -REAR_SUNK);
     // Its sides, in the seam; its fore end, dark.
+    let within = mesh.folded(mat::IN_POD);
     let deep = |y: f64| DEEP[0] + (DEEP[1] - DEEP[0]) * (y - foot) / (head - foot);
     let fore = |p: P2| place(p, deep(p[1]));
     let middle = fore([(edge[0][0] + out[0][0]) / 2.0, (foot + head) / 2.0]);
     let side = |corners: &[V3], k: f64| {
         let n = unit(cross(sub(corners[1], corners[0]), sub(corners[2], corners[0])));
-        mesh.flat(corners, if dot(n, sub(corners[0], middle)) > 0.0 { n } else { mul(n, -1.0) }, mul(col, k), mat::HULL);
+        within.flat(corners, if dot(n, sub(corners[0], middle)) > 0.0 { n } else { mul(n, -1.0) }, mul(col, k), mat::HULL);
     };
     for w in edge.windows(2) {
         let (a, b) = (w[0], w[1]);
@@ -96,6 +97,6 @@ pub fn closing(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     }
     let whole: Vec<P2> = edge.iter().copied().chain(back(&out)).collect();
     for t in triangles(&whole) {
-        mesh.flat(&t.map(|k| fore(whole[k])), [0.0, 0.0, 1.0], mul(col, 0.5), mat::HULL);
+        within.flat(&t.map(|k| fore(whole[k])), [0.0, 0.0, 1.0], mul(col, 0.5), mat::HULL);
     }
 }

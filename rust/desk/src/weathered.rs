@@ -3,7 +3,7 @@ use draw::scene::Scene;
 use draw::worn::Worn;
 use forms::gate::told::Foot;
 use world::moment::gate_foot::Stands;
-use world::moment::gate_worn::{Lain, lain};
+use world::moment::gate_worn::{Lain, kept, lain};
 use world::sky::seasons::Year;
 
 use crate::card::Card;
@@ -25,6 +25,7 @@ impl crate::flown::Flown {
         let on = creepers.leaves.map(|(on, _)| on).unwrap_or_default();
         let round = std::array::from_fn(|k| std::array::from_fn(|i| on.round[4 * k + i]));
         let [film, moss, dust, cold] = told(&l, f64::from(on.dhd), f64::from(seed % 97) * 0.37);
-        scene.worn_told(&card.queue, &Worn { film, moss, dust, cold, round });
+        let [rubbed, stained, scuffed] = kept(seed, stands, foot, light.sky.airless()).map(|v| v as f32);
+        scene.worn_told(&card.queue, &Worn { film, moss, dust, cold, round, kept: [rubbed, stained, scuffed, cold[3]] });
     }
 }

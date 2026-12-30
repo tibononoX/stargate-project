@@ -4,14 +4,24 @@
 // outside of its hull alone; told by desk/src/ships_worn.rs. It lies as the ship stood, in the ship's own frame: banked, its snow stays where it fell.
 var<private> shipGrains_: WearGrains_;
 var<private> shipBears_: f32 = 0.0;
+var<private> shipLies_: Lies_;
 // (Its noise worked out at one place for whichever part of the hull a pixel is: it is most of the cost, and of the program's text.)
-fn wearsShip_(px: f32) {
-  shipBears_ = shp.u_worn[0].w + shp.u_worn[1].w + shp.u_worn[2].w + shp.u_worn[3].x + shp.u_worn[3].y + dot(shp.u_scars, vec4f(1.0));
+// `folded`: 0 its outside; 1 what is folded away in a drive pod's bay, which bears what was laid on it as it was out; 2 in a weapon bay, which bears nothing but its marks for good (the owner,
+// 2026-12-30: "the jumper seems to have gotten weathering in its pods arms and inside of the pods [...] they're closed when landed"): forms' `mat::IN_POD`, `mat::IN_BAY`.
+fn wearsShip_(px: f32, folded: i32) {
+  shipLies_ = Lies_(shp.u_worn[0], shp.u_worn[1], shp.u_worn[2], shp.u_worn[3]);
+  if (folded == 1) {
+    shipLies_ = Lies_(shp.u_podded[0], shp.u_podded[1], shp.u_podded[2], shp.u_podded[3]);
+  } else if (folded == 2) {
+    shipLies_ = Lies_(vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0));
+  }
+  let l: Lies_ = shipLies_;
+  shipBears_ = l.film.w + l.moss.w + l.dust.w + l.cold.x + l.cold.y + dot(shp.u_scars, vec4f(1.0));
   if (shipBears_ > 0.0) {
     let n: vec3f = normalize(v_normal);
     let v: vec3f = normalize(shp.u_shipEye - v_world);
     let c: f32 = dot(v, n);
-    shipGrains_ = wearGrains_(v_at + shp.u_worn[3].w, (v - n * c) / max(c, 0.35), px, shp.u_worn[0].w + shp.u_worn[2].w + shp.u_scars.z > 0.0);
+    shipGrains_ = wearGrains_(v_at + shp.u_worn[3].w, (v - n * c) / max(c, 0.35), px, l.film.w + l.dust.w + shp.u_scars.z > 0.0);
   }
 }
 // `n`: the way out of it, in the ship's frame; `hollow`: how shut in it is; `takes`: how much of it all it takes.
@@ -25,7 +35,7 @@ fn wornShip_(c: vec3f, n: vec3f, hollow: f32, takes: f32, px: f32) -> Wears_ {
   // (Smooth, its slopes let go of what falls on them long before a rough stone's would.)
   let up: f32 = n.y - 0.9 * max(n.y, 0.0) * (1.0 - max(n.y, 0.0));
   let over: f32 = max(v_hull.y, 0.0);
-  let l: Lies_ = Lies_(shp.u_worn[0], shp.u_worn[1], shp.u_worn[2], shp.u_worn[3]);
+  let l: Lies_ = shipLies_;
   let p: WearAt_ = WearAt_(up, dot(n, wearSide_(l.cold.w)), hollow, 1.0 - smoothstep(0.2, 3.5, over), takes, wearSoft_(px));
   if (l.film.w + l.moss.w > 0.0) {
     // (No plant climbs it: its moss holds by itself.)
