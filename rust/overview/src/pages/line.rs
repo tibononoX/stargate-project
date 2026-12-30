@@ -17,6 +17,8 @@ const WHO: f32 = 11.4;
 const TRACK: f32 = 16.0;
 const SOON: f32 = 7.0;
 const TOOK: f32 = 9.4;
+/// Where a wait longer than the measure of time comes out of the dark, units.
+const DARK: f32 = 1.6;
 /// Rows of the line seen at once in the lowest window, and those done that stand under it at least.
 const SEEN: usize = 3;
 const LEAST: usize = 8;
@@ -150,7 +152,8 @@ fn track(r: Rect) -> Rect {
     let right = r.right() - (PAD + openers::SIDE + SOON + 0.8) * UNIT;
     Rect::from_min_max(pos2(right - TRACK * UNIT, r.top()), pos2(right, r.bottom()))
 }
-/// One measure of time for all in line: as far back as the first of them asked, as far on as the last should end.
+/// One measure of time for all in line: as far on as the last that has a time should end, and no further back than that. (The owner, 2026-12-30: it "becomes useless when some
+/// items in the list are here since a long time": eight hours in line left the next ten minutes a line's width.) One that waited longer is cut there, with how long written on it.
 struct Time {
     now: i64,
     back: i64,
@@ -166,8 +169,8 @@ impl Time {
         };
         let back = far(all.iter().filter_map(|n| n.since).map(|at| now - at).max());
         let on = far(all.iter().filter_map(|n| Some(n.starts? + n.long.unwrap_or(0) - now)).max());
-        // (Neither is so small beside the other that it can't be read.)
-        Time { now, back: back.max(on / 6), on: on.max(back / 3) }
+        // (Nor so little back beside it that it can't be read.)
+        Time { now, back: back.clamp(on / 6, on), on }
     }
     fn x(&self, g: Rect, at: i64) -> f32 {
         let part = (at - self.now + self.back) as f32 / (self.back + self.on) as f32;
@@ -203,7 +206,18 @@ fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) -> (Rect, Option<
         bits.push((one, says));
     };
     if let Some(asked) = n.since {
-        bar(time.x(g, asked).min(x - 2.0), x, look::BLUE, format!("Has waited {}", since(asked, now())));
+        let cut = time.now - asked > time.back;
+        // (Cut, it comes out of the dark.)
+        let from = if cut { g.left() + DARK * UNIT } else { time.x(g, asked).min(x - 2.0) };
+        bar(from, x, look::BLUE, format!("Has waited {}", since(asked, now())));
+        if cut {
+            const STEPS: u8 = 12;
+            for k in 0..STEPS {
+                let at = |k: u8| g.left() + DARK * UNIT * f32::from(k) / f32::from(STEPS);
+                p.rect_filled(Rect::from_min_max(pos2(at(k), y - 0.35 * UNIT), pos2(at(k + 1), y + 0.35 * UNIT)), 0.0, look::faded(look::BLUE, (f32::from(k) + 0.5) / f32::from(STEPS)));
+            }
+            p.text(pos2(0.5 * (from + x), y), Align2::CENTER_CENTER, took(time.now - asked), look::strong(0.72), look::WHITE);
+        }
     }
     if let Some(at) = n.starts {
         let from = time.x(g, at.max(time.now));
@@ -346,6 +360,10 @@ mod tests {
         assert_eq!((t.back, t.on), (20 * MINUTE, HOUR));
         let x = |minutes: i64| t.x(g, at + minutes * MINUTE).round();
         assert_eq!([x(-20), x(0), x(20), x(60), x(600)], [100.0, 175.0, 250.0, 400.0, 400.0]);
+        // One held for hours takes nothing from what starts in minutes, nor does it make the measure go on further.
+        let late = Time::of(&[of(5, Some(3), Some(2)), of(526, None, None)], at);
+        assert_eq!((late.back, late.on), (5 * MINUTE, 5 * MINUTE));
+        assert_eq!(late.x(g, at - 526 * MINUTE), g.left());
         // Neither side is ever too small to be read.
         let long = Time::of(&[of(1, Some(0), Some(170))], at);
         assert_eq!((long.back, long.on), (30 * MINUTE, 3 * HOUR));

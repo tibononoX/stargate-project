@@ -20,21 +20,24 @@ pub(super) fn places(v: &View) -> Vec<(&Place, &One)> {
 pub(super) fn counts(v: &View) -> bool {
     v.week.as_ref().and_then(|w| w.pace.as_ref()).is_some_and(|p| p.waits.is_some())
 }
-/// How many go on and how many wait, in words.
+/// How many of those with something to do go on, and how many wait, in words.
 pub(super) fn words(v: &View) -> String {
     let all = places(v);
-    let waits = all.iter().filter(|(p, _)| p.stands == Stands::Waits).count();
-    if counts(v) { format!("{} may go on, {waits} wait", all.len() - waits) } else { "Room for all now".into() }
+    let of = |waits: bool| all.iter().filter(|(p, _)| p.live && (p.stands == Stands::Waits) == waits).count();
+    let (on, wait) = (of(false), of(true));
+    let s = |n: usize| if n == 1 { "s" } else { "" };
+    if counts(v) { format!("At work: {on} go{} on, {wait} wait{}", if on == 1 { "es" } else { "" }, s(wait)) } else { "The plan has room for all now".into() }
 }
 
-/// Its number, beside its row `r`; what it means, pointed at. The two that always go on have none.
-pub(super) fn number(ui: &mut Ui, r: Rect, n: usize, stands: Stands, count: bool) {
+/// Its number, beside its row `r`; what it means, pointed at: lit, where it has something to do. The two that always go on have none.
+pub(super) fn number(ui: &mut Ui, r: Rect, n: usize, at: &Place, count: bool) {
     let place = Rect::from_min_size(r.min, vec2(ROOM * UNIT, r.height()));
-    let (words, colour, says): (String, Color32, &str) = match stands {
+    let (words, colour, says): (String, Color32, &str) = match at.stands {
         Stands::Always => ("\u{2013}".into(), look::SECOND, "Always goes on: the others' work passes through it."),
-        _ if !count => (n.to_string(), look::TEXT, "Its place in your order. There is room for all now."),
-        Stands::Goes => (n.to_string(), look::GREEN, "Goes on."),
-        Stands::Waits => (n.to_string(), look::AMBER, "Ends what it has in hand, then waits until the plan has room for it. What you ask of it is done."),
+        _ if !count => (n.to_string(), look::TEXT, "Its place in your order. The plan has room for all now."),
+        Stands::Goes if at.live => (n.to_string(), look::GREEN, "Goes on."),
+        Stands::Waits if at.live => (n.to_string(), look::AMBER, "Ends what it has in hand, then waits until the plan has room for it. What you ask of it is done."),
+        _ => (n.to_string(), look::SECOND, "At rest: it takes nothing of the plan."),
     };
     ui.painter().text(place.center(), Align2::CENTER_CENTER, words, look::strong(1.1), colour);
     ui.interact(place, ui.scope_id().with(("nth", r.min.y as i32)), Sense::hover()).on_hover_ui(|ui| tip(ui, says));

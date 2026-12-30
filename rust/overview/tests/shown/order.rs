@@ -102,9 +102,9 @@ fn a_session_is_dragged_to_its_place_in_the_order() {
         let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, false));
     };
     let button = |at: Pos2, pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
-    // Where each is: by a click on it.
+    // Where each is: by a click on it, no lower than the last (a click beside them all leaves the one shown first).
     let mut rows: BTreeMap<String, f32> = BTreeMap::new();
-    for k in 0..40 {
+    for k in 0..26 {
         let at = Pos2::new(300.0, 100.0 + 10.0 * k as f32);
         go(&mut shown, vec![egui::Event::PointerMoved(at)]);
         go(&mut shown, vec![button(at, true)]);

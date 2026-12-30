@@ -675,10 +675,11 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
       return false;
     }
   };
-  const over = async (pid) => {
-    for (let k = 0; k < 100 && there(pid); k++) await new Promise((go) => setTimeout(go, 200));
-    return pid > 0 && !there(pid);
+  const until = async (done) => {
+    for (let k = 0; k < 100 && !done(); k++) await new Promise((go) => setTimeout(go, 200));
+    return done();
   };
+  const over = (pid) => until(() => pid > 0 && !there(pid));
   try {
     // (The one that hangs is the child of a child, as a test's program is.)
     const still = `require('node:child_process').spawnSync(process.execPath,['-e','console.log("inner "+process.pid);setInterval(()=>{},1e6)'],{stdio:'inherit'})`;
@@ -694,7 +695,8 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
     expect(hung[1]).toContain('STOPPED: it hung');
     expect(await over(inner(hung[1])), 'its program is gone').toBe(true);
     expect([worked[0], worked[1].includes('STOPPED')]).toEqual([0, false]);
-    expect(readdirSync(at).filter((f) => f.endsWith('.stopped'))).toEqual([]);
+    // (One written as its turn was ending is taken away by what wrote it.)
+    expect(await until(() => !readdirSync(at).some((f) => f.endsWith('.stopped')))).toBe(true);
   } finally {
     for (const pid of all.filter(there)) process.kill(pid);
     rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });

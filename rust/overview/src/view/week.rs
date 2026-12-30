@@ -250,7 +250,7 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
         resets: format!("{} at {}{}", clock.day(resets), clock.hour(resets), offered(now).map_or(String::new(), |o| format!("; all counts half until {} at {}", clock.day(o.1), clock.hour(o.1)))),
         says,
         days: format!("{took}To reach the goal: {may:.0} % a day for {left:.1} days"),
-        order: order::places(r, pace.as_ref().and_then(|p| p.waits.as_ref())),
+        order: order::places(r, pace.as_ref().and_then(|p| p.waits.as_ref()), now),
         others: [others, vec![format!("told {}", ago(now - last.at))]].concat().join(", "),
         pace,
     })

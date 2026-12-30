@@ -21,6 +21,8 @@ pub enum Stands {
 pub struct Place {
     pub id: String,
     pub stands: Stands,
+    /// It has something to do: at work, or stopped until there is room.
+    pub live: bool,
 }
 /// Those told to wait, by their records' names; whether one of them has something to do.
 #[derive(Debug, Default, PartialEq)]
@@ -74,13 +76,18 @@ pub fn awaits(r: &Read, s: &Session) -> bool {
     waited(r, s) && records(r, s).any(|id| r.turns.awaits.contains(id))
 }
 
+/// Whether it has something to do: at work, or stopped until there is room.
+fn live(r: &Read, s: &Session, now: i64) -> bool {
+    doing(r, s, now).0 != Doing::Quiet || records(r, s).any(|id| r.turns.awaits.contains(id))
+}
+
 /// Those that wait with that much room, by what each session took a day (percent, by its record's name).
 pub fn waiting(r: &Read, took: &BTreeMap<&str, f64>, mut room: f64, now: i64) -> Waiting {
     let own = |s: &Session| records(r, s).filter_map(|id| took.get(id.as_str())).sum::<f64>();
     let some: Vec<f64> = r.sessions.iter().map(own).filter(|t| *t > 0.0).collect();
     // (One that took little, or nothing yet, will take as much as another once it goes on.)
     let mean = some.iter().sum::<f64>() / some.len().max(1) as f64;
-    let one = |s: &Session| One { live: doing(r, s, now).0 != Doing::Quiet || records(r, s).any(|id| r.turns.awaits.contains(id)), claim: own(s).max(mean) * HEAD, went: !waited(r, s) };
+    let one = |s: &Session| One { live: live(r, s, now), claim: own(s).max(mean) * HEAD, went: !waited(r, s) };
     let (passed, all): (Vec<&Session>, Vec<&Session>) = ordered(r).into_iter().partition(|s| always(s));
     room -= passed.into_iter().map(one).filter(|o| o.live).map(|o| o.claim).sum::<f64>();
     let ones: Vec<One> = all.iter().map(|s| one(s)).collect();
@@ -92,13 +99,13 @@ pub fn waiting(r: &Read, took: &BTreeMap<&str, f64>, mut room: f64, now: i64) ->
 }
 
 /// All of them as the page of the sessions shows them, `waits` being those told to.
-pub fn places(r: &Read, waits: Option<&Vec<String>>) -> Vec<Place> {
+pub fn places(r: &Read, waits: Option<&Vec<String>>, now: i64) -> Vec<Place> {
     let stands = |s: &Session| match () {
         _ if always(s) => Stands::Always,
         _ if waits.is_some_and(|w| records(r, s).any(|id| w.contains(id))) => Stands::Waits,
         _ => Stands::Goes,
     };
-    ordered(r).into_iter().map(|s| Place { id: s.id.clone(), stands: stands(s) }).collect()
+    ordered(r).into_iter().map(|s| Place { id: s.id.clone(), stands: stands(s), live: live(r, s, now) }).collect()
 }
 /// The order there is until the owner makes theirs: those that cost the most these last seven days first, for that is where they had the work go. Kept as theirs is, so that it
 /// never moves by itself; none, while it is not known.

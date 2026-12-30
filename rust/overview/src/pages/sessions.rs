@@ -47,7 +47,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     ui.painter().text(list.right_top() + vec2(-0.6, 0.1) * UNIT, Align2::RIGHT_TOP, words, look::read(1.0), look::TEXT);
     let place = heading(ui, list, "Sessions");
     if !ranked.is_empty() {
-        let beside = Rect::from_min_size(list.min + vec2(7.0, -0.2) * UNIT, vec2(16.0, 1.8) * UNIT);
+        let beside = Rect::from_min_size(list.min + vec2(9.0, -0.2) * UNIT, vec2(16.0, 1.8) * UNIT);
         ui.scope_builder(egui::UiBuilder::new().max_rect(beside).layout(egui::Layout::left_to_right(egui::Align::Min)), |ui| {
             ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
             for (name, on, about) in [("By name", false, "Always in the same place."), ("Your order", true, "Who goes on first when the plan has not enough for all: drag one to move it.")] {
@@ -67,7 +67,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
                 let r = Rect::from_min_max(pos2(whole.left(), seen.rect.top()), seen.rect.max);
                 let stands = ranked[k].0.stands;
                 n += usize::from(stands != Stands::Always);
-                order::number(ui, r, n, stands, order::counts(v));
+                order::number(ui, r, n, ranked[k].0, order::counts(v));
                 rows.push(r);
                 let hold = (stands != Stands::Always).then(|| order::hold(&seen));
                 held = held.or(hold.filter(|h| h.dragged() || h.drag_stopped()).map(|h| (k, h)));
