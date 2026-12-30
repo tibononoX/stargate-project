@@ -588,7 +588,8 @@ fn a_card_lost_near_a_moon_is_met() {
     let near = |f: &mut Flown, card: &desk::card::Card, scene: &mut draw::scene::Scene| -> Vec<u8> {
         let (mut sky, mut laid) = (desk::skyward::Skyward::default(), 0);
         let (from, mut k) = (std::time::Instant::now(), 0usize);
-        while k < 12_000 {
+        // (By the clock too: what makes its land takes its time whatever the beats take, and on a busy computer they had all gone by before it.)
+        while k < 12_000 || from.elapsed().as_secs() < 90 {
             let makes = made_yet(f, from);
             if !makes {
                 f.step(&Asked::default());
