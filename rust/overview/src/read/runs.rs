@@ -201,7 +201,7 @@ impl Run {
         self
     }
 
-    fn line(&mut self, v: &Value) {
+    pub(super) fn line(&mut self, v: &Value) {
         let n = |key: &str| v.get(key).and_then(Value::as_f64).unwrap_or(0.0) as f32;
         let gb = |key: &str| v.get(key).and_then(|h| h.get(0)?.as_f64()).unwrap_or(0.0) as f32 / (1u64 << 30) as f32;
         let t = n("t");

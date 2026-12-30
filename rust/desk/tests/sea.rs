@@ -219,6 +219,48 @@ fn the_frozen_sea_shows_no_floor_through_its_ice() {
     });
 }
 
+/// Where a sheet of sea ice ends it ends in floes (world 3000, 50.7457 N 84.9254 E, straight down from 2,500 m): many pieces apart with water between, not one smooth
+/// sheet with an edge as cut with a knife (ticket 242).
+#[test]
+fn a_sheet_of_sea_ice_ends_in_floes() {
+    const W: usize = 640;
+    const H: usize = 360;
+    let from = From { place: [0.0, 0.0, 2500.0, 0.0, 90.0], on: Some([50.7457, 84.9254]), hour: Some(13.0), now: Some(1_765_000_000_000.0), clear: true, ..From::default() };
+    on_the_water(from, [W as u32, H as u32], |card, pool, flown, scene| {
+        flown.look_from_high(true, card, scene);
+        flown.settled(card, pool, scene).expect("settled");
+        let picture = bench::picture(card, scene).expect("a picture");
+        let ice: Vec<bool> = picture.chunks_exact(4).map(|p| (2 * u32::from(p[0]) + 5 * u32::from(p[1]) + u32::from(p[2])) / 8 > 125).collect();
+        // (Its pieces of 12 pixels and more, each told by going from a pixel to those beside it.)
+        let (mut seen, mut pieces) = (vec![false; W * H], Vec::new());
+        for from in 0..W * H {
+            if !ice[from] || seen[from] {
+                continue;
+            }
+            seen[from] = true;
+            let (mut left, mut many) = (vec![from], 0usize);
+            while let Some(at) = left.pop() {
+                many += 1;
+                let (x, y) = (at % W, at / W);
+                let beside = [(x > 0).then(|| at - 1), (x + 1 < W).then(|| at + 1), (y > 0).then(|| at - W), (y + 1 < H).then(|| at + W)];
+                for next in beside.into_iter().flatten() {
+                    if ice[next] && !seen[next] {
+                        seen[next] = true;
+                        left.push(next);
+                    }
+                }
+            }
+            if many >= 12 {
+                pieces.push(many);
+            }
+        }
+        let share = ice.iter().filter(|i| **i).count() as f64 / ice.len() as f64;
+        println!("{} pieces of ice over {share:.2} of it, the largest {:?} pixels", pieces.len(), pieces.iter().max());
+        assert!((0.05..0.95).contains(&share), "{share:.2} of it ice: no edge of a sheet there");
+        assert!(pieces.len() >= 20, "{} pieces", pieces.len());
+    });
+}
+
 /// Smooth snow in a low sun, no hill near: as light with the land's own shadow told as without. It shaded itself, point by point of that shadow's picture, in small
 /// squares all over (0.23 of 255 darker on the mean, and seen: ticket 202).
 #[test]

@@ -6,13 +6,14 @@
 //                  what was merged since is told so, once each time the trunk moves ("before starting each steps so they're always up to date");
 //                  and, as it commits or hands over, what is too long in the list of what is in the game, if its branch changed it; a file read by
 //                  hundreds of lines has an outline: said once a file; and with the first command after a summing up, the outlines of what was in
-//                  hand (docs/workflow/12-reading-less.md)
+//                  hand (docs/workflow/12-reading-less.md). A wait by hand is refused, and a third answer in a row that only looks is spoken of
+//                  (docs/workflow/17-nothing-done-twice.md, ND4 and ND5)
 //   Stop           commits left on a branch and told to nobody are told to the session that merges, by a note, once they are finished as far as can
 //                  be seen (the owner, 2026-12-23, of the notes for unfinished work: "Stop those notes"); and the docs are held against their
 //                  check (docsCheck.mjs), once each time the trunk has moved: what is wrong goes in a note to the docs' session
 // A guard against forgetting, not a lock: a script of a session's own is not read. Whatever goes wrong in here, the session goes on as without it.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -98,6 +99,83 @@ export function heavy(line) {
     if (isHeavy) return command.length > 160 ? `${command.slice(0, 157)}...` : command;
   }
   return undefined;
+}
+
+/** What a command begins with, past a shell's own words, the variables set for it and what times it. */
+const begins = (command) => words(command.replace(/^(?:(?:\| |do|then|else|if|while|until|!|\{|time|command|exec)\s+|[A-Za-z_]\w*=\S*\s+)+/, ''));
+/** A sleep of so many seconds is a wait. */
+const WAIT = 15;
+const UNIT = { s: 1, m: 60, h: 3600, d: 86_400 };
+/** The wait by hand in a shell line, as it was typed, or undefined: a sleep of WAIT seconds or more, or a loop round any. Not what drives an open copy, nor asks a server just started. */
+export function waitsByHand(line) {
+  if (/\bNO_TURN\s*=\s*\S/.test(line)) return undefined;
+  const all = commands(line);
+  if (all.some((c) => /\bdrive\.mjs\b|\blocalhost\b|\b127\.0\.0\.1\b/.test(c))) return undefined;
+  let loops = 0;
+  for (const command of all) {
+    if (/^(while|until|for|foreach)\b/i.test(command)) loops++;
+    const w = begins(command);
+    if (/^(bash|sh)$/.test(w[0] ?? '') && /^-l?c$/.test(w[1] ?? '')) {
+      const inner = waitsByHand(w[2] ?? '');
+      if (inner) return inner;
+    }
+    const slept = /^sleep$/.test(w[0] ?? '') ? w.slice(1).reduce((s, x) => { const m = /^([\d.]+)([smhd]?)$/.exec(x); return s + (m ? m[1] * (UNIT[m[2]] ?? 1) : 0); }, 0)
+      : /^start-sleep$/i.test(w[0] ?? '') ? Number(w.find((x) => /^[\d.]+$/.test(x)) ?? 0) / (w.some((x) => /^-m/i.test(x)) ? 1000 : 1)
+      : undefined;
+    if (slept !== undefined && (loops || slept >= WAIT)) return command.slice(0, 160);
+    if (/^(done|\})/.test(command)) loops = Math.max(0, loops - 1);
+  }
+  return undefined;
+}
+const WAITED = (command) => `Not run: a wait by hand, "${command}". Your job tells you as it ends: go on with the next piece, or end your turn. What must be waited for otherwise goes in the background (run_in_background).`;
+
+const LOOKS = /^(cd|grep|rg|cat|head|tail|nl|ls|wc|find|sort|uniq|cut|tr|awk|echo|printf|stat|file|tree|pwd|true|sed|git|node)$/;
+const GIT_LOOKS = /^(log|show|diff|status|grep|blame|ls-files|ls-tree|rev-parse|rev-list|branch|cat-file)$/;
+/** Whether a shell line only looks: at files, or at what git has. */
+export function onlyLooks(line) {
+  const all = commands(line, true);
+  return all.length > 0 && all.every((command) => {
+    if (/(^|[^2&=-])>(?!\s*(&|\/dev\/null))/.test(command.replace(/"[^"]*"|'[^']*'/g, ''))) return false;
+    const w = begins(command);
+    if (!w.length || /^(for|done|fi)$/.test(w[0])) return true;
+    if (!LOOKS.test(w[0])) return false;
+    if (w[0] === 'sed') return !w.some((x) => /^-[a-z]*i/.test(x));
+    if (w[0] === 'find') return !w.some((x) => /^-(delete|exec)/.test(x));
+    if (w[0] === 'git') return GIT_LOOKS.test(w.slice(1).filter((x, i, a) => !x.startsWith('-') && a[i - 1] !== '-C')[0] ?? '');
+    return w[0] !== 'node' || /(^|[\\/])piece\.mjs$/.test(w[1] ?? '');
+  });
+}
+/** How many answers in a row, the last ones of a conversation's record, only looked: each may ask for several things at once, and is written a line a thing. */
+export function looksInARow(lines) {
+  const answers = [];
+  for (const l of lines) {
+    if (l.isSidechain) continue;
+    const content = l.message?.content;
+    if (l.type === 'user' && !(Array.isArray(content) && content.some((c) => c.type === 'tool_result'))) answers.push({ looks: false });
+    if (l.type !== 'assistant' || !Array.isArray(content)) continue;
+    const asks = content.filter((c) => c.type === 'tool_use');
+    if (!asks.length) continue;
+    const looks = asks.every((c) => /^(Read|Grep|Glob)$/.test(c.name) || (c.name === 'Bash' && onlyLooks(String(c.input?.command ?? ''))));
+    const same = answers.find((a) => a.id && a.id === l.message.id);
+    if (same) same.looks &&= looks; else answers.push({ id: l.message.id, looks });
+  }
+  const till = answers.findLastIndex((a) => !a.looks);
+  return answers.length - 1 - till;
+}
+const TAIL = 400_000;
+/** Said at the third such answer in a row, once between two summings up; it refuses nothing. */
+export function looksTold(mark, line, record) {
+  if (!record || !onlyLooks(line) || (existsSync(mark) && readFileSync(mark, 'utf8').split('\n').includes('looks'))) return undefined;
+  const size = statSync(record, { throwIfNoEntry: false })?.size;
+  if (!size) return undefined;
+  const last = Buffer.alloc(Math.min(size, TAIL));
+  const file = openSync(record, 'r');
+  try { readSync(file, last, 0, last.length, size - last.length); } finally { closeSync(file); }
+  const lines = last.toString('utf8').split('\n').flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
+  if (looksInARow(lines) < 3) return undefined;
+  mkdirSync(path.dirname(mark), { recursive: true });
+  appendFileSync(mark, 'looks\n');
+  return 'The third answer in a row that only looks: each reads the whole conversation again. Ask for all you still need in one answer. (Said once.)';
 }
 
 /** Over so many lines of one file at once, its outline is spoken of. */
@@ -320,7 +398,9 @@ function docsHeld(repo, turns) {
     wrong = e.stdout.trim();
   }
   writeFileSync(mark, JSON.stringify({ tip, wrong }));
-  if (!wrong || wrong === last.wrong) return;
+  // (Its last line counts the pages, and changes at nearly every merge.)
+  const faults = (told) => (told ?? '').split('\n').slice(0, -1).join('\n');
+  if (!wrong || (last.wrong && faults(wrong) === faults(last.wrong))) return;
   const lines = wrong.split('\n');
   const shown = lines.length > 12 ? [...lines.slice(0, 10), '...', lines.at(-1)] : lines;
   appendFileSync(path.join(turns, 'notes.jsonl'), `${JSON.stringify({ at: Date.now(), from: 'docs-check', to: DOCS, text: `(Left by itself: the docs of ${TRUNK} at ${tip.slice(0, 8)}, by scripts/docsCheck.mjs.)\n${shown.map((l) => `- ${l.slice(0, 220)}`).join('\n')}` })}\n`);
@@ -481,6 +561,8 @@ export function answer(event, repo, turns) {
       writeFileSync(kept, said);
     }
     const command = heavy(line);
+    const waited = !command && !event.tool_input?.run_in_background && waitsByHand(line);
+    if (waited) return { hookSpecificOutput: { hookEventName: kind, permissionDecision: 'deny', permissionDecisionReason: WAITED(waited) } };
     if (!command) {
       // (Read from git's own file, at no cost to speak of: this runs before every command.)
       const tip = trunkTip(repo);
@@ -489,7 +571,8 @@ export function answer(event, repo, turns) {
       const main = kept && !event.agent_id;
       const list = main && /\bcommit\b|turn\.mjs/.test(line) && gameTold(event.cwd);
       const wide = main && outlineTold(repo, `${read}.told`, line, event.cwd);
-      const plan = main && [wide, list, planAsked(repo, turns, own, Date.now()), paceTold(turns, event.session_id, Date.now())].filter(Boolean).join('\n\n');
+      const looks = main && looksTold(`${read}.told`, line, event.transcript_path);
+      const plan = main && [wide, looks, list, planAsked(repo, turns, own, Date.now()), paceTold(turns, event.session_id, Date.now())].filter(Boolean).join('\n\n');
       // (With the first command, not at the start: what is said there is nearly as long as it may be.)
       const due = main && existsSync(`${read}.due`);
       if (due) rmSync(`${read}.due`, { force: true });

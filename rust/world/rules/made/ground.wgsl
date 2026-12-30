@@ -124,8 +124,10 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   let part_: f32 = pieceForm_.y / max(pieceForm_.x, 0.01);
   let rim_: f32 = smoothstep(0.3, 0.38, part_) * (1.0 - smoothstep(1.3, 1.6, part_)) * (1.0 - smoothstep(0.86, 0.98, pieceForm_.x + pieceForm_.y));
   // (Told as much of each, a bare side hardly begun: read as low alone, it drew a stream's bed.)
-  let begun_: f32 = smoothstep(0.7, 0.85, part_) * (1.0 - smoothstep(1.2, 1.45, part_)) * (1.0 - smoothstep(1.03, 1.2, pieceForm_.x + pieceForm_.y));
-  formTold_ = pieceForm_ * (1.0 - rims_ * max(rim_, begun_));
+  let begun_: f32 = smoothstep(0.68, 0.78, part_) * (1.0 - smoothstep(1.2, 1.45, part_)) * (1.0 - smoothstep(1.03, 1.2, pieceForm_.x + pieceForm_.y));
+  // (Taken off in `formed_`, which tells a wall by what is told whole: by what was left of it the two let a strip through between them, a thin orange ring: ticket 236.)
+  formTold_ = pieceForm_;
+  rimOut_ = rims_ * max(rim_, begun_);
   plainHere_ = frozenPlain_(warm, summer, wetTan_ * wetTan_) * (1.0 - smoothstep(0.0002, 0.0008, wetTan_ * wetTan_));
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
   // (A meadow, told a little low and a little high all over, meadows.wgsl: turf holds on its banks however steep, neither rock nor grit shows through it, but where a wall of rock begins.)
