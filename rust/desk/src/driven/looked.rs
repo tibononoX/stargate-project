@@ -39,6 +39,8 @@ pub struct Put {
     /// What it looks at, by its name, and how far up it was told to; it, where it was found by what it is.
     at: Option<(String, Option<f64>)>,
     found: Option<Found>,
+    /// Seen from no farther than this, m, for the water behind.
+    wet: Option<f64>,
     /// The way and the height of the look it was told, if it was.
     looks: [Option<f64>; 2],
     finder: Finder,
@@ -218,14 +220,19 @@ impl Over {
             Some(Side::Left) => 90.0,
             Some(Side::Right) => 270.0,
             Some(Side::Behind) => 0.0,
-            _ => 180.0,
+            _ => found.back.0,
         };
-        let far = e.far.unwrap_or(found.far);
+        // (No farther back than it is dry: a thing in the water is seen from over it.)
+        let mut far = e.far.unwrap_or(found.far);
+        self.eye.wet = None;
+        if e.far.is_some_and(|m| m > found.back.1) && e.side.is_none() && e.round == 0.0 && e.high.is_none() {
+            (far, self.eye.wet) = (found.back.1, Some(found.back.1));
+        }
         let place = f.over.place().clone();
         let stands = found.stand.filter(|_| !asked || far <= 0.0);
         let to = stands.unwrap_or_else(|| match found.stand.filter(|_| e.side.is_none() && found.far > 0.0) {
-            // (Off a water's edge, back over its bank: its middle may be a kilometre out.)
-            Some(bank) => from_there(&place, bank, far.min(e.far.unwrap_or(0.0)), to_there(&place, found.at, bank).1 - e.round),
+            // (Off a water's edge: its middle may be a kilometre out.)
+            Some(bank) => from_there(&place, bank, if e.far.is_some() { far } else { 0.0 }, side - e.round),
             None => from_there(&place, found.at, far, side - e.round - ASIDE[self.eye.tries]),
         });
         up(f);
@@ -245,6 +252,9 @@ impl Over {
         self.aims(f);
         let small = (0.05..30.0).contains(&found.size) && found.stand.is_none();
         let mut said = found.says.clone();
+        if let Some(m) = self.eye.wet {
+            said += &format!("; seen from {m:.0} m, water behind");
+        }
         if small {
             let (chart, r) = (f.over.under.chart, f.over.radius());
             let ([x, z], to) = (chart.flat(f.at.up, r), chart.flat(found.at, r));

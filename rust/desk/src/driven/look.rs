@@ -128,7 +128,11 @@ pub(super) fn read(w: &mut Words, film: bool) -> Result<Look, String> {
             "weather" => eye.weather = true,
             "clear" => eye.weather = false,
             "at" => eye.hour = Some(w.needed("at which hour")?),
-            "way" => eye.way = Some(w.needed("which way, degrees from the north")?),
+            "way" | "facing" => eye.way = Some(w.needed("which way, degrees from the north")?),
+            "high" => {
+                eye.high = Some(w.needed("how high, m")?);
+                w.word("m");
+            }
             "down" => eye.up = Some(-w.number().unwrap_or(10.0)),
             "up" => eye.up = Some(w.number().unwrap_or(10.0)),
             "every" => every = Some(w.needed("every how many seconds")?),

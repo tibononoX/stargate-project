@@ -7,7 +7,7 @@ use world::strewn::Strewn;
 use world::woods::{AGES, Woods};
 use world::worlds::Placed;
 
-use super::land::{none, told};
+use super::cells::{none, places, told};
 use super::{Found, Looks, NOTHING, Sought, V3};
 
 /// So far round a place its trees are looked at, and its things, m.
@@ -125,7 +125,7 @@ pub(super) fn grown(l: &mut Looks, name: &str, s: &Sought) -> Result<Found, Stri
     if of.is_empty() {
         let mut here: Vec<&str> = all.iter().map(|k| k.0.as_str()).collect();
         here.dedup();
-        return Err(format!("{NOTHING} \"{name}\": places are {}; what grows or lies here: {}", super::names().join(", "), here.join(", ")));
+        return Err(format!("{NOTHING} \"{name}\": places are {}; what grows or lies here: {}", super::said::names().join(", "), here.join(", ")));
     }
     let map = &l.place.mapped.map;
     let on = covers_of(map);
@@ -143,7 +143,7 @@ pub(super) fn grown(l: &mut Looks, name: &str, s: &Sought) -> Result<Found, Stri
             None => Some(0.0),
         }
     };
-    let (places, mut grows) = (super::land::places(l, s.nearest, may), Grows::new(of, map.size));
+    let (places, mut grows) = (places(l, s.nearest, may), Grows::new(of, map.size));
     // (Some places more once one is found: the greatest of a few.)
     let mut met: Vec<Near> = Vec::new();
     for d in places {
@@ -162,5 +162,5 @@ pub(super) fn grown(l: &mut Looks, name: &str, s: &Sought) -> Result<Found, Stri
     let n = met.into_iter().nth(s.nth - 1).ok_or_else(|| if many == 0 { format!("no \"{name}\" met in the places looked at, though it grows or lies on this world: a cover it stands in first (find \"woods\"), then it with \"the nearest\" before it") } else { none(s, many) })?;
     let high = l.reads.here(l.place, n.at).ok_or("its ground could not be read")?.bed;
     let says = format!("{}, {:.1} m tall, {}", n.name, n.tall, told(l.place, n.at));
-    Ok(Found { at: n.at, high, size: n.tall, stand: None, far: (1.3 * n.tall).max(NEAR), up: 0.0, says })
+    Ok(Found { at: n.at, high, size: n.tall, stand: None, far: (1.3 * n.tall).max(NEAR), up: 0.0, back: (180.0, 0.0), says })
 }

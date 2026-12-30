@@ -102,7 +102,7 @@ short answer. A build that fails gives its errors alone, and opens nothing.
 
 ### DG8. Find it, and say what it is (built, 2026-12-29)
 
-As written below, but for this: no cave is found yet, as the land has none where its rules can be asked (World - Better land's are on their way: a cave is then one more name in `finds::known`). `find`
+As written below, but for this: no cave is found yet, as the land has none where its rules can be asked (World - Better land's are on their way: a cave is then one more name in `finds/said.rs`). `find`
 puts no eye anywhere, it tells; `look a.png "a lake"` finds, goes and takes. Where none is found in 4.5 s it says so, with what its world is made of: for a small ground (a beach, a bog)
 that is "not found", never "there is none". Swamp woods stand by great fresh lakes alone (no small lake lies in a warm land today): on some twenty of the test
 worlds, 3000 among them. A river's asked width is met by the nearest to it found, and that is said. Tree and stone names are the forest's own
