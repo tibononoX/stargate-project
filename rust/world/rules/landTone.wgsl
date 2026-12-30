@@ -46,6 +46,33 @@ fn tufts_(p: vec2f, thick: f32, ragged: f32, px: f32) -> f32 {
   return smoothstep(0.0, 0.12, thick - 0.15 - 0.85 * h.w) * (1.0 - smoothstep(r - w, r + w, off)) * min(1.0, r / w);
 }
 
+// How dark a bare rock's joints are at p, 0 to 1: cracks each with a place, a length and a lean of its own, one at the most by each corner of a net drawn long (m, as `sheetLong_`'s: across them,
+// then along them; wide: its cells, m, the same two ways), thinning out to both its ends. Straight all along: as the lines where two soft noises crossed their middles, they were level lines, and
+// wound over whole slopes in curls and closed rings (ticket 238).
+fn joints_(p: vec2f, m: vec4i, wide: vec2f, salt: i32, px: f32) -> f32 {
+  let by: vec4f = vec4f(m) / SHEET_;
+  let g: vec2f = vec2f(dot(by.xy, p), dot(by.zw, p));
+  let o: vec2f = floor(g);
+  let c: vec2i = vec2i(m.x * sheetCell_.x + m.y * sheetCell_.y, m.z * sheetCell_.x + m.w * sheetCell_.y) + vec2i(o);
+  var dark: f32 = 0.0;
+  for (var k: i32 = 0; k < 4; k++) {
+    let at: vec2i = vec2i(k & 1, k >> 1u);
+    let h: vec4f = sheetFour_(c + at, salt);
+    // (None of it past the next corner: 0.3 cells off its own, 0.65 half its length, 0.25 aside by its lean.)
+    let half_: f32 = 0.2 + 0.45 * h.z;
+    let to: vec2f = g - o - vec2f(at) - 0.6 * (h.xy - 0.5);
+    let left: f32 = 1.0 - abs(to.y) / half_;
+    if (left <= 0.0 || h.w < 0.3) {
+      continue;
+    }
+    let lean: f32 = 0.16 * (fract(7.0 * h.w) - 0.5);
+    let thick: f32 = mix(0.6, 2.6, h.z) * sqrt(left);
+    let soft: f32 = 0.6 + 0.8 * px;
+    dark = max(dark, min(1.0, 2.0 * thick / soft) * smoothstep(0.0, 0.3, left) * (1.0 - smoothstep(max(thick - soft, 0.0), thick + soft, abs(to.x * wide.x - lean * to.y * wide.y))));
+  }
+  return dark;
+}
+
 // A ground's colour c by its water and its wind, a pixel px m wide. d: the way out there; tone: from wet, -1, to dry, 1; much: how strongly (less on snow, none under woods).
 fn landShown_(c: vec3f, q: vec3f, d: vec3f, tone: f32, much: f32, px: f32) -> vec3f {
   let soft_tone: vec3f = 1.0 + 0.3 * much * tone * vec3f(1.1, 0.9, 1.1);
@@ -96,11 +123,10 @@ fn landShown_(c: vec3f, q: vec3f, d: vec3f, tone: f32, much: f32, px: f32) -> ve
     if (rock > 0.0) {
       // (Damp and dark with its lichens, or worn pale; its joints, long and straight.)
       var r: vec3f = mix(vec3f(1.0), vec3f(0.86, 0.87, 0.89), wet * (0.4 + 0.6 * stone)) * mix(vec3f(1.0), vec3f(1.05, 1.035, 1.01), dry);
-      let joints: f32 = 0.14 * stone * on * (1.0 - smoothstep(8.0, 30.0, px)) * (1.0 - near_);
+      let joints: f32 = 0.24 * stone * on * (1.0 - smoothstep(8.0, 30.0, px)) * (1.0 - near_);
       if (joints > 0.0) {
-        let lines: vec2f = vec2f(sheetLong_(p, vec4i(5, 2, -1, 3), 3220).x, sheetLong_(p, vec4i(-3, 7, 2, 1), 3221).x) - 0.5;
-        let thin: vec2f = 1.0 - smoothstep(vec2f(0.012), vec2f(0.05 + 0.02 * px / 10.0), abs(lines));
-        r *= 1.0 - joints * max(thin.x, thin.y);
+        // (Two sets of them, some 70 degrees from each other.)
+        r *= 1.0 - joints * max(joints_(p, vec4i(9, 4, -1, 2), vec2f(104.0, 458.0), 3220, px), joints_(p, vec4i(-7, 8, 2, 2), vec2f(96.0, 362.0), 3221, px));
       }
       by += rock * r;
     }
