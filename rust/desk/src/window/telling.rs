@@ -2,14 +2,36 @@
 use std::time::Duration;
 
 use web_time::Instant;
+use winit::event_loop::EventLoop;
 
-use super::{Opened, Running};
+use super::{App, Opened, Running};
 use crate::flown::Flown;
 use draw::scene::Scene;
 
 /// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
 
+/// A page's events are the browser's: the loop is handed to it, and this returns at once.
+#[cfg(target_arch = "wasm32")]
+pub(super) fn run(events: EventLoop<()>, app: App) -> Result<(), String> {
+    winit::platform::web::EventLoopExtWebSys::spawn_app(events, app);
+    Ok(())
+}
+/// Played till it is closed; then all that is the player's is written, and nothing else is waited for. Not the jobs in hand: a shader left for later may be 20 s from its end, and the
+/// window stood there all that time, answering nothing (what they write is there whole or not at all). Nor the card: its driver goes over the shaders again on two threads of its own, and
+/// let go of the card only once done, 15 s and more, the next start told that the game is open already (ticket 256). They end with the program.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn run(events: EventLoop<()>, mut app: App) -> Result<(), String> {
+    events.run_app(&mut app).map_err(|e| e.to_string())?;
+    std::mem::forget(app.o.clone());
+    if let Some(mut r) = app.running.take() {
+        println!("{}", r.title);
+        r.window.set_visible(false);
+        r.leaves();
+        std::mem::forget(r);
+    }
+    app.failed.take().map_or(Ok(()), Err)
+}
 /// What a key prints: a page has no terminal, its console alone.
 pub(super) fn says(text: &str) {
     #[cfg(target_arch = "wasm32")]
@@ -73,6 +95,16 @@ impl Running {
         self.frames = 0;
     }
 
+    /// All that is written beside the frames is on the disk, and what was said is printed.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn leaves(&mut self) {
+        if let Some(f) = &mut self.flown {
+            f.tracks.ends();
+            f.fleet.ends();
+        }
+        self.telemetry.ends();
+        self.aside.ends();
+    }
     /// `--resume`: where it is written, if it is time (`now`: it closes).
     pub(super) fn kept(&mut self, o: &Opened, now: bool) {
         if let (Some(k), Some(f)) = (&mut self.keeper, &self.flown) {

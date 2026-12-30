@@ -211,6 +211,10 @@ impl Fleet {
     pub(crate) fn unkept(&self) -> bool {
         self.later.failed()
     }
+    /// All of it on the disk.
+    pub fn ends(&mut self) {
+        self.later.ends();
+    }
 }
 /// Whether one stands where it is parked at first, by its own gate.
 pub(crate) fn is_parked(world: Which, id: ShipId, chart: &Chart, at: [f64; 3]) -> bool {

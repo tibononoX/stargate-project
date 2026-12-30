@@ -98,24 +98,7 @@ pub fn open(mut o: Opened, page: Page) -> Result<(), String> {
     let app = App { o: Arc::new(o), page, coming: None, running: None, failed: None };
     let events = EventLoop::new().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Poll);
-    run(events, app)
-}
-/// A page's events are the browser's: the loop is handed to it, and this returns at once.
-#[cfg(target_arch = "wasm32")]
-fn run(events: EventLoop<()>, app: App) -> Result<(), String> {
-    winit::platform::web::EventLoopExtWebSys::spawn_app(events, app);
-    Ok(())
-}
-#[cfg(not(target_arch = "wasm32"))]
-fn run(events: EventLoop<()>, mut app: App) -> Result<(), String> {
-    events.run_app(&mut app).map_err(|e| e.to_string())?;
-    if let Some(r) = &app.running {
-        println!("{}", r.title);
-    }
-    // (The jobs in hand are not waited for, as letting the pool go does: a shader left for later may be 20 s from its end, and the window stood there all
-    // that time, answering nothing. They end with the program; what they write is there whole or not at all.)
-    std::mem::forget(app.o.clone());
-    app.failed.map_or(Ok(()), Err)
+    telling::run(events, app)
 }
 
 struct App {

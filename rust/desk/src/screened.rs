@@ -334,7 +334,7 @@ impl Screened {
     }
     /// The keys named as the player's keyboard has them now; the hints said anew.
     pub(crate) fn keys_named(&mut self) {
-        ui::controls::caps_are(crate::controls::caps());
+        ui::controls::caps_are(crate::computer::caps());
         self.hinted = None;
     }
     /// Whether the window is to be full screen: as its setting has it, or as it was started, till that is changed.
