@@ -145,8 +145,8 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
       let at: f32 = 1.0 / (1.0 + exp(-z * (1.5976 + 0.07056 * z * z)));
       // (Its edges no softer than there is white, or bare water, to have them in: thin white was lost whole.)
       let soft: f32 = max(min(0.3, min(much, 1.0 - much)), 1e-4);
-      // (A quarter of it a thin film between its flakes, or they lay on the water like cut paper.)
-      white = mix(much, smoothstep(at - soft, at + soft, much), 0.75 * tears.y);
+      // (An eighth of it a thin film between its flakes, or they lay on the water like cut paper.)
+      white = mix(much, smoothstep(at - soft, at + soft, much), 0.88 * tears.y);
     }
     // (The haze over it whole, never torn: so thin, no patch of it would stand. As thick as white is on the whole.)
     o.white = 1.0 - (1.0 - white) * (1.0 - haze);
