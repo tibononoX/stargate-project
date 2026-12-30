@@ -24,4 +24,4 @@ Made from the code by `tools docs`, never by hand.
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 105 | 12442 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 39 | 12327 |
-| `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 347 | 61987 |
+| `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 347 | 62026 |

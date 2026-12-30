@@ -10,7 +10,7 @@ By Doc - High Intensity. Read in the Rust code, measured once with no window, th
 | [2. What is wrong, and why](24-rivers-and-lakes/02-what-is-wrong.md) | The uphill rivers measured and their cause; the cases asked about; lakes and tickets 166 and 178; the rest, each marked proved, seen or suspected |
 | [3. What to do](24-rivers-and-lakes/03-what-to-do.md) | The figures lacking, how others do it, three ways weighed, the steps RW1 to RW9, the owner's choices, the sources |
 | [4. What was built](24-rivers-and-lakes/04-what-was-built.md) | Each step done: what it came to, where it went another way than part 3, its figures, what the next one needs |
-| [5. Small lakes, volcanoes, craters](24-rivers-and-lakes/05-small-lakes-volcanoes-craters.md) | RW7 as far as it is built; rivers on volcanoes, lakes in the air, rivers by great craters, old river bends: what each came to, its figures, what is left |
+| [5. Small lakes, volcanoes, craters](24-rivers-and-lakes/05-small-lakes-volcanoes-craters.md) | RW7 as far as it is built; rivers on volcanoes, lakes in the air, rivers by great craters, old river bends, the lakes old ice left: what each came to, its figures, what is left |
 
 ## The three things that matter most
 
@@ -28,7 +28,7 @@ By Doc - High Intensity. Read in the Rust code, measured once with no window, th
 | RW4 | **The water runs**: ripples downstream, white where steep. **Built** on 2026-12-26 and 27 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 10 to 16 |
 | RW5 | **Rapids and falls**. **Built** on 2026-12-27 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 12 to 20 |
 | RW6 | **A lake's shore is the land's**. **Built** on 2026-12-27 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 8 to 14 |
-| RW7 | **Small lakes of every kind**. **Craters', valleys' and mountains' lakes done** on 2026-12-29 ([what was built](24-rivers-and-lakes/05-small-lakes-volcanoes-craters.md)); rivers by great craters mended the same day; old river bends done on 2026-12-30; left: ponds behind a moraine | 8 to 12 |
+| RW7 | **Small lakes of every kind**. **Craters', valleys' and mountains' lakes done** on 2026-12-29 ([what was built](24-rivers-and-lakes/05-small-lakes-volcanoes-craters.md)); rivers by great craters mended the same day; old river bends, and mountains' lakes by where old glaciers began and ended, done on 2026-12-30; left: small ponds behind a moraine | 8 to 12 |
 | RW8 | **The year**: high and low water, dry beds | 6 to 10 |
 | RW9 | **Bends as wide as they are** | 8 to 14 |
 
