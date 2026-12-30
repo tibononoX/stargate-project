@@ -404,7 +404,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   if (old) {
     // (Level with its river, a little under it: its line does not draw it.)
     whole = may * smoothstep(0.6, 0.95, river.z) * oldOpen_(offs) * oldMay_(river.x, river.w, mereLevel_ - line);
-    mereUnder_ = abs(mereLevel_ - line + 0.3);
+    mereUnder_ = max(0.001, abs(mereLevel_ - line + 0.3));
     mereLevel_ = line - 0.3;
   }
   let was: f32 = mereOff_;
@@ -496,6 +496,10 @@ fn mereGround(h: f32) -> f32 {
   }
   let level: f32 = mereLevel_;
   let off: f32 = mereOff_;
+  // (A river's old bend lies on its river's level, its plain tilts: its bank as long as the ground there stands off it, not as it does at its middle. By that, it ended in a step of 3.6 m.)
+  if (mereUnder_ > 0.0) {
+    mereReach_ = max(mereReach_, mereHolds_ + min(abs(h - level) / 0.08, mereMost_));
+  }
   var g: f32 = select(level - max(0.2, mereDeep_), level + mereKnob_, mereKnob_ > 0.0);
   if (off >= 0.0) {
     let low: f32 = level + min(0.6, 0.03 * off) - 0.12 * max(0.0, off - 0.5 * mereHolds_);

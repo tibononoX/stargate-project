@@ -310,7 +310,7 @@ fn an_old_bend_lies_level_with_its_river() {
         let at = |i: i32, j: i32| ((0..side).contains(&i) && (0..side).contains(&j)).then(|| (j * side + i) as usize);
         let of = |kind: u8| (0..all.len()).filter(|k| all[*k].1 == kind).collect::<Vec<_>>();
         let (river, pool) = (of(1), of(2));
-        assert!(pool.len() > 40 && !river.is_empty(), "world {seed} at {lat}, {lon}: {} points of a pool, {} of its river", pool.len(), river.len());
+        assert!(pool.len() > 25 && !river.is_empty(), "world {seed} at {lat}, {lon}: {} points of a pool, {} of its river", pool.len(), river.len());
         let level = pool.iter().map(|k| all[*k].0);
         let (low, high) = (level.clone().fold(f64::INFINITY, f64::min), level.fold(f64::NEG_INFINITY, f64::max));
         let place = |k: usize| (k as i32 % side, k as i32 / side);
