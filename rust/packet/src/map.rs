@@ -63,3 +63,28 @@ pub struct Map {
     pub scale: f32,
     pub draws: Vec<Draw>,
 }
+impl Map {
+    /// Whether it hides a window of so many pixels from edge to edge, by the space it lays first, which lets nothing through: what is under it need not be drawn.
+    pub fn fills(&self, size: [u32; 2]) -> bool {
+        let [x, y, w, h] = self.cut.map(|v| (v * self.scale).round());
+        let space = matches!(self.draws.first(), Some(Draw::Quad { program: Program::Space, .. }));
+        space && x <= 0.0 && y <= 0.0 && x + w >= size[0] as f32 && y + h >= size[1] as f32
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_space_from_edge_to_edge_hides_the_window() {
+        let quad = |program| Draw::Quad { program, meets: Meets::Over, told: Vec::new() };
+        let map = |cut, scale, draws| Map { cut, scale, draws };
+        let whole = [0.0, 0.0, 1280.0, 720.0];
+        assert!(map(whole, 1.5, vec![quad(Program::Space), quad(Program::World)]).fills([1920, 1080]));
+        assert!(!map(whole, 1.0, vec![quad(Program::Space)]).fills([1920, 1080]), "a part of the window");
+        assert!(!map([10.0, 0.0, 1270.0, 720.0], 1.5, vec![quad(Program::Space)]).fills([1920, 1080]), "a strip left at its side");
+        assert!(!map(whole, 1.5, vec![quad(Program::World)]).fills([1920, 1080]), "no space behind it");
+        assert!(!Map::default().fills([1920, 1080]));
+    }
+}

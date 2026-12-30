@@ -1,27 +1,6 @@
-//! uses: bound, falls, made/blocks, made/globe, piece, swift
+//! uses: bound, falls, made/blocks, made/globe, piece, smoothing_told, swift
 
-// Edges smoothed over frames: what its pass is told (draw/src/smooth.rs), and how it is done (pass/smooth.wgsl).
-struct Smoothing {
-  // From this frame's eye to the last one's: its turn, and how far it went, m, as the last eye had its right, up and back.
-  turn: mat3x3f,
-  went: vec3f,
-  // 0 nothing; 1 this frame alone; 2 over the frames before; 3 the same, with no frame before.
-  mode: f32,
-  // The tangents of half the window's width and height, now and then.
-  wide: vec2f,
-  was: vec2f,
-  // The way up, as the eye has its right, up and back.
-  up: vec3f,
-  // How long since the last frame, s, by the world's own clock: how far what sways has gone since.
-  later: f32,
-  // The same for what goes with the jumper (swift.wgsl `RIDES_`): it goes by its own way, not the land's. `ridden`: 1 where it was a frame ago is known.
-  ridesTurn: mat3x3f,
-  ridesWent: vec3f,
-  ridden: f32,
-  // How much more open the eye is than at the last frame: what was kept of it is told so.
-  exposed: f32,
-}
-@group(3) @binding(40) var<uniform> smoothing: Smoothing;
+// Edges smoothed over frames: how it is done (pass/smooth.wgsl), by what it is told (smoothing_told.wgsl).
 // The picture before, smoothed: kept from frame to frame.
 @group(3) @binding(41) var u_before: texture_2d<f32>;
 

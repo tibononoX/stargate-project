@@ -392,6 +392,10 @@ impl Screens {
             self.drawn = None;
         }
     }
+    /// What its last frame is to draw.
+    pub fn shapes(&self) -> &Shapes {
+        &self.out
+    }
     /// A frame: what was done to the window, where one is. Gives what is to be drawn, and what is asked.
     pub fn frame(&mut self, input: &mut Input, here: &Here) -> (&Shapes, Asked) {
         let mut asked = Asked::default();
