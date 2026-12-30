@@ -12,6 +12,7 @@ use world::moment::Over;
 use crate::card::Card;
 
 /// So many of them made at a time: a quarter of the threads there are, with sixteen.
+#[cfg(not(target_arch = "wasm32"))]
 const AT_ONCE: usize = 4;
 const KINDS: [&str; 2] = ["living", "airless"];
 fn at(kind: &str) -> usize {
@@ -20,6 +21,17 @@ fn at(kind: &str) -> usize {
 /// Which sort of world it is, as the programs are named after it.
 pub(crate) fn kind_of(over: &Over) -> &'static str {
     KINDS[usize::from(over.light.sky.airless())]
+}
+
+/// The other sort's begun; none in a page, whose browser makes each when a frame asks for it.
+#[cfg(not(target_arch = "wasm32"))]
+fn begun((card, trust): (&Card, &Trust), (k, screen): (usize, wgpu::TextureFormat), pool: &Pool, lent: &Arc<Mutex<Option<Lent>>>) -> Option<Asked<()>> {
+    let (device, trust, lent, hands) = (card.device.clone(), trust.clone(), lent.clone(), pool.asker_for(Need::Idle));
+    Some(pool.ask(Need::Idle, move |wanted| Programs::few_by_few((&device, &trust), (KINDS[k], screen), (&hands, AT_ONCE), &lent, || wanted.still())))
+}
+#[cfg(target_arch = "wasm32")]
+fn begun(_: (&Card, &Trust), _: (usize, wgpu::TextureFormat), _: &Pool, _: &Arc<Mutex<Option<Lent>>>) -> Option<Asked<()>> {
+    None
 }
 
 #[derive(Default)]
@@ -60,11 +72,8 @@ impl Kinds {
         }
         if waited || self.whole[k] || self.making.as_ref().is_some_and(|m| m.0 != k) {
             self.making = None;
-        } else if self.ahead && self.making.is_none() && !cfg!(target_arch = "wasm32") {
-            let (device, trust, lent) = (card.device.clone(), trust.clone(), self.lent[k].clone());
-            let hands = pool.asker_for(Need::Idle);
-            let made = pool.ask(Need::Idle, move |wanted| Programs::few_by_few((&device, &trust), (KINDS[k], screen), (&hands, AT_ONCE), &lent, || wanted.still()));
-            self.making = Some((k, Instant::now(), made));
+        } else if self.ahead && self.making.is_none() {
+            self.making = begun((card, trust), (k, screen), pool, &self.lent[k]).map(|made| (k, Instant::now(), made));
         }
     }
     /// The card lost: all of them were on it.
