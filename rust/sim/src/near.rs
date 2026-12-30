@@ -329,7 +329,7 @@ mod tests {
         }
         assert_eq!(wanted(&near, &[held(1, [true; 2])]).make, Some(2));
         assert_eq!(wanted(&near[..2], &[]).make, Some(2));
-        let by = [Near { px: 1.0, ..near[0] }, near[1], near[2]];
+        let by = [Near { px: 1.0, ..near[0] }, Near { share: 30.0, ..near[1] }, near[2]];
         assert_eq!(wanted(&by, &[1, 2, 3].map(|id| held(id, [true; 2]))).scenes, [1, 3, 2]);
     }
     /// With as many held as may be, one is let go of only for one ranked before it, and never one drawn beside.
