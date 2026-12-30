@@ -200,11 +200,9 @@ killed, one closed with no network (gone at the next opening), one with it off (
 
 A fourth button beside Summary, Trends and Targets (`rust/overview/src/pages/players.rs`; read by `read/players.rs`, put together by `view/players.rs`). Built 2026-12-30.
 
-- **Asked while it is looked at**: `node scripts/players.mjs`, started hidden by the open window alone, as the page is opened and every two minutes. The page says how long ago the site answered.
-- **No other copy**: the runs are read from `stargate-build/release/players/` into memory; what is no more in `list.json` is forgotten at the next look. They are in none of the figures of our own runs.
+- **Asked while it is looked at**: `node scripts/players.mjs`, started hidden by the open window alone, as the page is opened and every two minutes. The page says how long ago the site answered. **No other copy**: the runs are read from `stargate-build/release/players/` into memory; what is no more in `list.json` is forgotten at the next look. They are in none of the figures of our own runs.
 - **A stranger's text**: signs that are none, and those that turn the way of reading, are taken out; texts, lists and figures are cut to a most; only a code and a time are followed as names of files.
-- **What went wrong**: faults, a lost card, a pass that could not be made, how Windows says it ended, a run cut short (whole at the site, with no end and no word of its launcher), memory that rises by 8 GB or more within a minute (ticket 257). Alike: the same words and place, their figures apart.
-- **For whoever goes on**: a new kind of line in a run is read in `More::line`; a new kind of wrong is told in `view/players.rs` `wrong`. Tickets are not shown beside a fault yet: Tool - Player reports opens them.
+- **What went wrong**: faults, a lost card, a pass that could not be made, how Windows says it ended, a run cut short (whole at the site, with no end and no word of its launcher), memory that rises by 8 GB or more within a minute (ticket 257). Alike: the same words and place, their figures apart. A new one is told in `view/players.rs` `wrong`; a new line of a run is read in `More::line`.
 
 ## For the owner
 
