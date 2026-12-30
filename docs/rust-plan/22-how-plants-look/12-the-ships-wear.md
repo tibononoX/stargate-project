@@ -65,8 +65,20 @@ game: the first were too neat, as stars' trails, and too many pits looked like s
 ### Kept out of their rooms (2026-12-30)
 
 The owner, with a picture of the jumper's dashboard, moss in its slots: "the new weathering layers can bleed INSIDE the model sometimes". The wear goes by a surface's material, and what is dark and sunk
-in the jumper's rooms (the dashboard's slots, the bulkhead's grooves, the hollows of the aft bays) was of the hull's seams' (`mat::GAP`). It has one of its own now, `mat::SLOT`, painted the same.
+in the jumper's rooms (the dashboard's slots, the bulkhead's grooves, the hollows of the aft bays) was of the hull's seams' (`mat::GAP`); so was the dark sheet behind the rear, whose foot is seen from the cabin over the shut ramp's hinge. Both have one of its own now, `mat::SLOT`, painted the same.
 What bears the weather is told once, `mat::WEATHERED`, and a test holds both ships' rooms to none of it, at every level of detail (`forms/tests/worn.rs`).
+
+### Seen close (2026-12-30)
+
+The owner, with a picture of the windshield's film and moss a metre from the eye: "if you can improve the weathering/dirt/moss etc resolution when up close it'd be great, lacks a bit of details/depth". It was
+noise alone, its finest blots some six pixels wide there. What there is to be seen from close by (`closeUp_`, `draw/shaders/wear.wgsl`), on the ships, the gate and its DHD alike: round things side by side, lumps 11 mm
+wide with others 3 mm wide on them, each with a slope of its own that takes the light, dark between them, what is low seen past what is high as one goes by. Moss is cushions of shoots, its edge breaking up into single
+ones; dust lumps of grains; snow and rime crystals. Gone by itself from farther than it can be told (5 mm a pixel). On the glass a finer grain too, and flecks of dirt by themselves.
+
+### Beside the suns' glares
+
+World - Suns gives each kind of star its own halo out in space, held by what covers the glass (`draw/shaders/clearing.wgsl`, reading how much the glass's paint covers). So the scratches light no glow of their own round the
+sun: their lines alone.
 
 ## How fast, in real time
 
@@ -115,3 +127,4 @@ Each ship begins with a few of its own. No scorch from heat: a jumper does not g
 | SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Done and timed 2026-12-29, the glass made anew with it |
 | SW3 | The windshields' scratches made anew, after photographs (the owner, 2026-12-30) | looked at from both ships' seats before the sun, by day, low and in space; timed | Begun 2026-12-30 |
 | SW4 | None of it in the ships' rooms (the owner, 2026-12-30) | a test on both ships; looked at from their seats and their aft rooms | Begun 2026-12-30 |
+| SW5 | More to see from close by: tufts, grains, flecks (the owner, 2026-12-30) | looked at from the seat and from a metre or two, ships, gate, DHD; timed | Begun 2026-12-30 |

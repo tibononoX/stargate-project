@@ -30,9 +30,6 @@ fn nothing_in_a_ship_s_rooms_bears_the_weather() {
             for (room, data) in [("fore", fore), ("aft", aft)].into_iter().chain(leaves.iter().map(|l| ("a leaf", &l.data))) {
                 assert_eq!(weathered(data), [], "{ship}, {room}, level {level}");
             }
-            // (The ramp's foot looks into the cabin, shut.)
-            let foot = j.ramp.chunks_exact(STRIDE).filter(|c| f64::from(c[13]) == mat::LEAF && c[4] < -0.7).count();
-            assert_eq!(foot, 0, "{ship}, its ramp's foot, level {level}");
         }
     }
 }
@@ -41,12 +38,12 @@ type Tri = ([[f64; 3]; 3], f64);
 fn triangles(data: &[f32]) -> impl Iterator<Item = Tri> + '_ {
     data.chunks_exact(3 * STRIDE).map(|t| ([0, 1, 2].map(|k| [0, 1, 2].map(|i| f64::from(t[k * STRIDE + i]))), f64::from(t[13])))
 }
-/// How far along `way` from `eye` a triangle is met, its face to the eye (`cull`): 1 at the way's end.
+/// How far along `way` from `eye` a triangle is met, by its back too (a ship is drawn so): 1 at the way's end.
 fn met(eye: [f64; 3], way: [f64; 3], [a, b, c]: &[[f64; 3]; 3]) -> Option<f64> {
     let (e, f) = (sub(*b, *a), sub(*c, *a));
     let p = cross(way, f);
     let det = dot(e, p);
-    if det < 1e-12 {
+    if det.abs() < 1e-12 {
         return None;
     }
     let t = sub(eye, *a);

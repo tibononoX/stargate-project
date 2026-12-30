@@ -163,9 +163,7 @@ pub fn ramp(mesh: &Mesh, s: &Shape) {
     let (door, tower, middle, inner) = (door(), tower(), tower_middle(), smaller(0.025, FOOT));
     // Its outer side: the door, the tower on it, its middle on the tower, a dark line round the foot of each.
     mesh.laid(&surf, &door, off(UP.door), mul(hull, 1.02), mat::HULL, false, None);
-    mesh.wall(&surf, &door, [off(UP.inner), off(UP.door)], mul(hull, 1.02 * 0.86), mat::LEAF, false, &|i| i > 0);
-    // (Its foot is of the cabin, shut too: it looks in there over the hinge, and moss grew on it.)
-    mesh.wall(&surf, &door, [off(UP.inner), off(UP.door)], mul(hull, 1.02 * 0.86), mat::DECK, false, &|i| i == 0);
+    mesh.wall(&surf, &door, [off(UP.inner), off(UP.door)], mul(hull, 1.02 * 0.86), mat::LEAF, false, &every);
     mesh.slab(&surf, &tower, off(UP.door), off(UP.tower), mul(hull, 1.05), mat::HULL);
     mesh.slab(&surf, &middle, off(UP.tower), off(UP.middle), mul(hull, 1.08), mat::HULL);
     let closed = |of: &[P2]| [of, &of[..1]].concat();
