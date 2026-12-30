@@ -1,5 +1,6 @@
 // A cave near (draw/src/caves.rs): where it lies on the chart, its three ways and its mouth's floor; what it is painted as.
 struct CaveOf {
+  // Its three ways; last, whether it is limestone (1) or lava (0), how much of it drips, how much iron there is in what drips.
   right: vec4f,
   up: vec4f,
   back: vec4f,
@@ -10,11 +11,11 @@ struct CaveOf {
   rock: vec4f,
   dust: vec4f,
   how: vec4f,
-  // What of it is open, as an oval in the cave: its middle; its two ways, each over how far it reaches along it (world/src/caves/walled.rs `Opening`).
-  mouth: vec4f,
-  wide: vec4f,
-  tall: vec4f,
+  // Its mouth, and a hole in its roof where it has one.
+  open: array<Open, 2>,
 }
+// What of it is open, as an oval in the cave: its middle; its two ways, each over how far it reaches along it (world/src/caves/walled.rs `Opening`).
+struct Open { mouth: vec4f, wide: vec4f, tall: vec4f }
 @group(3) @binding(151) var<storage, read> cavesOf: array<CaveOf>;
 
 struct CaveSeen {

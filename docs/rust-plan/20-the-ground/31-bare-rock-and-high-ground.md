@@ -1,6 +1,6 @@
 # The ground, 31: bare rock and high ground
 
-Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the third of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers rock seen underfoot and up to some 300 m: slabs, humps worn by ice, stone fields, screes, tors. Whole mountains are [3.12](../../terrain/3.12-mountains-up-close.md)'s and Better land's. Nothing of it is drawn yet.
+Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the third of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers rock seen underfoot and up to some 300 m: slabs, humps worn by ice, stone fields, screes, tors. Whole mountains are [3.12](../../terrain/3.12-mountains-up-close.md)'s and Better land's. Drawn, and agreed by the owner on 2026-12-27. **Begun 2026-12-29**, outside the game: its shape alone (humps all one way, smooth on one side, broken off in blocks on two bearings on the other, flat paving between), written as a rule, `slabs.wgsl`, not in the repository yet. It goes in after the meadows; left to do then: where on a world it stands, how it is told to its covers, its cracks and lichen by the pixel.
 
 **How sure**: a letter in brackets is a source, at the end; **"told"** there means a search told it, the page was not opened. **[c]** is common knowledge, not checked. **[p]** is my own judgement or sum. Nothing here was tried in the game.
 

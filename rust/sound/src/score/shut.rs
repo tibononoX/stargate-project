@@ -8,6 +8,8 @@ use crate::table::Family;
 /// Shut in a cabin, what is outside is so much quieter, dB, and keeps its highs to so many Hz.
 const SHUT_OUT: f32 = 20.0;
 const THROUGH: f32 = 700.0;
+/// Deep in a cave, as in so many cabins.
+const ROCK: f32 = 2.5;
 /// The same through a gate's water: the world gone but for what is loud. The gate's own hum is the water's: heard from behind it, by so much of that.
 const WATER_OUT: f32 = 34.0;
 const ITS_OWN: f32 = 0.4;
@@ -53,7 +55,7 @@ impl Shut {
     }
     fn by(hull: f32, water: f32) -> (f32, f32) {
         let keeps = |to: f32, by: f32| if by > 0.0 { 20_000.0 * (to / 20_000.0f32).powf(by) } else { 20_000.0 };
-        (SHUT_OUT * hull + WATER_OUT * water, keeps(THROUGH, hull).min(keeps(THROUGH_WATER, water)))
+        (SHUT_OUT * hull + WATER_OUT * water, keeps(THROUGH, hull.min(1.0)).min(keeps(THROUGH_WATER, water)))
     }
     /// How much quieter what is outside is by it, dB; the highs it lets in, Hz.
     pub(super) fn out(&self) -> (f32, f32) {
@@ -66,9 +68,9 @@ impl Shut {
     }
 }
 impl Hearing {
-    /// Shut in a cabin, 0 (in the open) to 1: what is outside is kept out, but what is one's own or with one (`with_one`).
+    /// Shut in a cabin, 0 (in the open) to 1; deep in the rock, more, `ROCK` at the most: what is outside is kept out, but what is one's own or with one (`with_one`).
     pub fn shut_in(&mut self, by: f32) {
-        self.shut.hull = by.clamp(0.0, 1.0);
+        self.shut.hull = by.clamp(0.0, ROCK);
     }
     /// The ear is in a room whose air is its own, a ship's (none: in the world's): what is in it, one's steps and what the ship does, goes by that; what is outside by the world's, then by it.
     pub fn in_air(&mut self, within: Option<Air>) {
@@ -91,6 +93,7 @@ impl Hearing {
         let c = &self.shut;
         match s.row.family {
             Family::Steps => Shut::by(0.0, if c.body { 1.0 - c.water } else { c.water }),
+            Family::Water if s.row.name == "drop" => Shut::by(0.0, c.water),
             Family::Gate => {
                 let (less, cut) = Shut::by(c.hull, ITS_OWN * c.water);
                 (less + c.thinned(), cut)

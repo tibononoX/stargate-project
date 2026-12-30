@@ -75,9 +75,9 @@ impl Stones {
     fn get(&self, kind: usize) -> Option<&Kept> {
         self.kinds.iter().chain(&self.shown).find(|k| k.0 == kind)
     }
-    /// The layers of the pictures this world's stones of lava wear, and those of its foam; none: it has none, or it is still to be painted.
-    pub(crate) fn lava_worn(&self) -> [Option<f32>; 2] {
-        [Family::Volcanic, Family::Pyroclastic].map(|of| {
+    /// The layers of the pictures this world's stones of two families wear; none: it has none, or it is still to be painted.
+    pub(crate) fn pictured(&self, of: [Family; 2]) -> [Option<f32>; 2] {
+        of.map(|of| {
             let k = self.kinds.iter().find(|k| k.1.family == of)?;
             Some(self.dress.row(&k.1.wears)[0] as f32).filter(|l| *l >= 0.0)
         })

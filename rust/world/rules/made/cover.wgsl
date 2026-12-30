@@ -78,8 +78,12 @@ fn formed_() {
   fell_ = fellBy_(formTold_, ragged_);
   if (fell_ > 0.0) {
     stony_ = max(stony_, 0.98 * fell_);
-    formTold_ *= 1.0 - fell_;
   }
+  // (A wall of rock and what fell from it, and where they begin, are neither low nor high ground: read so where the rock was not yet whole, a rim of washed red earth ran along every
+  // cliff and heap of a desert, 2026-12-29.)
+  let part_: f32 = formTold_.y / max(formTold_.x, 0.01);
+  formTold_ *= 1.0 - smoothstep(0.36, 0.42, part_) * (1.0 - smoothstep(0.72, 0.8, part_)) * smoothstep(0.84, 0.9, formTold_.x + formTold_.y);
+  formTold_ *= 1.0 - fell_;
   if (cw9_ + cw18_ + cw15_ > 0.0) {
     // (Its beds' fresh sand; their threads the most of it.)
     varnish_ = formTold_.y * (1.0 - formTold_.x) * (cw9_ + cw18_) * (1.0 - smoothstep(0.0, 0.5, cw15_));

@@ -1,12 +1,15 @@
 //! Where a world's caves are (docs/rust-plan/27-caves.md, C2): each square of its ground, a kilometre wide or about, has one at the most, by its number and the
-//! world's seed; a lava tube, where runny lava ran. It is there only if it fits: rock over its roof, its floor over the water by it, clear of the gate.
+//! world's seed; a lava tube, where runny lava ran; halls in limestone, where rain falls on it and plants grow. It is there only if it fits: rock over its roof, its floor over the water by it, clear of the gate.
 pub mod bare;
 pub mod walled;
 
 use core::f64::consts::TAU;
 
-use base::sums::{acos, cos, length, sin};
+use base::sums::{acos, cos, length, sin, smooth};
+use forms::caves::halls::Halls;
+use forms::caves::sheets::{Cave, Hollowed};
 use forms::caves::tube::{Mouth, Tube};
+use rules::environment::{Rock, rock_of};
 
 use crate::map::covers::QuickBiome;
 use crate::map::lattices::span;
@@ -36,8 +39,16 @@ const OVER_SEA: f64 = 1.0;
 const OLD: f64 = 10.0;
 /// Its lava ran so far past its volcano's foot, of the foot's width.
 const PAST: f64 = 1.15;
+/// Limestone is hollow where so much rain falls in a year, m; stone drips there where its year is so warm on the mean, °C, and its rain so much, m: from none to all of it.
+const RAIN: f64 = 0.5;
+const DRIPS: [[f64; 2]; 2] = [[1.0, 12.0], [0.4, 1.0]];
 /// How far apart the places it is looked over at lie along it, m; how far across, in half widths.
 const LOOKS: f64 = 3.0;
+/// A hall's roof falls in only where so much rock lies over it at the most, m; the land leans so much over the hole at the most, m.
+const FELL: f64 = 9.0;
+const LEANS: f64 = 3.0;
+/// Under less rock than this, m, no stone has dripped by its mouth.
+const DRY: f64 = 0.8;
 const ACROSS: [f64; 5] = [-0.95, -0.5, 0.0, 0.5, 0.95];
 
 /// A square of the ground: which face of the planet's cube, which column and row.
@@ -93,6 +104,12 @@ pub fn lava_ran(m: &Mapped, q: V3) -> bool {
     small.spots(q, 3.0 / m.map.radius_km, 0.5, false).into_iter().filter_map(|s| small.at(s)).any(|v| holds(&v, off(&v), wet))
 }
 
+/// Whether a world's rock is limestone, with water to hollow it and plants to sour that.
+pub fn limestone(m: &Mapped) -> bool {
+    let kit = &m.map.kit;
+    kit.no_water < 0.5 && kit.no_plants < 0.5 && rock_of(&m.facts.env, m.facts.seed) == Rock::Limestone
+}
+
 /// A cave of a world: where its own places begin (its x is the chart's right, its z the chart's back), how high its mouth's floor is over the gate's ground, m, and
 /// what it is.
 #[derive(Clone, Debug, PartialEq)]
@@ -100,13 +117,17 @@ pub struct Site {
     pub cell: Cell,
     pub chart: Chart,
     pub high: f64,
-    pub tube: Tube,
+    pub cave: Cave,
 }
 /// The cave of a square of ground, if it has one. For a job's thread: it reads the land itself.
 pub fn cave_of(p: &Placed, cell: Cell, ground: &mut Ground, own: &mut Own) -> Option<Site> {
     let (m, radius) = (&p.mapped, p.globe.radius);
     let mut r = Draws::of([m.facts.seed, SALT, cell.face, cell.i, cell.j]);
-    if r.share() >= SHARE || !lava_ran(m, cell.way([0.5, 0.5], radius)) {
+    if r.share() >= SHARE {
+        return None;
+    }
+    let lava = lava_ran(m, cell.way([0.5, 0.5], radius));
+    if !lava && !limestone(m) {
         return None;
     }
     let pull = 9.81 * m.facts.body.gravity;
@@ -118,7 +139,7 @@ pub fn cave_of(p: &Placed, cell: Cell, ground: &mut Ground, own: &mut Own) -> Op
             return None;
         }
         let here = ground.here(p, up);
-        if here.water > 0.0 || matches!(here.cover, Cover::Map(QuickBiome::Ice | QuickBiome::SandSea | QuickBiome::DriedSeaBed)) {
+        if here.water > 0.0 || matches!(here.cover, Cover::Map(QuickBiome::Ice | QuickBiome::SandSea | QuickBiome::DriedSeaBed)) || !lava && f64::from(here.rain) < RAIN {
             return None;
         }
         // (How the land leans over some metres.)
@@ -134,33 +155,62 @@ pub fn cave_of(p: &Placed, cell: Cell, ground: &mut Ground, own: &mut Own) -> Op
             let (a, [x, z]) = (0.9 * (turn - 0.5), leans.map(|l| l / steep));
             (Mouth::Hillside, [x * cos(a) - z * sin(a), x * sin(a) + z * cos(a)])
         } else {
-            let deep = 1.3 * Tube::high_of(seed, pull) + OVER + 5.0 * over * over;
+            let deep = 1.3 * if lava { Tube::high_of(seed, pull) } else { Halls::high_of(seed) } + OVER + 5.0 * over * over;
             (Mouth::Fallen { deep }, [sin(TAU * turn), cos(TAU * turn)])
         };
         let [right, _, back] = flat.turn;
         let turned = |a: f64, b: f64| -> V3 { core::array::from_fn(|k| a * right[k] + b * back[k]) };
         let chart = Chart { turn: [turned(z, -x), up, turned(x, z)], at_gate: false };
         let high = here.bed - if let Mouth::Fallen { deep } = mouth { deep } else { 0.0 };
-        let site = Site { cell, chart, high, tube: Tube::new(seed, pull, mouth) };
-        site.fits(p, ground).then_some(site)
+        let cave = if lava {
+            Cave::Lava(Tube::new(seed, pull, mouth))
+        } else {
+            let there = |v: f32, [from, to]: [f64; 2]| smooth(from, to, f64::from(v));
+            Cave::Limestone(Halls::new(seed, pull, mouth, there(here.summer - here.half, DRIPS[0]) * there(here.rain, DRIPS[1])))
+        };
+        let mut site = Site { cell, chart, high, cave };
+        site.fits(p, ground).then(|| {
+            site.settled(p, ground);
+            site
+        })
     })
 }
 impl Site {
     /// How far in the land may lie open or thin over it, m: its ramp; or, from a hillside, till the hill has risen over its roof.
     pub fn open(&self) -> f64 {
-        match self.tube.mouth {
-            Mouth::Hillside => 4.0 * (self.tube.high + OVER),
-            Mouth::Fallen { .. } => self.tube.mouth.ramp(),
+        match self.cave.mouth() {
+            Mouth::Hillside => 4.0 * (self.cave.high() + OVER),
+            Mouth::Fallen { .. } => self.cave.mouth().ramp(),
+        }
+    }
+    /// How far from its mouth the land may be open, m.
+    pub fn reach(&self) -> f64 {
+        let hole = self.cave.hole().map_or(0.0, |h| length(h.at) + 2.0 * h.wide);
+        (self.open() + 2.0 * self.cave.half_at(0.0)).max(hole)
+    }
+    /// None of its stones left where its roof stands out of the land; the roof of its hall fallen in, if it is one of those and little enough rock lies over it.
+    fn settled(&mut self, p: &Placed, ground: &Ground) {
+        let from = self.open() + 6.0;
+        let Cave::Limestone(halls) = &mut self.cave else { return };
+        let bed = |at: [f64; 2]| ground.bed(p, self.chart.way(at, p.globe.radius)) - self.high;
+        let stones: Vec<_> = halls.drips.iter().copied().filter(|d| halls.line.beside(d.at)[0] > from || halls.at(d.at).is_some_and(|h| bed(d.at) - h.roof > DRY)).collect();
+        halls.drips = stones;
+        let Some(mut hole) = halls.may_open().filter(|h| h.on[0] - 2.0 * h.wide > from) else { return };
+        let land = |a: f64, off: f64| bed([hole.at[0] + off * sin(a), hole.at[1] + off * cos(a)]);
+        let (low, high) = (0..8).map(|k| land(TAU * f64::from(k) / 8.0, 1.3 * hole.wide)).chain([land(0.0, 0.0)]).fold((f64::MAX, f64::MIN), |(a, b), l| (a.min(l), b.max(l)));
+        if high - hole.roof < FELL && high - low < LEANS {
+            hole.top = high + 1.5;
+            halls.opened(hole);
         }
     }
     /// Whether the land there holds it, its squares held: all of it in its own square of ground, so that no two ever meet.
     fn fits(&self, p: &Placed, ground: &Ground) -> bool {
-        let (radius, tube) = (p.globe.radius, &self.tube);
-        if tube.line.long() < self.open() + 30.0 {
+        let (radius, cave) = (p.globe.radius, &*self.cave);
+        if cave.line().long() < self.open() + 30.0 {
             return false;
         }
-        let along: Vec<f64> = (0..=(tube.line.long() / LOOKS) as usize).map(|k| k as f64 * LOOKS).collect();
-        let places: Vec<([f64; 2], f64)> = along.iter().flat_map(|s| ACROSS.map(|t| (tube.line.place([*s, t * tube.half]), *s))).collect();
+        let along: Vec<f64> = (0..=(cave.line().long() / LOOKS) as usize).map(|k| k as f64 * LOOKS).collect();
+        let places: Vec<([f64; 2], f64)> = along.iter().flat_map(|s| ACROSS.map(|t| (cave.line().place([*s, t * cave.half_at(*s)]), *s))).collect();
         let ways: Vec<V3> = places.iter().map(|(at, _)| self.chart.way(*at, radius)).collect();
         let gate = Chart::default();
         let mine = |w: &V3| Cell::of(p.globe.to_map(*w), radius) == self.cell && length(gate.flat(*w, radius)) > FROM_GATE;
@@ -171,7 +221,7 @@ impl Site {
         ground.beds(p, &ways, &mut land);
         let mut lowest = f64::MAX;
         for ((at, s), land) in places.iter().zip(&land) {
-            let Some(sheets) = tube.at(*at) else { continue };
+            let Some(sheets) = cave.at(*at) else { continue };
             lowest = lowest.min(self.high + sheets.floor);
             if *s > self.open() && land - (self.high + sheets.roof) < OVER {
                 return false;
@@ -189,7 +239,7 @@ impl Site {
         let round = [0.25, 0.75].into_iter().flat_map(|s| (0..8).map(move |k| (s, TAU * f64::from(k) / 8.0)));
         ways.iter().skip(2).step_by(3 * ACROSS.len()).all(over)
             && round.into_iter().all(|(s, a)| {
-                let [x, z] = self.tube.line.place([s * self.tube.line.long(), 0.0]);
+                let [x, z] = self.cave.line().place([s * self.cave.line().long(), 0.0]);
                 let w = self.chart.way([x + 120.0 * sin(a), z + 120.0 * cos(a)], radius);
                 let (bed, deep) = ground.wet(p, w);
                 deep <= 0.0 || bed + deep < lowest

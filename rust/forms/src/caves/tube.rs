@@ -4,7 +4,7 @@ use base::stream::Stream;
 use base::sums::{length, mix, smooth, sqrt};
 use core::f64::consts::{PI, TAU};
 
-use super::sheets::{Block, Line, Sheets, along, arch, over};
+use super::sheets::{Block, Hollowed, Line, Sheets, along, arch, over};
 
 /// How wide, m, where one weighs as on Earth, and the most anywhere; a third as high, but never too low to walk in.
 const WIDE: [f64; 2] = [4.0, 15.0];
@@ -14,12 +14,12 @@ const LOWEST: f64 = 2.9;
 const LONG: [f64; 2] = [60.0, 200.0];
 const FALLS: [f64; 2] = [0.5, 1.0];
 /// Its inner end: the roof comes down to the floor over so much of its width.
-const ENDS: f64 = 1.2;
+pub(super) const ENDS: f64 = 1.2;
 /// The steepest a heap of fallen rock lies, and the ramp of one that reaches the open land: one walks up both. Rise over run.
 const HEAP: f64 = 0.3;
 const RAMP: f64 = 0.32;
 /// How far over the land its floor's sheet has risen past its mouth, m.
-const LIP: f64 = 0.8;
+pub(super) const LIP: f64 = 0.8;
 /// The room there is in its low place, m, where it has one; one tube in so many has.
 const LOW: [f64; 2] = [1.3, 1.6];
 const LOW_IN: f64 = 0.2;
@@ -74,7 +74,7 @@ pub struct Tube {
     low: Option<[f64; 2]>,
 }
 
-fn within(r: &mut Stream, [from, to]: [f64; 2]) -> f64 {
+pub(super) fn within(r: &mut Stream, [from, to]: [f64; 2]) -> f64 {
     r.between(from, to)
 }
 
@@ -129,11 +129,6 @@ impl Tube {
         tube.blocks = tube.strewn(r);
         tube
     }
-    /// Its half width so far along: wider and narrower by a tenth or two, drawn in at its low place.
-    pub(super) fn half_at(&self, s: f64) -> f64 {
-        let wave = 1.0 + 0.13 * along(s / (5.0 * self.half), self.own) + 0.05 * along(s / 4.0, self.own ^ 1);
-        self.half * wave * (1.0 - 0.25 * self.lowers(s))
-    }
     /// How much of its low place is there: 1 in its middle, over some three metres each way, and more the higher its roof has to come down.
     fn lowers(&self, s: f64) -> f64 {
         self.low.map_or(0.0, |[at, _]| 1.0 - smooth(0.5, 3.0 + 0.9 * (self.high - LOWEST), (s - at).abs()))
@@ -146,12 +141,51 @@ impl Tube {
     fn heaped(&self, s: f64, t: f64) -> f64 {
         self.falls.iter().map(|f| f.high * (1.0 - smooth(0.0, 1.0, (s - f.at).abs() / f.half)) * (1.0 - 0.35 * t * t)).fold(0.0, f64::max)
     }
-    /// Its floor and its roof at a place; none outside its walls. What stands over the land is the land's to leave out: from a hillside it runs out some way before its mouth.
-    pub fn at(&self, place: [f64; 2]) -> Option<Sheets> {
-        self.here(self.line.beside(place))
+    /// Its blocks: heaped where its roof fell, a few elsewhere, the way through its middle left open.
+    fn strewn(&self, r: &mut Stream) -> Vec<Block> {
+        let mut all: Vec<Block> = Vec::new();
+        let tries = (self.line.long() * self.half * 0.9) as usize;
+        for _ in 0..tries {
+            let (s, side) = (self.line.long() * r.share(), r.share() * 2.0 - 1.0);
+            let t = r.share();
+            let (wide, turned) = (mix(0.3, 1.1 + 0.12 * self.half, t * t * t), r.share() * TAU);
+            let near = self.falls.iter().map(|f| 1.0 - smooth(0.3, 1.3, (s - f.at).abs() / f.half)).fold(0.03, f64::max);
+            let entry = if s < self.mouth.ramp() { 0.7 } else { 0.0 };
+            let right = side * (self.half_at(s) * 0.92 - wide / 2.0);
+            if r.share() > near.max(entry) || right.abs() < WAY + wide * 0.7 {
+                continue;
+            }
+            let at = self.line.place([s, right]);
+            let clear = all.iter().all(|b| length([b.at[0] - at[0], b.at[1] - at[1]]) > (b.wide + wide) * 0.45);
+            if clear && self.at(at).is_some_and(|a| a.room() > wide * 1.2) {
+                all.push(Block { at, wide, turned });
+            }
+        }
+        all
     }
-    /// The same so far along its middle line, and so far to its right, m.
-    pub fn here(&self, [s, right]: [f64; 2]) -> Option<Sheets> {
+}
+impl Hollowed for Tube {
+    fn line(&self) -> &Line {
+        &self.line
+    }
+    fn mouth(&self) -> Mouth {
+        self.mouth
+    }
+    fn half(&self) -> f64 {
+        self.half
+    }
+    fn high(&self) -> f64 {
+        self.high
+    }
+    fn blocks(&self) -> &[Block] {
+        &self.blocks
+    }
+    /// Its half width so far along: wider and narrower by a tenth or two, drawn in at its low place.
+    fn half_at(&self, s: f64) -> f64 {
+        let wave = 1.0 + 0.13 * along(s / (5.0 * self.half), self.own) + 0.05 * along(s / 4.0, self.own ^ 1);
+        self.half * wave * (1.0 - 0.25 * self.lowers(s))
+    }
+    fn here(&self, [s, right]: [f64; 2]) -> Option<Sheets> {
         let half = self.half_at(s);
         let t = right / half;
         // (Its inner end is round.)
@@ -176,35 +210,16 @@ impl Tube {
         if let Some([_, room]) = self.low {
             roof = mix(roof, ground + 0.12 + room * arch(out), self.lowers(s));
         }
-        let Mouth::Fallen { deep } = self.mouth else { return (roof > floor).then_some(Sheets { floor, roof }) };
-        // (Where it fell in, all of the roof is gone, and what it was lies as a ramp up to the land.)
-        let climbs = deep * (1.0 - smooth(0.0, 1.0, s / self.mouth.ramp()));
-        // (Its edge lies where one still walks in under it upright, and is ragged.)
-        let edge = (self.high * 0.88 - 2.35).max(0.15) * (0.8 + 0.2 * over([s / 2.0, right / 2.0], self.own ^ 9));
-        let gone = smooth(edge * 0.8, edge, climbs);
-        let (floor, roof) = (floor * (1.0 - climbs / deep) + climbs + LIP * climbs / deep * smooth(0.0, 0.8, -s / self.half), roof + gone * (deep + 2.0));
-        (roof > floor).then_some(Sheets { floor, roof })
+        fell_in(self, (self.own, self.half), [s, right], [floor, roof])
     }
-    /// Its blocks: heaped where its roof fell, a few elsewhere, the way through its middle left open.
-    fn strewn(&self, r: &mut Stream) -> Vec<Block> {
-        let mut all: Vec<Block> = Vec::new();
-        let tries = (self.line.long() * self.half * 0.9) as usize;
-        for _ in 0..tries {
-            let (s, side) = (self.line.long() * r.share(), r.share() * 2.0 - 1.0);
-            let t = r.share();
-            let (wide, turned) = (mix(0.3, 1.1 + 0.12 * self.half, t * t * t), r.share() * TAU);
-            let near = self.falls.iter().map(|f| 1.0 - smooth(0.3, 1.3, (s - f.at).abs() / f.half)).fold(0.03, f64::max);
-            let entry = if s < self.mouth.ramp() { 0.7 } else { 0.0 };
-            let right = side * (self.half_at(s) * 0.92 - wide / 2.0);
-            if r.share() > near.max(entry) || right.abs() < WAY + wide * 0.7 {
-                continue;
-            }
-            let at = self.line.place([s, right]);
-            let clear = all.iter().all(|b| length([b.at[0] - at[0], b.at[1] - at[1]]) > (b.wide + wide) * 0.45);
-            if clear && self.at(at).is_some_and(|a| a.room() > wide * 1.2) {
-                all.push(Block { at, wide, turned });
-            }
-        }
-        all
-    }
+}
+/// A floor and a roof there, all of that roof gone where it fell in: what it was lies there as a ramp up to the land. None where there is no room.
+pub(super) fn fell_in(of: &impl Hollowed, (own, half): (u32, f64), [s, right]: [f64; 2], [floor, roof]: [f64; 2]) -> Option<Sheets> {
+    let Mouth::Fallen { deep } = of.mouth() else { return (roof > floor).then_some(Sheets { floor, roof }) };
+    let climbs = deep * (1.0 - smooth(0.0, 1.0, s / of.mouth().ramp()));
+    // (Its edge lies where one still walks in under it upright, and is ragged.)
+    let edge = (of.high() * 0.88 - 2.35).max(0.15) * (0.8 + 0.2 * over([s / 2.0, right / 2.0], own ^ 9));
+    let gone = smooth(edge * 0.8, edge, climbs);
+    let (floor, roof) = (floor * (1.0 - climbs / deep) + climbs + LIP * climbs / deep * smooth(0.0, 0.8, -s / half), roof + gone * (deep + 2.0));
+    (roof > floor).then_some(Sheets { floor, roof })
 }
