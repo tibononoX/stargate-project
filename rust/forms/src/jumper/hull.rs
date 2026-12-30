@@ -14,7 +14,7 @@ pub mod tube;
 use super::V3;
 use super::bulkhead::LEAF;
 use super::cabin::{Rooms, cabin};
-use super::mesh::{Level, Mesh, STRIDE, add, dot, mul, sub};
+use super::mesh::{Level, Mesh, STRIDE, add, dot, mat, mul, sub};
 use super::pods::{PARTS, Place, Pod, Ways, across, bay, facing, mirrored, pods, put};
 use super::ramp::{hinge, ramp_at, ramp_down};
 use super::relief::{least, most};
@@ -109,8 +109,8 @@ pub fn make_jumper(s: &Shape, level: Level) -> Jumper {
     sides::sides(&solid, &hull, &flank);
     rear::rear(&solid, &door, &hull, &ring.iter().map(|c| c.p).collect::<Vec<_>>(), &flank);
     for to in [solid.clone(), mirrored(&solid)] {
-        bay(&to, s, &flank);
-        weapon_bay(&to, s, &flank);
+        bay(&to.folded(mat::IN_POD), s, &flank);
+        weapon_bay(&to.folded(mat::IN_BAY), s, &flank);
     }
     let leaves = [Mesh::new(level), Mesh::new(level)];
     // (Its inside's outline from the finest section whatever the level: a few broad faces, the window cut in the one, which a coarser one could close.)

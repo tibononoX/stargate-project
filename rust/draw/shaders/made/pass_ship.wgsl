@@ -30,7 +30,9 @@ fn main_() {
     return;
   }
   sunShip_ = shipOpen_(v_hull, v_chart, v_shine_ship.w);
-  var mat: i32 = i32(v_how_ship.x + 0.5);
+  // (Of what is folded away, its material is so many on: ship_worn.wgsl.)
+  let folded_: i32 = i32(v_how_ship.x + 0.5) / 64;
+  var mat: i32 = i32(v_how_ship.x + 0.5) % 64;
   // (What is dark and sunk in its rooms: as the hull's seams, but nothing of the weather gets to it, and it mirrors no sky: one seen from its back did, all of it; the owner, 2026-12-30.)
   let slot_: bool = mat == 44;
   if (slot_) {
@@ -83,7 +85,7 @@ fn main_() {
   }
   // (What it bears of the places it stood in, on its outside: ship_worn.wgsl.)
   if (!slot_ && (mat <= 2 || mat == 8 || (mat >= 13 && mat <= 16))) {
-    wearsShip_(pixel());
+    wearsShip_(pixel(), folded_);
   }
   if (mat == 20) {
     col *= 0.8 + 0.3 * fbm_ship(v_at.xz * 1.4);

@@ -236,7 +236,7 @@ fn the_jumper_is_dark_in_its_bays_and_under_it_alone() {
     let open: Vec<_> = jumper::FIELDS.iter().zip(&all).map(|(f, all)| open_by(f, all.iter().copied())).collect();
     // (How open its corners of a material that face so are on the whole, in one of its fields.)
     let mean = |k: usize, m: f64, which: &dyn Fn(V3, V3) -> bool, way: usize| {
-        let at = j.outside.chunks_exact(16).filter(|c| f64::from(c[13]) == m).map(|c| ([0, 1, 2].map(|i| f64::from(c[i])), [3, 4, 5].map(|i| f64::from(c[i]))));
+        let at = j.outside.chunks_exact(16).filter(|c| mat::plain(f64::from(c[13])) == m).map(|c| ([0, 1, 2].map(|i| f64::from(c[i])), [3, 4, 5].map(|i| f64::from(c[i]))));
         let of: Vec<f64> = at.filter(|(p, n)| which(*p, *n)).map(|(p, n)| read(&jumper::FIELDS[k], &open[k], p, n)[way]).collect();
         println!("{} corners, {:.2}", of.len(), of.iter().sum::<f64>() / of.len() as f64);
         assert!(of.len() > 20, "{} corners", of.len());
