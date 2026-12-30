@@ -124,14 +124,21 @@ async function make(dir, of, who, say) {
 
   const env = { CARGO_TARGET_DIR: at('built') };
   const [game, page, looked] = [at('game'), at('page'), at('looked')];
-  for (const d of [page, looked]) rmSync(d, { recursive: true, force: true });
+  rmSync(looked, { recursive: true, force: true });
   mkdirSync(looked, { recursive: true });
   const rust = path.join(source, 'rust');
-  await turn(who, 'build', "The release's Windows game built; 10 min", process.execPath, ['tools/away.mjs', `--out=${game}`], { cwd: rust, env });
+  // (Built of this very commit at the last try, stopped later on: not built again.)
+  const done = json(at('built.json'), {});
+  const already = (what) => done.commit === commit && done[what] === true;
+  const isBuilt = (what) => put(at('built.json'), Object.assign(done.commit === commit ? done : Object.assign(done, { commit, game: false, page: false }), { [what]: true }));
+  if (!already('game')) await turn(who, 'build', "The release's Windows game built; 10 min", process.execPath, ['tools/away.mjs', `--out=${game}`], { cwd: rust, env });
+  isBuilt('game');
   say('the Windows game is built');
   // (The page's second compiler is kept apart from the computer's own, where this one has it: the owner, 2026-12-23, "yes, install it for the browser version only".)
   const second = path.join(beside(), 'browser', 'rustup');
-  await turn(who, 'build', "The release's page built; 10 min", process.execPath, ['tools/web.mjs', '--threads', `--out=${page}`], { cwd: rust, env: { ...env, ...(existsSync(second) ? { RUSTUP_HOME: second } : {}) } });
+  if (!already('page')) rmSync(page, { recursive: true, force: true });
+  if (!already('page')) await turn(who, 'build', "The release's page built; 10 min", process.execPath, ['tools/web.mjs', '--threads', `--out=${page}`], { cwd: rust, env: { ...env, ...(existsSync(second) ? { RUSTUP_HOME: second } : {}) } });
+  isBuilt('page');
   say('the page is built');
 
   // Each opened once, as a player has it: the game with no window, from a folder of a new player's, our tools out of its reach.
@@ -140,13 +147,18 @@ async function make(dir, of, who, say) {
     const shot = path.join(looked, 'game.rgba');
     await turn(who, 'pictures', "The release's Windows game opened once as a new player's, for a picture; 3 min", path.join(game, GAME), ['--world=3000', '--hour=10', '--size=1280x720', `--shot=${shot}`], {
       cwd: player,
-      env: { LOCALAPPDATA: player, DXC: '', 'ProgramFiles(x86)': path.join(player, 'none') },
+      env: { LOCALAPPDATA: player, DXC: undefined, 'ProgramFiles(x86)': path.join(player, 'none') },
     });
     if (!shows(readFileSync(shot))) throw new Error(`the game drew nothing: ${shot}`);
     // (For who looks: a raw picture is upside down.)
     spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '1280x720', '-i', shot, '-vf', 'vflip', path.join(looked, 'game.png')], { windowsHide: true });
   } finally {
-    rmSync(player, { recursive: true, force: true });
+    // (Held a moment more by what has just ended, it may stay behind: that is not to hide why the game did not open.)
+    try {
+      rmSync(player, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    } catch (e) {
+      say(`left behind: ${player} (${e.code})`);
+    }
   }
   say('the Windows game opens and draws');
   const told = await turn(who, 'pictures', "The release's page opened once, till its world is there; 3 min", process.execPath, ['tools/page.mjs', page, looked, '--address=world=3000&hour=10&quiet', 'wait ready 600', 'shot page.png', 'told'], { cwd: rust });
