@@ -161,7 +161,7 @@ async function make(dir, of, who, say) {
     }
   }
   say('the Windows game opens and draws');
-  const told = await turn(who, 'pictures', "The release's page opened once, till its world is there; 3 min", process.execPath, ['tools/page.mjs', page, looked, '--address=world=3000&hour=10&quiet', 'wait ready 600', 'shot page.png', 'told'], { cwd: rust });
+  const told = await turn(who, 'pictures', "The release's page opened once, till its world is there; 3 min", process.execPath, [path.join(repo, '..', 'rust', 'tools', 'page.mjs'), page, looked, '--address=world=3000&hour=10&quiet', 'wait ready 600', 'shot page.png'], { cwd: rust });
   const wrong = told.split('\n').filter((l) => /console error|^ *[\d.]+ s {2}stopped/.test(l));
   if (wrong.length || statSync(path.join(looked, 'page.png')).size < 100_000) throw new Error(`the page: ${wrong.join('\n') || 'it shows next to nothing'}`);
   say('the page opens and draws');
