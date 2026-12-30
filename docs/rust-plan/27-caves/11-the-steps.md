@@ -55,7 +55,7 @@ All of [part 9](09-the-walls-field.md).
 [Part 10](10-the-rest-built.md), "Networks".
 
 - `forms/src/caves/sheets.rs` (`Hollowed`: `lines` for `line`), `network.rs` (new: the lines, where they join, how each ends), `walk.rs` (new: floors and roofs baked from the mesh); `tube.rs` (a braid), `halls.rs` (side passages, an upper level); `desk/src/caved/met.rs` (`Hollow::sheets` by the feet's height); `desk/src/caved.rs` (pieces made ahead, those out of sight not drawn); `world/src/caves.rs` (`fits` for all of it).
-- **Checked by**: tests over a thousand seeds: the way out from every square one can stand on; no passage through another but where they join; the echo and the camera still stopped by rock (`one_walks_in_it_and_never_through_it`). In an open copy: a fork taken both ways, the upper level reached and left.
+- **Checked by**: tests over a thousand seeds: the way out from every square one can stand on, or, in a cave with no exit, the way to its gate and its dialling device; no passage through another but where they join; the echo and the camera still stopped by rock (`one_walks_in_it_and_never_through_it`). In an open copy: a fork taken both ways, the upper level reached and left.
 - The largest step after C12, and the one most likely to be cut in two: side passages first, levels after.
 
 ## C17. Water

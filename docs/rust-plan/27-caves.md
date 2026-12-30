@@ -161,9 +161,10 @@ Begun on 2026-12-30: the trial, in a small program beside the game (its three fi
 ### C11. Gates in caves
 
 - The seed says `Cavern`: its place is drawn where its rock holds caves, and the gate stands in a chamber 30 to 60 m wide, its floor level for 12 m round, with a hole in the roof in some. `placed_environment` then keeps the cave's biome.
-- **Always a way out on foot**, "a short one or a long one, or anything in between" (the owner): its length is the seed's, from a few steps, the daylight seen from the gate, to some 500 m in the dark [M], as often short as long. Over 200 m it is several pieces of C1 end to end, each with its own
+- **Some have no exit** (the owner, 2026-12-30: "Some caves can have no exit"): a closed cave, no mouth and no daylight, that one comes to and leaves by its gate alone. One in five [M]. Its dialling device always stands there with the gate and works, or whoever came would be shut in for good; its air is the cave's own.
+- **The others have a way out on foot**, "a short one or a long one, or anything in between" (the owner): its length is the seed's, from a few steps, the daylight seen from the gate, to some 500 m in the dark [M], as often short as long. Over 200 m it is several pieces of C1 end to end, each with its own
   two sheets, made one ahead of whoever walks.
-- **Checked**: over a thousand seeds, whoever walks gets from the gate to the open land, his room and his slopes those of C1; the lengths told, short, middling and long all among them.
+- **Checked**: over a thousand seeds, whoever walks gets from the gate to the open land, or, in one with no exit, to its dialling device from every place he can stand on; his room and his slopes those of C1; the lengths told, short, middling and long all among them.
 - **Moves some gates' places**, one in 500: free while the game is in development, and all gates are to be reseeded anyway.
 
 ## Looked at and left
@@ -178,7 +179,7 @@ On 2026-12-26, all five as advised:
 
 1. **Which first**: a lava tube, whole; then limestone, sea and ice.
 2. **How many**: as in nature, one each km or two where the rock is right, none elsewhere.
-3. **Gates in caves**: yes, last, always with a way out on foot, "a short one or a long one, or anything in between".
+3. **Gates in caves**: yes, last, with a way out on foot, "a short one or a long one, or anything in between"; since 2026-12-30, "Some caves can have no exit": one leaves those by the gate.
 4. **The jumper inside**: "no jumper inside either for now".
 5. **When**: "when best suitable": left to the sessions. Ours: after the tracks and the erosion, C1 on; arches and shelters (C10) whenever there is a gap.
 
