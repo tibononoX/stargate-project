@@ -1,0 +1,40 @@
+# The game's releases: one build, for the page and the launcher
+
+How the site takes a new version of the game and gives it to whoever has its address. The owner, 2026-12-29: "Can we have both the browser version AND a way to download the standalone game, from the
+VPS itself? [...] The browser version would follow the uploaded build too". The plan and what is left of it: [One release](rust-plan/17-in-the-browser/06-one-release-and-a-launcher.md). Built: the site's
+part, `server/src/releases.ts` (its tests: `server/test/releases.test.ts`, `releaseMade.ts` making small ones as the owner's computer will).
+
+## What a release is
+
+**A list and its files.** The list says its number, its commit, what is new, and for each part (`page`, `game`, later `launcher`) every file: its path, its size and SHA-256 once unpacked, and how it is
+packed (`none`, `gzip` for the launcher, `br` for a browser) with that packed file's own size and sum. A file is kept and sent by the sum of its packed bytes: what did not change from one release to the
+next is neither sent, kept nor downloaded twice.
+
+**It is signed**, by a P-256 key (the kind Windows checks by itself) whose private half stays on the owner's computer. What is signed travels as `{ text, signature }`, the very text that was signed.
+The public half is one line, `releases.pub` at the root of the repository, read by the site and to be built into the launcher: one file, so the two never part. No such file, and no `RELEASES_KEY` in its
+place (a server for tries): the site takes and gives no release, and the page is the one it was built with.
+
+**No password to keep**: the site takes nothing but what a signed list names, byte for byte. So nothing is to be set in CapRover, and the plan's "sender's key" was dropped.
+
+## How one goes out
+
+| Asked of `/galaxy` | What it does |
+|---|---|
+| `PUT in/list` | A signed list, its number above every one that was current. Answers which files are lacking, and a ticket to send them with. Sent again after a cut, it goes on where it was |
+| `PUT in/files/<sum>` | One file, with the ticket. Kept only if it is the very one the list names: cut, too long or changed, nothing of it stays |
+| `PUT in/now` | A signed order, "now this number": the page and the launcher turn to it at the same moment, if it is whole. **The same order goes back** to one kept |
+| `GET now.json` | The current list and order as they were signed, and the numbers kept: for the launcher |
+| `GET files/<sum>` | A file as packed, from where a download was cut if asked so |
+| `GET play` | The game's page, of the current release; admins have the same at `/tools/camera` |
+| `GET r/<number>/...` | A release's page's own files, at an address of their own, kept for good by the browser |
+
+## What must hold
+
+- **A release half sent is given to nobody**, and one made current is on the disk before the site says so: a stop or a power cut leaves the one before.
+- **An order works once**: older than the last one, it is refused, so an old one sent again by somebody else turns nothing back.
+- **Two are kept, the current one and the one before** (`KEPT`; the owner, 2026-12-30: "Make sure the website only keeps the release of before to save space"): so one can go back, and a page open while
+  the release changes finds its own files still. What neither names is deleted as the release changes; only while a new one is being sent are its files there too.
+- **The database's disk is never filled** (they lie beside it, in `/app/data/releases`): 1 GB of them at most, and none taken that would leave less than 2 GB free.
+- **A damaged release is not given**: the site then has the page it was built with, or none.
+- **Open to whoever has the address**, no account, no cookie; no search engine keeps it.
+- **The private key lost, no launcher already given will take another release**: a copy of it belongs somewhere safe, off this computer.

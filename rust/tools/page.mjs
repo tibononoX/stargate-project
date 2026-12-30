@@ -1,5 +1,6 @@
 // The game in a page, opened once in a browser of its own and given orders, then closed (rust/docs/systems/the-page.md): what `drive.mjs` is to desk.
 //   node tools/page.mjs <built page> <out> [--address="world=3000&hour=10"] [--size=1600x900] [--port=8099] [--exe=edge] [--seen] [--driven] [--pads] [--lock] orders...
+//   <built page>: its folder, served by itself; or the address of a site that gives it (http://localhost:8000/galaxy/play)
 //   node tools/page.mjs --to=<out> orders...   more of them to one that is at its order 'more', answered here
 // In a turn: node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=pictures --for="..." -- node tools/page.mjs ...
 // Orders, each in quotes, done in turn:
@@ -75,9 +76,10 @@ setInterval(() => {
   was = now;
 }, 1000).unref();
 
-const server = spawn(process.execPath, [fileURLToPath(new URL('../site/page/serve.mjs', import.meta.url)), resolve(built), String(port)], { stdio: 'ignore' });
-process.on('exit', () => server.kill());
-const address = `http://localhost:${port}/?play&${option('address', 'world=3000&hour=10&quiet')}${args.includes('--driven') ? '&drive=page' : ''}`;
+const given = /^https?:/.test(built);
+const server = given ? null : spawn(process.execPath, [fileURLToPath(new URL('../site/page/serve.mjs', import.meta.url)), resolve(built), String(port)], { stdio: 'ignore' });
+process.on('exit', () => server?.kill());
+const address = `${given ? built : `http://localhost:${port}/`}?play&${option('address', 'world=3000&hour=10&quiet')}${args.includes('--driven') ? '&drive=page' : ''}`;
 const debug = port + 1;
 const flags = [`--remote-debugging-port=${debug}`, `--window-size=${wide},${tall}`, '--mute-audio', '--force-device-scale-factor=1', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'];
 const { browser, close } = launchBrowser({ name: 'stargate-page', exe: option('exe', 'edge'), args: [...(seen ? [] : ['--headless=new']), ...flags, 'about:blank'] });

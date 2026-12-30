@@ -1,4 +1,5 @@
 // Server settings, read once from the environment (.env in development). Every variable is in .env.example.
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseAddress, type SmtpSettings } from './mail/smtp.js';
@@ -26,6 +27,9 @@ export type Config = {
   superAdmin: number | null;
   /** The key of whoever sends the friends' page its list (friends.ts), by its SHA-256 alone (FRIENDS_KEY_SHA256, set in CapRover). Null: there is no such page. */
   friendsKey: string | null;
+  /** The public half of the key the game's releases are signed with (releases.ts): the repository's releases.pub, or RELEASES_KEY in its place (a server for tries). Null: this
+   *  site takes and gives none. */
+  releasesKey: string | null;
 };
 
 /** A plausible email address (no spaces, one @, a dot in the domain). */
@@ -102,6 +106,14 @@ function friendsKey(value: string | undefined): string | null {
 // server/src or server/dist -> the repo's web/dist
 const defaultWebDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
+// The same file the launcher is built with, so that the two never part.
+const RELEASES_PUB = fileURLToPath(new URL('../../releases.pub', import.meta.url));
+
+function releasesKey(value: string | undefined): string | null {
+  const text = (value ?? '').trim() || (existsSync(RELEASES_PUB) ? readFileSync(RELEASES_PUB, 'utf8').trim() : '');
+  return text || null;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     port: Number(env.PORT) || 8000,
@@ -115,5 +127,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     recovery: recovery(env),
     superAdmin: superAdmin(env.SUPER_ADMIN),
     friendsKey: friendsKey(env.FRIENDS_KEY_SHA256),
+    releasesKey: releasesKey(env.RELEASES_KEY),
   };
 }
