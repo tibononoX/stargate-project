@@ -16,9 +16,9 @@ export const RELEASES_PATH = '/galaxy';
 /** Where the page's own files say they are (rust/site/page/index.html): each release's are given at an address of its own. */
 const WRITTEN = '/assets/tools/galaxy/';
 const GB = 2 ** 30;
-/** The current release and the one before it are kept, no more (the owner, 2026-12-30: "Make sure the website only keeps the release of before to save space"). A list's bytes; what a file and all of them may take; what is left free on the disk, which is the database's too. */
+/** The current release and the one before it are kept, no more (the owner, 2026-12-30: "Make sure the website only keeps the release of before to save space"). A list's bytes; what a file and all of them may take; what is left free on the disk, which is the database's too, and whose nightly copy stops under 2 GB. */
 export const KEPT = 2;
-const MOST = { list: 2 << 20, file: 400 << 20, all: GB, free: 2 * GB };
+const MOST = { list: 2 << 20, file: 400 << 20, all: GB, free: 5 * GB };
 /** How far ahead of this clock an order's may be, ms. */
 const AHEAD = 10 * 60_000;
 

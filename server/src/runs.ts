@@ -16,7 +16,7 @@ const DAY = 24 * 60 * 60_000;
 /** How long a run is kept, days: what the launcher's question says. */
 export const DAYS = 30;
 /** What is taken: a piece packed and unpacked, a run unpacked; a player's runs, and their packed bytes in a day; new players in a day; all that is kept; what is left free on the disk, which is the database's too. */
-export const MOST = { piece: 256 << 10, unpacked: MB, run: 64 * MB, runs: 500, day: 20 * MB, players: 50, all: 300 * MB, free: 2 * 2 ** 30, letters: 24 };
+export const MOST = { piece: 256 << 10, unpacked: MB, run: 64 * MB, runs: 500, day: 20 * MB, players: 50, all: 300 * MB, free: 5 * 2 ** 30, letters: 24 };
 /** How far from this clock's a reader's may be, ms. */
 const AGO = 60_000;
 

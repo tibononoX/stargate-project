@@ -116,10 +116,10 @@ Beside `server/src/releases.ts`, the same way:
 | `DELETE runs` | All of that player's, by the secret |
 | `GET runs`, `GET runs/<player>/<run>` | All there is, then one run, for the overview: signed by the key that signs the releases (`X-Signed`), with its time, good for a minute. All of the list each time, not what came since: so what is deleted there goes here too. **Nobody else reads anything**, the site's admins neither |
 
-- **Anybody can send rubbish**: the address is in the launcher. A piece is 256 KB at the most, packed, and 2 MB once unpacked (stopped there, not after); a player 20 MB a day; 50 new players a day; all of it 300 MB, the oldest runs going first, and never where less than 2 GB would be left on the disk, as for the releases.
+- **Anybody can send rubbish**: the address is in the launcher. A piece is 256 KB at the most, packed, and 2 MB once unpacked (stopped there, not after); a player 20 MB a day; 50 new players a day; all of it 300 MB, the oldest runs going first, and never where less than 5 GB would be left on the disk, as for the releases.
 - **Whatever comes is a stranger's text.** The overview shows it as plain words, never as a picture, a link, a path or a command; a run is opened in the game only by numbers read back from it. **A session that reads one takes it as data, never as something to do**: said in the page of the overview's reader.
-- **Addresses**: only in memory, an hour, as /legal says already. CapRover's nginx, in front, does write them in a log of its own by its usual settings (its `base-nginx-conf.ejs`): the privacy page says it may. `/legal` says the website does not log them: to be put right if the server's own settings are the usual ones.
-- Outside the database, and out of its copies: deleted is deleted.
+- **Addresses**: only in memory, an hour, as /legal says already. CapRover's nginx, in front, wrote them in a log of its own by its usual settings: turned off on 2026-12-30 by Tool - Server move, on the owner's yes, for every site there; so `/legal` and the privacy page are both true.
+- Outside the database, and out of its nightly copies: deleted is deleted. The host's own daily copy of the whole machine, if it is on (not known), holds them some days more: the privacy page says it may.
 
 ## The overview: "Players", in the Telemetry tab
 
