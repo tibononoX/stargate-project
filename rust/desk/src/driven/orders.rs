@@ -101,9 +101,10 @@ pub enum Order {
     Respawn,
     /// Latitude, longitude, degrees; how high, m.
     Go([f64; 2], f64),
-    /// How far from the sun's middle, in its radii.
     /// So many of its sun's radii from it, the worlds' clock held; so many seconds of play later than it was, first.
     Near(f64, f64),
+    /// The same of another body of the sky, by its name, the clock going on.
+    NearBody(String, f64),
     /// The eye put at a spot read off a picture of the developer's panel.
     Spot(crate::spot::Spot),
     /// Put at once in a seat, or before the gate.
@@ -141,7 +142,7 @@ impl Order {
     pub fn begins_anew(&self, lost: bool) -> bool {
         match self {
             Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Back(_) => true,
-            Order::Go(..) | Order::Be(_) | Order::Near(..) => !lost,
+            Order::Go(..) | Order::Be(_) | Order::Near(..) | Order::NearBody(..) => !lost,
             Order::Look(l) | Order::Find(l) => !lost || l.eyes[0].1.which().is_some(),
             Order::Sound(words) | Order::Sounds(words, _) | Order::Wormhole(words) => !words.is_empty(),
             Order::Ground(_) | Order::Grounds(..) | Order::Wormholes(..) | Order::State(_) => true,
@@ -420,6 +421,10 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             let named = w.all.peek().map_or(String::new(), |w| w.0.clone());
             Order::Go(w.pair().ok_or(format!("{named}: a latitude and a longitude, degrees: 25.871,41.296"))?, w.number().unwrap_or(60.0))
         }
+        "near" if w.all.peek().is_some_and(|w| w.0.parse::<f64>().is_err()) => {
+            let named = w.text("which body")?;
+            Order::NearBody(named, w.number().unwrap_or(3.0))
+        }
         "near" => Order::Near(w.needed("how many of the sun's radii")?.max(1e-6), w.number().unwrap_or(0.0)),
         "hour" => Order::Hour(w.needed("which hour")?),
         "worn" => Order::Worn(w.number().unwrap_or(0.0)),
@@ -648,6 +653,8 @@ mod tests {
             ("go 10.4 84.9 20", Order::Go([10.4, 84.9], 20.0)),
             ("near 3", Order::Near(3.0, 0.0)),
             ("near 3 0.5", Order::Near(3.0, 0.5)),
+            ("near \"4b\" 2.5", Order::NearBody("4b".into(), 2.5)),
+            ("near 4b", Order::NearBody("4b".into(), 3.0)),
             (
                 "spot \"3000 5.5N 29.25W 1.7m h94.5 d12.5 t29561280 foot\"",
                 Order::Spot(crate::spot::Spot { which: Which::gate(3000), on: [5.5, -29.25], high: 1.7, facing: 94.5, up: -12.5, time: 29_561_280.0, walks: true }),
