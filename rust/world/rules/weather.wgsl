@@ -274,6 +274,11 @@ fn covered_(share: f32, even: f32, ramp: f32) -> f32 {
   let wide: f32 = max(min(ramp, 2.0 * min(share, 1.0 - share)), 0.001);
   return clamp((even - 1.0 + share) / wide + 0.5, 0.0, 1.0);
 }
+// The same of a layer: under a dry sky thinner and wider, as much in the mean (its few clouds, all of one front's, stood as one hard white bar).
+fn layered_(share: f32, even: f32, ramp: f32) -> f32 {
+  let most: f32 = 0.55 + 0.45 * ease_(0.05, 0.4, share);
+  return most * covered_(share / most, even, ramp);
+}
 // How hard it rains, mm/h: `often` of the hours, `hard` in the mean of those, few of them much harder.
 fn falling_(often: f32, even: f32, hard: f32) -> f32 {
   if (often < 0.00002 || even <= 1.0 - often) { return 0.0; }
@@ -336,9 +341,9 @@ fn weatherAt(d: vec3f, on: vec4f, skies_: vec4f, falls_: vec4f, place: vec4f) {
   let middle: f32 = even_(f.y, 1);
   let towers: f32 = even_(f.w, 3);
   let clear: f32 = 1.0 - eye_;
-  sky_.low = clear * covered_(skies.x, even_(f.x, 0), 0.6);
-  sky_.middle = clear * covered_(skies.y, middle, 0.5);
-  sky_.high = clear * covered_(skies.z, even_(f.z, 2), 0.8);
+  sky_.low = clear * layered_(skies.x, even_(f.x, 0), 0.6);
+  sky_.middle = clear * layered_(skies.y, middle, 0.5);
+  sky_.high = clear * layered_(skies.z, even_(f.z, 2), 0.8);
   sky_.tower = clear * covered_(skies.w, towers, 0.3);
   place_.w = clear * falling_(falls.x, middle, falls.z);
   sky_.rain = place_.w + clear * falling_(falls.y, towers, falls.w);

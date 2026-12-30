@@ -197,9 +197,14 @@ fn storms_blow_at_the_ground() {
             (base::sums::length(v), dot(v, round), -dot(v, out))
         };
         for c in all.cyclones.iter().filter(|c| c.shown > 0.95 && c.deep > 40.0) {
-            let [eye, wall, edge] = [0.0, 0.12, 1.1].map(|u| blows(c.at, c.down, c.hand, c.radius, u));
-            assert!(wall.0 > 18.0 && wall.0 < 85.0 && wall.1 > 0.7 * wall.0, "{c:?}: {wall:?}");
-            assert!(eye.0 < 16.0 && edge.0 < 0.8 * wall.0, "{c:?}: {eye:?}, {edge:?}");
+            // (Its own: the mean of its two sides, what always blows there going with one and against the other.)
+            let own = |u: f64| {
+                let [a, b] = [1.0, -1.0].map(|s| blows(c.at, c.down.map(|v| v * s), c.hand, c.radius, u));
+                [(a.1 + b.1) / 2.0, (a.2 + b.2) / 2.0]
+            };
+            let (eye, wall, edge) = (blows(c.at, c.down, c.hand, c.radius, 0.0).0, own(0.12), own(1.1));
+            assert!(wall[0] > 20.0 && wall[0] < 70.0 && wall[1] > 0.2 * wall[0] && wall[1] < 0.7 * wall[0], "{c:?}: {wall:?}");
+            assert!(eye < 16.0 && edge[0] < 0.4 * wall[0], "{c:?}: {eye:?}, {edge:?}");
             seen[0] += 1;
         }
         for l in all.lows.iter().filter(|l| l.deep > 40.0) {
