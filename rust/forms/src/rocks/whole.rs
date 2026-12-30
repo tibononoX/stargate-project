@@ -51,6 +51,8 @@ fn rays() -> [V3; 40] {
 fn left_at(p: V3, n: V3, (others, hides): (&[&Vec<Side>], &[[V3; 3]]), rays: &[V3; 40]) -> f64 {
     let u = unit(cross(n, if n[1].abs() > 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] }));
     let v = cross(n, u);
+    // (No way goes to what lies all behind it.)
+    let before: Vec<[V3; 3]> = hides.iter().filter(|f| f.iter().any(|c| dot(sub(*c, p), n) > 0.0)).copied().collect();
     let mut sum = 0.0;
     for [x, y, z] in rays {
         let way = add(add(mul(u, *x), mul(n, *y)), mul(v, *z));
@@ -76,8 +78,8 @@ fn left_at(p: V3, n: V3, (others, hides): (&[&Vec<Side>], &[[V3; 3]]), rays: &[V
                 far = far.min(into);
             }
         }
-        if !hides.is_empty() {
-            far = far.min(super::arches::met(p, way, hides));
+        if !before.is_empty() {
+            far = far.min(super::arches::met(p, way, &before));
         }
         sum += if far == f64::INFINITY { 1.0 } else { 1.0 - exp(-far / 0.3) };
     }
