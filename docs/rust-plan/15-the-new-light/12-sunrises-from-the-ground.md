@@ -50,7 +50,7 @@ Left out: clouds, the haze's part that goes straight on (G4), and how the eye op
 | G5a | A world's air, sea and land take each star's new look, with World - Suns ([the glare in space](../19-the-suns/11-the-glare-in-space.md)): the light a star casts and its halo from one colour | Looked into on 2026-12-30: the air, land and sea take a star's colour by its warmth, right as they are ("Each star's own light", below) |
 | G5b | All that is in space lit by what truly comes to it, through the air it came by: ships, moons in their world's shadow, a second sun's light | Being built since 2026-12-30, on the owner's word ("The light in space", below); done that day |
 | G5c | Planetshine: the light a world's lit side sends back out to space, on ships, moons and other worlds | Being built since 2026-12-30, on the owner's word ("Planetshine", below); done that day |
-| G5 | Sunsets and sunrises before and after on several worlds: clear, hazy, dusty, thin; the cost, timed alone; the owner's yes on the look | The yes given on 2026-12-30. Its cost is not timed: the owner has the timings turned off |
+| G5 | Sunsets and sunrises before and after on several worlds: clear, hazy, dusty, thin; the cost, timed alone; the owner's yes on the look | The yes given on 2026-12-30. Handed over that day, for the first release. Its cost is not timed: the owner has the timings turned off. Still to do: time it (`Sky::shine`, a low sun's sky, the glow's ring) |
 
 ## How it is built (G2 to G4, 2026-12-30)
 
@@ -111,7 +111,7 @@ light's glow is held to twelve whites (`glowFrom`, `POINT_`), but a lamp that fi
 next. Held now by what is seven pixels round it too. The spreading was squarish as well, 7 to 11 in a hundred wider from corner to corner than across: read round a ring, 2 to 4 (`glowDown`, `glowUp`, `glowAt_` in `tone`). The engines' own
 glow, a card behind each strip (`made/pass_ship.wgsl`, pass 4): blue to cyan, by how far the strip is, no brighter in the dark than twice by day; the strips (material 7) white, dimmer and faintly orange at their edges, as in SGA 1x01 at
 1:21:50 (the owner's references, "Jumper, Back, Engine Pods"). Its glow had never been
-drawn: the card's corners all stand at one place, and `indexed` left it out as having no area (the headlight's still is). First seen it was far too strong; then "too wide" (the owner, the same day): it ends about a strip's width off it now.
+drawn: the card's corners all stand at one place, and `indexed` left it out as having no area (the headlight's still is). First seen it was far too strong; then "too wide" (the owner, the same day): it ends some one and a half widths of a strip off it now.
 "What about the orange/yellow from the reference picture? Doesn't seem to show at all": on the strip's own edge it is thinner than a pixel from behind the ship; laid round the strip too, 5 cm wide, inside the blue.
 
 **The rim of a planet seen from afar** (found by World - Suns, 2026-12-30): its air was lit as from without end, far round into its night; now where a way from the eye touches it (`pass_sky`, at `planetLimb`), the short thin arc it has from
