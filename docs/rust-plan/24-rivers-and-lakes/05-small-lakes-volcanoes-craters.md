@@ -13,7 +13,7 @@ Part of [rivers and lakes](../24-rivers-and-lakes.md), after [part 4](04-what-wa
 - **What went wrong on the way**: a square told lakes that do not touch it, by land it had no rivers of: two mends and some pictures went to lakes that were never there. A test that counts what is told asks too whether it is laid where it says (`in_its_middle`). Dark pools in the grass by a tarn are a bog's (`wetGround.wgsl` `poolOf`), not the lake's.
 - **A great river 210 m over a hill** (ticket 211, 2026-12-29; world 3000, 55.45 S 69.50 W): a district's lake stood at 672 m over a river at 458 and had raised its land and its bed. A place knows its three nearest rivers alone, and streams hid the great one from the few places a lake asks. A lake wider than two of the finest cells now looks for them all over it, a place each three cells (`tiles/lakes.rs` `lowest_in`), and stands no higher than the lowest; none where that leaves too little water, and no crater's where the hidden one is over 60 m wide. The new rain had only moved the streams. Of the 24 craters' lakes of the test 23 are left, of 8 valleys' 7, all 256 tarns; how many of the districts' lie lower was not counted. The river now falls from 459 to 454 m over 16 km; its place is in `no_river_climbs_where_one_did`.
 - **What still climbs** (150 places of world 3000, 403 stretches, before the craters' lakes came back): 21 m by 44.311 S 3.001 W, a brook that ends in a flat 40 m over the river beside it, not looked into further; two of 1.1 and 0.6 m, one of 0.6. The 9.7 m the test tells by 50.86 S 83.30 E is none: the walk turned up the other of two that meet.
-- **Left of RW7**: ponds behind a moraine (by the near rule, `rules/meres.wgsl`; old river bends are, below), a crater's lake that touches a great one (world 3000, 20 S 83.5 W). Once Better land's glaciers' valleys (ER4) are in: count the tarns again and place them by where a glacier began and ended.
+- **Left of RW7**: ponds behind a moraine (by the near rule, `rules/meres.wgsl`; old river bends are, below), a crater's lake that touches a great one (world 3000, 20 S 83.5 W). The tarns and the valleys' lakes were placed anew on 2026-12-30: [below](#the-lakes-old-ice-left-2026-12-30); the counts above are those of before.
 
 ## Rivers on volcanoes (ticket 214, 2026-12-29)
 
@@ -67,3 +67,24 @@ Where a slow river cut through the neck of a bend and left it: a pool in a horse
 - **What it costs** (timed alone, no window, each twice alike): a point of land by such a pool is worked out in 16.7 millionths of a second for 14.1 on world 1, 19.8 for 17.8 on world 7; by a river with none 20.4 for 19.2; by world 3000's gate the same. It is spent as land is made, nothing in a frame.
 - **What went wrong on the way**: the map tells the sea's level some 200 km inland, over dry land, and half the river country was taken for water. A step of up to 3.6 m stood round world 3000's: not its bank, but the ground's small bumps, calmed by the water and given back over 9 m; now over 60 (`mereShore`). Pools told which of two stays by the river's width where one stood, and were cut along lines; now by their lattice alone.
 - **Left**: frozen plains' small lakes (`thaw.wgsl`) still keep off coasts by that same inland sea level. The pools are turquoise beside a dark blue river: the game's own rule for shallow water, let be.
+
+## The lakes old ice left (2026-12-30)
+
+Tarns and valleys' lakes stood where an ice sheet had lain at the sea's level: seven of nine worlds had none. Now they stand by the glaciers of the ice age themselves, whose snow line and tongues' ends Better land's valleys keep (`map/ice.rs` `line_of`, in `plan.valleys.ice`).
+
+- **How now**: which mountains may have any, by whether they stood over that snow line (`map/shapes.rs` `tarns`). How high each may stand (`lakes/kinds.rs` `band_of`): a tarn where a glacier began, from 700 m under the snow line up (`HOLLOWS`); a valley's where one ended, from 60 m under the end of its tongue to 650 m over it (`DAMS`), behind the rock it had pushed; neither as high as today's tongues still come. A world with no ice age has none (4, 1 and 66 of the nine).
+- **Counted** by where the old ice lay, some 300 squares a world:
+
+| World | Valleys' lakes | Tarns |
+|---|---|---|
+| 3000 | 4 | 53 |
+| 7 | 2 | 48 (235 before, most of them too high) |
+| 2500 | 3 | 39 |
+| 8 | 4 | 83 |
+| 9 | 5 | 30 |
+| 14 | 1 | 0, not looked into: it is still cold |
+
+- **Tested** (`tests/small_lakes.rs`, five worlds): none where no glacier began or ended, no water over what is beside it, none dry in its middle, the same from the square beside. **Looked at** from the air on worlds 3000, 8 and 2500: in their valleys or under walls of rock, a stream in and out.
+- **What it costs**: COST
+- **What went wrong on the way**: a lake to be is given room before it is known whether one can stand there, and the streams all round it are worked out: on world 8 squares by glaciers' valleys took half as long again for lakes that never came. One whose land lies too low for it, or whose cell's river runs too high, is now left out before (`gather_kinds`): the same lakes to the last one.
+- **Left**: new small ponds behind ridges of rubble, in the near land (`rules/meres.wgsl`). It knows today's glaciers alone (`rules/glaciers.wgsl` `glacierAlong`): it needs how much colder the ice age was as a number of the world, and small lakes let into mountains (`MERE_MOUNTAINS_`).
