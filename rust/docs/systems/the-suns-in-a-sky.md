@@ -7,7 +7,7 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 
 ## Owns
 
-- `world/src/sky/faces.rs`, `world/src/sky/edge.rs`
+- `world/src/sky/faces.rs`, `world/src/sky/halo.rs`, `world/src/sky/edge.rs`
 - `world/src/sky/looks.rs`
 - `world/src/sky/regions.rs`
 - `world/tests/suns.rs`
@@ -16,7 +16,7 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 - `rules/src/collapsed.rs`
 - `rules/tests/collapsed.rs`
 - `tools/today/ours.ts`
-- `draw/shaders/suns.wgsl`
+- `draw/shaders/suns.wgsl`, `draw/shaders/halo.wgsl`, `draw/shaders/clearing.wgsl`
 - `draw/shaders/suns_told.wgsl`
 - `draw/shaders/kinds.wgsl`
 - `draw/shaders/close.wgsl`
@@ -77,7 +77,7 @@ In: a sky, told each beat how strong the player wants their rays (Settings, Game
 - **A dead star from close** (`dead.wgsl`, `Look`'s `DEAD`): from its world a steady point. It has its true twelve kilometres there (`Sky::sun_across`; the rules' own is a hundred times that, kept for flight). From 400,000 of its radii in (4.7 million km) what stands round it is told: a pulsar's beams, 12,000 radii long, which sweep as on the map, two jets where it turns, all of them streams of matter (`deadStream_`: core, strands, shocks that run out in octaves; bent back the farther out, `deadWay_`, so met by going to it in turn), rings of knots and wisps about its waist; a magnetar's field, a dipole's lines in ten half planes, each a bundle of threads,
   each met once by the look, with a flash that runs out from line to line. None is marched through. The glass is on by how near one is, not by how wide it is, or the point's glare drowned them all; and that glare is held to a small halo (`Cast::glares`), or it was a fog. Its light swells as a beam goes by (`Sky::swells`), by the player's comfort. Its ball has two white hot caps, its ground bent into view round its edge (`sunBent_`).
 - **Dark suns' worlds have a dusk at noon**: a brown dwarf's light is nearly all heat, a pulsar's far past violet, and an eye gets what is left. The eye opens for it as far as it can, the stars are out, and lamps are white (`DARK`).
-- **Out in space a sun has no glare and no beams** (`Sky::glares_there`, `CLEAN`; the owner, 2026-12-30), nor on an airless world: its disc alone. Its first part over a world's edge has them, and a dead star's point. **One that has set has none either** (`Sky::over_edge`): its colour is told by what is seen of it, never none, and at midnight it shone red through the ground.
+- **Out in space each kind of star has its own glare** (`halo.rs`, `sunHalo_` in `halo.wgsl`; the owner's choices, 2026-12-30), as on an airless world, in place of the one through air and its beams (`Sky::glares_there`, `CLEAN`), as it is shown whatever the eye's opening: faint from far, stronger as one comes till it is a disc, then an edge; held by what covers a windshield before it (`clearTo_`, `clearing.wgsl`, off the alpha the sky leaves at 0). A sun's first part over a world's edge has the other still. **One that has set has none** (`Sky::over_edge`): its colour is told by what is seen of it, never none, and at midnight it shone red through the ground.
 - **A sun that comes up over a world's edge** (`edge.rs`): its disc, its glare and its beams (`Sky::shafts`) go by one sum, what of it is seen and what the air leaves of that (`Sky::comes`). While but a part of it is over the edge (`PART`; `askew_rest.w`) its glare has no hard middle, as round as a whole sun, and no rays. Its first light has more of a glare than a high sun's share (`glares_by`), and is seen near white where ozone takes its red (`dazzles`). A black hole, its gas and the stars past it are looked at the way the air turns the look (`rimTruly_`, `rim.wgsl`), or its disc came up after its glare. (A trap: `close.w` above nought says a sun is a black hole; whether a moon or the world's edge hides it is told in `rest.w`.)
 - **The rays** are an eye's own, fixed in its ways, as bright on the whole as with none; washed out by a wide disc.
 

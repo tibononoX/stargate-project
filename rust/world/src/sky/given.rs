@@ -72,7 +72,7 @@ pub struct Seen {
 }
 impl Seen {
     /// Out in space a sun's glare is in the eye while it is near where that looks.
-    fn glare_in_view(&self, way: V3) -> f64 {
+    pub(super) fn glare_in_view(&self, way: V3) -> f64 {
         self.look.map_or(1.0, |look| {
             let n = length(way);
             let c = dot3(look, way) / if n == 0.0 { 1.0 } else { n };
@@ -191,21 +191,21 @@ impl Sky {
         let veiled = |sine: f64| exp(-(mist[0] * mist[1] + mist[2] * mist[3]) / sine.max(0.05));
         let k = self.exposure * seen.adapt * GLARE;
         // (By what is seen of each, as its disc: by its middle, one half risen had a red glare round a white edge.)
-        let left_of = |k: usize, sine: f64, radius: f64| {
+        let left_of = |sine: f64, radius: f64| {
             let (shows, through) = self.comes(asin(sine.clamp(-1.0, 1.0)), radius.max(1e-5), eye.y);
-            (glares_by(through), self.glares_there(h, k, shows, eye.high))
+            (glares_by(through), self.glares_there(shows, eye.high))
         };
         f.u_sunCount = h.suns.len().min(SUNS) as i32;
         for (i, s) in h.suns.iter().take(SUNS).enumerate() {
             f.u_suns[i] = four(s.at, s.radius);
             f.u_sunsLight[i] = four(s.light, if s.behind { 1.0 } else { 0.0 });
-            let (through, there) = left_of(i + 1, s.at[1], s.radius);
+            let (through, there) = left_of(s.at[1], s.radius);
             // (As they were, one gone behind another glared on.)
             let shows = if h.faces.is_empty() { 1.0 } else { (1.0 - h.hides[i + 1]) * self.over_edge(s.at[1], s.radius, eye.y) };
             let by = k * there * shows * (1.0 - h.before) * veiled(s.at[1]) * seen.suns_seen[i + 1] * seen.glare_in_view(s.at);
             f.u_sunsGlare[i] = four(h.cast[i + 1].glares(each(|c| through[c] * h.star[c] * s.light[c] * by)), 0.0);
         }
-        let (through, there) = left_of(0, h.sun.at[1], h.sun.radius);
+        let (through, there) = left_of(h.sun.at[1], h.sun.radius);
         // (Once it has set, none: it shone red through the ground at midnight.)
         let shows = if h.faces.is_empty() { 1.0 } else { self.over_edge(h.sun.at[1], h.sun.radius, eye.y) };
         let left = there * shows * (1.0 - h.before) * h.straight() * veiled(h.sun.at[1]) * seen.suns_seen[0] * seen.glare_in_view(h.sun.at);
@@ -226,7 +226,7 @@ impl Sky {
         let left = (1.0 - h.before) * h.left() * exp(-(mist[0] * mist[1] + mist[2] * mist[3]) / up.max(0.05));
         // (As much as is seen of its disc, and as its light comes through: from orbit, a hundred thousandth of it, they were a pink cloud over the rim before the sun was there.)
         // (Out in orbit `left` tells of the edge too, and it is told twice on purpose: once, the first of a sun's beams laid pink over the blue of the rim.)
-        let strong = self.glares_there(h, 0, shows, eye.high) * shows * (1.0 - exp(-lum(through) / FAINT_SHAFTS));
+        let strong = self.glares_there(shows, eye.high) * shows * (1.0 - exp(-lum(through) / FAINT_SHAFTS));
         each(|c| lit[c] / most * SHAFTS * strong * left)
     }
     /// From the ground as the sky has them, those over the horizon; from high up where they are from the eye, but those drawn as planets are.
