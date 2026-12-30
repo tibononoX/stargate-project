@@ -523,7 +523,7 @@ impl Flown {
         let size = scene.size();
         let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let part = (&"the worlds beside", Instant::now());
-        self.beside_beat(card, scene, encoder, &view)?;
+        draw::laps::whole(encoder, "the worlds beside", |encoder| self.beside_beat(card, scene, encoder, &view))?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.at = body;
         self.put_back(kept);
@@ -586,6 +586,7 @@ impl Flown {
         if self.over.land.afar.all {
             return Ok(false);
         }
+        draw::laps::lap(encoder, "the land's pieces");
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.clocks_on(s);
         self.light_told(view.tall);
@@ -601,12 +602,15 @@ impl Flown {
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
         self.ringed.beat((card, pool), scene, (self.high(), view.narrowest()))?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
+        draw::laps::lap(encoder, "the near ground's rings");
         // (The land baked for afar: this beat's pages, its table.)
         scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
+        draw::laps::lap(encoder, "the land baked for afar");
         if season(&mut self.kept_season, self.over.light.hour.season, scene) {
             self.over.land.afar.anew();
         }
         self.clouds_beat((card, pool), scene, encoder, s)?;
+        draw::laps::lap(encoder, "the weather");
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (Its trees: a metre's pixels a metre away, at the player's own width, not its speed's; the year's moment for its north, how much later its south's.)
         let (focal, year) = (f64::from(size[0]) / (2.0 * f64::from(self.wide)), (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later()));

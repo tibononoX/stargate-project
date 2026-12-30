@@ -59,6 +59,39 @@ fn what_is_written_by_kept_memory_is_the_same() {
     assert_eq!(apart(&own, &kept), [0; 4], "another picture by the memory kept");
 }
 
+/// What a frame's orders hold besides its passes is told by stretches (`draw::laps`): each by its name, in their order, a stretch told whole as one, none
+/// where nobody opened them.
+#[test]
+fn a_frame_s_other_work_is_told_by_stretches() {
+    let pool = Pool::for_this_computer();
+    let Some(card) = card(false) else { return };
+    let mut s = scene(&card, &pool);
+    let eye = s.first_eye();
+    s.look(&card.queue, &Packet { eye });
+    let Some(mut times) = draw::times::Times::new(&card.device, &card.queue) else { return };
+    let mut told = |opened: bool| {
+        let read = times.read;
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        if opened {
+            times.opens(&mut encoder);
+        }
+        draw::laps::lap(&mut encoder, "one");
+        draw::laps::whole(&mut encoder, "whole", |encoder| draw::laps::lap(encoder, "within"));
+        s.draw(&card.queue, &mut encoder, None, Some(&mut times));
+        card.queue.submit([encoder.finish()]);
+        for _ in 0..3 {
+            times.sent();
+            card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+        }
+        assert!(times.read > read && !times.last.is_empty() && times.all.starts_with(&times.last));
+        times.all[times.last.len()..].to_vec()
+    };
+    let all = told(true);
+    assert_eq!(all.iter().map(|a| a.0).collect::<Vec<_>>(), ["one", "whole", "the grass's numbers"]);
+    assert!(all.iter().all(|a| (0.0..1000.0).contains(&a.1)), "{all:?}");
+    assert_eq!(told(false), []);
+}
+
 /// Direct3D's code kept in a folder, made for the registers we take wgpu to have: the same picture as by wgpu's own way, but for a step of a colour in under a byte of a thousand.
 #[test]
 fn kept_code_draws_the_same() {

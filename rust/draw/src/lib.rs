@@ -24,6 +24,7 @@ mod groups;
 mod laid;
 pub mod layers;
 pub mod glow;
+pub mod laps;
 pub mod light;
 pub mod list;
 pub mod looks;

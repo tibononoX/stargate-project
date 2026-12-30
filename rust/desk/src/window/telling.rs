@@ -57,14 +57,14 @@ impl Running {
         #[cfg(target_arch = "wasm32")]
         crate::web::titled(&self.title);
         let flown = self.flown.as_ref();
-        self.telemetry.told(self.screen.times.as_ref().map(|t| &t.last[..]), &self.profiler, || crate::telemetry::Place {
+        self.telemetry.told(self.screen.times.as_ref().map(|t| &t.all[..]), &self.profiler, || crate::telemetry::Place {
             world: flown.map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),
             high,
             foot: flown.is_some_and(Flown::on_the_land),
         });
         if self.screened.ui.dev.0 {
             let s = &self.screen;
-            self.screened.watch.frames_told((&s.card.name, [s.config.width, s.config.height]), s.times.as_ref().map(|t| &t.last[..]), (frames, self.longest.0));
+            self.screened.watch.frames_told((&s.card.name, [s.config.width, s.config.height]), s.times.as_ref().map(|t| &t.all[..]), (frames, self.longest.0));
         }
         self.longest.0 = Duration::ZERO;
         self.kept(o, false);

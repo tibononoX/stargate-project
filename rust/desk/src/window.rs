@@ -353,6 +353,7 @@ impl Running {
         let into = frame.texture().create_view(&Default::default());
         draw::writes::open(&s.card.device, &s.card.queue);
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
+        s.times.iter_mut().for_each(|t| t.opens(&mut encoder));
         // (The pads: their presses to the screens; to play, unless a screen holds them.)
         let pads = self.profiler.span(Lane::Frame, &"the pads");
         if o.told.drive.is_none() || o.told.pads {
@@ -517,7 +518,7 @@ impl Running {
             KeyCode::F5 => self.flown.iter_mut().for_each(|f| f.hud.hid = !f.hud.hid),
             KeyCode::F7 => self.scene.iter_mut().for_each(|scene| telling::says(&format!("edges smoothed {}", scene.smoothing().turned()))),
             KeyCode::F8 => {
-                let mut each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
+                let mut each: String = s.times.iter().flat_map(|t| &t.all).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
                 if let Some(ms) = self.flown.as_ref().and_then(Flown::beside_took) {
                     each += &format!("{ms:>8.3} ms Card, the world beside\n");
                 }
