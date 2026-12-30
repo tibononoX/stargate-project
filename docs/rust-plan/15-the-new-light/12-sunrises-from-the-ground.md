@@ -104,6 +104,10 @@ there, came from straight "down" in the ship's own ways however it was turned, a
 afternoon, black at sunrise. It showed the eye open too far as the sun comes up: past 100 km it took off twice what the world's edge hides of it (`Sky::metered`, `world/src/sky/eye.rs`). The eye now goes by the very light that comes to
 the ship, `sun_out_there`; held by `world:eye_in_space`. Left as it is, older than this: green specks on the hull's underside where the sun grazes it.
 
+**The jumper's engines, and a round glow** (the owner, 2026-12-30: "The jumper's thrusters have a weird squary "bloom", I saw it on the sun as well sometimes", "a little bit of cyan (very faintly it's mostly white)", "some faint
+yellow/orange tint too"). The glow of all that is brighter than the screen spread by rows and columns, 7 to 11 in a hundred wider from corner to corner than across: read round a ring now, 2 to 4 (`glowDown`, `glowUp`). The engines' own,
+a card behind each strip, burnt to its edge in an eye open to the dark: held, round, blue to cyan; their strips white, faintly orange at their edges, as in SGA 1x01 at 1:21:50 (the owner's references, "Jumper, Back, Engine Pods").
+
 **The rim of a planet seen from afar** (found by World - Suns, 2026-12-30): its air was lit as from without end, far round into its night; now where a way from the eye touches it (`pass_sky`, at `planetLimb`), the short thin arc it has from
 close by (`desk:ball`, 0.7 of 255 apart at 155 degrees, under the old wide glare). A little paler and less blue than from close by still: the balls' simpler air. The owner, once told it was
 for World - Suns' halos, whose small glare shows the fault: put in now, by itself, ahead of the rest (`246ecd8c5`, handed over 2026-12-30).
