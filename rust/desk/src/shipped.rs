@@ -371,3 +371,17 @@ impl Shipped {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// The engines' glows, whose corners all stand at one place, are given to the card whole.
+    #[test]
+    fn the_engines_glows_are_drawn() {
+        let all = meshes(0, &(Craft::Jumper.spec().model)(0));
+        for k in 0..4 {
+            let (_, corners, order) = all.iter().find(|m| m.0 == number(0, Part::Glow(k))).expect("an engine's glow");
+            assert_eq!((corners.len(), order.len()), (6 * STRIDE, 6), "the glow {k}");
+        }
+    }
+}
