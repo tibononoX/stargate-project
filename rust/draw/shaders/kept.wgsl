@@ -53,8 +53,8 @@ fn keptOn_(c: vec3f, k: KeptAt_, takes: f32, px: f32) -> Kept_ {
   d *= mix(vec3f(1.0), vec3f(0.56, 0.52, 0.46), s.y * clamp(runs + 0.7 * k.hollow * (0.5 + small), 0.0, 1.0));
   // Rubbed smooth: along its edges, softly, and where it is touched.
   let edge: f32 = smoothstep(0.02 + 0.03 * mid.w, 0.0, k.edge + 0.004 * (small - 0.5));
-  let rubbed: f32 = s.x * max(edge * (0.45 + 0.8 * mid.w), 0.7 * k.touched * smoothstep(0.25, 0.7, 0.5 * mid.w + 0.5 * small)) * (1.0 - k.hollow);
-  d = mix(d, 1.45 * d + 0.012, 0.6 * min(rubbed, 1.0));
+  let worn_: f32 = s.x * max(edge * (0.45 + 0.8 * mid.w), 0.7 * k.touched * smoothstep(0.25, 0.7, 0.5 * mid.w + 0.5 * small)) * (1.0 - k.hollow);
+  d = mix(d, 1.45 * d + 0.012, 0.6 * min(worn_, 1.0));
   // Scuffed, in patches (from afar a patch is only a little paler), and struck here and there.
   let patch_: f32 = smoothstep(0.38, 0.68, 0.55 * big.w + 0.45 * mid.w);
   let much: f32 = s.z * (1.0 - k.hollow);
@@ -85,5 +85,5 @@ fn keptOn_(c: vec3f, k: KeptAt_, takes: f32, px: f32) -> Kept_ {
     lit += hit.lit;
   }
   d = mix(d, 1.55 * d + 0.02, 0.6 * pale);
-  return Kept_(d, min(rubbed + 0.25 * much * patch_, 1.0), min(lit, 1.5));
+  return Kept_(d, min(worn_ + 0.25 * much * patch_, 1.0), min(lit, 1.5));
 }
