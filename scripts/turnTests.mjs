@@ -17,7 +17,7 @@ const CALL = /\brustTests\.mjs["']?[ \t]+([^\n;|&<>()"']*)/g;
 export function wanted(text) {
   const lines = text.split('\n').filter((l) => !/^\s*(#|\/\/)/.test(l)).join('\n');
   const calls = [...lines.matchAll(CALL)].map((m) => m[1].trim().split(/\s+/)).filter((c) => !c.includes('--list'));
-  const words = calls.flat().filter((w) => /^[a-z]\w*(:[\w,-]+)?$/.test(w) || w === '--all');
+  const words = calls.flat().filter((w) => /^[a-z]\w*(:[\w,-]+)?$/.test(w) || w === '--all' || w === '--again');
   return { calls: calls.length, words: [...new Set(words)], rest: lines.replace(CALL, ''), after: lines.split(CALL).at(-1) };
 }
 
