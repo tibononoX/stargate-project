@@ -30,7 +30,9 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
 | `frames` | the frame tiles: a program of its own, a video's frames as tiles, decoded by ffmpeg (for the kit of tools to come) | `packet`, `draw`, `ui` |
 | `ascended` | the Ascended Editor: a program of its own that runs the game inside, its windows, tabs and tools; never shipped | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw`, `ui`, `sound`, `desk`, `frames` |
-| `overview` | the overview: the owner's own window on the project, what goes on, what waits, what is ahead; never shipped | `ui` |
+| `overview` | the overview: the owner's own window on the project, what goes on, what waits, what is ahead; never shipped | `ui`, `painted` |
+| `painted` | what a window of ours that is no game is drawn with, by the processor alone: egui's triangles, the gate, an icon | `ui` |
+| `launcher` | the launcher a friend downloads: a program of its own, which brings the game and starts it | `ui`, `painted` |
 
 ## A frame, from key to picture
 
@@ -58,7 +60,7 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 7. All that is on the card can be made again. (`a_lost_card_is_met`)
 8. Every cache is a `Cache`; every long job goes by the `Pool`. (read)
 9. Plain values in lists; no call by a table of functions in a loop that runs per thing. (read)
-10. `unsafe` in `base`, `draw`, `desk` alone, each with its reason. (the compiler, the docs' check)
+10. `unsafe` in `base`, `draw`, `desk`, `launcher` alone, each with its reason. (the compiler, the docs' check)
 11. Each file has one page; 800 lines a file, 100 a function; a system is used by its door. (the docs' check)
 12. No prose in the code: exact names, and a line of why where something would look like a mistake. (read)
 
@@ -84,26 +86,24 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 | what light falls on a place, for all that is drawn; the hills' shadow; how light is given to the screen | [the light that falls](systems/the-light-that-falls.md); [the land's shadow](systems/the-lands-shadow.md); [the light shown](systems/the-light-shown.md) |
 | where one is over a world, what the shaders are told | [a moment](systems/a-moment.md) |
 | the northern lights, the ground's textures, an air's tables | [a world on the card](systems/a-world-on-the-card.md) |
-| flying over a world, walking on it, `--world`; how long a world takes to load, what of it is kept on disk | [a world flown over](systems/a-world-flown-over.md); [a world's load](systems/a-worlds-load.md) |
+| the free camera (F6): [its page](systems/the-free-camera.md); flying over a world, walking on it, `--world`; how long a world takes to load, what of it is kept on disk | [a world flown over](systems/a-world-flown-over.md); [a world's load](systems/a-worlds-load.md) |
 | the sky, the air; how light goes through an air, an aurora | [sky and air](systems/sky-and-air.md); [the air's light](systems/the-airs-light.md) |
 | a number, a table of tones | [a number](recipes/a-number.md) |
 | a shader, a program, what compiles slowly | [programs and shaders](systems/programs-and-shaders.md), [a shader module](recipes/a-shader-module.md) |
 | numbers or a list that change each frame; something made by place and kept | [their recipe](recipes/a-list-each-frame.md); [its](recipes/something-kept-by-place.md), [caches](systems/caches.md) |
 | something away from how today's game has it | [leaving today's game](recipes/leaving-todays-game.md) |
-| the order of passes, what they share | [the frame list](systems/frame-list.md) |
-| what is on the card, a lost card; what the renderer is told | [memory on the card](systems/memory-on-the-card.md); [the packet](systems/packet.md) |
+| the order of passes, what they share; what is on the card, a lost card; what the renderer is told | [the frame list](systems/frame-list.md); [memory on the card](systems/memory-on-the-card.md); [the packet](systems/packet.md) |
 | a place, a frame, the planet's cube; what a seed draws, a sum | [positions and frames](systems/positions-and-frames.md); [streams and sums](systems/streams-and-sums.md), [numbers](systems/numbers.md) |
 | what a seed is: its biome, air, year, rock, history | [a seed's world](systems/a-seeds-world.md) |
 | the sky's, the light's and the seasons' numbers, how the eye opens | [a sky at an hour](systems/a-sky-at-an-hour.md) |
-| the night's stars, the Milky Way | [the galaxy's sky](systems/the-galaxys-sky.md) |
-| another planet of a system, a moon, as a world | [other worlds](systems/other-worlds.md) |
+| the night's stars, the Milky Way; another planet of a system, a moon, as a world | [the galaxy's sky](systems/the-galaxys-sky.md); [other worlds](systems/other-worlds.md) |
 | what a star looks like, its colour, its flares; how a sky's suns are drawn and light it, a corona, the eye's white; stars, planets, moons, where they are, an eclipse; where a sky's bodies are, from any world | [a sun's face](systems/a-suns-face.md); [the suns in a sky](systems/the-suns-in-a-sky.md); [star systems](systems/star-systems.md); [the bodies of a sky](systems/the-bodies-of-a-sky.md) |
 | the weather, the wind, lightning, wet ground | [weather and wet ground](systems/weather-and-ground.md), [its sheets](recipes/a-sheet-of-the-weather.md); [its map on the card](systems/the-weathers-map.md); [its clouds from high up](systems/clouds-from-high-up.md) |
 | what a gate does, a glyph, an address | [the gates' engine](systems/the-gates-engine.md) |
 | the colour of a world's plants, rock and soil | [the land's colours](systems/the-lands-colours.md) |
 | a number every rule of land reads; a world's trees' species; one tree's wood; a world's rocks, the plants among them; a cave's shape; what glows by night | [a world's numbers](systems/a-worlds-numbers.md); [a world's species](systems/a-worlds-species.md); [a tree grown](systems/a-tree-grown.md), [meshed](systems/a-tree-meshed.md), [drawn](systems/trees-drawn.md); [rocks made](systems/rocks-made.md), [caves made](systems/caves-made.md), [plants made](systems/plants-made.md), [drawn](systems/things-drawn.md); [what glows by night](systems/what-glows-by-night.md) |
 | work beside the frame; a list, an id | [jobs](systems/jobs.md), [caches](systems/caches.md); [tables and the arena](systems/tables-and-arena.md) |
-| what a late frame did; what a run leaves when it fails | [profiler](systems/profiler.md); [crash reports](systems/crash-reports.md) |
+| what a friend downloads: how the game is brought to a player's computer, and started; what a late frame did; what a run leaves when it fails | [the launcher](systems/the-launcher.md); [profiler](systems/profiler.md); [crash reports](systems/crash-reports.md) |
 | the window, a key, an option, a file; the game rebuilt live, opened in given conditions; used by a session while open, by orders; a ticket from a recorded video; each session's build played (the launcher); a menu, a setting, a bind, the hints, the star map, a pad; one's own marks and bookmarks; the game in a browser | [the window and the devices](systems/window-and-devices.md); [screens](systems/screens.md); [one's own places](systems/ones-own-places.md); [what stands on a world](systems/what-stands-on-a-world.md); [one destination](systems/one-destination.md), and the way there; [a change seen live](recipes/a-change-seen-live.md); [driving an open copy](recipes/driving-an-open-copy.md), [a ticket from a video](recipes/a-ticket-from-a-video.md), [a copy driven](systems/a-copy-driven.md); [every build tried](recipes/every-build-tried.md); [the page](systems/the-page.md) |
 | a comparison with today's game, a time | [benches and pictures](systems/benches-and-pictures.md), [a view](recipes/a-view-of-today.md) |
 | a rule of today's, to be moved; what today's rules answer; the shaders taken from today's game | [moving a rule](recipes/moving-a-rule-of-todays.md); [today's answers](systems/todays-answers.md), [one more](recipes/an-answer-of-today.md); [today's shaders](systems/todays-shaders.md) |

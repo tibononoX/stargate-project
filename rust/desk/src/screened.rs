@@ -62,6 +62,8 @@ pub struct Screened {
     pub aim: bool,
     /// The game started full screen by a word (`--full`), whatever its settings had: what those said then. So till that setting is changed.
     pub full: Option<bool>,
+    /// The settings could not be written the last time.
+    pub unkept: bool,
 }
 
 impl Screened {
@@ -88,6 +90,7 @@ impl Screened {
             watch: Default::default(),
             aim: false,
             full: None,
+            unkept: false,
         }
     }
     /// The game's screens for another program's view (the Ascended Editor): the player's settings read from `file`, never written.
@@ -199,7 +202,8 @@ impl Screened {
             if self.hinted != Some(now) {
                 (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls()), Some(now));
             }
-            self.here.toast = f.ramp_warned().map(|text| ui::Toast { text, busy: true }).or(self.built);
+            self.here.toast = f.ramp_warned().map(|text| ui::Toast { text, busy: true }).or(f.no_ground().map(|text| ui::Toast { text, busy: false })).or(self.built);
+            self.pointed_told(f);
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
                 self.watch.open = self.ui.shown;
@@ -244,6 +248,15 @@ impl Screened {
             self.write();
         }
         asked
+    }
+    /// The body the free camera points at, by its name (asked for as it changes alone).
+    fn pointed_told(&mut self, f: &Flown) {
+        let Some(p) = f.pointed() else {
+            self.here.pointed = None;
+            return;
+        };
+        let name = self.here.pointed.take().filter(|was| was.id == p.id).map(|was| was.name).or_else(|| f.called(p.id));
+        self.here.pointed = name.map(|name| ui::Pointed { id: p.id, name, far: p.far, on: p.on.map(|c| c as f32), large: p.large as f32 });
     }
     /// Whether the star map hides the whole window in the frame worked out: nothing of the world is seen, so nothing of it is drawn.
     pub fn fills(&self, size: [u32; 2]) -> bool {
@@ -353,9 +366,9 @@ impl Screened {
         (l > 0).then(|| 1.0 / f64::from(l))
     }
 
-    fn write(&self) {
+    fn write(&mut self) {
         if let Some(f) = &self.file {
-            crate::files::keep(f, &self.ui.settings.written());
+            self.unkept = !crate::files::keep(f, &self.ui.settings.written());
         }
     }
 }

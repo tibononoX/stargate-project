@@ -161,6 +161,8 @@ struct Running {
     grounds: crate::skyward::Skyward,
     /// A mark asked for by the player (F12), left at the next chance.
     marks: bool,
+    /// `--fault=pool`: the job that fails (let go of, it would not run).
+    failing: Option<base::jobs::Asked<()>>,
     /// `--drive`: its orders.
     #[cfg(feature = "driven")]
     driven: Option<driven::Driving>,
@@ -203,7 +205,7 @@ impl Running {
             }
             (Some(f), s)
         } else {
-            let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
+            let trust = open::trust(&screen.card, o.told.by, &crate::files::cache(&o.root));
             (None, open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?)
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
@@ -232,7 +234,9 @@ impl Running {
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
+        screened.ui.version = crate::built::version();
         let telemetry = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), &screen.card.name, size);
+        telemetry.computer(&crate::computer::told(&window));
         if screened.ui.dev.1 {
             (screened.watch.run, screened.watch.build) = (Some(telemetry.run()), crate::built::Built::found(&o.root));
         }
@@ -267,6 +271,7 @@ impl Running {
             due: None,
             aside: base::aside::Aside::new(),
             marks: false,
+            failing: None,
         })
     }
 
@@ -285,7 +290,7 @@ impl Running {
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
             Some(f) => {
-                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?;
+                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &crate::files::cache(&o.root)))?;
                 next.much_as(scene.much());
                 next
             }
@@ -336,9 +341,10 @@ impl Running {
                 f.saved_anew(saved);
             }
             #[cfg(not(feature = "watch"))]
-            for _wrong in scene.programs.take().1 {
+            for (name, why) in scene.programs.take().1 {
+                self.telemetry.said(&format!("{name} could not be made: {why}"));
                 #[cfg(target_arch = "wasm32")]
-                crate::web::said(&_wrong.1);
+                crate::web::said(&why);
             }
         }
         let asked = self.draw(o);
@@ -428,6 +434,7 @@ impl Running {
         if a.quit {
             #[cfg(target_arch = "wasm32")]
             crate::web::left();
+            self.telemetry.ends("quit from the menu");
             events.exit();
         }
         if a.device {
@@ -591,6 +598,11 @@ impl App {
     fn failed(&mut self, events: &ActiveEventLoop, e: String) {
         #[cfg(target_arch = "wasm32")]
         crate::web::said(&e);
+        if let Some(r) = &mut self.running {
+            // (Its report written now, for the run's own log to have it.)
+            r.telemetry.stopped(&e);
+            self.o.reports.failed(&e);
+        }
         self.failed = Some(e);
         events.exit();
     }
@@ -605,7 +617,10 @@ impl App {
         let mut done = Ok(());
         let pointed = r.screened.ui.has_pointer();
         match event {
-            WindowEvent::CloseRequested => events.exit(),
+            WindowEvent::CloseRequested => {
+                r.telemetry.ends("its window shut");
+                events.exit();
+            }
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => done = r.sized(size.width, size.height),
             WindowEvent::Focused(false) => {
                 r.caught.left();

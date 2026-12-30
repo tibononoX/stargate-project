@@ -28,9 +28,9 @@ The game in a Chromium browser, built to WebAssembly: the same `desk` window, it
 
 Beside them: `site/page/index.html` and `page.css`; `tools/web.ps1`, which builds it by `tools/web.mjs`, as GitHub does, and serves it with `serve.mjs`. What desk has for a page is the window's ([the window and the devices](window-and-devices.md)): `desk/src/web.rs`, `Card::for_canvas`, `window::Page`, `files::text`, `files::keep`, `Heard::of`.
 
-**Door**: `site::Starting` (`new`, `clip`; `had`, a world's pack; `hands`, its threads; `making`), `site::Making` (`to_keep`, `worlds`), `site::live`, `site::start`; `base::held::held` (a lock the frame's thread may take); `base::memory` (`Memory`, `room`); `desk::packed::Packs` (`had`, `taken`, `asked`, `keeper`); `pads::whole` (`Item`, `Layout`: a device read whole, `met` before it has sent anything; `browsers`: as a browser's gamepads have it).
+**Door**: `site::Starting` (`new`, `clip`; `had`, a world's pack; `hands`, its threads; `making`), `site::Making` (`to_keep`, `worlds`), `site::live`, `site::start`; `base::held::held` (a lock the frame's thread may take); `base::memory` (`Memory`, `room`); `desk::packed::Packs` (`had`, `taken`, `asked`, `keeper`); `pads::whole` (`Item`, `Layout`: a device read whole, `met` before it has sent anything; `browsers`: as a browser's gamepads have it); `Pads::models` (none told in a page).
 
-Door sum: `75be4da3`
+Door sum: `21036aa2`
 
 ## In and out
 

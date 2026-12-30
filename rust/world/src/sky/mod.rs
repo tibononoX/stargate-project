@@ -6,6 +6,7 @@ pub mod eye;
 pub mod faces;
 pub mod given;
 mod ground;
+mod halo;
 mod hour;
 pub mod light;
 mod looks;

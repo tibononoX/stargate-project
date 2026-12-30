@@ -29,6 +29,7 @@ pub mod round;
 mod sat;
 mod sheet;
 mod sides;
+mod skies;
 #[cfg(test)]
 mod tests;
 mod things;
@@ -110,6 +111,8 @@ pub struct Facing {
     pub each: [f64; 2],
     pub by: Option<(Button, [f64; 2])>,
     pub sat: Option<Sat>,
+    /// Out in space, turned round its own ways: where it looks over the land says nothing of how far it turned.
+    pub open: bool,
 }
 /// Sat at a ship's controls, what the mouse does there: nothing, till this key is tapped for it to turn one's head; or it is the ship's stick, that stands so (right
 /// and down, 1 at its end), so many px from the middle to its end.

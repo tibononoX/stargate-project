@@ -78,7 +78,7 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   if (suns_.sun[k].close.z > 0.0) { at = sunDrawn_(k, at, n); }
   var ground = sunGround_(k, at, n, mu, px * max(met, 1e-9) / max(pow(mu, 0.7), 0.06));
   // (Its spots once its disc is wide enough in the view for one to be seen.)
-  let wide = smoothstep(6.0, 10.0, 1.0 / fine);
+  let wide = smoothstep(5.0, 26.0, 1.0 / fine);
   if (wide > 0.0) {
     var dark = 0.0;
     var deep = 0.0;

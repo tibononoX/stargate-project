@@ -29,7 +29,7 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 - `tools/today/tries.mjs`
 - `tools/today/tries.test.mjs`
 - `world/examples/spots.rs`
-- `world/examples/cold_seas.rs`
+- `world/examples/cold_seas.rs`, `world/examples/star_seas.rs`
 - `world/examples/walls.rs`
 - `desk/examples/sights.rs`
 - `desk/examples/underfoot.rs`
