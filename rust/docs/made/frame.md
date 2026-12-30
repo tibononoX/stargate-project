@@ -22,7 +22,7 @@ Made from the code by `tools docs`, never by hand.
 | 16 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 17 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
 | 18 | rays | rays | Smoothed, Depth | Shafts |  | Always |
-| 19 | tone | tone | Colour, Smoothed, Shafts, Depth | View |  | Always |
+| 19 | tone | tone | Smoothed, Shafts, Depth | View |  | Always |
 | 20 | hud | onland, outlined, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
 | 21 | keep | keep | Smoothed | History |  | Always |
 | 22 | show | show | View | Screen |  | Shown |
@@ -36,7 +36,7 @@ Two in one place share its memory: they are never in use at once. Left out: `Far
 | Packed | Rgba32Uint | 4 | 1 | 64 | pack | colour | 0 |
 | Normal | Rg32Uint | 1 | 1 | 8 | coarse | colour | 1 |
 | Depth | Depth32FloatStencil8 | 1 | 1 | 8 | pack | hud | 2 |
-| Colour | Rgba16Float | 1 | 1 | 8 | things | tone | 3 |
+| Colour | Rgba16Float | 1 | 1 | 8 | things | smooth | 3 |
 | View | Rgba8Unorm | 1 | 1 | 4 | tone | show | 4 |
 | Smoothed | Rgba16Float | 1 | 1 | 8 | smooth | keep | 5 |
 | History | Rgba16Float | 1 | 1 | 8 | smooth | keep | 6 |
