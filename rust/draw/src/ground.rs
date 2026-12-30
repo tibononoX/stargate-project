@@ -244,6 +244,7 @@ impl Scene {
             return false;
         }
         quarters(queue, &self.data, land);
+        crate::waters::near(&land.quarters, p.globe.radius, &mut self.watered);
         (self.given.near, self.given.fine, self.given.all) = (land.near as u32, land.fine as u32, land.quarters.len() as u32);
         self.given.hung = land.hung > 0.0;
         (self.land_whole, self.land_clear) = (land.waiting() == 0, land.clear);

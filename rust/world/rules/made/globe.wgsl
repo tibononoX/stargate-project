@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, falls, fires, forms, fromHigh, landTone, thaw, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
+//! uses: apart, bound, falls, fires, forms, fromHigh, landTone, thaw, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -863,7 +863,9 @@ fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: ve
   }
   var c: vec3f = pageLit(reflects(g.xyz) * light, falls_, lit, n, look, open_);
   if (fr.u_globe.w >= 1.5) {
-    return select(c, seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), falls_.ambient, falls_.direct * open_), g.w > 0.0);
+    // (Its water drawn apart from it: what its top gives back is that one's, pass/water.wgsl.)
+    if (g.w <= 0.0 || sunk_ > 0.0) { return c; }
+    return seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), falls_.ambient, falls_.direct * open_);
   }
   // The star in the sea: its light off the water as off a mirror a little rough (Blinn's, as much light as comes in; Schlick's share of it reflected,
   // 2 % straight down, all of it grazing).

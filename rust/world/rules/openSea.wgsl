@@ -85,6 +85,18 @@ fn craterFloor_(high: f32, top: f32, deep: f32, apart: f32, m: vec4f) -> f32 {
   return mix(high, min(high, fr.u_land.x - deep), max(smoothstep(40.0, 80.0, m.x), low));
 }
 
+// The same near the eye, where the land's own points say how deep it lies (deep, m, under 0 where it is dry) better than its map and its relief worked out again a pixel at a time, a metre or
+// two otherwise: grass under water by a shore, sea over its dry beach, once its bed was seen (docs/rust-plan/28-water, WA3). By how far off it is (off, m), so that nothing steps from a piece to the next.
+fn floorHere_(high: f32, top: f32, deep: f32, off: f32) -> f32 {
+  floorTold_ = 0.0;
+  if (top > fr.u_land.x + 0.5 || deep <= -59.0) {
+    return high;
+  }
+  // (None where it lies deeper than its points can tell, 256 m (made/pieces.wgsl `waterFrom`): a floor of thousands of metres told as that was some 20 degC colder than it is, and the sea ice.)
+  floorTold_ = (1.0 - smoothstep(500.0, 1500.0, off)) * (1.0 - smoothstep(150.0, 240.0, deep));
+  return mix(high, fr.u_land.x - deep, floorTold_);
+}
+
 // The colour there, and how much of it is open water: `groundAt` there, its land left out. high: how high its floor stands, m, where `seaFirst` has it needed.
 fn openSea(s: Sea_, high: f32, d: vec3f, q: vec3f, px: f32, m: vec4f, w: vec4f) -> vec4f {
   if (s.told) {

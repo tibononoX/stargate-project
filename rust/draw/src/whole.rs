@@ -71,6 +71,7 @@ impl Scene {
         let paint = Paint::new(device, queue, &self.programs, &mut self.data, (o.seed, o.stuff))?;
         let shade = Shade::new(device, &self.programs, &mut self.data, shade::LAND)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
+        self.waves_begun(device);
         self.live_for(device, queue, &o.place, o.room)?;
         self.whole = Some(Whole { tables, through, rim, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, globed: Globed::new(device), grounds: None });
         self.air_shade_made(device)?;
@@ -196,6 +197,9 @@ impl Scene {
         self.northern = lights.x > 0.0 && lights.y > 0.0;
         if lights.x > 0.0 && !w.aurora.draw(encoder, &self.programs, &self.groups) {
             return false;
+        }
+        if let Some(waves) = &mut self.waves {
+            waves.told(queue, &m.waves);
         }
         // (Its ground from afar on a cube, once, for the star map.)
         w.globed.bake(encoder, &self.programs, &self.groups.shared, self.groups.own.get("globed"));

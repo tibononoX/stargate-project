@@ -16,4 +16,4 @@ pub use clock::{Clock, Hours};
 pub use day::Sunned;
 pub use shares::{Ground, Grounds};
 pub use table::{Belts, Coasted, LATE, Table, falls_in, in_season};
-pub use wind::{Wind, pushes, wind_at};
+pub use wind::{Wind, pushes, wind_at, wind_over_sea};
