@@ -33,7 +33,7 @@ const AGAIN: Duration = Duration::from_secs(2);
 const LOOK: Duration = Duration::from_millis(500);
 
 /// The ship at hand, where it was: which it is, by its ID; the way to it from its planet's middle and the chart it was told on; its foot on that chart, its turn; powered,
-/// in flight mode.
+/// in flight mode; whether it stands on something.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Jumper {
     pub id: sim::craft::ShipId,
@@ -43,6 +43,7 @@ pub struct Jumper {
     pub q: [f64; 4],
     pub on: bool,
     pub flies: bool,
+    pub stands: bool,
 }
 
 /// Where a run was.
@@ -112,7 +113,7 @@ impl Resume {
         };
         let jumper = f.ship.as_ref().map(|p| {
             let b = &p.flying.ship;
-            Jumper { id: p.id, up: p.up, chart: p.chart, at: b.at, q: b.q, on: b.on, flies: b.flies }
+            Jumper { id: p.id, up: p.up, chart: p.chart, at: b.at, q: b.q, on: b.on, flies: b.flies, stands: b.touching }
         });
         Resume {
             world: named(which),
@@ -171,7 +172,7 @@ impl Resume {
         if let Some(j) = self.jumper {
             let [r, u, a] = j.chart.turn;
             let all = [&j.up[..], &r, &u, &a, &[f64::from(u8::from(j.chart.at_gate))], &j.at, &j.q, &[f64::from(u8::from(j.on)), f64::from(u8::from(j.flies))]].concat();
-            text += &format!("jumper: {}\nship: {}\n", numbers(&all), j.id);
+            text += &format!("jumper: {}\nship: {}\nstands: {}\n", numbers(&all), j.id, b(j.stands));
         }
         if let Some(s) = self.shown {
             text += &format!("shown: {}\n", shown_named(s));
@@ -192,7 +193,10 @@ impl Resume {
             let three = |k: usize| [v[k], v[k + 1], v[k + 2]];
             let chart = Chart { turn: [three(3), three(6), three(9)], at_gate: v[12] == 1.0 };
             let id = said(text, "ship").and_then(sim::craft::ShipId::named)?;
-            Some(Jumper { id, up: three(0), chart, at: three(13), q: [v[16], v[17], v[18], v[19]], on: v[20] == 1.0, flies: v[21] == 1.0 })
+            let (on, flies) = (v[20] == 1.0, v[21] == 1.0);
+            // (A file from before that was kept says nothing of it: only one in flight mode was known aloft.)
+            let stands = one("stands").map_or(!(on && flies), |s| s == 1.0);
+            Some(Jumper { id, up: three(0), chart, at: three(13), q: [v[16], v[17], v[18], v[19]], on, flies, stands })
         });
         Some(Resume {
             world: said(text, "world")?.to_string(),
@@ -237,10 +241,10 @@ impl Resume {
     }
 }
 
-/// One parked, as it was: made parked, it would stand on the ground, asleep; in flight mode it is aloft, high in space too, where only aloft does it go out
-/// of its world, and awake (asleep, it stood in the air whatever its throttle, till it was asked up).
+/// One parked, as it was: made parked, it would stand on the ground, asleep; in flight mode, or standing on nothing, it is aloft, high in space too, where only
+/// aloft does it go out of its world, and awake (asleep, it stood in the air whatever its throttle, till it was asked up; a hovering one too: ticket 241).
 fn as_it_was(b: sim::ship::Body, j: &Jumper) -> sim::ship::Body {
-    let aloft = j.on && j.flies;
+    let aloft = j.on && j.flies || !j.stands;
     sim::ship::Body { at: j.at, q: j.q, on: j.on, flies: j.flies, touching: b.touching && !aloft, asleep: b.asleep && !aloft, ..b }
 }
 /// The jumper put where it was (the ground under it is not waited for); one sat in its pilot's seat, if one was.
@@ -371,7 +375,7 @@ mod tests {
             held: None,
             walks: true,
             view: 2,
-            jumper: Some(Jumper { id: sim::craft::ShipId::own(3000, Craft::Teltak), up: [0.0, 1.0, 0.0], chart, at: [11.0, 3.5, 2.0], q: [0.0, 0.7, 0.0, 0.7], on: true, flies: false }),
+            jumper: Some(Jumper { id: sim::craft::ShipId::own(3000, Craft::Teltak), up: [0.0, 1.0, 0.0], chart, at: [11.0, 3.5, 2.0], q: [0.0, 0.7, 0.0, 0.7], on: true, flies: false, stands: true }),
             seated: true,
             chased: Some(31.5),
             shown: Some(Shown::Options(Page::Sound)),
@@ -396,11 +400,27 @@ mod tests {
     #[test]
     fn a_jumper_left_in_flight_flies_on() {
         use sim::ship::{Ask, Body, FLIGHT, World, flown};
-        let j = Jumper { at: [0.0, 300.0, 0.0], q: [1.0, 0.0, 0.0, 0.0], on: true, flies: true, ..one().jumper.unwrap() };
+        let j = Jumper { at: [0.0, 300.0, 0.0], q: [1.0, 0.0, 0.0, 0.0], on: true, flies: true, stands: false, ..one().jumper.unwrap() };
         let after = |j: &Jumper| (0..240).fold(as_it_was(Body::parked([0.0; 3], 0.0), j), |b, _| flown(&b, &Ask { throttle: 1.0, ..Ask::default() }, &World::plain(9.8, &|_, _| 0.0), 1.0 / 120.0, &FLIGHT));
         let gone = |b: Body| (b.at[0] - j.at[0]).hypot(b.at[2] - j.at[2]);
         assert!(gone(after(&j)) > 20.0, "{} m in two seconds", gone(after(&j)));
-        assert_eq!(gone(after(&Jumper { on: false, flies: false, ..j })), 0.0);
+        assert_eq!(gone(after(&Jumper { on: false, flies: false, stands: true, ..j })), 0.0);
+    }
+    /// Left hovering in space, W held takes it on at once as the run starts again; hovering but stood on the ground, it stands there, asleep, as it did (ticket 241).
+    #[test]
+    fn a_jumper_left_hovering_answers_as_it_did() {
+        use sim::ship::{Ask, Body, FLIGHT, World, flown};
+        let high = Jumper { at: [0.0, 3.6e6, 0.0], q: [1.0, 0.0, 0.0, 0.0], on: true, flies: false, stands: false, ..one().jumper.unwrap() };
+        let kept = |j: Jumper| Resume::read(&Resume { jumper: Some(j), ..one() }.written()).unwrap().jumper.unwrap();
+        let after = |j: Jumper, ask: Ask| (0..480).fold(as_it_was(Body::parked([0.0; 3], 0.0), &kept(j)), |b, _| flown(&b, &ask, &World::plain(1.6, &|_, _| 0.0), 1.0 / 120.0, &FLIGHT));
+        let b = after(high, Ask { throttle: 1.0, ..Ask::default() });
+        assert!(b.at[0].hypot(b.at[2]) > 5.0, "{:?} in four seconds", b.at);
+        let low = Jumper { at: [0.0; 3], stands: true, ..high };
+        let b = after(low, Ask::default());
+        assert!(b.on && b.touching && b.asleep && b.at == [0.0; 3], "{b:?}");
+        // (A file from before.)
+        let old = |j: Jumper| Resume::read(&Resume { jumper: Some(j), ..one() }.written().replace("stands: ", "was: ")).unwrap().jumper.unwrap().stands;
+        assert!(old(high) && !old(Jumper { flies: true, ..high }));
     }
     #[test]
     fn a_place_written_is_read_the_same() {
