@@ -3,7 +3,7 @@ use base::sums::length;
 use sim::aloft::{aloft_of, quat_of};
 use sim::drive::far_of;
 use sim::flying::Flying;
-use sim::space::{Body, Which, is_far};
+use sim::space::{Body, Which};
 
 use crate::flown::Flown;
 use crate::freed::eye_of;
@@ -26,12 +26,9 @@ fn so_called<'a>(f: &'a Flown, name: &str) -> Option<(String, &'a Body)> {
 }
 /// A ship put out in space, at rest as whoever carries it there sees it (`ship`: it on the chart, `up`, `frame`: the way there and its level frame; `r`: its world's
 /// radius; `axes`: its sky's): kept still among the stars, as one that flew there is. Left in its land's frame, that one's turning was its own speed, kilometres a second
-/// of it, as soon as the moon it was by took it over.
+/// of it, as soon as the moon it was by took it over. (By a near moon too, where the flight itself keeps one in the land's frame.)
 fn out_there(flying: &mut Flying, up: [f64; 3], frame: &[[f64; 3]; 3], r: f64, axes: &[[f64; 3]; 3]) {
     flying.ship.v = [0.0; 3];
-    if !is_far(up.map(|c| c * (r + flying.ship.at[1])), r, false) {
-        return;
-    }
     let a = aloft_of(&flying.ship, up, frame, r);
     (flying.aloft, flying.far) = (Some(a), Some(far_of(&a, axes, [0.0; 3])));
 }
@@ -67,7 +64,11 @@ pub fn near(f: &mut Flown, name: &str, radii: f64) -> Result<String, String> {
         let Some(flying) = f.ship.as_mut().map(|p| &mut p.flying) else { return Err("no ship at hand".into()) };
         // (Its own axes: its left, its up, its nose.)
         flying.ship.q = quat_of([right.map(|c| -c), up, back.map(|c| -c)].map(on));
-        out_there(flying, unit(p), &frame, r, &axes);
+        if b.key == Which::Home {
+            flying.ship.v = [0.0; 3];
+        } else {
+            out_there(flying, unit(p), &frame, r, &axes);
+        }
     } else {
         if f.walks {
             f.walk();
@@ -107,20 +108,16 @@ mod tests {
     use super::*;
     use sim::flying::{Here, Sky};
 
-    /// Taken over by a far moon's world, it is at rest by it, not going as the land it was put from turns.
+    /// Taken over by a moon's world, a near one too, it is at rest by it, not going as the land it was put from turns.
     #[test]
     fn a_ship_put_by_a_moon_is_at_rest_by_it() {
         let (r, axes, frame) = (6.0e6, [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [[0.0, 0.0, -1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]);
         let here = Here { gravity: 9.8, radius: r, sea: 0.0, air: None, highest: 0.0, spin: [0.0, 5.0e-5, 0.0] };
-        let moon = Body { key: Which::Moon(0), id: Some(1), at: [1.9e8, 0.0, 0.0], radius: 1.8e6, mass: 0.01, sphere: 2.0e7 };
-        let mut f = Flying::new(sim::ship::Body::parked([0.0, 1.95e8 - r, 0.0], 0.3));
-        (f.ship.at[1], f.ship.v) = (1.95e8 - r, [40.0, 0.0, 3.0]);
+        let moon = Body { key: Which::Moon(0), id: Some(1), at: [1.0e8, 0.0, 0.0], radius: 1.8e6, mass: 0.01, sphere: 2.0e7 };
+        let mut f = Flying::new(sim::ship::Body::parked([0.0, 1.05e8 - r, 0.0], 0.3));
+        (f.ship.at[1], f.ship.v) = (1.05e8 - r, [40.0, 0.0, 3.0]);
         out_there(&mut f, [1.0, 0.0, 0.0], &frame, r, &axes);
         let by = f.seen_from(&moon, &Sky { bodies: &[moon], axes, grounds: &[] }, &here).unwrap();
         assert!(length(by.v) < 1e-9 && length([by.p[0] - 5.0e6, by.p[1], by.p[2]]) < 1e-3, "{by:?}");
-        // (Low over its own world it stays with the land.)
-        f = Flying::new(sim::ship::Body::parked([0.0, 1000.0, 0.0], 0.3));
-        out_there(&mut f, [1.0, 0.0, 0.0], &frame, r, &axes);
-        assert!(f.far.is_none() && f.aloft.is_none());
     }
 }
