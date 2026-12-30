@@ -25,7 +25,7 @@ In: each beat, what the hands ask (`sim::beat::Asked`: right, up and ahead, how 
 
 **Where it points** (`Freed::step`): W goes straight where one looks. A body too small to be aimed at, within 2 degrees of the middle, is gone to straight (`pointed`); a moon not yet seen apart from its planet stands for the planet; a ring, its name and how far it is are drawn there (`ui/src/pointed.rs`).
 
-**How fast** (`speed`): a share a second (0.5; the wheel changes it, Shift five times) of what is left to the ground that lets it least, three times that straight away from it (`climbs`, from 30 m up); and of how far off what is ahead is, or 6 million km with nothing there. So it is fast between worlds and slow by one, never past it nor into it. Tied to its world it goes by the same share of its height: from the gate into space in some twelve seconds, a few with Shift.
+**How fast** (`speed`): a share a second (0.5; the wheel changes it, Shift five times) of what is left to the ground that lets it least, three times that straight away from it, and as fast off it on a way 20 degrees up (`climbs`, from 5 m on); and of how far off what is ahead is, or 6 million km with nothing there. So it is fast between worlds and slow by one, never past it nor into it. Tied to its world it goes by the same share of its height: from the gate into space in some eight seconds, two with Shift.
 
 **The world it is sent to is made ahead from afar** (`Freed::aims`, the target `near_now` tells `sim::near`, before any other half made): the body last pointed at with W held, as a ship's is only as it nears; the camera is there in seconds. Not made yet, it is kept off by a quarter of its radius, where its ball is still good to look at, and goes on down as that world takes it.
 

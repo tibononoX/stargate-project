@@ -24,7 +24,7 @@ const RING: [f32; 2] = [0.7, 3.0];
 fn words(m: f64) -> String {
     match m {
         m if m < 1e9 => far_words(m),
-        m if m < 0.1 * AU => format!("{:.1} million km", m / 1e9),
+        m if m < 0.5 * AU => format!("{:.1} million km", m / 1e9),
         m => format!("{:.2} AU", m / AU),
     }
 }

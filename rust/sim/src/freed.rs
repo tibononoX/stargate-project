@@ -15,8 +15,9 @@ const BY_MOON: f64 = 8.0;
 const LEVEL_BY: [f64; 2] = [1.5, 4.0];
 /// The view comes level by it in about so long, s, while it is moved.
 const LEVELS: f64 = 0.6;
-/// Straight away from a body it goes so many times faster than towards it, from so high over its ground, m, wholly from so high.
-const AWAY: (f64, [f64; 2]) = (2.0, [30.0, 300.0]);
+/// Straight away from a ground it goes so many times faster than towards it or along it, and as fast off that ground on a slanting way, down to this
+/// one (a sine, 20 degrees up): from so high over it, m, wholly from so high.
+const AWAY: (f64, f64, [f64; 2]) = (3.0, 0.35, [5.0, 100.0]);
 /// With nothing ahead it goes no faster than if a body were so far off, m; it is ahead within the second of these off the middle, wholly within the
 /// first (their cosines: 4 and 12 degrees).
 const OPEN: f64 = 6e9;
@@ -98,10 +99,11 @@ pub fn is_out(high: f64, radius: f64, was: bool) -> bool {
     high > (LEAVES.0 * radius).max(LEAVES.1) * if was { LEAVES.2 } else { 1.0 }
 }
 
-/// How many times as fast as along it or down to it one goes, so high over a ground, m, one's way so far up from it (1 straight up): not by the
-/// ground, where one looks about.
+/// How many times as fast as along it or down to it one goes, so high over a ground, m, one's way so far up from it (1 straight up): nothing is before
+/// one there. Not by the ground, where one looks about.
 pub fn climbs(high: f64, up: f64) -> f64 {
-    1.0 + AWAY.0 * smooth(AWAY.1[0], AWAY.1[1], high) * up.max(0.0)
+    let free = smooth(AWAY.2[0], AWAY.2[1], high) * smooth(0.0, AWAY.1 / 2.0, up);
+    1.0 + (AWAY.0 / up.max(AWAY.1) - 1.0) * free
 }
 
 impl Freed {
@@ -337,20 +339,21 @@ mod tests {
         f.step(&Goes::default(), &sky, 1.0 / 120.0);
         assert_eq!(f, was);
     }
-    /// From the gate up into space in some fifteen seconds, a few with Shift; by the ground no faster than along it.
+    /// From the gate up into space in some fifteen seconds, a few with Shift, not much longer on a slanting way; by the ground no faster than along it.
     #[test]
     fn it_climbs_out_soon() {
-        let out = |share: f64| {
+        let out = |share: f64, up: f64| {
             let (mut high, mut s) = (1.7, 0.0);
             while !is_out(high, R, false) {
-                high += share * high.max(LEAST) * climbs(high, 1.0) / 120.0;
+                high += share * high.max(LEAST) * climbs(high, up) * up / 120.0;
                 s += 1.0 / 120.0;
             }
             s
         };
-        let took = [0.5, 2.5].map(out);
-        assert!(took[0] < 16.0 && took[1] < 4.0, "{took:?}");
-        assert_eq!([climbs(10.0, 1.0), climbs(5000.0, 0.0), climbs(5000.0, -1.0)], [1.0; 3]);
+        let took = [(0.5, 1.0), (2.5, 1.0), (0.5, 0.35), (2.5, 0.17)].map(|(s, up)| out(s, up));
+        println!("into space, s: straight up {:.1}, with Shift {:.1}; 20 degrees up {:.1}; 10 up with Shift {:.1}", took[0], took[1], took[2], took[3]);
+        assert!(took[0] < 16.0 && took[1] < 4.0 && took[2] < 20.0 && took[3] < 10.0, "{took:?}");
+        assert_eq!([climbs(4.0, 1.0), climbs(5000.0, 0.0), climbs(5000.0, -1.0)], [1.0; 3]);
     }
     #[test]
     fn it_is_untied_high_up_and_tied_again_low() {
