@@ -3,7 +3,7 @@
 Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-30: "Find ways to optimize and improve the workflow. The latest thing I added to it (the before/after picture running each time) is a good
 example of the kind of things we need to optimize to cut time and token cost". By Doc - Research and plans, the same day, from the turns' record and the sessions' own.
 
-**State**: ND1 to ND7 **proposed**, none begun; they wait for the owner's word.
+**State**: ND1 to ND7 **agreed** by the owner the same day ("Do them all"), given to the sessions named below; none begun yet. Whoever builds one says so in its row, begun and done, with what it saved.
 
 Marks: **[C]** counted in the records or read in the code; **[sum]** worked out from them; **[M]** a guess. Dollars are list prices, as in [9](9-tokens.md).
 
@@ -36,7 +36,7 @@ Tokens, the same hours: 18,000 answers, $2,264, some $750 a day, half of what a 
 - **The same note again.** [C] The docs' check left 59 notes, 36 of them with nothing new: it compares its whole answer, and the count of pages in its last line changes at nearly every merge (`docsHeld`, `scripts/workflowHook.mjs`).
 - **Tools nobody calls.** [C] In 48 hours: not one call to Claude in Chrome, computer use, Claude Docs, the artifacts or the terminal. Their lists and instructions are in every answer: some 3 % of all cost at most [sum].
 
-## What is proposed
+## What is to be built
 
 | | What | Who | Work [M] | What it should save |
 |---|---|---|---|---|
