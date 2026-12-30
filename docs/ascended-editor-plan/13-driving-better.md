@@ -174,13 +174,15 @@ out to space only to check a little thing / It's wasting a lot of time".
 
 Of the last 46 lists still kept, 32 waited for all that is round the gate of world 3000, then went to another place and waited again.
 
-**In hand, 2026-12-30:**
+**Built, 2026-12-30**, and tried in open copies (a list begun straight on World 20 by a lake; a ship and the free camera by 4b, and by planet 3):
 
 - **A copy opened for a list (`--do`) opens at that list's first place**, by itself: `world`, `spot`, `go`, `look` or `find`, with nothing before it but waits, an hour or the weather (`driven/begins.rs`, told by
   `--reads`; `begun`, `tools/drive.mjs`). Whoever gives `--at`, `--spot` or the like has their own way. A list that begins at the gate, or in a ship's seat, begins there as before.
 - **`near "4b" 3`**: three of its radii from the middle of any body of the sky, on its lit side, looking at it: the free camera, or the ship one sits in, going as that body goes (`driven/skies.rs`). `here` names the bodies
   from a ship's seat in space too, and `face` turns to them.
-- **`be` from one ship's seat to another's** left one sitting in the first, headless, in every picture after (World - Plants, 2026-12-30).
+- **`be` from one ship's seat to another's** left one sitting in the first, headless, in every picture after (World - Plants, 2026-12-30): mended.
+- Found by it: a ship by a moon nearer than 30 of its planet's radii gains the planet's turning as its own speed when a world takes over: the game's own, ticket 240 (Game - Spaceships). `near` puts a ship so that it does not meet
+  it from world 3000; from one near moon straight to another it still does.
 
 ## Left out
 
