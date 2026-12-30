@@ -27,6 +27,10 @@ pub struct Freed {
     stays: bool,
     /// Asked to stand where there is no ground, when.
     refused: Option<Instant>,
+    /// How fast it goes, tied or not; so large a share of the way left was asked a second at the last beat, and when the wheel last changed it.
+    pace: freed::Pace,
+    share: f64,
+    wheeled: Option<Instant>,
 }
 /// A body looked at out there: its place on the system's map, how far its ground is, m, how far right and up of the middle of the view it is (1 at
 /// the view's side) and how large.
@@ -37,12 +41,22 @@ pub struct Pointed {
     pub on: [f64; 2],
     pub large: f64,
 }
-/// So long it is told that there is no ground to stand on, s.
+/// So long it is told that there is no ground to stand on, s; and its speed, once the wheel is turned.
 const TOLD: f64 = 4.0;
+const WHEELED: f64 = 1.5;
+/// So large a share of the way left it goes a second, the wheel not touched (`Fly::over`).
+const SHARE: f64 = 0.5;
 impl Freed {
     /// The sky's bodies as it was last told them; none before.
     pub(crate) fn bodies(&self) -> Option<&[Body]> {
         self.told.map(|_| &self.bodies[..])
+    }
+    /// What the wheel asks, told as it changes.
+    fn asked(&mut self, share: f64) {
+        if self.share != 0.0 && share != self.share {
+            self.wheeled = Some(Instant::now());
+        }
+        self.share = share;
     }
 }
 
@@ -109,6 +123,11 @@ impl Flown {
         let (far, wide) = (length(to), f64::from(self.wide()));
         Some(Pointed { id: b.id?, far: far - b.radius, on: [x / -z / wide, y / -z / wide], large: b.radius / far / wide })
     }
+    /// How fast the free camera goes, m/s, and how many times as fast as by itself the wheel has it: as it goes or as the wheel is turned; else none.
+    pub fn free_speed(&self) -> Option<(f64, f64)> {
+        let (v, wheeled) = (self.freed.pace.now(), self.freed.wheeled.is_some_and(|t| t.elapsed().as_secs_f64() < WHEELED));
+        (self.flies_free() && self.posed.is_none() && (v > 0.0 || wheeled)).then_some((v, self.freed.share / SHARE))
+    }
     /// Whether it may stand where it is: not out in space, where there is no ground (told so then).
     pub(crate) fn has_ground(&mut self) -> bool {
         let out = self.flies_free() && self.posed.is_none() && freed::is_out(self.at.y, self.over.radius(), self.freed.out.is_some());
@@ -137,6 +156,7 @@ impl Flown {
     /// A beat of the free camera, `turn` how far it is turned left and down: true where it is out in space, all of it done here.
     pub(crate) fn goes_freely(&mut self, a: &Asked, turn: [f64; 2]) -> bool {
         self.freed_told();
+        self.freed.asked(a.speed);
         let r = self.over.radius();
         if self.posed.is_some() || self.freed.stays || !freed::is_out(self.at.y, r, self.freed.out.is_some()) {
             (self.freed.out, self.freed.aims) = (None, None);
@@ -159,7 +179,7 @@ impl Flown {
             let (at, looks) = out.eye(&sky);
             self.freed.aims = freed::pointed(sky.bodies, at, looks[2].map(|c| -c)).map_or(self.freed.aims, |b| b.id);
         }
-        out.step(&Goes { go: a.go, turn, share: a.speed * if a.fast { 5.0 } else { 1.0 } }, &sky, BEAT);
+        out.step(&Goes { go: a.go, turn, share: a.speed * if a.fast { 5.0 } else { 1.0 } }, &sky, (BEAT, &mut self.freed.pace));
         let (p, looks) = out.eye(&sky);
         self.at = eye_of(p, looks, &chart, r);
         self.over.follow(&mut self.at);
@@ -169,11 +189,9 @@ impl Flown {
     /// A beat of it tied to its world: by how high over the ground it is.
     pub(crate) fn goes_tied(&mut self, a: &Asked) {
         if a.go == [0.0; 3] {
-            return;
+            return self.freed.pace.rests();
         }
-        // (How far up it goes: ahead where it looks, and its own up.)
-        let (rises, whole) = (-self.at.pitch.sin() * a.go[2] + self.at.pitch.cos() * a.go[1], length(a.go).max(1.0));
-        let by = a.speed * if a.fast { 5.0 } else { 1.0 } * self.high().max(20.0) * freed::climbs(self.high(), rises / whole) * BEAT;
+        let by = self.freed.pace.to(self.high().max(freed::LEAST), a.speed * if a.fast { 5.0 } else { 1.0 }, BEAT) * BEAT;
         self.at = self.at.flown(&self.over.under.chart, a.go.map(|v| v * by), self.over.radius());
     }
     /// Another world of its system is the one flown over from now on, its hour told: the eye where it was among the stars.
