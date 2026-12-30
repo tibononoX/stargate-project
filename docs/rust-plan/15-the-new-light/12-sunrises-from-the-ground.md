@@ -100,6 +100,10 @@ there, came from straight "down" in the ship's own ways however it was turned, a
 - A moon's, or another planet's, dark side is lit from where its planet is (`SkyPlanet::shone`, `pass_sky`).
 - The sky's light on a ship comes from the sky's own up, not from its roof, however it banks.
 
+**Seen in flight, 2026-12-30** (world 3000, some 170 km up, the game before beside it): at noon the hull's underside has its greys and its camouflage by what comes up from the planet, where it was one flat dark green; faint in the late
+afternoon, black at sunrise. It showed the eye open too far as the sun comes up: past 100 km it took off twice what the world's edge hides of it (`Sky::metered`, `world/src/sky/eye.rs`). The eye now goes by the very light that comes to
+the ship, `sun_out_there`; held by `world:eye_in_space`. Left as it is, older than this: green specks on the hull's underside where the sun grazes it.
+
 **The rim of a planet seen from afar** (found by World - Suns, 2026-12-30): its air was lit as from without end, far round into its night; now where a way from the eye touches it (`pass_sky`, at `planetLimb`), the short thin arc it has from
 close by (`desk:ball`, 0.7 of 255 apart at 155 degrees, under the old wide glare). A little paler and less blue than from close by still: the balls' simpler air. The owner, once told it was
 for World - Suns' halos, whose small glare shows the fault: put in now, by itself, ahead of the rest (`246ecd8c5`, handed over 2026-12-30).

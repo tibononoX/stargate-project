@@ -141,7 +141,7 @@ impl Sky {
         };
         let space = eye.aloft.is_some() && eye.y > super::ORBIT_FROM;
         if let Some(room) = round.room.filter(|r| r.share > 0.0) {
-            let day = if space { m.star * h.sun.light * h.left_there() } else { m.land_lit };
+            let day = if space { m.star * h.sun.light } else { m.land_lit };
             let walls = (self.exposure * 0.25 * (room.lux / SUN_CD + room.day * day)) / PI;
             let inside = eye_for(&Metered { sky: walls, land: walls, ..Metered::default() }, 0.0, cd);
             open = exp(log(open) + (log(inside) - log(open)) * if inside > open { room.opens } else { room.share });
@@ -173,12 +173,16 @@ impl Sky {
         // (The land far under the eye, in the sun; from very far, its day side as a whole.)
         let lit = (mu + (0.5 - mu) * smooth(100_000.0, 3_000_000.0, eye.high)).max(0.0);
         let ground = (e * lum(left(0.0, lit)) * lit * (0.12 + 0.5 * h.cover)) / PI;
-        let others = h.suns.iter().zip(&h.hides[1..]).fold(0.0, |sum, (o, hidden)| {
-            let its = left(high, dot3(eye.up, o.way));
-            sum + e * lum(core::array::from_fn(|i| its[i] * o.at_home[i])) * (1.0 - hidden)
+        // (Out in space by the very light that comes to what flies there: what is left past the world's edge and what the edge hides, each told, hid it twice, and the eye opened
+        // too far as a sun came up: a ship was up to a hundred times as bright as once it was all up.)
+        let space = eye.aloft.is_some() && eye.y > super::ORBIT_FROM;
+        let others = h.suns.iter().zip(1..h.hides.len()).fold(0.0, |sum, (o, k)| {
+            let its = if space { by_star(h, self.sun_out_there(h, k, eye.y)) } else { left(high, dot3(eye.up, o.way)).map(|c| c * (1.0 - h.hides[k])) };
+            sum + e * lum(core::array::from_fn(|i| its[i] * o.at_home[i]))
         });
-        let star = lum(left(high, mu));
-        let sun = e * star * h.left_there() + others;
+        let past = lum(left(high, mu));
+        let star = if space { lum(by_star(h, self.sun_out_there(h, 0, eye.y))).max(past * (1.0 - h.dark)) } else { past * h.left_there() };
+        let sun = e * star + others;
         let (through, sky) = (self.turns.left(a, 0.0, mu), table.on(0.0, mu));
         let mut land: V3 = core::array::from_fn(|i| h.star[i] * h.told * ((1.0 - h.eclipsed) * through[i] * mu.max(0.0) + h.over_land() * sky[i]) + self.night[i] * h.clear + round.lamps[i]);
         // (The northern lights by how far under their ring the eye is; today's have the gate's among the bodies'.)
