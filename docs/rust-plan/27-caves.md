@@ -136,6 +136,7 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
    - **Its stones**: rows along the roof's cracks, each over what rose under it, some met as pillars; none in cold or dry land, up to 260 in a warm wet one. White to rusty by the cave.
    - **Heard**: one stone in seven lets drops fall, each at its own pace, where it stands.
    - **A hole in a hall's roof**, in one of three where 9 m of rock or less lies over it: 3 to 9 m wide, the day falls in by it, one may fall in too and walks out by the mouth (`Halls::may_open`, `Site::settled`).
+   - **Its cost**, timed on world 1 with them and without: none to be seen, before a mouth, over a hole or away from both ([figures](../../rust/docs/systems/caves-made.md#cost)).
    - Not made: water standing or running in it.
 2. **Sea** (cliffs are Game - Rust conversion's, page 41 of the ground, not in here yet: a mouth in one is talked over with it when it is there): a wedge into a cliff, its floor under the water at its mouth. The sea is level, so it runs in by itself; its waves inside are the risk.
 3. **Ice**: blue by what the light goes through; under glaciers' tongues. After the ice's own look is settled.

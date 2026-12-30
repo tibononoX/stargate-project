@@ -82,7 +82,7 @@ Two heights a place, not blocks of space: the land stays one height a place, and
 ## Cost
 
 Some 40 ms a square of ground on one thread, half a second at the worst, for the land's squares it reads (beside other jobs, not a timing): for a job's thread alone, never in a frame. Its walls some 120 ms more, there too.
-A frame at 2560 x 1440, timed on 2026-12-30, the same build with its caves and without, twice: before a mouth in a wood 82 a second with, 77 without; in a bog 92 and 88; from 14 m over that one 101 and 95; a mouth behind one 73 and 74. Its walls are cheaper than the ground they stand in for.
+A frame at 2560 x 1440, timed on 2026-12-30, the same build with its caves and without, twice: before a mouth in a wood 82 a second with, 77 without; in a bog 92 and 88; from 14 m over that one 101 and 95; a mouth behind one 73 and 74. Its walls are cheaper than the ground they stand in for. Limestone's, timed the same day the same way, on world 1: before a mouth in a hillside 72 a second with, 71 without; from 5 m over a hole 98 and 99; turned away from the mouth 63 both.
 
 ## State
 
