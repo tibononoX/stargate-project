@@ -32,10 +32,10 @@ pub(crate) struct InStep {
 }
 impl InStep {
     /// A frame sent: what the screen says it has shown since the last; `took`, how long this one took, the card with it.
-    pub fn sent(&mut self, surface: &wgpu::Surface<'_>, took: Duration) -> Seen {
+    pub fn sent(&mut self, surface: Option<&wgpu::Surface<'_>>, took: Duration) -> Seen {
         let took = took.as_secs_f64();
         self.takes = if self.takes > 0.0 { self.takes + (took - self.takes) * 0.05 } else { took };
-        self.looked(look(surface))
+        self.looked(surface.and_then(look))
     }
     fn looked(&mut self, now: Option<Look>) -> Seen {
         let Some(now) = now else {

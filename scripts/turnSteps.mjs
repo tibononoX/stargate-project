@@ -12,6 +12,7 @@ const OF = [
   [/\bcargo(?:\.exe)?\s+(?:\+\S+\s+)?(?:test|t|bench)\b/g, ['build', 'test']],
   [/\brustTests\.mjs["']?[ \t]+(?![^\n;|&]*--list)[\w-]/g, ['build', 'test']],
   [/\bvitest\b/g, ['test']],
+  [/\bdrive\.mjs\b[^\n]*--build\b[^\n]*--do=|\bdrive\.mjs\b[^\n]*--do=[^\n]*--build\b/g, ['build', 'game']],
   [/\bdrive\.mjs\b[^\n]*--open|\b(?:desk|ascended)[\w-]*\.exe/g, ['game']],
 ];
 

@@ -67,7 +67,7 @@ fn the_plan_s_week_is_held_against_the_last_one_up_to_the_same_hour() {
 }
 
 /// Every word written on a page, and where, within what is seen of it.
-fn texts(v: &View, shown: &mut Shown, size: [f32; 2], mouse: Option<Pos2>) -> Vec<(String, Rect)> {
+pub(super) fn texts(v: &View, shown: &mut Shown, size: [f32; 2], mouse: Option<Pos2>) -> Vec<(String, Rect)> {
     let ctx = egui::Context::default();
     ui::look::set(&ctx);
     let mut out = Vec::new();

@@ -1,11 +1,12 @@
 //! The laptop's place, over the network (the owner, 2026-12-29: "show a separate "over network" turn slot, with its status"), and its own small overview.
-use overview::read::laptop::{Asking, Laptop, Link, Said, switch};
+use overview::read::laptop::{Asking, Laptop, Link, Said, Takes::{self, *}, switch};
 use overview::read::place::Place;
 use overview::read::turns::{Mode, Reading};
 use overview::reader::Small;
 use overview::view::laptop::{ALONE, Empty, Far, Stands};
 
 use super::pages_of::clicks;
+use super::spending::texts;
 use super::*;
 
 fn folder(name: &str) -> PathBuf {
@@ -82,23 +83,25 @@ fn its_state_is_told() {
 #[test]
 fn its_empty_places_are_free_or_locked() {
     let mut all = All::made();
-    let of = |id: &str, root: &str, far: bool, big: bool| Ticket { id: id.into(), root: root.into(), far, big, ..Ticket::default() };
-    let there = |root: &str, big: bool| vec![Ticket { away: true, started: Some(NOW), ..of("there", root, true, big) }];
+    let of = |id: &str, far: Option<Takes>| Ticket { id: id.into(), far, ..Ticket::default() };
+    let there = |takes: Takes| vec![Ticket { away: true, started: Some(NOW), ..of("there", Some(takes)) }];
     let mut stands = |link: Link, jobs: Vec<Ticket>, next: Vec<Ticket>, paused: bool| {
         (all.turns.laptop, all.turns.next, all.turns.paused) = (Some(Laptop { link, jobs }), next, paused.then_some(NOW));
         all.view(NOW).far.expect("told").empty(NOW)
     };
     let locked = |e: Empty, why: &str| matches!(&e, Empty::Locked(w) if w.contains(why)) || panic!("{e:?}, not {why}");
-    let light = || vec![of("n", "b", true, false)];
-    assert_eq!(stands(Link::Here, there("a", false), light(), false), Empty::Free("free"));
+    let light = || vec![of("n", Some(Little))];
+    assert_eq!(stands(Link::Here, there(Little), light(), false), Empty::Free("free"));
     assert_eq!(stands(Link::Here, vec![], vec![], false), Empty::Free("free"));
-    assert!(matches!(stands(Link::Here, vec![], vec![of("n", "b", false, false)], false), Empty::Free(w) if w.contains("nothing in line")));
-    assert_eq!(stands(Link::Here, vec![], vec![of("n", "b", true, true)], false), Empty::Free("free"), "alone there, it may go");
-    locked(stands(Link::Here, there("a", false), vec![of("n", "b", true, true)], false), "needs all its memory");
-    locked(stands(Link::Here, there("a", false), vec![of("n", "a", true, false)], false), "same session");
-    assert_eq!(stands(Link::Here, there("a", false), vec![of("n", "b", true, true), of("m", "c", true, false)], false), Empty::Free("free"), "the second may go");
-    assert_eq!(stands(Link::Here, there("a", true), light(), false), Empty::Locked(ALONE.into()));
-    locked(stands(Link::Full, there("a", false), light(), false), "Slower");
+    assert!(matches!(stands(Link::Here, vec![], vec![of("n", None)], false), Empty::Free(w) if w.contains("nothing in line")));
+    assert_eq!(stands(Link::Here, vec![], vec![of("n", Some(Whole))], false), Empty::Free("free"), "alone there, it may go");
+    locked(stands(Link::Here, there(Little), vec![of("n", Some(Whole))], false), "needs all its memory");
+    locked(stands(Link::Here, there(Card), vec![of("n", Some(Card))], false), "draws, as the job there does");
+    assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(Card))], false), Empty::Free("free"));
+    assert_eq!(stands(Link::Here, there(Card), vec![of("n", Some(Card)), of("m", Some(Little))], false), Empty::Free("free"), "the one that does not draw may go");
+    assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(Whole)), of("m", Some(Little))], false), Empty::Free("free"), "the second may go");
+    assert_eq!(stands(Link::Here, there(Whole), light(), false), Empty::Locked(ALONE.into()));
+    locked(stands(Link::Full, there(Little), light(), false), "Slower");
     locked(stands(Link::Here, vec![], light(), true), "paused");
     for (link, why) in [(Link::Off, "no job"), (Link::Refuses, "paused"), (Link::Shut, "overview is not open"), (Link::Away(None), "out of reach")] {
         locked(stands(link, vec![], light(), false), why);
@@ -242,10 +245,10 @@ fn what_it_did_is_marked_among_those_done() {
 #[test]
 fn those_in_line_that_may_go_there_are_marked() {
     let mut all = All::made();
-    let of = |id: &str, far: bool, big: bool| Ticket { id: id.into(), who: "sea".into(), asked: NOW, far, big, ..Ticket::default() };
-    all.turns.next = vec![of("a", true, false), of("b", false, false), of("c", true, true)];
+    let of = |id: &str, far: Option<Takes>| Ticket { id: id.into(), who: "sea".into(), asked: NOW, far, ..Ticket::default() };
+    all.turns.next = vec![of("a", Some(Little)), of("b", None), of("c", Some(Whole)), of("d", Some(Card))];
     let marks: Vec<_> = all.view(NOW).next.iter().map(|n| n.laptop).collect();
-    assert!(matches!(marks[..], [Some(a), None, Some(c)] if a != c && c.contains("memory")), "{marks:?}");
+    assert!(matches!(marks[..], [Some(a), None, Some(c), Some(d)] if a != c && c.contains("all its memory") && d.contains("draw")), "{marks:?}");
 }
 
 /// A job's card says there what it says here: whose it is by its session's title, and for how long, as the desktop has it by now; those it did too.
@@ -272,4 +275,36 @@ fn a_job_has_the_same_words_there_as_here() {
     assert_eq!((&one.doing, one.usual, &one.about, one.heavy, one.job), (&here.doing, here.usual, &here.about, here.heavy, here.job));
     assert_eq!((one.who.as_str(), there.done[0].who.as_str(), here.who), ("World - Plant generator", "World - Plant generator", title));
     std::fs::remove_dir_all(&home).ok();
+}
+
+/// On a job's card, here or there, what it is at stops before how long it should take, however long that is said (the owner's picture, 2026-12-30: "bounded" under "for 21min to 1h 16min").
+#[test]
+fn what_a_job_is_at_is_not_written_over_its_time() {
+    let mut all = All::made();
+    let now = overview::clock::now();
+    let job = |id: &str, long: i64, away: bool| Ticket {
+        id: id.into(),
+        who: "World - Better land and its caves".into(),
+        purpose: "Rock arches' hand-over tests, 4 of 4: landings, woods, memory, the editor, and what is under them".into(),
+        plan: vec!["build".into(), "test".into()],
+        now: "> Testing the editor, 2 of 2: bounded, and all the others that come after it".into(),
+        tested: Some(long * MINUTE),
+        lasts: Some(long * MINUTE),
+        started: Some(now - 13 * MINUTE - i64::from(id.as_bytes()[0])),
+        away,
+        ..Ticket::default()
+    };
+    all.turns.running = vec![job("a", 43, false), job("b", 9, false)];
+    all.turns.laptop = Some(Laptop { link: Link::Here, jobs: vec![job("c", 43, true), job("d", 75, true)] });
+    let v = all.view(now);
+    for size in [[1400.0, 900.0], [1920.0, 1080.0], [2560.0, 1400.0]] {
+        let words = texts(&v, &mut Shown { page: Page::Turns, ..Shown::default() }, size, None);
+        assert_eq!(words.iter().filter(|w| w.0.ends_with("(estimated)")).count(), 4, "{size:?}");
+        assert!(words.iter().any(|w| w.0.starts_with("Testing the editor")), "{size:?}");
+        for (a, time) in words.iter().filter(|w| w.0.ends_with("(estimated)")) {
+            for (b, r) in words.iter().filter(|w| w.0 != *a) {
+                assert!(!time.shrink(1.0).intersect(r.shrink(1.0)).is_positive(), "{size:?}: \"{b}\" over \"{a}\", {r:?} {time:?}");
+            }
+        }
+    }
 }
