@@ -32,6 +32,35 @@ fn a_game_too_many_waits_for_one_to_be_closed() {
     assert_eq!(starts(&[shot("new", 1, Some(10))], &[tests, open("b", 2, None)], &done, 20, Mode::Slower), [Some(20), None], "nothing known of pictures");
 }
 
+/// Turned off by the owner, the timings gather behind all the others and shut nobody out; let go, those of before run first, and none asked for since (2026-12-30).
+#[test]
+fn the_timings_turned_off_gather_until_they_are_let_go() {
+    use overview::read::turns::{Ways, run_timings, untime};
+    let time = |id: &str, asked: i64| Ticket { timing: true, ..ticket(id, id, asked) };
+    let line = [time("one", 1), ticket("build", "land", 2), time("two", 3)];
+    let ids = |off| queue(&line, 9, Ways { mode: Mode::Slow, off }).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    assert_eq!([ids(None), ids(Some(0)), ids(Some(2))], [["one", "two", "build"], ["build", "one", "two"], ["one", "build", "two"]]);
+    assert_eq!(starts(&[], &[time("one", 1)], &[], 9, Ways { mode: Mode::Slow, off: Some(0) }), [None]);
+    let dir = std::env::temp_dir().join(format!("overview-untimed-{}", std::process::id()));
+    let read = || Reading::default().read(&dir, NOW).off;
+    assert!(include_str!("../../../../scripts/turnTimed.mjs").contains(&format!("path.join(dir, '{}')", overview::read::turns::UNTIMED)));
+    assert_eq!(read(), None);
+    untime(&dir, true, NOW).expect("off");
+    assert_eq!(read(), Some(0));
+    run_timings(&dir, NOW).expect("let go");
+    assert_eq!(read(), Some(NOW));
+    untime(&dir, false, NOW).expect("on");
+    assert_eq!(read(), None);
+    std::fs::remove_dir_all(&dir).expect("taken away");
+    // What is told of it, and how many the button lets go.
+    let mut all = All::made();
+    (all.turns.next, all.turns.off) = (queue(&line, 9, Ways { mode: Mode::Slow, off: Some(0) }), Some(0));
+    let told = |all: &All| (all.view(NOW).timings, all.view(NOW).gathered, all.view(NOW).shut, all.view(NOW).gather.unwrap_or_default());
+    assert_eq!(told(&all), (false, 2, false, "Timings are off: 2 wait until you let them go. Others go on.".into()));
+    (all.turns.next, all.turns.off) = (queue(&line, 9, Ways { mode: Mode::Slow, off: Some(2) }), Some(2));
+    assert_eq!((told(&all).1, told(&all).2), (1, true), "one asked for since waits; the one let go is next, alone");
+}
+
 /// Kept beside the turns for the script and its helper to read; as usual where nothing is told, or something unknown.
 #[test]
 fn the_mode_is_picked_and_read_again() {

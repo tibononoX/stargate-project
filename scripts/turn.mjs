@@ -21,9 +21,9 @@ import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
 import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
-import { HIDDEN, asks, away, big, free, gaveBack, goes, hidden, instead, knows, laptop, wasLost } from './laptop.mjs';
+import { advice, asks, away, big, draws, free, gaveBack, goes, instead, knows, laptop, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
-import { asksFrames, fits, refused } from './turnTimed.mjs';
+import { asksFrames, counted, doorClosed, fits, lonely, refused, until, untimed } from './turnTimed.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
 import { NEVER, follows } from './turnShare.mjs';
 import { asked, brief, ended, lasts, long, what } from './turnTold.mjs';
@@ -92,12 +92,6 @@ const fair = (t, all, now) => (t.fav || now - t.asked >= FAIR_MS || !all.some((o
  *  minutes and waited 8 hours that morning; the same turns replayed with these first: half their wait, a minute more for the others). */
 export const SOON_MS = 15 * 60_000;
 const quick = (t, all, now) => (t.brief || now - t.asked >= SOON_MS || !all.some((o) => o.brief) ? 0 : 1);
-
-/** Whether a timing that waits holds back the heavy jobs that have not started, but those that `fits` lets by: from when it asked (the owner, 2026-12-26: "when those jobs are long too,
- *  timings basically get stuck in the waiting list"; for an hour it had let all of them go, docs/workflow/11, W2 and W5). One that waits for open copies (`copies`, whose they are) which hold
- *  no turn holds back nothing but the opening of one more, `opening`: nobody knows when those end. */
-export const doorClosed = (tickets, opening = false) =>
-  tickets.some((t) => t.timing && waiting(t) && (opening || (t.copies ?? []).every((who) => tickets.some((o) => o.started && o.who === who))));
 
 /** Whether the turn `me`, which runs the game, waits for another that does to end: `games` of them run, its session has a copy open or being opened already,
  *  or it saw that the card holds too much (`full`). The owner's own game is not one of them. */
@@ -178,11 +172,11 @@ export function mode(dir) {
 export const gamesNow = (dir = folder()) => MODES[mode(dir)].games;
 
 /** Whether the ticket `id` may start now, among all of them; `stopped`, the owner paused the turns: only their own game does; `how`, the mode they
- *  picked: where it lets no timing start, those that wait hold nobody back; `most`, how many run at once, by the room there is for this one. */
-export function mayStart(all, id, now, { stopped = false, how = 'normal', most = AT_ONCE } = {}) {
+ *  picked: where it lets no timing start, or the owner has them off (`off`), those that wait hold nobody back; `most`, how many run at once, by the room there is for this one. */
+export function mayStart(all, id, now, { stopped = false, how = 'normal', most = AT_ONCE, off } = {}) {
   const { games, timings } = MODES[how];
   // (What waits for its own session's job holds nobody back: a timing would keep out the very build it is of.)
-  const tickets = all.filter((t) => t.started || ((timings || t.play || !t.timing) && !t.mends && !all.some((o) => uses(t, o))));
+  const tickets = all.filter((t) => t.started || (counted(t, timings, off) && !t.mends && !all.some((o) => uses(t, o))));
   const me = tickets.find((t) => t.id === id);
   if (!me || me.started) return false;
   const running = tickets.filter((t) => t.started);
@@ -191,10 +185,10 @@ export function mayStart(all, id, now, { stopped = false, how = 'normal', most =
   if (stopped) return false;
   if (tickets.some((t) => t.play)) return false;
   // (One that goes first is not held back by timings that wait, but by one that runs and by one put before it.)
-  const timed = tickets.filter((t) => t.timing && waiting(t) && !t.copies?.length);
+  const timed = tickets.filter((t) => t.timing && waiting(t) && !t.loose);
   timed.sort((a, b) => rank(a) - rank(b) || fair(a, timed, now) - fair(b, timed, now) || byAsked(a, b));
   const first = tickets.some((t) => !t.timing && waiting(t) && rank(t) < rank(me));
-  if (me.timing) return !running.length && !first && !me.copies?.length && timed[0].id === id;
+  if (me.timing) return !running.length && !first && !me.copies?.length && timed[0]?.id === id;
   const ahead = (t) => rank(t) < Math.min(LAST, ...timed.map(rank));
   // (Shut for a timing, but to what should be over before it could start.)
   const shut = (t) => !ahead(t) && doorClosed(tickets, t.kind === 'open') && !fits(t, running, now);
@@ -376,6 +370,9 @@ const said1 = (t) => `${t.who.padEnd(12)} ${t.timing ? 'timing' : 'heavy '} ${t.
 
 const SLOW = `the owner has the turns in the mode Slower: ${MODES.slow.cap} % of the processor's threads for all of them, one game at a time, no timing until it is over`;
 const PAUSED = 'the owner has paused the turns: what runs ends, nothing new starts until they start them again';
+const OFF = 'the owner has turned the timings off: they wait in line, holding nobody back, until the owner lets them go, all together';
+/** What the owner holds back of `me`, or of any, by their overview. */
+const holding = (on, me) => (on.stopped ? PAUSED : MODES[on.how].timings && !counted(me, true, on.off) ? OFF : on.how === 'slow' ? SLOW : undefined);
 
 /** The notes' lines, and how many of them `who` was shown. */
 function mail(dir, who) {
@@ -456,7 +453,7 @@ function room(dir) {
   return (me, all, now) => {
     const lates = busy();
     const running = all.filter((t) => t.started);
-    const on = { stopped: paused(dir), how: mode(dir), most: AT_ONCE };
+    const on = { stopped: paused(dir), how: mode(dir), most: AT_ONCE, off: untimed(dir) };
     const { third } = MODES[on.how];
     if (on.stopped || !third || me.timing || running.length < AT_ONCE || running.length >= WITH_ROOM) return on;
     const young = running.filter((t) => now - t.started < LATELY_MS).map((t) => takes(done(), t));
@@ -606,9 +603,7 @@ async function main() {
   if (t.wait) return 0;
   if (!t.command.length && !t.play) {
     const all = (await locked(dir, () => read(dir, Date.now()))).sort((a, b) => (a.started ? 0 : 1) - (b.started ? 0 : 1) || byAsked(a, b));
-    if ((t.list || !t.who) && paused(dir)) console.log(PAUSED);
-    if ((t.list || !t.who) && mode(dir) === 'slow') console.log(SLOW);
-    if (t.list || !t.who) console.log(all.length ? all.map(said1).join('\n') : 'nothing runs, nobody waits');
+    if (t.list || !t.who) console.log([paused(dir) && PAUSED, untimed(dir) !== undefined && OFF, mode(dir) === 'slow' && SLOW].filter(Boolean).map((s) => `${s}\n`).join('') + (all.length ? all.map(said1).join('\n') : 'nothing runs, nobody waits'));
     return 0;
   }
   if (!t.who) throw new Error('--who=<the session\'s short name>');
@@ -632,17 +627,19 @@ async function main() {
   };
   const past = doneOf(dir);
   const tests = text && builder ? wanted(text) : undefined;
-  const about = tests?.calls ? { ...round(past, t.who, plan(tests.rest)), later: !!plan(tests.after) } : undefined;
+  const about = tests?.calls ? { ...round(past, t.who, plan(tests.rest)), later: !!plan(tests.after), rest: tests.rest } : undefined;
   if (about) me.tested = first(tests, about, builder);
   // (Nothing heavy but tests, or a search, that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
   const far = tests && !t.timing && !process.env.STARGATE_HERE && goes(tests) && knows(text) ? laptop(dir) : undefined;
   me.far = far ? true : undefined;
   me.big = (far && big(tests)) || undefined;
+  me.draws = (far && draws(tests)) || undefined;
   me.brief = brief(past, me);
   me.lasts = lasts(past, me);
   const off = asked(past, me);
   if (off) console.log(off);
-  if (text && laptop(dir) && hidden(me, text, tests)) console.log(HIDDEN);
+  const other = text && laptop(dir) && advice(me, text, tests);
+  if (other) console.log(other);
   // (The owner's game: its place goes with its window, not with this program.)
   let over = !t.play;
   process.on('exit', () => over && rmSync(file, { force: true }));
@@ -662,6 +659,7 @@ async function main() {
   let card = 0;
   let check;
   const newer = renews(me, file);
+  const alone = lonely();
   while (!me.started) {
     if (starter && !starter()) return 1; // (Stopped by its session.)
     const wrong = check?.wrong() ?? [];
@@ -676,6 +674,7 @@ async function main() {
       const whose = copies(dir, me.root);
       if (whose.length && whose.join() !== me.copies?.join()) console.log(`[turn] waits for the open copies of ${whose.join(', ')} to be closed`);
       me.copies = whose.length ? whose : undefined;
+      me.loose = alone(whose, read(dir, Date.now(), false), Date.now());
     }
     // (The same for the card, a tenth of a second: asked by what runs the game, beside another that does, seldom.)
     if (plays(me) && Date.now() - card > CARD_MS) {
@@ -692,6 +691,7 @@ async function main() {
       me.away = (!on.stopped && answers() && free(every, me)) || undefined;
       // (`STARGATE_THERE`: for a trial of the laptop, never here.)
       if (me.away || (!(far && process.env.STARGATE_THERE) && mayStart(all, me.id, now, on))) {
+        me.until = me.away ? undefined : until(me, all.filter((o) => counted(o, MODES[on.how].timings, on.off)), now);
         me.started = now;
         me.mode = on.how; // (The one it began in: what the turns do is compared by it.)
         me.slow = on.how === 'slow' || undefined;
@@ -700,7 +700,7 @@ async function main() {
       else if (!said) {
         said = true;
         if (!t.unchecked && !t.timing && !starter) check = checks(dir, me, t.command);
-        console.log(`[turn] waits${on.stopped ? `: ${PAUSED}` : on.how === 'slow' ? `: ${SLOW}` : ''}. Now:\n${all.filter((o) => o.id !== me.id).map(said1).join('\n')}`);
+        console.log(`[turn] waits${holding(on, me) ? `: ${holding(on, me)}` : ''}. Now:\n${all.filter((o) => o.id !== me.id).map(said1).join('\n')}`);
       }
     });
     if (own) {

@@ -5,8 +5,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DOUBT, SHUT, begin, cargo, cut, doubtful, isLost, laptop, loses, may, wrote } from './laptop.mjs';
-import { tells } from './laptopThere.mjs';
+import { DOUBT, SHUT, begin, cut, doubtful, isLost, laptop, loses, may, ran, wrote } from './laptop.mjs';
 import { treeOf } from './rustTests.mjs';
 import { folder } from './turn.mjs';
 
@@ -54,19 +53,11 @@ async function main(words) {
   } catch (e) {
     return gone(e.message);
   }
-  const hears = tells(dir, id);
-  let said = '';
-  const code = await new Promise((done) => {
-    const run = cargo(far, root, id, words);
-    const late = setTimeout(() => run.kill(), Number(process.env.STARGATE_AWAY)); // Not an animation: a script's own wait.
-    for (const [from, to] of [[run.stdout, process.stdout], [run.stderr, process.stderr]]) from.on('data', (d) => { to.write(d); said = (said + d.toString('latin1')).slice(-200_000); hears(d.toString('latin1'), crate); });
-    // (What it is piped to may be over, `| head`: it goes on to its end, as cargo does.)
-    process.stdout.on('error', () => {});
-    run.on('error', () => done(-1));
-    run.on('close', (c) => { clearTimeout(late); done(c ?? -1); });
-  });
+  // (What it is piped to may be over, `| head`: it goes on to its end, as cargo does.)
+  process.stdout.on('error', () => {});
+  const { code, said } = await ran(far, dir, root, id, words, crate, (d, from) => process[from].write(d));
   if (code && cut(code, said, words[0] === 'run')) return gone(code === SHUT ? 'its own overview was closed' : 'it was cut off');
-  if (code && (words[0] === 'test' || crate === 'desk') && doubtful(said)) return gone(DOUBT);
+  if (code && (words[0] === 'test' || crate === 'desk') && doubtful(said, crate)) return gone(DOUBT);
   try {
     const files = ours(root, await wrote(far, root));
     const kept = putBack(root, files, tree, files.length ? treeOf(root) : tree);

@@ -506,6 +506,14 @@ impl Program {
                 turns::show(&self.place.turns, on, now()).ok();
                 self.look();
             }
+            Asked::Timings(on) => {
+                turns::untime(&self.place.turns, !on, now()).ok();
+                self.look();
+            }
+            Asked::RunTimings => {
+                turns::run_timings(&self.place.turns, now()).ok();
+                self.look();
+            }
             Asked::Laptop(on) => {
                 laptop::switch(&self.place.turns, on, now()).ok();
                 self.look();
