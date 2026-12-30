@@ -1,6 +1,6 @@
 # 11. The steps
 
-Part of [the second research](01-the-second-research.md). Marks as there. They carry on from C11 of [the plan](../27-caves.md). **Not agreed.** Hours are guesses [M]; files are from `rust/`. One step at a time, each seen in an open copy before the next; a step's timing is a job of its own, alone.
+Part of [the second research](01-the-second-research.md). Marks as there. They carry on from C11 of [the plan](../27-caves.md). **"Go ahead with the caves" (the owner, 2026-12-30): C12 now; each of the others once the owner has seen the one before.** Hours are guesses [M]; files are from `rust/`. One step at a time, each seen in an open copy before the next; a step's timing is a job of its own, alone.
 
 | | What one sees | Hours | Waits on |
 |---|---|---|---|
