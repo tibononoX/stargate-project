@@ -37,14 +37,7 @@ fn main_() {
   sealess_ = t1_;
   wallHere_ = rockTold_(v_at.xz, px, n);
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
-  // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
-    // (Only where its height is near the one that parts its high ground from its plains: cover.ts craterNear.)
-    if (craterNear(v_at.y - fr.u_land.x)) {
-      let dc_: vec3f = normalize(v_way);
-      var wc_: vec4f;
-      craterUnder_ = cratersOf2(v_q, dc_, mapAt(dc_, &wc_).x, px, px, 3, false).x * smoothstep(20.0, 50.0, world_.R_ * angleOf(length(dc_.xz), dc_.y));
-    }
     // (Its fresh craters' ground bright, an airless world's alone: relief.ts craterFresh, rule 2.11. Both as its pieces keep them, made once each
     // (terrain.ts CRATERS_KEPT_GLSL); from 3 km up worked out here, the smallest, a few pixels there, finer than its pieces keep them.)
     if (world_.craterRule_.y < 1e-3) {
@@ -123,6 +116,13 @@ fn main_() {
   if (asks_) {
     tonesToo_ = ring_ < 0;
     finerHere(v_q, px, mesh, n);
+    // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight. For its covers alone: worked out
+    // where a ring holds them too, it was thrown away, at every pixel of an airless world's ground. Only where its height is near the one that parts the two: craterNear.)
+    if (isDry() > 0.5 && world_.craterRule_.x > 0.0 && craterNear(v_at.y - fr.u_land.x)) {
+      let dc_: vec3f = normalize(v_way);
+      var wc_: vec4f;
+      craterUnder_ = cratersOf2(v_q, dc_, mapAt(dc_, &wc_).x, px, px, 3, false).x * smoothstep(20.0, 50.0, world_.R_ * angleOf(length(dc_.xz), dc_.y));
+    }
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
   }
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken above, where every pixel takes it.)
