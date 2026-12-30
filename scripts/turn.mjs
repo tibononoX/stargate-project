@@ -21,6 +21,7 @@ import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
 import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
+import { sweeps } from './turnSweep.mjs';
 import { advice, asks, away, big, draws, free, gaveBack, goes, instead, knows, laptop, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
 import { asksFrames, counted, doorClosed, fits, lonely, refused, until, untimed } from './turnTimed.mjs';
@@ -719,6 +720,7 @@ async function main() {
   if (said) console.log(`[turn] starts, after ${Math.round((me.started - me.asked) / 1000)} s`);
   const cleared = clears(me, ready(dir), Date.now());
   if (cleared) console.log(`[turn] ${cleared} old scraps of the compiler cleared from your build folder, untouched for 8 hours`);
+  sweeps(me, dir);
   const beside = t.timing ? [...open()].map(([pid, name]) => `${name} (${pid})`) : [];
   if (beside.length) console.log(`[turn] open beside this timing: ${beside.join(', ')}. Its figures count only once they are closed.`);
   const env = { ...process.env, STARGATE_TURN: t.who, STARGATE_TICKET: me.id, STARGATE_LOADED: path.join(dir, `${me.id}.loaded`), STARGATE_TICKETS: `${process.env.STARGATE_TICKETS ?? ';'}${me.id};`, STARGATE_FOR: t.play ? '' : what(me.purpose) };

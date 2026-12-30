@@ -14,6 +14,7 @@ use crate::live::Point;
 use crate::parts::{clicked, columns, heading, laid, none, pointed, say, scrolled, steps, tip, under, whens};
 use crate::read::issues::State;
 use crate::read::record::At;
+use crate::read::swept;
 use crate::read::told::{Plan, percent};
 use crate::view::runs::Span;
 use crate::view::tokens::{count, money};
@@ -362,6 +363,10 @@ fn computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     for d in &v.machine.disks {
         let words = format!("{}: {} GB free", d.name, d.free);
         x = p.text(pos2(x, rest.top() + 0.4 * UNIT), Align2::LEFT_TOP, words, look::read(1.0), if d.few() { look::AMBER } else { look::TEXT }).right() + 2.0 * UNIT;
+    }
+    // (At the end of the line, where the disks' own figures move nothing; with no room, the page Turns has it.)
+    if let Some(words) = swept::told(v.machine.cleared).map(|w| laid(p, &w, look::read(0.95), look::SECOND, f32::INFINITY, 1)).filter(|w| x + w.size().x <= rest.right()) {
+        say(p, pos2(rest.right() - words.size().x, rest.top() + 0.4 * UNIT), words);
     }
 }
 
