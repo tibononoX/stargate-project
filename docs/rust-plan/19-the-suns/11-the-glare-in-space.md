@@ -64,4 +64,19 @@ How:
 4. The general glow (`besideSuns_`, `draw/shaders/pass/glowFrom.wgsl`) leaves a sun out in space too: with no glare told, it laid a square halo of its own round the disc, seen on world 3000 from 400 km.
 
 Seen in the game on 2026-12-30, on the way in: yellow, orange, white, red dwarf, hot blue, blue supergiant, giant, white dwarf, pulsar, magnetar, black hole; the Wolf-Rayet from its world alone; the sun through a mossy
-windshield with the new scratches, 400 km up. Not looked at: a brown dwarf, a neutron star, a mossy windshield close to a star. What it costs a frame is still to be timed. A small halo thins out no fault of what is beside a sun: `desk:ball` failed by it, for the rim of a planet's ball, wrong before (rust-plan/15, part 12).
+windshield with the new scratches, 400 km up. Not looked at: a brown dwarf, a neutron star, a mossy windshield close to a star. A small halo thins out no fault of what is beside a sun: `desk:ball` failed by it, for the rim of a planet's ball, wrong before (rust-plan/15, part 12).
+
+**In the main game since 2026-12-30** (`f340be96a`); its pass with the windshields' new scratches run by `merging` there (`desk:windshield`, `ball`).
+
+**What it costs**, timed alone, once, on 2026-12-30 (2560 × 1440, free camera in space, the halos in; `timed/halo.txt`), the sky's pass on the card, all of the sky with its star and not the halo by itself:
+
+| Look | The sky's pass | Frames a second with nothing to wait for |
+|---|---|---|
+| The yellow sun from 150 radii, a point | 1.7 ms | 343 |
+| From 20, a disc | 1.9 ms | 329 |
+| From 4 | 2.8 ms | 251 |
+| A hot blue star from 20 | 2.3 ms | 270 |
+| A pulsar from 20, the dearest | 3.6 ms | 195 |
+
+No same look was timed without the halos, so what they add is not known; a pulsar was 4.0 ms from 3 radii and 3.0 from 300 the day before (part 9). The tone's pass, that clears a windshield before a sun, is 0.3 ms here with no
+windshield in view: from the seat it is not timed.

@@ -64,4 +64,4 @@ but for what is paint. Nothing chipped, no other metal under it, nothing faded:
    each beside the round noise, from one start): a stone is hardly changed by it, the snow falls on other leaves. Left as they are.
 5. Uneven, with the ships' paint: done, 2026-12-29. Looked at on 24, 3000 and 3374, the gate from 8 m and the DHD close by, beside the old. Timed: 0.1 ms more in the jungle, none on the ice.
 6. What it keeps for good, the gate and the DHD: done, 2026-12-30. Looked at in the Model Viewer on 24 (sand) and 3000 (jungle). The chevrons' pale edges, that moss had filled as grooves and left in dashes, are whole. Its cost: not
-   measured, the timings being turned off; six scratch looks and three noises a pixel, the scratches only within some metres.
+   told yet (from 5 m, 2560 x 1440, the game holds its limit of 60 frames a second with it; what it takes under that: 12-the-ships-wear.md, "What it costs"); six scratch looks and three noises a pixel, the scratches only within some metres.

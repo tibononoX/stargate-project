@@ -200,7 +200,8 @@ impl Programs {
         asked
     }
     /// All those of a sort of world (`kind`) made by `beside`'s threads, no more than so many at a time, each told in `lent` as it comes and none made
-    /// again that is there; till it is wanted no more (`still`).
+    /// again that is there; till it is wanted no more (`still`). Not in a page: what is on its card stays with the thread that made it.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn few_by_few(
         (device, trust): (&wgpu::Device, &Trust),
         (kind, screen): (&str, wgpu::TextureFormat),
