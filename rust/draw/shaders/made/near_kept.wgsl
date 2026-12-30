@@ -60,7 +60,7 @@ fn main_() {
   let kTop: f32 = groundPlanes(kFacing).x;
   // (Round the gate's legs and the DHD's feet their berm stands on what is kept, round a rock its lip, met on the way down as where the ground is worked out.
   // Worked out there too, as it was, those few square metres cost 10 ms of a frame to whoever stood at the DHD: 2026-12-25.)
-  let kBerm: bool = length(kGate) < 3.31 || length(kGate - vec2f(-4.10, 4.60)) < 1.19;
+  let kBerm: bool = bermMet(v_at.xz, off);
   // (And as far as one flies, while a pixel shows its paint (`paintedFar_`), from a wide ring: but under trees, whose crowns hide their floor by how one looks at it; a few hide
   // next to none, the one way of having it going into the other by chance.)
   let kShows: bool = px < PAINTED_ * (0.46 + 0.09 * ringChance(0.5 * v_at.xz));
