@@ -170,7 +170,7 @@ pub fn noise(p: V3, n: i32) -> f64 {
 }
 
 /// Each corner's way out, from the triangles round it.
-fn ways_of(skin: &Skin) -> Vec<V3> {
+pub(super) fn ways_of(skin: &Skin) -> Vec<V3> {
     let mut ways = vec![[0.0; 3]; skin.at.len()];
     for t in &skin.triangles {
         let n = cross(sub(skin.at[t[1]], skin.at[t[0]]), sub(skin.at[t[2]], skin.at[t[0]]));
@@ -178,7 +178,8 @@ fn ways_of(skin: &Skin) -> Vec<V3> {
             ways[*i] = add(ways[*i], n);
         }
     }
-    ways.into_iter().map(unit).collect()
+    // (Where it is folded flat its faces undo one another: up.)
+    ways.into_iter().map(|n| if length(n) < 1e-12 { [0.0, 1.0, 0.0] } else { unit(n) }).collect()
 }
 
 /// Worn by weather: each corner drawn to the middle of those round it, `rounds` times (a corner of the block goes fastest, an edge next, a side

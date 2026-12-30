@@ -1,8 +1,6 @@
 //! The game as everybody can play it (the owner, 2026-12-26: "make it clear where the last "pushed" build is, so my friends and I know which features are to come live
 //! and which are already in"): the branch `rebuild` is pushed, GitHub makes its image, then names it on `rebuild-image`, which the test site follows (docs/rebuild-plan/02).
-use std::path::Path;
-
-use super::git::{Commit, TRUNK, git};
+use super::git::{At, Commit, TRUNK, git};
 use crate::clock::{HOUR, MINUTE};
 
 const IMAGE: &str = "origin/rebuild-image";
@@ -29,7 +27,7 @@ pub fn image(told: &str) -> Option<(i64, &str)> {
     Some((at.parse::<i64>().ok()? * 1000, of))
 }
 /// None, with nothing pushed yet, or of a commit this repository hasn't.
-pub fn read(repo: &Path, trunk: &[Commit]) -> Option<Pushed> {
+pub fn read(repo: At, trunk: &[Commit]) -> Option<Pushed> {
     let last = |format: &str, of: &str| git(repo, &["log", "-1", &format!("--format={format}"), of, "--"]);
     let told = last("%ct%x1f%s", IMAGE)?;
     let (at, of) = image(&told)?;
