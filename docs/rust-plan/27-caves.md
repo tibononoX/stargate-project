@@ -1,7 +1,7 @@
 # 27. Caves and overhangs
 
 Part of [RUST_PLAN](../RUST_PLAN.md); it is item 13 of [better land](08-better-land.md), which asked for a plan of its own first: this one. Asked by the owner on 2026-12-26 ("a detailed, step by step research on your plans
-first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). C1 to C8 built on 2026-12-29: lava tubes one can walk into.** C9 to C11 are left. **On 2026-12-30 the owner, of the caves in the game: "right now your caves aren't what I'm expecting (good start still, and good work)"; Doc - Research and plans does a second, deeper research on them. Sea caves, ice caves and any reshaping wait for it; C10 goes on.**
+first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). C1 to C8 built on 2026-12-29: lava tubes one can walk into.** C9's limestone caves and C10's arches and hollow walls on the 30th; C9's sea and ice caves and C11 are left. **On 2026-12-30 the owner, of the caves in the game: "right now your caves aren't what I'm expecting (good start still, and good work)"; Doc - Research and plans did a second, deeper research on them, and C12, the walls, comes next by it.**
 
 Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page read, Wikipedia's of that name; **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
 
@@ -67,7 +67,7 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 | **C7** | **Built.** What lies at its mouth, and what no longer grows there | `world/src/patch/stand.rs`, the grass's and stones' placing | 3 to 5 |
 | **C8** | **Built.** How it sounds | `desk/src/round.rs`, `lay.rs` | 2 to 3 |
 | **C9** | **Begun on 2026-12-30**: limestone built ([as built](#c9-the-other-kinds-one-whole-at-a-time)); then sea and ice, one whole at a time | `forms/src/caves/` | 8 to 14 |
-| **C10** | Arches and rock shelters, as rocks | `forms/src/rocks/ways.rs`, `sim/src/met.rs` | 4 to 7 |
+| **C10** | Done on 2026-12-30. Arches and rock shelters, as rocks | `forms/src/rocks/ways.rs`, `sim/src/met.rs` | 4 to 7 |
 | **C11** | Gates in caves | `world/src/map/place.rs`, C1's chamber | 6 to 10 |
 | **C12** | Agreed on 2026-12-30. [Walls that are rock](27-caves/11-the-steps.md#c12-walls-that-are-rock): beds, cracks, the scars of fallen blocks; begins with a trial of a day | `forms/src/caves/` (new: `build.rs`, `field.rs`, `nets.rs`), `world/src/caves/walled.rs`, `cave.wgsl` | 16 to 26 |
 
@@ -148,7 +148,7 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 - One more way for a rock to be made: a fin with a hole through it, 4 to 30 m, on sandstone and limestone, one in 10 km ([38](20-the-ground/38-limestone-country.md)); a ledge with a hollow under it, at the foot of a cliff.
 - Walked under by `Solid::low`: its span is one solid with an underside, its legs two others. Shade, sun and echoes are a rock's already.
 - **Checked**: one walks under it and lands beside it; its shade on the ground.
-- **Begun on 2026-12-30, as built** (`forms/src/rocks/arches.rs`; `Way::Arch`, `Way::Shelter`): two more ways for a rock, three forms each a world. An arch is 8 to 34 m from foot to foot, a hollow wall 7 to 26 m long, two to four fallen blocks by each. **Where**: a world with air whose rock is sandstone, on its bare and dry ground, or limestone, on its soils too; where the ground is fairly level. Counted over 51 km² of the land of seven worlds: an arch in 3 to 50 km², a hollow wall in 2 to 25.
+- **Built on 2026-12-30** (`forms/src/rocks/arches.rs`; `Way::Arch`, `Way::Shelter`): two more ways for a rock, three forms each a world. An arch is 8 to 34 m from foot to foot, a hollow wall 7 to 26 m long, three to five fallen blocks by each; beds that stand out one over another, joints and creased edges (the first looked like smooth boulders with a door). **Where**: a world with air whose rock is sandstone, on its bare and dry ground, or limestone, on its soils too; where the ground is fairly level. Counted over 51 km² of the land of seven worlds: an arch in 3 to 50 km², a hollow wall in 2 to 25.
 - **Not as planned**: a hollow wall stands by itself, not at a cliff's foot: the cliffs' own walls are the land's (page 41 of the ground), and a rock laid against one would show its edge. A hollow in a cliff is the sea caves' question, with Game - Rust conversion.
 
 ### C11. Gates in caves
