@@ -6,6 +6,7 @@ A part of [15, the new light](../15-the-new-light.md), beside [part 12](12-sunri
 
 - 2026-12-30, with a picture (a search engine's summary of why sunrises and sunsets differ by place): "Have look into this and pass it onto World - New light".
 - The same day, to New light, of part 12: "Yes build it, but just make sure the actual colors you see are tied to atmosphere composition and density". This page says which numbers of the air do that.
+- 2026-12-30, told of the three changes below: "Yes, but can't we simulate the atmosphere's particles directly with our weather system? So that a volcano erupting even on world 3000 would leave particles drifting with the weather's wind and spreading so it colors the sky differently too?" So **G6 to G8 are agreed**; the drifting is [the weather's part 20](../../rust-weather-plan/20-what-the-air-carries.md).
 
 Marks: [R] read, [S] the search's summary alone, [C] our code, [sum] worked out off the game, [M] judgement.
 
@@ -69,12 +70,12 @@ Worked out by 16 wavelengths in a round Earth's air, **light scattered once only
 
 | Step | What | State |
 |---|---|---|
-| G6 | **The haze's own colour and height**: grey over the sea, 1.4 over land, 0.2 for dust; low, 1 to 2 km. In `optics`, `layers_of` and the rim's four numbers together. It belongs with G2 to G4: the same tables | Proposed, first |
-| G7 | **The sky by the place one stands in**: `hazePlaced`'s climate for the sky's picture, its light on the land and the metering; taken a little way towards the sun, as that is where a dusk's light comes through; changing by slow degrees as one travels | Proposed |
-| G8 | **A thin veil very high** on some worlds (volcanic ones often, others now and then, by seed): 0.005 to 0.1, at some 2.5 of the gas's scale heights | Proposed |
+| G6 | **The haze's own colour and height**: grey over the sea, 1.4 over land, 0.2 for dust; low, 1 to 2 km. In `optics`, `layers_of` and the rim's four numbers together. It belongs with G2 to G4: the same tables | Agreed, 2026-12-30; first |
+| G7 | **The sky by the place one stands in**: `hazePlaced`'s climate for the sky's picture, its light on the land and the metering; taken a little way towards the sun, as that is where a dusk's light comes through; changing by slow degrees as one travels. **The sky asks one function, four amounts for a place and moment** (sea salt, dust, fine haze, ash): the climate answers it first, the weather's part 20 later | Agreed, 2026-12-30 |
+| G8 | **A thin veil very high** on some worlds (volcanic ones often, others now and then, by seed): 0.005 to 0.1, at some 2.5 of the gas's scale heights. A formula of latitude and time, so that part 20's great eruptions can give it its cause | Agreed, 2026-12-30 |
 | G9 | **The hour and the weather**: dawn's mist, the afternoon's dust, clean air after rain, damp spells that thicken a haze | With the weather's own step 11, not before |
 
-- **G6 fits what the owner has asked for already** (colours tied to what the air is made of and how dense it is). G7 and G8 are more, and wait for the owner's word, on pictures.
+- **G6 fits what the owner has asked for already** (colours tied to what the air is made of and how dense it is). Each is shown before and after on pictures, as part 12's are.
 - Left to the weather's plan: high clouds that stay lit last, and a bank of cloud beyond the horizon that puts the show out.
 - Not worth it: a rule for mornings against evenings by itself, or for city smog.
 
