@@ -710,7 +710,8 @@ impl Sky {
             t.held[k] = if wide > 0.0 { between(FREE, veiled, wide) as f32 } else { 0.0 };
             let s = &mut t.sun[k];
             *s = SunTold::own(face, look, f.axes);
-            s.seen = four(if other.is_some() { self.raised(at, eye.y) } else { h.sun.glare }, 1.0 - hidden);
+            // (Its own middle, not that of what is left of it, where its glare through air is: its halo lies behind what hides it, and stood off its disc.)
+            s.seen = four(self.raised(at, eye.y), 1.0 - hidden);
             let [prime, on, north] = f.axes;
             let whole = look.of_round(dot3(north, at));
             s.high[3] = (f.fire * near) as f32;

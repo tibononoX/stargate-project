@@ -80,3 +80,13 @@ windshield with the new scratches, 400 km up. Not looked at: a brown dwarf, a ne
 
 No same look was timed without the halos, so what they add is not known; a pulsar was 4.0 ms from 3 radii and 3.0 from 300 the day before (part 9). The tone's pass, that clears a windshield before a sun, is 0.3 ms here with no
 windshield in view: from the seat it is not timed.
+
+## A halo lies behind what is solid (the owner, 2026-12-30, on a picture from a cockpit: "Star outline shows above cockpit")
+
+It was laid over the whole view, as light scattered in the eye, and with a wide star behind a window's frame it drew that star's outline on the frame. Now it is told as what it looks like, a haze round the star:
+1. **A ship's frame, a hand, the land** hide it: the smoothing's picture keeps in its fourth channel how much of a pixel is open sky, smoothed over frames as the picture is, so its edge does not shimmer (`openThere_`,
+   `draw/shaders/smoothing.wgsl`); read by `sunInEye_` (`shafts.wgsl`).
+2. **A world, a moon, the giant before it** hide it by their balls (`worldsLeave_`, `halo.wgsl`): they are drawn with the sky, with no depth.
+3. **Round its own middle** (`SunTold::seen`): seen behind world 15, a star half hidden had its halo round the middle of what was left, off its disc, a dark gap between them; that is still where its glare through air is.
+
+Seen on 2026-12-30: a yellow star from 2.6 of its radii behind the Tel'tak's frame (no outline on it, its edge as smooth as the frame's); world 15 before its brown dwarf, three depths. Not seen: the same from the jumper's seat.
