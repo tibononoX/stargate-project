@@ -134,22 +134,25 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
 }
 
 // Its eye, its wall, two bands that wind in to it, and what flows out over them.
-fn cyclone_(x: f32, y: f32, c: vec4f, e: vec4f) {
+fn cyclone_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   let u: f32 = sqrt(x * x + y * y);
   let v: f32 = max(u, 0.01);
   let t: vec2f = sinCos_(4.6 * log_(v + 0.12));
   let arms: f32 = 0.5 + 0.5 * ((x * x - y * y) * t.y - 2.0 * x * y * t.x) / (v * v);
   let deep: f32 = e.w / 60.0;
-  let edge: f32 = u + 0.35 * fine_ + 0.3 * broad_;
-  let core: f32 = 1.0 - ease_(0.22, 0.52, edge);
-  let bands: f32 = ease_(0.35, 0.8, arms + 0.6 * fine_) * (1.0 - ease_(0.6, 1.25, edge));
-  let eye: f32 = ease_(0.5, 0.9, deep * c.x) * (1.0 - ease_(0.025, 0.05, u));
+  let edge: f32 = u + 0.2 * fine_ + 0.15 * broad_;
+  let core: f32 = 1.0 - ease_(0.2, 0.42, edge);
+  // (Its arms apart from one another, clear between them, or the whole was one white disc.)
+  let bands: f32 = ease_(0.62, 0.95, arms + 0.3 * fine_) * (1.0 - ease_(0.8, 1.5, edge));
+  // (Its eye some 25 km from its middle to its wall at the least: the map's own points are some 12 apart.)
+  let wall: f32 = max(0.05, 26.0 / km);
+  let eye: f32 = ease_(0.5, 0.9, deep * c.x) * (1.0 - ease_(0.5 * wall, wall, u));
   eye_ = max(eye_, eye);
   let much: f32 = c.x * max(core, 0.85 * bands) * (1.0 - eye);
   sky_.middle = over_(sky_.middle, much);
   sky_.low = over_(sky_.low, 0.9 * much);
   sky_.tower = over_(sky_.tower, c.x * ease_(0.4, 0.9, max(core, bands)) * (1.0 - eye));
-  sky_.high = over_(sky_.high, c.x * (1.0 - ease_(0.5, 1.35, edge)) * (1.0 - eye) * 0.85);
+  sky_.high = over_(sky_.high, c.x * (1.0 - ease_(0.5, 1.35, edge)) * mix(1.0, bands, ease_(0.3, 0.7, u)) * (1.0 - eye) * 0.85);
   sky_.rain = max(sky_.rain, much);
   sky_.press -= e.w / (1.0 + 14.0 * u * u) * (1.0 - ease_(1.2, 2.2, u));
 }
@@ -233,7 +236,7 @@ fn weatherSum_(d: vec3f, land: f32) {
     } else if (c.w < 1.5) {
       sky_.press += e.w * c.x * exp_(-dot(p, p) / 1.6);
     } else if (c.w < 2.5) {
-      cyclone_(p.x, p.y, c, e);
+      cyclone_(p.x, p.y, at.w * km, c, e);
     } else {
       easterly_(p.x, p.y, c);
     }
