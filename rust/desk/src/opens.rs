@@ -30,7 +30,8 @@ pub(crate) struct Opens {
 impl Opens {
     pub fn of(card: &Card, over: &Over, (window, trust): (Window, &Trust), (by, kinds): (&Scene, &Kinds)) -> Opens {
         let kind = kind_of(over);
-        let by = Lends { more: kinds.lent(kind), ..by.lends() };
+        let mut by = by.lends();
+        by.more = kinds.lent(kind);
         Opens { device: card.device.clone(), queue: card.queue.clone(), of: over.into(), kind, window, trust: trust.clone(), by }
     }
     /// (Drawn beside one's own till its frame takes the jumper: its colour and its depth alone, and none of its land that cannot reach a pixel from so
