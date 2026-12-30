@@ -149,7 +149,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | mean4 | 25 | means, pass/{mean4, window} |
 | mean2 | 25 | means, pass/{mean2, window} |
 | others | 772 | bound, fromHigh, made/{air, airFar, blocks, globe, pass_sky_corners, sky}, pass/{others, sky_corners}, world |
-| sky | 3327 | bent, bound, close, dead, fromHigh, gullies, hash, kinds, lattice, life, made/{air, airFar, blocks, cover, crowns, globe, ground, inputs, pass_sky, pass_sky_corners, sky, turf}, northern, pass/{sky, sky_corners}, relief, rim, soils, stream, suns, suns_told, swift, world |
+| sky | 3338 | bent, bound, close, dead, fromHigh, gullies, hash, kinds, lattice, life, made/{air, airFar, blocks, cover, crowns, globe, ground, inputs, pass_sky, pass_sky_corners, sky, turf}, northern, pass/{sky, sky_corners}, relief, rim, soils, stream, suns, suns_told, swift, world |
 | clouds | 1056 | bound, clouded, fromHigh, kit, lattice, made/{air, airFar, blocks, crowns, globe, ground, inputs, pass_sky_corners}, northernOn, pass/{clouds, sky_corners}, weather_seen, world |
 | smooth | 397 | bound, made/blocks, pass/{smooth, window}, piece, smoothing, swift, tables |
 | tone | 612 | bound, falls, hash, kinds, lattice, made/{blocks, globe, relief}, pass/{tone, window}, piece, shafts, smoothing, squeeze, suns, suns_told |
@@ -174,7 +174,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | show | 13 | pass/{show, window} |
 | sort | 596 | bound, farPages, kit, made/{blocks, pieces}, pass/sort, tables, world |
 | ring_mean | 66 | bound, pass/ring_mean, rings |
-| weather_worked | 454 | hash, pass/weather_map, sums_card, weather, winds, world |
+| weather_worked | 495 | hash, pass/weather_map, sums_card, weather, winds, world |
 | weather_halved | 23 | pass/weather_map |
 | weather_showers | 27 | pass/weather_showers |
 | weather_asked | 63 | pass/weather_asked, weather_seen |

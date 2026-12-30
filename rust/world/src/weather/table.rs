@@ -6,7 +6,7 @@ use base::sums::{cos, sin};
 
 use crate::given::World_;
 use crate::map::climate::MOMENTS;
-use crate::map::ways::{CHANNELS, V3, around, cell_around};
+use crate::map::ways::{CHANNELS, V3, around, cell_around, dot, face_way};
 
 /// A world's belts, whole: where its tropics end and its polar easterlies begin, degrees from its rain belt; -1 where it turns backwards; where that belt
 /// lies over the year, degrees north, and how far it follows the sun over land and over sea; where the swirls they bend in are read.
@@ -58,11 +58,13 @@ pub struct Table {
     /// Köppen's (`map::climate::Koppen`, `SEA`).
     pub class: Vec<u8>,
     pub coast: Vec<Coasted>,
+    /// How its land rises over a cell or two, m a m east and north.
+    pub rises: Vec<[f32; 2]>,
 }
 impl Table {
     /// Its year as the map has it at the last, which cools the ground it raises and smooths its rain a little: four numbers a cell, its warmth the second,
     /// its rain the third.
-    pub fn as_mapped(mut self, cells: &[f32]) -> Table {
+    pub fn as_mapped(mut self, cells: &[f32], radius_km: f64) -> Table {
         let mean = |v: &Four| v.iter().sum::<f32>() / MOMENTS as f32;
         for (c, of) in cells.chunks_exact(CHANNELS).enumerate() {
             let warmer = of[1] - mean(&self.warmth[c]);
@@ -71,6 +73,7 @@ impl Table {
             let was = mean(&falls);
             self.rain[c] = if was > 1e-4 { falls.map(|v| v * (of[2] / was)) } else { [of[2]; MOMENTS] };
         }
+        self.rises = (0..self.land.len()).map(|c| rise(self.size, cells, c, radius_km * 1000.0)).collect();
         self
     }
     /// `inland`, from its land: each cell made the mean of itself and those beside it, a few times over.
@@ -91,6 +94,28 @@ impl Table {
     pub fn land_at(&self, d: V3) -> f64 {
         around(self.size, d).mix(|c| f64::from(self.land[c]))
     }
+}
+
+/// How a cell's land rises by those beside it, m a m east and north; its sea lies flat.
+fn rise(n: usize, cells: &[f32], c: usize, radius: f64) -> [f32; 2] {
+    let (i, j, f) = (c % n, c / n % n, c / n / n);
+    let way = |c: usize| face_way(c / n / n, ((c % n) as f64 + 0.5) / n as f64, ((c / n % n) as f64 + 0.5) / n as f64);
+    let d = way(c);
+    let l = base::sums::far(d[0], d[2]).max(1e-9);
+    let east = [d[2] / l, 0.0, -d[0] / l];
+    let north = crate::map::ways::cross(d, east);
+    // (The plane that fits the eight round it best.)
+    let (mut m, mut v) = ([0.0f64; 3], [0.0f64; 2]);
+    let high = |c: usize| f64::from(cells[c * CHANNELS]).max(0.0);
+    for (x, y) in [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
+        let to = cell_around(f, i as i32 + x, j as i32 + y, n);
+        let [a, b] = [east, north].map(|w| dot(way(to), w) * radius);
+        let h = high(to) - high(c);
+        m = [m[0] + a * a, m[1] + a * b, m[2] + b * b];
+        v = [v[0] + a * h, v[1] + b * h];
+    }
+    let whole = (m[0] * m[2] - m[1] * m[1]).max(1.0);
+    [(m[2] * v[0] - m[1] * v[1]) / whole, (m[0] * v[1] - m[1] * v[0]) / whole].map(|v| v as f32)
 }
 
 /// How far into the year, a share of it, the season a moment stands for has its middle after that moment: some 25 days of the Earth's.

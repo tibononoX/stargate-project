@@ -23,13 +23,13 @@ Door sum: `7deb6f12`
 
 In: a `Placed`, its `Made` weather, the hours since the epoch, the way to the eye in its map's frame. Out: a cube of six pictures and two windows, each at two whole hours, with their half sizes; `weatherSeen(d, px)` reads them between the two.
 
-| Picture | Its channels (- : nought till weather 2c's last slices) |
+| Picture | Its channels |
 |---|---|
 | 0 | low clouds: cover, how heaped (0 a sheet), base, top (km over the ground / 12) |
 | 1 | middle cover, how heaped; high cover, how streaked |
 | 2 | towers, their anvils, how hard it rains (the root of mm/h / 100), what falls (0 rain, 1/3 snow) |
 | 3 | the wind aloft, east and north (km/h, 0.5 + v / 320); at the ground, east and north (0.5 + 2v / 320) |
-| 4 | the wind that combs the clouds: the drift and the turn round each low, east and north (m/s, 0.5 + v / 100); warmth at the ground ((°C + 80) / 160); - |
+| 4 | the wind that combs the clouds: the drift and the turn round each low, east and north (m/s, 0.5 + v / 100); warmth at the ground now, by the hour ((°C + 80) / 160); fog |
 | 5 | in 16 bits: how thick its low and middle column is, its high one |
 
 ## How it is built
@@ -37,7 +37,7 @@ In: a `Placed`, its `Made` weather, the hours since the epoch, the way to the ey
 - **Its programs are its own**: `Programs` leaves out all named `weather_`, and only a `WeatherMap` asks for them. With the weather off, it costs nothing.
 - An hour's half is made when that hour comes near: the systems worked out once by the processor and told as a block, then a face a beat, each half size from the
   one before, in a list copied to the pictures. As an hour ends its half is made anew for the next but one, while the other stands alone (`tell`): two halves are enough.
-- Its climate's grounds (`Grounds`: land, warmth, dryness, each layer's share, how often and how hard it rains) are a cube of the map's own cells in three layers, turned once a day of the weather's.
+- Its climate's grounds (`Grounds`: land, warmth, dryness, each layer's share, how often and how hard it rains, how it rises and its coast's fog) are a cube of the map's own cells in four layers, turned once a day of the weather's.
 - **Moved, not laid over**: each moment is read back along its own wind aloft by its time from now, so a band goes on rather than paling and coming again.
 - **The windows** (512 and 51 km wide) are planes round the eye's way, one moved made anew for both hours in one beat, once the eye is 0.3 of a half from its middle. They hold
   what the rule has there.

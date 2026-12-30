@@ -8,7 +8,8 @@
 // way downstream there, which hand poleward is of it; how much of it shows, how strong it is, how much of its life is over, what it is (0 a low, 1 a block,
 // 2 a cyclone, 3 an easterly wave); how far wound, how far its fronts lie from its middle and how long its cold one is, radii, how deep it is, hPa. Then what makes its fields even: by 24 bands from
 // its rain belt, by 32 values of a field, the share of the hours each of the four lies under it (`systems/evened.rs`).
-struct Systems_ { many: vec4i, drift: vec4f, season: vec4f, told: array<vec4f, 384>, even: array<vec4f, 768> }
+// (Then the way to its sun, and how much its day does: 0 on a world locked to it.)
+struct Systems_ { many: vec4i, drift: vec4f, season: vec4f, sun: vec4f, told: array<vec4f, 384>, even: array<vec4f, 768> }
 @group(3) @binding(130) var<uniform> systems_: Systems_;
 
 // What is over a place: its clouds low, middle and high, 0 to 1, its towers; how hard it rains, mm/h; how much its air presses, hPa from its belt's; how
@@ -28,6 +29,8 @@ var<private> combed_: vec3f;
 var<private> west_: f32;
 var<private> band_: f32;
 var<private> eye_: f32;
+// (How thick its fog lies, 0 to 1; how warm it is now, °C; how hard the land lifts its wind, -1 to 1.)
+var<private> place_: vec4f;
 
 fn ease_(a: f32, b: f32, v: f32) -> f32 {
   let t: f32 = clamp((v - a) / (b - a), 0.0, 1.0);
@@ -245,10 +248,55 @@ fn falling_(often: f32, even: f32, hard: f32) -> f32 {
   return min(-log_(max((1.0 - even) / often, 0.0025)), 6.0) * hard;
 }
 
+// How near its sun is to where it stands at an hour of the day, 1 then, -1 half a day off, nought in the mean of any day; the less the nearer a pole, where it goes round level.
+fn hourly_(d: vec3f, hour: f32) -> f32 {
+  let s: vec4f = systems_.sun;
+  let l: f32 = length(d.xz) * length(s.xz);
+  // (How far past its noon, whichever way it turns.)
+  let past: vec2f = vec2f(d.x * s.x + d.z * s.z, world_.windBelts_.z * (d.x * s.z - d.z * s.x)) / (0.2 + 0.8 * l);
+  let at: vec2f = sinCos_((hour - 12.0) * 0.2617993877991494);
+  return s.w * (past.x * at.y + past.y * at.x);
+}
+// The wind the systems turn there, m/s, over what always blows: that one's rain is in the climate already.
+fn turning_(d: vec3f) -> vec3f {
+  return combed_ - world_.windBelts_.z * mix(-6.0, 11.0, west_) * vec3f(d.z, 0.0, -d.x) / max(length(d.xz), 1e-4);
+}
+// How much more or less than its climate's a place has of each layer now (low, middle, high, towers), by its day and by how its land lifts the wind: one in the mean, so that
+// the climate keeps what it has. Heaps after noon and towers late in the day over warm land; grey sheets and the sea's towers before dawn (part 03).
+fn placeOwn_(d: vec3f, on: vec4f, skies: vec4f, place: vec4f) -> vec4f {
+  let land: f32 = on.x;
+  let warm: f32 = ease_(0.0, 18.0, on.y);
+  let dawn: f32 = hourly_(d, 5.0);
+  let east: vec3f = vec3f(d.z, 0.0, -d.x) / max(length(d.xz), 1e-4);
+  let turn: vec3f = turning_(d);
+  let up: f32 = (dot(turn, east) * place.x + dot(turn, cross(d, east)) * place.y) / 0.06;
+  place_.z = up / (1.0 + abs(up));
+  place_.y = on.y + land * min(1.5 + 0.4 * on.w, 9.0) * hourly_(d, 15.0);
+  let low: f32 = mix(0.12 * dawn, mix(0.22 * dawn, 0.45 * warm * hourly_(d, 13.5), on.z), land) + 0.5 * place_.z;
+  let high: f32 = 0.15 * land * warm * hourly_(d, 20.0);
+  let tower: f32 = mix(0.2 * dawn, 0.8 * warm * hourly_(d, 17.0), land) + 0.4 * place_.z;
+  // (The less the more there is of it: no sky has more than all.)
+  return max(vec4f(1.0) + vec4f(low, 0.6 * place_.z, high, tower) * (1.0 - skies), vec4f(0.0));
+}
+// How thick fog lies there, 0 to 1: over damp land in the still of a clear night, till some hours after its dawn; over a cold sea and its coast, day and night; of ice, in a great cold.
+fn fogAt_(d: vec3f, on: vec4f, cold: f32) -> f32 {
+  let calm: f32 = 1.0 - ease_(5.0, 13.0, length(turning_(d)));
+  let still: f32 = calm * ease_(-3.0, 5.0, sky_.press + 12.0 * fine_);
+  let open: f32 = (1.0 - ease_(0.3, 0.8, sky_.low)) * (1.0 - ease_(0.2, 0.7, sky_.middle));
+  let night: f32 = on.x * ease_(0.15, 0.8, hourly_(d, 5.5)) * open * (1.0 - ease_(4.0, 7.5, on.w + 5.0 * broad_));
+  let sea: f32 = calm * ease_(0.35, 0.9, sky_.low) * max(cold, 0.6 * (1.0 - on.x) * (1.0 - ease_(0.0, 0.2, on.z)));
+  let ice: f32 = on.x * 0.7 * (1.0 - ease_(-34.0, -28.0, place_.y));
+  return ease_(0.08, 0.45, max(max(still * night, sea), still * ice)) * ease_(0.05, 0.3, systems_.season.z);
+}
+
 // All of it at the way d, on such ground (how much land, its warmth, °C, how heaped its low clouds are of themselves, how far its air is from its dew point, °C), in a climate that has so much of low, middle and high clouds and towers over its season, and rain steady and in showers so often, so
 // hard (`shares.rs` `Ground`); in sky_.
-fn weatherAt(d: vec3f, on: vec4f, skies: vec4f, falls: vec4f) {
+fn weatherAt(d: vec3f, on: vec4f, skies_: vec4f, falls_: vec4f, place: vec4f) {
   let f: vec4f = weatherFields(d, on.x);
+  let own: vec4f = placeOwn_(d, on, skies_, place);
+  let skies: vec4f = skies_ * own;
+  // (What falls goes with the cloud it falls from.)
+  let falls: vec4f = vec4f(falls_.x * own.y, falls_.y * own.w, falls_.zw);
   let deck: f32 = sky_.middle;
   let streaks: f32 = sky_.high;
   let middle: f32 = even_(f.y, 1);
@@ -265,6 +313,7 @@ fn weatherAt(d: vec3f, on: vec4f, skies: vec4f, falls: vec4f) {
   sky_.kinds = vec4f(heaped, 1.0 - ease_(0.15, 0.6, deck), ease_(0.1, 0.5, streaks), clear * covered_(min(3.0 * skies.w, 0.9 * skies.z), towers, 0.3));
   let base: f32 = 0.125 * max(on.w, 0.5) * mix(0.7, 1.0, heaped);
   sky_.heights = vec2f(base, base + mix(0.3 + 0.5 * sky_.low, 0.5 + 2.2 * sky_.low * sky_.low, heaped));
+  place_.x = fogAt_(d, on, place.z);
 }
 
 // How what is there goes on aloft, km/h east and north, there where weatherAt was last asked: as fast as its drift has it (`Systems::give`).
@@ -273,9 +322,10 @@ fn weatherAloft_(d: vec3f) -> vec2f {
 }
 
 // For who asks the processor: its clouds and its towers; its rain, its air, its front and its arm.
-fn weatherOf(d: vec3f, on: vec4f, skies: vec4f, falls: vec4f) -> vec4f {
-  weatherAt(d, on, skies, falls);
+fn weatherOf(d: vec3f, on: vec4f, skies: vec4f, falls: vec4f, place: vec4f) -> vec4f {
+  weatherAt(d, on, skies, falls, place);
   return vec4f(sky_.low, sky_.middle, sky_.high, sky_.tower);
 }
 fn weatherAloft(d: vec3f) -> vec2f { return weatherAloft_(d); }
+fn weatherPlace() -> vec4f { return place_; }
 fn weatherUnder() -> vec4f { return vec4f(sky_.rain, sky_.press, sky_.front, sky_.arm); }
