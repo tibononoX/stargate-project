@@ -409,7 +409,7 @@ fn live_and_dev_are_two_games_in_one_place() {
     let sound = noise(8, 30_000);
     let mine = || vec![site.file(LAUNCHER, b"this launcher")];
     site.gives_with(&key, Branch::Live, 4, 40, vec![site.file(GAME, b"MZ live"), site.file("s", &sound)], mine());
-    let offers = || offered(site.as_ref(), &place.0, &key.1);
+    let offers = || offered(site.as_ref(), &place.0, &key.1).iter().map(|o| o.branch).collect::<Vec<_>>();
     assert_eq!(offers(), [Branch::Live], "what is not there is not offered");
     site.gives_with(&key, Branch::Dev, 9, 50, vec![site.file(GAME, b"MZ dev"), site.file("s", &sound)], mine());
     assert_eq!(offers(), Branch::ALL);

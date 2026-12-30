@@ -338,10 +338,20 @@ impl Work {
     }
 }
 
-/// The games that can be picked: those the site has, those that are here; and the one played.
-pub fn offered(site: &dyn Site, home: &Home, key: &str) -> Vec<Branch> {
-    let has = |b: Branch| home.game(b).here(key).is_some_and(|h| h.whole()) || brings::asked(site, b, key, 0).is_ok();
-    Branch::ALL.into_iter().filter(|b| *b == home.branch() || has(*b)).collect()
+/// A game that can be picked: what the site has of it, or what is here where it doesn't answer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Offer {
+    pub branch: Branch,
+    pub version: String,
+    pub made: i64,
+}
+pub fn offered(site: &dyn Site, home: &Home, key: &str) -> Vec<Offer> {
+    let of = |branch| {
+        let here = || home.game(branch).here(key).filter(Here::whole).map(|h| h.held);
+        let is = brings::asked(site, branch, key, 0).ok().map(|(_, h)| h).or_else(here)?.is;
+        Some(Offer { branch, version: is.version, made: is.at })
+    };
+    Branch::ALL.into_iter().filter_map(of).collect()
 }
 /// The same file, by its place.
 fn alike(a: &Path, b: &Path) -> bool {

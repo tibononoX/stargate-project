@@ -10,17 +10,18 @@ use ui::look::{self, UNIT};
 
 use crate::folders::Which;
 use crate::list::Branch;
-use crate::work::{At, Do, State};
+use crate::work::{At, Do, Offer, State};
 
 /// The window, units: a unit is `PIXELS` of the screen's own.
 pub const SIZE: [f32; 2] = [72.0, 43.0];
 pub const PIXELS: f32 = 15.0;
-const MIDDLE: [f32; 2] = [20.5, 21.0];
-const RADIUS: f32 = 15.0;
+const MIDDLE: [f32; 2] = [20.5, 21.6];
+const RADIUS: f32 = 14.6;
 const SEGMENTS: usize = 40;
-/// Where the menu of the two games is, from the gate's middle; and in the window.
-const UNDER: f32 = 4.0;
-pub const BRANCH: [f32; 2] = [MIDDLE[0], MIDDLE[1] + UNDER - 0.8];
+/// What is pressed, and the menu of the two games under it, from the gate's middle: the two together are in its middle. Where the menu is in the window.
+const PRESSED: [f32; 2] = [-1.85, 3.6];
+const UNDER: [f32; 2] = [2.45, 2.7];
+pub const BRANCH: [f32; 2] = [MIDDLE[0], MIDDLE[1] + UNDER[0]];
 
 /// What the window itself is asked.
 #[derive(Clone, Debug, PartialEq)]
@@ -41,7 +42,7 @@ pub struct Shown {
     pub desktop: bool,
     /// The game picked, and those that can be.
     pub branch: Branch,
-    pub offered: Vec<Branch>,
+    pub offered: Vec<Offer>,
     /// Whether it is installed, so that there is something to set.
     pub installed: bool,
     /// Of the game, of the player's own files; what is free where each is, bytes.
@@ -55,7 +56,7 @@ pub struct Shown {
 }
 impl Default for Shown {
     fn default() -> Shown {
-        Shown { settings: false, desktop: true, branch: Branch::Live, offered: vec![Branch::Live], installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, asked: Vec::new() }
+        Shown { settings: false, desktop: true, branch: Branch::Live, offered: Vec::new(), installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, asked: Vec::new() }
     }
 }
 
@@ -93,7 +94,8 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
     if ui.interact(top, Id::unique("top"), Sense::drag()).drag_started() {
         shown.asked.push(Asked::Drag);
     }
-    p.text(at(all, 2.6, 2.6), Align2::LEFT_CENTER, "STARGATE GALAXY", look::titled(1.35), look::CYAN);
+    p.text(at(all, 2.6, 2.6), Align2::LEFT_CENTER, "STARGATE GALAXY", look::titled(1.55), look::CYAN);
+    p.hline(at(all, 2.6, 0.0).x..=at(all, SIZE[0] - 3.0, 0.0).x, at(all, 0.0, 4.8).y, Stroke::new(1.0, look::faded(look::LINE, 0.5)));
     corner(ui, all, shown);
 
     let share = if way[1] == 0 { 0.0 } else { way[0] as f32 / way[1] as f32 };
@@ -101,6 +103,7 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
     // (Nothing to tell beside it yet: it stands alone.)
     let beside = shown.settings || s.release.is_some() || s.at == At::New;
     let middle = at(all, if beside { MIDDLE[0] } else { SIZE[0] / 2.0 }, MIDDLE[1]);
+    lit(&p, middle, open);
     if open {
         horizon(&p, middle, 0.785 * RADIUS * UNIT);
     }
@@ -112,7 +115,7 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
     gate::draw(&p, middle, RADIUS * UNIT, locked);
     within(ui, middle, s, way, share, shown);
 
-    let side = Rect::from_min_max(at(all, 40.5, 5.4), at(all, 69.0, 36.6));
+    let side = Rect::from_min_max(at(all, 40.5, 6.4), at(all, 69.0, 36.8));
     if beside {
         p.vline(side.left() - 1.5 * UNIT, side.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
         if shown.settings {
@@ -123,7 +126,7 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
             news(ui, side, s);
         }
     }
-    foot(ui, all, (s, shown.word.as_deref()), way, share);
+    foot(ui, all, (s, shown), way, share);
 }
 
 /// The frame round it all, and what is cut of its corners.
@@ -140,6 +143,30 @@ fn edge(p: &Painter, all: Rect) {
     }
 }
 
+/// A ring of light, from one radius to another, from one colour to another.
+fn ring(p: &Painter, c: Pos2, far: [f32; 2], colours: [Color32; 2]) {
+    const ROUND: u32 = 96;
+    let mut m = Mesh::default();
+    for k in 0..ROUND {
+        let (s, x) = (k as f32 / ROUND as f32 * std::f32::consts::TAU).sin_cos();
+        for (r, colour) in far.iter().zip(colours) {
+            m.colored_vertex(c + vec2(x, s) * *r, colour);
+        }
+        let (a, b) = (2 * k, 2 * ((k + 1) % ROUND));
+        m.add_triangle(a, a + 1, b);
+        m.add_triangle(b, a + 1, b + 1);
+    }
+    p.add(Shape::mesh(m));
+}
+/// What the gate throws round it, more once it is open; the dark in it while it is not.
+fn lit(p: &Painter, c: Pos2, open: bool) {
+    let r = RADIUS * UNIT;
+    let blue = Color32::from_rgb(0x2f, 0x9b, 0xe0);
+    ring(p, c, [0.97 * r, 1.22 * r], [look::faded(blue, if open { 0.34 } else { 0.16 }), Color32::TRANSPARENT]);
+    if !open {
+        ring(p, c, [0.0, 0.785 * r], [look::faded(look::GROUND, 0.35), look::faded(look::GROUND, 0.85)]);
+    }
+}
 /// The gate's water, lit from its middle: no ring in it, nothing that moves.
 fn horizon(p: &Painter, c: Pos2, radius: f32) {
     const ROUND: u32 = 96;
@@ -154,19 +181,34 @@ fn horizon(p: &Painter, c: Pos2, radius: f32) {
     p.add(Shape::mesh(m));
 }
 
-/// A button as large as its place: the one thing to press.
+/// A button as large as its place: the one thing to press, a thin line round it.
 fn great(ui: &mut Ui, r: Rect, text: &str) -> bool {
     let seen = ui.interact(r, Id::unique(text), Sense::click()).on_hover_cursor(CursorIcon::PointingHand);
     let lit = seen.hovered() || seen.has_focus();
     seen.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, text));
     let p = ui.painter();
     p.add(PathShape::convex_polygon(look::cut_two(r, 0.7 * UNIT), if lit { look::WHITE } else { look::CYAN }, PathStroke::NONE));
-    p.text(r.center(), Align2::CENTER_CENTER, text, look::titled(1.25), look::ON_CYAN);
+    p.add(PathShape::closed_line(look::cut_two(r.expand(0.3 * UNIT), 0.85 * UNIT), Stroke::new(1.0, look::faded(look::CYAN, if lit { 1.0 } else { 0.55 }))));
+    p.text(r.center(), Align2::CENTER_CENTER, text, look::titled(1.35), look::ON_CYAN);
     seen.clicked()
+}
+/// A lesser one: its line alone, filled as it is pointed at.
+fn lesser(ui: &mut Ui, r: Rect, text: &str, able: bool) -> bool {
+    let seen = ui.interact(r, Id::unique(text), if able { Sense::click() } else { Sense::hover() });
+    seen.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, able, text));
+    let lit = able && (seen.hovered() || seen.has_focus());
+    let dim = if able { 1.0 } else { 0.35 };
+    let p = ui.painter();
+    let round = look::cut_two(r, 0.45 * UNIT);
+    p.add(PathShape::convex_polygon(round.clone(), if lit { look::CYAN } else { look::faded(look::DEEP, 0.6 * dim) }, PathStroke::NONE));
+    p.add(PathShape::closed_line(round, Stroke::new(1.0, look::faded(look::LINE, dim))));
+    p.text(r.center(), Align2::CENTER_CENTER, text, look::strong(1.05), if lit { look::ON_CYAN } else { look::faded(look::TEXT, dim) });
+    if able { seen.on_hover_cursor(CursorIcon::PointingHand).clicked() } else { false }
 }
 /// What is in the gate's middle: what to press, or how far it is.
 fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mut Shown) {
-    let button = Rect::from_center_size(c, vec2(11.5, 3.6) * UNIT);
+    let place = |[down, high]: [f32; 2]| Rect::from_center_size(c + vec2(0.0, down * UNIT), vec2(12.0, high) * UNIT);
+    let button = place(PRESSED);
     let p = ui.painter().clone();
     match &s.at {
         At::Ready => {
@@ -195,24 +237,55 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
         }
     }
     if matches!(s.at, At::New | At::Ready | At::Stuck(_)) {
-        branches(ui, button.translate(vec2(0.0, UNDER * UNIT)), shown);
+        branches(ui, place(UNDER), shown);
     }
 }
-/// Under what is to be pressed: which of the two games it is.
+/// Under what is to be pressed: which of the two games it is, and the menu of them.
 fn branches(ui: &mut Ui, r: Rect, shown: &mut Shown) {
+    let seen = ui.interact(r, Id::unique("branch"), Sense::click()).on_hover_cursor(CursorIcon::PointingHand);
+    seen.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, shown.branch.name()));
+    let open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&seen));
+    let line = if open || seen.hovered() || seen.has_focus() { look::CYAN } else { look::LINE };
+    let p = ui.painter();
+    p.add(PathShape::convex_polygon(look::cut_two(r, 0.6 * UNIT), look::faded(look::GROUND, 0.8), PathStroke::NONE));
+    p.add(PathShape::closed_line(look::cut_two(r, 0.6 * UNIT), Stroke::new(1.0, line)));
+    p.text(r.center(), Align2::CENTER_CENTER, shown.branch.name(), look::titled(0.95), look::WHITE);
+    // (Down; up while its menu is open.)
+    let (c, tip) = (pos2(r.right() - 1.3 * UNIT, r.center().y), if open { -0.22 } else { 0.22 } * UNIT);
+    p.add(PathShape::line(vec![c + vec2(-0.42 * UNIT, -tip), c + vec2(0.0, tip), c + vec2(0.42 * UNIT, -tip)], Stroke::new(1.5, line)));
     let was = shown.branch;
-    let mut own = ui.new_child(UiBuilder::new().max_rect(r));
-    let list = egui::ComboBox::from_id_salt("branch").selected_text(was.name()).width(r.width() - 0.5 * UNIT);
-    look::dropped(&mut own, list, |ui| {
-        for b in &shown.offered {
-            ui.selectable_value(&mut shown.branch, *b, b.name());
+    egui::Popup::menu(&seen).frame(egui::Frame::NONE).gap(0.4 * UNIT).width(r.width()).show(|ui| {
+        let each = 2.5 * UNIT;
+        let of = |b: &Branch| *b == was || shown.offered.iter().any(|o| o.branch == *b);
+        let all: Vec<Branch> = Branch::ALL.into_iter().filter(of).collect();
+        let (menu, _) = ui.allocate_exact_size(vec2(r.width(), each * all.len() as f32), Sense::hover());
+        let round = look::cut_two(menu, 0.6 * UNIT);
+        ui.painter().add(PathShape::convex_polygon(round.clone(), look::GLASS[0], PathStroke::NONE));
+        for (k, b) in all.into_iter().enumerate() {
+            let row = Rect::from_min_size(menu.min + vec2(0.0, k as f32 * each), vec2(menu.width(), each));
+            let seen = ui.interact(row, Id::unique(("branch", b.name())), Sense::click()).on_hover_cursor(CursorIcon::PointingHand);
+            seen.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, b == was, b.name()));
+            let on = seen.hovered() || seen.has_focus();
+            let p = ui.painter();
+            if on {
+                p.add(PathShape::convex_polygon(look::cut_two(row.shrink(0.25 * UNIT), 0.4 * UNIT), look::CYAN, PathStroke::NONE));
+            }
+            p.text(row.center(), Align2::CENTER_CENTER, b.name(), look::titled(0.95), if on { look::ON_CYAN } else { look::TEXT });
+            if b == was {
+                p.rect_filled(Rect::from_center_size(pos2(row.left() + 1.3 * UNIT, row.center().y), Vec2::splat(0.45 * UNIT)), 0.0, if on { look::ON_CYAN } else { look::LIME });
+            }
+            if seen.on_hover_ui(|ui| tip_of(ui, b)).clicked() {
+                shown.branch = b;
+            }
         }
+        ui.painter().add(PathShape::closed_line(round, Stroke::new(1.0, look::LINE)));
     });
-    let help = Rect::from_center_size(pos2(r.right() + 1.3 * UNIT, r.top() + 1.0 * UNIT), Vec2::splat(1.2 * UNIT));
-    look::help(&mut ui.new_child(UiBuilder::new().max_rect(help)), BRANCHES);
     if shown.branch != was && shown.installed {
         shown.asked.push(Asked::Work(Do::Turn(shown.branch)));
     }
+}
+fn tip_of(ui: &mut Ui, b: Branch) {
+    tip(ui, ["The game as it is given out", "The game being made: newer, with faults still"][b as usize]);
 }
 /// A choice: its square full, or empty.
 fn tick(ui: &mut Ui, r: Rect, text: &str, on: &mut bool) {
@@ -361,12 +434,12 @@ fn folder(ui: &mut Ui, which: Which, does: &str, shown: &mut Shown, idle: bool) 
     p.text(pos2(r.left(), r.top() + 2.95 * UNIT), Align2::LEFT_CENTER, path, font, look::SECOND);
     under(ui, r);
 }
-const BRANCHES: &str = "Live is the game as it is given out. Dev is the one being made: newer, with faults still. Each has its own files and its own saved files, so you can keep both.";
 const GAME: &str = "The game and this launcher, and what the game keeps to load faster: a folder for Live, a folder for Dev. Each takes some hundreds of MB.";
 const SAVED: &str = "Your settings, your places and the game's reports, those of Live and of Dev each in their own folder. They stay when the game is removed.";
 /// Before it is installed: where it will go.
 fn chosen(ui: &mut Ui, r: Rect, shown: &mut Shown) {
-    column(ui, r, |ui| {
+    // (Beside the gate's middle: there is no more to tell than this.)
+    column(ui, r.with_min_y(r.center().y - 7.6 * UNIT), |ui| {
         look::heading(ui, "Where it goes");
         ui.add_space(0.8 * UNIT);
         folder(ui, Which::Game, GAME, shown, true);
@@ -386,28 +459,26 @@ fn settings(ui: &mut Ui, r: Rect, s: &State, shown: &mut Shown) {
             ("The game's files", "Looks at every file of the game, and brings again any that is damaged or missing.", "Check", Asked::Work(Do::Mend)),
             ("Remove the game", "Takes the game and this launcher off this computer. Your own files stay where they are.", "Remove", Asked::Remove),
         ] {
-            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 3.2 * UNIT), Sense::hover());
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 3.6 * UNIT), Sense::hover());
             named(ui, pos2(r.left(), r.center().y), name, does);
-            let place = Rect::from_min_max(pos2(r.right() - 9.0 * UNIT, r.top()), r.max);
-            let mut end = ui.new_child(UiBuilder::new().max_rect(place).layout(egui::Layout::right_to_left(egui::Align::Center)));
-            end.add_enabled_ui(idle, |ui| {
-                if look::button(ui, button, false, false).clicked() {
-                    shown.asked.push(asks);
-                }
-            });
+            if lesser(ui, Rect::from_center_size(pos2(r.right() - 3.4 * UNIT, r.center().y), vec2(6.8, 2.1) * UNIT), button, idle) {
+                shown.asked.push(asks);
+            }
             under(ui, r);
         }
     });
 }
 
 /// Along its foot: which version, and what is to be said of it; how far what comes is.
-fn foot(ui: &mut Ui, all: Rect, (s, picked): (&State, Option<&str>), way: [u64; 2], share: f32) {
+fn foot(ui: &mut Ui, all: Rect, (s, shown): (&State, &Shown), way: [u64; 2], share: f32) {
     let p = ui.painter();
     let line = Rect::from_min_max(at(all, 2.6, 38.2), at(all, SIZE[0] - 3.0, 41.4));
     p.hline(line.x_range(), line.top(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
     let y = line.top() + 1.75 * UNIT;
     let mut right = line.right();
-    if let Some((version, made, _)) = &s.release {
+    let picked = shown.word.as_deref();
+    let there = shown.offered.iter().find(|o| s.at == At::New && o.branch == shown.branch).map(|o| (&o.version, &o.made));
+    if let Some((version, made)) = there.or(s.release.as_ref().map(|r| (&r.0, &r.1))) {
         let said = p.text(pos2(right, y), Align2::RIGHT_CENTER, format!("Version {version}, {}", day(*made)), look::read(1.0), look::SECOND);
         right = said.left() - 1.5 * UNIT;
     }
@@ -426,6 +497,7 @@ fn foot(ui: &mut Ui, all: Rect, (s, picked): (&State, Option<&str>), way: [u64; 
         (At::Stuck(why), _) => (look::AMBER, why.as_str()),
         (_, Some(w)) => (look::AMBER, w.as_str()),
         (At::Ready | At::Playing, None) => (look::GREEN, "Up to date"),
+        (At::New, None) => (look::LINE, "Not installed yet"),
         _ => return,
     };
     p.rect_filled(Rect::from_center_size(pos2(line.left() + 0.3 * UNIT, y), Vec2::splat(0.55 * UNIT)), 0.0, colour);

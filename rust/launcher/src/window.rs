@@ -10,10 +10,9 @@ use std::time::{Duration, Instant};
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
 use launcher::brings::Way;
 use launcher::folders::{self, Which};
-use launcher::list::Branch;
 use launcher::marks::{self, TITLE};
 use launcher::page::{self, Asked, PIXELS, SIZE, Shown};
-use launcher::work::{At, Do, Say, State, Work, offered};
+use launcher::work::{At, Do, Offer, Say, State, Work, offered};
 use painted::icon;
 use painted::paint::{Kept, Painter};
 use ui::look::{self, UNIT};
@@ -78,7 +77,7 @@ pub fn still(s: &State, way: [u64; 2], shown: &Shown, size: [usize; 2], press: O
             (3, Some(p)) => vec![button(p, false)],
             _ => Vec::new(),
         };
-        d.lay(size, RawInput { time: Some(f64::from(k)), events, ..RawInput::default() }, s, way, &mut shown);
+        d.lay(size, RawInput { time: Some(0.1 * f64::from(k)), events, ..RawInput::default() }, s, way, &mut shown);
         d.paint(&mut pixels, size);
     }
     pixels
@@ -90,7 +89,7 @@ enum Heard {
     /// The folder picked; none, Windows' own window was closed.
     Picked(Which, Option<PathBuf>),
     /// The games that can be picked.
-    Offered(Vec<Branch>),
+    Offered(Vec<Offer>),
 }
 
 struct Program {

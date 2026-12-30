@@ -14,7 +14,7 @@ use launcher::home::Home;
 use launcher::list::{Branch, KEY, New};
 use launcher::page::{self, Shown};
 use launcher::site::{ADDRESS, Web};
-use launcher::work::{At, State, Work, alone, removed};
+use launcher::work::{At, Offer, State, Work, alone, removed};
 use launcher::{marks, sums};
 
 fn main() {
@@ -96,7 +96,7 @@ fn shot(file: &str, named: &str, size: &str) -> Result<(), String> {
     let release = Some(("0.3.0".to_string(), 1_798_617_691_000, news));
     let at = |at| State { at, release: release.clone(), ..State::default() };
     let places = [r"C:\Users\Someone\AppData\Local\Stargate Galaxy", r"D:\Someone's own\Documents\Games\Saves of all of them\Stargate Galaxy"].map(PathBuf::from);
-    let mut shown = Shown { offered: Branch::ALL.to_vec(), places, free: [Some(212_000_000_000), Some(1_480_000_000_000)], ..Shown::default() };
+    let mut shown = Shown { offered: Branch::ALL.map(|branch| Offer { branch, version: ["0.3.0", "0.4.0-dev"][branch as usize].into(), made: 1_798_617_691_000 }).to_vec(), places, free: [Some(212_000_000_000), Some(1_480_000_000_000)], ..Shown::default() };
     let s = match named {
         "new" => {
             shown.installed = false;
