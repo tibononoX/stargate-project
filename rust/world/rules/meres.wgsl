@@ -300,6 +300,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   mereHeld_ = 0.0;
   formFloor_ = 0.0;
   mereMost_ = MERE_REACH_;
+  mereUnder_ = 0.0;
   // (The sea's level is told some 200 km inland, over land that stands dry: no water for a river's old bends, or none lay on a coast's plains. Its other small lakes keep off it.)
   let told: bool = w.a.x > -0.5;
   if (w.a.x > 0.5) {
@@ -320,8 +321,8 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   }
   // (A river's old bends, where there is neither: oldBends.wgsl.)
   // (Fewer to none towards both, not at once: one was cut where a frozen plain began.)
-  let olds: f32 = world_.ownForms_ * (1.0 - smoothstep(0.0, 0.01, mereShare_)) * max(smoothstep(-3.0, -2.0, mean), 1.0 - smoothstep(-3.0, -2.0, summer));
-  let old: bool = mereHeld_ <= 0.0 && !thawed && olds > 0.0 && px < 60.0 && length(uphill_) < 0.1 && isDry() <= 0.5 && oldBendsBy_(w, olds);
+  let olds: f32 = world_.ownForms_ * (1.0 - smoothstep(0.05, 0.1, length(uphill_))) * (1.0 - smoothstep(0.0, 0.01, mereShare_)) * max(smoothstep(-3.0, -2.0, mean), 1.0 - smoothstep(-3.0, -2.0, summer));
+  let old: bool = mereHeld_ <= 0.0 && !thawed && olds > 0.0 && px < 60.0 && isDry() <= 0.5 && oldBendsBy_(w, olds);
   if (old) {
     x = oldNearest_(own, d);
     mereMost_ = 100.0;
@@ -403,6 +404,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   if (old) {
     // (Level with its river, a little under it: its line does not draw it.)
     whole = may * smoothstep(0.6, 0.95, river.z) * oldOpen_(offs) * oldMay_(river.x, river.w, mereLevel_ - line);
+    mereUnder_ = abs(mereLevel_ - line + 0.3);
     mereLevel_ = line - 0.3;
   }
   let was: f32 = mereOff_;
@@ -470,12 +472,14 @@ fn mereBroad(q: vec3f, land_: vec2f, px: f32) -> f32 {
 // How far that is kept for mereGround.
 var<private> mereReach_: f32 = 0.0;
 var<private> mereMost_: f32 = 300.0;
+// How far its level is off its land's own, m (a river's old bend, as low as its river): its bank is as much longer.
+var<private> mereUnder_: f32 = 0.0;
 
 fn mereHills(hills: vec2f) -> vec2f {
   if (mereHeld_ <= 0.0) {
     return hills;
   }
-  mereReach_ = mereHolds_ + min(abs(hills.x - mereHill_) / 0.08, mereMost_);
+  mereReach_ = mereHolds_ + min((abs(hills.x - mereHill_) + mereUnder_) / 0.08, mereMost_);
   return mereHill_ + (hills - mereHill_) * mix(1.0, smoothstep(0.0, mereReach_, mereOff_), mereHeld_);
 }
 

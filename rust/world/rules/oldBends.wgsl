@@ -91,6 +91,8 @@ fn oldNearest_(q: vec3f, d: vec3f) -> vec3f {
   let edge_: f32 = smoothstep(500.0, 900.0, sheetEdge_);
   let c0: vec2i = sheetCell_.xy * oldMany_ + vec2i(floor(p * (f32(oldMany_) / SHEET_)));
   let rough: vec2f = sheetSoft_(p, 7 * oldMany_, 7313) - 0.5;
+  // (By their lattice, the same from every place: by the river's width there, one gave way to another from one step to the next, and its land ended in a step of 9 m.)
+  let apart: f32 = select(1.1, 1.25, oldMany_ == 4) * SHEET_ / f32(oldMany_);
   var its: vec2f = vec2f(0.0);
   var nearest: f32 = OLD_REACH_;
   var next: f32 = 1e9;
@@ -113,7 +115,7 @@ fn oldNearest_(q: vec3f, d: vec3f) -> vec3f {
     // (Inside its bend a low bar, hardly over its water: its own land stood there as an island in a moat.)
     let from_: f32 = abs(across) - half_;
     let off: f32 = select(from_, oldLow_(from_), across < 0.0 && from_ > 0.0);
-    if (off >= min(next, OLD_REACH_) || oldGivesWay_(c, m, 11.6 * oldHalf_ + 170.0)) {
+    if (off >= min(next, OLD_REACH_) || oldGivesWay_(c, m, apart)) {
       continue;
     }
     if (off >= nearest) {
