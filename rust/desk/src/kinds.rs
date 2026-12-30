@@ -1,5 +1,5 @@
 //! The programs of both sorts of world, with air and without: each kept as it comes, for every scene opened after (`opens.rs`); those of the sort one
-//! is not on made while one plays, one after the other on a single thread. Till 2026-12-30 the first world without air was flown to before its
+//! is not on made while one plays, a few at a time. Till 2026-12-30 the first world without air was flown to before its
 //! programs were asked for: they took every thread there was, a minute and more, and its moon's land waited behind them.
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -11,6 +11,8 @@ use world::moment::Over;
 
 use crate::card::Card;
 
+/// So many of them made at a time: a quarter of the threads there are, with sixteen.
+const AT_ONCE: usize = 4;
 const KINDS: [&str; 2] = ["living", "airless"];
 fn at(kind: &str) -> usize {
     usize::from(kind == KINDS[1])
@@ -60,7 +62,8 @@ impl Kinds {
             self.making = None;
         } else if self.ahead && self.making.is_none() && !cfg!(target_arch = "wasm32") {
             let (device, trust, lent) = (card.device.clone(), trust.clone(), self.lent[k].clone());
-            let made = pool.ask(Need::Idle, move |wanted| Programs::one_by_one(&device, (KINDS[k], screen), &trust, &lent, || wanted.still()));
+            let hands = pool.asker_for(Need::Idle);
+            let made = pool.ask(Need::Idle, move |wanted| Programs::few_by_few((&device, &trust), (KINDS[k], screen), (&hands, AT_ONCE), &lent, || wanted.still()));
             self.making = Some((k, Instant::now(), made));
         }
     }

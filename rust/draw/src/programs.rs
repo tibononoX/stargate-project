@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use base::jobs::{Need, Pool, State};
@@ -197,20 +198,28 @@ impl Programs {
         }
         asked
     }
-    /// All those of a sort of world (`kind`) made here and now, one after the other, each told in `lent` as it comes and none made again that is there;
-    /// till it is wanted no more (`still`).
-    pub fn one_by_one(device: &wgpu::Device, (kind, screen): (&str, wgpu::TextureFormat), trust: &Trust, lent: &Mutex<Option<Lent>>, still: impl Fn() -> bool) {
+    /// All those of a sort of world (`kind`) made by `beside`'s threads, no more than so many at a time, each told in `lent` as it comes and none made
+    /// again that is there; till it is wanted no more (`still`).
+    pub fn few_by_few(
+        (device, trust): (&wgpu::Device, &Trust),
+        (kind, screen): (&str, wgpu::TextureFormat),
+        (beside, most): (&Pool, usize),
+        lent: &Mutex<Option<Lent>>,
+        still: impl Fn() -> bool + Sync,
+    ) {
+        let told = || lent.lock().unwrap_or_else(PoisonError::into_inner);
         let mut all = Programs::new(device, kind, false, screen);
-        let there = lent.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        there.iter().for_each(|l| all.share(l));
-        for (k, _, order) in all.orders(device, trust, (None, true)) {
-            if !still() {
-                return;
+        told().iter().for_each(|l| all.share(l));
+        let (orders, next) = (all.orders(device, trust, (None, true)), AtomicUsize::new(0));
+        *told() = Some(all.lent());
+        beside.each(most, |_| {
+            while let Some((_, _, order)) = orders.get(next.fetch_add(1, Relaxed)).filter(|_| still()) {
+                // (One that is wrong is told by the scene that asks for it.)
+                if let Ok((made, _)) = order.made() {
+                    told().iter_mut().for_each(|l| l.made.push((order.name, order.texts.clone(), made.clone())));
+                }
             }
-            // (One that is wrong is told by the scene that asks for it.)
-            all.slots[k].ready = order.made().ok().map(|m| m.0);
-            *lent.lock().unwrap_or_else(PoisonError::into_inner) = Some(all.lent());
-        }
+        });
     }
     /// Those to be made, in their order, each its place, how long it should take and what makes it; those another draws for meanwhile left for later, or
     /// among them (`all`).

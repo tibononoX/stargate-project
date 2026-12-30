@@ -227,7 +227,7 @@ impl Making {
         }
         Ok(())
     }
-    /// The programs of the other sort of world than the one drawn (`over`, its screen's colours) made ahead, once all of its own are there.
+    /// The programs of the other sort of world than the one drawn (`over`, its screen's colours) made ahead.
     pub(crate) fn other_kind(&mut self, card: &Card, pool: &Pool, (over, screen): (&Over, wgpu::TextureFormat), trust: &Trust) {
         let waited = self.opening.is_some() || self.made.iter().any(|a| a.scene.programs.waiting());
         self.kinds.beat(card, pool, (kind_of(over), screen), trust, waited);
