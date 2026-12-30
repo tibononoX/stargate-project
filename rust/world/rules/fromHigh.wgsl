@@ -258,7 +258,7 @@ fn floesBy(today: f32, t: f32, d: vec3f, q: vec3f, px: f32, sea: f32) -> f32 {
 }
 
 // How far into its ice, of that field, a sheet of the sea's is still broken into floes, and as far out of it they lie: some km.
-const RIM_: f32 = 0.1;
+const FLOE_RIM_: f32 = 0.1;
 // One size of a rim's floes, so many cells to the sheet's: how much of a pixel at p is one's. at_: how far into the ice, -1 to 1: each floe grows from nothing at an `at_` of its own, all of
 // them whole and closed up at 1. (Grown, never there or not by its pixel's `at_`: that cut floes along a line.)
 fn rimFloes_(p: vec2f, n: i32, at_: f32, salt: i32, px: f32) -> f32 {
@@ -306,7 +306,7 @@ fn floesOf_(t: f32, d: vec3f, q: vec3f, px: f32, sea: f32) -> f32 {
   var ice: f32 = 0.5 * t + n;
   var broken: f32 = sea * (1.0 - smoothstep(20.0, 80.0, px));
   // (Only where they can change it.)
-  if (px < 1280.0 && abs(ice) < 0.19 + max(e, broken * RIM_)) {
+  if (px < 1280.0 && abs(ice) < 0.19 + max(e, broken * FLOE_RIM_)) {
     var much: f32 = 0.16;
     var rim: f32 = ice;
     for (var k: i32 = 0; k < 5 + lattices.zero; k++) {
@@ -330,7 +330,7 @@ fn floesOf_(t: f32, d: vec3f, q: vec3f, px: f32, sea: f32) -> f32 {
     if (broken > 0.0) {
       let p2: vec2f = sheetAt_(q, d);
       // (Its plain line again along the edges of the sheet's faces, where its cells do not meet.)
-      let at_: f32 = rim / RIM_;
+      let at_: f32 = rim / FLOE_RIM_;
       var floes: f32 = step(0.0, at_);
       if (abs(at_) < 1.0) {
         floes = rimFloes_(p2, 3, at_, 7121, px);
@@ -349,7 +349,7 @@ fn floesPast(px: f32) -> f32 {
   let l0: f32 = lost(px, 60000.0);
   let la: f32 = lost(px, 9000.0);
   let e: f32 = 0.03 + 0.3 * (0.5 * l0 + 0.5 * la) + 1.5 * px * (0.5 * (1.0 - l0) / 60000.0 + 0.5 * (1.0 - la) / 9000.0);
-  return min(2.0, 1.38 + 2.0 * max(e, RIM_));
+  return min(2.0, 1.38 + 2.0 * max(e, FLOE_RIM_));
 }
 
 // The ice of its water near the eye (nearWaterPaint.wgsl waterOver), as the far land has it (globe.wgsl groundAt: the same warmth, the same floes at the same
