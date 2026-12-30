@@ -171,7 +171,7 @@ impl Over {
             out += &format!(", at {lat:.4},{lon:.4}, {high:.1} m over the ground");
         }
         out += &super::round::told(f, caught);
-        if f.is_out() {
+        if f.is_out() || super::skies::flown(f) {
             out += &super::skies::told(f);
         }
         if all {

@@ -481,7 +481,7 @@ impl Flown {
         self.outside_told();
         self.stops_told();
         let part = (&"the worlds beside, the trip", Instant::now());
-        self.others(card, pool, scene)?;
+        self.others(card, pool, scene, s)?;
         if self.wading.is_some() { self.wades(scene) } else { self.trip(card, pool, scene)? }
         self.opened(card, pool, scene)?;
         self.made_again(card, pool, scene)?;
