@@ -20,6 +20,8 @@ struct Smoothing {
   ridden: f32,
   // How much more open the eye is than at the last frame: what was kept of it is told so.
   exposed: f32,
+  // The paint of the walls of rock (pass/walls.wgsl): which frame it is, 1 to 40, over and over; under nought where none was laid at the last one.
+  walls: f32,
 }
 @group(3) @binding(40) var<uniform> smoothing: Smoothing;
 // The picture before, smoothed: kept from frame to frame.

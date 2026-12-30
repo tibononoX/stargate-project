@@ -58,7 +58,7 @@ const PLACES: &[Place] = &[
     at("made/groundPaint", "  var sum: vec3f = vec3f(0.0);\n", "  edgeTold(sharp);\n  var sum: vec3f = vec3f(0.0);\n"),
 ];
 /// Whole modules in the place of others: the land's tiles of no fire, nothing far (`draw/shaders/programs.txt`, tile 4), no air between, no ring, no shade, no lamp.
-const SWAPS: [(&str, &str); 12] = [
+const SWAPS: [(&str, &str); 13] = [
     ("sums", "sums_card"),
     ("fires", "no_fire"),
     ("made/fire", "no_fire"),
@@ -68,6 +68,7 @@ const SWAPS: [(&str, &str); 12] = [
     ("made/airNear", "no_air"),
     ("made/airFar", "no_air"),
     ("rings", "textures/no_rings"),
+    ("walls", "textures/no_walls"),
     ("ground/laid_by", "textures/laid_by"),
     ("falls/shade", "textures/no_shade"),
     ("falls/lamps", "textures/no_lamps"),

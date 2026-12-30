@@ -432,7 +432,7 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "others" | "clouds" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "under" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
+        let strip = matches!(self.base, "mark" | "walls" | "wallsKept" | "sky" | "others" | "clouds" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "under" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -559,7 +559,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         // (By the one that lays its depth: a program that marks and may leave a pixel out is run where it is hidden too, and its light was a third dearer.)
         "gate_early" => marks(C::Always, S::Replace, 0, 0xff),
         // (On the land alone, whatever its tiles' kinds: 1 in its two lowest bits.)
-        "under" => marks(C::Equal, S::Keep, 3, 0),
+        "under" | "walls" | "wallsKept" => marks(C::Equal, S::Keep, 3, 0),
         "gateLines" => marks(C::NotEqual, S::Keep, 3, 0),
         // (Himself: the place behind the gate's water is laid round him, not over him.)
         // (And the ship he is in, while it is in there: `frame.rs`.)

@@ -32,7 +32,9 @@ pub struct Block {
     ridden: f32,
     /// How much more open the eye is than at the last frame: what was kept of it is told so (`kept_`). 1 where the picture holds the screen's numbers.
     exposed: f32,
-    pad: [f32; 3],
+    /// The walls' paint: which frame it is, 1 to 40, over and over; under 0 where none was laid at the last one (`pass/walls.wgsl`).
+    pub(crate) walls: f32,
+    pad: [f32; 2],
 }
 /// Where the jumper is as a frame is drawn: its place, m, and its own three ways, in the frame the eye is told in (`Stood`).
 pub type Ridden = ([f64; 3], [[f64; 3]; 3]);
@@ -135,6 +137,10 @@ impl Smooth {
     /// The same, its places within a pixel begun from the first: a still thing is the same picture so many frames later, whenever it is taken.
     pub fn begins(&mut self) {
         (self.last, self.frame) = (None, 0);
+    }
+    /// Which frame it is of so many, round and round.
+    pub(crate) fn turn(&self, of: u32) -> u32 {
+        self.frame % of
     }
     /// A frame more: by how much of the window's half width and height it is seen aside, and what its pass is told.
     pub fn step(&mut self, now: Option<Stood>, size: [u32; 2]) -> ([f32; 2], Block) {

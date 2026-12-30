@@ -29,6 +29,9 @@ fn main() {
         args = away::told(args, root().is_ok_and(|r| Reports::ended_well(&r.join("logs"))));
     }
     let told = Told::of(args.into_iter()).and_then(|t| Ok((root()?, t)));
+    if told.as_ref().is_ok_and(|t| t.1.rock_kept) {
+        draw::frame::ROCK_KEPT.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     let (root, t) = match told {
         Ok(told) if told.1.help => {
             println!("{HELP}");

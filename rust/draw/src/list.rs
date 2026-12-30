@@ -7,6 +7,9 @@ pub enum Res {
     Packed,
     /// The coarsest pieces' normal, worked out where it is seen.
     Normal,
+    /// The paint of the walls of rock in view, three layers (`walls.wgsl`), kept from frame to frame; and as it was a frame ago: two, that take turns.
+    Walls,
+    WallsWere,
     /// The land's depth, its marks with it (a stencil).
     Depth,
     Colour,
@@ -31,6 +34,8 @@ pub fn made_by_a_pass(name: &str) -> Option<Res> {
     Some(match name {
         "u_g" => Res::Packed,
         "u_onceN" => Res::Normal,
+        "u_walls" => Res::Walls,
+        "u_wallsWere" => Res::WallsWere,
         "u_onceColor" => Res::Colour,
         "u_onceDepth" | "marks" => Res::Depth,
         "tiles" => Res::Tiles,
@@ -115,8 +120,10 @@ pub const FRAME: &[Pass] = &[
     Pass { when: When::Dotted, ..drawn("dotted", &["dotted"], &[Res::FarAir], &[(Res::Dotted, true)], None) },
     // (Those farther still, each a dot as wide as it is seen, off its small pictures; groups of them in one farther yet.)
     drawn("dots", &["dots"], &[Res::Dotted], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
+    // (The paint of its walls of rock, what of it was not kept from the frame before: read by the colour, as it reads the near ground's rings.)
+    drawn("walls", &["wallsKept", "walls"], &[Res::Packed, Res::Normal, Res::Tiles, Res::Drawn, Res::FarAir, Res::WallsWere, Res::Depth], &[(Res::Walls, true)], Some((Res::Depth, Deep::Read))),
     // (The shade of what grows near over it, then the gate's lines, laid over their stone as much as they cover.)
-    drawn("colour", &["colour", "under", "gateLines"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
+    drawn("colour", &["colour", "under", "gateLines"], &[Res::Packed, Res::Normal, Res::Walls, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     // (Another world's land first, where its own scene drew it nearer than all this one's: the sky then only where neither drew anything.)
     drawn("sky", &["others", "sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (A world's clouds from high up, over its land and round its edge, behind what stands nearer: by the depth.)
@@ -194,7 +201,7 @@ mod tests {
 
     #[test]
     fn each_pass_reads_what_is_already_made() {
-        let mut made = vec![Res::FarAir, Res::History];
+        let mut made = vec![Res::FarAir, Res::History, Res::WallsWere];
         for p in FRAME {
             for r in p.reads.iter().copied().chain(p.goes_on()) {
                 assert!(made.contains(&r), "{} reads {r:?}, not made yet", p.name);
