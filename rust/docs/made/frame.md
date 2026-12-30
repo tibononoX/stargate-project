@@ -9,8 +9,8 @@ Made from the code by `tools docs`, never by hand.
 | 3 | coarse | coarse | Packed | Normal | Depth, read | Always |
 | 4 | sort | sort | Packed, Depth | Tiles, Drawn, Burning |  | Always |
 | 5 | mark | mark | Packed, Tiles, Drawn |  | Depth, its marks alone written | Always |
-| 6 | early | caveLid, caveHole, gate_early, dhd_early, ship_early, trees_early, sown_early | FarAir |  | Depth, gone on with | Always |
-| 7 | things | gate, dhd, person, ship, stones, cave, sownFar, stoneFar, blades, cards | FarAir | Colour | Depth, gone on with | Always |
+| 6 | early | gate_early, dhd_early, ship_early, trees_early, sown_early | FarAir |  | Depth, gone on with | Always |
+| 7 | things | gate, dhd, person, ship, stones, sownFar, stoneFar, blades, cards | FarAir | Colour | Depth, gone on with | Always |
 | 8 | trees | trees, sown | FarAir | Colour, as it was left | Depth, read | Always |
 | 9 | afar | afar | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 10 | dotted | dotted | FarAir | Dotted |  | Dotted |
