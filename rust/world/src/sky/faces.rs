@@ -5,7 +5,7 @@ use rules::bodies::SystemBody;
 use rules::collapsed::{collapsed, from_its_world};
 use rules::dead::{Flash, beam, flash, looks_at, turns_in};
 use rules::ephemeris::EARTH_PACE;
-use rules::face::{Face, Flare, Flares, RAINS, Rained, SmallFlares, THROWN_SEEN, Thrown, both, color_of, face_of, flare_of};
+use rules::face::{Face, Flare, Flares, RAINS, Rained, SmallFlares, THROWN_SEEN, Thrown, both, face_of, flare_of};
 use rules::heavens::{AU_M, Heavens, SkySystem};
 use rules::light::star_light::eye_share;
 use rules::light::{SUN_CD, V3, each, lum};
@@ -21,7 +21,7 @@ use std::f64::consts::PI;
 use super::edge::told_from;
 use super::eye::Room;
 use super::given::{SUNS, Seen};
-use super::halo::{Halo, WARMS, comes_near};
+use super::halo::{Halo, WARMS, cast_color, comes_near};
 use super::hour::{Hour, in_sky};
 use super::light::LandLight;
 use super::looks::{DEAD, HOLE, HOLE_BARE, HOLE_DISC, Look, SHOWN_FROM, SHOWN_WIDE};
@@ -133,7 +133,7 @@ const KEPT: f64 = 60_000.0;
 /// is a dusk, the eye open for it.)
 fn light_of(star: &Star) -> V3 {
     let share = eye_share(star.temperature);
-    color_of(star).map(|c| c * share)
+    cast_color(star).map(|c| c * share)
 }
 
 /// How a sky's own star lights it: by colour, the Sun's from the Earth 1; its colour alone; how far the eye opens by day.
@@ -746,7 +746,7 @@ impl Sky {
                     s.lies_under(f.axes, at, 1.0 / sin(radius) - 1.0);
                 }
             }
-            s.halo = f.halo.told(self.own_glares(h, (eye, seen), k, at) * smooth(PART[0], PART[1], shows) * (1.0 - hidden), whole_light / lum(self.star).max(1e-30), radius * look.wide, (f.fires(), if burns { warm } else { 0.0 }));
+            s.halo = f.halo.told(self.own_glares(h, (eye, seen), k, at) * smooth(PART[0], PART[1], shows) * (1.0 - hidden), whole_light / lum(self.star).max(1e-30), radius * look.wide, (burns.then(|| f.fires()), warm));
             if look.kind == DEAD {
                 self.dead_told(f, radius, dead * DEAD_SHOWN * PI / (open * reaches).max(1e-12), s);
             }

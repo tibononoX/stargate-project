@@ -50,7 +50,11 @@ its ground, edge and arches come from 0.8 degrees to 9 (`CLOSE`).
 "The stars would progressly dim as you get closer to reach the visuals we have currently": a point in space blinds, four times as bright as it is held through the air (`BLINDS`), and dims by the same curve down to the
 look from close, which is as it was.
 "The player really shouldn't notice any abrupt changes": a test follows a star of every kind from its world to four of its radii, a fiftieth nearer at a time, and finds no jump in what is told of it
-(`no_star_changes_by_a_jump_on_the_way_in`). A pulsar's beams come over a longer way, from 2.5 million of its radii to 120 000 (`DEAD_FROM`); an oval star's glare begins at its own edge.
+(`no_star_changes_by_a_jump_on_the_way_in`). A pulsar's beams come over a longer way, from 2.5 million of its radii to 120 000 (`DEAD_FROM`); an oval star's glare begins at its own edge. A dead star's halo loses its white as
+its ball comes to be seen, as the others' do: it lay round a pulsar's blue ball as a ring of cream.
+
+**What it lights is of its colour** (the owner, 2026-12-30, to World - New light: "make sure the atmosphere and planet properly adapts/reflects the new star visuals"): one function says a star's light (`cast_color`,
+`halo.rs`), its spectrum's own on the main sequence; any other kind's goes half of the way to its glare's, a magnetar's world lit by violet. The air, the sea and the land take it as they took the last one.
 
 How:
 1. Each kind's numbers and the law of its distance: `world/src/sky/halo.rs`; stars on the main sequence between two of the table go from one to the other by their warmth. Told with its face (`SunTold`).

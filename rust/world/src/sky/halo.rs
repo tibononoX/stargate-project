@@ -1,7 +1,8 @@
 //! Each kind of star's own glare in the eye, out in space (docs/rust-plan/19-the-suns/11-the-glare-in-space.md): the owner's choices of 2026-12-30, drawn by
 //! `sunHalo_` (draw/shaders/halo.wgsl). As it is shown, whatever the eye's opening: a glow so strong at its star's edge, half of it so far out, in degrees.
 use base::sums::{exp, log, pow, smooth};
-use rules::light::{V3, each};
+use rules::face::color_of;
+use rules::light::{V3, each, lum};
 use rules::stars::{Star, StellarKind};
 use std::f64::consts::PI;
 
@@ -51,6 +52,18 @@ pub(super) struct Halo {
 fn deep(tone: V3) -> V3 {
     tone.map(|c| pow(c, 1.6))
 }
+/// The colour of the light a star casts, on a world as in its sky, the Sun's white, as bright as 1: by its spectrum, as `color_of` has it, on the main sequence; any other's leans as much
+/// to what the owner chose its glare to be, so that its world is lit by the star that is seen over it, a magnetar's by violet.
+pub(super) fn cast_color(star: &Star) -> V3 {
+    let own = color_of(star);
+    if star.kind == StellarKind::Main || star.temperature <= 0.0 {
+        return own;
+    }
+    let tone = Halo::of(star).tone;
+    let both: V3 = each(|c| pow(own[c].max(0.0) * tone[c] / lum(tone), 0.5));
+    both.map(|v| v / lum(both))
+}
+
 impl Halo {
     const NONE: Halo = Halo { strong: 0.0, reach: 1.0, steep: 2.3, from: 0.0, tone: [1.0; 3], outer: [1.0; 3], white: 0.45, left: EDGE_LEFT };
 
@@ -104,14 +117,14 @@ impl Halo {
         [grows[0] * back, grows[1]]
     }
     /// What the card is told of it, `much` of it there (`sunHalo_`, whose lines say what each is). `fire`: its star's colour from close, and how much of it is come to: it is of
-    /// that one too, paler by its disc.
-    pub fn told(&self, much: f64, light: f64, wide: f64, (fire, warm): (V3, f64)) -> [[f32; 4]; 3] {
+    /// that one too, paler by its disc. (None: a dead one's, which keeps its own, its white gone as well, or that lay round a blue ball as a ring of cream.)
+    pub fn told(&self, much: f64, light: f64, wide: f64, (fire, warm): (Option<V3>, f64)) -> [[f32; 4]; 3] {
         let [strong, reach] = self.by_distance(light, wide);
         let strong = self.strong * much * strong;
         if strong < 1e-3 {
             return [[0.0; 4]; 3];
         }
-        let to = |own: V3, power: f64| each(|c| own[c] + (pow(fire[c], power) - own[c]) * warm);
+        let to = |own: V3, power: f64| fire.map_or(own, |fire| each(|c| own[c] + (pow(fire[c], power) - own[c]) * warm));
         // (From its disc's edge; softer in its own middle, or it lay round a point as a little ball.)
         [four([strong, self.reach * reach, self.steep], wide.to_degrees()), four(to(self.tone, 0.6), self.white * (1.0 - warm)), four(to(self.outer, 1.0), (self.from * reach).max(1e-3))]
     }
