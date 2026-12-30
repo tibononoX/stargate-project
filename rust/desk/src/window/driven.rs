@@ -193,7 +193,7 @@ impl Drives for Playing<'_> {
     fn states(&self) -> Vec<State> {
         let Ok((r, f)) = self.flown() else { return Vec::new() };
         let open = r.screened.ui.shown.map_or("play".into(), |s| format!("{s:?} open"));
-        round::states(f).into_iter().chain([("the screen".into(), open)]).collect()
+        self.seen.over.states(f).into_iter().chain([("the screen".into(), open)]).collect()
     }
     fn waits(&self) -> Option<String> {
         self.flown().ok().and_then(|(_, f)| over::waits(f))
