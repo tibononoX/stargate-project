@@ -28,7 +28,8 @@ const SEEN: Seen = Seen { adapt: 1.0, drawn_at: 1.0, stars: 1.0, suns_seen: [1.0
 /// A gate's world whose suns are so, rise high there and set, its sky, and its noon: many a red sun's world keeps one face to it, its gate in the dark or in
 /// the day for good.
 fn by_day(is: impl Fn(&Facts) -> bool, hour: &mut Hour) -> (u32, Sky, f64) {
-    let there = (5000..9000).filter(|s| Facts::new(Which::gate(*s)).is_some_and(|f| is(&f)));
+    // (Those that keep one face to it left out before their whole world is made: it never sets there.)
+    let there = (5000..9000).filter(|s| Facts::new(Which::gate(*s)).is_some_and(|f| f.env.day.locked.is_none() && is(&f)));
     there
         .map(|s| (s, sky_of(s)))
         .find_map(|(s, sky)| {

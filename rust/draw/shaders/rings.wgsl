@@ -81,6 +81,20 @@ fn lipMet(p: vec2f, off: f32) -> bool {
   }
   return false;
 }
+// The same of the ground settled round the gate's legs and the DHD's feet: whether any of it can show in what is seen there, or stand in the sun's way to it.
+// (All the ground within 3.3 m of the gate's middle asked for it at every step on the way down, 8 ms of a frame looked down at there: 2026-12-30.)
+fn bermMet(p: vec2f, off: f32) -> bool {
+  let g = p - fr.u_gateAt;
+  let feet = length(g - FEET_AT_);
+  if (length(g) >= 3.31 && feet >= 1.19) { return false; }
+  let to = p - fr.u_eyeAt.xz;
+  let flat_ = length(to);
+  let along = flat_ / max(sqrt(max(off * off - flat_ * flat_, 0.0)), 0.05 * off);
+  let sunward = length(fr.u_sunTo.xz) / max(fr.u_sunTo.y, 0.05);
+  let top = bermTop_();
+  let goes = min(0.5, max(top, 0.06) * along) + min(0.5, (top + 0.06) * sunward);
+  return offLegs_(g).x < 4.5 * world_.bulge_.y + goes || feet < FEET_ROUND_ + 4.5 * world_.bulge_.w + goes;
+}
 // How high over the ground stands what is against the gate's legs and the DHD's feet (`berm`) and round the rocks (`lips`, so much of them left), m.
 fn stoodAt_(p: vec2f, berm: bool, lips: vec4i, left: f32) -> f32 {
   var high = 0.0;

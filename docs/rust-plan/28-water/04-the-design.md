@@ -2,6 +2,8 @@
 
 Part of [the water made anew](../28-water.md). What is proposed, as rules with their figures; the steps that build it are [part 5](05-the-steps.md). **[C]** read in the code; **[W]** a page read ([part 2](02-what-real-water-does.md)); **[sum]** worked out here; **[M]** from memory or my judgement: where a figure is [M], the step that uses it sets it by pictures.
 
+**Since 2026-12-30, [part 7](07-real-waves-and-simulated-water.md) says how the waves are made (1 below: its sizes give way, its laws stay) and what is simulated near one (3 and 4 below then hold past some 130 m).**
+
 ## In short
 
 Four things, in this order of need:
@@ -9,9 +11,9 @@ Four things, in this order of need:
 1. **One set of waves, told once** (`sea.wgsl`), which gives its slopes as today and, new, its heights, where it folds into white, and the same on the processor. By its world's wind, pull and air, and by how much room the wind has.
 2. **Near the eye the water is drawn apart from its bed.** The land is drawn as its bed, as it already is for an eye under water; the water's top is told in a small picture of its own; a pass after the scene's light lays the water over what is behind it. From that alone come the bed seen through and bent, legs and stones under the top, a true waterline, mirrors of what stands by calm water, and all that touches the water.
 3. **Far off nothing changes**: the level sheet with its slopes and its colour by depth, as today, into which 2 fades where a pixel grows wider than some 0.25 m.
-4. **The sea's top is moved, near the eye, by its own waves**: a mesh in rings. The owner's choice ([part 6](06-who-and-choices.md)).
+4. **The sea's top is moved, near the eye, by its own waves**: a mesh in rings.
 
-Nothing in it needs a kept picture that feeds on itself, a pass of sums, an artist's hand or a download: every form is a rule a pixel or a point can ask, as the land's are. So the browser's version has it whole.
+Nothing in it needs an artist's hand or a download, and the browser's version has it whole.
 
 ## 1. The waves
 

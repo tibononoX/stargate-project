@@ -56,6 +56,7 @@ In: a point, a step from the eye, m; how mountainous and how cut its country is;
 - **A flow by its edges** (`made/fire.wgsl`, `made/cover.wgsl`; 2026-12-29): a living river of lava lies level to a cell of the mesh past its glow's edge, where its bank begins (the edge halfway up that bank ran in saw's teeth, ticket 212); an old flow and ash are painted on no wall of rock (`fired`, by `wallHere_`: ticket 205).
 - Craters: in each cell of seven lattices at most one, as many and as wide as its world's age and air allow; they wear, the young ones keep their rays. Those all too small to see give their mean. On a small moon, none as wide as 0.07 of its sphere's radius (`widest_`): those are its map's ([its plates and its sea](plates-and-sea.md)).
 - A small moon, under 300 km of radius, has no hills (`hilly_`): no rolling land, no ridges and no valleys, its relief nothing and its slopes none; its craters and its finest bumps alone (the owner, 2026-12-21: "Do what is realistic").
+- A cell of craters that none can reach the place from is left before any of its numbers is drawn (`cellPast_`): the same sum, some half the work. Which cover its craters leave an airless world is asked with the covers, never where the ground is read from its rings (2026-12-30).
 - A lattice's cell and place are told from the eye in whole numbers (`Lattices`), so that the card's 32 bits hold anywhere on the planet.
 
 ## What is modular

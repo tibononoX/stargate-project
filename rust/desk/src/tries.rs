@@ -14,10 +14,21 @@ use crate::card::Card;
 use crate::flown::Flown;
 use crate::{bench, open};
 
-pub fn gone_through(card: &Card, pool: &Pool, of: (&mut Flown, &mut Scene), folder: &Path, (frames, shot): (Option<usize>, Option<&str>)) -> Result<(), String> {
-    each(card, pool, of, folder, &mut |scene, name| {
+pub fn gone_through(card: &Card, pool: &Pool, of: (&mut Flown, &mut Scene), folder: &Path, (frames, shot, slides): (Option<usize>, Option<&str>, Option<f64>)) -> Result<(), String> {
+    each(card, pool, of, folder, &mut |flown, scene, name| {
         if let Some(n) = frames {
             println!("{name}: {}", bench::timed(card, scene, n)?.told());
+        }
+        if let (Some(to), Some(by)) = (shot, slides) {
+            // (And the frame after it, stopped there: what of it was only passing.)
+            let from = flown.at;
+            crate::views::slid(card, pool, flown, scene, by)?;
+            for (end, seen) in [("", bench::seen(card, scene)?), (".next", bench::next(card, scene)?)] {
+                let to = format!("{to}-{name}{end}.rgba");
+                std::fs::write(&to, seen).map_err(|e| format!("{to}: {e}"))?;
+            }
+            flown.at = from;
+            return flown.settled(card, pool, scene);
         }
         if let Some(to) = shot {
             let to = format!("{to}-{name}.rgba");
@@ -28,12 +39,12 @@ pub fn gone_through(card: &Card, pool: &Pool, of: (&mut Flown, &mut Scene), fold
 }
 
 /// `one` with each version of the shaders in `folder`, by its name; with those built in first and last.
-pub fn each(card: &Card, pool: &Pool, (flown, scene): (&mut Flown, &mut Scene), folder: &Path, one: &mut dyn FnMut(&mut Scene, &str) -> Result<(), String>) -> Result<(), String> {
+pub fn each(card: &Card, pool: &Pool, (flown, scene): (&mut Flown, &mut Scene), folder: &Path, one: &mut dyn FnMut(&mut Flown, &mut Scene, &str) -> Result<(), String>) -> Result<(), String> {
     let wrong = |e: std::io::Error| format!("{}: {e}", folder.display());
     let mut all: Vec<_> = std::fs::read_dir(folder).map_err(wrong)?.filter_map(|e| Some(e.ok()?.path())).filter(|p| p.is_dir()).collect();
     all.sort();
     // (The rings after the textures: they are painted from them. Without the second they were the first version's in every picture, 128 m round the eye.)
-    let mut painted = |scene: &mut Scene| -> Result<(), String> {
+    let painted = |flown: &mut Flown, scene: &mut Scene| -> Result<(), String> {
         scene.textures_anew();
         flown.over.back.ground = None;
         flown.settled(card, pool, scene)?;
@@ -44,7 +55,7 @@ pub fn each(card: &Card, pool: &Pool, (flown, scene): (&mut Flown, &mut Scene), 
         let of = made::PROGRAMS.iter().find(|p| p.name == name)?;
         Some(Texts { corners: of.corners.map(Into::into), pixels: of.pixels.map(Into::into), run: of.run.map(Into::into) })
     };
-    one(scene, "built")?;
+    one(flown, scene, "built")?;
     for path in &all {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         let p = Programs::read(&path.join("draw/shaders"), &path.join("world/rules")).map_err(|e| format!("{name}: {e}"))?;
@@ -54,11 +65,11 @@ pub fn each(card: &Card, pool: &Pool, (flown, scene): (&mut Flown, &mut Scene), 
         let n = scene.programs.ask(&card.device, pool, &scene.trust, Some(&|name: &str| crate::watch::texts(&p, name)));
         open::waited(scene, pool).map_err(|e| format!("{name}: {e}"))?;
         println!("{name}: {n} programs of its own");
-        painted(scene)?;
-        one(scene, &name)?;
+        painted(flown, scene)?;
+        one(flown, scene, &name)?;
     }
     scene.programs.ask(&card.device, pool, &scene.trust, Some(&built));
     open::waited(scene, pool)?;
-    painted(scene)?;
-    one(scene, "built-again")
+    painted(flown, scene)?;
+    one(flown, scene, "built-again")
 }
