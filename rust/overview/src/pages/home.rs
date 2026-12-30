@@ -278,7 +278,7 @@ fn turns_high(v: &View) -> f32 {
 }
 fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let line = if v.next.is_empty() { "nobody in line".into() } else { format!("{} in line", v.next.len()) };
-    let line = if v.paused { format!("paused, {line}") } else { line };
+    let line = if v.paused { format!("paused, {line}") } else if !v.timings { format!("timings off, {line}") } else { line };
     // (The three modes at its right, as on the page Turns; its words before them.)
     let place = block(ui, r, "Turns", "", Page::Turns, shown);
     let right = at_right(ui, Rect::from_min_size(pos2(r.right() - 16.0 * UNIT, r.top() - 0.25 * UNIT), vec2(16.0, 1.8) * UNIT), |ui| {

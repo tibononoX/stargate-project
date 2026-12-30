@@ -7,7 +7,8 @@ import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { AT_ONCE, doorClosed, folder, line, read } from './turn.mjs';
+import { AT_ONCE, folder, line, read } from './turn.mjs';
+import { doorClosed } from './turnTimed.mjs';
 
 export const PORT = 5190;
 const PARTS = { desk: 'the game', ascended: 'the editor', draw: 'the drawing', world: 'the land', forms: 'the plants', tools: 'the docs tool', sim: 'the play', rules: 'the rules', sound: 'the sound', ui: 'the screens' };
