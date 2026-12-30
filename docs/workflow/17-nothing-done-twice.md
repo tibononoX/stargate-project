@@ -3,7 +3,7 @@
 Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-30: "Find ways to optimize and improve the workflow. The latest thing I added to it (the before/after picture running each time) is a good
 example of the kind of things we need to optimize to cut time and token cost". By Doc - Research and plans, the same day, from the turns' record and the sessions' own.
 
-**State**: ND1 to ND7 **proposed**, none begun; they wait for the owner's word.
+**State**: ND1 to ND7 **agreed** by the owner the same day ("Do them all"), given to the sessions named below; what is begun is said in its row. ND1 to ND6 are taken, and begin once the first release is out (the owner's hold of that day). Whoever builds one says so in its row, begun and done, with what it saved.
 
 Marks: **[C]** counted in the records or read in the code; **[sum]** worked out from them; **[M]** a guess. Dollars are list prices, as in [9](9-tokens.md).
 
@@ -36,17 +36,17 @@ Tokens, the same hours: 18,000 answers, $2,264, some $750 a day, half of what a 
 - **The same note again.** [C] The docs' check left 59 notes, 36 of them with nothing new: it compares its whole answer, and the count of pages in its last line changes at nearly every merge (`docsHeld`, `scripts/workflowHook.mjs`).
 - **Tools nobody calls.** [C] In 48 hours: not one call to Claude in Chrome, computer use, Claude Docs, the artifacts or the terminal. Their lists and instructions are in every answer: some 3 % of all cost at most [sum].
 
-## What is proposed
+## What is to be built
 
 | | What | Who | Work [M] | What it should save |
 |---|---|---|---|---|
-| **ND1** | **The tool keeps the "before".** `--before=` takes it once, with its orders, its clock and the program it came from beside the pictures; later runs open the new game alone and compare. Only views not seen yet are taken from the old one. Its page says so | Tool - Ascended Editor | 1 to 2 h | Half of each such run; 2 to 4 h of the 177 [M] |
+| **ND1** | **The tool keeps the "before".** `--before=` takes it once, with its orders, its clock and the program it came from beside the pictures; later runs open the new game alone and compare. Only views not seen yet are taken from the old one. Its page says so. Thought out: [DG13](../ascended-editor-plan/13-driving-better.md) | Tool - Ascended Editor | 1 to 2 h | Half of each such run; 2 to 4 h of the 177 [M] |
 | **ND2** | **After a mend, `rustTests.mjs --again`**: what failed or had not run, and the programs named with it; what passed just before the mend is told as such in the note to `merging`, and the night's long run holds it | Tool - Overview app | 1 to 2 h | 3 to 5 h of the 72 [M] |
 | **ND3** | **One world for a program's tests**, in the order above (BT6 carried on). No test is lost, each leaves the world as it found it | Debug - Optimization | 4 to 8 h | 4 to 6 h of the 72 [M] |
 | **ND4** | **A wait by hand is refused**: a `sleep` of 15 seconds or more, or a loop round one, outside a turn, is answered by the hook: "your job tells you as it ends: go on with the next piece, or end your turn". Not for a copy that is driven, nor a server just started | Tool - Overview app | 1 h | 3 to 5 % of the tokens [sum] |
 | **ND5** | **Told at the third look in a row**, once a stretch: "ask for all you still need in one answer". It never refuses | Tool - Overview app | 0.5 h | Some 4 % of the tokens, if a quarter goes, as when the rule was first given [sum] |
 | **ND6** | **The docs' check speaks only of new faults**: its last line left out of what it compares | Tool - Overview app | minutes | Little; it is noise |
-| **ND7** | **The tools nobody calls switched off** | The owner, in the app: it may touch their other projects, and an earlier try from here did not reach them ([9](9-tokens.md), T2) | minutes | 3 % of the tokens at most [sum] |
+| **ND7** (begun, 2026-12-30: Claude Docs is off, for the whole account; Claude in Chrome and computer use are switches of the app that only the owner can turn) | **The tools nobody calls switched off** | The owner, in the app: it may touch their other projects, and an earlier try from here did not reach them ([9](9-tokens.md), T2) | minutes | 3 % of the tokens at most [sum] |
 
 Together some 10 of the 177 hours, more off the waiting, and some 7 to 12 % of the tokens [M]. **Advice: ND1, ND2, ND4, ND5 and ND6 first**, a day's work at most between two sessions; ND3 beside them, a program at a time.
 
