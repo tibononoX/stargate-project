@@ -17,6 +17,7 @@ use world::worlds::{Ground, Here, Own, Placed};
 
 use crate::card::Card;
 use crate::flown::Flown;
+use crate::laying::{Held, Put};
 
 type V = [f64; 3];
 /// The squares so near the eye are asked for their caves, m; those farther than the second let go.
@@ -59,12 +60,22 @@ pub(crate) struct Cave {
     middle: V,
     round: f64,
 }
+/// Its walls and its lid as they are made: their corners, their faces.
+type Shell = ((Vec<Corner>, Vec<[u32; 3]>), (Vec<[f32; 3]>, Vec<[u32; 3]>));
+fn walls(device: &wgpu::Device, ((corners, faces), (over, lid)): &Shell) -> Walls {
+    Walls::of(device, (corners, faces), (over, lid))
+}
+/// A cave as its job leaves it, but for its walls, on the card already or not (`laying::Put`).
+struct Made {
+    walls: Put<Shell, Walls>,
+    rest: Box<dyn FnOnce(Walls) -> Cave + Send>,
+}
 /// Where a square's cave is looked for and made.
 struct Room {
-    of: Option<(Arc<Placed>, Cell, wgpu::Device)>,
+    of: Option<(Arc<Placed>, Cell, Held)>,
     ground: Option<(usize, Ground, Own)>,
     rubble: Rubble,
-    made: Option<Cave>,
+    made: Option<Made>,
 }
 pub struct Caved {
     world: Option<Arc<Placed>>,
@@ -86,7 +97,7 @@ impl Default for Caved {
 /// A square's cave found, its walls made and put on the card: the hand's work.
 fn made(room: &mut Room, _: &Wanted<'_>) {
     room.made = None;
-    let Some((p, cell, device)) = room.of.take() else { return };
+    let Some((p, cell, card)) = room.of.take() else { return };
     let size = p.mapped.map.size;
     if room.ground.as_ref().is_none_or(|g| g.0 != size) {
         room.ground = Some((size, Ground::new(size), Own::default()));
@@ -107,7 +118,9 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     let middle = core::array::from_fn(|k| (low[k] + high[k]) / 2.0);
     let round = length(core::array::from_fn::<f64, 3, _>(|k| high[k] - middle[k]));
     let ice = ground.covers(&p, site.chart.turn[1], 0.0).shares[0];
-    room.made = Some(Cave { ice, day, walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, openings, gaps, middle, round });
+    let here = ground.here(&p, site.chart.turn[1]);
+    let rest = Box::new(move |walls| Cave { ice, day, walls, here, site, openings, gaps, middle, round });
+    room.made = Some(Made { walls: card.put(((corners, faces), lid), walls), rest });
 }
 
 impl Cave {
@@ -180,7 +193,7 @@ impl Caved {
         match self.hand.take(|r| r.made.take()) {
             At::Done(cave) => {
                 if let Some(cell) = self.asked.take() {
-                    self.known.push((cell, cave));
+                    self.known.push((cell, cave.map(|m| (m.rest)(m.walls.taken(&card.device, walls)))));
                 }
             }
             At::Failed => self.known.extend(self.asked.take().map(|c| (c, None))),
@@ -195,7 +208,7 @@ impl Caved {
         if self.asked.is_none() && self.known.len() < KNOWN {
             let next = self.round.iter().filter(|c| !self.known.iter().any(|k| k.0 == **c)).min_by(|a, b| off(a).total_cmp(&off(b)));
             if let Some(c) = next.copied()
-                && self.hand.ask(pool, Need::Idle, |r| r.of = Some((p.clone(), c, card.device.clone())))
+                && self.hand.ask(pool, Need::Idle, |r| r.of = Some((p.clone(), c, Held::of(&card.device))))
             {
                 self.asked = Some(c);
             }
