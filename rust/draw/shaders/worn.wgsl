@@ -34,7 +34,7 @@ fn wornOn_(c: vec3f, at_: vec3f, n: vec3f, up: f32, hollow: f32, over: f32, plan
     return w;
   }
   let l: Lies_ = Lies_(wrn.film, wrn.moss, wrn.dust, wrn.cold);
-  let g: WearGrains_ = wearGrains_(1.9 * at_ + l.cold.w, 1.9 * px, false);
+  let g: WearGrains_ = wearGrains_(1.9 * at_ + l.cold.w, vec3f(0.0), 1.9 * px, false);
   let low: f32 = 1.0 - smoothstep(0.3, 4.5, over);
   let p: WearAt_ = WearAt_(up, dot(n, wearSide_(l.cold.w)), hollow, low, takes, wearSoft_(px));
   // (Green where its plant is, thinner elsewhere, and more of it low down.)

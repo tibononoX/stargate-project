@@ -114,6 +114,6 @@ fn scratched_(q: vec2f, h: vec2f, near: f32, worn: f32, struck: f32, px: f32) ->
     hides = max(hides, 0.35 * deep.much);
   }
   lit += 0.55 * gritPits_(q, 0.0045, 0.16 * worn * rub * rub, px, 51) + 0.55 * gritPits_(q + 0.3, 0.013, 0.2 * worn * rub, px, 52);
-  // (Brightest close to the sun; and what is too fine to be seen one by one, a faint bloom.)
-  return vec4f(lit * (0.03 + 1.9 * exp(-5.0 * near) + 3.0 * exp(-40.0 * near)) + 0.016 * worn * rub * exp(-9.0 * near), hides);
+  // (Brightest close to the sun: the lines alone, its glare is halo.wgsl's.)
+  return vec4f(lit * (0.03 + 1.9 * exp(-5.0 * near) + 3.0 * exp(-40.0 * near)), hides);
 }

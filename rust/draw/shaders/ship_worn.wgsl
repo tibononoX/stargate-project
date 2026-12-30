@@ -8,7 +8,10 @@ var<private> shipBears_: f32 = 0.0;
 fn wearsShip_(px: f32) {
   shipBears_ = shp.u_worn[0].w + shp.u_worn[1].w + shp.u_worn[2].w + shp.u_worn[3].x + shp.u_worn[3].y + dot(shp.u_scars, vec4f(1.0));
   if (shipBears_ > 0.0) {
-    shipGrains_ = wearGrains_(v_at + shp.u_worn[3].w, px, shp.u_worn[0].w + shp.u_worn[2].w + shp.u_scars.z > 0.0);
+    let n: vec3f = normalize(v_normal);
+    let v: vec3f = normalize(shp.u_shipEye - v_world);
+    let c: f32 = dot(v, n);
+    shipGrains_ = wearGrains_(v_at + shp.u_worn[3].w, (v - n * c) / max(c, 0.35), px, shp.u_worn[0].w + shp.u_worn[2].w + shp.u_scars.z > 0.0);
   }
 }
 // `n`: the way out of it, in the ship's frame; `hollow`: how shut in it is; `takes`: how much of it all it takes.
