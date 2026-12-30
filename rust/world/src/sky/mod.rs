@@ -107,7 +107,7 @@ pub struct Sky {
     /// How much its air bends light near the horizon, Earth's 1.
     pub refract: f64,
     /// How far its air turns what is seen, from the ground out to space.
-    turns: Turns,
+    pub(crate) turns: Turns,
     /// How far the eye opens by day.
     pub exposure: f64,
     /// The look from high up as the plan's part 11 has it, where it is not today's: the game's own since 2026-12-21 (the owner); off, today's

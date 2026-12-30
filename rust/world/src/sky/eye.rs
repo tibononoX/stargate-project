@@ -1,6 +1,5 @@
 //! How far the eye opens by what it sees, and how it settles there.
 use base::sums::{acos, exp, log, log10, pow, sin, smooth};
-use rules::light::air::sun_left;
 use rules::light::sky_light::SkyLight;
 use rules::light::{SUN_CD, V3, lum};
 use rules::vec3::dot3;
@@ -170,7 +169,7 @@ impl Sky {
     fn metered(&self, h: &Hour, eye: &Eye, table: &SkyLight, read: &Read, round: &Round, mu: f64) -> Here {
         debug_assert!(read.sky.is_finite());
         let (a, e, high) = (self.air_now(), self.exposure, (eye.y / self.radius).max(0.0));
-        let left = |high: f64, sine: f64| by_star(h, sun_left(a, high, sine));
+        let left = |high: f64, sine: f64| by_star(h, self.turns.left(a, high, sine));
         // (The land far under the eye, in the sun; from very far, its day side as a whole.)
         let lit = (mu + (0.5 - mu) * smooth(100_000.0, 3_000_000.0, eye.high)).max(0.0);
         let ground = (e * lum(left(0.0, lit)) * lit * (0.12 + 0.5 * h.cover)) / PI;
@@ -180,7 +179,7 @@ impl Sky {
         });
         let star = lum(left(high, mu));
         let sun = e * star * h.left_there() + others;
-        let (through, sky) = (sun_left(a, 0.0, mu), table.on(0.0, mu));
+        let (through, sky) = (self.turns.left(a, 0.0, mu), table.on(0.0, mu));
         let mut land: V3 = core::array::from_fn(|i| h.star[i] * h.told * ((1.0 - h.eclipsed) * through[i] * mu.max(0.0) + h.over_land() * sky[i]) + self.night[i] * h.clear + round.lamps[i]);
         // (The northern lights by how far under their ring the eye is; today's have the gate's among the bodies'.)
         let north = h.aurora.filter(|a| a.ring.is_some()).map_or(1.0, |a| share(&a.now, eye.up, a.pole, a.night, self.radius / 1000.0));
@@ -191,7 +190,7 @@ impl Sky {
         for b in &h.lights {
             let up = dot3(eye.up, b.at);
             let sine = up.min(1.0).max(-1.0);
-            let (through, sky) = (sun_left(a, 0.0, sine), table.on(0.0, sine));
+            let (through, sky) = (self.turns.left(a, 0.0, sine), table.on(0.0, sine));
             (0..3).for_each(|i| land[i] += h.star[i] * h.told * b.light[i] * (through[i] * sine.max(0.0) + sky[i]));
             if matches!(b.of, LightOf::Giant | LightOf::Planet(_)) {
                 let its = left(high, up);

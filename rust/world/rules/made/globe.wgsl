@@ -407,8 +407,10 @@ fn manyTimes(high: f32, sun: f32) -> vec3f {
   if (fr.u_manyOn < 0.5) {
     return 0.0035 * smoothstep(-0.16, 0.25, sun) * vec3f(0.7, 0.85, 1.0);
   }
-  let at: vec2f = vec2f(0.5 + 0.5 * sun, clamp(high / fr.u_airs.z, 0.0, 1.0));
-  return look_u_manyTimes((at * 31.0 + 0.5) / 32.0, 0.0).xyz;
+  // (Its columns closer together round the level: 3.7 degrees apart, as they all were, a dusk's sky was up to six times too bright, and by jumps. `pass_many`.)
+  let v: f32 = sign(sun) * (sqrt(0.01 + 3.6 * min(abs(sun), 1.0)) - 0.1) / 1.8;
+  let at: vec2f = vec2f(0.5 + 0.5 * v, clamp(high / fr.u_airs.z, 0.0, 1.0));
+  return look_u_manyTimes((at * vec2f(63.0, 31.0) + 0.5) / vec2f(64.0, 32.0), 0.0).xyz;
 }
 
 fn phaseR(c: f32) -> f32 {

@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use base::num::{V2, V4};
 use rules::galaxy::GalaxySky;
-use rules::light::air::air_mass_table;
+
 use rules::light::rim::Rim;
 use rules::light::{SUN_CD, V3, lum};
 
@@ -167,7 +167,7 @@ impl Light {
             crowns: None,
             fields: [[0.0; 4]; 32],
             crowned: 1.0,
-            through: air_mass_table(sky.air_now()),
+            through: sky.turns.table(sky.air_now()),
             rim: Rim::of(sky.air_now(), sky.refract),
             still: None,
             room: None,
@@ -195,7 +195,7 @@ impl Light {
             return false;
         }
         self.sky.look_from_high(on);
-        self.through = air_mass_table(self.sky.air_now());
+        self.through = self.sky.turns.table(self.sky.air_now());
         self.rim = Rim::of(self.sky.air_now(), self.sky.refract);
         true
     }

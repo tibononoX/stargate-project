@@ -6,6 +6,7 @@ part 11 has the owner's yes since 2026-12-30.
 ## The owner's words
 
 - 2026-12-29: "Would ground sunrises/sunsets benefit from such features?", and, told what follows: "Yes, add ground sunrises and sunsets to the plan".
+- 2026-12-30, shown the dusk worked out: "Yes build it, but just make sure the actual colors you see are tied to atmosphere composition and density".
 
 ## What it would bring
 
@@ -31,7 +32,8 @@ The sky from the ground by twelve wavelengths, by our three as the game sums the
 - **The light on the land goes the same way**: 6 apart at 2 up, 13 at 2 under, 18 at 6 under.
 - **The rim's four give the true sky** within 1 to 5 of colour and 5 % of brightness, at every height of the sun tried: no new numbers are needed.
 
-Left out: clouds, the haze's part that goes straight on (G4), and how the eye opens.
+Left out: clouds, the haze's part that goes straight on (G4), and how the eye opens. The airs were the whole ones, world 3000's haze 0.18 at 550 nm: the game's sky holds a quarter of it
+(`Sky::air_now`), so there the dusk is clearer than G1's pictures, nearer to world 5's and the Earth's. What the rest of the haze would do by place: [part 13](13-sunsets-by-place.md), proposed, not begun.
 
 ## The steps
 
