@@ -4,10 +4,12 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { SHUT, answers, asks, beside, big, cut, doubtful, free, gaveBack, goes, hidden, knows, laptop, loses, may, named, pack, wasLost } from './laptop.mjs';
+import { SHUT, advice, answers, asks, away, beside, big, cut, doubtful, free, gaveBack, goes, hidden, knows, laptop, loses, may, named, pack, wasLost } from './laptop.mjs';
 import { ours, putBack } from './laptopCargo.mjs';
-import { begins, called, cleared, held, nobodys, opens, over, says, take, tells, wrote } from './laptopThere.mjs';
+import { LIST, fell, pictured } from './laptopDrive.mjs';
+import { DRIVEN, begins, called, cleared, held, nobodys, opens, over, program, says, take, tells, wrote } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
+import { textOf } from './turnCheck.mjs';
 import { wanted } from './turnTests.mjs';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -163,8 +165,8 @@ test('two jobs at a time there, the first of those that may go; they take no pla
   const there = (id, more) => t(id, { far: true, away: true, started: 1, ...more });
   const may = (...at) => ['4', '5'].filter((id) => free([...line, ...at], { id }));
   expect([may(there('0')), may(there('0'), there('9'))]).toEqual([['4'], []]);
-  // Its own checkout is at work there: it holds back nobody. Nothing goes beside a big one, nor a big one beside another.
-  expect([may(there('0', { root: '4' })), may(there('0', { big: true }))]).toEqual([['5'], []]);
+  // Its own checkout is at work there: it goes beside, in a second folder. Nothing goes beside a big one, nor a big one beside another.
+  expect([may(there('0', { root: '4' })), may(there('0', { big: true }))]).toEqual([['4'], []]);
   expect(free([...line, there('0'), t('3.5', { far: true, big: true })], { id: '4' })).toBe(true);
   expect(['desk', 'desk:lib,memory', 'desk:opening', 'desk:lib', 'world:memory', 'sim'].map((w) => big({ words: [w] }))).toEqual([true, true, true, false, false, false]);
   const busy = [t('1', { away: true, far: true, started: 5 }), t('2', { started: 5 }), t('3', {})];
@@ -201,6 +203,11 @@ test('a job cut off there is told from one whose tests fail', () => {
   expect([1, 2, 255, -1, SHUT].map((c) => cut(c, '', true))).toEqual([false, false, true, true, true]);
   // What failed is run again here, where it compiled: it is slower, and its card another.
   expect(['test result: FAILED', 'error: could not compile `desk`'].map((w) => doubtful(w))).toEqual([true, false]);
+  // But not a sum that comes out wrong, which would here too (better-land, 2026-12-30): by the clock, by the card, or not told, it is.
+  const says = (what) => `thread 'a' (12) panicked at world\\tests\\sea.rs:3:5:\n${what}\nnote: run with \`RUST_BACKTRACE=1\``;
+  const sum = says('assertion `left == right` failed: a walker stopped\n  left: 3\n right: 4');
+  expect([doubtful(sum, 'world'), doubtful(sum, 'desk'), doubtful(says('its land did not come in time'), 'world'), doubtful(says('it took 12.3 s'), 'world'), doubtful(says('no adapter'), 'world'), doubtful('', 'world')]).toEqual([false, true, true, true, true, true]);
+  expect(doubtful(`${sum}\n${says('not there after 900 ms')}`, 'world')).toBe(true);
 });
 
 test('it takes jobs while its own overview is open, unless paused there; one at a time in its slowest mode', () => within((base) => {
@@ -264,9 +271,68 @@ test('a long job of tests alone in a script of its own is told that it could go 
   expect([of({ far: true }), of({ timing: true }), of({ lasts: 60_000 }), of({ plan: ['build', 'test', 'pictures'] }), of({}, 'cargo test -p overview'), of({}, 'npx vitest run')]).toEqual(Array(6).fill(false));
 });
 
+test('a copy built, then opened by itself for a list, is told of the one command that does both', () => {
+  const text = 'cd F:/r/rust\ncargo build --profile live -p desk --bin desk\ncp $T/live/desk.exe F:/x/a.exe\nnode tools/drive.mjs F:/x/out --open=F:/x/a.exe --do=F:/x/a.txt';
+  const of = (more, t = text) => /--build --do=/.test(advice({ kind: 'open', plan: ['build', 'game'], lasts: 1, ...more }, t, wanted(t)) ?? '');
+  expect([of({}), of({ kind: 'pictures' }), of({ far: true }), of({ timing: true }), of({}, text.replace('--do=F:/x/a.txt', '')), of({}, text.replace('cargo build', 'echo'))]).toEqual([true, true, false, false, false, false]);
+});
+
 test('each call of the desktop says that it is there', () => within((base) => {
   called(base, 5);
   expect(readFileSync(path.join(base, 'turns', 'desktop-called.json'), 'utf8')).toBe('{"at":5}');
+}));
+
+test('a list done in the game built from the checkout may go there, and nothing goes beside it', () => within((dir) => {
+  const of = (text) => goes(wanted(text), {});
+  const one = 'node tools/drive.mjs F:/x/out --build --world=3000 --who="World - Better land" --do=F:/x/a.txt --most=600';
+  expect([of(one), of(`cd F:/r/rust || exit 1\nexport CARGO_TARGET_DIR=F:/x\n${one} 2>&1 | cut -c1-200`), big(wanted(one))]).toEqual([true, true, true]);
+  // (A program of this computer's own, one kept or compared here, the editor, no list, a run or devices of here; the game by its name beside it.)
+  const not = ['--open=F:/x/desk.exe --do=a.txt', '--build --keep=before', '--build --do=a.txt --before=before', '--build=ascended --do=a.txt', '--build', '--build --do=a.txt --pads', '--build --do=a.txt --from-run=17:3'];
+  expect(not.map((w) => of(`node tools/drive.mjs F:/x/out ${w}`))).toEqual(not.map(() => false));
+  expect(of(`${one}\nF:/x/desk.exe --shot=a`)).toBe(false);
+  // As a turn reads it, the driver's own words left out.
+  const at0 = path.join(import.meta.dirname, '../rust');
+  if (existsSync(path.join(at0, 'tools/drive.mjs'))) expect([goes(wanted(textOf(one.split(' '), at0)), {}), knows(textOf(one.split(' '), at0), at0)]).toEqual([true, true]);
+  // Only by a driver that knows of it: an older one would open its copy here, counted by nobody.
+  put(dir, { 'new/rust/tools/drive.mjs': "import('../../scripts/laptopDrive.mjs')", 'old/rust/tools/drive.mjs': 'x' });
+  const at = (d) => path.join(dir, d).replaceAll('\\', '/');
+  expect([knows(one, at('new')), knows(one, at('old')), knows(one, at('none')), knows(`cd ${at('old')}/rust\n${one}`, at('new')), knows(`R=${at('new')}\ncd $R/rust\n${one}`, at('none'))]).toEqual([true, false, false, false, true]);
+}));
+
+test('a second job of one checkout there has a folder of its own', () => within(async (dir) => {
+  const t = (id, more) => ({ id, root: 'F:/x/sea', away: true, started: 5, who: 'sea', ...more });
+  const say = (...all) => all.forEach((x) => writeFileSync(path.join(dir, `${x.id}.ticket`), JSON.stringify(x)));
+  const goes2 = async (me) => {
+    say(me);
+    const env = {};
+    const over = away(env, dir, { host: 'none', config: 'none', folder: 'none' }, me, 5);
+    const name = named('F:/x/sea');
+    await over(0);
+    return [env.STARGATE_SECOND, me.second, name.endsWith('-2'), named('F:/x/sea').endsWith('-2')];
+  };
+  say(t('a'));
+  expect(await goes2(t('b', { started: 9 }))).toEqual(['1', true, true, false]);
+  expect(JSON.parse(readFileSync(path.join(dir, 'b.ticket'), 'utf8')).second).toBe(true);
+  // (The one in the second folder goes on: the next has the first.)
+  rmSync(path.join(dir, 'a.ticket'));
+  expect(await goes2(t('c', { started: 12 }))).toEqual([undefined, undefined, false, false]);
+  rmSync(path.join(dir, 'b.ticket'));
+  expect(await goes2(t('d', { started: 13, root: 'F:/x/land' }))).toEqual([undefined, undefined, false, false]);
+}), 60_000);
+
+test('a copy that fell there is told from one whose orders went wrong, and its pictures are its own', () => {
+  expect([fell(0, 'done: 9 orders'), fell(1, 'not all done: 1 of 9'), fell(1, 'it ended with 101\n'), fell(2, ''), fell(1, 'done\nit did not close: ended')]).toEqual([false, false, true, true, true]);
+  expect(pictured([['rust/out/driven/a.png', 1], ['rust/out/driven/round/b.png', 2], ['rust/out/other.png', 3], ['rust/x.rs', 4]])).toEqual([['a.png', 1], ['round/b.png', 2]]);
+});
+
+test('what is started there: cargo, or the driver of the game built there, its folder emptied', () => within((dir) => {
+  expect(program(dir, ['test', '-p', 'sim'])).toEqual(['cargo', ['test', '-p', 'sim']]);
+  const old = path.join(dir, 'src', DRIVEN, 'old.png');
+  put(dir, { [`src/${DRIVEN}/old.png`]: 'x' });
+  const [cmd, args] = program(dir, ['drive', '--most=600', '--world=8']);
+  expect([cmd, args[0], args.slice(-3), existsSync(old)]).toEqual([process.execPath, 'tools/drive.mjs', ['--unseen', '--most=600', '--world=8'], false]);
+  // (Its list, where the checkout has it.)
+  expect(args.find((a) => a.startsWith('--do=')).replaceAll('\\', '/').endsWith(`src/${LIST}`)).toBe(true);
 }));
 
 test('a job the desktop speaks of no more is nobody\'s after three minutes', () => within((base) => {

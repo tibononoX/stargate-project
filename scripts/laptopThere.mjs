@@ -2,7 +2,7 @@
 //   node there.mjs open                       whether it takes a job: yes, no (paused there), closed (its own overview is), full (its mode lets one at a time)
 //   node there.mjs has <checkout> <about>      a job begins: what is held of its checkout, and with what it is built; `about`, its ticket
 //   node there.mjs take <checkout>             what changed of it, from its input (`pack` of scripts/laptop.mjs)
-//   node there.mjs run <checkout> <id> ...     cargo with those words in it, until its input ends: the job was stopped, or the network lost
+//   node there.mjs run <checkout> <id> ...     cargo with those words in it, until its input ends: the job was stopped, or the network lost; `drive ...`: the game it built opened with no screen, its list done
 //   node there.mjs wrote <checkout>            what its last run wrote in the checkout, packed
 //   node there.mjs over <checkout> <id> <code> the job is done
 // What it does is kept in `turns` as scripts/turn.mjs keeps the turns, `<id>.ticket`, `<id>.steps` and `done.jsonl`: the laptop's own overview reads them the same way.
@@ -79,7 +79,9 @@ export function cleared(base, name, room = () => free(base)) {
   return out;
 }
 
-const BACK_MB = 50;
+/** Where a copy driven there writes, in its checkout; `LIST` of scripts/laptopDrive.mjs beside it. */
+export const DRIVEN = 'rust/out/driven';
+const BACK_MB = 150;
 /** What the last run wrote in a checkout, `[path, contents]`: all that is newer than its beginning (`began`), but what a program keeps for itself. */
 export function wrote(base, name) {
   const [src, since] = [path.join(homes(base), name, 'src'), statSync(path.join(homes(base), name, 'began'), { throwIfNoEntry: false })?.mtimeMs ?? Infinity];
@@ -139,6 +141,7 @@ export function says(base, words, now = Date.now()) {
 /** Whether the desktop, which speaks of each job every twenty seconds, has not spoken of this one for three minutes, having done so before (an older one never does): it is off, or the network is (a power cut,
  *  2026-12-29: two jobs went on for nobody). */
 export const nobodys = (base, id, now = Date.now()) => now - (json(text(path.join(turns(base), 'desktop-says.json')), {})[id]?.at ?? now) > 3 * 60_000;
+const drawn = (kind) => ['open', 'pictures'].includes(kind);
 /** A job begins, beside those of `about.with`: what any other left behind, lost, is ended and put away. */
 export function begins(base, about, now = Date.now()) {
   mkdirSync(turns(base), { recursive: true });
@@ -151,7 +154,7 @@ export function begins(base, about, now = Date.now()) {
   }
   // (Written once more by one that was cut off, after it was put away.)
   for (const f of readdirSync(turns(base)).filter((f) => f.endsWith('.steps') && ![about.id, ...beside].includes(path.basename(f, '.steps')))) rmSync(path.join(turns(base), f), { force: true });
-  put(ticketOf(base, about.id), { ...told, kind: 'tests', plan: ['build', 'test'], root: '', asked: again?.asked ?? now - waited, started: again?.started ?? now });
+  put(ticketOf(base, about.id), { ...told, kind: told.kind ?? 'tests', plan: ['build', drawn(told.kind) ? 'game' : 'test'], root: '', asked: again?.asked ?? now - waited, started: again?.started ?? now });
   doing(turns(base), about.id, 'Receiving its files');
 }
 /** It is done, or was lost: its line with the others, its files taken away. */
@@ -180,6 +183,7 @@ export function tells(dir, id, now = Date.now, began = now()) {
   let at = '';
   const step = (kind) => steps.at(-1)?.kind !== kind && steps.push({ kind, from: steps.length ? now() - began : 0, marks: [] });
   return (d, name) => {
+    if (name === 'game') { step('game'); try { put(file, { steps, now: '> The game is open' }); } catch { /* read just then */ } return; }
     const lines = (line + d).split(/\r?\n/);
     line = lines.pop().slice(-2000);
     let any = false;
@@ -195,6 +199,15 @@ export function tells(dir, id, now = Date.now, began = now()) {
     }
     if (any) try { put(file, { steps, now: at }); } catch { /* read just then: the next time */ }
   };
+}
+
+/** What is started for `words` in a checkout's home: cargo, or the driver of the game built there. (No other copy is looked for, nor told to anybody: `--unseen`, rust/tools/drive.mjs.) */
+export function program(home, words) {
+  if (words[0] !== 'drive') return ['cargo', words];
+  const at = path.join(home, 'src', DRIVEN);
+  rmSync(at, { recursive: true, force: true });
+  mkdirSync(at, { recursive: true });
+  return [process.execPath, ['tools/drive.mjs', at, `--open=${path.join(home, 'target', 'live', process.platform === 'win32' ? 'desk.exe' : 'desk')}`, `--do=${path.join(home, 'src', DRIVEN)}-there.txt`, '--unseen', ...words.slice(1)]];
 }
 
 function run(base, name, id, words) {
@@ -215,16 +228,18 @@ function run(base, name, id, words) {
     if (to && !to.split('/').includes('..')) mkdirSync(path.join(home, 'src', 'rust', to), { recursive: true });
   }
   // (A program's own answer is apart from cargo's words, as it is here: a script may keep it in a file.)
-  const apart = words[0] === 'run';
-  const child = spawn('cargo', words, { cwd: path.join(home, 'src', 'rust'), stdio: ['ignore', apart ? 'pipe' : fd, apart ? 'pipe' : fd], env, detached: process.platform !== 'win32', windowsHide: true });
+  const apart = ['run', 'drive'].includes(words[0]);
+  const [cmd, args] = program(home, words);
+  const child = spawn(cmd, args, { cwd: path.join(home, 'src', 'rust'), stdio: ['ignore', apart ? 'pipe' : fd, apart ? 'pipe' : fd], env, detached: process.platform !== 'win32', windowsHide: true });
   closeSync(fd);
   ticket.pid = child.pid;
   // (Held to its owner's mode, picked meanwhile too, as the turns of the desktop are: the last threads, which both jobs share. It ends with cargo.)
   if (process.platform === 'win32') spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(base, 'turnCap.ps1'), '-Of', String(child.pid), '-Dir', turns(base), '-Slow', '50', '-Normal', '75', '-Full', '100'], { stdio: 'ignore', windowsHide: true }).on('error', () => { /* then it is not held */ });
   const beats = () => { try { put(ticketOf(base, id), ticket); } catch { /* read just then */ } };
   beats();
-  doing(turns(base), id, 'Starting the build');
+  doing(turns(base), id, words[0] === 'drive' ? 'The game is open' : 'Starting the build');
   const hears = tells(turns(base), id, Date.now, ticket.started);
+  if (words[0] === 'drive') hears('', 'game');
   const crate = words[words.indexOf('-p') + 1];
   const from = openSync(log, 'r');
   const some = Buffer.alloc(1 << 16);

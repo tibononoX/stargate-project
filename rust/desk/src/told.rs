@@ -40,6 +40,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
   --drive=<folder>  given orders by files written there, while open: rust/docs/recipes/driving-an-open-copy.md (a development build's alone); its
                     window behind the others, silent, --size its size; the player's settings read, never written
+  --unseen          with --drive: drawn into a picture of its own, for a computer with no screen to be had, reached over the network
   --reads=<file>    a file of such orders read, and no more: each line that is not one said, with why
   --pads            with --drive: the game controllers read too, as in the game played (without it a driven copy hears none)
   --logs=<folder>   where reports of faults are written; without it logs/
@@ -125,6 +126,8 @@ pub struct Told {
     pub logs: Option<String>,
     /// Given orders by files written there, while open (`driven`).
     pub drive: Option<std::path::PathBuf>,
+    /// Drawn where no screen is to be had (`--unseen`, `window/screen.rs`): a driven copy alone.
+    pub unseen: bool,
     /// Its controllers read all the same (`--pads`): to try what they do.
     pub pads: bool,
     /// Whose copy it is, in its window's title (`--who`): a session that opens one to try things names it, so the owner sees whose it is.
@@ -338,7 +341,7 @@ impl Told {
                 "--levels" => t.levels = true,
                 "--bare" => t.bare = true,
                 "--torch" => t.torch = true,
-                "--pads" => t.pads = true,
+                "--pads" | "--unseen" => *(if name == "--pads" { &mut t.pads } else { &mut t.unseen }) = true,
                 "--old-look" => (t.old_look, t.from.today_s_land) = (true, true),
                 "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
@@ -356,7 +359,7 @@ impl Told {
             }
         }
         // (Driven: silent, and where it is is no one's to resume.)
-        Ok(if t.drive.is_some() { Told { quiet: true, resume: None, ..t } } else { t })
+        Ok(if t.drive.is_some() { Told { quiet: true, resume: None, ..t } } else { Told { unseen: false, ..t } })
     }
 
     pub fn window(&self) -> bool {
@@ -398,6 +401,7 @@ mod tests {
         let of = |a: &str| Told::of(a.split(' ').map(String::from)).expect("its options");
         assert!(["--drive=out", "--drive=out --resume", "--resume --world=3000 --drive=out"].iter().all(|a| of(a).window() && of(a).quiet && of(a).resume.is_none()));
         assert!(!of("--world=3000").quiet, "the game played is heard");
+        assert!(of("--drive=out --unseen").unseen && !of("--unseen --world=3000").unseen, "only who gives it orders can do without its screen");
     }
     /// The flights that tell pops over a place told by `--at` (shot.rs flies them over it): its latitude and longitude kept, no window.
     #[test]

@@ -318,10 +318,11 @@ async function main(args) {
       return gone(code === SHUT ? 'its own overview was closed' : 'it was cut off');
     }
     const got = tell(true);
-    if (far && some.some(({ unit }) => !got[unit]?.ok) && doubtful(readFileSync(log, 'utf8'))) doubt = true;
+    if (far && some.some(({ unit }) => !got[unit]?.ok) && doubtful(readFileSync(log, 'utf8'), name)) doubt = true;
     if (some.some(({ unit }) => !got[unit])) console.log(readFileSync(log, 'utf8').split(/\r?\n/).filter((l) => /^error/.test(l)).slice(0, 8).join('\n'));
   }
   if (doubt) return gone(DOUBT);
+  if (far && wrong) console.log('[laptop] it failed there, and would here: a sum, not a time nor a picture. STARGATE_HERE=1 before the command runs it here');
   console.log(wrong ? `${wrong} wrong; all they said: ${logs}` : 'all passed');
   if (!wrong) rmSync(logs, { recursive: true, force: true });
   return wrong ? 1 : 0;
