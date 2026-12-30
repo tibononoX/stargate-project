@@ -55,8 +55,9 @@ Hours are guesses.
 ## Players' runs
 
 **Agreed on 2026-12-30** ("Yes, with nicknames"), and planned in a page of its own: [Players' runs](07-players-runs.md), its parts 1 to 4, then its part 5, the button "Something is wrong here", in the
-**bottom left corner of the pause menu**, after all the rest (the owner, the same day: "Yes, add the "Something is wrong here", bottom left corner of the pause menu after the rest"). The order beside the steps above: RL3; its part 1 (the game says more), so that the first game given to friends says it already; RL4 with its parts 2 and 3 (the launcher asks and sends, the site
-keeps, /legal); RL5. "Players" in the overview is Tool - Overview app's, once the form is there.
+**bottom left corner of the pause menu**, after all the rest (the owner, the same day: "Yes, add the "Something is wrong here", bottom left corner of the pause menu after the rest"). The order beside the steps above
+(the owner, 2026-12-30: "Launcher first"): RL4, the launcher; then its part 1 (the game says more), its parts 2 and 3 (the launcher asks and sends, the site keeps, /legal); RL5, so that the first game
+given to friends has it all. "Players" in the overview is Tool - Overview app's, once the form is there.
 
 **Not live** (the owner, later that day, to the overview's session: "Well actually it doesn't have to be live, but the full session report should land in the overviewer when the player's session is finished").
 So, as settled with that session: the launcher sends a run whole, gzipped, once the game has closed, after a crash too, its report with it; no launcher left open or no network, at its next opening. Known by its
