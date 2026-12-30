@@ -170,7 +170,7 @@ impl Scene {
         }
         // (None but where a world's land is made: `live`.)
         Pages::new(device, &mut data, 1, false);
-        let pictures = Pictures::new(device, queue, given.size, beside_only, beside.map(|by| &by.pictures)).ok_or("no pictures")?;
+        let pictures = Pictures::new(device, queue, given.size, (beside_only, trust.rock_kept), beside.map(|by| &by.pictures)).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("draws"),
             size: size_of::<made::Draw>() as u64,
@@ -181,6 +181,7 @@ impl Scene {
         let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None, numbers: &[], but: &[] })?;
         let mut beside = needed(FRAME, &[Res::Colour, Res::Depth]);
         // (An airless world's sky is not laid in: the one it is laid into draws its own there.)
+        beside.iter_mut().zip(FRAME).filter(|(_, p)| p.name == "walls").for_each(|(r, _)| *r = false);
         if given.kind == "airless" {
             beside.iter_mut().zip(FRAME).filter(|(_, p)| p.name == "sky").for_each(|(r, _)| *r = false);
         }
@@ -307,6 +308,8 @@ impl Scene {
     /// pictures too, and what that one kept of its frames handed to it, so that its first frame is smoothed as that one's next would have been,
     /// from what was seen.
     pub fn take_over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &mut Scene) -> Result<(), String> {
+        // (The walls' paint kept in them is that one's.)
+        (self.aside.walls.laid, from.aside.walls.laid) = (false, false);
         if self.beside_only {
             self.beside_only = false;
             self.made_whole(device, queue);
@@ -315,7 +318,7 @@ impl Scene {
             if whole {
                 std::mem::swap(&mut self.pictures, &mut from.pictures);
             } else {
-                self.pictures = Pictures::new(device, queue, from.pictures.size, false, Some(&from.pictures.common())).ok_or("no pictures")?;
+                self.pictures = Pictures::new(device, queue, from.pictures.size, (false, self.trust.rock_kept), Some(&from.pictures.common())).ok_or("no pictures")?;
             }
             self.glow_sized(device, from.glows())?;
             self.hands(from);
@@ -389,7 +392,7 @@ impl Scene {
     /// The same of one drawn beside another's (`by`): what they share of their pictures, that one's (`pictures::SHARED`).
     pub fn resize_by(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], by: Option<&Scene>) -> Result<(), String> {
         if size != self.pictures.size && size[0] > 0 && size[1] > 0 {
-            self.pictures = Pictures::new(device, queue, size, self.beside_only, by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
+            self.pictures = Pictures::new(device, queue, size, (self.beside_only, self.trust.rock_kept), by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
             if let Some(w) = &mut self.whole {
                 w.sized(device, &mut self.data, size);
             }
@@ -545,7 +548,8 @@ pub(crate) const BESIDES: &str = "besides";
 
 pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) -> Result<Groups, String> {
     let shared = |g: usize| from.group(device, "shared", &p.shared[g], made::SHARED[g]);
-    let mut own = HashMap::new();
+    let (mut own, mut turned) = (HashMap::new(), HashMap::new());
+    let walls = from.pictures.map(|p| [("u_walls", &p.walls[1].0), ("u_wallsWere", &p.walls[0].0)]);
     for s in &p.slots {
         if !own.contains_key(s.base) {
             let binds = &p.binds[s.base];
@@ -562,8 +566,12 @@ pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) ->
             if binds.iter().any(|b| crate::data::grass_lists().any(|(n, ..)| n == b.name) && !from.data.buffers.contains_key(b.name)) {
                 continue;
             }
-            own.insert(s.base, (from.group(device, s.base, &p.own[s.base], binds)?, binds.iter().any(|b| b.what == What::Draw)));
+            let draw = binds.iter().any(|b| b.what == What::Draw);
+            if let Some(but) = walls.as_ref().filter(|w| binds.iter().any(|b| w.iter().any(|(n, _)| *n == b.name))) {
+                turned.insert(s.base, (Source { but, ..*from }.group(device, s.base, &p.own[s.base], binds)?, draw));
+            }
+            own.insert(s.base, (from.group(device, s.base, &p.own[s.base], binds)?, draw));
         }
     }
-    Ok(Groups { shared: [shared(0)?, shared(1)?, shared(2)?], sky: None, own })
+    Ok(Groups { shared: [shared(0)?, shared(1)?, shared(2)?], sky: None, own, turned })
 }

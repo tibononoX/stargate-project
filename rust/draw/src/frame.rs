@@ -46,6 +46,12 @@ pub(crate) struct Standing {
     /// How much light one of the eye's units is, cd/m² (`u_adapted`).
     pub open: f32,
 }
+/// The paint of the walls of rock, kept from frame to frame in two pictures that take turns (`pass/walls.wgsl`): which of them is drawn into, and whether the other was at the last frame.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Walls {
+    pub turned: bool,
+    pub laid: bool,
+}
 /// How its edges are smoothed, and from where its last frame was drawn; what its last pass lays round what shines.
 #[derive(Default)]
 pub struct Aside {
@@ -53,6 +59,7 @@ pub struct Aside {
     /// The glow round what is brighter than the screen can show; none for one drawn beside.
     pub(crate) glow: Option<crate::glow::Glow>,
     pub(crate) standing: Option<Standing>,
+    pub(crate) walls: Walls,
     /// Whether anything was told of a gate's water a frame ago (`through.rs`).
     pub(crate) through: bool,
     /// The sun's maps another scene had, till its own take them (`suns.rs`).
@@ -78,7 +85,8 @@ impl Scene {
         let Some(s) = self.aside.standing else { return };
         self.aside.smooth.clock = s.clock;
         self.aside.smooth.open = s.open;
-        let (by, block) = self.aside.smooth.step(s.stood, self.pictures.size);
+        let (by, mut block) = self.aside.smooth.step(s.stood, self.pictures.size);
+        block.walls = (1.0 + self.aside.smooth.turn(9) as f32) * if self.aside.walls.laid { 1.0 } else { -1.0 };
         let (mut see, mut way) = (s.see, s.way);
         packet::eye::shifted(&mut see, &mut way, by);
         let at = core::mem::offset_of!(made::Frame, u_way) as u64;
@@ -106,7 +114,7 @@ impl Scene {
             When::Climbing => self.climbed && self.given.kind != "airless",
             When::Clouded => self.clouds.drawn(),
             When::Dotted => self.dots_told() > 0,
-            When::Always | When::Shown => true,
+            When::Always | When::Shown => FRAME[k].name != "walls" || self.trust.rock_kept,
         };
         self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
     }
@@ -124,6 +132,7 @@ impl Scene {
             return false;
         }
         self.aside(queue);
+        let laid = FRAME.iter().position(|p| p.name == "walls").is_some_and(|k| self.passes(screen.is_some(), k));
         // (The jumper's hologram's own picture first, if it was told: the HUD's pass lays it.)
         self.holo_drawn(encoder, times.as_deref_mut());
         self.solids_drawn(encoder, times.as_deref_mut());
@@ -158,6 +167,7 @@ impl Scene {
         }
         self.sun_seen.copy(encoder);
         self.climbed = false;
+        self.aside.walls = Walls { turned: self.aside.walls.turned != laid, laid };
         self.marks.at(None);
         if let Some(t) = times {
             t.end(encoder);
@@ -205,6 +215,7 @@ impl Scene {
         for (r, new) in colours {
             let layers: &[wgpu::TextureView] = match r {
                 Res::Packed => &self.pictures.layers,
+                Res::Walls => &self.pictures.walls[usize::from(self.aside.walls.turned)].1,
                 Res::FarAir => &self.data.airs,
                 Res::Dotted => &self.data.dotted,
                 _ => &[],
@@ -271,11 +282,16 @@ impl Scene {
                     }
                 }
             }
-            "trees" | "trees_early" => {
-                if self.with(p, base, None).is_some() {
-                    self.trees.draw(p);
-                }
+            "walls" | "wallsKept" if self.with(p, base, None).is_some() => {
+                p.set_stencil_reference(1);
+                p.draw_indirect(&self.pictures.lists[&Res::Drawn], 16 * u64::from(KINDS));
             }
+            "walls" | "wallsKept" => {}
+            "trees" | "trees_early" | "afar" => match self.with(p, base, None) {
+                Some(_) if base == "afar" => self.trees.draw_far(p),
+                Some(_) => self.trees.draw(p),
+                None => {}
+            },
             "stones" | "sown" | "sown_early" => {
                 if self.with(p, base, None).is_some() {
                     self.things.draw(p, crate::strewn::Drawn::of(base));
@@ -285,11 +301,6 @@ impl Scene {
             "under" if self.specks.is_some() && self.with(p, base, None).is_some() => {
                 p.set_stencil_reference(1);
                 self.things.draw_under(p);
-            }
-            "afar" => {
-                if self.with(p, base, None).is_some() {
-                    self.trees.draw_far(p);
-                }
             }
             "gate" | "gate_early" if self.with(p, base, None).is_some() => {
                 p.set_stencil_reference(OF_THE_GATE);
@@ -364,7 +375,8 @@ impl Scene {
     /// Its program and its own group set.
     fn with(&self, p: &mut wgpu::RenderPass<'_>, base: &str, tile: Option<u32>) -> Option<bool> {
         let Some(Made::Draws(by)) = self.programs.get(base, tile) else { return None };
-        let (own, draw) = self.groups.own.get(base)?;
+        let turned = self.groups.turned.get(base).filter(|_| self.aside.walls.turned);
+        let (own, draw) = turned.or(self.groups.own.get(base))?;
         p.set_pipeline(by);
         p.set_bind_group(3, own, if *draw { &[0] } else { &[] });
         Some(tile.is_some())

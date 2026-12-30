@@ -22,6 +22,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/shaders/viewed.wgsl`
 - `ascended/shaders/written.wgsl`
 - `ascended/shaders/no_rings.wgsl`
+- `ascended/shaders/no_walls.wgsl`
 - `ascended/shaders/no_shade.wgsl`
 - `ascended/shaders/no_lamps.wgsl`
 - `ascended/shaders/scale.wgsl`

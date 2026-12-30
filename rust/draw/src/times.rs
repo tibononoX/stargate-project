@@ -104,6 +104,11 @@ impl Times {
         self.now.clear();
     }
 
+    /// Nothing timed this frame, as nothing was drawn: no figure of an older one left.
+    pub fn rests(&mut self) {
+        self.last.clear();
+    }
+
     /// Once it is sent: its answer asked for, and those that came since read.
     pub fn sent(&mut self) {
         if let Some(k) = self.into.take() {
