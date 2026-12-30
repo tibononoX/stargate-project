@@ -72,7 +72,7 @@ What bears the weather is told once, `mat::WEATHERED`, and a test holds both shi
 
 The owner, with a picture of the windshield's film and moss a metre from the eye: "if you can improve the weathering/dirt/moss etc resolution when up close it'd be great, lacks a bit of details/depth". It was
 noise alone, its finest blots some six pixels wide there. What there is to be seen from close by (`closeUp_`, `draw/shaders/wear.wgsl`), on the ships, the gate and its DHD alike: round things side by side, lumps 11 mm
-wide with others 3 mm wide on them, each with a slope of its own that takes the light, dark between them, what is low seen past what is high as one goes by. Moss is cushions of shoots, its edge breaking up into single
+wide with others 3 mm wide on them, each with a slope of its own that takes the light, a little darker between them (black there, a hull was a field of pebbles), what is low seen past what is high as one goes by. Moss is cushions of shoots, its edge breaking up into single
 ones; dust lumps of grains; snow and rime crystals. Gone by itself from farther than it can be told (5 mm a pixel). On the glass a finer grain too, and flecks of dirt by themselves.
 
 ### Beside the suns' glares
@@ -125,6 +125,6 @@ Each ship begins with a few of its own. No scorch from heat: a jumper does not g
 | SW1 | The marks on both ships, by their place; each ship its own, kept; laid and gone in time; a pick in the Model Viewer, an order for a driven copy (`worn 20`: twenty minutes on) | looked at in sand, ice, a wood and a jungle; one flown from sand to ice seen beside that world's own; timed | Done 2026-12-29 |
 | SW1b | A better look with no patterns, up to 12 hours, a little on the glass (the owner, 2026-12-29) | both ships looked at in the Model Viewer by each kind of place, and from the seats | Done and timed 2026-12-29 |
 | SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Done and timed 2026-12-29, the glass made anew with it |
-| SW3 | The windshields' scratches made anew, after photographs (the owner, 2026-12-30) | looked at from both ships' seats before the sun, by day, low and in space; timed | Begun 2026-12-30 |
-| SW4 | None of it in the ships' rooms (the owner, 2026-12-30) | a test on both ships; looked at from their seats and their aft rooms | Begun 2026-12-30 |
-| SW5 | More to see from close by: tufts, grains, flecks (the owner, 2026-12-30) | looked at from the seat and from a metre or two, ships, gate, DHD; timed | Begun 2026-12-30 |
+| SW3 | The windshields' scratches made anew, after photographs (the owner, 2026-12-30) | looked at from both ships' seats before the sun, by day and in space; timed | Done 2026-12-30, but its cost, to be timed |
+| SW4 | None of it in the ships' rooms (the owner, 2026-12-30) | a test on both ships; looked at from their seats and their aft rooms | Done 2026-12-30 |
+| SW5 | More to see from close by: tufts, grains, flecks (the owner, 2026-12-30) | looked at from the seat and from a metre or two, ships, gate, DHD; timed | Done 2026-12-30, but its cost, to be timed |
