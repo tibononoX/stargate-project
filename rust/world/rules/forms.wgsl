@@ -335,11 +335,13 @@ fn meadowsOn_(high: f32, q: vec3f, d: vec3f, px: f32) -> f32 {
   if (meadowBy_ <= 0.0) {
     return high;
   }
+  // (Where it lies on its sheet asked first: its edge is told by that alone, and was the place's before it.)
+  let p: vec2f = sheetAt_(q, d);
   // (Wide enough to be told from some 40 km up; beyond, its mean.)
   let left_: f32 = (1.0 - lost(px, 110.0)) * smoothstep(100.0, 400.0, sheetEdge_);
   var its: vec3f = vec3f(MEADOW_LIES_, MEADOW_MEAN_);
   if (left_ > 0.0) {
-    its = mix(its, meadows_(q, d, sheetAt_(q, d), px), left_);
+    its = mix(its, meadows_(q, d, p, px), left_);
     formLow_ = clamp(formLow_ + meadowBy_ * (its.y - MEADOW_MEAN_.x), 0.0, 1.0);
     formHigh_ = clamp(formHigh_ + meadowBy_ * (its.z - MEADOW_MEAN_.y), 0.0, 1.0);
   }
