@@ -15,7 +15,7 @@ up; the small halo a pulsar's or a magnetar's own point is seen by; the corona a
 
 A softer glow in its place, held by the dirt on the glass, was written and dropped at the owner's word before they saw it.
 
-## A glare for each kind of star (chosen on 2026-12-30, being built)
+## A glare for each kind of star (chosen on 2026-12-30, built the same day)
 
 On a picture of world 43's pulsar from orbit, the only glare left: "Actually the one is good, just needs to be a bit more discreet"; then "Each stars should get their dedicated glare, do me mockups so I can choose from
 multiple choices". Thirteen kinds of star, some twenty shapes, each adjusted as often as wanted (`rust/out/glares/glares.html`, not in the repository). "That'd be my rough choices":
@@ -62,3 +62,6 @@ How:
    sun comes over a world's edge, as it was.
 3. What covers a windshield before the sun dims it (`clearTo_`, `draw/shaders/clearing.wgsl`).
 4. The general glow (`besideSuns_`, `draw/shaders/pass/glowFrom.wgsl`) leaves a sun out in space too: with no glare told, it laid a square halo of its own round the disc, seen on world 3000 from 400 km.
+
+Seen in the game on 2026-12-30, on the way in: yellow, red dwarf, hot blue, blue supergiant, giant, white dwarf, Wolf-Rayet (from its world alone), pulsar, magnetar. Not looked at close by: orange, white, brown dwarf,
+neutron star, black hole. What it costs a frame is still to be timed. A small halo thins out no fault of what is beside a sun: `desk:ball` failed by it, for the rim of a planet's ball, wrong before (rust-plan/15, part 12).
