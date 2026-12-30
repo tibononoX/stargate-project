@@ -18,9 +18,9 @@ const LEFT: i64 = 7 * crate::clock::DAY;
 /// How far back the trunk is read, commits; and how many of a branch's own.
 const COMMITS: &str = "-500";
 const OWN: &str = "-40";
-/// No window of the console's for each (CREATE_NO_WINDOW), and after everything else that runs (IDLE_PRIORITY_CLASS), or as any program does (NORMAL_PRIORITY_CLASS).
+/// No window of the console's for each (CREATE_NO_WINDOW), and after everything else that runs (IDLE_PRIORITY_CLASS), or before the builds, as the window itself (ABOVE_NORMAL_PRIORITY_CLASS).
 pub(super) const QUIETLY: u32 = 0x0800_0000 | 0x40;
-const SOON: u32 = 0x0800_0000 | 0x20;
+const SOON: u32 = 0x0800_0000 | 0x8000;
 /// Where git is asked, and whether somebody waits for it: beside the sessions' builds, one that comes after everything takes a minute for what takes it a fifth of a second.
 #[derive(Clone, Copy)]
 pub struct At<'a> {

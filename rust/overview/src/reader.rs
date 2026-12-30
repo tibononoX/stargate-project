@@ -36,7 +36,7 @@ const UNSEEN: i64 = 60_000;
 /// How often the runs that are over are kept while their page is not shown, and how long after the start first, ms.
 const KEEP: i64 = 30 * MINUTE;
 /// How long a window that takes another's place waits for git, ms: that one is shown meanwhile. Then it shows itself without what git says, which comes at a later look.
-const PATIENCE: i64 = 12_000;
+const PATIENCE: i64 = 20_000;
 /// How soon it looks again while not all has come, ms.
 const SOON: i64 = 250;
 /// How often the words are made again with nothing new read: a time in them may have moved.
