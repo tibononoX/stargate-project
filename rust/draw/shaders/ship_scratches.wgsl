@@ -53,13 +53,15 @@ fn strand_(s: LineSet_, p: vec2f, h: vec2f, k: f32, share: f32, px: f32) -> OneL
   let f: f32 = smoothstep(0.0, 1.0, b - step_);
   let pressed: vec2f = mix(roundWay_(vec3i(i32(step_), i32(i), z + 800)).xy, roundWay_(vec3i(i32(step_) + 1, i32(i), z + 800)).xy, f);
   let off: f32 = (across - i - 0.5 - 0.18 * row.y - tilt * t - bend * t * t) * s.apart + 0.35 * wide * pressed.y;
-  let far: f32 = off / (0.5 * wide + 0.5 * px);
+  let far: f32 = off / (0.5 * wide + 0.36 * px);
   let much: f32 = exp(-far * far) * min(1.0, wide / px) * min(1.0, 3.0 * (1.0 - t * t)) * (0.12 + 0.88 * smoothstep(-0.55, 0.75, pressed.x));
+  // (Most are faint, a few cut deep.)
+  let cut: f32 = fract(57.0 * m.y);
   // (The rougher it is, the longer the stretch of it that shines, and the dimmer.)
   let rough: f32 = 0.03 + 0.11 * m.y * m.y;
   let runs: vec2f = way + vec2f(-way.y, way.x) * (tilt + 2.0 * bend * t) * s.apart / (half_ * s.reach);
   let aside: f32 = dot(runs, h) / rough;
-  return OneLine_(much, much * exp(-aside * aside) * 0.045 / (0.02 + rough), fract(31.0 * m.x));
+  return OneLine_(much, much * exp(-aside * aside) * 0.045 / (0.02 + rough) * (0.16 + 0.9 * cut * cut), fract(31.0 * m.x));
 }
 // The pits grit left: so far apart at the most, m, a cell of theirs in so many with one.
 fn gritPits_(p: vec2f, apart: f32, share: f32, px: f32, own: i32) -> f32 {
@@ -100,17 +102,18 @@ fn scratched_(q: vec2f, h: vec2f, near: f32, worn: f32, struck: f32, px: f32) ->
     let kl: f32 = floor(shines * LINES_.ways) + f32(e);
     let wh: f32 = smoothstep(1.0, 0.0, abs(shines * HAIRS_.ways - kh));
     let wl: f32 = smoothstep(1.0, 0.0, abs(shines * LINES_.ways - kl));
-    let hair: OneLine_ = strand_(HAIRS_, p, g, select(kh, 0.0, kh >= HAIRS_.ways), (0.1 + 0.6 * worn) * rub, px);
+    let hair: OneLine_ = strand_(HAIRS_, p, g, select(kh, 0.0, kh >= HAIRS_.ways), (0.12 + 0.75 * worn) * rub, px);
     let line: OneLine_ = strand_(LINES_, p, g, select(kl, 0.0, kl >= LINES_.ways), (0.06 + 0.5 * worn) * rub, px);
     lit += 1.2 * wh * hair.lit * tinted_(hair.tint) + 1.5 * wl * line.lit * tinted_(line.tint);
     hides = max(hides, 0.1 * max(wh * hair.much, wl * line.much));
   }
+  // (These went their own way, all but straight.)
   for (var k: i32 = 0; k < 3; k++) {
-    let deep: OneLine_ = strand_(GOUGES_, p, g, f32(k) + 0.37, 0.42 * struck, px);
+    let deep: OneLine_ = strand_(GOUGES_, q + 0.25 * (p - q), h, f32(k) + 0.37, 0.42 * struck, px);
     lit += 1.1 * deep.lit * tinted_(deep.tint);
     hides = max(hides, 0.35 * deep.much);
   }
   lit += 0.7 * gritPits_(q, 0.0045, 0.16 * worn * rub * rub, px, 51) + 0.7 * gritPits_(q + 0.3, 0.013, 0.2 * worn * rub, px, 52);
   // (Brightest close to the sun; and what is too fine to be seen one by one, a faint bloom.)
-  return vec4f(lit * (0.03 + 1.9 * exp(-5.0 * near) + 3.0 * exp(-40.0 * near)) + 0.03 * worn * rub * exp(-9.0 * near), hides);
+  return vec4f(lit * (0.03 + 1.9 * exp(-5.0 * near) + 3.0 * exp(-40.0 * near)) + 0.016 * worn * rub * exp(-9.0 * near), hides);
 }

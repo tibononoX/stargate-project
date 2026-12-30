@@ -73,7 +73,7 @@ fn specksOf_(at: vec2f, apart: f32, share: f32, ragged: f32, px: f32) -> f32 {
   let cell: vec2f = floor(at / apart);
   let own: vec3f = roundWay_(vec3i(vec2i(cell), i32(1.0 / apart)));
   let size: f32 = 0.5 + 0.5 * fract(7.0 * own.z);
-  let off: vec2f = (at / apart - cell - 0.5 - 0.3 * own.xy) * vec2f(1.0, 0.6 + 0.4 * own.x);
+  let off: vec2f = (at / apart - cell - 0.5 - 0.3 * own.xy) * vec2f(1.0, 0.8 + 0.2 * own.x);
   let far: f32 = length(off) + 0.06 * ragged;
   // (A drop that dried: its edge the darker.)
   let r: f32 = 0.12 * size;
