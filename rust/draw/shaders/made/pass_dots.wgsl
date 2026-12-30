@@ -101,7 +101,7 @@ fn main_() {
   if (part_ > 0.0) {
     let hue_: vec3f = fa.u_glows[(v_light.w >> 16u) & 255u].xyz;
     let lights_: vec3f = hue_ * (part_ * dot(from30(v_light.z), vec3f(0.2126, 0.7152, 0.0722)) / max(dot(hue_, vec3f(0.2126, 0.7152, 0.0722)), 1e-9));
-    r_ = max(r_ + lights_ * (glowAfar_(vec3f(v_on, 0.0), f32(v_group.x >> 24u), 0.025, 0.7 * fine_) - 1.0), vec3f(0.0));
+    r_ = max(r_ + lights_ * (glowAfar_(vec3f(v_on, 0.0125), f32(v_group.x >> 24u), 0.025, 0.7 * fine_) - 1.0), vec3f(0.0));
     let cd_: f32 = dot(r_, vec3f(0.2126, 0.7152, 0.0722)) * bitcast<f32>(v_group.y) * fr.u_adapted.y;
     rods_ = 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd_, 1e-9)) * 0.4342945));
   }
