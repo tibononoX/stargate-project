@@ -30,6 +30,10 @@ Held and drawn as many as now, so no more of the card's memory at the most.
 1. **Built 2026-12-30.** The rule in `sim/src/near.rs`, with its tests: the order; no neighbour before the world gone to is whole; a giant's moons; nothing let go of by a nose that sweeps past.
 2. **Built 2026-12-30.** The ship's destination and its nose told in `near_now`; the camera by the same way.
 3. Flown in an open copy: to a planet with moons and to a moon, by the list and by the nose, in a ship and by the camera: when each world is whole, against when one is there.
-4. The long frames met on the way ("the card's orders written", told by Tool - Ascended Editor on 2026-12-30, in turns beside other jobs, so a hint alone: 0.8, 1.1 and 2.0 s in the first flight after shaders new to the card were merged; in a later build with none new, 0.7 s at the most, many of 0.1 to 0.35 s; its guess, programs made the first time, not checked): what they are, whether a copy played before has them, timed alone; mended if they are ours.
+4. **Put off, 2026-12-30**, by the owner: "Don't work too much on optimization, just make sure the framework is good, we'll optimize later". What is known, for then, all of it from turns beside other jobs, so hints alone:
+   - Done before it was put off: the shaders of the sort of world one is not on (with air, without) are made while one plays (`desk/src/kinds.rs`); out in space a world made ahead goes before the squares of the land one is by (`switching.rs` `others`).
+   - With no shader kept (a first start after an update) those shaders take some two minutes to come, four at a time: gone to sooner than that, the first airless world comes late.
+   - Long frames: up to 5.2 s, "sent to the card" or "shown", as a new world's scene is first drawn or just after its frame takes one; 2 to 4 s, "the card's orders written" and "the woods", in the first moments of a start. Their cause is not looked for. ascended-editor saw 0.8 to 2.0 s after shaders new to the card.
+   - To be timed alone, with `--salt` for a card that has kept nothing, once the owner lets the timings go.
 
 The free camera is in `rust-conversion` since 2026-12-30 (ca84b1eb0). Step 4's timing waits, as all do, till the owner lets the timings go.
