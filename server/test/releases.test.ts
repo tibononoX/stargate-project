@@ -197,10 +197,11 @@ describe('the change of release', () => {
     // (After going back, the next one is above all there ever were.)
     expect((await list(app, signed(made(2).list))).status).toBe(409);
     for (const n of [3, 4]) await out(app, n);
-    expect((await request(app).get('/galaxy/now.json')).body.kept).toEqual([4, 3, 1]);
-    expect(KEPT).toBe(3);
+    expect(fs.readdirSync(path.join(dir, 'lists')).sort()).toEqual(['3.json', '4.json']);
+    expect((await request(app).get('/galaxy/now.json')).body.kept).toEqual([4, 3]);
+    expect(KEPT).toBe(2);
     expect((await request(app).get('/galaxy/r/2/page.js')).status).toBe(404);
-    const named = new Set([1, 3, 4].flatMap((n) => [...made(n).blobs.keys()]));
+    const named = new Set([3, 4].flatMap((n) => [...made(n).blobs.keys()]));
     expect(blobs().sort()).toEqual([...named].sort());
   });
 
@@ -216,7 +217,7 @@ describe('the change of release', () => {
     expect([await current(again), blobs().some((f) => f.endsWith('.part'))]).toEqual([2, false]);
     expect((await give(again, body.ticket, body.lacks[1], r.blobs.get(body.lacks[1])!)).status).toBe(403);
     expect((await sent(again, r)).lacks).toHaveLength(2);
-    expect((await now(again, 3)).body.kept).toEqual([3, 2, 1]);
+    expect((await now(again, 3)).body.kept).toEqual([3, 2]);
   });
 
   it('gives none rather than a damaged one', async () => {

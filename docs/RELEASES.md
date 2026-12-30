@@ -32,8 +32,9 @@ place (a server for tries): the site takes and gives no release, and the page is
 
 - **A release half sent is given to nobody**, and one made current is on the disk before the site says so: a stop or a power cut leaves the one before.
 - **An order works once**: older than the last one, it is refused, so an old one sent again by somebody else turns nothing back.
-- **Three are kept**, the current one first (`KEPT`): a page open while the release changes finds its own files still. What no release kept names is deleted.
-- **The database's disk is never filled** (they lie beside it, in `/app/data/releases`): 3 GB of them at most, and none taken that would leave less than 2 GB free.
+- **Two are kept, the current one and the one before** (`KEPT`; the owner, 2026-12-30: "Make sure the website only keeps the release of before to save space"): so one can go back, and a page open while
+  the release changes finds its own files still. What neither names is deleted as the release changes; only while a new one is being sent are its files there too.
+- **The database's disk is never filled** (they lie beside it, in `/app/data/releases`): 1 GB of them at most, and none taken that would leave less than 2 GB free.
 - **A damaged release is not given**: the site then has the page it was built with, or none.
 - **Open to whoever has the address**, no account, no cookie; no search engine keeps it.
 - **The private key lost, no launcher already given will take another release**: a copy of it belongs somewhere safe, off this computer.
