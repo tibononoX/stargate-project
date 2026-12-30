@@ -22,16 +22,19 @@ fn main_() {
   if (shp.u_pass == 4) {
     // (Seen the more the further behind it one is; from in front not at all. Blue to cyan and round, as the show's film of it: SGA 1x01, 1:21:50. "A little
     // bit of cyan, very faintly": the owner, 2026-12-30; never by more than twice an eye open as by day.)
-    // (By how far from the strip's own line one is, 0.4 m of it; gone about a strip's width off it: twice as far, it was "too wide", the owner, 2026-12-30.)
-    let off: vec2f = abs(v_local_ship.xy * v_local_ship.zw);
-    let from_: f32 = length(vec2f(off.x, max(off.y - 0.2, 0.0)));
-    let far: f32 = min(from_ / 0.17, 1.0);
+    // (By how far from the strip's own line one is, 0.4 m of it, leaning as it leans; gone about a strip's width off it: twice as far, it was "too wide", the owner, 2026-12-30.)
+    let p: vec2f = v_local_ship.xy * v_local_ship.zw;
+    let along: vec3f = normalize(shp.u_place[1].xyz);
+    let leans: vec2f = vec2f(dot(along, shp.u_right), dot(along, shp.u_up));
+    let way: vec2f = leans / max(length(leans), 1e-3);
+    let from_: f32 = length(vec2f(p.x * way.y - p.y * way.x, max(abs(dot(p, way)) - 0.2 * length(leans), 0.0)));
+    let far: f32 = min(from_ / 0.2, 1.0);
     let behind: f32 = dot(normalize(v_normal), normalize(shp.u_shipEye - v_world));
     let light: f32 = pow(1.0 - far, 3.0) * smoothstep(-0.05, 0.8, behind) * shp.u_glow;
     // (Laid on the picture as its edges are smoothed, by its root (`evened`): what is faint shows more than its light, so it falls off the faster.)
     // (Orange right beside the strip, 5 cm from its line, as on the show's: on the strip's own edge alone, it was seen from close by only; the owner, the same day.)
-    let tint = mix(vec3f(2.6, 1.35, 0.42), vec3f(0.08, 0.45, 1.0), smoothstep(0.05, 0.105, from_));
-    let glow = seen__ship(tint * light * 1800.0 * min(shp.u_cd, 1e-4), 0.0);
+    let tint = mix(vec3f(0.8, 0.5, 0.3), vec3f(0.17, 0.55, 1.15), smoothstep(0.05, 0.085, from_));
+    let glow = seen__ship(tint * light * 4200.0 * min(shp.u_cd, 1e-4), 0.0);
     o = vec4f(glow, 0.0);
     return;
   }
@@ -162,8 +165,8 @@ fn main_() {
     // it is out.)
     let off: vec2f = abs(v_local_ship.xy - 0.5) * 2.0;
     // (Never by more than some whites, or an eye open to the night had its edges as white as its middle.)
-    let middle: f32 = (1.0 - smoothstep(0.45, 1.05, off.x)) * (1.0 - smoothstep(0.7, 1.05, off.y));
-    o = vec4f(seen__ship(reflects(col * 0.1) * (open__ship(n) + lamps_(n)) + (mix(vec3f(0.42, 0.3, 0.17), vec3f(1.3, 1.32, 1.36), middle) * 20000.0 * shp.u_glow * min(shp.u_cd, 3e-4)), 1.0), 1.0);
+    let middle: f32 = (1.0 - smoothstep(0.3, 1.1, off.x)) * (1.0 - smoothstep(0.7, 1.05, off.y));
+    o = vec4f(seen__ship(reflects(col * 0.1) * (open__ship(n) + lamps_(n)) + (mix(vec3f(0.5, 0.34, 0.21), vec3f(1.3, 1.32, 1.36), middle) * 20000.0 * shp.u_glow * min(shp.u_cd, 3e-4)), 1.0), 1.0);
     return;
   }
   if (mat == 2 && v_local_ship.x < 400.0 && abs(v_how_ship.y) < 0.5) {
