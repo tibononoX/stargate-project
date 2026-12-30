@@ -60,6 +60,7 @@ fn formsTold_(mean: f32, summer: f32, wets: f32, flat_: f32, steep: f32) {
     meadowBy_ = meadowLand_(summer, wets, steep) * (1.0 - savannaBy_) * (1.0 - woodBy_) * (1.0 - max(desertBy_, sandSeaBy_)) * (1.0 - moor_(mean, summer, wets, steep));
   }
   if (world_.ownForms_ > 0.0) {
+    slabStands_ = slabStand_(steep);
     slabBy_ = slabLand_(mean, summer, wets, steep) * (1.0 - moor_(mean, summer, wets, steep)) * (1.0 - frozenPlain_(mean, summer, flat_)) * (1.0 - 0.8 * creeping_(mean, summer, wets, steep));
   }
   // (Where each of the four is none by its own rule, no sooner: cut off at a summer of 18 °C, a frozen plain with hot summers ended in a wall 11 m high along that line, ticket 203.)

@@ -13,6 +13,11 @@ const SLAB_BARE_: f32 = 0.45;
 const SLAB_LIES_: f32 = 1.5;
 // How high the highest of its humps stand, m: at 9 their broken side was a slope of 20 degrees, no wall to anybody.
 const SLAB_HIGH_: f32 = 16.0;
+// How much of that they stand there: on a hillside little, whose own slope a broken side added to stood as a wall 19 m high in 12 (world 3000, 2026-12-30). `formsTold_`.
+var<private> slabStands_: f32 = 1.0;
+fn slabStand_(steep: f32) -> f32 {
+  return 1.0 - 0.75 * smoothstep(0.05, 0.22, steep);
+}
 // How much of such a country has it, in fields of some km.
 const SLAB_SHARE_: f32 = 0.5;
 
@@ -75,10 +80,10 @@ fn slabForm_(p: vec2f, px: f32) -> vec2f {
   let a: vec2f = slabHumps_(p, SLAB_LONG_, SLAB_WIDE_, 7301, vec2f(0.0, 1.0), 31, clamp(0.075 * px, 0.20, 0.6));
   let near: f32 = 1.0 - lost(px, 13.0);
   if (near <= 0.0) {
-    return vec2f(SLAB_HIGH_ * a.x, a.y);
+    return vec2f(SLAB_HIGH_ * slabStands_ * a.x, a.y);
   }
   let b: vec2f = near * slabHumps_(p, SLAB_LONG2_, SLAB_WIDE2_, 7305, vec2f(0.02, 0.7), 83, 0.42);
-  return vec2f(SLAB_HIGH_ * a.x + 2.2 * b.x * (0.45 + 0.55 * a.x) * (1.0 - a.y), a.y);
+  return vec2f(SLAB_HIGH_ * slabStands_ * a.x + 2.2 * b.x * (0.45 + 0.55 * a.x) * (1.0 - a.y), a.y);
 }
 // How much of a place is told as bare rock, once all else that shapes the land has had its say (made/pieces.wgsl).
 var<private> slabIs_: f32 = 0.0;
