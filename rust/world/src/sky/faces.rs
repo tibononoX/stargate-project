@@ -452,12 +452,13 @@ impl Sky {
         if self.airless() { 1.0 } else { smooth(CLEAN[0], CLEAN[1], high) }
     }
     /// How much of the `k`th sun's own glare there is, all of it over the world's edge, `at` its way: none for a hole with no disc, nor the one seen from its world, which has its
-    /// own light round it.
+    /// own light round it. (What of it is seen: the less of what its points tell, by all that is drawn before it, and of what the worlds before it leave. One whose land is drawn is in
+    /// both: counted twice, its halo would be weaker than behind the same world as a ball.)
     fn own_glares(&self, h: &Hour, (eye, seen): (&Eye, &Seen), k: usize, at: V3) -> f64 {
         if h.faces.get(k).is_none_or(|f| [HOLE, HOLE_BARE].contains(&f.look.kind)) {
             return 0.0;
         }
-        self.out_there(eye.high) * (1.0 - h.before) * seen.suns_seen[k] * seen.glare_in_view(at)
+        self.out_there(eye.high) * (1.0 - h.before) * seen.suns_seen[k].min(1.0 - h.hides[k]) * seen.glare_in_view(at)
     }
     /// How much of a sun's glare and beams through air there is where the eye is, `shows` of its disc over the world's edge: none out in space, but the soft light of its first part
     /// over that edge, which gives way to its own as the whole of it comes up.
@@ -747,7 +748,7 @@ impl Sky {
                     s.lies_under(f.axes, at, 1.0 / sin(radius) - 1.0);
                 }
             }
-            s.halo = f.halo.told(self.own_glares(h, (eye, seen), k, at) * smooth(PART[0], PART[1], shows) * (1.0 - hidden), whole_light / lum(self.star).max(1e-30), radius * look.wide, (burns.then(|| f.fires()), if burns || look.kind == DEAD { warm } else { 0.0 }));
+            s.halo = f.halo.told(self.own_glares(h, (eye, seen), k, at) * smooth(PART[0], PART[1], shows), whole_light / lum(self.star).max(1e-30), radius * look.wide, (burns.then(|| f.fires()), if burns || look.kind == DEAD { warm } else { 0.0 }));
             if look.kind == DEAD {
                 self.dead_told(f, radius, dead * DEAD_SHOWN * PI / (open * reaches).max(1e-12), s);
             }

@@ -95,7 +95,9 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
     println!("its ground there after {:.1} s", since.elapsed().as_secs_f64());
     assert!(f.over.light.hour.planets.iter().any(|p| p.near.is_some()), "the ground of the planet before one never came");
     // (So far apart at the most, of 255, over what is lit: 47.5, 40.5, 14.6 and 4.0 as a pale ball in haze and clouds, 21.6, 29.9, 7.3 and 1.8 since.)
-    for (phase, most) in [(30.0, 26.0), (90.0, 34.0), (130.0, 10.0), (155.0, 3.0)] {
+    // (At 155 its sun stands at its edge. 2.7 while that sun's halo lay over its dark side too, whose pixels, hardly apart, were counted; behind it since 2026-12-31, 3.5 over a third
+    // fewer of them: apart by less on the whole, 133 thousand for 151.)
+    for (phase, most) in [(30.0, 26.0), (90.0, 34.0), (130.0, 10.0), (155.0, 4.0)] {
         f.others.balls_only = false;
         let (laid, own) = seen(&mut f, 60, 2.4, phase);
         f.others.balls_only = true;
