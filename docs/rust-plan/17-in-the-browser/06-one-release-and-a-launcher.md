@@ -51,7 +51,7 @@ Hours are guesses.
 | RL3 | **One command to release**, one to go back | A release made and sent to a test server here, the page and the game both from it | 1 to 3 |
 | RL4 | **The launcher**, in the gate room's look ([UI_STYLE](../../UI_STYLE.md)): its version, what is new (the words of the friends' page), a bar while it downloads, Play; installed for the player alone, with no administrator's rights | It installs, brings the game up to date, refuses a file changed on the way, plays with no network | 3 to 6 |
 | RL5 | **The download's page and the first release**, [/legal](../../../web/src/pages/LegalPage.tsx) with it | A friend installs it and plays | 1 to 2 |
-| RL6 | **Players' runs come back to us**, from those who say yes: below | A friend's run is seen in the overview while they play; one who said no sends nothing | to be told once the research is in |
+| RL6 | **Players' runs come back to us**, from those who say yes: below | A friend's run is in the overview, whole, once they have closed the game, after a crash too; one who said no sends nothing | to be told once the research is in |
 
 ## Players' runs
 
@@ -61,7 +61,15 @@ use it for fixing and dev?" Three sessions:
 - **Doc - Research and plans**: "look into what kind of "debug"/telemetry we lack and what we would need to get a full session information from a player". What is there already: each run's `logs/runs/`, a line
   every two seconds (`rust/desk/src/telemetry.rs`), and the crash reports ([crash reports](../../../rust/docs/systems/crash-reports.md)), nobody's name in them; nothing is sent anywhere today.
 - **Game - Browser version** (this plan): the question, asked once by the launcher, and its setting (RL4 has room for both); the sending; the site's taking and keeping; /legal.
-- **Tool - Overview app**: "display it in a dedicated section of the telemetry tab too "Players", ideally live or nearly live".
+- **Tool - Overview app**: "display it in a dedicated section of the telemetry tab too "Players"". Not live (the owner, later that day, to that session: "Well actually it doesn't have
+  to be live, but the full session report should land in the overviewer when the player's session is finished").
+
+**How it goes**, settled with the overview's session: the run is written on the player's computer as today, and sent whole, gzipped, once the game has closed, by the launcher and not the game: so a crash's
+comes too, its report with it. No launcher left open, or no network: at its next start. Known by its number, a run sent twice counts once. A no said meanwhile: what still waits on the disk is not sent. The
+site gives a list (each run's number, when it came by the site's own clock, its size, its release) and one run whole; the overview asks for the list once a minute and keeps its own copy, so the site needs a
+few days alone; full, it lets the oldest go whole. A key for reading alone, in a header, the site knowing its sum. An hour of play is some 7.5 MB today, 1 MB gzipped (34 of our own runs, by that session).
+**The form** is today's (`rust/overview/src/read/runs.rs` reads it), with: a form's number, the release and its commit in the first line (`build` says 0.1.0 whatever the release), each setting by its name, the
+crash report's name in the run; names and folders cleaned from the run's words before it is sent, as they are from a report. No new kind of line may have a key `facts`, `first`, `late`, `said`, `end` or `frames`.
 
 What holds whatever the research says: nothing is sent before a yes, and nothing any more after a no; the question says what is sent and to whom, in plain words; no name, no folder's name, no address kept; a run
 is known by a number made for it, not by who plays; what is kept at the site is bounded in size and in days, beside a database that must never lack room; who may read it is the owner alone.
