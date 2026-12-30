@@ -373,18 +373,22 @@ impl Laying<'_> {
         least
     }
     /// Its great craters as shallow as its rivers leave them; its cells' pieces by them told again, on that land.
-    fn by_bowls(&self, all: &mut [Pieces], told: &Told, least: &[f64], land: &Ground<'_>, (cones, bowls): (&mut Cones, &mut Bowls), crew: Crew<'_>) -> Vec<usize> {
+    fn by_bowls(&self, all: &mut [Pieces], told: &Told, least: &[f64], land: &Ground<'_>, (cones, bowls): (&mut Cones, &mut Bowls), crew: Crew<'_>) -> bool {
         let cells: Vec<usize> = (0..told.n).filter(|c| bowls.any(*c) && self.next(*c).is_some()).collect();
         let lines: Vec<Line> = cells.iter().flat_map(|c| self.crossings(told, *c).into_iter().zip(&all[*c]).map(|(x, p)| p.line(x.way, &told.beds, least[*c])).collect::<Vec<_>>()).collect();
-        bowls.filled(cones, &lines, |bowls, cones| {
+        bowls.filled(cones, &lines, |bowls, cones, which| {
             let bare = land.bare(cones, Some(bowls));
-            crew.fill(lines.len(), |n| bare.high(&lines[n].ways))
+            crew.fill(which.len(), |n| bare.high(&lines[which[n]].ways))
         });
         let bare = land.bare(cones, Some(bowls));
         for (c, pieces) in cells.iter().zip(crew.fill(cells.len(), |n| self.pieces(&bare, told, cells[n]))) {
-            all[*c] = pieces;
+            // (As low as those beside them let them stand already: held to one another again, some came down 200 m further.)
+            let was = core::mem::replace(&mut all[*c], pieces);
+            for (mut was, now) in was.into_iter().zip(all[*c].iter_mut()) {
+                now.lands().iter_mut().zip(was.lands()).for_each(|(now, was)| *now = now.min(*was));
+            }
         }
-        cells
+        !cells.is_empty()
     }
 }
 /// What its land is made of, but what stands on it.
@@ -414,10 +418,8 @@ impl Beds {
         settle(&mut told.beds, &all, (&down, &least));
         laying.side_by_side(&mut all, &told, down.iter().copied());
         settle(&mut told.beds, &all, (&down, &least));
-        let by = laying.by_bowls(&mut all, &told, &least, &land, (cones, bowls), crew);
-        if !by.is_empty() {
-            settle(&mut told.beds, &all, (&down, &least));
-            laying.side_by_side(&mut all, &told, by.into_iter());
+        let by_any = laying.by_bowls(&mut all, &told, &least, &land, (cones, bowls), crew);
+        if by_any {
             settle(&mut told.beds, &all, (&down, &least));
         }
         let steps = down.iter().flat_map(|c| steps_of(*c, &all[*c], &told.beds, least[*c])).collect();

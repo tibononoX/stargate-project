@@ -14,9 +14,10 @@ use crate::map::ways::{Grid, V3, angle};
 pub const GREAT: f64 = 12_000.0;
 /// So many of those that fell by one of its map's cells at the most, the widest.
 pub const MOST: usize = 12;
-/// How often their depths are told again, once what the first leaves is known; how near is right, m.
-const AGAIN: usize = 3;
-const RIGHT: f64 = 2.0;
+/// How often their depths are told again at the most, once how deep each is has been tried by so much of its depth; how near is right, m.
+const AGAIN: usize = 12;
+const TRIED: f64 = 0.1;
+const RIGHT: f64 = 0.5;
 
 pub fn is_great(v: &Volcano, radius_km: f64) -> bool {
     v.crater * radius_km * 1000.0 >= GREAT && v.deep > 0.0
@@ -82,37 +83,43 @@ impl Bowls {
             }
         }
     }
-    /// Each as shallow as its rivers' lines leave it: none under one. `high`: the land at each of their places as it is now.
-    pub fn filled(&mut self, cones: &mut Cones, lines: &[Line], high: impl Fn(&Bowls, &Cones) -> Vec<[f32; 8]>) {
-        let mut share = vec![1.0; self.all.len()];
+    /// Each as shallow as its rivers' lines leave it: none under one. `high`: the land at the places of those lines of them as it is now.
+    pub fn filled(&mut self, cones: &mut Cones, lines: &[Line], high: impl Fn(&Bowls, &Cones, &[usize]) -> Vec<[f32; 8]>) {
         // (In which each place lies.)
-        let on: Vec<[Vec<u32>; 8]> = lines
-            .iter()
-            .map(|l| {
-                core::array::from_fn(|k| {
-                    if l.high[k].is_nan() {
-                        return Vec::new();
-                    }
-                    let d = cones.read(l.ways[k]);
-                    self.by.near(d, usize::MAX).iter().copied().filter(|n| angle(self.all[*n as usize].made.at, d) < self.all[*n as usize].made.crater).collect()
-                })
-            })
-            .collect();
-        self.dug(cones, &vec![0.0; share.len()]);
-        let top = high(self, cones);
-        for _ in 0..=AGAIN {
-            self.dug(cones, &share);
-            let (now, was) = (high(self, cones), share.clone());
-            for (l, k) in (0..lines.len()).flat_map(|l| (0..8).map(move |k| (l, k))).filter(|(l, k)| !on[*l][*k].is_empty()) {
-                let (top, now, line) = (f64::from(top[l][k]), f64::from(now[l][k]), lines[l].high[k] + UNDER);
-                if now >= line - RIGHT || top - now < 1.0 {
+        let within = |way: V3| -> Vec<u32> {
+            let d = cones.read(way);
+            self.by.near(d, usize::MAX).iter().copied().filter(|n| angle(self.all[*n as usize].made.at, d) < self.all[*n as usize].made.crater).collect()
+        };
+        let on: Vec<[Vec<u32>; 8]> = lines.iter().map(|l| core::array::from_fn(|k| if l.high[k].is_nan() { Vec::new() } else { within(l.ways[k]) })).collect();
+        let mut left: Vec<usize> = (0..lines.len()).filter(|l| on[*l].iter().any(|o| !o.is_empty())).collect();
+        self.dug(cones, &vec![0.0; self.all.len()]);
+        let mut top = high(self, cones, &left);
+        // (Land under its sea is told as the sea's top: dug whole, one 900 m deep in a low plain looked as shallow as the plain is high, and was left 100 m under its river.)
+        let mut dug = vec![TRIED; self.all.len()];
+        let mut share = vec![1.0; self.all.len()];
+        for round in 0..=AGAIN {
+            self.dug(cones, &dug);
+            let now = high(self, cones, &left);
+            let mut lacks = vec![false; left.len()];
+            for (i, k) in (0..left.len()).flat_map(|i| (0..8).map(move |k| (i, k))).filter(|(i, k)| !on[left[*i]][*k].is_empty()) {
+                let (top, now, line) = (f64::from(top[i][k]), f64::from(now[i][k]), lines[left[i]].high[k] + UNDER);
+                if round > 0 && now >= line - RIGHT || top - now < 0.01 {
                     continue;
                 }
+                lacks[i] = true;
                 // (So much of what it is dug now, had its depth counted evenly.)
-                let left = ((top - line) / (top - now)).clamp(0.0, 1.0);
-                on[l][k].iter().map(|n| *n as usize).for_each(|n| share[n] = f64::min(share[n], was[n] * left));
+                let much = ((top - line) / (top - now)).max(0.0);
+                on[left[i]][k].iter().map(|n| *n as usize).for_each(|n| share[n] = f64::min(share[n], dug[n] * much));
             }
-            if share == was {
+            // (What lies high enough does so still when they are shallower. After the trial all are asked again.)
+            if round > 0 {
+                let mut keep = lacks.iter();
+                left.retain(|_| *keep.next().unwrap_or(&false));
+                let mut keep = lacks.iter();
+                top.retain(|_| *keep.next().unwrap_or(&false));
+            }
+            dug.clone_from(&share);
+            if left.is_empty() {
                 break;
             }
         }
