@@ -41,9 +41,11 @@ fn what_is_written_by_kept_memory_is_the_same() {
         let mut eye = s.first_eye();
         let pictures: Vec<_> = (0..4)
             .map(|_| {
-                draw::eye::go(&mut eye, 20.0, 5.0, 30.0);
                 s.look(&card.queue, &Packet { eye });
-                bench::picture(&card, &mut s).expect("a picture")
+                let p = bench::picture(&card, &mut s).expect("a picture");
+                // (A few steps, its little land in view all along.)
+                draw::eye::go(&mut eye, 2.0, 1.0, 4.0);
+                p
             })
             .collect();
         draw::writes::shut();
