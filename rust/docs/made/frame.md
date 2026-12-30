@@ -9,8 +9,8 @@ Made from the code by `tools docs`, never by hand.
 | 3 | coarse | coarse | Packed | Normal | Depth, read | Always |
 | 4 | sort | sort | Packed, Depth | Tiles, Drawn, Burning |  | Always |
 | 5 | mark | mark | Packed, Tiles, Drawn |  | Depth, its marks alone written | Always |
-| 6 | early | gate_early, dhd_early, ship_early, trees_early, sown_early | FarAir |  | Depth, gone on with | Always |
-| 7 | things | gate, dhd, person, ship, stones, sownFar, stoneFar, blades, cards | FarAir | Colour | Depth, gone on with | Always |
+| 6 | early | caveLid, caveHole, gate_early, dhd_early, ship_early, trees_early, sown_early | FarAir |  | Depth, gone on with | Always |
+| 7 | things | gate, dhd, person, ship, stones, cave, sownFar, stoneFar, blades, cards | FarAir | Colour | Depth, gone on with | Always |
 | 8 | trees | trees, sown | FarAir | Colour, as it was left | Depth, read | Always |
 | 9 | afar | afar | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 10 | dotted | dotted | FarAir | Dotted |  | Dotted |
@@ -22,7 +22,7 @@ Made from the code by `tools docs`, never by hand.
 | 16 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
 | 17 | rays | rays | Smoothed, Depth | Shafts |  | Always |
 | 18 | tone | tone | Smoothed, Shafts, Depth | View |  | Always |
-| 19 | hud | onland, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
+| 19 | hud | onland, outlined, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
 | 20 | keep | keep | Smoothed | History |  | Always |
 | 21 | show | show | View | Screen |  | Shown |
 
