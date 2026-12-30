@@ -1,4 +1,4 @@
-//! uses: forms, gullies, kit, lattice, lined, made/blocks, made/globe, made/inputs, made/pieces, made/relief, made/riverBends, made/rivers, overBeds, relief, thaw, world
+//! uses: forms, gullies, kit, lattice, lined, made/blocks, made/globe, made/inputs, made/pieces, made/relief, made/riverBends, made/rivers, oldBends, overBeds, relief, thaw, world
 
 // A lake district's smallest lakes drawn near (9b, q; the owner: the same lakes from orbit and on the ground). A district's lakes come in three sizes,
 // 16, 4 and 1 km apart, each some 0.165 of its land where there is one (tileShapes.wgsl districtLake); a level of the map draws a lake only where it is
@@ -316,6 +316,14 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
     x = thawNearest_(own, d, normalize(north - d * dot(north, d) + vec3f(1e-6, 0.0, 0.0)), thaws);
     mereMost_ = 60.0;
   }
+  // (A river's old bends, where there is neither: oldBends.wgsl.)
+  // (Fewer to none towards both, not at once: one was cut where a frozen plain began.)
+  let olds: f32 = world_.ownForms_ * (1.0 - smoothstep(0.0, 0.01, mereShare_)) * max(smoothstep(-3.0, -2.0, mean), 1.0 - smoothstep(-3.0, -2.0, summer));
+  let old: bool = mereHeld_ <= 0.0 && !thawed && olds > 0.0 && px < 60.0 && length(uphill_) < 0.1 && isDry() <= 0.5 && oldBendsBy_(w, olds);
+  if (old) {
+    x = oldNearest_(own, d);
+    mereMost_ = 100.0;
+  }
   if (mereHeld_ <= 0.0) {
     return;
   }
@@ -331,6 +339,13 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   let thereRead: i32 = read_;
   let thereTile: vec3i = readTile_;
   let river: vec4f = mereRiver_(x, level);
+  var offs: vec3f = vec3f(river.x);
+  if (old) {
+    placeBy(oldAside_);
+    offs.y = mereRiver_(oldAside_, level).x;
+    placeBy(oldAlong_);
+    offs.z = mereRiver_(oldAlong_, level).x;
+  }
   way_ = kept.xyz;
   readCell_ = kept.w;
   axis_ = keptAt.x;
@@ -382,14 +397,19 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   // (None whose shore that river would draw to its line, lined.wgsl broughtTo_: its shore draws back from it, and so where it may not lie, till none of its land is held. By less of its ground alone
   // its water stood over what was left.)
   let pulls: f32 = min(40.0 + 6.0 * abs(mereLevel_ - line), reaches_());
-  let whole: f32 = may * (1.0 - river.z * (1.0 - smoothstep(0.0, MERE_CLEAR_, river.x - 1.3 * mereR_ - pulls)));
+  var whole: f32 = may * (1.0 - river.z * (1.0 - smoothstep(0.0, MERE_CLEAR_, river.x - 1.3 * mereR_ - pulls)));
+  if (old) {
+    // (Level with its river, a little under it: its line does not draw it.)
+    whole = may * smoothstep(0.6, 0.95, river.z) * oldOpen_(offs) * oldMay_(river.x, river.w, mereLevel_ - line);
+    mereLevel_ = line - 0.3;
+  }
   let was: f32 = mereOff_;
   mereOff_ += (1.0 - whole) * (mereR_ + mereHolds_ + mereMost_);
   let left: f32 = clamp(mereOff_ / min(was, -1e-3), 0.0, 1.0);
   mereDeep_ *= left;
   mereKnob_ *= left;
   // (A frozen plain's lakes on its level ground alone.)
-  mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_ * select(1.0, step(steep, 0.022), thawed);
+  mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_ * select(1.0, step(steep, 0.022), thawed || old);
 }
 
 // Its broadest hills at a step q from the frame's middle (m), its map's land (landAt's up) there and a piece so fine (relief.wgsl reliefOf's, the
