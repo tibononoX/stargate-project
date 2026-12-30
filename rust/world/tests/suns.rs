@@ -308,6 +308,43 @@ fn the_air_raises_a_sun_and_its_glare_as_much() {
     assert!(low > 0, "seen setting");
 }
 
+/// Out in space a sun has its own kind's glare in place of the one through air, and no beams (the owner, 2026-12-30: "Each stars should get their dedicated glare"); on the ground
+/// it has none of that; in orbit the first of it over the world's edge still has its soft light, less and less as the whole comes up.
+#[test]
+fn its_own_glare_in_space() {
+    let mut hour = Hour::default();
+    let (_, sky, at) = by_day(|f| alone(f, StellarKind::Main, 5000.0..6000.0) && f.env.atmosphere.pressure > 0.5, &mut hour);
+    let mut f = Frame::zeroed();
+    let day = sky.env.day.minutes * 60_000.0;
+    for (y, clean) in [(0.0, false), (10_000.0, false), (150_000.0, true), (4e5, true), (1e9, true)] {
+        let eye = Eye { y, high: y, aloft: (y > 0.0).then_some(1.0), ..Eye::GATE };
+        let (mut up, mut partly) = (0, 0);
+        for k in 0..2000 {
+            sky.at(at + day * f64::from(k) / 2000.0, None, &eye, &mut hour);
+            sky.give(&hour, &eye, &SEEN, &mut f);
+            let (glare, beams) = (f.u_glare[0] * f.u_glare[3], sky.shafts(&hour, &eye)[0]);
+            let own = sky.give_faces(&hour, &eye, &SEEN, None).sun[0].halo[0][0];
+            let shows = sky.seen_past_rim(hour.sun.at[1].clamp(-1.0, 1.0).asin(), hour.sun.radius, y);
+            if hour.eclipsed > 0.0 || hour.before > 0.0 {
+                continue;
+            }
+            if shows >= 0.98 && clean {
+                assert!(glare == 0.0 && beams == 0.0, "{y} m: {glare}, {beams}");
+                // (From so far out as a million km, as from its world.)
+                assert!((0.5..3.0).contains(&own) || hour.hides[0] > 0.0, "{y} m: its own {own}");
+                up += 1;
+            } else if shows >= 0.98 && hour.sun.at[1] > 0.3 {
+                assert!(glare > 0.0 && beams > 0.0 && own == 0.0, "{y} m: its glare where there is air");
+                up += 1;
+            } else if (0.02..0.5).contains(&shows) && y == 4e5 {
+                partly += i32::from(glare > 0.0);
+            }
+        }
+        assert!(up > 100, "{y} m: {up}");
+        assert!(y != 4e5 || partly > 0, "the first of it, from orbit");
+    }
+}
+
 /// From orbit the sun comes up through the air's rim, before it would if its light went straight, pressed flat: as the whole of its disc has just come it gives a small
 /// share of its light, and all of it only once it stands clear of the air (the owner, 2026-12-29: "focus on the sun itself precisely").
 #[test]
@@ -407,8 +444,70 @@ fn a_dead_star_wakes_from_close() {
         assert!(least >= 1.0 && most < 3.0 && step < 0.09 && (kind != StellarKind::Pulsar || most > 1.03), "{kind:?}: {least} to {most}, {step} a beat");
         let (_, least, most, ..) = near(3000.0, 0.0);
         assert!((least - 1.0).abs() < 1e-9 && (most - 1.0).abs() < 1e-9, "with no flares: {least} to {most}");
-        assert!(near(500_000.0, 1.0).0.sun[0].beam[3] == 0.0, "from too far");
+        assert!(near(2_600_000.0, 1.0).0.sun[0].beam[3] == 0.0, "from too far");
     }
+}
+
+/// Flown to from its world down to four of its radii, no star changes by a jump (the owner: "The player really shouldn't notice any abrupt changes"): at every fiftieth nearer, what
+/// is told of its disc, as the eye has it, of its glare, its ground, its beams, of what white is and of its light in a cabin is all but what it was.
+#[test]
+fn no_star_changes_by_a_jump_on_the_way_in() {
+    let kinds = [
+        (StellarKind::Main, 2500.0..3400.0), (StellarKind::Main, 5500.0..5900.0), (StellarKind::Main, 8000.0..9900.0), (StellarKind::Main, 15_000.0..60_000.0), (StellarKind::Giant, 0.0..1e9),
+        (StellarKind::WolfRayet, 0.0..1e9), (StellarKind::WhiteDwarf, 0.0..1e9), (StellarKind::BrownDwarf, 0.0..1e9), (StellarKind::Pulsar, 0.0..1e9), (StellarKind::Magnetar, 0.0..1e9),
+    ];
+    let mut wrong = Vec::new();
+    for (kind, kelvin) in kinds {
+        let Some(seed) = (1..6000).find(|s| Facts::new(Which::gate(*s)).is_some_and(|f| alone(&f, kind, kelvin.clone()))) else {
+            println!("{kind:?}, {kelvin:?}: no world of it");
+            continue;
+        };
+        let (mut hour, sky) = (Hour::default(), sky_of(seed));
+        sky.at(NOW, None, &Eye::GATE, &mut hour);
+        let (from, across) = (hour.heavens.sun_far, sky.sun_across(&hour.heavens));
+        let mut near = |far: f64| {
+            let up = hour.heavens.sun;
+            let y = hour.heavens.sun_far - far - sky.radius;
+            let eye = Eye { up, frame: frame_at(up), y, high: y, aloft: Some(1.0) };
+            sky.at(NOW, None, &eye, &mut hour);
+            let (told, face) = (sky.give_faces(&hour, &eye, &SEEN, None), &hour.faces[0]);
+            let (s, cast) = (told.sun[0], hour.cast[0].on([1.0; 3]));
+            let wide = hour.sun.radius * f64::from(s.shape[1]);
+            let light = sky.exposure * lum(hour.star) * hour.sun.light / (std::f64::consts::PI * wide * wide);
+            // (What an eye makes of it; what is told by its times by its logarithm.)
+            let seen = |v: f64| 1.0 - (-v).exp();
+            let times = |v: f32| f64::from(v.max(1e-3)).ln();
+            let mut all: Vec<(&str, f64)> = Vec::new();
+            if s.shape[3] != 4.0 {
+                all.extend((0..3).map(|c| ("disc", seen(light * f64::from(s.disc[c]) * face.face.color[c] / lum(face.face.color)))));
+            }
+            all.extend((0..3).map(|c| ("glare", seen(1.37 * f64::from(s.halo[0][0] * s.halo[1][c])))));
+            all.extend((0..3).flat_map(|c| [("its colour", f64::from(s.halo[1][c])), ("its colour farther out", f64::from(s.halo[2][c])), ("white", f64::from(told.white[c])), ("a cabin", cast[c])]));
+            all.extend([("how wide its glare is", times(s.halo[0][1])), ("how white", f64::from(s.halo[1][3])), ("ground", f64::from(s.close[2])), ("fire", f64::from(s.high[3]))]);
+            all.push(("beams", if s.beam[3] > 0.0 { f64::from(s.beam[3]) * light * wide * wide / 0.8 } else { 0.0 }));
+            all
+        };
+        // (From a tenth of the way off, past what its world does to it.)
+        let steps = ((0.9 * from / (4.0 * across)).ln() / 0.02) as i32;
+        let mut most: Vec<(&str, f64, f64)> = Vec::new();
+        let mut was = near(0.9 * from);
+        for k in 1..=steps {
+            let far = 0.9 * from * (-0.02 * f64::from(k)).exp();
+            let now = near(far);
+            for (a, b) in was.iter().zip(&now) {
+                let by = (a.1 - b.1).abs();
+                match most.iter_mut().find(|m| m.0 == b.0) {
+                    Some(m) if m.1 >= by => {}
+                    Some(m) => *m = (b.0, by, far / across),
+                    None => most.push((b.0, by, far / across)),
+                }
+            }
+            was = now;
+        }
+        println!("{kind:?} {kelvin:?}, world {seed}, {steps} steps: {}", most.iter().map(|m| format!("{} {:.4} at {:.0}", m.0, m.1, m.2)).collect::<Vec<_>>().join(", "));
+        wrong.extend(most.into_iter().filter(|m| m.1 > 0.02).map(|m| (kind, seed, m)));
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 /// What a sun lights from close is of the fire it is seen as, and no brighter than its disc: a jumper's cabin was burnt white beside an orange star. From its world, from orbit and
@@ -433,7 +532,8 @@ fn what_a_near_sun_lights_is_of_its_fire() {
         assert!(lum(bright) < 2.41 && lum(dim) <= lum(bright), "{bright:?} {dim:?}");
         assert!(if red > 0.0 { bright[0] / bright[1] > red && bright[1] > bright[2] } else { bright[2] > bright[0] }, "{kelvin:?}: {bright:?}");
         assert!(all[0] == 1.0 && all.windows(2).all(|w| w[1] <= w[0] && w[0] - w[1] < 0.08), "held by degrees: {all:.2?}");
-        let whole = near(400.0).0;
+        // (Before its own colour begins to come: halo.rs `WARMS`.)
+        let whole = near(500.0).0;
         assert!(off(whole, hour.star.map(|c| c * hour.sun.light * sky.exposure / std::f64::consts::PI)) < 1e-9, "from far");
     }
 }

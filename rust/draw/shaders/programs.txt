@@ -161,7 +161,7 @@ draw sky pass/sky_corners pass/sky
 draw clouds pass/sky_corners pass/clouds
 draw smooth pass/window pass/smooth
 # The one pass that gives the light to the screen (docs/rust-plan/15-the-new-light).
-draw tone pass/window pass/tone
+draw tone pass/tone_corners pass/tone
 # The glow round what is brighter than the screen can show: draw/src/glow.rs.
 draw glowFrom pass/window pass/glowFrom
 draw glowDown pass/window pass/glowDown

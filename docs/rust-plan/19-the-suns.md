@@ -20,6 +20,7 @@ light in space, and how it lights the ground; there realism may give way a littl
 | [08-a-suns-life.md](19-the-suns/08-a-suns-life.md) | The real Sun measured from a picture and a film of the owner's: restless regions, fans, small eruptions, filaments, the glow past its edge, in real time; built |
 | [09-the-other-stars.md](19-the-suns/09-the-other-stars.md) | The pulsar, the magnetar, the Wolf-Rayet, the hot blue star and the white dwarf brought up to the new suns: jets of matter, winds; what real jets have |
 | [10-the-background-stars.md](19-the-suns/10-the-background-stars.md) | The stars of the night sky: sharp points, shimmering through the air above, still in space |
+| [11-the-glare-in-space.md](19-the-suns/11-the-glare-in-space.md) | The glare in space: none, then one for each kind of star, chosen from mockups |
 
 ## In short
 
