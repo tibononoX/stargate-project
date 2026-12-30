@@ -2,7 +2,7 @@
 
 Part of [the water made anew](../28-water.md). In building order; each is finished, checked and merged alone. The rules are [part 4](04-the-design.md)'s. Paths from `rust/`. **The owner gave it a session of its own on 2026-12-30** ("start a new session dedicated for water work, yes"), beginning with WA0 and WA1; the later steps wait for their word on WA1's pictures. Hours are of work for one session.
 
-**Costs** are ms a frame at 2560 by 1440 on the owner's card, in the view where the step costs the most. They are my guesses [M], from what the game's own pages measured: a frame of sea is 2.4 to 3.0 ms of land's colour today; its waves worked out at each pixel were 1.5 ms of it before their table; the walk over the screen was guessed at 0.2 to 0.5 ms for wet ground. **Each step ends with a timing turn in the same views; a step over its budget is not merged.** Added up at a windy shore they come to 1.5 to 3.7 ms more than today, at a calm lake to 1.3 to 3.2 [sum]; the land's colour has 10 ms (the owner's budget of 2026-12-23).
+**Costs** are ms a frame at 2560 by 1440 on the owner's card, in the view where the step costs the most. They are my guesses [M], from what the game's own pages measured: a frame of sea is 2.4 to 3.0 ms of land's colour today; its waves worked out at each pixel were 1.5 ms of it before their table; the walk over the screen was guessed at 0.2 to 0.5 ms for wet ground. **Each step ends with a timing turn in the same views; a step over its budget is not merged.** Added up at a windy shore they come to 1.5 to 4.1 ms more than today, at a calm lake to 1.3 to 3.2 [sum]; the land's colour has 10 ms (the owner's budget of 2026-12-23).
 
 | | Step, and what the player sees | Hours | Budget | Waits on |
 |---|---|---|---|---|
@@ -15,12 +15,13 @@ Part of [the water made anew](../28-water.md). In building order; each is finish
 | WA6 | **The sea moved.** Crests that hide what is behind them, rise on rocks and against the sky | 12 to 20 | +0.1 to 0.3 | WA1, WA3 |
 | WA12 | **Water simulated near one** ([part 7](07-real-waves-and-simulated-water.md)). Within some 130 m it breaks and runs up the sand by itself, parts round stones and legs, answers a jumper | 30 to 50 | +0.4 to 1.0 | WA3, WA6 |
 | WA7 | **The shore.** Swell that turns to the beach, rises, breaks white, runs up the sand and leaves it wet; white on rocks | 20 to 35 | +0.2 to 0.4 by a shore | WA2, WA12 |
+| WA13 | **Waves that curl over** ([part 7](07-real-waves-and-simulated-water.md#wa13-a-wave-that-curls-over)). On steeper beaches, on reefs, in a long swell, the crest is thrown forward and falls | 20 to 35 | +0.1 to 0.4 | WA7 |
 | WA8 | **What touches it**, where it is not simulated. Rain's rings, a splash's column, the wake of a ship too fast or too high | 4 to 6 | +0.05 | WA12 |
 | WA9 | **Under it.** The moving top from below, shafts of light, haze by the water's kind | 14 to 22 | +0.3 to 0.5, under water only | WA3, WA4 |
 | WA10 | **Tides** (the owner's choice 2). The sea's edge moves up and down the shore through the day | 10 to 16 | 0 | WA7; the land between the marks |
 | WA11 | **Shown**, for the owner's yes | 4 to 6 | | The others |
 
-162 to 265 hours. **In this order**: WA0, WA1, WA2, WA3, WA6, WA12, WA7, WA8, then WA4, WA5, WA9, WA10, WA11. One sees the first change after WA1, the largest after WA3 and WA12.
+182 to 300 hours. **In this order**: WA0, WA1, WA2, WA3, WA6, WA12, WA7, WA13, WA8, then WA4, WA5, WA9, WA10, WA11. One sees the first change after WA1, the largest after WA3 and WA12.
 
 ## What was built since
 
