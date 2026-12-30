@@ -127,7 +127,7 @@ fn formed_() {
   cw7_ -= hollow_ + mound_;
   // (A meadow's and a steppe's valleys green, their tops pale and dry: meadows.wgsl.)
   let greener: f32 = 0.95 * min(1.0, 2.6 * low) * cw6_;
-  let paler: f32 = min(1.0, 1.5 * high) * cw5_;
+  let paler: f32 = min(1.0, 1.75 * high) * cw5_;
   cw5_ += greener - paler;
   cw6_ += paler - greener;
   // (A badland's floor: washed clay.)

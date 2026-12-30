@@ -9,7 +9,8 @@ fn meadowLand_(summer: f32, wets: f32, steep: f32) -> f32 {
   return (1.0 - isBare()) * smoothstep(0.50, 0.72, wets) * smoothstep(8.5, 11.0, summer) * (1.0 - smoothstep(0.12, 0.36, steep));
 }
 // How low and how high it lies on the mean; how deep, m. (Summed over five of world 3000's, 4 km² each, 2026-12-30.)
-const MEADOW_MEAN_: vec2f = vec2f(0.18, 0.16);
+const MEADOW_MEAN_: vec2f = vec2f(0.26, 0.22);
+const MEADOW_BOTH_: f32 = 0.08;
 const MEADOW_LIES_: f32 = -4.7;
 
 // Its shape there: .x how high, m; .y how low and green; .z how high and dry.
@@ -62,7 +63,7 @@ fn meadows_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
       let met: f32 = smoothstep(0.0, 3.2, mix(into, max(hagInto_(to_, 0.3, 9), 1.0), t));
       let half_: f32 = mix(74.0, 122.0, met);
       // (One side steeper: the one that faces the same way all over a country.)
-      let off: f32 = far / (1.0 + 0.26 * (out_.x + 0.6 * out_.y) * wide / (half_ + far));
+      let off: f32 = far / (1.0 + 0.2 * (out_.x + 0.6 * out_.y) * wide / (half_ + far));
       // (Its ribs, 50 to 80 m apart, each side's its own, leaning up the valley; none round its ends, where two stretches meet.)
       let one: f32 = min(1.0, far / 45.0);
       let side: f32 = select(-17.0, 17.0, way.x * out_.y - way.y * out_.x > 0.0) * one * one;
@@ -70,7 +71,7 @@ fn meadows_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
       let clear: f32 = smoothstep(0.0, 0.22, t) * (1.0 - smoothstep(0.78, 1.0, t)) * (1.0 - lost(px, 60.0));
       let rib: f32 = clear * (0.62 * cos_(s * 0.0757) + 0.38 * cos_(s * 0.1186 + 7.0 * hagAt_[me].w));
       let foot: f32 = 0.04 + 0.05 * met;
-      let its: f32 = runs * (1.0 - smoothstep(foot, 1.0, off / (half_ * lobes * (1.0 + 0.26 * rib))));
+      let its: f32 = runs * (1.0 - smoothstep(foot, 1.0, off / (half_ * lobes * (1.0 + 0.22 * rib))));
       left_ *= 1.0 - its;
       sum += its * vec2f(mix(5.0, 17.0, met), 1.0);
     }
@@ -92,6 +93,7 @@ fn meadows_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   // (Pale in broad patches on the tops, not all over them; none of its shape is told by an edge.)
   let dry: f32 = (1.0 - smoothstep(0.05, 0.45, in_)) * smoothstep(0.24, 0.72, sheetField_(p, 9, 7280) + 0.25 * (some.x - 0.5));
   let low: f32 = max(smoothstep(0.62, 0.98, in_), 0.9 * dish);
-  // (Told as half low at the most: a dry country's lowest places are a badland's floor of washed clay, made/cover.wgsl.)
-  return vec3f(uneven - deep - 1.1 * dish, 0.45 * low, dry * (1.0 - low) * (1.0 - dish));
+  // (Told as half low at the most: a dry country's lowest places are a badland's floor of washed clay, made/cover.wgsl. And a little of both all over it: so its steep sides are
+  // known for a meadow's (made/ground.wgsl `loose_`), whose turf holds where another slope's soil is gone: where a few slopes add up past 34 degrees, one place in a thousand, a grey panel of bare rock lay a hundred metres long, 2026-12-30.)
+  return vec3f(uneven - deep - 1.1 * dish, MEADOW_BOTH_ + 0.45 * low, MEADOW_BOTH_ + 0.85 * dry * (1.0 - low) * (1.0 - dish));
 }
