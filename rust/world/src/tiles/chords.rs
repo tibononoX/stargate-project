@@ -5,6 +5,7 @@ use base::sums;
 
 use super::Planes;
 use super::beds::{Bare, Beds, Step, bent};
+use super::bowls::Bowls;
 use super::cones::Cones;
 use crate::map::crew::Crew;
 use crate::map::ice::over_floor;
@@ -136,6 +137,7 @@ pub struct Cutter<'a> {
     pub beds: &'a Beds,
     pub cells: &'a [V4<f32>],
     pub cones: &'a Cones,
+    pub bowls: &'a Bowls,
     /// The side of the tile's own cells, m: what its ways aside hang on.
     pub cell_m: f64,
     /// Whether it is a world's own land (`Facts::ranges`): its ridges what its streams leave (rust-plan/18, A5).
@@ -179,13 +181,14 @@ impl<'a> Cutter<'a> {
             beds: &planes.beds,
             cells: &planes.cells,
             cones: &planes.cones,
+            bowls: &planes.bowls,
             cell_m,
             ours,
         }
     }
     /// Its land before any valley is cut in it.
     pub fn bare(&self) -> Bare<'a> {
-        Bare { tile: &self.beds.tile, cells: self.cells, summers: &self.plan.summers, cones: self.cones, lids: false }
+        Bare { tile: &self.beds.tile, cells: self.cells, summers: &self.plan.summers, cones: self.cones, bowls: Some(self.bowls), lids: false }
     }
     fn valleys(&self) -> &Valleys {
         &self.plan.valleys

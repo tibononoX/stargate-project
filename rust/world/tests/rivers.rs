@@ -16,7 +16,7 @@ mod walk;
 
 use base::jobs::Pool;
 use walk::{Lies, MAY, On, Step, Walker, apart, beside, picked, stretches};
-use world::map::ways::{V3, dot, face_way, unit, way_face};
+use world::map::ways::{V3, cross, dot, face_way, unit, way_face};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
 use world::tiles::{CELLS, Cutter, Lists, SIDE, TILE, TileKey, finest, level_size};
 use world::worlds::Which;
@@ -144,6 +144,49 @@ fn no_river_climbs_where_one_did() {
             println!("world {seed}: {:.1} km walked, {most:.2} m up at the most", long / 1000.0);
             assert!(long > 1000.0 && most <= MAY, "world {seed}: {long:.0} m walked, {most:.1} m up at once");
         }
+    }
+}
+
+/// By how many of a world's great craters its rivers are walked; the most one may climb there, m, and by how much one stretch in twenty may (`ONE_IN`): by 227 of them on six worlds 26 of 996
+/// climbed by over half a metre, two by over 5, the worst 27; 79 of 884 and 965 m before (2026-12-29).
+const CRATERS: usize = 12;
+const CLIMBS: f64 = 30.0;
+const SOME: f64 = 5.0;
+/// None climbs by a great crater (rust-plan/24, RW7): their beds were told by a land without them, level over a bowl 900 m deep. Those its map's rivers run through are only as deep as they leave
+/// them (`world::tiles::bowls`); those by no river, as deep as they were made.
+#[test]
+fn no_river_climbs_by_a_great_crater() {
+    let pool = Pool::for_this_computer();
+    for seed in [3000, 114] {
+        let p = frame::world(Which::gate(seed), &pool).0;
+        let (m, bowls) = (&p.mapped, &p.mapped.planes.bowls);
+        let by_river = |at: V3| m.plan.valleys.runs(world::map::ways::cell_of(at, m.map.size));
+        let all: Vec<_> = m.plan.craters.iter().zip(&bowls.craters).filter(|(v, _)| by_river(v.at)).collect();
+        let left: Vec<f64> = m.plan.craters.iter().zip(&bowls.craters).map(|(made, now)| now.deep / made.deep.max(1e-9)).collect();
+        let many = |f: fn(f64) -> bool| left.iter().filter(|v| f(**v)).count();
+        println!("world {seed}: {} great craters, {} as deep as made, {} over half, {} under a tenth", left.len(), many(|v| v >= 1.0), many(|v| v > 0.5), many(|v| v < 0.1));
+        assert!(many(|v| v >= 1.0) > 0 && left.iter().all(|v| (0.0..=1.0).contains(v)), "world {seed}: {left:.2?}");
+        // (Where each cuts its rim and its floor: its middle, and round it at six tenths of its half width.)
+        let ways: Vec<V3> = all.iter().step_by((all.len() / CRATERS).max(1)).flat_map(|(v, _)| {
+            let e = unit(cross([0.0, 1.0, 0.0], v.at));
+            let n = cross(v.at, e);
+            let round = move |k: i32| {
+                let (y, x) = (f64::from(k) * std::f64::consts::TAU / 6.0).sin_cos();
+                unit(std::array::from_fn(|i| v.at[i] + 0.6 * v.crater * (x * e[i] + y * n[i])))
+            };
+            std::iter::once(v.at).chain((0..6).map(round))
+        }).collect();
+        let walked: Vec<walk::Stretch> = std::thread::scope(|s| {
+            let each: Vec<_> = ways.chunks(ways.len().div_ceil(THREADS)).map(|some| s.spawn(|| some.iter().flat_map(|way| from_one(&p, *way)).collect::<Vec<_>>())).collect();
+            each.into_iter().flat_map(|t| t.join().unwrap()).collect()
+        });
+        let (climb, worst) = (walked.iter().filter(|s| s.back > SOME).count(), walked.iter().map(|s| s.back).fold(0.0, f64::max));
+        for s in walked.iter().filter(|s| s.back > MAY) {
+            let [from, to] = s.between.map(|w| lat_lon_on_planet(seed, w).map(f64::to_degrees));
+            println!("  {:.1} m from {from:.5?} to {to:.5?}, half as wide {:.0} m, {:.0} m high", s.back, s.half, s.high);
+        }
+        println!("world {seed}: {} stretches by them, {climb} climb by over {SOME} m, by {worst:.1} m at the most", walked.len());
+        assert!(walked.len() > 20 && climb * ONE_IN <= walked.len().max(ONE_IN) && worst < CLIMBS, "world {seed}: {climb} of {}, by {worst:.1} m", walked.len());
     }
 }
 
