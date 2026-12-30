@@ -292,6 +292,37 @@ fn mereRiver_(x: vec3f, level: i32) -> vec4f {
   return vec4f(max(abs(off.x), off.y - 0.75 * world_.R_ / MERE_FINEST_) - bedOf(runs.y, 0.0) - bankOf(runs.y) / 0.35, runs.x, held, runs.y);
 }
 
+// Which of its kinds is nearest a place, mereAt's: a district's, a frozen plain's (mereThawed_) or a river's old bend (mereOld_); the step from the frame's middle to its middle, m.
+var<private> mereOld_: bool = false;
+var<private> mereThawed_: bool = false;
+
+fn mereWhich_(d: vec3f, own: vec3f, w: Water_, px: f32, mean: f32, summer: f32) -> vec3f {
+  // (The sea's level is told some 200 km inland, over land that stands dry: no water for a river's old bends, or none lay on a coast's plains. Its other small lakes keep off it.)
+  let told: bool = w.a.x > -0.5;
+  var x: vec3f = vec3f(0.0);
+  if (!told && world_.meres_ > 0.0 && mereShare_ > 0.0) {
+    let face: i32 = mereNearest(fr.u_toMap * d);
+    x = own + world_.R_ * (transpose(fr.u_toMap) * normalize(mereFaceVec(face, 2.0 * mereAtSt_.x - 1.0, 2.0 * mereAtSt_.y - 1.0)) - d);
+  }
+  // (Fewer to none where a district has lakes of its own, whose land would end across them.)
+  let thaws: f32 = frozenPlain_(mean, summer, 0.0) * (1.0 - smoothstep(0.0, 0.01, mereShare_));
+  mereThawed_ = !told && mereHeld_ <= 0.0 && thaws > 0.0 && px < 60.0 && length(uphill_) < 0.1;
+  if (mereThawed_) {
+    let north: vec3f = transpose(fr.u_toMap) * vec3f(0.0, 1.0, 0.0);
+    x = thawNearest_(own, d, normalize(north - d * dot(north, d) + vec3f(1e-6, 0.0, 0.0)), thaws);
+    mereMost_ = 60.0;
+  }
+  // (A river's old bends, where there is neither: oldBends.wgsl.)
+  // (Fewer to none towards both, not at once: one was cut where a frozen plain began.)
+  let olds: f32 = world_.ownForms_ * (1.0 - smoothstep(0.05, 0.1, length(uphill_))) * (1.0 - smoothstep(0.0, 0.01, mereShare_)) * max(smoothstep(-3.0, -2.0, mean), 1.0 - smoothstep(-3.0, -2.0, summer));
+  mereOld_ = world_.meres_ > 0.0 && mereHeld_ <= 0.0 && !mereThawed_ && olds > 0.0 && px < 60.0 && isDry() <= 0.5 && oldBendsBy_(w, olds);
+  if (mereOld_) {
+    x = oldNearest_(own, d);
+    mereMost_ = 160.0;
+  }
+  return x;
+}
+
 // The mere by a place: d its way (the gate's land's frame), own its step from the frame's middle (m), w its map's water there (landAt's, less
 // from_), px the spacing of what draws it (m), level its map's level, gate how far from the gate (m: none within 500 m of it). Where the map is read
 // is put back as it was.
@@ -301,32 +332,11 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   formFloor_ = 0.0;
   mereMost_ = MERE_REACH_;
   mereUnder_ = 0.0;
-  // (The sea's level is told some 200 km inland, over land that stands dry: no water for a river's old bends, or none lay on a coast's plains. Its other small lakes keep off it.)
-  let told: bool = w.a.x > -0.5;
   if (w.a.x > 0.5) {
     return;
   }
-  var x: vec3f = vec3f(0.0);
-  if (!told && world_.meres_ > 0.0 && mereShare_ > 0.0) {
-    let face: i32 = mereNearest(fr.u_toMap * d);
-    x = own + world_.R_ * (transpose(fr.u_toMap) * normalize(mereFaceVec(face, 2.0 * mereAtSt_.x - 1.0, 2.0 * mereAtSt_.y - 1.0)) - d);
-  }
-  // (Fewer to none where a district has lakes of its own, whose land would end across them.)
-  let thaws: f32 = frozenPlain_(mean, summer, 0.0) * (1.0 - smoothstep(0.0, 0.01, mereShare_));
-  let thawed: bool = !told && mereHeld_ <= 0.0 && thaws > 0.0 && px < 60.0 && length(uphill_) < 0.1;
-  if (thawed) {
-    let north: vec3f = transpose(fr.u_toMap) * vec3f(0.0, 1.0, 0.0);
-    x = thawNearest_(own, d, normalize(north - d * dot(north, d) + vec3f(1e-6, 0.0, 0.0)), thaws);
-    mereMost_ = 60.0;
-  }
-  // (A river's old bends, where there is neither: oldBends.wgsl.)
-  // (Fewer to none towards both, not at once: one was cut where a frozen plain began.)
-  let olds: f32 = world_.ownForms_ * (1.0 - smoothstep(0.05, 0.1, length(uphill_))) * (1.0 - smoothstep(0.0, 0.01, mereShare_)) * max(smoothstep(-3.0, -2.0, mean), 1.0 - smoothstep(-3.0, -2.0, summer));
-  let old: bool = world_.meres_ > 0.0 && mereHeld_ <= 0.0 && !thawed && olds > 0.0 && px < 60.0 && isDry() <= 0.5 && oldBendsBy_(w, olds);
-  if (old) {
-    x = oldNearest_(own, d);
-    mereMost_ = 160.0;
-  }
+  let x: vec3f = mereWhich_(d, own, w, px, mean, summer);
+  let old: bool = mereOld_;
   if (mereHeld_ <= 0.0) {
     return;
   }
@@ -413,7 +423,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   mereDeep_ *= left;
   mereKnob_ *= left;
   // (A frozen plain's lakes on its level ground alone.)
-  mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_ * select(1.0, step(steep, 0.022), thawed) * select(1.0, 1.0 - smoothstep(0.04, 0.07, steep), old);
+  mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_ * select(1.0, step(steep, 0.022), mereThawed_) * select(1.0, 1.0 - smoothstep(0.04, 0.07, steep), old);
 }
 
 // Its broadest hills at a step q from the frame's middle (m), its map's land (landAt's up) there and a piece so fine (relief.wgsl reliefOf's, the
