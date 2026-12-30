@@ -92,7 +92,7 @@ impl Flown {
         // One's hands (nothing held, set nor turned on, the player's own bindings and speeds kept), lamps and HUD.
         let (was, c) = (std::mem::take(&mut self.controls), &mut self.controls);
         (c.binds, c.own, c.speed, c.looks, c.by_pad) = (was.binds, was.own, was.speed, was.looks, was.by_pad);
-        self.hud.anew(&self.controls.binds);
+        self.hud.anew();
         (self.kit, self.torch.head, self.uses) = (Default::default(), false, false);
         self.outside_far = Default::default();
         // What was left on the ground.

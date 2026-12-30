@@ -157,7 +157,7 @@ pub struct Displays {
     /// How far each is moved on the sheet, as last laid.
     moves: [P2; 3],
     wrong: Wrong,
-    keys: [Words; 3],
+    pub(crate) keys: [Words; 3],
     /// The cursor, while it is out (window px); where it is on the sheet; that it moved since the last frame, that it clicked.
     pointer: Option<P2>,
     pointed: Option<P2>,
