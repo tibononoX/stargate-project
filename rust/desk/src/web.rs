@@ -91,6 +91,11 @@ pub fn left() {
     let _ = whole.location().assign("/");
 }
 
+/// The version of the release this page is of (scripts/release.mjs); empty in a build of ours.
+pub fn version() -> String {
+    let meta = web_sys::window().and_then(|w| w.document()).and_then(|d| d.query_selector("meta[name=version]").ok().flatten());
+    meta.and_then(|m| m.get_attribute("content")).unwrap_or_default()
+}
 /// The page's title: what a window's would be.
 pub fn titled(text: &str) {
     if let Some(d) = web_sys::window().and_then(|w| w.document()) {

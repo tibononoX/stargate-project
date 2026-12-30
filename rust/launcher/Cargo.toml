@@ -1,0 +1,23 @@
+[package]
+name = "launcher"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+# The launcher (docs/systems/the-launcher.md): what a friend downloads. It installs itself, brings the game up to date from the site and starts it.
+# Nothing here that the project had not already: Windows itself downloads and checks (`windows`).
+[dependencies]
+egui = { version = "0.38", default-features = false }
+flate2 = "1"
+painted = { path = "../painted" }
+serde.workspace = true
+serde_json.workspace = true
+softbuffer = { version = "0.4", default-features = false }
+ui = { path = "../ui" }
+winit = "0.30"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Networking_WinHttp", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[lints]
+workspace = true

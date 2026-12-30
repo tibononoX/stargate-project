@@ -12,7 +12,7 @@ import type { Repositories } from './db/repositories.js';
 import { FRIENDS_PATH, friendsPage, noFriends } from './friends.js';
 import { errorHandler, HttpError } from './http.js';
 import { consoleMailer, smtpMailer, type Mailer } from './mail/mailer.js';
-import { givePage, publicKey, releases, RELEASES_PATH, type Releases } from './releases.js';
+import { givePage, publicKey, releases, RELEASES_PATH, type Branch, type Releases } from './releases.js';
 
 export type AppDeps = {
   repos: Repositories;
@@ -60,7 +60,9 @@ export function createApp(config: Config, deps: AppDeps) {
   app.use(helmet({ contentSecurityPolicy: { useDefaults: false, directives: CSP } }));
   app.use([GALAXY_PATH, GALAXY_CODE, RELEASES_PATH], helmet.contentSecurityPolicy({ useDefaults: false, directives: GALAXY_CSP }), helmet.crossOriginEmbedderPolicy());
   // (Before the site reads what is sent to it: a release's files are taken as they come.)
-  const sent = config.releasesKey ? releases({ dir: path.join(config.dataDir, 'releases'), key: publicKey(config.releasesKey), now: deps.now ?? (() => new Date()) }) : null;
+  const line = (branch: Branch, folder: string, key: string) => releases({ dir: path.join(config.dataDir, folder), key: publicKey(key), now: deps.now ?? (() => new Date()), branch });
+  if (config.releasesKey) app.use(`${RELEASES_PATH}/dev`, line('dev', 'releases-dev', config.releasesKey).router);
+  const sent = config.releasesKey ? line('live', 'releases', config.releasesKey) : null;
   if (sent) app.use(RELEASES_PATH, sent.router);
   app.use(express.json({ limit: '16kb' }));
 
