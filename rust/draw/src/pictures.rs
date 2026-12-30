@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use crate::list::{FRAME, Pass, Res, life};
+use crate::writes::Writes;
 
 pub const DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth32FloatStencil8;
 pub const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
@@ -146,7 +147,7 @@ impl Pictures {
         // (The lists the tiles are sorted into: begun anew each frame too.)
         let (fresh, lists) = by.map(|b| (b.fresh.clone(), b.lists.clone())).unwrap_or_else(|| {
             let fresh = list("the squares, none yet", 16 * u64::from(LISTS), U::COPY_SRC | U::COPY_DST);
-            queue.write_buffer(&fresh, 0, base::bytemuck::bytes_of(&[[4u32, 0, 0, 0]; LISTS as usize]));
+            queue.put(&fresh, 0, base::bytemuck::bytes_of(&[[4u32, 0, 0, 0]; LISTS as usize]));
             bytes += 36 * tiles;
             (fresh, HashMap::from([
                 (Res::Tiles, list("the tiles", 8 * tiles * u64::from(LISTS), U::STORAGE)),
@@ -275,7 +276,7 @@ pub fn laid(device: &wgpu::Device, queue: &wgpu::Queue, d: &wgpu::TextureDescrip
             size,
         );
     }
-    queue.submit([encoder.finish()]);
+    queue.send(encoder.finish());
     t
 }
 /// Several of a picture's layers asked back at one of its sizes: from the first, how many.
@@ -292,7 +293,7 @@ pub fn ask_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu:
         wgpu::TexelCopyBufferInfo { buffer: &buffer, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(h) } },
         wgpu::Extent3d { width: w, height: h, depth_or_array_layers: many },
     );
-    queue.submit([encoder.finish()]);
+    queue.send(encoder.finish());
     let came = Arc::new(AtomicU8::new(0));
     let to = came.clone();
     buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| to.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));

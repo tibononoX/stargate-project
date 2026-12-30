@@ -6,6 +6,7 @@ use world::pieces::{PAGES, Paging};
 use crate::data::Data;
 use crate::groups::Groups;
 use crate::programs::{Made, Programs};
+use crate::writes::Writes;
 
 /// Its half sizes with itself: slopes told by 16 bits each way, how fresh its craters are by 8, how much higher it stands than its mesh by 16.
 const SIZES: u32 = 6;
@@ -92,7 +93,7 @@ impl Pages {
         let (programs, groups, data) = by;
         let (Some(Made::Draws(program)), Some((own, draw))) = (programs.get("pages", None), groups.own.get("pages")) else { return false };
         for (k, p) in these.iter().enumerate() {
-            queue.write_buffer(&self.quarters, 4 * 64 * k as u64, bytemuck::cast_slice(&p.quarters));
+            queue.put(&self.quarters, 4 * 64 * k as u64, bytemuck::cast_slice(&p.quarters));
         }
         let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
         for (k, p) in these.iter().enumerate() {

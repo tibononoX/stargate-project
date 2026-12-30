@@ -8,6 +8,7 @@ use crate::groups::Source;
 use crate::list::Res;
 use crate::pictures::COLOUR;
 use crate::programs::Made;
+use crate::writes::Writes;
 
 /// Its block and its pictures, as the shaders name them: the way's rings, its wall's clouds, the wall as drawn, the last view of the world left,
 /// and what a smaller size is made from.
@@ -225,7 +226,7 @@ impl crate::scene::Scene {
         let Some(wall) = &self.trip.wall else { return Ok(()) };
         let mut encoder = device.create_command_encoder(&Default::default());
         self.trip_halved(device, &mut encoder, wall, "tripHalf")?;
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         Ok(())
     }
     /// The view as it is now kept as the last view of the world left, no wider than `most` pixels, with its smaller sizes.
@@ -249,7 +250,7 @@ impl crate::scene::Scene {
             p.draw(0..3, 0..1);
         }
         self.trip_halved(device, &mut encoder, &was, by)?;
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         self.data.pictures.insert(WAS.to_string(), was.picture.create_view(&Default::default()));
         self.trip.was = Some(was);
         self.trip.groups.clear();
@@ -261,7 +262,7 @@ impl crate::scene::Scene {
         let t = &self.trip;
         let (Some(wall), Some(group), Some(block), Some(seen)) = (&t.wall, t.groups.get(by), self.data.buffers.get(BLOCK), self.pictures.view(Res::View)) else { return };
         let Some(Made::Draws(program)) = self.programs.get(by, None) else { return };
-        queue.write_buffer(block, 0, bytemuck::bytes_of(told));
+        queue.put(block, 0, bytemuck::bytes_of(told));
         let (view, k) = if onto == Onto::Wall { (&wall.sizes[0], 0) } else { (seen, 1) };
         let load = if t.begun[k] { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) };
         let mut encoder = device.create_command_encoder(&Default::default());
@@ -284,7 +285,7 @@ impl crate::scene::Scene {
                 _ => {}
             }
         }
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         self.trip.begun[k] = true;
     }
     /// All white over the world's frame, so much of it (none: no more): the end of a trip, which the world there comes out of.
@@ -298,7 +299,7 @@ impl crate::scene::Scene {
             self.trip.white = Some(Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] }.group(device, "tripWhite", layout, binds)?);
         }
         if let Some(b) = self.data.buffers.get(WHITE) {
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&[white; 4]));
+            queue.put(b, 0, bytemuck::cast_slice(&[white; 4]));
         }
         Ok(())
     }

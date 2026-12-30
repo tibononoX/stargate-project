@@ -10,6 +10,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use draw::globed::Halver;
 pub use draw::globed::{SIDE as FINE, SMALL, mean_of};
 use draw::scene::Scene;
+use draw::writes::Writes;
 use world::other_world::Body;
 use world::moment::{At, Moment, Over, View, When};
 use world::pieces::{Detail, Land};
@@ -92,7 +93,7 @@ pub(crate) fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, cube: &wgpu:
     let mut encoder = device.create_command_encoder(&Default::default());
     let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(side) };
     encoder.copy_texture_to_buffer(cube.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &buffer, layout }, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 });
-    queue.submit([encoder.finish()]);
+    queue.send(encoder.finish());
     let here = Arc::new(AtomicBool::new(false));
     let flag = here.clone();
     buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| flag.store(r.is_ok(), Relaxed));

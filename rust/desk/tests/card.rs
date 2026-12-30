@@ -27,6 +27,32 @@ fn a_lost_card_is_met() {
     }
 }
 
+/// What a frame writes by memory kept from frame to frame, as the window's do (`draw::writes`), is what the queue's own way writes: the same picture, frame
+/// after frame, the eye gone on between them.
+#[test]
+fn what_is_written_by_kept_memory_is_the_same() {
+    let pool = Pool::for_this_computer();
+    let Some(card) = card(false) else { return };
+    let gone = |kept: bool| {
+        let mut s = scene(&card, &pool);
+        if kept {
+            draw::writes::open(&card.device, &card.queue);
+        }
+        let mut eye = s.first_eye();
+        let pictures: Vec<_> = (0..4)
+            .map(|_| {
+                draw::eye::go(&mut eye, 20.0, 5.0, 30.0);
+                s.look(&card.queue, &Packet { eye });
+                bench::picture(&card, &mut s).expect("a picture")
+            })
+            .collect();
+        draw::writes::shut();
+        pictures
+    };
+    let (own, kept) = (gone(false), gone(true));
+    assert!(own[0] != own[3] && own == kept, "another picture by the memory kept");
+}
+
 /// Direct3D's code kept in a folder, made for the registers we take wgpu to have: the same picture as by wgpu's own way, but for a step of a colour in under a byte of a thousand.
 #[test]
 fn kept_code_draws_the_same() {

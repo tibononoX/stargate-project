@@ -9,6 +9,7 @@ use wgpu::util::DeviceExt;
 use crate::bound::{What, made};
 use crate::groups::{Holds, Source};
 use crate::programs::Made;
+use crate::writes::Writes;
 
 /// Its block, its pictures, as the shaders name them; its sun picture's side, px; its glyphs' picture (forms::jumper::told `GLYPH_BOX`).
 pub const BLOCK: &str = "shp";
@@ -310,11 +311,11 @@ impl crate::scene::Scene {
             *to = v.into();
         }
         block.u_scars = self.ship.scars.into();
-        queue.write_buffer(&self.ship.slots[slot], 0, bytemuck::bytes_of(&block));
+        queue.put(&self.ship.slots[slot], 0, bytemuck::bytes_of(&block));
         // (The jumper's is what he reads where he is in none.)
         let his = if self.in_turn > 0 { self.data.buffers.get(BLOCK).filter(|_| self.ship.his) } else { self.ship.aboard.as_ref().filter(|_| self.moored.iter().all(|s| !s.his)) };
         if let Some(b) = his.filter(|_| onto == Onto::View && self.ship.view.is_empty()) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
+            queue.put(b, 0, bytemuck::bytes_of(&block));
         }
         for program in [program, EARLY].into_iter().take(if program == "ship" { 2 } else { 1 }) {
             if !self.ship.groups.contains_key(&(program, slot)) {
@@ -402,7 +403,7 @@ impl crate::scene::Scene {
     pub fn ship_sent(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), onto: Onto, clear: bool) {
         let mut encoder = device.create_command_encoder(&Default::default());
         self.ship_laid(&mut encoder, onto, clear);
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
     }
     /// The same into a sending begun.
     pub(crate) fn ship_laid(&mut self, encoder: &mut wgpu::CommandEncoder, onto: Onto, clear: bool) {

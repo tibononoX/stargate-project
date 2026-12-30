@@ -3,6 +3,7 @@
 //! pane's plane at its depth, so that what is nearer than the glass hides it, and cut where the glass ends.
 use base::bytemuck::{self, Pod, Zeroable};
 use wgpu::util::DeviceExt;
+use crate::writes::Writes;
 
 /// Its block, its marks, the glass's outline, its letters' picture, as the shaders name them.
 pub const BLOCK: &str = "hud";
@@ -120,7 +121,7 @@ impl crate::scene::Scene {
         let n = outline.len().min(CORNERS);
         corners[..n].copy_from_slice(&outline[..n]);
         if let Some(b) = self.data.buffers.get(GLASS) {
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&corners));
+            queue.put(b, 0, bytemuck::cast_slice(&corners));
         }
         // (Its hologram's picture, small till it is first drawn: its pass reads one.)
         let size = self.holo_size();
@@ -143,10 +144,10 @@ impl crate::scene::Scene {
             return;
         }
         if let Some(b) = self.data.buffers.get(BLOCK) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&Block { marks: n as u32, ..*block }));
+            queue.put(b, 0, bytemuck::bytes_of(&Block { marks: n as u32, ..*block }));
         }
         if let Some(b) = self.data.buffers.get(MARKS) {
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&marks[..n]));
+            queue.put(b, 0, bytemuck::cast_slice(&marks[..n]));
         }
     }
 }

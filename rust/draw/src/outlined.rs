@@ -1,6 +1,7 @@
 //! The thin line round what the use key would act on (desk/src/using.rs), a door or a seat: one pass over the view by the depth it was drawn with (`pass/outlined.wgsl`), round what of the picture lies
 //! in a box of the thing's own frame. Nothing of the thing's own drawing knows of it.
 use base::bytemuck::{self, Pod, Zeroable};
+use crate::writes::Writes;
 
 /// Its block, as the shaders name it.
 pub const BLOCK: &str = "outlined";
@@ -104,7 +105,7 @@ impl crate::scene::Scene {
     pub fn outlined_told(&mut self, queue: &wgpu::Queue, block: &Block) {
         self.outlined.shown = block.any() && self.outlined_has();
         if let Some(b) = self.data.buffers.get(BLOCK).filter(|_| self.outlined.shown) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(block));
+            queue.put(b, 0, bytemuck::bytes_of(block));
         }
     }
 }

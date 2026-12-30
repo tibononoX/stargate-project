@@ -19,6 +19,7 @@ use crate::pages::Pages;
 use crate::pictures::{Common, Pictures};
 use crate::programs::{Lent, Programs, Trust};
 use crate::whole::Whole;
+use crate::writes::Writes;
 
 /// What a frame's own lists take, bytes: the pieces moved, and a little.
 const ARENA: usize = 1 << 20;
@@ -255,7 +256,7 @@ impl Scene {
             sun_laid: false,
             hidden: crate::layers::Layers::ALL,
         };
-        queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
+        queue.put(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.eye = Some((first, s.given.size));
         Ok(s)
     }
@@ -311,7 +312,7 @@ impl Scene {
             for k in 0..BESIDE {
                 (all[0][k], all[1][k]) = (which[k] as f32, open[k]);
             }
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&all));
+            queue.put(b, 0, bytemuck::bytes_of(&all));
         }
     }
     /// One drawn beside taken over as the one drawn (`from`, the one it takes the place of, at its size): its land made whole (`whole_land`), its
@@ -346,7 +347,7 @@ impl Scene {
         {
             let mut encoder = device.create_command_encoder(&Default::default());
             encoder.copy_texture_to_texture(kept.texture().as_image_copy(), into.texture().as_image_copy(), kept.texture().size());
-            queue.submit([encoder.finish()]);
+            queue.send(encoder.finish());
             self.aside.smooth.kept_of(&from.aside.smooth);
         }
         Ok(())
@@ -393,7 +394,7 @@ impl Scene {
     /// The shaders' tables given anew: no program is made again for them.
     pub fn tables(&self, queue: &wgpu::Queue, bytes: &[u8]) {
         if let Some(b) = self.data.buffers.get("tables").filter(|_| bytes.len() == made::TABLES.len()) {
-            queue.write_buffer(b, 0, bytes);
+            queue.put(b, 0, bytes);
         }
     }
 
@@ -479,12 +480,12 @@ impl Scene {
         let moved = moved(&self.arena, &self.given, &p.eye, tall, climbed, &mut frame);
         let stood = Stood { at: p.eye.at.map(f64::from), axes: eye::axes(&p.eye).map(|a| a.map(f64::from)), wide: [p.eye.wide, p.eye.wide * tall] };
         self.aside.standing = Some(Standing { see: moved.see, way: bytemuck::cast(frame.u_way), sky: None, stood: Some(stood), clock: frame.u_wind.w, open: frame.u_adapted.y });
-        queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&moved.see));
+        queue.put(&self.draws, 0, bytemuck::bytes_of(&moved.see));
         if let Some(b) = self.data.buffers.get("fr") {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&frame));
+            queue.put(b, 0, bytemuck::bytes_of(&frame));
         }
         if let Some(pieces) = moved.pieces {
-            queue.write_buffer(&self.data.pieces, 0, bytemuck::cast_slice(pieces));
+            queue.put(&self.data.pieces, 0, bytemuck::cast_slice(pieces));
         }
         self.climbed |= climbed;
     }

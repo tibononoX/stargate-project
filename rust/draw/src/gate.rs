@@ -8,6 +8,7 @@ use crate::bound::made;
 use crate::data::Data;
 use crate::groups::Source;
 use crate::programs::Made;
+use crate::writes::Writes;
 
 /// The block, as the shaders name it; so many things are drawn at the most.
 pub const BLOCK: &str = "gatesOf";
@@ -130,7 +131,7 @@ impl Same {
             }
             other => *other = Some((to.clone(), numbers.to_vec())),
         }
-        queue.write_buffer(to, 0, bytemuck::cast_slice(numbers));
+        queue.put(to, 0, bytemuck::cast_slice(numbers));
     }
 }
 impl Kept {
@@ -172,7 +173,7 @@ impl Gate {
         (self.here, self.shown) = (now.is_some(), now.is_some() && seen);
         let (Some((told, cuts)), Some(b)) = (now, data.buffers.get(BLOCK)) else { return };
         self.cuts = cuts;
-        queue.write_buffer(b, 0, bytemuck::bytes_of(told));
+        queue.put(b, 0, bytemuck::bytes_of(told));
     }
     /// How many triangles and lines of it are drawn this frame.
     pub fn count(&self) -> (u32, u32) {
@@ -244,10 +245,10 @@ impl crate::scene::Scene {
             return;
         }
         self.gate.lamps = by[3];
-        queue.write_buffer(buffer, offset_of!(made::Gate_, lampsBy_) as u64, bytemuck::bytes_of(&by));
+        queue.put(buffer, offset_of!(made::Gate_, lampsBy_) as u64, bytemuck::bytes_of(&by));
         if by[3] > 0.0 {
-            queue.write_buffer(buffer, offset_of!(made::Gate_, lampsAre_) as u64, bytemuck::cast_slice(&lamps[..8 * by[3] as usize]));
-            queue.write_buffer(buffer, offset_of!(made::Gate_, lampsIn_) as u64, bytemuck::cast_slice(boxes));
+            queue.put(buffer, offset_of!(made::Gate_, lampsAre_) as u64, bytemuck::cast_slice(&lamps[..8 * by[3] as usize]));
+            queue.put(buffer, offset_of!(made::Gate_, lampsIn_) as u64, bytemuck::cast_slice(boxes));
         }
     }
     /// His flashlight, or the jumper's headlight, on what is round it this frame: its block's numbers in their order (`Torch_`; `sim::torch`).
@@ -259,7 +260,7 @@ impl crate::scene::Scene {
     /// The lips of soil round the rocks near (`Mounds_`; `desk::lips`), told when they change.
     pub fn lips_told(&self, queue: &wgpu::Queue, block: &made::Mounds_) {
         if let Some(buffer) = self.data.buffers.get("mounds_") {
-            queue.write_buffer(buffer, 0, bytemuck::bytes_of(block));
+            queue.put(buffer, 0, bytemuck::bytes_of(block));
         }
     }
     /// This frame's gate: `Gate::tell`.
@@ -279,7 +280,7 @@ impl crate::scene::Scene {
             self.gate.cast = Some((sees, group));
         }
         let Some((sees, group)) = &self.gate.cast else { return };
-        queue.write_buffer(sees, 0, bytemuck::bytes_of(see));
+        queue.put(sees, 0, bytemuck::bytes_of(see));
         let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[onto], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
         let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("the gate in the sun's map"), depth_stencil_attachment: Some(depth), ..Default::default() });
         p.set_pipeline(program);

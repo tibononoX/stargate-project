@@ -11,6 +11,7 @@ use world::worlds::Placed;
 
 use crate::scene::Scene;
 use crate::weather_map::{READ, WeatherMap};
+use crate::writes::Writes;
 
 /// Its block and its shapes, as the shaders name them.
 const BLOCK: &str = "clouded_";
@@ -115,7 +116,7 @@ impl Scene {
         let whole = map.whole() && ready;
         self.clouds.shown = whole && (block.much > 0.0 || block.rests[1] > 0.0);
         if let Some(b) = self.data.buffers.get(BLOCK).filter(|_| self.clouds.shown) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(block));
+            queue.put(b, 0, bytemuck::bytes_of(block));
         }
         whole
     }

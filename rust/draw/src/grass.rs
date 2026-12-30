@@ -6,6 +6,7 @@ use wgpu::util::DeviceExt;
 use crate::data::Data;
 use crate::programs::{Made, Programs};
 use crate::groups::Groups;
+use crate::writes::Writes;
 
 /// A patch's tufts in the table: 128 a square metre, all of them shown to `WHOLE` m, then fewer the farther (`grass/tuft.wgsl` `there`), 32 at 20 m, which was
 /// all there were (the owner, 2026-12-24: "we'll need denser grass (the real one, not the ground flat texture)"). Room for so many patches' numbers, and for
@@ -66,7 +67,7 @@ impl Grass {
         // (Nobody walks in it till told.)
         self.tread(queue, data, &[]);
         if let Some(b) = data.buffers.get(TABLE) {
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&table[..table.len().min(4 * TUFTS)]));
+            queue.put(b, 0, bytemuck::cast_slice(&table[..table.len().min(4 * TUFTS)]));
         }
     }
     pub fn given(&self) -> bool {
@@ -87,8 +88,8 @@ impl Grass {
         }
         let told = &patches[..patches.len().min(first as usize * 48)];
         if let (Some(p), Some(b)) = (data.buffers.get(PATCHES_OF).filter(|_| !told.is_empty()), data.buffers.get(BANDS)) {
-            queue.write_buffer(p, 0, bytemuck::cast_slice(told));
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&self.bands));
+            queue.put(p, 0, bytemuck::cast_slice(told));
+            queue.put(b, 0, bytemuck::bytes_of(&self.bands));
         }
     }
     /// Where someone walks through it now and went these last seconds: each place's x, its ground's height, z, how long ago (s; under 0, none),
@@ -97,7 +98,7 @@ impl Grass {
         if let Some(b) = data.buffers.get(TRODDEN) {
             let mut all = [[0.0, 0.0, 0.0, -1.0]; TRODDEN_PLACES];
             all.iter_mut().zip(trail).for_each(|(to, p)| *to = *p);
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&all));
+            queue.put(b, 0, bytemuck::cast_slice(&all));
         }
     }
     /// How many tufts are worked out this frame.

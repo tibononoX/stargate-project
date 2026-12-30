@@ -11,6 +11,7 @@ use crate::pages::{Pages, WHICH};
 use crate::programs::{Made, Programs};
 use crate::scene::{Scene, grouped};
 use crate::squares::OnCard;
+use crate::writes::Writes;
 pub use crate::squares::SQUARES;
 
 /// How many pieces are made in a frame as one plays; at the most, in one that nobody sees (`world::pieces::Land::hurried`): what there is room for.
@@ -97,8 +98,8 @@ impl Ground {
         for (k, m) in these.iter().enumerate().take(MOST_HURRIED) {
             give(p, m.node, &mut self.frame, &mut self.lattices);
             self.frame.u_making.x = 1000 * k as i32;
-            queue.write_buffer(&self.told[k].0, 0, bytemuck::bytes_of(&*self.frame));
-            queue.write_buffer(&self.told[k].1, 0, bytemuck::bytes_of(&self.lattices));
+            queue.put(&self.told[k].0, 0, bytemuck::bytes_of(&*self.frame));
+            queue.put(&self.told[k].1, 0, bytemuck::bytes_of(&self.lattices));
         }
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("make"), timestamp_writes: None });
@@ -139,7 +140,7 @@ impl Scene {
         self.given.world = p.numbers;
         self.ground = Some(Ground::new(device, queue, p, &self.programs, &mut self.data, (!self.beside_only, room))?);
         if let Some(b) = self.data.buffers.get("world_") {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&p.numbers));
+            queue.put(b, 0, bytemuck::bytes_of(&p.numbers));
         }
         self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
         Ok(())
@@ -159,7 +160,7 @@ impl Scene {
         if g.room < ROOM {
             let mut encoder = device.create_command_encoder(&Default::default());
             g.grow(device, &mut encoder, &mut self.data, ROOM);
-            queue.submit([encoder.finish()]);
+            queue.send(encoder.finish());
         }
         if !g.whole {
             g.pages = Pages::all(device, &mut self.data, g.fresh);
@@ -217,7 +218,7 @@ impl Scene {
         for (there, here) in [(&was.atlas, &g.atlas), (&was.slopes, &g.slopes)] {
             encoder.copy_buffer_to_buffer(there, 0, here, 0, there.size().min(here.size()));
         }
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         match was.afar.take() {
             Some(pages) => self.afar_given(device, pages),
             None => self.regroup(device),
@@ -286,9 +287,9 @@ fn longer(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, data: &mut 
 
 /// The quarters drawn this beat, in their order.
 fn quarters(queue: &wgpu::Queue, data: &Data, land: &Land) {
-    queue.write_buffer(&data.pieces, 0, bytemuck::cast_slice(&land.quarters));
+    queue.put(&data.pieces, 0, bytemuck::cast_slice(&land.quarters));
     if let Some(b) = data.buffers.get(WHICH) {
-        queue.write_buffer(b, 0, bytemuck::cast_slice(&land.pages_of));
+        queue.put(b, 0, bytemuck::cast_slice(&land.pages_of));
     }
 }
 

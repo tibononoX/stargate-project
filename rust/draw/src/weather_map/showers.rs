@@ -10,6 +10,7 @@ use world::weather::cells::Shower;
 use super::{NONE, four, nothing, program};
 use crate::making::Making;
 use crate::programs::{Made, Order, Texts, Trust};
+use crate::writes::Writes;
 
 /// How far its edges are from the eye, km; its side; how many squares a side they are told by.
 pub const WIDE: f64 = 256.0;
@@ -40,7 +41,7 @@ impl Showers {
         let of = program("weather_showers");
         let buffer = |label, size: usize, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: size as u64, usage, mapped_at_creation: false });
         let ask = buffer("showersAsk_", 16, U::UNIFORM | U::COPY_DST);
-        queue.write_buffer(&ask, 0, bytemuck::bytes_of(&[WIDE as f32, SIDE as f32, SQUARES as f32, 0.0]));
+        queue.put(&ask, 0, bytemuck::bytes_of(&[WIDE as f32, SIDE as f32, SQUARES as f32, 0.0]));
         let told = buffer("showersTold_", 16 * (HEAD + 2 * MOST), U::STORAGE | U::COPY_DST);
         let laid = buffer("showersLaid_", 8 * (SIDE * SIDE) as usize, U::STORAGE | U::COPY_SRC);
         let picture = device.create_texture(&wgpu::TextureDescriptor {
@@ -93,7 +94,7 @@ impl Showers {
         let north = cross(eye, east);
         self.held = [four(eye, WIDE / radius), four(east, f64::from(much)), four(north, 0.0)];
         told(all, (hours, radius), [eye, east, north], &mut self.near, &mut self.list);
-        queue.write_buffer(&self.told, 0, bytemuck::cast_slice(&self.list));
+        queue.put(&self.told, 0, bytemuck::cast_slice(&self.list));
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("the showers"), timestamp_writes: None });
             pass.set_pipeline(&run);

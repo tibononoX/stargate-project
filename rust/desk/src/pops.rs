@@ -6,6 +6,7 @@
 //! land twice as fine: what it lacks there (what goes or comes slowly, over many frames, the first does not see).
 use base::jobs::Pool;
 use draw::scene::Scene;
+use draw::writes::Writes;
 use rules::light::V3;
 use world::moment::{At, Chart};
 use world::pieces::Detail;
@@ -160,7 +161,7 @@ pub(crate) fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, 
         if there {
             scene.draw(&card.queue, &mut encoder, None, None);
         }
-        card.queue.submit([encoder.finish()]);
+        card.queue.send(encoder.finish());
         f.sent(scene);
         card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
         if there {

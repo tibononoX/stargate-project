@@ -15,6 +15,7 @@ use crate::bound::made;
 use crate::data::Data;
 use crate::groups::{Groups, Source};
 use crate::programs::{Made, Programs};
+use crate::writes::Writes;
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const WIDE: u32 = 256;
@@ -151,7 +152,7 @@ impl Tables {
 }
 impl Table {
     fn drawn(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, name: &str, land: &wgpu::BindGroup, by: (&wgpu::RenderPipeline, &wgpu::BindGroup), f: &Frame) {
-        queue.write_buffer(&self.frame, 0, bytemuck::bytes_of(f));
+        queue.put(&self.frame, 0, bytemuck::bytes_of(f));
         let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
         let colours = [Some(wgpu::RenderPassColorAttachment { view: &self.into, depth_slice: None, resolve_target: None, ops })];
         let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some(name), color_attachments: &colours, ..Default::default() });

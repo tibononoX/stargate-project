@@ -6,6 +6,7 @@ use base::bytemuck::{self, Pod, Zeroable};
 
 use crate::programs::Made;
 use crate::trees::Stood;
+use crate::writes::Writes;
 
 /// Its block and its picture, as the shaders name them.
 pub const BLOCK: &str = "holo";
@@ -186,8 +187,8 @@ impl crate::scene::Scene {
         }
         let (cards, ship) = (there("holocards"), there("holoship"));
         let block = Block { sole: self.soles.outline(block.sole[3]), ..*block };
-        queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
-        queue.write_buffer(land, 0, bytemuck::cast_slice(&t.land[..t.land.len().min(PLACES * PLACES)]));
+        queue.put(b, 0, bytemuck::bytes_of(&block));
+        queue.put(land, 0, bytemuck::cast_slice(&t.land[..t.land.len().min(PLACES * PLACES)]));
         let flat = &t.flat[..t.flat.len().min(FLATS) / 3 * 3];
         let stood = if cards { t.stood } else { &[] };
         let hulls = &t.hulls.1[..if ship { t.hulls.1.len().min(PARTS) } else { 0 }];
@@ -199,7 +200,7 @@ impl crate::scene::Scene {
         ] {
             let on = room(device, to, label, bytes.len() as u64);
             if !bytes.is_empty() {
-                queue.write_buffer(&on, 0, bytes);
+                queue.put(&on, 0, bytes);
             }
         }
         h.parts.clear();

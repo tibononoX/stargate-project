@@ -1,5 +1,6 @@
 //! What lies among the trees, on the card: the rocks' grain, two small blocks of noises every rock is painted with.
 use wgpu::util::DeviceExt;
+use crate::writes::Writes;
 
 /// The grain's two blocks, as the shaders name them: a soft noise and how it climbs; spots, flecks and two more noises.
 pub const GRAIN: [&str; 2] = ["u_relief", "u_marks"];
@@ -136,7 +137,7 @@ impl Things {
             }));
         }
         if let Some(b) = self.lying.as_ref().filter(|_| !bytes.is_empty()) {
-            queue.write_buffer(b, 0, bytes);
+            queue.put(b, 0, bytes);
         }
         self.lots.clear();
         let models = &self.models;

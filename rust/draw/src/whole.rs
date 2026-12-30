@@ -19,6 +19,7 @@ use crate::rings::{self, Rings};
 use crate::scene::{Scene, Standing, grouped};
 use crate::shade::{self, Shade};
 use crate::tables::Tables;
+use crate::writes::Writes;
 
 /// What a sky's suns are told by is as large as the card has it.
 const _: () = assert!(size_of::<SunsTold>() == size_of::<made::SunFaces>());
@@ -166,10 +167,10 @@ impl Scene {
         let Some(w) = &self.whole else { return false };
         for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices)), ("suns_", bytemuck::bytes_of(&m.faces))] {
             if let Some(b) = self.data.buffers.get(name) {
-                queue.write_buffer(b, 0, data);
+                queue.put(b, 0, data);
             }
         }
-        queue.write_buffer(&w.sky, 0, bytemuck::bytes_of(&*m.sky));
+        queue.put(&w.sky, 0, bytemuck::bytes_of(&*m.sky));
         // (The sun in the eye laid over all at the end, its glare none before: shafts.rs.)
         crate::shafts::made_blind(queue, &w.sky, &m.sky);
         let none = ([0.0; 4], [[0.0; 4]; 2]);
@@ -180,11 +181,11 @@ impl Scene {
         b.pool = if self.hidden.hides("sheet") { 0.0 } else { self.horizon.middle };
         (b.glows, b.squeeze) = self.aside.glow.as_mut().map_or((0.0, 0.0), |g| (g.told(&m.see, self.pictures.size[1]), g.much.squeeze as f32));
         if let Some(into) = self.data.buffers.get("shafts") {
-            queue.write_buffer(into, 0, bytemuck::bytes_of(&b));
+            queue.put(into, 0, bytemuck::bytes_of(&b));
         }
         self.sun_laid = laid;
         self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood), clock: m.frame.u_wind.w, open: m.frame.u_adapted.y });
-        queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
+        queue.put(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
         let Some(w) = &mut self.whole else { return false };
         self.meadow.lies([m.frame.u_here.x, m.frame.u_here.y]);
@@ -195,7 +196,7 @@ impl Scene {
         }
         if let (Some(a), Some(b)) = (&w.air_shade, self.data.buffers.get(shade::AIR_SEES)) {
             let ([x, y, z, at], much) = (bytemuck::cast::<[f32; 16], [[f32; 4]; 4]>(m.air_sees.0), m.air_sees.1);
-            queue.write_buffer(b, 0, bytemuck::bytes_of::<shade::AirSees>(&[x, y, z, at, [much, 0.0, 0.0, 0.0]]));
+            queue.put(b, 0, bytemuck::bytes_of::<shade::AirSees>(&[x, y, z, at, [much, 0.0, 0.0, 0.0]]));
             if airs.draws && !a.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, (&airs.quarters, &airs.see)) {
                 return false;
             }
@@ -279,7 +280,7 @@ impl Scene {
         let (Some(_), Some(layout), Some(binds)) = (&self.whole, self.programs.own.get("globed"), self.programs.binds.get("globed")) else { return None };
         let numbers = |label: &str, bytes: &[u8]| {
             let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: bytes.len() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-            queue.write_buffer(&b, 0, bytes);
+            queue.put(&b, 0, bytes);
             b
         };
         let mut frame = *m.frame;
@@ -291,7 +292,7 @@ impl Scene {
         let own = (source.group(device, "another world's", layout, binds).ok()?, binds.iter().any(|b| b.what == What::Draw));
         let mut encoder = device.create_command_encoder(&Default::default());
         let kept = into.bake(&mut encoder, &self.programs, &[a, b, c], &own)?;
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         Some(kept)
     }
     /// Its ground's faces, one under the other, once baked: for tools and tests.

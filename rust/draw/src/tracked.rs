@@ -3,6 +3,7 @@
 use base::bytemuck;
 
 use crate::data::Data;
+use crate::writes::Writes;
 
 /// The list, as the shaders name it.
 pub const LIST: &str = "tracks_";
@@ -85,7 +86,7 @@ impl Tracked {
         let list = self.listed(airless, all);
         self.round = Some(eye);
         if let Some(b) = data.buffers.get(LIST) {
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&list));
+            queue.put(b, 0, bytemuck::cast_slice(&list));
         }
     }
     fn listed(&mut self, airless: bool, all: impl Iterator<Item = Told>) -> Vec<[u32; 4]> {
@@ -111,7 +112,7 @@ impl Tracked {
             return false;
         }
         let Some(b) = data.buffers.get(LIST) else { return true };
-        let write = |at: usize, what: &[u8]| queue.write_buffer(b, 16 * at as u64, what);
+        let write = |at: usize, what: &[u8]| queue.put(b, 16 * at as u64, what);
         write(EACH_AT + 2 * self.each.len(), bytemuck::bytes_of(&Tracked::four(m)));
         self.named(m, self.each.len());
         self.each.push(*m);
@@ -159,7 +160,7 @@ impl crate::scene::Scene {
         let Some(k) = self.tracked.faded(eye, reach, left) else { return false };
         let m = self.tracked.each[k];
         if let Some(b) = self.data.buffers.get(LIST) {
-            queue.write_buffer(b, 16 * (EACH_AT + 2 * k) as u64, bytemuck::bytes_of(&Tracked::four(&m)));
+            queue.put(b, 16 * (EACH_AT + 2 * k) as u64, bytemuck::bytes_of(&Tracked::four(&m)));
         }
         self.ground_again(m.at, m.reach);
         true

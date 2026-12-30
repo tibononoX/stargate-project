@@ -8,6 +8,7 @@ use crate::bound::made;
 use crate::groups::Source;
 use crate::horizon::FORMAT;
 use crate::programs::Made;
+use crate::writes::Writes;
 
 /// Its block, the gain it is laid with, and its picture, as the shaders name them.
 pub const BLOCK: &str = "pff";
@@ -104,7 +105,7 @@ impl crate::scene::Scene {
     pub fn kawoosh_places(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), places: &[f32]) {
         let bytes: &[u8] = bytemuck::cast_slice(places);
         match &self.kawoosh.places {
-            Some((buffer, room)) if *room >= bytes.len() => queue.write_buffer(buffer, 0, bytes),
+            Some((buffer, room)) if *room >= bytes.len() => queue.put(buffer, 0, bytes),
             _ => {
                 let mut whole = bytes.to_vec();
                 whole.resize(bytes.len().max(32), 0);
@@ -122,7 +123,7 @@ impl crate::scene::Scene {
         let k = &self.kawoosh;
         let (Some(picture), Some((corners, triangles)), Some((places, _)), Some(block)) = (&k.picture, k.meshes.get(mesh), &k.places, self.data.buffers.get(BLOCK)) else { return };
         let Some(Made::Draws(program)) = self.programs.get(if lit { "puffs1" } else { "puffs0" }, None) else { return };
-        queue.write_buffer(block, 0, bytemuck::bytes_of(told));
+        queue.put(block, 0, bytemuck::bytes_of(told));
         let load = |clear| if self.kawoosh.fresh { wgpu::LoadOp::Clear(clear) } else { wgpu::LoadOp::Load };
         let mut encoder = device.create_command_encoder(&Default::default());
         {
@@ -144,7 +145,7 @@ impl crate::scene::Scene {
             p.set_index_buffer(triangles.slice(..), wgpu::IndexFormat::Uint16);
             p.draw_indexed(0..count, 0, 0..times.max(1));
         }
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         self.kawoosh.fresh = false;
     }
     /// Its picture as it is laid: smeared as its program is told, or as it was drawn.
@@ -154,10 +155,10 @@ impl crate::scene::Scene {
         let (Some(told), Some(block), Some(Made::Draws(program))) = (smear, self.data.buffers.get(crate::horizon::SMEAR), self.programs.get("smear", None)) else {
             let size = wgpu::Extent3d { width: picture.size[0].max(1), height: picture.size[1].max(1), depth_or_array_layers: 1 };
             encoder.copy_texture_to_texture(picture.aside.0.as_image_copy(), picture.plume.as_image_copy(), size);
-            queue.submit([encoder.finish()]);
+            queue.send(encoder.finish());
             return;
         };
-        queue.write_buffer(block, 0, bytemuck::bytes_of(told));
+        queue.put(block, 0, bytemuck::bytes_of(told));
         let to = picture.plume.create_view(&Default::default());
         {
             let colour = wgpu::RenderPassColorAttachment { view: &to, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } };
@@ -169,13 +170,13 @@ impl crate::scene::Scene {
             p.set_bind_group(3, &picture.groups[1], &[]);
             p.draw(0..3, 0..1);
         }
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
     }
     /// Whether its picture is laid over the view this frame, and with what gain.
     pub fn kawoosh_laid(&mut self, queue: &wgpu::Queue, gain: Option<f32>) {
         self.kawoosh.shown = gain.is_some() && self.kawoosh.picture.is_some();
         if let (Some(gain), Some(b)) = (gain, self.data.buffers.get(GAIN)) {
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&[gain, 0.0, 0.0, 0.0]));
+            queue.put(b, 0, bytemuck::cast_slice(&[gain, 0.0, 0.0, 0.0]));
         }
     }
 }

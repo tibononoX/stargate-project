@@ -8,6 +8,7 @@ use crate::data::Data;
 use crate::grass::TUFT;
 use crate::groups::Groups;
 use crate::programs::{Made, Programs};
+use crate::writes::Writes;
 
 /// So many rings at the most; a ring's cells across, and in all; a cell's cards in the first ring and in the others.
 pub const RINGS: usize = 5;
@@ -60,7 +61,7 @@ impl Meadow {
     /// A cell's cards told: those of the ring's cell kept at `slot`.
     pub fn cell(&self, queue: &wgpu::Queue, data: &Data, (ring, slot): (usize, usize), cards: &[f32]) {
         if let Some(b) = data.buffers.get(CARDS_OF).filter(|_| ring < RINGS && slot < CELLS && cards.len() == each(ring) * 8) {
-            queue.write_buffer(b, (first(ring, slot) * CARD) as u64, bytemuck::cast_slice(cards));
+            queue.put(b, (first(ring, slot) * CARD) as u64, bytemuck::cast_slice(cards));
         }
     }
     /// This frame: more cells whose cards' numbers are to be worked out (each its first card and how many it has: they wait till a frame is
@@ -80,10 +81,10 @@ impl Meadow {
         self.runs.extend_from_slice(runs);
         let (Some(w), Some(f), Some(c)) = (data.buffers.get(WORK), data.buffers.get(FARING), data.buffers.get(CARDINGS)) else { return };
         if !work.is_empty() {
-            queue.write_buffer(w, 0, bytemuck::cast_slice(work));
+            queue.put(w, 0, bytemuck::cast_slice(work));
         }
-        queue.write_buffer(f, 0, bytemuck::cast_slice(&[self.work, 0, 0, 0]));
-        queue.write_buffer(c, 0, bytemuck::cast_slice(rings));
+        queue.put(f, 0, bytemuck::cast_slice(&[self.work, 0, 0, 0]));
+        queue.put(c, 0, bytemuck::cast_slice(rings));
     }
     /// How many cards are drawn this frame, in how many runs; how many cells are worked out.
     pub fn count(&self) -> (u32, usize, u32) {
@@ -171,7 +172,7 @@ impl crate::scene::Scene {
         if let Some(b) = self.data.buffers.get("world_") {
             let at = std::mem::offset_of!(world::given::World_, grassKinds_);
             let rows = &w.grassKinds_[..(seen.len() * ROWS).min(w.grassKinds_.len())];
-            queue.write_buffer(b, at as u64, bytemuck::cast_slice(rows));
+            queue.put(b, at as u64, bytemuck::cast_slice(rows));
         }
     }
     /// The world's block as the scene has it: its grass rows, slots and shade as given (a viewer's, `world_anew`) or as they came.
@@ -183,7 +184,7 @@ impl crate::scene::Scene {
     pub fn world_anew(&mut self, queue: &wgpu::Queue, w: world::given::World_) {
         self.given.world = w;
         if let Some(b) = self.data.buffers.get("world_") {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&self.given.world));
+            queue.put(b, 0, bytemuck::bytes_of(&self.given.world));
         }
     }
     /// How many layers the far grass's pictures given have (`meadow_pictured`): none before they are.

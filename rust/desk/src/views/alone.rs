@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use base::jobs::Pool;
 use draw::scene::Scene;
+use draw::writes::Writes;
 use sim::beat::Asked;
 use world::moment::Over;
 use world::worlds::Which;
@@ -38,7 +39,7 @@ const LONG: Duration = Duration::from_secs(60);
 pub(super) fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, s: f64) -> Result<bool, String> {
     let mut encoder = card.device.create_command_encoder(&Default::default());
     let there = f.beat(card, pool, scene, &mut encoder, s)? && scene.draw(&card.queue, &mut encoder, None, None);
-    card.queue.submit([encoder.finish()]);
+    card.queue.send(encoder.finish());
     f.sent(scene);
     card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
     if there {

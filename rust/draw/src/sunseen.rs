@@ -6,6 +6,7 @@
 use std::cell::Cell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use crate::writes::Writes;
 
 /// How many points over its disc; how far out on it they go, in its radius. Each reading is taken whole: today's took 0.6 of each, and a sun gone behind
 /// the leaves was still told some thousandths seen frames after, its glare a sun drawn where none is seen (2026-12-21).
@@ -85,7 +86,7 @@ impl SunSeen {
             return;
         }
         let spots = suns.map(|s| spots_of(way(s), f64::from(s[3])).map(|w| [w[0] as f32, w[1] as f32, w[2] as f32, 0.0]));
-        queue.write_buffer(&self.spots, 0, base::bytemuck::cast_slice(&spots));
+        queue.put(&self.spots, 0, base::bytemuck::cast_slice(&spots));
         self.state = State::Asked;
     }
     /// The set its pass counts into, while it is asked: told as that pass is begun.

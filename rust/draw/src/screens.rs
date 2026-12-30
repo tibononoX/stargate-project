@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use base::bytemuck;
 use packet::screens::{Picture, Shapes};
+use crate::writes::Writes;
 
 const SHADER: &str = "
 struct Told { size: vec2f, pad: vec2f };
@@ -158,7 +159,7 @@ impl Screens {
         }
         let (Some(b), false) = (&self.lists[which], bytes.is_empty()) else { return };
         // (Written by whole fours of bytes: a list of colours is, of corners and indices too.)
-        queue.write_buffer(b, 0, bytes);
+        queue.put(b, 0, bytes);
     }
 
     /// A picture of the card's own lent as egui's `TextureId::User(n)` (`ui::shapes`: its id `2 n + 1`), drawn as it is when drawn, nearest
@@ -192,7 +193,7 @@ impl Screens {
         if shapes.runs.is_empty() {
             return;
         }
-        queue.write_buffer(&self.told, 0, bytemuck::cast_slice(&[size[0] as f32, size[1] as f32, 0.0, 0.0]));
+        queue.put(&self.told, 0, bytemuck::cast_slice(&[size[0] as f32, size[1] as f32, 0.0, 0.0]));
         self.list(device, queue, 0, bytemuck::cast_slice(&shapes.corners), wgpu::BufferUsages::VERTEX);
         self.list(device, queue, 1, bytemuck::cast_slice(&shapes.colours), wgpu::BufferUsages::VERTEX);
         self.list(device, queue, 2, bytemuck::cast_slice(&shapes.indices), wgpu::BufferUsages::INDEX);

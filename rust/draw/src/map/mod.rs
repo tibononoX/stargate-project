@@ -13,6 +13,7 @@ use std::num::NonZeroU64;
 use base::bytemuck;
 use blocks::Block;
 use packet::map::{Draw, Map, Meets, Program, Told, Value};
+use crate::writes::Writes;
 
 /// A star's, as star.wgsl has it: what its corners read first (made/star_corners.wgsl).
 const STAR: Block = Block {
@@ -158,7 +159,7 @@ impl Mapper {
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("map glow") });
         m.glow(device, &mut encoder);
         m.earth(queue);
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         m
     }
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Mapper {
@@ -443,7 +444,7 @@ impl Mapper {
             self.told = Some((buffer, groups));
         }
         if let Some((b, _)) = &self.told {
-            queue.write_buffer(b, 0, bytes);
+            queue.put(b, 0, bytes);
         }
     }
 
@@ -485,7 +486,7 @@ impl Mapper {
                             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                             mapped_at_creation: false,
                         });
-                        queue.write_buffer(&b, 0, bytemuck::cast_slice(points.as_slice()));
+                        queue.put(&b, 0, bytemuck::cast_slice(points.as_slice()));
                         b
                     };
                     let kept = match id {
@@ -530,7 +531,7 @@ impl Mapper {
                 }));
             }
             if let Some(b) = &self.lines {
-                queue.write_buffer(b, 0, bytemuck::cast_slice(&corners));
+                queue.put(b, 0, bytemuck::cast_slice(&corners));
             }
         }
         (bytes, out)

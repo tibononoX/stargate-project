@@ -3,6 +3,7 @@
 use base::bytemuck;
 
 use crate::data::Data;
+use crate::writes::Writes;
 
 /// The block, and the soles, two layers a ship, as the shaders name them.
 pub const BLOCK: &str = "presses_";
@@ -119,7 +120,7 @@ impl Data {
 /// The block told of these.
 fn tells(queue: &wgpu::Queue, data: &Data, block: &Block) {
     if let Some(b) = data.buffers.get(BLOCK) {
-        queue.write_buffer(b, 0, bytemuck::bytes_of(block));
+        queue.put(b, 0, bytemuck::bytes_of(block));
     }
 }
 

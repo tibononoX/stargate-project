@@ -11,6 +11,7 @@ use crate::dotted::Dotted;
 use crate::groups::Source;
 use crate::programs::{Made, Programs};
 use crate::trees::Trees;
+use crate::writes::Writes;
 
 /// So many ways a side; each picture so many points square, in so many sizes; drawn so many times finer.
 pub const FRAMES: u32 = 12;
@@ -176,7 +177,7 @@ impl Pictured {
             _ => None,
         };
         let (Some(bake), Some(twigs), Some(list)) = (get("bake"), get("bake_twigs"), data.buffers.get(LIST)) else { return };
-        queue.write_buffer(list, 0, bytemuck::cast_slice(&Pictured::sides(which, ball.0, ball.1, worn)));
+        queue.put(list, 0, bytemuck::cast_slice(&Pictured::sides(which, ball.0, ball.1, worn)));
         let fine = [self.fine[0].create_view(&Default::default()), self.fine[1].create_view(&Default::default())];
         {
             let depth_ops = Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Discard });
@@ -257,7 +258,7 @@ impl crate::scene::Scene {
         let Some(p) = &self.pictured else { return false };
         let mut encoder = card.0.create_command_encoder(&Default::default());
         p.bake(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.trees), of, ball, worn);
-        card.1.submit([encoder.finish()]);
+        card.1.send(encoder.finish());
         true
     }
     /// Whether there is room for the trees' pictures; the room for them given, made aside: from then on they are what the trees drawn by them read.
@@ -287,7 +288,7 @@ impl crate::scene::Scene {
     /// What the trees drawn by their pictures are told: each of the pool's ball, layer and stretch, each kind's year.
     pub fn trees_afar(&self, queue: &wgpu::Queue, numbers: &made::Afar) {
         if let Some(b) = self.data.buffers.get(AFAR) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(numbers));
+            queue.put(b, 0, bytemuck::bytes_of(numbers));
         }
     }
     /// The far trees' groups' pictures made, a page a layer of the small pictures from `first` on: each page's squares' trees (`place` and `frame`
@@ -339,14 +340,14 @@ impl crate::scene::Scene {
                 encoder.copy_texture_to_texture(from.as_image_copy(), to, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 });
             }
             smaller(device, &mut encoder, (&self.programs, &self.groups.shared, &self.data), &p.first, (&p.far, layer), 1..SIZES);
-            queue.submit([encoder.finish()]);
+            queue.send(encoder.finish());
         }
         true
     }
     /// What the trees seen as dots are told of their own.
     pub fn trees_dots(&self, queue: &wgpu::Queue, numbers: &made::Dots) {
         if let Some(b) = self.data.buffers.get(DOTS) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(numbers));
+            queue.put(b, 0, bytemuck::bytes_of(numbers));
         }
     }
     /// The trees' pictures, once some are made: their colours, their surfaces.

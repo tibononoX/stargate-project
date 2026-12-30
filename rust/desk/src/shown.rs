@@ -9,6 +9,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use draw::scene::Scene;
+use draw::writes::Writes;
 use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
@@ -333,7 +334,7 @@ impl Seen {
             screen.input.larger = (READ / (ui::look::UNIT * ui::look::pixels_per_point([size.width, size.height]))).clamp(1.0, 2.0);
             let _ = screen.draw(card, &mut encoder, &into, [size.width, size.height], self.config.format, None, (Vec::new(), &[]));
         }
-        card.queue.submit([encoder.finish()]);
+        card.queue.send(encoder.finish());
         card.queue.present(frame);
         true
     }

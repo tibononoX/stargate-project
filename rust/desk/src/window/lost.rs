@@ -58,6 +58,7 @@ impl Running {
         if !self.again.one_more(short, from) {
             return Err(if short { NONE_LEFT.into() } else { "the card is lost again as soon as it is had".into() });
         }
+        draw::writes::shut();
         if short {
             self.screen.card.empties();
         }

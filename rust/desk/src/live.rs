@@ -5,6 +5,7 @@ use web_time::Instant;
 use base::jobs::{Need, Pool};
 use draw::ground::{MOST, SQUARES};
 use draw::scene::Scene;
+use draw::writes::Writes;
 use world::pieces::{Detail, Land, Seen};
 use world::worlds::{Eye, Stand, Which, Worlds};
 
@@ -48,7 +49,7 @@ pub fn made(card: &Card, pool: &Pool, scene: &mut Scene, which: Which, gate: Sta
         if !scene.land(&card.queue, &mut encoder, &p, &w.squares, &land) {
             return Err("its programs are not there".into());
         }
-        card.queue.submit([encoder.finish()]);
+        card.queue.send(encoder.finish());
         (beats, made) = (beats + 1, made + land.making.len());
         if land.waiting() == 0 {
             break;
@@ -69,6 +70,6 @@ pub fn made(card: &Card, pool: &Pool, scene: &mut Scene, which: Which, gate: Sta
     land.beat(&p, &w.squares, &eye, 1e9, MOST);
     let mut encoder = card.device.create_command_encoder(&Default::default());
     scene.land(&card.queue, &mut encoder, &p, &w.squares, &land);
-    card.queue.submit([encoder.finish()]);
+    card.queue.send(encoder.finish());
     Ok(())
 }

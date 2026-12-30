@@ -12,6 +12,7 @@ use crate::data::Data;
 use crate::groups::Source;
 use crate::pictures::{DEEP, Pictures};
 use crate::programs::{Made, Programs};
+use crate::writes::Writes;
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// How wet, and how much of a wood over it.
@@ -382,7 +383,7 @@ impl Rings {
         self.each.iter_mut().for_each(Ring::stands);
         let block = if painting { self.told(eye) } else { Block::zeroed() };
         if let Some(b) = by.data.buffers.get("rings") {
-            by.queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
+            by.queue.put(b, 0, bytemuck::bytes_of(&block));
             if painting {
                 self.settling = if slot > 0 { SETTLES } else { self.settling.saturating_sub(1) };
                 self.mean(by, encoder, &block, b);
@@ -420,7 +421,7 @@ impl Rings {
         let mut see = [0f32; 16];
         (see[0], see[9], see[15]) = ((2.0 / wide) as f32, (2.0 / wide) as f32, 1.0);
         (see[12], see[13]) = (((eye[0] - first[0]) * 2.0 / wide - 1.0) as f32, ((eye[1] - first[1]) * 2.0 / wide - 1.0) as f32);
-        by.queue.write_buffer(&l.see, 0, bytemuck::bytes_of(&see));
+        by.queue.put(&l.see, 0, bytemuck::bytes_of(&see));
         let (from, to) = (part.from.map(|v| v.saturating_sub(ROUND)), part.to.map(|v| (v + ROUND).min(TILE)));
         let at = |c: usize, v: u32| first[c] - eye[c] + f64::from(v) * point(part.ring);
         under.runs([at(0, from[0]), at(1, from[1])], [at(0, to[0]), at(1, to[1])], runs);
@@ -520,7 +521,7 @@ pub(crate) fn means_read(device: &wgpu::Device, queue: &wgpu::Queue, meant: &wgp
     let back = device.create_buffer(&wgpu::BufferDescriptor { label: Some("the rings' means read"), size: POINTS_SIZE, usage, mapped_at_creation: false });
     let mut encoder = device.create_command_encoder(&Default::default());
     encoder.copy_buffer_to_buffer(meant, 0, &back, 0, POINTS_SIZE);
-    queue.submit([encoder.finish()]);
+    queue.send(encoder.finish());
     back.slice(..).map_async(wgpu::MapMode::Read, |_| {});
     device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
     let told = back.slice(..).get_mapped_range().map_err(|e| e.to_string())?;

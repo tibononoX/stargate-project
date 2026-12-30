@@ -16,6 +16,7 @@ use crate::groups::{Groups, Source};
 use crate::pictures::Pictures;
 use crate::programs::{BAKED, Made, Programs};
 use crate::squares::OnCard;
+use crate::writes::Writes;
 
 /// Its pictures: what lies there and how much of it is water; what stands there and how much of it is seen; its woods' numbers (farPages.wgsl `Page_`).
 pub const NAMES: [&str; KEPT] = ["u_baked", "u_bakedMore", "u_bakedWoods"];
@@ -329,8 +330,8 @@ impl Afar {
             f.u_levelReach = base::num::V4::new(1000.0, upto(2, 1000.0), upto(3, 1000.0), upto(4, 1000.0));
             f.u_levelSeen = base::num::V4::new(1.0, upto(2, 1.0), upto(3, 1.0), upto(4, 1.0));
             f.u_fade = bytemuck::cast([1.0f32; 128]);
-            by.queue.write_buffer(frame_there, 0, bytemuck::bytes_of(&f));
-            by.queue.write_buffer(lattices_there, 0, bytemuck::bytes_of(&self.lattices));
+            by.queue.put(frame_there, 0, bytemuck::bytes_of(&f));
+            by.queue.put(lattices_there, 0, bytemuck::bytes_of(&self.lattices));
         }
         let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
         let views = self.baking.each_ref().map(|t| t.create_view(&Default::default()));
@@ -339,7 +340,7 @@ impl Afar {
             let at = [f32::from(l.face), ACROSS[l.level as usize] as f32, f32::from(l.i), f32::from(l.j), READS[l.level as usize] as f32, b.from as f32];
             let mut block = [0f32; 16];
             block[..6].copy_from_slice(&at);
-            by.queue.write_buffer(&self.places, k as u64 * BLOCK, bytemuck::bytes_of(&block));
+            by.queue.put(&self.places, k as u64 * BLOCK, bytemuck::bytes_of(&block));
             {
                 let colours = views.each_ref().map(|view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops }));
                 let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("a page baked"), color_attachments: &colours, ..Default::default() });
@@ -509,14 +510,14 @@ impl crate::scene::Scene {
 pub fn tell(queue: &wgpu::Queue, data: &Data, told: &Told) {
     let Some(b) = data.buffers.get(TABLE) else { return };
     if told.told {
-        queue.write_buffer(b, 0, bytemuck::cast_slice(&told.table));
+        queue.put(b, 0, bytemuck::cast_slice(&told.table));
         return;
     }
     for &row in &told.rows {
-        queue.write_buffer(b, 4 * row as u64, bytemuck::bytes_of(&told.table[row]));
+        queue.put(b, 4 * row as u64, bytemuck::bytes_of(&told.table[row]));
     }
     if told.coming_in {
         let rows = fades();
-        queue.write_buffer(b, 4 * rows.start as u64, bytemuck::cast_slice(&told.table[rows]));
+        queue.put(b, 4 * rows.start as u64, bytemuck::cast_slice(&told.table[rows]));
     }
 }

@@ -10,6 +10,7 @@ use web_time::Instant;
 
 use base::jobs::Pool;
 use draw::scene::Scene;
+use draw::writes::Writes;
 use winit::event::WindowEvent;
 use winit::window::Window;
 use world::worlds::Which;
@@ -183,7 +184,7 @@ fn loading_frame(s: &Screen, screened: &mut Screened, l: Loading) {
     }));
     screened.loading(Some(l));
     let _ = screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, None, (Vec::new(), &[]));
-    s.card.queue.submit([encoder.finish()]);
+    s.card.queue.send(encoder.finish());
     frame.shown(&s.card.queue);
 }
 

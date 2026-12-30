@@ -10,6 +10,7 @@ use crate::data::Data;
 use crate::groups::Groups;
 use crate::programs::{Made, Programs};
 use crate::times::Times;
+use crate::writes::Writes;
 
 /// Each picture's whole and its smaller copies: where each begins, how long its rows are, how wide it is, points (`SEA_COPIES_`); how long they are together.
 const COPIES: [[u32; 3]; 6] = [[0, 256, 256], [65536, 128, 128], [81920, 64, 64], [86016, 32, 32], [87040, 32, 16], [87552, 32, 8]];
@@ -117,8 +118,8 @@ impl Waves {
     }
     /// What a moment tells of them.
     pub(crate) fn told(&mut self, queue: &wgpu::Queue, (ask, told): &(Ask, Told)) {
-        queue.write_buffer(&self.ask, 0, bytemuck::bytes_of(ask));
-        queue.write_buffer(&self.told, 0, bytemuck::bytes_of(told));
+        queue.put(&self.ask, 0, bytemuck::bytes_of(ask));
+        queue.put(&self.told, 0, bytemuck::bytes_of(told));
         // (All but the clock.)
         let mut still = *ask;
         (still.more[2], still.foam) = (0.0, [0.0; 4]);
@@ -129,7 +130,7 @@ impl Waves {
         self.upon |= ask.foam[1] > 0.0 || !self.seen;
         if self.upon {
             let bare = Ask { foam: [0.0; 4], ..*ask };
-            queue.write_buffer(&self.ask, 0, bytemuck::bytes_of(&bare));
+            queue.put(&self.ask, 0, bytemuck::bytes_of(&bare));
         }
         if self.upon && self.seen && self.whitens {
             let mut all = [*ask; BEFORE + 1];
@@ -139,7 +140,7 @@ impl Waves {
                 one.foam[0] = if k == 0 { 0.0 } else { (-APART / LINGERS).exp() as f32 };
             }
             all[BEFORE].foam[0] = (-APART / LINGERS).exp() as f32;
-            queue.write_buffer(&self.before, 0, bytemuck::cast_slice(&all));
+            queue.put(&self.before, 0, bytemuck::cast_slice(&all));
         }
         self.wanted = self.seen;
     }
@@ -208,7 +209,7 @@ pub fn asked(device: &wgpu::Device, queue: &wgpu::Queue, (ask, told): (&Ask, &To
     let size = size_of_val(places) as u64;
     let buffer = |size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some("the sea asked"), size, usage, mapped_at_creation: false });
     let (list, out, back) = (buffer(size, U::STORAGE | U::COPY_DST), buffer(2 * size, U::STORAGE | U::COPY_SRC), buffer(2 * size, U::MAP_READ | U::COPY_DST));
-    queue.write_buffer(&list, 0, bytemuck::cast_slice(places));
+    queue.put(&list, 0, bytemuck::cast_slice(places));
     let sampler = crate::data::sampler_of(device, "paint");
     let nothing = crate::groups::layout(device, "nothing", &[]);
     let none = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &nothing, entries: &[] });
@@ -250,7 +251,7 @@ pub fn asked(device: &wgpu::Device, queue: &wgpu::Queue, (ask, told): (&Ask, &To
         pass.dispatch_workgroups((places.len() as u32).div_ceil(64), 1, 1);
     }
     encoder.copy_buffer_to_buffer(&out, 0, &back, 0, 2 * size);
-    queue.submit([encoder.finish()]);
+    queue.send(encoder.finish());
     back.slice(..).map_async(wgpu::MapMode::Read, |_| {});
     device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
     let data = back.slice(..).get_mapped_range().map_err(|e| format!("{e:?}"))?;

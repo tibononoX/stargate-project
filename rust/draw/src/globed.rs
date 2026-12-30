@@ -1,6 +1,7 @@
 //! The planet's ground as it is from afar, unlit, baked once a world onto the six faces of a cube: what the star map lays on the gate's world's ball
 //! (today's maps/groundWorker.ts, by the land's own colours: pass/globed.wgsl).
 use crate::programs::{Made, Programs};
+use crate::writes::Writes;
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// Points a face, as today's gate's world (ground.ts GROUND_SIDE).
@@ -108,7 +109,7 @@ impl Globed {
         let keeping = Keeping::of(device, &Halver::new(device), &self.flat, side);
         let mut encoder = device.create_command_encoder(&Default::default());
         let cube = keeping.keep(&mut encoder, &self.flat);
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         Some(cube)
     }
     /// The faces read back, one under the other, waited for: for tools and tests.

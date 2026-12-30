@@ -9,6 +9,7 @@ use crate::data::Data;
 use crate::groups::Source;
 use crate::programs::{Made, Programs};
 use crate::scene::Scene;
+use crate::writes::Writes;
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 pub const BIAS: wgpu::DepthBiasState = wgpu::DepthBiasState { constant: 3, slope_scale: 0.3, clamp: 0.0 };
@@ -83,8 +84,8 @@ impl Shade {
     pub fn draw(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, shared: &[wgpu::BindGroup; 3], data: &Data, told: (&[Quarter], &[f32; 16])) -> bool {
         let Some(Made::Draws(program)) = programs.get("shade", None) else { return false };
         let many = told.0.len().min(4 * ROOM);
-        queue.write_buffer(&self.quarters, 0, bytemuck::cast_slice(&told.0[..many]));
-        queue.write_buffer(&self.see, 0, bytemuck::bytes_of(told.1));
+        queue.put(&self.quarters, 0, bytemuck::cast_slice(&told.0[..many]));
+        queue.put(&self.see, 0, bytemuck::bytes_of(told.1));
         let depth = wgpu::RenderPassDepthStencilAttachment {
             view: &self.into,
             depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }),

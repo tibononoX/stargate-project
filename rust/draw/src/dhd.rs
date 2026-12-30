@@ -7,6 +7,7 @@ use crate::bound::made;
 use crate::data::Data;
 use crate::groups::Source;
 use crate::programs::Made;
+use crate::writes::Writes;
 
 /// The block and the picture, as the shaders name them.
 pub const BLOCK: &str = "dh";
@@ -67,7 +68,7 @@ impl Dhd {
     pub fn tell(&mut self, queue: &wgpu::Queue, data: &Data, now: Option<&made::Dhd>, seen: bool) {
         (self.here, self.shown) = (now.is_some(), now.is_some() && seen);
         if let (Some(told), Some(b)) = (now, data.buffers.get(BLOCK)) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(told));
+            queue.put(b, 0, bytemuck::bytes_of(told));
         }
     }
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
@@ -117,7 +118,7 @@ impl crate::scene::Scene {
             self.dhd.cast = Some((sees, group));
         }
         let Some((sees, group)) = &self.dhd.cast else { return };
-        queue.write_buffer(sees, 0, bytemuck::bytes_of(see));
+        queue.put(sees, 0, bytemuck::bytes_of(see));
         let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[onto], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
         let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("the DHD in the sun's map"), depth_stencil_attachment: Some(depth), ..Default::default() });
         p.set_pipeline(program);

@@ -1,6 +1,7 @@
 //! What its place lays on the gate and its DHD (green, moss, dust, rime, snow), in a block of its own that both their programs read (`worn.wgsl`): none of it
 //! till it is told, told again as it changes with the season.
 use base::bytemuck::{self, Pod, Zeroable};
+use crate::writes::Writes;
 
 /// What lies on them, as `worn.wgsl` `Worn` has it, line for line.
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -27,7 +28,7 @@ impl crate::scene::Scene {
     /// What lies on them now.
     pub fn worn_told(&self, queue: &wgpu::Queue, now: &Worn) {
         if let Some(buffer) = self.data.buffers.get(BLOCK) {
-            queue.write_buffer(buffer, 0, bytemuck::bytes_of(now));
+            queue.put(buffer, 0, bytemuck::bytes_of(now));
         }
     }
 }

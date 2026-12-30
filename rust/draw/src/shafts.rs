@@ -9,6 +9,7 @@
 use base::bytemuck::{Pod, Zeroable};
 
 use crate::bound::made;
+use crate::writes::Writes;
 
 /// How far out of the window the sun may be, a share of the window.
 const OUT: f64 = 0.6;
@@ -49,9 +50,9 @@ pub struct Block {
 /// has it: the sun's (its colour by how much is left of it), the other suns'.
 pub fn made_blind(queue: &wgpu::Queue, into: &wgpu::Buffer, f: &world::given::Frame) -> ([f32; 4], [[f32; 4]; 2]) {
     let at = |o: usize| o as u64;
-    queue.write_buffer(into, at(core::mem::offset_of!(made::Frame, u_glare) + 12), &[0; 4]);
+    queue.put(into, at(core::mem::offset_of!(made::Frame, u_glare) + 12), &[0; 4]);
     for k in 0..2 {
-        queue.write_buffer(into, at(core::mem::offset_of!(made::Frame, u_sunsGlare) + 16 * k), &[0; 12]);
+        queue.put(into, at(core::mem::offset_of!(made::Frame, u_sunsGlare) + 16 * k), &[0; 12]);
     }
     let (g, suns) = (f.u_glare, f.u_sunsGlare);
     ([g.x * g.w, g.y * g.w, g.z * g.w, 0.0], suns.map(|s| [s.x, s.y, s.z, s.w]))
@@ -60,7 +61,7 @@ pub fn made_blind(queue: &wgpu::Queue, into: &wgpu::Buffer, f: &world::given::Fr
 /// None of it laid this frame, whatever was told: where the sun is not what the eye sees (`through.rs`).
 pub fn none_laid(queue: &wgpu::Queue, into: &wgpu::Buffer) {
     for at in [core::mem::offset_of!(Block, on), core::mem::offset_of!(Block, glows), core::mem::offset_of!(Block, glare) + 12] {
-        queue.write_buffer(into, at as u64, &[0; 4]);
+        queue.put(into, at as u64, &[0; 4]);
     }
 }
 

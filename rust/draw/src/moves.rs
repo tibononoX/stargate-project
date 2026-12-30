@@ -2,6 +2,7 @@
 //! One in each lot's own buffer was one write a tile, some 8 µs each: 30 ms in the frame the chart was laid anew in, some 3,600 tiles moved at once
 //! (the owner's flight of 2026-12-25).
 use base::bytemuck;
+use crate::writes::Writes;
 
 /// A move's bytes: from the chart a lot was laid on to the chart now, (cos, sin) of its turn and (x, z), m; read by each of the lot (`laid.rs` `TILED`;
 /// the chart laid anew, a tile is moved, not made again: desk/src/spread.rs).
@@ -54,7 +55,7 @@ impl Moves {
             self.buffer = Some(device.create_buffer(&wgpu::BufferDescriptor { label: Some("where the tiles stand"), size, usage, mapped_at_creation: false }));
         }
         if let Some(b) = &self.buffer {
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&self.all));
+            queue.put(b, 0, bytemuck::cast_slice(&self.all));
         }
     }
     /// A lot's as a draw reads it; none before the first is told.

@@ -5,6 +5,7 @@ use base::bytemuck::{self, Pod, Zeroable};
 use crate::bound::made;
 use crate::data::Data;
 use crate::moves::Moves;
+use crate::writes::Writes;
 
 /// The list of the pool's trees' own numbers, as the shaders name it; how many it has room for (a tree's number is told in 9 bits).
 pub const LIST: &str = "treesOf";
@@ -107,13 +108,13 @@ impl Trees {
         }
         self.made[which] = Some(levels.0);
         if let Some(list) = data.buffers.get(LIST) {
-            queue.write_buffer(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
+            queue.put(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
         }
     }
     /// A tree's own numbers told anew: its year's.
     pub(crate) fn tell(&self, queue: &wgpu::Queue, data: &Data, which: usize, numbers: &made::Tree) {
         if let Some(list) = data.buffers.get(LIST).filter(|_| which < MOST) {
-            queue.write_buffer(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
+            queue.put(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
         }
     }
     pub fn has(&self, which: usize) -> bool {
@@ -131,7 +132,7 @@ impl Trees {
             }));
         }
         if let Some(b) = self.places.as_ref().filter(|_| !bytes.is_empty()) {
-            queue.write_buffer(b, 0, bytes);
+            queue.put(b, 0, bytes);
         }
         let made = &self.made;
         if self.runs.capacity() < RUNS {
@@ -190,7 +191,7 @@ impl Trees {
             }));
         }
         if let Some(b) = self.afar.0.as_ref().filter(|_| !bytes.is_empty()) {
-            queue.write_buffer(b, 0, bytes);
+            queue.put(b, 0, bytes);
         }
         self.afar.1 = all.len() as u32;
     }

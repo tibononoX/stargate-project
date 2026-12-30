@@ -11,6 +11,7 @@ use crate::bound::made;
 use crate::data::Data;
 use crate::groups::Source;
 use crate::programs::{Made, Programs};
+use crate::writes::Writes;
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 pub(crate) const NAME: &str = "u_ground";
@@ -67,7 +68,7 @@ impl Paint {
             .map(|k| {
                 let b = buffer(size_of::<Frame>() as u64, B::UNIFORM);
                 (frame.u_paint_material, frame.u_paint_variant) = (k / 2, k % 2);
-                queue.write_buffer(&b, 0, bytemuck::bytes_of(&*frame));
+                queue.put(&b, 0, bytemuck::bytes_of(&*frame));
                 Source::of_a_piece(data, &b, &lattices).group(device, "a layer", &programs.shared[0], made::SHARED[0])
             })
             .collect::<Result<_, _>>()?;

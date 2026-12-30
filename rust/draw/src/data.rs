@@ -5,6 +5,7 @@ use wgpu::util::DeviceExt;
 
 use crate::bound::{Bind, Shape, What, made};
 use crate::given::{Format, Given, Picture};
+use crate::writes::Writes;
 
 /// A view's numbers and pictures on the card.
 pub struct Data {
@@ -348,7 +349,7 @@ impl Depths {
             pass.set_bind_group(0, &bound, &[]);
             pass.draw(0..3, 0..1);
         }
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         Ok((view, u64::from(width) * u64::from(height) * 4))
     }
 }

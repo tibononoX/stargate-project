@@ -8,6 +8,7 @@ use draw::given::Given;
 use draw::ground::{MOST, MOST_HURRIED, SQUARES};
 use draw::programs::Trust;
 use draw::scene::Scene;
+use draw::writes::Writes;
 use world::moment::{At, Back, Chart, Moment, Over, Room, View, When};
 use world::pieces::{Detail, Land};
 use world::worlds::{Eye, Which};
@@ -661,7 +662,7 @@ impl Flown {
     pub fn frame(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, s: f64) -> Result<bool, String> {
         let mut encoder = card.device.create_command_encoder(&Default::default());
         let there = self.beat(card, pool, scene, &mut encoder, s)?;
-        card.queue.submit([encoder.finish()]);
+        card.queue.send(encoder.finish());
         self.sent(scene);
         card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
         Ok(there)
@@ -702,7 +703,7 @@ impl Flown {
             let mut encoder = card.device.create_command_encoder(&Default::default());
             self.began -= Duration::from_secs(1);
             self.beat(card, pool, scene, &mut encoder, 1.0)?;
-            card.queue.submit([encoder.finish()]);
+            card.queue.send(encoder.finish());
             self.sent(scene);
             card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
             // (Its far trees' tiles come from the jobs' threads: given a moment, so that few beats go by meanwhile.)

@@ -13,6 +13,7 @@ use crate::moves::Moves;
 use crate::pictured::{FINE, FORMAT, frame_of, onto, smaller};
 use crate::programs::{Made, Programs};
 use crate::strewn::Things;
+use crate::writes::Writes;
 
 /// A kind's pictures: seen from so many ways a side, so many pixels each, kept in so many sizes; drawn so many times as fine.
 pub const FRAMES: u32 = 8;
@@ -201,7 +202,7 @@ impl Specks {
         let ((device, queue), (programs, shared, data, things)) = (card, by);
         let Some(Made::Draws(painter)) = programs.get(by_what.program(), None) else { return };
         let Some(list) = data.buffers.get(LIST) else { return };
-        queue.write_buffer(list, 0, bytemuck::cast_slice(&Specks::sides(of, ball.0, ball.1)));
+        queue.put(list, 0, bytemuck::cast_slice(&Specks::sides(of, ball.0, ball.1)));
         let fine = [self.fine[0].create_view(&Default::default()), self.fine[1].create_view(&Default::default())];
         {
             let depth_ops = Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Discard });
@@ -240,7 +241,7 @@ impl crate::scene::Scene {
         let Some(s) = &self.specks else { return false };
         let mut encoder = card.0.create_command_encoder(&Default::default());
         s.paint(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.things), (kind, slot, by_what), of, ball);
-        card.1.submit([encoder.finish()]);
+        card.1.send(encoder.finish());
         true
     }
     /// Whether there is room for the things' pictures; the room for them given, made aside: from then on they are what the things seen by them read.
@@ -262,7 +263,7 @@ impl crate::scene::Scene {
         if let Some(b) = self.data.buffers.get(OWN) {
             let mut n = made::Specks::zeroed();
             n.u_window = base::num::V2::new(window[0], window[1]);
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&n));
+            queue.put(b, 0, bytemuck::bytes_of(&n));
         }
     }
     /// The things' pictures, once some are made: their colours, their ways.

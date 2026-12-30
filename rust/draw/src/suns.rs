@@ -11,6 +11,7 @@ use crate::groups::Source;
 use crate::programs::{Made, Programs};
 use crate::strewn::{Drawn, Lain, Lot, Things};
 use crate::trees::{Run, Stood, Trees};
+use crate::writes::Writes;
 
 /// The maps as the shaders name them: the near one, the far one, the other sun's (`BESIDE`; a point till one is drawn).
 pub const NAMES: [&str; 3] = ["u_sunMap", "u_sunMap2", "u_sunMap3"];
@@ -139,7 +140,7 @@ fn emptied(device: &wgpu::Device, queue: &wgpu::Queue, maps: &[wgpu::TextureView
         let depth = wgpu::RenderPassDepthStencilAttachment { view, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }), stencil_ops: None };
         encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("a sun's map emptied"), depth_stencil_attachment: Some(depth), ..Default::default() });
     }
-    queue.submit([encoder.finish()]);
+    queue.send(encoder.finish());
 }
 /// What lies in a map: those lying, by lots of a kind.
 pub type Strewn<'a> = (&'a [Lain], &'a [Lot]);
@@ -192,7 +193,7 @@ impl Suns {
             }));
         }
         if let Some(b) = self.lain[k].as_ref().filter(|_| !bytes.is_empty()) {
-            queue.write_buffer(b, 0, bytes);
+            queue.put(b, 0, bytes);
         }
     }
     /// And drawn into it: those of the world's own kinds, then its stones; none where their programs are not there yet.
@@ -226,7 +227,7 @@ impl Suns {
         if let Some(c) = &clock {
             c.resolve(&mut encoder, k);
         }
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         if let Some(c) = clock {
             c.sent(k);
         }
@@ -253,8 +254,8 @@ impl Suns {
             }));
         }
         let Some(places) = &self.places else { return false };
-        queue.write_buffer(places, 0, bytes);
-        queue.write_buffer(&self.sees[0], 0, bytemuck::bytes_of(see));
+        queue.put(places, 0, bytes);
+        queue.put(&self.sees[0], 0, bytemuck::bytes_of(see));
         let mut encoder = device.create_command_encoder(&Default::default());
         {
             let mut p = self.pass(&mut encoder, onto, timed);
@@ -281,7 +282,7 @@ impl Suns {
         self.lie(device, queue, 1, lying.0);
         let timed = self.timing((device, queue), 1 + which);
         let Some(Made::Draws(program)) = programs.get("shadow", None) else { return false };
-        queue.write_buffer(&self.sees[1], 0, bytemuck::bytes_of(see));
+        queue.put(&self.sees[1], 0, bytemuck::bytes_of(see));
         let mut encoder = device.create_command_encoder(&Default::default());
         {
             let mut p = self.pass(&mut encoder, if which == WIDE { BESIDE + 1 } else { 1 }, timed);

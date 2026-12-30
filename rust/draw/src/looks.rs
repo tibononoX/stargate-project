@@ -12,6 +12,7 @@ use crate::groups::{Source, layout};
 use crate::paint::FORMAT;
 use crate::programs::Made;
 use crate::scene::Scene;
+use crate::writes::Writes;
 
 pub const NAME: &str = "u_looks";
 const SIDE: u32 = 512;
@@ -117,7 +118,7 @@ impl Scene {
             p.painted += 1;
         }
         if p.painted > first {
-            queue.submit([encoder.finish()]);
+            queue.send(encoder.finish());
         }
         if p.painted < p.all.len() {
             self.looks = Some(p);
@@ -145,7 +146,7 @@ impl Scene {
             let mut frame = Box::new(Frame::zeroed());
             (frame.u_paint_seed, frame.u_paint_material, frame.u_paint_variant) = (seed, material, variant);
             let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some("a look's"), size: size_of::<Frame>() as u64, usage: B::UNIFORM | B::COPY_DST, mapped_at_creation: false });
-            queue.write_buffer(&b, 0, bytemuck::bytes_of(&*frame));
+            queue.put(&b, 0, bytemuck::bytes_of(&*frame));
             Source::of_a_piece(&self.data, &b, lattices).group(device, "a look's", &self.programs.shared[0], made::SHARED[0])
         };
         // (What makes the half sizes finds its layer by a kind's number and its face's: pass/halve.wgsl.)

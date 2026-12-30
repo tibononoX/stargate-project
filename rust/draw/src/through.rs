@@ -1,6 +1,7 @@
 //! Through a gate's water, on the card (`through.wgsl`): what is told of an eye near it or past it, of whoever is in it, of the outline left in it. Past it
 //! the eye sees the place behind it in the world's stead (`pass/beyond.wgsl`), and nothing of that world is drawn once none of it shows.
 use base::bytemuck::{self, Pod, Zeroable};
+use crate::writes::Writes;
 
 pub const BLOCK: &str = "thr";
 
@@ -104,7 +105,7 @@ impl crate::scene::Scene {
         self.aside.through = !nothing;
         self.through = shown;
         if let Some(b) = self.data.buffers.get(BLOCK) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(told));
+            queue.put(b, 0, bytemuck::bytes_of(told));
         }
         if let Some(b) = self.data.buffers.get("shafts").filter(|_| shown.within) {
             crate::shafts::none_laid(queue, b);

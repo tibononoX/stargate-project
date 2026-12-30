@@ -8,6 +8,7 @@ use crate::programs::Made;
 use crate::scene::Scene;
 use crate::smooth::Smooth;
 use crate::times::Times;
+use crate::writes::Writes;
 
 /// What the coarsest pieces are marked by besides.
 const COARSE: u32 = 0x80;
@@ -90,21 +91,21 @@ impl Scene {
         let (mut see, mut way) = (s.see, s.way);
         packet::eye::shifted(&mut see, &mut way, by);
         let at = core::mem::offset_of!(made::Frame, u_way) as u64;
-        queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&see));
+        queue.put(&self.draws, 0, bytemuck::bytes_of(&see));
         for (name, data) in [("fr", bytemuck::bytes_of(&way)), ("smoothing", bytemuck::bytes_of(&block))] {
             if let Some(b) = self.data.buffers.get(name) {
-                queue.write_buffer(b, if name == "fr" { at } else { 0 }, data);
+                queue.put(b, if name == "fr" { at } else { 0 }, data);
             }
         }
         if let Some(b) = self.data.buffers.get("fr") {
             let grain = core::mem::offset_of!(made::Frame, u_light) as u64 + 4;
-            queue.write_buffer(b, grain, bytemuck::bytes_of(&self.aside.smooth.grain()));
+            queue.put(b, grain, bytemuck::bytes_of(&self.aside.smooth.grain()));
         }
         if let (Some(w), Some(mut sky)) = (&self.whole, s.sky) {
             packet::eye::shifted(&mut see, &mut sky, by);
-            queue.write_buffer(&w.sky, at, bytemuck::bytes_of(&sky));
+            queue.put(&w.sky, at, bytemuck::bytes_of(&sky));
             // (By how much, for its stars, which stay: made/pass_sky.wgsl.)
-            queue.write_buffer(&w.sky, core::mem::offset_of!(made::Frame, u_light) as u64, bytemuck::bytes_of(&by));
+            queue.put(&w.sky, core::mem::offset_of!(made::Frame, u_light) as u64, bytemuck::bytes_of(&by));
         }
     }
     /// Whether a pass is drawn in its next frame, onto a screen or not.

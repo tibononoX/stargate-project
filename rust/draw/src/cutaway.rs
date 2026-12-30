@@ -7,6 +7,7 @@ use base::bytemuck::{self, Pod, Zeroable};
 use wgpu::util::DeviceExt;
 
 use crate::programs::Made;
+use crate::writes::Writes;
 
 /// Its block, its parts, its pictures, as the shaders name them: the one shown, where its rooms are, its hull's shade.
 pub const BLOCK: &str = "cut";
@@ -163,12 +164,12 @@ impl crate::scene::Scene {
                 // (Its hull as it is flat on the floor: its outline is as wide as it is there.)
                 *to = Part { at: d.at, own: [d.what as u32 as f32, if d.what == What::Hull { 0.0 } else { 1.0 }, 0.0, 0.0] };
             }
-            queue.write_buffer(parts, 0, bytemuck::cast_slice(&all[..drawn.len()]));
+            queue.put(parts, 0, bytemuck::cast_slice(&all[..drawn.len()]));
             c.kept.clear();
             c.kept.extend_from_slice(drawn);
         }
         if c.due[2] {
-            queue.write_buffer(told, 0, bytemuck::bytes_of(block));
+            queue.put(told, 0, bytemuck::bytes_of(block));
         }
         (c.ship, c.block) = (ship, Some(*block));
         true

@@ -14,6 +14,7 @@ use world::worlds::Placed;
 use crate::bound::{Bind, made};
 use crate::making::Making;
 use crate::programs::{Made, Order, Texts, Trust};
+use crate::writes::Writes;
 
 mod showers;
 pub use showers::WIDE as SHOWERS;
@@ -111,7 +112,7 @@ impl WeatherMap {
         let buffer = |label, size: u64, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | U::COPY_DST, mapped_at_creation: false });
         let list = buffer("weatherMade_", u64::from(long) * 24, U::STORAGE | U::COPY_SRC);
         let numbers = buffer("the weather's world", size_of_val(&p.numbers) as u64, U::UNIFORM);
-        queue.write_buffer(&numbers, 0, bytemuck::bytes_of(&p.numbers));
+        queue.put(&numbers, 0, bytemuck::bytes_of(&p.numbers));
         let (pictures, [a, b, c, e]) = pictures_of(device, side, levels);
         let (showers, near) = showers::Showers::new(device, queue, pool, trust);
         let views = [a, b, c, e, near];
@@ -190,11 +191,11 @@ impl WeatherMap {
             let middle = at(0.5, 0.5);
             let to = |p: V3| std::array::from_fn(|k| p[k] - middle[k]);
             let ask = Ask { middle: four(middle, 0.0), across: four(to(at(1.0, 0.5)), 0.0), down: four(to(at(0.5, 1.0)), 0.0), side: [self.side as i32, 0, 0, 0], long };
-            queue.write_buffer(&self.asks[f], 0, bytemuck::bytes_of(&ask));
+            queue.put(&self.asks[f], 0, bytemuck::bytes_of(&ask));
         }
         for (l, ask) in (1..).zip(&self.asks[FACES + WINDOWS.len()..]) {
             let side = [(self.side >> l) as i32, l, self.begins[l as usize - 1] as i32, self.begins[l as usize] as i32];
-            queue.write_buffer(ask, 0, bytemuck::bytes_of(&Ask { middle: NONE, across: NONE, down: NONE, side, long }));
+            queue.put(ask, 0, bytemuck::bytes_of(&Ask { middle: NONE, across: NONE, down: NONE, side, long }));
         }
     }
     /// What was wrong with its programs, if anything.
@@ -267,7 +268,7 @@ impl WeatherMap {
         let table = &p.mapped.plan.weather;
         weather.at(table, hour as f64, lows, systems);
         systems.give(weather, told);
-        queue.write_buffer(&half.systems, 0, bytemuck::bytes_of(&**told));
+        queue.put(&half.systems, 0, bytemuck::bytes_of(&**told));
         // (Its warmth goes with its year: told again once a day of ours.)
         let day = hour.div_euclid(24);
         if self.ground.2 != Some(day) {
@@ -295,7 +296,7 @@ impl WeatherMap {
             let half = wide / self.radius;
             let times = |v: V3, by: f64| four(v.map(|c| c * by), 0.0);
             let ask = Ask { middle: four(eye, 0.0), across: times(w[1], half), down: times(w[2], -half), side: [self.side as i32, 0, 0, 0], long: [self.long as i32, 0, 0, 0] };
-            queue.write_buffer(&self.asks[FACES + k], 0, bytemuck::bytes_of(&ask));
+            queue.put(&self.asks[FACES + k], 0, bytemuck::bytes_of(&ask));
             self.halves.iter_mut().for_each(|h| h.near[k] = false);
         }
         self.windows = Some(windows);
@@ -347,7 +348,7 @@ impl WeatherMap {
         let u = if later.lacks == 0 { hours - hours.floor() } else { 0.0 };
         let of = |k: usize| self.windows.map_or([NONE; 3], |w| [four(w[k][0], WINDOWS[k] / self.radius), four(w[k][1], 0.0), four(w[k][2], 0.0)]);
         let held = Held { hour: [u as f32, first as f32, self.radius as f32, WINDOWS.len() as f32], windows: [of(0), of(1)], showers: self.showers.held };
-        queue.write_buffer(&self.told, 0, bytemuck::bytes_of(&held));
+        queue.put(&self.told, 0, bytemuck::bytes_of(&held));
     }
     /// The showers alive round the eye at a moment (`world::weather::round`), laid before the `beat` that tells of them; `much`: how far they stand in the place of its towers.
     pub fn rained(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, all: &[Shower], (hours, eye): (f64, V3), much: f32) {
@@ -420,7 +421,7 @@ pub fn asked(device: &wgpu::Device, queue: &wgpu::Queue, map: &WeatherMap, ways:
     let (of, size) = (program("weather_asked"), ways.len() as u64 * 32);
     let buffer = |size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some("the weather asked"), size, usage, mapped_at_creation: false });
     let (list, out, back) = (buffer(size / 2, U::STORAGE | U::COPY_DST), buffer(size, U::STORAGE | U::COPY_SRC), buffer(size, U::MAP_READ | U::COPY_DST));
-    queue.write_buffer(&list, 0, bytemuck::cast_slice(ways));
+    queue.put(&list, 0, bytemuck::cast_slice(ways));
     let fourth = crate::groups::layout(device, "the weather asked", of.own);
     let none = nothing(device);
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&none.0), Some(&none.0), Some(&none.0), Some(&fourth)], immediate_size: 0 });
@@ -457,7 +458,7 @@ pub fn asked(device: &wgpu::Device, queue: &wgpu::Queue, map: &WeatherMap, ways:
         pass.dispatch_workgroups((ways.len() as u32).div_ceil(64), 1, 1);
     }
     encoder.copy_buffer_to_buffer(&out, 0, &back, 0, size);
-    queue.submit([encoder.finish()]);
+    queue.send(encoder.finish());
     back.slice(..).map_async(wgpu::MapMode::Read, |_| {});
     device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
     let data = back.slice(..).get_mapped_range().map_err(|e| format!("{e:?}"))?;

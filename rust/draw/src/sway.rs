@@ -3,6 +3,7 @@
 //! Nothing told: it stays still. What sways says how fast it goes in the picture's fourth channel (draw/shaders/swift.wgsl), which its two programs,
 //! the land's and what goes with the jumper may write (`frame::kept_swift`); the smoothing over frames reads it there.
 use base::bytemuck;
+use crate::writes::Writes;
 
 /// The list, as the shaders name it; its bytes.
 pub const LIST: &str = "suppleOf";
@@ -12,7 +13,7 @@ impl crate::scene::Scene {
     /// How supple a tree of the pool is, or a kind of the things (its number after `trees::PLANTS_AT`): `forms::flora::supple::Supple`.
     pub fn supple_told(&self, queue: &wgpu::Queue, which: usize, supple: [f64; 4]) {
         if let Some(list) = self.data.buffers.get(LIST).filter(|_| which < crate::trees::MOST) {
-            queue.write_buffer(list, 16 * which as u64, bytemuck::bytes_of(&supple.map(|v| v as f32)));
+            queue.put(list, 16 * which as u64, bytemuck::bytes_of(&supple.map(|v| v as f32)));
         }
     }
 }

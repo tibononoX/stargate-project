@@ -6,6 +6,7 @@ use wgpu::util::DeviceExt;
 use crate::bound::made;
 use crate::groups::Source;
 use crate::programs::Made;
+use crate::writes::Writes;
 
 /// The picture's block and the sheet's, the map and the picture, as the shaders name them.
 pub const BLOCK: &str = "hzn";
@@ -171,7 +172,7 @@ impl crate::scene::Scene {
             p.set_bind_group(3, group, &[]);
             p.draw(0..corners, 0..1);
         }
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
     }
     /// A step of this frame's picture drawn, as its program is told (today's `HorizonRenderer`'s draws, in its order): the surface over nothing,
     /// the foam over it, both into the picture or `aside`, over nothing where `clear`; the smear from aside into the picture.
@@ -183,7 +184,7 @@ impl crate::scene::Scene {
             Step::Smear(told) => ("smear", SMEAR, bytemuck::bytes_of(*told), 2, (true, 3)),
         };
         let Some(block) = self.data.buffers.get(block) else { return };
-        queue.write_buffer(block, 0, bytes);
+        queue.put(block, 0, bytes);
         let to = if aside && !matches!(step, Step::Smear(_)) { &picture.aside } else { &picture.disc };
         self.squared((device, queue), name, to, &picture.groups[group], how);
     }
@@ -192,7 +193,7 @@ impl crate::scene::Scene {
         (self.horizon.shown, self.horizon.solid) = (now.is_some(), solid);
         self.horizon.middle = now.map_or(0.0, |s| s.u_centre);
         if let (Some(told), Some(b)) = (now, self.data.buffers.get(SHEET)) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(told));
+            queue.put(b, 0, bytemuck::bytes_of(told));
         }
     }
 }

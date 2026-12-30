@@ -3,6 +3,7 @@
 //! model among the things' (`slot`, past every kind's own); their pictures are in the things' own, a layer a kind; each kind's numbers in a block its
 //! world fills (`Kinds`).
 use base::bytemuck;
+use crate::writes::Writes;
 
 /// The block, as the shaders name it; how many rows a kind has in it.
 pub const BLOCK: &str = "stoneKinds";
@@ -34,7 +35,7 @@ impl crate::scene::Scene {
     /// Its world's stones' numbers told: from now on what their programs read.
     pub fn stones_told(&self, queue: &wgpu::Queue, kinds: &Kinds) {
         if let Some(b) = self.data.buffers.get(BLOCK) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(kinds));
+            queue.put(b, 0, bytemuck::bytes_of(kinds));
         }
     }
 }

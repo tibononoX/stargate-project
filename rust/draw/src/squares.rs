@@ -2,6 +2,7 @@
 //! (`u_where`). Its land has those round its eye (`ground.rs`); the land baked for afar those it is baked from (`afar.rs`).
 use base::bytemuck;
 use world::tiles::{KINDS, LEVELS, SIDE, TILE, TileKey, TileNumbers, level_size};
+use crate::writes::Writes;
 
 /// Squares held of a world.
 pub const SQUARES: usize = 128;
@@ -87,6 +88,6 @@ impl OnCard {
         let (word, by) = (&mut self.places[at / 4], 8 * (at % 4));
         // (Another may have come to that place already, in another slot.)
         *word = (*word & !(255 << by)) | (slot << by);
-        queue.write_buffer(&self.places_there, at as u64 / 4 * 4, bytemuck::bytes_of(word));
+        queue.put(&self.places_there, at as u64 / 4 * 4, bytemuck::bytes_of(word));
     }
 }
