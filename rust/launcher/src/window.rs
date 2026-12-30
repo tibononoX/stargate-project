@@ -10,9 +10,10 @@ use std::time::{Duration, Instant};
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
 use launcher::brings::Way;
 use launcher::folders::{self, Which};
+use launcher::list::Branch;
 use launcher::marks::{self, TITLE};
 use launcher::page::{self, Asked, PIXELS, SIZE, Shown};
-use launcher::work::{At, Do, Say, State, Work};
+use launcher::work::{At, Do, Say, State, Work, offered};
 use painted::icon;
 use painted::paint::{Kept, Painter};
 use ui::look::{self, UNIT};
@@ -81,6 +82,8 @@ enum Heard {
     Work(Say),
     /// The folder picked; none, Windows' own window was closed.
     Picked(Which, Option<PathBuf>),
+    /// The games that can be picked.
+    Offered(Vec<Branch>),
 }
 
 struct Program {
@@ -105,6 +108,9 @@ pub fn run(work: Work) -> Result<bool, String> {
     let (ask, asked) = channel();
     let (send, way) = (events.create_proxy(), work.way.clone());
     let (says, installed) = (send.clone(), work.installed());
+    let (tells, site, home, key) = (send.clone(), work.site.clone(), work.home.clone(), work.key.clone());
+    // (Beside what is brought: neither waits for the other.)
+    std::thread::spawn(move || tells.send_event(Heard::Offered(offered(site.as_ref(), &home, &key))));
     let worker = std::thread::spawn(move || work.run(&asked, &|s| _ = says.send_event(Heard::Work(s))));
     let now = Instant::now();
     let shown = Shown { installed, ..Shown::default() };
@@ -267,7 +273,7 @@ impl Program {
                     self.shown.free = places.each_ref().map(|p| folders::free(p));
                     self.shown.places = places;
                 }
-                self.shown.word = None;
+                (self.shown.word, self.shown.branch) = (None, s.branch);
                 self.state = s;
             }
         }
@@ -295,6 +301,7 @@ impl ApplicationHandler<Heard> for Program {
         match heard {
             Heard::Work(say) => self.says(events, say),
             Heard::Picked(which, folder) => self.picked(which, folder),
+            Heard::Offered(all) => self.shown.offered = all,
         }
         self.again();
     }
@@ -314,7 +321,7 @@ impl ApplicationHandler<Heard> for Program {
                 }
             }
             WindowEvent::CursorLeft { .. } => {
-                self.pointer = None;
+                // (Where it was is kept: a press may be told just after, with no place of its own.)
                 self.events.push(Event::PointerGone);
             }
             WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => {

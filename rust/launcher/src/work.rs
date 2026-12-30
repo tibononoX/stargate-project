@@ -10,8 +10,8 @@ use std::time::Duration;
 
 use crate::brings::{self, Fault, Site, Way};
 use crate::folders::{self, Which};
-use crate::home::{Here, Home, LAUNCHER, NEXT, OLD, patient};
-use crate::list::{Held, New, Release};
+use crate::home::{Game, Here, Home, LAUNCHER, NEXT, OLD, patient};
+use crate::list::{Branch, Held, New, Release};
 use crate::{marks, sums};
 
 /// How far it is, as the window shows it.
@@ -35,6 +35,8 @@ pub enum At {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct State {
     pub at: At,
+    /// Which of the two games it is about.
+    pub branch: Branch,
     /// The release here, or the one that comes: its version, when it was made, what is new in it.
     pub release: Option<(String, i64, Vec<New>)>,
     /// A word beside: no network, a game that stopped.
@@ -46,7 +48,9 @@ pub struct State {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Do {
     /// `desktop`: a shortcut there too. `places`: of the game, of the player's own files.
-    Install { desktop: bool, places: [PathBuf; 2] },
+    Install { desktop: bool, branch: Branch, places: [PathBuf; 2] },
+    /// The other game from now on: brought if it is not here, the one before left as it is.
+    Turn(Branch),
     /// One of the two folders is another from now on.
     Move(Which, PathBuf),
     Look,
@@ -64,7 +68,7 @@ pub enum Say {
 
 pub struct Work {
     pub home: Home,
-    pub site: Box<dyn Site + Send>,
+    pub site: Arc<dyn Site + Send>,
     pub key: String,
     /// This very program, and whether it is the one installed.
     pub own: PathBuf,
@@ -91,10 +95,15 @@ impl Work {
         self.state.release = Some((r.version.clone(), r.at, r.news.clone()));
     }
 
+    fn game(&self) -> Game {
+        self.home.game(self.state.branch)
+    }
+
     pub fn run(mut self, asked: &Receiver<Do>, say: &dyn Fn(Say)) {
         if !self.able {
             return self.say(At::Stuck("The game needs a processor with AVX2: most of those made since 2013.".into()), say);
         }
+        self.state.branch = self.home.branch();
         self.state.places = Some([self.home.0.clone(), self.home.saved()]);
         let mut next = if self.installed() { Some(Do::Look) } else { None };
         if next.is_none() {
@@ -102,7 +111,8 @@ impl Work {
         }
         while let Some(does) = next.take().or_else(|| asked.recv().ok()) {
             let over = match does {
-                Do::Install { desktop, places } => self.installs(desktop, places, say),
+                Do::Install { desktop, branch, places } => self.installs(desktop, branch, places, say),
+                Do::Turn(branch) => self.turns(branch, say),
                 Do::Move(which, to) => self.moves(which, &to, say),
                 Do::Look => self.looks(say),
                 Do::Play => self.plays(say),
@@ -115,15 +125,15 @@ impl Work {
     }
 
     /// Put in its own folder, Windows told; the one there opened, this one over.
-    fn installs(&mut self, desktop: bool, places: [PathBuf; 2], say: &dyn Fn(Say)) -> bool {
+    fn installs(&mut self, desktop: bool, branch: Branch, places: [PathBuf; 2], say: &dyn Fn(Say)) -> bool {
         self.home = Home(places[0].clone());
-        self.state.places = Some(places.clone());
+        (self.state.places, self.state.branch) = (Some(places.clone()), branch);
         let put = || -> Result<(), String> {
             let words = |e: io::Error| e.to_string();
             for d in &places {
                 fs::create_dir_all(d).map_err(words)?;
             }
-            self.home.saves(&places[1]).map_err(words)?;
+            self.home.saves(&places[1]).and_then(|()| self.home.plays(branch)).map_err(words)?;
             let next = self.home.0.join(NEXT);
             fs::copy(&self.own, &next).map_err(words)?;
             self.takes(&next).map_err(words)?;
@@ -146,6 +156,15 @@ impl Work {
         // (Windows told nothing: only a word can say its folder to it.)
         let place = (!self.marked).then(|| format!("--home={}", home.0.display()));
         Command::new(home.launcher()).args(&self.with).args(place).args(more).current_dir(&home.0).spawn().map(drop)
+    }
+    fn turns(&mut self, branch: Branch, say: &dyn Fn(Say)) -> bool {
+        if let Err(e) = self.home.plays(branch) {
+            self.state.word = Some(format!("This computer's disk: {e}"));
+            self.say(self.state.at.clone(), say);
+            return false;
+        }
+        (self.state.branch, self.state.release) = (branch, None);
+        self.looks(say)
     }
     /// One of the two folders changed. The game's: the launcher is there too, so the new one is opened, and this one is over.
     fn moves(&mut self, which: Which, to: &Path, say: &dyn Fn(Say)) -> bool {
@@ -173,7 +192,7 @@ impl Work {
             Err(Fault::Nobody | Fault::None) => None,
         };
         self.state.places = Some([self.home.0.clone(), self.home.saved()]);
-        let playable = self.home.here(&self.key).is_some_and(|h| h.whole());
+        let playable = self.game().here(&self.key).is_some_and(|h| h.whole());
         let word = self.state.word.clone().unwrap_or_default();
         self.say(if playable { At::Ready } else { At::Stuck(word) }, say);
         false
@@ -193,12 +212,13 @@ impl Work {
         for left in [OLD, NEXT] {
             fs::remove_file(self.home.0.join(left)).ok();
         }
-        let here = self.home.here(&self.key);
+        let game = self.game();
+        let here = game.here(&self.key);
         if let Some(h) = &here {
             self.of(&h.held.is);
         }
         self.say(At::Looking, say);
-        let new = brings::asked(self.site.as_ref(), &self.key, here.as_ref().map_or(0, |h| h.held.ordered));
+        let new = brings::asked(self.site.as_ref(), game.branch, &self.key, here.as_ref().map_or(0, |h| h.held.ordered));
         let fault = match new {
             Ok((told, held)) => {
                 if self.renews(&held, say) {
@@ -206,14 +226,15 @@ impl Work {
                 }
                 if here.as_ref().is_some_and(|h| h.whole() && h.held.is == held.is) {
                     // (The order may be a newer one, of the same release: kept, so that none older is ever taken.)
-                    self.home.turn_to(&told).ok();
-                    self.home.sweep(held.is.number);
+                    game.turn_to(&told).ok();
+                    game.sweep(held.is.number);
                     self.say(At::Ready, say);
                     return false;
                 }
                 self.of(&held.is);
                 self.say(At::Coming, say);
-                match brings::bring(self.site.as_ref(), &self.home, &told, &held, here.as_ref(), &self.way, marks::free(&self.home.0)) {
+                let was: Vec<Here> = Branch::ALL.iter().filter_map(|b| self.home.game(*b).here(&self.key)).collect();
+                match brings::bring(self.site.as_ref(), &game, &told, &held, &was, &self.way, marks::free(&self.home.0)) {
                     Ok(()) => {
                         self.say(At::Ready, say);
                         return false;
@@ -232,7 +253,7 @@ impl Work {
         let words = match fault {
             Fault::Nobody if playable.is_some() => "The site can't be reached: this is the last version that came".to_string(),
             Fault::Nobody => "The site can't be reached. Is this computer online?".into(),
-            Fault::None => "There is no version of the game to download yet".into(),
+            Fault::None => format!("There is no {} version to download yet", self.state.branch.name()),
             Fault::Wrong(e) => format!("Nothing was changed. What the site gave was refused: {e}"),
             Fault::Disk(e) => format!("This computer's disk: {e}"),
             Fault::Stopped => String::new(),
@@ -246,19 +267,24 @@ impl Work {
         }
     }
 
-    /// The launcher itself brought up to date first, whatever the game's: the new one is opened, this one is over. It couldn't be: this one goes on.
+    /// The launcher itself brought up to date first, whatever the game's (never by one made before its own, of the other branch): the new one is opened, this one is over. It couldn't be: this one goes on.
     fn renews(&mut self, held: &Held, say: &dyn Fn(Say)) -> bool {
         let Some(f) = held.is.parts.launcher.iter().find(|f| f.path == LAUNCHER) else { return false };
-        if self.renewed.as_ref() == Some(&f.sum) || sums::of_file(&self.own).is_ok_and(|s| s == f.sum) {
+        if sums::of_file(&self.own).is_ok_and(|s| s == f.sum) {
+            self.home.launches(held.is.at).ok();
+            return false;
+        }
+        if self.renewed.as_ref() == Some(&f.sum) || held.is.at <= self.home.launched() {
             return false;
         }
         self.way.of.store(f.packed.size, Ordering::Relaxed);
         self.way.came.store(0, Ordering::Relaxed);
         self.say(At::Coming, say);
-        let (next, packed) = (self.home.0.join(NEXT), self.home.coming().join(&f.packed.sum));
+        let coming = self.game().coming();
+        let (next, packed) = (self.home.0.join(NEXT), coming.join(&f.packed.sum));
         let done = || -> Result<(), Fault> {
-            fs::create_dir_all(self.home.coming())?;
-            brings::came(self.site.as_ref(), f, &packed, &self.way)?;
+            fs::create_dir_all(&coming)?;
+            brings::came(self.site.as_ref(), self.state.branch, f, &packed, &self.way)?;
             brings::unpacked(&packed, &next, f)?;
             self.takes(&next)?;
             if let Err(e) = self.opens(&self.home, &[format!("--renewed={}", f.sum)]) {
@@ -274,7 +300,7 @@ impl Work {
 
     fn mends(&mut self, say: &dyn Fn(Say)) -> bool {
         self.say(At::Looking, say);
-        let wrong = self.home.here(&self.key).map_or(0, |h| brings::mended(&h));
+        let wrong = self.game().here(&self.key).map_or(0, |h| brings::mended(&h));
         let over = self.looks(say);
         if self.state.at == At::Ready && self.state.word.is_none() {
             self.state.word = Some(match wrong {
@@ -289,9 +315,9 @@ impl Work {
 
     fn plays(&mut self, say: &dyn Fn(Say)) -> bool {
         self.state.word = None;
-        let Some(here) = self.home.here(&self.key).filter(Here::whole) else { return self.looks(say) };
+        let Some(here) = self.game().here(&self.key).filter(Here::whole) else { return self.looks(say) };
         // (Its disk taken away: the game would begin anew elsewhere, as if all was lost.)
-        let saved = self.home.saved();
+        let saved = self.home.saved().join(self.state.branch.name());
         if fs::create_dir_all(&saved).is_err() {
             self.state.word = Some(format!("The folder of your files can't be reached: {}", saved.display()));
             self.say(At::Ready, say);
@@ -312,6 +338,11 @@ impl Work {
     }
 }
 
+/// The games that can be picked: those the site has, those that are here; and the one played.
+pub fn offered(site: &dyn Site, home: &Home, key: &str) -> Vec<Branch> {
+    let has = |b: Branch| home.game(b).here(key).is_some_and(|h| h.whole()) || brings::asked(site, b, key, 0).is_ok();
+    Branch::ALL.into_iter().filter(|b| *b == home.branch() || has(*b)).collect()
+}
 /// The same file, by its place.
 fn alike(a: &Path, b: &Path) -> bool {
     fs::canonicalize(a).ok().zip(fs::canonicalize(b).ok()).is_some_and(|(a, b)| a == b)
@@ -331,7 +362,7 @@ pub fn removed(home: &Home, marked: bool) -> io::Result<()> {
         Command::new(&away).arg(format!("--gone={}", home.0.display())).current_dir(std::env::temp_dir()).spawn()?;
     }
     home.left();
-    if home.games().exists() { Err(io::Error::other(format!("some of it is still used, in {}", home.0.display()))) } else { Ok(()) }
+    if Branch::ALL.iter().any(|b| home.game(*b).at.exists()) { Err(io::Error::other(format!("some of it is still used, in {}", home.0.display()))) } else { Ok(()) }
 }
 /// One launcher at a time: held as long as this is. `wait`: the one before it is just closing.
 pub fn alone(home: &Home, wait: bool) -> Option<fs::File> {

@@ -7,10 +7,10 @@ use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use launcher::brings::{Fault, Piece, Site, Way, asked, bring};
-use launcher::home::{GAME, Home, LAUNCHER};
-use launcher::list::{Signed, Told, held, plain};
+use launcher::home::{GAME, Game, Home, LAUNCHER};
+use launcher::list::{Branch, Signed, Told, held, plain};
 use launcher::sums;
-use launcher::work::{At, Do, Say, State, Work, removed};
+use launcher::work::{At, Do, Say, State, Work, offered, removed};
 use serde_json::{Value, json};
 use windows::Win32::Security::Cryptography::*;
 
@@ -55,6 +55,8 @@ impl Key {
 /// The site, in memory.
 struct Ours {
     told: Mutex<Option<Told>>,
+    /// The other branch's.
+    dev: Mutex<Option<Told>>,
     files: Mutex<HashMap<String, Vec<u8>>>,
     /// Cuts each answer after so many bytes, so many times.
     cuts: AtomicU32,
@@ -66,7 +68,7 @@ struct Ours {
 const CUT: usize = 1000;
 impl Ours {
     fn new() -> Ours {
-        Ours { told: Mutex::new(None), files: Mutex::default(), cuts: AtomicU32::new(0), gave: AtomicUsize::new(0), whole_only: false }
+        Ours { told: Mutex::new(None), dev: Mutex::new(None), files: Mutex::default(), cuts: AtomicU32::new(0), gave: AtomicUsize::new(0), whole_only: false }
     }
     fn file(&self, path: &str, raw: &[u8]) -> Value {
         let mut z = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
@@ -78,21 +80,23 @@ impl Ours {
         f
     }
     fn gives(&self, key: &Key, number: u64, at: i64, game: Vec<Value>) {
-        self.gives_with(key, number, at, game, vec![]);
+        self.gives_with(key, Branch::Live, number, at, game, vec![]);
     }
-    fn gives_with(&self, key: &Key, number: u64, at: i64, game: Vec<Value>, launcher: Vec<Value>) {
-        let release = json!({ "what": "release", "number": number, "version": format!("0.{number}.0"), "commit": "a".repeat(40), "at": 1, "news": [{ "name": "Clear ice", "says": "Clear." }], "parts": { "page": [], "game": game, "launcher": launcher } });
-        *self.told.lock().expect("free") = Some(Told { release: key.signs(&release), order: key.signs(&json!({ "what": "order", "now": number, "at": at })) });
+    fn gives_with(&self, key: &Key, branch: Branch, number: u64, at: i64, game: Vec<Value>, launcher: Vec<Value>) {
+        let release = json!({ "what": "release", "branch": branch, "number": number, "version": format!("0.{number}.0"), "commit": "a".repeat(40), "at": at, "news": [{ "name": "Clear ice", "says": "Clear." }], "parts": { "page": [], "game": game, "launcher": launcher } });
+        let told = if branch == Branch::Live { &self.told } else { &self.dev };
+        *told.lock().expect("free") = Some(Told { release: key.signs(&release), order: key.signs(&json!({ "what": "order", "branch": branch, "now": number, "at": at })) });
     }
     fn gave(&self) -> usize {
         self.gave.swap(0, Ordering::Relaxed)
     }
 }
 impl Site for Ours {
-    fn now(&self, _: usize) -> Result<Vec<u8>, Fault> {
-        self.told.lock().expect("free").as_ref().map(|t| serde_json::to_vec(t).expect("text")).ok_or(Fault::Nobody)
+    fn now(&self, branch: Branch, _: usize) -> Result<Vec<u8>, Fault> {
+        let told = if branch == Branch::Live { &self.told } else { &self.dev };
+        told.lock().expect("free").as_ref().map(|t| serde_json::to_vec(t).expect("text")).ok_or(Fault::Nobody)
     }
-    fn file(&self, sum: &str, from: u64, take: &mut dyn FnMut(Piece) -> io::Result<()>) -> Result<(), Fault> {
+    fn file(&self, _: Branch, sum: &str, from: u64, take: &mut dyn FnMut(Piece) -> io::Result<()>) -> Result<(), Fault> {
         let all = self.files.lock().expect("free").get(sum).cloned().ok_or(Fault::None)?;
         let mut rest = &all[from as usize..];
         if self.whole_only && from > 0 {
@@ -110,11 +114,11 @@ impl Site for Ours {
 /// The same, held by the thread that works while the test changes it.
 struct Shared(Arc<Ours>);
 impl Site for Shared {
-    fn now(&self, most: usize) -> Result<Vec<u8>, Fault> {
-        self.0.now(most)
+    fn now(&self, branch: Branch, most: usize) -> Result<Vec<u8>, Fault> {
+        self.0.now(branch, most)
     }
-    fn file(&self, sum: &str, from: u64, take: &mut dyn FnMut(Piece) -> io::Result<()>) -> Result<(), Fault> {
-        Site::file(&*self.0, sum, from, take)
+    fn file(&self, branch: Branch, sum: &str, from: u64, take: &mut dyn FnMut(Piece) -> io::Result<()>) -> Result<(), Fault> {
+        Site::file(&*self.0, branch, sum, from, take)
     }
 }
 
@@ -130,8 +134,11 @@ impl Place {
         home.saves(&home.0.join("player")).expect("said");
         Place(home)
     }
+    fn game(&self) -> Game {
+        self.0.game(Branch::Live)
+    }
     fn read(&self, number: u64, path: &str) -> Vec<u8> {
-        std::fs::read(self.0.folder(number).join(path)).unwrap_or_default()
+        std::fs::read(self.game().folder(number).join(path)).unwrap_or_default()
     }
 }
 impl Drop for Place {
@@ -152,10 +159,10 @@ fn noise(seed: u32, long: usize) -> Vec<u8> {
     };
     (0..long).map(next).collect()
 }
-fn brought(site: &dyn Site, home: &Home, key: &Key) -> Result<u64, Fault> {
+fn brought(site: &dyn Site, home: &Game, key: &Key) -> Result<u64, Fault> {
     let here = home.here(&key.1);
-    let (told, h) = asked(site, &key.1, here.as_ref().map_or(0, |h| h.held.ordered))?;
-    bring(site, home, &told, &h, here.as_ref(), &hurried(), None)?;
+    let (told, h) = asked(site, home.branch, &key.1, here.as_ref().map_or(0, |h| h.held.ordered))?;
+    bring(site, home, &told, &h, here.as_slice(), &hurried(), None)?;
     assert!(home.here(&key.1).is_some_and(|h| h.whole()), "said to be here once it is");
     Ok(h.is.number)
 }
@@ -183,37 +190,37 @@ fn a_release_comes_whole_and_the_next_brings_only_what_changed() {
         all
     };
     site.gives(&key, 1, 10, game(1, Some(&other)));
-    assert_eq!(brought(&site, &place.0, &key), Ok(1));
+    assert_eq!(brought(&site, &place.game(), &key), Ok(1));
     assert_eq!((place.read(1, GAME), place.read(1, "sounds/dhd/a.mp3") == sound), (vec![b'M', b'Z', 1], true));
     assert!(site.gave() > 60_000);
 
     site.gives(&key, 2, 20, game(2, None));
-    assert_eq!(brought(&site, &place.0, &key), Ok(2));
+    assert_eq!(brought(&site, &place.game(), &key), Ok(2));
     assert!(site.gave() < 200, "the sound was here already");
     assert_eq!((place.read(2, GAME), place.read(2, "sounds/dhd/a.mp3") == sound), (vec![b'M', b'Z', 2], true));
-    assert!(!place.0.folder(2).join("sounds/b.mp3").exists(), "what is no more in it is no more here");
-    assert!(!place.0.folder(1).exists() && !place.0.coming().exists(), "nothing of the one before stays");
+    assert!(!place.game().folder(2).join("sounds/b.mp3").exists(), "what is no more in it is no more here");
+    assert!(!place.game().folder(1).exists() && !place.game().coming().exists(), "nothing of the one before stays");
     // Gone back to, by a newer order: a release before, on the owner's word.
     site.gives(&key, 1, 30, game(1, Some(&other)));
-    assert_eq!(brought(&site, &place.0, &key), Ok(1));
+    assert_eq!(brought(&site, &place.game(), &key), Ok(1));
 }
 
 #[test]
 fn a_cut_leaves_what_came_and_the_game_that_was() {
     let (key, mut site, place) = (Key::new(), Ours::new(), Place::new("cut"));
     site.gives(&key, 1, 10, vec![site.file(GAME, b"MZ one")]);
-    brought(&site, &place.0, &key).expect("the first");
+    brought(&site, &place.game(), &key).expect("the first");
     let big = noise(3, 20_000);
     site.gives(&key, 2, 20, vec![site.file(GAME, b"MZ two"), site.file("big", &big)]);
     site.gave();
     site.cuts.store(u32::MAX, Ordering::Relaxed);
-    assert_eq!(brought(&site, &place.0, &key), Err(Fault::Nobody));
-    let here = place.0.here(&key.1).expect("still here");
+    assert_eq!(brought(&site, &place.game(), &key), Err(Fault::Nobody));
+    let here = place.game().here(&key.1).expect("still here");
     assert_eq!((here.held.is.number, here.whole(), place.read(1, GAME)), (1, true, b"MZ one".to_vec()));
     let came = site.gave();
     assert!(came > 3 * CUT, "each try went on from where the last was cut: {came}");
     site.cuts.store(0, Ordering::Relaxed);
-    assert_eq!(brought(&site, &place.0, &key), Ok(2));
+    assert_eq!(brought(&site, &place.game(), &key), Ok(2));
     assert!(site.gave() < 20_100 - 3 * CUT, "nor is it asked for again the next time");
     assert!(place.read(2, "big") == big);
     // A site, or something before it, that gives no file from its middle.
@@ -221,7 +228,7 @@ fn a_cut_leaves_what_came_and_the_game_that_was() {
     let more = noise(4, 20_000);
     site.gives(&key, 3, 30, vec![site.file(GAME, b"MZ three"), site.file("big", &more)]);
     site.cuts.store(2, Ordering::Relaxed);
-    assert_eq!(brought(&site, &place.0, &key), Ok(3));
+    assert_eq!(brought(&site, &place.game(), &key), Ok(3));
     assert!(place.read(3, "big") == more);
 }
 
@@ -229,7 +236,7 @@ fn a_cut_leaves_what_came_and_the_game_that_was() {
 fn what_was_changed_on_the_way_is_refused() {
     let (key, site, place) = (Key::new(), Ours::new(), Place::new("changed"));
     site.gives(&key, 1, 10, vec![site.file(GAME, b"MZ one")]);
-    brought(&site, &place.0, &key).expect("the first");
+    brought(&site, &place.game(), &key).expect("the first");
     let good = site.file(GAME, &noise(5, 5000));
     let sum = good["packed"]["sum"].as_str().expect("a sum").to_string();
     let changes: [fn(&mut Vec<u8>); 3] = [|f| f[2000] ^= 1, |f| f.extend([0; 900]), |f| f.truncate(3000)];
@@ -237,8 +244,8 @@ fn what_was_changed_on_the_way_is_refused() {
         site.gives(&key, 2, 20, vec![good.clone()]);
         let was = site.files.lock().expect("free").get(&sum).cloned().expect("there");
         change(site.files.lock().expect("free").get_mut(&sum).expect("there"));
-        assert!(brought(&site, &place.0, &key).is_err());
-        let here = place.0.here(&key.1).expect("still here");
+        assert!(brought(&site, &place.game(), &key).is_err());
+        let here = place.game().here(&key.1).expect("still here");
         assert_eq!((here.held.is.number, place.read(1, GAME)), (1, b"MZ one".to_vec()), "the one before is played on");
         site.files.lock().expect("free").insert(sum.clone(), was);
     }
@@ -246,13 +253,13 @@ fn what_was_changed_on_the_way_is_refused() {
     let mut lies = good.clone();
     lies["sum"] = json!("0".repeat(64));
     site.gives(&key, 2, 20, vec![lies]);
-    assert!(matches!(brought(&site, &place.0, &key), Err(Fault::Wrong(_))));
+    assert!(matches!(brought(&site, &place.game(), &key), Err(Fault::Wrong(_))));
     let mut short = good.clone();
     short["size"] = json!(10);
     site.gives(&key, 2, 20, vec![short]);
-    assert!(matches!(brought(&site, &place.0, &key), Err(Fault::Wrong(_))));
+    assert!(matches!(brought(&site, &place.game(), &key), Err(Fault::Wrong(_))));
     site.gives(&key, 2, 20, vec![good]);
-    assert_eq!(brought(&site, &place.0, &key), Ok(2), "nothing of all that is in the way");
+    assert_eq!(brought(&site, &place.game(), &key), Ok(2), "nothing of all that is in the way");
 }
 
 #[test]
@@ -262,19 +269,19 @@ fn only_what_the_key_signed_is_taken_and_never_an_older_order() {
     site.gives(&key, 5, 50, game.clone());
     let old = site.told.lock().expect("free").clone().expect("told");
     site.gives(&other, 6, 60, game.clone());
-    assert!(matches!(brought(&site, &place.0, &key), Err(Fault::Wrong(_))), "another's");
+    assert!(matches!(brought(&site, &place.game(), &key), Err(Fault::Wrong(_))), "another's");
     let others = site.told.lock().expect("free").clone().expect("told");
     *site.told.lock().expect("free") = Some(Told { order: others.order, ..old.clone() });
-    assert!(matches!(brought(&site, &place.0, &key), Err(Fault::Wrong(_))), "another's order");
+    assert!(matches!(brought(&site, &place.game(), &key), Err(Fault::Wrong(_))), "another's order");
     site.gives(&key, 6, 60, game);
     let new = site.told.lock().expect("free").clone().expect("told");
     *site.told.lock().expect("free") = Some(Told { order: new.order.clone(), ..old.clone() });
-    assert!(matches!(brought(&site, &place.0, &key), Err(Fault::Wrong(_))), "both ours, of two releases");
+    assert!(matches!(brought(&site, &place.game(), &key), Err(Fault::Wrong(_))), "both ours, of two releases");
     *site.told.lock().expect("free") = Some(new);
-    assert_eq!(brought(&site, &place.0, &key), Ok(6));
+    assert_eq!(brought(&site, &place.game(), &key), Ok(6));
     *site.told.lock().expect("free") = Some(old);
-    assert!(matches!(brought(&site, &place.0, &key), Err(Fault::Wrong(_))), "an old one given again");
-    assert_eq!(place.0.here(&key.1).map(|h| h.held.is.number), Some(6));
+    assert!(matches!(brought(&site, &place.game(), &key), Err(Fault::Wrong(_))), "an old one given again");
+    assert_eq!(place.game().here(&key.1).map(|h| h.held.is.number), Some(6));
 }
 
 #[test]
@@ -284,21 +291,21 @@ fn no_name_leaves_its_folder() {
     for bad in ["../a", "/a", "a/../../b", "C:/a", "a\\b", "con", "sub/NUL.txt", "com1.dll", "a.", "a ", ".hidden", "", "a//b", "a:b"] {
         assert!(!plain(bad), "{bad}");
         site.gives(&key, 1, 1, vec![site.file(GAME, b"MZ"), site.file(bad, b"x")]);
-        assert!(held(site.told.lock().expect("free").as_ref().expect("told"), &key.1).is_err(), "{bad}");
+        assert!(held(site.told.lock().expect("free").as_ref().expect("told"), Branch::Live, &key.1).is_err(), "{bad}");
     }
     assert!([GAME, LAUNCHER, "sounds/dhd/a-1_b.mp3", "compiler/dxcompiler.dll", "console.txt"].into_iter().all(plain));
     site.gives(&key, 1, 1, vec![site.file(GAME, b"MZ"), site.file("a", b"x"), site.file("A", b"y")]);
-    assert!(held(site.told.lock().expect("free").as_ref().expect("told"), &key.1).is_err(), "Windows takes them for one");
+    assert!(held(site.told.lock().expect("free").as_ref().expect("told"), Branch::Live, &key.1).is_err(), "Windows takes them for one");
     site.gives(&key, 1, 1, vec![site.file("a", b"x")]);
-    assert!(held(site.told.lock().expect("free").as_ref().expect("told"), &key.1).is_err(), "no game in it");
+    assert!(held(site.told.lock().expect("free").as_ref().expect("told"), Branch::Live, &key.1).is_err(), "no game in it");
 }
 
 #[test]
 fn it_says_so_where_there_is_no_room() {
     let (key, site, place) = (Key::new(), Ours::new(), Place::new("room"));
     site.gives(&key, 1, 1, vec![site.file(GAME, &noise(6, 5000))]);
-    let (told, h) = asked(&site, &key.1, 0).expect("it holds");
-    assert!(matches!(bring(&site, &place.0, &told, &h, None, &hurried(), Some(1 << 20)), Err(Fault::Disk(_))));
+    let (told, h) = asked(&site, Branch::Live, &key.1, 0).expect("it holds");
+    assert!(matches!(bring(&site, &place.game(), &told, &h, &[], &hurried(), Some(1 << 20)), Err(Fault::Disk(_))));
     assert_eq!(site.gave(), 0, "nothing asked for");
 }
 
@@ -322,7 +329,7 @@ fn a_file_held_a_moment_by_another_is_waited_for() {
 fn worked(site: &Arc<Ours>, key: &Key, home: &Home, own: PathBuf, does: &[Do]) -> (Vec<At>, State, bool) {
     let work = Work {
         home: home.clone(),
-        site: Box::new(Shared(site.clone())),
+        site: Arc::new(Shared(site.clone())),
         key: key.1.clone(),
         own,
         marked: false,
@@ -366,10 +373,10 @@ fn with_no_network_the_game_here_is_played_and_a_missing_file_comes_back() {
     *site.told.lock().expect("free") = told;
 
     // One gone, one changed though as long: the first found by itself, the second as it is asked to look.
-    std::fs::remove_file(place.0.folder(1).join("s")).expect("gone");
+    std::fs::remove_file(place.game().folder(1).join("s")).expect("gone");
     worked(&site, &key, &place.0, own.clone(), &[]);
     assert!(place.read(1, "s") == sound);
-    std::fs::write(place.0.folder(1).join("s"), vec![0; 3000]).expect("changed");
+    std::fs::write(place.game().folder(1).join("s"), vec![0; 3000]).expect("changed");
     let (_, s, _) = worked(&site, &key, &place.0, own.clone(), &[Do::Mend]);
     assert_eq!((s.at, place.read(1, "s") == sound), (At::Ready, true));
     assert!(s.word.is_some_and(|w| w.contains("One file")));
@@ -389,7 +396,47 @@ fn a_new_launcher_that_cant_be_opened_leaves_the_old_one() {
     let (key, site, place) = (Key::new(), Arc::new(Ours::new()), Place::new("renewed"));
     let own = place.0.launcher();
     std::fs::write(&own, b"this launcher").expect("written");
-    site.gives_with(&key, 1, 10, vec![site.file(GAME, b"MZ")], vec![site.file(LAUNCHER, b"no program at all")]);
+    site.gives_with(&key, Branch::Live, 1, 10, vec![site.file(GAME, b"MZ")], vec![site.file(LAUNCHER, b"no program at all")]);
     let (_, s, over) = worked(&site, &key, &place.0, own.clone(), &[]);
     assert_eq!((s.at, over, std::fs::read(&own).expect("there")), (At::Ready, false, b"this launcher".to_vec()));
+}
+
+#[test]
+fn live_and_dev_are_two_games_in_one_place() {
+    let (key, site, place) = (Key::new(), Arc::new(Ours::new()), Place::new("branches"));
+    let own = place.0.launcher();
+    std::fs::write(&own, b"this launcher").expect("written");
+    let sound = noise(8, 30_000);
+    let mine = || vec![site.file(LAUNCHER, b"this launcher")];
+    site.gives_with(&key, Branch::Live, 4, 40, vec![site.file(GAME, b"MZ live"), site.file("s", &sound)], mine());
+    let offers = || offered(site.as_ref(), &place.0, &key.1);
+    assert_eq!(offers(), [Branch::Live], "what is not there is not offered");
+    site.gives_with(&key, Branch::Dev, 9, 50, vec![site.file(GAME, b"MZ dev"), site.file("s", &sound)], mine());
+    assert_eq!(offers(), Branch::ALL);
+    worked(&site, &key, &place.0, own.clone(), &[]);
+    site.gave();
+    let (went, s, _) = worked(&site, &key, &place.0, own.clone(), &[Do::Turn(Branch::Dev)]);
+    assert_eq!((went.last(), s.branch, s.word), (Some(&At::Ready), Branch::Dev, None));
+    assert!(site.gave() < 200, "what both have the same is not asked for twice");
+    let read = |b: Branch, n: u64| std::fs::read(place.0.game(b).folder(n).join(GAME)).expect("there");
+    assert_eq!((read(Branch::Live, 4), read(Branch::Dev, 9)), (b"MZ live".to_vec(), b"MZ dev".to_vec()));
+    assert_eq!(place.0.branch(), Branch::Dev, "the one played is the one opened the next time");
+    // A new Dev lets go of the old Dev alone; with no network, Live is there still.
+    site.gives_with(&key, Branch::Dev, 10, 60, vec![site.file(GAME, b"MZ newer")], vec![]);
+    worked(&site, &key, &place.0, own.clone(), &[]);
+    assert!(!place.0.game(Branch::Dev).folder(9).exists() && place.0.game(Branch::Dev).folder(10).exists());
+    site.told.lock().expect("free").take();
+    let (_, s, _) = worked(&site, &key, &place.0, own.clone(), &[Do::Turn(Branch::Live)]);
+    assert_eq!((s.at, s.release.map(|r| r.0), read(Branch::Live, 4)), (At::Ready, Some("0.4.0".into()), b"MZ live".to_vec()));
+
+    // Both ours, but of Dev: never taken for Live's.
+    *site.told.lock().expect("free") = site.dev.lock().expect("free").clone();
+    assert!(matches!(brought(site.as_ref(), &place.game(), &key), Err(Fault::Wrong(_))));
+    // A launcher of before the one here, from the other branch: left alone.
+    assert_eq!(place.0.launched(), 50);
+    site.gives_with(&key, Branch::Live, 5, 45, vec![site.file(GAME, b"MZ live")], vec![site.file(LAUNCHER, b"an older one")]);
+    worked(&site, &key, &place.0, own.clone(), &[]);
+    assert_eq!(std::fs::read(&own).expect("there"), b"this launcher");
+    removed(&place.0, false).expect("removed");
+    assert!(Branch::ALL.iter().all(|b| !place.0.game(*b).at.exists()), "both go");
 }

@@ -35,12 +35,12 @@ impl Dir {
     }
     /// The launcher's folder, a game in it, the player's own files where `saved` says.
     fn home(&self, saved: &str) -> Home {
-        for (f, t) in [(LAUNCHER, "MZ"), ("release.json", "{}"), ("game/3/Stargate Galaxy.exe", "MZ game"), ("game/3/sounds/a.mp3", "a sound"), ("cache/x", "fast")] {
+        for (f, t) in [(LAUNCHER, "MZ"), ("Live/release.json", "{}"), ("Live/game/3/Stargate Galaxy.exe", "MZ game"), ("Live/game/3/sounds/a.mp3", "a sound"), ("Dev/cache/x", "fast")] {
             self.put(&format!("old/{f}"), t);
         }
         let home = Home(self.0.join("old"));
         home.saves(&self.0.join(saved)).expect("said");
-        for (f, t) in [("settings.json", "{}"), ("places.txt", "home"), ("logs/fault-1.txt", "why"), ("tracks/3/4", "steps")] {
+        for (f, t) in [("Live/settings.json", "{}"), ("Live/places.txt", "home"), ("Dev/logs/fault-1.txt", "why"), ("Live/tracks/3/4", "steps")] {
             self.put(&format!("{saved}/{f}"), t);
         }
         home
@@ -51,7 +51,7 @@ impl Drop for Dir {
         fs::remove_dir_all(&self.0).ok();
     }
 }
-const OWN: [&str; 7] = ["logs", "logs/fault-1.txt", "places.txt", "settings.json", "tracks", "tracks/3", "tracks/3/4"];
+const OWN: [&str; 9] = ["Dev", "Dev/logs", "Dev/logs/fault-1.txt", "Live", "Live/places.txt", "Live/settings.json", "Live/tracks", "Live/tracks/3", "Live/tracks/3/4"];
 
 #[test]
 fn what_is_picked_gets_a_folder_of_our_name_and_nothing_is_left_of_the_look() {
@@ -63,7 +63,7 @@ fn what_is_picked_gets_a_folder_of_our_name_and_nothing_is_left_of_the_look() {
     assert_eq!(taken(Which::Saved, &a.join("Mes jeux, été"), &other), Ok(a.join("Mes jeux, été").join("Stargate Galaxy")));
     assert_eq!(taken(Which::Saved, &a, &named), Ok(named.join("player")), "the same picked for both");
     assert!(d.all("").is_empty(), "nothing is made before it is asked");
-    d.put("mine/settings.json", "{}");
+    d.put("mine/Dev/settings.json", "{}");
     assert_eq!(taken(Which::Saved, &a.join("mine"), &other), Ok(a.join("mine")), "their own files are in it already");
     assert!(free(&a.join("not/yet/there")).is_some());
 }
@@ -100,21 +100,21 @@ fn the_players_files_move_whole_and_the_game_knows_where() {
     saved_to(&home, &d.0.join("s1"), &Way::default()).expect("moved back");
     assert!(d.0.join("s1/other.txt").exists() && d.0.join("s1/keep/me.txt").exists() && !to.exists());
     // Some of another time are there: used, none of the two written over.
-    d.put("s3/settings.json", "another");
+    d.put("s3/Live/settings.json", "another");
     let said = saved_to(&home, &d.0.join("s3"), &Way::default()).expect("turned to");
-    assert!(said.contains("s1") && home.saved() == d.0.join("s3") && d.0.join("s1/settings.json").exists());
-    assert_eq!(fs::read_to_string(d.0.join("s3/settings.json")).expect("there"), "another");
+    assert!(said.contains("s1") && home.saved() == d.0.join("s3") && d.0.join("s1/Live/settings.json").exists());
+    assert_eq!(fs::read_to_string(d.0.join("s3/Live/settings.json")).expect("there"), "another");
 }
 
 #[test]
 fn a_move_that_fails_leaves_all_as_it_was() {
     let d = Dir::new("fails");
     let home = d.home("s1");
-    d.put("s2/tracks/3/4", "in the way");
+    d.put("s2/Live/tracks/3/4", "in the way");
     let e = saved_to(&home, &d.0.join("s2"), &Way::default());
     assert!(matches!(e, Err(Fault::Disk(_))), "{e:?}");
     assert_eq!((home.saved(), d.all("s1")), (d.0.join("s1"), OWN.map(String::from).to_vec()));
-    assert_eq!((d.all("s2"), fs::read_to_string(d.0.join("s2/tracks/3/4")).expect("there")), (["tracks", "tracks/3", "tracks/3/4"].map(String::from).to_vec(), "in the way".into()));
+    assert_eq!((d.all("s2"), fs::read_to_string(d.0.join("s2/Live/tracks/3/4")).expect("there")), (["Live", "Live/tracks", "Live/tracks/3", "Live/tracks/3/4"].map(String::from).to_vec(), "in the way".into()));
     let way = Way::default();
     way.stop.store(true, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(copied(&d.0.join("s1"), &d.0.join("new/deep"), |_| true, &way), Err(Fault::Stopped));
@@ -131,10 +131,10 @@ fn the_game_moves_with_its_launcher_and_the_players_files_stay() {
     assert_eq!((new.there(), new.saved()), (true, d.0.join("old/player")));
     assert!(home.left());
     assert_eq!(d.all("old").len(), OWN.len() + 1, "the player's own alone");
-    assert!(new.0.join("game/3/sounds/a.mp3").exists() && new.0.join("cache/x").exists());
+    assert!(new.0.join("Live/game/3/sounds/a.mp3").exists() && new.0.join("Dev/cache/x").exists());
     assert!(game_to(&new, &new.0, &Way::default()).is_err() && new.there(), "to where it is");
     // Its own again, over what a move cut on its way had left there.
-    d.put("old/game/3/half", "cut");
+    d.put("old/Live/game/3/half", "cut");
     let back = game_to(&new, &d.0.join("old"), &Way::default()).expect("copied");
-    assert!(back.there() && !d.0.join("old/game/3/half").exists() && d.0.join("old/player/settings.json").exists());
+    assert!(back.there() && !d.0.join("old/Live/game/3/half").exists() && d.0.join("old/player/Live/settings.json").exists());
 }

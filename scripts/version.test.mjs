@@ -55,6 +55,8 @@ test('a sending that failed uses up no number', () => {
   expect(planned({}, at).version).toBe('0.1.0');
   const b = commit('b');
   expect(planned({}, at)).toEqual({ version: '0.1.0', commit: b });
+  expect(planned({ dev: true }, at)).toEqual({ version: '0.1.0-dev', commit: b });
+  expect(() => planned({ dev: true, fix: true }, at)).toThrow('neither');
   // (Said twice, the first cut before `live` moved: the same.)
   wentOut({ version: '0.1.0', commit: b }, at);
   wentOut({ version: '0.1.0', commit: b }, at);

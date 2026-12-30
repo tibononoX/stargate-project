@@ -14,6 +14,22 @@ pub struct Signed {
     pub text: String,
     pub signature: String,
 }
+/// Which of the two games: the one the friends play, or the one being made. Each its own releases, its own folder, its own saved files.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Branch {
+    #[default]
+    Live,
+    Dev,
+}
+impl Branch {
+    pub const ALL: [Branch; 2] = [Branch::Live, Branch::Dev];
+    pub const ALL_NAMES: [&str; 2] = ["Live", "Dev"];
+    /// Its name to the player, and its folder's (the game reads its own by it: desk/src/away.rs).
+    pub fn name(self) -> &'static str {
+        Branch::ALL_NAMES[self as usize]
+    }
+}
 /// What the site answers, and what is kept of it here: a release, and the order that made it the current one.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct Told {
@@ -48,6 +64,7 @@ pub struct Parts {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Release {
     pub what: String,
+    pub branch: Branch,
     /// Which is newer than which; `version` is its number for people.
     pub number: u64,
     pub version: String,
@@ -59,6 +76,7 @@ pub struct Release {
 #[derive(Clone, Debug, Deserialize)]
 struct Order {
     what: String,
+    branch: Branch,
     now: u64,
     at: i64,
 }
@@ -70,8 +88,8 @@ pub struct Held {
     pub ordered: i64,
 }
 
-/// What is told, if the key signed both parts of it and they go together.
-pub fn held(told: &Told, key: &str) -> Result<Held, String> {
+/// What is told of a branch, if the key signed both parts of it and they go together.
+pub fn held(told: &Told, branch: Branch, key: &str) -> Result<Held, String> {
     let text = |s: &Signed| if sums::signed(&s.text, &s.signature, key) { Ok(()) } else { Err("it is not signed by the game's author".to_string()) };
     text(&told.release)?;
     text(&told.order)?;
@@ -79,6 +97,9 @@ pub fn held(told: &Told, key: &str) -> Result<Held, String> {
     let order: Order = serde_json::from_str(&told.order.text).map_err(|e| format!("its order can't be read: {e}"))?;
     if (is.what.as_str(), order.what.as_str()) != ("release", "order") || order.now != is.number {
         return Err("its list and its order don't go together".into());
+    }
+    if [is.branch, order.branch] != [branch; 2] {
+        return Err(format!("it is not of {}", branch.name()));
     }
     let all = || is.parts.game.iter().chain(&is.parts.launcher);
     if let Some(f) = all().find(|f| !plain(&f.path) || !sum(&f.sum) || !sum(&f.packed.sum) || !["none", "gzip"].contains(&f.packed.how.as_str())) {

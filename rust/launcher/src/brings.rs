@@ -8,16 +8,16 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use flate2::read::GzDecoder;
 
-use crate::home::{Here, Home, is, patient};
-use crate::list::{File, Held, LONGEST, Told, held};
+use crate::home::{Game, Here, is, patient};
+use crate::list::{Branch, File, Held, LONGEST, Told, held};
 use crate::sums::Sum;
 
 /// Whoever has the releases: the site, or a test's own.
 pub trait Site: Sync {
-    /// What the site has now, at most `most` bytes of it.
-    fn now(&self, most: usize) -> Result<Vec<u8>, Fault>;
+    /// What the site has now of a branch, at most `most` bytes of it.
+    fn now(&self, branch: Branch, most: usize) -> Result<Vec<u8>, Fault>;
     /// A file by its sum, from so many bytes on, given to `take` piece by piece. Whether it did begin there: else from its beginning, said to `take` first.
-    fn file(&self, sum: &str, from: u64, take: &mut dyn FnMut(Piece) -> io::Result<()>) -> Result<(), Fault>;
+    fn file(&self, branch: Branch, sum: &str, from: u64, take: &mut dyn FnMut(Piece) -> io::Result<()>) -> Result<(), Fault>;
 }
 pub enum Piece<'a> {
     /// What comes begins at the beginning, whatever was asked for.
@@ -59,24 +59,24 @@ const AT_ONCE: usize = 4;
 const AGAIN: u32 = 4;
 
 /// What the site has now, if it holds and is no older than what was taken here.
-pub fn asked(site: &dyn Site, key: &str, last: i64) -> Result<(Told, Held), Fault> {
-    let bytes = site.now(LONGEST)?;
+pub fn asked(site: &dyn Site, branch: Branch, key: &str, last: i64) -> Result<(Told, Held), Fault> {
+    let bytes = site.now(branch, LONGEST)?;
     let told: Told = serde_json::from_slice(&bytes).map_err(|_| Fault::Wrong("its answer is no list of a release".into()))?;
-    let h = held(&told, key).map_err(Fault::Wrong)?;
+    let h = held(&told, branch, key).map_err(Fault::Wrong)?;
     // (An old one given again by somebody else, for a fault it had: never gone back to.)
     if h.ordered < last { Err(Fault::Wrong("it is older than the one here".into())) } else { Ok((told, h)) }
 }
 
-/// Brings it whole into its folder. `room`: how much is free on the disk.
-pub fn bring(site: &dyn Site, home: &Home, told: &Told, h: &Held, was: Option<&Here>, way: &Way, room: Option<u64>) -> Result<(), Fault> {
-    let (part, coming) = (home.games().join(format!("{}.part", h.is.number)), home.coming());
+/// Brings it whole into its folder. `was`: what is here already, of either branch. `room`: how much is free on the disk.
+pub fn bring(site: &dyn Site, game: &Game, told: &Told, h: &Held, was: &[Here], way: &Way, room: Option<u64>) -> Result<(), Fault> {
+    let (part, coming) = (game.games().join(format!("{}.part", h.is.number)), game.coming());
     fs::create_dir_all(&part)?;
     fs::create_dir_all(&coming)?;
-    // What is there of an earlier try, then what the one before has the same.
+    // What is there of an earlier try, then what the one before has the same, or the other branch's.
     let mut lacks: Vec<&File> = Vec::new();
     for f in &h.is.parts.game {
         let to = part.join(&f.path);
-        if is(&to, f) || was.is_some_and(|w| w.held.is.parts.game.iter().filter(|o| o.sum == f.sum).any(|o| same(&w.folder.join(&o.path), &to, f))) {
+        if is(&to, f) || was.iter().any(|w| w.held.is.parts.game.iter().filter(|o| o.sum == f.sum).any(|o| same(&w.folder.join(&o.path), &to, f))) {
             continue;
         }
         lacks.push(f);
@@ -104,7 +104,7 @@ pub fn bring(site: &dyn Site, home: &Home, told: &Told, h: &Held, was: Option<&H
                 loop {
                     let ended = way.stop.load(Ordering::Relaxed) || lock(&wrong).is_some();
                     let Some(f) = (if ended { None } else { lock(&left).pop() }) else { return };
-                    if let Err(e) = came(site, f, &coming.join(&f.packed.sum), way) {
+                    if let Err(e) = came(site, game.branch, f, &coming.join(&f.packed.sum), way) {
                         lock(&wrong).get_or_insert(e);
                     }
                 }
@@ -120,14 +120,14 @@ pub fn bring(site: &dyn Site, home: &Home, told: &Told, h: &Held, was: Option<&H
     for f in lacks {
         unpacked(&coming.join(&f.packed.sum), &part.join(&f.path), f)?;
     }
-    let folder = home.folder(h.is.number);
+    let folder = game.folder(h.is.number);
     // (Its number was here, not whole: a file of it was taken away. What was whole is in the new one.)
     if folder.exists() {
         patient(|| fs::remove_dir_all(&folder))?;
     }
     patient(|| fs::rename(&part, &folder))?;
-    home.turn_to(told)?;
-    home.sweep(h.is.number);
+    game.turn_to(told)?;
+    game.sweep(h.is.number);
     Ok(())
 }
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -146,10 +146,10 @@ fn same(from: &Path, to: &Path, f: &File) -> bool {
 }
 
 /// A file as it is packed, whole and looked at: from where it was cut, a few times over.
-pub fn came(site: &dyn Site, f: &File, to: &Path, way: &Way) -> Result<(), Fault> {
+pub fn came(site: &dyn Site, branch: Branch, f: &File, to: &Path, way: &Way) -> Result<(), Fault> {
     let mut again = 0;
     loop {
-        match once(site, f, to, way) {
+        match once(site, branch, f, to, way) {
             Ok(()) => return Ok(()),
             Err(e @ (Fault::Disk(_) | Fault::Stopped)) => return Err(e),
             Err(e) if again == AGAIN => return Err(e),
@@ -165,7 +165,7 @@ pub fn came(site: &dyn Site, f: &File, to: &Path, way: &Way) -> Result<(), Fault
         }
     }
 }
-fn once(site: &dyn Site, f: &File, to: &Path, way: &Way) -> Result<(), Fault> {
+fn once(site: &dyn Site, branch: Branch, f: &File, to: &Path, way: &Way) -> Result<(), Fault> {
     let (all, came) = (f.packed.size, &way.came);
     let mut sum = Sum::new();
     let mut has = 0;
@@ -182,7 +182,7 @@ fn once(site: &dyn Site, f: &File, to: &Path, way: &Way) -> Result<(), Fault> {
         // (Not `append`: Windows lets no one shorten a file opened so.)
         let mut file = patient(|| fs::OpenOptions::new().create(true).truncate(false).write(true).open(to))?;
         file.seek(SeekFrom::End(0))?;
-        let asked = site.file(&f.packed.sum, has, &mut |piece| match piece {
+        let asked = site.file(branch, &f.packed.sum, has, &mut |piece| match piece {
             Piece::Anew => {
                 came.fetch_sub(has, Ordering::Relaxed);
                 (sum, has) = (Sum::new(), 0);

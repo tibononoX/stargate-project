@@ -15,6 +15,7 @@ part, `server/src/releases.ts` (its tests: `server/test/releases.test.ts`, `rele
 | `node scripts/release.mjs send` | Sends what was made, only what the site lacks, and makes it the current one; then looks that the site gives its page. A file cut on the way is sent again |
 | `node scripts/release.mjs back` | The site goes back to the release before; the same again returns to the later one |
 | `node scripts/release.mjs there` | What the site has |
+| `... --dev` | The same words for Dev, the game being made (`0.3.0-dev`), for whoever picked it in the launcher: the friends' release stays as it is. What was made for one is never sent as the other |
 | `... --fix`, `... --finished` | Of `live`, an urgent fix made on it; 1.0.0: [the versions](#the-versions) |
 | `node scripts/version.mjs` | The version that is live, those before, what a build of ours is called |
 
@@ -33,6 +34,7 @@ The owner, 2026-12-30: "We'd have two branches: the live one and the dev one", a
   (`--to=`) tells git nothing. Going back moves `live` back, and the version gone back to keeps its number.
 - **Told beside, not compiled in**: the signed list says it (`version`; `number` only counts, for the launcher and for going back), `version.txt` beside the game and `<meta name="version">` in the page. The
   game's pause menu, its crash reports and its runs say it (`desk/src/built.rs` `version`). A build of ours is the number that comes and `-dev`, read from the tags as it starts.
+- **The player picks Live or Dev in the launcher** (the owner, 2026-12-30). A dev release is any commit of dev, named `-dev` after the number that comes; it takes no number, no tag, and `live` does not move.
 - **Tags and `live` stay on the owner's computer** until a push is asked for.
 
 ## What a release is
@@ -59,13 +61,15 @@ place (a server for tries): the site takes and gives no release, and the page is
 | `GET play` | The game's page, of the current release; admins have the same at `/tools/camera` |
 | `GET r/<number>/...` | A release's page's own files, at an address of their own, kept for good by the browser |
 
+**Two lines of releases**: what is above is Live's; Dev's is the same under `/galaxy/dev`, kept in a folder of its own (`releases-dev`). The list and the order each say their branch, and are refused by the other's.
+
 ## What must hold
 
 - **A release half sent is given to nobody**, and one made current is on the disk before the site says so: a stop or a power cut leaves the one before.
 - **An order works once**: older than the last one, it is refused, so an old one sent again by somebody else turns nothing back.
 - **Two are kept, the current one and the one before** (`KEPT`; the owner, 2026-12-30: "Make sure the website only keeps the release of before to save space"): so one can go back, and a page open while
   the release changes finds its own files still. What neither names is deleted as the release changes; only while a new one is being sent are its files there too.
-- **The database's disk is never filled** (they lie beside it, in `/app/data/releases`): 1 GB of them at most, and none taken that would leave less than 2 GB free.
+- **The database's disk is never filled** (they lie beside it, in `/app/data/releases`): 1 GB at most of each branch, and none taken that would leave less than 2 GB free.
 - **A damaged release is not given**: the site then has the page it was built with, or none.
 - **Open to whoever has the address**, no account, no cookie; no search engine keeps it.
 - **The private key lost, no launcher already given will take another release**: a copy of it belongs somewhere safe, off this computer.

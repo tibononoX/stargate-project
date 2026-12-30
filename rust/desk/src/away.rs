@@ -11,14 +11,15 @@ const PLACES: &str = "places.json";
 /// The world it opens on the first time.
 const WORLD: &str = "--world=3000";
 
-/// The launcher's folder, of which this very program is `game/<number>/Stargate Galaxy.exe` (launcher/src/home.rs); none for a game put there by hand.
+/// The branch's folder in the launcher's, `Live` or `Dev`, of which this very program is `game/<number>/Stargate Galaxy.exe` (launcher/src/home.rs); none for a game put
+/// there by hand.
 fn launched() -> Option<PathBuf> {
-    std::env::current_exe().ok()?.ancestors().nth(3).filter(|d| d.join(PLACES).is_file()).map(Path::to_path_buf)
+    std::env::current_exe().ok()?.ancestors().nth(3).filter(|d| d.parent().is_some_and(|all| all.join(PLACES).is_file())).map(Path::to_path_buf)
 }
-/// Where the player chose to have their own files, as the launcher wrote it.
+/// Where the player chose to have their own files, as the launcher wrote it: this branch's, never the other's.
 fn chosen(launched: &Path) -> Option<PathBuf> {
-    let said: serde_json::Value = serde_json::from_slice(&std::fs::read(launched.join(PLACES)).ok()?).ok()?;
-    said["saved"].as_str().map(PathBuf::from).filter(|p| p.is_absolute())
+    let said: serde_json::Value = serde_json::from_slice(&std::fs::read(launched.parent()?.join(PLACES)).ok()?).ok()?;
+    said["saved"].as_str().map(PathBuf::from).filter(|p| p.is_absolute()).map(|p| p.join(launched.file_name().unwrap_or_default()))
 }
 /// What is kept to load faster alone, made again when it is lost: with the game, not among the player's own files.
 pub fn cache() -> Option<PathBuf> {
@@ -107,10 +108,10 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("a folder");
         let said = |text: &str| {
             std::fs::write(dir.join(PLACES), text).expect("written");
-            chosen(&dir)
+            chosen(&dir.join("Dev"))
         };
         let place = dir.join("mine, à moi");
-        assert_eq!(said(&serde_json::json!({ "saved": place }).to_string()), Some(place));
+        assert_eq!(said(&serde_json::json!({ "saved": place }).to_string()), Some(place.join("Dev")));
         assert_eq!((said("{}"), said("not that"), said(r#"{"saved":"a/b"}"#)), (None, None, None));
         std::fs::remove_dir_all(&dir).expect("cleared");
     }

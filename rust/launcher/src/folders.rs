@@ -7,6 +7,7 @@ use std::sync::atomic::Ordering;
 
 use crate::brings::{Fault, Way};
 use crate::home::{FOLDER, Home, OURS, patient};
+use crate::list::Branch;
 use crate::{marks, sums};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,9 +18,9 @@ pub enum Which {
 /// What tells a folder of a player's own files (desk: `screened`, `placed`, `resume`, `fleet`).
 const SAVED: [&str; 4] = ["settings.json", "places.txt", "resume.txt", "ships.txt"];
 
-/// Whether a player's own files are there already.
+/// Whether a player's own files are there already, of either branch.
 pub fn saves(folder: &Path) -> bool {
-    SAVED.iter().any(|f| folder.join(f).is_file())
+    Branch::ALL.iter().any(|b| SAVED.iter().any(|f| folder.join(b.name()).join(f).is_file()))
 }
 /// The folder itself of what was picked: one of its own name in it, so that nothing is ever strewn among somebody's other files.
 fn within(picked: &Path) -> PathBuf {

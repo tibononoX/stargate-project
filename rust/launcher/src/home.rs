@@ -1,10 +1,13 @@
-//! The launcher's folder at a player's, wherever they chose it: itself, the game, a folder a release, what the site told last, what is on its way, what the game keeps
-//! to load faster. The player's own files are in a folder of their own, `player` beside them unless they chose another (`places.json`, which the game reads too).
+//! The launcher's folder at a player's, wherever they chose it: itself, and a folder a branch, `Live` and `Dev`, each a game of its own: a folder a release, what the
+//! site told last, what is on its way, what the game keeps to load faster. The player's own files are in a folder of their own, `player` beside them unless they chose
+//! another (`places.json`, which the game reads too), a folder a branch there as well.
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::list::{File, Held, Told, held};
+use serde::{Deserialize, Serialize};
+
+use crate::list::{Branch, File, Held, Told, held};
 use crate::sums;
 
 pub const GAME: &str = "Stargate Galaxy.exe";
@@ -17,10 +20,27 @@ const PLACES: &str = "places.json";
 pub const OLD: &str = "Stargate Galaxy Launcher.old.exe";
 pub const NEXT: &str = "Stargate Galaxy Launcher.new.exe";
 /// All that is ours in it, and may be moved and removed: never the player's own.
-pub const OURS: [&str; 7] = ["game", "coming", "cache", TOLD, PLACES, LAUNCHER, "release.part"];
+pub const OURS: [&str; 5] = [Branch::ALL_NAMES[0], Branch::ALL_NAMES[1], PLACES, LAUNCHER, "places.part"];
 
 #[derive(Clone, Debug)]
 pub struct Home(pub PathBuf);
+/// A branch's own folder in it.
+#[derive(Clone, Debug)]
+pub struct Game {
+    pub at: PathBuf,
+    pub branch: Branch,
+}
+/// What is kept for both branches.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(default)]
+struct Places {
+    /// Where the player's own files are.
+    saved: Option<PathBuf>,
+    /// The one they play.
+    branch: Branch,
+    /// When the release this launcher came with was made: the two branches' would else take each other's place at every turn.
+    launcher: i64,
+}
 
 /// The release that is here.
 #[derive(Clone, Debug)]
@@ -61,13 +81,34 @@ impl Home {
     }
     /// Where the player's own files are: where they chose, else in Windows' own folder for them.
     pub fn saved(&self) -> PathBuf {
-        let said = fs::read(self.0.join(PLACES)).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
-        let chosen = said.as_ref().and_then(|v| v["saved"].as_str()).map(PathBuf::from).filter(|p| p.is_absolute());
+        let chosen = self.places().saved.filter(|p| p.is_absolute());
         chosen.or_else(|| Home::usual().map(|h| h.0.join("player"))).unwrap_or_else(|| self.0.join("player"))
     }
     /// They are there from now on.
     pub fn saves(&self, to: &Path) -> io::Result<()> {
-        write_whole(&self.0.join(PLACES), serde_json::json!({ "saved": to }).to_string().as_bytes())
+        self.says(&Places { saved: Some(to.into()), ..self.places() })
+    }
+    fn places(&self) -> Places {
+        fs::read(self.0.join(PLACES)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    }
+    fn says(&self, p: &Places) -> io::Result<()> {
+        write_whole(&self.0.join(PLACES), &serde_json::to_vec(p).map_err(io::Error::other)?)
+    }
+    pub fn branch(&self) -> Branch {
+        self.places().branch
+    }
+    pub fn plays(&self, branch: Branch) -> io::Result<()> {
+        self.says(&Places { branch, ..self.places() })
+    }
+    /// When the newest release this launcher came with was made.
+    pub fn launched(&self) -> i64 {
+        self.places().launcher
+    }
+    pub fn launches(&self, made: i64) -> io::Result<()> {
+        if made <= self.launched() { Ok(()) } else { self.says(&Places { launcher: made, ..self.places() }) }
+    }
+    pub fn game(&self, branch: Branch) -> Game {
+        Game { at: self.0.join(branch.name()), branch }
     }
     /// All of ours let go of, the player's own left; the folder too if nothing else is in it.
     pub fn left(&self) -> bool {
@@ -82,11 +123,13 @@ impl Home {
         fs::remove_dir(&self.0).ok();
         !OURS.iter().any(|n| self.0.join(n).exists())
     }
+}
+impl Game {
     pub fn coming(&self) -> PathBuf {
-        self.0.join("coming")
+        self.at.join("coming")
     }
     pub fn games(&self) -> PathBuf {
-        self.0.join("game")
+        self.at.join("game")
     }
     pub fn folder(&self, number: u64) -> PathBuf {
         self.games().join(number.to_string())
@@ -94,14 +137,14 @@ impl Home {
 
     /// The release taken last, whole or not (`Here::whole`).
     pub fn here(&self, key: &str) -> Option<Here> {
-        let told: Told = serde_json::from_slice(&fs::read(self.0.join(TOLD)).ok()?).ok()?;
-        let held = held(&told, key).ok()?;
+        let told: Told = serde_json::from_slice(&fs::read(self.at.join(TOLD)).ok()?).ok()?;
+        let held = held(&told, self.branch, key).ok()?;
         let folder = self.folder(held.is.number);
         Some(Here { told, held, folder })
     }
     /// From now on this one is played: said only once all of it is there.
     pub fn turn_to(&self, told: &Told) -> io::Result<()> {
-        write_whole(&self.0.join(TOLD), &serde_json::to_vec(told).map_err(io::Error::other)?)
+        write_whole(&self.at.join(TOLD), &serde_json::to_vec(told).map_err(io::Error::other)?)
     }
     /// The releases of before let go of, and what was on its way for them. One still played stays till the next time.
     pub fn sweep(&self, now: u64) {

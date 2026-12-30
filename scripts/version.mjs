@@ -52,8 +52,13 @@ export function next(versions, { fix = null, finished = false } = {}) {
 /** What a build of ours is called: the version that comes, `-dev`, its commit. */
 export const ours = (commit = 'HEAD', at = import.meta.dirname) => ({ name: `${next(all(at).map((v) => v.version))}-dev`, commit: git(at, 'rev-parse', `${commit}^{commit}`) });
 
-/** What would be released, and its number: dev as it is, or the fix made on `live`. Refused where it would take from the friends what they have. */
-export function planned({ of = null, fix = false, finished = false } = {}, at = import.meta.dirname) {
+/** What would be released, and its number: dev as it is, or the fix made on `live`; `dev`, for whoever picked Dev in the launcher: it takes no number, and nothing is asked of it. Refused where it would take from the friends what they have. */
+export function planned({ of = null, dev = false, fix = false, finished = false } = {}, at = import.meta.dirname) {
+  if (dev) {
+    if (fix || finished) throw new Error('a build of dev is neither a fix nor the finished game');
+    const { name, commit } = ours(of ?? DEV, at);
+    return { version: name, commit };
+  }
   const [out, now] = [all(at), current(at)];
   if (fix && !now) throw new Error('nothing is live yet: there is nothing to mend');
   const commit = git(at, 'rev-parse', `${of ?? (fix ? LIVE : DEV)}^{commit}`);

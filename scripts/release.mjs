@@ -6,6 +6,7 @@
 //   node scripts/release.mjs back             the site goes back to the release before
 //   node scripts/release.mjs there            what the site has
 //   node scripts/release.mjs --setup=<the site's address>    once: makes the key they are signed with, and its public half, releases.pub, to be committed
+//   ... --dev  of the game being made, `0.3.0-dev`, for whoever picked Dev in the launcher: a line of releases of its own; the friends' stays as it is
 //   ... --fix  of `live`, an urgent fix made on it   ... --finished  the game is: 1.0.0, the owner alone says so
 //   ... --of=<commit>  another than the trunk's last   ... --to=<address>  another site (a try)   ... --who=<name>  whose turns its builds take
 // All of it lies in stargate-build/release/, beside the repository and never in it: key.pem (the key: whoever has it can give the friends a game of theirs; lost, no launcher
@@ -115,6 +116,7 @@ async function make(dir, wanted, who, say) {
   const at = (...names) => path.join(dir, ...names);
   const repo = import.meta.dirname;
   const { version, commit } = planned(wanted);
+  const branch = wanted.dev ? 'dev' : 'live';
   const source = at('source');
   if (!existsSync(source)) git(repo, 'worktree', 'add', '--detach', source, commit);
   // (Its own checkout, in which nobody works: whatever is changed there is a build's.)
@@ -181,13 +183,13 @@ async function make(dir, wanted, who, say) {
   if (wrong.length || statSync(path.join(looked, 'page.png')).size < 100_000) throw new Error(`the page: ${wrong.join('\n') || 'it shows next to nothing'}`);
   say('the page opens and draws');
 
-  await pack(dir, { version, commit }, { page, game, launcher });
+  await pack(dir, { branch, version, commit }, { page, game, launcher });
   const { parts } = json(at('made', 'made.json'));
   const size = (files) => mb(files.reduce((all, f) => all + f.packed.size, 0));
   say(`packed: the game ${size(parts.game)}, its launcher ${size(parts.launcher)}, the page ${size(parts.page)}; pictures of them in ${looked}`);
 }
 /** What is sent, laid in made/: its files by their sums, and what the list will say of them. */
-export async function pack(dir, { version, commit }, from) {
+export async function pack(dir, { branch = 'live', version, commit }, from) {
   // (Told to each beside its files, not to the compiler: no version builds anything again.)
   writeFileSync(path.join(from.game, 'version.txt'), version);
   const html = path.join(from.page, 'index.html');
@@ -196,7 +198,7 @@ export async function pack(dir, { version, commit }, from) {
   rmSync(made, { recursive: true, force: true });
   mkdirSync(path.join(made, 'files'), { recursive: true });
   const parts = { page: await packed(from.page, 'br', path.join(made, 'files')), game: await packed(from.game, 'gzip', path.join(made, 'files')), ...(from.launcher ? { launcher: await packed(from.launcher, 'gzip', path.join(made, 'files')) } : {}) };
-  put(path.join(made, 'made.json'), { version, commit, at: Date.now(), parts });
+  put(path.join(made, 'made.json'), { branch, version, commit, at: Date.now(), parts });
 }
 
 // ---- Sent
@@ -209,9 +211,11 @@ export function news(cards, came, has) {
 }
 const between = (from, to) => new Set(git(import.meta.dirname, 'rev-list', from ? `${from}..${to}` : to).split('\n').map((c) => c.slice(0, 9)));
 
-/** What the site has: its current release, if it is one of ours. */
-export async function there(url, key) {
-  const r = await fetch(`${url}/galaxy/now.json`, { signal: AbortSignal.timeout(30_000) });
+/** Where a branch's releases are on the site (server/src/releases.ts). */
+const line = (url, branch) => `${url}/galaxy${branch === 'dev' ? '/dev' : ''}`;
+/** What the site has of a branch: its current release, if it is one of ours. */
+export async function there(url, key, branch = 'live') {
+  const r = await fetch(`${line(url, branch)}/now.json`, { signal: AbortSignal.timeout(30_000) });
   const told = await r.json().catch(() => null);
   if (told?.error?.code === 'no_release') return { number: 0, kept: [] };
   if (!r.ok || !told?.release) throw new Error(`${url} takes no releases: a push with releases.pub in it is needed first`);
@@ -226,24 +230,25 @@ class Refused extends Error {
     this.code = error?.code;
   }
 }
-async function ask(url, what, body, headers = {}) {
+async function ask(at, what, body, headers = {}) {
   // (Never on to another address.)
-  const r = await fetch(`${url}/galaxy/in/${what}`, { method: 'PUT', body, headers, redirect: 'error', signal: AbortSignal.timeout(600_000) });
+  const r = await fetch(`${at}/in/${what}`, { method: 'PUT', body, headers, redirect: 'error', signal: AbortSignal.timeout(600_000) });
   const told = await r.json().catch(() => null);
   if (!r.ok || !told) throw new Refused(what.slice(0, 20), r.status, told?.error);
   return told;
 }
-const turnTo = (url, key, number) => ask(url, 'now', JSON.stringify(signed({ what: 'order', now: number, at: Date.now() }, key)));
+const turnTo = (url, key, branch, number) => ask(line(url, branch), 'now', JSON.stringify(signed({ what: 'order', branch, now: number, at: Date.now() }, key)));
 
 /** Sends what was made and makes it the current one; what was done. `pause`: ms before a file cut on the way is sent again. */
 export async function send(dir, url, told = null, pause = 3000) {
   const key = keyOf(dir);
   const made = json(path.join(dir, 'made', 'made.json'));
   if (!made) throw new Error('nothing made to send yet: node scripts/release.mjs make');
-  const has = await there(url, key);
+  const [branch, at] = [made.branch, line(url, made.branch)];
+  const has = await there(url, key, branch);
   if (has.commit === made.commit) throw new Error(`the site has it already: release ${has.number}`);
-  const list = { what: 'release', number: Math.max(0, ...has.kept) + 1, version: made.version, commit: made.commit, at: made.at, news: told ?? [], parts: made.parts };
-  const begin = () => ask(url, 'list', JSON.stringify(signed(list, key)));
+  const list = { what: 'release', branch, number: Math.max(0, ...has.kept) + 1, version: made.version, commit: made.commit, at: made.at, news: told ?? [], parts: made.parts };
+  const begin = () => ask(at, 'list', JSON.stringify(signed(list, key)));
   let begun;
   try {
     begun = await begin();
@@ -254,14 +259,14 @@ export async function send(dir, url, told = null, pause = 3000) {
     list.number = last + 1;
     begun = await begin();
   }
-  const did = { number: list.number, version: made.version, commit: made.commit, files: begun.lacks.length, bytes: 0 };
+  const did = { number: list.number, branch, version: made.version, commit: made.commit, files: begun.lacks.length, bytes: 0 };
   const lacks = [...begun.lacks];
   const next = async () => {
     for (let name = lacks.shift(); name; name = lacks.shift()) {
       const bytes = readFileSync(path.join(dir, 'made', 'files', name));
       for (let again = 0; ; again++) {
         try {
-          await ask(url, `files/${name}`, bytes, { Authorization: `Bearer ${begun.ticket}`, 'Content-Type': 'application/octet-stream' });
+          await ask(at, `files/${name}`, bytes, { Authorization: `Bearer ${begun.ticket}`, 'Content-Type': 'application/octet-stream' });
           break;
         } catch (e) {
           // (Refused with a reason, it would be again; there already: its answer alone was lost.)
@@ -274,20 +279,20 @@ export async function send(dir, url, told = null, pause = 3000) {
     }
   };
   await Promise.all([next(), next(), next()]);
-  did.kept = (await turnTo(url, key, list.number)).kept;
+  did.kept = (await turnTo(url, key, branch, list.number)).kept;
   // What a player gets now, looked at: the page, and the greatest file it asks for.
-  const html = await (await fetch(`${url}/galaxy/play`)).text();
-  const game = await fetch(`${url}/galaxy/r/${list.number}/${made.parts.page.reduce((a, b) => (a.size > b.size ? a : b)).path}`, { method: 'HEAD' });
-  if (!html.includes(`/galaxy/r/${list.number}/`) || !game.ok) throw new Error(`release ${list.number} is the current one, but the site does not give its page: look at it, or go back`);
+  const html = await (await fetch(`${at}/play`)).text();
+  const game = await fetch(`${at}/r/${list.number}/${made.parts.page.reduce((a, b) => (a.size > b.size ? a : b)).path}`, { method: 'HEAD' });
+  if (!html.includes(`${line('', branch)}/r/${list.number}/`) || !game.ok) throw new Error(`release ${list.number} is the current one, but the site does not give its page: look at it, or go back`);
   return did;
 }
 /** Goes back to the release before; what the site has then. */
-export async function back(dir, url) {
+export async function back(dir, url, branch = 'live') {
   const key = keyOf(dir);
-  const { kept } = await there(url, key);
+  const { kept } = await there(url, key, branch);
   if (kept.length < 2) throw new Error('the site has none before this one');
-  await turnTo(url, key, kept[1]);
-  return there(url, key);
+  await turnTo(url, key, branch, kept[1]);
+  return there(url, key, branch);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -297,7 +302,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const dir = folder();
   const say = (text) => console.log(`${new Date().toTimeString().slice(0, 8)}  ${text}`);
   try {
-    const unknown = args.filter((a) => a.startsWith('--') && !/^--(setup|of|to|who)=./.test(a) && !['--fix', '--finished'].includes(a));
+    const unknown = args.filter((a) => a.startsWith('--') && !/^--(setup|of|to|who)=./.test(a) && !['--dev', '--fix', '--finished'].includes(a));
     if (more.length || unknown.length || !['all', 'make', 'send', 'back', 'there'].includes(does)) throw new Error(`not one of its words: ${[...unknown, ...more, does].join(' ')}`);
     if (option('setup')) {
       const file = setUp(dir, option('setup'), path.join(import.meta.dirname, '..', 'releases.pub'));
@@ -305,27 +310,30 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else {
       const [given, theirs] = [option('to'), json(path.join(dir, 'site.json'))?.url];
       const url = () => address(given ?? theirs ?? 'none');
-      // (A try, on another site than the friends', is no release: git is told nothing of it.)
-      const real = !given || address(given) === theirs;
-      if (does === 'all' || does === 'make') await make(dir, { of: option('of') ?? null, fix: args.includes('--fix'), finished: args.includes('--finished') }, option('who') ?? 'release', say);
+      const branch = args.includes('--dev') ? 'dev' : 'live';
+      // (Git holds the friends' releases alone: nothing of a dev one, nor of a try on another site.)
+      const real = branch === 'live' && (!given || address(given) === theirs);
+      if (does === 'all' || does === 'make') await make(dir, { dev: branch === 'dev', of: option('of') ?? null, fix: args.includes('--fix'), finished: args.includes('--finished') }, option('who') ?? 'release', say);
       if (does === 'all' || does === 'send') {
         const [at, made] = [url(), json(path.join(dir, 'made', 'made.json'))];
-        const has = await there(at, keyOf(dir));
+        // (What was made for whoever picked Dev never goes to the friends for a word left out, nor the other way.)
+        if (made && made.branch !== branch) throw new Error(`what was made last is ${made.version}, for ${made.branch}: ${made.branch === 'dev' ? 'send it with --dev' : 'send it without --dev'}, or make another`);
+        const has = await there(at, keyOf(dir), branch);
         // (Sent whole the last time, and git not told before something stopped it.)
         if (real && has.version && !all().some((v) => v.version === has.version)) wentOut(has);
         if (real && made && all().some((v) => v.version === made.version)) throw new Error(`${made.version} is out already: make another`);
         const cards = json(path.join(beside(), 'progress', 'sent.json'), { cards: [] }).cards;
         const did = await send(dir, at, made && news(cards, has.commit ? between(has.commit, made.commit) : null, made && between(null, made.commit)));
         if (real) wentOut(did);
-        say(`${did.version} is the current one on ${at}, its release ${did.number}: ${did.files} files sent, ${mb(did.bytes)}; kept there: ${did.kept.join(', ')}`);
+        say(`${did.version} is the current one of ${did.branch} on ${at}, its release ${did.number}: ${did.files} files sent, ${mb(did.bytes)}; kept there: ${did.kept.join(', ')}`);
       }
       if (does === 'back') {
-        const now = await back(dir, url());
+        const now = await back(dir, url(), branch);
         if (real) turnedTo(now.commit);
         say(`${url()} is back to ${now.version}, its release ${now.number}`);
       }
       if (does === 'there') {
-        const { number, version, commit, at, kept } = await there(url(), keyOf(dir));
+        const { number, version, commit, at, kept } = await there(url(), keyOf(dir), branch);
         say(number ? `${version}, its release ${number}, of ${commit.slice(0, 9)}, made ${new Date(at).toLocaleString('en-GB')}; kept: ${kept.join(', ')}` : 'none yet');
       }
     }

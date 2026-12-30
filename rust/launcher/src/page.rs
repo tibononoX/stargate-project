@@ -9,6 +9,7 @@ use painted::gate;
 use ui::look::{self, UNIT};
 
 use crate::folders::Which;
+use crate::list::Branch;
 use crate::work::{At, Do, State};
 
 /// The window, units: a unit is `PIXELS` of the screen's own.
@@ -35,6 +36,9 @@ pub enum Asked {
 pub struct Shown {
     pub settings: bool,
     pub desktop: bool,
+    /// The game picked, and those that can be.
+    pub branch: Branch,
+    pub offered: Vec<Branch>,
     /// Whether it is installed, so that there is something to set.
     pub installed: bool,
     /// Of the game, of the player's own files; what is free where each is, bytes.
@@ -48,7 +52,7 @@ pub struct Shown {
 }
 impl Default for Shown {
     fn default() -> Shown {
-        Shown { settings: false, desktop: true, installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, asked: Vec::new() }
+        Shown { settings: false, desktop: true, branch: Branch::Live, offered: vec![Branch::Live], installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, asked: Vec::new() }
     }
 }
 
@@ -169,7 +173,7 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
         }
         At::New => {
             if great(ui, button, "Install") {
-                shown.asked.push(Asked::Work(Do::Install { desktop: shown.desktop, places: shown.places.clone() }));
+                shown.asked.push(Asked::Work(Do::Install { desktop: shown.desktop, branch: shown.branch, places: shown.places.clone() }));
             }
         }
         At::Stuck(_) => {
@@ -186,6 +190,25 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
         At::Playing => {
             p.text(c, Align2::CENTER_CENTER, "Playing", look::titled(1.25), look::WHITE);
         }
+    }
+    if matches!(s.at, At::New | At::Ready | At::Stuck(_)) {
+        branches(ui, button.translate(vec2(0.0, 4.0 * UNIT)), shown);
+    }
+}
+/// Under what is to be pressed: which of the two games it is.
+fn branches(ui: &mut Ui, r: Rect, shown: &mut Shown) {
+    let was = shown.branch;
+    let mut own = ui.new_child(UiBuilder::new().max_rect(r));
+    let list = egui::ComboBox::from_id_salt("branch").selected_text(was.name()).width(r.width() - 0.5 * UNIT);
+    look::dropped(&mut own, list, |ui| {
+        for b in &shown.offered {
+            ui.selectable_value(&mut shown.branch, *b, b.name());
+        }
+    });
+    let help = Rect::from_center_size(pos2(r.right() + 1.3 * UNIT, r.top() + 1.0 * UNIT), Vec2::splat(1.2 * UNIT));
+    look::help(&mut ui.new_child(UiBuilder::new().max_rect(help)), BRANCHES);
+    if shown.branch != was && shown.installed {
+        shown.asked.push(Asked::Work(Do::Turn(shown.branch)));
     }
 }
 /// A choice: its square full, or empty.
@@ -335,8 +358,9 @@ fn folder(ui: &mut Ui, which: Which, does: &str, shown: &mut Shown, idle: bool) 
     p.text(pos2(r.left(), r.top() + 2.95 * UNIT), Align2::LEFT_CENTER, path, font, look::SECOND);
     under(ui, r);
 }
-const GAME: &str = "The game and this launcher, and what the game keeps to load faster. It takes some hundreds of MB.";
-const SAVED: &str = "Your settings, your places and the game's reports. They stay when the game is removed.";
+const BRANCHES: &str = "Live is the game as it is given out. Dev is the one being made: newer, with faults still. Each has its own files and its own saved files, so you can keep both.";
+const GAME: &str = "The game and this launcher, and what the game keeps to load faster: a folder for Live, a folder for Dev. Each takes some hundreds of MB.";
+const SAVED: &str = "Your settings, your places and the game's reports, those of Live and of Dev each in their own folder. They stay when the game is removed.";
 /// Before it is installed: where it will go.
 fn chosen(ui: &mut Ui, r: Rect, shown: &mut Shown) {
     column(ui, r, |ui| {

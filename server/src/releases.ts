@@ -22,6 +22,10 @@ const MOST = { list: 2 << 20, file: 400 << 20, all: GB, free: 2 * GB };
 /** How far ahead of this clock an order's may be, ms. */
 const AHEAD = 10 * 60_000;
 
+/** Two lines of releases (the owner, 2026-12-30: "choose which branch"): what the friends play, and the game being made. Each has its folder, its address, its current one; what is signed for one is refused by the other. */
+export type Branch = 'live' | 'dev';
+const ADDRESS = { live: RELEASES_PATH, dev: `${RELEASES_PATH}/dev` };
+
 const SUM = /^[0-9a-f]{64}$/;
 const sum = z.string().regex(SUM);
 /** A file's name in its folder, as Windows takes it: it is written by this name on a player's computer. */
@@ -42,18 +46,20 @@ const files = z
   .min(1)
   .max(5000)
   .refine((all) => new Set(all.map((f) => f.path.toLowerCase())).size === all.length, 'a name twice');
+const branch = z.enum(['live', 'dev']);
 const release = z.strictObject({
   what: z.literal('release'),
+  branch,
   number: z.int().min(1),
   /** Its number for people (scripts/version.mjs); `number` only counts. */
-  version: z.string().regex(/^\d+\.\d+\.\d+$/).max(20),
+  version: z.string().regex(/^\d+\.\d+\.\d+(-dev)?$/).max(20),
   commit: z.string().regex(/^[0-9a-f]{40}$/),
   at: z.int().min(0),
   /** What is new in it, for who plays. */
   news: z.array(z.strictObject({ name: z.string().max(200), says: z.string().max(1000) })).max(500),
   parts: z.strictObject({ page: files.refine((all) => all.some((f) => f.path === 'index.html' && f.packed.how === 'none'), 'no index.html, sent as it is'), game: files, launcher: files.optional() }),
 });
-const order = z.strictObject({ what: z.literal('order'), now: z.int().min(1), at: z.int().min(0) });
+const order = z.strictObject({ what: z.literal('order'), branch, now: z.int().min(1), at: z.int().min(0) });
 /** What is signed, as the very text that was, so that nobody has to write it again the same. */
 const signed = z.strictObject({ text: z.string(), signature: z.string().max(200) });
 const state = z.strictObject({ order: signed, last: z.int(), kept: z.array(z.int()).min(1) });
@@ -94,7 +100,7 @@ export type Releases = {
 };
 
 /** `room`: the bytes free where they are kept (tests say their own). */
-export function releases({ dir, key, now, room }: { dir: string; key: KeyObject; now: () => Date; room?: () => number }): Releases {
+export function releases({ dir, key, now, room, branch: line = 'live' }: { dir: string; key: KeyObject; now: () => Date; room?: () => number; branch?: Branch }): Releases {
   const at = (...names: string[]) => path.join(dir, ...names);
   const onDisk = () => {
     const { bavail, bsize } = statfsSync(dir);
@@ -113,15 +119,17 @@ export function releases({ dir, key, now, room }: { dir: string; key: KeyObject;
     renameSync(`${to}.part`, to);
   };
 
-  function read<S extends z.ZodType>(told: unknown, is: S): { told: Signed; is: z.infer<S> } {
+  function read<S extends typeof release | typeof order>(told: unknown, is: S): { told: Signed; is: z.infer<S> } {
     const s = parseBody(signed, told);
     if (!verify('sha256', Buffer.from(s.text, 'utf8'), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(s.signature, 'base64'))) throw new HttpError(403, 'not_signed', 'Not signed by the key this site knows');
-    return { told: s, is: parseBody(is, JSON.parse(s.text)) };
+    const said = parseBody(is, JSON.parse(s.text));
+    if ((said as { branch: Branch }).branch !== line) throw new HttpError(409, 'other_branch', `Not signed for ${line}`);
+    return { told: s, is: said as z.infer<S> };
   }
   function whole(r: { told: Signed; is: Release }): Kept {
     const page = new Map(r.is.parts.page.map((f) => [f.path, f]));
     const html = readFileSync(at('files', page.get('index.html')!.packed.sum), 'utf8');
-    return { ...r, page, html: html.replaceAll(WRITTEN, `${RELEASES_PATH}/r/${r.is.number}/`) };
+    return { ...r, page, html: html.replaceAll(WRITTEN, `${ADDRESS[line]}/r/${r.is.number}/`) };
   }
 
   /** The releases kept, the current one first; the greatest number that ever was current; the order that made it so. */

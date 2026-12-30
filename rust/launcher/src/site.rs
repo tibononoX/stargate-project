@@ -7,6 +7,7 @@ use windows::Win32::Networking::WinHttp::*;
 use windows::core::{HSTRING, PCWSTR, w};
 
 use crate::brings::{Fault, Piece, Site};
+use crate::list::Branch;
 
 /// The site's address, as `https://name[:port]`: told to the build by who makes the release; else the test site's.
 pub const ADDRESS: &str = match option_env!("STARGATE_SITE") {
@@ -91,8 +92,12 @@ impl Web {
         }
     }
 }
+/// Where a branch's releases are on the site (server/src/releases.ts).
+fn line(branch: Branch) -> &'static str {
+    ["/galaxy", "/galaxy/dev"][branch as usize]
+}
 impl Site for Web {
-    fn now(&self, most: usize) -> Result<Vec<u8>, Fault> {
+    fn now(&self, branch: Branch, most: usize) -> Result<Vec<u8>, Fault> {
         let mut all = Vec::new();
         let mut take = |b: &[u8]| {
             all.extend(b);
@@ -103,10 +108,10 @@ impl Site for Web {
             404 => Err(Fault::None),
             _ => Err(Fault::Nobody),
         };
-        self.ask("/galaxy/now.json", 0, true, &mut answered, &mut take)?;
+        self.ask(&format!("{}/now.json", line(branch)), 0, true, &mut answered, &mut take)?;
         Ok(all)
     }
-    fn file(&self, sum: &str, from: u64, take: &mut dyn FnMut(Piece) -> io::Result<()>) -> Result<(), Fault> {
+    fn file(&self, branch: Branch, sum: &str, from: u64, take: &mut dyn FnMut(Piece) -> io::Result<()>) -> Result<(), Fault> {
         let anew = std::cell::Cell::new(false);
         let mut answered = |number| match number {
             206 if from > 0 => Ok(true),
@@ -117,7 +122,7 @@ impl Site for Web {
             404 => Err(Fault::None),
             _ => Err(Fault::Nobody),
         };
-        self.ask(&format!("/galaxy/files/{sum}"), from, false, &mut answered, &mut |b| {
+        self.ask(&format!("{}/files/{sum}", line(branch)), from, false, &mut answered, &mut |b| {
             if anew.take() {
                 take(Piece::Anew)?;
             }

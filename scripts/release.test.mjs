@@ -25,7 +25,9 @@ beforeEach(async () => {
   on = (_req, _res, next) => next();
   const site = express();
   site.put('/galaxy/in/files/:sum', (...a) => on(...a));
-  site.use('/galaxy', releases({ dir: path.join(at, 'theirs'), key: publicKey(readFileSync(pub, 'utf8')), now: () => new Date(), room: () => 2 ** 40 }).router);
+  const line = (branch, folder) => releases({ dir: path.join(at, folder), key: publicKey(readFileSync(pub, 'utf8')), now: () => new Date(), room: () => 2 ** 40, branch }).router;
+  site.use('/galaxy/dev', line('dev', 'theirs-dev'));
+  site.use('/galaxy', line('live', 'theirs'));
   site.use(errorHandler);
   await new Promise((r) => (server = site.listen(0, '127.0.0.1', r)));
   url = `http://127.0.0.1:${server.address().port}`;
@@ -37,14 +39,14 @@ afterEach(async () => {
 });
 
 /** A build of that commit, packed as `make` does once both are built. */
-async function made(commit, version = '0.1.0') {
+async function made(commit, version = '0.1.0', branch = 'live') {
   const [page, game] = [path.join(at, 'page'), path.join(at, 'game')];
   for (const d of [page, game]) mkdirSync(path.join(d, 'sounds'), { recursive: true });
   writeFileSync(path.join(page, 'index.html'), `<meta name="version" content="">${'<script src="/assets/tools/galaxy/page.js"></script>'.repeat(20)}`);
   writeFileSync(path.join(page, 'site_bg.wasm'), `the game of ${commit} `.repeat(500));
   writeFileSync(path.join(game, 'Stargate Galaxy.exe'), `MZ ${commit} `.repeat(500));
   for (const d of [page, game]) writeFileSync(path.join(d, 'sounds', 'a.mp3'), 'a sound '.repeat(50));
-  await pack(dir, { version, commit }, { page, game });
+  await pack(dir, { branch, version, commit }, { page, game });
 }
 const [A, B] = ['a'.repeat(40), 'b'.repeat(40)];
 
@@ -78,6 +80,18 @@ test('the next one sends what changed alone; one order goes back, and the next a
   expect((await back(dir, url)).number).toBe(1);
   await made('d'.repeat(40));
   expect(await send(dir, url)).toMatchObject({ number: 4 });
+});
+
+test('a dev one goes beside the friends\', which stays as it is; each goes back alone', async () => {
+  await made(A);
+  await send(dir, url);
+  await made(B, '0.2.0-dev', 'dev');
+  expect(await send(dir, url)).toMatchObject({ branch: 'dev', number: 1, version: '0.2.0-dev', files: 5 });
+  await made('c'.repeat(40), '0.2.0-dev', 'dev');
+  expect(await send(dir, url)).toMatchObject({ number: 2, kept: [2, 1] });
+  expect((await back(dir, url, 'dev')).commit).toBe(B);
+  expect(await there(url, key)).toMatchObject({ commit: A, version: '0.1.0', kept: [1] });
+  await expect(back(dir, url)).rejects.toThrow('none before');
 });
 
 test('a number let go by the site is not taken again', async () => {
