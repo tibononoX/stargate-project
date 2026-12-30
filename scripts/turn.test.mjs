@@ -555,9 +555,9 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
   const file = path.join(at, 'mode.json');
   writeFileSync(file, '{"mode":"slow"}');
   // (One that another starts, which is over at once: nothing leads from the turn to it any more.)
-  const last = "setTimeout(() => {}, 50000)";
+  const last = "setTimeout(() => {}, 120000)";
   const between = `const c = require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(last)}], { detached: true, stdio: 'ignore' }); c.unref(); console.log('at work ' + c.pid); setTimeout(() => process.exit(0), 1500)`;
-  const job = `require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(between)}], { stdio: 'inherit' }); setTimeout(() => {}, 50000)`;
+  const job = `require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(between)}], { stdio: 'inherit' }); setTimeout(() => {}, 120000)`;
   const [said, own] = apart(at, '--who=load', '--', process.execPath, '-e', job);
   const told = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
   const turn = () => Number(told(own)) || undefined;
@@ -574,7 +574,9 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
     expect(goes()).toEqual(what);
   };
   try {
-    for (let k = 0; k < 200 && !pid(); k++) await pause(100);
+    // (Three programs start one after the other, held to few threads: slow beside a build.)
+    for (let k = 0; k < 600 && !pid(); k++) await pause(100);
+    expect(pid(), `the job's own program began: ${told(said)}`).toBeTruthy();
     expect(told(said)).not.toContain('could not be held');
     expect(goes()).toEqual(['BelowNormal', Math.round((all * MODES.slow.cap) / 100)]);
     expect(read(at, Date.now(), false)[0].slow).toBe(true);
