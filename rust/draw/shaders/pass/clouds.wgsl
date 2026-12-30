@@ -7,8 +7,10 @@ const SO_NEAR_: f32 = 0.05;
 const FROM_LAND_: f32 = 0.12;
 // How much of the light on the land a thick cloud over its sun takes, seen from near.
 const SHADED_: f32 = 0.55;
-// A land that rises to their sheet: they thin out over it from so far under them, m, and their shade on it from so far: cut off there, each range had a dark ragged line round it.
-const THINS_: f32 = 900.0;
+// A land that rises through their sheet, seen from far over them: they thin out over it till it stands so far above them, m, and their shade on it from so far under them.
+// Cut off at the sheet, each range had a dark ragged line round it, its own bare slopes under its snow.
+const THINS_: f32 = 3500.0;
+const FAR_OVER_: vec2f = vec2f(5000.0, 60000.0);
 const PALES_: f32 = 3000.0;
 // A low sun on their undersides: how much of its light they show, till which height of it (its sine), and how much deeper its colour is on them than it comes to them (its
 // blue most, its green a little: orange; all alike, it went coral red). The last two as the land has them (world/src/sky/light.rs `under_clouds`).
@@ -80,7 +82,10 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   let off: f32 = select(meet.x, meet.y, under);
   var land: f32 = 1e30;
   if (deep > 0.0) { land = SO_NEAR_ / deep * long_ / world_.R_; }
-  var sees: bool = clouded_.much > 0.0 && meet.x <= meet.y && off > 0.0 && land >= off;
+  // (How far that land stands above their sheet, m; how far it may and still have some before it.)
+  let above: f32 = select(-1.0, (length(o + to * land) - 1.0) * world_.R_ - high, deep > 0.0);
+  let may: f32 = select(THINS_ * smoothstep(FAR_OVER_.x, FAR_OVER_.y, clouded_.begins.w - high), 0.0, under);
+  var sees: bool = clouded_.much > 0.0 && meet.x <= meet.y && off > 0.0 && (land >= off || (above > 0.0 && above < may));
   if (sees && under && eye > 0.0) {
     let ground: vec2f = meetsFrom_(eye, up, to, 0.0);
     sees = !(ground.x <= ground.y && ground.x > 0.0);
@@ -116,7 +121,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   let warm: vec3f = direct * pow(max(direct / max(max(direct.x, max(direct.y, direct.z)), 1e-9), vec3f(1e-6)), deeper);
 
   var much: f32 = clouded_.much;
-  if (!under && deep > 0.0) { much *= smoothstep(0.0, THINS_, high - (length(o + to * land) - 1.0) * world_.R_); }
+  if (may > 0.0 && above > 0.0) { much *= 1.0 - smoothstep(0.0, may, above); }
   var cloud: vec3f;
   var hides: f32;
   var left: f32;
