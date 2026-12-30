@@ -38,19 +38,20 @@ On world 14 round lakes stood up to 107 m over the land beside them (16.458 S 14
 
 Rivers climbed by what fell from the sky, on all six worlds walked: their beds were told by the land without those craters (`Bare`), so a river ran level at its plain's height over a bowl up to 1 km deep, and its water went down to the floor and up again. In the game: rivers on flat-topped banks hundreds of metres high, and pits with a sharp edge.
 
-- **How now**: a great crater that one of its map's rivers runs through is only as deep as that river leaves it (`tiles/bowls.rs` `Bowls::filled`), as a river fills with what it carries what it runs into; one that none runs through keeps all its depth. Its ring of hills stays, whatever its depth. Of 47 on world 3000, 21 are as deep as made and one is under a tenth; of 100 on world 114, 39 and one. All that reads a crater reads it so filled (`lists.rs`, `Cutter::bare`, the Planet Viewer's `fiery.rs`).
+- **How now**: a great crater that one of its map's rivers runs through is only as deep as that river leaves it (`tiles/bowls.rs` `Bowls::filled`), as a river fills with what it carries what it runs into; one that none runs through keeps all its depth. Its ring of hills is as it was, though none is seen from the air round a filled one (worlds 114 and 3000, looked at by day). Of 47 on world 3000, 16 are as deep as made, 23 over half as deep, two under a tenth; of 100 on world 114, 16, 23 and one. All that reads a crater reads it so filled (`lists.rs`, `Cutter::bare`, the Planet Viewer's `fiery.rs`).
 - **A choice, easily undone**: a great lake in each would be the other way; filling was taken as the simpler. For lakes, `Bowls::filled` is let be and `lakes.rs` told of them.
 - **A volcano's crater**: over 12 km half wide (`GREAT`) it is one of these; a smaller one that a map's river runs through holds a lake, even in a dry land (`lakes/kinds.rs` `level_of`): one more on seven worlds (world 7, 38.067 N 132.426 E).
 - **Counted**, by a walk written for it and not kept (`tests/rivers.rs` `no_river_climbs_by_a_great_crater` keeps a part of it), stretches that climb by over half a metre and the worst, before and now:
 
 | World | Before | Worst, m | Now | Worst, m |
 |---|---|---|---|---|
-| 3000 | 12 of 87 | 928 | 0 of 95 | none |
-| 7 | 4 of 75 | 107 | 0 of 61 | none |
-| 2500 | 20 of 238 | 887 | 8 of 266 | 27 |
-| 14 | 11 of 70 | 305 | 1 of 113 | 1 |
-| 1 | 15 of 272 | 262 | 9 of 294 | 10 |
-| 114 | 17 of 142 | 965 | 6 of 150 | 2 |
+| 3000 | 12 of 87 | 928 | 0 of 99 | none |
+| 7 | 4 of 75 | 107 | 0 of 62 | none |
+| 2500 | 20 of 238 | 887 | 8 of 267 | 27 |
+| 14 | 11 of 70 | 305 | 1 of 114 | 1 |
+| 1 | 15 of 272 | 262 | 8 of 297 | 10 |
+| 114 | 17 of 142 | 965 | 9 of 157 | 2 |
 
-- **What it costs** (timed alone, no window, each twice alike, the same build with none of it and with it): world 7 opens in 0.37 s for 0.30, 3000 in 0.46 for 0.37; a square of land is made as fast (0.2 ms at the most); nothing in a frame.
+- **What it costs** (timed alone, no window, each twice alike, the same build with none of it and with it): world 7 opens in 0.37 s for 0.33, 3000 in 0.44 for 0.39; a square of land is made as fast; nothing in a frame.
+- **What went wrong on the way**: filled at first in four rounds, a crater in a low plain was left up to 370 m too deep: land under the sea is told as the sea's top (`bareAt`), so a pit looked as shallow as its plain is high. And rivers side by side were held to one another twice, each time lower. Some 500 beds a world came down, up to 750 m, and a bank by a river 45 m lower stood 20 m in 12 (world 3000, 25.140 S 162.213 W), which `no_valley_ends_in_a_wall` caught. Now each crater's depth is tried at a tenth first. That bank is 17.6 m in 12 now, 13.5 with no crater told: the beds are settled once more than before, and steep pieces at a coast, whose lines `settle` had left over their land, come down further (415 beds of 120,896 on world 3000).
 - **Left**: the 27 m of world 2500 (63.992 S 160.699 W, a river 330 m wide, a kilometre from its end). It is no crater's: the land as the beds read it stands 380 m over the river's line there, and what is laid lies up to 45 m under that line, so something cut after the valleys lowers it (`rules/tile.wgsl`, after `carvedAt`); not found yet. The brooks, 6 m on world 114 and 10 on world 1: their land is asked at four places alone (`twigs.rs` `ASKED`), and dips under their line between two; looked at on world 114's only.

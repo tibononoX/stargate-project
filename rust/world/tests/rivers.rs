@@ -147,8 +147,8 @@ fn no_river_climbs_where_one_did() {
     }
 }
 
-/// By how many of a world's great craters its rivers are walked; the most one may climb there, m, and by how much one stretch in twenty may (`ONE_IN`): by 227 of them on six worlds 24 of 979
-/// climbed by over half a metre, three by over 5, the worst 27; 79 of 884 and 965 m before (2026-12-29).
+/// By how many of a world's great craters its rivers are walked; the most one may climb there, m, and by how much one stretch in twenty may (`ONE_IN`): by 227 of them on six worlds 26 of 996
+/// climbed by over half a metre, two by over 5, the worst 27; 79 of 884 and 965 m before (2026-12-29).
 const CRATERS: usize = 12;
 const CLIMBS: f64 = 30.0;
 const SOME: f64 = 5.0;
