@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from 'vitest';
 import { mayStart } from './turn.mjs';
-import { asksFrames, fits, lonely, until, untimed } from './turnTimed.mjs';
+import { asksFrames, fits, untimed } from './turnTimed.mjs';
 import { lasts } from './turnTold.mjs';
 
 test('an ordinary turn that asks for frame figures is known by its words, or by the order it gives', () => {
@@ -52,38 +52,6 @@ test('one that runs past its time lets short tests and builds in before a timing
   expect(fits(waits[1], [one], 1.6 * MIN)).toBe(false);
   expect(fits(waits[1], [{ ...waits[2], started: 1 }], 9 * MIN)).toBe(false);
   expect(go(12 * MIN, [{ ...waits[2], started: 5 * MIN }, waits[0], waits[1]])).toEqual([]);
-});
-
-// (The morning of 2026-12-30: five timings in line for hours, each turn that ended followed within two seconds by a job of ten minutes and more.)
-test('a copy whose turn has just ended opens the door to nobody; one that holds no turn does, after a while', () => {
-  const MIN = 60_000;
-  const alone = lonely();
-  const running = [{ id: 'look', who: 'suns', asked: 1, started: 1, kind: 'open', lasts: 3 * MIN }];
-  expect(alone(['suns'], running, 10)).toBe(undefined);
-  expect([20, 20_010].map((now) => alone(['suns'], [], now))).toEqual([undefined, undefined]);
-  expect(alone(['suns'], [], 20_020)).toBe(true);
-  expect(alone([], [], 20_030)).toBe(undefined);
-  expect(alone(['suns'], [], 20_040)).toBe(undefined);
-  // Its ticket still names the copy as the turn comes free: neither a long job goes, nor another timing past it.
-  const waits = [{ id: 'timing', who: 'sea', asked: 2, timing: true, copies: ['suns'] }, { id: 'long', who: 'land', asked: 3, lasts: 13 * MIN }, { id: 'later', who: 'hud', asked: 4, timing: true }];
-  const go = (of) => of.filter((o) => mayStart(of, o.id, 9)).map((o) => o.id);
-  expect(go(waits)).toEqual([]);
-  expect(go([{ ...waits[0], copies: undefined }, ...waits.slice(1)])).toEqual(['timing']);
-  expect(go([{ ...waits[0], loose: true }, waits[1]])).toEqual(['long']);
-});
-
-test('one let in before a timing makes room for no other past the time it was let in for', () => {
-  const MIN = 60_000;
-  const [one, timing] = [{ id: 'one', who: 'one', asked: 1, started: 1, lasts: 20 * MIN }, { id: 'timing', who: 'sea', asked: 2, timing: true }];
-  const two = { id: 'two', who: 'two', asked: 3, lasts: 10 * MIN };
-  const by = until(two, [one, timing, two], 5 * MIN);
-  expect(by).toBe(1 + 20 * MIN);
-  // Found to be longer once it runs, the first over: what would end after the time it was given stays out, what ends before goes.
-  const late = { ...two, started: 5 * MIN, lasts: 40 * MIN, until: by };
-  expect([10, 3].map((long) => fits({ lasts: long * MIN }, [late], 16 * MIN))).toEqual([false, true]);
-  expect(fits({ lasts: 10 * MIN }, [{ ...late, until: undefined }], 16 * MIN)).toBe(true);
-  // None is given where no timing waits, nor to one that did not fit.
-  expect([until(two, [one, two], 5 * MIN), until(two, [one, timing, two], 15 * MIN), until(timing, [one, timing], 1)]).toEqual([undefined, undefined, undefined]);
 });
 
 test('with the timings turned off by the owner none starts, and they hold nobody back; let go, those gathered run first, and none asked for since', () => {

@@ -43,6 +43,7 @@ fn the_timings_turned_off_gather_until_they_are_let_go() {
     assert_eq!(starts(&[], &[time("one", 1)], &[], 9, Ways { mode: Mode::Slow, off: Some(0) }), [None]);
     let dir = std::env::temp_dir().join(format!("overview-untimed-{}", std::process::id()));
     let read = || Reading::default().read(&dir, NOW).off;
+    assert!(include_str!("../../../../scripts/turnTimed.mjs").contains(&format!("path.join(dir, '{}')", overview::read::turns::UNTIMED)));
     assert_eq!(read(), None);
     untime(&dir, true, NOW).expect("off");
     assert_eq!(read(), Some(0));

@@ -23,7 +23,7 @@ import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
 import { advice, asks, away, big, draws, free, gaveBack, goes, instead, knows, laptop, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
-import { asksFrames, counted, doorClosed, fits, lonely, refused, until, untimed } from './turnTimed.mjs';
+import { asksFrames, counted, doorClosed, fits, refused, untimed } from './turnTimed.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
 import { NEVER, follows } from './turnShare.mjs';
 import { asked, brief, ended, lasts, long, what } from './turnTold.mjs';
@@ -185,10 +185,10 @@ export function mayStart(all, id, now, { stopped = false, how = 'normal', most =
   if (stopped) return false;
   if (tickets.some((t) => t.play)) return false;
   // (One that goes first is not held back by timings that wait, but by one that runs and by one put before it.)
-  const timed = tickets.filter((t) => t.timing && waiting(t) && !t.loose);
+  const timed = tickets.filter((t) => t.timing && waiting(t) && !t.copies?.length);
   timed.sort((a, b) => rank(a) - rank(b) || fair(a, timed, now) - fair(b, timed, now) || byAsked(a, b));
   const first = tickets.some((t) => !t.timing && waiting(t) && rank(t) < rank(me));
-  if (me.timing) return !running.length && !first && !me.copies?.length && timed[0]?.id === id;
+  if (me.timing) return !running.length && !first && !me.copies?.length && timed[0].id === id;
   const ahead = (t) => rank(t) < Math.min(LAST, ...timed.map(rank));
   // (Shut for a timing, but to what should be over before it could start.)
   const shut = (t) => !ahead(t) && doorClosed(tickets, t.kind === 'open') && !fits(t, running, now);
@@ -659,7 +659,6 @@ async function main() {
   let card = 0;
   let check;
   const newer = renews(me, file);
-  const alone = lonely();
   while (!me.started) {
     if (starter && !starter()) return 1; // (Stopped by its session.)
     const wrong = check?.wrong() ?? [];
@@ -674,7 +673,6 @@ async function main() {
       const whose = copies(dir, me.root);
       if (whose.length && whose.join() !== me.copies?.join()) console.log(`[turn] waits for the open copies of ${whose.join(', ')} to be closed`);
       me.copies = whose.length ? whose : undefined;
-      me.loose = alone(whose, read(dir, Date.now(), false), Date.now());
     }
     // (The same for the card, a tenth of a second: asked by what runs the game, beside another that does, seldom.)
     if (plays(me) && Date.now() - card > CARD_MS) {
@@ -691,7 +689,6 @@ async function main() {
       me.away = (!on.stopped && answers() && free(every, me)) || undefined;
       // (`STARGATE_THERE`: for a trial of the laptop, never here.)
       if (me.away || (!(far && process.env.STARGATE_THERE) && mayStart(all, me.id, now, on))) {
-        me.until = me.away ? undefined : until(me, all.filter((o) => counted(o, MODES[on.how].timings, on.off)), now);
         me.started = now;
         me.mode = on.how; // (The one it began in: what the turns do is compared by it.)
         me.slow = on.how === 'slow' || undefined;

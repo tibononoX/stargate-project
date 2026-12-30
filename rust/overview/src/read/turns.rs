@@ -88,14 +88,6 @@ pub struct Ticket {
     pub away: bool,
     /// It may go there, once there is a place, by what it takes.
     pub far: Option<Takes>,
-    pub held: Held,
-}
-/// What the turns' script says of it and the timings (scripts/turnTimed.mjs): of the copies this one waits for, one holds no turn (`loose`); it was let in
-/// before one, for the time to there (`until`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Held {
-    pub loose: bool,
-    pub until: Option<i64>,
 }
 impl Turns {
     pub fn ways(&self) -> Ways {
@@ -284,7 +276,6 @@ pub(super) fn ticket(v: &Value) -> Ticket {
         play: yes(v, "play"),
         away: yes(v, "away"),
         far: takes(v),
-        held: Held { loose: yes(v, "loose"), until: whole(v, "until") },
     }
 }
 
@@ -312,7 +303,8 @@ pub fn lifted(ids: &[String], tickets: &[Ticket]) -> Vec<String> {
 /// Whether a timing that waits holds back the heavy jobs that have not started, but those `with_time` lets by; one that waits for open copies which hold no
 /// turn, only the `opening` of one more.
 pub fn door_closed(tickets: &[Ticket], opening: bool) -> bool {
-    tickets.iter().any(|t| t.timing && t.started.is_none() && (opening || !t.held.loose))
+    let turn = |who: &String| tickets.iter().any(|o| o.started.is_some() && o.who == *who);
+    tickets.iter().any(|t| t.timing && t.started.is_none() && (opening || t.copies.iter().all(turn)))
 }
 
 /// Those that run the game, the owner's own apart.
@@ -335,7 +327,7 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let put = |t: &Ticket| t.put.unwrap_or(usize::MAX);
     let fair = |t: &Ticket, any: bool| any && !t.fav && now - t.asked < FAIR_MS;
     let any = timings.iter().any(|t| t.fav);
-    timings.sort_by_key(|t| (t.held.loose, put(t), fair(t, any), t.asked, t.id.clone()));
+    timings.sort_by_key(|t| (!t.copies.is_empty(), put(t), fair(t, any), t.asked, t.id.clone()));
     let played: Vec<Ticket> = timings.extract_if(.., |t| t.play).collect();
     // (So many run the game at once: the others that do wait, whatever is free.)
     let mut room = mode.games().saturating_sub(games(tickets).count());
@@ -383,7 +375,7 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
 /// scripts/turnTimed.mjs; the owner, 2026-12-26: "it should lock up much closer to the supposed end of long job"): as many as the turns that free
 /// themselves until then have room for. `out`: those that wait for a game to be closed.
 fn with_time(mut all: Vec<Ticket>, tickets: &[Ticket], now: i64, mode: Mode, out: &[String]) -> Vec<Ticket> {
-    let ends: Vec<i64> = tickets.iter().filter_map(|t| t.started.filter(|_| !t.timing && !t.play).zip(t.lasts).map(|(from, long)| (from + long).min(t.held.until.unwrap_or(i64::MAX)))).collect();
+    let ends: Vec<i64> = tickets.iter().filter_map(|t| t.started.filter(|_| !t.timing && !t.play).zip(t.lasts)).map(|(from, long)| from + long).collect();
     let (Some(last), Some(at)) = (ends.iter().copied().max(), all.iter().position(|t| t.timing && !t.play)) else { return all };
     if tickets.iter().any(|t| t.play || (t.started.is_some() && t.timing)) {
         return all;

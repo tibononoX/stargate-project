@@ -131,7 +131,7 @@ pub(super) fn short(t: &Ticket) -> bool {
 }
 /// Until when one past the time it told holds its turn to those, by what it ran already: none makes such room that was itself let in so.
 pub(super) fn late(t: &Ticket, now: i64) -> Option<i64> {
-    let (from, long) = t.started.filter(|_| !t.timing && !short(t) && t.held.until.is_none()).zip(t.lasts)?;
+    let (from, long) = t.started.filter(|_| !t.timing && !short(t)).zip(t.lasts)?;
     (from + long <= now).then(|| now + ((now - from) as f64 * (MORE - 1.0)) as i64)
 }
 
