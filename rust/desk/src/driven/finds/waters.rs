@@ -168,8 +168,12 @@ pub(super) fn water(l: &mut Looks, w: Water, s: &Sought) -> Result<Found, String
                 let far = angle(mid, bank) * l.place.globe.radius + DRY;
                 let way = super::to_there(l.place, mid, bank).1;
                 let stand = super::from_there(l.place, mid, far, way);
+                // (Broken water, or a bar in it: another.)
+                if (1..=20).any(|k| l.reads.here(l.place, super::from_there(l.place, stand, 2.0 * f64::from(k), way)).is_none_or(|h| h.water > 0.0)) {
+                    continue;
+                }
                 let says = format!("a river {wide:.0} m wide, {:.1} m deep, {}", h.water, told(l.place, stand));
-                let f = Found { at: mid, high: h.bed + h.water, size: wide, stand: Some(stand), far, up: 0.0, back: (180.0, 0.0), says };
+                let f = Found { at: mid, high: h.bed + h.water, size: 0.0, stand: Some(stand), far, up: 0.0, back: (180.0, 0.0), says };
                 // (Within a fifth of the width asked.)
                 if off < 0.2 && takes() {
                     return Ok(f);

@@ -114,6 +114,13 @@ impl Sought {
         if words.len() > 1 && ["a", "an", "the", "some"].contains(&words[0]) {
             words.remove(0);
         }
+        // ("A 5 m river": as wide as that.)
+        if let [n, "m" | "km", _, ..] = words[..]
+            && n.parse::<f64>().is_ok()
+            && !words.contains(&"wide")
+        {
+            words.insert(2, "wide");
+        }
         // ("5 m wide", "2 km wide".)
         if let Some(k) = words.iter().position(|w| *w == "wide") {
             let (number, unit) = match words[..k] {
@@ -172,7 +179,7 @@ mod tests {
         let s = of("badlands steep");
         assert_eq!((s.lies, world::tried::ground(COVERS[10])), (Some(Lies::Steep), "badlands".into()));
         assert_eq!((of("steep snow").lies, of("snow").what), (Some(Lies::Steep), What::Foot(FEET[0].1)));
-        for t in ["a river 5 m wide", "a river 5m wide", "river 0.005 km wide"] {
+        for t in ["a river 5 m wide", "a river 5m wide", "river 0.005 km wide", "a 5 m river"] {
             assert_eq!((of(t).what, of(t).wide), (What::Water(Water::River), Some(5.0)), "{t}");
         }
         let s = of("the nearest birch");

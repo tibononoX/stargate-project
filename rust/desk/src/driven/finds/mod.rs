@@ -75,11 +75,11 @@ impl Looks<'_> {
     fn back_from(&mut self, found: &Found) -> (f64, f64) {
         let bank = found.stand.filter(|_| found.far > 0.0);
         let from = bank.unwrap_or(found.at);
-        // (By steps that grow, past `BACK` as far as one likes.)
+        // (Past `BACK`, as far as one likes.)
         let mut dry = |way: f64| {
             let mut far = 0.0;
             while far < BACK {
-                let next = far + (0.2 * far).clamp(3.0, 20.0);
+                let next = far + if far < 60.0 { 2.0 } else { 10.0 };
                 if self.reads.here(self.place, from_there(self.place, from, next, way)).is_none_or(|h| h.water > 0.0) {
                     return far;
                 }
