@@ -606,10 +606,7 @@ impl Screens {
             look::vignette(ui.painter(), screen, self.open);
         }
         match self.drawn {
-            Some(Shown::Paused) => {
-                menu::paused(ui, screen, (self.open, words, here.tunnel), asked, &mut self.shown, &mut self.page);
-                menu::version(ui, screen, (words, here.tunnel), &self.version);
-            },
+            Some(Shown::Paused) => menu::paused(ui, screen, (self.open, words, here.tunnel, &self.version), asked, &mut self.shown, &mut self.page),
             Some(Shown::Options(_)) => {
                 let mut c = menu::Options { settings: &mut self.settings, page: &mut self.page, pick: &mut self.pick, shown: &mut self.shown };
                 menu::options(ui, screen, (self.open, words, slide), &mut c, asked);

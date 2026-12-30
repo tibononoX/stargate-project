@@ -35,6 +35,7 @@ use crate::live::{Live, Watch};
 use crate::opens::What;
 use crate::parts;
 use crate::pictures::Pictures;
+use crate::read::Come;
 use crate::read::issues::{Draft, State};
 use crate::reader::Want;
 use crate::view::{Person, View};
@@ -53,7 +54,17 @@ pub enum Page {
     Issues,
     Tokens,
 }
+/// What stands where something has not been read yet.
+const READING: &str = "Reading…";
 impl Page {
+    /// What must have been read for it to be shown.
+    fn needs(self) -> Come {
+        match self {
+            Page::Home | Page::Turns => Come::Turns,
+            Page::Sessions | Page::Issues | Page::Telemetry | Page::Tokens => Come::Own,
+            Page::Game | Page::Plans => Come::All,
+        }
+    }
     /// How closely the computer is looked at for it.
     pub fn watch(self) -> Watch {
         match self {
@@ -335,6 +346,9 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     let read = shown.reading.take();
     match shown.page {
         Page::Home => home::draw(ui, body, v, shown),
+        page if v.come < page.needs() => {
+            ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| parts::none(ui, READING));
+        }
         Page::Sessions => sessions::draw(ui, body, v, shown),
         Page::Turns => turns::draw(ui, body, v, shown),
         Page::Plans => plans::draw(ui, body, v, shown),
