@@ -1,7 +1,7 @@
 # The Ascended Editor, part 13: driving by orders, its shortcomings mended
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
-plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5 to DG10 are built; DG11 is the next.**
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). All seven are built.**
 Kept true from here on by Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-29)
@@ -150,6 +150,21 @@ First measured, in a timing: what `wait settled` waits for at twenty looks, piec
 - **Looks taken in the order that travels least**, where the list does not say otherwise.
 
 How much it saves is a guess until measured; one wait takes some 12 s today, so a third less would be 4 s a picture. Debug - Optimization helps if the cause is in the loading itself.
+
+**Built, 2026-12-30, by what the measure said.** Nineteen looks of one list, world 3000, each time the game's own in a timing:
+
+| | Before | Now |
+|---|---|---|
+| Places nothing is kept of yet, as nearly every session's are | 277 s | 119 s |
+| The same places seen before | 92 s | 55 s |
+
+- **Watched by nobody, a wait goes at the loading screen's pace** (`Flown::hurry`): all the jobs' threads, as much a beat as is ready. As one plays, each beat makes a little, so that no frame is late: a wait by order had
+  gone by that too. The clouds, which fade in over 1.5 s, are there at once.
+- **Only the woods the picture may hold are waited for** (`Haste::OneView`, `Spread::only`): what stands on some 1,700 tiles all round is worked out at 30 ms each, and was two thirds of a first visit. The rest comes as one plays.
+- **A place is sought by how much ground is read, never by the clock** (`finds::BETTER`): on a busy computer the same order had found another mangrove, and a before and an after may not differ by that.
+- The whole answer tells what each thing waited for took, a line under its order.
+- **Left out**: the next look made ahead, and an order that travels least. A look is some 6 s the first time and 3 after: they would cost more to build than they save.
+- **Found by it, a fault of the game's own, mended**: what lies near (bushes, stones) had no shadow where it came in after the trees and the eye stood still; the slow waits had hidden it.
 
 ## Left out
 

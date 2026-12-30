@@ -17,6 +17,7 @@ use std::time::Duration;
 
 use base::jobs::{At, Hand, Need, Pool, Wanted};
 use web_time::Instant;
+use world::numbers::covers::Cover;
 use world::sky::seasons::Year;
 use world::worlds::Placed;
 
@@ -26,11 +27,16 @@ type V3 = [f64; 3];
 
 /// How tall a tree is at each of its ages, of a grown one's height: its living ones, then a snag and one fallen.
 pub(super) const AGED: [f64; world::woods::AGES] = [0.35, 0.65, 1.0, 1.2, 1.35, 0.6, 0.1];
-/// It looks no longer than this for a better one, or for any.
-const BETTER: Duration = Duration::from_millis(1500);
-const ANY: Duration = Duration::from_millis(4500);
-/// What grows, whose woods are laid at each place looked at, up to this.
-const GROWN: Duration = Duration::from_millis(9000);
+/// It reads no more squares of the ground than this for a better one, or for any; what grows, whose woods are laid at each place looked at, for so many.
+/// Never by the clock: the same place is found on a busy computer as on a quiet one, and a before and an after show the same ground. A square and
+/// what is worked out by it took 20 to 110 ms alone (2026-12-30).
+const BETTER: usize = 40;
+const ANY: usize = 60;
+const GROWN: usize = 60;
+/// Round fires alone, a few of a world's: a flow is a narrow thing.
+const FIRES: usize = 240;
+/// Past this it is given up, whatever was read.
+const LONGEST: Duration = Duration::from_secs(30);
 
 /// One found: its middle (the gate's land's frame) and how high that is, m over the gate's ground; how large it is, m; the place to stand to see it, or how far off
 /// and how high over the ground; what is to be said of it.
@@ -62,12 +68,12 @@ struct Looks<'a> {
     year: Year,
     from: V3,
     began: Instant,
-    most: Duration,
+    most: usize,
 }
 impl Looks<'_> {
     /// Whether to go on, one at hand already or none.
     fn goes_on(&self, has: bool) -> bool {
-        (self.still)() && self.began.elapsed() < if has { BETTER } else { self.most }
+        (self.still)() && self.reads.asked < if has { BETTER } else { self.most } && self.began.elapsed() < LONGEST
     }
 }
 impl Looks<'_> {
@@ -109,7 +115,12 @@ impl Looks<'_> {
 const BACK: f64 = 200.0;
 /// Where it is, or why it is not told: the whole of the work, on whatever thread.
 pub fn sought(place: &Arc<Placed>, s: &Sought, (from, season): (V3, f64), reads: &mut Reads, still: &dyn Fn() -> bool) -> Result<Found, String> {
-    let l = &mut Looks { place, reads, still, year: Year::of(place, season), from, began: Instant::now(), most: if matches!(s.what, What::Grown(_)) { GROWN } else { ANY } };
+    let most = match s.what {
+        What::Grown(_) => GROWN,
+        What::Cover(Cover::FreshLava | Cover::OldLava) if !place.mapped.map.fires.is_empty() => FIRES,
+        _ => ANY,
+    };
+    let l = &mut Looks { place, reads, still, year: Year::of(place, season), from, began: Instant::now(), most };
     let mut found = match &s.what {
         What::Sight(kinds) => sights::sight(l, kinds, s),
         What::Cover(c) => land::cover(l, *c, s),
@@ -128,7 +139,11 @@ struct Room {
 }
 fn work(r: &mut Room, wanted: &Wanted<'_>) {
     let Some(a) = r.ask.take() else { return };
+    // (None held from the search before, which would count for less.)
+    let from = Instant::now();
+    r.reads = Reads::default();
     r.told = Some(sought(&a.place, &a.sought, (a.from, a.season), &mut r.reads, &|| wanted.still()));
+    println!("sought {}: {:.2} s, {} squares of the ground read", a.sought.name, from.elapsed().as_secs_f64(), r.reads.asked);
 }
 /// The job, and whether it was asked.
 pub struct Finder {

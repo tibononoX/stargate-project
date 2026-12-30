@@ -31,10 +31,12 @@ pub struct Reads {
     squares: Vec<(TileKey, Arc<TileNumbers>)>,
     keys: Vec<TileKey>,
     tile: Option<Tile>,
+    /// How many squares it has asked for, of this world and of others: what its reads cost, whatever else the computer is at.
+    pub asked: usize,
 }
 impl Default for Reads {
     fn default() -> Reads {
-        Reads { of: None, ground: None, lists: Lists::default(), squares: Vec::with_capacity(SQUARES + 1), keys: Vec::with_capacity(8), tile: None }
+        Reads { of: None, ground: None, lists: Lists::default(), squares: Vec::with_capacity(SQUARES + 1), keys: Vec::with_capacity(8), tile: None, asked: 0 }
     }
 }
 impl Reads {
@@ -57,6 +59,7 @@ impl Reads {
                     if self.squares.len() >= SQUARES {
                         self.squares.remove(0);
                     }
+                    self.asked += 1;
                     self.squares.push((*key, p.mapped.square(*key, &mut self.lists)));
                 }
             }
