@@ -42,6 +42,9 @@ const CORONA_FROM: f64 = 0.9;
 /// How much of a sun is seen over the world's edge where its glare has no hard middle at all, and where it has it whole (`glareFrom_`, shafts.wgsl). (Sooner,
 /// from orbit the middle stood there before the disc did, a dark notch in the rim.)
 const PART: [f64; 2] = [0.6, 0.98];
+/// From so high to so high, m, a sun loses its glare and its beams: out in space it is a clean disc on a black sky (the owner, 2026-12-30: "drop the glare altogether, it
+/// doesn't look realistic"). An airless world's ground is out in space too.
+const CLEAN: [f64; 2] = [30_000.0, 120_000.0];
 /// The dark glass (the plan's one liberty with a sun's face): a disc from so wide to so wide, its radius in radians, is drawn no brighter than these and its glare
 /// near it is held under those, by day and as it is low: so its face is seen. In the eye's own units (some 9 is white; past 3 no spot is seen).
 const GLASS: [f64; 2] = [0.35 * PI / 180.0, 0.75 * PI / 180.0];
@@ -423,6 +426,15 @@ fn told_of(times: f64) -> f64 {
 }
 
 impl Sky {
+    /// How much of the glare and the beams of the `k`th sun there is where the eye is, `shows` of its disc over the world's edge: none out in space, but the soft light of its
+    /// first part over that edge, gone as the whole of it is up. A dead star's own point keeps the small halo it is seen by.
+    pub(super) fn glares_there(&self, h: &Hour, k: usize, shows: f64, high: f64) -> f64 {
+        if h.faces.get(k).is_some_and(|f| f.look.kind == DEAD) {
+            return 1.0;
+        }
+        let out = if self.airless() { 1.0 } else { smooth(CLEAN[0], CLEAN[1], high) };
+        1.0 - out * smooth(PART[0], PART[1], shows)
+    }
     /// Its suns' faces now, and its star's light with its flare.
     pub(super) fn suns_now(&self, frame: &[V3; 3], out: &mut Hour) {
         (out.star, out.told, out.dark) = (self.star, 1.0, 1.0 - LEFT);

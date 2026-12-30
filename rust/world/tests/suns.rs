@@ -308,6 +308,40 @@ fn the_air_raises_a_sun_and_its_glare_as_much() {
     assert!(low > 0, "seen setting");
 }
 
+/// Out in space a sun is a clean disc, with no glare nor beams (the owner, 2026-12-30: "drop the glare altogether, it doesn't look realistic"); on the ground it has them, and in
+/// orbit the first of it over the world's edge still has its soft light, less and less as the whole comes up.
+#[test]
+fn no_glare_in_space() {
+    let mut hour = Hour::default();
+    let (_, sky, at) = by_day(|f| alone(f, StellarKind::Main, 5000.0..6000.0) && f.env.atmosphere.pressure > 0.5, &mut hour);
+    let mut f = Frame::zeroed();
+    let day = sky.env.day.minutes * 60_000.0;
+    for (y, clean) in [(0.0, false), (10_000.0, false), (150_000.0, true), (4e5, true), (1e9, true)] {
+        let eye = Eye { y, high: y, aloft: (y > 0.0).then_some(1.0), ..Eye::GATE };
+        let (mut up, mut partly) = (0, 0);
+        for k in 0..2000 {
+            sky.at(at + day * f64::from(k) / 2000.0, None, &eye, &mut hour);
+            sky.give(&hour, &eye, &SEEN, &mut f);
+            let (glare, beams) = (f.u_glare[0] * f.u_glare[3], sky.shafts(&hour, &eye)[0]);
+            let shows = sky.seen_past_rim(hour.sun.at[1].clamp(-1.0, 1.0).asin(), hour.sun.radius, y);
+            if hour.eclipsed > 0.0 || hour.before > 0.0 {
+                continue;
+            }
+            if shows >= 0.98 && clean {
+                assert!(glare == 0.0 && beams == 0.0, "{y} m: {glare}, {beams}");
+                up += 1;
+            } else if shows >= 0.98 && hour.sun.at[1] > 0.3 {
+                assert!(glare > 0.0 && beams > 0.0, "{y} m: its glare where there is air");
+                up += 1;
+            } else if (0.02..0.5).contains(&shows) && y == 4e5 {
+                partly += i32::from(glare > 0.0);
+            }
+        }
+        assert!(up > 100, "{y} m: {up}");
+        assert!(y != 4e5 || partly > 0, "the first of it, from orbit");
+    }
+}
+
 /// From orbit the sun comes up through the air's rim, before it would if its light went straight, pressed flat: as the whole of its disc has just come it gives a small
 /// share of its light, and all of it only once it stands clear of the air (the owner, 2026-12-29: "focus on the sun itself precisely").
 #[test]

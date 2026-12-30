@@ -233,6 +233,8 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
   crowns as the leaves hide it. Its light comes through the gaps of what stands before it and round its edges, spread from the bright sky round it
   (camera/sunSeen.ts, sunShafts.ts; render tricks part 04). Behind a moon or the giant, its glare comes from what is seen of it, never from its hidden middle
   (the owner, 2026-12-14: "The sun glows through that giant"; heavens.ts seenMiddle).
+- Out in space, and on a world with no air, a sun is a clean disc: no glare, no rays, no beams (the owner, 2026-12-30: "drop the glare altogether, it doesn't look realistic"; `Sky::glares_there`).
+  Kept: the soft light of its first part over a world's edge, a pulsar's halo, the corona. What the next line says of a glow is of before.
 - Out in space the eye meters the sun's glare where it looks (the owner, 2026-12-15: "Rework the sun's look in space"; glSky360.ts sunVeil, Stiles and
   Holladay's veil): looking at the sun it closes, the disc crisp with a small glow. A sun's glare there only from within some 60 degrees of where the eye
   looks (glareInView). From the ground as before.
