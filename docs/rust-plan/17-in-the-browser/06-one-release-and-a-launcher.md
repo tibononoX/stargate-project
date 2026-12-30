@@ -63,9 +63,9 @@ Hours are guesses.
 | RL5 | **The download's page and the first release**, the privacy page with it. In hand, 2026-12-30: both pages built, players' runs on both sides, the save; the whole tried with the real launcher and the site's own code, on this computer, but for one press of "Delete" lost in the last of three tries (15 of 15 heard in a try of it alone: to be watched in the next); handed over; the page's picture taken. 0.1.0 built from `72cb6fa60` and tried whole: "Delete" heard, all well but for one who left the game in a ship in orbit: put outside it over 169 km, and a loading screen of up to 2 minutes. Both mended. Left: 0.1.0 built again with that and tried whole, then sent on the owner's word | A friend installs it and plays | 1 to 2 |
 | RL6, parts 1 and 2 of 5 built | **Players' runs come back to us**, from those who say yes, a nickname with them if they give one: [its own page](07-players-runs.md), agreed | A friend's run is in the overview, whole, once they have closed the game, after a crash too; one who said no sends nothing | 12 to 20, by that page |
 
-**After 0.1.0** (the owner, 2026-12-30, GitHub's machines late by half an hour that evening: "Maybe we should let our VPS build the site now that we upgraded it, no?", then "After the release"):
-the test site built once on the new server, at a quiet hour, its memory watched and Questline kept quick; then decided. Before it: the page comes with the release, so that `ci.yml`'s
-job `galaxy` goes and only the light part is left to build; what GitHub checked before it put the site up is the full check's alone. Till then the rule stands, nothing is built there.
+**The site is built on the new server since 2026-12-30** (the owner: "Just set it up on our server now, let's not wait on github"; [how](../../rebuild-plan/02-3-phases.md), phase 8). It holds no
+page of the game any more: that one comes with the release, so there is none on the site till 0.1.0 is sent. Left: `ci.yml`'s jobs `galaxy`, `docker` and `deploy` go once the overview reads what is
+live from `rebuild` itself (`rust/overview/src/read/pushed.rs` asks `rebuild-image` today).
 
 ## Versions
 
