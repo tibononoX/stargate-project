@@ -118,6 +118,8 @@ pub struct Hand {
     pub lacks: Option<bool>,
     /// What a look's next picture is told with.
     notes: Vec<String>,
+    /// What each wait for all round the eye waited for, and for how long: for the whole answer alone.
+    pub waited: Vec<String>,
     /// Turned as far as it goes, short of what was asked.
     short: bool,
 }
@@ -139,8 +141,9 @@ struct Now {
     last_way: Option<[f64; 2]>,
     longest: f64,
     last: f64,
-    /// What was waited for last.
+    /// What was waited for last; each thing waited for round the eye, till when, s after the first.
     lacked: String,
+    waits: Vec<(String, f64)>,
 }
 
 /// An order as acts in a row.
@@ -252,7 +255,7 @@ impl Hand {
         let going = if let Order::Goal(g) = &order { Some(Going::new(g.clone())) } else { None };
         let flies = if let Order::Fly(g) = &order { Some(Flies::new(g.clone())) } else { None };
         let said = if order == Order::Help { vec![HELP.into()] } else { Vec::new() };
-        Hand { left: plan(&order, held).into(), order, now: Now::default(), said, going, flies, lacks: None, notes: Vec::new(), short: false }
+        Hand { left: plan(&order, held).into(), order, now: Now::default(), said, going, flies, lacks: None, notes: Vec::new(), waited: Vec::new(), short: false }
     }
     pub fn order(&self) -> &Order {
         &self.order
@@ -679,11 +682,21 @@ impl Hand {
             },
             For::NoWords(w) => (!p.screen().says(w), format!("\"{w}\" is still on the screen")),
             For::Settled(_) => {
+                // (Nobody watches those frames.)
+                if let Ok(f) = p.world() {
+                    f.hurry();
+                }
                 let waits = p.waits();
                 match (&waits, self.now.quiet) {
                     (Some(w), _) => {
                         self.now.quiet = None;
                         self.now.lacked.clone_from(w);
+                        for one in w.split("; ").filter_map(|w| w.split(':').next()) {
+                            match self.now.waits.iter_mut().find(|k| k.0 == one) {
+                                Some(k) => k.1 = gone,
+                                None => self.now.waits.push((one.to_string(), gone)),
+                            }
+                        }
                     }
                     (None, None) => self.now.quiet = Some((self.now.frames, now)),
                     _ => {}
@@ -696,6 +709,11 @@ impl Hand {
         if let For::Settled(stops) = what {
             let looks = matches!(self.order, Order::Look(_));
             self.lacks = Some(!there && !looks);
+            if (there || gone >= most) && !self.now.waits.is_empty() {
+                self.now.waits.sort_by(|a, b| b.1.total_cmp(&a.1));
+                let all: Vec<String> = self.now.waits.iter().map(|(what, s)| format!("{what} {s:.1}")).collect();
+                self.waited.push(format!("waited {gone:.1} s, {} frames: {}", self.now.frames, all.join(", ")));
+            }
             if there && looks {
                 return Poll::Ready(Ok(()));
             }

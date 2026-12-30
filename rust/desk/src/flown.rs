@@ -557,8 +557,8 @@ impl Flown {
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the land chosen", Instant::now());
         let seen = self.over.seen(&self.at, &view);
-        (self.over.land.afar.able, self.over.land.afar.off, self.over.land.hurried) = (scene.afar_able(), self.reference, self.settles());
-        self.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), if self.settles() { MOST_HURRIED } else { MOST });
+        (self.over.land.afar.able, self.over.land.afar.off, self.over.land.hurried) = (scene.afar_able(), self.reference, self.hurries());
+        self.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), if self.hurries() { MOST_HURRIED } else { MOST });
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let part = (&"the land told the card", Instant::now());
         scene.afar_before(encoder);

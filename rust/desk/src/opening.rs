@@ -49,9 +49,23 @@ pub struct Opening {
     /// How many worlds were opened so.
     pub opened: u32,
     settling: Option<Settling>,
+    /// So many beats more that nobody watches (`Flown::hurry`).
+    hurried: u8,
 }
 
 impl Flown {
+    /// The next beats are watched by nobody, a wait for all round the eye asked by an order: made as behind a loading screen, as much as is ready, all hands at work. Said again each frame.
+    pub fn hurry(&mut self) {
+        self.opening.hurried = 2;
+    }
+    /// Whether this beat is one of those.
+    pub(crate) fn unwatched(&self) -> bool {
+        self.opening.hurried > 0
+    }
+    /// Whether this beat makes what it lacks as fast as it can: one of those, or behind the loading screen.
+    pub(crate) fn hurries(&self) -> bool {
+        self.settles() || self.unwatched()
+    }
     /// How far a world being made has come (`Flown::new`), told to the window a hidden run is seen in.
     pub(crate) fn making_told(card: &Card, which: Which, step: usize, within: f64) {
         crate::shown::loads(card, || crate::loading::shown_whole(Loading { which, step, within }));
@@ -190,8 +204,9 @@ impl Flown {
     }
     /// How its beats make what they lack: as much as is ready while a loading screen hides them.
     pub(crate) fn haste(&self) -> Haste {
-        match (self.whole, self.settles()) {
+        match (self.whole, self.hurries()) {
             (true, _) => Haste::Whole,
+            (_, true) if !self.settles() => Haste::OneView,
             (_, true) => Haste::Hidden,
             _ => Haste::Played,
         }
@@ -212,6 +227,12 @@ impl Flown {
     /// A beat of it: the world asked for got ready, then gone over to; the eye at its start, flying.
     pub(crate) fn opened(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         self.settling(pool, scene);
+        if self.unwatched() {
+            self.opening.hurried -= 1;
+            if !self.settles() {
+                pool.all_hands(self.opening.hurried > 0);
+            }
+        }
         self.begins_again(pool, scene);
         let Some((which, mut world)) = self.opening.asked else { return Ok(()) };
         // (Asked again each beat: a world of this system the sky holds beside is the same one, which it may let go of meanwhile.)
