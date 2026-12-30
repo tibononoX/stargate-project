@@ -246,6 +246,37 @@ fn a_side_stream_is_no_wider_than_itself() {
     assert!((1..=2).contains(&wide.len()) && wide.iter().filter(|w| **w > 500.0).count() == 1, "{wide:?}");
 }
 
+/// A great river's water lies whole and level over its bed on a frozen plain too: a thaw lake that may not lie there, for the river, kept its level all the same, and wherever that was over the
+/// river's its water was put away: teeth and square holes some 15 m deep (ticket 233).
+#[test]
+fn a_great_river_s_water_is_whole() {
+    let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
+    let radius = f64::from(p.numbers.R_);
+    let c = way_on_planet(3000, -52.8022, -19.7614);
+    let u = unit(cross([0.0, 1.0, 0.0], c));
+    let (mut ground, mut own) = (world::worlds::Ground::new(96), world::worlds::Own::default());
+    let (mut wet, mut dry) = (0, Vec::new());
+    let [mut low, mut high] = [f64::INFINITY, f64::NEG_INFINITY];
+    for by in (-30..=30).flat_map(|j| (-30..=30).map(move |i| [i, j].map(|v| 20.0 * f64::from(v)))) {
+        let d = p.globe.from_map(moved(c, u, by, radius));
+        assert!(ground.hold_own(&p, d, &mut own));
+        let h = ground.here(&p, d);
+        // (Well inside it: its banks and its islands are its own.)
+        if h.river.is_none_or(|r| r.half < 700.0 || r.off.abs() > r.half - 200.0) {
+            continue;
+        }
+        if h.water <= 0.0 {
+            dry.push((by, h.water));
+            continue;
+        }
+        wet += 1;
+        (low, high) = (low.min(h.bed + h.water), high.max(h.bed + h.water));
+    }
+    println!("{wet} points under water, {} dry; its top from {low:.2} to {high:.2} m", dry.len());
+    assert!(wet > 1000 && dry.is_empty(), "{} of {} dry, as {:?}", dry.len(), wet + dry.len(), &dry[..dry.len().min(4)]);
+    assert!(high - low < 0.5, "{low} to {high}");
+}
+
 /// Cells side by side that have a river on either hand have it between them: past a corner sharper than a right angle they told it on other sides, hundreds of metres off, and it was drawn there, run
 /// into another out of nothing. (Over six tenths of a cell from any piece of it: 48 squares by its rivers, those by such a one first. Those that wander are left out, their bends told apart.)
 #[test]

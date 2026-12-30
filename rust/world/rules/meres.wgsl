@@ -532,11 +532,12 @@ fn mereShore(h: f32) -> f32 {
   return mix(1.0, clamp((h - mereLevel_) / 2.0, 0.0, 1.0) * smoothstep(0.0, select(10.0, MERE_BUMPS_, mereMost_ > 100.0), abs(mereOff_)), mereHeld_ * (1.0 - smoothstep(0.75 * mereReach_, ends, mereOff_)));
 }
 
-// Its water as waterOn reads it: its mere's level its surface there.
+// Its water as waterOn reads it: its mere's level its surface there; further out than its shore ever is read, lower and lower: none of it. (Where its land was held it stood as a lake there over a
+// river lower than it, whose water was then taken for its own and put away by mereWet: a bar of dry sand 100 m wide across it, world 8, 62.568 N 117.198 E, 2026-12-30.)
 fn mereWater(w: Water_) -> Water_ {
   var out: Water_ = w;
   if (mereHeld_ > 0.0 && formFloor_ <= 0.0) {
-    out.a.x = max(w.a.x, mereLevel_ + fr.u_high);
+    out.a.x = max(w.a.x, mereLevel_ + fr.u_high - 0.5 * max(0.0, mereOff_ - 30.0));
   }
   return out;
 }
