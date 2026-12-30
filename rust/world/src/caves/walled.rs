@@ -5,7 +5,9 @@ use core::f64::consts::PI;
 use base::stream::Stream;
 use forms::caves::mesh::{Corner, Mesh};
 use forms::caves::drips;
-use forms::caves::sheets::{Block, Cave};
+use forms::caves::field::{Field, Land};
+use forms::caves::nets::net;
+use forms::caves::sheets::{Block, Cave, Sheets};
 use forms::rocks::families::Family;
 use forms::rocks::kinds::{Place, Stone, Way};
 use forms::rocks::whole::{CORNER, Form, form_of};
@@ -42,6 +44,8 @@ const IN_THE_OPEN: f64 = 0.9;
 /// So many shapes of blocks; one is that much wider than its floor hides of it.
 const SHAPES: usize = 4;
 const SUNK: f64 = 0.1;
+/// What of its walls stands farther out of the land than this, m, is left out.
+const OUT_OF_IT: f32 = 0.1;
 /// How many of its rings have a loose rock beside them, each side; their own draws.
 const BESIDE: f64 = 0.22;
 const LOOSE: u32 = 2702;
@@ -165,8 +169,15 @@ impl Site {
         let fell = opened(&mesh, &over, &|at| hole.is_some_and(|h| h.by(at)));
         let openings = [&mouth, &fell].map(|p| Opening::of(p));
         let pieces: Vec<Piece> = mouth.into_iter().chain(fell).collect();
-        let mut sky = self.seen(&mesh, &pieces);
+        let light = self.light(&mesh, pieces);
+        let mut sky: Vec<f32> = mesh.corners.iter().enumerate().map(|(n, c)| { let r = (n / mesh.ring).min(mesh.rings.len() - 1); light.seen(c, (r, mesh.rings[r]), None) }).collect();
         let land = |at: [f64; 2]| ground.bed(p, self.chart.way(at, radius)) - self.high;
+        let beds = |at: &[[f64; 2]]| -> Vec<f64> {
+            let mut all = vec![0.0; at.len()];
+            ground.beds(p, &at.iter().map(|at| self.chart.way(*at, radius)).collect::<Vec<_>>(), &mut all);
+            all.iter().map(|l| l - self.high).collect()
+        };
+        let field = Field::new(&*self.cave, (self.cell.i ^ (self.cell.j << 12), matches!(self.cave, Cave::Lava(_))), Land::over(&*self.cave, beds));
         let mut blocks = (Vec::new(), Vec::new());
         let mut edge = Vec::new();
         let lid = lid(&mesh, (&sky, &over), (&mut blocks, &mut edge));
@@ -174,12 +185,13 @@ impl Site {
         self.blocks(&mesh, (&sky, &over), rubble, (land, &gaps), &mut blocks);
         let on = |r: usize| (0..=mesh.columns).map(|k| sky[r * mesh.ring + k]).sum::<f32>() / (mesh.columns + 1) as f32;
         let day = mesh.rings.iter().enumerate().map(|(r, s)| (*s, on(r))).collect();
-        let drips = self.drips(&mesh, &sky);
+        let drips = self.drips(&mesh, &sky, &field);
+        self.carved(&field, &light, beds, (&mut mesh, &mut sky, &mut over));
         spilt(&edge, land, (&mut mesh, &mut sky, &mut over));
         Some(Walled { drips, blocks, openings, gaps, lid, day, mesh, sky, over })
     }
-    /// How much of the sky each corner sees: of each piece of the opening, as much as it fills of what the corner looks at; then what the walls round it give back.
-    fn seen(&self, mesh: &Mesh, pieces: &[Piece]) -> Vec<f32> {
+    /// The light in it: how much of each piece of the opening is seen from where, and what the walls round a place give back.
+    fn light(&self, mesh: &Mesh, pieces: Vec<Piece>) -> Light<'_> {
         let many = mesh.rings.len();
         let asked: Vec<usize> = (0..many).step_by(ASKED).chain([many - 1]).collect();
         let clear: Vec<[Vec<f64>; ACROSS.len()]> = asked.iter().map(|r| {
@@ -192,26 +204,13 @@ impl Site {
             }
             ACROSS.map(|t| at(t * half))
         }).collect();
-        let mut sky = vec![0.0; mesh.corners.len()];
+        let mut light = Light { of: self, pieces, clear, given: Vec::new() };
         let mut mean = vec![0.0; many];
         for (n, c) in mesh.corners.iter().enumerate() {
             let r = (n / mesh.ring).min(many - 1);
-            let (a, on) = (r / ASKED, (r % ASKED) as f64 / ASKED as f64);
-            let b = (a + 1).min(clear.len() - 1);
-            let (at, out) = (c.at.map(f64::from), c.out.map(f64::from));
-            // (Between which two of the places across it stands.)
-            let s = mesh.rings[r];
-            let t = self.cave.line().beside([at[0], at[2]])[1] / self.cave.half_at(s);
-            let over = ((t - ACROSS[0]) / (ACROSS[1] - ACROSS[0])).clamp(0.0, (ACROSS.len() - 1) as f64);
-            let i = (over as usize).min(ACROSS.len() - 2);
-            let across = |ring: &[Vec<f64>; ACROSS.len()], k: usize| mix(ring[i][k], ring[i + 1][k], over - i as f64);
-            sky[n] = pieces.iter().enumerate().map(|(k, e)| {
-                let fills = e.fills(at, out);
-                if fills > 0.0 { fills * mix(across(&clear[a], k), across(&clear[b], k), on) } else { 0.0 }
-            }).sum::<f64>().min(1.0);
-            mean[r] += sky[n] / mesh.ring as f64;
+            mean[r] += light.falls(c, (r, mesh.rings[r]), None) / mesh.ring as f64;
         }
-        let given: Vec<f64> = (0..many).map(|r| {
+        light.given = (0..many).map(|r| {
             let reach = 1.2 * self.cave.half_at(mesh.rings[r]);
             let near = |k: &usize| (mesh.rings[*k] - mesh.rings[r]).abs() < 4.0 * reach;
             let (sum, by) = (0..many).filter(near).fold((0.0, 0.0), |(sum, by), k| {
@@ -222,15 +221,30 @@ impl Site {
             });
             BACK * sum / by.max(1e-9)
         }).collect();
-        sky.iter().enumerate().map(|(n, s)| (s + given[(n / mesh.ring).min(many - 1)]).min(1.0) as f32).collect()
+        light
+    }
+    /// Its walls as its rock is built, in place of its rings' (docs/rust-plan/27-caves.md, C12): none of what stands out over the land.
+    fn carved(&self, field: &Field, light: &Light, beds: impl Fn(&[[f64; 2]]) -> Vec<f64>, (mesh, sky, over): (&mut Mesh, &mut Vec<f32>, &mut Vec<f32>)) {
+        let net = net(field);
+        let land = beds(&net.corners.iter().map(|c| [c.at[0], c.at[2]].map(f64::from)).collect::<Vec<_>>());
+        let first = mesh.corners.len() as u32;
+        let beside: Vec<[f64; 2]> = net.corners.iter().map(|c| self.cave.line().beside([c.at[0], c.at[2]].map(f64::from))).collect();
+        over.extend(land.iter().zip(&net.corners).map(|(l, c)| *l as f32 - c.at[1]));
+        sky.extend(net.corners.iter().zip(&beside).map(|(c, b)| light.seen(c, (mesh.rings.partition_point(|r| *r < b[0]).min(mesh.rings.len() - 1), b[0]), Some(b[1]))));
+        mesh.corners.extend(net.corners);
+        // (Nor the wall across its way out, before its first ring.)
+        let there = |f: &[u32; 3]| f.iter().any(|k| over[(first + k) as usize] > -OUT_OF_IT) && f.iter().all(|k| beside[*k as usize][0] > mesh.rings[0] + 0.1);
+        mesh.faces = net.faces.iter().filter(|f| there(f)).map(|f| f.map(|k| first + k)).collect();
     }
     /// Its stones that dripped, each as light as the roof it hangs from and the floor it stands on.
-    fn drips(&self, mesh: &Mesh, sky: &[f32]) -> (Vec<(Corner, f32)>, Vec<[u32; 3]>) {
+    fn drips(&self, mesh: &Mesh, sky: &[f32], field: &Field) -> (Vec<(Corner, f32)>, Vec<[u32; 3]>) {
         let (mut corners, mut faces, mut light) = (Vec::new(), Vec::new(), Vec::new());
         for (n, d) in self.cave.drips().iter().enumerate() {
             let Some(h) = self.cave.at(d.at) else { continue };
             let (ring, under) = self.under(mesh, d.at);
             let [floor, roof] = [sky[ring * mesh.ring + under], sky[mesh.roof(ring, under)]];
+            // (From its roof as it is now, all that fell of it gone.)
+            let h = Sheets { roof: field.roof(d.at, h.roof), ..h };
             drips::laid(d, h, self.cell.i ^ n as u32, &mut corners, &mut faces);
             light.resize(corners.len(), (floor + roof) / 2.0);
         }
@@ -302,6 +316,37 @@ impl Site {
             Some(spare)
         }).fold(1.0, f64::min);
         ((spare + 0.3) / 0.8).clamp(0.0, 1.0)
+    }
+}
+/// The light that comes into a cave by what is open of it.
+struct Light<'a> {
+    of: &'a Site,
+    pieces: Vec<Piece>,
+    /// How freely each piece is seen, at one ring in `ASKED`, at `ACROSS` places over it.
+    clear: Vec<[Vec<f64>; ACROSS.len()]>,
+    /// What the walls round each ring give back.
+    given: Vec<f64>,
+}
+impl Light<'_> {
+    /// How much of the sky a corner by a ring (so far along) sees: of each piece of the opening, as much as it fills of what the corner looks at. `right`: how far to
+    /// the middle line's right it is, if that is known.
+    fn falls(&self, c: &Corner, (r, s): (usize, f64), right: Option<f64>) -> f64 {
+        let (a, on) = (r / ASKED, (r % ASKED) as f64 / ASKED as f64);
+        let b = (a + 1).min(self.clear.len() - 1);
+        let (at, out) = (c.at.map(f64::from), c.out.map(f64::from));
+        // (Between which two of the places across it stands.)
+        let right = right.unwrap_or_else(|| self.of.cave.line().beside([at[0], at[2]])[1]);
+        let over = ((right / self.of.cave.half_at(s) - ACROSS[0]) / (ACROSS[1] - ACROSS[0])).clamp(0.0, (ACROSS.len() - 1) as f64);
+        let i = (over as usize).min(ACROSS.len() - 2);
+        let across = |ring: &[Vec<f64>; ACROSS.len()], k: usize| mix(ring[i][k], ring[i + 1][k], over - i as f64);
+        self.pieces.iter().enumerate().map(|(k, e)| {
+            let fills = e.fills(at, out);
+            if fills > 0.0 { fills * mix(across(&self.clear[a], k), across(&self.clear[b], k), on) } else { 0.0 }
+        }).sum::<f64>().min(1.0)
+    }
+    /// The same with what the walls round it give back.
+    fn seen(&self, c: &Corner, (r, s): (usize, f64), right: Option<f64>) -> f32 {
+        (self.falls(c, (r, s), right) + self.given[r]).min(1.0) as f32
     }
 }
 /// A rock of a form laid at a height, as light as said: its corners, its triangles, added to those there are.
