@@ -42,6 +42,8 @@ enum Pattern {
     /// Where ice stands (world/rules/iceStands.wgsl); round what stands there.
     Stands = 8,
     Shed = 9,
+    /// Alone, where its stony ground is fairly level.
+    Alone = 10,
 }
 const fn pattern(way: Way) -> Pattern {
     match way {
@@ -55,12 +57,13 @@ const fn pattern(way: Way) -> Pattern {
         Way::Ice | Way::Lava => Pattern::Even,
         Way::Tower | Way::Blade => Pattern::Stands,
         Way::Block => Pattern::Shed,
+        Way::Arch | Way::Shelter => Pattern::Alone,
     }
 }
 /// Whether a way's stones gather in groups (world/rules/clusters.wgsl): not the wind's pavement, close and even; nor frost's, in rings; nor ice's, left
-/// alone anywhere; nor what stands on ice, in crowds of its own.
+/// alone anywhere; nor what stands on ice, in crowds of its own; nor what is left of a wall of rock.
 const fn gathers(way: Way) -> bool {
-    !matches!(way, Way::Wind | Way::Frost | Way::Ice | Way::Tower | Way::Blade | Way::Block)
+    !matches!(way, Way::Wind | Way::Frost | Way::Ice | Way::Tower | Way::Blade | Way::Block | Way::Arch | Way::Shelter)
 }
 /// What tells a kind that gathers from its pattern, in their one number (world/rules/stonesUnder.wgsl).
 const GATHERS: u32 = 16;
@@ -115,7 +118,7 @@ pub fn laid(w: &mut World_, map: &GlobeMap, on: &[Option<Q>], world: &Whose) {
         let mut here = [[0f64; 5]; 2];
         for (i, k) in all.iter().enumerate().filter(|(i, _)| covers[*i] >> bit & 1 == 1) {
             let col = match pattern(k.way) {
-                Pattern::Patches | Pattern::Bedrock | Pattern::Shore => 0,
+                Pattern::Patches | Pattern::Bedrock | Pattern::Shore | Pattern::Alone => 0,
                 Pattern::Crater => 2,
                 Pattern::Gravel => 3,
                 Pattern::Steep | Pattern::Rings | Pattern::Even => 1,

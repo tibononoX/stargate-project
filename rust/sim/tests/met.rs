@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use forms::rocks::kinds::Turned;
 use forms::rocks::shape::{SIDE, Shape};
-use sim::met::{Lies, RockHere, laid, round_solid};
+use sim::met::{Lies, RockHere, laid, rocks_top, round_solid};
 
 /// Every other stone is its form's mirror image, the bedrock never; a mirrored one's middle, its upright and the way its length lies as they were; what stops a
 /// walker is mirrored with it.
@@ -63,7 +63,7 @@ fn a_rock_is_stood_on_and_stops_a_walker() {
     let dome = |x: f64, z: f64| if x * x + z * z < 0.8 { 0.6 * (1.0 - 0.7 * (x * x + z * z)) } else { -1.0 };
     let heights = (0..SIDE * SIDE).map(|k| dome(across(k % SIDE), across(k / SIDE)) as f32).collect();
     let outline: Vec<f32> = (0..6).map(|k| (f64::from(k) * std::f64::consts::PI / 3.0).sin_cos()).flat_map(|(s, c)| [0.45 * s, 0.0, 0.45 * c]).map(|v| v as f32).collect();
-    let shape = Arc::new(Shape { pieces: vec![(outline, [0.0, 0.6, 0.0])], heights, half: 0.5 });
+    let shape = Arc::new(Shape { pieces: vec![(outline, [0.0, 0.6, 0.0])], heights, half: 0.5, open: None });
     let (at, size) = ([3.5, 0.4, -2.25], 1.7);
     let r = Arc::new(RockHere { at, size, to: laid(Lies { turned: Turned::Alike, lean: 0.0 }, 0.0, [0.0, 1.0, 0.0]), shape });
     let top = r.top(at[0], at[2]);
@@ -82,5 +82,38 @@ fn a_rock_is_stood_on_and_stops_a_walker() {
             assert!(((p[0] - x).hypot(p[1] - z) - wide).abs() < 1e-6, "a corner of its outline {p:?}, {wide} m from its middle");
             assert!((s.x0 - 1e-9..=s.x1 + 1e-9).contains(&p[0]) && (s.z0 - 1e-9..=s.z1 + 1e-9).contains(&p[1]), "within its box: {p:?}");
         }
+    }
+}
+
+/// One walks in under an arch, its top no ground of his there; what holds it up stops him; from over it, its top is his ground.
+#[test]
+fn an_arch_is_walked_under_and_stood_on() {
+    use forms::rocks::families::Family;
+    use forms::rocks::kinds::{Place, Stone, Way};
+    let place = Place { mean: 22.0, half: 8.0, wets: 0.2, share: 0.1 };
+    for seed in 0..40 {
+        let k = Stone::of(9200 + seed, (Family::Clastic, Way::Arch), &place, (true, true));
+        let shape = Arc::new(forms::rocks::whole::form_of(&k, 0).shape);
+        let (at, size) = ([3.5, 0.4, -2.25], 18.0);
+        let r = Arc::new(RockHere { at, size, to: laid(Lies { turned: Turned::Upright, lean: 0.0 }, 0.7 * f64::from(seed), [0.05, 1.0, 0.02]), shape });
+        let mut solids = Vec::new();
+        r.solids(&mut solids);
+        // (Through its middle, across it.)
+        let line = |aside: f64, far: f64| [at[0] + aside * r.to[0] + far * r.to[6], at[1], at[2] + aside * r.to[2] + far * r.to[8]];
+        let across = |far: f64| line(0.0, far);
+        let stops = |[x, y, z]: [f64; 3]| solids.iter().any(|s| s.edge(x, z).within && s.top_near(x, z) > y + 0.5 && s.low.is_none_or(|low| low < y + 1.8));
+        for far in (-24..=24).map(|k| 0.5 * f64::from(k)) {
+            let p = across(far);
+            let top = rocks_top(std::slice::from_ref(&r), p);
+            // (What fell from it may lie there: 1.4 m high at the most.)
+            assert!(top < p[1] + 1.6, "seed {seed}, {far} m across: he would stand at {top}");
+        }
+        // (By one side of what fell there, or by the other.)
+        assert!((-6..=6).any(|a| (-24..=24).all(|k| !stops(line(0.5 * f64::from(a), 0.5 * f64::from(k))))), "seed {seed}: no way through");
+        let along = |far: f64| [at[0] + far * r.to[0], at[1], at[2] + far * r.to[2]];
+        assert!([-1.0, 1.0].iter().all(|side| (0..20).any(|k| stops(along(side * 0.45 * f64::from(k))))), "seed {seed}: nothing holds it up");
+        // (Its back may lie a little aside of its middle.)
+        let tops = (-16..=16).map(|k| across(0.5 * f64::from(k))).map(|[x, y, z]| rocks_top(std::slice::from_ref(&r), [x, y + 0.9 * size, z]));
+        assert!(tops.fold(f64::NEG_INFINITY, f64::max) > at[1] + 3.0, "seed {seed}: one falls through it");
     }
 }
