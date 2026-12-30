@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, suns, northern, swift, made/air, made/blocks, made/globe, made/inputs, made/sky, relief
+//! uses: bound, suns, northern, swift, made/air, made/blocks, made/globe, made/inputs, made/sky, relief, rim
 
 var<private> v_at: vec2f;
 
@@ -33,6 +33,8 @@ fn main_() {
   var hole_: Bent_ = Bent_(d, vec3f(0.0), 0.0, false);
   var holeIs: i32 = -1;
   var holeWay: vec3f = fr.u_sunway;
+  // (Turned by the air as the suns are, or its disc and its glare came up apart from orbit.)
+  var truly_: vec3f = d;
   if (suns_.sun[0].close.w > 0.0) {
     holeIs = 0;
   }
@@ -43,10 +45,11 @@ fn main_() {
     }
   }
   if (holeIs >= 0) {
-    hole_ = holeNear_(holeIs, d, holeWay, px);
+    truly_ = rimTruly_(d);
+    hole_ = holeNear_(holeIs, truly_, holeWay, px);
   }
   if (fr.u_stars > 0.0 && hole_.hides < 1.0) {
-    let s: vec3f = normalize(amongStars_(hole_.way + still_ - d));
+    let s: vec3f = normalize(amongStars_(hole_.way - truly_ + still_));
     // (The depth of the air before it, by its blue, which its gas takes first.)
     star_ = starsAt(s, amongStars_(across_), amongStars_(down_), -log(clamp(through.z, 1e-4, 1.0)));
     beyond = fr.u_stars * (star_.xyz + milkyAt(s) + galaxiesAt(s));
@@ -337,59 +340,80 @@ fn main_() {
   star_ *= 1.0 - cover;
   // (The gas it draws off the sun: stream.wgsl.)
   if (holeIs > 0) {
-    let gas: vec4f = holeStream_(holeIs, d, fr.u_sunway, holeWay, fr.u_seen.x, px);
+    let gas: vec4f = holeStream_(holeIs, truly_, fr.u_sunway, holeWay, fr.u_seen.x, px);
     if (gas.w > 0.0) {
       let shows: f32 = bodiesLeave_(d, px) * (1.0 - ringed_) * (1.0 - planetOver);
       beyond = beyond * (1.0 - gas.w * shows) + fr.u_sun.xyz * gas.xyz * shows * limb_;
     }
   }
-  // The sun: its disc darker to its rim (limb darkening: Hestroffer and Magnan's), as bright as all its light over it; raised and flattened near the horizon by the
-  // air's refraction (Bennett's, as much as the air bends light: u_refract), hidden by a moon before it.
+  // (What is seen of the suns, through the air already.)
+  var sunny_: vec3f = vec3f(0.0);
+  // The sun: its disc darker to its rim (limb darkening: Hestroffer and Magnan's), as bright as all its light over it; raised, pressed flat and
+  // reddened by the air, the light's own way through it from wherever the eye is (rim.wgsl), hidden by a moon before it.
   if (fr.u_sun.w > 0.0) {
-    let e: f32 = degrees(asin(clamp(d.y, -1.0, 1.0)));
-    let lifted: f32 = fr.u_refract * 0.0166667 / tan(radians(max(e, -1.0) + 7.31 / (max(e, -1.0) + 4.4)));
-    let t: vec3f = normalize(vec3f(d.x, 0.0, d.z) * cos(radians(e - lifted)) / max(1e-6, length(d.xz)) + vec3f(0.0, sin(radians(e - lifted)), 0.0));
-    let off: f32 = sunOff_(t, fr.u_sunway);
-    let rs: f32 = sunWide_(fr.u_seen.x, px);
-    // (Its other suns, each as bright as all its light over its disc, a point one over a pixel: one before the sun hides it where they meet, one behind it
-    // is hidden.)
-    let sunDisc: f32 = 1.0 - smoothstep(rs - px, rs + px, off);
-    var before: f32 = 0.0;
-    for (var i: i32 = 0; i < 2; i++) {
-      if (i >= fr.u_sunCount) {
-        break;
+    // (From orbit it comes as a lens some six times as wide as high: there a pixel is several looks, one over another.)
+    let e_: f32 = degrees(asin(clamp(d.y, -1.0, 1.0)));
+    let rows_: f32 = degrees(0.7 * px);
+    let looks_: i32 = rimLooks_(e_, d);
+    // (Low from out there, none of it past the edge the world has as it looks; from the ground the land hides it.)
+    let edge_: f32 = degrees(rimEdge_());
+    let behind_: vec3f = beyond;
+    var kept_: f32 = 0.0;
+    for (var look_: i32 = 0; look_ < looks_; look_++) {
+      beyond = vec3f(0.0);
+      var keeps_: f32 = 1.0;
+      let e: f32 = e_ + rows_ * ((f32(look_) + 0.5) / f32(looks_) - 0.5);
+      let lifted: f32 = degrees(rimTurn_(e));
+      let t: vec3f = normalize(vec3f(d.x, 0.0, d.z) * cos(radians(e - lifted)) / max(1e-6, length(d.xz)) + vec3f(0.0, sin(radians(e - lifted)), 0.0));
+      let off: f32 = sunOff_(t, fr.u_sunway);
+      let rs: f32 = sunWide_(fr.u_seen.x, px);
+      // (Its other suns, each as bright as all its light over its disc, a point one over a pixel: one before the sun hides it where they meet, one behind it
+      // is hidden.)
+      let sunDisc: f32 = 1.0 - smoothstep(rs - px, rs + px, off);
+      var before: f32 = 0.0;
+      for (var i: i32 = 0; i < 2; i++) {
+        if (i >= fr.u_sunCount) {
+          break;
+        }
+        let rs2: f32 = max(fr.u_suns[i].w, 0.7 * px);
+        let off2: f32 = sunOff_(t, fr.u_suns[i].xyz);
+        // (As it truly is: suns.wgsl.)
+        var its: vec4f = vec4f(0.0);
+        if (holeIs == i + 1) {
+          its = vec4f(hole_.light * suns_.sun[i + 1].disc.xyz / max(hole_.hides, 1e-4), hole_.hides);
+        } else {
+          its = sunDisc_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
+        }
+        let gas_ = sunThrown_(i + 1, t, fr.u_suns[i].xyz, rs2, px);
+        let light_: vec3f = (its.xyz * its.w + sunCorona_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px)) * gas_.leaves + gas_.light + sunRain_(i + 1, t, fr.u_suns[i].xyz, rs2, px) + sunArches_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px) + sunDead_(i + 1, t, fr.u_suns[i].xyz, rs2, px);
+        if (its.w > 0.0 || any(light_ > vec3f(0.0))) {
+          let shows: f32 = select(1.0, 1.0 - sunDisc, fr.u_sunsLight[i].w > 0.5) * bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - planetOver);
+          keeps_ *= 1.0 - its.w * shows;
+          beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sunsLight[i].xyz * light_ * shows * limb_ / (3.1415927 * rs2 * rs2);
+        }
+        if (fr.u_sunsLight[i].w < 0.5) {
+          before = max(before, its.w);
+        }
       }
-      let rs2: f32 = max(fr.u_suns[i].w, 0.7 * px);
-      let off2: f32 = sunOff_(t, fr.u_suns[i].xyz);
-      // (As it truly is: suns.wgsl.)
       var its: vec4f = vec4f(0.0);
-      if (holeIs == i + 1) {
-        its = vec4f(hole_.light * suns_.sun[i + 1].disc.xyz / max(hole_.hides, 1e-4), hole_.hides);
+      if (holeIs == 0 && hole_.met) {
+        its = vec4f(hole_.light * suns_.sun[0].disc.xyz / max(hole_.hides, 1e-4), hole_.hides);
       } else {
-        its = sunDisc_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
+        its = sunDisc_(0, t, fr.u_sunway, off, rs, px);
       }
-      let gas_ = sunThrown_(i + 1, t, fr.u_suns[i].xyz, rs2, px);
-      let light_: vec3f = (its.xyz * its.w + sunCorona_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px)) * gas_.leaves + gas_.light + sunRain_(i + 1, t, fr.u_suns[i].xyz, rs2, px) + sunArches_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px) + sunDead_(i + 1, t, fr.u_suns[i].xyz, rs2, px);
+      let gas_ = sunThrown_(0, t, fr.u_sunway, rs, px);
+      let light_: vec3f = (its.xyz * its.w + sunCorona_(0, t, fr.u_sunway, off, rs, px)) * gas_.leaves + gas_.light + sunRain_(0, t, fr.u_sunway, rs, px) + sunArches_(0, t, fr.u_sunway, off, rs, px) + sunDead_(0, t, fr.u_sunway, rs, px);
       if (its.w > 0.0 || any(light_ > vec3f(0.0))) {
-        let shows: f32 = select(1.0, 1.0 - sunDisc, fr.u_sunsLight[i].w > 0.5) * bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - planetOver);
-        beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sunsLight[i].xyz * light_ * shows * limb_ / (3.1415927 * rs2 * rs2);
+        let shows: f32 = bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - before) * (1.0 - planetOver);
+        keeps_ *= 1.0 - its.w * shows;
+        beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sun.w * light_ * shows * limb_ / (3.1415927 * rs * rs);
       }
-      if (fr.u_sunsLight[i].w < 0.5) {
-        before = max(before, its.w);
+      kept_ += keeps_ / f32(looks_);
+      if (any(beyond > vec3f(0.0))) {
+        sunny_ += beyond * rimLeaves_(e) * mix(1.0, clamp((e - edge_) * f32(looks_) / rows_ + 0.5, 0.0, 1.0), fr.u_globe.x) / f32(looks_);
       }
     }
-    var its: vec4f = vec4f(0.0);
-    if (holeIs == 0 && hole_.met) {
-      its = vec4f(hole_.light * suns_.sun[0].disc.xyz / max(hole_.hides, 1e-4), hole_.hides);
-    } else {
-      its = sunDisc_(0, t, fr.u_sunway, off, rs, px);
-    }
-    let gas_ = sunThrown_(0, t, fr.u_sunway, rs, px);
-    let light_: vec3f = (its.xyz * its.w + sunCorona_(0, t, fr.u_sunway, off, rs, px)) * gas_.leaves + gas_.light + sunRain_(0, t, fr.u_sunway, rs, px) + sunArches_(0, t, fr.u_sunway, off, rs, px) + sunDead_(0, t, fr.u_sunway, rs, px);
-    if (its.w > 0.0 || any(light_ > vec3f(0.0))) {
-      let shows: f32 = bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - before) * (1.0 - planetOver);
-      beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sun.w * light_ * shows * limb_ / (3.1415927 * rs * rs);
-    }
+    beyond = behind_ * kept_;
   }
   // (And the aurora, in front of them all, over the air: laid over all, seen through the air from under its floor.)
   var t3_: vec3f;
@@ -409,14 +433,14 @@ fn main_() {
   let veiled_: f32 = exp(-mist_.x - mist_.y);
   let mistLight_: vec3f = (fr.u_mistFog * mist_.x + fr.u_mistDust * mist_.y) / max(mist_.x + mist_.y, 1e-7) * (1.0 - veiled_);
   if (fr.u_skyHdr.x > 0.5) {
-    let light_: vec3f = (heldPast_(fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz, suns_.glow.x, suns_.glow.y) + fr.u_globe.z * through * beyond) * veiled_ + mistLight_;
+    let light_: vec3f = (heldPast_(fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz, suns_.glow.x, suns_.glow.y) + fr.u_globe.z * (through * beyond + sunny_)) * veiled_ + mistLight_;
     c = asSeen(light_);
     // (By day, or behind what is brighter, no star shows: its pixel is as the others.)
     let shows_: f32 = fr.u_stars * fr.u_globe.z * veiled_ * dot(star_.xyz * through, vec3f(1.0));
     star_.w *= select(0.0, 1.0, shows_ > 0.05 * dot(light_, vec3f(1.0)));
   } else {
     // (An old card: the sky as the eye sees it already, the bodies as they were drawn over it.)
-    var body: vec4f = vec4f(shown(fr.u_globe.z * (beyond - moons)), 0.0);
+    var body: vec4f = vec4f(shown(fr.u_globe.z * (beyond - moons + sunny_)), 0.0);
     body = vec4f(mix(body.xyz, moonsOld.xyz, moonsOld.w), moonsOld.w);
     c = 1.0 - (1.0 - min(body.xyz * mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25), vec3f(1.0))) * (1.0 - skyAlong(normalize(up)));
     c = painted(mix(c, shown(mistLight_ / max(1.0 - veiled_, 1e-4)), 1.0 - veiled_));
@@ -424,7 +448,7 @@ fn main_() {
   // (No clouds in Play in 3D for now: the 2D game's, drawn into two pictures ahead and behind, taken out, the owner's request, 2026-12-11.)
   // (Its ball from space, till it is drawn as its system's other planets are, far out: space.ts HOME_DISC.)
   if (fr.u_globe.x > 0.0 && fr.u_globe.y < 199.0) {
-    c = mix(c, globeOver(asSeen(fr.u_globe.z * beyond), normalize(way), px), fr.u_globe.x);
+    c = mix(c, rimOver_(asSeen(fr.u_globe.z * beyond), normalize(way), px) + asSeen(fr.u_globe.z * sunny_), fr.u_globe.x);
     let ground_: vec2f = meets(fr.u_frame[1], normalize(way), world_.globeUnder_ + min(fr.u_globe.y, 0.0));
     if (ground_.x <= ground_.y && ground_.x > 0.0) { star_.w = 0.0; }
   }

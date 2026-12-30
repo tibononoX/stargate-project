@@ -1,7 +1,7 @@
 //! What an eye aboard a ship has on screen: how much of its view is the outside, by the windshield and by what stands open, and how bright the rooms are that fill the rest of it. The eye settles by
 //! that, not by where it stands (the owner, 2026-12-28: "It only changes based on where you are, not on where you look, which is an issue").
 use base::sums::log;
-use rules::vec3::{cross3, dot3, sub3};
+use rules::vec3::{cross3, dot3, unit3, sub3};
 
 use super::V3;
 
@@ -18,6 +18,14 @@ impl Gaze {
         Gaze { at: at(self.at), axes: self.axes.map(way), half: self.half }
     }
 }
+/// A way looked along alone, a unit long: a view so narrow that it is that way's, whose `out` tells whether a wall is before it.
+pub fn along(at: V3, way: V3) -> Gaze {
+    let side = if way[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] };
+    let across = unit3(cross3(way, side));
+    Gaze { at, axes: [across, cross3(across, way), way.map(|c| -c)], half: [NARROW; 2] }
+}
+/// Half as wide as a sun is from a world like the Earth.
+const NARROW: f64 = 0.005;
 /// A flat way through, by its corners round it (the last one again where it has fewer); how open it is, 0 to 1.
 #[derive(Clone, Copy, Debug)]
 pub struct Way {
@@ -143,6 +151,19 @@ mod tests {
             assert!(out.opens < most, "from its {name}: {out:?}");
             assert!((aft.opens - 1.0).abs() < 1e-9 && aft.day < 0.6 * out.day, "from its {name}, turned aft: {aft:?} for {out:?}");
         }
+    }
+    /// A sun ahead of a windshield is seen through it, and one behind its walls is not, whichever way the eye looks.
+    #[test]
+    fn a_way_goes_out_by_a_window_and_not_through_a_wall() {
+        let rooms = Craft::Teltak.spec().rooms.as_ref().expect("its rooms");
+        let eyes = Craft::Teltak.numbers().eyes;
+        let pilot = [eyes[0], eyes[1] - crate::ship::STANDS, eyes[2]];
+        let out = |way: V3| (rooms.seen)([0.0; 2], &[1.0; 6], &along(pilot, unit3(way))).expect("in them").out;
+        assert_eq!([out([0.0, 0.1, 1.0]), out([0.0, 0.0, -1.0]), out([0.0, -1.0, 0.1])], [1.0, 0.0, 0.0]);
+        let p = Parked { at: [0.0; 3], turn: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] };
+        let seat = [-0.5, floor() + 1.2 + crate::ship::STANDS, bulkhead_at() + 0.8];
+        let out = |way: V3| cabin_for(&p, [1.0; 2], &along(seat, unit3(way)), Some(1.0), 0.0, [0.0, 1.0]).out;
+        assert_eq!([out([0.0, 0.1, 1.0]), out([0.0, 0.0, -1.0]), out([1.0, 0.0, 0.0])], [1.0, 0.0, 0.0]);
     }
     /// What stands open is the outside too, as much as it is seen; shut, or behind one's back, it is not. A door between two rooms shows the other.
     #[test]
