@@ -76,7 +76,7 @@ fn tinted_(t: f32) -> vec3f { return 1.0 + 0.16 * sin(6.2832 * t + vec3f(0.0, 2.
 
 const HAIRS_: Strands_ = Strands_(13.0, 0.0032, 0.07, 0.00013, 0.0045, 1000);
 const LINES_: Strands_ = Strands_(11.0, 0.010, 0.2, 0.00024, 0.006, 2000);
-const DEEP_: Strands_ = Strands_(3.0, 0.11, 0.5, 0.0006, 0.031, 3000);
+const GOUGES_: Strands_ = Strands_(3.0, 0.11, 0.5, 0.0006, 0.031, 3000);
 
 // Of the light that falls on the glass, what its scratches send to the eye (xyz); how much they hide of what is behind (w). `near`: 0 looking straight at the light, 4 with one's back to it; `worn`: how rubbed
 // the glass is; `struck`: how many deep ones.
@@ -106,7 +106,7 @@ fn scratched_(q: vec2f, h: vec2f, near: f32, worn: f32, struck: f32, px: f32) ->
     hides = max(hides, 0.1 * max(wh * hair.much, wl * line.much));
   }
   for (var k: i32 = 0; k < 3; k++) {
-    let deep: Strand_ = strand_(DEEP_, p, g, f32(k) + 0.37, 0.42 * struck, px);
+    let deep: Strand_ = strand_(GOUGES_, p, g, f32(k) + 0.37, 0.42 * struck, px);
     lit += 1.1 * deep.lit * tinted_(deep.tint);
     hides = max(hides, 0.35 * deep.much);
   }
