@@ -44,6 +44,21 @@ fn seaAside_(cell: vec2i, c: i32) -> vec2f {
 // blows: how much whiter its own wind makes it than where the eye is (`seaWhite_`); white: how much of the pixel its broken crests and what they left behind cover;
 // thick: how thick that lies, 1 where it breaks.
 struct SeaWaves_ { lean: vec2f, left: f32, high: f32, white: f32, thick: f32 }
+// How much of it is white where so much of it is by its waves (much), once their field (torn; tears: its spread squared, how much of it a pixel shows) has torn it into patches.
+fn seaTorn_(much: f32, torn: f32, tears: vec2f) -> f32 {
+  if (tears.x <= 0.0 || much <= 0.0) {
+    return much;
+  }
+  // (Thick where it broke, it opens into patches as it goes: as much of it as before, where the field stands under it. The field as evenly spread as a share is,
+  // by the bell curve to its very ends (Bowling and others 2009): thin white lies there, and by a rougher one half of it was lost.)
+  let z: f32 = clamp(torn / sqrt(tears.x), -4.0, 4.0);
+  let at: f32 = 1.0 / (1.0 + exp(-z * (1.5976 + 0.07056 * z * z)));
+  // (Its edges no softer than there is white, or bare water, to have them in: thin white was lost whole.)
+  let soft: f32 = max(min(0.3, min(much, 1.0 - much)), 1e-4);
+  // (An eighth of it a thin film between its flakes, or they lay on the water like cut paper.)
+  return mix(much, smoothstep(at - soft, at + soft, much), 0.88 * tears.y);
+}
+
 fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32) -> SeaWaves_ {
   var o: SeaWaves_ = SeaWaves_(vec2f(0.0), spread, 0.0, 0.0, 0.0);
   if (seaTold_.world.x == 0.0) {
@@ -137,17 +152,7 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
   if (whitens) {
     let much: f32 = min((1.0 - bare) * blows, 1.0);
     let haze: f32 = min((1.0 - clear) * blows, 1.0);
-    var white: f32 = much;
-    if (tears.x > 0.0 && much > 0.0) {
-      // (Thick where it broke, it opens into patches as it goes: as much of it as before, where the field stands under it. The field as evenly spread as a share is,
-      // by the bell curve to its very ends (Bowling and others 2009): thin white lies there, and by a rougher one half of it was lost.)
-      let z: f32 = clamp(torn / sqrt(tears.x), -4.0, 4.0);
-      let at: f32 = 1.0 / (1.0 + exp(-z * (1.5976 + 0.07056 * z * z)));
-      // (Its edges no softer than there is white, or bare water, to have them in: thin white was lost whole.)
-      let soft: f32 = max(min(0.3, min(much, 1.0 - much)), 1e-4);
-      // (An eighth of it a thin film between its flakes, or they lay on the water like cut paper.)
-      white = mix(much, smoothstep(at - soft, at + soft, much), 0.88 * tears.y);
-    }
+    let white: f32 = seaTorn_(much, torn, tears);
     // (The haze over it whole, never torn: so thin, no patch of it would stand. As thick as white is on the whole.)
     o.white = 1.0 - (1.0 - white) * (1.0 - haze);
     o.thick = mix(0.5, much, white / max(white + haze, 1e-9));

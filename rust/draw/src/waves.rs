@@ -58,6 +58,20 @@ pub(crate) fn none(device: &wgpu::Device, data: &mut Data) {
     let w = Waves::of(device, LISTS.map(|(name, _)| (name, 16)), 1, 1);
     w.put(data);
 }
+impl crate::scene::Scene {
+    /// As its world comes to be drawn whole.
+    pub(crate) fn waves_begun(&mut self, device: &wgpu::Device) {
+        let waves = Waves::new(device);
+        waves.put(&mut self.data);
+        self.waves = Some(waves);
+    }
+    /// Made again in the next frame, nothing new told: for a timing.
+    pub fn waves_again(&mut self) {
+        if let Some(waves) = &mut self.waves {
+            waves.again();
+        }
+    }
+}
 impl Waves {
     pub fn new(device: &wgpu::Device) -> Waves {
         Waves::of(device, LISTS, SIDE as u32, COPIES.len() as u32)

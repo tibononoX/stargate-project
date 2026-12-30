@@ -50,6 +50,8 @@ pub struct Scene {
     pub(crate) ground: Option<Ground>,
     /// A world drawn whole by its own numbers (`over`).
     pub(crate) whole: Option<Whole>,
+    /// The sea's waves, once a world is drawn whole.
+    pub(crate) waves: Option<crate::waves::Waves>,
     /// Told which pass is being drawn.
     pub marks: Marks,
     /// How each frame is seen a hair aside from the last, its edges smoothed.
@@ -165,6 +167,7 @@ impl Scene {
             programs.share(&by.programs);
         }
         let mut data = Data::new(device, queue, &given)?;
+        crate::waves::none(device, &mut data);
         data.pressed_begun(device);
         data.no_shade_in_the_air(device);
         if !beside_only {
@@ -200,6 +203,7 @@ impl Scene {
             eye: None,
             climbed: false,
             watered: Vec::new(),
+            waves: None,
             northern: false,
             runs,
             beside_only,
@@ -364,6 +368,7 @@ impl Scene {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let mut data = Data::new(device, queue, &given)?;
+        crate::waves::none(device, &mut data);
         data.pressed_begun(device);
         data.no_shade_in_the_air(device);
         if self.data.has_grass() {

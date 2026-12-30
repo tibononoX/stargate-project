@@ -12,18 +12,18 @@ What light the sea, a lake and a river send to the eye: the sky and the star off
 - `world/rules/openSea.wgsl`
 - `world/rules/mirrored.wgsl`
 - `world/src/moment/waves.rs`
-- `draw/src/waves.rs`
 - `world/rules/seaWaves.wgsl`
 - `draw/shaders/pass/sea_waves.wgsl`
 - `draw/shaders/pass/sea_asked.wgsl`
 - `desk/tests/waves.rs`
+- `world/examples/sea_winds.rs`
 - `world/rules/apart.wgsl`, `world/rules/apart_bed.wgsl`, `world/rules/apart_top.wgsl`
 - `draw/shaders/pass/water.wgsl`
 - `draw/src/waters.rs`
 
 **Door**: `seaWaved` (the water's own colour, how much of it is open water, the way up there, the way looked, the star's, a pixel's width, a lake or the sea, the sky's light and the star's; out: what is seen), called by `litBy` for the sea and by the near land's shaders for lakes and rivers. `seaFirst` (a way, its place, a pixel's width, its surface's up, its map and its water there; out: what is told of it before its floor), then `openSea` (that, how high its floor stands, the same place; out: its colour, how much is open water), for a pixel with nothing but sea in it; `seaLies`, the same colour for the coasts of `groundAt`: one sea, not two.
 
-Door sum: `4fd0bfc1`
+Door sum: `49ca70d4`
 
 ## In and out
 
@@ -33,11 +33,12 @@ In: `Moment::waves` (what makes the waves, what reads them). `u_seaWaves` (`worl
 
 - Each wave is one thing at three sizes (after Bruneton, Neyret and Holzschuch, 2010, without their moved mesh): wider than a pixel it leans the surface; narrower, its slopes go into how rough the pixel is; from orbit all of them have. The light is the same at every height: only which half has it changes.
 - **Real waves** ([rust-plan/28](../../../docs/rust-plan/28-water.md), WA1, 2026-12-30): four pictures of 256 by 256 waves, 1,400, 260, 47 and 8.6 m wide, each with its own lengths (700 to 43 m, to 7.8, to 1.4, to 0.13), made
-  on the card each frame (`pass/sea_waves.wgsl`): each wave begun by its strength and a chance of its own (`begun`, only when the wind has changed), turned by the clock as fast as its length runs under the world's pull (`rows`), summed
+  on the card each frame (`pass/sea_waves.wgsl`, held by `draw/src/waves.rs`, [a world on the card](a-world-on-the-card.md)): each wave begun by its strength and a chance of its own (`begun`, only when the wind has changed), turned by the clock as fast as its length runs under the world's pull (`rows`), summed
   (`columns`), its smaller copies made (`halved`). A point holds how the surface leans, that squared, its height; the spread of a picture's leanings is 1, and how much each has is told beside (`Told::sea`, `Told::lake`).
 - **What raises them** (`moment/waves.rs`): the wind (the one wind over open sea, by the root of the air's weight), the room it has (the sea upwind, looked for on the map; a lake as wide as it is found round the eye, a place a beat), the
   pull: how long and how high the longest are (`Raised`, by the Shore Protection Manual's growth up to Pierson and Moskowitz's full sea). A lake has less of the wind the narrower it is (`sheltered`). A swell from the windiest belt
   comes in over seas some hundreds of km wide. All of it goes over from one place to the next in some 12 s.
+- **A sea to look at**: `cargo run --profile live -p world --example sea_winds -- 4 3000 20` (threads, worlds) tells where worlds' open seas are most and least stirred, with their wind, its room, their waves and their swell.
 - **Never seen to come round** (`wavesAt`, `seaWaves.wgsl`): each picture is laid by a net of triangles as wide as itself, every corner reading it from another place; between corners one gives way to the next over a wave or two.
 - **The same for all**: the net lies on a chart of the sea's own, one of 27 by 27 a face of the planet, never the eye's, which is laid anew every 1,500 m (the waves of before jumped then). From one to the next it goes over in 6 s.
 - **From a boot to orbit**: what a picture's smaller copy lost of the leaning goes into the roughness (`left`), wave by wave, as the pixel widens.
@@ -51,7 +52,7 @@ In: `Moment::waves` (what makes the waves, what reads them). `u_seaWaves` (`worl
 - **Seen through, near the eye** (WA3, 2026-12-30): to 160 m the land under the sea and under lakes is drawn at its bed (`sunk_`, `apart.wgsl`), and its water's top by a pass of its own after all that stands in it (`pass/water.wgsl`, the land's
   pieces once more by `apart_top`). It reads a copy of the view as it was before it, follows the way in, bent by the top's lean (1.333), to what is drawn there in three steps, and takes each colour by how deep that lies. Between 160 and 240 m less and less is
   drawn apart, the rest painted on the land by the same losses. Its edge is where the land's own told depth is nought. None where there may be ice, by a river, or with the eye under water.
-- **The floor near the eye is the one drawn** (`floorHere_`): to 500 m, none of it past 1,500, how deep it lies is told by the land's points, not worked out again a pixel at a time, which was a metre or two otherwise. Not under some 150 to 240 m: a point tells no more than 256.
+- **The floor near the eye is the one drawn** (`floorHere_`): to 500 m from the eye, none of it past 1,500, how deep it lies is told by the land's points, not worked out again a pixel at a time, which was a metre or two otherwise. Not under some 150 to 240 m: a point tells no more than 256.
 - **Wet ground** (`wetShine`; rust-plan/13, N6) is water too, thin on its grains: a share of the sky by its slant and the star spread as wide as it is rough (closer the wetter), laid over its colour, which is darker for being wet. It was given as more light on the ground's own colour, a paler patch rather than a gloss. **Under trees it gives back the trees** (`woodsMirrored_`, `world/rules/made/crowns.wgsl`; the owner, 2026-12-25: it "ignores completely the trees"; [the research](../../../docs/render-tricks/15-reflections.md)): as closed as the crowns are over it (`shutOver_`), their colour from beside in the light they have there, and of the sky what their gaps let through that way; in the open, the sky as before. The colour is that of the wood the eye is in, or was in last, by its season (`u_beside`, told by `moment::woods::Woods`), from one wood to the next in some seconds: near, the ground is read from its rings, which do not keep whose trees stand there. No trunk or gate in its place: that is the next step ([what waits](../../../docs/backlog/03-the-3d-game.md)).
 - **What all that shines gives back** is one text (`mirrored.wgsl`; the owner, 2026-12-25: "stuff like jumper's windshield, water, ice etc", then "Yes, step one"): the sky that way, through the place's fog and dust (`skySeen_`), for the jumper's glass;
   half of it from all round, no lower than some 12 degrees up, for what is rough (`skyRough_`: wet ground, clear ice, metal, the jumper's paint). All water is as it was, the sea's own words for the sky (`seaWaved`), a film's light all round: the trees on its shores, looked for from

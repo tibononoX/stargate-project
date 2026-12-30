@@ -134,8 +134,8 @@ impl Scene {
         }
         self.aside(queue);
         let laid = FRAME.iter().position(|p| p.name == "walls").is_some_and(|k| self.passes(screen.is_some(), k));
-        if let Some(w) = &mut self.whole {
-            w.waves.beat(encoder, (&self.programs, &self.groups), times.as_deref_mut());
+        if let Some(waves) = &mut self.waves {
+            waves.beat(encoder, (&self.programs, &self.groups), times.as_deref_mut());
         }
         // (The jumper's hologram's own picture first, if it was told: the HUD's pass lays it.)
         self.holo_drawn(encoder, times.as_deref_mut());
@@ -354,14 +354,13 @@ impl Scene {
                 None => {}
             },
             "sunseen" if self.sun_seen.counting().is_some() && self.with(p, base, None).is_some() => self.sun_seen.draw(p),
-            "sunseen" => {}
             "over" if !self.northern => {}
             "rays" if !self.sun_laid => {}
             "onland" if !self.onland.drawn() => {}
             "outlined" if !self.outlined.drawn() => {}
             "sped" if self.sped.drawn() && self.with(p, base, None).is_some() => self.sped.draw(p),
             "hud" if self.hud.drawn() && self.with(p, base, None).is_some() => self.hud.draw(p),
-            "sped" | "hud" | "gate" | "gate_early" | "gateLines" | "under" | "cave" | "caveLid" | "caveHole" => {}
+            "sunseen" | "sped" | "hud" | "gate" | "gate_early" | "gateLines" | "under" | "cave" | "caveLid" | "caveHole" => {}
             _ => {
                 if self.with(p, base, None).is_some() {
                     p.set_stencil_reference(match base {
