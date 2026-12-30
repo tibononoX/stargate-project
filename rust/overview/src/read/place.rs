@@ -13,6 +13,8 @@ pub struct Place {
     pub pasted: PathBuf,
     /// The game's runs that are over, a line each.
     pub runs: PathBuf,
+    /// The friends' own runs of the game, brought from the site (scripts/players.mjs).
+    pub players: PathBuf,
     /// What friends see on the web (scripts/progress.mjs).
     pub web: PathBuf,
     /// The Claude app's folder of data, and that of its records.
@@ -36,6 +38,7 @@ impl Place {
             pasted: told.join("pasted"),
             runs: told.join("runs.jsonl"),
             told,
+            players: var("STARGATE_RELEASE").unwrap_or_else(|| builds.join("release")).join("players"),
             web: var("STARGATE_PROGRESS").unwrap_or_else(|| builds.join("progress")),
             app: var("LOCALAPPDATA").unwrap_or_default().join("Claude-Data"),
             records: var("USERPROFILE").unwrap_or_default().join(".claude").join("projects"),
