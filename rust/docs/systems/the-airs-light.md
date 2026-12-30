@@ -19,7 +19,7 @@ What a world's air does to its star's light: what each part of it scatters and t
 
 **Door**: `rim`: `Rim` (its table for the card), `Turns` (`turn`, `leaves`, `edge`), `WIDE`, `HIGH`, `SUN_ROWS`, `MANY_ROWS`; `LAST_RIBBON` (how far the ribbons of an aurora go into its ring, km), `optics`, `star_color`, `night_glow`, `exposure_to` (how far an eye opens by day to a light of a colour, so strong), `sky_exposure`, `night`, `overcast`; `air_layers`, `AirLayers`, `sun_left`, `sun_on_land`, `air_mass_table`; `mist_of`, `mist_at_eye`, `mist_veil`; `many_table`, `sky_light_at`, `SkyLight`; `PlanetAir`, `Spread` (`of` an air, once; `over` a ground), `reach_of`; `aurora_at`, `aurora_on_land`; `lum`, `reflects`, `written`, `SUN_CD`.
 
-Door sum: `2ab24df0`
+Door sum: `1da32f7b`
 
 ## In and out
 

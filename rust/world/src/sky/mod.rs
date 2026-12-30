@@ -29,11 +29,11 @@ use rules::light::atmosphere::{EARTH_DAY, exposure_to, optics, star_color};
 use rules::light::rim::Turns;
 use rules::light::{SUN_CD, V3, each};
 use rules::moons::MoonSurface;
-use rules::system::{SpaceWeather, planet_body};
-use rules::weather::Skies;
+use rules::system::SpaceWeather;
 use std::f64::consts::PI;
 
 use crate::other_world::{Body, NO_AIR, lat_lon_on_planet};
+use crate::weather::AtEye;
 use crate::worlds::Placed;
 use colors::{colors_of, reflected};
 use neighbours::{Drawn, Glow, Neighbour, glow_of, home_drawn, home_seen, neighbours_from};
@@ -120,9 +120,9 @@ pub struct Sky {
     /// Its star's light there, by colour, the Sun's from Earth 1, no flare in it (`Hour::star`). As an eye has it.
     pub star: V3,
     suns: faces::Suns,
-    /// How much of its sun its clouds hide, and how much of the sky overhead, 0 to 1, where whoever draws them over its sky tells it: they hide all else there themselves, so
-    /// none of the sky's own weather does (`Hour::before`), and a low sun lights the land by them (`Hour::under`).
-    pub clouds: Option<[f64; 2]>,
+    /// The weather where the eye is, told by whoever draws its clouds: they hide the stars and all else there themselves, the glare of its sun by this
+    /// (`Hour::before`), and a low sun lights the land by them (`Hour::under`).
+    pub weather: AtEye,
     /// How strong their rays in the eye and their flares are, the player's comfort: 1 as they are, 0 none.
     pub rays: f64,
     /// A flare made to order on its star, for a driven copy; never in the game.
@@ -145,7 +145,6 @@ pub struct Sky {
     /// Its stars' winds; whether it is a giant's moon, whose field guides them.
     winds: SpaceWeather,
     by_giant: bool,
-    skies: Skies,
     pub colors: Colors,
     pub tones: Tones,
     dry: bool,
@@ -213,7 +212,7 @@ impl Sky {
             system,
             rays: 1.0,
             ordered: None,
-            clouds: None,
+            weather: AtEye::CLEAR,
             seed: facts.seed,
             radius,
             latitude,
@@ -237,7 +236,6 @@ impl Sky {
             dust: surface.map(law_of),
             winds: SpaceWeather::of(&around, seed),
             by_giant: around.giant.is_some(),
-            skies: Skies::of(env, facts.seed, planet_body(env, facts.seed).gravity),
             // (Its covers' plants made from what grows on them: its grass, made once more here, some milliseconds.)
             tones: Tones::new(env, facts.seed, p.mapped.grass().as_ref()),
             dry: p.mapped.map.kit.no_water > 0.5,

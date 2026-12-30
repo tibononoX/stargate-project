@@ -7,7 +7,8 @@ use world::moment::At;
 
 use super::be::up;
 use super::by_gate::toward;
-use super::look::{Eye, Where};
+use super::finds::{NOTHING, Finder, Found, Sought, What, from_there, to_there};
+use super::look::{Eye, Side, Where};
 use super::meets::Meets;
 use super::over::Over;
 use super::sides::{by_gate, of_one_ship, thing};
@@ -35,8 +36,14 @@ pub struct Put {
     tries: usize,
     waited: u32,
     high: Option<f64>,
-    /// What it looks at, by its name, and how far up it was told to.
+    /// What it looks at, by its name, and how far up it was told to; it, where it was found by what it is.
     at: Option<(String, Option<f64>)>,
+    found: Option<Found>,
+    /// Seen from no farther than this, m, for the water behind.
+    wet: Option<f64>,
+    /// The way and the height of the look it was told, if it was.
+    looks: [Option<f64>; 2],
+    finder: Finder,
     /// Gone to the gate of its world first, for what stands by it.
     home: bool,
     /// How its clocks went; whether its weather was held clear.
@@ -55,7 +62,9 @@ impl Over {
     pub(super) fn looks(&mut self, f: &mut Flown, pool: &Pool, e: &Eye, first: bool) -> Poll<Result<String, String>> {
         if first {
             self.looked(f);
-            self.eye = Put { was: super::over::way(f), ..Put::default() };
+            let mut finder = std::mem::take(&mut self.eye.finder);
+            finder.begins();
+            self.eye = Put { was: super::over::way(f), finder, ..Put::default() };
             if let Some(which) = e.which().filter(|w| *w != f.over.place().mapped.facts.which) {
                 up(f);
                 if !f.open(which, None, pool) {
@@ -68,7 +77,7 @@ impl Over {
             return Poll::Pending;
         }
         match self.eye.placed {
-            None => match self.puts(f, e) {
+            None => match self.puts(f, pool, e) {
                 Ok(true) => self.eye.placed = Some(Placed::Lands),
                 Ok(false) => {}
                 Err(why) => return Poll::Ready(Err(why)),
@@ -106,7 +115,7 @@ impl Over {
     }
 
     /// The eye put there; false: what it is to look at is not there yet.
-    fn puts(&mut self, f: &mut Flown, e: &Eye) -> Result<bool, String> {
+    fn puts(&mut self, f: &mut Flown, pool: &Pool, e: &Eye) -> Result<bool, String> {
         let Some(place) = &e.place else {
             if f.seated && (e.way.is_some() || e.up.is_some() || e.high.is_some()) {
                 return Err("in a seat one looks where it does: turn, face; or name a place".into());
@@ -129,7 +138,11 @@ impl Over {
                 let place = f.over.place();
                 place.globe.from_map(world::other_world::way_on_planet(place.mapped.facts.seed, on[0], on[1]))
             }
-            Where::By(name) => {
+            Where::By(name) | Where::In(_, name) if self.eye.found.is_some() || matches!(place, Where::In(..)) || is_land(name) => match self.finds(f, pool, name)? {
+                Some(found) => return Ok(self.before(f, e, &found)),
+                None => return Ok(false),
+            },
+            Where::By(name) | Where::In(_, name) => {
                 self.eye.waited += 1;
                 let of = match thing(f, name) {
                     Ok(of) => of,
@@ -143,7 +156,11 @@ impl Over {
                         f.over.follow(&mut f.at);
                         return Ok(false);
                     }
-                    Err(why) => return Err(why),
+                    // (No thing that stands there: what grows on the land, by its name.)
+                    Err(why) => match self.finds(f, pool, name).map_err(|e| if e.starts_with(NOTHING) { format!("{e}; {why}") } else { e })? {
+                        Some(found) => return Ok(self.before(f, e, &found)),
+                        None => return Ok(false),
+                    },
                 };
                 self.eye.at = Some((name.clone(), e.up));
                 f.over.under.chart.way(of.from(e.far.unwrap_or(1.2 * of.size + 1.0), e.side, e.round + ASIDE[self.eye.tries]), f.over.radius())
@@ -162,7 +179,10 @@ impl Over {
 
     /// Turned to what it looks at, if it is in sight, or put on another side of it (none); what is to be told of it.
     fn sees(&mut self, f: &mut Flown, e: &Eye) -> Option<String> {
-        let Some(Where::By(name)) = &e.place else { return Some(String::new()) };
+        let Some(Where::By(name) | Where::In(_, name)) = &e.place else { return Some(String::new()) };
+        if let Some(found) = self.eye.found.clone() {
+            return self.sees_found(f, e, &found);
+        }
         let Ok(of) = thing(f, name) else { return Some(format!("\"{name}\" is gone")) };
         // (One in the air is looked at from its own height.)
         if e.high.is_none() && of.at[1] - f.at.y > ALOFT {
@@ -185,7 +205,102 @@ impl Over {
             None => Some(String::new()),
         }
     }
+    /// A place by its name: a thing that stands here, or by the gate of this world, or what is so called on it, sought till it is found: its way from the planet's
+    /// middle (of a water, its bank), what is to be said of it.
+    pub(super) fn named(&mut self, f: &Flown, pool: &Pool, name: &str, first: bool) -> Result<Option<(world::map::ways::V3, String)>, String> {
+        if first {
+            self.eye.finder.begins();
+            self.eye.found = None;
+        }
+        let stands = if is_land(name) { Err(String::new()) } else { thing(f, name) };
+        match stands {
+            Ok(of) => Ok(Some((f.over.under.chart.way([of.at[0], of.at[2]], f.over.radius()), String::new()))),
+            Err(_) if by_gate(f, name) => Ok(Some((world::moment::Chart::default().turn[1], String::new()))),
+            Err(why) => {
+                let found = self.finds(f, pool, name).map_err(|e| if e.starts_with(NOTHING) && !why.is_empty() { format!("{e}; {why}") } else { e })?;
+                Ok(found.map(|q| (q.stand.unwrap_or(q.at), q.says)))
+            }
+        }
+    }
+    /// Sought by what it is: once it is found.
+    fn finds(&mut self, f: &Flown, pool: &Pool, name: &str) -> Result<Option<Found>, String> {
+        if self.eye.found.is_none() {
+            let from = (f.at.up, f.kept_season.unwrap_or(0.0));
+            self.eye.found = self.eye.finder.beat(pool, f.over.place(), &Sought::read(name)?, from).transpose()?;
+        }
+        Ok(self.eye.found.clone())
+    }
+    /// The eye put where it is seen from: its own place to stand, or so far off it on the side asked, the south if none is.
+    fn before(&mut self, f: &mut Flown, e: &Eye, found: &Found) -> bool {
+        let asked = e.far.is_some() || e.side.is_some() || e.round != 0.0;
+        let side = match e.side {
+            Some(Side::Left) => 90.0,
+            Some(Side::Right) => 270.0,
+            Some(Side::Behind) => 0.0,
+            _ => found.back.0,
+        };
+        // (No farther back than it is dry: a thing in the water is seen from over it.)
+        let mut far = e.far.unwrap_or(found.far);
+        self.eye.wet = None;
+        if e.far.is_some_and(|m| m > found.back.1) && e.side.is_none() && e.round == 0.0 && e.high.is_none() {
+            (far, self.eye.wet) = (found.back.1, Some(found.back.1));
+        }
+        let place = f.over.place().clone();
+        let stands = found.stand.filter(|_| !asked || far <= 0.0);
+        let to = stands.unwrap_or_else(|| match found.stand.filter(|_| e.side.is_none() && found.far > 0.0) {
+            // (Off a water's edge: its middle may be a kilometre out.)
+            Some(bank) => from_there(&place, bank, if e.far.is_some() { far } else { 0.0 }, side - e.round),
+            None => from_there(&place, found.at, far, side - e.round - ASIDE[self.eye.tries]),
+        });
+        up(f);
+        if f.walks {
+            f.walk();
+        }
+        let high = e.high.unwrap_or(if found.up > 0.0 && e.far.is_none() { found.up } else { EYES });
+        f.at = At { up: to, y: high, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        (f.landing, self.eye.high) = (Some(high), Some(high));
+        f.over.follow(&mut f.at);
+        turned(f, e.way.unwrap_or(0.0), e.up.unwrap_or(0.0));
+        true
+    }
+    /// Turned to it; what is to be told, or none: put on another side of it, something stands between.
+    fn sees_found(&mut self, f: &mut Flown, e: &Eye, found: &Found) -> Option<String> {
+        self.eye.looks = [e.way, e.up];
+        self.aims(f);
+        let small = (0.05..30.0).contains(&found.size) && found.stand.is_none();
+        let mut said = found.says.clone();
+        if let Some(m) = self.eye.wet {
+            said += &format!("; seen from {m:.0} m, water behind");
+        }
+        if small {
+            let (chart, r) = (f.over.under.chart, f.over.radius());
+            let ([x, z], to) = (chart.flat(f.at.up, r), chart.flat(found.at, r));
+            let far = (to[0] - x).hypot(to[1] - z).max(1e-6);
+            // (Short of it: it stands there itself.)
+            let share = ((far - 0.3 * found.size - 0.8) / far).max(0.0);
+            let short = [x + (to[0] - x) * share, z + (to[1] - z) * share];
+            let feet = f.at.y - self.eye.high.unwrap_or(EYES);
+            if let Some(between) = Meets::of(f).between(f, [x, feet, z], short) {
+                if e.side.is_none() && self.eye.tries + 1 < ASIDE.len() {
+                    (self.eye.tries, self.eye.placed) = (self.eye.tries + 1, None);
+                    return None;
+                }
+                said += &format!("; {between} stands between");
+            }
+        }
+        if e.told {
+            said += &format!("\nseen from  spot \"{}\"", crate::spot::Spot::of(f).told().join(" "));
+        }
+        Some(said)
+    }
     fn aims(&self, f: &mut Flown) {
+        if let Some(found) = &self.eye.found {
+            let (far, way) = to_there(f.over.place(), f.at.up, found.at);
+            // (Where one stands on it, level.)
+            let up = found.high + 0.5 * found.size - far * far / (2.0 * f.over.radius()) - f.at.y;
+            let [way, up] = if far < 0.5 { [0.0; 2] } else { [way, up.atan2(far).to_degrees()] };
+            return turned(f, self.eye.looks[0].unwrap_or(way), self.eye.looks[1].unwrap_or(up));
+        }
         let Some((name, told)) = &self.eye.at else { return };
         if let Ok([right, up]) = toward(f, name) {
             f.at.yaw -= right.to_radians();
@@ -220,4 +335,8 @@ fn turned(f: &mut Flown, way: f64, up: f64) {
     f.at.yaw = 0.0;
     f.at.yaw = (crate::whereabouts::heading(f, &f.at) - way).to_radians();
     f.at.pitch = -up.to_radians();
+}
+/// Whether a name is of the land itself, and of nothing that stands on it.
+fn is_land(name: &str) -> bool {
+    Sought::read(name).is_ok_and(|s| !matches!(s.what, What::Grown(_)))
 }

@@ -1,0 +1,10 @@
+# The Tel'tak: walked aboard, sat down, its engine on, lifted off
+respawn
+wait settled
+expect "the Tel'tak's hatch" shut
+sit "the Tel'tak's pilot's seat"
+expect "you" "sat in the Tel'tak's pilot's seat"
+engine on
+key Space 5
+expect "the Tel'tak stands" "in the air"
+expect "Radar" over 0.5

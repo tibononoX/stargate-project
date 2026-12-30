@@ -6,9 +6,11 @@ use std::task::Poll;
 use ui::told::{Found, figure, into_view};
 use winit::keyboard::KeyCode;
 
+use super::flies::{Flies, Fly};
 use super::goals::{Goal, Going};
 use super::look::Look;
-use super::orders::{Button, For, HELP, Order, Place, SETTLES, To, typed};
+use super::help::HELP;
+use super::orders::{Button, For, Order, Place, SETTLES, Than, To, typed};
 use super::{Drives, Input, Sat};
 
 /// A key or a button is down so long at the least (s, and frames): a beat reads what is held, so one pressed and let go of between two is not heard.
@@ -97,6 +99,8 @@ enum Act {
     Tell(bool),
     /// Gone about by a goal (`goals.rs`).
     Goal,
+    /// A ship flown (`flies.rs`).
+    Fly,
     /// The program's own to do; the same, one a look is made of.
     Own,
     Does(Order),
@@ -109,10 +113,13 @@ pub struct Hand {
     now: Now,
     said: Vec<String>,
     going: Option<Going>,
+    flies: Option<Flies>,
     /// All waited to be in round the eye: whether it is not, out of time.
     pub lacks: Option<bool>,
     /// What a look's next picture is told with.
     notes: Vec<String>,
+    /// What each wait for all round the eye waited for, and for how long: for the whole answer alone.
+    pub waited: Vec<String>,
     /// Turned as far as it goes, short of what was asked.
     short: bool,
 }
@@ -134,8 +141,9 @@ struct Now {
     last_way: Option<[f64; 2]>,
     longest: f64,
     last: f64,
-    /// What was waited for last.
+    /// What was waited for last; each thing waited for round the eye, till when, s after the first.
     lacked: String,
+    waits: Vec<(String, f64)>,
 }
 
 /// An order as acts in a row.
@@ -176,18 +184,25 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Set(which, to) => vec![Act::Bar(which.clone(), *to)],
         Order::Wait(For::Seconds(s), _) => vec![Act::Rest(1, *s)],
         Order::Wait(what, most) => vec![Act::Till(what.clone(), *most)],
+        Order::Expect(what) => vec![Act::Rest(FRAMES, 0.0), Act::Till(what.clone(), AT_ONCE)],
         Order::Frames(s) => vec![Act::Frames(*s)],
         Order::Screen(..) => vec![Act::Tell(true)],
         Order::Here(_) => vec![Act::Tell(false)],
         Order::Look(l) => looks(l),
+        Order::Find(l) => vec![Act::Does(Order::Eye(Box::new(l.eyes[0].1.clone()))), Act::Rest(FRAMES, 0.0), Act::Does(Order::Looked)],
+        Order::What(_) => vec![Act::Own],
         // (The view first, for those that look at what they use.)
         Order::Goal(Goal::Engine(_) | Goal::Leave) => vec![Act::Goal],
         Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
-        Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Respawn | Order::Go(..) | Order::Near(..) | Order::Spot(_) | Order::Be(_) | Order::Hour(_) | Order::Worn(_) | Order::Flare(..) | Order::Weather(_) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) | Order::Wormhole(_) | Order::Wormholes(..) => vec![Act::Own],
+        Order::Fly(Fly::To(..)) => vec![Act::Catch(true), Act::Own, Act::Fly],
+        Order::Fly(_) => vec![Act::Catch(true), Act::Fly],
+        Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Respawn | Order::Keep(_) | Order::Back(_) | Order::Go(..) | Order::Near(..) | Order::Spot(_) | Order::Be(_) | Order::Hour(_) | Order::Worn(_) | Order::Flare(..) | Order::Weather(_) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) | Order::Wormhole(_) | Order::Wormholes(..) => vec![Act::Own],
         Order::Eye(_) | Order::Level | Order::Looked | Order::SheetOf(..) | Order::Stay(_) | Order::Stops | Order::Help | Order::Close => Vec::new(),
     }
 }
 
+/// What is expected is so within this, s: what an order before it changed may show a moment later.
+const AT_ONCE: f64 = 0.5;
 /// So many frames of a thing that stands still, and its edges are smoothed of nothing that was before.
 const STOOD: u32 = 24;
 /// A look's: each eye put there, all of it waited for, its height put right by its ground, its picture; those of several on one sheet, each by itself in a folder of its name.
@@ -232,13 +247,15 @@ impl Hand {
                 }
             }
             Order::SheetOf(..) => self.said.insert(0, said),
+            Order::Looked if matches!(self.order, Order::Find(_)) => self.said.append(&mut self.notes),
             _ => self.notes.extend((!said.is_empty()).then_some(said)),
         }
     }
     pub fn new(order: Order, held: &Held) -> Hand {
         let going = if let Order::Goal(g) = &order { Some(Going::new(g.clone())) } else { None };
+        let flies = if let Order::Fly(g) = &order { Some(Flies::new(g.clone())) } else { None };
         let said = if order == Order::Help { vec![HELP.into()] } else { Vec::new() };
-        Hand { left: plan(&order, held).into(), order, now: Now::default(), said, going, lacks: None, notes: Vec::new(), short: false }
+        Hand { left: plan(&order, held).into(), order, now: Now::default(), said, going, flies, lacks: None, notes: Vec::new(), waited: Vec::new(), short: false }
     }
     pub fn order(&self) -> &Order {
         &self.order
@@ -314,6 +331,12 @@ impl Hand {
                 Some(Poll::Pending) => return Poll::Pending,
                 Some(Poll::Ready(Err(e))) => return Poll::Ready(Err(e)),
                 Some(Poll::Ready(Ok(said))) => self.said.extend((!said.is_empty()).then_some(said)),
+                None => {}
+            },
+            Act::Fly => match self.flies.as_mut().map(|g| g.beat(p, held, now)) {
+                Some(Poll::Pending) => return Poll::Pending,
+                Some(Poll::Ready(Err(e))) => return Poll::Ready(Err(e)),
+                Some(Poll::Ready(Ok(said))) => self.said.push(said),
                 None => {}
             },
             Act::Own => match p.does(&self.order, self.now.frames == 0) {
@@ -533,9 +556,7 @@ impl Hand {
     }
     /// A ship turned by its stick till its nose is where it was asked, and still: pushed by how far it is yet, less the faster it turns.
     fn steers(&mut self, by: [f64; 2], (way, at, most): ([f64; 2], [f64; 2], f64), p: &mut impl Drives, held: &mut Held, (now, gone): (f64, f64)) -> Poll<Result<(), String>> {
-        // (Degrees off at which it is pushed all the way; s ahead it is reckoned to turn on; near enough, degrees and degrees a second; s it may come no nearer.)
-        const FULL: f64 = 12.0;
-        const AHEAD: f64 = 0.35;
+        // (Near enough, degrees and degrees a second; s it may come no nearer.)
         const NEAR: [f64; 2] = [0.4, 0.6];
         const NO_NEARER: f64 = 4.0;
         let round = |d: f64| (d + 180.0).rem_euclid(360.0) - 180.0;
@@ -554,8 +575,8 @@ impl Hand {
         }
         let there = (0..2).all(|k| off[k].abs() < NEAR[0] && turns[k].abs() < NEAR[1]);
         let stuck = n.quiet.is_some_and(|(_, from)| gone > from + NO_NEARER);
-        let to = |k: usize| if there || stuck { 0.0 } else { ((off[k] - turns[k] * AHEAD) / FULL).clamp(-1.0, 1.0) };
-        held.hears(p, Input::Mouse([(to(0) - at[0]) * most, (-to(1) - at[1]) * most]));
+        let (by, on) = if there || stuck { ([0.0; 2], [0.0; 2]) } else { (off, turns) };
+        held.hears(p, Input::Mouse(super::sat::pushed(by, on, (at, most))));
         if !there && !stuck {
             return Poll::Pending;
         }
@@ -639,7 +660,7 @@ impl Hand {
             For::Is(name, how) => {
                 let is = p.states().into_iter().find(|s| s.0.eq_ignore_ascii_case(name)).map(|s| s.1);
                 // ("open" is so of "open, to world 3100", not of "opening".)
-                let so = is.as_ref().is_some_and(|is| is.strip_prefix(how.as_str()).is_some_and(|more| more.is_empty() || more.starts_with(',')));
+                let so = is.as_ref().is_some_and(|is| is.strip_prefix(how.as_str()).is_some_and(|more| more.is_empty() || more.starts_with([',', ' '])));
                 let names = || p.states().iter().map(|s| format!("\"{}\"", s.0)).collect::<Vec<_>>().join(", ");
                 let lacks = is.as_ref().map_or_else(|| format!("no \"{name}\" here: {}", names()), |is| format!("{name} is {is}, not {how}"));
                 if is.is_none() {
@@ -647,13 +668,35 @@ impl Hand {
                 }
                 (so, lacks)
             }
+            For::Figure(name, than, to) => match told_at(p, name) {
+                Ok(is) => {
+                    let (so, word) = match than {
+                        Than::Over => (is > *to, "over"),
+                        Than::Under => (is < *to, "under"),
+                        Than::About => ((is - to).abs() <= (0.01 * to.abs()).max(0.01), "at"),
+                    };
+                    self.now.lacked = format!("{name} {is}");
+                    (so, format!("{name} is {is}, not {word} {to}"))
+                }
+                Err(e) => return Poll::Ready(Err(e)),
+            },
             For::NoWords(w) => (!p.screen().says(w), format!("\"{w}\" is still on the screen")),
             For::Settled(_) => {
+                // (Nobody watches those frames.)
+                if let Ok(f) = p.world() {
+                    f.hurry();
+                }
                 let waits = p.waits();
                 match (&waits, self.now.quiet) {
                     (Some(w), _) => {
                         self.now.quiet = None;
                         self.now.lacked.clone_from(w);
+                        for one in w.split("; ").filter_map(|w| w.split(':').next()) {
+                            match self.now.waits.iter_mut().find(|k| k.0 == one) {
+                                Some(k) => k.1 = gone,
+                                None => self.now.waits.push((one.to_string(), gone)),
+                            }
+                        }
                     }
                     (None, None) => self.now.quiet = Some((self.now.frames, now)),
                     _ => {}
@@ -666,6 +709,11 @@ impl Hand {
         if let For::Settled(stops) = what {
             let looks = matches!(self.order, Order::Look(_));
             self.lacks = Some(!there && !looks);
+            if (there || gone >= most) && !self.now.waits.is_empty() {
+                self.now.waits.sort_by(|a, b| b.1.total_cmp(&a.1));
+                let all: Vec<String> = self.now.waits.iter().map(|(what, s)| format!("{what} {s:.1}")).collect();
+                self.waited.push(format!("waited {gone:.1} s, {} frames: {}", self.now.frames, all.join(", ")));
+            }
             if there && looks {
                 return Poll::Ready(Ok(()));
             }
@@ -688,6 +736,20 @@ impl Hand {
             false => Poll::Pending,
         }
     }
+}
+
+/// A figure by its name: the first number of its line in what `here all` tells, or what a bar of that name on the screen is at.
+fn told_at(p: &mut impl Drives, name: &str) -> Result<f64, String> {
+    let told = p.here(true);
+    let rows: Vec<(&str, &str)> = told.lines().filter_map(|l| l.split_once(": ")).collect();
+    let bars = p.screen().told(true);
+    let bar = bars.lines().find(|l| l.to_lowercase().contains(&format!("\"{}\"", name.to_lowercase())));
+    let of = rows.iter().find(|r| r.0.trim().eq_ignore_ascii_case(name)).map(|r| r.1).or(bar.and_then(|l| l.rsplit('"').next()));
+    let Some(of) = of else {
+        let names: Vec<&str> = rows.iter().filter(|r| figure(r.1).is_some()).map(|r| r.0.trim()).collect();
+        return Err(format!("no figure \"{name}\" here: {}", names.join(", ")));
+    };
+    figure(of).ok_or_else(|| format!("{name} is \"{}\", no figure", of.trim()))
 }
 
 fn middle([l, t, w, h]: [f32; 4]) -> [f64; 2] {

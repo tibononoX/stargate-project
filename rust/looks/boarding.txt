@@ -1,0 +1,12 @@
+# The jumper: walked aboard, sat down, its engine on, lifted off
+respawn
+wait settled
+expect "the ramp" up
+sit "the pilot's seat"
+expect "you" "sat in the pilot's seat"
+expect "the ramp" down
+engine on
+expect "it stands" "on the ground"
+key Space 3
+expect "it stands" "in the air"
+expect "Radar" over 2

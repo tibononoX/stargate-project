@@ -1,7 +1,7 @@
 # The Ascended Editor, part 13: driving by orders, its shortcomings mended
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
-plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5, DG6 and DG7 are built; of the rest none is begun.**
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). All seven are built.**
 Kept true from here on by Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-29)
@@ -100,7 +100,13 @@ short answer. A build that fails gives its errors alone, and opens nothing.
 
 **It ends when** a session's look, from its code to a before-and-after sheet, is one command and no script of its own.
 
-### DG8. Find it, and say what it is
+### DG8. Find it, and say what it is (built, 2026-12-29)
+
+As written below, but for this: no cave is found yet, as the land has none where its rules can be asked (World - Better land's are on their way: a cave is then one more name in `finds/said.rs`). `find`
+puts no eye anywhere, it tells; `look a.png "a lake"` finds, goes and takes. Where none is found in 4.5 s it says so, with what its world is made of: for a small ground (a beach, a bog)
+that is "not found", never "there is none". Swamp woods stand by great fresh lakes alone (no small lake lies in a warm land today): on some twenty of the test
+worlds, 3000 among them. A river's asked width is met by the nearest to it found, and that is said. Tree and stone names are the forest's own
+(`grown::kinds`): `find "a birch"` where no birch grows gives the names of what does.
 
 - **`find "a lake"`**, `"badlands"`, `"a volcano"`, `"a river" 5 m wide`, `"snow" steep`, `"a birch"`, `"the nearest cave"`, `2` for the second: where it is, told as a `spot` that can be
   pasted, and the eye put before it. By what the world itself holds: its covers, its waters, the sights the jumper tells of, where the forest places its kinds.
@@ -120,12 +126,20 @@ short answer. A build that fails gives its errors alone, and opens nothing.
 
 **It ends when** six such lists are there, each under a minute and passing by its words alone, no picture looked at. They take the place of no test.
 
+**Built, 2026-12-30.** The six: `boarding`, `landing`, `teltak`, `dialling`, `walking`, `menus`, 11 to 39 s each. No swim nor cave: the game has neither yet; whoever builds one adds its list. The
+world one is on is a state too (`expect "the world" "Chulak"`). A name of its own now wins over one a bar or a field takes from the words beside it (`click "Audio Tuner"` found two). Kept moments
+hold neither the menus, nor the HUD's pages, nor the tracks on the ground.
+
 ### DG10. Fly
 
 `fly up 200`, `fly to 25.9,41.3 500`, `fly to "the gate"`, `land`, `hover 8`: by the ship's own stick and throttle, its guards on, the jumper and the Tel'tak; done when it is there and still, or
 says what stopped it. It is part 08's DG4, asked for by nobody then; the ships' work has flown by held keys since.
 
 **It ends when** each ship goes from the gate to a place 20 km off and down again by one command, nothing struck.
+
+**Built, 2026-12-30** (`desk/src/driven/flies.rs`). The jumper 24 km off in 94 s and down in 12; the Tel'tak 18 km off in 130 s, down in 56 from 80 m, back to the gate in 151 and down: one list,
+nothing struck. Far off, the game's own approach brings the ship in, as for a player who picks a place and lets go; under 900 m it is hovered. Its throttle goes to its notch, three quarters. By
+the place the order takes the ship back: the approach goes by the world's whole map there, and set the jumper on the ground (ticket 235).
 
 ### DG11. Shorter waits
 
@@ -136,6 +150,21 @@ First measured, in a timing: what `wait settled` waits for at twenty looks, piec
 - **Looks taken in the order that travels least**, where the list does not say otherwise.
 
 How much it saves is a guess until measured; one wait takes some 12 s today, so a third less would be 4 s a picture. Debug - Optimization helps if the cause is in the loading itself.
+
+**Built, 2026-12-30, by what the measure said.** Nineteen looks of one list, world 3000, each time the game's own in a timing:
+
+| | Before | Now |
+|---|---|---|
+| Places nothing is kept of yet, as nearly every session's are | 277 s | 119 s |
+| The same places seen before | 92 s | 55 s |
+
+- **Watched by nobody, a wait goes at the loading screen's pace** (`Flown::hurry`): all the jobs' threads, as much a beat as is ready. As one plays, each beat makes a little, so that no frame is late: a wait by order had
+  gone by that too. The clouds, which fade in over 1.5 s, are there at once.
+- **Only the woods the picture may hold are waited for** (`Haste::OneView`, `Spread::only`): what stands on some 1,700 tiles all round is worked out at 30 ms each, and was two thirds of a first visit. The rest comes as one plays.
+- **A place is sought by how much ground is read, never by the clock** (`finds::BETTER`): on a busy computer the same order had found another mangrove, and a before and an after may not differ by that.
+- The whole answer tells what each thing waited for took, a line under its order.
+- **Left out**: the next look made ahead, and an order that travels least. A look is some 6 s the first time and 3 after: they would cost more to build than they save.
+- **Found by it, a fault of the game's own, mended**: what lies near (bushes, stones) had no shadow where it came in after the trees and the eye stood still; the slow waits had hidden it.
 
 ## Left out
 

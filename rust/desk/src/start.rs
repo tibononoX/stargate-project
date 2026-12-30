@@ -2,7 +2,6 @@
 use std::path::PathBuf;
 
 use rules::environment::{Day, time_at};
-use rules::weather::WeatherKind;
 use sim::clock::{Pace, real_moment};
 use sim::person::holds::Figure;
 use world::kept::Keeper;
@@ -82,7 +81,7 @@ impl From {
         let [_, _, high, yaw, pitch] = self.place;
         self.on.map(|[latitude, longitude]| (world::other_world::way_on_planet(seed, latitude, longitude), [high, yaw.to_radians(), pitch.to_radians()]))
     }
-    pub fn weather(&self) -> Option<WeatherKind> {
-        self.clear.then_some(WeatherKind::Clear)
+    pub fn weather(&self) -> Option<world::weather::AtEye> {
+        self.clear.then_some(world::weather::AtEye::CLEAR)
     }
 }

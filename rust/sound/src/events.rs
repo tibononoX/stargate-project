@@ -63,6 +63,22 @@ pub fn of_cue(name: CueName, n: Option<usize>, pick: u32) -> (&'static str, &'st
         StartAutoDial => ("auto dial", "ui/startAutoDial", From::Screen),
     }
 }
+/// A drop from a cave's roof falls in the water on its stone: the tap, and the bubble that rings in it, a smaller one after it at times.
+pub fn drop_falls(h: &mut Hearing, at: [f64; 3], seed: u32) -> Ticket {
+    let t = drop_of(seed, crate::RATE);
+    let by = 7.0 * (crate::dsp::Noise::new(seed ^ 0x3c1).share() - 0.6);
+    h.play("drop", Some(at), by, Gen::Take(t), false)
+}
+pub fn drop_of(seed: u32, rate: f32) -> Take {
+    let mut t = Take::new(seed, 0.3, rate);
+    let (radius, more) = (t.scaled([0.0012, 0.0034]), t.between(0.0, 1.0));
+    t.burst(0.0, 0.5, 0.0015, [1200.0, 9000.0], 0.0002);
+    t.bubble(0.004, 1.0, radius, 0.1, 0.35);
+    if more < 0.6 {
+        t.bubble(0.02 + 0.05 * more, 0.45, radius * (0.5 + 0.4 * more), 0.15, 0.45);
+    }
+    t
+}
 /// A clip of a row played from a place (none: at the ear), from `start` s into it. None if the clip is not there.
 pub fn clip(h: &mut Hearing, row: &str, path: &str, at: Option<[f64; 3]>, start: f32, looped: bool) -> Option<Ticket> {
     let clip = h.clips().find(path)?;

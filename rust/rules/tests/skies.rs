@@ -47,7 +47,8 @@ fn light_through_an_air_is_today_s() {
         apart.look(seed, "land", &line["land"], &sun_on_land(&a, high, sun, true), LAST_PLACES);
         let now = [1_765_000_000_000.0, 1_765_321_987_654.0, 1_801_234_567_890.0][seed as usize % 3];
         let mist = [WeatherKind::Fog, WeatherKind::Dust, WeatherKind::Rain, WeatherKind::Clear].map(|k| {
-            let m = mist_of(&weather_at(&env, seed, now, Some(k)));
+            let w = weather_at(&env, seed, now, Some(k));
+            let m = mist_of(w.fog, w.dust);
             let eye = mist_at_eye(m, 120.0);
             let (direct, ambient) = mist_veil(eye, 0.6, [1.0, 0.8, 0.5], [0.1, 0.2, 0.3]);
             json!([m, eye, { "direct": direct, "ambient": ambient }])

@@ -11,6 +11,7 @@ use core::f64::consts::{FRAC_PI_2, TAU};
 use base::num::{F8, M8, V3 as Way, Wide};
 use base::sums::{self, sin_cos, smooth};
 
+use super::chords::STREAMS_NUMBERS;
 use super::levels::{KEPT, KEPT_SIDE, Of};
 use super::lists::{DISTRICT_SCALES, reach_of};
 use super::{CELLS, LEVELS, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, cell_km, level_size};
@@ -62,6 +63,8 @@ struct Lake {
     kind: Kind,
     level: f64,
     stem: u16,
+    /// Too dry a bowl to hold water of its own: it has some where a river runs through it alone.
+    dry: bool,
     /// How far from its shore it holds its land, m: on the widest cells that show it, for which gives way to which; on this square's, as it is laid.
     room: f64,
     holds: f64,
@@ -71,7 +74,7 @@ struct Lake {
     fine: f64,
 }
 fn lakes_of(at: V3, r: f64, id: u32, kind: Kind) -> Lake {
-    Lake { at, r, scale: 0, id, kind, level: 0.0, stem: 0, room: 0.0, holds: 0.0, cell: 0.0, fine: 0.0 }
+    Lake { at, r, scale: 0, id, kind, level: 0.0, stem: 0, dry: false, room: 0.0, holds: 0.0, cell: 0.0, fine: 0.0 }
 }
 fn holds_of(r: f64, cell: f64) -> f64 {
     (HOLDS * r).max(CELLS_HELD * cell)
@@ -206,7 +209,9 @@ const BY_IT: f64 = 2.2;
 /// 210 m over it, hidden by streams from the few places asked (ticket 211).
 const WHOLE: f64 = 2.0;
 const LOOKS: f64 = 3.0;
-/// The lowest line of the rivers within so far of its middle, m, but one's, and half as wide as the widest, m.
+/// In place of the number of a river left out: its map's alone count, no stream of its own.
+const MAPS: u16 = u16::MAX;
+/// The lowest line of the rivers within so far of its middle, m, but one's (or `MAPS`), and half as wide as the widest, m.
 fn lowest_in(s: &mut State<'_>, l: &Lake, (reach, but): (f64, u16), radius: f64) -> (f64, f64) {
     let step = LOOKS * l.fine;
     let (mut least, mut most) = (f64::INFINITY, 0.0f64);
@@ -231,7 +236,9 @@ fn lines_by(s: &mut State<'_>, l: &Lake, (reach, but): (f64, u16), far: impl Fn(
         let way = s.nearWay_;
         let told = s.riverKept(M8::all(true), at, way, l.fine as f32, F8::all(0.0));
         let [off, wide, line] = [told.x, told.y, told.z].map(F8::array);
-        for k in (0..8).filter(|k| whose[*k] != 0 && whose[*k] as u16 != but && f64::from(off[*k].abs()) + far(*k) < reach) {
+        for k in (0..8)
+            .filter(|k| whose[*k] != 0 && (if but == MAPS { whose[*k] as u16 > STREAMS_NUMBERS } else { whose[*k] as u16 != but }) && f64::from(off[*k].abs()) + far(*k) < reach)
+        {
             least = least.min(f64::from((line[k] / 64.0).floor()) / 8.0 - 12_000.0);
             most = most.max(f64::from((wide[k] / 128.0).floor()) / 10.0);
         }

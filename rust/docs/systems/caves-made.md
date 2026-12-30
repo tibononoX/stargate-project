@@ -2,20 +2,39 @@
 
 ## Job
 
-A cave's shape, from its seed: a floor and a roof over one place, along a middle line that bends, and the blocks fallen from its roof. One kind so far, the lava tube. The same to the bit for every player.
-**Not its job**: where a world's caves are, their walls' mesh and paint, the hole in the land, their light and sound, walking in them: not built ([the plan](../../../docs/rust-plan/27-caves.md), C2 to C8).
+Where a world's caves are, and each one's shape, from its seed: a floor and a roof over one place, along a middle line that bends, and the blocks fallen from its roof. Two kinds so far: the lava tube, and limestone's passage to its halls. The same to the bit for every player.
+Then its walls in the land, their paint, the light that comes in by its mouth, and the hole in the land there.
+**Not its job**: how a sound is echoed ([what is heard](what-is-heard.md)): it only says where its rock is.
 
 ## Owns
 
 - `forms/src/caves/mod.rs`
 - `forms/src/caves/sheets.rs`
 - `forms/src/caves/tube.rs`
+- `forms/src/caves/halls.rs`
+- `forms/src/caves/drips.rs`
+- `forms/src/caves/mesh.rs`
 - `forms/tests/caves.rs`
+- `forms/tests/halls.rs`
 - `forms/examples/cave_plan.rs`
+- `world/src/caves.rs`
+- `world/src/caves/bare.rs`
+- `world/src/caves/walled.rs`
+- `world/tests/caves.rs`
+- `world/examples/caves.rs`
+- `draw/src/caves.rs`
+- `draw/shaders/cave.wgsl`
+- `draw/shaders/pass/cave.wgsl`
+- `draw/shaders/pass/cave_corners.wgsl`
+- `draw/shaders/pass/caveLid_corners.wgsl`
+- `draw/shaders/pass/caveHole_corners.wgsl`
+- `desk/src/caved.rs`
+- `desk/src/caved/met.rs`
+- `desk/src/caved/snowed.rs`
 
-**Door**: `caves::sheets`: `Line` (`place`, `beside`, `long`), `Sheets` (`floor`, `roof`, `room`), `Block`, `STEP`; `caves::tube`: `Tube` (`new`, `at`, `line`, `blocks`), `Mouth` (`Hillside`, `Fallen`, `ramp`)
+**Door**: `caves::sheets`: `Hollowed` (what any cave tells: `line`, `mouth`, `half`, `half_at`, `high`, `blocks`, `drips`, `hole`, `here`, `at`), `Cave` (`Lava`, `Limestone`), `Line` (`place`, `beside`, `long`), `Sheets` (`floor`, `roof`, `room`), `Block`, `Drip`, `Hole`, `STEP`; `caves::tube`: `Tube` (`new`, `high_of`); `caves::halls`: `Halls` (`new`, `high_of`, `may_open`, `opened`); `caves::drips::laid`; `Mouth` (`Hillside`, `Fallen`, `ramp`); `world::caves`: `Cell` (`of`, `way`), `cells_round`, `lava_ran`, `limestone`, `cave_of`, `Site` (`chart`, `high`, `cave`, `open`, `reach`), `OVER`, `FROM_GATE`; `caves::mesh::Mesh`; `Site::walled` (`Walled`, with how light it is along its floor, `day`; `Opening`, `lets`: the sun through it; `Gap`: its outline, where no grass grows; `Rubble`); `Placed::cave`, `caves::bare::Bare`; `draw::caves` (`Walls`, `Corner`, `Told`; `Scene::caves_put`, `Gap`, `cave_walls`, `caves_told`, `caves_gapped`)
 
-Door sum: `9fef9e8e`
+Door sum: `e46b18a2`
 
 ## In and out
 
@@ -25,18 +44,35 @@ In: a seed, how much one weighs there (m/s²), how one comes in. Out: at a place
 
 **Its middle line** is a point each half metre (`STEP`), with two or three soft bends; a place is told by how far along it is and how far to its right (`beside`).
 **The tube**: a flat arch a third as high as wide, wider on a lighter world, its floor falling half a degree to one; ledges where its lava stood; a heap, and a higher roof, where it came down.
+**Limestone's** (`halls.rs`, since 2026-12-30): a passage 26 to 58 m long goes down to a hall 14 to 38 m wide, wider on a lighter world, and on to a second in two of five; round where water filled it, some with a stream's trench along its middle, some with a low place before the hall. Stones hang in rows along its roof's cracks over what rose under them (`Drip`), as many as the land over it is warm and wet; those that met are pillars. In one of three its first hall's roof fell in (`Hole`), where whoever knows the land over it finds 9 m of rock or less (`Site::settled`): a second opening, with its own part of the lid, its own oval for the sun and its own outline for the grass (`walled.rs`, `openings`, `gaps`: the mouth's, the hole's).
 **Its mouth**: level from a hillside, where it runs out some way over the land; or where its roof fell in, a ramp of what fell, from the open land down to its floor.
+**Where they are** (`world/src/caves.rs`): each square of the ground, a kilometre wide or about, has one at the most, by its number and the world's seed. Tubes are where a shield volcano's runny lava ran (`lava_ran`), none in lava over ten million years old where water runs; limestone's, on a world of that rock, where half a metre of rain falls a year and plants grow (`limestone`). Half of those squares try for one, at up to eight places: from 15 degrees on one walks in from the hillside, on flatter ground its roof fell in. It is there only if the land holds it (`Site::fits`): all of it in its own square, so that no two meet.
+**Its walls** (`mesh.rs`): rings across it, 0.2 to 0.4 m apart, each its floor, a wall, its roof back, the other wall; whole but at its mouth. In the land (`walled.rs`) each corner keeps how much land lies over it (what would stand out of the land is not drawn) and how much of the sky it sees: of each piece of the opening, by a sum, as freely as it is seen from there (asked at five places across it, or a hall's sides were lit as its middle is), then a quarter of what falls on the walls round it. The sun comes in where the line to it goes through the opening, told as one oval.
+**Its rim**: between the lid's edge and the walls a strip of rock some 8 cm high (`walled.rs` `lid`), or one saw the sky through it from low; from its floor earth is spilt out over the grass to 0.6 m, ragged (`spilt`), or it was a kerb.
+**To the ear** (`Hollows::met`, asked by `round.rs` `InCave`): its rock stops the ear's rays, so steps ring as long as its room has them; boots are on rock; the wind falls off with the daylight, and all that is outside is shut out by as much (`round.rs` `KEPT_OUT`), as by a ship's walls. In a wet cave one stone in seven drips, each at its own pace (`Hollows::drops`, `sound::events::drop_falls`).
+**The grass over it**: it grows on the land as it was; a tuft within the lid's outline is not drawn (`grass/tuft.wgsl` `overMouth_`: the outline in thirty-two pairs of sides, `Gap`).
+**In the dark** (`desk/src/caved.rs`): `cave_lit` tells how much of the sky's light and of the sun's comes to a place. By it the eye opens, as in a ship's cabin (`cave_seen`), nine tenths of the way (`OPENS`); whoever one plays is lit (`Personed::dark`); the air is as dark as the cave is (`cave.wgsl`); and the walls that hang from the land's pieces are not drawn from under it (`from_under`).
+**Walking in it** (`desk/src/caved/met.rs` `Hollows`): the ground is its floor for one under its roof or where the land is open; its walls, its low roof and its larger blocks are given as what one bumps into, squares of 0.25 m round one; the view behind stops at its rock.
+**Its blocks** are four forms of the world's own way of making fallen lava (`Rubble`), in the same mesh; the season's snow lies on what is flat and sees the open sky.
+**The hole in the land** (`draw/src/caves.rs`): the land is drawn whole. The sheet of it over the opening is drawn over it, a little nearer, marking where it is the nearest (`caveLid`); there the land's depth and mark are taken away (`caveHole`), and the walls drawn behind show. The land's own program is untouched.
+**Its mouth is bare** (`bare.rs`): the trees and what lies in a tile are asked, once made, whether they stand over what is open of a cave near (`patch::stand::Maker::bare`). A world keeps the caves it was asked for (`Placed::cave`).
+**Those near** (`desk/src/caved.rs`): the squares within 2 km asked of one hand of the jobs, the nearest first; four caves at the most on the card, from 1.5 km.
 **Its numbers** are its seed's own stream (`base::stream::Stream`): caves near each other have seeds near each other, and must not look alike.
 
 ## What is modular
 
-Another kind of cave: a file beside `tube.rs`, telling a `Sheets` a place, its `Line` and its `Block`s. What draws, lights or walks a cave asks those alone.
+Another kind of cave: a file beside `tube.rs` whose type is `Hollowed`, and its name in `Cave`; where it is, in `cave_of`; its colours, in `caved.rs`. What draws, lights or walks a cave asks `Hollowed` alone.
 
 ## What must hold
 
 - Room to stand along its whole middle, or to stoop in one short place; no way over 25 degrees; no block in the way: `a_tube_is_walked_from_end_to_end`.
 - Where its roof fell in one comes in on foot: `a_fallen_roof_is_a_way_in`.
 - Every player's the same to the bit, and nothing in it but numbers: `a_tube_is_every_player_s_own_same_one`; so no `f64::sin` or the like but `base::sums`.
+- Two metres of rock over it past its mouth, no water in it, 60 m from the gate, no step at its mouth: `a_world_s_caves_fit_its_land`.
+- No gap in its walls, all seen from inside: `its_walls_are_whole_and_seen_from_inside`. Next to no light far in: `light_comes_in_by_its_mouth_alone`.
+- The grass's outline holds all that is open: `light_comes_in_by_its_mouth_alone`. Nothing stands over it: `its_mouth_is_kept_bare`.
+- One walks in to its end and out, never through its rock: `one_walks_in_it_and_never_through_it` (desk). It rings far in, 1.7 s, and not outside: `a_cave_rings`.
+- Limestone's: `one_walks_through_to_its_halls`, `a_hall_and_its_passage_do_not_cross`, `its_stones_hang_and_stand`, `its_walls_are_whole`, `a_roof_falls_in` (`forms/tests/halls.rs`); it drips, on its floor, for who is in it: `a_wet_cave_drips` (desk).
 - The next seed's is nothing like it: `the_next_seed_s_tube_is_nothing_like_it`.
 
 ## Why so
@@ -45,8 +81,9 @@ Two heights a place, not blocks of space: the land stays one height a place, and
 
 ## Cost
 
-Not timed: made once a cave, beside the frame.
+Some 40 ms a square of ground on one thread, half a second at the worst, for the land's squares it reads (beside other jobs, not a timing): for a job's thread alone, never in a frame. Its walls some 120 ms more, there too.
+A frame at 2560 x 1440, timed on 2026-12-30, the same build with its caves and without, twice: before a mouth in a wood 82 a second with, 77 without; in a bog 92 and 88; from 14 m over that one 101 and 95; a mouth behind one 73 and 74. Its walls are cheaper than the ground they stand in for. Limestone's, timed the same day the same way, on world 1: before a mouth in a hillside 72 a second with, 71 without; from 5 m over a hole 98 and 99; turned away from the mouth 63 both.
 
 ## State
 
-2026-12-29: C1. Drawn flat (`cave_plan`) and looked at; in no game yet.
+2026-12-29: lava tubes, C1 to C8 of the plan: found, drawn, lit, walked in, heard. 2026-12-30: limestone's. No sea or ice cave yet, no gate in one.

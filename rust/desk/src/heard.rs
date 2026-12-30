@@ -48,6 +48,8 @@ pub struct Heard {
     waits: bool,
     /// How many times one had come to where one went.
     came: Option<u32>,
+    /// When a cave's drops were last heard, s.
+    dripped: f64,
     /// No device plays it: mixed and kept here, to be written (a copy given orders); when it was last mixed, s.
     taped: Option<(Taped, f64)>,
 }
@@ -107,7 +109,7 @@ impl Heard {
             rises: false,
             beats: 0,
             waits: false,
-            came: None,
+            came: None, dripped: f64::NEG_INFINITY,
         }
     }
     /// The player's sound settings, heard from the next beat.
@@ -201,11 +203,22 @@ impl Heard {
         let moment = there.moment(self.rises, self.aloud.hearing.wind.speed);
         self.aloud.hearing.fronts = Some(there.fronts);
         self.aloud.hearing.beat(s, &there.listener, &there.land, &there.land, &moment, &there.spot);
-        let (underfoot, stands, drowned) = (there.underfoot, there.gate, there.drowned);
+        let (underfoot, stands, drowned, deep) = (there.underfoot, there.gate, there.drowned, there.deep);
         self.gate_heard(f, f.when.played);
         self.water_heard(f, ride.filter(|r| r.1).map(|r| r.0.riding().t));
         self.ride_heard(ride.map(|r| r.0));
         self.ship_heard(f, s);
+        // (Far in a cave, what is outside is all but gone.)
+        if deep > 0.0 {
+            self.aloud.hearing.shut_in(deep as f32);
+        }
+        // (Its own drops, each where it falls.)
+        let was = std::mem::replace(&mut self.dripped, s);
+        if (0.0..1.0).contains(&(s - was)) {
+            for (at, seed) in f.walking.hollows.drops([was, s], there.listener.at) {
+                events::drop_falls(&mut self.aloud.hearing, at, seed);
+            }
+        }
         // (Where one went, come to: a short tone.)
         let came = Some(f.placed.going.came);
         if self.came.replace(f.placed.going.came).is_some_and(|was| Some(was) != came) {

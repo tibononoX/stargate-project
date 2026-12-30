@@ -116,7 +116,9 @@ impl Flown {
         let year = Year::at(light.hour.season, Year::of(place, 0.0).snows);
         let mut tones: Now = [[0.0; 3]; 6 * COVERS.len()];
         light.sky.tones.now(light.hour.season, &mut tones);
-        let (rain, storm) = light.hour.weather.as_ref().map_or((0.0, 0.0), |w| (w.rain, w.dust));
+        // (How hard it rains on them, 1 some 14 mm/h; no dust blows till weather 11.)
+        let (w, storm) = (light.hour.weather, 0.0);
+        let rain = (w.falls * (1.0 - w.snow) / 14.0).sqrt().min(1.0);
         for p in self.vessels().map(|v| v.0) {
             let (b, had) = (&p.flying.ship, fleet.worn(p.id));
             let ground = if p.flying.aloft.is_some() { None } else { wearing.stands(p.id, p.up, place, squares) };

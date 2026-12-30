@@ -48,6 +48,7 @@ impl From<&rules::canon::Canon> for World {
     }
 }
 
+#[derive(Clone)]
 pub struct Dialling {
     world: GateWorld,
     /// Those whose gate is there: a gone one's is not, so dialling it fails.

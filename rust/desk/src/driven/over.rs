@@ -28,12 +28,17 @@ pub struct Over {
     up: bool,
     /// A look's eye, as it is put there (`looked.rs`).
     pub(super) eye: super::looked::Put,
+    /// The view's size and where it begins, px, as the last frame had it.
+    seen: ([u32; 2], [f32; 2]),
     /// The worlds' clock is held, by a sun (`near`).
     holds: bool,
+    /// The moments kept.
+    kept: super::kept::Moments,
 }
 impl Over {
     /// Where one is, as the last frame had it; the DHD's keys as they are on the view, `size` px, laid into the screen from `at` on.
     pub fn look(&mut self, f: &Flown, size: [u32; 2], (screen, at): (&mut Screen, [f32; 2])) {
+        self.seen = (size, at);
         crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, (Some(&mut self.watch), size));
         Screen { controls: super::by_gate::dhd_keys(f, size), ..Screen::default() }.laid_into(screen, at);
     }
@@ -56,6 +61,12 @@ impl Over {
                 }
                 if first || f.loading().is_some() { Poll::Pending } else { done() }
             }
+            Order::Keep(name) => Poll::Ready(self.kept.keeps(f, name)),
+            Order::Back(name) => {
+                self.holds = false;
+                self.kept.back(f, pool, name, first)
+            }
+            Order::Fly(super::flies::Fly::To(to, _)) => self.picks(f, pool, to, first),
             Order::Go(on, high) if f.seated => {
                 let place = f.over.place();
                 let up = place.globe.from_map(world::other_world::way_on_planet(place.mapped.facts.seed, on[0], on[1]));
@@ -104,6 +115,7 @@ impl Over {
                 Poll::Ready(put.map(|()| "its worlds' clock held, till another world, a place or an hour is asked".into()))
             }
             Order::Eye(e) => self.looks(f, pool, e, first),
+            Order::What(at) => Poll::Ready(Ok(super::what::what(f, *at, self.seen))),
             Order::Level => Poll::Ready(Ok(self.levels(f))),
             Order::Looked => {
                 self.looked(f);
@@ -143,6 +155,12 @@ impl Over {
         }
     }
 
+    /// The world one is on, as it was last seen, and all that `round.rs` tells.
+    pub fn states(&self, f: &Flown) -> Vec<super::State> {
+        let mut all = super::round::states(f);
+        all.push(("the world".into(), self.here.world.clone()));
+        all
+    }
     /// Where one is, what one does there, what stands round one (`round.rs`); `all`: the developer's panel's own lines after them. `caught`: the mouse
     /// turns the view.
     pub fn told(&self, f: &Flown, caught: bool, all: bool) -> String {
@@ -154,7 +172,7 @@ impl Over {
         }
         out += &super::round::told(f, caught);
         if all {
-            let room = f.over.light.room.filter(|r| r.share > 0.0).map_or(String::new(), |r| format!("; in a cabin, {:.0} % of what it sees, open for its dark by {:.0} %", 100.0 * r.share, 100.0 * r.opens));
+            let room = f.over.light.room.filter(|r| r.share > 0.0).map_or(String::new(), |r| format!("; under a roof, {:.0} % of what it sees, open for its dark by {:.0} %", 100.0 * r.share, 100.0 * r.opens));
             out += &format!("\nthe eye: open {:.2} times as by day{room}", f.over.light.open()[0]);
         }
         // (Seen nowhere else till the ground is painted with them: rust-plan/26, T3.)

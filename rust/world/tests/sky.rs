@@ -8,7 +8,7 @@ use base::bytemuck::Zeroable;
 use base::jobs::Pool;
 use frame::world;
 use rules::environment::time_at;
-use rules::weather::WeatherKind;
+use world::weather::AtEye;
 use world::given::Frame;
 use world::sky::given::Seen;
 use world::sky::{Eye, Hour};
@@ -26,7 +26,7 @@ fn the_land_is_seen_through_its_gas_alone() {
     for from_high in [true, false] {
         sky.from_high = from_high;
         let mut hour = Hour::default();
-        sky.at(time, Some(WeatherKind::Fog), &eye, &mut hour);
+        sky.at(time, Some(AtEye { fog: 1.0, ..AtEye::CLEAR }), &eye, &mut hour);
         let mut f: Box<Frame> = Box::new(Frame::zeroed());
         sky.give(&hour, &eye, &seen, &mut f);
         let some = |v: [f32; 3]| v.iter().any(|c| *c > 0.0);

@@ -66,7 +66,7 @@ const DEEPER: V3 = [0.0, 0.3, 1.4];
 impl Sky {
     /// What the clouds overhead, lit from beneath, give the land: its evening's and its morning's colour.
     pub(super) fn under_clouds(&self, h: &Hour) -> V3 {
-        let (Some([_, over]), sine) = (self.clouds, h.sun.at[1]) else { return [0.0; 3] };
+        let (over, sine) = (h.weather.over, h.sun.at[1]);
         let evening = 1.0 - smooth(0.0, LOW_SUN, sine);
         let much = UNDER * over * h.over_land() * evening;
         if much <= 0.0 || sine < -0.1 {

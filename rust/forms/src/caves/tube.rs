@@ -4,7 +4,7 @@ use base::stream::Stream;
 use base::sums::{length, mix, smooth, sqrt};
 use core::f64::consts::{PI, TAU};
 
-use super::sheets::{Block, Line, Sheets, along, arch, over};
+use super::sheets::{Block, Hollowed, Line, Sheets, along, arch, over};
 
 /// How wide, m, where one weighs as on Earth, and the most anywhere; a third as high, but never too low to walk in.
 const WIDE: [f64; 2] = [4.0, 15.0];
@@ -14,10 +14,12 @@ const LOWEST: f64 = 2.9;
 const LONG: [f64; 2] = [60.0, 200.0];
 const FALLS: [f64; 2] = [0.5, 1.0];
 /// Its inner end: the roof comes down to the floor over so much of its width.
-const ENDS: f64 = 1.2;
+pub(super) const ENDS: f64 = 1.2;
 /// The steepest a heap of fallen rock lies, and the ramp of one that reaches the open land: one walks up both. Rise over run.
 const HEAP: f64 = 0.3;
 const RAMP: f64 = 0.32;
+/// How far over the land its floor's sheet has risen past its mouth, m.
+pub(super) const LIP: f64 = 0.8;
 /// The room there is in its low place, m, where it has one; one tube in so many has.
 const LOW: [f64; 2] = [1.3, 1.6];
 const LOW_IN: f64 = 0.2;
@@ -72,19 +74,27 @@ pub struct Tube {
     low: Option<[f64; 2]>,
 }
 
-fn within(r: &mut Stream, [from, to]: [f64; 2]) -> f64 {
+pub(super) fn within(r: &mut Stream, [from, to]: [f64; 2]) -> f64 {
     r.between(from, to)
 }
 
 impl Tube {
-    /// By its seed, where one weighs `pull` m/s²: a roof bears a wider span on a lighter world.
-    pub fn new(seed: u32, pull: f64, mouth: Mouth) -> Tube {
-        let r = &mut Stream::new(seed, SALT);
+    /// How high the tube of a seed is, m, before it is known where its mouth is.
+    pub fn high_of(seed: u32, pull: f64) -> f64 {
+        Tube::sized(&mut Stream::new(seed, SALT), pull)[1]
+    }
+    /// Its half width and its height, m.
+    fn sized(r: &mut Stream, pull: f64) -> [f64; 2] {
         let lighter = sqrt(9.81 / pull.max(0.5)).max(1.0);
         // (More small ones than great.)
         let t = r.share();
         let half = (mix(WIDE[0], WIDE[1], t * sqrt(t)) * lighter).min(WIDEST) / 2.0;
-        let high = (half * 2.0 / 3.0 * mix(0.9, 1.1, r.share())).max(LOWEST);
+        [half, (half * 2.0 / 3.0 * mix(0.9, 1.1, r.share())).max(LOWEST)]
+    }
+    /// By its seed, where one weighs `pull` m/s²: a roof bears a wider span on a lighter world.
+    pub fn new(seed: u32, pull: f64, mouth: Mouth) -> Tube {
+        let r = &mut Stream::new(seed, SALT);
+        let [half, high] = Tube::sized(r, pull);
         let ramp = mouth.ramp();
         let long = within(r, LONG).max(half * 10.0).max(ramp + 40.0);
         let rises = within(r, FALLS) * PI / 180.0 * if r.share() < 0.5 { 1.0 } else { -1.0 };
@@ -119,11 +129,6 @@ impl Tube {
         tube.blocks = tube.strewn(r);
         tube
     }
-    /// Its half width so far along: wider and narrower by a tenth or two, drawn in at its low place.
-    fn half_at(&self, s: f64) -> f64 {
-        let wave = 1.0 + 0.13 * along(s / (5.0 * self.half), self.own) + 0.05 * along(s / 4.0, self.own ^ 1);
-        self.half * wave * (1.0 - 0.25 * self.lowers(s))
-    }
     /// How much of its low place is there: 1 in its middle, over some three metres each way, and more the higher its roof has to come down.
     fn lowers(&self, s: f64) -> f64 {
         self.low.map_or(0.0, |[at, _]| 1.0 - smooth(0.5, 3.0 + 0.9 * (self.high - LOWEST), (s - at).abs()))
@@ -135,41 +140,6 @@ impl Tube {
     /// How high its heaps stand so far along, and so far from its middle (in half widths).
     fn heaped(&self, s: f64, t: f64) -> f64 {
         self.falls.iter().map(|f| f.high * (1.0 - smooth(0.0, 1.0, (s - f.at).abs() / f.half)) * (1.0 - 0.35 * t * t)).fold(0.0, f64::max)
-    }
-    /// Its floor and its roof at a place; none outside its walls. What stands over the land is the land's to leave out: from a hillside it runs out some way before its mouth.
-    pub fn at(&self, place: [f64; 2]) -> Option<Sheets> {
-        let [s, right] = self.line.beside(place);
-        let half = self.half_at(s);
-        let t = right / half;
-        // (Its inner end is round.)
-        let past = ((s - (self.line.long() - ENDS * self.half)) / (ENDS * self.half)).max(0.0);
-        let out = sqrt(t * t + past * past);
-        if out >= 1.0 || s < -self.half {
-            return None;
-        }
-        let ground = self.level(s) + self.heaped(s, t);
-        // (Ropes of old lava across its floor, a few centimetres; its roof's drips.)
-        let floor = ground + 0.025 * over([s / 0.9, right / 2.2], self.own ^ 2) + 0.06 * over([s / 5.0, right / 4.0], self.own ^ 3);
-        let floor = self.ledges.iter().fold(floor, |floor, l| {
-            let wide = l.out * (1.0 + 0.4 * along(s / 6.0, self.own ^ 4)) * smooth(-0.55, -0.15, along(s / 14.0, self.own ^ 5 ^ (l.high * 100.0) as u32));
-            let on = smooth(1.0 - wide - 0.03, 1.0 - wide, t * l.side);
-            floor.max(mix(floor, self.level(s) + l.high * self.high, if wide > 0.02 { on } else { 0.0 }))
-        });
-        let high = self.high * (1.0 + 0.1 * along(s / (4.0 * self.half), self.own ^ 6));
-        let fell = self.heaped(s, 0.0) * 1.25 * arch(out);
-        let drips = 0.06 * over([s / 0.45, right / 0.45], self.own ^ 7) + 0.12 * over([s / 2.5, right / 2.0], self.own ^ 8);
-        let mut roof = self.level(s) + high * arch(out) + fell + drips * (1.0 - out);
-        if let Some([_, room]) = self.low {
-            roof = mix(roof, ground + 0.12 + room * arch(out), self.lowers(s));
-        }
-        let Mouth::Fallen { deep } = self.mouth else { return (roof > floor).then_some(Sheets { floor, roof }) };
-        // (Where it fell in, all of the roof is gone, and what it was lies as a ramp up to the land.)
-        let climbs = deep * (1.0 - smooth(0.0, 1.0, s / self.mouth.ramp()));
-        // (Its edge lies where one still walks in under it upright, and is ragged.)
-        let edge = (self.high * 0.88 - 2.35).max(0.15) * (0.8 + 0.2 * over([s / 2.0, right / 2.0], self.own ^ 9));
-        let gone = smooth(edge * 0.8, edge, climbs);
-        let (floor, roof) = (floor.max(floor * (1.0 - climbs / deep) + climbs), roof + gone * (deep + 2.0));
-        (roof > floor).then_some(Sheets { floor, roof })
     }
     /// Its blocks: heaped where its roof fell, a few elsewhere, the way through its middle left open.
     fn strewn(&self, r: &mut Stream) -> Vec<Block> {
@@ -193,4 +163,63 @@ impl Tube {
         }
         all
     }
+}
+impl Hollowed for Tube {
+    fn line(&self) -> &Line {
+        &self.line
+    }
+    fn mouth(&self) -> Mouth {
+        self.mouth
+    }
+    fn half(&self) -> f64 {
+        self.half
+    }
+    fn high(&self) -> f64 {
+        self.high
+    }
+    fn blocks(&self) -> &[Block] {
+        &self.blocks
+    }
+    /// Its half width so far along: wider and narrower by a tenth or two, drawn in at its low place.
+    fn half_at(&self, s: f64) -> f64 {
+        let wave = 1.0 + 0.13 * along(s / (5.0 * self.half), self.own) + 0.05 * along(s / 4.0, self.own ^ 1);
+        self.half * wave * (1.0 - 0.25 * self.lowers(s))
+    }
+    fn here(&self, [s, right]: [f64; 2]) -> Option<Sheets> {
+        let half = self.half_at(s);
+        let t = right / half;
+        // (Its inner end is round.)
+        let past = ((s - (self.line.long() - ENDS * self.half)) / (ENDS * self.half)).max(0.0);
+        let out = sqrt(t * t + past * past);
+        if out >= 1.0 || s < -self.half {
+            return None;
+        }
+        // (Before its mouth its floor comes up out of the land, so that none of its edge is seen.)
+        let ground = self.level(s) + self.heaped(s, t) + LIP * smooth(0.0, 0.8, -s / self.half);
+        // (Ropes of old lava across its floor, a few centimetres; its roof's drips.)
+        let floor = ground + 0.025 * over([s / 0.9, right / 2.2], self.own ^ 2) + 0.06 * over([s / 5.0, right / 4.0], self.own ^ 3);
+        let floor = self.ledges.iter().fold(floor, |floor, l| {
+            let wide = l.out * (1.0 + 0.4 * along(s / 6.0, self.own ^ 4)) * smooth(-0.55, -0.15, along(s / 14.0, self.own ^ 5 ^ (l.high * 100.0) as u32));
+            let on = smooth(1.0 - wide - 0.03, 1.0 - wide, t * l.side);
+            floor.max(mix(floor, self.level(s) + l.high * self.high, if wide > 0.02 { on } else { 0.0 }))
+        });
+        let high = self.high * (1.0 + 0.1 * along(s / (4.0 * self.half), self.own ^ 6));
+        let fell = self.heaped(s, 0.0) * 1.25 * arch(out);
+        let drips = 0.06 * over([s / 0.45, right / 0.45], self.own ^ 7) + 0.12 * over([s / 2.5, right / 2.0], self.own ^ 8);
+        let mut roof = self.level(s) + high * arch(out) + fell + drips * (1.0 - out);
+        if let Some([_, room]) = self.low {
+            roof = mix(roof, ground + 0.12 + room * arch(out), self.lowers(s));
+        }
+        fell_in(self, (self.own, self.half), [s, right], [floor, roof])
+    }
+}
+/// A floor and a roof there, all of that roof gone where it fell in: what it was lies there as a ramp up to the land. None where there is no room.
+pub(super) fn fell_in(of: &impl Hollowed, (own, half): (u32, f64), [s, right]: [f64; 2], [floor, roof]: [f64; 2]) -> Option<Sheets> {
+    let Mouth::Fallen { deep } = of.mouth() else { return (roof > floor).then_some(Sheets { floor, roof }) };
+    let climbs = deep * (1.0 - smooth(0.0, 1.0, s / of.mouth().ramp()));
+    // (Its edge lies where one still walks in under it upright, and is ragged.)
+    let edge = (of.high() * 0.88 - 2.35).max(0.15) * (0.8 + 0.2 * over([s / 2.0, right / 2.0], own ^ 9));
+    let gone = smooth(edge * 0.8, edge, climbs);
+    let (floor, roof) = (floor * (1.0 - climbs / deep) + climbs + LIP * climbs / deep * smooth(0.0, 0.8, -s / half), roof + gone * (deep + 2.0));
+    (roof > floor).then_some(Sheets { floor, roof })
 }
