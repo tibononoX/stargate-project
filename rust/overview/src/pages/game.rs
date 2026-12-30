@@ -200,8 +200,7 @@ fn live(ui: &mut Ui, r: Rect, l: &Live) -> bool {
     say(p, r.min - vec2(0.0, 0.5 * UNIT), number);
     let y = r.top() + say(p, pos2(x, r.top()), first) + 0.25 * UNIT;
     say(p, pos2(x, y), second);
-    let next = if l.of.next.is_some() { "\n\nAnother build is pushed, and not live yet." } else { "" };
-    seen.on_hover_ui(|ui| tip(ui, &format!("Where the live build ends\n\nThe last build pushed, on the test site: what came in after it is to come.{next}"))).clicked()
+    seen.on_hover_ui(|ui| tip(ui, "Where the live build ends\n\nThe last build pushed, on the test site two minutes after: what came in since is to come.")).clicked()
 }
 /// The areas something came in for, how many times each; that all are shown, first.
 fn areas(ui: &mut Ui, r: Rect, t: &Tree, shown: &mut Shown) {

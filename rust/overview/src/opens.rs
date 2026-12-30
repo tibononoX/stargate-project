@@ -136,10 +136,9 @@ pub fn progress(repo: &Path) {
     start("node.exe", &[&repo.join("scripts/progress.mjs").to_string_lossy()], repo);
 }
 
-/// GitHub asked for the branch that names the image of the last build pushed: of this repository's branches it moves that one alone, git's copy of GitHub's.
-pub fn image(repo: &Path) {
-    let what = "+refs/heads/rebuild-image:refs/remotes/origin/rebuild-image";
-    start("git.exe", &["-c", "gc.auto=0", "-c", "credential.interactive=false", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", what], repo);
+/// The friends' runs asked of the site, and brought here: scripts/players.mjs, of the main checkout. (It holds the key; nothing of it comes here.)
+pub fn players(repo: &Path) {
+    start("node.exe", &[&repo.join("scripts/players.mjs").to_string_lossy()], repo);
 }
 
 /// Windows' word for a program started with no console.

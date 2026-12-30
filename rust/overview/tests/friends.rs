@@ -40,9 +40,9 @@ fn they_are_told_what_came_in_and_nothing_said_to_the_owner() {
     assert_eq!(cards(&Tree::default()), None, "before git has said anything");
     assert!(told["live"].is_null() && told["cards"][0]["live"] == false, "no build known");
     t.knots[2].live = true;
-    t.live = Some(Live { of: Pushed { at: 20, lacks: 2, till: 7, next: Some(21) }, ..Live::default() });
+    t.live = Some(Live { of: Pushed { at: 20, lacks: 2, till: 7 }, ..Live::default() });
     let told = cards(&t).expect("a build is known");
-    assert_eq!((&told["live"]["at"], &told["live"]["till"], &told["live"]["next"], &told["cards"][0]["live"]), (&20.into(), &7.into(), &true.into(), &true.into()));
+    assert_eq!((&told["live"]["at"], &told["live"]["till"], &told["live"]["next"], &told["cards"][0]["live"]), (&20.into(), &7.into(), &false.into(), &true.into()));
 }
 
 /// A commit's own sentence for them, beside the features it names.

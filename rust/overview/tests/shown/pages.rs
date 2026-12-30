@@ -253,7 +253,7 @@ fn a_run_is_opened_from_the_summary_and_the_three_views_are_a_click_away() {
     let mut buttons = across(&open, 200.0, 7..95);
     buttons.retain(|b| *b != open.run);
     buttons.dedup();
-    assert_eq!(buttons, named(&[None, Some("Trends"), Some("Targets")]));
+    assert_eq!(buttons, named(&[None, Some("Trends"), Some("Targets"), Some("Players")]));
 }
 
 /// Over its page's name stands how much of the game is to come live, whole, as the page itself has it; nothing once all of it is.
