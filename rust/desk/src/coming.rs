@@ -74,7 +74,7 @@ impl Maker {
         window: ([u32; 2], wgpu::TextureFormat),
     ) -> Result<Maker, String> {
         let at = Arc::<Mutex<(usize, f64)>>::default();
-        let (card, step, by, cache) = (card.clone(), at.clone(), told.by, root.join("cache"));
+        let (card, step, by, cache) = (card.clone(), at.clone(), told.by, crate::files::cache(root));
         let from = crate::start::From { cache: Some(cache.clone()), who, ..told.from.clone() };
         let made = move || {
             let trust = open::trust(&card, by, &cache);

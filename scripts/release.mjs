@@ -1,7 +1,7 @@
 // A release of the game, made on the owner's computer and sent to the site, which gives it to its page and to the launcher (docs/RELEASES.md; the owner, 2026-12-29:
 // "Can we have both the browser version AND a way to download the standalone game, from the VPS itself?"). It goes out on the owner's word alone.
 //   node scripts/release.mjs                  makes one of the trunk as it is, and sends it: the two below, one after the other
-//   node scripts/release.mjs make             built from one commit, the Windows game and the page, each opened once, packed: nothing leaves this computer
+//   node scripts/release.mjs make             built from one commit, the Windows game, its launcher and the page, each opened once, packed: nothing leaves this computer
 //   node scripts/release.mjs send             what was made last, sent and made the current one
 //   node scripts/release.mjs back             the site goes back to the release before
 //   node scripts/release.mjs there            what the site has
@@ -21,6 +21,7 @@ import { address } from './progress.mjs';
 
 const TRUNK = 'rust-conversion';
 const GAME = 'Stargate Galaxy.exe';
+const LAUNCHER = 'Stargate Galaxy Launcher.exe';
 /** What is small already is sent as it is, and the page's text, which the site reads. */
 const AS_IT_IS = /\.(mp3|ttf|png|webp)$|^index\.html$/;
 /** What is told as new in a first release: the last so many things that came in. */
@@ -123,17 +124,23 @@ async function make(dir, of, who, say) {
   say(`of ${commit.slice(0, 9)}, ${git(source, 'log', '-1', '--format=%s').slice(0, 100)}`);
 
   const env = { CARGO_TARGET_DIR: at('built') };
-  const [game, page, looked] = [at('game'), at('page'), at('looked')];
+  const [game, page, launcher, looked] = [at('game'), at('page'), at('launcher'), at('looked')];
   rmSync(looked, { recursive: true, force: true });
   mkdirSync(looked, { recursive: true });
   const rust = path.join(source, 'rust');
   // (Built of this very commit at the last try, stopped later on: not built again.)
   const done = json(at('built.json'), {});
   const already = (what) => done.commit === commit && done[what] === true;
-  const isBuilt = (what) => put(at('built.json'), Object.assign(done.commit === commit ? done : Object.assign(done, { commit, game: false, page: false }), { [what]: true }));
+  const isBuilt = (what) => put(at('built.json'), Object.assign(done.commit === commit ? done : Object.assign(done, { commit, game: false, page: false, launcher: false }), { [what]: true }));
   if (!already('game')) await turn(who, 'build', "The release's Windows game built; 10 min", process.execPath, ['tools/away.mjs', `--out=${game}`], { cwd: rust, env });
   isBuilt('game');
   say('the Windows game is built');
+  // (Where it will ask for the next ones: the address it is given from, whatever `--to` says.)
+  const site = json(at('site.json'))?.url;
+  if (!site) throw new Error(`no site.json in ${dir}: --setup=<the site's address>`);
+  if (!already('launcher')) await turn(who, 'build', "The release's launcher built; 3 min", process.execPath, ['tools/launcher.mjs', `--site=${site}`, `--out=${launcher}`], { cwd: rust, env });
+  isBuilt('launcher');
+  say(`the launcher is built, for ${site}`);
   // (The page's second compiler is kept apart from the computer's own, where this one has it: the owner, 2026-12-23, "yes, install it for the browser version only".)
   const second = path.join(beside(), 'browser', 'rustup');
   if (!already('page')) rmSync(page, { recursive: true, force: true });
@@ -161,22 +168,29 @@ async function make(dir, of, who, say) {
     }
   }
   say('the Windows game opens and draws');
+  // (No window: its page alone, drawn into a file. One that couldn't be opened would leave the players with none.)
+  const drawn = path.join(looked, 'launcher.ppm');
+  const { status, error } = spawnSync(path.join(launcher, LAUNCHER), [`--shot=${drawn}`, '--as=ready'], { windowsHide: true, timeout: 60_000 });
+  const picture = existsSync(drawn) ? readFileSync(drawn) : Buffer.alloc(0);
+  if (status !== 0 || picture.length !== 'P6 1080 645 255\n'.length + 1080 * 645 * 3) throw new Error(`the launcher drew nothing${error ? `: ${error.message}` : ''}`);
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', drawn, path.join(looked, 'launcher.png')], { windowsHide: true });
+  say('the launcher opens and draws');
   const told = await turn(who, 'pictures', "The release's page opened once, till its world is there; 3 min", process.execPath, [path.join(repo, '..', 'rust', 'tools', 'page.mjs'), page, looked, '--address=world=3000&hour=10&quiet', 'wait ready 600', 'shot page.png'], { cwd: rust });
   const wrong = told.split('\n').filter((l) => /console error|^ *[\d.]+ s {2}stopped/.test(l));
   if (wrong.length || statSync(path.join(looked, 'page.png')).size < 100_000) throw new Error(`the page: ${wrong.join('\n') || 'it shows next to nothing'}`);
   say('the page opens and draws');
 
-  await pack(dir, commit, { page, game });
+  await pack(dir, commit, { page, game, launcher });
   const { parts } = json(at('made', 'made.json'));
   const size = (files) => mb(files.reduce((all, f) => all + f.packed.size, 0));
-  say(`packed: the game ${size(parts.game)}, the page ${size(parts.page)}; pictures of both in ${looked}`);
+  say(`packed: the game ${size(parts.game)}, its launcher ${size(parts.launcher)}, the page ${size(parts.page)}; pictures of them in ${looked}`);
 }
 /** What is sent, laid in made/: its files by their sums, and what the list will say of them. */
 export async function pack(dir, commit, from) {
   const made = path.join(dir, 'made');
   rmSync(made, { recursive: true, force: true });
   mkdirSync(path.join(made, 'files'), { recursive: true });
-  const parts = { page: await packed(from.page, 'br', path.join(made, 'files')), game: await packed(from.game, 'gzip', path.join(made, 'files')) };
+  const parts = { page: await packed(from.page, 'br', path.join(made, 'files')), game: await packed(from.game, 'gzip', path.join(made, 'files')), ...(from.launcher ? { launcher: await packed(from.launcher, 'gzip', path.join(made, 'files')) } : {}) };
   put(path.join(made, 'made.json'), { commit, at: Date.now(), parts });
 }
 

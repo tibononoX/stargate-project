@@ -50,6 +50,11 @@ pub fn root() -> Result<PathBuf, String> {
     all.find(|d| d.join("draw/shaders").is_dir()).ok_or("rust/ is not found from here".into())
 }
 
+/// Where what only makes it load faster is kept: beside the rest, but in a game the launcher brought (`away.rs`).
+pub fn cache(root: &Path) -> PathBuf {
+    crate::away::cache().unwrap_or_else(|| root.join("cache"))
+}
+
 /// The same folder in the repository's other checkouts (git's worktrees and the one they are of): none where this is no checkout.
 pub fn elsewhere(folder: &Path) -> Vec<PathBuf> {
     let of = || {

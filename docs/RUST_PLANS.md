@@ -138,5 +138,5 @@ Only those given to a session, and not finished.
 | Speed | Debug - Optimization |
 | The sound | Game - Sound |
 | The weather | World - Weather |
-| In the browser | Game - Browser version |
-| A launcher for friends | Game - Browser version |
+| In the browser | Tool - Distribution |
+| A launcher for friends | Tool - Distribution |

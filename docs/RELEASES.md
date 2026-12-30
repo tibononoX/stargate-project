@@ -22,12 +22,12 @@ release the site has ([FRIENDS_PAGE](FRIENDS_PAGE.md)); at the first, the last t
 
 ## What a release is
 
-**A list and its files.** The list says its number, its commit, what is new, and for each part (`page`, `game`, later `launcher`) every file: its path, its size and SHA-256 once unpacked, and how it is
+**A list and its files.** The list says its number, its commit, what is new, and for each part (`page`, `game`, `launcher`) every file: its path, its size and SHA-256 once unpacked, and how it is
 packed (`none`, `gzip` for the launcher, `br` for a browser) with that packed file's own size and sum. A file is kept and sent by the sum of its packed bytes: what did not change from one release to the
 next is neither sent, kept nor downloaded twice.
 
 **It is signed**, by a P-256 key (the kind Windows checks by itself) whose private half stays on the owner's computer. What is signed travels as `{ text, signature }`, the very text that was signed.
-The public half is one line, `releases.pub` at the root of the repository, read by the site and to be built into the launcher: one file, so the two never part. `node scripts/release.mjs --setup=<the site>` made both (2026-12-30), and never makes another over a key that is there. No such file, and no `RELEASES_KEY` in its
+The public half is one line, `releases.pub` at the root of the repository, read by the site and built into [the launcher](../rust/docs/systems/the-launcher.md): one file, so the two never part. `node scripts/release.mjs --setup=<the site>` made both (2026-12-30), and never makes another over a key that is there. No such file, and no `RELEASES_KEY` in its
 place (a server for tries): the site takes and gives no release, and the page is the one it was built with.
 
 **No password to keep**: the site takes nothing but what a signed list names, byte for byte. So nothing is to be set in CapRover, and the plan's "sender's key" was dropped.

@@ -21,9 +21,7 @@ The owner's own window on the whole Rust project (the owner, 2026-12-23: "an act
 - `overview/src/handed.rs`
 - `overview/src/renew.rs`
 - `overview/src/pictures.rs`
-- `overview/src/paint.rs`
 - `overview/src/parts.rs`
-- `overview/src/gate.rs`
 - `overview/src/read/*`
 - `overview/src/pages/*`
 - `overview/tests/*`
@@ -39,7 +37,7 @@ Out: the window; and there, `away.json`, what the owner took off the list of wha
 
 ## How it is built
 
-**The processor draws it** (`paint.rs`). egui lays the page out with the game's own look (`ui::look`), and its triangles are filled here, a line at a time, into the window's own pixels (softbuffer). The graphics card is never opened: it is the game's and the timings'. A list that goes on past its place fades there into what is behind it (`parts::scrolled`, `Fade`): `a_list_fades_where_it_goes_on`.
+**The processor draws it** (`painted/src/paint.rs`, [the launcher](the-launcher.md)'s too). egui lays the page out with the game's own look (`ui::look`), and its triangles are filled here, a line at a time, into the window's own pixels (softbuffer). The graphics card is never opened: it is the game's and the timings'. A list that goes on past its place fades there into what is behind it (`parts::scrolled`, `Fade`): `a_list_fades_where_it_goes_on`.
 
 **It draws only what changed** (`window.rs`). A thread (`reader.rs`) looks by slow beats: the turns every 2 s, the sessions 4, git 6, the computer 30, all of it once a minute when the window is put away or wholly covered (`machine::seen`). Git is asked in a thread beside it (`reader::Beside`) and never waited for but at the first look: it is started after everything else that runs, and a build that fills the processor held the whole page up with it. What a branch holds is asked once, until it or the trunk moves (`git::Reading`): a commit anywhere used to cost 114 starts of git. Another (`live.rs`) samples the computer: once a second while the turns' page or the first is shown, the programs for the turns' alone, every other second while another is, so that the last two minutes are there when it opens; not at all with the window unseen, the card's driver then let go. The processor's heat, its hottest core's, and its watts are Core Temp's (`read/heat.rs`; the owner, 2026-12-29: "Can you show the W and Temp of the CPU too?"), read from the memory it shares; Windows tells neither, so with Core Temp away they are not there. The processor is seen whole or thread by thread, by two icons in its frame (`pages/computer.rs`; the owner, 2026-12-27: "show each threads individually? With a little switch in that window"; `the_processor_is_seen_whole_or_thread_by_thread`): its threads by Windows' own counters, read with the rest, so their two minutes are there too. It sends what is shown only when its words differ. The window lays them out, and paints only the parts where the shapes differ from those on the screen (`paint::Kept`), over a glass made once, 60 times a second at most: all of it was painted anew for one figure, 30 times (the owner, 2026-12-23: "The UI of the overviewer became a bit slow"). What is painted in part is, pixel for pixel, what it would be whole: `what_is_painted_in_part_is_what_it_would_be_whole`. It goes before the sessions' builds, which fill the processor (`machine::first`). Nothing moves by itself but the live figures, nothing fades, the letters' cursor doesn't blink; a tip is there at once. Its cut corners are clear pixels of a window made transparent. They were a region first: a window that has one is no longer framed by the compositor, and Windows drew its old grey title bar and frame over the page at a new title or a change of the focus (the owner, 2026-12-23: "Overviewer sometimes has weird old windows outlines").
 

@@ -6,12 +6,10 @@
 // Without the development's own (`watch`), Microsoft's C++ library built in, and no folder of this computer named in it: built apart from the rest (its own
 // folder of the build folder, `away`), as those words to the compiler are another build of every library.
 // Needs, beside Rust: the Windows SDK, whose shader compiler goes with it (its `Redist` folder is what Microsoft lets one give).
-import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { laidSounds, licences } from './beside.mjs';
+import { forPlayer, laidSounds, licences } from './beside.mjs';
 
 const NAME = 'Stargate Galaxy.exe';
 const PLATFORM = 'x86_64-pc-windows-msvc';
@@ -27,21 +25,9 @@ const redist = join(SDK, 'Redist', 'D3D', 'x64');
 const none = COMPILER.filter((f) => !existsSync(join(redist, f)));
 if (none.length) throw new Error(`the Windows SDK's ${none.join(', ')} not found in ${redist}`);
 
-if (!args.includes('--bound')) {
-  // (Told so, .cargo/config.toml's own are not read: its processor said again.)
-  const hidden = [[join(process.env.CARGO_HOME ?? join(homedir(), '.cargo')), 'cargo'], [homedir(), 'home'], [root, 'rust']];
-  const flags = ['-Ctarget-cpu=x86-64-v3', '-Ctarget-feature=+crt-static', ...hidden.reverse().map(([from, to]) => `--remap-path-prefix=${from}=${to}`)];
-  const { status, error } = spawnSync('cargo', ['build', '--locked', '--profile', 'live', '-p', 'desk', '--bin', 'desk', '--no-default-features', ...(args.includes('--driven') ? ['--features', 'tried'] : []), '--target-dir', target], {
-    cwd: root, stdio: 'inherit', env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join('\x1f') },
-  });
-  if (error || status !== 0) throw new Error(`cargo failed${error ? `: ${error.message}` : ''}`);
-}
-const exe = readFileSync(join(target, 'live', 'desk.exe'));
-// What would keep it from a player, looked for in what was built.
-const holds = (what) => exe.includes(Buffer.from(what, 'latin1'));
-for (const [what, why] of [[homedir(), 'this computer\'s user is named in it'], ['VCRUNTIME140.dll', 'it asks for Microsoft\'s C++ library']]) if (holds(what)) throw new Error(`not to be given: ${why}`);
+const exe = forPlayer({ crate: 'desk', cpu: 'x86-64-v3', target, build: !args.includes('--bound'), more: ['--no-default-features', ...(args.includes('--driven') ? ['--features', 'tried'] : [])] });
 
-const OURS = [NAME, 'compiler', 'sounds', 'licences.txt'];
+const OURS = [NAME, 'compiler', 'sounds', 'licences.txt', 'licences-launcher.txt'];
 const others = existsSync(out) ? readdirSync(out).filter((f) => !OURS.includes(f)) : [];
 if (others.length) throw new Error(`${out} holds something else (${others.slice(0, 3).join(', ')}): another folder`);
 rmSync(out, { recursive: true, force: true });
@@ -52,6 +38,8 @@ const sounds = laidSounds(join(out, 'sounds'));
 const sdk = readdirSync(join(SDK, 'Licenses')).sort().at(-1);
 for (const f of ['sdk_license.rtf', 'sdk_third_party_notices.rtf']) cpSync(join(SDK, 'Licenses', sdk, f), join(out, 'compiler', f));
 writeFileSync(join(out, 'licences.txt'), licences('desk', PLATFORM, [["Microsoft's shader compiler (the folder compiler)", 'Its licence and notices are beside it: sdk_license.rtf, sdk_third_party_notices.rtf.']]));
+// (The launcher is one file: what it is made with is told here.)
+writeFileSync(join(out, 'licences-launcher.txt'), licences('launcher', PLATFORM));
 
 const all = readdirSync(out, { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
 const mb = (bytes) => (bytes / 1e6).toFixed(1);

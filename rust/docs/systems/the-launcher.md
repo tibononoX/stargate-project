@@ -1,0 +1,71 @@
+# The launcher
+
+## Job
+
+What a friend downloads, one file: it installs itself for them alone, brings the game up to date from the site, starts it (the owner, 2026-12-29: "Ideally we'd have a proper Stargate Galaxy launcher that'd fetch the VPS for updated builds, so I can distribute it to my friends").
+**Not its job**: what a release is, and how one goes out ([RELEASES](../../../docs/RELEASES.md)); what the game does away from the repository ([the window and the devices](window-and-devices.md)); the launcher of our own builds, `tools/launcher.ps1`.
+
+## Owns
+
+- `launcher/src/*`
+- `launcher/build.rs`
+- `launcher/tests/*`
+- `painted/src/*`
+- `tools/launcher.mjs`
+
+**Door**: `Stargate Galaxy Launcher.exe`, the window; `--remove`; for who tries it, `--home=<folder>`, `--site=<address>`, `--shot=<file.ppm> --as=<state>`, `--icon=<file.ico>`. `tools/launcher.mjs --site=<address>`, from `rust/`: builds it as a player has it. The crate `painted`: `paint` (`Painter`, `Sheet`, `Kept`, `Fade`), `gate::draw`, `icon` (`rgba`, `file`).
+
+Door sum: ``
+
+## In and out
+
+In: of the site, `/galaxy/now.json` and `/galaxy/files/<sum>`; built into it, the site's address (`STARGATE_SITE`) and the key's public half (`releases.pub`).
+Out, all of it in the folder the player chose, `%LOCALAPPDATA%/Stargate Galaxy` unless they did: itself; `game/<number>`, a release whole; `release.json`, what the site told last, as it was signed; `coming`, what is on its way; `cache`, what the game keeps to load faster; `places.json`, where the player's own files are, which the game reads (`desk/src/away.rs`): `%LOCALAPPDATA%/Stargate Galaxy/player` unless they chose another. And what Windows is told, for this user alone: a shortcut in the Start menu, one on the desktop if it is wanted, a line among the apps installed.
+
+## How it is built
+
+- **Nothing is taken that the key did not sign** (`list.rs`, `sums.rs`): the list and the order that makes it the current one, each signed, of the same number, and no order older than the last one taken: an old release sent again by somebody else is refused, a newer order of the owner's may go back. Every name in it stays in its folder. A file is looked at as packed, then as unpacked, and never written longer than its list says.
+- **A release is another folder** (`brings.rs`): put together as `<number>.part`, what the one before has the same taken from it (the same file on the disk, a second name of it), the rest downloaded four at a time. It gets its name, then `release.json` names it, then the one before goes. Cut at any point, the one before is whole and is played; what had come goes on from where it was.
+- **It renews itself first** (`work.rs`): Windows lets a program that runs be renamed, so the new one takes its place and is opened, this one ends. The new one can't be opened: the old one is put back. One opened so asks for no other of the same sum: two could else open each other without end.
+- **It installs itself**: opened from anywhere but its own folder, its one button is "Install". Downloaded again though it is there, it opens the one there.
+- **The two folders are the player's to choose** (`folders.rs`; the owner, 2026-12-30: "The user should be able to choose where to install the game, and where its "saved files"/"Documents" are stored too"), as it installs and in its settings after, each in Windows' own window for it. What is picked gets a folder of our name in it, unless it has that name or holds the player's own files already; a place with something else in it, or where nothing can be written, is refused with a word. What moves is copied, each file looked at, before anything of the old place goes; only what is ours goes, and a move that fails leaves all as it was. The game's folder moves with the launcher in it: the new one is opened, and lets go of the old one. Files of another time are where the player's own are to go: they are used, neither is written over.
+- **While one plays** its window is hidden; the game ended as it should, it closes; by a fault, it comes back and says so.
+- **Drawn by the processor** (`painted`, the overview's own painter): the graphics card is the game's. It moves nothing while nothing changes.
+- **For any 64-bit processor**, where the game asks for AVX2 and stops without a word: it is what says so, before anything is downloaded.
+
+## What is modular
+
+Something more to set: a row in `page.rs` `settings`; something it does: `work.rs` `Do`. A state: `At`, its words in `page.rs` `within` and `foot`, its picture in `main.rs` `shot`.
+
+## What must hold
+
+- What node signs is known by Windows, and another text, key or signature is not: `what_node_signs_is_known_here_and_nothing_else`.
+- The next release brings only what changed; what is no more in it goes: `a_release_comes_whole_and_the_next_brings_only_what_changed`.
+- A cut leaves the game that was, and what came is not asked for again: `a_cut_leaves_what_came_and_the_game_that_was`.
+- Changed on the way, too long, too short, not what its list says: refused: `what_was_changed_on_the_way_is_refused`.
+- Another's key, another's order, an old order given again: refused: `only_what_the_key_signed_is_taken_and_never_an_older_order`.
+- A site that can give no file from its middle gives it whole again: the same test.
+- A file an antivirus holds for a moment is waited for, not given up on: `a_file_held_a_moment_by_another_is_waited_for`.
+- No name leaves its folder: `no_name_leaves_its_folder`.
+- No room on the disk is said before anything is asked for: `it_says_so_where_there_is_no_room`.
+- With no network the game here is played; a missing or damaged file comes back; removed, the player's own folder stays: `with_no_network_the_game_here_is_played_and_a_missing_file_comes_back`.
+- A folder that holds something else is refused, and nothing is made before it is asked: `what_would_mix_with_something_else_is_refused`, `what_is_picked_gets_a_folder_of_our_name_and_nothing_is_left_of_the_look`.
+- The player's files move whole, others' stay, a move that fails changes nothing: `the_players_files_move_whole_and_the_game_knows_where`, `a_move_that_fails_leaves_all_as_it_was`; the game's folder too: `the_game_moves_with_its_launcher_and_the_players_files_stay`.
+- The game keeps the player's files where the launcher says: `the_players_files_are_where_the_launcher_says` (desk).
+- A new launcher that can't be opened leaves the old one: `a_new_launcher_that_cant_be_opened_leaves_the_old_one`.
+
+## Why so
+
+- **Windows' own network and sums** (WinHTTP, CNG): its certificates and proxies, nothing of ours in what everything rests on, and no library more.
+- **A folder a release, not one put right in place**: a file replaced while another is not yet would be a game of no release at all.
+- **The one before is not kept** once the new one is whole: the owner goes back for everybody by an order; and it is 70 MB.
+- **The player's files are not in Documents of themselves**: OneDrive often sends all of Documents away as it changes, and the game writes there every few seconds. Who wants them there picks it.
+- **Not signed for Windows**: its blue window ("More info", "Run anyway") meets a friend once, at the first start. Only a paid certificate lessens it (the owner has the choice: the plan's page).
+
+## Cost
+
+Closed while nobody plays. Open and hidden while one does, it waits for the game's end and draws nothing.
+
+## State
+
+Being built, 2026-12-30 ([the plan](../../../docs/rust-plan/17-in-the-browser/06-one-release-and-a-launcher.md), RL4).
