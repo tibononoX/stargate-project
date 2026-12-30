@@ -24,6 +24,8 @@ server/               @stargate/server: Express 5 + helmet (strict CSP), /api, s
                       (planet views carry the resolved environment)
                       src/friends.ts: the friends' page, /progress (docs/FRIENDS_PAGE.md)
                       src/releases.ts: the 3D game's releases, /galaxy, taken signed and given to the page and the launcher
+                      src/download.ts: the game's download page and its privacy page, /galaxy, for whoever has the address
+                      src/runs.ts: the players' runs, sent by their launcher if they said yes, 30 days (docs/rust-plan/17-in-the-browser/07-players-runs.md)
                       (docs/RELEASES.md); test/releaseMade.ts makes small ones
                       src/access.ts: who may do what. Players: their planet's name; its seed, rolled at sign-up, is final,
                       and with it its world (the pyramid) and its gate address (shared address.ts seededAddress, drawn by

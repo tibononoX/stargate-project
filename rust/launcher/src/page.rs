@@ -5,6 +5,9 @@ use egui::text::{LayoutJob, TextWrapping};
 use egui::{Align2, Color32, CursorIcon, FontId, Id, Painter, Pos2, Rect, ScrollArea, Sense, Shape, Stroke, Ui, UiBuilder, Vec2, pos2, vec2};
 use std::path::PathBuf;
 
+mod runs;
+pub use runs::Runs;
+
 use painted::gate;
 use ui::look::{self, UNIT};
 
@@ -34,6 +37,14 @@ pub enum Asked {
     Open(Which),
     Choose(Which),
     Remove,
+    /// The save of the branch shown.
+    Erase,
+    /// Whether the player's runs are sent, as they answered it; the nickname changed; what the site has of them deleted; the files shown; the site's page of it.
+    Answer { yes: bool, name: String },
+    Name(String),
+    Forget,
+    Sent,
+    Privacy,
 }
 /// What is the page's own, from one frame to the next.
 #[derive(Clone, Debug)]
@@ -52,11 +63,15 @@ pub struct Shown {
     pub choosing: bool,
     /// Why the one picked can't be taken.
     pub word: Option<String>,
+    pub runs: Runs,
+    /// Whether that branch has a save; whether to erase it is being asked.
+    pub save: bool,
+    pub erasing: bool,
     pub asked: Vec<Asked>,
 }
 impl Default for Shown {
     fn default() -> Shown {
-        Shown { settings: false, desktop: true, branch: Branch::Live, offered: Vec::new(), installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, asked: Vec::new() }
+        Shown { settings: false, desktop: true, branch: Branch::Live, offered: Vec::new(), installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, runs: Runs::default(), save: false, erasing: false, asked: Vec::new() }
     }
 }
 
@@ -101,7 +116,7 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
     let share = if way[1] == 0 { 0.0 } else { way[0] as f32 / way[1] as f32 };
     let open = matches!(s.at, At::Ready | At::Playing);
     // (Nothing to tell beside it yet: it stands alone.)
-    let beside = shown.settings || s.release.as_ref().is_some_and(|r| !r.2.is_empty()) || s.at == At::New;
+    let beside = shown.settings || shown.runs.ask || s.release.as_ref().is_some_and(|r| !r.2.is_empty()) || s.at == At::New;
     let middle = at(all, if beside { MIDDLE[0] } else { SIZE[0] / 2.0 }, MIDDLE[1]);
     lit(&p, middle, open);
     if open {
@@ -118,7 +133,9 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
     let side = Rect::from_min_max(at(all, 40.5, 6.4), at(all, 69.0, 36.8));
     if beside {
         p.vline(side.left() - 1.5 * UNIT, side.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
-        if shown.settings {
+        if shown.runs.ask {
+            runs::question(ui, side, shown);
+        } else if shown.settings {
             settings(ui, side, s, shown);
         } else if s.at == At::New {
             chosen(ui, side, shown);
@@ -211,6 +228,10 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
     let button = place(PRESSED);
     let p = ui.painter().clone();
     match &s.at {
+        At::Ready if shown.runs.ask => {
+            p.text(c, Align2::CENTER_CENTER, "One question first", look::read(1.1), look::TEXT);
+            return;
+        }
         At::Ready => {
             if great(ui, button, "Play") {
                 shown.asked.push(Asked::Work(Do::Play));
@@ -328,15 +349,12 @@ fn corner(ui: &mut Ui, all: Rect, shown: &mut Shown) {
         shown.asked.push(Asked::PutAway);
     }
     if shown.installed
+        && !shown.runs.ask
         && one(2.0, if shown.settings { "Back to what is new" } else { "Settings" }, shown.settings, &|p, c, s| {
-            p.circle_stroke(c, 0.36 * UNIT, s);
-            for k in 0..8 {
-                let (y, x) = (k as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
-                p.line_segment([c + vec2(x, y) * 0.44 * UNIT, c + vec2(x, y) * 0.68 * UNIT], s);
-            }
+            look::gear(p, c, 0.66 * UNIT, s.color);
         })
     {
-        shown.settings = !shown.settings;
+        (shown.settings, shown.erasing) = (!shown.settings, false);
     }
 }
 fn tip(ui: &mut Ui, text: &str) {
@@ -408,9 +426,9 @@ fn sign(ui: &mut Ui, c: Pos2, (which, name): (Which, &str), folder: bool) -> boo
 }
 /// One of the two folders: where it is, and what may be done with it.
 fn folder(ui: &mut Ui, which: Which, does: &str, shown: &mut Shown, idle: bool) {
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 4.4 * UNIT), Sense::hover());
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 4.0 * UNIT), Sense::hover());
     let k = which as usize;
-    named(ui, r.min + vec2(0.0, 1.35 * UNIT), ["The game's folder", "Your own files"][k], does);
+    named(ui, r.min + vec2(0.0, 1.2 * UNIT), ["The game's folder", "Your own files"][k], does);
     let mut right = r.right();
     if idle && !shown.choosing {
         let y = r.center().y;
@@ -427,15 +445,15 @@ fn folder(ui: &mut Ui, which: Which, does: &str, shown: &mut Shown, idle: bool) 
     }
     let p = ui.painter();
     if let Some(free) = shown.free[k].filter(|_| !shown.installed) {
-        p.text(pos2(right - 0.4 * UNIT, r.top() + 1.35 * UNIT), Align2::RIGHT_CENTER, format!("{} GB free", free / 1_000_000_000), look::read(0.95), look::SECOND);
+        p.text(pos2(right - 0.4 * UNIT, r.top() + 1.2 * UNIT), Align2::RIGHT_CENTER, format!("{} GB free", free / 1_000_000_000), look::read(0.95), look::SECOND);
     }
     let font = look::read(0.95);
     let path = short(p, &shown.places[k].display().to_string(), &font, right - r.left() - 0.6 * UNIT);
-    p.text(pos2(r.left(), r.top() + 2.95 * UNIT), Align2::LEFT_CENTER, path, font, look::SECOND);
+    p.text(pos2(r.left(), r.top() + 2.75 * UNIT), Align2::LEFT_CENTER, path, font, look::SECOND);
     under(ui, r);
 }
 const GAME: &str = "The game and this launcher, and what the game keeps to load faster: a folder for Live, a folder for Dev. Each takes some hundreds of MB.";
-const SAVED: &str = "Your settings, your places and the game's reports, those of Live and of Dev each in their own folder. They stay when the game is removed.";
+const SAVED: &str = "Your settings, your save and the game's reports, those of Live and of Dev each in their own folder. They stay when the game is removed.";
 /// Before it is installed: where it will go.
 fn chosen(ui: &mut Ui, r: Rect, shown: &mut Shown) {
     // (Beside the gate's middle: there is no more to tell than this.)
@@ -448,6 +466,30 @@ fn chosen(ui: &mut Ui, r: Rect, shown: &mut Shown) {
         tick(ui, r, "Desktop shortcut", &mut shown.desktop);
     });
 }
+/// How high a line of the settings is, so that all of them have room.
+const LINE: f32 = 3.2;
+/// The save of the branch shown, and to begin again: asked twice, for there is no way back.
+fn save(ui: &mut Ui, shown: &mut Shown, idle: bool) {
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), LINE * UNIT), Sense::hover());
+    let button = |k: f32| Rect::from_center_size(pos2(r.right() - (3.4 + 7.4 * k) * UNIT, r.center().y), vec2(6.8, 2.1) * UNIT);
+    let at = pos2(r.left(), r.center().y);
+    if shown.erasing {
+        let words = format!("Erase it, in {}?", shown.branch.name());
+        ui.painter().text(at, Align2::LEFT_CENTER, words, look::read(1.05), look::AMBER);
+        // (To keep it lies where the first press was: pressed twice by mistake, nothing is lost.)
+        if lesser(ui, button(0.0), "Keep", idle) {
+            shown.erasing = false;
+        }
+        if lesser(ui, button(1.0), "Erase it", idle) {
+            shown.erasing = false;
+            shown.asked.push(Asked::Erase);
+        }
+    } else {
+        named(ui, at, "Your save", "Where you are, your ships, your places and your tracks, for Live and for Dev each. Erase it and the next start is a new game, on another world. Your settings stay.");
+        shown.erasing = lesser(ui, button(0.0), "Erase", idle);
+    }
+    under(ui, r);
+}
 fn settings(ui: &mut Ui, r: Rect, s: &State, shown: &mut Shown) {
     let idle = matches!(s.at, At::Ready | At::Stuck(_));
     column(ui, r, |ui| {
@@ -455,17 +497,20 @@ fn settings(ui: &mut Ui, r: Rect, s: &State, shown: &mut Shown) {
         ui.add_space(0.8 * UNIT);
         folder(ui, Which::Game, GAME, shown, idle);
         folder(ui, Which::Saved, SAVED, shown, idle);
-        for (name, does, button, asks) in [
-            ("The game's files", "Looks at every file of the game, and brings again any that is damaged or missing.", "Check", Asked::Work(Do::Mend)),
-            ("Remove the game", "Takes the game and this launcher off this computer. Your own files stay where they are.", "Remove", Asked::Remove),
-        ] {
-            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 3.6 * UNIT), Sense::hover());
+        if shown.save {
+            save(ui, shown, idle);
+        }
+        let line = |ui: &mut Ui, name: &str, does: &str, button: &str, asks: Asked, shown: &mut Shown| {
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), LINE * UNIT), Sense::hover());
             named(ui, pos2(r.left(), r.center().y), name, does);
             if lesser(ui, Rect::from_center_size(pos2(r.right() - 3.4 * UNIT, r.center().y), vec2(6.8, 2.1) * UNIT), button, idle) {
                 shown.asked.push(asks);
             }
             under(ui, r);
-        }
+        };
+        line(ui, "The game's files", "Looks at every file of the game, and brings again any that is damaged or missing.", "Check", Asked::Work(Do::Mend), shown);
+        runs::settings(ui, shown);
+        line(ui, "Uninstall", "Takes the game and this launcher off this computer. Your own files stay where they are.", "Remove", Asked::Remove, shown);
     });
 }
 

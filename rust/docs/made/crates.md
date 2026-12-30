@@ -6,7 +6,7 @@ Made from the code by `tools docs`, never by hand.
 |---|---|---|---|---|
 | `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 192 | 28019 |
 | `base` |  |  | 21 | 3868 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 334 | 73877 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 334 | 74045 |
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 475 | 38084 |
 | `forms` | `base`, `rules` |  | 260 | 53177 |
 | `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |
@@ -14,16 +14,16 @@ Made from the code by `tools docs`, never by hand.
 | `land_ground` | `base`, `land_given` |  | 2 | 10 |
 | `land_places` | `base`, `land_given` |  | 2 | 10 |
 | `land_rest` | `base`, `land_given` |  | 2 | 19 |
-| `launcher` | `painted`, `ui` |  | 15 | 3320 |
+| `launcher` | `painted`, `ui` |  | 18 | 4229 |
 | `make` |  |  | 13 | 2186 |
 | `overview` | `painted`, `ui` |  | 113 | 24390 |
 | `packet` |  |  | 4 | 309 |
 | `painted` | `ui` |  | 4 | 678 |
-| `rules` | `base` | `today` | 86 | 17257 |
+| `rules` | `base` | `today` | 86 | 17293 |
 | `sim` | `base`, `rules`, `forms` |  | 146 | 26659 |
 | `site` |  | `base`, `desk`, `sound` | 7 | 443 |
 | `sound` | `base`, `rules` |  | 125 | 25836 |
 | `today` | `base` |  | 2 | 294 |
-| `tools` | `draw`, `make` |  | 106 | 12511 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 39 | 12334 |
+| `tools` | `draw`, `make` |  | 106 | 12512 |
+| `ui` | `base`, `packet`, `rules`, `sim` |  | 39 | 12347 |
 | `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 349 | 62472 |

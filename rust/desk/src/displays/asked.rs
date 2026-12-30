@@ -93,7 +93,7 @@ impl crate::flown::Flown {
     /// Where one's own marks, the ships and what crossed the ground are kept from one run to the next, where the game is played: a driven copy's own in its folder.
     pub fn hud_keeps(&mut self, told: &crate::told::Told, root: &std::path::Path, pool: &Pool) {
         if crate::screened::plays(told) {
-            let at = told.drive.as_deref().unwrap_or(root);
+            let at = &told.drive.as_ref().map_or_else(|| crate::away::save(root), Into::into);
             self.placed.keeps(at, Some(pool));
             self.tracks.keeps(at);
             self.fleet.keeps(at);

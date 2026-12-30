@@ -59,6 +59,8 @@ place (a server for tries): the site takes and gives no release, and the page is
 | `GET now.json` | The current list and order as they were signed, and the numbers kept: for the launcher |
 | `GET files/<sum>` | A file as packed, from where a download was cut if asked so |
 | `GET play` | The game's page, of the current release; admins have the same at `/tools/camera` |
+| `GET` alone | The download's page, for whoever was given its address (`server/src/download.ts`, its files in `download/page/`); `launcher`: the launcher itself, unpacked, under its name; `privacy`: what the launcher sends, to whom, for how long |
+| `runs` | The players' runs, of who said yes: [their page](rust-plan/17-in-the-browser/07-players-runs.md#part-3-the-site-takes-and-keeps) |
 | `GET r/<number>/...` | A release's page's own files, at an address of their own, kept for good by the browser |
 
 **Two lines of releases**: what is above is Live's; Dev's is the same under `/galaxy/dev`, kept in a folder of its own (`releases-dev`). The list and the order each say their branch, and are refused by the other's.
@@ -69,7 +71,7 @@ place (a server for tries): the site takes and gives no release, and the page is
 - **An order works once**: older than the last one, it is refused, so an old one sent again by somebody else turns nothing back.
 - **Two are kept, the current one and the one before** (`KEPT`; the owner, 2026-12-30: "Make sure the website only keeps the release of before to save space"): so one can go back, and a page open while
   the release changes finds its own files still. What neither names is deleted as the release changes; only while a new one is being sent are its files there too.
-- **The database's disk is never filled** (they lie beside it, in `/app/data/releases`): 1 GB at most of each branch, and none taken that would leave less than 2 GB free.
+- **The database's disk is never filled** (they lie beside it, in `/app/data/releases`): 1 GB at most of each branch, and none taken that would leave less than 5 GB free (the server's nightly copy of the database stops under 2).
 - **A damaged release is not given**: the site then has the page it was built with, or none.
-- **Open to whoever has the address**, no account, no cookie; no search engine keeps it.
+- **Open to whoever has the address**, no account, no cookie; no search engine keeps it, and nothing public on the site names it, `/legal` neither (the owner, 2026-12-30: "don't reference it ofc"; `download.test.ts`).
 - **The private key lost, no launcher already given will take another release**: a copy of it belongs somewhere safe, off this computer.

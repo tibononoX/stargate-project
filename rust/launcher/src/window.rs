@@ -8,10 +8,13 @@ use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
-use launcher::brings::Way;
+use launcher::brings::{Fault, Way};
 use launcher::folders::{self, Which};
+use launcher::home::Home;
 use launcher::marks::{self, TITLE};
-use launcher::page::{self, Asked, PIXELS, SIZE, Shown};
+use launcher::page::{self, Asked, PIXELS, Runs, SIZE, Shown};
+use launcher::runs::{self, Answer};
+use launcher::site::Web;
 use launcher::work::{At, Do, Offer, Say, State, Work, offered};
 use painted::icon;
 use painted::paint::{Kept, Painter};
@@ -40,7 +43,7 @@ impl Drawn {
     fn new() -> Drawn {
         let ctx = egui::Context::default();
         look::set(&ctx);
-        ctx.all_styles_mut(|s| s.animation_time = 0.0);
+        ctx.all_styles_mut(|s| (s.animation_time, s.visuals.text_cursor.blink) = (0.0, false));
         Drawn { ctx, painter: Painter::default(), kept: Kept::default() }
     }
     /// How many pixels a point of egui's is.
@@ -90,6 +93,8 @@ enum Heard {
     Picked(Which, Option<PathBuf>),
     /// The games that can be picked.
     Offered(Vec<Offer>),
+    /// What the site had of the player's runs deleted, or why not.
+    Forgotten(Result<(), Fault>),
 }
 
 struct Program {
@@ -102,24 +107,36 @@ struct Program {
     window: Option<(Rc<Window>, Surface)>,
     events: Vec<Event>,
     pointer: Option<Pos2>,
+    held: Modifiers,
     start: Instant,
     last: Instant,
     failed: Option<String>,
     remove: bool,
+    home: Home,
+    /// The site, for the player's runs; its address.
+    web: Arc<Web>,
+    site: String,
 }
 /// Whether the player asked for it all to be removed.
-pub fn run(work: Work) -> Result<bool, String> {
+pub fn run(work: Work, web: Arc<Web>, address: &str) -> Result<bool, String> {
     let events = EventLoop::<Heard>::with_user_event().build().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Wait);
     let (ask, asked) = channel();
     let (send, way) = (events.create_proxy(), work.way.clone());
     let (says, installed) = (send.clone(), work.installed());
     let (tells, site, home, key) = (send.clone(), work.site.clone(), work.home.clone(), work.key.clone());
+    let own = home.clone();
+    let mut answer = Answer::of(&own);
+    let asks = installed && answer.open();
+    if asks {
+        answer.seen();
+        answer.keep(&own).ok();
+    }
     // (Beside what is brought: neither waits for the other.)
     std::thread::spawn(move || tells.send_event(Heard::Offered(offered(site.as_ref(), &home, &key))));
     let worker = std::thread::spawn(move || work.run(&asked, &|s| _ = says.send_event(Heard::Work(s))));
     let now = Instant::now();
-    let shown = Shown { installed, ..Shown::default() };
+    let shown = Shown { installed, runs: Runs::of(&answer, runs::any(&own), asks), ..Shown::default() };
     let mut program = Program {
         drawn: Drawn::new(),
         state: State::default(),
@@ -130,10 +147,14 @@ pub fn run(work: Work) -> Result<bool, String> {
         window: None,
         events: Vec::new(),
         pointer: None,
+        held: Modifiers::NONE,
         start: now,
         last: now,
         failed: None,
         remove: false,
+        home: own,
+        web,
+        site: address.trim_end_matches('/').into(),
     };
     events.run_app(&mut program).map_err(|e| e.to_string())?;
     // (What is being written is ended first: what came of a file is kept for the next time.)
@@ -199,7 +220,7 @@ impl Program {
         }
         self.drawn.paint(&mut buffer, pixels);
         buffer.present().ok();
-        window.set_cursor(if pointer == egui::CursorIcon::PointingHand { winit::window::CursorIcon::Pointer } else { winit::window::CursorIcon::Default });
+        window.set_cursor(if pointer == egui::CursorIcon::PointingHand { winit::window::CursorIcon::Pointer } else if pointer == egui::CursorIcon::Text { winit::window::CursorIcon::Text } else { winit::window::CursorIcon::Default });
         self.last = Instant::now();
         let window = window.clone();
         for a in std::mem::take(&mut self.shown.asked) {
@@ -244,7 +265,49 @@ impl Program {
                 self.remove = true;
                 events.exit();
             }
+            Asked::Erase => {
+                self.shown.word = Some(match self.home.erases(self.shown.branch) {
+                    Ok(()) => "Your save is erased: the next start is a new game".into(),
+                    Err(e) => format!("Your save couldn't be erased: {e}"),
+                });
+                self.shown.save = self.home.has_save(self.shown.branch);
+                self.again();
+            }
+            Asked::Answer { yes, name } => self.answers(|a| {
+                a.named(&name);
+                a.says(yes, runs::now())
+            }),
+            Asked::Name(name) => {
+                self.answers(|a| {
+                    a.named(&name);
+                    Some(())
+                });
+                let (web, home) = (self.web.clone(), self.home.clone());
+                // (What the site has is known by its new name at once.)
+                std::thread::spawn(move || runs::alone(&home, true).map(|_held| runs::send(&home, web.as_ref())));
+            }
+            Asked::Forget => {
+                let (web, home, send) = (self.web.clone(), self.home.clone(), self.send.clone());
+                std::thread::spawn(move || send.send_event(Heard::Forgotten(runs::forget(&home, web.as_ref()))));
+            }
+            Asked::Sent => {
+                let folder = runs::folder(&self.home, self.shown.branch);
+                std::fs::create_dir_all(&folder).ok();
+                marks::show(&folder);
+            }
+            Asked::Privacy => marks::goes(&format!("{}/galaxy/privacy", self.site)),
         }
+    }
+    /// What the player says of their runs, kept before it is shown: one that can't be kept is no yes.
+    fn answers(&mut self, says: impl FnOnce(&mut Answer) -> Option<()>) {
+        let mut a = Answer::of(&self.home);
+        let done = says(&mut a).ok_or("Windows gave no number by chance".to_string()).and_then(|()| a.keep(&self.home).map_err(|e| e.to_string()));
+        if let Err(e) = done {
+            self.shown.word = Some(format!("Your answer couldn't be kept: {e}"));
+            a = Answer::of(&self.home);
+        }
+        self.shown.runs = Runs::of(&a, runs::any(&self.home), false);
+        self.again();
     }
 }
 impl Program {
@@ -279,7 +342,8 @@ impl Program {
                     self.shown.free = places.each_ref().map(|p| folders::free(p));
                     self.shown.places = places;
                 }
-                (self.shown.word, self.shown.branch) = (None, s.branch);
+                (self.shown.word, self.shown.branch, self.shown.erasing) = (None, s.branch, false);
+                self.shown.save = self.home.has_save(s.branch);
                 self.state = s;
             }
         }
@@ -308,6 +372,14 @@ impl ApplicationHandler<Heard> for Program {
             Heard::Work(say) => self.says(events, say),
             Heard::Picked(which, folder) => self.picked(which, folder),
             Heard::Offered(all) => self.shown.offered = all,
+            Heard::Forgotten(done) => {
+                self.shown.word = Some(match done {
+                    Ok(()) => "Everything the site had of your games is deleted".into(),
+                    Err(Fault::Disk(e)) => format!("This computer's disk: {e}"),
+                    Err(_) => "The site can't be reached: nothing is deleted yet. Try again later".into(),
+                });
+                self.shown.runs.any = runs::any(&self.home);
+            }
         }
         self.again();
     }
@@ -341,9 +413,22 @@ impl ApplicationHandler<Heard> for Program {
                 self.events.push(Event::MouseWheel { unit, delta, phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: Modifiers::NONE });
             }
             WindowEvent::KeyboardInput { event, .. } => {
-                let winit::keyboard::PhysicalKey::Code(code) = event.physical_key else { return };
-                let Some(key) = ui::input::key_of(&format!("{code:?}")) else { return };
-                self.events.push(Event::Key { key, physical_key: Some(key), pressed: event.state == ElementState::Pressed, repeat: event.repeat, modifiers: Modifiers::NONE });
+                // (What is written, whatever the keyboard; with Ctrl or Alt alone it is an order. AltGr is both.)
+                if let Some(text) = event.text.as_ref().filter(|t| event.state == ElementState::Pressed && self.held.ctrl == self.held.alt && !t.chars().any(char::is_control)) {
+                    self.events.push(Event::Text(text.to_string()));
+                }
+                let key = match event.physical_key {
+                    winit::keyboard::PhysicalKey::Code(code) => ui::input::key_of(&format!("{code:?}")),
+                    _ => None,
+                };
+                let Some(key) = key else { return self.again() };
+                let modifiers = self.held;
+                self.events.push(Event::Key { key, physical_key: Some(key), pressed: event.state == ElementState::Pressed, repeat: event.repeat, modifiers });
+            }
+            WindowEvent::ModifiersChanged(m) => {
+                let m = m.state();
+                self.held = Modifiers { alt: m.alt_key(), ctrl: m.control_key(), shift: m.shift_key(), mac_cmd: false, command: m.control_key() };
+                return;
             }
             _ => return,
         }
