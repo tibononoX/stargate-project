@@ -23,7 +23,7 @@ The weather of a world, a function of its seed, the shared moment and the place:
 
 **Door**: `Clock`, `Hours`; `Table` (`land_at`), `Belts` (`give`), `in_season`, `falls_in`; `Ground` (`on`), `Grounds` (`new`, `turned`, `at`); `AtEye` (`of`, `towards`, `shown`, `word`, `CLEAR`); `cells`: `Cells` (`born`, `slot`, `slots`), `Shower`, `under`; `flashes`: `flashes`, `Flash`, `rate`; `round`: `Round` (`beat`, `whole`, `showers`), `born`; `wind_at`, `wind_over_sea` (the same over open sea), `Wind`, `pushes`; `systems`: `Made` (`at`, `find`), `Systems` (`give`), `over` (`Over`, its `combed`: the wind its clouds are combed by); of the 2D game's: `Skies` (`of`, `at`, `worked_out`, `between`, `shown`, `round`), `weather_at`, `climate`, `storm_power`, `local_temperature`; `wind_at`, `gust_factor`, `squalls_between`; `ground_since`, `ground_wetness`, `ground_after`; `storm_flashes`, `flashes_of`, `lightning_at`.
 
-Door sum: `f9ca5777`
+Door sum: `69399c0d`
 
 ## In and out
 
