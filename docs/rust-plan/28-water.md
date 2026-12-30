@@ -59,5 +59,5 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-26 ("start a
 1. The sea moved by its waves near the eye (WA6): **taken as a yes**, by the owner's wish for realistic waves (2026-12-30).
 2. Tides (WA10). Advised: yes, last.
 3. How wild a sea may be where one stands. Advised: as the rule says, no cap.
-4. Breaking waves: **simulated near one, by rule far off**, by their wish for simulated water that day; never sculpted, no curling tube.
+4. Breaking waves: **simulated near one, by rule far off**, by their wish for simulated water that day; never sculpted. A wave that curls over is [proposed on top](28-water/07-real-waves-and-simulated-water.md#a-wave-that-curls-over-proposed), not agreed yet.
 5. A session for the water: **yes, one of its own** (2026-12-30), begun at WA0 and WA1.
