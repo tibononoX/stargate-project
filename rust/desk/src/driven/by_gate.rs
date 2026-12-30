@@ -24,6 +24,9 @@ pub(super) fn stands(f: &Flown) -> Vec<(&'static str, [f64; 3])> {
 }
 /// How far right and up, degrees, one turns to look at one of them.
 pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
+    if let Some(by) = f.flies_free().then(|| super::skies::toward(f, name)).flatten() {
+        return Ok(by);
+    }
     let all = stands(f);
     let want = name.to_lowercase();
     // (As he is reckoned, on foot aboard: the mouse turns him in it, however it is tilted. Sat in it, his eye is told on the chart, its tilt in it already.)
