@@ -459,7 +459,8 @@ fn main_() {
   }
   // (The sun's glare in the eye, over all: the last pass lays it, pass/tone.wgsl.)
   // (Where a star's point is the smoothing leaves the pixel as it is: `starOf_`, swift.wgsl.)
-  o = vec4f(dithered(c), select(1.0, STAR_IS_, star_.w > 0.5));
+  // (And nothing there else, 0: how much a windshield laid over it covers is then read off it, `clearTo_`, clearing.wgsl.)
+  o = vec4f(dithered(c), select(0.0, STAR_IS_, star_.w > 0.5));
 }
 
 var<private> o: vec4f;
