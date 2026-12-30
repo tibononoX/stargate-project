@@ -130,9 +130,14 @@ fn two_suns_give_what_both_do() {
     let mut lit = |much: f64| {
         (hour.eclipsed, hour.hides[0]) = (much, much);
         sky.give(&hour, &Eye::GATE, &SEEN, &mut f);
-        assert_eq!((f.u_sunShows, f.u_skyShows), ((1.0 - much) as f32, hour.left() as f32), "its land's sky as dark as its sky");
-        sky.give_own(&hour, &Eye::GATE, &SEEN, &mut f);
+        // (Its land's sky as dark as its sky, and the air before that land: one star for all, as the sky's own pass has it.)
         let star = f64::from(f.u_star.x);
+        let near = |a: f64, b: f64| assert!((a - b).abs() <= 1e-6 * hour.star[0], "{much}: {a} {b}");
+        near(star, hour.star[0] * hour.left());
+        near(star * f64::from(f.u_skyShows), hour.star[0] * hour.left());
+        near(star * f64::from(f.u_sunShows), hour.star[0] * (1.0 - much));
+        sky.give_own(&hour, &Eye::GATE, &SEEN, &mut f);
+        near(f64::from(f.u_star.x), star);
         (star, f.u_bodyLight.iter().map(|b| star * f64::from(b.x)).sum::<f64>())
     };
     let (day, dusk) = (lit(0.0), lit(1.0));
