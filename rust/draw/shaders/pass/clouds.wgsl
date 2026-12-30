@@ -63,6 +63,17 @@ fn shadeOn_(o: vec3f, to: vec3f, land: f32, pixel: f32, sun: vec3f) -> f32 {
   return 1.0 - mix(near_, far_, smoothstep(0.3, 1.5, wide)) * smoothstep(-0.05, 0.12, mu) * clouded_.rests.y * smoothstep(0.0, PALES_, rise * world_.R_);
 }
 
+// Their light seen from under them, the way `to`: what comes down through them, spread, a thin one paler and a thick one greyer, by slow degrees: as much brighter as it truly is, a
+// thin edge drew a pale line round every dark middle. A thin one brighter yet towards the sun; the last of a low sun lights them from beneath; and what the land sends back up.
+fn fromUnder_(to: vec3f, mu: f32, evening: f32, thick: f32, any: f32, direct: vec3f, warm: vec3f, ambient: vec3f) -> vec3f {
+  let grey: f32 = smoothstep(0.0, 1.0, log2(1.0 + thick) / 7.5);
+  let ahead: f32 = 1.0 + 2.0 * pow(max(dot(to, fr.u_sunAt), 0.0), 12.0) * exp(-0.1 * thick);
+  // (Thin ones glow, thick ones are darker embers; and the sky's blue on them gives way, or they were peach.)
+  let low: f32 = LIT_ * evening * smoothstep(0.0, 6.0, thick) * mix(1.3, 0.35, grey) * (0.7 + 0.6 * max(dot(to, fr.u_sunAt), 0.0));
+  let bounced: vec3f = FROM_LAND_ * (max(mu, 0.0) * direct + ambient) * (1.0 - 0.5 * any);
+  return mix(0.5, 0.3, grey) * max(mu, 0.0) * ahead * warm + low * warm + mix(0.7, 0.4, grey) * (1.0 - 0.4 * evening) * ambient + bounced;
+}
+
 @fragment
 fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location(0) vec4f {
   let deep: f32 = textureLoad(u_onceDepth, vec2i(px.xy), 0);
@@ -126,14 +137,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   var hides: f32;
   var left: f32;
   if (under) {
-    // (From under them: what comes down through them, spread, a thin one paler and a thick one greyer, by slow degrees: as much brighter as it truly is, a thin edge drew a pale
-    // line round every dark middle. A thin one brighter yet towards the sun; the last of a low sun lights them from beneath; and what the land sends back up.)
-    let grey: f32 = smoothstep(0.0, 1.0, log2(1.0 + thick) / 7.5);
-    let ahead: f32 = 1.0 + 2.0 * pow(max(dot(to, fr.u_sunAt), 0.0), 12.0) * exp(-0.1 * thick);
-    // (Thin ones glow, thick ones are darker embers; and the sky's blue on them gives way, or they were peach.)
-    let low: f32 = LIT_ * evening * smoothstep(0.0, 6.0, thick) * mix(1.3, 0.35, grey) * (0.7 + 0.6 * max(dot(to, fr.u_sunAt), 0.0));
-    let bounced: vec3f = FROM_LAND_ * (max(mu, 0.0) * direct + ambient) * (1.0 - 0.5 * any);
-    cloud = mix(0.5, 0.3, grey) * max(mu, 0.0) * ahead * warm + low * warm + mix(0.7, 0.4, grey) * (1.0 - 0.4 * evening) * ambient + bounced;
+    cloud = fromUnder_(to, mu, evening, thick, any, direct, warm, ambient);
     // (What stands behind them, the sun, a moon, the stars, is seen through the thin of them alone.)
     hides = any * (1.0 - exp(-0.6 * thick)) * clouded_.much * (1.0 - smoothstep(LOST_.x, LOST_.y, off * world_.R_ * 0.001));
     left = 1.0 - hides;
