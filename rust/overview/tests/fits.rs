@@ -1,5 +1,6 @@
 //! What goes before a timing that is next: what should be over before it can start (the owner, 2026-12-26: "locking 2 slots for 23min just because a timing is next
 //! isn't right"). The same line as scripts/turnTimed.test.mjs.
+use overview::read::guess;
 use overview::read::turns::{Mode, Ticket, queue, starts};
 
 const MIN: i64 = 60_000;
@@ -30,4 +31,13 @@ fn short_jobs_go_before_a_timing_that_waits_for_a_long_one() {
     let words = |t: Ticket, words: &str| Ticket { purpose: words.into(), ..t };
     let next = queue(&[merge.clone(), words(timing, "the timing; 6 min"), words(ticket("short", 4, 3), "a test; 3 min")], 2 * MIN, Mode::Slow);
     assert_eq!(starts(&[words(merge, "a merge; 16 min")], &next, &[], 2 * MIN, Mode::Slow), [Some(2 * MIN), Some(16 * MIN + 1)]);
+}
+
+/// The line is told by the script's own numbers.
+#[test]
+fn what_goes_before_a_timing_is_the_script_s_own_rule() {
+    let timed = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turnTimed.mjs")).expect("scripts/turnTimed.mjs");
+    for said in [format!("SHORT_MS = {} * 60_000;", guess::SHORT_MS / 60_000), format!("MORE = {:.2};", guess::MORE - 1.0)] {
+        assert!(timed.contains(&said), "{said}");
+    }
 }

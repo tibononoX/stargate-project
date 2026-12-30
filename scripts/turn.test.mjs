@@ -66,11 +66,11 @@ test('from when a timing asks, no job starts that would keep it waiting longer t
   const all = [t('a', 'main', 1, { started: 1, lasts: 20 * MIN }), t('b', 'load', 1, { timing: true }), t('c', 'plants', 2, { lasts: 14 * MIN }), t('d', 'hud', 3, { lasts: 3 * MIN }), t('e', 'sea', 4)];
   const go = (of, now, more) => of.filter((o) => mayStart(of, o.id, now, more)).map((o) => o.id);
   expect(doorClosed(all)).toBe(true);
-  // Twenty minutes ahead, both go in their turn; ten, only the short one; once it is late, none. One that told no time never does.
+  // Twenty minutes ahead, both go in their turn; ten, only the short one; once it is late, that one again (the owner, 2026-12-30). One that told no time never does.
   expect(go(all, 5, { most: WITH_ROOM })).toEqual(['c', 'd']);
   expect(go(all, 10 * MIN, { most: WITH_ROOM })).toEqual(['d']);
   expect(go(all, 18 * MIN, { most: WITH_ROOM })).toEqual([]);
-  expect(go(all, 25 * MIN)).toEqual([]);
+  expect(go(all, 25 * MIN)).toEqual(['d']);
   // However many come one after another, the timing starts when the first long one ends.
   expect(go([{ ...all[3], id: 'x', started: 10 * MIN }, ...all.slice(1, 3)], 11 * MIN)).toEqual([]);
   expect(go(all.slice(1), 20 * MIN)).toEqual(['b']);
@@ -303,22 +303,22 @@ writeFileSync(${JSON.stringify(own)}, String(c.pid));
   return [said, own];
 };
 
-test.runIf(process.platform === 'win32')('a turn that leaves a copy open is held until the copy is closed, then written once', { timeout: 90_000 }, async () => {
+test.runIf(process.platform === 'win32')('a turn that leaves a copy open is held until the copy is closed, then written once', { timeout: 240_000 }, async () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'kept-'));
   // (A turn starts PowerShell, seconds where three jobs take all of the processor.)
   const until = async (what) => {
-    for (let k = 0; k < 300; k++) {
+    for (const from = Date.now(); Date.now() - from < 90_000;) {
       const got = what();
       if (got) return got;
       await new Promise((r) => setTimeout(r, 100)); // Not an animation: a test's own wait.
     }
-    throw new Error('waited 30 s for nothing');
+    throw new Error('waited 90 s for nothing');
   };
   let copy;
   try {
     // (A program that stands for the game: it runs on once the turn's command is over.)
     const here = JSON.stringify(new URL('./turn.mjs', import.meta.url).href);
-    const opens = `const { spawn } = await import('node:child_process'); const { copyOpened } = await import(${here}); const c = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { detached: true, stdio: 'ignore' }); c.unref(); copyOpened(c.pid); process.exit(0);`;
+    const opens = `const { spawn } = await import('node:child_process'); const { copyOpened } = await import(${here}); const c = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 200000)'], { detached: true, stdio: 'ignore' }); c.unref(); copyOpened(c.pid); process.exit(0);`;
     const [said] = apart(at, '--who=sea', '--for=A copy opened', '--', process.execPath, '--input-type=module', '-e', opens);
     await until(() => existsSync(said) && readFileSync(said, 'utf8').includes('keeps this turn until it is closed'));
     const tickets = () => readdirSync(at).filter((f) => f.endsWith('.ticket'));

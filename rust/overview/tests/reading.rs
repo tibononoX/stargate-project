@@ -3,7 +3,6 @@ use std::io::Write;
 use std::path::PathBuf;
 
 use overview::read::docs::{Mend, budgets, bugs, later, short};
-use overview::read::guess;
 use overview::read::git::{branches, brought, commits, held, trees};
 use overview::read::plans::{INDEX, hands, phases, plans, stated};
 use overview::read::record::{At, Followed, Said, ended, said, stepped};
@@ -124,10 +123,6 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
         assert!(load.contains(&said), "{said}");
     }
     assert_eq!(turns::LATELY_MS, 30_000);
-    let timed = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turnTimed.mjs")).expect("scripts/turnTimed.mjs");
-    for said in [format!("SHORT_MS = {} * 60_000;", guess::SHORT_MS / 60_000), format!("MORE = {:.2};", guess::MORE - 1.0)] {
-        assert!(timed.contains(&said), "{said}");
-    }
     let hook = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/workflowHook.mjs")).expect("scripts/workflowHook.mjs");
     assert!(hook.contains(&format!("const MERGER = '{MERGES}';")));
 }
