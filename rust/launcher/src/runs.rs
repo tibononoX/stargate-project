@@ -241,7 +241,8 @@ pub fn send(home: &Home, to: &dyn Takes) -> Result<usize, Fault> {
         gone.runs.insert(name);
         kept(home, GONE, &gone)?;
     }
-    if a.same(&Answer::of(home)) && renamed(&a, &gone) {
+    // (Told again with each sending: the site forgets who has none of their runs left there.)
+    if a.same(&Answer::of(home)) && (renamed(&a, &gone) || n > 0 && !a.nickname.is_empty()) {
         let body = serde_json::json!({ "name": a.nickname }).to_string();
         if to.asks("PUT", "/galaxy/runs/name", &a.secret, body.as_bytes())?.0 == 200 {
             gone.named = Some((a.since, a.nickname));

@@ -295,7 +295,7 @@ impl Program {
                 std::fs::create_dir_all(&folder).ok();
                 marks::show(&folder);
             }
-            Asked::Privacy => marks::goes(&format!("{}/legal", self.site)),
+            Asked::Privacy => marks::goes(&format!("{}/galaxy/privacy", self.site)),
         }
     }
     /// What the player says of their runs, kept before it is shown: one that can't be kept is no yes.
