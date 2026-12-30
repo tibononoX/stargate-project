@@ -56,7 +56,7 @@ pub struct Others {
     told: Vec<HeldAs>,
     wanted: Wanted,
     /// Where the nose of the ship one is in has it go, with nothing set on its list.
-    nose: Nose,
+    pub(crate) nose: Nose,
     /// Which of its system's planets have ground, once asked; being asked, on a job's thread (every one's facts: 34 ms in a frame).
     lands: Vec<bool>,
     asked: Option<Asked<Vec<bool>>>,
@@ -208,29 +208,11 @@ impl Flown {
         self.over_to(card, pool, scene, ahead, Some(&to))
     }
     /// The ship one sits or stands in, flown on out of its world's air: its place and its way, from that world's middle.
-    fn aloft(&self) -> Option<sim::aloft::Aloft> {
+    pub(crate) fn aloft(&self) -> Option<sim::aloft::Aloft> {
         self.ship.as_ref().and_then(|s| s.flying.aloft).filter(|_| self.in_ship())
     }
-    fn in_ship(&self) -> bool {
+    pub(crate) fn in_ship(&self) -> bool {
         self.seated || self.walking.is_aboard()
-    }
-    /// The nose of the ship told what it points at, out in space.
-    fn nose_told(&mut self, s: f64) {
-        let Some((ship, a)) = self.ship.as_ref().zip(self.aloft()) else { return self.others.nose = Nose::default() };
-        let at = sim::freed::pointed(ship.bodies(), a.p, nose_of(a.q)).and_then(|b| b.id);
-        self.others.nose.points(at, s);
-    }
-    /// Where one goes, its world made before any other (`sim::near`): the free camera, to what it was sent to; in a ship, to the body set on its
-    /// list, else to what its nose was held on.
-    pub(crate) fn goes_to(&self) -> Option<u32> {
-        if self.flies_free() {
-            return self.freed.aims;
-        }
-        let listed = match self.hud.displays.go.picked.filter(|_| self.in_ship()) {
-            Some(crate::displays::go::Of::Body(b)) => Some(b),
-            _ => None,
-        };
-        listed.or(self.others.nose.to)
     }
     /// The worlds near (`sim::near`), into `Others.near`: from where the jumper is, sat in it in space, else from the eye; whether it is so. None
     /// without a jumper.
@@ -361,8 +343,7 @@ impl Flown {
                 self.made.stars_of(seed, pool);
             }
             let mut was = std::mem::take(&mut self.others);
-            (self.others.gone, self.others.leaving) = (was.gone, std::mem::take(&mut was.leaving));
-            self.others.ahead.kinds = std::mem::take(&mut was.ahead.kinds);
+            (self.others.gone, self.others.leaving, self.others.ahead.kinds) = (was.gone, std::mem::take(&mut was.leaving), std::mem::take(&mut was.ahead.kinds));
             for id in was.held.drain(..).map(|h| h.world).chain([left]) {
                 if let Some(world) = self.made.taken(id) {
                     self.others.leaving.let_go(Left::Held(Box::new(world)));
