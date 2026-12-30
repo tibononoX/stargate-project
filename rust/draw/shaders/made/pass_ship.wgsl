@@ -31,6 +31,11 @@ fn main_() {
   }
   sunShip_ = shipOpen_(v_hull, v_chart, v_shine_ship.w);
   var mat: i32 = i32(v_how_ship.x + 0.5);
+  // (What is dark and sunk in its rooms: as the hull's seams, but nothing of the weather gets to it, and it mirrors no sky: one seen from its back did, all of it; the owner, 2026-12-30.)
+  let slot_: bool = mat == 44;
+  if (slot_) {
+    mat = 1;
+  }
   var n: vec3f = normalize(v_normal);
   var col: vec3f = v_colour;
   // (A dimmer's top: its pointer on it, then lit as the desk's lit faces are.)
@@ -77,7 +82,7 @@ fn main_() {
     wearsHull_();
   }
   // (What it bears of the places it stood in, on its outside: ship_worn.wgsl.)
-  if (mat <= 2 || mat == 8 || (mat >= 13 && mat <= 16)) {
+  if (!slot_ && (mat <= 2 || mat == 8 || (mat >= 13 && mat <= 16))) {
     wearsShip_(pixel());
   }
   if (mat == 20) {
@@ -217,7 +222,7 @@ fn main_() {
   } else if (coated) {
     n = hammered(n, 3.0, 0.3);
   }
-  o = vec4f(paintWorn_(col / max(shut_, 0.05), col, n, select(0.3, 1.0, coated), select(1.0, smoothstep(0.5, 0.8, dot(n, vec3f(0.0, 0.79467, 0.60704))), mat == 2)), 1.0);
+  o = vec4f(paintWorn_(col / max(shut_, 0.05), col, n, select(select(0.3, 0.0, slot_), 1.0, coated), select(1.0, smoothstep(0.5, 0.8, dot(n, vec3f(0.0, 0.79467, 0.60704))), mat == 2)), 1.0);
 }
 
 var<private> o: vec4f;
