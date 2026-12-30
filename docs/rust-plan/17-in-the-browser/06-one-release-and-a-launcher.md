@@ -34,9 +34,8 @@ And the page and the desktop game are always the same build, which [playing toge
 
 **What the next steps need to know**: the first start compiles every shader (some two minutes there, beside other work), kept after that in the player's folder, 97 MB of it after one world; a computer whose processor has no AVX2 is to be told so by the launcher, for the game itself stops before a word; the world of a first start is 3000 at the hour it is there, which may be the middle of the night.
 
-For RL3: what a release is and how it goes out is [RELEASES](../../RELEASES.md); the tests' `server/test/releaseMade.ts` makes and signs one; the page is packed by `br` but `index.html`, the game by `gzip`,
-sounds and letters as they are; `node rust/tools/page.mjs http://.../galaxy/play <out> ...` opens the page a site gives. Its key pair is to be made on the owner's computer, the public half committed as
-`releases.pub`. The site refuses a number that is not above the last and says which that was. For RL5: the page is open to all at `/galaxy/play`, with the developer's panel on its F keys as the admins' has
+For RL4: what the launcher asks of the site and what it checks is [RELEASES](../../RELEASES.md) (`now.json`, `files/<sum>`; the key's public half, `releases.pub`, built in); `server/test/releaseMade.ts` makes small
+releases to try it on, `node scripts/release.mjs send --to=<a server here>` a true one. For RL5: the page is open to all at `/galaxy/play`, with the developer's panel on its F keys as the admins' has
 (`DEV`, `desk/src/window.rs`), to be left out there; `/galaxy` itself has nothing yet; Quit leads to the site's first page, which sends a friend to the 2D game; the job `galaxy` of `ci.yml` and the page in the
 image go once the first release is out, not before: until then the site gives that one; /legal links to the licences at the image's address.
 
@@ -48,9 +47,22 @@ Hours are guesses.
 |---|---|---|---|
 | RL1 | **The game runs away from the repository**: the table above. **Begun**, 2026-12-29: `node tools/away.mjs` (from `rust/`) puts it together in one folder; `desk/src/away.rs` is what the game does otherwise there. Tried the same day on this computer, from a folder elsewhere, the Windows SDK and our repository out of its reach: opened twice, walked, its sounds told, two pictures. 72 MB, 89 sounds. **Left: a Windows that never had our tools**, and a player's own first start by a double click | It starts and plays from an empty folder, and on a Windows without our tools | 1 to 3 |
 | RL2 | **The site takes and gives releases**, and serves its page from the current one: [RELEASES](../../RELEASES.md). **Built** on 2026-12-30 (`server/src/releases.ts`) and tried on this computer with the real game: 45 MB sent (the page 12, the game 33), the page opened from it, the game's 96 files taken back whole. Two releases are kept, the current one and the one before (the owner, that day). On no server yet: it needs a push, and the key RL3 makes | Tests of its routes: a wrong key, a cut upload, a wrong sum, the change of release, going back | 2 to 4 |
-| RL3 | **One command to release**, one to go back | A release made and sent to a test server here, the page and the game both from it | 1 to 3 |
+| RL3 | **One command to release**, one to go back: `scripts/release.mjs` ([its commands](../../RELEASES.md#the-commands)). **Built** on 2026-12-30, the key made the same day. Tried whole: a release of that day's game built, each half opened, sent to a test server here (110 files, 42 MB), the page opened from it, the game's 96 files taken back whole, a second one sent, gone back from. A cave's mouth on world 3000 looks the same in the page as in the desktop game. **Left**: to the real site, which waits for the owner's push | A release made and sent to a test server here, the page and the game both from it | done |
 | RL4 | **The launcher**, in the gate room's look ([UI_STYLE](../../UI_STYLE.md)): its version, what is new (the words of the friends' page), a bar while it downloads, Play; installed for the player alone, with no administrator's rights | It installs, brings the game up to date, refuses a file changed on the way, plays with no network | 3 to 6 |
 | RL5 | **The download's page and the first release**, [/legal](../../../web/src/pages/LegalPage.tsx) with it | A friend installs it and plays | 1 to 2 |
+| RL6 | **Players' runs come back to us**, from those who say yes, a nickname with them if they give one: [its own page](07-players-runs.md), agreed | A friend's run is in the overview, whole, once they have closed the game, after a crash too; one who said no sends nothing | 12 to 20, by that page |
+
+## Players' runs
+
+**Agreed on 2026-12-30** ("Yes, with nicknames"), and planned in a page of its own: [Players' runs](07-players-runs.md), its parts 1 to 4, then its part 5, the button "Something is wrong here", in the
+**bottom left corner of the pause menu**, after all the rest (the owner, the same day: "Yes, add the "Something is wrong here", bottom left corner of the pause menu after the rest"). The order beside the steps above: RL3; its part 1 (the game says more), so that the first game given to friends says it already; RL4 with its parts 2 and 3 (the launcher asks and sends, the site
+keeps, /legal); RL5. "Players" in the overview is Tool - Overview app's, once the form is there.
+
+**Not live** (the owner, later that day, to the overview's session: "Well actually it doesn't have to be live, but the full session report should land in the overviewer when the player's session is finished").
+So, as settled with that session: the launcher sends a run whole, gzipped, once the game has closed, after a crash too, its report with it; no launcher left open or no network, at its next opening. Known by its
+number, a run sent twice counts once. The site gives a list (each run's number, when it came by the site's own clock, its size, its release) and one run whole; the overview asks for the list once a minute.
+**The form** is today's (`rust/overview/src/read/runs.rs` reads it), with a form's number, the release and its commit in the first line (`build` says 0.1.0 whatever the release), each setting by its name, the
+crash report's name in the run. No new kind of line may have a key `facts`, `first`, `late`, `said`, `end` or `frames`.
 
 ## For the owner to say
 
