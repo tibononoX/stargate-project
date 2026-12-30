@@ -198,6 +198,7 @@ pub struct Tile {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct View {
+    pub come: crate::read::Come,
     pub clock: Clock,
     pub day: String,
     pub hour: String,
@@ -701,6 +702,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     // (Those that wait for no copy stand before those that do.)
     let held: Vec<String> = r.turns.next.iter().find(|t| t.timing).map_or(Vec::new(), |t| t.copies.iter().map(|who| called(r, who)).collect());
     View {
+        come: crate::read::Come::All,
         clock,
         day: clock.day(now),
         hour: clock.hour(now),

@@ -78,6 +78,21 @@ fn what_a_renewed_one_opens_has_nothing_of_the_closed_pipe() {
     assert_eq!(said.as_deref().map(str::trim), Some("False it's & so"));
 }
 
+/// The new one is waited for a while, not without end (the owner, 2026-12-30: "I still have the old dashboard"): one that says nothing is ended, to be tried again.
+#[test]
+fn a_new_one_that_is_not_seen_is_ended() {
+    use overview::renew::seen;
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+    let new = |words: &str| Command::new("cmd").args(["/c", words]).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().expect("started");
+    let long = Duration::from_secs(60);
+    assert_eq!(seen(new("echo a word& echo seen"), long), Some(true));
+    assert_eq!(seen(new("echo a word"), long), Some(false), "it fell");
+    let from = Instant::now();
+    assert_eq!(seen(new("ping -n 30 127.0.0.1"), Duration::from_millis(500)), None);
+    assert!(from.elapsed() < Duration::from_secs(20), "it is not waited for");
+}
+
 #[test]
 fn what_is_told_to_a_program_is_read_back_the_same() {
     use overview::opens::quoted;
