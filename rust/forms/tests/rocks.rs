@@ -5,6 +5,7 @@
 use std::time::Instant;
 
 use forms::rocks::families::{Breaks, FAMILIES, Family};
+use forms::rocks::shape::SIDE;
 use forms::rocks::kinds::{ALL_FORMS, FORMS_MOST, Grounds, MOST, Place, Stone, WAYS, Way, stones, whose};
 use forms::rocks::laws::{CAPS, FLOOR, PAINTED};
 use forms::rocks::whole::{CORNER, FULL_MOST, Form, MIDDLE_MOST, Mesh, edged, form_of};
@@ -60,7 +61,7 @@ fn sound(m: &Mesh, k: &Stone, (most, over): (usize, f64)) {
         let d = [f64::from(c[0]), f64::from(c[1]) - ball.centre[1], f64::from(c[2])];
         let far = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
         assert!(c[1] < 0.0 || far <= ball.radius + over, "{name}: a corner {far} m from its ball's middle");
-        assert!((c[3] * c[3] + c[4] * c[4] + c[5] * c[5] - 1.0).abs() < 0.01, "{name}: a way out not one long");
+        assert!((c[3] * c[3] + c[4] * c[4] + c[5] * c[5] - 1.0).abs() < 0.01, "{name}, at most {most} triangles: a way out not one long, {c:?}");
     }
 }
 fn forms(k: &Stone) -> Vec<Form> {
@@ -110,6 +111,35 @@ fn what_stands_on_ice_is_tall_and_of_its_ice() {
                 let its = [high, x[0], x[1], z[0], z[1], mean(0), mean(1), mean(2)];
                 assert!(seen.iter().all(|s| s.iter().zip(its).map(|(a, b)| (a - b).abs()).sum::<f64>() > 0.02), "{} {n}, seed {seed}: seen before", k.name());
                 seen.push(its);
+            }
+        }
+    }
+}
+
+/// What is left of a wall of rock: one walks under every arch, from side to side of it, and stands beside what holds it up; in under a hollow wall's brow
+/// there is room, and its back is whole; both go on down into their ground.
+#[test]
+fn one_goes_in_under_an_arch_and_a_brow() {
+    for family in [Family::Clastic, Family::Carbonate] {
+        for (way, seed) in [Way::Arch, Way::Shelter].into_iter().flat_map(|w| (0..12).map(move |s| (w, s))) {
+            let k = Stone::of(9100 + seed, (family, way), &DESERT, (true, true));
+            for (n, f) in forms(&k).into_iter().enumerate() {
+                let name = format!("{} {n}, seed {seed}", k.name());
+                let open = f.shape.open.as_ref().expect("open");
+                let high = f.shape.heights.iter().copied().fold(0f32, f32::max);
+                let covered = open.under.iter().filter(|u| **u > 0.12).count();
+                // (Right through: slices of it from its one side to the other where nothing of it is as low as a man, side by side.)
+                let clear = |i: usize| {
+                    let [x0, x1] = [i, i + 1].map(|i| i as f32 / SIDE as f32 - 0.5);
+                    open.low.iter().all(|t| t.iter().all(|p| p[1] > 0.12) || t.iter().all(|p| p[0] < x0) || t.iter().all(|p| p[0] > x1))
+                };
+                let within = (0..SIDE).filter(|i| open.low.iter().any(|t| t.iter().any(|p| p[0] < *i as f32 / SIDE as f32 - 0.5))).filter(|i| open.low.iter().any(|t| t.iter().any(|p| p[0] > (*i + 1) as f32 / SIDE as f32 - 0.5)));
+                let through = within.filter(|i| clear(*i)).count();
+                let least = f.full.corners.chunks_exact(CORNER).map(|c| c[1]).fold(0f32, f32::min);
+                println!("{name}: {high:.2} high, {covered} places under it, {through} slices clear through; {} triangles, its foot at {least:.2}", f.full.triangles.len() / 3);
+                assert!(high > 0.2 && covered > 8 && least < -0.15, "{name}: {high} high, {covered} under it, from {least}");
+                assert!(way == Way::Shelter || through >= 4, "{name}: no way through");
+                assert!(way == Way::Arch || through == 0, "{name}: no back");
             }
         }
     }
@@ -247,7 +277,7 @@ fn under_a_kind_s_floor_its_ground_is_painted_with_it() {
     for (way, least, most) in told {
         println!("{}: {:.1} to {:.1} % of the ground", way.name(), 100.0 * least, 100.0 * most);
         let [lo, hi] = match way {
-            Way::InPlace | Way::Ice | Way::Tower | Way::Blade => [0.0, 0.0],
+            Way::InPlace | Way::Ice | Way::Tower | Way::Blade | Way::Arch | Way::Shelter => [0.0, 0.0],
             Way::River | Way::Shore => [0.15, 0.5],
             Way::Crater => [0.05, 0.25],
             // (What fell of ice lies in its own crumbs.)

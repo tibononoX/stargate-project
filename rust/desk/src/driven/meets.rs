@@ -66,7 +66,7 @@ impl Meets {
         let (squares, under) = (f.made.squares()?, std::cell::RefCell::new(&mut f.over.under));
         let earth = |x: f64, z: f64| {
             let land = under.borrow_mut().bottom(self.chart.way([x, z], r), squares, f64::INFINITY).unwrap_or(f64::NEG_INFINITY);
-            land.max(rocks_top(&self.rocks, x, z)).max(ships.iter().map(|(p, inside)| inside.floor_at(p, [x, self.feet[1], z])).fold(f64::NEG_INFINITY, f64::max))
+            land.max(rocks_top(&self.rocks, [x, self.feet[1], z])).max(ships.iter().map(|(p, inside)| inside.floor_at(p, [x, self.feet[1], z])).fold(f64::NEG_INFINITY, f64::max))
         };
         Some(with(&Ground { earth: &earth, solids: &self.floors, blocks: &self.blocks }))
     }

@@ -541,7 +541,7 @@ impl Walking {
         let earth = |x: f64, z: f64| {
             // (Over its floors the land is under them, not asked for.)
             let floor = floor(x, z);
-            if aboard.is_some() && floor.is_finite() { floor + OVER_GROUND } else { land(x, z).max(rocks_top(rocks, x, z)).max(floor) + OVER_GROUND }
+            if aboard.is_some() && floor.is_finite() { floor + OVER_GROUND } else { land(x, z).max(rocks_top(rocks, [x, y, z])).max(floor) + OVER_GROUND }
         };
         let input = self.asked_by(asked, at.yaw);
         // (The chart may have been laid anew since: he is where the eye is on it. Under the Earth's pull on every world, as today's game has him.)

@@ -10,7 +10,7 @@ use super::solid::Side;
 use super::{V3, dot, spun, unit};
 
 /// One solid piece of a rock: its sides and the way across its beds; how worn (0: as it broke, its edges' rims alone), how uneven then; how wide its
-/// edges' rim; its own tone.
+/// edges' rim; its own tone; drawn as it is told, where no flat sides hold it (`arches.rs`).
 #[derive(Clone, Debug)]
 pub struct Piece {
     pub sides: Vec<Side>,
@@ -19,6 +19,7 @@ pub struct Piece {
     pub rough: f64,
     pub rim: f64,
     pub tone: f64,
+    pub drawn: Option<super::arches::Drawn>,
 }
 /// A solid not yet a piece: its sides, its beds' way.
 pub(super) type Solid = (Vec<Side>, V3);
@@ -121,7 +122,7 @@ pub(super) fn laid(r: &mut Stream, solid: Solid, lean: f64, at: V3) -> Solid {
     moved(turned(turned(solid, UP, about), unit(way), by), at)
 }
 pub(super) fn whole((sides, up): Solid, style: &Stone, wear: u32, tone: f64) -> Piece {
-    Piece { sides, up, wear, rough: if wear > 0 { style.rough } else { 0.0 }, rim: style.rim, tone }
+    Piece { sides, up, wear, rough: if wear > 0 { style.rough } else { 0.0 }, rim: style.rim, tone, drawn: None }
 }
 
 /// A block in its beds: piled on one another, each a little wider or narrower than the next, its own corners broken.
@@ -143,7 +144,7 @@ pub(super) fn bedded(r: &mut Stream, size: V3, style: &Stone, wear: u32, thick: 
         own.push(Side { n: UP, d: high });
         own.push(Side { n: [0.0, -1.0, 0.0], d: -y + 0.01 });
         let tone = between(r, 0.95, 1.05);
-        out.push(Piece { sides: own, up: UP, wear, rough: if wear > 0 { style.rough * 0.5 } else { 0.0 }, rim: style.rim.min(0.3 * (high - y)), tone });
+        out.push(Piece { sides: own, up: UP, wear, rough: if wear > 0 { style.rough * 0.5 } else { 0.0 }, rim: style.rim.min(0.3 * (high - y)), tone, drawn: None });
         y = high;
     }
     out
