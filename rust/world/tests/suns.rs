@@ -16,6 +16,7 @@ use world::sky::faces::Ordered;
 use world::sky::given::Seen;
 use world::sky::light::SkyLight;
 use world::sky::{Eye, Hour, Sky, frame_at};
+use world::weather::AtEye;
 use world::worlds::{Facts, Which};
 
 #[path = "common/frame.rs"]
@@ -159,6 +160,27 @@ fn another_suns_dusk_is_never_cut() {
         last = now;
     }
     assert!(sets >= 2, "it sets and rises: {sets}");
+}
+
+/// Under clouds, a second sun's dusk colours the land as the first's does: only the first's did.
+#[test]
+fn another_suns_dusk_is_seen_under_clouds() {
+    let (sky, mut hour) = (sky_of(182), Hour::default());
+    let table = SkyLight { values: vec![[0.0; 3]; 1024], top: sky.air.top };
+    let day = sky.env.day.minutes * 60_000.0;
+    // (The second low, the first too high to light the clouds from beneath or well under the horizon.)
+    let time = (0..4000).map(|k| NOW + day * f64::from(k) / 96.0).find(|t| {
+        sky.at(*t, None, &Eye::GATE, &mut hour);
+        let (first, second) = (hour.sun.at[1], hour.suns[0].at[1]);
+        (first > 0.31 || first < -0.12) && (0.02..0.1).contains(&second) && hour.suns[0].hidden == 0.0 && hour.eclipsed == 0.0
+    });
+    let time = time.expect("its suns go far enough apart");
+    let mut gives = |over: f64| {
+        sky.at(time, Some(AtEye { over, ..Default::default() }), &Eye::GATE, &mut hour);
+        sky.land_light(&hour, &Eye::GATE, &table, 0.0, 1.0).ambient
+    };
+    let (clear, covered) = (gives(0.0), gives(1.0));
+    assert!(covered[0] > clear[0], "{clear:?} then {covered:?}");
 }
 
 /// Of two suns that light the days, the lesser has its own way: what is told of it apart is what level ground has of it already, so that only what is
