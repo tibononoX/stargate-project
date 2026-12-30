@@ -149,7 +149,7 @@ fn main_() {
   }
   let open_: f32 = openAt(v_world, out_) * v_shine_gate.w;
   let bright_: vec3f = fallsHere_().direct * reflects(1.4 * c + 0.12) * (kept_.lit * open_ * step(0.0, dot(out_, to_)) * (1.0 - wears_.over));
-  let lit: vec3f = bright_ + metalLit_(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, open_, sky, select(1.0, mix(0.8, 1.8, metal.rubs_) + kept_.smoothed, part < 5) * (1.0 - 0.85 * wears_.over))
+  let lit: vec3f = bright_ + metalLit_(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, open_, sky, select(1.0, mix(0.8, 1.8, metal.rubs_) + kept_.polish_, part < 5) * (1.0 - 0.85 * wears_.over))
     + reflects(c) * (lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_) + besideMetal_(v_world, out_) * sky);
   let seen_: vec3f = asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz);
   o = vec4f(dithered(seen_ + select(vec3f(0.0), glows_(glow) * v_shine_gate.xyz, part == 5 || part == 6)), 1.0);

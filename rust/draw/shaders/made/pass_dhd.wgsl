@@ -205,7 +205,7 @@ fn main_() {
   // (Its light: the jumper's sum, metal.wgsl; painted to be lit by three tenths more than all there is, forms/src/dhd/told.rs.)
   let faces_: vec3f = normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * metalOut_(n, cast_ * (1.0 - 0.6 * wears_.over) * bronze.slope + wears_.slope));
   let open_: f32 = openAt(v_world, faces_) * v_shine_dhd.w;
-  var seen: vec3f = metalLit_(fallsHere_(), v_world, fr.u_eyeAt, 1.3 * c, faces_, open_, 1.0 - 0.6 * hollow_, (select(1.6, 3.0, v_part_dhd == 6) + kept_.smoothed) * (1.0 - 0.85 * wears_.over));
+  var seen: vec3f = metalLit_(fallsHere_(), v_world, fr.u_eyeAt, 1.3 * c, faces_, open_, 1.0 - 0.6 * hollow_, (select(1.6, 3.0, v_part_dhd == 6) + kept_.polish_) * (1.0 - 0.85 * wears_.over));
   seen += fallsHere_().direct * (1.4 * c + 0.03) * (kept_.lit * open_ * step(0.0, dot(faces_, to_)) * (1.0 - wears_.over));
   // The open gate's light: a wide disc's, soft round every shape, and its sheen on the bronze where that mirrors it (the far keys; hardly any:
   // a blue key is the next one to press).

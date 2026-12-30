@@ -10,7 +10,7 @@ const STRUCK_: LineSet_ = LineSet_(3.14159265, 0.13, 0.24, 0.0016, 0.03, 0.03, 0
 // Its colour; how much smoother it is; what its scratches send of the light.
 struct Kept_ {
   colour: vec3f,
-  smoothed: f32,
+  polish_: f32,
   lit: f32,
 }
 // Where a pixel of it is: its place, m, in a frame that turns with what turns; on its face, the way most is dragged over it first; along that face, the way to the eye and to the light, added; whether it is
@@ -45,16 +45,16 @@ fn keptOn_(c: vec3f, k: KeptAt_, takes: f32, px: f32) -> Kept_ {
     var thin: f32 = 0.35;
     if (px < 0.02) {
       let wide: f32 = roundNoise_(vec3f(31.0 * k.run.x, 0.5 * k.run.y, 2.3)).w;
-      let fine: f32 = roundNoise_(vec3f(97.0 * k.run.x, 1.2 * k.run.y, 8.1)).w;
-      thin = mix(0.6 * smoothstep(0.42, 0.7, wide) + 0.5 * smoothstep(0.48, 0.74, fine), thin, smoothstep(0.008, 0.02, px));
+      let thinner_: f32 = roundNoise_(vec3f(97.0 * k.run.x, 1.2 * k.run.y, 8.1)).w;
+      thin = mix(0.6 * smoothstep(0.42, 0.7, wide) + 0.5 * smoothstep(0.48, 0.74, thinner_), thin, smoothstep(0.008, 0.02, px));
     }
     runs = k.wet * thin * smoothstep(0.42, 0.68, 0.65 * big.w + 0.35 * mid.w);
   }
   d *= mix(vec3f(1.0), vec3f(0.56, 0.52, 0.46), s.y * clamp(runs + 0.7 * k.hollow * (0.5 + small), 0.0, 1.0));
   // Rubbed smooth: along its edges, softly, and where it is touched.
   let edge: f32 = smoothstep(0.02 + 0.03 * mid.w, 0.0, k.edge + 0.004 * (small - 0.5));
-  let worn_: f32 = s.x * max(edge * (0.45 + 0.8 * mid.w), 0.7 * k.touched * smoothstep(0.25, 0.7, 0.5 * mid.w + 0.5 * small)) * (1.0 - k.hollow);
-  d = mix(d, 1.45 * d + 0.012, 0.6 * min(worn_, 1.0));
+  let rubAll_: f32 = s.x * max(edge * (0.45 + 0.8 * mid.w), 0.7 * k.touched * smoothstep(0.25, 0.7, 0.5 * mid.w + 0.5 * small)) * (1.0 - k.hollow);
+  d = mix(d, 1.45 * d + 0.012, 0.6 * min(rubAll_, 1.0));
   // Scuffed, in patches (from afar a patch is only a little paler), and struck here and there.
   let patch_: f32 = smoothstep(0.38, 0.68, 0.55 * big.w + 0.45 * mid.w);
   let much: f32 = s.z * (1.0 - k.hollow);
@@ -85,5 +85,5 @@ fn keptOn_(c: vec3f, k: KeptAt_, takes: f32, px: f32) -> Kept_ {
     lit += hit.lit;
   }
   d = mix(d, 1.55 * d + 0.02, 0.6 * pale);
-  return Kept_(d, min(worn_ + 0.25 * much * patch_, 1.0), min(lit, 1.5));
+  return Kept_(d, min(rubAll_ + 0.25 * much * patch_, 1.0), min(lit, 1.5));
 }
