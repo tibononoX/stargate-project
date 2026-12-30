@@ -101,9 +101,10 @@ pub enum Order {
     Respawn,
     /// Latitude, longitude, degrees; how high, m.
     Go([f64; 2], f64),
-    /// How far from the sun's middle, in its radii.
     /// So many of its sun's radii from it, the worlds' clock held; so many seconds of play later than it was, first.
     Near(f64, f64),
+    /// The same of another body of the sky, by its name, the clock going on.
+    NearBody(String, f64),
     /// The eye put at a spot read off a picture of the developer's panel.
     Spot(crate::spot::Spot),
     /// Put at once in a seat, or before the gate.
@@ -141,7 +142,7 @@ impl Order {
     pub fn begins_anew(&self, lost: bool) -> bool {
         match self {
             Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Back(_) => true,
-            Order::Go(..) | Order::Be(_) | Order::Near(..) => !lost,
+            Order::Go(..) | Order::Be(_) | Order::Near(..) | Order::NearBody(..) => !lost,
             Order::Look(l) | Order::Find(l) => !lost || l.eyes[0].1.which().is_some(),
             Order::Sound(words) | Order::Sounds(words, _) | Order::Wormhole(words) => !words.is_empty(),
             Order::Ground(_) | Order::Grounds(..) | Order::Wormholes(..) | Order::State(_) => true,
@@ -344,6 +345,14 @@ fn padded(w: &mut Words) -> Result<Order, String> {
     Ok(Order::Pad(pad, if holds { None } else { Some(w.number().unwrap_or(0.0)) }))
 }
 
+/// Out in space: by its sun, or by a body of the sky by its name.
+fn near(w: &mut Words) -> Result<Order, String> {
+    if w.all.peek().is_some_and(|w| w.0.parse::<f64>().is_err()) {
+        let named = w.text("which body")?;
+        return Ok(Order::NearBody(named, w.number().unwrap_or(3.0)));
+    }
+    Ok(Order::Near(w.needed("how many of the sun's radii")?.max(1e-6), w.number().unwrap_or(0.0)))
+}
 /// What is to be so now: waited for in the same words, but for a time, or till all is in.
 fn expected(w: &mut Words) -> Result<Order, String> {
     match waited(w)? {
@@ -420,7 +429,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             let named = w.all.peek().map_or(String::new(), |w| w.0.clone());
             Order::Go(w.pair().ok_or(format!("{named}: a latitude and a longitude, degrees: 25.871,41.296"))?, w.number().unwrap_or(60.0))
         }
-        "near" => Order::Near(w.needed("how many of the sun's radii")?.max(1e-6), w.number().unwrap_or(0.0)),
+        "near" => near(&mut w)?,
         "hour" => Order::Hour(w.needed("which hour")?),
         "worn" => Order::Worn(w.number().unwrap_or(0.0)),
         "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
@@ -569,6 +578,12 @@ mod tests {
         read(line).unwrap_or_else(|e| panic!("{line}: {e}")).unwrap_or_else(|| panic!("{line}: nothing"))
     }
 
+    #[test]
+    fn a_body_of_the_sky_is_gone_near_by_its_name() {
+        let of = |line: &str| read(line).expect("read").expect("an order");
+        assert_eq!(of("near \"4b\" 2.5"), Order::NearBody("4b".into(), 2.5));
+        assert_eq!((of("near 4b"), of("near 3")), (Order::NearBody("4b".into(), 3.0), Order::Near(3.0, 0.0)));
+    }
     #[test]
     fn every_order_is_read_as_it_is_written() {
         let named = |n: &str, k| Place::Named(n.into(), k);
