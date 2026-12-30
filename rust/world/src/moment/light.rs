@@ -69,6 +69,8 @@ pub struct Light {
     pub lamp: Option<Lamp>,
     pub no_northern: bool,
     pub no_hills: bool,
+    /// The light on a ship where the eye is, this beat, while it is in the air (`Sky::ship_light`).
+    pub aboard: Option<LandLight>,
     /// The world's own light on its land this beat, under a lamp: what its sky's own pass is told.
     own: Option<LandLight>,
     northern: [f64; 2],
@@ -176,6 +178,7 @@ impl Light {
             lamp: None,
             no_northern: false,
             no_hills: false,
+            aboard: None,
             own: None,
             northern: [0.0; 2],
             cast: Northern::default(),
@@ -284,22 +287,29 @@ impl Light {
             }
         }
         let mut land = back.light.as_ref().map(|t| self.sky.land_light(&self.hour, e, t, over_sea, open));
-        if let Some((l, n)) = land.as_mut().zip(cast) {
-            l.under_the_northern(&n);
+        self.aboard = back.light.as_ref().map(|t| self.sky.ship_light(&self.hour, e, t, over_sea, open));
+        for l in [&mut land, &mut self.aboard] {
+            if let Some((l, n)) = l.as_mut().zip(cast.as_ref()) {
+                l.under_the_northern(n);
+            }
         }
         // (Under a lamp, the world's kept for its sky's own pass.)
         self.own = land.filter(|_| self.lamp.is_some());
-        let land = land.map(|l| self.lamp.map_or(l, |lamp| lamp.over(&l, self.sky.star, open)));
+        let lamped = |l: LandLight| self.lamp.map_or(l, |lamp| lamp.over(&l, self.sky.star, open));
+        let (land, aboard) = (land.map(lamped), self.aboard.map(lamped));
+        self.aboard = aboard;
         if let Some(l) = &land {
             give_light(l, self.around, f);
         }
         (land, seen)
     }
     /// Out in space, the strongest other sun as it lights what flies there: its way as the land lies, its light as the eye is open.
-    pub fn beside_out_there(&self) -> Option<[V3; 2]> {
+    /// `y`: how high it is, m.
+    pub fn beside_out_there(&self, y: f64) -> Option<[V3; 2]> {
         let (h, k) = (&self.hour, self.open()[1] / core::f64::consts::PI);
-        let ((s, hidden), cast) = h.suns.iter().zip(&h.hides[1..]).zip(&h.cast[1..]).max_by(|a, b| lum(a.0.0.light).total_cmp(&lum(b.0.0.light)))?;
-        Some([[s.at[0], s.at[1], -s.at[2]], cast.on(core::array::from_fn(|c| h.star[c] * s.light[c] * (1.0 - hidden) * k))])
+        let ((s, i), cast) = h.suns.iter().zip(1..h.hides.len()).zip(&h.cast[1..]).max_by(|a, b| lum(a.0.0.light).total_cmp(&lum(b.0.0.light)))?;
+        let comes = self.sky.sun_out_there(h, i, y);
+        Some([[s.at[0], s.at[1], -s.at[2]], cast.on(core::array::from_fn(|c| h.star[c] * s.light[c] * comes[c] * k))])
     }
     /// What the sky's own pass is told otherwise: under a lamp, the world's own light.
     pub fn give_own(&self, e: &Eye, seen: &Seen, f: &mut Frame) {

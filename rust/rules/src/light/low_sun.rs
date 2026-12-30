@@ -2,9 +2,9 @@
 //! By day the airs' three numbers give the sky a true one has; with the sun low they miss how ozone takes orange light, and a dusk's deep blue came out lilac. There the
 //! four of the rim are taken (`rim.rs`), summed by what this air is made of and how thick it is, its light's way bent; between the two by degrees, where they are alike.
 use base::num::V4;
-use base::sums::{exp, log, smooth};
+use base::sums::{acos, cos, exp, log, smooth};
 
-use super::V3;
+use super::{V3, each};
 use super::air::{AirLayers, SUN_WIDE, TABLE, high_of, sun_of, sun_path};
 use super::rim::{Turns, colour};
 
@@ -41,12 +41,37 @@ impl Turns {
     }
     /// On the land (`sun_on_land`): a world without water's heights are over its lowest ground, whose horizon its sun sets at.
     pub fn on_land(&self, a: &AirLayers, high: f64, sine: f64, dry: bool) -> V3 {
+        self.on_ship(a, [high, 0.0], sine, dry)
+    }
+    /// On what flies so high, and so high over the ground under it: it sees its sun past the edge of what lies so far below.
+    pub fn on_ship(&self, a: &AirLayers, [high, over]: [f64; 2], sine: f64, dry: bool) -> V3 {
         let left = self.left(a, high, sine);
         if !dry {
             return left;
         }
-        let shows = self.path(a, 0.0, sine).1;
+        let shows = self.path(a, over, sine).1;
         left.map(|c| c * shows)
+    }
+    /// What reaches the shadow of its world so far off (radii), a sun `wide` in radius (radians): the light its air bends into it all round its rim, by colour, a share of what comes
+    /// past it; none without air. A moon wholly in it is lit by that alone: every sunset of the world at once, in that air's own red.
+    pub fn in_shadow(&self, far: f64, wide: f64) -> V3 {
+        const RINGS: usize = 64;
+        let top = self.0.top;
+        // (The shadow's own radius there; past its end, still as narrow as that.)
+        let (dark, low) = ((1.0 - far * wide).max(0.05), (1.0 + top) * cos(self.edge(top)) - 1.0);
+        if top < 1e-6 || low >= top {
+            return [0.0; 3];
+        }
+        let step = (top - low) / RINGS as f64;
+        (0..RINGS).fold([0.0; 3], |sum, k| {
+            let by = 1.0 + low + step * (k as f64 + 0.5);
+            let up = -acos((by / (1.0 + top)).min(1.0));
+            if (by - far * self.turn(top, up)).abs() >= dark {
+                return sum;
+            }
+            let left = self.leaves(top, up);
+            each(|c| sum[c] + left[c] * 2.0 * by * step / (dark * dark))
+        })
     }
     /// The card's table of it (`air_mass_table`; `sunThrough`): a row a height, by the sine of the sun's.
     pub fn table(&self, a: &AirLayers) -> Vec<V4<f32>> {
@@ -161,6 +186,16 @@ mod tests {
         for (name, w) in [("Earth's", &earth), ("a tenth as thick", &thin), ("three times", &thick), ("no oxygen", &no_ozone), ("methane", &methane), ("sulphur", &sulphur), ("dust", &dusty), ("haze", &hazy)] {
             say(name, w);
         }
+    }
+    /// A moon in the Earth's shadow keeps some hundred thousandth to a thousandth of its light, all but red gone; behind a thicker air it is redder, behind none it is black.
+    #[test]
+    fn a_shadows_red_is_its_airs() {
+        let (far, wide) = (60.3, 0.00465);
+        let [earth, thick, dusty] = [(1.0, 0.05), (3.0, 0.05), (1.0, 0.6)].map(|(pressure, dust)| world(|a| (a.pressure, a.dust) = (pressure, dust)).1.in_shadow(far, wide));
+        println!("the Earth's {earth:?}, three times as thick {thick:?}, dusty {dusty:?}");
+        assert!((1e-6..1e-3).contains(&lum(earth)) && earth[0] > 3.0 * earth[2], "{earth:?}");
+        let none = Turns::of(&world(|a| a.pressure = 0.0).0, 0.0).in_shadow(far, wide);
+        assert!(lum(dusty) < lum(earth) && none == [0.0; 3] && thick[0] / thick[1] > 2.0 * earth[0] / earth[1], "{dusty:?} {none:?} {thick:?}");
     }
     /// No air: nothing taken, at any height of its sun.
     #[test]

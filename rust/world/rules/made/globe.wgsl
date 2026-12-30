@@ -398,7 +398,7 @@ fn takesAt(n: vec4f) -> vec3f {
 fn sunThrough(high: f32, sun: f32) -> vec3f {
   // (An airless world's top 0: every height its ground's.)
   let at: vec2f = vec2f(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / max(fr.u_airs.z, 1e-9), 0.0, 1.0)));
-  let t: vec4f = look_u_through((at * vec2f(255.0, 63.0) + 0.5) / vec2f(256.0, 64.0), 0.0);
+  let t: vec4f = look_u_through((at * vec2f(255.0, 63.0) + 0.5) / vec2f(256.0, 178.0), 0.0);
   return t.w * exp(-t.xyz);
 }
 

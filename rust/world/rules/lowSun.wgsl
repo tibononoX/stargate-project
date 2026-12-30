@@ -4,7 +4,8 @@
 // for the sky, the far hills and all else that has air before it. The light reddens twice, on its way in and on its way to the eye, which no sum by three can tell: by
 // three a dusk came out lilac overhead and too red round the sun. All of it is worked out from the world's own gases, dust, haze and ozone and how thick they lie
 // (rules/src/light/rim.rs, whose rows and columns these are).
-@group(3) @binding(158) var u_rim: texture_2d<f32>;
+// (In the picture of the star's light through the air, `u_through`, under its own rows: the near land's colour reads as many pictures as a card allows.)
+const RIM_UNDER_ = vec2f(256.0, 64.0);
 const RIM_WIDE_ = 64.0;
 const RIM_SUNS_ = 48.0;
 const RIM_MANY_ = 16.0;
@@ -14,9 +15,9 @@ const RIM_ON_ = 0.2;
 const RIM_STRAIGHT_ = 0.95;
 
 fn rimRead_(column: f32, row: f32) -> vec4f {
-  return textureSampleLevel(u_rim, held, vec2f((column + 0.5) / RIM_WIDE_, (row + 0.5) / RIM_HIGH_), 0.0);
+  return look_u_through(vec2f(column + 0.5, row + 0.5 + RIM_UNDER_.y) / (RIM_UNDER_ + vec2f(0.0, RIM_HIGH_)), 0.0);
 }
-fn rimNumber_(k: i32) -> vec4f { return textureLoad(u_rim, vec2i(k, 65), 0); }
+fn rimNumber_(k: i32) -> vec4f { return textureLoad(u_through, vec2i(k, 129), 0); }
 // What is left of a star's light so high up (`up`: the root of its share of the air), its height's sine `sun`.
 fn rimSun_(up: f32, sun: f32) -> vec4f {
   let low: f32 = rimRead_(up * (RIM_SUNS_ - 1.0), RIM_SUNS_ + RIM_MANY_).x;

@@ -35,7 +35,7 @@ const HOME_DISC: f64 = 200.0;
 /// Within so many of a planet's radii its moons are drawn round it, though its pull does not hold the eye.
 const MOONS_FROM: f64 = 3000.0;
 /// How much of its light a moon wholly in its planet's shadow keeps, by the colour of that one's sunsets.
-const UMBRA_SHARE: f64 = 1e-3;
+pub(super) const UMBRA_SHARE: f64 = 1e-3;
 
 /// `index`: its place among the planets; `moon`: its place in the system's map, `own`: which of the sky's moons it is. `at`, `sun`: the way to it and from it to
 /// its sun, the land's frame; `wide`: its radius, radians; `light`: at the eye, a share of the star's at home; `shine`: on its dark side; `before`: nearer than
@@ -105,7 +105,7 @@ struct From {
 impl Sky {
     /// `eye`: from out in space; else from the world's middle. `(up, y)`: the eye's up and its height, for its horizon.
     pub(super) fn planets(&self, eye: Option<V3>, (up, y): (V3, f64), out: &mut Hour) {
-        let Hour { heavens: h, planets: list, umbra, .. } = out;
+        let Hour { heavens: h, planets: list, .. } = out;
         list.clear();
         if self.earth() {
             return;
@@ -119,8 +119,9 @@ impl Sky {
         // The moons, after them all: only the widest are kept.
         let mut first = list.len();
         if eye.is_some() {
-            let home = Parent { at: [0.0; 3], radius: self.radius, sun: h.sun, light: 1.0, reflects: self.reflects, umbra: *umbra };
+            let home = Parent { at: [0.0; 3], radius: self.radius, sun: h.sun, light: 1.0, reflects: self.reflects, umbra: [0.0; 3] };
             for (i, m) in h.moons_of(Round::Home).enumerate() {
+                let home = Parent { umbra: self.shadow_there(h, length(m.at)), ..home };
                 list.extend(self.moon(m, &home, &from).1.map(|p| SkyPlanet { own: Some(i), ..p }));
             }
         }

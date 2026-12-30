@@ -256,7 +256,7 @@ impl Over {
         out.airs = planet_airs(&self.light.hour.planets);
         out.faces = self.light.sky.give_faces(&self.light.hour, &eye, &seen, self.light.room);
         if let Some(l) = light {
-            out.faces.lit_beside(&l, self.suns.beside_there(), look.and_then(|_| self.light.beside_out_there()));
+            out.faces.lit_beside(&l, self.suns.beside_there(), look.and_then(|_| self.light.beside_out_there(eye.y)));
         }
     }
 }

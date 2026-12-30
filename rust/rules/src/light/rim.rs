@@ -124,7 +124,7 @@ pub struct Rim(pub Vec<V4<f32>>);
 /// high it truly is, and how high it looks (sines).
 #[derive(Clone, Debug)]
 pub(super) struct Suns {
-    top: f64,
+    pub(super) top: f64,
     rows: Vec<Vec<W4>>,
     lowest: Vec<f64>,
     turns: Vec<Vec<f64>>,

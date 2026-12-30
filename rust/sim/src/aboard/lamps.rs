@@ -226,11 +226,11 @@ pub struct SpaceLit {
     pub direct: V3,
     pub ground: V3,
 }
-/// `star`: its light's colour; `sun`: how strong it is there, beside its light at the planet, and how much of it is seen from there; `open`: how
+/// `star`: its light's colour; `sun`: how strong it is there, beside its light at the planet, and how much of it comes there, by colour (`Sky::sun_out_there`); `open`: how
 /// open the eye is; `ground`: what the land sends up; `radius`, `high`: the planet's, and how high over it, m.
-pub fn space_lit(star: V3, sun: [f64; 2], open: f64, ground: V3, [radius, high]: [f64; 2]) -> SpaceLit {
-    let (k, fill) = ((open / core::f64::consts::PI) * sun[0] * sun[1], power(radius / (radius + high.max(0.0)), 2.0));
-    SpaceLit { direct: star.map(|c| c * k), ground: ground.map(|c| c * fill) }
+pub fn space_lit(star: V3, sun: (f64, V3), open: f64, ground: V3, [radius, high]: [f64; 2]) -> SpaceLit {
+    let (k, fill) = ((open / core::f64::consts::PI) * sun.0, power(radius / (radius + high.max(0.0)), 2.0));
+    SpaceLit { direct: core::array::from_fn(|c| star[c] * k * sun.1[c]), ground: ground.map(|c| c * fill) }
 }
 /// Its look's lamps as they are drawn: dimmed by the light outside (lux), by its dimmers (none: full) and as far as it is flown (today's
 /// glTrial.ts `dimmed`): those overhead ([cockpit, aft]) and its panels ([sides, dash]; none: as its cockpit's lamps).

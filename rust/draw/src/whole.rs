@@ -1,5 +1,6 @@
 //! A world drawn whole: its land, its sky, its light, all by what each moment tells.
 use base::bytemuck;
+use base::num::V4;
 use rules::galaxy::{GalaxySky, STAR_CELLS};
 use rules::light::air::TABLE;
 use rules::light::rim::{HIGH as RIM_HIGH, WIDE as RIM_WIDE};
@@ -27,7 +28,6 @@ pub(crate) struct Whole {
     tables: Tables,
     /// The star's light through its air (`Light::through`).
     through: wgpu::Texture,
-    rim: wgpu::Texture,
     airs: wgpu::Texture,
     pub(crate) sky: wgpu::Buffer,
     paint: Paint,
@@ -49,16 +49,24 @@ impl Whole {
     }
 }
 
+/// The star's light through its air and, in the rows under it, the air's rim: one picture for the two, as the near land's colour reads as many as a card allows.
+fn air_tables(through: &[V4<f32>], rim: &[V4<f32>]) -> Vec<V4<f32>> {
+    let mut all = through.to_vec();
+    all.resize(TABLE[0] * (TABLE[1] + RIM_HIGH), V4::new(0.0, 0.0, 0.0, 0.0));
+    for (to, row) in all[TABLE[0] * TABLE[1]..].chunks_mut(TABLE[0]).zip(rim.chunks(RIM_WIDE)) {
+        to[..RIM_WIDE].copy_from_slice(row);
+    }
+    all
+}
+
 impl Scene {
     /// A world drawn whole: its land, its sky, its light, all by what each moment tells (`told`).
     pub fn over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, o: &Of) -> Result<(), String> {
         use wgpu::TextureFormat as F;
-        let [wide, high] = TABLE;
         let mut put = |name: &str, t: &wgpu::Texture| self.data.pictures.insert(name.into(), t.create_view(&Default::default()));
-        let through = picture(device, queue, "u_through", [wide as u32, high as u32], F::Rgba32Float, bytemuck::cast_slice(&o.through));
+        let size = [TABLE[0] as u32, (TABLE[1] + RIM_HIGH) as u32];
+        let through = picture(device, queue, "u_through", size, F::Rgba32Float, bytemuck::cast_slice(&air_tables(&o.through, &o.rim)));
         put("u_through", &through);
-        let rim = picture(device, queue, "u_rim", [RIM_WIDE as u32, RIM_HIGH as u32], F::Rgba32Float, bytemuck::cast_slice(&o.rim));
-        put("u_rim", &rim);
         let airs = picture(device, queue, "u_planetAirs", [AIR_TEXELS as u32, PLANETS as u32], F::Rgba32Float, bytemuck::bytes_of(&Moment::default().airs));
         put("u_planetAirs", &airs);
         let sky = device.create_buffer(&wgpu::BufferDescriptor {
@@ -72,15 +80,14 @@ impl Scene {
         let shade = Shade::new(device, &self.programs, &mut self.data, shade::LAND)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         self.live_for(device, queue, &o.place, o.room)?;
-        self.whole = Some(Whole { tables, through, rim, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, globed: Globed::new(device), grounds: None });
+        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, globed: Globed::new(device), grounds: None });
         self.air_shade_made(device)?;
         self.sky_group(device)
     }
     /// The star's light through its air told again, its table made again (`Light::look_from_high`).
     pub fn through_anew(&self, queue: &wgpu::Queue, o: &Over) {
         if let Some(w) = &self.whole {
-            write(queue, &w.through, bytemuck::cast_slice(&o.light.through));
-            write(queue, &w.rim, bytemuck::cast_slice(&o.light.rim.0));
+            write(queue, &w.through, bytemuck::cast_slice(&air_tables(&o.light.through, &o.light.rim.0)));
         }
     }
     /// The near ground as it is kept, a ring's colours (the root of half of each), once all are painted: for tools and tests.
