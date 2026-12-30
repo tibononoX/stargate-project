@@ -47,6 +47,7 @@ Its numbers are the constants at the top of `sim/src/freed.rs`.
 - It climbs into space soon, and by the ground goes no faster than before: `it_climbs_out_soon`.
 - It turns any way, comes level by a body, and left alone does not move: `it_turns_any_way_and_comes_level`.
 - It is untied high up and tied again lower, so that it never goes to and fro: `it_is_untied_high_up_and_tied_again_low`.
+- A game opened out in space has it where it was put, from the first beat (`clocked::at_hour` tells how the world is turned before it): `the_night_side_from_afar_stays_dark`.
 - How far is told in the words that fit: `how_far_is_told_in_the_words_that_fit`.
 
 ## Why so
