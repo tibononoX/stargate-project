@@ -1,6 +1,6 @@
 # Players' runs: what a whole session needs, and how it comes back
 
-Part of [17. In the browser](../17-in-the-browser.md); it is step RL6 of [one release and a launcher](06-one-release-and-a-launcher.md). **Agreed by the owner on 2026-12-30 ("Yes, with nicknames"): parts 1 to 4, with a nickname the player may give. Nothing is built yet.**
+Part of [17. In the browser](../17-in-the-browser.md); it is step RL6 of [one release and a launcher](06-one-release-and-a-launcher.md). **Agreed by the owner on 2026-12-30 ("Yes, with nicknames"): parts 1 to 4, with a nickname the player may give; then part 5 ("Yes, add the "Something is wrong here", bottom left corner of the pause menu after the rest"). Part 1 is built; the others are not begun.** Not live (the owner, the same day: "it doesn't have to be live, but the full session report should land in the overviewer when the player's session is finished").
 
 The owner, that day: "in the distributed game via the launcher, can we have a telemetry option, asked to them once and toggleable later on in launcher's settings, so we recover data from player's runs so we can use it for fixing and dev? Have [Doc - Research and plans] look into what kind of "debug"/telemetry we lack and what we would need to get a full session information from a player / We'd have [Tool - Overview app] display it in a dedicated section of the telemetry tab too "Players", ideally live or nearly live".
 
@@ -10,11 +10,11 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 
 - **What a run keeps today says how fast it was, and little else.** It lacks the computer, nearly every setting, what the player did, how long things took to load, and most of what goes wrong. In a player's copy it does not even say where they were.
 - **The game writes a second, smaller file as it runs; the launcher sends that file as it is.** So the game needs no network for it, a run that crashes is sent all the same, and "see what is sent" opens the very file.
-- **An hour of play is some 0.25 MB sent**, every 30 seconds: the overview is half a minute behind [sum].
+- **An hour of play is some 0.25 MB sent** [sum], once the game has closed.
 - **Nothing before a yes.** The law asks for one even where nothing in it names anybody [R].
 - **Five parts, 16 to 28 hours** [M], and one that can wait: a button in the game, "Something is wrong here", for what no figure tells.
 
-## What is there
+## What was there
 
 | | What it says | What it does not |
 |---|---|---|
@@ -54,11 +54,11 @@ Every line goes through `hidden` as the reports do: today the run's log does not
 
 ## How it goes
 
-1. **The game writes two files.** The one of today, whole, for whoever looks at it there. Beside it `<ms>.sent.jsonl`: the lines above as they come, and the figures summed over 10 s, times to a millisecond, passes and stretches under a twentieth and a tenth of a ms left out. It is written with or without a yes; it is on the player's own disk, 20 runs kept as now.
-2. **The launcher sends it**, if they said yes: it started the game, so it knows when it runs and how it ended. Every 30 s it packs what is new and sends it, with which run it is and from which byte. No answer: it tries again later, less and less often; what is left goes at the next opening. **A run begun before the yes is never sent.**
-3. **At a fault**, the report goes with it, and the last two minutes of the whole file.
+1. **The game writes two files** (built). The one of today, whole, `logs/runs/<ms>.jsonl`, for whoever looks at it there. With it `logs/sent/<ms>.jsonl`, in a folder of its own since the overview takes every file of `runs` for a run: the lines above as they come, and the figures summed over 10 s, times to a millisecond, passes and stretches under a twentieth and a tenth of a ms left out. It is written with or without a yes; it is on the player's own disk, 20 runs kept as now.
+2. **The launcher sends it**, if they said yes: it started the game, so it knows when it runs and how it ended. Once the game has closed, well or not, it packs the run whole and sends it, the report of its fault with it. No answer, or no launcher left open: it goes at the next opening. **A run begun before the yes is never sent.**
+3. **At a fault**, the report's text is in the file itself, and where one was just before it.
 4. **The site keeps it** as it came, a file a run, beside the releases.
-5. **The overview asks for what is new** every 15 s while its page is open, and not otherwise.
+5. **The overview asks for what is new** while its page is open, and not otherwise.
 
 Why the launcher and not the game: a game that crashes sends nothing, and one more thing on the network inside it is one more to fail. The cost: the launcher stays open, out of sight, while one plays; a game started without it is sent at its next opening.
 
@@ -125,7 +125,6 @@ Beside `server/src/releases.ts`, the same way:
 
 [M], for Tool - Overview app to shape by [the gate room's computer](../../UI_STYLE.md):
 
-- **Playing now**: a line a player: the nickname or the code, since when, the world, on foot or flying, the rate, the last thing done. "30 s ago" is said, for it is never quite now.
 - **The runs**: by day; nickname or code, release, card, how long, its rate and its slowest, faults, how it ended. A run opens on the page a run of ours has today (`read/runs.rs` reads the same lines), with what was done along its time.
 - **Faults, alike put together**: the same error at the same place is one line, "4 times, 2 players, since release 7". This is what is worth looking at first.
 - **By card and by processor**: the rate each has at each quality level.
@@ -137,25 +136,37 @@ Hours are guesses [M]. The first two are of use with nobody's yes: our own runs 
 
 | | What | Who | Hours |
 |---|---|---|---|
-| **1. The game says more** | The two tables above: a `Telemetry::did` for what one does, the computer, the settings, the loads, `here` without the panel, faults in the run's log, all through `hidden`; the smaller file. `desk/src/telemetry.rs`, `reports.rs`, `loading.rs`, `memory.rs`, `card.rs`, `window/telling.rs` | Game - Browser version | 5 to 9 |
-| **2. The launcher asks and sends** | The question, the settings, the sending, how a run ended. After RL4 | Game - Browser version | 4 to 6 |
-| **3. The site takes and keeps** | The four routes, the limits, /legal, which names the nickname | Game - Browser version | 3 to 5 |
+| **1. The game says more**: built, 2026-12-30 | [What it writes now](#part-1-what-the-game-writes-now) | Tool - Distribution | 5 to 9 |
+| **2. The launcher asks and sends** | The question, the settings, the sending, how a run ended. After RL4 | Tool - Distribution | 4 to 6 |
+| **3. The site takes and keeps** | The four routes, the limits, /legal, which names the nickname | Tool - Distribution | 3 to 5 |
 | **4. "Players"** | The section, the asking, the faults put together | Tool - Overview app | 4 to 8 |
-| **5. "Something is wrong here"**, can wait | In the pause menu: marks the moment and the place, with a picture of the game's own frame and, if they want, a sentence. Shown whole before it goes, and sent only by that press, yes or no to the rest | Game - Browser version | 3 to 5 |
+| **5. "Something is wrong here"**, can wait | In the pause menu: marks the moment and the place, with a picture of the game's own frame and, if they want, a sentence. Shown whole before it goes, and sent only by that press, yes or no to the rest | Tool - Distribution | 3 to 5 |
 
 1 to 4 are 16 to 28 hours.
 
 **Checked by**: a test that writes a run by a user with a name, a computer, a marked place and headphones of known names, and finds none of them in the file; a frame still asks for no memory (`a_frame_asks_for_no_memory`); a timing with and without, alone; a no, watched on the network: nothing leaves; a game killed by the task manager, seen in the overview with how it ended; the site: a piece too large, one sent twice, a wrong secret, a deletion.
 
+### Part 1, what the game writes now
+
+In `desk/src/telemetry.rs` and its three files, `telemetry/did.rs`, `options.rs`, `sent.rs`; `desk/src/computer.rs`. Each line has its second, `t`; the first lines and what they hold are in [the profiler's page](../../../rust/docs/systems/profiler.md).
+
+- **What one does** is not said by each system: how things stand is looked at twice a second (`did::Seen::of`) and what is no longer as it was is told in a few words, `{"did":"taken off"}`. A thing more to tell is a field there and a line in `between`.
+- **Left out, and why**: the commit (the version is told; the site and git's tag know its commit); what the small window said (it is the fault's own text); a dial begun and shut again within half a second.
+- **A run that failed was told as ended well**: its log now says `"end":false,"how":"a fault"`, and the overview reads it.
+- **For part 2**: the launcher sends `logs/sent/*.jsonl` of the player's folder (`Places`, `launcher/src/home.rs`), those whose last line is `end` or whose game no longer runs; a file with no `end` is a run that ended without a word: Windows' number for how it ended is the launcher's to add. The files are named by when they began, ms: "a run begun before the yes" is told by the name.
+- **Seen, 2026-12-30**, in driven copies: a session of 4 min 18 s (options, a place marked, the jumper up and down, a gate gone through, quit from the menu) reads as it was played; its file is 62 KB, 13 KB
+  packed. A fault of the frame's thread, one of a job and a lost card each leave their fault in it, and how the run ended. Neither Windows' user's name nor the computer's is in any of them.
+- **Not done**: the timing with it and without (timings wait for the owner's word); a game killed from outside. A lost card got back leaves a crash report nobody had: ticket 239, to mend before part 4 counts crashes.
+
 ## For the owner
 
 1. **Whose run it is. Answered, 2026-12-30: "Yes, with nicknames"**: a code, and a nickname the player may give.
-2. **The button "Something is wrong here"**, still to be said: our advice, yes, after the rest. It is the only one that tells what looks wrong.
+2. **The button "Something is wrong here". Answered, 2026-12-30: yes**, in the bottom left corner of the pause menu, after the rest. It is the only one that tells what looks wrong.
 3. **30 days**, told to the owner and kept unless they say otherwise: enough to mend what a release broke. Longer costs room and is harder to justify.
 
 ## Not verified
 
-No launcher exists yet to try it with. How the size grows on a slow computer (more late frames: they are capped) was not measured. Whether Windows' processor name and battery can be had with what `windows-sys` already gives the game was not tried. The rules were read in two documents, not asked of anyone.
+No launcher exists yet to try it with. How the size grows on a slow computer (more late frames: they are capped) was not measured. The rules were read in two documents, not asked of anyone.
 
 ## Sources
 

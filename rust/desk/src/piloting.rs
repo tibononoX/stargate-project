@@ -339,7 +339,7 @@ fn here_of(over: &Over, still: bool) -> Here {
 }
 /// The sky's bodies as play meets them (today's `bodiesOf`), the planet first, and each moon's ground as it lies (`moonGroundsOf`): its axis
 /// and its face to what it goes round; and each star's that shines, as it turns, for a jumper low over it.
-fn told(system: &rules::heavens::SkySystem, (h, time): (&rules::heavens::Heavens, f64), radius: f64, bodies: &mut Vec<space::Body>, grounds: &mut Vec<(Which, GroundFrame)>) {
+pub(crate) fn told(system: &rules::heavens::SkySystem, (h, time): (&rules::heavens::Heavens, f64), radius: f64, bodies: &mut Vec<space::Body>, grounds: &mut Vec<(Which, GroundFrame)>) {
     bodies.clear();
     grounds.clear();
     let id = |body: usize| Some(body as u32);

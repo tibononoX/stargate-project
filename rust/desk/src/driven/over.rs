@@ -171,6 +171,9 @@ impl Over {
             out += &format!(", at {lat:.4},{lon:.4}, {high:.1} m over the ground");
         }
         out += &super::round::told(f, caught);
+        if f.is_out() {
+            out += &super::skies::told(f);
+        }
         if all {
             let room = f.over.light.room.filter(|r| r.share > 0.0).map_or(String::new(), |r| format!("; under a roof, {:.0} % of what it sees, open for its dark by {:.0} %", 100.0 * r.share, 100.0 * r.opens));
             out += &format!("\nthe eye: open {:.2} times as by day{room}", f.over.light.open()[0]);
@@ -225,7 +228,7 @@ pub fn facing(f: &Flown, wide: u32) -> Facing {
     }
     let each = 2.0 * f64::from(f.wide()) / f64::from(wide.max(1)) * f.controls.speed;
     let up = if f.controls.looks.invert { 1.0 } else { -1.0 };
-    Facing { way: way(f), each: [each, up * each].map(f64::to_degrees), ..Facing::default() }
+    Facing { way: way(f), each: [each, up * each].map(f64::to_degrees), open: f.is_out(), ..Facing::default() }
 }
 /// Where the eye looks, degrees from the north round by the east, as the compass tells it (ticket 113: it was by the chart's own axes), and up.
 pub fn way(f: &Flown) -> [f64; 2] {

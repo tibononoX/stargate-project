@@ -1,6 +1,6 @@
 //! Crash reports: what a run knew when it failed, written to a file on the player's own computer. Nothing is sent anywhere.
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::Duration;
 use web_time::{SystemTime, UNIX_EPOCH};
@@ -15,6 +15,8 @@ use crate::told::Told;
 /// So many reports are kept, the oldest going; so many lines of log in each.
 const KEPT: usize = 10;
 const LINES: usize = 256;
+/// So many faults of one run wait for its log.
+const FAULTS: usize = 20;
 /// The file a run holds while it lasts, with what it knows, written again so often: one found at a start is a run that did not end.
 const RUNNING: &str = "running.txt";
 const AGAIN: Duration = Duration::from_secs(5);
@@ -24,6 +26,8 @@ pub struct Reports {
     folder: PathBuf,
     /// What is nobody's business: the player's name, the computer's, the folders that hold them.
     hide: Vec<String>,
+    /// What failed since it was last asked: a report's whole text, a job's word after that one.
+    faults: Mutex<Vec<String>>,
     ended: AtomicBool,
     /// Whether it has had a card: what fails before is a wrong word on the command line, and no report.
     began: AtomicBool,
@@ -34,12 +38,13 @@ impl Reports {
     /// on any thread writes one.
     pub fn start(folder: &Path, t: &Told) -> Arc<Reports> {
         let names = ["USERPROFILE", "HOME", "USERNAME", "USER", "COMPUTERNAME", "HOSTNAME"];
-        let hide = names.iter().filter_map(|n| std::env::var(n).ok()).collect();
-        let r = Arc::new(Reports { black: Arc::new(Black::new(LINES)), folder: folder.into(), hide, ended: AtomicBool::new(false), began: AtomicBool::new(false) });
-        let _ = std::fs::create_dir_all(folder);
+        // (Where a player put the game and its files first: a folder within another of these is told whole.)
+        let own = crate::away::AWAY.then(|| [crate::files::root().ok(), std::env::current_exe().ok().and_then(|e| Some(e.parent()?.into()))]);
+        let own = own.into_iter().flatten().flatten().map(|p| p.to_string_lossy().into_owned());
+        let r = Reports::hiding(folder, own.chain(names.iter().filter_map(|n| std::env::var(n).ok())).collect());
         r.before();
         r.fewer();
-        r.black.fact("build", format!("{} {}, {}", env!("CARGO_PKG_VERSION"), if cfg!(debug_assertions) { "debug" } else { "release" }, std::env::consts::OS));
+        r.black.fact("build", format!("{} {}, {}", crate::built::version(), if cfg!(debug_assertions) { "debug" } else { "release" }, std::env::consts::OS));
         r.told(t);
         r.keep();
         let (hooked, was) = (r.clone(), std::panic::take_hook());
@@ -62,6 +67,25 @@ impl Reports {
             }
         });
         r
+    }
+    /// Its folder made, nothing told yet: these are in none of its files.
+    pub(crate) fn hiding(folder: &Path, hide: Vec<String>) -> Arc<Reports> {
+        let _ = std::fs::create_dir_all(folder);
+        Arc::new(Reports { black: Arc::new(Black::new(LINES)), folder: folder.into(), hide, faults: Mutex::default(), ended: AtomicBool::new(false), began: AtomicBool::new(false) })
+    }
+    pub fn hide(&self) -> &[String] {
+        &self.hide
+    }
+    /// What failed since it was last asked, for the run's own log.
+    pub fn faults(&self) -> Vec<String> {
+        self.faults.lock().map(|mut f| std::mem::take(&mut *f)).unwrap_or_default()
+    }
+    fn faulty(&self, text: String) {
+        if let Ok(mut all) = self.faults.lock()
+            && all.len() < FAULTS
+        {
+            all.push(text);
+        }
     }
     /// Whether the last run that kept its reports in `folder` ended well (or there was none): asked before `start`, which takes its word away.
     pub fn ended_well(folder: &Path) -> bool {
@@ -113,6 +137,7 @@ impl Reports {
     /// The same, with the way the program had gone to it.
     fn traced(&self, fault: &str, trace: &[String]) -> Option<PathBuf> {
         if self.black.told_once() {
+            self.faulty(hidden(fault, &self.hide));
             return None;
         }
         let to = self.folder.join(format!("fault-{}.txt", stamp()));
@@ -120,6 +145,7 @@ impl Reports {
         if !trace.is_empty() {
             text += &hidden(&format!("trace:\n  {}\n", trace.join("\n  ")), &self.hide);
         }
+        self.faulty(text.clone());
         std::fs::write(&to, text).ok()?;
         // (The run's own file now names it: the next start says where it is, if this one ends here.)
         self.ended.store(true, Relaxed);

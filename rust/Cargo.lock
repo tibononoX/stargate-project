@@ -1241,6 +1241,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "launcher"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "flate2",
+ "painted",
+ "serde",
+ "serde_json",
+ "softbuffer",
+ "ui",
+ "windows",
+ "winit",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1967,6 +1982,7 @@ dependencies = [
  "image",
  "memchr",
  "nvml-wrapper",
+ "painted",
  "serde_json",
  "softbuffer",
  "sysinfo",
@@ -1987,6 +2003,14 @@ dependencies = [
 [[package]]
 name = "packet"
 version = "0.1.0"
+
+[[package]]
+name = "painted"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "ui",
+]
 
 [[package]]
 name = "parking_lot"

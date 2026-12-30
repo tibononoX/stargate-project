@@ -66,7 +66,9 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let runs: vec3f = select(vec3f(0.12, 1.0, 0.12), vec3f(1.0, 0.1, 1.0), lime);
   let lines: vec4f = rockRelief(q * runs, 3.2);
   let drips: f32 = step(75.0, in.told.y);
-  let ran: f32 = max(drips, select(0.0, side * (*c).up.w * smoothstep(0.42, 0.62, broad.x + 0.3 * (lines.x - 0.5)), lime));
+  // (Where water ran and left its stone: straight down, a hand to a metre wide. A broad noise cut at a level drew wavy bands.)
+  let fell: vec4f = rockRelief(q * vec3f(1.0, 0.05, 1.0), 0.8);
+  let ran: f32 = max(drips, select(0.0, side * (*c).up.w * smoothstep(0.46, 0.64, fell.x + 0.12 * (broad.x - 0.5) + 0.3 * (lines.x - 0.5)), lime));
   let roof: f32 = smoothstep(0.25, 0.7, -n0.y + 0.5 * (broad.x - 0.5));
   let floor_: f32 = smoothstep(0.45, 0.85, n0.y);
 

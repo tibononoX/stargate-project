@@ -181,13 +181,15 @@ async function opened(folder, exe, options, most, { list: file, whole }) {
     const read = spawnSync(path.resolve(exe), [`--reads=${path.resolve(file)}`], { cwd: RUST, encoding: 'utf8', timeout: 20_000 });
     if (read.stdout?.startsWith('not all')) return { code: 1, answer: `nothing opened: ${read.stdout}` };
   }
-  const who = timing(tickets());
+  // (`--unseen`: with no screen, on the laptop, which has no turns to ask: scripts/laptopThere.mjs lets it in.)
+  const alone = options.includes('--unseen');
+  const who = !alone && timing(tickets());
   if (who) return { code: 1, answer: `${who} is timing now, and a copy open beside it spoils its figures: open yours once it is over (turn.mjs list)\n` };
   const there = driven(folder);
   if (there) return { code: 1, answer: `one is driven from ${folder} already (process ${there}): drive it, or close it\n` };
   // (Two sessions' at once, one while the owner has the turns in slow mode. One that was just closed is there still a second or two, its window gone.)
   const all = turn.gamesNow?.() ?? 1;
-  let others = turn.copies?.(turn.folder()) ?? [];
+  let others = (!alone && turn.copies?.(turn.folder())) || [];
   for (let k = 0; others.length >= all && k < ENDS; k++) {
     await wait(1000);
     others = turn.copies(turn.folder());
@@ -204,7 +206,7 @@ async function opened(folder, exe, options, most, { list: file, whole }) {
   while (over === null && driven(folder) !== child.pid) await wait(50);
   if (over !== null) return { code: 1, answer: `${over}\n${readFileSync(prints, 'utf8').split('\n').slice(-12).join('\n')}` };
   child.unref();
-  turn.copyOpened?.(child.pid, undefined, exe); // (Told to the turns: another session's timing waits until it is closed.)
+  if (!alone) turn.copyOpened?.(child.pid, undefined, exe); // (Told to the turns: another session's timing waits until it is closed.)
   const { code, answer } = list ? await done(folder, list, { most, whole, ends: () => child.kill() }) : await sent(folder, [`wait settled ${most}`], { most });
   return { code, answer: `${list ? 'was open' : 'open'}, process ${child.pid}, driven from ${folder}; what it prints: ${prints}\n${answer}` };
 }
@@ -260,6 +262,14 @@ async function main() {
       a.list = path.join(a.folder, 'whole-list.txt');
       writeFileSync(a.list, all.join('\n'));
     }
+  }
+  // (The turn is the laptop's: all of it is done there. What it cannot do is done here again, by the turn.)
+  if (process.env.STARGATE_AWAY && a.build === 'desk' && a.list) {
+    const { there } = await import('../../scripts/laptopDrive.mjs');
+    mkdirSync(a.folder, { recursive: true });
+    const did = await there(path.dirname(RUST), a.folder, readFileSync(a.list, 'utf8').split(/\r?\n/), [`--most=${a.most}`, ...(a.whole ? ['--whole'] : []), ...a.options]);
+    process.stdout.write(did.wrong ? `not built, nothing opened\n${errors(did.wrong) || did.wrong.slice(-2000)}\n` : did.answer);
+    process.exit(did.code);
   }
   if (a.build) {
     const { exe, wrong } = built(a.build);

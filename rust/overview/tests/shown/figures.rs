@@ -294,6 +294,26 @@ fn a_picture_opens_in_the_page_s_place() {
         });
         assert_eq!(asked.next(), Some(!paused));
     }
+    // The timings' own beside it, a stopwatch; and while they are off and some wait, the button that lets those go.
+    for (timings, gathered) in [(true, 0), (false, 3)] {
+        let v = View { timings, gathered, ..all.view(NOW) };
+        let mut asked: Vec<&str> = (0..110).flat_map(|k| (0..4).map(move |j| Pos2::new(300.0 + 12.0 * k as f32, 74.0 + 12.0 * j as f32))).filter_map(|at| {
+            let mut shown = Shown { page: Page::Turns, ..Shown::default() };
+            let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            for events in [vec![], vec![egui::Event::PointerMoved(at)], vec![press(true)], vec![press(false)]] {
+                let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32))), events, ..RawInput::default() };
+                painter.take(&ctx.run_ui(raw, |ui| pages::draw(ui, &v, &mut shown, true)).textures_delta);
+            }
+            shown.asked.iter().find_map(|a| match a {
+                pages::Asked::Timings(on) => Some(if *on { "on" } else { "off" }),
+                pages::Asked::RunTimings => Some("run"),
+                _ => None,
+            })
+        }).collect();
+        asked.sort_unstable();
+        asked.dedup();
+        assert_eq!(asked, if timings { vec!["off"] } else { vec!["on", "run"] });
+    }
     // "Show runs" and "Sound" beside it, lit while they are on: each asks for its other.
     for (seen, sound) in [(false, false), (true, false), (false, true), (true, true)] {
         let v = View { seen, heard: sound, ..all.view(NOW) };
@@ -459,6 +479,36 @@ fn a_disk_with_little_left_is_told() {
     assert!(!came(&first, &of(25, &[], NOW)), "a GB less is the same notice");
     let away = [first[0].id.clone()];
     assert_eq!((of(26, &away, NOW).len(), of(14, &away, NOW).len(), of(26, &away, NOW + 24 * HOUR).len()), (0, 1, 1));
+}
+
+/// What the turns' script cleared today is added up from its own lines, and stands with the disks, on both pages that show them: nothing else moves for it, nor is it said of nothing.
+#[test]
+fn what_was_cleared_by_itself_today_is_told_with_the_disks() {
+    use overview::read::swept::since;
+    let dir = std::env::temp_dir().join(format!("overview-swept-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("made");
+    assert_eq!(since(&dir, NOW), 0, "never yet");
+    let line = |at: i64, cache: u64, builds: u64| serde_json::json!({ "at": at, "took": 900, "freed": { "cache": cache << 29, "builds": builds << 29, "leftovers": 7 }, "many": { "cache": 3 }, "builds": ["sea/live"] }).to_string();
+    std::fs::write(dir.join("swept.jsonl"), [line(NOW - HOUR, 80, 0), line(NOW, 13, 8), line(NOW + HOUR, 4, 0), "{\"at\":".into()].join("\n")).expect("written");
+    let told = [since(&dir, NOW), since(&dir, NOW + 1), since(&dir, NOW + 2 * HOUR)];
+    std::fs::remove_dir_all(&dir).ok();
+    assert_eq!(told, [12, 2, 0], "whole GB, of all kinds, of that time alone");
+    let mut all = All::made();
+    all.machine.disks = [('C', 77), ('F', 115)].map(|(name, free)| Disk { name, free, whole: 1900 }).to_vec();
+    for page in [Page::Home, Page::Turns] {
+        for size in [[2560, 1440], [1920, 1080]] {
+            let ppp = ui::look::pixels_per_point(size);
+            let mut words = |gb: u64| {
+                all.machine.cleared = gb;
+                spending::texts(&all.view(NOW), &mut Shown { page, ..Shown::default() }, size.map(|s| s as f32 / ppp), None)
+            };
+            let (none, mut some) = (words(0), words(12));
+            let (at, (_, r)) = some.iter().enumerate().find(|(_, (w, _))| w == "Cleared by itself today: 12 GB").expect("told whole");
+            assert!(some.iter().enumerate().all(|(k, (_, o))| k == at || !o.shrink(1.0).intersects(*r)), "{page:?} {size:?}: over no other word");
+            some.remove(at);
+            assert_eq!(some, none, "{page:?} {size:?}");
+        }
+    }
 }
 
 /// A notice is over every page until it is put away; told again it is the same one, later a new one; past its time it is said to be too late.

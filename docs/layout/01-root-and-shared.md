@@ -30,10 +30,12 @@ scripts/turnSteps.mjs the steps a turn's scripts are to go through, and those it
 scripts/turnPictures.mjs  the pictures handed over with a finished piece, copied beside the turns for the overview's page Game (docs/workflow/3); turnPictures.test.mjs
 scripts/progress.mjs  what came into the game sent to the friends' page, its pictures as small WebP files (docs/FRIENDS_PAGE.md); progress.test.mjs, the site's tests too
 scripts/release.mjs   the 3D game's releases: built from one commit, opened, signed, sent to the site; back to the one before (docs/RELEASES.md)
+scripts/version.mjs   the game's versions, worked out from git's tags: what is live, the number that comes, what a build of ours is called; version.test.mjs
 releases.pub          the public half of the key they are signed with, for the site and the launcher
 progress/page/        what the browser gets of the friends' page, /progress on the site (server/src/friends.ts; docs/FRIENDS_PAGE.md)
 scripts/turnTimed.mjs an ordinary turn that asks for frame figures is not run: they come from a timing alone (docs/workflow/1); turnTimed.test.mjs
 scripts/turnClear.mjs a build's own old scraps, cleared as its turn starts (docs/workflow/1); turnClear.test.mjs
+scripts/turnSweep.mjs what fills the disks, cleared by itself once an hour as a job starts: the graphics driver's cache, builds unused for days, what tests left (docs/workflow/4); `--list` tells and deletes nothing; turnSweep.test.mjs
 scripts/turnTold.mjs  what a session is told of the times it tells: by how much its last turns were off as it asks for one, how long it took as it ends; tested in turnTold.test.mjs
 scripts/turnTests.mjs how long a turn that runs the Rust game's tests should take, by those very tests' last times, told anew as each ends (docs/workflow/1); turnTests.test.mjs
 scripts/turnCap.ps1   holds all that a turn runs to the mode's share of the processor's threads; one beside each turn, started by turn.mjs
@@ -41,6 +43,7 @@ scripts/turnBoard.mjs stopped since 2026-12-23, the owner's overview has taken i
 scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conversion by its own session (docs/WORKFLOW.md, 3); its test beside it
 scripts/rustTests.mjs the Rust game's tests, but the programs nothing has changed for since they passed, in any session (docs/workflow/15-tests-not-run-twice.md); its test beside it
 scripts/laptop.mjs   the owner's laptop, a fourth place for the jobs that only run the Rust game's tests, or search with no window (docs/workflow/16-the-laptop.md); laptop.test.mjs
+scripts/laptopDrive.mjs the game built on the laptop, opened there with no screen and driven by a list of orders, in the place of here (`drive.mjs --build --do=`): its pictures and its words come back
 scripts/laptopCargo.mjs what a session's script finds in the place of cargo while its turn is on the laptop: the run is done there, and what it wrote comes back
 scripts/laptopThere.mjs its other side, sent there with each job: takes what changed of a checkout, builds and tests it, keeps what it does for the laptop's own overview
 scripts/turnShare.mjs the threads a turn may take, as the others come and go, handed out by turnCap.ps1; turnShare.test.mjs

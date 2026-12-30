@@ -161,8 +161,8 @@ enum Come {
     Written(Result<Done, String>),
     /// A new version of the program is there.
     New(Mark),
-    /// It was opened, and is seen; or it could not be.
-    Renewed(bool),
+    /// It was opened, and is seen; or it could not be; or it said nothing in time.
+    Renewed(Option<bool>),
 }
 
 /// A ticket written: which, and what was.
@@ -213,7 +213,7 @@ pub fn run(place: Place, shown: Shown, stands: Option<Stands>) {
     let (ask, asked) = channel();
     let (send, from) = (events.create_proxy(), place.clone());
     std::thread::spawn(move || {
-        reader::run(&from, &asked, |v| {
+        reader::run(&from, stands.is_some(), &asked, |v| {
             send.send_event(Come::View(Box::new(v))).ok();
         });
     });
@@ -436,13 +436,8 @@ impl Program {
         self.newer = Some(m);
         let stands = Stands { at: at.into(), size: w.inner_size().into(), full: w.is_maximized(), keys };
         let mut new = std::process::Command::new(own);
-        new.arg(format!("--{}={}", if self.place.small { "laptop" } else { "repo" }, self.place.repo.display())).args(renew::args(&self.shown, stands)).stdout(std::process::Stdio::piped());
-        self.beside(move || {
-            use std::io::BufRead;
-            // (One that falls ends its line: nothing is waited for without end.)
-            let seen = new.spawn().ok().and_then(|mut c| c.stdout.take()).is_some_and(|out| std::io::BufReader::new(out).lines().map_while(Result::ok).any(|l| l == renew::SEEN));
-            Some(Come::Renewed(seen))
-        });
+        new.arg(format!("--{}={}", if self.place.small { "laptop" } else { "repo" }, self.place.repo.display())).args(renew::args(&self.shown, stands));
+        self.beside(move || Some(Come::Renewed(renew::opened(new))));
     }
 
     /// What the clipboard holds: words where words are written, files and a picture to a ticket.
@@ -504,6 +499,14 @@ impl Program {
             }
             Asked::Seen(on) => {
                 turns::show(&self.place.turns, on, now()).ok();
+                self.look();
+            }
+            Asked::Timings(on) => {
+                turns::untime(&self.place.turns, !on, now()).ok();
+                self.look();
+            }
+            Asked::RunTimings => {
+                turns::run_timings(&self.place.turns, now()).ok();
                 self.look();
             }
             Asked::Laptop(on) => {
@@ -569,8 +572,11 @@ impl ApplicationHandler<Come> for Program {
             }
             Come::New(m) => return self.renew(m),
             Come::Renewed(seen) => {
-                if seen {
-                    events.exit();
+                match seen {
+                    Some(true) => events.exit(),
+                    Some(false) => {}
+                    // (Tried again at the next look of its own file.)
+                    None => self.newer = None,
                 }
                 return;
             }
@@ -582,7 +588,7 @@ impl ApplicationHandler<Come> for Program {
         }
         // (A ticket no session could check: the taskbar's button lights up, unless the owner is here or the overview was only just opened.)
         let told = |of: &View| of.tickets.iter().filter_map(|t| t.new.clone()).collect::<Vec<_>>();
-        if !self.view.day.is_empty()
+        if self.view.come >= overview::read::Come::Own
             && let (before, Some((w, _))) = (told(&self.view), &self.window)
             && !w.has_focus()
             && told(&v).iter().any(|n| !before.contains(n))

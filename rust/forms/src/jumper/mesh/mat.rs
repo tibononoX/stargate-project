@@ -56,6 +56,10 @@ pub const GRAINED: f64 = 41.0;
 pub const POLISHED: f64 = 42.0;
 /// The edge of a ship's thick windshield, seen in the glass (`windshield::edge`, `draw/shaders/glass_edge.wgsl`), the seal round it.
 pub const PANE_EDGE: f64 = 43.0;
+/// What is dark and sunk inside it (its dashboard's slots, its bulkhead's grooves): painted as `GAP`, the hull's own seams, but nothing of the weather gets to it.
+pub const SLOT: f64 = 44.0;
+/// What bears the marks of the places its ship stood in (`draw/shaders/ship_worn.wgsl`): the outside alone, never a thing of its rooms.
+pub const WEATHERED: [f64; 14] = [HULL, GAP, BEZEL, BELLY, LEAF, RIM, ROUGH, TILE, STONE, GOLD, SIGNS, PLATES, RIDGE, BRASS];
 /// A material's colour (today's `COLOURS`: those that have one).
 pub fn colour(of: f64) -> V3 {
     const ALL: [(f64, V3); 16] = [

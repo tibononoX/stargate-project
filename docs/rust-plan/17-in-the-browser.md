@@ -1,6 +1,6 @@
 # 17. In the browser: the Rust game takes Play in 3D's place on the site
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Phases 1 to 5 agreed on 2026-12-23, in hand by "Game - Browser version".** The owner, that day: "I'd like to start looking forward to running the rurst version on browser, and see what needs to be adapted or optimized for it";
+Part of [RUST_PLAN](../RUST_PLAN.md). **Phases 1 to 5 agreed on 2026-12-23, in hand by "Tool - Distribution".** The owner, that day: "I'd like to start looking forward to running the rurst version on browser, and see what needs to be adapted or optimized for it";
 then, the aim: **"The browser version should replace completely the Play in 3D from the current rebuild branch"**.
 Then, of what would make it fast ([part 5](17-in-the-browser/05-what-makes-it-fast.md)): "Adapt your plan to implement these things, and start working on it yes".
 
@@ -18,7 +18,7 @@ So one game, two ways to play it: `desk.exe` on a computer, and the same code in
 | [04-serving-and-keeping-it-alive.md](17-in-the-browser/04-serving-and-keeping-it-alive.md) | The test site: its build, its headers, its download; how the other sessions keep from breaking it |
 | [05-what-makes-it-fast.md](17-in-the-browser/05-what-makes-it-fast.md) | How GTA V and Unreal were made to run in a page, and what we can do, the greatest gain first |
 | [06-one-release-and-a-launcher.md](17-in-the-browser/06-one-release-and-a-launcher.md) | **Agreed**, 2026-12-29, in hand: one release sent to the site, which the page and a launcher for the desktop game both follow; what the game lacks to run at a friend's |
-| [07-players-runs.md](17-in-the-browser/07-players-runs.md) | **Agreed**, 2026-12-30, with a nickname the player may give: a player's whole session sent back by the launcher, for those who say yes: what a run lacks today, how it is sent, how much, the question asked, what the law wants |
+| [07-players-runs.md](17-in-the-browser/07-players-runs.md) | **Agreed**, 2026-12-30, with a nickname the player may give; its first part, the game's own, is built: a player's whole session sent back by the launcher, for those who say yes: what a run lacks today, how it is sent, how much, the question asked, what the law wants |
 
 **It leaves the computer room** (the owner, 2026-12-23, while the page was being tried: "When you run it it hangs the computer quite a lot, make sure it leave just enough room for the CPU to not be overwhelmed"): a twentieth of its threads are left free, one at least, whatever the page does, its shaders, its jobs and its frames counted together. A quarter was held back at first: too much (the owner, the same day: "Maybe your limited it a bit too drastically, I said don't take ALL the power, like leave 5% or something").
 So are our own trials of it: one thread of 16 left free, after all else on the computer (`rust/tools/page.mjs`).

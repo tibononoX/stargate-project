@@ -29,7 +29,9 @@ use crate::told::Told;
 #[cfg(feature = "driven")]
 mod driven;
 mod pressed;
+mod screen;
 mod telling;
+pub(crate) use screen::{Clock, Screen};
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
@@ -159,47 +161,11 @@ struct Running {
     grounds: crate::skyward::Skyward,
     /// A mark asked for by the player (F12), left at the next chance.
     marks: bool,
+    /// `--fault=pool`: the job that fails (let go of, it would not run).
+    failing: Option<base::jobs::Asked<()>>,
     /// `--drive`: its orders.
     #[cfg(feature = "driven")]
     driven: Option<driven::Driving>,
-}
-
-/// What is the card's own, made anew when it is lost.
-pub(crate) struct Screen {
-    pub card: Card,
-    /// None once let go: a window takes another card's pictures only when the last one's are gone.
-    pub surface: Option<wgpu::Surface<'static>>,
-    pub config: wgpu::SurfaceConfiguration,
-    times: Option<Times>,
-}
-
-impl Screen {
-    /// On the card had (a page's), else on one asked for.
-    fn new(told: &Told, window: &Arc<Window>, had: Option<(Card, wgpu::Surface<'static>)>) -> Result<Screen, String> {
-        let (card, surface) = match had {
-            Some(had) => had,
-            None => Card::for_window(told.by, window.clone())?,
-        };
-        let can = surface.get_capabilities(&card.adapter);
-        // (The colours are as they are to be shown: a surface that leaves them so, if it has one.)
-        let format = can.formats.iter().copied().find(|f| f.remove_srgb_suffix() == *f).or(can.formats.first().copied()).ok_or("the window takes no picture")?;
-        let inner = window.inner_size();
-        let mut config = surface.get_default_config(&card.adapter, inner.width.max(1), inner.height.max(1)).ok_or("the window is not the card's")?;
-        config.format = format;
-        // (Driven: its picture read back when an order asks for it.)
-        if told.drive.is_some() {
-            config.usage |= can.usages & wgpu::TextureUsages::COPY_SRC;
-        }
-        config.present_mode = if told.free { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
-        surface.configure(&card.device, &config);
-        let times = Times::new(&card.device, &card.queue);
-        Ok(Screen { card, surface: Some(surface), config, times })
-    }
-    pub fn set(&self) {
-        if let Some(s) = &self.surface {
-            s.configure(&self.card.device, &self.config);
-        }
-    }
 }
 
 impl Running {
@@ -239,7 +205,7 @@ impl Running {
             }
             (Some(f), s)
         } else {
-            let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
+            let trust = open::trust(&screen.card, o.told.by, &crate::files::cache(&o.root));
             (None, open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?)
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
@@ -268,7 +234,9 @@ impl Running {
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
+        screened.ui.version = crate::built::version();
         let telemetry = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), &screen.card.name, size);
+        telemetry.computer(&crate::computer::told(&window));
         if screened.ui.dev.1 {
             (screened.watch.run, screened.watch.build) = (Some(telemetry.run()), crate::built::Built::found(&o.root));
         }
@@ -303,6 +271,7 @@ impl Running {
             due: None,
             aside: base::aside::Aside::new(),
             marks: false,
+            failing: None,
         })
     }
 
@@ -315,13 +284,13 @@ impl Running {
         }
         let from = Instant::now();
         self.again = Some(from);
-        self.screen.surface = None;
+        self.screen.let_go();
         self.screen = Screen::new(&o.told, &self.window, None)?;
         let card = &self.screen.card;
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
             Some(f) => {
-                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?;
+                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &crate::files::cache(&o.root)))?;
                 next.much_as(scene.much());
                 next
             }
@@ -372,9 +341,10 @@ impl Running {
                 f.saved_anew(saved);
             }
             #[cfg(not(feature = "watch"))]
-            for _wrong in scene.programs.take().1 {
+            for (name, why) in scene.programs.take().1 {
+                self.telemetry.said(&format!("{name} could not be made: {why}"));
                 #[cfg(target_arch = "wasm32")]
-                crate::web::said(&_wrong.1);
+                crate::web::said(&why);
             }
         }
         let asked = self.draw(o);
@@ -387,27 +357,14 @@ impl Running {
     }
 
     fn draw(&mut self, o: &Opened) -> Result<crate::screened::Wishes, String> {
-        use wgpu::CurrentSurfaceTexture as T;
         let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(Default::default()) };
-        let Some(surface) = &s.surface else { return Ok(Default::default()) };
         let frame = {
             let _open = self.profiler.span(Lane::Frame, &"the screen's picture");
-            match surface.get_current_texture() {
-                T::Success(t) | T::Suboptimal(t) => t,
-                T::Timeout | T::Occluded => return Ok(Default::default()),
-                T::Outdated | T::Lost => {
-                    s.set();
-                    return Ok(Default::default());
-                }
-                // (A lost card refuses first, and says why later, if at all.)
-                T::Validation => {
-                    s.card.lose();
-                    return Ok(Default::default());
-                }
-            }
+            s.frame()
         };
+        let Some(frame) = frame else { return Ok(Default::default()) };
         let _open = self.profiler.span(Lane::Frame, &"drawn");
-        let into = frame.texture.create_view(&Default::default());
+        let into = frame.texture().create_view(&Default::default());
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
         // (The pads: their presses to the screens; to play, unless a screen holds them.)
         let pads = self.profiler.span(Lane::Frame, &"the pads");
@@ -456,17 +413,17 @@ impl Running {
         }
         #[cfg(feature = "driven")]
         if let Some(d) = &mut self.driven {
-            d.shown(&s.card, &frame.texture);
+            d.shown(&s.card, frame.texture());
         }
         {
             let _shown = self.profiler.span(Lane::Frame, &"shown");
-            s.card.queue.present(frame);
+            frame.shown(&s.card.queue);
         }
         self.frames += 1;
         let ended = Instant::now();
         // (How long it took from when it was to begin, the card's own with it, as its last one read.)
         let card = s.times.as_ref().map_or(0.0, |t| t.last.iter().map(|(_, ms)| ms).sum::<f64>()) / 1000.0;
-        let seen = self.steps.sent(surface, ended.saturating_duration_since(self.paced) + Duration::from_secs_f64(card));
+        let seen = self.steps.sent(s.surface(), ended.saturating_duration_since(self.paced) + Duration::from_secs_f64(card));
         self.telemetry.frame(ended - self.longest.1, seen);
         self.longest = (self.longest.0.max(ended - self.longest.1), ended);
         Ok(asked)
@@ -477,6 +434,7 @@ impl Running {
         if a.quit {
             #[cfg(target_arch = "wasm32")]
             crate::web::left();
+            self.telemetry.ends("quit from the menu");
             events.exit();
         }
         if a.device {
@@ -511,7 +469,7 @@ impl Running {
             }
         }
         if let Some(f) = &mut self.flown {
-            let s = self.window.inner_size();
+            let s = &self.screen.config;
             f.hud_pointer(cursor.then(|| [self.caught.at[0] * f64::from(s.width), self.caught.at[1] * f64::from(s.height)]));
         }
         self.fly.looking = self.caught.on;
@@ -522,7 +480,7 @@ impl Running {
         if let Some(f) = &mut self.flown {
             f.walking.map = a.ground.map(|g| g.high);
             if let Some(g) = a.ground {
-                let focal = f64::from(self.window.inner_size().width) / (2.0 * f64::from(f.wide()));
+                let focal = f64::from(self.screen.config.width) / (2.0 * f64::from(f.wide()));
                 f.walking.panned(g.drag, g.home, focal);
             }
         }
@@ -629,8 +587,8 @@ impl Running {
     }
 
     fn sized(&mut self, width: u32, height: u32) -> Result<(), String> {
-        (self.screen.config.width, self.screen.config.height) = (width, height);
-        self.screen.set();
+        self.screen.sized(width, height);
+        let (width, height) = (self.screen.config.width, self.screen.config.height);
         let card = &self.screen.card;
         self.scene.as_mut().map_or(Ok(()), |s| s.resize(&card.device, &card.queue, [width, height]))
     }
@@ -640,6 +598,11 @@ impl App {
     fn failed(&mut self, events: &ActiveEventLoop, e: String) {
         #[cfg(target_arch = "wasm32")]
         crate::web::said(&e);
+        if let Some(r) = &mut self.running {
+            // (Its report written now, for the run's own log to have it.)
+            r.telemetry.stopped(&e);
+            self.o.reports.failed(&e);
+        }
         self.failed = Some(e);
         events.exit();
     }
@@ -654,7 +617,10 @@ impl App {
         let mut done = Ok(());
         let pointed = r.screened.ui.has_pointer();
         match event {
-            WindowEvent::CloseRequested => events.exit(),
+            WindowEvent::CloseRequested => {
+                r.telemetry.ends("its window shut");
+                events.exit();
+            }
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => done = r.sized(size.width, size.height),
             WindowEvent::Focused(false) => {
                 r.caught.left();
@@ -778,12 +744,15 @@ impl ApplicationHandler for App {
             r.paced = if now - next < each { next } else { now };
         }
         events.set_control_flow(ControlFlow::Poll);
-        r.window.request_redraw();
+        if !self.o.told.unseen {
+            return r.window.request_redraw();
+        }
+        // (Where there is no screen Windows asks no window for its picture: it never drew, nor took an order, 2026-12-30.)
+        let id = r.window.id();
+        self.window_event(events, id, WindowEvent::RedrawRequested);
     }
 }
 
-/// The card's clock, for a scene of its own (`switching::Others`).
-pub(crate) type Clock = Times;
 /// The card's clock for the scene beside, made the first time it is drawn (`beside.rs`).
 pub(crate) fn timed<'a>(times: &'a mut Option<Option<Times>>, card: &Card) -> Option<&'a mut Times> {
     times.get_or_insert_with(|| Times::new(&card.device, &card.queue)).as_mut()

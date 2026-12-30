@@ -9,7 +9,7 @@ import { appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, mkdtemp
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DOUBT, SHUT, begin, cargo, cut, doubtful, isLost, laptop, loses, over as overThere } from './laptop.mjs';
+import { DOUBT, SHUT, begin, cargo, cut, doubtful, isLost, laptop, loses, lots, needs, over as overThere } from './laptop.mjs';
 import { tells } from './laptopThere.mjs';
 import { folder } from './turn.mjs';
 import { tell as tellTurn } from './turnTests.mjs';
@@ -270,14 +270,17 @@ async function main(args) {
   let doubt = false;
   const ran = new Set();
   const of = stillTo(todo).crates;
-  const tellLeft = () => tellTurn(folder(), process.env.STARGATE_TICKET, { at: Date.now(), of, ...stillTo(todo, ran) });
+  const still = () => needs(todo.filter((t) => !ran.has(`${t.name}:${t.unit}`)).map((t) => `${t.name}:${t.unit}`));
+  const tellLeft = () => tellTurn(folder(), process.env.STARGATE_TICKET, { at: Date.now(), of, ...(far && { needs: still() }), ...stillTo(todo, ran) });
   tellLeft();
   const logs = mkdtempSync(path.join(os.tmpdir(), 'rust-tests-log-'));
   let wrong = 0;
-  for (const name of new Set(todo.map((t) => t.name))) {
-    const some = todo.filter((t) => t.name === name);
+  for (const [k, some] of (far ? lots(todo) : [...new Set(todo.map((t) => t.name))].map((n) => todo.filter((t) => t.name === n))).entries()) {
+    const [{ name }] = some;
+    // (Its card there says what it takes from here on.)
+    if (far && k) try { await begin(far, folder(), root, id, treeOf(root), tool, { big: still().big || undefined }); } catch (e) { return gone(e.message); }
     const flags = some.flatMap(({ unit }) => (unit === 'lib' ? ['--lib'] : unit.startsWith('bin-') ? ['--bin', unit.slice(4)] : ['--test', unit]));
-    const log = path.join(logs, `${name}.txt`);
+    const log = path.join(logs, `${name}${k || ''}.txt`);
     // (Both of cargo's voices to one file, so that each result stays under its program's name.)
     const fd = openSync(log, 'a');
     const words = ['test', '--profile', 'live', '--no-fail-fast', '-p', name, ...flags, ...(ALONE.has(name) ? ['--', '--test-threads=1'] : [])];
@@ -318,10 +321,11 @@ async function main(args) {
       return gone(code === SHUT ? 'its own overview was closed' : 'it was cut off');
     }
     const got = tell(true);
-    if (far && some.some(({ unit }) => !got[unit]?.ok) && doubtful(readFileSync(log, 'utf8'))) doubt = true;
+    if (far && some.some(({ unit }) => !got[unit]?.ok) && doubtful(readFileSync(log, 'utf8'), name)) doubt = true;
     if (some.some(({ unit }) => !got[unit])) console.log(readFileSync(log, 'utf8').split(/\r?\n/).filter((l) => /^error/.test(l)).slice(0, 8).join('\n'));
   }
   if (doubt) return gone(DOUBT);
+  if (far && wrong) console.log('[laptop] it failed there, and would here: a sum, not a time nor a picture. STARGATE_HERE=1 before the command runs it here');
   console.log(wrong ? `${wrong} wrong; all they said: ${logs}` : 'all passed');
   if (!wrong) rmSync(logs, { recursive: true, force: true });
   return wrong ? 1 : 0;

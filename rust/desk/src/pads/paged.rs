@@ -29,6 +29,10 @@ pub(super) struct Known {
 }
 
 impl Pads {
+    /// Their models: a page's log stays in it, and is told none.
+    pub fn models(&self) -> Vec<String> {
+        Vec::new()
+    }
     /// What the devices did since the last frame, as on a computer: the buttons just pressed, for the screens; each device's state kept.
     pub fn read(&mut self, pressed: &mut Vec<(Option<String>, usize)>) {
         let there = look().min(MOST);

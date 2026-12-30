@@ -13,6 +13,8 @@ use super::{Found, Looks, NOTHING, Sought, V3};
 /// So far round a place its trees are looked at, and its things, m.
 const TREES: f64 = 60.0;
 const THINGS: f64 = 24.0;
+/// What is left of a wall of rock stands so far from the next that it is looked for so far round, m.
+const WALLS: f64 = 700.0;
 /// Of a thing smaller than this, m, one stands so near at the least.
 const NEAR: f64 = 1.2;
 
@@ -80,12 +82,23 @@ struct Grows {
     of: Vec<(String, Kinds)>,
     woods: Option<Woods>,
     strewn: Vec<Strewn>,
+    /// How far round it its things are looked at, m.
+    round: f64,
 }
 impl Grows {
-    fn new(of: Vec<(String, Kinds)>, size: usize) -> Grows {
+    fn new(of: Vec<(String, Kinds)>, p: &Placed) -> Grows {
+        let size = p.mapped.map.size;
+        let wall = |k: &Kinds| matches!(k, Kinds::Thing(k) if p.mapped.stones().iter().zip(stones::KINDS).any(|(s, n)| n == *k && s.way.stands()));
+        let walls = of.iter().all(|(_, k)| wall(k));
         let has = |tree: bool| of.iter().any(|(_, k)| matches!(k, Kinds::Tree(..)) == tree);
-        let strewn = if has(false) { vec![Strewn::new(size, What::Big), Strewn::new(size, What::Small)] } else { Vec::new() };
-        Grows { woods: has(true).then(|| Woods::new(size)), strewn, of }
+        let strewn = if walls {
+            vec![Strewn::new(size, What::Big)]
+        } else if has(false) {
+            vec![Strewn::new(size, What::Big), Strewn::new(size, What::Small)]
+        } else {
+            Vec::new()
+        };
+        Grows { woods: has(true).then(|| Woods::new(size)), strewn, round: if walls { WALLS } else { THINGS }, of }
     }
     /// The greatest of them there.
     fn greatest(&mut self, p: &Placed, d: V3) -> Option<Near> {
@@ -107,10 +120,10 @@ impl Grows {
             }
         }
         for s in &mut self.strewn {
-            s.hold(p, d, THINGS, 9);
+            s.hold(p, d, self.round, 40);
             for t in s.lying() {
                 if let Some((name, _)) = self.of.iter().find(|(_, k)| *k == Kinds::Thing(t.kind)) {
-                    puts(name, t.way(p), t.size, THINGS);
+                    puts(name, t.way(p), t.size, self.round);
                 }
             }
         }
@@ -143,7 +156,7 @@ pub(super) fn grown(l: &mut Looks, name: &str, s: &Sought) -> Result<Found, Stri
             None => Some(0.0),
         }
     };
-    let (places, mut grows) = (places(l, s.nearest, may), Grows::new(of, map.size));
+    let (places, mut grows) = (places(l, s.nearest, may), Grows::new(of, l.place));
     // (Some places more once one is found: the greatest of a few.)
     let mut met: Vec<Near> = Vec::new();
     for d in places {
