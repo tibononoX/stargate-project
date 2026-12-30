@@ -28,13 +28,13 @@ pub enum Stands {
 
 pub fn far(r: &Read, now: i64) -> Option<Far> {
     let l = r.turns.laptop.as_ref()?;
-    Some(Far { link: l.link, slots: l.jobs.iter().map(|t| slot(r, t, now)).collect(), big: l.jobs.iter().any(|t| t.far == Some(Takes::All)), paused: r.turns.paused.is_some(), why: idle(l, &r.turns.next), silent: None })
+    Some(Far { link: l.link, slots: l.jobs.iter().map(|t| slot(r, t, now)).collect(), big: l.jobs.iter().any(|t| t.far == Some(Takes::Whole)), paused: r.turns.paused.is_some(), why: idle(l, &r.turns.next), silent: None })
 }
 /// Why its free place takes nothing of those in line: locked, what comes next cannot go beside its job (the owner, 2026-12-29: "Make sure slots are padlocked for
 /// the laptop on both interfaces when appropriate").
 fn idle(l: &Laptop, next: &[Ticket]) -> Option<Empty> {
     let beside = |t: &Ticket| match () {
-        _ if t.far == Some(Takes::All) && !l.jobs.is_empty() => Some(Empty::Locked("the next one needs all its memory".into())),
+        _ if t.far == Some(Takes::Whole) && !l.jobs.is_empty() => Some(Empty::Locked("the next one needs all its memory".into())),
         _ if t.far == Some(Takes::Card) && l.jobs.iter().any(|j| j.far == Some(Takes::Card)) => Some(Empty::Locked("the next one draws, as the job there does: one at a time".into())),
         _ => None,
     };
@@ -58,7 +58,7 @@ pub fn may(takes: Takes) -> &'static str {
     match takes {
         Takes::Little => "Can run on the laptop",
         Takes::Card => "Can run on the laptop, beside a job that does not draw: its graphics card holds one that does",
-        Takes::All => "Can run on the laptop, with nothing beside it: it needs all its memory",
+        Takes::Whole => "Can run on the laptop, with nothing beside it: it needs all its memory",
     }
 }
 /// A job there that takes all its memory.

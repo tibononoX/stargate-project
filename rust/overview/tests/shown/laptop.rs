@@ -93,13 +93,13 @@ fn its_empty_places_are_free_or_locked() {
     assert_eq!(stands(Link::Here, there(Little), light(), false), Empty::Free("free"));
     assert_eq!(stands(Link::Here, vec![], vec![], false), Empty::Free("free"));
     assert!(matches!(stands(Link::Here, vec![], vec![of("n", None)], false), Empty::Free(w) if w.contains("nothing in line")));
-    assert_eq!(stands(Link::Here, vec![], vec![of("n", Some(All))], false), Empty::Free("free"), "alone there, it may go");
-    locked(stands(Link::Here, there(Little), vec![of("n", Some(All))], false), "needs all its memory");
+    assert_eq!(stands(Link::Here, vec![], vec![of("n", Some(Whole))], false), Empty::Free("free"), "alone there, it may go");
+    locked(stands(Link::Here, there(Little), vec![of("n", Some(Whole))], false), "needs all its memory");
     locked(stands(Link::Here, there(Card), vec![of("n", Some(Card))], false), "draws, as the job there does");
     assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(Card))], false), Empty::Free("free"));
     assert_eq!(stands(Link::Here, there(Card), vec![of("n", Some(Card)), of("m", Some(Little))], false), Empty::Free("free"), "the one that does not draw may go");
-    assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(All)), of("m", Some(Little))], false), Empty::Free("free"), "the second may go");
-    assert_eq!(stands(Link::Here, there(All), light(), false), Empty::Locked(ALONE.into()));
+    assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(Whole)), of("m", Some(Little))], false), Empty::Free("free"), "the second may go");
+    assert_eq!(stands(Link::Here, there(Whole), light(), false), Empty::Locked(ALONE.into()));
     locked(stands(Link::Full, there(Little), light(), false), "Slower");
     locked(stands(Link::Here, vec![], light(), true), "paused");
     for (link, why) in [(Link::Off, "no job"), (Link::Refuses, "paused"), (Link::Shut, "overview is not open"), (Link::Away(None), "out of reach")] {
@@ -245,7 +245,7 @@ fn what_it_did_is_marked_among_those_done() {
 fn those_in_line_that_may_go_there_are_marked() {
     let mut all = All::made();
     let of = |id: &str, far: Option<Takes>| Ticket { id: id.into(), who: "sea".into(), asked: NOW, far, ..Ticket::default() };
-    all.turns.next = vec![of("a", Some(Little)), of("b", None), of("c", Some(All)), of("d", Some(Card))];
+    all.turns.next = vec![of("a", Some(Little)), of("b", None), of("c", Some(Whole)), of("d", Some(Card))];
     let marks: Vec<_> = all.view(NOW).next.iter().map(|n| n.laptop).collect();
     assert!(matches!(marks[..], [Some(a), None, Some(c), Some(d)] if a != c && c.contains("all its memory") && d.contains("draw")), "{marks:?}");
 }

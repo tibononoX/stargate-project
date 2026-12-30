@@ -195,9 +195,9 @@ pub fn switch(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
 pub enum Takes {
     Little,
     Card,
-    All,
+    Whole,
 }
 /// The same of a ticket; none, it cannot go there.
 pub(super) fn takes(v: &Value) -> Option<Takes> {
-    [("big", Takes::All), ("draws", Takes::Card), ("far", Takes::Little)].into_iter().find(|(key, _)| yes(v, key)).map(|t| t.1)
+    [("big", Takes::Whole), ("draws", Takes::Card), ("far", Takes::Little)].into_iter().find(|(key, _)| yes(v, key)).map(|t| t.1)
 }
