@@ -58,8 +58,8 @@ struct SunFace {
   askew: vec4i,
   rest: vec4f,
   askew_rest: vec4f,
-  // Its own glare out in space (halo.wgsl), in degrees as it is seen: how strong by its disc (0: there is none), half as strong so far out, how fast it goes, from how far off its
-  // middle; its colour, and how white it is at first; its colour farther out.
+  // Its own glare out in space (halo.wgsl), in degrees as it is seen: how strong by its disc (0: there is none), half as strong so far out, how fast it goes, how wide that disc
+  // is; its colour, and how white it is at first; its colour farther out, and how soft its middle is.
   halo: array<vec4f, 3>,
   // Its spots' places, ways too, and their radii.
   spots: array<vec4f, 14>,

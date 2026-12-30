@@ -21,7 +21,7 @@ use std::f64::consts::PI;
 use super::edge::told_from;
 use super::eye::Room;
 use super::given::{SUNS, Seen};
-use super::halo::Halo;
+use super::halo::{Halo, WARMS};
 use super::hour::{Hour, in_sky};
 use super::light::LandLight;
 use super::looks::{DEAD, HOLE, HOLE_BARE, HOLE_DISC, Look, SHOWN_FROM, SHOWN_WIDE};
@@ -67,9 +67,6 @@ const WASHED: [f64; 2] = [0.2 * PI / 180.0, PI / 180.0];
 const UNSEEN: f64 = 1e-4;
 /// From close: its ground's boiling, its pink edge and its arches come from a disc so wide to one so wide, its radius in radians.
 const CLOSE: [f64; 2] = [1.3 * PI / 180.0, 6.0 * PI / 180.0];
-/// Its own colour comes sooner, from a disc hardly wider than the Sun's from the Earth, little by little: what it is held to, its glare and its light go by the same, so that the
-/// white point is the same star as the ball of fire it is from close (the owner: "all stars should look coherent at any distance and seamlessly transition as you approach").
-const WARMS: [f64; 2] = [0.3 * PI / 180.0, 6.0 * PI / 180.0];
 /// There the glass lets less through, so that all of its ground is seen; and its colour is its own again, the eye having nothing white by it: how much of each is left.
 const CLOSE_HELD: f64 = 0.7;
 /// Out in space, still a point, it blinds: so many times as bright as it is held through the air; from there it dims all the way in, to what it is from close (the owner: "The

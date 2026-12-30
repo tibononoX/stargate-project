@@ -15,10 +15,11 @@ const BY_LIGHT: [f64; 2] = [0.35, 0.12];
 const NARROWEST: f64 = 0.3;
 const STRONGEST: f64 = 1.6;
 const WIDEST: [f64; 2] = [1.5, 3.0];
-/// From such a disc to such a disc, its radius in radians, it draws back to an edge, so much of it left; round a dead star less, for what stands round it to be seen.
-const A_DISC: f64 = PI / 180.0;
-const FILLS: f64 = 15.0 * PI / 180.0;
-const EDGE_LEFT: f64 = 0.35;
+/// From a disc so wide, no longer a point, to one so wide, its radius in radians: its own colour comes, it dims from what blinds to what it is from close, and its glare draws back to
+/// an edge, all by the one curve (faces.rs; halo.wgsl has the two too), so much of the glare left at the end, or it stood round the ball as a ring brighter than it (the owner: "a
+/// darked outline than the glow around it, which is not intented"); round a dead star less, for what stands round it to be seen.
+pub(super) const WARMS: [f64; 2] = [0.3 * PI / 180.0, 6.0 * PI / 180.0];
+const EDGE_LEFT: f64 = 0.2;
 const DEAD_LEFT: f64 = 0.1;
 
 /// As the owner chose it, seen from its own world's way round it.
@@ -59,7 +60,8 @@ impl Halo {
             StellarKind::NeutronStar => dead(0.08, Halo { outer: [0.25, 0.4, 1.0], ..Halo::soft([1.1, 0.5, 2.1], [0.78, 0.88, 1.0]) }),
             // ("keep the halo but remove the two rays".)
             StellarKind::Pulsar => dead(0.12, Halo { outer: [0.25, 0.3, 1.0], ..Halo::soft([1.393, 0.712, 2.3], [0.62, 0.76, 1.0]) }),
-            StellarKind::Magnetar => dead(0.1, Halo { outer: [0.5, 0.14, 0.75], ..Halo::soft([1.15, 0.5, 2.2], [0.76, 0.55, 1.0]) }),
+            // ("a bit more in the blue/violet to differentiate them from neutron and pulsar".)
+            StellarKind::Magnetar => dead(0.1, Halo { outer: [0.36, 0.06, 1.0], white: 0.2, ..Halo::soft([1.15, 0.5, 2.2], [0.68, 0.42, 1.0]) }),
             StellarKind::BlackHole => Halo { white: 0.0, left: DEAD_LEFT, ..Halo::soft([0.45, 1.2, 2.1], [1.0, 0.68, 0.38]) },
         }
     }
@@ -84,12 +86,12 @@ impl Halo {
     fn by_distance(&self, light: f64, wide: f64) -> [f64; 2] {
         let l = log(light.max(1e-30));
         // (How much light more it has to give yet, from its world, before it is a disc: a sun some 14 times, a dead star ten thousand million.)
-        let to_go = 2.0 * log(A_DISC / wide.max(1e-12)) + l;
+        let to_go = 2.0 * log(WARMS[0] / wide.max(1e-12)) + l;
         let widest = WIDEST[0] + (WIDEST[1] - WIDEST[0]) * smooth(3.0, 20.0, to_go);
         // (As steep by its world on either side, and never past the most.)
         let slows = |power: f64, most: f64| exp(log(most) * (1.0 - exp(-power * l / log(most))));
         let grows = if l < 0.0 { [exp(BY_LIGHT[0] * l), NARROWEST + (1.0 - NARROWEST) * exp(BY_LIGHT[1] * l / (1.0 - NARROWEST))] } else { [slows(BY_LIGHT[0], STRONGEST), slows(BY_LIGHT[1], widest)] };
-        let back = 1.0 + (self.left - 1.0) * smooth(log(A_DISC), log(FILLS), log(wide.max(1e-12)));
+        let back = 1.0 + (self.left - 1.0) * smooth(log(WARMS[0]), log(WARMS[1]), log(wide.max(1e-12)));
         [grows[0] * back, grows[1]]
     }
     /// What the card is told of it, `much` of it there (`sunHalo_`, whose lines say what each is). `fire`: its star's colour from close, and how much of it is come to: it is of
@@ -101,8 +103,8 @@ impl Halo {
             return [[0.0; 4]; 3];
         }
         let to = |own: V3, power: f64| each(|c| own[c] + (pow(fire[c], power) - own[c]) * warm);
-        // (A point's own middle and its disc, the one going into the other as it comes.)
-        [four([strong, self.reach * reach, self.steep], wide.to_degrees().hypot(self.from * reach)), four(to(self.tone, 0.6), self.white * (1.0 - warm)), four(to(self.outer, 1.0), 0.0)]
+        // (From its disc's edge; softer in its own middle, or it lay round a point as a little ball.)
+        [four([strong, self.reach * reach, self.steep], wide.to_degrees()), four(to(self.tone, 0.6), self.white * (1.0 - warm)), four(to(self.outer, 1.0), (self.from * reach).max(1e-3))]
     }
 }
 
@@ -122,9 +124,9 @@ mod tests {
         for w in ways.windows(2) {
             let ([a, x], [b, y]) = (at(w[0]), at(w[1]));
             assert!((a / b - 1.0).abs() < 0.03 && y >= x - 1e-9, "{}: {a} {b}, {x} {y}", w[1]);
-            assert!(home / w[1] > A_DISC || b > a && y > x, "{}: no growth as it nears", w[1]);
+            assert!(home / w[1] > WARMS[0] || b > a && y > x, "{}: no growth as it nears", w[1]);
         }
-        assert!(at(0.27)[0] > 1.4 && at(0.02)[0] < 0.7);
+        assert!(at(0.85)[0] > 1.05 && at(0.02)[0] < 0.4);
         // (As fast just past its world as just before it.)
         let pace = |far: f64| (at(far * 0.99)[0] / at(far)[0]).ln();
         assert!((pace(1.05) / pace(0.95) - 1.0).abs() < 0.2, "{} {}", pace(1.05), pace(0.95));

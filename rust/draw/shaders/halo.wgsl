@@ -11,9 +11,10 @@ fn sunHalo_(k: i32, d: vec3f, px: f32) -> vec3f {
   let reach = told_.y;
   let tone = suns_.sun[k].halo[1];
   let outer = suns_.sun[k].halo[2];
-  let out_ = max(off - told_.w, 0.0);
+  let beyond = max(off - told_.w, 0.0);
+  let out_ = sqrt(beyond * beyond + outer.w * outer.w) - outer.w;
   var g = told_.x * (0.62 / (1.0 + pow(out_ / reach, told_.z)) + 0.75 / (1.0 + pow(out_ / (0.3 * reach), 2.6)));
-  // (Round its disc, not over it: its face is seen.)
+  // (Over its disc too while it is hardly more than a point, or that was darker than the glow round it; off it by degrees, as its face comes to be seen: `WARMS`, halo.rs.)
   var rs = degrees(fr.u_seen.x);
   if (k > 0) { rs = degrees(fr.u_suns[k - 1].w); }
   if (i32(suns_.sun[k].shape.w) >= HOLE_DISC_) {
@@ -21,7 +22,7 @@ fn sunHalo_(k: i32, d: vec3f, px: f32) -> vec3f {
   } else {
     rs *= suns_.sun[k].shape.y;
     let soft = suns_.sun[k].edge.w * rs + px;
-    g *= mix(1.0, smoothstep(rs - soft, rs + soft, off), smoothstep(1.5, 4.0, rs / px));
+    g *= mix(1.0, smoothstep(rs - soft, rs + soft, off), smoothstep(log(0.3), log(6.0), log(max(told_.w, 1e-6))));
   }
   let first = mix(tone.rgb, vec3f(1.0), tone.w);
   return g * mix(mix(first, tone.rgb, smoothstep(0.0, 1.1 * reach, out_)), outer.rgb, smoothstep(0.5 * reach, 1.8 * reach, out_));

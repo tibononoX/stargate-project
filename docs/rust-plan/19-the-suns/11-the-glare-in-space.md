@@ -33,15 +33,15 @@ multiple choices". Thirteen kinds of star, some twenty shapes, each adjusted as 
 | Brown dwarf (B-2-3-2) | a dull red edge | 0.76 |
 | Neutron star | as the pulsar's, smaller and paler ("needs rework (more like pulsars)") | 0.50 |
 | Pulsar (C-1-4-3-3-2) | blue white, violet blue outside. "keep the halo but removethe two rays" | 0.71 |
-| Magnetar | a violet halo | 0.50 |
+| Magnetar | a blue violet halo, less white in its middle ("a bit more in the blue/violet to differentiate them from neutron and pulsar") | 0.50 |
 | Black hole (B-1) | faint and warm | 1.20 |
 
 Of the first choices the owner then said: "Most glares are good when it's a halo/haze around, but the special ones aren't good, and they don't grow seamlessly as they should". So every one is a halo: the neutron star's
 long points, the magnetar's shells and the white dwarf's edged haze are gone; and round ("I don't like elliptical glare", of the black hole's): the pulsar's and the hole's were drawn out.
 
 **By how far it is** (the owner, the same day: "a lot of the size differnece in glares should be tied to how close you are from the star. When you're very far the glare should be faint, as you get closer, it should get
-stronger until the star isn't a single dot anymore"): the table is what is seen from its own world's way round it. Farther, it is fainter and smaller, by the light that comes; nearer, it goes on from there at the same pace, slower and slower, with no step anywhere, until its disc is a degree in radius: a dead star, a point almost
-to its ground, grows wider all the way there. Its disc comes out of the middle of its halo, which then draws back by degrees to an edge as the disc fills the view (15 degrees). To try it: `rust/out/glares/distance.html`, not in
+stronger until the star isn't a single dot anymore"): the table is what is seen from its own world's way round it. Farther, it is fainter and smaller, by the light that comes; nearer, it goes on from there at the same pace, slower and slower, with no step anywhere, until it is a point no longer (0.3 degrees in radius): a dead star, a point almost
+to its ground, grows wider all the way there. Its disc comes out of the middle of its halo, which then draws back by degrees to an edge as the disc grows to 6 degrees, a fifth of it left. It lies over the disc too until then, so that no star is darker than the glow round it. To try it: `rust/out/glares/distance.html`, not in
 the repository.
 
 **The same star all the way** (the owner, 2026-12-30: "all stars should look coherent at any distance and seamlessly transition as you approach them"). It was a blue white disc at 40 radii and an orange ball at 6, all of the
