@@ -9,7 +9,7 @@ const OLD_LEAST_: f32 = 8.0;
 // How many of its cells have one, where the river lies as near as it may.
 const OLD_SHARE_: f32 = 0.8;
 // How far round one its land may be brought down, m: as far as its hills are calmed (mereHills) and a little more, or its land ended there in a step.
-const OLD_REACH_: f32 = 130.0;
+const OLD_REACH_: f32 = 190.0;
 
 // The place's river and its lattice: how far off its bank's edge, m; half its width as they take it; how many cells to the sheet's; how whole they are there (none where a lattice gives over to the next).
 var<private> oldOff_: f32 = 0.0;

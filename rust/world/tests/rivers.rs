@@ -291,6 +291,7 @@ fn an_old_bend_lies_level_with_its_river() {
     const HALF: i32 = 80;
     const STEP: f64 = 6.0;
     let side = 2 * HALF + 1;
+    let mut wrong = Vec::new();
     for (seed, [lat, lon]) in [(3000, [-6.83, -124.9383]), (1, [-2.8607, -51.3898]), (1, [-50.7338, -52.4777]), (14, [-55.6278, 92.7667]), (7, [-10.0676, 81.3221])] {
         let p = frame::world(Which::gate(seed), &Pool::for_this_computer()).0;
         let mut w = Walker::of(&p);
@@ -344,8 +345,11 @@ fn an_old_bend_lies_level_with_its_river() {
         }
         let off = low - all[near].0;
         println!("world {seed} at {lat}, {lon}: {} points, level to {:.2} m, {off:.2} m over its river, {shut} shut in, the steepest step by it {step:.1} m in {STEP} m, {own:.1} without it", pool.len(), high - low);
-        assert!(high - low < 0.3 && off.abs() < 1.0 && shut < 10 && step < f64::max(2.0, own + 0.5), "world {seed} at {lat}, {lon}");
+        if high - low > 0.3 || off.abs() > 1.0 || shut > 9 || step > f64::max(2.0, own + 0.3) {
+            wrong.push((seed, lat, lon));
+        }
     }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
 
 /// Of the streams of its mountains hardly one stands on a wall, the land by it well under its water: one on the side of a deeper river's valley holds its hillside (RW5; the owner, 2026-12-27:

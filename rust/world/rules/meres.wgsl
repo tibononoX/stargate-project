@@ -325,7 +325,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   let old: bool = world_.meres_ > 0.0 && mereHeld_ <= 0.0 && !thawed && olds > 0.0 && px < 60.0 && isDry() <= 0.5 && oldBendsBy_(w, olds);
   if (old) {
     x = oldNearest_(own, d);
-    mereMost_ = 100.0;
+    mereMost_ = 160.0;
   }
   if (mereHeld_ <= 0.0) {
     return;
