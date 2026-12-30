@@ -290,7 +290,7 @@ fn what_a_job_is_at_is_not_written_over_its_time() {
         now: "> Testing the editor, 2 of 2: bounded, and all the others that come after it".into(),
         tested: Some(long * MINUTE),
         lasts: Some(long * MINUTE),
-        started: Some(now - 13 * MINUTE),
+        started: Some(now - 13 * MINUTE - i64::from(id.as_bytes()[0])),
         away,
         ..Ticket::default()
     };
