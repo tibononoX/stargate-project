@@ -7,25 +7,24 @@ Made from the code by `tools docs`, never by hand.
 | 1 | air | air |  | FarAir |  | Climbing |
 | 2 | pack | pack |  | Packed | Depth, begun anew | Always |
 | 3 | coarse | coarse | Packed | Normal | Depth, read | Always |
-| 4 | sort | sort | Packed, Normal, Depth | Tiles, Drawn, Burning |  | Always |
+| 4 | sort | sort | Packed, Depth | Tiles, Drawn, Burning |  | Always |
 | 5 | mark | mark | Packed, Tiles, Drawn |  | Depth, its marks alone written | Always |
-| 6 | early | caveLid, caveHole, gate_early, dhd_early, ship_early, trees_early, sown_early | FarAir |  | Depth, gone on with | Always |
-| 7 | things | gate, dhd, person, ship, stones, cave, sownFar, stoneFar, blades, cards | FarAir | Colour | Depth, gone on with | Always |
+| 6 | early | gate_early, dhd_early, ship_early, trees_early, sown_early | FarAir |  | Depth, gone on with | Always |
+| 7 | things | gate, dhd, person, ship, stones, sownFar, stoneFar, blades, cards | FarAir | Colour | Depth, gone on with | Always |
 | 8 | trees | trees, sown | FarAir | Colour, as it was left | Depth, read | Always |
 | 9 | afar | afar | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 10 | dotted | dotted | FarAir | Dotted |  | Dotted |
 | 11 | dots | dots | Dotted | Colour, as it was left | Depth, gone on with | Always |
-| 12 | walls | wallsKept, walls | Packed, Normal, Tiles, Drawn, FarAir, WallsWere, Depth | Walls | Depth, read | Always |
-| 13 | colour | colour, under, gateLines | Packed, Normal, Walls, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
-| 14 | sky | others, sky, over |  | Colour, as it was left | Depth, gone on with | Always |
-| 15 | clouds | clouds | Depth, FarAir | Colour, as it was left | Depth, read | Clouded |
-| 16 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 17 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
-| 18 | rays | rays | Smoothed, Depth | Shafts |  | Always |
-| 19 | tone | tone | Smoothed, Shafts, Depth | View |  | Always |
-| 20 | hud | onland, outlined, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
-| 21 | keep | keep | Smoothed | History |  | Always |
-| 22 | show | show | View | Screen |  | Shown |
+| 12 | colour | colour, under, gateLines | Packed, Normal, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
+| 13 | sky | others, sky, over |  | Colour, as it was left | Depth, gone on with | Always |
+| 14 | clouds | clouds | Depth, FarAir | Colour, as it was left | Depth, read | Clouded |
+| 15 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
+| 16 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
+| 17 | rays | rays | Smoothed, Depth | Shafts |  | Always |
+| 18 | tone | tone | Smoothed, Shafts, Depth | View |  | Always |
+| 19 | hud | onland, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
+| 20 | keep | keep | Smoothed | History |  | Always |
+| 21 | show | show | View | Screen |  | Shown |
 
 ## What they make
 
