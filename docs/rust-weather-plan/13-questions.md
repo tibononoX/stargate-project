@@ -31,7 +31,7 @@ Each has the plan's advice, then the owner's answer.
    **The owner: all of it after phase 10**, the model too: nothing is built before linear light.
    **Changed on 2026-12-23** ([below](#changed-on-2026-12-23), 1 and 2): what one can see comes after the new light and the suns, the calculations could start
    earlier, and a planet's weather is seen from orbit early, behind a switch. The hours in the question are those guessed then; today's are [part 12](12-phases.md)'s.
-5. **How crisp near clouds may be.** The rules settle the rest (the Witness-like look; LOOK_RULES' "flat, crisp, one coherent art style"; no light from
+5. **How crisp near clouds may be.** The rules settle the rest (the game's look as it is now, LOOK_RULES; no light from
    nowhere): the open question is how much edge a near cloud shows. **Advice: soft shading inside the masses, crisp silhouettes, one or two octaves of edge noise
    out to some 5 km, never photographic** ([part 07](07-clouds-drawn.md)).
    **The owner: as advised.**

@@ -55,7 +55,7 @@ bamboo before climbers. Within that the owner may reorder (the index, O1): cacti
   that move are said in the commit.
 - **Plausible, varied, no twins**: each kind within its form's ranges, set by its places first (sizes by gravity and rain); a world's kinds kept
   apart as `picked` keeps its trees (`world/src/numbers/trees.rs`), past the cap the rarest folded into its likest, as `fewer`. **Life only where
-  it can be**: nothing on a world without life (`isBare`) nor on a bare cover, on 1,000 seeds. Painterly as The Witness; relief by paint and
+  it can be**: nothing on a world without life (`isBare`) nor on a bare cover, on 1,000 seeds. In the game's look as it is now; relief by paint and
   parallax, never a mesh moved; streaks straight, no marbling (LOOK_RULES).
 - **Nothing unseen drawn**: every family by a way the sight culls (trees, things, grass); a program of ours has its row in `ASKS`
   (`desk/src/sight.rs`), and `every_renderer_asks_the_sight` passes at the slice's end. Cut-outs depth first, then lit once a pixel.

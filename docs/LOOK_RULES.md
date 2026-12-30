@@ -21,7 +21,7 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 - **The game as it is now is the reference** (2026-12-12). Never change or simplify how it looks unless the owner asked, not even with a stand-in for a while. What was
   never redone (the page's layout, its menus, the SVG gate) still matches the live app: `git show origin/dev:frontend/...`, or the site itself. Play in 3D is not held to
   the 2D game's look. **In the Rust game its light is the new one** since the owner's yes of 2026-12-25 (rust-plan/15-the-new-light.md).
-- Flat, crisp, one coherent art style: never photographic, never marbled (no wavy contour lines).
+- **The style to follow is the game's as it looks now** (the owner, 2026-12-30), no painting's and no other game's: one coherent style, never photographic, never marbled (no wavy contour lines).
 - **No light comes from nowhere** (2026-12-08): the land, the gate, the DHD and its panel, the characters, the clouds and the rain have only what shines there (the suns,
   the moons, a giant, the aurora, the night sky as it is drawn, the gate's lamps, his flashlight in Play in 3D): never a minimum, though a night without a moon or a dark cave be pitch black. The clouds
   and the weather keep their look.
@@ -41,7 +41,7 @@ A rule the owner replaced is taken out of here, not left beside the new one.
   hide what lies behind them as one moves and shade themselves from the sun, a decimetre or so deep at most (groundPaint.ts DEPTHS), where they are painted.
 - No small debris scattered as things on the ground near (twigs, branches, pebbles, sprigs): the owner's no, 2026-12-13 ("not individual branches"); small sticks are painted in a wood's floor (their yes on pictures, 2026-12-25). In
   woods, bigger things instead: fallen trunks, its own dead trees' (trees/ageing.ts; the hand-made logs are gone, 2026-12-16).
-- The ground near: painterly and procedural, every world its own, with controlled layers of detail that make it believable (the owner, 2026-12-13: "I'm not
+- The ground near: procedural, every world its own, with controlled layers of detail that make it believable (the owner, 2026-12-13: "I'm not
   aiming for photorealism, but controlled layers of detail that adds to the world"): sizes, materials, how they meet, wetness, colour; never photographic.
 - What stands on the ground never has a ruled flat bottom, its foot curves down (shapes.ts `footBack`, `grounded`), and never stands on something else (mount.ts and scene.ts
   keep solid things clear of each other: `reach`). No flat ovals on the ground.

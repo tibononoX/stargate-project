@@ -30,7 +30,7 @@ Looked at only: they are somebody else's work, never traced, copied or kept in t
 | 6 | The base is good by itself: fine grain, a few cracks, soft swells, with nothing on it | Part 9 has it |
 | 7 | **Things lie where something put them**: crumbs and litter in the low places, darker soil round a tuft | By chance |
 
-Rows 1, 2, 3 and 7 need layers; the others are painting. **Not taken**: their busyness and near-photographic finish (the owner's rule is painterly, with quiet places); the grass blades
+Rows 1, 2, 3 and 7 need layers; the others are painting. **Not taken**: their busyness and near-photographic finish (the owner's rule is the game's look as it is now, with quiet places); the grass blades
 painted flat (the look rules: no grass painted on bare ground, and what is still drawn is not painted too).
 
 ## How others do it
