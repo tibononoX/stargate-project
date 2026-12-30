@@ -39,16 +39,25 @@ Left out: clouds, the haze's part that goes straight on (G4), and how the eye op
 
 | Step | What | State |
 |---|---|---|
-| G1 | A dusk off the game by twelve wavelengths beside our three, from the ground, for world 3000's air and the Earth's: how far ours is off, overhead and round the sun, by the sun's height. If it is little, stop there and say so || Done, 2026-12-30: much, once the sun is low (below). Worth building |
-| G2 | The sky's picture (`pass/skyview`) by the four wavelengths while the sun is low, by the rim's table (`rules/src/light/rim.rs`), which has the bent light and the closer columns already | To do |
-| G3 | With it, by the same rule and at the same time: the far land's air (`pass_air`), the sky's light on the land (`sky_light.rs`, `pass/skylight`), the sun's own colour on it (`sunThrough`), and the eye's metering, or the hills no longer go with their sky | To do |
-| G4 | Haze round a low sun, held so that it stays gentle | To do |
+| G1 | A dusk off the game by twelve wavelengths beside our three, from the ground, for world 3000's air and the Earth's: how far ours is off, overhead and round the sun, by the sun's height. If it is little, stop there and say so | Done, 2026-12-30: much, once the sun is low (below). Worth building |
+| G2 | The sky by the four wavelengths while the sun is low, by the rim's table (`rules/src/light/rim.rs`), which has the bent light and the closer columns already | Built on 2026-12-30, to be shown before and after |
+| G3 | With it, by the same rule and at the same time: the far land's air, the sky's light on the land, the sun's own colour on it, and the eye's metering, or the hills no longer go with their sky | Built with it |
+| G4 | Haze round a low sun, held so that it stays gentle | Built with it: the rim's own (a fifth of what haze scatters goes nearly straight on) |
 | G5 | Sunsets and sunrises before and after on several worlds: clear, hazy, dusty, thin; the cost, timed alone; the owner's yes on the look | To do |
+
+## How it is built (G2 to G4, 2026-12-30)
+
+- **One sum for all that has air before it**: `airLight` (`world/rules/made/airFar.wgsl`), which the sky's picture, the far hills, the sea, clouds, dots of trees, other planets' faces and the sky's light on the land all ask. With the sun
+  low over the point of the way nearest the ground it goes to `airLow_`, by the four of `world/rules/lowSun.wgsl`: the module the rim from orbit reads too, so that ground and space are one sky. All of it under 5 degrees, none from 15.
+- **The land's light and the eye** by the same: `rules/src/light/low_sun.rs` (`Turns::left`, `on_land`, `table`); the card's `u_through` is that table. The many-times table has 64 columns, closer together round the level (`pass_many`, `manyTimes`).
+- **Tried first and not enough**: the true colours in those two tables alone, each sum still by three. The light reddens twice, on its way in and on its way to the eye, which no sum by three can tell: in the clear air the game draws,
+  the sky low by the sun came out 11 to 14 apart, short of red, olive to look at.
+- **The colours are each air's own** (the owner's condition): every number comes from the world's gases, pressure, dust, haze and ozone (`atmosphere.rs` `optics`). `low_sun.rs`'s test holds it: a thin air's sun sets near white, a thick one's red and
+  dim; no oxygen, no ozone, and the dusk overhead is paler and redder; methane takes red, sulphur dioxide blue; dust and haze redden. By day it holds the sun's light to the old one to the last bit.
 
 ## Where to begin (what part 11 leaves)
 
 - One sum already for the sun at every height: `rules/src/light/rim.rs` (`Turns`, the table), `draw/shaders/rim.wgsl` (`rimOver_`, `rimTurn_`, `rimLeaves_`), `world/src/sky/edge.rs` (`Sky::comes`, `lift`, `bent_down`).
-- Still the older sum of three wavelengths: `pass/skyview`, `pass_air`, `pass/skylight` with `sky_light.rs`, `sunThrough`, and what the eye is metered by (`world/src/sky/eye.rs`).
 - Two small things left for it, from World - Suns' review and our looks: a sun half behind a hill has its glare's hard middle still round (`glareFrom_`, `shafts.wgsl`, is soft at the world's edge alone); and the rays of a sun that touches
   the ground's horizon through thick air.
 
