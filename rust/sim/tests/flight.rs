@@ -7,7 +7,8 @@ mod by_hand;
 use base::sums::length;
 use by_hand::{Chart, UP, cross, steered, unit};
 use sim::air::Air;
-use sim::drive::{GM_EARTH, ground_frame_of};
+use sim::aloft::Aloft;
+use sim::drive::{GM_EARTH, ground_frame_of, turned_about};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
 use sim::near::{May, Near, Own, worlds_near};
 use sim::ship::{Ask, Body, FLIGHT, V3};
@@ -117,4 +118,77 @@ fn it_flies_from_the_ground_to_a_moon_and_lands_on_it() {
     assert!(a.last.touching && a.last.at[1] < 0.5 && a.last.v == [0.0; 3], "{:?}", a.last);
     let b = flight();
     assert_eq!((a.beats, a.last.at.map(f64::to_bits), a.last.q.map(f64::to_bits)), (b.beats, b.last.at.map(f64::to_bits), b.last.q.map(f64::to_bits)), "flown again, it ends elsewhere");
+}
+
+/// A planet and two moons near it, each turning on itself: its radius, its mass, its turning; where it is among the stars and how fast it goes there.
+const NEAR: [(f64, f64, V3, V3, V3); 3] = [
+    (6.371e6, 1.0, [1e-5, 7e-5, 0.0], [0.0; 3], [0.0; 3]),
+    (1.737e6, 0.0123, [0.0, 2.6e-6, 0.0], [1.6e8, 0.0, 0.0], [0.0, 0.0, 1000.0]),
+    (1.737e6, 0.0123, [0.0, 2.6e-6, 0.0], [0.3e8, 1.2e8, 0.0], [900.0, 0.0, 0.0]),
+];
+/// How fast a ship adrift by one of them (`by`) goes as that one sees it among the stars, m/s: kept by the world `from`, then once the world `to` has taken it.
+fn handed([from, to, by]: [usize; 3]) -> [f64; 2] {
+    let (dt, mut t) = (1.0 / 120.0, 0.0);
+    let star = |k: usize, t: f64| -> V3 { [0, 1, 2].map(|i| NEAR[k].3[i] + NEAR[k].4[i] * t) };
+    let axes = |home: usize, t: f64| [[1.0, 0.0, 0.0], UP, [0.0, 0.0, 1.0]].map(|e| turned_about(e, unit(NEAR[home].2), length(NEAR[home].2) * t));
+    let into = |axes: &[V3; 3], v: V3| axes.map(|a| a[0] * v[0] + a[1] * v[1] + a[2] * v[2]);
+    let out = |axes: &[V3; 3], v: V3| -> V3 { [0, 1, 2].map(|i| (0..3).map(|k| axes[k][i] * v[k]).sum()) };
+    let less = |a: V3, b: V3| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let sky = |home: usize, t: f64| -> Vec<space::Body> {
+        let key = |k: usize| match (k == home, k, home) {
+            (true, ..) => Which::Home,
+            (_, 0, _) => Which::Planet(0),
+            (_, _, 0) => Which::Moon(k as u8 - 1),
+            _ => Which::PlanetMoon(0, k as u8 - 1),
+        };
+        let at = |of: V3| into(&axes(home, t), less(of, star(home, t)));
+        let mut all: Vec<_> = (0..3).map(|k| space::Body { key: key(k), id: Some(k as u32), at: at(star(k, t)), radius: NEAR[k].0, mass: NEAR[k].1, sphere: if k == 0 { 1e9 } else { 2.5e7 } }).collect();
+        all.push(space::Body { key: Which::Sun, id: None, at: at([1.5e11, 2e10, 0.0]), radius: 7e8, mass: 333_000.0, sphere: f64::INFINITY });
+        all
+    };
+    let here = |k: usize| Here { gravity: GM_EARTH * NEAR[k].1 / (NEAR[k].0 * NEAR[k].0), radius: NEAR[k].0, sea: 0.0, air: None, highest: 0.0, spin: NEAR[k].2 };
+    let flat = |_: f64, _: f64| 0.0;
+    let first = Aloft { p: less([star(by, 0.0)[0], star(by, 0.0)[1] + 1.2e7, star(by, 0.0)[2]], star(from, 0.0)), v: [200.0, 0.0, 0.0], q: [1.0, 0.0, 0.0, 0.0], w: [0.0; 3] };
+    let mut f = Flying::new(Body::parked([0.0; 3], 0.0));
+    let (mut speeds, mut home) = ([0.0; 2], from);
+    for (k, speed) in speeds.iter_mut().enumerate() {
+        let jumper = if k == 0 {
+            first
+        } else {
+            let bodies = sky(from, t);
+            f.seen_from(&bodies[to], &Sky { bodies: &bodies, axes: axes(from, t), grounds: &[] }, &here(from)).unwrap()
+        };
+        home = if k == 0 { home } else { to };
+        let chart = Chart { at: unit(into(&axes(home, t), jumper.p)), radius: NEAR[home].0 };
+        let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
+        let land = Land { ground: &flat, radio: &flat, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+        f.gone_over(jumper, &here(home), &axes(home, t), &land);
+        if k == 0 && from == 0 {
+            // (As it is flown there from the ground: in the planet's land's frame, carried by the moon.)
+            (f.far, f.aloft) = (None, Some(first));
+        }
+        let mut seen = [[0.0; 3]; 2];
+        for n in 0..120 {
+            t += dt;
+            let bodies = sky(home, t);
+            beat(&mut f, &Beat { ask: Ask::default(), throttle: 0.0, here: &here(home), land: &land, sky: &Sky { bodies: &bodies, axes: axes(home, t), grounds: &[] }, step: dt, flight: &FLIGHT });
+            assert!(k > 0 || from > 0 || f.far.is_none(), "kept in the planet's land's frame till then");
+            if n % 60 == 59 {
+                let (p, a, b) = (out(&axes(home, t), f.aloft.unwrap().p), star(home, t), star(by, t));
+                seen[n / 60] = [0, 1, 2].map(|i| p[i] + a[i] - b[i]);
+            }
+        }
+        *speed = length(less(seen[1], seen[0])) / (60.0 * dt);
+    }
+    speeds
+}
+/// A ship by a moon near its planet goes as fast once another world has taken it as it went (ticket 240: 2,241 m/s before, 3,537 after): by that moon itself,
+/// from the planet's land's frame; by another moon, the planet back from the first.
+#[test]
+fn a_near_moon_s_world_takes_it_as_fast_as_it_went() {
+    for way in [[0, 1, 1], [1, 0, 2]] {
+        let [before, after] = handed(way);
+        println!("{way:?}: {before:.1} m/s, then {after:.1}");
+        assert!((after - before).abs() < 3.0, "{way:?}: {before} m/s, then {after}");
+    }
 }
