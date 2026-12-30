@@ -106,8 +106,9 @@ pub fn kind_of(k: Kind) -> &'static str {
 /// The nearest of its big volcanoes or craters whose foot the way is in, and how it is told.
 pub fn under(mapped: &Mapped, d: V3) -> Option<String> {
     let off = |v: &Volcano| (d[0] * v.at[0] + d[1] * v.at[1] + d[2] * v.at[2]).clamp(-1.0, 1.0).acos();
-    let plan = &mapped.plan;
-    let v = plan.volcanoes.iter().chain(&plan.craters).filter(|v| off(v) <= v.wide.max(v.crater)).min_by(|a, b| off(a).total_cmp(&off(b)))?;
+    // (Its great craters as its rivers filled them.)
+    let bowls = &mapped.planes.bowls;
+    let v = bowls.volcanoes.iter().chain(&bowls.craters).filter(|v| off(v) <= v.wide.max(v.crater)).min_by(|a, b| off(a).total_cmp(&off(b)))?;
     let km = mapped.map.radius_km;
     let state = match (v.kind, v.state) {
         (Kind::Impact | Kind::Basin, _) => {
