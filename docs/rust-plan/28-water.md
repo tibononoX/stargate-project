@@ -48,7 +48,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-26 ("start a
 |---|---|
 | 60 frames a second at 2560 by 1440 | A budget a step, timed before it is merged; the mirror only in a calm, the shafts only under water |
 | The same at every height, no pop | Everything near fades into today's sheet by the pixel's width; a wave leaves the mesh as it grows narrower than four of its edges |
-| Painterly | The waves and how they move are real; the light and colours stay the game's. Rollers of white on flat beaches, a curl by rule on steep ones; the game's own colours by depth |
+| The game's look as it is now | The waves and how they move are real; the light and colours stay the game's. Rollers of white on flat beaches, a curl by rule on steep ones; the game's own colours by depth |
 | No marbled or contour-like pattern | The shore's lines from a depth four times coarser than the wave, in pieces 20 to 100 m long; looked at first in WA7 |
 | What cannot be seen is not drawn | The bed apart only where a pixel can show it; no top, no rings, no pass where no water is near |
 | A mirror only in a dead calm | Gone by 3.3 m/s |

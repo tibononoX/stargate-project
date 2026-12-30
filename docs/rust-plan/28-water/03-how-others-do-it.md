@@ -17,7 +17,7 @@ Part of [the water made anew](../28-water.md). Looked up on 2026-12-27: pages re
 | **Shallow water worked out as it runs** | Photon [R]: a grid of 512 by 512, 1 m a point, five kept pictures: **0.5 ms** on a PlayStation 5; its water some **2 ms** with water over most of the screen, half of it mirrors | **Yes since 2026-12-30**, on the owner's wish ([part 7](07-real-waves-and-simulated-water.md)) |
 | **Things that touch it as travelling packets** | Wave particles, Yuksel 2007 [R]: packets turned into heights on the card; three boats at 170 frames a second on a card of 2007 | The idea fits (a few movers, their wakes); as a rule a pixel reads, not as packets |
 | **Mirrors** | Far Cry 5 [S]: flat mirrors dropped once water could slope; the walk over the screen kept. [Reflections](../../render-tricks/15-reflections.md): drawing the world twice, no; a walk over the screen's depth 0.2 to 0.5 ms guessed | The walk, for calm water alone |
-| **Light through a crest** | Atlas [R: a blog's account]: four made-up shares by how the crest faces the sun and the eye | A touch of it: painterly, from the wave's height and the star's way |
+| **Light through a crest** | Atlas [R: a blog's account]: four made-up shares by how the crest faces the sun and the eye | A touch of it: from the wave's height and the star's way |
 
 ## What nobody does that we must
 

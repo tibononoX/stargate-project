@@ -21,7 +21,7 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 - 2026-12-20, of the gate ([part 06](06-the-phases.md)): its lights "should be much dimmer than the current webgl version"; "Just make its light behave
   realistically, don't make a special rule for the night, just dim it overall".
 - The plan followed now ([14](14-finishing-the-game.md)): the light stays behind a switch until the owner's yes, today's look kept meanwhile (given on 2026-12-25).
-- What holds whatever is built: the game as it is now is the reference; a painterly look, warm light and cool tinted shade, crowns lit as one mass,
+- What holds whatever is built: the game as it is now is the reference; warm light and cool tinted shade, crowns lit as one mass,
   never a photograph ([LOOK_RULES](../LOOK_RULES.md)); light only from real sources.
 
 ## The parts

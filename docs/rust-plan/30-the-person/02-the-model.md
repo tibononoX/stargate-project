@@ -54,7 +54,7 @@ Nothing of theirs is used but the shape. What looks poor in theirs: a photograph
 | **A blink**, and eyes that move | Every few seconds; the look itself is PE6's | Two bones for the upper lids, there from PE1: 70 joints of the card's 72, two left for what swings |
 | **Cloth** | The weave, seams, worn edges on our garments; mud, dust and snow from where he walked | The weave as the skin's relief; the dirt is [the ground's plan](../20-the-ground/08-what-stands-and-what-crosses.md)'s, "On what moves" |
 
-**The look it is held to**: our game's, painterly, textured and not over-detailed; a good painted person, never a photograph of one. **Its cost**: no pass of its own; the detail near alone; measured against PE0's figure of him, inside [part 6](06-the-parts.md)'s goals. **Hours**: 12 to 20, of which the cloth 4 to 6 [M].
+**The look it is held to**: our game's as it is now, textured and not over-detailed; never a photograph of a person. **Its cost**: no pass of its own; the detail near alone; measured against PE0's figure of him, inside [part 6](06-the-parts.md)'s goals. **Hours**: 12 to 20, of which the cloth 4 to 6 [M].
 
 ## How he is dressed
 
