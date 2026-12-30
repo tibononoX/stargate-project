@@ -6,8 +6,8 @@ use std::time::Instant;
 use base::bytemuck::Zeroable;
 use base::jobs::{Need, Pool};
 use world::given::Systems_;
-use world::map::ways::RAD;
-use world::weather::Ground;
+use world::map::ways::{RAD, V3, cross, dot};
+use world::weather::{Ground, Grounds};
 use world::weather::systems::{Low, Lows, MOST, Made, Systems, apart, over, way};
 use world::worlds::{Placed, Which, Worlds};
 
@@ -176,4 +176,40 @@ fn nothing_jumps() {
     println!("in 500 m: {most:.3} of a cover at most");
     // (A line of towers ends within some km; its map's points are 18 km apart.)
     assert!(most < 0.12);
+}
+/// Storms raise the wind at the ground: a cyclone's blows hard at its eye's wall, hardly in its eye, and is spent at its edge; a low's blows harder than its belt; both turn round
+/// their middle the way their half of the world has it, and in to it.
+#[test]
+fn storms_blow_at_the_ground() {
+    let (p, made) = earth();
+    let table = &p.mapped.plan.weather;
+    let grounds = Grounds::new(table, 0.0);
+    let (mut seen, mut hard) = ([0; 2], 0);
+    each(made, p, 203.0, YEARS / 4.0, |_, all| {
+        let mut told = Box::new(<Systems_ as Zeroable>::zeroed());
+        all.give(made, &mut told);
+        // (So many of its radii out of a middle, downstream: how hard it blows, how much of that round it as a low turns, how much in to it.)
+        let blows = |at: V3, down: V3, hand: f64, radius: f64, u: f64| {
+            let a = u * radius / 6371.0;
+            let [d, out]: [V3; 2] = [[a.cos(), a.sin()], [-a.sin(), a.cos()]].map(|[c, s]| core::array::from_fn(|k| at[k] * c + down[k] * s));
+            let v = over(&p.numbers, &told, d, &grounds.at(d)).wind.map(f64::from);
+            let round = cross(d, out).map(|c| c * hand);
+            (base::sums::length(v), dot(v, round), -dot(v, out))
+        };
+        for c in all.cyclones.iter().filter(|c| c.shown > 0.95 && c.deep > 40.0) {
+            let [eye, wall, edge] = [0.0, 0.12, 1.1].map(|u| blows(c.at, c.down, c.hand, c.radius, u));
+            assert!(wall.0 > 18.0 && wall.0 < 85.0 && wall.1 > 0.7 * wall.0, "{c:?}: {wall:?}");
+            assert!(eye.0 < 16.0 && edge.0 < 0.8 * wall.0, "{c:?}: {eye:?}, {edge:?}");
+            seen[0] += 1;
+        }
+        for l in all.lows.iter().filter(|l| l.deep > 40.0) {
+            let sides = [1.0, -1.0].map(|s| blows(l.at, l.down.map(|c| c * s), l.hand, l.radius, 0.9));
+            // (Its belt's own wind goes with one side and against the other: both together, its own.)
+            seen[1] += 1;
+            hard += usize::from(sides[0].1 + sides[1].1 > 8.0 && sides[0].2 + sides[1].2 > 0.0);
+        }
+    });
+    // (Not every one: another low close by may blow against it.)
+    println!("{seen:?} looked at, {hard} lows of them turn as they should");
+    assert!(seen[0] > 20 && seen[1] > 80 && hard as f64 > 0.8 * f64::from(seen[1]), "{seen:?}, {hard}");
 }

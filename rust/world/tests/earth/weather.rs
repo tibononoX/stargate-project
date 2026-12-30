@@ -214,6 +214,61 @@ pub fn by_latitude(w: &Whole, out: &mut String) {
     }
 }
 
+/// Its winds 10 m up by latitude, over sea and over land: their mean, the hours of a gale (17 m/s and more), the hardest seen; and how hard its lows and its cyclones blow at their most.
+pub fn winds(w: &Whole, out: &mut String) {
+    const ROWS: usize = 18;
+    let all = spread(800, |m| {
+        let mut room = Room::new();
+        w.at(FROM + m as f64 * 91.3, &mut room);
+        let mut sums = vec![(Sums::<2>::default(), 0f64); ROWS * 2];
+        for (j, i) in (0..ROWS).flat_map(|j| (0..48).map(move |i| (j, i))) {
+            let d = way((-85.0 + 10.0 * j as f64) * RAD, (i as f64 + (m % 7) as f64 / 7.0) * std::f64::consts::TAU / 48.0);
+            let v = base::sums::length(w.over(&room, d).wind.map(f64::from));
+            let s = &mut sums[j * 2 + usize::from(w.table.land_at(d) > 0.5)];
+            s.0.add([v, f64::from(u8::from(v > 17.2))]);
+            s.1 = s.1.max(v);
+        }
+        // (The hardest along a line out of each, downstream and against it.)
+        let most = |at: V3, down: V3, km: f64| {
+            (1..60).flat_map(|k| [1.0, -1.0].map(|s| s * f64::from(k) / 30.0 * km / KM)).map(|a| {
+                let d: V3 = core::array::from_fn(|k| at[k] * a.cos() + down[k] * a.sin());
+                base::sums::length(w.over(&room, d).wind.map(f64::from))
+            }).fold(0.0, f64::max)
+        };
+        let lows: Vec<f64> = room.all.lows.iter().filter(|l| (0.35..0.6).contains(&l.age)).map(|l| most(l.at, l.down, l.radius)).collect();
+        let cyclones: Vec<f64> = room.all.cyclones.iter().filter(|c| c.shown > 0.95).map(|c| most(c.at, c.down, c.radius)).collect();
+        (sums, lows, cyclones)
+    });
+    let _ = writeln!(out, "\nWinds 10 m up, m/s: mean, share of a gale, the hardest | sea | land");
+    let (mut world, mut weight) = ([[0.0; 2]; 2], [0.0; 2]);
+    for j in (0..ROWS).rev() {
+        let lat = -85.0 + 10.0 * j as f64;
+        let _ = write!(out, "{lat:5.0} ");
+        for land in 0..2 {
+            let (mut s, mut most) = (Sums::<2>::default(), 0f64);
+            for (sums, hardest) in all.iter().map(|a| &a.0[j * 2 + land]) {
+                s.with(sums);
+                most = most.max(*hardest);
+            }
+            if s.many < 100.0 {
+                let _ = write!(out, " |                   ");
+                continue;
+            }
+            let area = (lat * RAD).cos() * s.many;
+            weight[land] += area;
+            (0..2).for_each(|k| world[land][k] += s.mean(k) * area);
+            let _ = write!(out, " | {:5.1} {:6.3} {most:5.1}", s.mean(0), s.mean(1));
+        }
+        let _ = writeln!(out);
+    }
+    let _ = writeln!(out, "  all  sea {:.1}, a gale {:.4}; land {:.1}, {:.4}", world[0][0] / weight[0], world[0][1] / weight[0], world[1][0] / weight[1], world[1][1] / weight[1]);
+    for (name, mut v) in [("lows grown", all.iter().flat_map(|a| a.1.clone()).collect::<Vec<f64>>()), ("cyclones", all.iter().flat_map(|a| a.2.clone()).collect())] {
+        v.sort_by(f64::total_cmp);
+        if let Some(last) = v.len().checked_sub(1) {
+            let _ = writeln!(out, "  the hardest round its {name}: {:.0} in one of ten, {:.0} in the middle one, {:.0}, {:.0} the most ({} seen)", v[last / 10], v[last / 2], v[last * 9 / 10], v[last], v.len());
+        }
+    }
+}
 /// Places one knows: north, east.
 const PLACES: [(&str, f64, f64); 40] = [
     ("London", 51.5, -0.3), ("Bergen", 60.4, 5.3), ("Reykjavik", 64.1, -21.9), ("Madrid", 40.4, -3.7), ("Rome", 41.9, 12.5), ("Berlin", 52.5, 13.4), ("Moscow", 55.8, 37.6),

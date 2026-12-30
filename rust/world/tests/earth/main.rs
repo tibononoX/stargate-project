@@ -234,6 +234,7 @@ fn the_weather_on_the_earth() {
         let from = std::time::Instant::now();
         let w = weather::whole(&climate, &earth, own, 0);
         weather::by_latitude(&w, &mut out);
+        weather::winds(&w, &mut out);
         weather::at_places(&w, 10, &mut out);
         if own {
             weather::rarest(&w, &mut out);
