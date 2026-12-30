@@ -161,6 +161,7 @@ How much it saves is a guess until measured; one wait takes some 12 s today, so 
 - **Watched by nobody, a wait goes at the loading screen's pace** (`Flown::hurry`): all the jobs' threads, as much a beat as is ready. As one plays, each beat makes a little, so that no frame is late: a wait by order had
   gone by that too. The clouds, which fade in over 1.5 s, are there at once.
 - **Only the woods the picture may hold are waited for** (`Haste::OneView`, `Spread::only`): what stands on some 1,700 tiles all round is worked out at 30 ms each, and was two thirds of a first visit. The rest comes as one plays.
+- **A place is sought by how much ground is read, never by the clock** (`finds::BETTER`): on a busy computer the same order had found another mangrove, and a before and an after may not differ by that.
 - The whole answer tells what each thing waited for took, a line under its order.
 - **Left out**: the next look made ahead, and an order that travels least. A look is some 6 s the first time and 3 after: they would cost more to build than they save.
 - **Found by it, a fault of the game's own, mended**: what lies near (bushes, stones) had no shadow where it came in after the trees and the eye stood still; the slow waits had hidden it.

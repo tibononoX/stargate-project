@@ -227,9 +227,9 @@ impl Lying {
     pub fn away(&mut self) {
         self.far.iter_mut().for_each(Specked::away);
     }
-    /// What of it is there near: its kinds' balls, its big things' tiles and its small ones'. Another, and what throws a shadow is not the same.
+    /// What of it is there near: how many of its kinds' balls, its big things' tiles and its small ones'. Another, and what throws a shadow is not the same.
     pub(crate) fn held(&self) -> (usize, [(usize, Option<Tile>); 2]) {
-        (self.balls.len(), [self.big.held(), self.small.held()])
+        (self.balls.iter().filter(|b| b.radius > 0.0).count(), [self.big.held(), self.small.held()])
     }
     /// Whether tiles near are still to come.
     pub fn waits_near(&self) -> bool {
@@ -614,6 +614,17 @@ impl Lying {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The sun's maps are drawn again as what lies near comes, by this number (`Forest::stood`): bushes that came after the trees had no shadow (2026-12-30).
+    #[test]
+    fn what_comes_near_is_told() {
+        let mut small = Strewn::new(8, What::Small);
+        let none = small.held();
+        let _ = small.put(Tile { face: 0, i: 3, j: 4, what: What::Small }, Vec::new());
+        assert!(none != small.held());
+        assert!(include_str!("lying.rs").contains("[self.big.held(), self.small.held()]"));
+        assert!(include_str!("forest.rs").contains("self.made += (self.things.held() != lay) as u64;"));
+    }
 
     /// One shown where it is asked keeps the seasons of the half of the planet it is said to stand in, as a world's own.
     #[test]

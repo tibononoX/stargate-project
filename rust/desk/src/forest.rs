@@ -543,10 +543,8 @@ impl Forest {
             return;
         }
         // (What lies among them, near enough for its model.)
-        let window = scene.size().map(|v| v as f32);
+        let (window, lay) = (scene.size().map(|v| v as f32), self.things.held());
         self.things.sooner(models <= SOONER);
-        // (What lies near throws its shadow too: come after the trees, its bushes stood without one till the eye went on.)
-        let lay = self.things.held();
         self.things.beat((card, scene, pool), (p, squares), (at, (chart, grass), eye), (focal, high, window), sight, (haste, phase, later, painted));
         self.made += (self.things.held() != lay) as u64;
         self.lap(&"the woods: what lies among them");

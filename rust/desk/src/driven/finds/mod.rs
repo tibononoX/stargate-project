@@ -17,6 +17,7 @@ use std::time::Duration;
 
 use base::jobs::{At, Hand, Need, Pool, Wanted};
 use web_time::Instant;
+use world::numbers::covers::Cover;
 use world::sky::seasons::Year;
 use world::worlds::Placed;
 
@@ -30,8 +31,10 @@ pub(super) const AGED: [f64; world::woods::AGES] = [0.35, 0.65, 1.0, 1.2, 1.35, 
 /// Never by the clock: the same place is found on a busy computer as on a quiet one, and a before and an after show the same ground. A square and
 /// what is worked out by it took 20 to 110 ms alone (2026-12-30).
 const BETTER: usize = 40;
-const ANY: usize = 100;
+const ANY: usize = 60;
 const GROWN: usize = 60;
+/// Round fires alone, a few of a world's: a flow is a narrow thing.
+const FIRES: usize = 240;
 /// Past this it is given up, whatever was read.
 const LONGEST: Duration = Duration::from_secs(30);
 
@@ -112,7 +115,12 @@ impl Looks<'_> {
 const BACK: f64 = 200.0;
 /// Where it is, or why it is not told: the whole of the work, on whatever thread.
 pub fn sought(place: &Arc<Placed>, s: &Sought, (from, season): (V3, f64), reads: &mut Reads, still: &dyn Fn() -> bool) -> Result<Found, String> {
-    let l = &mut Looks { place, reads, still, year: Year::of(place, season), from, began: Instant::now(), most: if matches!(s.what, What::Grown(_)) { GROWN } else { ANY } };
+    let most = match s.what {
+        What::Grown(_) => GROWN,
+        What::Cover(Cover::FreshLava | Cover::OldLava) if !place.mapped.map.fires.is_empty() => FIRES,
+        _ => ANY,
+    };
+    let l = &mut Looks { place, reads, still, year: Year::of(place, season), from, began: Instant::now(), most };
     let mut found = match &s.what {
         What::Sight(kinds) => sights::sight(l, kinds, s),
         What::Cover(c) => land::cover(l, *c, s),
