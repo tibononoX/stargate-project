@@ -115,8 +115,12 @@ fn it_flies_up_into_space() {
 }
 
 /// How much of its sun's light comes to it out there, past the world's edge and through its air: of its red, that comes first.
+/// (Its sky asked for where it is: the light's own hour is told as a frame is drawn, and none is as it climbs.)
 fn sun_of(f: &Flown) -> f64 {
-    f.over.light.sky.sun_out_there(&f.over.light.hour, 0, f.at.y)[0]
+    let (light, up, y) = (&f.over.light, f.at.up, f.at.y);
+    let mut hour = world::sky::Hour::default();
+    light.sky.at(f.when.time, f.when.forced, &world::sky::Eye { up, frame: f.over.under.chart.frame(up), y, high: y, aloft: Some(1.0) }, &mut hour);
+    light.sky.sun_out_there(&hour, 0, y)[0]
 }
 
 /// Its pilot's view and its hull from outside, up at night from the gate (ticket 97: the cabin was black in space, its lit panels too, and its hull). In
