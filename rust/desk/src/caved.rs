@@ -1,0 +1,300 @@
+//! The caves near the eye (docs/rust-plan/27-caves.md, C3): each square of ground round it asked of the jobs for its cave, one at a time, the nearest first; its walls
+//! kept on the card, and the few nearest told to it each beat, where they lie on the chart now and what they are painted as.
+pub(crate) mod met;
+
+use std::sync::Arc;
+
+use base::jobs::{At, Hand, Need, Pool, Wanted};
+use base::sums::length;
+use draw::caves::{Corner, MOST, Told, Walls};
+use draw::scene::Scene;
+use world::caves::walled::{Gap, Opening, Rubble, Walled};
+use world::caves::{Cell, Site, cells_round};
+use world::moment::{Chart, Moment, Over};
+use world::sky::seasons::{SNOWS, Year, warmth};
+use world::worlds::{Ground, Here, Own, Placed};
+
+use crate::card::Card;
+use crate::flown::Flown;
+
+type V = [f64; 3];
+/// The squares so near the eye are asked for their caves, m; those farther than the second let go.
+const REACH: [f64; 2] = [2000.0, 4000.0];
+/// A cave is drawn from so near its mouth, m.
+const DRAWN: f64 = 1500.0;
+/// A world is ready once the squares whose middles are so near are known, m: no mouth opens before one's eyes.
+const READY: f64 = 1200.0;
+/// None is looked for from higher over the ground than this, m.
+const LOW: f64 = 3000.0;
+/// So many squares known at the most.
+const KNOWN: usize = 128;
+/// The eye opens to a cave's dark so much of the way (in its log): it stays a dark place, and a lamp is worth having.
+const OPENS: f64 = 0.9;
+/// So many degrees warmer than elsewhere the last of its snow goes.
+const LASTS: f64 = 2.5;
+/// Whoever is so near its floor or its roof, m, is in it.
+const IN: f64 = 0.3;
+/// Old lava's colour, as the eye has it, and how much of its ground's lies on its floor; how glazed its walls are.
+const LAVA: [f32; 3] = [0.33, 0.305, 0.29];
+const DUST: f32 = 0.85;
+const GLAZE: f32 = 0.5;
+
+/// A cave known: where it is, its opening, its walls on the card, and the ball they lie in, in its own places.
+pub(crate) struct Cave {
+    pub site: Arc<Site>,
+    /// The land at its mouth, for the season's snow.
+    here: Here,
+    pub opening: Opening,
+    gap: Gap,
+    /// How much of its ground lies under ice the year round; how light it is so far along it (`Walled::day`).
+    ice: f32,
+    day: Vec<(f64, f32)>,
+    walls: Walls,
+    middle: V,
+    round: f64,
+}
+/// Where a square's cave is looked for and made.
+struct Room {
+    of: Option<(Arc<Placed>, Cell, wgpu::Device)>,
+    ground: Option<(usize, Ground, Own)>,
+    rubble: Rubble,
+    made: Option<Cave>,
+}
+pub struct Caved {
+    world: Option<Arc<Placed>>,
+    hand: Hand<Room>,
+    asked: Option<Cell>,
+    /// Squares known, each with its cave if it has one.
+    known: Vec<(Cell, Option<Cave>)>,
+    round: Vec<Cell>,
+    /// Which is drawn at each of the card's numbers.
+    shown: [Option<Cell>; MOST],
+}
+impl Default for Caved {
+    fn default() -> Caved {
+        let hand = Hand::new(Room { of: None, ground: None, rubble: Rubble::default(), made: None }, made);
+        Caved { world: None, hand, asked: None, known: Vec::with_capacity(KNOWN), round: Vec::with_capacity(KNOWN), shown: [None; MOST] }
+    }
+}
+
+/// A square's cave found, its walls made and put on the card: the hand's work.
+fn made(room: &mut Room, _: &Wanted<'_>) {
+    room.made = None;
+    let Some((p, cell, device)) = room.of.take() else { return };
+    let size = p.mapped.map.size;
+    if room.ground.as_ref().is_none_or(|g| g.0 != size) {
+        room.ground = Some((size, Ground::new(size), Own::default()));
+    }
+    let Some((_, ground, own)) = &mut room.ground else { return };
+    let Some(site) = p.cave(cell, ground, own) else { return };
+    let Some(Walled { mesh, sky, over, opening, gap, lid, blocks, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
+    let mut corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: *over }).collect();
+    // (Its blocks with them: none of a block is left out for standing out of the land.)
+    let (first, mut faces) = (corners.len() as u32, mesh.faces);
+    corners.extend(blocks.0.iter().map(|(c, sky)| Corner { at: c.at, out: c.out, sky: *sky, over: 1.0 }));
+    faces.extend(blocks.1.iter().map(|f| f.map(|k| k + first)));
+    let low: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MAX, f64::min));
+    let high: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MIN, f64::max));
+    let middle = core::array::from_fn(|k| (low[k] + high[k]) / 2.0);
+    let round = length(core::array::from_fn::<f64, 3, _>(|k| high[k] - middle[k]));
+    let ice = ground.covers(&p, site.chart.turn[1], 0.0).shares[0];
+    room.made = Some(Cave { ice, day, walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, opening, gap, middle, round });
+}
+
+/// How much snow lies on what of a cave's floor is open to the sky, 0 to 1: longer than on level ground, as it does in all that lies low (`ground.wgsl` `snowNow_`).
+fn snow_in(h: &Here, year: Year) -> f32 {
+    if year.snows { ((SNOWS + LASTS - warmth(h, year)) / LASTS).clamp(0.0, 1.0) as f32 } else { 0.0 }
+}
+impl Cave {
+    /// Its ways on a chart (its x and its z, level both), and where its mouth lies on it.
+    fn laid(&self, chart: &Chart, radius: f64) -> ([V; 2], V) {
+        let [right, up, back] = self.site.chart.turn;
+        let dot = |a: V, b: V| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        let on = |w: V| -> V {
+            let (x, z) = (dot(w, chart.turn[0]), dot(w, chart.turn[2]));
+            let l = length([x, z]).max(1e-9);
+            [x / l, 0.0, z / l]
+        };
+        let [x, z] = chart.flat(up, radius);
+        ([on(right), on(back)], [x, self.site.high, z])
+    }
+    /// What of the grass is left out over it (`tufts.wgsl` `Gap`).
+    fn gapped(&self, chart: &Chart, radius: f64) -> draw::caves::Gap {
+        let ([right, back], at) = self.laid(chart, radius);
+        let g = &self.gap;
+        draw::caves::Gap { at: [at[0] as f32, at[2] as f32, g.from, g.step], way: [right[0], right[2], back[0], back[2]].map(|v| v as f32), sides: g.sides }
+    }
+    /// How much of the sky's light, and of the sun's (`to`: its way), comes to a place of the chart, if that is in it.
+    fn lit(&self, (chart, radius): (&Chart, f64), p: V, to: V) -> Option<[f64; 2]> {
+        let ([right, back], at) = self.laid(chart, radius);
+        let own = |v: V| [v[0] * right[0] + v[2] * right[2], v[1], v[0] * back[0] + v[2] * back[2]];
+        let q = own([p[0] - at[0], p[1] - at[1], p[2] - at[2]]);
+        let tube = &self.site.tube;
+        if length([q[0], q[2]]) > tube.line.long() + 2.0 * tube.half {
+            return None;
+        }
+        let h = tube.at([q[0], q[2]])?;
+        if q[1] < h.floor - IN || q[1] > h.roof + IN {
+            return None;
+        }
+        let s = tube.line.beside([q[0], q[2]])[0];
+        let n = self.day.partition_point(|d| d.0 < s).min(self.day.len().checked_sub(1)?);
+        let [a, b] = [self.day[n.saturating_sub(1)], self.day[n]];
+        let share = if b.0 > a.0 { ((s - a.0) / (b.0 - a.0)).clamp(0.0, 1.0) } else { 0.0 };
+        let day = f64::from(a.1) + f64::from(b.1 - a.1) * share;
+        // (Before its mouth one stands in the open.)
+        let open = (-s).clamp(0.0, 1.0);
+        Some([day + (1.0 - day) * open, self.opening.lets(q, own(to))])
+    }
+}
+
+/// How far a square's middle is, m.
+fn off(p: &Placed, c: &Cell, up: V) -> f64 {
+    let radius = p.globe.radius;
+    length(core::array::from_fn::<f64, 3, _>(|k| p.globe.from_map(c.way([0.5, 0.5], radius))[k] - up[k])) * radius
+}
+
+impl Caved {
+    /// Whether one near is still looked for.
+    pub(crate) fn waits(&self, up: V) -> bool {
+        let Some(p) = &self.world else { return true };
+        self.known.len() < KNOWN && self.round.iter().any(|c| off(p, c, up) < READY && !self.known.iter().any(|k| k.0 == *c))
+    }
+    /// A beat's: the squares round the eye asked for, those far let go; the nearest caves' walls given to the scene.
+    fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (up, low): (V, bool)) {
+        let radius = p.globe.radius;
+        if self.world.as_ref().is_none_or(|w| !Arc::ptr_eq(w, p)) {
+            self.hand.stop();
+            (self.world, self.asked) = (Some(p.clone()), None);
+            self.known.clear();
+            self.shown = [None; MOST];
+            (0..MOST).for_each(|k| scene.cave_walls(k, None));
+        }
+        match self.hand.take(|r| r.made.take()) {
+            At::Done(cave) => {
+                if let Some(cell) = self.asked.take() {
+                    self.known.push((cell, cave));
+                }
+            }
+            At::Failed => self.known.extend(self.asked.take().map(|c| (c, None))),
+            _ => {}
+        }
+        let off = |c: &Cell| off(p, c, up);
+        self.known.retain(|(c, _)| off(c) < REACH[1]);
+        self.round.clear();
+        if low {
+            cells_round(p, up, REACH[0], &mut self.round);
+        }
+        if self.asked.is_none() && self.known.len() < KNOWN {
+            let next = self.round.iter().filter(|c| !self.known.iter().any(|k| k.0 == **c)).min_by(|a, b| off(a).total_cmp(&off(b)));
+            if let Some(c) = next.copied()
+                && self.hand.ask(pool, Need::Idle, |r| r.of = Some((p.clone(), c, card.device.clone())))
+            {
+                self.asked = Some(c);
+            }
+        }
+        // (Its walls stay at the number they were given while they are among those near.)
+        let near = |k: &&(Cell, Option<Cave>)| k.1.as_ref().is_some_and(|c| length(core::array::from_fn::<f64, 3, _>(|i| c.site.chart.turn[1][i] - up[i])) * radius < DRAWN + c.round);
+        for (k, at) in self.shown.iter_mut().enumerate() {
+            if at.is_some_and(|c| !self.known.iter().filter(near).any(|n| n.0 == c)) {
+                *at = None;
+                scene.cave_walls(k, None);
+            }
+        }
+        // (The nearest first: one of those shown gives way to one a good deal nearer.)
+        let off_mouth = |c: &Cave| length(core::array::from_fn::<f64, 3, _>(|i| c.site.chart.turn[1][i] - up[i])) * radius;
+        let mut all: Vec<_> = self.known.iter().filter(near).filter_map(|n| n.1.as_ref().map(|c| (n.0, off_mouth(c)))).collect();
+        all.sort_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((_, last)) = all.get(MOST - 1) {
+            for (k, at) in self.shown.iter_mut().enumerate() {
+                if at.is_some_and(|c| all.iter().any(|n| n.0 == c && n.1 > last + 100.0)) {
+                    *at = None;
+                    scene.cave_walls(k, None);
+                }
+            }
+        }
+        for n in all.iter().take(MOST).filter_map(|a| self.known.iter().find(|n| n.0 == a.0)) {
+            if self.shown.contains(&Some(n.0)) {
+                continue;
+            }
+            if let (Some(k), Some(c)) = (self.shown.iter().position(Option::is_none), &n.1) {
+                self.shown[k] = Some(n.0);
+                scene.cave_walls(k, Some(c.walls.clone()));
+            }
+        }
+    }
+    /// Those drawn now as they lie on a chart, for whoever walks.
+    pub(crate) fn laid_near<'a>(&'a self, chart: &'a Chart, radius: f64) -> impl Iterator<Item = (Arc<Site>, [V; 2], V)> + 'a {
+        self.near().into_iter().flatten().map(move |c| {
+            let (ways, at) = c.laid(chart, radius);
+            (c.site.clone(), ways, at)
+        })
+    }
+    /// How much of the sky's light and of the sun's comes to a place of the chart, if it is in one of them.
+    fn lit(&self, p: V, over: &Over, moment: &Moment) -> Option<[f64; 2]> {
+        let (on, to) = ((&over.under.chart, over.radius()), moment.frame.u_sunTo);
+        self.near().into_iter().flatten().find_map(|c| c.lit(on, p, [to.x, to.y, to.z].map(f64::from)))
+    }
+    /// From in one, under the land, the walls that hang from its pieces' edges would stand before all else: none then.
+    pub(crate) fn from_under(&self, eye: V, over: &mut Over, moment: &mut Moment) {
+        if self.lit(eye, over, moment).is_some() {
+            (over.land.hung, moment.frame.u_range[0].y) = (0.0, 0.0);
+        }
+    }
+    /// Those drawn now, each at the card's number.
+    pub(crate) fn near(&self) -> [Option<&Cave>; MOST] {
+        self.shown.map(|c| self.known.iter().find(|k| Some(k.0) == c).and_then(|k| k.1.as_ref()))
+    }
+}
+
+impl Flown {
+    /// How much of the sky's light and of the sun's comes to a place of the chart: all of it but in a cave.
+    pub(crate) fn cave_lit(&self, p: V) -> Option<[f64; 2]> {
+        self.caved.lit(p, &self.over, &self.moment)
+    }
+    /// The cave the eye is in, as it is metered: the darker it is there, the more of what it sees is that.
+    pub(crate) fn cave_seen(&self) -> Option<world::moment::Room> {
+        let [day, _] = self.cave_lit(self.eye_there())?;
+        Some(world::moment::Room { share: 1.0 - day, opens: OPENS * (1.0 - day), lux: 0.0, day, lighting: false })
+    }
+    /// The caves near: found, given to the card, and told to it as they lie now.
+    pub(crate) fn caves_beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), place: &Arc<Placed>) -> Result<(), String> {
+        let eye = self.cave_lit(self.eye_there()).map_or(1.0, |l| l[0] as f32);
+        let mut caved = std::mem::take(&mut self.caved);
+        caved.beat((card, scene, pool), place, (self.at.up, self.high() < LOW));
+        let near = caved.near();
+        if near.iter().any(Option::is_some) && !scene.caves_has() {
+            scene.caves_put(&card.device)?;
+        }
+        let (chart, radius) = (&self.over.under.chart, self.over.radius());
+        // (No grass over their mouths: it grows on the land as it was.)
+        if scene.caves_has() {
+            scene.caves_gapped(&card.queue, &near.map(|c| c.map_or(Default::default(), |c| c.gapped(chart, radius))));
+        }
+        let layers = self.forest.things().stones().lava_worn();
+        let year = Year::at(self.over.light.hour.season, Year::of(place, 0.0).snows);
+        let told = near.map(|c| {
+            let c = c?;
+            let ([right, back], at) = c.laid(chart, radius);
+            let [x, y, z] = c.middle;
+            let middle = [at[0] + right[0] * x + back[0] * z, at[1] + y, at[2] + right[2] * x + back[2] * z];
+            let four = |v: V, w: f32| [v[0] as f32, v[1] as f32, v[2] as f32, w];
+            let seen = self.sight.shows(middle, c.round);
+            seen.then(|| Told {
+                right: four(right, 0.0),
+                up: [0.0, 1.0, 0.0, 0.0],
+                back: four(back, 0.0),
+                at: four(at, snow_in(&c.here, year).max(c.ice)),
+                rock: [LAVA[0], LAVA[1], LAVA[2], layers[0].or(layers[1]).unwrap_or(-1.0)],
+                dust: [1.21 * LAVA[0], 1.14 * LAVA[1], 1.06 * LAVA[2], DUST],
+                how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, eye],
+                mouth: four(c.opening.at, 0.0),
+                wide: four(c.opening.axes[0], 0.0),
+                tall: four(c.opening.axes[1], 0.0),
+            })
+        });
+        scene.caves_told(&card.queue, &told);
+        self.caved = caved;
+        Ok(())
+    }
+}

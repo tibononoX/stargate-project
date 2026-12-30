@@ -135,7 +135,7 @@ impl Flown {
     }
     /// All that a world is waited for round the eye before it is ready, whoever waits (the loading screen, a picture, a trip): whether it is
     /// waited for now, what it is, which of the loading screen's steps (`STEPS`) it is of. The one rule of it.
-    pub fn waited(&self) -> [(bool, &'static str, usize); 13] {
+    pub fn waited(&self) -> [(bool, &'static str, usize); 14] {
         let back = &self.over.back;
         [
             (!self.drawn, "its frame, not drawn", ROUND),
@@ -147,6 +147,7 @@ impl Flown {
             (!self.bare && self.forest.waits_near(), "its near trees' and things' tiles", ROUND + 1),
             (!self.bare && self.forest.waits_afield(), "its far trees' tiles", ROUND + 1),
             (!self.bare && self.forest.waits_grass(), "its grass", ROUND + 1),
+            (!self.bare && self.caved.waits(self.at.up), "its caves", ROUND + 1),
             (self.made.waits(), "its stars", ROUND + 2),
             (back.light.is_none(), "its light, read back", ROUND + 2),
             (back.read.is_none(), "what is seen, read back", ROUND + 2),
