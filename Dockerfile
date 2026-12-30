@@ -40,7 +40,8 @@ COPY package.json galaxy* web/dist/assets/tools/galaxy/
 # The friends' page (server/src/friends.ts): its own files, and the game's letters.
 COPY progress/page progress/page
 COPY rust/ui/src/fonts rust/ui/src/fonts
-COPY docker-entrypoint.sh ./
+# The key the game's releases are signed with, its public half (server/src/releases.ts), once there is one.
+COPY docker-entrypoint.sh releases.pub* ./
 RUN chmod +x docker-entrypoint.sh && mkdir -p /app/data
 EXPOSE 8000
 ENTRYPOINT ["./docker-entrypoint.sh"]

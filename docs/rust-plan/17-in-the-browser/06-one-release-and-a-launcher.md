@@ -8,7 +8,8 @@ It does the installer's work too (F5 of [the finishing touches](../14-finishing-
 
 1. **On the owner's computer, one command makes a release**: from one commit, the Windows game and the page, both built and opened once, then packed with a small list: its number, each file's size and sum, what is new. The list is signed
    with a key that stays on that computer.
-2. **It is sent to the site**, which keeps it beside its database (`/app/data`), as the friends' page is already (`server/src/friends.ts`): in pieces, with the sender's key, of which the site knows the sum alone. The VPS builds nothing.
+2. **It is sent to the site**, which keeps it beside its database (`/app/data`), as the friends' page is already (`server/src/friends.ts`): file by file,
+   only those it lacks. The key that signs the list is what lets it in: the site knows its public half alone (since 2026-12-30; a second key, the sender's, was planned and is not needed). The VPS builds nothing.
 3. **It is made the current one only once whole and checked**, for the page and the launcher at the same moment. The one before is kept: a bad release is undone by one order, and a page open during the change still finds its files.
 4. **The launcher** asks the site for the list as it opens, downloads what changed, checks the signature and the sums, and starts the game. With no network it starts the one it has. It brings itself up to date the same way.
 5. **The page** is served from the current release, no more from the site's image.
@@ -33,6 +34,12 @@ And the page and the desktop game are always the same build, which [playing toge
 
 **What the next steps need to know**: the first start compiles every shader (some two minutes there, beside other work), kept after that in the player's folder, 97 MB of it after one world; a computer whose processor has no AVX2 is to be told so by the launcher, for the game itself stops before a word; the world of a first start is 3000 at the hour it is there, which may be the middle of the night.
 
+For RL3: what a release is and how it goes out is [RELEASES](../../RELEASES.md); the tests' `server/test/releaseMade.ts` makes and signs one; the page is packed by `br` but `index.html`, the game by `gzip`,
+sounds and letters as they are; `node rust/tools/page.mjs http://.../galaxy/play <out> ...` opens the page a site gives. Its key pair is to be made on the owner's computer, the public half committed as
+`releases.pub`. The site refuses a number that is not above the last and says which that was. For RL5: the page is open to all at `/galaxy/play`, with the developer's panel on its F keys as the admins' has
+(`DEV`, `desk/src/window.rs`), to be left out there; `/galaxy` itself has nothing yet; Quit leads to the site's first page, which sends a friend to the 2D game; the job `galaxy` of `ci.yml` and the page in the
+image go once the first release is out, not before: until then the site gives that one; /legal links to the licences at the image's address.
+
 ## The steps
 
 Hours are guesses.
@@ -40,7 +47,7 @@ Hours are guesses.
 | Step | What it brings | Done when | Hours |
 |---|---|---|---|
 | RL1 | **The game runs away from the repository**: the table above. **Begun**, 2026-12-29: `node tools/away.mjs` (from `rust/`) puts it together in one folder; `desk/src/away.rs` is what the game does otherwise there. Tried the same day on this computer, from a folder elsewhere, the Windows SDK and our repository out of its reach: opened twice, walked, its sounds told, two pictures. 72 MB, 89 sounds. **Left: a Windows that never had our tools**, and a player's own first start by a double click | It starts and plays from an empty folder, and on a Windows without our tools | 1 to 3 |
-| RL2 | **The site takes and gives releases**, and serves its page from the current one | Tests of its routes: a wrong key, a cut upload, a wrong sum, the change of release, going back | 2 to 4 |
+| RL2 | **The site takes and gives releases**, and serves its page from the current one: [RELEASES](../../RELEASES.md). **Built** on 2026-12-30 (`server/src/releases.ts`), on no server yet: it needs a push, and the key RL3 makes | Tests of its routes: a wrong key, a cut upload, a wrong sum, the change of release, going back | 2 to 4 |
 | RL3 | **One command to release**, one to go back | A release made and sent to a test server here, the page and the game both from it | 1 to 3 |
 | RL4 | **The launcher**, in the gate room's look ([UI_STYLE](../../UI_STYLE.md)): its version, what is new (the words of the friends' page), a bar while it downloads, Play; installed for the player alone, with no administrator's rights | It installs, brings the game up to date, refuses a file changed on the way, plays with no network | 3 to 6 |
 | RL5 | **The download's page and the first release**, [/legal](../../../web/src/pages/LegalPage.tsx) with it | A friend installs it and plays | 1 to 2 |
