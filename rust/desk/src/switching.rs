@@ -47,6 +47,7 @@ pub(crate) enum Left {
     Over(Box<Over>),
     Beside(Box<Others>),
     Held(Box<World>),
+    Ahead(Box<Ahead>),
 }
 #[derive(Default)]
 pub struct Others {
@@ -175,6 +176,9 @@ impl Flown {
         {
             let need = if k == 0 { Need::UnderTheFeet } else { Need::Ahead };
             o.ahead.ask((h.id, h.world), place, (detail, need), pool);
+        }
+        if let Some(a) = o.ahead.spare(&o.wanted.scenes, &o.stays) {
+            o.leaving.let_go(Left::Ahead(Box::new(a)));
         }
         o.ahead.beat(card, pool, (size, self.screen), &self.trust, scene)?;
         // (The world one is on opened anew to be drawn beside that one, before its frame takes the jumper: not in the switch's own frame.)
@@ -344,6 +348,7 @@ impl Flown {
             }
             let mut was = std::mem::take(&mut self.others);
             (self.others.gone, self.others.leaving, self.others.ahead.kinds) = (was.gone, std::mem::take(&mut was.leaving), std::mem::take(&mut was.ahead.kinds));
+            self.others.ahead.thrift = was.ahead.thrift;
             for id in was.held.drain(..).map(|h| h.world).chain([left]) {
                 if let Some(world) = self.made.taken(id) {
                     self.others.leaving.let_go(Left::Held(Box::new(world)));

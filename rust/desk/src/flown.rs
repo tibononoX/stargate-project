@@ -14,6 +14,7 @@ use world::worlds::{Eye, Which};
 
 use crate::card::Card;
 use crate::fly::WIDE;
+use crate::lent::lent;
 use crate::made::{LONG, Made};
 use crate::open;
 use crate::start::From;
@@ -300,6 +301,8 @@ impl Flown {
         self.opening.ahead.lost();
         self.gated.iter_mut().chain(&mut self.others.gate_left).for_each(|g| g.lost());
         self.others.gate_made = None;
+        // (The ships' meshes and their corners' shade were on it too: ticket 239.)
+        self.shipped.clear();
         let mut scene = scene_of(card, pool, &self.over, window, trust)?;
         open::waited_told(&mut scene, pool, &mut |_| {})?;
         if let Some(g) = &self.over.light.galaxy {
@@ -309,6 +312,10 @@ impl Flown {
         self.forest.regrow(self.over.place(), pool, None);
         self.remade_anew();
         Ok(scene)
+    }
+    /// On a card short of memory: fewer worlds made ahead.
+    pub fn thrifty(&mut self) {
+        self.others.ahead.thrift = true;
     }
     /// The look from high up as the plan's part 11 has it, or today's (`--old-look`): its air's tables told again for it.
     pub fn look_from_high(&mut self, on: bool, card: &Card, scene: &Scene) {
@@ -614,21 +621,20 @@ impl Flown {
             self.sight.rise();
             self.parts.push((part.0, part.1, part.1.elapsed()));
             // (Its gate first: what it casts is in the sun's map its trees are drawn into.)
-            let mut gated = self.gated.take();
-            let part = (&"the gate", Instant::now());
-            self.gate_beat(&mut gated, (card, pool), scene, focal);
-            self.parts.push((part.0, part.1, part.1.elapsed()));
-            let squares = self.made.squares().ok_or("no world")?;
-            self.forest.creep(self.creepers_beat((card, scene, pool), &place, squares, &mut gated));
-            self.gated = gated;
-            let mut crossing = std::mem::take(&mut self.crossing);
-            if self.wading.is_some() { self.wade_told(&mut crossing, scene, &card.queue) } else { self.beyond_beat(&mut crossing, scene, &card.queue, s) }
-            self.crossing = crossing;
-            // (Taken out while they are drawn, the rest of the world read meanwhile.)
-            let mut shipped = std::mem::take(&mut self.shipped);
-            let drawn = self.ships_beat(&mut shipped, (card, pool), scene, focal);
-            self.shipped = shipped;
-            self.parts.push(drawn?);
+            // (Each taken out while it is drawn, the rest of the world read meanwhile.)
+            lent(self, |f| &mut f.gated, |f, gated| {
+                let part = (&"the gate", Instant::now());
+                f.gate_beat(gated, (card, pool), scene, focal);
+                f.parts.push((part.0, part.1, part.1.elapsed()));
+                let squares = f.made.squares().ok_or("no world")?;
+                f.forest.creep(f.creepers_beat((card, scene, pool), &place, squares, gated));
+                Ok::<(), String>(())
+            })?;
+            lent(self, |f| &mut f.crossing, |f, crossing| {
+                if f.wading.is_some() { f.wade_told(crossing, scene, &card.queue) } else { f.beyond_beat(crossing, scene, &card.queue, s) }
+            });
+            let drawn = lent(self, |f| &mut f.shipped, |f, shipped| f.ships_beat(shipped, (card, pool), scene, focal))?;
+            self.parts.push(drawn);
             self.person_comes();
             self.person_beat((card, scene), s)?;
             self.uses = false;

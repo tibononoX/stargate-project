@@ -88,6 +88,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --levels          the far land coloured by its map's levels and baked pages (as F4)
   --wide=1.0264     the tangent of half the window's width
   --salt=7          the shaders' texts changed, so that nothing kept is used
+  --room=25         the card as if it had but so many hundredths of its memory: what a small one does when it runs short
+  --blocks=64       the card's memory taken so many MB at a time, not as the game has it: to compare
   --size=1280x720   the picture's size
   --eye=30,10,0,200,500   turned right and down, degrees, then carried right, up and ahead, m";
 
@@ -196,6 +198,10 @@ pub struct By {
     pub unchecked: bool,
     pub rock_anew: bool,
     pub salt: Option<u32>,
+    /// So many hundredths of the card's memory and no more.
+    pub room: Option<u8>,
+    /// How much of it is taken at a time, MB.
+    pub blocks: Option<u64>,
 }
 
 /// A world, as it is named: its seed, then its body if it is not its gate's.
@@ -282,6 +288,8 @@ impl Told {
                 "--shot" => t.shot = Some(value.into()),
                 "--weigh" => t.weigh = Some(value.into()),
                 "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
+                "--room" => t.by.room = Some(value.parse().ok().filter(|p| (1..=100).contains(p)).ok_or_else(wrong)?),
+                "--blocks" => t.by.blocks = Some(value.parse().map_err(|_| wrong())?),
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--world" => (t.world, t.world_named) = (Some(which(value).ok_or_else(wrong)?), Some(value.into())),
                 "--walk" | "--fly" => *(if name == "--walk" { &mut t.walk } else { &mut t.fly }) = true,

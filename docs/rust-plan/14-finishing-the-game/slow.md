@@ -13,8 +13,15 @@ The look stays the same. Figures: 2560x1440, Ultra, the owner's card, alone (`--
 | From 2,500 km up | 50 a second (0.1.0) | Debug - Sky and space speed | |
 | From 12 km up, a cold sea | 57 a second; clouds 8.7 ms (0.1.0) | Debug - Sky and space speed | |
 | The pass `pack` | 1.4 to 1.6 ms at a ravine's foot | Debug - Sky and space speed | |
-| Stops of 2 to 5 s as one comes to a new world | not a timing: seen in play | Debug - Freezes | |
-| The walls' two sets of kept pictures | 88 MB of the card | Debug - Freezes | counted with the rest for small cards |
+| "Out of Memory" on a card of 4 GB | the game stopped (four runs, a laptop, 30 December) | Debug - Freezes | in hand: a card that runs short is met as a lost one, then holds less; what the memory holds, counted by name (the order `held`) |
+| Memory taken 256 MB at a time | held in play 2.8 to 3.8 GB, to 6.7 GB with other worlds beside | Debug - Freezes | next: smaller blocks compared (`--blocks`) |
+| The walls' two sets of kept pictures | 88 MB of the card | Debug - Freezes | counted with the rest |
+| Stops of 2 to 5 s as one comes to a new world | seen in play beside other jobs, never yet alone | Debug - Freezes | next: the window's thread sampled as it happens |
+| Single frames in play, "the card's orders written" | 80 to 216 ms, 2 to 8 s after a start and now and then later | Debug - Freezes | next: the same; nothing of ours is named in them |
+| Single frames, "the screen's picture" (the card is waited for) | 130 to 282 ms, often the frame after "the woods: pictures wanted, afar" | Debug - Freezes | |
+| Out of the gate at another world, one frame | 326 to 345 ms, 185 to 199 of it the world changed | Debug - Freezes | last: it is hidden in the white as the tunnel begins |
+| A world's first frame | 430 to 560 ms: the gate 170 to 214, the woods 150 to 170 | Debug - Freezes | last: behind the loading screen |
+| After a jump of the eye: near trees listed, what lies about | 73 to 126 ms, 50 to 100 ms | Debug - Freezes | |
 | Tests that open a world each | 10 of 72 hours in three days | Debug - Optimization | [ND3](../../workflow/17-nothing-done-twice.md), a program at a time |
 
 ## Done

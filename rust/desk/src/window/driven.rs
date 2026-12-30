@@ -214,6 +214,9 @@ impl Drives for Playing<'_> {
             return went;
         }
         let App { o, running, .. } = &mut *self.app;
+        if let (Order::Held, Some(r)) = (order, running.as_ref()) {
+            return Poll::Ready(crate::memory::by_name(&r.screen.card.device, 60));
+        }
         // (Its own sound, kept from when it is first asked for.)
         if let (Order::Sound(words) | Order::Sounds(words, _), Some(r)) = (order, running.as_mut())
             && words.is_empty()

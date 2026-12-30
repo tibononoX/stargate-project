@@ -42,7 +42,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 - `desk/tests/torch.rs`
 - `desk/src/piloting.rs`, `desk/src/stops.rs`, `desk/src/berths.rs` (the ships on the world one is on, the one at hand), `desk/src/fleet.rs` (where every other was left, kept in a file beside the game's settings)
 - `desk/src/switching.rs`
-- `desk/src/ahead.rs`
+- `desk/src/ahead.rs`, `desk/src/lent.rs`
 - `desk/src/opens.rs`, `desk/src/kinds.rs`
 - `desk/src/beside.rs`
 - `draw/shaders/pass/others.wgsl`

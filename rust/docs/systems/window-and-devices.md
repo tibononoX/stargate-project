@@ -12,7 +12,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/main.rs`
 - `desk/src/told.rs`
 - `desk/src/open.rs`
-- `desk/src/window.rs`, `desk/src/window/pressed.rs`, `desk/src/window/screen.rs`, `desk/src/window/telling.rs`
+- `desk/src/window.rs`, `desk/src/window/lost.rs`, `desk/src/window/pressed.rs`, `desk/src/window/screen.rs`, `desk/src/window/telling.rs`
 - `desk/src/in_step.rs`
 - `desk/src/coming.rs`
 - `desk/src/fly.rs`
@@ -56,6 +56,8 @@ Its main thread, where the window and all it draws run, has 8 MB of stack (`desk
 
 **Frames in step with the screen** (`in_step.rs`, 2026-12-25): a screen shows a frame at its refreshes alone, so a frame ready now just before one, now just after, is seen for one refresh, then for three, though each was made in as long. Windows tells at which refresh each was shown (`InStep::sent`; [the run's log](profiler.md) counts for how many each was seen). Where the player's limit is within 3 % of a whole number of refreshes, the frames are that many apart (59.5 a second for 60 on a screen of 119), begun so that they end halfway between two refreshes, moved there by 3 % of one at a time (`next`). Any other limit is kept as it was told; so it is where Windows does not say. Low and fast over the land at 60 on a screen of 119, 1,540 frames: seen for two refreshes 92.3 % of them, 97.2 % in step, those that were not but 18 in the two seconds the world opened in.
 
+**A lost card, and one with no memory left** (`window/lost.rs`, `Card::met`, 2026-12-30: on a card of 4 GB the game stopped with "Out of Memory"). Both are met alike: the card is given up, which frees all it held, another is asked for, and all is made again on it, the eye where it was; what goes wrong in the frame it is lost in is left there (`Running::goes_on`), each part of the world lent for its drawing put back (`lent.rs`). One that ran short has less to hold from then on (`Flown::thrifty`): two other worlds with their scenes at the most in place of three, the one gone to always among them. The same as soon as Windows leaves the game under 700 MB of the card (`TIGHT`, read by the run's log every two seconds, on its own thread), so that it does not run short at all. Three times in a row, and the run ends saying so. `--room=25` has a card run short at a quarter of its memory; `held`, an order, tells what it holds by name.
+
 **With no screen** (`window/screen.rs`, `--unseen`, 2026-12-30): a driven copy on a computer reached over the network, where Windows lets no program show a picture ([the laptop](../../../docs/workflow/16-the-laptop.md)), draws into a picture kept on the card, as large as `--size` has it, which its orders read as they would the window's; the rest of the game knows nothing of it.
 
 **Its version** (`built.rs` `version`): a release's, written beside it; a build of ours, the number that comes and `-dev`, by git's tags ([RELEASES](../../../docs/RELEASES.md#the-versions)): `a_build_of_ours_has_the_number_that_comes`. In the pause menu, the reports and the runs.
@@ -74,7 +76,7 @@ An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pre
 - Started by a double click it goes on where the player was: `started_by_a_double_click_it_goes_on_where_the_player_was`.
 - What is told and not known is refused: `what_is_not_known_is_refused`.
 - Where a run was is read back as it was written: `a_place_written_is_read_the_same`; no file, or one of another making, starts as told: `no_file_or_an_old_one_starts_as_told`.
-- A card lost on purpose is met: `a_lost_card_is_met`.
+- A card lost on purpose is met: `a_lost_card_is_met`; one that runs short, three times in a row at the most: `a_card_is_asked_for_again_so_many_times`.
 - While a world loads, nothing is taken from the player (keys, mouse, pads, Esc's menu): `a_world_being_loaded_takes_nothing_from_the_player`.
 
 ## Why so

@@ -79,6 +79,8 @@ pub enum Order {
     Screen(bool, Option<String>),
     /// All of it, or what is of use.
     Here(bool),
+    /// What the card's memory holds, by its names.
+    Held,
     /// Written where, the view alone or the whole window.
     Shot(PathBuf, bool),
     /// An eye put somewhere, waited for and taken; its several ones on a sheet.
@@ -408,6 +410,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "expect" => expected(&mut w)?,
         "screen" => Order::Screen(w.word("all"), w.quoted()),
         "here" => Order::Here(w.word("all")),
+        "held" => Order::Held,
         "sheet" => Order::Sheet(w.text("into which file")?.into()),
         "look" | "film" => Order::Look(Box::new(super::look::read(&mut w, first == "film")?)),
         "find" => Order::Find(Box::new(super::look::find(w.rest())?)),
@@ -648,6 +651,7 @@ mod tests {
             ("screen \"Page\"", Order::Screen(false, Some("Page".into()))),
             ("here", Order::Here(false)),
             ("here all", Order::Here(true)),
+            ("held", Order::Held),
             ("sheet all.png", Order::Sheet("all.png".into())),
             ("shot out/a.png view", Order::Shot("out/a.png".into(), true)),
             ("shot \"out/a b.png\"", Order::Shot("out/a b.png".into(), false)),
@@ -729,7 +733,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "find", "what", "sit", "use", "walk", "engine", "leave", "fly", "hover", "land", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour", "worn",
+            "find", "what", "sit", "use", "walk", "engine", "leave", "fly", "hover", "land", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "held", "shot", "sheet", "world", "go", "spot", "hour", "worn",
             "state", "stay", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");

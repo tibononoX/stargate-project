@@ -103,6 +103,7 @@ pub mod kawooshed;
 pub mod meadowed;
 pub mod memory;
 pub mod computer;
+mod lent;
 pub mod loading;
 pub mod made;
 pub mod maps_ahead;

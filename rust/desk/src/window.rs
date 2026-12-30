@@ -28,6 +28,7 @@ use crate::told::Told;
 
 #[cfg(feature = "driven")]
 mod driven;
+mod lost;
 mod pressed;
 mod screen;
 mod telling;
@@ -53,8 +54,6 @@ const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the ba
 baked, the page that gives most: from the coarsest violet, blue, cyan, white, pink, dark green";
 /// A frame so long is late, ns: what ran in it is told.
 const LATE: u64 = 100_000_000;
-/// A card lost twice within it is not asked for a third time.
-const SOON: Duration = Duration::from_secs(5);
 
 pub struct Opened {
     pub told: Told,
@@ -130,7 +129,6 @@ struct App {
 struct Running {
     window: Arc<Window>,
     screen: Screen,
-    /// None only while it passes from a lost card to another.
     scene: Option<Scene>,
     /// A whole world, in the place of a view.
     flown: Option<Flown>,
@@ -147,7 +145,8 @@ struct Running {
     held: crate::controls::Held,
     told: Instant,
     began: u64,
-    again: Option<Instant>,
+    /// The cards lost, and those that ran short (`lost.rs`).
+    again: lost::Again,
     title: String,
     frames: u32,
     /// The longest frame since it was last told, and when the last one ended.
@@ -199,6 +198,7 @@ impl Running {
         // (No card to draw with: a run too, and the one to know of.)
         let screen = Screen::new(&o.told, &window, page.card()).inspect_err(|e| told("", [0, 0]).stopped(e))?;
         o.reports.card(&screen.card);
+        screen.card.met();
         let telemetry = told(&screen.card.name, [screen.config.width, screen.config.height]);
         let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), dev());
         if o.told.drive.is_some() {
@@ -273,7 +273,7 @@ impl Running {
             profiler: Profiler::new(4096),
             told: Instant::now(),
             began: 0,
-            again: None,
+            again: Default::default(),
             title: String::new(),
             frames: 0,
             longest: (Duration::ZERO, Instant::now()),
@@ -292,39 +292,6 @@ impl Running {
         })
     }
 
-    /// A lost card met: another asked for, all made again on it, the eye where it was.
-    fn again(&mut self, o: &Opened) -> Result<(), String> {
-        let _open = self.profiler.span(Lane::Frame, &"another card");
-        let Some(scene) = self.scene.take() else { return Err("no card could be had again".into()) };
-        if self.again.is_some_and(|t| t.elapsed() < SOON) {
-            return Err("the card is lost again as soon as it is had".into());
-        }
-        let from = Instant::now();
-        self.again = Some(from);
-        self.screen.let_go();
-        self.screen = Screen::new(&o.told, &self.window, None)?;
-        let card = &self.screen.card;
-        let format = self.screen.config.format;
-        self.scene = Some(match &mut self.flown {
-            Some(f) => {
-                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &crate::files::cache(&o.root)))?;
-                next.much_as(scene.much());
-                next
-            }
-            None => scene.again(&card.device, &card.queue, &o.pool, format)?,
-        });
-        o.reports.card(&self.screen.card);
-        self.screened.lost();
-        self.screened.mapping.ask(&self.screen.card, &o.pool, format);
-        self.grounds.afar.lost();
-        self.scene.iter_mut().for_each(|s| o.reports.watch(s));
-        o.reports.black.say(format_args!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
-        self.telemetry.said(&format!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
-        self.screened.watch.said("the card was lost");
-        println!("the card was lost; another, and all that was on it, in {:.2} s: the picture is back once its programs are", from.elapsed().as_secs_f64());
-        Ok(())
-    }
-
     fn beat(&mut self, o: &Opened) -> Result<crate::screened::Wishes, String> {
         let began = self.profiler.now();
         if self.began > 0 && began - self.began > LATE {
@@ -339,7 +306,7 @@ impl Running {
         }
         self.began = began;
         // (Told to lose it: once, some seconds in.)
-        if o.told.lose && self.again.is_none() && began > 4_000_000_000 {
+        if o.told.lose && !self.again.once() && began > 4_000_000_000 {
             self.screen.card.lose();
         }
         if self.screen.card.lost() {
@@ -615,6 +582,7 @@ impl App {
     fn failed(&mut self, events: &ActiveEventLoop, e: String) {
         #[cfg(target_arch = "wasm32")]
         crate::web::said(&e);
+        let e = if self.running.as_ref().is_some_and(|r| r.screen.card.short()) { lost::NONE_LEFT.into() } else { e };
         if let Some(r) = &mut self.running {
             // (Its report written now, for the run's own log to have it.)
             r.telemetry.stopped(&e);
@@ -660,7 +628,7 @@ impl App {
             WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed => r.clicked(),
             WindowEvent::MouseWheel { delta, .. } => r.wheeled(delta),
             WindowEvent::RedrawRequested => {
-                let asked = r.beat(&self.o);
+                let asked = r.goes_on(&self.o);
                 let from = r.profiler.now();
                 match asked {
                     Ok(a) => r.answered(events, a),

@@ -7,6 +7,8 @@ use super::{Opened, Running};
 use crate::flown::Flown;
 use draw::scene::Scene;
 
+/// With so little of the card's memory left to the game, fewer worlds are made ahead: one takes some 400 MB.
+const TIGHT: u64 = 700 << 20;
 /// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
 
@@ -68,6 +70,9 @@ impl Running {
         self.kept(o, false);
         self.logged(o, false);
         self.watched();
+        if self.telemetry.left() < TIGHT {
+            self.flown.iter_mut().for_each(Flown::thrifty);
+        }
         self.fails(o);
         self.told = Instant::now();
         self.frames = 0;
