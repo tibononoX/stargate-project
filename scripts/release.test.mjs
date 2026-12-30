@@ -1,4 +1,4 @@
-import { createPrivateKey } from 'node:crypto';
+import { createPrivateKey, randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -130,5 +130,5 @@ test('what is new is what came in since the release the site has; at the first, 
 
 test('a picture of one colour is a game that drew nothing', () => {
   expect(shows(Buffer.alloc(1280 * 720 * 4))).toBe(false);
-  expect(shows(Buffer.from(Uint8Array.from({ length: 1280 * 720 * 4 }, (_, k) => Math.imul(k, 2654435761) >>> 24)))).toBe(true);
+  expect(shows(randomBytes(1280 * 720 * 4))).toBe(true);
 });
