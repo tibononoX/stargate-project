@@ -24,7 +24,7 @@ fn sharp_(k: i32, at: vec2f, size: vec2f) -> vec4f {
 
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> Laid {
-  let none: Laid = Laid(vec4f(0.0), vec4f(0.0), vec4f(0.0));
+  let none: Laid = Laid(vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0));
   let ahead: f32 = NEAREST_ / max(textureLoad(u_onceDepth, vec2i(at.xy), 0), 1e-30);
   let step_: f32 = fwidth(ahead);
   let size: vec2f = vec2f(textureDimensions(u_wallsWere));
@@ -39,7 +39,7 @@ fn pixels(@builtin(position) at: vec4f) -> Laid {
   // (Standing still, its own point.)
   if (all(abs(on - at.xy) < vec2f(0.01))) {
     let p: vec2i = vec2i(at.xy);
-    return Laid(textureLoad(u_wallsWere, p, 0, 0), vec4f(textureLoad(u_wallsWere, p, 1, 0).xy, far_), textureLoad(u_wallsWere, p, 2, 0));
+    return Laid(textureLoad(u_wallsWere, p, 0, 0), vec4f(textureLoad(u_wallsWere, p, 1, 0).xy, far_), textureLoad(u_wallsWere, p, 2, 0), textureLoad(u_wallsWere, p, 3, 0));
   }
-  return Laid(sharp_(0, on, size), vec4f(sharp_(1, on, size).xy, far_), vec4f(textureSampleLevel(u_wallsWere, held, on / size, 2, 0.0).xy, 1.0, 0.0));
+  return Laid(sharp_(0, on, size), vec4f(sharp_(1, on, size).xy, far_), vec4f(textureSampleLevel(u_wallsWere, held, on / size, 2, 0.0).xy, 1.0, 0.0), textureSampleLevel(u_wallsWere, held, on / size, 3, 0.0));
 }
