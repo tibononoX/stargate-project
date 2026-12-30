@@ -157,6 +157,8 @@ pub struct Over {
     pub heights: [f32; 2],
     /// The wind that combs them, m/s, in the map's frame.
     pub combed: [f32; 3],
+    /// The wind 10 m over open ground there, m/s, the way it blows to, in the map's frame.
+    pub wind: [f32; 3],
     /// How thick its fog lies, 0 to 1; how warm it is there now, °C; how hard the land lifts its wind, -1 (down a lee) to 1.
     pub fog: f32,
     pub warmth: f32,
@@ -173,7 +175,8 @@ pub fn over_and_aloft(world: &World_, systems: &Systems_, d: V3, on: &Ground) ->
     let own = s.weatherPlace();
     let (u, k, h) = (s.weatherUnder(), s.sky_.kinds, s.sky_.heights);
     let aloft = s.weatherAloft(base::num::V3::from(d.map(|c| c as f32)));
-    let over = Over { low: c.x, middle: c.y, high: c.z, tower: c.w, rain: u.x, press: u.y, front: u.z, arm: u.w, kinds: [k.x, k.y, k.z, k.w], heights: [h.x, h.y], combed: [s.combed_.x, s.combed_.y, s.combed_.z], fog: own.x, warmth: own.y, lift: own.z, steady: own.w };
+    let wind = s.weatherWind(base::num::V3::from(d.map(|c| c as f32)), on.land);
+    let over = Over { low: c.x, middle: c.y, high: c.z, tower: c.w, rain: u.x, press: u.y, front: u.z, arm: u.w, kinds: [k.x, k.y, k.z, k.w], heights: [h.x, h.y], wind: [wind.x, wind.y, wind.z], combed: [s.combed_.x, s.combed_.y, s.combed_.z], fog: own.x, warmth: own.y, lift: own.z, steady: own.w };
     (over, [f64::from(aloft.x), f64::from(aloft.y)])
 }
 /// How far apart two ways are on the ground, km.

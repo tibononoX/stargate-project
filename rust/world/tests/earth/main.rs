@@ -7,6 +7,7 @@ mod given;
 mod picture;
 mod score;
 mod solar;
+mod weather;
 
 use base::jobs::Pool;
 use base::sums;
@@ -215,4 +216,32 @@ fn the_earth_s_climate_against_the_real_one() {
     let worst_letter = scores.iter().fold(f64::INFINITY, |m, s| m.min(s.1.letter));
     // (The score as first measured, 2026-12-22, less a point: a change of the rules may better it, never worsen it unseen.)
     assert!(worst_letter >= score::FLOOR.0 && worst >= score::FLOOR.1, "the Earth's classes worse: {worst_letter:.1} % / {worst:.1} %");
+}
+
+/// Told, not held: its weather over years, on the Earth's own seasons and on the map's of it (docs/rust-weather-plan/16). What it tells goes in
+/// `rust/out/earth/weather.txt`, its pictures beside. Run: `cargo test --profile live -p world --test earth -- --ignored the_weather`.
+#[test]
+#[ignore = "told, holds nothing; two minutes"]
+fn the_weather_on_the_earth() {
+    let pool = Pool::new(8);
+    let crew = Crew(Some(&pool));
+    let grid = Grid::new(FACE, crew);
+    let earth = given::earth(&grid).unwrap();
+    let (climate, _) = made(&grid, &earth, 0, Trial::chosen(), crew);
+    let mut out = String::new();
+    for (own, name) in [(true, "ON THE EARTH'S OWN SEASONS"), (false, "ON THE MAP'S CLIMATE OF IT")] {
+        out.push_str(&format!("\n===== {name}\n"));
+        let from = std::time::Instant::now();
+        let w = weather::whole(&climate, &earth, own, 0);
+        weather::by_latitude(&w, &mut out);
+        weather::winds(&w, &mut out);
+        weather::at_places(&w, 10, &mut out);
+        if own {
+            weather::rarest(&w, &mut out);
+            weather::across(&w, &mut out);
+        }
+        weather::pictures(&w, |name, size, rgb| picture::png(&format!("weather-{}{name}.png", if own { "" } else { "map-" }), size, rgb));
+        println!("{name}: {:.0} s", from.elapsed().as_secs_f64());
+    }
+    std::fs::write(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../out/earth/weather.txt"), &out).unwrap();
 }

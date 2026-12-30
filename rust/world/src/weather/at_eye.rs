@@ -14,12 +14,14 @@ pub struct AtEye {
     pub falls: f64,
     pub snow: f64,
     pub fog: f64,
+    /// What its storms and its hour bring to the wind at its ground, over what always blows (`wind_at`): m/s, in its map's frame.
+    pub wind: V3,
 }
 impl AtEye {
     /// None at all: held so for tests, for pictures and where one asks for it.
-    pub const CLEAR: AtEye = AtEye { sun: 0.0, over: 0.0, falls: 0.0, snow: 0.0, fog: 0.0 };
+    pub const CLEAR: AtEye = AtEye { sun: 0.0, over: 0.0, falls: 0.0, snow: 0.0, fog: 0.0, wind: [0.0; 3] };
     fn each(&self, to: &AtEye, f: impl Fn(f64, f64) -> f64) -> AtEye {
-        AtEye { sun: f(self.sun, to.sun), over: f(self.over, to.over), falls: f(self.falls, to.falls), snow: f(self.snow, to.snow), fog: f(self.fog, to.fog) }
+        AtEye { sun: f(self.sun, to.sun), over: f(self.over, to.over), falls: f(self.falls, to.falls), snow: f(self.snow, to.snow), fog: f(self.fog, to.fog), wind: core::array::from_fn(|k| f(self.wind[k], to.wind[k])) }
     }
     /// So far on its way to another.
     pub fn towards(&self, to: &AtEye, k: f64) -> AtEye {
@@ -27,7 +29,7 @@ impl AtEye {
     }
     /// So much of it there, its clouds showing so far (none to an eye over them).
     pub fn shown(&self, all: f64, clouds: f64) -> AtEye {
-        AtEye { sun: clouds * self.sun, over: clouds * self.over, falls: all * self.falls, fog: all * self.fog, ..*self }
+        AtEye { sun: clouds * self.sun, over: clouds * self.over, falls: all * self.falls, fog: all * self.fog, wind: self.wind.map(|w| all * w), ..*self }
     }
     /// In a word, as the panel tells it.
     pub fn word(&self) -> &'static str {
@@ -52,13 +54,16 @@ impl AtEye {
         made.at(table, hours, &mut room, &mut all);
         all.give(made, &mut told);
         let grounds = Grounds::new(table, made.tracks.clock.season_at(hours));
+        let eye = up.0;
         let [(sun, _), (over, here)] = [sun, up].map(|(d, showers)| {
             let o = over(&p.numbers, &told, d, &grounds.at(d));
             let [low, middle, high, tower] = [o.low, o.middle, o.high, o.tower].map(f64::from);
             let tower = tower + (showers - tower) * singly;
             (1.0 - (1.0 - 0.95 * low) * (1.0 - 0.95 * middle) * (1.0 - 0.4 * high) * (1.0 - tower), o)
         });
+        let always = super::wind_at(&p.numbers, table, eye, made.tracks.clock.lean_at(hours));
+        let wind = core::array::from_fn(|k| f64::from(here.wind[k]) - always.to[k] * always.speed);
         let [rain, steady, fog, warmth] = [here.rain, here.steady, here.fog, here.warmth].map(f64::from);
-        AtEye { sun, over, falls: rain + (steady + rains - rain) * singly, snow: 1.0 - base::sums::smooth(1.0, 3.0, warmth), fog }
+        AtEye { sun, over, falls: rain + (steady + rains - rain) * singly, snow: 1.0 - base::sums::smooth(1.0, 3.0, warmth), fog, wind }
     }
 }

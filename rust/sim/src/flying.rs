@@ -545,7 +545,12 @@ impl Flying {
         let home = match self.far {
             Some(far) if far.of == Which::Home => far,
             Some(far) => rebased(&far, Which::Home, sky.bodies.iter().find(|b| b.key == far.of)?.at, [0.0; 3], &sky.axes),
-            None => far_of(&own, &sky.axes, here.spin),
+            // (Carried by a moon, its speed is that moon's way of seeing it: the land's turning is added over the way from there alone. Over all the way from
+            // the planet, a ship by a near moon went 1,300 m/s faster as that moon took it: ticket 240.)
+            None => {
+                let with = self.carry.map_or([0.0; 3], |c| c.at.map(|v| -c.share * v));
+                far_of(&Aloft { v: add(own.v, crate::ship::cross(here.spin, with), 1.0), ..own }, &sky.axes, here.spin)
+            }
         };
         Some(rebased(&home, to.key, [0.0; 3], to.at, &sky.axes).a)
     }
@@ -553,7 +558,9 @@ impl Flying {
     /// and its chart's): all as it was, where it is from its middle. What was kept of the sky left is let go.
     pub fn gone_over(&mut self, jumper: Aloft, here: &Here, axes: &[V3; 3], land: &Land) {
         let aloft = aloft_of_far(&jumper, axes, here.spin);
-        self.far = (length(jumper.p) > FAR_TO * here.radius).then_some(Far { of: Which::Home, a: jumper });
+        // (Among the stars, however near that world: a moon may carry it still, its speed that one's way of seeing it. With none, it is back in its land's
+        // frame the next beat, `far_out`.)
+        self.far = Some(Far { of: Which::Home, a: jumper });
         self.far_pull = Some([here.gravity, here.radius]);
         let up = aloft.p.map(|c| c / length(aloft.p));
         self.ship = chart_of(&self.ship, &aloft, (land.flat_at)(up), &(land.frame_at)(up), here.radius);

@@ -64,7 +64,7 @@ fn steps_of(faces: &[u8], side: usize) -> (usize, usize) {
 /// 2026-12-21, of the planet seen from its moon: "That shadow doesn't look right"); there each pixel now sums its own way through the air
 /// (`world/rules/fromHigh.wgsl` `airToSeen`). Of its disc up to a seventh of its radius from its middle towards the light, past the day's
 /// edge, no pixel is lit (the brightest 2 of 255): before, 28 of 644 were, by up to 64. The picture is left in `rust/out/night-3000.rgba` (320 x 180) to be
-/// looked at.
+/// looked at. And a game opened out there has its eye where it was put, from its first beat.
 #[test]
 fn the_night_side_from_afar_stays_dark() {
     const SIZE: [u32; 2] = [320, 180];
@@ -74,6 +74,12 @@ fn the_night_side_from_afar_stays_dark() {
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
     let from = From { place: [0.0, 0.0, UP, 0.0, 90.0], wide: Some(WIDE), hour: Some(4.0), now: Some(1_765_000_000_000.0), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (SIZE, common::PLAIN), trust).expect("a world");
+    // (A game opened out there: its free camera's first beats, before any frame, leave it where it was put. At the world's middle, 2026-12-30.)
+    let (was, hands) = (flown.at, desk::flown::Hands::default());
+    flown.go(&hands, 1.0, 0.05);
+    let moved = (flown.at.y - was.y).abs() + (0..3).map(|k| (flown.at.up[k] - was.up[k]).abs()).sum::<f64>() * UP;
+    assert!(flown.is_out() && moved < 100.0, "{moved} m off: {:?}", flown.at);
+    flown.at = was;
     flown.look_from_high(true, &card, &scene);
     flown.settled(&card, &pool, &mut scene).expect("settled");
     // (Drawn once, its edges not smoothed over frames: one frame's picture.)
