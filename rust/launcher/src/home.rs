@@ -112,7 +112,11 @@ impl Home {
     }
     /// All of ours let go of, the player's own left; the folder too if nothing else is in it.
     pub fn left(&self) -> bool {
-        for name in OURS.iter().chain(&[OLD, NEXT]) {
+        self.left_but("")
+    }
+    /// The same but one file, which can't go yet.
+    pub fn left_but(&self, held: &str) -> bool {
+        for name in OURS.iter().chain(&[OLD, NEXT]).filter(|n| **n != held) {
             let at = self.0.join(name);
             if at.is_dir() {
                 patient(|| fs::remove_dir_all(&at)).ok();

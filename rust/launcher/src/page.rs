@@ -101,7 +101,7 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
     let share = if way[1] == 0 { 0.0 } else { way[0] as f32 / way[1] as f32 };
     let open = matches!(s.at, At::Ready | At::Playing);
     // (Nothing to tell beside it yet: it stands alone.)
-    let beside = shown.settings || s.release.is_some() || s.at == At::New;
+    let beside = shown.settings || s.release.as_ref().is_some_and(|r| !r.2.is_empty()) || s.at == At::New;
     let middle = at(all, if beside { MIDDLE[0] } else { SIZE[0] / 2.0 }, MIDDLE[1]);
     lit(&p, middle, open);
     if open {

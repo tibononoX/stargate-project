@@ -387,6 +387,7 @@ fn with_no_network_the_game_here_is_played_and_a_missing_file_comes_back() {
 
     std::fs::create_dir_all(place.0.saved()).expect("the player's own");
     removed(&place.0, false).expect("removed");
+    fs::remove_file(std::env::temp_dir().join(format!("stargate-galaxy-removed-{}.exe", std::process::id()))).ok();
     let left: Vec<_> = std::fs::read_dir(&place.0.0).expect("there").flatten().map(|d| d.file_name()).collect();
     assert_eq!(left, ["player"], "the player's own is never taken");
 }
@@ -438,5 +439,6 @@ fn live_and_dev_are_two_games_in_one_place() {
     worked(&site, &key, &place.0, own.clone(), &[]);
     assert_eq!(std::fs::read(&own).expect("there"), b"this launcher");
     removed(&place.0, false).expect("removed");
+    fs::remove_file(std::env::temp_dir().join(format!("stargate-galaxy-removed-{}.exe", std::process::id()))).ok();
     assert!(Branch::ALL.iter().all(|b| !place.0.game(*b).at.exists()), "both go");
 }

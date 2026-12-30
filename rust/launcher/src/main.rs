@@ -1,6 +1,6 @@
 //! `Stargate Galaxy Launcher.exe` (docs/systems/the-launcher.md), no console beside it. Opened from anywhere else than its own folder, it installs itself.
 //! `--remove`: it and the game taken off this computer, asked first (Windows' own list of apps calls it so).
-//! Its own words to the next one: `--renewed=<sum>`, `--left=<folder>` (it was there before, let go of), `--gone=<folder>` (the same, and no more than that).
+//! Its own words to the next one: `--after` (it is just closing), `--renewed=<sum>`, `--left=<folder>` (it was there before, let go of), `--gone=<folder>` (the same, and no more than that).
 //! For who tries it: `--home=<folder>`, in place of the player's own, Windows told nothing; `--site=<address>`; `--shot=<file.ppm> [--as=new|looking|coming|moving|ready|picking|offline|stuck|settings]
 //! [--size=1080x645]`, a picture with no window; `--icon=<file.ico>`.
 #![windows_subsystem = "windows"]
@@ -14,7 +14,7 @@ use launcher::home::Home;
 use launcher::list::{Branch, KEY, New};
 use launcher::page::{self, Shown};
 use launcher::site::{ADDRESS, Web};
-use launcher::work::{At, Offer, State, Work, alone, removed};
+use launcher::work::{AFTER, At, Offer, State, Work, alone, removed};
 use launcher::{marks, sums};
 
 fn main() {
@@ -61,8 +61,9 @@ fn opens(args: &[String], place: Option<String>, site: &str, renewed: Option<Str
     if !remove && !work.installed() && same() {
         return work.opens(&home, &[]).map_err(|e| e.to_string());
     }
-    // (The one before it may be just closing: it opened this one.)
-    let Some(held) = alone(&home, !remove) else {
+    // (Opened by one that is just closing, it waits for it; by the player, the one open comes to the front at once.)
+    let after = args.iter().any(|a| a == AFTER) || work.renewed.is_some() || left.is_some();
+    let Some(held) = alone(&home, after) else {
         marks::front();
         return Ok(());
     };

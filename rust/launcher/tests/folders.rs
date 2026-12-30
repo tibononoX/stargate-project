@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 
 use launcher::brings::{Fault, Way};
 use launcher::folders::{Which, copied, free, game_to, saved_to, taken};
-use launcher::home::{Home, LAUNCHER, OURS};
+use launcher::home::{Home, LAUNCHER, OLD, OURS};
+use launcher::work::alone;
 
 struct Dir(PathBuf);
 impl Dir {
@@ -137,4 +138,30 @@ fn the_game_moves_with_its_launcher_and_the_players_files_stay() {
     d.put("old/Live/game/3/half", "cut");
     let back = game_to(&new, &d.0.join("old"), &Way::default()).expect("copied");
     assert!(back.there() && !d.0.join("old/Live/game/3/half").exists() && d.0.join("old/player/Live/settings.json").exists());
+}
+#[test]
+fn a_second_launcher_gives_way_at_once_and_one_that_closes_is_waited_for() {
+    let d = Dir::new("alone");
+    let home = Home(d.0.clone());
+    let one = alone(&home, false).expect("the first");
+    let asked = std::time::Instant::now();
+    assert!(alone(&home, false).is_none());
+    assert!(asked.elapsed().as_secs_f32() < 1.0, "the player waits for it");
+    std::thread::scope(|s| {
+        let next = s.spawn(|| alone(&home, true).is_some());
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        drop(one);
+        assert!(next.join().expect("it ended"));
+    });
+}
+
+#[test]
+fn what_still_runs_is_left_for_last_with_its_folder() {
+    let d = Dir::new("last");
+    let home = d.home("old/player");
+    d.put(&format!("old/{OLD}"), "it runs");
+    fs::remove_dir_all(d.0.join("old/player")).ok();
+    home.left_but(OLD);
+    assert_eq!(d.all("old"), [OLD]);
+    assert!(home.left() && !home.0.exists());
 }

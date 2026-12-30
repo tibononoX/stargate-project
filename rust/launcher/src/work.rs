@@ -140,7 +140,7 @@ impl Work {
             if self.marked {
                 marks::set(&self.home, desktop)?;
             }
-            self.opens(&self.home, &[]).map_err(words)
+            self.opens(&self.home, &[AFTER.into()]).map_err(words)
         };
         match put() {
             Ok(()) => true,
@@ -369,17 +369,22 @@ pub fn removed(home: &Home, marked: bool) -> io::Result<()> {
         let old = home.0.join(OLD);
         patient(|| fs::rename(home.launcher(), &old))?;
         fs::copy(&old, &away)?;
+        home.left_but(OLD);
+        // (Last of all: it waits some seconds alone for this one to close.)
         Command::new(&away).arg(format!("--gone={}", home.0.display())).current_dir(std::env::temp_dir()).spawn()?;
+    } else {
+        home.left();
     }
-    home.left();
     if Branch::ALL.iter().any(|b| home.game(*b).at.exists()) { Err(io::Error::other(format!("some of it is still used, in {}", home.0.display()))) } else { Ok(()) }
 }
+/// Said to the one opened by one that closes.
+pub const AFTER: &str = "--after";
 /// One launcher at a time: held as long as this is. `wait`: the one before it is just closing.
 pub fn alone(home: &Home, wait: bool) -> Option<fs::File> {
     let dir = std::env::temp_dir();
     let name = sums::of(home.0.to_string_lossy().to_lowercase().as_bytes());
     let f = fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join(format!("stargate-launcher-{}.lock", &name[..12]))).ok()?;
-    for _ in 0..if wait { 50 } else { 1 } {
+    for _ in 0..if wait { 50 } else { 3 } {
         if f.try_lock().is_ok() {
             return Some(f);
         }
