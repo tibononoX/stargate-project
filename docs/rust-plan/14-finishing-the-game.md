@@ -44,7 +44,7 @@ Hours are guesses. A row that grows into a plan gets its page and its row in the
 
 ### Speed
 
-Quicker everywhere, the look unchanged. Where the time goes: [13, what was built](13-one-flow-from-space/what-was-built.md), its table of costs. The ground's own two steps on speed, G1 and G2, are in [its plan](20-the-ground/06-the-steps.md).
+Quicker everywhere, the look unchanged. **What is slow now, and who has it: [the list](14-finishing-the-game/slow.md).** Where the time goes: [13, what was built](13-one-flow-from-space/what-was-built.md), its table of costs. The ground's own two steps on speed, G1 and G2, are in [its plan](20-the-ground/06-the-steps.md).
 
 | Step | What it brings | How it stands | Hours |
 |---|---|---|---|
