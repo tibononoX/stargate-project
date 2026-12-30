@@ -10,14 +10,16 @@ The look stays the same. Figures: 2560x1440, Ultra, the owner's card, alone (`--
 | The ground no ring keeps and no cliff's paint, from 250 m up | 4.4 to 6.7 ms of the colour's 10 to 13 | Debug - Optimization | in hand: why no ring holds it, and what each part of it costs |
 | A shore on foot (10.320747,119.006848, hour 9.4) | 52 a second; colour 11.1 of 19.1 ms (0.1.0) | Debug - Optimization | next |
 | A warm sea's bank from 200 m (-11.74357,-113.87645) | colour 27 ms | Debug - Optimization | next: 2.5 m deep, so not sorted as open sea |
-| From 2,500 km up | 50 a second (0.1.0) | Debug - Sky and space speed | |
-| From 12 km up, a cold sea | 57 a second; clouds 8.7 ms (0.1.0) | Debug - Sky and space speed | |
-| The pass `pack` | 1.4 to 1.6 ms at a ravine's foot | Debug - Sky and space speed | |
+| From 2,500 km up | 50 a second (0.1.0) | Debug - Sky and space speed | in hand: some 110 picture reads a pixel in its clouds; their shade and their tops towards the sun worked out at half size: written, not yet built nor timed |
+| From 12 km up, a cold sea | 57 a second; clouds 8.7 ms (0.1.0) | Debug - Sky and space speed | the same change |
+| The pass `pack` | 1.4 to 1.6 ms at a ravine's foot; 5.1 from 2,500 km | Debug - Sky and space speed | in hand: a piece's triangles laid so that fewer corners are worked out twice (400 a piece for 544), not yet timed; next, by the timing: its corners or its pixels |
+| The sky from space | not timed yet: a lead from the runs' logs, as dear there as the clouds | Debug - Sky and space speed | a timing waits, its parts left out in turn |
+| The jumper from 3 m, the Tel'tak from 9 | not timed yet: a lead from the runs' logs, their own pass three times what it is at the gate | Debug - Sky and space speed | a timing waits: its metal, its wear, its shade, its mirrored sky and its windshield left out in turn |
 | "Out of Memory" on a card of 4 GB | the game stopped (four runs, a laptop, 30 December) | Debug - Freezes | in hand: a card that runs short is met as a lost one, then holds less; what the memory holds, counted by name (the order `held`) |
 | Memory taken 256 MB at a time | held in play 2.8 to 3.8 GB, to 6.7 GB with other worlds beside | Debug - Freezes | next: smaller blocks compared (`--blocks`) |
 | The walls' two sets of kept pictures | 88 MB of the card | Debug - Freezes | counted with the rest |
 | Stops of 2 to 5 s as one comes to a new world | seen in play beside other jobs, never yet alone | Debug - Freezes | next: the window's thread sampled as it happens |
-| Single frames in play, "the card's orders written" | 80 to 720 ms | Debug - Freezes | next: likely the 256 MB blocks: the card's memory grew in the same 2 s for 19 of 32 of them, but in only 44 of 690 such lines in all (26 runs alone, after 12 s) |
+| Long frames in play, and some 7 % of the window's thread at all times: the small writes to the card | 80 to 700 ms; 1,758 of 23,426 samples | Debug - Freezes | found, sampled on world 3000 to a moon: each `Queue::write_buffer` asks the card for a new scrap of memory, some hundred a frame, and waits for the one lock on it while a job takes a large piece. Next: the frame's writes go through memory kept from frame to frame (`draw/src/writes.rs`, every `write_buffer` of draw) |
 
 ## Done
 
