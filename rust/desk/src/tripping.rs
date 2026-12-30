@@ -70,11 +70,15 @@ const SAYS: Duration = Duration::from_secs(10);
 const TUNNEL: &str = "the trip: its tunnel begun";
 const OVER: &str = "the trip: over to the world there";
 impl Going {
-    /// How long the ride took, and what for: the log's line.
-    fn told(&self) -> String {
-        let (whole, there) = (self.began.elapsed().as_secs_f64(), self.there.as_ref());
+    /// How long the ride took, of that its world to be made, then all it shows, s.
+    fn took(&self) -> [f64; 3] {
+        let there = self.there.as_ref();
         let made = there.map_or(0.0, |t| (t.since - self.began).as_secs_f64());
-        let all = there.and_then(|t| t.all).map_or(0.0, |a| a.as_secs_f64());
+        [self.began.elapsed().as_secs_f64(), made, there.and_then(|t| t.all).map_or(0.0, |a| a.as_secs_f64())]
+    }
+    /// The same, and what for: the log's line.
+    fn told(&self) -> String {
+        let [whole, made, all] = self.took();
         format!("out of the gate after {whole:.1} s: its world made {made:.1} s after one stepped in, all it shows in {all:.1} s later")
     }
 }
@@ -100,6 +104,8 @@ pub struct Trip {
     pub holds: bool,
     /// How many trips were made.
     pub gone: u32,
+    /// The last of them: how long the ride took, of that its world to be made, then all it shows, s.
+    pub(crate) rode: Option<[f64; 3]>,
 }
 impl Trip {
     /// Whether one is between two gates: nothing of one's own moves then.
@@ -344,7 +350,7 @@ impl Flown {
         println!("{}", going.told());
         scene.trip_covers(false);
         scene.trip_white((&card.device, &card.queue), Some(1.0))?;
-        self.trip = Trip { comes: going.ship.is_none().then_some(0.0), gone: self.trip.gone + 1, fades: Some(going.tunnel), ..Default::default() };
+        self.trip = Trip { comes: going.ship.is_none().then_some(0.0), gone: self.trip.gone + 1, rode: Some(going.took()), fades: Some(going.tunnel), ..Default::default() };
         Ok(())
     }
     /// Over to the world there, under the tunnel: one in the place behind its gate's water, as far to one's right as one went in, facing out of it.
