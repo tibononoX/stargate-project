@@ -103,7 +103,7 @@ impl Bowls {
             let mut lacks = vec![false; left.len()];
             for (i, k) in (0..left.len()).flat_map(|i| (0..8).map(move |k| (i, k))).filter(|(i, k)| !on[left[*i]][*k].is_empty()) {
                 let (top, now, line) = (f64::from(top[i][k]), f64::from(now[i][k]), lines[left[i]].high[k] + UNDER);
-                if round > 0 && now >= line - RIGHT || top - now < 0.01 {
+                if (round > 0 && now >= line - RIGHT) || top - now < 0.01 {
                     continue;
                 }
                 lacks[i] = true;

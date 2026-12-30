@@ -93,7 +93,7 @@ impl Sky {
         // (From the land's ways to the system's, by columns: the stars stay still.)
         f.u_starTurn = h.heavens.axes.map(pad);
         f.u_starLight = star_light() as f32;
-        f.u_stars = ((1.0 - h.overcast) * seen.stars) as f32;
+        f.u_stars = seen.stars as f32;
         f.u_refract = self.bends(eye.y) as f32;
     }
     /// What the sky's own pass is given otherwise than the land's, on foot: the eye's height and how open it is; its star as much as what is before it leaves.
@@ -232,7 +232,7 @@ impl Sky {
             f.u_moonLit = V4::from(lit);
         }
         f.u_moonCount = n as i32;
-        f.u_moonShows = ((0.45 + 0.55 * h.night) * (1.0 - h.overcast)) as f32;
+        f.u_moonShows = (0.45 + 0.55 * h.night) as f32;
     }
     /// The eye from the gate's ground, the land's frame there, m.
     fn off_the_gate(&self, eye: &Eye) -> V3 {
@@ -285,9 +285,7 @@ impl Sky {
         if open * now.kr * lum(now.light.main) < FAINT {
             return;
         }
-        // (Behind the clouds as the stars are, their land's light by `Hour::clear`: never quite none, which would tell that there are none.)
-        let through = if self.from_high { (1.0 - h.overcast).max(1e-3) } else { 1.0 };
-        f.u_auroraOn = two(super::northern::STRONGER * through / AURORA_STORE, if eye.y / 1000.0 > now.heights.floor { 1.0 } else { 0.0 });
+        f.u_auroraOn = two(super::northern::STRONGER / AURORA_STORE, if eye.y / 1000.0 > now.heights.floor { 1.0 } else { 0.0 });
         f.u_aurora_eye = three(eye.up.map(|c| c * (km + eye.y / 1000.0)));
         (f.u_aurora_pole, f.u_aurora_night) = (three(a.pole), three(a.night));
         let [from, to, shift] = [now.oval.equatorward, now.oval.poleward, now.oval.shift].map(|v| v * PI / 180.0);

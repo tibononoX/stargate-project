@@ -1,4 +1,5 @@
 //! The weather of a world (docs/systems/weather-and-ground.md): a function of its seed, the shared moment and the place.
+mod at_eye;
 pub mod cells;
 mod clock;
 mod day;
@@ -10,6 +11,7 @@ pub mod systems;
 mod table;
 mod wind;
 
+pub use at_eye::AtEye;
 pub use clock::{Clock, Hours};
 pub use day::Sunned;
 pub use shares::{Ground, Grounds};
