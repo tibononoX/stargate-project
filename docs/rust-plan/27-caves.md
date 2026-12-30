@@ -69,7 +69,7 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 | **C9** | **Begun on 2026-12-30**: limestone built ([as built](#c9-the-other-kinds-one-whole-at-a-time)); then sea and ice, one whole at a time | `forms/src/caves/` | 8 to 14 |
 | **C10** | Done on 2026-12-30. Arches and rock shelters, as rocks | `forms/src/rocks/ways.rs`, `sim/src/met.rs` | 4 to 7 |
 | **C11** | Gates in caves | `world/src/map/place.rs`, C1's chamber | 6 to 10 |
-| **C12** | Agreed on 2026-12-30. [Walls that are rock](27-caves/11-the-steps.md#c12-walls-that-are-rock): beds, cracks, the scars of fallen blocks; begins with a trial of a day | `forms/src/caves/` (new: `build.rs`, `field.rs`, `nets.rs`), `world/src/caves/walled.rs`, `cave.wgsl` | 16 to 26 |
+| **C12** | Built on 2026-12-30, the owner looks at it next. [Walls that are rock](27-caves/11-the-steps.md#c12-walls-that-are-rock): beds, cracks, the scars of fallen blocks; begins with a trial of a day | `forms/src/caves/` (new: `build.rs`, `field.rs`, `nets.rs`), `world/src/caves/walled.rs`, `cave.wgsl` | 16 to 26 |
 
 C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a hole one falls through is worse than none. C10 waits for nobody. After C12, [seven more](27-caves/11-the-steps.md), 63 to 101 hours, in this order: mouths, formations and paint, light, forks, water, life at the mouth, a crystal cave.
 
@@ -153,10 +153,12 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 
 ### C12. Walls that are rock
 
-Begun on 2026-12-30: the trial, in a small program beside the game (its three files go to `forms/src/caves/`). Two words of the owner's that day go before [part 9](27-caves/09-the-walls-field.md) where they differ:
+Built on 2026-12-30, from [part 9](27-caves/09-the-walls-field.md), in every cave there is: limestone in beds and blocks, some fallen out whole; a tube's lining in panels, some peeled off. How: [caves made](../../rust/docs/systems/caves-made.md). First a trial in a small program beside the game, then `forms/src/caves/` (`build.rs`, `field.rs`, `nets.rs`) and `Site::carved` (`world/src/caves/walled.rs`). Two words of the owner's that day went before part 9 where they differ:
 
-- **No saw teeth along a ledge.** A step smaller than a cell of the mesh is caught by one cell and missed by the next. So no step of the rock is smaller than 0.42 m (cells of 0.25); what is smaller has no step: blocks that swell between joints as deep on one side as on the other. The trial counts the teeth.
-- **The style is the game's as it looks now** ([the look rules](../LOOK_RULES.md)): the walls are held against the cliffs, rocks and ground that stand in the game, in an open copy.
+- **No saw teeth along a ledge.** No step of the rock is smaller than half a metre; a joint between two blocks that went back unlike has no groove; and a cell that holds both walls of a ledge has a corner for each. The last was what most teeth came from: a ledge is about as deep as a cell is wide from corner to corner.
+- **The style is the game's as it looks now** ([the look rules](../LOOK_RULES.md)): held against the cliffs, rocks and ground that stand in the game, in an open copy.
+
+**Not as planned**: the old rings are still made, not drawn: the light, the hole in the land and the blocks are told by them. A mouth's edge is still its sheets' (C13 is the mouths). **Left**: a few chips where two cracks and a joint cross, and flecks on a flat roof that lies along its beds. **Not timed yet**: the owner holds the timings (30 December); beside other jobs a cave's walls took 1 to 3 s on a job's thread, 80,000 to 230,000 triangles.
 
 ### C11. Gates in caves
 

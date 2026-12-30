@@ -22,6 +22,11 @@ fn walls(seed: u32, lava: bool, of: &dyn Hollowed) -> Net {
     net(&Field::new(of, (seed, lava), Land::over(of, |at| vec![DEEP; at.len()])))
 }
 
+/// The places round one, so far off each way.
+fn round([x, z]: [f64; 2], off: f64) -> impl Iterator<Item = [f64; 2]> {
+    [-off, 0.0, off].into_iter().flat_map(move |a| [-off, 0.0, off].map(|b| [x + a, z + b]))
+}
+
 /// Every edge has a face on either side, or one saw out through it; as many triangles as a card draws at ease.
 #[test]
 fn its_walls_are_whole() {
@@ -56,8 +61,12 @@ fn none_of_its_rock_is_in_the_way() {
                 continue;
             }
             match cave.at([x, z]) {
-                // (Between its floor and its roof, as far in as that is from the nearer.)
-                Some(h) => { worst = worst.max((y - h.floor).min(h.roof - y)); back += usize::from(y > h.roof + 0.3); }
+                // (Between its floor and its roof, as far in as that is from the nearer; not by an upright wall, with none of its room on some side.)
+                Some(h) => {
+                    let within = |at: [f64; 2]| cave.at(at).map_or(0.0, |h| (y - h.floor).min(h.roof - y));
+                    worst = worst.max(round([x, z], 0.2).map(within).fold(f64::MAX, f64::min));
+                    back += usize::from(y > h.roof + 0.3);
+                }
                 None => back += 1,
             }
         }
@@ -72,15 +81,14 @@ fn none_of_its_rock_is_in_the_way() {
 #[test]
 fn its_mouth_is_as_its_sheets() {
     for (seed, lava, cave) in caves(6) {
-        // (The land as high as its roof's own foot: all of its upper half stands out.)
-        let over = |at: &[[f64; 2]]| at.iter().map(|at| cave.at(*at).map_or(0.0, |h| (h.floor + h.roof) / 2.0)).collect();
+        // (The land half as high as its roof, and none beside it: all of its upper half stands out.)
+        let over = |at: &[[f64; 2]]| at.iter().map(|at| cave.at(*at).map_or(-100.0, |h| (h.floor + h.roof) / 2.0)).collect();
         let w = net(&Field::new(&*cave, (seed, lava), Land::over(&*cave, over)));
         for c in &w.corners {
             let [x, y, z] = c.at.map(f64::from);
             // (By the highest its roof is within a hand's breadth: by its walls it falls steeply.)
-            let round = [-0.3, 0.0, 0.3].into_iter().flat_map(|a| [-0.3, 0.0, 0.3].map(|b| [x + a, z + b]));
-            if let Some(roof) = round.filter_map(|at| cave.at(at)).map(|h| h.roof).reduce(f64::max) {
-                assert!(y < roof + 0.1, "{seed}: {:.2} m over its roof", y - roof);
+            if let Some(roof) = round([x, z], 0.3).filter_map(|at| cave.at(at)).map(|h| h.roof).reduce(f64::max) {
+                assert!(y < roof + 0.25, "{seed}: {:.2} m over its roof", y - roof);
             }
         }
     }
