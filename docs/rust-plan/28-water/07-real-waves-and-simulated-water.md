@@ -1,6 +1,6 @@
 # The water, 7: real waves, and water that is simulated
 
-Part of [the water made anew](../28-water.md). Written on 2026-12-30 by Doc - Research and plans, on the owner's words that day: **"If possible, realistic waves and simulated water would be great"**. It changes the plan of 2026-12-27, which had left both out. Read in our code **[C]**; a page read **[R]**, a search's word only **[S]**, worked out here **[sum]**, a guess **[M]**. Nothing was built, tried or timed. Registered only: nothing starts before the owner says.
+Part of [the water made anew](../28-water.md). Written on 2026-12-30 by Doc - Research and plans, on the owner's words that day: **"If possible, realistic waves and simulated water would be great"**. It changes the plan of 2026-12-27, which had left both out. Read in our code **[C]**; a page read **[R]**, a search's word only **[S]**, worked out here **[sum]**, a guess **[M]**. Nothing was built, tried or timed. **The owner gave it a session of its own on 2026-12-30** ("start a new session dedicated for water work, yes"), beginning with WA0 and WA1; the later steps wait for their word on WA1's pictures.
 
 ## In short
 
