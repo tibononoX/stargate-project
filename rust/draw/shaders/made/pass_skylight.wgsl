@@ -27,7 +27,7 @@ fn main_() {
       }
     }
   }
-  o = vec4f(HELD_ * sum * 3.1415927 / 64.0, 1.0);
+  o = vec4f(FAINTS_ * sum * 3.1415927 / 64.0, 1.0);
 }
 
 var<private> o: vec4f;

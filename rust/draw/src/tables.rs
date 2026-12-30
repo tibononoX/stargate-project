@@ -22,7 +22,7 @@ const HIGH: u32 = 128;
 /// Their programs, what each draws into, how large.
 const ALL: [(&str, &str, [u32; 2]); 3] =
     [("many", "u_manyTimes", [64, 32]), ("skylight", "u_skyLight", [SKY_LIGHT[0] as u32, SKY_LIGHT[1] as u32]), ("skyview", "u_skyView", [WIDE, HIGH])];
-/// The first two are held so many times as bright as they are, or a deep dusk fell under the least step of 16 bits and came down in stairs (`HELD_`, draw/shaders/bound.wgsl).
+/// The first two are held so many times as bright as they are, or a deep dusk fell under the least step of 16 bits and came down in stairs (`FAINTS_`, draw/shaders/bound.wgsl).
 const HELD: f64 = 16384.0;
 /// The sky's picture is read back every so many beats.
 const READ: u32 = 6;
@@ -222,7 +222,7 @@ mod tests {
     /// As dim as a night with no moon is told in many steps, not in one; and the brightest sky is not cut.
     #[test]
     fn a_deep_dusk_is_told_in_many_steps() {
-        assert!(include_str!("../shaders/bound.wgsl").contains(&format!("const HELD_: f32 = {HELD:.1};")));
+        assert!(include_str!("../shaders/bound.wgsl").contains(&format!("const FAINTS_: f32 = {HELD:.1};")));
         assert!(1e-9 * HELD > 100.0 * half(1) && 1.5 * HELD < half(0x7bff));
     }
 
