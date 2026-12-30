@@ -40,6 +40,7 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 | [10-the-range-of-light.md](15-the-new-light/10-the-range-of-light.md) | The range of light (the owner, 2026-12-29): the brightest and the darkest of a view held nearer, in the whole game; the ships' eye; night to day in orbit |
 | [11-the-sunrise-from-orbit.md](15-the-new-light/11-the-sunrise-from-orbit.md) | The sunrise and the sunset from orbit (the owner, 2026-12-29, with a video): what it shows, what ours was, the steps |
 | [12-sunrises-from-the-ground.md](15-the-new-light/12-sunrises-from-the-ground.md) | Sunrises and sunsets from the ground (the owner, 2026-12-29): the same true colours and finer glow while the sun is low; planned, after part 11 |
+| [13-sunsets-by-place.md](15-the-new-light/13-sunsets-by-place.md) | Why sunsets differ from place to place (the owner, 2026-12-30): what a picture claims, checked; our air beside real ones; what haze, dust, height and a high veil do to a dusk; steps G6 to G8, agreed the same day |
 | [RENDER_TRICKS, sections 15 and 16](../RENDER_TRICKS.md) | What others do and what it costs, with sources: metering, the curves beside ours, mixing in light, smoothing, bloom, bands, HDR screens; one light with a painter's answer, lamps by squares, shade in the air |
 
 ## What was found, in short
