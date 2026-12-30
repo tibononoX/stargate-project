@@ -20,11 +20,11 @@ fn the_card_s_waves_are_the_processor_s() {
     let places: Vec<[f32; 4]> = (0..100).map(|k| [(k * 37 % 401) as f32 - 200.0, (k * 91 % 367) as f32 - 180.0, 0.001, 0.0]).collect();
     let got = asked(&card.device, &card.queue, (&w.ask, &w.told), &places).expect("asked");
     let waves = w.strongest(usize::MAX);
-    let mine: Vec<f64> = places.iter().map(|p| w.high(&waves, [p[0], p[1]].map(f64::from))).collect();
+    let mine: Vec<f64> = places.iter().map(|p| w.high(&waves, [p[0], p[1]].map(f64::from), true)).collect();
     let spread = (mine.iter().map(|h| h * h).sum::<f64>() / 100.0).sqrt();
     let most = mine.iter().zip(&got).map(|(a, b)| (a - f64::from(b[3])).abs()).fold(0.0, f64::max);
     println!("heights spread over {spread:.3} m, {most:.4} apart at the most, of {} waves", waves.len());
-    assert!(spread > 0.3 && most < 0.03 * spread, "{most} m apart, of {spread}");
+    assert!(spread > 0.3 && most < 0.01 * spread, "{most} m apart, of {spread}");
 }
 
 #[test]

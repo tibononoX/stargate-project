@@ -30,9 +30,10 @@ pub struct Waves {
     lists: [wgpu::Buffer; 3],
     picture: wgpu::Texture,
     view: wgpu::TextureView,
-    /// By what they are begun, and whether that is still to be done; whether any is to be seen in this frame.
+    /// By what they are begun, and whether that is still to be done; whether any is to be seen, and whether this frame is still to make them.
     by: Option<Ask>,
     anew: bool,
+    seen: bool,
     wanted: bool,
 }
 /// What a view that has no sea of its own binds in their place: none told, a point of each.
@@ -67,6 +68,7 @@ impl Waves {
             view,
             by: None,
             anew: false,
+            seen: false,
             wanted: false,
         }
     }
@@ -86,7 +88,12 @@ impl Waves {
         let mut still = *ask;
         still.more[2] = 0.0;
         self.anew |= self.by.replace(still) != Some(still);
-        self.wanted = told.world[3] > 0.0;
+        self.seen = told.world[3] > 0.0;
+        self.wanted = self.seen;
+    }
+    /// Made again in the next frame though nothing new is told: for a timing, whose frames are all of one moment.
+    pub(crate) fn again(&mut self) {
+        self.wanted = self.seen;
     }
     /// This frame's, if any is to be seen and all that makes them is there: till then the pictures are flat, the sea a little too calm.
     pub(crate) fn beat(&mut self, encoder: &mut wgpu::CommandEncoder, (programs, groups): (&Programs, &Groups), times: Option<&mut Times>) {

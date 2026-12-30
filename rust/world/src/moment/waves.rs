@@ -534,8 +534,9 @@ impl Waves {
         all.truncate(most);
         all
     }
-    /// How high the sea stands over its level so far off the eye, m along its chart, by those of its waves.
-    pub fn high(&self, waves: &[Wave], [x, z]: [f64; 2]) -> f64 {
+    /// How high the sea stands over its level so far off the eye, m along its chart, by those of its waves; `drawn`: as the card reads it, straight from one of its
+    /// pictures' points to the next, which takes up to a twelfth off the shortest wave of each.
+    pub fn high(&self, waves: &[Wave], [x, z]: [f64; 2], drawn: bool) -> f64 {
         let mut high = 0.0;
         for n in 0..2 {
             let [c, s, much, _] = self.told.turns[n].map(f64::from);
@@ -550,8 +551,19 @@ impl Waves {
                 for ([i, j], w) in corners.into_iter().filter(|c| c.1 > 0.0) {
                     let by = aside([cell[0].wrapping_add(i), cell[1].wrapping_add(j)], k as u32);
                     let on = [at[0] + p[0] + by[0], at[1] + p[1] + by[1]];
-                    let one = |v: &Wave| v.high * (TAU * (f64::from(v.number[0]) * on[0] + f64::from(v.number[1]) * on[1] + v.late)).cos();
-                    high += much.sqrt() * w / all * waves.iter().filter(|v| v.picture == k).map(one).sum::<f64>();
+                    let there = |on: [f64; 2]| {
+                        let one = |v: &Wave| v.high * (TAU * (f64::from(v.number[0]) * on[0] + f64::from(v.number[1]) * on[1] + v.late)).cos();
+                        waves.iter().filter(|v| v.picture == k).map(one).sum::<f64>()
+                    };
+                    let stands = if drawn {
+                        let [a, b] = on.map(|v| v * SIDE as f64);
+                        let (u, v) = (a - a.floor(), b - b.floor());
+                        let point = |i: f64, j: f64| there([(a.floor() + i) / SIDE as f64, (b.floor() + j) / SIDE as f64]);
+                        (1.0 - v) * ((1.0 - u) * point(0.0, 0.0) + u * point(1.0, 0.0)) + v * ((1.0 - u) * point(0.0, 1.0) + u * point(1.0, 1.0))
+                    } else {
+                        there(on)
+                    };
+                    high += much.sqrt() * w / all * stands;
                 }
             }
         }
@@ -643,7 +655,7 @@ mod tests {
                 let (p, e) = (chart.flat(way, body.radius), chart.flat(eye, body.radius));
                 [p[0] - e[0], p[1] - e[1]]
             };
-            let (p, q) = (one.high(&w, from(&gate, a)), other.high(&v, from(&anew, b)));
+            let (p, q) = (one.high(&w, from(&gate, a), false), other.high(&v, from(&anew, b), false));
             assert!((p - q).abs() < 0.02, "{at:?}: {p} and {q}");
         }
     }

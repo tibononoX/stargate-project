@@ -52,6 +52,12 @@ impl Whole {
 }
 
 impl Scene {
+    /// The sea's waves made again in the next frame, nothing new told: for a timing.
+    pub fn waves_again(&mut self) {
+        if let Some(w) = &mut self.whole {
+            w.waves.again();
+        }
+    }
     /// A world drawn whole: its land, its sky, its light, all by what each moment tells (`told`).
     pub fn over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, o: &Of) -> Result<(), String> {
         use wgpu::TextureFormat as F;
