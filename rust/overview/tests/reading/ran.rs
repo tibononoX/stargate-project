@@ -79,7 +79,8 @@ fn a_run_that_failed_is_told_as_one() {
     let f = Folder::new("failed");
     let now = overview::clock::now();
     let lines = [
-        json!({"at": now, "t": 0.0, "first": true}),
+        json!({"at": now, "t": 0.0, "who": "a trial", "size": [1600, 900], "facts": {"world": "3000", "card": "one"}}),
+        json!({"first": true, "t": 0.1}),
         json!({"computer": {"threads": 16}, "version": "0.1.0", "fresh": true, "t": 0.1}),
         json!({"settings": {"graphics.trees": "Low"}, "t": 0.2}),
         json!({"loaded": 9.0, "world": "3000", "steps": [["its trees", 0.0, 9.0]], "t": 9.0}),

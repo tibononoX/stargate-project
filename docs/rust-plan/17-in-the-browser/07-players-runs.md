@@ -154,6 +154,9 @@ In `desk/src/telemetry.rs` and its three files, `telemetry/did.rs`, `options.rs`
 - **Left out, and why**: the commit (the version is told; the site and git's tag know its commit); what the small window said (it is the fault's own text); a dial begun and shut again within half a second.
 - **A run that failed was told as ended well**: its log now says `"end":false,"how":"a fault"`, and the overview reads it.
 - **For part 2**: the launcher sends `logs/sent/*.jsonl` of the player's folder (`Places`, `launcher/src/home.rs`), those whose last line is `end` or whose game no longer runs; a file with no `end` is a run that ended without a word: Windows' number for how it ended is the launcher's to add. The files are named by when they began, ms: "a run begun before the yes" is told by the name.
+- **Seen, 2026-12-30**, in driven copies: a session of 4 min 18 s (options, a place marked, the jumper up and down, a gate gone through, quit from the menu) reads as it was played; its file is 62 KB, 13 KB
+  packed. A fault of the frame's thread, one of a job and a lost card each leave their fault in it, and how the run ended. Neither Windows' user's name nor the computer's is in any of them.
+- **Not done**: the timing with it and without (timings wait for the owner's word); a game killed from outside. A lost card got back leaves a crash report nobody had: ticket 239, to mend before part 4 counts crashes.
 
 ## For the owner
 
