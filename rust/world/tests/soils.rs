@@ -1,12 +1,13 @@
 //! What a place's ground is made of, by what made it (rust-plan/13, N3): loose stones where a slope is too steep for soil and not yet rock.
 #![allow(clippy::unwrap_used)]
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
 use world::worlds::{Eye, Ground, Here, Stand, Which, Worlds};
 
-/// The ground at places so far apart (m) round one, `side` a way.
-fn grounds(at: [f64; 2], apart: f64, side: i32, pool: &Pool) -> Vec<Here> {
+/// The ground at places so far apart (m) round one, `side` a way, and the same in the old look.
+fn grounds(at: [f64; 2], apart: f64, side: i32, pool: &Pool) -> Vec<(Here, Here)> {
     let mut worlds = Worlds::new(1, 256, pool.threads());
     let id = worlds.ask_at(Which::gate(3000), Stand::Landing(at), Need::Ahead, pool).unwrap();
     let from = Instant::now();
@@ -30,22 +31,30 @@ fn grounds(at: [f64; 2], apart: f64, side: i32, pool: &Pool) -> Vec<Here> {
             beat(&mut worlds, &[(id, eye)]);
         }
         let placed = worlds.get(id).unwrap().placed().unwrap();
-        all.push(ground.here(placed, d));
+        let read = |new: bool| {
+            placed.globe.from_high.store(new, Ordering::Relaxed);
+            let mut ground = Ground::new(96);
+            assert!(ground.hold(placed, d, |k| worlds.get(id).unwrap().squares.get(k)));
+            ground.here(placed, d)
+        };
+        let old = read(false);
+        all.push((read(true), old));
     }
     all
 }
 
-/// In world 3000's mountains at 23.5 N, 40.6 E: none on ground that lies back, most of the ground on slopes of some 30 degrees.
+/// In world 3000's mountains at 23.5 N, 40.6 E: none on ground that lies back, most of the ground on slopes of some 30 degrees, none in the old look.
 #[test]
 fn steep_slopes_are_stony_and_gentle_ones_are_not() {
     let pool = Pool::for_this_computer();
     let all = grounds([23.5, 40.6], 90.0, 60, &pool);
     let mean = |from: f32, to: f32| {
-        let of: Vec<f32> = all.iter().filter(|h| h.slope >= from && h.slope < to).map(|h| h.stony).collect();
+        let of: Vec<f32> = all.iter().filter(|(h, _)| h.slope >= from && h.slope < to).map(|(h, _)| h.stony).collect();
         println!("slopes of {from} to {to}: {} places, stony {:.2}", of.len(), of.iter().sum::<f32>() / of.len().max(1) as f32);
         (of.len(), of.iter().sum::<f32>() / of.len().max(1) as f32)
     };
     let (gentle, some, steep) = (mean(0.0, 0.14), mean(0.14, 0.4), mean(0.55, 0.7));
     assert!(gentle.0 > 100 && steep.0 > 30);
     assert!(gentle.1 < 0.02 && steep.1 > 0.6 && some.1 < steep.1);
+    assert!(all.iter().all(|(_, old)| old.stony == 0.0));
 }

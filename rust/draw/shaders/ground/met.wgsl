@@ -25,3 +25,6 @@ fn metBy_(ka: i32, kb: i32, by: f32, kinds: vec3i, strong: vec3f) -> vec3f {
   let all_: vec3f = hueOf_(kinds.x) * strong.x + hueOf_(kinds.y) * strong.y + hueOf_(kinds.z) * strong.z;
   return mix(hueOf_(kb), hueOf_(ka), by) / max(all_ / max(strong.x + strong.y + strong.z, 1e-5), vec3f(0.02));
 }
+// How far that is gone, for a pixel so wide, m: a third kind counts in the mean of them all, not in what is laid. Gone at once with the grain, `oneFar_`, a snowy plain was
+// 4 % darker from one ring of the near ground to the next, by its lakes from 300 m up (2026-12-30); by degrees, before the far land's own paint begins (`paintedFar_`).
+fn metFar_(px: f32) -> f32 { return smoothstep(0.18, 2.0, px); }

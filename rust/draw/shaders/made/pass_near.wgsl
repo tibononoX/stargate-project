@@ -403,14 +403,15 @@ fn main_() {
     }
     let gLin: f32 = gWa / max(gWa + max(gWb, 0.0), 1e-5);
     var gBy: f32 = gLin;
-    if (gOne < 1.0) {
-      var gOver: vec2f = vec2f(1.0);
-      if (gWb > 0.01 && gHa >= 0.0) {
+    let gMeets: f32 = metFar_(px);
+    if (gMeets < 1.0) {
+      var gOver: vec2f = vec2f(gLin, 1.0);
+      if (gOne < 1.0 && gWb > 0.01 && gHa >= 0.0) {
         gOver = overBy_(gA, gB, gHa, gHb, gLin, px);
       }
       gBy = mix(gOver.x, gLin, gOne);
       if (gStrong.y > 0.01) {
-        c *= mix(gOver.y * metBy_(gKa, gKb, gOver.x, gThree, gStrong), vec3f(1.0), gOne);
+        c *= mix(mix(gOver.y, 1.0, gOne) * metBy_(gKa, gKb, gBy, gThree, gStrong), vec3f(1.0), gMeets);
       }
     }
     // (Its bare ground's own colour: humus darker, gravel greyer, a crust paler, mud darker.)

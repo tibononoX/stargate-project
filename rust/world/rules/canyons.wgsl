@@ -37,22 +37,37 @@ fn canyonSide_() -> f32 {
   return canyon_ * smoothstep(0.04, 0.10, length(uphill_));
 }
 
-// How fast its ground climbs there without its relief: its map's own, and how its river's banks bring that down to its line (made/rivers.wgsl `banksAt`, which `high` and `from_` are as of).
-fn canyonClimb_(w: Water_, high: f32, from_: f32) -> f32 {
-  var climbs: f32 = canyonClimbs_;
-  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
-    let held: f32 = heldBy_(i);
-    if (held <= 0.0) {
-      continue;
-    }
-    let r: vec4f = w.r[i];
-    let off: f32 = abs(r.x) - bedOf(r.y, w.threads[i]) - bankOf(r.y) / 0.35;
-    let down: f32 = max(high + from_ - r.z, 0.0);
-    let wide: f32 = max(max(450.0, 2.0 * r.y), min(min(1900.0, reaches_()), 1.3 * down));
-    let t: f32 = clamp(off / wide, 0.0, 1.0);
-    climbs = max(climbs, mix(canyonClimbs_, canyonClimbs_ * t * t * (3.0 - 2.0 * t) + 6.0 * t * (1.0 - t) * down / wide, held));
+// How far the i-th river's banks bring a place's ground down, m (none: 0 or less), and how fast it climbs there by them (made/rivers.wgsl `banksAt`, which `high` and `from_` are as of).
+fn canyonBank_(w: Water_, i: i32, high: f32, from_: f32) -> vec2f {
+  let held: f32 = heldBy_(i);
+  if (held <= 0.0) {
+    return vec2f(0.0, canyonClimbs_);
   }
-  return climbs;
+  let r: vec4f = w.r[i];
+  let off: f32 = abs(r.x) - bedOf(r.y, w.threads[i]) - bankOf(r.y) / 0.35;
+  let down: f32 = max(high + from_ - r.z, 0.0);
+  let wide: f32 = max(max(450.0, 2.0 * r.y), min(min(1900.0, reaches_()), 1.3 * down));
+  let t: f32 = clamp(off / wide, 0.0, 1.0);
+  let still: f32 = t * t * (3.0 - 2.0 * t);
+  return vec2f(held * (1.0 - still) * down, mix(canyonClimbs_, canyonClimbs_ * still + 6.0 * t * (1.0 - t) * down / wide, held));
+}
+// How fast its ground climbs there without its relief: its map's own, and how its rivers' banks bring that down to their lines.
+// (By the banks that bring it lowest, whose it is, over into the next within some metres of height. By the steepest of them all, a river that shaped nothing there still counted, and where
+// it came into reach a wall's line and its width leapt: a plumb step of sand in the middle of a cliff, 2026-12-30.)
+fn canyonClimb_(w: Water_, high: f32, from_: f32) -> f32 {
+  var most: f32 = 0.0;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    most = max(most, canyonBank_(w, i, high, from_).x);
+  }
+  var by: f32 = 1.0 - smoothstep(0.0, 20.0, most);
+  var climbs: f32 = by * canyonClimbs_;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let one: vec2f = canyonBank_(w, i, high, from_);
+    let its: f32 = step(1e-3, one.x) * (1.0 - smoothstep(0.0, 20.0, most - one.x));
+    climbs += its * one.y;
+    by += its;
+  }
+  return climbs / max(by, 1e-3);
 }
 
 // Where the k-th pair of beds begins, in their thickness.

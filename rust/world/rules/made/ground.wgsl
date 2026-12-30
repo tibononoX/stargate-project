@@ -118,12 +118,14 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   }
   wetTide_ = t1_;
   // (Not round a wall of rock, where what tells it fades out over a point or two, canyons.wgsl `canyonTold_`: read as a low place's washed ground it drew an orange rim along every cliff. Nor
-  // round a badland's bare sides, told as both: a brown band ran along its whole rim.)
+  // round a badland's bare sides, told as both: a brown band ran along its whole rim. Only where it is as dry as that, and by its forms themselves: a plain's, told by their means from
+  // afar as a little of both, lost all their colours.)
+  let rims_: f32 = (1.0 - smoothstep(0.95, 1.2, wets)) * (1.0 - lost(px, 22.0));
   let part_: f32 = pieceForm_.y / max(pieceForm_.x, 0.01);
-  let rim_: f32 = smoothstep(0.1, 0.17, part_) * (1.0 - smoothstep(3.0, 6.0, part_)) * (1.0 - smoothstep(0.86, 0.98, pieceForm_.x + pieceForm_.y));
+  let rim_: f32 = smoothstep(0.3, 0.38, part_) * (1.0 - smoothstep(1.3, 1.6, part_)) * (1.0 - smoothstep(0.86, 0.98, pieceForm_.x + pieceForm_.y));
   // (Told as much of each, a bare side hardly begun: read as low alone, it drew a stream's bed.)
   let begun_: f32 = smoothstep(0.7, 0.85, part_) * (1.0 - smoothstep(1.2, 1.45, part_)) * (1.0 - smoothstep(1.03, 1.2, pieceForm_.x + pieceForm_.y));
-  formTold_ = pieceForm_ * (1.0 - max(rim_, begun_));
+  formTold_ = pieceForm_ * (1.0 - rims_ * max(rim_, begun_));
   plainHere_ = frozenPlain_(warm, summer, wetTan_ * wetTan_) * (1.0 - smoothstep(0.0002, 0.0008, wetTan_ * wetTan_));
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
   // (Nor does the snow that lies all year on a wall's face: what falls there now, below.)
