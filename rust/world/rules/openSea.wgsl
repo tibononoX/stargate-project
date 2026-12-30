@@ -11,9 +11,9 @@ fn seaLies(raw: f32, summer: f32, now: f32, country: f32, edge: f32, lakes: f32,
   let water: vec3f = mix(seaSeen(raw, under, px, m, k, w, d, lakes), vec3f(0.2, 0.46, 0.48), 0.7 * salt);
   // (Its ice where its water's summer stays under freezing (the map's warmth over water is its surface's: never colder for its depth), its shallows a little sooner.)
   let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, under) - 3.0 * (country - 0.5);
-  let floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, q, px);
+  let floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, q, px, 1.0 - lakes);
   // (And its winter's, where it is cold enough now: the sea's salt water later than a lake's.)
-  return vec4f(water, max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, q, px)));
+  return vec4f(water, max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, q, px, 1.0 - lakes)));
 }
 
 // A pixel of the sea before its floor is worked out, its dearest number: its climate, how much of a lake's it is, how salt, how mountainous its land, how much
