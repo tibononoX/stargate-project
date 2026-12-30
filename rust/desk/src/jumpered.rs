@@ -73,6 +73,12 @@ impl crate::flown::Flown {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         [x, self.at.y, z]
     }
+    /// How much of the light on level ground is the sky's, the rest its sun's, 0 to 1.
+    pub(crate) fn sky_share(&self) -> f64 {
+        let (f, three) = (&self.moment.frame, |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)]);
+        let lux = |direct: [f64; 3]| outside_lux(direct, three(f.u_ambient), f64::from(f.u_sunTo.y), 1.0);
+        lux([0.0; 3]) / lux(three(f.u_direct)).max(1e-12)
+    }
     /// Its axes there: right, up, back.
     pub(crate) fn eye_axes(&self) -> [[f64; 3]; 3] {
         crate::dhd_hand::view_axes(&self.at)

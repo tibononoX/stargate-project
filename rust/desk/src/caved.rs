@@ -6,7 +6,6 @@ mod snowed;
 use std::sync::Arc;
 
 use base::jobs::{At, Hand, Need, Pool, Wanted};
-use base::num::V3;
 use base::sums::{exp, length, log, pow};
 use draw::caves::{Corner, MOST, Told, Walls};
 use draw::scene::Scene;
@@ -309,9 +308,7 @@ impl Flown {
         let [here, _] = self.cave_lit(eye)?;
         // (Its rock has the sky's light by how much of the sky comes there, the sun's only where that falls in: told by the sky's share as all the day's, walls ten metres in
         // were thought four times as light as they are.)
-        let (light, f) = (|c: V3<f32>| rules::light::lum([c.x, c.y, c.z].map(f64::from)), &self.moment.frame);
-        let (sky, sun) = (light(f.u_ambient), light(f.u_direct) * f64::from(f.u_sunTo.y).max(0.0));
-        let sky = sky / (sky + sun).max(1e-12);
+        let sky = self.sky_share();
         let seen = seen_from(eye, self.eye_axes(), here, |p| self.cave_lit(p).map(|l| sky * l[0] + (1.0 - sky) * l[1]));
         let day = pow(here.max(NONE), here) * pow(seen, 1.0 - here);
         Some(world::moment::Room { share: 1.0 - day, opens: OPENS * (1.0 - day), lux: 0.0, day, lighting: false })
