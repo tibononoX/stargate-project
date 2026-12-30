@@ -206,6 +206,7 @@ fn one(r: &Read, s: &Session, over: &[(&Past, String)], (next, stems, plans): (&
     match how {
         How::Asks => tag = "Asks you".into(),
         How::Stopped if held(s) => tag = "On hold".into(),
+        How::Stopped | How::Quiet if super::order::awaits(r, s) => tag = "Waits for the plan".into(),
         How::Quiet => tag = ago(now - s.last),
         _ => {}
     }

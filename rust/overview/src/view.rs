@@ -9,6 +9,7 @@ pub mod alerts;
 pub mod branches;
 pub mod came;
 pub mod laptop;
+pub mod order;
 pub mod plans;
 pub mod pace;
 pub mod past;

@@ -26,6 +26,7 @@ scripts/tell.mjs      tells the owner's overview (rust/overview) what it can rea
 scripts/turnLoad.mjs  what each turn took of the computer, written with it once it ends; whether one more has room, and the three modes' figures; tested in turn.test.mjs
 scripts/turnCheck.mjs whether a job's Rust code compiles, looked at while it waits in line; what does not is told at once (docs/workflow/1); turnCheck.test.mjs
 scripts/turnRenew.mjs a turn that waits goes on by the turns' own scripts as they change, in the place it has in line; turnRenew.test.mjs
+scripts/planTurn.mjs  waits, in the background, until the Claude plan has room for a session told to wait, and wakes it by ending (docs/workflow/9); planTurn.test.mjs
 scripts/turnSteps.mjs the steps a turn's scripts are to go through, and those it went through (seen by turnCap.ps1), for the bars of the owner's overview; turnSteps.test.mjs
 scripts/turnPictures.mjs  the pictures handed over with a finished piece, copied beside the turns for the overview's page Game (docs/workflow/3); turnPictures.test.mjs
 scripts/progress.mjs  what came into the game sent to the friends' page, its pictures as small WebP files (docs/FRIENDS_PAGE.md); progress.test.mjs, the site's tests too

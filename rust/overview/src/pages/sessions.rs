@@ -7,10 +7,11 @@ use ui::look::{self, UNIT};
 
 use super::home::figures;
 use super::issues;
-use super::{Asked, Page, Shown, jobs, openers, turns};
+use super::{Asked, Page, Shown, jobs, openers, order, turns};
 use crate::clock::{HOUR, ago, left, now, since};
 use crate::parts::{self, clicked, columns, counting, heading, laid, none, pointed, say, scrolled, step, step_bits, steps, tip, under};
 use crate::read::sessions::unlinked;
+use crate::view::order::Stands;
 use crate::view::sessions::{Day, How, One, To};
 use crate::view::{Row, View};
 
@@ -27,24 +28,50 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         ui.scope_builder(egui::UiBuilder::new().max_rect(place), |ui| none(ui, "No session yet."));
         return;
     }
-    let mut at = v.sessions.iter().position(|s| shown.session.as_ref() == Some(&s.id)).unwrap_or_else(|| first(v));
+    // (By name, or in the owner's order.)
+    let ranked = order::places(v);
+    let ordered = shown.ordered && !ranked.is_empty();
+    let all: Vec<&One> = if ordered { ranked.iter().map(|p| p.1).collect() } else { v.sessions.iter().collect() };
+    let mut at = all.iter().position(|s| shown.session.as_ref() == Some(&s.id)).unwrap_or_else(|| first(&all));
     let before = at;
     ui.input(|i| {
         for (key, by) in [(Key::ArrowUp, -1), (Key::ArrowDown, 1)] {
             if i.key_pressed(key) {
-                at = at.saturating_add_signed(by).min(v.sessions.len() - 1);
+                at = at.saturating_add_signed(by).min(all.len() - 1);
             }
         }
     });
     let by_key = at != before;
     let of = |how: &[How]| v.sessions.iter().filter(|s| how.contains(&s.how)).count();
-    let words = format!("{} at work, {} stopped with steps left", of(&[How::Turn, How::Line, How::Work]), of(&[How::Stopped]));
+    let words = if ordered { order::words(v) } else { format!("{} at work, {} stopped with steps left", of(&[How::Turn, How::Line, How::Work]), of(&[How::Stopped])) };
     ui.painter().text(list.right_top() + vec2(-0.6, 0.1) * UNIT, Align2::RIGHT_TOP, words, look::read(1.0), look::TEXT);
     let place = heading(ui, list, "Sessions");
-    scrolled(ui, place, "sessions", |ui| {
+    if !ranked.is_empty() {
+        let beside = Rect::from_min_size(list.min + vec2(9.0, -0.2) * UNIT, vec2(16.0, 1.8) * UNIT);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(beside).layout(egui::Layout::left_to_right(egui::Align::Min)), |ui| {
+            ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
+            for (name, on, about) in [("By name", false, "Always in the same place."), ("Your order", true, "Who goes on first when the plan has not enough for all: drag one to move it.")] {
+                if turns::choice(ui, name, shown.ordered == on, about) {
+                    shown.ordered = on;
+                }
+            }
+        });
+    }
+    scrolled(ui, place, if ordered { "sessions in order" } else { "sessions" }, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
-        for (k, s) in v.sessions.iter().enumerate() {
-            let seen = line(ui, s, k == at);
+        let (mut rows, mut held, mut n) = (Vec::new(), None, 0);
+        for (k, s) in all.iter().enumerate() {
+            let whole = ui.available_rect_before_wrap();
+            let seen = if ordered { ui.horizontal(|ui| { ui.add_space(order::ROOM * UNIT); line(ui, s, k == at) }).inner } else { line(ui, s, k == at) };
+            if ordered {
+                let r = Rect::from_min_max(pos2(whole.left(), seen.rect.top()), seen.rect.max);
+                let stands = ranked[k].0.stands;
+                n += usize::from(stands != Stands::Always);
+                order::number(ui, r, n, ranked[k].0, order::counts(v));
+                rows.push(r);
+                let hold = (stands != Stands::Always).then(|| order::hold(&seen));
+                held = held.or(hold.filter(|h| h.dragged() || h.drag_stopped()).map(|h| (k, h)));
+            }
             if seen.clicked() {
                 at = k;
             }
@@ -52,15 +79,18 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
                 seen.scroll_to_me(None);
             }
         }
+        if let Some((from, seen)) = held {
+            order::carried(ui, &ranked, &rows, from, &seen, shown);
+        }
     });
     // (The one shown first is picked as if it was clicked: it stays, whatever the others do.)
-    shown.session = Some(v.sessions[at].id.clone());
-    ui.push_id(&v.sessions[at].id, |ui| page(ui, one, v, &v.sessions[at], shown));
+    shown.session = Some(all[at].id.clone());
+    ui.push_id(&all[at].id, |ui| page(ui, one, v, all[at], shown));
 }
 
 /// The one that asks something, else one at work.
-fn first(v: &View) -> usize {
-    [How::Asks, How::Turn, How::Work, How::Line].iter().find_map(|h| v.sessions.iter().position(|s| s.how == *h)).unwrap_or(0)
+fn first(all: &[&One]) -> usize {
+    [How::Asks, How::Turn, How::Work, How::Line].iter().find_map(|h| all.iter().position(|s| s.how == *h)).unwrap_or(0)
 }
 
 fn tone(how: How) -> Color32 {
