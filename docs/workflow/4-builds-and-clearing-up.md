@@ -26,7 +26,7 @@ waits for it any more, and at the latest once a piece is merged, delete what you
 overfill drives?"). As a job starts, once an hour at most, a program beside it (`scripts/turnSweep.mjs`; never for a timing nor the owner's game, and it stops where one begins) takes:
 
 - **The graphics driver's cache**, on C:, the oldest first, down to 8 GB; the owner's other games share it and make theirs again.
-- **Builds under `stargate-build` nobody wrote in for 3 days**: what cargo made in the folders it marked (`CACHEDIR.TAG`), and nothing else there. A build stays while a job names its folder, its
+- **Builds under `stargate-build` nobody wrote in for 3 days**: what cargo made in the folders it marked (`CACHEDIR.TAG`, or `.rustc_info.json`: the owner, "Yes, cover them"), and nothing else there. A build stays while a job names its folder, its
   session has a job that names none, or a program runs from it. So keep what must last out of `deps`, `build`, `examples` and `incremental`; a program copied under another name stays.
 - **What our tests and scripts left in the temporary folder** over 2 days ago, by the exact names they give. A new test's folder is `stargate-<what>-`: add its name to `SIX` there.
 

@@ -82,11 +82,12 @@ const folders = (dir) => { try { return readdirSync(dir, { withFileTypes: true }
 const read = (file) => { try { return readFileSync(file, 'utf8'); } catch { return ''; } };
 /** Its folders for a kind of build (`live`), known by what cargo keeps there. */
 const profile = (at) => ['.cargo-lock', '.fingerprint', 'deps'].some((n) => existsSync(path.join(at, n)));
-/** Every kind of build in the folders cargo marked as its own. (Others mark theirs with the same file: it says by whom.) */
+/** Every kind of build in the folders cargo marked as its own. (Others mark theirs with the same file: it says by whom.) A folder that was there before cargo built in it gets no mark, as eight of the sessions' had not, the
+ *  biggest among them; it is known by what cargo writes there of the compiler (the owner, 2026-12-30: "Yes, cover them"). */
 export function profiles(builds) {
   const out = [];
   const look = (dir, deep) => {
-    const own = /created by cargo/.test(read(path.join(dir, 'CACHEDIR.TAG')));
+    const own = /created by cargo/.test(read(path.join(dir, 'CACHEDIR.TAG'))) || /^\{"rustc_fingerprint":\d/.test(read(path.join(dir, '.rustc_info.json')));
     for (const n of folders(dir)) {
       const at = path.join(dir, n);
       if (profile(at)) own && out.push(at);

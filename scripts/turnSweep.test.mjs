@@ -48,11 +48,15 @@ test('a build is what cargo marked as its own, wherever a session put it, and ne
   put('shader/live/deps/a');
   writeFileSync(path.join(top, 'shader/CACHEDIR.TAG'), '# This file is a cache directory tag created by sccache.\n');
   put('sea/pictures/a.png');
+  // By what it writes of the compiler as well, where a folder made before cargo came to it has no mark.
+  for (const dir of ['hill/live', 'dune/live', 'answers/live']) build(dir);
+  for (const dir of ['hill', 'answers']) writeFileSync(path.join(top, dir, '.rustc_info.json'), '{"rustc_fingerprint":52781,"outputs":{}}');
+  writeFileSync(path.join(top, 'dune/.rustc_info.json'), '{"other":1}');
   // (A link leads elsewhere.)
   symlinkSync(path.join(top, 'sea'), path.join(top, 'linked'), 'junction');
   symlinkSync(path.join(top, 'mine/live'), path.join(top, 'sea/debug'), 'junction');
   const found = profiles(top).map((p) => path.relative(top, p).replaceAll('\\', '/')).sort();
-  expect(found).toEqual(['land/try/target/live', 'land/try/target/wasm32-unknown-unknown/release', 'sea/live']);
+  expect(found).toEqual(['hill/live', 'land/try/target/live', 'land/try/target/wasm32-unknown-unknown/release', 'sea/live']);
 });
 
 test('of an old build only what cargo made goes: a copy kept there, a picture, a world stay, and what a link leads to', () => {
@@ -216,7 +220,8 @@ test.skipIf(process.platform !== 'win32')('a job of the turns starts it, in a pr
   spawnSync(process.execPath, [path.join(import.meta.dirname, 'turnSweep.mjs'), `--go=${turns}`], { env, windowsHide: true });
   expect([there(), existsSync(path.join(turns, 'swept.jsonl'))]).toEqual([[true, true], false]);
   rmSync(path.join(turns, '2.ticket'));
-  const turn = spawnSync(process.execPath, [path.join(import.meta.dirname, 'turn.mjs'), '--who=sea', '--kind=tests', '--for=a trial, one minute', '--', process.execPath, '-e', ''], { env, encoding: 'utf8', windowsHide: true });
+  // (By another session than the build's: one's own old build stays while it has a job, and this one may still run as it is looked at.)
+  const turn = spawnSync(process.execPath, [path.join(import.meta.dirname, 'turn.mjs'), '--who=hill', '--kind=tests', '--for=a trial, one minute', '--', process.execPath, '-e', ''], { env, encoding: 'utf8', windowsHide: true });
   expect(turn.status).toBe(0);
   const said = path.join(turns, 'swept.jsonl');
   await vi.waitUntil(() => existsSync(said), { timeout: 20_000, interval: 100 });
