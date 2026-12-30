@@ -57,22 +57,23 @@ impl Raised {
         let step = (to - from) / 48.0;
         (0..48).map(|n| self.at((from + (f64::from(n) + 0.5) * step).exp()) * step).sum()
     }
-    /// How much of it is white by each picture's crests, `white` in all, and how far each folds before it breaks. What breaks is an eighth as long as its longest wave, more
+    /// How much of it is white by each picture's crests, `white` in all, how far each folds before it breaks, and the folds' spread of all the slopes' of its wind sea (`folded`). What breaks is an eighth as long as its longest wave, more
     /// or less (its crests run at some third of the longest's speed; at a quarter, the largest were white rafts 20 m wide); the last picture's are too short to hold any air.
-    fn breaks(&self, pull: f64, white: f64) -> [[f64; 2]; 3] {
+    fn breaks(&self, pull: f64, white: f64) -> [[f64; 3]; 3] {
         let by = [0, 1, 2].map(|c| if self.held(c, 0.0) > 1e-6 { (-0.5 * (((ENDS[c] * ENDS[c + 1]).sqrt() / (0.12 * self.long)).ln() / 0.9).powi(2)).exp() } else { 0.0 });
         let all: f64 = by.iter().sum::<f64>().max(1e-9);
         [0, 1, 2].map(|c| {
             let much = white * by[c] / all;
             if much < 1e-5 {
-                return [0.0, f64::from(NEVER)];
+                return [0.0, f64::from(NEVER), 0.0];
             }
             // (So much of it past the mark at once, and so often again at a place: how fast its waves rise and fall, by the folds they make.)
             let [from, to] = [TAU / ENDS[c], TAU / ENDS[c + 1]].map(f64::ln);
-            let (mut folds, mut fast) = (0.0, 0.0);
+            let (mut folds, mut fast, mut held) = (0.0, 0.0, 0.0);
             for n in 0..48 {
                 let k = (from + (f64::from(n) + 0.5) * (to - from) / 48.0).exp();
-                (folds, fast) = (folds + self.at(k), fast + self.at(k) * pull * k);
+                let much = self.at(k) * folded(self.narrow(k));
+                (folds, fast, held) = (folds + much, fast + much * pull * k, held + self.at(k));
             }
             let often = (fast / folds.max(1e-12)).sqrt() / TAU;
             let shown = |m: f64| 1.0 - (-(past(m) + often * LINGERS * (-0.5 * m * m).exp())).exp();
@@ -81,7 +82,7 @@ impl Raised {
                 let m = 0.5 * (low + high);
                 if shown(m) > much { low = m } else { high = m }
             }
-            [much, low - 0.5 * SOFT]
+            [much, low - 0.5 * SOFT, folds / held.max(1e-12)]
         })
     }
     /// How narrowly its waves of the number k run with the wind: the longest most, the short ones nearly every way (Mitsuyasu and others 1975).
@@ -172,13 +173,15 @@ pub struct Ask {
     pub marks: [f32; 4],
     /// How much of its white is left since the frame before; whether what was there is of another place, 1; free.
     pub foam: [f32; 4],
+    /// What makes each picture's folds' spread 1.
+    pub folds: [f32; 4],
 }
 /// Past any fold.
 const NEVER: f32 = 99.0;
 /// How long white stays where a crest broke, s: a third of it left after so long.
 pub const LINGERS: f64 = 3.5;
 /// Of its folds' spread, how much further than its mark a crest folds before it is all white.
-const SOFT: f64 = 0.5;
+const SOFT: f64 = 0.9;
 /// How much of a sea is white by its wind, m/s (Monahan and O'Muircheartaigh 1980): none till its first crests break (3.4 m/s); seaWaves.wgsl's `seaWhite_`.
 pub fn whitened(wind: f64) -> f64 {
     3.84e-6 * wind.max(0.0).powf(3.41) * base::sums::smooth(3.4, 5.0, wind)
@@ -266,6 +269,11 @@ fn begins([n, m]: [i32; 2], c: u32, seed: u32) -> f64 {
 /// How much of the waves runs off the wind's way by an angle of this cosine, so narrowly: 1 all round together.
 fn runs(cos: f64, narrow: f64) -> f64 {
     0.2821 * (narrow + 0.318).sqrt() * (0.5 + 0.5 * cos).max(0.0).powf(narrow)
+}
+/// How much of the slopes' spread of waves so narrow folds the water along the wind, each by the fourth power of its angle's cosine: what breaks is a line along
+/// its crest, and by waves of all ways alike it was a round spot.
+fn folded(narrow: f64) -> f64 {
+    (0..64).map(|n| (f64::from(n) + 0.5) / 64.0 * TAU).map(|a| runs(a.cos(), narrow) * a.cos().powi(8)).sum::<f64>() * TAU / 64.0
 }
 /// The slopes' spread of one wave of a picture before it is made 1 in all, its number k (x, z, one over m), by the pictures' own numbers.
 fn spread_of(ask: &Ask, form: &Raised, c: usize, k: [f64; 2]) -> f64 {
@@ -566,6 +574,11 @@ impl Waves {
         let white = whitened(r.over());
         let breaks = form.breaks(pull, white);
         self.ask.marks = [breaks[0][1] as f32, breaks[1][1] as f32, breaks[2][1] as f32, NEVER];
+        // (Of a picture's leanings, 1 in all, a swell's are a part: it folds none.)
+        for (c, of) in breaks.iter().enumerate() {
+            let own = of[2] * form.held(c, 0.0) * f64::from(self.ask.pictures[c][1]);
+            self.ask.folds[c] = if own > 1e-9 { own.powf(-0.5) as f32 } else { 0.0 };
+        }
         self.told.white = [breaks[0][0] as f32, breaks[1][0] as f32, breaks[2][0] as f32, if white > 1e-5 { white as f32 } else { 0.0 }];
         let shares = r.both(pull).map(|of| core::array::from_fn::<f64, 4, _>(|c| of.held(c, 0.0)));
         let capped = |s: [f64; 4], wind: f64| {

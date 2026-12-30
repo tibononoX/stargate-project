@@ -4,7 +4,7 @@
 // the clock, summed by the transform that does so many at once (Tessendorf 2001). Each point holds how the surface leans there along x and z, that squared, how high it
 // stands: as much as makes the leanings' spread 1, for its reader has each picture's own (sea.wgsl). Then smaller copies, the mean of each four, for what lies far:
 // what the mean of the leanings lost, that of their squares still has.
-struct SeaAsk_ { pictures: array<vec4f, 4>, wind: vec4f, swell: vec4f, push: vec3f, seed: u32, marks: vec4f, foam: vec4f }
+struct SeaAsk_ { pictures: array<vec4f, 4>, wind: vec4f, swell: vec4f, push: vec3f, seed: u32, marks: vec4f, foam: vec4f, folds: vec4f }
 @group(3) @binding(160) var<uniform> seaAsk_: SeaAsk_;
 // Each wave as it is at the clock's nought; after the lines are summed along x.
 @group(3) @binding(161) var<storage, read_write> seaBegun_: array<vec2f>;
@@ -125,8 +125,9 @@ fn rows(@builtin(workgroup_id) of_: vec3u, @builtin(local_invocation_index) i: u
       let b: vec2f = seaBegun_[seaKept_(c, -n)];
       // (The one goes on, less; the other, its mirror, more.)
       let h: vec2f = 0.5 * (vec2f(a.x * w.x + a.y * w.y, a.y * w.x - a.x * w.y) + vec2f(b.x * w.x + b.y * w.y, b.x * w.y - b.y * w.x));
-      // (With its height, as the other half of the number, how far it folds: nearest at its crests, where the water runs together.)
-      let fold: f32 = length(k);
+      // (With its height, as the other half of the number, how far it folds along the wind: nearest at its crests, where the water runs together.)
+      let with_: f32 = dot(k, seaAsk_.wind.xy) / max(length(k), 1e-9);
+      let fold: f32 = length(k) * with_ * with_ * with_ * with_ * seaAsk_.folds[c];
       o = vec4f(-k.x * h.y - k.y * h.x, k.x * h.x - k.y * h.y, h.x - fold * h.y, h.y + fold * h.x);
     }
     line_[at] = o;
@@ -161,7 +162,7 @@ fn columns(@builtin(workgroup_id) of_: vec3u, @builtin(local_invocation_index) i
     let p: u32 = of_.y * 65536u + at * 256u + of_.x;
     var foam: vec2f = seaFoam_[p];
     let mark: f32 = seaAsk_.marks[of_.y];
-    foam.x = max(smoothstep(mark, mark + 0.5, o.w), foam.x * seaAsk_.foam.x);
+    foam.x = max(smoothstep(mark, mark + 0.9, o.w), foam.x * seaAsk_.foam.x);
     seaFoam_[p] = foam;
     seaMade_[(of_.y + 4u) * SEA_LONG_ + at * 256u + of_.x] = vec2u(pack2x16float(foam), 0u);
   }

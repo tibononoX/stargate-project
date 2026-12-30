@@ -75,6 +75,9 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
     // (Its white and its field in the second four pictures: the first where it whitens, the second only where there is white to tear.)
     let foams: bool = whitens && (share > 0.0 || (c > 0 && bare < 0.997));
     var foam: vec2f = vec2f(0.0);
+    // (At one's feet the smallest's field once more, five times as fine: bubbles.)
+    let small: f32 = select(0.0, 1.0 - smoothstep(0.7, 2.0, least / (wide / 320.0)), foams && c == 3);
+    var bubbles: f32 = 0.0;
     var lean: vec2f = vec2f(0.0);
     var lost: f32 = 0.0;
     var high: f32 = 0.0;
@@ -110,6 +113,9 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
         if (foams) {
           let white: vec2f = textureSampleGrad(u_seaPictures, paint, at.xy + q + seaAside_(corner, c) + 0.5 / 256.0, c + 4, dx, dy).xy;
           foam += vec2f(turn.z * w[j] * w[j] * white.x, sqrt(turn.z) * w[j] * white.y);
+          if (small > 0.0) {
+            bubbles += sqrt(turn.z) * w[j] * textureSampleGrad(u_seaPictures, paint, 5.0 * (at.xy + q + seaAside_(corner, c)), c + 4, 5.0 * dx, 5.0 * dy).y;
+          }
         }
       }
       // (Back on the eye's own chart.)
@@ -124,8 +130,8 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
       // (Its smallest patches are four points wide: the finest of them that a pixel can show tears it the most, the widest from high up alone.)
       let seen: f32 = 1.0 - smoothstep(0.7, 2.0, least / (wide / 64.0));
       let fine: f32 = seen * (0.1 + 0.3 * f32(c));
-      torn += fine * foam.y;
-      tears = vec2f(tears.x + fine * fine, max(tears.y, seen));
+      torn += fine * foam.y + small * bubbles;
+      tears = vec2f(tears.x + fine * fine + small * small, max(tears.y, seen));
     }
   }
   if (whitens) {
@@ -139,7 +145,8 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
       let at: f32 = 1.0 / (1.0 + exp(-z * (1.5976 + 0.07056 * z * z)));
       // (Its edges no softer than there is white, or bare water, to have them in: thin white was lost whole.)
       let soft: f32 = max(min(0.3, min(much, 1.0 - much)), 1e-4);
-      white = mix(much, smoothstep(at - soft, at + soft, much), tears.y);
+      // (A quarter of it a thin film between its flakes, or they lay on the water like cut paper.)
+      white = mix(much, smoothstep(at - soft, at + soft, much), 0.75 * tears.y);
     }
     // (The haze over it whole, never torn: so thin, no patch of it would stand. As thick as white is on the whole.)
     o.white = 1.0 - (1.0 - white) * (1.0 - haze);
