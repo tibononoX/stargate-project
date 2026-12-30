@@ -144,8 +144,9 @@ pub struct Over {
     pub middle: f32,
     pub high: f32,
     pub tower: f32,
-    /// mm/h.
+    /// mm/h; how much of it is no shower's.
     pub rain: f32,
+    pub steady: f32,
     /// hPa from its belt's own.
     pub press: f32,
     /// How far its nearest front is, km, + on the cold side; which arm of it: -1 a cold front, 1 a warm one, 0 none near.
@@ -172,7 +173,7 @@ pub fn over_and_aloft(world: &World_, systems: &Systems_, d: V3, on: &Ground) ->
     let own = s.weatherPlace();
     let (u, k, h) = (s.weatherUnder(), s.sky_.kinds, s.sky_.heights);
     let aloft = s.weatherAloft(base::num::V3::from(d.map(|c| c as f32)));
-    let over = Over { low: c.x, middle: c.y, high: c.z, tower: c.w, rain: u.x, press: u.y, front: u.z, arm: u.w, kinds: [k.x, k.y, k.z, k.w], heights: [h.x, h.y], combed: [s.combed_.x, s.combed_.y, s.combed_.z], fog: own.x, warmth: own.y, lift: own.z };
+    let over = Over { low: c.x, middle: c.y, high: c.z, tower: c.w, rain: u.x, press: u.y, front: u.z, arm: u.w, kinds: [k.x, k.y, k.z, k.w], heights: [h.x, h.y], combed: [s.combed_.x, s.combed_.y, s.combed_.z], fog: own.x, warmth: own.y, lift: own.z, steady: own.w };
     (over, [f64::from(aloft.x), f64::from(aloft.y)])
 }
 /// How far apart two ways are on the ground, km.

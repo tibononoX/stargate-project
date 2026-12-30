@@ -6,7 +6,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use draw::clouds::{Block, shapes};
 use draw::scene::Scene;
 use world::moment::{At, Over, SHEET};
-use world::weather::Hours;
+use world::weather::{AtEye, Hours};
 use world::weather::round::Round;
 use world::weather::systems::Made;
 use world::worlds::Placed;
@@ -180,16 +180,16 @@ impl Clouded {
         let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, eye), ((self.round.showers(), (low * self.singly) as f32), &block));
         self.came = if whole { (self.came + s / COMES).min(1.0) } else { 0.0 };
     }
-    /// How much of the sun they hide from the eye this frame and of the sky overhead (`Before`), `s` seconds on: none told while they are not drawn.
-    pub(crate) fn before(&mut self, pool: &Pool, over: &Over, at: &At, s: f64) -> Option<[f64; 2]> {
+    /// The weather where the eye is this frame (`Before`), `s` seconds on: clear while its clouds are not drawn.
+    pub(crate) fn before(&mut self, pool: &Pool, over: &Over, at: &At, s: f64) -> AtEye {
         let Some(of) = self.weather.as_ref().filter(|_| self.on && self.came > 0.0) else {
             self.sun = Before::default();
-            return None;
+            return AtEye::CLEAR;
         };
         let (light, rise) = (&over.light.hour, (SHEET - at.y).max(0.0) / over.radius());
-        let hidden = self.sun.beat(pool, (of, self.round.showers(), self.singly), (Hours::of(light.time).told(), at.up, light.heavens.sun, rise), s);
+        let there = self.sun.beat(pool, (of, self.round.showers(), self.singly), (Hours::of(light.time).told(), at.up, light.heavens.sun, rise), s);
         let shown = self.came * (1.0 - base::sums::smooth(SHEET - THROUGH[1], SHEET, at.y));
-        Some(hidden.map(|h| shown * h))
+        there.shown(self.came, shown)
     }
     /// Switched and given the shapes as another has them: those of a world beside, as its own.
     pub(crate) fn as_of(&mut self, own: &(bool, Option<Arc<Vec<u8>>>)) {
@@ -208,7 +208,7 @@ impl crate::flown::Flown {
         self.clouded.readied(with, scene, self.over.place())?;
         self.clouded.told(Some(with.1), &with.0.queue, encoder, scene, (&self.over, &self.at, self.moment.frame.u_airs.x), s);
         self.clouded.step = s;
-        self.over.light.sky.clouds = self.clouded.before(with.1, &self.over, &self.at, s);
+        self.over.light.sky.weather = self.clouded.before(with.1, &self.over, &self.at, s);
         Ok(())
     }
 }
