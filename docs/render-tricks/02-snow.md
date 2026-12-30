@@ -110,7 +110,7 @@ None of the games found places snow by the wind; the only published cost is Batm
 ### Snow on things, and crowns as one mass
 
 - Objects take the ground's up mask (their normal against up, remapped by a smoothstep), with three changes: which normal, how exposed, how thick.
-- **Crowns**: the mask from the crown's proxy normal (the one that lights it as one mass in the Witness-like style), times the height within the
+- **Crowns**: the mask from the crown's proxy normal (the one that lights it as one mass), times the height within the
   crown and the load of the day (3.14: caught, held, dropped at a thaw or a 9 m/s wind), so snow sits on the crown's top as a mass, never speckled
   on every card that faces up. Impostors compute the same mask from their baked normals, or the switch pops. The painted woods whiten by the same
   load.

@@ -61,10 +61,10 @@ whole; shadowed through a Beer shadow map; far away and from orbit, the same clo
 - **Of the world's own matter**: water droplets and ice, or what its air and cold condense instead ([part 09](09-fog-storms-heat-and-the-gate.md)); each its
   colour and how it scatters, from `World_`: halos only from ice, bows and glories only from droplets.
 
-### 2. Their light, painterly and true
+### 2. Their light
 
 - **Masses lit as a whole**: light, shade and ambient from the smooth profile; the edge noise only carves where the cloud ends (Nubis 2017, 2022). **Soft shading
-  inside, crisp silhouettes** ("flat, crisp, one coherent art style", LOOK_RULES): The Witness's uniform masses and soft gradient, its far cut-outs crisp; Sea of
+  inside, crisp silhouettes**, beside the game's look as it is now (LOOK_RULES): uniform masses and one soft gradient, far cut-outs crisp; Sea of
   Thieves' crisp far edges [W111]; textured by one or two edge octaves out to some 5 km, never photographic (the owner's choice, 2026-12-22).
 - **Warm light, cool shade, from real lights**: the direct light is the star's colour through our air at that height (warm at a low sun); the ambient is the sky's
   own light there (cool, brighter on the tops); a forward lobe gives the silver lining against the sun; the dark-edge term kept low. One or two octaves of the

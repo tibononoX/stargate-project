@@ -32,7 +32,7 @@ shader). What reads it: the ground's paint, the weather's memory of the ground, 
 | **Ice** (new) | 0.9 | 0 | 1 | No | No | No | White, air caught in it | Fed by snow |
 | **Clinker** (new) | 0.8 | 100 | 1 | No | No | No | Slabs | Chance, more on the flat |
 
-The drinking rates follow FAO's classes [R]; the darkest wet is between Lagarde's 0.2 for all pores and 1 for none [R], held nearer 1 for a painted look
+The drinking rates follow FAO's classes [R]; the darkest wet is between Lagarde's 0.2 for all pores and 1 for none [R], held nearer 1 for our look
 (today every kind is 0.76); the rest are guesses [M]. The card also names each kind's sound dry, wet and frozen ([GROUNDS](../../GROUNDS.md)'s list), how deep
 it takes a print, and the wind that lifts it: written with the card, used by later work.
 
