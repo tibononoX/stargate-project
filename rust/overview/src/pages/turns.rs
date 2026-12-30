@@ -210,17 +210,16 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     // (Beside its two lines of words.)
     jobs::before(p, s.job, inside.min, 3.0 * UNIT, false);
     let left = inside.left() + jobs::ROOM * UNIT;
-    // (The same room for the words whatever the time is, or they would move as it counts.)
     let two = r.height() >= CARD * UNIT - 1.0 && !s.timing;
-    // (Their second row stands beside "for 10 to 35min (estimated)".)
-    let words = inside.right() - left - if two { 13.0 } else { 9.4 } * UNIT;
+    let second = inside.top() + 1.6 * UNIT;
+    let time = p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, s.usual.map_or(String::new(), |ms| between(ms, ran)), look::read(0.95), look::SECOND);
+    // (The same room for the words whatever the time is, or they would move as it counts; their second row stands beside "for 10 to 35min (estimated)", which "for 21min to 1h 16min (estimated)" passes.)
+    let words = inside.right() - left - if two { (time.width() + UNIT).max(13.0 * UNIT) } else { 9.4 * UNIT };
     let doing = laid(p, &s.doing, look::strong(1.12), look::WHITE, words, if two { 2 } else { 1 });
     let below = say(p, pos2(left, inside.top()), doing);
-    let second = inside.top() + 1.6 * UNIT;
     // (Past its guess it is reckoned anew: the bar is never full of one that goes on.)
     let long = s.usual.map(|ms| whole(near(ms), ran));
-    p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, s.usual.map_or(String::new(), |ms| between(ms, ran)), look::read(0.95), look::SECOND);
-    let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - 15.3 * UNIT, 1);
+    let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - (time.width() + 2.3 * UNIT).max(15.3 * UNIT), 1);
     let y = second.max(inside.top() + below + 0.1 * UNIT);
     // (Under its job's icon; on a card with a line of words alone the bar is there: before its name.)
     let aside = if s.heavy && !two { 1.3 * UNIT } else { 0.0 };
@@ -236,7 +235,7 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     if let Some(w) = s.way.as_ref().filter(|_| !s.kept) {
         // (In the row of its name: at the right where that is under the time, else after it.)
         let low = y > second + 1.2 * UNIT;
-        let room = if low { inside.right() - left - who_wide - UNIT } else { inside.right() - left - who_wide - 11.0 * UNIT };
+        let room = if low { inside.right() - left - who_wide - UNIT } else { time.left() - left - who_wide - 1.8 * UNIT };
         if room > 6.0 * UNIT {
             let words = laid(p, &w.says, look::read(0.95), look::SECOND, room, 1);
             say(p, pos2(if low { inside.right() - words.size().x } else { left + who_wide + 0.8 * UNIT }, y), words);

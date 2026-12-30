@@ -6,6 +6,7 @@ use overview::reader::Small;
 use overview::view::laptop::{ALONE, Empty, Far, Stands};
 
 use super::pages_of::clicks;
+use super::spending::texts;
 use super::*;
 
 fn folder(name: &str) -> PathBuf {
@@ -274,4 +275,36 @@ fn a_job_has_the_same_words_there_as_here() {
     assert_eq!((&one.doing, one.usual, &one.about, one.heavy, one.job), (&here.doing, here.usual, &here.about, here.heavy, here.job));
     assert_eq!((one.who.as_str(), there.done[0].who.as_str(), here.who), ("World - Plant generator", "World - Plant generator", title));
     std::fs::remove_dir_all(&home).ok();
+}
+
+/// On a job's card, here or there, what it is at stops before how long it should take, however long that is said (the owner's picture, 2026-12-30: "bounded" under "for 21min to 1h 16min").
+#[test]
+fn what_a_job_is_at_is_not_written_over_its_time() {
+    let mut all = All::made();
+    let now = overview::clock::now();
+    let job = |id: &str, long: i64, away: bool| Ticket {
+        id: id.into(),
+        who: "World - Better land and its caves".into(),
+        purpose: "Rock arches' hand-over tests, 4 of 4: landings, woods, memory, the editor, and what is under them".into(),
+        plan: vec!["build".into(), "test".into()],
+        now: "> Testing the editor, 2 of 2: bounded, and all the others that come after it".into(),
+        tested: Some(long * MINUTE),
+        lasts: Some(long * MINUTE),
+        started: Some(now - 13 * MINUTE),
+        away,
+        ..Ticket::default()
+    };
+    all.turns.running = vec![job("a", 43, false), job("b", 9, false)];
+    all.turns.laptop = Some(Laptop { link: Link::Here, jobs: vec![job("c", 43, true), job("d", 75, true)] });
+    let v = all.view(now);
+    for size in [[1400.0, 900.0], [1920.0, 1080.0], [2560.0, 1400.0]] {
+        let words = texts(&v, &mut Shown { page: Page::Turns, ..Shown::default() }, size, None);
+        assert_eq!(words.iter().filter(|w| w.0.ends_with("(estimated)")).count(), 4, "{size:?}");
+        assert!(words.iter().any(|w| w.0.starts_with("Testing the editor")), "{size:?}");
+        for (a, time) in words.iter().filter(|w| w.0.ends_with("(estimated)")) {
+            for (b, r) in words.iter().filter(|w| w.0 != *a) {
+                assert!(!time.shrink(1.0).intersect(r.shrink(1.0)).is_positive(), "{size:?}: \"{b}\" over \"{a}\", {r:?} {time:?}");
+            }
+        }
+    }
 }
