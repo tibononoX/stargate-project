@@ -15,7 +15,7 @@ pub mod northern;
 mod regions;
 pub mod seasons;
 pub mod shed;
-mod shine;
+pub mod shine;
 
 pub use bodies::{Close, CloseMoon, Grounds, PLANET_SLOTS, PLANETS, SkyPlanet, Turn, ground_turn, horizon_dip, moon_face, turned, under};
 pub use colors::Colors;
@@ -234,7 +234,7 @@ impl Sky {
             suns,
             reflects,
             by_place,
-            on_map: crate::patch::to_map(&p.gate.place),
+            on_map: shine::map_turn(&p.gate.place),
             home: home_drawn(home_seen.as_ref(), surface),
             home_seen,
             neighbours,

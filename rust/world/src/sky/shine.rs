@@ -1,6 +1,7 @@
 //! Planetshine on what flies: the light its world's sunlit side sends up to it, and that of any other body it is near (docs/rust-plan/15-the-new-light, part 12, G5c).
 use base::sums::exp;
-use rules::heavens::{Round, Shine, ShineTold, albedo_of, sun_on_moon};
+pub use rules::heavens::ShineTold;
+use rules::heavens::{Round, Shine, albedo_of, sun_on_moon};
 use rules::light::sky_light::SkyLight;
 use rules::light::{V3, each};
 use rules::vec3::{dot3, length3, scale3, sub3, unit3};
@@ -9,6 +10,13 @@ use super::edge::told_from;
 use super::hour::Hour;
 use super::light::LandLight;
 use super::{Eye, Sky};
+use crate::map::place::Placed;
+use crate::patch::{on_map, to_map};
+
+/// The way of the world's map for a way of its land's at the gate (`patch::to_map`).
+pub(super) fn map_turn(gate: &Placed) -> [f64; 9] {
+    to_map(gate)
+}
 
 /// From so high on, m, by degrees, it is no more the land under it that lights it but its whole world in view, its air and its clouds over it: as thick as an air's lower half is.
 const LAND: f64 = 8000.0;
@@ -60,7 +68,7 @@ impl Sky {
                 })
             };
             let gives = |n: V3| {
-                let (its, back) = (suns(n), self.by_place.at(crate::patch::on_map(&self.on_map, n)));
+                let (its, back) = (suns(n), self.by_place.at(on_map(&self.on_map, n)));
                 each(|c| k * h.star[c] * its[c] * back[c])
             };
             all = all.with(&Shine::of_ball(1.0 + eye.y / self.radius, up, h.heavens.sun, gives).times(high));

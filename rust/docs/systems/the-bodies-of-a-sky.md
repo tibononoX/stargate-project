@@ -13,9 +13,9 @@ Where the sun, the moons, the giant, the other suns and planets are at a moment 
 - `rules/src/heavens/reflects.rs`
 - `rules/src/heavens/giant_face.rs`
 
-**Door**: `SkySystem` (`of`, `at`, `body_of`: a planet's place on the map by its place among the planets, `sun`: the star it goes round, there), `Seat`, `Heavens`, `MoonNow`, `SunNow`, `PlanetNow`, `GiantNow`, `Round`, `WayRound` (`SkySystem::way_round`: a body's own way, laid through where it is), `gate_basis`; `GiantFace`, `giant_face`, `giant_albedo`; `moon_phase`, `lambert_phase`, `albedo_of`, `law_of`, `planetshine`, `planet_over`, `planet_albedo`, `Veil`; `covered`, `seen_middle`, `sun_on_moon`, `lit_share`, `apart`, `hill_of`, `laplace_axis`.
+**Door**: `SkySystem` (`of`, `at`, `body_of`: a planet's place on the map by its place among the planets, `sun`: the star it goes round, there), `Seat`, `Heavens`, `MoonNow`, `SunNow`, `PlanetNow`, `GiantNow`, `Round`, `WayRound` (`SkySystem::way_round`: a body's own way, laid through where it is), `gate_basis`; `GiantFace`, `giant_face`, `giant_albedo`; `moon_phase`, `lambert_phase`, `albedo_of`, `law_of`, `planetshine`, `Shine` (`of_ground`, `of_ball`, `with`, `times`, `told`) and `ShineTold` (what a lit ball sends to a place: a colour, a way, how wide), `planet_over`, `planet_albedo`, `Veil`; `covered`, `seen_middle`, `sun_on_moon`, `lit_share`, `apart`, `hill_of`, `laplace_axis`.
 
-Door sum: `1fa81d1f`
+Door sum: `6fd7d533`
 
 ## In and out
 

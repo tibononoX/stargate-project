@@ -3,7 +3,6 @@ use std::sync::Arc;
 
 use base::num::{V2, V4};
 use rules::galaxy::GalaxySky;
-use rules::heavens::ShineTold;
 
 use rules::light::rim::Rim;
 use rules::light::{SUN_CD, V3, lum};
@@ -16,6 +15,7 @@ use crate::sky::given::{Seen, give_first_crowns, give_galaxy, give_light};
 use crate::sky::light::{LandLight, land_around, north_of};
 use crate::sky::northern::Northern;
 use crate::sky::seasons::{Now, Year, snow_on};
+use crate::sky::shine::ShineTold;
 use crate::sky::{Eye, Hour, SUN_SIZE, Sky};
 use crate::weather::AtEye;
 use crate::worlds::{Here, Placed};
