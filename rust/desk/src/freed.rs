@@ -23,6 +23,8 @@ pub struct Freed {
     told: Option<(world::worlds::Which, f64)>,
     /// The body it was last sent towards: its world is made ahead from afar.
     pub(crate) aims: Option<u32>,
+    /// Tied to the world there however far off it is, whatever it nears.
+    stays: bool,
     /// Asked to stand where there is no ground, when.
     refused: Option<Instant>,
 }
@@ -63,6 +65,10 @@ impl Flown {
     /// Whether the eye is the free camera's: on foot nowhere, in no seat.
     pub fn flies_free(&self) -> bool {
         !self.walks && !self.seated
+    }
+    /// Tied to the world there from now on, however far off (worlds looked at beside it, by a test that puts the eye by them).
+    pub fn stays_by_its_world(&mut self) {
+        self.freed.stays = true;
     }
     /// Whether it is out in space, untied from the world under it.
     pub fn is_out(&self) -> bool {
@@ -114,7 +120,7 @@ impl Flown {
     pub(crate) fn goes_freely(&mut self, a: &Asked, turn: [f64; 2]) -> bool {
         self.freed_told();
         let r = self.over.radius();
-        if self.posed.is_some() || !freed::is_out(self.at.y, r, self.freed.out.is_some()) {
+        if self.posed.is_some() || self.freed.stays || !freed::is_out(self.at.y, r, self.freed.out.is_some()) {
             (self.freed.out, self.freed.aims) = (None, None);
             // (Come down leaning, looking straight at the ground: level again as it is moved.)
             if self.at.roll != 0.0 && self.posed.is_none() && (a.go != [0.0; 3] || turn != [0.0; 2]) {

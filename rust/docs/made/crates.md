@@ -6,7 +6,7 @@ Made from the code by `tools docs`, never by hand.
 |---|---|---|---|---|
 | `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 192 | 28019 |
 | `base` |  |  | 21 | 3841 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 328 | 72388 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 328 | 72400 |
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 470 | 37588 |
 | `forms` | `base`, `rules` |  | 258 | 52648 |
 | `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |

@@ -11,9 +11,9 @@ The eye that flies by itself (F6; the Ascended Editor's view opens with it), any
 - `desk/src/freed.rs`
 - `ui/src/pointed.rs`
 
-**Door**: `sim::freed` (`Freed`: `new`, `eye`, `step`; `Goes`, `Skies`; `is_out`, `climbs`, `pointed`, `speed`); `desk`'s `freed::Freed` (`bodies`: the sky's, for `switching.rs`) and on `Flown` `flies_free`, `is_out`, `pointed`; `ui::Pointed` (`Here::pointed`).
+**Door**: `sim::freed` (`Freed`: `new`, `eye`, `step`; `Goes`, `Skies`; `is_out`, `climbs`, `pointed`, `speed`); `desk`'s `freed::Freed` (`bodies`: the sky's, for `switching.rs`) and on `Flown` `flies_free`, `is_out`, `pointed`, `stays_by_its_world` (a test that puts the eye by other worlds without going over to them); `ui::Pointed` (`Here::pointed`).
 
-Door sum: `69089c54`
+Door sum: `28bf7ae4`
 
 ## In and out
 
