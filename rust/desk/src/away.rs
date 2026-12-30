@@ -1,11 +1,11 @@
 //! The game away from the repository, as a player has it (`tools/away.mjs` builds it, without `watch`): what it needs lies beside it (`sounds/`,
 //! `compiler/`), what it keeps is in a folder of the player's own, and it has no console: what stops it is said in a small window.
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
-use base::jobs::Pool;
-use world::worlds::{Stand, Which};
-
-use crate::made::Made;
+use base::jobs::{Need, Pool};
+use world::worlds::{Placed, Stage, Stand, Which, Worlds};
 
 /// Whether this is that game. A page is neither: it has no files.
 pub const AWAY: bool = cfg!(not(any(feature = "watch", target_arch = "wasm32")));
@@ -78,10 +78,28 @@ const MILD: std::ops::RangeInclusive<f64> = -15.0..=36.0;
 /// Whether one steps out of its gate, where it does stand, alive and in the mild: its map made for it, a second or two of the whole computer.
 pub fn mild(seed: u32, pool: &Pool) -> bool {
     pool.all_hands(true);
-    let place = Made::new(Which::gate(seed), (Stand::Drawn, false, None), 1, (pool, &mut |_| ()));
+    let mild = placed(seed, pool).is_some_and(|p| p.gate.place.livable && !p.gate.place.make_do && MILD.contains(&p.gate.place.warmth));
     pool.all_hands(false);
-    place.is_ok_and(|(_, p)| p.gate.place.livable && !p.gate.place.make_do && MILD.contains(&p.gate.place.warmth))
+    mild
 }
+/// A world made till its gate stands: its ground round it, which there is no room for here, is not waited for.
+fn placed(seed: u32, pool: &Pool) -> Option<Arc<Placed>> {
+    let from = Instant::now();
+    let mut worlds = Worlds::new(1, 1, pool.hands());
+    let id = worlds.ask_at(Which::gate(seed), Stand::Drawn, Need::UnderTheFeet, pool)?;
+    while from.elapsed() < SOON {
+        match &worlds.get(id)?.stage {
+            Stage::Placed(p) => return Some(p.clone()),
+            Stage::Failed => return None,
+            _ => {}
+        }
+        worlds.beat(&[], pool);
+        pool.rest(1);
+    }
+    None
+}
+/// One not there in so long is left for the next: nothing is on the screen yet.
+const SOON: Duration = Duration::from_secs(10);
 /// So many gates looked at, at the most: one in four is refused.
 const LOOKED: usize = 8;
 /// By chance, the first that is fit and whose gate is `mild`.

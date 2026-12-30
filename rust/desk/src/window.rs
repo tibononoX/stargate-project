@@ -39,8 +39,15 @@ U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight 
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
 F2: no glow round what is bright, the range of light not squeezed, or both as they are; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
 F5: the jumper's HUD hidden, or not; F11; Escape.";
-/// The developer's panel (F3) and its keys: a development build's, and a page's, which the site gives to its admins alone.
-const DEV: bool = cfg!(any(feature = "watch", target_arch = "wasm32"));
+/// The developer's panel (F3) and its keys: a development build's, and the page's the site gives to its admins alone.
+#[cfg(not(target_arch = "wasm32"))]
+fn dev() -> bool {
+    cfg!(feature = "watch")
+}
+#[cfg(target_arch = "wasm32")]
+fn dev() -> bool {
+    !crate::web::given()
+}
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
 baked, the page that gives most: from the coarsest violet, blue, cyan, white, pink, dark green";
@@ -193,7 +200,7 @@ impl Running {
         let screen = Screen::new(&o.told, &window, page.card()).inspect_err(|e| told("", [0, 0]).stopped(e))?;
         o.reports.card(&screen.card);
         let telemetry = told(&screen.card.name, [screen.config.width, screen.config.height]);
-        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), DEV);
+        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), dev());
         if o.told.drive.is_some() {
             screened.apart();
         }
