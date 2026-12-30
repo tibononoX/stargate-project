@@ -66,6 +66,7 @@ impl Over {
                 self.holds = false;
                 self.kept.back(f, pool, name, first)
             }
+            Order::Fly(super::flies::Fly::To(to, _)) => self.picks(f, pool, to, first),
             Order::Go(on, high) if f.seated => {
                 let place = f.over.place();
                 let up = place.globe.from_map(world::other_world::way_on_planet(place.mapped.facts.seed, on[0], on[1]));

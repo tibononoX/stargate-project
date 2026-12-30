@@ -9,7 +9,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 
 - `desk/src/driven/mod.rs`
 - `desk/src/driven/answer.rs`
-- `desk/src/driven/orders.rs`
+- `desk/src/driven/orders.rs`, `desk/src/driven/help.rs`
 - `desk/src/driven/hand.rs`
 - `desk/src/driven/files.rs`
 - `desk/src/driven/in_a_page.rs` (in its place in a page: its orders by the browser's storage, [the page](the-page.md))
@@ -22,6 +22,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/sheet.rs`
 - `desk/src/driven/round.rs`
 - `desk/src/driven/goals.rs`
+- `desk/src/driven/flies.rs`
 - `desk/src/driven/things.rs`
 - `desk/src/driven/walk.rs`
 - `desk/src/driven/way.rs`
@@ -42,7 +43,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 
 **Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing` (its `sat`, a `Sat`: turned from a seat by a tap or the stick), `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says); `Driver::doing` (what it is at, for its window's title); `reads` (`--reads=<file>`: a list read and no more; `may`: whether there is one); `sat_at_once` (one in a ship's pilot's seat: the Spaceship editor's), `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `weather on` and `weather off`: [the clouds from high up](clouds-from-high-up.md); `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer; `--do`: opens a copy, has a list done, closes it; `--build`, `--keep`, `--before`: builds it first, puts it aside, does the list in both), `tools/paired.mjs` (the two folders' pictures told pair by pair).
 
-Door sum: `3941c8bf`
+Door sum: `1c2abf67`
 
 ## In and out
 
@@ -64,6 +65,8 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 
 **Right or wrong** (`Order::Expect`, `hand::till`): a state of `Drives::states`, a figure of `here all`'s lines or a bar's, or words shown, within half a second; wrong, its picture, and nothing after it is left out (`Batch::alone`). The short checks kept for all are lists of them, a file each in rust/looks, put in place of `do` by the tool before the orders are sent. **A moment kept** (`kept.rs`, `Moments` in `Over`): the parts of `Flown` that make it, copied, every ship with its inside, the gate's machine; put back at once, its world opened and its ground read first, the eye there meanwhile.
 
+**Flown** (`flies.rs`): legs in a row (its engine, out of flight mode, up, its nose round, its throttle to the notch, brought in, down), each asked of the ship as it is, done with the keys, the stick and the throttle, wrong once it comes no nearer for a while. A place is picked first as the star map picks it (`Flown::goes`); far off, the game's own hand takes the ship once it is let alone ([the arrival](the-arrival.md)), and by the place the order hovers it to its height itself. Under 900 m it is hovered there.
+
 **By goal** (`goals.rs`): `walk`, `use`, `sit`, `power`, `leave`, `dial`, `through`. Each frame it is asked anew, of the world as it is, what is lacking (in a seat: up first; the ramp up: that first), and that one step is done with the keys and the mouse, through `Drives::hears` as the rest; nothing in the world is set. A thing is what `here` calls it (`things.rs`); where one stands to use it is found, not written: the nearest place of the way from which `looked_within` has F act on it, and not in the way of what closes. The way (`way.rs`, pure): squares of 25 cm, 40 m wide, or half that where one stands in a ship's rooms, laid along the ship one is in, or goes to, whose doors are hardly wider than one (`meets.rs`, `lie`); shut where `Ground::fits` says he does not (`sim/src/foot/walls.rs`, the walk's own rule); the shortest over them, its corners cut straight. What he meets (`meets.rs`): what `walking.rs` gathers, 30 m round and all of the jumper. Held up 2 s, a new way once, then what is before him is said. A dial (`dial.rs`, pure): what to press next is told by how the gate's machine is, each symbol looked at and pressed through his own eyes; no address book. Put in a seat or before the gate at once, with no walk: `be` alone (`be.rs`), and its answer says so; its seat is the one a resumed run takes (`resume.rs`, `sat_in`).
 
 **Out of its owner's way**: its window opens behind the others and never takes the focus; events from its owner's hands are not heard, but the window's own (its size, its end); the pointer never caught nor hidden, no pad read, no sound; settings, state and where the game was read, never written; ten frames a second while no order is in hand.
@@ -75,7 +78,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 ## What is modular
 
 - **A thing to walk to and use**: its name, its place, from where F acts on it (`things.rs`).
-- **An order**: its line in `HELP`, its case in `orders::read`, its acts in `hand::plan`; one no hand does, in `Over::does`, or in a program's own `does`.
+- **An order**: its line in `help.rs`, its case in `orders::read`, its acts in `hand::plan`; one no hand does, in `Over::does`, or in a program's own `does`.
 - **Another program driven**: its `Drives`.
 - **A widget of ours that egui cannot name**: `widget_info` where it is drawn, as the bars have.
 
@@ -93,6 +96,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 - By goal: a way straight over open ground, round a wall and through a door, none, to the squares' edge, up a ramp and not under its floor: `over_open_ground_it_goes_straight`, `round_a_wall_and_through_a_door_one_wide`, `shut_in_it_says_how_near_one_comes`, `a_place_far_off_is_gone_toward_to_the_squares_edge`, `a_floor_is_come_onto_by_its_ramp_never_from_under_it`; a thing by its name: `a_thing_is_found_by_its_name_or_its_beginning_and_several_are_told`; the jumper boarded from its nose, powered, left, shut in it, out to the DHD: `the_jumper_is_boarded_from_its_nose_by_one_order`; the DHD used from flight, a world dialled, he put in the seat and before the gate, then into it: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each` (both desk/tests/driven.rs); what is pressed next, from a gate at rest, with another's symbols on it, open to elsewhere: `what_is_told_next_opens_the_gate_there`; a world by its name: `a_world_is_found_by_its_name_its_address_or_its_number`; every symbol pressed from before the dial, on a slope too: `every_symbol_is_pressed_from_level_ground_and_from_a_slope`; where one may be put: `a_place_to_be_put_is_a_seat_or_the_gate`.
 - A place asked for as one says it, each cover by its name: `what_is_sought_is_read_as_it_is_said`, `every_cover_is_known_by_its_name`, `a_place_is_asked_for_by_what_it_is`; found and told: `a_place_found_is_told_and_so_is_what_one_looks_at`; the 32 covers, each on a world that has it: `every_cover_is_found_where_it_is`.
 - What is expected told right or wrong, the list going on: `what_is_expected_is_told_right_or_wrong_and_the_list_goes_on`; a moment kept put back as it was, in the air and with the gate open: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each` (desk/tests/driven.rs).
+- Flown by one order: up, down to a height, set down, off to a place near by, nothing struck: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each`.
 - One program alone driven from a folder: `a_folder_drives_one_program_alone`.
 - A control named by its row, two alike told apart: `a_dropdown_and_a_bar_are_named_by_their_row`, `two_alike_are_told_apart_by_their_rows_or_their_number`; one out of sight told so, brought into view: `one_scrolled_out_of_sight_cannot_be_reached_till_it_is_brought_into_view`; figures read in metres: `a_figure_is_read_out_of_its_words_lengths_in_metres`.
 

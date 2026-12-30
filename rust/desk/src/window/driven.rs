@@ -13,7 +13,7 @@ use winit::event_loop::ActiveEventLoop;
 use winit::window::WindowAttributes;
 
 use super::{App, Running};
-use crate::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, State, behind, by_gate, over, round, to_walk, windows_own};
+use crate::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, State, behind, by_gate, over, to_walk, windows_own};
 use crate::flown::Flown;
 use crate::told::Told;
 
