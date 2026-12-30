@@ -15,7 +15,7 @@ use crate::screened::Wishes;
 const SOON: Duration = Duration::from_secs(5);
 const TRIES: u32 = 3;
 /// What the player reads when all of it was tried.
-pub(super) const NONE_LEFT: &str = "The graphics card has no memory left for the game. Close what else uses it, or play in a smaller window.";
+pub(crate) const NONE_LEFT: &str = "The graphics card has no memory left for the game. Close what else uses it, or play in a smaller window.";
 
 /// The cards lost: when the last was, how many since one was kept.
 #[derive(Default)]
@@ -58,8 +58,9 @@ impl Running {
         if !self.again.one_more(short, from) {
             return Err(if short { NONE_LEFT.into() } else { "the card is lost again as soon as it is had".into() });
         }
-        // (All it held let go of before another holds as much: short of memory, it is there still.)
-        self.screen.card.lose();
+        if short {
+            self.screen.card.empties();
+        }
         self.flown.iter_mut().filter(|_| short).for_each(Flown::thrifty);
         self.screen.let_go();
         self.screen = Screen::new(&o.told, &self.window, None)?;

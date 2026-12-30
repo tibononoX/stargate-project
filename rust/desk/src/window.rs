@@ -32,6 +32,7 @@ mod lost;
 mod pressed;
 mod screen;
 mod telling;
+pub(crate) use lost::NONE_LEFT;
 pub(crate) use screen::{Clock, Screen};
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
@@ -582,7 +583,7 @@ impl App {
     fn failed(&mut self, events: &ActiveEventLoop, e: String) {
         #[cfg(target_arch = "wasm32")]
         crate::web::said(&e);
-        let e = if self.running.as_ref().is_some_and(|r| r.screen.card.short()) { lost::NONE_LEFT.into() } else { e };
+        let e = if self.running.as_ref().is_some_and(|r| r.screen.card.short()) { NONE_LEFT.into() } else { e };
         if let Some(r) = &mut self.running {
             // (Its report written now, for the run's own log to have it.)
             r.telemetry.stopped(&e);

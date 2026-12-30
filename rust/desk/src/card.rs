@@ -112,6 +112,14 @@ impl Card {
     pub fn lost(&self) -> bool {
         self.lost.load(Relaxed)
     }
+    /// Given up, and all it held let go of before this returns: that waits for the card to have done with it, and goes only as the device is asked again
+    /// (else what is made on the next one finds the card as full as it was).
+    pub fn empties(&self) {
+        self.lose();
+        for _ in 0..2 {
+            self.device.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(std::time::Duration::from_secs(2)) }).ok();
+        }
+    }
     /// Given up.
     pub fn lose(&self) {
         self.lost.store(true, Relaxed);
