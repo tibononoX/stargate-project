@@ -52,6 +52,7 @@ costs and trying to keep it low".
 | [39-burnt-ground.md](20-the-ground/39-burnt-ground.md) | **Researched on 2026-12-26**, the last of the eleven: a state and not a shape, what burns and what does not, its look by its years, how it ties to the woods' patches of age, rules, what a first drawing must show |
 | [40-the-land-from-high-up.md](20-the-ground/40-the-land-from-high-up.md) | **In hand, 2026-12-26**: the soft lumps on every ground seen from 300 m up to space gone, patches and a grain of its own for each in their place, the same all the way down |
 | [41-cliffs.md](20-the-ground/41-cliffs.md) | **Asked for on 2026-12-26, drawn, agreed on 2026-12-27**: rock cliffs in the direction of the ice walls: blocks set in and out, a broken lip, what fell at the foot, each by its stone; four steps, drawn first |
+| [42-biomes-from-space.md](20-the-ground/42-biomes-from-space.md) | **Asked for on 2026-12-29, for later**: biomes that melt into one another over hundreds of km in place of even bands with hard edges, and better tones, seen from space beside the Earth; four steps, none begun |
 | [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short
