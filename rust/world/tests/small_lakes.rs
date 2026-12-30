@@ -92,7 +92,7 @@ fn stood(at: V3, radius_km: f64) -> V3 {
 fn mountains_and_calderas_hold_lakes_of_their_own() {
     let pool = Pool::for_this_computer();
     let mut all = BTreeMap::<LakeKind, usize>::new();
-    for seed in [3000, 4, 7, 2500] {
+    for seed in [3000, 4, 7, 2500, 8] {
         let p = frame::world(Which::gate(seed), &pool).0;
         let m = &p.mapped;
         let (size, level) = (m.map.size, finest(m.map.radius_km));
@@ -124,6 +124,14 @@ fn mountains_and_calderas_hold_lakes_of_their_own() {
         );
         for (kind, lakes) in parts.iter().flat_map(|p| p.0.iter()) {
             *all.entry(*kind).or_default() += lakes.len();
+            // (One its old ice left lies where a glacier began or ended, not where none came.)
+            if matches!(kind, LakeKind::Dammed | LakeKind::Tarn) {
+                let off = lakes.iter().filter(|(d, _, level)| {
+                    let [line, low] = m.plan.valleys.ice[cell_of(*d, size)].map(f64::from);
+                    *level < low - 70.0 || (*kind == LakeKind::Dammed && *level > low + 660.0) || (*kind == LakeKind::Tarn && *level < line - 710.0)
+                });
+                assert_eq!(off.count(), 0, "world {seed}: {kind:?} where no glacier ended or began");
+            }
             for (d, r, level) in lakes.iter().take(6) {
                 let c = cell_of(*d, size);
                 println!("  {kind:?} at {:.5?}, {r:.0} m, its water at {level:.0} m; its year {:.0} °C", deg(stood(*d, m.map.radius_km)), m.map.cells[4 * c + 1]);

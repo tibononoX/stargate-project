@@ -67,7 +67,7 @@ impl Kind {
 }
 
 /// Of the heads of the streams where the old ice lay in mountains, how many hold a tarn; of its streams of the level over them, how many are dammed (`map/shapes.rs` `tarns`).
-const DAMMED: f64 = 1.3;
+const DAMMED: f64 = 2.2;
 /// Half as wide as this at least, of the finest cells, is the trough a glacier dug: water in one cell alone is lost between it and those beside, which stand high over it.
 const TROUGH: f64 = 2.0;
 /// Half as wide as this at least and this at most, m; a tarn at least so many of the finest cells.
@@ -82,7 +82,7 @@ const FULL: [f64; 2] = [0.3, 0.8];
 const GREAT: f64 = 60.0;
 /// How far under its ice age's snow line its glaciers' hollows lie at the most, m; how far under its tongues' ends and over them the rock they left dams a valley.
 const HOLLOWS: f64 = 700.0;
-const DAMS: [f64; 2] = [60.0, 450.0];
+const DAMS: [f64; 2] = [60.0, 650.0];
 /// How low and how high a lake its old ice left may stand, m, by its ice age's snow line and how low its tongues came (`map/ice.rs` `line_of`): a tarn where a glacier began, a dammed one where one
 /// ended; none as high as today's tongues still come (`rules/glaciers.wgsl` `glacierAlong`), so many m over the old ones': one ran through a lake it had left (2026-12-29).
 fn band_of(kind: Kind, [line, low]: [f32; 2], since: f64) -> [f64; 2] {
