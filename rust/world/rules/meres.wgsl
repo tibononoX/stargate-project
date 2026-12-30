@@ -322,7 +322,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   // (A river's old bends, where there is neither: oldBends.wgsl.)
   // (Fewer to none towards both, not at once: one was cut where a frozen plain began.)
   let olds: f32 = world_.ownForms_ * (1.0 - smoothstep(0.05, 0.1, length(uphill_))) * (1.0 - smoothstep(0.0, 0.01, mereShare_)) * max(smoothstep(-3.0, -2.0, mean), 1.0 - smoothstep(-3.0, -2.0, summer));
-  let old: bool = mereHeld_ <= 0.0 && !thawed && olds > 0.0 && px < 60.0 && isDry() <= 0.5 && oldBendsBy_(w, olds);
+  let old: bool = world_.meres_ > 0.0 && mereHeld_ <= 0.0 && !thawed && olds > 0.0 && px < 60.0 && isDry() <= 0.5 && oldBendsBy_(w, olds);
   if (old) {
     x = oldNearest_(own, d);
     mereMost_ = 100.0;

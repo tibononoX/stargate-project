@@ -285,13 +285,13 @@ fn off_piece(d: V3, (a, b, _): &Piece) -> f64 {
     std::array::from_fn::<f64, 3, _>(|k| ad[k] - t * ab[k]).iter().map(|v| v * v).sum::<f64>().sqrt()
 }
 
-/// An old bend (`world/rules/oldBends.wgsl`) lies level, with its river beside it, open to it and on low ground: no ring of water, no step in the land by it. At four that a count from above found.
+/// An old bend (`world/rules/oldBends.wgsl`) lies level, with its river beside it, open to it and on low ground: no ring of water, no steeper step in the land by it than the same land has without it. At five that a count from above found.
 #[test]
 fn an_old_bend_lies_level_with_its_river() {
     const HALF: i32 = 80;
     const STEP: f64 = 6.0;
     let side = 2 * HALF + 1;
-    for (seed, [lat, lon]) in [(1, [17.4373, -79.5858]), (1, [-2.8607, -51.3898]), (3000, [-6.83, -124.9383]), (7, [-10.0676, 81.3221])] {
+    for (seed, [lat, lon]) in [(3000, [-6.83, -124.9383]), (1, [-2.8607, -51.3898]), (1, [-50.7338, -52.4777]), (14, [-55.6278, 92.7667]), (7, [-10.0676, 81.3221])] {
         let p = frame::world(Which::gate(seed), &Pool::for_this_computer()).0;
         let mut w = Walker::of(&p);
         let c = way_on_planet(seed, lat, lon);
@@ -326,20 +326,25 @@ fn an_old_bend_lies_level_with_its_river() {
             next.extend([(1, 0), (-1, 0), (0, 1), (0, -1)].iter().filter_map(|(x, y)| at(i + x, j + y)));
         }
         let shut = (0..all.len()).filter(|k| all[*k].1 != 2 && !met[*k]).count();
-        let mut step = 0.0f64;
+        let mut none = frame::world(Which::gate(seed), &Pool::for_this_computer()).0;
+        none.numbers.meres_ = 0.0;
+        let mut n = Walker::of(&none);
+        let bare: Vec<f64> = (0..side * side).map(|k| n.top(moved(c, u, [f64::from(k % side - HALF) * STEP, f64::from(k / side - HALF) * STEP], n.radius))).collect();
+        let [mut step, mut own] = [0.0f64; 2];
         for k in &pool {
             let (i, j) = place(*k);
             for n in 0..12 {
                 for (x, y) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
                     if let (Some(a), Some(b)) = (at(i + n * x, j + n * y), at(i + (n + 1) * x, j + (n + 1) * y)) {
                         step = step.max((all[a].0 - all[b].0).abs());
+                        own = own.max((bare[a] - bare[b]).abs());
                     }
                 }
             }
         }
         let off = low - all[near].0;
-        println!("world {seed} at {lat}, {lon}: {} points, level to {:.2} m, {off:.2} m over its river, {shut} shut in, the steepest step by it {step:.1} m in {STEP} m", pool.len(), high - low);
-        assert!(high - low < 0.3 && off.abs() < 1.0 && shut < 10 && step < 3.0);
+        println!("world {seed} at {lat}, {lon}: {} points, level to {:.2} m, {off:.2} m over its river, {shut} shut in, the steepest step by it {step:.1} m in {STEP} m, {own:.1} without it", pool.len(), high - low);
+        assert!(high - low < 0.3 && off.abs() < 1.0 && shut < 10 && step < f64::max(2.0, own + 0.5), "world {seed} at {lat}, {lon}");
     }
 }
 
