@@ -37,7 +37,7 @@ The edges are a hint only (`graded_`): two thirds of each patch come little by l
 3. **Timed in daylight, 2560 x 1440**, frames a second without this layer, then with it: moor from 120 m 49, 44; frozen plain from 120 m 55, 50; moor from 12 km 90, 84. On foot on the moor, before the last changes: 108, 106. It costs 1.5 ms a frame from 120 m.
 4. Shown to the owner, 2026-12-26, with the frozen plains and the moor of [part 18](18-the-lands-own-shapes.md): "Speed up first", then all of it goes in the shared game.
 
-5. **The joints are cracks** (ticket 238, 2026-12-30; `joints_`): they were the lines where two soft noises crossed their middles, level lines, which wound over whole pale slopes in curls and closed rings. Now each is a straight piece with a place, a length and a lean of its own, thinning out to both ends, in two sets some 70 degrees apart.
+5. **The joints are cracks** (ticket 238, 2026-12-30; `jointsFar_`): they were the lines where two soft noises crossed their middles, level lines, which wound over whole pale slopes in curls and closed rings. Now each is a straight piece with a place, a length and a lean of its own, thinning out to both ends, in two sets some 70 degrees apart.
 
 ## Next
 

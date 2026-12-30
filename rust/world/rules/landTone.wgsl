@@ -49,7 +49,7 @@ fn tufts_(p: vec2f, thick: f32, ragged: f32, px: f32) -> f32 {
 // How dark a bare rock's joints are at p, 0 to 1: cracks each with a place, a length and a lean of its own, one at the most by each corner of a net drawn long (m, as `sheetLong_`'s: across them,
 // then along them; wide: its cells, m, the same two ways), thinning out to both its ends. Straight all along: as the lines where two soft noises crossed their middles, they were level lines, and
 // wound over whole slopes in curls and closed rings (ticket 238).
-fn joints_(p: vec2f, m: vec4i, wide: vec2f, salt: i32, px: f32) -> f32 {
+fn jointsFar_(p: vec2f, m: vec4i, wide: vec2f, salt: i32, px: f32) -> f32 {
   let by: vec4f = vec4f(m) / SHEET_;
   let g: vec2f = vec2f(dot(by.xy, p), dot(by.zw, p));
   let o: vec2f = floor(g);
@@ -126,7 +126,7 @@ fn landShown_(c: vec3f, q: vec3f, d: vec3f, tone: f32, much: f32, px: f32) -> ve
       let joints: f32 = 0.24 * stone * on * (1.0 - smoothstep(8.0, 30.0, px)) * (1.0 - near_);
       if (joints > 0.0) {
         // (Two sets of them, some 70 degrees from each other.)
-        r *= 1.0 - joints * max(joints_(p, vec4i(9, 4, -1, 2), vec2f(104.0, 458.0), 3220, px), joints_(p, vec4i(-7, 8, 2, 2), vec2f(96.0, 362.0), 3221, px));
+        r *= 1.0 - joints * max(jointsFar_(p, vec4i(9, 4, -1, 2), vec2f(104.0, 458.0), 3220, px), jointsFar_(p, vec4i(-7, 8, 2, 2), vec2f(96.0, 362.0), 3221, px));
       }
       by += rock * r;
     }
