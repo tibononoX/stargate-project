@@ -29,6 +29,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/meets.rs`
 - `desk/src/driven/dial.rs`
 - `desk/src/driven/be.rs`
+- `desk/src/driven/begins.rs` (where a copy opened for a list begins)
 - `desk/src/driven/sat.rs`
 - `desk/tests/driven.rs`, `desk/tests/finds.rs`
 - `desk/src/driven/tests.rs`
@@ -43,7 +44,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 
 **Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing` (its `sat`, a `Sat`: turned from a seat by a tap or the stick; its `open`: out in space, [the free camera](the-free-camera.md)), `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says); `Driver::doing` (what it is at, for its window's title); `reads` (`--reads=<file>`: a list read and no more; `may`: whether there is one); `sat_at_once` (one in a ship's pilot's seat: the Spaceship editor's), `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `weather on` and `weather off`: [the clouds from high up](clouds-from-high-up.md); `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer; `--do`: opens a copy, has a list done, closes it; `--build`, `--keep`, `--before`: builds it first, puts it aside, does the list in both), `tools/paired.mjs` (the two folders' pictures told pair by pair).
 
-Door sum: `439b8349`
+Door sum: `c4f90d29`
 
 ## In and out
 
@@ -97,6 +98,8 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 - A place asked for as one says it, each cover by its name: `what_is_sought_is_read_as_it_is_said`, `every_cover_is_known_by_its_name`, `a_place_is_asked_for_by_what_it_is`; found and told: `a_place_found_is_told_and_so_is_what_one_looks_at`; the 32 covers, each on a world that has it: `every_cover_is_found_where_it_is`.
 - What is expected told right or wrong, the list going on: `what_is_expected_is_told_right_or_wrong_and_the_list_goes_on`; a moment kept put back as it was, in the air and with the gate open: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each` (desk/tests/driven.rs).
 - Flown by one order: up, down to a height, set down, off to a place near by, nothing struck: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each`.
+- A copy opened for a list begins at its first place, by the program's own options: `a_copy_opened_for_a_list_begins_at_its_first_place`, `its_options_are_the_program_s_own`.
+- A ship put by a moon is at rest by it, its world taking over too: `a_ship_put_by_a_moon_is_at_rest_by_it`.
 - One program alone driven from a folder: `a_folder_drives_one_program_alone`.
 - A control named by its row, two alike told apart: `a_dropdown_and_a_bar_are_named_by_their_row`, `two_alike_are_told_apart_by_their_rows_or_their_number`; one out of sight told so, brought into view: `one_scrolled_out_of_sight_cannot_be_reached_till_it_is_brought_into_view`; figures read in metres: `a_figure_is_read_out_of_its_words_lengths_in_metres`.
 

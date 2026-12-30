@@ -24,7 +24,7 @@ pub(super) fn stands(f: &Flown) -> Vec<(&'static str, [f64; 3])> {
 }
 /// How far right and up, degrees, one turns to look at one of them.
 pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
-    if let Some(by) = f.flies_free().then(|| super::skies::toward(f, name)).flatten() {
+    if let Some(by) = (f.flies_free() || f.seated && !name.to_lowercase().ends_with("sun")).then(|| super::skies::toward(f, name)).flatten() {
         return Ok(by);
     }
     let all = stands(f);
