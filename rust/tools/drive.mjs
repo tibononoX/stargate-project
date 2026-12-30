@@ -174,12 +174,26 @@ export async function done(folder, list, { most = DOES, closes = CLOSES, runs = 
   return { code, answer };
 }
 
-async function opened(folder, exe, options, most, { list: file, whole }) {
-  const list = file && readFileSync(file, 'utf8').split(/\r?\n/);
+/** Where a copy opened for a list is to begin: what the program says of it (`--reads`), unless its caller chose. `{ options, list }`. */
+export function begun(said, options, list) {
+  const told = [...(said ?? '').matchAll(/^begins (--.*)$/gm)].map((m) => m[1].trim());
+  if (!told.length || options.some((o) => /^--(at|from|spot|resume|from-report|from-run|gate|walk|fly|camera)\b/.test(o))) return { options, list };
+  const named = (o) => o.split('=')[0];
+  // (A spot has its world in it.)
+  const over = new Set([...told.map(named), ...(told.some((o) => named(o) === '--spot') ? ['--world'] : [])]);
+  const first = list.findIndex((l) => /^\s*world\b/i.test(l));
+  // (Its first order is done by the opening itself: the world waited for in its place, not made twice.)
+  const now = /^begins done/m.test(said) && first >= 0 ? list.with(first, 'wait settled') : list;
+  return { options: [...options.filter((o) => !over.has(named(o))), ...told], list: now };
+}
+
+async function opened(folder, exe, options, most, { list: file, whole, begins }) {
+  let list = file && readFileSync(file, 'utf8').split(/\r?\n/);
   if (file) {
     // (An older build knows no such option, and says something else: its list is read as it is given.)
     const read = spawnSync(path.resolve(exe), [`--reads=${path.resolve(file)}`], { cwd: RUST, encoding: 'utf8', timeout: 20_000 });
     if (read.stdout?.startsWith('not all')) return { code: 1, answer: `nothing opened: ${read.stdout}` };
+    ({ options, list } = begun(begins ?? read.stdout, options, list));
   }
   // (`--unseen`: with no screen, on the laptop, which has no turns to ask: scripts/laptopThere.mjs lets it in.)
   const alone = options.includes('--unseen');
@@ -239,10 +253,12 @@ async function both(a) {
   // (The clock the same in both, and going on.)
   const options = a.options.some((o) => o.startsWith('--now=')) ? a.options : [...a.options, `--now=${Date.now()}`, '--pace=1'];
   let [code, answer] = [0, ''];
+  // (Both begin where this one's says: one of before may not say it.)
+  const begins = spawnSync(path.resolve(a.open), [`--reads=${path.resolve(a.list)}`], { cwd: RUST, encoding: 'utf8', timeout: 20_000 }).stdout ?? '';
   for (const [name, exe] of [['before', was], ['after', a.open]]) {
     const folder = path.join(a.folder, name);
     if (existsSync(folder)) for (const f of pictures(folder)) rmSync(path.join(folder, f), { force: true });
-    const one = await opened(folder, exe, options, a.most, a);
+    const one = await opened(folder, exe, options, a.most, { ...a, begins });
     answer += `${name}: ${one.answer}`;
     code = Math.max(code, one.code);
     if (one.code > 1 || !existsSync(folder)) return { code, answer };
