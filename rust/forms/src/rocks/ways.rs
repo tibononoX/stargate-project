@@ -30,6 +30,8 @@ pub fn laid_out(k: &Stone, nth: usize, r: &mut Stream) -> Laid {
         Way::InPlace => Laid { pieces: outcrop(k, r), buried, dip: 0.0 },
         Way::Tower => Laid { pieces: tower(k, nth, r), buried, dip: 0.0 },
         Way::Blade => Laid { pieces: blades(k, r), buried, dip: 0.0 },
+        Way::Arch => Laid { pieces: super::arches::arched(k, nth, r), buried, dip: 0.0 },
+        Way::Shelter => Laid { pieces: super::arches::hollowed(k, nth, r), buried, dip: 0.0 },
         // (Every third a heap: a few come to rest together, one model.)
         w if w.heaped(nth) => Laid { pieces: heap(k, r), buried: 0.0, dip: 0.0 },
         _ => {
