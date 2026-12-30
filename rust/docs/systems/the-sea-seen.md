@@ -13,7 +13,7 @@ What light the sea, a lake and a river send to the eye: the sky and the star off
 - `world/rules/mirrored.wgsl`
 - `world/src/moment/waves.rs`
 - `draw/src/waves.rs`
-- `draw/shaders/seaWaves.wgsl`
+- `world/rules/seaWaves.wgsl`
 - `draw/shaders/pass/sea_waves.wgsl`
 - `draw/shaders/pass/sea_asked.wgsl`
 - `desk/tests/waves.rs`
@@ -36,7 +36,7 @@ In: `Moment::waves` (what makes the waves, what reads them). `u_seaWaves` (`worl
   pull: how long and how high the longest are (`Raised`, by the Shore Protection Manual's growth up to Pierson and Moskowitz's full sea). A lake has less of the wind the narrower it is (`sheltered`). A swell from the windiest belt
   comes in over seas some hundreds of km wide. All of it goes over from one place to the next in some 12 s.
 - **Never seen to come round** (`wavesAt`, `seaWaves.wgsl`): each picture is laid by a net of triangles as wide as itself, every corner reading it from another place; between corners one gives way to the next over a wave or two.
-- **The same for all**: the net lies on a chart of the sea's own, one of 28 by 28 a face of the planet, never the eye's, which is laid anew every 1,500 m (the waves of before jumped then). From one to the next it goes over in 6 s.
+- **The same for all**: the net lies on a chart of the sea's own, one of 27 by 27 a face of the planet, never the eye's, which is laid anew every 1,500 m (the waves of before jumped then). From one to the next it goes over in 6 s.
 - **From a boot to orbit**: what a picture's smaller copy lost of the leaning goes into the roughness (`left`), wave by wave, as the pixel widens.
 - The wind over it is the one wind ([weather](weather-and-ground.md), `windOver`), by its world's belts and their season since 2026-12-26 (`seaWind_`; 4, 6 and 10 m/s by the Earth's before), a lake's by its width (0.45 of it on any, before). How far its slopes spread by it as Cox and Munk measured in 1954: 0.003 + 0.00512 a m/s.
 - What is given back: the sky the surface leans to by a rough sea's own share (Fresnel's), the star's light spread over the slopes not told one by one.

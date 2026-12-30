@@ -3,7 +3,7 @@
 //! (`draw/src/waves.rs`, `draw/shaders/pass/sea_waves.wgsl`), as `world/rules/sea.wgsl` reads them.
 use std::f64::consts::TAU;
 
-use base::bytemuck::{self, Pod, Zeroable};
+use base::bytemuck::{Pod, Zeroable};
 use rules::light::V3;
 use rules::vec3::dot3;
 
@@ -155,8 +155,8 @@ struct Laid {
     place: [i32; 3],
     chart: Chart,
 }
-/// The net's places along a face's side.
-const PLACES: i32 = 28;
+/// The net's places along a face's side: an odd number, so that a world's gate, a face's middle, is a place's.
+const PLACES: i32 = 27;
 /// Past its chart's edge by so much, m, the eye goes over to the next, over so long, s; at once from higher than so, m, whence no wave is seen by itself.
 const PAST: f64 = 3000.0;
 const OVER: f64 = 6.0;
@@ -635,7 +635,7 @@ mod tests {
         let [a, b] = [[2_000.0, 500.0], [2_900.0, -300.0]].map(|at| gate.way(at, body.radius));
         let anew = Chart { turn: gate.frame(b), at_gate: false };
         let (one, other) = (Waves::told_outright(raising, body, &gate, a, 33.0), Waves::told_outright(raising, body, &anew, b, 33.0));
-        let (w, v) = (one.strongest(200), other.strongest(200));
+        let (w, v) = (one.strongest(usize::MAX), other.strongest(usize::MAX));
         for k in 0..40 {
             let at = [2_400.0 + 13.0 * f64::from(k), 100.0 - 7.0 * f64::from(k)];
             let way = gate.way(at, body.radius);
@@ -650,7 +650,7 @@ mod tests {
     /// The card's own numbers (seaWaves.wgsl) are these.
     #[test]
     fn the_pictures_are_as_wide_as_their_reader_has_them() {
-        let text = include_str!("../../../draw/shaders/seaWaves.wgsl");
+        let text = include_str!("../../rules/seaWaves.wgsl");
         let of = |name: &str| -> Vec<f64> {
             let line = text.lines().find(|l| l.starts_with(&format!("const {name}:"))).and_then(|l| l.rsplit('(').next()).expect("its line");
             line.trim_end_matches(");").split(',').map(|n| n.trim().parse().expect("a number")).collect()

@@ -1,5 +1,5 @@
 //! The sea's waves on the card (docs/rust-plan/28-water, WA1): four pictures of 256 by 256 waves made each frame by `shaders/pass/sea_waves.wgsl` from what raises them
-//! (`world::moment::waves`), read by `shaders/seaWaves.wgsl` wherever water lies. None is made where there is no water, nor from so high
+//! (`world::moment::waves`), read by `world/rules/seaWaves.wgsl` wherever water lies. None is made where there is no water, nor from so high
 //! that none is as wide as a pixel.
 use base::bytemuck;
 use world::moment::waves::{Ask, SIDE, Told, WIDES};
@@ -136,10 +136,12 @@ pub fn asked(device: &wgpu::Device, queue: &wgpu::Queue, (ask, told): (&Ask, &To
     let sampler = crate::data::sampler_of(device, "paint");
     let nothing = crate::groups::layout(device, "nothing", &[]);
     let none = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &nothing, entries: &[] });
-    // (The one sampler it reads by, of the frame's own group.)
-    let paint: Vec<_> = made::SHARED[0].iter().filter(|b| b.name == "paint").copied().collect();
-    let first = crate::groups::layout(device, "the paint", &paint);
-    let entries: Vec<_> = paint.iter().map(|b| wgpu::BindGroupEntry { binding: b.at, resource: wgpu::BindingResource::Sampler(&sampler) }).collect();
+    // (Of the frame's own group: the one sampler it reads by, the shaders' lists of numbers.)
+    let tables = wgpu::util::DeviceExt::create_buffer_init(device, &wgpu::util::BufferInitDescriptor { label: Some("tables"), contents: made::TABLES, usage: U::UNIFORM });
+    let shares: Vec<_> = made::SHARED[0].iter().filter(|b| ["paint", "tables"].contains(&b.name)).copied().collect();
+    let first = crate::groups::layout(device, "the paint", &shares);
+    let resource = |name: &str| if name == "paint" { wgpu::BindingResource::Sampler(&sampler) } else { tables.as_entire_binding() };
+    let entries: Vec<_> = shares.iter().map(|b| wgpu::BindGroupEntry { binding: b.at, resource: resource(b.name) }).collect();
     let first_ = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &first, entries: &entries });
     let run_of = |name: &str| -> Result<(wgpu::ComputePipeline, wgpu::BindGroup), String> {
         let of: &Program = made::PROGRAMS.iter().find(|p| p.name == name).ok_or(name)?;
