@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, flow, iceWalls, rockWalls, made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, soils, world
+//! uses: bound, flow, iceWalls, made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, rockWalls, slabsSeen, soils, world
 
 var<private> v_at: vec3f;
 
@@ -23,11 +23,13 @@ fn main_() {
       let craters: vec2f = pieceCraters_;
       let form: vec2f = pieceForm_;
       let rock: f32 = pieceRock_;
+      let slab: f32 = pieceSlab_;
       let water: vec4f = pieceWater_;
       s = mix(s, slopesAt(v_slots.y, vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z);
       pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
       pieceForm_ = formBetween_(form, pieceForm_, rock, pieceRock_, v_abk.z);
       pieceRock_ = mix(rock, pieceRock_, v_abk.z);
+      pieceSlab_ = mix(slab, pieceSlab_, v_abk.z);
       pieceWater_ = waterBetween_(water, pieceWater_, v_abk.z);
     }
     formSettled_();
@@ -62,6 +64,10 @@ fn main_() {
     iceMet_(&n, mesh, rel_, step_, &wide_);
   } else if ((n.y < 0.62 || pieceForm_.x - pieceForm_.y > 0.12) && !drowned()) {
     rockMet_(&n, rel_, step_, &wide_);
+  }
+  if (pieceSlab_ > 0.0 && !drowned()) {
+    pieceBroken_ = slabSteep_(n.y);
+    n = slabFaces_(n, v_q, normalize(v_way), fr.u_eyeFrame, wide_);
   }
   g0 = vec4u(bitcast<vec3u>(v_q), bitcast<u32>(max(wide_, 1e-30)));
   var t1_: u32;

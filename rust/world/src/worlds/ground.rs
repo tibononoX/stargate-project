@@ -152,6 +152,9 @@ pub struct Covered {
     pub only: i32,
     pub north: f32,
     pub thin: f32,
+    /// How much of it is bare rock underfoot, 0 to 1, and how high its hump stands there, m (`world/rules/slabs.wgsl`): the highest near is the hump's top.
+    pub rock: f32,
+    pub hump: f32,
 }
 impl Ground {
     /// For maps of so many cells along a face's side.
@@ -283,7 +286,7 @@ impl Ground {
         s.groundCovers(e, wide as f32);
         let c = s.covered_;
         let fours = [c.s0, c.s1, c.s2, c.s3, c.s4, c.s5, c.s6, c.s7];
-        Covered { shares: core::array::from_fn(|k| [fours[k / 4].x, fours[k / 4].y, fours[k / 4].z, fours[k / 4].w][k % 4]), only: c.by.z as i32, north: c.by.x, thin: c.by.y }
+        Covered { shares: core::array::from_fn(|k| [fours[k / 4].x, fours[k / 4].y, fours[k / 4].z, fours[k / 4].w][k % 4]), only: c.by.z as i32, north: c.by.x, thin: c.by.y, rock: s.wallHere_, hump: s.slabHigh_ }
     }
     /// The river nearest it, and which of those near it is: a number of 31, the same all along it; none where the water of a lake or of the sea stands.
     pub fn river(&self, p: &Placed, d: V3) -> Option<(River, u32)> {

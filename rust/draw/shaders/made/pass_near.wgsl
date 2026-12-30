@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, relief, rockWalls, shed, stains, world
+//! uses: fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, relief, rockWalls, shed, slabsSeen, stains, world
 
 var<private> v_at: vec3f;
 
@@ -30,11 +30,13 @@ fn main_() {
       let craters: vec2f = pieceCraters_;
       let form: vec2f = pieceForm_;
       let rock: f32 = pieceRock_;
+      let slab: f32 = pieceSlab_;
       let water: vec4f = pieceWater_;
       s = mix(s, slopesAt(v_slots.y, vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z);
       pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
       pieceForm_ = formBetween_(form, pieceForm_, rock, pieceRock_, v_abk.z);
       pieceRock_ = mix(rock, pieceRock_, v_abk.z);
+      pieceSlab_ = mix(slab, pieceSlab_, v_abk.z);
       pieceWater_ = waterBetween_(water, pieceWater_, v_abk.z);
     }
     formSettled_();
@@ -74,7 +76,11 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
+  pieceBroken_ = slabSteep_(mesh.y);
   wallHere_ = rockTold_(v_at.xz, px, n);
+  if (wallHere_ <= 0.0) {
+    wallHere_ = slabSeen_(v_q, normalize(v_way), px);
+  }
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
@@ -425,8 +431,9 @@ fn main_() {
     // (A wall of rock is cut in blocks: its face between them smooth, hardly any of the small stones its paint is laid in.)
     let gWhole: vec3f = c;
     c = groundToned_(c, stone_, gT.x, gA, gB, mix(gBy, 1.0, gOne), (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);
-    c = mix(c, gWhole, 0.45 * wallHere_);
-    gT = vec4f(gT.x, gT.yzw * (1.0 - 0.5 * wallHere_));
+    // (Bare rock underfoot nearly none of them: it looked a bed of gravel.)
+    c = mix(c, gWhole, select(0.45, 0.88, pieceSlab_ > 0.0) * wallHere_);
+    gT = vec4f(gT.x, gT.yzw * (1.0 - select(0.5, 0.85, pieceSlab_ > 0.0) * wallHere_));
     stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);
     leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, min(mesh.y, n.y)), px);
     // (Shut in where it meets the gate's legs and the DHD's feet, as against a stone: a little darker against them, made/bulges `gateBy_`.)

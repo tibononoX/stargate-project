@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, canyons, forms, glaciers, iceOpens, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, steps, sums, world
+//! uses: bound, canyons, forms, glaciers, gullies, iceOpens, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, slabs, steps, sums, world
 
 // The coldest a point keeps its warmth as, °C: nothing is colder. (From -200 on, a moon whose ice begins colder than that had none of it near, all of it from
 // afar: 2026-12-25.)
@@ -455,6 +455,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   var cut: f32 = 0.0;
   formLow_ = 0.0;
   formHigh_ = 0.0;
+  slabIs_ = 0.0;
   if (world_.ownForms_ > 0.0) {
     cut = kept_ * formsOf_(own, d, g);
     formLow_ *= kept_;
@@ -474,6 +475,9 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
     // (Its walls and its fallen stones, told as low and high at once but more low: canyons.wgsl `canyonTold_`.)
     formLow_ = max(formLow_, canyonTold_.x * off_);
     formHigh_ = max(formHigh_, canyonTold_.y * off_);
+  }
+  if (slabIs_ > 0.0 && canyon_ <= 0.0) {
+    slabMarks_(kept_ * left_);
   }
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   h = onLines(water, h, fr.u_high);
