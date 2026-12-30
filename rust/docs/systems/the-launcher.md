@@ -72,4 +72,4 @@ Closed while nobody plays. Open and hidden while one does, it waits for the game
 
 ## State
 
-Being tried, 2026-12-30, Live and Dev in it ([the plan](../../../docs/rust-plan/17-in-the-browser/06-one-release-and-a-launcher.md), RL4).
+Works, tried whole on 2026-12-30 from a site on this computer: installed, renewed, moved to another folder, Live and Dev, no network, a game stopped, a file changed at the site, removed. Not yet given to anyone, nor opened on a computer without our tools ([the plan](../../../docs/rust-plan/17-in-the-browser/06-one-release-and-a-launcher.md), RL5).
