@@ -34,9 +34,15 @@ And the page and the desktop game are always the same build, which [playing toge
 
 **What the next steps need to know**: the first start compiles every shader (some two minutes there, beside other work), kept after that in the player's folder, 97 MB of it after one world; a computer whose processor has no AVX2 is to be told so by the launcher, for the game itself stops before a word; the first start is at the hour it is on its world, which may be the middle of the night.
 
-**Each player begins on a world of their own** (the owner, 2026-12-30: "each player should have a random seed assigned to their install, so that each player starts somewhere different"). **Built** the same day (`desk/src/away.rs` `first_world`): a seed under a
-million drawn at the first start, kept in the player's own folder (`first-world.txt`), so it outlives an update and a new install over the same files; Live and Dev each have theirs. Drawn among the worlds where a person can breathe, neither frozen nor scorching by the
-gate, no undersea nor cavern (their land is not made yet), none of the show's. Respawn goes back there. One that stops the game before it was ever open is drawn anew, or it would keep its player out for good. The page still begins on 3000.
+**Each player begins on a world of their own** (the owner, 2026-12-30: "each player should have a random seed assigned to their install, so that each player starts somewhere different"; then "make it tied to the player's save, that they should be able to erase to generate
+a new one on next start"). **Built** the same day (`desk/src/away.rs` `first_world`): a seed under a million drawn at the first start and kept in the save, `save/world.txt`. **The save** is a folder among the player's own files, one for Live, one for Dev: where they are, their
+ships, their places, their tracks, that world; not the settings, nor the logs. It outlives an update, and the game taken off and installed again. "Your save", in the launcher's settings, erases it, asked twice; it is erased whole or not at all. Respawn goes back to the same world. A
+world that stops the game before it was ever open is drawn anew, or it would keep its player out for good. The page still begins on 3000.
+
+**Which worlds**: any biome, "as long as it's breathable and survivable" (the owner, the same day; the few hostile ones, a change of their environment in the show, "for a first start those shouldn't be chosen"): `rules/src/limits.rs` `livable`, by the game's own list of what
+kills (`survival`). Of 4,000 seeds, every forest, jungle, plain, shore, swamp, savanna, taiga, tundra, heath and strange living world passes; of deserts, ice, salt, rock, crystal and volcanoes, those with an air to breathe. Left out besides: undersea and caverns, whose land is
+not made yet, and the show's own worlds. **And its gate is looked at where it does stand** (`away.rs` `mild`), its year's mean there from -15 to 36 °C: a world's own mean says little of it. Of 108 gates on worlds that pass (2026-12-30), one stood at -63 °C, where one dies, and one in four out of
+these bounds; a jungle world's gate may stand on its ice. Eight at the most are looked at, a second or two each of the whole computer, at a player's first start alone.
 
 For RL4: what the launcher asks of the site and what it checks is [RELEASES](../../RELEASES.md) (`now.json`, `files/<sum>`; the key's public half, `releases.pub`, built in); `server/test/releaseMade.ts` makes small
 releases to try it on, `node scripts/release.mjs send --to=<a server here>` a true one. For RL5: the page is open to all at `/galaxy/play`, with the developer's panel on its F keys as the admins' has

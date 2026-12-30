@@ -2,15 +2,23 @@
 //! `compiler/`), what it keeps is in a folder of the player's own, and it has no console: what stops it is said in a small window.
 use std::path::{Path, PathBuf};
 
+use base::jobs::Pool;
+use world::worlds::{Stand, Which};
+
+use crate::made::Made;
+
 /// Whether this is that game. A page is neither: it has no files.
 pub const AWAY: bool = cfg!(not(any(feature = "watch", target_arch = "wasm32")));
 /// The player's folder, in Windows' own for what a program keeps on this computer alone.
 const OWN: &str = "Stargate Galaxy/player";
 /// What the launcher says of its two folders, in its own.
 const PLACES: &str = "places.json";
-/// The world each player begins on, drawn once for their install (the owner, 2026-12-30: "each player should have a random seed assigned to their install, so that each
-/// player starts somewhere different"): its seed, in the player's own folder. (World 3000 is who makes the game's own.)
-const FIRST: &str = "first-world.txt";
+/// The player's save, in their own folder: where they are, their ships, their places, what crossed the ground, and the world they begin on. Their settings and the logs are
+/// none of it. The launcher erases it whole (launcher/src/home.rs `Home::erases`), and the next start is a new game.
+const SAVE: &str = "save";
+/// The world each player begins on, in their save (the owner, 2026-12-30: "each player should have a random seed", "tied to the player's save, that they should be able to
+/// erase to generate a new one on next start"). (World 3000 is who makes the game's own.)
+const FIRST: &str = "world.txt";
 /// Seeds drawn from: names short enough to be told to a friend.
 const SEEDS: u32 = 1_000_000;
 
@@ -39,6 +47,16 @@ pub fn own() -> Result<PathBuf, String> {
     std::fs::create_dir_all(&own).map_err(|e| format!("{}: {e}", own.display()))?;
     Ok(own)
 }
+/// Where the save is, of what is kept in `root`: beside all the rest for who works on the game.
+pub fn save(root: &Path) -> PathBuf {
+    if !AWAY {
+        return root.into();
+    }
+    let save = root.join(SAVE);
+    // (It can't be: what is written there then says so.)
+    let _ = std::fs::create_dir_all(&save);
+    save
+}
 /// What came with the program, beside it; none, it is not there.
 pub fn beside(name: &str) -> Option<PathBuf> {
     AWAY.then(|| std::env::current_exe().ok()).flatten().and_then(|e| there(e.parent()?, name))
@@ -47,30 +65,41 @@ fn there(folder: &Path, name: &str) -> Option<PathBuf> {
     Some(folder.join(name)).filter(|p| p.exists())
 }
 
-/// Whether one can begin there: a person can breathe, it is neither frozen nor scorching by its gate, and its land is made (undersea and caverns are not yet).
+/// Whether one can begin there: a person can live on it (`livable`), its land is made (undersea and caverns are not yet), and it is none of the show's.
 fn fit(seed: u32) -> bool {
-    use rules::environment::{Biome, derive_environment, gate_temperature, normalized_gases};
+    use rules::environment::{Biome, derive_environment};
     let env = derive_environment(seed);
-    // (Its oxygen's own pressure, bar: from that of a high mountain's town to what a diver may breathe.)
-    let oxygen = env.atmosphere.pressure * normalized_gases(&env.atmosphere).o2;
     let made = !matches!(env.biome, Biome::Undersea | Biome::Cavern | Biome::Icecave);
-    made && rules::canon::canon_of(seed).is_none() && (0.13..0.4).contains(&oxygen) && (-10.0..38.0).contains(&gate_temperature(&env, None))
+    made && rules::canon::canon_of(seed).is_none() && rules::limits::livable(&env, &rules::system::star_system(&env, seed))
 }
-/// By chance, the first that is fit.
-fn drawn() -> u32 {
+/// The year's mean where one first steps out, °C: from Siberia's coldest towns to the hottest place ever lived in. (What kills is farther: `rules::limits`. But a world's own
+/// mean says little of its gate's: of 108 gates on worlds fit to live on, one stood at -63, and one in four out of these.)
+const MILD: std::ops::RangeInclusive<f64> = -15.0..=36.0;
+/// Whether one steps out of its gate, where it does stand, alive and in the mild: its map made for it, a second or two of the whole computer.
+pub fn mild(seed: u32, pool: &Pool) -> bool {
+    pool.all_hands(true);
+    let place = Made::new(Which::gate(seed), (Stand::Drawn, false, None), 1, (pool, &mut |_| ()));
+    pool.all_hands(false);
+    place.is_ok_and(|(_, p)| p.gate.place.livable && !p.gate.place.make_do && MILD.contains(&p.gate.place.warmth))
+}
+/// So many gates looked at, at the most: one in four is refused.
+const LOOKED: usize = 8;
+/// By chance, the first that is fit and whose gate is `mild`.
+fn drawn(mild: impl FnMut(&u32) -> bool) -> u32 {
     use std::hash::BuildHasher;
     let by = std::hash::RandomState::new();
-    (0..10_000u32).map(|n| (by.hash_one(n) % u64::from(SEEDS)) as u32).find(|s| fit(*s)).unwrap_or(3000)
+    let mut fits = (0..10_000u32).map(|n| (by.hash_one(n) % u64::from(SEEDS)) as u32).filter(|s| fit(*s));
+    fits.by_ref().take(LOOKED).find(mild).or_else(|| fits.next()).unwrap_or(3000)
 }
-/// This player's, kept in `own`; drawn where there is none, or where the last run stopped before that world was ever open: one that can't be opened would else keep them
+/// This player's, kept in their `save`; drawn where there is none, or where the last run stopped before that world was ever open: one that can't be opened would else keep them
 /// out of the game for good.
-pub fn first_world(own: &Path, well: bool) -> u32 {
-    let file = own.join(FIRST);
-    let kept = std::fs::read_to_string(&file).ok().and_then(|t| t.trim().parse().ok());
-    if let Some(seed) = kept.filter(|_| well || own.join(crate::resume::FILE).exists()) {
+pub fn first_world(save: &Path, well: bool, mild: impl FnMut(&u32) -> bool) -> u32 {
+    let file = save.join(FIRST);
+    let kept: Option<u32> = std::fs::read_to_string(&file).ok().and_then(|t| t.trim().parse().ok());
+    if let Some(seed) = kept.filter(|_| well || save.join(crate::resume::FILE).exists()) {
         return seed;
     }
-    let seed = drawn();
+    let seed = drawn(mild);
     // (Not kept, it is drawn again at the next start: said by nobody, and no harm.)
     let _ = std::fs::write(&file, seed.to_string());
     seed
@@ -130,19 +159,35 @@ mod tests {
     }
     #[test]
     fn each_player_begins_on_a_world_of_their_own() {
+        let any = |_: &u32| true;
         let dir = std::env::temp_dir().join(format!("stargate-first-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a folder");
-        let first = first_world(&dir, true);
-        assert!(fit(first) && first_world(&dir, true) == first, "the same at every start");
-        let again: Vec<u32> = (0..4).map(|_| first_world(&dir, false)).collect();
+        let first = first_world(&dir, true, any);
+        assert!(fit(first) && first_world(&dir, true, any) == first, "the same at every start");
+        let again: Vec<u32> = (0..4).map(|_| first_world(&dir, false, any)).collect();
         assert!(again.iter().any(|s| *s != first), "another where that one stopped the game before it was open: {again:?}");
         std::fs::write(dir.join(crate::resume::FILE), "there").expect("written");
-        assert_eq!(first_world(&dir, false), again[3], "it had been open: theirs");
+        assert_eq!(first_world(&dir, false, any), again[3], "it had been open: theirs");
+        std::fs::remove_dir_all(&dir).expect("cleared");
+        std::fs::create_dir_all(&dir).expect("a folder");
+        assert!((0..4).any(|_| { std::fs::remove_file(dir.join(FIRST)).ok(); first_world(&dir, true, any) != again[3] }), "erased, another");
         std::fs::remove_dir_all(&dir).expect("cleared");
         let share = (0..2000).filter(|s| fit(*s)).count();
-        assert!((400..1600).contains(&share), "many to draw from: {share} in 2000");
-        let many: std::collections::BTreeSet<u32> = (0..50).map(|_| drawn()).collect();
+        assert!((1000..1900).contains(&share), "many to draw from: {share} in 2000");
+        let many: std::collections::BTreeSet<u32> = (0..50).map(|_| drawn(any)).collect();
         assert!(many.len() > 45 && !many.contains(&3000), "{many:?}");
+    }
+    #[test]
+    fn one_steps_out_into_the_mild() {
+        let pool = Pool::for_this_computer();
+        assert!(fit(501_221) && !mild(501_221, &pool), "a rock whose gate stands at -63");
+        assert!(mild(3000, &pool));
+        let mut looked = Vec::new();
+        let seed = drawn(|s| {
+            looked.push(*s);
+            looked.len() == 3
+        });
+        assert_eq!((looked.len(), looked[2]), (3, seed), "another till one is");
     }
     #[test]
     fn what_stops_it_is_said_in_a_few_words() {

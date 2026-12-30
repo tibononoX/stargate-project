@@ -265,6 +265,14 @@ impl Program {
                 self.remove = true;
                 events.exit();
             }
+            Asked::Erase => {
+                self.shown.word = Some(match self.home.erases(self.shown.branch) {
+                    Ok(()) => "Your save is erased: the next start is a new game".into(),
+                    Err(e) => format!("Your save couldn't be erased: {e}"),
+                });
+                self.shown.save = self.home.has_save(self.shown.branch);
+                self.again();
+            }
             Asked::Answer { yes, name } => self.answers(|a| {
                 a.named(&name);
                 a.says(yes, runs::now())
@@ -334,7 +342,8 @@ impl Program {
                     self.shown.free = places.each_ref().map(|p| folders::free(p));
                     self.shown.places = places;
                 }
-                (self.shown.word, self.shown.branch) = (None, s.branch);
+                (self.shown.word, self.shown.branch, self.shown.erasing) = (None, s.branch, false);
+                self.shown.save = self.home.has_save(s.branch);
                 self.state = s;
             }
         }

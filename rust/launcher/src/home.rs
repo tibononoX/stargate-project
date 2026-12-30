@@ -18,6 +18,8 @@ pub const LAUNCHER: &str = "Stargate Galaxy Launcher.exe";
 pub const FOLDER: &str = "Stargate Galaxy";
 const TOLD: &str = "release.json";
 const PLACES: &str = "places.json";
+/// A branch's save, among the player's own files (desk/src/away.rs, `SAVE`).
+pub const SAVE: &str = "save";
 /// The launcher of before, which Windows lets no one delete while it runs; the one that comes.
 pub const OLD: &str = "Stargate Galaxy Launcher.old.exe";
 pub const NEXT: &str = "Stargate Galaxy Launcher.new.exe";
@@ -85,6 +87,22 @@ impl Home {
     pub fn saved(&self) -> PathBuf {
         let chosen = self.places().saved.filter(|p| p.is_absolute());
         chosen.or_else(|| Home::usual().map(|h| h.0.join("player"))).unwrap_or_else(|| self.0.join("player"))
+    }
+    fn save(&self, branch: Branch) -> PathBuf {
+        self.saved().join(branch.name()).join(SAVE)
+    }
+    /// Whether there is a game to go on with.
+    pub fn has_save(&self, branch: Branch) -> bool {
+        self.save(branch).is_dir()
+    }
+    /// The save erased: whole or not at all, for half of one is nobody's game.
+    pub fn erases(&self, branch: Branch) -> io::Result<()> {
+        let (save, gone) = (self.save(branch), self.saved().join(branch.name()).join("save.erased"));
+        if gone.exists() {
+            patient(|| fs::remove_dir_all(&gone))?;
+        }
+        patient(|| fs::rename(&save, &gone))?;
+        patient(|| fs::remove_dir_all(&gone)).or(Ok(()))
     }
     /// They are there from now on.
     pub fn saves(&self, to: &Path) -> io::Result<()> {

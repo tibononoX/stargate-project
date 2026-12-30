@@ -28,7 +28,7 @@ fn main() {
     if AWAY {
         let own = root().unwrap_or_default();
         let well = Reports::ended_well(&own.join("logs"));
-        args = away::told(args, well, || away::first_world(&own, well));
+        args = away::told(args, well, || away::first_world(&away::save(&own), well, |s| away::mild(*s, &Pool::for_this_computer())));
     }
     let told = Told::of(args.into_iter()).and_then(|t| Ok((root()?, t)));
     let (root, t) = match told {

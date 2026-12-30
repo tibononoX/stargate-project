@@ -307,7 +307,7 @@ pub fn started(t: &mut Told, root: &Path) {
     if t.resume != Some(true) {
         return;
     }
-    let read = std::fs::read_to_string(root.join(FILE)).ok().and_then(|text| Resume::read(&text));
+    let read = std::fs::read_to_string(crate::away::save(root).join(FILE)).ok().and_then(|text| Resume::read(&text));
     match read {
         Some(r) if r.told(t) => {
             println!("resumed: {}", r.world);
@@ -328,7 +328,7 @@ pub struct Keeper {
 impl Keeper {
     pub fn new(root: &Path) -> Keeper {
         let long = Instant::now().checked_sub(AGAIN).unwrap_or_else(Instant::now);
-        Keeper { file: root.join(FILE), build: root.join(BUILD), written: long, looked: long, said: None }
+        Keeper { file: crate::away::save(root).join(FILE), build: root.join(BUILD), written: long, looked: long, said: None }
     }
     /// Each frame: written if it is time, or `now`.
     pub fn beat(&mut self, f: &Flown, screened: &mut Screened, t: &Told, now: bool) {

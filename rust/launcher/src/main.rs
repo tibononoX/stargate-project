@@ -119,12 +119,16 @@ fn shot(file: &str, named: &str, size: &str) -> Result<(), String> {
         }
         "offline" => State { word: Some("The site can't be reached: this is the last version that came".into()), ..at(At::Ready) },
         "stuck" => State { at: At::Stuck("The site can't be reached. Is this computer online?".into()), ..State::default() },
+        "erasing" => {
+            (shown.settings, shown.save, shown.erasing) = (true, true, true);
+            at(At::Ready)
+        }
         "asking" => {
             shown.runs.ask = true;
             at(At::Ready)
         }
         "settings" => {
-            shown.settings = true;
+            (shown.settings, shown.save) = (true, true);
             shown.runs = Runs { yes: true, code: Some("K7F-42Q".into()), any: true, name: "Someone".into(), ..Runs::default() };
             at(At::Ready)
         }

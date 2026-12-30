@@ -102,7 +102,7 @@ const NAMED: &str = "So that who makes the game knows which runs are yours. Leav
 const HAD: &str = "Deletes every run of yours the site has, and your nickname with them. The code is the one your runs are known by.";
 /// Its lines in the settings: the last two only where there is something they are of.
 pub(super) fn settings(ui: &mut Ui, shown: &mut Shown) {
-    let line = |ui: &mut Ui| ui.allocate_exact_size(vec2(ui.available_width(), 3.6 * UNIT), Sense::hover()).0;
+    let line = |ui: &mut Ui| ui.allocate_exact_size(vec2(ui.available_width(), LINE * UNIT), Sense::hover()).0;
     let r = line(ui);
     named(ui, pos2(r.left(), r.center().y), "Send how my games went", SENDS);
     if switch(ui, Rect::from_center_size(pos2(r.right() - 1.7 * UNIT, r.center().y), vec2(3.4, 1.75) * UNIT), "Send how my games went", shown.runs.yes) {
