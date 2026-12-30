@@ -6,13 +6,13 @@
 // A pixel looks for the hairlines that run the one way that can shine there, no others: thousands of them for the price of four.
 
 // One line of a set: how much of it is there; how much of the light that falls on it it sends to the eye; its own tint, 0 to 1.
-struct Strand_ {
+struct OneLine_ {
   much: f32,
   lit: f32,
   tint: f32,
 }
 // A set of lines all one way: so many ways in all, so far apart, each within so long a stretch, m; so wide at the most, m; pressed harder and softer every so far, m.
-struct Strands_ {
+struct LineSet_ {
   ways: f32,
   apart: f32,
   reach: f32,
@@ -22,8 +22,8 @@ struct Strands_ {
 }
 // `p`: the place on the glass; `h`: along the glass, the way to the eye and the way to the light, added: a line shines where it runs square to it. `k`: which way of the set's; `share`: of its lines, how
 // many are there.
-fn strand_(s: Strands_, p: vec2f, h: vec2f, k: f32, share: f32, px: f32) -> Strand_ {
-  let none_: Strand_ = Strand_(0.0, 0.0, 0.0);
+fn strand_(s: LineSet_, p: vec2f, h: vec2f, k: f32, share: f32, px: f32) -> OneLine_ {
+  let none_: OneLine_ = OneLine_(0.0, 0.0, 0.0);
   let turn: f32 = k * 3.14159265 / s.ways;
   let way: vec2f = vec2f(cos(turn), sin(turn));
   let along: f32 = dot(p, way);
@@ -59,10 +59,10 @@ fn strand_(s: Strands_, p: vec2f, h: vec2f, k: f32, share: f32, px: f32) -> Stra
   let rough: f32 = 0.03 + 0.11 * m.y * m.y;
   let runs: vec2f = way + vec2f(-way.y, way.x) * (tilt + 2.0 * bend * t) * s.apart / (half_ * s.reach);
   let aside: f32 = dot(runs, h) / rough;
-  return Strand_(much, much * exp(-aside * aside) * 0.045 / (0.02 + rough), fract(31.0 * m.x));
+  return OneLine_(much, much * exp(-aside * aside) * 0.045 / (0.02 + rough), fract(31.0 * m.x));
 }
 // The pits grit left: so far apart at the most, m, a cell of theirs in so many with one.
-fn pits_(p: vec2f, apart: f32, share: f32, px: f32, own: i32) -> f32 {
+fn gritPits_(p: vec2f, apart: f32, share: f32, px: f32, own: i32) -> f32 {
   let cell: vec2f = floor(p / apart);
   let r: vec3f = roundWay_(vec3i(vec2i(cell), own));
   let off: vec2f = (p / apart - cell - 0.5 - 0.38 * r.xy) * apart;
@@ -74,9 +74,9 @@ fn pits_(p: vec2f, apart: f32, share: f32, px: f32, own: i32) -> f32 {
 // (Next to white: a scratch splits the light a little.)
 fn tinted_(t: f32) -> vec3f { return 1.0 + 0.16 * sin(6.2832 * t + vec3f(0.0, 2.1, 4.2)); }
 
-const HAIRS_: Strands_ = Strands_(13.0, 0.0032, 0.07, 0.00013, 0.0045, 1000);
-const LINES_: Strands_ = Strands_(11.0, 0.010, 0.2, 0.00024, 0.006, 2000);
-const GOUGES_: Strands_ = Strands_(3.0, 0.11, 0.5, 0.0006, 0.031, 3000);
+const HAIRS_: LineSet_ = LineSet_(13.0, 0.0032, 0.07, 0.00013, 0.0045, 1000);
+const LINES_: LineSet_ = LineSet_(11.0, 0.010, 0.2, 0.00024, 0.006, 2000);
+const GOUGES_: LineSet_ = LineSet_(3.0, 0.11, 0.5, 0.0006, 0.031, 3000);
 
 // Of the light that falls on the glass, what its scratches send to the eye (xyz); how much they hide of what is behind (w). `near`: 0 looking straight at the light, 4 with one's back to it; `worn`: how rubbed
 // the glass is; `struck`: how many deep ones.
@@ -100,17 +100,17 @@ fn scratched_(q: vec2f, h: vec2f, near: f32, worn: f32, struck: f32, px: f32) ->
     let kl: f32 = floor(shines * LINES_.ways) + f32(e);
     let wh: f32 = smoothstep(1.0, 0.0, abs(shines * HAIRS_.ways - kh));
     let wl: f32 = smoothstep(1.0, 0.0, abs(shines * LINES_.ways - kl));
-    let hair: Strand_ = strand_(HAIRS_, p, g, select(kh, 0.0, kh >= HAIRS_.ways), (0.1 + 0.6 * worn) * rub, px);
-    let line: Strand_ = strand_(LINES_, p, g, select(kl, 0.0, kl >= LINES_.ways), (0.06 + 0.5 * worn) * rub, px);
+    let hair: OneLine_ = strand_(HAIRS_, p, g, select(kh, 0.0, kh >= HAIRS_.ways), (0.1 + 0.6 * worn) * rub, px);
+    let line: OneLine_ = strand_(LINES_, p, g, select(kl, 0.0, kl >= LINES_.ways), (0.06 + 0.5 * worn) * rub, px);
     lit += 1.2 * wh * hair.lit * tinted_(hair.tint) + 1.5 * wl * line.lit * tinted_(line.tint);
     hides = max(hides, 0.1 * max(wh * hair.much, wl * line.much));
   }
   for (var k: i32 = 0; k < 3; k++) {
-    let deep: Strand_ = strand_(GOUGES_, p, g, f32(k) + 0.37, 0.42 * struck, px);
+    let deep: OneLine_ = strand_(GOUGES_, p, g, f32(k) + 0.37, 0.42 * struck, px);
     lit += 1.1 * deep.lit * tinted_(deep.tint);
     hides = max(hides, 0.35 * deep.much);
   }
-  lit += 0.7 * pits_(q, 0.0045, 0.16 * worn * rub * rub, px, 51) + 0.7 * pits_(q + 0.3, 0.013, 0.2 * worn * rub, px, 52);
+  lit += 0.7 * gritPits_(q, 0.0045, 0.16 * worn * rub * rub, px, 51) + 0.7 * gritPits_(q + 0.3, 0.013, 0.2 * worn * rub, px, 52);
   // (Brightest close to the sun; and what is too fine to be seen one by one, a faint bloom.)
   return vec4f(lit * (0.03 + 1.9 * exp(-5.0 * near) + 3.0 * exp(-40.0 * near)) + 0.03 * worn * rub * exp(-9.0 * near), hides);
 }
