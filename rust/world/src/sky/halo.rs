@@ -160,7 +160,7 @@ mod tests {
         assert!(at(0.85)[0] > 1.05 * at(1.0)[0] && at(0.02)[0] < 0.4);
         // (As fast just past its world as just before it.)
         let pace = |far: f64| (at(far * 0.99)[0] / at(far)[0]).ln();
-        assert!((pace(1.05) / pace(0.95) - 1.0).abs() < 0.3, "{} {}", pace(1.05), pace(0.95));
+        assert!((pace(1.05) / pace(0.95) - 1.0).abs() < 0.2, "{} {}", pace(1.05), pace(0.95));
     }
     /// A dead star, a point almost to its ground, grows all the way there.
     #[test]
