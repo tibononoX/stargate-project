@@ -5,7 +5,6 @@ use base::num::{V2, V4};
 use rules::galaxy::GalaxySky;
 use rules::light::air::air_mass_table;
 use rules::light::{SUN_CD, V3, lum};
-use rules::weather::WeatherKind;
 
 use super::{Back, Crowns};
 use crate::given::Frame;
@@ -16,6 +15,7 @@ use crate::sky::light::{LandLight, land_around, north_of};
 use crate::sky::northern::Northern;
 use crate::sky::seasons::{Now, Year, snow_on};
 use crate::sky::{Eye, Hour, SUN_SIZE, Sky};
+use crate::weather::AtEye;
 use crate::worlds::{Here, Placed};
 
 /// How much the lamps one carries close the eye (his flashlight, the jumper's headlight; `carried`): a share of the way they would (in its log), and
@@ -131,16 +131,16 @@ pub struct When {
     pub time: f64,
     pub played: f64,
     pub since: f64,
-    pub forced: Option<WeatherKind>,
+    pub forced: Option<AtEye>,
 }
 
 impl When {
     /// Its weather held clear, or as its world has it (the Ascended Editor's Light and layers).
     pub fn hold_clear(&mut self, clear: bool) {
-        self.forced = clear.then_some(WeatherKind::Clear);
+        self.forced = clear.then_some(AtEye::CLEAR);
     }
     pub fn held_clear(&self) -> bool {
-        self.forced == Some(WeatherKind::Clear)
+        self.forced == Some(AtEye::CLEAR)
     }
 }
 

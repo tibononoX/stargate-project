@@ -110,7 +110,7 @@ fn a_night_s_lights_are_what_they_are_each_beside_the_others() {
 #[test]
 #[ignore = "told for pictures, holds nothing"]
 fn nights_to_look_at() {
-    const NAMES: [&str; 6] = ["the stars alone", "a moon", "the giant", "a quiet display", "a great one", "a great one, overcast"];
+    const NAMES: [&str; 5] = ["the stars alone", "a moon", "the giant", "a quiet display", "a great one"];
     let cold = |giant: bool| {
         (1..600u32).filter(move |&seed| {
             world::worlds::Facts::new(world::worlds::Which::gate(seed)).is_some_and(|f| {
@@ -125,7 +125,7 @@ fn nights_to_look_at() {
         let km = sky.radius / 1000.0;
         let mut h = Hour::default();
         // (How good, the time, where its light is from the gate: right, up, ahead.)
-        let mut best = [(0f64, 0f64, [0f64; 3]); 6];
+        let mut best = [(0f64, 0f64, [0f64; 3]); 5];
         for n in 0..6000 {
             // (Under their ring or not, a few looks tell.)
             if n == 600 && !giants && best[4].0 < 40.0 && best[1].0 < 0.1 {
@@ -139,15 +139,14 @@ fn nights_to_look_at() {
             let of = |giant: bool| h.lights.iter().filter(|b| matches!(b.of, LightOf::Giant) == giant).map(|b| (SUN_CD * lum(core::array::from_fn(|k| b.light[k] * h.star[k])) * b.at[1].max(0.0), b.at)).fold((0.0, [0.0; 3]), |a, b| if b.0 > a.0 { b } else { a });
             let ((moons, moon_at), (giant, giant_at)) = (of(false), of(true));
             let (much, kr) = h.aurora.as_ref().map_or((0.0, 0.0), |a| (a.now.activity, a.now.kr * northern::share(&a.now, Eye::GATE.up, a.pole, a.night, km)));
-            let (clear, dark) = (1.0 - h.overcast, 1.0 / (1.0 + 1000.0 * (moons + giant)));
+            let dark = 1.0 / (1.0 + 1000.0 * (moons + giant));
             let low = if (0.2..0.6).contains(&giant_at[1]) { 1.0 } else { 0.1 };
             let good = [
-                (clear * dark / (1.0 + kr), [0.0; 3]),
-                (clear * moons / (1.0 + kr), moon_at),
-                (clear * giant * low, giant_at),
-                (if (0.2..0.4).contains(&much) { clear * dark * kr } else { 0.0 }, [0.0; 3]),
-                (clear * dark * kr, [0.0; 3]),
-                (if h.overcast > 0.9 { dark * kr } else { 0.0 }, [0.0; 3]),
+                (dark / (1.0 + kr), [0.0; 3]),
+                (moons / (1.0 + kr), moon_at),
+                (giant * low, giant_at),
+                (if (0.2..0.4).contains(&much) { dark * kr } else { 0.0 }, [0.0; 3]),
+                (dark * kr, [0.0; 3]),
             ];
             for (b, g) in best.iter_mut().zip(good) {
                 if g.0 > b.0 {
@@ -155,7 +154,7 @@ fn nights_to_look_at() {
                 }
             }
         }
-        let has = [best[4].0 > 40.0 && best[5].0 > 20.0, best[1].0 > 0.2 && best[1].0 < 3.0];
+        let has = [best[4].0 > 40.0, best[1].0 > 0.2 && best[1].0 < 3.0];
         if !giants && !(0..2).any(|k| has[k] && !told[k]) {
             continue;
         }

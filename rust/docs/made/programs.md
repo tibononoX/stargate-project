@@ -178,7 +178,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | show | 13 | pass/{show, window} |
 | sort | 597 | bound, farPages, kit, made/{blocks, pieces}, pass/sort, tables, world |
 | ring_mean | 66 | bound, pass/ring_mean, rings |
-| weather_worked | 495 | hash, pass/weather_map, sums_card, weather, winds, world |
+| weather_worked | 496 | hash, pass/weather_map, sums_card, weather, winds, world |
 | weather_halved | 23 | pass/weather_map |
 | weather_showers | 27 | pass/weather_showers |
 | weather_asked | 63 | pass/weather_asked, weather_seen |

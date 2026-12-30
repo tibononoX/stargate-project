@@ -29,7 +29,7 @@ var<private> combed_: vec3f;
 var<private> west_: f32;
 var<private> band_: f32;
 var<private> eye_: f32;
-// (How thick its fog lies, 0 to 1; how warm it is now, °C; how hard the land lifts its wind, -1 to 1.)
+// (How thick its fog lies, 0 to 1; how warm it is now, °C; how hard the land lifts its wind, -1 to 1; how much of its rain is no shower's, mm/h.)
 var<private> place_: vec4f;
 
 fn ease_(a: f32, b: f32, v: f32) -> f32 {
@@ -306,7 +306,8 @@ fn weatherAt(d: vec3f, on: vec4f, skies_: vec4f, falls_: vec4f, place: vec4f) {
   sky_.middle = clear * covered_(skies.y, middle, 0.5);
   sky_.high = clear * covered_(skies.z, even_(f.z, 2), 0.8);
   sky_.tower = clear * covered_(skies.w, towers, 0.3);
-  sky_.rain = clear * (falling_(falls.x, middle, falls.z) + falling_(falls.y, towers, falls.w));
+  place_.w = clear * falling_(falls.x, middle, falls.z);
+  sky_.rain = place_.w + clear * falling_(falls.y, towers, falls.w);
   // (Heaps in the cold air behind a front and round towers; a sheet under a front's own deck. An anvil spreads some three times as wide as what bears it.)
   let behind: f32 = select(0.0, ease_(80.0, 400.0, sky_.front) * (1.0 - ease_(1500.0, 2500.0, sky_.front)), sky_.arm < 0.0);
   let heaped: f32 = clamp(on.z + 0.4 * behind + 0.3 * sky_.tower - 0.6 * deck, 0.0, 1.0);
