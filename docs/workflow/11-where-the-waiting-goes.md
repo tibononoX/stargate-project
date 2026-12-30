@@ -64,7 +64,13 @@ The owner: "With our turns slots data, job length etc, is there any more optimiz
 
 With builds a third shorter and pictures a quarter, 44 h; with W6 as well, 29. The model leaves out some of the line's rules and gives 94 h where 155 were waited: go by how the figures compare, not by the hours.
 
-## 30 December: the timings gathered
+## 30 December: the timings gathered, and the door shut for good
+
+Five timings stood in line all morning while 156 other jobs started: the owner had laid them there ("They're not stuck ,I just keep pushing them back manually to prioritize other jobs"). One laid behind others by hand holds
+none of them back. Looked for meanwhile, two small faults of the line, by reading and by tests, how often they counted not known; mended by Tool - Overview app, `scripts/turnTimed.mjs`:
+
+- As a turn with a copy open ended, the timings' tickets named that copy for up to two seconds more; taken for a copy that holds no turn, it let anybody start. Now that has to be so for 20 seconds (`lonely`, `loose` on the ticket).
+- A job let in before a timing makes room for others only up to the time it was let in for (`until`), however late it runs or is found to be: else one after another moves the timing's start on.
 
 **The timings gathered, and run together** (the owner, the same day: "let sessions crank as much work as possible until they wait for timings (that accumulates), then a button [...] Or would that slow down overall process?").
 In the eight days to then, 523 timings ran in 351 groups, 1,588 minutes; before each group the places stood empty for 2.3 minutes on average (one place's minutes), some 100 a day. Gathered in three or four groups a day, most

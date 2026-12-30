@@ -1,7 +1,7 @@
 //! What goes before a timing that is next: what should be over before it can start (the owner, 2026-12-26: "locking 2 slots for 23min just because a timing is next
 //! isn't right"). The same line as scripts/turnTimed.test.mjs.
 use overview::read::guess;
-use overview::read::turns::{Mode, Ticket, queue, starts};
+use overview::read::turns::{Held, Mode, Ticket, queue, starts};
 
 const MIN: i64 = 60_000;
 
@@ -21,6 +21,9 @@ fn short_jobs_go_before_a_timing_that_waits_for_a_long_one() {
     assert_eq!(ids(&all, 8 * MIN, Mode::Slow), ["short", "timing", "long", "silent"]);
     assert_eq!(ids(&all, 14 * MIN, Mode::Normal), ["timing", "long", "short", "silent"], "near its end");
     assert_eq!(ids(&all, 20 * MIN, Mode::Normal), ["short", "timing", "long", "silent"], "past it, short ones alone (the owner, 2026-12-30)");
+    // (One let in before it, found to last longer since, makes no more room than it was let in for: scripts/turnTimed.test.mjs.)
+    let let_in = [Ticket { started: Some(1), held: Held { until: Some(4 * MIN), ..Held::default() }, ..ticket("let in", 1, 40) }, timing.clone(), ticket("short", 4, 3)];
+    assert_eq!(ids(&let_in, 2 * MIN, Mode::Normal), ["timing", "short"]);
     let game = all.clone().map(|t| if t.id == "short" { Ticket { kind: "open".into(), ..t } } else { t });
     assert_eq!(ids(&game, 20 * MIN, Mode::Normal), ["timing", "long", "silent", "short"], "never the game");
     let unsaid = [Ticket { lasts: None, ..merge.clone() }, timing.clone(), ticket("short", 4, 3)];

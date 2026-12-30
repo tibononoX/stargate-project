@@ -105,17 +105,17 @@ test('a merge of the overview goes before all that wait, timings too, and beside
 });
 
 test('a timing waits for the open copies, the others go on, and none more is opened', () => {
-  const timing = t('b', 'load', 2, { timing: true, copies: ['editor'] });
+  const timing = t('b', 'load', 2, { timing: true, copies: ['editor'], loose: true });
   const late = 10;
   const all = [timing, t('c', 'plants', 3), t('d', 'sea', 4, { kind: 'open' }), t('e', 'main', 5)];
   expect(['b', 'c', 'd', 'e'].filter((id) => mayStart(all, id, late))).toEqual(['c', 'e']);
   // Closed: the timing holds the others back again, and goes.
-  const closed = [{ ...timing, copies: undefined }, ...all.slice(1)];
+  const closed = [{ ...timing, copies: undefined, loose: undefined }, ...all.slice(1)];
   expect(['b', 'c', 'd', 'e'].filter((id) => mayStart(closed, id, late))).toEqual(['b']);
   // One of another session, which has no copy to wait for, goes meanwhile.
   expect(mayStart([timing, t('f', 'editor', 6, { timing: true })], 'f', 10)).toBe(true);
   // One that holds a turn is waited for as any job is: what would last longer than it doesn't start.
-  const held = [t('g', 'editor', 1, { started: 1, kind: 'open', lasts: 60_000 }), timing, { ...all[1], lasts: 50_000 }, { ...all[3], lasts: 90_000 }];
+  const held = [t('g', 'editor', 1, { started: 1, kind: 'open', lasts: 60_000 }), { ...timing, loose: undefined }, { ...all[1], lasts: 50_000 }, { ...all[3], lasts: 90_000 }];
   expect(['b', 'c', 'e'].filter((id) => mayStart(held, id, late, { most: WITH_ROOM }))).toEqual(['c']);
 });
 
