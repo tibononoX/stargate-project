@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { needs } from './laptop.mjs';
 
 /** Where nothing alike was seen yet, ms: a build, the game open. */
 const NEW = { build: 70_000, game: 90_000 };
@@ -64,13 +65,15 @@ const file = (dir, id) => path.join(dir, `${id}.tests`);
 export function tell(dir, id, told) {
   if (id && existsSync(dir)) writeFileSync(file(dir, id), JSON.stringify(told));
 }
-export function heard(dir, id) {
+function said(dir, id) {
   try {
-    const told = JSON.parse(readFileSync(file(dir, id), 'utf8'));
-    return !told.unsure && told.at > 0 && told.left >= 0 ? told : undefined;
+    return JSON.parse(readFileSync(file(dir, id), 'utf8'));
   } catch {
     return undefined;
   }
+}
+export function heard(dir, id, told = said(dir, id)) {
+  return told && !told.unsure && told.at > 0 && told.left >= 0 ? told : undefined;
 }
 
 const LOOK_MS = 2000;
@@ -78,9 +81,17 @@ const LOOK_MS = 2000;
 export function follow(dir, me, about, write, every = LOOK_MS) {
   let last = 0;
   const look = () => {
-    const told = heard(dir, me.id);
-    if (!told || told.at === last) return;
-    last = told.at;
+    const all = said(dir, me.id);
+    if (!all || all.at === last) return;
+    last = all.at;
+    // (On the laptop: once what kept its other place shut is over, another may go beside; `rest`, what else is in the job.)
+    if (all.needs && me.far) {
+      const more = needs([], about.rest);
+      for (const k of ['big', 'draws']) me[k] = (me[k] && (all.needs[k] || more[k])) || undefined;
+      write();
+    }
+    const told = heard(dir, me.id, all);
+    if (!told) return;
     const lasts = now(told, about, me.started);
     me.tested ??= lasts;
     // (Where it builds or opens the game after them, no less than was foretold: that is still to come as they end.)
