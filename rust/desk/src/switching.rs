@@ -22,10 +22,11 @@ struct Held {
     world: WorldId,
     /// How much of it was there when last told: nothing yet, its land, its scene too.
     there: u8,
+    from: Instant,
 }
 impl Held {
     fn new(id: u32, world: WorldId) -> Held {
-        Held { id, world, there: 0 }
+        Held { id, world, there: 0, from: Instant::now() }
     }
     /// Told once each, as it comes, and how far off it is still: whether it is there before one is.
     fn told(&mut self, now: &HeldAs, near: &[Near]) {
@@ -33,7 +34,8 @@ impl Held {
         if there > std::mem::replace(&mut self.there, there)
             && let Some(n) = near.iter().find(|n| n.id == self.id)
         {
-            println!("ahead: {:?} ({:?}), its {} there, {:.0} of its radii off, {:.0} its frame's", n.b.key, n.part, ["", "land", "scene"][usize::from(there)], n.near, n.over);
+            let (what, s) = (["", "land", "scene"][usize::from(there)], self.from.elapsed().as_secs_f64());
+            println!("ahead: {:?} ({:?}), its {what} there after {s:.1} s, {:.0} of its radii off, {:.0} its frame's", n.b.key, n.part, n.near, n.over);
         }
     }
 }
