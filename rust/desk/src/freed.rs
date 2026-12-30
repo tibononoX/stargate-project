@@ -52,7 +52,7 @@ fn place_of(at: &At, chart: &Chart, r: f64) -> ([f64; 3], [[f64; 3]; 3]) {
     let looks = crate::dhd_hand::view_axes(at).map(|v| [0, 1, 2].map(|i| frame[0][i] * v[0] + frame[1][i] * v[1] + frame[2][i] * v[2]));
     (at.up.map(|c| c * (r + at.y)), looks)
 }
-fn eye_of(p: [f64; 3], [right, _, back]: [[f64; 3]; 3], chart: &Chart, r: f64) -> At {
+pub(crate) fn eye_of(p: [f64; 3], [right, _, back]: [[f64; 3]; 3], chart: &Chart, r: f64) -> At {
     let far = length(p);
     let up = p.map(|c| c / far);
     let frame = chart.frame(up);
@@ -102,7 +102,7 @@ impl Flown {
         self.freed.refused.filter(|t| t.elapsed().as_secs_f64() < TOLD).map(|_| "No ground to stand on: fly down to a world")
     }
     /// The sky's bodies told it as they are from this world now.
-    fn freed_told(&mut self) {
+    pub(crate) fn freed_told(&mut self) {
         let hour = &self.over.light.hour;
         let now = (self.over.place().mapped.facts.which, hour.time);
         if self.freed.told != Some(now) {

@@ -45,6 +45,7 @@ Hours are of a session's own work, not counting the wait for a turn. Each leaves
 | DG9 | Checks in words, lists and moments kept for all | 2 to 3 |
 | DG10 | Fly by one order (DG4, both ships) | 2 to 4 |
 | DG11 | Shorter waits, measured first | 3 to 5 |
+| DG12 | A copy opens where its list begins, not at the gate; beside any moon or planet by one order | 1 to 2 |
 
 16 to 28 hours. **DG5, DG6 and DG7 first** (6 to 11): they mend what costs the most, and need nothing of the others. DG8 to DG11 can come in any order.
 Each is handed over as it is finished, so that the sessions have it at once.
@@ -165,6 +166,23 @@ How much it saves is a guess until measured; one wait takes some 12 s today, so 
 - The whole answer tells what each thing waited for took, a line under its order.
 - **Left out**: the next look made ahead, and an order that travels least. A look is some 6 s the first time and 3 after: they would cost more to build than they save.
 - **Found by it, a fault of the game's own, mended**: what lies near (bushes, stones) had no shadow where it came in after the trees and the eye stood still; the slow waits had hidden it.
+
+### DG12. Begun where the work is
+
+The owner, 2026-12-30: "It'd also be great if DG could start the game at specific places instead of the normal spawn / I often see a session spawning at spawn, telleporting into a jumper, then fly it
+out to space only to check a little thing / It's wasting a lot of time".
+
+Of the last 46 lists still kept, 32 waited for all that is round the gate of world 3000, then went to another place and waited again.
+
+**Built, 2026-12-30**, and tried in open copies (a list begun straight on World 20 by a lake; a ship and the free camera by 4b, and by planet 3):
+
+- **A copy opened for a list (`--do`) opens at that list's first place**, by itself: `world`, `spot`, `go`, `look` or `find`, with nothing before it but waits, an hour or the weather (`driven/begins.rs`, told by
+  `--reads`; `begun`, `tools/drive.mjs`). Whoever gives `--at`, `--spot` or the like has their own way. A list that begins at the gate, or in a ship's seat, begins there as before.
+- **`near "4b" 3`**: three of its radii from the middle of any body of the sky, on its lit side, looking at it: the free camera, or the ship one sits in, going as that body goes (`driven/skies.rs`). `here` names the bodies
+  from a ship's seat in space too, and `face` turns to them.
+- **`be` from one ship's seat to another's** left one sitting in the first, headless, in every picture after (World - Plants, 2026-12-30): mended.
+- Found by it: a ship by a moon nearer than 30 of its planet's radii gains the planet's turning as its own speed when a world takes over: the game's own, ticket 240 (Game - Spaceships). `near` puts a ship so that it does not meet
+  it from world 3000; from one near moon straight to another it still does.
 
 ## Left out
 

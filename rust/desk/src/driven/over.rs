@@ -48,7 +48,7 @@ impl Over {
         self.frames = if first { 0 } else { self.frames + 1 };
         let done = || Poll::Ready(Ok(String::new()));
         let wrong = |why: &str| Poll::Ready(Err(why.to_string()));
-        if self.holds && matches!(order, Order::World(_) | Order::Go(..) | Order::Hour(_)) {
+        if self.holds && matches!(order, Order::World(_) | Order::Go(..) | Order::Hour(_) | Order::NearBody(..)) {
             (self.holds, _) = (false, f.paced(crate::clocked::Pace::Times(1.0)));
         }
         Some(match order {
@@ -114,6 +114,7 @@ impl Over {
                 self.holds = true;
                 Poll::Ready(put.map(|()| "its worlds' clock held, till another world, a place or an hour is asked".into()))
             }
+            Order::NearBody(name, radii) => Poll::Ready(super::skies::near(f, name, *radii)),
             Order::Eye(e) => self.looks(f, pool, e, first),
             Order::What(at) => Poll::Ready(Ok(super::what::what(f, *at, self.seen))),
             Order::Level => Poll::Ready(Ok(self.levels(f))),
