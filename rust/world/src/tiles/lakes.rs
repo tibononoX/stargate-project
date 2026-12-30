@@ -65,6 +65,8 @@ struct Lake {
     stem: u16,
     /// Too dry a bowl to hold water of its own: it has some where a river runs through it alone.
     dry: bool,
+    /// How low and how high its water may stand, m: where its glacier ended, or began (`kinds::band_of`).
+    band: [f64; 2],
     /// How far from its shore it holds its land, m: on the widest cells that show it, for which gives way to which; on this square's, as it is laid.
     room: f64,
     holds: f64,
@@ -74,7 +76,7 @@ struct Lake {
     fine: f64,
 }
 fn lakes_of(at: V3, r: f64, id: u32, kind: Kind) -> Lake {
-    Lake { at, r, scale: 0, id, kind, level: 0.0, stem: 0, dry: false, room: 0.0, holds: 0.0, cell: 0.0, fine: 0.0 }
+    Lake { at, r, scale: 0, id, kind, level: 0.0, stem: 0, dry: false, band: [f64::NEG_INFINITY, f64::INFINITY], room: 0.0, holds: 0.0, cell: 0.0, fine: 0.0 }
 }
 fn holds_of(r: f64, cell: f64) -> f64 {
     (HOLDS * r).max(CELLS_HELD * cell)

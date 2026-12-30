@@ -7,8 +7,9 @@ use core::f64::consts::TAU;
 use super::{BANK, HOLDS, Lake, Lakes, MAPS, SHORE, hashed, lakes_of, lowest_in};
 use crate::map::fire::erupts;
 use crate::map::lattices::span;
+use crate::map::stands::cooling;
 use crate::map::volcanoes::{Kind as Made, Volcano};
-use crate::map::ways::{V3, dot};
+use crate::map::ways::{V3, cell_of, dot};
 use crate::tile::eight::State;
 use crate::tiles::chords::{Cutter, STREAMS_NUMBERS};
 use crate::tiles::courses::back;
@@ -66,7 +67,7 @@ impl Kind {
 }
 
 /// Of the heads of the streams where the old ice lay in mountains, how many hold a tarn; of its streams of the level over them, how many are dammed (`map/shapes.rs` `tarns`).
-const DAMMED: f64 = 1.3;
+const DAMMED: f64 = 2.2;
 /// Half as wide as this at least, of the finest cells, is the trough a glacier dug: water in one cell alone is lost between it and those beside, which stand high over it.
 const TROUGH: f64 = 2.0;
 /// Half as wide as this at least and this at most, m; a tarn at least so many of the finest cells.
@@ -79,6 +80,20 @@ const RAIN: f64 = 0.45;
 const FULL: [f64; 2] = [0.3, 0.8];
 /// As wide as this a river opens a bowl for good, m.
 const GREAT: f64 = 60.0;
+/// How far under its ice age's snow line its glaciers' hollows lie at the most, m; how far under its tongues' ends and over them the rock they left dams a valley.
+const HOLLOWS: f64 = 700.0;
+const DAMS: [f64; 2] = [60.0, 650.0];
+/// How low and how high a lake its old ice left may stand, m, by its ice age's snow line and how low its tongues came (`map/ice.rs` `line_of`): a tarn where a glacier began, a dammed one where one
+/// ended; none as high as today's tongues still come (`rules/glaciers.wgsl` `glacierAlong`), so many m over the old ones': one ran through a lake it had left (2026-12-29).
+fn band_of(kind: Kind, [line, low]: [f32; 2], since: f64) -> [f64; 2] {
+    let (line, low) = (f64::from(line), f64::from(low));
+    match kind {
+        Kind::Tarn => [low.max(line - HOLLOWS), low + since],
+        _ => [low - DAMS[0], (low + DAMS[1]).min(low + since)],
+    }
+}
+/// A lake's river may run so much over the land at its middle, or under its cell's river, m: it lies a little off it.
+const ABOUT: f64 = 100.0;
 /// How far the ways its rivers are told by lie aside at the most, m (`Cutter::warp`).
 const ASIDE: f64 = 9000.0;
 
@@ -209,6 +224,9 @@ pub(super) fn level_of(s: &mut State<'_>, l: &Lake, radius: f64) -> Option<(f64,
         return None;
     }
     let (stem, own) = (mid.stem, mid.line);
+    if !(l.band[0]..l.band[1]).contains(&own) {
+        return None;
+    }
     let (mut low, mut top) = (own, own);
     rivers.iter().filter(|r| r.stem == stem && r.ring < 3).for_each(|r| (low, top) = (low.min(r.line), top.max(r.line)));
     let reach = SHORE * l.r + l.holds.min(super::holds_of(l.r, l.fine)) + super::BY_IT * l.fine;
@@ -257,14 +275,17 @@ impl Lakes {
         // (As far as one that reaches the square may give way to it, the ice's widest too: a small one let out of the way on one square alone cut that lake along the edge of the next.)
         let most_wide = if of.planes.ponds { super::HALF[1] * super::DISTRICT_SCALES[0] } else { IN_VALLEY[1] };
         let round = |r: f64| near + SHORE * (r + 2.0 * most_wide.max(r)) + super::holds_of(most_wide.max(r), widest(most_wide.max(r))) + super::holds_of(r, widest(r));
-        let mut put = |at: V3, r: f64, id: u32, (kind, dry): (Kind, bool)| {
+        // (Today's tongues end so much higher: as much colder as it was, and the degree under theirs today's keep.)
+        let since = 1000.0 * (cooling(plan.history.ice_ages) + 1.0) / plan.ground.land.lapse;
+        let mut put = |at: V3, r: f64, id: u32, (kind, dry, band): (Kind, bool, [f64; 2])| {
             let far = round(r);
             if shown(r) && dot(at, middle) > sums::cos((far / radius).min(3.0)) {
-                self.near.push(Lake { dry, room: super::holds_of(r, widest(r)), holds: super::holds_of(r, cell), cell, fine, ..lakes_of(at, r, id, kind) });
+                self.near.push(Lake { dry, band, room: super::holds_of(r, widest(r)), holds: super::holds_of(r, cell), cell, fine, ..lakes_of(at, r, id, kind) });
             }
         };
+        let any = [f64::NEG_INFINITY, f64::INFINITY];
         let bowl = |v: &Volcano| {
-            let c = crate::map::ways::cell_of(v.at, size);
+            let c = cell_of(v.at, size);
             let r = v.crater * radius;
             let wet = f64::from(of.map.cells[4 * c + 2]) > RAIN && f64::from(plan.water.runoff[c]) > 0.0;
             let land = f64::from(of.map.cells[4 * c]) > 0.0 && (wet || plan.valleys.runs(c));
@@ -273,10 +294,10 @@ impl Lakes {
         // (Its great ones hold no lake: wider than a square knows its land.)
         let most = crate::tiles::bowls::GREAT;
         let all = plan.volcanoes.iter().chain(&plan.craters);
-        all.filter_map(bowl).filter(|b| b.1 < most).for_each(|(at, r, id, dry)| put(at, r, id, (Kind::Bowl, dry)));
+        all.filter_map(bowl).filter(|b| b.1 < most).for_each(|(at, r, id, dry)| put(at, r, id, (Kind::Bowl, dry, any)));
         of.planes.small(plan, middle, (near + 6.0 * most) / radius, cell / 1000.0, |v| {
             if let Some((at, r, id, dry)) = bowl(v) {
-                put(at, r, id, (Kind::Bowl, dry));
+                put(at, r, id, (Kind::Bowl, dry, any));
             }
         });
         if !of.planes.tarns {
@@ -298,7 +319,15 @@ impl Lakes {
                     }
                     let own = spot_way(size, p, WANDERS);
                     let at = (0..8).fold(own, |d, _| back(own, d, cut.warp(d)));
-                    put(at, least + (most - least) * sums::pow(hashed(id, 2403), 2.0), id, (kind, false));
+                    // (Its stream runs under its land and over the river of its cell: one that cannot stand where it must is dropped before the streams round it are worked out, half the time of a
+                    // square in such mountains (2026-12-30), and keeps no other out of its way.)
+                    let band = band_of(kind, plan.valleys.ice[cell_of(at, size)], since);
+                    let c = p.cell(size);
+                    let over = plan.valleys.runs(c) && f64::from(cut.beds.leaves[c]) - ABOUT > band[1];
+                    if over || f64::from(cut.bare().high(&[own; 8])[0]) + ABOUT < band[0] {
+                        continue;
+                    }
+                    put(at, least + (most - least) * sums::pow(hashed(id, 2403), 2.0), id, (kind, false, band));
                 }
             }
         }
