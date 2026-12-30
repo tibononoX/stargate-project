@@ -67,7 +67,8 @@ pub fn footing(shape: &Shape, buried: f64) -> Footing {
     let on = |k: usize| [((k % SIDE) as f64 + 0.5) * cell - shape.half, ((k / SIDE) as f64 + 0.5) * cell - shape.half];
     let covered = || shape.heights.iter().enumerate().filter(|h| *h.1 > 0.0).map(|h| on(h.0));
     let many = covered().count();
-    if many == 0 {
+    // (Round what one goes in under, none: it goes on down on all sides, and one walks through.)
+    if many == 0 || shape.open.is_some() {
         return Footing::default();
     }
     let n = many as f64;
@@ -269,7 +270,7 @@ mod tests {
             let [x, z] = [((k % SIDE) as f64 + 0.5) * cell - half, ((k / SIDE) as f64 + 0.5) * cell - half];
             if (x / 0.5).powi(2) + (z / 0.25).powi(2) < 1.0 { 0.2 } else { -1.0 }
         });
-        footing(&Shape { pieces: Vec::new(), heights: heights.collect(), half }, 1.0 / 3.0)
+        footing(&Shape { pieces: Vec::new(), heights: heights.collect(), half, open: None }, 1.0 / 3.0)
     }
     const LEVEL: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
 

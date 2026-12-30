@@ -1,6 +1,7 @@
 //! The rocks and stones of a world, made by code as rocks are made: cracks cut a block out of its bedrock, flat sides nearly square to one another; its
 //! corners and its edges break off; then weather, water, ice or wind rounds it. Each world has its own kinds of them, by its seed, its rocks and its
 //! grounds (`kinds.rs`; docs/plant-maker-plan/06-stones.md), each kind a few forms.
+pub mod arches;
 pub mod breaks;
 pub mod families;
 pub mod grain;

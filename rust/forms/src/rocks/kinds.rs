@@ -62,8 +62,12 @@ pub enum Way {
     Blade,
     /// What broke off those.
     Block,
+    /// What is left standing of a wall of rock, a way through it (docs/rust-plan/27-caves.md, C10).
+    Arch,
+    /// A wall of it that no way has come through yet, hollow under its brow.
+    Shelter,
 }
-pub const WAYS: [(&str, Way); 14] = [
+pub const WAYS: [(&str, Way); 16] = [
     ("in place", Way::InPlace),
     ("fallen", Way::Fallen),
     ("river", Way::River),
@@ -78,6 +82,8 @@ pub const WAYS: [(&str, Way); 14] = [
     ("tower", Way::Tower),
     ("blade", Way::Blade),
     ("block", Way::Block),
+    ("arch", Way::Arch),
+    ("shelter", Way::Shelter),
 ];
 impl Way {
     pub fn name(self) -> &'static str {
@@ -85,7 +91,11 @@ impl Way {
     }
     /// Of its very ground, never moved: it goes on down into it.
     pub fn rooted(self) -> bool {
-        matches!(self, Way::InPlace | Way::Tower | Way::Blade)
+        matches!(self, Way::InPlace | Way::Tower | Way::Blade) || self.stands()
+    }
+    /// Whether it is what is left of a wall of rock (`arches.rs`).
+    pub fn stands(self) -> bool {
+        matches!(self, Way::Arch | Way::Shelter)
     }
     /// Whether that one of its forms is a heap: every third, of broken ice two in three (one by one its blocks left the foot of a wall bare: a cell of the
     /// ground, 5.6 m wide, holds but one thing).
@@ -213,7 +223,7 @@ const ORANGE_LICHEN: V3 = [0.8, 0.47, 0.14];
 /// How high its ball's middle is over its foot, of a stone 1 m long that stands so high out of its ground.
 fn middle_of(way: Way, stands: f64) -> f64 {
     match way {
-        Way::InPlace => 0.3,
+        Way::InPlace | Way::Arch | Way::Shelter => 0.3,
         Way::Tower | Way::Blade => 0.46,
         _ => (0.5 * stands).clamp(0.05, 0.45),
     }
@@ -247,6 +257,7 @@ impl Stone {
             Way::OldCrater => pick([4.0, 7.0]),
             Way::Field => rounds * (pick([2.5, 5.0]) + 4.0 * wet) * (1.0 - 0.95 * frosty),
             Way::Lava => pick([0.0, 1.4]),
+            Way::Arch | Way::Shelter => pick([2.0, 3.0]),
         };
         let wear = base::sums::round(wear) as u32;
         // (Each on one of its faces, settled into its ground; a river's dipped, the frost's stood up on end. Its forms from the deepest to the shallowest,
@@ -257,6 +268,7 @@ impl Stone {
             Way::InPlace => ([0.3, 0.3], [0.0, 0.0], Turned::Alike, 0.0, 6),
             // (The sun's blades all one way, as the bedrock.)
             Way::Tower | Way::Blade => ([0.3, 0.3], [0.0, 0.0], if way == Way::Tower { Turned::Upright } else { Turned::Alike }, 0.0, 4),
+            Way::Arch | Way::Shelter => ([0.3, 0.3], [0.0, 0.0], Turned::Upright, 0.0, 3),
             Way::Fallen => ([0.2, 0.55], [0.0, 0.14], Turned::DownSlope, 0.12, 6),
             Way::River => ([0.38, 0.62], [0.26, 0.61], Turned::UpSlope, 0.0, 6),
             Way::Shore => ([0.38, 0.62], [0.0, 0.0], Turned::Any, 0.05, 4),
@@ -382,6 +394,9 @@ fn law_of(way: Way, family: Family, seed: u32) -> (Law, [f64; 2]) {
         Way::Tower => (Law::Middle { many: pick(55.0, 110.0), size: pick(8.0, 14.0), spread: 0.55 }, [4.0, 40.0]),
         Way::Blade => (Law::Middle { many: pick(110.0, 200.0), size: pick(3.5, 7.0), spread: 0.5 }, [1.6, 18.0]),
         Way::Block => (Law::Power { many: pick(60.0, 115.0), b: pick(2.0, 2.5) }, [0.3, 6.4]),
+        // (One in a square kilometre or a few, where its ground is stony: how far from foot to foot, m.)
+        Way::Arch => (Law::Middle { many: pick(0.02, 0.05), size: pick(13.0, 19.0), spread: 0.35 }, [8.0, 34.0]),
+        Way::Shelter => (Law::Middle { many: pick(0.04, 0.09), size: pick(10.0, 15.0), spread: 0.35 }, [7.0, 26.0]),
     }
 }
 /// The share of the ground under a kind's painted ones, large, middle and small, its things beginning at `floor`: by its law, and by a river's and a
@@ -407,7 +422,7 @@ fn paint_of(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, ox
     }
     let able: Vec<V3> = g.colours.iter().filter(|c| oxygen || !c.1).map(|c| c.0).collect();
     let colour = if its_own { [1.0; 3] } else { able.get((near(0.5, 1.0) * able.len() as f64) as usize).copied().unwrap_or([0.5; 3]) };
-    let (varnished, big, wet) = (place.varnished(), matches!(way, Way::InPlace | Way::Ice), smooth(0.8, 1.8, place.wets));
+    let (varnished, big, wet) = (place.varnished(), matches!(way, Way::InPlace | Way::Ice | Way::Arch | Way::Shelter), smooth(0.8, 1.8, place.wets));
     let rolled = matches!(way, Way::River | Way::Shore);
     let broken = matches!(way, Way::Fallen | Way::Frost | Way::Crater | Way::Lava);
     if family == Family::Ice {
@@ -422,7 +437,7 @@ fn paint_of(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, ox
         sheen: g.sheen,
         varnish: match way {
             Way::Wind => near(0.85, 0.15) * varnished.max(0.25),
-            Way::InPlace | Way::Field => 0.7 * varnished,
+            Way::InPlace | Way::Field | Way::Arch | Way::Shelter => 0.7 * varnished,
             Way::Fallen => 0.4 * varnished,
             _ => 0.0,
         },
