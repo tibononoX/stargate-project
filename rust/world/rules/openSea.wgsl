@@ -92,7 +92,8 @@ fn floorHere_(high: f32, top: f32, deep: f32, off: f32) -> f32 {
   if (top > fr.u_land.x + 0.5 || deep <= -59.0) {
     return high;
   }
-  floorTold_ = 1.0 - smoothstep(500.0, 1500.0, off);
+  // (None where it lies deeper than its points can tell, 256 m (made/pieces.wgsl `waterFrom`): a floor of thousands of metres told as that was some 20 degC colder than it is, and the sea ice.)
+  floorTold_ = (1.0 - smoothstep(500.0, 1500.0, off)) * (1.0 - smoothstep(150.0, 240.0, deep));
   return mix(high, fr.u_land.x - deep, floorTold_);
 }
 

@@ -17,6 +17,9 @@ What light the sea, a lake and a river send to the eye: the sky and the star off
 - `draw/shaders/pass/sea_waves.wgsl`
 - `draw/shaders/pass/sea_asked.wgsl`
 - `desk/tests/waves.rs`
+- `world/rules/apart.wgsl`, `world/rules/apart_bed.wgsl`, `world/rules/apart_top.wgsl`
+- `draw/shaders/pass/water.wgsl`
+- `draw/src/waters.rs`
 
 **Door**: `seaWaved` (the water's own colour, how much of it is open water, the way up there, the way looked, the star's, a pixel's width, a lake or the sea, the sky's light and the star's; out: what is seen), called by `litBy` for the sea and by the near land's shaders for lakes and rivers. `seaFirst` (a way, its place, a pixel's width, its surface's up, its map and its water there; out: what is told of it before its floor), then `openSea` (that, how high its floor stands, the same place; out: its colour, how much is open water), for a pixel with nothing but sea in it; `seaLies`, the same colour for the coasts of `groundAt`: one sea, not two.
 
@@ -45,6 +48,10 @@ In: `Moment::waves` (what makes the waves, what reads them). `u_seaWaves` (`worl
 - **The star's path** is told wave by wave to nine tenths near, to six from some 100 m up (`told`, `seaWaved`), the rest as roughness: told whole, dark lines like cracks ran over it.
 - What is given back: the sky the surface leans to by a rough sea's own share (Fresnel's), the star's light spread over the slopes not told one by one.
 
+- **Seen through, near the eye** (WA3, 2026-12-30): to 160 m the land under the sea and under lakes is drawn at its bed (`sunk_`, `apart.wgsl`), and its water's top by a pass of its own after all that stands in it (`pass/water.wgsl`, the land's
+  pieces once more by `apart_top`). It reads a copy of the view as it was before it, follows the way in, bent by the top's lean (1.333), to what is drawn there in three steps, and takes each colour by how deep that lies. Between 160 and 240 m less and less is
+  drawn apart, the rest painted on the land by the same losses. Its edge is where the land's own told depth is nought. None where there may be ice, by a river, or with the eye under water.
+- **The floor near the eye is the one drawn** (`floorHere_`): to 500 m, none of it past 1,500, how deep it lies is told by the land's points, not worked out again a pixel at a time, which was a metre or two otherwise. Not under some 150 to 240 m: a point tells no more than 256.
 - **Wet ground** (`wetShine`; rust-plan/13, N6) is water too, thin on its grains: a share of the sky by its slant and the star spread as wide as it is rough (closer the wetter), laid over its colour, which is darker for being wet. It was given as more light on the ground's own colour, a paler patch rather than a gloss. **Under trees it gives back the trees** (`woodsMirrored_`, `world/rules/made/crowns.wgsl`; the owner, 2026-12-25: it "ignores completely the trees"; [the research](../../../docs/render-tricks/15-reflections.md)): as closed as the crowns are over it (`shutOver_`), their colour from beside in the light they have there, and of the sky what their gaps let through that way; in the open, the sky as before. The colour is that of the wood the eye is in, or was in last, by its season (`u_beside`, told by `moment::woods::Woods`), from one wood to the next in some seconds: near, the ground is read from its rings, which do not keep whose trees stand there. No trunk or gate in its place: that is the next step ([what waits](../../../docs/backlog/03-the-3d-game.md)).
 - **What all that shines gives back** is one text (`mirrored.wgsl`; the owner, 2026-12-25: "stuff like jumper's windshield, water, ice etc", then "Yes, step one"): the sky that way, through the place's fog and dust (`skySeen_`), for the jumper's glass;
   half of it from all round, no lower than some 12 degrees up, for what is rough (`skyRough_`: wet ground, clear ice, metal, the jumper's paint). All water is as it was, the sea's own words for the sky (`seaWaved`), a film's light all round: the trees on its shores, looked for from
@@ -85,6 +92,7 @@ A wind: `seaWind_`. How a wind raises waves: `Raised::by`, `sheltered`, the swel
 - As much of a sea is white as its wind makes it, from near and from high up: `a_sea_is_as_white_as_its_wind_makes_it`, `a_sea_whitens_with_its_wind`.
 - From 40 m, 4 km and 20 km up the star's path lies on it and the sea beside is the sky's, never black: `the_open_sea_gives_back_its_star_and_its_sky`.
 
+- A deep sea's floor is never taken from its points, which tell 256 m at the most: `a_deep_sea_s_floor_is_its_map_s`.
 - Its floor lies within what is told of it first: `the_sea_s_floor_lies_within_what_is_told_of_it_first`.
 
 No weave, no rings, no contour lines, nothing that comes round in its waves at any height, and frozen water left as ice: looked at, no test.
