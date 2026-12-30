@@ -9,7 +9,8 @@ use winit::keyboard::KeyCode;
 use super::flies::{Flies, Fly};
 use super::goals::{Goal, Going};
 use super::look::Look;
-use super::orders::{Button, For, HELP, Order, Place, SETTLES, Than, To, typed};
+use super::help::HELP;
+use super::orders::{Button, For, Order, Place, SETTLES, Than, To, typed};
 use super::{Drives, Input, Sat};
 
 /// A key or a button is down so long at the least (s, and frames): a beat reads what is held, so one pressed and let go of between two is not heard.

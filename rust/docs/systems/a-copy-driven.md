@@ -9,7 +9,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 
 - `desk/src/driven/mod.rs`
 - `desk/src/driven/answer.rs`
-- `desk/src/driven/orders.rs`
+- `desk/src/driven/orders.rs`, `desk/src/driven/help.rs`
 - `desk/src/driven/hand.rs`
 - `desk/src/driven/files.rs`
 - `desk/src/driven/in_a_page.rs` (in its place in a page: its orders by the browser's storage, [the page](the-page.md))
@@ -43,7 +43,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 
 **Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing` (its `sat`, a `Sat`: turned from a seat by a tap or the stick), `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says); `Driver::doing` (what it is at, for its window's title); `reads` (`--reads=<file>`: a list read and no more; `may`: whether there is one); `sat_at_once` (one in a ship's pilot's seat: the Spaceship editor's), `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `weather on` and `weather off`: [the clouds from high up](clouds-from-high-up.md); `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer; `--do`: opens a copy, has a list done, closes it; `--build`, `--keep`, `--before`: builds it first, puts it aside, does the list in both), `tools/paired.mjs` (the two folders' pictures told pair by pair).
 
-Door sum: `3941c8bf`
+Door sum: `1c2abf67`
 
 ## In and out
 
@@ -78,7 +78,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 ## What is modular
 
 - **A thing to walk to and use**: its name, its place, from where F acts on it (`things.rs`).
-- **An order**: its line in `HELP`, its case in `orders::read`, its acts in `hand::plan`; one no hand does, in `Over::does`, or in a program's own `does`.
+- **An order**: its line in `help.rs`, its case in `orders::read`, its acts in `hand::plan`; one no hand does, in `Over::does`, or in a program's own `does`.
 - **Another program driven**: its `Drives`.
 - **A widget of ours that egui cannot name**: `widget_info` where it is drawn, as the bars have.
 
