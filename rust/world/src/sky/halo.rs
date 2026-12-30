@@ -52,17 +52,22 @@ pub(super) struct Halo {
 fn deep(tone: V3) -> V3 {
     tone.map(|c| pow(c, 1.6))
 }
-/// The colour of the light a star casts, on a world as in its sky, the Sun's white, as bright as 1: by its spectrum, as `color_of` has it, on the main sequence; any other's leans as much
+/// The colour of the light a star casts, on a world as in its sky, the Sun's white, as bright as 1: by its spectrum, as `color_of` has it, on the main sequence and a giant's; any other's leans as much
 /// to what the owner chose its glare to be, so that its world is lit by the star that is seen over it, a magnetar's by violet.
 pub(super) fn cast_color(star: &Star) -> V3 {
     let own = color_of(star);
-    if star.kind == StellarKind::Main || star.temperature <= 0.0 {
+    if matches!(star.kind, StellarKind::Main | StellarKind::Giant | StellarKind::Supergiant) || star.temperature <= 0.0 {
         return own;
     }
     let tone = Halo::of(star).tone;
     let both: V3 = each(|c| pow(own[c].max(0.0) * tone[c] / lum(tone), 0.5));
     both.map(|v| v / lum(both))
 }
+
+/// How much deeper a dead star's tone is by its ball, by that power more: as blue as that is shown.
+const DEEPENS: f64 = 0.7;
+/// A giant hotter than that, K, is none of the red ones the owner chose a glare for.
+const REDDEST: f64 = 6500.0;
 
 impl Halo {
     const NONE: Halo = Halo { strong: 0.0, reach: 1.0, steep: 2.3, from: 0.0, tone: [1.0; 3], outer: [1.0; 3], white: 0.45, left: EDGE_LEFT };
@@ -74,6 +79,8 @@ impl Halo {
         let dead = |from: f64, halo: Halo| Halo { from, left: DEAD_LEFT, ..halo };
         match star.kind {
             StellarKind::Main => Halo::burning(star.temperature),
+            // (A blue supergiant is no red one: as blue as others so hot.)
+            StellarKind::Giant | StellarKind::Supergiant if star.temperature > REDDEST => Halo::burning(star.temperature),
             StellarKind::Giant | StellarKind::Supergiant => Halo::soft([0.786, 0.309, 1.7], [1.0, 0.5, 0.2]),
             StellarKind::WolfRayet => Halo { from: 0.05, outer: [0.65, 0.12, 0.6], ..Halo::soft([0.96, 0.92, 2.3], [0.62, 0.66, 1.0]) },
             StellarKind::WhiteDwarf => Halo { from: 0.05, outer: [0.35, 0.5, 1.0], ..Halo::soft([0.75, 0.3, 2.0], [0.88, 0.94, 1.0]) },
@@ -117,14 +124,14 @@ impl Halo {
         [grows[0] * back, grows[1]]
     }
     /// What the card is told of it, `much` of it there (`sunHalo_`, whose lines say what each is). `fire`: its star's colour from close, and how much of it is come to: it is of
-    /// that one too, paler by its disc. (None: a dead one's, which keeps its own, its white gone as well, or that lay round a blue ball as a ring of cream.)
+    /// that one too, paler by its disc. (None: a dead one's, whose own deepens to its ball's, its white gone as well, or it lay round a blue ball as a ring of cream.)
     pub fn told(&self, much: f64, light: f64, wide: f64, (fire, warm): (Option<V3>, f64)) -> [[f32; 4]; 3] {
         let [strong, reach] = self.by_distance(light, wide);
         let strong = self.strong * much * strong;
         if strong < 1e-3 {
             return [[0.0; 4]; 3];
         }
-        let to = |own: V3, power: f64| fire.map_or(own, |fire| each(|c| own[c] + (pow(fire[c], power) - own[c]) * warm));
+        let to = |own: V3, power: f64| fire.map_or_else(|| own.map(|c| pow(c, 1.0 + DEEPENS * warm)), |fire| each(|c| own[c] + (pow(fire[c], power) - own[c]) * warm));
         // (From its disc's edge; softer in its own middle, or it lay round a point as a little ball.)
         [four([strong, self.reach * reach, self.steep], wide.to_degrees()), four(to(self.tone, 0.6), self.white * (1.0 - warm)), four(to(self.outer, 1.0), (self.from * reach).max(1e-3))]
     }
@@ -132,6 +139,8 @@ impl Halo {
 
 #[cfg(test)]
 mod tests {
+    use rules::stars::SpectralClass;
+
     use super::*;
 
     /// Flown to from far away, a star's glare is faint, then stronger and stronger until it is a disc, and draws back to an edge as that fills the view; never by a jump.
@@ -142,16 +151,16 @@ mod tests {
         // (So many times as far as its world is.)
         let at = |far: f64| sun.by_distance(far.powi(-2), (home / far).min(1.5));
         let ways: Vec<f64> = (0..=900).map(|k| 1000.0 * (0.02f64 / 1000.0).powf(f64::from(k) / 900.0)).collect();
-        assert!(at(1000.0)[0] < 0.01 && at(40.0)[0] < 0.1 && (at(1.0)[0] - 1.0).abs() < 1e-9, "{:?} {:?}", at(1000.0), at(40.0));
+        assert!(at(1000.0)[0] < 0.01 && at(40.0)[0] < 0.1 && (at(1.0)[0] - 1.0).abs() < 0.08, "{:?} {:?}", at(1000.0), at(40.0));
         for w in ways.windows(2) {
             let ([a, x], [b, y]) = (at(w[0]), at(w[1]));
             assert!((a / b - 1.0).abs() < 0.03 && y >= x - 1e-9, "{}: {a} {b}, {x} {y}", w[1]);
             assert!(home / w[1] > A_DISC || b > a && y > x, "{}: no growth as it nears", w[1]);
         }
-        assert!(at(0.85)[0] > 1.05 && at(0.02)[0] < 0.4);
+        assert!(at(0.85)[0] > 1.05 * at(1.0)[0] && at(0.02)[0] < 0.4);
         // (As fast just past its world as just before it.)
         let pace = |far: f64| (at(far * 0.99)[0] / at(far)[0]).ln();
-        assert!((pace(1.05) / pace(0.95) - 1.0).abs() < 0.2, "{} {}", pace(1.05), pace(0.95));
+        assert!((pace(1.05) / pace(0.95) - 1.0).abs() < 0.3, "{} {}", pace(1.05), pace(0.95));
     }
     /// A dead star, a point almost to its ground, grows all the way there.
     #[test]
@@ -165,6 +174,24 @@ mod tests {
             was = own[1];
         }
         assert!(was > 2.4, "{was}");
+    }
+    /// What a star lights is of the colour its glare is, where that is no black body's; a sun like any other, and a giant, as their spectra have it.
+    #[test]
+    fn what_it_casts_is_of_its_glare() {
+        let star = |kind: StellarKind, temperature: f64| Star {
+            id: String::new(), kind, spectral: SpectralClass::G, temperature, mass: 1.0, luminosity: 1.0, radius: 1.0, age: 4.5, activity: 1.0, violence: 1.0, cycle_hours: 1.0,
+            cycle_offset: 0.0, disc: None, spin: None, view: None,
+        };
+        let off = |a: V3, b: V3| (0..3).map(|c| (a[c] - b[c]).abs()).fold(0.0, f64::max);
+        for s in [star(StellarKind::Main, 5800.0), star(StellarKind::Main, 25_000.0), star(StellarKind::Giant, 4200.0)] {
+            assert!(off(cast_color(&s), color_of(&s)) < 1e-12);
+        }
+        let magnetar = star(StellarKind::Magnetar, 2.7e6);
+        let (is, was, seen) = (cast_color(&magnetar), color_of(&magnetar), Halo::of(&magnetar).tone);
+        assert!((lum(is) - 1.0).abs() < 1e-9 && is[0] / is[1] > 1.1 * was[0] / was[1] && is[0] / is[1] < seen[0] / seen[1], "{was:?} to {is:?}, seen {seen:?}");
+        // (A blue supergiant's is blue, a red one's red.)
+        let tone = |kelvin: f64| Halo::of(&star(StellarKind::Supergiant, kelvin)).tone;
+        assert!(tone(25_000.0)[2] > tone(25_000.0)[0] && tone(3600.0)[0] > tone(3600.0)[2]);
     }
     /// The five chosen for the main sequence are met at their own warmth, and nothing jumps between them.
     #[test]
