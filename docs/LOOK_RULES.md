@@ -233,6 +233,9 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
   crowns as the leaves hide it. Its light comes through the gaps of what stands before it and round its edges, spread from the bright sky round it
   (camera/sunSeen.ts, sunShafts.ts; render tricks part 04). Behind a moon or the giant, its glare comes from what is seen of it, never from its hidden middle
   (the owner, 2026-12-14: "The sun glows through that giant"; heavens.ts seenMiddle).
+- Out in space, and on a world with no air, each kind of star has its own glare, as the owner chose them one by one (2026-12-30; the table in rust-plan/19-the-suns/11-the-glare-in-space.md): discreet, faint from far
+  away, stronger as one comes until the star is a disc. No rays on a pulsar, no beams through the air, and dirt on a windshield holds it.
+  Kept: the soft light of its first part over a world's edge, the corona. What the next line says of a glow is of before.
 - Out in space the eye meters the sun's glare where it looks (the owner, 2026-12-15: "Rework the sun's look in space"; glSky360.ts sunVeil, Stiles and
   Holladay's veil): looking at the sun it closes, the disc crisp with a small glow. A sun's glare there only from within some 60 degrees of where the eye
   looks (glareInView). From the ground as before.

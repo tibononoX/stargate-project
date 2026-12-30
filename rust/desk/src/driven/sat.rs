@@ -15,7 +15,7 @@ pub fn sat(f: &Flown) -> Facing {
         of.unwrap_or(winit::keyboard::KeyCode::AltLeft)
     };
     let sat = (!free).then(|| if flown { Sat::Stick(c.stick(), c.binds.mouse) } else { Sat::Tap(key()) });
-    Facing { way: super::over::way_of(f, &eye(f)), each: c.head_by().map(f64::to_degrees), by: None, sat }
+    Facing { way: super::over::way_of(f, &eye(f)), each: c.head_by().map(f64::to_degrees), by: None, sat, open: false }
 }
 /// Whether the mouse turns one's head there, or the view round the ship; whether the ship is turned by its stick.
 fn free(f: &Flown) -> bool {

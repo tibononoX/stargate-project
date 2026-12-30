@@ -32,11 +32,11 @@ pub fn bay(mesh: &Mesh, s: &Side, b: &Bay) {
     run(mesh, s, &up, to, aft, mul(cabin, 1.02), mat::CABIN, Run { smooth: true, every: 0.07, back: false });
     let back = WALL[1][0] + RECESS.deep;
     run(mesh, s, &[WALL[1], [back, RECESS.low]], to, aft, mul(cabin, 0.5), mat::CABIN, Run::default());
-    run(mesh, s, &[[back, RECESS.low], [back, RECESS.high]], to, aft, BLACK, mat::GAP, Run::default());
-    run(mesh, s, &[[back, RECESS.high], foot], to, aft, BLACK, mat::GAP, Run::default());
+    run(mesh, s, &[[back, RECESS.low], [back, RECESS.high]], to, aft, BLACK, mat::SLOT, Run::default());
+    run(mesh, s, &[[back, RECESS.high], foot], to, aft, BLACK, mat::SLOT, Run::default());
     // (Its ends clear of the posts' and the shells' own faces there.)
     for (z, way) in [(to + 0.001, 1.0), (aft - 0.001, -1.0)] {
-        slice(mesh, s, &[[foot[0] - 0.004, RECESS.low], [back, RECESS.low], [back, RECESS.high], [foot[0] - 0.004, RECESS.high]], z, way, BLACK, mat::GAP);
+        slice(mesh, s, &[[foot[0] - 0.004, RECESS.low], [back, RECESS.low], [back, RECESS.high], [foot[0] - 0.004, RECESS.high]], z, way, BLACK, mat::SLOT);
     }
     let end = wall.unwrap_or(post - WIDE);
     let col = mul(cabin, 0.98);
@@ -142,7 +142,7 @@ pub fn ceiling(mesh: &Mesh, floor: f64, from: f64, to: f64, bays: &[Bay]) {
         let (fore, rear) = (post - 0.05, post - shell + 0.035);
         for side in [1.0, -1.0] {
             let bar = |z: f64, long: f64| {
-                mesh.laid(&level(high), &rect(side * 0.03, side * (long + 0.012), z - 0.034, z + 0.034), 0.002, mul(cabin, 0.2), mat::GAP, false, None);
+                mesh.laid(&level(high), &rect(side * 0.03, side * (long + 0.012), z - 0.034, z + 0.034), 0.002, mul(cabin, 0.2), mat::SLOT, false, None);
                 mesh.laid(&level(high), &rect(side * 0.04, side * long, z - 0.022, z + 0.022), 0.004, BAR, mat::LAMP, false, None);
             };
             bar(fore, 0.498);

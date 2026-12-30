@@ -531,6 +531,7 @@ fn two_worlds_are_drawn_beside_at_once() {
     f.bare = true;
     f.settled(&card, &pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
+    f.stays_by_its_world();
     let (middle, small) = (13, 12);
     let (mut sky, mut two, mut first) = (desk::skyward::Skyward::default(), 0, None);
     let (from, mut k) = (std::time::Instant::now(), 0usize);
@@ -582,11 +583,13 @@ fn a_card_lost_near_a_moon_is_met() {
     f.bare = true;
     f.settled(&first, &pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
+    f.stays_by_its_world();
     // (Till the moon's land has been laid in for so many beats: that frame.)
     let near = |f: &mut Flown, card: &desk::card::Card, scene: &mut draw::scene::Scene| -> Vec<u8> {
         let (mut sky, mut laid) = (desk::skyward::Skyward::default(), 0);
         let (from, mut k) = (std::time::Instant::now(), 0usize);
-        while k < 12_000 {
+        // (By the clock too: what makes its land takes its time whatever the beats take, and on a busy computer they had all gone by before it.)
+        while k < 12_000 || from.elapsed().as_secs() < 90 {
             let makes = made_yet(f, from);
             if !makes {
                 f.step(&Asked::default());
@@ -642,6 +645,7 @@ fn a_world_beside_is_the_same_in_its_part_of_the_window() {
     f.bare = true;
     f.settled(&card, &pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
+    f.stays_by_its_world();
     let mut sky = desk::skyward::Skyward::default();
     // (So many beats, looking so far aside of its middle, across and up: how many had its land laid in, and the last one's picture.)
     let mut seen = |f: &mut Flown, beats: usize, [across, up]: [f64; 2]| {
@@ -706,6 +710,7 @@ fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (home, targ
     f.others.whole_window = std::env::var_os("WHOLE").is_some();
     f.settled(card, pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
+    f.stays_by_its_world();
     // (None named: the nearest with air.)
     let airy = |id: u32| f.over.light.hour.planets.iter().any(|p| p.reach > 1.0 && p.body == Some(id as usize));
     let bodies = f.ship.as_ref().unwrap().bodies().iter().filter(|o| o.id.is_some_and(airy));

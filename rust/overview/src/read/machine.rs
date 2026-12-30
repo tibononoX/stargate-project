@@ -39,6 +39,8 @@ pub struct Machine {
     pub open: Vec<Open>,
     /// The disks with little left (`low`).
     pub low: Vec<(char, u64)>,
+    /// GB the turns' script cleared of them today (`swept`).
+    pub cleared: u64,
 }
 
 pub fn clock() -> Clock {
@@ -55,7 +57,7 @@ const PROGRAMS: [(&str, &str); 3] = [("desk", "The game"), ("ascended", "The Asc
 /// What it is now, `before` what it was at the last look.
 pub fn read(before: &Machine, disks: [char; 2]) -> Machine {
     let disks: Vec<Disk> = disks.into_iter().filter_map(disk).collect();
-    Machine { low: low(&before.low, &disks), disks, open: open().unwrap_or_default() }
+    Machine { low: low(&before.low, &disks), disks, open: open().unwrap_or_default(), cleared: 0 }
 }
 fn disk(name: char) -> Option<Disk> {
     const GB: u64 = 1 << 30;

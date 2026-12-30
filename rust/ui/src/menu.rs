@@ -24,7 +24,8 @@ pub(crate) fn options_wide(screen: Rect) -> f32 {
     (82.0 * UNIT).min(screen.width() * 0.66)
 }
 
-pub fn paused(ui: &mut Ui, screen: Rect, (open, words, tunnel): (f32, f32, bool), asked: &mut Asked, shown: &mut Option<Shown>, page: &mut Page) {
+/// With the game's `version`, small, under it.
+pub fn paused(ui: &mut Ui, screen: Rect, (open, words, tunnel, version): (f32, f32, bool, &str), asked: &mut Asked, shown: &mut Option<Shown>, page: &mut Page) {
     // (At the left, halfway down, as the mockup the owner saw.)
     // (Four buttons: as high again as three needed, by one button and its gap. Between two gates (`tunnel`), three: there is nowhere to go back to.)
     let high = if tunnel { 20.0 } else { 24.0 };
@@ -32,6 +33,9 @@ pub fn paused(ui: &mut Ui, screen: Rect, (open, words, tunnel): (f32, f32, bool)
     look::frame(ui, r, open);
     if words <= 0.0 {
         return;
+    }
+    if !version.is_empty() {
+        ui.painter().text(pos2(r.left() + 2.0 * UNIT, r.bottom() + 1.4 * UNIT), Align2::LEFT_CENTER, format!("Version {version}"), look::read(0.95), look::faded(SECOND, words));
     }
     inside(ui, r.shrink2(vec2(2.0 * UNIT, 2.2 * UNIT)), words, |ui| {
         ui.label(egui::RichText::new("PAUSED").font(look::titled(1.9)).color(look::WHITE));

@@ -114,7 +114,7 @@ fn deck(mesh: &Mesh, floor: f64, from: f64, steps: &[P2; 13], side: f64) {
     let x_ = |x: f64| side * x;
     let slot = |a: P2, b: P2, x: f64, wide: f64, from: f64, to: f64| {
         let on = face(floor, a, b);
-        mesh.laid(&on.surf, &rect(x - wide / 2.0, x + wide / 2.0, on.long * from, on.long * to), 0.0008, DARK, mat::GAP, false, None);
+        mesh.laid(&on.surf, &rect(x - wide / 2.0, x + wide / 2.0, on.long * from, on.long * to), 0.0008, DARK, mat::SLOT, false, None);
     };
     let shades = |i: usize| {
         mul(
@@ -150,9 +150,9 @@ fn deck(mesh: &Mesh, floor: f64, from: f64, steps: &[P2; 13], side: f64) {
     }
     let step = face(floor, steps[2], steps[3]);
     for (a, b) in [(0.345, 0.357), (0.391, 0.404)] {
-        mesh.laid(&step.surf, &rect(x_(a), x_(b), 0.02, 0.18), 0.002, DARK, mat::GAP, false, None);
+        mesh.laid(&step.surf, &rect(x_(a), x_(b), 0.02, 0.18), 0.002, DARK, mat::SLOT, false, None);
     }
-    mesh.laid(&step.surf, &[[x_(0.243), 0.09], [x_(0.262), 0.06], [x_(0.297), 0.075], [x_(0.297), 0.16], [x_(0.243), 0.17]], 0.002, DARK, mat::GAP, false, None);
+    mesh.laid(&step.surf, &[[x_(0.243), 0.09], [x_(0.262), 0.06], [x_(0.297), 0.075], [x_(0.297), 0.16], [x_(0.243), 0.17]], 0.002, DARK, mat::SLOT, false, None);
     // A block outboard of the slots, and a lower one beyond it to the wall.
     let block = [[z(2.49), 0.84], [z(2.49), 0.965], [z(2.505), 0.979], [z(2.712), 0.979], [z(2.75), 0.948], [z(2.8), 0.915], [z(2.8), 0.84]];
     prism(mesh, floor, &block, x_(0.632), x_(0.78), mul(PAINT, 1.02), mat::CABIN, None);
@@ -163,9 +163,9 @@ fn deck(mesh: &Mesh, floor: f64, from: f64, steps: &[P2; 13], side: f64) {
     for k in 0..22u32 {
         let x = 0.225 + f64::from(k) * 0.034;
         let (tall, at) = (0.03 + 0.03 * if (k * 5) % 3 == 0 { 1.0 } else { 0.0 }, 0.012 + 0.012 * f64::from((k * 7) % 3));
-        mesh.laid(&plate.surf, &rect(x_(x), x_(x + 0.0035), at, at + tall), 0.001, mul(PAINT, 0.35), mat::GAP, false, None);
+        mesh.laid(&plate.surf, &rect(x_(x), x_(x + 0.0035), at, at + tall), 0.001, mul(PAINT, 0.35), mat::SLOT, false, None);
         if k % 4 == 1 {
-            mesh.laid(&plate.surf, &rect(x_(x), x_(x + 0.02), at, at + 0.0035), 0.001, mul(PAINT, 0.35), mat::GAP, false, None);
+            mesh.laid(&plate.surf, &rect(x_(x), x_(x + 0.02), at, at + 0.0035), 0.001, mul(PAINT, 0.35), mat::SLOT, false, None);
         }
     }
 }
