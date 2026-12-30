@@ -14,6 +14,7 @@ mod files;
 #[path = "in_a_page.rs"]
 mod files;
 pub mod finds;
+pub mod flies;
 mod goals;
 mod hand;
 mod kept;

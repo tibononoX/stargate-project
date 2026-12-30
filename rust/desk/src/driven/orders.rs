@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use winit::keyboard::KeyCode;
 use world::worlds::Which;
 
+use super::flies::{Fly, Whither};
 use super::goals::Goal;
 use super::look::{Eye, Look};
 
@@ -17,6 +18,10 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   walk \"the ramp\"   to where F acts on it, round what stands in the way; \"the DHD\", \"the gate\" (3 m before it)
   engine on, engine off   the jumper's, from its pilot's seat (its power is up by itself while anyone sits there)
   leave             up from the seat
+  fly up 200        from a pilot's seat: its engine on, up (or down) till it hovers so high over the ground, m; hover 8: the same
+  fly to \"the gate\" [500]   up, its nose turned to it, in flight mode, its throttle at its notch, brought in by the game's own approach: done once it hovers beside it (then so
+                    high, if that is said); 25.9,41.3, or anything find knows: fly to \"a lake\"
+  land              out of flight mode if it is in it, straight down till it stands on the ground
   dial \"Chulak\"     the DHD walked to, each symbol of that world's address looked at and pressed, then its dome: done once its wormhole
                     is open and calm; a world by its name, its address or its number; open to elsewhere, the gate is shut first
   through           into the open gate, on foot, and out of the one there: done once one stands before it, all of that world in
@@ -140,6 +145,7 @@ pub enum Order {
     Key(Vec<KeyCode>, Option<f64>),
     /// What is to be so, however it takes.
     Goal(Goal),
+    Fly(Fly),
     Hold(Vec<KeyCode>),
     /// (None named: all of them.)
     Release(Vec<KeyCode>),
@@ -406,6 +412,21 @@ fn waited(w: &mut Words) -> Result<Order, String> {
     })
 }
 
+/// A ship flown: up, to a place, down.
+fn flown(w: &mut Words, first: &str) -> Result<Order, String> {
+    let high = |w: &mut Words| w.needed("how high over the ground, m").and_then(|h| if h > 0.0 { Ok(h) } else { Err(format!("{h} m high? (land, to set it down)")) });
+    Ok(Order::Fly(match first {
+        "land" => Fly::Land,
+        "hover" => Fly::High(high(w)?),
+        _ if w.word("up") => Fly::High(high(w)?),
+        _ if w.word("to") => {
+            let to = w.pair().map_or_else(|| w.text("where to").map(Whither::Named), |on| Ok(Whither::On(on)))?;
+            Fly::To(to, if w.all.peek().is_some() { Some(high(w)?) } else { None })
+        }
+        _ => return Err("fly up 200, or fly to \"the gate\" (or 25.9,41.3, and how high there: 500)".into()),
+    }))
+}
+
 /// A pad's button pressed, or held; none: all let go of.
 fn padded(w: &mut Words) -> Result<Order, String> {
     let holds = w.word("hold");
@@ -440,6 +461,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "leave" => Order::Goal(Goal::Leave),
         "dial" => Order::Goal(Goal::Dial(w.text("which world")?)),
         "through" => Order::Goal(Goal::Through),
+        "fly" | "hover" | "land" => flown(&mut w, &first)?,
         "be" => Order::Be(w.text("where")?),
         "hold" => {
             let keys = w.keys()?;
@@ -689,6 +711,11 @@ mod tests {
             ("engine on", Order::Goal(Goal::Engine(true))),
             ("power off", Order::Goal(Goal::Engine(false))),
             ("leave", Order::Goal(Goal::Leave)),
+            ("fly up 200", Order::Fly(Fly::High(200.0))),
+            ("hover 8", Order::Fly(Fly::High(8.0))),
+            ("fly to 25.9,41.3 500", Order::Fly(Fly::To(Whither::On([25.9, 41.3]), Some(500.0)))),
+            ("fly to \"the gate\"", Order::Fly(Fly::To(Whither::Named("the gate".into()), None))),
+            ("land", Order::Fly(Fly::Land)),
             ("dial \"Chulak\"", Order::Goal(Goal::Dial("Chulak".into()))),
             ("dial 3001", Order::Goal(Goal::Dial("3001".into()))),
             ("through", Order::Goal(Goal::Through)),
@@ -779,7 +806,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "find", "what", "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour", "worn",
+            "find", "what", "sit", "use", "walk", "engine", "leave", "fly", "hover", "land", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour", "worn",
             "state", "stay", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");
