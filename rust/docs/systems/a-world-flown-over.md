@@ -65,7 +65,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 **Shown as a viewer asks** (`posed.rs`, 2026-12-22): `Flown::posed` (`Posed`: which ship, its look and level, the gate's ring, chevrons and footing (`gate_high`), the DHD lit, the man at a spot; the eye then not kept over the ground), none in the game: [the Model Viewer](the-model-viewer.md); `Flown::ship_level`, `dhd_foot`.
 
-Door sum: `14b75575`
+Door sum: `967ca498`
 
 ## In and out
 
@@ -96,7 +96,7 @@ Nothing: it is the plainest use there is, and goes when `sim` and `game` come.
 - The card lost with another world held beside one's own: its scene goes with it, and is made again on the next (without that, the game closed: ticket 151): `a_card_lost_near_a_moon_is_met` (desk/tests/jumper.rs).
 - On foot one is always as high over the ground, with no jump: `one_walks_on_the_ground`; down into a river and over its bed too, seen from under water: `one_walks_into_a_river_and_sees_its_bed`. Put on the sea's top he goes down to its floor and stands on it, the camera after him under water too: `he_stands_on_the_sea_s_floor`.
 - The reference drawing's parts: the window halved till each part's squares fit the room, covered once (`a_window_drawn_by_parts_that_fit`); its pixels averaged in linear light (`a_picture_shrunk_in_linear_light`); colours told apart as the eye does (CIELAB, `colours_as_the_eye_sees_them`), part by part (`a_part_that_differs_is_found`).
-- A beat asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory`.
+- A beat asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory`. What lies near throws its shadow whenever it comes, after the trees too: `what_comes_near_is_told`.
 - What the player cannot see is not drawn: every program of the frame drawn over the land is listed by a renderer that asks the sight, the skyline is risen before any of them, the leaves are drawn depth first; a new one that does not fails: `every_renderer_asks_the_sight`. The land hides what stands behind it: `the_land_hides_what_is_behind_it`.
 - The jumper is found parked by the gate, sat in at once (`Flown::sit`: walking aboard to it is `he_walks_aboard_and_sits_down`'s, desk/tests/person.rs), powered, lifted, put in flight mode, flown up and round, the eye with it and banked, and left; all of it kept and played again ends at the same place to the bit: `the_jumper_is_sat_in_flown_and_left`.
 - From the gate's world to its biggest moon: up clear of its world, at the moon, whose own world is made ahead as it is neared; its frame takes the jumper, which comes down and lands on it: `it_flies_to_a_moon_and_lands_on_it`. Nose up at full throttle it leaves the air, is kept from the planet's middle, goes into space mode by itself (its drive past 100 km/s) and out among the stars past thirty radii, the eye with it: `it_flies_up_into_space`.

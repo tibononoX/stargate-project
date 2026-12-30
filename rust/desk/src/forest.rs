@@ -90,7 +90,7 @@ pub struct Forest {
     shaded: (Vec<(usize, Stood)>, Vec<Stood>, Vec<Run>, Vec<u64>),
     /// How many corners the trees in its near map had, as it was drawn last.
     crowd: u64,
-    /// How many tiles of near trees have been made: a number that changes as they come.
+    /// How many times tiles near have come, of trees or of what lies among them: a number that changes as they do.
     made: u64,
     /// The hand that makes the near tiles' trees, and the tile it is at: a beat makes none itself.
     tiler: (Hand<Tiling>, Option<world::patch::trees::Tile>),
@@ -189,7 +189,7 @@ impl Forest {
     pub fn waits_for(&self) -> String {
         format!("{}, its rocks made {}", self.grown.waits_for(), !self.things.waits())
     }
-    /// A number that changes as its trees come (their models, their tiles near and far): what stands in the sun's maps is drawn again then.
+    /// A number that changes as its trees come (their models, their tiles near and far) and what lies near: what stands in the sun's maps is drawn again then.
     pub fn stood(&self) -> u64 {
         self.grown.there() as u64 * 1_000_000 + self.made * 4096 + self.afield.there() as u64 + (self.shown_told << 40)
     }
@@ -543,9 +543,10 @@ impl Forest {
             return;
         }
         // (What lies among them, near enough for its model.)
-        let window = scene.size().map(|v| v as f32);
+        let (window, lay) = (scene.size().map(|v| v as f32), self.things.held());
         self.things.sooner(models <= SOONER);
         self.things.beat((card, scene, pool), (p, squares), (at, (chart, grass), eye), (focal, high, window), sight, (haste, phase, later, painted));
+        self.made += (self.things.held() != lay) as u64;
         self.lap(&"the woods: what lies among them");
         self.parts.append(&mut self.things.parts);
         // (Those farther, by the tile: by their pictures as far as `reach`, as dots farther still, no farther than trees end.)
@@ -555,7 +556,7 @@ impl Forest {
         self.grown.dots(&card.queue, scene, window);
         self.lap(&"the woods: tops, dots");
         let (own, (_, tops, heights)) = (self.grown.own(), &self.tops);
-        let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, round: crate::spread::over_the_ground(trees, above), pictured: reach, own: &own, tops, heights, all, grown: !self.grown.grows(), zoom };
+        let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, round: crate::spread::over_the_ground(trees, above), pictured: reach, own: &own, tops, heights, haste, grown: !self.grown.grows(), zoom };
         self.afield.beat((card, scene), pool, &asks, sight, &mut self.nearest);
         self.lap(&"the woods: afield");
         self.wants((card, scene), (all, world::moment::gate_foot::north_at(p, at.up) < 0.5));
@@ -605,7 +606,7 @@ impl Forest {
             own: &own,
             tops: &tops,
             heights: &heights,
-            all: true,
+            haste: Haste::Hidden,
             grown: !self.grown.grows(),
             zoom: 1.0,
         };
