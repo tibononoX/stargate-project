@@ -1,0 +1,9 @@
+# The gate: a world dialled at its DHD, gone through to, on foot at the other end
+respawn
+wait settled
+expect "the gate" idle
+dial "Chulak"
+expect "the gate" open
+through
+expect "you" "on foot"
+expect "the world" "Chulak"

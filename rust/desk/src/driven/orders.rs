@@ -39,6 +39,11 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   set \"Height\" 2.5  a bar moved till its figure is that one (a length in m); set \"Height\" 40%: so far along it
   wait 2            seconds, 60 at the most; wait settled [120]: till all is in round the eye, or so long: then on, and the
                     pictures say what is not in (wait settled or stop: it goes wrong); wait \"Saved\" [10]: till it is on the screen; wait no \"Saved\" [10]
+  expect \"the ramp\" down   right or wrong, now: a state by its name (here's and screen's names), \"speed\" over 50 (or under, about) a figure of here all's or a bar's,
+                    \"Saved\" on the screen, no \"Saved\". Wrong: it counts as gone wrong, with a picture, and all that follows is done all the same. wait takes them too
+  keep \"aboard\"     this moment kept in this run: where one is, on foot, sat or flying, every ship, the gate, the hour; back \"aboard\": put back as it was, as often as one
+                    likes (not the menus, nor the HUD's pages)
+  do \"boarding\"     in a list or to drive.mjs: the orders of rust/looks/boarding.txt in its place, a short check of one main thing of the game
   here [all]        where one is, what stands round one, what F would do; all: the frames' figures, the clock and the like too
   screen [all | \"words\"]  the same, then the screen as text, its controls and its words (all: the compass's too); or its lines with those words alone
   look a.png \"20 76.806N 23.375E\" 30 m north down 16 at 13 [view]   one line, one picture: the eye put on that world (none: this one) at that latitude and longitude, so high
@@ -46,6 +51,11 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     from where one is; a spot of the panel's is a place too
   look a.png \"the jumper\" from 20 m left   the same by a thing (\"the gate\", \"the DHD\", a ship): on the ground beside it, looking at it; behind, right, front; none said: from
                     its left front, or round it till nothing stands between
+  find \"a lake\"     a place by what it is, the eye put before it, its spot told: a sight (volcano, canyon, peak, glacier, fjord, lake...), a water (sea, shore, lake shore,
+                    river 5 m wide), any cover (badlands, bog, mangrove...), the ground now (snow, sand, mud...), a plant or a stone by its world's name (birch, golden
+                    avel); steep, flat, nearest, 2 for the second; \"20 a lake\": on world 20; one unknown tells them all
+  look a.png \"a birch\" from 8 m   any of these is a place for a look too, all its words in the quotes: \"a river 5 m wide\", \"the nearest snow steep\"
+  what [812,300]    what is in the middle of the view, or there: the ship's part, the plant, the stone, the ground's covers, height, slope, water, warmth, and how far
   look a.png ... weather   its weather as it is (else clear, and the clock held: twice the same look is twice the same picture)
   look a.png ... hours 6 13 19 22, or from 5 20 100 m, or round 4   a picture each (in a folder of its name), all on that one sheet with their names
   film a.png 8 every 0.5 [the same words]   so many pictures of one place, so many seconds apart, on one sheet: for what moves
@@ -115,6 +125,15 @@ pub enum For {
     NoWords(String),
     /// A state by its name: how it is.
     Is(String, String),
+    /// A figure by its name, as `here all` and the screen tell it.
+    Figure(String, Than, f64),
+}
+/// How a figure is to be: over so much, under it, or within a hundredth of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Than {
+    Over,
+    Under,
+    About,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Order {
@@ -142,6 +161,8 @@ pub enum Order {
     Set(Place, To),
     /// What for, how long at the most, s.
     Wait(For, f64),
+    /// What is to be so now: right or wrong.
+    Expect(For),
     /// All of it, or what is of use; its lines with these words alone.
     Screen(bool, Option<String>),
     /// All of it, or what is of use.
@@ -150,6 +171,10 @@ pub enum Order {
     Shot(PathBuf, bool),
     /// An eye put somewhere, waited for and taken; its several ones on a sheet.
     Look(Box<Look>),
+    /// A place found by what it is, the eye put before it.
+    Find(Box<Look>),
+    /// What is in the middle of the view, or at a place of the window.
+    What(Option<[f64; 2]>),
     /// What a look is made of (`hand.rs`), no line of its own: its eye put there; its height over the ground put right, once that is all read; over; its pictures laid in one.
     Eye(Box<Eye>),
     Level,
@@ -189,6 +214,9 @@ pub enum Order {
     Wormhole(Vec<String>),
     /// Several moments of it, those at the water by three lights, on one sheet; each by itself in a folder of its name.
     Wormholes(Vec<String>, PathBuf),
+    /// The moment kept by a name, in this run; that one put back.
+    Keep(String),
+    Back(String),
     /// How long it is kept open with no order, s.
     Stay(f64),
     /// From here on, the list stops at the first that goes wrong.
@@ -200,9 +228,9 @@ impl Order {
     /// Whether it needs nothing of what was done before it, so that a list goes on there after one gone wrong. `lost`: on another world than was meant, it says which world.
     pub fn begins_anew(&self, lost: bool) -> bool {
         match self {
-            Order::World(_) | Order::Spot(_) | Order::Respawn => true,
+            Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Back(_) => true,
             Order::Go(..) | Order::Be(_) | Order::Near(..) => !lost,
-            Order::Look(l) => !lost || l.eyes[0].1.which().is_some(),
+            Order::Look(l) | Order::Find(l) => !lost || l.eyes[0].1.which().is_some(),
             Order::Sound(words) | Order::Sounds(words, _) | Order::Wormhole(words) => !words.is_empty(),
             Order::Ground(_) | Order::Grounds(..) | Order::Wormholes(..) | Order::State(_) => true,
             _ => false,
@@ -210,7 +238,7 @@ impl Order {
     }
     /// Whether one is on another world after it.
     pub fn moves_world(&self) -> bool {
-        matches!(self, Order::Look(l) if l.eyes[0].1.which().is_some()) || matches!(self, Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Goal(Goal::Through))
+        matches!(self, Order::Look(l) | Order::Find(l) if l.eyes[0].1.which().is_some()) || matches!(self, Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Back(_) | Order::Goal(Goal::Through))
     }
 }
 
@@ -343,6 +371,15 @@ fn few(s: f64) -> Result<f64, String> {
     if s > RESTS { Err(format!("{s} seconds of nothing, {RESTS} at the most: wait for what you need (settled, \"words\", \"the ramp\" down)")) } else { Ok(s) }
 }
 
+/// How a figure is to be, by its word.
+fn than(word: &str) -> Option<Than> {
+    match word {
+        "over" => Some(Than::Over),
+        "under" => Some(Than::Under),
+        "about" | "at" => Some(Than::About),
+        _ => None,
+    }
+}
 /// What `wait` waits for, and how long at the most.
 fn waited(w: &mut Words) -> Result<Order, String> {
     Ok(match w.number() {
@@ -360,6 +397,7 @@ fn waited(w: &mut Words) -> Result<Order, String> {
             let words = w.quoted().ok_or("for what? (seconds, settled, \"words\", no \"words\", \"the ramp\" down)")?;
             let how = w.all.next_if(|x| !no && x.0.parse::<f64>().is_err()).map(|x| x.0);
             let what = match how {
+                Some(how) if than(&how).is_some() => For::Figure(words, than(&how).unwrap_or(Than::Over), w.needed("than what")?),
                 Some(how) => For::Is(words, how),
                 None if no => For::NoWords(words),
                 None => For::Words(words),
@@ -367,6 +405,25 @@ fn waited(w: &mut Words) -> Result<Order, String> {
             Order::Wait(what, w.number().unwrap_or(COMES))
         }
     })
+}
+
+/// A pad's button pressed, or held; none: all let go of.
+fn padded(w: &mut Words) -> Result<Order, String> {
+    let holds = w.word("hold");
+    if w.all.peek().is_none() {
+        return Ok(Order::Pad(super::Pad::default(), None));
+    }
+    let pad = pad(&w.text("which button")?)?;
+    Ok(Order::Pad(pad, if holds { None } else { Some(w.number().unwrap_or(0.0)) }))
+}
+
+/// What is to be so now: waited for in the same words, but for a time, or till all is in.
+fn expected(w: &mut Words) -> Result<Order, String> {
+    match waited(w)? {
+        Order::Wait(For::Seconds(_) | For::Settled(_), _) => Err("expect what? (\"the ramp\" down, \"speed\" over 50, \"Saved\", no \"Saved\")".into()),
+        Order::Wait(what, _) => Ok(Order::Expect(what)),
+        other => Ok(other),
+    }
 }
 
 /// A line read; none: nothing on it.
@@ -394,11 +451,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "turn" => Order::Turn([w.needed("how far right")?, w.number().unwrap_or(0.0)], w.number().unwrap_or(0.5)),
         "face" => Order::Face(w.text("what")?, w.number().unwrap_or(0.5)),
         "mouse" => Order::Mouse([w.needed("how far right")?, w.needed("how far down")?], w.number().unwrap_or(0.2)),
-        "pad" => {
-            let holds = w.word("hold");
-            let pad = if w.all.peek().is_some() { pad(&w.text("which button")?)? } else { return Ok(Some(Order::Pad(super::Pad::default(), None))) };
-            Order::Pad(pad, if holds { None } else { Some(w.number().unwrap_or(0.0)) })
-        }
+        "pad" => padded(&mut w)?,
         "point" => Order::Point(place(&mut w)?),
         "click" => {
             let button = w.button();
@@ -415,16 +468,25 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         },
         "frames" => Order::Frames(w.number().unwrap_or(5.0)),
         "wait" => waited(&mut w)?,
+        "expect" => expected(&mut w)?,
         "screen" => Order::Screen(w.word("all"), w.quoted()),
         "here" => Order::Here(w.word("all")),
         "sheet" => Order::Sheet(w.text("into which file")?.into()),
         "look" | "film" => Order::Look(Box::new(super::look::read(&mut w, first == "film")?)),
+        "find" => Order::Find(Box::new(super::look::find(w.rest())?)),
+        "what" => match (w.pair(), w.next()) {
+            (at, None) => Order::What(at),
+            (_, Some((word, _))) => return Err(format!("what {word}? (what, or what 812,300; a place by its name: find)")),
+        },
         "shot" => Order::Shot(w.text("into which file")?.into(), w.word("view")),
         "world" => {
             let named = w.text("which world")?;
             Order::World(crate::told::which(&named).ok_or(format!("no world named {named}"))?)
         }
         "respawn" => Order::Respawn,
+        "keep" => Order::Keep(w.text("by which name")?),
+        "back" => Order::Back(w.text("to which moment kept")?),
+        "do" => return Err("do is for a list given to tools/drive.mjs, which puts that list's orders in its place".into()),
         "spot" => Order::Spot(crate::spot::Spot::read(&w.rest().join(" "))?),
         "go" => {
             let named = w.all.peek().map_or(String::new(), |w| w.0.clone());
@@ -592,6 +654,8 @@ mod tests {
             ("turn 40 -5", Order::Turn([40.0, -5.0], 0.5)),
             ("turn 90", Order::Turn([90.0, 0.0], 0.5)),
             ("face \"DHD\"", Order::Face("DHD".into(), 0.5)),
+            ("what", Order::What(None)),
+            ("what 812,300", Order::What(Some([812.0, 300.0]))),
             ("mouse 300 -20 1", Order::Mouse([300.0, -20.0], 1.0)),
             ("pad X+left:-1,0 1", Order::Pad(super::super::Pad { sticks: [-1.0, 0.0, 0.0, 0.0], down: vec![2] }, Some(1.0))),
             ("pad hold d-pad-up", Order::Pad(super::super::Pad { sticks: [0.0; 4], down: vec![12] }, None)),
@@ -640,6 +704,12 @@ mod tests {
             ("shot \"out/a b.png\"", Order::Shot("out/a b.png".into(), false)),
             ("world 3000", Order::World(Which::gate(3000))),
             ("respawn", Order::Respawn),
+            ("keep \"aboard\"", Order::Keep("aboard".into())),
+            ("back \"aboard\"", Order::Back("aboard".into())),
+            ("expect \"the ramp\" down", Order::Expect(For::Is("the ramp".into(), "down".into()))),
+            ("expect \"speed\" over 50", Order::Expect(For::Figure("speed".into(), Than::Over, 50.0))),
+            ("expect no \"Saved\"", Order::Expect(For::NoWords("Saved".into()))),
+            ("wait \"radar\" under 12.5 40", Order::Wait(For::Figure("radar".into(), Than::Under, 12.5), 40.0)),
             ("go 25.871,41.296", Order::Go([25.871, 41.296], 60.0)),
             ("go 10.4 84.9 20", Order::Go([10.4, 84.9], 20.0)),
             ("near 3", Order::Near(3.0, 0.0)),
@@ -710,7 +780,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour", "worn",
+            "find", "what", "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour", "worn",
             "state", "stay", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");

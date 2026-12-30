@@ -1,0 +1,13 @@
+# The jumper in the air, set down again, its engine off, out of the seat
+respawn
+wait settled
+be "the pilot's seat"
+engine on
+key Space 3
+expect "it stands" "in the air"
+key KeyC 5
+expect "it stands" "on the ground"
+engine off
+expect "the engine" off
+leave
+expect "you" "on foot, aboard"
