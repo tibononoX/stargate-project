@@ -163,9 +163,11 @@ fn main_() {
           face_ += fr.u_nearGlow * fr.u_nearGlowAt.y * 1.7724539 / max(mu_, 0.05);
         }
       }
-      // (Its air round its limb: what a way grazing it meets, lit as it is there.)
+      // (Its air round its limb: what a way grazing it meets, lit as it is there: where that way touches it, on this side of its middle by as much as it is near. Told square to
+      // the way of its middle, as from without end, its rim was lit far round into its night.)
       if (a0_.w > 0.0 && q_ > 1.0 - 2.0 * px / r_) {
-        limb_ = whole_ * planetLimb(a0_, a1_, a2_, max(q_, 1.0), dot(t_ / max(off_, 1e-12), s_), c_);
+        let edge_: vec3f = t_ / max(off_, 1e-12) * cos(r_) - p_.xyz * sr_;
+        limb_ = whole_ * planetLimb(a0_, a1_, a2_, max(q_, 1.0), dot(edge_, s_), c_);
       }
       // (Close, its air's glow along its limb: the band seen edge on from space.)
       if (i == fr.u_near && a0_.w > 0.0 && q_ > 1.0 - 2.0 * px / r_) {
