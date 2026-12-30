@@ -178,7 +178,7 @@ Of the last 46 lists still kept, 32 waited for all that is round the gate of wor
 
 - **A copy opened for a list (`--do`) opens at that list's first place**, by itself: `world`, `spot`, `go`, `look` or `find`, with nothing before it but waits, an hour or the weather (`driven/begins.rs`, told by
   `--reads`; `begun`, `tools/drive.mjs`). Whoever gives `--at`, `--spot` or the like has their own way. A list that begins at the gate, or in a ship's seat, begins there as before.
-- **`near "4b" 3`**: three of its radii from the middle of any body of the sky, on its lit side, looking at it: the free camera, or the ship one sits in, at rest (`driven/skies.rs`). `here` names the bodies
+- **`near "4b" 3`**: three of its radii from the middle of any body of the sky, on its lit side, looking at it: the free camera, or the ship one sits in, going as that body goes (`driven/skies.rs`). `here` names the bodies
   from a ship's seat in space too, and `face` turns to them.
 - **`be` from one ship's seat to another's** left one sitting in the first, headless, in every picture after (World - Plants, 2026-12-30).
 

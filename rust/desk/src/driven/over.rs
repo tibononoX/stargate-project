@@ -32,6 +32,8 @@ pub struct Over {
     seen: ([u32; 2], [f32; 2]),
     /// The worlds' clock is held, by a sun (`near`).
     holds: bool,
+    /// Where the body to be put by was, as that was asked.
+    went: super::skies::Was,
     /// The moments kept.
     kept: super::kept::Moments,
 }
@@ -114,7 +116,7 @@ impl Over {
                 self.holds = true;
                 Poll::Ready(put.map(|()| "its worlds' clock held, till another world, a place or an hour is asked".into()))
             }
-            Order::NearBody(name, radii) => Poll::Ready(super::skies::near(f, name, *radii)),
+            Order::NearBody(name, radii) => super::skies::nears(f, (name, *radii), &mut self.went, self.frames),
             Order::Eye(e) => self.looks(f, pool, e, first),
             Order::What(at) => Poll::Ready(Ok(super::what::what(f, *at, self.seen))),
             Order::Level => Poll::Ready(Ok(self.levels(f))),

@@ -1,4 +1,6 @@
 //! The bodies of the sky by their names, for the free camera out in space: which way one is, and which it is by.
+use std::task::Poll;
+
 use base::sums::length;
 use sim::aloft::quat_of;
 use sim::space::{Body, Which};
@@ -22,8 +24,33 @@ fn so_called<'a>(f: &'a Flown, name: &str) -> Option<(String, &'a Body)> {
     let called = |whole: bool| named(f).find(|(n, _)| if whole { n.to_lowercase() == want } else { n.to_lowercase().ends_with(&format!(" {want}")) });
     called(true).or_else(|| called(false)).or_else(|| named(f).find(|(_, b)| want == "the sun" && b.key == Which::Sun))
 }
-/// The eye, flying freely, or the ship one sits in, at rest, put so many of a body's radii from its middle, on its lit side, looking at it.
-pub fn near(f: &mut Flown, name: &str, radii: f64) -> Result<String, String> {
+/// Where a body was, m, and the worlds' clock then, ms.
+pub type Was = Option<([f64; 3], f64)>;
+/// It is watched so long before a ship is put by it, to go as it goes: s of play, and frames at the most (the clock may stand).
+const WATCHED: (f64, u32) = (0.5, 120);
+/// `near`, a frame of it: a ship waits till it is known how fast that body goes in this world's frame, so as to be at rest by it.
+pub fn nears(f: &mut Flown, (name, radii): (&str, f64), was: &mut Was, frames: u32) -> Poll<Result<String, String>> {
+    if frames == 0 {
+        *was = None;
+    }
+    let mut goes = [0.0; 3];
+    if f.seated && f.loading().is_none() && !f.trip.covers() {
+        let time = f.over.light.hour.time;
+        if let Some(at) = so_called(f, name).map(|(_, b)| b.at) {
+            let (from, then) = *was.get_or_insert((at, time));
+            let s = (time - then) / 1000.0 / sim::clock::REAL;
+            if s < WATCHED.0 && frames < WATCHED.1 {
+                return Poll::Pending;
+            }
+            if s > 0.0 {
+                goes = [0, 1, 2].map(|k| (at[k] - from[k]) / s);
+            }
+        }
+    }
+    Poll::Ready(near(f, name, radii, goes))
+}
+/// The eye, flying freely, or the ship one sits in, going as that body does (`goes`, m/s, this world's frame), put so many of a body's radii from its middle, on its lit side, looking at it.
+fn near(f: &mut Flown, name: &str, radii: f64, goes: [f64; 3]) -> Result<String, String> {
     if f.loading().is_some() || f.trip.covers() {
         return Err("a world is being loaded, or one is in the wormhole: wait settled".into());
     }
@@ -52,7 +79,7 @@ pub fn near(f: &mut Flown, name: &str, radii: f64) -> Result<String, String> {
         let on = |v: [f64; 3]| frame.map(|w| w[0] * v[0] + w[1] * v[1] + w[2] * v[2]);
         let Some(ship) = f.ship.as_mut().map(|p| &mut p.flying.ship) else { return Err("no ship at hand".into()) };
         // (Its own axes: its left, its up, its nose.)
-        (ship.q, ship.v) = (quat_of([right.map(|c| -c), up, back.map(|c| -c)].map(on)), [0.0; 3]);
+        (ship.q, ship.v) = (quat_of([right.map(|c| -c), up, back.map(|c| -c)].map(on)), on(goes));
     } else {
         if f.walks {
             f.walk();
