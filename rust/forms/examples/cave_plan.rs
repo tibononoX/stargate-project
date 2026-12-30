@@ -3,6 +3,7 @@
 //!   cave_plan <into.ppm> <pull, m/s²> <how deep its roof fell in, 0 a hillside> <seed>...
 use std::error::Error;
 
+use forms::caves::sheets::Hollowed;
 use forms::caves::tube::{Mouth, Tube};
 
 const WIDE: usize = 1500;

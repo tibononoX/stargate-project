@@ -15,8 +15,8 @@ struct Bands { first: vec4u, count: vec4u, each: vec4u, from_: vec4u }
 @group(3) @binding(63) var<storage, read_write> tuftsOf: array<Tuft>;
 // Where someone walks through it, and where they went these last seconds (world::moment::trodden): each place's x, its ground's height, z, how long
 // ago (s; under 0, none), the first where they stand now.
-// Then where the land under it is open, a cave's mouth (draw/src/caves.rs `Gap`).
-struct Trodden { at: array<vec4f, 16>, gaps: array<Gap, 4> }
+// Then where the land under it is open, a cave's mouth, a hole in its roof (draw/src/caves.rs `Gap`).
+struct Trodden { at: array<vec4f, 16>, gaps: array<Gap, 8> }
 struct Gap { at: vec4f, way: vec4f, sides: array<vec4f, 16> }
 @group(3) @binding(114) var<uniform> trodden: Trodden;
 

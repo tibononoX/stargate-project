@@ -6,11 +6,12 @@
 mod frame;
 
 use base::jobs::Pool;
+use base::stream::Stream;
 use base::sums::length;
 use forms::caves::tube::Mouth;
 use world::caves::bare::Bare;
 use world::caves::walled::Rubble;
-use world::caves::{Cell, FROM_GATE, OVER, Site, cave_of, cells_round, lava_ran};
+use world::caves::{Cell, FROM_GATE, OVER, Site, cave_of, cells_round, lava_ran, limestone};
 use world::map::crew::Crew;
 use world::map::ways::V3;
 use world::patch::trees::{TILE, tile_at};
@@ -36,13 +37,28 @@ fn on_lava(p: &Placed, many: usize) -> Vec<Cell> {
     let step = (all.len() / many).max(1);
     all.into_iter().step_by(step).take(many).collect()
 }
+/// So many squares of a limestone world's land, out of its sea.
+fn on_limestone(p: &Placed, many: usize) -> Vec<Cell> {
+    assert!(limestone(&p.mapped));
+    let mut random = Stream::new(7, 9);
+    let mut all = Vec::new();
+    while all.len() < many {
+        let v: V3 = core::array::from_fn(|_| random.between(-1.0, 1.0));
+        let long = length(v);
+        let q = v.map(|c| c / long);
+        if (0.1..1.0).contains(&long) && p.high(p.globe.from_map(q)) > p.globe.land[0] + 5.0 && !lava_ran(&p.mapped, q) {
+            all.push(Cell::of(q, p.globe.radius));
+        }
+    }
+    all
+}
 /// What is wrong with a cave where it is, read a metre at a time.
 fn wrong(p: &Placed, site: &Site, ground: &mut Ground, own: &mut Own) -> Option<String> {
-    let (radius, tube) = (p.globe.radius, &site.tube);
-    for k in 0..tube.line.long() as usize {
+    let (radius, cave) = (p.globe.radius, &*site.cave);
+    for k in 0..cave.line().long() as usize {
         for t in [-0.9, -0.4, 0.0, 0.4, 0.9] {
-            let (s, at) = (k as f64, tube.line.place([k as f64, t * tube.half]));
-            let Some(sheets) = tube.at(at) else { continue };
+            let (s, at) = (k as f64, cave.line().place([k as f64, t * cave.half_at(k as f64)]));
+            let Some(sheets) = cave.at(at).filter(|_| !cave.hole().is_some_and(|h| h.by(at))) else { continue };
             let w: V3 = site.chart.way(at, radius);
             assert!(ground.hold_own(p, w, own));
             let (land, deep) = ground.wet(p, w);
@@ -61,7 +77,7 @@ fn wrong(p: &Placed, site: &Site, ground: &mut Ground, own: &mut Own) -> Option<
         }
     }
     // (One walks in: the floor at its mouth where the land is.)
-    let (land, floor) = (ground.bed(p, site.chart.turn[1]), site.high + tube.at([0.0, 0.0]).unwrap().floor);
+    let (land, floor) = (ground.bed(p, site.chart.turn[1]), site.high + cave.at([0.0, 0.0]).unwrap().floor);
     ((land - floor).abs() > 0.5).then(|| format!("a step of {:.1} m at its mouth", land - floor))
 }
 
@@ -69,35 +85,39 @@ fn wrong(p: &Placed, site: &Site, ground: &mut Ground, own: &mut Own) -> Option<
 fn a_world_s_caves_fit_its_land() {
     let pool = Pool::for_this_computer();
     let (mut all, mut fallen) = (0, 0);
-    for seed in [3000, 13] {
+    for (seed, on) in [(3000, on_lava as fn(&Placed, usize) -> Vec<Cell>), (13, on_lava), (1, on_limestone)] {
         let p = frame::world(Which::gate(seed), &pool).0;
-        let squares = on_lava(&p, 60);
+        let squares = on(&p, 60);
         let found = Crew(Some(&pool)).few(squares.len(), |k| {
             let (mut ground, mut own) = (Ground::new(p.mapped.map.size), Own::default());
             let site = cave_of(&p, squares[k], &mut ground, &mut own)?;
             assert!(cave_of(&p, squares[k], &mut Ground::new(p.mapped.map.size), &mut Own::default()).as_ref() == Some(&site), "{seed}: another's cave is another");
             assert_eq!(wrong(&p, &site, &mut ground, &mut own), None, "{seed}: {:?}", site.cell);
-            Some(site.tube.mouth != Mouth::Hillside)
+            Some(site.cave.mouth() != Mouth::Hillside)
         });
         let here = found.iter().flatten().count();
-        println!("{seed}: {} squares on lava, {here} caves", squares.len());
+        println!("{seed}: {} squares, {here} caves", squares.len());
         all += here;
         fallen += found.iter().flatten().filter(|f| **f).count();
     }
-    assert!(all >= 10, "{all} caves, {fallen} by a fallen roof");
+    assert!(all >= 16, "{all} caves, {fallen} by a fallen roof");
 }
 
 /// Its walls stand in the land but at its mouth; the sky's light comes in there and is all but gone far in; the sun's way in lies by its mouth.
 #[test]
 fn light_comes_in_by_its_mouth_alone() {
     let pool = Pool::for_this_computer();
-    let p = frame::world(Which::gate(3000), &pool).0;
+    for (seed, on) in [(3000, on_lava as fn(&Placed, usize) -> Vec<Cell>), (1, on_limestone)] {
+        lit_by_its_mouth(&frame::world(Which::gate(seed), &pool).0, on);
+    }
+}
+fn lit_by_its_mouth(p: &Placed, on: fn(&Placed, usize) -> Vec<Cell>) {
     let (mut ground, mut own) = (Ground::new(p.mapped.map.size), Own::default());
-    let sites: Vec<Site> = on_lava(&p, 60).into_iter().filter_map(|c| cave_of(&p, c, &mut ground, &mut own)).take(6).collect();
+    let sites: Vec<Site> = on(p, 60).into_iter().filter_map(|c| cave_of(p, c, &mut ground, &mut own)).take(6).collect();
     assert!(sites.len() == 6);
     for site in &sites {
         let begun = std::time::Instant::now();
-        let w = site.walled(&p, &mut ground, &mut own, &mut Rubble::default()).unwrap();
+        let w = site.walled(p, &mut ground, &mut own, &mut Rubble::default()).unwrap();
         let took = begun.elapsed().as_millis();
         let many = w.mesh.rings.len();
         let mean = |from: f64, to: f64| {
@@ -107,18 +127,20 @@ fn light_comes_in_by_its_mouth_alone() {
         };
         let open = site.open();
         let [by, past, far] = [mean(-3.0, 0.5 * open), mean(open, open + 8.0), mean(open + 40.0, 400.0)];
-        println!("{:?}, {:.1} high, {:.1} wide: {} corners, {took} ms; its sky {by:.3} by its mouth, {past:.4} past it, {far:.5} far in; {:?}", site.tube.mouth, site.tube.high, 2.0 * site.tube.half, w.sky.len(), w.opening);
-        assert!(by > 0.05 && past < 0.2 * by && far < 0.01, "{:?}", site.cell);
-        assert!(w.over.iter().enumerate().all(|(n, o)| *o > 0.0 || n / w.mesh.ring >= many || w.mesh.rings[n / w.mesh.ring] < open + 1.0), "it stands out of the land far in");
+        println!("{:?}, {:.1} high, {:.1} wide: {} corners, {took} ms; its sky {by:.3} by its mouth, {past:.4} past it, {far:.5} far in; {:?}", site.cave.mouth(), site.cave.high(), 2.0 * site.cave.half(), w.sky.len(), w.openings);
+        let holed = |s: f64| site.cave.hole().is_some_and(|h| (s - h.on[0]).abs() < 2.0 * h.wide);
+        assert!(by > 0.05 && past < 0.2 * by && (far < 0.01 || site.cave.hole().is_some()), "{:?}", site.cell);
+        assert!(w.over.iter().enumerate().all(|(n, o)| *o > 0.0 || n / w.mesh.ring >= many || w.mesh.rings[n / w.mesh.ring] < open + 1.0 || holed(w.mesh.rings[n / w.mesh.ring])), "it stands out of the land far in");
         // (Its outline, as the grass is told it, is the lid's.)
         for f in &w.lid.1 {
             let [x, z] = [0, 2].map(|i| f.iter().map(|k| w.lid.0[*k as usize][i]).sum::<f32>() / 3.0);
-            let on = ((z - w.gap.from) / w.gap.step).clamp(0.0, 30.999);
-            let [a, b] = [0, 1].map(|s| w.gap.sides[on as usize][s] * (1.0 - on.fract()) + w.gap.sides[on as usize + 1][s] * on.fract());
+            let gap = &w.gaps[usize::from(site.cave.hole().is_some_and(|h| h.by([x, z].map(f64::from))))];
+            let on = ((z - gap.from) / gap.step).clamp(0.0, 30.999);
+            let [a, b] = [0, 1].map(|s| gap.sides[on as usize][s] * (1.0 - on.fract()) + gap.sides[on as usize + 1][s] * on.fract());
             assert!(x > a - 0.6 && x < b + 0.6, "{:?}: {x}, {z} out of {a} to {b}", site.cell);
         }
-        let [x, y, z] = w.opening.at;
-        assert!(z < open + 2.0 && x.abs() < 2.0 * site.tube.half + 3.0 && y > -1.0, "{:?}", w.opening);
+        let [x, y, z] = w.openings[0].at;
+        assert!(z < open + 2.0 && x.abs() < 2.0 * site.cave.half() + 3.0 && y > -1.0, "{:?}", w.openings);
     }
 }
 
@@ -136,9 +158,9 @@ fn its_mouth_is_kept_bare() {
         bare.look(&p, t, f64::from(TILE));
         // (In its middle where the land lies between its floor and its roof; behind its mouth; and past its end, or beside it.)
         let mut at = |x: f64, z: f64, room: f64| bare.keeps(&p, || site.chart.way([x, z], p.globe.radius), room);
-        let first = (0..40).map(|k| f64::from(k) * 0.5).any(|z| !at(site.tube.line.place([z, 0.0])[0], z, 0.1));
+        let first = (0..40).map(|k| f64::from(k) * 0.5).any(|z| !at(site.cave.line().place([z, 0.0])[0], z, 0.1));
         assert!(first, "{cell:?}: something may stand in its mouth");
-        assert!(at(0.0, -20.0 - 2.0 * site.tube.half, 0.5) && at(40.0 + 2.0 * site.tube.half, 0.0, 0.5), "{cell:?}: bare where it is not open");
+        assert!(at(0.0, -20.0 - 2.0 * site.cave.half(), 0.5) && at(40.0 + 2.0 * site.cave.half(), 0.0, 0.5), "{cell:?}: bare where it is not open");
         looked += 1;
     }
     assert!(looked > 2, "{looked} looked at");

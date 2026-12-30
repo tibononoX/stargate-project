@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used)]
 use base::sums::length;
 use forms::caves::mesh::Mesh;
-use forms::caves::sheets::{STEP, Sheets};
+use forms::caves::sheets::{Hollowed, STEP, Sheets};
 use forms::caves::tube::{Mouth, Tube};
 
 /// A tube of each seed: on the Earth, on the Moon, in between; from a hillside, or where its roof fell in, 6 to 14 m under the land.
