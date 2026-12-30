@@ -205,3 +205,9 @@ The owner, 2026-12-25: "look into how we could add in reflection that'd be cheap
 2. **The same for puddles, rivers and lakes.** No second drawing of the world upside down.
 
 Waits on: the owner's word.
+
+## Biomes that melt into one another, and better tones
+
+The owner, 2026-12-29, on one of our worlds from space beside the Earth: "A better transition between biomes is needed, as well as better textures tones, note it in plan for later". Its steps: [the ground, 42](../rust-plan/20-the-ground/42-biomes-from-space.md).
+
+Waits on: the owner's word.

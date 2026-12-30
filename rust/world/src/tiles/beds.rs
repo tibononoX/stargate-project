@@ -372,8 +372,12 @@ impl Laying<'_> {
         }
         least
     }
-    /// Its great craters as shallow as its rivers leave them; its cells' pieces by them told again, on that land.
+    /// Its great craters as shallow as its rivers leave them; its cells' pieces by them told again, on that land. On a world without water each stays as deep as it was made: where water would run
+    /// is told there too, and it filled 209 of the 259 craters of a small moon (`tests/rock.rs`, 2026-12-30).
     fn by_bowls(&self, all: &mut [Pieces], told: &Told, least: &[f64], land: &Ground<'_>, (cones, bowls): (&mut Cones, &mut Bowls), crew: Crew<'_>) -> bool {
+        if self.map.kit.no_water > 0.5 {
+            return false;
+        }
         let cells: Vec<usize> = (0..told.n).filter(|c| bowls.any(*c) && self.next(*c).is_some()).collect();
         let lines: Vec<Line> = cells.iter().flat_map(|c| self.crossings(told, *c).into_iter().zip(&all[*c]).map(|(x, p)| p.line(x.way, &told.beds, least[*c])).collect::<Vec<_>>()).collect();
         bowls.filled(cones, &lines, |bowls, cones, which| {
