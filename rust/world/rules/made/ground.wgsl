@@ -128,6 +128,8 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   formTold_ = pieceForm_ * (1.0 - rims_ * max(rim_, begun_));
   plainHere_ = frozenPlain_(warm, summer, wetTan_ * wetTan_) * (1.0 - smoothstep(0.0002, 0.0008, wetTan_ * wetTan_));
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
+  // (A meadow, told a little low and a little high all over, meadows.wgsl: turf holds on its banks however steep, neither rock nor grit shows through it, but where a wall of rock begins.)
+  loose_ = max(loose_, (cw5_ + cw6_) * smoothstep(0.02, 0.07, min(pieceForm_.x, pieceForm_.y)) * (1.0 - smoothstep(0.0, 0.2, pieceRock_)));
   // (Nor does the snow that lies all year on a wall's face: what falls there now, below.)
   let faces_: f32 = wallHere_ * (1.0 - smoothstep(0.42, 0.74, n.y));
   cw1_ += faces_ * cw0_;

@@ -55,6 +55,45 @@ impl<A: Send + 'static, B: Laid> Laying<A, B> {
         State::Waiting
     }
 }
+/// The card, as a job of one's own holds it (`base::jobs::Hand`), to put there itself what it makes. In a page with threads it has none: what it made (`A`) is
+/// put there (`B`) by the frame that takes it.
+#[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
+mod held {
+    pub struct Held(wgpu::Device);
+    pub struct Put<A, B>(B, std::marker::PhantomData<fn(A)>);
+    impl Held {
+        pub fn of(device: &wgpu::Device) -> Held {
+            Held(device.clone())
+        }
+        pub fn put<A, B>(&self, made: A, lay: fn(&wgpu::Device, &A) -> B) -> Put<A, B> {
+            Put(lay(&self.0, &made), std::marker::PhantomData)
+        }
+    }
+    impl<A, B> Put<A, B> {
+        pub fn taken(self, _: &wgpu::Device, _: fn(&wgpu::Device, &A) -> B) -> B {
+            self.0
+        }
+    }
+}
+#[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
+mod held {
+    pub struct Held;
+    pub struct Put<A, B>(A, std::marker::PhantomData<fn() -> B>);
+    impl Held {
+        pub fn of(_: &wgpu::Device) -> Held {
+            Held
+        }
+        pub fn put<A, B>(&self, made: A, _: fn(&wgpu::Device, &A) -> B) -> Put<A, B> {
+            Put(made, std::marker::PhantomData)
+        }
+    }
+    impl<A, B> Put<A, B> {
+        pub fn taken(self, device: &wgpu::Device, lay: fn(&wgpu::Device, &A) -> B) -> B {
+            lay(device, &self.0)
+        }
+    }
+}
+pub use held::{Held, Put};
 /// What the card may still draw from in the frames sent already, let go of on a job's thread once none of them does: let go of at once, its last holder
 /// was the card's list of those frames, and the frame that next looked there gave back a world's gigabyte itself (456 ms, 2026-12-25).
 /// Each when its own time comes, one a frame.
