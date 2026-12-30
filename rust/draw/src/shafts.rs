@@ -40,6 +40,9 @@ pub struct Block {
     pub pool: f32,
     glare: [f32; 4],
     suns: [[f32; 4]; 2],
+    /// How much the range of light is squeezed (`squeeze.wgsl`).
+    pub squeeze: f32,
+    pad: [f32; 3],
 }
 
 /// The glare the passes made from today's are told, none: zero where a frame's block `into` holds it, once the frame `f` is written there. Answers it as `f`

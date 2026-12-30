@@ -68,4 +68,4 @@
   of what was trimmed, along its top).
 - **Its weapon bays** (2026-12-13, evening): "The green area needs a cutout, like the pods, because it'll hold the weapon bay of the jumper", then how its
   drones are mounted, its arm, how far it opens; the glyphs a picture to make room. See 07-weapons.md.
-- **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).
+- **In the 3D world's light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).
