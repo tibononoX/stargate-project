@@ -152,19 +152,44 @@ impl Black {
 /// A text without what is to be hidden, whatever its letters' case; nothing under three letters is looked for.
 pub fn hidden(text: &str, hide: &[String]) -> String {
     let mut out = text.to_string();
-    for h in hide.iter().filter(|h| h.len() >= 3) {
-        let (low, mut from) = (h.to_lowercase(), 0);
-        while let Some(k) = out[from..].to_lowercase().find(&low) {
-            // (Lower case may be longer or shorter than what it was: only where both are as long is it cut by its place.)
-            let (at, to) = (from + k, from + k + h.len());
-            if !out.is_char_boundary(at) || !out.is_char_boundary(to.min(out.len())) || to > out.len() {
-                break;
-            }
-            out.replace_range(at..to, "~");
-            from = at + 1;
+    for name in hide.iter().filter(|h| !h.is_empty()) {
+        // (A name of a letter or two is in many words of ours: gone where it is one by itself, and a number so short left as it is.)
+        let short = name.chars().count() < 3;
+        if !short || !name.chars().all(|c| c.is_ascii_digit()) {
+            out = without(&out, name, short);
         }
     }
     out
+}
+/// `name` taken out of `text`, whatever its letters' case; `apart`, only where it is a word by itself.
+fn without(text: &str, name: &str, apart: bool) -> String {
+    let (mut out, mut rest, mut before) = (String::with_capacity(text.len()), text, ' ');
+    while let Some(first) = rest.chars().next() {
+        match begun_by(rest, name).filter(|n| !apart || !(before.is_alphanumeric() || rest[*n..].starts_with(char::is_alphanumeric))) {
+            Some(n) => {
+                out.push('~');
+                (before, rest) = ('~', &rest[n..]);
+            }
+            None => {
+                out.push(first);
+                (before, rest) = (first, &rest[first.len_utf8()..]);
+            }
+        }
+    }
+    out
+}
+/// How much of `text` is `name`, from its start, bytes; none: it does not begin so.
+fn begun_by(text: &str, name: &str) -> Option<usize> {
+    let mut left = name.chars().flat_map(char::to_lowercase).peekable();
+    for (at, c) in text.char_indices() {
+        if left.peek().is_none() {
+            return Some(at);
+        }
+        if !c.to_lowercase().all(|l| left.next() == Some(l)) {
+            return None;
+        }
+    }
+    left.peek().is_none().then_some(text.len())
 }
 
 /// What a report says of a name: the text after `name: ` on its line; the first, which is the run's own (the log comes after).
@@ -211,8 +236,10 @@ mod tests {
 
     #[test]
     fn what_is_to_be_hidden_is_gone() {
-        let hide = ["C:\\Users\\Somebody".to_string(), "somebody".to_string(), "HER-PC".to_string(), "ab".to_string()];
-        let text = hidden("at c:\\users\\somebody\\game\\x.rs, by Somebody on her-pc, ab", &hide);
-        assert_eq!(text, "at ~\\game\\x.rs, by ~ on ~, ab");
+        let hide = ["C:\\Users\\Somebody".to_string(), "somebody".to_string(), "HER-PC".to_string(), "ab".to_string(), "7".to_string(), "\u{e9}t\u{e9}".to_string()];
+        let text = hidden("at c:\\users\\somebody\\game\\x.rs, by Somebody on her-pc, Ab", &hide);
+        assert_eq!(text, "at ~\\game\\x.rs, by ~ on ~, ~");
+        // A short one is a word by itself; a number so short is nobody's; letters longer once made small put nothing out of its place.
+        assert_eq!(hidden("a cab, 7.5, \u{130}\u{130}\u{130} somebody, \u{c9}T\u{c9}", &hide), "a cab, 7.5, \u{130}\u{130}\u{130} ~, ~");
     }
 }
