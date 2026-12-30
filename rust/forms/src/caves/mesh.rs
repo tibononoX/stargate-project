@@ -134,7 +134,15 @@ impl Mesh {
         let middle: [f64; 3] = core::array::from_fn(|k| end.iter().map(|p| p[k]).sum::<f64>() / n as f64);
         places.push(middle);
         let at = |r: usize, k: usize| r * n + k % n;
-        let sides = (0..many - 1).flat_map(|r| (0..n).flat_map(move |k| [[at(r, k), at(r + 1, k), at(r + 1, k + 1)], [at(r, k), at(r + 1, k + 1), at(r, k + 1)]]));
+        // (Its roof's are cut the way its floor's are, seen from over them: the land over it is, and where it is steep two ways left gaps between them.)
+        let roof = self.columns + 1 + WALL..2 * self.columns + 1 + WALL;
+        let sides = (0..many - 1).flat_map(|r| {
+            let roof = roof.clone();
+            (0..n).flat_map(move |k| {
+                let [a, b, c, d] = [at(r, k), at(r + 1, k), at(r + 1, k + 1), at(r, k + 1)];
+                if roof.contains(&k) { [[a, b, d], [b, c, d]] } else { [[a, b, c], [a, c, d]] }
+            })
+        });
         let cap = (0..n).map(|k| [at(many - 1, k), places.len() - 1, at(many - 1, k + 1)]);
         let mut out = vec![[0.0f64; 3]; places.len()];
         for f in sides.chain(cap) {

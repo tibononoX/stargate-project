@@ -62,7 +62,7 @@ For a tool, never the game ([the Audio Tuner](the-audio-tuner.md)): each sound h
 
 **As a world opens** (`waits`, `score/begun.rs`): nothing is heard while the loading screen is up, the screens' own sounds neither; once all of it is in, it comes little by little over 1.5 s, the ear used to the place from the first. (It began used to a quiet room, and heard the wind some 10 dB too loud for a second or two; and it was heard behind the loading screen: the owner, 2026-12-25, "sound should be heard only once everything loaded".) The trip through the gate has no loading screen: its ride is heard.
 
-**In a cave** (`round.rs` `InCave`): its rock answers the rays, and the outside is shut out by how little day comes in ([caves made](caves-made.md)).
+**In a cave** (`round.rs` `InCave`): its rock answers the rays, and the outside is shut out by how little day comes in (`shut_by`: ten times less of it is 10 dB, 50 dB at the most, where a cabin is 20), all but the drops that fall in there (`events::drop_falls`, the row `drop`) ([caves made](caves-made.md)).
 **Sat in the jumper** (`shut_in`): the world outside comes through its walls, softer and dull, by how far its ramp is up; not one's own steps in it. Behind a gate's water (`beyond`) the same, by far more ([the ride heard](the-ride-heard.md)). The ear gets less used to a ship's own sounds than to the rest (`A_SHIP`): it is to be heard all the time.
 
 **In a copy given orders** no device plays anything: `Aloud::given` hands what is sent to a mixer that `Taped` runs by the frame's clock and keeps, for the orders `sound` and `sounds a.wav` ([a copy driven](a-copy-driven.md)).

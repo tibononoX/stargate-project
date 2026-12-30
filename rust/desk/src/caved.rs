@@ -1,6 +1,7 @@
 //! The caves near the eye (docs/rust-plan/27-caves.md, C3): each square of ground round it asked of the jobs for its cave, one at a time, the nearest first; its walls
 //! kept on the card, and the few nearest told to it each beat, where they lie on the chart now and what they are painted as.
 pub(crate) mod met;
+mod snowed;
 
 use std::sync::Arc;
 
@@ -12,7 +13,6 @@ use forms::rocks::families::Family;
 use world::caves::walled::{Gap, Opening, Rubble, Walled};
 use world::caves::{Cell, Site, cells_round};
 use world::moment::{Chart, Moment, Over};
-use world::sky::seasons::{SNOWS, Year, warmth};
 use world::worlds::{Ground, Here, Own, Placed};
 
 use crate::card::Card;
@@ -31,8 +31,6 @@ const LOW: f64 = 3000.0;
 const KNOWN: usize = 128;
 /// The eye opens to a cave's dark so much of the way (in its log): it stays a dark place, and a lamp is worth having.
 const OPENS: f64 = 0.9;
-/// So many degrees warmer than elsewhere the last of its snow goes.
-const LASTS: f64 = 2.5;
 /// Whoever is so near its floor or its roof, m, is in it.
 const IN: f64 = 0.3;
 /// Old lava's colour, as the eye has it, and how much of its ground's lies on its floor; how glazed its walls are.
@@ -112,10 +110,6 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     room.made = Some(Cave { ice, day, walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, openings, gaps, middle, round });
 }
 
-/// How much snow lies on what of a cave's floor is open to the sky, 0 to 1: longer than on level ground, as it does in all that lies low (`ground.wgsl` `snowNow_`).
-fn snow_in(h: &Here, year: Year) -> f32 {
-    if year.snows { ((SNOWS + LASTS - warmth(h, year)) / LASTS).clamp(0.0, 1.0) as f32 } else { 0.0 }
-}
 impl Cave {
     /// Its ways on a chart (its x and its z, level both), and where its mouth lies on it.
     fn laid(&self, chart: &Chart, radius: f64) -> ([V; 2], V) {
@@ -293,7 +287,7 @@ impl Flown {
         }
         let stones = self.forest.things().stones();
         let worn = [[Family::Volcanic, Family::Pyroclastic], [Family::Carbonate; 2]].map(|of| stones.pictured(of));
-        let year = Year::at(self.over.light.hour.season, Year::of(place, 0.0).snows);
+        let year = snowed::year_now(place, &self.over);
         let told = near.map(|c| {
             let c = c?;
             let ([right, back], at) = c.laid(chart, radius);
@@ -308,7 +302,7 @@ impl Flown {
                 right: four(right, if lime { 1.0 } else { 0.0 }),
                 up: [0.0, 1.0, 0.0, wet],
                 back: four(back, c.site.cell.j as f32 * 0.618_034 % 1.0),
-                at: four(at, snow_in(&c.here, year).max(c.ice)),
+                at: four(at, snowed::snow_in(&c.here, year).max(c.ice)),
                 rock: [rock[0], rock[1], rock[2], layers[0].or(layers[1]).unwrap_or(-1.0)],
                 dust: [dust[0], dust[1], dust[2], DUST],
                 how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, eye],

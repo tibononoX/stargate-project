@@ -35,6 +35,8 @@ const ON: f64 = 1e-7;
 /// By its floor that is earth, trodden out over the grass so far, m, and told from its walls by these (`Corner`'s land over it): at the lid's edge, at its end.
 const SPILT: f64 = 0.6;
 const SPILLS: [f32; 2] = [-100.0, -101.0];
+/// So much of the way out it has come down to the land.
+const DOWN: f32 = 0.2;
 /// How much of the sky that by its floor sees at least: it stands on the land.
 const IN_THE_OPEN: f64 = 0.9;
 /// So many shapes of blocks; one is that much wider than its floor hides of it.
@@ -352,7 +354,9 @@ fn lid(mesh: &Mesh, (sky, over): (&[f32], &[f32]), (rocks, edge): (&mut (Vec<(Co
     let (mut corners, mut faces) = (Vec::new(), Vec::new());
     let told = |r: usize, k: usize| {
         let [floor, roof] = [r * mesh.ring + k, mesh.roof(r, k)];
-        (land(mesh, over, r, k), [f64::from(over[floor]) + PAST, PAST - f64::from(over[roof]), f64::from(sky[floor]), f64::from(sky[roof])])
+        // (It ends before the walls do, where the land stands over the floor's sheet to its very end: the sky showed there.)
+        let under = if r == 0 { -0.01 } else { f64::from(over[floor]) + PAST };
+        (land(mesh, over, r, k), [under, PAST - f64::from(over[roof]), f64::from(sky[floor]), f64::from(sky[roof])])
     };
     for (r, k) in (0..mesh.rings.len() - 1).flat_map(|r| (0..mesh.columns).map(move |k| (r, k))) {
         for three in [[(r, k), (r + 1, k), (r + 1, k + 1)], [(r, k), (r + 1, k + 1), (r, k + 1)]] {
@@ -399,16 +403,21 @@ fn spilt(edge: &[[Told; 2]], land: impl Fn([f64; 2]) -> f64, (mesh, sky, over): 
     let first = mesh.corners.len() as u32;
     for (at, out) in all {
         let l = length(out).max(1e-9);
-        let end = [at[0] + out[0] / l * SPILT, at[2] + out[1] / l * SPILT];
-        for (at, told) in [([at[0], at[1] + PAST, at[2]], SPILLS[0]), ([end[0], land(end) - 0.03, end[1]], SPILLS[1])] {
+        // (Down on the land before it may end: under one that ended higher the sky showed.)
+        let off = |far: f64, up: f64| {
+            let end = [at[0] + out[0] / l * SPILT * far, at[2] + out[1] / l * SPILT * far];
+            [end[0], land(end) + up, end[1]]
+        };
+        let down = SPILLS[0] + (SPILLS[1] - SPILLS[0]) * DOWN;
+        for (at, told) in [([at[0], at[1] + PAST, at[2]], SPILLS[0]), (off(f64::from(DOWN), 0.01), down), (off(1.0, -0.03), SPILLS[1])] {
             mesh.corners.push(Corner { at: at.map(|c| c as f32), out: [0.0, 1.0, 0.0] });
             sky.push(IN_THE_OPEN as f32);
             over.push(told);
         }
     }
     for [a, b] in runs {
-        let [a, b] = [a, b].map(|k| first + 2 * k as u32);
-        mesh.faces.extend([[a, a + 1, b], [b, a + 1, b + 1]]);
+        let [a, b] = [a, b].map(|k| first + 3 * k as u32);
+        mesh.faces.extend([[a, a + 1, b], [b, a + 1, b + 1], [a + 1, a + 2, b + 1], [b + 1, a + 2, b + 2]]);
     }
 }
 /// The same in pieces.

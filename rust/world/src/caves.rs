@@ -7,7 +7,7 @@ use core::f64::consts::TAU;
 
 use base::sums::{acos, cos, length, sin, smooth};
 use forms::caves::halls::Halls;
-use forms::caves::sheets::Cave;
+use forms::caves::sheets::{Cave, Hollowed};
 use forms::caves::tube::{Mouth, Tube};
 use rules::environment::{Rock, rock_of};
 
@@ -47,6 +47,8 @@ const LOOKS: f64 = 3.0;
 /// A hall's roof falls in only where so much rock lies over it at the most, m; the land leans so much over the hole at the most, m.
 const FELL: f64 = 9.0;
 const LEANS: f64 = 3.0;
+/// Under less rock than this, m, no stone has dripped by its mouth.
+const DRY: f64 = 0.8;
 const ACROSS: [f64; 5] = [-0.95, -0.5, 0.0, 0.5, 0.95];
 
 /// A square of the ground: which face of the planet's cube, which column and row.
@@ -168,7 +170,7 @@ pub fn cave_of(p: &Placed, cell: Cell, ground: &mut Ground, own: &mut Own) -> Op
         };
         let mut site = Site { cell, chart, high, cave };
         site.fits(p, ground).then(|| {
-            site.holed(p, ground);
+            site.settled(p, ground);
             site
         })
     })
@@ -186,12 +188,15 @@ impl Site {
         let hole = self.cave.hole().map_or(0.0, |h| length(h.at) + 2.0 * h.wide);
         (self.open() + 2.0 * self.cave.half_at(0.0)).max(hole)
     }
-    /// The roof of its hall fallen in, if it is one of those and little enough rock lies over it.
-    fn holed(&mut self, p: &Placed, ground: &Ground) {
+    /// None of its stones left where its roof stands out of the land; the roof of its hall fallen in, if it is one of those and little enough rock lies over it.
+    fn settled(&mut self, p: &Placed, ground: &Ground) {
         let from = self.open() + 6.0;
         let Cave::Limestone(halls) = &mut self.cave else { return };
+        let bed = |at: [f64; 2]| ground.bed(p, self.chart.way(at, p.globe.radius)) - self.high;
+        let stones: Vec<_> = halls.drips.iter().copied().filter(|d| halls.line.beside(d.at)[0] > from || halls.at(d.at).is_some_and(|h| bed(d.at) - h.roof > DRY)).collect();
+        halls.drips = stones;
         let Some(mut hole) = halls.may_open().filter(|h| h.on[0] - 2.0 * h.wide > from) else { return };
-        let land = |a: f64, off: f64| ground.bed(p, self.chart.way([hole.at[0] + off * sin(a), hole.at[1] + off * cos(a)], p.globe.radius)) - self.high;
+        let land = |a: f64, off: f64| bed([hole.at[0] + off * sin(a), hole.at[1] + off * cos(a)]);
         let (low, high) = (0..8).map(|k| land(TAU * f64::from(k) / 8.0, 1.3 * hole.wide)).chain([land(0.0, 0.0)]).fold((f64::MAX, f64::MIN), |(a, b), l| (a.min(l), b.max(l)));
         if high - hole.roof < FELL && high - low < LEANS {
             hole.top = high + 1.5;
