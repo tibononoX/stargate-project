@@ -91,23 +91,8 @@ fn carried(ui: &Ui, all: &[Row], rows: &[Rect], from: usize, seen: &Response, sh
         }
         return;
     }
-    // (Held at an end of what is seen of a longer line, that goes on under it.)
-    let clip = ui.clip_rect();
-    let past = if at.y < clip.top() + UNIT { 1.0 } else if at.y > clip.bottom() - UNIT { -1.0 } else { 0.0 };
-    if past != 0.0 {
-        ui.scroll_with_delta(vec2(0.0, 0.5 * past * UNIT));
-        ui.ctx().request_repaint();
-    }
-    let (r, n) = (rows[from], &all[from]);
-    ui.painter().rect_filled(r, 0.0, look::faded(look::DEEP, 0.7));
-    if to != from {
-        let y = if to < from { rows[to].top() } else { rows[to].bottom() };
-        ui.painter().hline(r.x_range(), y, Stroke::new(0.2 * UNIT, look::CYAN));
-    }
-    let p = ui.ctx().layer_painter(LayerId::new(Order::Tooltip, ui.scope_id().with("carried")));
-    let r = Rect::from_min_size(pos2(r.left() + 2.0 * UNIT, at.y - 0.5 * HIGH * UNIT), vec2(44.0, HIGH) * UNIT);
-    p.rect_filled(r, 0.0, look::DEEP);
-    p.rect_stroke(r, 0.0, Stroke::new(1.0, look::CYAN), egui::StrokeKind::Inside);
+    let n = &all[from];
+    let (p, r) = lifted(ui, rows, (from, to), at.y, HIGH);
     if let Some(job) = n.job {
         jobs::icon(&p, job, pos2(r.left() + (PAD + jobs::SIZE) * UNIT, r.center().y), 0.7 * UNIT, false);
     }
@@ -118,6 +103,27 @@ fn carried(ui: &Ui, all: &[Row], rows: &[Rect], from: usize, seen: &Response, sh
         say(&p, pos2(x, r.center().y - size.y / 2.0), words);
         x += size.x + 0.8 * UNIT;
     }
+}
+/// A list's row held by the mouse at `y`: where it was, dimmed; a line where it would go; and over all, what the row is to be drawn on.
+pub(super) fn lifted(ui: &Ui, rows: &[Rect], (from, to): (usize, usize), y: f32, high: f32) -> (Painter, Rect) {
+    // (Held at an end of what is seen of a longer list, that goes on under it.)
+    let clip = ui.clip_rect();
+    let past = if y < clip.top() + UNIT { 1.0 } else if y > clip.bottom() - UNIT { -1.0 } else { 0.0 };
+    if past != 0.0 {
+        ui.scroll_with_delta(vec2(0.0, 0.5 * past * UNIT));
+        ui.ctx().request_repaint();
+    }
+    let r = rows[from];
+    ui.painter().rect_filled(r, 0.0, look::faded(look::DEEP, 0.7));
+    if to != from {
+        let y = if to < from { rows[to].top() } else { rows[to].bottom() };
+        ui.painter().hline(r.x_range(), y, Stroke::new(0.2 * UNIT, look::CYAN));
+    }
+    let p = ui.ctx().layer_painter(LayerId::new(Order::Tooltip, ui.scope_id().with("carried")));
+    let r = Rect::from_min_size(pos2(r.left() + 2.0 * UNIT, y - 0.5 * high * UNIT), vec2((r.width() / UNIT).min(44.0), high) * UNIT);
+    p.rect_filled(r, 0.0, look::DEEP);
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, look::CYAN), egui::StrokeKind::Inside);
+    (p, r)
 }
 /// The nearest place to `to` that the one at `from` may go to: after what it waits for of its own session, before what waits for it; those that cannot be
 /// moved, the owner's own game before all, keep theirs.

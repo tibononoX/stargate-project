@@ -660,8 +660,25 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
       const child = spawn(process.execPath, [script, `--who=${who}`, '--for=a trial, one minute', '--', process.execPath, '-e', code], { env: { ...process.env, STARGATE_TURNS: at, STARGATE_STILL: '8000' } });
       let said = '';
       for (const out of [child.stdout, child.stderr]) out.on('data', (d) => (said += d));
-      child.on('exit', (c) => done([c, said]));
+      child.on('exit', (c) => {
+        if (inner(said)) all.push(inner(said));
+        done([c, said]);
+      });
     });
+  // (On a full computer a program told to end is there a moment longer; one that a failure leaves is ended here.)
+  const all = [];
+  const inner = (said) => Number(/inner (\d+)/.exec(said)?.[1]);
+  const there = (pid) => {
+    try {
+      return process.kill(pid, 0);
+    } catch {
+      return false;
+    }
+  };
+  const over = async (pid) => {
+    for (let k = 0; k < 100 && there(pid); k++) await new Promise((go) => setTimeout(go, 200));
+    return pid > 0 && !there(pid);
+  };
   try {
     // (The one that hangs is the child of a child, as a test's program is.)
     const still = `require('node:child_process').spawnSync(process.execPath,['-e','console.log("inner "+process.pid);setInterval(()=>{},1e6)'],{stdio:'inherit'})`;
@@ -669,16 +686,17 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
     // (Started by one that is over at once, as Git Bash starts most of what it runs: what waits for it does nothing itself. On 2026-12-24 four such turns were stopped as they worked.)
     // (`ms`, how long that one stays: what hangs is not to be over by itself before a full computer has seen it.)
     const lost = (code, ms = 13_500) => `require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(`require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(code)}],{detached:true,stdio:'inherit'}).unref()`)}],{stdio:'inherit'});setTimeout(()=>{},${ms})`;
-    const [hung, worked, away, gone] = await Promise.all([runs('sea', still), runs('land', works), runs('far', lost(works)), runs('gone', lost('console.log("inner "+process.pid);setInterval(()=>{},1e6)', 60_000))]);
+    const [hung, worked, away, gone] = await Promise.all([runs('sea', still), runs('land', works), runs('far', lost(works)), runs('gone', lost('console.log("inner "+process.pid);setInterval(()=>{},1e6)', 150_000))]);
     expect([away[0], away[1].includes('STOPPED')]).toEqual([0, false]);
     expect([gone[0], gone[1].includes('STOPPED: it hung')]).toEqual([124, true]);
-    expect(() => process.kill(Number(/inner (\d+)/.exec(gone[1])[1]), 0)).toThrow();
+    expect(await over(inner(gone[1])), 'its program is gone').toBe(true);
     expect(hung[0]).toBe(124);
     expect(hung[1]).toContain('STOPPED: it hung');
-    expect(() => process.kill(Number(/inner (\d+)/.exec(hung[1])[1]), 0)).toThrow();
+    expect(await over(inner(hung[1])), 'its program is gone').toBe(true);
     expect([worked[0], worked[1].includes('STOPPED')]).toEqual([0, false]);
     expect(readdirSync(at).filter((f) => f.endsWith('.stopped'))).toEqual([]);
   } finally {
+    for (const pid of all.filter(there)) process.kill(pid);
     rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
   // (Each counts its own looks: on a full computer the seconds are many times as long. It failed at 40 s three times in a day.)

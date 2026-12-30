@@ -12,6 +12,7 @@ mod laptop;
 pub mod large;
 mod line;
 pub mod openers;
+mod order;
 mod past;
 pub mod plan;
 mod plans;
@@ -110,6 +111,8 @@ pub enum Asked {
     First(String),
     /// Those numbers are put before all that wait, in that order.
     Order(Vec<String>),
+    /// The sessions in the order they go on where the plan has not enough for all, by their names in the Claude app.
+    Rank(Vec<String>),
     /// How much of the plan is to be used by its end, percent.
     Goal(i64),
     /// The turns at the computer paused, or started again.
@@ -218,6 +221,8 @@ pub struct Shown {
     pub far: Vec<Option<(i64, String)>>,
     /// The session picked, by its name in the Claude app.
     pub session: Option<String>,
+    /// They are listed in the owner's order, not by name.
+    pub ordered: bool,
     /// The computer's last two minutes; the processor's threads shown one by one.
     pub live: Live,
     pub threads: bool,
@@ -259,6 +264,7 @@ Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Asc
         }
         Page::Sessions => {
             "Every session of the Rust game, by the Claude app's own list, always in the same place, by name.\n\n\
+Your order: who goes on first when the plan has not enough for all. Drag one to move it. A green number goes on; an amber one ends what it has in hand, then waits, and goes on by itself. What you ask of one is always done.\n\n\
 In amber: it asks you something, has a turn at the computer, or waits for one. A lamp: at work. Two bars: stopped with steps left. A tick: nothing left.\n\n\
 Today: over the line, the tokens it wrote each hour, the highest its busiest; under it, amber when it had the computer, faint while it waited, white where that failed.\n\n\
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
