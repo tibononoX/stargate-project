@@ -10,6 +10,8 @@ The look stays the same. Figures: 2560x1440, Ultra, the owner's card, alone (`--
 | The ground no ring keeps and no cliff's paint, from 250 m up | 4.4 to 6.7 ms of the colour's 10 to 13 | Debug - Optimization | written, not yet timed: its paint kept from frame to frame as the cliffs' is (`pass/walls.wgsl`), where a pixel is over 1.4 m wide |
 | A shore on foot (10.320747,119.006848, hour 9.4) | 52 a second; colour 11.1 of 19.1 ms (0.1.0) | Debug - Optimization | written, not yet timed: no ground painted under shallow sea, which its planet's own colour hid whole (`seaWhole_`) |
 | A warm sea's bank from 200 m (-11.74357,-113.87645) | colour 27 ms | Debug - Optimization | the same change |
+| World 75, on the ground and low over it (ticket 259: a player's run of 0.1.0 on High, not a timing) | 26 to 31 a second; colour 19 to 22 ms of 27 to 31 | Debug - Optimization | in hand: why its ground is painted anew there, in pictures; then timed |
+| World 75 from 21 and 66 km up (the same ticket) | 34 to 41 a second; sky 8.6 to 11.1 ms, pack 3.7 | Debug - Sky and space speed | not begun: dearer than from space |
 | From 2,500 km up | 50 a second (0.1.0) | Debug - Sky and space speed | in hand: some 110 picture reads a pixel in its clouds; their shade and their tops towards the sun worked out at half size: written, not yet built nor timed |
 | From 12 km up, a cold sea | 57 a second; clouds 8.7 ms (0.1.0) | Debug - Sky and space speed | the same change |
 | The pass `pack` | 1.4 to 1.6 ms at a ravine's foot; 5.1 from 2,500 km | Debug - Sky and space speed | in hand: a piece's triangles laid so that fewer corners are worked out twice (400 a piece for 544), not yet timed; next, by the timing: its corners or its pixels |

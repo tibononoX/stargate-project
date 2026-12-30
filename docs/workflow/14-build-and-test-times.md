@@ -96,7 +96,10 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
      3 min, 47 s from 2 min, 43 s from 2 min, 8 s from 12. The same squares asked, the same limits.
   8. **`world` suns, places, after_bushes, bushes, herbs, stones** (2026-12-30): each world made once for all of a program's tests (`sky_of` in `world/tests/common/frame.rs`, `There::new` in `places.rs`), those whose sun never sets
      left out before their whole world is made, and the places counted side by side. The seven with night_lights: 147 s together on the laptop, from some 14 min by their last times (suns alone 20 s, from 6 min). The same worlds, places and limits.
-  - Next: `desk` jumper (8 min), card (7), trees, seamless and memory (4 each); `ascended` bounded (6), textures; `world` lamp and small_lakes.
+  9. **`desk` globe, driven, trees, jumper, and four small ones; `world` place** (2026-12-30, not handed over yet): one world 3000 for all of a program's tests (`desk/tests/common/shared.rs`, `on_3000`), each begun on it as `Flown::new`
+     begins there (`Flown::begun_as`); perches, ships, torch and windshield are one program, `by_the_gate`. A test that needs a world of its own keeps it, and says why. `place`: each world made and its gate placed once. Beside other jobs:
+     place 56 s, from 172; the others not told yet, taken on a full processor.
+  - Next: `desk` card (7), seamless and memory (4 each); `ascended` bounded (6), textures; `world` lamp and small_lakes.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 
