@@ -12,13 +12,14 @@ What a world's air does to its star's light: what each part of it scatters and t
 - `rules/src/light/air.rs`
 - `rules/src/light/sky_light.rs`
 - `rules/src/light/planet_air.rs`
+- `rules/src/light/rim.rs`
 - `rules/src/light/aurora.rs`
 - `rules/tests/skies.rs`
 - `rules/tests/air_from_above.rs`
 
-**Door**: `LAST_RIBBON` (how far the ribbons of an aurora go into its ring, km), `optics`, `star_color`, `night_glow`, `exposure_to` (how far an eye opens by day to a light of a colour, so strong), `sky_exposure`, `night`, `overcast`; `air_layers`, `AirLayers`, `sun_left`, `sun_on_land`, `air_mass_table`; `mist_of`, `mist_at_eye`, `mist_veil`; `many_table`, `sky_light_at`, `SkyLight`; `PlanetAir`, `Spread` (`of` an air, once; `over` a ground), `reach_of`; `aurora_at`, `aurora_on_land`; `lum`, `reflects`, `written`, `SUN_CD`.
+**Door**: `rim`: `Rim` (its table for the card), `Turns` (`turn`, `leaves`, `edge`), `WIDE`, `HIGH`, `SUN_ROWS`, `MANY_ROWS`; `LAST_RIBBON` (how far the ribbons of an aurora go into its ring, km), `optics`, `star_color`, `night_glow`, `exposure_to` (how far an eye opens by day to a light of a colour, so strong), `sky_exposure`, `night`, `overcast`; `air_layers`, `AirLayers`, `sun_left`, `sun_on_land`, `air_mass_table`; `mist_of`, `mist_at_eye`, `mist_veil`; `many_table`, `sky_light_at`, `SkyLight`; `PlanetAir`, `Spread` (`of` an air, once; `over` a ground), `reach_of`; `aurora_at`, `aurora_on_land`; `lum`, `reflects`, `written`, `SUN_CD`.
 
-Door sum: `5d46a473`
+Door sum: `1da32f7b`
 
 ## In and out
 
@@ -28,6 +29,9 @@ In: an environment, and its body's scale height and radius, m. Out: numbers by c
 
 - `optics` says how much an air scatters and takes straight up. `air_layers` lays that over its height: its gas by its scale height, its dust low, its haze higher, its ozone and its glow each a layer.
 - `sun_path` walks 80 steps to the star and adds up what is in the way. `air_mass_table` is that for every height of the star and of the place, as a card reads it.
+- `Rim::of` (`rim.rs`, since 2026-12-29; [the plan's part 11](../../../docs/rust-plan/15-the-new-light/11-the-sunrise-from-orbit.md)) is the same for the rim of the air seen from outside it, its sun low: by four wavelengths,
+  turned into colours at the end, where all other air is by three taken for red, green and blue; the star's way bent by the air (the Earth's bend, by how much gas there is); what is scattered many times, its columns close
+  together round the level; and the air's own numbers at the four, its ozone the Earth's true 300 Dobson units (`REAL`: the other air's has a third more). How far what is seen is turned on its way to an eye at each height, from the ground out to space (`Turns`; of `Sky::air_now`, the air its sky is drawn with, made again as that changes). One table, 64 by 114.
 - `sky_light_at` is the processor's own coarse table of the sky's light; a card makes a finer one, which `SkyLight` reads the same way.
 - An aurora is its oval by its field and its stars' wind, its brightness by its strength; its light on the land is summed over the sky above.
 

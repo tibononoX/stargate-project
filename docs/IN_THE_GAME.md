@@ -36,7 +36,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 ## 3. Light, suns and space
 
 - **Day and night at their real length**: a day on Earth takes a day, every world its own length, the same moment for all
-- **A sky coloured by its air and its star**: by day and at dusk, each world's own
+- **A sky coloured by its air and its star**: by day and at dusk, each world's own; from orbit the sun rises through that air, a thin blue rim, a red sliver, then the sun squeezed flat by the bent light; it is one and the same sun from the ground to space
 - **Every kind of sun, from afar and close**: where it really is, its true colour, spots, flares, a corona at an eclipse; near it in space its ground churns, down to its last metres, and its glow fills the cabin, small loops rain fire, small eruptions flare, arches and fans of threads stand over its restless regions, all sped up till one sees it move, storms throw gas; a black hole bends what lies behind it, pulsars and magnetars hurl matter out in two sweeping jets; a ship is lit in the star's own colour
 - **Every planet and moon can be landed on**: whole star systems, each a world one can fly to, where it really is at that moment, with its phases and eclipses
 - **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; the stars sharp points that shimmer through the air above, still in space; northern lights on the worlds that have them

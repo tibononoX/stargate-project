@@ -46,3 +46,22 @@ fn its_seasons_go_at_its_orbit_s_pace() {
     assert_eq!(round, map.round_of(map.gate()));
     assert!(round.0 > 0.0, "{round:?}");
 }
+
+/// A sun by day is left by its air as the light on the land has it: its disc, its glare and its beams are told by the way its light is bent, the land by the straight one,
+/// and high in the sky the two are one. (By another air than the sky is drawn with, a noon's glare was a quarter weaker, 2026-12-29.)
+#[test]
+fn a_high_sun_is_left_as_much_as_the_land_is_lit() {
+    let pool = Pool::new(4);
+    for seed in [3000, 5, 1_700_000_203] {
+        let (_, mut sky) = world(Which::gate(seed), &pool);
+        for from_high in [true, false] {
+            sky.look_from_high(from_high);
+            for up in [20.0f64, 30.0, 60.0] {
+                let sun = up.to_radians();
+                let (straight, (shows, bent)) = (rules::light::air::sun_left(sky.air_now(), 0.0, sun.sin()), sky.comes(sun, rules::light::air::SUN_WIDE, 1.7));
+                assert!(shows > 0.99, "{seed}, {up} degrees up: {shows} of it is seen");
+                assert!(straight.iter().zip(bent).all(|(a, b)| (a - b).abs() < 0.035), "{seed}, {up} degrees up, from high {from_high}: {straight:.3?} for the land, {bent:.3?} for its sun");
+            }
+        }
+    }
+}

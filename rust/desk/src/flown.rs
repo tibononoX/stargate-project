@@ -326,8 +326,9 @@ impl Flown {
         self.over.light.room = self.cabin_seen(tall.into()).filter(|(c, _)| c.share > 0.0).map(|(c, lighting)| Room { share: c.share, opens: c.opens, lux: c.lux, day: c.day, lighting }).or_else(|| self.cave_seen());
         self.over.light.sky.rays = self.rays;
     }
-    /// The suns' maps of what stands: drawn again as its trees come, or not at all.
-    fn suns_told(&mut self, unmade: bool) {
+    /// The suns behind a ship's walls, `s` seconds on. Their maps of what stands: drawn again as its trees come, or not at all.
+    fn suns_told(&mut self, unmade: bool, s: f64) {
+        self.suns_behind_walls(s);
         let s = &mut self.over.suns;
         (s.on, s.stood, s.unmade, s.crowded) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood(), unmade, self.forest.crowded(s.crowded));
     }
@@ -570,7 +571,7 @@ impl Flown {
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.clocks_on(s);
         self.light_told(view.tall);
-        self.suns_told(!scene.suns_there());
+        self.suns_told(!scene.suns_there(), s);
         self.over.air_shade.on = true;
         self.presses_beat(scene, &card.queue, s);
         self.placed_beat(pool);

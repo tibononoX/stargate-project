@@ -172,6 +172,7 @@ pub mod using;
 pub mod views;
 pub mod wading;
 mod wading_water;
+mod walled;
 mod walked;
 pub mod walking;
 pub mod whereabouts;

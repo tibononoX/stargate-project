@@ -15,6 +15,8 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 - **2026-12-25, the yes** (L5), with the before and after of 36 views and their costs in hand: "Finish the light plan all of it looks amazing, you have my go". So the new light is the game's own, the sun's glare at its
   true strength, the glow kept; the old way left the game the same day ([part 06](15-the-new-light/06-on-the-yes.md)). L4b (rays between peaks) left out, as proposed with it: the weather's own rays will do that.
 - 2026-12-28: "Have a look at our shadows and improve them" ([part 09](15-the-new-light/09-the-shadows.md)).
+- 2026-12-29: "Can't we "clamp" is so that the brightest isn't as far to the darkest?" ([part 10](15-the-new-light/10-the-range-of-light.md)).
+- 2026-12-29: "The sunrise/set from space needs to be much more improved" ([part 11](15-the-new-light/11-the-sunrise-from-orbit.md)).
 - 2026-12-14, of the web game's light ([the real sky's plan](../real-sky-plan/07-the-light-where-it-began.md)): "I just want REALISTIC light behavior".
 - 2026-12-20, of the gate ([part 06](06-the-phases.md)): its lights "should be much dimmer than the current webgl version"; "Just make its light behave
   realistically, don't make a special rule for the night, just dim it overall".
@@ -35,6 +37,10 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 | [07-the-last-steps.md](15-the-new-light/07-the-last-steps.md) | What the last steps came to: the air's shade, the open gate by day on the owner's word, what the whole costs |
 | [08-the-nights-light.md](15-the-new-light/08-the-nights-light.md) | The night's lights on the ground in their true amounts, the northern lights' first: done on 2026-12-26, with the owner's yes on six nights |
 | [09-the-shadows.md](15-the-new-light/09-the-shadows.md) | The shadows (the owner, 2026-12-28): what was wrong, edges as soft as the light is wide, shadows out to 800 m |
+| [10-the-range-of-light.md](15-the-new-light/10-the-range-of-light.md) | The range of light (the owner, 2026-12-29): the brightest and the darkest of a view held nearer, in the whole game; the ships' eye; night to day in orbit |
+| [11-the-sunrise-from-orbit.md](15-the-new-light/11-the-sunrise-from-orbit.md) | The sunrise and the sunset from orbit (the owner, 2026-12-29, with a video): what it shows, what ours was, the steps |
+| [12-sunrises-from-the-ground.md](15-the-new-light/12-sunrises-from-the-ground.md) | Sunrises and sunsets from the ground (the owner, 2026-12-29): the same true colours and finer glow while the sun is low; planned, after part 11 |
+| [13-sunsets-by-place.md](15-the-new-light/13-sunsets-by-place.md) | Why sunsets differ from place to place (the owner, 2026-12-30): what a picture claims, checked; our air beside real ones; what haze, dust, height and a high veil do to a dusk; steps G6 to G8, agreed the same day |
 | [RENDER_TRICKS, sections 15 and 16](../RENDER_TRICKS.md) | What others do and what it costs, with sources: metering, the curves beside ours, mixing in light, smoothing, bloom, bands, HDR screens; one light with a painter's answer, lamps by squares, shade in the air |
 
 ## What was found, in short
