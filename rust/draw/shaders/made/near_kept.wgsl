@@ -35,11 +35,13 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
+  // (Its sea's whole: nothing of its near ground is asked, all of it was thrown away for the planet's colour below, over a bank 27 ms a frame.)
+  let kSea_: bool = seaWhole_();
   // (The paint of a wall of rock, if it is laid: walls.wgsl.)
   let kWall: WallPaint_ = wallPaint_(vec2i(gl_FragCoord.xy));
   if (kWall.there) {
     wallHere_ = 1.0;
-  } else {
+  } else if (!kSea_) {
     wallHere_ = rockTold_(v_at.xz, px, n);
   }
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
@@ -73,7 +75,7 @@ fn main_() {
   // next to none, the one way of having it going into the other by chance.)
   let kShows: bool = px < PAINTED_ * (0.46 + 0.09 * ringChance(0.5 * v_at.xz));
   var kWide_: i32 = -1;
-  if (fr.u_groundOn > 0.5 && (off < fr.u_nearGround.x || kShows) && kFacing.y > KEPT_LEANS_ && iceDown_ < 0.3 && wallHere_ < 0.25 && !(drowned() && pieceWater_.x > 0.0)) {
+  if (!kSea_ && fr.u_groundOn > 0.5 && (off < fr.u_nearGround.x || kShows) && kFacing.y > KEPT_LEANS_ && iceDown_ < 0.3 && wallHere_ < 0.25 && !(drowned() && pieceWater_.x > 0.0)) {
     ring_ = ringFor(v_at.xz, kNarrow);
     if (ring_ >= 0 && off >= fr.u_nearGround.x) {
       kWide_ = ringWideFrom_(ring_);
@@ -105,7 +107,7 @@ fn main_() {
   let kLips: bool = ring_ >= 0 && lipMet(v_at.xz, off);
   // (Under three metres of water none of its ground shows, its bed or its ice's: neither its covers nor its colours are asked there, a lake's own alone.)
   // (Seen through where its water is drawn apart from it: down to where a twentieth of its green comes back.)
-  let hidden_: bool = waterKept() && !drowned() && !burns() && pieceWater_.x > 3.0 + 9.0 * sunk_ + dDeep_ && (mesh.y > 0.94 || sunk_ > 0.0);
+  let hidden_: bool = kSea_ || waterKept() && !drowned() && !burns() && pieceWater_.x > 3.0 + 9.0 * sunk_ + dDeep_ && (mesh.y > 0.94 || sunk_ > 0.0);
   // (Its pass goes no further where no wall is, nor where one is not kept: under water, in ice, or so near that its paint is stepped into by how one looks at it.)
   if (WALLS_ONLY_ && (wallHere_ < 0.25 || hidden_ || drowned() || px >= PAINTED_ || fr.u_groundOn <= 0.5 || iceDown_ >= 0.3 || iceKeeps_() || (kTop > 0.5 && off < fr.u_parallax))) {
     return;
@@ -113,7 +115,7 @@ fn main_() {
   // (What is painted elsewhere already, in a ring or on a wall, is not worked out here.)
   let paints_: bool = ring_ < 0 && !hidden_ && !kWall.there;
   var asks_: bool = paints_;
-  if (!asks_ && waterKept()) {
+  if (!asks_ && waterKept() && !kSea_) {
     north_ = smoothstep(-0.05, 0.05, v_north.z);
     fieldC_ = 0.0;
     let climate_: vec2f = shiftedBy(own_.x - fr.u_land.z * v_at.y, own_.y, v_shape.x, v_shape.y, v_shape.z, sunnyOf(mesh));
@@ -141,10 +143,10 @@ fn main_() {
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
   }
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken above, where every pixel takes it.)
-  if (waterKept()) {
+  if (waterKept() && !kSea_) {
     groundByWater(q_, px, dDeep_, mesh.y);
   }
-  if (burns()) {
+  if (burns() && !kSea_) {
     groundByFire(px);
   }
   let way: vec3f = normalize(v_rel);
@@ -682,12 +684,12 @@ fn main_() {
     c = lakeIce_(c, v_at.xz, v_rel, px);
     lit = lakeLit_(mix(lit, dryLit_, max(waterK_ * (1.0 - sunk_), filmK_)), lakeK_ * lakeSnow_, from_, px);
   }
-  if (waterKept()) {
+  if (waterKept() && !kSea_) {
     c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));
     lit = mix(lit, dryLit_, meresK_);
   }
   // (Its lava, its ash, its springs: firePaint.ts.)
-  if (ring_ < 0 && burns() && (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0)) {
+  if (ring_ < 0 && burns() && !kSea_ && (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0)) {
     c = fireOver(c, px);
   }
   if (ring_ >= 0 && burns()) {
@@ -825,6 +827,21 @@ fn main_() {
 }
 
 var<private> o: vec4f;
+
+// Whether a pixel is its planet's sea and nothing else (`farShare`, whole there): water stands over it, under the sea's level, and no lamp falls on it, whose
+// light its bed gives back.
+fn seaWhole_() -> bool {
+  if (!waterKept() || drowned() || sealess_ > 0.0 || pieceWater_.x <= 0.0 || v_at.y >= fr.u_land.x + 0.5 || gate_.lavaOn_.x > 0.0) {
+    return false;
+  }
+  if (torch_.torchAt_.w > 0.0 && distance(v_rel, torch_.torchAt_.xyz) < torch_.torchTo_.w) {
+    return false;
+  }
+  if (gate_.gateOn_.x >= 0.5 && length(v_at) <= gateReach_()) {
+    return false;
+  }
+  return gate_.lampsBy_.w < 0.5 || any(abs((v_at.xz - gate_.lampsBy_.xy) * gate_.lampsBy_.z - 12.0) > vec2f(12.0));
+}
 
 // The ring its ground is read from, none: -1; a pixel's steps on the chart, m.
 var<private> ring_: i32 = -1;
