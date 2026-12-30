@@ -1,7 +1,7 @@
 //! The ship one is in, in the water of the open gate (`sim::flown_through`): gone into it nose first, its pilot's own master and free to back out till all of it is through, when the wormhole
 //! takes it; then out of the gate there, carried out of the water the same way, its pilot's again once its tail is clear. How it is seen meanwhile: `crossing.rs`, `draw::through`.
 use forms::gate::layout::BAND;
-use sim::flown_through::{comes_out, ends, goes_in, is_out, is_through};
+use sim::flown_through::{comes_out, ends, goes_in, is_out, is_through, lies_across};
 use sim::ship::Body;
 use world::moment::{At, Chart};
 
@@ -21,20 +21,23 @@ impl crate::flown::Flown {
     /// A frame of it, once it has moved: `ship`, it by the gate and how high the ring's middle is, `before`, how far before the gate its first end was; `leads`: whether the wormhole takes one.
     /// True: all of it is through, and the wormhole is to take it.
     pub(crate) fn wets(&mut self, ship: Option<ByGate>, before: Option<f64>, leads: bool) -> bool {
-        let was = self.crossing.aboard;
-        let Some(p) = &mut self.ship else {
-            self.crossing.aboard = false;
-            return false;
-        };
+        let was = std::mem::take(&mut self.crossing.aboard);
+        self.crossing.across = false;
+        let middle = self.gated.as_ref().map(|g| g.horizon.centre()).filter(|_| leads && self.by_gate().is_some());
+        let Some(p) = &mut self.ship else { return false };
+        let opening = BAND.opening * forms::gate::layout::RADIUS;
         let Some((b, centre)) = ship else {
-            (self.crossing.aboard, p.in_water, p.carried) = (false, false, None);
+            // (Nobody aboard: left half through, it stays in the water.)
+            let across = p.flying.aloft.is_none() && p.chart.at_gate && middle.is_some_and(|c| lies_across(&p.flying.ship, (c, opening)));
+            (self.crossing.across, p.in_water, p.carried) = (across, across, None);
             return false;
         };
         let [near, far] = ends(&b);
         let on = match (p.carried, was) {
             (Some(_), _) => !is_out(&b),
             (None, true) => near <= 0.0 && leads,
-            (None, false) => leads && before.is_some_and(|z| goes_in(z, &b, (centre, BAND.opening * forms::gate::layout::RADIUS))),
+            // (Boarded half through, or standing there as the gate opened: in the water as well.)
+            (None, false) => leads && (before.is_some_and(|z| goes_in(z, &b, (centre, opening))) || lies_across(&b, (centre, opening))),
         };
         (self.crossing.aboard, p.in_water) = (on, on);
         self.crossing.deep = if p.carried.is_none() && on { -near / (far - near).max(0.1) } else { 0.0 };
@@ -56,6 +59,8 @@ impl crate::flown::Flown {
         let (chart, r) = (Chart::default(), self.over.radius());
         let mut p = Piloting::parked((was.id, was.flying.ship.numbers), &chart, r, &mut |_, _| 0.0);
         p.flying.ship = comes_out(b, centre, there);
+        // (Its lights and its power as they were set: they stay with it.)
+        p.switches = was.switches;
         let at = p.flying.ship.at;
         p.up = chart.way([at[0], at[2]], r);
         self.at = p.eye(&chart, r, [0.0; 2]);

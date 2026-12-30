@@ -67,6 +67,9 @@ pub enum Say {
     Over,
 }
 
+/// Said where the game can never run: nothing more is asked of it then.
+pub const UNABLE: &str = "The game needs a processor with AVX2: most of those made since 2013.";
+
 pub struct Work {
     pub home: Home,
     pub site: Arc<dyn Site + Send>,
@@ -102,7 +105,7 @@ impl Work {
 
     pub fn run(mut self, asked: &Receiver<Do>, say: &dyn Fn(Say)) {
         if !self.able {
-            return self.say(At::Stuck("The game needs a processor with AVX2: most of those made since 2013.".into()), say);
+            return self.say(At::Stuck(UNABLE.into()), say);
         }
         self.state.branch = self.home.branch();
         // (Of a game the launcher was not there to see the end of, or with no network then.)
@@ -118,7 +121,12 @@ impl Work {
                 Do::Turn(branch) => self.turns(branch, say),
                 Do::Move(which, to) => self.moves(which, &to, say),
                 Do::Look => self.looks(say),
-                Do::Play(seed) => self.plays(seed, say),
+                Do::Play(seed) => {
+                    let over = self.plays(seed, say);
+                    // (Pressed twice: the game that has just ended is not opened again.)
+                    asked.try_iter().for_each(drop);
+                    over
+                }
                 Do::Mend => self.mends(say),
             };
             if over || self.way.stop.load(Ordering::Relaxed) {
@@ -174,6 +182,7 @@ impl Work {
         self.state.word = None;
         self.say(At::Moving, say);
         let done = match which {
+            _ if self.home.played() => Err(Fault::Disk("the game is open".into())),
             Which::Saved => folders::saved_to(&self.home, to, &self.way).map(Some),
             Which::Game => folders::game_to(&self.home, to, &self.way).and_then(|new| {
                 let opened = if self.marked { marks::set(&new, marks::desktop()) } else { Ok(()) };
@@ -324,7 +333,19 @@ impl Work {
     }
     fn plays(&mut self, seed: Option<u32>, say: &dyn Fn(Say)) -> bool {
         self.state.word = None;
-        let Some(here) = self.game().here(&self.key).filter(Here::whole) else { return self.looks(say) };
+        if self.home.playing(self.state.branch) {
+            self.state.word = Some("The game is open already".into());
+            self.say(At::Ready, say);
+            return false;
+        }
+        let Some(here) = self.game().here(&self.key).filter(Here::whole) else {
+            let over = self.looks(say);
+            if self.state.at == At::Ready && self.state.word.is_none() {
+                self.state.word = Some("A file of the game was gone, and was brought again. If it goes once more, an antivirus may be taking it".into());
+                self.say(At::Ready, say);
+            }
+            return over;
+        };
         // (Its disk taken away: the game would begin anew elsewhere, as if all was lost.)
         let saved = self.home.saved().join(self.state.branch.name());
         if fs::create_dir_all(&saved).is_err() {

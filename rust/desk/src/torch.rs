@@ -32,17 +32,17 @@ impl Torch {
 }
 
 impl crate::flown::Flown {
-    /// Whether a ship's headlight is lit: it is the one at hand's, switched on, its power on.
-    pub fn head_lit(&self, craft: sim::craft::Craft) -> bool {
-        let own = self.ship.as_ref().is_some_and(|p| p.flying.ship.craft == craft);
-        self.posed.and_then(|p| p.ship).map_or(self.torch.head, |l| l.head > 0.0) && own && (self.power.on || self.posed.is_some())
+    /// Whether that ship's own headlight is lit: switched on, its power on.
+    pub fn head_lit(&self, id: sim::craft::ShipId) -> bool {
+        let (head, power) = self.head_of(id);
+        self.posed.and_then(|p| p.ship).map_or(head, |l| l.head > 0.0) && (power || self.posed.is_some())
     }
     /// The lamp this frame, `dt` s after the last, from the eye where the frame is drawn from: the block told, the eye's meter told its pool.
     pub(crate) fn torch_beat(&mut self, scene: &mut draw::scene::Scene, queue: &wgpu::Queue, dt: f64) {
         let (chart, r) = (self.over.under.chart, self.over.radius());
         let [ex, ez] = chart.flat(self.at.up, r);
         let eye = [ex, self.at.y, ez];
-        let head = self.ship.as_ref().filter(|s| self.head_lit(s.flying.ship.craft)).map(|s| {
+        let head = self.ship.as_ref().filter(|s| self.head_lit(s.id)).map(|s| {
             let b = &s.flying.ship;
             let parked = Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) };
             let [[x, y, z], way] = (b.craft.spec().headlight)();

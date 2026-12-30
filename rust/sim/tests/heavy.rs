@@ -168,6 +168,17 @@ fn what_is_hard_stops_it_and_its_wings_wait() {
     assert!(beats(Body { held: false, ..still }, Ask::default(), &high, 900).pods.at > 0.99);
 }
 
+/// Its engine stopped on the ground with its wings half in: on again, they go in, and its hatch may open (ticket 250).
+#[test]
+fn its_wings_go_in_once_its_engine_is_on_again() {
+    let ground = |_: f64, _: f64| 0.0;
+    let world = World::plain(9.81, &ground);
+    let parked = Body::by_gate(Craft::Teltak, &mut |_, _| 0.0);
+    let out = Body { on: false, flies: false, asleep: true, touching: true, pods: sim::ship::Way { at: 0.6, speed: 0.0 }, ..parked };
+    assert_eq!(beats(out, Ask::default(), &world, 600).pods.at, 0.6, "with no power they stay");
+    assert_eq!(beats(out.running(true), Ask::default(), &world, 1800).pods.at, 0.0);
+}
+
 /// In orbit mode its wings stay out, where the jumper's pods go in; it still turns there as it does with them in.
 #[test]
 fn its_wings_stay_out_in_orbit() {

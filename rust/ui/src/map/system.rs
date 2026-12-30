@@ -277,6 +277,7 @@ impl Sys {
         }
         // (The mouse.)
         let response = ui.interact(whole, egui::Id::NULL.with("system map"), Sense::click_and_drag());
+        super::covered(ui, &self.held);
         let by = response.drag_delta();
         if response.dragged_by(egui::PointerButton::Secondary) || (response.dragged_by(egui::PointerButton::Primary) && t.shift) {
             let before = self.cam.to.at;
@@ -307,7 +308,7 @@ impl Sys {
                 .map(|(i, _)| i)
                 .or_else(|| self.named.under(q))
         });
-        if wheel != 0.0 && (response.hovered() || marked.over) {
+        if wheel != 0.0 && (response.hovered() || marked.over) && !super::over_cards(ui, &self.held) {
             let notches = f64::from(wheel) * if t.ctrl { 3.0 } else { 1.0 };
             self.cam.to.far /= 1.25f64.powf(notches);
             if wheel > 0.0

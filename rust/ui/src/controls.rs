@@ -201,9 +201,25 @@ pub fn set(c: &mut Controls, s: Slot, b: Option<Bound>) {
     }
 }
 
-/// A key's name as it is written on it: `KeyW` W, `ShiftLeft` Left Shift.
+/// What is written on the letters' and the signs' keys of the player's own keyboard, by the keys' places: told by the window (`caps_are`); none told, an American one's.
+static CAPS: std::sync::RwLock<Vec<(&'static str, char)>> = std::sync::RwLock::new(Vec::new());
+/// The places told so: the others' names are the same on every keyboard.
+pub const CAPPED: [&str; 37] = [
+    "KeyA", "KeyB", "KeyC", "KeyD", "KeyE", "KeyF", "KeyG", "KeyH", "KeyI", "KeyJ", "KeyK", "KeyL", "KeyM", "KeyN", "KeyO", "KeyP", "KeyQ", "KeyR", "KeyS", "KeyT", "KeyU", "KeyV", "KeyW",
+    "KeyX", "KeyY", "KeyZ", "Comma", "Period", "Semicolon", "Quote", "Slash", "Backslash", "BracketLeft", "BracketRight", "Minus", "Equal", "Backquote",
+];
+pub fn caps_are(caps: Vec<(&'static str, char)>) {
+    if let Ok(mut all) = CAPS.write() {
+        *all = caps;
+    }
+}
+
+/// A key's name as it is written on it: `KeyW` W (Z on a French keyboard), `ShiftLeft` Left Shift.
 pub fn key_name(k: &Key) -> String {
     let code = k.code();
+    if let Some((_, c)) = CAPS.read().ok().as_deref().and_then(|all| all.iter().find(|(at, _)| *at == code)) {
+        return c.to_uppercase().collect();
+    }
     if let Some(l) = code.strip_prefix("Key").or(code.strip_prefix("Digit")) {
         return l.into();
     }

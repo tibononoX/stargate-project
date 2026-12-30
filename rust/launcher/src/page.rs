@@ -250,8 +250,8 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
                 shown.asked.push(Asked::Work(Do::Install { desktop: shown.desktop, branch: shown.branch, places: shown.places.clone() }));
             }
         }
-        At::Stuck(_) => {
-            if great(ui, button, "Try again") {
+        At::Stuck(why) => {
+            if why != crate::work::UNABLE && great(ui, button, "Try again") {
                 shown.asked.push(Asked::Work(Do::Look));
             }
         }

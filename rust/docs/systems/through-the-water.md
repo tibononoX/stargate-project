@@ -63,4 +63,4 @@ Two draws over the whole view while the eye is within half a metre of the water 
 
 ## State
 
-Written on 2026-12-25 (Through the gate, W3). On foot only: the jumper does not go through a gate yet.
+Written on 2026-12-25 (Through the gate, W3). The jumper goes through since 2026-12-28 (`watered.rs`, `sim::flown_through`): left half through with nobody in it, it stays cut by the water, and is taken when it is flown on; on his feet in it, one is the ship's, never told dead by the gate's back (ticket 247).

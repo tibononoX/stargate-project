@@ -170,6 +170,10 @@ impl Gal {
         }
     }
 
+    /// How far its eye is on its way to.
+    pub fn far(&self) -> f64 {
+        self.cam.to.far
+    }
     pub fn drawn(&mut self, ui: &mut Ui, (whole, r): (Rect, Rect), t: &Told, (shown, changed, own): (&mut book::Shown, &mut bool, &mut Own), out: &mut Vec<Draw>) -> Option<Went> {
         let Some(b) = t.book else {
             ui.painter().text(r.center(), Align2::CENTER_CENTER, "No address book here: no gate to dial.", look::read(1.2), SECOND);
@@ -180,6 +184,7 @@ impl Gal {
         let typing = ui.ctx().text_edit_focused();
         // (The mouse.)
         let response = ui.interact(whole, egui::Id::NULL.with("galaxy map"), Sense::click_and_drag());
+        super::covered(ui, &self.held);
         let by = response.drag_delta();
         if response.dragged_by(egui::PointerButton::Secondary) || (response.dragged_by(egui::PointerButton::Primary) && t.shift) {
             let before = self.cam.to.at;
@@ -196,7 +201,7 @@ impl Gal {
             self.points.iter().zip(&shown_at).filter_map(|(p, s)| s.filter(|(a, _)| (*a - q).length() < 9.0).map(|(a, _)| (p.id, (a - q).length()))).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(id, _)| id)
         });
         let wheel = super::wheel(ui);
-        if wheel != 0.0 && response.hovered() {
+        if wheel != 0.0 && response.hovered() && !super::over_cards(ui, &self.held) {
             let k = 1.25f64.powf(f64::from(wheel) * if t.ctrl { 3.0 } else { 1.0 });
             // (What is under the pointer stays there.)
             if let Some(p) = self.hovered.and_then(|h| self.point(h)) {

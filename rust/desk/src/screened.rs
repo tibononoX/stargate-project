@@ -109,7 +109,9 @@ impl Screened {
         match e {
             WindowEvent::CursorMoved { position, .. } => i.pointer = Some([position.x as f32, position.y as f32]),
             WindowEvent::CursorLeft { .. } => i.pointer = None,
-            WindowEvent::MouseInput { state, button, .. } => i.clicks.push((usize::from(*button == MouseButton::Right), *state == ElementState::Pressed)),
+            // (Its other buttons press nothing: a side button over Quit quit the game.)
+            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => i.clicks.push((0, *state == ElementState::Pressed)),
+            WindowEvent::MouseInput { state, button: MouseButton::Right, .. } => i.clicks.push((1, *state == ElementState::Pressed)),
             WindowEvent::MouseWheel { delta: MouseScrollDelta::LineDelta(_, y), .. } => i.wheel += y,
             WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => i.wheel += p.y as f32 / 40.0,
             _ => {}
@@ -323,6 +325,18 @@ impl Screened {
             window.set_fullscreen(asked.then_some(winit::window::Fullscreen::Borderless(None)));
         }
     }
+    /// Full screen, or back in its window, by its key: its setting changed, so kept, and shown so on its page.
+    pub(crate) fn full_other(&mut self, window: &winit::window::Window) {
+        self.full = None;
+        self.ui.settings.graphics.full_screen = window.fullscreen().is_none();
+        self.write();
+        self.apply(None, None, window);
+    }
+    /// The keys named as the player's keyboard has them now; the hints said anew.
+    pub(crate) fn keys_named(&mut self) {
+        ui::controls::caps_are(crate::controls::caps());
+        self.hinted = None;
+    }
     /// Whether the window is to be full screen: as its setting has it, or as it was started, till that is changed.
     fn asked_full(&mut self) -> bool {
         let own = self.ui.settings.graphics.full_screen;
@@ -405,6 +419,16 @@ fn drawn_by(f: &mut Flown, g: &Graphics) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The mouse's side buttons and its wheel's press nothing on a screen.
+    #[test]
+    fn its_left_and_right_buttons_alone_click() {
+        let mut s = Screened::new(None, false);
+        for button in [MouseButton::Back, MouseButton::Left, MouseButton::Middle, MouseButton::Right] {
+            s.event(&WindowEvent::MouseInput { device_id: winit::event::DeviceId::dummy(), state: ElementState::Pressed, button });
+        }
+        assert_eq!(s.input.clicks, [(0, true), (1, true)]);
+    }
 
     /// Started full screen by a word, it is so whatever its settings had, till that setting is changed: by it from then on.
     #[test]

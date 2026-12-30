@@ -175,14 +175,17 @@ impl Dialled {
     }
     /// A key or the dome pressed: a symbol off the address lit puts it out for this dialling.
     fn pressed(&mut self, event: &rules::gate::GateEvent, now: f64) {
-        if let rules::gate::GateEvent::PressGlyph { glyph, .. } = event {
+        let off = if let rules::gate::GateEvent::PressGlyph { glyph, .. } = event {
             let before = self.machine.gate(self.here).filter(|g| g.direction == Some(rules::gate::Direction::Outbound)).map_or(0, |g| g.dialed.len());
             let letter = rules::glyphs::glyph_by_id(*glyph).map(|g| g.letter);
-            if self.sequence().chars().nth(before) != letter {
-                self.hushed = true;
-            }
+            self.sequence().chars().nth(before) != letter
+        } else {
+            false
+        };
+        // (One the gate does not take, pressed twice or too soon, is no other address.)
+        if self.machine.act(event, now) == rules::gate::Outcome::Done && off {
+            self.hushed = true;
         }
-        self.machine.act(event, now);
     }
     /// The use key pressed by one on foot whose eye is there, looking that way (the DHD's land's frame; `high`: its ground): the key or the
     /// dome in the middle of his view pressed, if he is within its reach (today's `atDhd`, his feet told from his eye).
@@ -351,6 +354,14 @@ mod tests {
         d.lights(None);
         d.beat(&keys, 1016.0, &mut look);
         assert!(next(&look).is_empty(), "cleared");
+        // (Its first symbol pressed twice, which the gate does not take: still lit.)
+        d.lights(Some(planet));
+        let right = keys.iter().position(|k| Some(k.glyph.letter) == first).expect("its key");
+        for t in [1032.0, 1040.0] {
+            d.press_part(sim::dhd_use::Spot::Key(right), &keys, t);
+        }
+        assert_eq!(d.lit_planet(), Some(planet), "the right one twice");
+        let mut d = Dialled::new(3000, None);
         // (A symbol off it pressed: put out, still gone to; the dial failing and the gate back at rest: lit again.)
         d.lights(Some(planet));
         let wrong = keys.iter().position(|k| Some(k.glyph.letter) != first).expect("another key");

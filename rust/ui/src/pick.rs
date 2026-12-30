@@ -64,7 +64,10 @@ impl Pick {
         }
         let button = pad.first().map(|(d, i)| Press::Button(d.as_deref().map(std::sync::Arc::from), *i));
         let key = pressed.first().copied();
-        if key.is_some_and(|k| k.code() == "Escape") {
+        // (Where a key alone is asked, a controller's B or Menu is Esc: it was held there, with no way out but the keyboard's.)
+        let keys_alone = self.slot.is_some_and(controls::keys_alone) && !self.find;
+        let backs = keys_alone && pad.iter().any(|(device, k)| device.is_none() && [1, 9].contains(k));
+        if backs || key.is_some_and(|k| k.code() == "Escape") {
             // (A pair just added and left with nothing is taken off again.)
             if self.find {
                 self.find = false;
@@ -215,6 +218,17 @@ mod tests {
         let c = s.controls.controls();
         let way = |plus| controls::get(&c, Slot::AxisKey { axis, bind, plus });
         assert_eq!([way(false), way(true)], [Way::Down, Way::Up].map(|w| Some(Bound::Press(Press::Axis(Some("VKB".into()), 0, w)))));
+    }
+    /// A key on foot asked for with a controller in hand: its B lets it go, the key kept.
+    #[test]
+    fn a_controller_lets_go_of_a_key_asked_for() {
+        let mut s = Settings::default();
+        let was = s.clone();
+        let mut p = Pick { slot: Some(Slot::Foot(0)), ..Pick::default() };
+        assert_eq!(p.take(&mut s, &[], &[(None, 0)], [0.0; 2]), (false, false), "A is no key");
+        assert!(p.taking());
+        assert_eq!(p.take(&mut s, &[], &[(None, 1)], [0.0; 2]), (false, true));
+        assert!(!p.taking() && s == was);
     }
     #[test]
     fn what_is_pressed_is_found() {

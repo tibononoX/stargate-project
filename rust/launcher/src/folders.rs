@@ -18,9 +18,12 @@ pub enum Which {
 /// What tells a folder of a player's own files: their settings (desk: `screened`), their save.
 const SAVED: [&str; 2] = ["settings.json", SAVE];
 
+/// There while a player's files are being copied: found later, that copy was cut short, and is no save.
+const MOVING: &str = "moving.txt";
+
 /// Whether a player's own files are there already, of either branch.
 pub fn saves(folder: &Path) -> bool {
-    Branch::ALL.iter().any(|b| SAVED.iter().any(|f| folder.join(b.name()).join(f).exists()))
+    !folder.join(MOVING).exists() && Branch::ALL.iter().any(|b| SAVED.iter().any(|f| folder.join(b.name()).join(f).exists()))
 }
 /// The folder itself of what was picked: one of its own name in it, so that nothing is ever strewn among somebody's other files.
 fn within(picked: &Path) -> PathBuf {
@@ -52,6 +55,10 @@ pub fn taken(which: Which, picked: &Path, other: &Path) -> Result<PathBuf, Strin
     }
     if in_it(game, saved) {
         return Err("One can't be inside the other: pick another".into());
+    }
+    // (Its folders have the same names as theirs, and what is in them goes when the game does.)
+    if which == Which::Game && (saves(&folder) || folder.join(MOVING).exists()) {
+        return Err(format!("There are saves in {}: pick another", folder.display()));
     }
     if which == Which::Game && !Home(folder.clone()).ours() {
         return Err(format!("There is something else in {}: pick another", folder.display()));
@@ -101,12 +108,14 @@ pub fn copied(from: &Path, to: &Path, only: impl Fn(&Path) -> bool, way: &Way) -
     }
     let lacks: Vec<PathBuf> = to.ancestors().take_while(|d| !d.exists()).map(Path::to_path_buf).collect();
     let mut made: Vec<PathBuf> = Vec::new();
+    // (What a copy cut short left is written over.)
+    let cut = to.join(MOVING).exists();
     let mut one = |f: &PathBuf| -> Result<(), Fault> {
         if way.stop.load(Ordering::Relaxed) {
             return Err(Fault::Stopped);
         }
         let (a, b) = (from.join(f), to.join(f));
-        if b.exists() {
+        if b.exists() && !cut {
             return Err(Fault::Disk(format!("{} is there already", b.display())));
         }
         if let Some(d) = b.parent() {
@@ -151,12 +160,21 @@ pub fn saved_to(home: &Home, to: &Path, way: &Way) -> Result<String, Fault> {
         home.saves(to)?;
         return Ok(format!("The files that were there are used now; the others stay in {}", from.display()));
     }
-    let moved = if from.exists() { copied(&from, to, |_| true, way)? } else { Vec::new() };
-    fs::create_dir_all(to)?;
+    let lacks: Vec<PathBuf> = to.ancestors().take_while(|d| !d.exists()).map(Path::to_path_buf).collect();
+    let moving = to.join(MOVING);
+    // (Taken away once they are said to be there: cut before, they are where they were, and copied again another time.)
+    let undone = || {
+        patient(|| fs::remove_file(&moving)).ok();
+        lacks.iter().for_each(|d| _ = fs::remove_dir(d));
+    };
+    fs::create_dir_all(to).and_then(|()| fs::write(&moving, "The files here are being copied.")).inspect_err(|_| undone())?;
+    let moved = if from.exists() { copied(&from, to, |_| true, way).inspect_err(|_| undone())? } else { Vec::new() };
     if let Err(e) = home.saves(to) {
         cleared(to, &moved);
+        undone();
         return Err(e.into());
     }
+    patient(|| fs::remove_file(&moving)).ok();
     cleared(&from, &moved);
     Ok("Your files are in their new folder".into())
 }
@@ -165,6 +183,13 @@ pub fn game_to(home: &Home, to: &Path, way: &Way) -> Result<Home, Fault> {
     let ours = |f: &Path| f.components().next().is_some_and(|c| OURS.iter().any(|o| c.as_os_str() == *o));
     if alike(&home.0, to) {
         return Err(Fault::Disk("it is there already".into()));
+    }
+    // (One inside what the other lets go of would go with it.)
+    if OURS.iter().any(|d| in_it(to, &home.0.join(d)) || in_it(&home.0, &to.join(d))) {
+        return Err(Fault::Disk("it can't be put inside itself".into()));
+    }
+    if saves(to) {
+        return Err(Fault::Disk("there are saves there".into()));
     }
     let new = Home(to.into());
     if to.exists() {

@@ -76,6 +76,9 @@ impl Running {
     /// `--resume`: where it is written, if it is time (`now`: it closes).
     pub(super) fn kept(&mut self, o: &Opened, now: bool) {
         if let (Some(k), Some(f)) = (&mut self.keeper, &self.flown) {
+            if f.loading().is_none() {
+                o.reports.plays(self.playing.get_or_insert_with(Instant::now).elapsed().as_secs_f64());
+            }
             k.beat(f, &mut self.screened, &o.told, now);
         }
     }

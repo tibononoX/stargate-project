@@ -300,6 +300,8 @@ impl Flown {
         self.opening.ahead.lost();
         self.gated.iter_mut().chain(&mut self.others.gate_left).for_each(|g| g.lost());
         self.others.gate_made = None;
+        // (Their meshes and the shade of their corners, kept for whichever scene is drawn, were on that card too.)
+        self.shipped.clear();
         let mut scene = scene_of(card, pool, &self.over, window, trust)?;
         open::waited_told(&mut scene, pool, &mut |_| {})?;
         if let Some(g) = &self.over.light.galaxy {

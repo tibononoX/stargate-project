@@ -92,6 +92,7 @@ impl Flown {
         let moves = self.boards(a);
         self.powered();
         self.seats(a);
+        self.left_flying();
         let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
         let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(|| sim::seated::pilot_of(self.craft()), |s| s.place), sitting.and_then(|s| s.eye));
         // (Its world turns under it by real lengths, at any pace; none while its clock is held.)
@@ -204,6 +205,27 @@ impl Flown {
             b.shuts();
         }
     }
+    /// Its engine on, or off: from its pilot's seat or by hand.
+    pub(crate) fn engine_other(&mut self) {
+        let Some(ship) = &mut self.ship else { return };
+        let b = &mut ship.flying.ship;
+        *b = b.running(!b.on);
+        // (Its power held off: the ship has it again, as its engine is asked for.)
+        if b.on && ship.switches.set.power == groups::Held::Off {
+            ship.switches.set.power = groups::Held::Auto;
+            self.fleet.sets(ship.id, ship.switches.set);
+        }
+    }
+    /// Left in flight mode by the last who was aboard, it comes back to hover where it is: no ship flies off for good with nobody in it.
+    fn left_flying(&mut self) {
+        let sits = self.seated || self.boarding.as_ref().is_some_and(|b| b.sitting.is_some());
+        if !self.walks || sits || self.walking.is_aboard() || self.trip.going() || self.loading().is_some() {
+            return;
+        }
+        if let Some(ship) = self.ship.as_mut().filter(|s| s.flying.ship.on && s.flying.ship.flies && !s.brings) {
+            ship.flying.other_mode(false);
+        }
+    }
     /// What is done at its seat: its engine, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key;
     /// what he carries, anywhere (`sim::kit`).
     fn seats(&mut self, a: &Asked) {
@@ -212,16 +234,11 @@ impl Flown {
             self.walking.next_view();
         }
         let pilots = self.pilots();
+        if a.does & ENGINE != 0 && pilots {
+            self.engine_other();
+        }
         let Some(ship) = self.ship.as_mut().filter(|_| pilots) else { return };
         let b = &mut ship.flying.ship;
-        if a.does & ENGINE != 0 {
-            *b = b.running(!b.on);
-            // (Its power held off: the ship has it again, as its engine is asked for.)
-            if b.on && ship.switches.set.power == groups::Held::Off {
-                ship.switches.set.power = groups::Held::Auto;
-                self.fleet.sets(ship.id, ship.switches.set);
-            }
-        }
         // (Its headlight switched while it is powered, its engine on or off; out with its power, on again with it if it was.)
         self.torch.head ^= a.does & LIGHTS != 0 && self.power.on;
         if a.does & MODE != 0 && b.on {

@@ -22,6 +22,9 @@ const RUNNING: &str = "running.txt";
 /// There from the start of a visit (`--visit`) to that of the next game played: its end says nothing of the save's place.
 const VISIT: &str = "visit.txt";
 const AGAIN: Duration = Duration::from_secs(5);
+/// The fact that says how long it was played, s; so long, the place it is in does not stop it.
+const PLAYED: &str = "played";
+const LASTED: f64 = 60.0;
 /// So long after another card is had, jobs that work with the lost one may still end, and fail: a second of them at the most in what was seen (ticket 239).
 const LATE: Duration = Duration::from_secs(20);
 
@@ -33,6 +36,8 @@ pub struct Reports {
     /// What failed since it was last asked: a report's whole text, a job's word after that one.
     faults: Mutex<Vec<String>>,
     ended: AtomicBool,
+    /// Its running file is being written, or taken away.
+    file: Mutex<()>,
     /// Whether it has had a card: what fails before is a wrong word on the command line, and no report.
     began: AtomicBool,
     /// Whether the card it draws with is lost; when one was last had in the place of a lost one.
@@ -82,7 +87,7 @@ impl Reports {
     /// Its folder made, nothing told yet: these are in none of its files.
     pub(crate) fn hiding(folder: &Path, hide: Vec<String>) -> Arc<Reports> {
         let _ = std::fs::create_dir_all(folder);
-        Arc::new(Reports { black: Arc::new(Black::new(LINES)), folder: folder.into(), hide, faults: Mutex::default(), ended: AtomicBool::new(false), began: AtomicBool::new(false), lost: Mutex::default() })
+        Arc::new(Reports { black: Arc::new(Black::new(LINES)), folder: folder.into(), hide, faults: Mutex::default(), ended: AtomicBool::new(false), file: Mutex::default(), began: AtomicBool::new(false), lost: Mutex::default() })
     }
     pub fn hide(&self) -> &[String] {
         &self.hide
@@ -98,10 +103,22 @@ impl Reports {
             all.push(text);
         }
     }
-    /// Whether the last run that kept its reports in `folder` ended well (or there was none): asked before `start`, which takes its word away. However
-    /// a visit ended, the player's save is where it was: well.
+    /// Whether the last run that kept its reports in `folder` ended well (or there was none), or as good as well for the player's save, which is then gone on with: asked before
+    /// `start`, which takes its word away. However a visit ended, that save is where it was: well.
     pub fn ended_well(folder: &Path) -> bool {
-        !folder.join(RUNNING).exists() || folder.join(VISIT).exists()
+        let Ok(last) = std::fs::read(folder.join(RUNNING)) else { return true };
+        let last = String::from_utf8_lossy(&last).into_owned();
+        let last = match last.strip_prefix("report: ") {
+            Some(name) => std::fs::read_to_string(folder.join(name.trim())).unwrap_or_default(),
+            None => last,
+        };
+        // (It played on for long: the power, or Windows shut with it open, no fault of the place it was in.)
+        let played = said(&last, PLAYED).and_then(|s| s.parse::<f64>().ok());
+        folder.join(VISIT).exists() || played.is_some_and(|s| s >= LASTED)
+    }
+    /// It is being played, its world in, since so many seconds.
+    pub fn plays(&self, s: f64) {
+        self.black.fact(PLAYED, format!("{s:.0}"));
     }
     fn visits(&self, it: bool) {
         let file = self.folder.join(VISIT);
@@ -181,6 +198,7 @@ impl Reports {
         self.faulty(text.clone());
         std::fs::write(&to, text).ok()?;
         // (The run's own file now names it: the next start says where it is, if this one ends here.)
+        let _one = self.file.lock();
         self.ended.store(true, Relaxed);
         let _ = std::fs::write(self.folder.join(RUNNING), format!("report: {}\n", to.file_name().and_then(|n| n.to_str()).unwrap_or_default()));
         self.fewer();
@@ -188,8 +206,10 @@ impl Reports {
     }
     /// What it knows now, for a run that ends without a word (its card's driver, the power): `before` finds it.
     fn keep(&self) {
+        let text = self.black.report("the run did not end", &self.hide);
+        let _one = self.file.lock();
         if !self.ended.load(Relaxed) {
-            let _ = std::fs::write(self.folder.join(RUNNING), self.black.report("the run did not end", &self.hide));
+            crate::files::keep(&self.folder.join(RUNNING), &text);
         }
     }
     /// The run ends on an error it tells: its report, where it had begun to draw.
@@ -213,6 +233,7 @@ impl Reports {
     }
     /// The run ends well.
     pub fn ended(&self) {
+        let _one = self.file.lock();
         self.ended.store(true, Relaxed);
         let _ = std::fs::remove_file(self.folder.join(RUNNING));
     }

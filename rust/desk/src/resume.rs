@@ -185,7 +185,7 @@ impl Resume {
         if text.lines().next() != Some(&first_line()) {
             return None;
         }
-        let list = |name: &str| -> Option<Vec<f64>> { said(text, name)?.split(',').map(|v| v.trim().parse().ok()).collect() };
+        let list = |name: &str| -> Option<Vec<f64>> { said(text, name)?.split(',').map(|v| v.trim().parse().ok().filter(|v: &f64| v.is_finite())).collect() };
         let one = |name: &str| list(name).and_then(|v| v.first().copied());
         let yes = |name: &str| one(name) == Some(1.0);
         let jumper = list("jumper").and_then(|v| {
@@ -316,7 +316,7 @@ pub fn started(t: &mut Told, root: &Path) {
     if t.resume != Some(true) {
         return;
     }
-    let read = std::fs::read_to_string(crate::away::save(root).join(FILE)).ok().and_then(|text| Resume::read(&text));
+    let read = crate::files::text(&crate::away::save(root).join(FILE)).and_then(|text| Resume::read(&text));
     match read {
         Some(r) if r.told(t) => {
             println!("resumed: {}", r.world);
@@ -329,6 +329,7 @@ pub fn started(t: &mut Told, root: &Path) {
 /// While the run lasts: the file written every two seconds and as it closes; what the build says, a toast top right.
 pub struct Keeper {
     file: PathBuf,
+    later: crate::files::Later,
     build: PathBuf,
     written: Instant,
     looked: Instant,
@@ -337,14 +338,15 @@ pub struct Keeper {
 impl Keeper {
     pub fn new(root: &Path) -> Keeper {
         let long = Instant::now().checked_sub(AGAIN).unwrap_or_else(Instant::now);
-        Keeper { file: crate::away::save(root).join(FILE), build: root.join(BUILD), written: long, looked: long, said: None }
+        Keeper { file: crate::away::save(root).join(FILE), later: Default::default(), build: root.join(BUILD), written: long, looked: long, said: None }
     }
     /// Each frame: written if it is time, or `now`.
     pub fn beat(&mut self, f: &Flown, screened: &mut Screened, t: &Told, now: bool) {
         if now || self.written.elapsed() > AGAIN {
             self.written = Instant::now();
-            if let Err(e) = std::fs::write(&self.file, Resume::of(f, screened, t).written()) {
-                eprintln!("{}: {e}", self.file.display());
+            self.later.put(&self.file, Resume::of(f, screened, t).written());
+            if now {
+                self.later.ends();
             }
         }
         if self.looked.elapsed() > LOOK {

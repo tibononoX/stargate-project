@@ -354,6 +354,15 @@ impl Screens {
     pub fn holds(&self) -> bool {
         self.shown.is_some() || self.typing
     }
+    /// How far the star map's eye is on its way to, over the galaxy: for the tests.
+    #[doc(hidden)]
+    pub fn mapped_far(&self) -> f64 {
+        self.mapped.far()
+    }
+    /// Whether a key, a button or a stick is asked for, to be bound.
+    pub fn binds(&self) -> bool {
+        self.pick.taking()
+    }
     /// The pointer is over a screen (the developer's panel, while play goes on): its clicks are not play's.
     pub fn has_pointer(&self) -> bool {
         // (The screens are laid over the whole window: over the panel means in its own corner, not anywhere egui draws.)
@@ -454,6 +463,10 @@ impl Screens {
                     _ => {}
                 }
             }
+        }
+        // (Taken for a binding, it presses nothing on the page: Space or Enter bound to a line in hand asked for its key again.)
+        if taken {
+            input.keys.retain(|(_, down)| !*down);
         }
         self.booked = here.book.is_some() && self.shown.is_none() && !here.tunnel;
         let dt = (input.time - self.last).clamp(0.0, 0.1);

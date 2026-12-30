@@ -26,8 +26,16 @@ fn main() {
     }
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let mut first = None;
+    let mut alone = None;
     if AWAY {
         let own = root().unwrap_or_default();
+        // (A picture or a timing asked of it keeps nothing.)
+        if Told::of(args.clone().into_iter()).is_ok_and(|t| t.window() && t.drive.is_none() && !t.help) {
+            alone = away::alone(&own);
+            if alone.is_none() {
+                return away::open_already();
+            }
+        }
         let well = Reports::ended_well(&own.join("logs"));
         args = away::told(args, well, || {
             let save = away::save(&own);
@@ -64,6 +72,8 @@ fn main() {
         Ok(()) => reports.ended(),
         Err(e) => {
             reports.failed(&e);
+            // (Its window may stay up for long: another may begin meanwhile.)
+            drop(alone);
             eprintln!("{e}");
             if played {
                 away::stopped(&e, reports.folder());
