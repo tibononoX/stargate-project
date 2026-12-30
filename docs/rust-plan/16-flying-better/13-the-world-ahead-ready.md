@@ -1,6 +1,6 @@
 # The world one goes to, ready before one is there
 
-Part of [16. Flying better](../16-flying-better.md). **Asked by the owner on 2026-12-30**, of the free camera, whose world aimed at is made before any other: "This should be the case when going there by ship too, have Game - Spaceships look into it. The way we prioritize load etc, with the goal of making it seamless should be the same in a ship or in freecam. And include neighboring bodies like moons etc". The free camera's own: [32](../32-the-free-camera.md), by Tool - Ascended Editor.
+Part of [16. Flying better](../16-flying-better.md). **Asked by the owner on 2026-12-30**, of the free camera, whose world aimed at is made before any other: "This should be the case when going there by ship too, have Game - Spaceships look into it. The way we prioritize load etc, with the goal of making it seamless should be the same in a ship or in freecam. And include neighboring bodies like moons etc". The free camera's own plan is 32, by Tool - Ascended Editor.
 
 ## What there is
 
