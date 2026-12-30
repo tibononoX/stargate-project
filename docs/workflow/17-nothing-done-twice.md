@@ -3,7 +3,7 @@
 Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-30: "Find ways to optimize and improve the workflow. The latest thing I added to it (the before/after picture running each time) is a good
 example of the kind of things we need to optimize to cut time and token cost". By Doc - Research and plans, the same day, from the turns' record and the sessions' own.
 
-**State**: ND1 to ND7 **agreed** by the owner the same day ("Do them all"), given to the sessions named below; what is begun is said in its row. Whoever builds one says so in its row, begun and done, with what it saved.
+**State**: ND1 to ND7 **agreed** by the owner the same day ("Do them all"), given to the sessions named below; what is begun is said in its row. ND2 to ND6 are taken, and begin once the first release is out (the owner's hold of that day). Whoever builds one says so in its row, begun and done, with what it saved.
 
 Marks: **[C]** counted in the records or read in the code; **[sum]** worked out from them; **[M]** a guess. Dollars are list prices, as in [9](9-tokens.md).
 
