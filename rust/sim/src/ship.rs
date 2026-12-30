@@ -678,7 +678,8 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
         w: rest(now.w),
         on: b.on,
         drive,
-        asleep: still && (!b.on || b.asleep),
+        // (Set down in hover with its engine on too: awake, a jolt of its ground threw it up, and its hover held it there, tilted, nobody in it: ticket 261.)
+        asleep: still && (!b.on || b.asleep || !b.flies),
         touching,
         felt: Some(felt),
         drove,

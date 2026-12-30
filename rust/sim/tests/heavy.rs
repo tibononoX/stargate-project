@@ -49,6 +49,24 @@ fn it_stands_rises_and_lands() {
         assert!(off.touching && along(off.v) < 0.05 && leans(&off) < most, "{lean}: {} up, {} m/s, {} degrees", off.height_over(&ground), along(off.v), leans(&off));
     }
 }
+/// Landed with its engine on, it rests: ground that comes in finer under its tail does not throw it up (ticket 261); asked up, it goes.
+#[test]
+fn it_rests_with_its_engine_on() {
+    let ground = |_: f64, _: f64| 0.0;
+    let finer = |_: f64, z: f64| if z < 0.0 { 0.35 } else { 0.0 };
+    for craft in ALL {
+        let world = World::plain(9.81, &ground);
+        let up = beats(Body::by_gate(craft, &mut |_, _| 0.0).running(true), Ask { lift: 1.0, ..Ask::default() }, &world, 600);
+        let down = beats(up, Ask { lift: -1.0, ..Ask::default() }, &world, 4800);
+        let b = beats(down, Ask::default(), &world, 240);
+        assert!(up.at[1] > b.at[1] + 2.0 && b.on && b.touching && b.asleep, "{craft:?}: {b:?}");
+        let there = World::plain(9.81, &finer);
+        let [awake, rests] = [Body { asleep: false, ..b }, b].map(|b| beats(b, Ask::default(), &there, 600));
+        println!("{craft:?}: awake, thrown {:.2} m up, leaning {:.0} degrees; at rest {:.2}", awake.at[1] - b.at[1], leans(&awake), rests.at[1] - b.at[1]);
+        assert!(rests.at == b.at && rests.q == b.q);
+        assert!(beats(rests, Ask { lift: 1.0, ..Ask::default() }, &world, 600).at[1] > b.at[1] + 2.0, "{craft:?} asked up");
+    }
+}
 /// Four fifths of the jumper's speed in the end, come to far later; half its turning; its path trails longer; its drift undone later.
 #[test]
 fn it_is_heavier_than_the_jumper() {
