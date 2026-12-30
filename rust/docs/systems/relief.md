@@ -7,7 +7,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 
 ## Owns
 
-- `world/rules/sheet.wgsl`, `world/rules/forms.wgsl`, `world/rules/creeps.wgsl`, `world/rules/thaw.wgsl`, `world/rules/washes.wgsl`, `world/rules/dunes.wgsl`, `world/rules/badlands.wgsl`, `world/rules/savannas.wgsl`, `world/rules/woodland.wgsl`: the land's own shapes (frozen plains, moors, stony deserts, sand seas, badlands, savannas, woods), by their flat sheets; `world/rules/oldBends.wgsl`: pools in old bends beside slow rivers, laid as a small lake is (its small lakes, below)
+- `world/rules/sheet.wgsl`, `world/rules/forms.wgsl`, `world/rules/creeps.wgsl`, `world/rules/thaw.wgsl`, `world/rules/washes.wgsl`, `world/rules/dunes.wgsl`, `world/rules/badlands.wgsl`, `world/rules/savannas.wgsl`, `world/rules/meadows.wgsl`, `world/rules/woodland.wgsl`: the land's own shapes (frozen plains, moors, stony deserts, sand seas, badlands, savannas, meadows, woods), by their flat sheets; `world/rules/oldBends.wgsl`: pools in old bends beside slow rivers, laid as a small lake is (its small lakes, below)
 - `world/rules/relief.wgsl`
 - `world/rules/overBeds.wgsl`
 - `world/rules/lined.wgsl`
@@ -28,6 +28,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 - `world/tests/shallows.rs`
 - `world/tests/meres.rs`
 - `world/tests/walls.rs`
+- `world/tests/meadows.rs`
 - `desk/tests/sea.rs`
 
 **Door**: none of its own: asked through `world/rules/land.wgsl` ([rules once](rules-once.md)), or by name from a shader (`reliefOf`, `reliefRise`: how much higher one width of a pixel sees it than another, each size read once for both; `reliefSlopes`, `cratersOf2`, `craterFresh`).

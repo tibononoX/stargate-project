@@ -2,7 +2,23 @@
 
 How the site takes a new version of the game and gives it to whoever has its address. The owner, 2026-12-29: "Can we have both the browser version AND a way to download the standalone game, from the
 VPS itself? [...] The browser version would follow the uploaded build too". The plan and what is left of it: [One release](rust-plan/17-in-the-browser/06-one-release-and-a-launcher.md). Built: the site's
-part, `server/src/releases.ts` (its tests: `server/test/releases.test.ts`, `releaseMade.ts` making small ones as the owner's computer will).
+part, `server/src/releases.ts` (its tests: `server/test/releases.test.ts`, `releaseMade.ts` making small ones), and the owner's computer's, `scripts/release.mjs`.
+
+## The commands
+
+**On the owner's word alone**, as a push. From the repository, on the owner's computer:
+
+| Command | What it does |
+|---|---|
+| `node scripts/release.mjs` | Makes a release of the trunk as it is and sends it: the next two, one after the other |
+| `node scripts/release.mjs make` | Builds the Windows game and the page from one commit (`--of=`, else `rust-conversion`'s last), opens each once (stopped if one draws nothing, or the page tells an error), packs them. Nothing leaves the computer; the two pictures are in `looked/` |
+| `node scripts/release.mjs send` | Sends what was made, only what the site lacks, and makes it the current one; then looks that the site gives its page. A file cut on the way is sent again |
+| `node scripts/release.mjs back` | The site goes back to the release before; the same again returns to the later one |
+| `node scripts/release.mjs there` | What the site has |
+
+Its builds and openings take their turns like any other (`--who=`). `--to=<address>`: another site, for a try. All of it lies in `stargate-build/release/`, beside the repository and never in it: the key,
+`key.pem`; the site's address; the commit checked out, its build (some 5 GB, kept so that the next takes less), the last one made. What is new in it is what the friends' page says came in since the
+release the site has ([FRIENDS_PAGE](FRIENDS_PAGE.md)); at the first, the last thirty things.
 
 ## What a release is
 
@@ -11,7 +27,7 @@ packed (`none`, `gzip` for the launcher, `br` for a browser) with that packed fi
 next is neither sent, kept nor downloaded twice.
 
 **It is signed**, by a P-256 key (the kind Windows checks by itself) whose private half stays on the owner's computer. What is signed travels as `{ text, signature }`, the very text that was signed.
-The public half is one line, `releases.pub` at the root of the repository, read by the site and to be built into the launcher: one file, so the two never part. No such file, and no `RELEASES_KEY` in its
+The public half is one line, `releases.pub` at the root of the repository, read by the site and to be built into the launcher: one file, so the two never part. `node scripts/release.mjs --setup=<the site>` made both (2026-12-30), and never makes another over a key that is there. No such file, and no `RELEASES_KEY` in its
 place (a server for tries): the site takes and gives no release, and the page is the one it was built with.
 
 **No password to keep**: the site takes nothing but what a signed list names, byte for byte. So nothing is to be set in CapRover, and the plan's "sender's key" was dropped.

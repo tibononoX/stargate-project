@@ -13,7 +13,7 @@
 //   'trace on page'     the page's own threads with them (its Workers' start, its scripts, what it lets go of), each long one told by its time too
 //   'key KeyW 3'        a key held so many s (a KeyboardEvent's code); 'tap Escape'; 'click 800 450'; 'move 200 0' the mouse, by so many pixels
 //   'shot a.png'        the page's picture, in <out>
-//   'frames 10'         so many s counted: frames a second, the longest, those over 25 and 50 ms, the page's own title
+//   'frames <s>'        so many s counted, in a timing alone: frames a second, the longest, those over 25 and 50 ms, the page's own title
 //   'told'              its title, what it holds in memory, what was downloaded, when it began to play
 //   'profile 10 a'      so many s through the browser's profiler: where the page's thread went, by function, in <out>/a.txt
 //   'hands 10 b'        the same of the threads that do its work, all of them together, in <out>/b.txt

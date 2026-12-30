@@ -70,11 +70,12 @@ pub fn elsewhere(folder: &Path) -> Vec<PathBuf> {
 
 /// DirectX's new shader compiler: the one that came with the game, else the newest of the Windows SDK.
 pub fn dxc() -> Option<String> {
-    if let Ok(path) = std::env::var("DXC") {
-        return Some(path);
-    }
+    // (First, whatever a player's computer says of its own.)
     if let Some(ours) = crate::away::beside("compiler/dxcompiler.dll") {
         return Some(ours.to_string_lossy().into_owned());
+    }
+    if let Ok(path) = std::env::var("DXC") {
+        return Some(path);
     }
     let kits = PathBuf::from(std::env::var("ProgramFiles(x86)").ok()?).join("Windows Kits/10/bin");
     let mut all: Vec<PathBuf> = std::fs::read_dir(kits).ok()?.flatten().map(|d| d.path().join("x64/dxcompiler.dll")).filter(|p| p.exists()).collect();
