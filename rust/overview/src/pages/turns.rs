@@ -21,6 +21,9 @@ const STARTS: &str = "Those in line start again, in their order.";
 const SHOWS: &str = "The game's hidden runs open a window too, behind your others like the open copies, titled by whose it is and what for. Their results stay the same. A timing's window stands still while frames are timed. Tests that draw nothing have nothing to show.";
 /// What "Sound" does.
 const HEARS: &str = "The game or the editor a session has open plays its sound while you have its window in front: click it to hear it, click elsewhere and it is silent. One at a time, by itself. Hidden runs have no sound.";
+/// What the timings' switch does, and the button beside it while they are off.
+const TIMES: &str = "Off, no timing starts: those asked for gather in line and hold nobody back. One that runs goes on to its end. On again, they go first, as ever. In Slower none starts either way.";
+const RUNS: &str = "The timings that wait now run one after another, once what runs is done. Until then only jobs short enough to be over by that time start. After the last, the others go on, and new timings gather again.";
 /// How high a turn's place is here, units: two lines for what runs in it.
 pub(super) const CARD: f32 = 7.4;
 const NAMES: [&str; 3] = ["First turn", "Second turn", "Third turn"];
@@ -43,10 +46,13 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     shown.at = sheet(ui, r, "turns", down, |ui, r| page(ui, r, v, shown));
 }
 fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
-    at_right(ui, Rect::from_min_size(pos2(r.right() - 38.0 * UNIT, r.top()), vec2(38.0, 1.8) * UNIT), |ui| {
+    at_right(ui, Rect::from_min_size(pos2(r.right() - 54.0 * UNIT, r.top()), vec2(54.0, 1.8) * UNIT), |ui| {
         ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
         if switch(ui, Switch::Runs, !v.paused, if v.paused { "Start" } else { "Pause" }, if v.paused { STARTS } else { PAUSES }) {
             shown.asked.push(Asked::Pause(!v.paused));
+        }
+        if switch(ui, Switch::Timings, v.timings, if v.timings { "Timings: on" } else { "Timings: off" }, TIMES) {
+            shown.asked.push(Asked::Timings(!v.timings));
         }
         if switch(ui, Switch::Heard, v.heard, if v.heard { "Sound: on" } else { "Sound: off" }, HEARS) {
             shown.asked.push(Asked::Heard(!v.heard));
@@ -56,6 +62,14 @@ fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         }
         ui.add_space(1.2 * UNIT);
         modes(ui, v, shown);
+        // (The last of the row: it comes and goes, and moves none of the others.)
+        if !v.timings && v.gathered > 0 {
+            ui.add_space(1.2 * UNIT);
+            let words = if v.gathered == 1 { "Run the timing".into() } else { format!("Run the {} timings", v.gathered) };
+            if look::button(ui, &words, false, false).on_hover_ui(|ui| tip(ui, RUNS)).clicked() {
+                shown.asked.push(Asked::RunTimings);
+            }
+        }
     });
     let rest = lower(heading(ui, r, if v.paused { "Turns at the computer: paused" } else { "Turns at the computer" }), 0.7);
     let (top, rest) = under(rest, CARD);
@@ -210,17 +224,16 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     // (Beside its two lines of words.)
     jobs::before(p, s.job, inside.min, 3.0 * UNIT, false);
     let left = inside.left() + jobs::ROOM * UNIT;
-    // (The same room for the words whatever the time is, or they would move as it counts.)
     let two = r.height() >= CARD * UNIT - 1.0 && !s.timing;
-    // (Their second row stands beside "for 10 to 35min (estimated)".)
-    let words = inside.right() - left - if two { 13.0 } else { 9.4 } * UNIT;
+    let second = inside.top() + 1.6 * UNIT;
+    let time = p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, s.usual.map_or(String::new(), |ms| between(ms, ran)), look::read(0.95), look::SECOND);
+    // (The same room for the words whatever the time is, or they would move as it counts; their second row stands beside "for 10 to 35min (estimated)", which "for 21min to 1h 16min (estimated)" passes.)
+    let words = inside.right() - left - if two { (time.width() + UNIT).max(13.0 * UNIT) } else { 9.4 * UNIT };
     let doing = laid(p, &s.doing, look::strong(1.12), look::WHITE, words, if two { 2 } else { 1 });
     let below = say(p, pos2(left, inside.top()), doing);
-    let second = inside.top() + 1.6 * UNIT;
     // (Past its guess it is reckoned anew: the bar is never full of one that goes on.)
     let long = s.usual.map(|ms| whole(near(ms), ran));
-    p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, s.usual.map_or(String::new(), |ms| between(ms, ran)), look::read(0.95), look::SECOND);
-    let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - 15.3 * UNIT, 1);
+    let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - (time.width() + 2.3 * UNIT).max(15.3 * UNIT), 1);
     let y = second.max(inside.top() + below + 0.1 * UNIT);
     // (Under its job's icon; on a card with a line of words alone the bar is there: before its name.)
     let aside = if s.heavy && !two { 1.3 * UNIT } else { 0.0 };
@@ -236,7 +249,7 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     if let Some(w) = s.way.as_ref().filter(|_| !s.kept) {
         // (In the row of its name: at the right where that is under the time, else after it.)
         let low = y > second + 1.2 * UNIT;
-        let room = if low { inside.right() - left - who_wide - UNIT } else { inside.right() - left - who_wide - 11.0 * UNIT };
+        let room = if low { inside.right() - left - who_wide - UNIT } else { time.left() - left - who_wide - 1.8 * UNIT };
         if room > 6.0 * UNIT {
             let words = laid(p, &w.says, look::read(0.95), look::SECOND, room, 1);
             say(p, pos2(if low { inside.right() - words.size().x } else { left + who_wide + 0.8 * UNIT }, y), words);

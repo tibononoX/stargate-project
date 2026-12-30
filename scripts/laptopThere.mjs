@@ -2,7 +2,7 @@
 //   node there.mjs open                       whether it takes a job: yes, no (paused there), closed (its own overview is), full (its mode lets one at a time)
 //   node there.mjs has <checkout> <about>      a job begins: what is held of its checkout, and with what it is built; `about`, its ticket
 //   node there.mjs take <checkout>             what changed of it, from its input (`pack` of scripts/laptop.mjs)
-//   node there.mjs run <checkout> <id> ...     cargo with those words in it, until its input ends: the job was stopped, or the network lost
+//   node there.mjs run <checkout> <id> ...     cargo with those words in it, until its input ends: the job was stopped, or the network lost; `drive ...`: the game it built opened with no screen, its list done
 //   node there.mjs wrote <checkout>            what its last run wrote in the checkout, packed
 //   node there.mjs over <checkout> <id> <code> the job is done
 // What it does is kept in `turns` as scripts/turn.mjs keeps the turns, `<id>.ticket`, `<id>.steps` and `done.jsonl`: the laptop's own overview reads them the same way.
@@ -79,7 +79,22 @@ export function cleared(base, name, room = () => free(base)) {
   return out;
 }
 
-const BACK_MB = 50;
+/** What the card's driver keeps of the programs it compiled, in this user's own folder: made again for each build of the game, never let go of. 16 GB in a night and a morning, of the 118 of its owner's disk C:
+ *  (2026-12-30). The oldest go until no more than `most` GB is left; not one written in the last ten minutes, nor one in use. How many. */
+export function faded(kept = path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'NVIDIA', 'DXCache'), most = 3, now = Date.now()) {
+  if (!existsSync(kept)) return 0;
+  const all = readdirSync(kept).map((n) => path.join(kept, n)).flatMap((f) => { const s = statSync(f, { throwIfNoEntry: false }); return s?.isFile() ? [{ f, size: s.size, at: s.mtimeMs }] : []; }).sort((a, b) => a.at - b.at);
+  let [left, gone] = [all.reduce((n, a) => n + a.size, 0), 0];
+  for (const { f, size, at } of all) {
+    if (left <= most * 2 ** 30 || now - at < 10 * 60_000) break;
+    try { rmSync(f); left -= size; gone++; } catch { /* in use: another time */ }
+  }
+  return gone;
+}
+
+/** Where a copy driven there writes, in its checkout; `LIST` of scripts/laptopDrive.mjs beside it. */
+export const DRIVEN = 'rust/out/driven';
+const BACK_MB = 150;
 /** What the last run wrote in a checkout, `[path, contents]`: all that is newer than its beginning (`began`), but what a program keeps for itself. */
 export function wrote(base, name) {
   const [src, since] = [path.join(homes(base), name, 'src'), statSync(path.join(homes(base), name, 'began'), { throwIfNoEntry: false })?.mtimeMs ?? Infinity];
@@ -139,6 +154,7 @@ export function says(base, words, now = Date.now()) {
 /** Whether the desktop, which speaks of each job every twenty seconds, has not spoken of this one for three minutes, having done so before (an older one never does): it is off, or the network is (a power cut,
  *  2026-12-29: two jobs went on for nobody). */
 export const nobodys = (base, id, now = Date.now()) => now - (json(text(path.join(turns(base), 'desktop-says.json')), {})[id]?.at ?? now) > 3 * 60_000;
+const drawn = (kind) => ['open', 'pictures'].includes(kind);
 /** A job begins, beside those of `about.with`: what any other left behind, lost, is ended and put away. */
 export function begins(base, about, now = Date.now()) {
   mkdirSync(turns(base), { recursive: true });
@@ -151,7 +167,7 @@ export function begins(base, about, now = Date.now()) {
   }
   // (Written once more by one that was cut off, after it was put away.)
   for (const f of readdirSync(turns(base)).filter((f) => f.endsWith('.steps') && ![about.id, ...beside].includes(path.basename(f, '.steps')))) rmSync(path.join(turns(base), f), { force: true });
-  put(ticketOf(base, about.id), { ...told, kind: 'tests', plan: ['build', 'test'], root: '', asked: again?.asked ?? now - waited, started: again?.started ?? now });
+  put(ticketOf(base, about.id), { ...told, kind: told.kind ?? 'tests', plan: ['build', drawn(told.kind) ? 'game' : 'test'], root: '', asked: again?.asked ?? now - waited, started: again?.started ?? now });
   doing(turns(base), about.id, 'Receiving its files');
 }
 /** It is done, or was lost: its line with the others, its files taken away. */
@@ -180,6 +196,7 @@ export function tells(dir, id, now = Date.now, began = now()) {
   let at = '';
   const step = (kind) => steps.at(-1)?.kind !== kind && steps.push({ kind, from: steps.length ? now() - began : 0, marks: [] });
   return (d, name) => {
+    if (name === 'game') { step('game'); try { put(file, { steps, now: '> The game is open' }); } catch { /* read just then */ } return; }
     const lines = (line + d).split(/\r?\n/);
     line = lines.pop().slice(-2000);
     let any = false;
@@ -197,6 +214,15 @@ export function tells(dir, id, now = Date.now, began = now()) {
   };
 }
 
+/** What is started for `words` in a checkout's home: cargo, or the driver of the game built there. (No other copy is looked for, nor told to anybody: `--unseen`, rust/tools/drive.mjs.) */
+export function program(home, words) {
+  if (words[0] !== 'drive') return ['cargo', words];
+  const at = path.join(home, 'src', DRIVEN);
+  rmSync(at, { recursive: true, force: true });
+  mkdirSync(at, { recursive: true });
+  return [process.execPath, ['tools/drive.mjs', at, `--open=${path.join(home, 'target', 'live', process.platform === 'win32' ? 'desk.exe' : 'desk')}`, `--do=${path.join(home, 'src', DRIVEN)}-there.txt`, '--unseen', ...words.slice(1)]];
+}
+
 function run(base, name, id, words) {
   const home = path.join(homes(base), name);
   const ticket = json(text(ticketOf(base, id)), { id, started: Date.now() });
@@ -204,7 +230,8 @@ function run(base, name, id, words) {
   os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
   // (Beside another, or held to half of the processor, it asks for half of its threads: each compiler and each test at work takes memory too.)
   const half = slower(base) || tickets(base).some((t) => t.id !== id) ? String(Math.ceil(os.cpus().length / 2)) : undefined;
-  const env = { ...process.env, CARGO_TARGET_DIR: path.join(home, 'target'), STARGATE_TURN: ticket.who, ...(half && { CARGO_BUILD_JOBS: half, RUST_TEST_THREADS: half }) };
+  // (The driver asks who else has a copy open: nobody there.)
+  const env = { ...process.env, CARGO_TARGET_DIR: path.join(home, 'target'), STARGATE_TURNS: path.join(home, 'turns'), STARGATE_TURN: ticket.who, ...(half && { CARGO_BUILD_JOBS: half, RUST_TEST_THREADS: half }) };
   // (Both of cargo's voices to one file, as scripts/rustTests.mjs has them, so that each result stays under its program's name.)
   const log = path.join(home, 'said.txt');
   const fd = openSync(log, 'w');
@@ -215,16 +242,18 @@ function run(base, name, id, words) {
     if (to && !to.split('/').includes('..')) mkdirSync(path.join(home, 'src', 'rust', to), { recursive: true });
   }
   // (A program's own answer is apart from cargo's words, as it is here: a script may keep it in a file.)
-  const apart = words[0] === 'run';
-  const child = spawn('cargo', words, { cwd: path.join(home, 'src', 'rust'), stdio: ['ignore', apart ? 'pipe' : fd, apart ? 'pipe' : fd], env, detached: process.platform !== 'win32', windowsHide: true });
+  const apart = ['run', 'drive'].includes(words[0]);
+  const [cmd, args] = program(home, words);
+  const child = spawn(cmd, args, { cwd: path.join(home, 'src', 'rust'), stdio: ['ignore', apart ? 'pipe' : fd, apart ? 'pipe' : fd], env, detached: process.platform !== 'win32', windowsHide: true });
   closeSync(fd);
   ticket.pid = child.pid;
   // (Held to its owner's mode, picked meanwhile too, as the turns of the desktop are: the last threads, which both jobs share. It ends with cargo.)
   if (process.platform === 'win32') spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(base, 'turnCap.ps1'), '-Of', String(child.pid), '-Dir', turns(base), '-Slow', '50', '-Normal', '75', '-Full', '100'], { stdio: 'ignore', windowsHide: true }).on('error', () => { /* then it is not held */ });
   const beats = () => { try { put(ticketOf(base, id), ticket); } catch { /* read just then */ } };
   beats();
-  doing(turns(base), id, 'Starting the build');
+  doing(turns(base), id, words[0] === 'drive' ? 'The game is open' : 'Starting the build');
   const hears = tells(turns(base), id, Date.now, ticket.started);
+  if (words[0] === 'drive') hears('', 'game');
   const crate = words[words.indexOf('-p') + 1];
   const from = openSync(log, 'r');
   const some = Buffer.alloc(1 << 16);
@@ -274,6 +303,7 @@ async function main([what, name, ...rest]) {
     const no = { no: 'it was paused on the laptop itself', closed: 'its own overview was closed', full: 'it is set to one job at a time' }[opens(base, about.id)];
     if (no) throw new Error(no);
     begins(base, { ...about, checkout: name });
+    faded();
     console.log(JSON.stringify({ tool: execFileSync('rustc', ['-V'], { encoding: 'utf8' }).trim(), free: Math.round(free(base)), memory: os.freemem() / 2 ** 30, tree: held(base, name) }));
   }
   else if (what === 'take') {

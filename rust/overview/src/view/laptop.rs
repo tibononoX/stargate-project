@@ -1,7 +1,7 @@
 //! The laptop's place, over the network (the owner, 2026-12-29: "show a separate "over network" turn slot, with its status (connected or not etc)").
 use super::{Read, Slot, slot};
 use crate::clock::since;
-use crate::read::laptop::{Laptop, Link};
+use crate::read::laptop::{Laptop, Link, Takes};
 use crate::read::turns::{Done, Ticket};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -28,18 +28,18 @@ pub enum Stands {
 
 pub fn far(r: &Read, now: i64) -> Option<Far> {
     let l = r.turns.laptop.as_ref()?;
-    Some(Far { link: l.link, slots: l.jobs.iter().map(|t| slot(r, t, now)).collect(), big: l.jobs.iter().any(|t| t.big), paused: r.turns.paused.is_some(), why: idle(l, &r.turns.next), silent: None })
+    Some(Far { link: l.link, slots: l.jobs.iter().map(|t| slot(r, t, now)).collect(), big: l.jobs.iter().any(|t| t.far == Some(Takes::Whole)), paused: r.turns.paused.is_some(), why: idle(l, &r.turns.next), silent: None })
 }
 /// Why its free place takes nothing of those in line: locked, what comes next cannot go beside its job (the owner, 2026-12-29: "Make sure slots are padlocked for
 /// the laptop on both interfaces when appropriate").
 fn idle(l: &Laptop, next: &[Ticket]) -> Option<Empty> {
     let beside = |t: &Ticket| match () {
-        _ if t.big && !l.jobs.is_empty() => Some(Empty::Locked("the next one needs all its memory".into())),
-        _ if l.jobs.iter().any(|j| j.root == t.root) => Some(Empty::Locked("the next one is of the same session, one at a time".into())),
+        _ if t.far == Some(Takes::Whole) && !l.jobs.is_empty() => Some(Empty::Locked("the next one needs all its memory".into())),
+        _ if t.far == Some(Takes::Card) && l.jobs.iter().any(|j| j.far == Some(Takes::Card)) => Some(Empty::Locked("the next one draws, as the job there does: one at a time".into())),
         _ => None,
     };
     // (One that must wait there holds back nobody, `free` of scripts/laptop.mjs: locked, where all of them must; by the first.)
-    let all: Vec<Option<Empty>> = next.iter().filter(|t| t.far).map(beside).collect();
+    let all: Vec<Option<Empty>> = next.iter().filter(|t| t.far.is_some()).map(beside).collect();
     match all.first() {
         None if next.is_empty() => None,
         None => Some(Empty::Free("free: nothing in line can go there")),
@@ -54,8 +54,13 @@ pub enum Empty {
     Locked(String),
 }
 /// What stands under the mouse at the icon of a job in line that may go there (the owner, 2026-12-29: "Make it clear on the jobs card which ones can run on the laptop").
-pub const MAY: &str = "Can run on the laptop";
-pub const LONE: &str = "Can run on the laptop, with nothing beside it: it needs all its memory";
+pub fn may(takes: Takes) -> &'static str {
+    match takes {
+        Takes::Little => "Can run on the laptop",
+        Takes::Card => "Can run on the laptop, beside a job that does not draw: its graphics card holds one that does",
+        Takes::Whole => "Can run on the laptop, with nothing beside it: it needs all its memory",
+    }
+}
 /// A job there that takes all its memory.
 pub const ALONE: &str = "the job there needs all its memory";
 /// Whether the laptop gave that job back, to be done here.
