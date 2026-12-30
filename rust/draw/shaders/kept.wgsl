@@ -2,10 +2,10 @@
 
 // What the gate and its DHD keep for good (the owner, 2026-12-30: "The same kind of wear needs to be applied to the stargate (altho notworn paint as its material is supposed to be very durable) / And
 // same for DHD ofc"): the ships' scuffs and stains (ship_aged.wgsl), nothing chipped, no other metal under it; its edges rubbed smooth. How much of each its world gave it: world::moment::gate_worn `kept`.
-const SCUFFED_: LineSet_ = LineSet_(3.14159265, 0.0032, 0.10, 0.0005, 0.012, 0.05, 0.3, 6000);
-const DRAGGED_: LineSet_ = LineSet_(3.14159265, 0.0080, 0.26, 0.0009, 0.012, 0.05, 0.3, 6100);
+const SCUFFED_: LineSet_ = LineSet_(3.14159265, 0.0036, 0.10, 0.0008, 0.012, 0.05, 0.3, 6000);
+const DRAGGED_: LineSet_ = LineSet_(3.14159265, 0.0090, 0.26, 0.0014, 0.012, 0.05, 0.3, 6100);
 const CATCHES_: LineSet_ = LineSet_(13.0, 0.0050, 0.08, 0.0003, 0.0045, 0.05, 0.3, 6200);
-const STRUCK_: LineSet_ = LineSet_(3.14159265, 0.13, 0.24, 0.0016, 0.03, 0.03, 0.3, 6400);
+const STRUCK_: LineSet_ = LineSet_(3.14159265, 0.13, 0.24, 0.0024, 0.03, 0.03, 0.3, 6400);
 
 // Its colour; how much smoother it is; what its scratches send of the light.
 struct Kept_ {

@@ -10,14 +10,14 @@ var<private> gapShip_: f32 = 1.0;
 fn rubsAt_(gap: f32) { gapShip_ = min(gapShip_, abs(gap)); }
 
 // Its scratches, each set all but one way: `ways` is half a turn, so that a set's `k` is its angle to the way it flies.
-const SCUFFS_A_: LineSet_ = LineSet_(3.14159265, 0.0026, 0.09, 0.0005, 0.012, 0.03, 0.3, 5000);
-const SCUFFS_B_: LineSet_ = LineSet_(3.14159265, 0.0042, 0.20, 0.0008, 0.012, 0.03, 0.3, 5100);
-const SCUFFS_C_: LineSet_ = LineSet_(3.14159265, 0.0090, 0.42, 0.0014, 0.012, 0.03, 0.3, 5200);
+const SCUFFS_A_: LineSet_ = LineSet_(3.14159265, 0.0030, 0.10, 0.0008, 0.012, 0.03, 0.3, 5000);
+const SCUFFS_B_: LineSet_ = LineSet_(3.14159265, 0.0050, 0.20, 0.0014, 0.012, 0.03, 0.3, 5100);
+const SCUFFS_C_: LineSet_ = LineSet_(3.14159265, 0.0105, 0.42, 0.0022, 0.012, 0.03, 0.3, 5200);
 // (These run every way, and are looked for only where they would shine.)
 const SHINES_: LineSet_ = LineSet_(13.0, 0.0050, 0.08, 0.0003, 0.0045, 0.03, 0.3, 5300);
-const CUTS_A_: LineSet_ = LineSet_(3.14159265, 0.075, 0.55, 0.003, 0.03, 0.012, 0.3, 5500);
-const CUTS_B_: LineSet_ = LineSet_(3.14159265, 0.17, 0.30, 0.002, 0.03, 0.012, 0.3, 5600);
-const CUTS_C_: LineSet_ = LineSet_(3.14159265, 0.12, 0.40, 0.0024, 0.03, 0.012, 0.3, 5700);
+const CUTS_A_: LineSet_ = LineSet_(3.14159265, 0.075, 0.55, 0.004, 0.03, 0.012, 0.3, 5500);
+const CUTS_B_: LineSet_ = LineSet_(3.14159265, 0.17, 0.30, 0.0026, 0.03, 0.012, 0.3, 5600);
+const CUTS_C_: LineSet_ = LineSet_(3.14159265, 0.12, 0.40, 0.0032, 0.03, 0.012, 0.3, 5700);
 
 // How much of the paint is scuffed pale; how much is cut to the metal; what they send of the light.
 struct Scratched_ {
@@ -141,7 +141,7 @@ fn scarred_(c: vec3f, n: vec3f, hollow: f32, big: vec4f, small: vec3f, runs: f32
   d *= 1.0 - 0.3 * bare * smoothstep(0.0007, 0.0002, in_) * smoothstep(0.03, 0.015, gapShip_) * min(1.0, 0.0008 / px);
   // Scratched: scuffed along the way it flies, in patches; more low down and about its nose.
   var cut: f32 = 0.0;
-  let much: f32 = s.w * clamp(0.45 + 0.4 * low + 0.35 * ahead, 0.0, 1.0);
+  let much: f32 = s.w * clamp(0.75 + 0.25 * low + 0.25 * ahead, 0.0, 1.0);
   let rub: f32 = smoothstep(0.3, 0.75, 0.6 * big.z + 0.4 * big.w);
   // (What is too fine to be seen one by one: a patch of them is paler, from afar too.)
   d = mix(d, 1.3 * d + 0.03, 0.4 * much * rub * (1.0 - bare));
