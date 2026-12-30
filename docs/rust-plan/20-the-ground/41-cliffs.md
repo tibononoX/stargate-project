@@ -70,7 +70,7 @@ What the first five lacked, by my own look at them; the owner said only "Improve
 
 ## No teeth
 
-**Asked for on 2026-12-29, in hand** (all mended; 16 and 19 not yet seen in the game). The teeth are in the land's shape, not in its paint alone. The land is drawn by points 2.4 m apart up to some 300 m from the eye, twice that at twice as far, and so on; a wall is a fast change between two heights.
+**Asked for on 2026-12-29, done on the 30th**. The teeth are in the land's shape, not in its paint alone. The land is drawn by points 2.4 m apart up to some 300 m from the eye, twice that at twice as far, and so on; a wall is a fast change between two heights.
 Drawn over too few points, its line can only go by whole points, and comes out as a saw. Measured outside the game, a straight wall at every angle over such triangles, its worst teeth and their mean as a share of its height:
 
 | Its width, in points | 1 | 1.6 | 2.5 | 3.5 | 4 | 6 |
@@ -104,7 +104,9 @@ The causes found, each against a rule from now on (`lattice.wgsl` `WALL_POINTS_`
 Three edges that were not teeth, seen with them: **pale flat panels in a snowy ravine**, a wall's blocks cut into badlands' clay by its steepness alone, where no rock is painted (`made/pass_pack.wgsl` `rockMet_`; none now in clay or peat); **brown lines on snow** wherever the second kind of ground under it gave way to a third (the first took the colour of all three; `draw/shaders/ground/met.wgsl` `metBy_` takes it by all three), and **an orange rim round every cliff and heap** of a desert, where the rock was not yet whole and its share was read as a low washed place (`made/cover.wgsl` `formed_`).
 
 What it gave, in cells of the land with a tooth, before and after, points 2.4 and 19 m apart: granite 1,780 to 680 and 43 to 20; sandstone 3,097 to 777 and 38 to 10; world 12's worst ravine from afar 205 to 23.
-Looked at in the game on 2026-12-29: granite, sandstone and the glacier clean, near and from the air. **Left**: a faint pale panel under one ravine's lip.
+Looked at in the game on 2026-12-29 and 30: basalt, granite, slate, sandstone, the snowy ravine and the glacier, near and from the air: whole walls, no tooth, no lone cone. **Left**: a faint pale panel under one ravine's lip; a thin orange ring round a small pit by the granite's wall.
+
+**What it costs** (2560 by 1440, Ultra, alone, 2026-12-30), the shared game of the day before and this: basalt from the air 67 and 58 frames a second, at its foot 96 and 70. From the air 1.5 ms of it are the walls' (rock over far more of the picture, 0.5 ms of colour and 1 ms of what is packed for it), 0.7 the showers' and the clouds', new too. Under the 60 asked by two: the rock's paint kept from one frame to the next is Optimization's, right after the merge (the owner's yes, 2026-12-29).
 
 A tool finds them on the game's own rules with no game open (`teeth`, outside the repository): the land's triangles against the rule between their corners, over places all round a world, near and far, and what made each.
 
@@ -115,7 +117,7 @@ A tool finds them on the game's own rules with no game open (`teeth`, outside th
 | **C1. What stands today** | The picture's place, asked of World - Rivers and lakes; which rule makes a canyon's walls there, how high and how steep they come out; each guess above checked | Said here, with its causes. **The place** (from World - Rivers and lakes): `3000 8.769000N 46.899500E 450m h301.0 d16.0 t1765000000 fly`, hour 13. **Done, 2026-12-27**: the causes above |
 | **C2. Drawn** | Granite, limestone, sandstone, slate and basalt, each from the air, from its foot and from its lip, outside the game | The owner's yes on the pictures. First shown 2026-12-26 to 27, to be improved first (the owner); drawn again. **Done, 2026-12-27: "Yes, cliffs too"** |
 | **C3. The first in the game, whole**. **Done**, 2026-12-29: granite, on the canyons, on the owner's "You have my go to hand the cliffs off for merge if they pass" | One stone, on a river's canyon, the picture's kind: its face, lip, foot and ends, near and far | An open copy walked and flown, 60 a second at 2560 by 1440, the owner's yes |
-| **C4. The other stones, then where else** | One at a time; then outer bends, shores and troughs | As C3, each |
+| **C4. The other stones, then where else**. The stones and the teeth **done**, 2026-12-30 (a quartz canyon not looked at) | One at a time; then outer bends, shores and troughs: left, after the meadows (`glaciers.wgsl` `glacierTrough` is to meet the troughs' width Better land tells now, `Valleys::trough`) | As C3, each |
 
 **When**: C3 right after the woods' floor, the first of the eleven, which is being built; then meadows and the others in turn with C4: three of these ([bare rock](31-bare-rock-and-high-ground.md), [the shore](32-shore.md), [limestone](38-limestone-country.md)) are built on cliffs. This order is Game - Rust conversion's; the owner has not ruled on it.
 Open beside it: ticket 189 (a few plumb steps of 2 to 4 m on steep high ground), World - Plant generator's.
