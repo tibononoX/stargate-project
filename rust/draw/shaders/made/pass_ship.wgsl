@@ -20,14 +20,14 @@ fn main_() {
     return;
   }
   if (shp.u_pass == 4) {
-    // (Seen the more the further behind it one is; from in front not at all. Blue to cyan and round, as the show's film of it: SGA 1x01, 1:21:50. An eye open to the night had it
-    // white to its rim, a tall slab round each strip: "a weird squary bloom", the owner, 2026-12-30: never by more than twice an eye open as by day.)
+    // (Seen the more the further behind it one is; from in front not at all. Blue to cyan and round, as the show's film of it: SGA 1x01, 1:21:50. "A little
+    // bit of cyan, very faintly": the owner, 2026-12-30; never by more than twice an eye open as by day.)
     // (By how far from the strip's own line one is, 0.4 m of it.)
     let off: vec2f = abs(v_local_ship.xy * v_local_ship.zw);
     let far: f32 = min(length(vec2f(off.x, max(off.y - 0.2, 0.0))) / 0.5, 1.0);
     let behind: f32 = dot(normalize(v_normal), normalize(shp.u_shipEye - v_world));
     let light: f32 = pow(1.0 - far, 3.0) * smoothstep(-0.05, 0.8, behind) * shp.u_glow;
-    let glow = seen__ship(mix(vec3f(0.2, 0.6, 1.0), vec3f(0.55, 0.85, 1.0), pow(1.0 - far, 2.5)) * light * 14000.0 * min(shp.u_cd, 1e-4), 0.0);
+    let glow = seen__ship(mix(vec3f(0.2, 0.6, 1.0), vec3f(0.55, 0.85, 1.0), pow(1.0 - far, 2.5)) * light * 9000.0 * min(shp.u_cd, 1e-4), 0.0);
     o = vec4f(glow, 0.0);
     return;
   }
