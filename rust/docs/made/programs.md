@@ -157,7 +157,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | mean2 | 25 | means, pass/{mean2, window} |
 | others | 772 | bound, fromHigh, made/{air, airFar, blocks, globe, pass_sky_corners, sky}, pass/{others, sky_corners}, world |
 | sky | 3344 | bent, bound, close, dead, fromHigh, gullies, hash, kinds, lattice, life, made/{air, airFar, blocks, cover, crowns, globe, ground, inputs, pass_sky, pass_sky_corners, sky, turf}, northern, pass/{sky, sky_corners}, relief, rim, soils, stream, suns, suns_told, swift, world |
-| clouds | 1064 | bound, clouded, fromHigh, kit, lattice, made/{air, airFar, blocks, crowns, globe, ground, inputs, pass_sky_corners}, northernOn, pass/{clouds, sky_corners}, weather_seen, world |
+| clouds | 1065 | bound, clouded, fromHigh, kit, lattice, made/{air, airFar, blocks, crowns, globe, ground, inputs, pass_sky_corners}, northernOn, pass/{clouds, sky_corners}, weather_seen, world |
 | smooth | 399 | bound, made/blocks, pass/{smooth, window}, piece, smoothing, smoothing_told, swift, tables |
 | tone | 941 | bound, clearing, falls, halo, hash, kinds, lattice, made/{blocks, cover, globe, relief}, pass/{tone, tone_corners}, piece, shafts, smoothing, smoothing_told, soils, squeeze, suns, suns_told, swift |
 | glowFrom | 491 | bound, falls, made/{blocks, inputs, turf}, pass/{glowFrom, window}, piece, shafts, smoothing, smoothing_told, squeeze, suns_told |
