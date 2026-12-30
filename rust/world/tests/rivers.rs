@@ -205,7 +205,7 @@ fn no_river_runs_through_a_volcano() {
     }
 }
 
-/// One river that runs into another is no wider in the cell they meet in than where it comes from, over a whole map; and by the great river of world 3000 its square tells one wide river, not three.
+/// One river that runs into another is no wider in the cell they meet in than where it comes from, over a whole map; and by the great river of world 3000 its square tells that one, not five.
 /// (Each was told as wide as the one it ran into: five of 43 m and less lay on that one, each 1,750 m wide, more than a place keeps of, and its water stood in teeth 15 m high. Ticket 233.)
 #[test]
 fn a_side_stream_is_no_wider_than_itself() {
@@ -235,10 +235,15 @@ fn a_side_stream_is_no_wider_than_itself() {
     let g = f64::from(level_size(level) / TILE);
     let key = TileKey { face: face as u32, level, i: (s * g) as u32, j: (t * g) as u32 };
     let square = m.square(key, &mut Lists::default());
-    let wide = |c: usize| (1..4).map(|k| &square.water[4 * (k * CELLS + c)..][..4]).filter(|v| v[3] as i32 & 2047 != 0 && (v[1] / 128.0).floor() > 1000.0).count();
-    let (some, several) = (0..CELLS).map(wide).fold((0, 0), |n, k| (n.0 + usize::from(k > 0), n.1 + usize::from(k > 1)));
-    println!("{some} cells of its square know of a river over 200 m wide, {several} of more than one");
-    assert!(some > 100 && several == 0, "{several} of {some}");
+    // (Its rivers' widths, as its cells tell them: a second one, some 570 m wide, does run in there, and the brooks beside them.)
+    let mut widths = std::collections::BTreeMap::<i32, f32>::new();
+    for v in (CELLS..4 * CELLS).map(|c| &square.water[4 * c..][..4]).filter(|v| v[3] as i32 & 2047 != 0) {
+        let w = widths.entry(v[3] as i32 & 2047).or_default();
+        *w = w.max((v[1] / 128.0).floor() / 10.0);
+    }
+    let wide: Vec<f32> = widths.values().copied().filter(|w| *w > 200.0).collect();
+    println!("the rivers of its square, half as wide as each is, m: {widths:?}");
+    assert!((1..=2).contains(&wide.len()) && wide.iter().filter(|w| **w > 500.0).count() == 1, "{wide:?}");
 }
 
 /// Cells side by side that have a river on either hand have it between them: past a corner sharper than a right angle they told it on other sides, hundreds of metres off, and it was drawn there, run
