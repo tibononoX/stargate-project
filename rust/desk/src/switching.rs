@@ -156,7 +156,10 @@ impl Flown {
                 State::Waiting => {}
                 State::Done(Some(b)) => {
                     o.begins = None;
-                    if let Some(world) = self.made.begun(b, pool) {
+                    // (Out in space before the squares of the land one is by, which never end: behind them a moon took 81 s, in place of 3. One at a time, and
+                    // by half the threads at most.)
+                    let need = if aloft { Need::UnderTheFeet } else { Need::Ahead };
+                    if let Some(world) = self.made.begun(b, need, pool) {
                         o.held.push(Held::new(id, world));
                     }
                 }
