@@ -8,7 +8,7 @@ use crate::air::{Air, space_from};
 use crate::aloft::{Aloft, Other, Pull, Space, aloft_of, chart_of, flown_aloft};
 use crate::drive::{
     Ball, Carry, Far, GM_EARTH, GroundFrame, LOW, Meets, Moon, aloft_of_far, carried_by, carried_v, carry_of, closes_at, coasts_on, drive_to, driven_on, far_of, ground_turn, finely, gently, grows_in, handed_over, hands_at, helping,
-    helps_from, kept_out, let_go, level_at, level_frame, may_go, moon_reach, moved_by, own_most, path_of, pull_of, rebased, space_most, space_share, spin_share, squared, star_share, stars_way, stops_over, sun_shown, taken_over,
+    helps_from, kept_out, let_go, level_at, level_frame, may_go, moon_reach, moved_by, own_most, path_of, pull_of, rebased, space_most, space_share, spin_share, squared, star_share, stars_way, stops_over, taken_over,
     turned_with,
 };
 use crate::ship::{Ask, Body, Flight, V3, World, add, chart_field, closing_at, cross, dot, flown, guard_of};
@@ -83,7 +83,6 @@ pub struct Flying {
     pub fine: bool,
     pub carry: Option<Carry>,
     pub spun: Option<Spun>,
-    pub sun: f64,
     flown_for: f64,
     /// Each body where it last was in the frame it was told in (none: the land's), how fast it went, since when.
     was: (Option<Which>, Vec<(Which, V3, V3, f64)>),
@@ -94,7 +93,7 @@ pub struct Flying {
 impl Flying {
     pub fn new(ship: Body) -> Flying {
         let room = || Vec::with_capacity(BODIES);
-        Flying { ship, aloft: None, far: None, far_pull: None, drive: 0.0, space: None, helped: None, orbits: false, fine: false, carry: None, spun: None, sun: 1.0, flown_for: 0.0, was: (None, room()), grounds: (None, Vec::with_capacity(BODIES)), moved: Vec::with_capacity(BODIES), next: room() }
+        Flying { ship, aloft: None, far: None, far_pull: None, drive: 0.0, space: None, helped: None, orbits: false, fine: false, carry: None, spun: None, flown_for: 0.0, was: (None, room()), grounds: (None, Vec::with_capacity(BODIES)), moved: Vec::with_capacity(BODIES), next: room() }
     }
     /// Its mode changed: into flight; out of it to hover, or, in space and asked by its pilot (`by_hand`), to orbit mode.
     pub fn other_mode(&mut self, by_hand: bool) {
@@ -440,15 +439,6 @@ fn after(f: &mut Flying, b: &Beat, t: &Tops) {
     f.ship.eases |= f.orbits && share <= 0.0;
     f.orbits &= share > 0.0 && !ship.flies;
     let coasts = f.orbits && ship.on;
-    if let Some(sun) = sky.bodies.iter().find(|o| o.key == Which::Sun) {
-        let mut hides = [([0.0; 3], 0.0); BODIES];
-        let mut n = 0;
-        for o in sky.bodies.iter().filter(|o| !matches!(o.key.kind(), Kind::Sun | Kind::Star)).take(BODIES) {
-            hides[n] = (o.at, o.radius);
-            n += 1;
-        }
-        f.sun = sun_shown(aloft.p, (sun.at, sun.radius), &hides[..n]);
-    }
     // (In space mode its drive brings its own speed round to its nose, the ground's turning matched with it. Not while he asks it aside.)
     if ship.on && ship.flies && share > 0.0 && b.ask.strafe.abs() < 0.02 && b.ask.lift.abs() < 0.02 {
         aloft.v = squared(aloft.v, path_of(aloft.q, ship.lags), if moon.is_some() { [0.0; 3] } else { stars_way(aloft.p, h.spin, h.radius) }, b.step);

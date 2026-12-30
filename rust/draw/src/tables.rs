@@ -21,7 +21,7 @@ const WIDE: u32 = 256;
 const HIGH: u32 = 128;
 /// Their programs, what each draws into, how large.
 const ALL: [(&str, &str, [u32; 2]); 3] =
-    [("many", "u_manyTimes", [32, 32]), ("skylight", "u_skyLight", [SKY_LIGHT[0] as u32, SKY_LIGHT[1] as u32]), ("skyview", "u_skyView", [WIDE, HIGH])];
+    [("many", "u_manyTimes", [64, 32]), ("skylight", "u_skyLight", [SKY_LIGHT[0] as u32, SKY_LIGHT[1] as u32]), ("skyview", "u_skyView", [WIDE, HIGH])];
 /// The sky's picture is read back every so many beats.
 const READ: u32 = 6;
 

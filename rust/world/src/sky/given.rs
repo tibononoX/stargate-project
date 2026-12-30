@@ -31,8 +31,8 @@ const FAINT_SHAFTS: f64 = 0.02;
 const GLARE: f64 = 0.15;
 /// How high an airless world's land is lit as its dust is: from so many of its radii to so many.
 const DUST: [f64; 2] = [0.05, 0.5];
-/// Six a planet, a row each: `planet_airs`.
-pub const AIR_TEXELS: usize = 6;
+/// Seven a planet, a row each: `planet_airs`.
+pub const AIR_TEXELS: usize = 7;
 
 /// The air before the far land is a picture from so high over the ground, m; its heights, the lowest and the highest.
 const AIR_FAR_FROM: f64 = 700.0;
@@ -405,6 +405,7 @@ pub fn planet_airs(planets: &[SkyPlanet]) -> [[V4<f32>; AIR_TEXELS]; PLANETS] {
             four(p.mean, a.map_or(0.0, |a| a.deck)),
             four(p.spread, p.ground.map_or(-1.0, |g| g.0 as f64)),
             four(p.shine, if p.near.is_some() { 1.0 } else { 0.0 }),
+            four(p.shone, 0.0),
         ];
     }
     out

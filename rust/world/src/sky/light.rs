@@ -1,6 +1,6 @@
 //! The light on the land where an eye is: what comes one way, and what the whole sky sends down. As light off a white ground, as open as the eye is.
 use base::sums::{asin, cos, length, pow, smooth, tan};
-use rules::light::air::{mist_at_eye, mist_veil, sun_on_land};
+use rules::light::air::{mist_at_eye, mist_veil};
 use rules::light::atmosphere::DUST_ALBEDO;
 pub use rules::light::sky_light::SkyLight;
 use rules::light::{V3, each, lum, reflects};
@@ -72,7 +72,7 @@ impl Sky {
         if much <= 0.0 || sine < -0.1 {
             return [0.0; 3];
         }
-        let comes = times(h.star, sun_on_land(self.air_now(), super::SHEET / self.radius, sine, self.dry));
+        let comes = times(h.star, self.turns.on_land(self.air_now(), super::SHEET / self.radius, sine, self.dry));
         let most = comes.iter().fold(1e-12, |a: f64, b| a.max(*b));
         each(|i| much * comes[i] * pow(comes[i] / most, DEEPER[i] * evening * evening))
     }
@@ -99,8 +99,18 @@ impl Sky {
     }
     /// `over_sea`: how high the ground under the eye is over the sea, m; `open`: how open the eye is (`exposure` times how far it has adapted).
     pub fn land_light(&self, h: &Hour, eye: &Eye, table: &SkyLight, over_sea: f64, open: f64) -> LandLight {
-        let high = over_sea.max(0.0) / self.radius;
-        let through = |sine: f64| sun_on_land(self.air_now(), high, sine, self.dry);
+        self.light_at(h, eye, table, [over_sea, 0.0], open)
+    }
+    /// The same on a ship where the eye is, through the air over it alone: its sun goes down later than the land's, and may light it from below (the owner, 2026-12-30: "it
+    /// only recieve what it should recieve and have proper coloration").
+    pub fn ship_light(&self, h: &Hour, eye: &Eye, table: &SkyLight, over_sea: f64, open: f64) -> LandLight {
+        let high = eye.y.max(over_sea);
+        self.light_at(h, eye, table, [high, high - over_sea], open)
+    }
+    /// So high over the sea, and over the ground under that, m.
+    fn light_at(&self, h: &Hour, eye: &Eye, table: &SkyLight, at: [f64; 2], open: f64) -> LandLight {
+        let ([high, over], flies) = (at.map(|m| m.max(0.0) / self.radius), at[1] > 0.0);
+        let through = |sine: f64| self.turns.on_ship(self.air_now(), [high, over], sine, self.dry);
         // (Two lights nearer than 3° cast one shadow.)
         let (k, together) = (open / PI, cos((3.0 * PI) / 180.0));
         let sun = h.sun.at;
@@ -139,7 +149,7 @@ impl Sky {
             }
         }
         ambient = plus(plus(ambient, self.night, k * h.clear), h.under, k);
-        let from = if from[1] > 0.0 { [from[0], from[1], -from[2]] } else { [0.0, 1.0, 0.0] };
+        let from = if from[1] > 0.0 || (flies && lum(direct) > 0.0) { [from[0], from[1], -from[2]] } else { [0.0, 1.0, 0.0] };
         let n = length(from);
         let from = from.map(|c| c / n);
         let mist = mist_at_eye(h.mist, eye.y);

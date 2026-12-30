@@ -40,6 +40,8 @@ pub struct WorldLight {
     pub direct: V3,
     pub ambient: V3,
     pub ground: Option<V3>,
+    /// The way that comes from on the whole, on the chart, and the sine of half its width: 1, all the ground under it.
+    pub ground_to: [f64; 4],
     /// Close to its star: that one's light on a face turned to it, and the sine of how wide it is there (`direct` is then what is left of a beam).
     pub wide: [f64; 4],
     pub adapt: f64,

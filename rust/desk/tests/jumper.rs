@@ -144,7 +144,7 @@ fn its_cabin_and_its_hull_show_in_space() {
         let lit = picture.chunks(4).filter(|p| p[..3].iter().any(|&c| c > 24)).count();
         let share = 100.0 * lit as f64 / (picture.len() / 4) as f64;
         let panel = (0..40 * 180).map(|k| 4 * ((k / 180) * 640 + 460 + k % 180)).map(|p| f64::from(*picture[p..p + 3].iter().max().unwrap())).sum::<f64>() / 7200.0;
-        println!("{name}: {share:.2} % lit, its panel {panel:.2}, {:.0} km up, sun {:.2}", f.at.y / 1000.0, f.ship.as_ref().unwrap().flying.sun);
+        println!("{name}: {share:.2} % lit, its panel {panel:.2}, {:.0} km up, sun {:.2}", f.at.y / 1000.0, common::sun_of(f));
         (share, panel)
     };
     for k in 0..900 {
@@ -163,9 +163,9 @@ fn its_cabin_and_its_hull_show_in_space() {
         panic!("not there: {:.0} m up", f.at.y);
     };
     climb(&mut f, &|f| f.at.y > 130_000.0);
-    assert!(f.ship.as_ref().unwrap().flying.sun < 0.01, "in its shadow");
+    assert!(common::sun_of(&f) < 0.01, "in its shadow");
     let (lamps, dark) = shown(&mut f, "shadow");
-    climb(&mut f, &|f| f.ship.as_ref().unwrap().flying.sun > 0.99 && f.at.y > 130_000.0);
+    climb(&mut f, &|f| common::sun_of(f) > 0.99 && f.at.y > 130_000.0);
     let (bright, sunlit) = shown(&mut f, "sun");
     // (From outside, a quarter turn further round it each time.)
     f.step(&Asked { does: sim::beat::VIEW, throttle: 1.0, ..sat });

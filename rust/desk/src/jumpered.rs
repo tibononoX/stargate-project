@@ -16,10 +16,11 @@ impl crate::flown::Flown {
     /// the land's. (Lit as the land under it, it was black, and its cabin, wherever that land had its night: ticket 97.)
     fn in_space(&self) -> Option<(SpaceLit, [f64; 3])> {
         let (fl, light, f) = (&self.ship.as_ref()?.flying, &self.over.light, &self.moment.frame);
+        let shine = light.shine.map_or(([0.0; 3], [0.0, -1.0, 0.0], 1.0), |s| (s.on, s.way, s.wide));
         fl.aloft.as_ref()?;
         let open = f64::from(f.u_eye);
-        let (sun, g) = (&light.hour.sun, f.u_groundLight);
-        let mut lit = space_lit(light.hour.star, [sun.light, fl.sun], open, [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
+        let sun = &light.hour.sun;
+        let mut lit = space_lit(light.hour.star, (sun.light, light.sky.sun_out_there(&light.hour, 0, self.at.y)), open, shine);
         // (By a star near enough to be a fire in the view, in that fire's colour, and held as it is.)
         lit.direct = light.hour.cast[0].on(lit.direct);
         lit.ground = self.others.lit_below(lit.ground, open);
@@ -129,11 +130,14 @@ impl crate::flown::Flown {
             shipped[k].taken_by(id);
         }
     }
-    /// The light on the land where the eye is, as a ship there is told it.
-    pub(crate) fn land_lit(&self) -> WorldLight {
+    /// The light on a ship where the eye is, in the air, and the way it comes from: as it comes so high (`Sky::ship_light`), what the land under it sends up as that is told.
+    pub(crate) fn air_lit(&self) -> (WorldLight, [f64; 3]) {
         let f = &self.moment.frame;
         let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
-        WorldLight { direct: three(f.u_direct), ambient: three(f.u_ambient), ground: Some(three(f.u_groundLight)), wide: [0.0; 4], adapt: f64::from(f.u_adapted.x), cd: if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 } }
+        let (to, direct, ambient) = self.over.light.aboard.map_or((three(f.u_sunTo), three(f.u_direct), three(f.u_ambient)), |l| (l.from, l.direct, l.ambient));
+        let (ground, [x, y, z], w) = self.over.light.shine.map_or((three(f.u_groundLight), [0.0, -1.0, 0.0], 1.0), |s| (s.on, s.way, s.wide));
+        let lit = WorldLight { direct, ambient, ground: Some(ground), ground_to: [x, y, z, w], wide: [0.0; 4], adapt: f64::from(f.u_adapted.x), cd: if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 } };
+        (lit, to)
     }
     /// The eye as a ship is seen from it.
     pub(crate) fn eye_seen(&self, scene: &Scene, focal: f64) -> Seen {
@@ -161,15 +165,14 @@ impl crate::flown::Flown {
         let head = self.head_lit(b.craft) && b.craft.rooms().is_none();
         (look.power, look.panels, look.groups, look.head) = (power, Some(panels), Some(lit), if head { 1.0 } else { 0.0 });
         look.whites = p.switches.taken();
-        let (lit, space) = (self.land_lit(), self.in_space().filter(|_| p.flying.aloft.is_some()));
+        let ((lit, to), space) = (self.air_lit(), self.in_space().filter(|_| p.flying.aloft.is_some()));
         let lit = space.map_or(lit, |(s, _)| {
             // (As wide as it is in the view: its light comes from all of that, the less of it a beam.)
             let wide = self.over.light.hour.sun.radius.sin();
             let [r, g, b] = s.direct;
-            WorldLight { direct: s.direct.map(|c| c * (1.0 - wide.powi(12))), ambient: [0.0; 3], ground: Some(s.ground), wide: [r, g, b, wide], ..lit }
+            WorldLight { direct: s.direct.map(|c| c * (1.0 - wide.powi(12))), ambient: [0.0; 3], ground: Some(s.ground), ground_to: [s.to[0], s.to[1], s.to[2], s.wide], wide: [r, g, b, wide], ..lit }
         });
-        let to = self.moment.frame.u_sunTo;
-        let sun = space.map_or([to.x, to.y, to.z].map(f64::from), |s| s.1);
+        let sun = space.map_or(to, |s| s.1);
         let eye = self.eye_seen(scene, focal);
         let map = self.over.suns.cast();
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it

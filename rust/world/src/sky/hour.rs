@@ -23,8 +23,6 @@ const MOONS_LIT: usize = 3;
 pub const BODIES_LIT: usize = 6;
 /// The sine of the widest a sun is told: from a metre or so over its ground.
 const NEAREST: f64 = 1.0 - 1e-9;
-/// What a world's sunsets leave of a moon in its shadow: a dim copper.
-const COPPER: V3 = [0.11, 0.035, 0.012];
 /// All the light of a corona beside its disc's, by how bright it is at the disc's edge (its law, draw/shaders/suns.wgsl, summed out to twelve radii).
 const CORONA: f64 = 0.34;
 /// Of a night's light, what a sky all overcast keeps from the land.
@@ -191,7 +189,8 @@ impl Sky {
         out.cast = Default::default();
         self.system.at(time, self.latitude, self.facing, self.longitude, &mut out.heavens);
         out.season = self.tones.season(&self.env, self.seed, time);
-        out.umbra = if self.airy() { COPPER } else { [0.0; 3] };
+        // (Its first moon's: they go round far enough apart for no eye to tell their reds.)
+        out.umbra = out.heavens.moons_of(Round::Home).next().map_or([0.0; 3], |m| self.shadow_there(&out.heavens, length(m.at)));
         let (from, frame) = eye.sky_from(self.radius);
         self.suns_now(&frame, out);
         self.discs(from, &frame, out);
