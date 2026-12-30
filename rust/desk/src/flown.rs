@@ -82,6 +82,7 @@ pub struct Flown {
     pub ship: Option<crate::piloting::Piloting>,
     /// Its drawing; the view from outside it while one sits in it (none: from one's eyes).
     pub(crate) shipped: Vec<crate::shipped::Shipped>,
+    pub(crate) ringed: crate::ringed::Ringed,
     pub(crate) chased: Option<crate::beats::Chased>,
     /// How far off that is, as the wheel set it, m.
     pub outside_far: crate::beats::Far,
@@ -275,7 +276,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { marks: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
         // (Not with today's look, which is told after: `look_from_high`.)
@@ -304,6 +305,7 @@ impl Flown {
         self.others.gate_made = None;
         // (The ships' meshes and their corners' shade were on it too: ticket 239.)
         self.shipped.clear();
+        self.ringed.lost();
         let mut scene = scene_of(card, pool, &self.over, window, trust)?;
         open::waited_told(&mut scene, pool, &mut |_| {})?;
         if let Some(g) = &self.over.light.galaxy {
@@ -597,7 +599,7 @@ impl Flown {
         self.caved.from_under(self.eye_there(), &mut self.over, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
-        scene.ground_rings(&card.device, self.high(), view.narrowest())?;
+        self.ringed.beat((card, pool), scene, (self.high(), view.narrowest()))?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
         // (The land baked for afar: this beat's pages, its table.)
         scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;

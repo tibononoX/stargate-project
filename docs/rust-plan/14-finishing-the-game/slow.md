@@ -19,7 +19,8 @@ The look stays the same. Figures: 2560x1440, Ultra, the owner's card, alone (`--
 | Memory taken 256 MB at a time | held in play 2.8 to 3.8 GB, to 6.7 GB with other worlds beside | Debug - Freezes | next: smaller blocks compared (`--blocks`) |
 | The walls' two sets of kept pictures | 88 MB of the card | Debug - Freezes | counted with the rest |
 | Stops of 2 to 5 s as one comes to a new world | seen in play beside other jobs, never yet alone | Debug - Freezes | next: the window's thread sampled as it happens |
-| Long frames in play, and some 7 % of the window's thread at all times: the small writes to the card | 80 to 700 ms; 1,758 of 23,426 samples | Debug - Freezes | found, sampled on world 3000 to a moon: each `Queue::write_buffer` asks the card for a new scrap of memory, some hundred a frame, and waits for the one lock on it while a job takes a large piece. Next: the frame's writes go through memory kept from frame to frame (`draw/src/writes.rs`, every `write_buffer` of draw) |
+| Long frames in play, and some 7 % of the window's thread at all times: the small writes to the card | 80 to 700 ms; 1,758 of 23,426 samples | Debug - Freezes | found, sampled on world 3000 to a moon: each `Queue::write_buffer` asks the card for a new scrap of memory, some hundred a frame, and waits for the one lock on it while a job takes a large piece. Written, not yet tested: the frame's writes go through memory kept from frame to frame (`draw/src/writes.rs`) |
+| One frame as one comes down under 50 km | 60 ms, sampled | Debug - Freezes | written, not yet built: the near ground's 320 MB made on a job's thread (`desk/src/ringed.rs`) |
 
 ## Done
 

@@ -135,14 +135,17 @@ impl Scene {
     /// The near ground's rings made, the first time its eye is within `rings::MADE_FROM` of its land (`high`, m): a world's scene made ahead and
     /// drawn beside one's own, whose eye is always far off, never has them (some 320 MB of the card's: six rings of 2048 x 2048 points and the
     /// tiles they are laid from). `pixel`: how wide a pixel is at the least, a share of how far it is: what of them is painted hangs on both. Till then its shaders read a point where they are, as where no world is drawn whole.
-    pub fn ground_rings(&mut self, device: &wgpu::Device, high: f64, pixel: f64) -> Result<(), String> {
+    /// `room`: what they are kept in, made apart (`rings::Room`): asked for by who sees that they are lacked (`lacks_rings`).
+    pub fn ground_rings(&mut self, device: &wgpu::Device, (high, pixel): (f64, f64), room: Option<rings::Room>) -> Result<(), String> {
         let Some(w) = &mut self.whole else { return Ok(()) };
         w.over = (high, pixel);
-        if w.rings.is_some() || high > rings::MADE_FROM {
-            return Ok(());
-        }
-        w.rings = Some(Rings::new(device, &self.programs, &mut self.data, &self.pictures)?);
+        let Some(room) = room.filter(|_| w.rings.is_none()) else { return Ok(()) };
+        w.rings = Some(Rings::new(device, &self.programs, (&mut self.data, &self.pictures), room)?);
         self.regroup(device)
+    }
+    /// Whether they are to be made now, its eye so high, and are not there.
+    pub fn lacks_rings(&self, high: f64) -> bool {
+        high <= rings::MADE_FROM && self.whole.as_ref().is_some_and(|w| w.rings.is_none())
     }
     /// Its stars, which come after it.
     pub fn stars(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, g: &GalaxySky) -> Result<(), String> {
