@@ -75,6 +75,10 @@ impl Sight {
     pub fn hides_from(&self, c: V3, r: f64) -> bool {
         self.in_view(c, r + ROOM)
     }
+    /// The eye is under the land, in a cave: what stands on it hides nothing seen out of the mouth.
+    pub fn from_under(&mut self) {
+        self.standing.clear();
+    }
     /// All that hides put in, the nearest first: from now on it is asked.
     pub fn rise(&mut self) {
         let ring = |off: f64| ((off / RING).max(0.0) as usize).min(RINGS - 1);
@@ -163,6 +167,7 @@ mod tests {
         (&["ship_early", "ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, craft.numbers().reach).then_some(&eye)"),
         (&["stones", "sown_early", "sown", "under"], include_str!("lying.rs"), "if off > far * far || !sight.shows(middle, now.radius * size) "),
         (&["sownFar", "stoneFar"], include_str!("specked.rs"), "h.near && sight.shows_under(h.now(h.middle), h.radius, h.top)"),
+        (&["cave", "caveLid", "caveHole"], include_str!("caved.rs"), "let seen = self.sight.shows(middle, c.round);"),
         (&["blades"], include_str!("turfed.rs"), "if !grows(patch) || !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {"),
         (&["cards"], include_str!("meadowed.rs"), "sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3])"),
         (&["trees_early", "trees"], include_str!("forest.rs"), "if off > most || !sight.shows(middle, m.radius * SHAPED * t.size) {"),
@@ -197,7 +202,7 @@ mod tests {
         let flown = include_str!("flown.rs");
         let at = |s: &str| flown.find(s).unwrap_or_else(|| panic!("flown.rs: {s}"));
         assert!(at("self.forest.occlude(&mut self.sight, &self.over.under.chart, r);") < at("self.sight.rise();"));
-        for later in ["self.gate_beat(", "self.ships_beat(", "p.beat(card, scene, eye, (here, aboard), shows)", "self.forest.beat("] {
+        for later in ["self.gate_beat(", "self.ships_beat(", "self.person_beat(", "self.forest.beat("] {
             assert!(at("self.sight.rise();") < at(later), "{later} before the sight is risen");
         }
         assert!(include_str!("forest.rs").contains("self.afield.occlude(sight, chart, radius);"));
@@ -206,7 +211,7 @@ mod tests {
         // (And only in the part of the window it takes.)
         assert!(include_str!("beside.rs").contains("else { part_of(&b.at, (r + b.at.y, reach), half, size) });"));
         // (The trees' and the world's own plants' depth alone first, then lit where theirs is the nearest.)
-        let (early, lit) = (frame.find("drawn(\"early\", &[\"gate_early\", \"dhd_early\", \"ship_early\", \"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
+        let (early, lit) = (frame.find("drawn(\"early\", &[\"caveLid\", \"caveHole\", \"gate_early\", \"dhd_early\", \"ship_early\", \"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
         assert!(early.zip(lit).is_some_and(|(e, l)| e < l), "the trees' depth first, then their light");
     }
 }

@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 use super::atmosphere::{DUST_ALBEDO, DUST_G, HAZE_ALBEDO, HAZE_G, Optics, optics, optics_everywhere};
 use super::{V3, each};
 use crate::environment::{Environment, normalized_gases};
-use crate::weather::Weather;
 
 /// Its gas, its dust, its haze: each one's scale height; per radius, where each is thickest, what it scatters and what it takes; how far forward it sends light.
 /// Its ozone and what glows at night: a layer's middle and half its width. `top`: where it ends.
@@ -154,10 +153,10 @@ pub fn air_mass_table(a: &AirLayers) -> Vec<V4<f32>> {
 /// A weather's fog and blown dust: how far one sees in each at its thickest, how high it lies, m.
 const FOG: [f64; 2] = [200.0, 200.0];
 const DUST: [f64; 2] = [500.0, 1500.0];
-/// What each takes of the light a metre at the gate's ground, and how high it lies, m: the fog's two, the dust's two.
-pub fn mist_of(w: &Weather) -> [f64; 4] {
+/// What so much of each, 0 to 1, takes of the light a metre at the gate's ground, and how high it lies, m: the fog's two, the dust's two.
+pub fn mist_of(fog: f64, dust: f64) -> [f64; 4] {
     let takes = |v: f64, [sees, high]: [f64; 2]| [(3.912 * v.min(1.0).max(0.0)) / sees, high];
-    let ([f, fh], [d, dh]) = (takes(w.fog, FOG), takes(w.dust, DUST));
+    let ([f, fh], [d, dh]) = (takes(fog, FOG), takes(dust, DUST));
     [f, fh, d, dh]
 }
 /// The same where an eye is, `y` m over the gate's ground. None where there is none, whatever its height: nothing as high as nothing, under the

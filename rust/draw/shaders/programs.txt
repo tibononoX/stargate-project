@@ -109,6 +109,10 @@ draw sownShade pass/sownShade_corners pass/plantshade
 draw stones pass/stones_corners pass/stones world
 draw stoneFar pass/stoneFar_corners pass/specks world
 draw stoneShade pass/stoneShade_corners pass/rockshade
+# The caves near, by their walls: draw/src/caves.rs.
+draw cave pass/cave_corners pass/cave world
+draw caveLid pass/caveLid_corners -
+draw caveHole pass/caveHole_corners -
 draw stonePainter pass/painter_corners pass/stonePainter
 # The gate by its model's corners, then the lines engraved in it: draw/src/gate.rs.
 draw gate_early pass/gate_corners pass/gate_early world

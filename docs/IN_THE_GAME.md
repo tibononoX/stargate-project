@@ -15,7 +15,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **A whole planet behind every gate**: its own rock, air, warmth, seas and long history, all from one number
 - **From orbit to the ground, no loading**: one land all the way down, with no cover and no loading screen
-- **Mountains, volcanoes and craters**: ranges each with its age, height and width, side valleys, plains at their feet; quiet land worn down over the ages to the great rivers that drain it; volcanoes and craters where the world's past left them; canyons with cliffs of granite in great cracked blocks, fallen boulders heaped at their foot
+- **Mountains, volcanoes, craters and caves**: caves in old lava, by a hillside or where a roof fell in, dark past their mouth, walked into with a flashlight; ranges each with its age, height and width, side valleys, plains at their feet; quiet land worn down over the ages to the great rivers that drain it; volcanoes and craters where the world's past left them; canyons with cliffs of granite in great cracked blocks, fallen boulders heaped at their foot
 - **Rivers, lakes and seas to walk into**: the rain finds its way down and carves its valleys, no river ever climbing; its water runs downstream, ripples and foam with it, and comes down steep ground by pools, white rapids and falls; waves, reefs and tidal flats; lakes in craters, and in valleys and mountains the ice has left; one walks down into the water, onto its bed; in the cold, lakes frozen under blown snow, some smooth, some cracked deep into their clear ice
 - **Climates, seasons and glaciers**: warmth and rain worked out all over the planet, 32 kinds of cover that follow, glaciers in the mountains, ending in cliffs of broken ice, with open cracks and towers of ice on them; the wide valleys old glaciers left, small ones hanging over them with their falls; floes on cold seas
 - **Soil, stones and moss underfoot**: every ground in several looks by its place, fallen leaves in their season, small sticks and moss under the woods; each world's own rocks, fallen or carried by a river, by ice, by wind; boots leave prints in snow, sand, mud and moon dust, and the jumper the shape of its belly where it lands: the wind wears them away, without air they stay, and they are there the next time one plays
@@ -46,7 +46,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 ## 4. The weather
 
 - **Wind that moves the plants**: trees, bushes, reeds and grass sway in it, and it is heard; it blows as each place's climate and season have it, the sea's waves too; on windy ridges and shores trees have grown leaning away from it
-- **Clouds, from the ground up to orbit**: a flat sheet high overhead for now, its shade over the land; each shower cloud near one grows, drifts and dies by itself; from high up, great systems and bands combed by the wind, on the world below and on those in its sky, by each world's own weather; orange at a low sun, and the land under them lit so
+- **Clouds, from the ground up to orbit**: a flat sheet high overhead for now, its shade over the land; each shower cloud near one grows, drifts and dies by itself, most after noon over warm land, more up a range than down its lee; from high up, great systems and bands combed by the wind, on the world below and on those in its sky, by each world's own weather; orange at a low sun, and the land under them lit so; they dim the sun and hide the stars
 - To come: deep clouds, rain, fog and storms (The weather)
 
 ## 5. The gate and its travellers

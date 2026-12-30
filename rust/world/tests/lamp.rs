@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
 use rules::environment::time_at;
-use rules::weather::WeatherKind;
+use world::weather::AtEye;
 use world::moment::{At, Chart, Moment, Over, View, When};
 use world::pieces::{Detail, Land};
 use world::worlds::{Eye, Stand, Which, Worlds};
@@ -59,7 +59,7 @@ fn a_world_opened_after_another_waits_for_its_own_ground() {
     let pool = Pool::for_this_computer();
     let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 12.0);
     let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &pool).unwrap();
-    let when = When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) };
+    let when = When { time, played: time, since: 0.05, forced: Some(AtEye::CLEAR) };
     let mut m = Moment::default();
     for (there, on) in [(false, 0.0), (true, 1.0), (false, 0.0)] {
         over.back.ground = there.then(|| core::array::from_fn(|_| Default::default()));
@@ -76,7 +76,7 @@ fn the_ground_lights_the_shade_by_its_own_colours() {
         let (mut worlds, mut over, at, v, time) = at_the_gate_of(seed, &pool, 12.0);
         let mut m = Moment::default();
         let id = worlds.ask_at(Which::gate(seed), Stand::Drawn, Need::Ahead, &pool).unwrap();
-        over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
+        over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(AtEye::CLEAR) }, &mut m);
         let here = over.under.here(at.up);
         let k = world::numbers::covers::COVERS.iter().position(|c| *c == here.cover).unwrap();
         let (around, colors, tones) = (three!(m.frame.u_around), &over.light.sky.colors, m.frame.u_tones);
@@ -95,7 +95,7 @@ fn beat(worlds: &mut Worlds, over: &mut Over, (at, v, time): (&At, &View, f64), 
     // (Asked again, the world already there: its own.)
     let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &Pool::for_this_computer()).unwrap();
     over.suns.on = over.light.casts();
-    over.at(at, v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) }, m);
+    over.at(at, v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(AtEye::CLEAR) }, m);
 }
 
 /// A lamp lights the land as told (the Ascended Editor's, A4): from its way, a unit long, its colour times its strength as strong as the eye is
@@ -232,7 +232,7 @@ fn shadows_switched_off_are_gone() {
     assert!(m.frame.u_shaded >= 1.0);
     over.suns.on = false;
     let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &pool).unwrap();
-    over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
+    over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(AtEye::CLEAR) }, &mut m);
     assert!(m.frame.u_shaded == 0.0, "gone");
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
     assert!(m.frame.u_shaded >= 1.0 && over.suns.draws[0].is_some(), "back, its near map drawn again");
@@ -302,7 +302,7 @@ fn a_lamp_on_snow_by_night_is_told_for_snow() {
         let time = time_at(&over.place().gate.env.day, 1.0, 0.0, 1_797_000_000_000.0 + f64::from(month) * 30.4 * 86_400_000.0);
         let mut was = over.light.gives_back();
         for n in 0..240 {
-            let when = When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) };
+            let when = When { time, played: time, since: 0.05, forced: Some(AtEye::CLEAR) };
             over.at(&at, &v, &worlds.get(id).unwrap().squares, &when, &mut m);
             let now = over.light.gives_back();
             assert!((month == 0 && n == 0) || (now / was).max(was / now) < 1.4, "it jumped from {was} to {now}");

@@ -31,7 +31,7 @@ A rule of the world written once, in the card's language: the card runs it as it
 
 **Door**: `rules::written` and `Entry` (the generator); `world::saved`, what the Ascended Editor saved ([a world's numbers](a-worlds-numbers.md)); `world::land`: `one::State`, `eight::State`; the same of each rule asked in `land_given/build.rs` (`ASKED`: the weather's `weatherOf` and the wind's `windOver`; the ground's `groundHere`, `groundCovers`, `heightAt`, `bedAt` among them); what they are given, once for all: `world::given` (each struct with its `PARTS`, so that text can fill it by name).
 
-Door sum: `4cc300c7`
+Door sum: `478ecf0d`
 
 ## In and out
 

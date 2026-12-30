@@ -1,0 +1,80 @@
+//! A world's caves counted: over squares of its lava's ground drawn at random, how many hold one, how one comes in, how long a square takes; and where the first few
+//! are, as the game is told a place. No game, no card: `caves <threads> <squares> <seed>...`.
+use std::error::Error;
+use std::time::{Duration, Instant};
+
+use base::jobs::{Need, Pool};
+use base::stream::Stream;
+use forms::caves::tube::Mouth;
+use world::caves::{Cell, cave_of, lava_ran};
+use world::map::ways::{V3, dot};
+use world::other_world::lat_lon_on_planet;
+use world::worlds::{Ground, Own, Which, Worlds};
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let said: Vec<u32> = std::env::args().skip(1).map(|a| a.parse()).collect::<Result<_, _>>()?;
+    let [threads, many, seeds @ ..] = &said[..] else { return Err("caves <threads> <squares> <seed>...".into()) };
+    let pool = Pool::new(*threads as usize);
+    for seed in seeds {
+        let mut worlds = Worlds::new(1, 256, pool.threads());
+        let id = worlds.ask(Which::gate(*seed), Need::Ahead, &pool).ok_or("no such world")?;
+        while !worlds.get(id).is_some_and(|w| w.ready()) {
+            worlds.beat(&[], &pool);
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let p = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?;
+        let (radius, mut random) = (p.globe.radius, Stream::new(*seed, 9));
+        // (Ways as likely anywhere, those on its lava kept, out of the sea.)
+        let mut squares: Vec<Cell> = Vec::new();
+        let dry = |q: V3| p.high(p.globe.from_map(q)) > p.globe.land[0] + 5.0;
+        let mut asked = 0;
+        while squares.len() < *many as usize && asked < 200_000 {
+            asked += 1;
+            let v: V3 = std::array::from_fn(|_| random.between(-1.0, 1.0));
+            let long = dot(v, v).sqrt();
+            if (0.1..1.0).contains(&long) && dry(v.map(|c| c / long)) && lava_ran(&p.mapped, v.map(|c| c / long)) {
+                squares.push(Cell::of(v.map(|c| c / long), radius));
+            }
+        }
+        let (mut ground, mut own) = (Ground::new(p.mapped.map.size), Own::default());
+        let from = Instant::now();
+        let (mut found, mut worst) = (Vec::new(), 0.0f64);
+        for c in &squares {
+            let one = Instant::now();
+            found.extend(cave_of(p, *c, &mut ground, &mut own));
+            worst = worst.max(one.elapsed().as_secs_f64());
+        }
+        let hills = found.iter().filter(|f| f.tube.mouth == Mouth::Hillside).count();
+        let share = squares.len() as f64 / f64::from(asked);
+        println!("{seed}: dry lava on {:.3} % of it; {} squares, {} caves, {hills} from a hillside; {:.1} ms a square, {:.0} the worst", 100.0 * share, squares.len(), found.len(), 1000.0 * from.elapsed().as_secs_f64() / squares.len().max(1) as f64, 1000.0 * worst);
+        // (Two of a kind at the most.)
+        let kind = |m: Mouth| found.iter().filter(move |f| (f.tube.mouth == Mouth::Hillside) == (m == Mouth::Hillside)).take(2);
+        for f in kind(Mouth::Hillside).chain(kind(Mouth::Fallen { deep: 0.0 })) {
+            // (Views as `spot` takes them, each at its mouth over the land as it lies: from before it, from near it, from over it.)
+            let way = |z: f64| f.chart.way([0.0, z], p.globe.radius);
+            let place = |z: f64| lat_lon_on_planet(*seed, p.globe.to_map(way(z))).map(f64::to_degrees);
+            let [lat, lon] = place(0.0);
+            let ([a, b], [c, d]) = (place(-14.0), place(14.0));
+            let to = ((d - b) * lat.to_radians().cos()).atan2(c - a).to_degrees().rem_euclid(360.0);
+            println!("    {lat:.5} {lon:.5}  {:?}, {:.0} m long, {:.1} wide", f.tube.mouth, f.tube.line.long(), 2.0 * f.tube.half);
+            if !ground.hold_own(p, f.chart.turn[1], &mut own) {
+                continue;
+            }
+            let mut bed = |z: f64| {
+                let mut out = [0.0];
+                ground.beds(p, &[way(z)], &mut out);
+                out[0]
+            };
+            let here = ground.here(p, way(0.0));
+            println!("      {:?}, summer {:.1}, half its swing {:.1}, north {:.2}", here.cover, here.summer, here.half, here.north);
+            let aim = if f.tube.mouth == Mouth::Hillside { f.high + 0.5 * f.tube.high } else { bed(6.0) - 1.0 };
+            for (z, up) in [(-14.0, 3.0), (-5.0, 1.8), (-9.0, 14.0)] {
+                let [lat, lon] = place(z);
+                let down = (bed(z) + up - aim).atan2(4.0 - z).to_degrees();
+                let [ns, ew] = [if lat < 0.0 { 'S' } else { 'N' }, if lon < 0.0 { 'W' } else { 'E' }];
+                println!("      {seed} {:.6}{ns} {:.6}{ew} {up}m h{to:.0} {}{:.0}", lat.abs(), lon.abs(), if down < 0.0 { 'u' } else { 'd' }, down.abs());
+            }
+        }
+    }
+    Ok(())
+}

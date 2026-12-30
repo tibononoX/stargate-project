@@ -170,7 +170,7 @@ impl Cells {
             goes: core::array::from_fn(|k| (east[k] * aloft[0] + north[k] * aloft[1]) / self.radius),
             rains,
             hard: f64::from(ground.falls[3]) * (1.0 - sums::exp(-laid)) / laid.max(1e-9),
-            warmth: f64::from(ground.warmth),
+            warmth: f64::from(sky.warmth),
             land: f64::from(ground.land),
         })
     }

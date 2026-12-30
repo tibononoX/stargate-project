@@ -1,4 +1,5 @@
 //! Caves (docs/rust-plan/27-caves.md): each is two heights a place, its floor and its roof, by sums from a line down its middle. What walks, sees, hears and
 //! draws asks those two, and nothing else.
+pub mod mesh;
 pub mod sheets;
 pub mod tube;
