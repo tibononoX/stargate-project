@@ -21,9 +21,7 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 - **The game as it is now is the reference** (2026-12-12). Never change or simplify how it looks unless the owner asked, not even with a stand-in for a while. What was
   never redone (the page's layout, its menus, the SVG gate) still matches the live app: `git show origin/dev:frontend/...`, or the site itself. Play in 3D is not held to
   the 2D game's look. **In the Rust game its light is the new one** since the owner's yes of 2026-12-25 (rust-plan/15-the-new-light.md).
-- **The style to follow is the game's as it looks now** (the owner, 2026-12-30: "Drop the "painterly" aesthetic from the docs and rules, the current one we have right now is the one to
-  follow"). It is no painting's and no other game's: what is new is held against what stands beside it in the game today, in an open copy. One coherent style; never photographic, never
-  marbled (no wavy contour lines).
+- **The style to follow is the game's as it looks now** (the owner, 2026-12-30), no painting's and no other game's: one coherent style, never photographic, never marbled (no wavy contour lines).
 - **No light comes from nowhere** (2026-12-08): the land, the gate, the DHD and its panel, the characters, the clouds and the rain have only what shines there (the suns,
   the moons, a giant, the aurora, the night sky as it is drawn, the gate's lamps, his flashlight in Play in 3D): never a minimum, though a night without a moon or a dark cave be pitch black. The clouds
   and the weather keep their look.
