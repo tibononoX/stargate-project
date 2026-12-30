@@ -114,6 +114,7 @@ impl Scene {
             When::Climbing => self.climbed && self.given.kind != "airless",
             When::Clouded => self.clouds.drawn(),
             When::Dotted => self.dots_told() > 0,
+            When::Watered => !self.watered.is_empty() && !self.beside_only,
             When::Always | When::Shown => FRAME[k].name != "walls" || !self.trust.rock_anew,
         };
         self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
@@ -133,6 +134,9 @@ impl Scene {
         }
         self.aside(queue);
         let laid = FRAME.iter().position(|p| p.name == "walls").is_some_and(|k| self.passes(screen.is_some(), k));
+        if let Some(waves) = &mut self.waves {
+            waves.beat(encoder, (&self.programs, &self.groups), times.as_deref_mut());
+        }
         // (The jumper's hologram's own picture first, if it was told: the HUD's pass lays it.)
         self.holo_drawn(encoder, times.as_deref_mut());
         self.solids_drawn(encoder, times.as_deref_mut());
@@ -159,6 +163,7 @@ impl Scene {
                 Into::Lists(_) if self.through.alone => {}
                 Into::Lists(_) => self.lists(encoder, pass, times.as_deref_mut()),
                 Into::Colours { .. } => self.colours(encoder, k, pass, screen, times.as_deref_mut()),
+                Into::Copied(from, to) => self.copied(encoder, from, to),
             }
         }
         // (No screen: the tunnel's white over the view's picture, as the screen's pass lays it.)
@@ -175,6 +180,11 @@ impl Scene {
         true
     }
 
+    fn copied(&self, encoder: &mut wgpu::CommandEncoder, from: Res, to: Res) {
+        if let (Some(from), Some(to)) = (self.pictures.view(from), self.pictures.view(to)) {
+            encoder.copy_texture_to_texture(from.texture().as_image_copy(), to.texture().as_image_copy(), to.texture().size());
+        }
+    }
     fn lists(&self, encoder: &mut wgpu::CommandEncoder, pass: &Pass, times: Option<&mut Times>) {
         let drawn = &self.pictures.lists[&Res::Drawn];
         encoder.copy_buffer_to_buffer(&self.pictures.fresh, 0, drawn, 0, drawn.size());
@@ -270,6 +280,7 @@ impl Scene {
                 self.pieces(p, base, 1, Pieces::Fine);
                 self.pieces(p, base, 1 | COARSE, Pieces::Coarse);
             }
+            "water" => self.water_drawn(p, base),
             "coarse" if self.given.fine == self.given.all => {}
             "mark" | "colour" => {
                 for kind in 0..KINDS {
@@ -343,14 +354,13 @@ impl Scene {
                 None => {}
             },
             "sunseen" if self.sun_seen.counting().is_some() && self.with(p, base, None).is_some() => self.sun_seen.draw(p),
-            "sunseen" => {}
             "over" if !self.northern => {}
             "rays" if !self.sun_laid => {}
             "onland" if !self.onland.drawn() => {}
             "outlined" if !self.outlined.drawn() => {}
             "sped" if self.sped.drawn() && self.with(p, base, None).is_some() => self.sped.draw(p),
             "hud" if self.hud.drawn() && self.with(p, base, None).is_some() => self.hud.draw(p),
-            "sped" | "hud" | "gate" | "gate_early" | "gateLines" | "under" | "cave" | "caveLid" | "caveHole" => {}
+            "sunseen" | "sped" | "hud" | "gate" | "gate_early" | "gateLines" | "under" | "cave" | "caveLid" | "caveHole" => {}
             _ => {
                 if self.with(p, base, None).is_some() {
                     p.set_stencil_reference(match base {
@@ -373,7 +383,7 @@ impl Scene {
         }
     }
     /// Its program and its own group set.
-    fn with(&self, p: &mut wgpu::RenderPass<'_>, base: &str, tile: Option<u32>) -> Option<bool> {
+    pub(crate) fn with(&self, p: &mut wgpu::RenderPass<'_>, base: &str, tile: Option<u32>) -> Option<bool> {
         let Some(Made::Draws(by)) = self.programs.get(base, tile) else { return None };
         let turned = self.groups.turned.get(base).filter(|_| self.aside.walls.turned);
         let (own, draw) = turned.or(self.groups.own.get(base))?;

@@ -127,8 +127,9 @@ pub(crate) struct Order {
     trust: Trust,
 }
 
-/// What the names of those begin with that no frame draws with (`weather_map.rs`).
+/// What the names of those begin with that no frame draws with (`weather_map.rs`), and what those end with that only a test asks (`waves.rs`).
 const APART: &str = "weather_";
+const ASKED: &str = "_asked";
 
 impl Programs {
     pub fn new(device: &wgpu::Device, kind: &str, near: bool, screen: wgpu::TextureFormat) -> Programs {
@@ -137,7 +138,7 @@ impl Programs {
             let base = parts.next().unwrap_or("");
             let other = parts.next().is_some_and(|w| w != kind && w.parse::<u32>().is_err());
             // (The weather's map is made only by who asks for one.)
-            !other && (near || base != "near") && !base.starts_with(APART)
+            !other && (near || base != "near") && !base.starts_with(APART) && !base.ends_with(ASKED)
         };
         let slots: Vec<Slot> = made::PROGRAMS
             .iter()

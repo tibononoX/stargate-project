@@ -35,6 +35,8 @@ pub struct Scene {
     /// The eye as it was last drawn from, on a window so large; whether it has climbed since the air's picture was drawn.
     eye: Option<(Eye, [u32; 2])>,
     pub(crate) climbed: bool,
+    /// The pieces near enough for their water to be drawn apart from its bed, run by run (`waters.rs`).
+    pub(crate) watered: Vec<core::ops::Range<u32>>,
     /// Whether northern lights lie over the land, the eye over them.
     pub(crate) northern: bool,
     /// The passes that run: with a screen to show it on, without, and drawn only to be laid into another's (`beside_only`).
@@ -48,6 +50,8 @@ pub struct Scene {
     pub(crate) ground: Option<Ground>,
     /// A world drawn whole by its own numbers (`over`).
     pub(crate) whole: Option<Whole>,
+    /// The sea's waves, once a world is drawn whole.
+    pub(crate) waves: Option<crate::waves::Waves>,
     /// Told which pass is being drawn.
     pub marks: Marks,
     /// How each frame is seen a hair aside from the last, its edges smoothed.
@@ -166,6 +170,7 @@ impl Scene {
             by.more.iter().for_each(|l| programs.share(l));
         }
         let mut data = Data::new(device, queue, &given)?;
+        crate::waves::none(device, &mut data);
         data.pressed_begun(device);
         data.no_shade_in_the_air(device);
         if !beside_only {
@@ -200,6 +205,8 @@ impl Scene {
             trust,
             eye: None,
             climbed: false,
+            watered: Vec::new(),
+            waves: None,
             northern: false,
             runs,
             beside_only,
@@ -364,6 +371,7 @@ impl Scene {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let mut data = Data::new(device, queue, &given)?;
+        crate::waves::none(device, &mut data);
         data.pressed_begun(device);
         data.no_shade_in_the_air(device);
         if self.data.has_grass() {

@@ -97,6 +97,8 @@ draw trees pass/trees_corners pass/trees world
 draw afar pass/afar_corners pass/afar
 draw dotted pass/dotted_corners pass/dotted
 draw dots pass/dots_corners pass/dots
+# The water's top near the eye, over what is under it: draw/src/waters.rs.
+draw water pass/pack_corners pass/water world apart_bed=apart_top
 # How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
 draw sunseen pass/sunseen_corners pass/sunseen
 # The sun's light through what stands before it, which `tone` lays over the view: draw/src/shafts.rs.
@@ -194,6 +196,13 @@ draw show pass/window pass/show
 run sort pass/sort.tiles_
 # How much of the sky the near ground's bumps shut out on the mean: draw/src/rings.rs.
 run ring_mean pass/ring_mean.means
+# The sea's waves, made each frame; what asks them at places, for its tests alone: draw/src/waves.rs.
+run sea_begun pass/sea_waves.begun
+run sea_laced pass/sea_waves.laced
+run sea_rows pass/sea_waves.rows
+run sea_columns pass/sea_waves.columns
+run sea_halved pass/sea_waves.halved
+run sea_asked pass/sea_asked.asked
 # The weather's map: none of a frame's, made only once it is asked for (draw/src/weather_map.rs).
 run weather_worked pass/weather_map.worked
 run weather_halved pass/weather_map.halved

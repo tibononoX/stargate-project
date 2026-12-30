@@ -2,7 +2,7 @@
 // the rings it is kept in where there is one. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, feet, fires, flow, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mirrored, mossed, planet, relief, ring_grass, rings, rockWalls, shed, stains, walls, world
+//! uses: apart, bound, craters, falls, falls/lamps, falls/shade, falls/suns, feet, fires, flow, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mirrored, mossed, planet, relief, ring_grass, rings, rockWalls, shed, stains, walls, world
 
 var<private> v_at: vec3f;
 
@@ -104,7 +104,8 @@ fn main_() {
   let dDeep_: f32 = waterStep_();
   let kLips: bool = ring_ >= 0 && lipMet(v_at.xz, off);
   // (Under three metres of water none of its ground shows, its bed or its ice's: neither its covers nor its colours are asked there, a lake's own alone.)
-  let hidden_: bool = waterKept() && !drowned() && !burns() && pieceWater_.x > 3.0 + dDeep_ && mesh.y > 0.94;
+  // (Seen through where its water is drawn apart from it: down to where a twentieth of its green comes back.)
+  let hidden_: bool = waterKept() && !drowned() && !burns() && pieceWater_.x > 3.0 + 9.0 * sunk_ + dDeep_ && (mesh.y > 0.94 || sunk_ > 0.0);
   // (Its pass goes no further where no wall is, nor where one is not kept: under water, in ice, or so near that its paint is stepped into by how one looks at it.)
   if (WALLS_ONLY_ && (wallHere_ < 0.25 || hidden_ || drowned() || px >= PAINTED_ || fr.u_groundOn <= 0.5 || iceDown_ >= 0.3 || iceKeeps_() || (kTop > 0.5 && off < fr.u_parallax))) {
     return;
@@ -679,7 +680,7 @@ fn main_() {
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
     c = waterOver(c, q_, v_at.xz, v_at.y, px);
     c = lakeIce_(c, v_at.xz, v_rel, px);
-    lit = lakeLit_(mix(lit, dryLit_, max(waterK_, filmK_)), lakeK_ * lakeSnow_, from_, px);
+    lit = lakeLit_(mix(lit, dryLit_, max(waterK_ * (1.0 - sunk_), filmK_)), lakeK_ * lakeSnow_, from_, px);
   }
   if (waterKept()) {
     c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));
@@ -768,15 +769,17 @@ fn main_() {
   if (filmK_ > 0.0) {
     c = mix(c, under.ambient, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
   }
-  let open0_: f32 = select(0.0, waterK_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
+  // (Its water drawn apart from it: its top's, pass/water.wgsl.)
+  let seen_: f32 = waterK_ * f32(sunk_ <= 0.0);
+  let open0_: f32 = select(0.0, seen_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
   if (open0_ > 0.0) {
     c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, under.ambient, falls_.direct * open_);
   }
-  if (filmK_ + waterK_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
+  if (filmK_ + seen_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
     let half_: vec3f = normalize(look_ + from_);
     let shine: f32 = max(half_.y, 1e-4);
     let reflected: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look_, half_), 0.0, 1.0), 5.0);
-    c += max(waterK_ * (1.0 - min(iceK_, 1.0)), filmK_) * (1.0 - planet) * reflected * open_ * falls_.direct * from_.y * (6.1 * pow(shine, 90.0) + 56.8 * pow(shine, 900.0));
+    c += max(seen_ * (1.0 - min(iceK_, 1.0)), filmK_) * (1.0 - planet) * reflected * open_ * falls_.direct * from_.y * (6.1 * pow(shine, 90.0) + 56.8 * pow(shine, 900.0));
   }
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
@@ -845,6 +848,7 @@ fn fromG() {
   v_climate = bitcast<vec2f>(b.zw);
   if (waterKept()) {
     flowRead_(a.w, b.y, b.zw);
+    if (!flows_(b.y)) { sunkRead_(a.w); }
   }
   pieceForm_ = formOf_(b.zw);
   let kz_: vec2f = unpack2x16float(c.y);

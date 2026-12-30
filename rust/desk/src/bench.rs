@@ -68,6 +68,8 @@ pub fn timed(card: &Card, scene: &mut Scene, n: usize) -> Result<Timed, String> 
             started = Instant::now();
         }
         let mut encoder = card.device.create_command_encoder(&Default::default());
+        // (The sea's waves are made each frame, as in play.)
+        scene.waves_again();
         scene.draw(&card.queue, &mut encoder, None, Some(&mut times));
         let sent = card.queue.submit([encoder.finish()]);
         // (Seen by who asked to, once, long before the first frame that counts.)
