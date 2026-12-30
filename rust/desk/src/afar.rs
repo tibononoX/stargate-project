@@ -140,7 +140,12 @@ impl Afar {
     /// The card lost, and every cube with it: those still wanted are baked again on the next.
     pub fn lost(&mut self) {
         self.kept.clear();
-        self.home = None;
+        (self.home, self.halver) = (None, None);
+        // (The one being made: its sky and its land are there still, what its ground is baked in is made again.)
+        self.making = match self.making.take() {
+            Some(Making::Baking(w, place, over, _) | Making::Made(w, place, over, _)) => Some(Making::Over(w, place, Asked::there(Some(*over)))),
+            other => other,
+        };
     }
     /// A frame: those asked for (by the map and the sky) marked wanted, finer ones not let go, the last of those not kept made (`time`: the game's, its
     /// seasons'), baked by `scene` once made.

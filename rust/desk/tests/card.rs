@@ -49,8 +49,12 @@ fn what_is_written_by_kept_memory_is_the_same() {
         draw::writes::shut();
         pictures
     };
-    let (own, kept) = (gone(false), gone(true));
-    assert!(own[0] != own[3] && own == kept, "another picture by the memory kept");
+    // (How many bytes are apart, picture by picture; the queue's own way twice, to know its own word first.)
+    let apart = |a: &[Vec<u8>], b: &[Vec<u8>]| a.iter().zip(b).map(|(a, b)| a.iter().zip(b).filter(|(a, b)| a != b).count()).collect::<Vec<_>>();
+    let (own, again, kept) = (gone(false), gone(false), gone(true));
+    assert!(own.windows(2).all(|w| w[0] != w[1]), "the eye does not go on: {:?}", apart(&own[1..], &own));
+    assert_eq!(apart(&own, &again), [0; 4], "the queue's own way is not its own word");
+    assert_eq!(apart(&own, &kept), [0; 4], "another picture by the memory kept");
 }
 
 /// Direct3D's code kept in a folder, made for the registers we take wgpu to have: the same picture as by wgpu's own way, but for a step of a colour in under a byte of a thousand.
