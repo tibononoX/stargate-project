@@ -227,6 +227,10 @@ impl Lying {
     pub fn away(&mut self) {
         self.far.iter_mut().for_each(Specked::away);
     }
+    /// What of it is there near: its kinds' balls, its big things' tiles and its small ones'. Another, and what throws a shadow is not the same.
+    pub(crate) fn held(&self) -> (usize, [(usize, Option<Tile>); 2]) {
+        (self.balls.len(), [self.big.held(), self.small.held()])
+    }
     /// Whether tiles near are still to come.
     pub fn waits_near(&self) -> bool {
         self.strewers.iter().any(|s| s.1.is_some())
@@ -316,7 +320,7 @@ impl Lying {
         self.quarry.paint(card, scene, pool, if all { crate::quarry::LAYERS } else { 2 });
         lap(&mut self.parts, &"what lies: stones, plants");
         // (Those far off: none from higher than any of its kind is drawn.)
-        self.far_tiles((card, scene, pool), p, (at, chart, eye), high, (sight, all));
+        self.far_tiles((card, scene, pool), p, (at, chart, eye), high, (sight, haste));
         if self.kept.is_some_and(|(_, r)| r <= 0.0) {
             self.shown.clear();
         }
@@ -444,18 +448,18 @@ impl Lying {
         }
     }
     /// Its things' tiles far off, made and asked for; those the eye sees listed.
-    fn far_tiles(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart, eye): (&At, &Chart, [f64; 3]), high: f64, (sight, all): (&Sight, bool)) {
+    fn far_tiles(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart, eye): (&At, &Chart, [f64; 3]), high: f64, (sight, haste): (&Sight, Haste)) {
         self.shown.clear();
         for (far, most) in self.far.iter_mut().zip(FAR) {
             let round = crate::spread::over_the_ground(most, high);
-            far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, eye, reach: most, round, all }, sight, &mut self.shown);
+            far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, eye, reach: most, round, haste }, sight, &mut self.shown);
         }
     }
     /// What needs none of the card's programs, made while they are compiled (`Flown::meanwhile`).
     pub fn meanwhile(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart): (&At, &Chart), high: f64) {
         self.taken(card, scene, None);
         let [x, z] = chart.flat(at.up, p.globe.radius);
-        self.far_tiles((card, scene, pool), p, (at, chart, [x, at.y, z]), high, (&Sight::default(), true));
+        self.far_tiles((card, scene, pool), p, (at, chart, [x, at.y, z]), high, (&Sight::default(), Haste::Hidden));
     }
     /// Each near tile's places on the chart, where none was made with it for this chart; those of tiles no longer near let go.
     fn place(&mut self, p: &Placed, chart: &Chart) {

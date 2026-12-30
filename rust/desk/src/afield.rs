@@ -15,6 +15,7 @@ use world::worlds::Placed;
 
 use crate::card::Card;
 use crate::crests::{Crests, Heights};
+use crate::loading::Haste;
 use crate::sight::Sight;
 use crate::spread::{Spot, Spread};
 
@@ -200,7 +201,7 @@ fn trim(h: &There, kept: Option<([f64; 2], f64)>, device: &wgpu::Device, scene: 
 
 /// What a beat is told: the world; where the eye is over it (`up`) and on the chart (`eye`); how far trees are drawn from it, m, and how far round
 /// its place on the ground that is (`round`; none: none is); how far by their pictures;
-/// which kind each kind's trees are drawn as; `all`: all of them waited for, more asked at once; `grown`: whether its trees are all grown: none is
+/// which kind each kind's trees are drawn as; `haste`: all of them waited for, more asked at once, or those of one view; `grown`: whether its trees are all grown: none is
 /// asked before, for how high each reaches goes into its tiles (their bend, what they hide).
 pub struct Asks<'a> {
     pub place: &'a Arc<Placed>,
@@ -214,7 +215,7 @@ pub struct Asks<'a> {
     /// How high each of the pool reaches over its foot, in its size's metres.
     pub tops: &'a Arc<[f64]>,
     pub heights: &'a Arc<[f64]>,
-    pub all: bool,
+    pub haste: Haste,
     pub grown: bool,
     /// As the far trees are told it (`made::Afar::u_zoom`): how far off they are, for their thinning.
     pub zoom: f64,
@@ -377,6 +378,7 @@ impl Afield {
             }
         }
         self.spread.look(p, up, round, What::Trees);
+        self.spread.only(p, chart, (asks.haste == Haste::OneView).then_some(sight));
         self.ask(pool, asks);
         self.let_go(scene, kept(reach));
         for h in &mut self.there {
@@ -429,10 +431,10 @@ impl Afield {
     }
     /// The tiles it lacks asked for, the nearest first: none before its trees are all grown.
     fn ask(&mut self, pool: &Pool, asks: &Asks<'_>) {
-        let Asks { place: p, chart, own, tops, heights, all, grown, .. } = *asks;
+        let Asks { place: p, chart, own, tops, heights, haste, grown, .. } = *asks;
         let most = if !grown {
             0
-        } else if all {
+        } else if haste != Haste::Played {
             self.hands.len()
         } else {
             AT_ONCE
