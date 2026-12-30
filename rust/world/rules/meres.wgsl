@@ -517,7 +517,9 @@ fn mereShore(h: f32) -> f32 {
   if (mereHeld_ <= 0.0 || formFloor_ > 0.0) {
     return 1.0;
   }
-  return mix(1.0, clamp((h - mereLevel_) / 2.0, 0.0, 1.0) * smoothstep(0.0, select(10.0, MERE_BUMPS_, mereMost_ > 100.0), abs(mereOff_)), mereHeld_ * (1.0 - smoothstep(0.75 * mereReach_, mereReach_, mereOff_)));
+  // (By a river's old bend, whose hills hardly stand off it, over 60 m at least: given back over 9 m, 4 m of them stood as a step round it.)
+  let ends: f32 = select(mereReach_, max(mereReach_, min(OLD_REACH_, 0.75 * mereReach_ + 60.0)), mereUnder_ > 0.0);
+  return mix(1.0, clamp((h - mereLevel_) / 2.0, 0.0, 1.0) * smoothstep(0.0, select(10.0, MERE_BUMPS_, mereMost_ > 100.0), abs(mereOff_)), mereHeld_ * (1.0 - smoothstep(0.75 * mereReach_, ends, mereOff_)));
 }
 
 // Its water as waterOn reads it: its mere's level its surface there.
