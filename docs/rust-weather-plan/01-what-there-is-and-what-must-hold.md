@@ -101,7 +101,7 @@ The owner's rules, all of them binding on this plan:
 | **No memory asked in a frame; every cache a `Cache`** (laws 3 and 8) | Every list of the weather with its most; held by `a_frame_asks_for_no_memory` on a world in a storm |
 | **Every sound depends on its medium** | Rain, hail, thunder and gusts go through the place's air, as the rest; none without air; thunder slowed and dulled by its air |
 | **Relief by parallax, never mesh displacement** | Snow, puddles and wet ground by paint and parallax on the ground as it is; no mesh moved |
-| **The Witness-like painterly look** (memory) and **"flat, crisp, one coherent art style"** (LOOK_RULES) | Clouds lit as masses, warm light and cool tinted shade, soft shading inside, crisp silhouettes, textured but not photographic |
+| **The game's look as it is now** (LOOK_RULES) | Clouds lit as masses, warm light and cool tinted shade, soft shading inside, crisp silhouettes, textured but not photographic |
 | **Plausible and varied by seed; the Earth a blueprint for rules, never a copy** | Every figure is a rule scaled by the world's spin, year, air, gravity, sea and star; no Earth map, no Earth calendar |
 | **The owner is asked for no pictures and no listening** (rust-plan 06, 2026-12-20) | Each phase is judged by its tests and Claude's own few aimed pictures; what it brings is offered to the owner, theirs when they choose |
 | **Seamless from the ground to space** | The same clouds from under them to a dot: one field, more detail coming near; no swap that shows |
