@@ -20,18 +20,55 @@ fn aheadAt_(p: vec2i) -> f32 {
   let near: f32 = textureLoad(u_onceDepth, p, 0);
   return select(0.0, NEAREST_ / near, near > 0.0);
 }
+// Whether the land is drawn at a point of the window; and how deep it says it lies there, m.
+fn land_(p: vec2i) -> bool { return (textureLoad(marks, p, 0).x & 3u) == 1u; }
+fn landDeep_(p: vec2i) -> f32 { return waterFrom(textureLoad(u_g, p, 1, 0).y).x; }
 // What is under the top at a point of the window: whether it is; how deep it lies, m, of what is not painted on it; and in all. past: how far under the top it is, by where it is drawn.
 struct Under_ { is_: bool, deep: f32, whole: f32 }
 fn under_(p: vec2i, past: f32) -> Under_ {
-  if ((textureLoad(marks, p, 0).x & 3u) == 1u) {
+  if (land_(p)) {
     // (The land knows how deep it lies, and how much of its water is painted on it already. Where it stands out of the top by what its mesh is coarser than its shore, it is under
     // it all the same, by its own depth: so the water's edge is where that is nought, and stays there as one goes round it.)
     let told: u32 = textureLoad(u_g, p, 1, 0).y;
     let deep: f32 = waterFrom(told).x;
     sunkRead_(textureLoad(u_g, p, 0, 0).w);
-    return Under_(!flows_(told) && sunk_ > 0.0 && deep > 0.0 && past > -0.6, sunk_ * deep, deep);
+    return Under_(!flows_(told) && deep > 0.0 && past > -0.6, sunk_ * deep, deep);
   }
   return Under_(past > 0.0, past, past);
+}
+
+// Where on the window the way into it meets what is drawn (its bed, a leg, a stone), looked for from how deep its bed is there (bed, m); seen: what is straight behind it, and then
+// what is met. from_: its own place on the window; into: the way it goes on under the top, at v_rel.
+// The bed is as deep as it is right under the top, whatever is met of it: as deep as it was found, the way went to and fro between a reef's edge and the deep behind it, and a strip of
+// pale sand lay over 15 m of water. Where it meets a bed far deeper than its own, it went by over the reef's edge, and is looked for nearer.
+fn bentTo_(from_: vec2f, into: vec3f, bed: f32, seen: ptr<function, Under_>) -> vec2f {
+  let size: vec2f = vec2f(textureDimensions(u_behind));
+  var at: vec2f = from_;
+  var deep: f32 = clamp((*seen).deep, 0.0, LOST_IN_);
+  var past: f32 = -1.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    let to: vec3f = v_rel + into * (deep / -into.y);
+    let on: vec4f = dr.u_see * vec4f(to, 1.0);
+    let by: vec2f = (0.5 + 0.5 * on.xy / on.w) * size - from_;
+    // (Less aside the nearer the window's edge, past which nothing is drawn.)
+    let room: vec2f = select(from_, size - from_, by > vec2f(0.0));
+    at = from_ + by * room / (room + abs(by) + 1e-3);
+    let there: f32 = aheadAt_(vec2i(at));
+    past = select(-1.0, v_rel.y - to.y * there / on.w, there > 0.0);
+    if (past <= 0.0) { break; }
+    if (!land_(vec2i(at))) {
+      deep = min(past, LOST_IN_);
+    } else if (landDeep_(vec2i(at)) > 2.0 * bed + 1.0) {
+      deep = min(2.0 * deep + 0.5, LOST_IN_);
+    } else {
+      break;
+    }
+  }
+  // (Not where that falls on what stands before it, or on the land beside it: straight through, there.)
+  let found: Under_ = under_(vec2i(at), past);
+  if (past <= 0.0 || !found.is_) { return from_; }
+  if (!land_(vec2i(at))) { *seen = found; }
+  return at;
 }
 
 @fragment
@@ -54,10 +91,15 @@ fn pixels(in: Packed) -> @location(0) vec4f {
   let falls: f32 = -v_rel.y / top;
   let p: vec2i = vec2i(in.at.xy);
   let ahead: f32 = aheadAt_(p);
+  let own_: f32 = sunk_;
   // (Nothing drawn behind it: as deep as its own bed there.)
   var seen: Under_ = Under_(true, sunk_ * here, here);
   if (ahead > 0.0) { seen = under_(p, (ahead - top) * falls); }
   if (!seen.is_) { discard; }
+  // (No deeper than its own bed right under it: past the edge of a reef the way there runs on over the drop to a bed far off, and the slope between showed as deep sea.
+  // Within 0.3 m what is seen there says it alone, or the water's edge moved with how fine its mesh is.)
+  let bed: f32 = max(here, 0.0) + 0.3;
+  if (seen.whole > bed) { seen = Under_(true, own_ * bed, bed); }
 
   // Which water it is: the sea's, or one inland; how it lies to the eye and to its light.
   let d: vec3f = normalize(v_way);
@@ -68,32 +110,10 @@ fn pixels(in: Packed) -> @location(0) vec4f {
   let lake: f32 = select(1.0, 0.0, ofSea);
   let met: SeaMet_ = seaMet_(d, look, px, lake);
 
-  // What is under it: where the way there, bent as it goes in by how the top leans, meets what is drawn (its bed, a leg, a stone), looked for from how deep its bed is there.
-  let size: vec2f = vec2f(textureDimensions(u_behind));
-  var at: vec2f = in.at.xy;
+  // What is under it, seen as the way there is bent as it goes in by how the top leans.
   let into: vec3f = refract(way, normalize(vec3f(-met.waves.x, 1.0, -met.waves.y)), 1.0 / BENDS_);
-  var deep: f32 = clamp(sunk_ * here, 0.0, LOST_IN_);
-  var past: f32 = -1.0;
-  for (var i: i32 = 0; i < 3; i++) {
-    let to: vec3f = v_rel + into * (deep / -into.y);
-    let on: vec4f = dr.u_see * vec4f(to, 1.0);
-    let by: vec2f = (0.5 + 0.5 * on.xy / on.w) * size - in.at.xy;
-    // (Less aside the nearer the window's edge, past which nothing is drawn.)
-    let room: vec2f = select(in.at.xy, size - in.at.xy, by > vec2f(0.0));
-    at = in.at.xy + by * room / (room + abs(by) + 1e-3);
-    let there: f32 = aheadAt_(vec2i(at));
-    past = select(-1.0, v_rel.y - to.y * there / on.w, there > 0.0);
-    if (past <= 0.0) { break; }
-    deep = min(past, LOST_IN_);
-  }
-  // (Not where that falls on what stands before it, or on the land beside it: straight through, there.)
-  let found: Under_ = under_(vec2i(at), past);
-  if (past > 0.0 && found.is_) {
-    seen = found;
-  } else {
-    at = in.at.xy;
-  }
-  let behind: vec3f = textureSampleLevel(u_behind, held, at / size, 0.0).xyz;
+  let at: vec2f = bentTo_(in.at.xy, into, bed, &seen);
+  let behind: vec3f = textureSampleLevel(u_behind, held, at / vec2f(textureDimensions(u_behind)), 0.0).xyz;
 
   // Its light: as the level sheet's (`litBy`).
   let falls_: Falls_ = fallsAt_(d, v_at.y);
