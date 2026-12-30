@@ -210,6 +210,9 @@ fn main_() {
       canopy_ = kWall.crowns.x;
       floor_ = kWall.crowns.y;
       crownsC_ = kWall.crowns.z;
+      // (Their light by how many are firs alone: their colour, by which it goes and which is taken out of it again, is in what is kept, `crownLight`.)
+      firs_ = kWall.crowns.w;
+      crown_ = vec3f(1.0);
     }
     if (paints_ && farBy_ < 1.0) {
       c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, kFine, lines_, &wood);
@@ -664,7 +667,7 @@ fn main_() {
     // (Lost into the colour it has from farther off, not at a line: fromHigh.wgsl `paintedFar_`.)
     c = mix(c, gFarOwn, paintedFar_(px));
     if (WALLS_ONLY_) {
-      wallKeep_(c, gT.yzw, iceGloss_(gWet, px), wood_, vec3f(canopy_, floor_, crownsC_));
+      wallKeep_(c, gT.yzw, iceGloss_(gWet, px), wood_, vec4f(canopy_, floor_, crownsC_, firs_));
       return;
     }
     // (Their bumps: the light as on its finer slopes, R2.)
@@ -680,7 +683,7 @@ fn main_() {
   }
   if (WALLS_ONLY_) {
     // (From so far that none of its paint shows: its far colours alone.)
-    wallKeep_(c, vec3f(0.0), 0.0, wood_, vec3f(canopy_, floor_, crownsC_));
+    wallKeep_(c, vec3f(0.0), 0.0, wood_, vec4f(canopy_, floor_, crownsC_, firs_));
     return;
   }
   c = iceDeep_(c, v_at.xz, v_rel, px);

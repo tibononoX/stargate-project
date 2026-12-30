@@ -70,6 +70,9 @@ pub fn on_3000(from: From, size: [u32; 2], test: impl FnOnce(&Card, &Pool, &mut 
     };
     ON.lock().expect("the thread the world is on").send(Box::new(run)).expect("the thread the world is on");
     if let Err(why) = said.recv().expect("a test's end") {
+        // (Told here too: what the world's own thread says goes with the first test's words, and those of a later one were lost.)
+        let told = why.downcast_ref::<String>().map(String::as_str).or(why.downcast_ref::<&str>().copied());
+        println!("on the shared world: {}", told.unwrap_or("it failed, without a word"));
         resume_unwind(why);
     }
 }
