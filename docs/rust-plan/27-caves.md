@@ -151,6 +151,13 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 - **Built on 2026-12-30** (`forms/src/rocks/arches.rs`; `Way::Arch`, `Way::Shelter`): two more ways for a rock, three forms each a world. An arch is 8 to 34 m from foot to foot, a hollow wall 7 to 26 m long, three to five fallen blocks by each; beds that stand out one over another, joints and creased edges (the first looked like smooth boulders with a door). **Where**: a world with air whose rock is sandstone, on its bare and dry ground, or limestone, on its soils too; where the ground is fairly level. Counted over 51 km² of the land of seven worlds: an arch in 3 to 50 km², a hollow wall in 2 to 25.
 - **Not as planned**: a hollow wall stands by itself, not at a cliff's foot: the cliffs' own walls are the land's (page 41 of the ground), and a rock laid against one would show its edge. A hollow in a cliff is the sea caves' question, with Game - Rust conversion.
 
+### C12. Walls that are rock
+
+Begun on 2026-12-30: the trial, in a small program beside the game (its three files go to `forms/src/caves/`). Two words of the owner's that day go before [part 9](27-caves/09-the-walls-field.md) where they differ:
+
+- **No saw teeth along a ledge.** A step smaller than a cell of the mesh is caught by one cell and missed by the next. So no step of the rock is smaller than 0.42 m (cells of 0.25); what is smaller has no step: blocks that swell between joints as deep on one side as on the other. The trial counts the teeth.
+- **The style is the game's as it looks now** ([the look rules](../LOOK_RULES.md)): the walls are held against the cliffs, rocks and ground that stand in the game, in an open copy.
+
 ### C11. Gates in caves
 
 - The seed says `Cavern`: its place is drawn where its rock holds caves, and the gate stands in a chamber 30 to 60 m wide, its floor level for 12 m round, with a hole in the roof in some. `placed_environment` then keeps the cave's biome.
