@@ -125,8 +125,13 @@ fn formed_() {
   cw5_ += hollow_;
   cw10_ += mound_;
   cw7_ -= hollow_ + mound_;
+  // (A meadow's and a steppe's valleys green, their tops pale and dry: meadows.wgsl.)
+  let greener: f32 = 0.95 * min(1.0, 2.6 * low) * cw6_;
+  let paler: f32 = min(1.0, 1.5 * high) * cw5_;
+  cw5_ += greener - paler;
+  cw6_ += paler - greener;
   // (A badland's floor: washed clay.)
-  let floored: f32 = 0.8 * low * formDry_ * (1.0 - smoothstep(0.0, 0.05, hollow_));
+  let floored: f32 = 0.8 * low * smoothstep(0.42, 0.66, low) * formDry_ * (1.0 - smoothstep(0.0, 0.05, hollow_));
   cw10_ += floored * (cw5_ + cw6_ + cw7_ + cw21_);
   cw5_ -= floored * cw5_;
   cw6_ -= floored * cw6_;
