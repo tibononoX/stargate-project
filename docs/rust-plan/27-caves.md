@@ -158,6 +158,8 @@ Built on 2026-12-30, from [part 9](27-caves/09-the-walls-field.md), in every cav
 - **No saw teeth along a ledge.** No step of the rock is smaller than half a metre; a joint between two blocks that went back unlike has no groove; and a cell that holds both walls of a ledge has a corner for each. The last was what most teeth came from: a ledge is about as deep as a cell is wide from corner to corner.
 - **The style is the game's as it looks now** ([the look rules](../LOOK_RULES.md)): held against the cliffs, rocks and ground that stand in the game, in an open copy.
 
+**Paused by the owner on 30 December, not handed over.** Since the first look, its walls end on the land and the hole is cut along that very line (`world/src/caves/lids.rs`: `ended`, `lid`, `spilt`), or a ring of rock stood round a hole and the sky showed by a tube's mouth: its tests pass, not seen in the game yet. Next: that look (a hole, a fallen roof, a tube's mouth), the tests, the pages, the hand-over, then its pictures to the owner.
+
 **Not as planned**: the old rings are still made, not drawn: the light, the hole in the land and the blocks are told by them. A mouth's edge is still its sheets' (C13 is the mouths). **Left**: a few chips where two cracks and a joint cross, and flecks on a flat roof that lies along its beds. **Not timed yet**: the owner holds the timings (30 December); beside other jobs a cave's walls took 1 to 3 s on a job's thread, 80,000 to 230,000 triangles.
 
 ### C11. Gates in caves
