@@ -211,3 +211,10 @@ Waits on: the owner's word.
 The owner, 2026-12-29, on one of our worlds from space beside the Earth: "A better transition between biomes is needed, as well as better textures tones, note it in plan for later". Its steps: [the ground, 42](../rust-plan/20-the-ground/42-biomes-from-space.md).
 
 Waits on: the owner's word.
+
+## The Tel'tak's engines seen
+
+The owner, 2026-12-30: "The tel'tak doesn't have any visible effect besides some distortion under it, to be done later". The jumper's have their light and their glow (`draw/shaders/made/pass_ship.wgsl`, material 7 and pass 4);
+the show's own first: `scripts/showRef.mjs --find="Tel'tak"`.
+
+Waits on: the owner's word.
