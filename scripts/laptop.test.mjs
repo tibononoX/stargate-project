@@ -4,7 +4,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { SHUT, advice, answers, asks, away, beside, big, cut, doubtful, draws, free, gaveBack, goes, hidden, knows, laptop, loses, may, named, pack, wasLost } from './laptop.mjs';
+import { SHUT, advice, answers, sideOf, asks, away, beside, big, cut, doubtful, draws, free, gaveBack, goes, hidden, knows, laptop, loses, may, named, pack, wasLost } from './laptop.mjs';
 import { ours, putBack } from './laptopCargo.mjs';
 import { LIST, fell, pictured } from './laptopDrive.mjs';
 import { DRIVEN, begins, called, cleared, held, nobodys, opens, over, program, says, take, tells, wrote } from './laptopThere.mjs';
@@ -267,7 +267,8 @@ test('a job there is stopped once its own overview is closed, and put away as lo
   expect(await over).toBe(SHUT);
   expect(readdirSync(turns).sort()).toEqual(['desktop-called.json', 'done.jsonl', 'overview-open.json']);
   expect(JSON.parse(readFileSync(path.join(turns, 'done.jsonl'), 'utf8'))).toMatchObject({ id: 'a', code: 1, lost: true });
-}));
+  // (Four seconds; past thirty, twice, beside three heavy jobs, 2026-12-30.)
+}), 90_000);
 
 test('a job given back is written down, and no more of it than who, what for and why', () => within((dir) => {
   gaveBack(dir, { id: 'a', who: 'sea', purpose: 'The sea', kind: 'tests', root: 'r', asked: 1, started: 2, pid: 7 }, 'it was cut off');
@@ -288,6 +289,12 @@ test('a copy built, then opened by itself for a list, is told of the one command
   const text = 'cd F:/r/rust\ncargo build --profile live -p desk --bin desk\ncp $T/live/desk.exe F:/x/a.exe\nnode tools/drive.mjs F:/x/out --open=F:/x/a.exe --do=F:/x/a.txt';
   const of = (more, t = text) => /--build --do=/.test(advice({ kind: 'open', plan: ['build', 'game'], lasts: 1, ...more }, t, wanted(t)) ?? '');
   expect([of({}), of({ kind: 'pictures' }), of({ far: true }), of({ timing: true }), of({}, text.replace('--do=F:/x/a.txt', '')), of({}, text.replace('cargo build', 'echo'))]).toEqual([true, true, false, false, false, false]);
+});
+
+test('two versions of the scripts have each its own side there; whether it takes a job is asked of the one all know', () => {
+  const [one, other] = ['a', 'b'].map((text) => sideOf(['run'], text));
+  expect(one).toMatch(/^there-[0-9a-f]{8}\.mjs$/);
+  expect([one === other, sideOf(['take'], 'a') === one, sideOf(['open'], 'a')]).toEqual([false, true, 'there.mjs']);
 });
 
 test('each call of the desktop says that it is there', () => within((base) => {

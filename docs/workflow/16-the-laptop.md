@@ -50,7 +50,7 @@ one not spoken of for three minutes is stopped (a power cut here, 2026-12-29: tw
 
 | There, in its folder | |
 |---|---|
-| `there.mjs`, `turnCap.ps1` | `scripts/laptopThere.mjs` and the turns' own, sent again with each job |
+| `there.mjs`, `there-<version>.mjs`, `turnCap.ps1` | `scripts/laptopThere.mjs` and the turns' own, sent again with each job; a job is done by the one of its own version: another session's older scripts would else take its place as it runs. A version unused for a week goes |
 | `rust`, `node`, `cargo` | the same compiler as here (another version is refused), Node, the crates' sources; one missing is fetched from crates.io |
 | `w/<checkout>` | its files (`src`), what is built of them (`target`), and what they were as last sent (`tree.json`). Under 40 GB free, those longest unused go |
 | `turns` | the job it does and those done, kept as the turns are here, for its own small overview (`overview.exe` beside `there.mjs`; rust/docs/systems/the-overview.md) |
