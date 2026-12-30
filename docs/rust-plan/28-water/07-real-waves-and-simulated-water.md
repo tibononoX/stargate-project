@@ -1,14 +1,14 @@
 # The water, 7: real waves, and water that is simulated
 
-Part of [the water made anew](../28-water.md). Written on 2026-12-30 by Doc - Research and plans, on the owner's words that day: **"If possible, realistic waves and simulated water would be great"**. It changes the plan of 2026-12-27, which had left both out. Read in our code **[C]**; a page read **[R]**, a search's word only **[S]**, worked out here **[sum]**, a guess **[M]**. Nothing was built, tried or timed. Registered only: nothing starts before the owner says.
+Part of [the water made anew](../28-water.md). Written on 2026-12-30 by Doc - Research and plans, on the owner's words that day: **"If possible, realistic waves and simulated water would be great"**. It changes the plan of 2026-12-27, which had left both out. Read in our code **[C]**; a page read **[R]**, a search's word only **[S]**, worked out here **[sum]**, a guess **[M]**. Nothing was built, tried or timed. **The owner gave it a session of its own on 2026-12-30** ("start a new session dedicated for water work, yes"), beginning with WA0 and WA1; the later steps wait for their word on WA1's pictures.
 
 ## In short
 
 - **Both are possible**, on the desktop and in the browser. One of the two reasons for leaving them out was wrong: the browser was said to lack the passes they need, and the game already runs such passes there [C: `draw/src/weather_map.rs`, `rings.rs`; the page has its card by WebGPU]. The other, that pictures of waves repeat, has a known answer (below).
 - **Real waves**: the sea becomes the sum of tens of thousands of waves, as strong as a real wind raises them, in place of today's 34. This is what films and today's games do.
 - **Simulated water, near one**: within some 130 m, the water is worked out as it runs, over its true bed. Waves turn, break and run up the sand by themselves; a river parts round a stone and round one's legs; a jumper pushes the water down and leaves a wake.
-- **Not possible**: a whole planet's water so worked out, or a wave that curls over into a tube. Far off, the rules of [part 4](04-the-design.md) stay.
-- It costs some 32 to 54 hours more, and by guess 0.5 to 1.3 ms a frame more by a shore.
+- **Not possible**: a whole planet's water so worked out. **Not given by it: a wave that curls over**, which is added on top, last of the shore ([WA13](#wa13-a-wave-that-curls-over)). Far off, the rules of [part 4](04-the-design.md) stay.
+- It costs some 32 to 54 hours more, and by guess 0.5 to 1.3 ms a frame more by a shore; the curling waves 20 to 35 hours and 0.1 to 0.4 ms on top.
 
 ## 1. The sea's own waves
 
@@ -58,8 +58,9 @@ Part of [the water made anew](../28-water.md). Written on 2026-12-30 by Doc - Re
 | **WA12**, new | | **Water simulated near one**, as in 2: begun by a try of 4 to 6 hours on one beach and one river, timed and shown, before the rest | 30 to 50 |
 | WA7 | The shore by rule | By rule past some 130 m; near one, by the simulation, which must break where the rule does. Its white, its wet sand and its sound as planned | As before |
 | WA8 | What touches it, told one by one | Only what the grids do not give: rain's rings, a splash's column, the V of a ship too high or too fast for them | 4 to 6, for 10 to 16 |
+| **WA13**, new | | **A wave that curls over**, below | 20 to 35 |
 
-**In this order**: WA0, WA1, WA2, WA3, WA6, WA12, WA7, WA8, then WA4, WA5, WA9, WA10, WA11.
+**In this order**: WA0, WA1, WA2, WA3, WA6, WA12, WA7, WA13, WA8, then WA4, WA5, WA9, WA10, WA11.
 
 ### WA12. Water simulated near one
 
@@ -68,7 +69,18 @@ Part of [the water made anew](../28-water.md). Written on 2026-12-30 by Doc - Re
 - **What would stop it**: over 1 ms in the try, or a join that shows after a day's work on it. Then the rules of part 4 stay near one too, and only the ripples are kept.
 - **Budget**: +0.4 to 1.0 ms within 130 m of water; nothing elsewhere.
 
+### WA13. A wave that curls over
+
+The owner asked on 2026-12-30: "And why can't we have curling waves?" It had been said here to be impossible: it is not. **Agreed the same day** ("Yes, add them").
+
+- **Why the simulation gives none**: it keeps one height a place. Under a lip there are three: the lip's top, its underside, the water below. Working out water in every direction, in small enough cells, is too dear for a beach.
+- **How others do it**: Thürey and others, 2007, find the lines of steep fronts in such a simulation and send a sheet of water over from them, in real time [S]; NVIDIA holds a patent on it (US 8,204,725) [S], to be read before anything like it is built. Horizon Forbidden West lays shapes made beforehand along its fronts (part 3).
+- **Ours**: a lip of our own, a strip of mesh laid along a front the simulation says is breaking. Its shape is a rule by the wave's height and how steep the beach is; it is thrown forward, falls, and ends in the white. Real ones curl where `ξ` is 0.5 to 3.3 ([part 2](02-what-real-water-does.md)): steeper beaches, reefs, a long swell. Flat beaches keep rollers.
+- **When**: after WA7, once the owner has seen its rollers. 20 to 35 hours, 0.1 to 0.4 ms near such a shore, both guesses [M].
+- **Checked by**: a film from the beach and one from beside the crest, on a steep beach, a reef and a flat beach (which must have none); ten waves in a row, no two alike; its cost alone and in the frame.
+- **Risks**: the lip's join with the water, its two ends along the crest, and every wave alike.
+
 ## Sources
 
-[web-ocean](https://github.com/noniv/web-ocean) [R]. [Arc Blanc](https://arxiv.org/abs/2503.03326), Algis and others, 2025, its table 16 [R]. [Photon's water](https://80.lv/articles/developing-a-next-gen-water-rendering-solution-for-games/) [R]. [Celeris](https://arxiv.org/abs/1611.05984), Tavakkol and Lynett, 2017 [R, in part], and [its browser version](https://github.com/cwedk/celeris) [R].
+[Real-time breaking waves](https://matthias-research.github.io/pages/publications/breakingWaves.pdf), Thürey and others, 2007 [S]. [web-ocean](https://github.com/noniv/web-ocean) [R]. [Arc Blanc](https://arxiv.org/abs/2503.03326), Algis and others, 2025, its table 16 [R]. [Photon's water](https://80.lv/articles/developing-a-next-gen-water-rendering-solution-for-games/) [R]. [Celeris](https://arxiv.org/abs/1611.05984), Tavakkol and Lynett, 2017 [R, in part], and [its browser version](https://github.com/cwedk/celeris) [R].
 [An FFT sea in WebGPU](https://barthpaleologue.github.io/Blog/posts/ocean-simulation-webgpu), B. Paleologue [R]. The four pictures' 0.1 to 0.4 ms: [a portfolio page](https://contra.com/p/r6AeEEeZ-the-blood-curse) [S]. Not read, refused to us: Epic's page on Still Wakes the Deep, which used such a simulation in 2D [S].

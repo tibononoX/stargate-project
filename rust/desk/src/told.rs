@@ -65,7 +65,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     there, as they were written before, not drawn again (minutes each)
   --views=out/list.txt  many pictures from one start: each view of a list, a line each, `name latitude,longitude hour metres,left,down` (`gate` for a
                     place: over the gate), written to --shot's name, -<the view's> and .rgba
-                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s);
+                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s); with --tries, slides=1.4 (m/s);
                     with --time=200 what each pass takes in each, in the place of its picture
   --alike           with --views and --now, each begun as if alone, its world opened anew: the same picture each time, within 1 of 255, whatever was seen
                     before it, for twice the time; and the frame after each, no time gone by
@@ -74,6 +74,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
   --torch           his flashlight on from the start (with --shot and --walk: its beam on what is before him, at night by --hour)
+  --rock-kept       the paint of the cliffs kept from frame to frame, to be judged (docs/rust-plan/14, V5): faster beside them
   --old-look        as today's game had it, to compare: from high up, the eye metered with the black round the planet, the land's air not read from the air's picture alone; its land without its mountains' ranges
   --keep=out/walk.asks  what is asked, beat by beat, written there as the window closes
   --play=out/walk.asks  such a file played from where one starts, before the picture is taken (with --shot)
@@ -187,6 +188,7 @@ pub struct By {
     pub fxc: bool,
     pub text: bool,
     pub unchecked: bool,
+    pub rock_kept: bool,
     pub salt: Option<u32>,
 }
 
@@ -230,6 +232,7 @@ impl By {
             "--fxc" => &mut self.fxc,
             "--by-text" => &mut self.text,
             "--unchecked" => &mut self.unchecked,
+            "--rock-kept" => &mut self.rock_kept,
             // (The game's own since 2026-12-25, the last since 2026-12-28: they say nothing any more.)
             "--new-light" | "--new-suns" | "--new-body" => return true,
             _ => return false,

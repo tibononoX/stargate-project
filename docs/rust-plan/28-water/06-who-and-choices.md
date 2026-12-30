@@ -1,12 +1,12 @@
 # The water, 6: who builds what, the owner's choices, what was left
 
-Part of [the water made anew](../28-water.md). **The plan is registered only (the owner, 2026-12-27); on 2026-12-30 they wished for "realistic waves and simulated water", which settles 1 and 4; 2, 3 and 5 are not answered yet.**
+Part of [the water made anew](../28-water.md). **On 2026-12-30 the owner wished for "realistic waves and simulated water", which settles 1 and 4, and gave it a session of its own (5); 2 and 3 are not answered yet.**
 
 ## Who builds what
 
 | | Theirs | What this plan hands them, or waits on |
 |---|---|---|
-| **The water's steps, WA0 to WA12** | A session for the water, to be named by the owner: none has it. [The sea as it is seen](../../../rust/docs/systems/the-sea-seen.md) is its page, and `sea.wgsl`, `openSea.wgsl`, `mirrored.wgsl` and the new pass its files | |
+| **The water's steps, WA0 to WA13** | World - Water, a session of its own since 2026-12-30. [The sea as it is seen](../../../rust/docs/systems/the-sea-seen.md) is its page, and `sea.wgsl`, `openSea.wgsl`, `mirrored.wgsl` and the new pass its files | |
 | **World - Rivers and lakes** | Beds, banks, the water's heights, falls, lakes' shores and levels, the year's high and low water ([24](../24-rivers-and-lakes.md)); `flow.wgsl`'s speed and way (RW4) | The water reads its heights and its run and draws them: WA3 waited for RW5, built since. A river's white water and ripples stay RW4's until WA3, then are called from the water's pass unchanged. A lake's size, for its waves (WA1): asked of it |
 | **World - Weather** | The one wind, its gusts and storms, the rain, what the clouds shade ([rust-weather-plan/08](../../rust-weather-plan/08-wind-rain-snow-and-what-lies.md)) | Its plan lists whitecaps, foam, spray, rain's rings and the surf as readers of that wind: they are built here (WA2, WA7, WA8) and read the wind as it is told, so a storm of the weather's whitens the sea by itself. A swell that comes a day before its storm waits for storms |
 | **Game - Rust conversion** | Forms finer than some 50 m by a formula; the ground's kinds and states; the jumper | A beach's own shapes (its berm, its cusps: part 2's figures); the sand wet by the sea (WA7 tells how far up); what a jumper does on and under water (`sim/`: not followed here); spray as things in the air |
@@ -19,8 +19,8 @@ Part of [the water made anew](../28-water.md). **The plan is registered only (th
 1. **Taken as a yes on 2026-12-30** ("realistic waves"). **The sea moved by its waves near the eye (WA6).** A mesh of some 52,000 points round the eye, under some 1.5 km of height; 12 to 20 hours, 0.1 to 0.3 ms a frame by my guess. You refused moving the land's mesh; this is the sea's alone, and far smaller. Without it the sea stays level: WA3, WA5 and WA7 still give the shallows, the mirror and a surf painted on a level top, but no crest hides another, none rises on a rock, and the run-up is a line that moves, not water that swells. **My advice: yes, after WA3 has been seen**, since a height is the first fault by eye and nothing else gives one.
 2. **Tides (WA10).** Each world's are known; the sea would move some 0.3 to 1.7 m through its day on a world like the Earth, more in funnels. It asks the land for a strip of shore between the marks. **My advice: yes, last**: it is what makes a coast feel alive over an hour, and costs no frame time.
 3. **How wild may a sea be where one stands?** By the rule a gale's waves are 8 m and a hurricane's over 14. Flown over, as high as the rule says. **My advice**: on foot and near a shore, no cap either, since the shore breaks them 100 m out; say if you would rather a cap.
-4. **Since 2026-12-30: simulated near one** ("simulated water", [part 7](07-real-waves-and-simulated-water.md)), by rule far off, never sculpted. **Breaking waves by rule, not sculpted.** The best-looking surf in games is authored coast by coast over years (part 3). Ours would be rollers of white on a rising top: believable from a beach and from a jumper, never a curling tube. **My advice: by rule**; a curling wave is a thing to make later, if ever, as a model.
-5. **A session for the water.** Thirteen steps, 162 to 265 hours, in files no other session holds but the two named above. **My advice**: one session of its own, begun at WA0 and WA1, which wait on nothing.
+4. **Since 2026-12-30: simulated near one** ("simulated water", [part 7](07-real-waves-and-simulated-water.md)), by rule far off, never sculpted; and waves that curl over, by a rule of our own, after them ("Yes, add them", WA13). **Breaking waves by rule, not sculpted.** The best-looking surf in games is authored coast by coast over years (part 3). Ours would be rollers of white on a rising top: believable from a beach and from a jumper, never a curling tube. **My advice: by rule**; a curling wave is a thing to make later, if ever, as a model.
+5. **Yes, on 2026-12-30. A session for the water.** Fourteen steps, 182 to 300 hours, in files no other session holds but the two named above. **My advice**: one session of its own, begun at WA0 and WA1, which wait on nothing.
 
 ## Looked at and left
 

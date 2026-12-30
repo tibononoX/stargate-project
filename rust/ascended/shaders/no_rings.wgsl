@@ -11,6 +11,7 @@ fn ringPast_(k: i32, a: vec2f, b: vec2f) -> i32 { return k; }
 fn stoodAt_(p: vec2f, berm: bool, lips: vec4i, left: f32) -> f32 { return 0.0; }
 fn lowBy_(p: vec2f, lips: vec4i, left: f32) -> f32 { return 1.0; }
 fn lipMet(p: vec2f, off: f32) -> bool { return true; }
+fn bermMet(p: vec2f, off: f32) -> bool { return false; }
 fn ringWide_(k: i32) -> bool { return false; }
 fn ringWideFrom_(k: i32) -> i32 { return -1; }
 fn ringFar_(colour: vec4f, shape: vec4f, gone: f32) -> vec3f { return vec3f(0.0); }

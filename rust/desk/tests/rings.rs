@@ -74,7 +74,7 @@ fn each_ring_with_each_try() {
     let on = PLACES.iter().find(|p| p.0 == place).expect("a place").1;
     // (The world's own rings, by the shaders as they are, come first and last.)
     at(on, 2.0, move |card, pool, flown, scene, eye| {
-        let told = &mut |scene: &mut Scene, name: &str| {
+        let told = &mut |_: &mut desk::flown::Flown, scene: &mut Scene, name: &str| {
             let range = scene.rings_kept();
             let read = |k: usize| scene.kept_ground(&card.device, &card.queue, (k % draw::rings::RINGS) as u32, 0).expect("a ring");
             let one = Kept { name: "", eye, colours: range.clone().map(read).collect(), shapes: Vec::new(), means: Vec::new(), which: range };

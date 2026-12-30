@@ -94,7 +94,9 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
      some thousands of forms grown on five threads. Left so: fewer forms would hold less.
   7. **`world` strewn, lakes, shores, bodies**: squares made anew for each thing that stands on them are made once (`strewn`), and the others' worked out side by side (`Crew::few`), as in `worlds`. Beside other jobs: 2 s from
      3 min, 47 s from 2 min, 43 s from 2 min, 8 s from 12. The same squares asked, the same limits.
-  - Next: `world` suns, herbs, places and bushes; `desk` memory; `ascended` textures.
+  8. **`world` suns, places, after_bushes, bushes, herbs, stones** (2026-12-30): each world made once for all of a program's tests (`sky_of` in `world/tests/common/frame.rs`, `There::new` in `places.rs`), those whose sun never sets
+     left out before their whole world is made, and the places counted side by side. The seven with night_lights: 147 s together on the laptop, from some 14 min by their last times (suns alone 20 s, from 6 min). The same worlds, places and limits.
+  - Next: `desk` jumper (8 min), card (7), trees, seamless and memory (4 each); `ascended` bounded (6), textures; `world` lamp and small_lakes.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 
