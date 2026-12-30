@@ -6,6 +6,9 @@ use winit::window::Window;
 use crate::files::dxc;
 use crate::told::By;
 
+/// The card's memory is taken so much at a time, MB; what is larger has a piece of its own.
+const BLOCK: u64 = 32;
+
 #[derive(Clone)]
 pub struct Card {
     pub adapter: wgpu::Adapter,
@@ -77,7 +80,11 @@ impl Card {
             label: Some("the card"),
             required_features: draw::NEEDS | (adapter.features() & draw::USES),
             required_limits: draw::limits(&adapter.limits()),
-            memory_hints: blocks.map_or(wgpu::MemoryHints::Performance, |mb| wgpu::MemoryHints::Manual { suballocated_device_memory_block_size: mb << 20..mb << 20 }),
+            // (By wgpu's own blocks, of 256 MB, a flight to a moon and back left 5.6 GB taken for 3.7 used, and each taken held the card for longer: 2026-12-30.)
+            memory_hints: {
+                let block = blocks.unwrap_or(BLOCK) << 20;
+                wgpu::MemoryHints::Manual { suballocated_device_memory_block_size: block..block }
+            },
             ..Default::default()
         }
     }
