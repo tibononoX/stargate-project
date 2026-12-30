@@ -59,7 +59,7 @@ impl Bare {
         let Some((_, ground)) = &mut self.ground else { return };
         cells_round(p, d, reach, &mut self.cells);
         for c in &self.cells {
-            let near = |s: &Arc<Site>| length(s.chart.flat(d, radius)) < reach + s.open() + 2.0 * s.cave.half_at(0.0);
+            let near = |s: &Arc<Site>| length(s.chart.flat(d, radius)) < reach + s.reach();
             self.sites.extend(p.cave(*c, ground, &mut self.own).filter(near));
         }
     }
@@ -73,7 +73,7 @@ impl Bare {
         let Some((_, ground)) = &mut self.ground else { return true };
         self.sites.iter().all(|s| {
             let [x, z] = s.chart.flat(way, radius);
-            if length([x, z]) > s.open() + 2.0 * s.cave.half_at(0.0) + room || !ground.hold_own(p, s.chart.turn[1], own) {
+            if length([x, z]) > s.reach() + room || !ground.hold_own(p, s.chart.turn[1], own) {
                 return true;
             }
             let open = |[x, z]: [f64; 2]| {

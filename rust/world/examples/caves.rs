@@ -47,9 +47,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         let hills = found.iter().filter(|f| f.cave.mouth() == Mouth::Hillside).count();
         let share = squares.len() as f64 / f64::from(asked);
         println!("{seed}: dry ground for them on {:.3} % of it; {} squares, {} caves, {hills} from a hillside; {:.1} ms a square, {:.0} the worst", 100.0 * share, squares.len(), found.len(), 1000.0 * from.elapsed().as_secs_f64() / squares.len().max(1) as f64, 1000.0 * worst);
-        // (Two of a kind at the most.)
+        // (Two of a kind at the most, and two with a hole in a roof.)
         let kind = |m: Mouth| found.iter().filter(move |f| (f.cave.mouth() == Mouth::Hillside) == (m == Mouth::Hillside)).take(2);
-        for f in kind(Mouth::Hillside).chain(kind(Mouth::Fallen { deep: 0.0 })) {
+        let holed = found.iter().filter(|f| f.cave.hole().is_some()).take(2);
+        println!("  {} with a hole in a roof", found.iter().filter(|f| f.cave.hole().is_some()).count());
+        for f in kind(Mouth::Hillside).chain(kind(Mouth::Fallen { deep: 0.0 })).chain(holed) {
             // (Views as `spot` takes them, each at its mouth over the land as it lies: from before it, from near it, from over it.)
             let way = |z: f64| f.chart.way([0.0, z], p.globe.radius);
             let place = |z: f64| lat_lon_on_planet(*seed, p.globe.to_map(way(z))).map(f64::to_degrees);
@@ -60,13 +62,20 @@ fn main() -> Result<(), Box<dyn Error>> {
             if !ground.hold_own(p, f.chart.turn[1], &mut own) {
                 continue;
             }
-            let mut bed = |z: f64| {
+            let bed = |z: f64| {
                 let mut out = [0.0];
                 ground.beds(p, &[way(z)], &mut out);
                 out[0]
             };
             let here = ground.here(p, way(0.0));
             println!("      {:?}, summer {:.1}, half its swing {:.1}, north {:.2}", here.cover, here.summer, here.half, here.north);
+            if let Some(h) = f.cave.hole() {
+                println!("      a hole in its roof {:.0} m in, {:.1} wide, through {:.1} m of rock, {:.1} m over its floor", h.on[0], 2.0 * h.wide, h.top - 1.5 - h.roof, h.roof - f.cave.at(h.at).map_or(0.0, |s| s.floor));
+                let over = f.chart.way([h.at[0], h.at[1] - 9.0], p.globe.radius);
+                let [lat, lon] = lat_lon_on_planet(*seed, p.globe.to_map(over)).map(f64::to_degrees);
+                let [ns, ew] = [if lat < 0.0 { 'S' } else { 'N' }, if lon < 0.0 { 'W' } else { 'E' }];
+                println!("      over {seed} {:.6}{ns} {:.6}{ew} 5m h{to:.0} d32", lat.abs(), lon.abs());
+            }
             let aim = if f.cave.mouth() == Mouth::Hillside { f.high + 0.5 * f.cave.high() } else { bed(6.0) - 1.0 };
             // (Walked in: how far one turns, degrees, then goes, m, to each 5 m of its middle.)
             let line = f.cave.line();

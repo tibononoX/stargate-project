@@ -16,9 +16,9 @@ fn caveLaid_(at: vec3f, dx: vec3f, dy: vec3f, n: vec3f, layer: i32, wide: f32) -
   return vec4f(w.x * a.climb + w.y * b.climb + w.z * c.climb, w.x * a.tone + w.y * b.tone + w.z * c.tone - mean);
 }
 
-// Whether the sun's light comes in to a place of the cave through its mouth (`to`: its way, in the cave): where the line to it goes through the oval, its edge as soft as the
+// Whether the sun's light comes in to a place of the cave through its mouth or a hole in its roof (`to`: its way, in the cave): where the line to it goes through the oval, its edge as soft as the
 // sun is wide from there, and ragged a little.
-fn caveSun_(c: CaveOf, at: vec3f, to: vec3f, ragged: f32) -> f32 {
+fn caveSun_(c: Open, at: vec3f, to: vec3f, ragged: f32) -> f32 {
   let n: vec3f = cross(c.wide.xyz, c.tall.xyz);
   let long: f32 = length(n);
   if (long < 1e-9) {
@@ -53,10 +53,10 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let q: vec3f = in.spot + 19.0 * vec3f(own, fract(own * 7.31), fract(own * 23.17));
   let broad: vec4f = rockRelief(q, 0.35);
   let mid: vec4f = rockRelief(q, 1.9);
-  // (What of it would stand out of the land, by its mouth, is not there. The earth spilt from its floor over the grass, told as -1 to -2, ends ragged:
+  // (What of it would stand out of the land, by its mouth, is not there. The earth spilt from its floor over the grass, told as -100 to -101, ends ragged:
   // world/src/caves/walled.rs `SPILLS`.)
-  let ends_: f32 = -1.2 - 0.75 * smoothstep(0.3, 0.7, 0.5 * (broad.x + mid.x));
-  if (in.told.y < select(-0.082, ends_, in.told.y < -0.9)) {
+  let ends_: f32 = -100.2 - 0.75 * smoothstep(0.3, 0.7, 0.5 * (broad.x + mid.x));
+  if (in.told.y < select(-0.082, ends_, in.told.y < -99.0)) {
     discard;
   }
   // (Its lines run along it, a hand's width apart or so, on its walls alone.)
@@ -102,7 +102,7 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let way: vec3f = normalize(rel);
   let has: vec3f = reflects(min(col, vec3f(1.0)));
   let l: Falls_ = fallsHere_();
-  let open_: f32 = caveSun_(*c, in.spot, l.to * to, broad.x) * openAt(in.on, face) * in.shine.w;
+  let open_: f32 = max(caveSun_((*c).open[0], in.spot, l.to * to, broad.x), caveSun_((*c).open[1], in.spot, l.to * to, broad.x)) * openAt(in.on, face) * in.shine.w;
   // (What sees the mouth sees its floor in the sun as well, and is lit by that.)
   let sees: f32 = pow(in.told.x, 0.85);
   let given: vec3f = reflects((*c).dust.xyz) * l.direct * max(dot((*c).up.xyz, l.to), 0.0) * in.shine.w;

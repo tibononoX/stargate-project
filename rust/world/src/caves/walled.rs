@@ -34,7 +34,7 @@ const PAST: f64 = 0.08;
 const ON: f64 = 1e-7;
 /// By its floor that is earth, trodden out over the grass so far, m, and told from its walls by these (`Corner`'s land over it): at the lid's edge, at its end.
 const SPILT: f64 = 0.6;
-const SPILLS: [f32; 2] = [-1.0, -2.0];
+const SPILLS: [f32; 2] = [-100.0, -101.0];
 /// How much of the sky that by its floor sees at least: it stands on the land.
 const IN_THE_OPEN: f64 = 0.9;
 /// So many shapes of blocks; one is that much wider than its floor hides of it.
@@ -50,10 +50,10 @@ pub struct Walled {
     pub mesh: Mesh,
     pub sky: Vec<f32>,
     pub over: Vec<f32>,
-    pub opening: Opening,
+    pub openings: [Opening; 2],
     /// The land over what of it is open, a sheet cut out of the land there: its corners, its triangles.
     pub lid: (Vec<[f32; 3]>, Vec<[u32; 3]>),
-    pub gap: Gap,
+    pub gaps: [Gap; 2],
     /// How light it is on its floor so far along it, m: the share of the sky seen there.
     pub day: Vec<(f64, f32)>,
     /// The blocks on its floor, and the rock between the lid's edge and its floor or its roof there: their corners, each with how much of the sky it sees; their triangles.
@@ -79,8 +79,11 @@ pub struct Gap {
 }
 pub const GAP: usize = 32;
 impl Gap {
-    fn of((corners, faces): &(Vec<[f32; 3]>, Vec<[u32; 3]>)) -> Gap {
-        let (low, high) = corners.iter().fold((f32::MAX, f32::MIN), |(a, b), c| (a.min(c[2]), b.max(c[2])));
+    /// Of so much of the lid as is `of` it.
+    fn of((corners, faces): &(Vec<[f32; 3]>, Vec<[u32; 3]>), of: &dyn Fn([f64; 2]) -> bool) -> Gap {
+        let there = |f: &&[u32; 3]| of([0, 2].map(|i| f.iter().map(|k| f64::from(corners[*k as usize][i])).sum::<f64>() / 3.0));
+        let faces: Vec<[u32; 3]> = faces.iter().filter(there).copied().collect();
+        let (low, high) = faces.iter().flatten().map(|k| corners[*k as usize][2]).fold((f32::MAX, f32::MIN), |(a, b), z| (a.min(z), b.max(z)));
         if faces.is_empty() || high - low < 1e-3 {
             return Gap::default();
         }
@@ -154,19 +157,24 @@ impl Site {
         let mut land = vec![0.0; ways.len()];
         ground.beds(p, &ways, &mut land);
         let mut over: Vec<f32> = land.iter().zip(&mesh.corners).map(|(l, c)| (l - self.high) as f32 - c.at[1]).collect();
-        let pieces = opened(&mesh, &over);
+        // (Its mouth's, and those of a hole in a hall's roof.)
+        let hole = self.cave.hole();
+        let mouth = opened(&mesh, &over, &|at| !hole.is_some_and(|h| h.by(at)));
+        let fell = opened(&mesh, &over, &|at| hole.is_some_and(|h| h.by(at)));
+        let openings = [&mouth, &fell].map(|p| Opening::of(p));
+        let pieces: Vec<Piece> = mouth.into_iter().chain(fell).collect();
         let mut sky = self.seen(&mesh, &pieces);
         let land = |at: [f64; 2]| ground.bed(p, self.chart.way(at, radius)) - self.high;
         let mut blocks = (Vec::new(), Vec::new());
         let mut edge = Vec::new();
         let lid = lid(&mesh, (&sky, &over), (&mut blocks, &mut edge));
-        let gap = Gap::of(&lid);
-        self.blocks(&mesh, (&sky, &over), rubble, (land, &gap), &mut blocks);
+        let gaps = [false, true].map(|there| Gap::of(&lid, &|at| hole.is_some_and(|h| h.by(at)) == there));
+        self.blocks(&mesh, (&sky, &over), rubble, (land, &gaps), &mut blocks);
         let on = |r: usize| (0..=mesh.columns).map(|k| sky[r * mesh.ring + k]).sum::<f32>() / (mesh.columns + 1) as f32;
         let day = mesh.rings.iter().enumerate().map(|(r, s)| (*s, on(r))).collect();
         let drips = self.drips(&mesh, &sky);
         spilt(&edge, land, (&mut mesh, &mut sky, &mut over));
-        Some(Walled { drips, blocks, opening: Opening::of(&pieces), gap, lid, day, mesh, sky, over })
+        Some(Walled { drips, blocks, openings, gaps, lid, day, mesh, sky, over })
     }
     /// How much of the sky each corner sees: of each piece of the opening, as much as it fills of what the corner looks at; then what the walls round it give back.
     fn seen(&self, mesh: &Mesh, pieces: &[Piece]) -> Vec<f32> {
@@ -237,7 +245,7 @@ impl Site {
         (ring, (0..=mesh.columns).min_by(|a, b| off(a).total_cmp(&off(b))).unwrap_or(0))
     }
     /// Its blocks, each a fallen rock of its own, sunk a little in its floor, as light as the floor there; and those left round its mouth, on the land: added to `all`.
-    fn blocks(&self, mesh: &Mesh, (sky, over): (&[f32], &[f32]), Rubble(both): &mut Rubble, (land, gap): (impl Fn([f64; 2]) -> f64, &Gap), all: &mut (Vec<(Corner, f32)>, Vec<[u32; 3]>)) {
+    fn blocks(&self, mesh: &Mesh, (sky, over): (&[f32], &[f32]), Rubble(both): &mut Rubble, (land, gaps): (impl Fn([f64; 2]) -> f64, &[Gap; 2]), all: &mut (Vec<(Corner, f32)>, Vec<[u32; 3]>)) {
         let (forms, family) = if let Cave::Lava(_) = self.cave { (&mut both[0], Family::Volcanic) } else { (&mut both[1], Family::Carbonate) };
         if forms.is_empty() {
             let kind = Stone::of(1, (family, Way::Fallen), &Place { mean: 8.0, half: 8.0, wets: 0.3, share: 0.2 }, (true, false));
@@ -251,7 +259,7 @@ impl Site {
         // (Beside its mouth, as far as it is open.)
         let mut r = Stream::new(self.cell.i ^ (self.cell.j << 12), LOOSE);
         for ring in 0..mesh.rings.len() {
-            if over[mesh.roof(ring, mesh.columns / 2)] > 0.0 || mesh.rings[ring] < 0.0 {
+            if over[mesh.roof(ring, mesh.columns / 2)] > 0.0 || !(0.0..self.open() + 2.0).contains(&mesh.rings[ring]) {
                 continue;
             }
             for [near, far] in [[0, mesh.columns], [mesh.columns, 0]] {
@@ -265,7 +273,7 @@ impl Site {
                 let off = 0.3 * wide + 1.2 * out * out;
                 // (On the land, past the edge where its walls lean out over its floor's: none in the air.)
                 let by = |off: f64| [a[0] + (a[0] - b[0]) / l * off, a[2] + (a[2] - b[2]) / l * off];
-                let Some(at) = (0..20).map(|k| by(off + 0.2 * f64::from(k))).find(|at| !gap.over(*at, 0.5 * wide)) else { continue };
+                let Some(at) = (0..20).map(|k| by(off + 0.2 * f64::from(k))).find(|at| !gaps.iter().any(|g| g.over(*at, 0.5 * wide))) else { continue };
                 laid(&forms[(ring + near) % SHAPES], &Block { at, wide, turned: 2.0 * PI * turned }, land(at), 1.0, all);
             }
         }
@@ -315,8 +323,8 @@ fn land(mesh: &Mesh, over: &[f32], r: usize, k: usize) -> V3 {
     [x, y + f64::from(over[n]), z]
 }
 /// What of it is open to the sky: where the land lies between its floor and its roof, a cell between two rings and two columns each.
-fn cells<'a>(mesh: &'a Mesh, over: &'a [f32]) -> impl Iterator<Item = (usize, usize)> + 'a {
-    let open = |r: usize, k: usize| over[r * mesh.ring + k] > 0.0 && over[mesh.roof(r, k)] < 0.0;
+fn cells<'a>(mesh: &'a Mesh, over: &'a [f32], of: &'a dyn Fn([f64; 2]) -> bool) -> impl Iterator<Item = (usize, usize)> + 'a {
+    let open = |r: usize, k: usize| over[r * mesh.ring + k] > 0.0 && over[mesh.roof(r, k)] < 0.0 && of([0, 2].map(|i| f64::from(mesh.corners[r * mesh.ring + k].at[i])));
     let all = (0..mesh.rings.len() - 1).flat_map(|r| (0..mesh.columns).map(move |k| (r, k)));
     all.filter(move |(r, k)| open(*r, *k) && open(r + 1, *k) && open(r + 1, k + 1) && open(*r, k + 1))
 }
@@ -404,10 +412,10 @@ fn spilt(edge: &[[Told; 2]], land: impl Fn([f64; 2]) -> f64, (mesh, sky, over): 
     }
 }
 /// The same in pieces.
-fn opened(mesh: &Mesh, over: &[f32]) -> Vec<Piece> {
+fn opened(mesh: &Mesh, over: &[f32], of: &dyn Fn([f64; 2]) -> bool) -> Vec<Piece> {
     let columns = mesh.columns;
     let land = |r: usize, k: usize| land(mesh, over, r, k);
-    let cells: Vec<(usize, usize)> = cells(mesh, over).collect();
+    let cells: Vec<(usize, usize)> = cells(mesh, over, of).collect();
     let Some((first, last)) = cells.iter().map(|c| c.0).min().zip(cells.iter().map(|c| c.0).max()) else { return Vec::new() };
     let mut all = vec![([0.0; 3], [0.0; 3], 0.0, [usize::MAX, 0, usize::MAX, 0]); PIECES[0] * PIECES[1]];
     for (r, k) in cells {

@@ -4,7 +4,7 @@ use base::stream::Stream;
 use base::sums::{length, mix, smooth, sqrt};
 use core::f64::consts::TAU;
 
-use super::sheets::{Block, Drip, Hollowed, Line, Sheets, along, arch, over};
+use super::sheets::{Block, Drip, Hole, Hollowed, Line, Sheets, along, arch, over};
 use super::tube::{ENDS, LIP, Mouth, fell_in, within};
 
 /// Its passage: half how wide, how high, m; the most of a hall on a lighter world, of the Earth's.
@@ -36,6 +36,12 @@ const WAY: f64 = 0.9;
 const HEAD: f64 = 2.3;
 /// So many stones that dripped, at the most.
 const DRIPS: usize = 260;
+
+/// How many have a hall whose roof fell in where little rock lies over it, half how wide it is, m, of the hall at the most; its edge, of that.
+const HOLED: f64 = 0.34;
+const HOLE: [f64; 2] = [1.6, 4.6];
+const OF_HALL: f64 = 0.38;
+const EDGE: f64 = 0.16;
 
 /// Its rule's own number (`Stream`).
 const SALT: u32 = 271;
@@ -71,9 +77,28 @@ pub struct Halls {
     falls: Vec<[f64; 3]>,
     trench: Option<[f64; 2]>,
     low: Option<[f64; 2]>,
+    hole: Option<Hole>,
 }
 
 impl Halls {
+    /// Where the roof of its first hall would have fallen in, if it is one of those: up to its roof as it is, whoever knows the land over it opens it.
+    pub fn may_open(&self) -> Option<Hole> {
+        let r = &mut Stream::new(self.own, SALT + 1);
+        let h = self.halls[0];
+        if r.share() >= HOLED {
+            return None;
+        }
+        let [a, b, wide] = core::array::from_fn(|_| r.share());
+        let wide = mix(HOLE[0], HOLE[1], wide * wide).min(OF_HALL * h.half.min(h.long));
+        let on = [h.at + 0.3 * (a - 0.5) * h.long, 0.3 * (b - 0.5) * h.half];
+        let roof = self.here(on)?.roof;
+        Some(Hole { on, at: self.line.place(on), wide, roof, top: roof })
+    }
+    /// Its roof gone there, up to `top`: no stone hangs from what fell.
+    pub fn opened(&mut self, hole: Hole) {
+        self.drips.retain(|d| length([d.at[0] - hole.at[0], d.at[1] - hole.at[1]]) > (1.0 + 2.0 * EDGE) * hole.wide + d.foot);
+        self.hole = Some(hole);
+    }
     /// How high the passage of a seed is, m, before it is known where its mouth is.
     pub fn high_of(seed: u32) -> f64 {
         Halls::sized(&mut Stream::new(seed, SALT))[1]
@@ -117,7 +142,7 @@ impl Halls {
         let line = Line::bent(end + tail, &bends);
         let trench = (r.share() < CUT).then(|| [within(r, TRENCH[0]).min(half * 0.7), within(r, TRENCH[1])]);
         let low = (r.share() < LOW_IN).then(|| [start + way * mix(0.5, 0.85, r.share()), within(r, LOW)]);
-        let mut cave = Halls { line, mouth, half, high, blocks: Vec::new(), drips: Vec::new(), own: seed, halls, falls, trench, low };
+        let mut cave = Halls { line, mouth, half, high, blocks: Vec::new(), drips: Vec::new(), own: seed, halls, falls, trench, low, hole: None };
         cave.blocks = cave.strewn(r);
         cave.drips = cave.dripped(r, drips);
         cave
@@ -220,6 +245,9 @@ impl Hollowed for Halls {
     fn drips(&self) -> &[Drip] {
         &self.drips
     }
+    fn hole(&self) -> Option<Hole> {
+        self.hole
+    }
     fn half_at(&self, s: f64) -> f64 {
         let half = self.half * (1.0 + 0.14 * along(s / 7.0, self.own) + 0.06 * along(s / 2.5, self.own ^ 1));
         let rough = 1.0 + 0.06 * along(s / 5.0, self.own ^ 3);
@@ -248,6 +276,11 @@ impl Hollowed for Halls {
         let mut roof = level + cut + tall * arch(out) + pockets * (1.0 - out);
         if let Some([_, room]) = self.low {
             roof = mix(roof, ground + 0.12 + room * arch(out), self.lowers(s));
+        }
+        if let Some(h) = self.hole {
+            let [x, z] = [s - h.on[0], right - h.on[1]];
+            let edge = h.wide * (1.0 + 0.14 * over([x / 1.3, z / 1.3], self.own ^ 12));
+            roof = mix(roof, h.top, 1.0 - smooth(edge, edge + EDGE * h.wide, length([x, z])));
         }
         fell_in(self, (self.own, self.half), [s, right], [floor, roof])
     }

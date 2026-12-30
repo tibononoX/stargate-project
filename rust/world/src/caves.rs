@@ -44,6 +44,9 @@ const RAIN: f64 = 0.5;
 const DRIPS: [[f64; 2]; 2] = [[1.0, 12.0], [0.4, 1.0]];
 /// How far apart the places it is looked over at lie along it, m; how far across, in half widths.
 const LOOKS: f64 = 3.0;
+/// A hall's roof falls in only where so much rock lies over it at the most, m; the land leans so much over the hole at the most, m.
+const FELL: f64 = 9.0;
+const LEANS: f64 = 3.0;
 const ACROSS: [f64; 5] = [-0.95, -0.5, 0.0, 0.5, 0.95];
 
 /// A square of the ground: which face of the planet's cube, which column and row.
@@ -163,8 +166,11 @@ pub fn cave_of(p: &Placed, cell: Cell, ground: &mut Ground, own: &mut Own) -> Op
             let there = |v: f32, [from, to]: [f64; 2]| smooth(from, to, f64::from(v));
             Cave::Limestone(Halls::new(seed, pull, mouth, there(here.summer - here.half, DRIPS[0]) * there(here.rain, DRIPS[1])))
         };
-        let site = Site { cell, chart, high, cave };
-        site.fits(p, ground).then_some(site)
+        let mut site = Site { cell, chart, high, cave };
+        site.fits(p, ground).then(|| {
+            site.holed(p, ground);
+            site
+        })
     })
 }
 impl Site {
@@ -173,6 +179,23 @@ impl Site {
         match self.cave.mouth() {
             Mouth::Hillside => 4.0 * (self.cave.high() + OVER),
             Mouth::Fallen { .. } => self.cave.mouth().ramp(),
+        }
+    }
+    /// How far from its mouth the land may be open, m.
+    pub fn reach(&self) -> f64 {
+        let hole = self.cave.hole().map_or(0.0, |h| length(h.at) + 2.0 * h.wide);
+        (self.open() + 2.0 * self.cave.half_at(0.0)).max(hole)
+    }
+    /// The roof of its hall fallen in, if it is one of those and little enough rock lies over it.
+    fn holed(&mut self, p: &Placed, ground: &Ground) {
+        let from = self.open() + 6.0;
+        let Cave::Limestone(halls) = &mut self.cave else { return };
+        let Some(mut hole) = halls.may_open().filter(|h| h.on[0] - 2.0 * h.wide > from) else { return };
+        let land = |a: f64, off: f64| ground.bed(p, self.chart.way([hole.at[0] + off * sin(a), hole.at[1] + off * cos(a)], p.globe.radius)) - self.high;
+        let (low, high) = (0..8).map(|k| land(TAU * f64::from(k) / 8.0, 1.3 * hole.wide)).chain([land(0.0, 0.0)]).fold((f64::MAX, f64::MIN), |(a, b), l| (a.min(l), b.max(l)));
+        if high - hole.roof < FELL && high - low < LEANS {
+            hole.top = high + 1.5;
+            halls.opened(hole);
         }
     }
     /// Whether the land there holds it, its squares held: all of it in its own square of ground, so that no two ever meet.

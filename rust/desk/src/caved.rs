@@ -52,8 +52,8 @@ pub(crate) struct Cave {
     pub site: Arc<Site>,
     /// The land at its mouth, for the season's snow.
     here: Here,
-    pub opening: Opening,
-    gap: Gap,
+    pub openings: [Opening; 2],
+    gaps: [Gap; 2],
     /// How much of its ground lies under ice the year round; how light it is so far along it (`Walled::day`).
     ice: f32,
     day: Vec<(f64, f32)>,
@@ -95,7 +95,7 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     }
     let Some((_, ground, own)) = &mut room.ground else { return };
     let Some(site) = p.cave(cell, ground, own) else { return };
-    let Some(Walled { mesh, sky, over, opening, gap, lid, blocks, drips, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
+    let Some(Walled { mesh, sky, over, openings, gaps, lid, blocks, drips, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
     let mut corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: over.min(DEEPEST) }).collect();
     // (Its blocks with them: none of a block is left out for standing out of the land.)
     let mut faces = mesh.faces;
@@ -109,7 +109,7 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     let middle = core::array::from_fn(|k| (low[k] + high[k]) / 2.0);
     let round = length(core::array::from_fn::<f64, 3, _>(|k| high[k] - middle[k]));
     let ice = ground.covers(&p, site.chart.turn[1], 0.0).shares[0];
-    room.made = Some(Cave { ice, day, walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, opening, gap, middle, round });
+    room.made = Some(Cave { ice, day, walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, openings, gaps, middle, round });
 }
 
 /// How much snow lies on what of a cave's floor is open to the sky, 0 to 1: longer than on level ground, as it does in all that lies low (`ground.wgsl` `snowNow_`).
@@ -130,10 +130,9 @@ impl Cave {
         ([on(right), on(back)], [x, self.site.high, z])
     }
     /// What of the grass is left out over it (`tufts.wgsl` `Gap`).
-    fn gapped(&self, chart: &Chart, radius: f64) -> draw::caves::Gap {
+    fn gapped(&self, chart: &Chart, radius: f64) -> [draw::caves::Gap; 2] {
         let ([right, back], at) = self.laid(chart, radius);
-        let g = &self.gap;
-        draw::caves::Gap { at: [at[0] as f32, at[2] as f32, g.from, g.step], way: [right[0], right[2], back[0], back[2]].map(|v| v as f32), sides: g.sides }
+        self.gaps.map(|g| draw::caves::Gap { at: [at[0] as f32, at[2] as f32, g.from, g.step], way: [right[0], right[2], back[0], back[2]].map(|v| v as f32), sides: g.sides })
     }
     /// How much of the sky's light, and of the sun's (`to`: its way), comes to a place of the chart, if that is in it.
     fn lit(&self, (chart, radius): (&Chart, f64), p: V, to: V) -> Option<[f64; 2]> {
@@ -155,7 +154,10 @@ impl Cave {
         let day = f64::from(a.1) + f64::from(b.1 - a.1) * share;
         // (Before its mouth one stands in the open.)
         let open = (-s).clamp(0.0, 1.0);
-        Some([day + (1.0 - day) * open, self.opening.lets(q, own(to))])
+        // (In the throat of a hole in its roof, the more so the higher.)
+        let hole = cave.hole().filter(|h| length([q[0] - h.at[0], q[2] - h.at[1]]) < 1.2 * h.wide);
+        let open = hole.map_or(open, |h| open.max(((q[1] - h.roof) / (h.top - 1.5 - h.roof).max(0.5)).clamp(0.0, 1.0)));
+        Some([day + (1.0 - day) * open, self.openings.iter().map(|o| o.lets(q, own(to))).fold(0.0, f64::max)])
     }
 }
 
@@ -310,9 +312,7 @@ impl Flown {
                 rock: [rock[0], rock[1], rock[2], layers[0].or(layers[1]).unwrap_or(-1.0)],
                 dust: [dust[0], dust[1], dust[2], DUST],
                 how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, eye],
-                mouth: four(c.opening.at, 0.0),
-                wide: four(c.opening.axes[0], 0.0),
-                tall: four(c.opening.axes[1], 0.0),
+                open: c.openings.map(|o| [four(o.at, 0.0), four(o.axes[0], 0.0), four(o.axes[1], 0.0)]),
             })
         });
         scene.caves_told(&card.queue, &told);

@@ -134,3 +134,28 @@ fn its_walls_are_whole() {
     println!("{} triangles at the most, the widest {:.1} m", most.0, most.1);
     assert!(most.0 < 150_000 && most.1 < 4.5, "{most:?}");
 }
+
+/// The roof of a hall in three may fall in: open to the sky there, its floor as it was, no stone hanging in the air; as it was a little way off.
+#[test]
+fn a_roof_falls_in() {
+    let (mut opens, mut all) = (0, 0);
+    for (seed, was) in halls() {
+        all += 1;
+        let Some(mut hole) = was.may_open() else { continue };
+        opens += 1;
+        hole.top = hole.roof + 6.0;
+        let mut now = was.clone();
+        now.opened(hole);
+        let [a, b] = [&was, &now].map(|t| t.at(hole.at).unwrap());
+        assert!(a.floor == b.floor && (b.roof - hole.top).abs() < 1e-6, "{seed}: {a:?} {b:?}");
+        assert!(hole.wide > 1.5 && was.half_at(hole.on[0]) > 2.0 * hole.wide, "{seed}: {hole:?}");
+        for k in 0..8 {
+            let (sin, cos) = (f64::from(k) * 0.785).sin_cos();
+            let off = [hole.on[0] + 1.6 * hole.wide * sin, hole.on[1] + 1.6 * hole.wide * cos];
+            assert!(was.here(off) == now.here(off), "{seed}: its roof is another so far off");
+        }
+        assert!(now.drips.iter().all(|d| length([d.at[0] - hole.at[0], d.at[1] - hole.at[1]]) > hole.wide), "{seed}");
+    }
+    println!("{opens} of {all}");
+    assert!((250..450).contains(&opens), "{opens}");
+}

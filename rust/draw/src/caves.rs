@@ -33,9 +33,8 @@ pub struct Told {
     pub rock: [f32; 4],
     pub dust: [f32; 4],
     pub how: [f32; 4],
-    pub mouth: [f32; 4],
-    pub wide: [f32; 4],
-    pub tall: [f32; 4],
+    /// Its mouth and a hole in its roof (none: noughts), each an oval: its middle, its two ways.
+    pub open: [[[f32; 4]; 3]; 2],
 }
 /// Where the grass is left out over one, told after whoever walks through it (`tufts.wgsl` `Gap`): where it lies on the chart (its x and z), where along the cave
 /// it begins and how far apart its sides are told, m (0: none there); its two ways on the chart, across and along; how far it reaches to each side.
@@ -47,7 +46,7 @@ pub struct Gap {
     pub way: [f32; 4],
     pub sides: [[f32; 2]; 32],
 }
-pub(crate) const GAPS: usize = MOST * size_of::<Gap>();
+pub(crate) const GAPS: usize = 2 * MOST * size_of::<Gap>();
 /// A mesh on the card.
 #[derive(Clone)]
 struct Laid {
@@ -111,7 +110,7 @@ impl crate::scene::Scene {
         self.caves.which.is_some()
     }
     /// Where the grass is left out over them.
-    pub fn caves_gapped(&mut self, queue: &wgpu::Queue, gaps: &[Gap; MOST]) {
+    pub fn caves_gapped(&mut self, queue: &wgpu::Queue, gaps: &[[Gap; 2]; MOST]) {
         if let Some(b) = self.data.buffers.get(crate::grass::TRODDEN) {
             queue.write_buffer(b, crate::grass::TRODDEN_PLACES as u64 * 16, bytemuck::cast_slice(gaps));
         }

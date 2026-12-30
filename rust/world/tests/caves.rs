@@ -58,7 +58,7 @@ fn wrong(p: &Placed, site: &Site, ground: &mut Ground, own: &mut Own) -> Option<
     for k in 0..cave.line().long() as usize {
         for t in [-0.9, -0.4, 0.0, 0.4, 0.9] {
             let (s, at) = (k as f64, cave.line().place([k as f64, t * cave.half_at(k as f64)]));
-            let Some(sheets) = cave.at(at) else { continue };
+            let Some(sheets) = cave.at(at).filter(|_| !cave.hole().is_some_and(|h| h.by(at))) else { continue };
             let w: V3 = site.chart.way(at, radius);
             assert!(ground.hold_own(p, w, own));
             let (land, deep) = ground.wet(p, w);
@@ -127,18 +127,20 @@ fn lit_by_its_mouth(p: &Placed, on: fn(&Placed, usize) -> Vec<Cell>) {
         };
         let open = site.open();
         let [by, past, far] = [mean(-3.0, 0.5 * open), mean(open, open + 8.0), mean(open + 40.0, 400.0)];
-        println!("{:?}, {:.1} high, {:.1} wide: {} corners, {took} ms; its sky {by:.3} by its mouth, {past:.4} past it, {far:.5} far in; {:?}", site.cave.mouth(), site.cave.high(), 2.0 * site.cave.half(), w.sky.len(), w.opening);
-        assert!(by > 0.05 && past < 0.2 * by && far < 0.01, "{:?}", site.cell);
-        assert!(w.over.iter().enumerate().all(|(n, o)| *o > 0.0 || n / w.mesh.ring >= many || w.mesh.rings[n / w.mesh.ring] < open + 1.0), "it stands out of the land far in");
+        println!("{:?}, {:.1} high, {:.1} wide: {} corners, {took} ms; its sky {by:.3} by its mouth, {past:.4} past it, {far:.5} far in; {:?}", site.cave.mouth(), site.cave.high(), 2.0 * site.cave.half(), w.sky.len(), w.openings);
+        let holed = |s: f64| site.cave.hole().is_some_and(|h| (s - h.on[0]).abs() < 2.0 * h.wide);
+        assert!(by > 0.05 && past < 0.2 * by && (far < 0.01 || site.cave.hole().is_some()), "{:?}", site.cell);
+        assert!(w.over.iter().enumerate().all(|(n, o)| *o > 0.0 || n / w.mesh.ring >= many || w.mesh.rings[n / w.mesh.ring] < open + 1.0 || holed(w.mesh.rings[n / w.mesh.ring])), "it stands out of the land far in");
         // (Its outline, as the grass is told it, is the lid's.)
         for f in &w.lid.1 {
             let [x, z] = [0, 2].map(|i| f.iter().map(|k| w.lid.0[*k as usize][i]).sum::<f32>() / 3.0);
-            let on = ((z - w.gap.from) / w.gap.step).clamp(0.0, 30.999);
-            let [a, b] = [0, 1].map(|s| w.gap.sides[on as usize][s] * (1.0 - on.fract()) + w.gap.sides[on as usize + 1][s] * on.fract());
+            let gap = &w.gaps[usize::from(site.cave.hole().is_some_and(|h| h.by([x, z].map(f64::from))))];
+            let on = ((z - gap.from) / gap.step).clamp(0.0, 30.999);
+            let [a, b] = [0, 1].map(|s| gap.sides[on as usize][s] * (1.0 - on.fract()) + gap.sides[on as usize + 1][s] * on.fract());
             assert!(x > a - 0.6 && x < b + 0.6, "{:?}: {x}, {z} out of {a} to {b}", site.cell);
         }
-        let [x, y, z] = w.opening.at;
-        assert!(z < open + 2.0 && x.abs() < 2.0 * site.cave.half() + 3.0 && y > -1.0, "{:?}", w.opening);
+        let [x, y, z] = w.openings[0].at;
+        assert!(z < open + 2.0 && x.abs() < 2.0 * site.cave.half() + 3.0 && y > -1.0, "{:?}", w.openings);
     }
 }
 

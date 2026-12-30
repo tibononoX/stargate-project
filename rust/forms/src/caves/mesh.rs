@@ -74,10 +74,12 @@ fn rings(t: &dyn Hollowed, open: f64) -> Vec<f64> {
     while last > 0.0 && !room(last) {
         last -= FINE;
     }
+    // (As near by a hole in its roof.)
+    let holed = |s: f64| t.hole().is_some_and(|h| (s - h.on[0]).abs() < 1.6 * h.wide);
     let mut all = vec![first];
     let mut s = first;
     while s < last {
-        s = (s + if s < open + PAST || s > last - PAST { FINE } else { APART }).min(last);
+        s = (s + if s < open + PAST || s > last - PAST || holed(s) { FINE } else { APART }).min(last);
         all.push(s);
     }
     all

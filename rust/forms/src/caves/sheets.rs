@@ -78,6 +78,21 @@ pub struct Drip {
     pub foot: f64,
 }
 /// What every kind of cave tells of itself.
+/// Where a hall's roof fell in, open to the sky: how far along and to its right, m; the same as a place; half how wide; where its roof was, and how high it goes now, out of the land.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hole {
+    pub on: [f64; 2],
+    pub at: [f64; 2],
+    pub wide: f64,
+    pub roof: f64,
+    pub top: f64,
+}
+impl Hole {
+    /// Whether a place is by it: of it, not of the cave's mouth.
+    pub fn by(&self, at: [f64; 2]) -> bool {
+        length([at[0] - self.at[0], at[1] - self.at[1]]) < 2.0 * self.wide
+    }
+}
 pub trait Hollowed {
     fn line(&self) -> &Line;
     fn mouth(&self) -> Mouth;
@@ -88,6 +103,9 @@ pub trait Hollowed {
     fn blocks(&self) -> &[Block];
     fn drips(&self) -> &[Drip] {
         &[]
+    }
+    fn hole(&self) -> Option<Hole> {
+        None
     }
     /// Its floor and its roof so far along its middle line, and so far to its right, m; none outside its walls. What stands over the land is the land's to leave out:
     /// from a hillside it runs out some way before its mouth.

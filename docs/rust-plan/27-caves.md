@@ -65,7 +65,7 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 | **C6** | **Built.** Walking in it; the camera | `sim/src/foot.rs`, `desk/src/walking.rs` | 5 to 8 |
 | **C7** | **Built.** What lies at its mouth, and what no longer grows there | `world/src/patch/stand.rs`, the grass's and stones' placing | 3 to 5 |
 | **C8** | **Built.** How it sounds | `desk/src/round.rs`, `lay.rs` | 2 to 3 |
-| **C9** | **Begun on 2026-12-30**: limestone built ([as built](#c9-the-other-kinds-one-whole-at-a-time)), but for the hole in a hall's roof; then sea and ice, one whole at a time | `forms/src/caves/` | 8 to 14 |
+| **C9** | **Begun on 2026-12-30**: limestone built ([as built](#c9-the-other-kinds-one-whole-at-a-time)); then sea and ice, one whole at a time | `forms/src/caves/` | 8 to 14 |
 | **C10** | Arches and rock shelters, as rocks | `forms/src/rocks/ways.rs`, `sim/src/met.rs` | 4 to 7 |
 | **C11** | Gates in caves | `world/src/map/place.rs`, C1's chamber | 6 to 10 |
 
@@ -135,7 +135,8 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
    - **Where**: a world whose rock is limestone, where half a metre of rain falls a year and plants grow. In a trial, one square kilometre in every three to seven held one: worlds 1, 3 and 3002.
    - **Its stones**: rows along the roof's cracks, each over what rose under it, some met as pillars; none in cold or dry land, up to 260 in a warm wet one. White to rusty by the cave.
    - **Heard**: one stone in seven lets drops fall, each at its own pace, where it stands.
-   - **Left**: the hole in a hall's roof. Not made: water standing or running in it.
+   - **A hole in a hall's roof**, in one of three where 9 m of rock or less lies over it: 3 to 9 m wide, the day falls in by it, one may fall in too and walks out by the mouth (`Halls::may_open`, `Site::holed`).
+   - Not made: water standing or running in it.
 2. **Sea** (cliffs are Game - Rust conversion's, page 41 of the ground, not in here yet: a mouth in one is talked over with it when it is there): a wedge into a cliff, its floor under the water at its mouth. The sea is level, so it runs in by itself; its waves inside are the risk.
 3. **Ice**: blue by what the light goes through; under glaciers' tongues. After the ice's own look is settled.
 
