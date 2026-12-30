@@ -22,7 +22,7 @@ farther off; their leaves' colours and accents kept through every level (section
 
 Each rule says what it says, its numbers (with units), from what data, its source ([S1] and so on, in [sources.md](terrain/sources.md)) and how it
 is seeded. Figures are approximate where science is: a rule gives the range real worlds show, the seed picks within it. Earth is the yardstick: g in
-Earth's gravity, R in Earth's radius, ages in billions of years (Gyr). The art stays the owner's: flat, crisp, never photographic, never marbled.
+Earth's gravity, R in Earth's radius, ages in billions of years (Gyr). The art is the game's as it looks now (LOOK_RULES.md), never photographic, never marbled.
 The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the pyramid"): facts, geology, the surface, climate, biomes, the ground.
 
 ## Where each section is

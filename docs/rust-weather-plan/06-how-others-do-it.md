@@ -33,7 +33,7 @@ read in a players' wiki or a modder's notes, not the maker's own words.
 
 | Game | How | What we take |
 |---|---|---|
-| **The Witness** | First a painted dome (mostly plain blue, and sharp clouds need huge pictures); then a procedural gradient with painted layers; far clouds flat cut-outs, near puffy ones from crossed planes like its plants, shaded softly with no cloud shading another, normals bent out from each cloud's middle, a glow towards the sun | **Uniform masses, one large soft gradient, the glow round the sun**: the look to aim the light at |
+| **The Witness** | First a painted dome (mostly plain blue, and sharp clouds need huge pictures); then a procedural gradient with painted layers; far clouds flat cut-outs, near puffy ones from crossed planes like its plants, shaded softly with no cloud shading another, normals bent out from each cloud's middle, a glow towards the sun | **Uniform masses, one large soft gradient, the glow round the sun** |
 | **Sea of Thieves** | Solid meshes lit cheaply as if light went through them, drawn at a quarter size and blurred, edges made fluffy by a warp, far ones cut crisp | Crisp far edges, soft near ones |
 | **Ghost of Tsushima** | Clouds, haze and particles all lit from the same tables of the air, then shifted as a whole by artists | One light for clouds and air |
 | **Genshin Impact**, **Zelda: Tears of the Kingdom**, **Sable**, **Firewatch** | Layers of painted sprites over a procedural dome; sparse volumes with far ones flat; fog by biome carrying the depth; fog coloured from a painted ramp by distance | |
