@@ -46,6 +46,7 @@ Hours are of a session's own work, not counting the wait for a turn. Each leaves
 | DG10 | Fly by one order (DG4, both ships) | 2 to 4 |
 | DG11 | Shorter waits, measured first | 3 to 5 |
 | DG12 | A copy opens where its list begins, not at the gate; beside any moon or planet by one order | 1 to 2 |
+| DG13 | The "before" pictures taken once and kept by the tool itself (ND1 of [workflow 17](../workflow/17-nothing-done-twice.md)); after the first release | 1 to 2 |
 
 16 to 28 hours. **DG5, DG6 and DG7 first** (6 to 11): they mend what costs the most, and need nothing of the others. DG8 to DG11 can come in any order.
 Each is handed over as it is finished, so that the sessions have it at once.
@@ -183,6 +184,22 @@ Of the last 46 lists still kept, 32 waited for all that is round the gate of wor
 - **`be` from one ship's seat to another's** left one sitting in the first, headless, in every picture after (World - Plants, 2026-12-30): mended.
 - Found by it: a ship by a moon nearer than 30 of its planet's radii gains the planet's turning as its own speed when a world takes over: the game's own, ticket 240 (Game - Spaceships). `near` puts a ship so that it does not meet
   it from world 3000; from one near moon straight to another it still does.
+
+### DG13. The "before" kept by the tool (waits for the first release)
+
+Agreed by the owner on 2026-12-30 ("Do them all": ND1 of [workflow 17](../workflow/17-nothing-done-twice.md)). It begins once the first release is out, as ND2 to ND6 do. Read and thought out that day, no code written:
+
+- **Where**: `both` in `rust/tools/drive.mjs` opens the two programs and empties both folders of pictures at each run; `opened`, `begun` and `apartNamed` serve it; `compared` in `rust/tools/paired.mjs` takes two whole folders.
+- **What is kept**: in `<folder>/before`, beside the pictures, one file with the program (its path, and a sum of what is in it), the options without `--who`, the clock (`--now`, which later runs are given), and
+  for each stretch of the list its lines, its pictures and the day they were taken. So the same `<folder>` is named each time. The program itself may be gone, as long as no picture is missing.
+- **A stretch**: from one line that begins anew to the next, by the game's own rule (`Order::begins_anew`, `rust/desk/src/driven/orders.rs`). Taken with it, and part of what must be the same: the lines before the
+  first of them, the last line before it that names a world if it names none (`moves_world`), and what lasts from one stretch to the next (`hour`, `weather`, `worn`).
+- **What is opened**: the old game for the stretches not kept, those alone, by the kept clock; another program, other options or another clock, all of them, with the reason told. A picture the old game could not
+  take is remembered so, or it would be opened for it at every run; one never opened (somebody times, a copy is open) is not.
+- **`compared` told which pictures are this list's**: those kept for another list would be told as "before alone".
+- **Cleared**: `<folder>/before` deleted by its session once the piece is merged (workflow 4); deleted earlier, it is taken again.
+
+**It ends when** the same short list run twice opens the old game the first time only, one line added opens it for that line alone, and [the recipe](../../rust/docs/recipes/driving-an-open-copy.md)'s "Before and after" says so.
 
 ## Left out
 
