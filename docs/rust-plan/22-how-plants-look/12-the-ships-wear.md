@@ -62,6 +62,12 @@ the light shines, a web round the sun, thick close to it; broken, pressed harder
 thousands for the price of four. Three ways of deep ones, few, are looked for everywhere. The glass they are laid on is pulled about by a noise, so that they bend together. Tried first on paper, with no
 game: the first were too neat, as stars' trails, and too many pits looked like stars.
 
+### Kept out of their rooms (2026-12-30)
+
+The owner, with a picture of the jumper's dashboard, moss in its slots: "the new weathering layers can bleed INSIDE the model sometimes". The wear goes by a surface's material, and what is dark and sunk
+in the jumper's rooms (the dashboard's slots, the bulkhead's grooves, the hollows of the aft bays) was of the hull's seams' (`mat::GAP`). It has one of its own now, `mat::SLOT`, painted the same.
+What bears the weather is told once, `mat::WEATHERED`, and a test holds both ships' rooms to none of it, at every level of detail (`forms/tests/worn.rs`).
+
 ## How fast, in real time
 
 From none to all, and from all to none where nothing hastens it: the constants of `world/src/moment/ship_worn.rs`, to be changed there. Twelve hours at the most (the owner, 2026-12-29; one hour at first).
@@ -108,3 +114,4 @@ Each ship begins with a few of its own. No scorch from heat: a jumper does not g
 | SW1b | A better look with no patterns, up to 12 hours, a little on the glass (the owner, 2026-12-29) | both ships looked at in the Model Viewer by each kind of place, and from the seats | Done and timed 2026-12-29 |
 | SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Done and timed 2026-12-29, the glass made anew with it |
 | SW3 | The windshields' scratches made anew, after photographs (the owner, 2026-12-30) | looked at from both ships' seats before the sun, by day, low and in space; timed | Begun 2026-12-30 |
+| SW4 | None of it in the ships' rooms (the owner, 2026-12-30) | a test on both ships; looked at from their seats and their aft rooms | Begun 2026-12-30 |

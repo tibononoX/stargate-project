@@ -71,7 +71,7 @@ fn gritPits_(p: vec2f, apart: f32, share: f32, px: f32, own: i32) -> f32 {
   let m: f32 = fract(23.7 * r.z + 7.0);
   let wide: f32 = 0.00012 + 0.0004 * m * m * m * m * m;
   let soft: f32 = 0.5 * wide + 0.5 * px;
-  return step(1.0 - 2.0 * share, r.z) * exp(-dot(off, off) / (soft * soft)) * min(1.0, wide * wide / (px * px));
+  return step(1.0 - 2.0 * share, r.z) * (0.1 + 0.9 * m * m * m) * exp(-dot(off, off) / (soft * soft)) * min(1.0, wide * wide / (px * px));
 }
 // (Next to white: a scratch splits the light a little.)
 fn tinted_(t: f32) -> vec3f { return 1.0 + 0.16 * sin(6.2832 * t + vec3f(0.0, 2.1, 4.2)); }
@@ -109,11 +109,11 @@ fn scratched_(q: vec2f, h: vec2f, near: f32, worn: f32, struck: f32, px: f32) ->
   }
   // (These went their own way, all but straight.)
   for (var k: i32 = 0; k < 3; k++) {
-    let deep: OneLine_ = strand_(GOUGES_, q + 0.25 * (p - q), h, f32(k) + 0.37, 0.42 * struck, px);
+    let deep: OneLine_ = strand_(GOUGES_, q + 0.1 * (p - q), h, f32(k) + 0.37, 0.42 * struck, px);
     lit += 1.1 * deep.lit * tinted_(deep.tint);
     hides = max(hides, 0.35 * deep.much);
   }
-  lit += 0.7 * gritPits_(q, 0.0045, 0.16 * worn * rub * rub, px, 51) + 0.7 * gritPits_(q + 0.3, 0.013, 0.2 * worn * rub, px, 52);
+  lit += 0.55 * gritPits_(q, 0.0045, 0.16 * worn * rub * rub, px, 51) + 0.55 * gritPits_(q + 0.3, 0.013, 0.2 * worn * rub, px, 52);
   // (Brightest close to the sun; and what is too fine to be seen one by one, a faint bloom.)
   return vec4f(lit * (0.03 + 1.9 * exp(-5.0 * near) + 3.0 * exp(-40.0 * near)) + 0.016 * worn * rub * exp(-9.0 * near), hides);
 }

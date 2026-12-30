@@ -41,7 +41,7 @@ pub(super) fn fittings(mesh: &Mesh, s: &Side, first: f64) {
     let root = [[-0.36, 1.41], [-0.145, 1.409], [-0.186, 1.48], [-0.29, 1.479]];
     sloped(mesh, &wall, &root, &front, off(1.006), off(0.978), mul(cabin, 1.15));
     mesh.laid(&wall, &front, off(0.978), mul(cabin, 1.02), mat::CABIN, false, None);
-    mesh.laid(&wall, &[[-0.303, 1.43], [-0.207, 1.43], [-0.22, 1.459], [-0.277, 1.459]], off(0.978) + 0.0012, DARK, mat::GAP, false, None);
+    mesh.laid(&wall, &[[-0.303, 1.43], [-0.207, 1.43], [-0.22, 1.459], [-0.277, 1.459]], off(0.978) + 0.0012, DARK, mat::SLOT, false, None);
     for a in [-0.287, -0.262, -0.238] {
         let mark = [[a, 1.4325], [a + 0.016, 1.4325], [a + 0.022, 1.4475], [a + 0.026, 1.4565], [a + 0.013, 1.4565], [a + 0.007, 1.4475]];
         mesh.laid(&wall, &mark, off(0.978) + 0.0022, [0.36, 0.35, 0.39], mat::CABIN, false, None);
@@ -52,7 +52,7 @@ pub(super) fn fittings(mesh: &Mesh, s: &Side, first: f64) {
     mesh.slab(&wall, &over, 0.0, 0.012, mul(cabin, 1.0), mat::CABIN);
     for [a, h] in [[0.006, 1.418], [0.036, 1.418]] {
         let (up, along) = (1.545 - h, 0.118);
-        mesh.laid(&wall, &[[a, h], [a + 0.016, h], [a + 0.016 + along, h + up], [a + along, h + up]], 0.0132, DARK, mat::GAP, false, None);
+        mesh.laid(&wall, &[[a, h], [a + 0.016, h], [a + 0.016 + along, h + up], [a + along, h + up]], 0.0132, DARK, mat::SLOT, false, None);
         let strip = [[a + 0.016, h], [a + 0.0185, h], [a + 0.0185 + along, h + up], [a + 0.016 + along, h + up]];
         mesh.laid(&wall, &strip, 0.0136, mul(cabin, 1.5), mat::CABIN, false, None);
     }
