@@ -67,7 +67,7 @@ const SWAPS: [(&str, &str); 13] = [
     ("made/pass_colour", NEAR),
     ("made/airNear", "no_air"),
     ("made/airFar", "no_air"),
-    ("rings", "textures/no_rings"),
+    ("rings", "no_rings"),
     ("walls", "textures/no_walls"),
     ("ground/laid_by", "textures/laid_by"),
     ("falls/shade", "textures/no_shade"),

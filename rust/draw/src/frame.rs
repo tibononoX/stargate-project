@@ -114,7 +114,7 @@ impl Scene {
             When::Climbing => self.climbed && self.given.kind != "airless",
             When::Clouded => self.clouds.drawn(),
             When::Dotted => self.dots_told() > 0,
-            When::Always | When::Shown => FRAME[k].name != "walls" || self.trust.rock_kept,
+            When::Always | When::Shown => FRAME[k].name != "walls" || !self.trust.rock_anew,
         };
         self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
     }

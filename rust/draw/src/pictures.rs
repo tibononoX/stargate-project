@@ -98,7 +98,7 @@ pub struct Pictures {
 }
 
 impl Pictures {
-    /// `lean`: none of `NOT_BESIDE`; `rock_kept`: with those of the walls of rock (`Trust`); `by`: what another scene drawn in the same frames has in common with it (`common`), if it is as large.
+    /// `lean`: none of `NOT_BESIDE`; `rock_kept`: with those of the walls of rock (`Trust::rock_anew`); `by`: what another scene drawn in the same frames has in common with it (`common`), if it is as large.
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], (lean, rock_kept): (bool, bool), by: Option<&Common>) -> Option<Pictures> {
         let by = by.filter(|b| b.size == size);
         let [width, height] = size;
