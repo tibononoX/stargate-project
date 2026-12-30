@@ -9,7 +9,7 @@ pub mod dhd;
 mod dotted;
 pub mod dxil;
 pub use packet::eye;
-pub mod frame;
+mod frame;
 pub mod gate;
 mod gate_waves;
 pub mod given;

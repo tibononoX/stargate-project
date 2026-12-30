@@ -132,8 +132,6 @@ pub struct Told {
     pub bare: bool,
     /// His flashlight on from the start (`torch.rs`).
     pub torch: bool,
-    /// The paint of the walls of rock kept from frame to frame (`draw::frame::ROCK_KEPT`).
-    pub rock_kept: bool,
     pub sunmap: Option<f64>,
     pub suns_timed: bool,
     /// What is asked kept beat by beat in this file as the window closes; or such a file played before a picture is taken.
@@ -187,6 +185,7 @@ pub struct By {
     pub fxc: bool,
     pub text: bool,
     pub unchecked: bool,
+    pub rock_kept: bool,
     pub salt: Option<u32>,
 }
 
@@ -230,6 +229,7 @@ impl By {
             "--fxc" => &mut self.fxc,
             "--by-text" => &mut self.text,
             "--unchecked" => &mut self.unchecked,
+            "--rock-kept" => &mut self.rock_kept,
             // (The game's own since 2026-12-25, the last since 2026-12-28: they say nothing any more.)
             "--new-light" | "--new-suns" | "--new-body" => return true,
             _ => return false,
@@ -335,7 +335,6 @@ impl Told {
                 "--levels" => t.levels = true,
                 "--bare" => t.bare = true,
                 "--torch" => t.torch = true,
-                "--rock-kept" => t.rock_kept = true,
                 "--pads" => t.pads = true,
                 "--old-look" => (t.old_look, t.from.today_s_land) = (true, true),
                 "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),

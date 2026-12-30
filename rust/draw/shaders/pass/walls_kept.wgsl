@@ -1,10 +1,8 @@
-//! uses: smoothing, walls_far
+//! uses: bound, piece, walls_far
 
 // The paint of the walls of rock as it was laid a frame ago, moved to where its rock is seen now. What was not seen then, or stood where another rock does, is not laid: it is painted
 // as it is lit, as if none were kept, till its tile's turn (pass/walls.wgsl). A program of its own, a small one: within the land's own, as large as that is, this alone took 1.5 ms.
 // By the eye as it stands, not a hair aside as each frame is drawn: standing still, each point is its own.
-@group(3) @binding(59) var u_wallsWere: texture_2d_array<f32>;
-
 // A layer read by the curve through its points round the place, as `before_` reads the picture before (smoothing.wgsl): read plainly, each frame of walking would blur it.
 fn sharp_(k: i32, at: vec2f, size: vec2f) -> vec4f {
   let mid: vec2f = floor(at - 0.5) + 0.5;
@@ -29,18 +27,14 @@ fn pixels(@builtin(position) at: vec4f) -> Laid {
   let none: Laid = Laid(vec4f(0.0), vec4f(0.0), vec4f(0.0));
   let ahead: f32 = NEAREST_ / max(textureLoad(u_onceDepth, vec2i(at.xy), 0), 1e-30);
   let step_: f32 = fwidth(ahead);
-  // (`walls`: under nought where none was laid a frame ago; `mode` 2: it is known where the eye was.)
-  if (smoothing.walls < 0.0 || smoothing.mode < 1.5 || smoothing.mode > 2.5) { return none; }
   let size: vec2f = vec2f(textureDimensions(u_wallsWere));
-  let from_eye: vec3f = vec3f((2.0 * at.xy / size - 1.0) * smoothing.wide * ahead, -ahead);
-  let then: vec3f = smoothing.turn * from_eye + smoothing.went;
-  if (then.z >= 0.0) { return none; }
-  let on: vec2f = (0.5 * then.xy / (smoothing.was * -then.z) + 0.5) * size;
-  if (any(on < vec2f(1.5)) || any(on > size - 1.5)) { return none; }
+  let was: vec3f = wallWas_(at.xy, ahead, size);
+  if (was.z <= 0.0) { return none; }
+  let on: vec2f = was.xy;
   // (All four of the points round it laid, and the nearest as far as it should be: what stood before it then was another rock.)
   if (textureSampleLevel(u_wallsWere, held, on / size, 2, 0.0).z < 0.995) { return none; }
   let deep: f32 = aheadOf_(textureLoad(u_wallsWere, vec2i(on), 1, 0).zw);
-  if (abs(deep + then.z) > min(1.5 * step_, 0.02 * ahead) + 0.003 * ahead) { return none; }
+  if (abs(deep - was.z) > min(1.5 * step_, 0.02 * ahead) + 0.003 * ahead) { return none; }
   let far_: vec2f = aheadTold_(ahead);
   // (Standing still, its own point.)
   if (all(abs(on - at.xy) < vec2f(0.01))) {

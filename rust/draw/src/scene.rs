@@ -170,7 +170,7 @@ impl Scene {
         }
         // (None but where a world's land is made: `live`.)
         Pages::new(device, &mut data, 1, false);
-        let pictures = Pictures::new(device, queue, given.size, beside_only, beside.map(|by| &by.pictures)).ok_or("no pictures")?;
+        let pictures = Pictures::new(device, queue, given.size, (beside_only, trust.rock_kept), beside.map(|by| &by.pictures)).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("draws"),
             size: size_of::<made::Draw>() as u64,
@@ -318,7 +318,7 @@ impl Scene {
             if whole {
                 std::mem::swap(&mut self.pictures, &mut from.pictures);
             } else {
-                self.pictures = Pictures::new(device, queue, from.pictures.size, false, Some(&from.pictures.common())).ok_or("no pictures")?;
+                self.pictures = Pictures::new(device, queue, from.pictures.size, (false, self.trust.rock_kept), Some(&from.pictures.common())).ok_or("no pictures")?;
             }
             self.glow_sized(device, from.glows())?;
             self.hands(from);
@@ -392,7 +392,7 @@ impl Scene {
     /// The same of one drawn beside another's (`by`): what they share of their pictures, that one's (`pictures::SHARED`).
     pub fn resize_by(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], by: Option<&Scene>) -> Result<(), String> {
         if size != self.pictures.size && size[0] > 0 && size[1] > 0 {
-            self.pictures = Pictures::new(device, queue, size, self.beside_only, by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
+            self.pictures = Pictures::new(device, queue, size, (self.beside_only, self.trust.rock_kept), by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
             if let Some(w) = &mut self.whole {
                 w.sized(device, &mut self.data, size);
             }

@@ -101,6 +101,8 @@ pub struct Trust {
     pub dxil: Option<Arc<dyn Dxil>>,
     /// Each changed in what it answers, by less than can be seen: no compiler has kept it. What a first start takes.
     pub salt: Option<u32>,
+    /// The paint of the walls of rock kept from frame to frame (`pass/walls.wgsl`): till the owner has seen it, only where it is asked for (`--rock-kept`; docs/rust-plan/14, V5).
+    pub rock_kept: bool,
 }
 
 /// The kind of tile whose program draws another kind's until that one's own is made: the same ground, told besides of what none of it has (no volcano,

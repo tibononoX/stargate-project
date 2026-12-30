@@ -32,7 +32,7 @@ pub struct Block {
     ridden: f32,
     /// How much more open the eye is than at the last frame: what was kept of it is told so (`kept_`). 1 where the picture holds the screen's numbers.
     exposed: f32,
-    /// The walls' paint: which frame it is, 1 to 40, over and over; under 0 where none was laid at the last one (`pass/walls.wgsl`).
+    /// The walls' paint: which frame it is, 1 to 9, over and over; under 0 where none was laid at the last one (`pass/walls.wgsl`).
     pub(crate) walls: f32,
     pad: [f32; 2],
 }

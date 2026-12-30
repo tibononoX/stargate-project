@@ -10,6 +10,7 @@ One sample a pixel for everything, its edges smoothed: over several frames (the 
 - `draw/src/smooth.rs`
 - `draw/shaders/pass/smooth.wgsl`
 - `draw/shaders/smoothing.wgsl`
+- `draw/shaders/smoothing_told.wgsl`
 - `draw/shaders/pass/keep.wgsl`
 - `draw/shaders/swift.wgsl`
 

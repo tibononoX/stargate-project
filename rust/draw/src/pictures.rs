@@ -98,8 +98,8 @@ pub struct Pictures {
 }
 
 impl Pictures {
-    /// `lean`: none of `NOT_BESIDE`; `by`: what another scene drawn in the same frames has in common with it (`common`), if it is as large.
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], lean: bool, by: Option<&Common>) -> Option<Pictures> {
+    /// `lean`: none of `NOT_BESIDE`; `rock_kept`: with those of the walls of rock (`Trust`); `by`: what another scene drawn in the same frames has in common with it (`common`), if it is as large.
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], (lean, rock_kept): (bool, bool), by: Option<&Common>) -> Option<Pictures> {
         let by = by.filter(|b| b.size == size);
         let [width, height] = size;
         let mut all: Vec<(usize, wgpu::Texture)> = Vec::new();
@@ -131,7 +131,7 @@ impl Pictures {
                 texture_binding_view_dimension: None,
             })));
         }
-        let walls = Pictures::walls(device, if lean || !crate::frame::rock_kept() { [1, 1] } else { size })?;
+        let walls = Pictures::walls(device, if lean || !rock_kept { [1, 1] } else { size })?;
         bytes += walls.iter().map(|(w, _)| w.texture().size()).map(|s| 4 * u64::from(s.width) * u64::from(s.height) * u64::from(s.depth_or_array_layers)).sum::<u64>();
         let of = |r: Res| placed.iter().find(|(o, _)| *o == r).and_then(|(_, k)| all.iter().find(|(j, _)| j == k)).map(|(_, t)| t);
         let layer = |g: &wgpu::Texture, k: u32| {

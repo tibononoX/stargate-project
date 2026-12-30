@@ -46,11 +46,6 @@ pub(crate) struct Standing {
     /// How much light one of the eye's units is, cd/m² (`u_adapted`).
     pub open: f32,
 }
-/// Whether that paint is kept at all, told once, before the first scene (`--rock-kept`): till the owner has seen it, only where it is asked for (docs/rust-plan/14, V5).
-pub static ROCK_KEPT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-pub(crate) fn rock_kept() -> bool {
-    ROCK_KEPT.load(std::sync::atomic::Ordering::Relaxed)
-}
 /// The paint of the walls of rock, kept from frame to frame in two pictures that take turns (`pass/walls.wgsl`): which of them is drawn into, and whether the other was at the last frame.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Walls {
@@ -91,7 +86,7 @@ impl Scene {
         self.aside.smooth.clock = s.clock;
         self.aside.smooth.open = s.open;
         let (by, mut block) = self.aside.smooth.step(s.stood, self.pictures.size);
-        block.walls = (1.0 + self.aside.smooth.turn(40) as f32) * if self.aside.walls.laid { 1.0 } else { -1.0 };
+        block.walls = (1.0 + self.aside.smooth.turn(9) as f32) * if self.aside.walls.laid { 1.0 } else { -1.0 };
         let (mut see, mut way) = (s.see, s.way);
         packet::eye::shifted(&mut see, &mut way, by);
         let at = core::mem::offset_of!(made::Frame, u_way) as u64;
@@ -119,7 +114,7 @@ impl Scene {
             When::Climbing => self.climbed && self.given.kind != "airless",
             When::Clouded => self.clouds.drawn(),
             When::Dotted => self.dots_told() > 0,
-            When::Always | When::Shown => FRAME[k].name != "walls" || rock_kept(),
+            When::Always | When::Shown => FRAME[k].name != "walls" || self.trust.rock_kept,
         };
         self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
     }
@@ -287,17 +282,16 @@ impl Scene {
                     }
                 }
             }
-            "walls" | "wallsKept" => {
-                if self.with(p, base, None).is_some() {
-                    p.set_stencil_reference(1);
-                    p.draw_indirect(&self.pictures.lists[&Res::Drawn], 16 * u64::from(KINDS));
-                }
+            "walls" | "wallsKept" if self.with(p, base, None).is_some() => {
+                p.set_stencil_reference(1);
+                p.draw_indirect(&self.pictures.lists[&Res::Drawn], 16 * u64::from(KINDS));
             }
-            "trees" | "trees_early" => {
-                if self.with(p, base, None).is_some() {
-                    self.trees.draw(p);
-                }
-            }
+            "walls" | "wallsKept" => {}
+            "trees" | "trees_early" | "afar" => match self.with(p, base, None) {
+                Some(_) if base == "afar" => self.trees.draw_far(p),
+                Some(_) => self.trees.draw(p),
+                None => {}
+            },
             "stones" | "sown" | "sown_early" => {
                 if self.with(p, base, None).is_some() {
                     self.things.draw(p, crate::strewn::Drawn::of(base));
@@ -307,11 +301,6 @@ impl Scene {
             "under" if self.specks.is_some() && self.with(p, base, None).is_some() => {
                 p.set_stencil_reference(1);
                 self.things.draw_under(p);
-            }
-            "afar" => {
-                if self.with(p, base, None).is_some() {
-                    self.trees.draw_far(p);
-                }
             }
             "gate" | "gate_early" if self.with(p, base, None).is_some() => {
                 p.set_stencil_reference(OF_THE_GATE);
