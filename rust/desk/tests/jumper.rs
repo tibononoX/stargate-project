@@ -312,10 +312,14 @@ fn cold() -> Option<u32> {
     std::env::var_os("COLD").map(|_| std::process::id())
 }
 /// While another world is being made, a beat as long as the player's: the flight, run faster, would be there before its programs, which take what
-/// they take (ticket 34: some seconds on a first start).
-fn in_its_time(f: &Flown, began: std::time::Instant) {
-    if f.others.making() {
-        std::thread::sleep(std::time::Duration::from_secs_f64(8.0 / 120.0).saturating_sub(began.elapsed()));
+/// they take (ticket 34: some seconds on a first start). So too, for two minutes in all (`left`, s), while it is made and its land is not laid in yet: its
+/// squares are jobs of the pool's, which a busy computer has late (ticket 224: the moon was come to before its land).
+fn in_its_time(f: &Flown, began: std::time::Instant, left: &mut f64) {
+    let waits = *left > 0.0 && f.others.gone == 0 && f.scenes_beside().next().is_some() && !f.drawn_beside();
+    if f.others.making() || waits {
+        let rest = std::time::Duration::from_secs_f64(8.0 / 120.0).saturating_sub(began.elapsed());
+        std::thread::sleep(rest);
+        *left -= rest.as_secs_f64();
     }
 }
 
@@ -358,6 +362,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
     let sat = seated(&mut f);
     let (began, mut landed, mut said) = (std::time::Instant::now(), false, Vec::new());
     let (mut seen, mut sky, mut after, mut lit, mut turned) = (Watch::default(), desk::skyward::Skyward::default(), 0, false, began);
+    let mut waits = 120.0;
     for k in 0..90_000usize {
         let s = f.ship.as_ref().unwrap();
         let (b, fl, r) = (s.flying.ship, &s.flying, f.over.radius());
@@ -425,7 +430,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             card.device.poll(wgpu::PollType::Poll).expect("drawn");
             let took = timed.elapsed().as_secs_f64() * 1000.0;
             seen.took(&f, took);
-            in_its_time(&f, timed);
+            in_its_time(&f, timed, &mut waits);
             if gone < f.others.gone {
                 seen.far = f.far_beside(left).map(|(kept, _)| (far, kept));
                 seen.eye = Some(f.over.light.open()[1] / open);
@@ -541,7 +546,8 @@ fn two_worlds_are_drawn_beside_at_once() {
     let (middle, small) = (13, 12);
     let (mut sky, mut two, mut first) = (desk::skyward::Skyward::default(), 0, None);
     let (from, mut k) = (std::time::Instant::now(), 0usize);
-    while k < 24_000 {
+    // (By the clock too, as `a_card_lost_near_a_moon_is_met`: laid in late, the first left the second no steps, ticket 224.)
+    while k < 24_000 || from.elapsed().as_secs() < 240 {
         let makes = made_yet(&f, from);
         if !makes {
             f.step(&Asked::default());

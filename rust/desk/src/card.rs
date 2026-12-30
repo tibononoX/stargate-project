@@ -89,6 +89,10 @@ impl Card {
     pub fn lost(&self) -> bool {
         self.lost.load(Relaxed)
     }
+    /// The same, for who asks from another thread.
+    pub(crate) fn lost_flag(&self) -> Arc<AtomicBool> {
+        self.lost.clone()
+    }
     /// Given up.
     pub fn lose(&self) {
         self.lost.store(true, Relaxed);

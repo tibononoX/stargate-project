@@ -11,6 +11,7 @@ pub mod ground;
 mod laid;
 mod looks;
 pub mod marked;
+mod named;
 mod painted;
 pub mod sights;
 pub mod stands;

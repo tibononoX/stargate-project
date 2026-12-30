@@ -23,7 +23,7 @@ In, as a run goes: a fact when it changes (`fact`: its world, its card, its sett
 ## How it is built
 
 - **The black box** (`Black`) is filled without memory and without a lock, so that a frame may: numbers in atomics, a line of log written eight bytes a word into a ring of fixed size, cut at 120 bytes where a letter ends. A fact said asks for memory: never in a frame.
-- **A panic on any thread**: a hook, set at the start, writes the report, after the one that was there has spoken. A job's panic is met by the pool and the run goes on: its report is written all the same, the first of a run alone.
+- **A panic on any thread**: a hook, set at the start, writes the report, after the one that was there has spoken. A job's panic is met by the pool and the run goes on: its report is written all the same, the first of a run alone. But not one that fails in wgpu with a card since lost, or up to 20 s after another was had: nobody waits for it, it is a line of log (`of_a_lost_card`, by `Card::lost_flag`; ticket 239).
 - **An error that ends the run** once it has had a card (`failed`): a card lost that did not come back, a world never made. Before a card, it is a wrong word on the command line: no report.
 - **A run that ends without a word** (the card's driver, the power): `logs/running.txt` holds what the run knows, written again every 5 s by a thread of its own, taken away at a good end. A start that finds one says so, with where its report is; if it wrote none, what it last knew becomes one (`fault-<ms>-not-ended.txt`).
 - **Nobody's name**: the player's, the computer's and the folders that hold them are taken out of every line (`hidden`), whatever their letters' case, the panic's own text and its trace too; a name of one or two letters where it is a word by itself. In a player's copy the folders they chose for the game and its files too.
@@ -40,6 +40,7 @@ A fact more: `black.fact("name", …)` where it changes; it is in the report by 
 - A long line is cut where a letter ends: `a_long_line_is_cut_where_a_letter_ends`.
 - What is to be hidden is gone: `what_is_to_be_hidden_is_gone`.
 - A fault made on purpose on the main thread, in a job of the pool's, and a card lost for good: the file is there, whole, with nobody's name in it; it opens the same world, eye and moment, and the same picture; the next start says a run did not end well: `a_fault_leaves_its_report`.
+- A job at work with a lost card writes none: `a_job_at_work_with_a_lost_card_is_no_fault`.
 - The last ten are kept: `the_oldest_reports_go`.
 - A frame still asks for no memory with its passes told: `a_frame_asks_for_no_memory`.
 

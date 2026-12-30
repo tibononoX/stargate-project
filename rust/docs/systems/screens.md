@@ -22,7 +22,7 @@ What is laid over the game: the pause menu (Resume; Respawn, the whole game begu
 - `ui/src/map/mod.rs`
 - `ui/src/map/view.rs`
 - `ui/src/map/laid.rs`
-- `ui/src/map/system.rs`
+- `ui/src/map/system.rs`, `ui/src/map/named.rs`
 - `ui/src/map/clock.rs`
 - `ui/src/map/galaxy.rs`
 - `ui/src/map/painted.rs`
@@ -117,4 +117,4 @@ Not measured yet (phase 9's benches): what each setting costs is to be said besi
 
 ## State
 
-Works: the menus, the five pages, the sound's settings heard, the settings applied and kept, the list of binds, pads, the star map's four levels (the ground from above, the player's own camera raised, dragged, its gate's mark, over the free camera too while flying, the legend, the compass on foot; the planet and the system in 3D, the world one is on and the other rocky worlds with their own grounds, their bodies, orbits and marks by today's programs, with Bodies, Whole system, Habitable zone, True scale, its clock and a body's card; the galaxy: the book's systems, routes, names, a scale bar, the Systems list with its search and filters, a system's card with Set destination, Star system, To the DHD), where one is, the hints, the developer's panel. Not yet: the drawn size (with the upscaler), shadows' and sun shafts' quality (no knob in Rust yet), names of worlds (a seed's number for now), the quality presets' figures from benches (phase 9).
+Works: the menus, the five pages, the sound's settings heard, the settings applied and kept, the list of binds, pads, the star map's four levels (the ground from above, the player's own camera raised, dragged, its gate's mark, over the free camera too while flying, the legend, the compass on foot; the planet and the system in 3D, the world one is on and the other rocky worlds with their own grounds, their bodies, orbits and marks by today's programs, their names off the balls and pressed as these are (`named.rs`), with Bodies, Whole system, Habitable zone, True scale, its clock and a body's card; the galaxy: the book's systems, routes, names, a scale bar, the Systems list with its search and filters, a system's card with Set destination, Star system, To the DHD), where one is, the hints, the developer's panel. Not yet: the drawn size (with the upscaler), shadows' and sun shafts' quality (no knob in Rust yet), names of worlds (a seed's number for now), the quality presets' figures from benches (phase 9).

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::Duration;
-use web_time::{SystemTime, UNIX_EPOCH};
+use web_time::{Instant, SystemTime, UNIX_EPOCH};
 
 use base::report::{Black, Was, hidden, said};
 use draw::scene::Marks;
@@ -22,6 +22,8 @@ const RUNNING: &str = "running.txt";
 /// There from the start of a visit (`--visit`) to that of the next game played: its end says nothing of the save's place.
 const VISIT: &str = "visit.txt";
 const AGAIN: Duration = Duration::from_secs(5);
+/// So long after another card is had, jobs that work with the lost one may still end, and fail: a second of them at the most in what was seen (ticket 239).
+const LATE: Duration = Duration::from_secs(20);
 
 pub struct Reports {
     pub black: Arc<Black>,
@@ -33,6 +35,8 @@ pub struct Reports {
     ended: AtomicBool,
     /// Whether it has had a card: what fails before is a wrong word on the command line, and no report.
     began: AtomicBool,
+    /// Whether the card it draws with is lost; when one was last had in the place of a lost one.
+    lost: Mutex<(Option<Arc<AtomicBool>>, Option<Instant>)>,
 }
 
 impl Reports {
@@ -52,10 +56,14 @@ impl Reports {
         r.keep();
         let (hooked, was) = (r.clone(), std::panic::take_hook());
         std::panic::set_hook(Box::new(move |p| {
-            was(p);
             let what = p.payload().downcast_ref::<&str>().map(|s| (*s).to_string()).or_else(|| p.payload().downcast_ref::<String>().cloned());
             let at = p.location().map_or_else(String::new, |l| format!(" at {}:{}:{}", l.file(), l.line(), l.column()));
             let thread = std::thread::current().name().unwrap_or("a thread").to_string();
+            if hooked.of_a_lost_card(&thread, p.location().map_or("", |l| l.file())) {
+                hooked.black.say(format_args!("a job at work with the lost card is let go: {}{at}, on {thread}", what.as_deref().unwrap_or("a panic").lines().next().unwrap_or_default()));
+                return;
+            }
+            was(p);
             let trace: Vec<String> = std::backtrace::Backtrace::force_capture().to_string().lines().take(48).map(|l| l.trim().to_string()).collect();
             if let Some(to) = hooked.traced(&format!("{}{at}, on {thread}", what.unwrap_or_else(|| "a panic".into())), &trace) {
                 eprintln!("a report of it is in {}", to.display());
@@ -74,7 +82,7 @@ impl Reports {
     /// Its folder made, nothing told yet: these are in none of its files.
     pub(crate) fn hiding(folder: &Path, hide: Vec<String>) -> Arc<Reports> {
         let _ = std::fs::create_dir_all(folder);
-        Arc::new(Reports { black: Arc::new(Black::new(LINES)), folder: folder.into(), hide, faults: Mutex::default(), ended: AtomicBool::new(false), began: AtomicBool::new(false) })
+        Arc::new(Reports { black: Arc::new(Black::new(LINES)), folder: folder.into(), hide, faults: Mutex::default(), ended: AtomicBool::new(false), began: AtomicBool::new(false), lost: Mutex::default() })
     }
     pub fn hide(&self) -> &[String] {
         &self.hide
@@ -138,6 +146,22 @@ impl Reports {
         self.began.store(true, Relaxed);
         self.black.fact("card", card.name.clone());
         self.black.fact("driver", card.driver.clone());
+        self.has(card.lost_flag());
+    }
+    fn has(&self, lost: Arc<AtomicBool>) {
+        if let Ok(mut l) = self.lost.lock() {
+            if l.0.as_ref().is_some_and(|was| was.load(Relaxed)) {
+                l.1 = Some(Instant::now());
+            }
+            l.0 = Some(lost);
+        }
+    }
+    /// Whether what failed on this thread, in this file, is a job of the pool's still at work with a card since lost: nobody's fault, and nobody waits for it, all being made again on
+    /// the next card.
+    fn of_a_lost_card(&self, thread: &str, file: &str) -> bool {
+        thread.starts_with(base::jobs::NAMED)
+            && file.contains("wgpu")
+            && self.lost.lock().is_ok_and(|l| l.0.as_ref().is_some_and(|c| c.load(Relaxed)) || l.1.is_some_and(|t| t.elapsed() < LATE))
     }
     /// A fault told: its report written, where it is. None: one was written already by this run, or the file could not be.
     pub fn write(&self, fault: &str) -> Option<PathBuf> {
@@ -231,4 +255,28 @@ pub fn read(file: &str) -> Result<Where, String> {
     let eye = numbers("eye").and_then(|v| <[f64; 6]>::try_from(v).ok()).ok_or(format!("{file}: it does not tell where it was"))?;
     let now = numbers("now").and_then(|v| v.first().copied()).ok_or(format!("{file}: it does not tell when it was"))?;
     Ok(Where { world, gate: numbers("gate").and_then(|v| v.try_into().ok()), eye, now })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A job of the pool's that fails in the card's own code while its card is lost, or just after another was had, is no fault; any other is (ticket 239).
+    #[test]
+    fn a_job_at_work_with_a_lost_card_is_no_fault() {
+        let r = Reports::hiding(&std::env::temp_dir().join("sg-lost-card"), Vec::new());
+        let (one, two) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+        let job = |r: &Reports| r.of_a_lost_card("pool 7", "wgpu-31.0.1/src/util/device.rs");
+        assert!(!job(&r));
+        r.has(one.clone());
+        assert!(!job(&r), "its card is there");
+        one.store(true, Relaxed);
+        assert!(job(&r), "lost, not met yet");
+        r.has(two);
+        assert!(job(&r), "another just had");
+        assert!(!r.of_a_lost_card("main", "wgpu-31.0.1/src/util/device.rs") && !r.of_a_lost_card("pool 7", "desk/src/afield.rs"));
+        r.lost.lock().unwrap().1 = None;
+        assert!(!job(&r), "long after");
+        let _ = std::fs::remove_dir_all(r.folder());
+    }
 }
