@@ -530,7 +530,10 @@ impl Flown {
         // (Its programs another draws for, now that nothing waits for them: two at a time, or they had taken every one of the jobs' threads. None in a
         // page: a minute and a half of its browser's compilers, all its windows held still if it is left meanwhile, and no less for the card, 2026-12-23.)
         if !self.settles() && !cfg!(target_arch = "wasm32") {
-            scene.programs.more(pool, 2);
+            let more = scene.programs.more(pool, 2);
+            if !more && !scene.programs.waiting() {
+                self.others.ahead.other_kind(card, pool, (&self.over, self.screen), &self.trust);
+            }
         }
         if self.settles() {
             self.load.beat(&self.parts, pool);

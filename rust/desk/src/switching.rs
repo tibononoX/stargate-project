@@ -359,6 +359,7 @@ impl Flown {
             }
             let mut was = std::mem::take(&mut self.others);
             (self.others.gone, self.others.leaving) = (was.gone, std::mem::take(&mut was.leaving));
+            self.others.ahead.kinds = std::mem::take(&mut was.ahead.kinds);
             for id in was.held.drain(..).map(|h| h.world).chain([left]) {
                 if let Some(world) = self.made.taken(id) {
                     self.others.leaving.let_go(Left::Held(Box::new(world)));

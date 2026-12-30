@@ -125,6 +125,8 @@ pub struct Scene {
 #[derive(Clone)]
 pub struct Lends {
     programs: Lent,
+    /// Others of its sort of world made already, if any.
+    pub more: Option<Lent>,
     pictures: Common,
 }
 
@@ -150,7 +152,7 @@ impl Scene {
     }
     /// What it lends one drawn beside it.
     pub fn lends(&self) -> Lends {
-        Lends { programs: self.programs.lent(), pictures: self.pictures.common() }
+        Lends { programs: self.programs.lent(), more: None, pictures: self.pictures.common() }
     }
     /// Its programs asked for, those it has not.
     pub fn asks(&mut self, device: &wgpu::Device, pool: &Pool) {
@@ -161,6 +163,7 @@ impl Scene {
         let mut programs = Programs::new(device, &given.kind, given.has_near(), screen);
         if let Some(by) = beside {
             programs.share(&by.programs);
+            by.more.iter().for_each(|l| programs.share(l));
         }
         let mut data = Data::new(device, queue, &given)?;
         data.pressed_begun(device);

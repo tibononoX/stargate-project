@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use base::jobs::{Need, Pool, State};
 use web_time::Instant;
@@ -184,6 +184,37 @@ impl Programs {
     /// Asked for again wherever its text is not the one it was made from: what the land is made with, then the longest first, which take the longest;
     /// those another draws for meanwhile left for later (`more`). Answers how many were asked.
     pub fn ask(&mut self, device: &wgpu::Device, pool: &Pool, trust: &Trust, texts: Option<&dyn Fn(&str) -> Option<Texts>>) -> usize {
+        let orders = self.orders(device, trust, (texts, false));
+        let asked = orders.len();
+        if !self.waiting() {
+            self.since = Some((Instant::now(), pool.at_work()));
+        }
+        for (k, about, order) in orders {
+            let (s, begun) = (&mut self.slots[k], Arc::<OnceLock<_>>::default());
+            s.about = about;
+            s.begun = begun.clone();
+            s.asked = Some(Making::of(order, pool, Need::UnderTheFeet, begun));
+        }
+        asked
+    }
+    /// All those of a sort of world (`kind`) made here and now, one after the other, each told in `lent` as it comes and none made again that is there;
+    /// till it is wanted no more (`still`).
+    pub fn one_by_one(device: &wgpu::Device, (kind, screen): (&str, wgpu::TextureFormat), trust: &Trust, lent: &Mutex<Option<Lent>>, still: impl Fn() -> bool) {
+        let mut all = Programs::new(device, kind, false, screen);
+        let there = lent.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        there.iter().for_each(|l| all.share(l));
+        for (k, _, order) in all.orders(device, trust, (None, true)) {
+            if !still() {
+                return;
+            }
+            // (One that is wrong is told by the scene that asks for it.)
+            all.slots[k].ready = order.made().ok().map(|m| m.0);
+            *lent.lock().unwrap_or_else(PoisonError::into_inner) = Some(all.lent());
+        }
+    }
+    /// Those to be made, in their order, each its place, how long it should take and what makes it; those another draws for meanwhile left for later, or
+    /// among them (`all`).
+    fn orders(&mut self, device: &wgpu::Device, trust: &Trust, (texts, all): (Option<&dyn Fn(&str) -> Option<Texts>>, bool)) -> Vec<(usize, f64, Order)> {
         let (shared, own, binds, screen) = (&self.shared, &self.own, &self.binds, self.screen);
         let mut orders = Vec::new();
         for (k, s) in self.slots.iter_mut().enumerate() {
@@ -206,7 +237,7 @@ impl Programs {
                 screen,
                 trust: trust.clone(),
             };
-            if s.ready.is_none() && stand_in(s.base, s.tile).is_some() {
+            if !all && s.ready.is_none() && stand_in(s.base, s.tile).is_some() {
                 (s.asked, s.later) = (None, Some(order));
             } else {
                 orders.push((k, order));
@@ -218,17 +249,11 @@ impl Programs {
         orders.sort_by_key(|(_, o)| !crate::ground::MADE_WITH.contains(&o.base));
         // (Where nothing of ours is kept, by Vulkan, one is no use to another.)
         let orders = same_last(orders, |(_, a), (_, b)| trust.dxil.is_some() && a.tile == b.tile && a.texts == b.texts);
-        let asked = orders.len();
-        if !self.waiting() {
-            self.since = Some((Instant::now(), pool.at_work()));
-        }
-        for (k, order) in orders {
-            let (s, begun) = (&mut self.slots[k], Arc::<OnceLock<_>>::default());
-            s.about = about(&order);
-            s.begun = begun.clone();
-            s.asked = Some(Making::of(order, pool, Need::UnderTheFeet, begun));
-        }
-        asked
+        orders.into_iter().map(|(k, o)| (k, about(&o), o)).collect()
+    }
+    /// How many there are to draw with, and of how many.
+    pub fn there(&self) -> [usize; 2] {
+        [self.slots.iter().filter(|s| s.ready.is_some()).count(), self.slots.len()]
     }
     /// Those left for later asked for, no more than `most` being made at a time. False: none is left, nor being made.
     pub fn more(&mut self, pool: &Pool, most: usize) -> bool {
