@@ -144,7 +144,9 @@ impl Data {
             let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
             pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         }
-        Ok(Data { buffers, pictures, airs, dotted: dotted.layers, samplers: samplers(device), pieces, grid, index, walls, bytes })
+        let mut data = Data { buffers, pictures, airs, dotted: dotted.layers, samplers: samplers(device), pieces, grid, index, walls, bytes };
+        crate::waves::none(device, &mut data);
+        Ok(data)
     }
 }
 
@@ -232,6 +234,11 @@ fn picture(device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture, format: wgpu
     Ok((texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(dimension), ..Default::default() }), bytes))
 }
 
+/// One of them alone: for what asks the card something in a test.
+pub(crate) fn sampler_of(device: &wgpu::Device, name: &str) -> wgpu::Sampler {
+    let mut all = samplers(device);
+    all.remove(name).unwrap_or_else(|| device.create_sampler(&Default::default()))
+}
 /// The samplers, by the names the shaders call them.
 fn samplers(device: &wgpu::Device) -> HashMap<&'static str, wgpu::Sampler> {
     use wgpu::AddressMode::{ClampToEdge as Held, Repeat};

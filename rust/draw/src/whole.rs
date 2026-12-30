@@ -17,6 +17,7 @@ use crate::rings::{self, Rings};
 use crate::scene::{Scene, Standing, grouped};
 use crate::shade::{self, Shade};
 use crate::tables::Tables;
+use crate::waves::Waves;
 
 /// What a sky's suns are told by is as large as the card has it.
 const _: () = assert!(size_of::<SunsTold>() == size_of::<made::SunFaces>());
@@ -37,6 +38,7 @@ pub(crate) struct Whole {
     /// The far air's, wider and coarser (`Scene::air_shade_made`).
     pub(crate) air_shade: Option<Shade>,
     aurora: Aurora,
+    pub(crate) waves: Waves,
     globed: Globed,
     /// The sky's bodies' grounds, made the first time one comes.
     grounds: Option<SkyGrounds>,
@@ -67,8 +69,10 @@ impl Scene {
         let paint = Paint::new(device, queue, &self.programs, &mut self.data, (o.seed, o.stuff))?;
         let shade = Shade::new(device, &self.programs, &mut self.data, shade::LAND)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
+        let waves = Waves::new(device);
+        waves.put(&mut self.data);
         self.live_for(device, queue, &o.place, o.room)?;
-        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, globed: Globed::new(device), grounds: None });
+        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, waves, globed: Globed::new(device), grounds: None });
         self.air_shade_made(device)?;
         self.sky_group(device)
     }
@@ -200,6 +204,7 @@ impl Scene {
         if lights.x > 0.0 && !w.aurora.draw(encoder, &self.programs, &self.groups) {
             return false;
         }
+        w.waves.told(queue, &m.waves);
         // (Its ground from afar on a cube, once, for the star map.)
         w.globed.bake(encoder, &self.programs, &self.groups.shared, self.groups.own.get("globed"));
         if let Some((none, _)) = self.groups.own.get("paint") {

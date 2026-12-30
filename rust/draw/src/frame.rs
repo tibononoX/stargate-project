@@ -133,6 +133,9 @@ impl Scene {
         }
         self.aside(queue);
         let laid = FRAME.iter().position(|p| p.name == "walls").is_some_and(|k| self.passes(screen.is_some(), k));
+        if let Some(w) = &mut self.whole {
+            w.waves.beat(encoder, (&self.programs, &self.groups), times.as_deref_mut());
+        }
         // (The jumper's hologram's own picture first, if it was told: the HUD's pass lays it.)
         self.holo_drawn(encoder, times.as_deref_mut());
         self.solids_drawn(encoder, times.as_deref_mut());

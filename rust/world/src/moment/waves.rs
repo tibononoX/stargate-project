@@ -144,7 +144,7 @@ pub struct Told {
     /// The slopes' spread each picture has over the sea, and over a lake.
     pub sea: [f32; 4],
     pub lake: [f32; 4],
-    /// Whether any are told; how hard its air pushes, the Earth's 1; how much of the wind a lake has.
+    /// Whether any are told; how hard its air pushes, the Earth's 1; how much of the wind a lake has; whether the eye is low enough to see one.
     pub world: [f32; 4],
 }
 
@@ -224,6 +224,19 @@ fn spread_of(ask: &Ask, form: &Raised, c: usize, k: [f64; 2]) -> f64 {
     let swell = f64::from(ask.swell[3]) * (-0.5 * off * off).exp() / (SWELL_WIDE * TAU.sqrt()) * runs(cos(ask.swell), SWELL_NARROW);
     let apart = TAU / WIDES[c];
     (form.at(much) * runs(cos(ask.wind), form.narrow(much)) + swell) * (apart / much).powi(2)
+}
+/// What of a world its waves go by: how far round it is, m; its pull, m/s²; how hard its air pushes, the Earth's 1; its seed.
+#[derive(Clone, Copy, Debug)]
+pub struct Body {
+    pub radius: f64,
+    pub pull: f64,
+    pub push: f64,
+    pub seed: u32,
+}
+impl Body {
+    fn of(place: &Placed) -> Body {
+        Body { radius: place.globe.radius, pull: (place.mapped.facts.body.gravity * 9.81).max(0.2), push: pushes(place), seed: place.mapped.facts.seed }
+    }
 }
 /// Of the first picture so many waves each way are summed one by one, a swell being but a few of them; the rest all round at once.
 const ONE_BY_ONE: i32 = 16;
@@ -310,6 +323,8 @@ const SEAS: [f64; 7] = [8e3, 2e4, 4e4, 8e4, 1.6e5, 3e5, 6e5];
 const SHORE: f64 = 5e4;
 /// A sea so wide has a swell, none of it at the first, all at the second, m.
 const SWELLS: [f64; 2] = [1.5e5, 4.5e5];
+/// From so high, m, no wave is as wide as a pixel.
+const NONE_FROM: f64 = 600_000.0;
 /// The eye gone so far in a beat, m, is elsewhere: nothing is eased.
 const ELSEWHERE: f64 = 20_000.0;
 
@@ -329,6 +344,14 @@ impl Waves {
             told: Told::default(),
         }
     }
+    /// Those of a sea told outright, seen from the chart's middle: what a test holds the card to.
+    pub fn told_outright(raising: Raising, body: Body, chart: &Chart, eye: V3, time: f64) -> Waves {
+        let mut w = Waves::new(1);
+        w.lay(eye, 0.0, body.radius, time, true);
+        w.raising = Some(raising);
+        w.tell(&body, chart, eye, time);
+        w
+    }
     /// All of it as it is there at the next beat, nothing eased, so many seconds into its clock: a picture's.
     pub fn afresh(&mut self, time: f64) {
         (self.raising, self.time) = (None, Some(time));
@@ -339,9 +362,13 @@ impl Waves {
     }
     /// A beat of `since` s, at the world's moment `ms`, seen from `eye`, so high over the water, m; `lean`: its sun's (`Clock::lean`).
     pub fn beat(&mut self, place: &Placed, (chart, eye, high): (&Chart, V3, f64), squares: &Squares, lean: f64, (ms, since): (f64, f64)) {
+        if place.mapped.map.kit.no_water > 0.5 {
+            return;
+        }
         let time = self.time.map_or((ms / 1000.0).rem_euclid(TIME), |t| t + since);
         self.time = Some(time);
-        let radius = place.globe.radius;
+        let body = Body::of(place);
+        let radius = body.radius;
         let gone = radius * dot3(self.eye, eye).clamp(-1.0, 1.0).acos();
         self.eye = eye;
         let anew = self.raising.is_none() || gone > ELSEWHERE;
@@ -360,7 +387,7 @@ impl Waves {
                 self.lake.look(&mut water);
             }
         }
-        let now = self.raised(place, eye, lean);
+        let now = self.raised(place, &body, eye, lean);
         let was = self.raising.unwrap_or(now);
         let t = if anew { 1.0 } else { 1.0 - (-since / EASES).exp() };
         let to = |a: f64, b: f64| a + (b - a) * t;
@@ -375,7 +402,8 @@ impl Waves {
             on_lake: to(was.on_lake, now.on_lake),
             swell: Swell { to: turned(was.swell.to, now.swell.to), long: by(was.swell.long, now.swell.long), high: to(was.swell.high, now.swell.high) },
         });
-        self.tell(place, chart, eye, time);
+        self.tell(&body, chart, eye, time);
+        self.told.world[3] = f32::from(high < NONE_FROM);
     }
     /// The chart its waves lie on: the nearest of the net's, held till another is nearer by `PAST`.
     fn lay(&mut self, eye: V3, high: f64, radius: f64, time: f64, anew: bool) {
@@ -397,12 +425,11 @@ impl Waves {
         }
     }
     /// What raises them there now.
-    fn raised(&mut self, place: &Placed, eye: V3, lean: f64) -> Raising {
-        let (push, pull) = (pushes(place), pull(place));
+    fn raised(&mut self, place: &Placed, body: &Body, eye: V3, lean: f64) -> Raising {
+        let Body { radius, pull, push, .. } = *body;
         let w = crate::weather::wind_over_sea(&place.numbers, place.globe.to_map(eye), lean);
         let to = unit(place.globe.from_map(w.to));
         // (Its map's sea upwind, and in a fan either side: the wind has blown over that much of it.)
-        let radius = place.globe.radius;
         let across = cross(eye, to);
         let far = [-0.7f64, -0.35, 0.0, 0.35, 0.7].map(|a| {
             let way: V3 = core::array::from_fn(|k| -to[k] * a.cos() + across[k] * a.sin());
@@ -434,9 +461,9 @@ impl Waves {
         Raising { wind: w.speed * push, to, sea: if sea >= SEAS[SEAS.len() - 2] { 1e7 } else { sea }, lake: self.lake.wide.unwrap_or(A_LAKE), on_lake, swell }
     }
     /// What the card is told.
-    fn tell(&mut self, place: &Placed, chart: &Chart, eye: V3, time: f64) {
+    fn tell(&mut self, body: &Body, chart: &Chart, eye: V3, time: f64) {
         let (Some(r), Some(laid)) = (self.raising, self.laid) else { return };
-        let (radius, pull) = (place.globe.radius, pull(place));
+        let Body { radius, pull, push, seed } = *body;
         let going = self.next.map(|(l, since)| (l, base::sums::smooth(0.0, OVER, time - since)));
         let own = chart.frame(eye);
         for (n, on) in [Some((laid, 1.0 - going.map_or(0.0, |g| g.1))), going].into_iter().enumerate() {
@@ -463,7 +490,7 @@ impl Waves {
         let ([wx, wz], [sx, sz], form) = (on(r.to), on(r.swell.to), r.form(pull));
         self.ask.wind = [wx, wz, form.long as f32, form.steep[0] as f32];
         self.ask.swell = [sx, sz, r.swell.long as f32, r.swell.steep() as f32];
-        (self.ask.more[0], self.ask.more[1], self.ask.seed) = (form.steep[1] as f32, pull as f32, place.mapped.facts.which as u32);
+        (self.ask.more[0], self.ask.more[1], self.ask.seed) = (form.steep[1] as f32, pull as f32, seed);
         for (c, wide) in WIDES.into_iter().enumerate() {
             let apart = TAU / wide;
             let one_by_one = |n: i32| (-ONE_BY_ONE..=ONE_BY_ONE).filter(move |m| n * n + m * m <= ONE_BY_ONE * ONE_BY_ONE).map(move |m| [n, m]);
@@ -484,7 +511,7 @@ impl Waves {
         sea[0] += r.swell.steep();
         let much = sheltered(r.lake);
         (self.told.sea, self.told.lake) = (capped(sea, r.wind), capped(lake, r.wind * much));
-        self.told.world = [1.0, pushes(place) as f32, much as f32, 0.0];
+        self.told.world = [1.0, push as f32, much as f32, 1.0];
     }
 
     /// The waves of its pictures that make the most of the sea's height, so many of them, as they stand: for what floats on it, and to hold the card to.
@@ -556,9 +583,6 @@ fn pushes(place: &Placed) -> f64 {
     let heavy = env.atmosphere.pressure * 1e5 * rules::environment::mean_molar_mass(&env.atmosphere) / 1000.0 / (8.314 * (rules::environment::surface_temperature(env) + 273.15).max(60.0));
     (heavy / 1.2).sqrt()
 }
-fn pull(place: &Placed) -> f64 {
-    (place.mapped.facts.body.gravity * 9.81).max(0.2)
-}
 /// Its windiest belt over the sea: how far north or south of its equator (the sine), how fast it blows, m/s.
 fn windiest(place: &Placed) -> (f64, f64) {
     let blows = |s: f64, a: f64| {
@@ -570,4 +594,68 @@ fn windiest(place: &Placed) -> (f64, f64) {
         (s, (0..6).map(|a| blows(s, f64::from(a) + 0.3) + blows(-s, f64::from(a) + 0.3)).sum::<f64>() / 12.0)
     };
     (0..20).map(of).max_by(|a, b| a.1.total_cmp(&b.1)).unwrap_or((0.7, 8.0))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const UP: V3 = [0.0, 1.0, 0.0];
+    fn sea(wind: f64, room: f64) -> Waves {
+        let swell = Swell { to: [1.0, 0.0, 0.0], long: 150.0, high: 0.0 };
+        let raising = Raising { wind, to: unit([1.0, 0.0, 0.4]), sea: room, lake: 1000.0, on_lake: 0.0, swell };
+        Waves::told_outright(raising, Body { radius: 6.371e6, pull: 9.81, push: 1.0, seed: 7 }, &Chart::default(), UP, 100.0)
+    }
+
+    /// As high as a wind raises the open sea, once it has blown long enough: 0.21 U²/g (Pierson and Moskowitz 1964).
+    #[test]
+    fn a_sea_is_as_high_as_its_wind_raises_it() {
+        for wind in [5.0, 10.0, 20.0] {
+            let w = sea(wind, 1e7);
+            let spread = w.strongest(usize::MAX).iter().map(|v| v.high * v.high / 2.0).sum::<f64>().sqrt();
+            let rule = 0.21 * wind * wind / 9.81 / 4.0;
+            assert!((spread / rule - 1.0).abs() < 0.1, "{wind} m/s: {spread:.3} m, not {rule:.3}");
+        }
+    }
+    /// With little room behind it a wind raises less: a pond under a lake under a sea, each shorter and lower.
+    #[test]
+    fn the_less_room_the_lower_and_the_shorter() {
+        let of = |room: f64| Raised::by(8.0 * sheltered(room), room, 9.81);
+        let all = [100.0, 2_000.0, 50_000.0, 1e7].map(of);
+        assert!(all.windows(2).all(|w| w[0].long < 0.7 * w[1].long && w[0].high < 0.6 * w[1].high), "{all:?}");
+        let light = Raised::by(8.0, 1e7, 0.4 * 9.81);
+        assert!(light.high > 2.4 * all[3].high && light.long > 2.4 * all[3].long, "less pull, higher and longer");
+    }
+    /// A crest stands where it does whatever the chart the eye has, laid anew each 1,500 m, and whoever looks.
+    #[test]
+    fn a_crest_stands_where_it_does_for_all() {
+        let gate = Chart::default();
+        let body = Body { radius: 6.371e6, pull: 9.81, push: 1.0, seed: 7 };
+        let raising = *sea(9.0, 1e6).raising().expect("told");
+        let [a, b] = [[2_000.0, 500.0], [2_900.0, -300.0]].map(|at| gate.way(at, body.radius));
+        let anew = Chart { turn: gate.frame(b), at_gate: false };
+        let (one, other) = (Waves::told_outright(raising, body, &gate, a, 33.0), Waves::told_outright(raising, body, &anew, b, 33.0));
+        let (w, v) = (one.strongest(200), other.strongest(200));
+        for k in 0..40 {
+            let at = [2_400.0 + 13.0 * f64::from(k), 100.0 - 7.0 * f64::from(k)];
+            let way = gate.way(at, body.radius);
+            let from = |chart: &Chart, eye: V3| {
+                let (p, e) = (chart.flat(way, body.radius), chart.flat(eye, body.radius));
+                [p[0] - e[0], p[1] - e[1]]
+            };
+            let (p, q) = (one.high(&w, from(&gate, a)), other.high(&v, from(&anew, b)));
+            assert!((p - q).abs() < 0.02, "{at:?}: {p} and {q}");
+        }
+    }
+    /// The card's own numbers (seaWaves.wgsl) are these.
+    #[test]
+    fn the_pictures_are_as_wide_as_their_reader_has_them() {
+        let text = include_str!("../../../draw/shaders/seaWaves.wgsl");
+        let of = |name: &str| -> Vec<f64> {
+            let line = text.lines().find(|l| l.starts_with(&format!("const {name}:"))).and_then(|l| l.rsplit('(').next()).expect("its line");
+            line.trim_end_matches(");").split(',').map(|n| n.trim().parse().expect("a number")).collect()
+        };
+        assert_eq!((of("SEA_WIDES_"), of("SEA_ENDS_")), (WIDES.to_vec(), ENDS[..4].to_vec()));
+        assert!(text.contains(&format!("const SEA_APART_: f32 = {APART};")) && text.contains(&format!("min(1.0, {HELD} * spread")));
+    }
 }

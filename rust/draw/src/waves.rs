@@ -1,0 +1,180 @@
+//! The sea's waves on the card (docs/rust-plan/28-water, WA1): four pictures of 256 by 256 waves made each frame by `shaders/pass/sea_waves.wgsl` from what raises them
+//! (`world::moment::waves`), read by `shaders/seaWaves.wgsl` wherever water lies. None is made where there is no water, nor from so high
+//! that none is as wide as a pixel.
+use base::bytemuck;
+use world::moment::waves::{Ask, SIDE, Told, WIDES};
+
+use crate::bound::{Program, made};
+use crate::data::Data;
+use crate::groups::Groups;
+use crate::programs::{Made, Programs};
+use crate::times::Times;
+
+/// Each picture's whole and its smaller copies: where each begins, how long its rows are, how wide it is, points (`SEA_COPIES_`); how long they are together.
+const COPIES: [[u32; 3]; 6] = [[0, 256, 256], [65536, 128, 128], [81920, 64, 64], [86016, 32, 32], [87040, 32, 16], [87552, 32, 8]];
+const LONG: u32 = 87808;
+const PICTURES: u32 = WIDES.len() as u32;
+const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
+/// What makes them, in order, and how many of its jobs each does.
+const STEPS: [(&str, [u32; 3]); 4] = [("sea_begun", [16, 16, PICTURES]), ("sea_rows", [128, PICTURES, 1]), ("sea_columns", [256, PICTURES, 1]), ("sea_halved", [8, 8, PICTURES])];
+/// What they are told and what holds them, as the shaders name them.
+const ASK: &str = "seaAsk_";
+const TOLD: &str = "seaTold_";
+const MADE: &str = "seaMade_";
+const LISTS: [(&str, u64); 3] = [("seaBegun_", (PICTURES * 128 * 128 * 8) as u64), ("seaRows_", (PICTURES * 256 * 256 * 16) as u64), (MADE, (PICTURES * LONG * 8) as u64)];
+const PICTURE: &str = "u_seaPictures";
+
+pub struct Waves {
+    ask: wgpu::Buffer,
+    told: wgpu::Buffer,
+    lists: [wgpu::Buffer; 3],
+    picture: wgpu::Texture,
+    view: wgpu::TextureView,
+    /// By what they are begun, and whether that is still to be done; whether any is to be seen in this frame.
+    by: Option<Ask>,
+    anew: bool,
+    wanted: bool,
+}
+/// What a view that has no sea of its own binds in their place: none told, a point of each.
+pub(crate) fn none(device: &wgpu::Device, data: &mut Data) {
+    let w = Waves::of(device, LISTS.map(|(name, _)| (name, 16)), 1, 1);
+    w.put(data);
+}
+impl Waves {
+    pub fn new(device: &wgpu::Device) -> Waves {
+        Waves::of(device, LISTS, SIDE as u32, COPIES.len() as u32)
+    }
+    fn of(device: &wgpu::Device, lists: [(&str, u64); 3], side: u32, copies: u32) -> Waves {
+        use wgpu::BufferUsages as U;
+        let buffer = |name, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(name), size, usage, mapped_at_creation: false });
+        let picture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some(PICTURE),
+            size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: PICTURES },
+            mip_level_count: copies,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: FORMAT,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        let view = picture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() });
+        Waves {
+            ask: buffer(ASK, size_of::<Ask>() as u64, U::UNIFORM | U::COPY_DST),
+            told: buffer(TOLD, size_of::<Told>() as u64, U::UNIFORM | U::COPY_DST),
+            lists: lists.map(|(name, size)| buffer(name, size, U::STORAGE | U::COPY_SRC)),
+            picture,
+            view,
+            by: None,
+            anew: false,
+            wanted: false,
+        }
+    }
+    /// Among a view's own, by their names.
+    pub(crate) fn put(&self, data: &mut Data) {
+        let lists = LISTS.iter().zip(&self.lists).map(|((name, _), b)| (*name, b));
+        for (name, b) in lists.chain([(ASK, &self.ask), (TOLD, &self.told)]) {
+            data.buffers.insert(name.into(), b.clone());
+        }
+        data.pictures.insert(PICTURE.into(), self.view.clone());
+    }
+    /// What a moment tells of them.
+    pub(crate) fn told(&mut self, queue: &wgpu::Queue, (ask, told): &(Ask, Told)) {
+        queue.write_buffer(&self.ask, 0, bytemuck::bytes_of(ask));
+        queue.write_buffer(&self.told, 0, bytemuck::bytes_of(told));
+        // (All but the clock.)
+        let mut still = *ask;
+        still.more[2] = 0.0;
+        self.anew |= self.by.replace(still) != Some(still);
+        self.wanted = told.world[3] > 0.0;
+    }
+    /// This frame's, if any is to be seen and all that makes them is there: till then the pictures are flat, the sea a little too calm.
+    pub(crate) fn beat(&mut self, encoder: &mut wgpu::CommandEncoder, (programs, groups): (&Programs, &Groups), times: Option<&mut Times>) {
+        let by = |k: usize| {
+            let Some(Made::Runs(run)) = programs.get(STEPS[k].0, None) else { return None };
+            Some((run, &groups.own.get(STEPS[k].0)?.0))
+        };
+        let [Some(a), Some(b), Some(c), Some(d)] = [by(0), by(1), by(2), by(3)] else { return };
+        self.made(encoder, &groups.shared, [a, b, c, d], times.filter(|_| self.wanted).map(|t| t.computing("waves")));
+    }
+    fn made(&mut self, encoder: &mut wgpu::CommandEncoder, shared: &[wgpu::BindGroup; 3], steps: [(&wgpu::ComputePipeline, &wgpu::BindGroup); 4], marks: Option<wgpu::ComputePassTimestampWrites<'_>>) {
+        if !std::mem::take(&mut self.wanted) {
+            return;
+        }
+        let same = !std::mem::take(&mut self.anew);
+        {
+            let mut p = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("the sea's waves"), timestamp_writes: marks });
+            for (g, group) in shared.iter().enumerate() {
+                p.set_bind_group(g as u32, group, &[]);
+            }
+            for ((run, own), (_, [x, y, z])) in steps.into_iter().zip(STEPS).skip(usize::from(same)) {
+                p.set_pipeline(run);
+                p.set_bind_group(3, own, &[]);
+                p.dispatch_workgroups(x, y, z);
+            }
+        }
+        for (level, [from, row, side]) in (0..).zip(COPIES) {
+            // (A picture's rows are not one after the other through all four: each picture's copies are together.)
+            for z in 0..PICTURES {
+                let layout = wgpu::TexelCopyBufferLayout { offset: 8 * u64::from(z * LONG + from), bytes_per_row: Some(8 * row), rows_per_image: Some(side) };
+                let to = wgpu::TexelCopyTextureInfo { texture: &self.picture, mip_level: level, origin: wgpu::Origin3d { x: 0, y: 0, z }, aspect: wgpu::TextureAspect::All };
+                encoder.copy_buffer_to_texture(wgpu::TexelCopyBufferInfo { buffer: &self.lists[2], layout }, to, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 });
+            }
+        }
+    }
+}
+
+/// How the sea leans along x and z at places, the spread left to its roughness and how high it stands, m, made and read on the card and waited for: for tests, never in
+/// a frame. Each place: how far off the eye, m along its chart; how wide a pixel is there, m; 1 on a lake.
+pub fn asked(device: &wgpu::Device, queue: &wgpu::Queue, (ask, told): (&Ask, &Told), places: &[[f32; 4]]) -> Result<Vec<[f32; 4]>, String> {
+    use wgpu::BufferUsages as U;
+    let mut waves = Waves::new(device);
+    let size = size_of_val(places) as u64;
+    let buffer = |usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some("the sea asked"), size, usage, mapped_at_creation: false });
+    let (list, out, back) = (buffer(U::STORAGE | U::COPY_DST), buffer(U::STORAGE | U::COPY_SRC), buffer(U::MAP_READ | U::COPY_DST));
+    queue.write_buffer(&list, 0, bytemuck::cast_slice(places));
+    let sampler = crate::data::sampler_of(device, "paint");
+    let nothing = crate::groups::layout(device, "nothing", &[]);
+    let none = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &nothing, entries: &[] });
+    // (The one sampler it reads by, of the frame's own group.)
+    let paint: Vec<_> = made::SHARED[0].iter().filter(|b| b.name == "paint").copied().collect();
+    let first = crate::groups::layout(device, "the paint", &paint);
+    let entries: Vec<_> = paint.iter().map(|b| wgpu::BindGroupEntry { binding: b.at, resource: wgpu::BindingResource::Sampler(&sampler) }).collect();
+    let first_ = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &first, entries: &entries });
+    let run_of = |name: &str| -> Result<(wgpu::ComputePipeline, wgpu::BindGroup), String> {
+        let of: &Program = made::PROGRAMS.iter().find(|p| p.name == name).ok_or(name)?;
+        let fourth = crate::groups::layout(device, name, of.own);
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(name), source: wgpu::ShaderSource::Wgsl(of.run.ok_or("it does not run")?.into()) });
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&first), Some(&nothing), Some(&nothing), Some(&fourth)], immediate_size: 0 });
+        let run = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some(name), layout: Some(&layout), module: &module, entry_point: Some(of.entry), compilation_options: Default::default(), cache: None });
+        let resource = |name: &str| match name {
+            ASK => waves.ask.as_entire_binding(),
+            TOLD => waves.told.as_entire_binding(),
+            PICTURE => wgpu::BindingResource::TextureView(&waves.view),
+            "seaPlaces_" => list.as_entire_binding(),
+            "seaSaid_" => out.as_entire_binding(),
+            _ => waves.lists[LISTS.iter().position(|l| l.0 == name).unwrap_or(0)].as_entire_binding(),
+        };
+        let entries: Vec<_> = of.own.iter().map(|b| wgpu::BindGroupEntry { binding: b.at, resource: resource(b.name) }).collect();
+        Ok((run, device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some(name), layout: &fourth, entries: &entries })))
+    };
+    let steps = [run_of(STEPS[0].0)?, run_of(STEPS[1].0)?, run_of(STEPS[2].0)?, run_of(STEPS[3].0)?];
+    let read = run_of("sea_asked")?;
+    let mut encoder = device.create_command_encoder(&Default::default());
+    let shared = [first_, none.clone(), none];
+    waves.told(queue, &(*ask, *told));
+    waves.made(&mut encoder, &shared, [0, 1, 2, 3].map(|k| (&steps[k].0, &steps[k].1)), None);
+    {
+        let mut pass = encoder.begin_compute_pass(&Default::default());
+        pass.set_pipeline(&read.0);
+        shared.iter().enumerate().for_each(|(g, of)| pass.set_bind_group(g as u32, of, &[]));
+        pass.set_bind_group(3, &read.1, &[]);
+        pass.dispatch_workgroups((places.len() as u32).div_ceil(64), 1, 1);
+    }
+    encoder.copy_buffer_to_buffer(&out, 0, &back, 0, size);
+    queue.submit([encoder.finish()]);
+    back.slice(..).map_async(wgpu::MapMode::Read, |_| {});
+    device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+    let data = back.slice(..).get_mapped_range().map_err(|e| format!("{e:?}"))?;
+    Ok(bytemuck::pod_collect_to_vec(&data))
+}
