@@ -3,7 +3,7 @@
 A part of [RENDER_TRICKS.md](../RENDER_TRICKS.md), its index. Written for the Rust game's new light (2026-12-23, the owner: "The new light";
 [rust-plan 15](../rust-plan/15-the-new-light.md)): how engines and papers meter the light, bring it to a screen, mix things in it, smooth it over frames
 and keep it free of bands. For the Rust game alone: wgpu 31 on Direct3D 12 and Vulkan, one sample a pixel smoothed over 16 frames, a frame of 10 ms on
-the card at 2560 × 1440 on an RTX 4060 Ti, a painterly look. Section 16 has the one light for every material, the lamps and the shade in the air.
+the card at 2560 × 1440 on an RTX 4060 Ti, the game's own look. Section 16 has the one light for every material, the lamps and the shade in the air.
 
 **Read**: I read the text itself (a PDF's text, or the code). **Told**: a page-reading helper read the page and reported it; its figures are as it gave
 them. **Not read**: the page could not be opened; what is said of it is from other pages, or is left out. **Our sum**: worked out here on the game's own
@@ -30,7 +30,7 @@ curve (`world/rules/made/globe.wgsl` `asSeen`, by day), by a small throwaway scr
 
 ## 15.2 The curve at the end
 
-What each does, above all to a strong colour as it gets brighter (the painterly look lives there: a sunlit leaf must stay green).
+What each does, above all to a strong colour as it gets brighter (the game's look lives there: a sunlit leaf must stay green).
 
 | Curve | What it is | Bright strong colours | Cost, terms | |
 |---|---|---|---|---|

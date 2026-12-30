@@ -87,7 +87,7 @@ No graphics paper on bamboo was found; SpeedTree has no bamboo maker. Its buildi
 - **Ghost of Tsushima** (Eric Wohllaib, GDC 2021; only a video summary read:
   [gist.ly](https://gist.ly/youtube-summarizer/procedural-grass-systems-in-ghost-of-tsushima-achieving-art-direction)): clumps from Voronoi cells,
   near blades sharing height and facing; normals tilted outward, a rounded blade with no more corners; the shine's normal blended to the clump's
-  with distance, so a far field does not sparkle and is lit as one mass (The Witness's look); far tiles painted; shadows from an impostor of its
+  with distance, so a far field does not sparkle and is lit as one mass; far tiles painted; shadows from an impostor of its
   height and from the screen; blades built from their number, no corners kept; one wind field read by processor and card. Blades seen edge-on
   turned toward the eye: from a README citing the talk ([GodotGrass](https://github.com/2Retr0/GodotGrass), quoted). No blade counts or times
   were found; "83,000 blades in 2.5 ms" has no source.
