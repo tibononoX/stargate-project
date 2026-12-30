@@ -20,9 +20,9 @@ pub fn warmed(t: &Told, root: &Path, reports: &Reports) -> Result<(), String> {
     let (pool, card) = (Pool::for_this_computer(), Card::new(t.by)?);
     reports.card(&card);
     let which = t.world.ok_or("no world")?;
-    let start = crate::start::From { cache: Some(root.join("cache")), ..t.from.clone() };
+    let start = crate::start::From { cache: Some(crate::files::cache(root)), ..t.from.clone() };
     let window = (t.size.unwrap_or([1600, 900]), wgpu::TextureFormat::Bgra8Unorm);
-    let (mut flown, mut scene) = Flown::new(&card, &pool, which, &start, window, open::trust(&card, t.by, &root.join("cache")))?;
+    let (mut flown, mut scene) = Flown::new(&card, &pool, which, &start, window, open::trust(&card, t.by, &crate::files::cache(root)))?;
     flown.look_from_high(!t.old_look, &card, &scene);
     flown.settle_anew(&pool);
     pool.all_hands(false);
@@ -48,8 +48,8 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, (repor
     crate::shown::begins(card);
     let which = t.world.ok_or("no world")?;
     let window = (t.size.unwrap_or([2560, 1440]), format);
-    let start = crate::start::From { cache: Some(root.join("cache")), ..t.from.clone() };
-    let (mut flown, mut scene) = Flown::new(card, &pool, which, &start, window, open::trust(card, t.by, &root.join("cache")))?;
+    let start = crate::start::From { cache: Some(crate::files::cache(root)), ..t.from.clone() };
+    let (mut flown, mut scene) = Flown::new(card, &pool, which, &start, window, open::trust(card, t.by, &crate::files::cache(root)))?;
     flown.load.before("its card", began);
     if let Some(name) = &t.weigh { return crate::weigh::weighed(card, &pool, &mut scene, name) }
     if let Some(view) = &t.crowns {

@@ -1,11 +1,33 @@
-// What goes with the game wherever it is given, a page (web.mjs) or a player's folder (away.mjs): its sounds, and the licences of what it is made with.
+// What goes with the game wherever it is given, a page (web.mjs) or a player's folder (away.mjs): its sounds, and the licences of what it is made with; and how
+// a program for a player is built (away.mjs, launcher.mjs).
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const text = (f) => readFileSync(f, 'utf8').replaceAll('\r\n', '\n').trim();
+
+/**
+ * A program as a player has it: Microsoft's C++ library built in, no folder of this computer named in it, for a processor of the kind `cpu`. Built apart from the
+ * rest (`target`), as those words to the compiler are another build of every library. Its bytes, looked at for what would keep it from a player.
+ */
+export function forPlayer({ crate, bin = crate, cpu, target, more = [], env = {}, build = true }) {
+  if (build) {
+    // (Told so, .cargo/config.toml's own are not read: its processor said again.)
+    const hidden = [[process.env.CARGO_HOME ?? join(homedir(), '.cargo'), 'cargo'], [homedir(), 'home'], [root, 'rust']];
+    const flags = [`-Ctarget-cpu=${cpu}`, '-Ctarget-feature=+crt-static', ...hidden.reverse().map(([from, to]) => `--remap-path-prefix=${from}=${to}`)];
+    const { status, error } = spawnSync('cargo', ['build', '--locked', '--profile', 'live', '-p', crate, '--bin', bin, ...more, '--target-dir', target], {
+      cwd: root, stdio: 'inherit', env: { ...process.env, ...env, CARGO_ENCODED_RUSTFLAGS: flags.join('\x1f') },
+    });
+    if (error || status !== 0) throw new Error(`cargo failed${error ? `: ${error.message}` : ''}`);
+  }
+  const exe = readFileSync(join(target, 'live', `${bin}.exe`));
+  const holds = (what) => exe.includes(Buffer.from(what, 'latin1'));
+  for (const [what, why] of [[homedir(), 'this computer\'s user is named in it'], ['VCRUNTIME140.dll', 'it asks for Microsoft\'s C++ library']]) if (holds(what)) throw new Error(`not to be given: ${why}`);
+  return exe;
+}
 
 /** Today's clips and the real sounds in takes, as desk reads them, laid in `to`: their names, without `.mp3`. */
 export function laidSounds(to) {

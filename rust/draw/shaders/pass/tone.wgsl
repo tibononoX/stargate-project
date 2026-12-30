@@ -17,7 +17,7 @@ fn glowAt_(uv: vec2f) -> vec3f {
 }
 
 @fragment
-fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
+fn pixels(@builtin(position) at: vec4f, @location(0) @interpolate(flat) clear: vec3f) -> @location(0) vec4f {
   gl_FragCoord = at;
   let p = vec2i(at.xy);
   let size = vec2f(textureDimensions(u_smoothed));
@@ -28,7 +28,7 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   // curve, which keeps a bright light's hue, a red sun's glare took the green out of the sky before it went white: a pink ring round a pale disc.)
   // (White is what its suns light, for an eye that has lived there an hour: part of the way, suns.wgsl.)
   x = whitened_(x);
-  var over = sunInEye_(at.xy / size);
+  var over = sunInEye_(at.xy / size, clear);
   if (shafts.glows > 0.0) { over += whitened_(shafts.glows * glowAt_(0.25 * at.xy / vec2f(textureDimensions(u_glow)))); }
   return vec4f(noised(encoded(1.0 - (1.0 - curved(x)) * exp(-over))), 1.0);
 }

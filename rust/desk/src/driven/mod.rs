@@ -6,6 +6,7 @@
 //! browser's storage (`in_a_page.rs`).
 mod answer;
 mod be;
+mod begins;
 pub mod by_gate;
 mod dial;
 #[cfg(not(target_arch = "wasm32"))]
@@ -29,6 +30,7 @@ pub mod round;
 mod sat;
 mod sheet;
 mod sides;
+mod skies;
 #[cfg(test)]
 mod tests;
 mod things;
@@ -110,6 +112,8 @@ pub struct Facing {
     pub each: [f64; 2],
     pub by: Option<(Button, [f64; 2])>,
     pub sat: Option<Sat>,
+    /// Out in space, turned round its own ways: where it looks over the land says nothing of how far it turned.
+    pub open: bool,
 }
 /// Sat at a ship's controls, what the mouse does there: nothing, till this key is tapped for it to turn one's head; or it is the ship's stick, that stands so (right
 /// and down, 1 at its end), so many px from the middle to its end.
@@ -338,12 +342,20 @@ fn orders_of(text: &str) -> Result<Vec<(String, Order)>, String> {
 }
 
 /// `--reads=<file>`: a file of orders read, no more, for whoever is about to open a copy for them; each line that is not one said, with why. None: not asked;
-/// else whether all of it is understood.
+/// else whether all of it is understood; and, for the game, where it is to begin (`begins.rs`).
 pub fn reads(mut args: impl Iterator<Item = String>) -> Option<bool> {
     let file = args.find_map(|a| a.strip_prefix("--reads=").map(String::from))?;
     let read = std::fs::read_to_string(&file).map_err(|e| format!("{file}: {e}\n")).and_then(|t| orders_of(&t));
     match &read {
-        Ok(all) => println!("understood: {} orders", all.len()),
+        Ok(all) => {
+            println!("understood: {} orders", all.len());
+            if let Some(b) = begins::begins(all) {
+                b.options.iter().for_each(|o| println!("begins {o}"));
+                if b.done {
+                    println!("begins done");
+                }
+            }
+        }
         Err(wrong) => print!("not all of it is understood\n{wrong}"),
     }
     Some(read.is_ok())

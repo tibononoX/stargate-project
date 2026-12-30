@@ -85,7 +85,7 @@ impl Forward {
     }
 }
 /// The world's name, as the loading screen says it before its system is made: a gate's its own, a planet by its star, a moon by its planet.
-fn named(w: Which) -> String {
+pub(crate) fn called(w: Which) -> String {
     match w.body {
         Body::Gate => rules::names::gate_world(w.seed),
         Body::Planet(k) => format!("{} {}", rules::names::star_of(w.seed), k + 1),
@@ -94,7 +94,7 @@ fn named(w: Which) -> String {
 }
 /// As the loading screen says it (`ui::loading`).
 pub fn shown(l: Loading) -> ui::loading::Opening {
-    ui::loading::Opening { name: named(l.which), steps: &STEPS, shares: &SHARES, step: l.step, within: l.within }
+    ui::loading::Opening { name: called(l.which), steps: &STEPS, shares: &SHARES, step: l.step, within: l.within }
 }
 /// The same, by the steps of a world waited for whole (`WHOLE`).
 pub fn shown_whole(l: Loading) -> ui::loading::Opening {

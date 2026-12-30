@@ -24,7 +24,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   type \"3000\"       typed
   turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught;
                     turn 40: right alone. In a seat: the ship itself by its stick, in the air, its engine on; else one's head (at the controls, by free view)
-  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat, \"the sun\"
+  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat, \"the sun\";
+                    flying free, any body of its system by its name or its end: \"4b\"
   mouse 300 -20 [1] the mouse moved so far right and down, as the device counts
   pad X+left:-1,0 1 a controller's button X down and its left stick pushed left (each right and down +, -1 to 1), 1 s, then let go; its buttons A, LB,
                     d-pad-up, right-stick-in...; pad hold X: till the next pad; pad alone: all let go
@@ -64,6 +65,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying; sat at a jumper's controls, the jumper there with one
   near 3            out in space, so many of its sun's radii from that sun's middle, on the side of the world one is on, in the jumper if one sits in it; then face \"the sun\". The worlds'
                     clock is held; near 3 1: the same a second of play later, to see what moves on that sun
+  near \"4b\" 3       the same of any body of its sky, by its name or its end, as here tells them (3 if not said): on its lit side, looking at it, flying freely or in the ship one
+                    sits in, at rest; no flight there
   spot \"3000 5.082912N 29.937443E 1.7m h94.2 d12.0 t29561280 foot c47\"   where the developer's panel says a recorded run was: its world opened,
                     the eye put there (up from a seat first), turned so, at that moment, on foot or flying; a figure read wrong is told
   be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from
