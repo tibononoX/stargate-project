@@ -1,10 +1,12 @@
 //! Its volcanoes as its rivers know them (ticket 214): which stand by each of its map's cells, how high they lift the land there. Its rivers' beds were told by the land without them: a stream ran at
 //! its plain's height under a volcano 13 km high, its valley's sides pressed into walls. Now they run at the land's own height, go round one that stands in their way, and are none under one.
+use core::cmp::Ordering;
 use core::f64::consts::PI;
 
 use base::num::V4;
 use base::sums;
 
+use super::bowls::is_great;
 use super::chords::{Bent, WANDER, mid, off_by, sub, warped};
 use crate::map::MapPlan;
 use crate::map::crew::Crew;
@@ -34,6 +36,48 @@ pub struct Cone {
     pub top: V3,
     pub on_map: bool,
 }
+/// Which of some stand by each of its map's cells.
+#[derive(Default)]
+pub(super) struct ByCell {
+    /// Where those by each cell begin; which they are.
+    rows: Vec<u32>,
+    which: Vec<u32>,
+    size: usize,
+}
+impl ByCell {
+    /// Of `all`, where each is and how far round it reaches (radians); by one cell in this order.
+    pub(super) fn new(grid: &Grid, all: impl Iterator<Item = (V3, f64)>, first: impl Fn(usize, usize) -> Ordering) -> ByCell {
+        let size = grid.size;
+        let cell = PI / 2.0 / size as f64;
+        let mut by: Vec<(u32, u32)> = Vec::new();
+        for (n, (at, reach)) in all.enumerate() {
+            let reach = reach + BY * cell;
+            let near = sums::cos(reach.min(PI));
+            for (face, [i0, i1, j0, j1]) in (0..6).filter_map(|face| Some((face, span(face, at, reach, size as i32)?))) {
+                for (i, j) in (j0..=j1).flat_map(|j| (i0..=i1).map(move |i| (i, j))) {
+                    let k = (face * size + j as usize) * size + i as usize;
+                    if dot(grid.ways[k], at) > near {
+                        by.push((k as u32, n as u32));
+                    }
+                }
+            }
+        }
+        by.sort_unstable_by(|a, b| a.0.cmp(&b.0).then(first(a.1 as usize, b.1 as usize)).then(a.1.cmp(&b.1)));
+        let mut rows = vec![0; grid.len() + 1];
+        by.iter().for_each(|(k, _)| rows[*k as usize + 1] += 1);
+        (0..grid.len()).for_each(|k| rows[k + 1] += rows[k]);
+        ByCell { rows, which: by.into_iter().map(|b| b.1).collect(), size }
+    }
+    /// Those by a cell.
+    pub(super) fn of(&self, c: usize) -> &[u32] {
+        &self.which[self.rows[c] as usize..self.rows[c + 1] as usize]
+    }
+    /// Those by a way, so many at the most.
+    pub(super) fn near(&self, d: V3, most: usize) -> &[u32] {
+        let row = self.of(cell_of(d, self.size));
+        &row[..row.len().min(most)]
+    }
+}
 /// One with no crater.
 fn lid(v: &Volcano) -> Volcano {
     Volcano { deep: 0.0, crater: 0.0, ..*v }
@@ -43,49 +87,34 @@ pub struct Cones {
     pub all: Vec<Cone>,
     /// As the rule reads them (`world/rules/tilePlates.wgsl` `volcano`): with their craters, for its streams; without, for its rivers' beds.
     pub told: [Vec<[V4<f32>; 3]>; 2],
-    /// Where those by each cell begin; which they are, the highest first.
-    rows: Vec<u32>,
-    which: Vec<u32>,
+    /// By each cell, the highest first.
+    by: ByCell,
     size: usize,
     radius_km: f64,
 }
 impl Cones {
     pub fn new<'a>(plan: &MapPlan, small: impl Iterator<Item = &'a Volcano>, grid: &Grid) -> Cones {
         let (size, radius_km) = (grid.size, plan.ground.radius_km);
-        let of = |v: &Volcano, on_map: bool| (!v.is_crater() && v.high > LEAST).then(|| Cone { of: *v, top: warped(v.at, radius_km, 0.0), on_map });
+        // (Of a low one a great crater counts by itself.)
+        let counts = |v: &Volcano| !v.is_crater() && (v.high > LEAST || is_great(v, radius_km));
+        let of = |v: &Volcano, on_map: bool| counts(v).then(|| Cone { of: *v, top: warped(v.at, radius_km, 0.0), on_map });
         let all: Vec<Cone> = plan.volcanoes.iter().filter_map(|v| of(v, true)).chain(small.filter_map(|v| of(v, false))).collect();
-        let cell = PI / 2.0 / size as f64;
-        let mut by: Vec<(u32, u32)> = Vec::new();
-        for (n, c) in all.iter().enumerate() {
-            let reach = c.of.wide + BY * cell;
-            let near = sums::cos(reach.min(PI));
-            for (face, [i0, i1, j0, j1]) in (0..6).filter_map(|face| Some((face, span(face, c.of.at, reach, size as i32)?))) {
-                for (i, j) in (j0..=j1).flat_map(|j| (i0..=i1).map(move |i| (i, j))) {
-                    let k = (face * size + j as usize) * size + i as usize;
-                    if dot(grid.ways[k], c.of.at) > near {
-                        by.push((k as u32, n as u32));
-                    }
-                }
-            }
-        }
-        by.sort_unstable_by(|a, b| a.0.cmp(&b.0).then(all[b.1 as usize].of.high.total_cmp(&all[a.1 as usize].of.high)).then(a.1.cmp(&b.1)));
-        let mut rows = vec![0; grid.len() + 1];
-        by.iter().for_each(|(k, _)| rows[*k as usize + 1] += 1);
-        (0..grid.len()).for_each(|k| rows[k + 1] += rows[k]);
         Cones {
             told: [all.iter().map(|c| super::lists::told(&c.of)).collect(), all.iter().map(|c| super::lists::told(&lid(&c.of))).collect()],
-            which: by.into_iter().map(|b| b.1).collect(),
+            by: ByCell::new(grid, all.iter().map(|c| (c.of.at, c.of.wide)), |a, b| all[b].of.high.total_cmp(&all[a].of.high)),
             all,
-            rows,
             size,
             radius_km,
         }
     }
+    /// Its great crater so deep, m, as its rivers leave it (`bowls.rs`): for its rivers' beds too.
+    pub(super) fn dug(&mut self, n: usize, deep: f64) {
+        self.all[n].of.deep = deep;
+        self.told.iter_mut().for_each(|t| t[n] = super::lists::told(&self.all[n].of));
+    }
     /// Those by a way.
     pub fn near(&self, d: V3) -> &[u32] {
-        let k = cell_of(d, self.size);
-        let row = &self.which[self.rows[k] as usize..self.rows[k + 1] as usize];
-        &row[..row.len().min(MOST)]
+        self.by.near(d, MOST)
     }
     /// How high they lift the land a river told to run by there crosses, m, as cells so wide (radians) show them; those its map's cells hold alone, or all.
     pub fn rise(&self, way: V3, cell: f64, on_map: bool) -> f64 {
@@ -154,7 +183,7 @@ impl Cones {
         [by, -by].into_iter().any(|by| here - self.rise(unit(core::array::from_fn(|i| p[i] + by * out[i])), 0.0, false) > GULLY)
     }
     /// The place whose rivers are read there (`warped`).
-    fn read(&self, way: V3) -> V3 {
+    pub(super) fn read(&self, way: V3) -> V3 {
         (0..2).fold(way, |d, _| {
             let at = warped(d, self.radius_km, 0.0);
             unit(core::array::from_fn(|i| d[i] + way[i] - at[i]))

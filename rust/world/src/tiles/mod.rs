@@ -1,6 +1,7 @@
 //! The map's finer levels, a tile at a time: what each is worked out from, then the rule (`world/rules/tile.wgsl`), eight cells at once.
 mod beds;
 mod chords;
+pub mod bowls;
 pub mod cones;
 pub mod courses;
 pub mod finest;
@@ -83,6 +84,8 @@ pub struct Planes {
     pub(crate) wander: Vec<V3>,
     /// Its volcanoes as its rivers know them.
     pub cones: cones::Cones,
+    /// Its great craters as its rivers leave them.
+    pub bowls: bowls::Bowls,
     /// Its rivers' beds as its land lets them be.
     pub(crate) beds: beds::Beds,
     /// Whether it has lake districts at all.
@@ -110,17 +113,19 @@ impl Planes {
         // (A lid's small shields are too many to keep and ask nothing of the map: each tile draws its own.)
         let kept = Lattice::of(plan.ground.land.regime).iter().filter(|l| **l != Lattice::Shields);
         let standing: Vec<Standing> = kept.map(|l| Standing::new(*l, &small_facts(plan), crew)).collect();
-        let cones = cones::Cones::new(plan, standing.iter().flat_map(|s| &s.all), &grid);
+        let mut cones = cones::Cones::new(plan, standing.iter().flat_map(|s| &s.all), &grid);
         let mut wander = chords::wanders(&grid, crew);
         cones.round(plan, &grid, &mut wander, crew);
         // (Its land as its finest squares have it.)
         let mut bare = lists::numbers(plan, map, TileKey { level: finest(plan.ground.radius_km).max(1), face: 0, i: 0, j: 0 });
         bare.meant = 1;
+        let mut bowls = bowls::Bowls::new(plan, &cones, &grid);
         Planes {
-            beds: beds::Beds::new(plan, map, (&grid, &wander), (bare, &cells, &cones), crew),
+            beds: beds::Beds::new(plan, map, (&grid, &wander), (bare, &cells, &mut cones, &mut bowls), crew),
             cells,
             wander,
             cones,
+            bowls,
             grid,
             ponds: plan.shapes.lake_share.iter().any(|v| *v > 0.0),
             tarns: plan.shapes.tarns.iter().any(|v| *v > 0.0),

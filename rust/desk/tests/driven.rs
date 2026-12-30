@@ -186,7 +186,7 @@ fn the_jumper_is_boarded_from_its_nose_by_one_order() {
 }
 
 /// The DHD used, its book open; a world dialled by one order, symbol after symbol; the pilot's seat and the ground before the gate, put there at once;
-/// then into the gate.
+/// moments kept and put back; then into the gate.
 #[test]
 fn a_world_is_dialled_and_the_gate_gone_into_by_one_order_each() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -199,9 +199,9 @@ fn a_world_is_dialled_and_the_gate_gone_into_by_one_order_each() {
     let (said, _) = p.done(&mut d, "dial \"Chulak\"");
     assert!(said.starts_with("0 of 1 done") && said.contains("the clock is held"), "{said}");
     p.f.paced(sim::clock::Pace::Times(1.0));
-    let (said, took) = p.done(&mut d, "dial \"Chulak\"\ndial \"Chulak\"\nbe \"the pilot's seat\"");
+    let (said, took) = p.done(&mut d, "dial \"Chulak\"\ndial \"Chulak\"\nkeep \"open\"\nbe \"the pilot's seat\"");
     println!("{took:.1} s\n{said}");
-    assert!(said.starts_with("done 3 of 3") && said.contains("to Chulak (world 1700000203), ready to go through") && said.contains("it leads there already"), "{said}");
+    assert!(said.starts_with("done 4 of 4") && said.contains("to Chulak (world 1700000203), ready to go through") && said.contains("it leads there already"), "{said}");
     assert!(p.f.pilots() && p.f.ship.as_ref().unwrap().flying.ship.drive == 1.0 && p.f.hud_keys().is_some(), "seated, powered, its HUD up: {said}\n{}", p.here(false));
     // (Standing, his head is turned; in the air the jumper is, by its stick: both to where it was asked.)
     let turned = |was: f64, p: &Played<'_>| (over::way(&p.f)[0] - was).rem_euclid(360.0);
@@ -214,6 +214,12 @@ fn a_world_is_dialled_and_the_gate_gone_into_by_one_order_each() {
     let (more, took) = p.done(&mut d, "turn 90");
     println!("{took:.1} s\n{said}{more}");
     assert!((turned(was, &p) - 90.0).abs() < 1.5 && !more.contains("as far as it goes"), "the jumper: {said}{more}");
+    // (Kept moments put back: up in it, turned as it was; then on foot by the DHD, the gate open.)
+    let was = over::way(&p.f)[0];
+    let (said, _) = p.done(&mut d, "keep \"up\"\nturn 40\nkey KeyC 2\nback \"up\"\nexpect \"it stands\" \"in the air\"\nexpect \"you\" \"sat in the pilot's seat\"");
+    assert!(said.starts_with("done 6 of 6") && (turned(was, &p) + 1.0).rem_euclid(360.0) < 2.0, "{said}\n{}", p.here(false));
+    let (said, _) = p.done(&mut d, "back \"open\"\nexpect \"the gate\" open\nexpect \"you\" \"on foot\"\nexpect \"it stands\" \"in the air\"\nback \"shut\"");
+    assert!(said.starts_with("3 of 5 done") && said.contains("no \"it stands\" here") && said.contains("no moment \"shut\" kept in this run: \"open\", \"up\""), "{said}");
     let (said, took) = p.done(&mut d, "be \"the gate\"");
     println!("{took:.1} s\n{said}");
     assert!(said.starts_with("done 1 of 1") && p.f.walks && !p.f.seated, "{said}\n{}", p.here(false));

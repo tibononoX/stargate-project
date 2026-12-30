@@ -80,6 +80,11 @@ fn fact(p: &Place) -> Words {
     }
     w
 }
+/// Its fact told anew, its numbers changed.
+#[cfg(feature = "driven")]
+pub(crate) fn tells(p: &mut Place) {
+    p.fact = fact(p);
+}
 /// All of them named: the greatest of each kind as that, where it has others.
 fn named(list: &mut [Place]) {
     for k in 0..list.len() {
@@ -173,7 +178,7 @@ const RIM: f64 = 0.25;
 /// A glacier's end is looked for so far round, m, then so near the lowest ice found.
 const ICE: [(f64, i32); 3] = [(9_000.0, 31), (700.0, 15), (100.0, 9)];
 /// One read on its true ground; none: not wanted any more, or its ground cannot be held.
-fn trued(reads: &mut Reads, place: &Placed, mut p: Place, still: &dyn Fn() -> bool) -> Option<Place> {
+pub(crate) fn trued(reads: &mut Reads, place: &Placed, mut p: Place, still: &dyn Fn() -> bool) -> Option<Place> {
     let radius = place.globe.radius;
     // (The place round `way` that is the best by `of`, its number: the higher the better.)
     let mut best = |way: V3, half: f64, n: i32, of: &dyn Fn(&world::worlds::Here) -> Option<f64>| -> Option<Option<(V3, f64)>> {
