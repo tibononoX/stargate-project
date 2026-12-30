@@ -28,6 +28,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 - `world/tests/shallows.rs`
 - `world/tests/meres.rs`
 - `world/tests/walls.rs`
+- `world/tests/meadows.rs`
 - `desk/tests/sea.rs`
 
 **Door**: none of its own: asked through `world/rules/land.wgsl` ([rules once](rules-once.md)), or by name from a shader (`reliefOf`, `reliefRise`: how much higher one width of a pixel sees it than another, each size read once for both; `reliefSlopes`, `cratersOf2`, `craterFresh`).
