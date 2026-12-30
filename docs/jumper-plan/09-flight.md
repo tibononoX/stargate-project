@@ -25,7 +25,7 @@ parked there, its nose along the chart (square to it, so that what is solid in i
 - **Done, 2026-12-14.** `?seed=18&jumper` (camera/jumperHere.ts): parked at chart x 16, z 16, its nose north, one starting 3 m behind its ramp
   looking at it. Drawn by glShip.ts's in-world part (`inWorld`, `prepare`, `drawIn`), from glTrial.ts `parkShip`, in whichever of the scene's depth
   ranges its sphere is, culled by it as the gate is, only where the chart is the gate's and near the ground; its level of detail by `levelFor`; its
-  own picture from the sun on texture unit 28, its glyphs on 29 (free in the scene). Its light: its own painterly light as in the viewer, times the
+  own picture from the sun on texture unit 28, its glyphs on 29 (free in the scene). Its light: its own as in the viewer, times the
   world's light on level ground (`dayOf`: direct and ambient, light.ts), its sun as strong as the world's share of it (0.44 a clear day's, as
   the gate's `strong`); its lamps and glows not dimmed. In the viewer both are 1: its look there unchanged to the bit. Its shadow drawn into the land's
   near and far sun maps (`cast`, made again only when it moves, opens or changes level). Seen in the browser pane: from behind its ramp at 20° of sun its

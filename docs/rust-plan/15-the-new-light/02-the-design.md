@@ -97,7 +97,7 @@ them its halo, with no drawing of lights alone.
   a ship black in space over the night side). The mend made for the ticket is on the processor (`space_lit`, `sim/src/aboard/lamps.rs`), which tells the jumper its
   light: `falls` reads what it tells; it is not written a second time.
 - **Each material's answer keeps its own text**, moved, taking what `falls` gives: the land's bands, `litLight` and `crownLight`, `stone`, `person`,
-  `paint_ship`, the gate's stone and patina. The painterly look is theirs and is not touched ([section 16.1](../../render-tricks/08-one-light-lamps-and-shade-in-the-air.md)).
+  `paint_ship`, the gate's stone and patina. The game's look is theirs and is not touched ([section 16.1](../../render-tricks/08-one-light-lamps-and-shade-in-the-air.md)).
 - **First as today, gaps included**, to the number; then the gaps one at a time, each shown: shadows on the ship, its lamps on its pilot, the DHD lit
   as the gate ([part 03](../03-the-drawing.md) said so).
 - The copies end here: of the lamps' two functions 21, of `landOpen` 15, of `stone` and `litLight` six each, of `litBy` five, of `litTree` two, of `asSeen` one.

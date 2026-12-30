@@ -46,8 +46,8 @@ sun's disc and glare drawn over the mountain that hides it; a row of black dashe
 - **R4, nothing seen vanishes** (G3). A thing is drawn till it is under a pixel; then its average is in the paint under it: the woods'
   paint is their trees' own colour seen from that far (the impostors' mean, their canopy's cover over the floor's), the ground's grit its
   small stones'. Trees go as far as the owner's slider says ("Trees, how far", Graphics; by default till a tree is under a pixel).
-- **R5, painted in code** (G2). The ground's textures are generated on the card at load in the art style (flat, crisp, never
-  photographic; docs/LOOK_RULES.md), in grey and shape alone, each world's tones laid on them as it draws: no files, nothing
+- **R5, painted in code** (G2). The ground's textures are generated on the card at load in the game's look as it is now
+  (docs/LOOK_RULES.md), in grey and shape alone, each world's tones laid on them as it draws: no files, nothing
   to credit, every world its own.
 - **R6, its cost.** Each phase states its share and is measured against it on the owner's card (part 07's views, 1600 × 900 and
   1920 × 1080); one over its share is cut down before the next starts, as phases 0 to 5 were held.
