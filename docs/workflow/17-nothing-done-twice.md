@@ -3,7 +3,7 @@
 Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-30: "Find ways to optimize and improve the workflow. The latest thing I added to it (the before/after picture running each time) is a good
 example of the kind of things we need to optimize to cut time and token cost". By Doc - Research and plans, the same day, from the turns' record and the sessions' own.
 
-**State**: ND1 to ND7 **agreed** by the owner the same day ("Do them all"), given to the sessions named below; none begun yet. Whoever builds one says so in its row, begun and done, with what it saved.
+**State**: ND1 to ND7 **agreed** by the owner the same day ("Do them all"), given to the sessions named below; what is begun is said in its row. Whoever builds one says so in its row, begun and done, with what it saved.
 
 Marks: **[C]** counted in the records or read in the code; **[sum]** worked out from them; **[M]** a guess. Dollars are list prices, as in [9](9-tokens.md).
 
@@ -46,7 +46,7 @@ Tokens, the same hours: 18,000 answers, $2,264, some $750 a day, half of what a 
 | **ND4** | **A wait by hand is refused**: a `sleep` of 15 seconds or more, or a loop round one, outside a turn, is answered by the hook: "your job tells you as it ends: go on with the next piece, or end your turn". Not for a copy that is driven, nor a server just started | Tool - Overview app | 1 h | 3 to 5 % of the tokens [sum] |
 | **ND5** | **Told at the third look in a row**, once a stretch: "ask for all you still need in one answer". It never refuses | Tool - Overview app | 0.5 h | Some 4 % of the tokens, if a quarter goes, as when the rule was first given [sum] |
 | **ND6** | **The docs' check speaks only of new faults**: its last line left out of what it compares | Tool - Overview app | minutes | Little; it is noise |
-| **ND7** | **The tools nobody calls switched off** | The owner, in the app: it may touch their other projects, and an earlier try from here did not reach them ([9](9-tokens.md), T2) | minutes | 3 % of the tokens at most [sum] |
+| **ND7** (begun, 2026-12-30: Claude Docs is off, for the whole account; Claude in Chrome and computer use are switches of the app that only the owner can turn) | **The tools nobody calls switched off** | The owner, in the app: it may touch their other projects, and an earlier try from here did not reach them ([9](9-tokens.md), T2) | minutes | 3 % of the tokens at most [sum] |
 
 Together some 10 of the 177 hours, more off the waiting, and some 7 to 12 % of the tokens [M]. **Advice: ND1, ND2, ND4, ND5 and ND6 first**, a day's work at most between two sessions; ND3 beside them, a program at a time.
 
