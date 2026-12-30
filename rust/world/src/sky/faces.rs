@@ -714,7 +714,6 @@ impl Sky {
             let [prime, on, north] = f.axes;
             let whole = look.of_round(dot3(north, at));
             s.high[3] = (f.fire * near) as f32;
-            let hole = [HOLE_DISC, HOLE_BARE].contains(&look.kind);
             s.close = match look.kind {
                 HOLE => self.hole_shown(h, radius, clear),
                 HOLE_DISC | HOLE_BARE if k == 0 => self.hole_near(h, f.body, look),

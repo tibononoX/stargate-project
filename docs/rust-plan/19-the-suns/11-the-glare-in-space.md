@@ -49,7 +49,7 @@ change between 23 and 10. Now its own colour begins at a disc of 0.12 degrees in
 its ground, edge and arches come from 0.8 degrees to 9 (`CLOSE`).
 "The stars would progressly dim as you get closer to reach the visuals we have currently": a point in space blinds, four times as bright as it is held through the air (`BLINDS`), and dims by the same curve down to the
 look from close, which is as it was.
-"The player really shouldn't notice any abrupt changes": a test follows a star of every kind from its world to four of its radii, a hundredth nearer at a time, and finds no jump in what is told of it
+"The player really shouldn't notice any abrupt changes": a test follows a star of every kind from its world to four of its radii, a fiftieth nearer at a time, and finds no jump in what is told of it
 (`no_star_changes_by_a_jump_on_the_way_in`). A pulsar's beams come over a longer way, from 2.5 million of its radii to 120 000 (`DEAD_FROM`); an oval star's glare begins at its own edge.
 
 How:

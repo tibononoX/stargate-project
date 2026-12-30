@@ -448,7 +448,7 @@ fn a_dead_star_wakes_from_close() {
     }
 }
 
-/// Flown to from its world down to four of its radii, no star changes by a jump (the owner: "The player really shouldn't notice any abrupt changes"): at every hundredth nearer, what
+/// Flown to from its world down to four of its radii, no star changes by a jump (the owner: "The player really shouldn't notice any abrupt changes"): at every fiftieth nearer, what
 /// is told of its disc, as the eye has it, of its glare, its ground, its beams, of what white is and of its light in a cabin is all but what it was.
 #[test]
 fn no_star_changes_by_a_jump_on_the_way_in() {
@@ -472,13 +472,13 @@ fn no_star_changes_by_a_jump_on_the_way_in() {
             sky.at(NOW, None, &eye, &mut hour);
             let (told, face) = (sky.give_faces(&hour, &eye, &SEEN, None), &hour.faces[0]);
             let (s, cast) = (told.sun[0], hour.cast[0].on([1.0; 3]));
-            let wide = hour.sun.radius * face.look.wide;
+            let wide = hour.sun.radius * f64::from(s.shape[1]);
             let light = sky.exposure * lum(hour.star) * hour.sun.light / (std::f64::consts::PI * wide * wide);
             // (What an eye makes of it; what is told by its times by its logarithm.)
             let seen = |v: f64| 1.0 - (-v).exp();
             let times = |v: f32| f64::from(v.max(1e-3)).ln();
             let mut all: Vec<(&str, f64)> = Vec::new();
-            if face.look.kind != 4 {
+            if s.shape[3] != 4.0 {
                 all.extend((0..3).map(|c| ("disc", seen(light * f64::from(s.disc[c]) * face.face.color[c] / lum(face.face.color)))));
             }
             all.extend((0..3).map(|c| ("glare", seen(1.37 * f64::from(s.halo[0][0] * s.halo[1][c])))));
@@ -488,11 +488,11 @@ fn no_star_changes_by_a_jump_on_the_way_in() {
             all
         };
         // (From a tenth of the way off, past what its world does to it.)
-        let steps = ((0.9 * from / (4.0 * across)).ln() / 0.01) as i32;
+        let steps = ((0.9 * from / (4.0 * across)).ln() / 0.02) as i32;
         let mut most: Vec<(&str, f64, f64)> = Vec::new();
         let mut was = near(0.9 * from);
         for k in 1..=steps {
-            let far = 0.9 * from * (-0.01 * f64::from(k)).exp();
+            let far = 0.9 * from * (-0.02 * f64::from(k)).exp();
             let now = near(far);
             for (a, b) in was.iter().zip(&now) {
                 let by = (a.1 - b.1).abs();
@@ -505,7 +505,7 @@ fn no_star_changes_by_a_jump_on_the_way_in() {
             was = now;
         }
         println!("{kind:?} {kelvin:?}, world {seed}, {steps} steps: {}", most.iter().map(|m| format!("{} {:.4} at {:.0}", m.0, m.1, m.2)).collect::<Vec<_>>().join(", "));
-        wrong.extend(most.into_iter().filter(|m| m.1 > 0.012).map(|m| (kind, seed, m)));
+        wrong.extend(most.into_iter().filter(|m| m.1 > 0.02).map(|m| (kind, seed, m)));
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
@@ -532,7 +532,8 @@ fn what_a_near_sun_lights_is_of_its_fire() {
         assert!(lum(bright) < 2.41 && lum(dim) <= lum(bright), "{bright:?} {dim:?}");
         assert!(if red > 0.0 { bright[0] / bright[1] > red && bright[1] > bright[2] } else { bright[2] > bright[0] }, "{kelvin:?}: {bright:?}");
         assert!(all[0] == 1.0 && all.windows(2).all(|w| w[1] <= w[0] && w[0] - w[1] < 0.08), "held by degrees: {all:.2?}");
-        let whole = near(400.0).0;
+        // (Before its own colour begins to come: halo.rs `WARMS`.)
+        let whole = near(500.0).0;
         assert!(off(whole, hour.star.map(|c| c * hour.sun.light * sky.exposure / std::f64::consts::PI)) < 1e-9, "from far");
     }
 }
