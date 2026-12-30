@@ -145,7 +145,7 @@ export function builds(dir, most, now, take, { jobs, programs, says = () => {} }
  *  might use (`share-`, `laptop-`, `drive-`...) are left out: not surely ours. */
 const SIX = ['docs-check', 'merge-docs', 'release-test', 'rust-tests', 'rust-tests-log', 'rust-tests-test', 'showref', 'turn-pictures', 'turn-renew', 'turn-sweep', 'turn-tests', 'workflow-hook',
   ...['approach', 'desktop', 'frame', 'land', 'look', 'page', 'shot', 'sound', 'symbols', 'web'].map((n) => `stargate-${n}`)];
-const OVERVIEW = 'asked|converted|copies|early|friends|git|gone|handed|loads|logs|long|many|mode|numbers|own|past|pause|picture|pictured|pictured-same|pinned|pushed|record|runs|sessions|settled|swept|tickets|tokens';
+const OVERVIEW = 'asked|converted|copies|early|friends|git|gone|handed|loads|logs|long|many|mode|numbers|opening|own|past|pause|picture|pictured|pictured-same|pinned|pushed|record|runs|sessions|settled|swept|tickets|tokens';
 const OURS = [
   new RegExp(`^(${SIX.join('|')})-(?=[a-z]*[A-Z0-9])[A-Za-z0-9]{6}$`),
   /^ascended (textures|heard) \d+$/,

@@ -43,23 +43,32 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let [first, second, third] = columns(r, [38.0, 36.0, 34.0], 3.0);
     // (Those of a column by their height, the one that has the rest last or between.)
     let (place, rest) = under(first, 2.3 + (WAIT + 0.4) * WAITS as f32);
-    waiting(ui, place, v, shown);
+    part(ui, place, v, shown, ("Waits for you", Page::Issues), waiting);
     let rest = under(rest, APART).1;
     let (place, rest) = under(rest, rest.height() / UNIT - APART - 6.4 - ROW * MOST as f32);
-    working(ui, place, v, shown);
-    tokens(ui, under(rest, APART).1, v, shown);
+    part(ui, place, v, shown, ("Sessions", Page::Sessions), working);
+    part(ui, under(rest, APART).1, v, shown, ("Tokens", Page::Tokens), tokens);
 
     let (place, rest) = under(second, turns_high(v) + 4.0);
-    at_computer(ui, place, v, shown);
+    part(ui, place, v, shown, ("Turns", Page::Turns), at_computer);
     let (place, rest) = under(under(rest, APART).1, 10.6);
     computer(ui, place, v, shown);
-    telemetry(ui, under(rest, APART).1, v, shown);
+    part(ui, under(rest, APART).1, v, shown, ("Telemetry", Page::Telemetry), telemetry);
 
     let (place, rest) = under(third, 26.4);
-    plan(ui, place, v, shown);
+    part(ui, place, v, shown, ("Plans", Page::Plans), plan);
     let (place, rest) = under(under(rest, APART).1, 6.2 + ROW * 3.0);
-    branches(ui, place, v, shown);
-    issues(ui, under(rest, APART).1, v, shown);
+    part(ui, place, v, shown, ("Game", Page::Game), branches);
+    part(ui, under(rest, APART).1, v, shown, ("Issues", Page::Issues), issues);
+}
+
+/// A block once what it tells has been read; till then its heading, in its place.
+fn part(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, (name, page): (&str, Page), draws: impl FnOnce(&mut Ui, Rect, &View, &mut Shown)) {
+    if v.come >= page.needs() {
+        return draws(ui, r, v, shown);
+    }
+    let place = block(ui, r, name, "", page, shown);
+    ui.scope_builder(egui::UiBuilder::new().max_rect(place), |ui| none(ui, super::READING));
 }
 
 /// A word at a heading's right that does something.

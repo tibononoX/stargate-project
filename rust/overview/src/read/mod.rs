@@ -57,3 +57,15 @@ pub fn mark_of(m: &std::fs::Metadata) -> Option<(i64, u64)> {
     let at = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as i64;
     Some((at, m.len()))
 }
+
+/// How much of all this has been read since the window opened (the owner, 2026-12-30: "Overviewer takes a lot of time to open up"): what is not says so, rather than none.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Come {
+    #[default]
+    Nothing,
+    /// The turns and the computer.
+    Turns,
+    /// All but what git tells: on a full computer it is the slowest.
+    Own,
+    All,
+}
