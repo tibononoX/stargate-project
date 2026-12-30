@@ -47,6 +47,8 @@ the repository.
 **The same star all the way** (the owner, 2026-12-30: "all stars should look coherent at any distance and seamlessly transition as you approach them"). It was a blue white disc at 40 radii and an orange ball at 6, all of the
 change between 23 and 10. Now its own colour begins at a disc of 0.3 degrees and deepens evenly to 6 (`WARMS`, `comes_near` in `faces.rs`): the disc, how bright it is held, its halo and the light it casts go by that one curve;
 its ground, edge and arches come from 1.3 degrees on (`CLOSE`).
+"The stars would progressly dim as you get closer to reach the visuals we have currently": a point in space blinds, four times as bright as it is held through the air (`BLINDS`), and dims by the same curve down to the
+look from close, which is as it was.
 
 How:
 1. Each kind's numbers and the law of its distance: `world/src/sky/halo.rs`; stars on the main sequence between two of the table go from one to the other by their warmth. Told with its face (`SunTold`).

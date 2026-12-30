@@ -72,6 +72,9 @@ const CLOSE: [f64; 2] = [1.3 * PI / 180.0, 6.0 * PI / 180.0];
 const WARMS: [f64; 2] = [0.3 * PI / 180.0, 6.0 * PI / 180.0];
 /// There the glass lets less through, so that all of its ground is seen; and its colour is its own again, the eye having nothing white by it: how much of each is left.
 const CLOSE_HELD: f64 = 0.7;
+/// Out in space, still a point, it blinds: so many times as bright as it is held through the air; from there it dims all the way in, to what it is from close (the owner: "The
+/// stars would progressly dim as you get closer").
+const BLINDS: f64 = 4.0;
 const CLOSE_WHITE: f64 = 0.35;
 /// What it lights there, the jumper and its cabin, is of the same fire: how much of the deepened colour its light has; from a disc so wide to one so wide, its radius in radians (the first no less than it is seen from its world), it is
 /// held as the disc is, or all it fell on was one burnt white beside an orange star (the owner, 2026-12-25): past the first, by no more than the second in all, on a white face turned to it.
@@ -675,12 +678,13 @@ impl Sky {
             let wide = if look.kind == HOLE_DISC { 1.0 } else { smooth(GLASS[0], GLASS[1], drawn).max(dead) };
             let (near, warm) = (clear * comes_near(CLOSE, drawn), clear * comes_near(WARMS, drawn));
             nearest = nearest.max(warm);
+            let burns = ![DEAD, HOLE, HOLE_DISC, HOLE_BARE].contains(&look.kind);
             widest = widest.max(wide);
             let low = smooth(LOW[0], LOW[1], reaches / whole_light);
             let middle = open * reaches / (PI * drawn * drawn).max(1e-12);
             // (Among a hole's disc's own light it is held to what is round the eye, not to its mean: its middle, many times as bright, was one white.)
             let held_at = if look.kind == HOLE_DISC && k == 0 { look.bright_at(self.out_from(h) / (h.heavens.sun_radius * h.heavens.sun_far)) } else { 1.0 };
-            let most = between(HELD[0], HELD[1], low) * between(1.0, CLOSE_HELD, warm) / held_at;
+            let most = between(HELD[0], HELD[1], low) * if burns { pow(BLINDS, clear - warm) * pow(CLOSE_HELD, warm) } else { between(1.0, CLOSE_HELD, warm) } / held_at;
             let glass = if wide > 0.0 && middle > most { between(1.0, most / middle, wide) } else { 1.0 };
             // (And less over the hole that is seen from its world, whose middle is black: it was grey.)
             let veiled = if look.kind == HOLE {
@@ -730,11 +734,11 @@ impl Sky {
                 s.settled();
                 f.throws(s);
                 // (A round one's alone: an oval is met by another sum, a dead one's ground is bent into view.)
-                if ![DEAD, HOLE, HOLE_DISC, HOLE_BARE].contains(&look.kind) && look.tall <= 1.0 {
+                if burns && look.tall <= 1.0 {
                     s.lies_under(f.axes, at, 1.0 / sin(radius) - 1.0);
                 }
             }
-            s.halo = f.halo.told(self.own_glares(h, (eye, seen), k, at) * smooth(PART[0], PART[1], shows) * (1.0 - hidden), whole_light / lum(self.star).max(1e-30), drawn, (f.deep, if [DEAD, HOLE, HOLE_DISC, HOLE_BARE].contains(&look.kind) { 0.0 } else { warm }));
+            s.halo = f.halo.told(self.own_glares(h, (eye, seen), k, at) * smooth(PART[0], PART[1], shows) * (1.0 - hidden), whole_light / lum(self.star).max(1e-30), drawn, (f.deep, if burns { warm } else { 0.0 }));
             if look.kind == DEAD {
                 self.dead_told(f, radius, dead * DEAD_SHOWN * PI / (open * reaches).max(1e-12), s);
             }
