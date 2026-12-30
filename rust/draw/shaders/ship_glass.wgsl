@@ -1,4 +1,4 @@
-//! uses: falls/ship, made/flora, metal, noised, ship, ship_aged, wear
+//! uses: falls/ship, made/flora, metal, noised, ship, ship_scratches, wear
 
 // What lies on a ship's windshield of the places it stood in (the owner, 2026-12-29: "glass should have SOME of the effect, not strong enough to bother the player [...] on the rim and edges of the
 // windshields, with some little marks in the middle, but not bothering or big enough to obstruct your view"): a thin veil over all of it, more along its rim.
@@ -73,7 +73,7 @@ fn specksOf_(at: vec2f, apart: f32, share: f32, ragged: f32, px: f32) -> f32 {
   let cell: vec2f = floor(at / apart);
   let own: vec3f = roundWay_(vec3i(vec2i(cell), i32(1.0 / apart)));
   let size: f32 = 0.5 + 0.5 * fract(7.0 * own.z);
-  let off: vec2f = (at / apart - cell - 0.5 - 0.3 * own.xy) * vec2f(1.0, 0.6 + 0.4 * own.x);
+  let off: vec2f = (at / apart - cell - 0.5 - 0.3 * own.xy) * vec2f(1.0, 0.8 + 0.2 * own.x);
   let far: f32 = length(off) + 0.06 * ragged;
   // (A drop that dried: its edge the darker.)
   let r: f32 = 0.12 * size;
@@ -97,7 +97,8 @@ const UP_GLASS_: vec3f = vec3f(0.0, 0.60704, -0.79467);
 // (The owner, 2026-12-29: "too simple, and only on the rim very strongly / The whole windshield needs some faint layer of dirt accumulation/moss etc, like the rest of the ship does, just make sure it
 // doesn't fully obstruct the view (some little dirt is fine, like a real windshield would)": a thin veil over all of it, thicker here than there, washed down in tracks by the rain; more along its rim,
 // in some stretches of it; its moss in colonies, most by the rim, a tuft here and there further in.)
-fn onGlass_(p: vec3f, px: f32) -> OnGlass_ {
+// `look`: closeUp_'s (wear.wgsl).
+fn onGlass_(p: vec3f, look: vec3f, px: f32) -> OnGlass_ {
   // (The Tel'tak's panes are small: what grows in from their rim comes half as far.)
   let in_: vec2f = glassIn_(p) * select(1.0, 2.0, p.z > 5.0);
   let at: vec3f = v_at + shp.u_worn[3].w;
@@ -111,7 +112,8 @@ fn onGlass_(p: vec3f, px: f32) -> OnGlass_ {
   let e: vec4f = mix(roundNoise_(noiseTurned_(p3) * 83.0 + 0.6 * d.xyz), none_, smoothstep(0.004, 0.012, px));
   let g: vec4f = mix(roundNoise_(p2 * 290.0 + 0.5 * e.xyz), none_, smoothstep(0.0011, 0.0032, px));
   let big: vec4f = wearSpread_(vec4f(b.w, c.w, d.w, e.w));
-  let grit: f32 = clamp(0.5 + 1.3 * (e.w - 0.5) + 1.7 * (g.w - 0.5), 0.0, 1.0);
+  let h: vec4f = mix(roundNoise_(p3 * 760.0 + 0.5 * g.xyz), none_, smoothstep(0.0005, 0.0012, px));
+  let grit: f32 = clamp(0.5 + 0.9 * (e.w - 0.5) + 1.6 * (g.w - 0.5) + 1.6 * (h.w - 0.5), 0.0, 1.0);
   let flat_: vec2f = vec2f(at.x, dot(at, UP_GLASS_));
   // Tracks the rain washed down it, wavering, in some places of it.
   let run: vec2f = vec2f(flat_.x + 0.012 * c.x + 0.004 * d.x, flat_.y);
@@ -126,6 +128,9 @@ fn onGlass_(p: vec3f, px: f32) -> OnGlass_ {
   let ragged: f32 = 0.45 * (g.w - 0.5) + max(in_.x, 0.0) / reach + 0.55 * (big.y - 0.5) + 0.5 * (big.z - 0.5) + 0.35 * (big.w - 0.5) + 0.4 * smoothstep(0.5, 0.2, big.x);
   let rim: f32 = (1.0 - smoothstep(-0.2, 1.2, ragged)) * (0.45 + 1.1 * grit) * (1.0 - 0.4 * washed);
   let specks: f32 = max(specksOf_(flat_, 0.045, 0.2 * big.x, grit - 0.5, px), 0.7 * specksOf_(flat_.yx + 3.1, 0.08, 0.12 * big.y, grit - 0.5, px));
+  // (Flecks of dirt by themselves, a millimetre or three, thicker where the veil is.)
+  let askew: vec2f = vec2f(0.8 * flat_.x - 0.6 * flat_.y, 0.6 * flat_.x + 0.8 * flat_.y);
+  let flecks: f32 = max(specksOf_(askew, 0.017, 0.1 + 0.25 * big.y, 1.6 * (h.w - 0.5), px), 0.8 * specksOf_(askew.yx + 5.3, 0.0075, 0.1 + 0.3 * big.z, h.w - 0.5, px));
   let film: vec4f = shp.u_worn[0];
   let moss: vec4f = shp.u_worn[1];
   let dust: vec4f = shp.u_worn[2];
@@ -137,53 +142,64 @@ fn onGlass_(p: vec3f, px: f32) -> OnGlass_ {
   o = overIt_(o, mix(0.8 * film.xyz, vec3f(0.24, 0.2, 0.12), 0.3 + 0.4 * big.y), min(1.0, 2.0 * film.w) * (0.27 * veil + 0.46 * rim + 0.28 * specks));
   o = overIt_(o, dust.xyz * (0.86 + 0.28 * grit), dust.w * (0.21 * lies * (0.75 + 0.5 * grit) * (1.0 - 0.6 * washed) + 0.62 * rim + 0.28 * specks));
   o = overIt_(o, vec3f(0.72, 0.8, 0.87), cold.y * (0.19 * even + 0.85 * rim + 0.2 * specks));
+  o = overIt_(o, mix(vec3f(0.17, 0.14, 0.09), dust.xyz, min(1.0, 1.5 * dust.w)), min(1.0, 2.0 * (film.w + dust.w)) * 0.5 * flecks);
   // (Snow heaped at its foot.)
   o = overIt_(o, fr.u_snow * 0.8, cold.x * 0.95 * smoothstep(0.012, -0.012, in_.y - (0.015 + 0.1 * big.x * big.y + 0.02 * big.z)));
   // (Away from the rim it never hides what is out there.)
   o.w = min(o.w, mix(0.92, 0.36, smoothstep(0.05, 0.4, in_.x)));
   // Its moss: pale and thin at a colony's edge, dark and thick within, brown here and there.
-  let much: f32 = 0.4 * (big.x - 0.5) + 0.5 * (big.y - 0.5) + 0.34 * (big.z - 0.5) + 0.17 * (big.w - 0.5) + 0.12 * (g.w - 0.5)
+  var much: f32 = 0.4 * (big.x - 0.5) + 0.5 * (big.y - 0.5) + 0.34 * (big.z - 0.5) + 0.17 * (big.w - 0.5) + 0.12 * (g.w - 0.5)
     + 0.38 * (1.0 - smoothstep(0.0, 0.34, in_.x)) + 0.08 * smoothstep(0.3, 0.0, in_.y) - mix(0.64, 0.31, moss.w);
+  let slopes: vec3f = noiseBack_(noiseBack_(noiseBack_(0.35 * d.xyz + noiseBack_(0.6 * e.xyz))));
+  // (Cushions of shoots, from close by: at a colony's edge one by one, the light between them.)
+  var close: Clump_ = Clump_(0.45, vec3f(0.0), 0.5);
+  if (moss.w > 0.0 && much > -0.1) {
+    close = closeUp_(at, slopes, look, px);
+    much += 0.12 * (close.high - 0.45);
+  }
   let thick: f32 = smoothstep(0.0, 0.2, much);
   // (A thin green stain round each.)
   o = overIt_(o, moss.xyz * vec3f(0.95, 0.9, 0.6), min(1.0, 4.0 * moss.w) * 0.42 * smoothstep(-0.2, 0.04, much) * (0.45 + 0.9 * grit));
-  let is_: f32 = min(1.0, 8.0 * moss.w) * smoothstep(-0.01, 0.045, much) * mix(0.5, 0.94, thick);
-  let tall: f32 = 0.25 * thick + 0.3 * big.w + 0.55 * grit;
+  let is_: f32 = min(1.0, 8.0 * moss.w) * smoothstep(-0.008, 0.02, much) * mix(mix(0.35, 0.9, smoothstep(0.05, 0.6, close.high)), 0.95, thick);
+  let tall: f32 = 0.25 * thick + 0.25 * big.w + 0.2 * grit + 0.75 * close.high * (0.85 + 0.3 * close.own);
   var tuft: vec3f = moss.xyz * mix(vec3f(1.3, 1.14, 0.66), vec3f(0.62, 0.74, 0.58), thick);
   tuft = mix(tuft, vec3f(0.31, 0.25, 0.13), 0.55 * smoothstep(0.6, 0.92, big.z) * (1.0 - 0.6 * thick));
-  o = overIt_(o, tuft * (0.3 + 1.0 * tall), is_);
-  let slope: vec3f = noiseBack_(noiseBack_(noiseBack_(0.35 * d.xyz + noiseBack_(0.6 * e.xyz))));
-  return OnGlass_(o, is_, thick, is_ * slope);
+  tuft *= mix(vec3f(1.0), vec3f(1.14, 1.08, 0.78), smoothstep(0.55, 1.0, close.high));
+  o = overIt_(o, tuft * (0.22 + 1.05 * tall), is_);
+  return OnGlass_(o, is_, thick, is_ * (slopes + 0.6 * close.slope));
 }
-// The light its scratches send to the eye: each spreads what falls on it square to itself, off the glass and through it alike, so that one is seen only where the sun, it and the eye stand so (the
-// owner, 2026-12-29: "a scratch should be visible under specific light"): in arcs round the sun when one looks towards it. `v`: the way to the eye.
-fn glints_(n: vec3f, v: vec3f, within: bool, px: f32) -> f32 {
-  let old: f32 = shp.u_scars.w;
-  let worn: f32 = max(old, shp.u_scars.y);
-  if (worn <= 0.0) {
-    return 0.0;
-  }
+// Its scratches (`ship_scratches.wgsl`): the sun's light they send to the eye (xyz), how much they hide (w). Each spreads what falls on it square to itself, off the glass and through it alike, so that one is
+// seen only where the sun, it and the eye stand so (the owner, 2026-12-29: "a scratch should be visible under specific light"): round the sun when one looks towards it. `v`: the way to the eye.
+// (Round the sun as it is drawn: raised by the air near the ground's edge, the middle of what is seen of it; its true way in a viewer, where none is told.)
+fn sunSeen_() -> vec3f {
   let to: vec3f = fallsShip_().to;
-  let turned: vec3f = v + to;
-  let q: vec2f = vec2f(v_at.x, dot(v_at, UP_GLASS_)) + shp.u_worn[3].w;
-  var all: f32 = 0.0;
-  // (The long ones of what it struck; two sets of hairlines, of all that was ever wiped off it, that nothing else shows.)
-  for (var k: i32 = 0; k < 3; k++) {
-    let one: Scratch_ = scratchesOf_(q + 0.37 * f32(k), select(select(0.047, 0.081, k == 1), 0.29, k == 0), select(0.12 + 0.6 * worn, 0.35 * old, k == 0), 1.0, px);
-    let way: vec3f = vec3f(one.way.x, 0.0, 0.0) + one.way.y * UP_GLASS_;
-    all += one.much * select(0.45, 1.0, k == 0) * catches_(normalize(way - n * dot(way, n)), turned);
+  let g: vec3f = vec3f(fr.u_glareWay.xy, -fr.u_glareWay.z);
+  let seen: vec3f = vec3f(dot(shp.u_park[0].xyz, g), dot(shp.u_park[1].xyz, g), dot(shp.u_park[2].xyz, g));
+  return select(to, seen, dot(seen, to) > 0.97);
+}
+fn glints_(n: vec3f, v: vec3f, within: bool, px: f32) -> vec4f {
+  let struck: f32 = shp.u_scars.w;
+  let worn: f32 = max(struck, shp.u_scars.y);
+  if (worn <= 0.0) {
+    return vec4f(0.0);
   }
-  // (Through it, brightest close to the sun.)
-  let near: f32 = dot(turned, turned);
-  return all * select(0.8, 0.02 + 1.6 * exp(-5.0 * near), within) * smoothstep(0.0, 0.1, dot(n, to));
+  let to: vec3f = sunSeen_();
+  let turned: vec3f = v + to;
+  // (From its edge out: close to a star it is a disc.)
+  let past: f32 = max(length(turned) - shp.u_wide.w, 0.0);
+  let q: vec2f = vec2f(v_at.x, dot(v_at, UP_GLASS_)) + shp.u_worn[3].w;
+  let along: vec3f = turned - n * dot(turned, n);
+  // (Seen from outside: no sun to look into, its light thrown back.)
+  let s: vec4f = scratched_(q, vec2f(along.x, dot(along, UP_GLASS_)), select(0.3, past * past, within), worn, struck, px);
+  return vec4f(s.xyz * smoothstep(0.0, 0.1, dot(n, to)), s.w);
 }
 // The light of all that, as much of it as it covers, and how much; from within, what comes through it.
 fn glassMarks_(n: vec3f, within: bool, px: f32) -> vec4f {
   if (shp.u_worn[0].w + shp.u_worn[1].w + shp.u_worn[2].w + shp.u_worn[3].x + shp.u_worn[3].y + dot(shp.u_scars, vec4f(1.0)) <= 0.0) {
     return vec4f(0.0);
   }
-  let o: OnGlass_ = onGlass_(v_hull, px);
   let v: vec3f = normalize(shp.u_shipEye - v_world);
+  let o: OnGlass_ = onGlass_(v_hull, (v - n * dot(v, n)) / max(abs(dot(v, n)), 0.35), px);
   let to: vec3f = fallsShip_().to;
   let m: vec3f = metalOut_(n, o.slope);
   let sun: vec3f = fallsShip_().direct * sunShip_;
@@ -199,5 +215,7 @@ fn glassMarks_(n: vec3f, within: bool, px: f32) -> vec4f {
     falls += sun * max(dot(m, to), 0.0);
   }
   // (Nothing glints under its moss.)
-  return vec4f(reflects(o.c.xyz) * falls * o.c.w + sun * glints_(n, v, within, px) * (1.0 - o.moss), o.c.w);
+  // (A deep scratch is a pale line by any light.)
+  let marks: vec4f = glints_(n, v, within, px) * (1.0 - o.moss);
+  return vec4f((reflects(o.c.xyz) * o.c.w * (1.0 - marks.w) + 0.3 * marks.w) * falls + sun * marks.xyz, o.c.w + marks.w * (1.0 - o.c.w));
 }
