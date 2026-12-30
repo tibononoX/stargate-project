@@ -559,6 +559,10 @@ impl Lying {
     pub fn fields(&self) -> &[[f32; 4]; 32] {
         &self.quarry.sown.fields
     }
+    /// Its world's own stones.
+    pub(crate) fn stones(&self) -> &crate::stones::Stones {
+        &self.quarry.stones
+    }
     /// Its big things near and its bigger small stones (`stones::FELT`), each where it lies on the chart, and what they are made of: what whoever walks
     /// may meet (`underfoot.rs`).
     pub fn big<'a>(&'a self, p: &'a Placed, chart: &'a Chart) -> (impl Iterator<Item = (&'a world::strewn::Lying, ([f64; 2], [f64; 2]))>, &'a crate::quarry::Quarry) {

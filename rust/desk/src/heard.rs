@@ -201,11 +201,15 @@ impl Heard {
         let moment = there.moment(self.rises, self.aloud.hearing.wind.speed);
         self.aloud.hearing.fronts = Some(there.fronts);
         self.aloud.hearing.beat(s, &there.listener, &there.land, &there.land, &moment, &there.spot);
-        let (underfoot, stands, drowned) = (there.underfoot, there.gate, there.drowned);
+        let (underfoot, stands, drowned, deep) = (there.underfoot, there.gate, there.drowned, there.deep);
         self.gate_heard(f, f.when.played);
         self.water_heard(f, ride.filter(|r| r.1).map(|r| r.0.riding().t));
         self.ride_heard(ride.map(|r| r.0));
         self.ship_heard(f, s);
+        // (Far in a cave, what is outside is all but gone.)
+        if deep > 0.0 {
+            self.aloud.hearing.shut_in(deep as f32);
+        }
         // (Where one went, come to: a short tone.)
         let came = Some(f.placed.going.came);
         if self.came.replace(f.placed.going.came).is_some_and(|was| Some(was) != came) {

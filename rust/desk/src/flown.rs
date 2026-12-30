@@ -130,6 +130,8 @@ pub struct Flown {
     pub(crate) shine: crate::glowing::Glowing,
     /// The light of what is molten near the eye.
     pub(crate) lava: crate::lava_light::LavaLight,
+    /// The caves near.
+    pub(crate) caved: crate::caved::Caved,
     /// The use key was pressed on foot since the last frame, by nothing nearer taken: the DHD's, if one is at it.
     pub(crate) uses: bool,
     /// Every tree near made at once: while all of it is waited for.
@@ -264,7 +266,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { marks: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, shine: Default::default(), fires: Vec::new(), lava: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { marks: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
         // (Not with today's look, which is told after: `look_from_high`.)
@@ -321,7 +323,7 @@ impl Flown {
     }
     fn light_told(&mut self, tall: f32) {
         // (The eye metered by a ship's cabin as much as it sees of it: else, at night, its lamps blew it white.)
-        self.over.light.room = self.cabin_seen(tall.into()).map(|(c, lighting)| Room { share: c.share, opens: c.opens, lux: c.lux, day: c.day, lighting });
+        self.over.light.room = self.cabin_seen(tall.into()).filter(|(c, _)| c.share > 0.0).map(|(c, lighting)| Room { share: c.share, opens: c.opens, lux: c.lux, day: c.day, lighting }).or_else(|| self.cave_seen());
         self.over.light.sky.rays = self.rays;
     }
     /// The suns' maps of what stands: drawn again as its trees come, or not at all.
@@ -575,6 +577,7 @@ impl Flown {
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the moment, its light and air", Instant::now());
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
+        self.caved.from_under(self.eye_there(), &mut self.over, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
         scene.ground_rings(&card.device, self.high(), view.narrowest())?;
@@ -596,6 +599,9 @@ impl Flown {
             let part = (&"what the eye sees", Instant::now());
             self.sight.look(&self.at, &self.over.under.chart, &seen, self.over.land.apart(), r);
             self.forest.occlude(&mut self.sight, &self.over.under.chart, r);
+            if self.walking.hollows.within() {
+                self.sight.from_under();
+            }
             self.sight.rise();
             self.parts.push((part.0, part.1, part.1.elapsed()));
             // (Its gate first: what it casts is in the sun's map its trees are drawn into.)
@@ -615,12 +621,7 @@ impl Flown {
             self.shipped = shipped;
             self.parts.push(drawn?);
             self.person_comes();
-            let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
-            let (eye, here, aboard, behind) = (self.eye_there(), (self.walks || sits || posed) && !self.trip.going(), self.aboard_what().map(|s| s.craft), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
-            let shows = self.walking.shown_to(&self.sight, eye, (behind, !(self.seated || sits || posed || self.chased.is_some()), posed, self.out_of_sight()));
-            if let Some(p) = &mut self.walking.person {
-                p.beat(card, scene, eye, (here, aboard), shows)?;
-            }
+            self.person_beat((card, scene), s)?;
             self.uses = false;
             let part = (&"the woods", Instant::now());
             if let Some(alone) = self.trees_yet() {
@@ -628,8 +629,8 @@ impl Flown {
                 self.forest.trees_alone = alone;
                 self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, (self.high(), self.above()), (self.over.under.reach.trees, self.over.under.reach.models)), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
             }
-            self.parts.push((part.0, part.1, part.1.elapsed()));
-            self.parts.append(&mut self.forest.parts);
+            self.parts.extend([(part.0, part.1, part.1.elapsed())].into_iter().chain(self.forest.parts.drain(..)));
+            self.caves_beat((card, scene, pool), &place)?;
             self.over.light.fields = *self.forest.fields();
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {

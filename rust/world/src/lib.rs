@@ -6,6 +6,7 @@ pub use land_places as places;
 pub use land_rest::{bushPlaces, clusters, fields, gateLand, land, lies, mapCover, roof, stonesUnder, tile, under, weatherRule, winds};
 
 pub mod bend;
+pub mod caves;
 pub mod glade;
 pub mod kept;
 pub mod map;

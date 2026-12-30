@@ -203,6 +203,8 @@ pub fn lean_on(mut high: impl FnMut(f64, f64) -> Option<f64>, g: [f64; 2], [x, z
     Some([g[0] + d[0] * along, g[1] + d[1] * along])
 }
 
+/// How far a tree stands from what is open of a cave, m.
+const TRUNK: f64 = 0.8;
 /// The trees of the tiles round an eye, kept as the eye goes.
 pub struct Woods {
     ground: Ground,
@@ -345,6 +347,8 @@ impl Woods {
         // (Its room had once: nearly all are kept.)
         let mut all = Vec::with_capacity(self.cells.len());
         all.extend(self.cells.iter().map(|c| Standing::of(c, t)).filter(keeps));
+        self.maker.bare.look(p, t, f64::from(TILE));
+        all.retain(|s| self.maker.bare.keeps(p, || s.way(p), TRUNK));
         all
     }
     /// What stands in each of a tile's cells, by the rules. False: its squares are not there.

@@ -37,7 +37,7 @@ pub(crate) fn lists() -> [(&'static str, usize, wgpu::BufferUsages); 5] {
         (PATCHES_OF, PATCHES * PATCH, U::STORAGE),
         (BANDS, 64, U::UNIFORM),
         (TUFTS_OF, ROOM * TUFT, U::STORAGE | U::VERTEX),
-        (TRODDEN, TRODDEN_PLACES * 16, U::UNIFORM),
+        (TRODDEN, TRODDEN_PLACES * 16 + crate::caves::GAPS, U::UNIFORM),
     ]
 }
 

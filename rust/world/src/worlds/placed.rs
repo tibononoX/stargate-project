@@ -30,6 +30,8 @@ pub struct Placed {
     pub(super) first: Vec<(TileKey, TileNumbers)>,
     /// Where what stands on it is kept (`crate::kept`), told as it is placed, if at all.
     pub kept: OnceLock<Kept>,
+    /// Its caves, as far as they were looked for.
+    pub(crate) caves: crate::caves::bare::Found,
 }
 impl Placed {
     /// Its gate drawn where one can stand; or where `at` says.
@@ -61,7 +63,7 @@ impl Placed {
         let (cells, climate) = (fours(&m.map.cells), fours(&m.map.climate));
         let globe = Globe::new(&m.map, to_map(&gate.place), 0.0, m.carved());
         let (numbers, lattice) = (m.numbers(), Lattice::new(globe.radius));
-        Placed { gate, globe, numbers, lattice, cells, climate, around: Vec::new(), first: Vec::new(), kept: OnceLock::new(), mapped }
+        Placed { gate, globe, numbers, lattice, cells, climate, around: Vec::new(), first: Vec::new(), kept: OnceLock::new(), caves: Default::default(), mapped }
     }
 }
 impl Placed {
