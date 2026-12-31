@@ -84,7 +84,7 @@ pub struct Far {
 }
 const EACH: f32 = 0.006;
 /// So far from the surface it is told; farther, this.
-const REACH: f32 = 0.05;
+const REACH: f32 = 0.08;
 impl Far {
     /// Of something with an inside.
     pub fn of(at: &[P], out: &[P], triangles: &[[u32; 3]]) -> Far {
@@ -100,7 +100,57 @@ impl Far {
                 }
             }
         }
+        far.closed();
         far
+    }
+    /// What a ball so large cannot get into from outside is within: his body is of parts that lie over one another, and cloth would slip in between them.
+    fn closed(&mut self) {
+        const BALL: f32 = 0.013;
+        let [w, h, d] = self.many;
+        let mut left = vec![f32::INFINITY; self.at.len()];
+        let mut next = vec![0usize];
+        left[0] = 0.0;
+        while let Some(i) = next.pop() {
+            let (x, z, y) = (i % w, i / w % d, i / w / d);
+            let mut to = |inside: bool, j: usize| {
+                if inside && left[j] > 0.0 && self.at[j] > BALL {
+                    left[j] = 0.0;
+                    next.push(j);
+                }
+            };
+            to(x > 0, i.wrapping_sub(1));
+            to(x + 1 < w, i + 1);
+            to(z > 0, i.wrapping_sub(w));
+            to(z + 1 < d, i + w);
+            to(y > 0, i.wrapping_sub(w * d));
+            to(y + 1 < h, i + w * d);
+        }
+        // (How far each place is from where the ball's middle has been: forth over the lattice, then back.)
+        let mut near = Vec::new();
+        for (dy, dz, dx) in (-1i32..=1).flat_map(|y| (-1i32..=1).flat_map(move |z| (-1i32..=1).map(move |x| (y, z, x)))) {
+            if (dy, dz, dx) < (0, 0, 0) {
+                near.push((dx, dz, dy, EACH * ((dx * dx + dy * dy + dz * dz) as f32).sqrt()));
+            }
+        }
+        for back in [false, true] {
+            for k in 0..left.len() {
+                let i = if back { left.len() - 1 - k } else { k };
+                let at = [(i % w) as i32, (i / w % d) as i32, (i / w / d) as i32];
+                for (dx, dz, dy, far) in &near {
+                    let s = if back { -1 } else { 1 };
+                    let q = [at[0] + s * dx, at[1] + s * dz, at[2] + s * dy];
+                    if (0..w as i32).contains(&q[0]) && (0..d as i32).contains(&q[1]) && (0..h as i32).contains(&q[2]) {
+                        left[i] = left[i].min(left[(q[2] as usize * d + q[1] as usize) * w + q[0] as usize] + far);
+                    }
+                }
+            }
+        }
+        for (v, l) in self.at.iter_mut().zip(left) {
+            // (Where it says much the same as the surface itself, the surface is truer.)
+            if BALL - l < *v - 0.008 {
+                *v = (BALL - l).max(-REACH);
+            }
+        }
     }
     /// Of a sheet: which side of it a place is on, near it.
     pub fn shell(at: &[P], out: &[P], triangles: &[[u32; 3]]) -> Far {

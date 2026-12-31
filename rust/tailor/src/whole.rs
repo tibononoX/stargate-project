@@ -15,7 +15,8 @@ const EACH: [(f32, f32); 3] = [(0.016, 1.6), (0.008, 0.8), (0.0045, 0.35)];
 /// How far apart the light mesh's corners are, m.
 const LIGHT: f32 = 0.021;
 
-pub fn fallen(name: &str, pattern: &Pattern, on: &[(&Far, f32)], finest: f32) -> Sewn {
+/// `level`: how high up its fronts and backs they are kept level while they are drawn together.
+pub fn fallen(name: &str, pattern: &Pattern, on: &[(&Far, f32)], finest: f32, level: f32) -> Sewn {
     let mut was: Option<Sewn> = None;
     for (k, (each, long)) in EACH.into_iter().enumerate().filter(|(k, e)| *k == 0 || e.0 >= finest * 0.99) {
         let from = Instant::now();
@@ -24,8 +25,21 @@ pub fn fallen(name: &str, pattern: &Pattern, on: &[(&Far, f32)], finest: f32) ->
         if k == 0 {
             // (Drawn together, then let fall.)
             cloth.rub = 0.02;
+            for p in now.panels.iter().filter(|p| p.name.starts_with("back") || p.name.starts_with("front")) {
+                for (q, i) in p.flat.at.iter().zip(&p.of) {
+                    cloth.level[*i as usize] |= q[1] < level;
+                }
+            }
             cloth.run(0.7, 0.0, 12.0);
+            cloth.level.fill(false);
+            // (And their lower edges while they begin to fall, or a stiff one turns in under itself.)
+            for p in now.panels.iter().filter(|_| level.is_finite()).filter(|p| p.name.starts_with("back") || p.name.starts_with("front")) {
+                for (q, i) in p.flat.at.iter().zip(&p.of) {
+                    cloth.level[*i as usize] |= q[1] < 0.05;
+                }
+            }
             cloth.run(0.6, 3.0, 6.0);
+            cloth.level.fill(false);
             cloth.rub = 0.3;
         }
         cloth.run(long, if k == 2 { 5.0 } else { 9.81 }, 5.0);
@@ -68,9 +82,9 @@ pub struct Cuts {
 pub fn cloths(b: &Body, c: &Cuts, finest: f32) -> Cloths {
     let m = &c.measured;
     std::thread::scope(|s| {
-        let legs = s.spawn(|| fallen("trousers", &trousers::pattern(b, m), &[(&b.far, 0.002)], finest));
-        let over = s.spawn(|| fallen("vest", &vest::pattern(b, m, &c.vest), &[(&b.far, 0.019)], finest.max(0.008)));
-        let coat = fallen("jacket", &jacket::pattern(b, m, &c.jacket), &[(&b.far, 0.004)], finest);
+        let legs = s.spawn(|| fallen("trousers", &trousers::pattern(b, m), &[(&b.far, 0.002)], finest, f32::INFINITY));
+        let over = s.spawn(|| fallen("vest", &vest::pattern(b, m, &c.vest), &[(&b.far, 0.019)], finest.max(0.008), c.vest.under - 0.02));
+        let coat = fallen("jacket", &jacket::pattern(b, m, &c.jacket), &[(&b.far, 0.004)], finest, c.jacket.under - 0.02);
         let vest = over.join().expect("the vest");
         let t = triangles(&vest);
         let shell = Far::shell(&vest.at, &outs(&vest.at, &t), &t);
@@ -100,11 +114,18 @@ pub fn ready<'a>(patterns: &[Pattern; 4], cloths: [&'a Sewn; 4], out: &'a [Vec<P
     // (The light jacket kept under the light vest: evened, one can come through the other.)
     let vest = (light[VEST].sewn.at.clone(), triangles(&light[VEST].sewn));
     let over = gear::Worn(vec![(&vest.0, &vest.1)]);
+    let shell = Far::shell(&vest.0, &outs(&vest.0, &vest.1), &vest.1);
     let Light { sewn, out } = &mut light[UNDER];
     let collar: std::collections::HashSet<u32> = sewn.panels.iter().filter(|p| p.name == "collar").flat_map(|p| p.of.iter().copied()).collect();
     let trunk: std::collections::HashSet<u32> = sewn.panels.iter().filter(|p| ["back", "front left", "front right"].contains(&p.name)).flat_map(|p| p.of.iter().copied()).collect();
     for (i, (p, n)) in sewn.at.iter_mut().zip(out).enumerate().filter(|(i, _)| !collar.contains(&(*i as u32))) {
-        let far = if trunk.contains(&(i as u32)) { 0.07 } else { 0.035 };
+        let on_trunk = trunk.contains(&(i as u32));
+        // (Its trunk by the nearest of the vest, whichever way its folds look; then along its own way out.)
+        let (d, way) = shell.at(*p);
+        if on_trunk && d > -0.006 && d < 0.07 {
+            *p = add_k(*p, way, -d - 0.006);
+        }
+        let far = if on_trunk { 0.07 } else { 0.012 };
         let (within, without) = (over.out(*p, scale(*n, -1.0), far), over.out(*p, *n, 0.035));
         if within > 0.0 {
             *p = add_k(*p, *n, -within - 0.006);
@@ -122,8 +143,14 @@ fn unseen(jacket: &mut [Sheet], pattern: &Pattern, vest: &Sewn) {
     let over = gear::Worn(vec![(&vest.at, &triangles)]);
     let edges: Vec<P> = vest.panels.iter().zip(&pattern.pieces).flat_map(|(p, piece)| p.flat.sides.iter().zip(&piece.sides).filter(|(_, s)| s.name == "hem" || s.name == "neck" || s.name.starts_with("hole")).flat_map(|(line, _)| line.iter().map(|i| vest.at[p.of[*i as usize] as usize]))).collect();
     let last = jacket.len() - 1;
+    // (And what of its sleeves is within the vest.)
+    let shell = Far::shell(&vest.at, &outs(&vest.at, &triangles), &triangles);
+    for s in &mut jacket[3..5] {
+        let gone: Vec<bool> = s.at.iter().map(|p| shell.at(*p).0 < -0.004 && edges.iter().all(|e| crate::v::length(crate::v::sub(*e, *p)) > 0.02)).collect();
+        s.flat.triangles.retain(|t| !t.iter().all(|i| gone[*i as usize]));
+    }
     for (_, s) in jacket.iter_mut().enumerate().filter(|(k, _)| *k < 3 || uniform::ON_FRONTS.contains(k) || *k == last) {
-        let gone: Vec<bool> = s.at.iter().zip(&s.out).map(|(p, n)| edges.iter().all(|e| crate::v::length(crate::v::sub(*e, *p)) > 0.04) && (over.out(*p, *n, 0.06) > 0.0 || over.out(*p, scale(*n, -1.0), 0.03) > 0.0)).collect();
+        let gone: Vec<bool> = s.at.iter().zip(&s.out).map(|(p, n)| edges.iter().all(|e| crate::v::length(crate::v::sub(*e, *p)) > 0.028) && (over.out(*p, *n, 0.06) > 0.0 || over.out(*p, scale(*n, -1.0), 0.03) > 0.0)).collect();
         s.flat.triangles.retain(|t| !t.iter().all(|i| gone[*i as usize]));
     }
 }

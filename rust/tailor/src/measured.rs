@@ -94,11 +94,51 @@ impl Measured {
 pub fn round_him(b: &Body, middle: P, turn: f32, off: f32) -> P {
     let a = turn * std::f32::consts::TAU;
     let way = [-a.sin(), 0.0, -a.cos()];
-    let mut r = 0.02;
-    while r < 0.4 && b.far.at(add_k(middle, way, r)).0 < off {
-        r += 0.002;
+    // (From outside in: there may be more than one surface within.)
+    let mut r = 0.36;
+    while r > 0.02 && b.far.at(add_k(middle, way, r)).0 > off {
+        r -= 0.002;
     }
     add_k(middle, way, r)
+}
+/// Where cloth lies round his trunk, a quarter of the way round from `from`, by how high: as far apart along him as it is on the cloth, or it would begin in creases.
+pub struct Quarter {
+    foot: f32,
+    lines: Vec<Vec<P>>,
+}
+impl Quarter {
+    const EACH: f32 = 0.01;
+    const MANY: usize = 24;
+    pub fn of(b: &Body, [low, high]: Q, z: f32, [from, to]: Q, off: f32) -> Quarter {
+        let lines = (0..=((high - low) / Quarter::EACH).ceil() as usize + 1)
+            .map(|k| {
+                let y = low + k as f32 * Quarter::EACH;
+                let rough: Vec<P> = (0..=Quarter::MANY).map(|i| round_him(b, [0.0, y, z], lerp(from, to, i as f32 / Quarter::MANY as f32), off)).collect();
+                let gone: Vec<f32> = rough.iter().scan((0.0, rough[0]), |(g, was), p| { *g += crate::v::length(sub(*p, *was)); *was = *p; Some(*g) }).collect();
+                let all = gone[Quarter::MANY];
+                (0..=Quarter::MANY)
+                    .map(|i| {
+                        let want = all * i as f32 / Quarter::MANY as f32;
+                        let j = gone.partition_point(|g| *g < want).clamp(1, Quarter::MANY);
+                        crate::v::mix(rough[j - 1], rough[j], ((want - gone[j - 1]) / (gone[j] - gone[j - 1]).max(1e-6)).clamp(0.0, 1.0))
+                    })
+                    .collect()
+            })
+            .collect();
+        Quarter { foot: low, lines }
+    }
+    /// `share`: of the quarter.
+    pub fn at(&self, y: f32, share: f32) -> P {
+        let (k, i) = (((y - self.foot) / Quarter::EACH).clamp(0.0, self.lines.len() as f32 - 1.001), share.clamp(0.0, 0.9999) * Quarter::MANY as f32);
+        let line = |l: &[P]| crate::v::mix(l[i as usize], l[i as usize + 1], i.fract());
+        let p = crate::v::mix(line(&self.lines[k as usize]), line(&self.lines[k as usize + 1]), k.fract());
+        [p[0], y, p[2]]
+    }
+}
+/// Where along so much `room` a cloth `long` m long lies, so far from its upper end: all of what it has too much of is in its last hand's breadths, where it hangs or gathers.
+pub fn slack(far: f32, long: f32, room: f32) -> f32 {
+    let low = (6.0 * (long - room)).clamp(0.02, long);
+    if far < long - low { far } else { long - low + (far - long + low) * (room - long + low) / low }
 }
 /// The two ends of a piece so high up on it.
 pub fn ends(line: &[Q], v: f32) -> (f32, f32) {

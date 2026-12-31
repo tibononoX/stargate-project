@@ -153,12 +153,23 @@ fn flap([x, top]: Q, w: f32, h: f32, point: f32) -> Vec<Q> {
     vec![[x - w * 0.5, top], [x - w * 0.5, top - h], [x, top - h - point], [x + w * 0.5, top - h], [x + w * 0.5, top]]
 }
 fn cloth<'a>(panel: &'static str, line: Vec<Q>, thick: f32, full: f32, seed: u32) -> Laid<'a> {
-    Laid { panel, tells: patch(line.clone(), seed, full > 0.0), shape: Shape { line, thick, rim: 0.0035, full }, stuff: Stuff::Cotton, colours: OLIVE, crosses: false }
+    Laid { panel, tells: patch(line.clone(), seed, full > 0.0), shape: Shape { line, thick, rim: 0.0035, full, hangs: None }, stuff: Stuff::Cotton, colours: OLIVE, crosses: false }
+}
+/// A flap over a pocket that stands out so far: its shape, how thick it is, and a stud so near its lower side at each of these places.
+fn flapped<'a>(all: &mut Vec<Laid<'a>>, panel: &'static str, ([x, top], [w, h, point]): (Q, P), over: f32, seed: u32, studs: &[f32], crosses: bool) {
+    let mut one = cloth(panel, flap([x, top], w, h, point), 0.0045, 0.0015, seed);
+    one.shape.hangs = Some([top, h, over]);
+    let shape = one.shape.clone();
+    all.push(Laid { crosses, ..one });
+    for s in studs {
+        let at = [x + s, top - h - 0.6 * point + 0.013];
+        all.push(Laid { crosses, ..stud(panel, at, shape.high(at) + 0.0025) });
+    }
 }
 fn stud<'a>(panel: &'static str, at: Q, thick: f32) -> Laid<'a> {
     let line = oblong(at, 0.013, 0.013, 0.006);
     let tells: Tells = Box::new(move |q| Told { high: -0.0008 * soft(0.0042, 0.003, (q[0] - at[0]).hypot(q[1] - at[1])), tone: 0.3, open: 1.0 });
-    Laid { panel, tells, shape: Shape { line, thick, rim: 0.0016, full: 0.0 }, stuff: Stuff::Hard, colours: [[0.2, 0.21, 0.15], [0.36, 0.37, 0.28]], crosses: false }
+    Laid { panel, tells, shape: Shape { line, thick, rim: 0.0016, full: 0.0, hangs: None }, stuff: Stuff::Hard, colours: [[0.2, 0.21, 0.15], [0.36, 0.37, 0.28]], crosses: false }
 }
 /// A round badge: black, a pale ring round it; in it, for one shoulder the Earth under the gate's sign for it, for the other a chevron and its number. Drawn by its own few shapes.
 fn badge<'a>(panel: &'static str, at: Q, r: f32, earth: bool) -> Laid<'a> {
@@ -189,7 +200,7 @@ fn badge<'a>(panel: &'static str, at: Q, r: f32, earth: bool) -> Laid<'a> {
         let threads = 0.00018 * ((q[0] + q[1] * 0.6) / 0.0019 * std::f32::consts::TAU).sin();
         Told { high: 0.0005 * tone + threads + 0.0009 * soft(0.86, 0.9, d), tone, open: 1.0 }
     });
-    Laid { panel, tells, shape: Shape { line, thick: 0.0022, rim: 0.002, full: 0.0 }, stuff: Stuff::Sewn, colours: BLACK, crosses: false }
+    Laid { panel, tells, shape: Shape { line, thick: 0.0022, rim: 0.002, full: 0.0, hangs: None }, stuff: Stuff::Sewn, colours: BLACK, crosses: false }
 }
 /// What is laid on the jacket.
 pub fn on_jacket<'a>(c: &jacket::Cut, s: f32) -> Vec<Laid<'a>> {
@@ -199,15 +210,14 @@ pub fn on_jacket<'a>(c: &jacket::Cut, s: f32) -> Vec<Laid<'a>> {
         let (x, top) = (side * 0.142 * s, c.under + 0.05 * s);
         let foot = 0.026 * s;
         all.push(cloth(panel, oblong([x, (top - 0.012 + foot) * 0.5], 0.158 * s, top - 0.012 - foot, 0.008), 0.003, 0.005, n));
-        all.push(cloth(panel, flap([x, top], 0.166 * s, 0.05 * s, 0.02 * s), 0.0115, 0.003, n + 1));
-        all.push(stud(panel, [x, top - 0.054 * s], 0.0158));
+        flapped(&mut all, panel, ([x, top], [0.166 * s, 0.05 * s, 0.02 * s]), 0.0065, n + 1, &[0.0], false);
     }
     let velcro = oblong([0.145 * s, c.under + 0.084 * s], 0.118 * s, 0.036 * s, 0.002);
-    all.push(Laid { panel: "front left", tells: patch(velcro.clone(), 230, false), shape: Shape { line: velcro, thick: 0.0032, rim: 0.0018, full: 0.0 }, stuff: Stuff::Velcro, colours: VELCRO, crosses: false });
+    all.push(Laid { panel: "front left", tells: patch(velcro.clone(), 230, false), shape: Shape { line: velcro, thick: 0.0032, rim: 0.0018, full: 0.0, hangs: None }, stuff: Stuff::Velcro, colours: VELCRO, crosses: false });
     let top = c.sleeve + c.cap;
     // (His left arm's pocket, and the badges.)
     all.push(cloth("sleeve left", oblong([0.0, top - 0.235 * s], 0.108 * s, 0.125 * s, 0.008), 0.003, 0.004, 240));
-    all.push(cloth("sleeve left", flap([0.0, top - 0.168 * s], 0.114 * s, 0.045 * s, 0.0), 0.0095, 0.002, 241));
+    flapped(&mut all, "sleeve left", ([0.0, top - 0.168 * s], [0.114 * s, 0.045 * s, 0.0]), 0.005, 241, &[], false);
     all.push(badge("sleeve left", [0.0, top - 0.105 * s], 0.043 * s, true));
     all.push(badge("sleeve right", [0.0, top - 0.105 * s], 0.043 * s, false));
     all
@@ -220,9 +230,7 @@ pub fn on_trousers<'a>(h: [&crate::trousers::Half; 2], s: f32) -> Vec<Laid<'a>> 
         let top = h[0].crotch - 0.075 * s;
         let x = side * (h[0].hip - 0.022 * s);
         all.push(Laid { crosses: true, ..cloth(front, oblong([x, top - 0.105 * s], 0.165 * s, 0.19 * s, 0.008), 0.004, 0.013, n) });
-        all.push(Laid { crosses: true, ..cloth(front, flap([x, top], 0.173 * s, 0.056 * s, 0.0), 0.0195, 0.003, n + 1) });
-        all.push(Laid { crosses: true, ..stud(front, [x - 0.055 * s, top - 0.042 * s], 0.0235) });
-        all.push(Laid { crosses: true, ..stud(front, [x + 0.055 * s, top - 0.042 * s], 0.0235) });
+        flapped(&mut all, front, ([x, top], [0.173 * s, 0.056 * s, 0.0]), 0.0145, n + 1, &[-0.055 * s, 0.055 * s], true);
         // The knee, doubled.
         let c = side * h[0].middle();
         all.push(cloth(front, oblong([c, h[0].knee + 0.005], h[0].at_knee * 1.5, 0.24 * s, 0.006), 0.0028, 0.0, n + 5));
@@ -231,7 +239,7 @@ pub fn on_trousers<'a>(h: [&crate::trousers::Half; 2], s: f32) -> Vec<Laid<'a>> 
         let n = 350 + 20 * k as u32;
         let (x, top) = (side * h[1].hip * 0.52, h[1].waist - 0.075 * s);
         all.push(cloth(back, oblong([x, top - 0.075 * s], 0.13 * s, 0.14 * s, 0.01), 0.0025, 0.002, n));
-        all.push(cloth(back, flap([x, top], 0.136 * s, 0.045 * s, 0.012 * s), 0.0078, 0.001, n + 1));
+        flapped(&mut all, back, ([x, top], [0.136 * s, 0.045 * s, 0.012 * s]), 0.003, n + 1, &[], false);
     }
     all
 }

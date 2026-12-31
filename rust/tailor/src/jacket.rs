@@ -1,7 +1,7 @@
 //! The field jacket, cut from his measures: a back, two fronts closed by a zip, sleeves gathered into ribbed cuffs, a standing collar, the waist gathered into an elastic band.
 use crate::body::Body;
 use crate::flat::{Side, curve, long};
-use crate::measured::{Measured, ends, mirrored, round_him, round_limb};
+use crate::measured::{Measured, ends, mirrored, round_him, round_limb, slack};
 use crate::sewn::{Cloth, Lay, Pattern, Piece};
 use crate::v::{P, Q};
 
@@ -58,10 +58,14 @@ impl Cut {
     fn hole(&self, scoop: f32) -> Vec<Q> {
         curve([self.half, self.under], [self.half - 0.06, self.under + 0.004], [self.tip[0] - 0.026 - scoop, self.under + 0.1], self.tip)
     }
+    /// How far from the middle each front ends at the neck: worn open, they fall apart.
+    fn apart(&self) -> f32 {
+        0.3 * self.neck[0]
+    }
     /// From the neck's side to the middle.
     fn front_neck(&self) -> Vec<Q> {
         let [u, v] = self.neck;
-        curve(self.neck, [u - 0.004, v - self.drop * 0.62], [u * 0.55, v - self.drop], [0.0, v - self.drop])
+        curve(self.neck, [u - 0.004, v - self.drop * 0.62], [u * 0.66, v - self.drop], [self.apart(), v - self.drop])
     }
     /// From his right to his left (seen from behind).
     fn back_neck(&self) -> Vec<Q> {
@@ -91,7 +95,7 @@ impl Cut {
             side("hole", self.hole(0.012)),
             side("shoulder", vec![self.tip, self.neck]),
             side("neck", self.front_neck()),
-            side("open", vec![[0.0, top], [0.0, top - self.open]]),
+            side("open", vec![[self.apart(), top], [0.0, top - self.open]]),
             side("zip", vec![[0.0, top - self.open], [0.0, 0.0]]),
         ]
     }
@@ -116,15 +120,20 @@ pub fn other(sides: &[Side]) -> Vec<Side> {
 fn outline(sides: &[Side]) -> Vec<Q> {
     sides.iter().flat_map(|s| s.line[..s.line.len() - 1].to_vec()).collect()
 }
-/// Where a trunk's pieces are laid: flat before and behind him, their sides meeting beside him; `foot`: how high their lower edge, `[high, half]`: how high and half how wide they are.
-pub fn trunk<'a>(b: &'a Body, m: &'a Measured, foot: f32, [high, half]: Q, ahead: f32) -> Lay<'a> {
+/// Where a trunk's pieces are laid: flat before and behind him, their sides meeting beside him; `foot`: how high their lower edge, `[high, half, under]`: how high and half how wide they are, how high his arms leave them.
+pub fn trunk<'a>(b: &'a Body, m: &'a Measured, foot: f32, [high, half, under]: P, ahead: f32) -> Lay<'a> {
     let up = m.neck[1] + 0.012 - foot;
     let z = m.arm[0][2];
     let deep = 0.03 + (0..12).map(|i| foot + 0.04 * i as f32).filter(|y| *y < m.neck[1] - 0.06).map(|y| (round_him(b, [0.0, y, z], if ahead > 0.0 { 0.5 } else { 0.0 }, 0.0)[2] - z).abs()).fold(0.0, f32::max);
     Box::new(move |[u, v]| {
         let near = 1.0 - (u.abs() / half).powi(6);
         let over = 1.0 - crate::v::soft(0.8, 1.0, v / high);
-        [u * ahead, foot + v / high * up, z + ahead * deep * near * (0.25 + 0.75 * over)]
+        let flat = [u * ahead, ahead * deep * near * (0.25 + 0.75 * over)];
+        // (Below his arms it goes round him: two flat pieces would keep a sharp edge down each side.)
+        let a = u / half * std::f32::consts::FRAC_PI_2;
+        let round = [0.73 * half * a.sin() * ahead, ahead * deep.max(0.5 * half) * a.cos()];
+        let k = crate::v::soft(under - 0.03, under - 0.14, v);
+        [crate::v::lerp(flat[0], round[0], k), foot + up - slack(high - v, high, up), z + crate::v::lerp(flat[1], round[1], k)]
     })
 }
 fn sleeve<'a>(m: &'a Measured, c: &Cut, left: bool) -> Lay<'a> {
@@ -137,8 +146,8 @@ fn sleeve<'a>(m: &'a Measured, c: &Cut, left: bool) -> Lay<'a> {
         let wide = hi - lo;
         // (Seen from outside, his left sleeve has its back on the right.)
         let turn = u / wide * std::f32::consts::TAU;
-        let p = round_limb(&m.arm, (all - v) * down, -turn, wide / std::f32::consts::TAU);
-        if left { p } else { mirrored(round_limb(&m.arm, (all - v) * down, turn, wide / std::f32::consts::TAU)) }
+        let p = round_limb(&m.arm, slack(all - v, all, all * down), -turn, wide / std::f32::consts::TAU);
+        if left { p } else { mirrored(round_limb(&m.arm, slack(all - v, all, all * down), turn, wide / std::f32::consts::TAU)) }
     })
 }
 fn cuff<'a>(m: &'a Measured, c: &Cut, left: bool) -> Lay<'a> {
@@ -174,9 +183,9 @@ pub fn pattern<'a>(b: &'a Body, m: &'a Measured, c: &Cut) -> Pattern<'a> {
     };
     Pattern {
         pieces: vec![
-            piece("back", c.back(), SHELL, trunk(b, m, m.band(), [c.neck[1], c.half], -1.0), &["hem"]),
-            piece("front left", c.front(), SHELL, trunk(b, m, m.band(), [c.neck[1], c.half], 1.0), &["hem"]),
-            piece("front right", other(&c.front()), SHELL, trunk(b, m, m.band(), [c.neck[1], c.half], 1.0), &["hem"]),
+            piece("back", c.back(), SHELL, trunk(b, m, m.band(), [c.neck[1], c.half, c.under], -1.0), &["hem"]),
+            piece("front left", c.front(), SHELL, trunk(b, m, m.band(), [c.neck[1], c.half, c.under], 1.0), &["hem"]),
+            piece("front right", other(&c.front()), SHELL, trunk(b, m, m.band(), [c.neck[1], c.half, c.under], 1.0), &["hem"]),
             piece("sleeve left", c.arm(), SHELL, sleeve(m, c, true), &["wrist", "head a", "head b"]),
             piece("sleeve right", c.arm(), SHELL, sleeve(m, c, false), &["wrist", "head a", "head b"]),
             piece("cuff left", cuffs(), RIB, cuff(m, c, true), &[]),

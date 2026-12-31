@@ -6,7 +6,7 @@ use crate::measured::{Measured, mirrored};
 use crate::pouch::{grid, outs, turned};
 use crate::sheet::{PLAIN, Sheet, Stuff, Tells};
 use crate::stitched::{along, over, stitch};
-use crate::v::{P, Q, add_k, length, lerp, mix, soft, sub};
+use crate::v::{P, Q, add_k, length, scale, lerp, mix, soft, sub};
 
 pub const LEATHER: [P; 2] = [[0.085, 0.078, 0.072], [0.24, 0.215, 0.19]];
 pub const RUBBER: [P; 2] = [[0.055, 0.053, 0.05], [0.17, 0.155, 0.13]];

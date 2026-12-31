@@ -36,6 +36,8 @@ pub struct Drape<'a> {
     pub free: Vec<bool>,
     /// What of it hangs loose over it, and is drawn in from farther.
     pub loose: Vec<bool>,
+    /// What is kept as high as it is while its seams are drawn together.
+    pub level: Vec<bool>,
     /// How thick it is to itself.
     thick: f32,
     pairs: Vec<(u32, u32)>,
@@ -108,12 +110,13 @@ impl<'a> Drape<'a> {
             let all: f32 = (0..4).map(|k| light[at[k] as usize] * by[k] * by[k]).sum::<f32>() + give;
             Bend { at, by, all: 1.0 / all }
         }).collect();
-        Drape { at: sewn.at.clone(), was: sewn.at.clone(), light, sides, bends, on, under: None, free: vec![false; sewn.at.len()], loose: vec![false; sewn.at.len()], rub: 0.3, thick: 0.8 * each, pairs: Vec::new() }
+        Drape { at: sewn.at.clone(), was: sewn.at.clone(), light, sides, bends, on, under: None, free: vec![false; sewn.at.len()], loose: vec![false; sewn.at.len()], level: vec![false; sewn.at.len()], rub: 0.3, thick: 0.8 * each, pairs: Vec::new() }
     }
     /// So many seconds of it, pulled down so hard, slowed so much a second.
     pub fn run(&mut self, seconds: f32, pull: f32, slow: f32) {
         let steps = (seconds / STEP) as usize;
         let keep = (1.0 - slow * STEP).max(0.0);
+        let high: Vec<f32> = self.at.iter().map(|p| p[1]).collect();
         for s in 0..steps {
             if s % 10 == 0 {
                 self.pairs = self.close(self.thick * 1.7);
@@ -137,6 +140,11 @@ impl<'a> Drape<'a> {
             self.apart();
             self.drawn_in();
             self.off_him();
+            for i in 0..self.at.len() {
+                if self.level[i] {
+                    self.at[i][1] = high[i];
+                }
+            }
         }
     }
     fn hold(&mut self) {
@@ -242,7 +250,7 @@ impl<'a> Drape<'a> {
             }
             let (d, out) = far.at(self.at[i]);
             let more = d + off;
-            if more > 0.0 && d < if self.loose[i] { 0.09 } else { 0.035 } {
+            if more > 0.0 && d < if self.loose[i] { 0.07 } else { 0.012 } {
                 self.at[i] = add_k(self.at[i], out, -more.min(0.0006));
             }
         }

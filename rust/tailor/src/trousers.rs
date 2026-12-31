@@ -2,7 +2,7 @@
 use crate::body::Body;
 use crate::flat::{Side, curve};
 use crate::jacket::RIB;
-use crate::measured::{Measured, ends, mirrored, round_him};
+use crate::measured::{Measured, Quarter, ends, mirrored, round_him, slack};
 use crate::sewn::{Cloth, Lay, Pattern, Piece};
 use crate::v::{P, Q, mix, soft};
 
@@ -69,17 +69,23 @@ fn leg(m: &Measured, y: f32) -> P {
 fn laid<'a>(b: &'a Body, m: &'a Measured, h: &Half, ahead: f32) -> impl Fn(Q) -> P + Sync + Send + Clone + 'a {
     let line: Vec<Q> = h.sides().iter().flat_map(|s| s.line[..s.line.len() - 1].to_vec()).collect();
     let (crotch, waist) = (h.crotch, h.waist);
+    // (From the middle ahead, or behind, to his left side.)
+    let from = if ahead > 0.0 { [0.5, 0.75] } else { [1.0, 0.75] };
+    let hips = std::sync::Arc::new(Quarter::of(b, [m.crotch - 0.03, m.belted() + 0.01], m.leg[0][2], from, 0.02));
     move |[u, v]| {
-        let y = if v < crotch { m.boot + (m.crotch - 0.012 - m.boot) * v / crotch } else { m.crotch - 0.012 + (m.belted() - m.crotch + 0.012) * (v - crotch) / (waist - crotch) };
+        let y = if v < crotch { m.crotch - 0.012 - slack(crotch - v, crotch, m.crotch - 0.012 - m.boot) } else { m.crotch - 0.012 + (m.belted() - m.crotch + 0.012) * (v - crotch) / (waist - crotch) };
         let (lo, hi) = ends(&line, v.min(crotch - 0.002));
         let s = ((u - lo) / (hi - lo)).clamp(0.0, 1.0) * std::f32::consts::PI;
         let (c, r) = (leg(m, y), (hi - lo) / std::f32::consts::PI);
         let r = r.min(c[0] - 0.004 + 0.03);
-        let round = [c[0] - r * s.cos(), y, c[2] + ahead * r * s.sin()];
+        let mut round = [c[0] - r * s.cos(), y, c[2] + ahead * r * s.sin()];
+        // (Out of his leg, if it is in it; not past the middle.)
+        let way = [-s.cos(), 0.0, ahead * s.sin()];
+        while b.far.at(round).0 < 0.01 && round[0] > 0.004 && (round[0] - c[0]).hypot(round[2] - c[2]) < 0.2 {
+            round = crate::v::add_k(round, way, 0.002);
+        }
         let (_, side) = ends(&line, v.max(crotch + 0.005));
-        let q = (u / side).clamp(0.0, 1.0) * 0.25;
-        // (From the middle ahead, or behind, to his left side.)
-        let hip = round_him(b, [0.0, y, m.leg[0][2]], if ahead > 0.0 { 0.5 + q } else { 1.0 - q }, 0.02);
+        let hip = hips.at(y, u / side);
         mix(round, hip, soft(crotch - 0.01, crotch + 0.19, v))
     }
 }

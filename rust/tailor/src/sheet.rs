@@ -92,6 +92,8 @@ pub struct Shape {
     pub rim: f32,
     /// How much more it stands out in its middle.
     pub full: f32,
+    /// A flap: sewn flat at its upper side, so high, and standing off more and more down to its lower one: how far down, how much.
+    pub hangs: Option<[f32; 3]>,
 }
 pub fn closed(line: &[Q]) -> Vec<Q> {
     line.iter().copied().chain([line[0]]).collect()
@@ -106,7 +108,7 @@ impl Shape {
         let d = -from_edge(&self.line, p);
         let up = (1.0 - (1.0 - (d / self.rim).clamp(0.0, 1.0)).powi(2)).sqrt();
         // (Its foot a little over what it lies on: both are light, and neither follows the other's bends.)
-        0.0005 + (self.thick - 0.0005) * up + self.full * soft(0.0, 0.035, d)
+        0.0005 + (self.thick + self.hangs.map_or(0.0, |[top, down, more]| more * ((top - p[1]) / down).clamp(0.0, 1.0)) - 0.0005) * up + self.full * soft(0.0, 0.035, d)
     }
     /// It filled: a ring at its edge, another where it is at its height, then places so far apart.
     pub fn filled(&self, each: f32) -> Flat {
