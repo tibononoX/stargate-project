@@ -471,7 +471,7 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "walls" | "wallsKept" | "sky" | "others" | "clouds" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "under" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
+        let strip = matches!(self.base, "mark" | "walls" | "wallsKept" | "sky" | "others" | "clouds" | "cloudCast" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "under" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),

@@ -264,7 +264,10 @@ impl Scene {
         // (One drawn beside another's: only where it shows. The view is kept upside down till it is shown, `show.wgsl`: its rows from the window's
         // foot. The air's picture is no part of the window, nor is what the far trees are told.)
         if let Some([left, top, wide, tall]) = self.part.filter(|_| self.beside_only && !matches!(pass.when, When::Climbing | When::Dotted)) {
-            p.set_scissor_rect(left, self.pictures.size[1] - top - tall, wide, tall);
+            // (Of a picture smaller than the window, what holds the same part of it.)
+            let by = 1 << colours.first().and_then(|(r, _)| crate::pictures::made(*r)).map_or(0, |m| m.halved);
+            let (low, [right, end]) = (self.pictures.size[1] - top - tall, [left + wide, self.pictures.size[1] - top].map(|v| v.div_ceil(by)));
+            p.set_scissor_rect(left / by, low / by, right - left / by, end - low / by);
         }
         // (A layer hidden draws nothing: its pass is begun and ended all the same.)
         for base in pass.programs.iter().filter(|b| !self.hidden.hides(b) && self.through.draws(b)) {
@@ -374,7 +377,7 @@ impl Scene {
                         "beyond" | "beyondHim" => OF_HIM,
                         _ => 1,
                     });
-                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "clouds" | "imprint") { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "clouds" | "cloudCast" | "imprint") { 4 } else { 3 }, 0..1);
                 }
             }
         }

@@ -39,12 +39,13 @@ pub fn made(r: Res) -> Option<Made> {
         // (Handed from one scene to the next at a switch: `Scene::take_over`.)
         Res::History => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC | U::COPY_DST, ..one(F::Rgba16Float, 8) },
         Res::Shafts => Made { halved: 2, ..one(F::R8Unorm, 1) },
+        Res::Cast => Made { halved: 1, ..one(F::Rgba16Float, 8) },
         Res::View => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(COLOUR, 4) },
         _ => return None,
     })
 }
 
-const PICTURES: [Res; 9] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
+const PICTURES: [Res; 10] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts, Res::Cast];
 /// What a scene drawn only to be laid into another's has none of (`Scene::beside_only`): its smoothing over frames and what it keeps of them, its
 /// sun's rays, its water near the eye.
 pub const NOT_BESIDE: [Res; 4] = [Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
