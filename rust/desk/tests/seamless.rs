@@ -99,12 +99,13 @@ fn put(f: &mut Flown, to_moon: bool) -> u32 {
     p.id.expect("on the system's map")
 }
 
-/// Drawn (`draws`) till all of that world's land is drawn beside and nothing of it comes any more; given up once no page of it has come for 100 s: on a
-/// busy computer all of it takes longer than that.
-fn all_beside(f: &mut Flown, planet: u32, draws: &mut dyn FnMut(&mut Flown)) {
+/// Drawn (`draws`) till all of that world's land is drawn beside and nothing of it comes any more; given up once no page of it has come for 100 s. A job
+/// done here too between two frames: the pool's threads go after all else on the computer, and beside a build none of them had a turn for all that time.
+fn all_beside(f: &mut Flown, pool: &Pool, planet: u32, draws: &mut dyn FnMut(&mut Flown)) {
     let (began, mut quiet, mut came) = (std::time::Instant::now(), 0, (0, std::time::Instant::now()));
     while quiet < 240 && came.1.elapsed().as_secs() < 100 {
         draws(f);
+        pool.help(1);
         let far = f.far_beside(planet);
         let pages = far.map_or(0, |far| far.0);
         if pages > came.0 {
@@ -148,7 +149,7 @@ fn taken((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut
         card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
         (took, began.elapsed().as_secs_f64() * 1000.0)
     };
-    all_beside(f, planet, &mut |f| {
+    all_beside(f, pool, planet, &mut |f| {
         drawn(f, scene);
     });
     let seen = |scene: &draw::scene::Scene| draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
