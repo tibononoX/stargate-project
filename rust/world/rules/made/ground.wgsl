@@ -127,7 +127,8 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   let begun_: f32 = smoothstep(0.68, 0.78, part_) * (1.0 - smoothstep(1.2, 1.45, part_)) * (1.0 - smoothstep(1.03, 1.2, pieceForm_.x + pieceForm_.y));
   // (Taken off in `formed_`, which tells a wall by what is told whole: by what was left of it the two let a strip through between them, a thin orange ring: ticket 236.)
   formTold_ = pieceForm_;
-  rimOut_ = rims_ * max(rim_, begun_);
+  rimOut_ = pieceBoth_ * rims_ * max(rim_, begun_);
+  besideWall_ = pieceBoth_;
   plainHere_ = frozenPlain_(warm, summer, wetTan_ * wetTan_) * (1.0 - smoothstep(0.0002, 0.0008, wetTan_ * wetTan_));
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
   // (A meadow, told a little low and a little high all over, meadows.wgsl: turf holds on its banks however steep, neither rock nor grit shows through it, but where a wall of rock begins.)
@@ -438,8 +439,8 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
     turf.x *= (1.0 - lines.x) * (1.0 - lines.y);
     turf.y *= (1.0 - lines.x) * (1.0 - lines.y);
   }
-  *wood = turf.y;
-  stoodHere_ = turf.y;
+  *wood = turf.y * tideOpen_();
+  stoodHere_ = *wood;
   // (Its grass the far land's meadow, drier and greener patch by patch round it: their mean the meadow's.)
   let grass: vec3f = meadow_ * mix(vec3f(0.78, 0.93, 0.8), vec3f(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3f(0.93, 0.985, 0.875);
   // Earth, darker where it is damp; under the trees, needles and dead leaves.
@@ -447,7 +448,7 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
   let left: f32 = stainLeft_(2.15, fine);
   let grain: f32 = 0.5 + left * (lookAt_(9, LOOK9_, q, 37) - 0.5);
   let earth: vec3f = soilC_ * (0.9 + 0.2 * grain);
-  // (Little in an old stream's bed: bare wet earth.)
+  // (Little in an old stream's bed: bare wet earth. Next to none under a mangrove, whose tide takes it: `tideOpen_`.)
   let under_: f32 = smoothstep(0.15, 0.6, (*wood)) * (1.0 - 0.75 * bedOfWoods_());
   under_g = under_;
   var under: vec3f = earth;

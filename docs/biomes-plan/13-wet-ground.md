@@ -52,6 +52,9 @@ system/surface.ts alike).
 Black mud at the water's edge and under its trees, where a bare bank has gravel; a bog's pools (`POOLS`: 15 % of it, soft blobs of the look's noises, none
 where it slopes, under its snow in winter); dark water with the sky on it down to some 1.5 m, then its lake's own colour.
 
+**In the Rust game a mangrove's ground has a fifth of a wood's shade** (ticket 229, 2026-12-31; `world/rules/made/crowns.wgsl` `tideOpen_`): it is a fringe 1.8 m high up the shore, with open water beside it, and light comes in
+under it from the side. Shut in as the heart of a forest is, with a forest's litter over its mud, it was a black band along the whole shore. Its trees' own shadows fall on it as they are.
+
 ## Checking it
 
 The card's plants against the processor's, in the game's console: `compareTrees()` (glWoods.ts), `compareThings('small')` (glThings.ts). World 3000: a marsh at
