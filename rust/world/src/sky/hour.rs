@@ -196,7 +196,7 @@ impl Sky {
         let hidden = self.discs(from, eye.y, &frame, out);
         self.weather(forced, out);
         self.aurora(time, out);
-        self.lights(out);
+        self.lights(from, eye.y, out);
         let space = eye.aloft.is_some() && eye.y > ORBIT_FROM;
         let at = scale3(eye.up, self.radius + eye.y);
         if space {
@@ -321,12 +321,14 @@ impl Sky {
             Aurora { now, pole, night, land: share(sent, out.star), sent, from: on.from, sky: on.sky.map(|c| c / whole), ring: self.from_high.then(|| on.light.map(|c| c / whole)) }
         });
     }
-    /// Every other body's light, the brightest first.
-    fn lights(&self, out: &mut Hour) {
+    /// Every other body's light, the brightest first: a moon's and the giant's from where they are seen from the ground there, as their discs are (`discs`). Told from the
+    /// world's middle, the glow of a moon fourteen of its world's radii off stood four degrees over it. From far out, where the whole world is seen, from its middle.
+    fn lights(&self, up: V3, high: f64, out: &mut Hour) {
         let (h, all, now) = (&out.heavens, &mut out.lights, (&out.faces[..], out.star));
+        let ground = scale3(up, self.radius * (1.0 - smooth(0.1, 1.0, high / self.radius)));
         all.clear();
         for (i, m) in h.moons_of(Round::Home).enumerate() {
-            let (way, k) = self.moon_light(h, m);
+            let (way, k) = self.moon_light(h, m, ground);
             if k > 0.0 {
                 let light = [0.87, 0.863 - 0.118 * m.tint, 0.839 - 0.29 * m.tint].map(|c| c * k);
                 all.push(BodyLight { at: way, light, of: LightOf::Moon(i), bright: false });
@@ -340,7 +342,7 @@ impl Sky {
             all.push(BodyLight { at: a.from, light: a.land, of: LightOf::Aurora, bright: false });
         }
         if let Some((g, of)) = h.giant.zip(self.system.giant.as_ref()) {
-            let (way, phase, wide) = ball(h, g.at, of.radius);
+            let (way, phase, wide) = ball(h, sub3(g.at, ground), of.radius);
             let k = (2.0 / 3.0) * pow(wide, 2.0) * phase;
             all.push(BodyLight { at: way, light: of.face.mean.map(|c| c * k), of: LightOf::Giant, bright: false });
         }
@@ -363,10 +365,11 @@ impl Sky {
         all.truncate(BODIES_LIT);
         all.iter_mut().for_each(|b| b.bright = lum(b.light) > 1e-4);
     }
-    /// The way to a moon, and its light, its colour aside.
-    fn moon_light(&self, h: &Heavens, m: &MoonNow) -> (V3, f64) {
-        let far = length(m.at);
-        let way = m.at.map(|c| c / far);
+    /// The way to a moon from there, and its light, its colour aside.
+    fn moon_light(&self, h: &Heavens, m: &MoonNow, from: V3) -> (V3, f64) {
+        let to = sub3(m.at, from);
+        let far = length(to);
+        let way = to.map(|c| c / far);
         let alpha = apart(scale3(way, -1.0), h.sun);
         let k = albedo_of(m.surface) * pow(m.radius / far, 2.0) * moon_phase(alpha, law_of(m.surface)) * sun_on_moon(m.at, m.radius, h.sun, h.sun_radius, self.radius);
         (way, k)

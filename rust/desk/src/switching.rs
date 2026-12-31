@@ -294,6 +294,13 @@ impl Flown {
             self.near_now(size, pool);
         }
     }
+    /// Drawn as the world left was told to be: its look from high up, its levels tinted or not; how far what is near reaches, the player's own (a world gone over
+    /// to had the usual, its woods and its ground another than at the start: ticket 263).
+    fn drawn_as(&mut self, left: &Over, card: &Card, scene: &Scene) {
+        self.look_from_high(left.light.sky.from_high, card, scene);
+        self.tint_levels(left.light.sky.tinted);
+        self.over.under.reach = left.under.reach;
+    }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
         let (began, left_on) = (Instant::now(), (self.over.place().mapped.facts.which, self.over.radius()));
@@ -316,8 +323,7 @@ impl Flown {
         let mut was_drawn = std::mem::replace(scene, next);
         // (A ride's tunnel goes on over the new one from this very frame, the sun's maps are drawn in again.)
         scene.takes(&mut was_drawn);
-        self.look_from_high(old.light.sky.from_high, card, scene);
-        self.tint_levels(old.light.sky.tinted);
+        self.drawn_as(&old, card, scene);
         if to.is_some() {
             self.over.light.sky.grounds_from(&old.light.sky);
             self.over.light.eye_from(&old.light);

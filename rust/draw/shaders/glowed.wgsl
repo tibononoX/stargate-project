@@ -30,7 +30,7 @@ fn glowOwn_(light: f32) -> f32 { return 0.3 + 1.4 * fract(17.3 * glowChance_(lig
 const GLOW_FEW_: f32 = 40.0;
 fn glowLit_(cell: vec3f, seed: f32, many: f32) -> f32 {
   let a: f32 = GLOW_FEW_ / many;
-  return (1.0 + a) * pow(fract(sin(dot(cell, vec3f(12.9898, 78.233, 37.719)) + 7.13 * seed) * 43758.5453), a);
+  return (1.0 + a) * pow(abs(fract(sin(dot(cell, vec3f(12.9898, 78.233, 37.719)) + 7.13 * seed) * 43758.5453)), a);
 }
 fn glowAfar_(p: vec3f, seed: f32, spray: f32, seen: f32) -> f32 {
   let by: f32 = max(log2(2.0 * max(seen, 1e-9) / spray), 0.0);
