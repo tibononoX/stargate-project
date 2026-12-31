@@ -137,7 +137,12 @@ fn lightsAt_(on: vec3f, high: f32, towards: f32) -> Lights_ {
 // pixel is there, km.
 fn sends_(l: Lights_, f: Field_, much: f32, into: f32, at: vec3f, sun: vec3f, towards: f32, px: f32) -> vec3f {
   var light: vec3f = vec3f(0.0);
-  if (max(l.direct.x, max(l.direct.y, l.direct.z)) > 0.0) { light = l.direct * lightAt_(towardsSun_(at, sun, px), towards); }
+  if (max(l.direct.x, max(l.direct.y, l.direct.z)) > 0.0) {
+    // (What has gone deep has lost its hue to all it met: a low sun's gold, dimmed as it was, was mud under a deck.)
+    let deep: f32 = towardsSun_(at, sun, px);
+    let grey: vec3f = dot(l.direct, vec3f(0.3, 0.6, 0.1)) * vec3f(0.93, 0.98, 1.1);
+    light = mix(l.direct, grey, 0.75 * smoothstep(1.5, 12.0, deep)) * lightAt_(deep, towards);
+  }
   // (The sky's: all of it on their heads, less down in them and in the hollows between their heaps; what comes back from under them: a little from the land, a third of it, on a tower, from the deck it stands in.)
   let hollow: f32 = 1.0 - 0.55 * smoothstep(-0.05, 0.05 + 0.6 * (f.swells + f.heaps), f.into - into);
   let open: f32 = mix(0.38, 1.0, f.up * f.up) * (1.0 - 0.4 * smoothstep(0.0, 0.5, into)) * hollow;

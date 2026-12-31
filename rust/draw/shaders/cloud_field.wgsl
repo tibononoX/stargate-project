@@ -41,7 +41,9 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   // middle, ends lower. As a height over each place it was no distance, and nothing swelled out of its sides.)
   let share: f32 = clamp(over / (tops.w - c.base), 0.0, 1.0);
   let drawn: f32 = 1.0 - pow(1.0 - share, 0.3125) + 0.07 * smoothstep(0.08, 0.35, share) * (1.0 - smoothstep(0.45, 0.75, share));
-  let tower: f32 = min(c.deep.z * select(1.4, 4.0, c.deep.z > 0.0) - 4.0 * drawn, min(tops.w - c.base - over, over));
+  var tower: f32 = min(c.deep.z * select(1.4, 4.0, c.deep.z > 0.0) - 4.0 * drawn, min(tops.w - c.base - over, over));
+  // (Over its head it falls off slowly, for the side is all but level there: a bulge half a km out was a ball two km up.)
+  if (tower < 0.0) { tower *= 1.0 + 1.2 * smoothstep(0.4, 0.8, share); }
   if (tower > out.into) { out = Field_(tower, 34.0, sqrt(share), 1.1 * smoothstep(0.0, 0.2, share), 0.42, 0.07); }
   // (Its anvil: where a storm's ice lies thick round its head, a flat cap drawn out from it, thinner the farther.)
   let round_: f32 = min(c.deep.z + 0.45, 1.2 * c.deep.w - 0.2);
