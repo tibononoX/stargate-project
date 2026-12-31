@@ -102,7 +102,7 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool, few: bool) 
   let near_: f32 = 1.0 - 0.8 * far_;
   let grown: f32 = 0.2 * fray + evened_((0.45 * groups.x + 0.4 * masses.x * far_ + near_ * (0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x)) / (0.45 + 0.4 * far_ + 0.55 * near_) + torn, mix(sqrt(0.202 + 0.143 * small + torn2), 0.75, far_));
   // (One shower is some 10 to 25 km wide: torn by what is smaller than it, or it was a plain disc.)
-  let torn_: f32 = evened_(0.3 * heaps.x + 0.45 * heaps.w + 0.25 * edges.x + torn, sqrt(0.09 + 0.2025 * small + 0.0625 * near * near + torn2));
+  let torn_: f32 = evened_(0.5 * heaps.x + 0.35 * heaps.y + 0.15 * edges.x + torn, sqrt(0.25 + 0.1225 * small + 0.0225 * near * near + torn2));
   // (Heaps too small for a pixel are a thin haze from there, not grains.)
   let hazed: f32 = max(blur, heaped * 0.85 * smoothstep(1.5, 9.0, px));
   // (From afar a sheet is thinner where there is less of it, never the same sheet in more pieces: the shapes only fray it, and the map's own cover tells how thick.)

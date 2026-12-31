@@ -45,6 +45,8 @@ fn towardsSun_(at: vec3f, sun: vec3f, px: f32) -> f32 {
     // (Over them all: a high sun's way ends soon, a low one's goes through the storms some 18 km off.)
     if (r - R_KM_ > highest) { break; }
     let f: Field_ = fieldOf_(columnOver_(q / r, r - R_KM_, 0.5), r - R_KM_);
+    // (So far off, storms alone: a small cloud met there is not as wide as the step is long, and every low one was dark at sunset.)
+    if (k > 4 && f.swells <= 0.0) { continue; }
     if (k < 3) { deep += heapAt_(f, q, max(px, 0.3 * long_), long_) * long_; } else { deep += massAt_(f, long_) * long_; }
     if (deep * clouded_.thick > 90.0) { break; }
   }
@@ -66,7 +68,7 @@ fn iceAt_(s: f32, long_: f32, towards: f32, dice: f32) -> vec4f {
   let q: vec3f = normalize(eye_ + to_ * s);
   let on: vec3f = fr.u_toMap * q;
   let whole: f32 = columnOver_(on, 0.0, dice).deep.w * 3.6 * clouded_.thick;
-  let deep: f32 = whole * min(long_ / ICE_, 3.5);
+  let deep: f32 = whole * min(long_ / ICE_, 2.5);
   if (deep < 0.004) { return vec4f(0.0, 0.0, 0.0, 1.0); }
   let up: f32 = clouded_.tops.z / world_.R_;
   let mu: f32 = dot(on, fr.u_toMap * fr.u_sunAt);
@@ -79,9 +81,11 @@ fn iceAt_(s: f32, long_: f32, towards: f32, dice: f32) -> vec4f {
   let under: f32 = clamp(clouded_.tops.z * 0.001 - 0.5 * ICE_ - clouded_.begins.w * 0.001, 0.0, 1.0);
   let left: f32 = 1.0 - (1.0 - exp(-0.55 * deep)) * mix(1.0, smoothstep(0.0, 0.16, along), under * step(0.0, along));
   // (From over it, what it sends back; from under it, what comes through, less the lower the sun and the thicker it is, most of it round the sun.)
-  let over: f32 = smoothstep(0.02, -0.02, dot(q, to_));
+  // (In it, the one goes over into the other by degrees: there is light all round.)
+  let in_: f32 = 1.0 - smoothstep(0.5 * ICE_, 0.5 * ICE_ + 0.4, abs(clouded_.begins.w - clouded_.tops.z) * 0.001);
+  let over: f32 = smoothstep(1.0, -1.0, along / mix(0.02, 0.6, in_));
   let upright: f32 = 0.5 * whole;
-  let shows: f32 = mix((0.2 + 0.13 * min(ahead_(0.6, towards), 9.0)) * 1.5 / (1.0 + 0.3 * upright / max(mu, 0.12)), 0.72, over);
+  let shows: f32 = mix((0.2 + 0.13 * min(ahead_(0.6, towards), 9.0)) * mix(0.5, 1.5, smoothstep(0.0, 0.35, mu)) / (1.0 + 0.3 * upright / max(mu, 0.12)), 0.72, over);
   return vec4f((1.0 - left) * (sun * shows + 0.6 * others + 0.8 * sky), left);
 }
 // What the other suns and the moons give there, all round; what they give the sky, added to it.
@@ -112,7 +116,8 @@ fn lightsAt_(on: vec3f, high: f32, towards: f32) -> Lights_ {
   // (Under the ice the sun is dimmer, and the sky whiter by some of what it took.)
   if (high * 1000.0 < clouded_.tops.z) {
     let ice: f32 = columnOver_(on, 0.0, 0.5).deep.w * 3.6 * clouded_.thick;
-    let left: f32 = 1.0 / (1.0 + 0.3 * ice / max(mu, 0.15));
+    // (A low sun's light went through it hundreds of km off, not here.)
+    let left: f32 = mix(1.0, 1.0 / (1.0 + 0.3 * ice / max(mu, 0.15)), smoothstep(0.03, 0.35, mu));
     sky += 0.35 * (1.0 - left) * max(mu, 0.0) * direct;
     direct *= left;
   }

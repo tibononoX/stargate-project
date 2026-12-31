@@ -49,11 +49,13 @@ fn columnHalf_(d: vec3f, px: f32, half: i32, hours: f32) -> Told_ {
   let fair: f32 = evened_(0.15 * masses.x + 0.3 * groups.x + (0.3 - 0.4 * small) * heaps.y + 0.1 * heaps.w + small * edges.y + 0.3 * small * edges.x, sqrt(0.1225 + (0.3 - 0.4 * small) * (0.3 - 0.4 * small) + 1.09 * small * small));
   let sheet: f32 = 0.5 + 0.5 * comb * (combed - 0.5) + mix(1.0, 0.5, comb) * (evened_(0.35 * masses.z + 0.3 * groups.z + 0.2 * heaps.x + 0.1 * heaps.w + 0.05 * edges.w, 0.514) - 0.5);
   let grown: f32 = evened_(0.45 * groups.x + 0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x, 0.587);
-  let torn: f32 = evened_(0.3 * heaps.x + 0.45 * heaps.w + 0.25 * edges.x, 0.596);
+  let torn: f32 = evened_(0.5 * heaps.x + 0.35 * heaps.y + 0.15 * edges.x, 0.628);
   var out: Told_;
   out.deep.x = deepIn_(under.x, mix(deck, fair, heaped));
   out.deep.y = deepIn_(over.x, mix(sheet, fair, 0.4 * over.y * (1.0 - comb)));
   out.deep.z = deepIn_(tower, mix(grown, torn, own.x));
+  // (A weak storm is narrower, and by that lower: not each goes up to the ice.)
+  if (out.deep.z > 0.0) { out.deep.z *= mix(0.3, 1.0, smoothstep(0.08, 0.6, tower)); }
   if (over.z + towers.y > 0.004) {
     var streaks: f32 = 0.0;
     for (var k: i32 = -2; k <= 2; k++) { streaks += 0.2 * shape_(p + way * f32(k) * 9.0, 1.9 * HEAPS_, px).z; }
@@ -72,8 +74,8 @@ fn worked(@builtin(global_invocation_id) id: vec3u) {
   if (f32(id.x) >= side || f32(id.y) >= columnsAsk_.strip.z) { return; }
   let p: vec2f = (vec2f(f32(id.x), f32(id.y) + columnsAsk_.strip.y) + 0.5) / side * 2.0 - 1.0;
   let d: vec3f = normalize(columnsAsk_.middle.xyz + p.x * columnsAsk_.across.xyz + p.y * columnsAsk_.down.xyz);
-  // (Never finer than a quarter of a kilometre: what is smaller is the march's own, in all its three ways.)
-  let px: f32 = max(columnsAsk_.strip.w, 0.25);
+  // (Never finer than a quarter of a kilometre: what is smaller is the march's own, in all its three ways. Nor than two points, or their edges are stairs.)
+  let px: f32 = max(2.0 * columnsAsk_.strip.w, 0.25);
   let u: f32 = weatherHeld_.hour.x;
   let first: i32 = i32(weatherHeld_.hour.y);
   var c: Told_;
