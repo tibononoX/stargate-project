@@ -6,7 +6,7 @@ struct Marched_ { @location(0) light: vec4f, @location(1) far: vec4f }
 
 const STEPS_: i32 = 96;
 // How far a ray's lights are looked for towards a sun, km: each step longer than the one before.
-const TOWARDS_: array<f32, 5> = array<f32, 5>(0.07, 0.16, 0.36, 0.8, 1.8);
+const TOWARDS_: array<f32, 7> = array<f32, 7>(0.07, 0.16, 0.36, 0.8, 1.8, 4.5, 11.0);
 
 // Sent so much more ahead, or back, than all round (Henyey and Greenstein, all round being 1).
 fn ahead_(g: f32, c: f32) -> f32 {
@@ -36,13 +36,16 @@ fn highAt_(s: f32) -> f32 {
 fn towardsSun_(at: vec3f, sun: vec3f, px: f32) -> f32 {
   var deep: f32 = 0.0;
   var far: f32 = 0.0;
-  for (var k: i32 = 0; k < 5; k++) {
+  let highest: f32 = max(clouded_.tops.w, clouded_.tops.z) * 0.001 + 0.4;
+  for (var k: i32 = 0; k < 7; k++) {
     let long_: f32 = TOWARDS_[k];
     let q: vec3f = at + sun * (far + 0.5 * long_);
     far += long_;
     let r: f32 = length(q);
+    // (Over them all: a high sun's way ends soon, a low one's goes through the storms some 18 km off.)
+    if (r - R_KM_ > highest) { break; }
     let f: Field_ = fieldOf_(columnOver_(q / r, r - R_KM_, 0.5), r - R_KM_);
-    if (k < 3) { deep += heapAt_(f, q, max(px, 0.3 * long_)) * long_; } else { deep += massAt_(f) * long_; }
+    if (k < 3) { deep += heapAt_(f, q, max(px, 0.3 * long_), long_) * long_; } else { deep += massAt_(f, long_) * long_; }
     if (deep * clouded_.thick > 90.0) { break; }
   }
   return deep * clouded_.thick;
@@ -61,11 +64,11 @@ fn iceAt_(s: f32, towards: f32, dice: f32) -> vec4f {
   let others: vec3f = beside_(q, mu, up, &sky);
   // (Under it, faint where one looks along it: it ended in a line across the sky.)
   let along: f32 = dot(q, to_);
-  let left: f32 = exp(-0.55 * deep * select(1.0, smoothstep(0.0, 0.07, along), along > 0.0));
+  let left: f32 = 1.0 - (1.0 - exp(-0.55 * deep)) * select(1.0, smoothstep(0.0, 0.16, along), along > 0.0);
   // (From over it, what it sends back; from under it, what comes through, less the lower the sun and the thicker it is, most of it round the sun.)
   let over: f32 = smoothstep(0.02, -0.02, dot(q, to_));
   let upright: f32 = 0.5 * deep * sqrt(max(abs(dot(q, to_)), 0.08));
-  let shows: f32 = mix((0.2 + 0.13 * min(ahead_(0.6, towards), 9.0)) * exp(-upright / max(mu, 0.12)), 0.72, over);
+  let shows: f32 = mix((0.2 + 0.13 * min(ahead_(0.6, towards), 9.0)) * 1.5 / (1.0 + 0.3 * upright / max(mu, 0.12)), 0.72, over);
   return vec4f((1.0 - left) * (sun * shows + 0.6 * others + 0.8 * sky), left);
 }
 // What the other suns and the moons give there, all round; what they give the sky, added to it.
@@ -93,6 +96,13 @@ fn lightsAt_(on: vec3f, high: f32, towards: f32) -> Lights_ {
   var direct: vec3f = star * fr.u_sunShows * sunOnLand(up, mu);
   mistVeil(high * 1000.0 + fr.u_land.x, &direct, &sky, mu);
   let others: vec3f = beside_(d, mu, up, &sky);
+  // (Under the ice the sun is dimmer, and the sky whiter by some of what it took.)
+  if (high * 1000.0 < clouded_.tops.z) {
+    let ice: f32 = columnOver_(on, 0.0, 0.5).deep.w * 3.6 * clouded_.thick;
+    let left: f32 = 1.0 / (1.0 + 0.3 * ice / max(mu, 0.15));
+    sky += 0.35 * (1.0 - left) * max(mu, 0.0) * direct;
+    direct *= left;
+  }
   return Lights_(warm_(direct, evening_(mu, 0.0), towards), mu, sky, high, others);
 }
 // The light a place in them sends to the eye: `f` the cloud there, so far `into` it, `much` how much of the place the low ones cover, `px` how wide a
@@ -152,8 +162,10 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     if (e < lowest) { s = max(foot.y, 0.0); }
   }
   let towards: f32 = dot(to_, fr.u_sunAt);
-  let ice: vec2f = meetsFrom_(w.eye, w.up, w.to, clouded_.tops.z / world_.R_) * R_KM_;
-  var iced: f32 = select(ice.x, ice.y, e * 1000.0 < clouded_.tops.z);
+  // (As deep as it is, a km and a half, by another height for each ray: as a plane it cut the towers in a line.)
+  let icy: f32 = clouded_.tops.z * 0.001 + 1.5 * (dice - 0.5);
+  let ice: vec2f = meetsFrom_(w.eye, w.up, w.to, icy / R_KM_) * R_KM_;
+  var iced: f32 = select(ice.x, ice.y, e < icy);
   if (ice.x > ice.y || iced <= 0.0 || iced >= min(ends, reach)) { iced = 1e9; }
   var light: vec3f = vec3f(0.0);
   var left: f32 = 1.0;

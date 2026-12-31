@@ -49,8 +49,17 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   // (Middle: a sheet, a veil at its edge and thicker the deeper in it, rolling.)
   let half_: f32 = 0.04 + 0.6 * k.y;
   let from_: f32 = high - 0.85 * tops.y;
-  let sheet: f32 = min(c.deep.y * 6.0, half_ - abs(from_));
-  if (sheet > out.into) { out = Field_(sheet, mix(2.5, 12.0, smoothstep(0.0, 0.6, k.y)), 0.5 + 0.5 * from_ / half_, 0.3 * half_, 0.35 * half_, 0.04); }
+  // (Where it is deepest it goes on up, to near the ice.)
+  let up_: f32 = half_ + 2.4 * smoothstep(0.55, 1.0, k.y);
+  let sheet: f32 = min(c.deep.y * 6.0, min(half_ + from_, 0.6 * (up_ - from_)));
+  if (sheet > out.into) { out = Field_(sheet, mix(2.5, 12.0, smoothstep(0.0, 0.6, k.y)), (from_ + half_) / (up_ + half_), 0.3 * half_, 0.35 * half_, 0.04); }
+  // (Both deep in one place, they are one: rain's thick grey sheet, from the low ones' base up into the middle one.)
+  let both: f32 = min(c.deep.x, c.deep.y) - 0.3;
+  if (both > 0.0) {
+    let head: f32 = 0.85 * tops.y - c.base;
+    let rain: f32 = min(both * 5.0, min(over, head - over));
+    if (rain > out.into) { out = Field_(rain, 14.0, over / max(head, 0.05), 0.0, 0.12, 0.05); }
+  }
   out.up = clamp(out.up, 0.0, 1.0);
   // (Heaped on their heads and sides; their bases, where the damp first turns to droplets, all but level.)
   out.heaps *= mix(0.3, 1.0, smoothstep(0.0, 0.3, out.up));
@@ -82,11 +91,12 @@ fn cloudIn_(f: Field_, p: vec3f, px: f32) -> f32 {
 }
 // How thick it is so far in, a km of it.
 fn thickIn_(f: Field_, into: f32) -> f32 { return f.thick * smoothstep(0.0, 0.1, into); }
-// The same with the larger of the shapes alone, for a light's first steps: the heaps shade each other by it.
-fn heapAt_(f: Field_, p: vec3f, px: f32) -> f32 {
+// The same with the larger of the shapes alone, for a light's first steps, each so `long_`, km: the heaps shade each other by it.
+// (As soft as the step is long: asked at five points alone, a tower had the outline of what shades it five times over, like a net.)
+fn heapAt_(f: Field_, p: vec3f, px: f32, long_: f32) -> f32 {
   let at: vec3f = p - columnsHeld_.slid.xyz;
   let a: vec4f = shape_(at, 3.1, px);
-  return f.thick * smoothstep(-0.02, 0.12, swellsTo_(f, at, px) + 2.0 * f.heaps * (0.45 * a.y + 0.3 * a.x + 0.25 * a.w - 0.5));
+  return f.thick * smoothstep(-0.02 - 0.4 * long_, 0.12 + 0.4 * long_, swellsTo_(f, at, px) + 2.0 * f.heaps * (0.45 * a.y + 0.3 * a.x + 0.25 * a.w - 0.5));
 }
 // The same of its masses alone: what a light goes through on its way.
-fn massAt_(f: Field_) -> f32 { return f.thick * smoothstep(-0.05, 0.2, f.into); }
+fn massAt_(f: Field_, long_: f32) -> f32 { return f.thick * smoothstep(-0.05 - 0.4 * long_, 0.2 + 0.4 * long_, f.into); }

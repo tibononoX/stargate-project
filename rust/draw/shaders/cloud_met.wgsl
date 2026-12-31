@@ -40,7 +40,7 @@ fn leftBy_(on: vec3f, high: f32, sun: vec3f) -> f32 {
     if (at.x <= high) { continue; }
     let q: vec3f = on * (R + high) + sun * ((at.x - high) / mu);
     let r: f32 = length(q);
-    deep += massAt_(fieldOf_(columnOver_(q / r, at.x, 0.5), at.x)) * at.y / mu;
+    deep += massAt_(fieldOf_(columnOver_(q / r, at.x, 0.5), at.x), 0.0) * at.y / mu;
   }
   return exp(-0.4 * clouded_.thick * (deep + 1.2 * first.deep.w));
 }
