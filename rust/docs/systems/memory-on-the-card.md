@@ -20,7 +20,7 @@ The numbers and pictures of what is drawn put on the card, bound by the names th
 
 **Door**: `Given` (`read`, `empty`, `hung`: whether walls hang from the land's edges), `given::walls`, `Files`; `Scene` (`new`, `new_beside`: one drawn only to be laid into another's, made on any thread of what that one lends it (`Scene::lends`, `Lends`: its programs, `programs::Lent`; the pictures they share, `pictures::Common`, `pictures::SHARED`), its programs then asked for (`asks`), [a world on the card](a-world-on-the-card.md); `again` (its layers hidden kept), `hide`, `hidden` (its layers hidden: [the frame's list](frame-list.md)), `give`, `look`, `live`, `land`, `resize`, `resize_by` (one beside another's, sharing that one's), `tables`, `bytes`; `seen_deep`: the last frame's depth and its window's ways, for a viewer laying something over the view by where each place is, the Ascended Editor's; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things`, its `sown_far` (a world's own kinds far off) and its `stone_far` (its stones): [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)); `groups::Source` (its `numbers`: another world's numbers bound in the place of this one's, its ground baked from afar); `desk::laying` (`beside`, `Laying`, `Leaving`, `gives_way`, `Held`, `Put`); `Queue` (a card's queue: `put`, `send` and `send_all`, what a frame writes and sends; `open`, by the window's each frame, `shut` as its card is given up; a copy of it writes the card's own way); `cuts::Cuts` (`new`, `cut`, `ended`: the window's frame in short parts, `Scene::cuts`) and `cuts::ready`. `writes::After`: what is done once orders given with `writes::Queue::later_then` are sent; at once in a page.
 
-Door sum: `a4a7ca65`
+Door sum: `9c420f50`
 
 ## In and out
 
@@ -35,7 +35,7 @@ Door sum: `a4a7ca65`
 - A picture never written is blanked by wgpu in the first frame that reads it, each layer and size a pass of its own: some 12,000 for a world's pages, 32 ms of the frame its
   frame took the jumper in. What is large is blanked by the job that makes it (`blank.rs`: zeros copied, no pass, whose lists took more than a gigabyte for a while: `every_layer_is_blank_at_every_size`), 128 layers a go, the frame let through between two, and no longer once its relief is about to be wanted (`Ahead.hurries`; `WholeAsked::make`,
   `Afar::made_blank`, `Room::blank`).
-- What a job makes is put there by another job while one plays (`desk::laying`: `Laying`, `beside`), and no frame waits for it; in a browser's page with threads it stays on the page's own (`Laid`). A job of one's own (`Hand`) that puts things there itself, as the caves' does, holds the card by `Held` and leaves them as `Put`: never a `wgpu::Device` nor a buffer in what a job keeps, or the page does not build. The card's memory is one thread's at a time: large things go there one by one, a frame let through between them (`gives_way`). What drew a world is let go of some frames after its last (`Leaving`): at once, the card's list of the frames sent was its last holder, and the frame that next looked there gave back a world's gigabyte itself (456 ms, 2026-12-25); through a gate, the old land, the worlds held and their scenes too, one a frame, each on a job's thread.
+- What a job makes is put there by another job while one plays (`desk::laying`: `Laying`, `beside`), and no frame waits for it; in a browser's page with threads it stays on the page's own (`Laid`). A job of one's own (`Hand`) that puts things there itself, as the caves' does, holds the card by `Held` and leaves them as `Put`: never a `wgpu::Device` nor a buffer in what a job keeps, or the page does not build. Orders of many passes that the window's thread writes apart from its frame are closed by jobs, up to eight at once (`Closing`: closing a tree's pictures was half of their time there, as samples had it on 2026-12-31): they go with the frame that finds them closed, in the order they were written, and only from that frame on is what they make drawn. The card's memory is one thread's at a time: large things go there one by one, a frame let through between them (`gives_way`). What drew a world is let go of some frames after its last (`Leaving`): at once, the card's list of the frames sent was its last holder, and the frame that next looked there gave back a world's gigabyte itself (456 ms, 2026-12-25); through a gate, the old land, the worlds held and their scenes too, one a frame, each on a job's thread.
 
 ## What is modular
 
@@ -43,6 +43,7 @@ Another picture or list for a shader: its line in `draw/shaders/bound.wgsl`, its
 
 ## What must hold
 
+- Orders closed by jobs go in the order they were written: `what_is_closed_comes_in_the_order_it_was_written`.
 - What is let go goes some frames later, one a frame: `what_is_left_goes_one_a_frame_once_no_frame_draws_from_it`.
 - A card lost is met with the same picture: `a_lost_card_is_met`. The lost one's scene is let go of before another is made, so that the two are never held at once.
 - A block of another length than its shader's is refused: `a_block_of_another_length_is_refused`.
