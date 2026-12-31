@@ -158,6 +158,18 @@ fn mayFreeze_(p: vec2i, high: f32) -> bool {
 fn wayAt(p: vec2u) -> vec3f {
   return normalize(fr.u_up + bitcast<vec3f>(textureLoad(u_g, vec2i(p), 0, 0).xyz) / world_.R_);
 }
+// Which volcanoes light or smoke over a place, a pixel so wide, a bit each.
+fn firesBy_(q: vec3f, wide: f32) -> u32 {
+  var burn = 0u;
+  for (var n = 0; n < fr.u_fireCount; n++) {
+    let A = fr.u_fires[21 * n];
+    let to = q - A.xyz;
+    let r = length(vec2f(dot(to, fr.u_fires[21 * n + 1].xyz), dot(to, fr.u_fires[21 * n + 2].xyz)));
+    if (r > 1.35 * abs(A.w) + 900.0 + wide || (r > 1000.0 && dot(to, to) > 1.15 * r * r)) { continue; }
+    burn |= 1u << u32(n);
+  }
+  return burn;
+}
 
 @compute @workgroup_size(4, 4)
 fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) i: u32, @builtin(local_invocation_id) in_: vec3u) {
@@ -221,14 +233,7 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
       let up = octTo(select(textureLoad(u_g, p, 3, 0).x, own, own != 0u));
       if (form.x - form.y > 0.1 || form.y > 0.3 || length(up.xz) > 1.1 * up.y) { mine |= ROCK; }
     }
-    var burn = 0u;
-    for (var n = 0; n < fr.u_fireCount; n++) {
-      let A = fr.u_fires[21 * n];
-      let to = q - A.xyz;
-      let r = length(vec2f(dot(to, fr.u_fires[21 * n + 1].xyz), dot(to, fr.u_fires[21 * n + 2].xyz)));
-      if (r > 1.35 * abs(A.w) + 900.0 + wide || (r > 1000.0 && dot(to, to) > 1.15 * r * r)) { continue; }
-      burn |= 1u << u32(n);
-    }
+    let burn = firesBy_(q, wide);
     if (burn != 0u) { mine |= FIRES; }
     atomicOr(&needs, mine);
     atomicOr(&fires, burn);
