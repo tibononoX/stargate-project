@@ -10,6 +10,7 @@ use crate::data::Data;
 use crate::groups::Groups;
 use crate::programs::{Made, Programs};
 use crate::times::Times;
+use crate::waters::{self, Tops};
 
 /// Each picture's whole and its smaller copies: where each begins, how long its rows are, how wide it is, points (`SEA_COPIES_`); how long they are together.
 const COPIES: [[u32; 3]; 6] = [[0, 256, 256], [65536, 128, 128], [81920, 64, 64], [86016, 32, 32], [87040, 32, 16], [87552, 32, 8]];
@@ -43,6 +44,8 @@ pub struct Waves {
     lists: [wgpu::Buffer; 4],
     picture: wgpu::Texture,
     view: wgpu::TextureView,
+    /// The water's top near the eye, that they move.
+    pub(crate) tops: Tops,
     /// By what they are begun, and whether that is still to be done; whether any is to be seen, and whether this frame is still to make them.
     by: Option<Ask>,
     anew: bool,
@@ -55,7 +58,7 @@ pub struct Waves {
 }
 /// What a view that has no sea of its own binds in their place: none told, a point of each.
 pub(crate) fn none(device: &wgpu::Device, data: &mut Data) {
-    let w = Waves::of(device, LISTS.map(|(name, _)| (name, 16)), 1, 1);
+    let w = Waves::of(device, LISTS.map(|(name, _)| (name, 16)), 1, 1, false);
     w.put(data);
 }
 impl crate::scene::Scene {
@@ -74,9 +77,9 @@ impl crate::scene::Scene {
 }
 impl Waves {
     pub fn new(device: &wgpu::Device) -> Waves {
-        Waves::of(device, LISTS, SIDE as u32, COPIES.len() as u32)
+        Waves::of(device, LISTS, SIDE as u32, COPIES.len() as u32, true)
     }
-    fn of(device: &wgpu::Device, lists: [(&str, u64); 4], side: u32, copies: u32) -> Waves {
+    fn of(device: &wgpu::Device, lists: [(&str, u64); 4], side: u32, copies: u32, room: bool) -> Waves {
         use wgpu::BufferUsages as U;
         let buffer = |name, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(name), size, usage, mapped_at_creation: false });
         let picture = device.create_texture(&wgpu::TextureDescriptor {
@@ -98,6 +101,7 @@ impl Waves {
             lists: lists.map(|(name, size)| buffer(name, size, U::STORAGE | U::COPY_SRC)),
             picture,
             view,
+            tops: Tops::new(device, room),
             by: None,
             anew: false,
             laced: false,
@@ -114,6 +118,7 @@ impl Waves {
             data.buffers.insert(name.into(), b.clone());
         }
         data.pictures.insert(PICTURE.into(), self.view.clone());
+        data.pictures.insert(waters::NAME.into(), self.tops.beds.clone());
     }
     /// What a moment tells of them.
     pub(crate) fn told(&mut self, queue: &crate::writes::Queue, (ask, told): &(Ask, Told)) {

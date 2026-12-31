@@ -7,6 +7,9 @@ use base::bytemuck::{Pod, Zeroable};
 use rules::light::V3;
 use rules::vec3::dot3;
 
+mod lake;
+
+use self::lake::{A_LAKE, Lake};
 use super::place::Chart;
 use crate::map::ways::cross;
 use crate::worlds::{Ground, Placed, Squares};
@@ -56,6 +59,20 @@ impl Raised {
         let [from, to] = [least.max(TAU / ENDS[c]), TAU / ENDS[c + 1]].map(f64::ln);
         let step = (to - from) / 48.0;
         (0..48).map(|n| self.at((from + (f64::from(n) + 0.5) * step).exp()) * step).sum()
+    }
+    /// How high a picture's waves stand for how they lean, squared, m²: so much of the slopes' spread of a swell among the first's.
+    fn tall(&self, c: usize, swell: Option<&Swell>) -> f64 {
+        let [from, to] = [TAU / ENDS[c], TAU / ENDS[c + 1]].map(f64::ln);
+        let step = (to - from) / 48.0;
+        let mut sums = [0.0; 2];
+        for k in (0..48).map(|n| (from + (f64::from(n) + 0.5) * step).exp()) {
+            let much = self.at(k) * step;
+            sums = [sums[0] + much, sums[1] + much / (k * k)];
+        }
+        if let Some(s) = swell {
+            sums = [sums[0] + s.steep(), sums[1] + s.steep() * (s.long / TAU).powi(2)];
+        }
+        sums[1] / sums[0].max(1e-12)
     }
     /// How much of it is white by each picture's crests, `white` in all, how far each folds before it breaks, and the folds' spread of all the slopes' of its wind sea (`folded`). What breaks is an eighth as long as its longest wave, more
     /// or less (its crests run at some third of the longest's speed; at a quarter, the largest were white rafts 20 m wide); the last picture's are too short to hold any air.
@@ -123,6 +140,8 @@ pub struct Raising {
     /// The wind over open water, m/s, as the Earth's air would push; the way it blows to, a unit, in the gate's land's frame.
     pub wind: f64,
     pub to: V3,
+    /// What of it its storms and its hour bring over what always blows there, in its map's frame, as told: m/s of its own air.
+    pub storm: V3,
     /// How much sea it has behind it, m; how wide the lake is where the eye is, or was last.
     pub sea: f64,
     pub lake: f64,
@@ -147,7 +166,8 @@ impl Raising {
     fn far(&self, was: &Raising) -> bool {
         let off = |a: f64, b: f64| (a - b).abs() > 0.005 * a.abs().max(b.abs());
         let turned = |a: V3, b: V3| dot3(a, b) < 1.0 - 2e-5;
-        off(self.wind, was.wind) || off(self.sea, was.sea) || off(self.lake, was.lake) || (self.on_lake - was.on_lake).abs() > 0.005 || off(self.swell.long, was.swell.long) || (self.swell.high - was.swell.high).abs() > 0.02 || turned(self.to, was.to) || turned(self.swell.to, was.swell.to)
+        let gusts = (0..3).any(|k| (self.storm[k] - was.storm[k]).abs() > 0.05);
+        gusts || off(self.wind, was.wind) || off(self.sea, was.sea) || off(self.lake, was.lake) || (self.on_lake - was.on_lake).abs() > 0.005 || off(self.swell.long, was.swell.long) || (self.swell.high - was.swell.high).abs() > 0.02 || turned(self.to, was.to) || turned(self.swell.to, was.swell.to)
     }
 }
 /// How much of the wind over open water a lake so wide has: its shores stand in its way (0.45 of it on any, before).
@@ -182,9 +202,11 @@ const NEVER: f32 = 99.0;
 pub const LINGERS: f64 = 3.5;
 /// Of its folds' spread, how much further than its mark a crest folds before it is all white.
 const SOFT: f64 = 0.9;
+/// No sea is whiter than this, whatever blows: past 28 m/s the law has it all white at 39, which nobody saw (Holthuijsen and others 2012: foam and streaks level off).
+const WHITEST: f64 = 0.35;
 /// How much of a sea is white by its wind, m/s (Monahan and O'Muircheartaigh 1980): none till its first crests break (3.4 m/s); seaWaves.wgsl's `seaWhite_`.
 pub fn whitened(wind: f64) -> f64 {
-    3.84e-6 * wind.max(0.0).powf(3.41) * base::sums::smooth(3.4, 5.0, wind)
+    (3.84e-6 * wind.max(0.0).powf(3.41) * base::sums::smooth(3.4, 5.0, wind)).min(WHITEST)
 }
 /// What reads them (sea.wgsl `SeaTold_`).
 #[repr(C)]
@@ -203,6 +225,10 @@ pub struct Told {
     pub world: [f32; 4],
     /// How much of the sea is white by the crests of each of the first three pictures, and by all: none, 0.
     pub white: [f32; 4],
+    /// What the storms where the eye is add to the wind that always blows, in its map's frame, m/s; how long the edges of the finest of its moved top are, m.
+    pub storm: [f32; 4],
+    /// How high the waves of each picture stand for how they lean, m.
+    pub tall: [f32; 4],
 }
 
 /// A chart the sea's waves are laid on, the same for whoever is there: its middle one of the places of a net over the planet, so that near it nothing is drawn out
@@ -326,67 +352,14 @@ pub struct Waves {
     pub ask: Ask,
     pub told: Told,
 }
-/// How wide a lake is: looked for a place a beat, round the eye, then every way from the water found.
-#[derive(Default)]
-struct Lake {
-    step: usize,
-    from: Option<[f64; 2]>,
-    far: [f64; WAYS],
-    ends: [bool; WAYS],
-    wide: Option<f64>,
-    /// Whether the last look found one.
-    here: bool,
-}
-const WAYS: usize = 8;
-const ROUND: [f64; 4] = [0.0, 25.0, 120.0, 500.0];
-const OUT: [f64; 9] = [15.0, 40.0, 90.0, 180.0, 350.0, 700.0, 1400.0, 2800.0, 5600.0];
-/// A lake not looked at yet, m.
-const A_LAKE: f64 = 1500.0;
-fn round(k: usize) -> [f64; 2] {
-    let a = TAU * k as f64 / WAYS as f64;
-    [a.cos(), a.sin()]
-}
-impl Lake {
-    /// One place looked at; `water`: whether a lake's or a river's water stands so far off the eye's own place, none where the land is not there. Whether it is told.
-    fn look(&mut self, water: &mut impl FnMut([f64; 2]) -> Option<bool>) -> bool {
-        let Some(from) = self.from else {
-            let (k, n) = (self.step / WAYS, self.step % WAYS);
-            if k >= ROUND.len() {
-                (self.step, self.here) = (0, false);
-                return true;
-            }
-            let at = round(n).map(|c| c * ROUND[k]);
-            if water(at) == Some(true) {
-                (self.from, self.step, self.far, self.ends) = (Some(at), 0, [OUT[0]; WAYS], [false; WAYS]);
-            } else {
-                self.step += if k == 0 { WAYS } else { 1 };
-            }
-            return false;
-        };
-        while self.step < WAYS * OUT.len() {
-            let (k, n) = (self.step / WAYS, self.step % WAYS);
-            self.step += 1;
-            if self.ends[n] {
-                continue;
-            }
-            let at = round(n);
-            if water([from[0] + at[0] * OUT[k], from[1] + at[1] * OUT[k]]) == Some(true) {
-                self.far[n] = OUT[k];
-            } else {
-                self.ends[n] = true;
-            }
-            return false;
-        }
-        // (As wide as it is every way on the mean, there and back.)
-        self.wide = Some(2.0 * self.far.iter().sum::<f64>() / WAYS as f64);
-        (self.step, self.from, self.here) = (0, None, true);
-        true
-    }
-}
 /// How far over the map the sea is looked along, m, a step at a time.
 const SEAS: [f64; 7] = [8e3, 2e4, 4e4, 8e4, 1.6e5, 3e5, 6e5];
 /// So near, m, the land may still be where the sea begins.
 const SHORE: f64 = 5e4;
+/// How far water is drawn apart from its bed, m: still, and with waves as high as a man's hip and more. The second is short of where its moved top ends (`draw/src/waters.rs`).
+pub const REACHES: [f64; 2] = [240.0, 700.0];
+/// So far a storm's own wind has blown over the sea before it turns, m, however wide the sea is.
+const STORMS: f64 = 3e5;
 /// A sea so wide has a swell, none of it at the first, all at the second, m.
 const SWELLS: [f64; 2] = [1.5e5, 4.5e5];
 /// From so high, m, no wave is as wide as a pixel.
@@ -428,8 +401,9 @@ impl Waves {
     pub fn raising(&self) -> Option<&Raising> {
         self.raising.as_ref()
     }
-    /// A beat of `since` s, at the world's moment `ms`, seen from `eye`, so high over the water, m; `lean`: its sun's (`Clock::lean`).
-    pub fn beat(&mut self, place: &Placed, (chart, eye, high): (&Chart, V3, f64), squares: &Squares, lean: f64, (ms, since): (f64, f64)) {
+    /// A beat of `since` s, at the world's moment `ms`, seen from `eye`, so high over the water, m; `lean`: its sun's (`Clock::lean`);
+    /// `storm`: what its weather brings to its wind there (`AtEye::wind`).
+    pub fn beat(&mut self, place: &Placed, (chart, eye, high): (&Chart, V3, f64), squares: &Squares, (lean, storm): (f64, V3), (ms, since): (f64, f64)) {
         if place.mapped.map.kit.no_water > 0.5 {
             return;
         }
@@ -456,7 +430,7 @@ impl Waves {
                 self.lake.look(&mut water);
             }
         }
-        let now = self.raised(place, &body, eye, lean);
+        let now = self.raised(place, &body, eye, (lean, storm));
         let was = self.raising.unwrap_or(now);
         let t = if anew { 1.0 } else { 1.0 - (-since / EASES).exp() };
         let to = |a: f64, b: f64| a + (b - a) * t;
@@ -466,6 +440,7 @@ impl Waves {
         self.raising = Some(Raising {
             wind: to(was.wind, now.wind),
             to: turned(was.to, now.to),
+            storm: core::array::from_fn(|k| to(was.storm[k], now.storm[k])),
             sea: by(was.sea, now.sea),
             lake: by(was.lake, now.lake),
             on_lake: to(was.on_lake, now.on_lake),
@@ -473,6 +448,8 @@ impl Waves {
         });
         self.tell(&body, chart, eye, time);
         self.told.world[3] = f32::from(high < NONE_FROM);
+        // (The finest edges of its moved top: a quarter of a metre, twice that from each time as high, 100 m the first.)
+        self.told.storm[3] = (0.25 * (high.max(1.0) / 100.0).log2().floor().max(0.0).exp2()) as f32;
     }
     /// The chart its waves lie on: the nearest of the net's, held till another is nearer by `PAST`.
     fn lay(&mut self, eye: V3, high: f64, radius: f64, time: f64, anew: bool) {
@@ -494,10 +471,15 @@ impl Waves {
         }
     }
     /// What raises them there now.
-    fn raised(&mut self, place: &Placed, body: &Body, eye: V3, lean: f64) -> Raising {
+    fn raised(&mut self, place: &Placed, body: &Body, eye: V3, (lean, storm): (f64, V3)) -> Raising {
         let Body { radius, pull, push, .. } = *body;
-        let w = crate::weather::wind_over_sea(&place.numbers, place.globe.to_map(eye), lean);
-        let to = unit(place.globe.from_map(w.to));
+        let on_map = place.globe.to_map(eye);
+        let w = crate::weather::wind_over_sea(&place.numbers, on_map, lean);
+        // (What a storm brings is told as it blows over the ground there: over water it is as much stronger as the wind that always blows is.)
+        let over = (w.speed / place.wind(on_map, lean).speed.max(1e-3)).clamp(1.0, 2.0);
+        let storm = storm.map(|v| v * over);
+        let (blows, speed) = stormed(w.to, w.speed, storm);
+        let to = unit(place.globe.from_map(blows));
         // (Its map's sea upwind, and in a fan either side: the wind has blown over that much of it.)
         let across = cross(eye, to);
         let far = [-0.7f64, -0.35, 0.0, 0.35, 0.7].map(|a| {
@@ -514,6 +496,8 @@ impl Waves {
             sea
         });
         let sea = far.iter().sum::<f64>() / far.len() as f64;
+        let wide = if sea >= SEAS[SEAS.len() - 2] { 1e7 } else { sea };
+        let wide = room_of(wide, dot3(storm, storm).sqrt() / speed.max(0.1));
         let (north, strong) = *self.belt.get_or_insert_with(|| windiest(place));
         let strong = strong * push;
         // (From its belt on this half of the planet: away from it, and half the way the wind blows.)
@@ -527,7 +511,7 @@ impl Waves {
             high: 0.07 * strong * strong / pull * base::sums::smooth(SWELLS[0], SWELLS[1], sea),
         };
         let on_lake = f64::from(self.lake.here && place.high(eye) > 0.0);
-        Raising { wind: w.speed * push, to, sea: if sea >= SEAS[SEAS.len() - 2] { 1e7 } else { sea }, lake: self.lake.wide.unwrap_or(A_LAKE), on_lake, swell }
+        Raising { wind: speed * push, to, storm, sea: wide, lake: self.lake.wide.unwrap_or(A_LAKE), on_lake, swell }
     }
     /// What the card is told.
     fn tell(&mut self, body: &Body, chart: &Chart, eye: V3, time: f64) {
@@ -591,6 +575,20 @@ impl Waves {
         let much = sheltered(r.lake);
         (self.told.sea, self.told.lake) = (capped(sea, r.wind), capped(lake, r.wind * much));
         self.told.world = [1.0, push as f32, much as f32, 1.0];
+        (self.told.storm[0], self.told.storm[1], self.told.storm[2]) = (r.storm[0] as f32, r.storm[1] as f32, r.storm[2] as f32);
+        self.told.tall = core::array::from_fn(|c| form.tall(c, (c == 0).then_some(&r.swell)).sqrt() as f32);
+    }
+
+    /// How high its waves are, four times their heights' spread, m, where the eye is.
+    pub fn high_there(&self) -> f64 {
+        let lake = self.raising.map_or(0.0, |r| r.on_lake);
+        let of = |c: usize| (f64::from(self.told.sea[c]) * (1.0 - lake) + f64::from(self.told.lake[c]) * lake) * f64::from(self.told.tall[c]).powi(2);
+        4.0 * (0..4).map(of).sum::<f64>().sqrt()
+    }
+    /// How far off the eye the water is drawn by itself, moved by them, m: the further the higher they are, no further than still water from where none is seen to stand up.
+    pub fn reach(&self, high: f64) -> f64 {
+        let smooth = base::sums::smooth;
+        REACHES[0] + (REACHES[1] - REACHES[0]) * smooth(0.1, 0.8, self.high_there()) * (1.0 - smooth(200.0, 700.0, high))
     }
 
     /// The waves of its pictures that make the most of the sea's height, so many of them, as they stand: for what floats on it, and to hold the card to.
@@ -668,6 +666,17 @@ fn corners(net: [f64; 2]) -> [([i32; 2], f64); 3] {
 }
 /// How far a corner's picture reaches short of the others': the more, the fewer are read at a place, and the closer one gives way to the next.
 const APART: f64 = 0.25;
+/// The wind that always blows (`to`, a unit; m/s) with a storm's: the way it blows to, how fast.
+fn stormed(to: V3, speed: f64, storm: V3) -> (V3, f64) {
+    let all: V3 = core::array::from_fn(|k| to[k] * speed + storm[k]);
+    let much = dot3(all, all).sqrt();
+    if much > 0.1 { (unit(all), much) } else { (to, much) }
+}
+/// How much room a wind has over a sea so wide, so much of it a storm's: the more, the more its sea is as young as one.
+fn room_of(wide: f64, storms: f64) -> f64 {
+    let young = base::sums::smooth(0.1, 0.6, storms);
+    (wide.ln() + (wide.min(STORMS).ln() - wide.ln()) * young).exp()
+}
 /// How hard its air pushes, the Earth's 1: by its weight, whose root goes with the wind that raises as much.
 fn pushes(place: &Placed) -> f64 {
     let env = &place.mapped.facts.env;
@@ -694,7 +703,7 @@ mod tests {
     const UP: V3 = [0.0, 1.0, 0.0];
     fn sea(wind: f64, room: f64) -> Waves {
         let swell = Swell { to: [1.0, 0.0, 0.0], long: 150.0, high: 0.0 };
-        let raising = Raising { wind, to: unit([1.0, 0.0, 0.4]), sea: room, lake: 1000.0, on_lake: 0.0, swell };
+        let raising = Raising { wind, to: unit([1.0, 0.0, 0.4]), storm: [0.0; 3], sea: room, lake: 1000.0, on_lake: 0.0, swell };
         Waves::told_outright(raising, Body { radius: 6.371e6, pull: 9.81, push: 1.0, seed: 7 }, &Chart::default(), UP, 100.0)
     }
 
@@ -707,6 +716,17 @@ mod tests {
             let rule = 0.21 * wind * wind / 9.81 / 4.0;
             assert!((spread / rule - 1.0).abs() < 0.1, "{wind} m/s: {spread:.3} m, not {rule:.3}");
         }
+    }
+    /// A storm raises the sea, and turns it its own way; but no higher than it has blown far enough for: 7 to 10 m at 30 m/s, where such a wind over an ocean for days gives 19.
+    #[test]
+    fn a_storm_raises_the_sea() {
+        let (to, speed) = stormed([1.0, 0.0, 0.0], 8.0, [0.0, 0.0, -29.0]);
+        assert!((speed - 30.1).abs() < 0.1 && to[2] < -0.9, "{to:?} {speed}");
+        let high = |wind: f64, storms: f64| Raised::by(wind, room_of(1e7, storms), 9.81).high;
+        assert!((7.0..10.0).contains(&high(speed, 29.0 / speed)), "{} m", high(speed, 29.0 / speed));
+        assert!((high(8.0, 0.0) - 0.21 * 64.0 / 9.81).abs() < 0.01 && high(12.0, 0.4) > 1.5 * high(8.0, 0.0));
+        assert!(room_of(2e4, 1.0) < 2.001e4, "a bay is no wider for it");
+        assert_eq!(whitened(45.0), whitened(60.0));
     }
     /// With little room behind it a wind raises less: a pond under a lake under a sea, each shorter and lower.
     #[test]
