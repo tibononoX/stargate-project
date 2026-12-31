@@ -1,10 +1,10 @@
 //! uses: made/blocks, made/inputs, world
 
 // Near the eye the water is drawn apart from its bed (docs/rust-plan/28-water, WA3): the land lies by its bed (made/pass_pack_corners), and over all that stands or lies in it
-// goes the water's own top, which is seen through (pass/water.wgsl). Between APART_ALL_ and APART_NONE_ off, m, the bed rises to the top, and what water it is no longer
+// goes the water's own top, which is seen through (pass/water.wgsl). Over the last third of the way to `apartTo_`, m off, the bed rises to the top, and what water it is no longer
 // under is painted on it, as all of it is from there on: the same losses by the same depths, so that no line shows where the one becomes the other.
-const APART_ALL_: f32 = 160.0;
-const APART_NONE_: f32 = 240.0;
+// How far: 240 m by still water, further where waves are to be seen standing over one another (`Waves::reach`, told beside the first range, which no piece reads).
+fn apartTo_() -> f32 { return max(fr.u_range[0].z, 240.0); }
 // How much slower light goes in water: by it a way into it is bent, and a bed looks nearer than it is (pass/water.wgsl).
 const BENDS_: f32 = 1.333;
 // Each colour lost in a metre of water inland, down and back up: the red first, as in the sea, and of the green and the blue more than there, by what is washed into it and lives in it.
@@ -20,7 +20,7 @@ fn waterApart_() -> bool { return fr.u_seaWaves.w == 0.0; }
 fn sunkAt_(off: f32, high: f32) -> f32 {
   let summer: f32 = v_climate.x + v_k.x - fr.u_land.z * (high - fr.u_land.x);
   let now: f32 = summer - v_k.x + v_k.x * mix(-fr.u_season, fr.u_season, smoothstep(-0.05, 0.05, v_north.z));
-  return (1.0 - smoothstep(APART_ALL_, APART_NONE_, off)) * smoothstep(6.5, 7.5, summer) * smoothstep(2.6, 3.6, now);
+  return (1.0 - smoothstep(0.6667 * apartTo_(), apartTo_(), off)) * smoothstep(6.5, 7.5, summer) * smoothstep(2.6, 3.6, now);
 }
 
 // Kept in the last eight bits of how wide its pixel is, where no river's run is (flow.wgsl `flowInto_`, which has them there).

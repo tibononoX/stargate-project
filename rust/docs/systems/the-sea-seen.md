@@ -17,7 +17,9 @@ What light the sea, a lake and a river send to the eye: the sky and the star off
 - `draw/shaders/pass/sea_asked.wgsl`
 - `desk/tests/waves.rs`
 - `world/examples/sea_winds.rs`
-- `world/rules/apart.wgsl`, `world/rules/apart_bed.wgsl`, `world/rules/apart_top.wgsl`
+- `world/rules/apart.wgsl`
+- `draw/shaders/beds.wgsl`, `draw/shaders/pass/bed.wgsl`, `draw/shaders/pass/bed_corners.wgsl`
+- `draw/shaders/topped.wgsl`, `draw/shaders/pass/water_corners.wgsl`
 - `draw/shaders/pass/water.wgsl`
 - `draw/src/waters.rs`
 
@@ -50,8 +52,14 @@ In: `Moment::waves` (what makes the waves, what reads them). `u_seaWaves` (`worl
 - **The star's path** is told wave by wave to nine tenths near, to six from some 100 m up (`told`, `seaWaved`), the rest as roughness: told whole, dark lines like cracks ran over it.
 - What is given back: the sky the surface leans to by a rough sea's own share (Fresnel's), the star's light spread over the slopes not told one by one.
 
-- **Seen through, near the eye** (WA3, 2026-12-30): to 160 m the land under the sea and under lakes is drawn at its bed (`sunk_`, `apart.wgsl`), and its water's top by a pass of its own after all that stands in it (`pass/water.wgsl`, the land's
-  pieces once more by `apart_top`). It reads a copy of the view as it was before it, follows the way in, bent by the top's lean (1.333), to what is drawn there (`bentTo_`), and takes each colour by how deep the bed lies right under the top, less what is painted already on what is seen. Between 160 and 240 m less and less is
+- **A storm raises it** (WA6, 2026-12-31): what the weather's storms bring where the eye is (`AtEye::wind`) goes to `Waves::beat`, which adds it to the wind that always blows, way and all (`stormed`), and lets it have blown over 300 km at the
+  most (`room_of`): 30 m/s raise some 8 m, not the 19 of a whole ocean's wind. The colour has it too (`Told::storm`, `seaWind_`), less from 100 km off, none past 300. White stops at 0.35 of the sea (`WHITEST`).
+- **Its top moved, near the eye** (WA6, 2026-12-31). Seven squares of 96 by 96 edges round the eye, each edge twice the last's, 0.25 to 16 m (longer from 200 m up), on a net that stays as the eye goes (`draw/src/waters.rs`, `pass/water_corners.wgsl`).
+  A ring's last points slide onto the next one's net, so no edge opens. Each is moved by the pictures' own heights (`waveMoved_`), waves of four edges and more alone, up and towards the crests, which are sharper than the troughs
+  (`SEA_PINCHED_`; how high for how it leans: `Told::tall`). No wave stands higher than its water allows; none rises over an eye near it. The pixel reads its waves where the point lay before it was moved (`seaShift_`).
+- **The water from above** (`beds.wgsl`, `pass/bed.wgsl`): the net knows nothing of the land, so the land's pieces in view are first drawn flat from above into a picture of 768 by 768 points of 2 m: how deep, how high its level top, how much is drawn apart, how cold.
+- **Its own depth first** (`topped`), so that a crest hides what is behind it and each pixel is lit once.
+- **Seen through, near the eye** (WA3, 2026-12-30): to 160 m, 470 where waves stand (`Waves::reach`), the land under the sea and under lakes is drawn at its bed (`sunk_`, `apart.wgsl`), and its water's top by a pass of its own after all that stands in it (`pass/water.wgsl`). It reads a copy of the view as it was before it, follows the way in, bent by the top's lean (1.333), to what is drawn there (`bentTo_`), and takes each colour by how deep the bed lies right under the top, less what is painted already on what is seen. Between 160 and 240 m (470 and 700) less and less is
   drawn apart, the rest painted on the land by the same losses. Its edge is where the land's own told depth is nought. None where there may be ice, by a river, or with the eye under water.
 - **The floor near the eye is the one drawn** (`floorHere_`): to 500 m from the eye, none of it past 1,500, how deep it lies is told by the land's points, not worked out again a pixel at a time, which was a metre or two otherwise. Not under some 150 to 240 m: a point tells no more than 256.
 - **Wet ground** (`wetShine`; rust-plan/13, N6) is water too, thin on its grains: a share of the sky by its slant and the star spread as wide as it is rough (closer the wetter), laid over its colour, which is darker for being wet. It was given as more light on the ground's own colour, a paler patch rather than a gloss. **Under trees it gives back the trees** (`woodsMirrored_`, `world/rules/made/crowns.wgsl`; the owner, 2026-12-25: it "ignores completely the trees"; [the research](../../../docs/render-tricks/15-reflections.md)): as closed as the crowns are over it (`shutOver_`), their colour from beside in the light they have there, and of the sky what their gaps let through that way; in the open, the sky as before. The colour is that of the wood the eye is in, or was in last, by its season (`u_beside`, told by `moment::woods::Woods`), from one wood to the next in some seconds: near, the ground is read from its rings, which do not keep whose trees stand there. No trunk or gate in its place: that is the next step ([what waits](../../../docs/backlog/03-the-3d-game.md)).

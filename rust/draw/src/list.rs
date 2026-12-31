@@ -13,6 +13,9 @@ pub enum Res {
     /// The land's depth, its marks with it (a stencil).
     Depth,
     Colour,
+    /// The water near the eye as it lies seen from above; the depth of its moved top (`waters.rs`).
+    Beds,
+    Topped,
     /// The same as it was before the water's top was laid over it, which reads what is under it there.
     Behind,
     Tiles,
@@ -48,6 +51,7 @@ pub fn made_by_a_pass(name: &str) -> Option<Res> {
         "burning" => Res::Burning,
         "u_farAirs" => Res::FarAir,
         "u_dotted" => Res::Dotted,
+        "u_beds" => Res::Beds,
         "u_view" => Res::View,
         "u_smoothed" => Res::Smoothed,
         "u_before" => Res::History,
@@ -137,8 +141,11 @@ pub const FRAME: &[Pass] = &[
     // (Another world's land first, where its own scene drew it nearer than all this one's: the sky then only where neither drew anything.)
     drawn("sky", &["others", "sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (The water's top near the eye, over all that stands or lies under it, which it reads as it is so far: `waters.rs`.)
+    // (How deep it is there first, from above; then its own depth alone, its waves standing before one another, so that each pixel of it is lit once.)
+    Pass { when: When::Watered, ..drawn("beds", &["bed"], &[], &[(Res::Beds, true)], None) },
+    Pass { when: When::Watered, ..drawn("topped", &["water_early"], &[Res::Beds], &[], Some((Res::Topped, Deep::New))) },
     Pass { name: "behind", programs: &[], reads: &[Res::Colour], into: Into::Copied(Res::Colour, Res::Behind), when: When::Watered },
-    Pass { when: When::Watered, ..drawn("water", &["water"], &[Res::Packed, Res::Depth, Res::Behind, Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))) },
+    Pass { when: When::Watered, ..drawn("water", &["water"], &[Res::Packed, Res::Depth, Res::Beds, Res::Behind, Res::FarAir], &[(Res::Colour, false)], Some((Res::Topped, Deep::Read))) },
     // (A world's clouds from high up, over its land and round its edge, behind what stands nearer: by the depth.)
     // (What is as well asked at half the size, first.)
     Pass { when: When::Clouded, ..drawn("cloudCast", &["cloudCast"], &[Res::Depth], &[(Res::Cast, true)], None) },

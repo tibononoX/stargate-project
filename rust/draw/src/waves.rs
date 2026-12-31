@@ -64,6 +64,8 @@ impl crate::scene::Scene {
         let waves = Waves::new(device);
         waves.put(&mut self.data);
         self.waves = Some(waves);
+        self.data.tops = crate::waters::Tops::new(device, true);
+        self.data.pictures.insert(crate::waters::NAME.into(), self.data.tops.beds.clone());
     }
     /// Made again in the next frame, nothing new told: for a timing.
     pub fn waves_again(&mut self) {

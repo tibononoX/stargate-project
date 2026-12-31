@@ -233,6 +233,7 @@ impl Scene {
                 Res::Walls => &self.pictures.walls[usize::from(self.aside.walls.turned)].1,
                 Res::FarAir => &self.data.airs,
                 Res::Dotted => &self.data.dotted,
+                Res::Beds => std::slice::from_ref(&self.data.tops.beds),
                 _ => &[],
             };
             if !layers.is_empty() {
@@ -246,7 +247,7 @@ impl Scene {
             }
         }
         let deep = depth
-            .and_then(|(r, d)| Some(wgpu::RenderPassDepthStencilAttachment { view: self.view(r, screen)?, depth_ops: depth_ops(d, kept(r)), stencil_ops: marks_ops(d, kept(r)) }));
+            .and_then(|(r, d)| Some(wgpu::RenderPassDepthStencilAttachment { view: self.view(r, screen)?, depth_ops: depth_ops(d, kept(r)), stencil_ops: marks_ops(d, kept(r)).filter(|_| r != Res::Topped) }));
         let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some(pass.name),
             color_attachments: &into[..n],
@@ -288,7 +289,8 @@ impl Scene {
                 self.pieces(p, base, 1, Pieces::Fine);
                 self.pieces(p, base, 1 | COARSE, Pieces::Coarse);
             }
-            "water" => self.water_drawn(p, base),
+            "bed" => self.beds_drawn(p, base),
+            "water" | "water_early" => self.water_drawn(p, base),
             "coarse" if self.given.fine == self.given.all => {}
             "mark" | "colour" => {
                 for kind in 0..KINDS {

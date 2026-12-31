@@ -32,6 +32,8 @@ pub fn made(r: Res) -> Option<Made> {
         Res::Normal => one(F::Rg32Uint, 8),
         Res::Walls | Res::WallsWere => Made { layers: 4, ..one(COLOUR, 4) },
         Res::Depth => one(DEEP, 8),
+        // (No marks in it: `frame.rs` `marks_ops`.)
+        Res::Topped => one(F::Depth32Float, 4),
         // (Light, in floats. Read back by a test.)
         Res::Colour => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(F::Rgba16Float, 8) },
         // (Alike, so that they share their memory: the one is done with before the other is begun.)
@@ -45,10 +47,10 @@ pub fn made(r: Res) -> Option<Made> {
     })
 }
 
-const PICTURES: [Res; 10] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts, Res::Cast];
+const PICTURES: [Res; 11] = [Res::Packed, Res::Normal, Res::Depth, Res::Topped, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts, Res::Cast];
 /// What a scene drawn only to be laid into another's has none of (`Scene::beside_only`): its smoothing over frames and what it keeps of them, its
 /// sun's rays, its water near the eye.
-pub const NOT_BESIDE: [Res; 4] = [Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
+pub const NOT_BESIDE: [Res; 5] = [Res::Topped, Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
 
 /// What scenes drawn one after the other in a frame have one of between them: each begins it anew in its own frame, and nobody reads it after that (what a
 /// scene drawn beside is laid in by is its colour and its depth, `Scene::as_drawn`). Some 280 MB of the card's a world beside at 2560 x 1440, 120 at 1600 x 900.

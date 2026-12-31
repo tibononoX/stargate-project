@@ -553,6 +553,7 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
         Res::Screen => (screen, 1),
         Res::FarAir => (wgpu::TextureFormat::Rgba16Float, crate::data::AIR[2]),
         Res::Dotted => crate::data::DOTTED,
+        Res::Beds => (crate::waters::BEDS_AS, 1),
         _ => pictures::made(r).map_or((pictures::COLOUR, 1), |m| (m.format, m.layers)),
     };
     let one = |format| Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL });
@@ -578,7 +579,7 @@ fn before_the_land(base: &str) -> bool {
 
 /// Whether a program lights what another (`_early`) laid the depth of first.
 fn lit_after(base: &str) -> bool {
-    matches!(base, "trees" | "sown" | "gate" | "dhd" | "ship")
+    matches!(base, "trees" | "sown" | "gate" | "dhd" | "ship" | "water")
 }
 
 /// How each program meets the depth and the marks already there.

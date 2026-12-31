@@ -57,6 +57,20 @@ impl Raised {
         let step = (to - from) / 48.0;
         (0..48).map(|n| self.at((from + (f64::from(n) + 0.5) * step).exp()) * step).sum()
     }
+    /// How high a picture's waves stand for how they lean, squared, m²: so much of the slopes' spread of a swell among the first's.
+    fn tall(&self, c: usize, swell: Option<&Swell>) -> f64 {
+        let [from, to] = [TAU / ENDS[c], TAU / ENDS[c + 1]].map(f64::ln);
+        let step = (to - from) / 48.0;
+        let mut sums = [0.0; 2];
+        for k in (0..48).map(|n| (from + (f64::from(n) + 0.5) * step).exp()) {
+            let much = self.at(k) * step;
+            sums = [sums[0] + much, sums[1] + much / (k * k)];
+        }
+        if let Some(s) = swell {
+            sums = [sums[0] + s.steep(), sums[1] + s.steep() * (s.long / TAU).powi(2)];
+        }
+        sums[1] / sums[0].max(1e-12)
+    }
     /// How much of it is white by each picture's crests, `white` in all, how far each folds before it breaks, and the folds' spread of all the slopes' of its wind sea (`folded`). What breaks is an eighth as long as its longest wave, more
     /// or less (its crests run at some third of the longest's speed; at a quarter, the largest were white rafts 20 m wide); the last picture's are too short to hold any air.
     fn breaks(&self, pull: f64, white: f64) -> [[f64; 3]; 3] {
@@ -208,8 +222,10 @@ pub struct Told {
     pub world: [f32; 4],
     /// How much of the sea is white by the crests of each of the first three pictures, and by all: none, 0.
     pub white: [f32; 4],
-    /// What the storms where the eye is add to the wind that always blows, in its map's frame, m/s; free.
+    /// What the storms where the eye is add to the wind that always blows, in its map's frame, m/s; how long the edges of the finest of its moved top are, m.
     pub storm: [f32; 4],
+    /// How high the waves of each picture stand for how they lean, m.
+    pub tall: [f32; 4],
 }
 
 /// A chart the sea's waves are laid on, the same for whoever is there: its middle one of the places of a net over the planet, so that near it nothing is drawn out
@@ -393,6 +409,8 @@ impl Lake {
 const SEAS: [f64; 7] = [8e3, 2e4, 4e4, 8e4, 1.6e5, 3e5, 6e5];
 /// So near, m, the land may still be where the sea begins.
 const SHORE: f64 = 5e4;
+/// How far water is drawn apart from its bed, m: still, and with waves as high as a man's hip and more. The second is short of where its moved top ends (`draw/src/waters.rs`).
+pub const REACHES: [f64; 2] = [240.0, 700.0];
 /// So far a storm's own wind has blown over the sea before it turns, m, however wide the sea is.
 const STORMS: f64 = 3e5;
 /// A sea so wide has a swell, none of it at the first, all at the second, m.
@@ -483,6 +501,8 @@ impl Waves {
         });
         self.tell(&body, chart, eye, time);
         self.told.world[3] = f32::from(high < NONE_FROM);
+        // (The finest edges of its moved top: a quarter of a metre, twice that from each time as high, 100 m the first.)
+        self.told.storm[3] = (0.25 * (high.max(1.0) / 100.0).log2().floor().max(0.0).exp2()) as f32;
     }
     /// The chart its waves lie on: the nearest of the net's, held till another is nearer by `PAST`.
     fn lay(&mut self, eye: V3, high: f64, radius: f64, time: f64, anew: bool) {
@@ -608,7 +628,20 @@ impl Waves {
         let much = sheltered(r.lake);
         (self.told.sea, self.told.lake) = (capped(sea, r.wind), capped(lake, r.wind * much));
         self.told.world = [1.0, push as f32, much as f32, 1.0];
-        self.told.storm = [r.storm[0] as f32, r.storm[1] as f32, r.storm[2] as f32, 0.0];
+        (self.told.storm[0], self.told.storm[1], self.told.storm[2]) = (r.storm[0] as f32, r.storm[1] as f32, r.storm[2] as f32);
+        self.told.tall = core::array::from_fn(|c| form.tall(c, (c == 0).then_some(&r.swell)).sqrt() as f32);
+    }
+
+    /// How high its waves are, four times their heights' spread, m, where the eye is.
+    pub fn high_there(&self) -> f64 {
+        let lake = self.raising.map_or(0.0, |r| r.on_lake);
+        let of = |c: usize| (f64::from(self.told.sea[c]) * (1.0 - lake) + f64::from(self.told.lake[c]) * lake) * f64::from(self.told.tall[c]).powi(2);
+        4.0 * (0..4).map(of).sum::<f64>().sqrt()
+    }
+    /// How far off the eye the water is drawn by itself, moved by them, m: the further the higher they are, no further than still water from where none is seen to stand up.
+    pub fn reach(&self, high: f64) -> f64 {
+        let smooth = base::sums::smooth;
+        REACHES[0] + (REACHES[1] - REACHES[0]) * smooth(0.1, 0.8, self.high_there()) * (1.0 - smooth(200.0, 700.0, high))
     }
 
     /// The waves of its pictures that make the most of the sea's height, so many of them, as they stand: for what floats on it, and to hold the card to.
