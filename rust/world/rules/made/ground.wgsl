@@ -127,7 +127,8 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   let begun_: f32 = smoothstep(0.68, 0.78, part_) * (1.0 - smoothstep(1.2, 1.45, part_)) * (1.0 - smoothstep(1.03, 1.2, pieceForm_.x + pieceForm_.y));
   // (Taken off in `formed_`, which tells a wall by what is told whole: by what was left of it the two let a strip through between them, a thin orange ring: ticket 236.)
   formTold_ = pieceForm_;
-  rimOut_ = rims_ * max(rim_, begun_);
+  rimOut_ = pieceBoth_ * rims_ * max(rim_, begun_);
+  besideWall_ = pieceBoth_;
   plainHere_ = frozenPlain_(warm, summer, wetTan_ * wetTan_) * (1.0 - smoothstep(0.0002, 0.0008, wetTan_ * wetTan_));
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
   // (A meadow, told a little low and a little high all over, meadows.wgsl: turf holds on its banks however steep, neither rock nor grit shows through it, but where a wall of rock begins.)

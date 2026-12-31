@@ -83,6 +83,8 @@ fn sand_albedo(c: Cover) -> f64 {
         _ => 0.0,
     }
 }
+/// How much of the light a mangrove's mud reflects at the least, dry: a dark world's was still black once wet (world 60).
+const MUD: f64 = 0.1;
 /// The biome its colours are taken after, and its looks in summer, autumn, winter and spring.
 fn after(c: Cover) -> (Biome, Option<[Variant; 4]>) {
     use Variant as V;
@@ -114,7 +116,9 @@ fn tint_of(c: Cover) -> Option<[V3; 3]> {
         Cover::Marsh => [[0.86, 0.98, 0.74], ALIKE, [0.56, 0.5, 0.44]],
         Cover::SwampForest => [ALIKE, ALIKE, [0.8, 0.76, 0.7]],
         Cover::Bog => [ALIKE, ALIKE, [0.5, 0.42, 0.36]],
-        Cover::Mangrove => [ALIKE, ALIKE, [0.8, 0.8, 0.82]],
+        // (Its mud dry: bare to the tide, it is painted wet over this, as mud, as soaked ground and by its water's edge. Told as dark as it is wet, it was a black band
+        // along the whole shore, blacker than coal: ticket 229.)
+        Cover::Mangrove => [ALIKE, ALIKE, [1.3, 1.3, 1.33]],
         Cover::SaltMarsh => [[1.0, 0.98, 1.02], ALIKE, [0.6, 0.58, 0.56]],
         Cover::GreenRibbon => [[0.9, 1.0, 0.78], ALIKE, [0.6, 0.6, 0.48]],
         Cover::OldLava => [[0.86, 0.94, 0.8], [0.95, 1.0, 0.9], [0.36, 0.34, 0.36]],
@@ -309,7 +313,8 @@ fn seasons_of(env: &Environment, seed: u32, cover: Cover, autumn: V3) -> [[V3; 3
         let plants = straw.map_or(grass, |s| mix(grass, hex(STRAW), s[k]));
         let plants = core::array::from_fn(|i| plants[i] * year.map_or(1.0, |y| y[k][i]));
         let own = [plants, canopy, soil];
-        tint.map_or(own, |t| core::array::from_fn(|n| core::array::from_fn(|i| own[n][i] * t[n][i])))
+        let [plants, canopy, soil] = tint.map_or(own, |t| core::array::from_fn(|n| core::array::from_fn(|i| own[n][i] * t[n][i])));
+        [plants, canopy, if cover == Cover::Mangrove { at_least(soil, MUD) } else { soil }]
     })
 }
 
@@ -373,5 +378,14 @@ mod tests {
         let mut none = four();
         grown(&mut none, Cover::Map(Q::Jungle), grass, 0.0);
         assert_eq!(none, four());
+    }
+
+    /// A mangrove's mud is told dry, for the ground's rules wet it: at a twentieth of the light it came out black (ticket 229).
+    #[test]
+    fn a_mangrove_s_mud_is_told_dry() {
+        for seed in 1..=200 {
+            let soil = seasons_of(&rules::environment::seeded_planet(seed), seed, Cover::Mangrove, ALIKE)[0][2];
+            assert!((MUD - 1e-9..0.25).contains(&lum(soil.map(reflects))), "world {seed}: {soil:?}");
+        }
     }
 }
