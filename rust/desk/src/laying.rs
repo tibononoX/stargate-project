@@ -55,6 +55,55 @@ impl<A: Send + 'static, B: Laid> Laying<A, B> {
         State::Waiting
     }
 }
+/// Orders the window's thread wrote apart from its frame, closed by jobs, several at once: to close one of many passes costs that thread more than to write
+/// it. They go with the frame that finds them closed, in the order they were written, each with what it is of (`K`).
+pub struct Closing<K, T = wgpu::CommandBuffer>(std::collections::VecDeque<(K, Asked<T>)>);
+/// So many on their way at the most.
+const CLOSING: usize = 8;
+impl<K, T> Default for Closing<K, T> {
+    fn default() -> Self {
+        Closing(Default::default())
+    }
+}
+impl<K, T> Closing<K, T> {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+    /// Whether no more may be asked for now.
+    pub fn is_full(&self) -> bool {
+        self.0.len() >= CLOSING
+    }
+    /// What those on their way are of.
+    pub fn of(&self) -> impl Iterator<Item = &K> {
+        self.0.iter().map(|w| &w.0)
+    }
+    /// The first, once it is closed (or could not be: its job broke, and said so).
+    fn next(&mut self) -> Option<(K, Option<T>)> {
+        let done = match self.0.front_mut()?.1.take() {
+            State::Waiting => return None,
+            State::Done(orders) => Some(orders),
+            State::Failed => None,
+        };
+        self.0.pop_front().map(|w| (w.0, done))
+    }
+}
+impl<K> Closing<K> {
+    /// These closed on the pool's threads where there is a frame to keep (`played`); else here, at once.
+    pub fn ask(&mut self, played: Option<&Pool>, of: K, orders: wgpu::CommandEncoder) {
+        self.0.push_back((of, match played {
+            Some(pool) => beside(pool, Need::UnderTheFeet, move || orders.finish()),
+            None => Asked::there(orders.finish()),
+        }));
+    }
+    /// The next of them, if it is closed: from this frame on what it draws is there.
+    pub fn sent(&mut self, queue: &draw::writes::Queue) -> Option<K> {
+        let (of, orders) = self.next()?;
+        if let Some(orders) = orders {
+            queue.later(orders);
+        }
+        Some(of)
+    }
+}
 /// The card, as a job of one's own holds it (`base::jobs::Hand`), to put there itself what it makes. In a page with threads it has none: what it made (`A`) is
 /// put there (`B`) by the frame that takes it.
 #[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
@@ -135,6 +184,24 @@ impl<T> Leaving<T> {
 mod tests {
     use super::*;
 
+    /// What is closed out of its turn waits for those before it; what broke is told in its turn too.
+    #[test]
+    fn what_is_closed_comes_in_the_order_it_was_written() {
+        let pool = Pool::new(2);
+        let (go, held) = std::sync::mpsc::channel::<()>();
+        let mut c = Closing::<usize, usize>::default();
+        c.0.push_back((0, pool.ask(Need::Ahead, move |_| held.recv().map_or(9, |()| 0))));
+        c.0.push_back((1, Asked::there(1)));
+        c.0.push_back((2, Asked::there(2)));
+        assert_eq!(c.next(), None);
+        go.send(()).unwrap();
+        while !c.0[0].1.is_there() {
+            std::thread::yield_now();
+        }
+        let all: Vec<_> = std::iter::from_fn(|| c.next()).collect();
+        assert_eq!(all, [(0, Some(0)), (1, Some(1)), (2, Some(2))]);
+        assert!(c.is_empty());
+    }
     /// All let go of at once goes some frames on, one a frame, none forgotten nor before its time.
     #[test]
     fn what_is_left_goes_one_a_frame_once_no_frame_draws_from_it() {
