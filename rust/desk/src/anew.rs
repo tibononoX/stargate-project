@@ -97,6 +97,7 @@ impl Flown {
         self.outside_far = Default::default();
         // What was left on the ground.
         self.trail = Default::default();
+        self.freed.rests();
         self.tracks.forgets();
         (self.shown, self.fade, self.marks) = (None, 0.0, Default::default());
         scene.ground_anew();
