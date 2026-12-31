@@ -101,6 +101,12 @@ impl Bent {
         Some(stands)
     }
 }
+/// The young tree a dead one `t` bears (`lain::nursed`: which, where, how big), its share of the dither (from, to): upright, its slope none.
+pub(crate) fn nursling(t: &Standing, (young, at, big): (usize, [f64; 3], f64), from: f64, to: f64) -> draw::trees::Stood {
+    let how2 = [0.0, if t.south { 1.0 } else { 0.0 }, 0.0, 0.0];
+    let (place, how) = ([at[0] as f32, at[1] as f32, at[2] as f32, big as f32], [t.turn as f32, t.light as f32, from as f32, to as f32]);
+    draw::trees::Stood { place, how, how2, which: young as u32, bend: draw::trees::BEND }
+}
 
 #[cfg(test)]
 mod tests {

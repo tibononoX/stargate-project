@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 use winit::window::Window;
@@ -24,6 +24,8 @@ pub struct Card {
     lost: Arc<AtomicBool>,
     /// It had no memory left for something asked of it (`met`).
     short: Arc<AtomicBool>,
+    /// What it said of the first thing it had none for: which it was, and not always for want of memory (ticket 268).
+    words: Arc<OnceLock<String>>,
 }
 
 impl Card {
@@ -93,15 +95,16 @@ impl Card {
         let lost = Arc::new(AtomicBool::new(false));
         let told = lost.clone();
         device.set_device_lost_callback(move |_, _| told.store(true, Relaxed));
-        Card { name: format!("{}, {:?}", of.name, of.backend), driver: format!("{} {}", of.driver, of.driver_info), adapter, device, queue: queue.into(), instance, shown: Default::default(), lost, short: Default::default() }
+        Card { name: format!("{}, {:?}", of.name, of.backend), driver: format!("{} {}", of.driver, of.driver_info), adapter, device, queue: queue.into(), instance, shown: Default::default(), lost, words: Default::default(), short: Default::default() }
     }
 
     /// From now on, one that has no memory left for what is asked of it is taken as lost, for whoever looks at `lost` each frame and makes all again on
     /// another. Till that is told, the program ends there, as it does of any other wrong word to the card.
     pub fn met(&self) {
-        let (lost, short) = (self.lost.clone(), self.short.clone());
+        let (lost, short, words) = (self.lost.clone(), self.short.clone(), self.words.clone());
         self.device.on_uncaptured_error(Arc::new(move |e: wgpu::Error| match e {
-            wgpu::Error::OutOfMemory { .. } => {
+            wgpu::Error::OutOfMemory { source } => {
+                words.get_or_init(|| told_in_full(source.as_ref()));
                 short.store(true, Relaxed);
                 lost.store(true, Relaxed);
             }
@@ -109,6 +112,10 @@ impl Card {
             _ if lost.load(Relaxed) => {}
             e => panic!("wgpu error: {e}"),
         }));
+    }
+    /// What it said as it ran short, if it did.
+    pub fn words(&self) -> &str {
+        self.words.get().map_or("", String::as_str)
     }
     /// Lost for want of memory.
     pub fn short(&self) -> bool {
@@ -137,4 +144,10 @@ impl Card {
         self.device.destroy();
         self.device.poll(wgpu::PollType::Poll).ok();
     }
+}
+
+/// An error and all it comes from, on one line.
+fn told_in_full(e: &(dyn std::error::Error + 'static)) -> String {
+    let all = std::iter::successors(Some(e), |e| e.source()).map(ToString::to_string).collect::<Vec<_>>().join(": ");
+    all.split_whitespace().collect::<Vec<_>>().join(" ")
 }
