@@ -907,9 +907,9 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let stood_: f32 = standsC_;
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
-  floor_ = floorShare(stood_ * crownsC_, soil_);
+  floor_ = floorShare(stood_ * crownsC_, soil_) * tideOpen_();
   let bare_: vec3f = soilC_ * mix(vec3f(1.0), bareTint(soilC_, stone_, bared_, saltK_, own_.y), select(1.0, paintedFar_(px), fr.u_groundOn > 0.5));
-  let open: vec3f = peated_(among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_ * (1.0 - cw27_)));
+  let open: vec3f = peated_(among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_));
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = open;

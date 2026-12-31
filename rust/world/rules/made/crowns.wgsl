@@ -192,6 +192,12 @@ fn floorShare(wood: f32, soil: f32) -> f32 {
   return smoothstep(0.15, 0.6, wood) * (1.0 - (1.0 - soil) * smoothstep(0.3, 0.55, 0.9 * (1.0 - 0.8 * wood)));
 }
 
+// How much of its light a wood shuts out where the tide comes in under it: a mangrove is a fringe 1.8 m high up the shore, open water beside it, and light comes in under it from the
+// side. Shut in as the heart of a forest is, its mud was a black band along the whole shore (ticket 229). Its trees' own shadows fall on it as they are.
+fn tideOpen_() -> f32 {
+  return 1.0 - 0.8 * cw27_;
+}
+
 fn shadeOnFloor(full: f32, sun: f32) -> f32 {
   return floor_ * (1.0 - woodGaps(full, sun, 0.30));
 }
