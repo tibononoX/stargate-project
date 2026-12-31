@@ -75,6 +75,8 @@ pub(crate) struct Wearing {
     of: Option<Which>,
     under: Vec<(ShipId, [f64; 3], Stands)>,
     struck: Vec<(ShipId, f64)>,
+    /// What each bears now, as it was worked out, till the fleet is told.
+    bears: Vec<(ShipId, Bears)>,
     since: f64,
     /// None of it is drawn, nor on the gate and its DHD (`worn off`, to time it by).
     pub off: bool,
@@ -113,16 +115,20 @@ impl Flown {
         if self.berths.wearing.since < OFTEN {
             return;
         }
-        let (mut wearing, mut fleet) = (core::mem::take(&mut self.berths.wearing), core::mem::take(&mut self.fleet));
+        let mut wearing = core::mem::take(&mut self.berths.wearing);
         wearing.since = 0.0;
         if wearing.of.replace(self.which()) != Some(self.which()) {
             wearing.reader = None;
             wearing.under.clear();
         }
-        self.worn_on(&mut wearing, &mut fleet);
-        (self.berths.wearing, self.fleet) = (wearing, fleet);
+        self.worn_on(&mut wearing);
+        // (The fleet itself is not taken out meanwhile: another in its place read every ship's numbers from their files' text, twice a second.)
+        for (id, now) in wearing.bears.drain(..) {
+            self.fleet.wears(id, now);
+        }
+        self.berths.wearing = wearing;
     }
-    fn worn_on(&self, wearing: &mut Wearing, fleet: &mut crate::fleet::Fleet) {
+    fn worn_on(&self, wearing: &mut Wearing) {
         let Some(squares) = self.made.squares() else { return };
         let (place, light, now, r) = (self.over.place(), &self.over.light, now_ms(), self.over.radius());
         let year = Year::at(light.hour.season, Year::of(place, 0.0).snows);
@@ -132,7 +138,7 @@ impl Flown {
         let (w, storm) = (light.hour.weather, 0.0);
         let rain = (w.falls * (1.0 - w.snow) / 14.0).sqrt().min(1.0);
         for p in self.vessels().map(|v| v.0) {
-            let (b, had) = (&p.flying.ship, fleet.worn(p.id));
+            let (b, had) = (&p.flying.ship, self.fleet.worn(p.id));
             let ground = if p.flying.aloft.is_some() { None } else { wearing.stands(p.id, p.up, place, squares) };
             let low = b.touching || b.asleep || p.high.is_some_and(|h| h < LOW);
             // (Its ground not at hand yet: told on once it is, for all the time since.)
@@ -156,7 +162,7 @@ impl Flown {
                     (goes_on(&had.lain, &laid, &by, s), pods_go_on(&had.podded, &laid, &by, s, b.pods.at >= OUT), had.aged.goes_on(&had.lain, &by, s).struck(blows))
                 }
             };
-            fleet.wears(p.id, Bears { lain, podded, aged, seen: now });
+            wearing.bears.push((p.id, Bears { lain, podded, aged, seen: now }));
         }
     }
     /// What a ship bears now, as its program is told it: as a viewer asks for it (its pods clean), else its own; on its hull, on its pods; what it keeps for good.
