@@ -115,6 +115,12 @@ Low sun is what shows the bars, and the varnish shines a little toward it [c].
 5. **The walls**: most to half a metre; one real bank of 2 m on the outside of a bend.
 6. Stones by age: heads and bars on the young, a close fine carpet on the old.
 
+## Mended since
+
+- **No pale line along both sides of a bed** (ticket 267, 2026-12-31; `washes.wgsl` `washes_`, `made/inputs.wgsl` `bothPoint_`): a wall of rock and a badland's bare side are told as low and high at once, and round them the
+  desert's paint is taken off, so that no orange rim runs along a cliff (ticket 236). Where old dark ground turned into a bed the two shares crossed, and were taken for that. Each point of the desert is told one or the other now;
+  both at once is a wall's alone (`world/tests/steps.rs` `a_desert_s_bed_is_never_told_as_a_wall`).
+
 ## What this did not settle
 
 How far apart washes lie on the mean, the old flats' height above the bed, and the brightness of each age: my judgement from partial figures. The one paper with 101 washes measured gives its sizes in charts I could not read.

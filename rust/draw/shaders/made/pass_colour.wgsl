@@ -174,7 +174,7 @@ fn main_() {
   let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
   // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
   // (Under its sea's level: its sea, but in a hollow that does not reach.)
-  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
+  let planet: f32 = farShare(home, seaShare_(v_at.y, pieceWater_.x, length(v_rel)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
   if (planet > 0.0) {
     c = farColours(c, n, px, home, way, openOver_, planet);
   }
@@ -321,7 +321,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let stood_: f32 = standsC_;
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
-  floor_ = floorShare(stood_ * crownsC_, soil_);
+  floor_ = floorShare(stood_ * crownsC_, soil_) * tideOpen_();
   let bare_: vec3f = soilC_ * mix(vec3f(1.0), bareTint(soilC_, stone_, bared_, saltK_, own_.y), select(1.0, paintedFar_(px), fr.u_groundOn > 0.5));
   let open: vec3f = peated_(among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_));
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)

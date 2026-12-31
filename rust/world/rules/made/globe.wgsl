@@ -719,7 +719,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let woods: f32 = crownsShown(stood_ * wooded, grazes_, 1e9);
   var bareSoil: f32 = cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + 0.07 * cw19_ + cw25_ + cw27_ + cw30_;
   bareSoil = mix(bareSoil, 1.0, 0.8 * stony_);
-  floor_ = floorShare(stood_ * wooded, bareSoil);
+  floor_ = floorShare(stood_ * wooded, bareSoil) * tideOpen_();
   let tundra_: f32 = 0.08 * cw2_;
   let dry: f32 = cw9_;
   // (Its meadows as the near land's on average (glTrial.ts basesAt: MEADOW_MEAN), under their grass as it is seen past its last tufts (grassSeen.ts); its

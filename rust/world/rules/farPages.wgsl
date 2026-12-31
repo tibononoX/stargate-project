@@ -120,6 +120,16 @@ fn farCrowns(warm: f32, field: f32, north: f32) {
 var<private> page_: Page_;
 var<private> pageShare_: f32 = 0.0;
 
+// How much of a pixel of the near land may be the sea's, its top so high (top, m), so far off (off, m): by the land's own points, which say near the eye whether it lies under water
+// (deep, m; under 0 where it is dry; -60 where they do not tell). By its height alone every bank and beach under half a metre over the sea was drawn as the far land is: flat brown in
+// place of its sand, and black, in teeth along the water, where a mangrove's crowns are its colour from afar (ticket 229).
+fn seaShare_(top: f32, deep: f32, off: f32) -> f32 {
+  if (top > fr.u_land.x + 0.5) {
+    return 0.0;
+  }
+  return 1.0 - select(1.0 - smoothstep(500.0, 1500.0, off), 0.0, deep <= -59.0) * (1.0 - smoothstep(0.0, 0.25, deep));
+}
+
 // How much of the near land's pixel is drawn over by `litGround`: its sea (`sea`, wherever it is), and its page as far as one holds it. The far land's own
 // rules are drawn live on no land (rust-plan/13, step 2): they are the bake's, the sea's and the star map's ball's; what no page holds is the near land's,
 // however far, so nothing is handed from one set of rules to another on the way down. In today's look: beyond 210 to 400 km from the chart's middle
