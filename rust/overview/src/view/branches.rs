@@ -9,7 +9,7 @@ use crate::clock::{Clock, DAY, ago};
 use crate::read::friends::Web;
 use crate::read::git::{Branch, Commit, Kind, TRUNK};
 use crate::read::place::key;
-use crate::read::pushed::Pushed;
+use crate::read::released::{self, Released};
 use crate::read::record::At;
 use crate::read::sessions::Session;
 use crate::read::told::Under;
@@ -70,8 +70,9 @@ pub struct Knot {
     pub kind: Kind,
     /// Come in since the owner last began to play.
     pub fresh: bool,
-    /// In the build everybody can play.
+    /// In the release the friends have; and which it first came out in, empty while in none.
     pub live: bool,
+    pub version: String,
     pub brought: Vec<Row>,
     /// What it changes, in a sentence or two; which of the areas it is of, by its place among them; its pictures.
     pub says: String,
@@ -112,15 +113,15 @@ pub struct Tree {
     pub news: Vec<(String, usize)>,
     /// What friends see of it on the web.
     pub web: Web,
-    /// The build everybody can play; none known, none.
+    /// The release the friends have; none known, none.
     pub live: Option<Live>,
 }
-/// The build that is live: when it was there, in words too; how much of what came into the game it hasn't.
+/// The release that is live: "0.2.0, Thu 31 Dec, 13:20"; how much of what came into the game it hasn't; all of them, it first, each with its words.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Live {
     pub when: String,
     pub to_come: usize,
-    pub of: Pushed,
+    pub all: Vec<(Released, String)>,
 }
 
 /// Whose work a folder holds: the session that has it open, else that known by its branch's name, else by the folder's own.
@@ -340,7 +341,7 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
     let pictures = came::pictures(r, &known, &who);
     let began = r.trunk.commits.iter().filter(|c| c.merged.is_some() && named_so(c)).map(|c| c.at).min();
     let place = |n: i64| r.trunk.features.iter().position(|a| a.n == n);
-    let lacks = r.trunk.pushed.as_ref().map(|p| p.lacks);
+    let out = |k: usize| released::of(&r.trunk.released, k);
     let knots = r.trunk.commits.iter().enumerate().zip(who).zip(pictures).map(|(((k, c), who), pictures)| Knot {
         says: came::says(&c.text),
         area: came::area(r, &known, &who, c).and_then(place),
@@ -353,7 +354,8 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
         front: c.merged.is_some() && c.kind == Kind::Game && (named_so(c) || began.is_none_or(|b| c.at < b)),
         kind: c.kind,
         fresh: fresh(c.at),
-        live: lacks.is_some_and(|n| k >= n),
+        live: out(k).is_some(),
+        version: out(k).map_or(String::new(), |r| r.version.clone()),
         row: Row {
             day: clock.day(c.at),
             when: clock.hour(c.at),
@@ -396,9 +398,10 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
             building: r.trunk.plans.iter().filter(|p| p.under == Under::Category(a.n)).flat_map(|p| p.phases.iter().filter(|x| x.at() == At::Now).map(|x| (p.name.clone(), x.name.clone()))).collect(),
         }
     });
-    let live = r.trunk.pushed.clone().map(|of| {
+    let words = |o: &Released| format!("{}, {}, {}", o.version, clock.day(o.at), clock.hour(o.at));
+    let live = r.trunk.released.first().map(|now| {
         let to_come: std::collections::BTreeSet<&String> = knots.iter().filter(|k| k.front && !k.live).flat_map(|k| &k.features).collect();
-        Live { when: format!("{}, {}", clock.day(of.at), clock.hour(of.at)), to_come: to_come.len(), of }
+        Live { when: words(now), to_come: to_come.len(), all: r.trunk.released.iter().map(|o| (o.clone(), words(o))).collect() }
     });
     Tree { live, trunk: trunk(r, now), areas: areas.collect(), played: played.map_or(String::new(), |p| clock.when(p, now)), knots, stems, counts, news, web: Web::default() }
 }

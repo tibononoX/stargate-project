@@ -11,10 +11,11 @@ A page of the site itself, `/progress` (the owner, the same day: "as and URL of 
    pictures. Once it has stood 30 s, it starts the sender; again after 3 minutes, as long as it isn't there. So it goes on by itself while the overview is open; closed, the page stays as it was.
 2. **The sender** (`scripts/progress.mjs`) makes each new picture twice by ffmpeg, 1600 wide and 640 wide, WebP at quality 70 and 65, one time only and after everything else the computer does; sends
    what the site lacks, then the list. ffmpeg is a program of the owner's computer, no package of ours.
-   What is live and what is to come: the test site is built from the branch `rebuild` at each push, in some two minutes; the trunk's commits it lacks are to come (`rust/overview/src/read/pushed.rs`).
+   What is live and what is to come: the friends have the last release ([its versions](RELEASES.md#the-versions)); the trunk's commits it lacks are to come. Git's tags tell it, no list is kept of them
+   (`rust/overview/src/read/released.rs`). A push of the site moves none of it.
 3. **The site** (`server/src/friends.ts`) keeps the list and its pictures, takes them from whoever has the key, gives them to whoever asks. A picture no card shows any more is deleted there.
 4. **The page** (`progress/page/`) asks for the list again every minute while it is looked at. On a phone the newest is on top; from 900 by 560 points it is the line of time, from left to right. A green line
-   stands where the live build ends, each card says **Live** or **To come** (the owner, 2026-12-26: "so my friends and I know which features are to come live and which are already in").
+   stands where the live release ends, its number on it, a thin one where each before it did; each card says **Live** or **To come** (the owner, 2026-12-26: "so my friends and I know which features are to come live and which are already in").
 
 `stargate-build/progress/`, beside the repository and **never in it** (the repository is public): `site.json` (the address, the key), `cards.json`, `sent.json` (what is there now),
 `hidden.json` (by the overview's eye), `said.json` (by hand: `{"<commit>": {"says": "...", "names": [...]}}`, or `false`, not for them).
@@ -34,5 +35,4 @@ A page of the site itself, `/progress` (the owner, the same day: "as and URL of 
 
 It is mounted by the site's server at `/progress`, before the site's headers and the tools' guard, where `FRIENDS_KEY_SHA256` is set in CapRover: `node scripts/progress.mjs --setup=https://<the site>/progress`
 tells what it is to be. Not set, there is no such page, as on every other server. Its list and pictures lie in `friends/`, beside the database (200 MB of pictures at most); its files are `progress/page/` and
-the game's own letters, both copied by the site's `Dockerfile`. It is in no menu, asks for no account, sets no cookie and keeps nothing of who looks at it. A push of the site alone moves no line of what is
-live: that goes by the last change of the game on the branch pushed.
+the game's own letters, both copied by the site's `Dockerfile`. It is in no menu, asks for no account, sets no cookie and keeps nothing of who looks at it.
