@@ -148,6 +148,8 @@ fn a_small_moon_s_land_stands_where_its_shape_has_it() {
         for level in levels.max(1)..=levels {
             let key = TileKey { level, face: 2, i: level_size(level) / TILE / 2, j: 1 };
             m.tile(key, &mut lists, &mut tile);
+            // (No river of its map told, which its ground never reads: all of them were up to 200 MB a square, ticket 257.)
+            assert!(lists.texels.len() < 10_000, "{which}: {} told for a square", lists.texels.len());
             for (row, col) in (0..SIDE).flat_map(|r| (0..SIDE).map(move |c| (r, c))) {
                 let at = |k: u32, c: usize| (f64::from(k * TILE) + c as f64 - 0.5) / f64::from(level_size(level));
                 let d = face_way(2, at(key.i, col), at(key.j, row));

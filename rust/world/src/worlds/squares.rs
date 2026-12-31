@@ -7,7 +7,7 @@ use base::table::Id;
 
 use super::{Placed, World};
 use crate::map::ways::{V3, aside, face_way, long};
-use crate::tiles::{LEVELS, Lists, TILE, TileKey, TileNumbers, cell_km, finest, level_size};
+use crate::tiles::{LEVELS, TILE, TileKey, TileNumbers, cell_km, finest, level_size};
 
 impl Place for TileKey {
     fn above(self) -> Option<TileKey> {
@@ -242,15 +242,14 @@ fn on_face(face: usize, [x, y, z]: V3) -> Option<[f64; 2]> {
     (m >= 0.2).then(|| [(s / m + 1.0) / 2.0, (t / m + 1.0) / 2.0])
 }
 
-/// What a hand has before it: of which world, which square; its lists; what it fills.
+/// What a hand has before it: of which world, which square; what it fills.
 struct Making {
     of: Option<(Id<World>, TileKey, Arc<Placed>)>,
-    lists: Lists,
     tile: TileNumbers,
 }
 fn work(m: &mut Making, _: &base::jobs::Wanted<'_>) {
     if let Some((_, key, p)) = &m.of {
-        p.mapped.tile(*key, &mut m.lists, &mut m.tile);
+        p.mapped.tile_into(*key, &mut m.tile);
     }
 }
 /// How many at a time where the pool has no threads (a page): who waits for them makes them (`Pool::lend`), several in a beat.
@@ -270,7 +269,7 @@ pub struct Makers {
 impl Makers {
     pub fn new(many: usize) -> Makers {
         let many = at_a_time(many);
-        let hand = |_| Hand::new(Making { of: None, lists: Lists::default(), tile: TileNumbers::default() }, work);
+        let hand = |_| Hand::new(Making { of: None, tile: TileNumbers::default() }, work);
         Makers { hands: (0..many).map(hand).collect(), busy: vec![None; many], spare: Vec::with_capacity(many) }
     }
     /// Whether another may be asked: as many at a time as the pool has threads at work (`Pool::all_hands`), no more than there are of them.

@@ -101,12 +101,16 @@ pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey,
     let mut t = numbers(plan, map, key);
     t.streams = streams as i32;
     lists.clear(streams);
-    lists.reach(&cut, key, streams, round);
+    // (A small moon's ground is its shape alone: `groundAt` reads no river there, no fan nor mouth, and the map's all took up to 200 MB.)
+    let runs = ground.rock.is_none();
+    if runs {
+        lists.reach(&cut, key, streams, round);
+    }
     let face_side = (PI / 2.0) * ground.radius_km * 1000.0;
     // (A world's own land's lakes are laid after, each by the ground at its own middle: `lakes.rs`. So far round it that is asked, m.)
     let margin = if ours { lists.lakes.margin(key) } else { 0.0 };
     let ponds = if ours { NARROW * margin } else if planes.ponds { NARROW * 0.3 * DISTRICT_SCALES[0] * (1.3 + LAKE_HOLDS[0]) + NARROW * LAKE_HOLDS[1] * cut.cell_m } else { 0.0 };
-    for level in 0..LEVELS as u32 {
+    for level in (0..LEVELS as u32).filter(|_| runs) {
         lists.rivers(&cut, level, (ponds, face_side), &mut t);
     }
     let middle = face_way(key.face as usize, ((f64::from(key.i) + 0.5) * f64::from(TILE)) / g, ((f64::from(key.j) + 0.5) * f64::from(TILE)) / g);
@@ -119,12 +123,14 @@ pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey,
     planes.bowls.craters.iter().filter(close).for_each(|v| lists.volcano(v));
     t.volcanoes = lists.told(from, 3);
     let near = Reach { cut: &cut, middle, reach };
-    let from = lists.texels.len();
-    near.fans().for_each(|l| lists.laid(&l));
-    t.fans = lists.told(from, 6);
-    let from = lists.texels.len();
-    near.mouths().for_each(|l| lists.laid(&l));
-    t.mouths = lists.told(from, 6);
+    if runs {
+        let from = lists.texels.len();
+        near.fans().for_each(|l| lists.laid(&l));
+        t.fans = lists.told(from, 6);
+        let from = lists.texels.len();
+        near.mouths().for_each(|l| lists.laid(&l));
+        t.mouths = lists.told(from, 6);
+    }
     t
 }
 
@@ -181,6 +187,10 @@ pub(super) fn numbers(plan: &MapPlan, map: &GlobeMap, key: TileKey) -> Tile_ {
 }
 
 impl Lists {
+    /// How much memory it keeps for the next tile, bytes: its long lists'.
+    pub(super) fn held(&self) -> usize {
+        (self.texels.capacity() + self.pieces.capacity()) * size_of::<Texel>() + self.twigs.held()
+    }
     fn clear(&mut self, streams: u32) {
         self.texels.clear();
         self.twigs.clear(streams);

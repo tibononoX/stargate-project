@@ -19,7 +19,7 @@ use walk::{Lies, MAY, On, Step, Walker, apart, beside, moved, picked, stretches}
 use world::map::ways::{V3, cross, dot, face_way, unit, way_face};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
 use world::map::valleys::width_of;
-use world::tiles::{CELLS, Cutter, Lists, NARROWEST, SIDE, TILE, TileKey, finest, level_size};
+use world::tiles::{CELLS, Cutter, Lists, NARROWEST, SIDE, TILE, TileKey, TileNumbers, finest, level_size};
 use world::worlds::Which;
 
 fn told_at(w: V3) -> [f64; 2] {
@@ -234,7 +234,7 @@ fn a_side_stream_is_no_wider_than_itself() {
     let ((face, s, t), level) = (way_face(way), finest(map.radius_km));
     let g = f64::from(level_size(level) / TILE);
     let key = TileKey { face: face as u32, level, i: (s * g) as u32, j: (t * g) as u32 };
-    let square = m.square(key, &mut Lists::default());
+    let square = m.square(key);
     // (Its rivers' widths, as its cells tell them: a second one, some 570 m wide, does run in there, and the brooks beside them.)
     let mut widths = std::collections::BTreeMap::<i32, f32>::new();
     for v in (CELLS..4 * CELLS).map(|c| &square.water[4 * c..][..4]).filter(|v| v[3] as i32 & 2047 != 0) {
@@ -308,8 +308,9 @@ fn a_river_told_on_either_hand_lies_between() {
 type Told = (i32, f32, f32);
 /// A square's cells side by side that have a river on either hand, and those of them it does not run between.
 fn either_hand(m: &world::worlds::Mapped, key: TileKey) -> (usize, Vec<Told>) {
-    let mut lists = Lists::default();
-    let (t, radius, g) = (m.square(key, &mut lists), m.map.radius_km * 1000.0, f64::from(level_size(key.level)));
+    let (mut lists, mut t) = (Lists::default(), TileNumbers::default());
+    m.tile(key, &mut lists, &mut t);
+    let (radius, g) = (m.map.radius_km * 1000.0, f64::from(level_size(key.level)));
     let cell = radius * std::f64::consts::FRAC_PI_2 / g;
     let cut = Cutter::of(&m.plan, &m.map, &m.planes, cell, true);
     let on = |tile: u32, k: usize| (f64::from(tile * TILE) + k as f64 - 0.5) / g;
