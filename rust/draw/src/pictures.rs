@@ -30,6 +30,10 @@ impl Size {
         let drawn = if by < 0.94 { window.map(|v| ((f64::from(v) * by).round() as u32).max(1)) } else { window };
         Size { drawn, window }
     }
+    /// One's drawn beside another: as large as that one is drawn, whose pictures it shares.
+    pub fn beside(window: [u32; 2], by: Option<Size>) -> Size {
+        by.filter(|s| s.window == window).unwrap_or(Size::of(window, None))
+    }
     pub fn smaller(&self) -> bool {
         self.drawn != self.window
     }

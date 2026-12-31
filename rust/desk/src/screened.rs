@@ -64,6 +64,8 @@ pub struct Screened {
     pub aim: bool,
     /// The game started full screen by a word (`--full`), whatever its settings had: what those said then. So till that setting is changed.
     pub full: Option<bool>,
+    /// `--drawn`: so many points in the place of those "Drawn at" says, where it does not say the window's: a small window tries what a large one has.
+    pub drawn: Option<u32>,
     /// The settings could not be written the last time.
     pub unkept: bool,
 }
@@ -93,6 +95,7 @@ impl Screened {
             watch: Default::default(),
             aim: false,
             full: None,
+            drawn: None,
             unkept: false,
         }
     }
@@ -368,6 +371,9 @@ impl Screened {
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds, &self.ui.pick.caps);
             drawn_by(f, g);
+            if g.drawn.points().is_some() && self.drawn.is_some() {
+                f.points = self.drawn;
+            }
         }
         if let Some(scene) = scene {
             scene.smoothing().edges = match g.edges {
@@ -403,11 +409,14 @@ pub fn plays(t: &crate::told::Told) -> bool {
     t.shot.is_none() && t.time.is_none() && t.tour.is_none() && t.level.is_none() && t.pops.is_none() && t.pops_finer.is_none() && t.reference.is_none() && t.weigh.is_none() && t.sunmap.is_none() && t.lights.is_none()
 }
 
-/// A picture's or a timing's told a quality (`--quality`).
-pub fn drawn_at(f: &mut Flown, level: ui::settings::Level) {
-    let mut g = Graphics::default();
-    g.at(level);
-    drawn_by(f, &g);
+/// A picture's or a timing's told a quality (`--quality`), and how many points at the most (`--drawn`), over the quality's own.
+pub fn drawn_as_told(f: &mut Flown, level: Option<ui::settings::Level>, points: Option<u32>) {
+    if let Some(level) = level {
+        let mut g = Graphics::default();
+        g.at(level);
+        drawn_by(f, &g);
+    }
+    f.points = points.or(f.points);
 }
 /// What a card gets: the one place where the player's Graphics settings become numbers. The settings stay the player's own: what else is to hold a number down
 /// (a card of little memory, ticket 293) does it here, after they are read, and never writes them.
@@ -421,17 +430,16 @@ struct Gets {
     /// No more worlds made ahead than the one gone to and the one left.
     few: bool,
 }
-/// How fine the first world of a run is made, its settings not read yet, and whether few are made ahead of it.
-pub fn at_first(small: bool) -> (Detail, bool) {
-    let gets = Gets::of(&Graphics::default(), small);
-    (gets.detail, gets.few)
+/// How fine the first world of a run is made, its settings not read yet.
+pub fn at_first(small: bool) -> Detail {
+    Gets::of(&Graphics::default(), small).detail
 }
 /// How fine a world is drawn and how far, by the player's Graphics settings; and by its card, if it is a small one.
 fn drawn_by(f: &mut Flown, g: &Graphics) {
     let gets = Gets::of(g, f.small);
     f.detailed(gets.detail);
     f.over.under.reach = gets.reach;
-    f.drawn_at(gets.points);
+    f.points = gets.points;
     f.others.ahead.thrift |= gets.few;
 }
 impl Gets {
@@ -492,7 +500,7 @@ mod tests {
             assert_eq!((usual.detail.pages, usual.few, small.detail.pages, small.few), (1024, false, 512, true));
             assert_eq!(small, Gets { few: true, detail: Detail { pages: 512, ..usual.detail }, ..usual });
         }
-        assert_eq!(at_first(false), (Detail::default(), false));
+        assert_eq!(at_first(false), Detail::default());
     }
 
     /// Started full screen by a word, it is so whatever its settings had, till that setting is changed: by it from then on.

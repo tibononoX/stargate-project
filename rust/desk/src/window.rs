@@ -223,6 +223,7 @@ impl Running {
         }
         screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
         screened.keys_named();
+        screened.drawn = o.told.drawn;
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;

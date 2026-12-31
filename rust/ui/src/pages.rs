@@ -175,7 +175,7 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
     part |= row(
         ui,
         "Drawn at",
-        "How many points the world is drawn at, at the most: 1080p at Low, 1440p at Medium, all the window has at High and Ultra. In a larger window, the last frames together fill in the rest: a little softer, far quicker on a 4K screen. The screens and the ship's display stay as sharp.",
+        "How many points the world is drawn at, at the most: 1080p at Low, 1440p at Medium, all the window has at High and Ultra. In a larger window, the last frames together fill in the rest: a little softer, far quicker on a 4K screen. The screens and the ship's figures stay as sharp.",
         |ui| choices(ui, &mut g.drawn, &Drawn::ALL.map(|d| (d, d.name()))),
     );
     if part {

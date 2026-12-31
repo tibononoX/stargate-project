@@ -3,14 +3,44 @@
 use base::jobs::{Asked, Need, Pool, State};
 use draw::rings::{Room, THERE_FROM};
 use draw::scene::Scene;
+use world::moment::Chart;
 
 use crate::card::Card;
-use crate::flown::Flown;
+use crate::forest::Forest;
+use crate::laying::Leaving;
+use crate::switching::Left;
 
 /// What they are kept in, being made: of no world yet, so what one world asked for serves another gone to meanwhile.
 #[derive(Default)]
 pub(crate) struct Ringed(Option<Asked<Room>>);
 
+/// The near ground kept (`draw::rings`) holds its colours as the season had them: painted again once its year has turned by so much (as life
+/// goes, every half an hour on the shortest year, 20 days; its tiles four a frame, the land worked out at each pixel meanwhile).
+const SEASON_STEP: f64 = 1e-3;
+
+/// Whether the near ground kept is to be painted again: painted when its year stood at `was`, it stands at `now` (its share, 0 to 1).
+fn season_turned(was: Option<f64>, now: f64) -> bool {
+    was.is_some_and(|w| {
+        let d = (now - w).rem_euclid(1.0);
+        d.min(1.0 - d) > SEASON_STEP
+    })
+}
+/// Whether the near ground kept lies on another chart than this one, `kept` the last it was told of: a jump lays it anew, and what is kept by its place on
+/// it would be shown at the new place, the last one's (cobbles, sand and grass in squares round the eye, 2026-12-23).
+pub(crate) fn chart_laid(kept: &mut Option<Chart>, chart: Chart) -> bool {
+    kept.replace(chart).is_some_and(|c| c != chart)
+}
+/// As the season turns (`kept`, the season last kept), the near ground kept painted again (the owner, 2026-12-21, "Phase 4 leftover (repainted as
+/// seasons), needs to be done"). Whether it turned: what else is made again with it.
+pub(crate) fn season(kept: &mut Option<f64>, season: f64, scene: &mut Scene) -> bool {
+    let turned = season_turned(*kept, season);
+    if turned {
+        scene.ground_anew();
+        *kept = Some(season);
+    }
+    kept.get_or_insert(season);
+    turned
+}
 /// Whether they are made in this very frame: begun so low (a world opened on its ground), or come down that far before a job had them ready.
 fn at_once(high: f64) -> bool {
     high <= THERE_FROM
@@ -26,17 +56,23 @@ fn asked(card: &Card, pool: &Pool) -> Asked<Room> {
     let (device, queue) = (card.device.clone(), card.queue.clone());
     crate::laying::beside(pool, Need::Ahead, move || Room::blank(&device, &queue, crate::laying::gives_way))
 }
-impl Flown {
-    /// The near ground's rings had ready, or, far off with a small card, let go of with the woods' tiles.
-    pub(crate) fn near_ground(&mut self, (card, pool): (&Card, &Pool), scene: &mut Scene, pixel: f64) -> Result<(), String> {
-        let high = self.high();
+/// What is seen near the ground alone, had ready as one comes down to it; far off, on a small card, let go of.
+pub(crate) struct Near<'a> {
+    pub ringed: &'a mut Ringed,
+    pub forest: &'a mut Forest,
+    pub leaving: &'a mut Leaving<Left>,
+    pub small: bool,
+}
+impl Near<'_> {
+    /// Once a beat (`Ringed::beat`).
+    pub fn beat(self, by: (&Card, &Pool), scene: &mut Scene, (high, pixel): (f64, f64)) -> Result<(), String> {
         if left_behind(self.small, high)
-            && let Some(rings) = scene.rings_out(&card.device)?
+            && let Some(rings) = scene.rings_out(&by.0.device)?
         {
-            self.others.leaving.let_go(crate::switching::Left::Rings(Box::new(rings)));
+            self.leaving.let_go(Left::Rings(Box::new(rings)));
             self.forest.away();
         }
-        self.ringed.beat((card, pool), scene, (high, pixel))
+        self.ringed.beat(by, scene, (high, pixel))
     }
 }
 impl Ringed {
@@ -90,6 +126,7 @@ impl Ringed {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use world::moment::At;
 
     #[test]
     fn a_small_card_far_off_lets_go_of_what_is_near_and_no_other_does() {
@@ -101,5 +138,25 @@ mod tests {
     fn only_near_the_ground_does_a_frame_make_them() {
         assert!(at_once(1.7) && at_once(-20.0) && !at_once(draw::rings::MADE_FROM));
         assert!((draw::rings::MADE_FROM - THERE_FROM) / 11_000.0 > 3.0, "some seconds, falling at 11 km/s");
+    }
+    /// Painted again once its year has turned by a thousandth, either way, across the year's end too; not before.
+    #[test]
+    fn the_ground_kept_is_painted_again_as_the_season_turns() {
+        assert!(!season_turned(None, 0.3));
+        assert!(!season_turned(Some(0.3), 0.3005));
+        assert!(season_turned(Some(0.3), 0.3015));
+        assert!(season_turned(Some(0.3), 0.2985));
+        assert!(!season_turned(Some(0.9998), 0.0003));
+        assert!(season_turned(Some(0.9995), 0.0010));
+    }
+    /// Begun again on another chart, once; not on the same one, nor the first time.
+    #[test]
+    fn the_ground_kept_is_painted_again_on_another_chart() {
+        let (gate, radius) = (Chart::default(), 6.0e6);
+        let mut there = gate;
+        assert!(there.follow(&mut At { up: [0.6, 0.8, 0.0], y: 2.0, yaw: 0.0, pitch: 0.0, roll: 0.0 }, radius));
+        let mut kept = None;
+        assert!(!chart_laid(&mut kept, gate) && !chart_laid(&mut kept, gate));
+        assert!(chart_laid(&mut kept, there) && !chart_laid(&mut kept, there));
     }
 }

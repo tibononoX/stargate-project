@@ -9,7 +9,8 @@ use world::moment::Chart;
 use world::other_world::Which;
 use world::sky::seasons::Year;
 
-use crate::flown::{Flown, chart_laid};
+use crate::flown::Flown;
+use crate::ringed::chart_laid;
 
 /// Which world's and on which chart the card was told them; how many were ever left there by then.
 pub(crate) struct Shown {
