@@ -56,7 +56,6 @@ test.runIf(process.platform === 'win32')('compilers beyond its share go after th
   const exe = (name) => { const to = path.join(dir, name); copyFileSync(process.execPath, to); return to; };
   const [rustc, server] = [exe('rustc-try.exe'), exe('sccache.exe')];
   const until = async (is) => { const end = Date.now() + 15_000; while (!is() && Date.now() < end) await new Promise((r) => setTimeout(r, 200)); return is(); };
-  const has = (pid) => os.getPriority(pid);
   const mine = [];
   const starts = (cmd, words, more) => { const c = spawn(cmd, words, { stdio: ['ignore', 'pipe', 'inherit'], ...more }); mine.push(c.pid); return c; };
   const says = (c) => new Promise((r) => c.stdout.once('data', (d) => r(String(d).trim())));
@@ -73,12 +72,16 @@ test.runIf(process.platform === 'win32')('compilers beyond its share go after th
     const held = starts('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(turn.pid), '-Dir', dir, '-Slow', '50', '-Normal', '75', '-Full', '0', '-Server', '-Ticket', 'a', '-Share', share, '-Jobs', `stargate-try-back-${process.pid}`], { env: { ...process.env, STARGATE_CAPLOG: log, STARGATE_RUSTC: 'rustc-try' } });
     expect(await says(held)).toBe('held');
     const { PRIORITY_BELOW_NORMAL: BELOW, PRIORITY_NORMAL: USUAL } = os.constants.priority;
+    // By what this holder says it did: a turn these tests run in, held to a part of the threads, moves the same programs, and this one moves them back for that alone
+    // (2026-12-31: both were seen, and the test was over before its own had begun). What they are is looked at too where no turn is.
+    const told = () => new Map((existsSync(log) ? readFileSync(log, 'utf8') : '').trim().split('\n').filter(Boolean).map((l) => l.split(' ').map(Number)));
+    const alone = !process.env.STARGATE_TICKETS;
+    const all = (windows, to) => ours.every((p) => told().get(p) === windows && (!alone || os.getPriority(p) === to));
     writeFileSync(share, '1');
-    expect(await until(() => ours.every((p) => has(p) === BELOW))).toBe(true);
+    expect(await until(() => all(0x4000, BELOW))).toBe(true);
     writeFileSync(share, '7');
-    expect(await until(() => ours.every((p) => has(p) === USUAL))).toBe(true);
-    const moved = new Set(readFileSync(log, 'utf8').trim().split('\n').map((l) => Number(l.split(' ')[0])));
-    expect([ours.every((p) => moved.has(p)), moved.has(other)]).toEqual([true, false]);
+    expect(await until(() => all(0x20, USUAL))).toBe(true);
+    expect(told().has(other)).toBe(false);
   } finally {
     for (const p of mine) try { process.kill(p); } catch { /* over */ }
     await new Promise((r) => setTimeout(r, 500));

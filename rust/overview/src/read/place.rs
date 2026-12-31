@@ -15,6 +15,8 @@ pub struct Place {
     pub runs: PathBuf,
     /// The friends' own runs of the game, brought from the site (scripts/players.mjs).
     pub players: PathBuf,
+    /// The launcher's own folder on this computer, where the release's game is installed (`read/mine.rs`): asked for by the program alone, never by a trial.
+    pub game: Option<PathBuf>,
     /// What friends see on the web (scripts/progress.mjs).
     pub web: PathBuf,
     /// The Claude app's folder of data, and that of its records.
@@ -43,6 +45,7 @@ impl Place {
             app: var("LOCALAPPDATA").unwrap_or_default().join("Claude-Data"),
             records: var("USERPROFILE").unwrap_or_default().join(".claude").join("projects"),
             small: false,
+            game: None,
             own: ["STARGATE_TURNS", "STARGATE_OVERVIEW"].iter().all(|k| var(k).is_some()),
         }
     }

@@ -296,7 +296,7 @@ All is read from the plans' own pages, seconds after a session commits them, on 
         Page::Game => {
             "The game you play, the branch rust-conversion.\n\n\
 What came in: the days from left to right; the wheel goes back. A card is a finished piece merged into it; a click opens it whole, one on its picture the picture.\n\n\
-Lime: new since you last played, from the lime line on. The big number counts it and takes you there; a part's name beside it, to that part alone.\n\n\
+Lime: new since you last played, here or in a release, from the lime line on. The big number counts it and takes you there; a part's name beside it, to that part alone.\n\n\
 Live: in the release your friends have, up to the green line; those before end at the thin ones. To come: in none yet; the amber number, by the page's name too, counts it and takes you to the line.\n\n\
 Pictures: those its session showed you or handed over; many pieces have none.\n\n\
 All work: the tools, the docs and small mends too. What is in it: what you can do or see today.\n\n\
