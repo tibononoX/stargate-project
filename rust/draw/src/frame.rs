@@ -290,7 +290,7 @@ impl Scene {
                 self.pieces(p, base, 1 | COARSE, Pieces::Coarse);
             }
             "bed" => self.beds_drawn(p, base),
-            "water" | "water_early" => self.water_drawn(p, base),
+            "water" | "water_early" | "water_laid" => self.water_drawn(p, base),
             "coarse" if self.given.fine == self.given.all => {}
             "mark" | "colour" => {
                 for kind in 0..KINDS {

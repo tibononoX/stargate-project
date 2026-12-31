@@ -146,6 +146,8 @@ pub const FRAME: &[Pass] = &[
     Pass { when: When::Watered, ..drawn("topped", &["water_early"], &[Res::Beds], &[], Some((Res::Topped, Deep::New))) },
     Pass { name: "behind", programs: &[], reads: &[Res::Colour], into: Into::Copied(Res::Colour, Res::Behind), when: When::Watered },
     Pass { when: When::Watered, ..drawn("water", &["water"], &[Res::Packed, Res::Depth, Res::Beds, Res::Behind, Res::FarAir], &[(Res::Colour, false)], Some((Res::Topped, Deep::Read))) },
+    // (Then its depth in all else's, for what goes by how far off what one sees is.)
+    Pass { when: When::Watered, ..drawn("laid", &["water_laid"], &[Res::Beds], &[], Some((Res::Depth, Deep::On))) },
     // (A world's clouds from high up, over its land and round its edge, behind what stands nearer: by the depth.)
     // (What is as well asked at half the size, first.)
     Pass { when: When::Clouded, ..drawn("cloudCast", &["cloudCast"], &[Res::Depth], &[(Res::Cast, true)], None) },

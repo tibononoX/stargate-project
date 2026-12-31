@@ -11,8 +11,6 @@ var<private> v_at: vec3f;
 
 // Water thinner than this gives back less and less, m: no hard line where it ends.
 const THIN_: f32 = 0.03;
-// Deeper than this nothing of its bed is looked for, m.
-const LOST_IN_: f32 = 40.0;
 
 // How far ahead what is drawn at a point of the window is, m; 0 where nothing is.
 fn aheadAt_(p: vec2i) -> f32 {
@@ -37,7 +35,7 @@ fn under_(p: vec2i, past: f32) -> Under_ {
     let told: u32 = textureLoad(u_g, p, 1, 0).y;
     let deep: f32 = waterFrom(told).x;
     sunkRead_(textureLoad(u_g, p, 0, 0).w);
-    return Under_(!flows_(told) && deep > 0.0 && past > -0.6, sunk_ * deep, deep);
+    return Under_(!flows_(told) && deep > 0.0 && past > -0.6, sunk_ * min(deep, LOST_IN_), deep);
   }
   return Under_(past > 0.0, past, past);
 }
@@ -105,7 +103,7 @@ fn pixels(in: Topped) -> @location(0) vec4f {
   let ahead: f32 = aheadAt_(p);
   let own_: f32 = sunk_;
   // (Nothing drawn behind it: as deep as its own bed there.)
-  var seen: Under_ = Under_(true, sunk_ * here, here);
+  var seen: Under_ = Under_(true, sunk_ * min(here, LOST_IN_), here);
   if (ahead > 0.0) { seen = under_(p, (ahead - top) * falls); }
   if (land_(p) && seen.is_) { seen = Under_(true, max(seen.deep + lift, 0.0), max(seen.whole + lift, 0.0)); }
   if (!seen.is_) { discard; }

@@ -101,6 +101,7 @@ draw dots pass/dots_corners pass/dots
 draw bed pass/bed_corners pass/bed
 draw water_early pass/water_corners -
 draw water pass/water_corners pass/water world
+draw water_laid pass/water_corners pass/water_laid
 # How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
 draw sunseen pass/sunseen_corners pass/sunseen
 # The sun's light through what stands before it, which `tone` lays over the view: draw/src/shafts.rs.

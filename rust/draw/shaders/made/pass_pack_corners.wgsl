@@ -96,7 +96,7 @@ fn main_() {
       sunk_ = sunkAt_(off_, h, deep);
       sunk_ = select(sunk_, 0.0, riversBy_);
       if (deep > 0.0 && sunk_ > 0.0) {
-        under_ = sunk_ * deep;
+        under_ = sunk_ * min(deep, LOST_IN_);
       }
     }
   }
