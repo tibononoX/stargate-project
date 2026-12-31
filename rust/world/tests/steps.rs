@@ -136,3 +136,28 @@ fn no_way_s_side_is_cut_off() {
     println!("in a quarter of a metre a badland rises by {bads:.2} m at the most, a stony desert by {washes:.2}");
     assert!(bads < 1.2 && washes < 1.2, "a side cut off: {bads:.2} m in a badland, {washes:.2} in a stony desert");
 }
+
+/// A stony desert tells no place low and high at once: only a wall of rock and a badland's bare side are, and its beds' edges were painted as those, a pale line along both sides of each
+/// (ticket 267). Its beds and its old dark ground are both met on the way.
+#[test]
+fn a_desert_s_bed_is_never_told_as_a_wall() {
+    let mut of = Nothing::new();
+    (of.1.ownForms_, of.1.R_) = (1.0, 6.4e6);
+    let mut s = of.one();
+    let up = V3::new(0.0, 1.0, 0.0);
+    s.uphill_ = V3::new(0.02, 0.0, 0.013);
+    let (mut beds, mut old, mut both) = (0, 0, 0.0f32);
+    for line in 0..16 {
+        for k in 0..4000 {
+            let q = V3::new(0.25 * k as f32 - 500.0, 0.0, 61.0 * line as f32 - 480.0);
+            let p = s.sheetAt_(q, up);
+            let told = s.washes_(q, up, p, 0.25);
+            beds += i32::from(told.y > 0.4);
+            old += i32::from(told.z > 0.4);
+            both = both.max(told.y.min(told.z));
+        }
+    }
+    println!("{beds} places in a bed, {old} on old ground, told as both by {both:.3} at the most");
+    assert!(beds > 1000 && old > 1000, "{beds} places in a bed, {old} on old ground");
+    assert_eq!(both, 0.0, "a bed's edge told as a wall's");
+}

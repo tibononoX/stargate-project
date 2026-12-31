@@ -81,11 +81,22 @@ fn opens(args: &[String], place: Option<String>, site: &str, renewed: Option<Str
     if !remove && !window::run(work, web, site)? {
         return Ok(());
     }
+    if home.played() {
+        marks::said("The game is open: close it first.");
+        return Ok(());
+    }
     let sure = marks::sure(&format!("Uninstall Stargate Galaxy?\n\nYour own files stay, in {}", home.saved().display()));
     if sure {
         removed(&home, marked).map_err(|e| format!("It couldn't all be removed. Still held: {e}"))?;
+        drop(held);
+    } else {
+        drop(held);
+        // (Asked for in the window, which is closed: there again.)
+        if !remove {
+            let place = (!marked).then(|| format!("--home={}", home.0.display()));
+            std::process::Command::new(home.launcher()).args(&with).args(place).arg(AFTER).current_dir(&home.0).spawn().ok();
+        }
     }
-    drop(held);
     Ok(())
 }
 

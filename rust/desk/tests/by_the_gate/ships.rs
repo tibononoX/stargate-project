@@ -7,7 +7,7 @@ use desk::flown::Flown;
 use desk::start::From;
 use sim::beat::{Asked, ENGINE, LEAVE};
 use sim::craft::{Craft, ShipId};
-use sim::flown_through::{ends, is_out, is_through};
+use sim::flown_through::{ends, is_out, is_through, middle};
 use sim::ship::{Body, matrix_of, round_up};
 use world::worlds::Which;
 
@@ -25,6 +25,16 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
         f.step(&Asked { walks: true, ..Asked::default() });
         assert_eq!(ids(f), ["3000-jumper-1", "3000-teltak-1"]);
         let flown = sandy(f);
+        // (A world picked in the address book, let go of, picked again: gone to each time it is.)
+        let to = f.gated.as_ref().unwrap().dialled.as_ref().and_then(|d| d.leads()).map_or(12, |l| l.seed);
+        for goes in [true, false, true, false] {
+            f.goes_to_system(to);
+            for _ in 0..3 {
+                f.step(&Asked { walks: true, ..Asked::default() });
+                f.frame(card, pool, scene, 1.0 / 60.0).expect("a frame");
+            }
+            assert_eq!(f.gated.as_ref().unwrap().dialled.as_ref().unwrap().goes().is_some(), goes, "the world of seed {to} picked");
+        }
         f.sit();
         let sat = Asked { walks: true, ..Asked::default() };
         f.step(&Asked { does: ENGINE, ..sat });
@@ -35,10 +45,23 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
         // (Its engine up already: it would fall before it holds it.)
         (b.asleep, b.touching, b.drive) = (false, false, 1.0);
         b.at[1] = centre - sim::flown_through::middle(b)[1];
-        let (mut beats, mut went, mut wet) = (0, None, None::<u32>);
+        let set = sim::aboard::groups::Set { dims: false, levels: [0.5; sim::aboard::groups::GROUPS], ..Default::default() };
+        f.ship.as_mut().unwrap().switches = set.into();
+        let (mut beats, mut went, mut wet, mut left) = (0, None, None::<u32>, None);
         while f.trip.gone == 0 && (f.trip.going() || beats < 3000) && beats < 40_000 {
             f.step(&Asked { fly: [0.4, 0.0, 0.0, 0.0, 0.0, 0.0], ..sat });
             f.frame(card, pool, scene, 1.0 / 60.0).expect("a frame");
+            // (Half through, he gets up a moment: it is still in the water, and he is not taken for one who came in on foot by its back.)
+            if left.is_none() && middle(&f.ship.as_ref().unwrap().flying.ship)[2] < 0.0 {
+                f.step(&Asked { does: LEAVE, ..sat });
+                for _ in 0..30 {
+                    f.step(&sat);
+                    f.frame(card, pool, scene, 1.0 / 60.0).expect("a frame");
+                }
+                assert!(!f.seated && f.walking.is_aboard() && !f.trip.going(), "on his feet aboard");
+                left = Some(beats);
+                f.sit();
+            }
             if wet.is_none() && ends(&f.ship.as_ref().unwrap().flying.ship)[0] <= 0.0 {
                 wet = Some(beats);
             }
@@ -57,7 +80,8 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
         let there = f.which().seed;
         let b = f.ship.as_ref().unwrap().flying.ship;
         println!("on the world of seed {there} after {beats} beats: at {:?}, going {:?}", b.at, b.v);
-        assert!(f.trip.gone == 1 && there != 3000 && f.seated, "aboard still, on the world there");
+        assert!(f.trip.gone == 1 && there != 3000 && f.seated && left.is_some(), "aboard still, on the world there");
+        assert_eq!(f.ship.as_ref().unwrap().switches.set, set, "its lights as they were set");
         // (All of it in that gate's water, out of it nose first by itself, whatever is asked of it, its pilot's again once its tail is clear.)
         let nose = |b: &Body| matrix_of(b.q)[8];
         assert!(b.on && ends(&b)[1] < 0.0 && b.at[0].abs() < 3.0 && b.v[2] > 0.0 && nose(&b) > 0.99, "in the water, its nose to come out: {:?}", ends(&b));
@@ -76,41 +100,48 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
             f.step(&sat);
             f.frame(card, pool, scene, 1.0 / 60.0).expect("a frame");
         }
-        let mut want = vec!["3000-jumper-1".to_string(), ShipId::own(there, Craft::Jumper).to_string(), ShipId::own(there, Craft::Teltak).to_string()];
-        want.sort();
-        assert_eq!(ids(f), want);
+        let want = with_its_own(f, there);
         assert_eq!(f.ship.as_ref().unwrap().id, ShipId::own(3000, Craft::Jumper), "the one flown is the one at hand");
         sandy_still(f, flown, ShipId::own(there, Craft::Jumper));
         let rest = f.ship.as_ref().unwrap().flying.ship.at;
         println!("it rests at {rest:?}");
         // (Out of its seat, its engine off: it stands there.)
         f.step(&Asked { does: ENGINE, ..sat });
-        for _ in 0..900 {
-            f.step(&sat);
-        }
+        (0..900).for_each(|_| f.step(&sat));
         f.step(&Asked { does: LEAVE, ..sat });
         let stood = f.ship.as_ref().unwrap().flying.ship;
         assert!(stood.touching, "{stood:?}");
-        // World 3000 opened again: its jumper is not there; back there, it is where it was left.
-        let mut goes = |f: &mut Flown, to: u32| {
-            assert!(f.open(Which::gate(to), None, pool), "room for it");
-            for _ in 0..20_000 {
-                f.frame(card, pool, scene, 1.0 / 60.0).expect("a frame");
-                f.step(&Asked::default());
-                if f.opening().is_none() && f.which().seed == to && f.squares().is_some() && f.vessels().count() > 0 {
-                    break;
-                }
-            }
-            (0..60).for_each(|_| f.step(&Asked::default()));
-        };
-        goes(f, 3000);
-        assert_eq!(ids(f), ["3000-teltak-1"], "it was flown away");
-        goes(f, there);
-        assert_eq!(ids(f), want);
-        let at = f.vessels().find(|v| v.0.id == ShipId::own(3000, Craft::Jumper)).unwrap().0.flying.ship.at;
-        assert!((0..3).all(|k| (at[k] - stood.at[k]).abs() < 0.3), "left at {:?}, found at {at:?}", stood.at);
+        left_there((card, pool), (f, scene), (there, &want, stood));
         begun_again((card, pool), (f, scene), &from);
     });
+}
+
+/// The ships there: that gate's own two, and the jumper of world 3000.
+fn with_its_own(f: &Flown, there: u32) -> Vec<String> {
+    let mut want = vec!["3000-jumper-1".to_string(), ShipId::own(there, Craft::Jumper).to_string(), ShipId::own(there, Craft::Teltak).to_string()];
+    want.sort();
+    assert_eq!(ids(f), want);
+    want
+}
+/// World 3000 opened again: its jumper is not there; back there, it is where it was left.
+fn left_there((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut draw::scene::Scene), (there, want, stood): (u32, &[String], Body)) {
+    let mut goes = |f: &mut Flown, to: u32| {
+        assert!(f.open(Which::gate(to), None, pool), "room for it");
+        for _ in 0..20_000 {
+            f.frame(card, pool, scene, 1.0 / 60.0).expect("a frame");
+            f.step(&Asked::default());
+            if f.opening().is_none() && f.which().seed == to && f.squares().is_some() && f.vessels().count() > 0 {
+                break;
+            }
+        }
+        (0..60).for_each(|_| f.step(&Asked::default()));
+    };
+    goes(f, 3000);
+    assert_eq!(ids(f), ["3000-teltak-1"], "it was flown away");
+    goes(f, there);
+    assert_eq!(ids(f), want);
+    let at = f.vessels().find(|v| v.0.id == ShipId::own(3000, Craft::Jumper)).unwrap().0.flying.ship.at;
+    assert!((0..3).all(|k| (at[k] - stood.at[k]).abs() < 0.3), "left at {:?}, found at {at:?}", stood.at);
 }
 
 /// The jumper of world 3000 as if it had stood in sand for long: what it bears is to cross the gate with it.

@@ -20,6 +20,8 @@ const TOLD: &str = "release.json";
 const PLACES: &str = "places.json";
 /// A branch's save, among the player's own files (desk/src/away.rs, `SAVE`).
 pub const SAVE: &str = "save";
+/// The file a game that is open has to itself, in its player's folder (desk/src/away.rs, `alone`).
+pub const OPEN: &str = "open.txt";
 /// The launcher of before, which Windows lets no one delete while it runs; the one that comes.
 pub const OLD: &str = "Stargate Galaxy Launcher.old.exe";
 pub const NEXT: &str = "Stargate Galaxy Launcher.new.exe";
@@ -88,6 +90,18 @@ impl Home {
         let chosen = self.places().saved.filter(|p| p.is_absolute());
         chosen.or_else(|| Home::usual().map(|h| h.0.join("player"))).unwrap_or_else(|| self.0.join("player"))
     }
+    /// Whether the game of a branch is open, whoever opened it: it has that file of its player's folder to itself till it ends (desk: `away::alone`).
+    pub fn playing(&self, branch: Branch) -> bool {
+        let mut file = fs::OpenOptions::new();
+        file.write(true);
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut file, 0);
+        file.open(self.saved().join(branch.name()).join(OPEN)).is_err_and(|e| e.raw_os_error() == Some(32))
+    }
+    /// Whether either is.
+    pub fn played(&self) -> bool {
+        Branch::ALL.iter().any(|b| self.playing(*b))
+    }
     fn save(&self, branch: Branch) -> PathBuf {
         self.saved().join(branch.name()).join(SAVE)
     }
@@ -97,6 +111,9 @@ impl Home {
     }
     /// The save erased: whole or not at all, for half of one is nobody's game.
     pub fn erases(&self, branch: Branch) -> io::Result<()> {
+        if self.playing(branch) {
+            return Err(io::Error::other("the game is open"));
+        }
         let (save, gone) = (self.save(branch), self.saved().join(branch.name()).join("save.erased"));
         if gone.exists() {
             patient(|| fs::remove_dir_all(&gone))?;

@@ -13,7 +13,7 @@ use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
-use winit::window::{Fullscreen, Window, WindowId};
+use winit::window::{Window, WindowId};
 
 use crate::card::Card;
 use crate::coming::{Begun, Coming};
@@ -101,24 +101,7 @@ pub fn open(mut o: Opened, page: Page) -> Result<(), String> {
     let events = EventLoop::new().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Poll);
     base::late::frames_here();
-    run(events, app)
-}
-/// A page's events are the browser's: the loop is handed to it, and this returns at once.
-#[cfg(target_arch = "wasm32")]
-fn run(events: EventLoop<()>, app: App) -> Result<(), String> {
-    winit::platform::web::EventLoopExtWebSys::spawn_app(events, app);
-    Ok(())
-}
-#[cfg(not(target_arch = "wasm32"))]
-fn run(events: EventLoop<()>, mut app: App) -> Result<(), String> {
-    events.run_app(&mut app).map_err(|e| e.to_string())?;
-    if let Some(r) = &app.running {
-        println!("{}", r.title);
-    }
-    // (The jobs in hand are not waited for, as letting the pool go does: a shader left for later may be 20 s from its end, and the window stood there all
-    // that time, answering nothing. They end with the program; what they write is there whole or not at all.)
-    std::mem::forget(app.o.clone());
-    app.failed.map_or(Ok(()), Err)
+    telling::run(events, app)
 }
 
 struct App {
@@ -142,6 +125,8 @@ struct Running {
     watch: crate::watch::Watch,
     /// `--resume`: where it is, kept.
     keeper: Option<crate::resume::Keeper>,
+    /// Since when it is played, its world in.
+    playing: Option<Instant>,
     telemetry: crate::telemetry::Telemetry,
     profiler: Profiler,
     fly: Fly,
@@ -237,6 +222,7 @@ impl Running {
             o.reports.black.fact("world", world);
         }
         screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
+        screened.keys_named();
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
@@ -273,6 +259,7 @@ impl Running {
             #[cfg(feature = "watch")]
             watch: crate::watch::Watch::new(&o.root, o.folder.clone()),
             keeper: o.told.resume.map(|_| crate::resume::Keeper::new(&o.root)),
+            playing: None,
             telemetry,
             profiler: Profiler::new(4096),
             told: Instant::now(),
@@ -503,7 +490,7 @@ impl Running {
             KeyCode::F6 => self.flown.iter_mut().for_each(Flown::walk),
             KeyCode::PageUp if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(1.0)),
             KeyCode::PageDown if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
-            KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
+            KeyCode::F11 => self.screened.full_other(&self.window),
             // (A page asks for no other card yet: it would only stop.)
             KeyCode::F9 if !cfg!(target_arch = "wasm32") => s.card.lose(),
             KeyCode::F12 => self.marks = self.screened.ui.dev.1,
@@ -548,6 +535,10 @@ impl Running {
         self.key(key, down);
     }
     fn key(&mut self, key: KeyCode, down: bool) {
+        // (Full screen by its key anywhere, a menu open too, as that setting's help says; not while a key is asked for there.)
+        if down && key == KeyCode::F11 && self.screened.ui.holds() && !self.screened.ui.binds() {
+            return self.pressed(key);
+        }
         // (Esc is the menus', and while one is open every key; in the wormhole none is play's.)
         if down && (key == KeyCode::Escape || self.screened.ui.holds() || self.screened.tunnel()) {
             return;
@@ -619,10 +610,15 @@ impl App {
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => done = r.sized(size.width, size.height),
             WindowEvent::Focused(false) => {
                 r.caught.left();
+                r.held.right = false;
                 r.caught.keep(&r.window, true);
                 r.fly.let_go();
                 r.flown.iter_mut().for_each(Flown::let_go);
             }
+            // (Another keyboard may have been chosen meanwhile.)
+            WindowEvent::Focused(true) => r.screened.keys_named(),
+            // (Held down as the window is come back to, it was pressed for another: Esc, which shut that, is not the menu's.)
+            WindowEvent::KeyboardInput { event, is_synthetic: true, .. } if event.state == ElementState::Pressed => {}
             WindowEvent::KeyboardInput { event, .. } => {
                 let (down, text) = (event.state == ElementState::Pressed, event.text.as_deref());
                 if cfg!(target_arch = "wasm32") {

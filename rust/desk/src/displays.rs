@@ -157,7 +157,7 @@ pub struct Displays {
     /// How far each is moved on the sheet, as last laid.
     moves: [P2; 3],
     wrong: Wrong,
-    keys: [Words; 3],
+    pub(crate) keys: [Words; 3],
     /// The cursor, while it is out (window px); where it is on the sheet; that it moved since the last frame, that it clicked.
     pointer: Option<P2>,
     pointed: Option<P2>,
@@ -243,16 +243,16 @@ impl Displays {
         [self.called.takes_keys(), self.called.ringing()]
     }
     fn with_keys(mut self) -> Displays {
-        self.named(&sim::binds::Binds::default());
+        self.named(&sim::binds::Binds::default(), &Default::default());
         self
     }
     /// The keys the jumper's display names, as the player has them now.
-    pub fn named(&mut self, binds: &sim::binds::Binds) {
+    pub fn named(&mut self, binds: &sim::binds::Binds, caps: &ui::controls::Caps) {
         use sim::binds::{LIGHTS, ENGINE, RAMP};
         for (w, which) in self.keys.iter_mut().zip([ENGINE, LIGHTS, RAMP]) {
             w.clear();
             if let Some(p) = binds.buttons[which].first() {
-                let _ = core::fmt::Write::write_str(w, &ui::controls::bound_name(&ui::controls::Bound::Press(p.clone())));
+                let _ = core::fmt::Write::write_str(w, &ui::controls::bound_name(&ui::controls::Bound::Press(p.clone()), caps));
             }
         }
     }

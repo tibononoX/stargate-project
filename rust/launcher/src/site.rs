@@ -102,23 +102,27 @@ impl Web {
         }
     }
 }
+/// The list of what is new comes within this, or the site is as good as away.
+const NOW: std::time::Duration = std::time::Duration::from_secs(20);
 /// Where a branch's releases are on the site (server/src/releases.ts).
 fn line(branch: Branch) -> &'static str {
     ["/galaxy", "/galaxy/dev"][branch as usize]
 }
 impl Site for Web {
     fn now(&self, branch: Branch, most: usize) -> Result<Vec<u8>, Fault> {
-        let mut all = Vec::new();
+        let (mut all, began, late) = (Vec::new(), std::time::Instant::now(), std::cell::Cell::new(false));
         let mut take = |b: &[u8]| {
             all.extend(b);
-            if all.len() > most { Err(io::ErrorKind::InvalidData.into()) } else { Ok(()) }
+            // (One that gives a few bytes at a time would hold the player for as long as it likes.)
+            late.set(began.elapsed() > NOW);
+            if all.len() > most || late.get() { Err(io::ErrorKind::InvalidData.into()) } else { Ok(()) }
         };
         let mut answered = |number| match number {
             200 => Ok(true),
             404 => Err(Fault::None),
             _ => Err(Fault::Nobody),
         };
-        self.ask(&format!("{}/now.json", line(branch)), 0, true, &mut answered, &mut take)?;
+        self.ask(&format!("{}/now.json", line(branch)), 0, true, &mut answered, &mut take).map_err(|e| if late.get() { Fault::Nobody } else { e })?;
         Ok(all)
     }
     fn file(&self, branch: Branch, sum: &str, from: u64, take: &mut dyn FnMut(Piece) -> io::Result<()>) -> Result<(), Fault> {
