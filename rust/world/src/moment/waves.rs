@@ -293,6 +293,7 @@ fn begins([n, m]: [i32; 2], c: u32, seed: u32) -> f64 {
     f64::from(h >> 8) / 16_777_216.0
 }
 /// How much of the waves runs off the wind's way by an angle of this cosine, so narrowly: 1 all round together.
+#[allow(clippy::approx_constant, reason = "0.318 is fitted, not one over pi")]
 fn runs(cos: f64, narrow: f64) -> f64 {
     0.2821 * (narrow + 0.318).sqrt() * (0.5 + 0.5 * cos).max(0.0).powf(narrow)
 }

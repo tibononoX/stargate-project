@@ -1,6 +1,6 @@
 # The ground, 31: bare rock and high ground
 
-Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the third of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers rock seen underfoot and up to some 300 m: slabs, humps worn by ice, stone fields, screes, tors. Whole mountains are [3.12](../../terrain/3.12-mountains-up-close.md)'s and Better land's. Drawn, and agreed by the owner on 2026-12-27. **Begun 2026-12-29**, outside the game: its shape alone (humps all one way, smooth on one side, broken off in blocks on two bearings on the other, flat paving between), written as a rule, `slabs.wgsl`, not in the repository yet. It goes in after the meadows; left to do then: where on a world it stands, how it is told to its covers, its cracks and lichen by the pixel.
+Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the third of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers rock seen underfoot and up to some 300 m: slabs, humps worn by ice, stone fields, screes, tors. Whole mountains are [3.12](../../terrain/3.12-mountains-up-close.md)'s and Better land's. Drawn, and agreed by the owner on 2026-12-27. **Built 2026-12-30**, on its way to the shared game: see "As built".
 
 **How sure**: a letter in brackets is a source, at the end; **"told"** there means a search told it, the page was not opened. **[c]** is common knowledge, not checked. **[p]** is my own judgement or sum. Nothing here was tried in the game.
 
@@ -97,6 +97,20 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 - **Block fields**: stones side by side as the pixel's pattern, a stone in ten a thing standing out of it.
 - **Scree**: the gullies' tree from the cliff's foot down, turned over (a ridge where it had a bed) at 32 to 35°, stones growing from 0.1 m at the tip to 1 m at the foot, in lines down the slope.
 - **From far**: the cracks fade to its mean colour before one is a tenth of a pixel wide; the bands of sound and broken rock stay to 30 km.
+
+## As built (2026-12-30)
+
+- **Where**: `rules/slabs.wgsl` (its shape, land and processor alike) and `rules/slabsSeen.wgsl` (the pixel's); by `slabBy_`, its climate, times `slabFields_`, its barrens (`forms.wgsl` `slabsOn_`). Seen on worlds 20, 8 and 16.
+- **Humps** to 16 m, one a cell of some 105 by 39 m, all one way; a few high, most low; smaller ones, 2 m high, on them. Their flanks ease off at the foot: upright there, the border was a saw's.
+- **Bare over a hundred metres and more** in places (`paved`), hump tops alone in others; turf in all that is low.
+- **Cracks** each a line of its own, in swarms; **ledges** at some of a piece's edges only.
+- **Broken sides** are the pixel's, wherever its land lies steeper than some 30°: faces some 9 by 4 m, a third of them broken smaller, leaning apart, a joint open here and there. Tried and dropped: the cliffs'
+  own walls and fallen stones (too coarse for humps so small: teeth), then one net of 3 m pieces (a turtle's shell).
+- **Its mark**: low 7/15, high from 10/15 up, by each of the land's points alone (`soils.wgsl` `slabPoint_`); on the processor's side `Ground::covers` gives `rock`, 0 to 1, and `hump`, how high the hump stands there, m.
+- **Handed over on 2026-12-31**, after an evening's pause. Its humps are lower on hillsides (`slabStand_`): at world 3000 one stood 18.6 m high within 12 m, 17.4 m now; looked at there (25.1566S 162.2144W), low and gentle, no wall. Its cost in frame rate was never measured: queued, for when timings are on again. Every land, desk and
+  editor test passed with that day's game merged in; the jumper's `a_world_beside_is_the_same_in_its_part_of_the_window` failed once on a full computer and passed alone.
+- **Left**: pools in the hollows (Rivers and lakes; 0.5 to 3 m deep, 40 to 150 m wide, no beach); tors and the balanced stone (Plant generator); loose blocks at the broken sides' foot; limestone's pale slabs and block
+  fields; from 1,500 m its small patches are still a little speckled.
 
 **What looks fake** [p]: noise in place of blocks; cracks that wave; all blocks one size; the same grey everywhere; rock stretched down a cliff; moss on every top; a soft, painted border from grass to rock; stones that float on a scree.
 

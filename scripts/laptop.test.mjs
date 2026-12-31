@@ -110,8 +110,9 @@ test('only a tests\' script that knows of it sends its work there', () => within
 test('a script goes there where all that is heavy in it is tests or a search with no window', () => {
   const of = (...lines) => { const tests = wanted(['bash x.sh', ...lines].join('\n')); return [goes(tests, {}), big(tests)]; };
   const R = 'node F:/s/scripts/rustTests.mjs';
-  // The long tests of a merge: both places.
-  expect(of('# long.sh', "cd F:/w || exit 1", "git log -1 --format='of %h'", `${R} long "$@"`)).toEqual([true, true]);
+  // The long tests of a merge, in parts by night: both places; but the one with the jumper, whose flight does not fit in the card there, and so all of them in one.
+  const part = (what) => of('# long.sh', "cd F:/w || exit 1", "git log -1 --format='of %h'", `${R} ${what} "$@"`);
+  expect([part('desk:rings,ball,whole,memory'), part('desk:jumper,seamless')[0], part('long')[0]]).toEqual([[true, true], false, false]);
   expect(of('export CARGO_TARGET_DIR=F:/b/mine; cd rust', 'R() { timeout -k 5 580 cargo test --profile live -p world --test mere -- --nocapture 2>&1 | grep -v "Compiling\\|Running" | head -90; }', 'echo "== with; the mend"; R', 'git show HEAD:rust/a.wgsl > a.wgsl; R')).toEqual([true, false]);
   expect(of(`${R} world:lib > F:/out.txt 2>&1; tail -40 F:/out.txt | cut -c1-200`, `F:/b/live/tools.exe docs --check | tail -3`, `${R} desk:lib`)).toEqual([true, false]);
   expect(of('lo=1; for ((i = 0; i < ${#A[@]}; i++)); do cargo test -p world --test "${A[$i]}" | tail -${n:-13}; done; [ $((lo + 1)) -gt 1 ]')).toEqual([true, false]);

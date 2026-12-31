@@ -139,14 +139,16 @@ fn an_eye_put_far_off_stands_over_its_own_ground_and_sees_it() {
     }
 }
 
-/// As its window runs, a beat a frame, the land coming in meanwhile: no height it is not at is told, then it stands over its ground, and stays.
+/// As its window runs, a beat a frame, the land coming in meanwhile: it is told so high as it was put from when it has landed on; then the fine land under it is drawn, and stays.
+/// (Waited for, two minutes at the most: 4 s were given it, and a computer full of other jobs took 4 to 22, whatever the build, ticket 297.)
 #[test]
 fn an_eye_put_far_off_lands_as_its_window_runs() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let (mut flown, mut scene) = put(&card, &pool, 66, [-48.39553, -8.22035], 1.7);
-    let (from, mut landed) = (Instant::now(), None);
-    while landed.is_none_or(|l: Duration| from.elapsed() < l + Duration::from_secs(4)) {
-        assert!(from.elapsed() < Duration::from_secs(60), "not landed in a minute");
+    let (from, mut landed, mut looked, mut right) = (Instant::now(), None, Duration::ZERO, None);
+    while right.is_none_or(|r: Duration| from.elapsed() < r + Duration::from_secs(1)) {
+        assert!(landed.is_some() || from.elapsed() < Duration::from_secs(60), "not landed in a minute");
+        assert!(right.is_some() || from.elapsed() < Duration::from_secs(120), "the land under it not right in two minutes");
         flown.go(&Hands::default(), 0.5, 1.0 / 60.0);
         let mut encoder = card.device.create_command_encoder(&Default::default());
         flown.beat(&card, &pool, &mut scene, &mut encoder, 1.0 / 60.0).expect("a beat");
@@ -156,10 +158,19 @@ fn an_eye_put_far_off_lands_as_its_window_runs() {
         if landed.is_none() && flown.landed() {
             landed = Some(from.elapsed());
         }
+        if landed.is_some() {
+            assert!((flown.high() - 1.7).abs() < 0.1, "landed, told {} m up", flown.high());
+        }
+        if landed.is_some() && right.is_none() && from.elapsed() > looked + Duration::from_millis(500) {
+            looked = from.elapsed();
+            drawn(&card, &mut scene);
+            right = ((middle(&ahead(&card, &scene)) - 1.7).abs() < 0.1).then(|| from.elapsed());
+        }
         std::thread::sleep(Duration::from_millis(8));
     }
     drawn(&card, &mut scene);
     let (told, seen) = (flown.high(), middle(&ahead(&card, &scene)));
-    println!("landed after {:.1} s; 4 s later told {told:.2} m up, drawn {seen:.2}", landed.expect("landed").as_secs_f64());
+    let [landed, right] = [landed, right].map(|t| t.expect("landed").as_secs_f64());
+    println!("landed after {landed:.1} s, its land right after {right:.1}; 1 s later told {told:.2} m up, drawn {seen:.2}");
     assert!((told - 1.7).abs() < 0.1 && (seen - 1.7).abs() < 0.1, "told {told}, drawn {seen}");
 }
