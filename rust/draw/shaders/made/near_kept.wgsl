@@ -182,7 +182,7 @@ fn main_() {
   // day's edge, a bright disc on the land: seen flying down to one, 2026-12-15.)
   let big_: f32 = dot(mesh, from_);
   let bands_: f32 = bandsOver(big_, from_.y, px);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - bands_)) * min(1.5, 0.75 / max(level, 0.45));
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - max(bands_, 0.0))) * min(1.5, 0.75 / max(level, 0.45));
   // (An airless world from high up lit as its dust is, as the ball the other pages draw of it (globeGlsl.ts dustLit, docs/real-sky-plan/11 phase 5).)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(big_, dot(mesh, look_), acos(clamp(dot(from_, look_), -1.0, 1.0))), fr.u_dust.z);
@@ -241,7 +241,7 @@ fn main_() {
   } else if (kWall.there) {
     // (Lit as below, where it is painted here.)
     c = kWall.c;
-    let gFacing: f32 = dot(normalize(n - kWall.leans), fr.u_sunTo);
+    let gFacing: f32 = dot(normalize(n - kWall.leans), from_);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     if (fr.u_globe.w >= 1.5) {
       wetGround_ = kWall.wet;
@@ -358,7 +358,7 @@ fn main_() {
     }
     let kLean: vec3f = 4.0 * kFlat_ * vec3f(kShape.x - 0.5, select(kColour.w - 0.5, 0.0, kTop > 0.9), kShape.y - 0.5);
     // (Their bumps: the light as on its finer slopes, R2.)
-    let gFacing: f32 = dot(normalize(gN - kLean), fr.u_sunTo);
+    let gFacing: f32 = dot(normalize(gN - kLean), from_);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
     if (fr.u_globe.w >= 1.5) {
@@ -671,7 +671,7 @@ fn main_() {
       return;
     }
     // (Their bumps: the light as on its finer slopes, R2.)
-    let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
+    let gFacing: f32 = dot(normalize(gN - gT.yzw), from_);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
     if (fr.u_globe.w >= 1.5) {
