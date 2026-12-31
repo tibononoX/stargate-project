@@ -74,7 +74,7 @@ export function laptop(dir) {
   if (existsSync(path.join(dir, 'laptop-off.json'))) return undefined;
   try {
     const l = JSON.parse(readFileSync(path.join(dir, 'laptop.json'), 'utf8'));
-    return l.host && l.address && l.folder ? l : undefined;
+    return l.host && l.address && l.folder ? { ...l, dir } : undefined;
   } catch {
     return undefined;
   }
@@ -140,11 +140,22 @@ export function free(all, me) {
   return !others.some((t) => yields(t) === yields(mine) && (put(t) < put(mine) || (put(t) === put(mine) && (t.asked < mine.asked || (t.asked === mine.asked && t.id < mine.id)))));
 }
 
+/** Whether it takes a job, by the owner's overview here, which holds a line open to it and writes what it says (rust/overview, `read/joined.rs`): at once, and no call of ours. Undefined, it is not told of now. */
+export function heard(dir, now = Date.now()) {
+  try {
+    const { at, opens: is } = JSON.parse(readFileSync(path.join(dir, 'laptop-says.json'), 'utf8'));
+    return Math.abs(now - at) < 12_000 ? is === 'yes' : undefined;
+  } catch {
+    return undefined;
+  }
+}
 /** Asked first, then every so often by a turn that waits: whether it answers. */
 export async function asks(l, every = 10_000, ask = answers, now = Date.now) {
-  let yes = Boolean(l) && (await ask(l));
+  let yes = Boolean(l) && (heard(l.dir, now()) ?? (await ask(l)));
   let at = now();
   return () => {
+    const told = heard(l?.dir, now());
+    if (told !== undefined) return (yes = told);
     if (l && now() - at >= every) {
       at = now();
       ask(l).then((y) => (yes = y));
@@ -227,7 +238,7 @@ const itsText = (from) => readFileSync(path.join(import.meta.dirname, from), 'ut
 const SIDE = itsText('laptopThere.mjs');
 /** The laptop's own side, by its version: two sessions' scripts are not always the same, and the older one, sent a moment later, took the place of the other as its job began (2026-12-30). By one name
  *  for all, whether it takes a job: asked before anything is sent, and by the overview. */
-export const sideOf = (words, text = SIDE) => (words[0] === 'open' ? 'there.mjs' : `there-${createHash('sha256').update(text).digest('hex').slice(0, 8)}.mjs`);
+export const sideOf = (words, text = SIDE) => (['open', 'joined'].includes(words[0]) ? 'there.mjs' : `there-${createHash('sha256').update(text).digest('hex').slice(0, 8)}.mjs`);
 const there = (l, words) => spawn(SSH, [...(l.config ? ['-F', l.config] : []), l.host, ...(l.node ?? [`${l.folder}/node/node.exe`]).map((w) => w.replaceAll('/', '\\')), `${l.folder}/${sideOf(words)}`, ...words], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
 /** Runs one of its scripts to the end, `input` given to it. */
 function ask(l, words, input, ms, sent) {

@@ -13,7 +13,7 @@ Part of [the maps made anew](../31-the-maps.md). Marks: **[C]** our code; **[D]*
 | Leg | Shown by | Stands today |
 |---|---|---|
 | **Walk** to a place | The compass at the top of the view: its bearing, how far, an arrow if it is higher or lower than oneself. No mark in the view: "use the compass" (the owner, 2026-12-29) | The compass, for the gate only |
-| **Dial** an address | On the DHD the next symbol to press lit, key after key, as today. **New**: within some 150 m of the gate [G] the address's glyphs glowing softly on its ring, the next one brighter; in the corner the address as glyphs, those done ticked | The next key lit [C: `forms/src/dhd/look.rs` `look_of`, `desk/src/dialled.rs` `lit`] |
+| **Dial** an address | On the DHD the next symbol to press lit, key after key, as today. **New**: where the DHD does not work, within some 150 m of the gate [G] the address's glyphs glowing softly on its ring, the next one brighter, never beside a DHD that works (the owner, 2026-12-31); in the corner the address as glyphs, those done ticked | The next key lit [C: `forms/src/dhd/look.rs` `look_of`, `desk/src/dialled.rs` `lit`] |
 | **Through** the gate | Nothing: one sees it open | |
 | **Fly** to a place, a body | The ship's glass: brackets where it is, pointed at when out of sight, how far and how soon | There [C: `displays/go.rs` `aim`, `hud_places.rs` `target`] |
 | **Jump** to a system (a ship too big for the gate) | The map hands the ship the system, where it lies in the galaxy and how far; **the jump itself is not this plan's** | Not in the game |

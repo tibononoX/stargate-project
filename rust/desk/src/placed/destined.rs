@@ -76,7 +76,15 @@ impl Destined {
             (f.over.light.hour.heavens.hour + (there[1] - gate[1]) / 15.0).rem_euclid(24.0)
         });
         let soon = far.filter(|_| walks && foot).map(|far| far / MOVES.run);
-        Some(Going { way: self.way, far, soon, hour, since: self.leg.1, ship: self.ship.filter(|_| foot), foot })
+        Some(Going { way: self.way, far, soon, hour, since: self.leg.1, ship: self.ship.filter(|_| foot), foot, symbols: self.symbols(f) })
+    }
+    /// The address to dial, by the gate, as its ring and its DHD have it lit.
+    fn symbols(&self, f: &Flown) -> Option<ui::going::Symbols> {
+        let d = f.gated.as_ref()?.dialled.as_ref().filter(|_| self.way.first() == Some(Leg::Dial))?;
+        let (called, own) = (d.called?, d.machine.planet(d.here)?);
+        let mut here = [' '; 6];
+        here.iter_mut().zip(own.address.chars()).for_each(|(to, l)| *to = l);
+        Some(ui::going::Symbols { letters: called.letters, done: called.done, here })
     }
     /// A frame, `s` seconds on. True: one is there, or it is nothing any more.
     fn step(&mut self, f: &Flown, s: f64) -> bool {
