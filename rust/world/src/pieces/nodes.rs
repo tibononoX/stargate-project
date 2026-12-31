@@ -1,6 +1,7 @@
 //! The land drawn, cut in pieces: each face of the planet's cube three by three, each piece in four where the eye is near enough, every one the same grid of 32
 //! by 32 squares.
 use crate::map::ways::{V3, cross, dot, face_point, face_way, long};
+use crate::tiles::LEVELS;
 
 /// Pieces along a face's side at the first depth; squares along a piece's side; the finest depth (its points some 2.4 m apart at a face's middle).
 pub const ROOTS: u32 = 3;
@@ -14,6 +15,10 @@ pub struct Node {
     pub depth: u8,
     pub i: u32,
     pub j: u32,
+}
+/// The map's level a piece is read from: never finer than it, never finer than the map has.
+pub fn level_of(depth: usize) -> i32 {
+    (depth / 2).min(LEVELS as usize) as i32
 }
 /// Pieces along a face's side at a depth; a piece's side at its face's middle (its widest), m, on a planet so big.
 pub const fn across(depth: usize) -> u32 {

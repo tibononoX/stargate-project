@@ -6,14 +6,14 @@ use base::num::{Pad, V2, V3 as Three, V4};
 use base::sums::round;
 
 use super::bounds::{Bounds, LIFT};
-use super::nodes::{Choice, Detail, Drawn, GRID, Held, Hiding, LEAF, Node, Ranges, Shapes, share_for, side_of, spacing_of};
+use super::nodes::{Choice, Detail, Drawn, GRID, Held, Hiding, LEAF, Node, Ranges, Shapes, level_of, share_for, side_of, spacing_of};
 use super::shade::{FINEST, chosen};
 use crate::given::{Frame, Lattices};
 use crate::map::ways::{V3, aside, dot, long};
 use crate::patch::held::under_at;
 use crate::patch::read::exact_of;
 use crate::patch::{Globe, Middle, fires};
-use crate::tiles::{LEVELS, TileKey};
+use crate::tiles::TileKey;
 use crate::worlds::{Placed, Squares};
 
 /// How many pieces are held, at most as many as the card's lists have room for.
@@ -779,10 +779,6 @@ pub fn give(p: &Placed, n: Node, f: &mut Frame, l: &mut Lattices) {
 /// How far a wall hangs that hides the gap by a piece's parent, in its place or in its shape: twice as far as its points are apart, no more than land is high.
 fn hung_by(depth: usize, radius: f64) -> f64 {
     (2.0 * spacing_of(depth.saturating_sub(1), radius)).min(HUNG_MOST)
-}
-/// The map's level a piece is read from: never finer than it, never finer than the map has.
-fn level_of(depth: usize) -> i32 {
-    (depth / 2).min(LEVELS as usize) as i32
 }
 /// The squares a piece is made from: of its own level's and its parent's, round its edge, its border too, and through its middle.
 pub fn reads_of(p: &Placed, n: Node, out: &mut Vec<TileKey>) {
