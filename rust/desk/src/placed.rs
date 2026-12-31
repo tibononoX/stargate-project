@@ -19,6 +19,7 @@ use looked::{Marking, Room, There, looked, read};
 mod asked;
 pub mod destined;
 mod looked;
+mod on_foot;
 
 /// In `rust/`, beside `settings.json`; out of git.
 pub const FILE: &str = "places.txt";
@@ -70,6 +71,8 @@ pub struct OwnPlaces {
     /// How many were made by this run, the last of them.
     made: u32,
     pub last: Option<u64>,
+    /// The last made by looking, on foot (none: nothing was there), and for how long it has been told, s.
+    pub said: Option<(Option<u64>, f64)>,
     /// The file could not be written the last time.
     pub(crate) unkept: bool,
     /// The lines that could not be, and when they were last tried: written before the next, or by themselves a little later.
@@ -77,7 +80,7 @@ pub struct OwnPlaces {
     /// Places to be marked on the world one is on: what is there is read by a job, one after another; the one it has.
     marking: Hand<Marking>,
     marks_at: VecDeque<(Arc<Placed>, There, String)>,
-    marked: Option<(Arc<Placed>, String)>,
+    marked: Option<(Arc<Placed>, String, bool)>,
 }
 /// Whose ground is being read: one of the marks near, or the spot one goes to, by the way to it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -250,25 +253,29 @@ impl OwnPlaces {
     }
     /// The next place to be marked asked of its job, the last one's mark made.
     fn makes(&mut self, pool: Option<&Pool>) {
-        if let Some((place, body)) = self.marked.take() {
+        if let Some((place, body, looked)) = self.marked.take() {
             let got = match self.marking.take(|r| r.got.take()) {
                 At::Working => {
-                    self.marked = Some((place, body));
+                    self.marked = Some((place, body, looked));
                     return;
                 }
                 At::Done(got) => got,
                 At::Free | At::Failed => None,
             };
-            if let (Some((way, fact)), Some(world)) = (got, Place::world(&named(place.mapped.facts.which))) {
+            let made = got.zip(Place::world(&named(place.mapped.facts.which))).map(|((way, fact), world)| {
                 let [lat, lon] = lat_lon(&place, way);
-                self.make(world.on(lat, lon, 0.0), (&fact, &body));
+                self.make(world.on(lat, lon, 0.0), (&fact, &body))
+            });
+            if looked {
+                self.said = Some((made, 0.0));
             }
         }
         let Some(pool) = pool else { return };
         if let Some((place, there, body)) = self.marks_at.pop_front() {
             // (The pool has no room left: one pressed again is made then.)
+            let looked = matches!(there, There::Look(..));
             if self.marking.ask(pool, Need::Ahead, |r| (r.ask, r.got) = (Some((place.clone(), there)), None)) {
-                self.marked = Some((place, body));
+                self.marked = Some((place, body, looked));
             }
         }
     }

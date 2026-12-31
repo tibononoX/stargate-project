@@ -241,8 +241,8 @@ impl Screened {
         // (The compass at the top of the view on foot, no screen open; none in the place behind a gate's water, which has no north.)
         self.here.compass = flown.filter(|f| self.ui.shown.is_none() && !loading && !f.crossing.within).and_then(crate::whereabouts::compass_of);
         // (One's own places are lent to the screens for this frame alone; where one goes, in play too.)
-        self.here.places.going = None;
-        if let Some(f) = flown.filter(|f| full || self.here.book.is_some() || f.placed.marks.to.is_some()) {
+        (self.here.places.going, self.here.places.said) = (None, None);
+        if let Some(f) = flown.filter(|f| full || self.here.book.is_some() || f.placed.marks.to.is_some() || (f.walks && !f.seated)) {
             self.here.places = f.places_lent();
         }
         let (_, asked) = self.ui.frame(&mut self.input, &self.here);
@@ -365,7 +365,7 @@ impl Screened {
             (f.motion, f.rays) = (f64::from(s.game.motion), f64::from(s.game.rays));
             f.hud.kept(&s.game);
             let c = s.controls.controls();
-            (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
+            (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4], c.own[5]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds, &self.ui.pick.caps);
             drawn_by(f, g);
         }

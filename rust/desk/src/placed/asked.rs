@@ -16,6 +16,7 @@ impl Flown {
     /// Its frame, one's own places round the eye.
     pub(crate) fn placed_beat(&mut self, pool: &Pool) {
         self.placed.beat((!self.whole).then_some(pool), &self.over.under.place, self.at.up);
+        self.marks_looked_at();
         self.sights_beat(pool);
         self.destined_beat(self.when.since);
     }
@@ -64,7 +65,7 @@ impl Flown {
     }
     /// What the screens are lent of them for a frame: held longer, a change to them would copy them all.
     pub fn places_lent(&self) -> ui::Places {
-        ui::Places { marks: Some(self.placed.marks.clone()), land: land(), made: self.placed.last, going: self.placed.going.told(self) }
+        ui::Places { marks: Some(self.placed.marks.clone()), land: land(), made: self.placed.last, going: self.placed.going.told(self), said: self.placed.said }
     }
     /// What the screens asked of one's own places done; the systems bookmarked in the settings of before put in the store. Whether those settings changed.
     pub fn places_asked(&mut self, asked: Vec<ui::Placing>, stars: &mut Vec<u32>, size: [u32; 2]) -> bool {

@@ -521,7 +521,7 @@ fn where_one_goes_is_on_the_compass() {
     let mut t = 0.0;
     let mut far = |s: &mut Screens, set: bool| {
         t += 0.05;
-        let compass = Some(ui::ground::Compass { heading: 30.0, to: set.then_some(ui::ground::Pointed { bearing: 60.0, far: 4240.0, rise: 300.0, sign: ui::going::Sign::Gate }) });
+        let compass = Some(ui::ground::Compass { heading: 30.0, to: set.then_some(ui::ground::Pointed { bearing: 60.0, far: 4240.0, rise: 300.0, sign: ui::going::Sign::Gate }), beside: Default::default() });
         s.frame(&mut Input { size: [1920, 1080], time: t, ..Input::default() }, &Here { compass, ..Here::default() });
         s.told.as_ref().is_some_and(|told| told.told(true).contains("4.2 km"))
     };

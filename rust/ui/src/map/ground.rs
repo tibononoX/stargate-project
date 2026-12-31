@@ -70,6 +70,17 @@ pub struct Asks {
 pub struct Compass {
     pub heading: f64,
     pub to: Option<Pointed>,
+    pub beside: [Option<Beside>; KEPT],
+}
+/// So many at the most beside where one goes: the gate, then the nearest of one's marks.
+pub const KEPT: usize = 9;
+/// A place the compass has besides: a mark by its number, the gate by none; its way (degrees) and how far, m; what it is shown by.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Beside {
+    pub id: Option<u64>,
+    pub bearing: f64,
+    pub far: f64,
+    pub sign: Sign,
 }
 /// What it points at: its way and how far (degrees, m), how much higher than oneself, m; what it is shown by.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -349,9 +360,18 @@ pub fn off_heading(bearing: f64, heading: f64) -> f64 {
 fn figure_clear(off: f32) -> f32 {
     ((off - 28.0) / 12.0).clamp(0.0, 1.0)
 }
+/// The one beside that is named, and how many points off the middle: the nearest to it, but where what one goes to is as near, which has its own figure.
+fn faced(c: &Compass) -> Option<(Beside, f32)> {
+    let per = WIDE / BAND as f32;
+    let off = |bearing: f64| (off_heading(bearing, c.heading) as f32 * per).abs();
+    let to = c.to.map_or(f32::INFINITY, |to| off(to.bearing));
+    let near = c.beside.iter().flatten().map(|b| (*b, off(b.bearing))).min_by(|a, b| a.1.total_cmp(&b.1))?;
+    (near.1 < 40.0 && to > 60.0).then_some(near)
+}
 /// The compass at the top of the view on foot (Compass.tsx): the cardinal points and the degrees sliding as one turns, where one looks in the
 /// middle; on it where the way to one's destination goes now, by its own sign, how far under it, an arrow if it is higher or lower; at its edge when it is behind.
-pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass) {
+/// Fainter, the others it has: how far and by what name (`named`) as one faces it, nothing of it out of the band.
+pub fn compass<'a>(p: &egui::Painter, screen: Rect, c: &Compass, named: &dyn Fn(u64) -> Option<&'a str>) {
     let per = WIDE / BAND as f32;
     let left = screen.center().x - WIDE / 2.0;
     let top = screen.top() + 8.0;
@@ -394,8 +414,24 @@ pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass) {
     let mid = screen.center().x;
     p.add(Shape::convex_polygon(vec![pos2(mid - 4.0, top + 19.0), pos2(mid + 4.0, top + 19.0), pos2(mid, top + 23.0)], look::faded(ORANGE, 0.7), Stroke::NONE));
     // (Its figure gives way to how far what is pointed at is, as that comes to the middle.)
-    let clear = c.to.map_or(1.0, |to| figure_clear(off_heading(to.bearing, c.heading).abs() as f32 * per));
+    let faced = faced(c);
+    let clear = c.to.map_or(1.0, |to| figure_clear(off_heading(to.bearing, c.heading).abs() as f32 * per)).min(faced.map_or(1.0, |f| figure_clear(f.1)));
     p.text(pos2(mid, top + 25.0), Align2::CENTER_TOP, format!("{}°", c.heading.round().rem_euclid(360.0)), font(10.0), shown(clear));
+    for b in c.beside.iter().flatten() {
+        let x = mid + off_heading(b.bearing, c.heading) as f32 * per;
+        let edge = ((x - left) / (0.15 * WIDE)).min((left + WIDE - x) / (0.15 * WIDE)).clamp(0.0, 1.0);
+        if edge > 0.0 {
+            b.sign.draws(p, pos2(x, top + 9.5), 10.0, 0.5 * edge);
+        }
+    }
+    if let Some((b, off)) = faced {
+        let x = mid + off_heading(b.bearing, c.heading) as f32 * per;
+        let pale = look::faded(Color32::from_rgb(200, 220, 255), 0.7 * (1.0 - figure_clear(off)));
+        p.text(pos2(x, top + 28.0), Align2::CENTER_TOP, far_words(b.far), font(10.0), pale);
+        if let Some(name) = b.id.and_then(named) {
+            p.text(pos2(x, top + 40.0), Align2::CENTER_TOP, name, font(10.0), pale);
+        }
+    }
     if let Some(to) = c.to {
         let off = off_heading(to.bearing, c.heading);
         let x = mid + off.clamp(-BAND / 2.0, BAND / 2.0) as f32 * per;
@@ -429,6 +465,16 @@ mod tests {
     #[test]
     fn the_heading_gives_way_to_how_far_at_the_middle() {
         assert_eq!([0.0, 28.0, 34.0, 60.0].map(figure_clear), [0.0, 0.0, 0.5, 1.0]);
+    }
+    /// Of what the compass has besides, the one faced is named, and none where one goes is there.
+    #[test]
+    fn the_place_faced_is_named() {
+        let at = |id, bearing| Some(Beside { id, bearing, far: 900.0, sign: Sign::Gate });
+        let mut c = Compass { heading: 90.0, ..Compass::default() };
+        (c.beside[0], c.beside[1]) = (at(None, 80.0), at(Some(4), 93.0));
+        assert_eq!(faced(&c).map(|f| (f.0.id, f.1)), Some((Some(4), 9.0)));
+        assert_eq!(faced(&Compass { heading: 200.0, ..c }), None);
+        assert_eq!(faced(&Compass { to: Some(Pointed { bearing: 95.0, far: 10.0, rise: 0.0, sign: Sign::Spot }), ..c }), None);
     }
     #[test]
     fn a_bearing_off_where_one_looks() {
