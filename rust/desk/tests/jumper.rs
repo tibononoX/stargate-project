@@ -362,8 +362,9 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
     let sat = seated(&mut f);
     let (began, mut landed, mut said) = (std::time::Instant::now(), false, Vec::new());
     let (mut seen, mut sky, mut after, mut lit, mut turned) = (Watch::default(), desk::skyward::Skyward::default(), 0, false, began);
-    let mut waits = 120.0;
+    let (mut waits, mut held) = (120.0, std::time::Duration::from_secs(120));
     for k in 0..90_000usize {
+        let (turn, mut near) = (std::time::Instant::now(), false);
         let s = f.ship.as_ref().unwrap();
         let (b, fl, r) = (s.flying.ship, &s.flying, f.over.radius());
         let at = fl.aloft.map_or_else(|| f.over.under.chart.way([b.at[0], b.at[2]], r).map(|c| c * (r + b.at[1])), |a| a.p);
@@ -388,7 +389,8 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
                     let to = if high < 1.5 * r { up } else { at_it };
                     let off = length([m.at[0] - at[0], m.at[1] - at[1], m.at[2] - at[2]]).min(length(at_it));
                     let [yaw, pitch, roll] = steered(&f, to, false);
-                    (a.fly, a.throttle) = ([0.0, 0.0, 0.0, yaw, pitch, roll], if smallest && off < 30.0 * m.radius { 0.02 } else { 1.0 });
+                    near = smallest && off < 30.0 * m.radius;
+                    (a.fly, a.throttle) = ([0.0, 0.0, 0.0, yaw, pitch, roll], if near { 0.02 } else { 1.0 });
                 }
                 None => (a.fly[2], a.does) = (1.0, if high > 12.0 && !b.flies { MODE } else { 0 }),
             }
@@ -413,7 +415,11 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
                 break;
             }
         }
-        f.step(&a);
+        // (By the small moon it holds still till that one's land is laid in, two minutes at the most: a busy computer had it come to before, ticket 297.)
+        let holds = near && !held.is_zero() && f.scenes_beside().next().is_some() && !f.drawn_beside();
+        if !holds {
+            f.step(&a);
+        }
         if k % 8 == 0 {
             // (A beat as the window has it: the sky told the grounds kept, the world's beat, then the grounds the sky asks for made.)
             let (gone, timed) = (f.others.gone, std::time::Instant::now());
@@ -436,6 +442,9 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
                 seen.eye = Some(f.over.light.open()[1] / open);
             }
             seen.drawn(&f, card, &scene, gone, down);
+        }
+        if holds {
+            held = held.saturating_sub(turn.elapsed());
         }
         if k % 6000 == 0 {
             said.push(format!("{:4.0} s: {:.3e} m up ({:.0?} over the ground), on {:?}, {}", k as f64 / 120.0, high, over, f.over.place().mapped.facts.which.body, kept));
