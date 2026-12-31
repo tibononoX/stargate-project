@@ -160,6 +160,8 @@ pub struct Flown {
     pub creepers: Option<(f64, Option<u32>)>,
     /// How fine the land is drawn, as the player's graphics set it.
     detail: Detail,
+    /// Its card is a small one (`Card::is_small`): less is held (`screened::Gets`).
+    pub(crate) small: bool,
     /// Where its year stood when the near ground kept was last painted whole again.
     pub(crate) kept_season: Option<f64>,
     pub(crate) kept_on: Option<Chart>,
@@ -278,7 +280,8 @@ impl Flown {
             which = another;
         };
         told(2, 0.0);
-        let mut over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
+        let (detail, few) = crate::screened::at_first(card.is_small());
+        let mut over = Over::new(place.clone(), Land::new(&place, detail)).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
         told(3, 0.0);
         let mut scene = scene_of(card, pool, &over, window, trust.clone())?;
@@ -290,9 +293,10 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, own: from.own.or(from.first.is_some().then_some(which.seed)), land_made: Default::default(), allowed: Default::default(), shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false, points: None };
+        let mut flown = Flown { marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, own: from.own.or(from.first.is_some().then_some(which.seed)), land_made: Default::default(), allowed: Default::default(), shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail, small: card.is_small(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false, points: None };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
+        flown.others.ahead.thrift = few;
         // (Its gate and its near ground's room meanwhile too: 0.3 s of the first frame shown, 2026-12-31.)
         let beside = crate::gate_ahead::Beside::begun((card, pool), &mut flown);
         // (Not with today's look, which is told after: `look_from_high`.)

@@ -34,7 +34,7 @@ const BIG_FORMS: f64 = 70.0;
 const EXACT_FROM: usize = 13;
 /// How many pieces that wait are looked at in a beat.
 const LOOKED: usize = 24;
-/// Pages held, as many as the card has layers for; one more finely cut than this, m between its slopes, has nothing left to be kept (a pixel's relief fades in
+/// Pages held at the most (`Detail::pages`), as many as the card has layers for; one more finely cut than this, m between its slopes, has nothing left to be kept (a pixel's relief fades in
 /// from 70 m: pages.wgsl).
 pub const PAGES: usize = 1024;
 const PAGED: f64 = 79.0;
@@ -271,7 +271,7 @@ impl Land {
         Land {
             bounds: Bounds::new(&p.mapped.map),
             held: Cache::growing("pieces of land", room, ROOM),
-            pages: Cache::new("pages", PAGES),
+            pages: Cache::new("pages", detail.pages),
             whole: false,
             paged: (0..LEAF).take_while(|d| spacing_of(*d, p.globe.radius) / 2.0 > PAGED).count(),
             pages_held: true,
@@ -336,7 +336,7 @@ impl Land {
     /// As if no eye had been over it yet: none of its pieces, its pages, its far bakes. What an eye before this one left is drawn wherever it is finer than what this one
     /// asks for (its shadow from high up), and stays laid into its far bakes (a picture's: `Over::afresh`).
     pub fn afresh(&mut self) {
-        (self.held, self.pages) = (Cache::growing("pieces of land", self.held.room(), ROOM), Cache::new("pages", PAGES));
+        (self.held, self.pages) = (Cache::growing("pieces of land", self.held.room(), ROOM), Cache::new("pages", self.detail.pages));
         self.afar.afresh();
         self.boxed.clear();
         self.through.clear();
@@ -442,9 +442,13 @@ impl Land {
     pub fn hold_pages(&mut self, held: bool) {
         let had = self.pages.told();
         if !held && had.ready + had.waiting > 0 {
-            self.pages = Cache::new("pages", PAGES);
+            self.pages = Cache::new("pages", self.detail.pages);
         }
         self.pages_held = held;
+    }
+    /// How many pages it holds at the most, its scene made with as many.
+    pub fn pages_room(&self) -> usize {
+        self.detail.pages
     }
     /// How many pieces it has room for now: `ROOM`, or fewer drawn beside (`beside`), the card's lists for them as long.
     pub fn room(&self) -> usize {

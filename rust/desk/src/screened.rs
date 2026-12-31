@@ -408,21 +408,32 @@ struct Gets {
     reach: Reach,
     /// How many points the world is drawn at, at the most; none, the window's own.
     points: Option<u32>,
+    /// No more worlds made ahead than the one gone to and the one left.
+    few: bool,
 }
-/// How fine a world is drawn and how far, by the player's Graphics settings.
+/// How fine the first world of a run is made, its settings not read yet, and whether few are made ahead of it.
+pub fn at_first(small: bool) -> (Detail, bool) {
+    let gets = Gets::of(&Graphics::default(), small);
+    (gets.detail, gets.few)
+}
+/// How fine a world is drawn and how far, by the player's Graphics settings; and by its card, if it is a small one.
 fn drawn_by(f: &mut Flown, g: &Graphics) {
-    let gets = Gets::of(g);
+    let gets = Gets::of(g, f.small);
     f.detailed(gets.detail);
     f.over.under.reach = gets.reach;
     f.drawn_at(gets.points);
+    f.others.ahead.thrift |= gets.few;
 }
 impl Gets {
-    fn of(g: &Graphics) -> Gets {
+    /// `small`: a card of about 4 GB (`Card::is_small`). What it holds less of is what is seen least: with all of it such a card was full by its first world's gate, and 1.8 GB
+    /// over by a moon (an RTX 3050, 2026-12-31, ticket 293).
+    fn of(g: &Graphics, small: bool) -> Gets {
+        let usual = Detail { pages: if small { world::pieces::PAGES / 2 } else { world::pieces::PAGES }, ..Detail::default() };
         let detail = g.land.of([
-            Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
-            Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
-            Detail::default(),
-            Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
+            Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0, ..usual },
+            Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5, ..usual },
+            usual,
+            Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0, ..usual },
         ]);
         let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
         let reach = Reach {
@@ -432,7 +443,7 @@ impl Gets {
             models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
             parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
         };
-        Gets { detail, reach, points: g.drawn.points() }
+        Gets { detail, reach, points: g.drawn.points(), few: small }
     }
 }
 
@@ -457,9 +468,21 @@ mod tests {
         let points = Level::ALL.map(|l| {
             let mut g = Graphics::default();
             g.at(l);
-            Gets::of(&g).points
+            Gets::of(&g, false).points
         });
         assert_eq!(points, [Some(1920 * 1080), Some(2560 * 1440), None, None]);
+    }
+    /// A small card holds less, at any quality, and is drawn as fine and as far as another; any other has all of it.
+    #[test]
+    fn a_small_card_holds_less_and_no_other_does() {
+        for l in ui::settings::Level::ALL {
+            let mut g = Graphics::default();
+            g.at(l);
+            let [usual, small] = [false, true].map(|s| Gets::of(&g, s));
+            assert_eq!((usual.detail.pages, usual.few, small.detail.pages, small.few), (1024, false, 512, true));
+            assert_eq!(small, Gets { few: true, detail: Detail { pages: 512, ..usual.detail }, ..usual });
+        }
+        assert_eq!(at_first(false), (Detail::default(), false));
     }
 
     /// Started full screen by a word, it is so whatever its settings had, till that setting is changed: by it from then on.

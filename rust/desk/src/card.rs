@@ -9,6 +9,9 @@ use crate::told::By;
 /// The card's memory is taken so much at a time, MB; what is larger has a piece of its own.
 const BLOCK: u64 = 32;
 
+/// A small card: one of about 4 GB, as Windows tells it (3.9 of an RTX 3050 of 4 GB), in GB. It holds less from the start (`screened::Gets`; the owner, 2026-12-31, ticket 293).
+const SMALL: std::ops::Range<f64> = 3.0..5.0;
+
 /// What the first of these ways gives; none does, what each said.
 fn first_of<W: Copy + std::fmt::Debug, T>(ways: [W; 2], mut tried: impl FnMut(W) -> Result<T, String>) -> Result<T, Vec<String>> {
     let mut why = Vec::new();
@@ -43,6 +46,8 @@ pub struct Card {
     pub instance: wgpu::Instance,
     /// What is drawn with no window, seen in one while the owner asks for it.
     pub shown: crate::shown::Shown,
+    /// How much memory it has of its own, bytes, where that is told (Windows).
+    pub own: Option<u64>,
     lost: Arc<AtomicBool>,
     /// It had no memory left for something asked of it (`met`).
     short: Arc<AtomicBool>,
@@ -100,7 +105,13 @@ impl Card {
             return Err(format!("{} is no card, the processor draws for it", of.name));
         }
         let (device, queue) = pollster::block_on(adapter.request_device(&Card::wanted(&adapter, by.blocks))).map_err(|e| e.to_string())?;
-        Ok((Card::of(adapter, device, queue, instance), surface))
+        let mut card = Card::of(adapter, device, queue, instance);
+        card.own = by.has.map(|gb| (gb * f64::from(1 << 30)) as u64).or_else(|| crate::memory::own(&card.name));
+        Ok((card, surface))
+    }
+    /// Whether it is of those of about 4 GB, which are to hold less.
+    pub fn is_small(&self) -> bool {
+        self.own.is_some_and(|b| SMALL.contains(&(b as f64 / f64::from(1 << 30))))
     }
 
     /// A page's card, by WebGPU, for its canvas: asked for without waiting, as a page must.
@@ -133,7 +144,7 @@ impl Card {
         let lost = Arc::new(AtomicBool::new(false));
         let told = lost.clone();
         device.set_device_lost_callback(move |_, _| told.store(true, Relaxed));
-        Card { name: format!("{}, {:?}", of.name, of.backend), driver: format!("{} {}", of.driver, of.driver_info), adapter, device, queue: queue.into(), instance, shown: Default::default(), lost, words: Default::default(), short: Default::default() }
+        Card { name: format!("{}, {:?}", of.name, of.backend), driver: format!("{} {}", of.driver, of.driver_info), adapter, device, queue: queue.into(), instance, shown: Default::default(), own: None, lost, words: Default::default(), short: Default::default() }
     }
 
     /// From now on, one that has no memory left for what is asked of it is taken as lost, for whoever looks at `lost` each frame and makes all again on

@@ -49,7 +49,18 @@ impl Memory {
     }
 }
 
-/// The adapter whose name is the card's (the first if none is), and its own memory, bytes.
+/// How much memory of its own the card of that name has, bytes; none where nothing tells it.
+pub fn own(card: &str) -> Option<u64> {
+    #[cfg(windows)]
+    return adapter(card).map(|a| a.1);
+    #[cfg(not(windows))]
+    {
+        let _ = card;
+        None
+    }
+}
+
+/// The adapter whose name the card's begins with (`Card.name` has what it is spoken to by after it; the first if none), and its own memory, bytes.
 #[cfg(windows)]
 fn adapter(card: &str) -> Option<(windows::Win32::Graphics::Dxgi::IDXGIAdapter3, u64)> {
     use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIAdapter3, IDXGIFactory1};
@@ -63,7 +74,7 @@ fn adapter(card: &str) -> Option<(windows::Win32::Graphics::Dxgi::IDXGIAdapter3,
             let Ok(d) = a.GetDesc1() else { continue };
             let name = String::from_utf16_lossy(&d.Description);
             let found = (a.cast::<IDXGIAdapter3>().ok()?, d.DedicatedVideoMemory as u64);
-            if name.trim_end_matches('\0').trim() == card.trim() {
+            if card.starts_with(name.trim_end_matches('\0').trim()) {
                 return Some(found);
             }
             first.get_or_insert(found);

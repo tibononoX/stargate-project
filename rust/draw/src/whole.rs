@@ -80,7 +80,7 @@ impl Scene {
         let shade = Shade::new(device, &self.programs, &mut self.data, shade::LAND)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         self.waves_begun(device);
-        self.live_for(device, queue, &o.place, o.room)?;
+        self.live_for(device, queue, &o.place, (o.room, o.pages))?;
         self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, globed: Globed::new(device), grounds: None });
         self.air_shade_made(device)?;
         self.sky_group(device)

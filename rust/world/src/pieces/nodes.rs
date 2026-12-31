@@ -151,10 +151,12 @@ pub struct Detail {
     pub morph: f64,
     /// How many times finer from high up (`round`'s `FINER_FROM`).
     pub high: f64,
+    /// How many pages of its finer relief it holds at the most (`round`'s `PAGES`, or fewer on a small card), its scene as many.
+    pub pages: usize,
 }
 impl Default for Detail {
     fn default() -> Detail {
-        Detail { k: 4.0, finest: 200.0, morph: 0.3, high: 3.0 }
+        Detail { k: 4.0, finest: 200.0, morph: 0.3, high: 3.0, pages: super::PAGES }
     }
 }
 impl Detail {
