@@ -145,10 +145,9 @@ impl crate::scene::Scene {
         let kind = kind as u32;
         for (layer, (name, z)) in layers.into_iter().zip([(SOLES, 2 * kind), (SOLES, 2 * kind + 1), (OUTLINES, kind)]) {
             let Some(view) = self.data.pictures.get(name) else { return };
-            queue.write_texture(
+            queue.lay(
                 wgpu::TexelCopyTextureInfo { texture: view.texture(), mip_level: 0, origin: wgpu::Origin3d { x: 0, y: 0, z }, aspect: wgpu::TextureAspect::All },
                 layer,
-                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(4 * PLACES[0]), rows_per_image: Some(PLACES[1]) },
                 wgpu::Extent3d { width: PLACES[0], height: PLACES[1], depth_or_array_layers: 1 },
             );
         }

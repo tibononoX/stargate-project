@@ -339,6 +339,6 @@ fn cube(device: &wgpu::Device, queue: &crate::writes::Queue, label: &str, side: 
         view_formats: &[],
         texture_binding_view_dimension: None,
     });
-    queue.write_texture(t.as_image_copy(), data, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * side), rows_per_image: Some(side) }, size);
+    queue.lay(t.as_image_copy(), data, size);
     t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() })
 }
