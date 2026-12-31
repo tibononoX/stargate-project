@@ -30,7 +30,8 @@ const SEEN: Seen = Seen { adapt: 1.0, drawn_at: 1.0, stars: 1.0, suns_seen: [1.0
 /// the day for good.
 fn by_day(is: impl Fn(&Facts) -> bool, hour: &mut Hour) -> (u32, Sky, f64) {
     // (Those that keep one face to it left out before their whole world is made: it never sets there.)
-    let there = (5000..9000).filter(|s| Facts::new(Which::gate(*s)).is_some_and(|f| f.env.day.locked.is_none() && is(&f)));
+    // (Far more than are looked at: the first that suits ends it, and of a brown dwarf's one in some twenty does.)
+    let there = (5000..30_000).filter(|s| Facts::new(Which::gate(*s)).is_some_and(|f| f.env.day.locked.is_none() && is(&f)));
     there
         .map(|s| (s, sky_of(s)))
         .find_map(|(s, sky)| {
