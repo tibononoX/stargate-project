@@ -69,8 +69,8 @@ test('nothing is taken without the key, nor what is no picture or no list', asyn
   expect((await put([shown])).status, 'one of its pictures is not there').toBe(400);
   expect((await asks('PUT', 'list', 'no JSON')).status).toBe(400);
   const has = () => true;
-  for (const wrong of [{ says: 5 }, { names: ['x'.repeat(201)] }, { pictures: [{ small: '../a.webp', large: 'a-l.webp', size: [1, 1] }] }, { at: 'now' }, { live: 'yes' }]) expect(checked({ live: null, areas: [], cards: [card(wrong)] }, has)).toBe(false);
-  for (const [live, is] of [[null, true], [{ at: 5, next: false }, true], [{ at: '5', next: false }, false], [undefined, false]]) expect(checked({ live, areas: [], cards: [card()] }, has)).toBe(is);
+  for (const wrong of [{ says: 5 }, { names: ['x'.repeat(201)] }, { pictures: [{ small: '../a.webp', large: 'a-l.webp', size: [1, 1] }] }, { at: 'now' }, { live: 'yes' }, { version: 2 }]) expect(checked({ live: null, areas: [], cards: [card(wrong)] }, has)).toBe(false);
+  for (const [live, is] of [[null, true], [{ at: 5, next: false }, true], [{ at: 5, next: false, all: [{ version: '0.2.0', at: 5 }] }, true], [{ at: 5, next: false, all: [{ version: '0.2.0' }] }, false], [{ at: '5', next: false }, false], [undefined, false]]) expect(checked({ live, areas: [], cards: [card()] }, has)).toBe(is);
   // What no card shows any more is gone.
   await asks('PUT', 'pictures/a-l.webp', webp);
   expect(await (await put([shown])).json()).toEqual({ cards: 1, gone: 0 });
@@ -90,11 +90,15 @@ test('what is not theirs, or hidden, or unnamed is left out; what is too old to 
   const l = list(all, told.areas, new Set());
   expect([l.areas, l.cards[0].area], "the plans' own name of a part says nothing to them").toEqual([['The land', 'Smoother to play'], 'Smoother to play']);
   expect(JSON.stringify(l), 'no commit is named').not.toContain('"old1"');
-  // What is live: each card's own word; those too old to be told go by when the newest that is live came in.
-  const live = { at: 40, till: 9, next: true };
-  const some = cards({ ...told, live, cards: [c('a', 30), c('n2', 10, { live: true })] }, [...before, c('old3', 9.5)], {});
-  expect(some.map((x) => [x.id, x.live])).toEqual([['a', false], ['n2', true], ['old3', false], ['old1', true]]);
-  expect([list(some, told.areas, new Set(), live).live, l.live]).toEqual([{ at: 40, next: true }, null]);
+  // What is live: each card's own word; those too old to be told go by the release told of them before, one gone back from no more, else by when the newest of each came in.
+  const live = { at: 40, next: true, all: [{ version: '0.2.0', at: 40, till: 9 }, { version: '0.1.0', at: 20, till: 7 }] };
+  const old = [...before, c('old3', 9.5), c('old4', 5), c('old5', 4, { version: '0.2.0' }), c('old6', 3, { version: '0.3.0' })];
+  const some = cards({ ...told, live, cards: [c('a', 30), c('n2', 10, { live: true, version: '0.2.0' })] }, old, {});
+  expect(some.map((x) => [x.id, x.live, x.version])).toEqual([['a', false, ''], ['n2', true, '0.2.0'], ['old3', false, ''], ['old1', true, '0.2.0'], ['old4', true, '0.1.0'], ['old5', true, '0.2.0'], ['old6', true, '0.1.0']]);
+  const sent = list(some, told.areas, new Set(), live);
+  expect([sent.live, sent.cards[1].version, l.live]).toEqual([{ at: 40, next: true, all: [{ version: '0.2.0', at: 40 }, { version: '0.1.0', at: 20 }] }, '0.2.0', null]);
+  const former = { at: 40, till: 9, next: false };
+  expect([cards({ ...told, live: former, cards: [] }, [...before, c('old3', 9.5)], {}).map((x) => x.live), list([], [], new Set(), former).live]).toEqual([[false, true], { at: 40, next: false }]);
   for (const n of Object.values(named('F:\\x\\5280527e2064ec63-1.JPG'))) expect(n).toMatch(PICTURE);
   expect(() => address('http://friends.example')).toThrow();
   expect(address('https://friends.example/progress/')).toBe('https://friends.example/progress');

@@ -16,7 +16,7 @@ Made from the code by `tools docs`, never by hand.
 | `land_rest` | `base`, `land_given` |  | 2 | 19 |
 | `launcher` | `painted`, `ui` |  | 18 | 4456 |
 | `make` |  |  | 13 | 2186 |
-| `overview` | `painted`, `ui` |  | 118 | 25296 |
+| `overview` | `painted`, `ui` |  | 118 | 25336 |
 | `packet` |  |  | 4 | 309 |
 | `painted` | `ui` |  | 4 | 678 |
 | `rules` | `base` | `today` | 88 | 17636 |
@@ -26,4 +26,4 @@ Made from the code by `tools docs`, never by hand.
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 106 | 12513 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 40 | 12702 |
-| `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 363 | 65900 |
+| `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 363 | 65912 |
