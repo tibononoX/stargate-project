@@ -19,12 +19,11 @@ fn at_ten() -> From {
     From { hour: Some(10.0), now: Some(0.0), ..From::default() }
 }
 
-/// So too, on a world of its own: for what is held to the last bit. On one that other tests had flown over, a flight played again ended a hundredth of a millimetre
-/// from where it had (2026-12-31).
+/// So too, on a world of its own, for what is held to the last bit: on one flown over by other tests, a flight played again ended 0.01 mm off (2026-12-31).
 fn on_its_own(test: impl FnOnce(&desk::card::Card, &Pool, &mut Flown, &mut draw::scene::Scene)) {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
-    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &at_ten(), ([320, 180], common::PLAIN), trust).expect("a world");
+    let window = (([320, 180], common::PLAIN), open::trust(&card, By::default(), &PathBuf::from("../cache")));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &at_ten(), window.0, window.1).expect("a world");
     test(&card, &pool, &mut f, &mut scene);
 }
 
@@ -468,8 +467,7 @@ fn seated(f: &mut Flown) -> Asked {
     sat
 }
 
-/// The way round to the planet left, after the switch, or away from it: one's own is the moon now (`Home`), the planet left the nearest of the
-/// others.
+/// The way round to the planet left, after the switch, or away from it: one's own is the moon now (`Home`), it the nearest of the others.
 fn round_to_the_planet_left(f: &Flown, at: [f64; 3], away: bool) -> Option<[f64; 3]> {
     let off = |o: &sim::space::Body| length([0, 1, 2].map(|i| o.at[i] - at[i]));
     let planets = f.ship.as_ref()?.bodies().iter().filter(|o| matches!(o.key, sim::space::Which::Planet(_)));

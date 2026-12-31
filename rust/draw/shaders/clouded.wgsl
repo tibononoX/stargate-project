@@ -159,7 +159,10 @@ fn thickHere_(c: Cloud_) -> f32 { return dot(c.covers, thickness_(c)) / max(anyO
 // What so thick a cloud sends back of a light so high over it (its cosine): two streams, 0.86 of it going on ahead at each droplet.
 fn sentBack_(thick: f32, mu: f32) -> f32 {
   let on: f32 = 0.14 * thick;
-  return clamp((on + (0.6667 - mu) * (1.0 - exp(-thick / max(mu, 0.02)))) / (1.3333 + on), 0.0, 1.0);
+  // (Under a high light a thin one came out under nought: it hid the land and sent nothing back, a dark stain under a giant overhead. What goes on ahead is no light lost to it
+  // there: 0.26 of its thickness is left by that, and it always sends some.)
+  let counts: f32 = select(thick, 0.26 * thick, mu > 0.6667);
+  return clamp((on + (0.6667 - mu) * (1.0 - exp(-counts / max(mu, 0.02)))) / (1.3333 + on), 0.0, 1.0);
 }
 // What it lets through, all in all: down to the land, or of the land up to the eye. (A droplet sends most of a light on ahead: a thin cloud takes little from bright ice.)
 fn letThrough_(c: Cloud_, mu: f32) -> f32 { return 1.0 - anyOf_(c) * sentBack_(thickHere_(c), mu); }
