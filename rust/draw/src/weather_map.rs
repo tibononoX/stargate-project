@@ -23,6 +23,8 @@ const PICTURES: u32 = 5;
 pub const WINDOWS: [f64; 2] = [256.0, 25.6];
 /// How far from a window's middle the eye may go before it is made anew round it, of that.
 const LEAVES: f64 = 0.3;
+/// How many beats a window stays before it is moved again: an eye that left a world fast had both made anew at every one, some two hundred pictures copied a frame.
+pub const STAYS: u32 = 8;
 const FACES: usize = 6;
 
 #[repr(C)]
@@ -85,6 +87,9 @@ pub struct WeatherMap {
     ground: (wgpu::Texture, Grounds, Option<i64>),
     /// Where its windows' middles are, their east and north.
     windows: Option<[[V3; 3]; 2]>,
+    /// How many beats ago each was moved; whether one is still to be.
+    moved: [u32; 2],
+    late: bool,
     room: (Lows, Systems, Box<Systems_>),
     radius: f64,
 }
@@ -107,7 +112,9 @@ impl WeatherMap {
         let levels = side.ilog2() + 1;
         let mut begins = vec![0];
         (0..levels).for_each(|l| begins.push(begins[l as usize] + (side >> l) * (side >> l).max(64)));
-        let long = begins[levels as usize];
+        // (Each picture at a whole row of the longest: the five of a window go in one copy, and none begins off the 512 bytes Direct3D asks, for which wgpu
+        // makes a buffer of its own at each copy.)
+        let long = begins[levels as usize].next_multiple_of(side.max(128));
         let buffer = |label, size: u64, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | U::COPY_DST, mapped_at_creation: false });
         let list = buffer("weatherMade_", u64::from(long) * 24, U::STORAGE | U::COPY_SRC);
         let numbers = buffer("the weather's world", size_of_val(&p.numbers) as u64, U::UNIFORM);
@@ -176,6 +183,8 @@ impl WeatherMap {
             smooth,
             ground: (ground, Default::default(), None),
             windows: None,
+            moved: [STAYS; 2],
+            late: false,
             room,
             radius: p.mapped.map.radius_km,
         };
@@ -204,6 +213,10 @@ impl WeatherMap {
     /// Whether both its moments are whole.
     pub fn whole(&self) -> bool {
         self.halves.iter().all(|h| h.hour.is_some() && h.lacks == 0 && h.near == [true; 2])
+    }
+    /// Whether a window is still to be moved round the eye: till then it stands where it was.
+    pub fn late(&self) -> bool {
+        self.late
     }
     fn come(&mut self) -> bool {
         if self.runs.is_some() {
@@ -281,14 +294,23 @@ impl WeatherMap {
             queue.write_texture(picture.as_image_copy(), bytemuck::cast_slice(&cells), layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 24 });
         }
     }
-    /// Its windows round the eye, moved once it is far from their middles.
+    /// Its windows round the eye, moved once it is far from their middles: after the first time, one a beat, and none that was moved less than `STAYS` beats ago.
+    /// One that waits stays where it was, as its reader is told.
     fn look(&mut self, queue: &crate::writes::Queue, eye: V3) {
+        let (first, mut one) = (self.windows.is_none(), false);
         let mut windows = self.windows.unwrap_or([[[0.0; 3]; 3]; 2]);
+        self.late = false;
         for (k, (w, wide)) in windows.iter_mut().zip(WINDOWS).enumerate() {
             let gone = std::array::from_fn::<f64, 3, _>(|k| eye[k] - w[0][k]);
-            if self.windows.is_some() && dot(gone, gone).sqrt() * self.radius < LEAVES * wide {
+            self.moved[k] = self.moved[k].saturating_add(1);
+            if !first && dot(gone, gone).sqrt() * self.radius < LEAVES * wide {
                 continue;
             }
+            if !first && (one || self.moved[k] < STAYS) {
+                self.late = true;
+                continue;
+            }
+            (one, self.moved[k]) = (true, 0);
             let l = base::sums::far(eye[0], eye[2]).max(1e-9);
             let east = [eye[2] / l, 0.0, -eye[0] / l];
             *w = [eye, east, world::map::ways::cross(eye, east)];
@@ -319,24 +341,26 @@ impl WeatherMap {
         let (half, which) = (half as u32, which as u32);
         for l in 0..=self.lessens.len() as u32 {
             let side = self.side >> l;
-            let layout = |k: u32| wgpu::TexelCopyBufferLayout {
-                offset: 4 * u64::from(k * self.long + self.begins[l as usize]),
-                bytes_per_row: Some(4 * side.max(64)),
-                rows_per_image: Some(side),
-            };
-            for k in 0..=PICTURES {
-                let columns = usize::from(k == PICTURES);
-                let (to, layer) = match which.checked_sub(FACES as u32) {
-                    None if columns == 1 => (1, 6 * half + which),
-                    None => (0, 6 * (PICTURES * half + k) + which),
-                    Some(w) if columns == 1 => (3, 2 * w + half),
-                    Some(w) => (2, 2 * PICTURES * w + PICTURES * half + k),
-                };
+            let row = side.max(64);
+            // (So many of its pictures from `k` on, to layers one after the other of one of the card's.)
+            let mut copied = |k: u32, many: u32, to: usize, layer: u32| {
+                let offset = 4 * u64::from(k * self.long + self.begins[l as usize]);
+                let layout = wgpu::TexelCopyBufferLayout { offset, bytes_per_row: Some(4 * row), rows_per_image: Some(self.long / row) };
                 encoder.copy_buffer_to_texture(
-                    wgpu::TexelCopyBufferInfo { buffer: &self.list, layout: layout(k) },
+                    wgpu::TexelCopyBufferInfo { buffer: &self.list, layout },
                     wgpu::TexelCopyTextureInfo { texture: &self.pictures[to], mip_level: l, origin: wgpu::Origin3d { x: 0, y: 0, z: layer }, aspect: wgpu::TextureAspect::All },
-                    wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 },
+                    wgpu::Extent3d { width: side, height: side, depth_or_array_layers: many },
                 );
+            };
+            match which.checked_sub(FACES as u32) {
+                None => {
+                    (0..PICTURES).for_each(|k| copied(k, 1, 0, 6 * (PICTURES * half + k) + which));
+                    copied(PICTURES, 1, 1, 6 * half + which);
+                }
+                Some(w) => {
+                    copied(0, PICTURES, 2, PICTURES * (2 * w + half));
+                    copied(PICTURES, 1, 3, 2 * w + half);
+                }
             }
         }
     }

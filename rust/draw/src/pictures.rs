@@ -257,6 +257,8 @@ pub fn laid(device: &wgpu::Device, queue: &crate::writes::Queue, d: &wgpu::Textu
     for level in 0..d.mip_level_count {
         let size = d.size.mip_level_size(level, d.dimension);
         let (wide, row) = ((size.width * each) as usize, (size.width * each).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT));
+        // (Each size where Direct3D takes it from: elsewhere wgpu makes a buffer of its own for the copy.)
+        held.resize(held.len().next_multiple_of(512), 0);
         let from = held.len();
         parts.push((level, size, from as u64, row));
         for k in 1..=(size.height * size.depth_or_array_layers) as usize {

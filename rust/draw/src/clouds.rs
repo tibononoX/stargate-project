@@ -90,6 +90,10 @@ impl Scene {
     pub fn clouds_drawn(&self) -> bool {
         self.clouds.drawn()
     }
+    /// Whether its map is still to be made finer round the eye.
+    pub fn clouds_late(&self) -> bool {
+        self.clouds.map.as_ref().is_some_and(WeatherMap::late)
+    }
     /// What was wrong with its map's programs, if anything.
     pub fn clouds_failed(&self) -> Option<&str> {
         self.clouds.map.as_ref().and_then(|m| m.failed())
