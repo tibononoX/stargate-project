@@ -20,6 +20,8 @@ const MOST: usize = 8192;
 const HEAD: usize = SQUARES * SQUARES;
 
 pub(super) struct Showers {
+    /// Its program, not asked of a thread yet; then asked.
+    owed: Option<Order>,
     made: Option<Making>,
     run: Option<wgpu::ComputePipeline>,
     failed: Option<String>,
@@ -35,7 +37,7 @@ pub(super) struct Showers {
     pub held: [[f32; 4]; 3],
 }
 impl Showers {
-    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, pool: &Pool, trust: &Trust) -> (Showers, wgpu::TextureView) {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, trust: &Trust) -> (Showers, wgpu::TextureView) {
         use wgpu::BufferUsages as U;
         let of = program("weather_showers");
         let buffer = |label, size: usize, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: size as u64, usage, mapped_at_creation: false });
@@ -66,10 +68,15 @@ impl Showers {
         let layouts = [Some(&none.0), Some(&none.0), Some(&none.0), Some(&fourth)];
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("the showers"), bind_group_layouts: &layouts, immediate_size: 0 });
         let texts = Texts { corners: None, pixels: None, run: of.run.map(Arc::from) };
-        let made = Making::of(Order::runner(device, (of.name, of.entry), texts, layout, trust), pool, Need::Ahead, Arc::default());
+        let owed = Some(Order::runner(device, (of.name, of.entry), texts, layout, trust));
         let view = picture.create_view(&Default::default());
         let (list, near) = (Vec::with_capacity(HEAD + 2 * MOST), Vec::with_capacity(MOST));
-        (Showers { made: Some(made), run: None, failed: None, told, laid, picture, none: none.1, group, list, near, held: [NONE; 3] }, view)
+        (Showers { owed, made: None, run: None, failed: None, told, laid, picture, none: none.1, group, list, near, held: [NONE; 3] }, view)
+    }
+    pub fn begun(&mut self, pool: &Pool) {
+        if let Some(order) = self.owed.take() {
+            self.made = Some(Making::of(order, pool, Need::Ahead, Arc::default()));
+        }
     }
     pub fn failed(&self) -> Option<&str> {
         self.failed.as_deref()

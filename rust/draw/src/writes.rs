@@ -19,12 +19,15 @@ use crate::belt::Belt;
 /// What is longer, bytes, goes the queue's own way: a whole new list. A frame writes some hundred kilobytes, and at times a list of a megabyte and a little
 /// (the prints', `tracked.rs`).
 const LONG: u64 = 2 << 20;
+/// So many orders wait at the most: where no frame comes to take them (a window that shows none), they go by themselves.
+const WAIT: usize = 64;
 
 struct Open {
     device: wgpu::Device,
     belt: Belt,
-    /// The copies of what was written since the last orders given.
+    /// The copies of what was written since the last orders given, and what was drawn among them (`within`): how many times.
     copies: Option<wgpu::CommandEncoder>,
+    drawn: usize,
     /// The orders given since the last sending, the copies each reads before it; and what waits for them to be sent.
     waiting: Vec<wgpu::CommandBuffer>,
     after: Vec<After>,
@@ -39,6 +42,7 @@ impl Open {
             return None;
         }
         self.belt.shut();
+        self.drawn = 0;
         Some((std::mem::take(&mut self.waiting), std::mem::take(&mut self.after)))
     }
 }
@@ -75,6 +79,7 @@ impl Queue {
                 device: device.clone(),
                 belt: Belt::new(device),
                 copies: None,
+                drawn: 0,
                 waiting: Vec::new(),
                 after: Vec::new(),
             });
@@ -123,16 +128,47 @@ impl Queue {
     pub fn later(&self, orders: wgpu::CommandBuffer) {
         self.later_then(orders, None);
     }
+    /// The same, written by `draws` into the very list what is put goes in, one after another: what a draw is told and the draw, each sent by itself, are five
+    /// of the driver's lists, and three this way; the gate's water and a ride have some twenty draws a frame. It puts nothing itself (that would come after what it draws).
+    pub fn within<T>(&self, device: &wgpu::Device, draws: impl FnOnce(&mut wgpu::CommandEncoder) -> T) -> T {
+        let label = wgpu::CommandEncoderDescriptor { label: Some("what is written") };
+        // (Not held meanwhile: who draws may ask for the queue.)
+        let kept = self.with(|o| o.copies.take());
+        let windows = kept.is_some();
+        let mut encoder = kept.flatten().unwrap_or_else(|| device.create_command_encoder(&label));
+        let drew = draws(&mut encoder);
+        if !windows {
+            self.send(encoder.finish());
+            return drew;
+        }
+        let many = self.with(|o| {
+            debug_assert!(o.copies.is_none(), "put while it was drawn");
+            // (Put all the same: after it, in its place.)
+            if let Some(put) = o.copies.replace(encoder) {
+                o.waiting.extend(o.copies.replace(put).map(wgpu::CommandEncoder::finish));
+            }
+            o.drawn += 1;
+            o.drawn
+        });
+        if many.is_some_and(|m| m >= WAIT) {
+            self.send_all([]);
+        }
+        drew
+    }
     /// The same, and what is to be done once they are sent: a buffer they fill asked back.
     pub fn later_then(&self, orders: wgpu::CommandBuffer, then: Option<After>) {
         let mut mine = Some((orders, then));
-        self.with(|o| {
+        let many = self.with(|o| {
             if let Some((orders, then)) = mine.take() {
                 o.waiting.extend(o.copies.take().map(wgpu::CommandEncoder::finish));
                 o.waiting.push(orders);
                 o.after.extend(then);
             }
+            o.waiting.len()
         });
+        if many.is_some_and(|m| m >= WAIT) {
+            self.send_all([]);
+        }
         // (A job's, or a picture's with no window: at once.)
         if let Some((orders, then)) = mine {
             self.send(orders);
@@ -175,6 +211,20 @@ mod tests {
             }
             device.poll(wgpu::PollType::wait_indefinitely()).expect("read");
             assert_eq!(to.slice(..12).get_mapped_range().expect("there")[..], [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
+            to.unmap();
+            // (Drawn into one list with what is put before each, the same; and none waits for ever where no frame comes.)
+            for k in 0..2u8 {
+                queue.put(&from, 0, &[10 + k; 4]);
+                queue.within(&device, |e| e.copy_buffer_to_buffer(&from, 0, &to, 4 * u64::from(k), 4));
+            }
+            assert_eq!(queue.with(|o| (o.waiting.len(), o.copies.is_some())), windowed.then_some((0, true)), "one list of all");
+            queue.put(&from, 0, &[12; 4]);
+            (0..super::WAIT).for_each(|_| queue.within(&device, |e| e.copy_buffer_to_buffer(&from, 0, &to, 8, 4)));
+            assert_eq!(queue.with(|o| o.drawn), windowed.then_some(2), "sent by themselves");
+            queue.send_all([]);
+            to.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("read"));
+            device.poll(wgpu::PollType::wait_indefinitely()).expect("read");
+            assert_eq!(to.slice(..12).get_mapped_range().expect("there")[..], [10, 10, 10, 10, 11, 11, 11, 11, 12, 12, 12, 12]);
             to.unmap();
         }
     }
