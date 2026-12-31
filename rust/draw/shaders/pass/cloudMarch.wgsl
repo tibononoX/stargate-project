@@ -67,7 +67,7 @@ fn iceOn_(w: Way_, e: f32, end: f32) -> vec2f {
 fn iceAt_(s: f32, long_: f32, towards: f32, dice: f32, px: f32) -> vec4f {
   let q: vec3f = normalize(eye_ + to_ * s);
   let on: vec3f = fr.u_toMap * q;
-  var whole: f32 = columnOver_(on, 0.0, dice).deep.w * 3.6 * clouded_.thick;
+  var whole: f32 = columnOver_(on, 0.0, dice).deep.w * 2.2 * clouded_.thick;
   if (whole > 0.004) {
     // (Drawn out into strands along the wind up there: asked in a row along it, for a shape stretched by a wind that turns would slide.)
     let along_: vec3f = columnsHeld_.leans.xyz / max(length(columnsHeld_.leans.xyz), 1e-9);
@@ -125,7 +125,7 @@ fn lightsAt_(on: vec3f, high: f32, towards: f32) -> Lights_ {
   // (By degrees through its depth, or a tower had a line across it there.)
   let beneath: f32 = 1.0 - smoothstep(-0.5 * ICE_, 0.5 * ICE_, high - clouded_.tops.z * 0.001);
   if (beneath > 0.0) {
-    let ice: f32 = columnOver_(on, 0.0, 0.5).deep.w * 3.6 * clouded_.thick;
+    let ice: f32 = columnOver_(on, 0.0, 0.5).deep.w * 2.2 * clouded_.thick;
     // (A low sun's light went through it hundreds of km off, not here.)
     let left: f32 = mix(1.0, 1.0 / (1.0 + 0.3 * ice / max(mu, 0.15)), smoothstep(0.03, 0.35, mu) * beneath);
     sky += 0.35 * (1.0 - left) * max(mu, 0.0) * direct;
