@@ -52,15 +52,18 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   var tower: f32 = min(c.deep.z * select(1.4, 4.0, c.deep.z > 0.0) - 4.0 * drawn, min(tops.w - c.base - over, over));
   // (Over its head it falls off slowly, for the side is all but level there: a bulge half a km out was a ball two km up.)
   if (tower < 0.0) { tower *= 1.0 + 1.2 * smoothstep(0.4, 0.8, share); }
-  if (tower > out.into) { out = Field_(tower, 34.0, sqrt(share), 1.1 * smoothstep(0.0, 0.2, share), 0.42, 0.07); }
+  // (Finer heaped the nearer its top: a slender one was eaten through there, a lace of balls.)
+  let towers_: f32 = mix(0.42, 0.24, smoothstep(0.35, 0.8, share));
+  if (tower > out.into) { out = Field_(tower, 34.0, sqrt(share), 1.1 * smoothstep(0.0, 0.2, share), towers_, 0.07); }
   // (Its anvil: where a storm's ice lies thick round its head, a flat cap drawn out from it, thinner the farther.)
   let round_: f32 = min(c.deep.z + 0.45, 1.2 * c.deep.w - 0.2);
   if (round_ > 0.0) {
     // (Spreading out of the head like a trumpet, thin over most of its way: as a plate it floated over a thin neck, as deep all over it was a bowl.)
     let deep_: f32 = 0.05 + 14.0 * pow(min(round_, 0.6), 4.0);
     let off: f32 = high - 0.88 * tops.w;
-    let cap: f32 = min(4.0 * round_, min(0.45 * (off + deep_), min(0.5 * deep_, 0.9) - off));
-    if (cap > out.into) { out = Field_(cap, 9.0, clamp(0.5 + 0.6 * off / deep_, 0.0, 1.0), min(0.5 * deep_, 0.7), 0.05 + min(0.25 * deep_, 0.3), 0.05); }
+    // (All but level on top, its underside rising to the rim.)
+    let cap: f32 = min(4.0 * round_, min(0.45 * (off - 0.3 + 1.4 * deep_), 0.3 - off));
+    if (cap > out.into) { out = Field_(cap, 9.0, clamp(0.5 + 0.6 * off / deep_, 0.0, 1.0), min(0.3 * deep_, 0.3), 0.04 + min(0.15 * deep_, 0.2), 0.05); }
   }
   // (Middle: a sheet, small heaps with sky between them where it is thin, whole and rolling the deeper in it.)
   let half_: f32 = 0.04 + 0.6 * k.y;
@@ -80,7 +83,7 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   let in_: f32 = smoothstep(-0.3, 0.3, tower);
   out.up = mix(out.up, sqrt(share), in_);
   out.swells = mix(out.swells, 1.1 * smoothstep(0.0, 0.2, share), in_);
-  out.heaps = mix(out.heaps, 0.42, in_);
+  out.heaps = mix(out.heaps, towers_, in_);
   out.up = clamp(out.up, 0.0, 1.0);
   // (Heaped on their heads and sides; their bases, where the damp first turns to droplets, all but level.)
   out.heaps *= mix(0.3, 1.0, smoothstep(0.0, 0.3, out.up));

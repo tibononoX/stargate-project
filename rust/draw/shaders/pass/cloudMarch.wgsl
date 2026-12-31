@@ -63,21 +63,26 @@ fn iceOn_(w: Way_, e: f32, end: f32) -> vec2f {
   let falls: bool = foot.x <= foot.y && foot.x > 0.0;
   return vec2f(max(head.x, 0.0), min(select(head.y, foot.x, falls), end));
 }
-// Its light and what it lets through, asked at one place in it, the ray so `long_` in it, km.
+// What the ice sends (all of it, were it whole) and, whole, lets through along the ray; how far of it is taken, to where it goes, how long that is, km.
+var<private> ice_: vec4f;
+var<private> iceDone_: f32;
+var<private> iceEnd_: f32;
+var<private> iceLong_: f32;
+// How much of it there is half way in it, and where the ray is.
+var<private> iceMid_: f32;
+var<private> iceThere_: f32;
+// Its light and what it lets through were it whole, asked at one place in it, the ray so `long_` in it, km.
 fn iceAt_(s: f32, long_: f32, towards: f32, px: f32) -> vec4f {
   let q: vec3f = normalize(eye_ + to_ * s);
   let on: vec3f = fr.u_toMap * q;
-  var whole: f32 = columnOver_(on, 0.0, true).deep.w * 2.2 * clouded_.thick;
-  if (whole > 0.004) {
-    // (Drawn out into strands along the wind up there: asked in a row along it, for a shape stretched by a wind that turns would slide.)
-    let along_: vec3f = columnsHeld_.leans.xyz / max(length(columnsHeld_.leans.xyz), 1e-9);
-    let p: vec3f = on * (R_KM_ + clouded_.tops.z * 0.001) - columnsHeld_.slid.xyz;
-    var strands: f32 = 0.0;
-    for (var k: i32 = -2; k <= 2; k++) { strands += 0.2 * shape_(p + along_ * (f32(k) * 1.7), 17.67, max(px, 0.1)).x; }
-    whole *= mix(0.12, 1.25, smoothstep(0.28, 0.72, strands));
-  }
+  iceMid_ = columnOver_(on, 0.0, true).deep.w;
+  // (Drawn out into strands along the wind up there: asked in a row along it, for a shape stretched by a wind that turns would slide.)
+  let along_: vec3f = columnsHeld_.leans.xyz / max(length(columnsHeld_.leans.xyz), 1e-9);
+  let p: vec3f = on * (R_KM_ + clouded_.tops.z * 0.001) - columnsHeld_.slid.xyz;
+  var strands: f32 = 0.0;
+  for (var k: i32 = -2; k <= 2; k++) { strands += 0.2 * shape_(p + along_ * (f32(k) * 1.7), 17.67, max(px, 0.1)).x; }
+  let whole: f32 = 2.2 * clouded_.thick * mix(0.12, 1.25, smoothstep(0.28, 0.72, strands));
   let deep: f32 = whole * min(long_ / ICE_, 2.5);
-  if (deep < 0.004) { return vec4f(0.0, 0.0, 0.0, 1.0); }
   let up: f32 = clouded_.tops.z / world_.R_;
   let mu: f32 = dot(on, fr.u_toMap * fr.u_sunAt);
   let star: vec3f = fr.u_star * (fr.u_eye / 3.1415927);
@@ -92,7 +97,7 @@ fn iceAt_(s: f32, long_: f32, towards: f32, px: f32) -> vec4f {
   // (In it, the one goes over into the other by degrees: there is light all round.)
   let in_: f32 = 1.0 - smoothstep(0.5 * ICE_, 0.5 * ICE_ + 0.4, abs(clouded_.begins.w - clouded_.tops.z) * 0.001);
   let over: f32 = smoothstep(1.0, -1.0, along / mix(0.02, 0.6, in_));
-  let upright: f32 = 0.5 * whole;
+  let upright: f32 = 0.5 * whole * iceMid_;
   let shows: f32 = mix((0.2 + 0.13 * min(ahead_(0.6, towards), 9.0)) * mix(0.5, 1.5, smoothstep(0.0, 0.35, mu)) / (1.0 + 0.3 * upright / max(mu, 0.12)), 0.72, over);
   return vec4f((1.0 - left) * (sun * shows + 0.6 * others + 0.8 * sky), left);
 }
@@ -149,13 +154,6 @@ fn sends_(l: Lights_, f: Field_, much: f32, into: f32, at: vec3f, sun: vec3f, to
   let back: vec3f = mix(FROM_LAND_, 0.35, much * smoothstep(0.1, 0.4, f.up) * smoothstep(0.4, 0.8, f.swells)) * (1.0 - 0.75 * f.up) * hollow * (max(l.mu, 0.0) * l.direct + l.sky);
   return light + open * (0.75 * l.sky + 0.45 * l.others) + back;
 }
-// What the ice sends (all of it, were it whole) and lets through along the ray; how far of it is taken, to where it goes, how long that is, km.
-var<private> ice_: vec4f;
-var<private> iceDone_: f32;
-var<private> iceEnd_: f32;
-var<private> iceLong_: f32;
-// How much of it there is where the ray is: none round a storm's head, whose cap it is there (cloud_field.wgsl), or it lay bright and flat across the storm's own shade.
-var<private> iceThere_: f32 = 1.0;
 // The ice up to so far along the ray taken, by how much of it lies there. (Met whole at one place, by each ray's dice, it lay before a storm that stands in it for some rays and
 // behind it for others: rows of dots.)
 fn iceTo_(s: f32, light: ptr<function, vec3f>, far: ptr<function, vec2f>, left: ptr<function, f32>) {
@@ -175,7 +173,9 @@ fn metAt_(s: f32, px: f32) -> Met_ {
   let high: f32 = highAt_(s);
   let p: vec3f = on * (R_KM_ + high);
   let c: Column_ = columnOver_(on, high, true);
-  iceThere_ = 1.0 - smoothstep(-0.55, -0.3, c.deep.z) * smoothstep(0.1, 0.35, c.deep.w);
+  // (The ice by what there is here: by what lies half way along it, a storm's own lay over the clear air before the storm, a bright band across its shade. Far off, where the steps
+  // are longer than its patches, by that. None round a storm's head, whose cap it is there.)
+  iceThere_ = mix(c.deep.w * (1.0 - smoothstep(-0.65, -0.5, c.deep.z) * smoothstep(0.1, 0.35, c.deep.w)), iceMid_, smoothstep(12.0, 40.0, s));
   let f: Field_ = fieldOf_(c, high);
   // (So far out that its heaps do not reach there: they are not asked.)
   var into: f32 = f.into + SWELLS_OUT_ * f.swells + f.heaps + f.torn;
@@ -222,6 +222,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     let long_: f32 = min(icy, 25.0);
     ice_ = iceAt_(ice.x + 0.5 * long_, icy, towards, 1.5 * w.pixel / R_KM_ * ice.x);
     ice_ = vec4f(ice_.xyz / max(1.0 - ice_.w, 1e-5), mix(ice_.w, 1.0, smoothstep(0.75 * reach, reach, ice.x)));
+    iceThere_ = iceMid_;
     iceEnd_ = ice.x + long_;
     iceLong_ = long_;
   }
