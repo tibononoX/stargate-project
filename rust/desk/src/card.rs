@@ -9,6 +9,28 @@ use crate::told::By;
 /// The card's memory is taken so much at a time, MB; what is larger has a piece of its own.
 const BLOCK: u64 = 32;
 
+/// What the first of these ways gives; none does, what each said.
+fn first_of<W: Copy + std::fmt::Debug, T>(ways: [W; 2], mut tried: impl FnMut(W) -> Result<T, String>) -> Result<T, Vec<String>> {
+    let mut why = Vec::new();
+    for way in ways {
+        match tried(way) {
+            Ok(got) => return Ok(got),
+            Err(e) => {
+                eprintln!("no card by {way:?}: {e}");
+                why.push(format!("{way:?}: {e}"));
+            }
+        }
+    }
+    Err(why)
+}
+/// No card at all: what the player is told, in the first line (`away::stopped`); then, for the run's log, what Windows lists and what was said.
+fn none_found(wine: bool, cards: &[String], why: &[String]) -> String {
+    let what = "No graphics card this game can use was found: it needs DirectX 12 or Vulkan.";
+    let next = if wine { "On Linux, start it through Steam, with Proton, and bring the card's driver up to date." } else { "Bring your graphics card's driver up to date, then start the game again." };
+    let listed = if cards.is_empty() { "none".into() } else { cards.join("; ") };
+    format!("{what} {next}\nThe cards listed: {listed}\n{}", why.join("\n"))
+}
+
 #[derive(Clone)]
 pub struct Card {
     pub adapter: wgpu::Adapter,
@@ -41,9 +63,20 @@ impl Card {
         Ok((card, surface.ok_or("the window takes no picture")?))
     }
 
+    /// By the way asked for; that one finding no card that will do, by the other: Wine on Linux has no DirectX 12 of its own (ticket 292).
     fn made(by: By, window: Option<Arc<Window>>) -> Result<(Card, Option<wgpu::Surface<'static>>), String> {
+        let ways = [wgpu::Backends::DX12, wgpu::Backends::VULKAN];
+        first_of(if by.vulkan { [ways[1], ways[0]] } else { ways }, |way| {
+            if ways.iter().position(|w| *w == way) < Some(by.without.into()) {
+                return Err("as if it were not there (--without)".into());
+            }
+            Card::by(by, way, window.clone())
+        })
+        .map_err(|why| none_found(crate::computer::wine().is_some(), &crate::computer::cards(), &why))
+    }
+    fn by(by: By, way: wgpu::Backends, window: Option<Arc<Window>>) -> Result<(Card, Option<wgpu::Surface<'static>>), String> {
         let mut wanted = wgpu::InstanceDescriptor::new_without_display_handle();
-        wanted.backends = if by.vulkan { wgpu::Backends::VULKAN } else { wgpu::Backends::DX12 };
+        wanted.backends = way;
         // (How many tiles of each kind are drawn is written by the game's own shader, `sort`, from the first of each: wgpu would read it again on the card
         // before it draws them, each frame, in a pass and two buffers of its own.)
         wanted.flags.remove(wgpu::InstanceFlags::VALIDATION_INDIRECT_CALL);
@@ -61,6 +94,11 @@ impl Card {
             ..Default::default()
         }))
         .map_err(|e| e.to_string())?;
+        // (Windows' and Linux's own drawing by the processor calls itself a card: a frame would take seconds.)
+        let of = adapter.get_info();
+        if of.device_type == wgpu::DeviceType::Cpu {
+            return Err(format!("{} is no card, the processor draws for it", of.name));
+        }
         let (device, queue) = pollster::block_on(adapter.request_device(&Card::wanted(&adapter, by.blocks))).map_err(|e| e.to_string())?;
         Ok((Card::of(adapter, device, queue, instance), surface))
     }
@@ -150,4 +188,35 @@ impl Card {
 fn told_in_full(e: &(dyn std::error::Error + 'static)) -> String {
     let all = std::iter::successors(Some(e), |e| e.source()).map(ToString::to_string).collect::<Vec<_>>().join(": ");
     all.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_other_way_is_tried_where_the_first_finds_no_card() {
+        let mut asked = Vec::new();
+        let mut with = |there: &[u8]| {
+            asked.clear();
+            let got = first_of([1u8, 2], |w| {
+                asked.push(w);
+                there.contains(&w).then_some(w).ok_or(format!("none by {w}"))
+            });
+            (got, asked.clone())
+        };
+        assert_eq!(with(&[1, 2]), (Ok(1), vec![1]), "the second is left alone");
+        assert_eq!(with(&[2]), (Ok(2), vec![1, 2]));
+        assert_eq!(with(&[]).0.map_err(|e| e.len()), Err(2), "what each said");
+    }
+    /// The player reads the first line alone, cut at 300 letters (`away.rs`, `words`).
+    #[test]
+    fn no_card_is_said_with_what_to_do() {
+        for wine in [false, true] {
+            let said = none_found(wine, &["A card, 8 GB".into()], &["Backends(DX12): none".into()]);
+            let first = said.lines().next().unwrap_or("");
+            assert!(first.len() < 300 && first.contains("driver") && first.contains("Proton") == wine && !first.contains("Backends"), "{first}");
+            assert!(said.contains("The cards listed: A card, 8 GB\nBackends(DX12): none"), "{said}");
+        }
+    }
 }
