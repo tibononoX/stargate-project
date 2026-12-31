@@ -16,7 +16,8 @@ Marks: **[R]** a page read, in whole or in the part that holds the figure; **[S]
 - **A column's height goes by the world**: as the fourth root of the eruption's strength, as one over the root of the pull, and as one over the fourth root of the air's density. Low and wide under thick air, tall in thin air, and with next to no air a dome of spray as on Io.
 - **How often**: at the Earth's pace a great column is rare on one world and common among the gate's 182: by a guess still to be counted, one somewhere every week. The address book and the maps say where.
 - **The line with the weather**: this plan owns the eruption and the plume as a shape, to 150 km and a day; 11b owns it as an amount in the air from there on ([part 10](33-volcanoes/10-the-line-with-the-weather.md)). Five corrections went into 11b's page.
-- **Fifteen steps, 139 to 224 hours**, all guesses. The first two, 20 to 30 hours, give every live volcano its time, its smoke and its glow.
+- **Worlds that die of it** (the owner, 2026-12-31): some gate worlds went through it already, long ago or lately, by a rule of the seed with the Earth's own odds; one can be in the middle of it ([part 14](33-volcanoes/14-worlds-that-die.md)).
+- **Seventeen steps, 161 to 260 hours**, all guesses. The first two, 20 to 30 hours, give every live volcano its time, its smoke and its glow.
 
 ## The parts
 
@@ -33,8 +34,9 @@ Marks: **[R]** a page read, in whole or in the part that holds the figure; **[S]
 | [9. How it is built](33-volcanoes/09-how-we-build.md) | The record; billows, wisps and sparks; the gate kept safe; finding one |
 | [10. The line with the weather](33-volcanoes/10-the-line-with-the-weather.md) | Who builds what; what is handed over and given back; 11b corrected |
 | [11. The steps](33-volcanoes/11-the-steps.md) | Their order and why; each with what is done when |
-| [12. Choices and sources](33-volcanoes/12-choices-and-sources.md) | Six choices; what is least sure; references; sources |
+| [12. Choices and sources](33-volcanoes/12-choices-and-sources.md) | Seven choices; what is least sure; references; sources |
 | [13. As it happens](33-volcanoes/13-as-it-happens.md) | Whose hours; how a flow comes with nothing seen to jump; how often among the gate's worlds, and how a player hears of it |
+| [14. Worlds that die](33-volcanoes/14-worlds-that-die.md) | What really ends a world; how often; what is seen by how long ago; how the seed tells it; one that is dying now |
 
 ## The steps
 
@@ -57,3 +59,5 @@ Every one **not begun**. Hours and costs are guesses; a cost is when the thing i
 | VO13 | Other airs, ice and sea | 10 to 16 | as VO2 to VO8 | VO8 |
 | VO14 | What is heard | 6 to 10 | none | VO5; the sound's plan |
 | VO15 | What the weather takes | 3 to 6 | none | VO1; read by 11b's AC3 |
+| VO16 | A world's past, by its seed: whole, healing, broken, dead | 10 to 16 | none | |
+| VO17 | A world that is dying now | 12 to 20 | as VO4, VO5, VO9 | VO1, VO4, VO5, VO9, VO16; 11b's AC3 |
