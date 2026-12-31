@@ -140,6 +140,20 @@ impl<'a> Binder<'a> {
             }
         }
     }
+    /// A sleeve's head goes over from his collar bone to his arm along more of it than his skin does: with his arms down it slopes, where it stood out as wide as his shoulders are thick.
+    fn shouldered(&self, h: &mut Holds, p: P) {
+        let at = |n: &str| self.names.iter().position(|o| o == n);
+        let side = if p[0] > 0.0 { "left" } else { "right" };
+        let (Some(collar), Some(arm)) = (at(&format!("{side}Shoulder")), at(&format!("{side}UpperArm"))) else { return };
+        let [shoulder, elbow, _] = self.m.arm;
+        let along = dot(sub([p[0].abs(), p[1], p[2]], shoulder), unit(sub(elbow, shoulder))) / self.m.size;
+        let t = ((along + 0.05) / 0.23).clamp(0.0, 1.0);
+        let most = t * t * (3.0 - 2.0 * t);
+        if h[arm] > most {
+            h[collar] += h[arm] - most;
+            h[arm] = most;
+        }
+    }
     fn stitched(&self, out: &mut Cut, g: &Given, piece: &mut usize, each: f32) {
         let s = g.sheet;
         let mut parts: Vec<&str> = vec![g.part; s.at.len()];
@@ -170,6 +184,9 @@ impl<'a> Binder<'a> {
         if s.stiff.is_none() && g.part != "boots" {
             self.evened(&mut holds, s);
             for (h, p) in holds.iter_mut().zip(&s.at) {
+                if g.part.starts_with("jacket") {
+                    self.shouldered(h, *p);
+                }
                 self.bent(h, *p);
             }
         }

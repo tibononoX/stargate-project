@@ -332,7 +332,7 @@ pub fn shirt<'a>(b: &Body, m: &Measured) -> Sheet<'a> {
         let p = t.map(|i| b.at[usize::from(i)]);
         // (Laid out round him: none that goes over the line behind him.)
         let turn = p.map(|p| p[0].atan2(p[2] - middle));
-        if p.iter().any(|p| p[1] < low || p[0].abs() > 0.15 * m.size) || (turn.iter().any(|a| *a > 2.0) && turn.iter().any(|a| *a < -2.0)) {
+        if p.iter().any(|p| p[1] < low || p[0].abs() > 0.085 * m.size) || (turn.iter().any(|a| *a > 2.0) && turn.iter().any(|a| *a < -2.0)) {
             continue;
         }
         triangles.push(std::array::from_fn(|k| {

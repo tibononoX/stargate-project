@@ -6,7 +6,7 @@ use crate::pouch::{Make, Size, belted, bent, boxed, face, on_sheet, strap};
 use crate::sheet::{Sheet, Stuff};
 use crate::v::{P, Q, add_k, cross, dot, length, mix, sub, unit};
 
-pub const NYLON: [P; 2] = [[0.078, 0.08, 0.084], [0.19, 0.19, 0.19]];
+pub const NYLON: [P; 2] = [[0.108, 0.11, 0.114], [0.19, 0.19, 0.19]];
 const WEB: [P; 2] = [[0.085, 0.087, 0.09], [0.21, 0.21, 0.205]];
 const HARD: [P; 2] = [[0.075, 0.076, 0.08], [0.3, 0.3, 0.3]];
 

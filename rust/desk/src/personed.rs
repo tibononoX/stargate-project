@@ -360,13 +360,14 @@ impl Personed {
             };
             if let Some(p) = &self.picture {
                 scene.person_wears((&card.device, &card.queue), self.wears, p.side, &p.dots);
-                draw::person::put(&mut self.told, "u_dots", &[p.each]);
             }
             scene.person_put(&card.device, self.whose, &self.model.corners, (&triangles, self.own_sees()))?;
         }
         self.held.unwrap_or(Held::NONE).skin(&w.skin, eye, &mut self.skin);
         draw::person::put(&mut self.told, "u_bones", &self.skin);
         draw::person::put(&mut self.told, "u_from", &self.dark);
+        // (Each frame, as the rest: the same one made anew finds the scene has him already.)
+        draw::person::put(&mut self.told, "u_dots", &[self.picture.as_ref().map_or(1.0, |p| p.each)]);
         // (Whose light he stands in, as `pass_person` reads it: the world's, the jumper's cabin's, the Tel'tak's rooms'.)
         let lit = match aboard {
             None => 1.0,
