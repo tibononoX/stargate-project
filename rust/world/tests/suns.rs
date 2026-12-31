@@ -144,6 +144,28 @@ fn two_suns_give_what_both_do() {
     assert!(dusk.0 < 1e-3 * day.0 && day.1 > 0.0 && (dusk.1 / day.1 - 1.0).abs() < 1e-4, "{seed}: {day:?} {dusk:?}");
 }
 
+/// On high ground a sun shines on from under the level: its light comes from there, not from overhead, till it gives none; as bright just after as just before.
+#[test]
+fn a_sun_under_the_level_lights_a_summit_from_the_level() {
+    let mut hour = Hour::default();
+    let (_, sky, at) = by_day(|f| alone(f, StellarKind::Main, 5000.0..6500.0) && f.env.atmosphere.pressure > 0.5, &mut hour);
+    let table = SkyLight { values: vec![[0.05; 3]; 1024], top: sky.air.top };
+    let day = sky.env.day.minutes * 60_000.0;
+    let (mut shone, mut went) = (0, false);
+    for k in 0..4000 {
+        sky.at(at + day * f64::from(k) / 8000.0, None, &Eye::GATE, &mut hour);
+        hour.lights.clear();
+        let (sun, l) = (hour.sun.at, sky.land_light(&hour, &Eye::GATE, &table, 9000.0, 1.0));
+        if sun[1] <= 0.0 && lum(l.direct) > 0.0 {
+            assert_eq!(l.from[1], 0.0, "{sun:?}");
+            assert!(l.from[0] * sun[0] - l.from[2] * sun[2] > 0.99, "{:?} for a sun at {sun:?}", l.from);
+            shone += 1;
+        }
+        went |= sun[1] < 0.0 && lum(l.direct) == 0.0 && l.from == [0.0, 1.0, 0.0];
+    }
+    assert!(shone > 0 && went, "{shone} {went}");
+}
+
 /// Another sun's dusk ends as slowly as the first's: its light was cut off whole as it came 5.7° under the horizon, down a line across the land seen from space.
 #[test]
 fn another_suns_dusk_is_never_cut() {

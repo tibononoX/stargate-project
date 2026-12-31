@@ -244,9 +244,18 @@ impl Forest {
     pub fn grass_shown(&mut self, on: bool) {
         self.things.grass_shown(on);
     }
-    /// Its grass made again from these forms; none, from those last given, if any (on another card).
-    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
+    /// Its grass made again from these forms.
+    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: crate::made::Forms) {
         self.things.regrow(p, pool, forms);
+    }
+    /// On another card, the last one lost: all of it begun anew, for each piece is put on the card once; what a viewer set of it, as it was.
+    pub(crate) fn again(&mut self, p: &Placed, pool: &Pool) {
+        let was = std::mem::replace(self, Forest::new(p, pool));
+        self.shown_told = was.shown_told;
+        self.show(&was.shown, was.cleared);
+        self.keep_within((was.kept, was.things.kept));
+        (self.level, self.trees_alone) = (was.level, was.trees_alone);
+        self.things.as_were(was.things, p, pool);
     }
     /// All its near trees drawn at one level (0 in full, 1 their middle one, 2 their far one); or, with none, each by its size on the screen: from the next
     /// beat.
@@ -281,7 +290,7 @@ impl Forest {
                     let how2 = [if m.lies { 1.0 } else { 0.0 }, if t.south { 1.0 } else { 0.0 }, lean[0] as f32, lean[1] as f32];
                     lists.push((which, Stood { place, how: [t.told() as f32, t.light as f32, 0.0, 1.0], how2, which: which as u32, bend }));
                     if let Some((young, at, big)) = crate::lain::nursed(&self.grown, t, [x, z], lean) {
-                        lists.push((young, nursling(t, (young, at, big), 0.0, 1.0)));
+                        lists.push((young, crate::bent::nursling(t, (young, at, big), 0.0, 1.0)));
                     }
                 }
             }
@@ -536,7 +545,7 @@ impl Forest {
                 // (Its young one, if it bears one, as far as a tree of a common size is a model: past that, under a pixel or two of its picture.)
                 if let Some((young, at, big)) = crate::lain::nursed(&self.grown, t, [x, z], lean) {
                     let far = forced(to, self.level, (0..3).map(|k| (at[k] - eye[k]) * (at[k] - eye[k])).sum::<f64>().sqrt() * zoom);
-                    levelled(&mut lists, young, (to, far), |from, to| nursling(t, (young, at, big), from, to));
+                    levelled(&mut lists, young, (to, far), |from, to| crate::bent::nursling(t, (young, at, big), from, to));
                 }
             }
         }
@@ -705,12 +714,6 @@ fn creeps(crept: &Option<Shown>, kept: Option<([f64; 2], f64)>) -> impl Iterator
 /// Whether a world's tree there is left out, past the patch they are kept to (its middle on the chart now, its reach, m).
 pub(crate) fn outside(kept: Option<([f64; 2], f64)>, [x, z]: [f64; 2]) -> bool {
     kept.is_some_and(|(c, r)| (x - c[0]).hypot(z - c[1]) > r)
-}
-/// The young tree a dead one `t` bears (`lain::nursed`: which, where, how big), its share of the dither (from, to): upright, its slope none.
-fn nursling(t: &world::woods::Standing, (young, at, big): (usize, [f64; 3], f64), from: f64, to: f64) -> Stood {
-    let how2 = [0.0, if t.south { 1.0 } else { 0.0 }, 0.0, 0.0];
-    let (place, how) = ([at[0] as f32, at[1] as f32, at[2] as f32, big as f32], [t.turn as f32, t.light as f32, from as f32, to as f32]);
-    Stood { place, how, how2, which: young as u32, bend: draw::trees::BEND }
 }
 /// Whether a world's tree there is left out, in a clearing: only on the gate's chart, whose the clearing's place is.
 fn clears(cleared: Option<([f64; 2], f64)>, chart: &Chart, [x, z]: [f64; 2]) -> bool {

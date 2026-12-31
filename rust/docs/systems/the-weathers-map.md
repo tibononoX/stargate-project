@@ -37,7 +37,7 @@ In: a `Placed`, its `Made` weather, the hours since the epoch, the way to the ey
 - **Its programs are its own**: `Programs` leaves out all named `weather_`, and only a `WeatherMap` asks for them. With the weather off, it costs nothing.
 - An hour's half is made when that hour comes near: the systems worked out once by the processor and told as a block, then a face a beat, each half size from the
   one before, in a list copied to the pictures. As an hour ends its half is made anew for the next but one, while the other stands alone (`tell`): two halves are enough.
-- Its climate's grounds (`Grounds`: land, warmth, dryness, each layer's share, how often and how hard it rains, how it rises and its coast's fog) are a cube of the map's own cells in four layers, turned once a day of the weather's.
+- Its climate's grounds (`Grounds`: land, warmth, dryness, each layer's share, how often and how hard it rains, how it rises and its coast's fog) are a cube of the map's own cells in four layers, turned once a day of the weather's: the next day's worked out ahead, a share a beat (`AHEAD`), a new world's first over `FIRST` beats before its clouds come (`WeatherMap::grounded`; whole in one beat, 25 to 75 ms); a day jumped to, at once.
 - **Moved, not laid over**: each moment is read back along its own wind aloft by its time from now, so a band goes on rather than paling and coming again.
 - **The windows** (512 and 51 km wide) are planes round the eye's way, one moved made anew for both hours in one beat, once the eye is 0.3 of a half from its middle; one a
   beat, and none twice within `STAYS` beats (2026-12-31: an eye leaving a world fast had both made anew at every one). One that waits stands where it was. They hold what the rule has there.

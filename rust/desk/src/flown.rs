@@ -319,8 +319,9 @@ impl Flown {
         if let Some(g) = &self.over.light.galaxy {
             scene.stars(&card.device, &card.queue, g)?;
         }
-        // (What a running copy read again of the Ascended Editor's Saved, laid over again: the new card's block has the world's as it was built.)
-        self.forest.regrow(self.over.place(), pool, None);
+        // (Its woods and all that lies among them, the walls of the caves near and the tracks on its ground: put on a card once each, and none was there again.)
+        self.forest.again(self.over.place(), pool);
+        (self.caved, self.shown) = Default::default();
         self.remade_anew();
         Ok(scene)
     }
