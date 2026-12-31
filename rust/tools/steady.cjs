@@ -4,6 +4,8 @@
 // shaders it compiled apart for each program's file name: 16 to 19 GB a day went to them on the owner's disk (2026-12-24, docs/recipes/every-build-tried.md,
 // "Its caches"). So a test is started as test-<its crate>-<its name>.exe, the same file under a second name (a hard link: no copy, no place on the disk), in a
 // folder of its own beside it, steady\<its name with its hash>, so that no two programs meet on one name. Any other program is started as it is.
+// Its .pdb goes with it, under the name it has: the program looks for it by that beside itself, and without it knows no function's name (desk's memory tests
+// passed from 2026-12-24 to 2026-12-31 whatever asked for memory, as they tell who asks by the names).
 // (The name begins with neither desk nor ascended: the sessions' turns take those for open copies of the game.)
 'use strict';
 const { spawn } = require('node:child_process');
@@ -16,16 +18,24 @@ function steady(program, crate = process.env.CARGO_PKG_NAME) {
   if (!name || path.basename(path.dirname(program)) !== 'deps') return program;
   const as = `test-${!crate || crate === name ? name : `${crate}-${name}`}.exe`;
   const kept = path.join(path.dirname(program), 'steady', path.basename(program, path.extname(program)));
-  const same = (link) => {
-    const [a, b] = [program, link].map((p) => fs.statSync(p, { bigint: true, throwIfNoEntry: false }));
+  const same = (link, of = program) => {
+    const [a, b] = [of, link].map((p) => fs.statSync(p, { bigint: true, throwIfNoEntry: false }));
     return b !== undefined && a.ino === b.ino && a.dev === b.dev;
+  };
+  const names = program.replace(/\.exe$/i, '.pdb');
+  const named = (folder) => {
+    const link = path.join(folder, path.basename(names));
+    if (!fs.existsSync(names) || same(link, names)) return;
+    fs.rmSync(link, { force: true });
+    fs.linkSync(names, link);
   };
   // (The last build's still runs, so its name cannot be had: another folder, the name the same.)
   for (const folder of [kept, `${kept}-${process.pid}`]) {
     const link = path.join(folder, as);
     try {
-      if (same(link)) return link;
       fs.mkdirSync(folder, { recursive: true });
+      named(folder);
+      if (same(link)) return link;
       fs.rmSync(link, { force: true });
       fs.linkSync(program, link);
       if (folder === kept) tidy(kept);

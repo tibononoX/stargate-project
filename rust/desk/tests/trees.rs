@@ -119,11 +119,8 @@ fn the_shadows_stay_off_across_beats() {
     });
 }
 
-/// Where one stands 15 m from the grown bamboo nearest to a place of world 35, its latitude and its longitude, degrees.
-fn a_grown_grove(card: &desk::card::Card, pool: &Pool, on: [f64; 2]) -> [f64; 2] {
-    let from = From { place: [0.0, 0.0, 1.7, 0.0, 0.0], on: Some(on), ..From::default() };
-    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
-    let mut f = Flown::new(card, pool, Which::gate(35), &from, ([320, 180], common::PLAIN), trust).expect("a world").0;
+/// Where one stands 15 m from the grown bamboo nearest to where one is, its latitude and its longitude, degrees.
+fn a_grown_grove(f: &mut Flown) -> [f64; 2] {
     let (place, chart) = (f.over.place().clone(), f.over.under.chart);
     let mut woods = world::woods::Woods::default();
     let grown = |t: &&world::woods::Standing| t.tree / world::woods::AGES == world::numbers::kinds::Kind::Bamboo as usize && t.tree % world::woods::AGES == 2;
@@ -131,9 +128,10 @@ fn a_grown_grove(card: &desk::card::Card, pool: &Pool, on: [f64; 2]) -> [f64; 2]
         assert!(woods.hold(&place, f.at.up, reach, usize::MAX), "its woods");
         let off = |t: &world::woods::Standing| t.on(&place, &chart).0;
         if let Some([x, z]) = woods.standing().filter(grown).map(off).min_by(|a, b| a[0].hypot(a[1]).total_cmp(&b[0].hypot(b[1]))) {
-            println!("a grown grove {x:.0}, {z:.0} m from where one stood");
             f.at.up = chart.way([x + 15.0, z], place.globe.radius);
-            return desk::spot::Spot::of(&f).on;
+            let on = desk::spot::Spot::of(f).on;
+            println!("a grown grove {x:.0}, {z:.0} m from where one stood: 15 m from it is {on:?}");
+            return on;
         }
     }
     panic!("no grown bamboo within 2.5 km")
@@ -145,11 +143,11 @@ fn a_grown_grove(card: &desk::card::Card, pool: &Pool, on: [f64; 2]) -> [f64; 2]
 fn a_grove_s_culms_stop_him_one_by_one() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     // (A grown grove wherever the climate has one now, looked for from where one stood; then he stands 15 m from it.)
-    let near = [15.5902545, -76.8731329];
-    let on = a_grown_grove(&card, &pool, near);
-    let from = From { place: [0.0, 0.0, 1.7, 0.0, 0.0], on: Some(on), hour: Some(18.0), now: Some(1_766_332_504_044.0), ..From::default() };
+    let at = |on| From { place: [0.0, 0.0, 1.7, 0.0, 0.0], on: Some(on), hour: Some(18.0), now: Some(1_766_332_504_044.0), ..From::default() };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(35), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(35), &at([15.5701655, -76.8719615]), ([320, 180], common::PLAIN), trust).expect("a world");
+    let on = a_grown_grove(&mut f);
+    f.begun_as(&at(on), &card, &mut scene);
     f.settled(&card, &pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
     f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
@@ -178,13 +176,18 @@ fn a_grove_s_culms_stop_him_one_by_one() {
     }
     assert!(posts.iter().all(|p| p[2] < 0.3), "one post for the whole grove: {posts:?}");
 
-    // (The culm farthest from every other post, so that nothing else stops him; run at from 2 m off, on its clear side.)
+    // (The culm farthest from every other post, so that nothing else stops him; run at till he has come no nearer for half a second.)
     let clear = |c: &[f64; 3]| posts.iter().filter(|p| (p[0] - c[0]).hypot(p[1] - c[1]) > 1e-3).map(|p| (p[0] - c[0]).hypot(p[1] - c[1])).fold(f64::INFINITY, f64::min);
     let culm = *culms.iter().max_by(|a, b| clear(a).total_cmp(&clear(b))).expect("culms");
-    let mut nearest = f64::INFINITY;
-    for _ in 0..600 {
+    let (mut nearest, mut still) = (f64::INFINITY, 0);
+    for _ in 0..900 {
         let [x, _, z] = f.walking.feet().expect("on foot");
-        nearest = nearest.min((x - culm[0]).hypot(z - culm[1]));
+        let off = (x - culm[0]).hypot(z - culm[1]);
+        still = if off < nearest - 1e-3 { 0 } else { still + 1 };
+        nearest = nearest.min(off);
+        if still > 30 {
+            break;
+        }
         f.step(&Asked { walks: true, foot: [0.0, -1.0], yaw: (-(culm[0] - x)).atan2(-(culm[1] - z)), pace: 1, ..Asked::default() });
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
     }

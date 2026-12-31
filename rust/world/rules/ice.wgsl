@@ -52,7 +52,9 @@ fn iceRead(rain: f32, n: vec3f) {
 }
 // How much warmer the place of a bared ice is than the ice keeps it (glaciers.wgsl: -8 °C of summer; from -1 at its snow line to some 4 more at its snout), °C:
 // what its season's snow goes by, or it would lie there all summer.
-fn iceWarms_() -> f32 { return smoothstep(0.0, 0.1, bareIce_) * (7.0 + 5.0 * bareIce_ + 6.0 * iceFoot_()); }
+// `iced`: how much of it ice covers. (Beside its cover too, all along it: the cold goes on some metres past that, and snow lay there in a row of white teeth along both sides of a
+// tongue of ice, ticket 287. A third of it there, as little of the cold as is left: more would bare a rim round ice that lies in snow.)
+fn iceWarms_(iced: f32) -> f32 { return smoothstep(0.0, mix(0.025, 0.1, iced), bareIce_) * mix(0.35, 1.0, iced) * (7.0 + 5.0 * bareIce_ + 6.0 * iceFoot_()); }
 // Its very end, 0 to 1: the last metres of its valley's fall, or what lies before the wall it ends in: rubble. (Its snow, its clear ice and its dirt met there in hard
 // patches, by the lumps its edge is broken with: iceEdge_, 5 °C either way, which `iceWarms_` is over there.)
 fn iceFoot_() -> f32 { return max(smoothstep(0.93, 0.985, bareIce_), iceBorder_); }

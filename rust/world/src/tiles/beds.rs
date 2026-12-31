@@ -268,10 +268,28 @@ struct Laying<'a> {
     map: &'a GlobeMap,
     grid: &'a Grid,
     wander: &'a [V3],
+    /// Each cell's bed by its map alone, m.
+    mapped: Vec<f64>,
+}
+/// Each cell's bed by its map alone, m. On a world without water, which has no lakes to end one, over each hollow it crosses at that hollow's rim, and never under where it goes on: brought
+/// down to the floors of its hollows, as deep as 25 km on a small moon, all below them were cut as deep through the land round them (ticket 285).
+fn mapped(plan: &MapPlan, map: &GlobeMap) -> Vec<f64> {
+    let (w, mut beds) = (&plan.water, plan.valleys.bed.iter().map(|v| f64::from(*v)).collect::<Vec<_>>());
+    if map.kit.no_water > 0.5 {
+        let mut full: Vec<f64> = w.ground.iter().map(|v| f64::from(*v)).collect();
+        for (c, d) in w.order.iter().map(|c| *c as usize).filter_map(|c| Some((c, w.next(c)?))) {
+            if full[d] > full[c] {
+                full[c] = full[d];
+                beds[c] = full[d];
+            }
+            beds[c] = beds[c].max(beds[d]);
+        }
+    }
+    beds
 }
 impl Laying<'_> {
     fn bed(&self, c: usize) -> f64 {
-        f64::from(self.plan.valleys.bed[c])
+        self.mapped[c]
     }
     /// Where it runs into a cell: that one's bed, its lake's level.
     fn under(&self, c: usize, d: usize) -> f64 {
@@ -360,12 +378,13 @@ impl Laying<'_> {
             side_by_side(&mut all[c], &told.beds, &ways, self.plan.ground.radius_km * 1000.0);
         }
     }
-    /// Never under what each ends in: its lake's level, its mouth.
+    /// Never under what each ends in: its lake's level, its mouth; on a world without water, the next one's bed (`mapped`).
     fn least(&self, down: &[usize]) -> Vec<f64> {
         let mut least = vec![f64::NAN; self.plan.water.down.len()];
         for c in down {
             least[*c] = match (self.ends(*c), self.plan.water.next(*c)) {
                 (Some(d), _) => self.under(*c, d),
+                (None, Some(d)) if self.map.kit.no_water > 0.5 => self.bed(d),
                 (None, Some(d)) => least[d],
                 (None, None) => self.leaves(*c),
             };
@@ -410,7 +429,7 @@ impl Ground<'_> {
 impl Beds {
     /// Its great craters are told with them (`bowls`): as shallow as its rivers leave them.
     pub fn new(plan: &MapPlan, map: &GlobeMap, (grid, wander): (&Grid, &[V3]), (tile, cells, cones, bowls): (Tile_, &[V4<f32>], &mut Cones, &mut Bowls), crew: Crew<'_>) -> Beds {
-        let laying = Laying { plan, map, grid, wander };
+        let laying = Laying { plan, map, grid, wander, mapped: mapped(plan, map) };
         let land = Ground { tile: &tile, cells, summers: &plan.summers };
         let n = plan.water.down.len();
         debug_assert_eq!(map.size * map.size * 6, n);

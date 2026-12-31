@@ -5,7 +5,7 @@ use base::cache::{Cache, Found, Place, Told};
 use base::num::{Pad, V2, V3 as Three, V4};
 use base::sums::round;
 
-use super::bounds::{Bounds, LIFT};
+use super::bounds::Bounds;
 use super::nodes::{Choice, Detail, Drawn, GRID, Held, Hiding, LEAF, Node, Ranges, Shapes, share_for, side_of, spacing_of};
 use super::shade::{FINEST, chosen};
 use crate::given::{Frame, Lattices};
@@ -271,7 +271,7 @@ impl Land {
         let radius = p.globe.radius + p.globe.land[0];
         let ranges = Ranges::new(radius, detail);
         Land {
-            bounds: Bounds::new(&p.mapped.map),
+            bounds: Bounds::new(p),
             held: Cache::growing("pieces of land", room, ROOM),
             pages: Cache::new("pages", PAGES),
             whole: false,
@@ -375,7 +375,7 @@ impl Land {
         let at = eye.up.map(|v| v * (g.radius + eye.high));
         let sides = sides_of(g, eye, see);
         let bounds = &self.bounds;
-        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
+        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest, sides: &sides };
         let (held, shading, through, making, hurried) = (&mut self.held, &mut self.shading, &mut self.through, &self.making, self.hurried);
         self.shade_share = super::shade::asks(self.shade_share, self.asked_for, (self.crowded && !shading.is_empty(), self.missing.is_empty()));
         shading.clear();
@@ -413,7 +413,7 @@ impl Land {
         let (g, sea, now) = (&p.globe, p.globe.land[0], self.now);
         let at = eye.up.map(|v| v * (g.radius + eye.high));
         let sides = sides_of(g, eye, see);
-        let hiding = Hiding { heights: &|n| self.bounds.of(n), lowest: self.bounds.lowest + LIFT[0], sides: &sides };
+        let hiding = Hiding { heights: &|n| self.bounds.of(n), lowest: self.bounds.lowest, sides: &sides };
         let mut coming = false;
         let mut there = |n: Node, _: f64| {
             let Found::Own(piece) = self.held.get(n) else { return false };
@@ -486,7 +486,7 @@ impl Land {
         self.burn(p, eye);
         let sides = eye.sides.map(|s| side_in(g, &eye.axes, s, at));
         let bounds = &self.bounds;
-        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
+        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest, sides: &sides };
         let choice = Choice { eye: g.to_map(at), radius, ground: eye.ground - sea, ranges: &self.ranges.1, finest: LEAF, hiding: Some(&hiding) };
         self.held.beat();
         self.missing.clear();
@@ -513,7 +513,7 @@ impl Land {
         self.place(p, at, now);
         self.page(p, at);
         self.afar.hurried = self.hurried;
-        self.afar.beat(p, squares, (&sides, eye.pixel), g.to_map(at), now);
+        self.afar.beat(p, squares, (&sides, eye.pixel, self.bounds.highest), g.to_map(at), now);
         let full = self.ask(p, squares, now, if self.lacks { 0 } else { budget });
         let waiting = self.missing.len() - self.making.len();
         self.share = self.share_held.unwrap_or(share_for(self.share, self.detail.k, [ROOM as f64, used as f64, waiting as f64], full));
