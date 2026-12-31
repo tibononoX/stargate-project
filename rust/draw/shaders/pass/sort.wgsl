@@ -35,6 +35,8 @@ const WALLS = 13u;
 
 const FOUND_ = 32u;
 const FOUND_OWN_ = 255u;
+// Only as bare as clear ice begins, 0.12 of world/rules/ice.wgsl `ICE_CLEARS_`, told at four metres of water for the whole, and a little less: a white glacier looks for no crack.
+const ICE_FROM_ = -60.4;
 // Clear ice in a square of four pixels: the least and the most of where it is (x, z) and of how far one sees along it for each metre down; of a pixel's width. None: the least over the most.
 var<workgroup> iceLeast: array<vec4f, 16>;
 var<workgroup> iceMost: array<vec4f, 16>;
@@ -116,18 +118,17 @@ fn iceFound_(t: IceTile_, tile: u32) {
   burning[from_] = many;
 }
 // The clear ice of a square of four pixels, for its tile: where each is and how one sees into it, as `fromG` has them (made/near_kept.wgsl `v_at`, `v_rel`; clear.wgsl).
-fn iceSquare_(at: vec2u, i: u32) {
+fn iceSquare_(at: vec2u, i: u32, icy: bool) {
   var a = vec4f(1e9);
   var b = vec4f(-1e9);
   var w = vec2f(1e9, 0.0);
-  for (var k = 0u; k < 4u; k++) {
+  for (var k = 0u; k < 4u && icy; k++) {
     let c = at + vec2u(k & 1u, k >> 1u);
     if (any(c >= textureDimensions(marks)) || (textureLoad(marks, vec2i(c), 0).x & 3u) != 1u) { continue; }
     let one = textureLoad(u_g, vec2i(c), 0, 0);
     let two = textureLoad(u_g, vec2i(c), 1, 0);
     let px = max(0.7 * bitcast<f32>(one.w), 0.0005);
-    // (Only as bare as clear ice begins, 0.12 of world/rules/ice.wgsl `ICE_CLEARS_`, told at four metres of water for the whole, and a little less: a white glacier looks for none.)
-    if (px > 0.12 || waterFrom(two.y).x >= -60.4) { continue; }
+    if (px > 0.12 || waterFrom(two.y).x >= ICE_FROM_) { continue; }
     let q = bitcast<vec3f>(one.xyz);
     let in_ = wayIn_((q + bitcast<f32>(two.x) * normalize(fr.u_up + q / world_.R_) - fr.u_lift) * fr.u_eyeFrame);
     let its = vec4f(fr.u_eyeAt.xz + (q * fr.u_eyeFrame).xz, in_.xy * in_.z);
@@ -175,7 +176,6 @@ fn firesBy_(q: vec3f, wide: f32) -> u32 {
 @compute @workgroup_size(4, 4)
 fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) i: u32, @builtin(local_invocation_id) in_: vec3u) {
   let local = in_.xy;
-  if (waterKept()) { iceSquare_(2u * square.xy, i); }
   // (One pixel of each square of four tells what its tile needs: the first that is land, so that a square half sky at a ridge is not left out. Land is
   // marked 1; the coarsest pieces 1 and 128. And how low the lowest of the four lies: a sliver of sea in another of them, its tile told none, was coloured
   // as land under water, some 200 pixels along a shore.)
@@ -183,14 +183,18 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
   var p = vec2i(at.xy);
   var land = false;
   var low = 1e9;
+  var icy = false;
   for (var k = 0u; k < 4u; k++) {
     let c = at.xy + vec2u(k & 1u, k >> 1u);
     if (all(c < textureDimensions(marks)) && (textureLoad(marks, vec2i(c), 0).x & 3u) == 1u) {
       p = select(vec2i(c), p, land);
       land = true;
-      low = min(low, bitcast<f32>(textureLoad(u_g, vec2i(c), 1, 0).x));
+      let two = textureLoad(u_g, vec2i(c), 1, 0);
+      low = min(low, bitcast<f32>(two.x));
+      icy = icy || waterFrom(two.y).x < ICE_FROM_;
     }
   }
+  iceSquare_(at, i, icy && waterKept());
   if (land) {
     let a = textureLoad(u_g, p, 0, 0);
     let q = bitcast<vec3f>(a.xyz);
