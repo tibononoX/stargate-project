@@ -131,7 +131,7 @@ fn with_its_own(f: &Flown, there: u32) -> Vec<String> {
     want
 }
 /// World 3000 opened again: its jumper is not there; back there, it is where it was left.
-fn left_there((card, pool): (&Card, &Pool), (f, scene): (&mut Flown, &mut Scene), (there, want, stood): (u32, &[String], Body)) {
+fn left_there((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut draw::scene::Scene), (there, want, stood): (u32, &[String], Body)) {
     let mut goes = |f: &mut Flown, to: u32| {
         assert!(f.open(Which::gate(to), None, pool), "room for it");
         for _ in 0..20_000 {
@@ -151,7 +151,7 @@ fn left_there((card, pool): (&Card, &Pool), (f, scene): (&mut Flown, &mut Scene)
     assert!((0..3).all(|k| (at[k] - stood.at[k]).abs() < 0.3), "left at {:?}, found at {at:?}", stood.at);
 }
 /// The card lost with the ships in the view: drawn on the next, nothing of theirs left from the first.
-fn card_lost((card, pool): (&Card, &Pool), (mut f, scene): (Flown, Scene)) {
+fn card_lost((card, pool): (&desk::card::Card, &Pool), (mut f, scene): (Flown, draw::scene::Scene)) {
     card.lose();
     let next = common::card(false).expect("the card again");
     let trust = open::trust(&next, By::default(), &PathBuf::from("../cache"));

@@ -116,7 +116,10 @@ mod tests {
         (0..MANY).for_each(|k| h.put((k, next(k, h.set()[k]))));
         let set = h.set();
         (h.precise, h.hid) = (true, true);
-        h.anew(&sim::binds::Binds::default());
+        h.displays.named(&sim::binds::Binds::default(), &Default::default());
+        let keys = h.displays.keys;
+        h.anew();
+        assert!(h.displays.keys.iter().zip(&keys).all(|(a, b)| a.as_str() == b.as_str() && !a.as_str().is_empty()));
         assert!(h.set() == set && !h.precise && !h.hid);
         assert!(h.keep(&mut s.game));
         let mut again = Hud::default();
