@@ -169,7 +169,7 @@ impl Relief {
     }
     /// The same, those it does not draw too (the gate, with its own mark; a ship, by its model).
     pub fn stands_round(&self, at: [f64; 2], reach: f64) -> impl Iterator<Item = &Stands> {
-        self.stands.iter().flatten().filter(move |s| (s.at[0] - at[0]).hypot(s.at[1] - at[1]) <= reach)
+        self.stands.iter().flatten().filter(move |s| within([s.at[0] - at[0], s.at[1] - at[1]], reach))
     }
     /// Whether the jumper may set down in its room: refused by what stands in it, the sea under it or its ground too steep; none, not all of it known
     /// yet (every share told, its ground read).
@@ -193,6 +193,11 @@ impl Relief {
             Landing::Clear
         })
     }
+}
+/// Whether it is no longer than that, by its square, which costs next to nothing; its true length asked for only where the two are the same but for a hair.
+fn within([x, z]: [f64; 2], reach: f64) -> bool {
+    let (long, most) = (x * x + z * z, reach * reach);
+    if (long - most).abs() > 1e-9 * most { long < most } else { x.hypot(z) <= reach }
 }
 /// How many cells a ring about the middle has, so far out (in cells).
 fn ring_cells(ring: i64) -> i64 {
