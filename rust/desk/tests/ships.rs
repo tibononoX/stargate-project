@@ -151,14 +151,34 @@ fn left_there((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown,
     assert!((0..3).all(|k| (at[k] - stood.at[k]).abs() < 0.3), "left at {:?}, found at {at:?}", stood.at);
 }
 /// The card lost with the ships in the view: drawn on the next, nothing of theirs left from the first.
+#[test]
+fn a_lost_card_has_its_ships_again() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    card_lost((&card, &pool), (f, scene));
+}
 fn card_lost((card, pool): (&desk::card::Card, &Pool), (mut f, scene): (Flown, draw::scene::Scene)) {
+    let mut held = desk::memory::Memory::default();
+    let mut told = |when: &str| {
+        let gb = |v: Option<[u64; 2]>| v.map_or([0.0; 2], |v| v.map(|v| v as f64 / 1e9));
+        let h = held.held(&card.name);
+        println!("{when}: {:.2?} GB of the card, {:.2?} of the computer", gb(h.vram), gb(h.ram));
+    };
+    told("with its card");
     card.lose();
+    told("lost");
     // (As the window does: let go of before another is made.)
     let size = scene.size();
     drop(scene);
+    told("its scene let go of");
     let next = common::card(false).expect("the card again");
     let trust = open::trust(&next, By::default(), &PathBuf::from("../cache"));
     let mut scene = f.again(&next, pool, (size, common::PLAIN), trust).expect("all made again");
+    told("another scene made");
     f.settled(&next, pool, &mut scene).expect("settled");
     f.frame(&next, pool, &mut scene, 1.0 / 60.0).expect("a frame");
 }

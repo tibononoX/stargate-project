@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used)]
 use sim::craft::{ALL, Craft};
 use sim::ship::{Ask, Body, V3, World, flown, matrix_of};
-use sim::struck::{Hard, struck};
+use sim::struck::{Hard, grounded, struck};
 
 const DT: f64 = 1.0 / 120.0;
 fn along(v: V3) -> f64 {
@@ -63,6 +63,14 @@ fn it_rests_with_its_engine_on() {
         let there = World::plain(9.81, &finer);
         let [awake, rests] = [Body { asleep: false, ..b }, b].map(|b| beats(b, Ask::default(), &there, 600));
         println!("{craft:?}: awake, thrown {:.2} m up, leaning {:.0} degrees; at rest {:.2}", awake.at[1] - b.at[1], leans(&awake), rests.at[1] - b.at[1]);
+        assert!(rests.at == b.at && rests.q == b.q);
+        // (The fine ground gone from under it for one beat, the whole map's told in its stead, metres higher on one side: awake, it was put up there, and stayed as it was left.)
+        let coarse = |_: f64, z: f64| if z < 0.0 { 2.6 } else { 0.0 };
+        let [awake, rests] = [Body { asleep: false, ..b }, b].map(|b| {
+            let b = grounded(&beats(b, Ask::default(), &World::plain(9.81, &coarse), 1), &coarse).0;
+            beats(b, Ask::default(), &world, 1200)
+        });
+        println!("  the ground gone for a beat: awake, left {:.2} m up, leaning {:.0} degrees; at rest {:.2}", awake.at[1] - b.at[1], leans(&awake), rests.at[1] - b.at[1]);
         assert!(rests.at == b.at && rests.q == b.q);
         assert!(beats(rests, Ask { lift: 1.0, ..Ask::default() }, &world, 600).at[1] > b.at[1] + 2.0, "{craft:?} asked up");
     }

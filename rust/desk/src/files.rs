@@ -1,10 +1,11 @@
+#[cfg(not(target_arch = "wasm32"))]
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::mpsc::{Sender, channel};
 use std::thread::JoinHandle;
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 pub struct Folder(pub PathBuf);
 
@@ -17,18 +18,20 @@ impl draw::given::Files for Folder {
 
 /// A file of the player's, read: in a page, kept in the browser by its name. None: there is none. One held by another program a moment (a backup, an antivirus) is waited for, and a letter
 /// that is none loses itself alone: taken for a file that is not there, it would be written over, and all that was kept in it lost.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn text(file: &Path) -> Option<String> {
-    #[cfg(target_arch = "wasm32")]
-    return crate::web::read(&file.file_name()?.to_string_lossy());
     for _ in 0..HELD {
         match std::fs::read(file) {
             Ok(all) => return Some(String::from_utf8(all).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())),
             Err(e) if e.kind() == io::ErrorKind::NotFound => return None,
-            Err(_) => std::thread::sleep(Duration::from_millis(100)),
+            Err(_) => std::thread::sleep(std::time::Duration::from_millis(100)),
         }
     }
-    #[cfg(not(target_arch = "wasm32"))]
     None
+}
+#[cfg(target_arch = "wasm32")]
+pub fn text(file: &Path) -> Option<String> {
+    crate::web::read(&file.file_name()?.to_string_lossy())
 }
 /// Put in the place of what was there, whole or not at all: written beside it and onto the disk itself, then given its name. (Written over, a full disk or the power cut would leave it empty.)
 #[cfg(not(target_arch = "wasm32"))]
