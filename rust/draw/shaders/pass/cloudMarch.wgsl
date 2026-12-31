@@ -225,9 +225,10 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     let thick: f32 = thickIn_(m.f, m.into) * clouded_.thick * (1.0 - smoothstep(0.75 * reach, reach, s));
     if (thick < 0.02) {
       // (Out of them: as far as the nearest is, a little less for it is not quite a distance.)
+      // (Never less than a fine step, longer the more it has taken: one that goes along their tops ran out of them, and showed the sea through a deck.)
       // (Within reach of its heaps, half as far: their sides are steeper than they are far.)
       let far_: f32 = -(m.into + m.f.torn);
-      last = clamp(select(0.75, 0.5, m.f.into + SWELLS_OUT_ * m.f.swells + m.f.heaps + m.f.torn > 0.0) * far_, fine_(s), 0.2 * s + 1.0);
+      last = clamp(select(0.75, 0.5, m.f.into + SWELLS_OUT_ * m.f.swells + m.f.heaps + m.f.torn > 0.0) * far_, fine_(s) * (1.0 + 0.06 * f32(k)), 0.2 * s + 1.0);
       s += last;
       inside = 0.0;
       continue;

@@ -40,7 +40,7 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   // (Towers: how far in from their side, km, a side that draws in with the height: little up to their head, a waist under it, then round to a top. A weak one, less deep at its
   // middle, ends lower. As a height over each place it was no distance, and nothing swelled out of its sides.)
   let share: f32 = clamp(over / (tops.w - c.base), 0.0, 1.0);
-  let drawn: f32 = 1.0 - pow(1.0 - share, 0.3125) + 0.07 * smoothstep(0.08, 0.35, share) * (1.0 - smoothstep(0.45, 0.75, share));
+  let drawn: f32 = 1.0 - pow(1.0 - share, 0.44) + 0.07 * smoothstep(0.08, 0.35, share) * (1.0 - smoothstep(0.45, 0.75, share));
   var tower: f32 = min(c.deep.z * select(1.4, 4.0, c.deep.z > 0.0) - 4.0 * drawn, min(tops.w - c.base - over, over));
   // (Over its head it falls off slowly, for the side is all but level there: a bulge half a km out was a ball two km up.)
   if (tower < 0.0) { tower *= 1.0 + 1.2 * smoothstep(0.4, 0.8, share); }
@@ -48,10 +48,10 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   // (Its anvil: where a storm's ice lies thick round its head, a flat cap drawn out from it, thinner the farther.)
   let round_: f32 = min(c.deep.z + 0.45, 1.2 * c.deep.w - 0.2);
   if (round_ > 0.0) {
-    let deep_: f32 = 0.1 + 0.75 * smoothstep(0.0, 0.5, round_);
+    let deep_: f32 = 0.04 + 0.8 * smoothstep(0.0, 0.5, round_);
     let off: f32 = high - 0.88 * tops.w;
     let cap: f32 = min(4.0 * round_, min(0.6 * (off + deep_), 0.5 * deep_ - off));
-    if (cap > out.into) { out = Field_(cap, 9.0, clamp(0.5 + 0.6 * off / deep_, 0.0, 1.0), 0.45, 0.25, 0.05); }
+    if (cap > out.into) { out = Field_(cap, 9.0, clamp(0.5 + 0.6 * off / deep_, 0.0, 1.0), 0.6 * deep_, 0.05 + 0.25 * deep_, 0.05); }
   }
   // (Middle: a sheet, small heaps with sky between them where it is thin, whole and rolling the deeper in it.)
   let half_: f32 = 0.04 + 0.6 * k.y;
