@@ -40,7 +40,7 @@ impl Before {
         }
         let globe = &of.0.globe;
         let (up, km) = (globe.to_map(up), of.0.mapped.map.radius_km);
-        let far = |at: [f64; 3]| base::sums::length(core::array::from_fn(|k| up[k] - at[k])) * km;
+        let far = |at: [f64; 3]| base::sums::length::<3>(core::array::from_fn(|k| up[k] - at[k])) * km;
         if self.asked.is_none() && self.hour.is_none_or(|(h, at)| (hours - h).abs() >= ASKED_EACH || far(at) > GONE) {
             self.hour = Some((hours, up));
             let of = of.clone();
