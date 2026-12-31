@@ -200,8 +200,7 @@ impl crate::scene::Scene {
     /// The way's rings this frame: four numbers a point.
     pub fn trip_ways(&self, queue: &crate::writes::Queue, rings: &[f32]) {
         let Some((picture, [w, h])) = &self.trip.ways else { return };
-        let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * w), rows_per_image: Some(*h) };
-        queue.write_texture(picture.as_image_copy(), bytemuck::cast_slice(rings), layout, wgpu::Extent3d { width: *w, height: *h, depth_or_array_layers: 1 });
+        queue.lay(picture.as_image_copy(), bytemuck::cast_slice(rings), wgpu::Extent3d { width: *w, height: *h, depth_or_array_layers: 1 });
     }
     /// A size's half, down to the smallest: each point the mean of the four over it.
     fn trip_halved(&self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, of: &Sized, by: &str) -> Result<(), String> {
