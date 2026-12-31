@@ -16,11 +16,14 @@ var<private> sunk_: f32 = 0.0;
 // Whether any is: `fr.u_seaWaves.w`, 0; under it, the land whole as it was, over it the eye is under water (`drowned`).
 fn waterApart_() -> bool { return fr.u_seaWaves.w == 0.0; }
 
-// How much of it is, so far off, its top so high, m, by its climate (v_climate, v_k, v_north): none where it may be ice (`iceBy_`: none over these warmths), which lies on it.
-fn sunkAt_(off: f32, high: f32) -> f32 {
+// How much of it is, so far off, its top so high and its bed so deep, m, by its climate (v_climate, v_k, v_north): none where it may be ice, which lies on it. `iceBy_` has none over these
+// warmths, whatever its country (1.74 °C at the most) and its floes (none 2 steps under their edge): a deep sea freezes later than shallows, and salt water later than a lake.
+fn sunkAt_(off: f32, high: f32, deep: f32) -> f32 {
   let summer: f32 = v_climate.x + v_k.x - fr.u_land.z * (high - fr.u_land.x);
   let now: f32 = summer - v_k.x + v_k.x * mix(-fr.u_season, fr.u_season, smoothstep(-0.05, 0.05, v_north.z));
-  return (1.0 - smoothstep(0.6667 * apartTo_(), apartTo_(), off)) * smoothstep(6.5, 7.5, summer) * smoothstep(2.6, 3.6, now);
+  let shallow: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep);
+  let salt: f32 = 2.2 * (1.0 - smoothstep(1.0, 3.0, abs(high - fr.u_land.x)));
+  return (1.0 - smoothstep(0.6667 * apartTo_(), apartTo_(), off)) * smoothstep(0.0, 1.0, summer - min(5.3 + shallow, 6.5)) * smoothstep(0.0, 1.0, now - min(1.4 + shallow - salt, 2.6));
 }
 
 // Kept in the last eight bits of how wide its pixel is, where no river's run is (flow.wgsl `flowInto_`, which has them there).

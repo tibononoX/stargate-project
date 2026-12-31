@@ -90,9 +90,10 @@ fn main_() {
   } else if (waterKept() && waterApart_()) {
     // (Its water drawn apart from it near the eye: the land at its bed, apart.wgsl. None by a river, whose bed is narrower than these points stand apart.)
     let top: vec3f = a_from.xyz + world_.R_ * off + select(max(h, fr.u_terrain.y), h, h < fr.u_terrain.y - dips - 0.01) * d;
-    sunk_ = sunkAt_(length(top), h);
-    if (sunk_ > 0.0) {
+    let off_: f32 = length(top);
+    if (off_ < apartTo_()) {
       let deep: f32 = waterUnder_(slot, v_slots, v_abk);
+      sunk_ = sunkAt_(off_, h, deep);
       sunk_ = select(sunk_, 0.0, riversBy_);
       if (deep > 0.0 && sunk_ > 0.0) {
         under_ = sunk_ * deep;
