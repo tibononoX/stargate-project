@@ -172,8 +172,9 @@ impl Flown {
         ([lain, podded].map(|l| crate::weathered::told(&l, 0.0, from)), aged.numbers().map(|v| v as f32))
     }
     /// Whether what they bear is drawn, and what the gate and its DHD do (for who works on the game).
-    pub(crate) fn bears_shown(&mut self, on: bool) {
+    pub(crate) fn bears_shown(&mut self, on: bool) -> String {
         self.berths.wearing.off = !on;
+        String::new()
     }
     /// So many minutes on for what they all bear, as if they had stood where they are (for who works on the game); what the one at hand bears then, in words.
     pub(crate) fn ships_later(&mut self, minutes: f64) -> String {

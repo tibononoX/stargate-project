@@ -368,6 +368,14 @@ fn expected(w: &mut Words) -> Result<Order, String> {
     }
 }
 
+/// Frames told: how many a second, or what each pass of so many takes.
+fn counted(w: &mut Words, passes: bool) -> Order {
+    if passes { Order::Passes(w.number().map_or(200, |n| n.clamp(1.0, 2000.0) as usize)) } else { Order::Frames(w.number().unwrap_or(5.0)) }
+}
+/// The wear drawn or not (`worn off`), else so many minutes more of it.
+fn worn(w: &mut Words) -> Order {
+    w.on().map_or_else(|_| Order::Worn(w.number().unwrap_or(0.0)), Order::Bears)
+}
 /// A line read; none: nothing on it.
 pub fn read(line: &str) -> Result<Option<Order>, String> {
     let mut words = cut(line)?.into_iter();
@@ -409,8 +417,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             (Place::Named(name, Some(n)), true) => Order::Set(Place::Named(name, None), To::Figure(n as f64)),
             (bar, _) => Order::Set(bar, w.to().ok_or("to what? (2.5, or 40%)")?),
         },
-        "frames" => Order::Frames(w.number().unwrap_or(5.0)),
-        "passes" => Order::Passes(w.number().map_or(200, |n| n.clamp(1.0, 2000.0) as usize)),
+        "frames" | "passes" => counted(&mut w, first == "passes"),
         "wait" => waited(&mut w)?,
         "expect" => expected(&mut w)?,
         "screen" => Order::Screen(w.word("all"), w.quoted()),
@@ -439,9 +446,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         }
         "near" => near(&mut w)?,
         "hour" => Order::Hour(w.needed("which hour")?),
-        "worn" if w.word("off") => Order::Bears(false),
-        "worn" if w.word("on") => Order::Bears(true),
-        "worn" => Order::Worn(w.number().unwrap_or(0.0)),
+        "worn" => worn(&mut w),
         "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
         "weather" => Order::Weather(w.on()?),
         "state" => Order::State(w.text("which file")?.into()),
@@ -589,6 +594,11 @@ mod tests {
     }
 
     #[test]
+    fn what_the_wear_costs_is_asked_in_a_view() {
+        assert_eq!([one("passes"), one("passes 50")], [Order::Passes(200), Order::Passes(50)]);
+        assert_eq!([one("worn off"), one("worn on"), one("worn")], [Order::Bears(false), Order::Bears(true), Order::Worn(0.0)]);
+    }
+    #[test]
     fn a_body_of_the_sky_is_gone_near_by_its_name() {
         let of = |line: &str| read(line).expect("read").expect("an order");
         assert_eq!((of("near \"4b\" 2.5"), of("held")), (Order::NearBody("4b".into(), 2.5), Order::Held));
@@ -629,8 +639,6 @@ mod tests {
             ("set \"Height\" 2 6", Order::Set(named("Height", Some(2)), To::Figure(6.0))),
             ("set \"Height\" 2 40%", Order::Set(named("Height", Some(2)), To::Share(0.4))),
             ("frames 3", Order::Frames(3.0)),
-            ("passes", Order::Passes(200)),
-            ("passes 50", Order::Passes(50)),
             ("wait 2", Order::Wait(For::Seconds(2.0), 2.0)),
             ("wait settled", Order::Wait(For::Settled(false), SETTLES)),
             ("wait settled 30 or stop", Order::Wait(For::Settled(true), 30.0)),
@@ -681,8 +689,6 @@ mod tests {
             ),
             ("hour 14.5", Order::Hour(14.5)),
             ("worn 20", Order::Worn(20.0)),
-            ("worn off", Order::Bears(false)),
-            ("worn on", Order::Bears(true)),
             ("flare 2 0.5", Order::Flare(2.0, 0.5)),
             ("weather on", Order::Weather(true)),
             ("state page.json", Order::State("page.json".into())),

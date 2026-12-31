@@ -131,10 +131,7 @@ impl Over {
                 None => wrong("no hour here"),
             },
             Order::Worn(minutes) => Poll::Ready(Ok(f.ships_later(*minutes))),
-            Order::Bears(on) => {
-                f.bears_shown(*on);
-                done()
-            }
+            Order::Bears(on) => Poll::Ready(Ok(f.bears_shown(*on))),
             Order::Weather(on) => {
                 f.clouded.on = *on;
                 done()
