@@ -590,6 +590,7 @@ fn what_is_asked_for_is_said_at_the_next_look() {
         app: file("app"),
         records: file("records"),
         own: true,
+        game: None,
         small: false,
     };
     let (mut reader, now) = (Reader::default(), overview::clock::now());

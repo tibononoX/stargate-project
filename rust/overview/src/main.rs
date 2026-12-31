@@ -18,6 +18,7 @@ use overview::pages::large::Large;
 use overview::pages::{Page, Shown};
 use overview::read::docs;
 use overview::read::issues::{self, Draft};
+use overview::read::mine;
 use overview::read::place::Place;
 use overview::reader::Reader;
 use overview::renew;
@@ -34,6 +35,7 @@ fn main() {
     let Some(place) = small.or_else(|| told("repo").map(|r| Place::of(r.as_ref()))).or_else(Place::found) else {
         return eprintln!("The repository was not found: --repo=<its folder>");
     };
+    let place = Place { game: mine::home().filter(|_| !place.own && !place.small), ..place };
     if args.iter().any(|a| a == "--tickets") {
         let mut git = overview::read::git::Reading::default();
         let made = issues::convert(&place.issues, &docs::bugs(&git.read(&place.repo).bugs), &told("who").unwrap_or_else(|| "overview".into()), now());

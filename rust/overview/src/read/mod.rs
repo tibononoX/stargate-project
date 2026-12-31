@@ -16,6 +16,7 @@ pub mod machine;
 pub mod paces;
 pub mod pictured;
 pub mod place;
+pub mod mine;
 pub mod released;
 pub mod players;
 pub mod plans;
