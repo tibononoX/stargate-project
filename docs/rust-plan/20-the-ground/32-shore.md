@@ -100,7 +100,7 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 
 ## How it goes in the game
 
-Begun on 2026-12-30, after bare rock; paused that evening, **gone on with since 2026-12-31** (the owner). The sand's shape is drafted outside the repository, never built nor tried (`F:/devWeb/stargate-build/rust-game/tools/shore/shores.wgsl`); real coasts are still to be measured (`tools/b117.sh` there). Today a beach is whatever stands under 1 m over the sea (`cw16_`, `made/cover.wgsl` `coverWeights`), heaped 0.8 m high within a step of the water (`shored`, `made/relief.wgsl`).
+Begun on 2026-12-30, after bare rock; paused that evening, **gone on with since 2026-12-31** (the owner). The sand is written whole outside the repository and reads without error, never built nor seen (`F:/devWeb/stargate-build/rust-game/tools/shore/`: `shores.wgsl` its shape, `shoresSeen.wgsl` its pixels, `put.py <rust folder>` lays both in the rules); it goes in once bare rock is handed over; real coasts are still to be measured (`tools/b117.sh` there). Today a beach is whatever stands under 1 m over the sea (`cw16_`, `made/cover.wgsl` `coverWeights`), heaped 0.8 m high within a step of the water (`shored`, `made/relief.wgsl`).
 
 **Whose is what**: the beach's own shapes and the sand the sea has wetted are the ground's; waves, foam, bars of surf, how far the water runs up and the tide are [the water's](../28-water/06-who-and-choices.md) (WA7, WA10). No shoreline moves: every shape starts at the sea's level, where the land meets it today.
 
