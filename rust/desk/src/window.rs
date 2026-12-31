@@ -13,7 +13,7 @@ use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
-use winit::window::{Fullscreen, Window, WindowId};
+use winit::window::{Window, WindowId};
 
 use crate::card::Card;
 use crate::coming::{Begun, Coming};
@@ -28,9 +28,11 @@ use crate::told::Told;
 
 #[cfg(feature = "driven")]
 mod driven;
+mod lost;
 mod pressed;
 mod screen;
 mod telling;
+pub(crate) use lost::NONE_LEFT;
 pub(crate) use screen::{Clock, Screen};
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
@@ -53,13 +55,13 @@ const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the ba
 baked, the page that gives most: from the coarsest violet, blue, cyan, white, pink, dark green";
 /// A frame so long is late, ns: what ran in it is told.
 const LATE: u64 = 100_000_000;
-/// A card lost twice within it is not asked for a third time.
-const SOON: Duration = Duration::from_secs(5);
 
 pub struct Opened {
     pub told: Told,
     pub root: PathBuf,
     pub folder: PathBuf,
+    /// (Before the pool: let go of first, its watch over the pool's threads ends while they are there.)
+    pub late: base::late::Late,
     pub pool: Pool,
     pub reports: Arc<Reports>,
     /// When the program began.
@@ -98,24 +100,8 @@ pub fn open(mut o: Opened, page: Page) -> Result<(), String> {
     let app = App { o: Arc::new(o), page, coming: None, running: None, failed: None };
     let events = EventLoop::new().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Poll);
-    run(events, app)
-}
-/// A page's events are the browser's: the loop is handed to it, and this returns at once.
-#[cfg(target_arch = "wasm32")]
-fn run(events: EventLoop<()>, app: App) -> Result<(), String> {
-    winit::platform::web::EventLoopExtWebSys::spawn_app(events, app);
-    Ok(())
-}
-#[cfg(not(target_arch = "wasm32"))]
-fn run(events: EventLoop<()>, mut app: App) -> Result<(), String> {
-    events.run_app(&mut app).map_err(|e| e.to_string())?;
-    if let Some(r) = &app.running {
-        println!("{}", r.title);
-    }
-    // (The jobs in hand are not waited for, as letting the pool go does: a shader left for later may be 20 s from its end, and the window stood there all
-    // that time, answering nothing. They end with the program; what they write is there whole or not at all.)
-    std::mem::forget(app.o.clone());
-    app.failed.map_or(Ok(()), Err)
+    base::late::frames_here();
+    telling::run(events, app)
 }
 
 struct App {
@@ -130,7 +116,6 @@ struct App {
 struct Running {
     window: Arc<Window>,
     screen: Screen,
-    /// None only while it passes from a lost card to another.
     scene: Option<Scene>,
     /// A whole world, in the place of a view.
     flown: Option<Flown>,
@@ -140,6 +125,8 @@ struct Running {
     watch: crate::watch::Watch,
     /// `--resume`: where it is, kept.
     keeper: Option<crate::resume::Keeper>,
+    /// Since when it is played, its world in.
+    playing: Option<Instant>,
     telemetry: crate::telemetry::Telemetry,
     profiler: Profiler,
     fly: Fly,
@@ -147,7 +134,8 @@ struct Running {
     held: crate::controls::Held,
     told: Instant,
     began: u64,
-    again: Option<Instant>,
+    /// The cards lost, and those that ran short (`lost.rs`).
+    again: lost::Again,
     title: String,
     frames: u32,
     /// The longest frame since it was last told, and when the last one ended.
@@ -199,6 +187,7 @@ impl Running {
         // (No card to draw with: a run too, and the one to know of.)
         let screen = Screen::new(&o.told, &window, page.card()).inspect_err(|e| told("", [0, 0]).stopped(e))?;
         o.reports.card(&screen.card);
+        screen.card.met();
         let telemetry = told(&screen.card.name, [screen.config.width, screen.config.height]);
         let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), dev());
         if o.told.drive.is_some() {
@@ -233,6 +222,7 @@ impl Running {
             o.reports.black.fact("world", world);
         }
         screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
+        screened.keys_named();
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
@@ -269,11 +259,12 @@ impl Running {
             #[cfg(feature = "watch")]
             watch: crate::watch::Watch::new(&o.root, o.folder.clone()),
             keeper: o.told.resume.map(|_| crate::resume::Keeper::new(&o.root)),
+            playing: None,
             telemetry,
             profiler: Profiler::new(4096),
             told: Instant::now(),
             began: 0,
-            again: None,
+            again: Default::default(),
             title: String::new(),
             frames: 0,
             longest: (Duration::ZERO, Instant::now()),
@@ -292,39 +283,6 @@ impl Running {
         })
     }
 
-    /// A lost card met: another asked for, all made again on it, the eye where it was.
-    fn again(&mut self, o: &Opened) -> Result<(), String> {
-        let _open = self.profiler.span(Lane::Frame, &"another card");
-        let Some(scene) = self.scene.take() else { return Err("no card could be had again".into()) };
-        if self.again.is_some_and(|t| t.elapsed() < SOON) {
-            return Err("the card is lost again as soon as it is had".into());
-        }
-        let from = Instant::now();
-        self.again = Some(from);
-        self.screen.let_go();
-        self.screen = Screen::new(&o.told, &self.window, None)?;
-        let card = &self.screen.card;
-        let format = self.screen.config.format;
-        self.scene = Some(match &mut self.flown {
-            Some(f) => {
-                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &crate::files::cache(&o.root)))?;
-                next.much_as(scene.much());
-                next
-            }
-            None => scene.again(&card.device, &card.queue, &o.pool, format)?,
-        });
-        o.reports.card(&self.screen.card);
-        self.screened.lost();
-        self.screened.mapping.ask(&self.screen.card, &o.pool, format);
-        self.grounds.afar.lost();
-        self.scene.iter_mut().for_each(|s| o.reports.watch(s));
-        o.reports.black.say(format_args!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
-        self.telemetry.said(&format!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
-        self.screened.watch.said("the card was lost");
-        println!("the card was lost; another, and all that was on it, in {:.2} s: the picture is back once its programs are", from.elapsed().as_secs_f64());
-        Ok(())
-    }
-
     fn beat(&mut self, o: &Opened) -> Result<crate::screened::Wishes, String> {
         let began = self.profiler.now();
         if self.began > 0 && began - self.began > LATE {
@@ -339,7 +297,7 @@ impl Running {
         }
         self.began = began;
         // (Told to lose it: once, some seconds in.)
-        if o.told.lose && self.again.is_none() && began > 4_000_000_000 {
+        if o.told.lose && !self.again.once() && began > 4_000_000_000 {
             self.screen.card.lose();
         }
         if self.screen.card.lost() {
@@ -382,7 +340,9 @@ impl Running {
         let Some(frame) = frame else { return Ok(Default::default()) };
         let _open = self.profiler.span(Lane::Frame, &"drawn");
         let into = frame.texture().create_view(&Default::default());
+        s.card.queue.open(&s.card.device);
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
+        s.times.iter_mut().for_each(|t| t.opens(&s.card.queue.laps, &mut encoder));
         // (The pads: their presses to the screens; to play, unless a screen holds them.)
         let pads = self.profiler.span(Lane::Frame, &"the pads");
         if o.told.drive.is_none() || o.told.pads {
@@ -422,7 +382,7 @@ impl Running {
         };
         {
             let _sent = self.profiler.span(Lane::Frame, &"sent to the card");
-            s.card.queue.submit([orders]);
+            s.card.queue.send(orders);
         }
         self.flown.iter_mut().for_each(|f| f.sent(scene));
         if let Some(t) = &mut s.times {
@@ -526,7 +486,7 @@ impl Running {
             KeyCode::F6 => self.flown.iter_mut().for_each(Flown::walk),
             KeyCode::PageUp if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(1.0)),
             KeyCode::PageDown if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
-            KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
+            KeyCode::F11 => self.screened.full_other(&self.window),
             // (A page asks for no other card yet: it would only stop.)
             KeyCode::F9 if !cfg!(target_arch = "wasm32") => s.card.lose(),
             KeyCode::F12 => self.marks = self.screened.ui.dev.1,
@@ -547,7 +507,7 @@ impl Running {
             KeyCode::F5 => self.flown.iter_mut().for_each(|f| f.hud.hid = !f.hud.hid),
             KeyCode::F7 => self.scene.iter_mut().for_each(|scene| telling::says(&format!("edges smoothed {}", scene.smoothing().turned()))),
             KeyCode::F8 => {
-                let mut each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
+                let mut each: String = s.times.iter().flat_map(|t| &t.all).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
                 if let Some(ms) = self.flown.as_ref().and_then(Flown::beside_took) {
                     each += &format!("{ms:>8.3} ms Card, the world beside\n");
                 }
@@ -571,6 +531,10 @@ impl Running {
         self.key(key, down);
     }
     fn key(&mut self, key: KeyCode, down: bool) {
+        // (Full screen by its key anywhere, a menu open too, as that setting's help says; not while a key is asked for there.)
+        if down && key == KeyCode::F11 && self.screened.ui.holds() && !self.screened.ui.binds() {
+            return self.pressed(key);
+        }
         // (Esc is the menus', and while one is open every key; in the wormhole none is play's.)
         if down && (key == KeyCode::Escape || self.screened.ui.holds() || self.screened.tunnel()) {
             return;
@@ -615,6 +579,7 @@ impl App {
     fn failed(&mut self, events: &ActiveEventLoop, e: String) {
         #[cfg(target_arch = "wasm32")]
         crate::web::said(&e);
+        let e = if self.running.as_ref().is_some_and(|r| r.screen.card.short()) { NONE_LEFT.into() } else { e };
         if let Some(r) = &mut self.running {
             // (Its report written now, for the run's own log to have it.)
             r.telemetry.stopped(&e);
@@ -641,10 +606,15 @@ impl App {
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => done = r.sized(size.width, size.height),
             WindowEvent::Focused(false) => {
                 r.caught.left();
+                r.held.right = false;
                 r.caught.keep(&r.window, true);
                 r.fly.let_go();
                 r.flown.iter_mut().for_each(Flown::let_go);
             }
+            // (Another keyboard may have been chosen meanwhile.)
+            WindowEvent::Focused(true) => r.screened.keys_named(),
+            // (Held down as the window is come back to, it was pressed for another: Esc, which shut that, is not the menu's.)
+            WindowEvent::KeyboardInput { event, is_synthetic: true, .. } if event.state == ElementState::Pressed => {}
             WindowEvent::KeyboardInput { event, .. } => {
                 let (down, text) = (event.state == ElementState::Pressed, event.text.as_deref());
                 if cfg!(target_arch = "wasm32") {
@@ -660,7 +630,8 @@ impl App {
             WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed => r.clicked(),
             WindowEvent::MouseWheel { delta, .. } => r.wheeled(delta),
             WindowEvent::RedrawRequested => {
-                let asked = r.beat(&self.o);
+                let _late = self.o.late.frame();
+                let asked = r.goes_on(&self.o);
                 let from = r.profiler.now();
                 match asked {
                     Ok(a) => r.answered(events, a),

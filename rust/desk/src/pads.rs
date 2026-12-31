@@ -398,7 +398,7 @@ mod tests {
     #[test]
     fn a_tap_between_two_frames_is_not_missed() {
         let mut h = Held { axes: vec![0.0; HAT + 2], buttons: vec![(false, 0.0), (true, 0.4)], ..Held::default() };
-        [Met::Button(0), Met::Button(1), Met::Button(9), Met::Hat(1, -1.0)].map(|m| h.meets(m));
+        [Met::Button(0), Met::Button(1), Met::Button(9), Met::Hat(1, -1.0)].into_iter().for_each(|m| h.meets(m));
         assert_eq!(h.buttons, [(true, 1.0), (true, 0.4)]);
         assert_eq!(h.axes[HAT..], [0.0, -1.0]);
     }

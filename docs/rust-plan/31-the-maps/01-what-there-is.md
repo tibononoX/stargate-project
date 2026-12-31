@@ -46,7 +46,7 @@ From [the maps' first description](../../webgl-features/01-maps.md), which the R
 | 3 | The compass | Yes; the gate on it by itself since MPG |
 | 4 | Turn, slide, wheel, a click picks | Yes, on planets; **a moon neared vanished** (ticket 215). Wheeling out reaches the galaxy. Ctrl not tried |
 | 5 | Arrows, up and down, Home, Space, N | Yes. Plus and minus not tried |
-| 6 | Names, one's dot at the edge with its arrow, "in the pull of" | Names never lie over one another, but over balls, and are not pressed (ticket 219). The fading of sister moons not tried |
+| 6 | Names, one's dot at the edge with its arrow, "in the pull of" | Names never lie over one another, nor over balls while a side of their own is free, and are pressed as the ball is (ticket 219, 2026-12-30). The fading of sister moons not tried |
 | 7 | Bodies, Whole system, Habitable zone, True scale, Set destination | Yes |
 | 8 | A body's card | Yes; "You are here" of the wrong world from a moon (ticket 216); a moon's name ran into its button (217). When it next hides the sun: not seen on those opened |
 | 9 | Distances in km | Yes; light-seconds between bodies not looked at |

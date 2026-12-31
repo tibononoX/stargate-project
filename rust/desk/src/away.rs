@@ -139,11 +139,35 @@ pub fn told(mut args: Vec<String>, well: bool, first: impl FnOnce() -> u32) -> V
     args
 }
 
+/// Held while the game is open, so that a second copy, that would write over the first one's save, does not begin: what holds it; none: another is open. One that is closing is waited for.
+pub fn alone(own: &Path) -> Option<Option<std::fs::File>> {
+    let mut file = std::fs::OpenOptions::new();
+    file.write(true).create(true).truncate(false);
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::share_mode(&mut file, 0);
+    for _ in 0..40 {
+        match file.open(own.join("open.txt")) {
+            Ok(f) => return Some(Some(f)),
+            // (Windows' word for a file another program has to itself; anything else, a folder nothing can be written in, is no other copy.)
+            Err(e) if e.raw_os_error() == Some(32) => std::thread::sleep(std::time::Duration::from_millis(100)),
+            Err(_) => return Some(None),
+        }
+    }
+    None
+}
+/// Said in a small window: the game is open already.
+pub fn open_already() {
+    #[cfg(windows)]
+    said("Stargate Galaxy is already open.", false);
+    #[cfg(not(windows))]
+    eprintln!("Stargate Galaxy is already open.");
+}
+
 /// What stopped it, said in a small window till it is closed: there is no console to read it in. One line at the most of what went wrong, the rest is in the logs.
 pub fn stopped(why: &str, logs: &Path) {
     let text = words(why, logs);
     #[cfg(windows)]
-    said(&text);
+    said(&text, true);
     #[cfg(not(windows))]
     eprintln!("{text}");
 }
@@ -153,12 +177,12 @@ fn words(why: &str, logs: &Path) -> String {
 }
 #[cfg(windows)]
 #[allow(unsafe_code)] // (Windows' own small window, had by its call alone.)
-fn said(text: &str) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+fn said(text: &str, fault: bool) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_ICONINFORMATION, MB_OK, MB_SETFOREGROUND, MessageBoxW};
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
     let (text, title) = (wide(text), wide("Stargate Galaxy"));
     // SAFETY: both texts end with a zero and outlive the call; it is of no window.
-    unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR) };
+    unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | MB_SETFOREGROUND | if fault { MB_ICONERROR } else { MB_ICONINFORMATION }) };
 }
 
 #[cfg(test)]
@@ -167,6 +191,20 @@ mod tests {
     use crate::made::Made;
     use base::jobs::Pool;
     use world::worlds::Stand;
+
+    /// A second copy finds the first; once that is closed, it begins. Where nothing can be written, the game is played all the same.
+    #[cfg(windows)]
+    #[test]
+    fn one_copy_is_open_at_a_time() {
+        let own = std::env::temp_dir().join(format!("stargate-alone-{}", std::process::id()));
+        std::fs::create_dir_all(&own).expect("a folder");
+        let first = alone(&own);
+        assert!(matches!(first, Some(Some(_))) && alone(&own).is_none());
+        drop(first);
+        assert!(matches!(alone(&own), Some(Some(_))));
+        assert!(matches!(alone(&own.join("nowhere")), Some(None)));
+        std::fs::remove_dir_all(&own).expect("gone");
+    }
 
     #[test]
     fn started_by_a_double_click_it_goes_on_where_the_player_was() {

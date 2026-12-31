@@ -43,7 +43,7 @@ impl Moves {
         self.free.push(at);
     }
     /// Told to the card if some changed: before anything sent draws by them.
-    pub fn tell(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+    pub fn tell(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue) {
         if !std::mem::take(&mut self.untold) {
             return;
         }
@@ -54,7 +54,7 @@ impl Moves {
             self.buffer = Some(device.create_buffer(&wgpu::BufferDescriptor { label: Some("where the tiles stand"), size, usage, mapped_at_creation: false }));
         }
         if let Some(b) = &self.buffer {
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&self.all));
+            queue.put(b, 0, bytemuck::cast_slice(&self.all));
         }
     }
     /// A lot's as a draw reads it; none before the first is told.

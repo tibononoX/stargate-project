@@ -510,10 +510,14 @@ impl Walking {
         let mapped = self.map.is_some() || self.rig.as_ref().is_some_and(|r| r.map > 0.0);
         let under = RefCell::new(under);
         let last = Cell::new(stood);
-        // (Where its squares are not there yet, the ground as it last was. No open water holds him up: he walks on its bed, `Under::bottom`; its ice does.)
+        // (Where its squares are not there yet, the ground as it last was. No open water holds him up: he walks on its bed, `Under::bottom`; its ice does.
+        // Out of a ship so high up that none is made there, as its whole map has it, not his own feet's height: he stood on nothing.)
         let bed = |x: f64, z: f64| {
-            if let Some(ground) = under.borrow_mut().bottom(chart.way([x, z], r), squares, stood) {
+            let (way, mut under) = (chart.way([x, z], r), under.borrow_mut());
+            if let Some(ground) = under.bottom(way, squares, stood) {
                 last.set(ground);
+            } else if aboard.is_none() {
+                last.set(Some(under.coarse(way)).filter(|c| stood - c > BY_LAND).unwrap_or(last.get()));
             }
             last.get()
         };

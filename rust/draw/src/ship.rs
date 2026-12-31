@@ -42,7 +42,7 @@ pub struct Given {
 }
 impl Given {
     /// `had`: the glyphs' picture where a scene has it (`Scene::ship_glyphs`), else its bytes as `with_smaller` leaves them.
-    pub fn made((device, queue): (&wgpu::Device, &wgpu::Queue), meshes: &[(usize, Vec<f32>, Vec<u32>)], had: Result<wgpu::TextureView, &[u8]>) -> Given {
+    pub fn made((device, queue): (&wgpu::Device, &crate::writes::Queue), meshes: &[(usize, Vec<f32>, Vec<u32>)], had: Result<wgpu::TextureView, &[u8]>) -> Given {
         let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
         let meshes = meshes.iter().map(|(k, corners, triangles)| {
             // (A mesh of no triangles has a corner of nothing, never drawn.)
@@ -60,7 +60,7 @@ fn picture(label: &str, [width, height]: [u32; 2], format: wgpu::TextureFormat, 
     wgpu::TextureDescriptor { label: Some(label), size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 }, mip_level_count, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None }
 }
 /// How open the places by a ship are, on the card: so wide, high and deep, four bytes a place. Made on any thread.
-pub fn nooks((device, queue): (&wgpu::Device, &wgpu::Queue), [width, height, depth_or_array_layers]: [u32; 3], bytes: &[u8]) -> wgpu::TextureView {
+pub fn nooks((device, queue): (&wgpu::Device, &crate::writes::Queue), [width, height, depth_or_array_layers]: [u32; 3], bytes: &[u8]) -> wgpu::TextureView {
     let of = picture("a ship's nooks", [width, height], wgpu::TextureFormat::Rgba8Unorm, 1, wgpu::TextureUsages::TEXTURE_BINDING);
     let of = wgpu::TextureDescriptor { size: wgpu::Extent3d { width, height, depth_or_array_layers }, dimension: wgpu::TextureDimension::D3, ..of };
     let of = wgpu::TextureDescriptor { usage: of.usage | wgpu::TextureUsages::COPY_DST, ..of };
@@ -292,7 +292,7 @@ impl crate::scene::Scene {
         self.ship.view.retain(|d| d.program != program);
     }
     /// One of today's draw calls: by this program, of this mesh, told so (today's names), into that.
-    pub fn ship_drawn(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), program: &'static str, mesh: usize, told: &[(&str, Vec<f32>)], onto: Onto) -> Result<(), String> {
+    pub fn ship_drawn(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), program: &'static str, mesh: usize, told: &[(&str, Vec<f32>)], onto: Onto) -> Result<(), String> {
         let slot = self.ship.used;
         self.ship.used += 1;
         self.ship_slot(device, slot);
@@ -310,11 +310,11 @@ impl crate::scene::Scene {
             *to = v.into();
         }
         block.u_scars = self.ship.scars.into();
-        queue.write_buffer(&self.ship.slots[slot], 0, bytemuck::bytes_of(&block));
+        queue.put(&self.ship.slots[slot], 0, bytemuck::bytes_of(&block));
         // (The jumper's is what he reads where he is in none.)
         let his = if self.in_turn > 0 { self.data.buffers.get(BLOCK).filter(|_| self.ship.his) } else { self.ship.aboard.as_ref().filter(|_| self.moored.iter().all(|s| !s.his)) };
         if let Some(b) = his.filter(|_| onto == Onto::View && self.ship.view.is_empty()) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
+            queue.put(b, 0, bytemuck::bytes_of(&block));
         }
         for program in [program, EARLY].into_iter().take(if program == "ship" { 2 } else { 1 }) {
             if !self.ship.groups.contains_key(&(program, slot)) {
@@ -399,10 +399,10 @@ impl crate::scene::Scene {
         !(self.ship.owed.is_empty() && self.moored.iter().all(|s| s.owed.is_empty()))
     }
     /// What was drawn into its own picture from the sun (`clear`: that picture emptied first), or into the sun's near map, sent to the card.
-    pub fn ship_sent(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), onto: Onto, clear: bool) {
+    pub fn ship_sent(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), onto: Onto, clear: bool) {
         let mut encoder = device.create_command_encoder(&Default::default());
         self.ship_laid(&mut encoder, onto, clear);
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
     }
     /// The same into a sending begun.
     pub(crate) fn ship_laid(&mut self, encoder: &mut wgpu::CommandEncoder, onto: Onto, clear: bool) {

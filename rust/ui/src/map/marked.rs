@@ -261,8 +261,8 @@ impl Marked {
         }
     }
     /// The card of the one picked, from the top right corner of its place down. `far`: how far it is from one, along the ground, m; `land`: the land's rules now.
-    pub fn card(&mut self, ui: &mut Ui, top: Pos2, marks: &Marks, (far, land): (Option<f64>, u32), own: &mut Own) {
-        let Some(m) = self.picked.and_then(|id| marks.get(id)) else { return };
+    pub fn card(&mut self, ui: &mut Ui, top: Pos2, marks: &Marks, (far, land): (Option<f64>, u32), own: &mut Own) -> Option<Rect> {
+        let m = self.picked.and_then(|id| marks.get(id))?;
         let room = Rect::from_min_size(pos2(top.x - 20.0 * UNIT, top.y), vec2(20.0 * UNIT, 14.0 * UNIT));
         let behind = ui.painter().add(Shape::Noop);
         let mut shut = false;
@@ -321,6 +321,7 @@ impl Marked {
         if shut {
             self.pick(None);
         }
+        Some(around)
     }
 }
 

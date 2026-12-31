@@ -28,6 +28,8 @@ pub struct Crossing {
     pub within: bool,
     /// The ship one is in is in it, partly at least (`watered.rs`), and how much of it is through as it goes in, 0 to 1.
     pub(crate) aboard: bool,
+    /// The ship at hand is, nobody in it.
+    pub(crate) across: bool,
     pub(crate) deep: f64,
     /// All of one is through it, and the wormhole about to take one: one goes on by oneself.
     led: bool,
@@ -112,7 +114,7 @@ impl Crossing {
         let look = *self.look.get_or_insert_with(|| crate::saved::way().look);
         let mut told = Block {
             eye: [f64::from(within), self.much, self.drift, f64::from(!self.round)].map(|v| v as f32),
-            ring: [centre as f32, wide as f32, cut as u8 as f32, if self.aboard { Cut::Through as u8 as f32 } else { 0.0 }],
+            ring: [centre as f32, wide as f32, cut as u8 as f32, if self.aboard || self.across { Cut::Through as u8 as f32 } else { 0.0 }],
             look,
             ..Block::default()
         };
@@ -203,7 +205,7 @@ impl Flown {
         Some(self.over.under.chart.flat(eye.up, self.over.radius())[1])
     }
     /// Told to the card, `s` seconds after the last: the eye is where the frame is drawn from.
-    pub(crate) fn beyond_beat(&self, c: &mut Crossing, scene: &mut draw::scene::Scene, queue: &wgpu::Queue, s: f64) {
+    pub(crate) fn beyond_beat(&self, c: &mut Crossing, scene: &mut draw::scene::Scene, queue: &draw::writes::Queue, s: f64) {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         c.stir.goes(&self.cuts(c.round), s);
         // (The world drawn on under the white of a trip's end: all of it is on the card as the eye comes to the water.)

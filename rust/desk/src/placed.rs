@@ -72,6 +72,8 @@ pub struct OwnPlaces {
     pub last: Option<u64>,
     /// The file could not be written the last time.
     pub(crate) unkept: bool,
+    /// The lines that could not be, and when they were last tried: written before the next, or by themselves a little later.
+    owed: (String, Option<web_time::Instant>),
     /// Places to be marked on the world one is on: what is there is read by a job, one after another; the one it has.
     marking: Hand<Marking>,
     marks_at: VecDeque<(Arc<Placed>, There, String)>,
@@ -98,6 +100,7 @@ impl Default for OwnPlaces {
             made: 0,
             last: None,
             unkept: false,
+            owed: Default::default(),
             marking: Hand::new(Marking::default(), looked),
             marks_at: VecDeque::new(),
             marked: None,
@@ -157,18 +160,26 @@ impl OwnPlaces {
     #[cfg(not(target_arch = "wasm32"))]
     fn tidied(&mut self) {
         let Some(file) = &self.file else { return };
-        let (text, new) = (self.marks.written(), file.with_extension("txt.new"));
+        let text = self.marks.written();
         let same = std::fs::metadata(file).is_ok_and(|m| m.len() == self.taken);
-        if same && std::fs::write(&new, &text).and_then(|()| std::fs::rename(&new, file)).is_ok() {
+        if same && crate::files::put(file, &text).is_ok() {
             self.taken = text.len() as u64;
         }
     }
     /// Done, and a line at its end; what another copy added there since is read first, so that this comes after it here as it does there.
     #[cfg(not(target_arch = "wasm32"))]
     fn adds(&mut self, file: &Path, c: Change) -> std::io::Result<()> {
-        use std::io::Write;
         let (line, caught) = (c.line(), self.catches_up(file));
         Arc::make_mut(&mut self.marks).does(c);
+        self.owed.0 += &line;
+        self.owed.0.push('\n');
+        self.pays(caught)
+    }
+    /// The lines owed written, the file caught up with.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn pays(&mut self, caught: std::io::Result<(std::fs::File, u64, bool)>) -> std::io::Result<()> {
+        use std::io::Write;
+        self.owed.1 = Some(web_time::Instant::now());
         let (mut f, long, whole) = caught?;
         let mut text = String::new();
         if long == 0 {
@@ -178,10 +189,10 @@ impl OwnPlaces {
             if !whole {
                 text.push('\n');
             }
-            text += &line;
-            text.push('\n');
+            text += &self.owed.0;
         }
         f.write_all(text.as_bytes())?;
+        self.owed.0.clear();
         self.taken = long + text.len() as u64;
         Ok(())
     }
@@ -212,6 +223,17 @@ impl OwnPlaces {
         Ok(())
     }
 
+    /// What could not be written tried again, some seconds on.
+    fn pays_late(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if !self.owed.0.is_empty()
+            && self.owed.1.is_none_or(|t| t.elapsed() > std::time::Duration::from_secs(5))
+            && let Some(file) = self.file.clone()
+        {
+            let caught = self.catches_up(&file);
+            self.unkept = self.pays(caught).is_err();
+        }
+    }
     /// A mark made at a place: named by what is there. Its number.
     pub fn make(&mut self, place: Place, said: (&str, &str)) -> u64 {
         self.made += 1;
@@ -284,6 +306,7 @@ impl OwnPlaces {
                 }
             }
         }
+        self.pays_late();
         self.makes(pool);
         let which = place.mapped.facts.which;
         if self.found.is_none_or(|f| f.0 != which) {
@@ -463,6 +486,20 @@ mod tests {
         a.star(107, "Abydos", false);
         let c = opened(&f);
         assert_eq!((c.marks.len(), c.marks.get(first).map(|m| m.name.to_string()), c.marks.star(Key::Gate(41)).is_some()), (2, Some("Frozen lake 1".into()), true));
+        // (One that can't be written now is, with the next.)
+        let ro = |on: bool| {
+            let mut p = std::fs::metadata(f.join(FILE)).expect("there").permissions();
+            #[allow(clippy::permissions_set_readonly_false)]
+            p.set_readonly(on);
+            std::fs::set_permissions(f.join(FILE), p).expect("set");
+        };
+        let (mut d, was) = (opened(&f), lines());
+        ro(true);
+        d.star(12, "Abydos", true);
+        assert!(d.unkept && lines() == was);
+        ro(false);
+        d.star(13, "Abydos", true);
+        assert!(!d.unkept && lines() == was + 2);
         // (A file of something else: never written over.)
         std::fs::write(f.join(FILE), "a letter").expect("written");
         opened(&f).make(at("3000"), ("", ""));

@@ -34,7 +34,7 @@ pub fn made() -> Vec<u8> {
 }
 
 /// It, on the card.
-pub(crate) fn picture(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::TextureView {
+pub(crate) fn picture(device: &wgpu::Device, queue: &crate::writes::Queue) -> wgpu::TextureView {
     let d = wgpu::TextureDescriptor {
         label: Some(NAME),
         size: wgpu::Extent3d { width: SIDE, height: SIDE, depth_or_array_layers: 1 },

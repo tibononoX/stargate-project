@@ -56,7 +56,8 @@ pub fn set(home: &Home, desktop: bool) -> Result<(), String> {
     let [menu, table] = links();
     link(&menu.ok_or("no Start menu was found")?, &to)?;
     if desktop && let Some(t) = table {
-        link(&t, &to)?;
+        // (Windows may let nothing be written there: the game has its place in the Start menu all the same.)
+        link(&t, &to).ok();
     }
     let exe = to.display().to_string();
     for (name, value) in [("DisplayName", NAME.to_string()), ("DisplayIcon", exe.clone()), ("InstallLocation", home.0.display().to_string()), ("UninstallString", format!("\"{exe}\" --remove"))] {

@@ -12,11 +12,13 @@ The numbers and pictures of what is drawn put on the card, bound by the names th
 - `draw/src/groups.rs`
 - `draw/src/scene.rs`
 - `draw/src/blank.rs`
+- `draw/src/writes.rs`
 - `desk/src/laying.rs`
+- `desk/tests/tables.rs`
 
-**Door**: `Given` (`read`, `empty`, `hung`: whether walls hang from the land's edges), `given::walls`, `Files`; `Scene` (`new`, `new_beside`: one drawn only to be laid into another's, made on any thread of what that one lends it (`Scene::lends`, `Lends`: its programs, `programs::Lent`; the pictures they share, `pictures::Common`, `pictures::SHARED`), its programs then asked for (`asks`), [a world on the card](a-world-on-the-card.md); `again` (its layers hidden kept), `hide`, `hidden` (its layers hidden: [the frame's list](frame-list.md)), `give`, `look`, `live`, `land`, `resize`, `resize_by` (one beside another's, sharing that one's), `tables`, `bytes`; `seen_deep`: the last frame's depth and its window's ways, for a viewer laying something over the view by where each place is, the Ascended Editor's; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things`, its `sown_far` (a world's own kinds far off) and its `stone_far` (its stones): [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)); `groups::Source` (its `numbers`: another world's numbers bound in the place of this one's, its ground baked from afar); `desk::laying` (`beside`, `Laying`, `Leaving`, `gives_way`, `Held`, `Put`).
+**Door**: `Given` (`read`, `empty`, `hung`: whether walls hang from the land's edges), `given::walls`, `Files`; `Scene` (`new`, `new_beside`: one drawn only to be laid into another's, made on any thread of what that one lends it (`Scene::lends`, `Lends`: its programs, `programs::Lent`; the pictures they share, `pictures::Common`, `pictures::SHARED`), its programs then asked for (`asks`), [a world on the card](a-world-on-the-card.md); `again` (its layers hidden kept), `hide`, `hidden` (its layers hidden: [the frame's list](frame-list.md)), `give`, `look`, `live`, `land`, `resize`, `resize_by` (one beside another's, sharing that one's), `tables`, `bytes`; `seen_deep`: the last frame's depth and its window's ways, for a viewer laying something over the view by where each place is, the Ascended Editor's; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things`, its `sown_far` (a world's own kinds far off) and its `stone_far` (its stones): [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)); `groups::Source` (its `numbers`: another world's numbers bound in the place of this one's, its ground baked from afar); `desk::laying` (`beside`, `Laying`, `Leaving`, `gives_way`, `Held`, `Put`); `Queue` (a card's queue: `put` and `send`, what a frame writes and sends; `open`, by the window's each frame, `shut` as its card is given up; a copy of it writes the card's own way).
 
-Door sum: `699641b0`
+Door sum: `678b0d57`
 
 ## In and out
 
@@ -27,6 +29,7 @@ Door sum: `699641b0`
 - Four groups: the world's and the frame's numbers with the samplers; the land's lists and maps; the air's pictures; what is a program's own. The first three are bound once a pass, for all programs alike.
 - What is bound is found by its name in the shader: `bound::made` says the name, the place, the kind.
 - `Scene` keeps the `Given`: a card lost, `again` makes the rest on another.
+- Direct3D gives a program some 4,090 tables of 64 views, whatever the card's memory; past them whatever is made is "out of memory". wgpu keeps a view of each layer and size of every picture drawn into, some 190 tables for a world's relief pages and as many for its far land's: a view of one layer of a picture with many is had as it is drawn into and let go of, never kept (`Pages::into`; ticket 268; `desk/tests/tables.rs`: a world and four more as whole must fit).
 - A picture never written is blanked by wgpu in the first frame that reads it, each layer and size a pass of its own: some 12,000 for a world's pages, 32 ms of the frame its
   frame took the jumper in. What is large is blanked by the job that makes it (`blank.rs`), 128 layers a go, the frame let through between two, and no longer once its relief is about to be wanted (`Ahead.hurries`; `WholeAsked::make`,
   `Afar::made_blank`, `Room::blank`).
@@ -39,12 +42,14 @@ Another picture or list for a shader: its line in `draw/shaders/bound.wgsl`, its
 ## What must hold
 
 - What is let go goes some frames later, one a frame: `what_is_left_goes_one_a_frame_once_no_frame_draws_from_it`.
-- A card lost is met with the same picture: `a_lost_card_is_met`.
+- A card lost is met with the same picture: `a_lost_card_is_met`. The lost one's scene is let go of before another is made, so that the two are never held at once.
 - A block of another length than its shader's is refused: `a_block_of_another_length_is_refused`.
 
 ## Why so
 
 Names in place of numbers: today a texture's place is a number kept by hand in each shader's caller.
+
+- What a frame writes into the card's buffers goes by `Queue::put` and `Queue::send` (`writes.rs`), never `write_buffer` nor `submit`: the queue's own way asks the card for memory at each write, and waits there while a job takes a large piece of it: `nothing_is_written_or_sent_another_way`, `what_is_written_by_kept_memory_is_the_same`. What it keeps of the card, and the stretches' marks (`laps.rs`), are the queue's own (`writes::Queue`) and go with it: a thread's, they were let go of as the program ended, its other threads gone, and the driver waited for one of them for ever (2026-12-31).
 
 ## Cost
 

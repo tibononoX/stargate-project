@@ -6,6 +6,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -123,6 +124,8 @@ pub struct Telemetry {
     rides: u32,
     /// When it was last told where one is.
     placed: Option<Instant>,
+    /// The card's memory left to the game when it was last asked, bytes, on its own thread; none asked yet: all of it.
+    left: Arc<AtomicU64>,
     /// How it ends, once that is known.
     ends: Option<&'static str>,
 }
@@ -139,7 +142,9 @@ impl Telemetry {
         let name = crate::reports::stamp();
         let to = [RUNS, SENT].map(|f| reports.folder().join(f).join(format!("{name}.jsonl")));
         let hide = reports.hide().to_vec();
-        let thread = std::thread::Builder::new().name("telemetry".into()).spawn(move || written(&to, head, (&card, &hide), &taken)).ok();
+        let left = Arc::new(AtomicU64::new(u64::MAX));
+        let kept = left.clone();
+        let thread = std::thread::Builder::new().name("telemetry".into()).spawn(move || written(&to, head, (&card, &hide), &taken, &kept)).ok();
         let now = Instant::now();
         let began = now.checked_sub(reports.black.ran()).unwrap_or(now);
         Telemetry {
@@ -163,8 +168,13 @@ impl Telemetry {
             opened: false,
             rides: 0,
             placed: None,
+            left,
             ends: None,
         }
+    }
+    /// The card's memory left to the game, bytes, as it was some two seconds ago at most.
+    pub fn left(&self) -> u64 {
+        self.left.load(Relaxed)
     }
     fn tell(&self, mut line: Value) {
         line["t"] = seconds(self.began.elapsed()).into();
@@ -309,14 +319,21 @@ impl Telemetry {
     }
 }
 /// It ends: how, said (`end` false: on a fault), and the file waited for.
-impl Drop for Telemetry {
-    fn drop(&mut self) {
+impl Telemetry {
+    pub fn closes(&mut self) {
         self.faults();
         let how = if std::thread::panicking() { Some(FAULT) } else { self.ends };
         self.tell(json!({ "end": how != Some(FAULT), "how": how }));
         self.lines = None;
         if let Some(t) = self.thread.take() {
             let _ = t.join();
+        }
+    }
+}
+impl Drop for Telemetry {
+    fn drop(&mut self) {
+        if self.lines.is_some() {
+            self.closes();
         }
     }
 }
@@ -341,7 +358,7 @@ fn hidden(line: &mut Value, hide: &[String]) {
 }
 
 /// The lines as they come, nobody's name in them, each with the memory held as it is written, in both files; no file, none.
-fn written(to: &[PathBuf; 2], mut head: Value, (card, hide): (&str, &[String]), lines: &Receiver<Value>) {
+fn written(to: &[PathBuf; 2], mut head: Value, (card, hide): (&str, &[String]), lines: &Receiver<Value>, left: &AtomicU64) {
     let made = |to: &PathBuf| {
         let folder = to.parent()?;
         let _ = std::fs::create_dir_all(folder);
@@ -358,6 +375,9 @@ fn written(to: &[PathBuf; 2], mut head: Value, (card, hide): (&str, &[String]), 
             let held = memory.held(card);
             line["ram"] = json!(held.ram);
             line["vram"] = json!(held.vram);
+            if let (Some([of, _]), Some(budget)) = (held.vram, held.budget) {
+                left.store(budget.saturating_sub(of), Relaxed);
+            }
         }
         hidden(&mut line, hide);
         let _ = file.write_all(format!("{line}\n").as_bytes());

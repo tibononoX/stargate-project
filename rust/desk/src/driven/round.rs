@@ -196,7 +196,7 @@ pub fn use_key(f: &Flown) -> Option<(String, String, Option<f64>)> {
             _ => ("nothing in reach".into(), None),
         },
     };
-    Some((ui::controls::key_name(&f.controls.own[0]), does, off))
+    Some((ui::controls::key_name(&f.controls.own[0], &Default::default()), does, off))
 }
 /// What of the ship at hand is in the middle of the view, and how far off, m.
 pub fn looked(f: &Flown) -> Option<(ShipPart, f64)> {

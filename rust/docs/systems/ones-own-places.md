@@ -19,7 +19,7 @@ The one store of what the player keeps of where they have been: marks on the gro
 **Door**: `sim::places` (`Place`, `System`, `Star`, `Key`, `Spot`; `body_in` and `in_map`: a body of a system's map as a place names it, and back; `way`, `between`), `store` (`Marks`, `Mark`, `Icon`, `Change`, `LETTERS`);
 `desk::placed`: `OwnPlaces` (`keeps`, `beat`, `make`, `does`, `star`, `near`, `told`, `last`), `Near`, `FILE`, `Flown::places_lent` and `places_asked`; `ui::Places` (lent to the screens for a frame), `ui::Placing` (what they ask).
 
-Door sum: `a094dfd8`
+Door sum: `a129c55a`
 
 ## In and out
 
@@ -31,7 +31,7 @@ itself, lent to the screens; the 32 nearest of the world one is on, each with ho
 - **A place as text**: `3000`, `3000,2`, `3000,planet-3000-3-moon-1`, `3000 12.3456789N 5.6789012E`, `system 3000`, a star with no gate by the cube it is made from. Its body as `--world` names it. Seven decimals are kept: a centimetre.
 - **The store** (`Marks`) holds them by system then by body, so that one world's are found without reading the others, and a system's count is had at once.
 - **The file** grows by a line a change: a mark put (the last line of its number wins), or gone. It is tidied as it is opened, when it holds many more lines than marks. A line of a later version that cannot be read is
-  kept and written back; a file that is not of places is never written over. Before a line is added, what another copy of the game added is read: two open at once lose nothing.
+  kept and written back; a file that is not of places is never written over. Before a line is added, what another copy of the game added is read: two open at once lose nothing. A line that could not be written (a full disk, a file held by another program) is owed: written with the next, or some seconds on (`pays_late`; ticket 245).
 - **What is there** is read from the ground by a job, as the mark is made: the look met with the land (`displays::point::met_along`), its cover's name. A mark holds no height: its ground is read again each time.
 - **What came before**: `marks.txt`, whose places were on the gate's own axes, is moved a world at a time as one comes to it; the stars the settings had, at the first frame.
 - **On the map** (`balls.rs`): a ball 30 points or more round its middle has its marks on its near side, turned by the meridian its ground is drawn by (`Sys::zero`); a smaller one, their count by its name. Marks that would

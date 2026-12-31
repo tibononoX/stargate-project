@@ -35,7 +35,7 @@ fn what_stands_in_a_bush_s_place_stands_where_no_bush_does() {
             let places: Vec<_> = (0..looked.min(ups.len())).map(|i| ups[(2 * i + 1) * ups.len() / (2 * looked.min(ups.len()))]).collect();
             // (Each place by whichever thread is free, its ground held anew.)
             let met = Crew(Some(&pool)).few(places.len(), |k| {
-                let (up, mut strewn) = (places[k], Strewn::new(n, What::Big));
+                let (up, mut strewn) = (places[k], Strewn::new(What::Big));
                 assert!(strewn.hold(&p, up, reach, 99));
                 let near = |t: &&world::strewn::Lying| usize::from(t.cover) == c && (0..3).map(|a| (t.way(&p)[a] - up[a]).powi(2)).sum::<f64>().sqrt() * p.globe.radius < reach;
                 let many = |of: &dyn Fn(usize) -> bool| strewn.lying().filter(near).filter(|t| of(t.kind)).count() as f64 / hectares;

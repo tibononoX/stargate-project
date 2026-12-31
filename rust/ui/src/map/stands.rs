@@ -358,7 +358,7 @@ pub(super) fn about(what: What, stands: &Stands, (world, place): (&str, Place), 
     Some(About { to: To::new(place, what, &name), name, rows })
 }
 /// Its card, from the top right corner of its place down.
-pub(super) fn card(ui: &mut Ui, top: Pos2, a: &About, (own, marked): (&mut Own, &mut Marked)) {
+pub(super) fn card(ui: &mut Ui, top: Pos2, a: &About, (own, marked): (&mut Own, &mut Marked)) -> Rect {
     let room = Rect::from_min_size(pos2(top.x - 20.0 * UNIT, top.y), vec2(20.0 * UNIT, 12.0 * UNIT));
     let behind = ui.painter().add(Shape::Noop);
     let mut shut = false;
@@ -381,6 +381,7 @@ pub(super) fn card(ui: &mut Ui, top: Pos2, a: &About, (own, marked): (&mut Own, 
     if shut {
         marked.pick(None);
     }
+    around
 }
 /// A body as a place has it: by its system's gate's seed, and its name there.
 pub(super) fn body_of(seed: u32, body: &str) -> Place {

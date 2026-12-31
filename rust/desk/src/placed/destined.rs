@@ -27,8 +27,8 @@ pub struct Destined {
     pub at: Option<Aimed>,
     /// The planet of the gate's book it is in, where that is another system.
     planet: Option<u32>,
-    /// The two systems the route was looked up for, and it.
-    route: Option<([u32; 2], Route)>,
+    /// The two systems the route was looked up for, it, and that planet.
+    route: Option<([u32; 2], Route, Option<u32>)>,
     /// Its spot on this world, found once: for which world and which state of the store; the way to it, how high its ground is.
     spot: Option<((Which, u32), V3, f64)>,
     by_gate: bool,
@@ -92,9 +92,11 @@ impl Destined {
             && self.route.is_none_or(|k| k.0 != [which.seed, seed])
         {
             let (route, planet) = routed::route_to(d, seed);
-            (self.route, self.planet) = (Some(([which.seed, seed], route)), planet);
+            self.route = Some(([which.seed, seed], route, planet));
         }
-        let route = self.route.filter(|k| Some(k.0) == seed.map(|s| [which.seed, s])).map_or(Route::Known, |k| k.1);
+        let known = self.route.filter(|k| Some(k.0) == seed.map(|s| [which.seed, s]));
+        let route = known.map_or(Route::Known, |k| k.1);
+        self.planet = known.and_then(|k| k.2);
         let from = From {
             seed: which.seed,
             body: &f.placed.body,

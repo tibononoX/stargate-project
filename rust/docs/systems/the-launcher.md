@@ -15,7 +15,7 @@ What a friend downloads, one file: it installs itself for them alone, brings the
 
 **Door**: `Stargate Galaxy Launcher.exe`, the window; `--remove`; for who tries it, `--home=<folder>`, `--site=<address>`, `--shot=<file.ppm> --as=<state>` (`picking`, the menu of Live and Dev open; `asking`, the question of the player's runs; `erasing`, that of the save; `seed`, one written); `--send`, its own word to one opened to send them, `--icon=<file.ico>`. `tools/launcher.mjs --site=<address>`, from `rust/`: builds it as a player has it. The crate `painted`: `paint` (`Painter`, `Sheet`, `Kept`, `Fade`), `gate::draw`, `icon` (`rgba`, `file`).
 
-Door sum: `5a108bae`
+Door sum: `5c06554d`
 
 ## In and out
 
@@ -37,6 +37,9 @@ Out, all of it in the folder the player chose, `%LOCALAPPDATA%/Stargate Galaxy` 
 - **Drawn by the processor** (`painted`, the overview's own painter): the graphics card is the game's. It moves nothing while nothing changes.
 - **For any 64-bit processor**, where the game asks for AVX2 and stops without a word: it is what says so, before anything is downloaded.
 
+- **A game that is open is known** (`home.rs` `playing`; tickets 243, 246), whoever opened it, by the file it has to itself in its player's folder (`open.txt`, desk's `away::alone`; a second copy of the game says so and does not begin): while it is, it is not opened again, no save is erased, nothing moved nor removed.
+- **It closes at once**: what is asked of the site is given 3 s to end, a move all it needs.
+
 ## What is modular
 
 Something more to set: a row in `page.rs` `settings`; something it does: `work.rs` `Do`. A state: `At`, its words in `page.rs` `within` and `foot`, its picture in `main.rs` `shot`.
@@ -55,6 +58,7 @@ Something more to set: a row in `page.rs` `settings`; something it does: `work.r
 - With no network the game here is played; a missing or damaged file comes back; removed, the player's own folder stays: `with_no_network_the_game_here_is_played_and_a_missing_file_comes_back`.
 - A folder that holds something else is refused, and nothing is made before it is asked: `what_would_mix_with_something_else_is_refused`, `what_is_picked_gets_a_folder_of_our_name_and_nothing_is_left_of_the_look`.
 - The player's files move whole, others' stay, a move that fails changes nothing: `the_players_files_move_whole_and_the_game_knows_where`, `a_move_that_fails_leaves_all_as_it_was`; the game's folder too: `the_game_moves_with_its_launcher_and_the_players_files_stay`.
+- The game never goes where saves are, nor inside what it lets go of: `a_game_never_goes_where_saves_are_nor_inside_itself`; a copy of the player's files cut short is not taken for them: `a_copy_cut_short_is_not_taken_for_their_files`; a game that is open is known: `a_game_that_is_open_is_known`.
 - The game keeps the player's files where the launcher says: `the_players_files_are_where_the_launcher_says` (desk).
 - Live and Dev each have their own, neither touches the other's, an older launcher of the other branch is left alone: `live_and_dev_are_two_games_in_one_place`.
 - Opened twice, the one there comes to the front at once; one opened by another that closes waits for it: `a_second_launcher_gives_way_at_once_and_one_that_closes_is_waited_for`.

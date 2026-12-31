@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used)]
 use sim::craft::{ALL, Craft};
 use sim::ship::{Ask, Body, V3, World, flown, matrix_of};
-use sim::struck::{Hard, struck};
+use sim::struck::{Hard, grounded, struck};
 
 const DT: f64 = 1.0 / 120.0;
 fn along(v: V3) -> f64 {
@@ -47,6 +47,32 @@ fn it_stands_rises_and_lands() {
         let down = beats(up, Ask { lift: -1.0, ..Ask::default() }, &world, 4800);
         let off = beats(down.running(false), Ask::default(), &world, 600);
         assert!(off.touching && along(off.v) < 0.05 && leans(&off) < most, "{lean}: {} up, {} m/s, {} degrees", off.height_over(&ground), along(off.v), leans(&off));
+    }
+}
+/// Landed with its engine on, it rests: ground that comes in finer under its tail does not throw it up (ticket 261); asked up, it goes.
+#[test]
+fn it_rests_with_its_engine_on() {
+    let ground = |_: f64, _: f64| 0.0;
+    let finer = |_: f64, z: f64| if z < 0.0 { 0.35 } else { 0.0 };
+    for craft in ALL {
+        let world = World::plain(9.81, &ground);
+        let up = beats(Body::by_gate(craft, &mut |_, _| 0.0).running(true), Ask { lift: 1.0, ..Ask::default() }, &world, 600);
+        let down = beats(up, Ask { lift: -1.0, ..Ask::default() }, &world, 4800);
+        let b = beats(down, Ask::default(), &world, 240);
+        assert!(up.at[1] > b.at[1] + 2.0 && b.on && b.touching && b.asleep, "{craft:?}: {b:?}");
+        let there = World::plain(9.81, &finer);
+        let [awake, rests] = [Body { asleep: false, ..b }, b].map(|b| beats(b, Ask::default(), &there, 600));
+        println!("{craft:?}: awake, thrown {:.2} m up, leaning {:.0} degrees; at rest {:.2}", awake.at[1] - b.at[1], leans(&awake), rests.at[1] - b.at[1]);
+        assert!(rests.at == b.at && rests.q == b.q);
+        // (The fine ground gone from under it for one beat, the whole map's told in its stead, metres higher on one side: awake, it was put up there, and stayed as it was left.)
+        let coarse = |_: f64, z: f64| if z < 0.0 { 2.6 } else { 0.0 };
+        let [awake, rests] = [Body { asleep: false, ..b }, b].map(|b| {
+            let b = grounded(&beats(b, Ask::default(), &World::plain(9.81, &coarse), 1), &coarse).0;
+            beats(b, Ask::default(), &world, 1200)
+        });
+        println!("  the ground gone for a beat: awake, left {:.2} m up, leaning {:.0} degrees; at rest {:.2}", awake.at[1] - b.at[1], leans(&awake), rests.at[1] - b.at[1]);
+        assert!(rests.at == b.at && rests.q == b.q);
+        assert!(beats(rests, Ask { lift: 1.0, ..Ask::default() }, &world, 600).at[1] > b.at[1] + 2.0, "{craft:?} asked up");
     }
 }
 /// Four fifths of the jumper's speed in the end, come to far later; half its turning; its path trails longer; its drift undone later.
@@ -166,6 +192,17 @@ fn what_is_hard_stops_it_and_its_wings_wait() {
     let still = Body { pods: sim::ship::Way::default(), ..still };
     assert_eq!(beats(still, Ask::default(), &high, 600).pods.at, 0.0);
     assert!(beats(Body { held: false, ..still }, Ask::default(), &high, 900).pods.at > 0.99);
+}
+
+/// Its engine stopped on the ground with its wings half in: on again, they go in, and its hatch may open (ticket 250).
+#[test]
+fn its_wings_go_in_once_its_engine_is_on_again() {
+    let ground = |_: f64, _: f64| 0.0;
+    let world = World::plain(9.81, &ground);
+    let parked = Body::by_gate(Craft::Teltak, &mut |_, _| 0.0);
+    let out = Body { on: false, flies: false, asleep: true, touching: true, pods: sim::ship::Way { at: 0.6, speed: 0.0 }, ..parked };
+    assert_eq!(beats(out, Ask::default(), &world, 600).pods.at, 0.6, "with no power they stay");
+    assert_eq!(beats(out.running(true), Ask::default(), &world, 1800).pods.at, 0.0);
 }
 
 /// In orbit mode its wings stay out, where the jumper's pods go in; it still turns there as it does with them in.

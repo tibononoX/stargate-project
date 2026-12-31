@@ -152,7 +152,7 @@ struct Strewing {
 }
 fn strewn(room: &mut Strewing, _: &Wanted<'_>) {
     let Some((p, chart, t)) = &room.of else { return };
-    room.strewn.get_or_insert_with(|| Strewn::new(p.mapped.map.size, t.what)).tile_into(p, *t, &mut room.lying);
+    room.strewn.get_or_insert_with(|| Strewn::making(t.what)).tile_into(p, *t, &mut room.lying);
     onto(&room.lying, p, chart, &mut room.onto);
 }
 
@@ -175,8 +175,7 @@ fn lotted(lists: impl Iterator<Item = (usize, Lain)>, lain: &mut Vec<Lain>, lots
 
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
-        let size = p.mapped.map.size;
-        Lying { kept: None, left: [false; 6], big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: vec![Ball::NONE; things::MANY], lists: Vec::with_capacity(MOST), order: Vec::with_capacity(MOST), kinds: Vec::new(), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), torn: Vec::with_capacity(crate::lain::TORN), parts: Vec::new() }
+        Lying { kept: None, left: [false; 6], big: Strewn::new(What::Big), small: Strewn::new(What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: vec![Ball::NONE; things::MANY], lists: Vec::with_capacity(MOST), order: Vec::with_capacity(MOST), kinds: Vec::new(), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), torn: Vec::with_capacity(crate::lain::TORN), parts: Vec::new() }
     }
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {
@@ -618,7 +617,7 @@ mod tests {
     /// The sun's maps are drawn again as what lies near comes, by this number (`Forest::stood`): bushes that came after the trees had no shadow (2026-12-30).
     #[test]
     fn what_comes_near_is_told() {
-        let mut small = Strewn::new(8, What::Small);
+        let mut small = Strewn::new(What::Small);
         let none = small.held();
         let _ = small.put(Tile { face: 0, i: 3, j: 4, what: What::Small }, Vec::new());
         assert!(none != small.held());

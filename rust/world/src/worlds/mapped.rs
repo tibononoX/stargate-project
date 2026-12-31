@@ -4,6 +4,7 @@ use std::sync::Arc;
 use rules::environment::{Environment, rock_of};
 
 use super::facts::Facts;
+use super::ground::Ground;
 use super::trodden::Trodden;
 use crate::given::World_;
 use crate::map::crew::Crew;
@@ -12,14 +13,19 @@ use crate::map::place::{Placed, Places, placed_environment};
 use crate::map::{FACE, GlobeMap, MapPlan, globe_plan};
 use crate::numbers::{self, Whose};
 use crate::other_world::way_on_planet;
+use crate::tiles::near::Spare;
 use crate::tiles::{Lists, Planes, TileKey, TileNumbers, make};
 
+/// So many readers of a map's ground are kept for whoever asks next: 8 MB each, as many as work at once while one plays.
+const READERS: usize = 6;
 /// Its planet's map, what it was made from, and what all its finer squares read.
 pub struct Mapped {
     pub facts: Arc<Facts>,
     pub map: GlobeMap,
     pub plan: MapPlan,
     pub planes: Planes,
+    /// Those who read its ground (`reads`), while nobody does.
+    readers: Spare<Ground>,
 }
 impl Mapped {
     /// What its ground is painted of: its stone (rules' `Rock`, in its order: `u_paint_rock`); whether things grow on it, 1 or 0 (`u_paint_life`).
@@ -34,7 +40,11 @@ impl Mapped {
         let f = &facts;
         let (map, plan) = globe_plan(&f.env, f.seed, &f.body, f.system.star.age, size, &f.orbit, crew.0);
         let planes = Planes::new(&map, &plan, crew);
-        Mapped { facts, map, plan, planes }
+        Mapped { facts, map, plan, planes, readers: Spare::default() }
+    }
+    /// A reader of its ground, for as long as `f` lasts: none kept but by the map, so they go with it.
+    pub(super) fn reads<T>(&self, f: impl FnOnce(&mut Ground) -> T) -> T {
+        self.readers.lent((READERS, |_| true), || Ground::new(self.map.size), f)
     }
     /// How its land is carved: none of it where it is held to today's.
     pub fn carved(&self) -> Carved {

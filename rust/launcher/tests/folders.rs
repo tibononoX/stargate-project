@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use launcher::brings::{Fault, Way};
-use launcher::folders::{Which, copied, free, game_to, saved_to, taken};
+use launcher::folders::{Which, copied, free, game_to, saved_to, saves, taken};
 use launcher::home::{Home, LAUNCHER, OLD, OURS};
 use launcher::list::Branch;
 use launcher::work::alone;
@@ -191,4 +191,48 @@ fn a_save_is_erased_whole_and_nothing_else_of_the_players() {
     assert!(!home.has_save(Branch::Live) && home.has_save(Branch::Dev), "the other branch's is another game");
     assert_eq!(d.all("mine"), ["Dev", "Dev/logs", "Dev/logs/fault-1.txt", "Dev/save", "Dev/save/world.txt", "Live", "Live/settings.json"]);
     assert!(home.erases(Branch::Live).is_err(), "there is none left, and it is said");
+}
+
+/// A game put where saves are would take them with it as it goes (its folders have their names): refused, and nothing there touched.
+#[test]
+fn a_game_never_goes_where_saves_are_nor_inside_itself() {
+    let d = Dir::new("over-saves");
+    let home = d.home("mine");
+    d.put("X/Stargate Galaxy/Live/save/world.txt", "12");
+    assert!(taken(Which::Game, &d.0.join("X"), &home.saved()).is_err());
+    let way = Way::default();
+    assert!(game_to(&home, &d.0.join("X/Stargate Galaxy"), &way).is_err());
+    assert_eq!(d.all("X/Stargate Galaxy"), ["Live", "Live/save", "Live/save/world.txt"]);
+    // In its own folder of a branch: the one it leaves lets go of all of that.
+    let before = d.all("old");
+    assert!(game_to(&home, &d.0.join("old/Live/Stargate Galaxy"), &way).is_err());
+    assert_eq!(d.all("old"), before);
+}
+
+/// A copy of the player's files cut short (the power) is no save: the whole of them is copied the next time.
+#[test]
+fn a_copy_cut_short_is_not_taken_for_their_files() {
+    let d = Dir::new("cut-copy");
+    let home = d.home("mine");
+    d.put("new/moving.txt", "");
+    d.put("new/Live/settings.json", "{ha");
+    assert!(!saves(&d.0.join("new")));
+    saved_to(&home, &d.0.join("new"), &Way::default()).expect("moved");
+    assert_eq!((d.all("new"), home.saved()), (OWN.map(String::from).to_vec(), d.0.join("new")));
+    assert_eq!(fs::read_to_string(d.0.join("new/Live/settings.json")).expect("there"), "{}");
+}
+
+/// A game that is open is known, whoever opened it: its save is not erased under it.
+#[test]
+fn a_game_that_is_open_is_known() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let d = Dir::new("open");
+    let home = d.home("mine");
+    assert!(!home.played());
+    let file = d.put("mine/Live/open.txt", "");
+    assert!(!home.played(), "left there by a game that ended");
+    let held = fs::File::options().write(true).share_mode(0).open(&file).expect("held");
+    assert!(home.playing(Branch::Live) && !home.playing(Branch::Dev) && home.erases(Branch::Live).is_err() && home.has_save(Branch::Live));
+    drop(held);
+    assert!(!home.played() && home.erases(Branch::Live).is_ok());
 }

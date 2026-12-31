@@ -29,7 +29,7 @@ pub struct Kept {
 impl Kept {
     /// Of its corners (eight numbers each), its triangles, how many of their corners are its solid parts; the picture of its keys' symbols, a byte a
     /// pixel, with its smaller sizes (the first `wide` by `high`).
-    pub fn of((device, queue): (&wgpu::Device, &wgpu::Queue), (corners, triangles, solid): (&[f32], &[u16], u32), (wide, high): (u32, u32), sizes: &[&[u8]]) -> Kept {
+    pub fn of((device, queue): (&wgpu::Device, &crate::writes::Queue), (corners, triangles, solid): (&[f32], &[u16], u32), (wide, high): (u32, u32), sizes: &[&[u8]]) -> Kept {
         let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
         let mut even: Vec<u16> = triangles.to_vec();
         even.resize(even.len().next_multiple_of(2), 0);
@@ -64,10 +64,10 @@ pub struct Dhd {
 }
 impl Dhd {
     /// This frame: what it is told (none: there is none here); `seen`: whether it is in the view (out of it, it still casts its shadow).
-    pub fn tell(&mut self, queue: &wgpu::Queue, data: &Data, now: Option<&made::Dhd>, seen: bool) {
+    pub fn tell(&mut self, queue: &crate::writes::Queue, data: &Data, now: Option<&made::Dhd>, seen: bool) {
         (self.here, self.shown) = (now.is_some(), now.is_some() && seen);
         if let (Some(told), Some(b)) = (now, data.buffers.get(BLOCK)) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(told));
+            queue.put(b, 0, bytemuck::bytes_of(told));
         }
     }
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
@@ -102,11 +102,11 @@ impl crate::scene::Scene {
         self.dhd.laid.is_some() && self.data.buffers.contains_key(BLOCK) && self.data.pictures.contains_key(SYMBOLS)
     }
     /// This frame's DHD: `Dhd::tell`.
-    pub fn dhd_told(&mut self, queue: &wgpu::Queue, now: Option<&made::Dhd>, seen: bool) {
+    pub fn dhd_told(&mut self, queue: &crate::writes::Queue, now: Option<&made::Dhd>, seen: bool) {
         self.dhd.tell(queue, &self.data, now, seen);
     }
     /// Its shadow added to the sun's near map, just drawn again as the light sees by `see`, as the gate's is (`gate_cast`).
-    pub(crate) fn dhd_cast(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, onto: usize, see: &[f32; 16]) {
+    pub(crate) fn dhd_cast(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), encoder: &mut wgpu::CommandEncoder, onto: usize, see: &[f32; 16]) {
         const NAME: &str = "dhdshade";
         let (Some(suns), Some(Made::Draws(program)), true) = (&self.suns, self.programs.get(NAME, None), self.dhd.here && self.dhd_has()) else { return };
         if self.dhd.cast.is_none() {
@@ -117,7 +117,7 @@ impl crate::scene::Scene {
             self.dhd.cast = Some((sees, group));
         }
         let Some((sees, group)) = &self.dhd.cast else { return };
-        queue.write_buffer(sees, 0, bytemuck::bytes_of(see));
+        queue.put(sees, 0, bytemuck::bytes_of(see));
         let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[onto], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
         let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("the DHD in the sun's map"), depth_stencil_attachment: Some(depth), ..Default::default() });
         p.set_pipeline(program);
