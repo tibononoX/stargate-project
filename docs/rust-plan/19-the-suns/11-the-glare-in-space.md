@@ -64,4 +64,36 @@ How:
 4. The general glow (`besideSuns_`, `draw/shaders/pass/glowFrom.wgsl`) leaves a sun out in space too: with no glare told, it laid a square halo of its own round the disc, seen on world 3000 from 400 km.
 
 Seen in the game on 2026-12-30, on the way in: yellow, orange, white, red dwarf, hot blue, blue supergiant, giant, white dwarf, pulsar, magnetar, black hole; the Wolf-Rayet from its world alone; the sun through a mossy
-windshield with the new scratches, 400 km up. Not looked at: a brown dwarf, a neutron star, a mossy windshield close to a star. What it costs a frame is still to be timed. A small halo thins out no fault of what is beside a sun: `desk:ball` failed by it, for the rim of a planet's ball, wrong before (rust-plan/15, part 12).
+windshield with the new scratches, 400 km up. Not looked at: a brown dwarf, a neutron star, a mossy windshield close to a star. A small halo thins out no fault of what is beside a sun: `desk:ball` failed by it, for the rim of a planet's ball, wrong before (rust-plan/15, part 12).
+
+**In the main game since 2026-12-30** (`f340be96a`); its pass with the windshields' new scratches run by `merging` there (`desk:windshield`, `ball`).
+
+**What it costs**, timed alone, once, on 2026-12-30 (2560 × 1440, free camera in space, the halos in; `timed/halo.txt`), the sky's pass on the card, all of the sky with its star and not the halo by itself:
+
+| Look | The sky's pass | Frames a second with nothing to wait for |
+|---|---|---|
+| The yellow sun from 150 radii, a point | 1.7 ms | 343 |
+| From 20, a disc | 1.9 ms | 329 |
+| From 4 | 2.8 ms | 251 |
+| A hot blue star from 20 | 2.3 ms | 270 |
+| A pulsar from 20, the dearest | 3.6 ms | 195 |
+
+No same look was timed without the halos, so what they add is not known; a pulsar was 4.0 ms from 3 radii and 3.0 from 300 the day before (part 9). The tone's pass, that clears a windshield before a sun, is 0.3 ms here with no
+windshield in view: from the seat it is not timed.
+
+## A halo lies behind what is solid (the owner, 2026-12-30, on a picture from a cockpit: "Star outline shows above cockpit")
+
+It was laid over the whole view, as light scattered in the eye, and with a wide star behind a window's frame it drew that star's outline on the frame. Now it is told as what it looks like, a haze round the star:
+1. **A ship's frame, a hand, the land** hide it: the smoothing's picture keeps in its fourth channel how much of a pixel is open sky, smoothed over frames as the picture is, so its edge does not shimmer (`openThere_`,
+   `draw/shaders/smoothing.wgsl`); read by `sunInEye_` (`shafts.wgsl`).
+2. **A world, a moon, the giant before it** hide it by their balls (`worldsLeave_`, `halo.wgsl`): they are drawn with the sky, with no depth.
+3. **Round its own middle** (`SunTold::seen`): seen behind world 15, a star half hidden had its halo round the middle of what was left, off its disc, a dark gap between them; that is still where its glare through air is.
+4. **What a world hides of it is counted once** (`own_glares`, `faces.rs`): by its points in the picture and by the sum of the bodies before it, it was told twice behind a world whose land is drawn, and not behind
+   its ball.
+
+`desk:ball` at 155 degrees, its sun at a planet's edge, may now be 4 of 255 apart, not 3: the halo no longer lies over the planet's dark side, whose pixels, hardly apart, held the mean down. Measured both ways: 2.7 over 56 thousand
+pixels, 3.5 over 37 thousand, the whole of it less (133 thousand for 151). What is left is the halo's strength beside it (1.9) and its rim of air, simpler on a ball (18).
+
+Seen on 2026-12-30: a yellow star from 2.6 of its radii behind the Tel'tak's frame (no outline on it, its edge as smooth as the frame's); world 15 before its brown dwarf, three depths. Not seen: the same from the jumper's seat.
+
+**In the main game since 2026-12-31** (`2b9c428ec`). What it adds to a frame in space is still to be timed, with the others' timings there: before it, at the five looks of the table above, `smooth` took 0.27 to 0.28 ms and `tone` 0.27 to 0.29.

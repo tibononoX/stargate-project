@@ -4,7 +4,7 @@
 use base::num::V4;
 use base::sums::{acos, asin, cos, exp, log, pow, sin};
 
-use super::V3;
+use super::{V3, lum};
 use super::air::{AirLayers, SUN_WIDE, densities, high_of};
 
 /// The wavelengths, nm, and how red, green and blue are made of the light at each: fitted to twelve wavelengths' sums over six worlds' airs, their suns from 9 degrees
@@ -123,8 +123,8 @@ pub struct Rim(pub Vec<V4<f32>>);
 /// How deep to the star, a row a height, by how high it truly is; how far its light is turned on the way there, by how high it looks. The lowest it is seen from there: how
 /// high it truly is, and how high it looks (sines).
 #[derive(Clone, Debug)]
-struct Suns {
-    top: f64,
+pub(super) struct Suns {
+    pub(super) top: f64,
     rows: Vec<Vec<W4>>,
     lowest: Vec<f64>,
     turns: Vec<Vec<f64>>,
@@ -170,20 +170,35 @@ impl Suns {
         }
         Suns { top: a.top, rows, lowest, turns, looks }
     }
-    /// What is left of its light so high up, its height's sine `sine`: as the card reads it.
-    fn left(&self, high: f64, sine: f64) -> W4 {
+    /// What the air takes of its light on its bent way so high up, its height's sine `sine`, as its optical depth, and how much of its disc shows: as the card reads it.
+    pub(super) fn deep(&self, high: f64, sine: f64) -> (W4, f64) {
         let f = (high / self.top).clamp(0.0, 1.0).sqrt() * (SUN_ROWS - 1) as f64;
         let (row, t) = ((f as usize).min(SUN_ROWS - 2), f - ((f as usize).min(SUN_ROWS - 2)) as f64);
         let low = self.lowest[row] + (self.lowest[row + 1] - self.lowest[row]) * t;
         let shows = ((sine - low) / (2.0 * SUN_WIDE) + 0.5).clamp(0.0, 1.0);
-        if shows <= 0.0 {
-            return [0.0; 4];
-        }
-        let g = ((sine - low) / (1.0 - low)).clamp(0.0, 1.0).cbrt() * (WIDE - 1) as f64;
-        let (c, s) = ((g as usize).min(WIDE - 2), g - ((g as usize).min(WIDE - 2)) as f64);
+        let (c, s) = Turns::columns(sine, low);
         let at = |r: usize, k: usize| self.rows[r][c][k] + (self.rows[r][c + 1][k] - self.rows[r][c][k]) * s;
-        all(|k| shows * exp(-(at(row, k) + (at(row + 1, k) - at(row, k)) * t)))
+        (all(|k| at(row, k) + (at(row + 1, k) - at(row, k)) * t), shows)
     }
+    /// What is left of it there.
+    fn left(&self, high: f64, sine: f64) -> W4 {
+        let (depth, shows) = self.deep(high, sine);
+        if shows <= 0.0 { [0.0; 4] } else { depth.map(|d| shows * exp(-d)) }
+    }
+}
+/// Light by the four, as the screen's three: what no screen can give held softly at its purest (`lowSun.wgsl` `rimColour_`).
+pub(super) fn colour(x: W4) -> V3 {
+    let c: V3 = COLOURS.map(|c| (0..4).map(|k| c[k] * x[k]).sum());
+    let y = lum(c);
+    if y <= 0.0 {
+        return [0.0; 3];
+    }
+    let pure = (y - c[0].min(c[1]).min(c[2])) / y / 0.92;
+    if pure < 0.05 {
+        return c;
+    }
+    let held = (1.0 - exp(-pure * pure * pure)).cbrt() / pure;
+    c.map(|v| (y + (v - y) * held).max(0.0))
 }
 /// The light scattered twice and more, there: every way alike, a quarter given back by the ground (`many.wgsl`'s sum, by the four).
 fn many(a: &AirLayers, n: &Numbers, suns: &Suns, high: f64, sine: f64) -> W4 {
@@ -232,7 +247,7 @@ fn many(a: &AirLayers, n: &Numbers, suns: &Suns, high: f64, sine: f64) -> W4 {
 
 /// What an air does to what is seen through it, wherever the eye is, from the ground out to space: how far it turns it, what it leaves of its light. One rule, by the light's own way.
 #[derive(Clone, Debug)]
-pub struct Turns(Suns);
+pub struct Turns(pub(super) Suns);
 impl Turns {
     /// `bends`: how much its air bends light, the Earth's 1.
     pub fn of(a: &AirLayers, bends: f64) -> Turns {
@@ -314,7 +329,6 @@ impl Rim {
 mod tests {
     use super::*;
     use crate::light::atmosphere::EARTH_DAY;
-    use crate::light::lum;
 
     /// The Earth's air, of 6,371 km: its layers by hand, as `air_layers` makes them.
     fn earth() -> AirLayers {

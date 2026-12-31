@@ -98,7 +98,7 @@ impl Levels {
 
 impl Trees {
     /// One of the pool put on the card: its levels, its own numbers.
-    pub(crate) fn put(&mut self, queue: &wgpu::Queue, data: &Data, which: usize, levels: Levels, numbers: &made::Tree) {
+    pub(crate) fn put(&mut self, queue: &crate::writes::Queue, data: &Data, which: usize, levels: Levels, numbers: &made::Tree) {
         if which >= MOST {
             return;
         }
@@ -107,20 +107,20 @@ impl Trees {
         }
         self.made[which] = Some(levels.0);
         if let Some(list) = data.buffers.get(LIST) {
-            queue.write_buffer(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
+            queue.put(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
         }
     }
     /// A tree's own numbers told anew: its year's.
-    pub(crate) fn tell(&self, queue: &wgpu::Queue, data: &Data, which: usize, numbers: &made::Tree) {
+    pub(crate) fn tell(&self, queue: &crate::writes::Queue, data: &Data, which: usize, numbers: &made::Tree) {
         if let Some(list) = data.buffers.get(LIST).filter(|_| which < MOST) {
-            queue.write_buffer(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
+            queue.put(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
         }
     }
     pub fn has(&self, which: usize) -> bool {
         self.made.get(which).is_some_and(Option::is_some)
     }
     /// Those standing this frame, sorted by tree and level: `runs` says where each such lot begins among `all`.
-    pub fn stand(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, all: &[Stood], runs: &[Run]) {
+    pub fn stand(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, all: &[Stood], runs: &[Run]) {
         let bytes: &[u8] = bytemuck::cast_slice(all);
         if self.places.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
             self.places = Some(device.create_buffer(&wgpu::BufferDescriptor {
@@ -131,7 +131,7 @@ impl Trees {
             }));
         }
         if let Some(b) = self.places.as_ref().filter(|_| !bytes.is_empty()) {
-            queue.write_buffer(b, 0, bytes);
+            queue.put(b, 0, bytes);
         }
         let made = &self.made;
         if self.runs.capacity() < RUNS {
@@ -173,13 +173,13 @@ impl Trees {
             self.moves.gone(at);
         }
     }
-    pub fn tiles_show(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, keys: &[(u64, u32, bool)]) {
+    pub fn tiles_show(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, keys: &[(u64, u32, bool)]) {
         self.moves.tell(device, queue);
         self.shown.clear();
         self.shown.extend(keys.iter().filter_map(|(k, upto, turns)| self.tiles.get(k).map(|t| (*k, t.1.min(*upto), *turns))));
     }
     /// The trees drawn by their pictures this frame: those of the patches near that the eye sees.
-    pub fn afar_stand(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, all: &[Stood]) {
+    pub fn afar_stand(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, all: &[Stood]) {
         let bytes: &[u8] = bytemuck::cast_slice(all);
         if self.afar.0.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
             self.afar.0 = Some(device.create_buffer(&wgpu::BufferDescriptor {
@@ -190,7 +190,7 @@ impl Trees {
             }));
         }
         if let Some(b) = self.afar.0.as_ref().filter(|_| !bytes.is_empty()) {
-            queue.write_buffer(b, 0, bytes);
+            queue.put(b, 0, bytes);
         }
         self.afar.1 = all.len() as u32;
     }
@@ -243,27 +243,30 @@ impl Trees {
         let Some(places) = &self.places else { return };
         self.draw_with(p, places, &self.runs);
     }
-    /// Those of `places`, by `runs`: each run a draw of its tree at its level.
+    /// Those of `places`, by `runs`: each run a draw of its tree at its level. (Its places told once, each run by where its first stands in them: a buffer told at each run
+    /// is checked, followed and given to the driver again.)
     pub(crate) fn draw_with(&self, p: &mut wgpu::RenderPass<'_>, places: &wgpu::Buffer, runs: &[Run]) {
-        let each = size_of::<Stood>() as u64;
+        if runs.is_empty() {
+            return;
+        }
+        p.set_vertex_buffer(1, places.slice(..));
         for r in runs {
             let Some(Some(levels)) = self.made.get(r.tree) else { continue };
             let l = &levels[usize::from(r.level)];
             p.set_vertex_buffer(0, l.corners.slice(..));
-            p.set_vertex_buffer(1, places.slice(u64::from(r.first) * each..u64::from(r.first + r.count) * each));
             p.set_index_buffer(l.index.slice(..), if l.wide { wgpu::IndexFormat::Uint32 } else { wgpu::IndexFormat::Uint16 });
-            p.draw_indexed(0..l.count, 0, 0..r.count);
+            p.draw_indexed(0..l.count, 0, r.first..r.first + r.count);
         }
     }
 }
 
 impl crate::scene::Scene {
     /// One of the pool put on the card: its levels, its own numbers.
-    pub fn tree(&mut self, card: (&wgpu::Device, &wgpu::Queue), which: usize, levels: [Given<'_>; LEVELS], numbers: &made::Tree) {
+    pub fn tree(&mut self, card: (&wgpu::Device, &crate::writes::Queue), which: usize, levels: [Given<'_>; LEVELS], numbers: &made::Tree) {
         self.tree_given(card.1, which, Levels::of(card.0, levels), numbers);
     }
     /// The same, its levels on the card already.
-    pub fn tree_given(&mut self, queue: &wgpu::Queue, which: usize, levels: Levels, numbers: &made::Tree) {
+    pub fn tree_given(&mut self, queue: &crate::writes::Queue, which: usize, levels: Levels, numbers: &made::Tree) {
         self.trees.put(queue, &self.data, which, levels, numbers);
     }
     /// How many corners those runs of trees draw.
@@ -271,7 +274,7 @@ impl crate::scene::Scene {
         self.trees.corners(runs)
     }
     /// A tree's own numbers told anew: its year's.
-    pub fn tree_told(&self, queue: &wgpu::Queue, which: usize, numbers: &made::Tree) {
+    pub fn tree_told(&self, queue: &crate::writes::Queue, which: usize, numbers: &made::Tree) {
         self.trees.tell(queue, &self.data, which, numbers);
     }
 }

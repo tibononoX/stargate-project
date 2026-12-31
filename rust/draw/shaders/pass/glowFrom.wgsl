@@ -58,7 +58,15 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   if (beyond) { return vec4f(0.0, 0.0, 0.0, stops); }
   let squeezed = squeeze_(light, uv);
   let beside = besideSuns_(uv);
-  let around = SLIVER_.x * exp2(stops);
+  // (By what is farther round too, seven pixels off: a small lamp that filled one of these points whole shone there with all it has, a thousand whites, and those beside it held
+  // to twelve: a square of light on one of the jumper's engines and none on the next; the owner, 2026-12-30.)
+  var beyond_ = 0.0;
+  for (var k = 0; k < 8; k++) {
+    let way = 0.7853982 * (f32(k) + 0.5);
+    let p = clamp(vec2i(round(vec2f(first) + 1.5 + 7.0 * vec2f(cos(way), sin(way)))), vec2i(0), size - 1);
+    beyond_ += stops_(unevened(textureLoad(u_smoothed, p, 0).rgb)) / 8.0;
+  }
+  let around = SLIVER_.x * exp2(min(stops, beyond_));
   let sliver = clamp(around, SLIVER_.y, SLIVER_.z);
   var sum = vec3f(0.0);
   for (var k = 0; k < 16; k++) {

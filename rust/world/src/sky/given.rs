@@ -31,8 +31,8 @@ const FAINT_SHAFTS: f64 = 0.02;
 const GLARE: f64 = 0.15;
 /// How high an airless world's land is lit as its dust is: from so many of its radii to so many.
 const DUST: [f64; 2] = [0.05, 0.5];
-/// Six a planet, a row each: `planet_airs`.
-pub const AIR_TEXELS: usize = 6;
+/// Seven a planet, a row each: `planet_airs`.
+pub const AIR_TEXELS: usize = 7;
 
 /// The air before the far land is a picture from so high over the ground, m; its heights, the lowest and the highest.
 const AIR_FAR_FROM: f64 = 700.0;
@@ -104,6 +104,7 @@ impl Sky {
         self.give_eye(h, eye, seen, f);
         self.give_air(h, f);
         self.give_haze(h, eye, f);
+        self.give_eclipse(h, f);
         self.give_suns(h, eye, seen, f);
         self.give_moons(h, eye, f);
         self.give_giant(self.giant_seen(h, eye), f);
@@ -114,20 +115,11 @@ impl Sky {
         f.u_starLight = star_light() as f32;
         f.u_stars = seen.stars as f32;
     }
-    /// What the sky's own pass is given otherwise than the land's, on foot: the eye's height and how open it is; its star as much as what is before it leaves.
-    /// Aloft, only its pictures of the sky take the star so.
+    /// What the sky's own pass is given otherwise than the land's, on foot: the eye's height and how open it is. (Of its suns as they were, its star too as much
+    /// as what is before it leaves.)
     pub fn give_own(&self, h: &Hour, eye: &Eye, seen: &Seen, f: &mut Frame) {
-        f.u_star = three(h.star.map(|c| c * h.left()));
-        if !h.faces.is_empty() && h.eclipsed > 0.0 {
-            // (Its other lights are told a share of that: a second sun, a giant's crescent, still light its sky. And what is left once it is wholly hidden comes
-            // from all round, from the air outside the shadow: no glow round where it is.)
-            let (more, straight) = (1.0 / h.left(), (1.0 - h.eclipsed) / h.left());
-            for (k, b) in h.lights.iter().take(BODIES_LIT).enumerate() {
-                f.u_bodyLight[k] = four(b.light.map(|c| c * more), if b.bright { 2.0 } else { 1.0 });
-            }
-            let a = self.air_now();
-            f.u_dustG = three(a.dust_g.map(|g| g * straight));
-            f.u_airs2.w = (a.haze_g * straight) as f32;
+        if h.faces.is_empty() {
+            f.u_star = three(h.star.map(|c| c * h.left()));
         }
         f.u_globe = self.globe(eye, eye.aloft.unwrap_or(0.0), self.exposure * seen.adapt);
         f.u_globe.w += if self.from_high { 2.0 + if self.tinted { 8.0 } else { 0.0 } } else { 0.0 };
@@ -173,6 +165,24 @@ impl Sky {
             f.u_bodyLight[k] = b.map_or(V4::new(0.0, 0.0, 0.0, 0.0), |b| four(b.light, if b.bright { 2.0 } else { 1.0 }));
             f.u_bodyAt[k] = pad(b.map_or([0.0, 1.0, 0.0], |b| b.at));
         }
+    }
+    /// Its star as much as what is before it leaves its air, for all that is drawn alike: told to the sky's own pass alone, the air before the land and the clouds
+    /// was lit as by day, ten thousand times what lit them, and woods stood drowned in blue under an eclipse. Its other lights are told a share of that: a
+    /// second sun, a giant's crescent, still light its air; so is what comes straight from it to the land. And what is left once it is wholly hidden comes from all
+    /// round, from the air outside the shadow: no glow round where it is.
+    fn give_eclipse(&self, h: &Hour, f: &mut Frame) {
+        if h.faces.is_empty() || h.eclipsed <= 0.0 {
+            return;
+        }
+        let (more, straight) = (1.0 / h.left(), (1.0 - h.eclipsed) / h.left());
+        f.u_star = three(h.star.map(|c| c * h.left()));
+        (f.u_sunShows, f.u_skyShows) = (straight as f32, 1.0);
+        for (k, b) in h.lights.iter().take(BODIES_LIT).enumerate() {
+            f.u_bodyLight[k] = four(b.light.map(|c| c * more), if b.bright { 2.0 } else { 1.0 });
+        }
+        let a = self.air_now();
+        f.u_dustG = three(a.dust_g.map(|g| g * straight));
+        f.u_airs2.w = (a.haze_g * straight) as f32;
     }
     /// The air between the eye and the land, a metre; the weather's fog and dust in it.
     fn give_haze(&self, h: &Hour, eye: &Eye, f: &mut Frame) {
@@ -405,6 +415,7 @@ pub fn planet_airs(planets: &[SkyPlanet]) -> [[V4<f32>; AIR_TEXELS]; PLANETS] {
             four(p.mean, a.map_or(0.0, |a| a.deck)),
             four(p.spread, p.ground.map_or(-1.0, |g| g.0 as f64)),
             four(p.shine, if p.near.is_some() { 1.0 } else { 0.0 }),
+            four(p.shone, 0.0),
         ];
     }
     out

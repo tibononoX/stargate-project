@@ -35,7 +35,8 @@ if (!bound) {
     // (One memory for all of them, asked for by name: left out, it builds all the same and has none, so what is made is looked into below.)
     const link = ['--shared-memory', '--import-memory', '--max-memory=4294967296', ...['__wasm_init_tls', '__tls_size', '__tls_align', '__tls_base', '__heap_base'].map((e) => `--export=${e}`)];
     const flags = ['-Ctarget-feature=+simd128,+atomics,+bulk-memory', ...link.map((l) => `-Clink-arg=${l}`)].join(' ');
-    run('cargo', [`+${SECOND}`, ...build, '-Zbuild-std=std,panic_abort'], { RUSTFLAGS: flags });
+    // (Not found, it is told: rustup would else fetch another, bare, 590 MB, in its own folder.)
+    run('cargo', [`+${SECOND}`, ...build, '-Zbuild-std=std,panic_abort'], { RUSTFLAGS: flags, RUSTUP_AUTO_INSTALL: '0' });
   } else {
     run('cargo', build);
   }

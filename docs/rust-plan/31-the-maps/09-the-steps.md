@@ -59,7 +59,7 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 - Checked by: tests (the wheel let go anywhere, the view is still within 0.3 s; no frame's zoom greater than its share of the notch; wheeling in then out by as many notches ends where it began; Esc from any stop reaches the one opened on); in an open copy: from the galaxy to one's feet and back, no cut, no ground arriving, by day and under cloud; tried by the owner.
 - Risk: the two cameras not agreeing on the light at the passage (both must show the same moment [D: `backlog/04`]).
 
-**MP6. The menus put right.** Ticket 219 with it: names off the balls, and pressed as the ball is. `trail.rs`, `list.rs`, `card.rs`, `search.rs` from the three levels' own; by [UI_STYLE](../../UI_STYLE.md). The card's summary of a planet picked, at every stop ([part 3](03-one-zoom.md)), every figure of today's in it.
+**MP6. The menus put right.** (Ticket 219, names off the balls and pressed as the ball is: done 2026-12-30, `named.rs`.) `trail.rs`, `list.rs`, `card.rs`, `search.rs` from the three levels' own; by [UI_STYLE](../../UI_STYLE.md). The card's summary of a planet picked, at every stop ([part 3](03-one-zoom.md)), every figure of today's in it.
 - Checked by: every act of part 1's list still reachable, each in at most two presses; the "?" texts true; pictures against MP0's.
 
 **MP7. By a controller.** `ui/src/map/` reads the pad as `ui/src/padded.rs` does for the menus.

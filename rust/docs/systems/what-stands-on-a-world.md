@@ -5,7 +5,7 @@
 What the star map shows of what stands on the worlds, so that one knows where it is by looking (the owner, 2026-12-29: "objects like Gate and ships need to be highlighted so the user can know where those are just by
 looking"): the gate, the ships wherever each was left, the sights of the world one is on; the card of the one picked, and each kind put out or shown.
 **Not its job**: one's own marks ([one's own places](ones-own-places.md)); finding the sights, and telling them on a ship's glass ([its places](the-jumpers-hud-places.md)); where the ships are kept
-(`desk/src/fleet.rs`, `berths.rs`).
+(`desk/src/fleet.rs`, `berths.rs`). Of two ships that nearly touch, the one at hand is the one whose door he looks at; each has its own headlight (`Flown::head_of`; ticket 252).
 
 ## Owns
 

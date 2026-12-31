@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, lattice, made/blocks, made/globe
+//! uses: bound, lattice, lowSun, made/blocks, made/globe
 
 fn airTo(way: vec3f, off: f32, high: f32, through: ptr<function, vec3f>, light: ptr<function, vec3f>) {
   let round_: f32 = atan2(way.z, way.x) / 6.2831853;
@@ -24,9 +24,43 @@ fn stepEnds_(i: i32, steps: i32, lean: f32) -> f32 {
   return select(select(1.0 - p, p, lean >= 0.0), 1.0, i == steps - 1);
 }
 
+// `airLight` with the sun low, all of it by four wavelengths.
+fn airLow_(o: vec3f, d: vec3f, t0: f32, t1: f32, steps: i32, lean: f32, through: ptr<function, vec3f>, light: ptr<function, vec3f>) {
+  let its: LowAir_ = lowAir_(d);
+  var thr: vec4f = vec4f(1.0);
+  var sum: vec4f = vec4f(0.0);
+  var before: f32 = 0.0;
+  for (var i: i32 = 0; i < steps + fr.u_zero; i++) {
+    let to: f32 = stepEnds_(i, steps, lean);
+    let dt: f32 = (to - before) * (t1 - t0);
+    let at: vec3f = o + d * (t0 + 0.5 * (before + to) * (t1 - t0));
+    before = to;
+    let n: vec4f = placedDensities(at, length(at) - 1.0);
+    let gone: vec4f = lowTakes_(its, n) * dt;
+    var opens: f32 = 1.0;
+    if (airShaded_) {
+      opens = airOpens_[i];
+    }
+    sum += thr * lowSends_(its, at, d, n, opens) * lowWithin_(gone) * dt;
+    thr *= exp(-gone);
+  }
+  *through = clamp(rimColour_(thr), vec3f(0.0), vec3f(1.0));
+  let wide: f32 = 0.8862269 * fr.u_glowAt.y;
+  let inGlow: f32 = inBall(o, d, t0, t1, 1.0 + fr.u_glowAt.x + wide) - inBall(o, d, t0, t1, 1.0 + fr.u_glowAt.x - wide);
+  *light = fr.u_star * rimColour_(sum) + fr.u_airglow * inGlow * select(vec3f(1.0), *through, length(o) < 1.0 + fr.u_glowAt.x);
+}
+
 // The air from o (its place, from the planet's middle) the way d, between t0 and t1 (radii): what it lets through, and the light it sends to the eye (the star's
 // light scattered, the moon's, its own glow: linear). lean: its steps closer together towards t0 (over 1), towards t1 (under -1), or even (1).
 fn airLight(o: vec3f, d: vec3f, t0: f32, t1: f32, steps: i32, lean: f32, through: ptr<function, vec3f>, light: ptr<function, vec3f>) {
+  // (The sun low: by four wavelengths, `lowSun`; by day as it was; between the two by degrees.)
+  let low_: f32 = lowShare_(o, d, t0, t1);
+  if (low_ > 0.0) {
+    airLow_(o, d, t0, t1, steps, lean, through, light);
+    if (low_ >= 1.0) {
+      return;
+    }
+  }
   let c: f32 = dot(d, fr.u_sunAt);
   let gasPhase: vec3f = vec3f(phaseR(c));
   let dustPhase: vec3f = phaseCS(fr.u_dustG, c);
@@ -129,10 +163,11 @@ if (5 < moons) {
     sum += thr * S * w;
     thr *= exp(-ext * dt);
   }
-  *through = thr;
   // The air's own glow: a thin shell as bright as its layer is in all (its half width times the root of pi), as long as the way is in it, never sampled
   // (its steps made rings of it); seen through the air under it from below it, through none from above.
   let wide: f32 = 0.8862269 * fr.u_glowAt.y;
   let inGlow: f32 = inBall(o, d, t0, t1, 1.0 + fr.u_glowAt.x + wide) - inBall(o, d, t0, t1, 1.0 + fr.u_glowAt.x - wide);
-  *light = fr.u_star * sum + fr.u_airglow * inGlow * select(vec3f(1.0), thr, length(o) < 1.0 + fr.u_glowAt.x);
+  let sent: vec3f = fr.u_star * sum + fr.u_airglow * inGlow * select(vec3f(1.0), thr, length(o) < 1.0 + fr.u_glowAt.x);
+  *through = mix(thr, *through, low_);
+  *light = mix(sent, *light, low_);
 }

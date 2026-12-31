@@ -20,17 +20,28 @@ fn main_() {
     return;
   }
   if (shp.u_pass == 4) {
-    // (Seen the more the further behind it one is; from in front not at all.)
-    let far: f32 = length(v_local_ship.xy);
+    // (Seen the more the further behind it one is; from in front not at all. Blue to cyan and round, as the show's film of it: SGA 1x01, 1:21:50. "A little
+    // bit of cyan, very faintly": the owner, 2026-12-30; never by more than twice an eye open as by day.)
+    // (By how far from the strip's own line one is, 0.4 m of it, leaning as it leans; gone about a strip's width off it: twice as far, it was "too wide", the owner, 2026-12-30.)
+    let p: vec2f = v_local_ship.xy * v_local_ship.zw;
+    let along: vec3f = normalize(shp.u_place[1].xyz);
+    let leans: vec2f = vec2f(dot(along, shp.u_right), dot(along, shp.u_up));
+    let way: vec2f = leans / max(length(leans), 1e-3);
+    let from_: f32 = length(vec2f(p.x * way.y - p.y * way.x, max(abs(dot(p, way)) - 0.2 * length(leans), 0.0)));
+    let far: f32 = min(from_ / 0.2, 1.0);
     let behind: f32 = dot(normalize(v_normal), normalize(shp.u_shipEye - v_world));
-    let light: f32 = pow(max(1.0 - far, 0.0), 2.0) * smoothstep(-0.05, 0.8, behind) * shp.u_glow;
-    var glow: vec3f = mix(vec3f(0.2, 0.42, 1.0), vec3f(0.75, 0.87, 1.0), pow(max(1.0 - far, 0.0), 2.5)) * light * 0.85;
-    glow = seen__ship(((reflects(glow) * 20000.0) * shp.u_cd), 0.0);
+    let light: f32 = pow(1.0 - far, 3.0) * smoothstep(-0.05, 0.8, behind) * shp.u_glow;
+    // (Laid on the picture as its edges are smoothed, by its root (`evened`): what is faint shows more than its light, so it falls off the faster.)
+    // (Orange right beside the strip, 5 cm from its line, as on the show's: on the strip's own edge alone, it was seen from close by only; the owner, the same day.)
+    let tint = mix(vec3f(0.8, 0.5, 0.3), vec3f(0.17, 0.55, 1.15), smoothstep(0.05, 0.085, from_));
+    let glow = seen__ship(tint * light * 4200.0 * min(shp.u_cd, 1e-4), 0.0);
     o = vec4f(glow, 0.0);
     return;
   }
   sunShip_ = shipOpen_(v_hull, v_chart, v_shine_ship.w);
-  var mat: i32 = i32(v_how_ship.x + 0.5);
+  // (Of what is folded away, its material is so many on: ship_worn.wgsl.)
+  let folded_: i32 = i32(v_how_ship.x + 0.5) / 64;
+  var mat: i32 = i32(v_how_ship.x + 0.5) % 64;
   // (What is dark and sunk in its rooms: as the hull's seams, but nothing of the weather gets to it, and it mirrors no sky: one seen from its back did, all of it; the owner, 2026-12-30.)
   let slot_: bool = mat == 44;
   if (slot_) {
@@ -83,7 +94,7 @@ fn main_() {
   }
   // (What it bears of the places it stood in, on its outside: ship_worn.wgsl.)
   if (!slot_ && (mat <= 2 || mat == 8 || (mat >= 13 && mat <= 16))) {
-    wearsShip_(pixel());
+    wearsShip_(pixel(), folded_);
   }
   if (mat == 20) {
     col *= 0.8 + 0.3 * fbm_ship(v_at.xz * 1.4);
@@ -152,10 +163,12 @@ fn main_() {
     return;
   }
   if (mat == 7) {
-    // (A nozzle's light, white in its middle, blue to its edge, as the show's film of it flying off; a dark glass while it is out.)
+    // (A nozzle's light, white in its middle, faintly orange to its edge, as in the show's stills of it: the owner, 2026-12-30; its blue is its glow's, round it. A dark glass while
+    // it is out.)
     let off: vec2f = abs(v_local_ship.xy - 0.5) * 2.0;
-    let middle: f32 = (1.0 - smoothstep(0.3, 1.1, off.x)) * (1.0 - smoothstep(0.55, 1.05, off.y));
-    o = vec4f(seen__ship(reflects(col * 0.1) * (open__ship(n) + lamps_(n)) + ((reflects(mix(vec3f(0.36, 0.6, 1.0), vec3f(1.0), middle) * (0.85 + 0.3 * middle)) * 20000.0 * shp.u_glow) * shp.u_cd), 1.0), 1.0);
+    // (Never by more than some whites, or an eye open to the night had its edges as white as its middle.)
+    let middle: f32 = (1.0 - smoothstep(0.3, 1.1, off.x)) * (1.0 - smoothstep(0.7, 1.05, off.y));
+    o = vec4f(seen__ship(reflects(col * 0.1) * (open__ship(n) + lamps_(n)) + (mix(vec3f(0.5, 0.34, 0.21), vec3f(1.3, 1.32, 1.36), middle) * 20000.0 * shp.u_glow * min(shp.u_cd, 3e-4)), 1.0), 1.0);
     return;
   }
   if (mat == 2 && v_local_ship.x < 400.0 && abs(v_how_ship.y) < 0.5) {

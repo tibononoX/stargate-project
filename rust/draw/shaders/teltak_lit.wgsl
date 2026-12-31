@@ -29,7 +29,7 @@ fn hullLit_(s: Skin_) -> vec3f {
   let star: f32 = sunShip_ * s.lit * mix(1.0, nook.x, NOOK_STAR_);
   let r: vec3f = reflect(-v, s.n);
   // (Under it the ground is as dark as little light gets there.)
-  let under: vec3f = f.ground * (0.5 - 0.5 * s.n.y) * (1.0 - nook.y);
+  let under: vec3f = groundShip_(s.n) * (1.0 - nook.y);
   let falls: vec3f = (open__ship(s.n) - under + wideShip_(s.n) + besideShip_(s.n)) * open + f.direct * max(dot(s.n, f.to), 0.0) * star + lamps_(s.n) * mix(1.0, nook.x, NOOK_STAR_);
   let shines: vec3f = f.direct * lobe_(s.n, v, f.to, max(rough, 0.24)) * star * f0 + sky_ship(r, 1.0) * mix(1.0, nook.y, smoothstep(0.15, -0.25, r.y)) * open * give;
   return seen__ship((c * (1.0 - 0.6 * s.metal) * falls + shines) * dayPast_(), 1.0);
@@ -219,12 +219,15 @@ fn teltak_(mat: i32, col: vec3f, n: vec3f) -> vec3f {
   if (mat >= 24 && mat != 29 && (mat < 34 || mat > 35)) {
     return teltakIn_(mat, col, n, m, w, px);
   }
-  wearsShip_(px);
+  wearsShip_(px, 0);
   if (mat == 21 || mat == 34) {
     var s: Skin_ = hullStone_(col, n, v_at, m, px);
     if (mat == 34) {
+      // (Its crown is what is rubbed first; so is the head of a wall.)
+      rubsAt_(l.y);
       s = skinRidge_(s, 2.0 * l.y / v_local_ship.w, w.up, px / (0.66 * v_local_ship.w));
     } else if (v_how_ship.y < -0.5) {
+      rubsAt_(v_local_ship.w - l.y);
       // (A wall of what is let in: darker to its foot, little open.)
       s.col *= mix(0.5, 0.95, clamp(l.y / max(v_local_ship.w, 1e-4), 0.0, 1.0));
       s.open *= 0.5;

@@ -54,6 +54,8 @@ fn main() {
     }
     let Some(file) = told("shot") else { return window::run(place, shown, renew::stands(&args)) };
     let [point, held] = ["point", "held"].map(|k| told(k).and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))));
+    // (What is looked at says what is read; which of our own runs is known once they are.)
+    shown.run = shown.run.or(told("run").map(|r| r.replace('_', " ")));
     let mut reader = Reader::default();
     reader.ask(shown.want(usize::MAX));
     let mut small = overview::reader::Small::default();
@@ -72,7 +74,7 @@ fn main() {
     shown.down = told("down").and_then(|d| d.parse().ok());
     if let Some(run) = told("run") {
         let of = view.runs.iter().flat_map(|r| &r.each).map(|r| r.run.path.to_string_lossy().into_owned()).find(|p| p.contains(&run));
-        shown.run = of.or(Some(run.replace('_', " ")));
+        shown.run = of.or(shown.run);
     }
     if let Some(k) = told("large").and_then(|k| k.parse().ok()) {
         let of = view.tickets.iter().find(|t| shown.issue == Some(Picked::Ticket(t.issue.n)));

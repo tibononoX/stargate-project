@@ -284,7 +284,7 @@ impl Default for Settings {
 impl Settings {
     /// From a file's words; its default where they say nothing it knows.
     pub fn read(words: &str) -> Settings {
-        let mut s: Settings = serde_json::from_str(words).unwrap_or_default();
+        let mut s: Settings = serde_json::from_str(words).unwrap_or_else(|_| Settings::by_parts(words));
         s.game.wide = s.game.wide.clamp(WIDES[0], WIDES[1]);
         s.game.motion = s.game.motion.clamp(0.0, 1.0);
         s.game.rays = s.game.rays.clamp(0.0, 1.0);
@@ -292,6 +292,30 @@ impl Settings {
         s.interface.glass = s.interface.glass.clamp(0.0, 1.0);
         s.interface.reticle = s.interface.reticle.clamp(0.0, 1.0);
         s
+    }
+    /// One of its words unknown (another release's), the rest is as it says: each thing taken by itself.
+    fn by_parts(words: &str) -> Settings {
+        use serde_json::{Value, from_str, from_value, to_value};
+        let (Ok(Value::Object(file)), Ok(mut all)) = (from_str(words), to_value(Settings::default())) else { return Settings::default() };
+        for (part, said) in file {
+            let mut with = all.clone();
+            with[&part] = said.clone();
+            if from_value::<Settings>(with.clone()).is_ok() {
+                all = with;
+                continue;
+            }
+            let Value::Object(things) = said else { continue };
+            for (thing, said) in things {
+                let mut with = all.clone();
+                if let Some(part) = with.get_mut(&part).and_then(Value::as_object_mut) {
+                    part.insert(thing, said);
+                }
+                if from_value::<Settings>(with.clone()).is_ok() {
+                    all = with;
+                }
+            }
+        }
+        from_value(all).unwrap_or_default()
     }
     pub fn written(&self) -> String {
         serde_json::to_string_pretty(self).unwrap_or_default()

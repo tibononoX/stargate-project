@@ -84,7 +84,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let south = lat_lon_on_planet(seed, map)[0] < 0.0;
         let gate = lat_lon_on_planet(seed, p.gate.place.up)[1].to_degrees();
         for what in [What::Big, What::Small] {
-            let mut strewn = Strewn::new(p.mapped.map.size, what);
+            let mut strewn = Strewn::new(what);
             strewn.hold(p, d, ROUND, 99);
             for t in strewn.lying() {
                 let w = t.way(p);
@@ -146,7 +146,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 /// three times as thick as it is), and its bark.
 fn trunks(p: &Placed, d: V3, (seed, hour): (u32, f64), stout: &mut BTreeMap<String, (f64, String)>) {
     let Some(trees) = p.mapped.trees() else { return };
-    let mut woods = Woods::new(p.mapped.map.size);
+    let mut woods = Woods::default();
     woods.hold(p, d, 60.0, 9);
     for t in woods.standing() {
         let (kind, age) = (t.tree / AGES, t.tree % AGES);

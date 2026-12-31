@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, flow, lakeIce, lakeMean, made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/sky, made/wetGround, meresPaint
+//! uses: apart, bound, flow, lakeIce, lakeMean, made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/sky, made/wetGround, meresPaint
 
 // Of its ground, how much is bare for its water's sake, its salt's crust, its gravel, its shore's wet edge, its water and its ice (nearWaterPaint.ts).
 var<private> bared_: f32 = 0.0;
@@ -84,6 +84,8 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
   waterK_ = max(smoothstep(-soft - 1e-4, soft + 1e-4, w.x) * max(riverK_, smoothstep(0.80, 0.94, ny)), shareK_);
   // (Still and dark under its trees and its reeds, the sky on it: as a salt flat's film has it.)
   filmK_ = max(filmK_, 0.85 * waterK_ * wet_ * (1.0 - smoothstep(0.7, 1.9, w.x)) * (1.0 - smoothstep(0.3, 0.7, snowNow_)));
+  // (Not on a bed whose water is drawn apart from it: that water has the sky on it.)
+  filmK_ *= 1.0 - sunk_ * step(0.0, w.x);
   bared_ = max(max(saltK_, gravelK_), max(shore, waterK_));
   // (The eye under it: its bed alone, not darkened as what is wet in the air is; the water between is pass/smooth.wgsl's.)
   if (drowned()) {
@@ -119,7 +121,7 @@ fn waterOver(c_in: vec3f, q: vec3f, p: vec2f, high: f32, px: f32) -> vec3f {
   // (Black in a swamp, brown in a bog, over the peat and the leaves that stain it: docs/biomes-plan/04.)
   // (Not a river's where most of its pixel is its bank: near one its water runs clear between its reeds.)
   own = mix(own, vec3f(0.100, 0.100, 0.070), (1.0 - riverK_ * step(w.x, 0.0)) * (1.0 - smoothstep(0.7, 1.9, deep)) * clamp(0.9 * (cw25_ + cw26_) + 0.5 * cw24_, 0.0, 1.0));
-  own = mix(c, own, max(1.0 - exp(-1.6 * deep), shareK_ / max(waterK_, 1e-3)));
+  own = mix(c, own, max(1.0 - exp(-1.6 * (1.0 - sunk_) * deep), shareK_ / max(waterK_, 1e-3)));
   // (White water, and what is under it paler for the air it beats in.)
   flowSeen_(deep, px);
   own = mix(own, vec3f(0.360, 0.500, 0.510), 0.35 * white_);

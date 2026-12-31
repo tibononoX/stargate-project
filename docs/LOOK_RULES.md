@@ -29,7 +29,8 @@ A rule the owner replaced is taken out of here, not left beside the new one.
   never within 900 ms.
 - A biome shown in one season is shown in all of its seasons.
 - The gate and its DHD wear their place all over (the owner, 2026-12-26, [how](rust-plan/22-how-plants-look/10-the-gate-s-wear.md)): greened by the plant that climbs them and in its colours, mossy where it is
-  damp, dusty or sandy in dry lands, rimed and under snow in the cold, with the season; bare metal between the patches, less on a chevron's glass, next to none while it is lit, the signs and the chevrons always to be read.
+  damp, dusty or sandy in dry lands, rimed and under snow in the cold, with the season; bare metal between the patches, less on a chevron's glass, next to none while it is lit, the signs and the chevrons always to be read. Under it, for good (the owner, 2026-12-30): fine scuffs, stains, edges
+  rubbed smooth; never chipped or flaking, their metal being very durable; no scuff ends abruptly.
 - What stands on the ground takes its ground at its foot (the owner, 2026-12-13; camera/foot.ts): its colour and grain, most at the very base, less and less up
   it, ragged; a rock's up to some 45 cm, the gate's a metre, the DHD's half that, wholly its ground at the base. Rocks lie sunk in it, the worn ones the deepest.
 - The ground is pushed up round each rock sunk in, and as little round the gate's legs and the DHD's feet (the owner, 2026-12-13): a low, narrow, ragged lip, a few
@@ -234,7 +235,8 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
   (camera/sunSeen.ts, sunShafts.ts; render tricks part 04). Behind a moon or the giant, its glare comes from what is seen of it, never from its hidden middle
   (the owner, 2026-12-14: "The sun glows through that giant"; heavens.ts seenMiddle).
 - Out in space, and on a world with no air, each kind of star has its own glare, as the owner chose them one by one (2026-12-30; the table in rust-plan/19-the-suns/11-the-glare-in-space.md): discreet, faint from far
-  away, stronger as one comes until the star is a disc. No rays on a pulsar, no beams through the air, and dirt on a windshield holds it.
+  away, stronger as one comes until the star is a disc. No rays on a pulsar, no beams through the air, and dirt on a windshield holds it. It lies behind all that is solid: a ship's frame, the land, a world
+  or a moon hides it (the owner, 2026-12-30: "Star outline shows above cockpit").
   Kept: the soft light of its first part over a world's edge, the corona. What the next line says of a glow is of before.
 - Out in space the eye meters the sun's glare where it looks (the owner, 2026-12-15: "Rework the sun's look in space"; glSky360.ts sunVeil, Stiles and
   Holladay's veil): looking at the sun it closes, the disc crisp with a small glow. A sun's glare there only from within some 60 degrees of where the eye

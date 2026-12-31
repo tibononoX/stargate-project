@@ -29,9 +29,9 @@ fn worked(@builtin(global_invocation_id) id: vec3u) {
   let l: f32 = max(length(d.xz), 1e-6);
   let east: vec3f = vec3f(d.z, 0.0, -d.x) / l;
   let north: vec3f = cross(d, east);
-  let wind: vec4f = windOver(d, ground.x, systems_.drift.w);
   let aloft: vec2f = weatherAloft_(d);
-  let low: vec2f = wind.w * vec2f(dot(wind.xyz, east), dot(wind.xyz, north));
+  let wind: vec3f = weatherWind_(d, ground.x);
+  let low: vec2f = vec2f(dot(wind, east), dot(wind, north));
   // (Snow under some 1 degree, rain over 3; how thick its columns are, by how deep.)
   let white: f32 = 1.0 - ease_(1.0, 3.0, place_.y);
   weatherPut_(at, side, 0, pack4x8unorm(vec4f(s.low, s.kinds.x, s.heights / 12.0)));

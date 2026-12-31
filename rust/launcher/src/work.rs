@@ -12,7 +12,7 @@ use crate::brings::{self, Fault, Site, Way};
 use crate::folders::{self, Which};
 use crate::home::{Game, Here, Home, LAUNCHER, NEXT, OLD, patient};
 use crate::list::{Branch, Held, New, Release};
-use crate::{marks, sums};
+use crate::{marks, runs, sums};
 
 /// How far it is, as the window shows it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -54,7 +54,8 @@ pub enum Do {
     /// One of the two folders is another from now on.
     Move(Which, PathBuf),
     Look,
-    Play,
+    /// Of a seed: that world visited, the player's save left alone.
+    Play(Option<u32>),
     /// Every file of the game looked at, and those that are wrong brought again.
     Mend,
 }
@@ -65,6 +66,9 @@ pub enum Say {
     /// Nothing more to do: another launcher took over, or the game ended as it should.
     Over,
 }
+
+/// Said where the game can never run: nothing more is asked of it then.
+pub const UNABLE: &str = "The game needs a processor with AVX2: most of those made since 2013.";
 
 pub struct Work {
     pub home: Home,
@@ -101,9 +105,11 @@ impl Work {
 
     pub fn run(mut self, asked: &Receiver<Do>, say: &dyn Fn(Say)) {
         if !self.able {
-            return self.say(At::Stuck("The game needs a processor with AVX2: most of those made since 2013.".into()), say);
+            return self.say(At::Stuck(UNABLE.into()), say);
         }
         self.state.branch = self.home.branch();
+        // (Of a game the launcher was not there to see the end of, or with no network then.)
+        self.sends();
         self.state.places = Some([self.home.0.clone(), self.home.saved()]);
         let mut next = if self.installed() { Some(Do::Look) } else { None };
         if next.is_none() {
@@ -115,7 +121,12 @@ impl Work {
                 Do::Turn(branch) => self.turns(branch, say),
                 Do::Move(which, to) => self.moves(which, &to, say),
                 Do::Look => self.looks(say),
-                Do::Play => self.plays(say),
+                Do::Play(seed) => {
+                    let over = self.plays(seed, say);
+                    // (Pressed twice: the game that has just ended is not opened again.)
+                    asked.try_iter().for_each(drop);
+                    over
+                }
                 Do::Mend => self.mends(say),
             };
             if over || self.way.stop.load(Ordering::Relaxed) {
@@ -171,6 +182,7 @@ impl Work {
         self.state.word = None;
         self.say(At::Moving, say);
         let done = match which {
+            _ if self.home.played() => Err(Fault::Disk("the game is open".into())),
             Which::Saved => folders::saved_to(&self.home, to, &self.way).map(Some),
             Which::Game => folders::game_to(&self.home, to, &self.way).and_then(|new| {
                 let opened = if self.marked { marks::set(&new, marks::desktop()) } else { Ok(()) };
@@ -313,9 +325,27 @@ impl Work {
         over
     }
 
-    fn plays(&mut self, say: &dyn Fn(Say)) -> bool {
+    /// The runs sent, by this very program opened with no window: neither the player nor the launcher's own end waits for it.
+    pub fn sends(&self) {
+        if self.installed() && runs::due(&self.home) {
+            self.opens(&self.home, &[SEND.into()]).ok();
+        }
+    }
+    fn plays(&mut self, seed: Option<u32>, say: &dyn Fn(Say)) -> bool {
         self.state.word = None;
-        let Some(here) = self.game().here(&self.key).filter(Here::whole) else { return self.looks(say) };
+        if self.home.playing(self.state.branch) {
+            self.state.word = Some("The game is open already".into());
+            self.say(At::Ready, say);
+            return false;
+        }
+        let Some(here) = self.game().here(&self.key).filter(Here::whole) else {
+            let over = self.looks(say);
+            if self.state.at == At::Ready && self.state.word.is_none() {
+                self.state.word = Some("A file of the game was gone, and was brought again. If it goes once more, an antivirus may be taking it".into());
+                self.say(At::Ready, say);
+            }
+            return over;
+        };
         // (Its disk taken away: the game would begin anew elsewhere, as if all was lost.)
         let saved = self.home.saved().join(self.state.branch.name());
         if fs::create_dir_all(&saved).is_err() {
@@ -323,11 +353,16 @@ impl Work {
             self.say(At::Ready, say);
             return false;
         }
-        let began = Command::new(here.game()).current_dir(&here.folder).spawn();
+        let from = runs::now();
+        let began = Command::new(here.game()).args(seed.map(visit).into_iter().flatten()).current_dir(&here.folder).spawn();
         let ended = began.and_then(|mut game| {
             self.say(At::Playing, say);
             game.wait()
         });
+        if let Ok(how) = &ended {
+            runs::ended(&self.home, self.state.branch, from, how.code());
+            self.sends();
+        }
         self.state.word = match ended {
             Ok(how) if how.success() => return true,
             Ok(_) => Some("The game stopped by a fault. What it knew is kept beside your settings".into()),
@@ -336,6 +371,11 @@ impl Work {
         self.say(At::Ready, say);
         false
     }
+}
+
+/// What the game is told to begin at the gate of that world, its player's save neither read nor written (desk/src/told.rs).
+pub fn visit(seed: u32) -> [String; 2] {
+    [format!("--world={seed}"), "--visit".into()]
 }
 
 /// A game that can be picked: what the site has of it, or what is here where it doesn't answer.
@@ -378,11 +418,17 @@ pub fn removed(home: &Home, marked: bool) -> io::Result<()> {
 }
 /// Said to the one opened by one that closes.
 pub const AFTER: &str = "--after";
+/// Said to one opened to send the player's runs, and no more than that.
+pub const SEND: &str = "--send";
 /// One launcher at a time: held as long as this is. `wait`: the one before it is just closing.
 pub fn alone(home: &Home, wait: bool) -> Option<fs::File> {
+    held(home, "launcher", wait)
+}
+/// One at a time of what that names, of one folder.
+pub fn held(home: &Home, what: &str, wait: bool) -> Option<fs::File> {
     let dir = std::env::temp_dir();
     let name = sums::of(home.0.to_string_lossy().to_lowercase().as_bytes());
-    let f = fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join(format!("stargate-launcher-{}.lock", &name[..12]))).ok()?;
+    let f = fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join(format!("stargate-{what}-{}.lock", &name[..12]))).ok()?;
     for _ in 0..if wait { 50 } else { 3 } {
         if f.try_lock().is_ok() {
             return Some(f);

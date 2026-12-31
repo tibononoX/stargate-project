@@ -36,10 +36,12 @@ pub struct Ground {
     pub to: f64,
     pub marks: bool,
     pub legend: bool,
+    /// Its panel and its cards, where the last frame drew them.
+    held: Vec<Rect>,
 }
 impl Default for Ground {
     fn default() -> Ground {
-        Ground { high: FIRST_HIGH, to: FIRST_HIGH, marks: true, legend: false }
+        Ground { high: FIRST_HIGH, to: FIRST_HIGH, marks: true, legend: false, held: Vec::new() }
     }
 }
 
@@ -92,9 +94,9 @@ fn gate_tip(gone_to: bool, by: bool) -> &'static str {
 
 /// So far in words: m up to a km, km with a decimal under 10 (mapLevels.ts `farWords`).
 pub fn far_words(m: f64) -> String {
-    if m < 1000.0 {
+    if m < 999.5 {
         format!("{} m", m.round())
-    } else if m < 10_000.0 {
+    } else if m < 9950.0 {
         format!("{:.1} km", m / 1000.0)
     } else {
         format!("{} km", super::system::grouped((m / 1000.0).round()))
@@ -129,8 +131,9 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
     let mut asks = Asks::default();
     // (The view under it: dragged, it moves, the land held under the mouse; the wheel brings it nearer or takes it farther.)
     let response = ui.interact(screen, egui::Id::NULL.with("ground map"), Sense::drag());
+    super::covered(ui, &g.held);
     let wheel = super::wheel(ui);
-    if wheel != 0.0 && (response.hovered() || marked.over) {
+    if wheel != 0.0 && (response.hovered() || marked.over) && !super::over_cards(ui, &g.held) {
         g.to = (g.to * NOTCH.powf(-f64::from(wheel.signum()))).clamp(GROUND_HIGH[0], GROUND_HIGH[1]);
     }
     g.high = if still { g.to } else { g.to + (g.high - g.to) * (-dt * 6.0).exp() };
@@ -139,6 +142,7 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
         asks.drag = [by.x, by.y];
     }
     asks.high = g.high;
+    g.held.clear();
     marked.over = false;
     if let (true, Some(q), Some(_)) = (marks, response.hover_pos(), &own.told.marks) {
         own.asks.push(Placing::Under([q.x * scale, q.y * scale]));
@@ -183,7 +187,7 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
     }
     let top = pos2(inner.right() - 20.5 * UNIT, inner.top() + 8.0 * UNIT);
     if let Some(about) = marked.stood.picked.and_then(|w| stands::about_here(w, m)) {
-        stands::card(ui, top, &about, (&mut *own, &mut *marked));
+        g.held.push(stands::card(ui, top, &about, (&mut *own, &mut *marked)));
     }
     if let (Some(all), Some(c)) = (own.told.marks.clone(), &m.chart) {
         // (One of another world is no longer the one picked.)
@@ -192,7 +196,7 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
             marked.pick(None);
         }
         let far = marked.picked.and_then(|id| all.get(id)).and_then(|k| marked::far(k, c.here, c.radius * 1000.0));
-        marked.card(ui, top, &all, (far, own.told.land), own);
+        g.held.extend(marked.card(ui, top, &all, (far, own.told.land), own));
     }
     asks.home = corner(ui, inner, g, seen.panned);
     asks
@@ -271,6 +275,7 @@ fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, said): (&Seen, &S
     });
     let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + UNIT));
     ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
+    g.held.push(around);
     clicked
 }
 

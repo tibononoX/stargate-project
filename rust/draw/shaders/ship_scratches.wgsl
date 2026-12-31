@@ -11,13 +11,16 @@ struct OneLine_ {
   lit: f32,
   tint: f32,
 }
-// A set of lines all one way: so many ways in all, so far apart, each within so long a stretch, m; so wide at the most, m; pressed harder and softer every so far, m.
+// A set of lines all one way: so many ways in all, so far apart, each within so long a stretch, m; so wide at the most, m; pressed harder and softer every so far, m; how much each is bent, how much it leans
+// off that way, in its row's own height.
 struct LineSet_ {
   ways: f32,
   apart: f32,
   reach: f32,
   wide: f32,
   press: f32,
+  bent: f32,
+  leans: f32,
   own: i32,
 }
 // `p`: the place on the glass; `h`: along the glass, the way to the eye and the way to the light, added: a line shines where it runs square to it. `k`: which way of the set's; `share`: of its lines, how
@@ -44,8 +47,8 @@ fn strand_(s: LineSet_, p: vec2f, h: vec2f, k: f32, share: f32, px: f32) -> OneL
   if (abs(t) >= 1.0) {
     return none_;
   }
-  let tilt: f32 = 0.16 * r.y;
-  let bend: f32 = 0.14 * (2.0 * m.y - 1.0);
+  let tilt: f32 = s.leans * r.y;
+  let bend: f32 = s.bent * (2.0 * m.y - 1.0);
   let wide: f32 = s.wide * (0.35 + 1.6 * m.z * m.z * m.z * m.z);
   // Pressed harder here than there, and never quite straight.
   let b: f32 = along / s.press + 9.0 * row.z;
@@ -76,9 +79,9 @@ fn gritPits_(p: vec2f, apart: f32, share: f32, px: f32, own: i32) -> f32 {
 // (Next to white: a scratch splits the light a little.)
 fn tinted_(t: f32) -> vec3f { return 1.0 + 0.16 * sin(6.2832 * t + vec3f(0.0, 2.1, 4.2)); }
 
-const HAIRS_: LineSet_ = LineSet_(13.0, 0.0032, 0.07, 0.00013, 0.0045, 1000);
-const LINES_: LineSet_ = LineSet_(11.0, 0.010, 0.2, 0.00024, 0.006, 2000);
-const GOUGES_: LineSet_ = LineSet_(3.0, 0.11, 0.5, 0.0006, 0.031, 3000);
+const HAIRS_: LineSet_ = LineSet_(13.0, 0.0032, 0.07, 0.00013, 0.0045, 0.14, 0.16, 1000);
+const LINES_: LineSet_ = LineSet_(11.0, 0.010, 0.2, 0.00024, 0.006, 0.14, 0.16, 2000);
+const GOUGES_: LineSet_ = LineSet_(3.0, 0.11, 0.5, 0.0006, 0.031, 0.14, 0.16, 3000);
 
 // Of the light that falls on the glass, what its scratches send to the eye (xyz); how much they hide of what is behind (w). `near`: 0 looking straight at the light, 4 with one's back to it; `worn`: how rubbed
 // the glass is; `struck`: how many deep ones.

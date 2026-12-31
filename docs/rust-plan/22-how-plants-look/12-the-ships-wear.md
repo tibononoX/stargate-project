@@ -68,6 +68,31 @@ The owner, with a picture of the jumper's dashboard, moss in its slots: "the new
 in the jumper's rooms (the dashboard's slots, the bulkhead's grooves, the hollows of the aft bays) was of the hull's seams' (`mat::GAP`); so was the dark sheet behind the rear, whose foot is seen from the cabin over the shut ramp's hinge. Both are now of one of their own, `mat::SLOT`, as dark as the grooves, which mirrors no sky: a surface seen from its back mirrored all of it, a pale line across the cabin's floor.
 What bears the weather is told once, `mat::WEATHERED`, and a test holds both ships' rooms to none of it, at every level of detail (`forms/tests/worn.rs`).
 
+### Kept out of what is folded away (2026-12-30)
+
+The owner, with a picture of the jumper from behind, its pods out and green: "The jumper seems to have gotten weathering in its pods arms and inside of the pods, which shouldn't be the case as they're
+closed when landed / Normal wear can come there (the one that accumulated like the windshield's scratches), but not the environmental ones, unless they're built up in flight with the pods open".
+
+What is folded away is of the hull's own materials, so it bore all the hull does. It is told apart now (`mat::IN_POD`, `mat::IN_BAY`: the same materials, so many on): the pods' arms, engines and bars, their panels'
+inner sides and edges, their bays; the weapon bays, their racks and drones. The panels' outer sides are the hull's.
+
+- **The pods have marks of their own** (`Bears::podded`), laid at the hull's pace but only while they are out, where the hull too is laid on: low over the ground, or stood on it with the pods left out. Shut in again they keep them,
+  and lose them in time, with no rain nor wind to hasten that; ice melts. A ship seen for the first time has clean ones.
+- **The weapon bays never bear any**: they are open for seconds.
+- **The marks for good** (faded, rubbed, stained, scratched) are on all of it, as on the hull.
+
+### Its hull's own wear, made anew (2026-12-30)
+
+The owner: "did the hull visual wear got an update like the windshield did? The windshield looks very good now", then "Yes, redo the hull's scratches, edges and stains on both ships". They were short straight dashes, soft
+patches along the edges, one wide run of brown.
+
+Looked at (nothing taken from them, none kept: stock pictures): "scratched chipped military green painted metal" and "C-130 fuselage worn paint" in a picture search. What they have in common: paint is broken off sharply, in lobes along
+an edge with loose chips beside them, most tiny, a few wide, thickest on what goes first through the air; fine scuffs lie in patches, most one way, pale and low in contrast, a few cuts to the metal among them;
+stains run straight down in many thin runs, of all lengths. Tried first on paper, with no game: small chips with pale rims were pebbles, bent scratches were hairs, runs pushed about by a noise were marbled.
+
+`draw/shaders/ship_aged.wgsl`, both ships and the pods too: scuffs in three sets along the way it flies, cuts in three more, and every way those that would shine there (the glass's own lines, `strand_`); `bareIn_`, how far a
+place is inside bare metal, from which its sharp rim, its pale lip and its thin shade; stains in runs down to a centimetre wide. Each is left out from where it is finer than a pixel, so the hull from afar costs less than it did.
+
 ### Seen close (2026-12-30)
 
 The owner, with a picture of the windshield's film and moss a metre from the eye: "if you can improve the weathering/dirt/moss etc resolution when up close it'd be great, lacks a bit of details/depth". It was
@@ -95,13 +120,17 @@ From none to all, and from all to none where nothing hastens it: the constants o
 ## What was seen
 
 - In the game: deserts 18 and 24, the jungle 3000, snow on 3015, 153 and 3374. A jumper of world 24 put beside world 3374's own (its line in `ships.txt`), sandy as it came, half under snow and
-  rime after three minutes, none of its sand left after an hour (`worn 3`, `worn 60`). The test flies one through the gate: `desk/tests/ships.rs`.
+  rime after three minutes, none of its sand left after an hour (`worn 3`, `worn 60`). The test flies one through the gate: `desk/tests/by_the_gate/ships.rs`.
 - The Tel'tak shows less sand than the jumper: its slopes are steep and it mirrors the sky.
 - **What it costs**, alone, 2560 x 1440, the ships from close by, with their marks and without, twice: the Tel'tak 0.3 to 0.45 ms a frame, the jumper 0.2 and less.
   The uneven paint against the first (SW1b, that day, twice, worlds 3000 and 3374, both ships from close by and the gate from 5 m): 0.1 to 0.3 ms more in the jungle, none on the ice, where the gate is
   0.2 ms quicker; what others had merged meanwhile is in it.
   The glass made anew, from the jumper's seat (twice, alone, both worlds, 2560 x 1440): what is drawn through and over the picture 0.93 ms in place of 0.72, some 0.2 ms more; the whole frame the same, 100 to
   106 frames a second. From outside, both ships and the gate close by: none on the ice, 0 to 0.5 ms more in the jungle, uneven from one run to the other.
+  With all of 2026-12-30 in (alone, 2560 x 1440, world 3000 at noon, the jumper's marks on and off, twice): the gate from 5 m, the jumper from 3 m and the Tel'tak from 9 m hold the limit of 60 frames a second
+  either way. From the jumper's seat, flown 3 km, it does not, with them (52.0, 55.6) or without (57.4, 55.0): too uneven to tell theirs. **Not their cost**: the limit hides any that fits under it, the gate kept
+  its wear in every run, and the Tel'tak had no marks in any. To tell it: the game's own milliseconds, pass by pass, on world 24, where both ships have marks, against a build
+  from before `c2320ba81`'s pieces, or with an order that takes the gate's off.
 - Not seen: marks washed off by rain or in water, blown off in flight, a dust storm (their rules are tested: `ship_worn.rs`); the browser's version.
 
 ## The marks for good (SW2)
@@ -128,3 +157,6 @@ Each ship begins with a few of its own. No scorch from heat: a jumper does not g
 | SW3 | The windshields' scratches made anew, after photographs (the owner, 2026-12-30) | looked at from both ships' seats before the sun, by day and in space; timed | Done 2026-12-30, but its cost, to be timed |
 | SW4 | None of it in the ships' rooms (the owner, 2026-12-30) | a test on both ships; looked at from their seats and their aft rooms | Done 2026-12-30 |
 | SW5 | More to see from close by: tufts, grains, flecks (the owner, 2026-12-30) | looked at from the seat and from a metre or two, ships, gate, DHD; timed | Done 2026-12-30, but its cost, to be timed |
+| SW6 | None of it on the pods, their arms and their bays but what they caught while out; none in the weapon bays (the owner, 2026-12-30) | a test of what is told apart; looked at with the pods out, clean under a mossy hull; that they catch it while out is held by a test (`pods_bear_only_what_they_caught_while_out`), not seen in the game | Done 2026-12-30; its cost not told yet ("What it costs") |
+| SW7 | The hull's scratches, edges and stains made anew, after photographs (the owner, 2026-12-30) | both ships looked at close up and whole in the Ascended Editor's Model Viewer; timed | Done 2026-12-30; its cost not told yet ("What it costs") |
+| SW8 | What it all costs, SW3 to SW7, the gate's and the DHD's wear with it: timed as "What it costs" says | each one's milliseconds told, on world 24, with the wear and without; what is dear made cheaper | To do, after the first release is out (the owner, 2026-12-30: "After the release") |

@@ -18,6 +18,11 @@ pub fn wind_at(world: &World_, table: &Table, d: V3, lean: f64) -> Wind {
     let w = State::new(world).windOver(at, table.land_at(d) as f32, lean as f32);
     Wind { to: [w.x, w.y, w.z].map(f64::from), speed: f64::from(w.w) }
 }
+/// The same over the open sea.
+pub fn wind_over_sea(world: &World_, d: V3, lean: f64) -> Wind {
+    let w = State::new(world).windOver(Three::from(d.map(|c| c as f32)), 0.0, lean as f32);
+    Wind { to: [w.x, w.y, w.z].map(f64::from), speed: f64::from(w.w) }
+}
 /// How hard that pushes what grows, as its shaders are told it (`u_wind`'s third): 0.2 in the breeze of 6 m/s the game had everywhere, 0.9 in a gale of 20.
 pub fn pushes(speed: f64) -> f64 {
     let by = speed.max(0.0) / 6.0;

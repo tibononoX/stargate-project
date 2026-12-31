@@ -18,7 +18,7 @@ current HUD, should information be directly overlayed on land for example?"; the
 | [10-what-a-ship-presses-down.md](16-flying-better/10-what-a-ship-presses-down.md) | Grass and plants laid flat under a landed ship by the shape of its underside; its mark on the ground |
 | [11-the-landing-mark.md](16-flying-better/11-the-landing-mark.md) | The mark on the ground under a ship about to land: its own shape and colours, how high it still is, what is in the way |
 | [12-the-ground-under-a-hover.md](16-flying-better/12-the-ground-under-a-hover.md) | The ground shown under a hover: the jumper's hologram round, smooth and fading, the Tel'tak's a flat map with a side view; built |
-| [13-the-world-ahead-ready.md](16-flying-better/13-the-world-ahead-ready.md) | The world a ship flies to made ready before any other, then its moons, by one rule for the ship and the free camera; to be built |
+| [13-the-world-ahead-ready.md](16-flying-better/13-the-world-ahead-ready.md) | The world a ship flies to made ready before any other, then its moons, by one rule for the ship and the free camera; built, being flown |
 
 ## In short
 

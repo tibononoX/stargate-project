@@ -6,9 +6,13 @@ pub const SIDE: usize = 128;
 /// The whole block's smaller sizes alone, from its quarter down, each the mean of the one before (`COARSE` points a side, then half of that, to one): for who reads it by
 /// points so far apart that the block as it is would come out in grains and lines.
 pub const COARSE: usize = SIDE / 4;
-pub fn coarser(block: &[u8]) -> Vec<u8> {
-    let mut all = crate::trip::with_smaller(block, SIDE);
-    all.split_off(4 * (SIDE * SIDE * SIDE + (SIDE / 2).pow(3)))
+pub fn coarser(all: &[u8]) -> Vec<u8> {
+    all[4 * (SIDE * SIDE * SIDE + (SIDE / 2).pow(3))..].to_vec()
+}
+/// The block of all its parts and its smaller sizes after it, as the card takes them (`Scene::clouds_put`) and `coarser` cuts them: worked out on the thread that makes it, for the
+/// window's stood still meanwhile as a world's clouds first came.
+pub fn whole_of(parts: &[Vec<[f32; 4]>]) -> Vec<u8> {
+    crate::trip::with_smaller(&made(parts), SIDE)
 }
 
 /// A place's own numbers in a lattice so many cells round, three of them, 0 to 1.
@@ -86,7 +90,7 @@ pub fn part(side: usize, k: usize) -> Vec<[f32; 4]> {
     (k * each..(k + 1) * each).map(point).collect()
 }
 /// The block, of all its parts in their order.
-pub fn made(parts: &[Vec<[f32; 4]>]) -> Vec<u8> {
+fn made(parts: &[Vec<[f32; 4]>]) -> Vec<u8> {
     let mut out = vec![0; 4 * parts.iter().map(Vec::len).sum::<usize>()];
     for c in 0..4 {
         let one: Vec<f32> = parts.iter().flatten().map(|p| p[c]).collect();

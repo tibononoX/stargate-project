@@ -67,7 +67,7 @@ impl There {
         let wide = TILE as f64 / f64::from(t.what.fine());
         let middle = |v: i32| (f64::from(v) + 0.5) * wide;
         let high = self.p.high(self.p.globe.from_map(self.p.lattice.way(t.face, middle(t.i), middle(t.j))));
-        maker.make(&self.p.globe, t, high, self.ground.read(&self.p), &mut Vec::new());
+        maker.give(&self.p.globe, t, high);
     }
     /// The same ground, its world told otherwise.
     fn read<'a>(&'a self, numbers: &'a World_) -> Read<'a> {

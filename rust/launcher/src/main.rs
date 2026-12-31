@@ -1,7 +1,8 @@
 //! `Stargate Galaxy Launcher.exe` (docs/systems/the-launcher.md), no console beside it. Opened from anywhere else than its own folder, it installs itself.
 //! `--remove`: it and the game taken off this computer, asked first (Windows' own list of apps calls it so).
 //! Its own words to the next one: `--after` (it is just closing), `--renewed=<sum>`, `--left=<folder>` (it was there before, let go of), `--gone=<folder>` (the same, and no more than that).
-//! For who tries it: `--home=<folder>`, in place of the player's own, Windows told nothing; `--site=<address>`; `--shot=<file.ppm> [--as=new|looking|coming|moving|ready|picking|offline|stuck|settings]
+//! `--send`: the player's runs sent if they said yes, no window opened.
+//! For who tries it: `--home=<folder>`, in place of the player's own, Windows told nothing; `--site=<address>`; `--shot=<file.ppm> [--as=new|looking|coming|moving|ready|picking|offline|stuck|settings|asking]
 //! [--size=1080x645]`, a picture with no window; `--icon=<file.ico>`.
 #![windows_subsystem = "windows"]
 
@@ -12,10 +13,10 @@ use std::sync::Arc;
 
 use launcher::home::Home;
 use launcher::list::{Branch, KEY, New};
-use launcher::page::{self, Shown};
+use launcher::page::{self, Runs, Shown};
 use launcher::site::{ADDRESS, Web};
-use launcher::work::{AFTER, At, HELD, Offer, State, Work, alone, removed};
-use launcher::{marks, sums};
+use launcher::work::{AFTER, At, HELD, Offer, SEND, State, Work, alone, removed};
+use launcher::{marks, runs, sums};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -43,10 +44,18 @@ fn opens(args: &[String], place: Option<String>, site: &str, renewed: Option<Str
     let home = home.ok_or("Windows gave no folder to keep the game in")?;
     let remove = args.iter().any(|a| a == "--remove");
     let with: Vec<String> = args.iter().filter(|a| a.starts_with("--site=")).cloned().collect();
+    let web = Arc::new(Web::to(site).ok_or_else(|| format!("The site's address is wrong: {site}"))?);
+    if args.iter().any(|a| a == SEND) {
+        // (Nobody waits for it, and nothing is said of a fault: what is left goes at the next opening.)
+        if let Some(_held) = runs::alone(&home, false) {
+            runs::send(&home, web.as_ref()).ok();
+        }
+        return Ok(());
+    }
     // (Downloaded again though it is here: the one here is opened.)
     let same = || sums::of_file(&own).ok().zip(sums::of_file(&home.launcher()).ok()).is_some_and(|(a, b)| a == b);
     let work = Work {
-        site: Arc::new(Web::to(site).ok_or_else(|| format!("The site's address is wrong: {site}"))?),
+        site: web.clone(),
         key: KEY.into(),
         own: own.clone(),
         marked,
@@ -69,14 +78,25 @@ fn opens(args: &[String], place: Option<String>, site: &str, renewed: Option<Str
     if let Some(old) = left.map(|l| Home(l.into())).filter(|o| o.there() && o.0 != home.0) {
         old.left();
     }
-    if !remove && !window::run(work)? {
+    if !remove && !window::run(work, web, site)? {
         return Ok(());
     }
-    let sure = marks::sure(&format!("Remove Stargate Galaxy from this computer?\n\nYour own files stay, in {}", home.saved().display()));
+    if home.played() {
+        marks::said("The game is open: close it first.");
+        return Ok(());
+    }
+    let sure = marks::sure(&format!("Uninstall Stargate Galaxy?\n\nYour own files stay, in {}", home.saved().display()));
     if sure {
         removed(&home, marked).map_err(|e| format!("It couldn't all be removed. Still held: {e}"))?;
+        drop(held);
+    } else {
+        drop(held);
+        // (Asked for in the window, which is closed: there again.)
+        if !remove {
+            let place = (!marked).then(|| format!("--home={}", home.0.display()));
+            std::process::Command::new(home.launcher()).args(&with).args(place).arg(AFTER).current_dir(&home.0).spawn().ok();
+        }
     }
-    drop(held);
     Ok(())
 }
 
@@ -110,8 +130,22 @@ fn shot(file: &str, named: &str, size: &str) -> Result<(), String> {
         }
         "offline" => State { word: Some("The site can't be reached: this is the last version that came".into()), ..at(At::Ready) },
         "stuck" => State { at: At::Stuck("The site can't be reached. Is this computer online?".into()), ..State::default() },
+        "erasing" => {
+            (shown.settings, shown.save, shown.erasing) = (true, true, true);
+            at(At::Ready)
+        }
+        "seed" => {
+            (shown.settings, shown.save, shown.custom, shown.seed) = (true, true, true, "643809".into());
+            shown.runs = Runs { yes: true, code: Some("K7F-42Q".into()), any: true, name: "Someone".into(), ..Runs::default() };
+            at(At::Ready)
+        }
+        "asking" => {
+            shown.runs.ask = true;
+            at(At::Ready)
+        }
         "settings" => {
-            shown.settings = true;
+            (shown.settings, shown.save) = (true, true);
+            shown.runs = Runs { yes: true, code: Some("K7F-42Q".into()), any: true, name: "Someone".into(), ..Runs::default() };
             at(At::Ready)
         }
         _ => at(At::Ready),

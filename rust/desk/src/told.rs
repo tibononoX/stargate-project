@@ -38,6 +38,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --camera=eyes     on foot, seen so: near, middle, far (behind him), eyes
   --open=options:sound   a screen open from the start: paused, options:<game, graphics, sound, controls, interface>, map:<planet, system, galaxy>
   --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
+  --visit           with --world: as a new game there, the player's save neither read nor written (what the launcher's seed asks)
   --drive=<folder>  given orders by files written there, while open: rust/docs/recipes/driving-an-open-copy.md (a development build's alone); its
                     window behind the others, silent, --size its size; the player's settings read, never written
   --unseen          with --drive: drawn into a picture of its own, for a computer with no screen to be had, reached over the network
@@ -87,6 +88,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --levels          the far land coloured by its map's levels and baked pages (as F4)
   --wide=1.0264     the tangent of half the window's width
   --salt=7          the shaders' texts changed, so that nothing kept is used
+  --room=25         the card as if it had but so many hundredths of its memory: what a small one does when it runs short
+  --blocks=64       the card's memory taken so many MB at a time, not as the game has it: to compare
   --size=1280x720   the picture's size
   --eye=30,10,0,200,500   turned right and down, degrees, then carried right, up and ahead, m";
 
@@ -170,6 +173,8 @@ pub struct Told {
     pub eye: Option<Vec<f32>>,
     /// Where it is kept in `resume.txt`: none, not; true, it starts from there.
     pub resume: Option<bool>,
+    /// `--visit`: the player's save neither read nor written, whatever is done there.
+    pub visit: bool,
     pub walk: bool,
     /// Flying freely from the start (`--fly`, or a place told by `--from` or `--from-report`): else the window starts on foot.
     pub fly: bool,
@@ -193,6 +198,10 @@ pub struct By {
     pub unchecked: bool,
     pub rock_anew: bool,
     pub salt: Option<u32>,
+    /// So many hundredths of the card's memory and no more.
+    pub room: Option<u8>,
+    /// How much of it is taken at a time, MB.
+    pub blocks: Option<u64>,
 }
 
 /// A world, as it is named: its seed, then its body if it is not its gate's.
@@ -279,13 +288,15 @@ impl Told {
                 "--shot" => t.shot = Some(value.into()),
                 "--weigh" => t.weigh = Some(value.into()),
                 "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
+                "--room" => t.by.room = Some(value.parse().ok().filter(|p| (1..=100).contains(p)).ok_or_else(wrong)?),
+                "--blocks" => t.by.blocks = Some(value.parse().map_err(|_| wrong())?),
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--world" => (t.world, t.world_named) = (Some(which(value).ok_or_else(wrong)?), Some(value.into())),
-                "--walk" => t.walk = true,
-                "--fly" => t.fly = true,
+                "--walk" | "--fly" => *(if name == "--walk" { &mut t.walk } else { &mut t.fly }) = true,
                 "--camera" => t.camera = Some(crate::resume::VIEWS.iter().position(|v| *v == value).ok_or_else(wrong)?),
                 "--open" => t.open = Some(crate::resume::shown_of(value).ok_or_else(wrong)?),
                 "--resume" => t.resume = Some(value != "new"),
+                "--visit" => t.visit = true,
                 "--logs" => t.logs = Some(value.into()),
                 "--who" => t.who = Some(value.into()),
                 "--drive" if cfg!(feature = "driven") && !value.is_empty() => t.drive = Some(value.into()),
@@ -323,8 +334,7 @@ impl Told {
                 "--scales" => t.scales = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--reference" => t.reference = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--views" => t.views = Some(value.into()),
-                "--alike" => t.alike = true,
-                "--again" => t.again = true,
+                "--alike" | "--again" => *(if name == "--alike" { &mut t.alike } else { &mut t.again }) = true,
                 "--before-air" => t.before_air = true,
                 "--no-weather" => t.from.weather = false,
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
@@ -338,8 +348,7 @@ impl Told {
                 "--play" => t.play = Some(value.into()),
                 "--lights" => t.lights = Some(numbers(value).ok_or_else(wrong)?),
                 "--clear" => t.from.clear = true,
-                "--levels" => t.levels = true,
-                "--bare" => t.bare = true,
+                "--levels" | "--bare" => *(if name == "--levels" { &mut t.levels } else { &mut t.bare }) = true,
                 "--torch" => t.torch = true,
                 "--pads" | "--unseen" => *(if name == "--pads" { &mut t.pads } else { &mut t.unseen }) = true,
                 "--old-look" => (t.old_look, t.from.today_s_land) = (true, true),

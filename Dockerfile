@@ -1,5 +1,5 @@
-# stargate image: one Node process serves the page, /api and /socket.io. GitHub builds it, CapRover only downloads it
-# (.github/workflows/ci.yml): never built on the server, which that froze.
+# stargate image: one Node process serves the page, /api and /socket.io. CapRover builds it on the server at each push to rebuild
+# (docs/rebuild-plan/02, phase 8), in some two minutes.
 FROM node:22-bookworm-slim AS base
 WORKDIR /app
 # compilers, in case argon2 / better-sqlite3 have no ready-made binary for this platform
@@ -34,12 +34,14 @@ COPY --from=build /app/packages/shared/dist packages/shared/dist
 COPY --from=build /app/server/package.json server/
 COPY --from=build /app/server/dist server/dist
 COPY --from=build /app/web/dist web/dist
-# Stargate Galaxy's page, the 3D game, built apart by GitHub (.github/workflows/ci.yml, the job galaxy) and laid in the folder galaxy/. None there, and the
-# site says it was built without it: package.json only gives COPY something to find.
+# Stargate Galaxy's page, the 3D game, where one is laid in the folder galaxy/ (GitHub's image). None there, the server's own builds: it comes with a release
+# (scripts/release.mjs); package.json only gives COPY something to find.
 COPY package.json galaxy* web/dist/assets/tools/galaxy/
 # The friends' page (server/src/friends.ts): its own files, and the game's letters.
 COPY progress/page progress/page
 COPY rust/ui/src/fonts rust/ui/src/fonts
+# The game's download page and its privacy page (server/src/download.ts).
+COPY download/page download/page
 # The key the game's releases are signed with, its public half (server/src/releases.ts), once there is one.
 COPY docker-entrypoint.sh releases.pub* ./
 RUN chmod +x docker-entrypoint.sh && mkdir -p /app/data

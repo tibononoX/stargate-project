@@ -110,7 +110,7 @@ fn told(d: &Drawn, days: f64, seed: u32) {
     }
 }
 const SIDE: usize = 640;
-fn sheet(s: &Scene<'_>, file: &str, [from, apart, latitude, longitude]: [f64; 4], lines: bool) -> Result<(), Box<dyn Error>> {
+fn sheet(s: &Scene<'_>, file: &str, [from, apart, latitude, longitude, wide]: [f64; 5], lines: bool) -> Result<(), Box<dyn Error>> {
     let mut all = vec![0u8; SIDE * 3 * SIDE * 2 * 3];
     let up = way_on_planet(s.seed, latitude, longitude);
     let east = way_on_planet(s.seed, 0.0, longitude + 90.0);
@@ -121,7 +121,7 @@ fn sheet(s: &Scene<'_>, file: &str, [from, apart, latitude, longitude]: [f64; 4]
         told(&of, days, s.seed);
         let part = s.draw(&of, (SIDE, SIDE), lines, |x, y| {
             let half = SIDE as f64 / 2.0;
-            let (a, b) = ((x - half) / (half - 4.0), (half - y) / (half - 4.0));
+            let (a, b) = (wide * (x - half) / (half - 4.0), wide * (half - y) / (half - 4.0));
             let h = 1.0 - a * a - b * b;
             (h > 0.0).then(|| (std::array::from_fn(|k| east[k] * a + north[k] * b + up[k] * h.sqrt()), 0.5 + 0.5 * h.sqrt()))
         });
@@ -240,7 +240,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("world {seed}: {} km, {:.1} h a turn, {} rings of {:?} slots, their lows {:.2} the Earth's size; {:.0} cyclones a year of the Earth's", t.radius, t.day, t.rings.len(), t.rings.first().map(|r| r.slots), t.rings.first().map_or(0.0, |r| r.large), made.sea.rate(0.5) * 8766.0);
     let s = Scene { p: &p, made: &made, seed: seed.parse()?, pool: threads };
     match what {
-        "sheet" => sheet(&s, file, [number(3, 20_000.0), number(4, 24.0), number(5, 90.0), number(6, 0.0)], lines),
+        "sheet" => sheet(&s, file, [number(3, 20_000.0), number(4, 24.0), number(5, 90.0), number(6, 0.0), number(7, 1.0)], lines),
         "map" => png::written(file, 1600, 800, &flat(&s, number(3, 20_000.0), 1600, lines)),
         "year" => {
             let mut all = vec![0u8; 720 * 3 * 360 * 4 * 3];

@@ -13,6 +13,8 @@ fn main_() {
   var c: vec3f = v_color;
   let off: f32 = length(v_rel);
   let px: f32 = max(length(fwidth(v_at.xz)) * 0.7, 0.0005);
+  // (A pixel there as wide as it is straight across, however slanted what it lies on: rockWalls.wgsl `rockWall_`. Its way changes from a pixel to the next, taken before any branch.)
+  let across_: f32 = 0.7 * off * length(fwidth(v_rel / max(off, 1e-6)));
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   let q_: vec3f = v_q;
   fireMask_ = v_fires;
@@ -74,7 +76,7 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
-  wallHere_ = rockTold_(v_at.xz, px, n);
+  wallHere_ = rockTold_(v_at.xz, px, across_, n);
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
@@ -133,7 +135,7 @@ fn main_() {
   // day's edge, a bright disc on the land: seen flying down to one, 2026-12-15.)
   let big_: f32 = dot(mesh, from_);
   let bands_: f32 = bandsOver(big_, from_.y, px);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - bands_)) * min(1.5, 0.75 / max(level, 0.45));
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - max(bands_, 0.0))) * min(1.5, 0.75 / max(level, 0.45));
   // (An airless world from high up lit as its dust is, as the ball the other pages draw of it (globeGlsl.ts dustLit, docs/real-sky-plan/11 phase 5).)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(big_, dot(mesh, look_), acos(clamp(dot(from_, look_), -1.0, 1.0))), fr.u_dust.z);
@@ -443,7 +445,7 @@ fn main_() {
     // (Lost into the colour it has from farther off, not at a line: fromHigh.wgsl `paintedFar_`.)
     c = mix(c, gFarOwn, paintedFar_(px));
     // (Their bumps: the light as on its finer slopes, R2.)
-    let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
+    let gFacing: f32 = dot(normalize(gN - gT.yzw), from_);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
     if (fr.u_globe.w >= 1.5) {
@@ -521,7 +523,7 @@ fn main_() {
   let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
   // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
   // (Under its sea's level: its sea, but in a hollow that does not reach.)
-  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
+  let planet: f32 = farShare(home, seaShare_(v_at.y, pieceWater_.x, length(v_rel)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
   if (planet > 0.0) {
     if (!mapRead) {
       d_ = normalize(v_way);
@@ -626,7 +628,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let stood_: f32 = standsC_;
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
-  floor_ = floorShare(stood_ * crownsC_, soil_);
+  floor_ = floorShare(stood_ * crownsC_, soil_) * tideOpen_();
   let bare_: vec3f = soilC_ * mix(vec3f(1.0), bareTint(soilC_, stone_, bared_, saltK_, own_.y), select(1.0, paintedFar_(px), fr.u_groundOn > 0.5));
   let open: vec3f = peated_(among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_));
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)

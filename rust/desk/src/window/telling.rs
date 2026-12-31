@@ -2,14 +2,38 @@
 use std::time::Duration;
 
 use web_time::Instant;
+use winit::event_loop::EventLoop;
 
-use super::{Opened, Running};
+use super::{App, Opened, Running};
 use crate::flown::Flown;
 use draw::scene::Scene;
 
+/// With so little of the card's memory left to the game, fewer worlds are made ahead: one takes some 400 MB.
+const TIGHT: u64 = 700 << 20;
 /// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
 
+/// A page's events are the browser's: the loop is handed to it, and this returns at once.
+#[cfg(target_arch = "wasm32")]
+pub(super) fn run(events: EventLoop<()>, app: App) -> Result<(), String> {
+    winit::platform::web::EventLoopExtWebSys::spawn_app(events, app);
+    Ok(())
+}
+/// Played till it is closed; then all that is the player's is written, and nothing else is waited for. Not the jobs in hand: a shader left for later may be 20 s from its end, and the
+/// window stood there all that time, answering nothing (what they write is there whole or not at all). Nor the card: its driver goes over the shaders again on two threads of its own, and
+/// let go of the card only once done, 15 s and more, the next start told that the game is open already (ticket 256). They end with the program.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn run(events: EventLoop<()>, mut app: App) -> Result<(), String> {
+    events.run_app(&mut app).map_err(|e| e.to_string())?;
+    std::mem::forget(app.o.clone());
+    if let Some(mut r) = app.running.take() {
+        println!("{}", r.title);
+        r.window.set_visible(false);
+        r.leaves();
+        std::mem::forget(r);
+    }
+    app.failed.take().map_or(Ok(()), Err)
+}
 /// What a key prints: a page has no terminal, its console alone.
 pub(super) fn says(text: &str) {
     #[cfg(target_arch = "wasm32")]
@@ -54,28 +78,45 @@ impl Running {
         self.window.set_title(&self.title);
         #[cfg(target_arch = "wasm32")]
         crate::web::titled(&self.title);
-        let flown = self.flown.as_ref();
-        self.telemetry.told(self.screen.times.as_ref().map(|t| &t.last[..]), &self.profiler, || crate::telemetry::Place {
-            world: flown.map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),
+        let mut flown = self.flown.as_mut();
+        self.telemetry.told(self.screen.times.as_ref().map(|t| &t.all[..]), &self.profiler, || crate::telemetry::Place {
+            world: flown.as_ref().map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),
             high,
-            foot: flown.is_some_and(Flown::on_the_land),
+            foot: flown.as_ref().is_some_and(|f| f.on_the_land()),
+            land: flown.as_mut().map_or_else(Default::default, |f| f.land_made.told()),
         });
         if self.screened.ui.dev.0 {
             let s = &self.screen;
-            self.screened.watch.frames_told((&s.card.name, [s.config.width, s.config.height]), s.times.as_ref().map(|t| &t.last[..]), (frames, self.longest.0));
+            self.screened.watch.frames_told((&s.card.name, [s.config.width, s.config.height]), s.times.as_ref().map(|t| &t.all[..]), (frames, self.longest.0));
         }
         self.longest.0 = Duration::ZERO;
         self.kept(o, false);
         self.logged(o, false);
         self.watched();
+        if self.telemetry.left() < TIGHT {
+            self.flown.iter_mut().for_each(Flown::thrifty);
+        }
         self.fails(o);
         self.told = Instant::now();
         self.frames = 0;
     }
 
+    /// All that is written beside the frames is on the disk, and what was said is printed.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn leaves(&mut self) {
+        if let Some(f) = &mut self.flown {
+            f.tracks.ends();
+            f.fleet.ends();
+        }
+        self.telemetry.closes();
+        self.aside.ends();
+    }
     /// `--resume`: where it is written, if it is time (`now`: it closes).
     pub(super) fn kept(&mut self, o: &Opened, now: bool) {
         if let (Some(k), Some(f)) = (&mut self.keeper, &self.flown) {
+            if f.loading().is_none() {
+                o.reports.plays(self.playing.get_or_insert_with(Instant::now).elapsed().as_secs_f64());
+            }
             k.beat(f, &mut self.screened, &o.told, now);
         }
     }

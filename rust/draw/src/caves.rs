@@ -110,9 +110,9 @@ impl crate::scene::Scene {
         self.caves.which.is_some()
     }
     /// Where the grass is left out over them.
-    pub fn caves_gapped(&mut self, queue: &wgpu::Queue, gaps: &[[Gap; 2]; MOST]) {
+    pub fn caves_gapped(&mut self, queue: &crate::writes::Queue, gaps: &[[Gap; 2]; MOST]) {
         if let Some(b) = self.data.buffers.get(crate::grass::TRODDEN) {
-            queue.write_buffer(b, crate::grass::TRODDEN_PLACES as u64 * 16, bytemuck::cast_slice(gaps));
+            queue.put(b, crate::grass::TRODDEN_PLACES as u64 * 16, bytemuck::cast_slice(gaps));
         }
     }
     /// One's walls given, at its number, or taken away.
@@ -120,12 +120,12 @@ impl crate::scene::Scene {
         self.caves.walls[at] = walls;
     }
     /// This frame's: what each is told, at its number (none: not drawn).
-    pub fn caves_told(&mut self, queue: &wgpu::Queue, told: &[Option<Told>; MOST]) {
+    pub fn caves_told(&mut self, queue: &crate::writes::Queue, told: &[Option<Told>; MOST]) {
         self.caves.drawn = 0;
         let Some(b) = self.data.buffers.get(BLOCK).filter(|_| self.caves.which.is_some()) else { return };
         for (k, t) in told.iter().enumerate() {
             if let Some(t) = t {
-                queue.write_buffer(b, (k * size_of::<Told>()) as u64, bytemuck::bytes_of(t));
+                queue.put(b, (k * size_of::<Told>()) as u64, bytemuck::bytes_of(t));
                 self.caves.drawn |= 1 << k;
             }
         }

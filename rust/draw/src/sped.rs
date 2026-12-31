@@ -47,7 +47,7 @@ impl crate::scene::Scene {
         self.data.buffers.contains_key(MARKS)
     }
     /// This frame's (none: nothing of it is drawn).
-    pub fn sped_told(&mut self, queue: &wgpu::Queue, block: &Block, marks: &[Mark]) {
+    pub fn sped_told(&mut self, queue: &crate::writes::Queue, block: &Block, marks: &[Mark]) {
         let n = if self.sped_has() { marks.len().min(MOST) } else { 0 };
         self.sped.count = n as u32;
         if n == 0 {
@@ -55,7 +55,7 @@ impl crate::scene::Scene {
         }
         for (name, bytes) in [(BLOCK, bytemuck::bytes_of(block)), (MARKS, bytemuck::cast_slice(&marks[..n]))] {
             if let Some(b) = self.data.buffers.get(name) {
-                queue.write_buffer(b, 0, bytes);
+                queue.put(b, 0, bytes);
             }
         }
     }

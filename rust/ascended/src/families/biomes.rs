@@ -97,7 +97,7 @@ pub const COUNTED: f64 = 250.0;
 pub fn standing(p: &world::worlds::Placed, b: &Biome) -> Vec<(usize, usize)> {
     use world::woods::Woods;
     let (seed, r) = (p.mapped.facts.seed, p.globe.radius);
-    let mut woods = Woods::new(p.mapped.map.size);
+    let mut woods = Woods::default();
     let mut tiles = Vec::new();
     let mut out: Vec<(usize, usize)> = b
         .places

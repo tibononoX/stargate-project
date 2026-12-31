@@ -19,7 +19,7 @@ pub(crate) struct Home {
 }
 impl crate::afar::Afar {
     /// A frame with the map open: the ball of the world one is on, its ground copied as it was baked, then its clouds as its weather goes on.
-    pub(crate) fn home_beat(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), pool: &Pool, scene: &draw::scene::Scene, (place, time): (&Arc<Placed>, f64)) {
+    pub(crate) fn home_beat(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), pool: &Pool, scene: &draw::scene::Scene, (place, time): (&Arc<Placed>, f64)) {
         if self.home.as_ref().is_some_and(|h| !Arc::ptr_eq(&h.place, place)) {
             self.home = None;
         }

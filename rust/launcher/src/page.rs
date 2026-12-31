@@ -5,6 +5,9 @@ use egui::text::{LayoutJob, TextWrapping};
 use egui::{Align2, Color32, CursorIcon, FontId, Id, Painter, Pos2, Rect, ScrollArea, Sense, Shape, Stroke, Ui, UiBuilder, Vec2, pos2, vec2};
 use std::path::PathBuf;
 
+mod runs;
+pub use runs::Runs;
+
 use painted::gate;
 use ui::look::{self, UNIT};
 
@@ -34,6 +37,14 @@ pub enum Asked {
     Open(Which),
     Choose(Which),
     Remove,
+    /// The save of the branch shown.
+    Erase,
+    /// Whether the player's runs are sent, as they answered it; the nickname changed; what the site has of them deleted; the files shown; the site's page of it.
+    Answer { yes: bool, name: String },
+    Name(String),
+    Forget,
+    Sent,
+    Privacy,
 }
 /// What is the page's own, from one frame to the next.
 #[derive(Clone, Debug)]
@@ -52,11 +63,18 @@ pub struct Shown {
     pub choosing: bool,
     /// Why the one picked can't be taken.
     pub word: Option<String>,
+    pub runs: Runs,
+    /// Whether that branch has a save; whether to erase it is being asked.
+    pub save: bool,
+    pub erasing: bool,
+    /// Play starts from a seed, not from the save: that one, as it is written.
+    pub custom: bool,
+    pub seed: String,
     pub asked: Vec<Asked>,
 }
 impl Default for Shown {
     fn default() -> Shown {
-        Shown { settings: false, desktop: true, branch: Branch::Live, offered: Vec::new(), installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, asked: Vec::new() }
+        Shown { settings: false, desktop: true, branch: Branch::Live, offered: Vec::new(), installed: true, places: Default::default(), free: [None; 2], choosing: false, word: None, runs: Runs::default(), save: false, erasing: false, custom: false, seed: String::new(), asked: Vec::new() }
     }
 }
 
@@ -101,7 +119,7 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
     let share = if way[1] == 0 { 0.0 } else { way[0] as f32 / way[1] as f32 };
     let open = matches!(s.at, At::Ready | At::Playing);
     // (Nothing to tell beside it yet: it stands alone.)
-    let beside = shown.settings || s.release.as_ref().is_some_and(|r| !r.2.is_empty()) || s.at == At::New;
+    let beside = shown.settings || shown.runs.ask || s.release.as_ref().is_some_and(|r| !r.2.is_empty()) || s.at == At::New;
     let middle = at(all, if beside { MIDDLE[0] } else { SIZE[0] / 2.0 }, MIDDLE[1]);
     lit(&p, middle, open);
     if open {
@@ -118,7 +136,9 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
     let side = Rect::from_min_max(at(all, 40.5, 6.4), at(all, 69.0, 36.8));
     if beside {
         p.vline(side.left() - 1.5 * UNIT, side.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
-        if shown.settings {
+        if shown.runs.ask {
+            runs::question(ui, side, shown);
+        } else if shown.settings {
             settings(ui, side, s, shown);
         } else if s.at == At::New {
             chosen(ui, side, shown);
@@ -211,9 +231,18 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
     let button = place(PRESSED);
     let p = ui.painter().clone();
     match &s.at {
+        At::Ready if shown.runs.ask => {
+            p.text(c, Align2::CENTER_CENTER, "One question first", look::read(1.1), look::TEXT);
+            return;
+        }
         At::Ready => {
             if great(ui, button, "Play") {
-                shown.asked.push(Asked::Work(Do::Play));
+                let seed = shown.seed.parse().ok().filter(|_| shown.custom);
+                if shown.custom && seed.is_none() {
+                    (shown.settings, shown.word) = (true, Some("Write the seed to start from, or choose your save".into()));
+                } else {
+                    shown.asked.push(Asked::Work(Do::Play(seed)));
+                }
             }
         }
         At::New => {
@@ -221,8 +250,8 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
                 shown.asked.push(Asked::Work(Do::Install { desktop: shown.desktop, branch: shown.branch, places: shown.places.clone() }));
             }
         }
-        At::Stuck(_) => {
-            if great(ui, button, "Try again") {
+        At::Stuck(why) => {
+            if why != crate::work::UNABLE && great(ui, button, "Try again") {
                 shown.asked.push(Asked::Work(Do::Look));
             }
         }
@@ -328,15 +357,12 @@ fn corner(ui: &mut Ui, all: Rect, shown: &mut Shown) {
         shown.asked.push(Asked::PutAway);
     }
     if shown.installed
+        && !shown.runs.ask
         && one(2.0, if shown.settings { "Back to what is new" } else { "Settings" }, shown.settings, &|p, c, s| {
-            p.circle_stroke(c, 0.36 * UNIT, s);
-            for k in 0..8 {
-                let (y, x) = (k as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
-                p.line_segment([c + vec2(x, y) * 0.44 * UNIT, c + vec2(x, y) * 0.68 * UNIT], s);
-            }
+            look::gear(p, c, 0.66 * UNIT, s.color);
         })
     {
-        shown.settings = !shown.settings;
+        (shown.settings, shown.erasing) = (!shown.settings, false);
     }
 }
 fn tip(ui: &mut Ui, text: &str) {
@@ -408,9 +434,9 @@ fn sign(ui: &mut Ui, c: Pos2, (which, name): (Which, &str), folder: bool) -> boo
 }
 /// One of the two folders: where it is, and what may be done with it.
 fn folder(ui: &mut Ui, which: Which, does: &str, shown: &mut Shown, idle: bool) {
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 4.4 * UNIT), Sense::hover());
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 4.0 * UNIT), Sense::hover());
     let k = which as usize;
-    named(ui, r.min + vec2(0.0, 1.35 * UNIT), ["The game's folder", "Your own files"][k], does);
+    named(ui, r.min + vec2(0.0, 1.2 * UNIT), ["The game's folder", "Your own files"][k], does);
     let mut right = r.right();
     if idle && !shown.choosing {
         let y = r.center().y;
@@ -427,15 +453,15 @@ fn folder(ui: &mut Ui, which: Which, does: &str, shown: &mut Shown, idle: bool) 
     }
     let p = ui.painter();
     if let Some(free) = shown.free[k].filter(|_| !shown.installed) {
-        p.text(pos2(right - 0.4 * UNIT, r.top() + 1.35 * UNIT), Align2::RIGHT_CENTER, format!("{} GB free", free / 1_000_000_000), look::read(0.95), look::SECOND);
+        p.text(pos2(right - 0.4 * UNIT, r.top() + 1.2 * UNIT), Align2::RIGHT_CENTER, format!("{} GB free", free / 1_000_000_000), look::read(0.95), look::SECOND);
     }
     let font = look::read(0.95);
     let path = short(p, &shown.places[k].display().to_string(), &font, right - r.left() - 0.6 * UNIT);
-    p.text(pos2(r.left(), r.top() + 2.95 * UNIT), Align2::LEFT_CENTER, path, font, look::SECOND);
+    p.text(pos2(r.left(), r.top() + 2.75 * UNIT), Align2::LEFT_CENTER, path, font, look::SECOND);
     under(ui, r);
 }
 const GAME: &str = "The game and this launcher, and what the game keeps to load faster: a folder for Live, a folder for Dev. Each takes some hundreds of MB.";
-const SAVED: &str = "Your settings, your places and the game's reports, those of Live and of Dev each in their own folder. They stay when the game is removed.";
+const SAVED: &str = "Your settings, your save and the game's reports, those of Live and of Dev each in their own folder. They stay when the game is removed.";
 /// Before it is installed: where it will go.
 fn chosen(ui: &mut Ui, r: Rect, shown: &mut Shown) {
     // (Beside the gate's middle: there is no more to tell than this.)
@@ -448,6 +474,72 @@ fn chosen(ui: &mut Ui, r: Rect, shown: &mut Shown) {
         tick(ui, r, "Desktop shortcut", &mut shown.desktop);
     });
 }
+/// How high a line of the settings is, so that all of them have room.
+const LINE: f32 = 2.95;
+/// The save of the branch shown, and to begin again: asked twice, for there is no way back.
+fn save(ui: &mut Ui, shown: &mut Shown, idle: bool) {
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), LINE * UNIT), Sense::hover());
+    let button = |k: f32| Rect::from_center_size(pos2(r.right() - (3.4 + 7.4 * k) * UNIT, r.center().y), vec2(6.8, 2.1) * UNIT);
+    let at = pos2(r.left(), r.center().y);
+    if shown.erasing {
+        let words = format!("Erase it, in {}?", shown.branch.name());
+        ui.painter().text(at, Align2::LEFT_CENTER, words, look::read(1.05), look::AMBER);
+        // (To keep it lies where the first press was: pressed twice by mistake, nothing is lost.)
+        if lesser(ui, button(0.0), "Keep", idle) {
+            shown.erasing = false;
+        }
+        if lesser(ui, button(1.0), "Erase it", idle) {
+            shown.erasing = false;
+            shown.asked.push(Asked::Erase);
+        }
+    } else {
+        named(ui, at, "Your save", "Where you are, your ships, your places and your tracks, for Live and for Dev each. Erase it and the next start is a new game, on another world. Your settings stay.");
+        shown.erasing = lesser(ui, button(0.0), "Erase", idle);
+    }
+    under(ui, r);
+}
+const FROM: &str = "Custom Seed starts at that world's gate, as a new game: your save is neither read nor changed. It is back on your save the next time the launcher opens.";
+/// The longest seed that is written: all of that many figures are worlds.
+const FIGURES: usize = 9;
+/// What Play starts from: the save, or a seed, written beside it.
+fn starts(ui: &mut Ui, shown: &mut Shown, idle: bool) {
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), LINE * UNIT), Sense::hover());
+    named(ui, pos2(r.left(), r.center().y), "Start from", FROM);
+    let mut right = r.right();
+    if shown.custom {
+        let field = Rect::from_min_max(pos2(right - 6.8 * UNIT, r.center().y - 1.05 * UNIT), pos2(right, r.center().y + 1.05 * UNIT));
+        written(ui, field, &mut shown.seed);
+        right = field.left() - 0.6 * UNIT;
+    }
+    for (text, wide, custom) in [("Custom Seed", 7.6, true), ("Save", 4.2, false)] {
+        let place = Rect::from_min_max(pos2(right - wide * UNIT, r.center().y - 1.05 * UNIT), pos2(right, r.center().y + 1.05 * UNIT));
+        if half(ui, place, text, shown.custom == custom, idle) {
+            (shown.custom, shown.word) = (custom, None);
+        }
+        right = place.left();
+    }
+    under(ui, r);
+}
+/// One of two choices side by side: the one that holds is filled.
+fn half(ui: &mut Ui, r: Rect, text: &str, on: bool, able: bool) -> bool {
+    let seen = ui.interact(r, Id::unique(text), if able { Sense::click() } else { Sense::hover() }).on_hover_cursor(CursorIcon::PointingHand);
+    seen.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, able, on, text));
+    let p = ui.painter();
+    p.rect_filled(r, 0.0, if on { look::faded(look::CYAN, 0.3) } else { look::faded(look::GROUND, 0.8) });
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, if on || seen.hovered() { look::CYAN } else { look::LINE }), egui::StrokeKind::Inside);
+    p.text(r.center(), Align2::CENTER_CENTER, text, look::read(1.0), if on { look::WHITE } else { look::SECOND });
+    seen.clicked()
+}
+fn written(ui: &mut Ui, r: Rect, seed: &mut String) {
+    let round = look::cut_two(r, 0.45 * UNIT);
+    ui.painter().add(PathShape::convex_polygon(round.clone(), look::faded(look::GROUND, 0.8), PathStroke::NONE));
+    let hint = egui::RichText::new("643809").color(look::faded(look::SECOND, 0.5));
+    let edit = egui::TextEdit::singleline(seed).id_salt("seed").font(look::read(1.0)).hint_text(hint).char_limit(FIGURES).frame(egui::Frame::NONE);
+    let within = Rect::from_center_size(r.center(), vec2(r.width() - 1.6 * UNIT, 1.4 * UNIT));
+    let seen = ui.new_child(UiBuilder::new().max_rect(within)).put(within, edit.desired_width(within.width()));
+    seed.retain(|c| c.is_ascii_digit());
+    ui.painter().add(PathShape::closed_line(round, Stroke::new(1.0, if seen.has_focus() || seen.hovered() { look::CYAN } else { look::LINE })));
+}
 fn settings(ui: &mut Ui, r: Rect, s: &State, shown: &mut Shown) {
     let idle = matches!(s.at, At::Ready | At::Stuck(_));
     column(ui, r, |ui| {
@@ -455,17 +547,21 @@ fn settings(ui: &mut Ui, r: Rect, s: &State, shown: &mut Shown) {
         ui.add_space(0.8 * UNIT);
         folder(ui, Which::Game, GAME, shown, idle);
         folder(ui, Which::Saved, SAVED, shown, idle);
-        for (name, does, button, asks) in [
-            ("The game's files", "Looks at every file of the game, and brings again any that is damaged or missing.", "Check", Asked::Work(Do::Mend)),
-            ("Remove the game", "Takes the game and this launcher off this computer. Your own files stay where they are.", "Remove", Asked::Remove),
-        ] {
-            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 3.6 * UNIT), Sense::hover());
+        if shown.save {
+            save(ui, shown, idle);
+        }
+        starts(ui, shown, idle);
+        let line = |ui: &mut Ui, name: &str, does: &str, button: &str, asks: Asked, shown: &mut Shown| {
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), LINE * UNIT), Sense::hover());
             named(ui, pos2(r.left(), r.center().y), name, does);
             if lesser(ui, Rect::from_center_size(pos2(r.right() - 3.4 * UNIT, r.center().y), vec2(6.8, 2.1) * UNIT), button, idle) {
                 shown.asked.push(asks);
             }
             under(ui, r);
-        }
+        };
+        line(ui, "The game's files", "Looks at every file of the game, and brings again any that is damaged or missing.", "Check", Asked::Work(Do::Mend), shown);
+        runs::settings(ui, shown);
+        line(ui, "Uninstall", "Takes the game and this launcher off this computer. Your own files stay where they are.", "Remove", Asked::Remove, shown);
     });
 }
 
@@ -476,7 +572,8 @@ fn foot(ui: &mut Ui, all: Rect, (s, shown): (&State, &Shown), way: [u64; 2], sha
     p.hline(line.x_range(), line.top(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
     let y = line.top() + 1.75 * UNIT;
     let mut right = line.right();
-    let picked = shown.word.as_deref();
+    let from = (shown.custom && s.at == At::Ready && !shown.seed.is_empty()).then(|| format!("Play starts from seed {}, not from your save", shown.seed));
+    let picked = shown.word.as_deref().or(from.as_deref());
     let there = shown.offered.iter().find(|o| s.at == At::New && o.branch == shown.branch).map(|o| (&o.version, &o.made));
     if let Some((version, made)) = there.or(s.release.as_ref().map(|r| (&r.0, &r.1))) {
         let said = p.text(pos2(right, y), Align2::RIGHT_CENTER, format!("Version {version}, {}", day(*made)), look::read(1.0), look::SECOND);

@@ -143,12 +143,14 @@ impl Pictured {
             for j in 0..PLACES {
                 let c = [place(i, 0), place(j, 1)];
                 let off = (c[0] - v.shown.at[0]).hypot(c[1] - v.shown.at[1]);
-                if let Some((h, sea)) = r.ground(c).filter(|_| off <= far) {
+                if let Some((h, sea)) = (off <= far).then(|| r.ground(c)).flatten() {
                     self.land[i * PLACES + j] = [(h - v.under) as f32, open.min(known - off) as f32, if sea { 1.0 } else { 0.0 }, 1.0];
                 }
             }
         }
         let half = [0.5 * wide, 0.5 * long];
+        // (Thousands of trees by a thousand places, each frame: each place turned once, and a thing worked out only where it can be nearer than the nearest so far.)
+        let own: [[f64; 2]; PLACES * PLACES] = core::array::from_fn(|n| v.own([place(n / PLACES, 0), place(n % PLACES, 1)]));
         for s in r.stands_round(v.shown.at, KEPT).filter(|s| s.form.top() > LOW) {
             let (hard, leaves) = s.form.reaches(tall + HEADROOM);
             let most = half[0].hypot(half[1]) + ROOM + hard.max(leaves) + open;
@@ -156,11 +158,15 @@ impl Pictured {
                 let at = |m: f64| (s.at[k] + m) / size - from[k] as f64;
                 at(-most).ceil().clamp(0.0, PLACES as f64) as usize..(at(most).floor().clamp(-1.0, PLACES as f64 - 1.0) + 1.0) as usize
             };
+            let (o, round, down) = (v.own(s.at), round_all(half, [hard, leaves]), span(1));
             for i in span(0) {
-                for j in span(1) {
-                    let (o, q) = (v.own(s.at), v.own([place(i, 0), place(j, 1)]));
-                    let to = &mut self.land[i * PLACES + j][1];
-                    *to = to.min(clear_by([o[0] - q[0], o[1] - q[1]], half, [hard, leaves]) as f32);
+                for j in down.clone() {
+                    let (q, to) = (own[i * PLACES + j], &mut self.land[i * PLACES + j][1]);
+                    let off = [o[0] - q[0], o[1] - q[1]];
+                    let near = f64::from(*to) + round;
+                    if near > 0.0 && off[0] * off[0] + off[1] * off[1] < near * near {
+                        *to = to.min(clear_by(off, half, [hard, leaves]) as f32);
+                    }
                 }
             }
         }
@@ -237,6 +243,10 @@ fn clear_by(o: [f64; 2], half: [f64; 2], [hard, leaves]: [f64; 2]) -> f64 {
     };
     let by = |room: f64, reach: f64| if reach > 0.0 { off(room) - reach } else { f64::INFINITY };
     by(ROOM, hard).min(by(0.0, leaves))
+}
+/// `clear_by` is never less than how far off the thing is, less this: the ring round the ship's room and all the thing reaches, and a hair for the sums' own roundings.
+fn round_all(half: [f64; 2], [hard, leaves]: [f64; 2]) -> f64 {
+    (half[0] + ROOM).hypot(half[1] + ROOM) + hard.max(leaves) + 1e-6
 }
 /// A picture between four corners of the window (its top left, top right, bottom left, bottom right) in so many pieces across and down, from its near corner to its far one.
 fn pieces(p: &mut crate::hud_painter::Painter, [a, b, c, d]: &[[f64; 2]; 4], [across, down]: [usize; 2], [near, far]: [[f32; 2]; 2]) {
@@ -391,6 +401,60 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The places and the things left out change nothing: the same to the last bit as every thing worked out at every place, in a thick wood, on each of its radii.
+    #[test]
+    fn its_ground_is_the_same_with_what_cannot_matter_left_out() {
+        use crate::hud_stands::{Form, Room, SHARES};
+        // (A wood of 3 m between its trees, each a little off its place, and a rock and a wall now and then.)
+        let mut wood = Vec::new();
+        for n in 0..4900_u32 {
+            let chance = |k: u32| f64::from((n * 7919 + k * 104_729).wrapping_mul(2_654_435_761) >> 12) / f64::from(1_u32 << 20);
+            let at = [100.0 + 3.0 * (f64::from(n % 70) - 35.0 + chance(1)), 50.0 + 3.0 * (f64::from(n / 70) - 35.0 + chance(2))];
+            let form = match n % 11 {
+                0 => Form::Round { wide: 0.3 + 2.0 * chance(3), high: 3.0 * chance(4) },
+                1 => Form::Block { half: [0.2 + chance(3), 0.2 + 3.0 * chance(5)], turn: 6.0 * chance(4), high: 2.0 },
+                _ => Form::Crown { low: 6.0 * chance(3), high: 14.0, wide: 0.5 + 3.0 * chance(4), trunk: 0.1 + 0.4 * chance(5) },
+            };
+            wood.push(Stands { at, foot: 0.0, form, what: "TREES", drawn: true, tree: None });
+        }
+        let mut lowered = 0;
+        for (k, radius) in RADII.into_iter().enumerate() {
+            let v = crate::hud_holo::tests::view(radius);
+            let room = Room { at: v.shown.at, ahead: v.shown.ahead, craft: v.shown.craft };
+            let (mut r, mut bare) = (Relief::default(), Relief::default());
+            for r in [&mut r, &mut bare] {
+                while r.beat((world::worlds::Which::gate(3000), world::moment::Chart::default(), k), v.shown.at, &mut |p| Some((0.01 * p[0], p[1] > 90.0))) > 0 {}
+            }
+            for share in 0..SHARES {
+                r.stood(&room, &mut |out| wood.iter().skip(share).step_by(SHARES).for_each(|s| out(*s)));
+            }
+            let (mut p, mut plain) = (Pictured::default(), Pictured::default());
+            p.ground(&r, &v);
+            plain.ground(&bare, &v);
+            let [wide, tall, long] = outline(v.shown.craft);
+            let (half, size) = ([0.5 * wide, 0.5 * long], radius / CELLS as f64);
+            let from = v.shown.at.map(|c| (c / size).floor() as i64 - (PLACES as i64 / 2 - 1));
+            for s in r.stands_round(v.shown.at, KEPT).filter(|s| s.form.top() > LOW) {
+                let (hard, leaves) = s.form.reaches(tall + HEADROOM);
+                let most = half[0].hypot(half[1]) + ROOM + hard.max(leaves) + 2.0 + 2.0 * size;
+                for (n, to) in plain.land.iter_mut().enumerate() {
+                    let c = [(from[0] + (n / PLACES) as i64) as f64 * size, (from[1] + (n % PLACES) as i64) as f64 * size];
+                    if (c[0] - s.at[0]).abs() > most || (c[1] - s.at[1]).abs() > most {
+                        continue;
+                    }
+                    let (o, q) = (v.own(s.at), v.own(c));
+                    let clear = clear_by([o[0] - q[0], o[1] - q[1]], half, [hard, leaves]) as f32;
+                    lowered += usize::from(clear < to[1]);
+                    to[1] = to[1].min(clear);
+                }
+            }
+            for (n, (a, b)) in p.land.iter().zip(&plain.land).enumerate() {
+                assert_eq!(a.map(f32::to_bits), b.map(f32::to_bits), "place {n} of the {radius} m plate: {a:?} against {b:?}");
+            }
+        }
+        assert!(lowered > 2000, "its trees near enough to tell: {lowered}");
     }
 
     /// The ship's parts are where the ship is: over the spot, as high as it is, its nose ahead, as large as the block has a metre.

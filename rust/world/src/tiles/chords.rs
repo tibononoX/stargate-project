@@ -7,6 +7,7 @@ use super::Planes;
 use super::beds::{Bare, Beds, Step, bent};
 use super::bowls::Bowls;
 use super::cones::Cones;
+use super::streams::Streams;
 use crate::map::crew::Crew;
 use crate::map::ice::over_floor;
 use crate::map::valleys::{MEANDER, Valleys, floor_by, side_of, width_of};
@@ -138,6 +139,8 @@ pub struct Cutter<'a> {
     pub cells: &'a [V4<f32>],
     pub cones: &'a Cones,
     pub bowls: &'a Bowls,
+    /// Its cells' pieces told already, of its own land (`ours`).
+    pub(super) streams: &'a Streams,
     /// The side of the tile's own cells, m: what its ways aside hang on.
     pub cell_m: f64,
     /// Whether it is a world's own land (`Facts::ranges`): its ridges what its streams leave (rust-plan/18, A5).
@@ -182,6 +185,7 @@ impl<'a> Cutter<'a> {
             cells: &planes.cells,
             cones: &planes.cones,
             bowls: &planes.bowls,
+            streams: &planes.streams,
             cell_m,
             ours,
         }
@@ -256,8 +260,16 @@ impl<'a> Cutter<'a> {
             };
             let own = v.stem[u] == v.stem[c];
             let left = dot(cross(end, sub(end, here)), sub(start, from)) >= 0.0;
-            let k = Chord { stem: number(u), into: if own { 0 } else { number(c) }, left, phase, far: self.beds.far[c], ..all };
-            Bent { start, here, end }.cut(k, (beds, |k| self.steps(c, 4 * n + k)), (width_of(flow(u)) / 2.0 < NARROWEST, !own || ends), self.radius_m, out);
+            let (its, way) = (width_of(flow(u)) / 2.0, Bent { start, here, end });
+            let mut k = Chord { stem: number(u), into: if own { 0 } else { number(c) }, left, phase, far: self.beds.far[c], ..all };
+            // (One that runs into the cell's own river is no wider than itself to its mouth, and bends on from the cell it comes from. As wide as that river, five brooks into one 1,750 m wide lay
+            // on each other each as wide, more than a place keeps of: its water stood in teeth, 15 m high, ticket 233.)
+            if self.ours && !own {
+                k.wide = its.max(NARROWEST).min(wide);
+                k.wave = MEANDER * 2.0 * k.wide;
+                k.phase = (v.phase[u] + v.phase[c]) / 2.0 - (2.0 * PI * way.long(self.radius_m)) / k.wave;
+            }
+            way.cut(k, (beds, |k| self.steps(c, 4 * n + k)), (its < NARROWEST, !own || ends), self.radius_m, out);
         }
         if ups.is_empty() {
             let bed = if self.ours { f64::from(self.beds.begins[c]) } else { bed };

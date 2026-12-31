@@ -354,6 +354,19 @@ pub fn shade(p: &egui::Painter, r: Rect, dark: f32) {
     }
     p.add(Shape::mesh(m));
 }
+/// The gear, the sign of the settings, one everywhere (the owner, 2026-12-30: "use the same one as the ship's setting gear in their HUD"): its ring, how thick that is,
+/// its teeth from there to there, how thick they are; so many. Teeth apart from a thin ring are a sun.
+pub const GEAR: ([f64; 2], [f64; 3], usize) = ([3.7, 1.9], [4.6, 6.9, 2.1], 8);
+pub fn gear(p: &egui::Painter, c: Pos2, half: f32, colour: Color32) {
+    let ([ring, line], [from, to, wide], many) = GEAR;
+    let k = f64::from(half) / to;
+    p.circle_stroke(c, (ring * k) as f32, egui::Stroke::new((line * k) as f32, colour));
+    for a in 0..many {
+        let (y, x) = (std::f64::consts::TAU * a as f64 / many as f64).sin_cos();
+        let at = |r: f64| c + egui::vec2((x * r * k) as f32, (y * r * k) as f32);
+        p.line_segment([at(from), at(to)], egui::Stroke::new((wide * k) as f32, colour));
+    }
+}
 
 /// A heading: small, blue, after a lime square.
 pub fn heading(ui: &mut Ui, text: &str) {

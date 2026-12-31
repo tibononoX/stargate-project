@@ -21,6 +21,12 @@ fn badIn_(p: vec2f, px: f32) -> f32 {
   return (field - 0.62) / 0.2;
 }
 
+// How high the old plain stands over the water there, m (landAt): their ways are cut deeper than that by a low coast, and the sea stands in them. Where it is not told, high.
+var<private> badOver_: f32 = 10000.0;
+// How round the crests between their ways are under water, m: rain cuts no ribs there, and what the waves wash off fills them. As sharp as on land, they showed through a clear sea as pale
+// wedges with straight edges, one from each point of land (ticket 275).
+const BAD_DROWNED_: f32 = 2.5;
+
 // Their shape there: .x how high over the old plain, m; .y how much of a floor; .z how much of a bare side.
 fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
   if (inside <= -0.2) {
@@ -52,6 +58,10 @@ fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
   let round_: f32 = min(0.5 * apart, 5.0);
   let ribbed: vec2f = vec2f(lost(apart, 14.0), lost(apart, 6.0));
   var sum: f32 = 0.0;
+  // (The same with its ribs' mean and rounder, for what of it lies under water.)
+  let wets_: bool = badOver_ < deep;
+  let soft_: f32 = max(round_, BAD_DROWNED_);
+  var under_: f32 = 0.0;
   for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
     let me: i32 = (i / 5 + 2) * 9 + i % 5 + 2;
     for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
@@ -80,14 +90,24 @@ fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
       let great: f32 = abs(fract(along / 19.0) - 0.5) * 2.0;
       let small: f32 = abs(fract(along / 12.0 + 0.3) - 0.5) * 2.0;
       let ribs: f32 = 0.7 + 0.3 * mix(smoothstep(0.0, 1.0, great), 0.5, ribbed.x) + min(1.0, 4.0 / max(side_, 0.1)) * 0.12 * (mix(small, 0.5, ribbed.y) - 0.5);
-      sum += kept * min(1.0, 5.0 * runs) * exp2_(-(-deep * (0.55 + 0.45 * met) + 0.86 * side_ * ribs + 0.02 * off + 45.0 * (1.0 - runs)) / round_);
+      let most: f32 = kept * min(1.0, 5.0 * runs);
+      let foot: f32 = -deep * (0.55 + 0.45 * met) + 0.02 * off + 45.0 * (1.0 - runs);
+      sum += most * exp2_(-(foot + 0.86 * side_ * ribs) / round_);
+      if (wets_) {
+        under_ += most * exp2_(-(foot + 0.73 * side_) / soft_);
+      }
     }
   }
   // (The lowest of them all, rounded where two are as low: a crest. None that reaches it: far over the plain.)
   let h: f32 = select(1e3, -1.4427 * round_ * log_(max(sum, 1e-37)), sum > 1e-37);
+  // (By degrees, from a little over its shore, as waves wear a headland, down to some way under it: at once, the bed fell off there by some metres in a step.)
+  var lies_: f32 = h;
+  if (wets_ && under_ > 1e-37) {
+    lies_ = mix(h, -1.4427 * soft_ * log_(under_), smoothstep(-2.0, 6.0, -(h + badOver_)));
+  }
   // (Cut flat by the old plain, its rim hardly rounded.)
   let k: f32 = 1.4;
-  let cut: f32 = select(-log_(exp2_(-k * h * 1.4427) + 1.0) / k, h, h < -12.0);
+  let cut: f32 = select(-log_(exp2_(-k * lies_ * 1.4427) + 1.0) / k, lies_, lies_ < -12.0);
   let there: f32 = smoothstep(1.0, 4.0, deep);
   // (Not its shallowest heads, narrower than the land's points stand apart: told by one point and not by the next, they were strings of brown beads, the owner's "dotted patches", 2026-12-29.)
   let bare: f32 = there * smoothstep(0.6 + 0.2 * apart, 1.8 + 0.3 * apart, -cut);

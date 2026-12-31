@@ -188,6 +188,15 @@ impl Piloting {
         self.steers = if self.flying.ship.on { [ask.pitch, ask.yaw, ask.roll] } else { [0.0; 3] };
         self.feels(r, sea, &ask, step);
     }
+    /// The same behind a loading screen: in the air or out in space it stays where it is till its world is all in, or it flew on over land asked for
+    /// again and again, and the screen stayed its two minutes (0.1.0's first try, from an orbit at 750 m/s); on the ground it is as ever.
+    pub fn beat_hidden(&mut self, over: &mut Over, lands: (&Squares, &Crests), asked: (Ask, f64), still: bool, step: f64) {
+        let was = (!self.lies && self.carried.is_none() && !self.flying.ship.touching).then(|| (self.flying.clone(), self.up, self.chart));
+        self.beat(over, lands, asked, still, step);
+        if let Some(was) = was {
+            (self.flying, self.up, self.chart) = was;
+        }
+    }
     /// What its speed feels like, a beat on, and its seat with it; `ask`: one's hand, all that moves the view in space mode.
     fn feels(&mut self, r: f64, sea: Option<f64>, ask: &Ask, step: f64) {
         let (Some(here), b) = (self.here, self.flying.ship) else { return };

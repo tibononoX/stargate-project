@@ -25,7 +25,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught;
                     turn 40: right alone. In a seat: the ship itself by its stick, in the air, its engine on; else one's head (at the controls, by free view)
   face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat, \"the sun\";
-                    flying free, any body of its system by its name or its end: \"4b\"
+                    flying free, or at a ship's controls in space, any body of its system by its name or its end: \"4b\"
   mouse 300 -20 [1] the mouse moved so far right and down, as the device counts
   pad X+left:-1,0 1 a controller's button X down and its left stick pushed left (each right and down +, -1 to 1), 1 s, then let go; its buttons A, LB,
                     d-pad-up, right-stick-in...; pad hold X: till the next pad; pad alone: all let go
@@ -43,6 +43,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     likes (not the menus, nor the HUD's pages)
   do \"boarding\"     in a list or to drive.mjs: the orders of rust/looks/boarding.txt in its place, a short check of one main thing of the game
   here [all]        where one is, what stands round one, what F would do; all: the frames' figures, the clock and the like too
+  held              what the graphics card's memory holds, by its names, the largest first, and how much of what was taken for it is not used
   screen [all | \"words\"]  the same, then the screen as text, its controls and its words (all: the compass's too); or its lines with those words alone
   look a.png \"20 76.806N 23.375E\" 30 m north down 16 at 13 [view]   one line, one picture: the eye put on that world (none: this one) at that latitude and longitude, so high
                     (1.7 m if not said), looking that way (level, north), at that hour; all of it waited for; taken. Each word may be left out, in any order: with no place,

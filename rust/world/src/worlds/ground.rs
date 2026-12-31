@@ -13,7 +13,7 @@ use crate::other_world::Which;
 use crate::patch::held::Reader;
 use crate::patch::stand::Read;
 use crate::patch::trees::{Tile, give, tile_at};
-use crate::tiles::{Lists, TileKey, TileNumbers};
+use crate::tiles::{TileKey, TileNumbers};
 
 /// One who reads a world's ground near a place, alone: its own copy of the squares there, its tile's numbers kept while it stays on it.
 pub struct Ground {
@@ -28,7 +28,6 @@ pub struct Ground {
 /// The squares a reader on a job's thread asks for itself (`Ground::hold_own`): those of the tile it read last.
 #[derive(Default)]
 pub struct Own {
-    lists: Lists,
     read: Vec<(TileKey, Arc<TileNumbers>)>,
 }
 /// The ground at a place: `world/rules/ground.wgsl` says what each is; its height and its water's top are over the gate's ground, m.
@@ -158,6 +157,14 @@ impl Ground {
     pub fn new(size: usize) -> Ground {
         Ground { reader: Reader::new(size), keys: Vec::with_capacity(8), frame: Box::new(bytemuck::Zeroable::zeroed()), lattices: bytemuck::Zeroable::zeroed(), at: None, of: None }
     }
+    /// One of its map's, for whoever works a tile out: lent for as long as that lasts, for one is 8 MB, and each of the 132 makers of what grows and lies
+    /// kept one or two (1.1 GB, 2026-12-31). It still holds the squares it read last; nothing is to be read there till it is asked to `hold`.
+    pub fn lent<T>(p: &Placed, f: impl FnOnce(&mut Ground) -> T) -> T {
+        p.mapped.reads(|ground| {
+            ground.moved();
+            f(ground)
+        })
+    }
     /// The squares round the way d (the gate's frame) held, from where they are kept; another world's forgotten. False: one is not there yet, and nothing is to be
     /// read there till it is.
     pub fn hold<'a>(&mut self, p: &Placed, d: V3, of: impl Fn(TileKey) -> Option<&'a TileNumbers>) -> bool {
@@ -186,7 +193,7 @@ impl Ground {
             p.lattice.reads(tile, &mut self.keys);
             // (Those of the tile before let go first: their room is another's.)
             own.read.clear();
-            own.read.extend(self.keys.iter().map(|k| (*k, p.mapped.square(*k, &mut own.lists))));
+            own.read.extend(self.keys.iter().map(|k| (*k, p.mapped.square(*k))));
         }
         self.hold(p, d, |k| own.read.iter().find(|s| s.0 == k).map(|s| &*s.1))
     }

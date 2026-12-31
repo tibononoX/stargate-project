@@ -188,6 +188,8 @@ pub struct Told {
     pub away: Vec<String>,
     /// The plan the owner pinned to the first page, by its name.
     pub pinned: Option<String>,
+    /// The sessions in the order the owner has them go on where the plan has not enough for all, by their names in the Claude app.
+    pub order: Vec<String>,
 }
 
 fn at(state: &str) -> At {
@@ -302,24 +304,26 @@ impl Told {
 /// What was read of it, kept from one look to the next.
 #[derive(Default)]
 pub struct Reading {
-    marks: [Option<(i64, u64)>; 5],
+    marks: [Option<(i64, u64)>; 6],
     told: Told,
 }
 impl Reading {
     pub fn read(&mut self, dir: &Path) -> &Told {
-        let files = ["plan.json", "told.jsonl", "away.json", "pinned.json", "goal.json"].map(|f| dir.join(f));
-        let marks = [0, 1, 2, 3, 4].map(|k| mark(&files[k]));
+        let files = ["plan.json", "told.jsonl", "away.json", "pinned.json", "goal.json", "order.json"].map(|f| dir.join(f));
+        let marks = [0, 1, 2, 3, 4, 5].map(|k| mark(&files[k]));
         if marks != self.marks {
             self.marks = marks;
             let whole = |f: &Path| std::fs::read_to_string(f).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
             self.told = told(&whole(&files[0]), &lines(&files[1]));
             self.told.away = away(&whole(&files[2]));
             self.told.goal = whole(&files[4]).as_i64();
+            self.told.order = away(&whole(&files[5]));
             self.told.pinned = whole(&files[3]).as_str().map(String::from);
         }
         &self.told
     }
 }
+/// A file that is a list of names.
 fn away(v: &Value) -> Vec<String> {
     v.as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
 }
@@ -327,6 +331,11 @@ fn away(v: &Value) -> Vec<String> {
 pub fn pin(dir: &Path, plan: Option<&str>) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     std::fs::write(dir.join("pinned.json"), Value::from(plan).to_string())
+}
+/// The sessions in the owner's order, the first to go on first.
+pub fn rank(dir: &Path, ids: &[String]) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(dir.join("order.json"), Value::from(ids).to_string())
 }
 /// How much of the plan the owner means to have used when it starts again, percent.
 pub fn aim(dir: &Path, goal: i64) -> std::io::Result<()> {

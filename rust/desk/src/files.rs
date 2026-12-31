@@ -1,4 +1,10 @@
+#[cfg(not(target_arch = "wasm32"))]
+use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::mpsc::{Sender, channel};
+use std::thread::JoinHandle;
 use std::time::SystemTime;
 
 pub struct Folder(pub PathBuf);
@@ -10,12 +16,39 @@ impl draw::given::Files for Folder {
     }
 }
 
-/// A file of the player's, read: in a page, kept in the browser by its name.
+/// A file of the player's, read: in a page, kept in the browser by its name. None: there is none. One held by another program a moment (a backup, an antivirus) is waited for, and a letter
+/// that is none loses itself alone: taken for a file that is not there, it would be written over, and all that was kept in it lost.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn text(file: &Path) -> Option<String> {
-    #[cfg(target_arch = "wasm32")]
-    return crate::web::read(&file.file_name()?.to_string_lossy());
-    #[cfg(not(target_arch = "wasm32"))]
-    std::fs::read_to_string(file).ok()
+    for _ in 0..HELD {
+        match std::fs::read(file) {
+            Ok(all) => return Some(String::from_utf8(all).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return None,
+            Err(_) => std::thread::sleep(std::time::Duration::from_millis(100)),
+        }
+    }
+    None
+}
+#[cfg(target_arch = "wasm32")]
+pub fn text(file: &Path) -> Option<String> {
+    crate::web::read(&file.file_name()?.to_string_lossy())
+}
+/// Put in the place of what was there, whole or not at all: written beside it and onto the disk itself, then given its name. (Written over, a full disk or the power cut would leave it empty.)
+#[cfg(not(target_arch = "wasm32"))]
+pub fn put(file: &Path, text: &str) -> io::Result<()> {
+    use std::io::Write;
+    let mut new = file.as_os_str().to_owned();
+    new.push(".new");
+    let new = PathBuf::from(new);
+    let beside = || -> io::Result<()> {
+        let mut f = std::fs::File::create(&new)?;
+        f.write_all(text.as_bytes())?;
+        f.sync_all()
+    };
+    // (Its name can't be taken while another program reads it, but it can be written in: there is room, as was just seen.)
+    let done = beside().and_then(|()| std::fs::rename(&new, file).or_else(|_| std::fs::write(file, text)));
+    let _ = std::fs::remove_file(&new);
+    done
 }
 /// A file of the player's, written. False: it could not be.
 pub fn keep(file: &Path, text: &str) -> bool {
@@ -24,7 +57,57 @@ pub fn keep(file: &Path, text: &str) -> bool {
     #[cfg(target_arch = "wasm32")]
     return true;
     #[cfg(not(target_arch = "wasm32"))]
-    std::fs::write(file, text).is_ok()
+    put(file, text).is_ok()
+}
+
+/// So many times a file held by another program is asked for again.
+#[cfg(not(target_arch = "wasm32"))]
+const HELD: usize = 10;
+
+/// What writes a file of the player's beside the frames, for one written every few seconds: the disk may take as long as it likes. The last given is written before it goes.
+#[derive(Default)]
+pub struct Later {
+    give: Option<(Sender<String>, JoinHandle<()>)>,
+    failed: Arc<AtomicBool>,
+}
+impl Later {
+    pub fn put(&mut self, file: &Path, text: String) {
+        if self.give.is_none() && cfg!(not(target_arch = "wasm32")) {
+            let ((give, take), to, failed) = (channel::<String>(), file.to_path_buf(), self.failed.clone());
+            let writes = move || {
+                while let Ok(first) = take.recv() {
+                    let text = take.try_iter().last().unwrap_or(first);
+                    if !keep(&to, &text) && !failed.load(Relaxed) {
+                        eprintln!("{}: it could not be written", to.display());
+                        failed.store(true, Relaxed);
+                    } else {
+                        failed.store(false, Relaxed);
+                    }
+                }
+            };
+            self.give = std::thread::Builder::new().name("keeps".into()).spawn(writes).ok().map(|t| (give, t));
+        }
+        match &self.give {
+            Some((give, _)) => drop(give.send(text)),
+            None => self.failed.store(!keep(file, &text), Relaxed),
+        }
+    }
+    /// Whether the last could not be written.
+    pub fn failed(&self) -> bool {
+        self.failed.load(Relaxed)
+    }
+    /// All that was given is written.
+    pub fn ends(&mut self) {
+        if let Some((give, writes)) = self.give.take() {
+            drop(give);
+            let _ = writes.join();
+        }
+    }
+}
+impl Drop for Later {
+    fn drop(&mut self) {
+        self.ends();
+    }
 }
 
 /// The number of this run of the program among those open now. A page has none, and stops where it is asked for one: two of them are told apart by the clock.
@@ -93,6 +176,28 @@ pub fn dxc() -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Whole or as it was: what can't be written leaves what was there; a letter that is none hides nothing else of it.
+    #[test]
+    fn a_file_is_written_whole_or_left_as_it_was() {
+        let all = std::env::temp_dir().join(format!("stargate-files-{}", std::process::id()));
+        std::fs::create_dir_all(&all).expect("a folder");
+        let file = all.join("settings.json");
+        assert!(text(&file).is_none() && keep(&file, "one") && keep(&file, "two"));
+        // (No room for the new one: a folder has its name.)
+        std::fs::create_dir(all.join("settings.json.new")).expect("in the way");
+        assert!(!keep(&file, "three"));
+        assert_eq!(text(&file).as_deref(), Some("two"));
+        std::fs::remove_dir(all.join("settings.json.new")).expect("out of it");
+        let mut later = Later::default();
+        (0..50).for_each(|k| later.put(&file, k.to_string()));
+        later.ends();
+        assert_eq!((text(&file).as_deref(), later.failed()), (Some("49"), false));
+        std::fs::write(&file, b"a\xffb\n").expect("written");
+        assert_eq!(text(&file).as_deref(), Some("a\u{fffd}b\n"));
+        assert_eq!(std::fs::read_dir(&all).expect("there").count(), 1, "nothing left beside it");
+        std::fs::remove_dir_all(&all).expect("gone");
+    }
 
     #[test]
     fn a_folder_is_found_in_the_other_checkouts() {

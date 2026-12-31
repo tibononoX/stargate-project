@@ -111,7 +111,7 @@ impl Screens {
         Screens { pipeline, told, told_group, pictures_layout, samplers, pictures: HashMap::new(), lists: [None, None, None] }
     }
 
-    fn picture(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture) {
+    fn picture(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, p: &Picture) {
         let [width, height] = p.size;
         if p.rgba.len() != (width * height * 4) as usize || width == 0 || height == 0 {
             return;
@@ -149,7 +149,7 @@ impl Screens {
         );
     }
 
-    fn list(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, which: usize, bytes: &[u8], usage: wgpu::BufferUsages) {
+    fn list(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, which: usize, bytes: &[u8], usage: wgpu::BufferUsages) {
         let size = (bytes.len() as u64).next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT).max(256);
         if self.lists[which].as_ref().is_none_or(|b| b.size() < size) {
             let size = size.next_power_of_two();
@@ -158,7 +158,7 @@ impl Screens {
         }
         let (Some(b), false) = (&self.lists[which], bytes.is_empty()) else { return };
         // (Written by whole fours of bytes: a list of colours is, of corners and indices too.)
-        queue.write_buffer(b, 0, bytes);
+        queue.put(b, 0, bytes);
     }
 
     /// A picture of the card's own lent as egui's `TextureId::User(n)` (`ui::shapes`: its id `2 n + 1`), drawn as it is when drawn, nearest
@@ -182,7 +182,7 @@ impl Screens {
     }
 
     /// `shapes` over `into`, a window `size` px.
-    pub fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureView, size: [u32; 2], shapes: &Shapes) {
+    pub fn draw(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureView, size: [u32; 2], shapes: &Shapes) {
         for p in &shapes.pictures {
             self.picture(device, queue, p);
         }
@@ -192,7 +192,7 @@ impl Screens {
         if shapes.runs.is_empty() {
             return;
         }
-        queue.write_buffer(&self.told, 0, bytemuck::cast_slice(&[size[0] as f32, size[1] as f32, 0.0, 0.0]));
+        queue.put(&self.told, 0, bytemuck::cast_slice(&[size[0] as f32, size[1] as f32, 0.0, 0.0]));
         self.list(device, queue, 0, bytemuck::cast_slice(&shapes.corners), wgpu::BufferUsages::VERTEX);
         self.list(device, queue, 1, bytemuck::cast_slice(&shapes.colours), wgpu::BufferUsages::VERTEX);
         self.list(device, queue, 2, bytemuck::cast_slice(&shapes.indices), wgpu::BufferUsages::INDEX);

@@ -2,7 +2,7 @@
 // the rings it is kept in where there is one. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, feet, fires, flow, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mirrored, mossed, planet, relief, ring_grass, rings, rockWalls, shed, stains, walls, world
+//! uses: apart, bound, craters, falls, falls/lamps, falls/shade, falls/suns, feet, fires, flow, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mirrored, mossed, planet, relief, ring_grass, rings, rockWalls, shed, stains, walls, world
 
 var<private> v_at: vec3f;
 
@@ -13,6 +13,8 @@ fn main_() {
   var c: vec3f = v_color;
   let off: f32 = length(v_rel);
   let px: f32 = max(g_L * 0.7, 0.0005);
+  // (A pixel there as wide as it is straight across, however slanted what it lies on: rockWalls.wgsl `rockWall_`. Its way changes from a pixel to the next, taken before any branch.)
+  let across_: f32 = 0.7 * off * length(fwidth(v_rel / max(off, 1e-6)));
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   let q_: vec3f = v_q;
   ownClimate();
@@ -35,12 +37,14 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
+  // (Its sea's whole: nothing of its near ground is asked, all of it was thrown away for the planet's colour below, over a bank 27 ms a frame.)
+  let kSea_: bool = seaWhole_();
   // (The paint of a wall of rock, if it is laid: walls.wgsl.)
   let kWall: WallPaint_ = wallPaint_(vec2i(gl_FragCoord.xy));
   if (kWall.there) {
     wallHere_ = 1.0;
-  } else {
-    wallHere_ = rockTold_(v_at.xz, px, n);
+  } else if (!kSea_) {
+    wallHere_ = rockTold_(v_at.xz, px, across_, n);
   }
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
@@ -73,7 +77,7 @@ fn main_() {
   // next to none, the one way of having it going into the other by chance.)
   let kShows: bool = px < PAINTED_ * (0.46 + 0.09 * ringChance(0.5 * v_at.xz));
   var kWide_: i32 = -1;
-  if (fr.u_groundOn > 0.5 && (off < fr.u_nearGround.x || kShows) && kFacing.y > KEPT_LEANS_ && iceDown_ < 0.3 && wallHere_ < 0.25 && !(drowned() && pieceWater_.x > 0.0)) {
+  if (!kSea_ && fr.u_groundOn > 0.5 && (off < fr.u_nearGround.x || kShows) && kFacing.y > KEPT_LEANS_ && iceDown_ < 0.3 && wallHere_ < 0.25 && !(drowned() && pieceWater_.x > 0.0)) {
     ring_ = ringFor(v_at.xz, kNarrow);
     if (ring_ >= 0 && off >= fr.u_nearGround.x) {
       kWide_ = ringWideFrom_(ring_);
@@ -104,15 +108,17 @@ fn main_() {
   let dDeep_: f32 = waterStep_();
   let kLips: bool = ring_ >= 0 && lipMet(v_at.xz, off);
   // (Under three metres of water none of its ground shows, its bed or its ice's: neither its covers nor its colours are asked there, a lake's own alone.)
-  let hidden_: bool = waterKept() && !drowned() && !burns() && pieceWater_.x > 3.0 + dDeep_ && mesh.y > 0.94;
-  // (Its pass goes no further where no wall is, nor where one is not kept: under water, in ice, or so near that its paint is stepped into by how one looks at it.)
-  if (WALLS_ONLY_ && (wallHere_ < 0.25 || hidden_ || drowned() || px >= PAINTED_ || fr.u_groundOn <= 0.5 || iceDown_ >= 0.3 || iceKeeps_() || (kTop > 0.5 && off < fr.u_parallax))) {
+  // (Seen through where its water is drawn apart from it: down to where a twentieth of its green comes back.)
+  let hidden_: bool = kSea_ || (waterKept() && !drowned() && !burns() && pieceWater_.x > 3.0 + 9.0 * sunk_ + dDeep_ && (mesh.y > 0.94 || sunk_ > 0.0));
+  // (Its pass goes no further where nothing is kept: on ground that has a ring or may (`kShows`: a pixel under 1.42 m, not too steep), under water, in ice, or so near that its paint is stepped into by how one looks at it.)
+  let kRing_: bool = wallHere_ < 0.25 && ((px < 0.55 * PAINTED_ && kFacing.y > KEPT_LEANS_) || burns());
+  if (WALLS_ONLY_ && (kRing_ || hidden_ || drowned() || fr.u_groundOn <= 0.5 || iceDown_ >= 0.3 || iceKeeps_() || (kTop > 0.5 && off < fr.u_parallax))) {
     return;
   }
   // (What is painted elsewhere already, in a ring or on a wall, is not worked out here.)
   let paints_: bool = ring_ < 0 && !hidden_ && !kWall.there;
   var asks_: bool = paints_;
-  if (!asks_ && waterKept()) {
+  if (!asks_ && waterKept() && !kSea_) {
     north_ = smoothstep(-0.05, 0.05, v_north.z);
     fieldC_ = 0.0;
     let climate_: vec2f = shiftedBy(own_.x - fr.u_land.z * v_at.y, own_.y, v_shape.x, v_shape.y, v_shape.z, sunnyOf(mesh));
@@ -140,10 +146,10 @@ fn main_() {
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
   }
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken above, where every pixel takes it.)
-  if (waterKept()) {
+  if (waterKept() && !kSea_) {
     groundByWater(q_, px, dDeep_, mesh.y);
   }
-  if (burns()) {
+  if (burns() && !kSea_) {
     groundByFire(px);
   }
   let way: vec3f = normalize(v_rel);
@@ -178,7 +184,7 @@ fn main_() {
   // day's edge, a bright disc on the land: seen flying down to one, 2026-12-15.)
   let big_: f32 = dot(mesh, from_);
   let bands_: f32 = bandsOver(big_, from_.y, px);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - bands_)) * min(1.5, 0.75 / max(level, 0.45));
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - max(bands_, 0.0))) * min(1.5, 0.75 / max(level, 0.45));
   // (An airless world from high up lit as its dust is, as the ball the other pages draw of it (globeGlsl.ts dustLit, docs/real-sky-plan/11 phase 5).)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(big_, dot(mesh, look_), acos(clamp(dot(from_, look_), -1.0, 1.0))), fr.u_dust.z);
@@ -203,6 +209,12 @@ fn main_() {
     }
     if (kWall.there) {
       wood = kWall.wood;
+      canopy_ = kWall.crowns.x;
+      floor_ = kWall.crowns.y;
+      crownsC_ = kWall.crowns.z;
+      // (Their light by how many are firs alone: their colour, by which it goes and which is taken out of it again, is in what is kept, `crownLight`.)
+      firs_ = kWall.crowns.w;
+      crown_ = vec3f(1.0);
     }
     if (paints_ && farBy_ < 1.0) {
       c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, kFine, lines_, &wood);
@@ -231,7 +243,7 @@ fn main_() {
   } else if (kWall.there) {
     // (Lit as below, where it is painted here.)
     c = kWall.c;
-    let gFacing: f32 = dot(normalize(n - kWall.leans), fr.u_sunTo);
+    let gFacing: f32 = dot(normalize(n - kWall.leans), from_);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     if (fr.u_globe.w >= 1.5) {
       wetGround_ = kWall.wet;
@@ -348,7 +360,7 @@ fn main_() {
     }
     let kLean: vec3f = 4.0 * kFlat_ * vec3f(kShape.x - 0.5, select(kColour.w - 0.5, 0.0, kTop > 0.9), kShape.y - 0.5);
     // (Their bumps: the light as on its finer slopes, R2.)
-    let gFacing: f32 = dot(normalize(gN - kLean), fr.u_sunTo);
+    let gFacing: f32 = dot(normalize(gN - kLean), from_);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
     if (fr.u_globe.w >= 1.5) {
@@ -657,14 +669,11 @@ fn main_() {
     // (Lost into the colour it has from farther off, not at a line: fromHigh.wgsl `paintedFar_`.)
     c = mix(c, gFarOwn, paintedFar_(px));
     if (WALLS_ONLY_) {
-      // (Under trees not: their floor and their crowns are more than its paint.)
-      if (canopy_ + floor_ < 0.02) {
-        wallKeep_(c, gT.yzw, iceGloss_(gWet, px), wood_);
-      }
+      wallKeep_(c, gT.yzw, iceGloss_(gWet, px), wood_, vec4f(canopy_, floor_, crownsC_, firs_));
       return;
     }
     // (Their bumps: the light as on its finer slopes, R2.)
-    let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
+    let gFacing: f32 = dot(normalize(gN - gT.yzw), from_);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
     if (fr.u_globe.w >= 1.5) {
@@ -674,19 +683,24 @@ fn main_() {
       lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
     }
   }
+  if (WALLS_ONLY_) {
+    // (From so far that none of its paint shows: its far colours alone.)
+    wallKeep_(c, vec3f(0.0), 0.0, wood_, vec4f(canopy_, floor_, crownsC_, firs_));
+    return;
+  }
   c = iceDeep_(c, v_at.xz, v_rel, px);
   // (Its water over it, level: nearWaterPaint.ts.)
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
     c = waterOver(c, q_, v_at.xz, v_at.y, px);
     c = lakeIce_(c, v_at.xz, v_rel, px);
-    lit = lakeLit_(mix(lit, dryLit_, max(waterK_, filmK_)), lakeK_ * lakeSnow_, from_, px);
+    lit = lakeLit_(mix(lit, dryLit_, max(waterK_ * (1.0 - sunk_), filmK_)), lakeK_ * lakeSnow_, from_, px);
   }
-  if (waterKept()) {
+  if (waterKept() && !kSea_) {
     c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));
     lit = mix(lit, dryLit_, meresK_);
   }
   // (Its lava, its ash, its springs: firePaint.ts.)
-  if (ring_ < 0 && burns() && (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0)) {
+  if (ring_ < 0 && burns() && !kSea_ && (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0)) {
     c = fireOver(c, px);
   }
   if (ring_ >= 0 && burns()) {
@@ -743,7 +757,7 @@ fn main_() {
   let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
   // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
   // (Under its sea's level: its sea, but in a hollow that does not reach.)
-  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
+  let planet: f32 = farShare(home, seaShare_(v_at.y, pieceWater_.x, length(v_rel)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
   if (planet > 0.0) {
     c = farColours(c, n, px, home, way, openOver_, planet);
   }
@@ -768,15 +782,17 @@ fn main_() {
   if (filmK_ > 0.0) {
     c = mix(c, under.ambient, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
   }
-  let open0_: f32 = select(0.0, waterK_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
+  // (Its water drawn apart from it: its top's, pass/water.wgsl.)
+  let seen_: f32 = waterK_ * f32(sunk_ <= 0.0);
+  let open0_: f32 = select(0.0, seen_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
   if (open0_ > 0.0) {
     c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, under.ambient, falls_.direct * open_);
   }
-  if (filmK_ + waterK_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
+  if (filmK_ + seen_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
     let half_: vec3f = normalize(look_ + from_);
     let shine: f32 = max(half_.y, 1e-4);
     let reflected: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look_, half_), 0.0, 1.0), 5.0);
-    c += max(waterK_ * (1.0 - min(iceK_, 1.0)), filmK_) * (1.0 - planet) * reflected * open_ * falls_.direct * from_.y * (6.1 * pow(shine, 90.0) + 56.8 * pow(shine, 900.0));
+    c += max(seen_ * (1.0 - min(iceK_, 1.0)), filmK_) * (1.0 - planet) * reflected * open_ * falls_.direct * from_.y * (6.1 * pow(shine, 90.0) + 56.8 * pow(shine, 900.0));
   }
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
@@ -823,6 +839,21 @@ fn main_() {
 
 var<private> o: vec4f;
 
+// Whether a pixel is its planet's sea and nothing else (`farShare`, whole there): a quarter of a metre of water or more over it, under the sea's level, and no lamp falls on it, whose
+// light its bed gives back.
+fn seaWhole_() -> bool {
+  if (!waterKept() || drowned() || sealess_ > 0.0 || pieceWater_.x < 0.25 || v_at.y >= fr.u_land.x + 0.5 || gate_.lavaOn_.x > 0.0) {
+    return false;
+  }
+  if (torch_.torchAt_.w > 0.0 && distance(v_rel, torch_.torchAt_.xyz) < torch_.torchTo_.w) {
+    return false;
+  }
+  if (gate_.gateOn_.x >= 0.5 && length(v_at) <= gateReach_()) {
+    return false;
+  }
+  return gate_.lampsBy_.w < 0.5 || any(abs((v_at.xz - gate_.lampsBy_.xy) * gate_.lampsBy_.z - 12.0) > vec2f(12.0));
+}
+
 // The ring its ground is read from, none: -1; a pixel's steps on the chart, m.
 var<private> ring_: i32 = -1;
 
@@ -845,6 +876,7 @@ fn fromG() {
   v_climate = bitcast<vec2f>(b.zw);
   if (waterKept()) {
     flowRead_(a.w, b.y, b.zw);
+    if (!flows_(b.y)) { sunkRead_(a.w); }
   }
   pieceForm_ = formOf_(b.zw);
   let kz_: vec2f = unpack2x16float(c.y);
@@ -903,7 +935,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let stood_: f32 = standsC_;
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
-  floor_ = floorShare(stood_ * crownsC_, soil_);
+  floor_ = floorShare(stood_ * crownsC_, soil_) * tideOpen_();
   let bare_: vec3f = soilC_ * mix(vec3f(1.0), bareTint(soilC_, stone_, bared_, saltK_, own_.y), select(1.0, paintedFar_(px), fr.u_groundOn > 0.5));
   let open: vec3f = peated_(among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_));
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)

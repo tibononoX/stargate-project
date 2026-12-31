@@ -301,6 +301,11 @@ impl Flown {
     pub fn beside_unseen(&self) -> bool {
         self.others.beside.iter().any(|b| !b.shown)
     }
+    /// Whether the balls of those beside have all they need to stand for them (`ball_kept`): asked for while they are in view alone.
+    pub fn balls_there(&self) -> bool {
+        let o = &self.others;
+        o.beside.iter().all(|b| o.near.iter().any(|n| n.id == b.id && ball_kept(&o.balls, n.id, n.near, o.per_radian)))
+    }
     /// Whether another world's land was laid into this beat's frame.
     pub fn drawn_beside(&self) -> bool {
         self.others.laid.iter().any(Option::is_some)

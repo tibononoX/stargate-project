@@ -38,7 +38,7 @@ const LONG: Duration = Duration::from_secs(60);
 pub(super) fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, s: f64) -> Result<bool, String> {
     let mut encoder = card.device.create_command_encoder(&Default::default());
     let there = f.beat(card, pool, scene, &mut encoder, s)? && scene.draw(&card.queue, &mut encoder, None, None);
-    card.queue.submit([encoder.finish()]);
+    card.queue.send(encoder.finish());
     f.sent(scene);
     card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
     if there {
@@ -89,7 +89,7 @@ pub(super) fn boarded(f: &mut Flown, far: f64) {
     let [x, z] = chart.flat(at.up, f.over.radius());
     f.walk();
     let foot = [x, at.y, z];
-    jumper_at(f, Jumper { id: sim::craft::ShipId::lent(f.which().seed, Default::default()), up: at.up, chart, at: foot, q: sim::ship::round_up(at.yaw), on: true, flies: true }, true);
+    jumper_at(f, Jumper { id: sim::craft::ShipId::lent(f.which().seed, Default::default()), up: at.up, chart, at: foot, q: sim::ship::round_up(at.yaw), on: true, flies: true, stands: false }, true);
     if far > 0.0 {
         f.seen_from(far);
     }

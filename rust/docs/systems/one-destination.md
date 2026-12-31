@@ -13,6 +13,7 @@ from it and from how one travels, the way there is worked out each frame, a few 
 - `desk/src/placed/destined.rs`
 - `desk/src/placed/destined/*`
 - `ui/src/map/going.rs`
+- `desk/tests/by_the_gate/places.rs`: that a spot picked is on its ground
 
 **Door**: `sim::way`: `To` (`new`, `same`, `line`, `read`), `What`, `way` (from a `From`, a `By`, a `Route`) and the `Way` it gives (`legs`, `first`, `goal`, `there`, `no`, `one_way`), `Leg`, `Goal`, `No`;
 `desk::placed::destined`: `Destined` (`at`, `way`, `came`), `Aimed`, `Flown::goes`, `goes_to_system`; `ui::going`: `Going` (told to the screens), `Sign` (what a place is shown by), `speaks`, `in_corner`.
@@ -30,11 +31,12 @@ corner's line, a short tone as one comes there.
 - **The destination is kept whole; only the leg in hand changes.** A spot on another world is a walk to the gate, an address, the gate, then a walk again: through the gate, it is on the compass as one steps out.
   It is a line of `places.txt`, so it is there again at the next start.
 - **The way is worked out anew each frame** from where one is (`Destined::step`), not kept: nothing has to be told of boarding a ship or stepping out of one. The route in the book (`destined/routed.rs`) is looked up once for two systems, the
-  spot's place on the ground once a world.
+  spot's place on the ground once a world. How high it is comes from the whole map at first, then is read off the ground there by a job (`OwnPlaces::grounded`): the map's cells are
+  kilometres wide, and a glacier was marked 1,480 m inside its mountain, where no ship could be brought (ticket 282).
 - **How far** is from one's feet, or the ship one flies (`stands_at`), never from the eye: that goes up and about with the ground's map.
 - **On foot** the compass points at where the leg goes: the gate, the ship to take, the place; by its own sign, how far, an arrow if it is higher or lower by some metres and by a twentieth of how far it is.
 - **In a ship** its own list has it picked (`destined/listed.rs`). What no row of the list is (another world's ship, a mark too far to be among the nearest) is `Of::Spot`. A place on another body is that body till one is in its air.
-- **On the DHD** the address is lit while one goes to another system and the gate is not open; a symbol off it puts it out for that dialling alone.
+- **On the DHD** the address is lit while one goes to another system and the gate is not open; a symbol off it puts it out for that dialling alone, but one the gate does not take (pressed twice, or too soon: ticket 248).
 - **It lets go** on foot 10 m from it (300 m from a sight's middle, a whole lake or a mountain), in a ship as its list has it (60 and 300 m), and only once one has been twice as far; a mark taken off lets it go too.
 - **The corner** says the leg in hand for 8 s as it begins: on foot, or where there is no way; on a walk of more than 20 km, one's ship on that world and how far it is.
 
@@ -48,6 +50,7 @@ A thing to go to: a variant of `What`, its line in `To::line` and `read`, its pl
 - It is written and read the same: `a_destination_is_written_and_read`; a mark taken off lets it go: `a_destination_goes_with_its_mark`.
 - What is gone to is what the ship's list has picked: `where_one_goes_is_what_is_picked`.
 - The compass has it while one goes there, and not after: `where_one_goes_is_on_the_compass`; higher or lower once it is so: `higher_or_lower_is_said_once_it_is_so`.
+- A spot picked is on the ground really there, not on the coarse map's: `a_place_high_in_the_mountains_is_on_its_ground`.
 - One figure a leg: `a_leg_has_one_figure`; the icons in their box: `the_icons_keep_in_their_box`.
 
 ## Why so

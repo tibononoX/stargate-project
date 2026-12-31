@@ -1,10 +1,11 @@
 //! A sun over its world's edge, one rule from the ground out to space: how far the air turns its light, how much of it is seen, what the air leaves of that
 //! (docs/rust-plan/15-the-new-light, part 11; its table `rules::light::rim`).
 use base::sums::{asin, sin_cos, smooth};
-use rules::heavens::covered;
+use rules::heavens::{Heavens, covered};
 use rules::light::{V3, each};
 use std::f64::consts::PI;
 
+use super::hour::Hour;
 use super::{ORBIT_FROM, Sky};
 
 /// How much `Hour::hides` tells of what the world's edge hides of its suns from so high, m: none under where an eye is aloft, all of it in orbit.
@@ -71,6 +72,19 @@ impl Sky {
             return (whole, self.turns.leaves(high, 0.5 * (low + tall)));
         }
         (whole * (looked / true_).clamp(0.0, 1.0), left.map(|c| c / looked))
+    }
+    /// What is left of its star's light, by colour, on what flies where the eye is, out of the air: what the edge of the world, its moons and all else between let by, and the
+    /// air it came through on its way, as deep as it was: red behind a world's rim as it rises, and the less of it, by the one sum its disc is drawn by.
+    /// `k`: which of its suns, as `Hour::hides` counts them.
+    pub fn sun_out_there(&self, h: &Hour, k: usize, y: f64) -> V3 {
+        let (at, radius) = k.checked_sub(1).and_then(|k| h.suns.get(k)).map_or((h.sun.at, h.sun.radius), |s| (s.at, s.radius));
+        let (sine, radius) = (at[1].clamp(-1.0, 1.0), radius.max(1e-5));
+        let (shows, left) = ((1.0 - h.hides[k]) * self.over_edge(sine, radius, y), self.comes(asin(sine), radius, y).1);
+        left.map(|c| c * shows)
+    }
+    /// The light in its own shadow so far from its middle, m, by its air (`Turns::in_shadow`), as `Hour::umbra` has it: in thousandths of the sun's.
+    pub(super) fn shadow_there(&self, h: &Heavens, far: f64) -> V3 {
+        if self.airy() { self.turns.in_shadow(far / self.radius, h.sun_radius).map(|c| c / super::bodies::UMBRA_SHARE) } else { [0.0; 3] }
     }
     /// Where a sun is seen from so high, raised by the air: where its glare is.
     pub(super) fn raised(&self, way: V3, y: f64) -> V3 {

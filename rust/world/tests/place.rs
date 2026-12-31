@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used)]
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
 use base::jobs::Pool;
 use today::{LAST_PLACES, Value, apart};
@@ -12,10 +12,33 @@ use world::map::kit::{EARTHLIKE, KitNumbers};
 use world::map::place::Placed;
 use world::patch::trees::tile_at;
 use world::tiles::{Lists, TileKey, TileNumbers};
-use world::worlds::{Facts, Ground, Mapped, Stand, Which};
+use world::worlds::{Facts, Ground, Mapped, Placed as Whole, Stand, Which};
 
 fn world(seed: u32, size: usize, pool: &Pool) -> Arc<Mapped> {
     Arc::new(Mapped::sized(Arc::new(Facts::new(Which::gate(seed)).unwrap()), size, Crew(Some(pool))))
+}
+/// The jobs of the worlds all these tests share.
+static POOL: LazyLock<Pool> = LazyLock::new(Pool::for_this_computer);
+/// A gate's world whole, its gate where it is drawn: made once for all these tests, some 2 s each.
+fn whole(seed: u32) -> Arc<Whole> {
+    static MADE: Mutex<Vec<(u32, Arc<OnceLock<Arc<Whole>>>)>> = Mutex::new(Vec::new());
+    let its = {
+        let mut made = MADE.lock().unwrap();
+        let k = made.iter().position(|(s, _)| *s == seed).unwrap_or_else(|| {
+            made.push((seed, Default::default()));
+            made.len() - 1
+        });
+        made[k].1.clone()
+    };
+    its.get_or_init(|| {
+        let mapped = Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&POOL)));
+        Arc::new(Whole::new(Arc::new(mapped), Stand::Drawn, Crew(Some(&POOL))))
+    })
+    .clone()
+}
+/// The same world, its gate as its seed drew it.
+fn unturned(p: &Whole) -> Whole {
+    Whole::new(p.mapped.clone(), Stand::Unturned, Crew(Some(&POOL)))
 }
 /// What differs of a place but its cells, and but what else is named.
 fn other(today: &Value, ours: &Placed, but: &str) -> Vec<String> {
@@ -123,11 +146,11 @@ impl Round<'_> {
 /// A world of the show keeps the cover it is known by, wherever its gate is put for a sight (docs/rust-plan/29, GP3).
 #[test]
 fn a_world_of_the_show_keeps_its_cover() {
-    let (pool, mut moved) = (Pool::for_this_computer(), 0);
+    let mut moved = 0;
     for name in ["Chulak", "Abydos", "Cimmeria", "Edora"] {
         let seed = rules::canon::CANON.iter().find(|c| c.name == name).unwrap().seed;
-        let mapped = Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool))));
-        let [known, now] = [Stand::Unturned, Stand::Drawn].map(|s| world::worlds::Placed::new(mapped.clone(), s, Crew(Some(&pool))).gate.place);
+        let now = whole(seed);
+        let (known, now) = (unturned(&now).gate.place, &now.gate.place);
         assert_eq!(known.quick, now.quick, "{name}");
         moved += usize::from(known.up != now.up);
     }
@@ -139,16 +162,16 @@ fn a_world_of_the_show_keeps_its_cover() {
 fn a_gate_is_turned_to_what_lies_round_it() {
     use world::tiles::sights::sights;
     use world::worlds::view::{AHEAD, Land, Panorama, score};
-    let (pool, mut better) = (Pool::for_this_computer(), 0);
+    let mut better = 0;
     for seed in [3000, 13, 66, 67, 169] {
-        let mapped = Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool))));
-        let seen = |stand: Stand| {
-            let p = world::worlds::Placed::new(mapped.clone(), stand, Crew(Some(&pool)));
+        let drawn = whole(seed);
+        let seen = |p: &Whole| {
+            let mapped = &p.mapped;
             let there = sights(&mapped.plan, &mapped.map, &mapped.planes, &|at| Some(p.high(p.globe.from_map(at))));
-            let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0, p.gate.glade);
+            let v = Panorama::new(p, &mut Land::new(mapped.map.size, None, Crew(Some(&POOL))), &there, AHEAD).unwrap().view(0.0, p.gate.glade);
             (score(&v.parts), p.gate.place.up, p.gate.place.facing)
         };
-        let [was, now] = [Stand::Unturned, Stand::Drawn].map(seen);
+        let (was, now) = (seen(&unturned(&drawn)), seen(&drawn));
         println!("{seed}: {:.2}, turned {:.2}", was.0, now.0);
         // (One moved into its woods or its jungle may see less far: 2 gates in 10 are.)
         assert!(now.0 > was.0 - 0.7 || now.1 != was.1, "seed {seed}: {} before it, {} as it was drawn", now.0, was.0);
@@ -162,12 +185,12 @@ fn a_gate_is_turned_to_what_lies_round_it() {
 fn most_gates_stand_before_a_sight() {
     use world::tiles::sights::sights;
     use world::worlds::view::{AHEAD, Land, Panorama, score};
-    let (pool, mut fine) = (Pool::for_this_computer(), 0);
+    let mut fine = 0;
     for seed in [1, 2, 3, 7, 11, 12, 14, 15] {
-        let mapped = Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool))));
-        let p = world::worlds::Placed::new(mapped.clone(), Stand::Drawn, Crew(Some(&pool)));
+        let p = whole(seed);
+        let mapped = &p.mapped;
         let there = sights(&mapped.plan, &mapped.map, &mapped.planes, &|at| Some(p.high(p.globe.from_map(at))));
-        let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0, p.gate.glade);
+        let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&POOL))), &there, AHEAD).unwrap().view(0.0, p.gate.glade);
         println!("{seed}: {:.2}, {:?}, its ground {:.2}", score(&v.parts), v.sight, p.gate.place.flat);
         assert!(p.gate.place.flat <= 1.0, "seed {seed}: its ground slopes by {}", p.gate.place.flat);
         fine += usize::from(score(&v.parts) >= 3.5);
@@ -179,11 +202,10 @@ fn most_gates_stand_before_a_sight() {
 #[test]
 fn what_a_map_tells_is_told_where_its_land_is() {
     use world::tiles::{courses, sights::Kind, sights::sights};
-    let (pool, mut lakes, mut off) = (Pool::for_this_computer(), Vec::new(), Vec::new());
+    let (mut lakes, mut off) = (Vec::new(), Vec::new());
     for seed in [1, 3, 7, 11] {
-        let mapped = Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool))));
-        let p = world::worlds::Placed::new(mapped.clone(), Stand::Unturned, Crew(Some(&pool)));
-        let (m, mut ground, mut own) = (&*mapped, Ground::new(mapped.map.size), world::worlds::Own::default());
+        let p = unturned(&whole(seed));
+        let (m, mut ground, mut own) = (&*p.mapped, Ground::new(p.mapped.map.size), world::worlds::Own::default());
         for s in sights(&m.plan, &m.map, &m.planes, &|at| Some(p.high(p.globe.from_map(at)))) {
             let d = p.globe.from_map(s.at);
             if s.kind == Kind::Peak {
@@ -204,17 +226,21 @@ fn what_a_map_tells_is_told_where_its_land_is() {
     }
     off.sort_by(f32::total_cmp);
     let (wet, half) = (lakes.iter().filter(|w| **w).count(), off[off.len() / 2]);
-    println!("{wet} of {} lakes in water; {} places of rivers, a quarter within {:.0} m, half within {half:.0}, three quarters {:.0}", lakes.len(), off.len(), off[off.len() / 4], off[3 * off.len() / 4]);
+    println!(
+        "{wet} of {} lakes in water; {} places of rivers, a quarter within {:.0} m, half within {half:.0}, three quarters {:.0}",
+        lakes.len(),
+        off.len(),
+        off[off.len() / 4],
+        off[3 * off.len() / 4]
+    );
     assert!(4 * wet >= 3 * lakes.len(), "{wet} of {} lakes are in water", lakes.len());
     assert!(half < 1_000.0, "half of the rivers' places are {half} m off");
 }
 /// World 3000's gate is held in its jungle, where it stood (`worlds/held.rs`), whatever the rules or the land become.
 #[test]
 fn world_3000_has_its_gate_in_its_jungle() {
-    let pool = Pool::for_this_computer();
-    let mapped = Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)));
-    let radius_km = mapped.map.radius_km;
-    let p = world::worlds::Placed::new(Arc::new(mapped), Stand::Drawn, Crew(Some(&pool)));
+    let p = whole(3000);
+    let radius_km = p.mapped.map.radius_km;
     let (place, stood) = (&p.gate.place, [-0.229_613_438, -0.083_377_380, -0.969_704_017]);
     let far = place.up.iter().zip(stood).map(|(a, b)| (a - b) * (a - b)).sum::<f64>().sqrt() * radius_km;
     println!("{:.1} km from where it stood, {:.0} m high, {:.2} degrees, by water: {}", far, place.above, place.flat, place.by_water);
@@ -228,10 +254,9 @@ const DRAWN: f64 = 1.02;
 /// rule that places it was told neither its planet's size, so that every world was a small moon to it, without a hill, nor of its ranges, spurs and gullies.
 #[test]
 fn a_gate_stands_on_level_ground_as_it_is_drawn() {
-    let (pool, mut wrong) = (Pool::for_this_computer(), Vec::new());
+    let mut wrong = Vec::new();
     for seed in [3000, 3010, 114, 66, 1, 2, 4, 7, 12, 14, 41, 107] {
-        let mapped = Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool)));
-        let p = world::worlds::Placed::new(Arc::new(mapped), Stand::Drawn, Crew(Some(&pool)));
+        let p = whole(seed);
         let mut round = Round { p: &p, ground: Ground::new(p.mapped.map.size), lists: Lists::default(), kept: HashMap::new() };
         let middle = round.high(0.0, 0.0);
         let mut steep = |radii: &[f64]| {

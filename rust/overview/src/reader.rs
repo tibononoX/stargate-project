@@ -16,7 +16,7 @@ use crate::read::logs::Log;
 use crate::read::machine::{self, Machine};
 use crate::read::pictured::{self, Sent};
 use crate::read::place::Place;
-use crate::read::pushed;
+use crate::read::players;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
 use crate::read::tokens::Tokens;
@@ -49,6 +49,8 @@ pub struct Want {
     pub folders: usize,
     /// The game's runs, those of a time.
     pub runs: Option<Span>,
+    /// With them, the friends' own, asked of the site.
+    pub players: bool,
     /// The turns looked back on, over a time.
     pub turns: Option<Span>,
     /// The tokens, over a time.
@@ -118,13 +120,13 @@ pub struct Reader {
     logs: (logs::Reading, Vec<Log>),
     /// The game's runs, and when their folders were last looked through.
     runs: (runs::Reading, Vec<std::sync::Arc<runs::Run>>, i64),
+    /// The friends' own, and when the site was last asked for them.
+    players: (players::Reading, i64),
     bugs: Vec<Bug>,
     later: Vec<Later>,
     budgets: Vec<Budget>,
     machine: Machine,
     web: friends::Telling,
-    /// When GitHub was last asked whether the build pushed last is there.
-    asked: i64,
 }
 
 /// Takes what was read in the place of what it was; whether it differs.
@@ -197,6 +199,7 @@ impl Reader {
         if again || self.want.runs.is_some() {
             new |= taken(&mut self.runs.1, self.runs.0.read(&place.repo, &place.runs, again, now).to_vec());
         }
+        new |= self.friends(place, now);
         if self.want.folders > 0 {
             let (trees, most) = (branches::looked(&self.git.1, &self.sessions.1, now), self.want.folders);
             self.written.0.ask(move |w| w.read(&trees, now, most));
@@ -232,6 +235,10 @@ impl Reader {
         if self.beside && seen.favour != self.turns.1.favour {
             turns::favour(&place.turns, &seen.favour).ok();
         }
+        let first = if self.beside && self.told.1.order.is_empty() { crate::view::order::first(&self.read(), now) } else { Vec::new() };
+        if !first.is_empty() {
+            crate::read::told::rank(&place.told, &first).ok();
+        }
         if let Some(pace) = seen.week.as_ref().and_then(|w| w.pace.clone()).filter(|p| self.beside && self.turns.1.pace.as_ref() != Some(p)) {
             turns::pace(&place.turns, &pace).ok();
         }
@@ -258,6 +265,7 @@ impl Reader {
             logs: &self.logs.1,
             runs: &self.runs.1,
             span: self.want.runs,
+            players: self.want.players.then(|| self.players.0.told()),
             over: self.want.turns,
             tokens: &self.tokens.1,
             pictured: &self.pictured.1,
@@ -270,15 +278,22 @@ impl Reader {
             names: Names::default(),
         }
     }
-    /// What the friends' page is to show, sent once it is due; whether the build pushed last is live, asked: by the window alone.
+    /// The friends' runs, while they are shown: the site is asked for them, by the window alone; whether any more are here.
+    fn friends(&mut self, place: &Place, now: i64) -> bool {
+        if !self.want.players {
+            return false;
+        }
+        if self.beside && !place.own && now - self.players.1 >= players::ASK {
+            self.players.1 = now;
+            opens::players(&place.repo);
+        }
+        self.players.0.read(&place.players)
+    }
+    /// What the friends' page is to show, sent once it is due: by the window alone.
     fn web_told(&mut self, place: &Place, mut seen: View, now: i64) -> View {
         seen.tree.web = friends::web(&place.web);
         if self.beside && self.web.due(&place.web, &seen.tree, now) {
             opens::progress(&place.repo);
-        }
-        if self.beside && self.git.1.pushed.as_ref().is_some_and(|p| pushed::due(p, self.asked, now)) {
-            self.asked = now;
-            opens::image(&place.repo);
         }
         seen
     }

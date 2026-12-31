@@ -27,7 +27,10 @@ fn iceOpens_(q: vec3f, up: vec3f, thick: f32, room: f32, summer: f32, steep: f32
   }
   let airless: bool = world_.stoneIce_.z > 0.5;
   // (Only as deep as its ice; a sheet's is deep enough, but over its waters; with no air, where its caps are (made/cover.wgsl); none on ground too steep to be one's.)
-  let sheet: f32 = 40.0 * (1.0 - smoothstep(-6.0, -3.0, select(summer, summer - world_.kit_.z, airless)));
+  // (Nor a sheet on a mountain's side, by its whole slope, its map's with its relief's: by the relief's alone cracks opened across faces of bare rock some 50 degrees steep, ice painted
+  // round each to its triangles' corners, in teeth: ticket 278. A glacier has none of it: its ice lies level over such sides.)
+  let lies: vec3f = uphill_ + slopeWay_;
+  let sheet: f32 = 40.0 * (1.0 - smoothstep(-6.0, -3.0, select(summer, summer - world_.kit_.z, airless))) * (1.0 - smoothstep(0.12, 0.3, dot(lies, lies)));
   let most: f32 = select(min(max(0.75 * thick, sheet), room), sheet, airless) * (1.0 - smoothstep(0.12, 0.3, steep));
   let deepest: f32 = most * smoothstep(4.0, 12.0, most) * select(iceYears_(summer), 1.0, airless);
   if (deepest <= 0.2) {

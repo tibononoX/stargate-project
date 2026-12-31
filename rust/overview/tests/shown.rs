@@ -28,6 +28,8 @@ mod came;
 mod figures;
 #[path = "shown/gate.rs"]
 mod gate;
+#[path = "shown/order.rs"]
+mod order;
 #[path = "shown/issues.rs"]
 mod issues;
 #[path = "shown/laptop.rs"]
@@ -36,6 +38,8 @@ mod laptop;
 mod modes;
 #[path = "shown/pages.rs"]
 mod pages_of;
+#[path = "shown/players.rs"]
+mod players;
 #[path = "shown/spending.rs"]
 mod spending;
 #[path = "shown/sessions.rs"]
@@ -81,6 +85,7 @@ struct All {
     pictured: Vec<overview::read::pictured::Sent>,
     bugs: Vec<Bug>,
     runs: Vec<Arc<Run>>,
+    players: Option<overview::read::players::Told>,
     written: BTreeMap<PathBuf, Vec<String>>,
 }
 impl All {
@@ -140,6 +145,7 @@ impl All {
             pictured: Vec::new(),
             bugs: Vec::new(),
             runs: Vec::new(),
+            players: None,
             written: BTreeMap::from([("x:/repo/.claude/worktrees/a".into(), vec!["rust/sea.rs".to_string()])]),
         }
     }
@@ -156,6 +162,7 @@ impl All {
             logs: &[],
             runs: &self.runs,
             span,
+            players: self.players.as_ref(),
             over: Some(Span::Today),
             tokens: &self.tokens,
             pictured: &self.pictured,

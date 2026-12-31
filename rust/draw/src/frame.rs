@@ -81,7 +81,7 @@ impl Scene {
         }
         self.aside.smooth.ahead(self.pictures.size)
     }
-    fn aside(&mut self, queue: &wgpu::Queue) {
+    fn aside(&mut self, queue: &crate::writes::Queue) {
         let Some(s) = self.aside.standing else { return };
         self.aside.smooth.clock = s.clock;
         self.aside.smooth.open = s.open;
@@ -90,21 +90,21 @@ impl Scene {
         let (mut see, mut way) = (s.see, s.way);
         packet::eye::shifted(&mut see, &mut way, by);
         let at = core::mem::offset_of!(made::Frame, u_way) as u64;
-        queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&see));
+        queue.put(&self.draws, 0, bytemuck::bytes_of(&see));
         for (name, data) in [("fr", bytemuck::bytes_of(&way)), ("smoothing", bytemuck::bytes_of(&block))] {
             if let Some(b) = self.data.buffers.get(name) {
-                queue.write_buffer(b, if name == "fr" { at } else { 0 }, data);
+                queue.put(b, if name == "fr" { at } else { 0 }, data);
             }
         }
         if let Some(b) = self.data.buffers.get("fr") {
             let grain = core::mem::offset_of!(made::Frame, u_light) as u64 + 4;
-            queue.write_buffer(b, grain, bytemuck::bytes_of(&self.aside.smooth.grain()));
+            queue.put(b, grain, bytemuck::bytes_of(&self.aside.smooth.grain()));
         }
         if let (Some(w), Some(mut sky)) = (&self.whole, s.sky) {
             packet::eye::shifted(&mut see, &mut sky, by);
-            queue.write_buffer(&w.sky, at, bytemuck::bytes_of(&sky));
+            queue.put(&w.sky, at, bytemuck::bytes_of(&sky));
             // (By how much, for its stars, which stay: made/pass_sky.wgsl.)
-            queue.write_buffer(&w.sky, core::mem::offset_of!(made::Frame, u_light) as u64, bytemuck::bytes_of(&by));
+            queue.put(&w.sky, core::mem::offset_of!(made::Frame, u_light) as u64, bytemuck::bytes_of(&by));
         }
     }
     /// Whether a pass is drawn in its next frame, onto a screen or not.
@@ -114,6 +114,7 @@ impl Scene {
             When::Climbing => self.climbed && self.given.kind != "airless",
             When::Clouded => self.clouds.drawn(),
             When::Dotted => self.dots_told() > 0,
+            When::Watered => !self.watered.is_empty() && !self.beside_only,
             When::Always | When::Shown => FRAME[k].name != "walls" || !self.trust.rock_anew,
         };
         self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
@@ -127,12 +128,15 @@ impl Scene {
         (0..FRAME.len()).any(|k| self.passes(screen, k) && !self.programs.ready(&FRAME[k]))
     }
     /// One frame, onto a screen if there is one. False: it lacks a program still, and nothing was drawn.
-    pub fn draw(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
+    pub fn draw(&mut self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
         if self.lacks(screen.is_some()) {
             return false;
         }
         self.aside(queue);
         let laid = FRAME.iter().position(|p| p.name == "walls").is_some_and(|k| self.passes(screen.is_some(), k));
+        if let Some(waves) = &mut self.waves {
+            waves.beat(encoder, (&self.programs, &self.groups), times.as_deref_mut());
+        }
         // (The jumper's hologram's own picture first, if it was told: the HUD's pass lays it.)
         self.holo_drawn(encoder, times.as_deref_mut());
         self.solids_drawn(encoder, times.as_deref_mut());
@@ -147,8 +151,10 @@ impl Scene {
             }
             // (The grass's tufts' numbers first, before anything is drawn of them.)
             if pass.name == "things" {
+                times.iter().for_each(|t| t.laps.begin(encoder));
                 self.grass.work(encoder, &self.programs, &self.groups);
                 self.meadow.work(encoder, &self.programs, &self.groups);
+                times.iter().for_each(|t| t.laps.lap(encoder, "the grass's numbers"));
             }
             // (What is scattered round what is brighter than the screen can show, just before the light is given to it.)
             if let Some(g) = self.aside.glow.as_ref().filter(|_| pass.name == "tone") {
@@ -159,6 +165,10 @@ impl Scene {
                 Into::Lists(_) if self.through.alone => {}
                 Into::Lists(_) => self.lists(encoder, pass, times.as_deref_mut()),
                 Into::Colours { .. } => self.colours(encoder, k, pass, screen, times.as_deref_mut()),
+                Into::Copied(from, to) => self.copied(encoder, from, to),
+            }
+            if let Some(c) = &mut self.cuts {
+                c.passed(encoder);
             }
         }
         // (No screen: the tunnel's white over the view's picture, as the screen's pass lays it.)
@@ -175,6 +185,11 @@ impl Scene {
         true
     }
 
+    fn copied(&self, encoder: &mut wgpu::CommandEncoder, from: Res, to: Res) {
+        if let (Some(from), Some(to)) = (self.pictures.view(from), self.pictures.view(to)) {
+            encoder.copy_texture_to_texture(from.texture().as_image_copy(), to.texture().as_image_copy(), to.texture().size());
+        }
+    }
     fn lists(&self, encoder: &mut wgpu::CommandEncoder, pass: &Pass, times: Option<&mut Times>) {
         let drawn = &self.pictures.lists[&Res::Drawn];
         encoder.copy_buffer_to_buffer(&self.pictures.fresh, 0, drawn, 0, drawn.size());
@@ -249,7 +264,10 @@ impl Scene {
         // (One drawn beside another's: only where it shows. The view is kept upside down till it is shown, `show.wgsl`: its rows from the window's
         // foot. The air's picture is no part of the window, nor is what the far trees are told.)
         if let Some([left, top, wide, tall]) = self.part.filter(|_| self.beside_only && !matches!(pass.when, When::Climbing | When::Dotted)) {
-            p.set_scissor_rect(left, self.pictures.size[1] - top - tall, wide, tall);
+            // (Of a picture smaller than the window, what holds the same part of it.)
+            let by = 1 << colours.first().and_then(|(r, _)| crate::pictures::made(*r)).map_or(0, |m| m.halved);
+            let (low, [right, end]) = (self.pictures.size[1] - top - tall, [left + wide, self.pictures.size[1] - top].map(|v| v.div_ceil(by)));
+            p.set_scissor_rect(left / by, low / by, right - left / by, end - low / by);
         }
         // (A layer hidden draws nothing: its pass is begun and ended all the same.)
         for base in pass.programs.iter().filter(|b| !self.hidden.hides(b) && self.through.draws(b)) {
@@ -270,6 +288,7 @@ impl Scene {
                 self.pieces(p, base, 1, Pieces::Fine);
                 self.pieces(p, base, 1 | COARSE, Pieces::Coarse);
             }
+            "water" => self.water_drawn(p, base),
             "coarse" if self.given.fine == self.given.all => {}
             "mark" | "colour" => {
                 for kind in 0..KINDS {
@@ -343,14 +362,13 @@ impl Scene {
                 None => {}
             },
             "sunseen" if self.sun_seen.counting().is_some() && self.with(p, base, None).is_some() => self.sun_seen.draw(p),
-            "sunseen" => {}
             "over" if !self.northern => {}
             "rays" if !self.sun_laid => {}
             "onland" if !self.onland.drawn() => {}
             "outlined" if !self.outlined.drawn() => {}
             "sped" if self.sped.drawn() && self.with(p, base, None).is_some() => self.sped.draw(p),
             "hud" if self.hud.drawn() && self.with(p, base, None).is_some() => self.hud.draw(p),
-            "sped" | "hud" | "gate" | "gate_early" | "gateLines" | "under" | "cave" | "caveLid" | "caveHole" => {}
+            "sunseen" | "sped" | "hud" | "gate" | "gate_early" | "gateLines" | "under" | "cave" | "caveLid" | "caveHole" => {}
             _ => {
                 if self.with(p, base, None).is_some() {
                     p.set_stencil_reference(match base {
@@ -359,7 +377,7 @@ impl Scene {
                         "beyond" | "beyondHim" => OF_HIM,
                         _ => 1,
                     });
-                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "clouds" | "imprint") { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "clouds" | "cloudCast" | "imprint") { 4 } else { 3 }, 0..1);
                 }
             }
         }
@@ -373,7 +391,7 @@ impl Scene {
         }
     }
     /// Its program and its own group set.
-    fn with(&self, p: &mut wgpu::RenderPass<'_>, base: &str, tile: Option<u32>) -> Option<bool> {
+    pub(crate) fn with(&self, p: &mut wgpu::RenderPass<'_>, base: &str, tile: Option<u32>) -> Option<bool> {
         let Some(Made::Draws(by)) = self.programs.get(base, tile) else { return None };
         let turned = self.groups.turned.get(base).filter(|_| self.aside.walls.turned);
         let (own, draw) = turned.or(self.groups.own.get(base))?;

@@ -67,6 +67,8 @@ impl Flown {
     /// which go from place to place on one world (`desk/tests/common/shared.rs`).
     pub fn begun_as(&mut self, from: &From, card: &Card, scene: &mut Scene) {
         self.home = Home::new(self.which(), from);
+        // (Its gate dialled so long ago, as it is first seen again.)
+        self.dialled = from.dialled;
         self.forgets(scene);
         self.walking.anew_as(from.who);
         // (By its gate first, its chart the gate's, as a run finds it.)
@@ -92,11 +94,12 @@ impl Flown {
         // One's hands (nothing held, set nor turned on, the player's own bindings and speeds kept), lamps and HUD.
         let (was, c) = (std::mem::take(&mut self.controls), &mut self.controls);
         (c.binds, c.own, c.speed, c.looks, c.by_pad) = (was.binds, was.own, was.speed, was.looks, was.by_pad);
-        self.hud.anew(&self.controls.binds);
+        self.hud.anew();
         (self.kit, self.torch.head, self.uses) = (Default::default(), false, false);
         self.outside_far = Default::default();
         // What was left on the ground.
         self.trail = Default::default();
+        self.freed.rests();
         self.tracks.forgets();
         (self.shown, self.fade, self.marks) = (None, 0.0, Default::default());
         scene.ground_anew();

@@ -30,23 +30,25 @@ pub fn made(r: Res) -> Option<Made> {
     Some(match r {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
         Res::Normal => one(F::Rg32Uint, 8),
-        Res::Walls | Res::WallsWere => Made { layers: 3, ..one(COLOUR, 4) },
+        Res::Walls | Res::WallsWere => Made { layers: 4, ..one(COLOUR, 4) },
         Res::Depth => one(DEEP, 8),
         // (Light, in floats. Read back by a test.)
         Res::Colour => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(F::Rgba16Float, 8) },
-        Res::Smoothed => one(F::Rgba16Float, 8),
+        // (Alike, so that they share their memory: the one is done with before the other is begun.)
+        Res::Smoothed | Res::Behind => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_DST, ..one(F::Rgba16Float, 8) },
         // (Handed from one scene to the next at a switch: `Scene::take_over`.)
         Res::History => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC | U::COPY_DST, ..one(F::Rgba16Float, 8) },
         Res::Shafts => Made { halved: 2, ..one(F::R8Unorm, 1) },
+        Res::Cast => Made { halved: 1, ..one(F::Rgba16Float, 8) },
         Res::View => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(COLOUR, 4) },
         _ => return None,
     })
 }
 
-const PICTURES: [Res; 8] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::History, Res::Shafts];
+const PICTURES: [Res; 10] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts, Res::Cast];
 /// What a scene drawn only to be laid into another's has none of (`Scene::beside_only`): its smoothing over frames and what it keeps of them, its
-/// sun's rays.
-pub const NOT_BESIDE: [Res; 3] = [Res::Smoothed, Res::History, Res::Shafts];
+/// sun's rays, its water near the eye.
+pub const NOT_BESIDE: [Res; 4] = [Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
 
 /// What scenes drawn one after the other in a frame have one of between them: each begins it anew in its own frame, and nobody reads it after that (what a
 /// scene drawn beside is laid in by is its colour and its depth, `Scene::as_drawn`). Some 280 MB of the card's a world beside at 2560 x 1440, 120 at 1600 x 900.
@@ -87,7 +89,7 @@ pub struct Pictures {
     views: HashMap<Res, wgpu::TextureView>,
     pub layers: [wgpu::TextureView; 4],
     /// The paint of the walls of rock, twice, which take turns (`Groups::turned`): each whole and by its layers. A point of nothing for one drawn beside, whose walls are painted as they are lit.
-    pub walls: [(wgpu::TextureView, [wgpu::TextureView; 3]); 2],
+    pub walls: [(wgpu::TextureView, [wgpu::TextureView; 4]); 2],
     pub deep: wgpu::TextureView,
     pub marks: wgpu::TextureView,
     pub view: wgpu::Texture,
@@ -99,7 +101,7 @@ pub struct Pictures {
 
 impl Pictures {
     /// `lean`: none of `NOT_BESIDE`; `rock_kept`: with those of the walls of rock (`Trust::rock_anew`); `by`: what another scene drawn in the same frames has in common with it (`common`), if it is as large.
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], (lean, rock_kept): (bool, bool), by: Option<&Common>) -> Option<Pictures> {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, size: [u32; 2], (lean, rock_kept): (bool, bool), by: Option<&Common>) -> Option<Pictures> {
         let by = by.filter(|b| b.size == size);
         let [width, height] = size;
         let mut all: Vec<(usize, wgpu::Texture)> = Vec::new();
@@ -145,7 +147,7 @@ impl Pictures {
         // (The lists the tiles are sorted into: begun anew each frame too.)
         let (fresh, lists) = by.map(|b| (b.fresh.clone(), b.lists.clone())).unwrap_or_else(|| {
             let fresh = list("the squares, none yet", 16 * u64::from(LISTS), U::COPY_SRC | U::COPY_DST);
-            queue.write_buffer(&fresh, 0, base::bytemuck::bytes_of(&[[4u32, 0, 0, 0]; LISTS as usize]));
+            queue.put(&fresh, 0, base::bytemuck::bytes_of(&[[4u32, 0, 0, 0]; LISTS as usize]));
             bytes += 36 * tiles;
             (fresh, HashMap::from([
                 (Res::Tiles, list("the tiles", 8 * tiles * u64::from(LISTS), U::STORAGE)),
@@ -171,7 +173,7 @@ impl Pictures {
         })
     }
 
-    fn walls(device: &wgpu::Device, [width, height]: [u32; 2]) -> Option<[(wgpu::TextureView, [wgpu::TextureView; 3]); 2]> {
+    fn walls(device: &wgpu::Device, [width, height]: [u32; 2]) -> Option<[(wgpu::TextureView, [wgpu::TextureView; 4]); 2]> {
         let m = made(Res::Walls)?;
         let one = |label| {
             let t = device.create_texture(&wgpu::TextureDescriptor {
@@ -186,7 +188,7 @@ impl Pictures {
                 texture_binding_view_dimension: None,
             });
             let layer = |k| t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: k, array_layer_count: Some(1), ..Default::default() });
-            (t.create_view(&Default::default()), [0, 1, 2].map(layer))
+            (t.create_view(&Default::default()), [0, 1, 2, 3].map(layer))
         };
         Some([one("the walls' paint"), one("the walls' paint, the other")])
     }
@@ -202,19 +204,19 @@ impl Pictures {
 }
 
 /// A picture read back, waited for: for tools and tests, never a frame.
-pub fn read(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture) -> Result<Vec<u8>, String> {
+pub fn read(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture) -> Result<Vec<u8>, String> {
     read_layer(device, queue, picture, 0)
 }
 /// The same of one layer of several.
-pub fn read_layer(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, layer: u32) -> Result<Vec<u8>, String> {
+pub fn read_layer(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture, layer: u32) -> Result<Vec<u8>, String> {
     read_layer_at(device, queue, picture, layer, 0)
 }
 /// The same of one of its smaller sizes.
-pub fn read_layer_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, layer: u32, size: u32) -> Result<Vec<u8>, String> {
+pub fn read_layer_at(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture, layer: u32, size: u32) -> Result<Vec<u8>, String> {
     read_layers_at(device, queue, picture, (layer, 1), size)
 }
 /// The same of several of its layers, one after the other: from the first, how many.
-pub fn read_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, layers: (u32, u32), size: u32) -> Result<Vec<u8>, String> {
+pub fn read_layers_at(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture, layers: (u32, u32), size: u32) -> Result<Vec<u8>, String> {
     let asked = ask_layers_at(device, queue, picture, layers, size);
     device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
     asked.read().unwrap_or(Err("not given back".into()))
@@ -248,7 +250,7 @@ impl Asked {
 /// A picture made and what it holds laid in, size after size, each layer after layer (or, of a block, slice after slice). By a buffer of its own, not the
 /// queue's `write_texture`: that one keeps every other thread from the queue while it copies, and what a job laid so held the frame up for 14 ms
 /// (2026-12-25).
-pub fn laid(device: &wgpu::Device, queue: &wgpu::Queue, d: &wgpu::TextureDescriptor<'_>, bytes: &[u8]) -> wgpu::Texture {
+pub fn laid(device: &wgpu::Device, queue: &crate::writes::Queue, d: &wgpu::TextureDescriptor<'_>, bytes: &[u8]) -> wgpu::Texture {
     use wgpu::util::DeviceExt;
     let t = device.create_texture(&wgpu::TextureDescriptor { usage: d.usage | wgpu::TextureUsages::COPY_DST, ..d.clone() });
     let each = d.format.block_copy_size(None).unwrap_or(4);
@@ -256,6 +258,8 @@ pub fn laid(device: &wgpu::Device, queue: &wgpu::Queue, d: &wgpu::TextureDescrip
     for level in 0..d.mip_level_count {
         let size = d.size.mip_level_size(level, d.dimension);
         let (wide, row) = ((size.width * each) as usize, (size.width * each).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT));
+        // (Each size where Direct3D takes it from: elsewhere wgpu makes a buffer of its own for the copy.)
+        held.resize(held.len().next_multiple_of(512), 0);
         let from = held.len();
         parts.push((level, size, from as u64, row));
         for k in 1..=(size.height * size.depth_or_array_layers) as usize {
@@ -274,28 +278,41 @@ pub fn laid(device: &wgpu::Device, queue: &wgpu::Queue, d: &wgpu::TextureDescrip
             size,
         );
     }
-    queue.submit([encoder.finish()]);
+    queue.send(encoder.finish());
     t
 }
 /// Several of a picture's layers asked back at one of its sizes: from the first, how many.
-pub fn ask_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> Asked {
+pub fn ask_layers_at(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture, layers: (u32, u32), size: u32) -> Asked {
+    let mut encoder = device.create_command_encoder(&Default::default());
+    let (asked, map) = asked_in(device, &mut encoder, picture, layers, size);
+    queue.send(encoder.finish());
+    map();
+    asked
+}
+/// One layer of each of these pictures at one of its sizes, asked back with the frame's own orders (`Queue::later_then`): not to be waited for before it is sent.
+pub fn ask_with_the_frame<'a>(device: &wgpu::Device, queue: &crate::writes::Queue, of: impl Iterator<Item = (&'a wgpu::Texture, u32)>, size: u32) -> Vec<Asked> {
+    let mut encoder = device.create_command_encoder(&Default::default());
+    let (asked, maps): (Vec<_>, Vec<_>) = of.map(|(picture, layer)| asked_in(device, &mut encoder, picture, (layer, 1), size)).unzip();
+    queue.later_then(encoder.finish(), Some(Box::new(move || maps.into_iter().for_each(|m| m()))));
+    asked
+}
+/// They copied, in these orders; and what asks to read them, once those are sent.
+fn asked_in(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> (Asked, impl FnOnce() + use<>) {
     let (w, h) = ((picture.width() >> size).max(1), (picture.height() >> size).max(1));
     let each = picture.format().block_copy_size(None).unwrap_or(4);
     let row = (w * each).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
     let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
     let bytes = u64::from(row) * u64::from(h) * u64::from(many);
     let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("picture"), size: bytes, usage, mapped_at_creation: false });
-    let mut encoder = device.create_command_encoder(&Default::default());
     encoder.copy_texture_to_buffer(
         wgpu::TexelCopyTextureInfo { mip_level: size, origin: wgpu::Origin3d { x: 0, y: 0, z: layer }, ..picture.as_image_copy() },
         wgpu::TexelCopyBufferInfo { buffer: &buffer, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(h) } },
         wgpu::Extent3d { width: w, height: h, depth_or_array_layers: many },
     );
-    queue.submit([encoder.finish()]);
     let came = Arc::new(AtomicU8::new(0));
-    let to = came.clone();
-    buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| to.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));
-    Asked { buffer, row: [row as usize, (w * each) as usize], came }
+    let (to, of) = (came.clone(), buffer.clone());
+    let map = move || of.slice(..).map_async(wgpu::MapMode::Read, move |r| to.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));
+    (Asked { buffer, row: [row as usize, (w * each) as usize], came }, map)
 }
 
 #[cfg(test)]
