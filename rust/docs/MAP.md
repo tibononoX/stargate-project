@@ -62,7 +62,7 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 10. `unsafe` in `base`, `draw`, `desk`, `launcher` alone, each with its reason. (the compiler, the docs' check)
 11. Each file has one page; 800 lines a file, 100 a function; a system is used by its door. (the docs' check)
 12. No prose in the code: exact names, and a line of why where something would look like a mistake. (read)
-13. The same seed makes the same world for every player: the crates that make or move it (`rules`, `world`, `sim`, `forms`, the `land_` ones) read no clock and no chance, nor go through a hash in its own order, another at each start. The moment is handed in, chance is the seed's own streams. (clippy, by `clippy.toml` and the top of each one's `lib.rs`; their tests may time themselves)
+13. The same seed makes the same world for every player: the crates that make or move it (`rules`, `world`, `sim`, `forms`, the `land_` ones) read no clock and no chance, nor go through a hash in its own order, another at each start. The moment is handed in, chance is the seed's own streams. (`cargo clippy --profile live --no-deps -p rules -p world -p sim -p forms -p land_given -p land_ground -p land_places -p land_rest`, by `clippy.toml` and the top of each one's `lib.rs`: a `for` through a hash is refused, a chain of calls through one is not: read. Their tests may time themselves)
 
 ## I want to change
 
