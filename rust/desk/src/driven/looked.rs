@@ -78,7 +78,8 @@ impl Over {
         }
         match self.eye.placed {
             None => match self.puts(f, pool, e) {
-                Ok(true) => self.eye.placed = Some(Placed::Lands),
+                // (Its ground waited for from here on: its world's loading counted with it, a slow one left none of the wait, and it was "never read".)
+                Ok(true) => (self.eye.placed, self.frames) = (Some(Placed::Lands), 0),
                 Ok(false) => {}
                 Err(why) => return Poll::Ready(Err(why)),
             },
