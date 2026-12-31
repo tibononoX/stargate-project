@@ -399,23 +399,41 @@ pub fn drawn_at(f: &mut Flown, level: ui::settings::Level) {
     g.at(level);
     drawn_by(f, &g);
 }
+/// What a card gets: the one place where the player's Graphics settings become numbers. The settings stay the player's own: what else is to hold a number down
+/// (a card of little memory, ticket 293) does it here, after they are read, and never writes them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Gets {
+    /// How fine its land is; how far its near ground, its grass and its trees go.
+    detail: Detail,
+    reach: Reach,
+    /// How many points the world is drawn at, at the most; none, the window's own.
+    points: Option<u32>,
+}
 /// How fine a world is drawn and how far, by the player's Graphics settings.
 fn drawn_by(f: &mut Flown, g: &Graphics) {
-    f.detailed(g.land.of([
-        Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
-        Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
-        Detail::default(),
-        Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
-    ]));
-    f.points = g.drawn.points();
-    let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
-    f.over.under.reach = Reach {
-        near: [near * 130.0 / 235.0, near],
-        grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
-        trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
-        models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
-        parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
-    };
+    let gets = Gets::of(g);
+    f.detailed(gets.detail);
+    f.over.under.reach = gets.reach;
+    f.drawn_at(gets.points);
+}
+impl Gets {
+    fn of(g: &Graphics) -> Gets {
+        let detail = g.land.of([
+            Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
+            Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
+            Detail::default(),
+            Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
+        ]);
+        let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
+        let reach = Reach {
+            near: [near * 130.0 / 235.0, near],
+            grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
+            trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
+            models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
+            parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
+        };
+        Gets { detail, reach, points: g.drawn.points() }
+    }
 }
 
 #[cfg(test)]
@@ -430,6 +448,18 @@ mod tests {
             s.event(&WindowEvent::MouseInput { device_id: winit::event::DeviceId::dummy(), state: ElementState::Pressed, button });
         }
         assert_eq!(s.input.clicks, [(0, true), (1, true)]);
+    }
+
+    /// Low and Medium hold the points the world is drawn at; High and Ultra leave the window its own.
+    #[test]
+    fn each_quality_gets_its_points() {
+        use ui::settings::Level;
+        let points = Level::ALL.map(|l| {
+            let mut g = Graphics::default();
+            g.at(l);
+            Gets::of(&g).points
+        });
+        assert_eq!(points, [Some(1920 * 1080), Some(2560 * 1440), None, None]);
     }
 
     /// Started full screen by a word, it is so whatever its settings had, till that setting is changed: by it from then on.
