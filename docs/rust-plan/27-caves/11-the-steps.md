@@ -33,6 +33,7 @@ All of [part 9](09-the-walls-field.md).
 
 - `forms/src/caves/mouths.rs` (new: the funnel, the hollow and its face, the broken end, as shapes of the field); `tube.rs`, `halls.rs` (their floors there: `fell_in`, `Mouth::ramp`, `Hole`); `world/src/caves.rs` (`cave_of`: 22 degrees for a hillside mouth; `open`, `reach`); `world/src/caves/walled.rs` (the skin of bare rock in place of `spilt`), `bare.rs` (the wider outline).
 - **Checked by**: tests: one still walks in and out of every cave of a thousand seeds; nothing stands in the wider outline; the land and the funnel meet with no step over 5 cm. In an open copy: each kind of mouth from 300 m, from 30 m, from its lip, from under it.
+- **To mend with it**: sky over the far end of a fallen roof, seen from in it, in the game since C4. The land over the opening is drawn whole, then taken away; where it is a hump, the land it hid is gone too ([caves made](../../../rust/docs/systems/caves-made.md), "The hole in the land"). The way: each mouth's outline as a small picture seen from over it, made with its lid (`lids.rs`), and the few pieces of land that hold a mouth drawn by a program that leaves out what is in it; C15's shaft wants the same picture.
 - **Risk**: a funnel on a slope has one side higher than the other; it ends where it meets the land, wherever that is. Looked at on three slopes before it is called done.
 
 ## C14. Formations and paint
