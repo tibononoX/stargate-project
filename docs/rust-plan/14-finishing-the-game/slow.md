@@ -34,6 +34,7 @@ The look stays the same. Figures: 2560x1440, Ultra, the owner's card, alone (`--
 | What | Before | Now |
 |---|---|---|
 | What a square of land is made in, lent to who makes one and given back (ticket 257, Debug - Freezes, 2026-12-31) | 9.2 GB of the computer's memory kept by 84 makers of trees and stones after 420 places of a moon 27 km in radius, 0.9 GB on world 3000; a player's game 52 GB | 2.1 GB at the most for the whole game over 26 places low on that very moon; its makers 0.7 GB on every world, no more however far one flies (four lists of land lent out in place of one a maker); the squares the same to the last number on three moons and world 3000 |
+| Leaving world 3000 with the free camera, from some 4,000 km up outwards: the weather's two windows moved every eighth beat at the most, their pictures laid where Direct3D takes them (Debug - Sky and space speed, 2026-12-31) | frames several times longer for some 4 s, by samples; some 240 pictures copied a frame | 36 at the most; its time not measured |
 | Cliffs' paint kept from frame to frame (2026-12-30) | 68 at a cliff's foot, 45 from 90 m up | 77, 48 |
 
 ## Looked at, and left

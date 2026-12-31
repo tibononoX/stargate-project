@@ -178,6 +178,7 @@ impl Clouded {
         self.singly = if low > 0.0 && self.round.whole(hours) { (self.singly + s / COMES).min(1.0) } else { (self.singly - s / COMES).max(0.0) };
         self.comes = pool.is_some() && low > 0.0 && self.singly < 1.0;
         let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, eye), ((self.round.showers(), (low * self.singly) as f32), &block));
+        self.comes |= scene.clouds_late();
         self.came = if whole { (self.came + s / COMES).min(1.0) } else { 0.0 };
     }
     /// The weather where the eye is this frame (`Before`), `s` seconds on: clear while its clouds are not drawn.
