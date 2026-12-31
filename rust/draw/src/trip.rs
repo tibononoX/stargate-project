@@ -223,10 +223,7 @@ impl crate::scene::Scene {
     /// The wall's smaller sizes, once all its light is drawn.
     pub fn trip_walled(&self, (device, queue): (&wgpu::Device, &crate::writes::Queue)) -> Result<(), String> {
         let Some(wall) = &self.trip.wall else { return Ok(()) };
-        let mut encoder = device.create_command_encoder(&Default::default());
-        self.trip_halved(device, &mut encoder, wall, "tripHalf")?;
-        queue.later(encoder.finish());
-        Ok(())
+        queue.within(device, |encoder| self.trip_halved(device, encoder, wall, "tripHalf"))
     }
     /// The view as it is now kept as the last view of the world left, no wider than `most` pixels, with its smaller sizes.
     pub fn trip_left(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), most: u32) -> Result<(), String> {
@@ -264,8 +261,7 @@ impl crate::scene::Scene {
         queue.put(block, 0, bytemuck::bytes_of(told));
         let (view, k) = if onto == Onto::Wall { (&wall.sizes[0], 0) } else { (seen, 1) };
         let load = if t.begun[k] { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) };
-        let mut encoder = device.create_command_encoder(&Default::default());
-        {
+        queue.within(device, |encoder| {
             let colour = wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load, store: wgpu::StoreOp::Store } };
             let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some(by), color_attachments: &[Some(colour)], ..Default::default() });
             p.set_pipeline(program);
@@ -283,8 +279,7 @@ impl crate::scene::Scene {
                 (Shape::Whole, _) => p.draw(0..3, 0..1),
                 _ => {}
             }
-        }
-        queue.later(encoder.finish());
+        });
         self.trip.begun[k] = true;
     }
     /// All white over the world's frame, so much of it (none: no more): the end of a trip, which the world there comes out of.
