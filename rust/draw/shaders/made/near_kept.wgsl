@@ -107,7 +107,7 @@ fn main_() {
   let kLips: bool = ring_ >= 0 && lipMet(v_at.xz, off);
   // (Under three metres of water none of its ground shows, its bed or its ice's: neither its covers nor its colours are asked there, a lake's own alone.)
   // (Seen through where its water is drawn apart from it: down to where a twentieth of its green comes back.)
-  let hidden_: bool = kSea_ || waterKept() && !drowned() && !burns() && pieceWater_.x > 3.0 + 9.0 * sunk_ + dDeep_ && (mesh.y > 0.94 || sunk_ > 0.0);
+  let hidden_: bool = kSea_ || (waterKept() && !drowned() && !burns() && pieceWater_.x > 3.0 + 9.0 * sunk_ + dDeep_ && (mesh.y > 0.94 || sunk_ > 0.0));
   // (Its pass goes no further where nothing is kept: on ground that has a ring or may (`kShows`: a pixel under 1.42 m, not too steep), under water, in ice, or so near that its paint is stepped into by how one looks at it.)
   let kRing_: bool = wallHere_ < 0.25 && ((px < 0.55 * PAINTED_ && kFacing.y > KEPT_LEANS_) || burns());
   if (WALLS_ONLY_ && (kRing_ || hidden_ || drowned() || fr.u_groundOn <= 0.5 || iceDown_ >= 0.3 || iceKeeps_() || (kTop > 0.5 && off < fr.u_parallax))) {
