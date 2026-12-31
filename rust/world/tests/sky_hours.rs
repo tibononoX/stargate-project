@@ -266,3 +266,27 @@ fn opening(sky: &Sky, hour: &Hour, eye: &Eye, table: &SkyLight, line: &Value, no
     note("drawn at", &line["drawnAt"], &[drawn_at], 1, 1e-7);
     (opened, Seen { adapt: opened.adapt, drawn_at, stars, suns_seen: [1.0; 3], look: round.look.filter(|_| in_space) })
 }
+
+/// What comes up to what flies is the same to the last bit whether what it is worked out from was kept or is made anew: at each hour and height, and once its air or its table is another.
+#[test]
+fn what_lights_a_ship_from_below_is_the_same_kept() {
+    let pool = Pool::for_this_computer();
+    let (_, mut sky) = world_at(Which::gate(3000), &pool, None);
+    let (mut hour, mut kept, mut lights) = (Hour::default(), None, Vec::new());
+    let all = [made_up(sky.air.top), SkyLight { values: vec![[0.02, 0.03, 0.05]; 1024], top: sky.air.top }];
+    for (table, high) in all.iter().zip([true, true]).chain(all.iter().zip([false, false])) {
+        sky.look_from_high(high);
+        for k in 0..12 {
+            let y = [0.0, 60.0, 9000.0, 3e6][k % 4];
+            let eye = Eye { y, high: y / sky.radius, ..Eye::GATE };
+            sky.at(1.765e9 + 7300.0 * k as f64, Some(AtEye::CLEAR), &eye, &mut hour);
+            let land = sky.land_light(&hour, &eye, table, 0.0, 1.0);
+            let told = |by: &mut Option<_>| sky.shine(&hour, &eye, (table, by), &land, [0.1, 0.12, 0.08], 1.0);
+            let (new, again) = (told(&mut None), told(&mut kept));
+            let bits = |s: &rules::heavens::ShineTold| [s.way, s.on, [s.wide; 3]].map(|v| v.map(f64::to_bits));
+            assert_eq!(bits(&new), bits(&again), "{y} m up, hour {k}: {new:?} against {again:?}");
+            lights.push(new.on);
+        }
+    }
+    assert!(lights.iter().any(|l| l[0] > 1e-6) && lights[..12] != lights[12..24] && lights[..12] != lights[24..36], "each of the four lights otherwise");
+}
