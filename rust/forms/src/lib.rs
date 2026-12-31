@@ -1,3 +1,5 @@
+// (The same world for every player: no clock and no chance here, nor the order of a hash, another at each start: clippy.toml.)
+#![cfg_attr(not(test), deny(clippy::disallowed_methods, clippy::disallowed_types, clippy::iter_over_hash_type))]
 pub mod age;
 pub mod bark;
 pub mod flora;

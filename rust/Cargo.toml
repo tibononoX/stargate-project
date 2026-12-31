@@ -22,6 +22,9 @@ chunks_exact_to_as_chunks = "allow"
 type_complexity = "allow"
 neg_cmp_op_on_partial_ord = "allow" # (What is no number is to fail too.)
 manual_clamp = "allow"
+# (Clocks and chance, clippy.toml: refused in the crates that make the world alone, each at the top of its lib.rs.)
+disallowed_methods = "allow"
+disallowed_types = "allow"
 
 [profile.dev]
 opt-level = 1
