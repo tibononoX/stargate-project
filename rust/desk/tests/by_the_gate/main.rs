@@ -5,6 +5,7 @@ mod burst;
 #[path = "../common/mod.rs"]
 mod common;
 mod perches;
+mod places;
 mod ships;
 mod torch;
 mod windshield;

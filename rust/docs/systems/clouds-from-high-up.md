@@ -12,9 +12,9 @@ A world's clouds as one sees them from orbit, from very high, and, a stand-in ti
 - `desk/src/clouded.rs`, `desk/src/clouded_before.rs`, `desk/src/clouded_balls.rs`, `desk/src/clouded_home.rs`
 - `desk/tests/clouds.rs`
 
-**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `made`, `coarser`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`, `clouds_late` (its map still to be made finer round the eye). `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`. `desk::clouded_home`: `Home`; `Afar::home_beat`, `home_or`.
+**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `whole_of`, `coarser`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`, `clouds_late` (its map still to be made finer round the eye). `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`. `desk::clouded_home`: `Home`; `Afar::home_beat`, `home_or`.
 
-Door sum: `bbfc343b`
+Door sum: `868ead49`
 
 ## In and out
 
