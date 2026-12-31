@@ -56,4 +56,4 @@ Not timed yet.
 
 ## State
 
-Built, and looked at on world 3000 from 2 m to 60 km, noon to midnight, and on world 47 over a cyclone (2026-12-31). Not looked at yet: beside photographs, in fast flight, on snow worlds, in the cockpits, in the browser. Not there: rows of small heaps along the wind, clouds mirrored in water, the eye opening under a deck. From 200 km the flat ones have dark grains in places.
+Built, and looked at on world 3000 from 2 m to 60 km, noon to midnight, and on world 47 over a cyclone (2026-12-31). Not looked at yet: beside photographs, in fast flight, on snow worlds, in the cockpits, in the browser. Not there: rows of small heaps along the wind, clouds mirrored in water, the eye opening under a deck, a cyclone's open eye (the map is read over some 60 km, wider than it: seen from orbit alone). From 200 km the flat ones have dark grains in places.

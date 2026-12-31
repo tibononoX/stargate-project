@@ -228,7 +228,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
       // (Never less than a fine step, longer the more it has taken: one that goes along their tops ran out of them, and showed the sea through a deck.)
       // (Within reach of its heaps, half as far: their sides are steeper than they are far.)
       let far_: f32 = -(m.into + m.f.torn);
-      last = clamp(select(0.75, 0.5, m.f.into + SWELLS_OUT_ * m.f.swells + m.f.heaps + m.f.torn > 0.0) * far_, fine_(s) * (1.0 + 0.06 * f32(k)), 0.2 * s + 1.0);
+      last = clamp(select(0.75, 0.65, m.f.into + SWELLS_OUT_ * m.f.swells + m.f.heaps + m.f.torn > 0.0) * far_, fine_(s) * (1.0 + 0.03 * f32(k)), 0.2 * s + 1.0);
       s += last;
       inside = 0.0;
       continue;
@@ -260,6 +260,8 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     far += took * vec2f(iced, 1.0);
     left -= took;
   }
+  // (One that ran out of steps in them is full too: it had grazed a storm, and showed the sea by dots in the deck behind.)
+  if (s < end && left < 0.9 && left > 0.01) { left = 0.01; }
   // (A ray all but filled is full: what is left of it would show the land as a faint picture on a white cloud.)
   let full: f32 = min((1.0 - left) / 0.985, 1.0);
   return Marched_(vec4f(light * full / max(1.0 - left, 1e-4), 1.0 - full), vec4f(select(0.0, far.x / max(far.y, 1e-6), far.y > 1e-4), ends, 0.0, 0.0));

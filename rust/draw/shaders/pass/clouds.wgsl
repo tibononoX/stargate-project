@@ -129,7 +129,8 @@ fn nearAt_(at: vec2i, w: Way_) -> Near_ {
 // Those laid before what is behind them, the air before them too: `behind` as this pass gives it (light, and how much of what is there it hides).
 fn nearOver_(behind: vec4f, n: Near_, w: Way_) -> vec4f {
   let much: f32 = clouded_.march.x;
-  let hides: f32 = (1.0 - n.light.w) * much;
+  // (All but whole is whole: put together over the frames it is right to some thousandths, and a sun shone through a storm by as much.)
+  let hides: f32 = min((1.0 - n.light.w) / 0.993, 1.0) * much;
   if (hides < 0.002) { return behind; }
   var through: vec3f;
   var air: vec3f;
