@@ -14,7 +14,7 @@ A world's clouds as one sees them from orbit, from very high, and, a stand-in ti
 
 **Door**: `draw::clouds`: `Block`, `Clouds`, `Laid` (one world's put on the card by a job, no scene's yet); `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `whole_of`, `coarser`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`, `clouds_late` (its map still to be made finer round the eye). `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`. `desk::clouded_home`: `Home`; `Afar::home_beat`, `home_or`.
 
-Door sum: `e9299392`
+Door sum: `f1c8cad6`
 
 ## In and out
 

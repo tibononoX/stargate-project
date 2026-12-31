@@ -3,8 +3,8 @@ use crate::bound::{Bind, made};
 /// Direct3D 12's own code kept between starts: wgpu keeps none there, and compiles each text anew. Who keeps it, and who compiles it, is the program's affair.
 pub trait Dxil: Send + Sync {
     fn kept(&self, key: u64) -> Option<Vec<u8>>;
-    /// `stage`: `ps_6_0`.
-    fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Vec<u8>, String>;
+    /// `stage`: `ps_6_0`. None: its compiler can't be run here, wgpu is to do it; an error: what is wrong in the text.
+    fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Option<Vec<u8>>, String>;
     /// How long a program of this name took its compilers the last time they had it to do, s: for a loading screen to say how long is left.
     fn took(&self, name: &str) -> Option<f64>;
     fn told_took(&self, name: &str, s: f64);
@@ -33,10 +33,11 @@ pub(crate) struct Text<'a> {
 const MADE_BY: &str = "wgpu 31.0.1, 1";
 
 impl Text<'_> {
-    pub fn code(&self, of: &dyn Dxil) -> Result<Vec<u8>, String> {
+    /// None: as `Dxil::made`.
+    pub fn code(&self, of: &dyn Dxil) -> Result<Option<Vec<u8>>, String> {
         let key = self.key();
         if let Some(code) = of.kept(key) {
-            return Ok(code);
+            return Ok(Some(code));
         }
         let (hlsl, entry) = hlsl::written(self)?;
         let stage = match self.stage {

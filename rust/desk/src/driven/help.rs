@@ -61,6 +61,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   shot a.png [view] the window's picture, or the view's alone, written in the folder the orders come from
   sheet a.png       the pictures taken since the last sheet, small, side by side, each with its name
   frames [5]        how many frames a second, and the longest, over so many seconds; in a timing alone
+  passes [200]      the view as it stands: each pass's time on the card, ms, over so many frames with nothing to wait for; in a timing alone
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
   respawn           the game begun again, as by the pause menu's Respawn: its first world, every ship back by its gate
   go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying; sat at a jumper's controls, the jumper there with one
@@ -75,6 +76,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     45 m into the nearest cave drawn, looking on along it (a spot by its mouth first)
   hour 14.5         the hour where one is
   worn 20           what each ship here bears of where it stands (sand, moss, snow), so many minutes on; worn: told alone
+  worn off          none of it drawn, on the ships, the gate and its DHD, till worn on: to time it by
   weather off       without its clouds seen from high up (the weather as far as it is built); on: with them, as by itself
   flare 2 [1]       a flare on the sun, that adds so many times its light at its height, so many minutes of life from now (one is a second); 0: none
   state page.json   the editor's: its tabs, its pages and its windows as that file keeps them

@@ -141,10 +141,9 @@ impl Screens {
         }
         let Some(kept) = self.pictures.get(&p.id) else { return };
         let [x, y] = p.at.unwrap_or([0, 0]);
-        queue.write_texture(
+        queue.lay(
             wgpu::TexelCopyTextureInfo { texture: &kept.texture, mip_level: 0, origin: wgpu::Origin3d { x, y, z: 0 }, aspect: wgpu::TextureAspect::All },
             &p.rgba,
-            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(width * 4), rows_per_image: Some(height) },
             wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
         );
     }
