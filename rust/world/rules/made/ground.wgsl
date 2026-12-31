@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: badlands, fires, glade, grassSeen, ice, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, rockWalls, stains, sums, world
+//! uses: badlands, fires, glade, grassSeen, ice, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, rockWalls, shoresSeen, stains, sums, world
 
 // Which of its volcanoes lie on its piece (fire.ts), a bit each.
 var<private> v_fires: i32;
@@ -127,6 +127,7 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   let begun_: f32 = smoothstep(0.68, 0.78, part_) * (1.0 - smoothstep(1.2, 1.45, part_)) * (1.0 - smoothstep(1.03, 1.2, pieceForm_.x + pieceForm_.y));
   // (Taken off in `formed_`, which tells a wall by what is told whole: by what was left of it the two let a strip through between them, a thin orange ring: ticket 236.)
   formTold_ = pieceForm_;
+  shoreTold_ = shoreEdge_(q, way, px);
   rimOut_ = pieceBoth_ * rims_ * max(rim_, begun_);
   besideWall_ = pieceBoth_;
   noWash_ = pieceBoth_ * rims_;
@@ -134,6 +135,8 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
   // (A meadow, told a little low and a little high all over, meadows.wgsl: turf holds on its banks however steep, neither rock nor grit shows through it, but where a wall of rock begins.)
   loose_ = max(loose_, (cw5_ + cw6_) * smoothstep(0.02, 0.07, min(pieceForm_.x, pieceForm_.y)) * (1.0 - smoothstep(0.0, 0.2, pieceRock_)));
+  // (Nor rock nor grit through a shore's sand.)
+  loose_ = max(loose_, shoreTold_);
   // (Nor does the snow that lies all year on a wall's face: what falls there now, below.)
   let faces_: f32 = wallHere_ * (1.0 - smoothstep(0.42, 0.74, n.y));
   cw1_ += faces_ * cw0_;

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: apart, bound, flow, lakeIce, lakeMean, made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/sky, made/wetGround, meresPaint
+//! uses: apart, bound, flow, lakeIce, lakeMean, made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/sky, made/wetGround, meresPaint, shoresSeen
 
 // Of its ground, how much is bare for its water's sake, its salt's crust, its gravel, its shore's wet edge, its water and its ice (nearWaterPaint.ts).
 var<private> bared_: f32 = 0.0;
@@ -78,6 +78,13 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
   riverK_ = smoothstep(0.3, 0.7, w.y / 0.023622047244094488);
   shareK_ = clamp((w.y - 0.023622047244094488) / 0.9763779527559056, 0.0, 1.0);
   // (The bed a river lies on, some of it seen through: bare and wet under as much of a pixel as its water takes, however little.)
+  // (A shore's sand is wet and bare there, no gravel.)
+  if (shoreTold_ > 0.0 && w.x > -2.4) {
+    shore *= 1.0 - shoreTold_;
+    dampK_ = max(dampK_, shoreTold_ * shoreWet_(q, nearWay_, -w.x, soft));
+    let lies: vec4f = shoreLies_(q, nearWay_, -w.x, soft, px);
+    soilC_ = mix(soilC_, mix(soilC_ * lies.xyz, vec3f(0.075, 0.055, 0.032), lies.w), shoreTold_);
+  }
   shore = max(shore, min(1.0, 1.7 * shareK_));
   dampK_ = max(dampK_, min(1.0, mix(1.7, 2.9, gravelK_) * shareK_));
   // (Still water lies level: none up a shore's steep side, where the depth between two of the mesh's points drew it in teeth.)

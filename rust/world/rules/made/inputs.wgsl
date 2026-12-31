@@ -121,6 +121,8 @@ var<private> pieceRock_: f32 = 0.0;
 var<private> pieceSlab_: f32 = 0.0;
 // And how much of it lies on a side it broke off at.
 var<private> pieceBroken_: f32 = 0.0;
+// How much of it is a shore's bare sand (shores.wgsl).
+var<private> pieceShore_: f32 = 0.0;
 // Whether a wall of rock, what fell from one or a badland's bare side is near a pixel: a point of its cell told low and high at once, as only they are, out to where they fade out
 // (`canyonTold_`: never under two fifths as high as low; `sidesTold_`: as much of each). Where a desert's old dark ground turns into a stream's bed the two shares cross as they do at a
 // wall's foot, but between two points, each told one alone (washes.wgsl): taken for a wall's its paint was stripped, a pale line along both sides of every bed (ticket 267). Given to the
@@ -129,7 +131,7 @@ var<private> pieceBoth_: f32 = 0.0;
 fn bothPoint_(told: vec2f) -> f32 {
   let most: f32 = max(told.x, told.y);
   // (Bare rock underfoot is told by a mark of its own, which is both too: no wall.)
-  return step(0.1, most) * step(0.38 * most, min(told.x, told.y)) * step(slabPoint_(told), 0.0);
+  return step(0.1, most) * step(0.38 * most, min(told.x, told.y)) * step(slabPoint_(told) + shorePoint_(told), 0.0);
 }
 fn rockPoint_(told: vec2f) -> f32 {
   return step(1.08, told.x + told.y) * step(0.13, told.x - told.y);
@@ -166,7 +168,7 @@ fn formBetween_(a: vec2f, b: vec2f, rockA: f32, rockB: f32, by: f32) -> vec2f {
 // A point's low and high, how much of a wall it is, how much of bare rock: one alone of the three.
 fn slabApart_(told: vec2f) -> vec4f {
   let slab: f32 = slabPoint_(told);
-  return vec4f(select(told, vec2f(0.0), slab > 0.0), rockPoint_(told), slab);
+  return vec4f(select(told, vec2f(0.0), slab + shorePoint_(told) > 0.0), rockPoint_(told), slab);
 }
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
@@ -193,19 +195,22 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   // wall, and its top was a row of spikes.)
   pieceRock_ = 0.0;
   pieceSlab_ = 0.0;
+  pieceShore_ = 0.0;
   if (pieceForm_.y > 0.05 && pieceForm_.x > 0.03 && pieceForm_.x < 1.9 * pieceForm_.y) {
     let s0: vec4f = slabApart_(formFrom_(a_.y));
     let s1: vec4f = slabApart_(formFrom_(b_.y));
     let s2: vec4f = slabApart_(formFrom_(c_.y));
     let s3: vec4f = slabApart_(formFrom_(e_.y));
-    if (s0.w + s1.w + s2.w + s3.w > 0.0) {
+    let shore: vec4f = vec4f(shorePoint_(formFrom_(a_.y)), shorePoint_(formFrom_(b_.y)), shorePoint_(formFrom_(c_.y)), shorePoint_(formFrom_(e_.y)));
+    pieceShore_ = mix(mix(shore.x, shore.y, w.x), mix(shore.z, shore.w, w.x), w.y);
+    if (s0.w + s1.w + s2.w + s3.w + pieceShore_ > 0.0) {
       let all: vec4f = mix(mix(s0, s1, w.x), mix(s2, s3, w.x), w.y);
       pieceForm_ = all.xy;
       pieceRock_ = all.z;
       pieceSlab_ = all.w;
     }
   }
-  if (pieceSlab_ <= 0.0 && pieceForm_.x - pieceForm_.y > 0.12 && pieceForm_.x + pieceForm_.y > 0.9) {
+  if (pieceSlab_ <= 0.0 && pieceShore_ <= 0.0 && pieceForm_.x - pieceForm_.y > 0.12 && pieceForm_.x + pieceForm_.y > 0.9) {
     let i2: vec2i = i / 2 * 2;
     let w2: vec2f = 0.5 * (f - vec2f(i2));
     let o: vec2i = base + i2;
@@ -226,17 +231,20 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
 // The same, kept in the last eight bits of its climate's two numbers, a millionth of them (made/pass_pack.wgsl): laid there, then read.
 fn formedClimate_(climate: vec2f) -> vec2u {
   // (To a 127th each: the first's last bit says whether a wall is near, `pieceBoth_`; the second's, whether they tell how broken and how bare its rock is, slabs.wgsl, in place of how low and
-  // how high it lies.)
-  let slab: bool = pieceSlab_ > 0.0;
-  let told: vec2u = vec2u(clamp(select(pieceForm_, vec2f(pieceBroken_, pieceSlab_), slab), vec2f(0.0), vec2f(1.0)) * 127.0 + 0.5);
+  // how high it lies; as broken as can be, that it is a shore's sand, and how much of it.)
+  let sand: bool = pieceShore_ > max(pieceSlab_, 0.004);
+  let slab: bool = pieceSlab_ > 0.0 || sand;
+  let told: vec2u = vec2u(clamp(select(select(pieceForm_, vec2f(min(pieceBroken_, 0.99), pieceSlab_), slab), vec2f(1.0, pieceShore_), sand), vec2f(0.0), vec2f(1.0)) * 127.0 + 0.5);
   return (bitcast<vec2u>(climate) & vec2u(0xffffff00u)) | (2u * told + vec2u(select(0u, 1u, pieceBoth_ > 0.5), select(0u, 1u, slab)));
 }
 fn formOf_(kept: vec2u) -> vec2f {
   pieceBoth_ = f32(kept.x & 1u);
   let told: vec2f = vec2f((kept >> vec2u(1u)) & vec2u(127u)) / 127.0;
   let slab: bool = (kept.y & 1u) == 1u;
-  pieceSlab_ = select(0.0, told.y, slab);
-  pieceBroken_ = select(0.0, told.x, slab);
+  let sand: bool = slab && told.x > 0.996;
+  pieceShore_ = select(0.0, told.y, sand);
+  pieceSlab_ = select(0.0, told.y, slab && !sand);
+  pieceBroken_ = select(0.0, told.x, slab && !sand);
   return select(told, vec2f(0.0), slab);
 }
 
