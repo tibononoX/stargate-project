@@ -26,6 +26,15 @@ pub struct Going {
     pub since: f64,
     pub ship: Option<(ShipId, f64)>,
     pub foot: bool,
+    /// The address to dial, by the gate.
+    pub symbols: Option<Symbols>,
+}
+/// An address being dialled: its symbols, a letter each, the point of origin the last; how many of them are dialled; the address of the gate one is at, which its own point of origin is drawn from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Symbols {
+    pub letters: [char; 7],
+    pub done: usize,
+    pub here: [char; 6],
 }
 /// What a place is shown by, wherever it is.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -125,6 +134,12 @@ fn figure(leg: Leg, first: bool, to: &To, g: &Going) -> String {
     }
 }
 
+impl Going {
+    /// Whether its address is begun: it stays in the corner till the gate has it all.
+    fn dials(&self) -> bool {
+        self.way.first() == Some(Leg::Dial) && self.symbols.is_some_and(|s| s.done > 0)
+    }
+}
 impl Places {
     /// Where one goes, and whether that is it.
     pub fn to(&self) -> Option<&To> {
@@ -185,7 +200,7 @@ pub(super) fn way(ui: &mut Ui, told: &Places) {
 
 /// Whether the corner has something of it to say now.
 pub fn speaks(told: &Places) -> bool {
-    told.to().is_some() && told.going.is_some_and(|g| g.since < TOLD && (g.way.no.is_some() || (g.foot && g.way.first().is_some())))
+    told.to().is_some() && told.going.is_some_and(|g| (g.since < TOLD && (g.way.no.is_some() || (g.foot && g.way.first().is_some()))) || (g.foot && g.dials()))
 }
 /// The leg in hand, in the corner over the hints, as it begins: its icon and its figure; on a long walk, one's ship on that world. `right`: its right end. Where the next line goes.
 pub fn in_corner(p: &egui::Painter, right: Pos2, told: &Places) -> f32 {
@@ -194,7 +209,7 @@ pub fn in_corner(p: &egui::Painter, right: Pos2, told: &Places) -> f32 {
         return right.y;
     }
     // (It fades as it goes.)
-    let alpha = (TOLD - g.since).clamp(0.0, 1.0) as f32;
+    let alpha = if g.dials() { 1.0 } else { (TOLD - g.since).clamp(0.0, 1.0) as f32 };
     let mut y = right.y;
     let line = |y: &mut f32, words: &str, c: Color32, draws: &dyn Fn(Pos2)| {
         let r = p.text(pos2(right.x, *y), Align2::RIGHT_CENTER, words, look::read(1.0), look::faded(c, alpha));
@@ -204,12 +219,35 @@ pub fn in_corner(p: &egui::Painter, right: Pos2, told: &Places) -> f32 {
     if let Some(no) = g.way.no {
         line(&mut y, why(no), AMBER, &|at| marked::icon(p, at, 16.0, Icon::Danger, look::faded(AMBER, alpha)));
     } else if let Some(leg) = g.way.first() {
+        if let (Leg::Dial, Some(s)) = (leg, &g.symbols) {
+            ticked_off(p, pos2(right.x, y), s, alpha);
+            y -= 2.4 * UNIT;
+        }
         line(&mut y, &figure(leg, true, to, g), TEXT, &|at| icon(p, at, 17.0, leg, look::faded(WHITE, alpha), alpha));
         if let (Leg::Walk(_), Some((id, far)), true) = (leg, g.ship, g.far.is_some_and(|far| far > LONG)) {
             line(&mut y, &metres(far), SECOND, &|at| stands::ship(p, at, 18.0, id.craft, look::faded(SECOND, alpha)));
         }
     }
     y
+}
+
+/// An address's symbols in a row, `right` its right end: those dialled ticked and dim, the next one lit as its key is.
+fn ticked_off(p: &egui::Painter, right: Pos2, s: &Symbols, alpha: f32) {
+    let (size, step) = (1.5 * UNIT, 1.95 * UNIT);
+    let here: String = s.here.iter().collect();
+    for (k, letter) in s.letters.iter().enumerate() {
+        let at = pos2(right.x - 0.5 * size - (s.letters.len() - 1 - k) as f32 * step, right.y);
+        let c = match k.cmp(&s.done) {
+            std::cmp::Ordering::Less => look::faded(SECOND, 0.5 * alpha),
+            std::cmp::Ordering::Equal => look::faded(CYAN, alpha),
+            std::cmp::Ordering::Greater => look::faded(TEXT, 0.8 * alpha),
+        };
+        crate::book::sign(p, egui::Rect::from_center_size(at, vec2(size, size)), *letter, &here, c);
+        if k < s.done {
+            let tick = [[-0.28, 0.0], [-0.06, 0.22], [0.34, -0.26]].map(|[x, y]: [f32; 2]| at + vec2(x, y) * size);
+            p.add(Shape::line(tick.to_vec(), Stroke::new(2.0, look::faded(CYAN, 0.9 * alpha))));
+        }
+    }
 }
 
 /// The way from oneself to the world one goes to, on its system's map: a faint arc.
@@ -239,6 +277,19 @@ mod tests {
         let all: Vec<String> = g.way.legs().enumerate().map(|(k, l)| figure(l, k == 0, &to, &g)).collect();
         assert_eq!(all, ["2.4 km".to_string(), rules::names::gate_world(41), "No way back".into(), "Lake 3".into()]);
         assert_eq!([20.0, 600.0, 7200.0].map(minutes), ["under a minute", "10 min", "2 h"]);
+    }
+    /// An address begun stays in the corner, however long it takes; one not begun is told as it comes in hand, then no more.
+    #[test]
+    fn an_address_begun_stays_in_the_corner() {
+        let to = To::new(Place::world("41").expect("a world"), What::Spot, "");
+        let from = From { seed: 3000, body: "", by: By::Foot, space: false, by_gate: true, open: false, ship: None, route: Route::Known };
+        let symbols = |done| Some(Symbols { letters: ['a', 'b', 'c', 'd', 'e', 'f', 'o'], done, here: ['g', 'h', 'i', 'j', 'k', 'l'] });
+        let told = |since: f64, done: usize| {
+            let mut marks = sim::places::store::Marks::default();
+            marks.to = Some(to.clone());
+            Places { marks: Some(marks.into()), going: Some(Going { way: way(&from, &to), foot: true, since, symbols: symbols(done), ..Going::default() }), ..Places::default() }
+        };
+        assert_eq!([(1.0, 0), (60.0, 0), (60.0, 1), (60.0, 7)].map(|(since, done)| speaks(&told(since, done))), [true, false, true, true]);
     }
     /// The lines of the legs' icons keep inside their box.
     #[test]

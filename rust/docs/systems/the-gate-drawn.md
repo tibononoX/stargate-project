@@ -36,6 +36,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `forms/src/gate/told.rs`
 - `forms/src/gate/told/stone.rs`
 - `forms/src/gate/told/lamps.rs`
+- `forms/src/gate/told/called.rs`
 - `world/src/moment/gate_foot.rs`
 - `world/src/moment/gate_worn.rs`
 - `world/tests/gate_foot.rs`
@@ -53,6 +54,8 @@ In: the gate's four pieces ([made](the-gate-made.md)); what it does now (`Doing`
 **Its depth first, then its light** (`gate_early`, `dhd_early`, `ship_early`, in the `early` pass, first of the frame's things; 2026-12-28), as the trees': the gate, the DHD and the ships are lit where theirs is the nearest depth, once a pixel. Their hidden sides, their inside and what a leaf stands before were lit too: 0.8 ms of a frame at world 3000's gate, 2 from a ship's seat. The first pass writes the depth's mark too (the gate's lines and the land go by it): a second one that marked and might leave a pixel out was run for every hidden pixel, a third dearer. What the first leaves out (`discard`) the second need not ask: the trees' and the plants' second pass no longer asks what is cut out of a leaf. A new kind of draw of theirs that writes depth goes the same way (`programs.rs` `lit_after`).
 
 **What it is told is today's, by today's names.** `forms::gate::told::draws` gives every draw call `GateWorld.draw` makes, in its order, each with every uniform its program has been told by then: nine ninths of the frame (the top one's chevron slid as it locks), their nine sides, the ring turned, nine ninths of the back; then the lines of each, those of the front left out from behind, those of the back from before, all of them past 90 m. The stone's 44 colours, its patches and its worn edges' are the owner's saved ones (`told/stone.rs`); the chevrons' lamps come on and go out by the clock (`told/lamps.rs`).
+
+**The address one goes to glows on its ring** (`told/called.rs`, `gate.wgsl` `called_`; 2026-12-31): the seven symbols in the blue of the DHD's next key, never a chevron's orange; the next to dial brightest, those dialled hardly; wholly from 120 m, out at 150. Which they are and how many are dialled is the machine's (`Dialled::called`), so the ring and the DHD agree. A sign is found by where it is round the ring, in its own frame: it glows as the ring turns, and the model has nothing of it. Far off its strokes are under a pixel: one glow as wide as the sign stands for them. It lights nothing round it.
 
 **On the card it is one block** (`gate.wgsl` `Gates`), where today's sets uniforms before each of some thirty draws: all its front is told, all its back is, then for each of the 28 things drawn its turn and its chevron's slide, which it is and how it is lit. A thing drawn bears its number: a piece's corners are drawn once for each time it goes round, each time with the next number (`gate` : four draws in all); a piece's lines are laid on the card once for each time it goes round, each with its number (`gateLines`: four draws at the most). `desk::gated` lays the draw list in the block by the uniforms' names (`made::Gate::PARTS`).
 
@@ -80,6 +83,7 @@ Another gate's ring: `Gated::new` with its address and point of origin. Another 
 
 - Its legs as the ground's shader has them are the ring's own: `the_ground_meets_the_gate_s_legs_by_their_own_outline` (forms' `gate.rs`).
 - Its foot is its own ground, on eight worlds: the height under its legs is the ground's along its water, its covers whole, its colours light it gives back in every season: `a_gate_s_foot_is_its_own_ground`.
+- The address glows by the gate alone, its next symbol brightest: `the_address_glows_by_the_gate_its_next_symbol_brightest` (`called.rs`); ticked off one by one as it is dialled: `a_dialling_lights_its_chevrons_one_by_one` (`desk/src/dialled.rs`).
 - A frame with it asks for no memory: the draw list is told in a room kept from one frame to the next (`told::Room`), each draw laid as it comes: `a_beat_of_a_whole_world_asks_for_no_memory`.
 - What a ship bears is gone in twelve hours at the most, ice in minutes where it is warm; another place lays its own over it: `all_is_gone_in_twelve_hours`, `a_place_lays_its_own_over_what_was`. Each its own, through the gate too: `a_jumper_flown_through_the_gate_stands_beside_the_one_there` (`desk/tests/by_the_gate/ships.rs`).
 - Nothing in a ship's rooms bears any of it: what is dark and sunk there is `mat::SLOT`, not the hull's `mat::GAP`: `nothing_in_a_ship_s_rooms_bears_the_weather` (`forms/tests/worn.rs`).

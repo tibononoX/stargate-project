@@ -12,12 +12,14 @@ use crate::programs::Made;
 /// The block, as the shaders name it; so many things are drawn at the most.
 pub const BLOCK: &str = "gatesOf";
 pub const DRAWN: usize = 28;
+/// The fours its ring's signs' lights are told in.
+pub const SIGN_FOURS: usize = 10;
 /// A corner's numbers, and a line's with its neighbours' (forms::gate `CORNER`, `JOINED`).
 const CORNER: usize = 9;
 const LINE: usize = 15;
 
 /// What the gate is told: its front's and its back's; each thing drawn's turn (cosine, sine) and its chevron's slide (its V's, its wedge's); which
-/// ninth it is, how its chevron is lit, which side it is of (1 the front, 0 the back).
+/// ninth it is, how its chevron is lit, which side it is of (1 the front, 0 the back); how bright each sign of its ring glows, by its slot.
 #[derive(Clone, Copy, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
 #[repr(C)]
@@ -26,6 +28,7 @@ pub struct Told {
     pub back: made::Gate,
     pub turned: [[f32; 4]; DRAWN],
     pub which: [[f32; 4]; DRAWN],
+    pub signs: [[f32; 4]; SIGN_FOURS],
 }
 
 impl Told {

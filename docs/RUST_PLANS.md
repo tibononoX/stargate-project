@@ -66,7 +66,7 @@ The gate, its DHD, the wormhole; who goes through it, how they move, playing tog
 |---|---|---|---|
 | Through the gate | A ride as long as the loading, a world ready as you step out, the wormhole's look and sound | [steps](rust-plan/14-finishing-the-game.md#through-the-gate) | |
 | The person made anew | A new body with real hands and a face, dressed in parts; one sees oneself through one's own eyes; climbing, sitting, one way of using things; a bar of things carried; a creator to make one's own person | [steps](rust-plan/30-the-person.md#the-steps), [each step](rust-plan/30-the-person/07-the-steps.md#each-step) | Researched on 2026-12-27, agreed on 2026-12-28 and begun that day, on the owner's word: PE0 done (the woman as a choice, what a person costs) and PF (the frame: moves, things to use, things carried, what lies over the walk, each a list); the new body (PE1) is the one played, in today's uniform ("Yes, use them", the owner, 2026-12-28); one sees one's own body through one's eyes, and steps aside and back (PE3, done 2026-12-29); one way of using things, a thin line round doors and seats, the view down into a seat with one (PE4, done 2026-12-29). Play first (the frame, the body, the moves, the features), looks and the creator last. Being hurt and surviving left out, for a plan of its own later |
-| The maps made anew | One smooth zoom from the galaxy to the ground at one's feet; one destination followed on foot, by the gate and by ship; marks at every scale; a planet's geology, climate and life laid over it; a catalogue of what one has found | [steps](rust-plan/31-the-maps.md#the-steps), [each step](rust-plan/31-the-maps/09-the-steps.md#each-step) | Researched and agreed on 2026-12-29, its six choices answered, begun by Game - UI the same day, on the owner's word ("Yes, start"): the gate on the compass by itself (MPG), the measure (MP0), one store of places (MP1), what stands on a world (MPS) and one destination everywhere (MP2) built that day. Next: gates to test on (MPT), then the address lit by the gate (MP3). |
+| The maps made anew | One smooth zoom from the galaxy to the ground at one's feet; one destination followed on foot, by the gate and by ship; marks at every scale; a planet's geology, climate and life laid over it; a catalogue of what one has found | [steps](rust-plan/31-the-maps.md#the-steps), [each step](rust-plan/31-the-maps/09-the-steps.md#each-step) | Researched and agreed on 2026-12-29, its six choices answered, begun by Game - UI the same day, on the owner's word ("Yes, start"): the gate on the compass by itself (MPG), the measure (MP0), one store of places (MP1), what stands on a world (MPS) and one destination everywhere (MP2) built that day. Gates to test on (MPT) the same day. In hand since 2026-12-31: the address lit by the gate (MP3). |
 
 ## 6. Spaceships
 
@@ -132,7 +132,7 @@ Only those given to a session, and not finished.
 | The new light | World - New light |
 | How plants look | World - Plant generator |
 | The person made anew | Game - Person |
-| The maps made anew | Game - UI, Game - Wormhole look |
+| The maps made anew | Game - UI |
 | The jumper's HUD | Game - Spaceships |
 | The Tel'tak | Game - 3D design, Game - Spaceships |
 | The Ascended Editor | Tool - Ascended Editor |

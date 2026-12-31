@@ -3,12 +3,14 @@
 //! (`gate3d/glGate3d.ts`) read: how far a locking chevron has slid, how far the iris's blades have swung, the lamps on their way to lit, the stone's
 //! colours and patina (`stone`). Sums in 64 bits as today's, made 32 where today's hands a number to the card. Held to today's to the bit: `tests/gate_told.rs`.
 //! Not told here: `u_see` (the view's, told elsewhere), and what every program of the scene is told of its light, air and shadows.
+pub mod called;
 pub mod lamps;
 pub mod stone;
 
 use super::Mesh;
 use super::layout::{CHEVRONS, DEG, RADIUS, RAISED, RISE, SHUTTING, swing_for};
 use base::sums::{cos, exp, length, power, sin};
+pub use called::{Called, Signs};
 pub use lamps::{CHEVRON_SECTORS, Lamps, lit_sectors};
 use std::f64::consts::PI;
 use stone::{NUMBERS, Numbers, palette, shades};

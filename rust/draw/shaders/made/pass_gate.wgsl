@@ -98,6 +98,11 @@ fn main_() {
   // (A sign's own strokes, by what they are made of.)
   let signed_: bool = ring_ && min(distance(v_color, gt.u_stone[gt.u_first + 3].xyz), distance(v_color, gt.u_stone[gt.u_first + 4].xyz)) < 1e-5;
   let wide_: f32 = 0.7 * length(fwidth(v_world));
+  // (Its light if it is of the address one goes to, gate.wgsl.)
+  var called: vec3f = vec3f(0.0);
+  if (ring_) {
+    called = called_(v_own_gate, signed_, wide_ / 3.3);
+  }
   let to_: vec3f = fallsHere_().to;
   let half_: vec3f = normalize(fr.u_eyeAt - v_world) + to_;
   let turnedHalf_: vec2f = select(half_.xy, vec2f(half_.x * gt.u_turn.x - half_.y * gt.u_turn.y, half_.x * gt.u_turn.y + half_.y * gt.u_turn.x), ring_);
@@ -152,7 +157,7 @@ fn main_() {
   let lit: vec3f = bright_ + metalLit_(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, open_, sky, select(1.0, mix(0.8, 1.8, metal.rubs_) + kept_.polish_, part < 5) * (1.0 - 0.85 * wears_.over))
     + reflects(c) * (lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_) + besideMetal_(v_world, out_) * sky);
   let seen_: vec3f = asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz);
-  o = vec4f(dithered(seen_ + select(vec3f(0.0), glows_(glow) * v_shine_gate.xyz, part == 5 || part == 6)), 1.0);
+  o = vec4f(dithered(seen_ + select(glows_(called * (1.0 - 0.5 * wears_.over)), glows_(glow), part == 5 || part == 6) * v_shine_gate.xyz), 1.0);
 }
 
 var<private> o: vec4f;
