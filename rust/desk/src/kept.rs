@@ -131,7 +131,7 @@ impl draw::dxil::Dxil for Kept {
 
     fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Option<Vec<u8>>, String> {
         let (from, part, words) = (self.own(key, "hlsl"), self.own(key, "part"), self.own(key, "words"));
-        // (What it says goes in a file, not through a pipe: Wine now and then ends the reading of one with "OS error 731", a wait's answer taken for a fault, and one
+        // (What it says goes in a file, not through a pipe: in Wine the reading of one most likely ended, once, with "OS error 731", a wait's answer taken for a fault, and one
         // such among hundreds of texts stopped the game: the owner's friend in Proton, 2026-12-31, ticket 292.)
         let asked = || -> std::io::Result<(std::process::ExitStatus, String)> {
             let mut c = unseen(&self.compiler);
@@ -149,7 +149,9 @@ impl draw::dxil::Dxil for Kept {
                 Ok((ended, said)) if said.trim().is_empty() => Err(format!("it ended with {ended}")),
                 Ok((ended, said)) => {
                     let _ = std::fs::rename(&from, self.file(key, "hlsl"));
-                    [&part, &words].map(|f| std::fs::remove_file(f).ok());
+                    for f in [&part, &words] {
+                        let _ = std::fs::remove_file(f);
+                    }
                     return Err(format!("{said} (the compiler ended with {ended})"));
                 }
                 Err(e) => Err(e.to_string()),
