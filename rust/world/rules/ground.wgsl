@@ -100,7 +100,7 @@ fn groundBy(e: vec2f, wide: f32) {
     let by: f32 = wide / 5.6;
     soft = 0.6 * (abs(choiceAt(stepTo(stepIn(e + vec2f(by, 0.0))), 0.0) - field) + abs(choiceAt(stepTo(stepIn(e + vec2f(0.0, by))), 0.0) - field)) + 0.002;
   }
-  formTold_ = form;
+  formGiven_(form.x, form.y);
   coverWeights(moved.x, warm, warm - k.x, wets, growingWarmth(warm, k.x), dryOf(moved.y, k.z), k.y, 0.0, field, soft, above);
   fireAt(q, wide);
   groundAbove_ = above;

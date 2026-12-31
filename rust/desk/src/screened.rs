@@ -50,6 +50,8 @@ pub struct Screened {
     here: ui::Here,
     /// The build's word, shown while the game has none of its own.
     built: Option<ui::Toast>,
+    /// The free camera as it was last named on the screen, and the body it goes by.
+    camera: Option<(&'static str, Option<u32>)>,
     /// What the hints were last made for.
     hinted: Option<Hinted>,
     fresh: Fresh,
@@ -82,6 +84,7 @@ impl Screened {
             file,
             began: Instant::now(),
             here: ui::Here::default(),
+            camera: None,
             hinted: None,
             fresh: Fresh::default(),
             built: None,
@@ -254,6 +257,13 @@ impl Screened {
     /// The body the free camera points at, by its name (asked for as it changes alone).
     fn pointed_told(&mut self, f: &Flown) {
         self.here.speed = f.free_speed();
+        let camera = f.camera_shown();
+        if camera != self.camera {
+            (self.here.camera, self.camera) = (camera.map(|(c, by)| (c, by.and_then(|id| f.called(id)).map(|name| (name, 0.0)))), camera);
+        }
+        if let (Some((_, Some(by))), Some(far)) = (&mut self.here.camera, f.camera_far()) {
+            by.1 = far;
+        }
         let Some(p) = f.pointed() else {
             self.here.pointed = None;
             return;
@@ -426,7 +436,7 @@ fn drawn_by(f: &mut Flown, g: &Graphics) {
 }
 impl Gets {
     /// `small`: a card of about 4 GB (`Card::is_small`). What it holds less of is what is seen least: with all of it such a card was full by its first world's gate, and 1.8 GB
-    /// over by a moon (an RTX 3050, 2026-12-31, ticket 293).
+    /// over by a moon (an RTX 3050, 2026-12-31, ticket 293). Half the pages: at the most 0.8 % of a picture's points differ by more than 8 of 255.
     fn of(g: &Graphics, small: bool) -> Gets {
         let usual = Detail { pages: if small { world::pieces::PAGES / 2 } else { world::pieces::PAGES }, ..Detail::default() };
         let detail = g.land.of([

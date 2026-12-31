@@ -2,7 +2,7 @@
 // the rings it is kept in where there is one. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: apart, bound, craters, falls, falls/lamps, falls/shade, falls/suns, feet, fires, flow, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mirrored, mossed, planet, relief, ring_grass, rings, rockWalls, shed, stains, walls, world
+//! uses: apart, bound, craters, falls, falls/lamps, falls/shade, falls/suns, feet, fires, flow, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mirrored, mossed, planet, relief, ring_grass, rings, rockWalls, shed, slabsSeen, stains, walls, world
 
 var<private> v_at: vec3f;
 
@@ -45,6 +45,9 @@ fn main_() {
     wallHere_ = 1.0;
   } else if (!kSea_) {
     wallHere_ = rockTold_(v_at.xz, px, across_, n);
+    if (wallHere_ <= 0.0) {
+      wallHere_ = slabSeen_(v_q, normalize(v_way), px);
+    }
   }
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
@@ -639,8 +642,9 @@ fn main_() {
     // (A wall of rock is cut in blocks: its face between them smooth, hardly any of the small stones its paint is laid in.)
     let gWhole: vec3f = c;
     c = groundToned_(c, stone_, gT.x, gA, gB, mix(gBy, 1.0, gOne), (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);
-    c = mix(c, gWhole, 0.45 * wallHere_);
-    gT = vec4f(gT.x, gT.yzw * (1.0 - 0.5 * wallHere_));
+    // (Bare rock underfoot nearly none of them: it looked a bed of gravel.)
+    c = mix(c, gWhole, select(0.45, 0.88, pieceSlab_ > 0.0) * wallHere_);
+    gT = vec4f(gT.x, gT.yzw * (1.0 - select(0.5, 0.85, pieceSlab_ > 0.0) * wallHere_));
     stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);
     leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, min(mesh.y, n.y)), kFine);
     // (Shut in where it meets them: a little darker against them.)

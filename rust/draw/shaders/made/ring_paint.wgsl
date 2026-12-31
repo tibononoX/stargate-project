@@ -1,7 +1,7 @@
 // Made from made/pass_near and made/pass_colour by tools/today/nearPacked.mjs: the near ground painted from above, kept in rings (pass/ring.wgsl). Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, falls, falls/lamps, fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ground/tracked, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, ring_grass, rockWalls, shed, stains, world
+//! uses: bound, craters, falls, falls/lamps, fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ground/tracked, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, ring_grass, rockWalls, shed, slabsSeen, stains, world
 
 var<private> v_at: vec3f;
 
@@ -35,6 +35,9 @@ fn main_() {
   }
   sealess_ = t1_;
   wallHere_ = rockTold_(v_at.xz, px, px, n);
+  if (wallHere_ <= 0.0) {
+    wallHere_ = slabSeen_(v_q, normalize(v_way), px);
+  }
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {

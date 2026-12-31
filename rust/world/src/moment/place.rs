@@ -155,11 +155,6 @@ impl At {
         let yaw = if length([ahead[0], ahead[2]]) < 1e-3 { self.yaw } else { atan2(-ahead[0], -ahead[2]) };
         At { up, y: length(at) - radius, yaw, pitch: (-asin(ahead[1].min(1.0).max(-1.0))).min(LOOKS).max(-LOOKS), roll: self.roll }
     }
-    /// Gone along the way it looks: right, up as the land has it, and ahead, m.
-    pub fn flown(&self, chart: &Chart, [right, up, ahead]: V3, radius: f64) -> At {
-        let (look, [s, c]) = (self.look(), [sin(self.yaw), cos(self.yaw)]);
-        self.gone(chart, [look[0] * ahead + c * right, look[1] * ahead + up, look[2] * ahead - s * right], radius)
-    }
 }
 
 #[cfg(test)]
@@ -196,7 +191,7 @@ mod tests {
         let from = At::on_chart(&chart, [0.0, 0.0], 1000.0, 0.0, 0.0, R);
         let (mut at, step) = (from, std::f64::consts::TAU * (R + 1000.0) / 20_000.0);
         for _ in 0..20_000 {
-            at = at.flown(&chart, [0.0, 0.0, step], R);
+            at = at.gone(&chart, at.look().map(|c| c * step), R);
             at.y = 1000.0;
             chart.follow(&mut at, R);
         }

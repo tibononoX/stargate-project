@@ -246,8 +246,23 @@ fn sized(value: &str) -> Option<[u32; 2]> {
     Some([w.parse().ok()?, h.parse().ok()?])
 }
 impl By {
-    /// One of its words that say but yes, taken; or not one of them.
-    fn takes(&mut self, word: &str) -> bool {
+    /// One of its words taken, with what it is told; or not one of them, or told what cannot be.
+    fn takes(&mut self, word: &str, value: &str) -> bool {
+        match word {
+            "--salt" => self.salt = value.parse().ok(),
+            "--room" => self.room = value.parse().ok().filter(|p| (1..=100).contains(p)),
+            "--card-has" => self.has = value.parse().ok().filter(|gb| *gb > 0.0),
+            "--without" => match ["", "directx", "cards"].iter().position(|w| *w == value) {
+                Some(n) => self.without = n as u8,
+                None => return false,
+            },
+            "--blocks" => self.blocks = value.parse().ok(),
+            _ => return self.takes_a_yes(word),
+        }
+        !matches!((word, self.salt, self.room, self.has, self.blocks), ("--salt", None, ..) | ("--room", _, None, ..) | ("--card-has", _, _, None, _) | ("--blocks", .., None))
+    }
+    /// One of those that say but yes.
+    fn takes_a_yes(&mut self, word: &str) -> bool {
         *match word {
             "--vulkan" => &mut self.vulkan,
             "--fxc" => &mut self.fxc,
@@ -287,7 +302,7 @@ impl Told {
             let wrong = || format!("{a}?\n{HELP}");
             match name {
                 "--help" => t.help = true,
-                name if t.by.takes(name) => {}
+                name if t.by.takes(name, value) => {}
                 "--full" => t.full = true,
                 "--free" => t.free = true,
                 "--lose" => t.lose = true,
@@ -296,11 +311,6 @@ impl Told {
                 "--warm" => t.warm = true,
                 "--shot" => t.shot = Some(value.into()),
                 "--weigh" => t.weigh = Some(value.into()),
-                "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
-                "--room" => t.by.room = Some(value.parse().ok().filter(|p| (1..=100).contains(p)).ok_or_else(wrong)?),
-                "--without" => t.by.without = ["", "directx", "cards"].iter().position(|w| *w == value).ok_or_else(wrong)? as u8,
-                "--card-has" => t.by.has = Some(value.parse().ok().filter(|gb| *gb > 0.0).ok_or_else(wrong)?),
-                "--blocks" => t.by.blocks = Some(value.parse().map_err(|_| wrong())?),
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--world" => (t.world, t.world_named) = (Some(which(value).ok_or_else(wrong)?), Some(value.into())),
                 "--walk" | "--fly" => *(if name == "--walk" { &mut t.walk } else { &mut t.fly }) = true,

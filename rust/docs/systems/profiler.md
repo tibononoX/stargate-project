@@ -18,7 +18,7 @@ What took time, where and when: always kept, told when a frame is late or on a k
 
 **Door**: `base::profile`: `Profiler` (`span`, `note`, `told`, `since`, `turn`), `Lane`, `Span`; `desk::telemetry`: `Telemetry` (`open`, `frame`, `late`, `said`, `told`, `here`: where one is, as `--resume` keeps it, with a mark of the player's; `run`: its log's name and when it began; `computer`, `set`, `watched`, `faults`: the rest of a run; `placed_long_ago`, whether `here` is due in a player's; `ends`, `stopped`, `closes`: how it ends), `Place`, `works`, `waits`; `land::Made` (`frame`, `told`: what the frames made of the land), `KINDS`; `did::Seen` (`of`: how things stand in a world), `options::Options`; `desk::computer`: `told`, `wine` (its version, where Windows is that), `cards` (those Windows lists), `registered` (a text of Windows' registry); `Telemetry::left` (how much of the card's memory may still be asked for).
 
-Door sum: `6748a97f`
+Door sum: `92f586a1`
 
 ## In and out
 

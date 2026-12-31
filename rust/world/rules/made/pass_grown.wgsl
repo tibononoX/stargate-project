@@ -96,7 +96,7 @@ fn main_() {
         lastWater.z = select(lastWater.z, 0.0, lastWater.x < -60.0);
         map0 = lastMap;
         shape0 = lastShape;
-        formTold_ = vec2f(formLow_, formHigh_);
+        formGiven_(formLow_, formHigh_);
         salt0 = lastWater.z;
         sea0 = seaHere_;
         // (None on their salt and their gravel: nearWater.ts barredBy; nor in its lakes and its rivers, but a wet cover's, below.)

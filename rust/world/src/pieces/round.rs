@@ -614,6 +614,8 @@ impl Land {
         }
         let finer = self.detail.k * self.share * self.finer / Detail::default().k;
         self.whole = finer >= if self.whole { WHOLE_TO } else { WHOLE_FROM };
+        // (Of fewer pages than an eye may want, a small card's, those the finest turn into come before any of the finest: with none of the two a piece has no relief.)
+        let coarser = if self.detail.pages < PAGES { 200.0 } else { 10.0 };
         // (A piece's quarters come one after another, and most read the same page: asked for once.)
         let mut last = [None; 2];
         for (_, near, part) in &self.sorted[..wanted] {
@@ -623,7 +625,7 @@ impl Land {
             for k in (0..2).filter(|k| depth <= self.paged + k) {
                 let Some(at) = these[k].filter(|at| last[k] != Some(*at)) else { continue };
                 last[k] = Some(at);
-                let worth = worth + 10.0 * k as f32;
+                let worth = worth + coarser * k as f32;
                 self.pages.want(at, worth);
                 // (The eye has just come past `WHOLE_FROM`: those of the other sort drawn till these are made.)
                 if let Some(other) = others[k].filter(|o| !self.pages.has_made(at) && self.pages.has_made(*o)) {
