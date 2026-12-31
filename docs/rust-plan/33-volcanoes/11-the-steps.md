@@ -21,8 +21,10 @@ Part of [volcanoes](../33-volcanoes.md). Marks as there. **A proposal: none is a
 | **VO13** | **Other airs, ice and sea** | 10 to 16 | As VO2 to VO8 | VO8 |
 | **VO14** | **What is heard** | 6 to 10 | None | VO5; the sound's own steps. May go beside VO8 on |
 | **VO15** | **What the weather takes** | 3 to 6 | None | VO1; 11b's AC3 to be read by it |
+| **VO16** | **A world's past, by its seed** | 10 to 16 | Nothing | Nothing: may go at any time |
+| **VO17** | **A world that is dying now** | 12 to 20 | As VO4, VO5 and VO9 | VO1, VO4, VO5, VO9, VO16; 11b's AC3 for its air |
 
-**139 to 224 hours** [sum]. The first two, 20 to 30 hours, give every live volcano its smoke, its glow and its time; the first five, 52 to 80, all that the common eruptions show.
+**161 to 260 hours** [sum]. The first two, 20 to 30 hours, give every live volcano its smoke, its glow and its time; the first five, 52 to 80, all that the common eruptions show.
 
 ## VO1. Eruptions in time, and the news of them
 
@@ -121,3 +123,16 @@ Years here are life's own ([part 13](13-as-it-happens.md), 1): they are met from
 [Part 10](10-the-line-with-the-weather.md): `eruptions::given`, the list of glows, the ash's field as loose dust.
 
 - **Done when**: 11b's AC3 can be built from that list with nothing else asked of this plan.
+
+## VO16. A world's past, by its seed
+
+[Part 14](14-worlds-that-die.md), "How it is seeded". Asked for by the owner. `rules/src/environment/past.rs` new (`past_of`); read by `seeded_planet`'s callers, `limits::livable`, the climate's map and the plants' kinds; the plateaus of lava steps in `world/src/map` (stream 2008).
+
+- **Its first act**: the shares counted over 100,000 seeds and over the 183 worlds, written into part 14 in the place of its guess.
+- **Done when**: a healing, a broken and a long dead world, each walked and seen from orbit, tell what happened with no word said; no world without a past has changed by a bit, but for its old plateaus; Tollan's air keeps its oxygen.
+
+## VO17. A world that is dying now
+
+[Part 14](14-worlds-that-die.md), "A world that is dying now".
+
+- **Done when**: a spell set by order is watched from its first fountains to its first dark day; the poison's edge is found by the hand scanner where the rule puts it; one goes in by the gate and out again; two copies at the same moment tell the same.
