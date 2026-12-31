@@ -8,6 +8,7 @@ pub use land_rest::{bushPlaces, clusters, fields, gateLand, land, lies, mapCover
 pub mod bend;
 pub mod caves;
 pub mod glade;
+pub mod grown;
 pub mod kept;
 pub mod map;
 pub mod moment;

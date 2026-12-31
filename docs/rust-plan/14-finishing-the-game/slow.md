@@ -20,6 +20,8 @@ The look stays the same. Figures: 2560x1440, Ultra, the owner's card, alone (`--
 | The walls' two sets of kept pictures | 88 MB of the card | Debug - Freezes | counted with the rest |
 | Stops of 2 to 5 s as one comes to a new world | seen in play beside other jobs, never yet alone | Debug - Freezes | next: the window's thread sampled as it happens |
 | Long frames in play, and some 7 % of the window's thread at all times: the small writes to the card | 80 to 700 ms; 1,758 of 23,426 samples | Debug - Freezes | found, sampled on world 3000 to a moon: each `Queue::write_buffer` asks the card for a new scrap of memory, some hundred a frame, and waits for the one lock on it while a job takes a large piece. The frame's writes go through memory kept from frame to frame (`draw/src/writes.rs`): some 1 % in a second sampled run, on another way; the test of its picture not yet passed |
+| A new world 22 to 40 s to open on 8 cores (ticket 260) | its far trees, stones, caves and baked land waited for: 130 s of the processor, shared out | Debug - Freezes | in hand: sampled on world 242. Nine tenths of a tile of trees is the land's height, read five times a cell, and a third of its cells were its neighbours'; each is worked out once now (`world/src/grown.rs`), not yet timed. Next: the coarse squares of land, 0.3 s each |
+| The computer's memory kept by the makers of trees, stones and grass, besides ticket 257's | a reader of the ground each, one or two: 1.1 GB of the game's 2 | Debug - Freezes | one a thread now (`Ground::lent`), its tests passed; to be counted in the game |
 | One frame as one comes down under 50 km | 60 ms, sampled | Debug - Freezes | written, not yet built: the near ground's 320 MB made on a job's thread (`desk/src/ringed.rs`) |
 
 ## Done
