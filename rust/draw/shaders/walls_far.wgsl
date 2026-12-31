@@ -4,7 +4,7 @@
 // It, as it was laid a frame ago.
 @group(3) @binding(59) var u_wallsWere: texture_2d_array<f32>;
 
-struct Laid { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) c: vec4f, @location(3) d: vec4f }
+struct Laid { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) c: vec4f }
 
 // How far ahead a point is, m, in two of a picture's numbers: some 0.02 of a hundredth of it.
 fn aheadTold_(m: f32) -> vec2f {

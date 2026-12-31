@@ -96,9 +96,9 @@ export function laid(pairs) {
 /** The pictures of a folder and of those in it, by their names from there. */
 export const pictures = (folder) => readdirSync(folder, { recursive: true }).map(String).filter((f) => f.endsWith('.png')).map((f) => f.replaceAll('\\', '/')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 
-/** Both folders told, a line each pair; `to`, the sheet of those that differ (none do: none). */
-export function compared(before, after, to) {
-  const [was, is] = [pictures(before), pictures(after)];
+/** Both folders told, a line each pair; `to`, the sheet of those that differ (none do: none); `of`: the pictures of the list, those kept there for another one left out. */
+export function compared(before, after, to, of) {
+  const [was, is] = [before, after].map((folder) => pictures(folder).filter((f) => !of || of.includes(f)));
   const read = (folder, f) => pixels(readFileSync(path.join(folder, f)));
   const [lines, alike, shown] = [[], [], []];
   // (A picture of one gone wrong is not one of the list's; the pictures of a sheet are on it already.)
