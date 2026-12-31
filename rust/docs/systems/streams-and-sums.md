@@ -13,7 +13,7 @@ Numbers drawn by a seed, and sums in 64 bits that give the same bits on every ma
 
 **Door**: `Stream` (`new`, `share`, `between`, `pick`, `whole`), `cell`, `named`; `sums` (`sin`, `exp`, `pow` and the rest; `far`, how far apart two lie, by a plain root, for what is asked by the thousand in a frame).
 
-Door sum: `a434c28e`
+Door sum: `df449d57`
 
 ## In and out
 
