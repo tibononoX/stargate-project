@@ -70,6 +70,8 @@ impl AtEye {
         let east = [eye[2] / l, 0.0, -eye[0] / l];
         let north = crate::map::ways::cross(eye, east);
         let aloft = core::array::from_fn(|k| east[k] * goes[0] + north[k] * goes[1]);
+        // (A whole deck hides the sun, not all but a twentieth of it: its glare shone through a cyclone.)
+        let sun = (sun / 0.95).min(1.0);
         AtEye { sun, over, falls: rain + (steady + rains - rain) * singly, snow: 1.0 - base::sums::smooth(1.0, 3.0, warmth), fog, wind, aloft }
     }
 }

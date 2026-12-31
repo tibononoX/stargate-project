@@ -44,7 +44,7 @@ fn towardsSun_(at: vec3f, sun: vec3f, px: f32) -> f32 {
     let r: f32 = length(q);
     // (Over them all: a high sun's way ends soon, a low one's goes through the storms some 18 km off.)
     if (r - R_KM_ > highest) { break; }
-    let f: Field_ = fieldOf_(columnOver_(q / r, r - R_KM_, 0.5), r - R_KM_);
+    let f: Field_ = fieldOf_(columnOver_(q / r, r - R_KM_, false), r - R_KM_);
     // (So far off, storms alone: a small cloud met there is not as wide as the step is long, and every low one was dark at sunset.)
     if (k > 4 && f.swells <= 0.0) { continue; }
     if (k < 3) { deep += heapAt_(f, q, max(px, 0.3 * long_), long_) * long_; } else { deep += massAt_(f, long_) * long_; }
@@ -64,10 +64,10 @@ fn iceOn_(w: Way_, e: f32, end: f32) -> vec2f {
   return vec2f(max(head.x, 0.0), min(select(head.y, foot.x, falls), end));
 }
 // Its light and what it lets through, asked at one place in it, the ray so `long_` in it, km.
-fn iceAt_(s: f32, long_: f32, towards: f32, dice: f32, px: f32) -> vec4f {
+fn iceAt_(s: f32, long_: f32, towards: f32, px: f32) -> vec4f {
   let q: vec3f = normalize(eye_ + to_ * s);
   let on: vec3f = fr.u_toMap * q;
-  var whole: f32 = columnOver_(on, 0.0, dice).deep.w * 2.2 * clouded_.thick;
+  var whole: f32 = columnOver_(on, 0.0, true).deep.w * 2.2 * clouded_.thick;
   if (whole > 0.004) {
     // (Drawn out into strands along the wind up there: asked in a row along it, for a shape stretched by a wind that turns would slide.)
     let along_: vec3f = columnsHeld_.leans.xyz / max(length(columnsHeld_.leans.xyz), 1e-9);
@@ -125,7 +125,7 @@ fn lightsAt_(on: vec3f, high: f32, towards: f32) -> Lights_ {
   // (By degrees through its depth, or a tower had a line across it there.)
   let beneath: f32 = 1.0 - smoothstep(-0.5 * ICE_, 0.5 * ICE_, high - clouded_.tops.z * 0.001);
   if (beneath > 0.0) {
-    let ice: f32 = columnOver_(on, 0.0, 0.5).deep.w * 2.2 * clouded_.thick;
+    let ice: f32 = columnOver_(on, 0.0, false).deep.w * 2.2 * clouded_.thick;
     // (A low sun's light went through it hundreds of km off, not here.)
     let left: f32 = mix(1.0, 1.0 / (1.0 + 0.3 * ice / max(mu, 0.15)), smoothstep(0.03, 0.35, mu) * beneath);
     sky += 0.35 * (1.0 - left) * max(mu, 0.0) * direct;
@@ -151,12 +151,12 @@ fn sends_(l: Lights_, f: Field_, much: f32, into: f32, at: vec3f, sun: vec3f, to
 }
 // The field so far along the ray, and how far in it that is.
 struct Met_ { f: Field_, much: f32, into: f32, p: vec3f, on: vec3f, high: f32 }
-fn metAt_(s: f32, dice: f32, px: f32) -> Met_ {
+fn metAt_(s: f32, px: f32) -> Met_ {
   let q: vec3f = eye_ + to_ * s;
   let on: vec3f = fr.u_toMap * (q / length(q));
   let high: f32 = highAt_(s);
   let p: vec3f = on * (R_KM_ + high);
-  let c: Column_ = columnOver_(on, high, dice);
+  let c: Column_ = columnOver_(on, high, true);
   let f: Field_ = fieldOf_(c, high);
   // (So far out that its heaps do not reach there: they are not asked.)
   var into: f32 = f.into + SWELLS_OUT_ * f.swells + f.heaps + f.torn;
@@ -212,7 +212,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
   var inside: f32 = 0.0;
   for (var k: i32 = 0; k < STEPS_ + fr.u_zero; k++) {
     if (s >= iced) {
-      let its: vec4f = iceAt_(ice.x + 0.5 * min(icy, 25.0), icy, towards, dice, px_ * ice.x);
+      let its: vec4f = iceAt_(ice.x + 0.5 * min(icy, 25.0), icy, towards, px_ * ice.x);
       let fades: f32 = 1.0 - smoothstep(0.75 * reach, reach, iced);
       light += left * fades * its.xyz;
       let took: f32 = left * fades * (1.0 - its.w);
@@ -221,14 +221,14 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
       iced = 1e9;
     }
     if (s >= end || left < 0.01) { break; }
-    let m: Met_ = metAt_(s, dice, px_);
+    let m: Met_ = metAt_(s, px_);
     let thick: f32 = thickIn_(m.f, m.into) * clouded_.thick * (1.0 - smoothstep(0.75 * reach, reach, s));
     if (thick < 0.02) {
       // (Out of them: as far as the nearest is, a little less for it is not quite a distance.)
       // (Never less than a fine step, longer the more it has taken: one that goes along their tops ran out of them, and showed the sea through a deck.)
       // (Within reach of its heaps, half as far: their sides are steeper than they are far.)
       let far_: f32 = -(m.into + m.f.torn);
-      last = clamp(select(0.75, 0.65, m.f.into + SWELLS_OUT_ * m.f.swells + m.f.heaps + m.f.torn > 0.0) * far_, fine_(s) * (1.0 + 0.03 * f32(k)), 0.2 * s + 1.0);
+      last = clamp(select(0.75, 0.5, m.f.into + SWELLS_OUT_ * m.f.swells + m.f.heaps + m.f.torn > 0.0) * far_, fine_(s) * (1.0 + 0.06 * f32(k)), 0.2 * s + 1.0);
       s += last;
       inside = 0.0;
       continue;
@@ -238,7 +238,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
       var out_: f32 = s - last;
       for (var h: i32 = 0; h < 4 && s - out_ > 0.012 + 0.5 * px_ * s; h++) {
         let half_: f32 = 0.5 * (out_ + s);
-        if (metAt_(half_, dice, px_).into > 0.0) { s = half_; } else { out_ = half_; }
+        if (metAt_(half_, px_).into > 0.0) { s = half_; } else { out_ = half_; }
       }
       inside = 0.55 / (m.f.thick * clouded_.thick);
       s += dice * inside;
@@ -254,14 +254,12 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     inside = min(1.5 * inside, 0.05 + 0.02 * s);
   }
   if (iced < 1e8 && left > 0.01) {
-    let its: vec4f = iceAt_(ice.x + 0.5 * min(icy, 25.0), icy, towards, dice, px_ * ice.x);
+    let its: vec4f = iceAt_(ice.x + 0.5 * min(icy, 25.0), icy, towards, px_ * ice.x);
     let took: f32 = left * (1.0 - smoothstep(0.75 * reach, reach, iced)) * (1.0 - its.w);
     light += left * (1.0 - smoothstep(0.75 * reach, reach, iced)) * its.xyz;
     far += took * vec2f(iced, 1.0);
     left -= took;
   }
-  // (One that ran out of steps in them is full too: it had grazed a storm, and showed the sea by dots in the deck behind.)
-  if (s < end && left < 0.9 && left > 0.01) { left = 0.01; }
   // (A ray all but filled is full: what is left of it would show the land as a faint picture on a white cloud.)
   let full: f32 = min((1.0 - left) / 0.985, 1.0);
   return Marched_(vec4f(light * full / max(1.0 - left, 1e-4), 1.0 - full), vec4f(select(0.0, far.x / max(far.y, 1e-6), far.y > 1e-4), ends, 0.0, 0.0));

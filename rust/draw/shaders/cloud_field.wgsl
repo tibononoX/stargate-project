@@ -9,23 +9,31 @@ struct ColumnsHeld_ { windows: array<mat3x4f, 3>, slid: vec4f, leans: vec4f }
 @group(3) @binding(174) var u_cloudColumns: texture_2d_array<f32>;
 
 struct Column_ { deep: vec4f, base: f32, tall: f32, heaped: f32, much: f32 }
-// The column a place so high, km, stands in, the wind leaning all of them; `dice` (0 to 1) gives one window way to the next by degrees; none past the widest.
-fn columnOver_(over: vec3f, high: f32, dice: f32) -> Column_ {
+// The column a place so high, km, stands in, the wind leaning all of them; none past the widest. `eased`: one window gives way to the next by degrees
+// (else at a line: for a light's steps). Never by each ray's dice: where the wider one had no hole and the nearer had, the sea showed through a deck by dots.
+fn columnOver_(over: vec3f, high: f32, eased: bool) -> Column_ {
+  var sum: Column_ = Column_(vec4f(0.0), 0.0, 0.0, 0.0, 0.0);
+  var left: f32 = 1.0;
   let on: vec3f = over - columnsHeld_.leans.xyz * (high / (world_.R_ * 0.001));
   for (var w: i32 = 0; w < 3; w++) {
     let it: mat3x4f = columnsHeld_.windows[w];
     let up: f32 = dot(on, it[0].xyz);
     if (it[2].w < 0.5 || up <= 0.0) { continue; }
     let at: vec2f = vec2f(dot(on, it[1].xyz), -dot(on, it[2].xyz)) / up / it[0].w;
-    if (max(abs(at.x), abs(at.y)) > 0.68 + 0.3 * dice) { continue; }
+    let out_: f32 = max(abs(at.x), abs(at.y));
+    if (out_ > select(0.9, 0.98, eased)) { continue; }
+    // (The widest has none to give way to.)
+    let by: f32 = left * select(1.0, 1.0 - smoothstep(0.82, 0.98, out_), eased && w < 2);
     let layer: i32 = 4 * w + 2 * i32(it[1].w);
     // (By straight lines: they hold nothing finer than two of their points. By a curve that rests at each point a far tower's side was ribbed.)
     let uv: vec2f = at * 0.5 + 0.5;
     let a: vec4f = textureSampleLevel(u_cloudColumns, weatherHolds_, uv, layer, 0.0);
     let b: vec4f = textureSampleLevel(u_cloudColumns, weatherHolds_, uv, layer + 1, 0.0);
-    return Column_(a, b.x, b.y, b.z, b.w);
+    sum = Column_(sum.deep + by * a, sum.base + by * b.x, sum.tall + by * b.y, sum.heaped + by * b.z, sum.much + by * b.w);
+    left -= by;
+    if (left < 0.004) { return sum; }
   }
-  return Column_(vec4f(-1.0, -1.0, -1.0, 0.0), 1.0, 0.0, 0.0, 0.0);
+  return Column_(sum.deep + left * vec4f(-1.0, -1.0, -1.0, 0.0), sum.base + left, sum.tall, sum.heaped, sum.much);
 }
 
 // Of a place so high: how far in the cloud it is, km (under 0: out of it); how thick that one is, a km of it; how far up it, 0 to 1; by how much its outside swells, is heaped, and torn, km.

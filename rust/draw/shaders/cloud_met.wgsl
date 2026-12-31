@@ -30,7 +30,7 @@ fn leftBy_(on: vec3f, high: f32, sun: vec3f) -> f32 {
   let R: f32 = world_.R_ * 0.001;
   let mu: f32 = max(dot(on, sun), 0.06);
   let tops: vec4f = clouded_.tops * 0.001;
-  let first: Column_ = columnOver_(normalize(on + (sun - on * mu) * (max(0.8 * tops.x - high, 0.0) / mu / R)), 0.0, 0.5);
+  let first: Column_ = columnOver_(normalize(on + (sun - on * mu) * (max(0.8 * tops.x - high, 0.0) / mu / R)), 0.0, false);
   let tall: f32 = max(first.tall, 0.3);
   var deep: f32 = 0.0;
   for (var k: i32 = 0; k < 6; k++) {
@@ -40,7 +40,7 @@ fn leftBy_(on: vec3f, high: f32, sun: vec3f) -> f32 {
     if (at.x <= high) { continue; }
     let q: vec3f = on * (R + high) + sun * ((at.x - high) / mu);
     let r: f32 = length(q);
-    deep += massAt_(fieldOf_(columnOver_(q / r, at.x, 0.5), at.x), 0.0) * at.y / mu;
+    deep += massAt_(fieldOf_(columnOver_(q / r, at.x, false), at.x), 0.0) * at.y / mu;
   }
   return exp(-0.4 * clouded_.thick * (deep + 1.2 * first.deep.w));
 }
