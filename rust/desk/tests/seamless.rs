@@ -130,10 +130,15 @@ fn taken((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut
         card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
         (took, began.elapsed().as_secs_f64() * 1000.0)
     };
-    // (Till the planet's land is drawn beside, all of it, and nothing of it comes any more.)
-    let (began, mut quiet) = (std::time::Instant::now(), 0);
-    while quiet < 240 && began.elapsed().as_secs() < 100 {
+    // (Till the planet's land is drawn beside, all of it, and nothing of it comes any more; given up once no page of it has come for 100 s: on a busy
+    // computer all of it takes longer than that.)
+    let (began, mut quiet, mut came) = (std::time::Instant::now(), 0, (0, std::time::Instant::now()));
+    while quiet < 240 && came.1.elapsed().as_secs() < 100 {
         drawn(f, scene);
+        let pages = f.far_beside(planet).map_or(0, |far| far.0);
+        if pages > came.0 {
+            came = (pages, std::time::Instant::now());
+        }
         let there = f.laid_beside().any(|id| id == planet) && f.far_beside(planet).is_some_and(|(pages, more)| pages > 0 && !more) && !f.others.making();
         quiet = if there { quiet + 1 } else { 0 };
     }
