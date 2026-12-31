@@ -1,5 +1,5 @@
 //! What raises the waves of worlds' open seas (world/src/moment/waves.rs), to find one to look at: each world's pull and air, then of its seas the most and the least
-//! stirred, by where they are: the wind as the Earth's air would push, the room it has, how long and how high the waves are, the swell. No game, no card:
+//! stirred, by where they are: the wind as the Earth's air would push, the room it has, how long and how high the waves are, the swell, its year's warmth; then the most stirred of those too warm for ice. No game, no card:
 //! `sea_winds <threads> <seed> [seed ...]`.
 use std::error::Error;
 use std::time::Duration;
@@ -32,19 +32,20 @@ fn main() -> Result<(), Box<dyn Error>> {
             let mut waves = Waves::new(size);
             waves.beat(p, (&Chart::default(), p.globe.from_map(way), 50_000.0), &w.squares, (0.0, [0.0; 3]), (0.0, 0.0));
             if let Some(r) = waves.raising() {
-                seas.push((lat_lon_on_planet(seed, way).map(f64::to_degrees), *r, waves.told.world[1], waves.ask.more[1]));
+                seas.push((lat_lon_on_planet(seed, way).map(f64::to_degrees), *r, waves.told.world[1], waves.ask.more[1], map.cells[4 * c + 1]));
             }
         }
-        let Some((_, _, push, pull)) = seas.first() else {
+        let Some((_, _, push, pull, _)) = seas.first() else {
             println!("{seed}: no open sea");
             continue;
         };
         println!("{seed}: pull {:.2} of the Earth's, its air pushes {push:.2}, {} seas read", pull / 9.81, seas.len());
         seas.sort_by(|a, b| b.1.wind.total_cmp(&a.1.wind));
         let some = seas.len().min(3);
-        for ([lat, lon], r, _, pull) in seas[..some].iter().chain(&seas[seas.len() - some..]) {
+        let warm = seas.iter().filter(|s| s.4 > 12.0).take(4);
+        for ([lat, lon], r, _, pull, year) in seas[..some].iter().chain(&seas[seas.len() - some..]).chain(warm) {
             let raised = Raised::by(r.wind, r.sea, f64::from(*pull));
-            println!("  {lat:.4},{lon:.4}: {:.1} m/s over {:.0} km, waves {:.0} m long, {:.2} m high; a swell {:.0} m long, {:.2} m high", r.wind, r.sea / 1000.0, raised.long, raised.high, r.swell.long, r.swell.high);
+            println!("  {lat:.4},{lon:.4}: {:.1} m/s over {:.0} km, waves {:.0} m long, {:.2} m high; a swell {:.0} m long, {:.2} m high; {year:.0} °C", r.wind, r.sea / 1000.0, raised.long, raised.high, r.swell.long, r.swell.high);
         }
     }
     Ok(())
