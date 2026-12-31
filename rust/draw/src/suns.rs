@@ -107,7 +107,7 @@ impl Clock {
         encoder.copy_buffer_to_buffer(&self.resolved, at, &self.read[k], 0, 16);
     }
     /// Its answer asked for, once it is sent.
-    fn asked(&mut self, k: usize) -> Box<dyn FnOnce() + Send> {
+    fn asked(&mut self, k: usize) -> crate::writes::After {
         self.busy[k] = true;
         let (there, read) = (self.there[k].clone(), self.read[k].clone());
         Box::new(move || read.slice(..).map_async(wgpu::MapMode::Read, move |ok| there.store(ok.is_ok(), Ordering::Release)))
