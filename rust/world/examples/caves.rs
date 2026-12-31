@@ -1,11 +1,15 @@
-//! A world's caves counted: over squares drawn at random of its ground that may hold one, old lava's or limestone, how many hold one, how one comes in, how long a square takes; and where the first few
-//! are, as the game is told a place. No game, no card: `caves <threads> <squares> <seed>...`.
+//! A world's caves counted: over squares drawn at random of its ground that may hold one, old lava's or limestone, how many hold one, how one comes in, how long a square takes; how long the walls of its
+//! four widest take to make; and where the first few are, as the game is told a place. No game, no card: `caves <threads> <squares> <seed>...`.
 use std::error::Error;
 use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
 use base::stream::Stream;
+use forms::caves::field::{Field, Land};
+use forms::caves::mesh::Mesh;
+use forms::caves::nets::net;
 use forms::caves::tube::Mouth;
+use world::caves::walled::Rubble;
 use world::caves::{Cell, cave_of, lava_ran, limestone};
 use world::map::ways::{V3, dot};
 use world::other_world::lat_lon_on_planet;
@@ -47,6 +51,19 @@ fn main() -> Result<(), Box<dyn Error>> {
         let hills = found.iter().filter(|f| f.cave.mouth() == Mouth::Hillside).count();
         let share = squares.len() as f64 / f64::from(asked);
         println!("{seed}: dry ground for them on {:.3} % of it; {} squares, {} caves, {hills} from a hillside; {:.1} ms a square, {:.0} the worst", 100.0 * share, squares.len(), found.len(), 1000.0 * from.elapsed().as_secs_f64() / squares.len().max(1) as f64, 1000.0 * worst);
+        // (Its walls whole, twice each; of that, its rings and its rock's walls, told apart on land that lies flat over it.)
+        let mut widest: Vec<_> = found.iter().collect();
+        widest.sort_by(|a, b| (b.cave.half() * b.cave.line().long()).total_cmp(&(a.cave.half() * a.cave.line().long())));
+        let mut rubble = Rubble::default();
+        for f in widest.into_iter().take(4) {
+            let timed = |of: &mut dyn FnMut()| { let from = Instant::now(); of(); from.elapsed().as_secs_f64() };
+            let mut faces = 0;
+            let whole = [0; 3].map(|_| timed(&mut || faces = f.walled(p, &mut ground, &mut own, &mut rubble).map_or(0, |w| w.mesh.faces.len())));
+            let rings = timed(&mut || drop(Mesh::of(&*f.cave, f.open())));
+            let field = Field::new(&*f.cave, (1, !limestone(&p.mapped)), Land::over(&*f.cave, |at| vec![100.0; at.len()]));
+            let walls = timed(&mut || drop(net(&field)));
+            println!("  {:.0} m long, {:.0} wide: {faces} triangles, whole {:.2} s, {:.2}, {:.2}; its rings {rings:.2}, its rock's walls {walls:.2}", f.cave.line().long(), 2.0 * f.cave.half(), whole[0], whole[1], whole[2]);
+        }
         // (Two of a kind at the most, and two with a hole in a roof.)
         let kind = |m: Mouth| found.iter().filter(move |f| (f.cave.mouth() == Mouth::Hillside) == (m == Mouth::Hillside)).take(2);
         let holed = found.iter().filter(|f| f.cave.hole().is_some()).take(2);

@@ -1,7 +1,7 @@
 # The Ascended Editor, part 13: driving by orders, its shortcomings mended
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
-plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). All seven are built.**
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). All seven are built, DG12 and DG13 after them.**
 Kept true from here on by Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-29)
@@ -46,7 +46,7 @@ Hours are of a session's own work, not counting the wait for a turn. Each leaves
 | DG10 | Fly by one order (DG4, both ships) | 2 to 4 |
 | DG11 | Shorter waits, measured first | 3 to 5 |
 | DG12 | A copy opens where its list begins, not at the gate; beside any moon or planet by one order | 1 to 2 |
-| DG13 | The "before" pictures taken once and kept by the tool itself (ND1 of [workflow 17](../workflow/17-nothing-done-twice.md)); after the first release | 1 to 2 |
+| DG13 | The "before" pictures taken once and kept by the tool itself (ND1 of [workflow 17](../workflow/17-nothing-done-twice.md)); built, 2026-12-31 | 1 to 2 |
 
 16 to 28 hours. **DG5, DG6 and DG7 first** (6 to 11): they mend what costs the most, and need nothing of the others. DG8 to DG11 can come in any order.
 Each is handed over as it is finished, so that the sessions have it at once.
@@ -185,9 +185,12 @@ Of the last 46 lists still kept, 32 waited for all that is round the gate of wor
 - Found by it: a ship by a moon nearer than 30 of its planet's radii gains the planet's turning as its own speed when a world takes over: the game's own, ticket 240 (Game - Spaceships). `near` puts a ship so that it does not meet
   it from world 3000; from one near moon straight to another it still does.
 
-### DG13. The "before" kept by the tool (waits for the first release)
+### DG13. The "before" kept by the tool (built, 2026-12-31)
 
-Agreed by the owner on 2026-12-30 ("Do them all": ND1 of [workflow 17](../workflow/17-nothing-done-twice.md)). It begins once the first release is out, as ND2 to ND6 do. Read and thought out that day, no code written:
+Agreed by the owner on 2026-12-30 ("Do them all": ND1 of [workflow 17](../workflow/17-nothing-done-twice.md)). Built as below (`rust/tools/before.mjs`, `rust/desk/src/driven/apart.rs`), but for this: a stretch hangs on its world and
+the weather alone where it puts the eye itself, no hand has done anything before it, and its hour is its own or the clock's; else on **all** before it, and it is taken again with it. So the hour is
+never carried over by guess: one says it in the look (`at 13`). A picture the old game did not give is tried for twice.
+Tried on 2026-12-31: six looks on two worlds, the old game opened once; a look more, it was opened for that one alone, 20 s; the same again, not at all. What was thought out:
 
 - **Where**: `both` in `rust/tools/drive.mjs` opens the two programs and empties both folders of pictures at each run; `opened`, `begun` and `apartNamed` serve it; `compared` in `rust/tools/paired.mjs` takes two whole folders.
 - **What is kept**: in `<folder>/before`, beside the pictures, one file with the program (its path, and a sum of what is in it), the options without `--who`, the clock (`--now`, which later runs are given), and

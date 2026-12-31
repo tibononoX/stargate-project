@@ -1,4 +1,4 @@
-//! What the free camera points at out in space: a thin ring round the body it would go to, its name and how far it is. And how fast it goes.
+//! What the free camera points at out in space: a thin ring round the body, its name and how far it is. And how fast it goes, and which camera it is.
 use std::sync::Arc;
 
 use egui::{Color32, Galley, Pos2, Rect, Stroke, pos2, vec2};
@@ -44,7 +44,13 @@ fn edged(p: &egui::Painter, at: Pos2, words: Arc<Galley>) {
     }
     p.galley(at, words, look::TEXT);
 }
-/// Low in the middle of the view: how fast; and, once the wheel has changed it, how many times as fast as by itself.
+/// Low in the middle of the view: which camera, by which body and how far off its ground.
+pub fn camera(p: &egui::Painter, screen: Rect, (camera, by): (&str, Option<&(String, f64)>)) {
+    let said = by.map_or_else(|| camera.to_string(), |(name, far)| format!("{camera}: {name}, {}", words(*far)));
+    let said = p.layout_no_wrap(said, look::read(0.9), look::faded(look::TEXT, 0.9));
+    edged(p, pos2(screen.center().x - said.size().x / 2.0, screen.bottom() - 3.9 * look::UNIT - said.size().y), said);
+}
+/// Under it, how fast; and, once the wheel has changed it, how many times as fast as a ship.
 pub fn speed(p: &egui::Painter, screen: Rect, (v, times): (f64, f64)) {
     let at = pos2(screen.center().x, screen.bottom() - 2.0 * look::UNIT);
     let said = p.layout_no_wrap(fast(v), look::read(1.0), look::faded(look::TEXT, 0.9));
@@ -52,7 +58,7 @@ pub fn speed(p: &egui::Painter, screen: Rect, (v, times): (f64, f64)) {
     let right = left + said.size().x + 0.6 * look::UNIT;
     edged(p, pos2(left, top), said);
     if (times - 1.0).abs() > 0.05 {
-        let by = p.layout_no_wrap(format!("×{times:.1}"), look::read(0.9), look::faded(look::SECOND, 0.9));
+        let by = p.layout_no_wrap(if times < 0.95 { format!("×{times:.2}") } else { format!("×{times:.1}") }, look::read(0.9), look::faded(look::SECOND, 0.9));
         edged(p, pos2(right, top), by);
     }
 }
