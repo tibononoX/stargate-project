@@ -73,8 +73,13 @@ fn adapter(card: &str) -> Option<(windows::Win32::Graphics::Dxgi::IDXGIAdapter3,
 }
 
 /// The game's working set and all the machine's memory, bytes.
-#[cfg(windows)]
 fn ram() -> Option<[u64; 2]> {
+    asked().map(|a| [a[0], a[1]])
+}
+/// The game's working set, all the machine's memory, what the game was promised of it (in memory now or not: what a small card has no room for is there too), and how much
+/// more Windows can promise anybody: with none left a program ends. Bytes.
+#[cfg(windows)]
+fn asked() -> Option<[u64; 4]> {
     use windows_sys::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
     use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
     use windows_sys::Win32::System::Threading::GetCurrentProcess;
@@ -91,18 +96,27 @@ fn ram() -> Option<[u64; 2]> {
         if GlobalMemoryStatusEx(&raw mut all) == 0 {
             return None;
         }
-        Some([own.WorkingSetSize as u64, all.ullTotalPhys])
+        Some([own.WorkingSetSize as u64, all.ullTotalPhys, own.PagefileUsage as u64, all.ullAvailPageFile])
     }
 }
 #[cfg(not(windows))]
-fn ram() -> Option<[u64; 2]> {
+fn asked() -> Option<[u64; 4]> {
     None
 }
 
+fn gb(b: u64) -> f64 {
+    b as f64 / (1u64 << 30) as f64
+}
 /// "3.2 / 8.0 GB".
 pub fn told([held, of]: [u64; 2]) -> String {
-    let gb = |b: u64| b as f64 / (1u64 << 30) as f64;
     format!("{:.1} / {:.1} GB", gb(held), gb(of))
+}
+/// All of it in a line, for the order `held`: the card's as Windows has it, how much of it the game may have now; the computer's (`asked`).
+pub fn in_words(card: &str) -> String {
+    let held = Memory::default().held(card);
+    let of_card = held.vram.zip(held.budget).map(|(v, b)| format!("the card's: {}, {:.1} GB allowed now", told(v), gb(b)));
+    let own = asked().map(|[now, all, kept, left]| format!("the computer's: {} in use, {:.1} GB promised, {:.1} GB more to be had", told([now, all]), gb(kept), gb(left)));
+    [of_card, own].into_iter().flatten().collect::<Vec<_>>().join("; ")
 }
 
 /// What the card's memory holds, by its names, the largest first, `most` of them: how many of each and MB; before them all of it, how much was taken of
@@ -136,6 +150,7 @@ mod tests {
             let held = Memory::default().held("no such card");
             let [own, all] = held.ram.expect("this process's memory");
             assert!(own > 0 && own < all, "{own} of {all}");
+            assert!(in_words("no such card").contains("the computer's: "));
         }
     }
 }
