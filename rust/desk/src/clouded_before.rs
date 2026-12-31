@@ -23,6 +23,10 @@ fn towards(eye: [f64; 3], sun: [f64; 3], rise: f64) -> [f64; 3] {
     v.map(|c| c / base::sums::length(v))
 }
 impl Before {
+    /// How the clouds over the eye go aloft, km/h, in its world's map's frame.
+    pub(crate) fn aloft(&self) -> [f64; 3] {
+        self.now.aloft
+    }
     /// This frame's, `s` seconds on, at an hour of the weather: the ways up and to the sun on the gate's frame, their sheet so many radii over the eye.
     /// (By how much of the sky there is covered, not by the very cloud before it: the sheet's shapes are the card's.)
     pub(crate) fn beat(&mut self, pool: &Pool, (of, showers, singly): (&Weather, &[Shower], f64), (hours, up, sun, rise): (f64, [f64; 3], [f64; 3], f64), s: f64) -> AtEye {

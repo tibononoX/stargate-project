@@ -1,14 +1,7 @@
-//! uses: bound, cloud_met, clouded, fromHigh, made/air, made/airFar, made/blocks, made/globe
+//! uses: bound, cloud_field, cloud_lit, cloud_met, clouded, fromHigh, made/air, made/airFar, made/blocks, made/globe
 
 // A world's clouds, laid over the finished land by its depth, with their shade on it: draw/src/clouds.rs. From high up, and from under them as one flat sheet: a
 // stand-in till they have a thickness of their own (docs/rust-weather-plan/12-phases.md, weather 5).
-// The land's share of the light under them that comes back up to their undersides.
-const FROM_LAND_: f32 = 0.12;
-// A low sun on their undersides: how much of its light they show, till which height of it (its sine), and how much deeper its colour is on them than it comes to them (its
-// blue most, its green a little: orange; all alike, it went coral red). The last two as the land has them (world/src/sky/light.rs `under_clouds`).
-const LIT_: f32 = 0.3;
-const LOW_SUN_: f32 = 0.3;
-const DEEPER_: vec3f = vec3f(0.0, 0.3, 1.4);
 // Seen from under them they are lost in the air so far off, km: the sky's own colour there, not one of theirs.
 const LOST_: vec2f = vec2f(50.0, 200.0);
 
@@ -23,22 +16,6 @@ fn airBefore_(way: vec3f, to: vec3f, o: vec3f, off: f32, high: f32, through: ptr
   let into: f32 = max(0.0, meetsFrom_(e, fr.u_frame[1], to, fr.u_airs.z).x);
   airLight(o, to, select(0.0, min(into, off), e > fr.u_airs.z), off, 8, select(-1.7, 2.0, clouded_.begins.w < clouded_.rests.x), through, air);
 }
-// How low a sun or a moon stands over them, 0 to 1, by its height's sine. (Not from far off: a world's evening edge is as its light is.)
-fn evening_(mu: f32, wide: f32) -> f32 { return (1.0 - smoothstep(0.0, LOW_SUN_, mu)) * (1.0 - smoothstep(1.5, 4.0, wide)); }
-// Its light on them as they show it. (Gold round it, deeper away from it; little of it while it is still some way up, or they were mustard.)
-fn warm_(light: vec3f, evening: f32, towards: f32) -> vec3f {
-  let deeper: vec3f = DEEPER_ * evening * evening * (1.0 - 0.6 * pow(max(towards, 0.0), 6.0));
-  return light * pow(max(light / max(max(light.x, max(light.y, light.z)), 1e-9), vec3f(1e-6)), deeper);
-}
-// Another sun's or a moon's light there, and what it gives their sky, as the land has them (made/globe `starLitAt`).
-fn bodyOn_(m: i32, mu: f32, up: f32, sky: ptr<function, vec3f>) -> vec3f {
-  let its: vec3f = fr.u_star * (fr.u_eye / 3.1415927) * fr.u_bodyLight[m].xyz;
-  var light: vec3f = its * sunOnLand(up, mu);
-  *sky += its * skyLightAt(up, mu);
-  mistVeil(up * world_.R_ + fr.u_land.x, &light, sky, mu);
-  return light;
-}
-
 // A sun's or a moon's light seen from under them, the way `to`, `towards` how near that way it stands (a cosine): what comes down through them, spread, a thin one paler and a thick
 // one greyer, by slow degrees: as much brighter as it truly is, a thin edge drew a pale line round every dark middle. A thin one brighter yet towards it; the last of a low one lights
 // them from beneath; and what the land sends back up.
@@ -113,6 +90,53 @@ fn castAt_(at: vec2i, w: Way_, deep: f32, sun: vec3f) -> vec2f {
   return lent_;
 }
 
+// Those marched near and put together at half the size (pass/cloudKept.wgsl), for this pixel: their light and what they let through, how far off they are, km. Of the points round it, those
+// whose ray went as far as this pixel's thing at least; past that thing there are none.
+@group(3) @binding(178) var u_cloudsNow: texture_2d<f32>;
+@group(3) @binding(179) var u_cloudsNowFar: texture_2d<f32>;
+struct Near_ { light: vec4f, far: f32 }
+fn nearAt_(at: vec2i, w: Way_) -> Near_ {
+  let ends: f32 = min(w.land * world_.R_ * 0.001, 60000.0);
+  let first: vec2i = at / 2;
+  let odd: vec2f = 0.5 * vec2f(at - 2 * first);
+  let last: vec2i = vec2i(textureDimensions(u_cloudsNow)) - 1;
+  var sum: vec4f = vec4f(0.0);
+  var far: vec2f = vec2f(0.0);
+  var all_: f32 = 0.0;
+  // (The four round it, then, where a leaf cut all those short, four farther off.)
+  for (var k: i32 = 0; k < 8; k++) {
+    if (k == 4 && all_ > 0.05) { break; }
+    var on: vec2i = vec2i(k & 1, (k >> 1u) & 1);
+    var by: f32 = 1.0;
+    if (k < 4) {
+      let share: vec2f = select(1.0 - odd, odd, on == vec2i(1));
+      by = share.x * share.y;
+    } else {
+      on = 3 * on - 1;
+    }
+    if (by <= 0.0) { continue; }
+    let q: vec2i = clamp(first + on, vec2i(0), last);
+    let away: vec2f = textureLoad(u_cloudsNowFar, q, 0).xy;
+    if (away.y < 0.85 * ends) { by *= 1e-3; }
+    var its: vec4f = textureLoad(u_cloudsNow, q, 0);
+    if (away.x >= ends) { its = vec4f(0.0, 0.0, 0.0, 1.0); }
+    sum += by * its;
+    far += by * (1.0 - its.w) * vec2f(away.x, 1.0);
+    all_ += by;
+  }
+  return Near_(sum / max(all_, 1e-6), far.x / max(far.y, 1e-9));
+}
+// Those laid before what is behind them, the air before them too: `behind` as this pass gives it (light, and how much of what is there it hides).
+fn nearOver_(behind: vec4f, n: Near_, w: Way_) -> vec4f {
+  let much: f32 = clouded_.march.x;
+  let hides: f32 = (1.0 - n.light.w) * much;
+  if (hides < 0.002) { return behind; }
+  var through: vec3f;
+  var air: vec3f;
+  airBefore_(w.way, w.to, w.o, n.far * 1000.0 / world_.R_, clouded_.tops.x, &through, &air);
+  return vec4f(asSeen(much * n.light.xyz * through + hides * fr.u_eye * air) + (1.0 - hides) * behind.xyz, hides + (1.0 - hides) * behind.w);
+}
+
 @fragment
 fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location(0) vec4f {
   let deep: f32 = textureLoad(u_onceDepth, vec2i(px.xy), 0);
@@ -124,13 +148,17 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
 
   let lent_: vec2f = castAt_(vec2i(px.xy), w, deep, sun);
   let shade: f32 = lent_.x;
-  if (!sees) {
-    if (shade > 0.995) { discard; }
+  var near: Near_ = Near_(vec4f(0.0, 0.0, 0.0, 1.0), 0.0);
+  if (clouded_.march.x > 0.0) { near = nearAt_(vec2i(px.xy), w); }
+  // (The flat ones where those near end; under them, none.)
+  let flat_: f32 = select(1.0 - nearer_(off * world_.R_ * 0.001), 1.0 - clouded_.march.x, under);
+  if (!sees || flat_ <= 0.0) {
+    if (shade > 0.995 && near.light.w > 0.998) { discard; }
     // (What it stands on is dimmed, never the air before it.)
     var through: vec3f;
     var air: vec3f = vec3f(0.0);
     if (land * world_.R_ > 400.0) { airBefore_(way, to, o, land, high, &through, &air); }
-    return vec4f(asSeen((1.0 - shade) * fr.u_eye * air), 1.0 - shade);
+    return nearOver_(vec4f(asSeen((1.0 - shade) * fr.u_eye * air), 1.0 - shade), near, w);
   }
 
   let here: vec3f = o + to * off;
@@ -152,7 +180,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   mistVeil(high + fr.u_land.x, &direct, &ambient, mu);
   let others: vec3f = othersOn_(d, to, mu, up_, wide, c, under, &ambient);
 
-  var much: f32 = clouded_.much;
+  var much: f32 = clouded_.much * flat_;
   if (may > 0.0 && above > 0.0) { much *= 1.0 - smoothstep(0.0, may, above); }
   var cloud: vec3f;
   var hides: f32;
@@ -160,7 +188,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   if (under) {
     cloud = throughOf_(towards, mu, evening, thick, any, direct) + others + skyThrough_(evening, thick, any, ambient);
     // (What stands behind them, the sun, a moon, the stars, is seen through the thin of them alone.)
-    hides = any * (1.0 - exp(-0.6 * thick)) * clouded_.much * (1.0 - smoothstep(LOST_.x, LOST_.y, off * world_.R_ * 0.001));
+    hides = any * (1.0 - exp(-0.6 * thick)) * much * (1.0 - smoothstep(LOST_.x, LOST_.y, off * world_.R_ * 0.001));
     left = 1.0 - hides;
   } else {
     // (Of the land's light, what comes up through them; and what they and bright ground send to and fro between them, for a ground that sends half back.)
@@ -186,5 +214,5 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   var air: vec3f;
   airBefore_(way, to, o, off, high, &through, &air);
   // (The land under them dimmed, never the air before them.)
-  return vec4f(asSeen(hides * cloud * through + (1.0 - left) * fr.u_eye * air), 1.0 - left);
+  return nearOver_(vec4f(asSeen(hides * cloud * through + (1.0 - left) * fr.u_eye * air), 1.0 - left), near, w);
 }

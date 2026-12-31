@@ -71,6 +71,22 @@ In this order: **(a)** the systems over the noise, which only tears their edges;
 wind over a few short straight steps, as the high ones' streaks are now, never by bending their coordinates (that marbles: the owner's no-go), and thickness by degrees; **(d)** laid on a ball beside the video's frames, then a timing.
 **Done, all four, on 2026-12-29**: what it is now, [clouds from high up](../../rust/docs/systems/clouds-from-high-up.md); its rules, [weather and ground](../../rust/docs/systems/weather-and-ground.md). Slice 3 goes on.
 
+**Weather 5 is begun** (2026-12-31, the owner lifting the hold: "let the other ones pick up their work where they left off (weather, ground etc)"). In steps, each looked at, the first timed before it is kept:
+
+1. [ ] **The columns** (`draw/shaders/pass/cloudColumns.wgsl`, `draw/src/clouds/columns.rs`): what the flat clouds ask at each pixel (some 40 reads of the map and of the shapes) is worked out ahead into three windows round the eye, 24, 96 and
+   384 km to each side, a strip a beat: how deep in a low cloud, a middle one or a tower each place is, how much ice hangs over it, **the base and the thickness of what stands there**, over the land's own height. The march reads those, two reads a step, so that the clouds
+   near stand where the flat ones from high up lie.
+2. [ ] **The march** (`pass/cloudMarch.wgsl`): a quarter of the window's size, one ray in four a frame; it steps by how far the nearest cloud's outside is, the shapes heaping and tearing that outside. Lit by the sun through the masses, whole, not through their crumbs.
+3. [ ] **The rebuilding** at half the size (`pass/cloudKept.wgsl`), by the clouds' own distance, and the laying, in the pass that lays the flat ones, which stay for what lies farther than the march goes and for high above.
+4. [ ] **Their shade** on the land from the same columns; then the light under a deck, the mirrors, the eye's metering.
+5. [ ] **The kinds**: towers leaning, anvils, torn bases, rows and waves; a cyclone's eye; a sheet of fifty towers.
+6. [ ] Both cockpits, fast flight, the culling test, the timing; the flat sheet under which one stands goes.
+
+**Kept from what was won** (Debug - Sky and space speed, 2026-12-31: from 2,500 km 21.0 to 18.0 ms a whole frame): the shade and the tops towards the sun stay at half the size (`pass/cloudCast.wgsl`); `pass/clouds.wgsl` reads the shapes no oftener a pixel than it did; where the clouds lie and how they shade is said once, in `cloud_met.wgsl`; nothing of the shapes or the map is worked out whole on the window's thread.
+
+Changed from [part 07](07-clouds-drawn.md): the clouds' shape is a distance to their outside, not a cover cut by a noise at each step (long steps where nothing is, and a base and a top that are lengths); no noise is made anew, the four of the flat clouds' block serve (`shapes.rs`); no near part at another size till a
+flight through one asks for it. **Nothing here shuts out** a volcano's skirts and hats of cloud, lights under a cloud's base, or ash in the air ([rust-plan 33, 10](../rust-plan/33-volcanoes/10-the-line-with-the-weather.md)): each is one more kind in a column, one more light at a step.
+
 **Clouds from the ground, a stand-in, before weather 5** (the owner, 2026-12-29: "Is there a way you could display the clouds from the ground already? Can be a placeholder flat version of the ones you have from space right now, set high up, just to
 have some shadow and cloud coverage over the land initially"). It comes before the rest of slice 3. The same clouds, the same pass: one flat sheet some 6 km up, seen from under it and from over it, its shade laid on all that stands under it, the
 sun's glare dimmed as much as it is covered. Built, looked at and timed that day: 0.35 to 2 ms a frame from the ground to 12 km, every view over 60 frames a second at 2560 × 1440. A world gone to by its gate or opened in place keeps the switch (it had lost its clouds). **Not in it, left to weather 5**: any thickness, a cloud one flies through, clouds mirrored in water, the land's light turned grey under a deck, the eye opening for it.

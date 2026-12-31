@@ -2,7 +2,7 @@
 use base::bytemuck::Zeroable;
 
 use super::Grounds;
-use super::systems::{Lows, Made, Systems, Systems_, over};
+use super::systems::{Lows, Made, Systems, Systems_, over_and_aloft};
 use crate::map::ways::V3;
 use crate::worlds::Placed;
 
@@ -16,12 +16,14 @@ pub struct AtEye {
     pub fog: f64,
     /// What its storms and its hour bring to the wind at its ground, over what always blows (`wind_at`): m/s, in its map's frame.
     pub wind: V3,
+    /// How its clouds go aloft over it, km/h, in the same frame.
+    pub aloft: V3,
 }
 impl AtEye {
     /// None at all: held so for tests, for pictures and where one asks for it.
-    pub const CLEAR: AtEye = AtEye { sun: 0.0, over: 0.0, falls: 0.0, snow: 0.0, fog: 0.0, wind: [0.0; 3] };
+    pub const CLEAR: AtEye = AtEye { sun: 0.0, over: 0.0, falls: 0.0, snow: 0.0, fog: 0.0, wind: [0.0; 3], aloft: [0.0; 3] };
     fn each(&self, to: &AtEye, f: impl Fn(f64, f64) -> f64) -> AtEye {
-        AtEye { sun: f(self.sun, to.sun), over: f(self.over, to.over), falls: f(self.falls, to.falls), snow: f(self.snow, to.snow), fog: f(self.fog, to.fog), wind: core::array::from_fn(|k| f(self.wind[k], to.wind[k])) }
+        AtEye { sun: f(self.sun, to.sun), over: f(self.over, to.over), falls: f(self.falls, to.falls), snow: f(self.snow, to.snow), fog: f(self.fog, to.fog), wind: core::array::from_fn(|k| f(self.wind[k], to.wind[k])), aloft: core::array::from_fn(|k| f(self.aloft[k], to.aloft[k])) }
     }
     /// So far on its way to another.
     pub fn towards(&self, to: &AtEye, k: f64) -> AtEye {
@@ -55,15 +57,19 @@ impl AtEye {
         all.give(made, &mut told);
         let grounds = Grounds::new(table, made.tracks.clock.season_at(hours));
         let eye = up.0;
-        let [(sun, _), (over, here)] = [sun, up].map(|(d, showers)| {
-            let o = over(&p.numbers, &told, d, &grounds.at(d));
+        let [(sun, _), (over, (here, goes))] = [sun, up].map(|(d, showers)| {
+            let (o, aloft) = over_and_aloft(&p.numbers, &told, d, &grounds.at(d));
             let [low, middle, high, tower] = [o.low, o.middle, o.high, o.tower].map(f64::from);
             let tower = tower + (showers - tower) * singly;
-            (1.0 - (1.0 - 0.95 * low) * (1.0 - 0.95 * middle) * (1.0 - 0.4 * high) * (1.0 - tower), o)
+            (1.0 - (1.0 - 0.95 * low) * (1.0 - 0.95 * middle) * (1.0 - 0.4 * high) * (1.0 - tower), (o, aloft))
         });
         let always = super::wind_at(&p.numbers, table, eye, made.tracks.clock.lean_at(hours));
         let wind = core::array::from_fn(|k| f64::from(here.wind[k]) - always.to[k] * always.speed);
         let [rain, steady, fog, warmth] = [here.rain, here.steady, here.fog, here.warmth].map(f64::from);
-        AtEye { sun, over, falls: rain + (steady + rains - rain) * singly, snow: 1.0 - base::sums::smooth(1.0, 3.0, warmth), fog, wind }
+        let l = base::sums::far(eye[0], eye[2]).max(1e-9);
+        let east = [eye[2] / l, 0.0, -eye[0] / l];
+        let north = crate::map::ways::cross(eye, east);
+        let aloft = core::array::from_fn(|k| east[k] * goes[0] + north[k] * goes[1]);
+        AtEye { sun, over, falls: rain + (steady + rains - rain) * singly, snow: 1.0 - base::sums::smooth(1.0, 3.0, warmth), fog, wind, aloft }
     }
 }

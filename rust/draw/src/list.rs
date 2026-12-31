@@ -23,6 +23,13 @@ pub enum Res {
     History,
     /// The sun's light spread toward it, at a quarter of the size.
     Shafts,
+    /// The clouds near as this frame's rays found them, a quarter of the size (`pass/cloudMarch.wgsl`): their light, how far off they are; the same put together over the frames, at half the size
+    /// (`pass/cloudKept.wgsl`), and as it was a frame ago.
+    Marched,
+    MarchedFar,
+    CloudsNow,
+    CloudsNowFar,
+    CloudsWere,
     /// The shade the clouds lay and how high their tops stand towards the sun, at half the size (`pass/cloudCast.wgsl`).
     Cast,
     View,
@@ -52,6 +59,11 @@ pub fn made_by_a_pass(name: &str) -> Option<Res> {
         "u_smoothed" => Res::Smoothed,
         "u_before" => Res::History,
         "u_shafts" => Res::Shafts,
+        "u_cloudMarched" => Res::Marched,
+        "u_cloudMarchedFar" => Res::MarchedFar,
+        "u_cloudsNow" => Res::CloudsNow,
+        "u_cloudsNowFar" => Res::CloudsNowFar,
+        "u_cloudsWere" => Res::CloudsWere,
         "u_cloudCast" => Res::Cast,
         _ => return None,
     })
@@ -87,6 +99,8 @@ pub enum When {
     Shown,
     /// Only where the world's clouds are drawn (`clouds.rs`).
     Clouded,
+    /// Only where some of them are marched through (`clouds/columns.rs`).
+    Marched,
     /// Only where some far trees are seen as dots.
     Dotted,
     /// Only where some of the land near may lie under water (`waters.rs`).
@@ -140,9 +154,13 @@ pub const FRAME: &[Pass] = &[
     Pass { name: "behind", programs: &[], reads: &[Res::Colour], into: Into::Copied(Res::Colour, Res::Behind), when: When::Watered },
     Pass { when: When::Watered, ..drawn("water", &["water"], &[Res::Packed, Res::Depth, Res::Behind, Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))) },
     // (A world's clouds from high up, over its land and round its edge, behind what stands nearer: by the depth.)
-    // (What is as well asked at half the size, first.)
+    // (Those near, marched through first, a ray of four a frame, and put together with the frames before.)
+    Pass { when: When::Marched, ..drawn("cloudMarch", &["cloudMarch"], &[Res::Depth], &[(Res::Marched, true), (Res::MarchedFar, true)], None) },
+    Pass { when: When::Marched, ..drawn("cloudKept", &["cloudKept"], &[Res::Depth, Res::Marched, Res::MarchedFar, Res::CloudsWere], &[(Res::CloudsNow, true), (Res::CloudsNowFar, true)], None) },
+    Pass { name: "cloudsWere", programs: &[], reads: &[Res::CloudsNow], into: Into::Copied(Res::CloudsNow, Res::CloudsWere), when: When::Marched },
+    // (What is as well asked at half the size.)
     Pass { when: When::Clouded, ..drawn("cloudCast", &["cloudCast"], &[Res::Depth], &[(Res::Cast, true)], None) },
-    Pass { when: When::Clouded, ..drawn("clouds", &["clouds"], &[Res::Depth, Res::FarAir, Res::Cast], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))) },
+    Pass { when: When::Clouded, ..drawn("clouds", &["clouds"], &[Res::Depth, Res::FarAir, Res::Cast, Res::CloudsNow, Res::CloudsNowFar], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))) },
     // (What is seen through, last, over all that is behind it: the event horizon, its depth first, and the kawoosh laid on the view; the place behind the
     // water in the world's stead once the eye is past it, and the outline left in the water (`through.rs`); then the jumper's
     // glass and its glows, over all that is seen through them or round them, the sky too.)
@@ -217,7 +235,7 @@ mod tests {
 
     #[test]
     fn each_pass_reads_what_is_already_made() {
-        let mut made = vec![Res::FarAir, Res::History, Res::WallsWere];
+        let mut made = vec![Res::FarAir, Res::History, Res::WallsWere, Res::CloudsWere];
         for p in FRAME {
             for r in p.reads.iter().copied().chain(p.goes_on()) {
                 assert!(made.contains(&r), "{} reads {r:?}, not made yet", p.name);

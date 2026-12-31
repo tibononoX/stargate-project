@@ -161,6 +161,9 @@ draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
 # A world's clouds from high up, behind the weather's switch: draw/src/clouds.rs.
 draw cloudCast pass/sky_corners pass/cloudCast
+run cloudColumns pass/cloudColumns.worked
+draw cloudMarch pass/sky_corners pass/cloudMarch
+draw cloudKept pass/sky_corners pass/cloudKept
 draw clouds pass/sky_corners pass/clouds
 draw smooth pass/window pass/smooth
 # The one pass that gives the light to the screen (docs/rust-plan/15-the-new-light).

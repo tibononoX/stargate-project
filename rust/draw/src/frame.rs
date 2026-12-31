@@ -113,6 +113,7 @@ impl Scene {
         let now = match FRAME[k].when {
             When::Climbing => self.climbed && self.given.kind != "airless",
             When::Clouded => self.clouds.drawn(),
+            When::Marched => self.clouds.marched() && !self.beside_only,
             When::Dotted => self.dots_told() > 0,
             When::Watered => !self.watered.is_empty() && !self.beside_only,
             When::Always | When::Shown => FRAME[k].name != "walls" || !self.trust.rock_anew,
@@ -377,7 +378,7 @@ impl Scene {
                         "beyond" | "beyondHim" => OF_HIM,
                         _ => 1,
                     });
-                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "clouds" | "cloudCast" | "imprint") { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "clouds" | "cloudCast" | "cloudMarch" | "cloudKept" | "imprint") { 4 } else { 3 }, 0..1);
                 }
             }
         }
