@@ -39,7 +39,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 - `desk/src/posed.rs`
 - `desk/src/controls.rs`, `desk/src/controls/viewed.rs` (free view)
 - `desk/src/torch.rs`
-- `desk/tests/by_the_gate/torch.rs`
+- `desk/tests/by_the_gate/main.rs` (one program: its four files, on one world), `desk/tests/by_the_gate/torch.rs`
 - `desk/src/piloting.rs`, `desk/src/stops.rs`, `desk/src/berths.rs` (the ships on the world one is on, the one at hand), `desk/src/fleet.rs` (where every other was left, kept in a file beside the game's settings)
 - `desk/src/switching.rs`
 - `desk/src/ahead.rs`
