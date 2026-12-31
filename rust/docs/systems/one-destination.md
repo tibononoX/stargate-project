@@ -18,7 +18,7 @@ from it and from how one travels, the way there is worked out each frame, a few 
 **Door**: `sim::way`: `To` (`new`, `same`, `line`, `read`), `What`, `way` (from a `From`, a `By`, a `Route`) and the `Way` it gives (`legs`, `first`, `goal`, `there`, `no`, `one_way`), `Leg`, `Goal`, `No`;
 `desk::placed::destined`: `Destined` (`at`, `way`, `came`), `Aimed`, `Flown::goes`, `goes_to_system`; `ui::going`: `Going` (told to the screens), `Sign` (what a place is shown by), `speaks`, `in_corner`.
 
-Door sum: `b56d8b8e`
+Door sum: `1d96f9f7`
 
 ## In and out
 
