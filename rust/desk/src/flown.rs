@@ -15,7 +15,7 @@ use world::worlds::{Eye, Which};
 use crate::card::Card;
 use crate::fly::WIDE;
 use crate::lent::lent;
-use crate::made::{LONG, Made};
+use crate::made::{Made, Patience};
 use crate::open;
 use crate::start::From;
 
@@ -694,17 +694,18 @@ impl Flown {
 
     /// All it wants waited for: its land whole, its light read back, the eye settled.
     pub fn settled(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
-        let from = Instant::now();
         let mut come = crate::loading::Forward::default();
+        let mut patience = Patience::new(pool);
         pool.all_hands(true);
         // (Its trees first, grown on the pool's threads.)
-        while !self.bare && (self.forest.waits() || self.creepers_wait()) && from.elapsed() < LONG {
+        while !self.bare && (self.forest.waits() || self.creepers_wait()) && patience.lasts(pool) {
             self.forest.taken(card, scene);
             self.waits_told(card, &mut come);
             std::thread::sleep(Duration::from_millis(1));
         }
         // (The land its own while after the trees: grown slowly, with the processor busy, they had taken all of it, and the land failed at once.)
         let from = Instant::now();
+        let mut patience = Patience::new(pool);
         let mut still = 0;
         self.whole = true;
         while still < 40 {
@@ -722,10 +723,10 @@ impl Flown {
             let waiting = self.waited();
             // (Its clouds too, which no loading screen waits for: they come in on their own as one plays.)
             still = if self.clouded.waits() || waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
-            if from.elapsed() > LONG {
+            if still == 0 && !patience.lasts(pool) {
                 pool.all_hands(false);
                 let what: Vec<&str> = waiting.iter().filter(|w| w.0).map(|w| w.1).collect();
-                return Err(format!("not settled in {} s: {} still wait ({} pieces; its clouds {}; its trees: {}; {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.clouded.waits_for(scene), self.forest.waits_for(), self.over.land.told()));
+                return Err(format!("not settled in {:.0} s, {}: {} still wait ({} pieces; its clouds {}; its trees: {}; {})", from.elapsed().as_secs_f64(), patience.told(pool), what.join(", "), self.over.land.waiting(), self.clouded.waits_for(scene), self.forest.waits_for(), self.over.land.told()));
             }
         }
         self.whole = false;
