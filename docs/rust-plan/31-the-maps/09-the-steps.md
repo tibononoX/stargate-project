@@ -11,7 +11,7 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 | MP2 | **One destination, everywhere.** **Built**, 2026-12-29. Set anything as where one goes, at any depth; the compass, the ship's glass and the DHD follow it; the corner tells the leg; it lets go on arriving | 12 to 18 | MP1 | Game - UI; Game - Spaceships |
 | MPT | **Gates to test on.** **Built**, 2026-12-29. A developers' switch adds to the address book a gate for each biome and each kind of ground, by name. Asked for by the owner, 2026-12-29; before MP3 | 4 to 7 | MP2 | Game - UI |
 | MP3 | **By the gate.** **Built**, 2026-12-31. The corner's address ticked off as one dials, beside the DHD's next key, which is lit today; the address glowing on the gate's ring, the next glyph brighter, only where the DHD does not work (the owner, 2026-12-31) | 4 to 8 | MP2 | Game - UI |
-| MP4 | **Marks on foot.** A mark made by looking; marks one chose seen in the view; the way back to the gate from anywhere | 6 to 10 | MP1; better after the person's PE4 | Game - Person |
+| MP4 | **Marks on foot.** **Begun**, 2027-01-01. A mark made by looking; marks one chose on the compass; the way back to the gate from anywhere | 6 to 10 | MP1; better after the person's PE4 | Game - UI |
 | MP5 | **One wheel.** Five stops, the trail, the wheel towards the pointer and back, down to the ground and up in one movement | 14 to 22 | MP0 | Game - UI |
 | MP6 | **The menus put right.** One list, one card, one corner at every stop; search over everything; a scale bar everywhere | 10 to 16 | MP5 | Game - UI |
 | MP7 | **By a controller.** All of the map without a mouse | 6 to 10 | MP6 | Game - UI |
@@ -55,7 +55,11 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 - Checked by: in an open copy, two symbols dialled by hand, ticked off in the corner, the third lit there and on the DHD, the ring dark but for its chevrons. The glow itself, before it was put out: by day and by night from 6 to 110 m, blue, unlike a chevron locked; about a quarter of the ring is under the ground, so a symbol to dial may be hidden there. Not looked at: in fog, for no order brings one.
 - **What MP4 needs**: the store keeps marks already (`sim/src/places/store.rs` `Marks`; what the maps are told of them, `ui/src/map/marked.rs` `Places`); the compass shows the destination alone (`Destined::aimed`, `desk/src/placed/destined.rs`), so marks "shown in the view" are to be told beside it; the corner's lines are `ui/src/map/going.rs` `in_corner`.
 
-**MP4. Marks on foot.** The mark key on what one looks at ([the person](../30-the-person/04-seeing-and-using.md)'s list of what can be used, or a key of its own until PE4); marks "shown in the view" on the compass and at their place.
+**MP4. Marks on foot.** **Begun**, 2027-01-01, on the owner's word ("Go ahead"), by Game - UI. A key of its own, P, as on the map (`ui/src/controls.rs` `OWN`), and not the use key's: what is marked is a place, not a thing to use.
+- **On the compass alone, nothing at their place in the view**: the owner's answer of 2026-12-29 ("Yes, use the compass, no column of light") holds for marks as for the destination, over what this step first said. A mark is put there from its card ("On the compass"), no at first; one just made is on it for 8 s. The one faced has its name and how far.
+- **The way back**: the gate is on the compass whenever one is on foot on its world, more than 25 m from it, fainter than where one goes.
+- What stands in the look stops it (a tree within 50 m, a boulder, the gate, the ship within 300 m): `desk/src/placed/on_foot.rs`. In a cave, where he stands is marked.
+- Not done: a controller's button for it (none is free by the plan's table: Y is the use button on foot); through binoculars (PE7).
 - Checked by: a mark made on a far slope lies on it; ten marks shown do not hide the view's middle.
 
 **MP5. One wheel.** Ticket 220 with it: no land drawn while the map covers it. `ui/src/map/ladder.rs`; `Level` grows a stop; the passage between Region and Ground by the backlog's recipe (`desk/src/walking.rs` `aloft`, the game's own camera); the trail; the tabs kept, five. **By [the feel of the zoom](03-one-zoom.md#the-feel-of-the-zoom-the-owner-2026-12-29)**: nothing moves but by the player.

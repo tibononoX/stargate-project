@@ -13,6 +13,7 @@ The one store of what the player keeps of where they have been: marks on the gro
 - `desk/src/placed.rs`
 - `desk/src/placed/asked.rs`
 - `desk/src/placed/looked.rs`
+- `desk/src/placed/on_foot.rs`
 - `ui/src/map/marked.rs`
 - `ui/src/map/balls.rs`
 
@@ -37,6 +38,10 @@ itself, lent to the screens; the 32 nearest of the world one is on, each with ho
 - **On the map** (`balls.rs`): a ball 30 points or more round its middle has its marks on its near side, turned by the meridian its ground is drawn by (`Sys::zero`); a smaller one, their count by its name. Marks that would
   lie over one another are one, with how many are under it.
 
+- **On foot** (`on_foot.rs`, 2027-01-01): a key (P) marks what the middle of the view is on, from his own head on: the ground, by the same job as from a ship, or what stands before it (a tree, a boulder, the
+  gate, the ship: `between::things_in`, `Forest::stands_near`). In a cave, where he stands. The corner says its name for 8 s, or that nothing was there.
+- **On the compass** (`Flown::beside`, `ui::ground::Beside`): the gate, 25 m off or more, then the eight nearest of the marks put there from their card (`Mark::shown`); fainter than where one goes, the one faced named. Never in the view itself.
+
 ## What is modular
 
 An icon: a line of `Icon` (`sim/src/places/store.rs`) and its lines in `marked.rs`. What is kept of a mark: a field at the end of its line, which an older game keeps without knowing it.
@@ -48,6 +53,8 @@ An icon: a line of `Icon` (`sim/src/places/store.rs`) and its lines in `marked.r
 - A mark adds a line; two copies open at once lose nothing of each other's; another program's file is left alone: `two_copies_open_at_once_lose_nothing`.
 - The marks of before are moved, a world's at a time: `the_marks_of_before_are_read_by_world`.
 - A place marked on a ball is seen where it was marked: `a_mark_is_made_and_seen_on_the_planet_s_ball`. The ground's window and the look through it agree: `the_window_and_the_way_through_it_agree`.
+- A mark is made once a press, on foot alone: `a_place_is_marked_once_a_press_on_foot`; a look stops at what stands in its way: `a_look_stops_at_what_stands_in_its_way`.
+- Those put on the compass are had by their body: `marks_shown_on_foot_are_had_by_their_body`; the one faced alone is named: `the_place_faced_is_named`.
 - Those over one another are shown as one, with their count: `those_over_one_another_are_shown_as_one`. Every icon its own: `twelve_icons_each_its_own`.
 - On a ship, the one picked stays as the nearest change: `the_mark_picked_stays_as_the_nearest_change`.
 - A moon neared stays drawn, and the gate's world is another's from it: `a_moon_neared_stays_and_the_gate_s_world_is_asked_for_from_it`.
@@ -63,5 +70,4 @@ A frame: nothing, but where the world, the store or the place has changed; then 
 
 ## State
 
-Works on Windows (2026-12-29). In a browser it is kept in the page's storage, whole at each change, where some 5 MB have room; a storage that is full is not told yet. Not done yet: marks seen on foot (MP4 of
-[the maps](../../../docs/rust-plan/31-the-maps.md)), a spot in space made from a ship.
+Works on Windows (2026-12-29). In a browser it is kept in the page's storage, whole at each change, where some 5 MB have room; a storage that is full is not told yet. Not done yet: a spot in space made from a ship.
