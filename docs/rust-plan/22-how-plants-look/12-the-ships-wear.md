@@ -120,7 +120,7 @@ From none to all, and from all to none where nothing hastens it: the constants o
 ## What was seen
 
 - In the game: deserts 18 and 24, the jungle 3000, snow on 3015, 153 and 3374. A jumper of world 24 put beside world 3374's own (its line in `ships.txt`), sandy as it came, half under snow and
-  rime after three minutes, none of its sand left after an hour (`worn 3`, `worn 60`). The test flies one through the gate: `desk/tests/ships.rs`.
+  rime after three minutes, none of its sand left after an hour (`worn 3`, `worn 60`). The test flies one through the gate: `desk/tests/by_the_gate/ships.rs`.
 - The Tel'tak shows less sand than the jumper: its slopes are steep and it mirrors the sky.
 - **What it costs**, alone, 2560 x 1440, the ships from close by, with their marks and without, twice: the Tel'tak 0.3 to 0.45 ms a frame, the jumper 0.2 and less.
   The uneven paint against the first (SW1b, that day, twice, worlds 3000 and 3374, both ships from close by and the gate from 5 m): 0.1 to 0.3 ms more in the jungle, none on the ice, where the gate is

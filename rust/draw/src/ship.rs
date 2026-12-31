@@ -287,7 +287,7 @@ impl crate::scene::Scene {
         self.ship.pending.clear();
         self.ship.view.clear();
     }
-    /// The draws of one of its programs into the view let go, this frame: what lies behind them seen as it is without them (`desk/tests/windshield.rs`).
+    /// The draws of one of its programs into the view let go, this frame: what lies behind them seen as it is without them (`desk/tests/by_the_gate/windshield.rs`).
     pub fn ship_left(&mut self, program: &str) {
         self.ship.view.retain(|d| d.program != program);
     }
