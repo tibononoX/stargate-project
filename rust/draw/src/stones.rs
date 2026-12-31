@@ -32,7 +32,7 @@ pub const fn slot(kind: usize, form: usize, level: Level) -> usize {
 
 impl crate::scene::Scene {
     /// Its world's stones' numbers told: from now on what their programs read.
-    pub fn stones_told(&self, queue: &crate::Queue, kinds: &Kinds) {
+    pub fn stones_told(&self, queue: &crate::writes::Queue, kinds: &Kinds) {
         if let Some(b) = self.data.buffers.get(BLOCK) {
             queue.put(b, 0, bytemuck::bytes_of(kinds));
         }

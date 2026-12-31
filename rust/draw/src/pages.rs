@@ -88,7 +88,7 @@ impl Pages {
     }
 
     /// These drawn, each into its layer. False: their program is not there yet.
-    pub fn make(&self, queue: &crate::Queue, encoder: &mut wgpu::CommandEncoder, by: (&Programs, &Groups, &Data), index: u32, these: &[Paging]) -> bool {
+    pub fn make(&self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, by: (&Programs, &Groups, &Data), index: u32, these: &[Paging]) -> bool {
         let (programs, groups, data) = by;
         let (Some(Made::Draws(program)), Some((own, draw))) = (programs.get("pages", None), groups.own.get("pages")) else { return false };
         for (k, p) in these.iter().enumerate() {

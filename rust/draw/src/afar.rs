@@ -118,7 +118,7 @@ struct Bound {
 
 /// What a page is baked with.
 pub struct By<'a> {
-    pub queue: &'a crate::Queue,
+    pub queue: &'a crate::writes::Queue,
     pub programs: &'a Programs,
     pub groups: &'a Groups,
     pub data: &'a Data,
@@ -127,11 +127,11 @@ pub struct By<'a> {
 impl Afar {
     /// Its pages (some 134 MB) and the squares they are baked from (some 54), of no scene yet: made on any thread (22 ms and more in a frame), then put
     /// in a scene's place (`Scene::afar_given`).
-    pub fn made(device: &wgpu::Device, queue: &crate::Queue) -> Afar {
+    pub fn made(device: &wgpu::Device, queue: &crate::writes::Queue) -> Afar {
         Afar::made_so(device, queue, |_| {})
     }
     /// The same, `blanks` done to each picture of its pages as it is made.
-    fn made_so(device: &wgpu::Device, queue: &crate::Queue, blanks: impl Fn(&wgpu::Texture)) -> Afar {
+    fn made_so(device: &wgpu::Device, queue: &crate::writes::Queue, blanks: impl Fn(&wgpu::Texture)) -> Afar {
         use wgpu::TextureUsages as U;
         let made = |label: &str, layers: usize, sizes: u32, format, usage| {
             device.create_texture(&wgpu::TextureDescriptor {
@@ -209,7 +209,7 @@ impl Afar {
         Afar { kept, baking, frames, lattices: Lattices::zeroed(), squares, places, bound: None, halve, halving, fed: false, timer }
     }
     /// The same, its pages blanked too, on a job's thread; `between`: the frame's turn at the card (`blank.rs`).
-    pub fn made_blank(device: &wgpu::Device, queue: &crate::Queue, between: fn()) -> Afar {
+    pub fn made_blank(device: &wgpu::Device, queue: &crate::writes::Queue, between: fn()) -> Afar {
         Afar::made_so(device, queue, |t| crate::blank::blank(device, queue, &[t], || { between(); true }))
     }
     /// Its pages put where a scene's shaders read them.
@@ -464,7 +464,7 @@ impl crate::scene::Scene {
     pub fn afar(
         &mut self,
         device: &wgpu::Device,
-        queue: &crate::Queue,
+        queue: &crate::writes::Queue,
         encoder: &mut wgpu::CommandEncoder,
         frame: &Frame,
         (told, place, squares): (&Told, &Placed, &Squares),
@@ -493,7 +493,7 @@ impl crate::scene::Scene {
     }
     /// Its pages as the card has them (`Afar::NAMES`), at one of their half sizes, one after the other, four bytes a point: waited for, for tools, never a
     /// frame. None before one is baked.
-    pub fn afar_read(&self, device: &wgpu::Device, queue: &crate::Queue, size: u32) -> Option<[Vec<u8>; KEPT]> {
+    pub fn afar_read(&self, device: &wgpu::Device, queue: &crate::writes::Queue, size: u32) -> Option<[Vec<u8>; KEPT]> {
         let a = self.ground.as_ref()?.afar.as_ref()?;
         let [x, y, z] = a.kept.each_ref().map(|t| crate::pictures::read_layers_at(device, queue, t, (0, PAGES as u32), size).ok());
         Some([x?, y?, z?])
@@ -506,7 +506,7 @@ impl crate::scene::Scene {
 
 /// Its table as it changed this beat: all of it (another world's may be there), or its rows that changed, and how far each page has come in while any
 /// is coming.
-pub fn tell(queue: &crate::Queue, data: &Data, told: &Told) {
+pub fn tell(queue: &crate::writes::Queue, data: &Data, told: &Told) {
     let Some(b) = data.buffers.get(TABLE) else { return };
     if told.told {
         queue.put(b, 0, bytemuck::cast_slice(&told.table));

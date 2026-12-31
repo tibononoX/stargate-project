@@ -121,7 +121,7 @@ pub struct Gate {
 #[derive(Default)]
 struct Same(Option<(wgpu::Buffer, Vec<f32>)>);
 impl Same {
-    fn tell(&mut self, queue: &crate::Queue, to: &wgpu::Buffer, numbers: &[f32]) {
+    fn tell(&mut self, queue: &crate::writes::Queue, to: &wgpu::Buffer, numbers: &[f32]) {
         match &mut self.0 {
             Some((b, last)) if b == to && last == numbers => return,
             Some((b, last)) if b == to => {
@@ -135,7 +135,7 @@ impl Same {
 }
 impl Kept {
     /// Of these pieces, in the order they are drawn.
-    pub fn of(device: &wgpu::Device, queue: &crate::Queue, pieces: &[Piece]) -> Kept {
+    pub fn of(device: &wgpu::Device, queue: &crate::writes::Queue, pieces: &[Piece]) -> Kept {
         let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
         let numbers: Vec<f32> = (0..DRAWN).map(|i| i as f32).collect();
         let numbers = buffer("the gate's drawn", bytemuck::cast_slice(&numbers), wgpu::BufferUsages::VERTEX);
@@ -168,7 +168,7 @@ impl Kept {
 impl Gate {
     /// This frame: what it is told and which of its lines are drawn (none: there is none here); `seen`: whether it is in the view (out of it, it
     /// still casts its shadow).
-    pub fn tell(&mut self, queue: &crate::Queue, data: &Data, now: Option<(&Told, Cuts)>, seen: bool) {
+    pub fn tell(&mut self, queue: &crate::writes::Queue, data: &Data, now: Option<(&Told, Cuts)>, seen: bool) {
         (self.here, self.shown) = (now.is_some(), now.is_some() && seen);
         let (Some((told, cuts)), Some(b)) = (now, data.buffers.get(BLOCK)) else { return };
         self.cuts = cuts;
@@ -230,13 +230,13 @@ impl crate::scene::Scene {
         !self.gate.pieces.is_empty() && self.data.buffers.contains_key(BLOCK)
     }
     /// The gate's light on what is round it, this frame: its block's numbers in their order (`Gate_`).
-    pub fn gate_light(&mut self, queue: &crate::Queue, numbers: &[f32]) {
+    pub fn gate_light(&mut self, queue: &crate::writes::Queue, numbers: &[f32]) {
         if let Some(buffer) = self.data.buffers.get("gate_") {
             self.gate.lit.tell(queue, buffer, numbers);
         }
     }
     /// The small lamps, with the new light (`sim::lamps`), each frame while there is any: where the boxes of the ground they light begin, each lamp, each box's own.
-    pub fn small_lamps(&mut self, queue: &crate::Queue, (by, lamps, boxes): ([f32; 4], &[f32], &[[u32; 4]])) {
+    pub fn small_lamps(&mut self, queue: &crate::writes::Queue, (by, lamps, boxes): ([f32; 4], &[f32], &[[u32; 4]])) {
         use core::mem::offset_of;
         let Some(buffer) = self.data.buffers.get("gate_") else { return };
         // (None, and none before: the lists are as they were, and nothing reads them.)
@@ -251,24 +251,24 @@ impl crate::scene::Scene {
         }
     }
     /// His flashlight, or the jumper's headlight, on what is round it this frame: its block's numbers in their order (`Torch_`; `sim::torch`).
-    pub fn torch_light(&mut self, queue: &crate::Queue, numbers: &[f32; 20]) {
+    pub fn torch_light(&mut self, queue: &crate::writes::Queue, numbers: &[f32; 20]) {
         if let Some(buffer) = self.data.buffers.get("torch_") {
             self.gate.carried.tell(queue, buffer, numbers);
         }
     }
     /// The lips of soil round the rocks near (`Mounds_`; `desk::lips`), told when they change.
-    pub fn lips_told(&self, queue: &crate::Queue, block: &made::Mounds_) {
+    pub fn lips_told(&self, queue: &crate::writes::Queue, block: &made::Mounds_) {
         if let Some(buffer) = self.data.buffers.get("mounds_") {
             queue.put(buffer, 0, bytemuck::bytes_of(block));
         }
     }
     /// This frame's gate: `Gate::tell`.
-    pub fn gate_told(&mut self, queue: &crate::Queue, now: Option<(&Told, Cuts)>, seen: bool) {
+    pub fn gate_told(&mut self, queue: &crate::writes::Queue, now: Option<(&Told, Cuts)>, seen: bool) {
         self.gate.tell(queue, &self.data, now, seen);
     }
     /// The gate's shadow added to the sun's near map, just drawn again as the light sees by `see`: where it stands, as it was last told. Nothing
     /// where there is none, or before the maps or its program are there.
-    pub(crate) fn gate_cast(&mut self, (device, queue): (&wgpu::Device, &crate::Queue), encoder: &mut wgpu::CommandEncoder, onto: usize, see: &[f32; 16]) {
+    pub(crate) fn gate_cast(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), encoder: &mut wgpu::CommandEncoder, onto: usize, see: &[f32; 16]) {
         const NAME: &str = "gateshade";
         let (Some(suns), Some(Made::Draws(program)), true) = (&self.suns, self.programs.get(NAME, None), self.gate.here && self.gate_has()) else { return };
         if self.gate.cast.is_none() {

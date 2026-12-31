@@ -119,7 +119,7 @@ fn worked_out(craft: Craft, level: usize, had: bool) -> Made {
     let under = sole(craft, &ship);
     ((ship, under), meshes, (!had).then(|| with_smaller(&glyph_picture())))
 }
-fn laid(card: (&wgpu::Device, &draw::Queue), (ship, meshes, bytes): Made, had: Option<wgpu::TextureView>) -> Ready {
+fn laid(card: (&wgpu::Device, &draw::writes::Queue), (ship, meshes, bytes): Made, had: Option<wgpu::TextureView>) -> Ready {
     (Arc::new(ship), Given::made(card, &meshes, had.ok_or(bytes.as_deref().unwrap_or_default())))
 }
 /// The windshield's signs' picture (`told::GLYPH_BOX`), its rows as the outlines' places give them: each sign filled by the
@@ -257,7 +257,7 @@ impl Shipped {
     /// How open the places by it are, given this scene: whether it is there, or it has none.
     fn shaded(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene) -> Result<bool, String> {
         let Some(made) = self.craft.spec().nooks else { return Ok(true) };
-        let lay = |device: &wgpu::Device, queue: &draw::Queue, n: Nooks| draw::ship::nooks((device, queue), n.size, &n.bytes);
+        let lay = |device: &wgpu::Device, queue: &draw::writes::Queue, n: Nooks| draw::ship::nooks((device, queue), n.size, &n.bytes);
         let (there, coming) = &mut self.nooks;
         if there.is_none() && now {
             (*there, *coming) = (Some(lay(&card.device, &card.queue, made())), None);

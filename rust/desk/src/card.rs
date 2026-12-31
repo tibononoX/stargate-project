@@ -13,7 +13,7 @@ const BLOCK: u64 = 32;
 pub struct Card {
     pub adapter: wgpu::Adapter,
     pub device: wgpu::Device,
-    pub queue: draw::Queue,
+    pub queue: draw::writes::Queue,
     pub name: String,
     /// Its driver, as it tells it.
     pub driver: String,

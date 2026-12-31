@@ -80,7 +80,7 @@ impl Shade {
         Ok(Shade { into, quarters, see, groups })
     }
     /// Drawn again. False: its program is not there yet.
-    pub fn draw(&self, queue: &crate::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, shared: &[wgpu::BindGroup; 3], data: &Data, told: (&[Quarter], &[f32; 16])) -> bool {
+    pub fn draw(&self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, shared: &[wgpu::BindGroup; 3], data: &Data, told: (&[Quarter], &[f32; 16])) -> bool {
         let Some(Made::Draws(program)) = programs.get("shade", None) else { return false };
         let many = told.0.len().min(4 * ROOM);
         queue.put(&self.quarters, 0, bytemuck::cast_slice(&told.0[..many]));

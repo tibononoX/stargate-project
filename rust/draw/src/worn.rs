@@ -25,7 +25,7 @@ impl crate::scene::Scene {
         self.data.buffers.entry(BLOCK.into()).or_insert_with(|| device.create_buffer(&d));
     }
     /// What lies on them now.
-    pub fn worn_told(&self, queue: &crate::Queue, now: &Worn) {
+    pub fn worn_told(&self, queue: &crate::writes::Queue, now: &Worn) {
         if let Some(buffer) = self.data.buffers.get(BLOCK) {
             queue.put(buffer, 0, bytemuck::bytes_of(now));
         }

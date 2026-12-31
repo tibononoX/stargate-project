@@ -84,7 +84,7 @@ impl Default for Afar {
 }
 
 /// Its six faces asked back, as they are, not waited for (the card's polled each frame).
-pub(crate) fn read_back(device: &wgpu::Device, queue: &draw::Queue, cube: &wgpu::Texture) -> (wgpu::Buffer, Arc<AtomicBool>) {
+pub(crate) fn read_back(device: &wgpu::Device, queue: &draw::writes::Queue, cube: &wgpu::Texture) -> (wgpu::Buffer, Arc<AtomicBool>) {
     let side = cube.width();
     let row = side * 4;
     let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
@@ -148,7 +148,7 @@ impl Afar {
     }
     /// A frame: those asked for (by the map and the sky) marked wanted, finer ones not let go, the last of those not kept made (`time`: the game's, its
     /// seasons'), baked by `scene` once made.
-    pub fn beat(&mut self, (device, queue): (&wgpu::Device, &draw::Queue), pool: &Pool, scene: &Scene, wanted: &[Ask], time: f64) {
+    pub fn beat(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), pool: &Pool, scene: &Scene, wanted: &[Ask], time: f64) {
         self.beats += 1;
         for k in &mut self.kept {
             if wanted.contains(&k.ask) {
@@ -231,7 +231,7 @@ impl Afar {
         self.making = Some(Making::Begins(w, pool.ask(Need::Ahead, move |_| begins())));
     }
     /// Its ground baked and kept, its moment told as at its gate, far over it; false, the program not there yet.
-    fn baked(&mut self, (device, queue): (&wgpu::Device, &draw::Queue), scene: &Scene, (w, place, over, with): (Ask, &Arc<Placed>, &mut Over, &mut Baking), time: f64) -> bool {
+    fn baked(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), scene: &Scene, (w, place, over, with): (Ask, &Arc<Placed>, &mut Over, &mut Baking), time: f64) -> bool {
         let Some(worlds) = &self.worlds else { return false };
         let Some(squares) = worlds.ids().find_map(|id| worlds.get(id)).map(|x| &x.squares) else { return false };
         let mut moment = Moment::default();

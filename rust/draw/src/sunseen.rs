@@ -74,7 +74,7 @@ impl SunSeen {
         }
     }
     /// Asked again once the last is read: `see` as the land's draws have it; `suns` the way to each one's middle in the land's frame, and its radius (0: none).
-    pub fn ask(&mut self, queue: &crate::Queue, see: &[f32; 16], suns: [[f32; 4]; SUNS]) {
+    pub fn ask(&mut self, queue: &crate::writes::Queue, see: &[f32; 16], suns: [[f32; 4]; SUNS]) {
         if self.state != State::Idle {
             return;
         }

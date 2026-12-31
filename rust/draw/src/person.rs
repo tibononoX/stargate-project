@@ -107,7 +107,7 @@ impl crate::scene::Scene {
         self.person_has() && self.person.whose == whose
     }
     /// This frame: what he is told (none: he is not here), the eye his bones are told from, and how the view shows him (he casts his shadow all the same).
-    pub fn person_told(&mut self, queue: &crate::Queue, now: Option<(&made::Person, [f64; 3])>, shows: Shows) {
+    pub fn person_told(&mut self, queue: &crate::writes::Queue, now: Option<(&made::Person, [f64; 3])>, shows: Shows) {
         (self.person.here, self.person.shows) = (now.is_some(), if now.is_some() { shows } else { Shows::Not });
         if let (Some((told, eye)), Some(b)) = (now, self.data.buffers.get(BLOCK)) {
             self.person.eye = eye;
@@ -115,7 +115,7 @@ impl crate::scene::Scene {
         }
     }
     /// His shadow added to the sun's near map, just drawn again as the light sees by `see`: as he was last told.
-    pub(crate) fn person_cast(&mut self, (device, queue): (&wgpu::Device, &crate::Queue), encoder: &mut wgpu::CommandEncoder, onto: usize, see: &[f32; 16]) {
+    pub(crate) fn person_cast(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), encoder: &mut wgpu::CommandEncoder, onto: usize, see: &[f32; 16]) {
         const NAME: &str = "personshade";
         let (Some(suns), Some(Made::Draws(program)), true) = (&self.suns, self.programs.get(NAME, None), self.person.here && self.person_has()) else { return };
         if self.person.cast.is_none() {

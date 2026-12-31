@@ -41,7 +41,7 @@ pub(crate) fn one_of(set: &wgpu::QuerySet, k: u32, [first, last]: [bool; 2]) -> 
 
 impl Times {
     /// None where the card tells no time.
-    pub fn new(device: &wgpu::Device, queue: &crate::Queue) -> Option<Times> {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue) -> Option<Times> {
         if !device.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
             return None;
         }

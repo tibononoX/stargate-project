@@ -9,7 +9,7 @@ mod lakes;
 pub mod laid;
 pub mod levels;
 pub mod lists;
-mod near;
+pub(crate) mod near;
 pub mod sights;
 pub mod streams;
 mod twigs;

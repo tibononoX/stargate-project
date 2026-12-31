@@ -1,8 +1,7 @@
 //! The ground of a world under whoever asks.
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 
 use base::bytemuck;
-use base::held::held;
 use base::num::{F8, M8, V2, Wide};
 
 use super::Placed;
@@ -26,11 +25,6 @@ pub struct Ground {
     at: Option<(Which, Tile)>,
     of: Option<Which>,
 }
-/// So many readers of a map are kept for whoever asks next: 8 MB each, as many as work at once while one plays.
-const SPARE: usize = 6;
-/// A map's readers, lent (`Ground::lent`): they go with it.
-#[derive(Default)]
-pub struct Readers(Mutex<Vec<Ground>>);
 /// The squares a reader on a job's thread asks for itself (`Ground::hold_own`): those of the tile it read last.
 #[derive(Default)]
 pub struct Own {
@@ -166,16 +160,10 @@ impl Ground {
     /// One of its map's, for whoever works a tile out: lent for as long as that lasts, for one is 8 MB, and each of the 132 makers of what grows and lies
     /// kept one or two (1.1 GB, 2026-12-31). It still holds the squares it read last; nothing is to be read there till it is asked to `hold`.
     pub fn lent<T>(p: &Placed, f: impl FnOnce(&mut Ground) -> T) -> T {
-        let spare = || held(&p.mapped.readers.0).unwrap_or_else(PoisonError::into_inner);
-        let had = spare().pop();
-        let mut ground = had.unwrap_or_else(|| Ground::new(p.mapped.map.size));
-        ground.moved();
-        let done = f(&mut ground);
-        let mut spare = spare();
-        if spare.len() < SPARE {
-            spare.push(ground);
-        }
-        done
+        p.mapped.reads(|ground| {
+            ground.moved();
+            f(ground)
+        })
     }
     /// The squares round the way d (the gate's frame) held, from where they are kept; another world's forgotten. False: one is not there yet, and nothing is to be
     /// read there till it is.

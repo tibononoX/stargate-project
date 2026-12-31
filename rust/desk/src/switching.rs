@@ -324,9 +324,8 @@ impl Flown {
             // (What the cabin leaves seen of the sun, till this one's scene has read it: its rays would come on for those beats.)
             self.over.back.sun_seen = old.back.sun_seen;
         }
-        let galaxy = old.light.galaxy.clone();
         // (The world left stays held, the nearest way back.)
-        let left = self.made.enter(world);
+        let (left, galaxy) = (self.made.enter(world), old.light.galaxy.clone());
         self.others.held.retain(|h| h.id != id);
         if to.is_some() {
             self.gate_left();

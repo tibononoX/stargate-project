@@ -27,7 +27,7 @@ fn a_lost_card_is_met() {
     }
 }
 
-/// What a frame writes by memory kept from frame to frame, as the window's do (`draw::Queue`), lands as the queue's own writes do: each there for the
+/// What a frame writes by memory kept from frame to frame, as the window's do (`draw::writes::Queue`), lands as the queue's own writes do: each there for the
 /// orders sent after it and not for those before, short ones and long ones in the order they were put, frame after frame.
 #[test]
 fn what_is_written_by_kept_memory_is_the_same() {

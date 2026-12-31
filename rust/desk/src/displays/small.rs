@@ -319,7 +319,7 @@ impl Small {
         PICTURE.map(|p| (p * self.fine).ceil() as u32)
     }
     /// The card told: whether anything is drawn.
-    pub fn told(&self, queue: &draw::Queue, scene: &mut Scene) -> bool {
+    pub fn told(&self, queue: &draw::writes::Queue, scene: &mut Scene) -> bool {
         !self.drawn.is_empty() && scene.solids_told(queue, &self.solids, &self.parts, &self.drawn)
     }
     fn corner(&self, room: Room) -> [u32; 4] {

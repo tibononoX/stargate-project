@@ -108,7 +108,7 @@ impl Horizon {
 
 impl crate::scene::Scene {
     /// The sheet laid (`sim::horizon::told::sheet`: two numbers a corner) and the blocks' room made, with its picture at a first size.
-    pub fn horizon_put(&mut self, (device, queue): (&wgpu::Device, &crate::Queue), corners: &[f32], triangles: &[u16], size: u32) -> Result<(), String> {
+    pub fn horizon_put(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), corners: &[f32], triangles: &[u16], size: u32) -> Result<(), String> {
         let buffer = |label, contents, usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
         let laid = (buffer("the horizon's sheet", bytemuck::cast_slice(corners), wgpu::BufferUsages::VERTEX), buffer("the sheet's triangles", bytemuck::cast_slice(triangles), wgpu::BufferUsages::INDEX));
         self.horizon.sheet = Some((laid.0, laid.1, triangles.len() as u32));
@@ -125,7 +125,7 @@ impl crate::scene::Scene {
         self.horizon.sheet.is_some() && self.horizon.picture.is_some() && self.data.buffers.contains_key(BLOCK) && self.data.pictures.contains_key(DISC)
     }
     /// Its picture at this size, px a side: made anew where it was another, its map of moments drawn again.
-    pub fn horizon_sized(&mut self, (device, queue): (&wgpu::Device, &crate::Queue), size: u32) -> Result<(), String> {
+    pub fn horizon_sized(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), size: u32) -> Result<(), String> {
         if self.horizon.picture.as_ref().is_some_and(|p| p.size == size) {
             return Ok(());
         }
@@ -158,7 +158,7 @@ impl crate::scene::Scene {
         self.regroup(device)
     }
     /// A whole picture drawn into `to` by a program of no corners of its own: over nothing or over what is there, by so many corners.
-    fn squared(&self, (device, queue): (&wgpu::Device, &crate::Queue), name: &str, to: &wgpu::TextureView, group: &wgpu::BindGroup, (clear, corners): (bool, u32)) {
+    fn squared(&self, (device, queue): (&wgpu::Device, &crate::writes::Queue), name: &str, to: &wgpu::TextureView, group: &wgpu::BindGroup, (clear, corners): (bool, u32)) {
         let Some(Made::Draws(program)) = self.programs.get(name, None) else { return };
         let mut encoder = device.create_command_encoder(&Default::default());
         {
@@ -175,7 +175,7 @@ impl crate::scene::Scene {
     }
     /// A step of this frame's picture drawn, as its program is told (today's `HorizonRenderer`'s draws, in its order): the surface over nothing,
     /// the foam over it, both into the picture or `aside`, over nothing where `clear`; the smear from aside into the picture.
-    pub fn horizon_pictured(&self, (device, queue): (&wgpu::Device, &crate::Queue), step: &Step, (aside, clear): (bool, bool)) {
+    pub fn horizon_pictured(&self, (device, queue): (&wgpu::Device, &crate::writes::Queue), step: &Step, (aside, clear): (bool, bool)) {
         let Some(picture) = &self.horizon.picture else { return };
         let (name, block, bytes, group, how): (_, _, &[u8], _, _) = match step {
             Step::Surface(told) => ("horizon", BLOCK, bytemuck::bytes_of(*told), 0, (clear, 4)),
@@ -188,7 +188,7 @@ impl crate::scene::Scene {
         self.squared((device, queue), name, to, &picture.groups[group], how);
     }
     /// This frame's sheet: what it is told (none: no wormhole, or out of the view); `solid`: calm water, what lies behind it hidden.
-    pub fn horizon_told(&mut self, queue: &crate::Queue, now: Option<&made::Sheet>, solid: bool) {
+    pub fn horizon_told(&mut self, queue: &crate::writes::Queue, now: Option<&made::Sheet>, solid: bool) {
         (self.horizon.shown, self.horizon.solid) = (now.is_some(), solid);
         self.horizon.middle = now.map_or(0.0, |s| s.u_centre);
         if let (Some(told), Some(b)) = (now, self.data.buffers.get(SHEET)) {

@@ -177,7 +177,7 @@ impl crate::scene::Scene {
 
     /// This frame's, for its picture, all within `used` px of its top left; drawn first in the frame, then let go. False: its picture or its programs are not there yet, and nothing will be
     /// drawn. Its trees wait for their pictures, a part of the ship for its mesh.
-    pub fn holo_told(&mut self, (device, queue): (&wgpu::Device, &crate::Queue), block: &Block, t: &Told<'_>) -> bool {
+    pub fn holo_told(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), block: &Block, t: &Told<'_>) -> bool {
         self.holo.told = None;
         let (Some(b), Some(land)) = (self.data.buffers.get(BLOCK).filter(|_| self.holo.colour.is_some()), self.data.buffers.get(LAND)) else { return false };
         let there = |name: &str| self.programs.get(name, None).is_some() && self.groups.own.contains_key(name);

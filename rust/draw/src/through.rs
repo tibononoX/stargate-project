@@ -95,7 +95,7 @@ impl Shown {
 
 impl crate::scene::Scene {
     /// This frame: what is told, what of it is drawn. After the frame's own numbers are (`told`): the sun's light in the eye is put out by it.
-    pub fn through_told(&mut self, queue: &crate::Queue, told: &Block, shown: Shown) {
+    pub fn through_told(&mut self, queue: &crate::writes::Queue, told: &Block, shown: Shown) {
         // (Nothing to do with the gate's water, nor a frame ago: told already.)
         let nothing = *told == Block::default() && shown == Shown::default();
         if nothing && self.through == shown && !self.aside.through {

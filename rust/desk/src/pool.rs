@@ -164,7 +164,7 @@ pub fn dress(numbers: &mut Tree, (whole, age): (&Whole, forms::age::Age), (phase
 }
 
 /// A tree grown with its levels on the card.
-fn laid(device: &wgpu::Device, _: &draw::Queue, p: Packed) -> (Packed, Levels) {
+fn laid(device: &wgpu::Device, _: &draw::writes::Queue, p: Packed) -> (Packed, Levels) {
     let levels = Levels::of(device, [&p.full, &p.mid, &p.far].map(|l| (&l.corners[..], &l.index[..], l.twigs)));
     (p, levels)
 }
@@ -246,7 +246,7 @@ impl Grown {
     }
     /// Those grown since it was last asked, onto the card, one of them pictured (`played`: a frame is to be kept, what goes there made on the pool's
     /// threads), or all of them.
-    pub fn taken(&mut self, card: (&wgpu::Device, &draw::Queue), scene: &mut Scene, played: Option<&Pool>) {
+    pub fn taken(&mut self, card: (&wgpu::Device, &draw::writes::Queue), scene: &mut Scene, played: Option<&Pool>) {
         // (Played on, one of them put there at a time: a world's thirty at once kept a frame 20 ms from the card's memory.)
         let mut laying = played.is_some() && self.asked.iter().any(|a| a.1.is_laid());
         let mut k = 0;
@@ -289,7 +289,7 @@ impl Grown {
         self.crowned |= self.canopy.taken(card, scene, played);
     }
     /// One tree's pictures made, if one has none and they can be.
-    fn pictured(&mut self, card: (&wgpu::Device, &draw::Queue), scene: &mut Scene, played: Option<&Pool>) -> bool {
+    fn pictured(&mut self, card: (&wgpu::Device, &draw::writes::Queue), scene: &mut Scene, played: Option<&Pool>) -> bool {
         if let Some(which) = self.unpictured.last().copied()
             && let Some(Some(m)) = self.models.get(which)
         {
@@ -336,7 +336,7 @@ impl Grown {
     }
     /// Each tree's look at this moment of its year, the north's and the south's `later` more: told again as the season goes on, a few a beat (`all`: at
     /// once), all of them in one beat where the year jumps. (Every tree was told anew as one more was there: 13 to 24 ms of a frame, 2026-12-25.)
-    pub fn looks(&mut self, queue: &draw::Queue, scene: &Scene, (phase, later): (f64, f64), all: bool) {
+    pub fn looks(&mut self, queue: &draw::writes::Queue, scene: &Scene, (phase, later): (f64, f64), all: bool) {
         let gone = self.told.map_or(0.0, |t| (t - phase).abs());
         let (begins, jumps) = (self.told.is_none() || gone >= 1e-4 && self.next >= self.models.len(), gone > JUMPS);
         if begins || jumps {
@@ -359,14 +359,14 @@ impl Grown {
         self.canopy.tell(&look, phase, later);
     }
     /// One of its trees told its look then.
-    fn dressed(&mut self, queue: &draw::Queue, scene: &Scene, which: usize, (phase, later): (f64, f64)) {
+    fn dressed(&mut self, queue: &draw::writes::Queue, scene: &Scene, which: usize, (phase, later): (f64, f64)) {
         let (Some(Some(m)), Some(Some((whole, _)))) = (self.models.get_mut(which), self.species.get(which / AGES.len())) else { return };
         let blossoms = which / AGES.len() == self.own.get(crate::blossom::KIND).copied().unwrap_or(usize::MAX);
         dress(&mut m.numbers, (whole, AGES[which % AGES.len()]), (phase, later), blossoms.then_some(self.blossom));
         scene.tree_told(queue, which, &m.numbers);
     }
     /// The far trees' groups' pictures, once every tree of the pool has its own: made from them, all of them or, played on, a page a beat.
-    fn group(&mut self, card: (&wgpu::Device, &draw::Queue), scene: &mut Scene, played: bool) {
+    fn group(&mut self, card: (&wgpu::Device, &draw::writes::Queue), scene: &mut Scene, played: bool) {
         if self.grouped || !self.asked.is_empty() || !self.unpictured.is_empty() || self.layers.iter().all(Option::is_none) {
             return;
         }
@@ -413,7 +413,7 @@ impl Grown {
     /// Those of the pool standing nearest among the trees past their middle level, nearest first (no more than there are layers): each wanted this beat;
     /// the first that has no larger pictures given the layer wanted least lately, and made (`all`: every one of them now), or made again once it bears
     /// others of its leaves than they show (`south`: the half of the planet one is on, by whose season they are).
-    pub fn want(&mut self, card: (&wgpu::Device, &draw::Queue), scene: &mut Scene, wanted: &[usize], (all, south): (bool, bool)) {
+    pub fn want(&mut self, card: (&wgpu::Device, &draw::writes::Queue), scene: &mut Scene, wanted: &[usize], (all, south): (bool, bool)) {
         self.beat += 1;
         for which in wanted.iter().take(NEAR_LAYERS as usize) {
             if let Some(l) = self.near.iter_mut().find(|l| l.0 == Some(*which)) {
@@ -464,7 +464,7 @@ impl Grown {
     }
     /// What those seen as dots are told of their own: the window's size, px; each kind's crown's colour on the whole, its firs' or its broadleaves' as
     /// the land has them from a little up (till they are read off its own pictures).
-    pub fn dots(&mut self, queue: &draw::Queue, scene: &Scene, window: [f32; 2]) {
+    pub fn dots(&mut self, queue: &draw::writes::Queue, scene: &Scene, window: [f32; 2]) {
         (self.dots.u_window, self.dots.u_cut, self.dots.u_groupPage) = (V2::new(window[0], window[1]), CUT, self.all.cast_signed());
         for (kind, tone) in self.dots.u_kindTones.iter_mut().enumerate() {
             // (Its crown's colour on the whole from a little up, off its own pictures; before they are read, its sort's as the land has it.)
@@ -474,7 +474,7 @@ impl Grown {
     }
     /// What those drawn by their pictures are told this beat: `zoom`, how big a tree is seen; `reach`, how far trees are drawn, `models`, how far as their models, m; each kind's look at
     /// this moment of its year.
-    pub fn afar(&mut self, queue: &draw::Queue, scene: &Scene, (zoom, reach, models): (f64, f64, f64), (phase, later): (f64, f64)) {
+    pub fn afar(&mut self, queue: &draw::writes::Queue, scene: &Scene, (zoom, reach, models): (f64, f64, f64), (phase, later): (f64, f64)) {
         (self.afar.u_zoom, self.afar.u_reach, self.afar.u_models) = (zoom as f32, reach as f32, models as f32);
         for (kind, s) in self.species.iter().enumerate() {
             let Some((whole, _)) = s else { continue };

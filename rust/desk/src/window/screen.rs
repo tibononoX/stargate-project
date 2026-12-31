@@ -30,7 +30,7 @@ impl Frame {
             Frame::Kept(t) => t,
         }
     }
-    pub fn shown(self, queue: &draw::Queue) {
+    pub fn shown(self, queue: &draw::writes::Queue) {
         if let Frame::Window(t) = self {
             queue.present(t);
         }

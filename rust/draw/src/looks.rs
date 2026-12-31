@@ -89,7 +89,7 @@ impl Scene {
         self.looks = Some(Painting { all, into, programs, none, painted: 0 });
     }
     /// Some more of those asked painted, `most` at the most, as their programs come; once the last is, they are what the stones read. True: none is left.
-    pub fn looks_painted(&mut self, (device, queue): (&wgpu::Device, &crate::Queue), most: usize) -> Result<bool, String> {
+    pub fn looks_painted(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), most: usize) -> Result<bool, String> {
         let Some(mut p) = self.looks.take() else { return Ok(true) };
         let (halve, lattices) = (self.programs.get("halve", None).cloned(), self.data.buffers.get("lattices").cloned());
         let (Some(Made::Draws(halve)), Some(lattices)) = (halve, lattices) else {
@@ -134,7 +134,7 @@ impl Scene {
     /// One painted into its layer by its program (none: plain), then its half sizes.
     fn look_painted(
         &self,
-        (device, queue): (&wgpu::Device, &crate::Queue),
+        (device, queue): (&wgpu::Device, &crate::writes::Queue),
         encoder: &mut wgpu::CommandEncoder,
         (p, program, halve, lattices): (&Painting, Option<&wgpu::RenderPipeline>, &wgpu::RenderPipeline, &wgpu::Buffer),
         look: Look,

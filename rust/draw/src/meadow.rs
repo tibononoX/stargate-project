@@ -58,7 +58,7 @@ pub struct Meadow {
 }
 impl Meadow {
     /// A cell's cards told: those of the ring's cell kept at `slot`.
-    pub fn cell(&self, queue: &crate::Queue, data: &Data, (ring, slot): (usize, usize), cards: &[f32]) {
+    pub fn cell(&self, queue: &crate::writes::Queue, data: &Data, (ring, slot): (usize, usize), cards: &[f32]) {
         if let Some(b) = data.buffers.get(CARDS_OF).filter(|_| ring < RINGS && slot < CELLS && cards.len() == each(ring) * 8) {
             queue.put(b, (first(ring, slot) * CARD) as u64, bytemuck::cast_slice(cards));
         }
@@ -66,7 +66,7 @@ impl Meadow {
     /// This frame: more cells whose cards' numbers are to be worked out (each its first card and how many it has: they wait till a frame is
     /// drawn), the cards drawn (by runs), and
     /// what each ring's are told (where it comes and goes; its pictures, how deep its patches, under how much cover a pixel is left out).
-    pub fn tell(&mut self, (device, queue): (&wgpu::Device, &crate::Queue), data: &Data, work: &[[u32; 2]], runs: &[[u32; 2]], rings: &[[[f32; 4]; 8]; 2]) {
+    pub fn tell(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), data: &Data, work: &[[u32; 2]], runs: &[[u32; 2]], rings: &[[[f32; 4]; 8]; 2]) {
         if self.corners.is_none() {
             let corners: [f32; 8] = [-1.0, 0.0, 1.0, 0.0, -1.0, 1.0, 1.0, 1.0];
             self.corners = Some(device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("a card's corners"), contents: bytemuck::cast_slice(&corners), usage: wgpu::BufferUsages::VERTEX }));
@@ -132,7 +132,7 @@ impl Meadow {
 pub struct Pictures(wgpu::TextureView, u32);
 impl Pictures {
     /// `sizes`: each size's layers one after another, the first `wide` by `high`.
-    pub fn of(device: &wgpu::Device, queue: &crate::Queue, (wide, high, layers): (u32, u32, u32), sizes: &[&[u8]]) -> Pictures {
+    pub fn of(device: &wgpu::Device, queue: &crate::writes::Queue, (wide, high, layers): (u32, u32, u32), sizes: &[&[u8]]) -> Pictures {
         let bytes = sizes.concat();
         let d = wgpu::TextureDescriptor {
             label: Some(PICTURES),
@@ -158,7 +158,7 @@ impl crate::scene::Scene {
     }
     /// Each of its world's kinds of grass's seen shares at three slants, measured on its pictures (forms::grass), written into its rows of the
     /// world's block (6 and 7: `forms::grass::genes::Grass::rows`), on the card and in the scene's own copy; past the block's kinds, none.
-    pub fn grass_seen(&mut self, queue: &crate::Queue, seen: &[[[f32; 2]; 3]]) {
+    pub fn grass_seen(&mut self, queue: &crate::writes::Queue, seen: &[[[f32; 2]; 3]]) {
         // (A kind's rows in the block: forms::grass::genes `ROWS`.)
         const ROWS: usize = 8;
         let w = &mut self.given.world;
@@ -180,7 +180,7 @@ impl crate::scene::Scene {
     }
     /// The world's block given anew, on the card and in the scene's own copy: a viewer's (the Nature Viewer's grass page: a kind's numbers tried,
     /// one kind alone on every cover, or the world's own again). Nothing the game keeps.
-    pub fn world_anew(&mut self, queue: &crate::Queue, w: world::given::World_) {
+    pub fn world_anew(&mut self, queue: &crate::writes::Queue, w: world::given::World_) {
         self.given.world = w;
         if let Some(b) = self.data.buffers.get("world_") {
             queue.put(b, 0, bytemuck::bytes_of(&self.given.world));
@@ -191,11 +191,11 @@ impl crate::scene::Scene {
         self.meadow.layers
     }
     /// A cell's cards told.
-    pub fn meadow_cell(&self, queue: &crate::Queue, of: (usize, usize), cards: &[f32]) {
+    pub fn meadow_cell(&self, queue: &crate::writes::Queue, of: (usize, usize), cards: &[f32]) {
         self.meadow.cell(queue, &self.data, of, cards);
     }
     /// This frame's far grass: `Meadow::tell`.
-    pub fn meadow_told(&mut self, card: (&wgpu::Device, &crate::Queue), work: &[[u32; 2]], runs: &[[u32; 2]], rings: &[[[f32; 4]; 8]; 2]) {
+    pub fn meadow_told(&mut self, card: (&wgpu::Device, &crate::writes::Queue), work: &[[u32; 2]], runs: &[[u32; 2]], rings: &[[[f32; 4]; 8]; 2]) {
         self.meadow.tell(card, &self.data, work, runs, rings);
     }
 }

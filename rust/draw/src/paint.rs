@@ -44,7 +44,7 @@ pub struct Paint {
 }
 
 impl Paint {
-    pub fn new(device: &wgpu::Device, queue: &crate::Queue, programs: &Programs, data: &mut Data, (seed, stuff): (u32, (i32, f32))) -> Result<Paint, String> {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, programs: &Programs, data: &mut Data, (seed, stuff): (u32, (i32, f32))) -> Result<Paint, String> {
         use wgpu::{BufferUsages as B, TextureUsages as U, TextureViewDimension::D2Array};
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some(NAME),

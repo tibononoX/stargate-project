@@ -43,7 +43,7 @@ impl Moves {
         self.free.push(at);
     }
     /// Told to the card if some changed: before anything sent draws by them.
-    pub fn tell(&mut self, device: &wgpu::Device, queue: &crate::Queue) {
+    pub fn tell(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue) {
         if !std::mem::take(&mut self.untold) {
             return;
         }

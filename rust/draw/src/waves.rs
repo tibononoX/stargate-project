@@ -116,7 +116,7 @@ impl Waves {
         data.pictures.insert(PICTURE.into(), self.view.clone());
     }
     /// What a moment tells of them.
-    pub(crate) fn told(&mut self, queue: &crate::Queue, (ask, told): &(Ask, Told)) {
+    pub(crate) fn told(&mut self, queue: &crate::writes::Queue, (ask, told): &(Ask, Told)) {
         queue.put(&self.ask, 0, bytemuck::bytes_of(ask));
         queue.put(&self.told, 0, bytemuck::bytes_of(told));
         // (All but the clock.)
@@ -202,7 +202,7 @@ impl Waves {
 
 /// How the sea leans along x and z at places, the spread left to its roughness and how high it stands, m; then how much of the pixel is white; made and read on the card and waited for: for tests, never in
 /// a frame. Each place: how far off the eye, m along its chart; how wide a pixel is there, m; 1 on a lake.
-pub fn asked(device: &wgpu::Device, queue: &crate::Queue, (ask, told): (&Ask, &Told), places: &[[f32; 4]]) -> Result<Vec<[[f32; 4]; 2]>, String> {
+pub fn asked(device: &wgpu::Device, queue: &crate::writes::Queue, (ask, told): (&Ask, &Told), places: &[[f32; 4]]) -> Result<Vec<[[f32; 4]; 2]>, String> {
     use wgpu::BufferUsages as U;
     let mut waves = Waves::new(device);
     let size = size_of_val(places) as u64;

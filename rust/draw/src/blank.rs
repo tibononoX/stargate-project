@@ -8,7 +8,7 @@ const A_PASS: usize = 4;
 
 /// These pictures blank and there to be read, from any thread that has the card; `goes_on`: asked before each go, the frame's turn; false, the rest is
 /// left to the first frame that reads them. In a page the browser does it, as it likes.
-pub fn blank(device: &wgpu::Device, queue: &crate::Queue, pictures: &[&wgpu::Texture], goes_on: impl Fn() -> bool) {
+pub fn blank(device: &wgpu::Device, queue: &crate::writes::Queue, pictures: &[&wgpu::Texture], goes_on: impl Fn() -> bool) {
     if cfg!(target_arch = "wasm32") {
         return;
     }

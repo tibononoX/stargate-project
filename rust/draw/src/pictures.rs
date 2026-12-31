@@ -100,7 +100,7 @@ pub struct Pictures {
 
 impl Pictures {
     /// `lean`: none of `NOT_BESIDE`; `rock_kept`: with those of the walls of rock (`Trust::rock_anew`); `by`: what another scene drawn in the same frames has in common with it (`common`), if it is as large.
-    pub fn new(device: &wgpu::Device, queue: &crate::Queue, size: [u32; 2], (lean, rock_kept): (bool, bool), by: Option<&Common>) -> Option<Pictures> {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, size: [u32; 2], (lean, rock_kept): (bool, bool), by: Option<&Common>) -> Option<Pictures> {
         let by = by.filter(|b| b.size == size);
         let [width, height] = size;
         let mut all: Vec<(usize, wgpu::Texture)> = Vec::new();
@@ -203,19 +203,19 @@ impl Pictures {
 }
 
 /// A picture read back, waited for: for tools and tests, never a frame.
-pub fn read(device: &wgpu::Device, queue: &crate::Queue, picture: &wgpu::Texture) -> Result<Vec<u8>, String> {
+pub fn read(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture) -> Result<Vec<u8>, String> {
     read_layer(device, queue, picture, 0)
 }
 /// The same of one layer of several.
-pub fn read_layer(device: &wgpu::Device, queue: &crate::Queue, picture: &wgpu::Texture, layer: u32) -> Result<Vec<u8>, String> {
+pub fn read_layer(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture, layer: u32) -> Result<Vec<u8>, String> {
     read_layer_at(device, queue, picture, layer, 0)
 }
 /// The same of one of its smaller sizes.
-pub fn read_layer_at(device: &wgpu::Device, queue: &crate::Queue, picture: &wgpu::Texture, layer: u32, size: u32) -> Result<Vec<u8>, String> {
+pub fn read_layer_at(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture, layer: u32, size: u32) -> Result<Vec<u8>, String> {
     read_layers_at(device, queue, picture, (layer, 1), size)
 }
 /// The same of several of its layers, one after the other: from the first, how many.
-pub fn read_layers_at(device: &wgpu::Device, queue: &crate::Queue, picture: &wgpu::Texture, layers: (u32, u32), size: u32) -> Result<Vec<u8>, String> {
+pub fn read_layers_at(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture, layers: (u32, u32), size: u32) -> Result<Vec<u8>, String> {
     let asked = ask_layers_at(device, queue, picture, layers, size);
     device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
     asked.read().unwrap_or(Err("not given back".into()))
@@ -249,7 +249,7 @@ impl Asked {
 /// A picture made and what it holds laid in, size after size, each layer after layer (or, of a block, slice after slice). By a buffer of its own, not the
 /// queue's `write_texture`: that one keeps every other thread from the queue while it copies, and what a job laid so held the frame up for 14 ms
 /// (2026-12-25).
-pub fn laid(device: &wgpu::Device, queue: &crate::Queue, d: &wgpu::TextureDescriptor<'_>, bytes: &[u8]) -> wgpu::Texture {
+pub fn laid(device: &wgpu::Device, queue: &crate::writes::Queue, d: &wgpu::TextureDescriptor<'_>, bytes: &[u8]) -> wgpu::Texture {
     use wgpu::util::DeviceExt;
     let t = device.create_texture(&wgpu::TextureDescriptor { usage: d.usage | wgpu::TextureUsages::COPY_DST, ..d.clone() });
     let each = d.format.block_copy_size(None).unwrap_or(4);
@@ -279,7 +279,7 @@ pub fn laid(device: &wgpu::Device, queue: &crate::Queue, d: &wgpu::TextureDescri
     t
 }
 /// Several of a picture's layers asked back at one of its sizes: from the first, how many.
-pub fn ask_layers_at(device: &wgpu::Device, queue: &crate::Queue, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> Asked {
+pub fn ask_layers_at(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> Asked {
     let (w, h) = ((picture.width() >> size).max(1), (picture.height() >> size).max(1));
     let each = picture.format().block_copy_size(None).unwrap_or(4);
     let row = (w * each).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);

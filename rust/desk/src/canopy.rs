@@ -52,7 +52,7 @@ impl Canopy {
     /// The pool's living trees' small pictures asked back of the card, smaller still. `trees`: each one's kind, its ball's radius, its layer of the
     /// pictures. Waited for here (`waits`), so that `taken` has them at once; but played on, a few a beat, its frames going on till they come (the card
     /// waited for, one frame took 77 ms: 2026-12-25), and for a page, which cannot wait.
-    pub fn ask(&mut self, card: (&wgpu::Device, &draw::Queue), scene: &Scene, trees: Vec<(usize, f64, u32)>, waits: bool) {
+    pub fn ask(&mut self, card: (&wgpu::Device, &draw::writes::Queue), scene: &Scene, trees: Vec<(usize, f64, u32)>, waits: bool) {
         if scene.trees_pictures().is_none() {
             return;
         }
@@ -68,7 +68,7 @@ impl Canopy {
         }
     }
     /// So many more of its layers asked back.
-    fn asked_back(&mut self, (device, queue): (&wgpu::Device, &draw::Queue), scene: &Scene, most: usize) {
+    fn asked_back(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), scene: &Scene, most: usize) {
         let (Some(a), Some(far)) = (&mut self.asked, scene.trees_pictures()) else { return };
         for layer in a.left.split_off(a.left.len().saturating_sub(most)) {
             a.small.insert(layer, [0, 1].map(|k: usize| draw::pictures::ask_layers_at(device, queue, &far[k], (layer, 1), SMALLER)));
@@ -80,7 +80,7 @@ impl Canopy {
     }
     /// The crowns read off them, once they are all there: whether they were now. (In a page they were never there at once, and its far woods kept the
     /// colours of before any is read: 2026-12-23.) `played`: they are read and summed on the pool's threads (15 ms).
-    pub fn taken(&mut self, card: (&wgpu::Device, &draw::Queue), scene: &Scene, played: Option<&Pool>) -> bool {
+    pub fn taken(&mut self, card: (&wgpu::Device, &draw::writes::Queue), scene: &Scene, played: Option<&Pool>) -> bool {
         match self.summed.as_mut().map(jobs::Asked::take) {
             Some(State::Done(c)) => {
                 self.summed = None;
