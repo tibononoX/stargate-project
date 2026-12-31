@@ -17,7 +17,7 @@ use frames::probe::Tools;
 
 struct Shots {
     device: wgpu::Device,
-    queue: wgpu::Queue,
+    queue: draw::writes::Queue,
     screens: draw::screens::Screens,
     size: [u32; 2],
     out: packet::screens::Shapes,
@@ -40,7 +40,7 @@ impl Shots {
         if let Some(r) = resources {
             tiles.set_resources(r);
         }
-        Shots { device, queue, screens, size, out: Default::default(), ctx, tiles, start: Instant::now() }
+        Shots { device, queue: queue.into(), screens, size, out: Default::default(), ctx, tiles, start: Instant::now() }
     }
 
     fn ppp(&self) -> f32 {
