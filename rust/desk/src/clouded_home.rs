@@ -37,7 +37,7 @@ impl crate::afar::Afar {
             h.faces = buffer.slice(..).get_mapped_range().ok().map(|data| data.to_vec());
         }
         if let Some(picture) = h.cloudy.beat(pool, &mut h.faces, &shapes, time) {
-            picture.put(queue, &h.cube);
+            queue.lay_sizes(&h.cube, &picture.0);
             h.laid = true;
         }
     }

@@ -226,12 +226,7 @@ fn picture(device: &wgpu::Device, queue: &crate::writes::Queue, p: &Picture, for
             return Err(format!("{}, level {level}: {} bytes, not {wanted}", p.name, data.len()));
         }
         bytes += wanted as u64;
-        queue.write_texture(
-            wgpu::TexelCopyTextureInfo { texture: &texture, mip_level: level as u32, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
-            data,
-            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(of.width * each), rows_per_image: Some(of.height) },
-            of,
-        );
+        queue.lay(wgpu::TexelCopyTextureInfo { mip_level: level as u32, ..texture.as_image_copy() }, data, of);
     }
     Ok((texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(dimension), ..Default::default() }), bytes))
 }
