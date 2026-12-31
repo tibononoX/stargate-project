@@ -717,6 +717,8 @@ fn farMosaic(c_in: vec3f, d: vec3f, px: f32, wooded: f32) -> vec3f {
 // a flank turned 20 degrees from it was 6 % darker than the level ground, one turned to it no brighter (as the star's light falls, 24 % and 11 %), and from
 // afar, where all a pixel shows is big forms, the land lost its shade: ridges, valleys and their flanks hardly drawn. Once a pixel is wide (from 10 m, all
 // of it from 100 m), the bands go by the level ground's facing, the star's height there, and all the land's form is lit as the finer is: near, today's.
+// (Turned from the star, the big forms take nothing off what is finer: `max(bands_, 0.0)`. Told how much less turned from it than they a bump was, one that faced away as well
+// was lit for the difference: a slope a low sun only grazes was a grid of lit and dark squares, ticket 277.)
 fn bandsOver(big: f32, level: f32, px: f32) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return big;
