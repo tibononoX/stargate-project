@@ -29,7 +29,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/meets.rs`
 - `desk/src/driven/dial.rs`
 - `desk/src/driven/be.rs`
-- `desk/src/driven/begins.rs` (where a copy opened for a list begins)
+- `desk/src/driven/begins.rs` (where a copy opened for a list begins), `desk/src/driven/apart.rs` (what each order hangs on and leaves)
 - `desk/src/driven/sat.rs`
 - `desk/tests/driven.rs`, `desk/tests/finds.rs`
 - `desk/src/driven/tests.rs`
@@ -41,8 +41,9 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `tools/drive.mjs`
 - `tools/drive.test.mjs`
 - `tools/paired.mjs`, `tools/paired.test.mjs`
+- `tools/before.mjs`, `tools/before.test.mjs`
 
-**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing` (its `sat`, a `Sat`: turned from a seat by a tap or the stick; its `open`: out in space, [the free camera](the-free-camera.md)), `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says); `Driver::doing` (what it is at, for its window's title); `reads` (`--reads=<file>`: a list read and no more; `may`: whether there is one); `sat_at_once` (one in a ship's pilot's seat: the Spaceship editor's), `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `weather on` and `weather off`: [the clouds from high up](clouds-from-high-up.md); `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer; `--do`: opens a copy, has a list done, closes it; `--build`, `--keep`, `--before`: builds it first, puts it aside, does the list in both), `tools/paired.mjs` (the two folders' pictures told pair by pair); `held`: what the card's memory holds, by its names.
+**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing` (its `sat`, a `Sat`: turned from a seat by a tap or the stick; its `open`: out in space, [the free camera](the-free-camera.md)), `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says); `Driver::doing` (what it is at, for its window's title); `reads` (`--reads=<file>`: a list read and no more; `may`: whether there is one); `sat_at_once` (one in a ship's pilot's seat: the Spaceship editor's), `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `weather on` and `weather off`: [the clouds from high up](clouds-from-high-up.md); `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer; `--do`: opens a copy, has a list done, closes it; `--build`, `--keep`, `--before`: builds it first, puts it aside, does the list in both), `tools/paired.mjs` (the two folders' pictures told pair by pair), `tools/before.mjs` (those of the old game kept); `held`: what the card's memory holds, by its names.
 
 Door sum: `acd87cc1`
 
@@ -65,6 +66,10 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 **A place by what it is** (`finds/`): a name is a sight, a water, a cover or a ground on any world (`said.rs`), else a plant or a stone of this one (`grown::kinds`). A job looks for it (`Finder`), from the map's cells that may have it, the likeliest first, to the ground itself as it is drawn by (`Reads`), so many squares of it at the most and never by the clock, so that a busy computer finds the same place as a quiet one: a cover where most of the 45 m round is the same; a shore by halves between a dry cell and a wet one; a river down its own distance to its middle; a kind where its world's rules placed it. What is found has a middle, a place to stand, and a way back from it over dry ground; `looked.rs` puts the eye there. `what` goes along the look till it meets the ground.
 
 **Right or wrong** (`Order::Expect`, `hand::till`): a state of `Drives::states`, a figure of `here all`'s lines or a bar's, or words shown, within half a second; wrong, its picture, and nothing after it is left out (`Batch::alone`). The short checks kept for all are lists of them, a file each in rust/looks, put in place of `do` by the tool before the orders are sent. **A moment kept** (`kept.rs`, `Moments` in `Over`): the parts of `Flown` that make it, copied, every ship with its inside, the gate's machine; put back at once, its world opened and its ground read first, the eye there meanwhile.
+
+**The old game's pictures kept** (`tools/before.mjs`, 2026-12-31): `--reads` tells of each order its picture and what it hangs on (`apart.rs`); the list is cut where it begins anew, and a stretch that hangs on nothing but its world and the weather is kept by itself, any other with all before it. `before/kept.json` has the program's sum, its options, its clock and each stretch's orders: what is not there by the same is taken again, that alone.
+
+**All of it in, the eye too** (2026-12-31): while an order waits for all round the eye nobody watches, so the eye is used to the light at once (`Light::eye_at_once`), and what is waited for has it (`over::waits`). An hour jumped to had its picture taken 0.6 s later, a night or an eclipse nearly black, where the eye takes some 5 s.
 
 **Flown** (`flies.rs`): legs in a row (its engine, out of flight mode, up, its nose round, its throttle to the notch, brought in, down), each asked of the ship as it is, done with the keys, the stick and the throttle, wrong once it comes no nearer for a while. A place is picked first as the star map picks it (`Flown::goes`); far off, the game's own hand takes the ship once it is let alone ([the arrival](the-arrival.md)), and by the place the order hovers it to its height itself. Under 900 m it is hovered there.
 
@@ -100,10 +105,11 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 - Flown by one order: up, down to a height, set down, off to a place near by, nothing struck: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each`.
 - A copy opened for a list begins at its first place, by the program's own options: `a_copy_opened_for_a_list_begins_at_its_first_place`, `its_options_are_the_program_s_own`.
 - A ship put by a moon is at rest by it, its world taking over too: `a_ship_put_by_a_moon_is_at_rest_by_it`.
+- What an order hangs on told as it is: `what_an_order_hangs_on_and_leaves_is_told`; the eye used at once to the light where nobody watches, and waited for: `an_eye_nobody_watches_is_used_to_the_light_at_once`.
 - One program alone driven from a folder: `a_folder_drives_one_program_alone`.
 - A control named by its row, two alike told apart: `a_dropdown_and_a_bar_are_named_by_their_row`, `two_alike_are_told_apart_by_their_rows_or_their_number`; one out of sight told so, brought into view: `one_scrolled_out_of_sight_cannot_be_reached_till_it_is_brought_into_view`; figures read in metres: `a_figure_is_read_out_of_its_words_lengths_in_metres`.
 
-And `tools/drive.test.mjs`: orders given whole, answered, told apart when none answers; another session's timing known, begun or waiting for the open copies; a list done in a copy opened for it ends with its close, once, and one that does not close is ended.
+And `tools/drive.test.mjs`: orders given whole, answered, told apart when none answers; another session's timing known, begun or waiting for the open copies; a list done in a copy opened for it ends with its close, once, and one that does not close is ended. `tools/before.test.mjs`: the old game's pictures kept, taken again only as their orders, its program, its options or its clock change.
 
 ## Why so
 

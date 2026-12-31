@@ -215,6 +215,10 @@ pub fn waits(f: &Flown) -> Option<String> {
     if f.clouded.waits() {
         all.push("its clouds");
     }
+    // (After an hour jumped to: a night was pictured nearly black, 2026-12-31.)
+    if f.over.light.eye_settles() {
+        all.push("its eye, to the light");
+    }
     (!all.is_empty()).then(|| all.join("; "))
 }
 /// A loading screen's step.
