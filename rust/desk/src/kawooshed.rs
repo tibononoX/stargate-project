@@ -7,8 +7,8 @@ use forms::gate::told::Footing;
 use sim::horizon::HORIZON_DEFAULTS;
 use sim::horizon::told::{HORIZON_RADIUS, Now};
 use sim::vortex::behind::Vortex;
-use sim::vortex::told::{self, By, Mesh, Room, Step, out_now, vortex};
-use sim::vortex::{Passage, VORTEX_DEFAULTS};
+use sim::vortex::told::{self, By, Mesh, Room, Step, out_now, picture_size, vortex};
+use sim::vortex::{Passage, VORTEX_DEFAULTS, WHEN};
 
 use crate::card::Card;
 use crate::gated::Seen;
@@ -17,10 +17,12 @@ pub struct Kawooshed {
     room: Room,
     block: Box<made::Puffs>,
     smear: Box<made::Smear>,
+    /// How far it is got ready before it bursts (`readied`), and for which opening.
+    ready: (f64, u8),
 }
 impl Default for Kawooshed {
     fn default() -> Kawooshed {
-        Kawooshed { room: Room::new(), block: Box::new(bytemuck::Zeroable::zeroed()), smear: Box::new(bytemuck::Zeroable::zeroed()) }
+        Kawooshed { room: Room::new(), block: Box::new(bytemuck::Zeroable::zeroed()), smear: Box::new(bytemuck::Zeroable::zeroed()), ready: (0.0, 0) }
     }
 }
 
@@ -44,16 +46,20 @@ impl Kawooshed {
     /// bubbles under the sea, its first frames' warming.
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, wormhole: Option<(Passage, Option<Vortex>)>, beat: f64, seen: Option<&Seen>, bent: [f64; 3]) {
         let now = Now { ms: beat, horizon: &HORIZON_DEFAULTS, look: &VORTEX_DEFAULTS, passage: wormhole.map(|w| w.0), vortex: wormhole.and_then(|w| w.1), ripples: &[], sea: false, footing: Footing::Buried, sheen: [0.0; 2] };
-        let Some((out, s)) = out_now(&now).zip(seen) else { return scene.kawoosh_laid(&card.queue, None) };
+        let Some(s) = seen else { return scene.kawoosh_laid(&card.queue, None) };
         let by = (&card.device, &card.queue);
-        if !scene.kawoosh_has() {
-            let (puffs, body, tufts) = (told::puff(), told::body(), told::tufts());
-            scene.kawoosh_put(&card.device, [(&puffs.0, &puffs.1), (&body.0, &body.1), (&tufts.0, &tufts.1)]);
-        }
         let centre = now.centre();
         let across = 2.0 * HORIZON_RADIUS * s.px / f64::hypot(f64::hypot(s.eye[0], s.eye[1] - centre), s.eye[2]).max(0.1);
         let see = see_of(s);
         let how = told::Seen { see: &see, w: s.size.0, h: s.size.1, px: s.px, across, eye: s.eye, bent, first: false };
+        let Some(out) = out_now(&now) else {
+            let coming = now.vortex.filter(|v| v.clear && (0.0..WHEN.burst).contains(&(now.ms - v.at)));
+            let laid = coming.is_some_and(|v| self.readied(by, scene, &now, (v.at, &how)));
+            return scene.kawoosh_laid(&card.queue, laid.then_some(1.0));
+        };
+        if !scene.kawoosh_has() {
+            meshes_put(&card.device, scene);
+        }
         let (block, smear) = (&mut *self.block, &mut *self.smear);
         let (mut begun, mut resolved, mut gain) = (false, false, None);
         vortex(&mut self.room, &now, Some(&out), &how, &mut |step| match step {
@@ -65,8 +71,7 @@ impl Kawooshed {
             Step::Draw(d, table) if begun => match (d.by, d.mesh) {
                 (By::Vortex, Mesh::Puffs | Mesh::Body | Mesh::Tufts) => {
                     table.iter().for_each(|(name, v)| draw::kawoosh::put(block, name, v));
-                    let mesh = usize::from(d.mesh != Mesh::Puffs) + usize::from(d.mesh == Mesh::Tufts);
-                    scene.kawoosh_drawn(by, block, (mesh, d.count as u32, d.instances as u32), d.colour);
+                    scene.kawoosh_drawn(by, block, (mesh_of(d.mesh), d.count as u32, d.instances as u32), d.colour);
                 }
                 (By::Blur, _) => {
                     table.iter().for_each(|(name, v)| draw::horizon::put_smear(smear, name, v));
@@ -85,6 +90,47 @@ impl Kawooshed {
         });
         scene.kawoosh_laid(&card.queue, gain);
     }
+    /// Got ready in the second and three quarters before it bursts, a step a frame: its meshes, its pictures at the size they will have, then all its
+    /// programs used once, its picture emptied and laid over the view. All in the frame it burst in else, 0.1 to 0.3 s of it. True: its picture, empty, is to be laid.
+    fn readied(&mut self, by: (&wgpu::Device, &draw::writes::Queue), scene: &mut Scene, now: &Now, (at, how): (f64, &told::Seen)) -> bool {
+        if self.ready.0 != at {
+            self.ready = (at, 0);
+        }
+        let [w, h] = picture_size(how).0.map(|s| s as u32);
+        match self.ready.1 {
+            0 if !scene.kawoosh_has() => meshes_put(by.0, scene),
+            0 => {}
+            1 if !scene.kawoosh_can() || scene.kawoosh_begun(by.0, [w, h]).is_err() => return false,
+            1 => {}
+            2 => {
+                let block = &mut *self.block;
+                if scene.kawoosh_begun(by.0, [w, h]).is_err() {
+                    return false;
+                }
+                vortex(&mut self.room, now, None, &told::Seen { first: true, ..*how }, &mut |step| match step {
+                    Step::Places(places) => scene.kawoosh_places(by, places),
+                    Step::Draw(d, table) if d.by == By::Vortex && d.mesh != Mesh::Bubbles => {
+                        table.iter().for_each(|(name, v)| draw::kawoosh::put(block, name, v));
+                        scene.kawoosh_drawn(by, block, (mesh_of(d.mesh), d.count as u32, d.instances as u32), d.colour);
+                    }
+                    _ => {}
+                });
+                // (A whole kawoosh was drawn, by the frame's own view: none of it stays in what is laid.)
+                scene.kawoosh_emptied(by);
+            }
+            _ => return false,
+        }
+        self.ready.1 += 1;
+        self.ready.1 == 3
+    }
+}
+/// Which of the scene's three meshes: puffs, body, tufts.
+fn mesh_of(mesh: Mesh) -> usize {
+    usize::from(mesh != Mesh::Puffs) + usize::from(mesh == Mesh::Tufts)
+}
+fn meshes_put(device: &wgpu::Device, scene: &mut Scene) {
+    let (puffs, body, tufts) = (told::puff(), told::body(), told::tufts());
+    scene.kawoosh_put(device, [(&puffs.0, &puffs.1), (&body.0, &body.1), (&tufts.0, &tufts.1)]);
 }
 
 #[cfg(test)]

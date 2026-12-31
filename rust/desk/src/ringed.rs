@@ -15,10 +15,19 @@ fn at_once(high: f64) -> bool {
     high <= THERE_FROM
 }
 
+fn asked(card: &Card, pool: &Pool) -> Asked<Room> {
+    let (device, queue) = (card.device.clone(), card.queue.clone());
+    crate::laying::beside(pool, Need::Ahead, move || Room::blank(&device, &queue, crate::laying::gives_way))
+}
 impl Ringed {
     /// Once a beat, the eye so high (m); `pixel`: how wide one is at the least, a share of how far it is.
     pub fn beat(&mut self, (card, pool): (&Card, &Pool), scene: &mut Scene, (high, pixel): (f64, f64)) -> Result<(), String> {
-        let room = if scene.lacks_rings(high) { self.room(card, pool, high) } else { self.lost() };
+        // (One asked for before a trip's end waits for the world there: this one has its own.)
+        let room = match scene.lacks_rings(high) {
+            true => self.room(card, pool, high),
+            false if high > draw::rings::MADE_FROM => self.lost(),
+            false => None,
+        };
         scene.ground_rings(&card.device, (high, pixel), room)
     }
     fn room(&mut self, card: &Card, pool: &Pool, high: f64) -> Option<Room> {
@@ -28,8 +37,7 @@ impl Ringed {
             _ if at_once(high) => Some(Room::of(&card.device)),
             Some(State::Waiting) => None,
             None => {
-                let (device, queue) = (card.device.clone(), card.queue.clone());
-                self.0 = Some(crate::laying::beside(pool, Need::Ahead, move || Room::blank(&device, &queue, crate::laying::gives_way)));
+                self.0 = Some(asked(card, pool));
                 None
             }
         };
@@ -37,6 +45,20 @@ impl Ringed {
             self.0 = None;
         }
         made
+    }
+    /// While a world is made to be opened, or gone to through a gate, the eye to be so high there: asked for, so that its first frame need not make them.
+    pub fn ahead(&mut self, card: &Card, pool: &Pool, high: f64) {
+        if self.0.is_none() && high <= draw::rings::MADE_FROM {
+            self.0 = Some(asked(card, pool));
+        }
+    }
+    /// Whether some asked for are still being made.
+    pub fn waits(&self) -> bool {
+        self.0.is_some() && !self.there()
+    }
+    /// Whether some are made, not taken yet.
+    pub fn there(&self) -> bool {
+        self.0.as_ref().is_some_and(Asked::is_there)
     }
     /// Asked for no more: gone up again, or the card lost it was made on.
     pub fn lost(&mut self) -> Option<Room> {

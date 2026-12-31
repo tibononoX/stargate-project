@@ -8,7 +8,7 @@ A world's clouds as one sees them from orbit, from very high, and, a stand-in ti
 ## Owns
 
 - `draw/src/clouds.rs`, `draw/src/clouds/shapes.rs`
-- `draw/shaders/clouded.wgsl`, `draw/shaders/pass/clouds.wgsl`
+- `draw/shaders/clouded.wgsl`, `draw/shaders/cloud_met.wgsl`, `draw/shaders/pass/clouds.wgsl`, `draw/shaders/pass/cloudCast.wgsl`
 - `desk/src/clouded.rs`, `desk/src/clouded_before.rs`, `desk/src/clouded_balls.rs`, `desk/src/clouded_home.rs`
 - `desk/tests/clouds.rs`
 
@@ -18,11 +18,13 @@ Door sum: `868ead49`
 
 ## In and out
 
-In, each frame: the moment, the eye's way on its world's map and its height; the weather's map; the finished land's depth; the air's sum from high up. Out: one pass over the frame's colour. Switched off by `--no-weather` or `--clear`, or by the order `weather off`; off too in the tests' own starts (`From::default`).
+In, each frame: the moment, the eye's way on its world's map and its height; the weather's map; the finished land's depth; the air's sum from high up. Out: one pass over the frame's colour, and one before it at half the size. Switched off by `--no-weather` or `--clear`, or by the order `weather off`; off too in the tests' own starts (`From::default`).
 
 ## How it is built
 
 **One pass over the finished frame, by its depth** (`pass/clouds.wgsl`, before what is seen through): a pixel's way meets the ball the clouds lie on; what is nearer than that (a peak, the jumper) keeps them off. The land under them is dimmed by what they hide and by their shade; the air before them is never dimmed.
+
+**What else it asks of them is worked out at half the size** (`pass/cloudCast.wgsl`, `u_cloudCast`, since 2026-12-30): their shade on what stands there, by the depth of every other pixel each way, and how high their tops stand towards the sun, which lights their sides. Both are softer than a pixel (the shade is read no finer than the pixel or 60 m, the next tops 4 km off) and were some 60 of the 110 picture reads a pixel had from 2,500 km. The clouds' own cover is still each pixel's. `castAt_` takes the four points round a pixel that are as far off as it is, within a tenth; at an edge where none is, it works the shade out itself. What both passes ask, where a way meets the sheet and the shade, is said once (`cloud_met.wgsl`).
 
 **How much of a place they cover is the map's word; where in it they lie, the shapes'** (`clouded.wgsl`): a block of four noises, each evened (`shapes.rs`), so that one cut at a cover leaves that cover. Four sizes: masses (610 km), groups (227), heaps (83), edges (11). **The map is read over some 60 km** (its own patches end within a point of it: cut out of those, the clouds were plates with rims), and a cloud is thin at its edge and thicker inwards (`Cloud_.deep`), its light with it. As a pixel grows too wide for the shapes, the plain cover takes their place. Low clouds lie in cells, middle ones in sheets, towers in heaps; the high ones' streaks are a mean of five places down the wind.
 
@@ -49,7 +51,7 @@ cover there is a faint veil and much of it whole. Fair weather's heaps are a haz
 
 **Worlds that are balls in the sky** (and in the star map) have theirs laid into the picture of their ground, on a job's thread (`clouded_balls.rs`): the ground's faces read back once, their weather asked at 128 points a face, the 512 a face of a big ball cut by the shapes as they are from afar, combed and thin at their edges as those are (`Under::shape`), by the shapes' smaller sizes (`shapes::coarser`), four times coarser yet for what is combed: finer, it came out as fine lines side by side. Again each hour of their weather, a minute of ours. The sky's program knows nothing of it. The map draws the world one is on with that world's own ground, which has none: as the map opens, that ground is copied and its clouds laid in the same way (`Home`).
 
-**Its making**: the shapes, in 16 parts, then a world's weather, on threads; the map's six faces, one a frame. They come in over 1.5 s once the map is whole. A driven copy's `wait settled` waits for them. Off, or on a world without air: the map and the shapes leave the card.
+**Its making**: the shapes, in 16 parts, and their smaller sizes, then a world's weather, on threads (the smaller sizes on the window's own until 2026-12-31: it stood still meanwhile as a world's clouds first came); the map's six faces, one a frame. They come in over 1.5 s once the map is whole. A driven copy's `wait settled` waits for them. Off, or on a world without air: the map and the shapes leave the card.
 
 ## What is modular
 

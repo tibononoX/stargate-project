@@ -240,7 +240,7 @@ impl crate::scene::Scene {
         let Some(s) = &self.specks else { return false };
         let mut encoder = card.0.create_command_encoder(&Default::default());
         s.paint(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.things), (kind, slot, by_what), of, ball);
-        card.1.send(encoder.finish());
+        card.1.later(encoder.finish());
         true
     }
     /// Whether there is room for the things' pictures; the room for them given, made aside: from then on they are what the things seen by them read.
