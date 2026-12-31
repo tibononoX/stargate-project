@@ -33,10 +33,10 @@ struct Open {
     after: Vec<After>,
 }
 /// What is done once some orders are sent.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
 pub type After = Box<dyn FnOnce() + Send>;
-/// In a page nothing waits (`open`), so it is done at once, on the thread that asks: the card's things may not go to another there.
-#[cfg(target_arch = "wasm32")]
+/// In a page nothing waits (`open`), so it is done at once, on the thread that asks: in one with threads the card's things may not go to another.
+#[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
 pub type After = Box<dyn FnOnce()>;
 impl Open {
     /// All that waits, what was put last with it: to be sent before `belt.sent`, and before what is done after.
