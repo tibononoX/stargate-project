@@ -58,7 +58,7 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   if (both > 0.0) {
     let head: f32 = 0.85 * tops.y - c.base;
     let rain: f32 = min(both * 5.0, min(over, head - over));
-    if (rain > out.into) { out = Field_(rain, 14.0, over / max(head, 0.05), 0.0, 0.12, 0.05); }
+    if (rain > out.into) { out = Field_(rain, 14.0, over / max(head, 0.05), 0.0, 0.08, 0.05); }
   }
   out.up = clamp(out.up, 0.0, 1.0);
   // (Heaped on their heads and sides; their bases, where the damp first turns to droplets, all but level.)
@@ -96,7 +96,7 @@ fn thickIn_(f: Field_, into: f32) -> f32 { return f.thick * smoothstep(0.0, 0.1,
 fn heapAt_(f: Field_, p: vec3f, px: f32, long_: f32) -> f32 {
   let at: vec3f = p - columnsHeld_.slid.xyz;
   let a: vec4f = shape_(at, 3.1, px);
-  return f.thick * smoothstep(-0.02 - 0.4 * long_, 0.12 + 0.4 * long_, swellsTo_(f, at, px) + 2.0 * f.heaps * (0.45 * a.y + 0.3 * a.x + 0.25 * a.w - 0.5));
+  return f.thick * smoothstep(-0.02 - min(0.4 * long_, 0.3), 0.12 + min(0.4 * long_, 0.3), swellsTo_(f, at, px) + 2.0 * f.heaps * (0.45 * a.y + 0.3 * a.x + 0.25 * a.w - 0.5));
 }
 // The same of its masses alone: what a light goes through on its way.
-fn massAt_(f: Field_, long_: f32) -> f32 { return f.thick * smoothstep(-0.05 - 0.4 * long_, 0.2 + 0.4 * long_, f.into); }
+fn massAt_(f: Field_, long_: f32) -> f32 { return f.thick * smoothstep(-0.05 - min(0.4 * long_, 0.3), 0.2 + min(0.4 * long_, 0.3), f.into); }

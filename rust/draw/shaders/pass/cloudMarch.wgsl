@@ -50,11 +50,23 @@ fn towardsSun_(at: vec3f, sun: vec3f, px: f32) -> f32 {
   }
   return deep * clouded_.thick;
 }
-// The ice high over them, a flat sheet: its light and what it lets through, where the ray meets it.
-fn iceAt_(s: f32, towards: f32, dice: f32) -> vec4f {
+// The ice high over them, a layer so deep, km: where the ray goes into it and where out, as far as it goes (none: the second is not the greater).
+const ICE_: f32 = 1.5;
+fn iceOn_(w: Way_, e: f32, end: f32) -> vec2f {
+  let low: f32 = clouded_.tops.z * 0.001 - 0.5 * ICE_;
+  let foot: vec2f = meetsFrom_(w.eye, w.up, w.to, low / R_KM_) * R_KM_;
+  let head: vec2f = meetsFrom_(w.eye, w.up, w.to, (low + ICE_) / R_KM_) * R_KM_;
+  if (e < low) { return vec2f(foot.y, min(head.y, end)); }
+  if (head.x > head.y) { return vec2f(1.0, 0.0); }
+  let falls: bool = foot.x <= foot.y && foot.x > 0.0;
+  return vec2f(max(head.x, 0.0), min(select(head.y, foot.x, falls), end));
+}
+// Its light and what it lets through, asked at one place in it, the ray so `long_` in it, km.
+fn iceAt_(s: f32, long_: f32, towards: f32, dice: f32) -> vec4f {
   let q: vec3f = normalize(eye_ + to_ * s);
   let on: vec3f = fr.u_toMap * q;
-  let deep: f32 = columnOver_(on, 0.0, dice).deep.w * 3.6 * clouded_.thick / sqrt(max(abs(dot(q, to_)), 0.08));
+  let whole: f32 = columnOver_(on, 0.0, dice).deep.w * 3.6 * clouded_.thick;
+  let deep: f32 = whole * min(long_ / ICE_, 3.5);
   if (deep < 0.004) { return vec4f(0.0, 0.0, 0.0, 1.0); }
   let up: f32 = clouded_.tops.z / world_.R_;
   let mu: f32 = dot(on, fr.u_toMap * fr.u_sunAt);
@@ -64,10 +76,11 @@ fn iceAt_(s: f32, towards: f32, dice: f32) -> vec4f {
   let others: vec3f = beside_(q, mu, up, &sky);
   // (Under it, faint where one looks along it: it ended in a line across the sky.)
   let along: f32 = dot(q, to_);
-  let left: f32 = 1.0 - (1.0 - exp(-0.55 * deep)) * select(1.0, smoothstep(0.0, 0.16, along), along > 0.0);
+  let under: f32 = clamp(clouded_.tops.z * 0.001 - 0.5 * ICE_ - clouded_.begins.w * 0.001, 0.0, 1.0);
+  let left: f32 = 1.0 - (1.0 - exp(-0.55 * deep)) * mix(1.0, smoothstep(0.0, 0.16, along), under * step(0.0, along));
   // (From over it, what it sends back; from under it, what comes through, less the lower the sun and the thicker it is, most of it round the sun.)
   let over: f32 = smoothstep(0.02, -0.02, dot(q, to_));
-  let upright: f32 = 0.5 * deep * sqrt(max(abs(dot(q, to_)), 0.08));
+  let upright: f32 = 0.5 * whole;
   let shows: f32 = mix((0.2 + 0.13 * min(ahead_(0.6, towards), 9.0)) * 1.5 / (1.0 + 0.3 * upright / max(mu, 0.12)), 0.72, over);
   return vec4f((1.0 - left) * (sun * shows + 0.6 * others + 0.8 * sky), left);
 }
@@ -162,11 +175,10 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     if (e < lowest) { s = max(foot.y, 0.0); }
   }
   let towards: f32 = dot(to_, fr.u_sunAt);
-  // (As deep as it is, a km and a half, by another height for each ray: as a plane it cut the towers in a line.)
-  let icy: f32 = clouded_.tops.z * 0.001 + 1.5 * (dice - 0.5);
-  let ice: vec2f = meetsFrom_(w.eye, w.up, w.to, icy / R_KM_) * R_KM_;
-  var iced: f32 = select(ice.x, ice.y, e < icy);
-  if (ice.x > ice.y || iced <= 0.0 || iced >= min(ends, reach)) { iced = 1e9; }
+  // (Met anywhere in it, by another place for each ray: as a plane it cut the towers in a line.)
+  let ice: vec2f = iceOn_(w, e, min(ends, reach));
+  let icy: f32 = ice.y - ice.x;
+  var iced: f32 = select(1e9, ice.x + dice * min(icy, 25.0), icy > 0.0);
   var light: vec3f = vec3f(0.0);
   var left: f32 = 1.0;
   var far: vec2f = vec2f(0.0);
@@ -179,7 +191,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
   var inside: f32 = 0.0;
   for (var k: i32 = 0; k < STEPS_ + fr.u_zero; k++) {
     if (s >= iced) {
-      let its: vec4f = iceAt_(iced, towards, dice);
+      let its: vec4f = iceAt_(iced, icy, towards, dice);
       let fades: f32 = 1.0 - smoothstep(0.75 * reach, reach, iced);
       light += left * fades * its.xyz;
       let took: f32 = left * fades * (1.0 - its.w);
@@ -220,7 +232,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     inside = min(1.5 * inside, 0.05 + 0.02 * s);
   }
   if (iced < 1e8 && left > 0.01) {
-    let its: vec4f = iceAt_(iced, towards, dice);
+    let its: vec4f = iceAt_(iced, icy, towards, dice);
     let took: f32 = left * (1.0 - smoothstep(0.75 * reach, reach, iced)) * (1.0 - its.w);
     light += left * (1.0 - smoothstep(0.75 * reach, reach, iced)) * its.xyz;
     far += took * vec2f(iced, 1.0);
