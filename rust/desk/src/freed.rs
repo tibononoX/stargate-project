@@ -51,6 +51,10 @@ impl Freed {
     pub(crate) fn bodies(&self) -> Option<&[Body]> {
         self.told.map(|_| &self.bodies[..])
     }
+    /// On foot, in a seat, or as a run starts again: flying once more, it sets off from rest.
+    pub(crate) fn rests(&mut self) {
+        self.pace.rests();
+    }
     /// What the wheel asks, told as it changes.
     fn asked(&mut self, share: f64) {
         if self.share != 0.0 && share != self.share {
