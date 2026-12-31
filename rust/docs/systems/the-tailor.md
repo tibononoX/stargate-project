@@ -34,11 +34,11 @@ What the person wears, made: flat pieces cut to their measures, sewn, let fall o
 
 **Door**: none: a program. `node tools/garments.mjs [him|her] [folder]`, from `rust/`, in a turn; in the folder go its pictures.
 
-Door sum: `0`
+Door sum: `85110cf2`
 
 ## In and out
 
-In: the looks of `HIM` or `HER` and `body.pack` (`forms::person::made`); how fine, in mm (4.5). Out: `forms/src/person/worn/man.pack`, `man.dots`, `woman.pack`, `woman.dots`; quick pictures of the whole, front, side, back and near (`look.rs`).
+In: the looks of `HIM` or `HER` and `body.pack` (`forms::person::made`): either changed, it is run again; how fine, in mm (4.5). Out: `forms/src/person/worn/man.pack`, `man.dots`, `woman.pack`, `woman.dots`; quick pictures of the whole, front, side, back and near (`look.rs`).
 
 ## How it is built
 
@@ -57,7 +57,6 @@ A garment: its file with a `Pattern` (or its shapes), its sheets in `whole.rs`, 
 
 - Sheets lie apart on the picture (`sheets_lie_apart`), a piece is filled whole (`a_piece_is_filled`), a pouch folds as a box (`a_box_folds`).
 - What it writes fits any build, no garment further under the skin than as it was cut: `no_garment_is_under_the_skin`, `the_uniform_goes_on_every_build`.
-- `HIM`, `HER` or `body.pack` changed: it is run again.
 
 ## Why so
 
