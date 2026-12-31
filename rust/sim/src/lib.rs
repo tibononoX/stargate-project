@@ -1,5 +1,7 @@
 //! Play, at a fixed beat: what is asked, the state it moves, the clock its worlds go by. The same state and the same asks give the same result, to
 //! the bit. Begun: the clock (plan, part 06, phase 5).
+// (The same world for every player: no clock and no chance here, nor the order of a hash, another at each start: clippy.toml.)
+#![cfg_attr(not(test), deny(clippy::disallowed_methods, clippy::disallowed_types, clippy::iter_over_hash_type))]
 pub mod aboard;
 pub mod air;
 pub mod airs;
