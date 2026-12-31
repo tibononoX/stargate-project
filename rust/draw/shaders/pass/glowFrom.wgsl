@@ -49,7 +49,7 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   for (var k = 0; k < 16; k++) {
     let p = min(first + vec2i(k & 3, k >> 2u), size - 1);
     var x = unevened(textureLoad(u_smoothed, p, 0).rgb);
-    if (fr.u_seaWaves.w > 0.0) { x = throughWater(x, deep(p, size - 1), 2.0 * (vec2f(p) + 0.5) / vec2f(size) - 1.0); }
+    if (fr.u_seaWaves.w > 0.0) { x = throughWater(x, deepAt_((vec2f(p) + 0.5) / vec2f(size)), 2.0 * (vec2f(p) + 0.5) / vec2f(size) - 1.0); }
     all[k] = x;
     light += x / 16.0;
     stops += stops_(x) / 16.0;

@@ -16,7 +16,7 @@ use crate::ground::Ground;
 use crate::groups::{Groups, Source};
 use crate::list::{FRAME, Res, needed};
 use crate::pages::Pages;
-use crate::pictures::{Common, Pictures};
+use crate::pictures::{Common, Pictures, Size};
 use crate::programs::{Lent, Programs, Trust};
 use crate::whole::Whole;
 
@@ -45,6 +45,8 @@ pub struct Scene {
     pub(crate) beside_only: bool,
     /// The part of its window it is drawn in then: its left, its top, its width, its height; all of it, if none is told (`only`).
     pub(crate) part: Option<[u32; 4]>,
+    /// How many points its frames are drawn at, at the most (`drawn_as`).
+    most: Option<u32>,
     arena: Arena,
     /// The land made here, in the place of the view's own.
     pub(crate) ground: Option<Ground>,
@@ -180,7 +182,9 @@ impl Scene {
         }
         // (None but where a world's land is made: `live`.)
         Pages::new(device, &mut data, 1, false);
-        let pictures = Pictures::new(device, queue, given.size, (beside_only, !trust.rock_anew), beside.map(|by| &by.pictures)).ok_or("no pictures")?;
+        // (One drawn beside another: as large as that one is drawn, whose pictures it shares.)
+        let sizes = beside.map(|by| by.pictures.size).filter(|s| s.window == given.size).unwrap_or(Size::of(given.size, None));
+        let pictures = Pictures::new(device, queue, sizes, (beside_only, !trust.rock_anew), beside.map(|by| &by.pictures)).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("draws"),
             size: size_of::<made::Draw>() as u64,
@@ -213,6 +217,7 @@ impl Scene {
             runs,
             beside_only,
             part: None,
+            most: None,
             arena: Arena::new(ARENA),
             ground: None,
             whole: None,
@@ -266,10 +271,11 @@ impl Scene {
     /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
     pub fn again(self, device: &wgpu::Device, queue: &crate::writes::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
         let much = self.much();
-        let (eye, size, marks, edges, hidden) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden);
+        let (eye, size, marks, edges, hidden) = (self.eye, self.pictures.window, self.marks, self.aside.smooth.edges, self.hidden);
         let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
         (s.marks, s.aside.smooth.edges, s.hidden) = (marks, edges, hidden);
         s.much_as(much);
+        s.most = self.most;
         s.resize(device, queue, size)?;
         if let Some((eye, _)) = eye {
             s.look(queue, &Packet { eye });
@@ -324,6 +330,7 @@ impl Scene {
         // (The walls' paint kept in them is that one's.)
         (self.aside.walls.laid, from.aside.walls.laid) = (false, false);
         if self.beside_only {
+            self.most = from.most;
             self.beside_only = false;
             self.made_whole(device, queue);
             // (That one's own, which it draws in no more: none made in the switch's frame, some 370 MB of the card's at 2560 x 1440, nothing copied.)
@@ -331,7 +338,7 @@ impl Scene {
             if whole {
                 std::mem::swap(&mut self.pictures, &mut from.pictures);
             } else {
-                self.pictures = Pictures::new(device, queue, from.pictures.size, (false, !self.trust.rock_anew), Some(&from.pictures.common())).ok_or("no pictures")?;
+                self.pictures = Pictures::new(device, queue, from.pictures.sizes(), (false, !self.trust.rock_anew), Some(&from.pictures.common())).ok_or("no pictures")?;
             }
             self.glow_sized(device, from.much())?;
             self.hands(from);
@@ -345,7 +352,7 @@ impl Scene {
         // (Handed already as it was made whole, `Ahead::whole`: its groups made again only for what is new since.)
         self.handed(device, from)?;
         if let (Some(kept), Some(into)) = (from.pictures.view(Res::History), self.pictures.view(Res::History))
-            && from.pictures.size == self.pictures.size
+            && from.pictures.sizes() == self.pictures.sizes()
         {
             let mut encoder = device.create_command_encoder(&Default::default());
             encoder.copy_texture_to_texture(kept.texture().as_image_copy(), into.texture().as_image_copy(), kept.texture().size());
@@ -406,16 +413,29 @@ impl Scene {
     }
     /// The same of one drawn beside another's (`by`): what they share of their pictures, that one's (`pictures::SHARED`).
     pub fn resize_by(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, size: [u32; 2], by: Option<&Scene>) -> Result<(), String> {
-        if size != self.pictures.size && size[0] > 0 && size[1] > 0 {
-            self.pictures = Pictures::new(device, queue, size, (self.beside_only, !self.trust.rock_anew), by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
+        self.most = by.map_or(self.most, |b| b.most);
+        let sizes = Size::of(size, self.most);
+        if sizes != self.pictures.sizes() && size[0] > 0 && size[1] > 0 {
+            self.pictures = Pictures::new(device, queue, sizes, (self.beside_only, !self.trust.rock_anew), by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
             if let Some(w) = &mut self.whole {
-                w.sized(device, &mut self.data, size);
+                w.sized(device, &mut self.data, sizes.drawn);
             }
+            // (What was kept of the frames before was in the pictures let go.)
+            self.aside.smooth.anew();
             self.glow_sized(device, self.much())?;
             self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
             self.sky_group(device)?;
         }
         Ok(())
+    }
+
+    /// Its frames drawn at so many points at the most from now on, their edges' smoothing bringing them up to the window's size; none, at that size.
+    pub fn drawn_as(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, most: Option<u32>) -> Result<(), String> {
+        if most == self.most {
+            return Ok(());
+        }
+        self.most = most;
+        self.resize(device, queue, self.pictures.window)
     }
 
     /// The numbers the view was given with; how its nearest part was seen.
@@ -440,7 +460,12 @@ impl Scene {
     pub fn height(&self) -> f32 {
         self.given.frame.u_globe.y * self.given.world.R_
     }
+    /// The window's size: its view's, and what is laid over it.
     pub fn size(&self) -> [u32; 2] {
+        self.pictures.window
+    }
+    /// What its world is drawn at: the same, or fewer points (`drawn_as`).
+    pub fn drawn_size(&self) -> [u32; 2] {
         self.pictures.size
     }
     /// What the view's data and the frame's pictures take on the card, bytes.

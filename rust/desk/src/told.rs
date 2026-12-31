@@ -84,6 +84,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --suns-timed      both sun's maps drawn at every beat, as at their worst in play, their card times with F8's
   --lights=12.5,14  the northern lights held there: their time and their flow, s
   --quality=ultra   with --shot, --time or --views: drawn by that Graphics setting, low, medium, high (as it is without this) or ultra
+  --drawn=1920x1080 with those: its world drawn at so many points at the most, the window as large as --size has it (Graphics, Drawn at), whatever its quality has
   --clear           without clouds, fog or rain, at any hour
   --levels          the far land coloured by its map's levels and baked pages (as F4)
   --wide=1.0264     the tangent of half the window's width
@@ -115,6 +116,8 @@ pub struct Told {
     /// How edges are smoothed; none: over several frames.
     pub edges: Option<Edges>,
     pub quality: Option<Level>,
+    /// `--drawn`: how many points its world is drawn at, at the most.
+    pub drawn: Option<u32>,
     /// `--squeeze`: how much the range of light is squeezed with it (none: as the game has it, 1; F2).
     pub squeeze: Option<f64>,
     /// `--glow`: how much of the glow round what is brighter than the screen can show is laid with it (none: the eye's own, 1; F2).
@@ -364,6 +367,7 @@ impl Told {
                 "--at" => (t.from.on, t.fly) = (Some(numbers(value).ok_or_else(wrong)?), true),
                 "--tries" => t.tries = Some(value.into()),
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
+                "--drawn" => t.drawn = Some(sized(value).map(|s| s[0].saturating_mul(s[1])).ok_or_else(wrong)?),
                 "--size" => t.size = Some(sized(value).ok_or_else(wrong)?),
                 "--eye" => t.eye = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 view if !view.starts_with("--") => t.view = view.into(),

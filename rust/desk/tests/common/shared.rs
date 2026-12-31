@@ -55,6 +55,7 @@ pub fn on_3000(from: From, size: [u32; 2], test: impl FnOnce(&Card, &Pool, &mut 
                     w.scene.resize(&w.card.device, &w.card.queue, size).expect("a picture so large");
                     // (Its edges smoothed as a run begins, whatever the test before drew them by.)
                     w.scene.smoothing().edges = Edges::default();
+                    w.flown.drawn_at(None);
                     w.flown.begun_as(&from, &w.card, &mut w.scene);
                 }
                 None => *world = opened(&from, size),
