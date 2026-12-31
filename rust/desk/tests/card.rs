@@ -31,9 +31,9 @@ fn a_lost_card_is_met() {
 /// orders sent after it and not for those before, short ones and long ones in the order they were put, frame after frame.
 #[test]
 fn what_is_written_by_kept_memory_is_the_same() {
-    // (Over a megabyte, which goes the queue's own way: more than one kept piece holds.)
+    // (Over two megabytes, which goes the queue's own way.)
     const SHORT: usize = 256;
-    const LONG: usize = 3 << 19;
+    const LONG: usize = 5 << 19;
     let Some(card) = card(false) else { return };
     let (device, queue) = (&card.device, &card.queue);
     let buffer = |usage| device.create_buffer(&wgpu::BufferDescriptor { label: None, size: LONG as u64, usage, mapped_at_creation: false });

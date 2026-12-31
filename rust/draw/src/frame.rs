@@ -167,6 +167,9 @@ impl Scene {
                 Into::Colours { .. } => self.colours(encoder, k, pass, screen, times.as_deref_mut()),
                 Into::Copied(from, to) => self.copied(encoder, from, to),
             }
+            if let Some(c) = &mut self.cuts {
+                c.passed(encoder);
+            }
         }
         // (No screen: the tunnel's white over the view's picture, as the screen's pass lays it.)
         if screen.is_none() {

@@ -42,7 +42,7 @@ Hovering, the distance over the speed, but while it is brought in; so in orbit m
 over it, less as it nears the end; within 220 m of a place (or 2.5 s) it goes on in hover, level, to 25 m beside it and 30 m up, over the ground really there where that is higher than its world's map told (`over_place`; ticket 235); over a body it brings its nose down to the horizon, then hovers. It gives a pilot's asks only (`Gives`: the ways, the throttle, the mode), before they are kept: a flight played again is the same.
 No nearer in 20 s, it hovers and says it knows no way.
 
-**Who has the hand** (`Bringing`): it takes it in flight and space mode, a place picked, the nose within 10° of the way or of the place, over 6 s to go, the throttle not at nothing, nothing touched for 2 s. A way moved by 4 % or held, the throttle, the
+**Who has the hand** (`Bringing`): it takes it in flight and space mode, a place picked, the nose within 10° of the way, of the place or, to a place of the ground, of what lies between the two (a level nose towards a place far round the world: ticket 279), over 6 s to go, the throttle not at nothing, nothing touched for 2 s. A way moved by 4 % or held, the throttle, the
 mode, the engine, the seat give it back at once, as it is, the throttle where it was left; a device's lever that stands where it stood is no touch. The player's option "Auto-approach" (under the gear of [its list](the-jumpers-hud-displays.md)) is the last word. The tab says BRINGING IN, or NO WAY IN; a
 light runs along the edge as it takes the hand or gives it back.
 
