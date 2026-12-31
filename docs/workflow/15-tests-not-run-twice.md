@@ -16,6 +16,11 @@ only when handing off to make sure they didn't break anything before".
 - **A long run is cut in parts** (the owner, 2026-12-29, of Game - Person's hand-over in four: "splitting the tests is a very good idea! All sessions should do it when they can"): each part a job of its own,
   some 5 to 10 minutes, by subject (the quick ones; ships and flights; the land; what is saved), "1 of 4" in its `--for`; the quick ones and the likeliest to fail first. They run side by side as places
   free, others' jobs get in between, and a part that fails is run again alone. Change nothing in your folder until the last part has ended: all of them are of one version. Under some 8 minutes in all, one job.
+- **A piece of the land alone leaves the ships' and moons' flights to the night** (the owner, 2026-12-31, asked whether "land-only work" should: "Yes, do both"): `desk` jumper, seamless and by_the_gate,
+  some 25 minutes beside other jobs. Of the land alone: its heights, stones, sand, caves, plants, water or their paint, and nothing of how a ship flies or lands, how a world is made ahead, drawn beside
+  another or taken over, nor what every scene is drawn through; in doubt, run them. The land's own tests, `landing`, `globe` and `ball` too, are still run as you hand over; and if the piece changes the trees or
+  the ground by world 3000's gate, by_the_gate's `perches` and `places` by their names. Say in your note to `merging`: "flights left to the night". `merging` runs them that night with the long ones
+  (they are in `long`); a fault found there goes back to the piece's session, the first thing it does next.
 - **A look and the long tests are never one job.** The look first; the tests on the version that is kept. Nothing tested is then thrown away because the picture was wrong.
 - Say which in the turn's `--for`: "tests of the glass alone" or "all its tests, to hand it over". A rule the piece stands on (the land's sums, what is kept on disk) still has its own test run as soon as it is written.
 
