@@ -57,7 +57,12 @@ impl Running {
         let none = "no card could be had again";
         self.again.seen = self.scene.as_ref().map(|s| (s.size(), s.much())).or(self.again.seen);
         let (seen, much) = self.again.seen.ok_or(none)?;
-        let (from, short) = (Instant::now(), self.screen.card.short());
+        let (from, short, words) = (Instant::now(), self.screen.card.short(), self.screen.card.words().to_string());
+        if short {
+            // (Its own words, for a report: it may be out of something else than memory.)
+            o.reports.black.say(format_args!("the card had no room: {words}"));
+            self.telemetry.said(&format!("the card had no room: {words}"));
+        }
         if !self.again.one_more(short, from) {
             return Err(if short { NONE_LEFT.into() } else { "the card is lost again as soon as it is had".into() });
         }

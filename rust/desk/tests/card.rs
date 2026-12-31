@@ -126,3 +126,24 @@ fn kept_code_draws_the_same() {
     println!("{} bytes of {} are a step apart", apart.len(), a.len());
     assert!(a.len() == b.len() && apart.iter().all(|d| *d == 1) && apart.len() * 1000 < a.len(), "{} bytes apart, the farthest by {:?}", apart.len(), apart.iter().max());
 }
+
+/// One that has no room for what is asked is lost, short, and says of what: 250 GB here.
+#[test]
+fn a_card_that_runs_short_says_of_what() {
+    let Some(card) = common::card(false) else { return };
+    card.met();
+    assert!(!card.short() && card.words().is_empty());
+    let _huge = card.device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("a huge one"),
+        size: wgpu::Extent3d { width: 8192, height: 8192, depth_or_array_layers: 256 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba32Float,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING,
+        texture_binding_view_dimension: None,
+        view_formats: &[],
+    });
+    println!("{}", card.words());
+    assert!(card.lost() && card.short() && !card.words().is_empty());
+}
