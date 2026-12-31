@@ -25,7 +25,7 @@ struct SunFace {
   rain: vec4f,
   // The small ones no flare begins, four rows each: as `loops` and `rain`, then their shape and how they are made (`sunLoops_`); the first not there has no height.
   showers: array<vec4f, 40>,
-  // The way to where it is seen, raised by the air: where its glare is; how much of it nothing hides.
+  // The way to its middle as it is seen, raised by the air, whatever hides a part of it (`u_glareWay` is the middle of what is left); how much of it nothing hides.
   seen: vec4f,
   // What it has beside (world/src/sky/looks.rs, kinds.wgsl): the way to its zero meridian, its own number; its waist over its pole, how wide it is drawn beside its radius,
   // the power of its poles' tone, which of them it is; its darker tone and its paler, beside its mean light, and how fine the one is laid over the other; how much of it burns, from close (`fire`, faces.rs).

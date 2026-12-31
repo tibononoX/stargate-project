@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/airFar, made/blocks
+//! uses: bound, made/airFar, made/blocks
 
 fn main_() {
   let at: vec2f = (gl_FragCoord.xy - 0.5) / vec2f(63.0, 15.0);
@@ -27,7 +27,7 @@ fn main_() {
       }
     }
   }
-  o = vec4f(sum * 3.1415927 / 64.0, 1.0);
+  o = vec4f(FAINTS_ * sum * 3.1415927 / 64.0, 1.0);
 }
 
 var<private> o: vec4f;

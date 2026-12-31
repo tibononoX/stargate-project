@@ -172,7 +172,8 @@ impl Sky {
         let left = |high: f64, sine: f64| by_star(h, self.turns.left(a, high, sine));
         // (The land far under the eye, in the sun; from very far, its day side as a whole.)
         let lit = (mu + (0.5 - mu) * smooth(100_000.0, 3_000_000.0, eye.high)).max(0.0);
-        let ground = (e * lum(left(0.0, lit)) * lit * (0.12 + 0.5 * h.cover)) / PI;
+        // (Under an eclipse by what is left of it: told as by day, the eye closed to it from high up, and all was black.)
+        let ground = (e * h.over_land() * lum(left(0.0, lit)) * lit * (0.12 + 0.5 * h.cover)) / PI;
         // (Out in space by the very light that comes to what flies there: what is left past the world's edge and what the edge hides, each told, hid it twice, and the eye opened
         // too far as a sun came up: a ship was up to a hundred times as bright as once it was all up.)
         let space = eye.aloft.is_some() && eye.y > super::ORBIT_FROM;

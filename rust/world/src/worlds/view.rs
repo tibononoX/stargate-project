@@ -14,7 +14,7 @@ use crate::patch::trees::tile_at;
 use crate::patch::{off_map, turned};
 use crate::tiles::finest::Afar;
 use crate::tiles::sights::{Kind, Sight};
-use crate::tiles::{Lists, TileKey, TileNumbers};
+use crate::tiles::{TileKey, TileNumbers};
 
 /// How high one's eyes are, m.
 const EYES: f64 = 1.7;
@@ -148,7 +148,7 @@ impl<'a> Land<'a> {
         all.retain(|key| seen.insert(*key));
         self.asked.extend(&all);
         all.retain(|key| !self.kept.contains_key(key));
-        let made = self.crew.few(all.len(), |k| Some(p.mapped.square(all[k], &mut Lists::default())));
+        let made = self.crew.few(all.len(), |k| Some(p.mapped.square(all[k])));
         self.kept.extend(all.iter().copied().zip(made).filter_map(|(k, t)| Some((k, t?))));
     }
     /// These squares, made if they are not.

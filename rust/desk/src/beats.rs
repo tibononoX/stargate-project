@@ -207,6 +207,9 @@ impl Flown {
     /// What is done at its seat: its engine, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key;
     /// what he carries, anywhere (`sim::kit`).
     fn seats(&mut self, a: &Asked) {
+        if !self.flies_free() {
+            self.freed.rests();
+        }
         self.kit.asked(a.does);
         if a.does & VIEW != 0 && self.walks && !self.seated {
             self.walking.next_view();

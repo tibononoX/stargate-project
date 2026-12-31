@@ -64,17 +64,24 @@ const LOW_SUN: f64 = 0.3;
 const DEEPER: V3 = [0.0, 0.3, 1.4];
 
 impl Sky {
-    /// What the clouds overhead, lit from beneath, give the land: its evening's and its morning's colour.
+    /// What the clouds overhead, lit from beneath by each low sun, give the land: its evening's and its morning's colour.
     pub(super) fn under_clouds(&self, h: &Hour) -> V3 {
-        let (over, sine) = (h.weather.over, h.sun.at[1]);
-        let evening = 1.0 - smooth(0.0, LOW_SUN, sine);
-        let much = UNDER * over * h.over_land() * evening;
-        if much <= 0.0 || sine < -0.1 {
+        let much = UNDER * h.weather.over * h.over_land();
+        if much <= 0.0 {
             return [0.0; 3];
         }
-        let comes = times(h.star, self.turns.on_land(self.air_now(), super::SHEET / self.radius, sine, self.dry));
+        let others = h.lights.iter().enumerate().filter(|(_, b)| b.bright).map(|(k, b)| (self.seen_at(h, k)[1], times(h.star, b.light)));
+        core::iter::once((h.sun.at[1], h.star)).chain(others).fold([0.0; 3], |sum, (sine, star)| plus(sum, self.from_beneath(star, sine), much))
+    }
+    /// The same of one sun, where they cover the whole sky, over `UNDER`: `star` its light, `sine` its height's.
+    fn from_beneath(&self, star: V3, sine: f64) -> V3 {
+        let evening = 1.0 - smooth(0.0, LOW_SUN, sine);
+        if evening <= 0.0 || sine < -0.1 {
+            return [0.0; 3];
+        }
+        let comes = times(star, self.turns.on_land(self.air_now(), super::SHEET / self.radius, sine, self.dry));
         let most = comes.iter().fold(1e-12, |a: f64, b| a.max(*b));
-        each(|i| much * comes[i] * pow(comes[i] / most, DEEPER[i] * evening * evening))
+        each(|i| evening * comes[i] * pow(comes[i] / most, DEEPER[i] * evening * evening))
     }
     /// Where the sky has a body that gives light: right, up, ahead.
     pub(super) fn seen_at(&self, h: &Hour, k: usize) -> V3 {
@@ -126,7 +133,8 @@ impl Sky {
         };
         for (i, body) in h.lights.iter().enumerate() {
             let at = self.seen_at(h, i);
-            if at[1] <= -0.1 {
+            // (A moon this far down gives nothing; another sun has its own twilight, to its end.)
+            if at[1] <= -0.1 && !body.bright {
                 continue;
             }
             let light = times(h.star.map(|c| c * k), body.light);
