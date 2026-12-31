@@ -43,19 +43,27 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   let drawn: f32 = 1.0 - pow(1.0 - share, 0.3125) + 0.07 * smoothstep(0.08, 0.35, share) * (1.0 - smoothstep(0.45, 0.75, share));
   let tower: f32 = min(c.deep.z * select(1.4, 4.0, c.deep.z > 0.0) - 4.0 * drawn, min(tops.w - c.base - over, over));
   if (tower > out.into) { out = Field_(tower, 34.0, sqrt(share), 1.1 * smoothstep(0.0, 0.2, share), 0.42, 0.07); }
-  // (Middle: a sheet, a veil at its edge and thicker the deeper in it, rolling.)
+  // (Its anvil: where a storm's ice lies thick round its head, a flat cap drawn out from it, thinner the farther.)
+  let round_: f32 = min(c.deep.z + 0.45, 1.2 * c.deep.w - 0.2);
+  if (round_ > 0.0) {
+    let deep_: f32 = 0.1 + 0.75 * smoothstep(0.0, 0.5, round_);
+    let off: f32 = high - 0.88 * tops.w;
+    let cap: f32 = min(4.0 * round_, min(0.6 * (off + deep_), 0.5 * deep_ - off));
+    if (cap > out.into) { out = Field_(cap, 9.0, clamp(0.5 + 0.6 * off / deep_, 0.0, 1.0), 0.0, 0.14, 0.04); }
+  }
+  // (Middle: a sheet, small heaps with sky between them where it is thin, whole and rolling the deeper in it.)
   let half_: f32 = 0.04 + 0.6 * k.y;
   let from_: f32 = high - 0.85 * tops.y;
   // (Where it is deepest it goes on up, to near the ice.)
   let up_: f32 = half_ + 2.4 * smoothstep(0.55, 1.0, k.y);
   let sheet: f32 = min(c.deep.y * 6.0, min(half_ + from_, 0.6 * (up_ - from_)));
-  if (sheet > out.into) { out = Field_(sheet, mix(2.5, 12.0, smoothstep(0.0, 0.6, k.y)), (from_ + half_) / (up_ + half_), 0.3 * half_, 0.35 * half_, 0.04); }
+  if (sheet > out.into) { out = Field_(sheet, mix(2.5, 12.0, smoothstep(0.0, 0.6, k.y)), (from_ + half_) / (up_ + half_), 0.3 * half_, mix(0.9 * half_ + 0.1, 0.35 * half_, smoothstep(0.12, 0.4, k.y)), 0.04); }
   // (Both deep in one place, they are one: rain's thick grey sheet, from the low ones' base up into the middle one.)
   let both: f32 = min(c.deep.x, c.deep.y) - 0.3;
   if (both > 0.0) {
     let head: f32 = 0.85 * tops.y - c.base;
     let rain: f32 = min(both * 5.0, min(over, head - over));
-    if (rain > out.into) { out = Field_(rain, 14.0, over / max(head, 0.05), 0.0, 0.08, 0.05); }
+    if (rain > out.into) { out = Field_(rain, 14.0, over / max(head, 0.05), 0.0, 0.08, 0.12); }
   }
   // (A sheet that a tower stands in is lit as the tower is, by degrees: else a line lay across it at the sheet's top.)
   let in_: f32 = smoothstep(-0.3, 0.3, tower);
