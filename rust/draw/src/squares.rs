@@ -74,10 +74,9 @@ impl OnCard {
     }
     fn layer(&self, queue: &crate::writes::Queue, z: u32, numbers: &[f32]) {
         let side = SIDE as u32;
-        queue.write_texture(
+        queue.lay(
             wgpu::TexelCopyTextureInfo { texture: &self.tiles, mip_level: 0, origin: wgpu::Origin3d { x: 0, y: 0, z }, aspect: wgpu::TextureAspect::All },
             bytemuck::cast_slice(numbers),
-            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * side), rows_per_image: Some(side) },
             wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 },
         );
     }
