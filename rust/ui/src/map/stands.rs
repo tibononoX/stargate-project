@@ -88,6 +88,7 @@ const SIZE: f32 = 23.0;
 const STEP: f32 = 29.0;
 /// The ships' own outlines from above, from the nose (-1, up) to the tail (1): how far along, how far out, in half lengths. Held to their models by `the_ships_outlines_are_their_models`.
 const JUMPER: &[[f32; 2]] = &[[-1.0, 0.37], [-0.9, 0.394], [0.7, 0.385], [0.82, 0.36], [0.93, 0.3], [1.0, 0.24]];
+#[allow(clippy::approx_constant, reason = "0.318 is a place, not one over pi")]
 const TELTAK: &[[f32; 2]] = &[
     [-1.0, 0.04],
     [-0.95, 0.1],

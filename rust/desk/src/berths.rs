@@ -113,11 +113,11 @@ impl Berths {
     pub(crate) fn many(&self) -> usize {
         self.all.iter().filter_map(|b| b.boarding.as_ref()).map(|b| b.posts().len()).sum()
     }
-    /// Their hulls near a place as posts on the chart: where each stands, how high and how wide it is.
-    pub(crate) fn posts(&self, at: V3) -> impl Iterator<Item = (V3, f64, f64)> + '_ {
+    /// Their hulls near a place as posts on the chart: where each stands, how high and how wide it is; whether its ship is in the air.
+    pub(crate) fn posts(&self, at: V3) -> impl Iterator<Item = (V3, f64, f64, bool)> + '_ {
         self.all.iter().filter(move |b| off(&b.pilot.flying.ship, at) < 250.0).flat_map(|b| {
-            let p = parked_of(&b.pilot.flying.ship);
-            b.boarding.iter().flat_map(|i| i.posts()).map(move |([x, z], high, wide)| (forms::jumper::told::out_of_ship(&p, [*x, STANDS, *z]), *high, *wide))
+            let (p, hangs) = (parked_of(&b.pilot.flying.ship), !b.pilot.flying.ship.touching);
+            b.boarding.iter().flat_map(|i| i.posts()).map(move |([x, z], high, wide)| (forms::jumper::told::out_of_ship(&p, [*x, STANDS, *z]), *high, *wide, hangs))
         })
     }
     /// What of them is near one whose feet are there, on the chart; none: he is nowhere near.
