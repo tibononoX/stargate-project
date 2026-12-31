@@ -19,8 +19,13 @@ fn columnOver_(over: vec3f, high: f32, dice: f32) -> Column_ {
     let at: vec2f = vec2f(dot(on, it[1].xyz), -dot(on, it[2].xyz)) / up / it[0].w;
     if (max(abs(at.x), abs(at.y)) > 0.68 + 0.3 * dice) { continue; }
     let layer: i32 = 4 * w + 2 * i32(it[1].w);
-    let a: vec4f = textureSampleLevel(u_cloudColumns, weatherHolds_, at * 0.5 + 0.5, layer, 0.0);
-    let b: vec4f = textureSampleLevel(u_cloudColumns, weatherHolds_, at * 0.5 + 0.5, layer + 1, 0.0);
+    // (From point to point by a curve: by straight lines a far tower had creases.)
+    let side: f32 = f32(textureDimensions(u_cloudColumns).x);
+    let q: vec2f = (at * 0.5 + 0.5) * side - 0.5;
+    let t: vec2f = fract(q);
+    let uv: vec2f = (floor(q) + 0.5 + t * t * (3.0 - 2.0 * t)) / side;
+    let a: vec4f = textureSampleLevel(u_cloudColumns, weatherHolds_, uv, layer, 0.0);
+    let b: vec4f = textureSampleLevel(u_cloudColumns, weatherHolds_, uv, layer + 1, 0.0);
     return Column_(a, b.x, b.y, b.z, b.w);
   }
   return Column_(vec4f(-1.0, -1.0, -1.0, 0.0), 1.0, 0.0, 0.0, 0.0);
@@ -36,10 +41,10 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   let low: f32 = c.tall * mix(0.55 + 0.45 * smoothstep(0.0, 0.6, k.x), pow(k.x, 0.6), c.heaped);
   var out: Field_ = Field_(min(c.deep.x * mix(4.0, select(1.5, max(1.6 * c.much, 0.35), c.deep.x > 0.0), c.heaped), min(0.75 * (low - over), over)), 26.0, over / max(low, 0.05), 0.0, mix(0.07, 0.2, c.heaped) * min(1.0, 1.5 * c.tall), 0.05);
   // (Towers: a broad foot, a waist, a swelling head; great bulges all round, or their sides are curtains.)
-  let grown: f32 = (tops.w - c.base) * pow(k.z, 0.45);
+  let grown: f32 = (tops.w - c.base) * (1.0 - pow(1.0 - k.z, 2.2));
   let share: f32 = over / tops.w;
   let waist: f32 = 0.7 * smoothstep(0.08, 0.35, share) * (1.0 - smoothstep(0.45, 0.8, share));
-  let tower: f32 = min(c.deep.z * 3.0 - waist, min(0.6 * (grown - over), over));
+  let tower: f32 = min(c.deep.z * select(1.4, 3.0, c.deep.z > 0.0) - waist, min(0.6 * (grown - over), over));
   if (tower > out.into) { out = Field_(tower, 34.0, over / max(grown, 0.05), 0.85, 0.42, 0.07); }
   // (Middle: a sheet, a veil at its edge and thicker the deeper in it, rolling.)
   let half_: f32 = 0.04 + 0.6 * k.y;
@@ -54,7 +59,11 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
 // How far in it a place is with its greatest bulges alone, km: asked only of what has any.
 fn swellsTo_(f: Field_, at: vec3f, px: f32) -> f32 {
   if (f.swells <= 0.0) { return f.into; }
-  let a: vec4f = shape_(at.zxy, 9.3, px);
+  // (From point to point of the block by a curve: they are 70 m apart, and showed as a net on a tower's side.)
+  let many: f32 = f32(textureDimensions(u_cloudShapes).x) / 9.3;
+  let q: vec3f = at.zxy * many + clouded_.begins.xyz * many * 9.3 - 0.5;
+  let t: vec3f = fract(q);
+  let a: vec4f = shape_((floor(q) + 0.5 + t * t * (3.0 - 2.0 * t)) / many - clouded_.begins.xyz * 9.3, 9.3, px);
   return f.into + 2.0 * f.swells * (0.5 * a.y + 0.25 * a.x + 0.25 * a.w - 0.5);
 }
 // How far in it that is, km, its outside heaped and torn; `p` the place, km from the planet's middle in its map's frame, `px` how wide a pixel is there, km.

@@ -16,7 +16,7 @@ fn ahead_(g: f32, c: f32) -> f32 {
 // How much of a sun's light shows on them, so deep in them from it: what comes straight, brighter towards it, then what has been sent round once and many times, which goes deeper.
 fn lightAt_(deep: f32, c: f32) -> f32 {
   let once: f32 = 0.35 * min(ahead_(0.72, c), 9.0) + 0.65 * ahead_(-0.15, c);
-  return 0.36 * exp(-deep) * once + 0.3 * exp(-0.28 * deep) * (0.7 + 0.3 * ahead_(0.35, c)) + 0.21 * exp(-0.07 * deep);
+  return 0.34 * exp(-deep) * once + 0.27 * exp(-0.28 * deep) * (0.7 + 0.3 * ahead_(0.35, c)) + 0.22 / (1.0 + 0.11 * deep);
 }
 // The wide of a fine step so far off, km.
 fn fine_(s: f32) -> f32 { return clamp(0.013 * s, 0.022, 0.45); }
@@ -43,7 +43,7 @@ fn towardsSun_(at: vec3f, sun: vec3f, px: f32) -> f32 {
     let r: f32 = length(q);
     let f: Field_ = fieldOf_(columnOver_(q / r, r - R_KM_, 0.5), r - R_KM_);
     if (k < 3) { deep += heapAt_(f, q, max(px, 0.3 * long_)) * long_; } else { deep += massAt_(f) * long_; }
-    if (deep * clouded_.thick > 25.0) { break; }
+    if (deep * clouded_.thick > 90.0) { break; }
   }
   return deep * clouded_.thick;
 }
@@ -59,7 +59,9 @@ fn iceAt_(s: f32, towards: f32, dice: f32) -> vec4f {
   var sky: vec3f = star * fr.u_skyShows * skyLightAt(up, mu) + fr.u_night * (fr.u_eye / 3.1415927);
   let sun: vec3f = warm_(star * fr.u_sunShows * sunOnLand(up, mu), evening_(mu, 0.0), towards);
   let others: vec3f = beside_(q, mu, up, &sky);
-  let left: f32 = exp(-0.55 * deep);
+  // (Under it, faint where one looks along it: it ended in a line across the sky.)
+  let along: f32 = dot(q, to_);
+  let left: f32 = exp(-0.55 * deep * select(1.0, smoothstep(0.0, 0.07, along), along > 0.0));
   // (From over it, what it sends back; from under it, what comes through, less the lower the sun and the thicker it is, most of it round the sun.)
   let over: f32 = smoothstep(0.02, -0.02, dot(q, to_));
   let upright: f32 = 0.5 * deep * sqrt(max(abs(dot(q, to_)), 0.08));
@@ -93,27 +95,30 @@ fn lightsAt_(on: vec3f, high: f32, towards: f32) -> Lights_ {
   let others: vec3f = beside_(d, mu, up, &sky);
   return Lights_(warm_(direct, evening_(mu, 0.0), towards), mu, sky, high, others);
 }
-// The light a place in them sends to the eye: `f` the cloud there, so far `into` it, `px` how wide a pixel is there, km.
-fn sends_(l: Lights_, f: Field_, into: f32, at: vec3f, sun: vec3f, towards: f32, px: f32) -> vec3f {
+// The light a place in them sends to the eye: `f` the cloud there, so far `into` it, `much` how much of the place the low ones cover, `px` how wide a
+// pixel is there, km.
+fn sends_(l: Lights_, f: Field_, much: f32, into: f32, at: vec3f, sun: vec3f, towards: f32, px: f32) -> vec3f {
   var light: vec3f = vec3f(0.0);
   if (max(l.direct.x, max(l.direct.y, l.direct.z)) > 0.0) { light = l.direct * lightAt_(towardsSun_(at, sun, px), towards); }
-  // (The sky's: all of it on their heads, less down in them and between their heaps; from under them what the land sends back.)
-  let open: f32 = mix(0.38, 1.0, f.up * f.up) * (1.0 - 0.4 * smoothstep(0.0, 0.5, into)) * (1.0 - 0.35 * smoothstep(0.0, 0.3, f.into - into));
-  let back: vec3f = FROM_LAND_ * (1.0 - f.up) * (max(l.mu, 0.0) * l.direct + l.sky);
+  // (The sky's: all of it on their heads, less down in them and in the hollows between their heaps; what comes back from under them: a little from the land, a third of it, on a tower, from the deck it stands in.)
+  let hollow: f32 = 1.0 - 0.55 * smoothstep(-0.05, 0.05 + 0.6 * (f.swells + f.heaps), f.into - into);
+  let open: f32 = mix(0.38, 1.0, f.up * f.up) * (1.0 - 0.4 * smoothstep(0.0, 0.5, into)) * hollow;
+  let back: vec3f = mix(FROM_LAND_, 0.35, much * smoothstep(0.1, 0.4, f.up) * smoothstep(0.4, 0.8, f.swells)) * (1.0 - 0.75 * f.up) * hollow * (max(l.mu, 0.0) * l.direct + l.sky);
   return light + open * (0.75 * l.sky + 0.45 * l.others) + back;
 }
 // The field so far along the ray, and how far in it that is.
-struct Met_ { f: Field_, into: f32, p: vec3f, on: vec3f, high: f32 }
+struct Met_ { f: Field_, much: f32, into: f32, p: vec3f, on: vec3f, high: f32 }
 fn metAt_(s: f32, dice: f32, px: f32) -> Met_ {
   let q: vec3f = eye_ + to_ * s;
   let on: vec3f = fr.u_toMap * (q / length(q));
   let high: f32 = highAt_(s);
   let p: vec3f = on * (R_KM_ + high);
-  let f: Field_ = fieldOf_(columnOver_(on, high, dice), high);
+  let c: Column_ = columnOver_(on, high, dice);
+  let f: Field_ = fieldOf_(c, high);
   // (So far out that its heaps do not reach there: they are not asked.)
   var into: f32 = f.into + f.swells + f.heaps + f.torn;
   if (into > 0.0) { into = cloudIn_(f, p, px * s); } else { into -= f.torn; }
-  return Met_(f, into, p, on, high);
+  return Met_(f, c.much, into, p, on, high);
 }
 
 @fragment
@@ -175,7 +180,9 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     let thick: f32 = thickIn_(m.f, m.into) * clouded_.thick * (1.0 - smoothstep(0.75 * reach, reach, s));
     if (thick < 0.02) {
       // (Out of them: as far as the nearest is, a little less for it is not quite a distance.)
-      last = clamp(-0.75 * (m.into + m.f.torn), fine_(s), 0.2 * s + 1.0);
+      // (Within reach of its heaps, half as far: their sides are steeper than they are far.)
+      let far_: f32 = -(m.into + m.f.torn);
+      last = clamp(select(0.75, 0.5, m.f.into + m.f.swells + m.f.heaps + m.f.torn > 0.0) * far_, fine_(s), 0.2 * s + 1.0);
       s += last;
       inside = 0.0;
       continue;
@@ -194,7 +201,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     }
     if (abs(m.high - lights.high) > AGAIN_) { lights = lightsAt_(m.on, m.high, towards); }
     let took: f32 = left * (1.0 - exp(-thick * inside));
-    light += took * sends_(lights, m.f, m.into, m.p, sun, towards, px_ * s);
+    light += took * sends_(lights, m.f, m.much, m.into, m.p, sun, towards, px_ * s);
     far += took * vec2f(s, 1.0);
     left -= took;
     s += inside;
