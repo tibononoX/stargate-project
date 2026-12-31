@@ -32,10 +32,28 @@ control speeds etc". The faults, found in the runs' logs and the code, each with
 Tried in an open copy, World 3000: from the gate, looking 25 degrees up, six seconds of W end 29 m up, three more with Shift 158 m, three more 2.9 km; at rest at 2,200 km the land
 lies still; seven seconds round its moon 4b, aside and over the top, end 3,590 km from it, begun at 3,640, the moon in the middle all along.
 
+Asked a third time on 2026-12-31, once the owner had flown that: "Free cam's still not good. Make it behave like ships, in terms of accelleration, with mouswheel to multiply it.
+The snapping or focus ehavior when looking at a body is very weird, and I think we need multiple camera modes like : fly camera, orbit (planet) camera, ref camera (close to today's
+behavior round planets) and maybe other ones if needed".
+
+One camera did three things at once, guessing which was meant from what one looked at: that guess is the snapping. Each is now a camera of its own, chosen by a key (C, in free flight),
+its name in the corner by that key:
+
+| Step | Camera | What it does | State |
+|---|---|---|---|
+| FC9. It speeds up as a ship does | All | The ships' own rule: how fast a ship may go so high over a ground or so far from a body (`closing_at`, `space::allowed_in`), and how soon it comes to it (`grows_in`), the jumper's figures. Held, a key speeds it up; let go, it slows in about half a second; turned round, it brakes first. The wheel multiplies both, a fifth more a notch, from a twenty-fifth to forty times; Shift, five times more | Begun |
+| FC10. Fly | The first | Goes exactly where one looks and is drawn to nothing: no steering at what is pointed at, no turning round what one passes. Level with a ground only close over it | Begun |
+| FC11. Reference | The second | Flies over one body as over its ground, however high: level by it, its height kept as one goes level, looking at it all along as one goes aside, still over its land as it turns. The body: the one pointed at, if it is near; else the one it is by | Begun |
+| FC12. Orbit | The third | One body held in the middle, the mouse and A, D, Space, Ctrl going round it, the wheel and W, S nearer and farther. The body: the one pointed at, else the one it is by. From the ground, it rises over its own world | Begun |
+| FC13. Tried in an open copy | All | From the gate to a moon and round it, in each | - |
+
+C goes fly, reference, orbit, then fly from where one is. The body it goes by is named low in the middle of the view. A camera that follows a ship is there already, the view from outside it; another is
+made if something asks for one.
+
 ## What was chosen
 
 - **No key to fly to a body by itself**: pointing at it and holding W is the whole of it. A minute at the most from one planet to the next, some fifteen seconds with Shift [sums of `it_goes_where_it_points`].
 - **No key to roll**: it is always level by its own up, the one it left with, till it comes down to another world. So it stops at straight up and straight down.
-- **With nothing ahead it holds back** (6 million km counted as the way left): else, with no ground near to slow it, a few seconds of W took it 39 times as far as the Earth is from the sun [first try, 2026-12-30].
+- **With nothing ahead it goes as a ship does** (FC9; before, 6 million km counted as the way left): as fast as the bodies it leaves let it, growing by e times in two seconds at the most.
 - **F6 out in space puts nobody on foot**: no ground there; it says so.
 - **Only the system one is in**: another star is reached through the gate.
