@@ -43,7 +43,7 @@ impl Clouds {
 }
 
 impl Scene {
-    /// Its world's, made on this card: its map's programs asked for, the shapes (`shapes::made`) given.
+    /// Its world's, made on this card: its map's programs asked for, the shapes (`shapes::whole_of`) given.
     pub fn clouds_put(&mut self, (device, queue, pool): (&wgpu::Device, &crate::writes::Queue, &Pool), p: &Placed, block: &[u8]) -> Result<(), String> {
         let map = WeatherMap::new(device, queue, pool, &self.trust, p, SIDE);
         let side = shapes::SIDE as u32;
@@ -58,7 +58,7 @@ impl Scene {
             view_formats: &[],
             texture_binding_view_dimension: None,
         };
-        let shapes = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &crate::trip::with_smaller(block, shapes::SIDE));
+        let shapes = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, block);
         self.data.pictures.insert(SHAPES.into(), shapes.create_view(&Default::default()));
         for (name, view) in READ[1..6].iter().zip(&map.views) {
             self.data.pictures.insert((*name).into(), view.clone());
