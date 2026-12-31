@@ -3,7 +3,7 @@ use rules::light::V3;
 
 use crate::map::ways::{face_way, way_face};
 use crate::pieces::nodes::{GRID, LEAF, across};
-use crate::worlds::{Bottom, Ground, Placed, Squares};
+use crate::worlds::{Bottom, Ground, Own, Placed, Squares};
 
 /// The land itself at a way, over the gate's ground, m: on the very triangles its finest pieces are drawn by, by a reader of one's own. None: its squares
 /// are not there yet.
@@ -11,8 +11,16 @@ pub(super) fn drawn(reader: &mut Ground, p: &Placed, way: V3, squares: &Squares)
     if !reader.hold(p, way, |k| squares.get(k)) {
         return None;
     }
+    Some(read(reader, p, way))
+}
+/// The same by a reader on a job's thread, by squares of its own (`Ground::hold_own`).
+pub(super) fn drawn_apart(reader: &mut Ground, own: &mut Own, p: &Placed, way: V3) -> Option<f64> {
+    reader.hold_own(p, way, own).then(|| read(reader, p, way))
+}
+/// Its squares held.
+fn read(reader: &Ground, p: &Placed, way: V3) -> f64 {
     let (cell, on) = cell_of(p, way);
-    Some(on_triangles(on, |a, b| reader.bed(p, corner_of(p, cell, [a, b]))))
+    on_triangles(on, |a, b| reader.bed(p, corner_of(p, cell, [a, b])))
 }
 /// The cell of the finest pieces' grid a way is in, and where in it, shares of its sides.
 fn cell_of(p: &Placed, way: V3) -> ((usize, [f64; 2]), [f64; 2]) {

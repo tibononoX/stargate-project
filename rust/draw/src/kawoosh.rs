@@ -63,6 +63,10 @@ impl crate::scene::Scene {
     pub fn kawoosh_has(&self) -> bool {
         self.kawoosh.meshes.len() == 3 && self.data.buffers.contains_key(BLOCK)
     }
+    /// Whether the programs it is drawn with are there.
+    pub fn kawoosh_can(&self) -> bool {
+        ["puffs0", "puffs1", "lay"].iter().all(|n| self.programs.get(n, None).is_some())
+    }
     /// A frame's picture begun, at this size: made anew where it was another; its samples cleared at its first draw.
     pub fn kawoosh_begun(&mut self, device: &wgpu::Device, size: [u32; 2]) -> Result<(), String> {
         self.kawoosh.fresh = true;
@@ -144,7 +148,7 @@ impl crate::scene::Scene {
             p.set_index_buffer(triangles.slice(..), wgpu::IndexFormat::Uint16);
             p.draw_indexed(0..count, 0, 0..times.max(1));
         }
-        queue.send(encoder.finish());
+        queue.later(encoder.finish());
         self.kawoosh.fresh = false;
     }
     /// Its picture as it is laid: smeared as its program is told, or as it was drawn.
@@ -154,7 +158,7 @@ impl crate::scene::Scene {
         let (Some(told), Some(block), Some(Made::Draws(program))) = (smear, self.data.buffers.get(crate::horizon::SMEAR), self.programs.get("smear", None)) else {
             let size = wgpu::Extent3d { width: picture.size[0].max(1), height: picture.size[1].max(1), depth_or_array_layers: 1 };
             encoder.copy_texture_to_texture(picture.aside.0.as_image_copy(), picture.plume.as_image_copy(), size);
-            queue.send(encoder.finish());
+            queue.later(encoder.finish());
             return;
         };
         queue.put(block, 0, bytemuck::bytes_of(told));
@@ -169,7 +173,17 @@ impl crate::scene::Scene {
             p.set_bind_group(3, &picture.groups[1], &[]);
             p.draw(0..3, 0..1);
         }
-        queue.send(encoder.finish());
+        queue.later(encoder.finish());
+    }
+    /// Nothing in its picture, whatever was drawn.
+    pub fn kawoosh_emptied(&self, (device, queue): (&wgpu::Device, &crate::writes::Queue)) {
+        let Some(picture) = &self.kawoosh.picture else { return };
+        let mut encoder = device.create_command_encoder(&Default::default());
+        let to = picture.plume.create_view(&Default::default());
+        let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
+        let colour = wgpu::RenderPassColorAttachment { view: &to, depth_slice: None, resolve_target: None, ops };
+        drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("the kawoosh emptied"), color_attachments: &[Some(colour)], ..Default::default() }));
+        queue.later(encoder.finish());
     }
     /// Whether its picture is laid over the view this frame, and with what gain.
     pub fn kawoosh_laid(&mut self, queue: &crate::writes::Queue, gain: Option<f32>) {

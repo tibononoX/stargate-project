@@ -1,4 +1,4 @@
-//! What creeps at a gate (docs/rust-plan/22-how-plants-look/08): its ground read once its squares are there, the plant grown on a job's thread, whole and as
+//! What creeps at a gate (docs/rust-plan/22-how-plants-look/08): its ground read and the plant grown on a job's thread, once its squares are there, whole and as
 //! the gate's first opening leaves it; the one or the other stood among its world's trees (`forest.rs`).
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
@@ -106,10 +106,11 @@ impl crate::flown::Flown {
     fn asked(&self, pool: &Pool, place: &Placed, squares: &Squares, g: &mut Gated) -> Option<Asked<Option<Grew>>> {
         let (ground, dhd_high) = (g.ground.as_mut()?, g.dhd_high?);
         let stands = ground.stands(place, squares)?;
-        let high = Land::places().map(|at| ground.high_at(place, squares, at)).collect::<Option<Vec<f64>>>()?;
-        let (gate, told, mapped, seed) = (g.horizon.centre(), self.creepers, place.mapped.clone(), place.mapped.facts.seed);
+        let (gate, told, place) = (g.horizon.centre(), self.creepers, place.clone());
         Some(pool.ask(Need::Ahead, move |_| {
+            let (mapped, seed) = (&place.mapped, place.mapped.facts.seed);
             let c = world::numbers::creeping::creeping(seed, (&stands.shares, stands.lives, stands.winter), &mapped.trees()?, told.map(|t| t.0))?;
+            let high = world::moment::gate_foot::highs_apart(&place, Land::places())?;
             let at = Where { land: &Land { high }, gate, dhd: dhd_high, splash: crate::gated::splash() };
             let (both, on) = crept(told.and_then(|t| t.1).unwrap_or(seed), &c, &at);
             Some((both.map(|m| m.packed()), c.season, stands.north > 0.5, on, mapped.glows().and_then(|g| g.creeping())))

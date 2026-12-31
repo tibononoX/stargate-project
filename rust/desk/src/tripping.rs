@@ -198,6 +198,9 @@ impl Flown {
         if self.trip.covers() {
             scene.trip_covers(false);
         }
+        if self.trip.going() {
+            self.ringed.lost();
+        }
         if let Some((_, world)) = std::mem::take(&mut self.trip).aimed {
             self.made.let_go(world);
         }
@@ -305,6 +308,10 @@ impl Flown {
     /// "it should be able to stretch seamlessly as long as the loading isn't ready").
     fn rides(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         let Some(going) = &self.trip.going else { return Ok(()) };
+        // (What the near ground's rings there are kept in, made in the first frame over it else; not on a card short of memory, that has two worlds now.)
+        if going.there.is_none() && !self.others.ahead.thrift {
+            self.ringed.ahead(card, pool, 0.0);
+        }
         // (Behind the white of the first frame of it: what is left to do at once is done unseen.)
         if going.there.is_none()
             && going.tunnel.shown()
