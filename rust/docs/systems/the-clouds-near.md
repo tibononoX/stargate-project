@@ -26,7 +26,7 @@ In: the weather's map and its showers, the four shapes of the flat clouds, the w
 
 - **Low**: heaps, or a deck with a rolling top; level, frayed bases.
 - **Middle**: small heaps with sky between them where it is thin, a whole sheet the deeper in it, up to near the ice where it is deepest. Deep low ones under deep middle ones are one grey sheet from base to top: rain's.
-- **Towers**: a foot, a waist, a round head; a weak one ends lower. A strong one has ice round its head, and in it its anvil, level on top, its underside rising to the rim.
+- **Towers**: a foot, a waist, a round head; a weak one ends lower. Round the eye each is a shower's own, by how far a place is from that one's middle (the fourth number of the showers' picture, `pass/weather_showers.wgsl`), never by how much sky it covers: that is whole over half of it and gone at its end, and gave slabs with walls. A strong one has ice round its head, and in it its anvil, level on top, its underside rising to the rim.
 - **The ice** is not marched: a layer a km and a half deep, asked once a ray, drawn out into strands along its wind; the ray takes it bit by bit as it goes, so that a storm that stands in it has as much before it as there is; none within a storm's own cap.
 
 **The march** (`pass/cloudMarch.wgsl`) is at a quarter of the window's size, one ray of each four a frame, at most 96 steps: as far as the nearest cloud is, back by halves to where it was met, then by steps that grow as less is left to see.

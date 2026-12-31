@@ -27,15 +27,15 @@ fn columnHalf_(d: vec3f, px: f32, half: i32, hours: f32) -> Told_ {
   let under: vec4f = textureSampleLevel(u_weather, weatherHolds_, at, 5 * half, 1.6);
   let over: vec4f = textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 1, 1.6);
   let towers: vec4f = textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 2, 1.6);
-  let own: vec4f = showersSeen_(d);
-  let tower: f32 = mix(towers.x, own.y, own.x);
+  let own: Showers_ = showersStand_(d);
   let p: vec3f = at * km;
   let masses: vec4f = shape_(p, MASSES_, px);
   let groups: vec4f = shape_(p.yzx, GROUPS_, px);
   let heaps: vec4f = shape_(p, HEAPS_, px);
   // (A point too wide for the smallest heaps has the larger alone.)
   let near: f32 = 1.0 - smoothstep(0.3, 0.9, px);
-  let edges: vec4f = mix(vec4f(0.5), shape_(p, EDGES_, px), near);
+  let lobes: vec4f = shape_(p, EDGES_, px);
+  let edges: vec4f = mix(vec4f(0.5), lobes, near);
   let tells: vec2f = (textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 4, 1.6).xy - 0.5) * 100.0;
   let swift: f32 = length(tells);
   let comb: f32 = smoothstep(3.0, 16.0, swift);
@@ -49,13 +49,15 @@ fn columnHalf_(d: vec3f, px: f32, half: i32, hours: f32) -> Told_ {
   let fair: f32 = evened_(0.15 * masses.x + 0.3 * groups.x + (0.3 - 0.4 * small) * heaps.y + 0.1 * heaps.w + small * edges.y + 0.3 * small * edges.x, sqrt(0.1225 + (0.3 - 0.4 * small) * (0.3 - 0.4 * small) + 1.09 * small * small));
   let sheet: f32 = 0.5 + 0.5 * comb * (combed - 0.5) + mix(1.0, 0.5, comb) * (evened_(0.35 * masses.z + 0.3 * groups.z + 0.2 * heaps.x + 0.1 * heaps.w + 0.05 * edges.w, 0.514) - 0.5);
   let grown: f32 = evened_(0.45 * groups.x + 0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x, 0.587);
-  let torn: f32 = evened_(0.5 * heaps.x + 0.35 * heaps.y + 0.15 * edges.x, 0.628);
   var out: Told_;
   out.deep.x = deepIn_(under.x, mix(deck, fair, heaped));
   out.deep.y = deepIn_(over.x, mix(sheet, fair, 0.4 * over.y * (1.0 - comb)));
-  out.deep.z = deepIn_(tower, mix(grown, torn, own.x));
+  out.deep.z = deepIn_(towers.x, grown);
   // (A weak storm is narrower, and by that lower: not each goes up to the ice.)
-  if (out.deep.z > 0.0) { out.deep.z *= mix(0.3, 1.0, smoothstep(0.08, 0.6, tower)); }
+  if (out.deep.z > 0.0) { out.deep.z *= mix(0.3, 1.0, smoothstep(0.08, 0.6, towers.x)); }
+  // (Round the eye each shower's own tower, its side in lobes, some leaner than others.)
+  let stands: f32 = own.told.w + 0.7 * (0.5 * (lobes.x + lobes.y) - 0.5) + 0.3 * (heaps.y - 0.5);
+  out.deep.z = mix(out.deep.z, clamp(stands, -1.0, 1.0), own.near);
   if (over.z + towers.y > 0.004) {
     var streaks: f32 = 0.0;
     for (var k: i32 = -2; k <= 2; k++) { streaks += 0.2 * shape_(p + way * f32(k) * 9.0, 1.9 * HEAPS_, px).z; }
@@ -65,7 +67,8 @@ fn columnHalf_(d: vec3f, px: f32, half: i32, hours: f32) -> Told_ {
     out.deep.w = h.x * pow(max(h.y, 0.0), 1.4);
   }
   // (A strong storm makes its own, round its head: its anvil stands in it.)
-  out.deep.w = max(out.deep.w, 0.75 * smoothstep(0.3, 0.65, tower) * smoothstep(-0.5, -0.05, out.deep.z));
+  let strong: f32 = mix(smoothstep(0.3, 0.65, towers.x), smoothstep(0.5, 1.3, own.told.z / max(own.told.x, 0.05)) * smoothstep(0.0, 0.1, own.told.x), own.near);
+  out.deep.w = max(out.deep.w, 0.75 * strong * smoothstep(-0.5, -0.05, out.deep.z));
   out.stands = vec4f(under.z * 12.0, max(under.w - under.z, 0.0) * 12.0, heaped, under.x);
   return out;
 }

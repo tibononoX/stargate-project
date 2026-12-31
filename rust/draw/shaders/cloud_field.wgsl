@@ -48,7 +48,7 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   // (Towers: how far in from their side, km, a side that draws in with the height: little up to their head, a waist under it, then round to a top. A weak one, less deep at its
   // middle, ends lower. As a height over each place it was no distance, and nothing swelled out of its sides.)
   let share: f32 = clamp(over / (tops.w - c.base), 0.0, 1.0);
-  let drawn: f32 = 1.0 - pow(1.0 - share, 0.44) + 0.07 * smoothstep(0.08, 0.35, share) * (1.0 - smoothstep(0.45, 0.75, share));
+  let drawn: f32 = 1.0 - pow(1.0 - share, 0.36) + 0.07 * smoothstep(0.08, 0.35, share) * (1.0 - smoothstep(0.45, 0.75, share));
   var tower: f32 = min(c.deep.z * select(1.4, 4.0, c.deep.z > 0.0) - 4.0 * drawn, min(tops.w - c.base - over, over));
   // (Over its head it falls off slowly, for the side is all but level there: a bulge half a km out was a ball two km up.)
   if (tower < 0.0) { tower *= 1.0 + 1.2 * smoothstep(0.4, 0.8, share); }
