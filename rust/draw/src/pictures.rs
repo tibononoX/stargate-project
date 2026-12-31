@@ -177,26 +177,24 @@ impl Pictures {
         let part = |t: &wgpu::Texture, aspect| t.create_view(&wgpu::TextureViewDescriptor { aspect, ..Default::default() });
         let (packed, depth) = (of(Res::Packed)?, of(Res::Depth)?);
         // (The depth at the window's size: that itself where it is as large.)
-        let near = match size.smaller() && !lean {
-            true => {
-                let [width, height] = size.window;
-                bytes += 8 * u64::from(width) * u64::from(height);
-                let m = made(Res::Near)?;
-                &device.create_texture(&wgpu::TextureDescriptor {
-                    label: Some("Near"),
-                    size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
-                    mip_level_count: 1,
-                    sample_count: 1,
-                    dimension: wgpu::TextureDimension::D2,
-                    format: m.format,
-                    usage: m.usage,
-                    view_formats: &[],
-                    texture_binding_view_dimension: None,
-                })
-            }
-            false => depth,
-        }
-        .create_view(&Default::default());
+        let near = if size.smaller() && !lean {
+            let ([width, height], m) = (size.window, made(Res::Near)?);
+            bytes += u64::from(m.each) * u64::from(width) * u64::from(height);
+            let t = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("Near"),
+                size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: m.format,
+                usage: m.usage,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            });
+            t.create_view(&Default::default())
+        } else {
+            depth.create_view(&Default::default())
+        };
         let tiles = u64::from(width.div_ceil(8)) * u64::from(height.div_ceil(8));
         let list = |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage, mapped_at_creation: false });
         use wgpu::BufferUsages as U;

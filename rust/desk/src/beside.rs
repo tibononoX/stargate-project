@@ -193,7 +193,7 @@ impl Flown {
             }
             let drawn = self.beside_drawn(card, scene, encoder, view, (b, &mut baking));
             // (A beat it could not draw, its last frame kept rather than a hole where its ball was: `Moment::apart` follows what was laid.)
-            let drawn = drawn.or_else(|| self.others.laid.iter().flatten().find(|l| l.0 == b.id && l.2 == scene.drawn()).copied());
+            let drawn = drawn.or_else(|| self.others.laid.iter().flatten().find(|l| l.0 == b.id && l.2 == scene.drawn_size()).copied());
             if let Some(l) = drawn {
                 (laid[n], n) = (Some(l), n + 1);
             }
@@ -222,8 +222,8 @@ impl Flown {
     fn beside_drawn(&mut self, card: &Card, scene: &Scene, encoder: &mut wgpu::CommandEncoder, view: &View, (b, baking): (Beside, &mut bool)) -> Option<Laid> {
         let a = self.others.ahead.ready(b.id)?;
         let squares = self.made.squares_of(b.world)?;
-        let size = scene.drawn();
-        if [a.scene.size(), a.scene.drawn()] != [scene.size(), size] {
+        let size = scene.drawn_size();
+        if [a.scene.size(), a.scene.drawn_size()] != [scene.size(), size] {
             a.scene.resize_by(&card.device, &card.queue, scene.size(), Some(scene)).ok()?;
             self.others.bound = false;
         }

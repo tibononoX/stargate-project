@@ -465,7 +465,7 @@ impl Scene {
         self.pictures.window
     }
     /// What its world is drawn at: the same, or fewer points (`drawn_as`).
-    pub fn drawn(&self) -> [u32; 2] {
+    pub fn drawn_size(&self) -> [u32; 2] {
         self.pictures.size
     }
     /// What the view's data and the frame's pictures take on the card, bytes.

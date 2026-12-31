@@ -107,7 +107,7 @@ pub const SETTLES: usize = 48;
 /// The view drawn and read back: four bytes a pixel, its lowest row first, as the game's own are written out.
 pub fn picture(card: &Card, scene: &mut Scene) -> Result<Vec<u8>, String> {
     // (As many frames as its edges are smoothed over, and some: each is seen a hair aside from the last.)
-    let fewer = scene.drawn() != scene.size();
+    let fewer = scene.drawn_size() != scene.size();
     for _ in 1..if scene.smoothing().edges == Edges::Frames { SETTLES * if fewer { 3 } else { 1 } } else { 1 } {
         drawn(card, scene)?;
     }

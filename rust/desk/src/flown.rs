@@ -546,7 +546,7 @@ impl Flown {
         self.over.land.lacks = scene.lacks_land();
         let there = self.seen_beat(card, pool, scene, encoder, s);
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
-        let size = scene.drawn();
+        let size = scene.drawn_size();
         let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let part = (&"the worlds beside", Instant::now());
         card.queue.laps.whole(encoder, "the worlds beside", |encoder| self.beside_beat(card, scene, encoder, &view))?;
@@ -597,7 +597,7 @@ impl Flown {
         self.others.left_since(s);
         self.stars_come(card, scene)?;
         scene.drawn_as(&card.device, &card.queue, self.points)?;
-        let (size, place, r) = (scene.drawn(), self.over.place().clone(), self.over.radius());
+        let (size, place, r) = (scene.drawn_size(), self.over.place().clone(), self.over.radius());
         let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let on = self.eye_over(&place);
         let part = (&"the world's making", Instant::now());

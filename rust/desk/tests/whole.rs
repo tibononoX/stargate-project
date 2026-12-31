@@ -98,7 +98,7 @@ fn a_quarter_of_the_points_is_brought_up_to_the_window() {
             scene.smoothing().edges = edges;
             f.settled(card, pool, scene).expect("settled");
             let p = desk::bench::picture(card, scene).expect("a picture");
-            (p, scene.size(), scene.drawn())
+            (p, scene.size(), scene.drawn_size())
         };
         let (all, window, drawn) = seen(None, Edges::Frames);
         assert_eq!([window, drawn], [[640, 360]; 2]);

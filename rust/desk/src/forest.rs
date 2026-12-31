@@ -563,7 +563,7 @@ impl Forest {
             return;
         }
         // (What lies among them, near enough for its model.)
-        let (window, lay) = (scene.drawn().map(|v| v as f32), self.things.held());
+        let (window, lay) = (scene.drawn_size().map(|v| v as f32), self.things.held());
         self.things.sooner(models <= SOONER);
         self.things.beat((card, scene, pool), (p, squares), (at, (chart, grass), eye), (focal, high, window), sight, (haste, phase, later, painted));
         self.made += (self.things.held() != lay) as u64;
