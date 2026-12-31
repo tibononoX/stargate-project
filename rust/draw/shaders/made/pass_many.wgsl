@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: lowSun, made/blocks, made/globe
+//! uses: bound, lowSun, made/blocks, made/globe
 
 fn main_() {
   let at: vec2f = (gl_FragCoord.xy - 0.5) / vec2f(63.0, 31.0);
@@ -11,7 +11,7 @@ fn main_() {
   let low_: f32 = rimLow_(mu);
   let true_: vec3f = rimColour_(rimMany_(sqrt(at.y), mu));
   if (low_ >= 1.0) {
-    o = vec4f(true_, 1.0);
+    o = vec4f(FAINTS_ * true_, 1.0);
     return;
   }
   let sun: vec3f = vec3f(sqrt(max(0.0, 1.0 - mu * mu)), mu, 0.0);
@@ -55,7 +55,7 @@ fn main_() {
       back += sends / 64.0;
     }
   }
-  o = vec4f(mix(second / (1.0 - min(back, vec3f(0.95))), true_, low_), 1.0);
+  o = vec4f(FAINTS_ * mix(second / (1.0 - min(back, vec3f(0.95))), true_, low_), 1.0);
 }
 
 var<private> o: vec4f;

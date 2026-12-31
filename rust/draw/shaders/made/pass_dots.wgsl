@@ -1,12 +1,13 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, dots, falls/leaves, made/crowns, made/dots, made/flora, made/globe, snowed
+//! uses: afar, dots, falls/leaves, glowed, made/crowns, made/dots, made/flora, made/globe, snowed
 
 fn main_() {
   let its: u32 = v_its.x;
   // (It takes its picture's place, or its model's, some ten to fifty pixels wide: other pixels each frame, as theirs. Where trees end it is one or two:
   // the same ones, or it would flicker.)
   let shown_: vec2f = vec2f(0.0, f32((its >> 23u) & 255u) / 255.0);
-  if (!select(shownBy(shown_), shownNow(shown_), fwidth(v_on.x) < 1.0 / 6.0)) {
+  let fine_: f32 = fwidth(v_on.x);
+  if (!select(shownBy(shown_), shownNow(shown_), fine_ < 1.0 / 6.0)) {
     discard;
   }
   let lies: vec2f = unpack2x16snorm(v_its.y);
@@ -93,9 +94,19 @@ fn main_() {
     return;
   }
   let col: vec3f = reflects(own_) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - 0.5)) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
-  let r_: vec3f = col + from30(v_light.z);
+  var r_: vec3f = col + from30(v_light.z);
+  var rods_: f32 = v_rods;
+  // (What it glows by night, its lights apart as its picture from nearer has them, a spray a fortieth of its width; each as the eye sees so much light, its colour with it.)
+  let part_: f32 = f32((v_group.x >> 16u) & 255u) / 255.0;
+  if (part_ > 0.0) {
+    let hue_: vec3f = fa.u_glows[(v_light.w >> 16u) & 255u].xyz;
+    let lights_: vec3f = hue_ * (part_ * dot(from30(v_light.z), vec3f(0.2126, 0.7152, 0.0722)) / max(dot(hue_, vec3f(0.2126, 0.7152, 0.0722)), 1e-9));
+    r_ = max(r_ + lights_ * (glowAfar_(vec3f(v_on, 0.0125), f32(v_group.x >> 24u), 0.025, 0.7 * fine_) - 1.0), vec3f(0.0));
+    let cd_: f32 = dot(r_, vec3f(0.2126, 0.7152, 0.0722)) * bitcast<f32>(v_group.y) * fr.u_adapted.y;
+    rods_ = 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd_, 1e-9)) * 0.4342945));
+  }
   // (Its light itself: the curve's share at its crown's mean, by which its light is held to four, undone.)
-  o = vec4f(dithered(mix(r_, dot(r_, vec3f(0.02, 0.55, 0.43)) * vec3f(0.75, 1.02, 1.55), v_rods) * bitcast<f32>(v_group.y)), c.w);
+  o = vec4f(dithered(mix(r_, dot(r_, vec3f(0.02, 0.55, 0.43)) * vec3f(0.75, 1.02, 1.55), rods_) * bitcast<f32>(v_group.y)), c.w);
 }
 
 var<private> o: vec4f;

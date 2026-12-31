@@ -6,7 +6,7 @@ mod snowed;
 use std::sync::Arc;
 
 use base::jobs::{At, Hand, Need, Pool, Wanted};
-use base::sums::length;
+use base::sums::{exp, length, log, pow};
 use draw::caves::{Corner, MOST, Told, Walls};
 use draw::scene::Scene;
 use forms::rocks::families::Family;
@@ -32,6 +32,11 @@ const LOW: f64 = 3000.0;
 const KNOWN: usize = 128;
 /// The eye opens to a cave's dark so much of the way (in its log): it stays a dark place, and a lamp is worth having.
 const OPENS: f64 = 0.9;
+/// What it looks at there is met along five ways, so far to each side of the middle (a tangent), as far as so many m.
+const ASIDE: f64 = 0.5;
+const FAR: f64 = 40.0;
+/// A share of the day's light no darker than which its rock is told to be: a deep cave's eye is as open as it goes long before.
+const NONE: f64 = 1e-6;
 /// Whoever is so near its floor or its roof, m, is in it.
 const IN: f64 = 0.3;
 /// Old lava's colour, as the eye has it, and how much of its ground's lies on its floor; how glazed its walls are.
@@ -168,6 +173,23 @@ impl Cave {
     }
 }
 
+/// How much of the day's light what an eye in a cave looks at has, on the whole: at the last place of each way still in the cave (`lit`), its rock or its mouth; the mean of their logs, as
+/// an eye takes a view, or one place in the light outweighed all the dark round it. None is taken for less than `NONE`.
+fn seen_from(eye: V, [right, up, back]: [V; 3], here: f64, lit: impl Fn(V) -> Option<f64>) -> f64 {
+    let ways = [[0.0, 0.0], [ASIDE, 0.0], [-ASIDE, 0.0], [0.0, ASIDE], [0.0, -ASIDE]];
+    let met = ways.map(|[a, b]| {
+        let way: V = core::array::from_fn(|k| a * right[k] + b * up[k] - back[k]);
+        let (mut t, mut last) = (0.0, here);
+        while t < FAR {
+            t += (0.15 * t).max(0.4);
+            let Some(l) = lit(core::array::from_fn(|k| eye[k] + way[k] * t)) else { break };
+            last = l;
+        }
+        last
+    });
+    exp(met.iter().map(|l| log(l.max(NONE))).sum::<f64>() / met.len() as f64)
+}
+
 /// How far a square's middle is, m.
 fn off(p: &Placed, c: &Cell, up: V) -> f64 {
     let radius = p.globe.radius;
@@ -279,9 +301,16 @@ impl Flown {
     pub(crate) fn cave_lit(&self, p: V) -> Option<[f64; 2]> {
         self.caved.lit(p, &self.over, &self.moment)
     }
-    /// The cave the eye is in, as it is metered: the darker it is there, the more of what it sees is that.
+    /// The cave the eye is in, as it is metered: the darker what it looks at there, the more of what it sees is that. (By the light where it stands, the dark
+    /// farther in stayed black before one's eyes, and a flashlight's light with it: ticket 232. At the mouth it is that light still, or it would jump there.)
     pub(crate) fn cave_seen(&self) -> Option<world::moment::Room> {
-        let [day, _] = self.cave_lit(self.eye_there())?;
+        let eye = self.eye_there();
+        let [here, _] = self.cave_lit(eye)?;
+        // (Its rock has the sky's light by how much of the sky comes there, the sun's only where that falls in: told by the sky's share as all the day's, walls ten metres in
+        // were thought four times as light as they are.)
+        let sky = self.sky_share();
+        let seen = seen_from(eye, self.eye_axes(), here, |p| self.cave_lit(p).map(|l| sky * l[0] + (1.0 - sky) * l[1]));
+        let day = pow(here.max(NONE), here) * pow(seen, 1.0 - here);
         Some(world::moment::Room { share: 1.0 - day, opens: OPENS * (1.0 - day), lux: 0.0, day, lighting: false })
     }
     /// The caves near: found, given to the card, and told to it as they lie now.
@@ -325,5 +354,22 @@ impl Flown {
         scene.caves_told(&card.queue, &told);
         self.caved = caved;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An eye half way down a cave opens for the dark it looks into, and closes for the mouth behind it.
+    #[test]
+    fn the_eye_is_metered_by_what_it_looks_at() {
+        // (A straight one, 3 m wide and high, 30 m long: the day falls off from its mouth, at z 0, to none at its end.)
+        let lit = |[x, y, z]: V| (x.abs() < 1.5 && (0.0..3.0).contains(&y) && (0.0..30.0).contains(&z)).then(|| (1.0 - z / 15.0).max(0.0));
+        let eye = [0.0, 1.7, 13.0];
+        let here = lit(eye).unwrap();
+        let axes = |z: f64| [[-z, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, z]];
+        let [inward, out] = [-1.0, 1.0].map(|z| seen_from(eye, axes(z), here, lit));
+        assert!(inward < 0.1 * here && out > 2.0 * here, "{inward} and {out} for {here}");
     }
 }

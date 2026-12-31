@@ -102,6 +102,7 @@ A texture of the ground more: its case in `groundFace_` (`draw/shaders/ground/fa
 
 - Each look of the ground is painted in its own two layers, none left flat, none another's: `the_ground_s_looks_are_all_painted`.
 - A number of 16 bits is read right: `numbers_of_16_bits`.
+- A deep dusk is told in many steps, its two tables held 16,384 times as bright: `a_deep_dusk_is_told_in_many_steps`.
 - Its ground from afar is baked once it is drawn whole, its land's many colours, never black, its edges crisp and never stairs (over 20,000 pairs of texels over 48 of 255 apart, no more than 40 in 1,000 of them a hard step): `the_ground_from_afar_is_baked` (its faces left in `rust/out/globe-3000.rgba`, 512 x 3072).
 
 ## Why so
