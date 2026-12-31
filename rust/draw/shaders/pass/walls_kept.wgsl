@@ -32,7 +32,8 @@ fn pixels(@builtin(position) at: vec4f) -> Laid {
   if (was.z <= 0.0) { return none; }
   let on: vec2f = was.xy;
   // (All four of the points round it laid, and the nearest as far as it should be: what stood before it then was another rock.)
-  if (textureSampleLevel(u_wallsWere, held, on / size, 2, 0.0).z < 0.995) { return none; }
+  let more: vec4f = textureSampleLevel(u_wallsWere, held, on / size, 2, 0.0);
+  if (more.z < 0.995) { return none; }
   let deep: f32 = aheadOf_(textureLoad(u_wallsWere, vec2i(on), 1, 0).zw);
   if (abs(deep - was.z) > min(1.5 * step_, 0.02 * ahead) + 0.003 * ahead) { return none; }
   let far_: vec2f = aheadTold_(ahead);
@@ -44,5 +45,5 @@ fn pixels(@builtin(position) at: vec4f) -> Laid {
   let share: f32 = max(sharp_(2, on, size).z, 0.5);
   let c: vec4f = clamp(sharp_(0, on, size) / share, vec4f(0.0), vec4f(1.0));
   let leans: vec2f = clamp(sharp_(1, on, size).xy / share, vec2f(0.0), vec2f(1.0));
-  return Laid(c, vec4f(leans, far_), vec4f(textureSampleLevel(u_wallsWere, held, on / size, 2, 0.0).xy, 1.0, 0.0), textureSampleLevel(u_wallsWere, held, on / size, 3, 0.0));
+  return Laid(c, vec4f(leans, far_), vec4f(more.xy, 1.0, more.w), textureSampleLevel(u_wallsWere, held, on / size, 3, 0.0));
 }
