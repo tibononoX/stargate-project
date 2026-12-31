@@ -63,7 +63,7 @@ pub enum Do {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Say {
     State(State),
-    /// Nothing more to do: another launcher took over, or the game ended as it should.
+    /// Nothing more to do: another launcher took over.
     Over,
 }
 
@@ -364,7 +364,8 @@ impl Work {
             self.sends();
         }
         self.state.word = match ended {
-            Ok(how) if how.success() => return true,
+            // (Back on the launcher, as the owner has it, 2026-12-31; what came out while they played is brought, itself included.)
+            Ok(how) if how.success() => return self.looks(say),
             Ok(_) => Some("The game stopped by a fault. What it knew is kept beside your settings".into()),
             Err(e) => Some(format!("The game couldn't be started: {e}")),
         };

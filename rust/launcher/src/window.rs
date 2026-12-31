@@ -337,13 +337,14 @@ impl Program {
         match say {
             Say::Over => events.exit(),
             Say::State(s) => {
-                // (Out of sight while one plays; back if the game stopped by a fault.)
+                // (Out of sight while one plays; back in front once the game is over.)
                 if let Some((w, _)) = &self.window
                     && (s.at == At::Playing) != (self.state.at == At::Playing)
                 {
                     w.set_visible(s.at != At::Playing);
                     if s.at != At::Playing {
                         w.focus_window();
+                        self.shown.runs.any = runs::any(&self.home);
                     }
                 }
                 if let Some(places) = s.places.clone().filter(|p| *p != self.shown.places) {
