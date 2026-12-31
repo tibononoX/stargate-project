@@ -56,6 +56,19 @@ pub fn scene_soon(card: &Card, pool: &Pool, trust: Trust) -> Scene {
 }
 pub const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
+/// All it wants but its woods, for what looks at none of them: what stands and what is flown drawn after it, the eye used to what it sees then.
+pub fn settled_but_woods(f: &mut desk::flown::Flown, (card, pool, scene): (&Card, &Pool, &mut Scene)) {
+    f.bare = true;
+    f.settled(card, pool, scene).expect("settled");
+    f.bare = false;
+    for k in 0..900 {
+        f.frame(card, pool, scene, 1.0).expect("a frame");
+        if k > 40 && !f.over.light.eye_settles() {
+            return;
+        }
+    }
+    panic!("the eye not used to what it sees")
+}
 /// How much of its sun's light comes to it out there, past the world's edge and through its air: of its red, that comes first.
 /// (Its sky asked for where it is: the light's own hour is told as a frame is drawn, and none is as it climbs.)
 pub fn sun_of(f: &desk::flown::Flown) -> f64 {
