@@ -1,4 +1,5 @@
 #![allow(dead_code)]
+pub mod late;
 pub mod shared;
 
 use std::path::PathBuf;
