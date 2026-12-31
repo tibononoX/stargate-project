@@ -117,13 +117,14 @@ fn iceFaced_(s: vec2f, ab: vec4f, high: vec2f, cell: f32) -> vec2f {
 
 // How much of the pixel lies by points that are themselves told a wall of rock or what fell from one (canyons.wgsl), 0 to 1. `formSettled_`.
 var<private> pieceRock_: f32 = 0.0;
-// Whether a wall of rock, what fell from one or a badland's bare side is near a pixel: a point of its cell, or two farther, told more than one in all, as only they are. Where a
-// desert's old dark ground turns into a stream's bed the two shares cross as they do at a wall's foot, and taken for that its paint was stripped: a pale line ran along both sides of
-// every bed (ticket 267). With what a pixel is told, to the paint: `formedClimate_`.
+// Whether a wall of rock, what fell from one or a badland's bare side is near a pixel: a point of its cell told low and high at once, as only they are, out to where they fade out
+// (`canyonTold_`: never under two fifths as high as low; `sidesTold_`: as much of each). Where a desert's old dark ground turns into a stream's bed the two shares cross as they do at a
+// wall's foot, but between two points, each told one alone (washes.wgsl): taken for a wall's its paint was stripped, a pale line along both sides of every bed (ticket 267). Given to the
+// paint with what a pixel is told: `formedClimate_`.
 var<private> pieceBoth_: f32 = 0.0;
-fn bothPoint_(at: vec2i) -> f32 {
-  let told: vec2f = formFrom_(fetch_u_slopes(at, 0).y);
-  return step(1.08, told.x + told.y);
+fn bothPoint_(told: vec2f) -> f32 {
+  let most: f32 = max(told.x, told.y);
+  return step(0.1, most) * step(0.38 * most, min(told.x, told.y));
 }
 fn rockPoint_(told: vec2f) -> f32 {
   return step(1.08, told.x + told.y) * step(0.13, told.x - told.y);
@@ -164,12 +165,7 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
     pieceCraters_ = mix(mix(cratersFrom(a_.z), cratersFrom(b_.z), w.x), mix(cratersFrom(c_.z), cratersFrom(e_.z), w.x), w.y);
   }
   pieceForm_ = mix(mix(formFrom_(a_.y), formFrom_(b_.y), w.x), mix(formFrom_(c_.y), formFrom_(e_.y), w.x), w.y);
-  if (pieceBoth_ < 0.5 && min(pieceForm_.x, pieceForm_.y) > 0.02) {
-    let lo: vec2i = base + max(i - 2, vec2i(0));
-    let hi: vec2i = base + min(i + 3, vec2i(64));
-    let near: vec4f = vec4f(dot(formFrom_(a_.y), vec2f(1.0)), dot(formFrom_(b_.y), vec2f(1.0)), dot(formFrom_(c_.y), vec2f(1.0)), dot(formFrom_(e_.y), vec2f(1.0)));
-    pieceBoth_ = max(step(1.08, max(max(near.x, near.y), max(near.z, near.w))), max(max(bothPoint_(lo), bothPoint_(hi)), max(bothPoint_(vec2i(lo.x, hi.y)), bothPoint_(vec2i(hi.x, lo.y)))));
-  }
+  pieceBoth_ = max(pieceBoth_, max(max(bothPoint_(formFrom_(a_.y)), bothPoint_(formFrom_(b_.y))), max(bothPoint_(formFrom_(c_.y)), bothPoint_(formFrom_(e_.y)))));
   // (A wall of rock and what fell from it, canyons.wgsl: by its triangles' own corners, every other point. By a point between, a heap was told half-way up a triangle that hangs down its
   // wall, and its top was a row of spikes.)
   pieceRock_ = 0.0;

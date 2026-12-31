@@ -448,8 +448,8 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
   let left: f32 = stainLeft_(2.15, fine);
   let grain: f32 = 0.5 + left * (lookAt_(9, LOOK9_, q, 37) - 0.5);
   let earth: vec3f = soilC_ * (0.9 + 0.2 * grain);
-  // (Little in an old stream's bed: bare wet earth.)
-  let under_: f32 = smoothstep(0.15, 0.6, (*wood)) * (1.0 - 0.75 * bedOfWoods_());
+  // (Little in an old stream's bed: bare wet earth. None under a mangrove: the tide takes it, and its mud lay as black as litter soaked, ticket 229.)
+  let under_: f32 = smoothstep(0.15, 0.6, (*wood)) * (1.0 - 0.75 * bedOfWoods_()) * (1.0 - cw27_);
   under_g = under_;
   var under: vec3f = earth;
   if (under_ > 0.0) {
