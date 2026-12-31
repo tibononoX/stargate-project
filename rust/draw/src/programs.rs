@@ -438,6 +438,7 @@ impl Order {
         let of = self.screen;
         let mixed = |b| -> Vec<_> { targets(colours, of).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(b), ..t })).collect() };
         let targets = match self.base {
+            "heights" | "fine" | "slopes" => vec![Some(crate::ground::DRAWN)],
             "pages" => crate::pages::targets(),
             "aurora" => vec![Some(crate::aurora::FORMAT.into())],
             "glowFrom" | "glowDown" => vec![Some(crate::glow::FORMAT.into())],
