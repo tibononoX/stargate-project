@@ -80,7 +80,7 @@ impl Stops {
             self.all.push(Hard::Ring { middle: [0.0, middle, 0.0], way: [0.0, 0.0, 1.0], radii: [BAND.opening * RADIUS, RADIUS], thick: THICK });
             self.all.extend(dhd.map(|y| Hard::Post { foot: [x, y, z], high: DHD[1], wide: DHD[0] }));
         }
-        self.all.extend(moored.posts(at).map(|(foot, high, wide)| Hard::Post { foot, high, wide }));
+        self.all.extend(moored.posts(at).map(|(foot, high, wide, hangs)| if hangs { Hard::Hung { foot, high, wide } } else { Hard::Post { foot, high, wide } }));
     }
     /// What is hard near it on this chart: none till told on it.
     /// (`in_water`: in the open gate's, its ring alone: what stands behind it is not met there.)
