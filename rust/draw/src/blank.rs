@@ -8,7 +8,7 @@ const A_PASS: usize = 4;
 
 /// These pictures blank and there to be read, from any thread that has the card; `goes_on`: asked before each go, the frame's turn; false, the rest is
 /// left to the first frame that reads them. In a page the browser does it, as it likes.
-pub fn blank(device: &wgpu::Device, queue: &wgpu::Queue, pictures: &[&wgpu::Texture], goes_on: impl Fn() -> bool) {
+pub fn blank(device: &wgpu::Device, queue: &crate::writes::Queue, pictures: &[&wgpu::Texture], goes_on: impl Fn() -> bool) {
     if cfg!(target_arch = "wasm32") {
         return;
     }
@@ -34,7 +34,7 @@ pub fn blank(device: &wgpu::Device, queue: &wgpu::Queue, pictures: &[&wgpu::Text
             let read = wgpu::wgt::TextureTransition { texture: *t, selector: Some(which), state: wgpu::TextureUses::RESOURCE };
             encoder.transition_resources(std::iter::empty(), std::iter::once(read));
         }
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
     }
 }
 /// A layer of a picture at one of its sizes.

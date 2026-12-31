@@ -20,27 +20,41 @@ const SPARE: usize = 4;
 const LARGE: usize = 48 << 20;
 
 type Slot = Mutex<Option<(TileKey, Arc<TileNumbers>)>>;
+/// What is worked with, large, kept for whoever works next, as long as who holds these is.
+pub(crate) struct Spare<T>(Mutex<Vec<T>>);
+impl<T> Default for Spare<T> {
+    fn default() -> Spare<T> {
+        Spare(Mutex::default())
+    }
+}
+impl<T> Spare<T> {
+    /// One for as long as `works` lasts, `made` if none is there; kept after it with so many others at the `most`, if it is one to keep.
+    pub(crate) fn lent<U>(&self, (most, keeps): (usize, impl Fn(&T) -> bool), made: impl FnOnce() -> T, works: impl FnOnce(&mut T) -> U) -> U {
+        let spare = || held(&self.0).unwrap_or_else(PoisonError::into_inner);
+        let had = spare().pop();
+        let mut one = had.unwrap_or_else(made);
+        let done = works(&mut one);
+        if keeps(&one) {
+            let mut spare = spare();
+            if spare.len() < most {
+                spare.push(one);
+            }
+        }
+        done
+    }
+}
 /// Only ever what would be worked out again, so any number of threads may read and fill it: who asks for one being made waits for it.
 pub struct Near {
     slots: Vec<Slot>,
-    spare: Mutex<Vec<Lists>>,
+    spare: Spare<Lists>,
 }
 impl Near {
     pub(super) fn new() -> Near {
-        Near { slots: (0..FACES * APART * APART).map(|_| Mutex::default()).collect(), spare: Mutex::new(Vec::with_capacity(SPARE)) }
+        Near { slots: (0..FACES * APART * APART).map(|_| Mutex::default()).collect(), spare: Spare::default() }
     }
     /// Lists to make a square in, for as long as it is made.
     pub(crate) fn lent<T>(&self, making: impl FnOnce(&mut Lists) -> T) -> T {
-        let spare = || held(&self.spare).unwrap_or_else(PoisonError::into_inner);
-        let mut lists = spare().pop().unwrap_or_default();
-        let made = making(&mut lists);
-        if lists.held() <= LARGE {
-            let mut spare = spare();
-            if spare.len() < SPARE {
-                spare.push(lists);
-            }
-        }
-        made
+        self.spare.lent((SPARE, |lists| lists.held() <= LARGE), Lists::default, making)
     }
     /// A square, `made` if it is not the one kept in its place: into the room of the one it takes the place of, if nobody reads that any more.
     pub(crate) fn square(&self, key: TileKey, made: impl FnOnce(&mut TileNumbers)) -> Arc<TileNumbers> {
@@ -75,7 +89,7 @@ mod tests {
             near.lent(|_| if more > 0 { all(near, more - 1) });
         }
         let near = Near::new();
-        let waits = || near.spare.lock().unwrap().len();
+        let waits = || near.spare.0.lock().unwrap().len();
         all(&near, 3 * SPARE);
         assert_eq!(waits(), SPARE);
         near.lent(|l| l.texels.reserve(LARGE / 16 + 1));

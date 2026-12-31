@@ -92,7 +92,7 @@ impl Bounded {
     /// straight ahead of its eye.
     pub fn cut(
         &self,
-        (device, queue): (&wgpu::Device, &wgpu::Queue),
+        (device, queue): (&wgpu::Device, &draw::writes::Queue),
         encoder: &mut wgpu::CommandEncoder,
         scene: &draw::scene::Scene,
         (ahead, off, reach): (f64, [f64; 2], f64),

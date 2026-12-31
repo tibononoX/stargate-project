@@ -72,7 +72,7 @@ fn bushes_stand_in_their_own_covers() {
             // (Each cover's places by whichever thread is free, its ground held anew.)
             let said = Crew(Some(&pool)).few(COVERS.len(), |c| {
                 let Cover::Map(q) = &COVERS[c] else { return String::new() };
-                let mut strewn = Strewn::new(n, what);
+                let mut strewn = Strewn::new(what);
                 let cells: Vec<usize> = (0..on.len()).filter(|i| on[*i] == Some(*q)).collect();
                 let mut by = [0usize; MOST];
                 let looked = 3.min(cells.len());

@@ -349,6 +349,10 @@ impl Twigs {
     pub fn told(&self, from: usize) -> impl Iterator<Item = &Chord> {
         self.told[from..].iter().map(|k| &k.0)
     }
+    /// The finest level of streams the tile shows.
+    pub fn most(&self) -> u32 {
+        self.most
+    }
     pub fn mark(&self) -> usize {
         self.told.len()
     }

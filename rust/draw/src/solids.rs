@@ -166,14 +166,14 @@ impl crate::scene::Scene {
         self.solids.size
     }
     /// Heights of a piece of land, m, each with what is told of it, from so many on in the list.
-    pub fn solids_high(&self, queue: &wgpu::Queue, from: usize, heights: &[[f32; 2]]) {
+    pub fn solids_high(&self, queue: &crate::writes::Queue, from: usize, heights: &[[f32; 2]]) {
         if let Some(b) = self.data.buffers.get(HIGHS).filter(|_| from + heights.len() <= HIGHS_MOST && !heights.is_empty()) {
-            queue.write_buffer(b, 8 * from as u64, bytemuck::cast_slice(heights));
+            queue.put(b, 8 * from as u64, bytemuck::cast_slice(heights));
         }
     }
     /// This frame's: each solid as it stands and is seen, the parts of those by their corners, what is drawn, in its order; drawn first in the frame,
     /// then let go. False: they were not given yet, or their picture was not made, and nothing will be drawn.
-    pub fn solids_told(&mut self, queue: &wgpu::Queue, solids: &[Solid], parts: &[Part], drawn: &[Drawn]) -> bool {
+    pub fn solids_told(&mut self, queue: &crate::writes::Queue, solids: &[Solid], parts: &[Part], drawn: &[Drawn]) -> bool {
         self.solids.told.clear();
         if !self.solids_has() || self.solids.many.is_none() {
             return false;
@@ -181,7 +181,7 @@ impl crate::scene::Scene {
         let (solids, parts) = (&solids[..solids.len().min(MOST)], &parts[..parts.len().min(PARTS_MOST)]);
         for (name, bytes) in [(SOLIDS, bytemuck::cast_slice::<Solid, u8>(solids)), (PARTS, bytemuck::cast_slice::<Part, u8>(parts))] {
             if let Some(b) = self.data.buffers.get(name).filter(|_| !bytes.is_empty()) {
-                queue.write_buffer(b, 0, bytes);
+                queue.put(b, 0, bytes);
             }
         }
         self.solids.told.extend(drawn.iter().filter(|d| (d.which as usize) < solids.len()));

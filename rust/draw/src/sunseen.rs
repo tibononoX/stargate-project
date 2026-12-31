@@ -74,7 +74,7 @@ impl SunSeen {
         }
     }
     /// Asked again once the last is read: `see` as the land's draws have it; `suns` the way to each one's middle in the land's frame, and its radius (0: none).
-    pub fn ask(&mut self, queue: &wgpu::Queue, see: &[f32; 16], suns: [[f32; 4]; SUNS]) {
+    pub fn ask(&mut self, queue: &crate::writes::Queue, see: &[f32; 16], suns: [[f32; 4]; SUNS]) {
         if self.state != State::Idle {
             return;
         }
@@ -85,7 +85,7 @@ impl SunSeen {
             return;
         }
         let spots = suns.map(|s| spots_of(way(s), f64::from(s[3])).map(|w| [w[0] as f32, w[1] as f32, w[2] as f32, 0.0]));
-        queue.write_buffer(&self.spots, 0, base::bytemuck::cast_slice(&spots));
+        queue.put(&self.spots, 0, base::bytemuck::cast_slice(&spots));
         self.state = State::Asked;
     }
     /// The set its pass counts into, while it is asked: told as that pass is begun.

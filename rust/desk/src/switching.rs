@@ -47,6 +47,7 @@ pub(crate) enum Left {
     Over(Box<Over>),
     Beside(Box<Others>),
     Held(Box<World>),
+    Ahead(Box<Ahead>),
 }
 #[derive(Default)]
 pub struct Others {
@@ -176,6 +177,9 @@ impl Flown {
             let need = if k == 0 { Need::UnderTheFeet } else { Need::Ahead };
             o.ahead.ask((h.id, h.world), place, (detail, need), pool);
         }
+        if let Some(a) = o.ahead.spare(&o.wanted.scenes, &o.stays) {
+            o.leaving.let_go(Left::Ahead(Box::new(a)));
+        }
         o.ahead.beat(card, pool, (size, self.screen), &self.trust, scene)?;
         // (The world one is on opened anew to be drawn beside that one, before its frame takes the jumper: not in the switch's own frame.)
         let nears = o.near.iter().any(|n| aloft && n.soon());
@@ -301,9 +305,9 @@ impl Flown {
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let from_below = to.and_then(|_| self.sent_up());
         let mut old = std::mem::replace(&mut self.over, over);
-        // (Each with the season its ground was painted by, another's and all its far land was baked again; and with its clouds, its scene's already.)
+        // (Each with the season its ground was painted by, another's and all its far land was baked again; and with its clouds, its scene's already.
+        // One made ahead for a gate or opened in place had never been told the switch: it had none.)
         let (season, clouded) = (std::mem::replace(&mut self.kept_season, season), std::mem::replace(&mut self.clouded, clouded));
-        // (One made ahead for a gate or opened in place had never been told the switch: it had none.)
         self.clouded.as_of(&clouded.own());
         // (The far air's shade: a scene's own picture, and both have another from now on, or none.)
         (old.air_shade, self.over.air_shade) = Default::default();
@@ -320,9 +324,8 @@ impl Flown {
             // (What the cabin leaves seen of the sun, till this one's scene has read it: its rays would come on for those beats.)
             self.over.back.sun_seen = old.back.sun_seen;
         }
-        let galaxy = old.light.galaxy.clone();
         // (The world left stays held, the nearest way back.)
-        let left = self.made.enter(world);
+        let (left, galaxy) = (self.made.enter(world), old.light.galaxy.clone());
         self.others.held.retain(|h| h.id != id);
         if to.is_some() {
             self.gate_left();
@@ -343,7 +346,8 @@ impl Flown {
                 self.made.stars_of(seed, pool);
             }
             let mut was = std::mem::take(&mut self.others);
-            (self.others.gone, self.others.leaving, self.others.ahead.kinds) = (was.gone, std::mem::take(&mut was.leaving), std::mem::take(&mut was.ahead.kinds));
+            (self.others.gone, self.others.leaving) = (was.gone, std::mem::take(&mut was.leaving));
+            (self.others.ahead.kinds, self.others.ahead.thrift) = (std::mem::take(&mut was.ahead.kinds), was.ahead.thrift);
             for id in was.held.drain(..).map(|h| h.world).chain([left]) {
                 if let Some(world) = self.made.taken(id) {
                     self.others.leaving.let_go(Left::Held(Box::new(world)));

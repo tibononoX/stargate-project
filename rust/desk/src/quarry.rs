@@ -30,7 +30,7 @@ struct Laid {
     models: Vec<(usize, Model)>,
     grain: Grain,
 }
-fn laid(device: &wgpu::Device, queue: &wgpu::Queue, q: Quarried) -> Laid {
+fn laid(device: &wgpu::Device, queue: &draw::writes::Queue, q: Quarried) -> Laid {
     let ((stones, forms), sown) = (q.stones, q.sown);
     let mut models = crate::stones::modelled(device, &stones, &forms);
     models.extend(crate::sown::modelled(device, sown.0.iter().map(|k| k.0), &sown.1));

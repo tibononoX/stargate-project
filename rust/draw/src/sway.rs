@@ -10,9 +10,9 @@ pub const BYTES: usize = 16 * crate::trees::MOST;
 
 impl crate::scene::Scene {
     /// How supple a tree of the pool is, or a kind of the things (its number after `trees::PLANTS_AT`): `forms::flora::supple::Supple`.
-    pub fn supple_told(&self, queue: &wgpu::Queue, which: usize, supple: [f64; 4]) {
+    pub fn supple_told(&self, queue: &crate::writes::Queue, which: usize, supple: [f64; 4]) {
         if let Some(list) = self.data.buffers.get(LIST).filter(|_| which < crate::trees::MOST) {
-            queue.write_buffer(list, 16 * which as u64, bytemuck::bytes_of(&supple.map(|v| v as f32)));
+            queue.put(list, 16 * which as u64, bytemuck::bytes_of(&supple.map(|v| v as f32)));
         }
     }
 }

@@ -126,7 +126,7 @@ const PROGRAMS: [&str; 9] = ["tripTube", "tripSlit", "tripSlitOver", "tripLight"
 impl crate::scene::Scene {
     /// What it is drawn with, once: the tube's mesh (two numbers a corner), its wall's clouds (a block of `side` each way, four bytes a
     /// point; its smaller sizes are made here), and how many rings of how many points a way has.
-    pub fn trip_put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), mesh: (&[f32], &[u16]), clouds: (&[u8], u32), ways: [u32; 2]) {
+    pub fn trip_put(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), mesh: (&[f32], &[u16]), clouds: (&[u8], u32), ways: [u32; 2]) {
         let buffer = |label, contents, usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
         self.trip.mesh = Some((buffer("the tunnel's corners", bytemuck::cast_slice(mesh.0), wgpu::BufferUsages::VERTEX), buffer("its triangles", bytemuck::cast_slice(mesh.1), wgpu::BufferUsages::INDEX), mesh.1.len() as u32));
         let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<made::Trip>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
@@ -198,7 +198,7 @@ impl crate::scene::Scene {
         Ok(())
     }
     /// The way's rings this frame: four numbers a point.
-    pub fn trip_ways(&self, queue: &wgpu::Queue, rings: &[f32]) {
+    pub fn trip_ways(&self, queue: &crate::writes::Queue, rings: &[f32]) {
         let Some((picture, [w, h])) = &self.trip.ways else { return };
         let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * w), rows_per_image: Some(*h) };
         queue.write_texture(picture.as_image_copy(), bytemuck::cast_slice(rings), layout, wgpu::Extent3d { width: *w, height: *h, depth_or_array_layers: 1 });
@@ -221,15 +221,15 @@ impl crate::scene::Scene {
         Ok(())
     }
     /// The wall's smaller sizes, once all its light is drawn.
-    pub fn trip_walled(&self, (device, queue): (&wgpu::Device, &wgpu::Queue)) -> Result<(), String> {
+    pub fn trip_walled(&self, (device, queue): (&wgpu::Device, &crate::writes::Queue)) -> Result<(), String> {
         let Some(wall) = &self.trip.wall else { return Ok(()) };
         let mut encoder = device.create_command_encoder(&Default::default());
         self.trip_halved(device, &mut encoder, wall, "tripHalf")?;
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         Ok(())
     }
     /// The view as it is now kept as the last view of the world left, no wider than `most` pixels, with its smaller sizes.
-    pub fn trip_left(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), most: u32) -> Result<(), String> {
+    pub fn trip_left(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), most: u32) -> Result<(), String> {
         let [w, h] = self.pictures.size;
         let k = f64::from(most.min(w)) / f64::from(w.max(1));
         let was = sized(device, WAS, COLOUR, [(f64::from(w) * k).round() as u32, (f64::from(h) * k).round() as u32]);
@@ -249,7 +249,7 @@ impl crate::scene::Scene {
             p.draw(0..3, 0..1);
         }
         self.trip_halved(device, &mut encoder, &was, by)?;
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         self.data.pictures.insert(WAS.to_string(), was.picture.create_view(&Default::default()));
         self.trip.was = Some(was);
         self.trip.groups.clear();
@@ -257,11 +257,11 @@ impl crate::scene::Scene {
     }
     /// A draw of it, as its program is told: by which program, onto what, which shape. What it is drawn onto is cleared at its first draw
     /// of the frame (`trip_begun`).
-    pub fn trip_drawn(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), by: &'static str, told: &made::Trip, onto: Onto, shape: Shape) {
+    pub fn trip_drawn(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), by: &'static str, told: &made::Trip, onto: Onto, shape: Shape) {
         let t = &self.trip;
         let (Some(wall), Some(group), Some(block), Some(seen)) = (&t.wall, t.groups.get(by), self.data.buffers.get(BLOCK), self.pictures.view(Res::View)) else { return };
         let Some(Made::Draws(program)) = self.programs.get(by, None) else { return };
-        queue.write_buffer(block, 0, bytemuck::bytes_of(told));
+        queue.put(block, 0, bytemuck::bytes_of(told));
         let (view, k) = if onto == Onto::Wall { (&wall.sizes[0], 0) } else { (seen, 1) };
         let load = if t.begun[k] { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) };
         let mut encoder = device.create_command_encoder(&Default::default());
@@ -284,11 +284,11 @@ impl crate::scene::Scene {
                 _ => {}
             }
         }
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         self.trip.begun[k] = true;
     }
     /// All white over the world's frame, so much of it (none: no more): the end of a trip, which the world there comes out of.
-    pub fn trip_white(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), white: Option<f32>) -> Result<(), String> {
+    pub fn trip_white(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), white: Option<f32>) -> Result<(), String> {
         self.trip.whitens = white.is_some();
         let Some(white) = white else { return Ok(()) };
         if self.trip.white.is_none() {
@@ -298,7 +298,7 @@ impl crate::scene::Scene {
             self.trip.white = Some(Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] }.group(device, "tripWhite", layout, binds)?);
         }
         if let Some(b) = self.data.buffers.get(WHITE) {
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&[white; 4]));
+            queue.put(b, 0, bytemuck::cast_slice(&[white; 4]));
         }
         Ok(())
     }

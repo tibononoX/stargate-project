@@ -6,6 +6,7 @@ pub mod aside;
 pub mod cache;
 pub mod held;
 pub mod jobs;
+pub mod late;
 #[cfg(any(test, target_arch = "wasm32"))]
 pub mod memory;
 pub mod num;
