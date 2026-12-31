@@ -154,12 +154,14 @@ var<private> ice_: vec4f;
 var<private> iceDone_: f32;
 var<private> iceEnd_: f32;
 var<private> iceLong_: f32;
+// How much of it there is where the ray is: none round a storm's head, whose cap it is there (cloud_field.wgsl), or it lay bright and flat across the storm's own shade.
+var<private> iceThere_: f32 = 1.0;
 // The ice up to so far along the ray taken, by how much of it lies there. (Met whole at one place, by each ray's dice, it lay before a storm that stands in it for some rays and
 // behind it for others: rows of dots.)
 fn iceTo_(s: f32, light: ptr<function, vec3f>, far: ptr<function, vec2f>, left: ptr<function, f32>) {
   let to: f32 = min(s, iceEnd_);
   if (to <= iceDone_) { return; }
-  let took: f32 = *left * (1.0 - pow(max(ice_.w, 1e-6), (to - iceDone_) / iceLong_));
+  let took: f32 = *left * (1.0 - pow(max(ice_.w, 1e-6), iceThere_ * (to - iceDone_) / iceLong_));
   *light += took * ice_.xyz;
   *far += took * vec2f(0.5 * (iceDone_ + to), 1.0);
   *left -= took;
@@ -173,6 +175,7 @@ fn metAt_(s: f32, px: f32) -> Met_ {
   let high: f32 = highAt_(s);
   let p: vec3f = on * (R_KM_ + high);
   let c: Column_ = columnOver_(on, high, true);
+  iceThere_ = 1.0 - smoothstep(-0.55, -0.3, c.deep.z) * smoothstep(0.1, 0.35, c.deep.w);
   let f: Field_ = fieldOf_(c, high);
   // (So far out that its heaps do not reach there: they are not asked.)
   var into: f32 = f.into + SWELLS_OUT_ * f.swells + f.heaps + f.torn;
@@ -250,7 +253,8 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     if (inside == 0.0) {
       // (Just met: back to where it begins, by halves, so that its outside is lit and not what lies a long step in; then by steps that grow as it hides more.)
       var out_: f32 = s - last;
-      for (var h: i32 = 0; h < 4 && s - out_ > 0.012 + 0.5 * px_ * s; h++) {
+      // (Until it is that near: stopped at the fourth, a storm's wall met after a long step stood in shelves round the eye.)
+      for (var h: i32 = 0; h < 9 && s - out_ > 0.012 + 0.5 * px_ * s; h++) {
         let half_: f32 = 0.5 * (out_ + s);
         if (metAt_(half_, px_).into > 0.0) { s = half_; } else { out_ = half_; }
       }

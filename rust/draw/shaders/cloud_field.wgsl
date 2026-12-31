@@ -56,8 +56,8 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   // (Its anvil: where a storm's ice lies thick round its head, a flat cap drawn out from it, thinner the farther.)
   let round_: f32 = min(c.deep.z + 0.45, 1.2 * c.deep.w - 0.2);
   if (round_ > 0.0) {
-    // (Spreading out of the head like a trumpet: as a plate it floated over a thin neck.)
-    let deep_: f32 = 0.03 + 8.0 * pow(min(round_, 0.55), 2.0);
+    // (Spreading out of the head like a trumpet, thin over most of its way: as a plate it floated over a thin neck, as deep all over it was a bowl.)
+    let deep_: f32 = 0.05 + 14.0 * pow(min(round_, 0.6), 4.0);
     let off: f32 = high - 0.88 * tops.w;
     let cap: f32 = min(4.0 * round_, min(0.45 * (off + deep_), min(0.5 * deep_, 0.9) - off));
     if (cap > out.into) { out = Field_(cap, 9.0, clamp(0.5 + 0.6 * off / deep_, 0.0, 1.0), min(0.5 * deep_, 0.7), 0.05 + min(0.25 * deep_, 0.3), 0.05); }
