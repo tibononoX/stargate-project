@@ -88,7 +88,7 @@ impl<'a> Source<'a> {
             "marks" => Some(&self.pictures?.marks),
             "u_onceDepth" => Some(&self.pictures?.deep),
             _ => match made_by_a_pass(name) {
-                Some(r) if !matches!(r, Res::FarAir | Res::Dotted) => self.pictures?.view(r),
+                Some(r) if !matches!(r, Res::FarAir | Res::Dotted | Res::Beds) => self.pictures?.view(r),
                 _ => self.data.pictures.get(name),
             },
         }
