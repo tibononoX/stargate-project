@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: apart, apart_bed, bound, made/blocks, made/crowns, made/globe, made/ground, made/inputs, made/pieces, world
+//! uses: apart, bound, made/blocks, made/crowns, made/globe, made/ground, made/inputs, made/pieces, world
 
 var<private> a_grid: vec2f;
 
@@ -88,16 +88,15 @@ fn main_() {
   if (drowned() && waterKept()) {
     h -= bedUnder(slot, v_slots, v_abk);
   } else if (waterKept() && waterApart_()) {
-    // (Its water drawn apart from it near the eye: the land at its bed, or that water's top, apart.wgsl. None by a river, whose bed is narrower than these points stand apart.)
+    // (Its water drawn apart from it near the eye: the land at its bed, apart.wgsl. None by a river, whose bed is narrower than these points stand apart.)
     let top: vec3f = a_from.xyz + world_.R_ * off + select(max(h, fr.u_terrain.y), h, h < fr.u_terrain.y - dips - 0.01) * d;
-    sunk_ = sunkAt_(length(top), h);
-    if (sunk_ > 0.0) {
+    let off_: f32 = length(top);
+    if (off_ < apartTo_()) {
       let deep: f32 = waterUnder_(slot, v_slots, v_abk);
+      sunk_ = sunkAt_(off_, h, deep);
       sunk_ = select(sunk_, 0.0, riversBy_);
-      if (TOP_) {
-        under_ = max(-deep, 0.0);
-      } else if (deep > 0.0 && sunk_ > 0.0) {
-        under_ = sunk_ * deep;
+      if (deep > 0.0 && sunk_ > 0.0) {
+        under_ = sunk_ * min(deep, LOST_IN_);
       }
     }
   }
