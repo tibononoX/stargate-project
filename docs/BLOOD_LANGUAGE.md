@@ -61,7 +61,7 @@ A small tool of ours in it (the overview, a script) would gain nothing either: o
 
 | Its idea | Here |
 |---|---|
-| **The rules cannot read the clock, chance or a file unless they say so** | **Worth having.** Our rules must give every player the same world. Looked at today: `rules`, `world` and `sim` read no clock, and no chance but the seed's [C], but nothing holds it so. Rust's own checker, clippy, can refuse named functions (`disallowed-methods`): a short file, **under an hour** [M]. It matters most once we play together |
+| **The rules cannot read the clock, chance or a file unless they say so** | **Agreed by the owner on 2026-12-31, given to Debug - Optimization.** Our rules must give every player the same world. Looked at today: `rules`, `world` and `sim` read no clock, and no chance but the seed's [C], but nothing holds it so. Rust's own checker, clippy, can refuse named functions (`disallowed-methods`): a short file, **under an hour** [M]. It matters most once we play together. One way chance could still come in, not read yet: walking through a `HashMap`, whose order differs at each start (some 25 files use one); clippy finds those too (`iter_over_hash_type`), and it is part of that piece |
 | Tests skipped when nothing they rest on has changed | We have it: `scripts/rustTests.mjs` |
 | Outlines in place of whole files, for agents | We have it: `scripts/piece.mjs` |
 | Tasks run in a set order in tests, to find what depends on luck | Later, with playing together, if such a fault shows |

@@ -24,7 +24,7 @@ The DHD where it stands beside its gate, drawn as today's Play in 3D draws it (`
 
 **Door**: `draw::dhd`: `Dhd` (`tell`), `put` (a uniform laid by today's name), `BLOCK`, `SYMBOLS`; `Kept::of` (its model, its symbols' picture, room for its block: made on any thread), `Scene::dhd_given` (to the scene that draws it), `dhd_has`, `dhd_told`, `dhd_cast` (onto one of the suns' maps). `desk::dhded`: `Dhded` (`new`, `beat`, `keys`, `look`, `triangles`). `forms::dhd::told`: `told` and `draws` (`Now`, `Light`, `Foot`, `Ranges`, `Kind`, `Draw`, `Room`, `Sink`, `Table`), `DhdLights` (`step`, `shine`), `Look`, `Spot`, `key_places`, `place_at`, `SPOT`, `put`, `put_whole`, `view`, `strong_of`. `forms::dhd::picture`: `symbol_picture`, `smaller`, `Picture`, `letter_outline`, `letter_turned`, `origin_lines`, `fitted`, `told_box`.
 
-Door sum: `671e0266`
+Door sum: `a560b486`
 
 ## In and out
 
@@ -46,7 +46,7 @@ In: the gate's address and point of origin (which keys it has, which symbol each
 
 ## What is modular
 
-Another gate's DHD: `Dhded::new` with its address and point of origin.
+Another gate's DHD: `Dhded::new` with its address and point of origin. One that does not dial: `Dhded::works` false (every one works today): the address then glows on [the gate's ring](the-gate-drawn.md).
 
 ## What must hold
 
