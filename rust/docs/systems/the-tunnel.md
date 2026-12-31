@@ -70,7 +70,7 @@ One block for seven programs: their uniforms agree in kind where they share a na
 
 ## Cost
 
-Some eight passes a frame and the wall's smaller sizes, for the ten seconds or so of a trip; a block of clouds of 64 each way and a picture of the wall at 0.6 of the window, kept with the scene left.
+Some eight passes a frame and the wall's smaller sizes, what each is made by kept (`Trip::halves`), for the ten seconds or so of a trip; a block of clouds of 64 each way and a picture of the wall at 0.6 of the window, kept with the scene left.
 
 ## State
 

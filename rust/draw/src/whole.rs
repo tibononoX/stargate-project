@@ -334,6 +334,5 @@ fn picture(device: &wgpu::Device, queue: &crate::writes::Queue, name: &str, [wid
     t
 }
 fn write(queue: &crate::writes::Queue, t: &wgpu::Texture, data: &[u8]) {
-    let each = t.format().block_copy_size(None).unwrap_or(4);
-    queue.write_texture(t.as_image_copy(), data, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(t.width() * each), rows_per_image: None }, t.size());
+    queue.lay(t.as_image_copy(), data, t.size());
 }

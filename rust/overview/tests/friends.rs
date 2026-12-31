@@ -1,7 +1,7 @@
 //! What the owner's friends see of the page Game, on the web (scripts/progress.mjs sends it; the owner, 2026-12-26): what is written for it, and when it is sent.
 use overview::read::friends::{Telling, Web, cards, hide, web};
 use overview::read::git::commits;
-use overview::read::pushed::Pushed;
+use overview::read::released::Released;
 use overview::view::came::Picture;
 use overview::view::{Area, Knot, Live, Tree};
 
@@ -38,11 +38,11 @@ fn they_are_told_what_came_in_and_nothing_said_to_the_owner() {
     let told = cards(&t).expect("one is hidden");
     assert_eq!((told["cards"].as_array().map(Vec::len), &told["hidden"][0]), (Some(1), &"a".into()));
     assert_eq!(cards(&Tree::default()), None, "before git has said anything");
-    assert!(told["live"].is_null() && told["cards"][0]["live"] == false, "no build known");
-    t.knots[2].live = true;
-    t.live = Some(Live { of: Pushed { at: 20, lacks: 2, till: 7 }, ..Live::default() });
-    let told = cards(&t).expect("a build is known");
-    assert_eq!((&told["live"]["at"], &told["live"]["till"], &told["live"]["next"], &told["cards"][0]["live"]), (&20.into(), &7.into(), &false.into(), &true.into()));
+    assert!(told["live"].is_null() && told["cards"][0]["live"] == false, "no release known");
+    (t.knots[2].live, t.knots[2].version) = (true, "0.2.0".into());
+    t.live = Some(Live { all: vec![(Released { version: "0.2.0".into(), at: 20, lacks: 2, till: 7 }, String::new())], ..Live::default() });
+    let told = cards(&t).expect("a release is known");
+    assert_eq!((&told["live"]["at"], &told["live"]["all"][0], &told["cards"][0]["live"], &told["cards"][0]["version"]), (&20.into(), &serde_json::json!({ "version": "0.2.0", "at": 20, "till": 7 }), &true.into(), &"0.2.0".into()));
 }
 
 /// A commit's own sentence for them, beside the features it names.

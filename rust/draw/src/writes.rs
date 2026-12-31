@@ -115,6 +115,37 @@ impl Queue {
         }
         self.own.write_buffer(to, at, bytes);
     }
+    /// A picture's rows laid there, one after another in `bytes` with nothing between, the same way: the queue's own (`write_texture`) asks the card for
+    /// memory each time, and waits for whoever is at it (a world put on the card by a job held a frame up for 100 ms, 2026-12-31).
+    pub fn lay(&self, into: wgpu::TexelCopyTextureInfo<'_>, bytes: &[u8], size: wgpu::Extent3d) {
+        let rows = (size.height * size.depth_or_array_layers) as usize;
+        if bytes.is_empty() || rows == 0 {
+            return;
+        }
+        let row = bytes.len() / rows;
+        if row.next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as usize) as u64 * rows as u64 <= LONG {
+            let laid = self.with(|o| {
+                let copies = o.copies.get_or_insert_with(|| o.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("what is written") }));
+                o.belt.lay(copies, into, (bytes, row), size);
+            });
+            if laid.is_some() {
+                return;
+            }
+        } else if self.with(|o| o.copies.is_some() || !o.waiting.is_empty()) == Some(true) {
+            self.send_all([]);
+        }
+        self.own.write_texture(into, bytes, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row as u32), rows_per_image: Some(size.height) }, size);
+    }
+    /// A picture's every size, the largest first, one after another in `bytes`, each with all its layers.
+    pub fn lay_sizes(&self, t: &wgpu::Texture, bytes: &[u8]) {
+        let (each, mut left) = (t.format().block_copy_size(None).unwrap_or(4), bytes);
+        for level in 0..t.mip_level_count() {
+            let size = wgpu::Extent3d { width: (t.width() >> level).max(1), height: (t.height() >> level).max(1), ..t.size() };
+            let its;
+            (its, left) = left.split_at((size.width * size.height * size.depth_or_array_layers * each) as usize);
+            self.lay(wgpu::TexelCopyTextureInfo { mip_level: level, ..t.as_image_copy() }, its, size);
+        }
+    }
     /// Orders sent, after what was put.
     pub fn send(&self, orders: wgpu::CommandBuffer) -> Option<wgpu::SubmissionIndex> {
         self.send_all([orders])
@@ -233,6 +264,42 @@ mod tests {
         }
     }
 
+    /// A picture's rows, however long, land as they are, layer by layer, after what was put before them and before what is put next; so on a job's own way.
+    #[test]
+    fn rows_are_laid_as_they_are_told() {
+        let Some((device, queue)) = crate::belt::tests::a_card() else { return };
+        for (windowed, wide) in [(true, 3), (true, 64), (false, 3)] {
+            if windowed {
+                queue.open(&device);
+            } else {
+                queue.shut();
+            }
+            let size = wgpu::Extent3d { width: wide, height: 5, depth_or_array_layers: 2 };
+            let t = device.create_texture(&wgpu::TextureDescriptor {
+                label: None,
+                size,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            });
+            let told: Vec<u8> = (0..wide * 5 * 2 * 4).map(|k| (k % 251) as u8).collect();
+            queue.lay(t.as_image_copy(), &vec![9; told.len()], size);
+            let odd = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: 16, usage: wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+            queue.put(&odd, 0, &[1; 4]);
+            queue.lay(t.as_image_copy(), &told, size);
+            let layer = (wide * 5 * 4) as usize;
+            for k in 0..2 {
+                let read = crate::pictures::read_layer(&device, &queue, &t, k).expect("read");
+                assert!(read == told[k as usize * layer..][..layer], "{wide} wide, layer {k}, windowed {windowed}");
+            }
+        }
+        queue.shut();
+    }
+
     /// Every write and every sending goes by these: one that did not would come before what was put sooner, or leave it out.
     #[test]
     fn nothing_is_written_or_sent_another_way() {
@@ -242,7 +309,7 @@ mod tests {
                     look(&f, wrong);
                 } else if f.extension().is_some_and(|e| e == "rs") && !f.ends_with("writes.rs") {
                     let text = std::fs::read_to_string(&f).expect("a file");
-                    let own = |l: &str| [".write_buffer(", ".write_buffer_with(", ".submit("].iter().any(|w| l.contains(w));
+                    let own = |l: &str| [".write_buffer(", ".write_buffer_with(", ".write_texture(", ".submit("].iter().any(|w| l.contains(w));
                     wrong.extend(text.lines().enumerate().filter(|(_, l)| own(l)).map(|(k, _)| format!("{}:{}", f.display(), k + 1)));
                 }
             }
