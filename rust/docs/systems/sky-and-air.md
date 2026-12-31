@@ -54,6 +54,8 @@ A world with no air takes `no_air.wgsl` in the place of both its modules: `progr
 
 - One picture of the air for all the land, in place of the sum at each pixel: today's way, kept.
 - `airLight`'s loops over the bodies that light the air are written out (`modules.mjs`): their shares, in lists read by an index, lay in the card's slow memory, and the sky took 3.4 ms at 1 km in place of 1.9.
+- A moon's, a giant's or a planet's light is summed in the air only where it can be told from the star's (`leastLit_`, `lowSun.wgsl`, 2026-12-31): by day a moon's is under a thousandth of it, and six of them made
+  each step seven times as dear. At night all are, but for the faint ones far under the horizon there.
 
 ## Cost
 
