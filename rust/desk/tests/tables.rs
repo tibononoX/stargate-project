@@ -53,15 +53,19 @@ fn a_world_leaves_room_for_those_beside_it() {
     assert!(5 * (none - settled) < none, "no room for five");
 }
 
-/// The card lost with the ships in the view: drawn on the next, nothing of theirs left from the first.
+/// The card lost with the ships in the view, by a gate in its jungle: all of it drawn on the next as it was, nothing left from the first.
 #[test]
-fn a_lost_card_has_its_ships_again() {
+fn a_lost_card_has_all_of_it_again() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), ..From::default() };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     f.settled(&card, &pool, &mut scene).expect("settled");
-    f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    let seen = |f: &mut Flown, card: &desk::card::Card, scene: &mut draw::scene::Scene| {
+        (0..30).for_each(|_| _ = f.frame(card, &pool, scene, 1.0 / 60.0).expect("a frame"));
+        draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read")
+    };
+    let was = seen(&mut f, &card, &mut scene);
     let had = left(&card);
     let mut held = desk::memory::Memory::default();
     let name = card.name.clone();
@@ -82,7 +86,9 @@ fn a_lost_card_has_its_ships_again() {
     let mut scene = f.again(&next, &pool, (size, common::PLAIN), trust).expect("all made again");
     told("another scene made");
     f.settled(&next, &pool, &mut scene).expect("settled");
-    f.frame(&next, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    let (off, most) = common::lit_off(&was, &seen(&mut f, &next, &mut scene));
+    println!("the picture on the next card is {off:.2} of 255 off the one before, {most} at the most");
+    assert!(off < 4.0, "not all of it is there again");
     let has = left(&next);
     println!("tables left: {had} before, {has} after");
     assert!(has + 200 > had, "the lost card's are still held");
