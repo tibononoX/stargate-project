@@ -156,6 +156,8 @@ fn brought_(at: vec4f) -> vec4f {
   var most = 0.0;
   var lo = vec3f(1e9);
   var hi = vec3f(-1e9);
+  var one = vec3f(0.0);
+  var two = vec3f(0.0);
   for (var k = 0; k < 9; k++) {
     let o = p + vec2i(k % 3, k / 3) - 1;
     let c = here(o, last);
@@ -166,12 +168,18 @@ fn brought_(at: vec4f) -> vec4f {
     most = max(most, w);
     lo = min(lo, c);
     hi = max(hi, c);
+    one += c;
+    two += c * c;
   }
   let c = sum / all_;
   let open = openThere_(p, last, was);
   if (!known) { return vec4f(c, open); }
-  let past = clamp(before_(was.xy), lo, hi);
-  return vec4f(mix(past, c, max((1.0 - KEPT_) * most, COUNTS_)), open);
+  // (What goes fast over the window is new at its edges in each frame: the past is held nearer to what this one shows there, and it counts more.)
+  let gone = smoothstep(0.2, 3.0, length((was.xy - q / vec2f(size)) * vec2f(textureDimensions(u_before))));
+  let mean = one / 9.0;
+  let wide_ = mix(9.0, 1.25, gone) * sqrt(max(two / 9.0 - mean * mean, vec3f(0.0)));
+  let past = clamp(before_(was.xy), max(lo, mean - wide_), min(hi, mean + wide_));
+  return vec4f(mix(past, c, max((1.0 - KEPT_) * most, mix(COUNTS_, 0.05, gone))), open);
 }
 // A pixel with its edges smoothed, and how much of it is open sky (`openThere_`). Over several frames: this frame, seen a hair aside from the last, is laid over the picture before, read where each thing was
 // then (from the eye alone: the land and the sky do not move); what the past shows that no neighbour here does is not taken, which keeps trails away. In this
