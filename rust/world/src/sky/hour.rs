@@ -1,5 +1,5 @@
 //! A world's sky at a moment, from where an eye is.
-use base::sums::{acos, asin, cos, length, pow, sin};
+use base::sums::{acos, asin, cos, length, pow, sin, smooth};
 use rules::heavens::{
     Cover, GiantFace, Heavens, MoonNow, PhaseLaw, Round, SunNow, albedo_of, apart, covered, gate_basis, law_of, lit_share, moon_phase, planetshine, seen_middle, sun_on_moon,
 };
@@ -193,7 +193,7 @@ impl Sky {
         out.umbra = out.heavens.moons_of(Round::Home).next().map_or([0.0; 3], |m| self.shadow_there(&out.heavens, length(m.at)));
         let (from, frame) = eye.sky_from(self.radius);
         self.suns_now(&frame, out);
-        self.discs(from, &frame, out);
+        let hidden = self.discs(from, eye.y, &frame, out);
         self.weather(forced, out);
         self.aurora(time, out);
         self.lights(out);
@@ -205,7 +205,7 @@ impl Sky {
             self.casts(eye.y, out);
         }
         self.planets(space.then_some(at), (eye.up, eye.y), out);
-        out.hides = core::array::from_fn(|k| k.checked_sub(1).map_or(out.eclipsed, |k| out.suns.get(k).map_or(0.0, |s| s.hidden)));
+        out.hides = core::array::from_fn(|k| k.checked_sub(1).map_or(hidden, |k| out.suns.get(k).map_or(0.0, |s| s.hidden)));
         if space {
             self.hidden_in_space(at, told_from(eye.y), &frame, out);
         }
@@ -224,12 +224,19 @@ impl Sky {
     fn sun_tint(&self, (k, s): (usize, &SunNow), share: f64, now: (&[SunFace], V3)) -> V3 {
         self.beside(s.body, k, share, now)
     }
-    /// What has a disc, from a place on the ground: as near as they are, they are not quite where they are from the middle.
-    fn discs(&self, up: V3, frame: &[V3; 3], out: &mut Hour) {
+    /// How much of what is seen from so high up lies in the shadow of a moon so big, 0 to 1: it is some two of its radii across, and past the horizon's middle distance the
+    /// land round it is in the sun. (Told as from the ground at any height, a whole world went dark, seen from 15,000 km, as a small moon passed before its sun.)
+    fn in_its_shadow(&self, high: f64, moon: f64) -> f64 {
+        let seen = acos(self.radius / (self.radius + high.max(0.0))) * self.radius;
+        1.0 - smooth(0.5 * moon, 2.0 * moon, seen)
+    }
+    /// What has a disc, from a place on the ground: as near as they are, they are not quite where they are from the middle. Back comes how much of the sun is hidden
+    /// there; `eclipsed`, how much of its light all that is seen from so high up lacks.
+    fn discs(&self, up: V3, high: f64, frame: &[V3; 3], out: &mut Hour) -> f64 {
         let h = &out.heavens;
         let eye = scale3(up, self.radius);
         let mut covers: [Cover; 8] = [Cover { way: UP, radius: 0.0 }; 8];
-        let (mut many, mut eclipsed) = (0, 0f64);
+        let (mut many, mut eclipsed, mut hidden) = (0, 0f64, 0f64);
         let mut hide = |way: V3, radius: f64| {
             if many < covers.len() {
                 covers[many] = Cover { way, radius };
@@ -242,7 +249,9 @@ impl Sky {
             let far = length(to);
             let (way, wide) = (to.map(|c| c / far), m.radius / far);
             hide(way, asin(wide.min(0.9999)));
-            eclipsed = eclipsed.max(covered(h.sun_radius, wide, apart(way, h.sun)));
+            let its = covered(h.sun_radius, wide, apart(way, h.sun));
+            hidden = hidden.max(its);
+            eclipsed = eclipsed.max(its * self.in_its_shadow(high, m.radius));
             let shine = planetshine(m.at, h.sun, self.radius);
             out.moons.push(ViewedMoon {
                 at: in_sky(frame, way),
@@ -275,6 +284,7 @@ impl Sky {
         }
         out.eclipsed = eclipsed;
         out.sun = Sun { at: in_sky(frame, h.sun), glare: in_sky(frame, seen_middle(h.sun, h.sun_radius, &covers[..many])), radius: asin((self.sun_across(h) / h.sun_far).min(NEAREST)), light: 1.0 };
+        hidden.max(eclipsed)
     }
     /// `forced`: one chosen in place of what it is told.
     fn weather(&self, forced: Option<AtEye>, out: &mut Hour) {
