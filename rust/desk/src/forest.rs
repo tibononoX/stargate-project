@@ -579,20 +579,20 @@ impl Forest {
         let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, round: crate::spread::over_the_ground(trees, above), pictured: reach, own: &own, tops, heights, haste, grown: !self.grown.grows(), zoom };
         self.afield.beat((card, scene), pool, &asks, sight, &mut self.nearest);
         self.lap(&"the woods: afield");
-        self.wants((card, scene), (all, world::moment::gate_foot::north_at(p, at.up) < 0.5));
+        self.wants((card, scene, pool), (all, world::moment::gate_foot::north_at(p, at.up) < 0.5));
         self.grown.afar(&card.queue, scene, (zoom, trees, models), (phase, later));
         self.lap(&"the woods: pictures wanted, afar");
         self.shade((card, scene), p, chart, suns);
         self.lap(&"the woods: shade");
     }
-    /// Their larger pictures for those standing nearest, as the half of the planet one is on (its south or not) has them: one more a beat; drawn by them from
-    /// the beat after.
-    fn wants(&mut self, (card, scene): (&Card, &mut Scene), of: (bool, bool)) {
+    /// Their larger pictures for those standing nearest, as the half of the planet one is on (its south or not) has them: one more a beat; drawn by them once
+    /// their orders go.
+    fn wants(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), of: (bool, bool)) {
         self.wanted.clear();
         self.wanted.extend((0..self.nearest.len()).filter(|w| self.nearest[*w].is_finite()));
         let nearest = &self.nearest;
         self.wanted.sort_unstable_by(|a, b| nearest[*a].total_cmp(&nearest[*b]));
-        self.grown.want((&card.device, &card.queue), scene, &self.wanted, of);
+        self.grown.want((&card.device, &card.queue, pool), scene, &self.wanted, of);
     }
     /// The near trees listed, sorted, told as the card draws them: each, and the runs of one model.
     fn run(&mut self, lists: &[(usize, u8, Stood)]) {

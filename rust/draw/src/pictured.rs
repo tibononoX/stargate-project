@@ -168,15 +168,15 @@ impl Pictured {
 
     /// One tree's pictures made, into its layer (`larger`: of the larger ones): its wood and its leaves first, then its twigs only where nothing stands; then
     /// brought to their size, and to their half sizes.
-    pub fn bake(&self, card: (&wgpu::Device, &crate::writes::Queue), encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Trees), of: (usize, u32, bool), ball: ([f64; 3], f64), worn: ([f64; 3], f32)) {
-        let ((device, queue), (programs, shared, data, trees), (which, layer, larger)) = (card, by, of);
+    pub fn bake(&self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Trees), of: (usize, u32, bool), ball: ([f64; 3], f64), worn: ([f64; 3], f32)) {
+        let ((programs, shared, data, trees), (which, layer, larger)) = (by, of);
         let (into, px, sizes) = if larger { (&self.near, NEAR_PX, NEAR_SIZES) } else { (&self.far, PX, SIZES) };
         let get = |name| match programs.get(name, None) {
             Some(Made::Draws(p)) => Some(p),
             _ => None,
         };
         let (Some(bake), Some(twigs), Some(list)) = (get("bake"), get("bake_twigs"), data.buffers.get(LIST)) else { return };
-        queue.put(list, 0, bytemuck::cast_slice(&Pictured::sides(which, ball.0, ball.1, worn)));
+        told_in(device, encoder, list, bytemuck::cast_slice(&Pictured::sides(which, ball.0, ball.1, worn)));
         let fine = [self.fine[0].create_view(&Default::default()), self.fine[1].create_view(&Default::default())];
         {
             let depth_ops = Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Discard });
@@ -201,6 +201,13 @@ impl Pictured {
         }
         smaller(device, encoder, (programs, shared, data), &self.first, (into, layer), 0..sizes);
     }
+}
+
+/// These numbers put into that list by the orders themselves, for what they draw next: whenever they are sent, whatever else is put there meanwhile.
+pub(crate) fn told_in(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, list: &wgpu::Buffer, numbers: &[u8]) {
+    use wgpu::util::DeviceExt;
+    let from = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("a picture's numbers"), contents: numbers, usage: wgpu::BufferUsages::COPY_SRC });
+    encoder.copy_buffer_to_buffer(&from, 0, list, 0, numbers.len() as u64);
 }
 
 /// A layer's sizes made: the first (0) from what was drawn fine (`first`: the group that reads it), each point the mean of sixteen; each of the others
@@ -246,19 +253,18 @@ pub(crate) fn smaller(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder,
 
 impl crate::scene::Scene {
     /// One of the pool's pictures made into its layer (of so many, as the first is made; or, the last of `of` true, its larger ones into one of theirs); its
-    /// ball; how it is stretched and how many of its leaves it bears (`worn`). False: what makes them is not there yet.
-    pub fn tree_pictured(&mut self, card: (&wgpu::Device, &crate::writes::Queue), of: (usize, u32, bool), layers: u32, ball: ([f64; 3], f64), worn: ([f64; 3], f32)) -> bool {
+    /// ball; how it is stretched and how many of its leaves it bears (`worn`): the orders for it, to be closed and sent. None: what makes them is not there yet.
+    pub fn tree_pictured(&mut self, device: &wgpu::Device, of: (usize, u32, bool), layers: u32, ball: ([f64; 3], f64), worn: ([f64; 3], f32)) -> Option<wgpu::CommandEncoder> {
         if ["bake", "bake_twigs", "mean4", "mean2"].iter().any(|n| self.programs.get(n, None).is_none()) {
-            return false;
+            return None;
         }
         if self.pictured.is_none() {
-            self.trees_room(card.0, Room::of(card.0, layers, || {}));
+            self.trees_room(device, Room::of(device, layers, || {}));
         }
-        let Some(p) = &self.pictured else { return false };
-        let mut encoder = card.0.create_command_encoder(&Default::default());
-        p.bake(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.trees), of, ball, worn);
-        card.1.later(encoder.finish());
-        true
+        let p = self.pictured.as_ref()?;
+        let mut encoder = device.create_command_encoder(&Default::default());
+        p.bake(device, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.trees), of, ball, worn);
+        Some(encoder)
     }
     /// Whether there is room for the trees' pictures; the room for them given, made aside: from then on they are what the trees drawn by them read.
     pub fn has_trees_room(&self) -> bool {

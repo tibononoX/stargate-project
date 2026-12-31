@@ -9,7 +9,7 @@ use draw::bound::made::{Afar, Dots, Tree};
 use draw::pictured::{NEAR_LAYERS, Room};
 use draw::trees::Levels;
 
-use crate::laying::{Laying, beside, gives_way};
+use crate::laying::{Closing, Laying, beside, gives_way};
 use crate::groups::{CONIFERS, PAGES};
 use draw::scene::Scene;
 use forms::age::AGES;
@@ -45,6 +45,11 @@ pub struct Model {
 fn turned(were: f32, are: f32) -> bool {
     (were - are).abs() > 0.05 || (were != are && (were.min(are) <= 0.0 || were.max(are) >= 1.0))
 }
+/// What a tree's pictures on their way are of: those every tree of the pool has, or the larger ones, in the place of another's (`was`); its layer.
+enum Its {
+    Small { which: usize, layer: u32 },
+    Larger { which: usize, layer: usize, was: Option<usize> },
+}
 /// A world's pool: each kind's species and the kind whose trees it is drawn as (its own, or another's that has the same); those still being grown; each of
 /// the pool that is there, by its kind times seven and its age.
 pub struct Grown {
@@ -64,6 +69,8 @@ pub struct Grown {
     /// Those whose pictures are still to be made, and each one's layer of them once it has one.
     unpictured: Vec<usize>,
     layers: Vec<Option<u32>>,
+    /// Those written, on their way to the card: none is drawn by its own before they go.
+    closing: Closing<Its>,
     /// What those drawn by their pictures are told: each of the pool's ball, layer and stretch, each kind's year.
     afar: Box<Afar>,
     /// The larger pictures' layers: which of the pool each holds, the beat it was last wanted at, and how many of its leaves it bears there.
@@ -217,7 +224,7 @@ impl Grown {
                 both.fill(V4::from(g.afar()));
             }
         }
-        Grown { glows, blossom, species, asked, room: None, left: None, pages: 0, models, told: None, next: 0, fresh: Vec::new(), crowned: false, unpictured: Vec::new(), layers, afar, near: [(None, 0, 1.0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default(), feet }
+        Grown { glows, blossom, species, asked, room: None, left: None, pages: 0, models, told: None, next: 0, fresh: Vec::new(), crowned: false, unpictured: Vec::new(), layers, closing: Closing::default(), afar, near: [(None, 0, 1.0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default(), feet }
     }
     /// Whether some of its trees are still being grown.
     /// Which layer of the trees' pictures one of the pool has, once made.
@@ -237,7 +244,7 @@ impl Grown {
         (self.there(), self.asked.len())
     }
     pub fn waits(&self) -> bool {
-        !self.asked.is_empty() || !self.unpictured.is_empty() || (!self.grouped && self.layers.iter().any(Option::is_some)) || self.canopy.waits()
+        !self.asked.is_empty() || !self.unpictured.is_empty() || !self.closing.is_empty() || (!self.grouped && self.layers.iter().any(Option::is_some)) || self.canopy.waits()
     }
     /// What of it is still to come: which are growing (as `kind * ages + age`), which have no picture yet, whether their groups have theirs.
     pub fn waits_for(&self) -> String {
@@ -284,16 +291,40 @@ impl Grown {
             }
         }
         // (Its pictures from all sides: one tree's a call in play, once what makes them is there.)
+        self.closed(card.1);
         while self.pictured(card, scene, played) && played.is_none() {}
         self.group(card, scene, played.is_some());
         self.crowned |= self.canopy.taken(card, scene, played);
     }
+    /// Those of its pictures that are closed sent with this frame, and drawn by from it on.
+    fn closed(&mut self, queue: &draw::writes::Queue) {
+        while let Some(its) = self.closing.sent(queue) {
+            match its {
+                Its::Small { which, layer } => {
+                    self.layers[which] = Some(layer);
+                    if which < self.afar.u_pool.len()
+                        && let Some(Some(m)) = self.models.get(which)
+                    {
+                        self.afar.u_spheres[which] = V4::new(m.centre[0] as f32, m.centre[1] as f32, m.centre[2] as f32, m.radius as f32);
+                        self.afar.u_pool[which] = V4::new(layer as f32, -1.0, m.top as f32, if m.lies { 1.0 } else { 0.0 });
+                        self.afar.u_squashes[which] = Pad { v: three(m.squash), pad: 0.0 };
+                    }
+                }
+                Its::Larger { which, layer, was } => {
+                    if let Some(was) = was {
+                        self.afar.u_pool[was].y = -1.0;
+                    }
+                    self.afar.u_pool[which].y = layer as f32;
+                }
+            }
+        }
+    }
     /// One tree's pictures made, if one has none and they can be.
     fn pictured(&mut self, card: (&wgpu::Device, &draw::writes::Queue), scene: &mut Scene, played: Option<&Pool>) -> bool {
-        if let Some(which) = self.unpictured.last().copied()
+        if let Some(which) = self.unpictured.last().copied().filter(|_| played.is_none() || !self.closing.is_full())
             && let Some(Some(m)) = self.models.get(which)
         {
-            let layer = self.layers.iter().flatten().count() as u32;
+            let layer = (self.layers.iter().flatten().count() + self.closing.of().filter(|i| matches!(i, Its::Small { .. })).count()) as u32;
             self.all = (self.species.iter().flatten().count() * AGES.len()) as u32;
             // (The room for them all first: some 400 MB of the card's; the world left had it already, or it is made.)
             if !scene.has_trees_room() && let Some(room) = self.left.take().filter(|r| r.holds(self.all + PAGES as u32)) {
@@ -314,13 +345,11 @@ impl Grown {
                 }
                 return false;
             }
-            if scene.tree_pictured(card, (which, layer, false), self.all + PAGES as u32, (m.centre, m.radius), ([1.0; 3], 1.0)) {
-                self.layers[which] = Some(layer);
+            if let Some(orders) = scene.tree_pictured(card.0, (which, layer, false), self.all + PAGES as u32, (m.centre, m.radius), ([1.0; 3], 1.0)) {
+                self.closing.ask(played, Its::Small { which, layer }, orders);
                 self.unpictured.pop();
-                if which < self.afar.u_pool.len() {
-                    self.afar.u_spheres[which] = V4::new(m.centre[0] as f32, m.centre[1] as f32, m.centre[2] as f32, m.radius as f32);
-                    self.afar.u_pool[which] = V4::new(layer as f32, -1.0, m.top as f32, if m.lies { 1.0 } else { 0.0 });
-                    self.afar.u_squashes[which] = Pad { v: three(m.squash), pad: 0.0 };
+                if played.is_none() {
+                    self.closed(card.1);
                 }
                 return true;
             }
@@ -367,7 +396,7 @@ impl Grown {
     }
     /// The far trees' groups' pictures, once every tree of the pool has its own: made from them, all of them or, played on, a page a beat.
     fn group(&mut self, card: (&wgpu::Device, &draw::writes::Queue), scene: &mut Scene, played: bool) {
-        if self.grouped || !self.asked.is_empty() || !self.unpictured.is_empty() || self.layers.iter().all(Option::is_none) {
+        if self.grouped || !self.asked.is_empty() || !self.unpictured.is_empty() || self.closing.of().any(|i| matches!(i, Its::Small { .. })) || self.layers.iter().all(Option::is_none) {
             return;
         }
         let tree = |kind: usize, age: usize| {
@@ -413,12 +442,16 @@ impl Grown {
     /// Those of the pool standing nearest among the trees past their middle level, nearest first (no more than there are layers): each wanted this beat;
     /// the first that has no larger pictures given the layer wanted least lately, and made (`all`: every one of them now), or made again once it bears
     /// others of its leaves than they show (`south`: the half of the planet one is on, by whose season they are).
-    pub fn want(&mut self, card: (&wgpu::Device, &draw::writes::Queue), scene: &mut Scene, wanted: &[usize], (all, south): (bool, bool)) {
+    pub fn want(&mut self, card: (&wgpu::Device, &draw::writes::Queue, &Pool), scene: &mut Scene, wanted: &[usize], (all, south): (bool, bool)) {
         self.beat += 1;
         for which in wanted.iter().take(NEAR_LAYERS as usize) {
             if let Some(l) = self.near.iter_mut().find(|l| l.0 == Some(*which)) {
                 l.1 = self.beat;
             }
+        }
+        let played = (!all).then_some(card.2);
+        if played.is_some() && self.closing.is_full() {
+            return;
         }
         for which in wanted.iter().copied().take(NEAR_LAYERS as usize) {
             let Some(leaves) = self.leaves(which, south).filter(|_| self.layers.get(which).copied().flatten().is_some()) else { continue };
@@ -428,14 +461,12 @@ impl Grown {
             }
             let Some(Some(m)) = self.models.get(which) else { continue };
             let Some(layer) = its.or_else(|| (0..self.near.len()).min_by_key(|l| self.near[*l].1).filter(|l| self.near[*l].1 < self.beat)) else { return };
-            if !scene.tree_pictured(card, (which, layer as u32, true), 0, (m.centre, m.radius), (m.squash, leaves)) {
-                return;
-            }
-            if let Some(was) = self.near[layer].0 {
-                self.afar.u_pool[was].y = -1.0;
-            }
+            let Some(orders) = scene.tree_pictured(card.0, (which, layer as u32, true), 0, (m.centre, m.radius), (m.squash, leaves)) else { return };
+            self.closing.ask(played, Its::Larger { which, layer, was: self.near[layer].0 }, orders);
             self.near[layer] = (Some(which), self.beat, leaves);
-            self.afar.u_pool[which].y = layer as f32;
+            if all {
+                self.closed(card.1);
+            }
             if !all {
                 return;
             }
