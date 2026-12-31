@@ -156,10 +156,10 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let e_: vec4u = fetch_u_slopes(base + i + vec2i(1, 1), 0);
   if (waterKept()) {
     var by_: vec4u = vec4u(a_.z, b_.z, c_.z, e_.z);
-    if (any((by_ & vec4u(262144u)) != vec4u(0u))) {
+    if (any((by_ & vec4u(RIVER_NEAR_)) != vec4u(0u))) {
       riversBy_ = true;
     }
-    by_ &= vec4u(~RIVER_BITS_);
+    by_ = vec4u(waterOfPoint_(by_.x), waterOfPoint_(by_.y), waterOfPoint_(by_.z), waterOfPoint_(by_.w));
     pieceWater_ = waterIn_(by_, w);
   } else if (cratersKept()) {
     pieceCraters_ = mix(mix(cratersFrom(a_.z), cratersFrom(b_.z), w.x), mix(cratersFrom(c_.z), cratersFrom(e_.z), w.x), w.y);
@@ -248,7 +248,7 @@ fn waterUnder_(slot: i32, slots: vec4i, abk: vec3f) -> f32 {
 fn riversAt(slot: i32, p: vec2i) -> vec3u {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
   let one: vec2u = fetch_u_slopes(base + 2 * p, 0).wz;
-  return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * (p.y % 32) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, one.y);
+  return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * (p.y % 32) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, riverOfPoint_(one.y));
 }
 
 // How its two rivers run (flow.wgsl `runsPacked_`), beside them.

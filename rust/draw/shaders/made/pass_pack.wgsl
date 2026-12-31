@@ -67,7 +67,10 @@ fn main_() {
   g0 = vec4u(bitcast<vec3u>(v_q), bitcast<u32>(max(wide_, 1e-30)));
   var t1_: u32;
   if (waterKept()) {
-    t1_ = waterPacked(pieceWater_.x, pieceWater_.y, pieceWater_.z, pieceWater_.w) | cutKept_;
+    // (How far across an ice is, to one step or the next by the pixel, as near as it is to each: all to the nearest, clear ice's edge was some eight thin lines beside each other,
+    // a centimetre or two apart: ticket 280.)
+    let parts_: f32 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2f(0.06711056, 0.00583715)))) - 0.5;
+    t1_ = waterPacked(pieceWater_.x, pieceWater_.y, pieceWater_.z + select(0.0, parts_ / 8191.5, pieceWater_.x < -60.02), pieceWater_.w) | cutKept_;
   } else {
     t1_ = 0u;
   }
