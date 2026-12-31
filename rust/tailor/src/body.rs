@@ -25,7 +25,7 @@ impl Body {
     pub fn joint(&self, name: &str) -> P {
         self.stood.node(name).map_or([0.0; 3], |i| from64(self.stood.nodes[i].at))
     }
-    /// How far round him it is where a plane cuts him, by the hull of what it cuts within `near` of `at`, m; and how far he goes along two ways of that plane.
+    /// How far round him it is where a plane cuts him, by the hull of what it cuts within `near` of `at`, m.
     pub fn round(&self, at: P, n: P, near: f32) -> Girth {
         let a = unit(if n[1].abs() > 0.9 { cross([0.0, 0.0, 1.0], n) } else { cross([0.0, 1.0, 0.0], n) });
         let b = cross(n, a);
@@ -45,14 +45,11 @@ impl Body {
         }
         let hull = hull(cut);
         let round = (0..hull.len()).map(|i| (hull[i], hull[(i + 1) % hull.len()])).map(|(p, q)| (p[0] - q[0]).hypot(p[1] - q[1])).sum();
-        let ends = |k: usize| hull.iter().fold([f32::INFINITY, f32::NEG_INFINITY], |[l, h], p| [l.min(p[k]), h.max(p[k])]);
-        Girth { round, ends: if hull.is_empty() { [[0.0; 2]; 2] } else { [ends(0), ends(1)] } }
+        Girth { round }
     }
 }
 pub struct Girth {
     pub round: f32,
-    /// How far from the place it goes, each way, along the plane's two ways (across him and ahead, for a level one).
-    pub ends: [[f32; 2]; 2],
 }
 fn hull(mut p: Vec<[f32; 2]>) -> Vec<[f32; 2]> {
     p.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
@@ -146,8 +143,8 @@ impl Far {
             }
         }
         for (v, l) in self.at.iter_mut().zip(left) {
-            // (Where it says much the same as the surface itself, the surface is truer.)
-            if BALL - l < *v - 0.008 {
+            // (Where the ball has been nothing changes; where it says much the same as the surface itself, the surface is truer.)
+            if l > 0.0 && BALL - l < *v - 0.008 {
                 *v = (BALL - l).max(-REACH);
             }
         }

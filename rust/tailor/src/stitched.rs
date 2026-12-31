@@ -87,7 +87,7 @@ impl Stitched {
             let sunk = if l.how == Sewing::Hem { 0.0 } else { 0.0011 * (-(d / 0.0012).powi(2)).exp() };
             to.high -= sunk;
             to.open *= 1.0 - 0.45 * (-(d / 0.0014).powi(2)).exp();
-            let mut rows = |to: &mut Told, at: &[f32]| {
+            let rows = |to: &mut Told, at: &[f32]| {
                 for a in at {
                     let (deep, thread) = stitch(d - a, s);
                     to.high -= deep;

@@ -1,6 +1,6 @@
 //! His measures as a tailor takes them, m, and where cloth is laid round him.
 use crate::body::Body;
-use crate::v::{P, Q, add_k, cross, dot, lerp, scale, soft, sub, unit};
+use crate::v::{P, Q, add_k, cross, dot, lerp, scale, sub, unit};
 
 pub struct Measured {
     /// How large he is beside the average man.
@@ -53,6 +53,8 @@ impl Measured {
         while (-8..=8).any(|k| b.far.at([0.0, crotch, hips[2] + 0.01 * k as f32]).0 < 0.004) && crotch > 0.3 {
             crotch -= 0.002;
         }
+        // (A little over where cloth would first meet between his legs: it is cut to be drawn down.)
+        crotch += 0.02 * size;
         let boot = 0.235 * size;
         let shin = |y: f32| crate::v::mix(leg[1], leg[2], (leg[1][1] - y) / (leg[1][1] - leg[2][1]));
         let down = unit(sub(arm[2], arm[1]));
@@ -174,7 +176,4 @@ pub fn round_limb(joints: &[P], down: f32, turn: f32, r: f32) -> P {
 }
 pub fn mirrored(p: P) -> P {
     [-p[0], p[1], p[2]]
-}
-pub fn between(lo: f32, hi: f32, v: f32, a: f32, b: f32) -> f32 {
-    lerp(a, b, soft(lo, hi, v))
 }

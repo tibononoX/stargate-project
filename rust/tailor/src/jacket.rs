@@ -5,7 +5,7 @@ use crate::measured::{Measured, ends, mirrored, round_him, round_limb, slack};
 use crate::sewn::{Cloth, Lay, Pattern, Piece};
 use crate::v::{P, Q};
 
-pub const SHELL: Cloth = Cloth { weight: 0.24, bend: 6e-5, give: 1.5e-3 };
+pub const SHELL: Cloth = Cloth { weight: 0.24, bend: 1.0e-4, give: 1.5e-3 };
 const COLLAR: Cloth = Cloth { weight: 0.4, bend: 1.2e-3, give: 1.5e-3 };
 pub const RIB: Cloth = Cloth { weight: 0.4, bend: 1e-4, give: 1.2e-2 };
 
@@ -43,7 +43,7 @@ impl Cut {
         let tip = [m.tip[0] + 0.03 * s, neck[1] - (m.neck[1] - m.tip[1]) - 0.004];
         let under = tip[1] - 0.262 * s;
         let half = m.chest_round * 0.25 + 0.07 * s;
-        let mut cut = Cut { half, under, tip, neck, drop: 0.088 * s, sleeve: 0.0, cap: 0.105 * s, wide: 0.4 * s, wrist: 0.31 * s, cuff: [m.wrist_round + 0.022, 0.065 * s], band: [m.waist_round * 1.03, 0.055 * s], collar: [0.0, 0.06 * s], open: 0.15 * s };
+        let mut cut = Cut { half, under, tip, neck, drop: 0.088 * s, sleeve: 0.0, cap: 0.105 * s, wide: 0.4 * s, wrist: 0.31 * s, cuff: [m.wrist_round + 0.024, 0.065 * s], band: [m.waist_round * 1.03, 0.055 * s], collar: [0.0, 0.06 * s], open: 0.15 * s };
         let hole = 0.5 * (long(&cut.hole(0.0)) + long(&cut.hole(0.012)));
         // (As wide as makes its head a little longer than the hole it goes in.)
         while long(&cap(cut.wide, 0.0, cut.cap)) < hole * 1.02 {

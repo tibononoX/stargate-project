@@ -116,9 +116,6 @@ impl Sewn {
         }
         Sewn { at: sums.into_iter().map(|(p, n)| scale(p, 1.0 / n)).collect(), panels }
     }
-    pub fn panel(&self, name: &str) -> &Panel {
-        self.panels.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no piece {name}"))
-    }
 }
 
 /// A filled piece, any place of it found by where it is on the cloth.

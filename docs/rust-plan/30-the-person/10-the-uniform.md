@@ -30,6 +30,8 @@ Our own drawing of it, never a photograph wrapped round him, nor anybody's model
 
 ## How it goes
 
-- 2026-12-31: begun. All six written. The program builds and sews the whole uniform on the man (31 s at 8 mm); its own quick pictures are held beside the owner's photographs and mended from them. Not yet
-  in the game: neither the pack of it, nor what draws it, has been built.
+- 2026-12-31: begun. All six written. The program sews the whole uniform on the man in 80 s at its finest (4.5 mm), and its quick pictures stand up beside the owner's photographs. Next: the woman's, both
+  packed, the game built with them, looked at in an open copy.
 - The pack on his back is left out: none of the photographs has one.
+- What made the folds right, for whoever sews another garment: it is laid round him evenly, never in creases (`Quarter`); what it has too much of begins where it hangs (`slack`); its pieces are kept level
+  while the seams close (`Drape::level`); the body it falls on is closed where its parts lie over one another (`Far::closed`); the finest step is where the small folds come from.

@@ -6,7 +6,7 @@ use crate::measured::{Measured, Quarter, ends, mirrored, round_him, slack};
 use crate::sewn::{Cloth, Lay, Pattern, Piece};
 use crate::v::{P, Q, mix, soft};
 
-pub const TWILL: Cloth = Cloth { weight: 0.26, bend: 5e-5, give: 1.2e-3 };
+pub const TWILL: Cloth = Cloth { weight: 0.26, bend: 1.0e-4, give: 1.2e-3 };
 /// Half of one, its middle seam at 0 and its outer one so far aside.
 pub struct Half {
     pub knee: f32,
@@ -22,7 +22,7 @@ pub struct Half {
 impl Half {
     pub fn of(m: &Measured, back: bool) -> Half {
         let s = m.size;
-        let leg = m.crotch - m.boot + 0.075 * s;
+        let leg = m.crotch - m.boot + 0.052 * s;
         let pick = |a: f32, b: f32| if back { b } else { a };
         Half {
             knee: m.leg[1][1] - m.boot + 0.05 * s,

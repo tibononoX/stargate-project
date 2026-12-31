@@ -143,14 +143,14 @@ fn unseen(jacket: &mut [Sheet], pattern: &Pattern, vest: &Sewn) {
     let over = gear::Worn(vec![(&vest.at, &triangles)]);
     let edges: Vec<P> = vest.panels.iter().zip(&pattern.pieces).flat_map(|(p, piece)| p.flat.sides.iter().zip(&piece.sides).filter(|(_, s)| s.name == "hem" || s.name == "neck" || s.name.starts_with("hole")).flat_map(|(line, _)| line.iter().map(|i| vest.at[p.of[*i as usize] as usize]))).collect();
     let last = jacket.len() - 1;
-    // (And what of its sleeves is within the vest.)
     let shell = Far::shell(&vest.at, &outs(&vest.at, &triangles), &triangles);
+    // (And what of its sleeves is within the vest.)
     for s in &mut jacket[3..5] {
-        let gone: Vec<bool> = s.at.iter().map(|p| shell.at(*p).0 < -0.004 && edges.iter().all(|e| crate::v::length(crate::v::sub(*e, *p)) > 0.02)).collect();
+        let gone: Vec<bool> = s.at.iter().zip(&s.out).map(|(p, n)| shell.at(*p).0 < -0.004 && over.out(*p, *n, 0.05) > 0.0 && edges.iter().all(|e| crate::v::length(crate::v::sub(*e, *p)) > 0.02)).collect();
         s.flat.triangles.retain(|t| !t.iter().all(|i| gone[*i as usize]));
     }
     for (_, s) in jacket.iter_mut().enumerate().filter(|(k, _)| *k < 3 || uniform::ON_FRONTS.contains(k) || *k == last) {
-        let gone: Vec<bool> = s.at.iter().zip(&s.out).map(|(p, n)| edges.iter().all(|e| crate::v::length(crate::v::sub(*e, *p)) > 0.028) && (over.out(*p, *n, 0.06) > 0.0 || over.out(*p, scale(*n, -1.0), 0.03) > 0.0)).collect();
+        let gone: Vec<bool> = s.at.iter().zip(&s.out).map(|(p, n)| edges.iter().all(|e| crate::v::length(crate::v::sub(*e, *p)) > 0.028) && ((-0.06..0.012).contains(&shell.at(*p).0) || over.out(*p, *n, 0.06) > 0.0 || over.out(*p, scale(*n, -1.0), 0.03) > 0.0)).collect();
         s.flat.triangles.retain(|t| !t.iter().all(|i| gone[*i as usize]));
     }
 }
