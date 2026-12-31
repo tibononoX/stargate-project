@@ -4,6 +4,7 @@ pub mod aurora;
 pub mod bound;
 mod carried;
 pub mod cutaway;
+pub mod cuts;
 pub mod data;
 pub mod dhd;
 mod dotted;

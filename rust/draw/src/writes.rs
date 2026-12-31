@@ -93,9 +93,13 @@ impl Queue {
     }
     /// Orders sent, after what was put.
     pub fn send(&self, orders: wgpu::CommandBuffer) -> Option<wgpu::SubmissionIndex> {
+        self.send_all([orders])
+    }
+    /// The same of several, in their order.
+    pub fn send_all(&self, orders: impl IntoIterator<Item = wgpu::CommandBuffer>) -> Option<wgpu::SubmissionIndex> {
         // (Sent with nothing of it held: what a sending ends may be told on this thread.)
-        let Some(copies) = self.with(Open::copied).flatten() else { return self.own.submit([orders]) };
-        let sent = self.own.submit([copies, orders]);
+        let Some(copies) = self.with(Open::copied).flatten() else { return self.own.submit(orders) };
+        let sent = self.own.submit([copies].into_iter().chain(orders));
         self.with(|o| o.belt.recall());
         sent
     }

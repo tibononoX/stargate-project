@@ -385,17 +385,21 @@ impl Running {
             s.times.iter_mut().for_each(Times::rests);
         } else if there {
             let _drawn = self.profiler.span(Lane::Frame, &"the scene told the card");
+            // (Its beat's orders a part, its passes in parts of a few.)
+            let mut cuts = draw::cuts::Cuts::new(&s.card.device);
+            cuts.cut(&mut encoder);
+            scene.cuts = Some(cuts);
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());
         }
         let cubes: Vec<_> = scene.globe().map(|g| (0, self.grounds.afar.home_or(self.flown.as_ref(), g))).into_iter().chain(self.grounds.afar.cubes()).collect();
         self.screened.laid(&s.card, &mut encoder, &into, size, s.config.format, &cubes);
         let orders = {
             let _closed = self.profiler.span(Lane::Frame, &"the card's orders written");
-            encoder.finish()
+            scene.cuts.take().unwrap_or_else(|| draw::cuts::Cuts::new(&s.card.device)).ended(encoder)
         };
         {
             let _sent = self.profiler.span(Lane::Frame, &"sent to the card");
-            s.card.queue.send(orders);
+            s.card.queue.send_all(orders);
         }
         self.flown.iter_mut().for_each(|f| f.sent(scene));
         if let Some(t) = &mut s.times {
