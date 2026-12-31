@@ -189,7 +189,8 @@ Of the last 46 lists still kept, 32 waited for all that is round the gate of wor
 
 Agreed by the owner on 2026-12-30 ("Do them all": ND1 of [workflow 17](../workflow/17-nothing-done-twice.md)). Built as below (`rust/tools/before.mjs`, `rust/desk/src/driven/apart.rs`), but for this: a stretch hangs on its world and
 the weather alone where it puts the eye itself, no hand has done anything before it, and its hour is its own or the clock's; else on **all** before it, and it is taken again with it. So the hour is
-never carried over by guess: one says it in the look (`at 13`). What was thought out:
+never carried over by guess: one says it in the look (`at 13`). A picture the old game did not give is tried for twice.
+Tried on 2026-12-31: six looks on two worlds, the old game opened once; a look more, it was opened for that one alone, 20 s; the same again, not at all. What was thought out:
 
 - **Where**: `both` in `rust/tools/drive.mjs` opens the two programs and empties both folders of pictures at each run; `opened`, `begun` and `apartNamed` serve it; `compared` in `rust/tools/paired.mjs` takes two whole folders.
 - **What is kept**: in `<folder>/before`, beside the pictures, one file with the program (its path, and a sum of what is in it), the options without `--who`, the clock (`--now`, which later runs are given), and

@@ -44,6 +44,8 @@ export function takes(all, missing) {
 export const sum = (exe) => (existsSync(exe) ? createHash('sha256').update(readFileSync(exe)).digest('hex').slice(0, 16) : null);
 
 const FILE = 'kept.json';
+/** A picture that program did not give after so many tries is one it cannot take. (Once is no proof: a world's ground is now and then never read, and comes the next time.) */
+const TRIES = 2;
 /** What is kept in a folder: none, or not to be read, nothing. */
 export function read(folder) {
   try {
@@ -66,21 +68,22 @@ export function lacks(folder, kept, all, { exe, sum, options, now }) {
   const there = new Map(kept.taken.map((t) => [t.key, t]));
   return { missing: shown.filter((s) => {
     const t = there.get(key(s));
-    return !t?.pictures.every((p) => t.never.includes(p) || existsSync(path.join(folder, p)));
+    return !t?.pictures.every((p) => (t.tries >= TRIES && t.never.includes(p)) || existsSync(path.join(folder, p)));
   }) };
 }
 /** Their pictures gone before they are taken, so that none of an older run is taken for one of this. */
 export function clears(folder, some) {
   for (const p of some.flatMap((s) => s.pictures)) rmSync(path.join(folder, p), { force: true });
 }
-/** Written down once taken. `whole`: the list came to its end, so that a picture that is not there is one that program cannot take, and it is never opened for it again. */
+/** Written down once taken. `whole`: the list came to its end, so that a picture that is not there was tried for. */
 export function keeps(folder, kept, some, { exe, sum, options, now }, { whole, day }) {
   const same = kept && kept.sum === sum && kept.now === now && JSON.stringify(kept.options) === JSON.stringify(options);
   const names = new Set(some.flatMap((s) => s.pictures));
   const taken = (same ? kept.taken : []).filter((t) => !t.pictures.some((p) => names.has(p)) && !some.some((s) => key(s) === t.key));
+  const tried = (s) => (same && kept.taken.find((t) => t.key === key(s))?.tries) || 0;
   for (const s of some) {
     const never = s.pictures.filter((p) => !existsSync(path.join(folder, p)));
-    if (whole || !never.length) taken.push({ key: key(s), pictures: s.pictures, never, day });
+    if (whole || !never.length) taken.push({ key: key(s), pictures: s.pictures, never, tries: tried(s) + 1, day });
   }
   writeFileSync(path.join(folder, FILE), JSON.stringify({ exe, sum, options, now, taken }, null, 1));
 }

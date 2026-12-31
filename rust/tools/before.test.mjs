@@ -62,9 +62,11 @@ test('kept once taken: lacking again only as its orders, its program, its option
   };
   assert.deepEqual(lacking([a, b]), ['a.png b.png', false], 'nothing kept yet');
   picture('a.png');
-  // (b could not be taken by the old game: never opened for it again; but one that fell on its way is.)
+  // (b could not be taken by the old game: tried once more, then never opened for it again; one that fell on its way counts for nothing.)
   keeps(folder, null, [a, b], by, { whole: false, day: '2026-12-31' });
   assert.deepEqual(lacking([a, b]), ['b.png', false]);
+  keeps(folder, read(folder), [b], by, { whole: true, day: '2026-12-31' });
+  assert.deepEqual(lacking([a, b]), ['b.png', false], 'once is no proof');
   keeps(folder, read(folder), [b], by, { whole: true, day: '2026-12-31' });
   assert.deepEqual(lacking([a, b]), ['', false]);
   assert.deepEqual(lacking([a, b, c]), ['c.png', false], 'a view more, alone');
