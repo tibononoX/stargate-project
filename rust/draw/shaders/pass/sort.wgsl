@@ -175,7 +175,6 @@ fn firesBy_(q: vec3f, wide: f32) -> u32 {
 
 @compute @workgroup_size(4, 4)
 fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) i: u32, @builtin(local_invocation_id) in_: vec3u) {
-  let local = in_.xy;
   // (One pixel of each square of four tells what its tile needs: the first that is land, so that a square half sky at a ridge is not left out. Land is
   // marked 1; the coarsest pieces 1 and 128. And how low the lowest of the four lies: a sliver of sea in another of them, its tile told none, was coloured
   // as land under water, some 200 pixels along a shore.)
@@ -225,7 +224,7 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     let plain = fr.u_globe.w >= 1.5 && fr.u_globe.w < 8.0 && fr.u_albedo == 0.0 && fr.u_tintLevels <= 0.0;
     let sea = waterKept() && !drowned() && !lamps && deep.w >= -0.5 && deep.x > 3.0 + 0.2 * wide && high < fr.u_land.x + 0.4;
     // (Or held whole by its pages baked for afar, at this pixel and at the tile's corner on its side, so that no edge of a page crosses it unseen.)
-    if (!(plain && (sea || (held >= 0.9995 && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), local < vec2u(2u)))))))) { mine |= OTHER; }
+    if (!(plain && (sea || (held >= 0.9995 && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), in_.xy < vec2u(2u)))))))) { mine |= OTHER; }
     // (An ice's water is told more than 60 m under it, the more the barer: world/rules/glaciers.wgsl iceTold_.)
     // (A lake's stands over the sea's level, or under it: the sea's ice is not seen into.)
     if (waterKept() && 0.7 * wide < 0.12 && deep.x < -60.02) { mine |= ICE; }

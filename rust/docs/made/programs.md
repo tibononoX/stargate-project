@@ -182,7 +182,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | cutRoom | 93 | cutaway, pass/{cut_corners, cut_room} |
 | cutShow | 162 | cutaway, pass/{cut_show, window} |
 | show | 13 | pass/{show, window} |
-| sort | 874 | bound, farPages, ground/{cracked, cracks_near, drift}, kit, made/{blocks, inputs, pieces, turf}, pass/sort, tables, world |
+| sort | 873 | bound, farPages, ground/{cracked, cracks_near, drift}, kit, made/{blocks, inputs, pieces, turf}, pass/sort, tables, world |
 | ring_mean | 66 | bound, pass/ring_mean, rings |
 | sea_begun | 50 | bound, pass/sea_waves |
 | sea_laced | 25 | pass/sea_waves |
