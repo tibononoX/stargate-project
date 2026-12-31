@@ -82,6 +82,8 @@ wind over a few short straight steps, as the high ones' streaks are now, never b
 5. [ ] **The kinds**: towers leaning, anvils, torn bases, rows and waves; a cyclone's eye; a sheet of fifty towers.
 6. [ ] Both cockpits, fast flight, the culling test, the timing; the flat sheet under which one stands goes.
 
+**The bar** (the owner, 2026-12-31): "I want those 3d Clouds to be as realistic and as efficient as possible". So each step is held to both: looked at against photographs of real clouds, and its cost told by a timing; what costs and is not seen is taken out, what is seen and costs little is put in, though part 07 does not name it.
+
 **Kept from what was won** (Debug - Sky and space speed, 2026-12-31: from 2,500 km 21.0 to 18.0 ms a whole frame): the shade and the tops towards the sun stay at half the size (`pass/cloudCast.wgsl`); `pass/clouds.wgsl` reads the shapes no oftener a pixel than it did; where the clouds lie and how they shade is said once, in `cloud_met.wgsl`; nothing of the shapes or the map is worked out whole on the window's thread.
 
 Changed from [part 07](07-clouds-drawn.md): the clouds' shape is a distance to their outside, not a cover cut by a noise at each step (long steps where nothing is, and a base and a top that are lengths); no noise is made anew, the four of the flat clouds' block serve (`shapes.rs`); no near part at another size till a

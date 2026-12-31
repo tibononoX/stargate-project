@@ -17,6 +17,28 @@ fn cloudWas_(window: vec2f, km: f32) -> vec3f {
   return vec3f(uv, select(0.0, 1.0, all(uv > vec2f(0.0)) && all(uv < vec2f(1.0))));
 }
 
+// What was there, by the nearest sixteen in five reads: by the nearest four alone it blurs a little more each frame one moves.
+fn wasAt_(uv: vec2f) -> vec4f {
+  let size: vec2f = vec2f(textureDimensions(u_cloudsWere));
+  let at: vec2f = uv * size;
+  let mid: vec2f = floor(at - 0.5) + 0.5;
+  let f: vec2f = at - mid;
+  let a: vec2f = f * (-0.5 + f * (1.0 - 0.5 * f));
+  let b: vec2f = 1.0 + f * f * (-2.5 + 1.5 * f);
+  let c: vec2f = f * (0.5 + f * (2.0 - 1.5 * f));
+  let d: vec2f = f * f * (-0.5 + 0.5 * f);
+  let e: vec2f = b + c;
+  let m: vec2f = (mid + c / e) / size;
+  let l: vec2f = (mid - 1.0) / size;
+  let r: vec2f = (mid + 2.0) / size;
+  var sum: vec4f = textureSampleLevel(u_cloudsWere, held, m, 0.0) * (e.x * e.y);
+  sum += textureSampleLevel(u_cloudsWere, held, vec2f(m.x, l.y), 0.0) * (e.x * a.y);
+  sum += textureSampleLevel(u_cloudsWere, held, vec2f(l.x, m.y), 0.0) * (a.x * e.y);
+  sum += textureSampleLevel(u_cloudsWere, held, vec2f(r.x, m.y), 0.0) * (d.x * e.y);
+  sum += textureSampleLevel(u_cloudsWere, held, vec2f(m.x, r.y), 0.0) * (e.x * d.y);
+  return sum / (e.x * e.y + e.x * a.y + a.x * e.y + d.x * e.y + e.x * d.y);
+}
+
 @fragment
 fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Kept_ {
   let at: vec2i = vec2i(px.xy);
@@ -58,9 +80,9 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Kept_ {
     return out;
   }
   let wide: vec4f = 0.15 * (most - least) + 0.003;
-  let before: vec4f = clamp(textureSampleLevel(u_cloudsWere, held, was.xy, 0.0), least - wide, most + wide);
+  let before: vec4f = clamp(wasAt_(was.xy), max(least - wide, vec4f(0.0)), most + wide);
   if (mine) {
-    out.light = mix(before, textureLoad(u_cloudMarched, mid, 0), 0.3);
+    out.light = mix(before, textureLoad(u_cloudMarched, mid, 0), 0.16);
   } else {
     out.light = mix(before, sum, 0.03);
   }

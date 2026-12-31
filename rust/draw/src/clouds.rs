@@ -25,7 +25,7 @@ const SIDE: u32 = 256;
 
 /// What its pass is told: how much of the clouds is seen (0 to 1); how thick they are, times the Earth's; how high the flat sheet they are drawn on stands, m, and how
 /// much of their shade is laid; how high the tops of the low, the middle, the high and the towers stand, m; where in the shapes this world's begin, and how high the eye is, m. Of those marched
-/// near: how much of them is seen, how far off they end, km; then, told here, which of a point's four rays the frame is and by how much their steps are moved.
+/// near: how much of them is seen, how far off they end, km; then, told here, which of a point's four rays the frame is and how often that one was sent before (each ray's own steps are moved by that: by the frame's, two of the four kept to one half of them, a chequer).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
@@ -159,7 +159,7 @@ impl Scene {
         let smooth = &self.aside.smooth;
         let over_frames = smooth.edges == crate::smooth::Edges::Frames;
         let mut block = *block;
-        (block.march[2], block.march[3]) = if over_frames { (TURNS[smooth.turn(4) as usize], smooth.grain()) } else { (0.0, 0.0) };
+        (block.march[2], block.march[3]) = if over_frames { (TURNS[smooth.turn(4) as usize], (smooth.turn(4096) / 4) as f32) } else { (0.0, 0.0) };
         // (Their numbers first: the columns are cut by them too.)
         if let Some(b) = self.data.buffers.get(BLOCK).filter(|_| whole) {
             queue.put(b, 0, bytemuck::bytes_of(&block));

@@ -90,14 +90,14 @@ impl Columns {
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba8Unorm,
+            format: wgpu::TextureFormat::Rgba16Float,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
             texture_binding_view_dimension: None,
         });
         Columns {
             ask: buffer(ASK, size_of::<Ask>(), U::UNIFORM | U::COPY_DST),
-            list: buffer(MADE, (8 * SIDE * SIDE / STRIPS) as usize, U::STORAGE | U::COPY_SRC),
+            list: buffer(MADE, (16 * SIDE * SIDE / STRIPS) as usize, U::STORAGE | U::COPY_SRC),
             told: buffer(HELD, size_of::<Held>(), U::UNIFORM | U::COPY_DST),
             view: picture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }),
             picture,
@@ -159,7 +159,7 @@ impl Columns {
             p.set_bind_group(3, own, &[]);
             p.dispatch_workgroups(SIDE.div_ceil(8), rows.div_ceil(8), 1);
         }
-        let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(4 * SIDE), rows_per_image: Some(rows) };
+        let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(8 * SIDE), rows_per_image: Some(rows) };
         let z = 2 * (2 * k as u32 + 1 - self.slot[k]);
         encoder.copy_buffer_to_texture(
             wgpu::TexelCopyBufferInfo { buffer: &self.list, layout },
@@ -168,7 +168,7 @@ impl Columns {
         );
     }
 }
-/// Past so many km the small shapes come round again: both of the march's blocks of them do (`thickAt_`, 3.1 and 0.57 km).
+/// Past so many km the small shapes come round again: both of the march's blocks of them do (`cloudIn_`, 3.1 and 0.57 km), and a tower's bulges (9.3).
 const AGAIN: f64 = 3.1 * 57.0;
 
 #[cfg(test)]
@@ -186,7 +186,7 @@ mod tests {
         let on = world::map::ways::unit([4.0 / radius, 0.0, 1.0]);
         assert_eq!(next(&[Some(w); 3], (5.0, on, radius), 1.0), Some(0), "4 km on, its smallest alone is left");
         assert!(next(&[Some(w); 3], (6.0, eye, radius), 1.0).is_some(), "an hour on its clouds have drifted");
-        for wide in [3.1, 0.57] {
+        for wide in [3.1, 0.57, 9.3] {
             assert!((AGAIN / wide - (AGAIN / wide).round()).abs() < 1e-9, "the shapes {wide} km wide jump as the drift comes round");
         }
     }

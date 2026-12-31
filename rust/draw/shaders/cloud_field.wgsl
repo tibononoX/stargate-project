@@ -17,41 +17,51 @@ fn columnOver_(over: vec3f, high: f32, dice: f32) -> Column_ {
     let up: f32 = dot(on, it[0].xyz);
     if (it[2].w < 0.5 || up <= 0.0) { continue; }
     let at: vec2f = vec2f(dot(on, it[1].xyz), -dot(on, it[2].xyz)) / up / it[0].w;
-    if (max(abs(at.x), abs(at.y)) > 0.86 + 0.12 * dice) { continue; }
+    if (max(abs(at.x), abs(at.y)) > 0.68 + 0.3 * dice) { continue; }
     let layer: i32 = 4 * w + 2 * i32(it[1].w);
     let a: vec4f = textureSampleLevel(u_cloudColumns, weatherHolds_, at * 0.5 + 0.5, layer, 0.0);
     let b: vec4f = textureSampleLevel(u_cloudColumns, weatherHolds_, at * 0.5 + 0.5, layer + 1, 0.0);
-    return Column_(vec4f(2.0 * a.xyz - 1.0, a.w), b.x * 8.0, b.y * 4.0, b.z, b.w);
+    return Column_(a, b.x, b.y, b.z, b.w);
   }
   return Column_(vec4f(-1.0, -1.0, -1.0, 0.0), 1.0, 0.0, 0.0, 0.0);
 }
 
-// Of a place so high: how far in the cloud it is, km (under 0: out of it); how thick that one is, a km of it; how far up it, 0 to 1; by how much its outside is heaped, and torn, km.
-struct Field_ { into: f32, thick: f32, up: f32, heaps: f32, torn: f32 }
+// Of a place so high: how far in the cloud it is, km (under 0: out of it); how thick that one is, a km of it; how far up it, 0 to 1; by how much its outside swells, is heaped, and torn, km.
+struct Field_ { into: f32, thick: f32, up: f32, swells: f32, heaps: f32, torn: f32 }
 fn fieldOf_(c: Column_, high: f32) -> Field_ {
   let tops: vec4f = clouded_.tops * 0.001;
   let over: f32 = high - c.base;
   // (Low: a deck with a rolling top, or heaps, taller the deeper in one.)
   let k: vec3f = max(c.deep.xyz, vec3f(0.0));
   let low: f32 = c.tall * mix(0.55 + 0.45 * smoothstep(0.0, 0.6, k.x), pow(k.x, 0.6), c.heaped);
-  var out: Field_ = Field_(min(c.deep.x * mix(4.0, select(1.5, max(1.6 * c.much, 0.35), c.deep.x > 0.0), c.heaped), min(0.75 * (low - over), over)), 26.0, over / max(low, 0.05), mix(0.07, 0.2, c.heaped) * min(1.0, 1.5 * c.tall), 0.05);
-  // (Towers: their sides steep, their heads round.)
+  var out: Field_ = Field_(min(c.deep.x * mix(4.0, select(1.5, max(1.6 * c.much, 0.35), c.deep.x > 0.0), c.heaped), min(0.75 * (low - over), over)), 26.0, over / max(low, 0.05), 0.0, mix(0.07, 0.2, c.heaped) * min(1.0, 1.5 * c.tall), 0.05);
+  // (Towers: a broad foot, a waist, a swelling head; great bulges all round, or their sides are curtains.)
   let grown: f32 = (tops.w - c.base) * pow(k.z, 0.45);
-  let tower: f32 = min(c.deep.z * 3.0, min(0.6 * (grown - over), over));
-  if (tower > out.into) { out = Field_(tower, 34.0, over / max(grown, 0.05), 0.42, 0.07); }
-  // (Middle: a sheet, thicker the deeper in it.)
-  let half_: f32 = 0.12 + 0.5 * k.y;
+  let share: f32 = over / tops.w;
+  let waist: f32 = 0.7 * smoothstep(0.08, 0.35, share) * (1.0 - smoothstep(0.45, 0.8, share));
+  let tower: f32 = min(c.deep.z * 3.0 - waist, min(0.6 * (grown - over), over));
+  if (tower > out.into) { out = Field_(tower, 34.0, over / max(grown, 0.05), 0.85, 0.42, 0.07); }
+  // (Middle: a sheet, a veil at its edge and thicker the deeper in it, rolling.)
+  let half_: f32 = 0.04 + 0.6 * k.y;
   let from_: f32 = high - 0.85 * tops.y;
   let sheet: f32 = min(c.deep.y * 6.0, half_ - abs(from_));
-  if (sheet > out.into) { out = Field_(sheet, 9.0, 0.5 + 0.5 * from_ / half_, 0.09, 0.05); }
+  if (sheet > out.into) { out = Field_(sheet, mix(2.5, 12.0, smoothstep(0.0, 0.6, k.y)), 0.5 + 0.5 * from_ / half_, 0.3 * half_, 0.35 * half_, 0.04); }
   out.up = clamp(out.up, 0.0, 1.0);
+  // (Heaped on their heads and sides; their bases, where the damp first turns to droplets, all but level.)
+  out.heaps *= mix(0.3, 1.0, smoothstep(0.0, 0.3, out.up));
   return out;
 }
-// How thick it is there, a km of it, its outside heaped and torn; `p` the place, km from the planet's middle in its map's frame, `px` how wide a pixel is there, km.
-fn thickAt_(f: Field_, p: vec3f, px: f32) -> f32 {
+// How far in it a place is with its greatest bulges alone, km: asked only of what has any.
+fn swellsTo_(f: Field_, at: vec3f, px: f32) -> f32 {
+  if (f.swells <= 0.0) { return f.into; }
+  let a: vec4f = shape_(at.zxy, 9.3, px);
+  return f.into + 2.0 * f.swells * (0.5 * a.y + 0.25 * a.x + 0.25 * a.w - 0.5);
+}
+// How far in it that is, km, its outside heaped and torn; `p` the place, km from the planet's middle in its map's frame, `px` how wide a pixel is there, km.
+fn cloudIn_(f: Field_, p: vec3f, px: f32) -> f32 {
   let at: vec3f = p - columnsHeld_.slid.xyz;
   let a: vec4f = shape_(at, 3.1, px);
-  var into: f32 = f.into + 2.0 * f.heaps * (0.45 * a.y + 0.3 * a.x + 0.25 * a.w - 0.5);
+  var into: f32 = swellsTo_(f, at, px) + 2.0 * f.heaps * (0.45 * a.y + 0.3 * a.x + 0.25 * a.w - 0.5);
   let near: f32 = 1.0 - smoothstep(0.03, 0.12, px);
   if (near > 0.0 && into > -f.torn && into < 0.25) {
     // (Round heads above; under them their base is frayed the other way.)
@@ -59,7 +69,15 @@ fn thickAt_(f: Field_, p: vec3f, px: f32) -> f32 {
     let fine: f32 = 0.6 * b.y + 0.4 * b.w - 0.5;
     into += 2.0 * near * f.torn * mix(-fine, fine, smoothstep(0.05, 0.3, f.up));
   }
-  return f.thick * smoothstep(0.0, 0.1, into);
+  return into;
+}
+// How thick it is so far in, a km of it.
+fn thickIn_(f: Field_, into: f32) -> f32 { return f.thick * smoothstep(0.0, 0.1, into); }
+// The same with the larger of the shapes alone, for a light's first steps: the heaps shade each other by it.
+fn heapAt_(f: Field_, p: vec3f, px: f32) -> f32 {
+  let at: vec3f = p - columnsHeld_.slid.xyz;
+  let a: vec4f = shape_(at, 3.1, px);
+  return f.thick * smoothstep(-0.02, 0.12, swellsTo_(f, at, px) + 2.0 * f.heaps * (0.45 * a.y + 0.3 * a.x + 0.25 * a.w - 0.5));
 }
 // The same of its masses alone: what a light goes through on its way.
 fn massAt_(f: Field_) -> f32 { return f.thick * smoothstep(-0.05, 0.2, f.into); }

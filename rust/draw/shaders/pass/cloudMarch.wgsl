@@ -4,7 +4,7 @@
 // (pass/cloudKept.wgsl puts them together). Told of each: its light and what it lets through; how far off its clouds are and how far it went, km.
 struct Marched_ { @location(0) light: vec4f, @location(1) far: vec4f }
 
-const STEPS_: i32 = 112;
+const STEPS_: i32 = 96;
 // How far a ray's lights are looked for towards a sun, km: each step longer than the one before.
 const TOWARDS_: array<f32, 5> = array<f32, 5>(0.07, 0.16, 0.36, 0.8, 1.8);
 
@@ -16,7 +16,7 @@ fn ahead_(g: f32, c: f32) -> f32 {
 // How much of a sun's light shows on them, so deep in them from it: what comes straight, brighter towards it, then what has been sent round once and many times, which goes deeper.
 fn lightAt_(deep: f32, c: f32) -> f32 {
   let once: f32 = 0.35 * min(ahead_(0.72, c), 9.0) + 0.65 * ahead_(-0.15, c);
-  return 0.36 * exp(-deep) * once + 0.32 * exp(-0.28 * deep) * (0.7 + 0.3 * ahead_(0.35, c)) + 0.26 * exp(-0.05 * deep);
+  return 0.36 * exp(-deep) * once + 0.3 * exp(-0.28 * deep) * (0.7 + 0.3 * ahead_(0.35, c)) + 0.21 * exp(-0.07 * deep);
 }
 // The wide of a fine step so far off, km.
 fn fine_(s: f32) -> f32 { return clamp(0.013 * s, 0.022, 0.45); }
@@ -32,17 +32,18 @@ fn highAt_(s: f32) -> f32 {
   let over: f32 = 2.0 * r * up * s + s * s;
   return e + over / (sqrt(max(r * r + over, 0.0)) + r);
 }
-// How deep it is towards the first sun from there: the masses alone.
-fn towardsSun_(at: vec3f, sun: vec3f, dice: f32) -> f32 {
+// How deep it is towards the first sun from there: near by, the heaps; farther, the masses alone. (Always at the middle of its steps: moved by the ray's dice it was the most of the noise.)
+fn towardsSun_(at: vec3f, sun: vec3f, px: f32) -> f32 {
   var deep: f32 = 0.0;
   var far: f32 = 0.0;
   for (var k: i32 = 0; k < 5; k++) {
     let long_: f32 = TOWARDS_[k];
-    let q: vec3f = at + sun * (far + long_ * mix(0.3, 0.7, dice));
+    let q: vec3f = at + sun * (far + 0.5 * long_);
     far += long_;
     let r: f32 = length(q);
-    deep += massAt_(fieldOf_(columnOver_(q / r, r - R_KM_, dice), r - R_KM_)) * long_;
-    if (deep * clouded_.thick > 40.0) { break; }
+    let f: Field_ = fieldOf_(columnOver_(q / r, r - R_KM_, 0.5), r - R_KM_);
+    if (k < 3) { deep += heapAt_(f, q, max(px, 0.3 * long_)) * long_; } else { deep += massAt_(f) * long_; }
+    if (deep * clouded_.thick > 25.0) { break; }
   }
   return deep * clouded_.thick;
 }
@@ -59,7 +60,11 @@ fn iceAt_(s: f32, towards: f32, dice: f32) -> vec4f {
   let sun: vec3f = warm_(star * fr.u_sunShows * sunOnLand(up, mu), evening_(mu, 0.0), towards);
   let others: vec3f = beside_(q, mu, up, &sky);
   let left: f32 = exp(-0.55 * deep);
-  return vec4f((1.0 - left) * (sun * (0.42 + 0.16 * min(ahead_(0.6, towards), 9.0)) + 0.6 * others + 0.8 * sky), left);
+  // (From over it, what it sends back; from under it, what comes through, less the lower the sun and the thicker it is, most of it round the sun.)
+  let over: f32 = smoothstep(0.02, -0.02, dot(q, to_));
+  let upright: f32 = 0.5 * deep * sqrt(max(abs(dot(q, to_)), 0.08));
+  let shows: f32 = mix((0.2 + 0.13 * min(ahead_(0.6, towards), 9.0)) * exp(-upright / max(mu, 0.12)), 0.72, over);
+  return vec4f((1.0 - left) * (sun * shows + 0.6 * others + 0.8 * sky), left);
 }
 // What the other suns and the moons give there, all round; what they give the sky, added to it.
 fn beside_(d: vec3f, mu: f32, up: f32, sky: ptr<function, vec3f>) -> vec3f {
@@ -73,23 +78,42 @@ fn beside_(d: vec3f, mu: f32, up: f32, sky: ptr<function, vec3f>) -> vec3f {
   }
   return sum;
 }
-// The light a place in them sends to the eye: `f` the cloud there, `on` the way to it in its map's frame, `high` km.
-fn sends_(f: Field_, at: vec3f, on: vec3f, high: f32, towards: f32, dice: f32) -> vec3f {
+// The lights there, before they go into the clouds: the first sun's, the sky's, all the others'; how high the sun is, by its sine. Asked again only so much higher or lower, km: they are
+// the dearest thing a step has, and change by the kilometre.
+struct Lights_ { direct: vec3f, mu: f32, sky: vec3f, high: f32, others: vec3f }
+const AGAIN_: f32 = 0.5;
+fn lightsAt_(on: vec3f, high: f32, towards: f32) -> Lights_ {
   let up: f32 = max(high, 0.0) / R_KM_;
-  let sun: vec3f = fr.u_toMap * fr.u_sunAt;
   let d: vec3f = on * fr.u_toMap;
-  let mu: f32 = dot(on, sun);
+  let mu: f32 = dot(d, fr.u_sunAt);
   let star: vec3f = fr.u_star * (fr.u_eye / 3.1415927);
   var sky: vec3f = star * fr.u_skyShows * skyLightAt(up, mu) + fr.u_night * (fr.u_eye / 3.1415927) + northernOn_(d) * (fr.u_eye / 3.1415927);
   var direct: vec3f = star * fr.u_sunShows * sunOnLand(up, mu);
   mistVeil(high * 1000.0 + fr.u_land.x, &direct, &sky, mu);
   let others: vec3f = beside_(d, mu, up, &sky);
+  return Lights_(warm_(direct, evening_(mu, 0.0), towards), mu, sky, high, others);
+}
+// The light a place in them sends to the eye: `f` the cloud there, so far `into` it, `px` how wide a pixel is there, km.
+fn sends_(l: Lights_, f: Field_, into: f32, at: vec3f, sun: vec3f, towards: f32, px: f32) -> vec3f {
   var light: vec3f = vec3f(0.0);
-  if (max(direct.x, max(direct.y, direct.z)) > 0.0) { light = warm_(direct, evening_(mu, 0.0), towards) * lightAt_(towardsSun_(at, sun, dice), towards); }
-  // (The sky's: all of it on their heads, less down in them; from under them what the land sends back.)
-  let open: f32 = mix(0.38, 1.0, f.up * f.up) * (1.0 - 0.4 * smoothstep(0.0, 0.5, f.into));
-  let back: vec3f = FROM_LAND_ * (1.0 - f.up) * (max(mu, 0.0) * direct + sky);
-  return light + open * (0.75 * sky + 0.45 * others) + back;
+  if (max(l.direct.x, max(l.direct.y, l.direct.z)) > 0.0) { light = l.direct * lightAt_(towardsSun_(at, sun, px), towards); }
+  // (The sky's: all of it on their heads, less down in them and between their heaps; from under them what the land sends back.)
+  let open: f32 = mix(0.38, 1.0, f.up * f.up) * (1.0 - 0.4 * smoothstep(0.0, 0.5, into)) * (1.0 - 0.35 * smoothstep(0.0, 0.3, f.into - into));
+  let back: vec3f = FROM_LAND_ * (1.0 - f.up) * (max(l.mu, 0.0) * l.direct + l.sky);
+  return light + open * (0.75 * l.sky + 0.45 * l.others) + back;
+}
+// The field so far along the ray, and how far in it that is.
+struct Met_ { f: Field_, into: f32, p: vec3f, on: vec3f, high: f32 }
+fn metAt_(s: f32, dice: f32, px: f32) -> Met_ {
+  let q: vec3f = eye_ + to_ * s;
+  let on: vec3f = fr.u_toMap * (q / length(q));
+  let high: f32 = highAt_(s);
+  let p: vec3f = on * (R_KM_ + high);
+  let f: Field_ = fieldOf_(columnOver_(on, high, dice), high);
+  // (So far out that its heaps do not reach there: they are not asked.)
+  var into: f32 = f.into + f.swells + f.heaps + f.torn;
+  if (into > 0.0) { into = cloudIn_(f, p, px * s); } else { into -= f.torn; }
+  return Met_(f, into, p, on, high);
 }
 
 @fragment
@@ -98,11 +122,13 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
   let turn: vec2i = vec2i(i32(clouded_.march.z) & 1, i32(clouded_.march.z) >> 1u);
   let at: vec2i = 4 * vec2i(px.xy) + 2 * turn;
   let deep: f32 = textureLoad(u_onceDepth, min(at, vec2i(textureDimensions(u_onceDepth)) - 1), 0);
-  let w: Way_ = wayAt_(window + (0.5 * vec2f(turn) - 0.375) * vec2f(dpdx(window).x, dpdy(window).y), deep);
+  // (Moved within its point each time it is sent: else a far cloud's edge is stairs.)
+  let aside: vec2f = 2.0 * fract(vec2f(0.75487767, 0.56984029) * clouded_.march.w) - 1.0;
+  let w: Way_ = wayAt_(window + (0.5 * vec2f(turn) - 0.375 + 0.25 * aside) * vec2f(dpdx(window).x, dpdy(window).y), deep);
   R_KM_ = world_.R_ * 0.001;
   eye_ = w.o * R_KM_;
   to_ = w.to;
-  let dice: f32 = fract(52.9829189 * fract(dot(vec2f(at), vec2f(0.06711056, 0.00583715))) + clouded_.march.w);
+  let dice: f32 = fract(52.9829189 * fract(dot(vec2f(at / 2), vec2f(0.06711056, 0.00583715))) + 0.61803399 * clouded_.march.w);
   let reach: f32 = clouded_.march.y;
   let ends: f32 = min(w.land * R_KM_, 60000.0);
   // (From the lowest any stands to the highest.)
@@ -128,6 +154,12 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
   var left: f32 = 1.0;
   var far: vec2f = vec2f(0.0);
   s += dice * fine_(s);
+  let px_: f32 = 1.5 * w.pixel / R_KM_;
+  let sun: vec3f = fr.u_toMap * fr.u_sunAt;
+  var lights: Lights_ = Lights_(vec3f(0.0), 0.0, vec3f(0.0), -1e6, vec3f(0.0));
+  // (How long the last step outside was, and the next inside: 0, outside.)
+  var last: f32 = 0.0;
+  var inside: f32 = 0.0;
   for (var k: i32 = 0; k < STEPS_ + fr.u_zero; k++) {
     if (s >= iced) {
       let its: vec4f = iceAt_(iced, towards, dice);
@@ -139,25 +171,34 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
       iced = 1e9;
     }
     if (s >= end || left < 0.01) { break; }
-    let q: vec3f = eye_ + to_ * s;
-    let on: vec3f = fr.u_toMap * (q / length(q));
-    let high: f32 = highAt_(s);
-    let f: Field_ = fieldOf_(columnOver_(on, high, dice), high);
-    let rough: f32 = f.heaps + f.torn;
-    let step_: f32 = fine_(s);
-    if (f.into < -rough) {
-      s += clamp(0.8 * (-f.into - rough), step_, 0.2 * s + 1.0);
+    let m: Met_ = metAt_(s, dice, px_);
+    let thick: f32 = thickIn_(m.f, m.into) * clouded_.thick * (1.0 - smoothstep(0.75 * reach, reach, s));
+    if (thick < 0.02) {
+      // (Out of them: as far as the nearest is, a little less for it is not quite a distance.)
+      last = clamp(-0.75 * (m.into + m.f.torn), fine_(s), 0.2 * s + 1.0);
+      s += last;
+      inside = 0.0;
       continue;
     }
-    let p: vec3f = on * (R_KM_ + high);
-    let thick: f32 = thickAt_(f, p, 1.5 * w.pixel * s / R_KM_) * clouded_.thick * (1.0 - smoothstep(0.75 * reach, reach, s));
-    if (thick > 0.02) {
-      let took: f32 = left * (1.0 - exp(-thick * step_));
-      light += took * sends_(f, p, on, high, towards, dice);
-      far += took * vec2f(s, 1.0);
-      left -= took;
+    if (inside == 0.0) {
+      // (Just met: back to where it begins, by halves, so that its outside is lit and not what lies a long step in; then by steps that grow as it hides more.)
+      var out_: f32 = s - last;
+      for (var h: i32 = 0; h < 4 && s - out_ > 0.012 + 0.5 * px_ * s; h++) {
+        let half_: f32 = 0.5 * (out_ + s);
+        if (metAt_(half_, dice, px_).into > 0.0) { s = half_; } else { out_ = half_; }
+      }
+      inside = 0.55 / (m.f.thick * clouded_.thick);
+      s += dice * inside;
+      last = 0.0;
+      continue;
     }
-    s += step_;
+    if (abs(m.high - lights.high) > AGAIN_) { lights = lightsAt_(m.on, m.high, towards); }
+    let took: f32 = left * (1.0 - exp(-thick * inside));
+    light += took * sends_(lights, m.f, m.into, m.p, sun, towards, px_ * s);
+    far += took * vec2f(s, 1.0);
+    left -= took;
+    s += inside;
+    inside = min(1.5 * inside, 0.05 + 0.02 * s);
   }
   if (iced < 1e8 && left > 0.01) {
     let its: vec4f = iceAt_(iced, towards, dice);

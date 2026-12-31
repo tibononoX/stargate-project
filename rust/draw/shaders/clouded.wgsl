@@ -4,7 +4,7 @@
 // that as much of it is covered as the map has it; their light from the same sun, air and moons as the land's.
 // How much of them is seen; how high the flat sheet they are drawn on stands, m, and how much of their shade is laid; how high their tops stand, m: low, middle, high,
 // towers; where in the shapes this world begins, one of its own, then how high the eye is, m. Those marched near (pass/cloudMarch.wgsl): how much of them is seen; how far off they
-// end, km; which of a point's four rays this frame is, and by how much their steps are moved in it, 0 to 1.
+// end, km; which of a point's four rays this frame is, and how often that one was sent before.
 struct Clouded { much: f32, thick: f32, rests: vec2f, tops: vec4f, begins: vec4f, march: vec4f }
 @group(3) @binding(141) var<uniform> clouded_: Clouded;
 // Heaps, cells, soft sheets, fine heaps (draw/src/clouds/shapes.rs): each as often at any value as at any other.

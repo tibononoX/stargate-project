@@ -90,7 +90,11 @@ fn worked(@builtin(global_invocation_id) id: vec3u) {
   // (Their base goes up with the land, over some 25 km of it: peaks stand in them, high plains do not.)
   let land: f32 = max(look_u_map(d, max(log2(25.0 * f32(textureDimensions(u_map).x) / (1.5708 * weatherHeld_.hour.z)), 0.0)).x, 0.0) * 0.001;
   let base: f32 = c.stands.x + 0.9 * land;
-  let k: i32 = i32(id.y) * i32(side) + i32(id.x);
-  columnsMade_[k] = pack4x8unorm(vec4f(0.5 + 0.5 * c.deep.xyz, c.deep.w));
-  columnsMade_[k + i32(side * columnsAsk_.strip.z)] = pack4x8unorm(vec4f(base / 8.0, c.stands.y / 4.0, c.stands.zw));
+  // (As halves: of 256 levels each was a ring round a tower.)
+  let k: i32 = 2 * (i32(id.y) * i32(side) + i32(id.x));
+  let next_: i32 = k + 2 * i32(side * columnsAsk_.strip.z);
+  columnsMade_[k] = pack2x16float(c.deep.xy);
+  columnsMade_[k + 1] = pack2x16float(c.deep.zw);
+  columnsMade_[next_] = pack2x16float(vec2f(base, c.stands.y));
+  columnsMade_[next_ + 1] = pack2x16float(c.stands.zw);
 }
