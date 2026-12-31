@@ -50,9 +50,10 @@ export function cards(told, before, said, hidden = new Set(told.hidden ?? [])) {
     return { id: c.id, at: c.at, area: c.area ?? '', names: (own?.names ?? c.names).slice(0, 12), says: own?.says ?? c.says ?? '', live: c.live === true, version: c.version ?? '', pictures: c.pictures.slice(0, EACH) };
   });
   // (Too old to be told: the release told of it before, if it is one still, else the first that has what came in then.)
+  // (An overview of before the releases were numbered tells of one alone, with no number.)
   const out = told.live?.all ?? [];
   const came = (c) => (out.some((v) => v.version === c.version) ? c.version : (out.findLast((v) => c.at <= v.till)?.version ?? ''));
-  const old = (before ?? []).filter((c) => c.at < told.since && !hidden.has(c.id) && said[c.id] !== false).map((c) => ({ ...c, version: came(c), live: came(c) !== '' }));
+  const old = (before ?? []).filter((c) => c.at < told.since && !hidden.has(c.id) && said[c.id] !== false).map((c) => ({ ...c, version: came(c), live: told.live && !told.live.all ? c.at <= told.live.till : came(c) !== '' }));
   return [...now.filter(Boolean), ...old].sort((a, b) => b.at - a.at);
 }
 /** The list as the site is given it, of the pictures it has: a card's name there is not its commit's. */
@@ -60,7 +61,7 @@ export function list(all, areas, has, live) {
   const id = (c) => createHash('sha256').update(c.id).digest('hex').slice(0, 12);
   const pictures = (c) => c.pictures.map((p) => ({ ...named(p.file), size: p.size })).filter((p) => has.has(p.small) && has.has(p.large));
   const each = all.map((c) => ({ id: id(c), at: c.at, area: called(c.area), names: c.names, says: c.says, live: c.live, version: c.version, pictures: pictures(c) }));
-  return { live: live ? { at: live.at, next: live.next, all: live.all.map((v) => ({ version: v.version, at: v.at })) } : null, areas: areas.map(called).filter((a) => each.some((c) => c.area === a)), cards: each };
+  return { live: live ? { at: live.at, next: live.next, ...(live.all && { all: live.all.map((v) => ({ version: v.version, at: v.at })) }) } : null, areas: areas.map(called).filter((a) => each.some((c) => c.area === a)), cards: each };
 }
 
 /** Both of a picture's, by ffmpeg, after everything else the computer does; what it says where it cannot. */
