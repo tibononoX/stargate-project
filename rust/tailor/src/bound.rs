@@ -169,10 +169,12 @@ impl<'a> Binder<'a> {
         }
         // (Under the band of the boots nobody sees the trousers' own edge: they are held by the shin.)
         let (held, mut holds): (Vec<_>, Vec<Holds>) = if let Some(at) = s.stiff {
-            *piece += 1;
+            *piece += usize::from(g.part != "cap");
             let (on, by) = self.held(at, &self.may(parts[0], at));
             let h = self.mixed(on, by);
-            (vec![(on, by); s.at.len()], vec![h; s.at.len()])
+            // (The cap goes as his skull does place by place, for a short man's head is large for him; it turns as one all the same.)
+            let held = if g.part == "cap" { s.at.iter().map(|p| self.held(*p, &self.may(g.part, *p))).collect() } else { vec![(on, by); s.at.len()] };
+            (held, vec![h; s.at.len()])
         } else {
             let mut all = Vec::new();
             for (p, part) in s.at.iter().zip(&parts) {
@@ -201,7 +203,7 @@ impl<'a> Binder<'a> {
                     number[i] = out.corners.len();
                     let q = s.flat.at[i];
                     let on: Q = std::array::from_fn(|c| (g.on[c] + (q[c] - lo[c]) * each) / SIDE as f32);
-                    out.corners.push(corner(s, i, g.dark[i], on, &holds[i], held[i], if s.stiff.is_some() { *piece } else { 0 }));
+                    out.corners.push(corner(s, i, g.dark[i], on, &holds[i], held[i], if s.stiff.is_some() && g.part != "cap" { *piece } else { 0 }));
                 }
                 out.triangles.push(number[i] as u16);
             }

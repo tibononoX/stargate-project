@@ -469,8 +469,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             Order::Sounds(w.rest(), to.into())
         }
         "stay" => Order::Stay(60.0 * w.needed("how many minutes").and_then(|m| if m > STAYS { Err(format!("{m} minutes: {STAYS} at the most")) } else { Ok(m) })?),
-        "stop" if w.rest().join(" ") == "at the first" => Order::Stops,
-        "stop" => return Err("stop at the first?".into()),
+        "stop" => Some(Order::Stops).filter(|_| w.rest().join(" ") == "at the first").ok_or("stop at the first?")?,
         "help" => Order::Help,
         "close" => Order::Close,
         _ => return Err(format!("no order \"{first}\"")),
@@ -615,8 +614,7 @@ mod tests {
             ("key W+Shift 3", Order::Key(vec![KeyCode::KeyW, KeyCode::ShiftLeft], Some(3.0))),
             ("hold KeyD+Space", Order::Hold(vec![KeyCode::KeyD, KeyCode::Space])),
             ("hold W 6", Order::Key(vec![KeyCode::KeyW], Some(6.0))),
-            ("release", Order::Release(vec![])),
-            ("release f6", Order::Release(vec![KeyCode::F6])),
+            ("release", Order::Release(vec![])), ("release f6", Order::Release(vec![KeyCode::F6])),
             ("type \"Abydos 3\"", Order::Type("Abydos 3".into())),
             ("turn 40 -5", Order::Turn([40.0, -5.0], 0.5)),
             ("turn 90", Order::Turn([90.0, 0.0], 0.5)),

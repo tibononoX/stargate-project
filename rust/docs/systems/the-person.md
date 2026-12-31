@@ -11,7 +11,7 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 - `forms/src/person.rs`
 - `forms/src/person/glb.rs`, `forms/src/person/inflate.rs`
 - `forms/src/person/made/mod.rs`, `forms/src/person/made/body.rs`, `tools/body.mjs` (which cuts the pack they read out of MakeHuman's files)
-- `forms/src/person/worn/mod.rs`, `forms/src/person/worn/cloth.rs`, `forms/src/person/worn/follow.rs`, `forms/src/person/worn/stood.rs`, `forms/src/person/worn/picture.rs`: what he wears; `tailor/` and `tools/garments.mjs`: what makes it, once
+- `forms/src/person/worn/mod.rs`, `forms/src/person/worn/cloth.rs`, `forms/src/person/worn/follow.rs`, `forms/src/person/worn/stood.rs`, `forms/src/person/worn/picture.rs`: what he wears, made once by [the tailor](the-tailor.md)
 - `forms/src/person/math.rs`
 - `forms/src/person/model.rs`, `forms/src/person/model/corners.rs`, `forms/src/person/model/skeleton_of.rs`
 - `forms/src/person/pack.rs`
@@ -46,7 +46,7 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 - `sim/src/person/told.rs`
 - `sim/tests/person_moves.rs`, `sim/tests/looks.rs`
 - `draw/src/person.rs`
-- `draw/shaders/person.wgsl`
+- `draw/shaders/person.wgsl`, `draw/shaders/clothes.wgsl`
 - `draw/shaders/pass/person_corners.wgsl`
 - `draw/shaders/pass/person.wgsl`
 - `draw/shaders/pass/personShade_corners.wgsl`
@@ -56,9 +56,9 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 - `desk/tests/person/aboard.rs`
 - `desk/tests/person/cost.rs`
 
-**Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried, corners_at}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`, `made::{made, Looks, HIM, HER, Kind, KINDS}` (a person made of numbers), `worn::{dressed, Garment, GARMENTS, Place, Set, SETS, UNIFORM, FATIGUES, PLAIN, which, picture, Picture, cut_of}` (dressed); `sim::person`: `motion::{motion_of, Motion, Among}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::{JOGS, Turned, hips_of}`, `body::{walker_at, walker_again, walked, shifted, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`, `over::gestures` (what his hands do as he stands); `sim::kit` (`Kit` (`on`, `put`, `asked`), `Thing` (`worn`), `Carried`, `THINGS`): what he carries; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Shows` (not, whole, all but his head), `Scene::person_put`, `person_has`, `person_told`, `person_cast` (onto one of the suns' maps); `desk::personed`: `Reading` (another, read beside the frames: `new`, `there`), `Personed` (`new` (of a `Figure`), `who`, `eyes` (how high over the feet, standing), `takes_over` (put where another stood), `drive`, `walk`, `head` (on the chart), `own_head` (where he is reckoned, aboard the jumper: [play](play.md)), `footing`, `dark` (how much of the light does not reach him in a cave: [caves made](caves-made.md)), `outline` (his limbs in the plane of a gate's water: [through the gate's water](through-the-water.md)), `left` (where a foot that has just left the ground had stood, its boot at its flattest as drawn: its print, [play](play.md)' `tracks`), `stood`, `sat`, `beat` (told which ship he is in: he is lit by it), `triangles`).
+**Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried, corners_at}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`, `made::{made, Looks, HIM, HER, Kind, KINDS}` (a person made of numbers), `worn::{dressed, Garment, GARMENTS, Place, Set, SETS, UNIFORM, FATIGUES, PLAIN, which, picture, Picture, cut_of}` (dressed); `sim::person`: `motion::{motion_of, Motion, Among}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::{JOGS, Turned, hips_of}`, `body::{walker_at, walker_again, walked, shifted, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`, `over::gestures` (what his hands do as he stands); `sim::kit` (`Kit` (`on`, `put`, `asked`), `Thing` (`worn`), `Carried`, `THINGS`): what he carries; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Shows` (not, whole, all but his head), `WORN` (what they wear, by its name), `Scene::person_wears` (its picture, given before the model), `Scene::person_put`, `person_has`, `person_told`, `person_cast` (onto one of the suns' maps); `desk::personed`: `Reading` (another, read beside the frames: `new`, `there`), `Personed` (`new` (of a `Figure`), `who`, `eyes` (how high over the feet, standing), `takes_over` (put where another stood), `drive`, `walk`, `head` (on the chart), `own_head` (where he is reckoned, aboard the jumper: [play](play.md)), `footing`, `dark` (how much of the light does not reach him in a cave: [caves made](caves-made.md)), `outline` (his limbs in the plane of a gate's water: [through the gate's water](through-the-water.md)), `left` (where a foot that has just left the ground had stood, its boot at its flattest as drawn: its print, [play](play.md)' `tracks`), `stood`, `sat`, `beat` (told which ship he is in: he is lit by it), `triangles`).
 
-Door sum: `611292f1`
+Door sum: `8f831599`
 
 ## In and out
 
