@@ -58,3 +58,25 @@ fn what_is_live_is_the_release_the_friends_have() {
     assert_eq!(told(&read()), [("0.9.0".into(), 4)]);
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// The last of the release's games on this computer, by its log's name, with the version it says; one that stopped before it said any is passed over.
+#[test]
+fn the_release_s_last_game_is_found_where_the_player_keeps_theirs() {
+    use overview::read::mine::{Played, last};
+    let dir = std::env::temp_dir().join(format!("overview-mine-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    let (home, saved) = (dir.join("home"), dir.join("saved"));
+    let logs = saved.join("Live/logs/runs");
+    std::fs::create_dir_all(&home).expect("a folder");
+    assert_eq!(last(&home), None, "no launcher there");
+    std::fs::write(home.join("places.json"), serde_json::json!({ "saved": saved, "branch": "live" }).to_string()).expect("a file");
+    assert_eq!(last(&home), None, "nothing played");
+    std::fs::create_dir_all(&logs).expect("a folder");
+    let game = |at: i64, page: &str| std::fs::write(logs.join(format!("{at:014}.jsonl")), page).expect("a log");
+    game(900, "{\"t\":0.1}\n{\"version\":\"0.1.0\"}\n{\"first\":true}\n");
+    game(1000, "{\"t\":0.1}\n{\"computer\":{},\"version\":\"0.2.0\"}\n{\"fir");
+    game(1100, "{\"t\":0.1}\n{\"computer\":{},\"vers");
+    std::fs::write(logs.join("notes.txt"), "{\"version\":\"9.0.0\"}").expect("a file");
+    assert_eq!(last(&home), Some(Played { at: 1000, version: "0.2.0".into() }));
+    std::fs::remove_dir_all(&dir).ok();
+}
