@@ -204,14 +204,6 @@ impl CraterWorld {
     fn surface(&self, d: f64, age: f64) -> CraterSurface {
         CraterSurface { age: if self.wear > 0.0 { age.min(d / self.wear) } else { age }, rate: self.rate }
     }
-    /// Its ground's age at a place so high over its sea (m), Gyr.
-    pub fn ground_age(&self, over: f64) -> f64 {
-        if over < 0.0 {
-            return self.sea_floor;
-        }
-        let t = ((over - self.parts + 200.0) / 400.0).max(0.0).min(1.0);
-        self.plains + (self.old - self.plains) * t * t * (3.0 - 2.0 * t)
-    }
     /// Craters wider than `d` km per km² on ground so old (Gyr): those not yet worn away, those the air let through.
     pub fn seen_over(&self, d: f64, age: f64) -> f64 {
         if self.rate <= 0.0 || age <= 0.0 {

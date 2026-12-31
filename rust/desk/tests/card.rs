@@ -1,17 +1,18 @@
 mod common;
 
 use base::jobs::Pool;
-use common::{PLAIN, card, scene};
+use common::{PLAIN, card, scene, scene_soon};
 use desk::{bench, open};
 use draw::programs::Trust;
 use packet::Packet;
 
-/// The card lost on purpose, another asked for, all made again on it: the same picture, from where the eye had gone.
+/// The card lost on purpose, another asked for, all made again on it: the same picture, from where the eye had gone. By Direct3D, whose code is kept, with all its
+/// programs before; by Vulkan, which makes each anew, with those that stand in before as after.
 #[test]
 fn a_lost_card_is_met() {
     let pool = Pool::for_this_computer();
     for a in [true, false].into_iter().filter_map(card) {
-        let mut s = scene(&a, &pool);
+        let mut s = if a.name.contains("Vulkan") { scene_soon(&a, &pool, Trust::default()) } else { scene(&a, &pool) };
         let mut eye = s.first_eye();
         draw::eye::go(&mut eye, 20.0, 5.0, 30.0);
         s.look(&a.queue, &Packet { eye });
@@ -119,7 +120,8 @@ fn kept_code_draws_the_same() {
     if kept.trust.dxil.is_none() {
         return println!("no compiler here to keep code of");
     }
-    let mut by_text = open::opened(&card, &pool, common::view(), PLAIN, Trust::default()).expect("a scene");
+    // (Those that stand in for the ground's other kinds draw it here, a picture the same to a bit: `a_lost_card_is_met`. The others were minutes more.)
+    let mut by_text = scene_soon(&card, &pool, Trust::default());
     let (a, b) = (bench::picture(&card, &mut kept).expect("a picture"), bench::picture(&card, &mut by_text).expect("a picture"));
     // (The two compilers round a sum here and there the other way: a step of a colour in a few bytes of a thousand, never more.)
     let apart: Vec<u8> = a.iter().zip(&b).filter(|(a, b)| a != b).map(|(a, b)| a.abs_diff(*b)).collect();

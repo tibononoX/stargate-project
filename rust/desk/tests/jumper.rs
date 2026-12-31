@@ -33,6 +33,8 @@ fn on_its_own(test: impl FnOnce(&desk::card::Card, &Pool, &mut Flown, &mut draw:
 #[test]
 fn the_jumper_is_sat_in_flown_and_left() {
     on_its_own(|card, pool, f, scene| {
+        // (No tree waited for: nothing here is looked at.)
+        f.bare = true;
         f.settled(card, pool, scene).expect("settled");
         let on_foot = Asked { walks: true, pace: 1, ..Asked::default() };
         let ([x, _], _) = sim::craft::Craft::Jumper.numbers().spot;
@@ -76,6 +78,7 @@ fn the_jumper_is_sat_in_flown_and_left() {
         let (kept, first) = (f.kept(), (f.ship.as_ref().unwrap().flying.ship, f.at));
         // (Begun again on the same world, as a run begins.)
         f.begun_as(&at_ten(), card, scene);
+        f.bare = true;
         f.settled(card, pool, scene).expect("settled");
         let again = f;
         again.step(&on_foot);
@@ -91,6 +94,8 @@ fn the_jumper_is_sat_in_flown_and_left() {
 #[test]
 fn it_flies_up_into_space() {
     on_3000(at_ten(), [320, 180], |card, pool, f, scene| {
+        // (As `the_jumper_is_sat_in_flown_and_left`.)
+        f.bare = true;
         f.settled(card, pool, scene).expect("settled");
         let sat = Asked { walks: true, ..Asked::default() };
         f.step(&sat);
@@ -328,8 +333,8 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
     let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
     let trust = open::trust(card, By { salt: cold(), ..By::default() }, &PathBuf::from("../cache"));
     let (mut f, mut scene) = Flown::new(card, pool, Which::gate(seed), &from, ([320, 180], common::PLAIN), trust).expect("a world");
-    // (To a small moon, the land alone, no tree and no jumper drawn: its pictures compare the land and the sky.)
-    f.bare = smallest;
+    // (The land alone, no tree and no jumper drawn: to a small moon its pictures compare the land and the sky, to the biggest nothing is looked at.)
+    f.bare = true;
     f.settled(card, pool, &mut scene).expect("settled");
     let sat = seated(&mut f);
     let (began, mut landed, mut said) = (std::time::Instant::now(), false, Vec::new());
@@ -503,8 +508,9 @@ fn look_from(f: &mut Flown, p: [f64; 3], ahead: [f64; 3]) {
 /// jumper sat in: first 1,500 km within the middle moon, looking at it outward, its relief seen; then as far within the small one, looking the
 /// same way, the middle moon behind it, 35,000 km off, its relief no longer seen but drawn beside still, as it never left the view. Both lands
 /// laid in at once, each by its own scene, the small moon's in front where they meet (the nearest pixel by pixel).
+/// Then, on the same world, the card lost: `lost_near_a_moon`.
 #[test]
-fn two_worlds_are_drawn_beside_at_once() {
+fn two_worlds_are_drawn_beside_at_once_and_a_card_lost_there_is_met() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let from = From { now: Some(27.15e6), ..From::default() };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
@@ -513,12 +519,16 @@ fn two_worlds_are_drawn_beside_at_once() {
     f.settled(&card, &pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
     f.stays_by_its_world();
+    two_beside(&card, &pool, &mut f, &mut scene);
+    lost_near_a_moon(card, &pool, f, scene);
+}
+fn two_beside(card: &desk::card::Card, pool: &Pool, f: &mut Flown, scene: &mut draw::scene::Scene) {
     let (middle, small) = (13, 12);
     let (mut sky, mut two, mut first) = (desk::skyward::Skyward::default(), 0, None);
     let (from, mut k) = (std::time::Instant::now(), 0usize);
-    // (By the clock too, as `a_card_lost_near_a_moon_is_met`: laid in late, the first left the second no steps, ticket 224.)
+    // (By the clock too, as `lost_near_a_moon`: laid in late, the first left the second no steps, ticket 224.)
     while k < 24_000 || from.elapsed().as_secs() < 240 {
-        let makes = made_yet(&f, from);
+        let makes = made_yet(f, from);
         if !makes {
             f.step(&Asked::default());
             k += 1;
@@ -531,17 +541,17 @@ fn two_worlds_are_drawn_beside_at_once() {
         let m = find(if first.is_some_and(|j| k > j + 240) { small } else { middle });
         let out = m.at.map(|c| c / length(m.at));
         // (A hair aside of its middle: straight up, no way is its right, and nothing is drawn.)
-        look_from(&mut f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), [out[0], out[1] + 0.02, out[2]]);
+        look_from(f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), [out[0], out[1] + 0.02, out[2]]);
         if makes || k % 8 == 0 {
             let mut encoder = card.device.create_command_encoder(&Default::default());
-            sky.tell(&mut f);
-            let there = f.beat(&card, &pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
-            sky.beat((&card.device, &card.queue, &mut encoder), &pool, &mut scene, &f, 320).expect("the grounds");
+            sky.tell(f);
+            let there = f.beat(card, pool, scene, &mut encoder, 8.0 / 120.0).expect("a beat");
+            sky.beat((&card.device, &card.queue, &mut encoder), pool, scene, f, 320).expect("the grounds");
             if there {
                 scene.draw(&card.queue, &mut encoder, None, None);
             }
             card.queue.submit([encoder.finish()]);
-            f.sent(&mut scene);
+            f.sent(scene);
             card.device.poll(wgpu::PollType::Poll).expect("drawn");
             let laid: Vec<u32> = f.laid_beside().collect();
             two += usize::from(laid.contains(&middle) && laid.contains(&small));
@@ -556,16 +566,8 @@ fn two_worlds_are_drawn_beside_at_once() {
 
 /// The card lost while a moon's land is drawn beside its planet's, by a scene of its own (ticket 151): that scene goes with the card, another is made on
 /// the next, and the moon is seen there again as it was. Seed 107's middle moon, looked at from 1,500 km.
-#[test]
-fn a_card_lost_near_a_moon_is_met() {
-    let (Some(first), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+fn lost_near_a_moon(first: desk::card::Card, pool: &Pool, mut f: Flown, mut scene: draw::scene::Scene) {
     let trust = |c: &desk::card::Card| open::trust(c, By::default(), &PathBuf::from("../cache"));
-    let from = From { now: Some(27.15e6), ..From::default() };
-    let (mut f, mut scene) = Flown::new(&first, &pool, Which::gate(107), &from, ([320, 180], common::PLAIN), trust(&first)).expect("a world");
-    f.bare = true;
-    f.settled(&first, &pool, &mut scene).expect("settled");
-    f.step(&Asked { walks: true, ..Asked::default() });
-    f.stays_by_its_world();
     // (Till the moon's land has been laid in for so many beats: that frame.)
     let near = |f: &mut Flown, card: &desk::card::Card, scene: &mut draw::scene::Scene| -> Vec<u8> {
         let (mut sky, mut laid) = (desk::skyward::Skyward::default(), 0);
@@ -586,8 +588,8 @@ fn a_card_lost_near_a_moon_is_met() {
             }
             let mut encoder = card.device.create_command_encoder(&Default::default());
             sky.tell(f);
-            let there = f.beat(card, &pool, scene, &mut encoder, 8.0 / 120.0).expect("a beat");
-            sky.beat((&card.device, &card.queue, &mut encoder), &pool, scene, f, 320).expect("the grounds");
+            let there = f.beat(card, pool, scene, &mut encoder, 8.0 / 120.0).expect("a beat");
+            sky.beat((&card.device, &card.queue, &mut encoder), pool, scene, f, 320).expect("the grounds");
             if there {
                 scene.draw(&card.queue, &mut encoder, None, None);
             }
@@ -606,7 +608,7 @@ fn a_card_lost_near_a_moon_is_met() {
     first.lose();
     assert!(first.lost() && f.drawn_beside());
     let next = common::card(false).expect("the card again");
-    let mut scene = f.again(&next, &pool, ([320, 180], common::PLAIN), trust(&next)).expect("all made again");
+    let mut scene = f.again(&next, pool, ([320, 180], common::PLAIN), trust(&next)).expect("all made again");
     let now = near(&mut f, &next, &mut scene);
     let lit = was.chunks(4).filter(|p| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16).count();
     let (off, _) = common::lit_off(&was, &now);
