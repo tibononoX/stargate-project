@@ -637,7 +637,7 @@ impl Flown {
         self.caved.from_under(self.eye_there(), &mut self.over, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
-        self.ringed.beat((card, pool), scene, (self.high(), view.narrowest()))?;
+        self.near_ground((card, pool), scene, view.narrowest())?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
         card.queue.laps.lap(encoder, "the sky's tables");
         // (The land baked for afar: this beat's pages, its table.)

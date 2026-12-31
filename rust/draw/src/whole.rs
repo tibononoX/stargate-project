@@ -148,6 +148,13 @@ impl Scene {
         w.rings = Some(Rings::new(device, &self.programs, (&mut self.data, &self.pictures), room)?);
         self.regroup(device)
     }
+    /// Those taken out of it, to be let go of once no frame draws from them: its eye far off, on a card of little memory. Made again as at first.
+    pub fn rings_out(&mut self, device: &wgpu::Device) -> Result<Option<Rings>, String> {
+        let Some(rings) = self.whole.as_mut().and_then(|w| w.rings.take()) else { return Ok(None) };
+        crate::data::no_rings(device, &mut self.data.pictures);
+        self.regroup(device)?;
+        Ok(Some(rings))
+    }
     /// Whether they are to be made now, its eye so high, and are not there.
     pub fn lacks_rings(&self, high: f64) -> bool {
         high <= rings::MADE_FROM && self.whole.as_ref().is_some_and(|w| w.rings.is_none())

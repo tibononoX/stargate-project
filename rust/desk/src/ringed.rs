@@ -5,6 +5,7 @@ use draw::rings::{Room, THERE_FROM};
 use draw::scene::Scene;
 
 use crate::card::Card;
+use crate::flown::Flown;
 
 /// What they are kept in, being made: of no world yet, so what one world asked for serves another gone to meanwhile.
 #[derive(Default)]
@@ -15,9 +16,28 @@ fn at_once(high: f64) -> bool {
     high <= THERE_FROM
 }
 
+/// Whether, the eye so high, a small card lets go of all that is seen near the ground alone (ticket 293): twice as high as it is made from, so that one who stays by
+/// that height has nothing made over and over. By a moon such a card held 0.6 GB of the trees, the stones and the ground of the world left, and ran out.
+fn left_behind(small: bool, high: f64) -> bool {
+    small && high > 2.0 * draw::rings::MADE_FROM
+}
+
 fn asked(card: &Card, pool: &Pool) -> Asked<Room> {
     let (device, queue) = (card.device.clone(), card.queue.clone());
     crate::laying::beside(pool, Need::Ahead, move || Room::blank(&device, &queue, crate::laying::gives_way))
+}
+impl Flown {
+    /// The near ground's rings had ready, or, far off with a small card, let go of with the woods' tiles.
+    pub(crate) fn near_ground(&mut self, (card, pool): (&Card, &Pool), scene: &mut Scene, pixel: f64) -> Result<(), String> {
+        let high = self.high();
+        if left_behind(self.small, high)
+            && let Some(rings) = scene.rings_out(&card.device)?
+        {
+            self.others.leaving.let_go(crate::switching::Left::Rings(Box::new(rings)));
+            self.forest.away();
+        }
+        self.ringed.beat((card, pool), scene, (high, pixel))
+    }
 }
 impl Ringed {
     /// Once a beat, the eye so high (m); `pixel`: how wide one is at the least, a share of how far it is.
@@ -71,6 +91,11 @@ impl Ringed {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_small_card_far_off_lets_go_of_what_is_near_and_no_other_does() {
+        let from = draw::rings::MADE_FROM;
+        assert!(left_behind(true, 2.1 * from) && !left_behind(true, 1.9 * from) && !left_behind(false, 1e9));
+    }
     /// A world opened on its ground has them from its first frame, as a picture of it needs; one come down to from space has time for the job.
     #[test]
     fn only_near_the_ground_does_a_frame_make_them() {
