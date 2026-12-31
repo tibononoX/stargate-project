@@ -214,11 +214,8 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     if (waterKept() && 0.7 * wide < 0.12 && deep.x < -60.02) { mine |= ICE; }
     if (waterKept() && deep.x > 0.0 && abs(high - fr.u_land.x) > 1.0 && mayFreeze_(p, high)) { mine |= LAKE; }
     // (As a pixel tells it, a little wider: rockWalls.wgsl `rockForm_` by its points, `rockWall_` by its slope.)
-    // (One in two of them asked. What is missed is painted as it is lit.)
-    // (And all ground past the rings, whose paint is kept as the walls' is (near_kept.wgsl): but the sea's, a deep lake's, and what the pages baked for afar hold.)
-    let dry = !waterKept() || deep.x <= 0.0 || (deep.x < 3.0 && high > fr.u_land.x + 0.5);
-    if (0.7 * wide > 1.3 && 0.7 * wide < 250.0 && held < 0.9995 && dry) { mine |= ROCK; }
-    if (((in_.x + in_.y) & 1u) == 0u && 0.7 * wide <= 1.3) {
+    // (One in two of them asked, and only as near as its paint is dear: from farther most of it is lost in a pixel. What is missed is painted as it is lit.)
+    if (((in_.x + in_.y) & 1u) == 0u && 0.7 * wide < 0.6) {
       let form = formOf_(textureLoad(u_g, p, 1, 0).zw);
       let own = textureLoad(u_onceN, p, 0).x;
       let up = octTo(select(textureLoad(u_g, p, 3, 0).x, own, own != 0u));

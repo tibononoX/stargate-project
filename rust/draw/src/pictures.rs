@@ -32,7 +32,7 @@ pub fn made(r: Res) -> Option<Made> {
     Some(match r {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
         Res::Normal => one(F::Rg32Uint, 8),
-        Res::Walls | Res::WallsWere => Made { layers: 4, ..one(COLOUR, 4) },
+        Res::Walls | Res::WallsWere => Made { layers: 3, ..one(COLOUR, 4) },
         Res::Depth => one(DEEP, 8),
         // (Light, in floats. Read back by a test.)
         Res::Colour => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(F::Rgba16Float, 8) },
@@ -90,7 +90,7 @@ pub struct Pictures {
     views: HashMap<Res, wgpu::TextureView>,
     pub layers: [wgpu::TextureView; 4],
     /// The paint of the walls of rock, twice, which take turns (`Groups::turned`): each whole and by its layers. A point of nothing for one drawn beside, whose walls are painted as they are lit.
-    pub walls: [(wgpu::TextureView, [wgpu::TextureView; 4]); 2],
+    pub walls: [(wgpu::TextureView, [wgpu::TextureView; 3]); 2],
     pub deep: wgpu::TextureView,
     pub marks: wgpu::TextureView,
     pub view: wgpu::Texture,
@@ -174,7 +174,7 @@ impl Pictures {
         })
     }
 
-    fn walls(device: &wgpu::Device, [width, height]: [u32; 2]) -> Option<[(wgpu::TextureView, [wgpu::TextureView; 4]); 2]> {
+    fn walls(device: &wgpu::Device, [width, height]: [u32; 2]) -> Option<[(wgpu::TextureView, [wgpu::TextureView; 3]); 2]> {
         let m = made(Res::Walls)?;
         let one = |label| {
             let t = device.create_texture(&wgpu::TextureDescriptor {
@@ -189,7 +189,7 @@ impl Pictures {
                 texture_binding_view_dimension: None,
             });
             let layer = |k| t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: k, array_layer_count: Some(1), ..Default::default() });
-            (t.create_view(&Default::default()), [0, 1, 2, 3].map(layer))
+            (t.create_view(&Default::default()), [0, 1, 2].map(layer))
         };
         Some([one("the walls' paint"), one("the walls' paint, the other")])
     }
