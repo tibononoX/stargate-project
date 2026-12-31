@@ -116,8 +116,8 @@ fn tint_of(c: Cover) -> Option<[V3; 3]> {
         Cover::Marsh => [[0.86, 0.98, 0.74], ALIKE, [0.56, 0.5, 0.44]],
         Cover::SwampForest => [ALIKE, ALIKE, [0.8, 0.76, 0.7]],
         Cover::Bog => [ALIKE, ALIKE, [0.5, 0.42, 0.36]],
-        // (Its mud dry: bare to the tide, it is painted wet over this, as mud, as soaked ground and by its water's edge. Told as dark as it is wet, it was a black band
-        // along the whole shore, blacker than coal: ticket 229.)
+        // (Its mud dry: bare to the tide, it is painted wet over this, as mud, as soaked ground and by its water's edge. Its shade was the most of what made it black, not this:
+        // crowns.wgsl `tideOpen_`, ticket 229.)
         Cover::Mangrove => [ALIKE, ALIKE, [1.3, 1.3, 1.33]],
         Cover::SaltMarsh => [[1.0, 0.98, 1.02], ALIKE, [0.6, 0.58, 0.56]],
         Cover::GreenRibbon => [[0.9, 1.0, 0.78], ALIKE, [0.6, 0.6, 0.48]],
