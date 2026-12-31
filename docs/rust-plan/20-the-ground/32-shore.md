@@ -100,9 +100,11 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 
 ## How it goes in the game
 
-Begun on 2026-12-30, after bare rock. **Paused the same day** (the owner): the sand's shape is drafted outside the repository, never built nor tried (`F:/devWeb/stargate-build/rust-game/tools/shore/shores.wgsl`); real coasts are still to be measured (`tools/b116.sh` there). Today a beach is whatever stands under 1 m over the sea (`cw16_`, `made/cover.wgsl` `coverWeights`), heaped 0.8 m high within a step of the water (`shored`, `made/relief.wgsl`).
+Begun on 2026-12-30, after bare rock; paused that evening, **gone on with since 2026-12-31** (the owner). The sand's shape is drafted outside the repository, never built nor tried (`F:/devWeb/stargate-build/rust-game/tools/shore/shores.wgsl`); real coasts are still to be measured (`tools/b117.sh` there). Today a beach is whatever stands under 1 m over the sea (`cw16_`, `made/cover.wgsl` `coverWeights`), heaped 0.8 m high within a step of the water (`shored`, `made/relief.wgsl`).
 
 **Whose is what**: the beach's own shapes and the sand the sea has wetted are the ground's; waves, foam, bars of surf, how far the water runs up and the tide are [the water's](../28-water/06-who-and-choices.md) (WA7, WA10). No shoreline moves: every shape starts at the sea's level, where the land meets it today.
+
+**The sea bed's step** (found by the water's WA3): `shored` lays up to 4 m more depth within a step of the water. The shore's rule takes that off and lets the beach's own face go on down, those 4 m coming over some 30 to 150 m. Proposed to World - Water on 2026-12-31: the ground from the last dune to some 4 m under the sea is the ground's; it says whether it wants bars in the bed.
 
 1. **How far from the sea**: height over slope. The slope is the map's own with a twenty-fifth of the hills' (`uphill_`, `slopeWay_`), never under 1 in 250; the height is the land's as it is told now, today's 0.8 m taken off.
 2. **Sand** (`world/rules/shores.wgsl`, new; called in `landAt`, `made/pieces.wgsl`, before `shallowsOver`): the face, by the slope behind it (gentle: long and of fine sand; steeper: short, of shingle), its flat top, first mounds, the dune with its gaps, the damp hollow, then the land as it was. None where the coast is steep.
