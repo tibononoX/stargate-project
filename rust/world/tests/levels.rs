@@ -14,8 +14,10 @@ use world::kept::{Keeps, Kept};
 use world::map::crew::Crew;
 use world::map::ways::{face_way, way_face};
 use world::tiles::levels::{near, told};
+use world::patch::held::SLOTS;
+use world::patch::trees::{Lattice, tile_at};
 use world::tiles::{CELLS, LEVELS, Lists, Planes, SIDE, TILE, TileKey, TileNumbers, cell_km, level_size, make};
-use world::worlds::{Mapped, Which};
+use world::worlds::{Facts, Mapped, Placed, Stand, Which};
 
 /// So many of a level's tiles, all over its world.
 fn some(level: u32, many: u32) -> impl Iterator<Item = TileKey> {
@@ -288,4 +290,28 @@ fn how_far_a_level_is_moved() {
             );
         }
     }
+}
+
+/// No place of a world, however big, reads more of its finest squares than a reader has room for: its ground was then never told, and none stood or landed there (ticket 288:
+/// three places in four of a moon of 370 km). A middling moon's ground is told where it opens.
+#[test]
+fn no_place_reads_more_squares_than_there_is_room_for() {
+    let mut keys = Vec::new();
+    for km in [12.0, 19.0, 60.0, 74.0, 150.0, 205.0, 294.0, 301.0, 370.0, 600.0, 1000.0, 1172.0, 1174.0, 1300.0, 3400.0, 6400.0] {
+        let lattice = Lattice::new(km * 1000.0);
+        let mut most = 0;
+        for k in 0..4000 {
+            let z = 1.0 - (2.0 * f64::from(k) + 1.0) / 4000.0;
+            let (a, w) = (2.399_963 * f64::from(k), (1.0 - z * z).sqrt());
+            lattice.reads(tile_at(lattice, [w * a.cos(), z, w * a.sin()]).0, &mut keys);
+            most = most.max(keys.len());
+        }
+        println!("{km} km: {} levels, {most} squares at most", lattice.finest);
+        assert!(most <= SLOTS, "{km} km: {most} squares at a place, by {} levels", lattice.finest);
+    }
+    let pool = Pool::for_this_computer();
+    let m = Arc::new(Mapped::new(Arc::new(Facts::new(Which::named(3000, "planet-3000-3-moon-1").unwrap()).unwrap()), Crew(Some(&pool))));
+    let p = Placed::new(m, Stand::Drawn, Crew(Some(&pool)));
+    let high = p.high([0.0, 1.0, 0.0]);
+    assert!(high > 5000.0 && (p.globe.land[0] + high).abs() < 2000.0, "its ground {high} m up by its map, {} told", -p.globe.land[0]);
 }
