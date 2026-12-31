@@ -9,6 +9,8 @@ pub const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// Kinds of tiles, as the sorting numbers them: 1, far colours or sea in it; 2, a volcano's reach; 4, near land, with its ground's textures. Then open sea's;
 /// 4 and 5 where none of it is at one's feet; 5 where a glacier's clear ice is near, seen into; 5 where a frozen lake may be.
 pub const KINDS: u32 = 13;
+/// How many numbers a tile of clear ice has for the cracks its pixels may see (`FOUND_`, ground/found.wgsl and pass/sort.wgsl).
+const FOUND: u64 = 32;
 /// Their lists: one a kind, then the tiles that may hold a wall of rock, whatever their kind (`pass/walls.wgsl`).
 pub const LISTS: u32 = KINDS + 1;
 
@@ -147,10 +149,10 @@ impl Pictures {
         let (fresh, lists) = by.map(|b| (b.fresh.clone(), b.lists.clone())).unwrap_or_else(|| {
             let fresh = list("the squares, none yet", 16 * u64::from(LISTS), U::COPY_SRC | U::COPY_DST);
             queue.put(&fresh, 0, base::bytemuck::bytes_of(&[[4u32, 0, 0, 0]; LISTS as usize]));
-            bytes += 36 * tiles;
+            bytes += (36 + 4 * FOUND) * tiles;
             (fresh, HashMap::from([
                 (Res::Tiles, list("the tiles", 8 * tiles * u64::from(LISTS), U::STORAGE)),
-                (Res::Burning, list("each tile's volcanoes", 4 * tiles, U::STORAGE)),
+                (Res::Burning, list("each tile's volcanoes, its ice's cracks", 4 * (1 + FOUND) * tiles, U::STORAGE)),
                 (Res::Drawn, list("how the squares are drawn", 16 * u64::from(LISTS), U::STORAGE | U::INDIRECT | U::COPY_DST)),
             ]))
         });

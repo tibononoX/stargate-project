@@ -1,4 +1,4 @@
-//! uses: bound, farPages, kit, made/blocks, made/pieces, world
+//! uses: bound, farPages, ground/cracks_near, kit, made/blocks, made/pieces, world
 
 // The land's window sorted by tiles of eight pixels, each told what its colour needs: whether any of it is as the planet is from afar or is its sea, and
 // which volcanoes reach it; and whether any of it is near, where the ground has its textures.
@@ -10,7 +10,7 @@
 // How each kind's squares are drawn: their four corners, so many of them.
 struct Drawn { corners: u32, many: atomic<u32>, first: u32, from_: u32 }
 @group(3) @binding(34) var<storage, read_write> drawn: array<Drawn, 14>;
-// Each tile's volcanoes, by its place in the window.
+// Each tile's volcanoes, by its place in the window; then the cracks each tile of clear ice may see, FOUND_ numbers a tile (ground/found.wgsl says which).
 @group(3) @binding(36) var<storage, read_write> burning: array<u32>;
 
 const PLANET = 1u;
@@ -32,6 +32,112 @@ const FROZEN = 12u;
 // Whether any of it may be a wall of rock, near and with no volcano by: listed once more, last, for the pass that lays its paint (pass/walls.wgsl). No kind of its own.
 const ROCK = 256u;
 const WALLS = 13u;
+
+const FOUND_ = 32u;
+const FOUND_OWN_ = 255u;
+// Clear ice in a square of four pixels: the least and the most of where it is (x, z) and of how far one sees along it for each metre down; of a pixel's width. None: the least over the most.
+var<workgroup> iceLeast: array<vec4f, 16>;
+var<workgroup> iceMost: array<vec4f, 16>;
+var<workgroup> iceWide: array<vec2f, 16>;
+// The cells of its three sizes of crack, as many each way as one pixel looks through and one more: 7, 5 and 5 a side; which of each one's its pixels may see.
+const CELLS = 99u;
+var<workgroup> cells: array<u32, 99>;
+
+struct IceTile_ { p: vec2f, along: vec2f, more: vec2f, px: vec2f, any_: bool }
+// What a tile's pixels look through, from their middle: how far off it any of them begins, and how much farther apart they are a metre down.
+fn iceTile_() -> IceTile_ {
+  var a = vec4f(1e9);
+  var b = vec4f(-1e9);
+  var w = vec2f(1e9, 0.0);
+  for (var i = 0u; i < 16u; i++) {
+    a = min(a, iceLeast[i]);
+    b = max(b, iceMost[i]);
+    w = vec2f(min(w.x, iceWide[i].x), max(w.y, iceWide[i].y));
+  }
+  let mid = 0.5 * (a + b);
+  return IceTile_(mid.xy, mid.zw, vec2f(0.5 * length(b.xy - a.xy) + 0.005, 0.5 * length(b.zw - a.zw)), w, w.y > 0.0);
+}
+fn iceSize_(which: u32, px: vec2f) -> Cracks_ {
+  // (By its finest pixel: forks and short ones where any of them tells them.)
+  return sizeOf_(which, toldBy_(px.x), smallBy_(px.x));
+}
+fn iceFrom_(t: IceTile_, which: u32) -> vec2f { return t.p + select(0.0, 1.1, which == 2u) * t.along; }
+fn iceMiddle_(t: IceTile_, which: u32) -> vec2i {
+  let all_ = iceSize_(which, t.px);
+  return vec2i(floor((iceFrom_(t, which) + 0.5 * all_.deep * t.along) / all_.wide));
+}
+// How much farther than the middle's any pixel's sight may pass a crack of that size.
+fn iceMore_(t: IceTile_, which: u32) -> f32 { return t.more.x + (select(0.0, 1.1, which == 2u) + iceSize_(which, t.px).deep) * t.more.y; }
+// The `n`th cell of all: its size, and how far from the middle one.
+fn iceCell_(n: u32) -> vec3i {
+  if (n < 49u) { return vec3i(0, i32(n % 7u) - 3, i32(n / 7u) - 3); }
+  let m = n - 49u;
+  return vec3i(1 + i32(m / 25u), i32(m % 5u) - 2, i32((m % 25u) / 5u) - 2);
+}
+fn iceAsked_(t: IceTile_, n: u32) -> u32 {
+  let c = iceCell_(n);
+  let which = u32(c.x);
+  if (which == 1u && smallBy_(t.px.x) <= 0.0) { return 0u; }
+  let slant = max(length(t.along), 1e-4);
+  return cellNear_(iceMiddle_(t, which) + c.yz, iceFrom_(t, which), t.along / slant, slant, iceSize_(which, t.px), vec2f(1.0, 0.0),
+    t.px.y + select(0.0, 0.02, which == 2u), iceMore_(t, which));
+}
+// All that was found for the tile, told for its pixels (ground/found.wgsl).
+fn iceFound_(t: IceTile_, tile: u32) {
+  let from_ = arrayLength(&burning) / (FOUND_ + 1u) + FOUND_ * tile;
+  // (A tile that spans more than a short one's cell: a ridge of ice before farther ice. Its pixels look for themselves.)
+  if (!t.any_ || max(iceMore_(t, 0u), max(iceMore_(t, 1u), iceMore_(t, 2u))) > 0.75) {
+    burning[from_] = select(0u, FOUND_OWN_, t.any_);
+    return;
+  }
+  var many = 0u;
+  var two = 0u;
+  for (var n = 0u; n < CELLS; n++) {
+    let those = cells[n];
+    if (those == 0u) { continue; }
+    let c = iceCell_(n);
+    for (var f = 0u; f < 5u; f++) {
+      if ((those & (1u << f)) == 0u) { continue; }
+      if (many >= 2u * (FOUND_ - 7u)) {
+        burning[from_] = FOUND_OWN_;
+        return;
+      }
+      let one = u32(c.x) | (f << 2u) | (u32(c.y + 4) << 5u) | (u32(c.z + 4) << 9u);
+      two = select(two | (one << 16u), one, (many & 1u) == 0u);
+      burning[from_ + 7u + many / 2u] = two;
+      many++;
+    }
+  }
+  for (var which = 0u; which < 3u; which++) {
+    let m = bitcast<vec2u>(iceMiddle_(t, which));
+    burning[from_ + 1u + 2u * which] = m.x;
+    burning[from_ + 2u + 2u * which] = m.y;
+  }
+  burning[from_] = many;
+}
+// The clear ice of a square of four pixels, for its tile: where each is and how one sees into it, as `fromG` has them (made/near_kept.wgsl `v_at`, `v_rel`; clear.wgsl).
+fn iceSquare_(at: vec2u, i: u32) {
+  var a = vec4f(1e9);
+  var b = vec4f(-1e9);
+  var w = vec2f(1e9, 0.0);
+  for (var k = 0u; k < 4u; k++) {
+    let c = at + vec2u(k & 1u, k >> 1u);
+    if (any(c >= textureDimensions(marks)) || (textureLoad(marks, vec2i(c), 0).x & 3u) != 1u) { continue; }
+    let one = textureLoad(u_g, vec2i(c), 0, 0);
+    let two = textureLoad(u_g, vec2i(c), 1, 0);
+    let px = max(0.7 * bitcast<f32>(one.w), 0.0005);
+    if (px > 0.12 || waterFrom(two.y).x >= -60.0) { continue; }
+    let q = bitcast<vec3f>(one.xyz);
+    let in_ = wayIn_((q + bitcast<f32>(two.x) * normalize(fr.u_up + q / world_.R_) - fr.u_lift) * fr.u_eyeFrame);
+    let its = vec4f(fr.u_eyeAt.xz + (q * fr.u_eyeFrame).xz, in_.xy * in_.z);
+    a = min(a, its);
+    b = max(b, its);
+    w = vec2f(min(w.x, px), max(w.y, px));
+  }
+  iceLeast[i] = a;
+  iceMost[i] = b;
+  iceWide[i] = w;
+}
 
 var<workgroup> needs: atomic<u32>;
 var<workgroup> fires: atomic<u32>;
@@ -56,6 +162,7 @@ fn wayAt(p: vec2u) -> vec3f {
 @compute @workgroup_size(4, 4)
 fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) i: u32, @builtin(local_invocation_id) in_: vec3u) {
   let local = in_.xy;
+  if (waterKept()) { iceSquare_(2u * square.xy, i); }
   // (One pixel of each square of four tells what its tile needs: the first that is land, so that a square half sky at a ridge is not left out. Land is
   // marked 1; the coarsest pieces 1 and 128. And how low the lowest of the four lies: a sliver of sea in another of them, its tile told none, was coloured
   // as land under water, some 200 pixels along a shore.)
@@ -130,8 +237,17 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     atomicOr(&fires, burn);
   }
   workgroupBarrier();
-  if (i != 0u) { return; }
   let all_ = atomicLoad(&needs);
+  // (Seen into: the cracks its pixels may meet, looked for once for them all, its cells shared out.)
+  let into = (all_ & (NEAR | FIRES | LAKE | ICE)) == (NEAR | ICE);
+  var ice: IceTile_;
+  if (into) {
+    ice = iceTile_();
+    for (var n = i; n < CELLS && ice.any_; n += 16u) { cells[n] = iceAsked_(ice, n); }
+  }
+  workgroupBarrier();
+  if (i != 0u) { return; }
+  if (into) { iceFound_(ice, tile.y * ((textureDimensions(marks).x + 7u) / 8u) + tile.x); }
   if ((all_ & LAND) == 0u) { return; }
   var kind = all_ & 7u;
   if ((all_ & OTHER) == 0u) {
