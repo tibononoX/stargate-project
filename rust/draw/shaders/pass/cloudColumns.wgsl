@@ -74,8 +74,8 @@ fn worked(@builtin(global_invocation_id) id: vec3u) {
   if (f32(id.x) >= side || f32(id.y) >= columnsAsk_.strip.z) { return; }
   let p: vec2f = (vec2f(f32(id.x), f32(id.y) + columnsAsk_.strip.y) + 0.5) / side * 2.0 - 1.0;
   let d: vec3f = normalize(columnsAsk_.middle.xyz + p.x * columnsAsk_.across.xyz + p.y * columnsAsk_.down.xyz);
-  // (Never finer than a quarter of a kilometre: what is smaller is the march's own, in all its three ways. Nor than two points, or their edges are stairs.)
-  let px: f32 = max(2.0 * columnsAsk_.strip.w, 0.25);
+  // (Never finer than a quarter of a kilometre: what is smaller is the march's own, in all its three ways. Nor than a point and a third, or their edges are stairs.)
+  let px: f32 = max(1.3 * columnsAsk_.strip.w, 0.25);
   let u: f32 = weatherHeld_.hour.x;
   let first: i32 = i32(weatherHeld_.hour.y);
   var c: Told_;

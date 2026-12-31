@@ -114,10 +114,12 @@ fn lightsAt_(on: vec3f, high: f32, towards: f32) -> Lights_ {
   mistVeil(high * 1000.0 + fr.u_land.x, &direct, &sky, mu);
   let others: vec3f = beside_(d, mu, up, &sky);
   // (Under the ice the sun is dimmer, and the sky whiter by some of what it took.)
-  if (high * 1000.0 < clouded_.tops.z) {
+  // (By degrees through its depth, or a tower had a line across it there.)
+  let beneath: f32 = 1.0 - smoothstep(-0.5 * ICE_, 0.5 * ICE_, high - clouded_.tops.z * 0.001);
+  if (beneath > 0.0) {
     let ice: f32 = columnOver_(on, 0.0, 0.5).deep.w * 3.6 * clouded_.thick;
     // (A low sun's light went through it hundreds of km off, not here.)
-    let left: f32 = mix(1.0, 1.0 / (1.0 + 0.3 * ice / max(mu, 0.15)), smoothstep(0.03, 0.35, mu));
+    let left: f32 = mix(1.0, 1.0 / (1.0 + 0.3 * ice / max(mu, 0.15)), smoothstep(0.03, 0.35, mu) * beneath);
     sky += 0.35 * (1.0 - left) * max(mu, 0.0) * direct;
     direct *= left;
   }
