@@ -57,7 +57,7 @@ impl Shaping {
             }
         }
         let parts = std::mem::take(&mut self.done);
-        self.whole = Some(pool.ask(Need::Ahead, move |_| shapes::made(&parts)));
+        self.whole = Some(pool.ask(Need::Ahead, move |_| shapes::whole_of(&parts)));
         None
     }
 }
