@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use world::map::ways::{V3, cross, face_way, laid, unit};
 use world::patch::held;
-use world::tiles::{CELLS, Lists, SIDE, TILE, finest, level_size};
+use world::tiles::{CELLS, SIDE, TILE, finest, level_size};
 use world::worlds::Placed;
 
 /// How near a river its land is asked, m; how far under it counts, m.
@@ -40,7 +40,6 @@ pub fn looked(p: &Placed, threads: usize, many: usize) -> Looked {
     std::thread::scope(|s| {
         for _ in 0..threads {
             s.spawn(|| {
-                let mut lists = Lists::default();
                 while let Some(c) = some.get(next.fetch_add(1, Ordering::Relaxed)) {
                     let at = c.of.at;
                     let u = unit(cross(at, if at[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
@@ -53,7 +52,7 @@ pub fn looked(p: &Placed, threads: usize, many: usize) -> Looked {
                     let (mut n, mut worst) = ([0usize; 7], (0.0f32, at, 0, c.of.high));
                     let mut low = worst;
                     for key in keys {
-                        let tile = p.mapped.square(key, &mut lists);
+                        let tile = p.mapped.square(key);
                         let across = f64::from(level_size(key.level));
                         for k in 0..CELLS {
                             let land = tile.land[4 * k];

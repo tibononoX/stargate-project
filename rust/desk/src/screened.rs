@@ -253,6 +253,7 @@ impl Screened {
     }
     /// The body the free camera points at, by its name (asked for as it changes alone).
     fn pointed_told(&mut self, f: &Flown) {
+        self.here.speed = f.free_speed();
         let Some(p) = f.pointed() else {
             self.here.pointed = None;
             return;

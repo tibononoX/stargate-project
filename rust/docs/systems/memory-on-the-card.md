@@ -39,7 +39,7 @@ Another picture or list for a shader: its line in `draw/shaders/bound.wgsl`, its
 ## What must hold
 
 - What is let go goes some frames later, one a frame: `what_is_left_goes_one_a_frame_once_no_frame_draws_from_it`.
-- A card lost is met with the same picture: `a_lost_card_is_met`. The lost one's scene is let go of before another is made: held meanwhile, both took more than a card of 4 GB has.
+- A card lost is met with the same picture: `a_lost_card_is_met`. The lost one's scene is let go of before another is made, so that the two are never held at once.
 - A block of another length than its shader's is refused: `a_block_of_another_length_is_refused`.
 
 ## Why so
