@@ -3,6 +3,7 @@ use overview::pages::players::{PLAYERS, on};
 use overview::read::players::{Player, Theirs, Told as Brought, told};
 use overview::view::players::{Players, brief};
 
+use super::pages_of::clicks;
 use super::*;
 
 /// A run begun so long ago: a minute played, then what is given.
@@ -92,4 +93,16 @@ fn the_friends_page_and_one_run_of_it_are_drawn() {
     for (a, one) in all.iter().enumerate() {
         assert!(all.iter().skip(a + 1).all(|other| other != one), "each has its own page");
     }
+}
+
+/// The owner, 2026-12-31: "I do not see the past runs of me and my friend": the window told its reader of a page or a time picked, never of this button.
+#[test]
+fn a_part_of_a_page_picked_is_told_to_the_reader() {
+    let (v, from) = (All::made().view(NOW), Shown { page: Page::Telemetry, span: Span::Week, ..Shown::default() });
+    let mut told = overview::reader::Want::default();
+    assert!(from.wants_else(&mut told) && !told.players && !from.wants_else(&mut told));
+    let on = clicks(&v, &from, 480.0, 18..22).into_iter().find(|s| s.run.as_deref() == Some(PLAYERS)).expect("the button is there");
+    assert!(on.wants_else(&mut told) && told.players, "asked for as it is pressed");
+    assert!(!on.wants_else(&mut told), "once");
+    assert!(from.wants_else(&mut told) && !told.players, "and no more once it is left");
 }

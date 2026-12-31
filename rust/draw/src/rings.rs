@@ -262,7 +262,7 @@ impl Room {
         use wgpu::{BufferUsages as B, TextureUsages as U};
         let buffer = |label: &str, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage, mapped_at_creation: false });
         let kept = core::array::from_fn(|k| {
-            let t = made(device, NAMES[k], (SIDE, RINGS as u32), if k == 2 { MORE } else { FORMAT }, U::TEXTURE_BINDING | U::RENDER_ATTACHMENT | U::COPY_SRC);
+            let t = made(device, NAMES[k], (SIDE, RINGS as u32), if k == 2 { MORE } else { FORMAT }, U::TEXTURE_BINDING | U::RENDER_ATTACHMENT | U::COPY_SRC | U::COPY_DST);
             blanks(&t);
             t
         });
