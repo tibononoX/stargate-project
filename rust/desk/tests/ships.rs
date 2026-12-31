@@ -179,6 +179,21 @@ fn card_lost((card, pool): (&desk::card::Card, &Pool), (mut f, scene): (Flown, d
     let trust = open::trust(&next, By::default(), &PathBuf::from("../cache"));
     let mut scene = f.again(&next, pool, (size, common::PLAIN), trust).expect("all made again");
     told("another scene made");
+    // DIAG
+    let d = next.device.clone();
+    next.device.set_device_lost_callback(move |why, said| {
+        let r = unsafe { d.as_hal::<wgpu::hal::api::Dx12>().map(|d| d.raw_device().GetDeviceRemovedReason()) };
+        println!("DIAG lost {why:?} {said}: {r:?}\n{}", std::backtrace::Backtrace::force_capture());
+    });
+    let name = next.name.clone();
+    std::thread::spawn(move || {
+        let (mut m, from) = (desk::memory::Memory::default(), std::time::Instant::now());
+        for _ in 0..240 {
+            let h = m.held(&name);
+            println!("DIAG {:.2} s: {:.2} GB", from.elapsed().as_secs_f64(), h.vram.map_or(0.0, |v| v[0] as f64 / 1e9));
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+    });
     f.settled(&next, pool, &mut scene).expect("settled");
     f.frame(&next, pool, &mut scene, 1.0 / 60.0).expect("a frame");
 }
