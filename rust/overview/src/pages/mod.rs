@@ -244,6 +244,11 @@ impl Shown {
             tokens: on(Page::Tokens).then(|| OVER[self.used.min(OVER.len() - 1)].0),
         }
     }
+    /// Whether the reader is to look at something else than `told`, which then says what.
+    pub fn wants_else(&self, told: &mut Want) -> bool {
+        let want = self.want(1);
+        std::mem::replace(told, want) != want
+    }
     /// Files handed to the window: the ticket being written has them, else the one opened, else a new one is begun with them.
     pub fn add(&mut self, files: impl IntoIterator<Item = PathBuf>) {
         if self.draft.is_none() && !(self.page == Page::Issues && matches!(self.issue, Some(issues::Picked::Ticket(_)))) {
