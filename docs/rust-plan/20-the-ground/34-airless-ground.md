@@ -116,3 +116,8 @@ Shares by age, how thick blocks lie, how low the faint ones are: my judgement; t
 - Not opened: C. Watkins et al. (2019), https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2019je005963, with its counts free at https://data.mendeley.com/datasets/9z52fv8ghd/1.
 
 **Seen today, to be mended with it** (2026-12-26, world 3000's sixth planet's first moon, 20° N 10° E, from 300 m up): within some 500 m its patches of gravel and crust have crisp edges, two greys side by side, near the camouflage the owner refuses elsewhere; farther they thin out as they should (ticket 173).
+
+**Craters whole where the plains meet the old high ground** (ticket 290, 2026-12-31): how many craters there are goes by the ground's age, and that was asked at each place drawn, not at each
+crater. Along the height where the two grounds meet, a crater of the old one ended in a sheer wall: 1,770 m on a moon of world 3000, for 30 km. Now both grounds are worked out there, each
+with its craters whole, and the one turns into the other (`craters.wgsl` `groundAges_`), over 400 m of height or 12 % of how high the plains' edge stands, the more of the two. Held by
+`no_crater_is_cut_off_where_two_grounds_meet` (`tests/pieces.rs`). In that strip the craters are worked out twice: not timed.
