@@ -227,7 +227,7 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     if (waterKept() && deep.x > 0.0 && abs(high - fr.u_land.x) > 1.0 && mayFreeze_(p, high)) { mine |= LAKE; }
     // (As a pixel tells it, a little wider: rockWalls.wgsl `rockForm_` by its points, `rockWall_` by its slope.)
     // (One in two of them asked, and only as near as its paint is dear: from farther most of it is lost in a pixel. What is missed is painted as it is lit.)
-    if (((in_.x + in_.y) & 1u) == 0u && 0.7 * wide < 0.6) {
+    if (((in_.x + in_.y) & 1u) == 0u && 0.7 * wide <= 1.3) {
       let form = formOf_(textureLoad(u_g, p, 1, 0).zw);
       let own = textureLoad(u_onceN, p, 0).x;
       let up = octTo(select(textureLoad(u_g, p, 3, 0).x, own, own != 0u));

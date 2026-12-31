@@ -17,7 +17,7 @@ fn pixels(@builtin(position) at: vec4f) -> Laid {
   let was: vec3f = wallWas_(at.xy, ahead, vec2f(textureDimensions(u_wallsWere)));
   let old: vec4f = textureLoad(u_wallsWere, p, 2, 0);
   let told: vec4f = textureLoad(u_wallsWere, p, 1, 0);
-  if (wall2_.z > 0.9 && old.z > 0.9 && old.w < 0.5 && was.z > 0.0 && all(abs(was.xy - at.xy) < vec2f(0.01)) && abs(aheadOf_(told.zw) - was.z) < 0.02 * ahead) {
+  if (wall2_.z > 0.9 && old.z > 0.9 && was.z > 0.0 && all(abs(was.xy - at.xy) < vec2f(0.01)) && abs(aheadOf_(told.zw) - was.z) < 0.02 * ahead) {
     laid.a = mix(textureLoad(u_wallsWere, p, 0, 0), laid.a, NEW_COAT_);
     laid.b = vec4f(mix(told.xy, laid.b.xy, NEW_COAT_), laid.b.zw);
     laid.c = vec4f(mix(old.xy, laid.c.xy, NEW_COAT_), 1.0, 0.0);

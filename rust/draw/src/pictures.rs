@@ -299,7 +299,7 @@ pub fn ask_with_the_frame<'a>(device: &wgpu::Device, queue: &crate::writes::Queu
     asked
 }
 /// They copied, in these orders; and what asks to read them, once those are sent.
-fn asked_in(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> (Asked, impl FnOnce() + Send + use<>) {
+fn asked_in(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> (Asked, impl FnOnce() + use<>) {
     let (w, h) = ((picture.width() >> size).max(1), (picture.height() >> size).max(1));
     let each = picture.format().block_copy_size(None).unwrap_or(4);
     let row = (w * each).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);

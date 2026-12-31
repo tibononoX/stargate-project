@@ -71,6 +71,8 @@ struct Told {
 }
 pub struct WeatherMap {
     side: u32,
+    /// Its programs, not asked of the threads yet (`begun`); then asked.
+    owed: Option<[Order; 2]>,
     made: [Option<Making>; 2],
     come_so_far: [Option<wgpu::ComputePipeline>; 2],
     runs: Option<Runs>,
@@ -116,6 +118,19 @@ fn four(v: V3, w: f64) -> [f32; 4] {
 impl WeatherMap {
     /// For one world, `side` a face, its programs asked of a thread; nothing is worked out yet.
     pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, pool: &Pool, trust: &Trust, p: &Placed, side: u32) -> WeatherMap {
+        let mut map = WeatherMap::laid(device, queue, trust, p, side);
+        map.begun(pool);
+        map
+    }
+    /// Its programs asked of a thread, once.
+    pub fn begun(&mut self, pool: &Pool) {
+        if let Some(owed) = self.owed.take() {
+            self.made = owed.map(|order| Some(Making::of(order, pool, Need::Ahead, Arc::default())));
+        }
+        self.showers.begun(pool);
+    }
+    /// All of it but its programs, which wait for `begun`: on any thread.
+    pub fn laid(device: &wgpu::Device, queue: &crate::writes::Queue, trust: &Trust, p: &Placed, side: u32) -> WeatherMap {
         use wgpu::BufferUsages as U;
         let levels = side.ilog2() + 1;
         let mut begins = vec![0];
@@ -128,7 +143,7 @@ impl WeatherMap {
         let numbers = buffer("the weather's world", size_of_val(&p.numbers) as u64, U::UNIFORM);
         queue.put(&numbers, 0, bytemuck::bytes_of(&p.numbers));
         let (pictures, [a, b, c, e]) = pictures_of(device, side, levels);
-        let (showers, near) = showers::Showers::new(device, queue, pool, trust);
+        let (showers, near) = showers::Showers::new(device, queue, trust);
         let views = [a, b, c, e, near];
         let smooth = smooth(device);
         let asks: Vec<_> = (0..FACES + WINDOWS.len() + levels as usize - 1).map(|_| buffer("weatherAsk_", size_of::<Ask>() as u64, U::UNIFORM)).collect();
@@ -164,14 +179,15 @@ impl WeatherMap {
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("the weather's map"), bind_group_layouts: &layouts, immediate_size: 0 });
         let order = |of: &crate::bound::Program| {
             let texts = Texts { corners: None, pixels: None, run: of.run.map(Arc::from) };
-            Making::of(Order::runner(device, (of.name, of.entry), texts, layout.clone(), trust), pool, Need::Ahead, Arc::default())
+            Order::runner(device, (of.name, of.entry), texts, layout.clone(), trust)
         };
-        let made = programs.map(|of| Some(order(of)));
+        let owed = Some(programs.map(order));
         let told = buffer(READ[0], size_of::<Held>() as u64, U::UNIFORM);
         let room = (Lows::new(), Systems::new(), Box::new(Systems_::zeroed()));
         let map = WeatherMap {
             side,
-            made,
+            owed,
+            made: [None, None],
             come_so_far: [None, None],
             runs: None,
             failed: None,
