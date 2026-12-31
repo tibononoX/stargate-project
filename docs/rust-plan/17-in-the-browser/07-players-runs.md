@@ -1,6 +1,6 @@
 # Players' runs: what a whole session needs, and how it comes back
 
-Part of [17. In the browser](../17-in-the-browser.md); it is step RL6 of [one release and a launcher](06-one-release-and-a-launcher.md). **Agreed by the owner on 2026-12-30 ("Yes, with nicknames"): parts 1 to 4, with a nickname the player may give; then part 5 ("Yes, add the "Something is wrong here", bottom left corner of the pause menu after the rest"). Parts 1 and 2 are built; the others are not begun.** Not live (the owner, the same day: "it doesn't have to be live, but the full session report should land in the overviewer when the player's session is finished").
+Part of [17. In the browser](../17-in-the-browser.md); it is step RL6 of [one release and a launcher](06-one-release-and-a-launcher.md). **Agreed by the owner on 2026-12-30 ("Yes, with nicknames"): parts 1 to 4, with a nickname the player may give; then part 5 ("Yes, add the "Something is wrong here", bottom left corner of the pause menu after the rest"). Parts 1 to 4 are built; part 5 is not begun.** Not live (the owner, the same day: "it doesn't have to be live, but the full session report should land in the overviewer when the player's session is finished").
 
 The owner, that day: "in the distributed game via the launcher, can we have a telemetry option, asked to them once and toggleable later on in launcher's settings, so we recover data from player's runs so we can use it for fixing and dev? Have [Doc - Research and plans] look into what kind of "debug"/telemetry we lack and what we would need to get a full session information from a player / We'd have [Tool - Overview app] display it in a dedicated section of the telemetry tab too "Players", ideally live or nearly live".
 
@@ -139,7 +139,7 @@ Hours are guesses [M]. The first two are of use with nobody's yes: our own runs 
 | **1. The game says more**: built, 2026-12-30 | [What it writes now](#part-1-what-the-game-writes-now) | Tool - Distribution | 5 to 9 |
 | **2. The launcher asks and sends**: built, 2026-12-30 | [How it asks and sends](#part-2-how-the-launcher-asks-and-sends) | Tool - Distribution | 4 to 6 |
 | **3. The site takes and keeps**: built, 2026-12-30 | [What it is](#part-3-the-site-takes-and-keeps): the routes, the limits, the privacy page, and `scripts/players.mjs`, which brings the runs here | Tool - Distribution | 3 to 5 |
-| **4. "Players"** | The section, the asking, the faults put together | Tool - Overview app | 4 to 8 |
+| **4. "Players"**: built, 2026-12-30 | [What it is](#part-4-players-in-the-overview): the section, the asking, the faults put together | Tool - Overview app | 4 to 8 |
 | **5. "Something is wrong here"**, can wait | In the pause menu: marks the moment and the place, with a picture of the game's own frame and, if they want, a sentence. Shown whole before it goes, and sent only by that press, yes or no to the rest | Tool - Distribution | 3 to 5 |
 
 1 to 4 are 16 to 28 hours.
@@ -195,6 +195,14 @@ killed, one closed with no network (gone at the next opening), one with it off (
 - **A player with no run left is forgotten**, nickname and all: so the launcher says the nickname again with each sending (`runs.rs` `send`).
 - **Brought here** by `node scripts/players.mjs` into `stargate-build/release/players/`: a folder a player by their code, each run as its game wrote it, `list.json`. **For part 4**: call its `bring`, then read those files; `said` tells a run in a few words.
 - **Claude reads them**: the privacy page says that parts of a run may be given to it to find a fault.
+
+### Part 4, "Players" in the overview
+
+A fourth button beside Summary, Trends and Targets (`rust/overview/src/pages/players.rs`; read by `read/players.rs`, put together by `view/players.rs`). Built 2026-12-30.
+
+- **Asked while it is looked at**: `node scripts/players.mjs`, started hidden by the open window alone, as the page is opened and every two minutes. The page says how long ago the site answered. **No other copy**: the runs are read from `stargate-build/release/players/` into memory; what is no more in `list.json` is forgotten at the next look. They are in none of the figures of our own runs.
+- **A stranger's text**: signs that are none, and those that turn the way of reading, are taken out; texts, lists and figures are cut to a most; only a code and a time are followed as names of files.
+- **What went wrong**: faults, a lost card, a pass that could not be made, how Windows says it ended, a run cut short (whole at the site, with no end and no word of its launcher), memory that rises by 8 GB or more within a minute (ticket 257). Alike: the same words and place, their figures apart. A new one is told in `view/players.rs` `wrong`; a new line of a run is read in `More::line`.
 
 ## For the owner
 
