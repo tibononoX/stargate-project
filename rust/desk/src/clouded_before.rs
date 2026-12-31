@@ -8,12 +8,15 @@ use crate::clouded::Weather;
 /// How often what hides the sun is asked again, h of the weather's, and how fast it is taken, s.
 const ASKED_EACH: f64 = 0.02;
 const TAKEN: f64 = 1.0;
+/// And as soon as the eye has gone so far, km: it was still the last place's after a jump.
+const GONE: f64 = 20.0;
 /// As it is taken, as it was last worked out, when, and the next on its way.
 #[derive(Default)]
 pub(crate) struct Before {
     now: AtEye,
     to: AtEye,
-    hour: Option<f64>,
+    /// When it was asked, and over where on the map.
+    hour: Option<(f64, [f64; 3])>,
     asked: Option<Asked<AtEye>>,
 }
 /// Where the way to the sun goes through their sheet, `rise` radii over the eye.
@@ -35,11 +38,12 @@ impl Before {
             Some(State::Failed) => self.asked = None,
             _ => {}
         }
-        if self.asked.is_none() && self.hour.is_none_or(|h| (hours - h).abs() >= ASKED_EACH) {
-            self.hour = Some(hours);
-            let globe = &of.0.globe;
-            let (up, of) = (globe.to_map(up), of.clone());
-            let km = of.0.mapped.map.radius_km;
+        let globe = &of.0.globe;
+        let (up, km) = (globe.to_map(up), of.0.mapped.map.radius_km);
+        let far = |at: [f64; 3]| base::sums::length(core::array::from_fn(|k| up[k] - at[k])) * km;
+        if self.asked.is_none() && self.hour.is_none_or(|(h, at)| (hours - h).abs() >= ASKED_EACH || far(at) > GONE) {
+            self.hour = Some((hours, up));
+            let of = of.clone();
             let [(sun, _), (up, rains)] = [towards(up, globe.to_map(sun), rise), up].map(|d| {
                 let [covered, rains] = under(showers, km, hours, d);
                 ((d, covered), rains)

@@ -154,7 +154,7 @@ fn metAt_(s: f32, dice: f32, px: f32) -> Met_ {
   let c: Column_ = columnOver_(on, high, dice);
   let f: Field_ = fieldOf_(c, high);
   // (So far out that its heaps do not reach there: they are not asked.)
-  var into: f32 = f.into + f.swells + f.heaps + f.torn;
+  var into: f32 = f.into + SWELLS_OUT_ * f.swells + f.heaps + f.torn;
   if (into > 0.0) { into = cloudIn_(f, p, px * s); } else { into -= f.torn; }
   return Met_(f, c.much, into, p, on, high);
 }
@@ -222,7 +222,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
       // (Out of them: as far as the nearest is, a little less for it is not quite a distance.)
       // (Within reach of its heaps, half as far: their sides are steeper than they are far.)
       let far_: f32 = -(m.into + m.f.torn);
-      last = clamp(select(0.75, 0.5, m.f.into + m.f.swells + m.f.heaps + m.f.torn > 0.0) * far_, fine_(s), 0.2 * s + 1.0);
+      last = clamp(select(0.75, 0.5, m.f.into + SWELLS_OUT_ * m.f.swells + m.f.heaps + m.f.torn > 0.0) * far_, fine_(s), 0.2 * s + 1.0);
       s += last;
       inside = 0.0;
       continue;
