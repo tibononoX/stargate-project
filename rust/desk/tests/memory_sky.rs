@@ -7,7 +7,7 @@ mod told;
 use std::sync::Arc;
 
 use base::jobs::Pool;
-use told::{ASKED, ON, OURS};
+use told::{ASKED, ON, none_of_ours};
 use world::given::Frame;
 use world::map::crew::Crew;
 use world::sky::given::{Seen, give_light};
@@ -41,6 +41,6 @@ fn a_sky_asks_for_no_memory() {
         }
         took.sort();
         println!("{step} ms apart: {:?} at the middle, {:?} at most; {} asked in all", took[200], took[399], ASKED.replace(0));
-        assert_eq!(OURS.replace(0), 0, "a sky asks for memory");
+        none_of_ours("a sky");
     }
 }

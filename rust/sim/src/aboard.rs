@@ -9,9 +9,8 @@ pub mod power;
 pub mod used;
 pub mod within;
 
-use std::sync::Arc;
 
-use crate::foot::{STEP, Solid, TALL};
+use crate::foot::{Outline, STEP, Solid, TALL};
 use crate::ship::STANDS;
 use forms::jumper::V3;
 use forms::jumper::cabin::{bulkhead_at, floor};
@@ -106,16 +105,14 @@ pub(crate) fn block_by(b: &Box, under: f64, p: &Parked, shift: [f64; 2]) -> Soli
             let at = |y: f64| out_of_ship(p, [0.5 * (b.x0 + b.x1), STANDS + y, 0.5 * (b.z0 + b.z1)])[1];
             (top, low, up) = (at(b.top), Some(at(under)), STANDS + 0.5 * (b.top + under));
         }
-        let poly: Vec<f64> = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]]
-            .iter()
-            .flat_map(|&[x, z]| {
-                let [cx, _, cz] = out_of_ship(p, [x, up, z]);
-                [cx + shift[0], cz + shift[1]]
-            })
-            .collect();
+        let mut poly = [0.0; 8];
+        for (at, [x, z]) in poly.chunks_exact_mut(2).zip([[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]]) {
+            let [cx, _, cz] = out_of_ship(p, [x, up, z]);
+            (at[0], at[1]) = (cx + shift[0], cz + shift[1]);
+        }
         let pick = |k: usize, f: fn(f64, f64) -> f64, from: f64| poly.iter().skip(k).step_by(2).fold(from, |a, &v| f(a, v));
         let (x0, x1, z0, z1) = (pick(0, f64::min, f64::INFINITY), pick(0, f64::max, f64::NEG_INFINITY), pick(1, f64::min, f64::INFINITY), pick(1, f64::max, f64::NEG_INFINITY));
-        return Solid { x0, x1, z0, z1, top0: top, top1: top, low, poly: Some(Arc::from(poly)), surface: None };
+        return Solid { x0, x1, z0, z1, top0: top, top1: top, low, poly: Some(Outline::few(poly)), surface: None };
     }
     let k = square_of(p);
     let (xa, xb) = (p.at[0] + k * b.x0, p.at[0] + k * b.x1);

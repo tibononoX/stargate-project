@@ -99,6 +99,11 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
   9. **`desk` globe, driven, trees, jumper, and four small ones; `world` place** (2026-12-31): one world 3000 for all of a program's tests (`desk/tests/common/shared.rs`, `on_3000`; the jumper's flight held to the last bit keeps its own), each begun on it as `Flown::new`
      begins there (`Flown::begun_as`); perches, ships, torch and windshield are one program, `by_the_gate`. A test that needs a world of its own keeps it, and says why. `place`: each world made and its gate placed once. Beside other jobs:
      place 56 s, from 172; driven 2 min, from 6; trees 3, from 8 (on the laptop); the jumper gained nothing (15 min, from 10, beside three other jobs): its dearest tests go to other worlds.
+  10. **`desk` jumper, trees and card** (2026-12-31), each beside other jobs, their shaders made anew in some runs and not in others, so no fair measure:
+      - jumper: no tree waited for where none is looked at (`Flown::bare`), and one world 107 for the two worlds beside and the card lost near its moon. Its seven tests took 9 min 20 s after the first shaders, from 10 min with them kept: `its_cabin_and_its_hull_show_in_space` waited
+        108 s for its woods there, 17 s the run before.
+      - trees: world 35 opened once, not twice, and the run at the bamboo ends once he is stopped: 4 min, 51 s of it shaders, from 7 min 30 s, 171 s of it shaders.
+      - card: only what is drawn is waited for (`scene_soon`), not the programs left for later: 169 s, from 1,128 s with every shader made anew.
   - `desk` card keeps its own scenes: one of its tests loses the card on purpose, the other draws the same picture by two sets of programs.
   - `desk` seamless opens one world for its one test, and memory shares since this step.
   - `ascended` bounded: one view for its three tests, each setting its patch as the viewer does: 3 min, from 10. `world` lamp takes 68 s in all: left as it is.

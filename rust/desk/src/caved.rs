@@ -84,18 +84,20 @@ struct Room {
 }
 pub struct Caved {
     world: Option<Arc<Placed>>,
-    hand: Hand<Room>,
+    /// Who makes them, from the first beat on; none in what stands here while they are lent, as making one asks for memory.
+    hand: Option<Hand<Room>>,
     asked: Option<Cell>,
     /// Squares known, each with its cave if it has one.
     known: Vec<(Cell, Option<Cave>)>,
     round: Vec<Cell>,
+    /// Those near this beat, and how far off their mouths are, m.
+    near: Vec<(Cell, f64)>,
     /// Which is drawn at each of the card's numbers.
     shown: [Option<Cell>; MOST],
 }
 impl Default for Caved {
     fn default() -> Caved {
-        let hand = Hand::new(Room { of: None, ground: None, rubble: Rubble::default(), made: None }, made);
-        Caved { world: None, hand, asked: None, known: Vec::with_capacity(KNOWN), round: Vec::with_capacity(KNOWN), shown: [None; MOST] }
+        Caved { world: None, hand: None, asked: None, known: Vec::new(), round: Vec::new(), near: Vec::new(), shown: [None; MOST] }
     }
 }
 
@@ -205,14 +207,18 @@ impl Caved {
     /// A beat's: the squares round the eye asked for, those far let go; the nearest caves' walls given to the scene.
     fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (up, low): (V, bool)) {
         let radius = p.globe.radius;
+        if self.hand.is_none() {
+            (self.known, self.round, self.near) = (Vec::with_capacity(KNOWN), Vec::with_capacity(KNOWN), Vec::with_capacity(KNOWN));
+        }
+        let hand = self.hand.get_or_insert_with(|| Hand::new(Room { of: None, ground: None, rubble: Rubble::default(), made: None }, made));
         if self.world.as_ref().is_none_or(|w| !Arc::ptr_eq(w, p)) {
-            self.hand.stop();
+            hand.stop();
             (self.world, self.asked) = (Some(p.clone()), None);
             self.known.clear();
             self.shown = [None; MOST];
             (0..MOST).for_each(|k| scene.cave_walls(k, None));
         }
-        match self.hand.take(|r| r.made.take()) {
+        match hand.take(|r| r.made.take()) {
             At::Done(cave) => {
                 if let Some(cell) = self.asked.take() {
                     self.known.push((cell, cave.map(|m| (m.rest)(m.walls.taken(&card.device, walls)))));
@@ -230,7 +236,7 @@ impl Caved {
         if self.asked.is_none() && self.known.len() < KNOWN {
             let next = self.round.iter().filter(|c| !self.known.iter().any(|k| k.0 == **c)).min_by(|a, b| off(a).total_cmp(&off(b)));
             if let Some(c) = next.copied()
-                && self.hand.ask(pool, Need::Idle, |r| r.of = Some((p.clone(), c, Held::of(&card.device))))
+                && hand.ask(pool, Need::Idle, |r| r.of = Some((p.clone(), c, Held::of(&card.device))))
             {
                 self.asked = Some(c);
             }
@@ -245,8 +251,10 @@ impl Caved {
         }
         // (The nearest first: one of those shown gives way to one a good deal nearer.)
         let off_mouth = |c: &Cave| length(core::array::from_fn::<f64, 3, _>(|i| c.site.chart.turn[1][i] - up[i])) * radius;
-        let mut all: Vec<_> = self.known.iter().filter(near).filter_map(|n| n.1.as_ref().map(|c| (n.0, off_mouth(c)))).collect();
-        all.sort_by(|a, b| a.1.total_cmp(&b.1));
+        let all = &mut self.near;
+        all.clear();
+        all.extend(self.known.iter().filter(near).filter_map(|n| n.1.as_ref().map(|c| (n.0, off_mouth(c)))));
+        all.sort_unstable_by(|a, b| a.1.total_cmp(&b.1));
         if let Some((_, last)) = all.get(MOST - 1) {
             for (k, at) in self.shown.iter_mut().enumerate() {
                 if at.is_some_and(|c| all.iter().any(|n| n.0 == c && n.1 > last + 100.0)) {
