@@ -20,14 +20,15 @@ Made from the code by `tools docs`, never by hand.
 | 14 | sky | others, sky, over |  | Colour, as it was left | Depth, gone on with | Always |
 | 15 | behind |  | Colour | Behind, copied from Colour |  | Watered |
 | 16 | water | water | Packed, Depth, Behind, FarAir | Colour, as it was left | Depth, read | Watered |
-| 17 | clouds | clouds | Depth, FarAir | Colour, as it was left | Depth, read | Clouded |
-| 18 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 19 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
-| 20 | rays | rays | Smoothed, Depth | Shafts |  | Always |
-| 21 | tone | tone | Colour, Smoothed, Shafts, Depth | View |  | Always |
-| 22 | hud | onland, outlined, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
-| 23 | keep | keep | Smoothed | History |  | Always |
-| 24 | show | show | View | Screen |  | Shown |
+| 17 | cloudCast | cloudCast | Depth | Cast |  | Clouded |
+| 18 | clouds | clouds | Depth, FarAir, Cast | Colour, as it was left | Depth, read | Clouded |
+| 19 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
+| 20 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
+| 21 | rays | rays | Smoothed, Depth | Shafts |  | Always |
+| 22 | tone | tone | Colour, Smoothed, Shafts, Depth | View |  | Always |
+| 23 | hud | onland, outlined, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
+| 24 | keep | keep | Smoothed | History |  | Always |
+| 25 | show | show | View | Screen |  | Shown |
 
 ## What they make
 
@@ -44,3 +45,4 @@ Two in one place share its memory: they are never in use at once. Left out: `Far
 | Behind | Rgba16Float | 1 | 1 | 8 | behind | water | 5 |
 | History | Rgba16Float | 1 | 1 | 8 | smooth | keep | 6 |
 | Shafts | R8Unorm | 1 | 1 | 1 | rays | tone | 7 |
+| Cast | Rgba16Float | 1 | 1 | 8 | cloudCast | clouds | 8 |

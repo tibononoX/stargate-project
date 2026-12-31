@@ -26,7 +26,7 @@ pub struct Ran {
 }
 
 /// The frame's passes on the card (`rust/draw/src/list.rs`) as the owner would name them; a stretch of the processor's has its words already.
-const PASSES: [(&str, &str); 28] = [
+const PASSES: [(&str, &str); 29] = [
     ("air", "the air afar"),
     ("pack", "the land's shape"),
     ("coarse", "the land's far slopes"),
@@ -44,6 +44,7 @@ const PASSES: [(&str, &str); 28] = [
     ("dots", "the farthest trees"),
     ("sky", "the sky"),
     ("clouds", "the clouds, from high up"),
+    ("cloudCast", "the clouds' shade"),
     ("through", "the wormhole and the glass"),
     ("smooth", "the edges smoothed"),
     ("rays", "the sun's rays"),

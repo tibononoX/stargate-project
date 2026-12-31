@@ -257,7 +257,7 @@ impl crate::scene::Scene {
         let Some(p) = &self.pictured else { return false };
         let mut encoder = card.0.create_command_encoder(&Default::default());
         p.bake(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.trees), of, ball, worn);
-        card.1.send(encoder.finish());
+        card.1.later(encoder.finish());
         true
     }
     /// Whether there is room for the trees' pictures; the room for them given, made aside: from then on they are what the trees drawn by them read.
@@ -339,7 +339,7 @@ impl crate::scene::Scene {
                 encoder.copy_texture_to_texture(from.as_image_copy(), to, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 });
             }
             smaller(device, &mut encoder, (&self.programs, &self.groups.shared, &self.data), &p.first, (&p.far, layer), 1..SIZES);
-            queue.send(encoder.finish());
+            queue.later(encoder.finish());
         }
         true
     }

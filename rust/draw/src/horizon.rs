@@ -171,7 +171,7 @@ impl crate::scene::Scene {
             p.set_bind_group(3, group, &[]);
             p.draw(0..corners, 0..1);
         }
-        queue.send(encoder.finish());
+        queue.later(encoder.finish());
     }
     /// A step of this frame's picture drawn, as its program is told (today's `HorizonRenderer`'s draws, in its order): the surface over nothing,
     /// the foam over it, both into the picture or `aside`, over nothing where `clear`; the smear from aside into the picture.

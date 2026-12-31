@@ -240,9 +240,11 @@ fn drawn(room: &mut Room, now: &Now, seen: &Seen, (v, there): (&Out, bool), size
 }
 
 /// How big its picture is, px: the window's, less where that is more than `MOST_PIXELS`, and less again right up against it (all its layers fill
-/// the view there); and how much smaller than the window that is (today's `k`).
+/// the view there); and how much smaller than the window that is (today's `k`). By sixteenths, the next one up: a step nearer would be another size
+/// else, and all its pictures made again at each frame of a walk up to it.
 pub fn picture_size(seen: &Seen) -> ([usize; 2], f64) {
-    let k = least(1.0, sqrt(MOST_PIXELS / (seen.w * seen.h))) * least(1.0, most(0.45, 1.3 - 0.75 * most(0.0, seen.across / seen.h - 0.4)));
+    let near = least(1.0, most(0.45, 1.3 - 0.75 * most(0.0, seen.across / seen.h - 0.4)));
+    let k = least(1.0, sqrt(MOST_PIXELS / (seen.w * seen.h))) * (near * 16.0).ceil() / 16.0;
     (if seen.first { [UNSEEN, UNSEEN] } else { [round(seen.w * k) as usize, round(seen.h * k) as usize] }, k)
 }
 
