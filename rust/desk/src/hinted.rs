@@ -193,14 +193,18 @@ impl Hinted {
             let comes = comes.into_iter().filter(|_| pilots && new);
             stays.into_iter().chain(comes).flatten().filter_map(|(v, k, d)| Some((v, k?, d))).take(MOST[0]).collect()
         } else {
-            let next = camera.filter(|_| new).map(|c| match c {
-                "Fly" => "Reference camera",
-                "Reference" => "Orbit camera",
-                _ => "Fly camera",
-            });
-            let next = next.map(|does| (Verb::Press, ui::controls::key_name(&sim::binds::Key::of("KeyC"), caps), does));
+            let next = camera.filter(|_| new).map(|c| (Verb::Press, ui::controls::key_name(&sim::binds::Key::of("KeyC"), caps), after(c)));
             uses.and_then(|does| Some((if self.held { Verb::Hold } else { Verb::Press }, own(0)?, does))).into_iter().chain(next).collect()
         }
+    }
+}
+
+/// The free camera its key brings after this one.
+fn after(camera: &str) -> &'static str {
+    match camera {
+        "Fly" => "Reference camera",
+        "Reference" => "Orbit camera",
+        _ => "Fly camera",
     }
 }
 

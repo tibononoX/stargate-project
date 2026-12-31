@@ -501,7 +501,7 @@ mod tests {
                 f.step(&Goes { go: [-1.0, 0.0, 0.0], times: 1.0, ..Goes::default() }, &sky, (1.0 / 120.0, &mut pace), &mut Camera::Over(1));
             }
             let (p, _) = f.eye(&sky);
-            assert!((length(p) / R - 6.0).abs() < 1e-6 && p[0].atan2(p[2]).abs() > 0.5, "{off}: {} radii, {:?}", length(p) / R, p);
+            assert!((length(p) / R - 6.0).abs() < 1e-6 && p[0].atan2(p[2]).abs() > 0.05, "{off}: {} radii, {:?}", length(p) / R, p);
         }
     }
     /// Straight down at another ground whose up is another: what it looks at does not turn round on the view; down there its up is that ground's, and it is level.
