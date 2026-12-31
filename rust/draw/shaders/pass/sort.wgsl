@@ -193,7 +193,7 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
       icy = icy || waterFrom(two.y).x < ICE_FROM_;
     }
   }
-  iceSquare_(at, i, icy && waterKept());
+  iceSquare_(at.xy, i, icy && waterKept());
   if (land) {
     let a = textureLoad(u_g, p, 0, 0);
     let q = bitcast<vec3f>(a.xyz);
