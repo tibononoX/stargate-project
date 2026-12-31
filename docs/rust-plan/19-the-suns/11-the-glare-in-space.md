@@ -95,3 +95,5 @@ It was laid over the whole view, as light scattered in the eye, and with a wide 
 pixels, 3.5 over 37 thousand, the whole of it less (133 thousand for 151). What is left is the halo's strength beside it (1.9) and its rim of air, simpler on a ball (18).
 
 Seen on 2026-12-30: a yellow star from 2.6 of its radii behind the Tel'tak's frame (no outline on it, its edge as smooth as the frame's); world 15 before its brown dwarf, three depths. Not seen: the same from the jumper's seat.
+
+**In the main game since 2026-12-31** (`2b9c428ec`). What it adds to a frame in space is still to be timed, with the others' timings there: before it, at the five looks of the table above, `smooth` took 0.27 to 0.28 ms and `tone` 0.27 to 0.29.
