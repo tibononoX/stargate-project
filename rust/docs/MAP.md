@@ -27,6 +27,7 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 | `sound` | the mixer, the ways to the ear, the sounds made, what is heard | `base`, `rules` |
 | `desk` | the program: window, keys, pads, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw`, `ui`, `sound` |
 | `site` | the game in a page: built to WebAssembly, started on a canvas | `base`, `sound`, `desk` |
+| `tailor` | what the person wears, made: flat pieces cut, sewn and let fall on him, the picture of their folds; run by hand, never shipped | `forms` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
 | `frames` | the frame tiles: a program of its own, a video's frames as tiles, decoded by ffmpeg (for the kit of tools to come) | `packet`, `draw`, `ui` |
 | `ascended` | the Ascended Editor: a program of its own that runs the game inside, its windows, tabs and tools; never shipped | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw`, `ui`, `sound`, `desk`, `frames` |

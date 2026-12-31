@@ -25,6 +25,7 @@ mod looked;
 mod meets;
 pub mod orders;
 pub mod over;
+mod person;
 mod pictured;
 pub mod round;
 mod sat;

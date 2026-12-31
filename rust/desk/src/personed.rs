@@ -1,4 +1,4 @@
-//! The person one plays (`forms::person`, `sim::person`): made of numbers (`forms::person::made`) in today's uniform, his body walked after the rules' mover
+//! The person one plays (`forms::person`, `sim::person`): made of numbers (`forms::person::made`) dressed (`forms::person::worn`), his body walked after the rules' mover
 //! each beat (and the rules' mover driven by his legs, as today's), and each frame his bones' places told to the scene, which draws him where
 //! the view sees him (not through his own eyes) and casts his shadow.
 use std::sync::mpsc::{Receiver, channel};
@@ -6,7 +6,8 @@ use std::sync::mpsc::{Receiver, channel};
 use draw::bound::made;
 use draw::scene::Scene;
 use forms::person::made::Looks;
-use forms::person::model::{Model, Triangles, read_model};
+use forms::person::worn::{Picture, Set, UNIFORM, dressed, picture, which};
+use forms::person::model::{Model, Triangles};
 use sim::aboard::within::Held;
 use sim::foot::{Ground, Mover};
 use sim::person::body::{Did, Walker, Who, driven, walked, walker_again, walker_at};
@@ -16,17 +17,16 @@ use sim::person::motion::{Motion, motion_of};
 use crate::card::Card;
 use crate::flown::Flown;
 
-/// What makes a figure: whose looks (`forms::person::made`); the uniform it wears, off a figure of the game's own files, and its recorded motion (`web/src/assets/characters`, packed);
+/// What makes a figure: whose looks (`forms::person::made`); its recorded motion (`web/src/assets/characters`, packed);
 /// its manner, and how high its eyes are over its feet as it stands, m (as `her_eyes_are_where_her_head_is` finds them).
 struct Made {
     looks: Looks,
-    uniform: &'static [u8],
     motion: &'static [u8],
     manner: Manner,
     eyes: f64,
 }
-const HIM: Made = Made { uniform: include_bytes!("../../../web/src/assets/characters/man.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion-man.pack"), manner: MAN, eyes: crate::walking::EYES, looks: forms::person::made::HIM };
-const HER: Made = Made { uniform: include_bytes!("../../../web/src/assets/characters/woman.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion.pack"), manner: WOMAN, eyes: 1.598, looks: forms::person::made::HER };
+const HIM: Made = Made { motion: include_bytes!("../../../web/src/assets/characters/motion-man.pack"), manner: MAN, eyes: crate::walking::EYES, looks: forms::person::made::HIM };
+const HER: Made = Made { motion: include_bytes!("../../../web/src/assets/characters/motion.pack"), manner: WOMAN, eyes: 1.598, looks: forms::person::made::HER };
 fn made_of(who: Figure) -> &'static Made {
     match who {
         Figure::Man => &HIM,
@@ -83,6 +83,12 @@ const FLAT: f64 = 0.002;
 
 pub struct Personed {
     pub who: Figure,
+    /// How high its eyes are over its feet as it stands, m.
+    eyes: f64,
+    /// Another build or other clothes than those of whom one plays, as an order asked (`driven`): it stays till another order.
+    pub(crate) ordered: bool,
+    /// Which model it is, for the scene: whose looks, in what.
+    whose: u64,
     model: Model,
     motion: Option<Motion>,
     walker: Option<Walker>,
@@ -99,6 +105,9 @@ pub struct Personed {
     /// Whether he is seen through his own eyes: no hand of his goes before them.
     pub(crate) own_eyes: bool,
     skin: Vec<f32>,
+    /// The picture their clothes wear, and whose it is by a number of its own (`Scene::person_wears`).
+    picture: Option<Picture>,
+    wears: u64,
 }
 impl Personed {
     /// How many triangles his model is.
@@ -109,10 +118,23 @@ impl Personed {
         }
     }
     pub fn new(who: Figure) -> Result<Personed, String> {
+        Personed::of(who, &made_of(who).looks, &UNIFORM)
+    }
+    /// Someone of these looks, wearing this set, who moves as one of the two figures does.
+    pub(crate) fn of(who: Figure, looks: &Looks, set: &Set) -> Result<Personed, String> {
         let made = made_of(who);
-        let model = forms::person::made::dressed(&made.looks, &read_model(made.uniform)?)?;
+        let model = dressed(looks, set)?;
+        // (Their eyes as much higher than that figure's as their head is.)
+        let head = |m: &Model| m.nodes.iter().find(|n| n.name == "leftEye").map_or(0.0, |n| n.at[1]);
+        let eyes = if *looks == made.looks { made.eyes } else { made.eyes + head(&model) - head(&dressed(&made.looks, set)?) };
+        let whose = {
+            use std::hash::{DefaultHasher, Hash, Hasher};
+            let mut h = DefaultHasher::new();
+            format!("{looks:?}{set:?}").hash(&mut h);
+            h.finish()
+        };
         let motion = forms::person::pack::unpacked(made.motion).and_then(|m| motion_of(&m));
-        Ok(Personed { who, model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), dark: [0.0; 2], held: None, own_eyes: false, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
+        Ok(Personed { picture: picture(which(looks)), wears: 1 + which(looks) as u64, who, eyes, ordered: false, whose, model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), dark: [0.0; 2], held: None, own_eyes: false, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
     }
     /// Which of its triangles' corners its own eyes see: all but its head's.
     fn own_sees(&self) -> Vec<core::ops::Range<u32>> {
@@ -157,8 +179,11 @@ impl Personed {
     }
     /// How high its eyes are over its feet as it stands, m.
     pub fn eyes(&self) -> f64 {
-        let made = made_of(self.who);
-        made.eyes
+        self.eyes
+    }
+    /// How tall it is, its boots and its cap on, m.
+    pub(crate) fn tall(&self) -> f64 {
+        self.model.tall
     }
     /// How large it is, in the average man's size.
     pub fn size(&self) -> f64 {
@@ -328,13 +353,16 @@ impl Personed {
             scene.person_told(&card.queue, None, shows);
             return Ok(());
         };
-        let whose = self.who as u8;
-        if !scene.person_is(whose) {
+        if !scene.person_is(self.whose) {
             let triangles: Vec<u16> = match &self.model.triangles {
                 Triangles::Short(t) => t.clone(),
                 Triangles::Wide(t) => t.iter().map(|i| *i as u16).collect(),
             };
-            scene.person_put(&card.device, whose, &self.model.corners, (&triangles, self.own_sees()))?;
+            if let Some(p) = &self.picture {
+                scene.person_wears((&card.device, &card.queue), self.wears, p.side, &p.dots);
+                draw::person::put(&mut self.told, "u_dots", &[p.each]);
+            }
+            scene.person_put(&card.device, self.whose, &self.model.corners, (&triangles, self.own_sees()))?;
         }
         self.held.unwrap_or(Held::NONE).skin(&w.skin, eye, &mut self.skin);
         draw::person::put(&mut self.told, "u_bones", &self.skin);

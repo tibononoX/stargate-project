@@ -262,6 +262,8 @@ fn samplers(device: &wgpu::Device) -> HashMap<&'static str, wgpu::Sampler> {
         ("turned", one("turned", [Repeat, Repeat], Mip::Linear, None, 1)),
         // (The DHD's keys' symbols, seen at a slant: as today's, four times as sharp that way.)
         ("engraved", one("engraved", [Held, Held], Mip::Linear, None, 4)),
+        // (The picture of what a person wears: `person.rs`.)
+        ("tailored", one("tailored", [Held, Held], Mip::Linear, None, 8)),
         // (The event horizon's picture on its sheet: smooth, held at its edges, eight times as sharp at a slant, as today's.)
         ("surfaced", one("surfaced", [Held, Held], Mip::Linear, None, 8)),
         // (The tunnel's: its wall's clouds go round every way; its picture and the last view are held at their edges.)

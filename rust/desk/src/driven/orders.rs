@@ -115,6 +115,8 @@ pub enum Order {
     Worn(f64),
     /// How much a flare made on the sun adds at its height, its light = 1; how many minutes of life till then.
     Flare(f64, f64),
+    /// Another build of the person one plays, or other clothes, in words (`person.rs`).
+    Person(Vec<String>),
     /// The weather's switch.
     Weather(bool),
     State(PathBuf),
@@ -436,6 +438,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "hour" => Order::Hour(w.needed("which hour")?),
         "worn" => Order::Worn(w.number().unwrap_or(0.0)),
         "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
+        "person" => Order::Person(w.rest()),
         "weather" => Order::Weather(w.on()?),
         "state" => Order::State(w.text("which file")?.into()),
         "ground" => Order::Ground(w.rest()),
@@ -673,6 +676,7 @@ mod tests {
             ("hour 14.5", Order::Hour(14.5)),
             ("worn 20", Order::Worn(20.0)),
             ("flare 2 0.5", Order::Flare(2.0, 0.5)),
+            ("person woman weight 1 fatigues", Order::Person(["woman", "weight", "1", "fatigues"].map(String::from).into())),
             ("weather on", Order::Weather(true)),
             ("state page.json", Order::State("page.json".into())),
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),

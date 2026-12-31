@@ -13,6 +13,8 @@ pub enum Kind {
     ByteShare,
     /// A whole one of 8 bits, a share from 0 to 1 (normalized).
     UnsignedShare,
+    /// A whole one of 16 bits, a share from 0 to 1 (normalized).
+    WideShare,
     /// A whole one of 8 bits, as it is (an integer attribute: today's `vertexAttribIPointer`).
     UnsignedWhole,
 }
@@ -25,9 +27,9 @@ pub struct Buffer {
     pub kind: Kind,
     pub offset: usize,
 }
-/// A corner's bytes: place (3 floats), way out, colour, second colour and edge, looks, joints, their shares (today's `bodyOn`).
-pub const STRIDE: usize = 36;
-pub const BUFFER: [Buffer; 7] = [
+/// A corner's bytes: place (3 floats), way out, colour, second colour and edge, looks, joints, their shares (today's `bodyOn`), where it is on the picture of what is worn.
+pub const STRIDE: usize = 40;
+pub const BUFFER: [Buffer; 8] = [
     Buffer { name: "a_at", location: 0, count: 3, kind: Kind::Float, offset: 0 },
     Buffer { name: "a_out", location: 1, count: 3, kind: Kind::ByteShare, offset: 12 },
     Buffer { name: "a_color", location: 2, count: 3, kind: Kind::UnsignedShare, offset: 16 },
@@ -35,10 +37,11 @@ pub const BUFFER: [Buffer; 7] = [
     Buffer { name: "a_look", location: 4, count: 2, kind: Kind::UnsignedShare, offset: 24 },
     Buffer { name: "a_joints", location: 5, count: 4, kind: Kind::UnsignedWhole, offset: 28 },
     Buffer { name: "a_shares", location: 6, count: 4, kind: Kind::UnsignedShare, offset: 32 },
+    Buffer { name: "a_on", location: 7, count: 2, kind: Kind::WideShare, offset: 36 },
 ];
 
-/// A corner's numbers: place, way out, colour, second colour and its edge, crease and shine, joints, their shares.
-pub(in crate::person) type Corner = [f64; 23];
+/// A corner's numbers: place, way out, colour, second colour and its edge, crease and shine, joints, their shares, its place on the picture of what is worn (`worn::Picture`; 0, 0: on none).
+pub type Corner = [f64; 25];
 
 /// What binds a mesh's corners to its joints, to undo.
 pub(super) struct Bound<'a> {
@@ -82,7 +85,7 @@ fn corners_of(glb: &Glb, p: &Primitive, bound: &Bound, out: &mut Vec<Corner>) ->
     let short = "glTF: a mesh's numbers cut short";
     let f = |list: &[f32], i: usize| list.get(i).map(|v| f64::from(*v)).ok_or(short);
     for c in 0..count {
-        let mut corner: Corner = [0.0; 23];
+        let mut corner: Corner = [0.0; 25];
         for k in 0..4 {
             corner[15 + k] = f(&joints, c * 4 + k)?;
             corner[19 + k] = f(&shares, c * 4 + k)?;
@@ -167,6 +170,7 @@ pub(in crate::person) fn packed(corners: &[Corner]) -> Vec<u8> {
         }
         for k in 0..2 {
             to[24 + k] = byte(c[13 + k]);
+            to[36 + 2 * k..38 + 2 * k].copy_from_slice(&(round(least(1.0, most(0.0, c[23 + k])) * 65535.0) as u16).to_le_bytes());
         }
         // (Its shares make a whole one, the first taking what the rounding leaves: a 255th short, a corner far from the middle is drawn millimetres off.)
         let rest = to[33..36].iter().map(|b| i32::from(*b)).sum::<i32>();
@@ -177,7 +181,7 @@ pub(in crate::person) fn packed(corners: &[Corner]) -> Vec<u8> {
 /// Such corners read back.
 pub(in crate::person) fn read_back(bytes: &[u8]) -> Vec<Corner> {
     let corner = |b: &[u8; STRIDE]| {
-        let mut c: Corner = [0.0; 23];
+        let mut c: Corner = [0.0; 25];
         for k in 0..3 {
             c[k] = f64::from(f32::from_le_bytes([b[k * 4], b[k * 4 + 1], b[k * 4 + 2], b[k * 4 + 3]]));
             c[3 + k] = f64::from(b[12 + k] as i8) / 127.0;
@@ -189,6 +193,7 @@ pub(in crate::person) fn read_back(bytes: &[u8]) -> Vec<Corner> {
             c[19 + k] = f64::from(b[32 + k]) / 255.0;
         }
         (c[13], c[14]) = (f64::from(b[24]) / 255.0, f64::from(b[25]) / 255.0);
+        (c[23], c[24]) = (f64::from(u16::from_le_bytes([b[36], b[37]])) / 65535.0, f64::from(u16::from_le_bytes([b[38], b[39]])) / 65535.0);
         c
     };
     bytes.as_chunks::<STRIDE>().0.iter().map(corner).collect()

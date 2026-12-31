@@ -1,0 +1,33 @@
+# 10. The uniform made anew
+
+Part of [the person made anew](../30-the-person.md), in step PE2. Asked by the owner on 2026-12-31, with nine photographs: "Don't follow the old aesthetic for the uniforms, we need much more realistic and
+good looking ones now". Until then PE2 kept today's uniform as plain as it was; what was made for it (garments that fit any body, sets, the order `person`) stays, under the new clothes.
+
+## What they are held to
+
+The owner's photographs, in the references' folder under the tag `Uniform` (`scripts/showRef.mjs --find="Uniform"`). What they show:
+
+| | |
+|---|---|
+| **Jacket** | Olive green ripstop, cut wide; a standing collar with a ribbed, lighter lining, worn open over a black shirt; a zip; two large chest pockets with pointed flaps; a strip of velcro over the left one; a flap pocket on the left sleeve; ribbed cuffs, lighter; the waist gathered in an elastic band |
+| **Trousers** | The same green; cargo pockets with bellows and flaps; doubled knees; bloused over the boots |
+| **Vest** | Black nylon, matt, over the jacket: pouches with flaps, a zip, broad shoulders |
+| **The rest** | A black belt; a holster on the right thigh, two straps; black laced boots; a soft olive cap; round patches on the sleeves |
+| **What makes it real** | Folds where the cloth is long or pressed (elbows, over the cuffs and the waist, behind the knees), puckers along the seams, a double stitch, the weave from near; worn edges; soft light, no bands of tone |
+
+Our own drawing of it, never a photograph wrapped round him, nor anybody's model.
+
+## How it is made
+
+`rust/tailor/`, a program of its own that is no part of the game; `node tools/garments.mjs` (from `rust/`, in a turn) runs it and packs what it writes.
+
+1. **Cut flat** from his measures (`measured.rs`): each piece an outline, side by side (`jacket.rs`, `trousers.rs`), filled with triangles (`flat.rs`), its sides sewn to each other (`sewn.rs`).
+2. **Let fall on him** (`drape.rs`): the cloth keeps its lengths, bends as cotton or nylon does, stays off him and off itself; three times, finer each time.
+3. **What lies on it** (pockets, flaps, velcro, badges: `uniform.rs`), told on the flat piece, in metres; seams, stitches and puckers (`stitched.rs`); pouches, straps, the belt, the holster, the pack (`pouch.rs`, `gear.rs`), the boots and the cap (`boots.rs`, `cap.rs`) as sheets of their own.
+4. **A light mesh and one picture** of all that the fine cloth has over it (`atlas.rs`, `bake.rs`): which way it looks, how shut in, how worn. The jacket is made twice, alone and pressed by the vest, with one picture for both.
+5. **Bound** to the body as every garment (`bound.rs`; `forms/src/person/worn/`), so that it fits any build.
+6. **Drawn as cloth** (`draw/shaders/clothes.wgsl`): the picture's folds, the weave worked out from near, a soft light with no bands.
+
+## How it goes
+
+- 2026-12-31: begun. All six written; none of it built or looked at yet.

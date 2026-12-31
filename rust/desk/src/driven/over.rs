@@ -135,6 +135,7 @@ impl Over {
                 f.clouded.on = *on;
                 done()
             }
+            Order::Person(words) => Poll::Ready(super::person::made(f, words)),
             Order::Flare(adds, soon) => {
                 f.over.light.sky.ordered = (*adds > 0.0).then_some(world::sky::faces::Ordered { adds: *adds, at: f.over.light.hour.time + soon * 1000.0 });
                 done()

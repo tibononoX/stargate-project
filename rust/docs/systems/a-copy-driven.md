@@ -13,7 +13,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/hand.rs`
 - `desk/src/driven/files.rs`
 - `desk/src/driven/in_a_page.rs` (in its place in a page: its orders by the browser's storage, [the page](the-page.md))
-- `desk/src/driven/over.rs`
+- `desk/src/driven/over.rs`, `desk/src/driven/person.rs` (another build or other clothes of whom one plays)
 - `desk/src/driven/kept.rs`
 - `desk/src/driven/look.rs`, `desk/src/driven/looked.rs`, `desk/src/driven/sides.rs`
 - `desk/src/driven/finds/mod.rs`, `desk/src/driven/finds/said.rs`, `desk/src/driven/finds/cells.rs`, `desk/src/driven/finds/sights.rs`, `desk/src/driven/finds/land.rs`, `desk/src/driven/finds/waters.rs`, `desk/src/driven/finds/grown.rs`, `desk/src/driven/what.rs`
