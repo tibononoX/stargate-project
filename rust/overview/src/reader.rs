@@ -16,6 +16,7 @@ use crate::read::logs::Log;
 use crate::read::machine::{self, Machine};
 use crate::read::pictured::{self, Sent};
 use crate::read::place::Place;
+use crate::read::mine;
 use crate::read::players;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
@@ -122,6 +123,8 @@ pub struct Reader {
     runs: (runs::Reading, Vec<std::sync::Arc<runs::Run>>, i64),
     /// The friends' own, and when the site was last asked for them.
     players: (players::Reading, i64),
+    /// The last game of the release played here.
+    mine: Option<mine::Played>,
     bugs: Vec<Bug>,
     later: Vec<Later>,
     budgets: Vec<Budget>,
@@ -186,7 +189,7 @@ impl Reader {
             self.clock = machine::clock();
             let read = Machine { cleared: swept::since(&place.turns, self.clock.midnight(now)), ..machine::read(&self.machine, ['C', 'F']) };
             new |= taken(&mut self.machine, read);
-            new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
+            new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo)) | taken(&mut self.mine, place.game.as_deref().and_then(mine::last));
         }
         new |= taken(&mut self.issues.1, self.issues.0.read(&place.issues));
         if self.runs.2 == 0 && self.want.runs.is_none() {
@@ -264,6 +267,7 @@ impl Reader {
             issues: &self.issues.1,
             logs: &self.logs.1,
             runs: &self.runs.1,
+            mine: self.mine.as_ref(),
             span: self.want.runs,
             players: self.want.players.then(|| self.players.0.told()),
             over: self.want.turns,
