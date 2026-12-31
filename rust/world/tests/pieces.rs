@@ -408,3 +408,35 @@ fn no_ground_stands_out_of_its_pieces_bounds() {
         assert!(cut < 6000.0, "{moon}: its squares {cut:.0} m under its map");
     }
 }
+/// A crater is whole where a dry world's young plains turn into its old high ground: there or not by the ground's age at each place, one ended in a wall 1,770 m high along that height's line
+/// (ticket 290). A small moon's craters at 200 places, its land there told higher by 25 m at a time across the whole of where the two meet.
+#[test]
+fn no_crater_is_cut_off_where_two_grounds_meet() {
+    use base::{bytemuck::Zeroable, num::V3};
+    let pool = Pool::for_this_computer();
+    let mut worlds = Worlds::new(1, 128, pool.threads());
+    let id = worlds.ask(Which::named(3000, "planet-3000-3-moon-1").unwrap(), Need::Ahead, &pool).unwrap();
+    while worlds.get(id).unwrap().placed().is_none() {
+        worlds.beat(&[], &pool);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let p = worlds.get(id).unwrap().placed().unwrap().clone();
+    let mut lattices = world::given::Lattices::zeroed();
+    p.globe.lattices_at(p.globe.point([0.0, 1.0, 0.0]), &mut lattices);
+    let mut state = world::land::one::State::new(&p.numbers, &lattices);
+    let (r, parts) = (p.globe.radius, p.numbers.craterAges_.z);
+    let (mut most, mut apart) = (0.0_f32, 0.0_f32);
+    for k in 0..200 {
+        // (Even over its sphere.)
+        let (up, round) = (1.0 - (2.0 * f64::from(k) + 1.0) / 200.0, 2.399_963 * f64::from(k));
+        let flat = (1.0 - up * up).sqrt();
+        let way = [flat * round.cos(), up, flat * round.sin()];
+        let narrow = |v: [f64; 3]| V3::new(v[0] as f32, v[1] as f32, v[2] as f32);
+        let q = narrow([r * way[0], r * (way[1] - 1.0), r * way[2]]);
+        let deep: Vec<f32> = (0..=240).map(|n| state.cratersHere(q, narrow(way), parts + 25.0 * (n as f32 - 120.0), 100.0, 7)).collect();
+        most = deep.windows(2).map(|w| (w[1] - w[0]).abs()).fold(most, f32::max);
+        apart = apart.max((deep[240] - deep[0]).abs());
+    }
+    println!("its craters up to {apart:.0} m apart from the one ground to the other, {most:.1} m at most in 25 m of height");
+    assert!(apart > 1000.0 && most < 0.04 * apart, "{most:.1} m in one step of {apart:.0}");
+}
