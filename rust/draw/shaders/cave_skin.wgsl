@@ -87,6 +87,44 @@ fn skinWander_(p: vec3f, fine: f32) -> vec3f {
   }
   return by;
 }
+// Where the look meets its picture's height, from where it met the wall: `way` from the eye, `deep` how far its lowest lies under its highest, m.
+fn skinInto_(spot: vec3f, n0: vec3f, way: vec3f, deep: f32, side: i32, l: vec3f, dx: vec3f, dy: vec3f) -> vec3f {
+  let into: f32 = max(-dot(way, n0), 0.12);
+  // (From its highest to its lowest, along the wall: no farther than 1.7 times as deep.)
+  let along: vec3f = (way + n0 * into) / into;
+  let run: vec3f = along * deep * min(1.0, 1.7 / max(length(along), 1e-3));
+  let start: vec3f = spot - 0.45 * run;
+  var before: f32 = 0.0;
+  var t: f32 = 0.0;
+  for (var k: i32 = 1; k <= 16; k++) {
+    t = f32(k) / 16.0;
+    if (t >= 1.0 - skinRead_(start + run * t, side, l, SKIN_WIDE_, dx, dy).y) {
+      // (Then halved: a crossing told between two steps alone stood in stairs along a steep edge.)
+      for (var j: i32 = 0; j < 5; j++) {
+        let middle: f32 = 0.5 * (before + t);
+        if (middle >= 1.0 - skinRead_(start + run * middle, side, l, SKIN_WIDE_, dx, dy).y) { t = middle; } else { before = middle; }
+      }
+      break;
+    }
+    before = t;
+  }
+  return start + run * t;
+}
+// How much of the lamp's light gets past what stands before a place of it, so deep and so high.
+fn skinPast_(q: vec3f, n0: vec3f, lamp: vec3f, stands: vec2f, side: i32, l: vec3f, dx: vec3f, dy: vec3f) -> f32 {
+  let deep: f32 = stands.x;
+  let high: f32 = stands.y;
+  let up: f32 = max(dot(lamp, n0), 0.1);
+  let to: vec3f = (lamp - n0 * up) / up * deep * (1.0 - high);
+  let step_: vec3f = to * min(1.0, 0.25 / max(length(to), 1e-3));
+  var least: f32 = 1.0;
+  for (var k: i32 = 1; k <= 6; k++) {
+    let t: f32 = f32(k) / 6.0;
+    let over: f32 = skinRead_(q + step_ * t, side, l, SKIN_WIDE_, dx, dy).y - (high + (1.0 - high) * t);
+    least = min(least, 1.0 - 9.0 * over);
+  }
+  return mix(1.0, clamp(least, 0.0, 1.0), 0.85 * smoothstep(0.0, 0.03, deep));
+}
 // A place of its wall as it is seen: `spot` in the cave, m; `n0` its way out; `way` from the eye to it, `far` off; `lamp` the way to the lamp from it.
 fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lamp: vec3f, r: Rocky_) -> Skin_ {
   let px: f32 = max(length(dx), length(dy));
@@ -112,29 +150,8 @@ fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lam
   let ways: mat2x3f = skinWays_(side);
   let most: f32 = max(w.x, max(w.y, w.z));
   let deep: f32 = SKIN_DEEP_ * (1.0 - r.grown) * smoothstep(0.5, 0.85, most) * (1.0 - smoothstep(7.0, 13.0, far));
-  let into: f32 = max(-dot(way, n0), 0.12);
   var q: vec3f = spot;
-  if (deep > 0.001) {
-    // (From its highest to its lowest, along the wall: no farther than 1.7 times as deep.)
-    let along: vec3f = (way + n0 * into) / into;
-    let run: vec3f = along * deep * min(1.0, 1.7 / max(length(along), 1e-3));
-    let start: vec3f = spot - 0.45 * run;
-    var before: f32 = 0.0;
-    var t: f32 = 0.0;
-    for (var k: i32 = 1; k <= 16; k++) {
-      t = f32(k) / 16.0;
-      if (t >= 1.0 - skinRead_(start + run * t, side, main_, SKIN_WIDE_, dx, dy).y) {
-        // (Then halved: a crossing told between two steps alone stood in stairs along a steep edge.)
-        for (var j: i32 = 0; j < 5; j++) {
-          let middle: f32 = 0.5 * (before + t);
-          if (middle >= 1.0 - skinRead_(start + run * middle, side, main_, SKIN_WIDE_, dx, dy).y) { t = middle; } else { before = middle; }
-        }
-        break;
-      }
-      before = t;
-    }
-    q = start + run * t;
-  }
+  if (deep > 0.001) { q = skinInto_(spot, n0, way, deep, side, main_, dx, dy); }
   var three: Three_ = skinThree_(q, w, main_, SKIN_WIDE_, dx, dy);
   let turns: f32 = smoothstep(0.035, 0.0, abs(patch_ - 0.55) - 0.05 * (three.told.y - 0.5));
   if (turns > 0.01 && also.z != main_.z) {
@@ -152,11 +169,14 @@ fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lam
   // And three times as wide: what one sees of it from across a hall.
   let wide: Three_ = skinThree_(spot.zyx + 1.3, w.zyx, vec3f(0.6, 0.2, r.first + BROKEN_), 6.9, dx.zyx, dy.zyx);
   let high: f32 = three.told.y;
-  let tone: f32 = three.told.x - 0.5;
+  // (Cups are told by the light on them: their colour going with their depth drew a pale net over the wall from a few metres off.)
+  let cupped: f32 = select(0.0, 1.0, main_.z - r.first < 0.5 && r.grown < 0.5);
+  let tone: f32 = (three.told.x - 0.5) * mix(1.0, 0.4, cupped);
+  let hollow: f32 = (0.5 - high) * mix(1.0, 0.3, cupped);
 
   // Its joints: an open crack here and there, crumbled.
   let joint: f32 = min(r.under, r.over) + 0.03 * (mid.x - 0.5) + 0.05 * (high - 0.5);
-  let crack: f32 = (1.0 - flat_) * (1.0 - r.grown) * (1.0 - smoothstep(0.0, 0.02 + px, joint)) * smoothstep(0.35, 0.6, rockRelief(spot, 0.7).x + 0.1);
+  let crack: f32 = (1.0 - flat_) * (1.0 - r.grown) * (1.0 - smoothstep(0.0, 0.02 + px, joint)) * smoothstep(0.46, 0.62, rockRelief(spot, 0.7).x);
 
   var climb: vec3f = three.climb * (1.0 - 0.75 * r.grown) + 0.4 * close * (tiny.climb.zxy * vec3f(1.0, 1.0, 1.0)) + 0.45 * (grain.yzw - 0.5) * close + 0.12 * (mid.yzw - 0.5);
   climb += (1.0 - r.grown) * (select(0.5, 0.0, floor_) * wide.climb.zyx + close * 0.55 * (sand.yzw - 0.5));
@@ -174,12 +194,12 @@ fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lam
   let ragged: f32 = 0.2 * (mid.x - 0.5) + 0.24 * (some.x - 0.5) + 0.12 * (grain.x - 0.5);
   // Clay film: brown, in the hollows first, thick by its floor and on what lies flat.
   let marks: vec4f = rockMarks(spot + 3.0 * r.own, 0.55);
-  let film: f32 = smoothstep(0.38, 0.62, 0.55 * marks.z + 0.45 * marks.w + 0.6 * (0.5 - high) + 0.25 * max(n0.y, 0.0) + ragged);
+  let film: f32 = smoothstep(0.38, 0.62, 0.55 * marks.z + 0.45 * marks.w + 0.6 * hollow + 0.25 * max(n0.y, 0.0) + ragged);
   c = mix(c, vec3f(0.42, 0.29, 0.17) * (0.8 + 0.5 * mid.x + 0.6 * tone), 0.78 * film);
   // Iron: ochre to rust, metres wide, ragged by the relief; and black film where the air is wet, on its roof most.
-  let rusts: f32 = smoothstep(0.49, 0.62, rockRelief(spot.zxy + 5.0 * r.own, 0.21).x + 0.22 * (high - 0.5) + 0.7 * ragged + 0.12 * (r.iron - 0.5));
+  let rusts: f32 = smoothstep(0.49, 0.62, rockRelief(spot.zxy + 5.0 * r.own, 0.21).x - 0.22 * hollow + 0.7 * ragged + 0.12 * (r.iron - 0.5));
   c = mix(c, mix(vec3f(0.6, 0.43, 0.24), vec3f(0.47, 0.27, 0.15), smoothstep(0.35, 0.65, marks.w)) * (0.75 + 0.5 * high + 0.8 * tone), 0.6 * rusts);
-  let dark: f32 = smoothstep(0.56, 0.66, rockRelief(spot.yzx - 9.0 * r.own, 0.33).x + 0.06 * max(-n0.y, 0.0) - 0.4 * (high - 0.5) + 1.3 * ragged);
+  let dark: f32 = smoothstep(0.56, 0.66, rockRelief(spot.yzx - 9.0 * r.own, 0.33).x + 0.06 * max(-n0.y, 0.0) + 0.4 * hollow + 1.3 * ragged);
   c = mix(c, c * vec3f(0.42, 0.4, 0.41), 0.75 * dark);
   // Its sharp edges rubbed bare and pale, or crusted white.
   let bare: f32 = smoothstep(0.14, 0.3, tone) * smoothstep(0.3, 0.6, high + 0.3 * mid.x);
@@ -193,17 +213,6 @@ fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lam
   // Its hollows see less of all that falls on it, and what stands before them stops the lamp.
   let shade: f32 = mix(0.3, 1.0, smoothstep(0.05, 0.6, high)) * mix(0.7, 1.0, smoothstep(0.2, 0.6, wide.told.y)) * (1.0 - 0.7 * crack);
   var lit: f32 = mix(0.62, 1.0, smoothstep(0.1, 0.5, high));
-  if (deep > 0.001) {
-    let up: f32 = max(dot(lamp, n0), 0.1);
-    let to: vec3f = (lamp - n0 * up) / up * deep * (1.0 - high);
-    let step_: vec3f = to * min(1.0, 0.25 / max(length(to), 1e-3));
-    var least: f32 = 1.0;
-    for (var k: i32 = 1; k <= 6; k++) {
-      let t: f32 = f32(k) / 6.0;
-      let over: f32 = skinRead_(q + step_ * t, side, main_, SKIN_WIDE_, dx, dy).y - (high + (1.0 - high) * t);
-      least = min(least, 1.0 - 9.0 * over);
-    }
-    lit *= mix(1.0, clamp(least, 0.0, 1.0), 0.85 * smoothstep(0.0, 0.03, deep));
-  }
+  if (deep > 0.001) { lit *= skinPast_(q, n0, lamp, vec2f(deep, high), side, main_, dx, dy); }
   return Skin_(c, n, high, mix(0.8, 0.46, wet) + 0.1 * (grain.x - 0.5), shade, lit * (1.0 - 0.8 * crack));
 }

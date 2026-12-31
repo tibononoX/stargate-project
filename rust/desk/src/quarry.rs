@@ -82,7 +82,7 @@ impl Quarry {
             Quarried { stones: (stones, forms), grain, sown: (own, sown) }
         });
         let sown = crate::sown::Sown::new(world::numbers::own_forms::blooms_of(seed));
-        Quarry { asked: Some(Laying::Made(asked)), room: None, wears: None, sown, stones: crate::stones::Stones::new(crate::dress::Dress::of(&p.mapped.facts)), unpainted: Vec::new(), closing: Closing::default(), dressing: false, window: None }
+        Quarry { asked: Some(Laying::Made(asked)), room: None, wears: None, sown, stones: crate::stones::Stones::new(crate::dress::Dress::of(&p.mapped.facts).hollow(world::caves::limestone(&p.mapped))), unpainted: Vec::new(), closing: Closing::default(), dressing: false, window: None }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {

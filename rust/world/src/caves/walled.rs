@@ -1,8 +1,9 @@
 //! A cave's walls where it lies in the land (docs/rust-plan/27-caves.md, C3 and C5): its mesh, each corner with how much land lies over it and how much of the sky it
 //! sees through what is open of it; and that opening as one flat oval, through which the sun comes in.
-use base::sums::{atan2, cos, length, mix, sin, sqrt};
+use base::sums::{atan2, cos, length, mix, sin, smooth, sqrt};
 use core::f64::consts::PI;
 use base::stream::Stream;
+use forms::caves::build::Build;
 use forms::caves::mesh::{Corner, Mesh};
 use forms::caves::drips;
 use forms::caves::field::{Field, Land};
@@ -39,6 +40,9 @@ const BESIDE: f64 = 0.22;
 const LOOSE: u32 = 2702;
 /// Under more land than this, m, a wall's corner takes that of the cave's own coarse land: it is asked itself only where its walls may come out.
 const DEEP: f32 = 3.0;
+/// Its walls wander where so much land lies over them, m, from none to all they may, and so high over its floor.
+const FREE: [f64; 2] = [0.3, 1.8];
+const HIGH: [f64; 2] = [0.15, 0.8];
 
 /// A cave's walls: its mesh; at each corner, how much of the sky it sees (0 to 1), and how much land lies over it, m (less than 0: it stands out of the land).
 #[derive(Clone, Debug, PartialEq)]
@@ -168,7 +172,7 @@ impl Site {
             ground.beds(p, &at.iter().map(|at| self.chart.way(*at, radius)).collect::<Vec<_>>(), &mut all);
             all.iter().map(|l| l - self.high).collect()
         };
-        let field = Field::new(&*self.cave, (self.cell.i ^ (self.cell.j << 12), matches!(self.cave, Cave::Lava(_))), Land::over(&*self.cave, beds));
+        let field = Field::new(&*self.cave, (self.own(), matches!(self.cave, Cave::Lava(_))), Land::over(&*self.cave, beds));
         let mut blocks = (Vec::new(), Vec::new());
         // Its walls as its rock is built, in place of its rings' (C12), to where they come out of the land.
         let net = net(&field);
@@ -189,6 +193,21 @@ impl Site {
         let mut mesh = Mesh { corners, faces, ..Mesh::default() };
         lids::spilt(&rim, land, (&mut mesh, &mut sky, &mut over));
         Some(Walled { drips, blocks, openings, gaps, lid, day, mesh, sky, over })
+    }
+    /// How its rock is built, as its walls are; none: a lava tube's, whose rock is told otherwise.
+    pub fn beds(&self) -> Option<Build> {
+        matches!(self.cave, Cave::Limestone(_)).then(|| Build::new(self.own()))
+    }
+    fn own(&self) -> u32 {
+        self.cell.i ^ (self.cell.j << 12)
+    }
+    /// How far a place of its walls may wander from where it was cut, 0 to 1, under so much land, m: not on the floor one walks, nor where it comes out of the land.
+    pub fn free(&self, at: [f32; 3], over: f32) -> f32 {
+        let line = self.cave.line();
+        let [s, right] = line.beside([at[0], at[2]].map(f64::from));
+        let half = 0.85 * self.cave.half_at(s);
+        let floor = self.cave.here([s, right.clamp(-half, half)]).map_or(f64::MAX, |h| h.floor);
+        (smooth(FREE[0], FREE[1], f64::from(over)) * smooth(HIGH[0], HIGH[1], f64::from(at[1]) - floor)) as f32
     }
     /// The light in it: how much of each piece of the opening is seen from where, and what the walls round a place give back.
     fn light(&self, mesh: &Mesh, pieces: Vec<Piece>) -> Light<'_> {

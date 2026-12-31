@@ -1,4 +1,4 @@
-//! uses: bound, cave, falls, falls/lamps, falls/leaves, falls/shade, falls/suns, made/blocks, made/globe, made/strewn, stones/faced, stones/looked
+//! uses: bound, cave, cave_skin, falls, falls/lamps, falls/leaves, falls/shade, falls/suns, made/blocks, made/globe, made/strewn, stones/faced, stones/looked
 
 // A picture laid on it from three sides, each where it faces (`n`, sharpened), the one that stands higher showing where two meet: its tone about its own mean, how it climbs.
 fn caveLaid_(at: vec3f, dx: vec3f, dy: vec3f, n: vec3f, layer: i32, wide: f32) -> vec4f {
@@ -37,6 +37,55 @@ fn caveSun_(c: Open, at: vec3f, to: vec3f, ragged: f32) -> f32 {
   return 1.0 - smoothstep(1.0 - soft, 1.0 + soft, off);
 }
 
+// Which of its beds a place is in, so high in them, and how far it is from the joint under it and over it, m.
+fn caveBed_(which: u32, b: f32) -> vec3f {
+  let c = &cavesOf[which];
+  var lo: i32 = 0;
+  var hi: i32 = 126;
+  while (lo < hi) {
+    let k: i32 = (lo + hi + 1) >> 1u;
+    if ((*c).ends[k >> 2u][k & 3] <= b) { lo = k; } else { hi = k - 1; }
+  }
+  return vec3f(f32(lo), b - (*c).ends[lo >> 2u][lo & 3], (*c).ends[(lo + 1) >> 2u][(lo + 1) & 3] - b);
+}
+// A wall as it is lit: its colour as it is seen; its way out, in the cave; how much of what falls on it from all round gets into its hollows, how much of a lamp's gets
+// past what stands before it; how rough it is, for the glint a lamp leaves on it (none: 0).
+struct Wall_ {
+  col: vec3f,
+  n: vec3f,
+  shade: f32,
+  lit: f32,
+  rough: f32,
+}
+// One of its own rock, seen in depth (cave_skin.wgsl): `lies` the way out of its triangle as it lies on the chart, `lamp` the way to the lamp from there, in the cave.
+fn caveWorn_(in: CaveSeen, n0: vec3f, dx: vec3f, dy: vec3f, lies: vec3f, lamp: vec3f) -> Wall_ {
+  let c = &cavesOf[in.which];
+  let to: mat3x3f = mat3x3f((*c).right.xyz, (*c).up.xyz, (*c).back.xyz);
+  let grown: f32 = step(75.0, in.told.y);
+  // (Its face turned as it wandered: by how the triangle it is of lies now, and lay.)
+  let was: vec3f = normalize(cross(dx, dy));
+  let turned: vec3f = 0.7 * (normalize(lies * to) - was) * sign(dot(was, n0));
+  // (Its edges worn, here and there.)
+  let worn: f32 = (1.0 - grown) * clamp(0.3 + 2.2 * (rockRelief(in.spot, 1.7).x - 0.5) + 2.6 * (rockRelief(in.spot + 5.0, 7.0).x - 0.5), 0.0, 1.0);
+  let n: vec3f = normalize(mix(n0, normalize(in.soft), worn));
+  let rel: vec3f = in.on - fr.u_eyeAt;
+  let bed: vec3f = caveBed_(in.which, in.spot.y + dot(in.spot.xz, (*c).beds.xy));
+  let r: Rocky_ = Rocky_((*c).beds.z, (*c).how.z, (*c).beds.w, (*c).back.w, bed.x, bed.y, bed.z, grown, turned, reflects((*c).rock.xyz));
+  let s: Skin_ = skin_(in.spot, n, dx, dy, normalize(rel) * to, length(rel), lamp, r);
+  return Wall_(pow(clamp(s.colour, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)), s.n, s.shade, s.lit, s.rough);
+}
+// What of a lamp's light a wall sends back as a glint: `l` the way to it, `way` from the eye, `face` its way out, `a` how rough it is.
+fn caveGlint_(l: vec3f, way: vec3f, face: vec3f, rough: f32) -> f32 {
+  let h: vec3f = normalize(l - way);
+  let nl: f32 = max(dot(face, l), 0.0);
+  let nv: f32 = max(dot(face, -way), 0.05);
+  let nh: f32 = max(dot(face, h), 0.0);
+  let a: f32 = rough * rough;
+  let q: f32 = nh * nh * (a * a - 1.0) + 1.0;
+  let spread: f32 = a * a / (q * q);
+  return nl * min(spread * (0.04 + 0.96 * pow(1.0 - max(dot(h, -way), 0.0), 5.0)) / (4.0 * mix(nl, 1.0, 0.5 * a) * mix(nv, 1.0, 0.5 * a) + 1e-3), 6.0);
+}
+
 // A cave's inside. Limestone's: pale walls, stone that ran down them in straight streaks where it drips, brown clay on its floor; its stones that dripped (told so much land
 // over them, desk/src/caved.rs `DRIPPED`), white to rusty, wet. A lava tube's: dark lava, smooth and a little glazed on its walls, in long low lines where the flow stood; rough on its roof; its floor under dust. Lit by as much
 // of the sky as its corner sees, and by whatever lamp is there.
@@ -47,6 +96,7 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let n0: vec3f = normalize(in.out);
   let dx: vec3f = dpdx(in.spot);
   let dy: vec3f = dpdy(in.spot);
+  let lies: vec3f = cross(dpdx(in.on), dpdy(in.on));
   let px: f32 = max(length(dx), length(dy));
   rockPx_ = px;
   let own: f32 = (*c).how.z;
@@ -59,6 +109,10 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   if (in.told.y < select(-0.082, ends_, in.told.y < -99.0)) {
     discard;
   }
+  let to: mat3x3f = mat3x3f((*c).right.xyz, (*c).up.xyz, (*c).back.xyz);
+  let rel: vec3f = in.on - fr.u_eyeAt;
+  let own_: bool = (*c).beds.z >= 0.0 && in.told.y > -99.0;
+  let lamp: vec3f = normalize(torch_.torchAt_.xyz - rel);
   // (Its lines run along it, a hand's width apart or so, on its walls alone.)
   let side: f32 = 1.0 - smoothstep(0.35, 0.8, abs(n0.y));
   // (Limestone's run down.)
@@ -89,6 +143,12 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let settles: f32 = smoothstep(0.35, 0.75, n.y + 0.45 * (mid.x - 0.5) + 0.35 * (broad.x - 0.5) - 0.5 * tone) * (*c).dust.w * (1.0 - 0.85 * drips);
   col = mix(col, (*c).dust.xyz * (1.0 + 0.35 * tone + 0.2 * (mid.x - 0.5)), settles);
   n = normalize(mix(n, n0, 0.6 * settles * floor_));
+  var wall: Wall_ = Wall_(col, n, 1.0, 1.0, 0.0);
+  if (own_) {
+    wall = caveWorn_(in, n0, dx, dy, lies, lamp * to);
+    n = wall.n;
+    col = wall.col;
+  }
   // The season's snow, where it falls in: on what lies flat under the open sky, thinner towards the dark, its edge ragged.
   // (In patches as it goes.)
   let lies_: f32 = smoothstep(0.0, 0.2, 1.2 * (*c).at.w - 0.6 * (1.0 - broad.x) - 0.3 * (1.0 - mid.x));
@@ -98,9 +158,7 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
     return vec4f(min(col, vec3f(1.0)), 1.0);
   }
 
-  let to: mat3x3f = mat3x3f((*c).right.xyz, (*c).up.xyz, (*c).back.xyz);
   let face: vec3f = to * n;
-  let rel: vec3f = in.on - fr.u_eyeAt;
   let way: vec3f = normalize(rel);
   let has: vec3f = reflects(min(col, vec3f(1.0)));
   let l: Falls_ = fallsHere_();
@@ -108,11 +166,15 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   // (What sees the mouth sees its floor in the sun as well, and is lit by that.)
   let sees: f32 = pow(in.told.x, 0.85);
   let given: vec3f = reflects((*c).dust.xyz) * l.direct * max(dot((*c).up.xyz, l.to), 0.0) * in.shine.w;
-  var lit: vec3f = has * (plainLit_(l, sees, max(dot(face, l.to), 0.0), open_, l.ground * sees, face.y) + given * sees);
+  var lit: vec3f = has * wall.shade * (plainLit_(l, sees, max(dot(face, l.to), 0.0), open_, l.ground * sees, face.y) + given * sees);
   // Its glaze: the lamp's own light come back at a low look, on its bare walls.
-  let fallen_: vec3f = lampsFall_(rel, face, 0.0, vec3f(0.0));
+  let fallen_: vec3f = wall.lit * lampsFall_(rel, face, 0.0, vec3f(0.0));
   let low: f32 = 1.0 - max(dot(-way, face), 0.0);
-  lit += fallen_ * (has + (*c).how.y * (1.0 + 1.5 * ran) * (1.0 - settles) * (0.02 + 0.2 * low * low * low * low * low));
+  if (own_) {
+    lit += fallen_ * has + wall.lit * (1.0 - snow_) * caveGlint_(lamp, way, face, wall.rough) * torchOn(rel, lamp, 0.0);
+  } else {
+    lit += fallen_ * (has + (*c).how.y * (1.0 + 1.5 * ran) * (1.0 - settles) * (0.02 + 0.2 * low * low * low * low * low));
+  }
   // (The air before it is lit by as much of the day as comes in to it, or to the eye.)
   return vec4f(dithered(asSeen(lit * in.shine.xyz + in.air.xyz * max((*c).how.w, min(in.told.x, 1.0)))), 1.0);
 }

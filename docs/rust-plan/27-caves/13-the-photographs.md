@@ -36,3 +36,15 @@ The look rule that a ground is "controlled layers of detail", never photographic
 - **Then** the wall's foot: more of its own blocks, smaller ones with them.
 
 First on one limestone hall, beside these photographs; the owner sees it before every cave gets it.
+
+## What was learnt trying it apart
+
+On a page in the browser that draws a real cave's mesh with the game's own shader files (2027-01-01, throwaway).
+
+- **Flat sides that meet with no step read as crumpled paper**, however finely laid (`stones/crystals.wgsl` `facets_`, used as a height). The same surface **cut at a level** gives flakes: straight edges, sharp corners, a step. A few layers of them, each from its own surface, one behind the other, read as broken rock (`stones/courses.wgsl` `flakes_`); never one surface cut at several levels, which draws contour lines.
+- **What crumbles an edge is moving the place by flat sides too** (`crumbs_`), not by a soft swell, which makes it wave like cloth.
+- **The face between is rough at every size alike**, each half as wide some 0.6 as high (`rough_`).
+- A step in one of the picture's points stands in stitches once it is seen in depth: each point is painted as nine round it, their mean, and its climb across them (`pass/look_deep.wgsl`).
+- **A mesh with a corner each quarter of a metre cannot wander by less**: its sides are halved to 17 cm where it wanders (`forms/src/caves/finer.rs`), and only near.
+- A ledge its whole passage long is a shelf: a soft bed goes back along some 60 % of its length, a hard one along under a tenth (`build.rs` `went`).
+- An edge is worn by leaning its way out to that of all that meets there, in ragged patches; all along it, it looks airbrushed.

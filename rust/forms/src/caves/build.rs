@@ -191,6 +191,16 @@ impl Build {
         let [[ax, az], [bx, bz]] = [self.cracks[0].0, self.cracks[1].0];
         ax * bz - az * bx < 0.0
     }
+    /// How fast its beds climb along x and along z, m a m.
+    pub fn climbs(&self) -> [f32; 2] {
+        self.dips.map(|d| d as f32)
+    }
+    /// Where so many of its beds begin, from the one the lowest of these places is in up, as high in them as `told` tells.
+    pub fn from<const N: usize>(&self, places: &[[f32; 3]]) -> [f32; N] {
+        let low = places.iter().map(|p| self.told(p.map(f64::from))[1]).fold(f64::MAX, f64::min);
+        let (first, _) = self.beds.at(low - self.from);
+        core::array::from_fn(|k| (self.beds.end(first + k as i32) + self.from) as f32)
+    }
     /// The rows of cells along one of those ways, from before one place to past another.
     pub fn rows(&self, way: usize, [from, to]: [f64; 2]) -> Rows {
         let planes = [&self.cracks[0].1, &self.beds, &self.cracks[1].1][way];
