@@ -5,6 +5,8 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use crate::list::{FRAME, Pass, Res, life};
 
 pub const DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth32FloatStencil8;
+/// The water near the eye, from above (`waters.rs`).
+pub const BEDS_AS: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Uint;
 pub const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// Kinds of tiles, as the sorting numbers them: 1, far colours or sea in it; 2, a volcano's reach; 4, near land, with its ground's textures. Then open sea's;
 /// 4 and 5 where none of it is at one's feet; 5 where a glacier's clear ice is near, seen into; 5 where a frozen lake may be.
@@ -34,6 +36,8 @@ pub fn made(r: Res) -> Option<Made> {
         Res::Normal => one(F::Rg32Uint, 8),
         Res::Walls | Res::WallsWere => Made { layers: 3, ..one(COLOUR, 4) },
         Res::Depth => one(DEEP, 8),
+        // (No marks in it: `frame.rs` `marks_ops`.)
+        Res::Topped => one(F::Depth32Float, 4),
         // (Light, in floats. Read back by a test.)
         Res::Colour => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(F::Rgba16Float, 8) },
         // (Alike, so that they share their memory: the one is done with before the other is begun.)
@@ -52,10 +56,10 @@ pub fn made(r: Res) -> Option<Made> {
     })
 }
 
-const PICTURES: [Res; 15] = [Res::Marched, Res::MarchedFar, Res::CloudsNow, Res::CloudsNowFar, Res::CloudsWere, Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts, Res::Cast];
+const PICTURES: [Res; 16] = [Res::Marched, Res::MarchedFar, Res::CloudsNow, Res::CloudsNowFar, Res::CloudsWere, Res::Packed, Res::Normal, Res::Depth, Res::Topped, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts, Res::Cast];
 /// What a scene drawn only to be laid into another's has none of (`Scene::beside_only`): its smoothing over frames and what it keeps of them, its
 /// sun's rays, its water near the eye.
-pub const NOT_BESIDE: [Res; 4] = [Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
+pub const NOT_BESIDE: [Res; 5] = [Res::Topped, Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
 
 /// And what it has a point of, only there to be bound: the clouds near, never marched there.
 const POINT_BESIDE: [Res; 5] = [Res::Marched, Res::MarchedFar, Res::CloudsNow, Res::CloudsNowFar, Res::CloudsWere];
