@@ -62,7 +62,7 @@ const LAID: usize = 4;
 const LET_GO: usize = 16;
 /// How long a page takes to come in over what stood for it, s.
 const FADE: f64 = 0.6;
-/// As high as land stands, m: what is past the horizon may still be seen over it.
+/// As high as a planet's land stands, m: what is past the horizon may still be seen over it. A small moon's stands up to 35 km high: as its bounds tell.
 const HIGHEST: f64 = 9000.0;
 
 /// The rows of the table that tell how far each page has come in.
@@ -256,9 +256,9 @@ impl Afar {
     }
 
     /// A beat: the pages an eye at `eye` (the map's frame, m) wants within `sides` (as `Hiding` has them), its pixels `pixel` radians wide, the
-    /// nearest first; those it lacks baked as far as a beat may, once the map's squares they read are held, or those asked for; its table told. None
+    /// nearest first; those it lacks baked as far as a beat may, once the map's squares they read are held, or those asked for; its table told. `highest`: its land, m. None
     /// of it with today's look or land.
-    pub fn beat(&mut self, p: &Placed, squares: &Squares, (sides, pixel): (&[[f64; 4]], f64), eye: V3, now: f64) {
+    pub fn beat(&mut self, p: &Placed, squares: &Squares, (sides, pixel, highest): (&[[f64; 4]], f64, f64), eye: V3, now: f64) {
         let all = std::mem::take(&mut self.all);
         // (Bakes the card never took: baked again.)
         self.season += u32::from(all && !self.bakes.is_empty());
@@ -288,7 +288,7 @@ impl Afar {
         let finest = finest(p.globe.radius / 1000.0);
         let levels = if finest >= 2 { LEVELS as u8 } else { 1 };
         self.wanted.clear();
-        let look = Look { eye, radius, sides, pixel, levels };
+        let look = Look { eye, radius, sides, pixel, levels, highest: highest.max(HIGHEST) };
         for face in 0..6u8 {
             for (i, j) in (0..6u16).flat_map(|j| (0..6u16).map(move |i| (i, j))) {
                 look.at(Leaf { level: 0, face, i, j }, &mut self.wanted);
@@ -475,6 +475,7 @@ struct Look<'a> {
     sides: &'a [[f64; 4]],
     pixel: f64,
     levels: u8,
+    highest: f64,
 }
 impl Look<'_> {
     /// A place and those finer within it, each if it is seen as near as its level's pages are wanted for, with how near it is.
@@ -484,11 +485,11 @@ impl Look<'_> {
         let corner = |a: f64, b: f64| face_way(face, (f64::from(leaf.i) + a) / n, (f64::from(leaf.j) + b) / n).map(|v| v * self.radius);
         let c = corner(0.5, 0.5);
         let off = |a: V3, b: V3| long([a[0] - b[0], a[1] - b[1], a[2] - b[2]]);
-        let r = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].iter().fold(0.0f64, |r, (a, b)| r.max(off(c, corner(*a, *b)))) + HIGHEST;
+        let r = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].iter().fold(0.0f64, |r, (a, b)| r.max(off(c, corner(*a, *b)))) + self.highest;
         let (far, d) = (long(self.eye), off(self.eye, c));
         // (Past the horizon, as far as its highest land could still be seen over it; or out of the eye's sides.)
         if far > self.radius {
-            let sees = (far * far - self.radius * self.radius).sqrt() + ((self.radius + HIGHEST).powi(2) - self.radius * self.radius).sqrt();
+            let sees = (far * far - self.radius * self.radius).sqrt() + ((self.radius + self.highest).powi(2) - self.radius * self.radius).sqrt();
             if d - r > sees {
                 return;
             }
@@ -499,7 +500,7 @@ impl Look<'_> {
         // (How wide a point of it is, m: as its face's middle has them, less towards its edges and corners, as the cube's are.)
         let (s, t) = ((2.0 * f64::from(leaf.i) + 1.0) / n - 1.0, (2.0 * f64::from(leaf.j) + 1.0) / n - 1.0);
         let point = self.radius * 2.0 / (n * f64::from(SIDE)) * (1.0 + s * s + t * t).powf(-0.75);
-        let near = (d - r).max(far - self.radius - HIGHEST).max(1.0);
+        let near = (d - r).max(far - self.radius - self.highest).max(1.0);
         // (A pixel as wide as the far land reads its pages by: so far away, its ground seen so slant there, the sphere's; farPages.wgsl `bakedGround`.)
         let to = [self.eye[0] - c[0], self.eye[1] - c[1], self.eye[2] - c[2]];
         let slant = (dot(to, c) / (long(to) * long(c)).max(1.0)).max(0.05);

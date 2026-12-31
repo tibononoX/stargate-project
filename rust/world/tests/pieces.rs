@@ -328,7 +328,7 @@ fn the_highest_land_round_a_place_is_no_less_than_any_of_it() {
     let pool = Pool::for_this_computer();
     let (_, _, p) = opened(&pool);
     let (map, radius) = (&p.mapped.map, p.globe.radius);
-    let bounds = Bounds::new(map);
+    let bounds = Bounds::new(&p);
     let unit = |v: [f64; 3]| v.map(|c| c / v.iter().map(|c| c * c).sum::<f64>().sqrt());
     let height = |d: [f64; 3]| {
         let ((face, s, t), size) = (way_face(d), map.size);
@@ -354,4 +354,55 @@ fn the_highest_land_round_a_place_is_no_less_than_any_of_it() {
         }
     }
     println!("{asked} asked; up to {looser:.0} m over the land under one");
+}
+
+/// No ground of a world stands out of what its pieces are bounded by, or they are left out in full view: a small moon's widest craters are on none of its map
+/// and up to 16 km deep, and by its highest peak its land was not drawn (ticket 285).
+#[test]
+fn no_ground_stands_out_of_its_pieces_bounds() {
+    use world::map::ways::{aside, face_way, way_face};
+    use world::pieces::bounds::Bounds;
+    use world::pieces::nodes::across;
+    use world::tiles::{SIDE, TILE, TileKey, level_size};
+    use world::worlds::{Ground, Own};
+    let pool = Pool::for_this_computer();
+    for moon in ["planet-3000-3-moon-3", "planet-3000-3-moon-2"] {
+        let mut worlds = Worlds::new(1, 128, pool.threads());
+        let id = worlds.ask(Which::named(3000, moon).unwrap(), Need::Ahead, &pool).unwrap();
+        while worlds.get(id).unwrap().placed().is_none() {
+            worlds.beat(&[], &pool);
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let p = worlds.get(id).unwrap().placed().unwrap().clone();
+        let (bounds, mut own, mut room) = (Bounds::new(&p), Own::default(), [f64::INFINITY; 2]);
+        Ground::lent(&p, |ground| {
+            for k in 0..300 {
+                let (y, turn) = (1.0 - (f64::from(k) + 0.5) / 150.0, 2.399963 * f64::from(k));
+                let round = (1.0 - y * y).sqrt();
+                let q = [round * turn.cos(), y, round * turn.sin()];
+                let d = p.globe.from_map(q);
+                assert!(ground.hold_own(&p, d, &mut own));
+                let high = ground.here(&p, d).bed - p.globe.land[0];
+                let ((face, s, t), n) = (way_face(q), across(12));
+                let of = |c: f64| ((c * f64::from(n)) as u32).min(n - 1);
+                let [low, top] = bounds.of(world::pieces::Node { face: face as u8, depth: 12, i: of(s), j: of(t) });
+                assert!(low <= high && high <= top, "{moon}: {high:.0} m high at {q:?}, its piece from {low:.0} to {top:.0}");
+                room = [room[0].min(high - low), room[1].min(top - high)];
+            }
+        });
+        println!("{moon}: its ground no nearer than {room:.0?} m to its pieces' lowest and highest");
+        // (Nor does any river of a world without water cut its land down to the floor of a hollow it crossed: its squares stood up to 27.9 km under its map.)
+        let map = &p.mapped.map;
+        let cut = (0..6 * map.size * map.size).step_by(1201).map(|c| {
+            let (n, face) = (map.size, c / map.size / map.size);
+            let way = face_way(face, ((c % n) as f64 + 0.5) / n as f64, ((c / n % n) as f64 + 0.5) / n as f64);
+            let ((face, s, t), all) = (way_face(aside(way, map.radius_km)), f64::from(level_size(1)));
+            let (i, j) = ((s * all) as u32, (t * all) as u32);
+            let square = p.mapped.square(TileKey { level: 1, face: face as u32, i: i / TILE, j: j / TILE });
+            map.cells[4 * c] - square.land[4 * ((j % TILE + 1) as usize * SIDE + (i % TILE + 1) as usize)]
+        });
+        let cut = cut.fold(0.0, f32::max);
+        println!("{moon}: its squares up to {cut:.0} m under its map");
+        assert!(cut < 6000.0, "{moon}: its squares {cut:.0} m under its map");
+    }
 }
