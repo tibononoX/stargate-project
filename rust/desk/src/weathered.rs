@@ -21,11 +21,12 @@ impl crate::flown::Flown {
     pub(crate) fn weathered(&self, (card, scene): (&Card, &Scene), (stands, foot, seed): (&Stands, &Foot, u32), creepers: &Creepers) {
         let light = &self.over.light;
         let year = Year::at(light.hour.season, Year::of(self.over.place(), 0.0).snows);
-        let l = lain(stands, foot, year, light.sky.airless(), creepers.leaves.map(|(_, green)| green));
+        let off = self.berths.wearing.off;
+        let l = if off { Lain::default() } else { lain(stands, foot, year, light.sky.airless(), creepers.leaves.map(|(_, green)| green)) };
         let on = creepers.leaves.map(|(on, _)| on).unwrap_or_default();
-        let round = std::array::from_fn(|k| std::array::from_fn(|i| on.round[4 * k + i]));
-        let [film, moss, dust, cold] = told(&l, f64::from(on.dhd), f64::from(seed % 97) * 0.37);
-        let [rubbed, stained, scuffed] = kept(seed, stands, foot, light.sky.airless()).map(|v| v as f32);
+        let round = std::array::from_fn(|k| std::array::from_fn(|i| if off { 0.0 } else { on.round[4 * k + i] }));
+        let [film, moss, dust, cold] = told(&l, if off { 0.0 } else { f64::from(on.dhd) }, f64::from(seed % 97) * 0.37);
+        let [rubbed, stained, scuffed] = kept(seed, stands, foot, light.sky.airless()).map(|v| if off { 0.0 } else { v as f32 });
         scene.worn_told(&card.queue, &Worn { film, moss, dust, cold, round, kept: [rubbed, stained, scuffed, cold[3]] });
     }
 }
