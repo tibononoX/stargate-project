@@ -17,3 +17,5 @@ lacks where the code behind is long: a kind.
 **What does a part of it cost?** Take it out and time the view, several ways from one start of the game: `--tries` ([benches and pictures](../systems/benches-and-pictures.md)). Read alone, a shader misleads.
 
 **Held by** `cargo build -p draw` (each text checked whole), `cargo test -p make`.
+
+**A trap**: `fract(sin(n) * 43758.5453)` can come out a hair under nought on the card, which rounds its two halves apart, and any noise made of it with it. `pow`, `sqrt` or `log` of it is then no number, and takes with it all the light it is added to (the northern lights had holes in stripes, 2026-12-31): cube it by a product, or take its `abs`.

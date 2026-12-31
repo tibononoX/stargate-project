@@ -170,3 +170,32 @@ fn nights_to_look_at() {
         }
     }
 }
+
+/// A moon's light, and the giant's, comes from where its disc is seen: by its glow in the air, a near moon's stood four degrees over it (ticket 272).
+#[test]
+fn a_moon_s_light_comes_from_its_disc() {
+    let (mut told, mut widest) = (0, 0f64);
+    // (A near moon; a giant's moon.)
+    for seed in [413, 114] {
+        let sky = sky_of(seed);
+        let mut h = Hour::default();
+        for n in 0..200 {
+            sky.at(1.7972e12 + f64::from(n) * 1.37e6, None, &Eye::GATE, &mut h);
+            for b in &h.lights {
+                let (disc, middle) = match b.of {
+                    LightOf::Moon(i) => (h.moons[i].at, h.heavens.moons_of(rules::heavens::Round::Home).nth(i).unwrap().at),
+                    LightOf::Giant => (h.giant.unwrap().at, h.heavens.giant.unwrap().at),
+                    _ => continue,
+                };
+                // (The sky's ways: ahead where the land's have back.)
+                let apart = |a: V3, b: V3| (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f64>().sqrt().to_degrees();
+                assert!(apart([b.at[0], b.at[1], -b.at[2]], disc) < 1e-6, "world {seed}: {:?} from {:?}, its disc at {disc:?}", b.of, b.at);
+                let far = middle.iter().map(|c| c * c).sum::<f64>().sqrt();
+                widest = widest.max(apart(middle.map(|c| c / far), b.at));
+                told += 1;
+            }
+        }
+    }
+    println!("{told} told, up to {widest:.2} degrees from where they are from their world's middle");
+    assert!(told > 100 && widest > 3.0, "{told} told, {widest:.2} degrees");
+}
