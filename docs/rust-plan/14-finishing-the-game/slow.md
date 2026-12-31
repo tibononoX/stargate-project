@@ -28,6 +28,7 @@ The look stays the same. Figures: 2560x1440, Ultra, the owner's card, alone (`--
 | The computer's memory kept by the makers of trees, stones and grass, besides ticket 257's | a reader of the ground each, one or two: 1.1 GB of the game's 2 | Debug - Freezes | the map lends them now, six kept with it at the most (`Ground::lent`, `Mapped::reads`); to be counted in the game |
 | One frame as one comes down under 50 km | 60 ms, sampled | Debug - Freezes | in: the near ground's 320 MB made on a job's thread (`desk/src/ringed.rs`) |
 | The jumper's seat in flight | 52 to 57 on the mean over 3 km, 82 with the eye still | Debug - Sky and space speed | a lead from the runs' logs: steady, it holds the limit; the mean falls by late frames as new land and looks come (Debug - Freezes has those). To be timed flown, steady |
+| The frame's orders written into the card's lists on the window's thread | 17 to 21 % of that thread flown low in a jumper's seat, by samples | Debug - Sky and space speed | written: two threads of the frame's own close its parts beside it (`draw/src/cuts.rs`, `Hands`); waits for a timing |
 | The walls' two sets of kept pictures | 118 MB of the card, 88 before the far ground's | Debug - Freezes | counted with the rest for small cards |
 
 ## Done
