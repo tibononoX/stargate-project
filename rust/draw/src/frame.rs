@@ -233,7 +233,7 @@ impl Scene {
                 Res::Walls => &self.pictures.walls[usize::from(self.aside.walls.turned)].1,
                 Res::FarAir => &self.data.airs,
                 Res::Dotted => &self.data.dotted,
-                Res::Beds => std::slice::from_ref(&self.data.tops.beds),
+                Res::Beds => self.waves.as_ref().map_or(&[][..], |w| std::slice::from_ref(&w.tops.beds)),
                 _ => &[],
             };
             if !layers.is_empty() {
@@ -289,8 +289,7 @@ impl Scene {
                 self.pieces(p, base, 1, Pieces::Fine);
                 self.pieces(p, base, 1 | COARSE, Pieces::Coarse);
             }
-            "bed" => self.beds_drawn(p, base),
-            "water" | "water_early" | "water_laid" => self.water_drawn(p, base),
+            "bed" | "water" | "water_early" | "water_laid" => self.water_drawn(p, base),
             "coarse" if self.given.fine == self.given.all => {}
             "mark" | "colour" => {
                 for kind in 0..KINDS {

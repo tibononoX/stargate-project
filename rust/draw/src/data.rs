@@ -14,8 +14,6 @@ pub struct Data {
     pub(crate) airs: [wgpu::TextureView; 2],
     /// What the far trees seen as dots are told, its layers as their pass draws into them (`dotted.rs`).
     pub(crate) dotted: [wgpu::TextureView; 4],
-    /// The water's top near the eye (`waters.rs`).
-    pub(crate) tops: crate::waters::Tops,
     pub samplers: HashMap<&'static str, wgpu::Sampler>,
     pub pieces: wgpu::Buffer,
     pub grid: wgpu::Buffer,
@@ -123,9 +121,7 @@ impl Data {
         pictures.insert(DRAWN.to_string(), whole);
         let dotted = crate::dotted::Dotted::new(device, false);
         pictures.insert(crate::dotted::NAME.to_string(), dotted.whole);
-        let tops = crate::waters::Tops::new(device, false);
-        pictures.insert(crate::waters::NAME.to_string(), tops.beds.clone());
-        for p in g.pictures.iter().filter(|p| p.name != DRAWN && p.name != crate::dotted::NAME && p.name != crate::waters::NAME) {
+        for p in g.pictures.iter().filter(|p| p.name != DRAWN && p.name != crate::dotted::NAME) {
             let (view, size) = match p.format {
                 Format::Depth => depths.get_or_insert_with(|| Depths::new(device)).made(device, queue, p)?,
                 Format::Colour(format, each) => picture(device, queue, p, format, each)?,
@@ -148,7 +144,7 @@ impl Data {
             let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
             pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         }
-        Ok(Data { buffers, pictures, airs, dotted: dotted.layers, tops, samplers: samplers(device), pieces, grid, index, walls, bytes })
+        Ok(Data { buffers, pictures, airs, dotted: dotted.layers, samplers: samplers(device), pieces, grid, index, walls, bytes })
     }
 }
 

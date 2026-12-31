@@ -557,7 +557,7 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
         Res::Screen => (screen, 1),
         Res::FarAir => (wgpu::TextureFormat::Rgba16Float, crate::data::AIR[2]),
         Res::Dotted => crate::data::DOTTED,
-        Res::Beds => (crate::waters::BEDS_AS, 1),
+        Res::Beds => (pictures::BEDS_AS, 1),
         _ => pictures::made(r).map_or((pictures::COLOUR, 1), |m| (m.format, m.layers)),
     };
     let one = |format| Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL });

@@ -2,12 +2,12 @@
 //! under it (`pass/water.wgsl`), its depth first. How deep the water is there it has from the land's pieces, drawn flat from above just before (`pass/bed.wgsl`).
 use core::ops::Range;
 
+use crate::pictures::BEDS_AS;
 use crate::scene::Scene;
 use world::pieces::Quarter;
 
 /// The picture of the water from above: its points a side, 2 m each (`beds.wgsl`, `BEDS_` twice).
 pub(crate) const BEDS: u32 = 768;
-pub(crate) const BEDS_AS: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Uint;
 pub(crate) const NAME: &str = "u_beds";
 /// A ring of the net is so many edges from its middle to its side; how many rings; how many edges of one the next smaller surely covers, from the middle (it is laid up to one of
 /// its own edges aside, and its last is on this one's net).
@@ -41,6 +41,12 @@ impl Tops {
         let all = index.len() as u32;
         let index = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("the water's net"), contents: base::bytemuck::cast_slice(&index), usage: wgpu::BufferUsages::INDEX });
         Tops { beds: beds.create_view(&Default::default()), index, past, all }
+    }
+    /// Its top, ring by ring, the nearest first.
+    fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
+        p.set_index_buffer(self.index.slice(..), wgpu::IndexFormat::Uint16);
+        p.draw_indexed(0..self.all, 0, 0..1);
+        p.draw_indexed(self.past..self.all, 0, 1..RINGS);
     }
 }
 /// A ring's triangles, those over the smaller ones first; from which on they are not.
@@ -80,26 +86,17 @@ pub(crate) fn near(quarters: &[Quarter], radius: f64, reach: f64, out: &mut Vec<
 }
 
 impl Scene {
-    /// The water from above: the land's pieces near.
-    pub(crate) fn beds_drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &str) {
-        if self.with(p, base, None).is_none() {
-            return;
-        }
+    /// The water near the eye: from above, by the land's pieces near; its top.
+    pub(crate) fn water_drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &str) {
+        let Some(tops) = self.waves.as_ref().map(|w| &w.tops).filter(|_| self.with(p, base, None).is_some()) else { return };
+        if base == "bed" { self.beds_drawn(p) } else { tops.draw(p) }
+    }
+    fn beds_drawn(&self, p: &mut wgpu::RenderPass<'_>) {
         p.set_vertex_buffer(0, self.data.grid.slice(..));
         p.set_vertex_buffer(1, self.data.pieces.slice(..));
         p.set_index_buffer(self.data.index.slice(..), wgpu::IndexFormat::Uint16);
         let triangles = (self.given.index.len() / 2) as u32;
         self.watered.iter().for_each(|these| p.draw_indexed(0..triangles, 0, these.clone()));
-    }
-    /// Its top, ring by ring, the nearest first.
-    pub(crate) fn water_drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &str) {
-        if self.with(p, base, None).is_none() {
-            return;
-        }
-        let tops = &self.data.tops;
-        p.set_index_buffer(tops.index.slice(..), wgpu::IndexFormat::Uint16);
-        p.draw_indexed(0..tops.all, 0, 0..1);
-        p.draw_indexed(tops.past..tops.all, 0, 1..RINGS);
     }
 }
 

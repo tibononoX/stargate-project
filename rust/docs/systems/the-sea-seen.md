@@ -11,7 +11,7 @@ What light the sea, a lake and a river send to the eye: the sky and the star off
 - `world/rules/flow.wgsl`
 - `world/rules/openSea.wgsl`
 - `world/rules/mirrored.wgsl`
-- `world/src/moment/waves.rs`
+- `world/src/moment/waves.rs`, `world/src/moment/waves/lake.rs`
 - `world/rules/seaWaves.wgsl`
 - `draw/shaders/pass/sea_waves.wgsl`
 - `draw/shaders/pass/sea_asked.wgsl`
@@ -102,7 +102,6 @@ A wind: `seaWind_`. How a wind raises waves: `Raised::by`, `sheltered`, the swel
 - The card's waves are the processor's, `the_card_s_waves_are_the_processor_s`; as high as their wind raises them, `a_sea_is_as_high_as_its_wind_raises_it`; where they stand for all, `a_crest_stands_where_it_does_for_all`; what a pixel cannot show is in its roughness, `what_a_pixel_cannot_show_goes_into_its_roughness`.
 - As much of a sea is white as its wind makes it, from near and from high up: `a_sea_is_as_white_as_its_wind_makes_it`, `a_sea_whitens_with_its_wind`.
 - From 40 m, 4 km and 20 km up the star's path lies on it and the sea beside is the sky's, never black: `the_open_sea_gives_back_its_star_and_its_sky`.
-
 - A deep sea's floor is never taken from its points, which tell 256 m at the most: `a_deep_sea_s_floor_is_its_map_s`.
 - Its floor lies within what is told of it first: `the_sea_s_floor_lies_within_what_is_told_of_it_first`.
 
