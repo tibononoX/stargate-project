@@ -103,7 +103,7 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
       - jumper: no tree waited for where none is looked at (`Flown::bare`), and one world 107 for the two worlds beside and the card lost near its moon. Its seven tests took 9 min 20 s after the first shaders, from 10 min with them kept: `its_cabin_and_its_hull_show_in_space` waited
         108 s for its woods there, 17 s the run before.
       - trees: world 35 opened once, not twice, and the run at the bamboo ends once he is stopped: 4 min, 51 s of it shaders, from 7 min 30 s, 171 s of it shaders.
-      - card: only what is drawn is waited for (`scene_soon`), not the programs left for later: 169 s, from 1,128 s with every shader made anew.
+      - card: only what is drawn is waited for (`scene_soon`), not the programs left for later: 169 s with most shaders kept, some 10 min in the hand-over's run after a day's merges, from 1,128 s with every shader made anew. Still the slowest here: next, which of its texts must be made anew at all.
   11. **`desk` memory had seen nothing from 2026-12-24 to 2026-12-31**: who asks is told by the functions' names, and a test started under its steady name did not find its .pdb. The .pdb goes with it now (`rust/tools/steady.cjs`), and the test
       fails where no name is known (`none_of_ours`, `desk/tests/common/told.rs`). What it had missed is mended: a ship's wear read every ship's numbers from their files' text twice a second; a tilted ship's boxes and a trunk's post asked for a list each;
       a world's year was rounded through a text; the caves' maker was made anew each beat. Each way to an ask has its names looked for once: 336 s beside other jobs, with the names, from 2,054 s; without them it took some 5 min.
