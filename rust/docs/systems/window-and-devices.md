@@ -12,7 +12,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/main.rs`
 - `desk/src/told.rs`
 - `desk/src/open.rs`
-- `desk/src/window.rs`, `desk/src/window/pressed.rs`, `desk/src/window/screen.rs`, `desk/src/window/telling.rs`
+- `desk/src/window.rs`, `desk/src/window/lost.rs`, `desk/src/window/pressed.rs`, `desk/src/window/screen.rs`, `desk/src/window/telling.rs`
 - `desk/src/in_step.rs`
 - `desk/src/coming.rs`
 - `desk/src/fly.rs`
@@ -44,7 +44,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 
 **For the Ascended Editor** (2026-12-22, [its page](the-ascended-editor.md)): the window's world beaten through the world's frame door, `desk::played::beat`, the editor's too; `window::Maker` (a world made on a thread of its own: `new`, its `loading` told meanwhile, `there`, `taken`), the game's and the editor's; `Screened::reading` (the game's screens for another program's view, the player's settings read, never written) and `Screened::applied` (the settings in the world and its scene, not the window; `apply` the window's full screen with it); `Told::glow` (`--glow`, F2): [the light shown](the-light-shown.md).
 
-Door sum: `19f4face`
+Door sum: `22c47eff`
 
 ## In and out
 
@@ -55,6 +55,9 @@ Door sum: `19f4face`
 Its main thread, where the window and all it draws run, has 8 MB of stack (`desk/build.rs`, for Windows' compiler): Windows gives a first thread 1 MB, which a release build overflowed as its window opened (2026-12-21). A world is made beside it (`coming.rs`), on a thread of its own with as much stack, so that the window answers all the while: moved, sized, closed, its loading screen drawn at the player's frame rate (the owner, 2026-12-23: "During loading even tho the windows actually works fine, the window hangs visually"). A world in flight is handed on by value as it is made, a copy on the stack each time: its HUD is boxed for that, and what grows large in it is to be (`a_view_is_small_enough_to_be_handed_on`). Closed, it waits for no job in hand: a shader left for later may be 20 s from its end. Each beat of the window: the profiler's clock, a lost card, the keys, the files that changed, the screen's picture, the world's beat ([flown over](a-world-flown-over.md)) or a view's `look`, `draw`, sent. The mouse's pointer looks as what is under it asks (`ui::Screens::pointer`, `caught::looks`; the Ascended Editor's too). `Screen` holds what is the card's own, and is made anew with it.
 
 **Frames in step with the screen** (`in_step.rs`, 2026-12-25): a screen shows a frame at its refreshes alone, so a frame ready now just before one, now just after, is seen for one refresh, then for three, though each was made in as long. Windows tells at which refresh each was shown (`InStep::sent`; [the run's log](profiler.md) counts for how many each was seen). Where the player's limit is within 3 % of a whole number of refreshes, the frames are that many apart (59.5 a second for 60 on a screen of 119), begun so that they end halfway between two refreshes, moved there by 3 % of one at a time (`next`). Any other limit is kept as it was told; so it is where Windows does not say. Low and fast over the land at 60 on a screen of 119, 1,540 frames: seen for two refreshes 92.3 % of them, 97.2 % in step, those that were not but 18 in the two seconds the world opened in.
+
+- **Its memory is taken 32 MB at a time** (`card.rs` `BLOCK`; `--blocks` for another, to compare), what is larger by itself: by wgpu's own 256 a flight to a moon and back left 5.6 GB taken for 3.7 used.
+**A lost card, and one with no memory left** (`window/lost.rs`, `Card::met`, 2026-12-30: on a card of 4 GB the game stopped with "Out of Memory"). Both are met alike: the card is given up, which frees all it held, another is asked for, and all is made again on it, the eye where it was; what goes wrong in the frame it is lost in is left there (`Running::goes_on`), each part of the world lent for its drawing put back (`lent.rs`). One that ran short has less to hold from then on (`Flown::thrifty`): two other worlds with their scenes at the most in place of three, the one gone to always among them. The same as soon as Windows leaves the game under 700 MB of the card (`TIGHT`, read by the run's log every two seconds, on its own thread), so that it does not run short at all. Three times in a row, and the run ends saying so. `--room=25` has a card run short at a quarter of its memory; `held`, an order, tells what it holds by name.
 
 **With no screen** (`window/screen.rs`, `--unseen`, 2026-12-30): a driven copy on a computer reached over the network, where Windows lets no program show a picture ([the laptop](../../../docs/workflow/16-the-laptop.md)), draws into a picture kept on the card, as large as `--size` has it, which its orders read as they would the window's; the rest of the game knows nothing of it.
 
@@ -74,7 +77,7 @@ An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pre
 - Started by a double click it goes on where the player was: `started_by_a_double_click_it_goes_on_where_the_player_was`.
 - What is told and not known is refused: `what_is_not_known_is_refused`.
 - Where a run was is read back as it was written: `a_place_written_is_read_the_same`; no file, or one of another making, starts as told: `no_file_or_an_old_one_starts_as_told`.
-- A card lost on purpose is met: `a_lost_card_is_met`.
+- A card lost on purpose is met: `a_lost_card_is_met`; one that runs short, three times in a row at the most: `a_card_is_asked_for_again_so_many_times`.
 - While a world loads, nothing is taken from the player (keys, mouse, pads, Esc's menu): `a_world_being_loaded_takes_nothing_from_the_player`.
 
 ## Why so

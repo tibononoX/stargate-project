@@ -84,7 +84,7 @@ impl Default for Afar {
 }
 
 /// Its six faces asked back, as they are, not waited for (the card's polled each frame).
-pub(crate) fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, cube: &wgpu::Texture) -> (wgpu::Buffer, Arc<AtomicBool>) {
+pub(crate) fn read_back(device: &wgpu::Device, queue: &draw::writes::Queue, cube: &wgpu::Texture) -> (wgpu::Buffer, Arc<AtomicBool>) {
     let side = cube.width();
     let row = side * 4;
     let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
@@ -92,7 +92,7 @@ pub(crate) fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, cube: &wgpu:
     let mut encoder = device.create_command_encoder(&Default::default());
     let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(side) };
     encoder.copy_texture_to_buffer(cube.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &buffer, layout }, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 });
-    queue.submit([encoder.finish()]);
+    queue.send(encoder.finish());
     let here = Arc::new(AtomicBool::new(false));
     let flag = here.clone();
     buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| flag.store(r.is_ok(), Relaxed));
@@ -139,11 +139,16 @@ impl Afar {
     /// The card lost, and every cube with it: those still wanted are baked again on the next.
     pub fn lost(&mut self) {
         self.kept.clear();
-        self.home = None;
+        (self.home, self.halver) = (None, None);
+        // (The one being made: its sky and its land are there still, what its ground is baked in is made again.)
+        self.making = match self.making.take() {
+            Some(Making::Baking(w, place, over, _) | Making::Made(w, place, over, _)) => Some(Making::Over(w, place, Asked::there(Some(*over)))),
+            other => other,
+        };
     }
     /// A frame: those asked for (by the map and the sky) marked wanted, finer ones not let go, the last of those not kept made (`time`: the game's, its
     /// seasons'), baked by `scene` once made.
-    pub fn beat(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), pool: &Pool, scene: &Scene, wanted: &[Ask], time: f64) {
+    pub fn beat(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), pool: &Pool, scene: &Scene, wanted: &[Ask], time: f64) {
         self.beats += 1;
         for k in &mut self.kept {
             if wanted.contains(&k.ask) {
@@ -226,7 +231,7 @@ impl Afar {
         self.making = Some(Making::Begins(w, pool.ask(Need::Ahead, move |_| begins())));
     }
     /// Its ground baked and kept, its moment told as at its gate, far over it; false, the program not there yet.
-    fn baked(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, (w, place, over, with): (Ask, &Arc<Placed>, &mut Over, &mut Baking), time: f64) -> bool {
+    fn baked(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), scene: &Scene, (w, place, over, with): (Ask, &Arc<Placed>, &mut Over, &mut Baking), time: f64) -> bool {
         let Some(worlds) = &self.worlds else { return false };
         let Some(squares) = worlds.ids().find_map(|id| worlds.get(id)).map(|x| &x.squares) else { return false };
         let mut moment = Moment::default();

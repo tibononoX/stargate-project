@@ -4,7 +4,8 @@ use base::num::{I8, M8, U8, V4, Wide};
 
 use super::Globe;
 use crate::caves::bare::Bare;
-use super::trees::{BORDER, ROUND, TILE, Tile, What, give};
+use super::trees::{BORDER, ROUND, TILE, Tile, give};
+use crate::grown::{ACROSS, SIDE};
 use crate::given::{Block_, Frame, Lattices, Map_, World_};
 use crate::numbers::stones::size_of;
 use crate::{lies, places, roof, under};
@@ -28,7 +29,6 @@ pub struct Maker {
     pub frame: Box<Frame>,
     pub lattices: Lattices,
     grown: Vec<Cell>,
-    trees: Vec<Cell>,
     roofed: Vec<Cell>,
     wide: Vec<f64>,
     /// Who keeps its caves' mouths bare.
@@ -37,42 +37,46 @@ pub struct Maker {
 impl Default for Maker {
     fn default() -> Maker {
         use base::bytemuck::Zeroable;
-        Maker { frame: Box::new(Frame::zeroed()), lattices: Lattices::zeroed(), grown: Vec::new(), trees: Vec::new(), roofed: Vec::new(), wide: Vec::new(), bare: Bare::default() }
+        Maker { frame: Box::new(Frame::zeroed()), lattices: Lattices::zeroed(), grown: Vec::new(), roofed: Vec::new(), wide: Vec::new(), bare: Bare::default() }
     }
 }
 impl Maker {
-    /// A tile from its world: `high`, a height near its ground's over the sea, m.
-    pub fn make(&mut self, globe: &Globe, t: Tile, high: f64, read: Read<'_>, out: &mut Vec<Cell>) {
-        if t.what == What::Big {
-            // (What may grow there first: what lies big keeps off every tree's place.)
-            give(globe, Tile { what: What::Trees, ..t }, 0, high, &mut self.frame, &mut self.lattices);
-            globe.give(&mut self.frame);
-            globe.look(&mut self.frame);
-            grown(&self.frame, &self.lattices, read, ROUND, &mut self.trees);
-        }
+    /// A tile's numbers, from its world: what is worked out next is its. `high`, a height near its ground's over the sea, m.
+    pub fn give(&mut self, globe: &Globe, t: Tile, high: f64) {
         give(globe, t, 0, high, &mut self.frame, &mut self.lattices);
         globe.give(&mut self.frame);
         globe.look(&mut self.frame);
-        self.stood(t.what, read, out);
     }
-    /// The same from what `frame` and `lattices` hold already, the trees round what lies big worked out.
-    fn stood(&mut self, what: What, read: Read<'_>, out: &mut Vec<Cell>) {
-        match what {
-            What::Small => {
-                grown(&self.frame, &self.lattices, read, 0, out);
-                apart(&self.frame, read.numbers, &mut self.wide, out);
-            }
-            What::Big => {
-                grown(&self.frame, &self.lattices, read, ROUND, &mut self.grown);
-                clear(&self.frame, read, [&self.grown, &self.trees], out);
-            }
-            What::Trees => {
-                grown(&self.frame, &self.lattices, read, BORDER, &mut self.grown);
-                storeys(&self.frame, read, &self.grown, &mut self.roofed, out);
+    /// What would grow in these of its blocks (`grown::SIDE` cells along a side, a bit each), each put in its place among a tile's cells.
+    pub fn blocks(&self, r: Read<'_>, which: u64, out: &mut [Cell]) {
+        let mut s = places::eight::State::new(&self.frame, r.numbers, &self.lattices, r.map, r.cells, r.climate, r.tiles, r.places);
+        for k in (0..ACROSS * ACROSS).filter(|k| which >> k & 1 != 0) {
+            let (a, from) = (k % ACROSS * SIDE, k / ACROSS * SIDE);
+            for b in from..from + SIDE {
+                s.grownCell(M8::all(true), i32::lanes(|n| a + n as i32), b);
+                let parts = [s.o.x, s.o.y, s.o.z, s.o.w].map(U8::array);
+                let row = &mut out[(b * TILE + a) as usize..][..SIDE as usize];
+                row.iter_mut().enumerate().for_each(|(n, c)| *c = Cell::from(parts.map(|p| p[n])));
             }
         }
     }
+    /// A tile's small things.
+    pub fn small(&mut self, read: Read<'_>, out: &mut Vec<Cell>) {
+        grown(&self.frame, &self.lattices, read, 0, out);
+        apart(&self.frame, read.numbers, &mut self.wide, out);
+    }
+    /// Its big ones, by the trees that would grow there (`ROUND` round).
+    pub fn big(&mut self, read: Read<'_>, trees: &[Cell], out: &mut Vec<Cell>) {
+        grown(&self.frame, &self.lattices, read, ROUND, &mut self.grown);
+        clear(&self.frame, read, [&self.grown, trees], out);
+    }
+    /// Its trees, by those that would grow there (`BORDER` round).
+    pub fn trees(&mut self, read: Read<'_>, trees: &[Cell], out: &mut Vec<Cell>) {
+        storeys(&self.frame, read, trees, &mut self.roofed, out);
+    }
 }
+/// (A block's row is worked out at once.)
+const _: () = assert!(SIDE == 8);
 
 /// How many cells round a tile the lower storey looks: the roof is worked out so far out.
 const UNDER: i32 = 3;

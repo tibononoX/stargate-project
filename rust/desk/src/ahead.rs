@@ -144,7 +144,11 @@ pub struct Making {
     count: u64,
     /// The programs their scenes are opened with.
     pub(crate) kinds: Kinds,
+    /// The card is short of memory: no more than `FEW` held, but for the first wanted.
+    pub(crate) thrift: bool,
 }
+/// Those held on a card short of memory (some 400 MB each): the one gone to and the one left.
+const FEW: usize = 2;
 impl Making {
     /// A world's sky, land and scene asked for, its land as fine as one's own (`detail`), unless they are there or there is no room for one more
     /// (`room_for`): the first wanted before the worlds made ahead of it (`Need::UnderTheFeet`), or with four held those made after it kept it
@@ -167,12 +171,21 @@ impl Making {
         if busy || (rank > 0 && self.made.iter().any(|a| a.scene.programs.waiting())) {
             return false;
         }
-        if self.made.len() < SCENES {
+        if self.made.len() < if rank > 0 { self.most() } else { SCENES } {
             return true;
         }
         let ranked = |id: u32| wanted.iter().position(|w| *w == id).unwrap_or(usize::MAX);
         let last = self.made.iter().enumerate().filter(|(_, a)| !kept.contains(&a.id) && ranked(a.id) > rank).max_by_key(|(_, a)| ranked(a.id)).map(|(k, _)| k);
         last.map(|k| self.made.swap_remove(k)).is_some()
+    }
+    fn most(&self) -> usize {
+        if self.thrift { FEW } else { SCENES }
+    }
+    /// One too many for a card short of memory: the one ranked last, never the first wanted nor one drawn beside (`room_for`).
+    pub(crate) fn spare(&mut self, wanted: &[u32], kept: &[u32]) -> Option<Ahead> {
+        let ranked = |id: u32| wanted.iter().position(|w| *w == id).unwrap_or(usize::MAX);
+        let last = self.made.iter().enumerate().filter(|(_, a)| !kept.contains(&a.id) && ranked(a.id) > 0).max_by_key(|(_, a)| ranked(a.id)).map(|(k, _)| k);
+        last.filter(|_| self.made.len() > self.most()).map(|k| self.made.swap_remove(k))
     }
     /// The one being made: its sky and its land, or its scene.
     fn begun(&self) -> Option<u32> {
@@ -310,6 +323,7 @@ impl Making {
     pub fn lost(&mut self) {
         self.kinds.lost();
         self.made.clear();
+        (self.opening, self.kept) = (None, None);
     }
     /// A world let go of: what was made for it too.
     pub fn let_go(&mut self, id: u32) {

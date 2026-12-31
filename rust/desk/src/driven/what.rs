@@ -137,8 +137,8 @@ fn grows(p: &Placed, chart: &world::moment::Chart, (eye, way): (V3, V3), to: f64
             best = all.iter().find(of).map(|(name, _)| (name.clone(), t, tall));
         }
     };
-    let (size, near) = (p.mapped.map.size, |t: f64| chart.way([eye[0] + t * way[0], eye[2] + t * way[2]], radius));
-    let mut woods = Woods::new(size);
+    let near = |t: f64| chart.way([eye[0] + t * way[0], eye[2] + t * way[2]], radius);
+    let mut woods = Woods::default();
     woods.hold(p, near(0.5 * to), 0.5 * to + 10.0, 9);
     for t in woods.standing() {
         let (kind, age) = (t.tree / AGES, t.tree % AGES);
@@ -147,7 +147,7 @@ fn grows(p: &Placed, chart: &world::moment::Chart, (eye, way): (V3, V3), to: f64
         }
     }
     for what in [What::Big, What::Small] {
-        let mut strewn = Strewn::new(size, what);
+        let mut strewn = Strewn::new(what);
         strewn.hold(p, near(0.5 * to), 0.5 * to + 3.0, 16);
         strewn.lying().for_each(|t| puts(Kinds::Thing(t.kind), t.on(p, chart).0, t.foot, t.size));
     }

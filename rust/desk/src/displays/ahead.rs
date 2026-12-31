@@ -128,7 +128,7 @@ impl Ahead {
         (self.held, self.asked) = (None, None);
     }
     /// A frame: what was read taken and laid on the card, what is looked at asked for.
-    pub fn beat(&mut self, pool: &Pool, place: &Arc<Placed>, queue: &wgpu::Queue, scene: &Scene) {
+    pub fn beat(&mut self, pool: &Pool, place: &Arc<Placed>, queue: &draw::writes::Queue, scene: &Scene) {
         let wanted = self.wanted.take();
         if let Some(s) = self.asked {
             let (high, covers) = (&mut self.high, &mut self.covers);

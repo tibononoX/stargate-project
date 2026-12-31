@@ -87,7 +87,7 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Re
     }
     let pool = Pool::for_this_computer();
     if t.window() {
-        return window::open(window::Opened { told: t, root, folder, pool, reports: reports.clone(), began }, window::Page);
+        return window::open(window::Opened { told: t, root, folder, late: base::late::Late::of(&pool), pool, reports: reports.clone(), began }, window::Page);
     }
     let card = Card::new(t.by)?;
     println!("{}", card.name);

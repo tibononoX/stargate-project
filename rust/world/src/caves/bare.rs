@@ -37,26 +37,21 @@ impl Placed {
     }
 }
 
-/// Who keeps the mouths near a tile bare: a reader of the land of its own.
+/// Who keeps the mouths near a tile bare.
 #[derive(Default)]
 pub struct Bare {
-    ground: Option<(usize, Ground)>,
     own: Own,
     cells: Vec<Cell>,
     sites: Vec<Arc<Site>>,
 }
 impl Bare {
-    /// Those whose mouth a tile so many cells wide may reach.
-    pub fn look(&mut self, p: &Placed, t: Tile, wide: f64) {
-        let (size, radius) = (p.mapped.map.size, p.globe.radius);
+    /// Those whose mouth a tile so many cells wide may reach; `ground`: a reader of the land (`Ground::lent`).
+    pub fn look(&mut self, p: &Placed, t: Tile, wide: f64, ground: &mut Ground) {
+        let radius = p.globe.radius;
         let at = |a: f64, b: f64| p.globe.from_map(p.lattice.way(t.face, (f64::from(t.i) + a) * wide, (f64::from(t.j) + b) * wide));
         let d = at(0.5, 0.5);
         let reach = radius * [[0.0, 0.0], [1.0, 1.0]].map(|[a, b]| length::<3>(core::array::from_fn(|k| at(a, b)[k] - d[k]))).into_iter().fold(0.0, f64::max);
-        if self.ground.as_ref().is_none_or(|g| g.0 != size) {
-            self.ground = Some((size, Ground::new(size)));
-        }
         self.sites.clear();
-        let Some((_, ground)) = &mut self.ground else { return };
         cells_round(p, d, reach, &mut self.cells);
         for c in &self.cells {
             let near = |s: &Arc<Site>| length(s.chart.flat(d, radius)) < reach + s.reach();
@@ -64,13 +59,12 @@ impl Bare {
         }
     }
     /// Whether a thing of so much room round it, m, stands clear of them all.
-    pub fn keeps(&mut self, p: &Placed, way: impl Fn() -> V3, room: f64) -> bool {
+    pub fn keeps(&mut self, p: &Placed, way: impl Fn() -> V3, room: f64, ground: &mut Ground) -> bool {
         if self.sites.is_empty() {
             return true;
         }
         let way = way();
         let (radius, own) = (p.globe.radius, &mut self.own);
-        let Some((_, ground)) = &mut self.ground else { return true };
         self.sites.iter().all(|s| {
             let [x, z] = s.chart.flat(way, radius);
             if length([x, z]) > s.reach() + room || !ground.hold_own(p, s.chart.turn[1], own) {

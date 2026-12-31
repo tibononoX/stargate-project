@@ -89,7 +89,7 @@ impl Scene {
         self.looks = Some(Painting { all, into, programs, none, painted: 0 });
     }
     /// Some more of those asked painted, `most` at the most, as their programs come; once the last is, they are what the stones read. True: none is left.
-    pub fn looks_painted(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), most: usize) -> Result<bool, String> {
+    pub fn looks_painted(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), most: usize) -> Result<bool, String> {
         let Some(mut p) = self.looks.take() else { return Ok(true) };
         let (halve, lattices) = (self.programs.get("halve", None).cloned(), self.data.buffers.get("lattices").cloned());
         let (Some(Made::Draws(halve)), Some(lattices)) = (halve, lattices) else {
@@ -117,7 +117,7 @@ impl Scene {
             p.painted += 1;
         }
         if p.painted > first {
-            queue.submit([encoder.finish()]);
+            queue.send(encoder.finish());
         }
         if p.painted < p.all.len() {
             self.looks = Some(p);
@@ -134,7 +134,7 @@ impl Scene {
     /// One painted into its layer by its program (none: plain), then its half sizes.
     fn look_painted(
         &self,
-        (device, queue): (&wgpu::Device, &wgpu::Queue),
+        (device, queue): (&wgpu::Device, &crate::writes::Queue),
         encoder: &mut wgpu::CommandEncoder,
         (p, program, halve, lattices): (&Painting, Option<&wgpu::RenderPipeline>, &wgpu::RenderPipeline, &wgpu::Buffer),
         look: Look,
@@ -145,7 +145,7 @@ impl Scene {
             let mut frame = Box::new(Frame::zeroed());
             (frame.u_paint_seed, frame.u_paint_material, frame.u_paint_variant) = (seed, material, variant);
             let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some("a look's"), size: size_of::<Frame>() as u64, usage: B::UNIFORM | B::COPY_DST, mapped_at_creation: false });
-            queue.write_buffer(&b, 0, bytemuck::bytes_of(&*frame));
+            queue.put(&b, 0, bytemuck::bytes_of(&*frame));
             Source::of_a_piece(&self.data, &b, lattices).group(device, "a look's", &self.programs.shared[0], made::SHARED[0])
         };
         // (What makes the half sizes finds its layer by a kind's number and its face's: pass/halve.wgsl.)

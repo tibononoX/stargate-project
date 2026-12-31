@@ -300,13 +300,19 @@ impl Lists {
     fn told_of(&mut self, cut: &Cutter<'_>, p: Spot) -> (u32, u32) {
         let key = p.key(cut.map.size);
         *self.cells.entry(key).or_insert_with(|| {
-            let (from, mark) = (self.pieces.len() as u32, self.twigs.mark());
+            let (from, mark, most) = (self.pieces.len() as u32, self.twigs.mark(), self.twigs.most());
+            if cut.ours && cut.streams.lent(p, most, &mut self.pieces) {
+                return (from, self.pieces.len() as u32);
+            }
             self.twigs.fed(cut, p);
             if cut.ours {
                 self.twigs.part(cut, p, mark);
             }
             self.pieces.extend(self.twigs.told(mark).flat_map(|k| k.whole(cut.radius_m)).flatten().flat_map(|k| piece(&k)));
             self.twigs.forget(mark);
+            if cut.ours {
+                cut.streams.keep(p, most, &self.pieces[from as usize..]);
+            }
             (from, self.pieces.len() as u32)
         })
     }

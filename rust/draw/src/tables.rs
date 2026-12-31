@@ -98,7 +98,7 @@ impl Tables {
     }
 
     /// Those there are to be drawn this beat. False: their programs are not there yet.
-    pub fn draw(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, groups: &Groups, m: &Moment) -> bool {
+    pub fn draw(&mut self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, groups: &Groups, m: &Moment) -> bool {
         let by = |k: usize| match programs.get(ALL[k].0, None) {
             Some(Made::Draws(p)) => groups.own.get(ALL[k].0).map(|g| (p, &g.0)),
             _ => None,
@@ -152,8 +152,8 @@ impl Tables {
     }
 }
 impl Table {
-    fn drawn(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, name: &str, land: &wgpu::BindGroup, by: (&wgpu::RenderPipeline, &wgpu::BindGroup), f: &Frame) {
-        queue.write_buffer(&self.frame, 0, bytemuck::bytes_of(f));
+    fn drawn(&self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, name: &str, land: &wgpu::BindGroup, by: (&wgpu::RenderPipeline, &wgpu::BindGroup), f: &Frame) {
+        queue.put(&self.frame, 0, bytemuck::bytes_of(f));
         let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
         let colours = [Some(wgpu::RenderPassColorAttachment { view: &self.into, depth_slice: None, resolve_target: None, ops })];
         let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some(name), color_attachments: &colours, ..Default::default() });

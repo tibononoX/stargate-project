@@ -121,7 +121,7 @@ impl Heights {
         self.kept = [None; KEPT];
     }
     /// A frame: what was read laid on the card, the piece looked at asked for.
-    pub fn beat(&mut self, pool: &Pool, place: &Arc<Placed>, queue: &wgpu::Queue, scene: &Scene) {
+    pub fn beat(&mut self, pool: &Pool, place: &Arc<Placed>, queue: &draw::writes::Queue, scene: &Scene) {
         if let Some((r, slot)) = self.asked {
             let first = FIRST + slot * SIDE * SIDE;
             match self.hand.take(|room| room.ends.inspect(|_| scene.solids_high(queue, first, &room.out))) {

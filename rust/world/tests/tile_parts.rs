@@ -55,7 +55,7 @@ fn parts_of_a_tile() {
     }
     let n = tiles.len() as f64;
     println!("squares {:.2} ms, held {:.2}, grown {:.2}, storeys {:.2}", took[0] / n, took[1] / n, took[2] / n, took[3] / n);
-    let mut woods = Woods::new(p.mapped.map.size);
+    let mut woods = Woods::default();
     let chart = world::moment::Chart::default();
     let here = world::bend::Here::of(&p);
     let (mut whole, mut lows, mut bends, mut trees) = (0.0, 0.0, 0.0, 0);

@@ -89,7 +89,7 @@ pub fn pictured_depth(base: &str) -> Option<wgpu::DepthStencilState> {
 impl crate::scene::Scene {
     /// Its letters given (two bytes a pixel, `size` px: `ui::letters`), and the glass's outline on its own reckoning (across, up; m), round: its lists made
     /// where they are not, and from then on it draws what it is told. Again on a new card or another view (`hud_has`), or as the letters are made anew.
-    pub fn hud_put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), letters: &[u8], size: [u32; 2], outline: &[[f32; 2]]) -> Result<(), String> {
+    pub fn hud_put(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), letters: &[u8], size: [u32; 2], outline: &[[f32; 2]]) -> Result<(), String> {
         for (name, bytes, usage) in [
             (BLOCK, size_of::<Block>(), wgpu::BufferUsages::UNIFORM),
             (MARKS, MOST * size_of::<Mark>(), wgpu::BufferUsages::STORAGE),
@@ -120,7 +120,7 @@ impl crate::scene::Scene {
         let n = outline.len().min(CORNERS);
         corners[..n].copy_from_slice(&outline[..n]);
         if let Some(b) = self.data.buffers.get(GLASS) {
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&corners));
+            queue.put(b, 0, bytemuck::cast_slice(&corners));
         }
         // (Its hologram's picture, small till it is first drawn: its pass reads one.)
         let size = self.holo_size();
@@ -136,17 +136,17 @@ impl crate::scene::Scene {
         self.data.buffers.contains_key(MARKS) && self.data.pictures.contains_key(LETTERS)
     }
     /// This frame's: what it is told, its marks (none: nothing of it is drawn).
-    pub fn hud_told(&mut self, queue: &wgpu::Queue, block: &Block, marks: &[Mark]) {
+    pub fn hud_told(&mut self, queue: &crate::writes::Queue, block: &Block, marks: &[Mark]) {
         let n = if self.hud_has() { marks.len().min(MOST) } else { 0 };
         self.hud.count = n as u32;
         if n == 0 {
             return;
         }
         if let Some(b) = self.data.buffers.get(BLOCK) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&Block { marks: n as u32, ..*block }));
+            queue.put(b, 0, bytemuck::bytes_of(&Block { marks: n as u32, ..*block }));
         }
         if let Some(b) = self.data.buffers.get(MARKS) {
-            queue.write_buffer(b, 0, bytemuck::cast_slice(&marks[..n]));
+            queue.put(b, 0, bytemuck::cast_slice(&marks[..n]));
         }
     }
 }

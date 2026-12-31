@@ -17,11 +17,11 @@ fn the_things_near_a_gate_lie_on_its_ground() {
     let (up, chart) = ([0.0, 1.0, 0.0], world::moment::Chart::default());
     let (mut ground, mut keys) = (Ground::new(p.mapped.map.size), Vec::new());
     for (what, reach) in [(What::Big, 150.0), (What::Small, 40.0)] {
-        let mut strewn = Strewn::new(p.mapped.map.size, what);
+        let mut strewn = Strewn::new(what);
         assert!(strewn.hold(&p, up, reach, 99));
         let all: Vec<_> = strewn.lying().copied().collect();
         // (Made elsewhere, a tile at a time, as a beat has them made: the same things.)
-        let (mut beat, mut maker, mut room) = (Strewn::new(p.mapped.map.size, what), Strewn::new(p.mapped.map.size, what), Vec::new());
+        let (mut beat, mut maker, mut room) = (Strewn::new(what), Strewn::new(what), Vec::new());
         while let Some(t) = beat.wants(&p, up, reach) {
             maker.tile_into(&p, t, &mut room);
             room = beat.put(t, room);

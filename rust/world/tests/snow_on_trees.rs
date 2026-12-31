@@ -13,7 +13,7 @@ use world::worlds::{Facts, Mapped, Placed, Stand, Which};
 fn snow_is_told_by_the_cold() {
     let pool = Pool::for_this_computer();
     let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
-    let mut round_the_gate = Woods::new(p.mapped.map.size);
+    let mut round_the_gate = Woods::default();
     assert!(round_the_gate.hold(&p, [0.0, 1.0, 0.0], 60.0, 9));
     assert!(round_the_gate.standing().count() > 10 && round_the_gate.standing().all(|t| t.snow == 0), "snow at a gate that has none");
     let (map, n) = (&p.mapped.map, p.mapped.map.size);
@@ -23,7 +23,7 @@ fn snow_is_told_by_the_cold() {
     for cell in cells.step_by(29) {
         let middle = |v: usize| (v as f64 + 0.5) / n as f64;
         let up = p.globe.from_map(world::map::ways::face_way(cell / (n * n), middle(cell % n), middle(cell / n % n)));
-        let mut woods = Woods::new(n);
+        let mut woods = Woods::default();
         assert!(woods.hold(&p, up, 60.0, 9));
         let told: Vec<f64> = woods.standing().filter(|t| (1..15).contains(&t.snow)).map(|t| {
             let share = ((t.turn / std::f64::consts::FRAC_PI_2).fract() - 0.15) / 0.7;
