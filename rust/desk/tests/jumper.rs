@@ -19,11 +19,20 @@ fn at_ten() -> From {
     From { hour: Some(10.0), now: Some(0.0), ..From::default() }
 }
 
+/// So too, on a world of its own: for what is held to the last bit. On one that other tests had flown over, a flight played again ended a hundredth of a millimetre
+/// from where it had (2026-12-31).
+fn on_its_own(test: impl FnOnce(&desk::card::Card, &Pool, &mut Flown, &mut draw::scene::Scene)) {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &at_ten(), ([320, 180], common::PLAIN), trust).expect("a world");
+    test(&card, &pool, &mut f, &mut scene);
+}
+
 /// Sat in, powered, lifted, put in flight mode and flown up and round: it climbs, banks, and the eye
 /// goes with it from its seat; left, one stands up in it. All of it kept and played again ends at the same place to the bit.
 #[test]
 fn the_jumper_is_sat_in_flown_and_left() {
-    on_3000(at_ten(), [320, 180], |card, pool, f, scene| {
+    on_its_own(|card, pool, f, scene| {
         f.settled(card, pool, scene).expect("settled");
         let on_foot = Asked { walks: true, pace: 1, ..Asked::default() };
         let ([x, _], _) = sim::craft::Craft::Jumper.numbers().spot;
