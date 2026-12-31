@@ -28,7 +28,7 @@ In: the weather's map and its showers, the four shapes of the flat clouds, the w
 - **Low**: heaps, or a deck with a rolling top; level, frayed bases.
 - **Middle**: small heaps with sky between them where it is thin, a whole sheet the deeper in it, up to near the ice where it is deepest. Deep low ones under deep middle ones are one grey sheet from base to top: rain's.
 - **Towers**: a foot, a waist, a round head; a weak one ends lower. A strong one has ice round its head, and in it its anvil, thinner to the rim.
-- **The ice** is not marched: a layer a km and a half deep, asked once a ray, drawn out into strands along its wind.
+- **The ice** is not marched: a layer a km and a half deep, asked once a ray, drawn out into strands along its wind; the ray takes it bit by bit as it goes, so that a storm that stands in it has as much before it as there is.
 
 **The march** (`pass/cloudMarch.wgsl`) is at a quarter of the window's size, one ray of each four a frame, at most 96 steps: as far as the nearest cloud is, back by halves to where it was met, then by steps that grow as less is left to see.
 
@@ -44,7 +44,8 @@ A kind of cloud is one more field in `fieldOf_`: how far in it a place is, how t
 
 - The drift comes round where all three shapes do, `the_window_that_needs_it_most_is_made`.
 - They stand where the flat ones lie: a shape changed in `cloudColumns.wgsl` is changed in `clouded.wgsl`.
-- No ray is moved by its dice where its light is asked (`towardsSun_`, the ice): that was the most of the grain.
+- No ray's dice choose what it meets (which window, where the ice lies) nor where its light is asked (`towardsSun_`): each showed as rows of dots.
+- What hides the sun wholly is 1 in `AtEye::sun`, never nearly 1: the glare left shines through a storm.
 
 ## Why so
 

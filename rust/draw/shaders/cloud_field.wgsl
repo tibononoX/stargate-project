@@ -56,10 +56,11 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   // (Its anvil: where a storm's ice lies thick round its head, a flat cap drawn out from it, thinner the farther.)
   let round_: f32 = min(c.deep.z + 0.45, 1.2 * c.deep.w - 0.2);
   if (round_ > 0.0) {
-    let deep_: f32 = 0.03 + 3.2 * pow(min(round_, 0.5), 2.0);
+    // (Spreading out of the head like a trumpet: as a plate it floated over a thin neck.)
+    let deep_: f32 = 0.03 + 8.0 * pow(min(round_, 0.55), 2.0);
     let off: f32 = high - 0.88 * tops.w;
-    let cap: f32 = min(4.0 * round_, min(0.6 * (off + deep_), 0.5 * deep_ - off));
-    if (cap > out.into) { out = Field_(cap, 9.0, clamp(0.5 + 0.6 * off / deep_, 0.0, 1.0), 0.6 * deep_, 0.05 + 0.25 * deep_, 0.05); }
+    let cap: f32 = min(4.0 * round_, min(0.45 * (off + deep_), min(0.5 * deep_, 0.9) - off));
+    if (cap > out.into) { out = Field_(cap, 9.0, clamp(0.5 + 0.6 * off / deep_, 0.0, 1.0), min(0.5 * deep_, 0.7), 0.05 + min(0.25 * deep_, 0.3), 0.05); }
   }
   // (Middle: a sheet, small heaps with sky between them where it is thin, whole and rolling the deeper in it.)
   let half_: f32 = 0.04 + 0.6 * k.y;
@@ -90,7 +91,8 @@ const SWELLS_OUT_: f32 = 0.45;
 fn swellsTo_(f: Field_, at: vec3f, px: f32) -> f32 {
   if (f.swells <= 0.0) { return f.into; }
   // (Without its finest, which is hardly wider than the block's points: it showed as a net on a tower's side.)
-  let a: vec4f = shape_(at.zxy, 17.67, px);
+  // (Nor finer than two of the block's points: its straight lines from one to the next stood as stairs on a storm's side.)
+  let a: vec4f = shape_(at.zxy, 17.67, max(px, 0.35));
   // (Out of it by less than into it: as far, a storm had balls of cloud floating over it.)
   let by: f32 = 0.6 * a.y + 0.4 * a.x - 0.5;
   return f.into + 2.0 * f.swells * select(by, SWELLS_OUT_ * by, by > 0.0);
