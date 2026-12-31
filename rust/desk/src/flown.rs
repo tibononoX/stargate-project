@@ -753,7 +753,7 @@ impl Flown {
             if from.elapsed() > LONG {
                 pool.all_hands(false);
                 let what: Vec<&str> = waiting.iter().filter(|w| w.0).map(|w| w.1).collect();
-                return Err(format!("not settled in {} s: {} still wait ({} pieces; its clouds {}; its trees: {}; {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.clouded.waits(), self.forest.waits_for(), self.over.land.told()));
+                return Err(format!("not settled in {} s: {} still wait ({} pieces; its clouds {}; its trees: {}; {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.clouded.waits_for(scene), self.forest.waits_for(), self.over.land.told()));
             }
         }
         self.whole = false;
