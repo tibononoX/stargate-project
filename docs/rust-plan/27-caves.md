@@ -69,7 +69,7 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 | **C9** | **Begun on 2026-12-30**: limestone built ([as built](#c9-the-other-kinds-one-whole-at-a-time)); then sea and ice, one whole at a time | `forms/src/caves/` | 8 to 14 |
 | **C10** | Done on 2026-12-30. Arches and rock shelters, as rocks | `forms/src/rocks/ways.rs`, `sim/src/met.rs` | 4 to 7 |
 | **C11** | Gates in caves | `world/src/map/place.rs`, C1's chamber | 6 to 10 |
-| **C12** | Agreed on 2026-12-30. [Walls that are rock](27-caves/11-the-steps.md#c12-walls-that-are-rock): beds, cracks, the scars of fallen blocks; begins with a trial of a day | `forms/src/caves/` (new: `build.rs`, `field.rs`, `nets.rs`), `world/src/caves/walled.rs`, `cave.wgsl` | 16 to 26 |
+| **C12** | Built on 2026-12-30, handed over on the 31st; the owner looks at it next, its timing waits. [Walls that are rock](27-caves/11-the-steps.md#c12-walls-that-are-rock): beds, cracks, the scars of fallen blocks; begins with a trial of a day | `forms/src/caves/` (new: `build.rs`, `field.rs`, `nets.rs`), `world/src/caves/walled.rs`, `cave.wgsl` | 16 to 26 |
 
 C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a hole one falls through is worse than none. C10 waits for nobody. After C12, [seven more](27-caves/11-the-steps.md), 63 to 101 hours, in this order: mouths, formations and paint, light, forks, water, life at the mouth, a crystal cave.
 
@@ -153,17 +153,22 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 
 ### C12. Walls that are rock
 
-Begun on 2026-12-30: the trial, in a small program beside the game (its three files go to `forms/src/caves/`). Two words of the owner's that day go before [part 9](27-caves/09-the-walls-field.md) where they differ:
+Built on 2026-12-30, from [part 9](27-caves/09-the-walls-field.md), in every cave there is: limestone in beds and blocks, some fallen out whole; a tube's lining in panels, some peeled off. How: [caves made](../../rust/docs/systems/caves-made.md). First a trial in a small program beside the game, then `forms/src/caves/` (`build.rs`, `field.rs`, `nets.rs`) and `Site::carved` (`world/src/caves/walled.rs`). Two words of the owner's that day went before part 9 where they differ:
 
-- **No saw teeth along a ledge.** A step smaller than a cell of the mesh is caught by one cell and missed by the next. So no step of the rock is smaller than 0.42 m (cells of 0.25); what is smaller has no step: blocks that swell between joints as deep on one side as on the other. The trial counts the teeth.
-- **The style is the game's as it looks now** ([the look rules](../LOOK_RULES.md)): the walls are held against the cliffs, rocks and ground that stand in the game, in an open copy.
+- **No saw teeth along a ledge.** No step of the rock is smaller than half a metre; a joint between two blocks that went back unlike has no groove; and a cell that holds both walls of a ledge has a corner for each. The last was what most teeth came from: a ledge is about as deep as a cell is wide from corner to corner.
+- **The style is the game's as it looks now** ([the look rules](../LOOK_RULES.md)): held against the cliffs, rocks and ground that stand in the game, in an open copy.
+
+**Taken up again on 31 December** (the owner: the sessions "pick up their work where they left off"). Since the first look, its walls end on the land and the hole is cut along that very line (`world/src/caves/lids.rs`: `ended`, `lid`, `spilt`), or a ring of rock stood round a hole and the sky showed by a tube's mouth. **Timed alone on the 30th**, in the trial: four halls' walls 1.1 to 1.4 s, the biggest's 2.2 s, over the 2 s that part 8 allows; so what was asked many times over is asked once (`nets.rs` `crossings`, `Field::room`), the walls the same, to be timed again. Looked at on the 31st: no ring of rock, no sky by a mouth, no slab's edge (ticket 231), no grass in lines through the earth before a tube. Next: that timing, and its pictures to the owner.
+
+**Not as planned**: the old rings are still made, not drawn: the light, the hole in the land and the blocks are told by them. A mouth's edge is still its sheets' (C13 is the mouths). **Left**: a few chips where two cracks and a joint cross, and flecks on a flat roof that lies along its beds. **Not timed yet**: the owner holds the timings (30 December); beside other jobs a cave's walls took 1 to 3 s on a job's thread, 80,000 to 230,000 triangles.
 
 ### C11. Gates in caves
 
 - The seed says `Cavern`: its place is drawn where its rock holds caves, and the gate stands in a chamber 30 to 60 m wide, its floor level for 12 m round, with a hole in the roof in some. `placed_environment` then keeps the cave's biome.
-- **Always a way out on foot**, "a short one or a long one, or anything in between" (the owner): its length is the seed's, from a few steps, the daylight seen from the gate, to some 500 m in the dark [M], as often short as long. Over 200 m it is several pieces of C1 end to end, each with its own
+- **Some have no exit** (the owner, 2026-12-30: "Some caves can have no exit"): a closed cave, no mouth and no daylight, that one comes to and leaves by its gate alone. One in five [M]. Its dialling device always stands there with the gate and works, or whoever came would be shut in for good; its air is the cave's own.
+- **The others have a way out on foot**, "a short one or a long one, or anything in between" (the owner): its length is the seed's, from a few steps, the daylight seen from the gate, to some 500 m in the dark [M], as often short as long. Over 200 m it is several pieces of C1 end to end, each with its own
   two sheets, made one ahead of whoever walks.
-- **Checked**: over a thousand seeds, whoever walks gets from the gate to the open land, his room and his slopes those of C1; the lengths told, short, middling and long all among them.
+- **Checked**: over a thousand seeds, whoever walks gets from the gate to the open land, or, in one with no exit, to its dialling device from every place he can stand on; his room and his slopes those of C1; the lengths told, short, middling and long all among them.
 - **Moves some gates' places**, one in 500: free while the game is in development, and all gates are to be reseeded anyway.
 
 ## Looked at and left
@@ -178,7 +183,7 @@ On 2026-12-26, all five as advised:
 
 1. **Which first**: a lava tube, whole; then limestone, sea and ice.
 2. **How many**: as in nature, one each km or two where the rock is right, none elsewhere.
-3. **Gates in caves**: yes, last, always with a way out on foot, "a short one or a long one, or anything in between".
+3. **Gates in caves**: yes, last, with a way out on foot, "a short one or a long one, or anything in between"; since 2026-12-30, "Some caves can have no exit": one leaves those by the gate.
 4. **The jumper inside**: "no jumper inside either for now".
 5. **When**: "when best suitable": left to the sessions. Ours: after the tracks and the erosion, C1 on; arches and shelters (C10) whenever there is a gap.
 

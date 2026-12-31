@@ -44,7 +44,7 @@ Paint, in `draw/shaders/pass/cave.wgsl`, all of it **by the rock's build and the
 - Under 400 m of passages in all, all in the cave's own square of ground [C: `world/src/caves.rs`].
 - **The field** of several is the roomiest of each at a place, joined softly over half a metre: no sewing.
 - **Walking**, once one passage may lie over another: the floor and roof are no longer one pair a place. They are baked from the mesh, on 0.25 m squares, up to three pairs a square; `desk/src/caved/met.rs` `Hollow::sheets` takes the feet's height and gives the pair they are in.
-- **A way out on foot** is tested: from every square one can stand on, the mouth is reached over slopes under 25 degrees with room to stand, or to stoop in one short place.
+- **A way out on foot** is tested, but in a cave with no exit (the owner, 2026-12-30: "Some caves can have no exit"), where its gate and its dialling device are what is reached: from every square one can stand on, the mouth is reached over slopes under 25 degrees with room to stand, or to stoop in one short place.
 - **Made in pieces**, each some 60 m of passage, the next made before one reaches it; a piece two bends away is not drawn ([what the player cannot see is not drawn](../../../CLAUDE.md)).
 
 ## Water
