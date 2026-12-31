@@ -123,6 +123,8 @@ pub struct Scene {
     pub(crate) sun_laid: bool,
     /// The layers hidden (`layers.rs`): none in the game.
     pub(crate) hidden: crate::layers::Layers,
+    /// The window's frame in short parts: given before it is drawn, taken after. None: all in the recorder handed to `draw`.
+    pub cuts: Option<crate::cuts::Cuts>,
 }
 
 /// What a scene lends one drawn beside it, to be opened with on any thread (`Scene::new_beside`): its programs, what their pictures have in common.
@@ -251,6 +253,7 @@ impl Scene {
             land_clear: f64::INFINITY,
             land_under: Default::default(),
             tracked: Default::default(),
+            cuts: None,
             sun_seen: crate::sunseen::SunSeen::new(device),
             sun_laid: false,
             hidden: crate::layers::Layers::ALL,

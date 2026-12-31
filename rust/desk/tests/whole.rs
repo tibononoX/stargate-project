@@ -119,6 +119,24 @@ fn the_ground_kept_on_the_way_is_the_ground_painted_afresh() {
     });
 }
 
+/// The frame as the window writes it, in parts of a few passes (`draw::cuts`), is the frame written in one, to the last pixel.
+#[test]
+fn a_frame_in_parts_is_the_frame_in_one() {
+    on_3000(From { hour: Some(10.0), now: Some(0.0), ..From::default() }, [640, 360], |card, pool, f, scene| {
+        scene.smoothing().edges = Edges::Off;
+        f.settled(card, pool, scene).expect("settled");
+        let one = desk::bench::picture(card, scene).expect("a picture");
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        scene.cuts = Some(draw::cuts::Cuts::new(&card.device));
+        assert!(scene.draw(&card.queue, &mut encoder, None, None));
+        let parts = scene.cuts.take().expect("still its").ended(encoder);
+        assert!(parts.len() > 2, "{} parts", parts.len());
+        card.queue.send_all(parts);
+        let cut = desk::bench::seen(card, scene).expect("seen");
+        assert_eq!(apart(&one, &cut, 0), (0.0, 0.0));
+    });
+}
+
 /// On foot over a world's land for a minute: always as high over the ground, never a jump; then the star map raised over him, and shut.
 #[test]
 fn one_walks_on_the_ground() {
