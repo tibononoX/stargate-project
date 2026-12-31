@@ -38,13 +38,15 @@ const SEA_TOLD_: array<vec3f, 34> = array<vec3f, 34>(
   vec3f(5744.0, -969.0, 1264.0), vec3f(2481.0, 5270.0, 1264.0));
 
 // The wind over it, m/s, as the Earth's air would push: the one wind (winds.wgsl), in its season; on a world not told it, by the Earth's belts; a lake's is what its
-// shores let through, by how wide it is.
+// shores let through, by how wide it is. A storm's is over it as far as it may blow the same as at the eye (rust-plan/28, WA6).
+const STORM_FAR_: vec2f = vec2f(100000.0, 300000.0);
 fn seaWind_(d: vec3f, lake: f32) -> f32 {
   let at: vec3f = fr.u_toMap * d;
   let lat: f32 = abs(at.y);
   var wind: f32 = 6.0 + 4.0 * smoothstep(0.5, 0.75, lat) - 2.0 * (1.0 - smoothstep(0.05, 0.2, lat));
   if (world_.windBelts_.z != 0.0) {
-    wind = windOver(at, 0.0, fr.u_light.x).w;
+    let always: vec4f = windOver(at, 0.0, fr.u_light.x);
+    wind = length(always.w * always.xyz + (1.0 - smoothstep(STORM_FAR_.x, STORM_FAR_.y, length(v_rel))) * seaTold_.storm.xyz);
   }
   if (seaTold_.world.x == 0.0) {
     return wind * mix(1.0, 0.45, lake);

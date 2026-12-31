@@ -30,7 +30,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         for c in (0..6 * size * size).step_by(37).filter(|c| map.kit.no_water < 0.5 && map.cells[4 * c] < -150.0) {
             let way = face_way(c / size / size, at(c % size), at(c / size % size));
             let mut waves = Waves::new(size);
-            waves.beat(p, (&Chart::default(), p.globe.from_map(way), 50_000.0), &w.squares, 0.0, (0.0, 0.0));
+            waves.beat(p, (&Chart::default(), p.globe.from_map(way), 50_000.0), &w.squares, (0.0, [0.0; 3]), (0.0, 0.0));
             if let Some(r) = waves.raising() {
                 seas.push((lat_lon_on_planet(seed, way).map(f64::to_degrees), *r, waves.told.world[1], waves.ask.more[1]));
             }

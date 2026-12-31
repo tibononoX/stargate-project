@@ -16,6 +16,8 @@ struct SeaTold_ {
   world: vec4f,
   // How much of the sea is white by the crests of each of the first three pictures, and by all.
   white: vec4f,
+  // What the storms where the eye is add to the wind that always blows, in its map's frame, m/s.
+  storm: vec4f,
 }
 @group(3) @binding(158) var<uniform> seaTold_: SeaTold_;
 @group(3) @binding(159) var u_seaPictures: texture_2d_array<f32>;
@@ -28,7 +30,7 @@ const SEA_APART_: f32 = 0.25;
 
 // How much of a sea is white by its wind, m/s (Monahan and O'Muircheartaigh 1980): none till its first crests break (world/src/moment/waves.rs `whitened`).
 fn seaWhite_(wind: f32) -> f32 {
-  return 3.84e-6 * pow(max(wind, 0.0), 3.41) * smoothstep(3.4, 5.0, wind);
+  return min(3.84e-6 * pow(max(wind, 0.0), 3.41) * smoothstep(3.4, 5.0, wind), 0.35);
 }
 // How far aside a cell's corner reads its picture (world/src/moment/waves.rs `aside`).
 fn seaAside_(cell: vec2i, c: i32) -> vec2f {

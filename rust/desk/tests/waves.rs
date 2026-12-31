@@ -10,7 +10,7 @@ fn sea(wind: f64, on_lake: f64) -> Waves {
 }
 fn sea_at(wind: f64, on_lake: f64, time: f64) -> Waves {
     let swell = Swell { to: [0.6, 0.0, 0.8], long: 210.0, high: 1.5 };
-    let raising = Raising { wind, to: [0.8, 0.0, -0.6], sea: 8e5, lake: 900.0, on_lake, swell };
+    let raising = Raising { wind, to: [0.8, 0.0, -0.6], storm: [0.0; 3], sea: 8e5, lake: 900.0, on_lake, swell };
     let chart = Chart::default();
     let body = Body { radius: 6.2e6, pull: 8.2, push: 1.0, seed: 3000 };
     Waves::told_outright(raising, body, &chart, chart.way([1_234.0, -777.0], body.radius), time)
