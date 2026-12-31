@@ -50,13 +50,14 @@ var<private> riversBy_: bool = false;
 // A place's water between points some of which are a glacier's ice: `raw`, all of them mixed, the ice's own "how far across" left out of their salt; `told`, what
 // its ice tells (how bare, how far across) by how much of it there is, and that. Mixed with the wet ground beside it, whose water is told a few metres under it
 // where the ice's is 60 and more, the ice was bare no farther than a step from its own point: white teeth all along it. So it stays told by its own points, less
-// and less bare over the last quarter of the way to where it has none.
+// and less bare over the last quarter of the way to where it has none: told to its very end (0.08, glaciers.wgsl iceTold_'s least) where it is as dry as that, for the
+// cold its ice keeps goes as far: untold, a line of snow a pixel wide ran along it (ticket 287).
 fn besideIce_(raw: vec4f, told: vec3f) -> vec4f {
   let bare: f32 = smoothstep(0.0, 0.25, told.z) * (-60.0 - told.x / max(told.z, 1e-6));
-  if (bare < 0.08 || raw.x >= -0.5) {
+  if (told.z <= 0.0 || raw.x >= -0.5 || (bare < 0.08 && raw.x >= -5.0)) {
     return raw;
   }
-  return vec4f(-60.0 - bare, 0.0, told.y / told.z, raw.w);
+  return vec4f(-60.0 - max(bare, 0.08), 0.0, told.y / told.z, raw.w);
 }
 fn ofIce_(a: vec4f, by: f32) -> vec3f { return select(vec3f(0.0), by * vec3f(a.x, a.z, 1.0), a.x < -60.02); }
 fn noSalt_(a: vec4f) -> vec4f { return vec4f(a.xy, select(a.z, 0.0, a.x < -60.02), a.w); }

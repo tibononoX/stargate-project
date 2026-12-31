@@ -335,7 +335,9 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
     snowNow_ *= (1.0 - smoothstep(-28.0, -6.0, fireField_)) * select(1.0, 1.0 - clamp(fireEdge_, 0.0, 1.0), fireYears_ < 4.0);
   }
   // (It lies on bare rock too, but where that is steep, as the far land has it: near, the rock was laid over it. Under both none of its covers is asked, `bareAll_`.)
-  let lain_: f32 = snowNow_ * smoothstep(0.70, 0.82, n.y);
+  // (From some 40 degrees on it slides off: that edge in the same patches as its others, or a steep shoulder of the land was a soft brown blot on whole snow, ticket 294.)
+  let slides_: f32 = mix(0.02, 0.06, smoothstep(4.0, 40.0, px));
+  let lain_: f32 = snowNow_ * smoothstep(0.76 - slides_, 0.76 + slides_, n.y + 0.3 * ragged_);
   snowNow_ = mix(snowNow_, 1.0, lines_.x * smoothstep(0.0, 0.1, lain_));
   lines_.x *= 1.0 - lain_;
   // (None holds on a wall's face, only on its ledges and on what fell from it: it was one white sheet with its joints drawn on it, 2026-12-29.)
