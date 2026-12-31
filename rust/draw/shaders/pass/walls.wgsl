@@ -20,7 +20,7 @@ fn pixels(@builtin(position) at: vec4f) -> Laid {
   if (wall2_.z > 0.9 && old.z > 0.9 && was.z > 0.0 && all(abs(was.xy - at.xy) < vec2f(0.01)) && abs(aheadOf_(told.zw) - was.z) < 0.02 * ahead) {
     laid.a = mix(textureLoad(u_wallsWere, p, 0, 0), laid.a, NEW_COAT_);
     laid.b = vec4f(mix(told.xy, laid.b.xy, NEW_COAT_), laid.b.zw);
-    laid.c = vec4f(mix(old.xy, laid.c.xy, NEW_COAT_), 1.0, mix(old.w, laid.c.w, NEW_COAT_));
+    laid.c = vec4f(mix(old.xy, laid.c.xy, NEW_COAT_), 1.0, 0.0);
     laid.d = mix(textureLoad(u_wallsWere, p, 3, 0), laid.d, NEW_COAT_);
   }
   return laid;

@@ -42,12 +42,10 @@ fn main_() {
   // (The paint of a wall of rock, if it is laid: walls.wgsl.)
   let kWall: WallPaint_ = wallPaint_(vec2i(gl_FragCoord.xy));
   if (kWall.there) {
-    // (What is kept is all far ground too, not walls alone: told as rock whole, a marsh under its water was none there, and the tiles it is kept in ended in stairs, ticket 289.)
-    wallHere_ = kWall.rock;
+    wallHere_ = 1.0;
   } else if (!kSea_) {
     wallHere_ = rockTold_(v_at.xz, px, across_, n);
   }
-  let kRockOf_: f32 = wallHere_;
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
     // (Its fresh craters' ground bright, an airless world's alone: relief.ts craterFresh, rule 2.11. Both as its pieces keep them, made once each
@@ -79,7 +77,7 @@ fn main_() {
   // next to none, the one way of having it going into the other by chance.)
   let kShows: bool = px < PAINTED_ * (0.46 + 0.09 * ringChance(0.5 * v_at.xz));
   var kWide_: i32 = -1;
-  if (!kSea_ && !kWall.there && fr.u_groundOn > 0.5 && (off < fr.u_nearGround.x || kShows) && kFacing.y > KEPT_LEANS_ && iceDown_ < 0.3 && wallHere_ < 0.25 && !(drowned() && pieceWater_.x > 0.0)) {
+  if (!kSea_ && fr.u_groundOn > 0.5 && (off < fr.u_nearGround.x || kShows) && kFacing.y > KEPT_LEANS_ && iceDown_ < 0.3 && wallHere_ < 0.25 && !(drowned() && pieceWater_.x > 0.0)) {
     ring_ = ringFor(v_at.xz, kNarrow);
     if (ring_ >= 0 && off >= fr.u_nearGround.x) {
       kWide_ = ringWideFrom_(ring_);
@@ -671,7 +669,7 @@ fn main_() {
     // (Lost into the colour it has from farther off, not at a line: fromHigh.wgsl `paintedFar_`.)
     c = mix(c, gFarOwn, paintedFar_(px));
     if (WALLS_ONLY_) {
-      wallKeep_(c, gT.yzw, iceGloss_(gWet, px), wood_, vec4f(canopy_, floor_, crownsC_, firs_), kRockOf_);
+      wallKeep_(c, gT.yzw, iceGloss_(gWet, px), wood_, vec4f(canopy_, floor_, crownsC_, firs_));
       return;
     }
     // (Their bumps: the light as on its finer slopes, R2.)
@@ -687,7 +685,7 @@ fn main_() {
   }
   if (WALLS_ONLY_) {
     // (From so far that none of its paint shows: its far colours alone.)
-    wallKeep_(c, vec3f(0.0), 0.0, wood_, vec4f(canopy_, floor_, crownsC_, firs_), kRockOf_);
+    wallKeep_(c, vec3f(0.0), 0.0, wood_, vec4f(canopy_, floor_, crownsC_, firs_));
     return;
   }
   c = iceDeep_(c, v_at.xz, v_rel, px);

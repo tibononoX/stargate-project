@@ -523,18 +523,17 @@ fn every_river_reaches_its_lake() {
     assert!(reach > 100, "{reach}");
 }
 
-/// No bank is raised out of standing water: where a river's line ran on under a bay, its banks crossed it as a causeway of sand (ticket 286).
+/// No river's bank stands up out of the sea: raised beside its line wherever that ran, the banks of a river crossed a bay as a causeway of sand (ticket 286). World 9's, a point each 40 m
+/// over 1,000 by 560 m of that bay's open water: 53 of the 390 stood dry.
 #[test]
 fn no_bank_crosses_a_bay() {
     let p = frame::world(Which::gate(9), &Pool::for_this_computer()).0;
-    let c = way_on_planet(9, 6.929_180_f64.to_radians(), 111.023_035_f64.to_radians());
+    let c = way_on_planet(9, 6.929_180, 111.023_035);
     let u = unit([-c[2], 0.0, c[0]]);
     let mut walker = Walker::of(&p);
-    for j in -45..=45 {
-        let row: String = (-60..=60)
-            .map(|i| walker.top(walk::moved(c, u, [i, j].map(|v| 40.0 * f64::from(v)), walker.radius)))
-            .map(|h| if h > 1.5 { '#' } else if h > 0.0 { '+' } else if h > -1.0 { '-' } else { '.' })
-            .collect();
-        println!("{row}");
-    }
+    let over = (19..=33)
+        .flat_map(|j| (20..=45).map(move |i| [i, j].map(|v| 40.0 * f64::from(v))))
+        .map(|by| walker.top(walk::moved(c, u, by, walker.radius)) - p.globe.land[0]);
+    let dry = over.filter(|h| *h > 0.0).count();
+    assert_eq!(dry, 0, "so many points of a bay's water stand dry");
 }
