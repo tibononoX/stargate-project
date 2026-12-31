@@ -22,6 +22,8 @@ pub(crate) const NONE_LEFT: &str = "The graphics card has no memory left for the
 pub(super) struct Again {
     last: Option<Instant>,
     tries: u32,
+    /// How large the picture was and how much of it was drawn, kept apart from the scene: that is let go of before another is made, which may fail too.
+    seen: Option<([u32; 2], draw::glow::Much)>,
 }
 impl Again {
     pub fn once(&self) -> bool {
@@ -53,12 +55,17 @@ impl Running {
     pub(super) fn again(&mut self, o: &Opened) -> Result<(), String> {
         let _open = self.profiler.span(Lane::Frame, &"another card");
         let none = "no card could be had again";
-        let (seen, much) = self.scene.as_ref().map(|s| (s.size(), s.much())).ok_or(none)?;
+        self.again.seen = self.scene.as_ref().map(|s| (s.size(), s.much())).or(self.again.seen);
+        let (seen, much) = self.again.seen.ok_or(none)?;
         let (from, short) = (Instant::now(), self.screen.card.short());
         if !self.again.one_more(short, from) {
             return Err(if short { NONE_LEFT.into() } else { "the card is lost again as soon as it is had".into() });
         }
         self.screen.card.queue.shut();
+        // (A world's is let go of first, so that the two are never held at once.)
+        if self.flown.is_some() {
+            self.scene = None;
+        }
         if short {
             self.screen.card.empties();
         }

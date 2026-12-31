@@ -109,7 +109,7 @@ impl Seen {
             outside: f.chased.is_some(),
             marks: f.placed.many(),
             goes: f.placed.marks.to.is_some(),
-            unkept: [false, f.placed.unkept, f.fleet.unkept],
+            unkept: [false, f.placed.unkept, f.fleet.unkept()],
             ride: f.trip.rode.map(|r| r[0]),
             ..Seen::default()
         }

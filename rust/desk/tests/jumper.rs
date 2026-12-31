@@ -252,16 +252,6 @@ struct Watch {
     eye: Option<f64>,
 }
 
-/// Two pictures apart over the pixels lit in either (a colour over 16 of 255 on the mean): the mean, and the most.
-fn lit_off(was: &[u8], now: &[u8]) -> (f64, u8) {
-    let lit = |p: &[u8]| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16;
-    let (mut sum, mut many, mut most) = (0.0, 0usize, 0u8);
-    for (a, b) in was.chunks(4).zip(now.chunks(4)).filter(|(a, b)| lit(a) || lit(b)) {
-        let off = (0..3).map(|c| a[c].abs_diff(b[c])).max().unwrap_or(0);
-        (sum, many, most) = (sum + f64::from(off), many + 1, most.max(off));
-    }
-    (sum / many.max(1) as f64, most)
-}
 impl Watch {
     /// How long a beat took, ms: the slowest one's parts kept, and the one another world was made whole in.
     fn took(&mut self, f: &Flown, took: f64) {
@@ -295,12 +285,12 @@ impl Watch {
             (false, Some(d)) if gone == 0 && f.drawn_beside() => self.steps.push(d),
             (false, Some(d)) if ball => {
                 self.to_ball = Some(d);
-                self.lit_off = [self.last.as_ref().map_or((0.0, 0), |was| lit_off(was, &now)), self.lit_was];
+                self.lit_off = [self.last.as_ref().map_or((0.0, 0), |was| common::lit_off(was, &now)), self.lit_was];
 
             }
             (false, Some(d)) if after => {
                 self.later.push(d);
-                self.lit_was = self.last.as_ref().map_or((0.0, 0), |was| lit_off(was, &now));
+                self.lit_was = self.last.as_ref().map_or((0.0, 0), |was| common::lit_off(was, &now));
             }
             _ => {}
         }
@@ -322,10 +312,14 @@ fn cold() -> Option<u32> {
     std::env::var_os("COLD").map(|_| std::process::id())
 }
 /// While another world is being made, a beat as long as the player's: the flight, run faster, would be there before its programs, which take what
-/// they take (ticket 34: some seconds on a first start).
-fn in_its_time(f: &Flown, began: std::time::Instant) {
-    if f.others.making() {
-        std::thread::sleep(std::time::Duration::from_secs_f64(8.0 / 120.0).saturating_sub(began.elapsed()));
+/// they take (ticket 34: some seconds on a first start). So too, for two minutes in all (`left`, s), while it is made and its land is not laid in yet: its
+/// squares are jobs of the pool's, which a busy computer has late (ticket 224: the moon was come to before its land).
+fn in_its_time(f: &Flown, began: std::time::Instant, left: &mut f64) {
+    let waits = *left > 0.0 && f.others.gone == 0 && f.scenes_beside().next().is_some() && !f.drawn_beside();
+    if f.others.making() || waits {
+        let rest = std::time::Duration::from_secs_f64(8.0 / 120.0).saturating_sub(began.elapsed());
+        std::thread::sleep(rest);
+        *left -= rest.as_secs_f64();
     }
 }
 
@@ -368,6 +362,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
     let sat = seated(&mut f);
     let (began, mut landed, mut said) = (std::time::Instant::now(), false, Vec::new());
     let (mut seen, mut sky, mut after, mut lit, mut turned) = (Watch::default(), desk::skyward::Skyward::default(), 0, false, began);
+    let mut waits = 120.0;
     for k in 0..90_000usize {
         let s = f.ship.as_ref().unwrap();
         let (b, fl, r) = (s.flying.ship, &s.flying, f.over.radius());
@@ -435,7 +430,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             card.device.poll(wgpu::PollType::Poll).expect("drawn");
             let took = timed.elapsed().as_secs_f64() * 1000.0;
             seen.took(&f, took);
-            in_its_time(&f, timed);
+            in_its_time(&f, timed, &mut waits);
             if gone < f.others.gone {
                 seen.far = f.far_beside(left).map(|(kept, _)| (far, kept));
                 seen.eye = Some(f.over.light.open()[1] / open);
@@ -550,7 +545,8 @@ fn two_worlds_are_drawn_beside_at_once() {
     let (middle, small) = (13, 12);
     let (mut sky, mut two, mut first) = (desk::skyward::Skyward::default(), 0, None);
     let (from, mut k) = (std::time::Instant::now(), 0usize);
-    while k < 24_000 {
+    // (By the clock too, as `a_card_lost_near_a_moon_is_met`: laid in late, the first left the second no steps, ticket 224.)
+    while k < 24_000 || from.elapsed().as_secs() < 240 {
         let makes = made_yet(&f, from);
         if !makes {
             f.step(&Asked::default());
@@ -642,7 +638,7 @@ fn a_card_lost_near_a_moon_is_met() {
     let mut scene = f.again(&next, &pool, ([320, 180], common::PLAIN), trust(&next)).expect("all made again");
     let now = near(&mut f, &next, &mut scene);
     let lit = was.chunks(4).filter(|p| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16).count();
-    let (off, _) = lit_off(&was, &now);
+    let (off, _) = common::lit_off(&was, &now);
     println!("{lit} pixels lit; off by {off:.2} of 255 over them");
     // (Its lit side a crescent from there, some 700 pixels; a sky alone, a few stars.)
     assert!(lit > 400 && off < 6.0, "{lit} pixels lit, {off:.2} of 255 off");
@@ -705,7 +701,7 @@ fn a_world_beside_is_the_same_in_its_part_of_the_window() {
         f.others.whole_window = false;
         let (laid, part) = seen(&mut f, 24, way);
         let lit = whole.chunks(4).filter(|p| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16).count();
-        let (mean, most) = lit_off(&whole, &part);
+        let (mean, most) = common::lit_off(&whole, &part);
         println!("aside by {way:?}: {lit} pixels lit, {mean:.2} of 255 apart on the mean, {most} at most");
         assert!(laid == 24 && lit > 20_000, "{way:?}: its land laid in for {laid} beats, {lit} pixels lit");
         assert!(mean < 1.0, "{way:?}: {mean:.2} apart");

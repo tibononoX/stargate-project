@@ -200,10 +200,12 @@ impl Sees<'_> {
 fn level(s: &Sees) -> Gives {
     Gives { ask: turned(s, along(s), true), ..Gives::default() }
 }
-/// Hovering, to over the place, `from_middle` high, level, facing it; whether it is there.
+/// Hovering, to over the place, `from_middle` high, level, facing it; whether it is there. Never under so high over the ground really there: a place far off is told by its world's whole
+/// map, which was so much lower than the slope it was on that it went down onto the ground and stood, till it knew no way (ticket 235).
 fn over_place(s: &Sees) -> (Gives, bool) {
     let up = unit(s.at);
-    let (rises, to) = (s.to.from_middle - length(s.at), minus(s.to.at, s.at));
+    let high = s.to.from_middle.max(s.rules.radius() + (s.ground)(unit(s.to.at)) + OVER_PLACE);
+    let (rises, to) = (high - length(s.at), minus(s.to.at, s.at));
     let flat = add(to, up, -dot(to, up));
     let far = length(flat);
     let on = (far - BESIDE).max(0.0);

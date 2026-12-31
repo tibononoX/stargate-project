@@ -172,7 +172,7 @@ impl crate::flown::Flown {
         let lit = lit.unwrap_or_else(|| plan.of(lamps_dimmed(look.power, look.panels, look.dials, self.outside(), self.ship_flown(boarding))));
         let (power, panels) = plan.told(&lit);
         // (Its glow is a part of the jumper's model alone.)
-        let head = self.head_lit(b.craft) && b.craft.rooms().is_none();
+        let head = self.head_lit(p.id) && b.craft.rooms().is_none();
         (look.power, look.panels, look.groups, look.head) = (power, Some(panels), Some(lit), if head { 1.0 } else { 0.0 });
         look.whites = p.switches.taken();
         let ((lit, to), space) = (self.air_lit(), self.in_space().filter(|_| p.flying.aloft.is_some()));

@@ -77,12 +77,12 @@ pub struct Fleet {
     since: f64,
     /// Something set of one since it was written.
     sets: bool,
-    /// The file could not be written the last time.
-    pub(crate) unkept: bool,
+    /// What writes it.
+    later: crate::files::Later,
 }
 impl Default for Fleet {
     fn default() -> Fleet {
-        Fleet { by: crate::saved::ships_built(), all: Vec::new(), file: None, written: String::new(), since: 0.0, sets: false, unkept: false }
+        Fleet { by: crate::saved::ships_built(), all: Vec::new(), file: None, written: String::new(), since: 0.0, sets: false, later: Default::default() }
     }
 }
 impl Fleet {
@@ -200,21 +200,20 @@ impl Fleet {
         let Some(file) = &self.file else { return };
         self.sets = false;
         let text = written(self.all.iter().filter_map(|k| k.stood.as_ref())) + &written_sets(self.all.iter().map(|k| (k.id, k.set))) + &written_worn(&self.all);
-        if text == self.written {
+        // (One that could not be written is tried again.)
+        if text == self.written && !self.later.failed() {
             return;
         }
-        #[cfg(target_arch = "wasm32")]
-        crate::files::keep(file, &text);
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let new = file.with_extension("txt.new");
-            let done = std::fs::write(&new, &text).and_then(|()| std::fs::rename(&new, file));
-            self.unkept = done.is_err();
-            if let Err(e) = done {
-                eprintln!("{}: {e}", file.display());
-            }
-        }
+        self.later.put(file, text.clone());
         self.written = text;
+    }
+    /// Whether the file could not be written the last time.
+    pub(crate) fn unkept(&self) -> bool {
+        self.later.failed()
+    }
+    /// All of it on the disk.
+    pub fn ends(&mut self) {
+        self.later.ends();
     }
 }
 /// Whether one stands where it is parked at first, by its own gate.
@@ -324,11 +323,13 @@ mod tests {
         fleet.wears(a, bears);
         fleet.wears(b, bears);
         fleet.writes();
+        fleet.later.ends();
         let mut again = Fleet::default();
         again.keeps(&root);
         assert_eq!((again.worn(a), again.worn(b)), (Some(&bears), None));
         // (Begun again: each by its own gate, in the file too.)
         fleet.forgets();
+        fleet.later.ends();
         let mut anew = Fleet::default();
         anew.keeps(&root);
         assert!(!fleet.is_away(a) && anew.all.is_empty());

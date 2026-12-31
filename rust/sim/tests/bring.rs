@@ -164,3 +164,17 @@ fn it_comes_to_a_gate_from_orbit() {
         assert!(off < 0.2 && aside < 30.0 && (length(came.at) - EARTH.radius - 30.0).abs() < 3.0 && came.upright > 0.995 && came.least > 5.0);
     }
 }
+/// To a place told by its world's whole map 120 m lower than the ground really there: it hovers as high over that ground, not under it (ticket 235).
+#[test]
+fn it_hovers_over_the_ground_really_there() {
+    let [a, b] = home();
+    let to = To { on: Which::Home, at: [0.0, 0.0, EARTH.radius], from_middle: EARTH.radius + OVER_PLACE, ground: true };
+    let hill = |x: f64, z: f64| 120.0 * (-(x.hypot(z) / 900.0).powi(2)).exp();
+    for craft in ALL {
+        let came = brought(craft, [2.4e4, 0.0, EARTH.radius + 400.0], &to, &[a, b], 1.0, &hill);
+        let up = length(came.at) - EARTH.radius - 120.0;
+        println!("{}: {up:.1} m over it, never under {:.1} m", craft.spec().name, came.least);
+        assert_eq!(came.stands, Stands::There);
+        assert!((up - OVER_PLACE).abs() < 3.0 && came.least > 5.0);
+    }
+}

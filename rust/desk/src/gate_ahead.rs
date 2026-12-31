@@ -5,12 +5,12 @@ use base::jobs::{Asked, Need, Pool};
 use crate::card::Card;
 use crate::gated::Gated;
 
-/// That of a seed's world; `ago`: with its dialling, as it is then (`Dialled::new`).
-pub(crate) fn made(card: &Card, pool: &Pool, seed: u32, ago: Option<Option<f64>>) -> Asked<Option<Gated>> {
+/// That of a seed's world; `with`: its dialling too, as it is so long ago, in the book of a player who began on that world.
+pub(crate) fn made(card: &Card, pool: &Pool, seed: u32, with: Option<(Option<f64>, Option<u32>)>) -> Asked<Option<Gated>> {
     let (device, queue) = (card.device.clone(), card.queue.clone());
     crate::laying::beside(pool, Need::Ahead, move || {
         let mut g = Gated::of_seed(seed)?;
-        g.dialled = ago.map(|a| crate::dialled::Dialled::new(seed, a));
+        g.dialled = with.map(|(ago, own)| crate::dialled::Dialled::of(crate::dialling::Dialling::with(seed, own), ago));
         g.kept_on((&device, &queue));
         Some(g)
     })

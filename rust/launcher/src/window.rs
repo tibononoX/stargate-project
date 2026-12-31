@@ -117,6 +117,8 @@ struct Program {
     web: Arc<Web>,
     site: String,
 }
+/// What is asked of the site is ended as the window closes, waited for so long.
+const CLOSES: Duration = Duration::from_secs(3);
 /// Whether the player asked for it all to be removed.
 pub fn run(work: Work, web: Arc<Web>, address: &str) -> Result<bool, String> {
     let events = EventLoop::<Heard>::with_user_event().build().map_err(|e| e.to_string())?;
@@ -159,11 +161,17 @@ pub fn run(work: Work, web: Arc<Web>, address: &str) -> Result<bool, String> {
     events.run_app(&mut program).map_err(|e| e.to_string())?;
     // (What is being written is ended first: what came of a file is kept for the next time.)
     program.way.stop.store(true, Ordering::Relaxed);
-    let Program { ask, failed, remove, state, .. } = program;
+    let Program { ask, failed, remove, state, window, .. } = program;
     drop(ask);
+    // (Nothing answers in it any more.)
+    window.iter().for_each(|(w, _)| w.set_visible(false));
     // (While the game is played nothing is written: its end is not waited for.)
     if state.at != At::Playing {
-        worker.join().ok();
+        // (What moves is put back or ended; a site that says nothing is not waited for: cut anywhere, what is here stays whole.)
+        let end = Instant::now() + CLOSES;
+        while !worker.is_finished() && (state.at == At::Moving || Instant::now() < end) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
     failed.map_or(Ok(remove), Err)
 }
