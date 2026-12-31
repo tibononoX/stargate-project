@@ -228,9 +228,18 @@ impl Forest {
     pub fn grass_shown(&mut self, on: bool) {
         self.things.grass_shown(on);
     }
-    /// Its grass made again from these forms; none, from those last given, if any (on another card).
-    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
+    /// Its grass made again from these forms.
+    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: crate::made::Forms) {
         self.things.regrow(p, pool, forms);
+    }
+    /// On another card, the last one lost: all of it begun anew, for each piece is put on the card once; what a viewer set of it, as it was.
+    pub(crate) fn again(&mut self, p: &Placed, pool: &Pool) {
+        let was = std::mem::replace(self, Forest::new(p, pool));
+        self.shown_told = was.shown_told;
+        self.show(&was.shown, was.cleared);
+        self.keep_within((was.kept, was.things.kept));
+        (self.level, self.trees_alone) = (was.level, was.trees_alone);
+        self.things.as_were(was.things, p, pool);
     }
     /// All its near trees drawn at one level (0 in full, 1 their middle one, 2 their far one); or, with none, each by its size on the screen: from the next
     /// beat.

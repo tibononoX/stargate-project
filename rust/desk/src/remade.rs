@@ -61,7 +61,7 @@ impl Flown {
             self.remade.looked = Some(self.others.gone);
             let place = self.over.place().clone();
             if !Arc::ptr_eq(&place.mapped.facts.saved, &saved) && !self.made.as_today() {
-                self.forest.regrow(&place, pool, Some(saved.grass));
+                self.forest.regrow(&place, pool, saved.grass);
                 self.remade.otherwise = Some(pool.ask(Need::Ahead, move |_| !place.mapped.grows_the_same(&saved)));
             }
         }

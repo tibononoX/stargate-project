@@ -200,19 +200,19 @@ impl Lying {
         let sort = || if things::stone_of(kind).is_some() { Lies::Stones } else { self.quarry.sown.lies(kind).unwrap_or(Lies::Wood) };
         self.has(scene, kind) && !self.shown_kinds().contains(&kind) && (self.left == [false; 6] || !self.left[sort() as usize])
     }
-    /// Its grass made again from these forms, and on another card (`Meadowed::regrow`, `again`).
-    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
-        match forms {
-            Some(f) => self.meadow.regrow(p, pool, f),
-            // (Another card: none of its models is there either, nor the pictures its stones wear, nor what lies far off.)
-            None => {
-                self.away();
-                self.quarry = crate::quarry::Quarry::new(p, pool);
-                self.quarry.sown.leave_out(self.left);
-                self.meadow.again(p, pool);
-            }
-        }
+    /// Its grass made again from these forms (`Meadowed::regrow`).
+    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: crate::made::Forms) {
+        self.meadow.regrow(p, pool, forms);
         self.lips = Default::default();
+    }
+    /// Begun anew on another card (`Forest::again`): what a viewer set of it, and its grass's forms, as they `were`.
+    pub(crate) fn as_were(&mut self, were: Lying, p: &Placed, pool: &Pool) {
+        self.leave_out(were.left);
+        (self.turf.off, self.meadow.off) = (were.turf.off, were.meadow.off);
+        (self.sow, self.strew_shown, self.shown_things) = (were.sow, were.strew_shown, were.shown_things);
+        if let Some(forms) = were.meadow.forms() {
+            self.meadow.regrow(p, pool, forms);
+        }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
