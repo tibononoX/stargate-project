@@ -50,6 +50,8 @@ pub struct Screened {
     here: ui::Here,
     /// The build's word, shown while the game has none of its own.
     built: Option<ui::Toast>,
+    /// The free camera as it was last named on the screen, and the body it goes by.
+    camera: Option<(&'static str, Option<u32>)>,
     /// What the hints were last made for.
     hinted: Option<Hinted>,
     fresh: Fresh,
@@ -82,6 +84,7 @@ impl Screened {
             file,
             began: Instant::now(),
             here: ui::Here::default(),
+            camera: None,
             hinted: None,
             fresh: Fresh::default(),
             built: None,
@@ -254,6 +257,13 @@ impl Screened {
     /// The body the free camera points at, by its name (asked for as it changes alone).
     fn pointed_told(&mut self, f: &Flown) {
         self.here.speed = f.free_speed();
+        let camera = f.camera_shown();
+        if camera != self.camera {
+            (self.here.camera, self.camera) = (camera.map(|(c, by)| (c, by.and_then(|id| f.called(id)).map(|name| (name, 0.0)))), camera);
+        }
+        if let (Some((_, Some(by))), Some(far)) = (&mut self.here.camera, f.camera_far()) {
+            by.1 = far;
+        }
         let Some(p) = f.pointed() else {
             self.here.pointed = None;
             return;

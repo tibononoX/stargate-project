@@ -98,7 +98,10 @@ fn doing(f: &Flown) -> String {
             Some(room) => format!("on foot, aboard {}, {room}", craft.spec().name),
             None => "on foot".into(),
         },
-        _ => "flying freely (F6: on foot)".into(),
+        _ => match f.camera_shown() {
+            Some((camera, Some(id))) => format!("flying freely (F6: on foot), the {} camera by {}", camera.to_lowercase(), f.called(id).unwrap_or_default()),
+            _ => "flying freely (F6: on foot)".into(),
+        },
     }
 }
 /// A place to sit by a name of its own: the game's own hint says the same of two.
