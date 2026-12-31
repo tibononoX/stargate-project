@@ -73,6 +73,8 @@ var<private> formDry_: f32 = 0.0;
 var<private> clay_: f32 = 0.0;
 // How many of a wood's trees stand there: none in an old stream's bed.
 fn bedless_() -> f32 { return 1.0 - smoothstep(0.62, 0.85, dell_); }
+// How much of what is told low and high is but where a wall of rock begins (made/ground.wgsl), taken off once by `formed_`.
+var<private> rimOut_: f32 = 0.0;
 fn formed_() {
   // (Fallen stones: low and high at once, more low than high, as nothing else is told: canyons.wgsl.)
   fell_ = fellBy_(formTold_, ragged_);
@@ -83,7 +85,8 @@ fn formed_() {
   // cliff and heap of a desert, 2026-12-29.)
   let part_: f32 = formTold_.y / max(formTold_.x, 0.01);
   formTold_ *= 1.0 - smoothstep(0.36, 0.42, part_) * (1.0 - smoothstep(0.72, 0.8, part_)) * smoothstep(0.84, 0.9, formTold_.x + formTold_.y);
-  formTold_ *= 1.0 - fell_;
+  formTold_ *= (1.0 - fell_) * (1.0 - rimOut_);
+  rimOut_ = 0.0;
   if (cw9_ + cw18_ + cw15_ > 0.0) {
     // (Its beds' fresh sand; their threads the most of it.)
     varnish_ = formTold_.y * (1.0 - formTold_.x) * (cw9_ + cw18_) * (1.0 - smoothstep(0.0, 0.5, cw15_));
