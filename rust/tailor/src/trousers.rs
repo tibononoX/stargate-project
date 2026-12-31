@@ -28,7 +28,7 @@ impl Half {
             knee: m.leg[1][1] - m.boot + 0.05 * s,
             crotch: leg,
             waist: leg + (m.belted() - m.crotch) + pick(0.006, 0.02) * s,
-            hip: m.hip_round * 0.25 + pick(0.026, 0.034) * s,
+            hip: m.hip_round * 0.25 + pick(0.016, 0.025) * s,
             goes: pick(0.05, 0.105) * s,
             hem: pick(0.112, 0.122) * s,
             at_knee: pick(0.124, 0.136) * s,
@@ -45,9 +45,9 @@ impl Half {
         let side = |name, line| Side { name, line };
         let mut out = curve([c + hem, 0.0], [c + hem, self.knee * 0.5], [c + knee, self.knee * 0.8], [c + knee, self.knee]);
         out.pop();
-        out.extend(curve([c + knee, self.knee], [c + knee, self.knee + 0.12], [self.hip, self.crotch - 0.1], [self.hip, self.crotch + 0.06]));
+        out.extend(curve([c + knee, self.knee], [c + knee + 0.004, self.knee + 0.18], [self.hip - 0.012, self.crotch - 0.03], [self.hip, self.crotch + 0.13]));
         out.pop();
-        out.extend(curve([self.hip, self.crotch + 0.06], [self.hip, self.crotch + 0.14], [self.at_waist + 0.004, self.waist - 0.05], [self.at_waist, self.waist]));
+        out.extend(curve([self.hip, self.crotch + 0.13], [self.hip, self.crotch + 0.18], [self.at_waist + 0.004, self.waist - 0.05], [self.at_waist, self.waist]));
         let rise = curve([0.0, self.crotch + 0.1], [0.0, self.crotch + 0.04], [-self.goes * 0.35, self.crotch], [-self.goes, self.crotch]);
         let mut front = vec![[0.0, self.waist]];
         front.extend(rise);

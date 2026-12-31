@@ -8,9 +8,9 @@ use crate::v::{P, Q, add, add_k, length, lerp, scale, soft, sub, unit};
 
 /// `all`: his head's places and his hair's; `head`: its joint.
 pub fn cap<'a>(all: &[P], brow: f32, colours: [P; 2]) -> [Sheet<'a>; 2] {
-    // (Worn level, a little down ahead.)
-    let lean = |p: P| [p[0], p[1] + 0.10 * p[2], p[2]];
-    let back = |p: P| [p[0], p[1] - 0.10 * p[2], p[2]];
+    // (Worn a little down behind, over his hair; its peak leaves him his eyes.)
+    let lean = |p: P| [p[0], p[1] - 0.09 * p[2], p[2]];
+    let back = |p: P| [p[0], p[1] + 0.09 * p[2], p[2]];
     let mine: Vec<P> = all.iter().map(|p| lean(*p)).collect();
     let near: Vec<P> = mine.iter().copied().filter(|p| (p[1] - brow).abs() < 0.03 || p[1] > brow).collect();
     let top = near.iter().fold(0.0f32, |t, p| t.max(p[1]));

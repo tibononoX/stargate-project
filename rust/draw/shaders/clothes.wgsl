@@ -16,57 +16,57 @@ struct Clothes_ {
   shine: vec2f,
 }
 // Threads side by side, so many metres apart: how it leans across them, how low it is between them. None once a pixel holds half of one.
-fn threads_(x: f32, each: f32, px: f32) -> vec2f {
+fn clothThreads_(x: f32, each: f32, px: f32) -> vec2f {
   let a: f32 = x / each * 6.2831853;
   return vec2f(cos(a), sin(a) * 0.5 - 0.5) * (1.0 - smoothstep(0.22, 0.5, px / each));
 }
 // A thin line every so far: its lean either side of it, how much of it is here.
-fn ribs_(x: f32, each: f32, wide: f32, px: f32) -> vec2f {
+fn clothRibs_(x: f32, each: f32, wide: f32, px: f32) -> vec2f {
   let d: f32 = (fract(x / each + 0.5) - 0.5) * each / wide;
   let here: f32 = exp(-d * d);
   return vec2f(-d * here, here) * (1.0 - smoothstep(0.6, 1.8, px / wide));
 }
-fn speck_(q: vec2f) -> f32 {
+fn clothSpeck_(q: vec2f) -> f32 {
   return fract(sin(dot(floor(q), vec2f(12.9898, 78.233))) * 43758.547);
 }
 // The weave of a stuff at a place of it, m: how it leans across and up, how much darker it is.
-fn weave_(stuff: i32, q: vec2f, px: f32) -> vec3f {
+fn clothWeave_(stuff: i32, q: vec2f, px: f32) -> vec3f {
   switch stuff {
     // Cotton: a fine twill, a stronger thread every few millimetres both ways that keeps it from tearing.
     case 0: {
-      let twill: vec2f = threads_(q.x + q.y * 0.55, 0.00075, px);
-      let a: vec2f = ribs_(q.x, 0.0058, 0.00042, px);
-      let b: vec2f = ribs_(q.y, 0.0058, 0.00042, px);
+      let twill: vec2f = clothThreads_(q.x + q.y * 0.55, 0.00075, px);
+      let a: vec2f = clothRibs_(q.x, 0.0058, 0.00042, px);
+      let b: vec2f = clothRibs_(q.y, 0.0058, 0.00042, px);
       return vec3f(0.16 * twill.x + 0.34 * a.x, 0.09 * twill.x + 0.34 * b.x, 0.1 * twill.y + 0.07 * max(a.y, b.y));
     }
     case 1: {
-      let rib: vec2f = threads_(q.x, 0.0034, px);
+      let rib: vec2f = clothThreads_(q.x, 0.0034, px);
       return vec3f(0.62 * rib.x, 0.0, 0.42 * rib.y);
     }
     // Nylon: thick threads over and under.
     case 2: {
-      let a: vec2f = threads_(q.x, 0.00125, px);
-      let b: vec2f = threads_(q.y, 0.00125, px);
-      let some: f32 = (speck_(q / 0.00125) - 0.5) * (1.0 - smoothstep(0.22, 0.5, px / 0.00125));
+      let a: vec2f = clothThreads_(q.x, 0.00125, px);
+      let b: vec2f = clothThreads_(q.y, 0.00125, px);
+      let some: f32 = (clothSpeck_(q / 0.00125) - 0.5) * (1.0 - smoothstep(0.22, 0.5, px / 0.00125));
       return vec3f(0.24 * a.x + 0.2 * some, 0.24 * b.x - 0.2 * some, 0.16 * (a.y + b.y));
     }
     case 3: {
-      let a: vec2f = threads_(q.x + q.y, 0.0021, px);
-      let b: vec2f = threads_(q.x - q.y, 0.0021, px);
+      let a: vec2f = clothThreads_(q.x + q.y, 0.0021, px);
+      let b: vec2f = clothThreads_(q.x - q.y, 0.0021, px);
       return vec3f(0.2 * (a.x + b.x), 0.2 * (a.x - b.x), 0.14 * (a.y + b.y));
     }
     case 7: {
-      let some: f32 = (speck_(q / 0.0009) - 0.5) * (1.0 - smoothstep(0.22, 0.6, px / 0.0009));
+      let some: f32 = (clothSpeck_(q / 0.0009) - 0.5) * (1.0 - smoothstep(0.22, 0.6, px / 0.0009));
       return vec3f(0.7 * some, 0.5 * some, 0.25 * some);
     }
     case 9: {
-      let a: vec2f = threads_(q.x, 0.0017, px);
+      let a: vec2f = clothThreads_(q.x, 0.0017, px);
       return vec3f(0.3 * a.x, 0.0, 0.2 * a.y);
     }
     default: { return vec3f(0.0); }
   }
 }
-fn shineOf_(stuff: i32) -> vec2f {
+fn clothShine_(stuff: i32) -> vec2f {
   switch stuff {
     case 0, 1, 7, 8, 9: { return vec2f(0.012, 5.0); }
     case 2, 3: { return vec2f(0.045, 9.0); }
@@ -92,13 +92,13 @@ fn clothesHere_(n: vec3f) -> Clothes_ {
   let stuff: i32 = i32(v_paint_person.w * 15.9375);
   let metres: f32 = f32(textureDimensions(u_tailored).x) / prs.u_dots;
   let over: f32 = max(length(ox), length(oy)) * metres;
-  let weave: vec3f = weave_(stuff, v_on_person * metres, over);
+  let weave: vec3f = clothWeave_(stuff, v_on_person * metres, over);
   let two: vec2f = told.xy * 2.0 - 1.0;
   let lean: vec2f = two - vec2f(weave.x, weave.y * select(-1.0, 1.0, dot(up, b) >= 0.0));
   let out: vec3f = normalize(t * lean.x + b * lean.y + n * sqrt(max(1.0 - dot(two, two), 0.02)));
   let own: vec3f = reflects(mix(v_paint_person.xyz, v_color, told.w)) * (1.0 + weave.z);
   // (What lies over it for good, the vest on the jacket, is told by its corners: the picture has the jacket alone.)
-  return Clothes_(true, own, out, told.z * (1.0 - v_look_person.x), stuff, shineOf_(stuff));
+  return Clothes_(true, own, out, told.z * (1.0 - v_look_person.x), stuff, clothShine_(stuff));
 }
 // The light on them: it falls off evenly as they turn from it, a little of it goes round cloth; the sky's comes to what is open to it; cloth is paler at its edge, by its fibres.
 fn clothesLit_(c: Clothes_, l: Falls_, eye: vec3f, open_: f32) -> vec3f {

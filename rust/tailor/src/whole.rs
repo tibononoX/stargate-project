@@ -39,7 +39,6 @@ pub fn fallen(name: &str, pattern: &Pattern, on: &[(&Far, f32)], finest: f32, le
                 }
             }
             cloth.run(0.6, 3.0, 6.0);
-            cloth.level.fill(false);
             cloth.rub = 0.3;
         }
         cloth.run(long, if k == 2 { 5.0 } else { 9.81 }, 5.0);
@@ -133,6 +132,14 @@ pub fn ready<'a>(patterns: &[Pattern; 4], cloths: [&'a Sewn; 4], out: &'a [Vec<P
             *p = add_k(*p, *n, without - 0.006);
         }
     }
+    // (Its cuffs a little off his wrists: the bone there is higher than a light cuff goes round.)
+    for one in [JACKET, UNDER] {
+        let Light { sewn, out } = &mut light[one];
+        let cuffs: std::collections::HashSet<u32> = sewn.panels.iter().filter(|p| p.name.starts_with("cuff")).flat_map(|p| p.of.iter().copied()).collect();
+        for i in cuffs {
+            sewn.at[i as usize] = add_k(sewn.at[i as usize], out[i as usize], 0.003);
+        }
+    }
     Ready { fine, light }
 }
 /// The jacket's band, among its sheets.
@@ -140,17 +147,24 @@ const BAND: usize = 7;
 /// What of the jacket the vest covers for good is left out: its trunk, all but a hand's breadth in from the vest's own edges.
 fn unseen(jacket: &mut [Sheet], pattern: &Pattern, vest: &Sewn) {
     let triangles = triangles(vest);
-    let over = gear::Worn(vec![(&vest.at, &triangles)]);
     let edges: Vec<P> = vest.panels.iter().zip(&pattern.pieces).flat_map(|(p, piece)| p.flat.sides.iter().zip(&piece.sides).filter(|(_, s)| s.name == "hem" || s.name == "neck" || s.name.starts_with("hole")).flat_map(|(line, _)| line.iter().map(|i| vest.at[p.of[*i as usize] as usize]))).collect();
     let last = jacket.len() - 1;
     let shell = Far::shell(&vest.at, &outs(&vest.at, &triangles), &triangles);
-    // (And what of its sleeves is within the vest.)
-    for s in &mut jacket[3..5] {
-        let gone: Vec<bool> = s.at.iter().zip(&s.out).map(|(p, n)| shell.at(*p).0 < -0.004 && over.out(*p, *n, 0.05) > 0.0 && edges.iter().all(|e| crate::v::length(crate::v::sub(*e, *p)) > 0.02)).collect();
-        s.flat.triangles.retain(|t| !t.iter().all(|i| gone[*i as usize]));
-    }
-    for (_, s) in jacket.iter_mut().enumerate().filter(|(k, _)| *k < 3 || uniform::ON_FRONTS.contains(k) || *k == last) {
-        let gone: Vec<bool> = s.at.iter().zip(&s.out).map(|(p, n)| edges.iter().all(|e| crate::v::length(crate::v::sub(*e, *p)) > 0.028) && ((-0.06..0.012).contains(&shell.at(*p).0) || over.out(*p, *n, 0.06) > 0.0 || over.out(*p, scale(*n, -1.0), 0.03) > 0.0)).collect();
+    // (By the nearest of the vest: where that is its edge, the place is beside it, not under it.)
+    let under = |p: P, most: f32| {
+        let d = shell.at(p).0;
+        let edge = edges.iter().map(|e| crate::v::length(crate::v::sub(*e, p))).fold(f32::INFINITY, f32::min);
+        d > -0.07 && d < most && edge > d.abs() + 0.014 && edge > 0.028
+    };
+    for (k, s) in jacket.iter_mut().enumerate() {
+        // (Of its sleeves, only what is well within.)
+        let most = match k {
+            0..3 => 0.012,
+            3..5 => -0.004,
+            k if uniform::ON_FRONTS.contains(&k) || k == last => 0.012,
+            _ => continue,
+        };
+        let gone: Vec<bool> = s.at.iter().map(|p| under(*p, most)).collect();
         s.flat.triangles.retain(|t| !t.iter().all(|i| gone[*i as usize]));
     }
 }
