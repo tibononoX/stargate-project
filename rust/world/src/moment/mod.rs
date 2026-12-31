@@ -215,8 +215,9 @@ impl Over {
         self.under.time = when.played / 1000.0;
         self.under.give(at, v, eye.aloft, squares, self.clock, f);
         let water = at.y - if here.0.water > 0.0 { here.0.bed + here.0.water } else { self.under.sea().unwrap_or(self.under.high) };
-        self.waves.beat(&self.under.place, (&self.under.chart, at.up, water), squares, self.under.lean, (when.time, when.since));
+        self.waves.beat(&self.under.place, (&self.under.chart, at.up, water), squares, (self.under.lean, self.under.storm), (when.time, when.since));
         out.waves = (self.waves.ask, self.waves.told);
+        self.land.apart = self.waves.reach(water);
         self.woods.give((here.0, self.under.high), when.since, f);
         (f.u_paint_rock, f.u_paint_life) = self.stuff;
         // (Not there: said again each time. The frame is the last world's too, and by its word the near ground of one opened after it was painted from

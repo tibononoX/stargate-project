@@ -197,6 +197,8 @@ pub struct Land {
     /// How far walls hang from its quarters' edges, m: over any gap between a fine one and a coarse one that stands in for what is not made yet, or one that still turns into its own shape
     /// (ticket 162). None once all has come.
     pub hung: f64,
+    /// How far off the eye its water is drawn apart from its bed, m (`moment::waves::Waves::reach`).
+    pub apart: f64,
     /// Where each of them reads its finer relief, in the same order.
     pub pages_of: Vec<Pages>,
     /// Goes up as a piece is made that its own shadow is drawn from.
@@ -298,6 +300,7 @@ impl Land {
             fine: 0,
             clear: f64::NEG_INFINITY,
             hung: 0.0,
+            apart: 0.0,
             pages_of: Vec::with_capacity(4 * ROOM),
             paging: Vec::with_capacity(PAGING_HURRIED),
             lacks: false,
@@ -697,7 +700,7 @@ impl Land {
         let four = |v: f64| V4::new(if v.is_finite() { v as f32 } else { 1e30 }, 0.0, 0.0, 0.0);
         (f.u_range, f.u_start) = (self.ranges.1.range.map(four), self.ranges.1.start.map(four));
         // (Beside the first range, which no piece reads: how far its walls hang, `pass/pack_corners.wgsl`.)
-        f.u_range[0].y = self.hung as f32;
+        (f.u_range[0].y, f.u_range[0].z) = (self.hung as f32, self.apart as f32);
         f.u_fireCount = fires::put(&g.fires, &self.burning.near, g.point(eye.up), &mut f.u_fires);
     }
 }
