@@ -101,10 +101,10 @@ impl crate::scene::Scene {
         self.data.buffers.contains_key(BLOCK)
     }
     /// This frame's (nothing in it: nothing of it is drawn).
-    pub fn outlined_told(&mut self, queue: &wgpu::Queue, block: &Block) {
+    pub fn outlined_told(&mut self, queue: &crate::writes::Queue, block: &Block) {
         self.outlined.shown = block.any() && self.outlined_has();
         if let Some(b) = self.data.buffers.get(BLOCK).filter(|_| self.outlined.shown) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(block));
+            queue.put(b, 0, bytemuck::bytes_of(block));
         }
     }
 }

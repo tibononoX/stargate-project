@@ -101,18 +101,18 @@ impl Globed {
         self.baked.then_some(&self.view)
     }
     /// The ground as another world's is kept, `side` points a face: `Keeping`, made and drawn at once. None till it is baked.
-    pub fn kept(&self, device: &wgpu::Device, queue: &wgpu::Queue, side: u32) -> Option<wgpu::Texture> {
+    pub fn kept(&self, device: &wgpu::Device, queue: &crate::writes::Queue, side: u32) -> Option<wgpu::Texture> {
         if !self.baked || side > SIDE || !side.is_power_of_two() || side < LEAST {
             return None;
         }
         let keeping = Keeping::of(device, &Halver::new(device), &self.flat, side);
         let mut encoder = device.create_command_encoder(&Default::default());
         let cube = keeping.keep(&mut encoder, &self.flat);
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         Some(cube)
     }
     /// The faces read back, one under the other, waited for: for tools and tests.
-    pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<u8>, String> {
+    pub fn read(&self, device: &wgpu::Device, queue: &crate::writes::Queue) -> Result<Vec<u8>, String> {
         crate::pictures::read_layer(device, queue, &self.flat, 0)
     }
 }

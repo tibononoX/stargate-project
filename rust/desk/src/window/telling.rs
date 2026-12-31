@@ -7,6 +7,8 @@ use super::{Opened, Running};
 use crate::flown::Flown;
 use draw::scene::Scene;
 
+/// With so little of the card's memory left to the game, fewer worlds are made ahead: one takes some 400 MB.
+const TIGHT: u64 = 700 << 20;
 /// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
 
@@ -55,19 +57,22 @@ impl Running {
         #[cfg(target_arch = "wasm32")]
         crate::web::titled(&self.title);
         let flown = self.flown.as_ref();
-        self.telemetry.told(self.screen.times.as_ref().map(|t| &t.last[..]), &self.profiler, || crate::telemetry::Place {
+        self.telemetry.told(self.screen.times.as_ref().map(|t| &t.all[..]), &self.profiler, || crate::telemetry::Place {
             world: flown.map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),
             high,
             foot: flown.is_some_and(Flown::on_the_land),
         });
         if self.screened.ui.dev.0 {
             let s = &self.screen;
-            self.screened.watch.frames_told((&s.card.name, [s.config.width, s.config.height]), s.times.as_ref().map(|t| &t.last[..]), (frames, self.longest.0));
+            self.screened.watch.frames_told((&s.card.name, [s.config.width, s.config.height]), s.times.as_ref().map(|t| &t.all[..]), (frames, self.longest.0));
         }
         self.longest.0 = Duration::ZERO;
         self.kept(o, false);
         self.logged(o, false);
         self.watched();
+        if self.telemetry.left() < TIGHT {
+            self.flown.iter_mut().for_each(Flown::thrifty);
+        }
         self.fails(o);
         self.told = Instant::now();
         self.frames = 0;

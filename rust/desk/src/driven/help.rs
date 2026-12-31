@@ -43,6 +43,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     likes (not the menus, nor the HUD's pages)
   do \"boarding\"     in a list or to drive.mjs: the orders of rust/looks/boarding.txt in its place, a short check of one main thing of the game
   here [all]        where one is, what stands round one, what F would do; all: the frames' figures, the clock and the like too
+  held              what the graphics card's memory holds, by its names, the largest first, and how much of what was taken for it is not used
   screen [all | \"words\"]  the same, then the screen as text, its controls and its words (all: the compass's too); or its lines with those words alone
   look a.png \"20 76.806N 23.375E\" 30 m north down 16 at 13 [view]   one line, one picture: the eye put on that world (none: this one) at that latitude and longitude, so high
                     (1.7 m if not said), looking that way (level, north), at that hour; all of it waited for; taken. Each word may be left out, in any order: with no place,

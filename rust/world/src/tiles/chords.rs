@@ -7,6 +7,7 @@ use super::Planes;
 use super::beds::{Bare, Beds, Step, bent};
 use super::bowls::Bowls;
 use super::cones::Cones;
+use super::streams::Streams;
 use crate::map::crew::Crew;
 use crate::map::ice::over_floor;
 use crate::map::valleys::{MEANDER, Valleys, floor_by, side_of, width_of};
@@ -138,6 +139,8 @@ pub struct Cutter<'a> {
     pub cells: &'a [V4<f32>],
     pub cones: &'a Cones,
     pub bowls: &'a Bowls,
+    /// Its cells' pieces told already, of its own land (`ours`).
+    pub(super) streams: &'a Streams,
     /// The side of the tile's own cells, m: what its ways aside hang on.
     pub cell_m: f64,
     /// Whether it is a world's own land (`Facts::ranges`): its ridges what its streams leave (rust-plan/18, A5).
@@ -182,6 +185,7 @@ impl<'a> Cutter<'a> {
             cells: &planes.cells,
             cones: &planes.cones,
             bowls: &planes.bowls,
+            streams: &planes.streams,
             cell_m,
             ours,
         }

@@ -63,7 +63,7 @@ fn mushrooms_stand_in_their_own_woods_and_meadows() {
     let (map, on) = (&p.mapped.map, covers_of(&p.mapped.map));
     let reach = 60.0;
     let hectares = std::f64::consts::PI * reach * reach / 1e4;
-    let mut strewn = Strewn::new(map.size, What::Small);
+    let mut strewn = Strewn::new(What::Small);
     for home in [Home::Woods, Home::Meadows] {
         let its = |c: usize| on[c].is_some_and(|q| if home == Home::Woods { Cover::Map(q).wooded() >= 1.0 } else { q == world::map::covers::QuickBiome::Meadows });
         let cells: Vec<usize> = (0..on.len()).filter(|c| its(*c)).collect();

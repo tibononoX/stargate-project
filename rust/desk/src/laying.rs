@@ -40,7 +40,7 @@ impl<A: Send + 'static, B: Laid> Laying<A, B> {
         matches!(self, Laying::Laid(_))
     }
     /// It, once it is on the card: `lay` puts it there, on the pool's threads where there is a frame to keep (`played`); else here, at once.
-    pub fn take(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), played: Option<&Pool>, lay: fn(&wgpu::Device, &wgpu::Queue, A) -> B) -> State<B> {
+    pub fn take(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), played: Option<&Pool>, lay: fn(&wgpu::Device, &draw::writes::Queue, A) -> B) -> State<B> {
         let made = match self {
             Laying::Laid(b) => return b.take(),
             Laying::Made(a) => match a.take() {

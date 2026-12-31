@@ -107,15 +107,15 @@ impl crate::scene::Scene {
         self.person_has() && self.person.whose == whose
     }
     /// This frame: what he is told (none: he is not here), the eye his bones are told from, and how the view shows him (he casts his shadow all the same).
-    pub fn person_told(&mut self, queue: &wgpu::Queue, now: Option<(&made::Person, [f64; 3])>, shows: Shows) {
+    pub fn person_told(&mut self, queue: &crate::writes::Queue, now: Option<(&made::Person, [f64; 3])>, shows: Shows) {
         (self.person.here, self.person.shows) = (now.is_some(), if now.is_some() { shows } else { Shows::Not });
         if let (Some((told, eye)), Some(b)) = (now, self.data.buffers.get(BLOCK)) {
             self.person.eye = eye;
-            queue.write_buffer(b, 0, bytemuck::bytes_of(told));
+            queue.put(b, 0, bytemuck::bytes_of(told));
         }
     }
     /// His shadow added to the sun's near map, just drawn again as the light sees by `see`: as he was last told.
-    pub(crate) fn person_cast(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, onto: usize, see: &[f32; 16]) {
+    pub(crate) fn person_cast(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), encoder: &mut wgpu::CommandEncoder, onto: usize, see: &[f32; 16]) {
         const NAME: &str = "personshade";
         let (Some(suns), Some(Made::Draws(program)), true) = (&self.suns, self.programs.get(NAME, None), self.person.here && self.person_has()) else { return };
         if self.person.cast.is_none() {
@@ -131,7 +131,7 @@ impl crate::scene::Scene {
         for i in 0..4 {
             from[12 + i] = (f64::from(see[12 + i]) + (0..3).map(|k| f64::from(see[4 * k + i]) * self.person.eye[k]).sum::<f64>()) as f32;
         }
-        queue.write_buffer(sees, 0, bytemuck::bytes_of(&from));
+        queue.put(sees, 0, bytemuck::bytes_of(&from));
         let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[onto], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
         let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("him in the sun's map"), depth_stencil_attachment: Some(depth), ..Default::default() });
         p.set_pipeline(program);

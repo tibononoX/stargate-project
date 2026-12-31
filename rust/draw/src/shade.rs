@@ -80,11 +80,11 @@ impl Shade {
         Ok(Shade { into, quarters, see, groups })
     }
     /// Drawn again. False: its program is not there yet.
-    pub fn draw(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, shared: &[wgpu::BindGroup; 3], data: &Data, told: (&[Quarter], &[f32; 16])) -> bool {
+    pub fn draw(&self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, shared: &[wgpu::BindGroup; 3], data: &Data, told: (&[Quarter], &[f32; 16])) -> bool {
         let Some(Made::Draws(program)) = programs.get("shade", None) else { return false };
         let many = told.0.len().min(4 * ROOM);
-        queue.write_buffer(&self.quarters, 0, bytemuck::cast_slice(&told.0[..many]));
-        queue.write_buffer(&self.see, 0, bytemuck::bytes_of(told.1));
+        queue.put(&self.quarters, 0, bytemuck::cast_slice(&told.0[..many]));
+        queue.put(&self.see, 0, bytemuck::bytes_of(told.1));
         let depth = wgpu::RenderPassDepthStencilAttachment {
             view: &self.into,
             depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }),

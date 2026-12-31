@@ -18,7 +18,7 @@ pub fn patches(p: &Placed) -> Vec<([f64; 2], usize)> {
     let chart = Chart::default();
     let mut tiles = Vec::new();
     Woods::round(p, chart.way([0.0, 0.0], p.globe.radius), REACH, &mut tiles);
-    let mut woods = Woods::new(p.mapped.map.size);
+    let mut woods = Woods::default();
     let mut cells: std::collections::HashMap<(i64, i64), usize> = Default::default();
     for t in tiles {
         for s in woods.tile(p, t) {
