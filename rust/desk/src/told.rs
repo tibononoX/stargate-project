@@ -347,13 +347,12 @@ impl Told {
                     t.pops = Some((s.parse().map_err(|_| wrong())?, high.map(str::parse).transpose().map_err(|_| wrong())?));
                 }
                 "--sunmap" => t.sunmap = Some(value.parse().map_err(|_| wrong())?),
-                "--suns-timed" => t.suns_timed = true,
                 "--keep" => t.keep = Some(value.into()),
                 "--play" => t.play = Some(value.into()),
                 "--lights" => t.lights = Some(numbers(value).ok_or_else(wrong)?),
                 "--clear" => t.from.clear = true,
                 "--levels" | "--bare" => *(if name == "--levels" { &mut t.levels } else { &mut t.bare }) = true,
-                "--torch" => t.torch = true,
+                "--torch" | "--suns-timed" => *(if name == "--torch" { &mut t.torch } else { &mut t.suns_timed }) = true,
                 "--pads" | "--unseen" => *(if name == "--pads" { &mut t.pads } else { &mut t.unseen }) = true,
                 "--old-look" => (t.old_look, t.from.today_s_land) = (true, true),
                 "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),
