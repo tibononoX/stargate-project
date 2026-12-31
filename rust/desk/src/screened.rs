@@ -62,6 +62,8 @@ pub struct Screened {
     pub aim: bool,
     /// The game started full screen by a word (`--full`), whatever its settings had: what those said then. So till that setting is changed.
     pub full: Option<bool>,
+    /// `--drawn`: so many points in the place of those "Drawn at" says, where it does not say the window's: a small window tries what a large one has.
+    pub drawn: Option<u32>,
     /// The settings could not be written the last time.
     pub unkept: bool,
 }
@@ -90,6 +92,7 @@ impl Screened {
             watch: Default::default(),
             aim: false,
             full: None,
+            drawn: None,
             unkept: false,
         }
     }
@@ -358,6 +361,9 @@ impl Screened {
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds, &self.ui.pick.caps);
             drawn_by(f, g);
+            if g.drawn.points().is_some() && self.drawn.is_some() {
+                f.drawn_at(self.drawn);
+            }
         }
         if let Some(scene) = scene {
             scene.smoothing().edges = match g.edges {
