@@ -184,3 +184,45 @@ fn no_washed_ground_lies_beside_a_wall() {
     }
     assert!(most > 0.6, "a bed is washed ground: {most:.2} of it at the most");
 }
+
+/// A badland by a low coast, its ways drowned: its crests are round under water, though sharp on land, and what stands well over its shore stays as it was. Sharp under water too, they showed through a clear
+/// sea as pale wedges with straight edges (ticket 275).
+#[test]
+fn a_drowned_badland_has_no_sharp_crest_under_water() {
+    let mut of = Nothing::new();
+    (of.1.ownForms_, of.1.R_) = (1.0, 6.4e6);
+    let mut s = of.one();
+    let up = V3::new(0.0, 1.0, 0.0);
+    s.uphill_ = V3::new(0.02, 0.0, 0.013);
+    const STEP: f32 = 0.5;
+    const OVER: f32 = 4.0;
+    // (How much the land's slope turns in half a metre, at the most, six metres under the water and more: as it is on land, then drowned; and how steeply its bed falls.)
+    let (mut dry, mut wet, mut steps) = (Vec::new(), Vec::new(), 0.0f32);
+    for line in 0..12 {
+        let mut at = |over: f32, k: i32| {
+            let q = V3::new(STEP * k as f32 - 300.0, 0.0, 53.0 * line as f32 - 300.0);
+            let p = s.sheetAt_(q, up);
+            s.badOver_ = over;
+            s.badlands_(q, up, p, 0.4, 0.25).x
+        };
+        let land: Vec<f32> = (0..1200).map(|k| at(10000.0, k)).collect();
+        let sea: Vec<f32> = (0..1200).map(|k| at(OVER, k)).collect();
+        for (l, w) in land.iter().zip(&sea) {
+            assert!(*l < 2.0 - OVER || (l - w).abs() < 1e-3, "two metres over the water it is as it was: {l} m, now {w}");
+            assert!(*l >= -OVER || *w < -OVER + 0.05, "what lay under water does still: {l} m, now {w}");
+        }
+        let falls = |of: &[f32]| of.windows(2).map(|w| (w[1] - w[0]).abs() / STEP).fold(0.0f32, f32::max);
+        steps = steps.max(falls(&sea) - falls(&land));
+        for (of, to) in [(&land, &mut dry), (&sea, &mut wet)] {
+            to.extend(of.windows(3).filter(|w| w[1] < -OVER - 6.0).map(|w| (w[0] + w[2] - 2.0 * w[1]).min(0.0).abs() / STEP));
+        }
+    }
+    let most = |of: &mut Vec<f32>| {
+        of.sort_by(f32::total_cmp);
+        of[of.len() * 995 / 1000]
+    };
+    let (dry, wet) = (most(&mut dry), most(&mut wet));
+    println!("a crest's slope turns by {dry:.2} in half a metre on land, by {wet:.2} under water; its bed is steeper by {steps:.2} at the most");
+    assert!(steps < 0.9, "a step in its bed, steeper by {steps:.2} than any on land");
+    assert!(wet < 0.5 * dry, "sharp under water: {wet:.2}, on land {dry:.2}");
+}
