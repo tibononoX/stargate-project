@@ -216,6 +216,14 @@ impl Light {
         self.opened = left.opened.handed(left.sky.exposure, self.sky.exposure);
         self.stars = left.stars;
     }
+    /// The eye used at once to what it sees from now on, as nobody watches it; or in its own time again.
+    pub fn eye_at_once(&mut self, on: bool) {
+        self.opened.at_once = on;
+    }
+    /// Whether the eye is not used yet to the light.
+    pub fn eye_settles(&self) -> bool {
+        self.opened.settles()
+    }
     /// How far the eye is open, 1 as by day; by how much its light is told then.
     pub fn open(&self) -> [f64; 2] {
         [self.opened.adapt, self.sky.exposure * self.opened.adapt]

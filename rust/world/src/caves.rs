@@ -1,6 +1,7 @@
 //! Where a world's caves are (docs/rust-plan/27-caves.md, C2): each square of its ground, a kilometre wide or about, has one at the most, by its number and the
 //! world's seed; a lava tube, where runny lava ran; halls in limestone, where rain falls on it and plants grow. It is there only if it fits: rock over its roof, its floor over the water by it, clear of the gate.
 pub mod bare;
+mod lids;
 pub mod walled;
 
 use core::f64::consts::TAU;
