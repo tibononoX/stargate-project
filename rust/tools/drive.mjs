@@ -5,7 +5,8 @@
 //   node tools/drive.mjs <folder> --build --do=<file>     in a turn: the game built (`--build=ascended`: the editor) in your own CARGO_TARGET_DIR, set aside so that your next
 //                   build may begin, opened, that list done, closed; a build that fails: its errors, and nothing opened. In the place of `--open=`
 //   a line `do "aboard"`     the orders of rust/looks/aboard.txt in its place: a short list for each main thing of the game, for all
-//   ... --before=<.exe, or a name kept>     the same list in that one first, then in this one; each pair of pictures told by how much of it differs, those that do on one sheet
+//   ... --before=<.exe, or a name kept>     the same list in that one first, then in this one; each pair of pictures told by how much of it differs, those that do on one sheet.
+//                   Its pictures are kept in <folder>/before: named again with the same folder, that one is opened only for views it has not taken yet
 //   ... --keep=before     what was built kept under that name, the last one kept let go of; with no --do, that alone
 //   ... --whole     all that each order said, with how long it took, in the place of the short answer (it is in answer.txt either way)
 //   ... --most=600     how long its answer is waited for, s (110 if none: under the two minutes a command is given; 900 with --do); after it, it goes on by itself (with --do: closed)
@@ -16,6 +17,7 @@ import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as turn from '../../scripts/turn.mjs';
+import * as before from './before.mjs';
 import { compared, pictures } from './paired.mjs';
 
 const RUST = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -191,9 +193,9 @@ async function opened(folder, exe, options, most, { list: file, whole, begins })
   let list = file && readFileSync(file, 'utf8').split(/\r?\n/);
   if (file) {
     // (An older build knows no such option, and says something else: its list is read as it is given.)
-    const read = spawnSync(path.resolve(exe), [`--reads=${path.resolve(file)}`], { cwd: RUST, encoding: 'utf8', timeout: 20_000 });
-    if (read.stdout?.startsWith('not all')) return { code: 1, answer: `nothing opened: ${read.stdout}` };
-    ({ options, list } = begun(begins ?? read.stdout, options, list));
+    const said = reads(exe, file);
+    if (said.startsWith('not all')) return { code: 1, answer: `nothing opened: ${said}` };
+    ({ options, list } = begun(begins ?? said, options, list));
   }
   // (`--unseen`: with no screen, on the laptop, which has no turns to ask: scripts/laptopThere.mjs lets it in.)
   const alone = options.includes('--unseen');
@@ -222,7 +224,7 @@ async function opened(folder, exe, options, most, { list: file, whole, begins })
   child.unref();
   if (!alone) turn.copyOpened?.(child.pid, undefined, exe); // (Told to the turns: another session's timing waits until it is closed.)
   const { code, answer } = list ? await done(folder, list, { most, whole, ends: () => child.kill() }) : await sent(folder, [`wait settled ${most}`], { most });
-  return { code, answer: `${list ? 'was open' : 'open'}, process ${child.pid}, driven from ${folder}; what it prints: ${prints}\n${answer}` };
+  return { code, ran: true, answer: `${list ? 'was open' : 'open'}, process ${child.pid}, driven from ${folder}; what it prints: ${prints}\n${answer}` };
 }
 
 /** What a build that failed says, its errors alone: each from its first line to the empty one after it. */
@@ -244,26 +246,47 @@ function aside(exe, folder) {
   return to;
 }
 const kept = () => path.join(path.resolve(process.env.CARGO_TARGET_DIR ?? '.'), 'kept');
-/** The list done in the one of before, then in this one, a folder each; then their pictures, pair by pair. */
-async function both(a) {
-  const was = existsSync(a.before) ? a.before : path.join(kept(), a.before, path.basename(a.open));
-  if (!existsSync(was)) return { code: 1, answer: `no such program: ${a.before} (nor one kept by that name: --build --keep=${a.before})\n` };
+/** What a program says of a list it is given (`--reads`). */
+const reads = (exe, list) => spawnSync(path.resolve(exe), [`--reads=${path.resolve(list)}`], { cwd: RUST, encoding: 'utf8', timeout: 20_000 }).stdout ?? '';
+/** What the one of before lacks of the list's pictures taken by it, and kept: `{ code, answer, now, of }`, `now` its clock, `of` the list's pictures. */
+async function first(a, was, open) {
+  const folder = path.join(a.folder, 'before');
+  const kept = before.read(folder);
+  const own = a.options.find((o) => o.startsWith('--now='));
+  // (The clock the same in both, and at every run after; and going on.)
+  const now = own ?? kept?.now ?? `--now=${Date.now()}`;
+  const by = { exe: was, sum: before.sum(was), options: a.options.filter((o) => !/^--(who|now)=/.test(o)), now };
+  const lines = readFileSync(a.list, 'utf8').split(/\r?\n/);
+  const orders = before.facts(reads(a.open, a.list)).filter((o) => o.line !== 'close');
+  // (A program that does not say what each order hangs on: the list whole.)
+  const all = orders.length ? before.stretches(orders) : [{ all: true, context: [], lines, pictures: [] }];
+  const of = orders.length ? all.flatMap((s) => s.pictures) : undefined;
+  const { missing, why } = before.lacks(folder, kept, all, by);
+  if (!missing.length) return { code: 0, now, of, answer: `before: all ${of.length} pictures kept, not opened\n` };
+  if (!by.sum) return { code: 2, answer: `no such program: ${a.before} (nor one kept by that name: --build --keep=${a.before}), and ${missing.flatMap((s) => s.pictures).join(', ')} not kept from it\n` };
+  mkdirSync(folder, { recursive: true });
+  const list = path.join(folder, 'list.txt');
+  writeFileSync(list, (missing.length === all.length ? lines : before.takes(all, missing)).join('\n'));
+  before.clears(folder, missing);
+  // (Both begin where this one's says: one of before may not say it.)
+  const one = await open(folder, was, [...a.options, ...(own ? [] : [now, '--pace=1'])], a.most, { ...a, list, begins: reads(a.open, list) });
+  if (one.ran && orders.length) before.keeps(folder, kept, missing.filter((s) => s.pictures.length), by, { whole: one.code < 2, day: new Date().toISOString().slice(0, 10) });
+  const for_ = kept ? ` for ${missing.flatMap((s) => s.pictures).join(', ')}${why ? `: ${why}` : ''}` : '';
+  return { code: one.code, now, of, answer: `before${for_}: ${one.answer}` };
+}
+/** The list done in the one of before, for what is not kept of it, then in this one, a folder each; then their pictures, pair by pair. `open`: how a copy is opened. */
+export async function both(a, open = opened) {
+  const was = existsSync(a.before) ? path.resolve(a.before) : path.join(kept(), a.before, path.basename(a.open));
   const far = apartNamed(readFileSync(a.list, 'utf8'));
   if (far) return { code: 1, answer: `${far}: a picture's name alone, with --before: each of the two has a folder of its own\n` };
-  // (The clock the same in both, and going on.)
-  const options = a.options.some((o) => o.startsWith('--now=')) ? a.options : [...a.options, `--now=${Date.now()}`, '--pace=1'];
-  let [code, answer] = [0, ''];
-  // (Both begin where this one's says: one of before may not say it.)
-  const begins = spawnSync(path.resolve(a.open), [`--reads=${path.resolve(a.list)}`], { cwd: RUST, encoding: 'utf8', timeout: 20_000 }).stdout ?? '';
-  for (const [name, exe] of [['before', was], ['after', a.open]]) {
-    const folder = path.join(a.folder, name);
-    if (existsSync(folder)) for (const f of pictures(folder)) rmSync(path.join(folder, f), { force: true });
-    const one = await opened(folder, exe, options, a.most, { ...a, begins });
-    answer += `${name}: ${one.answer}`;
-    code = Math.max(code, one.code);
-    if (one.code > 1 || !existsSync(folder)) return { code, answer };
-  }
-  return { code, answer: answer + compared(path.join(a.folder, 'before'), path.join(a.folder, 'after'), path.join(a.folder, 'compared.png')) };
+  const { now, of, ...one } = await first(a, was, open);
+  const [old, folder] = ['before', 'after'].map((name) => path.join(a.folder, name));
+  if (one.code > 1 || !existsSync(old)) return one;
+  if (existsSync(folder)) for (const f of pictures(folder)) rmSync(path.join(folder, f), { force: true });
+  const two = await open(folder, a.open, a.options.includes(now) ? a.options : [...a.options, now, '--pace=1'], a.most, a);
+  const [code, answer] = [Math.max(one.code, two.code), `${one.answer}after: ${two.answer}`];
+  if (two.code > 1 || !existsSync(folder)) return { code, answer };
+  return { code, answer: answer + compared(old, folder, path.join(a.folder, 'compared.png'), of) };
 }
 /** A picture asked for by its whole path, of a list: both would write it. */
 export const apartNamed = (list) => /(?:^|\s)"?((?:[A-Za-z]:|[\\/])\S*\.png)/m.exec(list)?.[1];

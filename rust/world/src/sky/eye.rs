@@ -27,6 +27,8 @@ const STARS_RISE: [f64; 2] = [40_000.0, 120_000.0];
 /// An eye handed from another world's settles so slowly, for so long, s.
 const HANDED_TAU: f64 = 6.0;
 const HANDED_FOR: f64 = 20.0;
+/// Off what it wants by less than so much, as a logarithm, it is used to what it sees.
+const USED: f64 = 0.03;
 
 /// Over this, cd/m², all is seen as by day.
 fn weber() -> f64 {
@@ -225,10 +227,14 @@ struct Here {
 pub struct Opened {
     pub adapt: f64,
     settling: f64,
+    /// Used at once to what it sees: nobody watches it settle.
+    pub at_once: bool,
+    /// By how much it was off what it wants the last time, as a logarithm.
+    off: f64,
 }
 impl Default for Opened {
     fn default() -> Opened {
-        Opened { adapt: 1.0, settling: 0.0 }
+        Opened { adapt: 1.0, settling: 0.0, at_once: false, off: 0.0 }
     }
 }
 /// How long the eye takes to how pale the land under it is, s; it, `s` after it `was`, by how many times: at once where none was.
@@ -239,18 +245,26 @@ pub fn settled_to(was: Option<f64>, now: f64, s: f64) -> f64 {
 impl Opened {
     /// Over to another world's frame: as open as it was, each world's exposure its own.
     pub fn handed(self, was: f64, exposure: f64) -> Opened {
-        Opened { adapt: self.adapt * was / exposure, settling: HANDED_FOR }
+        Opened { adapt: self.adapt * was / exposure, settling: HANDED_FOR, ..self }
     }
     /// Whether it comes from another world's frame, and settles slowly still.
     pub fn from_another(&self) -> bool {
         self.settling > 0.0
     }
+    /// Whether it is not used yet to what it sees.
+    pub fn settles(&self) -> bool {
+        self.off.abs() > USED
+    }
     /// How much brighter the stars are drawn, `s` later: as wanted; as slowly as it settles itself, where it comes from another world's frame.
     pub fn stars(&self, was: f64, want: f64, s: f64) -> f64 {
-        if self.from_another() && was > 0.0 && want > 0.0 { exp(log(was) + (log(want) - log(was)) * (1.0 - exp(-s.max(0.0).min(1.0) / HANDED_TAU))) } else { want }
+        if self.from_another() && !self.at_once && was > 0.0 && want > 0.0 { exp(log(was) + (log(want) - log(was)) * (1.0 - exp(-s.max(0.0).min(1.0) / HANDED_TAU))) } else { want }
     }
     /// `s` later: fast as the light grows, slowly as it fades.
     pub fn settled(self, want: f64, room: Option<Room>, s: f64) -> Opened {
+        let off = log(want) - log(self.adapt);
+        if self.at_once {
+            return Opened { adapt: want, settling: 0.0, off, ..self };
+        }
         let s = s.max(0.0).min(1.0);
         let tau = if self.settling > 0.0 {
             HANDED_TAU
@@ -260,13 +274,30 @@ impl Opened {
             0.9
         };
         let k = if self.adapt == 1.0 && s == 0.0 { 1.0 } else { 1.0 - exp(-s / tau) };
-        Opened { adapt: exp(log(self.adapt) + (log(want) - log(self.adapt)) * k), settling: (self.settling - s).max(0.0) }
+        Opened { adapt: exp(log(self.adapt) + (log(want) - log(self.adapt)) * k), settling: (self.settling - s).max(0.0), off, ..self }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An hour jumped to: watched, it opens in some seconds, and is not used to it till then; with nobody watching, at once.
+    #[test]
+    fn an_eye_nobody_watches_is_used_to_the_light_at_once() {
+        let mut watched = Opened { adapt: 1.0, ..Opened::default() }.settled(30.0, None, 0.6);
+        assert!(watched.settles() && watched.adapt < 10.0, "after 0.6 s: {watched:?}");
+        let mut took = 0.6;
+        while watched.settles() {
+            (watched, took) = (watched.settled(30.0, None, 1.0 / 60.0), took + 1.0 / 60.0);
+        }
+        assert!((29.0..30.1).contains(&watched.adapt) && (2.0..6.0).contains(&took), "{watched:?} after {took} s");
+        // (Come from another world too, which else takes it many seconds.)
+        let alone = Opened { at_once: true, ..Opened::default().handed(1.0, 2.0) };
+        let once = alone.settled(30.0, None, 0.0);
+        assert!(once.adapt == 30.0 && once.settles() && !once.from_another(), "there, and told as moving that once: {once:?}");
+        assert!(!once.settled(30.0, None, 0.0).settles() && alone.stars(1.0, 5.0, 0.0) == 5.0);
+    }
 
     /// A small sun closes the eye as much looked at straight as 20 degrees beside it, less past that; one that fills the view closes it all the way.
     #[test]

@@ -122,6 +122,7 @@ impl View {
                     self.flown.walk();
                     self.caught = false;
                 }
+                KeyCode::KeyC => self.flown.next_camera(),
                 KeyCode::PageUp => self.flown.later(1.0),
                 KeyCode::PageDown => self.flown.later(-1.0),
                 _ => {}
@@ -184,7 +185,7 @@ impl View {
             o.wheel(lines);
         } else if self.booked() {
             self.screened.input.wheel += lines;
-        } else {
+        } else if !self.flown.camera_wheel(f64::from(lines)) {
             self.fly.faster(lines);
         }
     }
