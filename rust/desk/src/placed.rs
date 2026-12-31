@@ -66,7 +66,7 @@ pub struct OwnPlaces {
     /// A star map is open: what is told to it is gathered.
     pub mapped: bool,
     ground: Hand<Room>,
-    asked: Option<u64>,
+    asked: Option<Under>,
     /// How many were made by this run, the last of them.
     made: u32,
     pub last: Option<u64>,
@@ -78,6 +78,12 @@ pub struct OwnPlaces {
     marking: Hand<Marking>,
     marks_at: VecDeque<(Arc<Placed>, There, String)>,
     marked: Option<(Arc<Placed>, String)>,
+}
+/// Whose ground is being read: one of the marks near, or the spot one goes to, by the way to it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Under {
+    Mark(u64),
+    Going(V3),
 }
 impl Default for OwnPlaces {
     fn default() -> OwnPlaces {
@@ -336,16 +342,23 @@ impl OwnPlaces {
         self.found = Some((which, self.marks.changes, eye, far));
         self.told = self.told.wrapping_add(1);
     }
-    /// The ground under the next of them asked for, the last one's put in.
+    /// The ground under the spot one goes to, then under the next of them, asked for; the last one's put in.
     fn grounded(&mut self, pool: Option<&Pool>, place: &Arc<Placed>) {
-        if let Some(id) = self.asked {
+        if let Some(asked) = self.asked {
             let high = match self.ground.take(|r| r.high.take()) {
                 At::Working => return,
                 At::Done(high) => high,
                 At::Free | At::Failed => None,
             };
             self.asked = None;
-            if let Some(n) = self.near.iter_mut().find(|n| n.id == id) {
+            let id = match asked {
+                Under::Mark(id) => Some(id),
+                Under::Going(way) => {
+                    self.going.grounded(way, high);
+                    None
+                }
+            };
+            if let Some(n) = self.near.iter_mut().find(|n| Some(n.id) == id) {
                 n.read = true;
                 if let Some(high) = high.filter(|h| *h != n.high) {
                     n.high = high;
@@ -353,10 +366,12 @@ impl OwnPlaces {
                 }
             }
         }
-        if let (Some(pool), Some(n)) = (pool, self.near.iter().find(|n| !n.read).copied())
-            && self.ground.ask(pool, Need::Idle, |r| (r.ask, r.high) = (Some((place.clone(), n.way)), None))
+        let going = self.going.unread(place.mapped.facts.which).map(|way| (Under::Going(way), way));
+        let next = going.or_else(|| self.near.iter().find(|n| !n.read).map(|n| (Under::Mark(n.id), n.way)));
+        if let (Some(pool), Some((asked, way))) = (pool, next)
+            && self.ground.ask(pool, Need::Idle, |r| (r.ask, r.high) = (Some((place.clone(), way)), None))
         {
-            self.asked = Some(n.id);
+            self.asked = Some(asked);
         }
     }
 
