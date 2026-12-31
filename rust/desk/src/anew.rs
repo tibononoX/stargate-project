@@ -67,6 +67,8 @@ impl Flown {
     /// which go from place to place on one world (`desk/tests/common/shared.rs`).
     pub fn begun_as(&mut self, from: &From, card: &Card, scene: &mut Scene) {
         self.home = Home::new(self.which(), from);
+        // (Its gate dialled so long ago, as it is first seen again.)
+        self.dialled = from.dialled;
         self.forgets(scene);
         self.walking.anew_as(from.who);
         // (By its gate first, its chart the gate's, as a run finds it.)
