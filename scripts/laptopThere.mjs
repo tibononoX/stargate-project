@@ -1,5 +1,6 @@
 // The laptop's side of the fourth place for jobs (docs/workflow/16-the-laptop.md): it is sent there and started by scripts/laptop.mjs, over the home network, as a user with no rights but its folder.
 //   node there.mjs open                       whether it takes a job: yes, no (paused there), closed (its own overview is), full (its mode lets one at a time)
+//   node there.mjs joined                     the desktop's overview holds this one open: a line each way as anything changes (`joined`)
 //   node there.mjs has <checkout> <about>      a job begins: what is held of its checkout, and with what it is built; `about`, its ticket
 //   node there.mjs take <checkout>             what changed of it, from its input (`pack` of scripts/laptop.mjs)
 //   node there.mjs run <checkout> <id> ...     cargo with those words in it, until its input ends: the job was stopped, or the network lost; `drive ...`: the game it built opened with no screen, its list done
@@ -116,7 +117,7 @@ export function wrote(base, name) {
 
 const kill = (pid) => {
   try {
-    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', timeout: 10_000 });
     else process.kill(-pid, 'SIGKILL');
   } catch { /* over already */ }
 };
@@ -154,6 +155,41 @@ export function says(base, words, now = Date.now()) {
 /** Whether the desktop, which speaks of each job every twenty seconds, has not spoken of this one for three minutes, having done so before (an older one never does): it is off, or the network is (a power cut,
  *  2026-12-29: two jobs went on for nobody). */
 export const nobodys = (base, id, now = Date.now()) => now - (json(text(path.join(turns(base), 'desktop-says.json')), {})[id]?.at ?? now) > 3 * 60_000;
+/** The desktop's overview holds a line open to here, for each to know at once what changed with the other (the owner, 2026-12-31: "right now it's showing 2 jobs on the laptop and only one in desktop [...] I think
+ *  it could be almost real-time at very little cost"). It says its jobs here, `{"jobs":{"<id>":<ms>},"paused":false}`, as they change and every few seconds; this side, as often, whether it takes one. Its list is the
+ *  truth: kept in `desktop-joined.json` for the overview here, and a job that neither it nor the job's own turn speaks of (`says`) any more is ended and put away. */
+export function joined(base, say, now = Date.now) {
+  const file = path.join(turns(base), 'desktop-joined.json');
+  let [heard, at, last] = [now(), 0, ''];
+  return {
+    hears(line) {
+      const { jobs, paused: rests } = json(line, {}) ?? {};
+      if (!jobs) return;
+      heard = now();
+      mkdirSync(turns(base), { recursive: true });
+      says(base, Object.entries(jobs).map(([id, ms]) => `${id}=${Math.round(ms)}`).join(','), heard);
+      try { put(file, { at: heard, jobs: Object.keys(jobs), paused: Boolean(rests) }); } catch { /* read just then: in a moment */ }
+      const spoken = json(text(path.join(turns(base), 'desktop-says.json')), {});
+      for (const t of tickets(base)) {
+        if (t.id in jobs || heard - (spoken[t.id]?.at ?? t.started ?? heard) < LEFT_MS) continue;
+        if (t.pid) kill(t.pid);
+        over(base, t.id, 1, heard, { lost: true });
+      }
+    },
+    /** Says how it is, if that is new or was said a while ago. Whether the desktop is still there. */
+    looks() {
+      const is = opens(base);
+      if (is !== last || now() - at >= SAYS_MS) {
+        [last, at] = [is, now()];
+        say(JSON.stringify({ opens: is }));
+      }
+      return now() - heard < GONE_MS;
+    },
+    /** The line was closed, not lost: the desktop is there by its calls alone. */
+    ends: () => rmSync(file, { force: true }),
+  };
+}
+const [LEFT_MS, SAYS_MS, GONE_MS] = [45_000, 5000, 30_000];
 const drawn = (kind) => ['open', 'pictures'].includes(kind);
 /** A job begins, beside those of `about.with`: what any other left behind, lost, is ended and put away. */
 export function begins(base, about, now = Date.now()) {
@@ -251,6 +287,7 @@ function run(base, name, id, words) {
   if (process.platform === 'win32') spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(base, 'turnCap.ps1'), '-Of', String(child.pid), '-Dir', turns(base), '-Slow', '50', '-Normal', '75', '-Full', '100'], { stdio: 'ignore', windowsHide: true }).on('error', () => { /* then it is not held */ });
   const beats = () => { try { put(ticketOf(base, id), ticket); } catch { /* read just then */ } };
   beats();
+  const has = () => existsSync(ticketOf(base, id));
   doing(turns(base), id, words[0] === 'drive' ? 'The game is open' : 'Starting the build');
   const hears = tells(turns(base), id, Date.now, ticket.started);
   if (words[0] === 'drive') hears('', 'game');
@@ -267,15 +304,22 @@ function run(base, name, id, words) {
   child.stdout?.on('data', (d) => process.stdout.write(d));
   child.stderr?.on('data', (d) => { process.stderr.write(d); hears(d.toString('latin1'), crate); });
   const reads = setInterval(read, 300); // Not an animation: a script's own look.
-  const beat = setInterval(beats, 30_000); // Not an animation: a script's own look.
+  // (Put away as nobody's, it is not written anew. 2026-12-31: a program its card's driver never let end was listed there for two hours, thirty times put away.)
+  const beat = setInterval(() => { if (!lost && has()) beats(); }, 30_000); // Not an animation: a script's own look.
   let lost = false;
   let shut = false;
-  const stop = () => { lost = true; kill(child.pid); };
+  let ended = false;
+  let since;
+  const stop = () => { lost = true; since ??= Date.now(); kill(child.pid); };
+  let missed = 0;
   // (Again at each look while it is there: once was not always enough on a full computer.)
-  const looks = setInterval(() => { if (!shut && !watched(base)) { shut = true; stop(); } else if (lost || nobodys(base, id)) stop(); }, 2000); // Not an animation: a script's own look.
+  const looks = setInterval(() => { if (!shut && !watched(base)) { shut = true; stop(); } else if (lost || nobodys(base, id) || (missed = has() ? 0 : missed + 1) > 1) stop(); if (Date.now() - since > 30_000) ends(1); }, 2000); // Not an animation: a script's own look.
   process.stdout.on('error', () => { /* nobody hears it any more */ });
   process.stdin.on('end', stop).on('error', stop).resume();
+  // (Or what it runs cannot be ended, which nothing here can help: it is let go of.)
   const ends = (code) => {
+    if (ended) return;
+    ended = true;
     clearInterval(beat);
     clearInterval(looks);
     clearInterval(reads);
@@ -298,7 +342,14 @@ async function main([what, name, ...rest]) {
     if (rest[0]) says(base, rest[0]);
     console.log(opens(base));
   }
-  else if (what === 'has') {
+  else if (what === 'joined') {
+    const line = joined(base, (words) => process.stdout.write(`${words}\n`));
+    let rest = '';
+    const shut = () => { line.ends(); process.exit(0); };
+    process.stdin.on('data', (d) => { const all = (rest + d).split('\n'); rest = all.pop(); all.forEach(line.hears); }).on('end', shut).on('error', shut);
+    process.stdout.on('error', shut);
+    setInterval(() => { if (!line.looks()) process.exit(0); }, 400); // Not an animation: a script's own look.
+  } else if (what === 'has') {
     const about = JSON.parse(Buffer.from(rest[0], 'base64url').toString());
     const no = { no: 'it was paused on the laptop itself', closed: 'its own overview was closed', full: 'it is set to one job at a time' }[opens(base, about.id)];
     if (no) throw new Error(no);
@@ -315,6 +366,6 @@ async function main([what, name, ...rest]) {
   } else if (what === 'run') run(base, name, rest[0], rest.slice(1));
   else if (what === 'wrote') process.stdout.write(gzipSync(JSON.stringify(wrote(base, name).map(([p, d]) => [p, d.toString('base64')]))).toString('base64'));
   else if (what === 'over') over(base, rest[0], Number(rest[1]));
-  else throw new Error('open, has, take, run, wrote or over');
+  else throw new Error('open, joined, has, take, run, wrote or over');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(2); });
