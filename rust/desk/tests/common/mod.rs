@@ -10,6 +10,7 @@ use desk::open;
 use desk::told::By;
 use draw::bound::made::Frame;
 use draw::given::Given;
+use draw::programs::Trust;
 use draw::scene::Scene;
 use world::given::World_;
 
@@ -45,6 +46,12 @@ pub fn card(vulkan: bool) -> Option<Card> {
 pub fn scene(card: &Card, pool: &Pool) -> Scene {
     let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
     open::opened(card, pool, view(), PLAIN, trust).expect("a scene")
+}
+/// The same as soon as it can draw: the ground's kinds that others stand in for not made yet (`Programs::more`), which are minutes more where no code is kept.
+pub fn scene_soon(card: &Card, pool: &Pool, trust: Trust) -> Scene {
+    let mut s = Scene::new(&card.device, &card.queue, pool, view(), PLAIN, trust).expect("a scene");
+    open::waited(&mut s, pool).expect("its programs");
+    s
 }
 pub const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
