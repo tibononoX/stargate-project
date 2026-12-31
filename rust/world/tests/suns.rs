@@ -30,8 +30,7 @@ const SEEN: Seen = Seen { adapt: 1.0, drawn_at: 1.0, stars: 1.0, suns_seen: [1.0
 /// the day for good.
 fn by_day(is: impl Fn(&Facts) -> bool, hour: &mut Hour) -> (u32, Sky, f64) {
     // (Those that keep one face to it left out before their whole world is made: it never sets there.)
-    // (Far more than are looked at: the first that suits ends it, and of a brown dwarf's one in some twenty does.)
-    let there = (5000..30_000).filter(|s| Facts::new(Which::gate(*s)).is_some_and(|f| f.env.day.locked.is_none() && is(&f)));
+    let there = (5000..9000).filter(|s| Facts::new(Which::gate(*s)).is_some_and(|f| f.env.day.locked.is_none() && is(&f)));
     there
         .map(|s| (s, sky_of(s)))
         .find_map(|(s, sky)| {
@@ -454,7 +453,12 @@ fn its_own_glare_in_space() {
 #[test]
 fn its_halo_stays_round_its_middle() {
     let mut hour = Hour::default();
-    let (_, sky, at) = by_day(|f| alone(f, StellarKind::BrownDwarf, 0.0..1e9), &mut hour);
+    // (No air, which bends its light and so moves it by itself, by 0.6 of its radius at world 66; and no giant to hide it. The eye goes round the world: whether it rises at
+    // its gate is nothing here.)
+    let bare = |f: &Facts| f.env.atmosphere.pressure < 1e-4 && f.system.giant.is_none() && wide_of(f) > 1.0;
+    let sky = sky_of(first(|f| alone(f, StellarKind::BrownDwarf, 0.0..1e9) && bare(f)));
+    let at = NOW;
+    sky.at(at, None, &Eye::GATE, &mut hour);
     let (mut partly, mut aside) = (0, 0f64);
     let sun = hour.heavens.sun;
     let far = |a: V3, b: V3| (0..3).map(|c| (a[c] - b[c]).powi(2)).sum::<f64>().sqrt();
