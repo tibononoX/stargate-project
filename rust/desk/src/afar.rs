@@ -161,7 +161,7 @@ impl Afar {
             if let (Some(shapes), Some(c)) = (&self.clouds, k.cloudy.as_mut().filter(|_| k.wanted == self.beats))
                 && let Some(picture) = c.beat(pool, &mut k.faces, shapes, time)
             {
-                picture.put(queue, &k.cube);
+                queue.lay_sizes(&k.cube, &picture.0);
                 // (Another number: who draws it by its number copies it anew.)
                 (k.key, self.key) = (self.key, self.key + 1);
             }
