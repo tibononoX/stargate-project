@@ -6,8 +6,8 @@ Made from the code by `tools docs`, never by hand.
 |---|---|---|---|---|
 | `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 192 | 28070 |
 | `base` |  |  | 22 | 4067 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 347 | 76948 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 489 | 40048 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 347 | 76949 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 491 | 40255 |
 | `forms` | `base`, `rules` |  | 261 | 53270 |
 | `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |
 | `land_given` | `base` | `make` | 2 | 77 |

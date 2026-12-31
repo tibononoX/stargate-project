@@ -21,7 +21,7 @@ pub struct Over {
     galaxy: Option<crate::whereabouts::Named>,
     watch: crate::watched::Watch,
     /// Frames an order of the world's own has waited.
-    frames: u32,
+    pub(super) frames: u32,
     /// The eye is at the spot asked, its world open.
     placed: bool,
     /// Up from a seat for it.
