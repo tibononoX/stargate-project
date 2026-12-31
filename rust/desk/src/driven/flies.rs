@@ -266,7 +266,7 @@ impl Flies {
                 return Ok(Poll::Ready(()));
             }
             self.rests = Some(now);
-            return self.nears(s.to.map_or(0.0, |t| t.0), 5.0, (now, FAR_STUCK), "it comes no nearer").map(|()| Poll::Pending);
+            return self.nears(s.to.map_or(0.0, |t| t.0.hypot(s.high)), 5.0, (now, FAR_STUCK), "it comes no nearer").map(|()| Poll::Pending);
         }
         if gone.min(now - self.rests.unwrap_or(f64::NEG_INFINITY)) < TAKES {
             return Ok(Poll::Pending);

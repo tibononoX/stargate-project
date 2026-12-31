@@ -18,9 +18,9 @@ the pixel's size (9b y; the owner, 2026-12-22, of the land from 2,800 km against
 Its reader is the far land's: `farPages.wgsl` `bakedGround`, `farShare` (how much of the near land's pixel is drawn over: its sea, its page as far as one holds it), `farGround` (`litGround`
 asks for it in the place of `groundAt`), all laid by `tools/today/lean.mjs`; and `open_sea.wgsl`, which draws by them alone the tiles they hold whole, no near land worked out under them ([the land](land.md)).
 
-**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `hurried`: more baked in a beat, nobody seeing it, `BAKES` pages at most; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `all`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `pieces::afar::there` (the finest page there that holds a place, for whoever shows them); `draw::afar::Afar` (`made`, `made_blank`, `beat`, `took`), `tell`, `Took`, `By`, `KEPT`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_there`, `Scene::afar_given`, `Scene::afar_took`, `Scene::afar_read` (its pages read back, for the Planet Viewer); `Worlds::afar`; `Seen::pixel`.
+**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `hurried`: more baked in a beat, nobody seeing it, `BAKES` pages at most; `reads`: how many times a beat that is seen may work out the land, `A_BEAT` or fewer; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `all`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `pieces::afar::there` (the finest page there that holds a place, for whoever shows them); `draw::afar::Afar` (`made`, `made_blank`, `beat`, `took`), `tell`, `Took`, `By`, `KEPT`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_there`, `Scene::afar_given`, `Scene::afar_took`, `Scene::afar_read` (its pages read back, for the Planet Viewer); `Worlds::afar`; `Seen::pixel`.
 
-Door sum: `7c3beb1a`
+Door sum: `b318ffaa`
 
 ## In and out
 

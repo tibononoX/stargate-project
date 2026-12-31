@@ -38,7 +38,7 @@ const PIXEL: usize = PLACES + PAGES;
 pub const TABLE: usize = PIXEL + 1;
 /// How many times a beat's bakes may work out the land (`Leaf::reads`; some 1 to 2.5 ms on the owner's card, 2026-12-22): a page of the three finest levels', two
 /// fifths of a coarser one's, whose rows are baked over beats, so that no beat takes more.
-const A_BEAT: u32 = SIDE * SIDE * 8;
+pub const A_BEAT: u32 = SIDE * SIDE * 8;
 /// The same in a beat that nobody sees (`Land::hurried`): `BAKES` pages of the finest levels'.
 const A_BEAT_HURRIED: u32 = SIDE * SIDE * 5 * BAKES as u32;
 /// The most pages baked in a beat, whatever their reads: as many as the card has room for (draw's `afar.rs`).
@@ -197,6 +197,8 @@ pub struct Afar {
     pub able: bool,
     /// More baked in a beat, which nobody sees (`Land::hurried`).
     pub hurried: bool,
+    /// How many times one that is seen may work out the land (`A_BEAT`; fewer where the card cannot follow).
+    pub reads: u32,
     /// None shown nor baked, whatever is held (the reference drawing, rust-plan/13 step 0: the land as the map's finest level has it, everywhere).
     pub off: bool,
     /// How many of the squares it asked for have their room and are being made; the most pages wanted at once, before those past `PAGES` were let go.
@@ -221,6 +223,7 @@ impl Default for Afar {
             coming_in: false,
             able: false,
             hurried: false,
+            reads: A_BEAT,
             off: false,
             all: false,
             coming: 0,
@@ -235,7 +238,7 @@ impl Afar {
     }
     /// None of its pages held, all of its table told again: as if new, for the card as it is.
     pub(super) fn afresh(&mut self) {
-        *self = Afar { season: self.season, able: self.able, off: self.off, hurried: self.hurried, ..Afar::default() };
+        *self = Afar { season: self.season, able: self.able, off: self.off, hurried: self.hurried, reads: self.reads, ..Afar::default() };
     }
     /// How many pages it holds.
     pub fn pages(&self) -> usize {
@@ -306,7 +309,7 @@ impl Afar {
             self.table[PIXEL] = pixel_bits;
             self.rows.push(PIXEL);
         }
-        let mut budget = if self.able { [A_BEAT, A_BEAT_HURRIED][usize::from(self.hurried)] } else { 0 };
+        let mut budget = if self.able { [self.reads, A_BEAT_HURRIED][usize::from(self.hurried)] } else { 0 };
         // (A page begun in a beat before, its next rows first.)
         if let Some(b) = self.begun
             && budget > 0

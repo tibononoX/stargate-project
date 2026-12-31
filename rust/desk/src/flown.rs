@@ -5,7 +5,7 @@ use web_time::Instant;
 
 use base::jobs::Pool;
 use draw::given::Given;
-use draw::ground::{MOST, MOST_HURRIED, SQUARES};
+use draw::ground::SQUARES;
 use draw::programs::Trust;
 use draw::scene::Scene;
 use world::moment::{At, Back, Chart, Moment, Over, Room, View, When};
@@ -115,6 +115,10 @@ pub struct Flown {
     pub fleet: crate::fleet::Fleet,
     /// The last beat's parts, what each took: told to the developer's panel.
     pub parts: Vec<Timed>,
+    /// What its frames had made of its land, for the run's log.
+    pub land_made: crate::telemetry::land::Made,
+    /// What a frame may have made of it, as its card keeps up.
+    pub allowed: crate::allowed::Allowed,
     pub moment: Moment,
     pub(crate) began: Instant,
     last: Instant,
@@ -284,7 +288,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, own: from.own.or(from.first.is_some().then_some(which.seed)), shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, own: from.own.or(from.first.is_some().then_some(which.seed)), land_made: Default::default(), allowed: Default::default(), shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
         // (Its gate and its near ground's room meanwhile too: 0.3 s of the first frame shown, 2026-12-31.)
@@ -594,11 +598,12 @@ impl Flown {
         self.beside_at();
         self.made.beat(on, (&self.over.land.wanted, &self.over.land.afar.asks), self.others.asks(), pool);
         self.parts.push((part.0, part.1, part.1.elapsed()));
+        let most = self.land_may(scene);
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the land chosen", Instant::now());
         let seen = self.over.seen(&self.at, &view);
         (self.over.land.afar.able, self.over.land.afar.off, self.over.land.hurried) = (scene.afar_able(), self.reference, self.hurries());
-        self.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), if self.hurries() { MOST_HURRIED } else { MOST });
+        self.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), most);
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let part = (&"the land told the card", Instant::now());
         scene.afar_before(encoder);
@@ -607,7 +612,6 @@ impl Flown {
         if self.over.land.afar.all {
             return Ok(false);
         }
-        card.queue.laps.lap(encoder, "the land's pieces");
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.clocks_on(s);
         self.light_told(view.tall);
@@ -623,10 +627,10 @@ impl Flown {
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
         self.ringed.beat((card, pool), scene, (self.high(), view.narrowest()))?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
-        card.queue.laps.lap(encoder, "the near ground's rings");
+        card.queue.laps.lap(encoder, "the sky's tables");
         // (The land baked for afar: this beat's pages, its table.)
         scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
-        card.queue.laps.lap(encoder, "the land baked for afar");
+        card.queue.laps.baked(encoder, self.land_counted(scene));
         if season(&mut self.kept_season, self.over.light.hour.season, scene) {
             self.over.land.afar.anew();
         }
