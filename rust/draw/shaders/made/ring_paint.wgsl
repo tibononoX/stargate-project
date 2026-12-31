@@ -34,7 +34,7 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
-  wallHere_ = rockTold_(v_at.xz, px, n);
+  wallHere_ = rockTold_(v_at.xz, px, px, n);
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
