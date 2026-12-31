@@ -161,3 +161,26 @@ fn a_desert_s_bed_is_never_told_as_a_wall() {
     assert!(beds > 1000 && old > 1000, "{beds} places in a bed, {old} on old ground");
     assert_eq!(both, 0.0, "a bed's edge told as a wall's");
 }
+
+/// Right beside a wall of rock a stony desert has no washed ground, whatever mix of low and high its edge comes to there: orange strokes ran along a cliff's foot and top (ticket 236).
+/// Away from one, low ground is washed as before.
+#[test]
+fn no_washed_ground_lies_beside_a_wall() {
+    let of = Nothing::new();
+    let mut s = of.one();
+    let mut washed = |told: V3<f32>, wall: f32| {
+        (s.cw9_, s.cw15_, s.cw18_, s.fell_) = (1.0, 0.0, 0.0, 0.0);
+        (s.formTold_.x, s.formTold_.y, s.rimOut_, s.besideWall_, s.noWash_) = (told.x, told.y, 0.0, wall, wall);
+        s.formed_();
+        s.cw15_
+    };
+    let mut most = 0.0f32;
+    for i in 0..=20 {
+        for j in 0..=20 {
+            let told = V3::new(i as f32 / 20.0, j as f32 / 20.0, 0.0);
+            assert_eq!(washed(told, 1.0), 0.0, "washed ground beside a wall, told {told:?}");
+            most = most.max(washed(told, 0.0));
+        }
+    }
+    assert!(most > 0.6, "a bed is washed ground: {most:.2} of it at the most");
+}
