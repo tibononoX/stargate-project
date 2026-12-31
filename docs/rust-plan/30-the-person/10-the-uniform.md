@@ -30,8 +30,13 @@ Our own drawing of it, never a photograph wrapped round him, nor anybody's model
 
 ## How it goes
 
-- 2026-12-31: begun. All six written. The program sews the whole uniform on the man in 80 s at its finest (4.5 mm), and its quick pictures stand up beside the owner's photographs. Next: the woman's, both
-  packed, the game built with them, looked at in an open copy.
+- 2026-12-31: begun, and built the same day. The program sews and packs the whole uniform in a minute each for him and for her, at its finest (4.5 mm). Seen in an open copy: in the Model Viewer from
+  ahead, aslant and behind, on a slim, a broad and a tall man and a broad woman; in the game by day, standing, walking and running, and from his own eyes in the Tel'tak's seat. Shown to the owner beside
+  their photographs. Its tests and the hand-over are what is left.
+- Its weight: each picture 2048 dots a side, 4 MB in the game's file (8 for the two), some 16 MB on the card. How long it takes to unpack is still to be measured, by whoever sees to the speed.
+- With his arms down his shoulders stood out like pads: a sleeve's head goes over from the collar bone to the arm along more of it than his skin does (`bound.rs`, `shouldered`). A slim man's are still
+  a little full, his clothes being those cut on the average man.
+- git must keep `*.dots` as bytes (`rust/.gitattributes`): taken for text, they lost some.
 - The pack on his back is left out: none of the photographs has one.
 - What made the folds right, for whoever sews another garment: it is laid round him evenly, never in creases (`Quarter`); what it has too much of begins where it hangs (`slack`); its pieces are kept level
   while the seams close (`Drape::level`); the body it falls on is closed where its parts lie over one another (`Far::closed`); the finest step is where the small folds come from.

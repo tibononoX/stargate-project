@@ -22,7 +22,6 @@ pub enum Place {
     Head,
     Face,
     Trunk,
-    Back,
     Waist,
     Hands,
     Wrist,
@@ -45,7 +44,7 @@ const fn worn(name: &'static str, place: Place, layer: u8, hides: &'static [&'st
 const GLOVES: &str = "gloves";
 /// The jacket with a vest over it.
 const UNDER: &str = "jacket under a vest";
-pub const GARMENTS: [Garment; 13] = [
+pub const GARMENTS: [Garment; 12] = [
     worn("hair", Place::Head, 10, &[]),
     worn("cap", Place::Head, 50, &[]),
     // (What of a black shirt an open collar shows; the jacket as it hangs, and as a vest over it presses it.)
@@ -53,7 +52,6 @@ pub const GARMENTS: [Garment; 13] = [
     worn("jacket", Place::Trunk, 50, &["shirt", "arms"]),
     worn(UNDER, Place::Trunk, 50, &["shirt", "arms"]),
     worn("vest", Place::Trunk, 60, &[]),
-    worn("pack", Place::Back, 60, &[]),
     worn("belt", Place::Waist, 60, &[]),
     worn("holster", Place::Waist, 61, &[]),
     worn(GLOVES, Place::Hands, 50, &[]),
@@ -68,7 +66,7 @@ pub struct Set {
     pub worn: &'static [&'static str],
 }
 /// What one goes through the gate in.
-pub const UNIFORM: Set = Set { name: "uniform", worn: &["hair", "cap", "undershirt", UNDER, "vest", "pack", "belt", "holster", "gdo", "trousers", "boots"] };
+pub const UNIFORM: Set = Set { name: "uniform", worn: &["hair", "cap", "undershirt", UNDER, "vest", "belt", "holster", "gdo", "trousers", "boots"] };
 /// The same with nothing carried.
 pub const FATIGUES: Set = Set { name: "fatigues", worn: &["hair", "undershirt", "jacket", "belt", "trousers", "boots"] };
 /// The plain layer alone.
@@ -155,7 +153,7 @@ impl Gathered {
         Ok(())
     }
 }
-/// The garments' own joints (half ways round a shoulder, a knee; the pack, her hair) added to his, his toes put where the boots bend; which of his each of theirs is now.
+/// The garments' own joints (half ways round a shoulder, a knee; her hair) added to his, his toes put where the boots bend; which of his each of theirs is now.
 fn joined(nodes: &mut Vec<ModelNode>, joints: &[ModelNode]) -> Result<Vec<usize>, String> {
     let mut number: Vec<usize> = Vec::with_capacity(joints.len());
     for n in joints {

@@ -1,5 +1,5 @@
 //! A cut's garments on another body than the one they were cut on: each corner goes as far as the three corners of the body that hold it went, so it stays as far off the skin and no fold is lost (as
-//! much farther as he is larger); a stiff piece (a pouch, the pack) goes whole, as far as its corners on the mean; none goes further under the skin than it was.
+//! much farther as he is larger); a stiff piece (a pouch) goes whole, as far as its corners on the mean; none goes further under the skin than it was.
 use std::collections::HashMap;
 
 use super::super::math::{V3, add, add_k, arc, cross, dot, length, scale, sub, turn, unit};
