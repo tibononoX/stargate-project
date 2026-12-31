@@ -13,7 +13,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | many | 349 | bound, lowSun, made/{blocks, globe, pass_many}, pass/{many, window} |
 | skylight | 708 | bound, fromHigh, lowSun, made/{airFar, blocks, globe, pass_skylight}, pass/{skylight, window}, world |
 | skyview | 736 | bound, fromHigh, lowSun, made/{airFar, blocks, globe, pass_skyview}, pass/{skyview, window}, world |
-| aurora | 482 | lattice, made/{blocks, crowns, pass_aurora, pass_sky_corners, sky}, pass/{aurora, sky_corners} |
+| aurora | 484 | lattice, made/{blocks, crowns, pass_aurora, pass_sky_corners, sky}, pass/{aurora, sky_corners} |
 | over | 272 | bound, made/{blocks, globe, pass_sky_corners}, northern, pass/{over, sky_corners}, relief |
 | shade | 655 | bound, kit, made/{blocks, globe, ground, inputs, pass_copy_corners, pieces}, pass/shade_corners, piece, world |
 | paint.0 | 645 | ground/{broad_faces, earth_faces, laid_by, painting}, ground/parts/earth, ground/stone, lattice, made/{blocks, crowns, groundPaint, inputs, pass_paint, turf}, pass/{paint, window} |
@@ -161,7 +161,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | sky | 3388 | bent, bound, close, dead, fromHigh, gullies, hash, kinds, lattice, life, lowSun, made/{air, airFar, blocks, cover, crowns, globe, ground, inputs, pass_sky, pass_sky_corners, sky, turf}, northern, pass/{sky, sky_corners}, relief, rim, soils, stream, suns, suns_told, swift, world |
 | clouds | 1144 | bound, clouded, fromHigh, kit, lattice, lowSun, made/{air, airFar, blocks, crowns, globe, pass_sky_corners}, northernOn, pass/{clouds, sky_corners}, weather_seen, world |
 | smooth | 487 | bound, made/blocks, pass/{smooth, window}, piece, smoothing, smoothing_told, suns_told, swift, tables |
-| tone | 985 | bound, clearing, falls, halo, hash, kinds, lattice, made/{blocks, cover, crowns, globe, relief, sky}, pass/{tone, tone_corners}, piece, shafts, smoothing, smoothing_told, soils, squeeze, suns, suns_told, swift |
+| tone | 988 | bound, clearing, falls, halo, hash, kinds, lattice, made/{blocks, cover, crowns, globe, relief, sky}, pass/{tone, tone_corners}, piece, shafts, smoothing, smoothing_told, soils, squeeze, suns, suns_told, swift |
 | glowFrom | 499 | bound, falls, made/{blocks, inputs, turf}, pass/{glowFrom, window}, piece, shafts, smoothing, smoothing_told, squeeze, suns_told |
 | glowDown | 19 | bound, glowing, pass/{glowDown, window} |
 | glowUp | 17 | bound, glowing, pass/{glowUp, window} |

@@ -9,9 +9,9 @@ fn main_() {
   // (The specks along its wall: near its middle they would pile up far ahead.)
   var t1_: f32;
   if (trp.u_fast.x < 0.0) {
-    t1_ = 0.62 + 0.35 * sqrt(hash_tripStreak(id + 0.5));
+    t1_ = 0.62 + 0.35 * sqrt(abs(hash_tripStreak(id + 0.5)));
   } else {
-    t1_ = 0.28 + 0.68 * sqrt(hash_tripStreak(id + 0.5));
+    t1_ = 0.28 + 0.68 * sqrt(abs(hash_tripStreak(id + 0.5)));
   }
   let r: f32 = t1_;
   let turn: f32 = 6.2831853 * hash_tripStreak(id + 211.7);
