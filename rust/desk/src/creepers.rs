@@ -106,7 +106,7 @@ impl crate::flown::Flown {
     fn asked(&self, pool: &Pool, place: &Placed, squares: &Squares, g: &mut Gated) -> Option<Asked<Option<Grew>>> {
         let (ground, dhd_high) = (g.ground.as_mut()?, g.dhd_high?);
         let stands = ground.stands(place, squares)?;
-        let (gate, told, place) = (g.horizon.centre(), self.creepers, place.clone());
+        let (gate, told, place) = (g.horizon.centre(), self.creepers, self.over.place().clone());
         Some(pool.ask(Need::Ahead, move |_| {
             let (mapped, seed) = (&place.mapped, place.mapped.facts.seed);
             let c = world::numbers::creeping::creeping(seed, (&stands.shares, stands.lives, stands.winter), &mapped.trees()?, told.map(|t| t.0))?;
