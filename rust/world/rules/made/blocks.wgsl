@@ -568,10 +568,14 @@ struct Ship {
   u_worn: array<vec4f, 4>,
   // (The marks it keeps for good: ship_aged.wgsl.)
   u_scars: vec4f,
+  // (The way its world's light comes up to it, in its own ways, and how wide: falls/ship.wgsl.)
+  u_groundTo: vec4f,
   // (How far its landing gear is out; how near the ground it is, 1 stood on it; how far its pods or its wings are out, and its weapon bays: teltak_nooks.wgsl, jumper_nooks.wgsl.)
   u_stood: vec4f,
   // (How far the shade in its corners has come on it: nooks.wgsl.)
   u_nooked: f32,
+  // (What its pods bear of those places, as `u_worn` has it: laid on them as they were out.)
+  u_podded: array<vec4f, 4>,
 }
 
 struct Bake {

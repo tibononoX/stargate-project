@@ -20,6 +20,8 @@ const MOST: usize = 8192;
 const HEAD: usize = SQUARES * SQUARES;
 
 pub(super) struct Showers {
+    /// Its program, not asked of a thread yet; then asked.
+    owed: Option<Order>,
     made: Option<Making>,
     run: Option<wgpu::ComputePipeline>,
     failed: Option<String>,
@@ -35,12 +37,12 @@ pub(super) struct Showers {
     pub held: [[f32; 4]; 3],
 }
 impl Showers {
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, trust: &Trust) -> (Showers, wgpu::TextureView) {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, trust: &Trust) -> (Showers, wgpu::TextureView) {
         use wgpu::BufferUsages as U;
         let of = program("weather_showers");
         let buffer = |label, size: usize, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: size as u64, usage, mapped_at_creation: false });
         let ask = buffer("showersAsk_", 16, U::UNIFORM | U::COPY_DST);
-        queue.write_buffer(&ask, 0, bytemuck::bytes_of(&[WIDE as f32, SIDE as f32, SQUARES as f32, 0.0]));
+        queue.put(&ask, 0, bytemuck::bytes_of(&[WIDE as f32, SIDE as f32, SQUARES as f32, 0.0]));
         let told = buffer("showersTold_", 16 * (HEAD + 2 * MOST), U::STORAGE | U::COPY_DST);
         let laid = buffer("showersLaid_", 8 * (SIDE * SIDE) as usize, U::STORAGE | U::COPY_SRC);
         let picture = device.create_texture(&wgpu::TextureDescriptor {
@@ -66,10 +68,15 @@ impl Showers {
         let layouts = [Some(&none.0), Some(&none.0), Some(&none.0), Some(&fourth)];
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("the showers"), bind_group_layouts: &layouts, immediate_size: 0 });
         let texts = Texts { corners: None, pixels: None, run: of.run.map(Arc::from) };
-        let made = Making::of(Order::runner(device, (of.name, of.entry), texts, layout, trust), pool, Need::Ahead, Arc::default());
+        let owed = Some(Order::runner(device, (of.name, of.entry), texts, layout, trust));
         let view = picture.create_view(&Default::default());
         let (list, near) = (Vec::with_capacity(HEAD + 2 * MOST), Vec::with_capacity(MOST));
-        (Showers { made: Some(made), run: None, failed: None, told, laid, picture, none: none.1, group, list, near, held: [NONE; 3] }, view)
+        (Showers { owed, made: None, run: None, failed: None, told, laid, picture, none: none.1, group, list, near, held: [NONE; 3] }, view)
+    }
+    pub fn begun(&mut self, pool: &Pool) {
+        if let Some(order) = self.owed.take() {
+            self.made = Some(Making::of(order, pool, Need::Ahead, Arc::default()));
+        }
     }
     pub fn failed(&self) -> Option<&str> {
         self.failed.as_deref()
@@ -84,7 +91,7 @@ impl Showers {
         self.made = None;
     }
     /// Those alive at `hours` round the eye laid, a world of so many km's radius: `much` of them seen.
-    pub fn lay(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, all: &[Shower], (hours, eye, radius): (f64, V3, f64), much: f32) {
+    pub fn lay(&mut self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, all: &[Shower], (hours, eye, radius): (f64, V3, f64), much: f32) {
         self.come();
         self.held = [NONE; 3];
         let Some(run) = self.run.clone().filter(|_| much > 0.0) else { return };
@@ -93,7 +100,7 @@ impl Showers {
         let north = cross(eye, east);
         self.held = [four(eye, WIDE / radius), four(east, f64::from(much)), four(north, 0.0)];
         told(all, (hours, radius), [eye, east, north], &mut self.near, &mut self.list);
-        queue.write_buffer(&self.told, 0, bytemuck::cast_slice(&self.list));
+        queue.put(&self.told, 0, bytemuck::cast_slice(&self.list));
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("the showers"), timestamp_writes: None });
             pass.set_pipeline(&run);

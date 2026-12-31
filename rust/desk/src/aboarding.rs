@@ -186,17 +186,15 @@ impl crate::flown::Flown {
         }
         // (Any of its places, as today's.)
         let asks = ships.and_then(|part| boarding.uses(part, &b));
-        if asks == Some(Asks::Starts)
-            && let Some(ship) = &mut self.ship
-        {
-            // (By hand as from its pilot's seat: its engine, whose sound that is, and its lamps with it.)
-            ship.flying.ship = b.running(!b.on);
-        }
         if let Some(Asks::Sits(k)) = asks {
             let own = self.walking.aboard(&parked_of(&b)).own;
             let seat = seat_of(&craft.seats()[k], &own, STANDS, 1.0, [0.0; 2]);
             let from = self.walking.stood_at().unwrap_or(Stood { at: seat.at, hold: seat.hold, feet: seat.feet });
             boarding.sitting = Some(Sitting { t: 0.0, from, seat, place: k, eye: None, heads: None });
+        }
+        if asks == Some(Asks::Starts) {
+            // (By hand as from its pilot's seat: its engine, whose sound that is, and its lamps with it.)
+            self.engine_other();
         }
         true
     }

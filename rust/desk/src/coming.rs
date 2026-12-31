@@ -16,11 +16,12 @@ use world::worlds::Which;
 
 use crate::card::Card;
 use crate::flown::Flown;
-use crate::loading::Loading;
+use crate::loading::{Loading, STEPS, called};
 use sim::person::holds::Figure;
 
 use crate::open;
 use crate::screened::Screened;
+use crate::telemetry::Telemetry;
 use crate::told::Told;
 use crate::window::{Opened, Screen};
 
@@ -60,6 +61,8 @@ const EACH: Duration = Duration::from_millis(16);
 /// for no one, its shaders kept for the next time.
 pub struct Maker {
     which: Which,
+    /// The first of a new save, drawn as it is made.
+    first: Option<crate::away::First>,
     /// The step it is at, how far into it (`loading::STEPS`).
     at: Arc<Mutex<(usize, f64)>>,
     thread: Hand,
@@ -78,17 +81,21 @@ impl Maker {
         let from = crate::start::From { cache: Some(cache.clone()), who, ..told.from.clone() };
         let made = move || {
             let trust = open::trust(&card, by, &cache);
-            Flown::new_told(&card, (*pool).borrow(), which, &from, window, trust, &mut |k, within| *step.lock().unwrap_or_else(PoisonError::into_inner) = (k, within))
+            let told = &mut |k, within| *step.lock().unwrap_or_else(PoisonError::into_inner) = (k, within);
+            let (mut flown, scene) = Flown::new_told(&card, (*pool).borrow(), which, &from, window, trust, told)?;
+            flown.others.ahead.kinds.ahead = true;
+            draw::cuts::ready(&card.device);
+            Ok((flown, scene))
         };
-        Ok(Maker { which, at, thread: begun(made)? })
+        Ok(Maker { which, first: told.from.first.clone(), at, thread: begun(made)? })
     }
     pub fn which(&self) -> Which {
-        self.which
+        self.first.as_ref().map_or(self.which, |f| Which::gate(f.seed()))
     }
     /// How far it has come, for its loading screen.
     pub fn loading(&self) -> Loading {
         let (step, within) = *self.at.lock().unwrap_or_else(PoisonError::into_inner);
-        Loading { which: self.which, step, within }
+        Loading { which: self.which(), step, within }
     }
     /// Whether it is made, or could not be.
     pub fn there(&self) -> bool {
@@ -100,29 +107,40 @@ impl Maker {
     }
 }
 
+/// What there is before a world: the window, its card, its screens; the run's log, begun with them: who gives up while it loads is told of too.
+pub(crate) type Begun = (Arc<Window>, Screen, Screened, Telemetry);
+
 pub(crate) struct Coming {
     pub window: Arc<Window>,
     pub screen: Screen,
     pub screened: Screened,
+    telemetry: Telemetry,
     maker: Maker,
     /// When its next frame is to be drawn.
     next: Instant,
 }
 impl Coming {
     /// A world begun, for this window as large as it is.
-    pub fn new((window, screen, screened): (Arc<Window>, Screen, Screened), o: &Arc<Opened>, which: Which) -> Result<Coming, String> {
+    pub fn new((window, screen, screened, telemetry): Begun, o: &Arc<Opened>, which: Which) -> Result<Coming, String> {
         let size = [screen.config.width, screen.config.height];
         let maker = Maker::new(o.clone(), &screen.card, (&o.told, &o.root), (which, screened.ui.settings.game.person.figure()), (size, screen.config.format))?;
-        Ok(Coming { window, screen, screened, maker, next: Instant::now() })
+        Ok(Coming { window, screen, screened, telemetry, maker, next: Instant::now() })
     }
     /// Whether it is made, or could not be.
     pub fn there(&self) -> bool {
         self.maker.there()
     }
-    /// The window it was made for, what its card has, its screens; the world, its scene.
-    pub fn taken(self) -> Result<((Arc<Window>, Screen, Screened), (Flown, Scene)), String> {
-        let made = self.maker.taken()?;
-        Ok(((self.window, self.screen, self.screened), made))
+    /// What it was made for; the world, its scene.
+    pub fn taken(mut self) -> Result<(Begun, (Flown, Scene)), String> {
+        let short = |e| if self.screen.card.short() { crate::window::NONE_LEFT.into() } else { e };
+        let made = self.maker.taken().map_err(short).inspect_err(|e| self.telemetry.stopped(e))?;
+        Ok(((self.window, self.screen, self.screened, self.telemetry), made))
+    }
+    /// Its window shut before it is there: how far it had come.
+    pub fn left(&mut self) {
+        let l = self.maker.loading();
+        self.telemetry.said(&format!("shut while it opened {}: {}, {:.0} %", called(l.which), STEPS[l.step.min(STEPS.len() - 1)], l.within * 100.0));
+        self.telemetry.ends("its window shut");
     }
     /// When the next frame is to be drawn: now, and its window asked for it, or that time.
     pub fn waits(&mut self) -> Option<Instant> {
@@ -166,7 +184,7 @@ fn loading_frame(s: &Screen, screened: &mut Screened, l: Loading) {
     }));
     screened.loading(Some(l));
     let _ = screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, None, (Vec::new(), &[]));
-    s.card.queue.submit([encoder.finish()]);
+    s.card.queue.send(encoder.finish());
     frame.shown(&s.card.queue);
 }
 

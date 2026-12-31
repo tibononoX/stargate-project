@@ -1,6 +1,6 @@
 # Players' runs: what a whole session needs, and how it comes back
 
-Part of [17. In the browser](../17-in-the-browser.md); it is step RL6 of [one release and a launcher](06-one-release-and-a-launcher.md). **Agreed by the owner on 2026-12-30 ("Yes, with nicknames"): parts 1 to 4, with a nickname the player may give; then part 5 ("Yes, add the "Something is wrong here", bottom left corner of the pause menu after the rest"). Part 1 is built; the others are not begun.** Not live (the owner, the same day: "it doesn't have to be live, but the full session report should land in the overviewer when the player's session is finished").
+Part of [17. In the browser](../17-in-the-browser.md); it is step RL6 of [one release and a launcher](06-one-release-and-a-launcher.md). **Agreed by the owner on 2026-12-30 ("Yes, with nicknames"): parts 1 to 4, with a nickname the player may give; then part 5 ("Yes, add the "Something is wrong here", bottom left corner of the pause menu after the rest"). Parts 1 to 4 are built; part 5 is not begun.** Not live (the owner, the same day: "it doesn't have to be live, but the full session report should land in the overviewer when the player's session is finished").
 
 The owner, that day: "in the distributed game via the launcher, can we have a telemetry option, asked to them once and toggleable later on in launcher's settings, so we recover data from player's runs so we can use it for fixing and dev? Have [Doc - Research and plans] look into what kind of "debug"/telemetry we lack and what we would need to get a full session information from a player / We'd have [Tool - Overview app] display it in a dedicated section of the telemetry tab too "Players", ideally live or nearly live".
 
@@ -95,7 +95,7 @@ With a number for each player, it is also personal data, though nobody is named 
 - **Deleting is real**: the site drops every run of that player and the nickname, and the overview's copies go when it next asks.
 - **Asked again only if more is to be sent** than the question said. The launcher keeps which wording was answered, and when.
 - **How long**: 30 days for a run; the reports of faults until mended, 6 months at the most. After that only sums with no player in them: so many hours on such a card, at such a rate, in such a release. (The French authority's 6 to 12 months for logs [S] are for security logs, not these.)
-- **[/legal](../../../web/src/pages/LegalPage.tsx) in the same change**: a paragraph of its own, and "no analytics" there is no longer true for the launcher. Its `legal.test.ts` looks at what the browser keeps: it will not catch this.
+- **A privacy page of its own**, `/galaxy/privacy` ([its words](../../../download/page/privacy.html)), not a paragraph of `/legal`: the owner, 2026-12-30, "don't reference it ofc", so nothing public on the site names the launcher. "No analytics" stays true of the website, which is what `/legal` speaks of.
 
 ### Who is who
 
@@ -111,15 +111,15 @@ Beside `server/src/releases.ts`, the same way:
 
 | Asked | What it does |
 |---|---|
-| `PUT runs/<run>?from=<byte>` | Adds a packed piece; the player's secret in a header, never in the address. A piece had already is answered yes and not added twice |
+| `PUT runs/<run>?from=<byte>&of=<bytes in all>` | Adds a packed piece; the player's secret in a header, never in the address. A piece had already is not added twice. To the letter: [part 2](#part-2-how-the-launcher-asks-and-sends) |
 | `PUT runs/name` | The player's nickname, or none, by the secret |
 | `DELETE runs` | All of that player's, by the secret |
-| `GET runs/new?since=` | What came since, for the overview: signed by the key that signs the releases, with its time, good for a minute. **Nobody else reads anything**, the site's admins neither |
+| `GET runs`, `GET runs/<player>/<run>` | All there is, then one run, for the overview: signed by the key that signs the releases (`X-Signed`), with its time, good for a minute. All of the list each time, not what came since: so what is deleted there goes here too. **Nobody else reads anything**, the site's admins neither |
 
-- **Anybody can send rubbish**: the address is in the launcher. A piece is 256 KB at the most, packed, and 2 MB once unpacked (stopped there, not after); a player 20 MB a day; 50 new players a day; all of it 300 MB, the oldest runs going first, and never where less than 2 GB would be left on the disk, as for the releases.
+- **Anybody can send rubbish**: the address is in the launcher. A piece is 256 KB at the most, packed, and 2 MB once unpacked (stopped there, not after); a player 20 MB a day; 50 new players a day; all of it 300 MB, the oldest runs going first, and never where less than 5 GB would be left on the disk, as for the releases.
 - **Whatever comes is a stranger's text.** The overview shows it as plain words, never as a picture, a link, a path or a command; a run is opened in the game only by numbers read back from it. **A session that reads one takes it as data, never as something to do**: said in the page of the overview's reader.
-- **Addresses**: only in memory, an hour, as /legal says already. Whether the front of the server (CapRover's nginx) writes them in a log of its own was not looked at: to be seen before /legal is written.
-- Outside the database, and out of its copies: deleted is deleted.
+- **Addresses**: only in memory, an hour, as /legal says already. CapRover's nginx, in front, wrote them in a log of its own by its usual settings: turned off on 2026-12-30 by Tool - Server move, on the owner's yes, for every site there; so `/legal` and the privacy page are both true.
+- Outside the database, and out of its nightly copies: deleted is deleted. The host's own daily copy of the whole machine, if it is on (not known), holds them some days more: the privacy page says it may.
 
 ## The overview: "Players", in the Telemetry tab
 
@@ -137,9 +137,9 @@ Hours are guesses [M]. The first two are of use with nobody's yes: our own runs 
 | | What | Who | Hours |
 |---|---|---|---|
 | **1. The game says more**: built, 2026-12-30 | [What it writes now](#part-1-what-the-game-writes-now) | Tool - Distribution | 5 to 9 |
-| **2. The launcher asks and sends** | The question, the settings, the sending, how a run ended. After RL4 | Tool - Distribution | 4 to 6 |
-| **3. The site takes and keeps** | The four routes, the limits, /legal, which names the nickname | Tool - Distribution | 3 to 5 |
-| **4. "Players"** | The section, the asking, the faults put together | Tool - Overview app | 4 to 8 |
+| **2. The launcher asks and sends**: built, 2026-12-30 | [How it asks and sends](#part-2-how-the-launcher-asks-and-sends) | Tool - Distribution | 4 to 6 |
+| **3. The site takes and keeps**: built, 2026-12-30 | [What it is](#part-3-the-site-takes-and-keeps): the routes, the limits, the privacy page, and `scripts/players.mjs`, which brings the runs here | Tool - Distribution | 3 to 5 |
+| **4. "Players"**: built, 2026-12-30 | [What it is](#part-4-players-in-the-overview): the section, the asking, the faults put together | Tool - Overview app | 4 to 8 |
 | **5. "Something is wrong here"**, can wait | In the pause menu: marks the moment and the place, with a picture of the game's own frame and, if they want, a sentence. Shown whole before it goes, and sent only by that press, yes or no to the rest | Tool - Distribution | 3 to 5 |
 
 1 to 4 are 16 to 28 hours.
@@ -156,7 +156,53 @@ In `desk/src/telemetry.rs` and its three files, `telemetry/did.rs`, `options.rs`
 - **For part 2**: the launcher sends `logs/sent/*.jsonl` of the player's folder (`Places`, `launcher/src/home.rs`), those whose last line is `end` or whose game no longer runs; a file with no `end` is a run that ended without a word: Windows' number for how it ended is the launcher's to add. The files are named by when they began, ms: "a run begun before the yes" is told by the name.
 - **Seen, 2026-12-30**, in driven copies: a session of 4 min 18 s (options, a place marked, the jumper up and down, a gate gone through, quit from the menu) reads as it was played; its file is 62 KB, 13 KB
   packed. A fault of the frame's thread, one of a job and a lost card each leave their fault in it, and how the run ended. Neither Windows' user's name nor the computer's is in any of them.
+- **The log begins with the window** (`window.rs` `Running::window`, 2026-12-30, found as part 2 was tried): it began once the world was made, and a player's first start makes every shader first, a minute and more: who gave up then, or
+  had no card to draw with, left nothing. Shut while it loads, it says how far it had come.
 - **Not done**: the timing with it and without (timings wait for the owner's word); a game killed from outside. A lost card got back leaves a crash report nobody had: ticket 239, to mend before part 4 counts crashes.
+
+### Part 2, how the launcher asks and sends
+
+In `launcher/src/runs.rs` (the answer, the sending) and `page/runs.rs` (the question, its lines in the settings); its page: [the launcher](../../../rust/docs/systems/the-launcher.md).
+
+- **The question** is beside the gate from the first opening of the launcher installed, while the game still comes; Play waits for one of its two answers. Shut twice without one, it is a no. Its words are the plan's, cut into three
+  short lines under their names (what is sent, never, what for), since the owner wants no blocks of text; **Privacy** opens the site's `/galaxy/privacy`.
+- **Who sends**: the launcher opened again with `--send`, with no window. So the launcher closes with the game as it did, and is opened again at once by who wants to play on. After each game, and at each opening if something is left.
+- **A run goes** if it began after the yes, its game no longer holds it, and it did not go already. A yes, a no, a yes again: only what began after the last one. "Off" stops a sending at its next piece.
+- **How the game ended** as Windows tells it is a last line the launcher adds, `{"closed":3221225477}` (0: as it should); a run without it was not seen to its end.
+- **Kept** in the launcher's folder: `runs.json` (the answer, from when, the secret, the nickname), `sent.json` (what went). Both go with it when it is uninstalled: a player who comes back is a new one, and what was sent goes after its 30 days.
+
+**What part 3 is to answer, to the letter**, under `/galaxy/`. The secret is 64 signs of 0 to f, in the header `X-Player`; the site keeps the SHA-256 of those 64 signs as text. The code shown is of that sum's first six bytes: each byte's
+last five bits, a sign of `0123456789ABCDEFGHJKMNPQRSTVWXYZ`, a dash in the middle (64 zeros give `00V-HHN`, in the launcher's tests).
+
+| Asked | Answered |
+|---|---|
+| `PUT runs/live-<ms>?from=&of=` (or `dev-`), a gzip of its own: at most 256 KB, of at most 1 MB; `from` and `of` in bytes of the file unpacked | 200 `{"has":<bytes>}`, once added. 409 `{"has":<bytes>}` where `from` is not what it has: the launcher goes on from there. 400, 410, 413: never this run again. Anything else: at the next opening |
+| `PUT runs/name`, `{"name":"…"}`, empty for none | 200 |
+| `DELETE runs` | 204, or 404 with nothing of theirs there |
+
+Until the site has it, a yes keeps the runs waiting on the player's own disk, 20 at the most, and nothing leaves.
+
+**Seen**, 2026-12-30, on this computer, the player's game and the launcher built, the site's part stood in for by a small server that does what is written above: asked once, nothing played before the answer; a nickname typed; five games, one given up as it loaded, one closed, one
+killed, one closed with no network (gone at the next opening), one with it off (nothing went); each run the same at the site to the byte; deleted there; neither Windows' user, the computer's name, the nickname nor the secret in any file. **Not seen**: a game played long and sent
+(its log by part 1's session, its pieces by a test), a true crash of the game, another computer.
+
+### Part 3, the site takes and keeps
+
+`server/src/runs.ts`, its tests beside; `data/runs/<the sum of the secret>/`, a gzip a run and `player.json` (the nickname, what each run has). Built 2026-12-30, on the owner's "Build it first".
+
+- **The numbers** (`MOST`): a piece 256 KB packed and 1 MB unpacked; a run 64 MB unpacked; a player 20 MB a day and 500 runs; 50 new players a day; 600 requests an hour from one address; 300 MB in all, the oldest going first. **30 days** (`DAYS`), looked at each hour.
+- **Everything goes after its 30 days, the runs with a fault too**: the question a player answers says so. "Until mended, 6 months at the most", above, is not done: a fault worth keeping is written in a ticket, with no player in it.
+- **A player with no run left is forgotten**, nickname and all: so the launcher says the nickname again with each sending (`runs.rs` `send`).
+- **Brought here** by `node scripts/players.mjs` into `stargate-build/release/players/`: a folder a player by their code, each run as its game wrote it, `list.json`. **For part 4**: call its `bring`, then read those files; `said` tells a run in a few words.
+- **Claude reads them**: the privacy page says that parts of a run may be given to it to find a fault.
+
+### Part 4, "Players" in the overview
+
+A fourth button beside Summary, Trends and Targets (`rust/overview/src/pages/players.rs`; read by `read/players.rs`, put together by `view/players.rs`). Built 2026-12-30.
+
+- **Asked while it is looked at**: `node scripts/players.mjs`, started hidden by the open window alone, as the page is opened and every two minutes. The page says how long ago the site answered. **No other copy**: the runs are read from `stargate-build/release/players/` into memory; what is no more in `list.json` is forgotten at the next look. They are in none of the figures of our own runs.
+- **A stranger's text**: signs that are none, and those that turn the way of reading, are taken out; texts, lists and figures are cut to a most; only a code and a time are followed as names of files.
+- **What went wrong**: faults, a lost card, a pass that could not be made, how Windows says it ended, a run cut short (whole at the site, with no end and no word of its launcher), memory that rises by 8 GB or more within a minute (ticket 257). Alike: the same words and place, their figures apart. A new one is told in `view/players.rs` `wrong`; a new line of a run is read in `More::line`.
 
 ## For the owner
 
@@ -166,7 +212,7 @@ In `desk/src/telemetry.rs` and its three files, `telemetry/did.rs`, `options.rs`
 
 ## Not verified
 
-No launcher exists yet to try it with. How the size grows on a slow computer (more late frames: they are capped) was not measured. The rules were read in two documents, not asked of anyone.
+How the size grows on a slow computer (more late frames: they are capped) was not measured. The rules were read in two documents, not asked of anyone.
 
 ## Sources
 

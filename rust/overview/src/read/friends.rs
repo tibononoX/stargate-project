@@ -56,7 +56,7 @@ pub fn cards(t: &Tree) -> Option<Value> {
     let all: Vec<Value> = t.knots.iter().filter(|k| k.front && !t.web.hidden.contains(&k.id)).map(one).collect();
     let areas: Vec<&String> = t.areas.iter().map(|a| &a.name).collect();
     // (Till when what came in is in it: those sent before, too old to be told here, go by it.)
-    let live = t.live.as_ref().map(|l| json!({ "at": l.of.at, "till": l.of.till, "next": l.of.next.is_some() }));
+    let live = t.live.as_ref().map(|l| json!({ "at": l.of.at, "till": l.of.till, "next": false }));
     Some(json!({ "since": since, "live": live, "areas": areas, "hidden": t.web.hidden, "cards": all }))
 }
 

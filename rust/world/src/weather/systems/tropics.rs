@@ -4,15 +4,16 @@ use std::f64::consts::PI;
 use base::stream::{Stream, cell};
 use base::sums::{cos, exp, mix, sin, smooth, sqrt};
 
+use super::apart;
 use super::tracks::{Tracks, latitude_of, longitude_of, way};
 use crate::map::climate::MOMENTS;
 use crate::map::ways::{RAD, V3, face_way};
 use crate::weather::{Table, in_season};
 
-/// The Earth's 85 a year over its warm seas past 5 degrees, some 80 million km2 in the year's mean.
-const BORN: f64 = 85.0 / 8766.0 / 80.0e6;
-/// °C its sea must have; at most so many may be born in a step, h; lives, h: the shortest, how much longer in the mean, the longest.
-const WARM: [f64; 2] = [25.8, 28.0];
+/// The Earth's 86 a year over its seas so warm past 5 degrees, some 39 million km2 in the year's mean on the map's own Earth (`tests/earth/weather.rs`).
+const BORN: f64 = 86.0 / 8766.0 / 38.6e6;
+/// °C the air over its sea must have (`Table::warmth` is the air's, some 1.3 colder than the water its cyclones live on: 25.8 and 28); at most so many may be born in a step, h; lives, h: the shortest, how much longer in the mean, the longest.
+const WARM: [f64; 2] = [24.5, 26.7];
 const LANES: i32 = 3;
 const STEP: f64 = 72.0;
 const LIVES: [f64; 3] = [48.0, 130.0, 720.0];
@@ -78,11 +79,16 @@ pub struct Cyclone {
     pub age: f64,
     pub id: (i32, i32),
 }
+/// Two that come near one another are one, the elder: how far the other shows still by how far apart they are, of both their radii.
+const SWALLOWS: [f64; 2] = [0.35, 0.7];
+/// So many are looked at for that, at most.
+const NEAR: usize = 32;
 /// Every cyclone alive at a moment. Each path followed from its birth over the land and the sea it meets: `FOLLOWED` steps at most.
 pub fn cyclones(of: &Tracks, table: &Table, sea: &WarmSea, t: f64, mut each: impl FnMut(Cyclone)) {
     let Some(all) = sea.sum.last() else { return };
     let now = (t / STEP).floor() as i32;
     let back = (LIVES[2] / STEP).ceil() as i32 + 1;
+    let (mut elders, mut many) = ([([0.0; 3], 0.0, 0.0); NEAR], 0);
     for g in now - back..=now {
         for lane in 0..LANES {
             let mut own = Stream::new(cell(lane, g, 2, of.seed.cast_signed()), 3);
@@ -104,7 +110,15 @@ pub fn cyclones(of: &Tracks, table: &Table, sea: &WarmSea, t: f64, mut each: imp
             let path = followed(of, table, sea, from, (born, age, life));
             if path.alive > 0.02 {
                 let half = if path.at[1] < 0.0 { -1.0 } else { 1.0 };
-                let shown = path.alive * smooth(0.0, 30.0, age) * smooth(0.0, 36.0, life - age);
+                let mut shown = path.alive * smooth(0.0, 30.0, age) * smooth(0.0, 36.0, life - age);
+                let own = (path.at, radius, shown);
+                for &(at, wide, there) in &elders[..many] {
+                    shown *= 1.0 - there * (1.0 - smooth(SWALLOWS[0], SWALLOWS[1], apart(at, own.0, of.radius) / (wide + radius)));
+                }
+                if many < NEAR {
+                    elders[many] = own;
+                    many += 1;
+                }
                 each(Cyclone { at: path.at, down: path.goes, hand: half * of.turns, radius, deep: mix(DEEP[0], DEEP[1], deep * deep), shown, age: age / life, id: (g, lane) });
             }
         }
@@ -133,7 +147,7 @@ fn followed(of: &Tracks, table: &Table, _: &WarmSea, from: V3, (born, age, life)
         let d = way(lat, lon);
         let land = table.land_at(d);
         let sea = crate::map::ways::around(table.size, d).mix(|c| in_season(table.warmth[c], of.clock.phase_at(born)));
-        let loses = land / 14.0 + (1.0 - land) * (1.0 - smooth(19.0, 25.5, sea)) / 40.0;
+        let loses = land / 14.0 + (1.0 - land) * (1.0 - smooth(17.7, 24.2, sea)) / 40.0;
         alive *= exp(-loses * h);
         gone += h;
     }

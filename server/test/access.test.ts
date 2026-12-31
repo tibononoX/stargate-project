@@ -313,7 +313,7 @@ describe('the tools (the hub, the viewer, the galaxy explorer, /tools)', () => {
     const { ticket } = (await request(app).put('/galaxy/in/list').send(signed(r.list))).body;
     for (const [name, blob] of r.blobs) await request(app).put(`/galaxy/in/files/${name}`).set('Authorization', `Bearer ${ticket}`).set('Content-Type', 'application/octet-stream').send(blob);
     expect((await admin.agent.get('/tools/camera')).text).not.toContain('/galaxy/r/1/');
-    await request(app).put('/galaxy/in/now').send(signed({ what: 'order', now: 1, at: 1 }));
+    await request(app).put('/galaxy/in/now').send(signed({ what: 'order', branch: 'live', now: 1, at: 1 }));
     const theirs = HTML.replaceAll('/assets/tools/galaxy/', '/galaxy/r/1/');
     expect((await admin.agent.get('/tools/camera?seed=3000')).text).toBe(theirs);
     expect((await player.agent.get('/tools/camera')).headers.location).toBe('/play');

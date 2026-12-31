@@ -12,8 +12,10 @@ mod laptop;
 pub mod large;
 mod line;
 pub mod openers;
+mod order;
 mod past;
 pub mod plan;
+pub mod players;
 mod plans;
 mod spending;
 pub mod sessions;
@@ -110,6 +112,8 @@ pub enum Asked {
     First(String),
     /// Those numbers are put before all that wait, in that order.
     Order(Vec<String>),
+    /// The sessions in the order they go on where the plan has not enough for all, by their names in the Claude app.
+    Rank(Vec<String>),
     /// How much of the plan is to be used by its end, percent.
     Goal(i64),
     /// The turns at the computer paused, or started again.
@@ -218,6 +222,8 @@ pub struct Shown {
     pub far: Vec<Option<(i64, String)>>,
     /// The session picked, by its name in the Claude app.
     pub session: Option<String>,
+    /// They are listed in the owner's order, not by name.
+    pub ordered: bool,
     /// The computer's last two minutes; the processor's threads shown one by one.
     pub live: Live,
     pub threads: bool,
@@ -233,9 +239,15 @@ impl Shown {
         Want {
             folders: if on(Page::Game) { folders } else { 0 },
             runs: if on(Page::Home) || on(Page::Game) { Some(Span::Today) } else { on(Page::Telemetry).then_some(self.span) },
+            players: on(Page::Telemetry) && players::on(self.run.as_deref()),
             turns: on(Page::Turns).then(|| OVER[self.over.min(OVER.len() - 1)].0),
             tokens: on(Page::Tokens).then(|| OVER[self.used.min(OVER.len() - 1)].0),
         }
+    }
+    /// Whether the reader is to look at something else than `told`, which then says what.
+    pub fn wants_else(&self, told: &mut Want) -> bool {
+        let want = self.want(1);
+        std::mem::replace(told, want) != want
     }
     /// Files handed to the window: the ticket being written has them, else the one opened, else a new one is begun with them.
     pub fn add(&mut self, files: impl IntoIterator<Item = PathBuf>) {
@@ -259,6 +271,7 @@ Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Asc
         }
         Page::Sessions => {
             "Every session of the Rust game, by the Claude app's own list, always in the same place, by name.\n\n\
+Your order: who goes on first when the plan has not enough for all. Drag one to move it. Green: goes on. Amber: ends what it has in hand, then waits, and goes on by itself. Grey: at rest. What you ask of one is always done.\n\n\
 In amber: it asks you something, has a turn at the computer, or waits for one. A lamp: at work. Two bars: stopped with steps left. A tick: nothing left.\n\n\
 Today: over the line, the tokens it wrote each hour, the highest its busiest; under it, amber when it had the computer, faint while it waited, white where that failed.\n\n\
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
@@ -298,10 +311,10 @@ Words you leave unsent stay with their ticket. Its pictures, videos and logs are
         }
         Page::Telemetry => {
             "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: not known.\n\n\
-Play alone counts: a world's load and its first 10 s are left out, each time one is gone to; so is a session's copy that waits for an order.\n\n\
-Amber: played by you. The others are the sessions': a copy driven, a timing, pictures, tests. In the chart a bar is a run, from its 1% low up to its average; a click opens it.\n\n\
+Play alone counts: a world's load and its first 10 s are left out; so is a session's copy that waits for an order.\n\n\
+Amber: played by you; the others are the sessions'. In the chart a bar is a run, from its 1% low up to its average; a click opens it.\n\n\
 Now against before: each place's later runs against its earlier ones, like for like, yours apart. Under 3 % is steady; runs under 20 s are left out. Heavy jobs beside a run slow it too.\n\n\
-This week: since your plan last started again. All is read from the game's logs on this computer, and stays here."
+Players: the runs of friends who said yes, 30 days at most, asked of the site while you look; in no other figure here.\n\nThis week: since your plan last started again. All stays on this computer."
         }
         Page::Tokens => {
             "Your plan's week: asked of the Claude app about once an hour, reckoned between by what the sessions cost. Bright: used. Dim: where the pace of now leads. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\

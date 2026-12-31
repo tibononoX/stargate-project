@@ -242,7 +242,7 @@ pub fn stood(t: &Standing, [x, z]: [f64; 2], lean: [f64; 2], which: usize, bend:
 
 fn tiled(room: &mut Room, _: &Wanted<'_>) {
     let Some((p, chart, own, t)) = &room.of else { return };
-    let woods = room.woods.get_or_insert_with(|| Woods::new(p.mapped.map.size));
+    let woods = room.woods.get_or_insert_default();
     let trees = woods.tile(p, *t);
     let lows = woods.lows(p, *t);
     room.stood.clear();

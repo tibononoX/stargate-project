@@ -172,12 +172,12 @@ impl Over {
             out += &format!(", at {lat:.4},{lon:.4}, {high:.1} m over the ground");
         }
         out += &super::round::told(f, caught);
-        if f.is_out() || f.ship.as_ref().is_some_and(|p| f.seated && p.flying.aloft.is_some()) {
+        if f.is_out() || super::skies::flown(f) {
             out += &super::skies::told(f);
         }
         if all {
             let room = f.over.light.room.filter(|r| r.share > 0.0).map_or(String::new(), |r| format!("; under a roof, {:.0} % of what it sees, open for its dark by {:.0} %", 100.0 * r.share, 100.0 * r.opens));
-            out += &format!("\nthe eye: open {:.2} times as by day{room}", f.over.light.open()[0]);
+            out += &format!("\nthe eye: open {:.2} times as by day, {:.2} its light{room}", f.over.light.open()[0], f.over.light.open()[1]);
         }
         // (Seen nowhere else till the ground is painted with them: rust-plan/26, T3.)
         if let Some(t) = f.tracks.on(&f.over.place().mapped.facts.which).filter(|_| all) {

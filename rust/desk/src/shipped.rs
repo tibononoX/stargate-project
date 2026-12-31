@@ -7,7 +7,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use draw::ship::{Given, Onto, with_smaller};
 use forms::jumper::hull::{Jumper, level_for};
-use forms::jumper::mesh::indexed;
+use forms::jumper::mesh::{STRIDE, indexed};
 use forms::jumper::told::{Eye, Look, Parked, Part, Pass, Room, Step, WorldLight, glows, head_glow};
 use forms::nooks::Nooks;
 use sim::craft::sole::{Sole, sole};
@@ -107,7 +107,8 @@ fn meshes(level: usize, j: &Jumper) -> Vec<(usize, Vec<f32>, Vec<u32>)> {
     all.push((Part::HeadGlow, &head));
     all.into_iter()
         .map(|(part, data)| {
-            let (c, t) = indexed(data);
+            // (A glow's corners stand at one place, spread out as it is drawn: left out as having no area, the engines' never showed. The headlight's is left as it was, unseen.)
+            let (c, t) = if let Part::Glow(_) = part { (data.to_vec(), (0..(data.len() / STRIDE) as u32).collect()) } else { indexed(data) };
             (number(level, part), c, t)
         })
         .collect()
@@ -118,7 +119,7 @@ fn worked_out(craft: Craft, level: usize, had: bool) -> Made {
     let under = sole(craft, &ship);
     ((ship, under), meshes, (!had).then(|| with_smaller(&glyph_picture())))
 }
-fn laid(card: (&wgpu::Device, &wgpu::Queue), (ship, meshes, bytes): Made, had: Option<wgpu::TextureView>) -> Ready {
+fn laid(card: (&wgpu::Device, &draw::writes::Queue), (ship, meshes, bytes): Made, had: Option<wgpu::TextureView>) -> Ready {
     (Arc::new(ship), Given::made(card, &meshes, had.ok_or(bytes.as_deref().unwrap_or_default())))
 }
 /// The windshield's signs' picture (`told::GLYPH_BOX`), its rows as the outlines' places give them: each sign filled by the
@@ -256,7 +257,7 @@ impl Shipped {
     /// How open the places by it are, given this scene: whether it is there, or it has none.
     fn shaded(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene) -> Result<bool, String> {
         let Some(made) = self.craft.spec().nooks else { return Ok(true) };
-        let lay = |device: &wgpu::Device, queue: &wgpu::Queue, n: Nooks| draw::ship::nooks((device, queue), n.size, &n.bytes);
+        let lay = |device: &wgpu::Device, queue: &draw::writes::Queue, n: Nooks| draw::ship::nooks((device, queue), n.size, &n.bytes);
         let (there, coming) = &mut self.nooks;
         if there.is_none() && now {
             (*there, *coming) = (Some(lay(&card.device, &card.queue, made())), None);
@@ -368,5 +369,19 @@ impl Shipped {
             scene.ship_sent(by, Onto::Sun, true);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// The engines' glows, whose corners all stand at one place, are given to the card whole.
+    #[test]
+    fn the_engines_glows_are_drawn() {
+        let all = meshes(0, &(Craft::Jumper.spec().model)(0));
+        for k in 0..4 {
+            let (_, corners, order) = all.iter().find(|m| m.0 == number(0, Part::Glow(k))).expect("an engine's glow");
+            assert_eq!((corners.len(), order.len()), (6 * STRIDE, 6), "the glow {k}");
+        }
     }
 }

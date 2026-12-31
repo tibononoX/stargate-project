@@ -14,6 +14,8 @@ struct Worn {
   cold: vec4f,
   // How much of its plant is on it, by the thirty-second of the way round, from its top on by its right.
   round: array<vec4f, 8>,
+  // What they keep for good, 0 to 1: rubbed smooth, stained, scuffed; where its patches begin (kept.wgsl).
+  kept: vec4f,
 }
 @group(3) @binding(71) var<uniform> wrn: Worn;
 

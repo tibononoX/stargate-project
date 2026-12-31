@@ -38,7 +38,7 @@ const PIXEL: usize = PLACES + PAGES;
 pub const TABLE: usize = PIXEL + 1;
 /// How many times a beat's bakes may work out the land (`Leaf::reads`; some 1 to 2.5 ms on the owner's card, 2026-12-22): a page of the three finest levels', two
 /// fifths of a coarser one's, whose rows are baked over beats, so that no beat takes more.
-const A_BEAT: u32 = SIDE * SIDE * 8;
+pub const A_BEAT: u32 = SIDE * SIDE * 8;
 /// The same in a beat that nobody sees (`Land::hurried`): `BAKES` pages of the finest levels'.
 const A_BEAT_HURRIED: u32 = SIDE * SIDE * 5 * BAKES as u32;
 /// The most pages baked in a beat, whatever their reads: as many as the card has room for (draw's `afar.rs`).
@@ -58,6 +58,8 @@ const A_FEW: usize = 64;
 const OVER: u32 = 4;
 /// Pages laid into their coarser ones in a beat, but those of a page just baked.
 const LAID: usize = 4;
+/// How many pages of another season are let go in a beat, at most.
+const LET_GO: usize = 16;
 /// How long a page takes to come in over what stood for it, s.
 const FADE: f64 = 0.6;
 /// As high as land stands, m: what is past the horizon may still be seen over it.
@@ -195,6 +197,8 @@ pub struct Afar {
     pub able: bool,
     /// More baked in a beat, which nobody sees (`Land::hurried`).
     pub hurried: bool,
+    /// How many times one that is seen may work out the land (`A_BEAT`; fewer where the card cannot follow).
+    pub reads: u32,
     /// None shown nor baked, whatever is held (the reference drawing, rust-plan/13 step 0: the land as the map's finest level has it, everywhere).
     pub off: bool,
     /// How many of the squares it asked for have their room and are being made; the most pages wanted at once, before those past `PAGES` were let go.
@@ -219,6 +223,7 @@ impl Default for Afar {
             coming_in: false,
             able: false,
             hurried: false,
+            reads: A_BEAT,
             off: false,
             all: false,
             coming: 0,
@@ -233,7 +238,7 @@ impl Afar {
     }
     /// None of its pages held, all of its table told again: as if new, for the card as it is.
     pub(super) fn afresh(&mut self) {
-        *self = Afar { season: self.season, able: self.able, off: self.off, hurried: self.hurried, ..Afar::default() };
+        *self = Afar { season: self.season, able: self.able, off: self.off, hurried: self.hurried, reads: self.reads, ..Afar::default() };
     }
     /// How many pages it holds.
     pub fn pages(&self) -> usize {
@@ -304,7 +309,7 @@ impl Afar {
             self.table[PIXEL] = pixel_bits;
             self.rows.push(PIXEL);
         }
-        let mut budget = if self.able { [A_BEAT, A_BEAT_HURRIED][usize::from(self.hurried)] } else { 0 };
+        let mut budget = if self.able { [self.reads, A_BEAT_HURRIED][usize::from(self.hurried)] } else { 0 };
         // (A page begun in a beat before, its next rows first.)
         if let Some(b) = self.begun
             && budget > 0
@@ -342,6 +347,7 @@ impl Afar {
             self.rows_of(Begun { page, leaf, from: leaf.from_level(finest), next: 0, new }, &mut budget, now);
         }
         self.lay(now);
+        self.outlived();
         self.coming = self.asks.iter().filter(|k| squares.coming(**k)).count();
         // (How far each page has come in, while any is coming.)
         self.coming_in = self.held.iter().flatten().any(|h| now - h.came < FADE + 0.1);
@@ -383,6 +389,35 @@ impl Afar {
         self.held[k] = Some(Held { leaf, seen: self.beat, came: now, season: self.season, laid: false });
         self.of[leaf.index()] = k as u16 + 1;
         Some(k as u16 + 1)
+    }
+    /// Pages of another season that nobody wants now let go, a few a beat, each once the one it lies in is of this season: the finest there is is the one shown, and only
+    /// what is wanted is baked again. Those round a gate, baked as its world was opened, stayed a green cross in its winter seen from space (ticket 273).
+    fn outlived(&mut self) {
+        let mut few = 0;
+        for k in 0..self.held.len() {
+            let Some(h) = self.held[k].filter(|h| h.season != self.season && h.seen < self.beat && h.leaf.level > 0) else { continue };
+            if !self.stands_in(h.leaf) || self.begun.is_some_and(|b| usize::from(b.page) == k + 1) {
+                continue;
+            }
+            (self.of[h.leaf.index()], self.table[h.leaf.index()], self.held[k]) = (0, 0, None);
+            self.rows.push(h.leaf.index());
+            few += 1;
+            if few == LET_GO {
+                break;
+            }
+        }
+    }
+    /// Whether the page a place lies in, the nearest coarser one held, is shown and whole as this season has it.
+    fn stands_in(&self, mut leaf: Leaf) -> bool {
+        while leaf.level > 0 {
+            let by = finer(leaf.level - 1).unwrap_or(1);
+            leaf = Leaf { level: leaf.level - 1, i: leaf.i / by, j: leaf.j / by, ..leaf };
+            if let Some(page) = self.of[leaf.index()].checked_sub(1) {
+                let of_now = self.held[page as usize].is_some_and(|h| h.season == self.season);
+                return of_now && self.table[leaf.index()] != 0 && self.begun.is_none_or(|b| b.leaf != leaf);
+            }
+        }
+        false
     }
     /// Each page's finer ones laid into it, their half sizes in its points' place, so that a coarser page shows what the finest land has wherever that
     /// was baked: as it is baked, all those held; after, each finer one once it has come in whole, when nothing of the coarser one is seen there any
@@ -516,6 +551,30 @@ mod tests {
         let (leaf, page, _) = there(&table, face_way(4, 41.5 / 96.0, 50.5 / 96.0)).expect("its coarser");
         assert!(leaf == coarse && page == 6);
         assert!(there(&table, face_way(4, 0.1, 0.1)).is_none() && there(&table, face_way(1, 0.42, 0.52)).is_none());
+    }
+
+    /// A page of another season that nobody wants is let go once the one it lies in is of this season, and not before; one wanted stays shown till it is baked again.
+    #[test]
+    fn a_page_of_another_season_goes_once_another_stands_in() {
+        let coarse = Leaf { level: 2, face: 1, i: 10, j: 20 };
+        let [left, wanted] = [0, 1].map(|n| Leaf { level: 3, face: 1, i: 20 + n, j: 40 });
+        let lone = Leaf { level: 3, face: 1, i: 60, j: 40 };
+        let mut a = Afar { beat: 9, ..Afar::default() };
+        for (k, (leaf, seen)) in [(coarse, 9), (left, 3), (wanted, 9), (lone, 3)].into_iter().enumerate() {
+            a.held[k] = Some(Held { leaf, seen, came: 0.0, season: 0, laid: false });
+            (a.of[leaf.index()], a.table[leaf.index()]) = (k as u16 + 1, k as u32 + 1);
+        }
+        a.outlived();
+        assert!(a.pages() == 4 && a.rows.is_empty(), "all of this season: all kept");
+        a.anew();
+        a.outlived();
+        assert!(a.pages() == 4 && a.rows.is_empty(), "nothing of this season to stand in for any: all kept, shown as they were");
+        a.held[0].as_mut().expect("the coarse one").season = a.season;
+        a.outlived();
+        assert!(a.held[1].is_none() && a.of[left.index()] == 0 && a.table[left.index()] == 0 && a.rows == [left.index()], "let go, and the card told");
+        assert!(a.table[wanted.index()] == 3 && a.table[lone.index()] == 4, "the one wanted, and the one that nothing stands in for, as they were");
+        let (leaf, page, _) = there(&a.table, face_way(1, 20.5 / 96.0, 40.5 / 96.0)).expect("what stands in");
+        assert!(leaf == coarse && page == 0);
     }
 
     /// Each level's pages are the land's own pieces of a depth.

@@ -47,7 +47,7 @@ const PLACES: &[Place] = &[
     // (How clear ice shines, as wet ground does.)
     at(NEAR, "  if (wetGround_ > 0.0) {\n    let over_: vec3f = ", "  c += shineTold(look_, from_, falls_.ambient * sky, falls_.direct * open_);\n  if (wetGround_ > 0.0) {\n    let over_: vec3f = "),
     at("made/ground", "//! uses: ", "//! uses: textures/told, "),
-    at("made/ground", "  *wood = turf.y;\n", "  turf = turfTold(turf);\n  *wood = turf.y;\n"),
+    at("made/ground", "  *wood = turf.y * tideOpen_();\n", "  turf = turfTold(turf);\n  *wood = turf.y * tideOpen_();\n"),
     // What is looked at under it: one of its sizes alone, its hexagons.
     at("made/groundPaint", "//! uses: ", "//! uses: textures/told, "),
     at(

@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use base::sums;
 
-use super::{CELLS, LEVELS, Lists, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, level_size, make};
+use super::{CELLS, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, finest, level_size, make};
 use crate::map::crew::Crew;
 use crate::map::own::{self, Carved, Own};
 use crate::map::place::Finest;
@@ -32,6 +32,8 @@ pub struct Underfoot<'a> {
     planes: &'a Planes,
     /// Whether its levels are one land (`make`).
     held: bool,
+    /// The finest its world has: a small moon's finer ones, never drawn, took minutes to make (`super::finest`).
+    level: u32,
     crew: Crew<'a>,
     kept: Vec<(TileKey, Arc<TileNumbers>)>,
     /// How far aside its rivers are read by the gate, m along its map's face's two ways.
@@ -86,7 +88,7 @@ impl<'a> Underfoot<'a> {
     pub fn new(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes, held: bool, crew: Crew<'a>) -> Underfoot<'a> {
         let own = Own::new(map.radius_km, Carved::of(map, held, plan.seed));
         let bend = |n: i32| BENDS.iter().enumerate().fold(0.0, |s, (k, (i, by))| s + 2.0 * by * Own::SIZES[*i] * (own.lattice(*i, BENDS_SALT + 2 * k as i32 + n) - 0.5));
-        Underfoot { plan, map, planes, held, crew, kept: Vec::new(), bends: [bend(0), bend(1)] }
+        Underfoot { plan, map, planes, held, level: finest(map.radius_km).max(1), crew, kept: Vec::new(), bends: [bend(0), bend(1)] }
     }
     /// The tiles made meanwhile, as one's own.
     pub fn into_tiles(self) -> Vec<(TileKey, TileNumbers)> {
@@ -123,7 +125,8 @@ impl<'a> Underfoot<'a> {
         self.crew.few(keys.len(), |k| self.one(keys[k]));
     }
     fn one(&self, key: TileKey) -> Arc<TileNumbers> {
-        self.planes.near.square(key, |out| make(self.plan, self.map, self.planes, key, &mut Lists::default(), out, self.held))
+        let near = &self.planes.near;
+        near.square(key, |out| near.lent(|lists| make(self.plan, self.map, self.planes, key, lists, out, self.held)))
     }
     /// A tile, made if it is not: where it is kept.
     fn tile(&mut self, key: TileKey) -> usize {
@@ -139,10 +142,10 @@ impl<'a> Underfoot<'a> {
     }
     fn at(&self, d: V3) -> Where {
         let (face, s, t) = way_face(aside(d, self.map.radius_km));
-        let g = level_size(LEVELS);
+        let g = level_size(self.level);
         let (x, y) = (s * f64::from(g), t * f64::from(g));
         let tile = |v: f64| ((v / f64::from(TILE)) as u32).min(g / TILE - 1);
-        Where { tile: TileKey { level: LEVELS, face: face as u32, i: tile(x), j: tile(y) }, x, y }
+        Where { tile: TileKey { level: self.level, face: face as u32, i: tile(x), j: tile(y) }, x, y }
     }
     /// A tile's number there, between its cells, in this tile and its border, never the next tile's.
     fn read(&self, w: &Where, x: f64, y: f64, values: &[f32], k: usize) -> f64 {
@@ -154,7 +157,7 @@ impl<'a> Underfoot<'a> {
         if face as u32 != w.tile.face {
             return None;
         }
-        let g = f64::from(level_size(LEVELS));
+        let g = f64::from(level_size(self.level));
         let (x, y) = (s * g, t * g);
         let ground = self.read(w, x, y, &made.land, 0);
         let (surface, river) = (self.read(w, x, y, &made.water, 0), self.read(w, x, y, &made.water, 1));
@@ -162,7 +165,7 @@ impl<'a> Underfoot<'a> {
     }
     /// Whether it is off its rivers, its nearest cell's; on a land held to today's out of their valleys too, whose hills rise from them as its own ground does not.
     fn off_rivers(&self, w: &Where, made: &TileNumbers) -> bool {
-        let g = f64::from(level_size(LEVELS));
+        let g = f64::from(level_size(self.level));
         let cell = ((PI / 2.0) * self.map.radius_km * 1000.0) / g;
         let t = (w.x.min(w.y).min(g - w.x).min(g - w.y) / BENDS_EDGE).max(0.0).min(1.0);
         let bend = t * t * (3.0 - 2.0 * t) / cell;

@@ -28,7 +28,12 @@ pub(super) fn left_by<'a>(p: V3, radius_m: f64, rivers: impl Iterator<Item = &'a
         let (ab, ad) = (sub(r.b, r.a), sub(p, r.a));
         let len2 = dot(ab, ab);
         let t = if len2 > 0.0 { (dot(ad, ab) / len2).clamp(0.0, 1.0) } else { 0.0 };
-        let off = radius_m * long(core::array::from_fn::<f64, 3, _>(|i| ad[i] - t * ab[i]));
+        let to: V3 = core::array::from_fn(|i| ad[i] - t * ab[i]);
+        // (Plainly out of its reach, as most are.)
+        if dot(to, to) * radius_m * radius_m > 0.65 * r.reach * r.reach {
+            return least;
+        }
+        let off = radius_m * long(to);
         if off < 0.8 * r.reach { least.min(r.bed_a + (r.bed_b - r.bed_a) * t + r.over(off)) } else { least }
     })
 }
@@ -69,11 +74,35 @@ pub(super) fn nearest(c: &Chord, p: V3) -> f64 {
     let len2 = dot(ab, ab);
     if len2 > 0.0 { (dot(sub(p, c.a), ab) / len2).clamp(0.0, 1.0) } else { 0.0 }
 }
+/// Whether another's valley lies too far off a stream, or too high, to leave the land well under it anywhere along it: told at once, by how near the two ways
+/// come and how low that valley can be there; said only of those `hung_over` would find nothing of, step by step.
+fn clear_of(own: &Chord, o: &Chord, radius_m: f64) -> bool {
+    let ab = sub(o.b, o.a);
+    let len2 = dot(ab, ab);
+    if len2 <= 0.0 {
+        return false;
+    }
+    // (Its two ends by the other's line: how far along it, and off it which way. All between them lie straight between those.)
+    let [(s, p), (t, q)] = [own.a, own.b].map(|e| {
+        let ad = sub(e, o.a);
+        let t = dot(ad, ab) / len2;
+        (t, core::array::from_fn::<f64, 3, _>(|i| ad[i] - t * ab[i]))
+    });
+    let pq = sub(q, p);
+    let turn = dot(pq, pq);
+    let nearest = if turn > 0.0 { (-dot(p, pq) / turn).clamp(0.0, 1.0) } else { 0.0 };
+    let aside: V3 = core::array::from_fn(|i| p[i] + nearest * pq[i]);
+    let past = (s.min(t) - 1.0).max(-s.max(t)).max(0.0);
+    // (Its places are on the ground, not on the straight way through it: so far over that at the most.)
+    let lift = [own.a, own.b].iter().fold(0.0, |m: f64, e| m.max((1.0 - long(*e)).abs())) + 0.25 * dot(sub(own.b, own.a), sub(own.b, own.a));
+    let off = radius_m * ((dot(aside, aside) + past * past * len2).sqrt() - lift) - 0.1;
+    off >= 0.8 * o.reach || own.bed_a.max(own.bed_b) - (o.bed_a.min(o.bed_b) + o.over(off.max(0.0))) < HANGS - 0.01
+}
 /// From where to where along a stream another's valley leaves the land well under it: its first such stretch.
 fn hung_over(own: &Chord, o: &Chord, radius_m: f64) -> Option<[f64; 2]> {
     let long_m = length(own) * radius_m;
     let apart = radius_m * long(sub(unit(core::array::from_fn(|i| own.a[i] + own.b[i])), unit(core::array::from_fn(|i| o.a[i] + o.b[i]))));
-    if o.bed_a.min(o.bed_b) + HANGS > own.bed_a.max(own.bed_b) || apart > 0.5 * (long_m + length(o) * radius_m) + 0.8 * o.reach {
+    if o.bed_a.min(o.bed_b) + HANGS > own.bed_a.max(own.bed_b) || apart > 0.5 * (long_m + length(o) * radius_m) + 0.8 * o.reach || clear_of(own, o, radius_m) {
         return None;
     }
     let hangs = |t: f64| bed(own, t) - left_by(on(own, t), radius_m, core::iter::once(o)) > HANGS;

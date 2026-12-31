@@ -16,10 +16,11 @@ impl crate::flown::Flown {
     /// the land's. (Lit as the land under it, it was black, and its cabin, wherever that land had its night: ticket 97.)
     fn in_space(&self) -> Option<(SpaceLit, [f64; 3])> {
         let (fl, light, f) = (&self.ship.as_ref()?.flying, &self.over.light, &self.moment.frame);
+        let shine = light.shine.map_or(([0.0; 3], [0.0, -1.0, 0.0], 1.0), |s| (s.on, s.way, s.wide));
         fl.aloft.as_ref()?;
         let open = f64::from(f.u_eye);
-        let (sun, g) = (&light.hour.sun, f.u_groundLight);
-        let mut lit = space_lit(light.hour.star, [sun.light, fl.sun], open, [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
+        let sun = &light.hour.sun;
+        let mut lit = space_lit(light.hour.star, (sun.light, light.sky.sun_out_there(&light.hour, 0, self.at.y)), open, shine);
         // (By a star near enough to be a fire in the view, in that fire's colour, and held as it is.)
         lit.direct = light.hour.cast[0].on(lit.direct);
         lit.ground = self.others.lit_below(lit.ground, open);
@@ -32,7 +33,7 @@ impl crate::flown::Flown {
             return [0.0, 0.0, 0.0, 2.0];
         }
         let to = [sun.at[0], sun.at[1], -sun.at[2]];
-        let [x, y, z] = crate::dhd_hand::view_axes(&self.at).map(|a| (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) as f32);
+        let [x, y, z] = self.eye_axes().map(|a| (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) as f32);
         // (Its third way is back.)
         [x, y, -z, sun.radius.cos() as f32]
     }
@@ -57,7 +58,7 @@ impl crate::flown::Flown {
     /// their light as much as it sees of it, its view so high for its width (`tall`). None: no ship here.
     pub(crate) fn cabin_seen(&self, tall: f64) -> Option<(InCabin, bool)> {
         let wide = f64::from(self.wide());
-        let eye = Gaze { at: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), half: [wide, wide * tall] };
+        let eye = Gaze { at: self.eye_there(), axes: self.eye_axes(), half: [wide, wide * tall] };
         self.vessels().filter_map(|v| self.cabin_of(v, &eye)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
     }
     pub(crate) fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>), eye: &Gaze) -> Option<(InCabin, bool)> {
@@ -71,6 +72,16 @@ impl crate::flown::Flown {
     pub(crate) fn eye_there(&self) -> [f64; 3] {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         [x, self.at.y, z]
+    }
+    /// How much of the light on level ground is the sky's, the rest its sun's, 0 to 1.
+    pub(crate) fn sky_share(&self) -> f64 {
+        let (f, three) = (&self.moment.frame, |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)]);
+        let lux = |direct: [f64; 3]| outside_lux(direct, three(f.u_ambient), f64::from(f.u_sunTo.y), 1.0);
+        lux([0.0; 3]) / lux(three(f.u_direct)).max(1e-12)
+    }
+    /// Its axes there: right, up, back.
+    pub(crate) fn eye_axes(&self) -> [[f64; 3]; 3] {
+        crate::dhd_hand::view_axes(&self.at)
     }
     /// Where the jumper is, as the eye this frame is drawn from is told (`Moment::stood`): what the smoothing over frames looks for its hull and its
     /// cabin by (ticket 135: they shivered as it flew, looked for where the land had been). From the eye as it is drawn, on its chart.
@@ -129,16 +140,19 @@ impl crate::flown::Flown {
             shipped[k].taken_by(id);
         }
     }
-    /// The light on the land where the eye is, as a ship there is told it.
-    pub(crate) fn land_lit(&self) -> WorldLight {
+    /// The light on a ship where the eye is, in the air, and the way it comes from: as it comes so high (`Sky::ship_light`), what the land under it sends up as that is told.
+    pub(crate) fn air_lit(&self) -> (WorldLight, [f64; 3]) {
         let f = &self.moment.frame;
         let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
-        WorldLight { direct: three(f.u_direct), ambient: three(f.u_ambient), ground: Some(three(f.u_groundLight)), wide: [0.0; 4], adapt: f64::from(f.u_adapted.x), cd: if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 } }
+        let (to, direct, ambient) = self.over.light.aboard.map_or((three(f.u_sunTo), three(f.u_direct), three(f.u_ambient)), |l| (l.from, l.direct, l.ambient));
+        let (ground, [x, y, z], w) = self.over.light.shine.map_or((three(f.u_groundLight), [0.0, -1.0, 0.0], 1.0), |s| (s.on, s.way, s.wide));
+        let lit = WorldLight { direct, ambient, ground: Some(ground), ground_to: [x, y, z, w], wide: [0.0; 4], adapt: f64::from(f.u_adapted.x), cd: if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 } };
+        (lit, to)
     }
     /// The eye as a ship is seen from it.
     pub(crate) fn eye_seen(&self, scene: &Scene, focal: f64) -> Seen {
         let size = scene.size();
-        Seen { eye: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), px: focal, size: (f64::from(size[0]), f64::from(size[1])) }
+        Seen { eye: self.eye_there(), axes: self.eye_axes(), px: focal, size: (f64::from(size[0]), f64::from(size[1])) }
     }
     /// One of them this frame, on this world's chart.
     fn ship_beat(&self, (p, boarding): (&Piloting, Option<&Boarding>), shipped: &mut Shipped, (card, pool): (&Card, &base::jobs::Pool), scene: &mut Scene, focal: f64) -> Result<(), String> {
@@ -158,18 +172,17 @@ impl crate::flown::Flown {
         let lit = lit.unwrap_or_else(|| plan.of(lamps_dimmed(look.power, look.panels, look.dials, self.outside(), self.ship_flown(boarding))));
         let (power, panels) = plan.told(&lit);
         // (Its glow is a part of the jumper's model alone.)
-        let head = self.head_lit(b.craft) && b.craft.rooms().is_none();
+        let head = self.head_lit(p.id) && b.craft.rooms().is_none();
         (look.power, look.panels, look.groups, look.head) = (power, Some(panels), Some(lit), if head { 1.0 } else { 0.0 });
         look.whites = p.switches.taken();
-        let (lit, space) = (self.land_lit(), self.in_space().filter(|_| p.flying.aloft.is_some()));
+        let ((lit, to), space) = (self.air_lit(), self.in_space().filter(|_| p.flying.aloft.is_some()));
         let lit = space.map_or(lit, |(s, _)| {
             // (As wide as it is in the view: its light comes from all of that, the less of it a beam.)
             let wide = self.over.light.hour.sun.radius.sin();
             let [r, g, b] = s.direct;
-            WorldLight { direct: s.direct.map(|c| c * (1.0 - wide.powi(12))), ambient: [0.0; 3], ground: Some(s.ground), wide: [r, g, b, wide], ..lit }
+            WorldLight { direct: s.direct.map(|c| c * (1.0 - wide.powi(12))), ambient: [0.0; 3], ground: Some(s.ground), ground_to: [s.to[0], s.to[1], s.to[2], s.wide], wide: [r, g, b, wide], ..lit }
         });
-        let to = self.moment.frame.u_sunTo;
-        let sun = space.map_or([to.x, to.y, to.z].map(f64::from), |s| s.1);
+        let sun = space.map_or(to, |s| s.1);
         let eye = self.eye_seen(scene, focal);
         let map = self.over.suns.cast();
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
@@ -177,7 +190,8 @@ impl crate::flown::Flown {
         let seen = self.sight.shows(parked.at, craft.numbers().reach).then_some(&eye);
         // (It stood still on its chart there, and the near map's own grain speckled its rim, till another world's frame took it: 2026-12-25.)
         shipped.alone = space.is_some();
-        scene.ship_worn(self.ship_worn(p.id));
+        let (worn, scars) = self.ship_worn(p.id);
+        scene.ship_worn(worn, scars);
         shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref().map(|(k, see)| (*k, see)), seen)
     }
 }

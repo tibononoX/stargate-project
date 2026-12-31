@@ -30,8 +30,8 @@ fn lit(light: f32) -> u8 {
 }
 
 impl Hud {
-    /// As it is at first, its displays put away, nowhere picked; kept: the options as they are, its small pictures on the card.
-    pub(crate) fn anew(&mut self, binds: &sim::binds::Binds) {
+    /// As it is at first, its displays put away, nowhere picked; kept: the options as they are, its small pictures on the card, its keys' names.
+    pub(crate) fn anew(&mut self) {
         let was = std::mem::take(self);
         let mut own = Game::default();
         was.options.turned.set(true);
@@ -39,8 +39,7 @@ impl Hud {
         self.kept(&own);
         // (One turned a moment ago is in the settings yet.)
         self.options.turned.set(true);
-        self.displays.small = was.displays.small;
-        self.displays.named(binds);
+        (self.displays.small, self.displays.keys) = (was.displays.small, was.displays.keys);
     }
     /// Before its list is laid: what was turned in it put to work, and each told it as it is now.
     pub(crate) fn options_told(&mut self) {
@@ -117,7 +116,10 @@ mod tests {
         (0..MANY).for_each(|k| h.put((k, next(k, h.set()[k]))));
         let set = h.set();
         (h.precise, h.hid) = (true, true);
-        h.anew(&sim::binds::Binds::default());
+        h.displays.named(&sim::binds::Binds::default(), &Default::default());
+        let keys = h.displays.keys;
+        h.anew();
+        assert!(h.displays.keys.iter().zip(&keys).all(|(a, b)| a.as_str() == b.as_str() && !a.as_str().is_empty()));
         assert!(h.set() == set && !h.precise && !h.hid);
         assert!(h.keep(&mut s.game));
         let mut again = Hud::default();

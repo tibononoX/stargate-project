@@ -9,7 +9,9 @@ pub mod alerts;
 pub mod branches;
 pub mod came;
 pub mod laptop;
+pub mod order;
 pub mod plans;
+pub mod players;
 pub mod pace;
 pub mod past;
 pub mod runs;
@@ -280,6 +282,7 @@ pub struct Read<'a> {
     pub runs: &'a [Arc<Run>],
     /// Which of them are shown, by when they were; none, while their page is not.
     pub span: Option<runs::Span>,
+    pub players: Option<&'a crate::read::players::Told>,
     /// Over what time the turns are looked back on; none, while their page is not shown.
     pub over: Option<runs::Span>,
     pub tokens: &'a Tokens,

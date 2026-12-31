@@ -24,14 +24,15 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 - `world/tests/edges.rs`
 - `world/tests/rivers.rs`
 - `world/tests/shores.rs`
+- `world/tests/streams.rs`
 
 **Door**: `Planes::new` once a world (its `levels`' `kept`: where its coarse tiles' heights are kept from one start to the next, [a world's load](a-worlds-load.md)); `make` a tile (`held`: its levels one land; by its own rule alone without), or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it, `finest::Afar`, a level's own ground at a place, and how it leans there (`leans`), for who looks far over it; a piece of river's `Chord::trough`, half its valley's width where a glacier made it; `cones::Cones`, its volcanoes as its rivers know them (`rise`: how high they lift the land at a place), for who counts by them; `bowls::Bowls`, its craters and volcanoes only as deep as its rivers leave them (`craters`, `volcanoes`), for who shows or lists them; `finest`, how many levels a world has; `courses::courses` (`Course`, `Of`): the lines its great rivers and its ranges run along, for the names laid on them ([places](the-jumpers-hud-places.md)).
 
-Door sum: `d22f777c`
+Door sum: `be00f939`
 
 ## In and out
 
-In: a world's map and plan, its `Planes`, a key (level 1 to 4, face, along, down). `Lists` and `TileNumbers` are the caller's, one of each a thread, filled again. Out, 66 by 66 cells, one more all round than the tile's: `land`, height (m over the sea), warmth (°C), rain (m a year), mountains; `water`, its surface (m),
+In: a world's map and plan, its `Planes`, a key (level 1 to 4, face, along, down). `Lists` and `TileNumbers` are the caller's, one of each a thread, filled again; who asks for a square by `Mapped::square` is lent the lists for as long as it is made (`near.rs` `lent`: four wait at the most, none over 48 MB; until 2026-12-31 each of some 170 makers had its own and kept them, a small moon's up to 200 MB each, 40 GB as one came down on it, ticket 257). Out, 66 by 66 cells, one more all round than the tile's: `land`, height (m over the sea), warmth (°C), rain (m a year), mountains; `water`, its surface (m),
 how much of it a river covers, its salt, its gravel, then the same room again for each of the three rivers beside a cell: how far off (m), how wide, its bed, which it is (past its mouth: as high as the one it runs into, and gone where that one turns away, `tileRivers.wgsl` `pastIt_`). Under each bed, six bits of room: the first's, how far the land's relief is let be by the map's lakes, a 63rd at a time; the second's, its lake district's share of lake (to 0.126, a 63rd of it at a time), the third's its kind (1 the ice's, 2 the frozen ground's): what the near land draws its smallest lakes by (9b, q, `meres.wgsl`). And `lies`: the way up the land's slope there (three numbers, the map's frame, rise over run; out of the ground, which a slope never is, how high the place stands over its stream's bed, km) and what share of its side's climb that is (0 on the bed, 1 from half way up): what the relief goes by (`overBeds.wgsl`), on the card a layer more a square. And `runs`: how far the water of each of the three rivers has still to go and how it falls, a number a river (`tileRivers.wgsl` `runsKept`), on the card another layer; read by the processor alone so far ([worlds](worlds.md), `Ground::runs`).
 
 ## How it is built
@@ -54,7 +55,7 @@ how much of it a river covers, its salt, its gravel, then the same room again fo
    **Past a corner sharper than a right angle all lies on its outer side** (`Chord::turns`, `outer`, 2026-12-27): each piece tells it for both its ends. By the pieces' own lines gone on, cells side
    by side out there had the river on either hand, hundreds of metres off, and the near land drew one between them. One that runs into another there, from out there, goes on under it for a cell or so (`Chord::whole`): straight on it never crossed it, and ran on into the grass.
    Each stream's number says where its cell lies among twelve by twelve (`Spot::number`, under `STREAMS_NUMBERS`; the map's rivers' above): by a hash two near one another had the same now and then, and each was told the other's bed.
-4. The rule, `world/rules/tile.wgsl`, eight cells at once: the plates again with finer noises, the sea, the volcanoes, the valleys cut in, lakes, deltas, benches; then the rivers beside. A small moon's cells: its shape alone (`rockAt`), its heights over its lowest place.
+4. The rule, `world/rules/tile.wgsl`, eight cells at once: the plates again with finer noises, the sea, the volcanoes, the valleys cut in, lakes, deltas, benches; then the rivers beside. A small moon's cells: its shape alone (`rockAt`; no river, fan nor mouth is told in its lists, `lists.rs` `lay`), its heights over its lowest place.
 5. A world's own new land (`Facts::ranges`; not one held to today's) is one land at every level (`levels.rs`; rust-plan/13, step 1; the owner, 2026-12-22: "There is still that weird issue where coastlines changes A LOT from further away"): each cell is the mean of its sixteen of the next level.
    - The second level is the root, the coarsest whose lists hold all its world's streams (`lay`'s `next`: a tile's lists with what the next level first shows). A cell is what its rule says at its middle, but where the land bends within it (a shelf's brink, a coast, a gorge: `BENDS`), whose middle is not its mean: there it is the mean of the third level's sixteen in it, each read finer in its turn where it bends.
    - The first level is the mean of the second's, all of them worked out, once a world and only where it is drawn.
@@ -75,7 +76,9 @@ how much of it a river covers, its salt, its gravel, then the same room again fo
    Until the first of them are in, a planet's far colour is read from the map alone, whose cells are some 100 km wide: by curves through sixteen of them (`smoothMap_` of `globe.wgsl`,
    2026-12-27, ticket 142), no more straight from one to the next, which drew its coasts as a staircase. The land's heights are never read so. Nor is
    the globe baked for the star map (`straight_`), whose coasts are softened by a way of their own.
-8. How many levels (`finest`): all four for any world of 300 km and more; a small moon's map holds its shape, which finer levels would only tell again, so it has those whose squares are wider than what a tile of what lies reads round it (3.3 km), four of them read at most: none for one of 12 km, two for one of 125 km.
+8. How many levels (`finest`): all four from 1,170 km in radius on; a smaller world those whose squares are 4.8 km wide or more, so that no place, which reads 3.3 km round it, needs more of them than a reader has room for (8): three from 293 km, two from 73, one from 18. (All four from 300 km on till 2026-12-31: no ground was told at three places in four of a moon of 370 km, ticket 288.) A small moon's map holds its shape, which finer levels would only tell again.
+9. Its rivers' pieces, told a cell of the map's or of its streams' at a time, kept for the squares round (`streams.rs`, since 2026-12-31): a square is told those of the cells round its own too, one of the finest some 120 for its 16. Kept by blocks of 8 by 8 cells, for each number of levels of streams a square shows (a stream's side, and so its bed, goes by whether finer ones are shown), some 10 MB a world at the most, a block's room given to the next one that falls in its place; two threads that want the same cell at once both work it out, nobody waits.
+   Which streams cross which is looked for step by step only where the one's valley comes near enough the other, and low enough, for that to be (`twigs/beside.rs` `clear_of`): never where the search would have found something.
 
 ## What is modular
 
@@ -83,6 +86,7 @@ What a tile's cells read more: a plane in `Planes::new` and its number in `tileN
 
 ## What must hold
 
+- A square is the same whichever were made before it, whoever told its streams: `a_square_is_the_same_whichever_were_made_before_it`, `a_cell_s_pieces_come_back`.
 - The rule by itself, by one and by eight, the same bits, 96 tiles over the four levels of eight worlds: `a_tile_is_the_same_by_one_and_by_eight`.
 - A level averaged is its parent, to 2 cm, over 24 tiles a level of four worlds: at the second and the third level all of them but 2 of 49,152 parents (1.3 m at most), at the finest all but 182 of 24,576, by rivers (27 m at most); in mountains near it, no further than `near` has it, nineteen in twenty of the highest under 600 m at the third level, under 100 m at the finest: `a_level_averaged_is_its_parent`.
 - No river runs through a volcano: by 40 of world 7's and of world 114's, land stands over 700 m over a river beside it at no more than one cell in 50, over 1,500 m at one in 1,000, and lies over 60 m under it at one in 100: `no_river_runs_through_a_volcano` (ticket 214; any world: `world/examples/rivers`, `… cones 40`).
@@ -100,7 +104,7 @@ What a tile's cells read more: a plane in `Planes::new` and its number in `tileN
 
 ## Why so
 
-- Nothing is kept from one tile to the next but what is known once for the world: with the small volcanoes found beforehand, a tile's streams cost less to make again than to share under a lock.
+- Kept from one tile to the next: its coarser levels' heights and, since 2026-12-31, its streams. Till then a tile's streams cost less to make again than to share under a lock; cut by one another since rust-plan/24 they were near half of a square, sampled on world 242 (ticket 260).
 - The small shields of a lid that floods over are drawn again by each tile: close on a million places, and they ask nothing of the map.
 - The lists in 64 bits, then told in 32: which way a stream runs hangs on a hair, which the rule's 32 bits would tip.
 

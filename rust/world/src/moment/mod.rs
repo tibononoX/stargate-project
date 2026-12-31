@@ -12,6 +12,7 @@ pub mod suns;
 mod things;
 pub mod trodden;
 mod under;
+pub mod waves;
 mod woods;
 
 use std::sync::Arc;
@@ -91,6 +92,8 @@ pub struct Moment {
     pub opened: f64,
     /// The other planets' airs, a row each.
     pub airs: [[V4<f32>; AIR_TEXELS]; PLANETS],
+    /// The sea's waves: what makes them, what reads them.
+    pub waves: (waves::Ask, waves::Told),
     /// From the eye to the picture of the land's shadow the far air asks, and how much of it shows (`AirShade`).
     pub air_sees: ([f32; 16], f32),
 }
@@ -132,6 +135,7 @@ pub struct Over {
     pub air_shade: AirShade,
     pub woods: Woods,
     pub back: Back,
+    pub waves: waves::Waves,
     /// What its ground is painted of (`Mapped::stuff`).
     pub stuff: (i32, f32),
     /// Seconds told so far.
@@ -142,7 +146,7 @@ pub struct Over {
 impl Over {
     /// None: its system cannot say where it is. Some tenth of a second's work: aside.
     pub fn new(place: Arc<Placed>, land: Land) -> Option<Over> {
-        Some(Over { light: Light::new(&place)?, stuff: place.mapped.stuff(), under: Under::new(place), land, shade: Shade::default(), air_shade: AirShade::default(), woods: Woods::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
+        Some(Over { light: Light::new(&place)?, stuff: place.mapped.stuff(), waves: waves::Waves::new(place.mapped.map.size), under: Under::new(place), land, shade: Shade::default(), air_shade: AirShade::default(), woods: Woods::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
     }
     pub fn place(&self) -> &Arc<Placed> {
         &self.under.place
@@ -155,6 +159,7 @@ impl Over {
     pub fn told_so_far(&mut self, s: f64) {
         self.under.came_by(s - self.clock);
         self.clock = s;
+        self.waves.afresh(s);
         self.shaded_anew();
     }
     /// Its shadows, the land's own and those of what stands, drawn again at the next beat: the pictures they were in are gone (a lost card's).
@@ -199,6 +204,7 @@ impl Over {
     /// Its sky, its light and its land at a time; its pieces have been chosen (`land.beat`).
     pub fn at(&mut self, at: &At, v: &View, squares: &Squares, when: &When, out: &mut Moment) {
         self.under.lean = self.place().clock().lean(when.time);
+        self.under.storm = self.light.sky.weather.wind;
         self.under.read(at.up, squares);
         self.clock += when.since;
         let (eye, f) = (self.eye(at, v.walks), &mut *out.frame);
@@ -208,6 +214,9 @@ impl Over {
         self.under.wet(here.0, at.y);
         self.under.time = when.played / 1000.0;
         self.under.give(at, v, eye.aloft, squares, self.clock, f);
+        let water = at.y - if here.0.water > 0.0 { here.0.bed + here.0.water } else { self.under.sea().unwrap_or(self.under.high) };
+        self.waves.beat(&self.under.place, (&self.under.chart, at.up, water), squares, self.under.lean, (when.time, when.since));
+        out.waves = (self.waves.ask, self.waves.told);
         self.woods.give((here.0, self.under.high), when.since, f);
         (f.u_paint_rock, f.u_paint_life) = self.stuff;
         // (Not there: said again each time. The frame is the last world's too, and by its word the near ground of one opened after it was painted from
@@ -256,7 +265,7 @@ impl Over {
         out.airs = planet_airs(&self.light.hour.planets);
         out.faces = self.light.sky.give_faces(&self.light.hour, &eye, &seen, self.light.room);
         if let Some(l) = light {
-            out.faces.lit_beside(&l, self.suns.beside_there(), look.and_then(|_| self.light.beside_out_there()));
+            out.faces.lit_beside(&l, self.suns.beside_there(), look.and_then(|_| self.light.beside_out_there(eye.y)));
         }
     }
 }
@@ -298,6 +307,7 @@ impl Default for Moment {
             adapt: 1.0,
             opened: 1.0,
             airs: planet_airs(&[]),
+            waves: Default::default(),
             air_sees: ([0.0; 16], 0.0),
         }
     }

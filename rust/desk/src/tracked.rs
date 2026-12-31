@@ -103,7 +103,7 @@ impl Flown {
         self.tracks.on(&self.over.place().mapped.facts.which).is_some_and(|t| t.near(way, TRODDEN, r).any(|m| m.left(now) > PRESSED))
     }
     /// A beat: the ground to be painted again on a new chart; the prints near the eye told, before it is.
-    pub(crate) fn tracks_beat(&mut self, scene: &mut Scene, queue: &wgpu::Queue, s: f64) {
+    pub(crate) fn tracks_beat(&mut self, scene: &mut Scene, queue: &draw::writes::Queue, s: f64) {
         if chart_laid(&mut self.kept_on, self.over.under.chart) {
             scene.ground_anew();
         }

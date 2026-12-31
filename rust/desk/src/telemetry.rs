@@ -6,6 +6,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -17,6 +18,7 @@ use serde_json::{Value, json};
 use crate::reports::Reports;
 
 pub mod did;
+pub mod land;
 pub mod options;
 mod sent;
 
@@ -73,6 +75,8 @@ pub struct Place {
     pub world: String,
     pub high: f64,
     pub foot: bool,
+    /// What was made of its land since the last line (`land::Made::told`).
+    pub land: Value,
 }
 
 /// Sums by name, and of their squares, in the order they came.
@@ -123,6 +127,8 @@ pub struct Telemetry {
     rides: u32,
     /// When it was last told where one is.
     placed: Option<Instant>,
+    /// The card's memory left to the game when it was last asked, bytes, on its own thread; none asked yet: all of it.
+    left: Arc<AtomicU64>,
     /// How it ends, once that is known.
     ends: Option<&'static str>,
 }
@@ -139,7 +145,9 @@ impl Telemetry {
         let name = crate::reports::stamp();
         let to = [RUNS, SENT].map(|f| reports.folder().join(f).join(format!("{name}.jsonl")));
         let hide = reports.hide().to_vec();
-        let thread = std::thread::Builder::new().name("telemetry".into()).spawn(move || written(&to, head, (&card, &hide), &taken)).ok();
+        let left = Arc::new(AtomicU64::new(u64::MAX));
+        let kept = left.clone();
+        let thread = std::thread::Builder::new().name("telemetry".into()).spawn(move || written(&to, head, (&card, &hide), &taken, &kept)).ok();
         let now = Instant::now();
         let began = now.checked_sub(reports.black.ran()).unwrap_or(now);
         Telemetry {
@@ -163,8 +171,13 @@ impl Telemetry {
             opened: false,
             rides: 0,
             placed: None,
+            left,
             ends: None,
         }
+    }
+    /// The card's memory left to the game, bytes, as it was some two seconds ago at most.
+    pub fn left(&self) -> u64 {
+        self.left.load(Relaxed)
     }
     fn tell(&self, mut line: Value) {
         line["t"] = seconds(self.began.elapsed()).into();
@@ -292,11 +305,11 @@ impl Telemetry {
         }
         let frames = f64::from(self.cpu.0.max(1));
         let of = |by: &dyn Fn(&str) -> f64| thousandth(self.cpu.1.iter().map(|(n, ms, _)| by(n) * ms).sum::<f64>().max(0.0) / frames);
-        let Place { world, high, foot } = place();
+        let Place { world, high, foot, land } = place();
         let (times, seen) = (self.times.told(), std::mem::take(&mut self.seen));
         self.tell(json!({
             "for": seconds(since), "frames": self.frames, "longest": thousandth(self.longest), "times": times, "seen": seen,
-            "world": world, "high": thousandth(high), "foot": foot,
+            "world": world, "high": thousandth(high), "foot": foot, "land": land,
             "card": means(&self.card.1, f64::from(self.card.0)),
             "work": of(&|n| works(n) as f64), "wait": of(&|n| f64::from(u8::from(waits(n)))),
             "cpu": spreads(&self.cpu.1, frames),
@@ -309,14 +322,21 @@ impl Telemetry {
     }
 }
 /// It ends: how, said (`end` false: on a fault), and the file waited for.
-impl Drop for Telemetry {
-    fn drop(&mut self) {
+impl Telemetry {
+    pub fn closes(&mut self) {
         self.faults();
         let how = if std::thread::panicking() { Some(FAULT) } else { self.ends };
         self.tell(json!({ "end": how != Some(FAULT), "how": how }));
         self.lines = None;
         if let Some(t) = self.thread.take() {
             let _ = t.join();
+        }
+    }
+}
+impl Drop for Telemetry {
+    fn drop(&mut self) {
+        if self.lines.is_some() {
+            self.closes();
         }
     }
 }
@@ -341,7 +361,7 @@ fn hidden(line: &mut Value, hide: &[String]) {
 }
 
 /// The lines as they come, nobody's name in them, each with the memory held as it is written, in both files; no file, none.
-fn written(to: &[PathBuf; 2], mut head: Value, (card, hide): (&str, &[String]), lines: &Receiver<Value>) {
+fn written(to: &[PathBuf; 2], mut head: Value, (card, hide): (&str, &[String]), lines: &Receiver<Value>, left: &AtomicU64) {
     let made = |to: &PathBuf| {
         let folder = to.parent()?;
         let _ = std::fs::create_dir_all(folder);
@@ -358,6 +378,9 @@ fn written(to: &[PathBuf; 2], mut head: Value, (card, hide): (&str, &[String]), 
             let held = memory.held(card);
             line["ram"] = json!(held.ram);
             line["vram"] = json!(held.vram);
+            if let (Some([of, _]), Some(budget)) = (held.vram, held.budget) {
+                left.store(budget.saturating_sub(of), Relaxed);
+            }
         }
         hidden(&mut line, hide);
         let _ = file.write_all(format!("{line}\n").as_bytes());
@@ -451,7 +474,7 @@ mod tests {
         t.late(120_000_000, &profiler.since(0));
         t.since = Instant::now().checked_sub(EACH).ok_or("too soon after the computer's start")?;
         t.read = read;
-        t.told(Some(&[("sky", 0.5), ("the land", 2.0)]), &profiler, || Place { world: "3000".into(), high: 1.7, foot: true });
+        t.told(Some(&[("sky", 0.5), ("the land", 2.0)]), &profiler, || Place { world: "3000".into(), high: 1.7, foot: true, land: json!([["pieces", 2.0, 16.0]]) });
         drop(t);
         let all = [RUNS, SENT].map(|which| runs(&folder, which));
         assert_eq!(all.each_ref().map(Vec::len), [KEPT, KEPT]);
@@ -461,6 +484,7 @@ mod tests {
         assert_eq!((&lines[0]["facts"]["world"], &lines[0]["who"], &lines[0]["size"]), (&json!("3000"), &json!("a trial"), &json!([320, 180])));
         assert_eq!((&lines[1]["first"], &lines[2]["late"], &lines[2]["of"][0]), (&json!(true), &json!(120.0), &json!(["drawn", 4.0])));
         let l = &lines[3];
+        assert_eq!(l["land"], json!([["pieces", 2.0, 16.0]]));
         assert_eq!((&l["frames"], &l["longest"], &l["foot"], &l["card"]), (&json!(5), &json!(9000.0), &json!(true), &json!([["sky", 0.5], ["the land", 2.0]])));
         assert_eq!(l["times"], json!([[16.0, 1], [40.0, 2], [140.0, 1], [2000.0, 1]]), "how many frames took how long");
         assert_eq!(l["seen"], json!([0, 3, 0, 0, 0, 0, 0, 2]), "for how many refreshes each was seen");

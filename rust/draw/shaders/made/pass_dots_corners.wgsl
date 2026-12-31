@@ -138,7 +138,11 @@ fn main_() {
   // (What it glows by night, on the whole: with the air's own light, over all of it. The dead have no leaf that does.)
   let glows_: vec4f = fa.u_glows[kind / 7 * 2 + (i32(a_ground.w + 0.5) & 1)];
   if (glows_.w > 0.0) {
-    added += glows_.xyz * left * (fract(glows_.w) * look_.w * glowOwn_(own.y) * glowNow_(glowChance_(own.y)));
+    let lights_: vec3f = glows_.xyz * left * (fract(glows_.w) * look_.w * glowOwn_(own.y) * glowNow_(glowChance_(own.y)));
+    added += lights_;
+    // (How much of that light is its own, and a number of its own: its lights one by one, at its pixels.)
+    let part_: f32 = dot(lights_, vec3f(0.2126, 0.7152, 0.0722)) / max(dot(added, vec3f(0.2126, 0.7152, 0.0722)), 1e-9);
+    v_group.x |= (u32(clamp(part_, 0.0, 1.0) * 255.0 + 0.5) << 16u) | (u32(fract(own.y * 97.3 + own.x * 13.7) * 255.0) << 24u);
   }
   // (The eye's curve worked out once a dot, at its crown's mean light, not at each of its pixels (a far tree is a few of them; at each, twice the
   // trees' time): what its leaves reflect on the whole, as its crowns are seen from afar (canopy.ts), its light as the eye sees it on that, 0 to 1

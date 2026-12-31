@@ -9,16 +9,16 @@ import { pipeline } from 'node:stream/promises';
 import { createBrotliDecompress, createGunzip } from 'node:zlib';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
-import { HttpError, parseBody } from './http.js';
+import { bytesOf, HttpError, parseBody } from './http.js';
 
 /** Where it is on the site. */
 export const RELEASES_PATH = '/galaxy';
 /** Where the page's own files say they are (rust/site/page/index.html): each release's are given at an address of its own. */
 const WRITTEN = '/assets/tools/galaxy/';
 const GB = 2 ** 30;
-/** The current release and the one before it are kept, no more (the owner, 2026-12-30: "Make sure the website only keeps the release of before to save space"). A list's bytes; what a file and all of them may take; what is left free on the disk, which is the database's too. */
+/** The current release and the one before it are kept, no more (the owner, 2026-12-30: "Make sure the website only keeps the release of before to save space"). A list's bytes; what a file and all of them may take; what is left free on the disk, which is the database's too, and whose nightly copy stops under 2 GB. */
 export const KEPT = 2;
-const MOST = { list: 2 << 20, file: 400 << 20, all: GB, free: 2 * GB };
+const MOST = { list: 2 << 20, file: 400 << 20, all: GB, free: 5 * GB };
 /** How far ahead of this clock an order's may be, ms. */
 const AHEAD = 10 * 60_000;
 
@@ -81,13 +81,9 @@ export function publicKey(text: string): KeyObject {
 }
 
 async function readBody(req: Request, most: number): Promise<unknown> {
-  const parts: Buffer[] = [];
-  let size = 0;
-  // (Read to its end and not kept, where it is too large: a line cut short tells the sender nothing.)
-  for await (const p of req as AsyncIterable<Buffer>) if ((size += p.length) <= most) parts.push(p);
-  if (size > most) throw new HttpError(413, 'too_large', 'Request too large');
+  const told = await bytesOf(req, most);
   try {
-    return JSON.parse(Buffer.concat(parts).toString('utf8'));
+    return JSON.parse(told.toString('utf8'));
   } catch {
     throw new HttpError(400, 'bad_request', 'Not JSON');
   }
@@ -97,6 +93,8 @@ export type Releases = {
   router: express.Router;
   /** The game's page, of the current release; undefined while there is none. */
   page: () => string | undefined;
+  /** The launcher given to who has none yet: the current release's, its bytes; null while there is none. */
+  launcher: () => { version: string; size: number } | null;
 };
 
 /** `room`: the bytes free where they are kept (tests say their own). */
@@ -252,6 +250,11 @@ export function releases({ dir, key, now, room, branch: line = 'live' }: { dir: 
     res.json({ order: kept.order, release: kept.all[0].told, kept: kept.all.map((k) => k.is.number) });
   });
 
+  // (Whoever leaves halfway leaves no file open, and is no fault.)
+  const unpackedTo = async (res: Response, f: FileOf) => {
+    const from = createReadStream(at('files', f.packed.sum));
+    await (f.packed.how === 'none' ? pipeline(from, res) : pipeline(from, f.packed.how === 'br' ? createBrotliDecompress() : createGunzip(), res)).catch(() => res.destroy());
+  };
   const FOR_GOOD = 'public, max-age=31536000, immutable';
   // A file as it is kept, by its sum: for the launcher, which unpacks and checks it, and goes on where it was cut (Range).
   router.get('/files/:sum', (req, res) => {
@@ -277,8 +280,23 @@ export function releases({ dir, key, now, room, branch: line = 'live' }: { dir: 
     }
     res.setHeader('Content-Length', f.size);
     if (req.method === 'HEAD') return void res.end();
-    // (Whoever leaves halfway leaves no file open, and is no fault.)
-    await pipeline(createReadStream(at('files', f.packed.sum)), f.packed.how === 'br' ? createBrotliDecompress() : createGunzip(), res).catch(() => res.destroy());
+    await unpackedTo(res, f);
+  });
+
+  const program = () => kept.all[0]?.is.parts.launcher?.find((f) => f.path.endsWith('.exe'));
+  const launcher = () => {
+    const f = program();
+    return f ? { version: kept.all[0]!.is.version, size: f.size } : null;
+  };
+  // The launcher as a player takes it from the download's page (download.ts): the program itself, under its name.
+  router.get('/launcher', async (req, res) => {
+    const f = program();
+    if (!f) throw new HttpError(404, 'no_release', 'No release yet');
+    res.attachment(path.posix.basename(f.path)).type('application/octet-stream');
+    res.setHeader('Content-Length', f.size);
+    res.setHeader('Cache-Control', 'no-cache');
+    if (req.method === 'HEAD') return void res.end();
+    await unpackedTo(res, f);
   });
 
   const page = () => kept.all[0]?.html;
@@ -287,7 +305,7 @@ export function releases({ dir, key, now, room, branch: line = 'live' }: { dir: 
     if (html === undefined) return next();
     givePage(res, html);
   });
-  return { router, page };
+  return { router, page, launcher };
 }
 
 /** The game's page, asked for again each time: it leads to the files of the release it is of. */

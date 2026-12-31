@@ -99,7 +99,7 @@ impl Tiles {
             self.moves.gone(at);
         }
     }
-    pub fn show(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, keys: &[u64]) {
+    pub fn show(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, keys: &[u64]) {
         self.moves.tell(device, queue);
         self.shown.clear();
         self.shown.extend(keys.iter().filter(|k| self.tiles.contains_key(k)));
@@ -146,13 +146,13 @@ impl Room {
             })
         };
         let (side, drawn) = (FRAMES * PX, FRAMES * PX * FINER);
-        let pictures = ["the things' colours", "the things' ways"].map(|n| picture(n, side, layers.max(2), SIZES, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC));
+        let pictures = ["the things' colours", "the things' ways"].map(|n| picture(n, side, layers.max(2), SIZES, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC | U::COPY_DST));
         let fine = ["a thing drawn fine", "its ways drawn fine"].map(|n| picture(n, drawn, 1, 1, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING));
         let deep = picture("a thing's depth", drawn, 1, 1, wgpu::TextureFormat::Depth32Float, U::RENDER_ATTACHMENT).create_view(&Default::default());
         Room { pictures, fine, deep }
     }
     /// What the shaders read of it blanked, on the thread that made it (`blank.rs`).
-    pub fn blank(self, device: &wgpu::Device, queue: &wgpu::Queue, between: fn()) -> Room {
+    pub fn blank(self, device: &wgpu::Device, queue: &crate::writes::Queue, between: fn()) -> Room {
         crate::blank::blank(device, queue, &self.pictures.each_ref(), || { between(); true });
         self
     }
@@ -197,11 +197,11 @@ impl Specks {
     }
 
     /// One kind's pictures made, into its layer: seen from each way, then brought to their size and to their half sizes.
-    pub fn paint(&self, card: (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Things), (kind, slot, by_what): (usize, usize, Paints), of: &made::Painted, ball: ([f64; 3], f64)) {
-        let ((device, queue), (programs, shared, data, things)) = (card, by);
+    pub fn paint(&self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Things), (kind, slot, by_what): (usize, usize, Paints), of: &made::Painted, ball: ([f64; 3], f64)) {
+        let (programs, shared, data, things) = by;
         let Some(Made::Draws(painter)) = programs.get(by_what.program(), None) else { return };
         let Some(list) = data.buffers.get(LIST) else { return };
-        queue.write_buffer(list, 0, bytemuck::cast_slice(&Specks::sides(of, ball.0, ball.1)));
+        crate::pictured::told_in(device, encoder, list, bytemuck::cast_slice(&Specks::sides(of, ball.0, ball.1)));
         let fine = [self.fine[0].create_view(&Default::default()), self.fine[1].create_view(&Default::default())];
         {
             let depth_ops = Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Discard });
@@ -228,20 +228,19 @@ impl Specks {
 
 impl crate::scene::Scene {
     /// A kind's pictures made into its layer (of so many, as the first is made), of the model it is kept as (`slot`: its kind, or a stone's form),
-    /// by that program: its kind's own numbers, its ball. False: what makes them is not
-    /// there yet (its programs, its model, the rocks' grain).
-    pub fn thing_pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), (kind, slot, by_what): (usize, usize, Paints), layers: u32, of: &made::Painted, ball: ([f64; 3], f64)) -> bool {
+    /// by that program: its kind's own numbers, its ball: the orders for it, to be closed and sent. None: what makes them
+    /// is not there yet (its programs, its model, the rocks' grain).
+    pub fn thing_pictured(&mut self, device: &wgpu::Device, (kind, slot, by_what): (usize, usize, Paints), layers: u32, of: &made::Painted, ball: ([f64; 3], f64)) -> Option<wgpu::CommandEncoder> {
         if [by_what.program(), "mean4", "mean2"].iter().any(|n| self.programs.get(n, None).is_none()) || !self.things.has(slot) {
-            return false;
+            return None;
         }
         if self.specks.is_none() {
-            self.things_room(card.0, Room::of(card.0, layers));
+            self.things_room(device, Room::of(device, layers));
         }
-        let Some(s) = &self.specks else { return false };
-        let mut encoder = card.0.create_command_encoder(&Default::default());
-        s.paint(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.things), (kind, slot, by_what), of, ball);
-        card.1.submit([encoder.finish()]);
-        true
+        let s = self.specks.as_ref()?;
+        let mut encoder = device.create_command_encoder(&Default::default());
+        s.paint(device, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.things), (kind, slot, by_what), of, ball);
+        Some(encoder)
     }
     /// Whether there is room for the things' pictures; the room for them given, made aside: from then on they are what the things seen by them read.
     pub fn has_things_room(&self) -> bool {
@@ -258,11 +257,11 @@ impl crate::scene::Scene {
         }
     }
     /// What the things seen by their pictures are told of the window: its size, px.
-    pub fn things_specks(&self, queue: &wgpu::Queue, window: [f32; 2]) {
+    pub fn things_specks(&self, queue: &crate::writes::Queue, window: [f32; 2]) {
         if let Some(b) = self.data.buffers.get(OWN) {
             let mut n = made::Specks::zeroed();
             n.u_window = base::num::V2::new(window[0], window[1]);
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&n));
+            queue.put(b, 0, bytemuck::bytes_of(&n));
         }
     }
     /// The things' pictures, once some are made: their colours, their ways.

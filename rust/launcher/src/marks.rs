@@ -56,7 +56,8 @@ pub fn set(home: &Home, desktop: bool) -> Result<(), String> {
     let [menu, table] = links();
     link(&menu.ok_or("no Start menu was found")?, &to)?;
     if desktop && let Some(t) = table {
-        link(&t, &to)?;
+        // (Windows may let nothing be written there: the game has its place in the Start menu all the same.)
+        link(&t, &to).ok();
     }
     let exe = to.display().to_string();
     for (name, value) in [("DisplayName", NAME.to_string()), ("DisplayIcon", exe.clone()), ("InstallLocation", home.0.display().to_string()), ("UninstallString", format!("\"{exe}\" --remove"))] {
@@ -124,6 +125,11 @@ pub fn free(folder: &Path) -> Option<u64> {
 pub fn show(folder: &Path) {
     // SAFETY: the texts outlive the call.
     unsafe { ShellExecuteW(None, w!("explore"), &HSTRING::from(folder.as_os_str()), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+}
+/// A page of the site opened in the player's own browser.
+pub fn goes(address: &str) {
+    // SAFETY: the texts outlive the call.
+    unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
 }
 /// The launcher already open brought to the front.
 pub fn front() {

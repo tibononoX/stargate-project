@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, fires, ground/lake_flat, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, rockWalls, shed, slabsSeen, world
+//! uses: apart, bound, craters, falls, falls/lamps, falls/shade, falls/suns, fires, ground/lake_flat, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, rockWalls, shed, slabsSeen, world
 
 var<private> v_at: vec3f;
 
@@ -9,6 +9,8 @@ fn main_() {
   var c: vec3f = v_color;
   let off: f32 = length(v_rel);
   let px: f32 = max(g_L * 0.7, 0.0005);
+  // (A pixel there as wide as it is straight across, however slanted what it lies on: rockWalls.wgsl `rockWall_`. Its way changes from a pixel to the next, taken before any branch.)
+  let across_: f32 = 0.7 * off * length(fwidth(v_rel / max(off, 1e-6)));
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   let q_: vec3f = v_q;
   ownClimate();
@@ -32,7 +34,7 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
-  wallHere_ = rockTold_(v_at.xz, px, n);
+  wallHere_ = rockTold_(v_at.xz, px, across_, n);
   if (wallHere_ <= 0.0) {
     wallHere_ = slabSeen_(v_q, normalize(v_way), px);
   }
@@ -96,7 +98,7 @@ fn main_() {
   // day's edge, a bright disc on the land: seen flying down to one, 2026-12-15.)
   let big_: f32 = dot(mesh, from_);
   let bands_: f32 = bandsOver(big_, from_.y, px);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - bands_)) * min(1.5, 0.75 / max(level, 0.45));
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - max(bands_, 0.0))) * min(1.5, 0.75 / max(level, 0.45));
   // (An airless world from high up lit as its dust is, as the ball the other pages draw of it (globeGlsl.ts dustLit, docs/real-sky-plan/11 phase 5).)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(big_, dot(mesh, look_), acos(clamp(dot(from_, look_), -1.0, 1.0))), fr.u_dust.z);
@@ -126,7 +128,7 @@ fn main_() {
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
     c = waterOver(c, q_, v_at.xz, v_at.y, px);
     c = lakeIce_(c, v_at.xz, v_rel, px);
-    lit = lakeLit_(mix(lit, dryLit_, max(waterK_, filmK_)), lakeK_ * lakeSnow_, from_, px);
+    lit = lakeLit_(mix(lit, dryLit_, max(waterK_ * (1.0 - sunk_), filmK_)), lakeK_ * lakeSnow_, from_, px);
   }
   if (waterKept()) {
     c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));
@@ -177,7 +179,7 @@ fn main_() {
   let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
   // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
   // (Under its sea's level: its sea, but in a hollow that does not reach.)
-  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
+  let planet: f32 = farShare(home, seaShare_(v_at.y, pieceWater_.x, length(v_rel)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
   if (planet > 0.0) {
     c = farColours(c, n, px, home, way, openOver_, planet);
   }
@@ -194,15 +196,17 @@ fn main_() {
   if (filmK_ > 0.0) {
     c = mix(c, under.ambient, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
   }
-  let open0_: f32 = select(0.0, waterK_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
+  // (Its water drawn apart from it: its top's, pass/water.wgsl.)
+  let seen_: f32 = waterK_ * f32(sunk_ <= 0.0);
+  let open0_: f32 = select(0.0, seen_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
   if (open0_ > 0.0) {
     c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, under.ambient, falls_.direct * open_);
   }
-  if (filmK_ + waterK_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
+  if (filmK_ + seen_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
     let half_: vec3f = normalize(look_ + from_);
     let shine: f32 = max(half_.y, 1e-4);
     let reflected: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look_, half_), 0.0, 1.0), 5.0);
-    c += max(waterK_ * (1.0 - min(iceK_, 1.0)), filmK_) * (1.0 - planet) * reflected * open_ * falls_.direct * from_.y * (6.1 * pow(shine, 90.0) + 56.8 * pow(shine, 900.0));
+    c += max(seen_ * (1.0 - min(iceK_, 1.0)), filmK_) * (1.0 - planet) * reflected * open_ * falls_.direct * from_.y * (6.1 * pow(shine, 90.0) + 56.8 * pow(shine, 900.0));
   }
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
@@ -264,6 +268,7 @@ fn fromG() {
   v_climate = bitcast<vec2f>(b.zw);
   if (waterKept()) {
     flowRead_(a.w, b.y, b.zw);
+    if (!flows_(b.y)) { sunkRead_(a.w); }
   }
   pieceForm_ = formOf_(b.zw);
   let kz_: vec2f = unpack2x16float(c.y);
@@ -321,7 +326,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let stood_: f32 = standsC_;
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
-  floor_ = floorShare(stood_ * crownsC_, soil_);
+  floor_ = floorShare(stood_ * crownsC_, soil_) * tideOpen_();
   let bare_: vec3f = soilC_ * mix(vec3f(1.0), bareTint(soilC_, stone_, bared_, saltK_, own_.y), select(1.0, paintedFar_(px), fr.u_groundOn > 0.5));
   let open: vec3f = peated_(among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_));
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)

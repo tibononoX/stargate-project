@@ -27,10 +27,10 @@ pub struct Destined {
     pub at: Option<Aimed>,
     /// The planet of the gate's book it is in, where that is another system.
     planet: Option<u32>,
-    /// The two systems the route was looked up for, and it.
-    route: Option<([u32; 2], Route)>,
-    /// Its spot on this world, found once: for which world and which state of the store; the way to it, how high its ground is.
-    spot: Option<((Which, u32), V3, f64)>,
+    /// The two systems the route was looked up for, it, and that planet.
+    route: Option<([u32; 2], Route, Option<u32>)>,
+    /// Its spot on this world, found once.
+    spot: Option<OnGround>,
     by_gate: bool,
     /// One has been away from it since it was set: it is let go only then.
     away: bool,
@@ -48,6 +48,16 @@ pub struct Aimed {
     pub far: f64,
     pub rise: f64,
 }
+/// A spot of the ground of the world one is on: for which world and which state of the store; the way to it, how high it is, `over` its ground, m; whether its ground was
+/// read: till then it is the whole map's, whose cells are kilometres wide, hundreds of metres off in the mountains (ticket 282).
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct OnGround {
+    key: (Which, u32),
+    way: V3,
+    high: f64,
+    over: f64,
+    read: bool,
+}
 /// How high the ground is there, by the world's whole map, m over the gate's.
 fn high(place: &Placed, way: V3) -> f64 {
     place.high(way).max(0.0) + place.globe.land[0]
@@ -61,8 +71,8 @@ impl Destined {
         let walks = matches!(self.way.first(), Some(Leg::Walk(_) | Leg::Board(Some(_))));
         // (Its hour, where it is on the world one is on: as far from the gate's as it is east of it.)
         let place = f.over.place();
-        let hour = self.spot.filter(|_| to.place.spot.is_some()).map(|(_, way, _)| {
-            let [gate, there] = [[0.0, 1.0, 0.0], way].map(|w| lat_lon(place, w));
+        let hour = self.spot.filter(|_| to.place.spot.is_some()).map(|s| {
+            let [gate, there] = [[0.0, 1.0, 0.0], s.way].map(|w| lat_lon(place, w));
             (f.over.light.hour.heavens.hour + (there[1] - gate[1]) / 15.0).rem_euclid(24.0)
         });
         let soon = far.filter(|_| walks && foot).map(|far| far / MOVES.run);
@@ -92,9 +102,11 @@ impl Destined {
             && self.route.is_none_or(|k| k.0 != [which.seed, seed])
         {
             let (route, planet) = routed::route_to(d, seed);
-            (self.route, self.planet) = (Some(([which.seed, seed], route)), planet);
+            self.route = Some(([which.seed, seed], route, planet));
         }
-        let route = self.route.filter(|k| Some(k.0) == seed.map(|s| [which.seed, s])).map_or(Route::Known, |k| k.1);
+        let known = self.route.filter(|k| Some(k.0) == seed.map(|s| [which.seed, s]));
+        let route = known.map_or(Route::Known, |k| k.1);
+        self.planet = known.and_then(|k| k.2);
         let from = From {
             seed: which.seed,
             body: &f.placed.body,
@@ -115,6 +127,16 @@ impl Destined {
         self.away |= far.is_none_or(|far| far > 2.0 * within);
         self.way.there() || (!f.seated && self.away && far.is_some_and(|far| far < within))
     }
+    /// The way to its spot, whose ground is still to be read, on that world.
+    pub(super) fn unread(&self, which: Which) -> Option<V3> {
+        self.spot.filter(|s| !s.read && s.key.0 == which).map(|s| s.way)
+    }
+    /// The ground at its spot read, so high: none, it cannot be, and stays as the map has it.
+    pub(super) fn grounded(&mut self, way: V3, high: Option<f64>) {
+        if let Some(s) = self.spot.as_mut().filter(|s| s.way == way) {
+            (s.high, s.read) = (high.map_or(s.high, |h| h + s.over), true);
+        }
+    }
     /// Where the leg in hand goes, on the ground of the world one is on; none, it is nowhere on it.
     fn aimed(&mut self, f: &Flown, to: &To, space: bool) -> Option<Aimed> {
         let place = f.over.place();
@@ -122,12 +144,14 @@ impl Destined {
         let gated = f.placed.body.is_empty();
         let key = (which, f.placed.marks.changes);
         // (Its spot, once a world.)
-        if self.spot.is_none_or(|k| k.0 != key) {
+        if self.spot.is_none_or(|s| s.key != key) {
             let here = to.place.system == System::Gate(which.seed) && to.place.body.as_deref() == Some(&*f.placed.body);
             self.spot = match to.place.spot {
                 Some(Spot::On { lat, lon, over }) if here => {
                     let way = way_at(place, [lat, lon]);
-                    Some((key, way, high(place, way) + over))
+                    // (The store changed for something else: what was read of it stays.)
+                    let was = self.spot.filter(|s| s.key.0 == which && s.way == way && s.over == over);
+                    Some(was.map_or_else(|| OnGround { key, way, high: high(place, way) + over, over, read: false }, |s| OnGround { key, ..s }))
                 }
                 _ => None,
             };
@@ -137,15 +161,15 @@ impl Destined {
         let (way, high, sign) = match (self.way.goal()?, to.what) {
             (Goal::Gate, _) | (Goal::There, What::Gate) => gate()?,
             (Goal::Ship, _) => ship(self.ship?.0)?,
-            (Goal::There, What::Ship(id)) => ship(id).or_else(|| self.spot.map(|s| (s.1, s.2, Sign::Ship(id.craft))))?,
+            (Goal::There, What::Ship(id)) => ship(id).or_else(|| self.spot.map(|s| (s.way, s.high, Sign::Ship(id.craft))))?,
             (Goal::There, What::Mark(id)) => {
                 let icon = f.placed.marks.get(id)?.icon;
                 let near = f.placed.near.iter().find(|n| n.id == id).map(|n| (n.way, n.high + n.over));
-                let (way, high) = near.or(self.spot.map(|s| (s.1, s.2)))?;
+                let (way, high) = near.or(self.spot.map(|s| (s.way, s.high)))?;
                 (way, high, Sign::Mark(icon))
             }
-            (Goal::There, What::Sight(k)) => self.spot.map(|s| (s.1, s.2, ui::map::sights::Kind::ALL.get(usize::from(k)).map_or(Sign::Spot, |k| Sign::Sight(*k))))?,
-            (Goal::There, What::Spot) => self.spot.map(|s| (s.1, s.2, Sign::Spot))?,
+            (Goal::There, What::Sight(k)) => self.spot.map(|s| (s.way, s.high, ui::map::sights::Kind::ALL.get(usize::from(k)).map_or(Sign::Spot, |k| Sign::Sight(*k))))?,
+            (Goal::There, What::Spot) => self.spot.map(|s| (s.way, s.high, Sign::Spot))?,
         };
         if space {
             return None;

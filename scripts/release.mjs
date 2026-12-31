@@ -1,7 +1,7 @@
 // A release of the game, made on the owner's computer and sent to the site, which gives it to its page and to the launcher (docs/RELEASES.md; the owner, 2026-12-29:
 // "Can we have both the browser version AND a way to download the standalone game, from the VPS itself?"). It goes out on the owner's word alone.
 //   node scripts/release.mjs                  makes one of the trunk as it is, and sends it: the two below, one after the other. Its version is worked out (version.mjs)
-//   node scripts/release.mjs make             built from one commit, the Windows game, its launcher and the page, each opened once, packed: nothing leaves this computer
+//   node scripts/release.mjs make             built from one commit, the Windows game, its launcher and the page, the first two opened once, packed: nothing leaves this computer
 //   node scripts/release.mjs send             what was made last, sent and made the current one
 //   node scripts/release.mjs back             the site goes back to the release before
 //   node scripts/release.mjs there            what the site has
@@ -9,6 +9,7 @@
 //   ... --dev  of the game being made, `0.3.0-dev`, for whoever picked Dev in the launcher: a line of releases of its own; the friends' stays as it is
 //   ... --fix  of `live`, an urgent fix made on it   ... --finished  the game is: 1.0.0, the owner alone says so
 //   ... --of=<commit>  another than the trunk's last   ... --to=<address>  another site (a try)   ... --who=<name>  whose turns its builds take
+//   ... --open-page  the page opened too, till its world is there: six minutes
 // All of it lies in stargate-build/release/, beside the repository and never in it: key.pem (the key: whoever has it can give the friends a game of theirs; lost, no launcher
 // already given takes another release), site.json, source/ (the commit, checked out), built/ (its build), made/ (the last one, packed), looked/ (the pictures of its opening).
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -178,10 +179,13 @@ async function make(dir, wanted, who, say) {
   if (status !== 0 || picture.length !== 'P6 1080 645 255\n'.length + 1080 * 645 * 3) throw new Error(`the launcher drew nothing${error ? `: ${error.message}` : ''}`);
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', drawn, path.join(looked, 'launcher.png')], { windowsHide: true });
   say('the launcher opens and draws');
-  const told = await turn(who, 'pictures', "The release's page opened once, till its world is there; 3 min", process.execPath, [path.join(repo, '..', 'rust', 'tools', 'page.mjs'), page, looked, '--address=world=3000&hour=10&quiet', 'wait ready 600', 'shot page.png'], { cwd: rust });
-  const wrong = told.split('\n').filter((l) => /console error|^ *[\d.]+ s {2}stopped/.test(l));
-  if (wrong.length || statSync(path.join(looked, 'page.png')).size < 100_000) throw new Error(`the page: ${wrong.join('\n') || 'it shows next to nothing'}`);
-  say('the page opens and draws');
+  // (Only where it is asked for: six minutes each time, for a page that is tried apart; the owner, 2026-12-30.)
+  if (wanted.opened) {
+    const told = await turn(who, 'pictures', "The release's page opened once, till its world is there; 3 min", process.execPath, [path.join(repo, '..', 'rust', 'tools', 'page.mjs'), page, looked, '--address=world=3000&hour=10&quiet', 'wait ready 600', 'shot page.png'], { cwd: rust });
+    const wrong = told.split('\n').filter((l) => /console error|^ *[\d.]+ s {2}stopped/.test(l));
+    if (wrong.length || statSync(path.join(looked, 'page.png')).size < 100_000) throw new Error(`the page: ${wrong.join('\n') || 'it shows next to nothing'}`);
+    say('the page opens and draws');
+  }
 
   await pack(dir, { branch, version, commit }, { page, game, launcher });
   const { parts } = json(at('made', 'made.json'));
@@ -302,7 +306,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const dir = folder();
   const say = (text) => console.log(`${new Date().toTimeString().slice(0, 8)}  ${text}`);
   try {
-    const unknown = args.filter((a) => a.startsWith('--') && !/^--(setup|of|to|who)=./.test(a) && !['--dev', '--fix', '--finished'].includes(a));
+    const unknown = args.filter((a) => a.startsWith('--') && !/^--(setup|of|to|who)=./.test(a) && !['--dev', '--fix', '--finished', '--open-page'].includes(a));
     if (more.length || unknown.length || !['all', 'make', 'send', 'back', 'there'].includes(does)) throw new Error(`not one of its words: ${[...unknown, ...more, does].join(' ')}`);
     if (option('setup')) {
       const file = setUp(dir, option('setup'), path.join(import.meta.dirname, '..', 'releases.pub'));
@@ -313,7 +317,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const branch = args.includes('--dev') ? 'dev' : 'live';
       // (Git holds the friends' releases alone: nothing of a dev one, nor of a try on another site.)
       const real = branch === 'live' && (!given || address(given) === theirs);
-      if (does === 'all' || does === 'make') await make(dir, { dev: branch === 'dev', of: option('of') ?? null, fix: args.includes('--fix'), finished: args.includes('--finished') }, option('who') ?? 'release', say);
+      if (does === 'all' || does === 'make') await make(dir, { dev: branch === 'dev', of: option('of') ?? null, fix: args.includes('--fix'), finished: args.includes('--finished'), opened: args.includes('--open-page') }, option('who') ?? 'release', say);
       if (does === 'all' || does === 'send') {
         const [at, made] = [url(), json(path.join(dir, 'made', 'made.json'))];
         // (What was made for whoever picked Dev never goes to the friends for a word left out, nor the other way.)

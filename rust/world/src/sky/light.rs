@@ -1,6 +1,6 @@
 //! The light on the land where an eye is: what comes one way, and what the whole sky sends down. As light off a white ground, as open as the eye is.
 use base::sums::{asin, cos, length, pow, smooth, tan};
-use rules::light::air::{mist_at_eye, mist_veil, sun_on_land};
+use rules::light::air::{mist_at_eye, mist_veil};
 use rules::light::atmosphere::DUST_ALBEDO;
 pub use rules::light::sky_light::SkyLight;
 use rules::light::{V3, each, lum, reflects};
@@ -64,17 +64,24 @@ const LOW_SUN: f64 = 0.3;
 const DEEPER: V3 = [0.0, 0.3, 1.4];
 
 impl Sky {
-    /// What the clouds overhead, lit from beneath, give the land: its evening's and its morning's colour.
+    /// What the clouds overhead, lit from beneath by each low sun, give the land: its evening's and its morning's colour.
     pub(super) fn under_clouds(&self, h: &Hour) -> V3 {
-        let (over, sine) = (h.weather.over, h.sun.at[1]);
-        let evening = 1.0 - smooth(0.0, LOW_SUN, sine);
-        let much = UNDER * over * h.over_land() * evening;
-        if much <= 0.0 || sine < -0.1 {
+        let much = UNDER * h.weather.over * h.over_land();
+        if much <= 0.0 {
             return [0.0; 3];
         }
-        let comes = times(h.star, sun_on_land(self.air_now(), super::SHEET / self.radius, sine, self.dry));
+        let others = h.lights.iter().enumerate().filter(|(_, b)| b.bright).map(|(k, b)| (self.seen_at(h, k)[1], times(h.star, b.light)));
+        core::iter::once((h.sun.at[1], h.star)).chain(others).fold([0.0; 3], |sum, (sine, star)| plus(sum, self.from_beneath(star, sine), much))
+    }
+    /// The same of one sun, where they cover the whole sky, over `UNDER`: `star` its light, `sine` its height's.
+    fn from_beneath(&self, star: V3, sine: f64) -> V3 {
+        let evening = 1.0 - smooth(0.0, LOW_SUN, sine);
+        if evening <= 0.0 || sine < -0.1 {
+            return [0.0; 3];
+        }
+        let comes = times(star, self.turns.on_land(self.air_now(), super::SHEET / self.radius, sine, self.dry));
         let most = comes.iter().fold(1e-12, |a: f64, b| a.max(*b));
-        each(|i| much * comes[i] * pow(comes[i] / most, DEEPER[i] * evening * evening))
+        each(|i| evening * comes[i] * pow(comes[i] / most, DEEPER[i] * evening * evening))
     }
     /// Where the sky has a body that gives light: right, up, ahead.
     pub(super) fn seen_at(&self, h: &Hour, k: usize) -> V3 {
@@ -99,8 +106,18 @@ impl Sky {
     }
     /// `over_sea`: how high the ground under the eye is over the sea, m; `open`: how open the eye is (`exposure` times how far it has adapted).
     pub fn land_light(&self, h: &Hour, eye: &Eye, table: &SkyLight, over_sea: f64, open: f64) -> LandLight {
-        let high = over_sea.max(0.0) / self.radius;
-        let through = |sine: f64| sun_on_land(self.air_now(), high, sine, self.dry);
+        self.light_at(h, eye, table, [over_sea, 0.0], open)
+    }
+    /// The same on a ship where the eye is, through the air over it alone: its sun goes down later than the land's, and may light it from below (the owner, 2026-12-30: "it
+    /// only recieve what it should recieve and have proper coloration").
+    pub fn ship_light(&self, h: &Hour, eye: &Eye, table: &SkyLight, over_sea: f64, open: f64) -> LandLight {
+        let high = eye.y.max(over_sea);
+        self.light_at(h, eye, table, [high, high - over_sea], open)
+    }
+    /// So high over the sea, and over the ground under that, m.
+    fn light_at(&self, h: &Hour, eye: &Eye, table: &SkyLight, at: [f64; 2], open: f64) -> LandLight {
+        let ([high, over], flies) = (at.map(|m| m.max(0.0) / self.radius), at[1] > 0.0);
+        let through = |sine: f64| self.turns.on_ship(self.air_now(), [high, over], sine, self.dry);
         // (Two lights nearer than 3° cast one shadow.)
         let (k, together) = (open / PI, cos((3.0 * PI) / 180.0));
         let sun = h.sun.at;
@@ -116,7 +133,8 @@ impl Sky {
         };
         for (i, body) in h.lights.iter().enumerate() {
             let at = self.seen_at(h, i);
-            if at[1] <= -0.1 {
+            // (A moon this far down gives nothing; another sun has its own twilight, to its end.)
+            if at[1] <= -0.1 && !body.bright {
                 continue;
             }
             let light = times(h.star.map(|c| c * k), body.light);
@@ -139,7 +157,13 @@ impl Sky {
             }
         }
         ambient = plus(plus(ambient, self.night, k * h.clear), h.under, k);
-        let from = if from[1] > 0.0 { [from[0], from[1], -from[2]] } else { [0.0, 1.0, 0.0] };
+        // (On high ground a sun shines on from under the level: from the level then, as low as the land's shaders take it. Told from overhead, the snow round the eye was as bright
+        // as at noon on a summit at sunset, ticket 277.)
+        let from = match lum(direct) > 0.0 {
+            _ if from[1] > 0.0 => [from[0], from[1], -from[2]],
+            true => [from[0], if flies { from[1] } else { 0.0 }, -from[2]],
+            false => [0.0, 1.0, 0.0],
+        };
         let n = length(from);
         let from = from.map(|c| c / n);
         let mist = mist_at_eye(h.mist, eye.y);

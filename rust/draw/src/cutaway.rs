@@ -141,7 +141,7 @@ impl crate::scene::Scene {
     }
     /// This frame's: which of the ships (`ship_in_turn`), what it is told, its parts. What of it is another than it was drawn with is drawn first in the frame. False: its programs, its picture or
     /// one of those meshes are not there, and nothing of it is.
-    pub fn cutaway_told(&mut self, queue: &wgpu::Queue, ship: usize, block: &Block, drawn: &[Drawn]) -> bool {
+    pub fn cutaway_told(&mut self, queue: &crate::writes::Queue, ship: usize, block: &Block, drawn: &[Drawn]) -> bool {
         let there = PROGRAMS.iter().all(|n| self.programs.get(n, None).is_some() && self.groups.own.contains_key(n));
         let of = if ship == 0 { Some(&self.ship) } else { self.moored.get(ship - 1) };
         let has = of.is_some_and(|s| drawn.iter().all(|d| s.mesh(d.mesh).is_some()));
@@ -163,12 +163,12 @@ impl crate::scene::Scene {
                 // (Its hull as it is flat on the floor: its outline is as wide as it is there.)
                 *to = Part { at: d.at, own: [d.what as u32 as f32, if d.what == What::Hull { 0.0 } else { 1.0 }, 0.0, 0.0] };
             }
-            queue.write_buffer(parts, 0, bytemuck::cast_slice(&all[..drawn.len()]));
+            queue.put(parts, 0, bytemuck::cast_slice(&all[..drawn.len()]));
             c.kept.clear();
             c.kept.extend_from_slice(drawn);
         }
         if c.due[2] {
-            queue.write_buffer(told, 0, bytemuck::bytes_of(block));
+            queue.put(told, 0, bytemuck::bytes_of(block));
         }
         (c.ship, c.block) = (ship, Some(*block));
         true

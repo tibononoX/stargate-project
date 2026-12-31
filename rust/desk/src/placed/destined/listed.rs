@@ -29,7 +29,7 @@ impl Destined {
                 {
                     return Some((Of::Mark(id), None));
                 }
-                let way = self.at.map(|a| a.at).or(self.spot.map(|(_, way, high)| way.map(|v| v * (f.over.radius() + high))))?;
+                let way = self.at.map(|a| a.at).or(self.spot.map(|s| s.way.map(|v| v * (f.over.radius() + s.high))))?;
                 if let What::Sight(_) = to.what {
                     let far = way.iter().map(|v| v * v).sum::<f64>().sqrt();
                     let same = |p: &crate::hud_sights::Place| p.there && between(p.way, way.map(|v| v / far), 1.0) < 1e-7;

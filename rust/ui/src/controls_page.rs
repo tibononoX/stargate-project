@@ -78,7 +78,7 @@ fn search(ui: &mut Ui, pick: &mut Pick) {
             (pick.find, pick.slot) = (!pick.find, None);
         }
         if let Some(f) = &pick.found {
-            ui.label(egui::RichText::new(format!("What {} does", controls::bound_name(f))).font(look::read(1.0)).color(AMBER));
+            ui.label(egui::RichText::new(format!("What {} does", controls::bound_name(f, &pick.caps))).font(look::read(1.0)).color(AMBER));
         }
         if (pick.found.is_some() || !pick.search.is_empty()) && look::button(ui, "Clear", true, false).clicked() {
             (pick.found, pick.search) = (None, String::new());
@@ -171,7 +171,7 @@ fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, seek: &Seek, (name, help)
         let (r, _) = ui.allocate_exact_size(vec2(NAME, 2.25 * UNIT), Sense::hover());
         ui.painter().text(pos2(r.left() + 0.6 * UNIT, r.center().y), egui::Align2::LEFT_CENTER, name, look::read(1.0), if lit { CYAN } else { TEXT });
         let waits = pick.slot == Some(slot);
-        let text = if waits { "Press a key...".into() } else { bound.first().map_or("+".into(), controls::bound_name) };
+        let text = if waits { "Press a key...".into() } else { bound.first().map_or("+".into(), |b| controls::bound_name(b, &pick.caps)) };
         if line(ui, KEY, &text, None, waits).clicked() {
             ask(pick, slot);
         }
@@ -428,8 +428,8 @@ const BUTTON_HELP: [&str; 28] = [
     "In either pilot's seat of the Tel'tak, hovering: its landing gear in, or out, its skids and the panels of both its sides together, whatever its wings do. It is in in flight mode, and comes out by itself near the ground. Its hatch opens only once the gear is out, and is shut before the gear goes in.",
 ];
 
-fn named(p: &Option<sim::binds::Press>) -> String {
-    p.clone().map_or("-".into(), |p| controls::bound_name(&Bound::Press(p)))
+fn named(p: &Option<sim::binds::Press>, caps: &controls::Caps) -> String {
+    p.clone().map_or("-".into(), |p| controls::bound_name(&Bound::Press(p), caps))
 }
 
 /// A flight axis's binds: a line each (a pair of keys pressed to bind both again; a stick opened to tune it), its cross; then + Axis, + Keys.
@@ -444,14 +444,14 @@ fn axis_binds(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, axis: usize) -> bo
                 AxisBind::Keys(minus, plus) => {
                     let ways = [false, true].map(|plus| Slot::AxisKey { axis, bind, plus });
                     let waits = ways.iter().position(|s| pick.slot == Some(*s));
-                    let text = waits.map_or_else(|| format!("{} / {}", named(minus), named(plus)), |w| format!("{}: press a key, a button or an axis...", WAYS[axis][w]));
+                    let text = waits.map_or_else(|| format!("{} / {}", named(minus, &pick.caps), named(plus, &pick.caps)), |w| format!("{}: press a key, a button or an axis...", WAYS[axis][w]));
                     if line(ui, wide, &text, None, waits.is_some()).clicked() {
                         pick.slot = if waits.is_some() { None } else { Some(ways[0]) };
                     }
                 }
                 AxisBind::Axis(source, _) => {
                     let open = pick.open == Some(Open::Bind(axis, bind));
-                    if line(ui, wide, &controls::bound_name(&Bound::Source(source.clone())), Some(open), false).clicked() {
+                    if line(ui, wide, &controls::bound_name(&Bound::Source(source.clone()), &pick.caps), Some(open), false).clicked() {
                         pick.open = if open { None } else { Some(Open::Bind(axis, bind)) };
                     }
                 }
@@ -496,7 +496,7 @@ fn button_binds(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, button: usize) -
         let slot = Slot::Button { button, index };
         ui.horizontal(|ui| {
             let waits = pick.slot == Some(slot);
-            let text = if waits { "Press a key, a button or an axis...".into() } else { controls::get(c, slot).map_or("-".into(), |b| controls::bound_name(&b)) };
+            let text = if waits { "Press a key, a button or an axis...".into() } else { controls::get(c, slot).map_or("-".into(), |b| controls::bound_name(&b, &pick.caps)) };
             if line(ui, ui.available_width() - 2.6 * UNIT, &text, None, waits).clicked() {
                 ask(pick, slot);
             }

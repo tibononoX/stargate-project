@@ -18,7 +18,8 @@ use base::jobs::Pool;
 use walk::{Lies, MAY, On, Step, Walker, apart, beside, moved, picked, stretches};
 use world::map::ways::{V3, cross, dot, face_way, unit, way_face};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
-use world::tiles::{CELLS, Cutter, Lists, SIDE, TILE, TileKey, finest, level_size};
+use world::map::valleys::width_of;
+use world::tiles::{CELLS, Cutter, Lists, NARROWEST, SIDE, TILE, TileKey, TileNumbers, finest, level_size};
 use world::worlds::Which;
 
 fn told_at(w: V3) -> [f64; 2] {
@@ -204,6 +205,78 @@ fn no_river_runs_through_a_volcano() {
     }
 }
 
+/// One river that runs into another is no wider in the cell they meet in than where it comes from, over a whole map; and by the great river of world 3000 its square tells that one, not five.
+/// (Each was told as wide as the one it ran into: five of 43 m and less lay on that one, each 1,750 m wide, more than a place keeps of, and its water stood in teeth 15 m high. Ticket 233.)
+#[test]
+fn a_side_stream_is_no_wider_than_itself() {
+    let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
+    let m = &p.mapped;
+    let (map, water) = (&m.map, &m.plan.water);
+    let cut = Cutter::of(&m.plan, map, &m.planes, map.radius_km * 1000.0 * std::f64::consts::FRAC_PI_2 / map.size as f64, true);
+    let (mut all, mut joined) = (Vec::new(), 0);
+    for c in 0..6 * map.size * map.size {
+        all.clear();
+        cut.chords(c, &mut all);
+        let widest = m.plan.valleys.into_cell(c).iter().map(|u| width_of(f64::from(water.flow[*u as usize])) / 2.0);
+        // (All that come in but the river itself, the greatest of them.)
+        let mut widest: Vec<f64> = widest.collect();
+        widest.sort_by(|a, b| b.total_cmp(a));
+        let most = widest.get(1).map_or(0.0, |w| w.max(NARROWEST));
+        for k in all.iter().filter(|k| k.into != 0) {
+            joined += 1;
+            assert!(k.wide <= most + 1e-6, "cell {c}: {} runs into {} {:.1} m wide, the widest that comes in beside it {most:.1}", k.stem, k.into, k.wide);
+        }
+    }
+    println!("{joined} pieces of rivers that run into another");
+    assert!(joined > 1000);
+
+    let way = world::map::ways::aside(way_on_planet(3000, -52.8022, -19.7614), map.radius_km);
+    let ((face, s, t), level) = (way_face(way), finest(map.radius_km));
+    let g = f64::from(level_size(level) / TILE);
+    let key = TileKey { face: face as u32, level, i: (s * g) as u32, j: (t * g) as u32 };
+    let square = m.square(key);
+    // (Its rivers' widths, as its cells tell them: a second one, some 570 m wide, does run in there, and the brooks beside them.)
+    let mut widths = std::collections::BTreeMap::<i32, f32>::new();
+    for v in (CELLS..4 * CELLS).map(|c| &square.water[4 * c..][..4]).filter(|v| v[3] as i32 & 2047 != 0) {
+        let w = widths.entry(v[3] as i32 & 2047).or_default();
+        *w = w.max((v[1] / 128.0).floor() / 10.0);
+    }
+    let wide: Vec<f32> = widths.values().copied().filter(|w| *w > 200.0).collect();
+    println!("the rivers of its square, half as wide as each is, m: {widths:?}");
+    assert!((1..=2).contains(&wide.len()) && wide.iter().filter(|w| **w > 500.0).count() == 1, "{wide:?}");
+}
+
+/// A great river's water lies whole and level over its bed on a frozen plain too: a thaw lake that may not lie there, for the river, kept its level all the same, and wherever that was over the
+/// river's its water was put away: teeth and square holes some 15 m deep (ticket 233).
+#[test]
+fn a_great_river_s_water_is_whole() {
+    let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
+    let radius = f64::from(p.numbers.R_);
+    let c = way_on_planet(3000, -52.8022, -19.7614);
+    let u = unit(cross([0.0, 1.0, 0.0], c));
+    let (mut ground, mut own) = (world::worlds::Ground::new(96), world::worlds::Own::default());
+    let (mut wet, mut dry) = (0, Vec::new());
+    let [mut low, mut high] = [f64::INFINITY, f64::NEG_INFINITY];
+    for by in (-30..=30).flat_map(|j| (-30..=30).map(move |i| [i, j].map(|v| 20.0 * f64::from(v)))) {
+        let d = p.globe.from_map(moved(c, u, by, radius));
+        assert!(ground.hold_own(&p, d, &mut own));
+        let h = ground.here(&p, d);
+        // (Well inside it: its banks and its islands are its own.)
+        if h.river.is_none_or(|r| r.half < 700.0 || r.off.abs() > r.half - 200.0) {
+            continue;
+        }
+        if h.water <= 0.0 {
+            dry.push((by, h.water));
+            continue;
+        }
+        wet += 1;
+        (low, high) = (low.min(h.bed + h.water), high.max(h.bed + h.water));
+    }
+    println!("{wet} points under water, {} dry; its top from {low:.2} to {high:.2} m", dry.len());
+    assert!(wet > 1000 && dry.is_empty(), "{} of {} dry, as {:?}", dry.len(), wet + dry.len(), &dry[..dry.len().min(4)]);
+    assert!(high - low < 0.5, "{low} to {high}");
+}
+
 /// Cells side by side that have a river on either hand have it between them: past a corner sharper than a right angle they told it on other sides, hundreds of metres off, and it was drawn there, run
 /// into another out of nothing. (Over six tenths of a cell from any piece of it: 48 squares by its rivers, those by such a one first. Those that wander are left out, their bends told apart.)
 #[test]
@@ -235,8 +308,9 @@ fn a_river_told_on_either_hand_lies_between() {
 type Told = (i32, f32, f32);
 /// A square's cells side by side that have a river on either hand, and those of them it does not run between.
 fn either_hand(m: &world::worlds::Mapped, key: TileKey) -> (usize, Vec<Told>) {
-    let mut lists = Lists::default();
-    let (t, radius, g) = (m.square(key, &mut lists), m.map.radius_km * 1000.0, f64::from(level_size(key.level)));
+    let (mut lists, mut t) = (Lists::default(), TileNumbers::default());
+    m.tile(key, &mut lists, &mut t);
+    let (radius, g) = (m.map.radius_km * 1000.0, f64::from(level_size(key.level)));
     let cell = radius * std::f64::consts::FRAC_PI_2 / g;
     let cut = Cutter::of(&m.plan, &m.map, &m.planes, cell, true);
     let on = |tile: u32, k: usize| (f64::from(tile * TILE) + k as f64 - 0.5) / g;

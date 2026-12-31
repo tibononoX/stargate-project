@@ -18,9 +18,9 @@ the pixel's size (9b y; the owner, 2026-12-22, of the land from 2,800 km against
 Its reader is the far land's: `farPages.wgsl` `bakedGround`, `farShare` (how much of the near land's pixel is drawn over: its sea, its page as far as one holds it), `farGround` (`litGround`
 asks for it in the place of `groundAt`), all laid by `tools/today/lean.mjs`; and `open_sea.wgsl`, which draws by them alone the tiles they hold whole, no near land worked out under them ([the land](land.md)).
 
-**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `hurried`: more baked in a beat, nobody seeing it, `BAKES` pages at most; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `all`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `pieces::afar::there` (the finest page there that holds a place, for whoever shows them); `draw::afar::Afar` (`made`, `made_blank`, `beat`, `took`), `tell`, `Took`, `By`, `KEPT`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_there`, `Scene::afar_given`, `Scene::afar_took`, `Scene::afar_read` (its pages read back, for the Planet Viewer); `Worlds::afar`; `Seen::pixel`.
+**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `hurried`: more baked in a beat, nobody seeing it, `BAKES` pages at most; `reads`: how many times a beat that is seen may work out the land, `A_BEAT` or fewer; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `all`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `pieces::afar::there` (the finest page there that holds a place, for whoever shows them); `draw::afar::Afar` (`made`, `made_blank`, `beat`, `took`), `tell`, `Took`, `By`, `KEPT`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_there`, `Scene::afar_given`, `Scene::afar_took`, `Scene::afar_read` (its pages read back, for the Planet Viewer); `Worlds::afar`; `Seen::pixel`.
 
-Door sum: `4b4b23e2`
+Door sum: `b318ffaa`
 
 ## In and out
 
@@ -65,7 +65,8 @@ table the shaders read the pages by (each place's page, how far each page has co
 - Its pages kept with the land's own on the card (`Ground`): made the first time one is baked, anew with each world's land; a point each in their
   place till then (`stand_ins`, put where the land's pages are, `Pages::new`, `Ground::new`).
 - Its table told by its rows that changed; how far pages have come in, each beat while any is coming.
-- Baked again as the season turns, each shown as it was meanwhile.
+- Baked again as the season turns, each shown as it was meanwhile; one that nobody wants any more is let go once the coarser one it lies in is of the new season (`Afar::outlived`): the finest there is is
+  the one read, and those baked round a gate as its world was opened stayed a green cross in its winter, seen from space (ticket 273).
 - A world drawn beside one's own (`desk/src/beside.rs`) has its own too (the owner, 2026-12-24, shown a planet from its moon with and without: "Yes, give it"), so it looks as from its own orbit: its
   pages made on a job's thread as soon as one is wanted or the jumper is about to go over to it, blanked there (`made_blank`), after what it lacks to be whole if that is being made (`desk/src/far_land.rs`, `Ahead::far_land`, `draw::afar::Afar::made`, `Scene::afar_given`), its squares asked for with its own (`Made::beat`), one world baking a beat, one's own first.
   A world without air has them only as one nears it (`Ahead::wants_far`): from 1,500 and 3,000 km a moon costs the same with and without. On the card (2026-12-24, world 3000 from its

@@ -136,3 +136,122 @@ fn no_way_s_side_is_cut_off() {
     println!("in a quarter of a metre a badland rises by {bads:.2} m at the most, a stony desert by {washes:.2}");
     assert!(bads < 1.2 && washes < 1.2, "a side cut off: {bads:.2} m in a badland, {washes:.2} in a stony desert");
 }
+
+/// A stony desert tells no place low and high at once: only a wall of rock and a badland's bare side are, and its beds' edges were painted as those, a pale line along both sides of each
+/// (ticket 267). Its beds and its old dark ground are both met on the way.
+#[test]
+fn a_desert_s_bed_is_never_told_as_a_wall() {
+    let mut of = Nothing::new();
+    (of.1.ownForms_, of.1.R_) = (1.0, 6.4e6);
+    let mut s = of.one();
+    let up = V3::new(0.0, 1.0, 0.0);
+    s.uphill_ = V3::new(0.02, 0.0, 0.013);
+    let (mut beds, mut old, mut both) = (0, 0, 0.0f32);
+    for line in 0..16 {
+        for k in 0..4000 {
+            let q = V3::new(0.25 * k as f32 - 500.0, 0.0, 61.0 * line as f32 - 480.0);
+            let p = s.sheetAt_(q, up);
+            let told = s.washes_(q, up, p, 0.25);
+            beds += i32::from(told.y > 0.4);
+            old += i32::from(told.z > 0.4);
+            both = both.max(told.y.min(told.z));
+        }
+    }
+    println!("{beds} places in a bed, {old} on old ground, told as both by {both:.3} at the most");
+    assert!(beds > 1000 && old > 1000, "{beds} places in a bed, {old} on old ground");
+    assert_eq!(both, 0.0, "a bed's edge told as a wall's");
+}
+
+/// Right beside a wall of rock a stony desert has no washed ground, whatever mix of low and high its edge comes to there: orange strokes ran along a cliff's foot and top (ticket 236).
+/// Away from one, low ground is washed as before.
+#[test]
+fn no_washed_ground_lies_beside_a_wall() {
+    let of = Nothing::new();
+    let mut s = of.one();
+    let mut washed = |told: V3<f32>, wall: f32| {
+        (s.cw9_, s.cw15_, s.cw18_, s.fell_) = (1.0, 0.0, 0.0, 0.0);
+        (s.formTold_.x, s.formTold_.y, s.rimOut_, s.besideWall_, s.noWash_) = (told.x, told.y, 0.0, wall, wall);
+        s.formed_();
+        s.cw15_
+    };
+    let mut most = 0.0f32;
+    for i in 0..=20 {
+        for j in 0..=20 {
+            let told = V3::new(i as f32 / 20.0, j as f32 / 20.0, 0.0);
+            assert_eq!(washed(told, 1.0), 0.0, "washed ground beside a wall, told {told:?}");
+            most = most.max(washed(told, 0.0));
+        }
+    }
+    assert!(most > 0.6, "a bed is washed ground: {most:.2} of it at the most");
+}
+
+/// A badland by a low coast, its ways drowned: its crests are round under water, though sharp on land, and what stands well over its shore stays as it was. Sharp under water too, they showed through a clear
+/// sea as pale wedges with straight edges (ticket 275).
+#[test]
+fn a_drowned_badland_has_no_sharp_crest_under_water() {
+    let mut of = Nothing::new();
+    (of.1.ownForms_, of.1.R_) = (1.0, 6.4e6);
+    let mut s = of.one();
+    let up = V3::new(0.0, 1.0, 0.0);
+    s.uphill_ = V3::new(0.02, 0.0, 0.013);
+    const STEP: f32 = 0.5;
+    const OVER: f32 = 4.0;
+    // (How much the land's slope turns in half a metre, at the most, six metres under the water and more: as it is on land, then drowned; and how steeply its bed falls.)
+    let (mut dry, mut wet, mut steps, mut dried) = (Vec::new(), Vec::new(), 0.0f32, 0.0f32);
+    for line in 0..12 {
+        let mut at = |over: f32, k: i32| {
+            let q = V3::new(STEP * k as f32 - 300.0, 0.0, 53.0 * line as f32 - 300.0);
+            let p = s.sheetAt_(q, up);
+            s.badOver_ = over;
+            s.badlands_(q, up, p, 0.4, 0.25).x
+        };
+        let land: Vec<f32> = (0..1200).map(|k| at(10000.0, k)).collect();
+        let sea: Vec<f32> = (0..1200).map(|k| at(OVER, k)).collect();
+        for (l, w) in land.iter().zip(&sea) {
+            assert!(*l < 2.0 - OVER || (l - w).abs() < 1e-3, "two metres over the water it is as it was: {l} m, now {w}");
+            // (The notches between its ribs, filled a little at its shore by what the waves wash off.)
+            if *w >= -OVER {
+                dried = dried.max(-OVER - l);
+            }
+        }
+        let falls = |of: &[f32]| of.windows(2).map(|w| (w[1] - w[0]).abs() / STEP).fold(0.0f32, f32::max);
+        steps = steps.max(falls(&sea) - falls(&land));
+        for (of, to) in [(&land, &mut dry), (&sea, &mut wet)] {
+            to.extend(of.windows(3).filter(|w| w[1] < -OVER - 6.0).map(|w| (w[0] + w[2] - 2.0 * w[1]).min(0.0).abs() / STEP));
+        }
+    }
+    let most = |of: &mut Vec<f32>| {
+        of.sort_by(f32::total_cmp);
+        of[of.len() * 995 / 1000]
+    };
+    let (dry, wet) = (most(&mut dry), most(&mut wet));
+    println!("a crest's slope turns by {dry:.2} in half a metre on land, by {wet:.2} under water; its bed is steeper by {steps:.2} at the most; dry land where water stood {dried:.2} m deep at the most");
+    assert!(dried < 2.0, "its shore moved: dry land where water stood {dried:.2} m deep");
+    assert!(steps < 1.0, "a step in its bed, steeper by {steps:.2} than any on land");
+    assert!(wet < 0.5 * dry, "sharp under water: {wet:.2}, on land {dry:.2}");
+}
+
+/// A sheet of ice cracks open where it lies, never on a mountain's side too steep for it; a glacier does under such sides too, its ice level there. By the relief's own slope alone, ice was
+/// painted in patches with toothed edges over a face of rock 50 degrees steep (ticket 278).
+#[test]
+fn no_crack_opens_in_a_face_of_rock() {
+    let mut of = Nothing::new();
+    (of.1.glaciers_, of.1.R_) = (1.0, 6.4e6);
+    let mut s = of.one();
+    let up = V3::new(0.0, 1.0, 0.0);
+    // (The deepest met, over a square kilometre.)
+    let mut deepest = |slope: f32, thick: f32| {
+        s.uphill_ = V3::new(0.5 * slope, 0.0, 0.0);
+        s.slopeWay_ = V3::new(0.5 * slope, 0.0, 0.0);
+        let mut most = 0.0f32;
+        for k in 0..40_000 {
+            let q = V3::new(5.0 * (k % 200) as f32, 0.0, 5.0 * (k / 200) as f32);
+            most = most.max(s.iceOpens_(q, up, thick, 200.0, -20.0, 0.03, 0.5, 5000.0));
+        }
+        most
+    };
+    let (level, face, glacier) = (deepest(0.1, 0.0), deepest(1.2, 0.0), deepest(1.2, 60.0));
+    println!("cracks {level:.1} m deep in a level sheet, {face:.1} in a face of rock, {glacier:.1} in a glacier under one");
+    assert!(level > 5.0 && glacier > 5.0, "cracks gone: {level:.1} m in a sheet, {glacier:.1} in a glacier");
+    assert!(face <= 0.0, "a crack {face:.1} m deep in a face of rock");
+}

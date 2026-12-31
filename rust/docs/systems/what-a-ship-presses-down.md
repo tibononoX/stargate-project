@@ -14,7 +14,7 @@ What grows gives way to a ship that lies or hovers low on it, by the shape of th
 
 **Door**: `sim::craft::sole::{Sole, sole}`, `Spec::{marks, outline}`; `draw::pressed::{Press, PRESSES}`, `Scene::{sole_given, pressed}`; `pressedHere_`, `laidLow_`, `nearPress_` in the shaders.
 
-Door sum: `8c21fdfe`
+Door sum: `6f162dfd`
 
 ## In and out
 

@@ -16,6 +16,8 @@ use crate::piloting::Piloting;
 
 /// Another ship is at hand once it is so much nearer than the one that was, m.
 const NEARER: f64 = 1.5;
+/// One left out in space is no more the one at hand once he is so far from it, m.
+const FAR: f64 = 1000.0;
 /// One is met on foot from so near its hull, m; past so far from where one is it is not there at all (its chart is another's).
 const BY: f64 = 8.0;
 pub(crate) const AWAY: f64 = 30_000.0;
@@ -196,6 +198,7 @@ impl Flown {
             let b = &mut self.berths.all[k];
             b.pilot.rechart(&chart, r);
             b.pilot.switches.beat(s);
+            b.power = b.power.beat((false, b.pilot.flying.ship.on), b.pilot.switches.set.power, s);
             b.pilot.switches.whites_to(0.0, s);
             let (ship, set) = (b.pilot.flying.ship, b.pilot.switches.set);
             if let Some(inside) = &mut b.boarding {
@@ -263,16 +266,32 @@ impl Flown {
             }
         }
     }
-    /// The nearest of them to who is on foot out of any, the one at hand from now on; the one that was stays where it is. None is left in flight.
+    /// The nearest of them to who is on foot out of any, the one at hand from now on; the one that was stays where it is. None is left in flight; one is out in space
+    /// only where he is far from it.
     fn at_hand(&mut self) {
         let sits = self.boarding.as_ref().is_some_and(|b| b.sitting.is_some());
-        let flies = self.ship.as_ref().is_some_and(|p| p.flying.aloft.is_some() || p.flying.ship.on && p.flying.ship.flies);
+        let flies = self.ship.as_ref().is_some_and(|p| p.flying.ship.on && p.flying.ship.flies);
         if !self.walks || self.seated || sits || flies || self.walking.is_aboard() || self.trip.going() || self.berths.all.is_empty() {
             return;
         }
         let feet = self.feet_by();
         let own = self.ship.as_ref().map_or(f64::INFINITY, |p| off(&p.flying.ship, feet));
         let far = |b: &Berth| off(&b.pilot.flying.ship, feet);
+        if self.ship.as_ref().is_some_and(|p| p.flying.aloft.is_some()) && own < FAR {
+            return;
+        }
+        // (Two that nearly touch, their boxes one in the other: the one he looks at something of.)
+        if own < NEARER {
+            if self.ship_to_use().is_some() {
+                return;
+            }
+            let (eye, way) = self.looks();
+            let used = |b: &&Berth| far(b) < NEARER && b.boarding.as_ref().is_some_and(|i| i.to_use((parked_of(&b.pilot.flying.ship), eye, way)).is_some());
+            if let Some(id) = self.berths.all.iter().find(used).map(|b| b.pilot.id) {
+                self.takes(id);
+                return;
+            }
+        }
         if let Some(id) = self.berths.all.iter().filter(|b| far(b) + NEARER < own).min_by(|a, b| far(a).total_cmp(&far(b))).map(|b| b.pilot.id) {
             self.takes(id);
         }
@@ -295,6 +314,13 @@ impl Flown {
     /// That one at hand, none being so.
     pub(crate) fn has_at_hand(&mut self, b: Berth) {
         (self.ship, self.boarding, self.power, self.torch.head) = (Some(b.pilot), b.boarding, b.power, b.head);
+    }
+    /// Whether the headlight of the one of that ID is switched on, and its power.
+    pub(crate) fn head_of(&self, id: ShipId) -> (bool, bool) {
+        if self.ship.as_ref().is_some_and(|p| p.id == id) {
+            return (self.torch.head, self.power.on);
+        }
+        self.berths.all.iter().find(|b| b.pilot.id == id).map_or((false, false), |b| (b.head, b.power.on))
     }
     /// What of it he meets, his eye where it is.
     pub(crate) fn feet_by(&self) -> [f64; 3] {

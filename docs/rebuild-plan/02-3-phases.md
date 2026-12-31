@@ -137,8 +137,11 @@ Each phase ends with `npm run check` passing.
    **Under way 2026-12-03** on `stargate-app-rebuild.dev.tibuntu.fr` (CapRover app `stargate-app-rebuild`, branch `rebuild`,
    deploy key "CapRover stargate-app-rebuild" (read-only), persistent volume `stargate-app-rebuild-data` at `/app/data`,
    no environment variables). The database is the import of the live phpMyAdmin export of 2026-12-03 (235 planets).
-   Since 2026-12-08 it follows the branch `rebuild-image` and builds nothing (the owner's request: a build froze the VPS): GitHub builds the image,
-   the VPS downloads it (`.github/workflows/ci.yml`).
+   From 2026-12-08 to 2026-12-30 it followed the branch `rebuild-image` and built nothing (the owner's request: a build froze the old VPS): GitHub built the image,
+   the VPS downloaded it. **Since 2026-12-30 it follows `rebuild` again and is built on the new VPS at each push** (the owner, GitHub's machines not coming for over an hour).
+   Tried first beside the site, held to 4 GB and three cores: 133 s, never under 5.1 GB of memory free, Questline's page in 0.1 s at most all along. GitHub's notice of a push is sent as
+   JSON: as a form, one of 1,000 commits (the most it lists) is 2.3 MB, and CapRover takes 2 MB at most and answered 500, building nothing; as JSON it is 1.7. If a push builds nothing, look at
+   the notice's answer in the repository's settings, Webhooks.
    - Checked there: health, HTTPS redirect, CSP and HSTS headers, the websocket through CapRover's nginx (held 30 s),
      no console errors. Two guests: Earth auto-dials Abydos (shared queue on the SGC panel, chevrons, auto-open, both
      Earth players see the wormhole), one walks through (OFFWORLD WORMHOLE on Abydos, Abydos's own glyph on its DHD,
@@ -155,8 +158,7 @@ Each phase ends with `npm run check` passing.
      unchanged, the weather's data-URI masks allowed by the CSP, Earth auto-dials Abydos, travel, the Abydos night
      scene lit by the open wormhole, phone layout, no console errors. Not checked there: a weather other than clear
      (the gate page can't force one), the planet editor (needs an account), a real phone, Safari.
-9. **Cutover.** Short maintenance window, final import into the volume, deploy the new image under the live domain (downloaded as the test app's is, never
-   built on the VPS: `main` then needs its own image branch in `ci.yml`).
+9. **Cutover.** Short maintenance window, final import into the volume, deploy it under the live domain, built on the new VPS as the test app is.
    **Rollback** = point the domain back at the old app, which is untouched along with its database. Remove MySQL once the new version has run cleanly for a while.
 
 

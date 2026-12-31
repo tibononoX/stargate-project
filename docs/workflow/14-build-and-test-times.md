@@ -96,7 +96,13 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
      3 min, 47 s from 2 min, 43 s from 2 min, 8 s from 12. The same squares asked, the same limits.
   8. **`world` suns, places, after_bushes, bushes, herbs, stones** (2026-12-30): each world made once for all of a program's tests (`sky_of` in `world/tests/common/frame.rs`, `There::new` in `places.rs`), those whose sun never sets
      left out before their whole world is made, and the places counted side by side. The seven with night_lights: 147 s together on the laptop, from some 14 min by their last times (suns alone 20 s, from 6 min). The same worlds, places and limits.
-  - Next: `desk` jumper (8 min), card (7), trees, seamless and memory (4 each); `ascended` bounded (6), textures; `world` lamp and small_lakes.
+  9. **`desk` globe, driven, trees, jumper, and four small ones; `world` place** (2026-12-31): one world 3000 for all of a program's tests (`desk/tests/common/shared.rs`, `on_3000`; the jumper's flight held to the last bit keeps its own), each begun on it as `Flown::new`
+     begins there (`Flown::begun_as`); perches, ships, torch and windshield are one program, `by_the_gate`. A test that needs a world of its own keeps it, and says why. `place`: each world made and its gate placed once. Beside other jobs:
+     place 56 s, from 172; driven 2 min, from 6; trees 3, from 8 (on the laptop); the jumper gained nothing (15 min, from 10, beside three other jobs): its dearest tests go to other worlds.
+  - `desk` card keeps its own scenes: one of its tests loses the card on purpose, the other draws the same picture by two sets of programs.
+  - `desk` seamless opens one world for its one test, and memory shares since this step.
+  - `ascended` bounded: one view for its three tests, each setting its patch as the viewer does: 3 min, from 10. `world` lamp takes 68 s in all: left as it is.
+  - `ascended` textures and `world` small_lakes, read on 2026-12-31 and left as they are: one test each beside timings, one view opened, five worlds each made once. That was the last of the list: ND3 is done.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 

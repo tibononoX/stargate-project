@@ -31,6 +31,7 @@ In: each frame, where the eye stands (`Stood`: its place and its right, up and b
 - **`keep`** copies the smoothed frame for the next one. `Simple`: a pixel whose four neighbours differ enough to be an edge takes up to half of the two across it. `Off`: the frame as it is.
 - **A star's pixels are taken as they are** (`STAR_IS_`, the fourth channel's 254 in the open sky; the owner, 2026-12-29): laid over their past the stars were blurred, and would not shimmer. Beside anything nearer they are smoothed with it.
 - Colours are smoothed as [the light they are](the-light-shown.md), by a root (`evened`: the root of x / (1 + x)), which leaves an edge nearly as it is shown (3.5 of 255 on the mean, by sums) with no exponential; `smoothed` (`smoothing.wgsl`) does it, for `pass/smooth.wgsl`.
+- **The smoothed picture's fourth channel is how much of a pixel is open sky** (`openThere_`; 2026-12-30), smoothed over frames as the picture is, told only while a sun has a halo out in space, 1 else: the last pass lays that halo there alone. Cut by the depth of one frame, each a hair aside, its edge along a cockpit's frame would shimmer.
 
 ## What is modular
 

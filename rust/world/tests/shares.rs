@@ -144,3 +144,23 @@ fn a_season_s_rain_is_whole() {
         assert!((all.iter().sum::<f64>() / 4000.0 - f64::from(four.iter().sum::<f32>()) / 4.0).abs() < 1e-3);
     }
 }
+
+/// Worked out a share at a time, a season's grounds are those worked out in one go, and no share is more than its part.
+#[test]
+fn in_shares_they_are_the_same() {
+    let (p, _) = world(3000);
+    let table = &p.mapped.plan.weather;
+    let (mut coming, mut goes, mut longest) = (world::weather::Coming::new(table, 0.37), 1, 0.0f64);
+    loop {
+        let began = std::time::Instant::now();
+        let whole = coming.go(table, 128);
+        longest = longest.max(began.elapsed().as_secs_f64() * 1000.0);
+        if whole {
+            break;
+        }
+        goes += 1;
+    }
+    println!("{} cells, {goes} shares, the longest {longest:.2} ms", table.land.len());
+    assert!((120..=128).contains(&goes), "{goes} shares");
+    assert_eq!(coming.had().of, Grounds::new(table, 0.37).of);
+}

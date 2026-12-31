@@ -64,6 +64,35 @@ fn a_fault_leaves_its_report() {
     }
 }
 
+/// Stopped on a visit, the next start goes on from the save as if there had been none; stopped in the save, it does not.
+#[test]
+fn a_visit_that_stops_says_nothing_of_the_save() {
+    use desk::reports::Reports;
+    let logs = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("logs-visit");
+    let _ = std::fs::remove_dir_all(&logs);
+    let well = |visit: bool| {
+        // (Never told it ended.)
+        let r = Reports::start(&logs, &Told { visit, ..Told::default() });
+        assert!(logs.join("running.txt").exists());
+        drop(r);
+        Reports::ended_well(&logs)
+    };
+    assert_eq!([well(true), well(false), well(true)], [true, false, true]);
+    // Cut short while it was played for long (the power, Windows shut): gone on from; within its first minute, that place may be why.
+    let cut = |played: f64, fault: bool| {
+        let r = Reports::start(&logs, &Told::default());
+        r.plays(played);
+        // (What it knows is written again every five seconds.)
+        if fault {
+            r.write("a fault").expect("its report");
+        } else {
+            std::thread::sleep(std::time::Duration::from_millis(5500));
+        }
+        Reports::ended_well(&logs)
+    };
+    assert_eq!([cut(12.0, true), cut(400.0, true), cut(400.0, false)], [false, true, true]);
+}
+
 /// The last ten are kept.
 #[test]
 fn the_oldest_reports_go() {

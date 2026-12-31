@@ -1,15 +1,14 @@
 //! The trees standing near an eye, tile by tile, by the processor's own rules: those drawn by their corners, and what one bumps into. Each as its rule
 //! leaves it, read apart: where it is, how big, which of the pool, how its ground lies.
 use std::f64::consts::PI;
-use std::sync::Arc;
 
+use crate::grown::Grower;
 use crate::kept::kept;
 use crate::map::ways::V3;
 use crate::moment::Chart;
 use crate::patch::around::Around;
-use crate::patch::stand::{Cell, Maker};
+use crate::patch::stand::Cell;
 use crate::patch::trees::{BLOCK, TILE, Tile, What};
-use crate::tiles::{Lists, TileKey, TileNumbers};
 use crate::worlds::{Ground, Placed};
 
 /// A tree's ages, as the pool has them: which of the pool it is is its kind times this and its age.
@@ -207,12 +206,7 @@ pub fn lean_on(mut high: impl FnMut(f64, f64) -> Option<f64>, g: [f64; 2], [x, z
 const TRUNK: f64 = 0.8;
 /// The trees of the tiles round an eye, kept as the eye goes.
 pub struct Woods {
-    ground: Ground,
-    maker: Maker,
-    lists: Lists,
-    keys: Vec<TileKey>,
-    /// The squares read last (`squares`).
-    read: Vec<(TileKey, Arc<TileNumbers>)>,
+    grower: Grower,
     cells: Vec<Cell>,
     held: Vec<(Tile, Vec<Standing>)>,
     /// The tiles asked for last.
@@ -220,11 +214,12 @@ pub struct Woods {
     /// How far each kind's crown reaches as its trees stand on this world, m: what its gate keeps off goes by it. None: not asked yet.
     crowns: Option<Vec<f64>>,
 }
-impl Woods {
-    /// For maps of so many cells along a face's side.
-    pub fn new(size: usize) -> Woods {
-        Woods { ground: Ground::new(size), maker: Maker::default(), lists: Lists::default(), keys: Vec::new(), read: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), near: Vec::with_capacity(4 * KEPT), crowns: None }
+impl Default for Woods {
+    fn default() -> Woods {
+        Woods { grower: Grower::default(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), near: Vec::with_capacity(4 * KEPT), crowns: None }
     }
+}
+impl Woods {
     /// Another world's forgotten.
     pub fn clear(&mut self) {
         self.held.clear();
@@ -281,31 +276,27 @@ impl Woods {
     pub fn round(p: &Placed, d: V3, reach: f64, near: &mut Vec<Tile>) {
         Around::of(p, d, reach, What::Trees).list(near);
     }
-    /// The squares a tile reads, into `read`: those another tile read before it as they are.
-    fn squares(&mut self, p: &Placed, t: Tile) {
-        p.lattice.reads(t, &mut self.keys);
-        // (Those it read before let go first: their room is another's.)
-        self.read.clear();
-        self.read.extend(self.keys.iter().map(|key| (*key, p.mapped.square(*key, &mut self.lists))));
-    }
     /// The ground's lowest under each of a tile's patches (`PATCHES`, the first row first), m over the gate's ground: what hides what is behind it
     /// (`sim::skyline`). Read every `LOW_STEP` cells, each patch lowered by half the steepest step between two readings next to each other in it, as the
     /// ground may dip between them. None: its squares are not there.
     pub fn lows(&mut self, p: &Placed, t: Tile) -> Option<[f64; PATCHES]> {
         const N: usize = (TILE / LOW_STEP) as usize + 1;
-        self.squares(p, t);
-        let squares = &self.read;
+        let squares = self.grower.squares(p, t);
         let middle = |v: i32| (f64::from(v) + 0.5) * f64::from(TILE);
         let d = p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j)));
-        if !self.ground.hold(p, d, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
-            return None;
-        }
         let mut bed = [[0.0; N]; N];
-        for (b, row) in bed.iter_mut().enumerate() {
-            for (a, h) in row.iter_mut().enumerate() {
-                let (i, j) = (t.i * TILE + a as i32 * LOW_STEP, t.j * TILE + b as i32 * LOW_STEP);
-                *h = self.ground.bed(p, p.globe.from_map(p.lattice.way(t.face, f64::from(i), f64::from(j))));
+        let read = Ground::lent(p, |ground| {
+            let there = ground.hold(p, d, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1));
+            for (b, row) in bed.iter_mut().enumerate().filter(|_| there) {
+                for (a, h) in row.iter_mut().enumerate() {
+                    let (i, j) = (t.i * TILE + a as i32 * LOW_STEP, t.j * TILE + b as i32 * LOW_STEP);
+                    *h = ground.bed(p, p.globe.from_map(p.lattice.way(t.face, f64::from(i), f64::from(j))));
+                }
             }
+            there
+        });
+        if !read {
+            return None;
         }
         let (each, across) = ((PATCH / LOW_STEP) as usize, (TILE / PATCH) as usize);
         Some(core::array::from_fn(|k| {
@@ -327,7 +318,7 @@ impl Woods {
     }
     fn made(&mut self, p: &Placed, t: Tile) -> Vec<Standing> {
         let mut cells = std::mem::take(&mut self.cells);
-        let there = kept(p.kept.get(), (0, false, &format!("trees-{}-{}-{}", t.face, t.i, t.j)), &mut cells, |cells| self.make(p, t, cells));
+        let there = kept(p.kept.get(), (0, false, &format!("trees-{}-{}-{}", t.face, t.i, t.j)), &mut cells, |cells| self.grower.make(p, Tile { what: What::Trees, ..t }, cells));
         self.cells = cells;
         if !there {
             return Vec::new();
@@ -347,22 +338,12 @@ impl Woods {
         // (Its room had once: nearly all are kept.)
         let mut all = Vec::with_capacity(self.cells.len());
         all.extend(self.cells.iter().map(|c| Standing::of(c, t)).filter(keeps));
-        self.maker.bare.look(p, t, f64::from(TILE));
-        all.retain(|s| self.maker.bare.keeps(p, || s.way(p), TRUNK));
+        let bare = &mut self.grower.maker.bare;
+        Ground::lent(p, |ground| {
+            bare.look(p, t, f64::from(TILE), ground);
+            all.retain(|s| bare.keeps(p, || s.way(p), TRUNK, ground));
+        });
         all
-    }
-    /// What stands in each of a tile's cells, by the rules. False: its squares are not there.
-    fn make(&mut self, p: &Placed, t: Tile, cells: &mut Vec<Cell>) -> bool {
-        self.squares(p, t);
-        let squares = &self.read;
-        if !self.ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
-            return false;
-        }
-        let middle = |v: i32| (f64::from(v) + 0.5) * f64::from(TILE);
-        let high = p.high(p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j))));
-        self.maker.make(&p.globe, Tile { what: What::Trees, ..t }, high, self.ground.read(p), cells);
-        cells.retain(|c| c.w != 0);
-        true
     }
     /// How many tiles are held, and which is the last: a number that changes as they are made.
     pub fn held(&self) -> (usize, Option<Tile>) {
@@ -372,21 +353,21 @@ impl Woods {
     /// any hump between (`lean_on`); none while the land there is not at hand, or not at its finest yet (its foot 0.3 m off it, as today's
     /// `forest.ts` `leanAt`): its foot's slope meanwhile. Those `lie` of one tile `t`, whose squares are read once, each with its end; into `out`.
     pub fn lying(&mut self, p: &Placed, chart: &Chart, t: Tile, lie: &[(Standing, [f64; 2])], out: &mut Vec<Option<[f64; 2]>>) {
-        self.squares(p, t);
-        let squares = &self.read;
-        let ground = &mut self.ground;
-        let mut high = |x: f64, z: f64| {
-            let d = chart.way([x, z], p.globe.radius);
-            ground.hold(p, d, |k| squares.iter().find(|q| q.0 == k).map(|q| &*q.1)).then(|| ground.bed(p, d))
-        };
+        let squares = self.grower.squares(p, t);
         out.clear();
-        out.extend(lie.iter().map(|(s, end)| {
-            let (at, g) = s.on(p, chart);
-            if high(at[0], at[1]).is_none_or(|h| (h - s.foot).abs() > 0.3) {
-                return None;
-            }
-            lean_on(&mut high, g, at, *end)
-        }));
+        Ground::lent(p, |ground| {
+            let mut high = |x: f64, z: f64| {
+                let d = chart.way([x, z], p.globe.radius);
+                ground.hold(p, d, |k| squares.iter().find(|q| q.0 == k).map(|q| &*q.1)).then(|| ground.bed(p, d))
+            };
+            out.extend(lie.iter().map(|(s, end)| {
+                let (at, g) = s.on(p, chart);
+                if high(at[0], at[1]).is_none_or(|h| (h - s.foot).abs() > 0.3) {
+                    return None;
+                }
+                lean_on(&mut high, g, at, *end)
+            }));
+        });
     }
     /// Every tile kept, asked for last or not.
     pub fn kept(&self) -> impl Iterator<Item = Tile> + '_ {

@@ -97,6 +97,8 @@ draw trees pass/trees_corners pass/trees world
 draw afar pass/afar_corners pass/afar
 draw dotted pass/dotted_corners pass/dotted
 draw dots pass/dots_corners pass/dots
+# The water's top near the eye, over what is under it: draw/src/waters.rs.
+draw water pass/pack_corners pass/water world apart_bed=apart_top
 # How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
 draw sunseen pass/sunseen_corners pass/sunseen
 # The sun's light through what stands before it, which `tone` lays over the view: draw/src/shafts.rs.
@@ -158,6 +160,7 @@ draw mean2 pass/window pass/mean2
 draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
 # A world's clouds from high up, behind the weather's switch: draw/src/clouds.rs.
+draw cloudCast pass/sky_corners pass/cloudCast
 draw clouds pass/sky_corners pass/clouds
 draw smooth pass/window pass/smooth
 # The one pass that gives the light to the screen (docs/rust-plan/15-the-new-light).
@@ -194,14 +197,21 @@ draw show pass/window pass/show
 run sort pass/sort.tiles_
 # How much of the sky the near ground's bumps shut out on the mean: draw/src/rings.rs.
 run ring_mean pass/ring_mean.means
+# The sea's waves, made each frame; what asks them at places, for its tests alone: draw/src/waves.rs.
+run sea_begun pass/sea_waves.begun
+run sea_laced pass/sea_waves.laced
+run sea_rows pass/sea_waves.rows
+run sea_columns pass/sea_waves.columns
+run sea_halved pass/sea_waves.halved
+run sea_asked pass/sea_asked.asked
 # The weather's map: none of a frame's, made only once it is asked for (draw/src/weather_map.rs).
 run weather_worked pass/weather_map.worked
 run weather_halved pass/weather_map.halved
 run weather_showers pass/weather_showers.laid
 run weather_asked pass/weather_asked.asked
-run heights pass/make.heights world
-run fine pass/make.fine world
-run slopes pass/make.slopes world
+draw heights pass/window pass/make_heights world
+draw fine pass/window pass/make_fine world
+draw slopes pass/window pass/make_slopes world
 # The event horizon: its map of moments and its picture, each a whole square (draw/src/horizon.rs); its sheet in the gate, its depth first where
 # it is calm water.
 draw horizonPhase pass/square_corners pass/horizonPhase

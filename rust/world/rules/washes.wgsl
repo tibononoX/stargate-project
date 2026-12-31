@@ -133,5 +133,8 @@ fn washes_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   // (Its stones' skin darkens little by little from a flat's rim to its heart, and is begun on the young ground that comes to one: dark and pale alone, parted by a noise cut at one
   // value, were a camouflage print from 1 km to 30, 2026-12-27. The bank itself keeps a fifth of it.)
   let skin: f32 = mix(0.34 * smoothstep(-110.0, 0.0, far), 0.52 + 0.48 * smoothstep(0.0, 62.0, far), old) * (1.0 + 0.013 * (winds.x + winds.y));
-  return vec3f(h, max(bed * mix(0.45, 1.0, washThread_), head), min(1.0, skin) * (1.0 - bed) * (1.0 - head));
+  // (Each point one or the other, never both: told as both it is a wall of rock's foot or a bare side, made/inputs.wgsl `bothPoint_`.)
+  let low: f32 = max(bed * mix(0.45, 1.0, washThread_), head);
+  let high: f32 = min(1.0, skin) * (1.0 - bed) * (1.0 - head);
+  return vec3f(h, select(0.0, low, low >= high), select(0.0, high, high > low));
 }

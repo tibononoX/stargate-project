@@ -28,6 +28,10 @@ impl Flown {
     pub(crate) fn ends(&mut self, at: Option<[f64; 2]>, before: Option<f64>) -> Result<(), String> {
         // (Gone in by its front, one may come back out of it: that is no way in by its back.)
         let (Some([x, z]), Some(before), false) = (at, before, self.trip.going() || self.crossing.through) else { return Ok(()) };
+        // (On his feet in a ship: it is the ship that goes through, `watered.rs`.)
+        if self.walking.is_aboard() {
+            return Ok(());
+        }
         let (now, feet) = (self.when.played, self.at.y - self.walking.eyes());
         let Some((d, centre)) = self.gated.as_mut().and_then(|g| Some((g.dialled.as_mut()?, g.horizon.centre()))) else { return Ok(()) };
         let wormhole = d.moves.and_then(|m| m.wormhole);

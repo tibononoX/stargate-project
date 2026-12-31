@@ -4,7 +4,7 @@
 //! step where space begins. Its own speed stays a real one, the one gravity
 //! pulls on; what the drive adds is the drive's alone, gone at once when it is powered off. Far out it is kept from the body whose pull holds
 //! it, in the system's axes, still among the stars; near a moon it is carried with it, and with its ground's turning. Pure.
-use base::sums::{acos, asin, cos, exp, length, power, sin};
+use base::sums::{acos, cos, exp, length, power, sin};
 
 use crate::aloft::{Aloft, quat_of};
 use crate::ship::{FIRM, Flight, Q, V3, add, closing_at, cross, dot, guard_of, limits_of, times, unit};
@@ -259,38 +259,6 @@ pub fn coasts_on(bodies: &[Body], at: V3, v: V3, meets: &dyn Fn(&Body) -> Meets,
         }
     }
     if goes > most { (most + (goes - most) * exp(-dt / FALL)) / goes } else { 1.0 }
-}
-/// How much of its sun it sees from where it is, 0 to 1: all of it unless a body stands between. `sun`, `bodies`: where each is and its radius.
-pub fn sun_shown(at: V3, sun: (V3, f64), bodies: &[(V3, f64)]) -> f64 {
-    let to = add(sun.0, at, -1.0);
-    let far = length(to);
-    if far.is_nan() || far <= 0.0 {
-        return 1.0;
-    }
-    let way = [to[0] / far, to[1] / far, to[2] / far];
-    let sun_wide = asin((sun.1 / far).min(1.0));
-    let mut shown: f64 = 1.0;
-    for (b_at, radius) in bodies {
-        let off = add(*b_at, at, -1.0);
-        let d = length(off);
-        // (Only what is nearer than the sun, its way.)
-        if d.is_nan() || d <= *radius || d > far || dot(off, way) <= 0.0 {
-            if d <= *radius {
-                return 0.0;
-            }
-            continue;
-        }
-        let wide = asin((radius / d).min(1.0));
-        let apart = acos((dot(off, way) / d).min(1.0).max(-1.0));
-        if apart >= wide + sun_wide {
-            continue;
-        }
-        let most = power(wide / sun_wide.max(1e-12), 2.0).min(1.0);
-        let lo = (wide - sun_wide).abs();
-        let t = ((apart - lo) / (wide + sun_wide - lo).max(1e-12)).max(0.0).min(1.0);
-        shown = shown.min(1.0 - most * (1.0 - t * t * (3.0 - 2.0 * t)));
-    }
-    shown
 }
 /// How far over a body's surface it is put back when it has come into it, m.
 pub const KEPT_OVER: f64 = 3.0;

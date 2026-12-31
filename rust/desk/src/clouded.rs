@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use base::jobs::{Asked, Need, Pool, State};
-use draw::clouds::{Block, shapes};
+use draw::clouds::{Block, Laid, shapes};
 use draw::scene::Scene;
 use world::moment::{At, Over, SHEET};
 use world::weather::{AtEye, Hours};
@@ -57,7 +57,7 @@ impl Shaping {
             }
         }
         let parts = std::mem::take(&mut self.done);
-        self.whole = Some(pool.ask(Need::Ahead, move |_| shapes::made(&parts)));
+        self.whole = Some(pool.ask(Need::Ahead, move |_| shapes::whole_of(&parts)));
         None
     }
 }
@@ -69,6 +69,8 @@ pub struct Clouded {
     shaping: Shaping,
     weather: Option<Weather>,
     making: Option<Asked<Weather>>,
+    /// Its map and its shapes being put on this card, by a job.
+    laying: Option<(wgpu::Device, Asked<Laid>)>,
     came: f64,
     /// The showers round the eye; how far they have come, and whether they still do.
     round: Round,
@@ -110,7 +112,7 @@ fn block(p: &Placed, gas: f64, came: f64, (y, deep): (f64, f64)) -> Block {
 impl Clouded {
     /// Whether this world has some, not all come yet.
     pub(crate) fn waits(&self) -> bool {
-        self.on && self.any.as_ref().is_some_and(|w| w.1) && (self.came < 1.0 || self.comes)
+        self.on && self.any.as_ref().is_some_and(|w| w.1) && (self.came < 1.0 || self.comes || self.laying.is_some())
     }
     fn any(&mut self, place: &Arc<Placed>) -> bool {
         if self.any.as_ref().is_none_or(|(p, _)| !Arc::ptr_eq(p, place)) {
@@ -126,7 +128,7 @@ impl Clouded {
     }
     fn weather(&mut self, place: &Arc<Placed>, pool: &Pool) -> Option<&Weather> {
         if self.weather.as_ref().is_some_and(|w| !Arc::ptr_eq(&w.0, place)) {
-            (self.weather, self.round, self.singly) = (None, Round::default(), 0.0);
+            (self.weather, self.laying, self.round, self.singly) = (None, None, Round::default(), 0.0);
         }
         if self.weather.is_none() {
             let of = place.clone();
@@ -155,15 +157,34 @@ impl Clouded {
         }
         let known = self.weather.as_ref().is_some_and(|w| Arc::ptr_eq(&w.0, place));
         let Some(shapes) = shapes else { return Ok(()) };
-        if self.weather(place, pool).is_none() || (known && scene.clouds_has()) {
+        if self.weather(place, pool).is_none() {
+            return Ok(());
+        }
+        self.laying = self.laying.take().filter(|(d, _)| *d == card.device);
+        if self.laying.is_none() && known && scene.clouds_has() {
             return Ok(());
         }
         self.came = 0.0;
-        scene.clouds_put((&card.device, &card.queue, pool), place, &shapes)
+        let (_, asked) = self.laying.get_or_insert_with(|| {
+            let (device, queue, trust, place) = (card.device.clone(), card.queue.clone(), scene.trust.clone(), place.clone());
+            (card.device.clone(), crate::laying::beside(pool, Need::Ahead, move || Laid::of((&device, &queue), &trust, &place, &shapes)))
+        });
+        match asked.take() {
+            State::Done(laid) => {
+                self.laying = None;
+                scene.clouds_put((&card.device, pool), laid)
+            }
+            // (Asked for again by the next.)
+            State::Failed => {
+                self.laying = None;
+                Ok(())
+            }
+            State::Waiting => Ok(()),
+        }
     }
     /// This frame's, `s` seconds on, once all of it is there: `scene` was just told its moment, its eye at `at` over `over`, its gas so deep (`Frame.u_airs`).
-    pub(crate) fn told(&mut self, pool: Option<&Pool>, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, scene: &mut Scene, (over, at, gas): (&Over, &At, f32), s: f64) {
-        let Some(of) = self.weather.as_ref().filter(|_| scene.clouds_has()) else { return };
+    pub(crate) fn told(&mut self, pool: Option<&Pool>, queue: &draw::writes::Queue, encoder: &mut wgpu::CommandEncoder, scene: &mut Scene, (over, at, gas): (&Over, &At, f32), s: f64) {
+        let Some(of) = self.weather.as_ref().filter(|_| self.laying.is_none() && scene.clouds_has()) else { return };
         let (p, weather) = &**of;
         let gas = f64::from(gas) * over.radius();
         let block = block(p, gas, self.came, (at.y, over.under.deep));
@@ -178,6 +199,7 @@ impl Clouded {
         self.singly = if low > 0.0 && self.round.whole(hours) { (self.singly + s / COMES).min(1.0) } else { (self.singly - s / COMES).max(0.0) };
         self.comes = pool.is_some() && low > 0.0 && self.singly < 1.0;
         let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, eye), ((self.round.showers(), (low * self.singly) as f32), &block));
+        self.comes |= scene.clouds_late();
         self.came = if whole { (self.came + s / COMES).min(1.0) } else { 0.0 };
     }
     /// The weather where the eye is this frame (`Before`), `s` seconds on: clear while its clouds are not drawn.

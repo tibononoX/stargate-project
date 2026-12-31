@@ -57,7 +57,7 @@ impl Data {
             }
         }
     }
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, g: &Given) -> Result<Data, String> {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, g: &Given) -> Result<Data, String> {
         let mut bytes = 0;
         let mut buffer = |label: &str, data: &[u8], usage| {
             let mut whole = data.to_vec();
@@ -197,7 +197,7 @@ fn air(device: &wgpu::Device) -> (wgpu::TextureView, [wgpu::TextureView; 2]) {
     (texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }), [layer(0), layer(1)])
 }
 
-fn picture(device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture, format: wgpu::TextureFormat, each: u32) -> Result<(wgpu::TextureView, u64), String> {
+fn picture(device: &wgpu::Device, queue: &crate::writes::Queue, p: &Picture, format: wgpu::TextureFormat, each: u32) -> Result<(wgpu::TextureView, u64), String> {
     let dimension = shape_of(&p.name);
     let [width, height, layers] = if dimension == wgpu::TextureViewDimension::Cube { [p.size[0], p.size[1], 6] } else { p.size };
     let missing = p.levels.is_empty();
@@ -232,6 +232,11 @@ fn picture(device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture, format: wgpu
     Ok((texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(dimension), ..Default::default() }), bytes))
 }
 
+/// One of them alone: for what asks the card something in a test.
+pub(crate) fn sampler_of(device: &wgpu::Device, name: &str) -> wgpu::Sampler {
+    let mut all = samplers(device);
+    all.remove(name).unwrap_or_else(|| device.create_sampler(&Default::default()))
+}
 /// The samplers, by the names the shaders call them.
 fn samplers(device: &wgpu::Device) -> HashMap<&'static str, wgpu::Sampler> {
     use wgpu::AddressMode::{ClampToEdge as Held, Repeat};
@@ -304,7 +309,7 @@ impl Depths {
         Depths { pipeline }
     }
 
-    fn made(&self, device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture) -> Result<(wgpu::TextureView, u64), String> {
+    fn made(&self, device: &wgpu::Device, queue: &crate::writes::Queue, p: &Picture) -> Result<(wgpu::TextureView, u64), String> {
         let [width, height, _] = p.size;
         let data = p.levels.first().filter(|d| d.len() == (width * height * 4) as usize).ok_or(format!("{}: not {width} x {height}", p.name))?;
         let texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -343,7 +348,7 @@ impl Depths {
             pass.set_bind_group(0, &bound, &[]);
             pass.draw(0..3, 0..1);
         }
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         Ok((view, u64::from(width) * u64::from(height) * 4))
     }
 }
