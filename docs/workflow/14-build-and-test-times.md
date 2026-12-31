@@ -109,6 +109,9 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
       a world's year was rounded through a text; the caves' maker was made anew each beat. Each way to an ask has its names looked for once: 336 s beside other jobs, with the names, from 2,054 s; without them it took some 5 min.
       `its_cabin_and_its_hull_show_in_space` (`desk` jumper) waits for its woods, 17 to 93 s, and is left so: with them left out its displays were hidden with them, and came back too late for its pictures (two tries, both failed).
   12. **`desk` seamless** (2027-01-01): its woods not waited for (`settled_but_woods`, `desk/tests/common/mod.rs`), and every thread at work while the other world's land is waited for: 125 s, from 360 s of which some 80 were shaders made anew, both beside other jobs.
+  13. **`desk` card** (2027-01-01): the same picture drawn by a second set of programs, made anew, is not drawn again where the codes, the card, its driver, wgpu, the picture and the test are
+      those of a pass (`cache/same`, a file a pass, any checkout's). 554 s with its shaders made anew, then 6 s run again at once. What a change of a shader costs it stays: the minutes of making them.
+      Next: `desk` memory (5 min), not looked at for its times.
   - `desk` card keeps its own scenes: one of its tests loses the card on purpose, the other draws the same picture by two sets of programs.
   - `desk` seamless opens one world for its one test, and memory shares since this step.
   - `ascended` bounded: one view for its three tests, each setting its patch as the viewer does: 3 min, from 10. `world` lamp takes 68 s in all: left as it is.
