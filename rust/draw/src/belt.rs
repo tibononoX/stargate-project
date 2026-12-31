@@ -6,6 +6,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 /// How large a piece is, bytes; what is longer has one of its own size, kept as the others are.
 const PIECE: u64 = 256 << 10;
+/// Where a picture's rows may begin in a piece, bytes: as Direct3D takes them.
+const ROWS_FROM: u64 = 512;
 /// So many sendings are a stretch: some two seconds of frames.
 const STRETCH: u32 = 1024;
 
@@ -15,8 +17,8 @@ struct Piece {
     to: u64,
 }
 impl Piece {
-    fn holds(&self, size: u64) -> bool {
-        self.to + size <= self.buffer.size()
+    fn holds(&self, size: u64, from: u64) -> bool {
+        self.to.next_multiple_of(from) + size <= self.buffer.size()
     }
 }
 
@@ -32,29 +34,55 @@ pub(crate) struct Belt {
     spare: usize,
     sent: u32,
     many: usize,
+    /// A picture's rows, each as far from the last as the card takes them.
+    rows: Vec<u8>,
 }
 impl Belt {
     pub fn new(device: &wgpu::Device) -> Belt {
-        Belt { device: device.clone(), open: Vec::new(), shut: Vec::new(), free: Vec::new(), back: Arc::default(), spare: 0, sent: 0, many: 0 }
+        Belt { device: device.clone(), open: Vec::new(), shut: Vec::new(), free: Vec::new(), back: Arc::default(), spare: 0, sent: 0, many: 0, rows: Vec::new() }
     }
     /// These bytes (a whole number of fours) put there by these orders.
     pub fn write(&mut self, by: &mut wgpu::CommandEncoder, (to, at): (&wgpu::Buffer, u64), bytes: &[u8]) {
+        let (k, from) = self.written(bytes, wgpu::MAP_ALIGNMENT);
+        by.copy_buffer_to_buffer(&self.open[k].buffer, from, to, at, bytes.len() as u64);
+    }
+    /// A picture's rows (`row` bytes each, one after another) put there by these orders.
+    pub fn lay(&mut self, by: &mut wgpu::CommandEncoder, into: wgpu::TexelCopyTextureInfo<'_>, (bytes, row): (&[u8], usize), size: wgpu::Extent3d) {
+        let apart = row.next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as usize);
+        let (k, offset) = if apart == row {
+            self.written(bytes, ROWS_FROM)
+        } else {
+            let mut rows = std::mem::take(&mut self.rows);
+            rows.clear();
+            for r in bytes.chunks(row) {
+                rows.extend_from_slice(r);
+                rows.resize(rows.len().next_multiple_of(apart), 0);
+            }
+            let at = self.written(&rows, ROWS_FROM);
+            self.rows = rows;
+            at
+        };
+        let layout = wgpu::TexelCopyBufferLayout { offset, bytes_per_row: Some(apart as u32), rows_per_image: Some(size.height) };
+        by.copy_buffer_to_texture(wgpu::TexelCopyBufferInfo { buffer: &self.open[k].buffer, layout }, into, size);
+    }
+    /// These bytes in one of the open pieces, from a multiple of `from`: which, and where.
+    fn written(&mut self, bytes: &[u8], from: u64) -> (usize, u64) {
         let size = bytes.len() as u64;
-        let k = self.open.iter().position(|p| p.holds(size)).unwrap_or_else(|| {
+        let k = self.open.iter().position(|p| p.holds(size, from)).unwrap_or_else(|| {
             let piece = self.piece(size);
             self.open.push(piece);
             self.open.len() - 1
         });
         let p = &mut self.open[k];
-        let from = p.to;
-        p.buffer.slice(from..from + size).get_mapped_range_mut().expect("a piece being written is the processor's").copy_from_slice(bytes);
-        p.to = (from + size).next_multiple_of(wgpu::MAP_ALIGNMENT);
-        by.copy_buffer_to_buffer(&p.buffer, from, to, at, size);
+        let at = p.to.next_multiple_of(from);
+        p.buffer.slice(at..at + size).get_mapped_range_mut().expect("a piece being written is the processor's").copy_from_slice(bytes);
+        p.to = (at + size).next_multiple_of(wgpu::MAP_ALIGNMENT);
+        (k, at)
     }
     fn piece(&mut self, size: u64) -> Piece {
         self.had_back();
         // (The last had back first: those nobody needs stay at the front.)
-        let free = self.free.iter().rposition(|p| p.holds(size)).map(|k| self.free.remove(k));
+        let free = self.free.iter().rposition(|p| p.holds(size, 1)).map(|k| self.free.remove(k));
         self.spare = self.spare.min(self.free.len());
         free.unwrap_or_else(|| {
             self.many += 1;
