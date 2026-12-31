@@ -117,7 +117,7 @@ impl Scene {
             p.painted += 1;
         }
         if p.painted > first {
-            queue.send(encoder.finish());
+            queue.later(encoder.finish());
         }
         if p.painted < p.all.len() {
             self.looks = Some(p);

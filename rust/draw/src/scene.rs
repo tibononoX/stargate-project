@@ -349,7 +349,7 @@ impl Scene {
         {
             let mut encoder = device.create_command_encoder(&Default::default());
             encoder.copy_texture_to_texture(kept.texture().as_image_copy(), into.texture().as_image_copy(), kept.texture().size());
-            queue.send(encoder.finish());
+            queue.later(encoder.finish());
             self.aside.smooth.kept_of(&from.aside.smooth);
         }
         Ok(())

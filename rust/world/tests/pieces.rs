@@ -21,7 +21,7 @@ fn whose(q: &Quarter) -> [i64; 5] {
 /// for the shadow says (they were told by two clocks until 2026-12-23: its shadow's came as many seconds late as the one was behind the other).
 #[test]
 fn a_land_that_nobody_sees_comes_whole_at_once() {
-    let drawn = comes_whole(500.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40);
+    let drawn = comes_whole(500.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 120);
     assert!(drawn > 0, "none of it drawn");
 }
 /// From high up its pieces are finer, and more are seen: there are pages for all of them, the ground under the eye too (a page a quarter, it had none from
@@ -30,7 +30,7 @@ fn a_land_that_nobody_sees_comes_whole_at_once() {
 fn the_ground_seen_from_high_up_has_all_its_pages() {
     // (And from 40 and 60 km, where over half of the land read a coarser page than its own: ticket 109.)
     for high in [12_000.0, 40_000.0, 60_000.0] {
-        assert!(comes_whole(high, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40) > 0, "none of it drawn");
+        assert!(comes_whole(high, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 120) > 0, "none of it drawn");
     }
 }
 /// While some of what is seen has not come, or still turns into its own shape, walls hang from its edges; once all has, none
@@ -64,7 +64,7 @@ fn walls_hang_from_its_edges_till_all_has_come() {
 fn a_sky_alone_keeps_nobody_waiting() {
     let to_the_sky = [[1.0, 1.0, 0.0, 0.0], [-1.0, 1.0, 0.0, 0.0], [0.0, 1.0, 1.0, 0.0], [0.0, 1.0, -1.0, 0.0]];
     for high in [3_000_000.0, 20_000.0] {
-        assert_eq!(comes_whole(high, to_the_sky, 20), 0, "some land in sight from {high} m");
+        assert_eq!(comes_whole(high, to_the_sky, 120), 0, "some land in sight from {high} m");
     }
 }
 /// A picture's land, made again from nothing for its eye at a share of its detail: the same whatever was seen before, its shadow too, which from high up took the finer
@@ -209,6 +209,7 @@ fn over(p: &Placed, high: f64, sides: [[f64; 4]; 4]) -> (Seen, Eye) {
     (eye, on)
 }
 /// The beats of a land and its shadow, seen from so high through those sides, till nothing of them is waited for; how many quarters are drawn then.
+/// `most` seconds are for a wait that has no end alone: some 3 s by itself, up to 31 beside the nine other tests here (2026-12-31).
 /// What makes them comes after 30 beats, as a page's programs do: nothing is asked for before, all of it after (flat white ground, 2026-12-23).
 fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
     let pool = Pool::for_this_computer();
@@ -230,6 +231,7 @@ fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
         worlds.also(id, &land.wanted);
         beats += 1;
         if land.waiting() == 0 && !shade.owes {
+            println!("from {high} m: whole after {:.1} s, {beats} beats, {asked} asked for; a world of {:.0} km", from.elapsed().as_secs_f64(), p.globe.radius / 1000.0);
             break;
         }
         assert!(from.elapsed() < Duration::from_secs(most), "from {high} m: {} pieces wait, its shadow {}; {:?}", land.waiting(), shade.owes, land.paged());
