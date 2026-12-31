@@ -333,8 +333,15 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
     stems.sort_by_key(|(at, s)| (s.stand, -at));
     let mut stems: Vec<Stem> = stems.into_iter().map(|s| s.1).collect();
     once(&mut stems);
-    let played = super::runs::played(r);
-    let fresh = |at: i64| played.is_some_and(|p| at > p);
+    // (The branch itself showed them all that was in it then; a release, what that one has.)
+    let own = super::runs::played(r);
+    let release = r.mine.and_then(|m| Some((m, r.trunk.released.iter().find(|o| o.version == m.version)?)));
+    let seen = own.max(release.map(|(_, o)| o.till));
+    let fresh = |at: i64| seen.is_some_and(|p| at > p);
+    let played = match release {
+        Some((m, _)) if own.is_none_or(|p| m.at > p) => format!("{} ({})", clock.when(m.at, now), m.version),
+        _ => own.map_or(String::new(), |p| clock.when(p, now)),
+    };
     let whose: BTreeMap<&str, &Branch> = r.trunk.branches.iter().map(|b| (b.name.as_str(), b)).collect();
     let who: Vec<String> = r.trunk.commits.iter().map(|c| c.merged.as_deref().map(|b| whose.get(b).map_or_else(|| called(r, b), |b| title(r, b))).unwrap_or_default()).collect();
     let known = came::Known::default();
@@ -403,7 +410,7 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
         let to_come: std::collections::BTreeSet<&String> = knots.iter().filter(|k| k.front && !k.live).flat_map(|k| &k.features).collect();
         Live { when: words(now), to_come: to_come.len(), all: r.trunk.released.iter().map(|o| (o.clone(), words(o))).collect() }
     });
-    Tree { live, trunk: trunk(r, now), areas: areas.collect(), played: played.map_or(String::new(), |p| clock.when(p, now)), knots, stems, counts, news, web: Web::default() }
+    Tree { live, trunk: trunk(r, now), areas: areas.collect(), played, knots, stems, counts, news, web: Web::default() }
 }
 
 /// What an area lacks: what its plans in hand bring, then what comes later. What a finished plan brought is there; a plan in hand of which nothing is said there, by its name.
