@@ -24,5 +24,21 @@ fn glowChance_(light: f32) -> f32 { return fract((light - 0.82) / 0.34 * 7.31); 
 // How much more or less of it one far tree has than the next, or a lit wood was one flat colour.
 fn glowOwn_(light: f32) -> f32 { return 0.3 + 1.4 * fract(17.3 * glowChance_(light)); }
 
-// What a picture's place has of its lights, `share` of it on the whole: a few of them apart while they are told apart (`near`: 1), forty times as bright; its mean farther.
-fn glowSpots_(share: f32, own: f32, near: f32) -> f32 { return share * mix(1.0, 40.0 * step(own, 0.025), near); }
+// What a place of a far crown has of its lights, times what its leaves have on the whole: `p` in its own frame, its sprays `spray` wide, `seen` a pixel there. Told in places two pixels
+// wide at least, twice as wide each time, one size giving way to the next: of one spray, one in forty is lit, forty times as bright; the more sprays a place holds, the nearer
+// all are to their mean, by degrees. (Each its mean as soon as a spray was under two pixels, near woods were dark with lights in them and those behind one flat grey: ticket 237.)
+const GLOW_FEW_: f32 = 40.0;
+fn glowLit_(cell: vec3f, seed: f32, many: f32) -> f32 {
+  let a: f32 = GLOW_FEW_ / many;
+  return (1.0 + a) * pow(fract(sin(dot(cell, vec3f(12.9898, 78.233, 37.719)) + 7.13 * seed) * 43758.5453), a);
+}
+fn glowAfar_(p: vec3f, seed: f32, spray: f32, seen: f32) -> f32 {
+  let by: f32 = max(log2(2.0 * max(seen, 1e-9) / spray), 0.0);
+  let k: f32 = floor(by);
+  let wide: f32 = spray * exp2(k);
+  let many: f32 = exp2(2.0 * k);
+  // (Seen some pixels wide it is a round light, as many times brighter as it is smaller; or it was a square.)
+  let disc_: f32 = smoothstep(0.5, 0.15, length(fract(p / spray) - 0.5)) / 0.169;
+  let first: f32 = glowLit_(floor(p / wide), seed + k, many) * mix(1.0, disc_, smoothstep(2.5, 5.0, spray / max(seen, 1e-9)));
+  return mix(first, glowLit_(floor(0.5 * p / wide), seed + k + 1.0, 4.0 * many), by - k);
+}

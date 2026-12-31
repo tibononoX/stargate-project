@@ -1,4 +1,4 @@
-//! uses: bound, clouded, fromHigh, made/airFar, made/blocks, made/globe
+//! uses: bound, clouded, fromHigh, made/air, made/airFar, made/blocks, made/globe
 
 // A world's clouds, laid over the finished land by its depth, with their shade on it: draw/src/clouds.rs. From high up, and from under them as one flat sheet: a
 // stand-in till they have a thickness of their own (docs/rust-weather-plan/12-phases.md, weather 5).
@@ -60,18 +60,69 @@ fn shadeOn_(o: vec3f, to: vec3f, land: f32, pixel: f32, sun: vec3f) -> f32 {
   // far off: under a deck the land has some half of its light, and a shadow's edge is seen.)
   let far_: f32 = 0.6 * (1.0 - letThrough_(c, max(mu, 0.05)));
   let near_: f32 = SHADED_ * anyOf_(c) * (1.0 - exp(-0.35 * thickHere_(c)));
-  return 1.0 - mix(near_, far_, smoothstep(0.3, 1.5, wide)) * smoothstep(-0.05, 0.12, mu) * clouded_.rests.y * smoothstep(0.0, PALES_, rise * world_.R_);
+  // (Of a sun that is hidden, none: what is left of its light comes from all round.)
+  return 1.0 - mix(near_, far_, smoothstep(0.3, 1.5, wide)) * smoothstep(-0.05, 0.12, mu) * min(fr.u_sunShows, 1.0) * clouded_.rests.y * smoothstep(0.0, PALES_, rise * world_.R_);
 }
 
-// Their light seen from under them, the way `to`: what comes down through them, spread, a thin one paler and a thick one greyer, by slow degrees: as much brighter as it truly is, a
-// thin edge drew a pale line round every dark middle. A thin one brighter yet towards the sun; the last of a low sun lights them from beneath; and what the land sends back up.
-fn fromUnder_(to: vec3f, mu: f32, evening: f32, thick: f32, any: f32, direct: vec3f, warm: vec3f, ambient: vec3f) -> vec3f {
+// How low a sun or a moon stands over them, 0 to 1, by its height's sine. (Not from far off: a world's evening edge is as its light is.)
+fn evening_(mu: f32, wide: f32) -> f32 { return (1.0 - smoothstep(0.0, LOW_SUN_, mu)) * (1.0 - smoothstep(1.5, 4.0, wide)); }
+// Its light on them as they show it. (Gold round it, deeper away from it; little of it while it is still some way up, or they were mustard.)
+fn warm_(light: vec3f, evening: f32, towards: f32) -> vec3f {
+  let deeper: vec3f = DEEPER_ * evening * evening * (1.0 - 0.6 * pow(max(towards, 0.0), 6.0));
+  return light * pow(max(light / max(max(light.x, max(light.y, light.z)), 1e-9), vec3f(1e-6)), deeper);
+}
+// Another sun's or a moon's light there, and what it gives their sky, as the land has them (made/globe `starLitAt`).
+fn bodyOn_(m: i32, mu: f32, up: f32, sky: ptr<function, vec3f>) -> vec3f {
+  let its: vec3f = fr.u_star * (fr.u_eye / 3.1415927) * fr.u_bodyLight[m].xyz;
+  var light: vec3f = its * sunOnLand(up, mu);
+  *sky += its * skyLightAt(up, mu);
+  mistVeil(up * world_.R_ + fr.u_land.x, &light, sky, mu);
+  return light;
+}
+
+// A sun's or a moon's light seen from under them, the way `to`, `towards` how near that way it stands (a cosine): what comes down through them, spread, a thin one paler and a thick
+// one greyer, by slow degrees: as much brighter as it truly is, a thin edge drew a pale line round every dark middle. A thin one brighter yet towards it; the last of a low one lights
+// them from beneath; and what the land sends back up.
+fn throughOf_(towards: f32, mu: f32, evening: f32, thick: f32, any: f32, light: vec3f) -> vec3f {
   let grey: f32 = smoothstep(0.0, 1.0, log2(1.0 + thick) / 7.5);
-  let ahead: f32 = 1.0 + 2.0 * pow(max(dot(to, fr.u_sunAt), 0.0), 12.0) * exp(-0.1 * thick);
+  let near: f32 = max(towards, 0.0);
+  let ahead: f32 = 1.0 + 2.0 * pow(near, 12.0) * exp(-0.1 * thick);
   // (Thin ones glow, thick ones are darker embers; and the sky's blue on them gives way, or they were peach.)
-  let low: f32 = LIT_ * evening * smoothstep(0.0, 6.0, thick) * mix(1.3, 0.35, grey) * (0.7 + 0.6 * max(dot(to, fr.u_sunAt), 0.0));
-  let bounced: vec3f = FROM_LAND_ * (max(mu, 0.0) * direct + ambient) * (1.0 - 0.5 * any);
-  return mix(0.5, 0.3, grey) * max(mu, 0.0) * ahead * warm + low * warm + mix(0.7, 0.4, grey) * (1.0 - 0.4 * evening) * ambient + bounced;
+  let low: f32 = LIT_ * evening * smoothstep(0.0, 6.0, thick) * mix(1.3, 0.35, grey) * (0.7 + 0.6 * near);
+  return (mix(0.5, 0.3, grey) * max(mu, 0.0) * ahead + low) * warm_(light, evening, towards) + FROM_LAND_ * (1.0 - 0.5 * any) * max(mu, 0.0) * light;
+}
+// The sky's light so seen.
+fn skyThrough_(evening: f32, thick: f32, any: f32, ambient: vec3f) -> vec3f {
+  let grey: f32 = smoothstep(0.0, 1.0, log2(1.0 + thick) / 7.5);
+  return (mix(0.7, 0.4, grey) * (1.0 - 0.4 * evening) + FROM_LAND_ * (1.0 - 0.5 * any)) * ambient;
+}
+// What so thick a cloud gives back of a light from over it, `lit` how squarely it falls there. (By a low sun's own slant a thin edge gives back as much as a thick middle: they were plates
+// with rims. So as by a higher one's.)
+fn backOf_(thick: f32, mu: f32, evening: f32, lit: f32) -> f32 { return sentBack_(thick, clamp(mix(mu, 0.7, evening), 0.05, 1.0)) * lit; }
+
+// The light of all but the first sun, whose height's sine is `mu` there, as clouds so thick show it to the way `to`; what they give their sky, added to it. Each sun and moon by itself,
+// at its own height: told as the land is, by the strongest alone, they lost a moon's light where the last of the sun's fell under it, along a straight line across the dusk, and had
+// none of it at all past there (ticket 227).
+fn othersOn_(d: vec3f, to: vec3f, mu: f32, up: f32, wide: f32, c: Cloud_, under: bool, sky: ptr<function, vec3f>) -> vec3f {
+  let any: f32 = anyOf_(c);
+  let thick: f32 = thickHere_(c);
+  var others: vec3f = vec3f(0.0);
+  for (var m: i32 = 0; m < 6; m++) {
+    if (fr.u_bodyLight[m].w <= 0.0) { break; }
+    // (By day only the bright: a second sun, a lit giant.)
+    if (fr.u_bodyLight[m].w < 1.5 && mu >= 0.1) { continue; }
+    let its: f32 = dot(d, fr.u_bodyAt[m]);
+    if (its <= -0.1 && fr.u_bodyLight[m].w < 1.5) { continue; }
+    let light: vec3f = bodyOn_(m, its, up, sky);
+    let low: f32 = evening_(its, wide);
+    let near: f32 = dot(to, fr.u_bodyAt[m]);
+    if (under) {
+      others += throughOf_(near, its, low, thick, any, light);
+    } else {
+      others += backOf_(thick, its, low, max(its, 0.0)) * warm_(light, low, near);
+    }
+  }
+  return others;
 }
 
 @fragment
@@ -122,14 +173,14 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   let any: f32 = anyOf_(c);
   let thick: f32 = thickHere_(c);
   let mu: f32 = dot(on, sun);
-  var direct: vec3f; var ambient: vec3f; var from_: vec3f;
-  starLitAt(d, high + fr.u_land.x, &direct, &ambient, &from_);
-
-  // (Not from far off: a world's evening edge is as its light is.)
-  let evening: f32 = (1.0 - smoothstep(0.0, LOW_SUN_, mu)) * (1.0 - smoothstep(1.5, 4.0, wide));
-  // (Gold round the sun, deeper away from it; little of it while the sun is still some way up, or they were mustard.)
-  let deeper: vec3f = DEEPER_ * evening * evening * (1.0 - 0.6 * pow(max(dot(to, fr.u_sunAt), 0.0), 6.0));
-  let warm: vec3f = direct * pow(max(direct / max(max(direct.x, max(direct.y, direct.z)), 1e-9), vec3f(1e-6)), deeper);
+  let up_: f32 = max(0.0, high) / world_.R_;
+  let star: vec3f = fr.u_star * (fr.u_eye / 3.1415927);
+  let evening: f32 = evening_(mu, wide);
+  let towards: f32 = dot(to, fr.u_sunAt);
+  var ambient: vec3f = star * fr.u_skyShows * skyLightAt(up_, mu) + fr.u_night * (fr.u_eye / 3.1415927) + northernOn_(d) * (fr.u_eye / 3.1415927);
+  var direct: vec3f = star * fr.u_sunShows * sunOnLand(up_, mu);
+  mistVeil(high + fr.u_land.x, &direct, &ambient, mu);
+  let others: vec3f = othersOn_(d, to, mu, up_, wide, c, under, &ambient);
 
   var much: f32 = clouded_.much;
   if (may > 0.0 && above > 0.0) { much *= 1.0 - smoothstep(0.0, may, above); }
@@ -137,7 +188,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   var hides: f32;
   var left: f32;
   if (under) {
-    cloud = fromUnder_(to, mu, evening, thick, any, direct, warm, ambient);
+    cloud = throughOf_(towards, mu, evening, thick, any, direct) + others + skyThrough_(evening, thick, any, ambient);
     // (What stands behind them, the sun, a moon, the stars, is seen through the thin of them alone.)
     hides = any * (1.0 - exp(-0.6 * thick)) * clouded_.much * (1.0 - smoothstep(LOST_.x, LOST_.y, off * world_.R_ * 0.001));
     left = 1.0 - hides;
@@ -157,9 +208,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
       let rise: f32 = 0.6 * (ahead.stands - c.stands) / (step_ + 1.5 * abs(ahead.stands - c.stands));
       lit = mix(lit, max(0.0, mu - rise * along) / sqrt(1.0 + rise * rise), sides);
     }
-    // (By a low sun's own slant a thin edge gives back as much as a thick middle: they were plates with rims. So as by a higher one's.)
-    let back: f32 = sentBack_(thick, clamp(mix(mu, 0.7, evening), 0.05, 1.0));
-    cloud = 0.97 * (back * lit * warm + sentBack_(thick, 0.5) * ambient);
+    cloud = 0.97 * (backOf_(thick, mu, evening, lit) * warm_(direct, evening, towards) + others + sentBack_(thick, 0.5) * ambient);
     hides = any * much;
     left = mix(1.0, min(under_, 1.0), much);
   }

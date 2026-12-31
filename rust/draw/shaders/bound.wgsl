@@ -56,8 +56,11 @@ fn fetch_u_bakedOf(k: i32) -> u32 { return u_bakedOf[k]; }
 @group(2) @binding(5) var u_gateWaves: texture_2d<f32>;
 fn look_u_skyView(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_skyView, rounds, p, lod); }
 fn look_u_through(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_through, held, p, lod); }
-fn look_u_manyTimes(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_manyTimes, held, p, lod); }
-fn look_u_skyLight(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_skyLight, held, p, lod); }
+// (These two are held so many times as bright as they are, draw/src/tables.rs: in 16 bits the least step is 6e-8 of the star's light, as much as a deep dusk has, and it came
+// down the clouds in stairs, each a straight edge across the sky: ticket 227.)
+const FAINTS_: f32 = 16384.0;
+fn look_u_manyTimes(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_manyTimes, held, p, lod) / FAINTS_; }
+fn look_u_skyLight(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_skyLight, held, p, lod) / FAINTS_; }
 fn look_u_gateWaves(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_gateWaves, turned, p, lod); }
 fn shade_u_landMap(p: vec3f) -> f32 { return textureSampleCompareLevel(u_landMap, shaded, p.xy, p.z); }
 // (The same picture read as it is, a point of it: what a tree's corner asks, forest.ts round_.)
