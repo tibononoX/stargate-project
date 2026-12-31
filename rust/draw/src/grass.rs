@@ -6,7 +6,6 @@ use wgpu::util::DeviceExt;
 use crate::data::Data;
 use crate::programs::{Made, Programs};
 use crate::groups::Groups;
-use crate::writes::Writes;
 
 /// A patch's tufts in the table: 128 a square metre, all of them shown to `WHOLE` m, then fewer the farther (`grass/tuft.wgsl` `there`), 32 at 20 m, which was
 /// all there were (the owner, 2026-12-24: "we'll need denser grass (the real one, not the ground flat texture)"). Room for so many patches' numbers, and for
@@ -61,7 +60,7 @@ pub struct Grass {
 }
 impl Grass {
     /// A tuft's blades given, bent and plain, and the table of a patch's tufts (four numbers each).
-    pub fn give(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, data: &Data, blades: [&[f32]; 2], table: &[f32]) {
+    pub fn give(&mut self, device: &wgpu::Device, queue: &crate::Queue, data: &Data, blades: [&[f32]; 2], table: &[f32]) {
         let made = |corners: &[f32]| (device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("a tuft's blades"), contents: bytemuck::cast_slice(corners), usage: wgpu::BufferUsages::VERTEX }), (corners.len() / 7) as u32);
         self.meshes = Some(blades.map(made));
         // (Nobody walks in it till told.)
@@ -75,7 +74,7 @@ impl Grass {
     }
     /// The patches in view this frame, band after band (48 numbers each), and how many tufts of each band's patches are worked out. Those there is no
     /// room for are left out, the farthest first.
-    pub fn tell(&mut self, queue: &wgpu::Queue, data: &Data, patches: &[f32], bands: [(u32, u32); MANY]) {
+    pub fn tell(&mut self, queue: &crate::Queue, data: &Data, patches: &[f32], bands: [(u32, u32); MANY]) {
         let (mut first, mut from) = (0u32, 0u32);
         self.bands = Bands::default();
         for (k, (count, each)) in bands.into_iter().enumerate() {
@@ -94,7 +93,7 @@ impl Grass {
     }
     /// Where someone walks through it now and went these last seconds: each place's x, its ground's height, z, how long ago (s; under 0, none),
     /// the first where they stand.
-    pub fn tread(&self, queue: &wgpu::Queue, data: &Data, trail: &[[f32; 4]]) {
+    pub fn tread(&self, queue: &crate::Queue, data: &Data, trail: &[[f32; 4]]) {
         if let Some(b) = data.buffers.get(TRODDEN) {
             let mut all = [[0.0, 0.0, 0.0, -1.0]; TRODDEN_PLACES];
             all.iter_mut().zip(trail).for_each(|(to, p)| *to = *p);
@@ -139,15 +138,15 @@ impl Grass {
 
 impl crate::scene::Scene {
     /// A tuft's blades, bent and plain, and the table of a patch's tufts, given once.
-    pub fn grass_given(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, blades: [&[f32]; 2], table: &[f32]) {
+    pub fn grass_given(&mut self, device: &wgpu::Device, queue: &crate::Queue, blades: [&[f32]; 2], table: &[f32]) {
         self.grass.give(device, queue, &self.data, blades, table);
     }
     /// The patches in view this frame, band after band, and how many tufts of each band's patches are worked out.
-    pub fn grass_told(&mut self, queue: &wgpu::Queue, patches: &[f32], bands: [(u32, u32); MANY]) {
+    pub fn grass_told(&mut self, queue: &crate::Queue, patches: &[f32], bands: [(u32, u32); MANY]) {
         self.grass.tell(queue, &self.data, patches, bands);
     }
     /// Where someone walks through the grass and went these last seconds (`world::moment::trodden::Trail::told`).
-    pub fn grass_trodden(&mut self, queue: &wgpu::Queue, trail: &[[f32; 4]]) {
+    pub fn grass_trodden(&mut self, queue: &crate::Queue, trail: &[[f32; 4]]) {
         self.grass.tread(queue, &self.data, trail);
     }
 }

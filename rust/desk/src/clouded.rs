@@ -162,7 +162,7 @@ impl Clouded {
         scene.clouds_put((&card.device, &card.queue, pool), place, &shapes)
     }
     /// This frame's, `s` seconds on, once all of it is there: `scene` was just told its moment, its eye at `at` over `over`, its gas so deep (`Frame.u_airs`).
-    pub(crate) fn told(&mut self, pool: Option<&Pool>, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, scene: &mut Scene, (over, at, gas): (&Over, &At, f32), s: f64) {
+    pub(crate) fn told(&mut self, pool: Option<&Pool>, queue: &draw::Queue, encoder: &mut wgpu::CommandEncoder, scene: &mut Scene, (over, at, gas): (&Over, &At, f32), s: f64) {
         let Some(of) = self.weather.as_ref().filter(|_| scene.clouds_has()) else { return };
         let (p, weather) = &**of;
         let gas = f64::from(gas) * over.radius();

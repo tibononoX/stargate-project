@@ -8,7 +8,6 @@ use crate::programs::Made;
 use crate::scene::Scene;
 use crate::smooth::Smooth;
 use crate::times::Times;
-use crate::writes::Writes;
 
 /// What the coarsest pieces are marked by besides.
 const COARSE: u32 = 0x80;
@@ -82,7 +81,7 @@ impl Scene {
         }
         self.aside.smooth.ahead(self.pictures.size)
     }
-    fn aside(&mut self, queue: &wgpu::Queue) {
+    fn aside(&mut self, queue: &crate::Queue) {
         let Some(s) = self.aside.standing else { return };
         self.aside.smooth.clock = s.clock;
         self.aside.smooth.open = s.open;
@@ -129,7 +128,7 @@ impl Scene {
         (0..FRAME.len()).any(|k| self.passes(screen, k) && !self.programs.ready(&FRAME[k]))
     }
     /// One frame, onto a screen if there is one. False: it lacks a program still, and nothing was drawn.
-    pub fn draw(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
+    pub fn draw(&mut self, queue: &crate::Queue, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
         if self.lacks(screen.is_some()) {
             return false;
         }
@@ -152,10 +151,10 @@ impl Scene {
             }
             // (The grass's tufts' numbers first, before anything is drawn of them.)
             if pass.name == "things" {
-                crate::laps::begin(encoder);
+                times.iter().for_each(|t| t.laps.begin(encoder));
                 self.grass.work(encoder, &self.programs, &self.groups);
                 self.meadow.work(encoder, &self.programs, &self.groups);
-                crate::laps::lap(encoder, "the grass's numbers");
+                times.iter().for_each(|t| t.laps.lap(encoder, "the grass's numbers"));
             }
             // (What is scattered round what is brighter than the screen can show, just before the light is given to it.)
             if let Some(g) = self.aside.glow.as_ref().filter(|_| pass.name == "tone") {

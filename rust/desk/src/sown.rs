@@ -188,7 +188,7 @@ impl Sown {
         self.kinds.iter().chain(&self.shown).find(|k| k.0 == kind).map(|k| &k.1)
     }
     /// Its world's, their models given to the scene: their numbers into their block, told at once (the season's looks with the next beat).
-    pub fn put(&mut self, queue: &wgpu::Queue, scene: &Scene, kinds: Vec<(usize, Own)>, made: &[Made]) {
+    pub fn put(&mut self, queue: &draw::Queue, scene: &Scene, kinds: Vec<(usize, Own)>, made: &[Made]) {
         self.take(kinds, made);
         scene.sown_told(queue, &self.block);
         self.sway(queue, scene);
@@ -202,13 +202,13 @@ impl Sown {
     }
     /// Kinds shown apart, past the world's own (the Ascended Editor's, any form whatever its world): their models onto the card as kinds
     /// `SHOWN` on, their numbers into their block; those shown before let go.
-    pub fn show(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<Own>, made: &[Made]) {
+    pub fn show(&mut self, (device, queue): (&wgpu::Device, &draw::Queue), scene: &mut Scene, kinds: Vec<Own>, made: &[Made]) {
         modelled(device, self.keep_shown(kinds, made), made).into_iter().for_each(|(at, m)| scene.things.put(at, m));
         scene.sown_told(queue, &self.block);
         self.sway(queue, scene);
     }
     /// How each kind gives way to the wind, told; a number of none, or what never moves: still.
-    fn sway(&self, queue: &wgpu::Queue, scene: &Scene) {
+    fn sway(&self, queue: &draw::Queue, scene: &Scene) {
         for kind in (0..MANY).filter(|k| stone_of(*k).is_none()) {
             scene.supple_told(queue, draw::trees::PLANTS_AT + kind, self.supple(kind));
         }
@@ -296,7 +296,7 @@ impl Sown {
         }
     }
     /// The way the wind always blows to where the eye is, on the chart (m/s; none told under 0.3), told where it has turned.
-    pub fn blows(&mut self, queue: &wgpu::Queue, scene: &Scene, [x, z]: [f64; 2]) {
+    pub fn blows(&mut self, queue: &draw::Queue, scene: &Scene, [x, z]: [f64; 2]) {
         let l = (x * x + z * z).sqrt();
         let lee = if l < 0.3 { [0.0; 4] } else { [(x / l) as f32, (z / l) as f32, 0.0, 0.0] };
         if (0..2).any(|k| (self.block.lee[k] - lee[k]).abs() > 0.02) {
@@ -322,7 +322,7 @@ impl Sown {
     }
     /// Each kind's look at this moment of its year, the north's and the south's `later` more: told again as the season goes on.
     /// `fields`: the kinds that stand in its fields of flowers (`World_::fielded`).
-    pub fn looks(&mut self, queue: &wgpu::Queue, scene: &Scene, fields: impl FnOnce() -> [[Option<usize>; 4]; 4], (phase, later): (f64, f64)) {
+    pub fn looks(&mut self, queue: &draw::Queue, scene: &Scene, fields: impl FnOnce() -> [[Option<usize>; 4]; 4], (phase, later): (f64, f64)) {
         if (self.kinds.is_empty() && self.shown.is_empty()) || self.told.is_some_and(|t| (t - phase).abs() < 1e-4) {
             return;
         }

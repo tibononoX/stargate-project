@@ -1,6 +1,5 @@
 //! A large picture's first use, had ahead of the frame that needs it. What was never written the card's library blanks of itself in the first frame that
 //! reads it, layer by layer and size by size: a world's pages, some 12,000 of them, took 32 ms of the frame its frame took the jumper in (2026-12-26).
-use crate::writes::Writes;
 
 /// So many layers in a go, of all its pictures together, the frame's own having their turn at the card between two; so many of them in a pass (four of 8 bytes a point: what WebGPU
 /// promises).
@@ -9,7 +8,7 @@ const A_PASS: usize = 4;
 
 /// These pictures blank and there to be read, from any thread that has the card; `goes_on`: asked before each go, the frame's turn; false, the rest is
 /// left to the first frame that reads them. In a page the browser does it, as it likes.
-pub fn blank(device: &wgpu::Device, queue: &wgpu::Queue, pictures: &[&wgpu::Texture], goes_on: impl Fn() -> bool) {
+pub fn blank(device: &wgpu::Device, queue: &crate::Queue, pictures: &[&wgpu::Texture], goes_on: impl Fn() -> bool) {
     if cfg!(target_arch = "wasm32") {
         return;
     }

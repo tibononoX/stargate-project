@@ -25,7 +25,7 @@ struct Dressed {
 }
 impl Dressed {
     /// Its look at this moment of its year told again as the season goes on (`phase` the north's, the south's `later` more): nothing where it is green all year.
-    fn told(&mut self, queue: &wgpu::Queue, scene: &Scene, (phase, later): (f64, f64)) {
+    fn told(&mut self, queue: &draw::Queue, scene: &Scene, (phase, later): (f64, f64)) {
         let at = if self.north { phase } else { phase + later };
         if !self.season.falls() || self.told.is_some_and(|t| (t - at).abs() < 1e-3) {
             return;

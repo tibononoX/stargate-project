@@ -7,7 +7,6 @@ use base::bytemuck::{self, Pod, Zeroable};
 use wgpu::util::DeviceExt;
 
 use crate::programs::Made;
-use crate::writes::Writes;
 
 /// Their lists and their picture, as the shaders name them.
 pub const SOLIDS: &str = "solidOf";
@@ -167,14 +166,14 @@ impl crate::scene::Scene {
         self.solids.size
     }
     /// Heights of a piece of land, m, each with what is told of it, from so many on in the list.
-    pub fn solids_high(&self, queue: &wgpu::Queue, from: usize, heights: &[[f32; 2]]) {
+    pub fn solids_high(&self, queue: &crate::Queue, from: usize, heights: &[[f32; 2]]) {
         if let Some(b) = self.data.buffers.get(HIGHS).filter(|_| from + heights.len() <= HIGHS_MOST && !heights.is_empty()) {
             queue.put(b, 8 * from as u64, bytemuck::cast_slice(heights));
         }
     }
     /// This frame's: each solid as it stands and is seen, the parts of those by their corners, what is drawn, in its order; drawn first in the frame,
     /// then let go. False: they were not given yet, or their picture was not made, and nothing will be drawn.
-    pub fn solids_told(&mut self, queue: &wgpu::Queue, solids: &[Solid], parts: &[Part], drawn: &[Drawn]) -> bool {
+    pub fn solids_told(&mut self, queue: &crate::Queue, solids: &[Solid], parts: &[Part], drawn: &[Drawn]) -> bool {
         self.solids.told.clear();
         if !self.solids_has() || self.solids.many.is_none() {
             return false;

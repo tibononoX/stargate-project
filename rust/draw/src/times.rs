@@ -18,7 +18,9 @@ struct Reading {
 
 pub struct Times {
     set: wgpu::QuerySet,
-    laps: wgpu::QuerySet,
+    stretches: wgpu::QuerySet,
+    /// The queue's, once a frame's orders were opened by it.
+    pub(crate) laps: crate::laps::Laps,
     resolved: wgpu::Buffer,
     away: Vec<Reading>,
     period: f64,
@@ -39,7 +41,7 @@ pub(crate) fn one_of(set: &wgpu::QuerySet, k: u32, [first, last]: [bool; 2]) -> 
 
 impl Times {
     /// None where the card tells no time.
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Option<Times> {
+    pub fn new(device: &wgpu::Device, queue: &crate::Queue) -> Option<Times> {
         if !device.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
             return None;
         }
@@ -47,7 +49,8 @@ impl Times {
         let set = |label, count| device.create_query_set(&wgpu::QuerySetDescriptor { label: Some(label), ty: wgpu::QueryType::Timestamp, count });
         Some(Times {
             set: set("times", PASSES * 2),
-            laps: set("stretches' times", crate::laps::MOST),
+            stretches: set("stretches' times", crate::laps::MOST),
+            laps: Default::default(),
             resolved: device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("times"),
                 size: bytes,
@@ -78,8 +81,9 @@ impl Times {
     }
 
     /// A frame's orders begun, before anything is put in them: what they hold besides the passes told is told by stretches from now on (`laps.rs`).
-    pub fn opens(&mut self, encoder: &mut wgpu::CommandEncoder) {
-        crate::laps::open(&self.laps, encoder);
+    pub fn opens(&mut self, laps: &crate::laps::Laps, encoder: &mut wgpu::CommandEncoder) {
+        self.laps.clone_from(laps);
+        laps.open(&self.stretches, encoder);
     }
 
     /// A pass's two marks.
@@ -113,9 +117,9 @@ impl Times {
             encoder.resolve_query_set(&self.set, 0..n * 2, &self.resolved, 0);
             encoder.copy_buffer_to_buffer(&self.resolved, 0, &self.away[k].buffer, 0, u64::from(n) * 16);
             std::mem::swap(&mut self.away[k].names, &mut self.now);
-            let marks = crate::laps::taken(&self.laps, &mut self.away[k].laps);
+            let marks = self.laps.taken(&self.stretches, &mut self.away[k].laps);
             if marks > 0 {
-                encoder.resolve_query_set(&self.laps, 0..marks, &self.resolved, LAPS);
+                encoder.resolve_query_set(&self.stretches, 0..marks, &self.resolved, LAPS);
                 encoder.copy_buffer_to_buffer(&self.resolved, LAPS, &self.away[k].buffer, LAPS, u64::from(marks) * 8);
             }
         } else {

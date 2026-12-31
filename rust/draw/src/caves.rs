@@ -4,7 +4,6 @@
 //! there the land is taken away again, its depth and its mark (`caveHole`): the cave's walls lie behind.
 use base::bytemuck::{self, Pod, Zeroable};
 use wgpu::util::DeviceExt;
-use crate::writes::Writes;
 
 /// Their list, as the shaders name it (`cave.wgsl`); so many at once at the most.
 pub const BLOCK: &str = "cavesOf";
@@ -111,7 +110,7 @@ impl crate::scene::Scene {
         self.caves.which.is_some()
     }
     /// Where the grass is left out over them.
-    pub fn caves_gapped(&mut self, queue: &wgpu::Queue, gaps: &[[Gap; 2]; MOST]) {
+    pub fn caves_gapped(&mut self, queue: &crate::Queue, gaps: &[[Gap; 2]; MOST]) {
         if let Some(b) = self.data.buffers.get(crate::grass::TRODDEN) {
             queue.put(b, crate::grass::TRODDEN_PLACES as u64 * 16, bytemuck::cast_slice(gaps));
         }
@@ -121,7 +120,7 @@ impl crate::scene::Scene {
         self.caves.walls[at] = walls;
     }
     /// This frame's: what each is told, at its number (none: not drawn).
-    pub fn caves_told(&mut self, queue: &wgpu::Queue, told: &[Option<Told>; MOST]) {
+    pub fn caves_told(&mut self, queue: &crate::Queue, told: &[Option<Told>; MOST]) {
         self.caves.drawn = 0;
         let Some(b) = self.data.buffers.get(BLOCK).filter(|_| self.caves.which.is_some()) else { return };
         for (k, t) in told.iter().enumerate() {

@@ -2,9 +2,9 @@
 //! weather's map, the grass's numbers. The orders are cut in stretches, a mark at the end of each, an empty pass that writes the card's time: what a
 //! stretch took is told by its name, whatever is in it, so that nothing of a frame's orders goes untold.
 //!
-//! Only on the thread that opens it (`Times::opens`, the window's), and in the orders it was opened for: a world's scene drawn beside, a picture with no
-//! window, tell nothing.
-use std::cell::RefCell;
+//! Only by the queue that opens it (`Times::opens`, the window's own), and in the orders it was opened for: a job's queue, a picture with no window, tell
+//! nothing. They are the queue's, and go with it: a thread keeps nothing of a card's (`writes.rs`).
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// So many marks a frame at the most.
 pub(crate) const MOST: u32 = 24;
@@ -19,52 +19,56 @@ struct Open {
     marks: u32,
     told: Told,
 }
-thread_local!(static OPEN: RefCell<Option<Open>> = const { RefCell::new(None) });
-
-/// A frame's orders begun: what is marked in them from now on goes in that set, a mark at once.
-pub(crate) fn open(set: &wgpu::QuerySet, encoder: &mut wgpu::CommandEncoder) {
-    OPEN.with_borrow_mut(|o| match o {
-        Some(o) if o.set == *set => {
-            (o.on, o.marks) = (true, 0);
-            o.told.clear();
+/// A queue's; a copy of it is the same one.
+#[derive(Clone, Default)]
+pub struct Laps(Arc<Mutex<Option<Open>>>);
+impl Laps {
+    fn held(&self) -> MutexGuard<'_, Option<Open>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+    /// A frame's orders begun: what is marked in them from now on goes in that set, a mark at once.
+    pub(crate) fn open(&self, set: &wgpu::QuerySet, encoder: &mut wgpu::CommandEncoder) {
+        match &mut *self.held() {
+            Some(o) if o.set == *set => {
+                (o.on, o.marks) = (true, 0);
+                o.told.clear();
+            }
+            o => *o = Some(Open { set: set.clone(), on: true, marks: 0, told: Told::with_capacity(MOST as usize) }),
         }
-        o => *o = Some(Open { set: set.clone(), on: true, marks: 0, told: Told::with_capacity(MOST as usize) }),
-    });
-    begin(encoder);
-}
-/// A mark, nothing told of what came before it: passes that tell their own times.
-pub fn begin(encoder: &mut wgpu::CommandEncoder) {
-    mark(encoder, None);
-}
-/// What was ordered since the last mark, told by that name.
-pub fn lap(encoder: &mut wgpu::CommandEncoder, name: &'static str) {
-    mark(encoder, Some(name));
-}
-/// All that `orders` puts there told by that name, as one: nothing in it is told apart.
-pub fn whole<T>(encoder: &mut wgpu::CommandEncoder, name: &'static str, orders: impl FnOnce(&mut wgpu::CommandEncoder) -> T) -> T {
-    begin(encoder);
-    let was = OPEN.with_borrow_mut(|o| o.as_mut().is_some_and(|o| std::mem::replace(&mut o.on, false)));
-    let done = orders(encoder);
-    OPEN.with_borrow_mut(|o| o.iter_mut().for_each(|o| o.on = was));
-    lap(encoder, name);
-    done
-}
-fn mark(encoder: &mut wgpu::CommandEncoder, name: Option<&'static str>) {
-    OPEN.with_borrow_mut(|o| {
-        let Some(o) = o.as_mut().filter(|o| o.on && o.marks < MOST) else { return };
+        self.begin(encoder);
+    }
+    /// A mark, nothing told of what came before it: passes that tell their own times.
+    pub fn begin(&self, encoder: &mut wgpu::CommandEncoder) {
+        self.mark(encoder, None);
+    }
+    /// What was ordered since the last mark, told by that name.
+    pub fn lap(&self, encoder: &mut wgpu::CommandEncoder, name: &'static str) {
+        self.mark(encoder, Some(name));
+    }
+    /// All that `orders` puts there told by that name, as one: nothing in it is told apart.
+    pub fn whole<T>(&self, encoder: &mut wgpu::CommandEncoder, name: &'static str, orders: impl FnOnce(&mut wgpu::CommandEncoder) -> T) -> T {
+        self.begin(encoder);
+        let was = self.held().as_mut().is_some_and(|o| std::mem::replace(&mut o.on, false));
+        let done = orders(encoder);
+        self.held().iter_mut().for_each(|o| o.on = was);
+        self.lap(encoder, name);
+        done
+    }
+    fn mark(&self, encoder: &mut wgpu::CommandEncoder, name: Option<&'static str>) {
+        let mut held = self.held();
+        let Some(o) = held.as_mut().filter(|o| o.on && o.marks < MOST) else { return };
         let writes = wgpu::ComputePassTimestampWrites { query_set: &o.set, beginning_of_pass_write_index: Some(o.marks), end_of_pass_write_index: None };
         drop(encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("a stretch timed"), timestamp_writes: Some(writes) }));
         o.told.extend(name.map(|n| (n, o.marks)));
         o.marks += 1;
-    });
-}
-/// The frame's stretches, if they are that set's, put in `into`: how many marks they are told by. No more are marked till it is opened again.
-pub(crate) fn taken(set: &wgpu::QuerySet, into: &mut Told) -> u32 {
-    into.clear();
-    OPEN.with_borrow_mut(|o| {
-        let Some(o) = o.as_mut().filter(|o| o.on && o.set == *set) else { return 0 };
+    }
+    /// The frame's stretches, if they are that set's, put in `into`: how many marks they are told by. No more are marked till it is opened again.
+    pub(crate) fn taken(&self, set: &wgpu::QuerySet, into: &mut Told) -> u32 {
+        into.clear();
+        let mut held = self.held();
+        let Some(o) = held.as_mut().filter(|o| o.on && o.set == *set) else { return 0 };
         o.on = false;
         std::mem::swap(&mut o.told, into);
         o.marks
-    })
+    }
 }

@@ -19,7 +19,6 @@ use crate::rings::{self, Rings};
 use crate::scene::{Scene, Standing, grouped};
 use crate::shade::{self, Shade};
 use crate::tables::Tables;
-use crate::writes::Writes;
 
 /// What a sky's suns are told by is as large as the card has it.
 const _: () = assert!(size_of::<SunsTold>() == size_of::<made::SunFaces>());
@@ -62,7 +61,7 @@ fn air_tables(through: &[V4<f32>], rim: &[V4<f32>]) -> Vec<V4<f32>> {
 
 impl Scene {
     /// A world drawn whole: its land, its sky, its light, all by what each moment tells (`told`).
-    pub fn over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, o: &Of) -> Result<(), String> {
+    pub fn over(&mut self, device: &wgpu::Device, queue: &crate::Queue, o: &Of) -> Result<(), String> {
         use wgpu::TextureFormat as F;
         let mut put = |name: &str, t: &wgpu::Texture| self.data.pictures.insert(name.into(), t.create_view(&Default::default()));
         let size = [TABLE[0] as u32, (TABLE[1] + RIM_HIGH) as u32];
@@ -87,13 +86,13 @@ impl Scene {
         self.sky_group(device)
     }
     /// The star's light through its air told again, its table made again (`Light::look_from_high`).
-    pub fn through_anew(&self, queue: &wgpu::Queue, o: &Over) {
+    pub fn through_anew(&self, queue: &crate::Queue, o: &Over) {
         if let Some(w) = &self.whole {
             write(queue, &w.through, bytemuck::cast_slice(&air_tables(&o.light.through, &o.light.rim.0)));
         }
     }
     /// The near ground as it is kept, a ring's colours (the root of half of each), once all are painted: for tools and tests.
-    pub fn kept_ground(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
+    pub fn kept_ground(&self, device: &wgpu::Device, queue: &crate::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).filter(|r| r.whole()).ok_or("its rings are not painted")?.read(device, queue, ring, which)
     }
     /// Which of the near ground's rings are kept now, 0 the finest there is; ring k in layer k % `rings::RINGS`: for tests.
@@ -101,7 +100,7 @@ impl Scene {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0..0, rings::Rings::kept)
     }
     /// How open to the sky the ground of each of those kept is on the mean, as the card measured it last, waited for: for tests.
-    pub fn rings_meant(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<f32>, String> {
+    pub fn rings_meant(&self, device: &wgpu::Device, queue: &crate::Queue) -> Result<Vec<f32>, String> {
         let b = self.data.buffers.get(rings::MEANT).ok_or("its rings are not made")?;
         let by_layer = rings::means_read(device, queue, b)?;
         Ok(self.rings_kept().map(|k| by_layer[k % rings::RINGS]).collect())
@@ -148,7 +147,7 @@ impl Scene {
         high <= rings::MADE_FROM && self.whole.as_ref().is_some_and(|w| w.rings.is_none())
     }
     /// Its stars, which come after it.
-    pub fn stars(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, g: &GalaxySky) -> Result<(), String> {
+    pub fn stars(&mut self, device: &wgpu::Device, queue: &crate::Queue, g: &GalaxySky) -> Result<(), String> {
         let wide = 6 * STAR_CELLS as u32;
         let t = picture(device, queue, "u_starCells", [wide, g.picture.len() as u32 / 4 / wide], wgpu::TextureFormat::Rgba8Unorm, &g.picture);
         self.data.pictures.insert("u_starCells".into(), t.create_view(&Default::default()));
@@ -165,7 +164,7 @@ impl Scene {
         Ok(())
     }
     /// What a moment tells. False: its programs are not there yet.
-    pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, o: &Over) -> bool {
+    pub fn told(&mut self, queue: &crate::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, o: &Over) -> bool {
         self.sun_seen.ask(queue, &m.see, m.suns());
         let Some(w) = &self.whole else { return false };
         for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices)), ("suns_", bytemuck::bytes_of(&m.faces))] {
@@ -254,7 +253,7 @@ impl Scene {
     }
     /// Its ground as another world's is kept, `side` points a face, on a cube of its own (`Globed::kept`), once what baked it was sent: what the
     /// star map and the sky keep of a world once its scene is gone.
-    pub fn globe_kept(&self, device: &wgpu::Device, queue: &wgpu::Queue, side: u32) -> Option<wgpu::Texture> {
+    pub fn globe_kept(&self, device: &wgpu::Device, queue: &crate::Queue, side: u32) -> Option<wgpu::Texture> {
         self.whole.as_ref()?.globed.kept(device, queue, side)
     }
     /// The sky's bodies' grounds (`u_planetGrounds`, `u_planetNear`): each of its places' kept cube, by the number it is kept by (`places`, the sky's
@@ -279,7 +278,7 @@ impl Scene {
     /// (`world`, its `world_`) and its frame (its moment as it would be told there: `m`), kept `side` points a face (`Globed::kept`):
     /// the very colours it would have on its ball were one on it. None till the program is there. None of this world's finer tiles are read (its
     /// frame's `u_levelReach` none): they are not that world's. What it is baked in and kept from (`into`) is made beforehand, on any thread.
-    pub fn bake_elsewhere<N: bytemuck::Pod>(&self, device: &wgpu::Device, queue: &wgpu::Queue, (world, maps): (&N, &[(&str, &wgpu::TextureView)]), m: &Moment, into: &mut Elsewhere) -> Option<wgpu::Texture> {
+    pub fn bake_elsewhere<N: bytemuck::Pod>(&self, device: &wgpu::Device, queue: &crate::Queue, (world, maps): (&N, &[(&str, &wgpu::TextureView)]), m: &Moment, into: &mut Elsewhere) -> Option<wgpu::Texture> {
         let (Some(_), Some(layout), Some(binds)) = (&self.whole, self.programs.own.get("globed"), self.programs.binds.get("globed")) else { return None };
         let numbers = |label: &str, bytes: &[u8]| {
             let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: bytes.len() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
@@ -299,7 +298,7 @@ impl Scene {
         Some(kept)
     }
     /// Its ground's faces, one under the other, once baked: for tools and tests.
-    pub fn globe_read(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<u8>, String> {
+    pub fn globe_read(&self, device: &wgpu::Device, queue: &crate::Queue) -> Result<Vec<u8>, String> {
         self.whole.as_ref().filter(|w| w.globed.cube().is_some()).ok_or("its ground is not baked")?.globed.read(device, queue)
     }
     /// Its ground's textures, once it is a world drawn whole.
@@ -308,7 +307,7 @@ impl Scene {
     }
 }
 
-fn picture(device: &wgpu::Device, queue: &wgpu::Queue, name: &str, [width, height]: [u32; 2], format: wgpu::TextureFormat, data: &[u8]) -> wgpu::Texture {
+fn picture(device: &wgpu::Device, queue: &crate::Queue, name: &str, [width, height]: [u32; 2], format: wgpu::TextureFormat, data: &[u8]) -> wgpu::Texture {
     let t = device.create_texture(&wgpu::TextureDescriptor {
         label: Some(name),
         size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
@@ -323,7 +322,7 @@ fn picture(device: &wgpu::Device, queue: &wgpu::Queue, name: &str, [width, heigh
     write(queue, &t, data);
     t
 }
-fn write(queue: &wgpu::Queue, t: &wgpu::Texture, data: &[u8]) {
+fn write(queue: &crate::Queue, t: &wgpu::Texture, data: &[u8]) {
     let each = t.format().block_copy_size(None).unwrap_or(4);
     queue.write_texture(t.as_image_copy(), data, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(t.width() * each), rows_per_image: None }, t.size());
 }

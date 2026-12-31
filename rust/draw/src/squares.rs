@@ -2,7 +2,6 @@
 //! (`u_where`). Its land has those round its eye (`ground.rs`); the land baked for afar those it is baked from (`afar.rs`).
 use base::bytemuck;
 use world::tiles::{KINDS, LEVELS, SIDE, TILE, TileKey, TileNumbers, level_size};
-use crate::writes::Writes;
 
 /// Squares held of a world.
 pub const SQUARES: usize = 128;
@@ -43,7 +42,7 @@ impl OnCard {
     }
     /// Those held now, each with its slot: those that came put on the card, no more than `most` of them (the others the next times), those that went
     /// forgotten. Whether all of them are there.
-    pub fn hold<'a>(&mut self, queue: &wgpu::Queue, now: impl Iterator<Item = (usize, TileKey, &'a TileNumbers)>, mut most: usize) -> bool {
+    pub fn hold<'a>(&mut self, queue: &crate::Queue, now: impl Iterator<Item = (usize, TileKey, &'a TileNumbers)>, mut most: usize) -> bool {
         let mut whole = true;
         let mut come: [Option<(TileKey, &TileNumbers)>; SQUARES] = [None; SQUARES];
         for (slot, key, tile) in now {
@@ -73,7 +72,7 @@ impl OnCard {
         }
         whole
     }
-    fn layer(&self, queue: &wgpu::Queue, z: u32, numbers: &[f32]) {
+    fn layer(&self, queue: &crate::Queue, z: u32, numbers: &[f32]) {
         let side = SIDE as u32;
         queue.write_texture(
             wgpu::TexelCopyTextureInfo { texture: &self.tiles, mip_level: 0, origin: wgpu::Origin3d { x: 0, y: 0, z }, aspect: wgpu::TextureAspect::All },
@@ -83,7 +82,7 @@ impl OnCard {
         );
     }
     /// Which slot the square of a place has, counted from 1: a byte a place.
-    fn tell(&mut self, queue: &wgpu::Queue, k: TileKey, slot: u32) {
+    fn tell(&mut self, queue: &crate::Queue, k: TileKey, slot: u32) {
         let at = (((k.level as usize - 1) * 6 + k.face as usize) * ACROSS + k.j as usize) * ACROSS + k.i as usize;
         let (word, by) = (&mut self.places[at / 4], 8 * (at % 4));
         // (Another may have come to that place already, in another slot.)

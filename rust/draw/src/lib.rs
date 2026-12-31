@@ -74,6 +74,7 @@ pub mod weather_map;
 pub mod whole;
 pub mod worn;
 pub mod writes;
+pub use writes::Queue;
 
 /// What the card must be able to do. All of it is in WebGPU too, as `float32-filterable` and `depth32float-stencil8`.
 pub const NEEDS: wgpu::Features = wgpu::Features::FLOAT32_FILTERABLE.union(wgpu::Features::DEPTH32FLOAT_STENCIL8);

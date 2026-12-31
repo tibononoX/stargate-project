@@ -207,7 +207,7 @@ impl Cloudy {
 pub struct Picture(Vec<u8>);
 impl Picture {
     /// Onto its cube.
-    pub fn put(&self, queue: &wgpu::Queue, cube: &wgpu::Texture) {
+    pub fn put(&self, queue: &draw::Queue, cube: &wgpu::Texture) {
         let mut from = 0;
         for level in 0..cube.mip_level_count() {
             let side = cube.width() >> level;

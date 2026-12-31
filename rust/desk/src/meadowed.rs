@@ -111,7 +111,7 @@ struct Laid {
     seen: Vec<[[f32; 2]; 3]>,
     grass: Option<Option<WorldGrass>>,
 }
-fn laid(device: &wgpu::Device, queue: &wgpu::Queue, Painted { sizes, seen, grass }: Painted) -> Laid {
+fn laid(device: &wgpu::Device, queue: &draw::Queue, Painted { sizes, seen, grass }: Painted) -> Laid {
     let sizes: Vec<&[u8]> = sizes.iter().map(Vec::as_slice).collect();
     let layers = (seen.len() * PER_KIND) as u32;
     Laid { pictures: (layers > 0).then(|| Pictures::of(device, queue, (WIDE as u32, HIGH as u32, layers), &sizes)), seen, grass }

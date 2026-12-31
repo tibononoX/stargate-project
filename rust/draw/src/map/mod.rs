@@ -13,7 +13,6 @@ use std::num::NonZeroU64;
 use base::bytemuck;
 use blocks::Block;
 use packet::map::{Draw, Map, Meets, Program, Told, Value};
-use crate::writes::Writes;
 
 /// A star's, as star.wgsl has it: what its corners read first (made/star_corners.wgsl).
 const STAR: Block = Block {
@@ -151,7 +150,7 @@ pub struct Mapper {
 impl Mapper {
     /// All it draws with made, on a job's thread before any map is opened: its programs, the galaxy's glow, Earth's land. Made as a map was first opened,
     /// they were 95 and 200 ms of that frame (2026-12-25).
-    pub fn ready(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Mapper {
+    pub fn ready(device: &wgpu::Device, queue: &crate::Queue, format: wgpu::TextureFormat) -> Mapper {
         let mut m = Mapper::new(device, format);
         for (p, meets) in READY {
             m.pipeline(device, p, meets);
@@ -355,7 +354,7 @@ impl Mapper {
     }
 
     /// Earth's land put on the card, once.
-    fn earth(&mut self, queue: &wgpu::Queue) {
+    fn earth(&mut self, queue: &crate::Queue) {
         if !self.earth.3 {
             let [w, h] = earth::SIZE;
             let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w as u32 * 4), rows_per_image: Some(h as u32) };
@@ -422,7 +421,7 @@ impl Mapper {
     }
 
     /// Its numbers, as long as the most yet asked for, a group for each program on it.
-    fn told(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, bytes: &[u8]) {
+    fn told(&mut self, device: &wgpu::Device, queue: &crate::Queue, bytes: &[u8]) {
         // (Room past the last draw's numbers for the biggest block: each group is bound that wide.)
         let widest = ALL.iter().map(|p| block(*p).bytes as u64).max().unwrap_or(STEP);
         let size = bytes.len() as u64 + widest;
@@ -470,7 +469,7 @@ impl Mapper {
     /// Each draw's numbers laid one after the other, its points and its lines' corners sent: where each draw's numbers begin, and what it draws.
     /// A world's ground is read from the cube its draw names (`cube`, a number of the draw's own, none in its program's block); one not given, what
     /// asks for it is told it is not there.
-    fn sent(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, map: &Map) -> (Vec<u8>, Vec<(u32, Drawn)>) {
+    fn sent(&mut self, device: &wgpu::Device, queue: &crate::Queue, map: &Map) -> (Vec<u8>, Vec<(u32, Drawn)>) {
         let mut bytes: Vec<u8> = Vec::new();
         let mut fresh = Vec::new();
         let mut corners: Vec<[f32; 10]> = Vec::new();
@@ -543,7 +542,7 @@ impl Mapper {
     pub fn draw(
         &mut self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &crate::Queue,
         encoder: &mut wgpu::CommandEncoder,
         into: &wgpu::TextureView,
         size: [u32; 2],

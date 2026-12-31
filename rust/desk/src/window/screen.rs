@@ -30,7 +30,7 @@ impl Frame {
             Frame::Kept(t) => t,
         }
     }
-    pub fn shown(self, queue: &wgpu::Queue) {
+    pub fn shown(self, queue: &draw::Queue) {
         if let Frame::Window(t) = self {
             queue.present(t);
         }

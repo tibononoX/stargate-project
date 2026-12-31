@@ -4,7 +4,6 @@ use std::time::Duration;
 
 use base::jobs::Pool;
 use draw::scene::Scene;
-use draw::writes::Writes;
 use sim::beat::Asked;
 use world::moment::Over;
 use world::worlds::Which;

@@ -27,7 +27,7 @@ impl Flown {
         Some(Seen { water, own, eye, in_view: self.sight.shows(BALL.0, BALL.1), map: false, hidden: false })
     }
     /// Told to the card as it stands, the place as it is asked to look: the eye is where the frame is drawn from.
-    pub(crate) fn wade_told(&self, c: &mut Crossing, scene: &mut Scene, queue: &wgpu::Queue) {
+    pub(crate) fn wade_told(&self, c: &mut Crossing, scene: &mut Scene, queue: &draw::Queue) {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let (Some(look), Some(seen)) = (self.wading.as_ref().map(|w| w.look()), self.water_seen([x, self.at.y, z])) else { return };
         let (mut told, shown) = c.told(&seen, 0.0);

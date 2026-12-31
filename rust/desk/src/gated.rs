@@ -99,7 +99,7 @@ impl Gated {
         crate::displays::go::Dial { lit: (self.doing.lit.max(0) as usize + usize::from(self.doing.lock_lit)).min(7), open, left, ring: self.doing.ring.to_radians() }
     }
     /// It and its DHD put on the card, on any thread, if they are not: given to a scene the first time that draws them.
-    pub(crate) fn kept_on(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue)) {
+    pub(crate) fn kept_on(&mut self, (device, queue): (&wgpu::Device, &draw::Queue)) {
         if self.kept.is_none() {
             let lines: Vec<Vec<f32>> = self.meshes.iter().map(|m| forms::gate::joined(&m.lines)).collect();
             let pieces: Vec<Laid> = self.meshes.iter().zip(&lines).zip(ROUND).map(|((m, lines), (first, many))| Laid { corners: &m.corners, triangles: &m.triangles, lines, first, many }).collect();

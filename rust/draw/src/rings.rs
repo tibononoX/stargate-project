@@ -12,7 +12,6 @@ use crate::data::Data;
 use crate::groups::Source;
 use crate::pictures::{DEEP, Pictures};
 use crate::programs::{Made, Programs};
-use crate::writes::Writes;
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// How wet, and how much of a wood over it.
@@ -256,7 +255,7 @@ impl Room {
         Room::so(device, |_| {})
     }
     /// The same, the pictures kept blanked too, on a job's thread; `between`: the frame's turn at the card (`blank.rs`).
-    pub fn blank(device: &wgpu::Device, queue: &wgpu::Queue, between: fn()) -> Room {
+    pub fn blank(device: &wgpu::Device, queue: &crate::Queue, between: fn()) -> Room {
         Room::so(device, |t| crate::blank::blank(device, queue, &[t], || { between(); true }))
     }
     fn so(device: &wgpu::Device, blanks: impl Fn(&wgpu::Texture)) -> Room {
@@ -535,13 +534,13 @@ impl Rings {
         self.again.is_empty() && kept_from(self.finest).map(|k| &self.each[layer(k)]).all(|r| r.wanted().iter().all(|t| r.painted(*t) && !r.rough[Ring::slot(*t)]))
     }
     /// One of a ring's pictures read back (of `NAMES`: 0 its colours, 1 its shape), by its layer (on foot, its number), waited for: for tools and tests.
-    pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
+    pub fn read(&self, device: &wgpu::Device, queue: &crate::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
         crate::pictures::read_layer(device, queue, &self.kept[which], ring)
     }
 }
 
 /// Each layer's mean (`MEANT`) read back, waited for: for tests.
-pub(crate) fn means_read(device: &wgpu::Device, queue: &wgpu::Queue, meant: &wgpu::Buffer) -> Result<[f32; RINGS], String> {
+pub(crate) fn means_read(device: &wgpu::Device, queue: &crate::Queue, meant: &wgpu::Buffer) -> Result<[f32; RINGS], String> {
     let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
     let back = device.create_buffer(&wgpu::BufferDescriptor { label: Some("the rings' means read"), size: POINTS_SIZE, usage, mapped_at_creation: false });
     let mut encoder = device.create_command_encoder(&Default::default());
@@ -555,7 +554,7 @@ pub(crate) fn means_read(device: &wgpu::Device, queue: &wgpu::Queue, meant: &wgp
 
 /// What a beat of the rings draws with.
 pub struct By<'a> {
-    pub queue: &'a wgpu::Queue,
+    pub queue: &'a crate::Queue,
     pub programs: &'a Programs,
     pub shared: &'a [wgpu::BindGroup; 3],
     /// `ring_mean`'s own.

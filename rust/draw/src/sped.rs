@@ -1,7 +1,6 @@
 //! What is seen of the jumper's speed (rust/docs/systems/the-feel-of-speed.md), on the card: the lines that come under it in space, each a fine one in the
 //! eye's own frame, its light added to the view before the HUD's marks and hidden by whatever is nearer (`pass/sped.wgsl`).
 use base::bytemuck::{self, Pod, Zeroable};
-use crate::writes::Writes;
 
 /// Its block and its marks, as the shaders name them; so many marks at the most.
 pub const BLOCK: &str = "sped";
@@ -48,7 +47,7 @@ impl crate::scene::Scene {
         self.data.buffers.contains_key(MARKS)
     }
     /// This frame's (none: nothing of it is drawn).
-    pub fn sped_told(&mut self, queue: &wgpu::Queue, block: &Block, marks: &[Mark]) {
+    pub fn sped_told(&mut self, queue: &crate::Queue, block: &Block, marks: &[Mark]) {
         let n = if self.sped_has() { marks.len().min(MOST) } else { 0 };
         self.sped.count = n as u32;
         if n == 0 {

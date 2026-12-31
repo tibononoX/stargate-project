@@ -68,7 +68,7 @@ impl Stones {
         self.dress.wear(self.kinds.iter().map(|k| k.1.wears), self.shown.iter().map(|k| k.1.wears))
     }
     /// Those asked last are on the card: worn from now on.
-    pub fn worn(&mut self, queue: &wgpu::Queue, scene: &Scene) {
+    pub fn worn(&mut self, queue: &draw::Queue, scene: &Scene) {
         self.dress.painted();
         self.tell(queue, scene);
     }
@@ -91,21 +91,21 @@ impl Stones {
         crate::sown::SHOWN..crate::sown::SHOWN + self.shown.len()
     }
     /// Its world's, their models given to the scene.
-    pub(crate) fn put(&mut self, queue: &wgpu::Queue, scene: &Scene, kinds: Vec<Kept>) {
+    pub(crate) fn put(&mut self, queue: &draw::Queue, scene: &Scene, kinds: Vec<Kept>) {
         self.kinds = kinds;
         self.undressed = true;
         self.tell(queue, scene);
     }
     /// Kinds shown apart, past the world's own (the Ascended Editor's, any rock and any way whatever its world): as kinds `sown::SHOWN` on, five at the
     /// most; those shown before let go.
-    pub fn show(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<Stone>, made: Vec<Vec<Form>>) {
+    pub fn show(&mut self, card: (&wgpu::Device, &draw::Queue), scene: &mut Scene, kinds: Vec<Stone>, made: Vec<Vec<Form>>) {
         let kinds: Vec<_> = (crate::sown::SHOWN..MANY).zip(kinds).collect();
         modelled(card.0, &kinds, &made).into_iter().for_each(|(at, m)| scene.things.put(at, m));
         self.shown = kept(kinds, made);
         self.undressed = true;
         self.tell(card.1, scene);
     }
-    fn tell(&mut self, queue: &wgpu::Queue, scene: &Scene) {
+    fn tell(&mut self, queue: &draw::Queue, scene: &Scene) {
         *self.block = block_of(self.kinds.iter().chain(&self.shown).map(|k| (k.0, &k.1)), &self.dress);
         scene.stones_told(queue, &self.block);
     }

@@ -3,7 +3,6 @@
 //! (`Things`, by `Drawn::Sown`; a kind of a few forms, each at two levels, as the stones' are: `stones::slot`), their pictures in the things' own, each its kind's layer, those far off by the tile (`Scene::sown_far`); each kind's
 //! numbers in a block its world fills (`Kinds`), its year's in the trees' list after today's plants' (`trees::PLANTS_AT` + its kind).
 use base::bytemuck;
-use crate::writes::Writes;
 
 /// The first of them past today's 43, and how many a thing's kind may be (its six bits).
 pub const AT: usize = 43;
@@ -48,13 +47,13 @@ pub enum Turned {
 
 impl crate::scene::Scene {
     /// Its world's own kinds' numbers told: from now on what their programs read.
-    pub fn sown_told(&self, queue: &wgpu::Queue, kinds: &Kinds) {
+    pub fn sown_told(&self, queue: &crate::Queue, kinds: &Kinds) {
         if let Some(b) = self.data.buffers.get(BLOCK) {
             queue.put(b, 0, bytemuck::bytes_of(kinds));
         }
     }
     /// A kind's own numbers in the trees' list (its bark, its crown, its year now), where today's plants' are.
-    pub fn sown_year_told(&self, queue: &wgpu::Queue, kind: usize, numbers: &crate::bound::made::Tree) {
+    pub fn sown_year_told(&self, queue: &crate::Queue, kind: usize, numbers: &crate::bound::made::Tree) {
         if kind < MANY {
             self.tree_told(queue, crate::trees::PLANTS_AT + kind, numbers);
         }

@@ -2,7 +2,6 @@
 //! One in each lot's own buffer was one write a tile, some 8 µs each: 30 ms in the frame the chart was laid anew in, some 3,600 tiles moved at once
 //! (the owner's flight of 2026-12-25).
 use base::bytemuck;
-use crate::writes::Writes;
 
 /// A move's bytes: from the chart a lot was laid on to the chart now, (cos, sin) of its turn and (x, z), m; read by each of the lot (`laid.rs` `TILED`;
 /// the chart laid anew, a tile is moved, not made again: desk/src/spread.rs).
@@ -44,7 +43,7 @@ impl Moves {
         self.free.push(at);
     }
     /// Told to the card if some changed: before anything sent draws by them.
-    pub fn tell(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+    pub fn tell(&mut self, device: &wgpu::Device, queue: &crate::Queue) {
         if !std::mem::take(&mut self.untold) {
             return;
         }

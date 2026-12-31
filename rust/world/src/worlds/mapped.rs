@@ -4,6 +4,7 @@ use std::sync::Arc;
 use rules::environment::{Environment, rock_of};
 
 use super::facts::Facts;
+use super::ground::Readers;
 use super::trodden::Trodden;
 use crate::given::World_;
 use crate::map::crew::Crew;
@@ -20,6 +21,7 @@ pub struct Mapped {
     pub map: GlobeMap,
     pub plan: MapPlan,
     pub planes: Planes,
+    pub(super) readers: Readers,
 }
 impl Mapped {
     /// What its ground is painted of: its stone (rules' `Rock`, in its order: `u_paint_rock`); whether things grow on it, 1 or 0 (`u_paint_life`).
@@ -34,7 +36,7 @@ impl Mapped {
         let f = &facts;
         let (map, plan) = globe_plan(&f.env, f.seed, &f.body, f.system.star.age, size, &f.orbit, crew.0);
         let planes = Planes::new(&map, &plan, crew);
-        Mapped { facts, map, plan, planes }
+        Mapped { facts, map, plan, planes, readers: Readers::default() }
     }
     /// How its land is carved: none of it where it is held to today's.
     pub fn carved(&self) -> Carved {

@@ -11,7 +11,6 @@ use crate::dotted::Dotted;
 use crate::groups::Source;
 use crate::programs::{Made, Programs};
 use crate::trees::Trees;
-use crate::writes::Writes;
 
 /// So many ways a side; each picture so many points square, in so many sizes; drawn so many times finer.
 pub const FRAMES: u32 = 12;
@@ -123,7 +122,7 @@ impl Room {
         Room { far, near, fine, deep, dotted: Dotted::new(device, true) }
     }
     /// What the shaders read of it blanked, on the thread that made it (`blank.rs`).
-    pub fn blank(self, device: &wgpu::Device, queue: &wgpu::Queue, between: fn()) -> Room {
+    pub fn blank(self, device: &wgpu::Device, queue: &crate::Queue, between: fn()) -> Room {
         let ([a, b], [c, d]) = (&self.far, &self.near);
         crate::blank::blank(device, queue, &[a, b, c, d], || { between(); true });
         self
@@ -169,7 +168,7 @@ impl Pictured {
 
     /// One tree's pictures made, into its layer (`larger`: of the larger ones): its wood and its leaves first, then its twigs only where nothing stands; then
     /// brought to their size, and to their half sizes.
-    pub fn bake(&self, card: (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Trees), of: (usize, u32, bool), ball: ([f64; 3], f64), worn: ([f64; 3], f32)) {
+    pub fn bake(&self, card: (&wgpu::Device, &crate::Queue), encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Trees), of: (usize, u32, bool), ball: ([f64; 3], f64), worn: ([f64; 3], f32)) {
         let ((device, queue), (programs, shared, data, trees), (which, layer, larger)) = (card, by, of);
         let (into, px, sizes) = if larger { (&self.near, NEAR_PX, NEAR_SIZES) } else { (&self.far, PX, SIZES) };
         let get = |name| match programs.get(name, None) {
@@ -248,7 +247,7 @@ pub(crate) fn smaller(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder,
 impl crate::scene::Scene {
     /// One of the pool's pictures made into its layer (of so many, as the first is made; or, the last of `of` true, its larger ones into one of theirs); its
     /// ball; how it is stretched and how many of its leaves it bears (`worn`). False: what makes them is not there yet.
-    pub fn tree_pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), of: (usize, u32, bool), layers: u32, ball: ([f64; 3], f64), worn: ([f64; 3], f32)) -> bool {
+    pub fn tree_pictured(&mut self, card: (&wgpu::Device, &crate::Queue), of: (usize, u32, bool), layers: u32, ball: ([f64; 3], f64), worn: ([f64; 3], f32)) -> bool {
         if ["bake", "bake_twigs", "mean4", "mean2"].iter().any(|n| self.programs.get(n, None).is_none()) {
             return false;
         }
@@ -286,14 +285,14 @@ impl crate::scene::Scene {
         self.regroup(device)
     }
     /// What the trees drawn by their pictures are told: each of the pool's ball, layer and stretch, each kind's year.
-    pub fn trees_afar(&self, queue: &wgpu::Queue, numbers: &made::Afar) {
+    pub fn trees_afar(&self, queue: &crate::Queue, numbers: &made::Afar) {
         if let Some(b) = self.data.buffers.get(AFAR) {
             queue.put(b, 0, bytemuck::bytes_of(numbers));
         }
     }
     /// The far trees' groups' pictures made, a page a layer of the small pictures from `first` on: each page's squares' trees (`place` and `frame`
     /// of each, as `pass/grouper_corners.wgsl` takes them). False: what makes them is not there yet.
-    pub fn trees_grouped(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), first: u32, pages: &[Vec<Vec<[f32; 8]>>]) -> bool {
+    pub fn trees_grouped(&mut self, (device, queue): (&wgpu::Device, &crate::Queue), first: u32, pages: &[Vec<Vec<[f32; 8]>>]) -> bool {
         use wgpu::util::DeviceExt;
         let (Some(p), Some(Made::Draws(grouper))) = (&self.pictured, self.programs.get("grouper", None)) else { return false };
         if ["mean2", "mean4"].iter().any(|n| self.programs.get(n, None).is_none()) {
@@ -345,7 +344,7 @@ impl crate::scene::Scene {
         true
     }
     /// What the trees seen as dots are told of their own.
-    pub fn trees_dots(&self, queue: &wgpu::Queue, numbers: &made::Dots) {
+    pub fn trees_dots(&self, queue: &crate::Queue, numbers: &made::Dots) {
         if let Some(b) = self.data.buffers.get(DOTS) {
             queue.put(b, 0, bytemuck::bytes_of(numbers));
         }

@@ -3,7 +3,6 @@ use web_time::Instant;
 
 use base::jobs::Pool;
 use draw::scene::Scene;
-use draw::writes::Writes;
 use world::moment::{At, Chart};
 
 use crate::bench;

@@ -584,7 +584,7 @@ mod tests {
     #[test]
     fn a_body_of_the_sky_is_gone_near_by_its_name() {
         let of = |line: &str| read(line).expect("read").expect("an order");
-        assert_eq!(of("near \"4b\" 2.5"), Order::NearBody("4b".into(), 2.5));
+        assert_eq!((of("near \"4b\" 2.5"), of("held")), (Order::NearBody("4b".into(), 2.5), Order::Held));
         assert_eq!((of("near 4b"), of("near 3")), (Order::NearBody("4b".into(), 3.0), Order::Near(3.0, 0.0)));
     }
     #[test]
@@ -651,7 +651,6 @@ mod tests {
             ("screen \"Page\"", Order::Screen(false, Some("Page".into()))),
             ("here", Order::Here(false)),
             ("here all", Order::Here(true)),
-            ("held", Order::Held),
             ("sheet all.png", Order::Sheet("all.png".into())),
             ("shot out/a.png view", Order::Shot("out/a.png".into(), true)),
             ("shot \"out/a b.png\"", Order::Shot("out/a b.png".into(), false)),

@@ -4,7 +4,6 @@ use web_time::Instant;
 use draw::scene::Scene;
 use draw::smooth::Edges;
 use draw::times::Times;
-use draw::writes::Writes;
 
 use crate::card::Card;
 

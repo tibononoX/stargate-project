@@ -1,10 +1,14 @@
 //! What a frame writes into the card's buffers, by memory kept from frame to frame. The queue's own `write_buffer` asks the card for a new scrap of memory
 //! each time, some hundred times a frame: 7 % of the window's thread, and where a job was taking a large piece of the card's memory at that moment the frame
-//! waited for it, up to 0.7 s (2026-12-30). Only on the thread that `open`s it, the window's: a job's writes, and a picture's with no window, go the
-//! queue's own way.
+//! waited for it, up to 0.7 s (2026-12-30). Only by the queue that was `open`ed, the window's own: a job's, a copy of it, writes the card's own way, and so
+//! does a picture's with no window.
 //!
 //! The same order as the queue's: what is written is there for all that is sent after it (`send`), whoever wrote it.
-use std::cell::RefCell;
+//!
+//! It is the card's, and goes with it: kept by the window's thread instead, what it holds of the card was let go of as the program ended, its other threads
+//! gone, and the driver waited for one of them for ever (2026-12-31).
+use std::ops::Deref;
+use std::sync::{Mutex, PoisonError};
 
 use wgpu::util::StagingBelt;
 
@@ -13,7 +17,6 @@ const CHUNK: u64 = 1 << 20;
 
 struct Open {
     device: wgpu::Device,
-    queue: wgpu::Queue,
     belt: StagingBelt,
     /// The copies of what was written since the last orders sent.
     copies: Option<wgpu::CommandEncoder>,
@@ -26,58 +29,73 @@ impl Open {
         Some(copies.finish())
     }
 }
-thread_local!(static OPEN: RefCell<Option<Open>> = const { RefCell::new(None) });
 
-/// From now on this thread's writes to that queue go this way: asked each frame, once is enough; another card's, that one's from then on.
-/// In a page the queue's own way is the browser's, made for it.
-pub fn open(device: &wgpu::Device, queue: &wgpu::Queue) {
-    if cfg!(target_arch = "wasm32") {
-        return;
+/// A card's queue, and the way a frame writes to it.
+pub struct Queue {
+    own: wgpu::Queue,
+    kept: Mutex<Option<Open>>,
+    /// What a frame's other work took, by stretches.
+    pub laps: crate::laps::Laps,
+}
+impl From<wgpu::Queue> for Queue {
+    fn from(own: wgpu::Queue) -> Queue {
+        Queue { own, kept: Mutex::default(), laps: Default::default() }
     }
-    OPEN.with_borrow_mut(|o| {
-        if o.as_ref().is_none_or(|o| o.queue != *queue) {
-            *o = Some(Open { device: device.clone(), queue: queue.clone(), belt: StagingBelt::new(device.clone(), CHUNK), copies: None });
+}
+/// Another to the same card, for a job: what it writes goes the card's own way, and no stretch of its orders is told.
+impl Clone for Queue {
+    fn clone(&self) -> Queue {
+        self.own.clone().into()
+    }
+}
+impl Deref for Queue {
+    type Target = wgpu::Queue;
+    fn deref(&self) -> &wgpu::Queue {
+        &self.own
+    }
+}
+impl Queue {
+    /// From now on what is written goes by the memory kept: asked each frame, once is enough. In a page the queue's own way is the browser's, made for it.
+    pub fn open(&self, device: &wgpu::Device) {
+        if !cfg!(target_arch = "wasm32") {
+            self.kept.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_with(|| Open {
+                device: device.clone(),
+                belt: StagingBelt::new(device.clone(), CHUNK),
+                copies: None,
+            });
         }
-    });
-}
-/// No more: its memory let go of. What was written and not sent is lost, with the card it was for.
-pub fn shut() {
-    OPEN.with_borrow_mut(|o| *o = None);
-}
-
-pub trait Writes {
+    }
+    /// No more: its memory let go of. What was written and not sent is lost, with the card it was for.
+    pub fn shut(&self) {
+        *self.kept.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+    fn with<T>(&self, does: impl FnOnce(&mut Open) -> T) -> Option<T> {
+        self.kept.lock().unwrap_or_else(PoisonError::into_inner).as_mut().map(does)
+    }
     /// These bytes put there, for all that is sent from now on: a whole number of fours, from one.
-    fn put(&self, to: &wgpu::Buffer, at: u64, bytes: &[u8]);
-    /// Orders sent, after what was put.
-    fn send(&self, orders: wgpu::CommandBuffer) -> Option<wgpu::SubmissionIndex>;
-}
-/// The one open for this queue, on this thread.
-fn with<T>(queue: &wgpu::Queue, does: impl FnOnce(&mut Open) -> T) -> Option<T> {
-    OPEN.with_borrow_mut(|o| o.as_mut().filter(|o| o.queue == *queue).map(does))
-}
-impl Writes for wgpu::Queue {
-    fn put(&self, to: &wgpu::Buffer, at: u64, bytes: &[u8]) {
+    pub fn put(&self, to: &wgpu::Buffer, at: u64, bytes: &[u8]) {
         let Some(size) = wgpu::BufferSize::new(bytes.len() as u64) else { return };
         if size.get() <= CHUNK {
-            let put = with(self, |o| {
+            let put = self.with(|o| {
                 let copies = o.copies.get_or_insert_with(|| o.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("what is written") }));
                 o.belt.write_buffer(copies, to, at, size).copy_from_slice(bytes);
             });
             if put.is_some() {
                 return;
             }
-        } else if let Some(copies) = with(self, Open::copied).flatten() {
+        } else if let Some(copies) = self.with(Open::copied).flatten() {
             // (What was put before it goes first: the queue's own writes come before all orders not yet sent.)
-            self.submit([copies]);
-            with(self, |o| o.belt.recall());
+            self.own.submit([copies]);
+            self.with(|o| o.belt.recall());
         }
-        self.write_buffer(to, at, bytes);
+        self.own.write_buffer(to, at, bytes);
     }
-    fn send(&self, orders: wgpu::CommandBuffer) -> Option<wgpu::SubmissionIndex> {
-        // (Sent with nothing of it borrowed: what a sending ends may be told on this thread.)
-        let Some(copies) = with(self, Open::copied).flatten() else { return self.submit([orders]) };
-        let sent = self.submit([copies, orders]);
-        with(self, |o| o.belt.recall());
+    /// Orders sent, after what was put.
+    pub fn send(&self, orders: wgpu::CommandBuffer) -> Option<wgpu::SubmissionIndex> {
+        // (Sent with nothing of it held: what a sending ends may be told on this thread.)
+        let Some(copies) = self.with(Open::copied).flatten() else { return self.own.submit([orders]) };
+        let sent = self.own.submit([copies, orders]);
+        self.with(|o| o.belt.recall());
         sent
     }
 }
@@ -102,6 +120,6 @@ mod tests {
         }
         let mut wrong = Vec::new();
         ["src", "../desk/src"].iter().for_each(|f| look(Path::new(f), &mut wrong));
-        assert!(wrong.is_empty(), "by `Writes::put` and `Writes::send` (draw/src/writes.rs): {wrong:#?}");
+        assert!(wrong.is_empty(), "by `Queue::put` and `Queue::send` (draw/src/writes.rs): {wrong:#?}");
     }
 }

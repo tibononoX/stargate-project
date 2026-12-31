@@ -11,7 +11,6 @@ use crate::bound::made;
 use crate::data::Data;
 use crate::groups::Source;
 use crate::programs::{Made, Programs};
-use crate::writes::Writes;
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 pub(crate) const NAME: &str = "u_ground";
@@ -45,7 +44,7 @@ pub struct Paint {
 }
 
 impl Paint {
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, programs: &Programs, data: &mut Data, (seed, stuff): (u32, (i32, f32))) -> Result<Paint, String> {
+    pub fn new(device: &wgpu::Device, queue: &crate::Queue, programs: &Programs, data: &mut Data, (seed, stuff): (u32, (i32, f32))) -> Result<Paint, String> {
         use wgpu::{BufferUsages as B, TextureUsages as U, TextureViewDimension::D2Array};
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some(NAME),

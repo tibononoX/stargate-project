@@ -8,7 +8,6 @@ use draw::given::Given;
 use draw::ground::{MOST, MOST_HURRIED, SQUARES};
 use draw::programs::Trust;
 use draw::scene::Scene;
-use draw::writes::Writes;
 use world::moment::{At, Back, Chart, Moment, Over, Room, View, When};
 use world::pieces::{Detail, Land};
 use world::worlds::{Eye, Which};
@@ -523,7 +522,7 @@ impl Flown {
         let size = scene.size();
         let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let part = (&"the worlds beside", Instant::now());
-        draw::laps::whole(encoder, "the worlds beside", |encoder| self.beside_beat(card, scene, encoder, &view))?;
+        card.queue.laps.whole(encoder, "the worlds beside", |encoder| self.beside_beat(card, scene, encoder, &view))?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.at = body;
         self.put_back(kept);
@@ -561,6 +560,11 @@ impl Flown {
         }
         Ok(())
     }
+    /// Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.
+    fn trail_beat(&mut self, card: &Card, scene: &mut Scene, s: f64) {
+        self.trail.step((self.walks && !self.seated && !self.trip.going() && !self.walking.is_aboard()).then(|| self.walking.feet()).flatten(), s);
+        scene.grass_trodden(&card.queue, &self.trail.told());
+    }
     /// The frame's beat, as seen from where `at` is now.
     fn seen_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
         self.others.left_since(s);
@@ -586,7 +590,7 @@ impl Flown {
         if self.over.land.afar.all {
             return Ok(false);
         }
-        draw::laps::lap(encoder, "the land's pieces");
+        card.queue.laps.lap(encoder, "the land's pieces");
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.clocks_on(s);
         self.light_told(view.tall);
@@ -602,21 +606,19 @@ impl Flown {
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
         self.ringed.beat((card, pool), scene, (self.high(), view.narrowest()))?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
-        draw::laps::lap(encoder, "the near ground's rings");
+        card.queue.laps.lap(encoder, "the near ground's rings");
         // (The land baked for afar: this beat's pages, its table.)
         scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
-        draw::laps::lap(encoder, "the land baked for afar");
+        card.queue.laps.lap(encoder, "the land baked for afar");
         if season(&mut self.kept_season, self.over.light.hour.season, scene) {
             self.over.land.afar.anew();
         }
         self.clouds_beat((card, pool), scene, encoder, s)?;
-        draw::laps::lap(encoder, "the weather");
+        card.queue.laps.lap(encoder, "the weather");
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (Its trees: a metre's pixels a metre away, at the player's own width, not its speed's; the year's moment for its north, how much later its south's.)
         let (focal, year) = (f64::from(size[0]) / (2.0 * f64::from(self.wide)), (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later()));
-        // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.)
-        self.trail.step((self.walks && !self.seated && !self.trip.going() && !self.walking.is_aboard()).then(|| self.walking.feet()).flatten(), s);
-        scene.grass_trodden(&card.queue, &self.trail.told());
+        self.trail_beat(card, scene, s);
         if !self.bare {
             // (What the eye sees: its view, and what the ground and the thick woods hide, put in before anything is listed to be drawn.)
             let part = (&"what the eye sees", Instant::now());

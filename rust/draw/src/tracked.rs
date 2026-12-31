@@ -3,7 +3,6 @@
 use base::bytemuck;
 
 use crate::data::Data;
-use crate::writes::Writes;
 
 /// The list, as the shaders name it.
 pub const LIST: &str = "tracks_";
@@ -82,7 +81,7 @@ impl Tracked {
         self.round = None;
     }
     /// All of them told anew round the eye, the latest first (those past the room left out). `airless`: whether their world has no air.
-    pub fn anew(&mut self, queue: &wgpu::Queue, data: &Data, eye: [f64; 2], airless: bool, all: impl Iterator<Item = Told>) {
+    pub fn anew(&mut self, queue: &crate::Queue, data: &Data, eye: [f64; 2], airless: bool, all: impl Iterator<Item = Told>) {
         let list = self.listed(airless, all);
         self.round = Some(eye);
         if let Some(b) = data.buffers.get(LIST) {
@@ -107,7 +106,7 @@ impl Tracked {
         list
     }
     /// One more told. False: there is no room left, and all are to be told anew.
-    pub fn one(&mut self, queue: &wgpu::Queue, data: &Data, m: &Told) -> bool {
+    pub fn one(&mut self, queue: &crate::Queue, data: &Data, m: &Told) -> bool {
         if self.each.len() == ROOM {
             return false;
         }
@@ -144,11 +143,11 @@ impl crate::scene::Scene {
         self.tracked.forget();
     }
     /// The prints within `REACH` of the eye, the latest first.
-    pub fn tracks_told(&mut self, queue: &wgpu::Queue, eye: [f64; 2], airless: bool, all: impl Iterator<Item = Told>) {
+    pub fn tracks_told(&mut self, queue: &crate::Queue, eye: [f64; 2], airless: bool, all: impl Iterator<Item = Told>) {
         self.tracked.anew(queue, &self.data, eye, airless, all);
     }
     /// One more, and the ground there painted again.
-    pub fn track_left(&mut self, queue: &wgpu::Queue, m: &Told) {
+    pub fn track_left(&mut self, queue: &crate::Queue, m: &Told) {
         if !self.tracked.one(queue, &self.data, m) {
             self.tracked.forget();
         }
@@ -156,7 +155,7 @@ impl crate::scene::Scene {
     }
     /// One of those within `reach` m of the eye that has faded since it was told, told as it is now (`left`: how much of it is), the ground there painted again: to be
     /// asked once a second. Whether there was one.
-    pub fn tracks_fade(&mut self, queue: &wgpu::Queue, eye: [f64; 2], reach: f64, left: impl Fn(&Told) -> f32) -> bool {
+    pub fn tracks_fade(&mut self, queue: &crate::Queue, eye: [f64; 2], reach: f64, left: impl Fn(&Told) -> f32) -> bool {
         let Some(k) = self.tracked.faded(eye, reach, left) else { return false };
         let m = self.tracked.each[k];
         if let Some(b) = self.data.buffers.get(LIST) {

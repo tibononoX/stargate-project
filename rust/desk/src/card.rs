@@ -13,7 +13,7 @@ const BLOCK: u64 = 32;
 pub struct Card {
     pub adapter: wgpu::Adapter,
     pub device: wgpu::Device,
-    pub queue: wgpu::Queue,
+    pub queue: draw::Queue,
     pub name: String,
     /// Its driver, as it tells it.
     pub driver: String,
@@ -93,7 +93,7 @@ impl Card {
         let lost = Arc::new(AtomicBool::new(false));
         let told = lost.clone();
         device.set_device_lost_callback(move |_, _| told.store(true, Relaxed));
-        Card { name: format!("{}, {:?}", of.name, of.backend), driver: format!("{} {}", of.driver, of.driver_info), adapter, device, queue, instance, shown: Default::default(), lost, short: Default::default() }
+        Card { name: format!("{}, {:?}", of.name, of.backend), driver: format!("{} {}", of.driver, of.driver_info), adapter, device, queue: queue.into(), instance, shown: Default::default(), lost, short: Default::default() }
     }
 
     /// From now on, one that has no memory left for what is asked of it is taken as lost, for whoever looks at `lost` each frame and makes all again on

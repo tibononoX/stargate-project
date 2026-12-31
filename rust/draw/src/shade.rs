@@ -9,7 +9,6 @@ use crate::data::Data;
 use crate::groups::Source;
 use crate::programs::{Made, Programs};
 use crate::scene::Scene;
-use crate::writes::Writes;
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 pub const BIAS: wgpu::DepthBiasState = wgpu::DepthBiasState { constant: 3, slope_scale: 0.3, clamp: 0.0 };
@@ -81,7 +80,7 @@ impl Shade {
         Ok(Shade { into, quarters, see, groups })
     }
     /// Drawn again. False: its program is not there yet.
-    pub fn draw(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, shared: &[wgpu::BindGroup; 3], data: &Data, told: (&[Quarter], &[f32; 16])) -> bool {
+    pub fn draw(&self, queue: &crate::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, shared: &[wgpu::BindGroup; 3], data: &Data, told: (&[Quarter], &[f32; 16])) -> bool {
         let Some(Made::Draws(program)) = programs.get("shade", None) else { return false };
         let many = told.0.len().min(4 * ROOM);
         queue.put(&self.quarters, 0, bytemuck::cast_slice(&told.0[..many]));

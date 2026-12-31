@@ -8,7 +8,6 @@ use base::profile::{Lane, Profiler};
 use draw::given::Given;
 use draw::scene::Scene;
 use draw::times::Times;
-use draw::writes::Writes;
 use packet::Packet;
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, ElementState, WindowEvent};
@@ -351,9 +350,9 @@ impl Running {
         let Some(frame) = frame else { return Ok(Default::default()) };
         let _open = self.profiler.span(Lane::Frame, &"drawn");
         let into = frame.texture().create_view(&Default::default());
-        draw::writes::open(&s.card.device, &s.card.queue);
+        s.card.queue.open(&s.card.device);
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
-        s.times.iter_mut().for_each(|t| t.opens(&mut encoder));
+        s.times.iter_mut().for_each(|t| t.opens(&s.card.queue.laps, &mut encoder));
         // (The pads: their presses to the screens; to play, unless a screen holds them.)
         let pads = self.profiler.span(Lane::Frame, &"the pads");
         if o.told.drive.is_none() || o.told.pads {
@@ -700,8 +699,6 @@ impl ApplicationHandler for App {
         if let Some(r) = &mut self.running {
             r.kept(&self.o, true);
         }
-        // (Let go of while the card still stands, not as the thread ends.)
-        draw::writes::shut();
         // (What was asked, written as it closes.)
         if let (Some(file), Some(f)) = (&self.o.told.keep, self.running.as_ref().and_then(|r| r.flown.as_ref())) {
             let _ = std::fs::write(file, f.kept());

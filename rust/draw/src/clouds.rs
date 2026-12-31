@@ -11,7 +11,6 @@ use world::worlds::Placed;
 
 use crate::scene::Scene;
 use crate::weather_map::{READ, WeatherMap};
-use crate::writes::Writes;
 
 /// Its block and its shapes, as the shaders name them.
 const BLOCK: &str = "clouded_";
@@ -45,7 +44,7 @@ impl Clouds {
 
 impl Scene {
     /// Its world's, made on this card: its map's programs asked for, the shapes (`shapes::made`) given.
-    pub fn clouds_put(&mut self, (device, queue, pool): (&wgpu::Device, &wgpu::Queue, &Pool), p: &Placed, block: &[u8]) -> Result<(), String> {
+    pub fn clouds_put(&mut self, (device, queue, pool): (&wgpu::Device, &crate::Queue, &Pool), p: &Placed, block: &[u8]) -> Result<(), String> {
         let map = WeatherMap::new(device, queue, pool, &self.trust, p, SIDE);
         let side = shapes::SIDE as u32;
         let d = wgpu::TextureDescriptor {
@@ -108,7 +107,7 @@ impl Scene {
     }
     /// A beat: its map's share of it, `hours` since the epoch, the eye the way `eye` in its map's frame, the showers round it and how much of them is seen, then this frame's block. Whether its map is whole; its clouds
     /// are drawn once it is.
-    pub fn clouds_told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, of: (&Weather, &Placed), at: (f64, [f64; 3]), (showers, block): ((&[Shower], f32), &Block)) -> bool {
+    pub fn clouds_told(&mut self, queue: &crate::Queue, encoder: &mut wgpu::CommandEncoder, of: (&Weather, &Placed), at: (f64, [f64; 3]), (showers, block): ((&[Shower], f32), &Block)) -> bool {
         let ready = crate::list::FRAME.iter().find(|p| p.name == "clouds").is_some_and(|p| self.programs.ready(p));
         let Some(map) = &mut self.clouds.map else { return false };
         map.rained(queue, encoder, showers.0, at, showers.1);

@@ -6,7 +6,6 @@
 use std::cell::Cell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
-use crate::writes::Writes;
 
 /// How many points over its disc; how far out on it they go, in its radius. Each reading is taken whole: today's took 0.6 of each, and a sun gone behind
 /// the leaves was still told some thousandths seen frames after, its glare a sun drawn where none is seen (2026-12-21).
@@ -75,7 +74,7 @@ impl SunSeen {
         }
     }
     /// Asked again once the last is read: `see` as the land's draws have it; `suns` the way to each one's middle in the land's frame, and its radius (0: none).
-    pub fn ask(&mut self, queue: &wgpu::Queue, see: &[f32; 16], suns: [[f32; 4]; SUNS]) {
+    pub fn ask(&mut self, queue: &crate::Queue, see: &[f32; 16], suns: [[f32; 4]; SUNS]) {
         if self.state != State::Idle {
             return;
         }

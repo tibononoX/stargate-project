@@ -20,7 +20,7 @@ pub(crate) type Window = ([u32; 2], wgpu::TextureFormat);
 /// What a world's scene drawn beside one's own is opened with, on any thread: 40 ms and more in one of the game's frames, till 2026-12-25.
 pub(crate) struct Opens {
     device: wgpu::Device,
-    queue: wgpu::Queue,
+    queue: draw::Queue,
     of: Of,
     kind: &'static str,
     window: Window,
@@ -53,7 +53,7 @@ pub(crate) struct Baking {
     pub into: Elsewhere,
     pub by: Halver,
 }
-pub(crate) fn baking((device, queue): (&wgpu::Device, &wgpu::Queue), pool: &Pool, (place, side): (&Arc<Placed>, u32), by: Option<&Halver>) -> Asked<Baking> {
+pub(crate) fn baking((device, queue): (&wgpu::Device, &draw::Queue), pool: &Pool, (place, side): (&Arc<Placed>, u32), by: Option<&Halver>) -> Asked<Baking> {
     let (device, queue, place, by) = (device.clone(), queue.clone(), place.clone(), by.cloned());
     crate::laying::beside(pool, Need::Ahead, move || {
         let [a, b, c] = draw::ground::map_cubes(&device, &queue, &place);

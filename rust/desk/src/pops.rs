@@ -6,7 +6,6 @@
 //! land twice as fine: what it lacks there (what goes or comes slowly, over many frames, the first does not see).
 use base::jobs::Pool;
 use draw::scene::Scene;
-use draw::writes::Writes;
 use rules::light::V3;
 use world::moment::{At, Chart};
 use world::pieces::Detail;

@@ -5,7 +5,6 @@ use std::collections::HashMap;
 
 use base::bytemuck;
 use packet::screens::{Picture, Shapes};
-use crate::writes::Writes;
 
 const SHADER: &str = "
 struct Told { size: vec2f, pad: vec2f };
@@ -112,7 +111,7 @@ impl Screens {
         Screens { pipeline, told, told_group, pictures_layout, samplers, pictures: HashMap::new(), lists: [None, None, None] }
     }
 
-    fn picture(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture) {
+    fn picture(&mut self, device: &wgpu::Device, queue: &crate::Queue, p: &Picture) {
         let [width, height] = p.size;
         if p.rgba.len() != (width * height * 4) as usize || width == 0 || height == 0 {
             return;
@@ -150,7 +149,7 @@ impl Screens {
         );
     }
 
-    fn list(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, which: usize, bytes: &[u8], usage: wgpu::BufferUsages) {
+    fn list(&mut self, device: &wgpu::Device, queue: &crate::Queue, which: usize, bytes: &[u8], usage: wgpu::BufferUsages) {
         let size = (bytes.len() as u64).next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT).max(256);
         if self.lists[which].as_ref().is_none_or(|b| b.size() < size) {
             let size = size.next_power_of_two();
@@ -183,7 +182,7 @@ impl Screens {
     }
 
     /// `shapes` over `into`, a window `size` px.
-    pub fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureView, size: [u32; 2], shapes: &Shapes) {
+    pub fn draw(&mut self, device: &wgpu::Device, queue: &crate::Queue, encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureView, size: [u32; 2], shapes: &Shapes) {
         for p in &shapes.pictures {
             self.picture(device, queue, p);
         }

@@ -1,7 +1,6 @@
 //! Through a gate's water, on the card (`through.wgsl`): what is told of an eye near it or past it, of whoever is in it, of the outline left in it. Past it
 //! the eye sees the place behind it in the world's stead (`pass/beyond.wgsl`), and nothing of that world is drawn once none of it shows.
 use base::bytemuck::{self, Pod, Zeroable};
-use crate::writes::Writes;
 
 pub const BLOCK: &str = "thr";
 
@@ -96,7 +95,7 @@ impl Shown {
 
 impl crate::scene::Scene {
     /// This frame: what is told, what of it is drawn. After the frame's own numbers are (`told`): the sun's light in the eye is put out by it.
-    pub fn through_told(&mut self, queue: &wgpu::Queue, told: &Block, shown: Shown) {
+    pub fn through_told(&mut self, queue: &crate::Queue, told: &Block, shown: Shown) {
         // (Nothing to do with the gate's water, nor a frame ago: told already.)
         let nothing = *told == Block::default() && shown == Shown::default();
         if nothing && self.through == shown && !self.aside.through {

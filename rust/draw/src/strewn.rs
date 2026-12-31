@@ -1,12 +1,11 @@
 //! What lies among the trees, on the card: the rocks' grain, two small blocks of noises every rock is painted with.
 use wgpu::util::DeviceExt;
-use crate::writes::Writes;
 
 /// The grain's two blocks, as the shaders name them: a soft noise and how it climbs; spots, flecks and two more noises.
 pub const GRAIN: [&str; 2] = ["u_relief", "u_marks"];
 
 /// A block of four bytes a place, with its smaller ones (`sizes`: the first `side` a side, each next half as wide).
-pub(crate) fn block(device: &wgpu::Device, queue: &wgpu::Queue, label: &str, side: u32, sizes: &[&[u8]]) -> wgpu::TextureView {
+pub(crate) fn block(device: &wgpu::Device, queue: &crate::Queue, label: &str, side: u32, sizes: &[&[u8]]) -> wgpu::TextureView {
     let bytes = sizes.concat();
     let d = wgpu::TextureDescriptor {
         label: Some(label),
@@ -25,7 +24,7 @@ pub(crate) fn block(device: &wgpu::Device, queue: &wgpu::Queue, label: &str, sid
 /// The rocks' grain on the card, made on any thread that has it: each block with its smaller ones, the first `side` a side.
 pub struct Grain([wgpu::TextureView; 2]);
 impl Grain {
-    pub fn of(device: &wgpu::Device, queue: &wgpu::Queue, side: u32, blocks: [&[&[u8]]; 2]) -> Grain {
+    pub fn of(device: &wgpu::Device, queue: &crate::Queue, side: u32, blocks: [&[&[u8]]; 2]) -> Grain {
         Grain([0, 1].map(|k| block(device, queue, GRAIN[k], side, blocks[k])))
     }
 }
@@ -126,7 +125,7 @@ impl Things {
         self.models.get(kind).is_some_and(Option::is_some)
     }
     /// Those lying this frame, sorted by kind: `lots` says where each kind's begin among `all`.
-    pub fn lie(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, all: &[Lain], lots: &[Lot]) {
+    pub fn lie(&mut self, device: &wgpu::Device, queue: &crate::Queue, all: &[Lain], lots: &[Lot]) {
         let bytes: &[u8] = base::bytemuck::cast_slice(all);
         if self.lying.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
             self.lying = Some(device.create_buffer(&wgpu::BufferDescriptor {

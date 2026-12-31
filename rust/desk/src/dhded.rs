@@ -45,7 +45,7 @@ impl Dhded {
         self.kept.as_ref()
     }
     /// Put on the card, on any thread, if it is not.
-    pub(crate) fn kept_on(&mut self, by: (&wgpu::Device, &wgpu::Queue)) {
+    pub(crate) fn kept_on(&mut self, by: (&wgpu::Device, &draw::Queue)) {
         if self.kept.is_none() {
             let sizes: Vec<&[u8]> = self.pictures.iter().map(|p| p.bytes.as_slice()).collect();
             let first = (self.pictures[0].wide as u32, self.pictures[0].high as u32);

@@ -8,7 +8,6 @@ use crate::bound::made;
 use crate::groups::Source;
 use crate::horizon::FORMAT;
 use crate::programs::Made;
-use crate::writes::Writes;
 
 /// Its block, the gain it is laid with, and its picture, as the shaders name them.
 pub const BLOCK: &str = "pff";
@@ -102,7 +101,7 @@ impl crate::scene::Scene {
         self.regroup(device)
     }
     /// Each puff's place this frame, nearest first (eight numbers each).
-    pub fn kawoosh_places(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), places: &[f32]) {
+    pub fn kawoosh_places(&mut self, (device, queue): (&wgpu::Device, &crate::Queue), places: &[f32]) {
         let bytes: &[u8] = bytemuck::cast_slice(places);
         match &self.kawoosh.places {
             Some((buffer, room)) if *room >= bytes.len() => queue.put(buffer, 0, bytes),
@@ -116,7 +115,7 @@ impl crate::scene::Scene {
     }
     /// A draw of it into its samples, as its program is told: which mesh (puffs, body, tufts), so many of its triangles' corners, so many times;
     /// `lit`: its second pass, its colour where its first left its depth.
-    pub fn kawoosh_drawn(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), told: &made::Puffs, (mesh, count, times): (usize, u32, u32), lit: bool) {
+    pub fn kawoosh_drawn(&mut self, (device, queue): (&wgpu::Device, &crate::Queue), told: &made::Puffs, (mesh, count, times): (usize, u32, u32), lit: bool) {
         if self.kawoosh.places.is_none() {
             self.kawoosh_places((device, queue), &[0.0; 8]);
         }
@@ -149,7 +148,7 @@ impl crate::scene::Scene {
         self.kawoosh.fresh = false;
     }
     /// Its picture as it is laid: smeared as its program is told, or as it was drawn.
-    pub fn kawoosh_resolved(&self, (device, queue): (&wgpu::Device, &wgpu::Queue), smear: Option<&made::Smear>) {
+    pub fn kawoosh_resolved(&self, (device, queue): (&wgpu::Device, &crate::Queue), smear: Option<&made::Smear>) {
         let Some(picture) = &self.kawoosh.picture else { return };
         let mut encoder = device.create_command_encoder(&Default::default());
         let (Some(told), Some(block), Some(Made::Draws(program))) = (smear, self.data.buffers.get(crate::horizon::SMEAR), self.programs.get("smear", None)) else {
@@ -173,7 +172,7 @@ impl crate::scene::Scene {
         queue.send(encoder.finish());
     }
     /// Whether its picture is laid over the view this frame, and with what gain.
-    pub fn kawoosh_laid(&mut self, queue: &wgpu::Queue, gain: Option<f32>) {
+    pub fn kawoosh_laid(&mut self, queue: &crate::Queue, gain: Option<f32>) {
         self.kawoosh.shown = gain.is_some() && self.kawoosh.picture.is_some();
         if let (Some(gain), Some(b)) = (gain, self.data.buffers.get(GAIN)) {
             queue.put(b, 0, bytemuck::cast_slice(&[gain, 0.0, 0.0, 0.0]));

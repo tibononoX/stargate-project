@@ -44,7 +44,7 @@ impl crate::flown::Flown {
         m.each.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
     }
     /// A beat: the tracks on the ground (`tracked.rs`), then all of these told.
-    pub(crate) fn presses_beat(&mut self, scene: &mut Scene, queue: &wgpu::Queue, s: f64) {
+    pub(crate) fn presses_beat(&mut self, scene: &mut Scene, queue: &draw::Queue, s: f64) {
         self.tracks_beat(scene, queue, s);
         self.marks_near(s);
         let (eye, r, chart, now) = (self.eye_there(), self.over.radius(), &self.over.under.chart, self.when.time / 1000.0);

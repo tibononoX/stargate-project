@@ -10,7 +10,6 @@ use crate::data::Data;
 use crate::groups::Groups;
 use crate::programs::{Made, Programs};
 use crate::times::Times;
-use crate::writes::Writes;
 
 /// Each picture's whole and its smaller copies: where each begins, how long its rows are, how wide it is, points (`SEA_COPIES_`); how long they are together.
 const COPIES: [[u32; 3]; 6] = [[0, 256, 256], [65536, 128, 128], [81920, 64, 64], [86016, 32, 32], [87040, 32, 16], [87552, 32, 8]];
@@ -117,7 +116,7 @@ impl Waves {
         data.pictures.insert(PICTURE.into(), self.view.clone());
     }
     /// What a moment tells of them.
-    pub(crate) fn told(&mut self, queue: &wgpu::Queue, (ask, told): &(Ask, Told)) {
+    pub(crate) fn told(&mut self, queue: &crate::Queue, (ask, told): &(Ask, Told)) {
         queue.put(&self.ask, 0, bytemuck::bytes_of(ask));
         queue.put(&self.told, 0, bytemuck::bytes_of(told));
         // (All but the clock.)
@@ -203,7 +202,7 @@ impl Waves {
 
 /// How the sea leans along x and z at places, the spread left to its roughness and how high it stands, m; then how much of the pixel is white; made and read on the card and waited for: for tests, never in
 /// a frame. Each place: how far off the eye, m along its chart; how wide a pixel is there, m; 1 on a lake.
-pub fn asked(device: &wgpu::Device, queue: &wgpu::Queue, (ask, told): (&Ask, &Told), places: &[[f32; 4]]) -> Result<Vec<[[f32; 4]; 2]>, String> {
+pub fn asked(device: &wgpu::Device, queue: &crate::Queue, (ask, told): (&Ask, &Told), places: &[[f32; 4]]) -> Result<Vec<[[f32; 4]; 2]>, String> {
     use wgpu::BufferUsages as U;
     let mut waves = Waves::new(device);
     let size = size_of_val(places) as u64;

@@ -27,11 +27,10 @@ fn a_lost_card_is_met() {
     }
 }
 
-/// What a frame writes by memory kept from frame to frame, as the window's do (`draw::writes`), lands as the queue's own writes do: each there for the
+/// What a frame writes by memory kept from frame to frame, as the window's do (`draw::Queue`), lands as the queue's own writes do: each there for the
 /// orders sent after it and not for those before, short ones and long ones in the order they were put, frame after frame.
 #[test]
 fn what_is_written_by_kept_memory_is_the_same() {
-    use draw::writes::{self, Writes};
     // (Over a megabyte, which goes the queue's own way: more than one kept piece holds.)
     const SHORT: usize = 256;
     const LONG: usize = 3 << 19;
@@ -45,7 +44,7 @@ fn what_is_written_by_kept_memory_is_the_same() {
     };
     let goes = |kept: bool| -> Vec<Vec<u8>> {
         if kept {
-            writes::open(device, queue);
+            queue.open(device);
         }
         let to = buffer(wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC);
         let seen: Vec<_> = (0..12u8)
@@ -68,7 +67,7 @@ fn what_is_written_by_kept_memory_is_the_same() {
                 there
             })
             .collect();
-        writes::shut();
+        queue.shut();
         seen.iter().map(read_back).collect()
     };
     let (own, kept) = (goes(false), goes(true));
@@ -92,10 +91,10 @@ fn a_frame_s_other_work_is_told_by_stretches() {
         let read = times.read;
         let mut encoder = card.device.create_command_encoder(&Default::default());
         if opened {
-            times.opens(&mut encoder);
+            times.opens(&card.queue.laps, &mut encoder);
         }
-        draw::laps::lap(&mut encoder, "one");
-        draw::laps::whole(&mut encoder, "whole", |encoder| draw::laps::lap(encoder, "within"));
+        card.queue.laps.lap(&mut encoder, "one");
+        card.queue.laps.whole(&mut encoder, "whole", |encoder| card.queue.laps.lap(encoder, "within"));
         s.draw(&card.queue, &mut encoder, None, Some(&mut times));
         card.queue.submit([encoder.finish()]);
         for _ in 0..3 {
