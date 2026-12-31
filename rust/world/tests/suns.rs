@@ -232,9 +232,13 @@ fn the_other_sun_lights_from_its_own_side() {
 }
 
 fn opened(sky: &Sky, hour: &Hour) -> Wanted {
+    opened_from(sky, hour, &Eye::GATE)
+}
+fn opened_from(sky: &Sky, hour: &Hour, eye: &Eye) -> Wanted {
     let table = SkyLight { values: vec![[0.05; 3]; 1024], top: sky.air.top };
-    let read = Read { sky: 0.3 * lum(hour.star), below: 0.1 * lum(hour.star) };
-    sky.wanted(hour, &Eye::GATE, &table, Some(read), &Round { reflects: 0.2, lamps: [0.0; 3], sun_seen: 1.0, look: None, room: None })
+    let bright = lum(hour.star) * hour.left();
+    let read = Read { sky: 0.3 * bright, below: 0.1 * bright };
+    sky.wanted(hour, eye, &table, Some(read), &Round { reflects: 0.2, lamps: [0.0; 3], sun_seen: 1.0, look: None, room: None })
 }
 /// A flare lights the day and the eye does not close for it, or it would not be seen; a great one closes it but the last half. The player's comfort takes it away.
 #[test]
@@ -271,6 +275,20 @@ fn a_flare_is_seen() {
     }
 }
 
+/// The eye opens to an eclipse from high up as from the ground: the land under it was told as by day, the eye closed to it, and 12 km up all was black.
+#[test]
+fn an_eclipse_is_seen_from_high_up() {
+    let mut hour = Hour::default();
+    let (_, sky, at) = by_day(|f| alone(f, StellarKind::Main, 2700.0..3300.0), &mut hour);
+    let mut open = |much: f64, high: f64| {
+        let eye = Eye { y: high, high, aloft: Some(0.0), ..Eye::GATE };
+        sky.at(at, None, &eye, &mut hour);
+        (hour.eclipsed, hour.hides[0]) = (much, much);
+        opened_from(&sky, &hour, &eye).open
+    };
+    let (ground, high, day) = (open(1.0, 2.0), open(1.0, 12_000.0), open(0.0, 12_000.0));
+    assert!(high > 0.3 * ground && high > 10.0 * day, "{ground} on the ground, {high} from 12 km, {day} there by day");
+}
 /// A sun wholly hidden leaves its sky a dusk, not a gloomy day, and its corona is told, by degrees once nine tenths of it are hidden.
 #[test]
 fn an_eclipse_shows_a_corona() {
