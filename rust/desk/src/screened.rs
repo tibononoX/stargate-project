@@ -489,7 +489,7 @@ mod tests {
             Gets::of(&g, false).points
         });
         assert_eq!(points, [None; 4]);
-        let held = ui::settings::Drawn::ALL.map(|drawn| Gets::of(&Graphics { drawn, ..Graphics::default() }).points);
+        let held = ui::settings::Drawn::ALL.map(|drawn| Gets::of(&Graphics { drawn, ..Graphics::default() }, false).points);
         assert_eq!(held, [Some(1920 * 1080), Some(2560 * 1440), None]);
     }
     /// A small card holds less, at any quality, and is drawn as fine and as far as another; any other has all of it.
