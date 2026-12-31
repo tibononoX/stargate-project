@@ -4,6 +4,8 @@
 // as it is lit, as if none were kept, till its tile's turn (pass/walls.wgsl). A program of its own, a small one: within the land's own, as large as that is, this alone took 1.5 ms.
 // By the eye as it stands, not a hair aside as each frame is drawn: standing still, each point is its own.
 // A layer read by the curve through its points round the place, as `before_` reads the picture before (smoothing.wgsl): read plainly, each frame of walking would blur it.
+// Not divided by how much of it was read: a point with no paint, behind a plant or past an edge, is nothing in every layer, and its share is read in the third (`z`). Taken as
+// paint, as black as nothing is, it left what lies beside it paler at each frame, for its share is under none: pale trails after each plant, in flight.
 fn sharp_(k: i32, at: vec2f, size: vec2f) -> vec4f {
   let mid: vec2f = floor(at - 0.5) + 0.5;
   let f: vec2f = at - mid;
@@ -15,11 +17,9 @@ fn sharp_(k: i32, at: vec2f, size: vec2f) -> vec4f {
   let t0: vec2f = (mid - 1.0) / size;
   let t3: vec2f = (mid + 2.0) / size;
   let t12: vec2f = (mid + w2 / w12) / size;
-  let sum: vec4f = textureSampleLevel(u_wallsWere, held, vec2f(t12.x, t0.y), k, 0.0) * (w12.x * w0.y) +
+  return textureSampleLevel(u_wallsWere, held, vec2f(t12.x, t0.y), k, 0.0) * (w12.x * w0.y) +
     textureSampleLevel(u_wallsWere, held, vec2f(t0.x, t12.y), k, 0.0) * (w0.x * w12.y) + textureSampleLevel(u_wallsWere, held, t12, k, 0.0) * (w12.x * w12.y) +
     textureSampleLevel(u_wallsWere, held, vec2f(t3.x, t12.y), k, 0.0) * (w3.x * w12.y) + textureSampleLevel(u_wallsWere, held, vec2f(t12.x, t3.y), k, 0.0) * (w12.x * w3.y);
-  let all_: f32 = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
-  return clamp(sum / all_, vec4f(0.0), vec4f(1.0));
 }
 
 @fragment
@@ -41,5 +41,8 @@ fn pixels(@builtin(position) at: vec4f) -> Laid {
     let p: vec2i = vec2i(at.xy);
     return Laid(textureLoad(u_wallsWere, p, 0, 0), vec4f(textureLoad(u_wallsWere, p, 1, 0).xy, far_), textureLoad(u_wallsWere, p, 2, 0), textureLoad(u_wallsWere, p, 3, 0));
   }
-  return Laid(sharp_(0, on, size), vec4f(sharp_(1, on, size).xy, far_), vec4f(textureSampleLevel(u_wallsWere, held, on / size, 2, 0.0).xy, 1.0, 0.0), textureSampleLevel(u_wallsWere, held, on / size, 3, 0.0));
+  let share: f32 = max(sharp_(2, on, size).z, 0.5);
+  let c: vec4f = clamp(sharp_(0, on, size) / share, vec4f(0.0), vec4f(1.0));
+  let leans: vec2f = clamp(sharp_(1, on, size).xy / share, vec2f(0.0), vec2f(1.0));
+  return Laid(c, vec4f(leans, far_), vec4f(textureSampleLevel(u_wallsWere, held, on / size, 2, 0.0).xy, 1.0, 0.0), textureSampleLevel(u_wallsWere, held, on / size, 3, 0.0));
 }
