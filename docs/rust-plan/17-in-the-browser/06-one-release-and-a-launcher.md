@@ -96,6 +96,15 @@ number, a run sent twice counts once. The site gives a list (each run's number, 
 **The form** is today's (`rust/overview/src/read/runs.rs` reads it), with a form's number, the release and its commit in the first line (`build` says 0.1.0 whatever the release), each setting by its name, the
 crash report's name in the run. No new kind of line may have a key `facts`, `first`, `late`, `said`, `end` or `frames`.
 
+## Linux
+
+Asked by the owner on 2026-12-31 ("Do you think we can compile it for linux as well?"), and settled the same day: **Proton first**, the Windows game as it is in Steam's own Wine; a version of Linux's own waits for what that gives.
+
+- **What is known.** In plain Wine on Fedora the launcher installs itself, starts the game and sends its run; the game stops at once, for that Wine offers no DirectX 12 card (ticket 292). Proton brings its own. No try in Proton has come back yet.
+- **The way round**: the game by Vulkan, its own setting "Graphics API", which is out of reach for one who never sees the menu: `{"graphics":{"api":"Vulkan"}}` in `settings.json`, in the player's folder (`player/Live`). 0.2.0 as players have it was opened once so on this computer (`--vulkan`): the same picture as by DirectX 12, but its ships' and its sky's programs took a minute each to be compiled the first time. Not tried in Wine.
+- **What would spare it**: Vulkan asked for by itself where DirectX 12 finds no card (`Card::made`, `desk/src/card.rs`). Not agreed yet.
+- **A Linux version of its own** would need: the game built there, Vulkan alone (`desk/src/card.rs` asks for DirectX 12 by default; most of what is Windows' has its other side already); the launcher's downloads, sums, signature, marks and folders without Windows (`launcher/src/site.rs`, `sums.rs`, `marks.rs`, `home.rs`); a release that carries both games; Linux's tools here, asked of the owner first; a Linux computer with a graphics card to try it on.
+
 ## For the owner to say
 
 Told to the owner with the plan, as what is done unless they say otherwise.
