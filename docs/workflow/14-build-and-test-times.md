@@ -102,7 +102,7 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
   - `desk` card keeps its own scenes: one of its tests loses the card on purpose, the other draws the same picture by two sets of programs.
   - `desk` seamless opens one world for its one test, and memory shares since this step.
   - `ascended` bounded: one view for its three tests, each setting its patch as the viewer does: 3 min, from 10. `world` lamp takes 68 s in all: left as it is.
-  - Next: `ascended` textures (3), `world` small_lakes (2).
+  - `ascended` textures and `world` small_lakes, read on 2026-12-31 and left as they are: one test each beside timings, one view opened, five worlds each made once. That was the last of the list: ND3 is done.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 
