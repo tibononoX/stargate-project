@@ -78,6 +78,9 @@ impl Running {
         self.window.set_title(&self.title);
         #[cfg(target_arch = "wasm32")]
         crate::web::titled(&self.title);
+        if let Some(s) = &self.scene {
+            self.telemetry.sized(s.size(), s.drawn());
+        }
         let mut flown = self.flown.as_mut();
         self.telemetry.told(self.screen.times.as_ref().map(|t| &t.all[..]), &self.profiler, || crate::telemetry::Place {
             world: flown.as_ref().map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),

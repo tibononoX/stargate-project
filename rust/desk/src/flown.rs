@@ -375,6 +375,10 @@ impl Flown {
     pub fn widen(&mut self, degrees: f32) {
         self.wide = (degrees / 2.0).to_radians().tan();
     }
+    /// Its frames drawn at so many points at the most from the next beat on (`points`).
+    pub fn drawn_at(&mut self, most: Option<u32>) {
+        self.points = most;
+    }
     /// Its land drawn so fine from now on: made again round one.
     pub fn detailed(&mut self, d: Detail) {
         if d != self.detail {

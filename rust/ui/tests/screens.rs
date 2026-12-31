@@ -38,6 +38,12 @@ fn settings_are_written_and_read_again() {
     let old = Settings::read(r#"{"game":{"clock":"Held","wide":70,"units":"Feet"},"sound":{"whole":0.5}}"#);
     assert_eq!((old.game.wide, old.game.units, old.sound.whole, old.game.person), (70.0, Units::Feet, 0.5, Person::Man));
     assert!(!old.written().contains("clock"));
+    // (A quality kept before its worlds were drawn at fewer points at Low: all its parts are that quality's; one's own parts stay one's own.)
+    use ui::settings::Drawn;
+    let low = Settings::read(r#"{"graphics":{"quality":"Low","land":"Low","ground":"Low","trees":"Low","grass":"Low"}}"#).graphics;
+    assert_eq!((low.drawn, low.drawn.points()), (Drawn::P1080, Some(1920 * 1080)));
+    let own = Settings::read(r#"{"graphics":{"quality":null,"land":"Low"}}"#).graphics;
+    assert_eq!((own.quality, own.drawn, own.drawn.points()), (None, Drawn::Window, None));
 }
 
 #[test]
