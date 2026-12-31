@@ -94,7 +94,7 @@ impl Belt {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// What the card answers at once, as it does with no page to wait in.
@@ -103,14 +103,18 @@ mod tests {
         let std::task::Poll::Ready(t) = std::pin::pin!(asked).poll(&mut by) else { panic!("a card that is waited for") };
         t
     }
+    /// A card, where there is one, and the way to write to it.
+    pub(crate) fn a_card() -> Option<(wgpu::Device, crate::writes::Queue)> {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let adapter = now(instance.request_adapter(&Default::default())).ok()?;
+        let (device, queue) = now(adapter.request_device(&Default::default())).expect("a card");
+        Some((device, queue.into()))
+    }
 
     /// What the card has not read yet takes a piece each; once that is over they go, all but what a frame needs, and what is written still lands.
     #[test]
     fn what_a_burst_took_is_let_go() {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let Ok(adapter) = now(instance.request_adapter(&Default::default())) else { return };
-        let (device, queue) = now(adapter.request_device(&Default::default())).expect("a card");
-        let queue: crate::writes::Queue = queue.into();
+        let Some((device, queue)) = a_card() else { return };
         let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
         let to = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: 2 * PIECE, usage, mapped_at_creation: false });
         let mut belt = Belt::new(&device);
