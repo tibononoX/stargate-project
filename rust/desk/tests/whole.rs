@@ -89,26 +89,30 @@ fn a_moving_eye_leaves_no_trail() {
     });
 }
 
-/// Drawn at a quarter of its points, the frames together show the view as it is with all of them: nearer to it by far than one such frame made larger.
+/// Drawn at a quarter of its points, the frames together show the view as it is with all of them: nearer to it by far than one such frame made larger. The world as
+/// it was told for the whole view, so that nothing but the points differs.
 #[test]
 fn a_quarter_of_the_points_is_brought_up_to_the_window() {
     on_3000(From { place: [0.0, 0.0, 2.0, 30.0, 4.0], hour: Some(10.0), now: Some(0.0), clear: true, ..From::default() }, [640, 360], |card, pool, f, scene| {
-        let mut seen = |most: Option<u32>, edges: Edges| {
-            f.drawn_at(most);
+        f.settled(card, pool, scene).expect("settled");
+        let mut seen = |name: &str, most: Option<u32>, edges: Edges| {
+            scene.drawn_as(&card.device, &card.queue, most).expect("drawn so");
             scene.smoothing().edges = edges;
-            f.settled(card, pool, scene).expect("settled");
             let p = desk::bench::picture(card, scene).expect("a picture");
+            if let Ok(to) = std::env::var("STARGATE_LOOK") {
+                std::fs::write(format!("{to}-{name}.rgba"), &p).expect("written");
+            }
             (p, scene.size(), scene.drawn_size())
         };
-        let (all, window, drawn) = seen(None, Edges::Frames);
+        let (all, window, drawn) = seen("all", None, Edges::Frames);
         assert_eq!([window, drawn], [[640, 360]; 2]);
-        let (brought, window, drawn) = seen(Some(320 * 180), Edges::Frames);
+        let (brought, window, drawn) = seen("brought", Some(320 * 180), Edges::Frames);
         assert_eq!([window, drawn], [[640, 360], [320, 180]]);
-        let (larger, ..) = seen(Some(320 * 180), Edges::Off);
+        let (larger, ..) = seen("larger", Some(320 * 180), Edges::Off);
+        let _ = seen("again", None, Edges::Frames);
         let (ours, one) = (apart(&brought, &all, 24), apart(&larger, &all, 24));
         println!("of 255 from the whole view, and % of its pixels over 24: the frames together {:.3} {:.3}, one alone {:.3} {:.3}", ours.0, 100.0 * ours.1, one.0, 100.0 * one.1);
         assert!(ours.0 < 0.7 * one.0 && ours.1 < 0.6 * one.1, "{ours:?} {one:?}");
-        f.drawn_at(None);
     });
 }
 

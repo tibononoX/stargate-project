@@ -63,6 +63,9 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, (repor
     flown.tint_levels(t.levels);
     (flown.over.suns.reach, flown.over.light.still) = (t.sunmap, t.lights);
     t.quality.iter().for_each(|l| crate::screened::drawn_at(&mut flown, *l));
+    if t.drawn.is_some() {
+        flown.drawn_at(t.drawn);
+    }
     scene.smoothing().edges = t.edges.unwrap_or_default();
     scene.much_told(t.glow, t.squeeze);
     reports.watch(&mut scene);

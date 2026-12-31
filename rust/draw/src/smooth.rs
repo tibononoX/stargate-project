@@ -201,7 +201,7 @@ mod tests {
     #[test]
     fn begun_again_it_goes_through_the_same_places() {
         let mut s = Smooth::default();
-        let mut some = |s: &mut Smooth, n: u32| (0..n).map(|_| (s.step(Some(STILL), [800, 400]).0, s.grain())).collect::<Vec<_>>();
+        let some = |s: &mut Smooth, n: u32| (0..n).map(|_| (s.step(Some(STILL), [800, 400]).0, s.grain())).collect::<Vec<_>>();
         let first = some(&mut s, 5);
         some(&mut s, 7);
         s.begins();
