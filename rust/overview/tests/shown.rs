@@ -85,6 +85,7 @@ struct All {
     pictured: Vec<overview::read::pictured::Sent>,
     bugs: Vec<Bug>,
     runs: Vec<Arc<Run>>,
+    mine: Option<overview::read::mine::Played>,
     players: Option<overview::read::players::Told>,
     written: BTreeMap<PathBuf, Vec<String>>,
 }
@@ -145,6 +146,7 @@ impl All {
             pictured: Vec::new(),
             bugs: Vec::new(),
             runs: Vec::new(),
+            mine: None,
             players: None,
             written: BTreeMap::from([("x:/repo/.claude/worktrees/a".into(), vec!["rust/sea.rs".to_string()])]),
         }
@@ -161,6 +163,7 @@ impl All {
             issues: &self.issues,
             logs: &[],
             runs: &self.runs,
+            mine: self.mine.as_ref(),
             span,
             players: self.players.as_ref(),
             over: Some(Span::Today),

@@ -5,10 +5,14 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use crate::list::{FRAME, Pass, Res, life};
 
 pub const DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth32FloatStencil8;
+/// The water near the eye, from above (`waters.rs`).
+pub const BEDS_AS: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Uint;
 pub const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// Kinds of tiles, as the sorting numbers them: 1, far colours or sea in it; 2, a volcano's reach; 4, near land, with its ground's textures. Then open sea's;
 /// 4 and 5 where none of it is at one's feet; 5 where a glacier's clear ice is near, seen into; 5 where a frozen lake may be.
 pub const KINDS: u32 = 13;
+/// How many numbers a tile of clear ice has for the cracks its pixels may see (`FOUND_`, ground/found.wgsl and pass/sort.wgsl).
+const FOUND: u64 = 32;
 /// Their lists: one a kind, then the tiles that may hold a wall of rock, whatever their kind (`pass/walls.wgsl`).
 pub const LISTS: u32 = KINDS + 1;
 
@@ -30,8 +34,10 @@ pub fn made(r: Res) -> Option<Made> {
     Some(match r {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
         Res::Normal => one(F::Rg32Uint, 8),
-        Res::Walls | Res::WallsWere => Made { layers: 4, ..one(COLOUR, 4) },
+        Res::Walls | Res::WallsWere => Made { layers: 3, ..one(COLOUR, 4) },
         Res::Depth => one(DEEP, 8),
+        // (No marks in it: `frame.rs` `marks_ops`.)
+        Res::Topped => one(F::Depth32Float, 4),
         // (Light, in floats. Read back by a test.)
         Res::Colour => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(F::Rgba16Float, 8) },
         // (Alike, so that they share their memory: the one is done with before the other is begun.)
@@ -45,10 +51,10 @@ pub fn made(r: Res) -> Option<Made> {
     })
 }
 
-const PICTURES: [Res; 10] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts, Res::Cast];
+const PICTURES: [Res; 11] = [Res::Packed, Res::Normal, Res::Depth, Res::Topped, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts, Res::Cast];
 /// What a scene drawn only to be laid into another's has none of (`Scene::beside_only`): its smoothing over frames and what it keeps of them, its
 /// sun's rays, its water near the eye.
-pub const NOT_BESIDE: [Res; 4] = [Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
+pub const NOT_BESIDE: [Res; 5] = [Res::Topped, Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
 
 /// What scenes drawn one after the other in a frame have one of between them: each begins it anew in its own frame, and nobody reads it after that (what a
 /// scene drawn beside is laid in by is its colour and its depth, `Scene::as_drawn`). Some 280 MB of the card's a world beside at 2560 x 1440, 120 at 1600 x 900.
@@ -89,7 +95,7 @@ pub struct Pictures {
     views: HashMap<Res, wgpu::TextureView>,
     pub layers: [wgpu::TextureView; 4],
     /// The paint of the walls of rock, twice, which take turns (`Groups::turned`): each whole and by its layers. A point of nothing for one drawn beside, whose walls are painted as they are lit.
-    pub walls: [(wgpu::TextureView, [wgpu::TextureView; 4]); 2],
+    pub walls: [(wgpu::TextureView, [wgpu::TextureView; 3]); 2],
     pub deep: wgpu::TextureView,
     pub marks: wgpu::TextureView,
     pub view: wgpu::Texture,
@@ -148,10 +154,10 @@ impl Pictures {
         let (fresh, lists) = by.map(|b| (b.fresh.clone(), b.lists.clone())).unwrap_or_else(|| {
             let fresh = list("the squares, none yet", 16 * u64::from(LISTS), U::COPY_SRC | U::COPY_DST);
             queue.put(&fresh, 0, base::bytemuck::bytes_of(&[[4u32, 0, 0, 0]; LISTS as usize]));
-            bytes += 36 * tiles;
+            bytes += (36 + 4 * FOUND) * tiles;
             (fresh, HashMap::from([
                 (Res::Tiles, list("the tiles", 8 * tiles * u64::from(LISTS), U::STORAGE)),
-                (Res::Burning, list("each tile's volcanoes", 4 * tiles, U::STORAGE)),
+                (Res::Burning, list("each tile's volcanoes, its ice's cracks", 4 * (1 + FOUND) * tiles, U::STORAGE)),
                 (Res::Drawn, list("how the squares are drawn", 16 * u64::from(LISTS), U::STORAGE | U::INDIRECT | U::COPY_DST)),
             ]))
         });
@@ -173,7 +179,7 @@ impl Pictures {
         })
     }
 
-    fn walls(device: &wgpu::Device, [width, height]: [u32; 2]) -> Option<[(wgpu::TextureView, [wgpu::TextureView; 4]); 2]> {
+    fn walls(device: &wgpu::Device, [width, height]: [u32; 2]) -> Option<[(wgpu::TextureView, [wgpu::TextureView; 3]); 2]> {
         let m = made(Res::Walls)?;
         let one = |label| {
             let t = device.create_texture(&wgpu::TextureDescriptor {
@@ -188,7 +194,7 @@ impl Pictures {
                 texture_binding_view_dimension: None,
             });
             let layer = |k| t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: k, array_layer_count: Some(1), ..Default::default() });
-            (t.create_view(&Default::default()), [0, 1, 2, 3].map(layer))
+            (t.create_view(&Default::default()), [0, 1, 2].map(layer))
         };
         Some([one("the walls' paint"), one("the walls' paint, the other")])
     }

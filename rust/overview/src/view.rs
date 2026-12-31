@@ -280,6 +280,7 @@ pub struct Read<'a> {
     pub issues: &'a [Issue],
     pub logs: &'a [Log],
     pub runs: &'a [Arc<Run>],
+    pub mine: Option<&'a crate::read::mine::Played>,
     /// Which of them are shown, by when they were; none, while their page is not.
     pub span: Option<runs::Span>,
     pub players: Option<&'a crate::read::players::Told>,

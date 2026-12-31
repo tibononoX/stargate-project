@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
@@ -8,6 +8,8 @@ use std::time::{Duration, SystemTime};
 const MOST: u64 = 400_000_000;
 const DAY: Duration = Duration::from_secs(86_400);
 const TOOK: &str = "took.txt";
+/// How often the compiler is asked for one text, where it could not be run.
+const TRIES: u32 = 4;
 
 /// A program to start with no window of its own: a game with no console (one driven, the player's) had Windows open a black one for each text compiled,
 /// several at once over the screen (the owner, 2026-12-23: "Hide the windows", ticket 103).
@@ -127,24 +129,50 @@ impl draw::dxil::Dxil for Kept {
         }
     }
 
-    fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Vec<u8>, String> {
-        let (from, part) = (self.own(key, "hlsl"), self.own(key, "part"));
-        std::fs::write(&from, hlsl).map_err(|e| e.to_string())?;
-        // (HLSL 2018: what naga writes. As wgpu asks for it.)
-        let asked = || unseen(&self.compiler).args(["-nologo", "-HV", "2018", "-no-warnings", "-Ges", "-E", entry, "-T", stage, "-Fo"]).arg(&part).arg(&from).output().map_err(|e| e.to_string());
-        let mut told = asked();
-        // (Ended with no word of why, it was cut short from outside, seen once: what is wrong in a text it says. Asked once more.)
-        if told.as_ref().is_ok_and(|t| !t.status.success() && t.stderr.is_empty()) {
-            told = asked();
+    fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Option<Vec<u8>>, String> {
+        let (from, part, words) = (self.own(key, "hlsl"), self.own(key, "part"), self.own(key, "words"));
+        // (What it says goes in a file, not through a pipe: in Wine the reading of one most likely ended, once, with "OS error 731", a wait's answer taken for a fault, and one
+        // such among hundreds of texts stopped the game: the owner's friend in Proton, 2026-12-31, ticket 292.)
+        let asked = || -> std::io::Result<(std::process::ExitStatus, String)> {
+            let mut c = unseen(&self.compiler);
+            c.args(["-nologo", "-HV", "2018", "-no-warnings", "-Ges", "-E", entry, "-T", stage, "-Fo"]).arg(&part).arg(&from);
+            let ended = c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(std::fs::File::create(&words)?).status()?;
+            Ok((ended, String::from_utf8_lossy(&std::fs::read(&words)?).into_owned()))
+        };
+        let mut code = std::fs::write(&from, hlsl).map_err(|e| e.to_string()).map(|()| None);
+        let tries = if code.is_ok() { TRIES } else { 0 };
+        for again in 0..tries {
+            std::thread::sleep(Duration::from_millis(50) * again);
+            code = match asked() {
+                Ok((ended, _)) if ended.success() => std::fs::read(&part).map(Some).map_err(|e| e.to_string()),
+                // (Ended with no word of why, it was cut short from outside, seen once: what is wrong in a text it says.)
+                Ok((ended, said)) if said.trim().is_empty() => Err(format!("it ended with {ended}")),
+                Ok((ended, said)) => {
+                    let _ = std::fs::rename(&from, self.file(key, "hlsl"));
+                    for f in [&part, &words] {
+                        let _ = std::fs::remove_file(f);
+                    }
+                    return Err(format!("{said} (the compiler ended with {ended})"));
+                }
+                Err(e) => Err(e.to_string()),
+            };
+            if code.is_ok() {
+                break;
+            }
         }
         let _ = std::fs::rename(&from, self.file(key, "hlsl"));
-        let told = told?;
-        if !told.status.success() {
-            return Err(format!("{} (the compiler ended with {})", String::from_utf8_lossy(&told.stderr), told.status));
+        let _ = std::fs::remove_file(&words);
+        match code {
+            Ok(code) => {
+                self.named(key, &part);
+                Ok(code)
+            }
+            Err(e) => {
+                eprintln!("the compiler can't be run here, wgpu's is used: {e}");
+                let _ = std::fs::remove_file(&part);
+                Ok(None)
+            }
         }
-        let code = std::fs::read(&part).map_err(|e| e.to_string())?;
-        self.named(key, &part);
-        Ok(code)
     }
 }
 
@@ -170,6 +198,24 @@ mod tests {
         assert_eq!(k.kept(0xab), Some(b"code".to_vec()), "its own from then on");
         assert_eq!(std::fs::read_dir(&mine).expect("there").count(), 1, "nothing half made left");
         std::fs::remove_dir_all(&mine).expect("gone");
+    }
+
+    /// Its code; its words where the text is wrong; none where it can't be run, for wgpu to do it. Nothing half made is left.
+    #[test]
+    fn a_text_wrong_is_told_and_a_compiler_that_cannot_run_is_done_without() {
+        let f = folder("made");
+        let with = |compiler: PathBuf| Kept { folder: f.clone(), others: Vec::new(), compiler, took: Mutex::default() };
+        let good = "float4 p() : SV_Target { return 1; }";
+        assert_eq!(with(f.join("none.exe")).made(1, good, "ps_6_0", "p"), Ok(None));
+        if let Some(dxc) = crate::files::dxc() {
+            let k = with(PathBuf::from(dxc).with_file_name("dxc.exe"));
+            assert!(k.made(2, "float4 p() : SV_Target { return nothing; }", "ps_6_0", "p").is_err_and(|e| e.contains("nothing")));
+            let code = k.made(3, good, "ps_6_0", "p").expect("right").expect("run");
+            assert!(code.starts_with(b"DXBC") && k.kept(3) == Some(code));
+        }
+        let left = std::fs::read_dir(&f).expect("there").flatten().map(|e| e.file_name().into_string().expect("ours"));
+        assert!(left.into_iter().all(|n| n.len() == 16 + 5 && (n.ends_with(".hlsl") || n.ends_with(".dxil"))), "something half made is left");
+        std::fs::remove_dir_all(&f).expect("gone");
     }
 
     #[test]

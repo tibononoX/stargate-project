@@ -5,6 +5,7 @@
 //! while it has none. For who works on the game: built with `driven`, in no player's build; in a page too, its orders by the
 //! browser's storage (`in_a_page.rs`).
 mod answer;
+mod apart;
 mod be;
 mod begins;
 pub mod by_gate;
@@ -343,7 +344,7 @@ fn orders_of(text: &str) -> Result<Vec<(String, Order)>, String> {
 }
 
 /// `--reads=<file>`: a file of orders read, no more, for whoever is about to open a copy for them; each line that is not one said, with why. None: not asked;
-/// else whether all of it is understood; and, for the game, where it is to begin (`begins.rs`).
+/// else whether all of it is understood; and, for the game, where it is to begin (`begins.rs`), and what each order hangs on (`apart.rs`).
 pub fn reads(mut args: impl Iterator<Item = String>) -> Option<bool> {
     let file = args.find_map(|a| a.strip_prefix("--reads=").map(String::from))?;
     let read = std::fs::read_to_string(&file).map_err(|e| format!("{file}: {e}\n")).and_then(|t| orders_of(&t));
@@ -356,6 +357,7 @@ pub fn reads(mut args: impl Iterator<Item = String>) -> Option<bool> {
                     println!("begins done");
                 }
             }
+            all.iter().for_each(|(line, o)| println!("order {}", apart::told(line, o)));
         }
         Err(wrong) => print!("not all of it is understood\n{wrong}"),
     }

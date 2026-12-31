@@ -98,6 +98,8 @@ pub enum Order {
     Sheet(PathBuf),
     /// Counted over so many seconds.
     Frames(f64),
+    /// The view as it stands, each pass's time over so many frames with nothing to wait for (`bench::timed`).
+    Passes(usize),
     World(Which),
     /// The game begun again, as by the pause menu's Respawn.
     Respawn,
@@ -113,6 +115,8 @@ pub enum Order {
     Be(String),
     Hour(f64),
     Worn(f64),
+    /// What the ships, the gate and its DHD bear drawn or not, to time it by.
+    Bears(bool),
     /// How much a flare made on the sun adds at its height, its light = 1; how many minutes of life till then.
     Flare(f64, f64),
     /// Another build of the person one plays, or other clothes, in words (`person.rs`).
@@ -366,6 +370,14 @@ fn expected(w: &mut Words) -> Result<Order, String> {
     }
 }
 
+/// Frames told: how many a second, or what each pass of so many takes.
+fn counted(w: &mut Words, passes: bool) -> Order {
+    if passes { Order::Passes(w.number().map_or(200, |n| n.clamp(1.0, 2000.0) as usize)) } else { Order::Frames(w.number().unwrap_or(5.0)) }
+}
+/// The wear drawn or not (`worn off`), else so many minutes more of it.
+fn worn(w: &mut Words) -> Order {
+    w.on().map_or_else(|_| Order::Worn(w.number().unwrap_or(0.0)), Order::Bears)
+}
 /// A line read; none: nothing on it.
 pub fn read(line: &str) -> Result<Option<Order>, String> {
     let mut words = cut(line)?.into_iter();
@@ -407,7 +419,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             (Place::Named(name, Some(n)), true) => Order::Set(Place::Named(name, None), To::Figure(n as f64)),
             (bar, _) => Order::Set(bar, w.to().ok_or("to what? (2.5, or 40%)")?),
         },
-        "frames" => Order::Frames(w.number().unwrap_or(5.0)),
+        "frames" | "passes" => counted(&mut w, first == "passes"),
         "wait" => waited(&mut w)?,
         "expect" => expected(&mut w)?,
         "screen" => Order::Screen(w.word("all"), w.quoted()),
@@ -436,7 +448,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         }
         "near" => near(&mut w)?,
         "hour" => Order::Hour(w.needed("which hour")?),
-        "worn" => Order::Worn(w.number().unwrap_or(0.0)),
+        "worn" => worn(&mut w),
         "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
         "person" => Order::Person(w.rest()),
         "weather" => Order::Weather(w.on()?),
@@ -584,6 +596,11 @@ mod tests {
         read(line).unwrap_or_else(|e| panic!("{line}: {e}")).unwrap_or_else(|| panic!("{line}: nothing"))
     }
 
+    #[test]
+    fn what_the_wear_costs_is_asked_in_a_view() {
+        assert_eq!([one("passes"), one("passes 50")], [Order::Passes(200), Order::Passes(50)]);
+        assert_eq!([one("worn off"), one("worn on"), one("worn")], [Order::Bears(false), Order::Bears(true), Order::Worn(0.0)]);
+    }
     #[test]
     fn a_body_of_the_sky_is_gone_near_by_its_name() {
         let of = |line: &str| read(line).expect("read").expect("an order");
@@ -736,7 +753,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "find", "what", "sit", "use", "walk", "engine", "leave", "fly", "hover", "land", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "held", "shot", "sheet", "world", "go", "spot", "hour", "worn",
+            "find", "what", "sit", "use", "walk", "engine", "leave", "fly", "hover", "land", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "passes", "wait", "screen", "here", "held", "shot", "sheet", "world", "go", "spot", "hour", "worn",
             "state", "stay", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");

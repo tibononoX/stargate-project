@@ -99,7 +99,7 @@ The uniform is ours, made from cloth that fell on him and not sculpted: the owne
 
 ## Cost
 
-Some 19,000 corners and 25,500 triangles of clothes a figure, his head and hands with them; the picture they wear 4 MB in the program, 16 on the card; 70 joints; a motion match several times a second over some 7,500 recorded moments.
+Some 19,000 corners and 25,500 triangles of clothes a figure, and his head and hands; the picture they wear 4 MB in the program, 16 on the card; 70 joints; a motion match several times a second over some 7,500 recorded moments.
 
 Measured on 2026-12-28, alone, at 2560x1440 on world 3000 at 14 h, a frame there some 11.5 ms of the card (`desk/tests/person/cost.rs`; to measure again: its head says how). What is under 0.1 ms is lost in what the same frame varies by.
 

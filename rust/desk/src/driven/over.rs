@@ -21,7 +21,7 @@ pub struct Over {
     galaxy: Option<crate::whereabouts::Named>,
     watch: crate::watched::Watch,
     /// Frames an order of the world's own has waited.
-    frames: u32,
+    pub(super) frames: u32,
     /// The eye is at the spot asked, its world open.
     placed: bool,
     /// Up from a seat for it.
@@ -131,6 +131,7 @@ impl Over {
                 None => wrong("no hour here"),
             },
             Order::Worn(minutes) => Poll::Ready(Ok(f.ships_later(*minutes))),
+            Order::Bears(on) => Poll::Ready(Ok(f.bears_shown(*on))),
             Order::Weather(on) => {
                 f.clouded.on = *on;
                 done()
@@ -215,6 +216,10 @@ pub fn waits(f: &Flown) -> Option<String> {
     }
     if f.clouded.waits() {
         all.push("its clouds");
+    }
+    // (After an hour jumped to: a night was pictured nearly black, 2026-12-31.)
+    if f.over.light.eye_settles() {
+        all.push("its eye, to the light");
     }
     (!all.is_empty()).then(|| all.join("; "))
 }

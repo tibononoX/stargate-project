@@ -332,8 +332,7 @@ impl WeatherMap {
         let four = |g: &Ground, k: usize| [g.on(), g.skies, g.falls, g.place][k];
         let cells: Vec<[f32; 4]> = (0..4).flat_map(|k| grounds.of.iter().map(move |g| four(g, k))).collect();
         let side = table.size as u32;
-        let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * side), rows_per_image: Some(side) };
-        queue.write_texture(picture.as_image_copy(), bytemuck::cast_slice(&cells), layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 24 });
+        queue.lay(picture.as_image_copy(), bytemuck::cast_slice(&cells), wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 24 });
         true
     }
     /// Its windows round the eye, moved once it is far from their middles: after the first time, one a beat, and none that was moved less than `STAYS` beats ago.

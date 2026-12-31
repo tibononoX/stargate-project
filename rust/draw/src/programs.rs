@@ -390,17 +390,21 @@ impl Order {
     /// A text and its own constants made into a module: by the code kept for it if there is some, its constants then in it.
     fn module(&self, text: &str, stage: Stage, entry: &str, pixels: Option<&str>) -> Result<(wgpu::ShaderModule, Vec<(&'static str, f64)>), String> {
         let text: Cow<'_, str> = self.trust.salt.map_or(text.into(), |s| salted(text, s).into());
+        if let Some(of) = &self.trust.dxil {
+            let constants = self.constants(&text);
+            let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, own: &self.own, unchecked: self.trust.unchecked }.code(&**of)?;
+            // (None: our compiler can't be run on this computer. wgpu's own, slower and kept nowhere, rather than no game.)
+            if let Some(code) = code {
+                return Ok((by_code(&self.device, self.name, entry, &code), Vec::new()));
+            }
+        }
         // (Pixels left out before they are painted where the card can: the same picture where it cannot.)
-        let text: Cow<'_, str> = if self.trust.dxil.is_none() && !self.device.features().contains(wgpu::Features::SHADER_EARLY_DEPTH_TEST) && EARLY.iter().any(|e| text.contains(e)) {
+        let text: Cow<'_, str> = if !self.device.features().contains(wgpu::Features::SHADER_EARLY_DEPTH_TEST) && EARLY.iter().any(|e| text.contains(e)) {
             EARLY.iter().fold(text.into_owned(), |t, e| t.replace(e, "")).into()
         } else {
             text
         };
         let constants = self.constants(&text);
-        if let Some(of) = &self.trust.dxil {
-            let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, own: &self.own, unchecked: self.trust.unchecked }.code(&**of)?;
-            return Ok((by_code(&self.device, self.name, entry, &code), Vec::new()));
-        }
         // (A page's compiler refuses a derivative where pixels of a quad may part, which the others take as drawn: told to take it too.)
         #[cfg(target_arch = "wasm32")]
         let text: Cow<'_, str> = format!("diagnostic(off, derivative_uniformity);\n{text}").into();
@@ -553,6 +557,7 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
         Res::Screen => (screen, 1),
         Res::FarAir => (wgpu::TextureFormat::Rgba16Float, crate::data::AIR[2]),
         Res::Dotted => crate::data::DOTTED,
+        Res::Beds => (pictures::BEDS_AS, 1),
         _ => pictures::made(r).map_or((pictures::COLOUR, 1), |m| (m.format, m.layers)),
     };
     let one = |format| Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL });
@@ -578,7 +583,7 @@ fn before_the_land(base: &str) -> bool {
 
 /// Whether a program lights what another (`_early`) laid the depth of first.
 fn lit_after(base: &str) -> bool {
-    matches!(base, "trees" | "sown" | "gate" | "dhd" | "ship")
+    matches!(base, "trees" | "sown" | "gate" | "dhd" | "ship" | "water")
 }
 
 /// How each program meets the depth and the marks already there.

@@ -103,7 +103,7 @@ static CAVES: [Laid; 2] = [laid(32, Vertex, &KEYED), laid(4, Instance, &LIT_WHIC
 /// What a program's corners are read from, by its name.
 pub(crate) fn of(base: &str) -> &'static [Laid] {
     match base {
-        "pack" | "pages" | "shade" | "water" => &PIECES,
+        "pack" | "pages" | "shade" | "bed" => &PIECES,
         "trees" | "trees_early" | "shady" => &TREES,
         "bake" | "bake_twigs" => &TREES[..1],
         "afar" | "holocards" => &TREES[1..],
