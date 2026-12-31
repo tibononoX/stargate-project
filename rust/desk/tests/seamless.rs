@@ -99,6 +99,25 @@ fn put(f: &mut Flown, to_moon: bool) -> u32 {
     p.id.expect("on the system's map")
 }
 
+/// Drawn (`draws`) till all of that world's land is drawn beside and nothing of it comes any more; given up once no page of it has come for 100 s. A job
+/// done here too between two frames: the pool's threads go after all else on the computer, and beside a build none of them had a turn for all that time.
+fn all_beside(f: &mut Flown, pool: &Pool, planet: u32, draws: &mut dyn FnMut(&mut Flown)) {
+    let (began, mut quiet, mut came) = (std::time::Instant::now(), 0, (0, std::time::Instant::now()));
+    while quiet < 240 && came.1.elapsed().as_secs() < 100 {
+        draws(f);
+        pool.help(1);
+        let far = f.far_beside(planet);
+        let pages = far.map_or(0, |far| far.0);
+        if pages > came.0 {
+            came = (pages, std::time::Instant::now());
+        }
+        let there = f.laid_beside().any(|id| id == planet) && far.is_some_and(|(pages, more)| pages > 0 && !more) && !f.others.making();
+        quiet = if there { quiet + 1 } else { 0 };
+    }
+    println!("beside, nothing more to come, after {:.0} s; its land baked for afar: {:?}", began.elapsed().as_secs_f64(), f.far_beside(planet));
+    assert!(quiet >= 240, "the planet's land drawn beside");
+}
+
 /// One world's frame taking the jumper from another's: what of it is seen.
 fn taken((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut draw::scene::Scene), (way, to_moon): (&str, bool)) -> Vec<String> {
     println!("== {way}");
@@ -130,15 +149,9 @@ fn taken((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut
         card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
         (took, began.elapsed().as_secs_f64() * 1000.0)
     };
-    // (Till the planet's land is drawn beside, all of it, and nothing of it comes any more.)
-    let (began, mut quiet) = (std::time::Instant::now(), 0);
-    while quiet < 240 && began.elapsed().as_secs() < 100 {
+    all_beside(f, pool, planet, &mut |f| {
         drawn(f, scene);
-        let there = f.laid_beside().any(|id| id == planet) && f.far_beside(planet).is_some_and(|(pages, more)| pages > 0 && !more) && !f.others.making();
-        quiet = if there { quiet + 1 } else { 0 };
-    }
-    println!("beside, nothing more to come, after {:.0} s; its land baked for afar: {:?}", began.elapsed().as_secs_f64(), f.far_beside(planet));
-    assert!(quiet >= 240, "the planet's land drawn beside");
+    });
     let seen = |scene: &draw::scene::Scene| draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
     let keep = std::env::var("SEEN").ok();
     let kept = |name: &str, p: &[u8]| keep.iter().for_each(|d| std::fs::write(format!("{d}/{}{name}.rgba", if to_moon { "moon-" } else { "" }), p).expect("written"));
