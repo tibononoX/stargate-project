@@ -55,7 +55,21 @@ Columns read from point to point by a straight line, never by a curve that rests
 
 ## Cost
 
-Not timed yet.
+With the clouds and with `--no-weather`, nine views of world 3000 at 2560 x 1440, RTX 4060 Ti, 2027-01-01 (its passes: `cloudMarch`, `cloudKept`, `cloudCast`, `clouds`):
+
+| View | Its passes, ms | Frames a second, with and without |
+|---|---|---|
+| on foot at the gate | 3.5, of which `clouds` 2.7 | 66, 86 |
+| in its wood | 2.6 | 78, 97 |
+| 60 m up, looking at the sky | 2.0 | 103, 131 |
+| 2.5 km up | 1.9 | 69, 80 |
+| 12 km | 2.6 | 68, 84 |
+| a stormy land, 200 m | 1.5 | 105, 130 |
+| a stormy land, 13 km | 1.6 | 62, 71 |
+| 900 km (the flat ones alone) | 2.1 | 100, 128 |
+| 2,500 km (the same) | 4.9 | 61, 93 |
+
+On foot it was the shade, asked again at each leaf's edge: since then taken from beside it within 60 m; not timed again. What a lower quality could leave out: the last four of the seven steps towards the sun, the finest shape, the widest window.
 
 ## State
 

@@ -79,8 +79,8 @@ fn castAt_(at: vec2i, w: Way_, deep: f32, sun: vec3f) -> vec2f {
     let much: f32 = by.x * by.y;
     if (much <= 0.0) { continue; }
     let c: vec4f = textureLoad(u_cloudCast, min(first + on, last), 0);
-    // (Within a tenth as far: the logarithm of it.)
-    if (asks && c.z > -90.0 && abs(c.z - far) < 0.14) { shade += much * vec2f(c.x, 1.0); }
+    // (Within a tenth as far, the logarithm of it; or within 60 m, for the shade is read no finer: a leaf before the wood behind it asked it all again, most of a jungle's pixels.)
+    if (asks && c.z > -90.0 && (abs(c.z - far) < 0.14 || abs(exp2(c.z) - w.land * world_.R_) < 60.0)) { shade += much * vec2f(c.x, 1.0); }
     if (c.w > 0.5) { stands += much * vec2f(c.y, 1.0); }
   }
   var lent_: vec2f = vec2f(1.0, stands.x / max(stands.y, 1e-4));
