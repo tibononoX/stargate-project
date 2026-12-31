@@ -203,22 +203,8 @@ impl Cloudy {
         None
     }
 }
-/// A ground with its clouds, every size of it.
-pub struct Picture(Vec<u8>);
-impl Picture {
-    /// Onto its cube.
-    pub fn put(&self, queue: &wgpu::Queue, cube: &wgpu::Texture) {
-        let mut from = 0;
-        for level in 0..cube.mip_level_count() {
-            let side = cube.width() >> level;
-            let long = (6 * side * side * 4) as usize;
-            let into = wgpu::TexelCopyTextureInfo { mip_level: level, ..cube.as_image_copy() };
-            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(4 * side), rows_per_image: Some(side) };
-            queue.write_texture(into, &self.0[from..from + long], layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 });
-            from += long;
-        }
-    }
-}
+/// A ground with its clouds, every size of it, for its cube (`Queue::lay_sizes`).
+pub struct Picture(pub Vec<u8>);
 impl crate::afar::Afar {
     /// The clouds a world's ball is to have: none with the weather's switch off, or where its air holds none.
     pub(crate) fn cloudy_of(&self, place: &Arc<Placed>) -> Option<Cloudy> {

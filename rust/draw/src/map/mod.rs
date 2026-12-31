@@ -356,9 +356,7 @@ impl Mapper {
     /// Earth's land put on the card, once.
     fn earth(&mut self, queue: &crate::writes::Queue) {
         if !self.earth.3 {
-            let [w, h] = earth::SIZE;
-            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w as u32 * 4), rows_per_image: Some(h as u32) };
-            queue.write_texture(self.earth.0.as_image_copy(), &earth::picture(earth::SIZE), layout, self.earth.0.size());
+            queue.lay(self.earth.0.as_image_copy(), &earth::picture(earth::SIZE), self.earth.0.size());
             self.earth.3 = true;
         }
     }
