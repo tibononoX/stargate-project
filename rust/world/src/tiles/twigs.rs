@@ -279,6 +279,10 @@ pub(super) fn spot_way(size: usize, p: Spot, wander: f64) -> V3 {
 }
 
 impl Twigs {
+    /// How much memory it keeps for the next tile, bytes: its rivers'.
+    pub fn held(&self) -> usize {
+        self.all.capacity() * size_of::<Chord>() + self.told.capacity() * size_of::<Known>() + self.groups.capacity() * size_of::<Group>()
+    }
     /// Begun again for another tile, which shows so many levels of streams.
     pub fn clear(&mut self, most: u32) {
         self.all.clear();

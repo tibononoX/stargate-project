@@ -2,6 +2,23 @@
 
 // Each kind of star's own glare, out in space (world/src/sky/halo.rs): a halo of its colours, the owner's choices of 2026-12-30.
 
+// How much the worlds before a sun leave of what is behind them that way: its giant and its moons, its system's other planets, and the world one is over, as a ball (its
+// land hides by itself where it is drawn). `px`: a pixel's width, radians.
+fn worldsLeave_(d: vec3f, px: f32) -> f32 {
+  var left = bodiesLeave_(d, px);
+  if (fr.u_globe.x > 0.0 && fr.u_globe.y > 0.0) {
+    let edge = -acos(1.0 / (1.0 + fr.u_globe.y));
+    left *= mix(1.0, smoothstep(-px, px, asin(clamp(d.y, -1.0, 1.0)) - edge), fr.u_globe.x);
+  }
+  let way = fr.u_frame * vec3f(d.x, d.y, -d.z);
+  for (var i = 0; i < min(fr.u_planetCount, 17); i++) {
+    let ball = fr.u_planets[i];
+    if (ball.w < px || fr.u_planetSun[i].w < 0.5) { continue; }
+    left *= leaves_(vec4f(ball.xyz, sin(ball.w)), way, px);
+  }
+  return left;
+}
+
 // The `k`th's, looking that way, as it is shown over black (1 less e to the less it).
 fn sunHalo_(k: i32, d: vec3f) -> vec3f {
   let told_ = suns_.sun[k].halo[0];

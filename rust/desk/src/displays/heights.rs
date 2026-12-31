@@ -7,7 +7,7 @@ use base::jobs::{At, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
 use world::other_world::Which;
 use world::patch::trees::{Tile, tile_at};
-use world::tiles::{Lists, TileKey, TileNumbers};
+use world::tiles::{TileKey, TileNumbers};
 use world::worlds::{Ground, Here, Placed};
 
 use super::small::V3;
@@ -27,7 +27,6 @@ const STEPS: usize = 40;
 pub struct Reads {
     of: Option<(Which, usize)>,
     ground: Option<Ground>,
-    lists: Lists,
     squares: Vec<(TileKey, Arc<TileNumbers>)>,
     keys: Vec<TileKey>,
     tile: Option<Tile>,
@@ -36,7 +35,7 @@ pub struct Reads {
 }
 impl Default for Reads {
     fn default() -> Reads {
-        Reads { of: None, ground: None, lists: Lists::default(), squares: Vec::with_capacity(SQUARES + 1), keys: Vec::with_capacity(8), tile: None, asked: 0 }
+        Reads { of: None, ground: None, squares: Vec::with_capacity(SQUARES + 1), keys: Vec::with_capacity(8), tile: None, asked: 0 }
     }
 }
 impl Reads {
@@ -60,7 +59,7 @@ impl Reads {
                         self.squares.remove(0);
                     }
                     self.asked += 1;
-                    self.squares.push((*key, p.mapped.square(*key, &mut self.lists)));
+                    self.squares.push((*key, p.mapped.square(*key)));
                 }
             }
             self.tile = Some(tile);

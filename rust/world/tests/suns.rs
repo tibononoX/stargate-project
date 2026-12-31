@@ -413,6 +413,32 @@ fn its_own_glare_in_space() {
     }
 }
 
+/// Its halo in space stays round its own middle while its world hides a part of it, where its glare through air goes to the middle of what is left (seen on 2026-12-30 behind
+/// world 15: a glow that stood off its star).
+#[test]
+fn its_halo_stays_round_its_middle() {
+    let mut hour = Hour::default();
+    let (_, sky, at) = by_day(|f| alone(f, StellarKind::BrownDwarf, 0.0..1e9), &mut hour);
+    let (mut partly, mut aside) = (0, 0f64);
+    let sun = hour.heavens.sun;
+    let far = |a: V3, b: V3| (0..3).map(|c| (a[c] - b[c]).powi(2)).sum::<f64>().sqrt();
+    for k in 0..4000 {
+        // (Round the world, from under its sun to its far side.)
+        let a = std::f64::consts::PI * f64::from(k) / 4000.0;
+        let side = frame_at(sun)[0];
+        let up: V3 = std::array::from_fn(|c| a.cos() * sun[c] + a.sin() * side[c]);
+        let eye = Eye { up, frame: frame_at(up), y: 6e6, high: 6e6, aloft: Some(1.0) };
+        sky.at(at, None, &eye, &mut hour);
+        if !(0.1..0.9).contains(&hour.hides[0]) {
+            continue;
+        }
+        let [x, y, z, _] = sky.give_faces(&hour, &eye, &SEEN, None).sun[0].seen.map(f64::from);
+        assert!(far([x, y, z], hour.sun.at) < 0.05 * hour.sun.radius, "{:.2} of it hidden: {:.3} of its radius off", hour.hides[0], far([x, y, z], hour.sun.at) / hour.sun.radius);
+        (partly, aside) = (partly + 1, aside.max(far(hour.sun.glare, hour.sun.at) / hour.sun.radius));
+    }
+    assert!(partly > 5 && aside > 0.2, "{partly} places, the middle of what is left {aside:.2} aside");
+}
+
 /// From orbit the sun comes up through the air's rim, before it would if its light went straight, pressed flat: as the whole of its disc has just come it gives a small
 /// share of its light, and all of it only once it stands clear of the air (the owner, 2026-12-29: "focus on the sun itself precisely").
 #[test]
