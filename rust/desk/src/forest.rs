@@ -281,11 +281,11 @@ impl Forest {
                 for (k, t) in trees.iter().enumerate() {
                     let Some((which, m)) = self.grown.model(t.tree) else { continue };
                     let ([x, z], lean) = crate::bent::at(stands, (k, t), p, chart);
-                    let lean = if m.lies { self.lain.lean(t, lean) } else { lean };
-                    let bend = crate::bent::bend(stands, k, m.top * t.size * t.shape()[1], m.lies);
                     if (x - d.at[0]).abs().max((z - d.at[2]).abs()) > d.reach + ROUND || clears(self.cleared, chart, [x, z]) || outside(kept, [x, z]) {
                         continue;
                     }
+                    let lean = if m.lies { self.lain.lean(t, lean) } else { lean };
+                    let bend = crate::bent::bend(stands, k, m.top * t.size * t.shape()[1], m.lies);
                     let place = [x as f32, t.foot as f32, z as f32, t.size as f32];
                     let how2 = [if m.lies { 1.0 } else { 0.0 }, if t.south { 1.0 } else { 0.0 }, lean[0] as f32, lean[1] as f32];
                     lists.push((which, Stood { place, how: [t.told() as f32, t.light as f32, 0.0, 1.0], how2, which: which as u32, bend }));

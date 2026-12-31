@@ -243,16 +243,19 @@ impl Trees {
         let Some(places) = &self.places else { return };
         self.draw_with(p, places, &self.runs);
     }
-    /// Those of `places`, by `runs`: each run a draw of its tree at its level.
+    /// Those of `places`, by `runs`: each run a draw of its tree at its level. (Its places told once, each run by where its first stands in them: a buffer told at each run
+    /// is checked, followed and given to the driver again.)
     pub(crate) fn draw_with(&self, p: &mut wgpu::RenderPass<'_>, places: &wgpu::Buffer, runs: &[Run]) {
-        let each = size_of::<Stood>() as u64;
+        if runs.is_empty() {
+            return;
+        }
+        p.set_vertex_buffer(1, places.slice(..));
         for r in runs {
             let Some(Some(levels)) = self.made.get(r.tree) else { continue };
             let l = &levels[usize::from(r.level)];
             p.set_vertex_buffer(0, l.corners.slice(..));
-            p.set_vertex_buffer(1, places.slice(u64::from(r.first) * each..u64::from(r.first + r.count) * each));
             p.set_index_buffer(l.index.slice(..), if l.wide { wgpu::IndexFormat::Uint32 } else { wgpu::IndexFormat::Uint16 });
-            p.draw_indexed(0..l.count, 0, 0..r.count);
+            p.draw_indexed(0..l.count, 0, r.first..r.first + r.count);
         }
     }
 }
