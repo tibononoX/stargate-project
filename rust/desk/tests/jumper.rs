@@ -6,6 +6,7 @@ mod common;
 use std::path::PathBuf;
 
 use base::jobs::Pool;
+use common::shared::on_3000;
 use desk::flown::Flown;
 use desk::open;
 use desk::start::From;
@@ -13,173 +14,182 @@ use desk::told::By;
 use sim::beat::{Asked, MODE, ENGINE};
 use world::worlds::Which;
 
-fn begun(card: &desk::card::Card, pool: &Pool) -> Flown {
-    let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
-    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
-    let (mut f, mut scene) = Flown::new(card, pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
-    f.settled(card, pool, &mut scene).expect("settled");
-    f
+/// By the gate of world 3000 at ten, the clock held at the beginning of time: how the tests of its flight begin.
+fn at_ten() -> From {
+    From { hour: Some(10.0), now: Some(0.0), ..From::default() }
+}
+
+/// So too, on a world of its own, for what is held to the last bit: on one flown over by other tests, a flight played again ended 0.01 mm off (2026-12-31).
+fn on_its_own(test: impl FnOnce(&desk::card::Card, &Pool, &mut Flown, &mut draw::scene::Scene)) {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let window = (([320, 180], common::PLAIN), open::trust(&card, By::default(), &PathBuf::from("../cache")));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &at_ten(), window.0, window.1).expect("a world");
+    test(&card, &pool, &mut f, &mut scene);
 }
 
 /// Sat in, powered, lifted, put in flight mode and flown up and round: it climbs, banks, and the eye
 /// goes with it from its seat; left, one stands up in it. All of it kept and played again ends at the same place to the bit.
 #[test]
 fn the_jumper_is_sat_in_flown_and_left() {
-    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
-    let mut f = begun(&card, &pool);
-    let on_foot = Asked { walks: true, pace: 1, ..Asked::default() };
-    let ([x, _], _) = sim::craft::Craft::Jumper.numbers().spot;
-    f.step(&on_foot);
-    let ship = f.vessel(sim::craft::Craft::Jumper).expect("it is parked by the gate").0.flying.ship;
-    // (It settles onto the slope as it is set down: some millimetres off its spot.)
-    assert!(ship.asleep && !ship.on && (ship.at[0] - x).abs() < 0.05 && ship.at[1].abs() < 30.0, "{ship:?}");
-    assert!(f.on_the_land(), "on foot by it");
-    // (Sat in its pilot's seat at once: walking aboard to it is `person.rs`'s.)
-    f.sit();
-    f.keep();
-    let sat = Asked { walks: true, ..Asked::default() };
-    f.step(&Asked { does: ENGINE, ..sat });
-    // (The view from its seat as high as his eyes are when his body is set down there, 1.33 m over its floor: it was 0.83, the owner's
-    // play-through, 2026-12-21: "Sitting on pilot seat puts your view way too low".)
-    let b = f.ship.as_ref().unwrap().flying.ship;
-    // (Up along its own upright: it leans with the ground it rests on.)
-    let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
-    let over = forms::jumper::told::into_ship(&desk::boarding::parked_of(&b), [x, f.at.y, z], false)[1] - sim::ship::STANDS - forms::jumper::cabin::floor();
-    println!("the eye from its pilot's seat {over:.3} m over its floor");
-    assert!((over - 1.331).abs() < 0.01, "the eye from its pilot's seat {over:.2} m over its floor");
-    for k in 0..900 {
-        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
-    }
-    let b = f.ship.as_ref().unwrap().flying.ship;
-    assert!(b.on && b.flies && !b.touching && b.at[1] - ship.at[1] > 7.0, "powered, lifted, in flight mode: {b:?}");
-    // (Steered up and round, not its stick held for so long: held so, it went over onto its back and down to the land, and was as high at the end as it
-    // happened to come off it, 2026-12-24.)
-    let nose = sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2];
-    let began = nose[0].atan2(nose[2]);
-    for k in 0..3600 {
-        let [yaw, pitch, roll] = steered(&f, climbing(&f, 0.5, began + 0.0006 * f64::from(k.min(1800))), false);
-        f.step(&Asked { fly: [0.0, 0.0, 0.0, yaw, pitch, if (1200..1500).contains(&k) { 0.2 } else { roll }], throttle: 0.5, head: [0.2, -0.1], ..sat });
-    }
-    let (b, eye) = (f.ship.as_ref().unwrap().flying.ship, f.at);
-    println!("after half a minute: {:.0} m up, {:.0} m/s, the eye rolled {:.2}", b.at[1], (b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2]).sqrt(), eye.roll);
-    assert!(b.at[1] > 500.0 && (eye.y - b.at[1]).abs() < 3.0 && eye.roll.abs() > 0.01, "it climbed, the eye with it, banked: {b:?} {eye:?}");
-    f.step(&Asked { does: sim::beat::LEAVE, ..sat });
-    assert!(!f.seated && f.walks && f.at.roll == 0.0);
-    assert!(!f.on_the_land(), "up from its seat in flight, the world is seen as from the seat");
-    let (kept, first) = (f.kept(), (f.ship.as_ref().unwrap().flying.ship, f.at));
-    let mut again = begun(&card, &pool);
-    again.step(&on_foot);
-    again.sit();
-    again.play(&kept);
-    let b = again.ship.as_ref().unwrap().flying.ship;
-    assert_eq!((b.at.map(f64::to_bits), b.q.map(f64::to_bits), again.at.up.map(f64::to_bits)), (first.0.at.map(f64::to_bits), first.0.q.map(f64::to_bits), first.1.up.map(f64::to_bits)), "played again, it ends elsewhere");
+    on_its_own(|card, pool, f, scene| {
+        f.settled(card, pool, scene).expect("settled");
+        let on_foot = Asked { walks: true, pace: 1, ..Asked::default() };
+        let ([x, _], _) = sim::craft::Craft::Jumper.numbers().spot;
+        f.step(&on_foot);
+        let ship = f.vessel(sim::craft::Craft::Jumper).expect("it is parked by the gate").0.flying.ship;
+        // (It settles onto the slope as it is set down: some millimetres off its spot.)
+        assert!(ship.asleep && !ship.on && (ship.at[0] - x).abs() < 0.05 && ship.at[1].abs() < 30.0, "{ship:?}");
+        assert!(f.on_the_land(), "on foot by it");
+        // (Sat in its pilot's seat at once: walking aboard to it is `person.rs`'s.)
+        f.sit();
+        f.keep();
+        let sat = Asked { walks: true, ..Asked::default() };
+        f.step(&Asked { does: ENGINE, ..sat });
+        // (The view from its seat as high as his eyes are when his body is set down there, 1.33 m over its floor: it was 0.83, the owner's
+        // play-through, 2026-12-21: "Sitting on pilot seat puts your view way too low".)
+        let b = f.ship.as_ref().unwrap().flying.ship;
+        // (Up along its own upright: it leans with the ground it rests on.)
+        let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
+        let over = forms::jumper::told::into_ship(&desk::boarding::parked_of(&b), [x, f.at.y, z], false)[1] - sim::ship::STANDS - forms::jumper::cabin::floor();
+        println!("the eye from its pilot's seat {over:.3} m over its floor");
+        assert!((over - 1.331).abs() < 0.01, "the eye from its pilot's seat {over:.2} m over its floor");
+        for k in 0..900 {
+            f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
+        }
+        let b = f.ship.as_ref().unwrap().flying.ship;
+        assert!(b.on && b.flies && !b.touching && b.at[1] - ship.at[1] > 7.0, "powered, lifted, in flight mode: {b:?}");
+        // (Steered up and round, not its stick held for so long: held so, it went over onto its back and down to the land, and was as high at the end as it
+        // happened to come off it, 2026-12-24.)
+        let nose = sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2];
+        let began = nose[0].atan2(nose[2]);
+        for k in 0..3600 {
+            let [yaw, pitch, roll] = steered(f, climbing(f, 0.5, began + 0.0006 * f64::from(k.min(1800))), false);
+            f.step(&Asked { fly: [0.0, 0.0, 0.0, yaw, pitch, if (1200..1500).contains(&k) { 0.2 } else { roll }], throttle: 0.5, head: [0.2, -0.1], ..sat });
+        }
+        let (b, eye) = (f.ship.as_ref().unwrap().flying.ship, f.at);
+        println!("after half a minute: {:.0} m up, {:.0} m/s, the eye rolled {:.2}", b.at[1], (b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2]).sqrt(), eye.roll);
+        assert!(b.at[1] > 500.0 && (eye.y - b.at[1]).abs() < 3.0 && eye.roll.abs() > 0.01, "it climbed, the eye with it, banked: {b:?} {eye:?}");
+        f.step(&Asked { does: sim::beat::LEAVE, ..sat });
+        assert!(!f.seated && f.walks && f.at.roll == 0.0);
+        assert!(!f.on_the_land(), "up from its seat in flight, the world is seen as from the seat");
+        let (kept, first) = (f.kept(), (f.ship.as_ref().unwrap().flying.ship, f.at));
+        // (Begun again on the same world, as a run begins.)
+        f.begun_as(&at_ten(), card, scene);
+        f.settled(card, pool, scene).expect("settled");
+        let again = f;
+        again.step(&on_foot);
+        again.sit();
+        again.play(&kept);
+        let b = again.ship.as_ref().unwrap().flying.ship;
+        assert_eq!((b.at.map(f64::to_bits), b.q.map(f64::to_bits), again.at.up.map(f64::to_bits)), (first.0.at.map(f64::to_bits), first.0.q.map(f64::to_bits), first.1.up.map(f64::to_bits)), "played again, it ends elsewhere");
+    });
 }
 
 /// Nose held straight up at full throttle, never on the ground again: through the air, kept from the planet's middle where space begins, in space
 /// mode by itself, out past thirty radii among the stars; its sky's bodies told as play meets them.
 #[test]
 fn it_flies_up_into_space() {
-    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
-    let mut f = begun(&card, &pool);
-    let sat = Asked { walks: true, ..Asked::default() };
-    f.step(&sat);
-    f.sit();
-    f.step(&Asked { does: ENGINE, ..sat });
-    for k in 0..900 {
-        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
-    }
-    // (Steered up, not its stick pulled for so long: 700 beats of it turned the nose over onto its back and down into the land, so that it flew up
-    // or not by how it bounced there, 2026-12-22.)
-    let up = f.at.up;
-    let (mut stages, mut most) = ([None; 3], 0f64);
-    for k in 0..30_000 {
-        let [yaw, pitch, roll] = steered(&f, up, false);
-        f.step(&Asked { fly: [0.0, 0.0, 0.0, yaw, pitch, roll], throttle: 1.0, ..sat });
+    on_3000(at_ten(), [320, 180], |card, pool, f, scene| {
+        f.settled(card, pool, scene).expect("settled");
+        let sat = Asked { walks: true, ..Asked::default() };
+        f.step(&sat);
+        f.sit();
+        f.step(&Asked { does: ENGINE, ..sat });
+        for k in 0..900 {
+            f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
+        }
+        // (Steered up, not its stick pulled for so long: 700 beats of it turned the nose over onto its back and down into the land, so that it flew up
+        // or not by how it bounced there, 2026-12-22.)
+        let up = f.at.up;
+        let (mut stages, mut most) = ([None; 3], 0f64);
+        for k in 0..30_000 {
+            let [yaw, pitch, roll] = steered(f, up, false);
+            f.step(&Asked { fly: [0.0, 0.0, 0.0, yaw, pitch, roll], throttle: 1.0, ..sat });
+            let s = f.ship.as_ref().unwrap();
+            let fl = &s.flying;
+            assert!(!fl.ship.touching, "beat {k}: on the ground again: {:?}", fl.ship);
+            most = most.max(fl.drive);
+            for (stage, there) in stages.iter_mut().zip([fl.aloft.is_some(), fl.space.is_some(), fl.far.is_some()]) {
+                *stage = stage.or(there.then_some(k));
+            }
+            assert!(f.at.y.is_finite() && f.at.up.iter().all(|c| c.is_finite()), "beat {k}: {:?}", f.at);
+            if fl.far.is_some() {
+                break;
+            }
+        }
         let s = f.ship.as_ref().unwrap();
-        let fl = &s.flying;
-        assert!(!fl.ship.touching, "beat {k}: on the ground again: {:?}", fl.ship);
-        most = most.max(fl.drive);
-        for (stage, there) in stages.iter_mut().zip([fl.aloft.is_some(), fl.space.is_some(), fl.far.is_some()]) {
-            *stage = stage.or(there.then_some(k));
-        }
-        assert!(f.at.y.is_finite() && f.at.up.iter().all(|c| c.is_finite()), "beat {k}: {:?}", f.at);
-        if fl.far.is_some() {
-            break;
-        }
-    }
-    let s = f.ship.as_ref().unwrap();
-    let said: Vec<String> = s.bodies().iter().map(|b| format!("{:?} {:.3e} m off, {:.0} km across", b.key, (b.at[0] * b.at[0] + b.at[1] * b.at[1] + b.at[2] * b.at[2]).sqrt(), b.radius / 500.0)).collect();
-    println!("kept from its middle at beat {:?}, space mode at {:?}, among the stars at {:?}; its drive {:.2e} m/s at the most; {:.3e} m up\n{}", stages[0], stages[1], stages[2], most, f.at.y, said.join("\n"));
-    assert!(stages.iter().all(Option::is_some) && most > 1e5, "{stages:?}");
-    assert!(f.at.y > 29.0 * f.over.radius(), "the eye went with it");
+        let said: Vec<String> = s.bodies().iter().map(|b| format!("{:?} {:.3e} m off, {:.0} km across", b.key, (b.at[0] * b.at[0] + b.at[1] * b.at[1] + b.at[2] * b.at[2]).sqrt(), b.radius / 500.0)).collect();
+        println!("kept from its middle at beat {:?}, space mode at {:?}, among the stars at {:?}; its drive {:.2e} m/s at the most; {:.3e} m up\n{}", stages[0], stages[1], stages[2], most, f.at.y, said.join("\n"));
+        assert!(stages.iter().all(Option::is_some) && most > 1e5, "{stages:?}");
+        assert!(f.at.y > 29.0 * f.over.radius(), "the eye went with it");
+    });
 }
 
 /// Its pilot's view and its hull from outside, up at night from the gate (ticket 97: the cabin was black in space, its lit panels too, and its hull). In
 /// its planet's shadow its panels show; out in the sun its cabin and its panels do, and its hull from the side the sun is on.
 #[test]
 fn its_cabin_and_its_hull_show_in_space() {
-    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let from = From { hour: Some(23.0), now: Some(0.0), ..From::default() };
-    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
-    f.settled(&card, &pool, &mut scene).expect("settled");
-    let sat = Asked { walks: true, ..Asked::default() };
-    f.step(&sat);
-    f.sit();
-    f.step(&Asked { does: ENGINE, ..sat });
-    // (How many pixels of a hundred are lit, over 24 of 255; how bright its lit panel is in the view's lower right corner, of 255; and written to look at,
-    // where asked.)
-    let mut shown = |f: &mut Flown, name: &str| {
-        f.settled(&card, &pool, &mut scene).expect("settled");
-        // (As many as its edges are smoothed over, and some.)
-        for _ in 0..16 {
-            let mut encoder = card.device.create_command_encoder(&Default::default());
-            assert!(scene.draw(&card.queue, &mut encoder, None, None), "a program is missing");
-            card.queue.submit([encoder.finish()]);
-        }
-        let picture = draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
-        if let Some(to) = std::env::var_os("STARGATE_LOOK") {
-            std::fs::write(PathBuf::from(to).join(format!("{name}.rgba")), &picture).expect("written");
-        }
-        let lit = picture.chunks(4).filter(|p| p[..3].iter().any(|&c| c > 24)).count();
-        let share = 100.0 * lit as f64 / (picture.len() / 4) as f64;
-        let panel = (0..40 * 180).map(|k| 4 * ((k / 180) * 640 + 460 + k % 180)).map(|p| f64::from(*picture[p..p + 3].iter().max().unwrap())).sum::<f64>() / 7200.0;
-        println!("{name}: {share:.2} % lit, its panel {panel:.2}, {:.0} km up, sun {:.2}", f.at.y / 1000.0, common::sun_of(f));
-        (share, panel)
-    };
-    for k in 0..900 {
-        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
-    }
-    let (_, by_night) = shown(&mut f, "night");
-    let up = f.at.up;
-    let climb = |f: &mut Flown, till: &dyn Fn(&Flown) -> bool| {
-        for _ in 0..30_000 {
-            if till(f) {
-                return;
+    on_3000(from, [640, 360], |card, pool, f, scene| {
+        f.settled(card, pool, scene).expect("settled");
+        let sat = Asked { walks: true, ..Asked::default() };
+        f.step(&sat);
+        f.sit();
+        f.step(&Asked { does: ENGINE, ..sat });
+        // (How many pixels of a hundred are lit, over 24 of 255; how bright its lit panel is in the view's lower right corner, of 255; and written to look at,
+        // where asked.)
+        let mut shown = |f: &mut Flown, name: &str| {
+            f.settled(card, pool, scene).expect("settled");
+            // (As many as its edges are smoothed over, and some.)
+            for _ in 0..16 {
+                let mut encoder = card.device.create_command_encoder(&Default::default());
+                assert!(scene.draw(&card.queue, &mut encoder, None, None), "a program is missing");
+                card.queue.submit([encoder.finish()]);
             }
-            let [yaw, pitch, roll] = steered(f, up, false);
-            f.step(&Asked { fly: [0.0, 0.0, 0.0, yaw, pitch, roll], throttle: 1.0, ..sat });
+            let picture = draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
+            if let Some(to) = std::env::var_os("STARGATE_LOOK") {
+                std::fs::write(PathBuf::from(to).join(format!("{name}.rgba")), &picture).expect("written");
+            }
+            let lit = picture.chunks(4).filter(|p| p[..3].iter().any(|&c| c > 24)).count();
+            let share = 100.0 * lit as f64 / (picture.len() / 4) as f64;
+            let panel = (0..40 * 180).map(|k| 4 * ((k / 180) * 640 + 460 + k % 180)).map(|p| f64::from(*picture[p..p + 3].iter().max().unwrap())).sum::<f64>() / 7200.0;
+            println!("{name}: {share:.2} % lit, its panel {panel:.2}, {:.0} km up, sun {:.2}", f.at.y / 1000.0, common::sun_of(f));
+            (share, panel)
+        };
+        for k in 0..900 {
+            f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
         }
-        panic!("not there: {:.0} m up", f.at.y);
-    };
-    climb(&mut f, &|f| f.at.y > 130_000.0);
-    assert!(common::sun_of(&f) < 0.01, "in its shadow");
-    let (lamps, dark) = shown(&mut f, "shadow");
-    climb(&mut f, &|f| common::sun_of(f) > 0.99 && f.at.y > 130_000.0);
-    let (bright, sunlit) = shown(&mut f, "sun");
-    // (From outside, a quarter turn further round it each time.)
-    f.step(&Asked { does: sim::beat::VIEW, throttle: 1.0, ..sat });
-    let hull: Vec<f64> = (0..4).map(|k| {
-        let head = [f64::from(k) * std::f64::consts::FRAC_PI_2 + 1e-3, 0.0];
-        for _ in 0..30 {
-            f.step(&Asked { head, throttle: 1.0, ..sat });
-        }
-        shown(&mut f, &format!("outside{k}")).0
-    }).collect();
-    assert!(by_night > 40.0 && dark > 40.0, "its panel in the shadow: {dark:.2} of 255, {by_night:.2} in a flight by night");
-    // (Against its shadow: how much of it the sun lights goes by the side it comes from, 3.8 to 6.9 % more as it is rolled right round, and black it is none.)
-    assert!(bright > lamps + 2.5 && sunlit > 40.0, "its cabin in the sun: {bright:.2} % lit, {lamps:.2} in the shadow, its panel {sunlit:.2} of 255");
-    assert!(hull.iter().copied().fold(0.0, f64::max) > 1.0, "its hull: {hull:.2?} % lit");
+        let (_, by_night) = shown(f, "night");
+        let up = f.at.up;
+        let climb = |f: &mut Flown, till: &dyn Fn(&Flown) -> bool| {
+            for _ in 0..30_000 {
+                if till(f) {
+                    return;
+                }
+                let [yaw, pitch, roll] = steered(f, up, false);
+                f.step(&Asked { fly: [0.0, 0.0, 0.0, yaw, pitch, roll], throttle: 1.0, ..sat });
+            }
+            panic!("not there: {:.0} m up", f.at.y);
+        };
+        climb(f, &|f| f.at.y > 130_000.0);
+        assert!(common::sun_of(f) < 0.01, "in its shadow");
+        let (lamps, dark) = shown(f, "shadow");
+        climb(f, &|f| common::sun_of(f) > 0.99 && f.at.y > 130_000.0);
+        let (bright, sunlit) = shown(f, "sun");
+        // (From outside, a quarter turn further round it each time.)
+        f.step(&Asked { does: sim::beat::VIEW, throttle: 1.0, ..sat });
+        let hull: Vec<f64> = (0..4).map(|k| {
+            let head = [f64::from(k) * std::f64::consts::FRAC_PI_2 + 1e-3, 0.0];
+            for _ in 0..30 {
+                f.step(&Asked { head, throttle: 1.0, ..sat });
+            }
+            shown(f, &format!("outside{k}")).0
+        }).collect();
+        assert!(by_night > 40.0 && dark > 40.0, "its panel in the shadow: {dark:.2} of 255, {by_night:.2} in a flight by night");
+        // (Against its shadow: how much of it the sun lights goes by the side it comes from, 3.8 to 6.9 % more as it is rolled right round, and black it is none.)
+        assert!(bright > lamps + 2.5 && sunlit > 40.0, "its cabin in the sun: {bright:.2} % lit, {lamps:.2} in the shadow, its panel {sunlit:.2} of 255");
+        assert!(hull.iter().copied().fold(0.0, f64::max) > 1.0, "its hull: {hull:.2?} % lit");
+    });
 }
 
 /// A way that climbs so much (the sine of it) over the land where it is, so far round, radians (the land's frame).
@@ -242,16 +252,6 @@ struct Watch {
     eye: Option<f64>,
 }
 
-/// Two pictures apart over the pixels lit in either (a colour over 16 of 255 on the mean): the mean, and the most.
-fn lit_off(was: &[u8], now: &[u8]) -> (f64, u8) {
-    let lit = |p: &[u8]| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16;
-    let (mut sum, mut many, mut most) = (0.0, 0usize, 0u8);
-    for (a, b) in was.chunks(4).zip(now.chunks(4)).filter(|(a, b)| lit(a) || lit(b)) {
-        let off = (0..3).map(|c| a[c].abs_diff(b[c])).max().unwrap_or(0);
-        (sum, many, most) = (sum + f64::from(off), many + 1, most.max(off));
-    }
-    (sum / many.max(1) as f64, most)
-}
 impl Watch {
     /// How long a beat took, ms: the slowest one's parts kept, and the one another world was made whole in.
     fn took(&mut self, f: &Flown, took: f64) {
@@ -285,12 +285,12 @@ impl Watch {
             (false, Some(d)) if gone == 0 && f.drawn_beside() => self.steps.push(d),
             (false, Some(d)) if ball => {
                 self.to_ball = Some(d);
-                self.lit_off = [self.last.as_ref().map_or((0.0, 0), |was| lit_off(was, &now)), self.lit_was];
+                self.lit_off = [self.last.as_ref().map_or((0.0, 0), |was| common::lit_off(was, &now)), self.lit_was];
 
             }
             (false, Some(d)) if after => {
                 self.later.push(d);
-                self.lit_was = self.last.as_ref().map_or((0.0, 0), |was| lit_off(was, &now));
+                self.lit_was = self.last.as_ref().map_or((0.0, 0), |was| common::lit_off(was, &now));
             }
             _ => {}
         }
@@ -462,8 +462,7 @@ fn seated(f: &mut Flown) -> Asked {
     sat
 }
 
-/// The way round to the planet left, after the switch, or away from it: one's own is the moon now (`Home`), the planet left the nearest of the
-/// others.
+/// The way round to the planet left, after the switch, or away from it: one's own is the moon now (`Home`), it the nearest of the others.
 fn round_to_the_planet_left(f: &Flown, at: [f64; 3], away: bool) -> Option<[f64; 3]> {
     let off = |o: &sim::space::Body| length([0, 1, 2].map(|i| o.at[i] - at[i]));
     let planets = f.ship.as_ref()?.bodies().iter().filter(|o| matches!(o.key, sim::space::Which::Planet(_)));
@@ -639,7 +638,7 @@ fn a_card_lost_near_a_moon_is_met() {
     let mut scene = f.again(&next, &pool, ([320, 180], common::PLAIN), trust(&next)).expect("all made again");
     let now = near(&mut f, &next, &mut scene);
     let lit = was.chunks(4).filter(|p| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16).count();
-    let (off, _) = lit_off(&was, &now);
+    let (off, _) = common::lit_off(&was, &now);
     println!("{lit} pixels lit; off by {off:.2} of 255 over them");
     // (Its lit side a crescent from there, some 700 pixels; a sky alone, a few stars.)
     assert!(lit > 400 && off < 6.0, "{lit} pixels lit, {off:.2} of 255 off");
@@ -702,7 +701,7 @@ fn a_world_beside_is_the_same_in_its_part_of_the_window() {
         f.others.whole_window = false;
         let (laid, part) = seen(&mut f, 24, way);
         let lit = whole.chunks(4).filter(|p| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16).count();
-        let (mean, most) = lit_off(&whole, &part);
+        let (mean, most) = common::lit_off(&whole, &part);
         println!("aside by {way:?}: {lit} pixels lit, {mean:.2} of 255 apart on the mean, {most} at most");
         assert!(laid == 24 && lit > 20_000, "{way:?}: its land laid in for {laid} beats, {lit} pixels lit");
         assert!(mean < 1.0, "{way:?}: {mean:.2} apart");

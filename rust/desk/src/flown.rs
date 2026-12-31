@@ -216,9 +216,16 @@ fn started((place, at): ([f64; 5], Option<[f64; 6]>), radius: f64) -> At {
 /// The same as a run is told it (`From`), on its world's map if it names a place there; how high over its ground it is then to be put, once that is read.
 pub(crate) fn first_eye(over: &mut Over, from: &From) -> (At, Option<f64>) {
     let place = over.place().clone();
-    let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) else { return (started((from.place, from.at), over.radius()), None) };
+    // (Its chart laid under the eye there, as a flight there lays it: else a shot keeps it at the gate, and draws only the far look; where a report was made,
+    // thousands of km off, its near ground stood in blocks a quarter of a metre wide.)
+    let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) else {
+        let mut at = started((from.place, from.at), over.radius());
+        if from.at.is_some() {
+            over.follow(&mut at);
+        }
+        return (at, None);
+    };
     let mut at = At { up: place.globe.from_map(way), y, yaw, pitch, roll: 0.0 };
-    // (Its chart laid under the eye there, as a flight there lays it: else a shot keeps it at the gate, and draws only the far look.)
     over.follow(&mut at);
     (at, Some(y))
 }

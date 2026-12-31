@@ -52,3 +52,38 @@ fn a_world_leaves_room_for_those_beside_it() {
     // (Its own, three worlds beside it as whole, and the one a switch makes ready: five.)
     assert!(5 * (none - settled) < none, "no room for five");
 }
+
+/// The card lost with the ships in the view: drawn on the next, nothing of theirs left from the first.
+#[test]
+fn a_lost_card_has_its_ships_again() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    let had = left(&card);
+    let mut held = desk::memory::Memory::default();
+    let name = card.name.clone();
+    let mut told = |when: &str| {
+        let gb = |v: Option<[u64; 2]>| v.map_or([0.0; 2], |v| v.map(|v| v as f64 / 1e9));
+        let h = held.held(&name);
+        println!("{when}: {:.2?} GB of the card, {:.2?} of the computer", gb(h.vram), gb(h.ram));
+    };
+    told("with its card");
+    card.lose();
+    told("lost");
+    // (As the window does: it, and all that was on it, let go of. What they held counts among what the next may have.)
+    let size = scene.size();
+    drop((scene, card));
+    told("its scene let go of");
+    let next = common::card(false).expect("the card again");
+    let trust = open::trust(&next, By::default(), &PathBuf::from("../cache"));
+    let mut scene = f.again(&next, &pool, (size, common::PLAIN), trust).expect("all made again");
+    told("another scene made");
+    f.settled(&next, &pool, &mut scene).expect("settled");
+    f.frame(&next, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    let has = left(&next);
+    println!("tables left: {had} before, {has} after");
+    assert!(has + 200 > had, "the lost card's are still held");
+}

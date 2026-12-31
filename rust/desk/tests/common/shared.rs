@@ -45,6 +45,10 @@ fn opened(from: &From, size: [u32; 2]) -> Option<Shared> {
 pub fn on_3000(from: From, size: [u32; 2], test: impl FnOnce(&Card, &Pool, &mut Flown, &mut Scene) + Send + 'static) {
     let (done, said) = channel::<Result<(), Box<dyn Any + Send>>>();
     let run = move |world: &mut Option<Shared>| {
+        // (Nor on a world a test before went to and stayed on.)
+        if world.as_ref().is_some_and(|w| w.flown.which() != Which::gate(3000)) {
+            *world = None;
+        }
         let ran = catch_unwind(AssertUnwindSafe(|| {
             match world {
                 Some(w) => {
@@ -66,6 +70,9 @@ pub fn on_3000(from: From, size: [u32; 2], test: impl FnOnce(&Card, &Pool, &mut 
     };
     ON.lock().expect("the thread the world is on").send(Box::new(run)).expect("the thread the world is on");
     if let Err(why) = said.recv().expect("a test's end") {
+        // (Told here too: what the world's own thread says goes with the first test's words, and those of a later one were lost.)
+        let told = why.downcast_ref::<String>().map(String::as_str).or(why.downcast_ref::<&str>().copied());
+        println!("on the shared world: {}", told.unwrap_or("it failed, without a word"));
         resume_unwind(why);
     }
 }
