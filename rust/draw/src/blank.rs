@@ -53,14 +53,28 @@ mod tests {
         use wgpu::TextureUsages as U;
         let one = |side: u32, layers: u32, format: wgpu::TextureFormat| {
             let size = wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers };
-            let d = wgpu::TextureDescriptor { label: None, size, mip_level_count: 3, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage: U::COPY_DST | U::COPY_SRC | U::TEXTURE_BINDING, view_formats: &[] };
+            let d = wgpu::TextureDescriptor {
+                label: None,
+                size,
+                mip_level_count: 3,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage: U::COPY_DST | U::COPY_SRC | U::TEXTURE_BINDING,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            };
             let each = format.block_copy_size(None).expect("a colour");
             let bytes: u32 = (0..3).map(|l| (side >> l) * (side >> l) * each * layers).sum();
             crate::pictures::laid(&device, &queue, &d, &vec![9; bytes as usize])
         };
         let all = [one(100, 70, wgpu::TextureFormat::Rgba8Unorm), one(36, 3, wgpu::TextureFormat::Rgba16Float)];
         let sums = || -> Vec<u64> {
-            let asked: Vec<_> = all.iter().flat_map(|t| (0..3).map(move |size| (t, size))).map(|(t, size)| crate::pictures::ask_layers_at(&device, &queue, t, (0, t.depth_or_array_layers()), size)).collect();
+            let asked: Vec<_> = all
+                .iter()
+                .flat_map(|t| (0..3).map(move |size| (t, size)))
+                .map(|(t, size)| crate::pictures::ask_layers_at(&device, &queue, t, (0, t.depth_or_array_layers()), size))
+                .collect();
             device.poll(wgpu::PollType::wait_indefinitely()).expect("read");
             asked.iter().map(|a| a.read().expect("there").expect("read").iter().map(|b| u64::from(*b)).sum()).collect()
         };
