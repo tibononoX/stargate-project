@@ -161,21 +161,22 @@ impl Things {
     /// The ground under each of a world's own kinds near, a part of the window each (`under`).
     pub(crate) fn draw_under(&self, p: &mut wgpu::RenderPass<'_>) {
         let Some(lying) = &self.lying else { return };
-        let each = size_of::<Lain>() as u64;
+        p.set_vertex_buffer(0, lying.slice(..));
         for l in self.lots.iter().filter(|l| self.models.get(l.kind).is_some_and(|m| m.as_ref().is_some_and(|m| m.by == Drawn::Sown))) {
-            p.set_vertex_buffer(0, lying.slice(u64::from(l.first) * each..u64::from(l.first + l.count) * each));
-            p.draw(0..4, 0..l.count);
+            p.draw(0..4, l.first..l.first + l.count);
         }
     }
-    /// Some of them, told in a list of their own (`lying`, by `lots`): those drawn by those programs.
+    /// Some of them, told in a list of their own (`lying`, by `lots`): those drawn by those programs. (The list told once, as the trees' places: `Trees::draw_with`.)
     pub(crate) fn draw_with(&self, p: &mut wgpu::RenderPass<'_>, by: Drawn, lying: &wgpu::Buffer, lots: &[Lot]) {
-        let each = size_of::<Lain>() as u64;
+        if lots.is_empty() {
+            return;
+        }
+        p.set_vertex_buffer(1, lying.slice(..));
         for l in lots.iter().filter(|l| l.count > 0) {
             let Some(Some(m)) = self.models.get(l.kind).filter(|m| m.as_ref().is_some_and(|m| m.by == by)) else { continue };
             p.set_vertex_buffer(0, m.corners.slice(..));
-            p.set_vertex_buffer(1, lying.slice(u64::from(l.first) * each..u64::from(l.first + l.count) * each));
             p.set_index_buffer(m.index.0.slice(..), m.index.1);
-            p.draw_indexed(0..m.count, 0, 0..l.count);
+            p.draw_indexed(0..m.count, 0, l.first..l.first + l.count);
         }
     }
 }
