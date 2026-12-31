@@ -10,23 +10,23 @@
 use std::ops::Deref;
 use std::sync::{Mutex, PoisonError};
 
-use wgpu::util::StagingBelt;
+use crate::belt::Belt;
 
-/// Taken at a time, bytes: a frame writes some hundred kilobytes, and at times a list of a megabyte and a little (the prints', `tracked.rs`). What is longer (a
-/// whole new list) goes the queue's own way, and is not kept.
-const CHUNK: u64 = 2 << 20;
+/// What is longer, bytes, goes the queue's own way: a whole new list. A frame writes some hundred kilobytes, and at times a list of a megabyte and a little
+/// (the prints', `tracked.rs`).
+const LONG: u64 = 2 << 20;
 
 struct Open {
     device: wgpu::Device,
-    belt: StagingBelt,
+    belt: Belt,
     /// The copies of what was written since the last orders sent.
     copies: Option<wgpu::CommandEncoder>,
 }
 impl Open {
-    /// What was put since the last orders sent, as orders: to be sent before `belt.recall`.
+    /// What was put since the last orders sent, as orders: to be sent before `belt.sent`.
     fn copied(&mut self) -> Option<wgpu::CommandBuffer> {
         let copies = self.copies.take()?;
-        self.belt.finish();
+        self.belt.shut();
         Some(copies.finish())
     }
 }
@@ -61,7 +61,7 @@ impl Queue {
         if !cfg!(target_arch = "wasm32") {
             self.kept.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_with(|| Open {
                 device: device.clone(),
-                belt: StagingBelt::new(device.clone(), CHUNK),
+                belt: Belt::new(device),
                 copies: None,
             });
         }
@@ -75,11 +75,13 @@ impl Queue {
     }
     /// These bytes put there, for all that is sent from now on: a whole number of fours, from one.
     pub fn put(&self, to: &wgpu::Buffer, at: u64, bytes: &[u8]) {
-        let Some(size) = wgpu::BufferSize::new(bytes.len() as u64) else { return };
-        if size.get() <= CHUNK {
+        if bytes.is_empty() {
+            return;
+        }
+        if bytes.len() as u64 <= LONG {
             let put = self.with(|o| {
                 let copies = o.copies.get_or_insert_with(|| o.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("what is written") }));
-                o.belt.write_buffer(copies, to, at, size).copy_from_slice(bytes);
+                o.belt.write(copies, (to, at), bytes);
             });
             if put.is_some() {
                 return;
@@ -87,7 +89,7 @@ impl Queue {
         } else if let Some(copies) = self.with(Open::copied).flatten() {
             // (What was put before it goes first: the queue's own writes come before all orders not yet sent.)
             self.own.submit([copies]);
-            self.with(|o| o.belt.recall());
+            self.with(|o| o.belt.sent());
         }
         self.own.write_buffer(to, at, bytes);
     }
@@ -100,7 +102,7 @@ impl Queue {
         // (Sent with nothing of it held: what a sending ends may be told on this thread.)
         let Some(copies) = self.with(Open::copied).flatten() else { return self.own.submit(orders) };
         let sent = self.own.submit([copies].into_iter().chain(orders));
-        self.with(|o| o.belt.recall());
+        self.with(|o| o.belt.sent());
         sent
     }
 }

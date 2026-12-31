@@ -1,6 +1,7 @@
 pub mod afar;
 pub mod alone;
 pub mod aurora;
+mod belt;
 pub mod bound;
 mod carried;
 pub mod cutaway;
