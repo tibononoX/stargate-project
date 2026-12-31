@@ -54,10 +54,6 @@ pub fn whole(scene: &mut Scene, pool: &Pool) -> Result<(), String> {
     while scene.programs.more(pool, usize::MAX) {
         taken(scene, pool, &mut |_| {})?;
     }
-    println!("whole");
-    for s in scene.programs.slots.iter().filter(|s| s.took > 3_000_000_000) {
-        println!("  after {:<18} {:>6.0} ms", s.program.name, s.took as f64 / 1e6);
-    }
     Ok(())
 }
 /// Those that came taken in, and a moment waited if some are still being made: whether they are.

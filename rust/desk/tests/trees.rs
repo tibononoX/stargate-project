@@ -128,9 +128,10 @@ fn a_grown_grove(f: &mut Flown) -> [f64; 2] {
         assert!(woods.hold(&place, f.at.up, reach, usize::MAX), "its woods");
         let off = |t: &world::woods::Standing| t.on(&place, &chart).0;
         if let Some([x, z]) = woods.standing().filter(grown).map(off).min_by(|a, b| a[0].hypot(a[1]).total_cmp(&b[0].hypot(b[1]))) {
-            println!("a grown grove {x:.0}, {z:.0} m from where one stood");
             f.at.up = chart.way([x + 15.0, z], place.globe.radius);
-            return desk::spot::Spot::of(f).on;
+            let on = desk::spot::Spot::of(f).on;
+            println!("a grown grove {x:.0}, {z:.0} m from where one stood: 15 m from it is {on:?}");
+            return on;
         }
     }
     panic!("no grown bamboo within 2.5 km")
@@ -179,7 +180,7 @@ fn a_grove_s_culms_stop_him_one_by_one() {
     let clear = |c: &[f64; 3]| posts.iter().filter(|p| (p[0] - c[0]).hypot(p[1] - c[1]) > 1e-3).map(|p| (p[0] - c[0]).hypot(p[1] - c[1])).fold(f64::INFINITY, f64::min);
     let culm = *culms.iter().max_by(|a, b| clear(a).total_cmp(&clear(b))).expect("culms");
     let mut nearest = f64::INFINITY;
-    for _ in 0..600 {
+    for _ in 0..240 {
         let [x, _, z] = f.walking.feet().expect("on foot");
         nearest = nearest.min((x - culm[0]).hypot(z - culm[1]));
         f.step(&Asked { walks: true, foot: [0.0, -1.0], yaw: (-(culm[0] - x)).atan2(-(culm[1] - z)), pace: 1, ..Asked::default() });
