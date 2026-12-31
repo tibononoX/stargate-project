@@ -157,7 +157,13 @@ impl Sky {
             }
         }
         ambient = plus(plus(ambient, self.night, k * h.clear), h.under, k);
-        let from = if from[1] > 0.0 || (flies && lum(direct) > 0.0) { [from[0], from[1], -from[2]] } else { [0.0, 1.0, 0.0] };
+        // (On high ground a sun shines on from under the level: from the level then, as low as the land's shaders take it. Told from overhead, the snow round the eye was as bright
+        // as at noon on a summit at sunset, ticket 277.)
+        let from = match lum(direct) > 0.0 {
+            _ if from[1] > 0.0 => [from[0], from[1], -from[2]],
+            true => [from[0], if flies { from[1] } else { 0.0 }, -from[2]],
+            false => [0.0, 1.0, 0.0],
+        };
         let n = length(from);
         let from = from.map(|c| c / n);
         let mist = mist_at_eye(h.mist, eye.y);
