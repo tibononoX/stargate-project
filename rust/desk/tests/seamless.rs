@@ -65,7 +65,8 @@ fn no_one_can_tell_when_a_planet_takes_the_jumper() {
     let from = From { now: Some(27.15e6), pace: Some(0.0), ..From::default() };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (SIZE, common::PLAIN), trust).expect("a world");
-    f.settled(&card, &pool, &mut scene).expect("settled");
+    // (Its woods are never seen from where the frames are taken.)
+    common::settled_but_woods(&mut f, (&card, &pool, &mut scene));
     // (Sat in its seat, its power on, in flight mode; then put out over the planet, nothing flown there.)
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&sat);
@@ -103,6 +104,8 @@ fn put(f: &mut Flown, to_moon: bool) -> u32 {
 /// done here too between two frames: the pool's threads go after all else on the computer, and beside a build none of them had a turn for all that time.
 fn all_beside(f: &mut Flown, pool: &Pool, planet: u32, draws: &mut dyn FnMut(&mut Flown)) {
     let (began, mut quiet, mut came) = (std::time::Instant::now(), 0, (0, std::time::Instant::now()));
+    // (Nothing is timed here: every thread for what is waited for, the woods left growing on the world below among it.)
+    pool.all_hands(true);
     while quiet < 240 && came.1.elapsed().as_secs() < 100 {
         draws(f);
         pool.help(1);
@@ -114,6 +117,7 @@ fn all_beside(f: &mut Flown, pool: &Pool, planet: u32, draws: &mut dyn FnMut(&mu
         let there = f.laid_beside().any(|id| id == planet) && far.is_some_and(|(pages, more)| pages > 0 && !more) && !f.others.making();
         quiet = if there { quiet + 1 } else { 0 };
     }
+    pool.all_hands(false);
     println!("beside, nothing more to come, after {:.0} s; its land baked for afar: {:?}", began.elapsed().as_secs_f64(), f.far_beside(planet));
     assert!(quiet >= 240, "the planet's land drawn beside");
 }
