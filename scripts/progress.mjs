@@ -41,22 +41,26 @@ export function named(file) {
 }
 
 /** The cards the friends see: those there are now, and those sent before that are too old for the overview to tell. `said`: what is written by hand for one, by its commit
- *  (`says`, `names`), or `false`, not for them. One that names nothing and has nothing written is none of theirs. `live`: in the build everybody can play. */
+ *  (`says`, `names`), or `false`, not for them. One that names nothing and has nothing written is none of theirs. `live`: in the release they have; `version`: the one it came out in, empty
+ *  while in none. */
 export function cards(told, before, said, hidden = new Set(told.hidden ?? [])) {
   const now = told.cards.map((c) => {
     const own = said[c.id];
     if (own === false || hidden.has(c.id) || (!c.named && !own?.names)) return undefined;
-    return { id: c.id, at: c.at, area: c.area ?? '', names: (own?.names ?? c.names).slice(0, 12), says: own?.says ?? c.says ?? '', live: c.live === true, pictures: c.pictures.slice(0, EACH) };
+    return { id: c.id, at: c.at, area: c.area ?? '', names: (own?.names ?? c.names).slice(0, 12), says: own?.says ?? c.says ?? '', live: c.live === true, version: c.version ?? '', pictures: c.pictures.slice(0, EACH) };
   });
-  const old = (before ?? []).filter((c) => c.at < told.since && !hidden.has(c.id) && said[c.id] !== false).map((c) => ({ ...c, live: told.live ? c.at <= told.live.till : c.live === true }));
+  // (Too old to be told: the release told of it before, if it is one still, else the first that has what came in then.)
+  const out = told.live?.all ?? [];
+  const came = (c) => (out.some((v) => v.version === c.version) ? c.version : (out.findLast((v) => c.at <= v.till)?.version ?? ''));
+  const old = (before ?? []).filter((c) => c.at < told.since && !hidden.has(c.id) && said[c.id] !== false).map((c) => ({ ...c, version: came(c), live: came(c) !== '' }));
   return [...now.filter(Boolean), ...old].sort((a, b) => b.at - a.at);
 }
 /** The list as the site is given it, of the pictures it has: a card's name there is not its commit's. */
 export function list(all, areas, has, live) {
   const id = (c) => createHash('sha256').update(c.id).digest('hex').slice(0, 12);
   const pictures = (c) => c.pictures.map((p) => ({ ...named(p.file), size: p.size })).filter((p) => has.has(p.small) && has.has(p.large));
-  const each = all.map((c) => ({ id: id(c), at: c.at, area: called(c.area), names: c.names, says: c.says, live: c.live, pictures: pictures(c) }));
-  return { live: live ? { at: live.at, next: live.next } : null, areas: areas.map(called).filter((a) => each.some((c) => c.area === a)), cards: each };
+  const each = all.map((c) => ({ id: id(c), at: c.at, area: called(c.area), names: c.names, says: c.says, live: c.live, version: c.version, pictures: pictures(c) }));
+  return { live: live ? { at: live.at, next: live.next, all: live.all.map((v) => ({ version: v.version, at: v.at })) } : null, areas: areas.map(called).filter((a) => each.some((c) => c.area === a)), cards: each };
 }
 
 /** Both of a picture's, by ffmpeg, after everything else the computer does; what it says where it cannot. */

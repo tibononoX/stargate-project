@@ -70,9 +70,10 @@ function put(file: string, what: string | Buffer) {
 
 type Picture = { small: string; large: string; size: [number, number] };
 type List = {
-  live: { at: number; next: boolean } | null;
+  /** `all`: the releases the friends have had, the newest first. (A list kept from before they were numbered has none, nor its cards.) */
+  live: { at: number; next: boolean; all?: { version: string; at: number }[] } | null;
   areas: string[];
-  cards: { id: string; at: number; area: string; names: string[]; says: string; live: boolean; pictures: Picture[] }[];
+  cards: { id: string; at: number; area: string; names: string[]; says: string; live: boolean; version?: string; pictures: Picture[] }[];
 };
 type Loose = Record<string, unknown>;
 
@@ -89,11 +90,13 @@ export function checked(told: unknown, has: (name: string) => boolean): told is 
   const card = (v: unknown) => {
     const c = of(v);
     return (
-      word(c.id, 40) && Number.isInteger(c.at) && word(c.area, 60) && word(c.says, 1000) && typeof c.live === 'boolean' && all(c.names, (n) => word(n, 200)) && all(c.pictures, picture)
+      word(c.id, 40) && Number.isInteger(c.at) && word(c.area, 60) && word(c.says, 1000) && typeof c.live === 'boolean' && (c.version === undefined || word(c.version, 20)) && all(c.names, (n) => word(n, 200)) && all(c.pictures, picture)
     );
   };
   const list = of(told);
-  const live = list.live === null || (Number.isInteger(of(list.live).at) && typeof of(list.live).next === 'boolean');
+  const out = (v: unknown) => word(of(v).version, 20) && Number.isInteger(of(v).at);
+  const { at, next, all: each } = of(list.live);
+  const live = list.live === null || (Number.isInteger(at) && typeof next === 'boolean' && (each === undefined || all(each, out)));
   return live && all(list.areas, (a) => word(a, 60)) && all(list.cards, card);
 }
 
