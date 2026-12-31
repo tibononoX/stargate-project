@@ -37,12 +37,12 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   let k: vec3f = max(c.deep.xyz, vec3f(0.0));
   let low: f32 = c.tall * mix(0.55 + 0.45 * smoothstep(0.0, 0.6, k.x), pow(k.x, 0.6), c.heaped);
   var out: Field_ = Field_(min(c.deep.x * mix(4.0, select(1.5, max(1.6 * c.much, 0.35), c.deep.x > 0.0), c.heaped), min(0.75 * (low - over), over)), 26.0, over / max(low, 0.05), 0.0, mix(0.07, 0.2, c.heaped) * min(1.0, 1.5 * c.tall), 0.05);
-  // (Towers: a broad foot, a waist, a swelling head; great bulges all round, or their sides are curtains.)
-  let grown: f32 = (tops.w - c.base) * (1.0 - pow(1.0 - k.z, 3.2));
-  let share: f32 = over / tops.w;
-  let waist: f32 = 1.0 - 0.35 * smoothstep(0.08, 0.35, share) * (1.0 - smoothstep(0.45, 0.8, share));
-  let tower: f32 = min(c.deep.z * select(1.4, 4.0 * waist, c.deep.z > 0.0), min(0.6 * (grown - over), over));
-  if (tower > out.into) { out = Field_(tower, 34.0, over / max(grown, 0.05), 0.85 * smoothstep(-0.3, 1.2, tower), 0.42 * smoothstep(-0.5, 0.4, tower), 0.07); }
+  // (Towers: how far in from their side, km, a side that draws in with the height: little up to their head, a waist under it, then round to a top. A weak one, less deep at its
+  // middle, ends lower. As a height over each place it was no distance, and nothing swelled out of its sides.)
+  let share: f32 = clamp(over / (tops.w - c.base), 0.0, 1.0);
+  let drawn: f32 = 1.0 - pow(1.0 - share, 0.3125) + 0.07 * smoothstep(0.08, 0.35, share) * (1.0 - smoothstep(0.45, 0.75, share));
+  let tower: f32 = min(c.deep.z * select(1.4, 4.0, c.deep.z > 0.0) - 4.0 * drawn, min(tops.w - c.base - over, over));
+  if (tower > out.into) { out = Field_(tower, 34.0, sqrt(share), 1.1 * smoothstep(0.0, 0.2, share), 0.42, 0.07); }
   // (Middle: a sheet, a veil at its edge and thicker the deeper in it, rolling.)
   let half_: f32 = 0.04 + 0.6 * k.y;
   let from_: f32 = high - 0.85 * tops.y;
@@ -65,8 +65,8 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
 // How far in it a place is with its greatest bulges alone, km: asked only of what has any.
 fn swellsTo_(f: Field_, at: vec3f, px: f32) -> f32 {
   if (f.swells <= 0.0) { return f.into; }
-  // (Without its finest: at this width that is hardly wider than the block's points, 70 m apart, and showed as a net on a tower's side.)
-  let a: vec4f = shape_(at.zxy, 9.3, px);
+  // (Without its finest, which is hardly wider than the block's points: it showed as a net on a tower's side.)
+  let a: vec4f = shape_(at.zxy, 17.67, px);
   return f.into + 2.0 * f.swells * (0.6 * a.y + 0.4 * a.x - 0.5);
 }
 // How far in it that is, km, its outside heaped and torn; `p` the place, km from the planet's middle in its map's frame, `px` how wide a pixel is there, km.
@@ -90,7 +90,7 @@ fn thickIn_(f: Field_, into: f32) -> f32 { return f.thick * smoothstep(0.0, 0.1,
 fn heapAt_(f: Field_, p: vec3f, px: f32, long_: f32) -> f32 {
   let at: vec3f = p - columnsHeld_.slid.xyz;
   let a: vec4f = shape_(at, 3.1, px);
-  return f.thick * smoothstep(-0.02 - min(0.4 * long_, 0.3), 0.12 + min(0.4 * long_, 0.3), swellsTo_(f, at, px) + 2.0 * f.heaps * (0.45 * a.y + 0.3 * a.x + 0.25 * a.w - 0.5));
+  return f.thick * smoothstep(-0.02 - min(0.4 * long_, 0.3), 0.12 + min(0.4 * long_, 1.2), swellsTo_(f, at, px) + 2.0 * f.heaps * (0.45 * a.y + 0.3 * a.x + 0.25 * a.w - 0.5));
 }
 // The same of its masses alone: what a light goes through on its way.
-fn massAt_(f: Field_, long_: f32) -> f32 { return f.thick * smoothstep(-0.05 - min(0.4 * long_, 0.3), 0.2 + min(0.4 * long_, 0.3), f.into); }
+fn massAt_(f: Field_, long_: f32) -> f32 { return f.thick * smoothstep(-0.05 - min(0.4 * long_, 0.3), 0.2 + min(0.4 * long_, 1.2), f.into); }

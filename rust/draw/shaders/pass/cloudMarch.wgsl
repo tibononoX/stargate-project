@@ -183,6 +183,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
   // (Met anywhere in it, by another place for each ray: as a plane it cut the towers in a line.)
   let ice: vec2f = iceOn_(w, e, min(ends, reach));
   let icy: f32 = ice.y - ice.x;
+  // (Its light is asked at one place for all: by each ray's own it was dotted.)
   var iced: f32 = select(1e9, ice.x + dice * min(icy, 25.0), icy > 0.0);
   var light: vec3f = vec3f(0.0);
   var left: f32 = 1.0;
@@ -196,7 +197,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
   var inside: f32 = 0.0;
   for (var k: i32 = 0; k < STEPS_ + fr.u_zero; k++) {
     if (s >= iced) {
-      let its: vec4f = iceAt_(iced, icy, towards, dice);
+      let its: vec4f = iceAt_(ice.x + 0.5 * min(icy, 25.0), icy, towards, dice);
       let fades: f32 = 1.0 - smoothstep(0.75 * reach, reach, iced);
       light += left * fades * its.xyz;
       let took: f32 = left * fades * (1.0 - its.w);
@@ -237,7 +238,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     inside = min(1.5 * inside, 0.05 + 0.02 * s);
   }
   if (iced < 1e8 && left > 0.01) {
-    let its: vec4f = iceAt_(iced, icy, towards, dice);
+    let its: vec4f = iceAt_(ice.x + 0.5 * min(icy, 25.0), icy, towards, dice);
     let took: f32 = left * (1.0 - smoothstep(0.75 * reach, reach, iced)) * (1.0 - its.w);
     light += left * (1.0 - smoothstep(0.75 * reach, reach, iced)) * its.xyz;
     far += took * vec2f(iced, 1.0);

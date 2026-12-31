@@ -168,7 +168,7 @@ impl Columns {
         );
     }
 }
-/// Past so many km the small shapes come round again: both of the march's blocks of them do (`cloudIn_`, 3.1 and 0.57 km), and a tower's bulges (9.3).
+/// Past so many km the small shapes come round again: both of the march's blocks of them do (`cloudIn_`, 3.1 and 0.57 km), and a tower's bulges (17.67).
 const AGAIN: f64 = 3.1 * 57.0;
 
 #[cfg(test)]
@@ -186,7 +186,7 @@ mod tests {
         let on = world::map::ways::unit([4.0 / radius, 0.0, 1.0]);
         assert_eq!(next(&[Some(w); 3], (5.0, on, radius), 1.0), Some(0), "4 km on, its smallest alone is left");
         assert!(next(&[Some(w); 3], (6.0, eye, radius), 1.0).is_some(), "an hour on its clouds have drifted");
-        for wide in [3.1, 0.57, 9.3] {
+        for wide in [3.1, 0.57, 17.67] {
             assert!((AGAIN / wide - (AGAIN / wide).round()).abs() < 1e-9, "the shapes {wide} km wide jump as the drift comes round");
         }
     }
