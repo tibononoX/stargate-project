@@ -106,11 +106,11 @@ impl Clock {
         encoder.resolve_query_set(&self.set, from..from + 2, &self.resolved, at);
         encoder.copy_buffer_to_buffer(&self.resolved, at, &self.read[k], 0, 16);
     }
-    /// Once sent: its answer asked for.
-    fn sent(&mut self, k: usize) {
+    /// Its answer asked for, once it is sent.
+    fn asked(&mut self, k: usize) -> crate::writes::After {
         self.busy[k] = true;
-        let there = self.there[k].clone();
-        self.read[k].slice(..).map_async(wgpu::MapMode::Read, move |ok| there.store(ok.is_ok(), Ordering::Release));
+        let (there, read) = (self.there[k].clone(), self.read[k].clone());
+        Box::new(move || read.slice(..).map_async(wgpu::MapMode::Read, move |ok| there.store(ok.is_ok(), Ordering::Release)))
     }
 }
 fn picture(device: &wgpu::Device, side: u32, layers: u32) -> wgpu::Texture {
@@ -222,14 +222,11 @@ impl Suns {
     }
     /// After it: its marks written out, then sent with it; asked for once sent.
     fn timed(&mut self, queue: &crate::writes::Queue, mut encoder: wgpu::CommandEncoder, k: usize, timed: bool) {
-        let clock = self.clock.as_mut().and_then(Option::as_mut).filter(|_| timed);
-        if let Some(c) = &clock {
+        let then = self.clock.as_mut().and_then(Option::as_mut).filter(|_| timed).map(|c| {
             c.resolve(&mut encoder, k);
-        }
-        queue.send(encoder.finish());
-        if let Some(c) = clock {
-            c.sent(k);
-        }
+            c.asked(k)
+        });
+        queue.later_then(encoder.finish(), then);
     }
     /// Each map's last time on the card, ms: the near one, the far one, the wide one; none till one is read.
     pub fn took(&self) -> [Option<f64>; 3] {

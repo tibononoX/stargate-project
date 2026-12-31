@@ -39,12 +39,13 @@ pub fn made(r: Res) -> Option<Made> {
         // (Handed from one scene to the next at a switch: `Scene::take_over`.)
         Res::History => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC | U::COPY_DST, ..one(F::Rgba16Float, 8) },
         Res::Shafts => Made { halved: 2, ..one(F::R8Unorm, 1) },
+        Res::Cast => Made { halved: 1, ..one(F::Rgba16Float, 8) },
         Res::View => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(COLOUR, 4) },
         _ => return None,
     })
 }
 
-const PICTURES: [Res; 9] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
+const PICTURES: [Res; 10] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts, Res::Cast];
 /// What a scene drawn only to be laid into another's has none of (`Scene::beside_only`): its smoothing over frames and what it keeps of them, its
 /// sun's rays, its water near the eye.
 pub const NOT_BESIDE: [Res; 4] = [Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
@@ -281,24 +282,37 @@ pub fn laid(device: &wgpu::Device, queue: &crate::writes::Queue, d: &wgpu::Textu
     t
 }
 /// Several of a picture's layers asked back at one of its sizes: from the first, how many.
-pub fn ask_layers_at(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> Asked {
+pub fn ask_layers_at(device: &wgpu::Device, queue: &crate::writes::Queue, picture: &wgpu::Texture, layers: (u32, u32), size: u32) -> Asked {
+    let mut encoder = device.create_command_encoder(&Default::default());
+    let (asked, map) = asked_in(device, &mut encoder, picture, layers, size);
+    queue.send(encoder.finish());
+    map();
+    asked
+}
+/// One layer of each of these pictures at one of its sizes, asked back with the frame's own orders (`Queue::later_then`): not to be waited for before it is sent.
+pub fn ask_with_the_frame<'a>(device: &wgpu::Device, queue: &crate::writes::Queue, of: impl Iterator<Item = (&'a wgpu::Texture, u32)>, size: u32) -> Vec<Asked> {
+    let mut encoder = device.create_command_encoder(&Default::default());
+    let (asked, maps): (Vec<_>, Vec<_>) = of.map(|(picture, layer)| asked_in(device, &mut encoder, picture, (layer, 1), size)).unzip();
+    queue.later_then(encoder.finish(), Some(Box::new(move || maps.into_iter().for_each(|m| m()))));
+    asked
+}
+/// They copied, in these orders; and what asks to read them, once those are sent.
+fn asked_in(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> (Asked, impl FnOnce() + use<>) {
     let (w, h) = ((picture.width() >> size).max(1), (picture.height() >> size).max(1));
     let each = picture.format().block_copy_size(None).unwrap_or(4);
     let row = (w * each).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
     let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
     let bytes = u64::from(row) * u64::from(h) * u64::from(many);
     let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("picture"), size: bytes, usage, mapped_at_creation: false });
-    let mut encoder = device.create_command_encoder(&Default::default());
     encoder.copy_texture_to_buffer(
         wgpu::TexelCopyTextureInfo { mip_level: size, origin: wgpu::Origin3d { x: 0, y: 0, z: layer }, ..picture.as_image_copy() },
         wgpu::TexelCopyBufferInfo { buffer: &buffer, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(h) } },
         wgpu::Extent3d { width: w, height: h, depth_or_array_layers: many },
     );
-    queue.send(encoder.finish());
     let came = Arc::new(AtomicU8::new(0));
-    let to = came.clone();
-    buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| to.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));
-    Asked { buffer, row: [row as usize, (w * each) as usize], came }
+    let (to, of) = (came.clone(), buffer.clone());
+    let map = move || of.slice(..).map_async(wgpu::MapMode::Read, move |r| to.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));
+    (Asked { buffer, row: [row as usize, (w * each) as usize], came }, map)
 }
 
 #[cfg(test)]
