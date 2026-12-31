@@ -10,7 +10,7 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 | MPS | **What stands on a world.** On the planet's map, at a glance: the gate and one's ships, bright and named, wherever they are; its sights by kind | 6 to 10 | MP1 | Game - UI; Game - Spaceships for its ships' outlines |
 | MP2 | **One destination, everywhere.** **Built**, 2026-12-29. Set anything as where one goes, at any depth; the compass, the ship's glass and the DHD follow it; the corner tells the leg; it lets go on arriving | 12 to 18 | MP1 | Game - UI; Game - Spaceships |
 | MPT | **Gates to test on.** **Built**, 2026-12-29. A developers' switch adds to the address book a gate for each biome and each kind of ground, by name. Asked for by the owner, 2026-12-29; before MP3 | 4 to 7 | MP2 | Game - UI |
-| MP3 | **By the gate.** **Begun**, 2026-12-31. The address glowing on the gate's ring as one nears, the next glyph brighter, beside the DHD's next key, which is lit today; the corner's address ticked off; in the jumper too | 4 to 8 | MP2 | Game - UI |
+| MP3 | **By the gate.** **Begun**, 2026-12-31. The corner's address ticked off as one dials, beside the DHD's next key, which is lit today; the address glowing on the gate's ring, the next glyph brighter, only where the DHD does not work (the owner, 2026-12-31) | 4 to 8 | MP2 | Game - UI |
 | MP4 | **Marks on foot.** A mark made by looking; marks one chose seen in the view; the way back to the gate from anywhere | 6 to 10 | MP1; better after the person's PE4 | Game - Person |
 | MP5 | **One wheel.** Five stops, the trail, the wheel towards the pointer and back, down to the ground and up in one movement | 14 to 22 | MP0 | Game - UI |
 | MP6 | **The menus put right.** One list, one card, one corner at every stop; search over everything; a scale bar everywhere | 10 to 16 | MP5 | Game - UI |
@@ -50,6 +50,8 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 - Checked by: a test that says which gates no longer stand on what they are listed for; the book the same with the switch off; in an open copy: the book with it on, one gate of each group dialled and stepped out of.
 
 **MP3. By the gate.** **Begun**, 2026-12-31. Begins by looking at the DHD lit, near and far: its next key is lit today (`forms/src/dhd/look.rs` `look_of`). `desk/src/dialled.rs`, the gate's and the DHD's lamps ([the gate drawn](../../../rust/docs/systems/the-gate-drawn.md), [the DHD drawn](../../../rust/docs/systems/the-dhd-drawn.md)), the jumper's own DHD.
+- **The ring is dark beside a DHD that works** (the owner, 2026-12-31, having it told: "have the feature disabled if the DHD is a working one, we'll later add manual ring move to dial it by hand and that highlight will be useful, but if the DHD works there's no need to highlight the gate's symbols, it kills the look"). The glow is built and waits: `forms/src/gate/told/called.rs`, `Gated::on_its_ring`; whoever adds a DHD that does not work sets `Dhded::works` false. With no DHD at all `Dialled::beat` is not run yet (`desk/src/stands.rs`).
+- A jumper has no DHD of its own to dial from yet: its keys are to be lit by `Dialled::called` as it comes.
 - Checked by: looked at by day, by night and in fog, from 5, 50 and 150 m; the glow never mistaken for a chevron locked.
 
 **MP4. Marks on foot.** The mark key on what one looks at ([the person](../30-the-person/04-seeing-and-using.md)'s list of what can be used, or a key of its own until PE4); marks "shown in the view" on the compass and at their place.

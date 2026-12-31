@@ -132,13 +132,17 @@ impl Gated {
         (self.dialled, self.doing, self.hand) = Default::default();
         self.afresh();
     }
+    /// The address that glows on its ring: where no DHD works alone, to dial by its ring. Beside one that works, "it kills the look" (the owner, 2026-12-31).
+    fn on_its_ring(&self) -> Option<Called> {
+        self.dialled.as_ref()?.called.filter(|_| !self.dhd.as_ref().is_some_and(|d| d.works))
+    }
     /// A frame: its lamps a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here. `in_view`: whether it
     /// is drawn (out of the view it still casts its shadow).
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, beat: f64, seen: Option<&Seen>, in_view: bool) {
         let d = self.doing;
         let levels = self.lamps.step(lit_sectors(d.lit, d.lock_lit), beat);
         let eye = seen.map(|s| [s.eye[0], s.eye[1] - self.middle(), s.eye[2]]);
-        let called: Option<Called> = self.dialled.as_ref().and_then(|d| d.called);
+        let called = self.on_its_ring();
         for (k, v) in self.signs.step(&self.slots, called.as_ref(), eye, beat).into_iter().enumerate() {
             self.told.signs[k / 4][k % 4] = v as f32;
         }
@@ -187,5 +191,27 @@ fn laid(told: &mut Told, cuts: &mut Cuts, program: Program, piece: Piece, table:
             Piece::Side(_) => cuts.side = true,
             Piece::Back(_) => cuts.back = true,
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An address set glows on the ring only where the DHD does not work, or there is none.
+    #[test]
+    fn the_ring_is_dark_beside_a_dhd_that_works() {
+        let mut g = Gated::of_seed(3000).expect("its gate");
+        let mut d = crate::dialled::Dialled::new(3000, None);
+        d.lights(Some(crate::dialling::HERE + 1));
+        let dhd = g.dhd.as_mut().expect("its DHD");
+        d.beat(&dhd.keys, 1000.0, &mut dhd.look);
+        assert!(d.called.is_some(), "an address set");
+        g.dialled = Some(d);
+        assert_eq!(g.on_its_ring(), None);
+        g.dhd.iter_mut().for_each(|d| d.works = false);
+        assert!(g.on_its_ring().is_some_and(|c| c.done == 0), "a DHD that does not");
+        g.dhd = None;
+        assert!(g.on_its_ring().is_some(), "none");
     }
 }

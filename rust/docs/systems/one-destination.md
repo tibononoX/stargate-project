@@ -36,7 +36,7 @@ corner's line, a short tone as one comes there.
 - **How far** is from one's feet, or the ship one flies (`stands_at`), never from the eye: that goes up and about with the ground's map.
 - **On foot** the compass points at where the leg goes: the gate, the ship to take, the place; by its own sign, how far, an arrow if it is higher or lower by some metres and by a twentieth of how far it is.
 - **In a ship** its own list has it picked (`destined/listed.rs`). What no row of the list is (another world's ship, a mark too far to be among the nearest) is `Of::Spot`. A place on another body is that body till one is in its air.
-- **On the gate's ring** its symbols glow from some 150 m, the next one brighter ([the gate drawn](the-gate-drawn.md)), by the same rule as the DHD's next key: `Dialled::called`.
+- **On the gate's ring** its symbols glow only where the DHD does not work, which is nowhere yet ([the gate drawn](the-gate-drawn.md)): `Dialled::called`.
 - **On the DHD** the address is lit while one goes to another system and the gate is not open; a symbol off it puts it out for that dialling alone, but one the gate does not take (pressed twice, or too soon: ticket 248).
 - **It lets go** on foot 10 m from it (300 m from a sight's middle, a whole lake or a mountain), in a ship as its list has it (60 and 300 m), and only once one has been twice as far; a mark taken off lets it go too.
 - **The corner** says the leg in hand for 8 s as it begins; an address with its symbols (`Symbols`), ticked off as they are dialled, and once begun it stays till the gate has them all: on foot, or where there is no way; on a walk of more than 20 km, one's ship on that world and how far it is.
