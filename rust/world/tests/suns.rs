@@ -275,6 +275,19 @@ fn a_flare_is_seen() {
     }
 }
 
+/// A small moon before the sun darkens the land under its shadow, not the whole world seen from far off; the sun it hides from the ground is hidden there all the same.
+#[test]
+fn a_small_moons_shadow_is_no_night() {
+    let (mut hour, sky) = (Hour::default(), sky_of(44));
+    let mut from = |high: f64| {
+        let eye = Eye { y: high, high, aloft: Some(0.0), ..Eye::GATE };
+        sky.at(1_798_716_582_000.0, None, &eye, &mut hour);
+        (hour.eclipsed, hour.hides[0])
+    };
+    let [ground, plane, orbit, far] = [0.0, 12_000.0, 1_000_000.0, 15_000_000.0].map(&mut from);
+    assert!(ground.0 > 0.9 && plane == ground && ground.1 == ground.0, "{ground:?} {plane:?}");
+    assert!(orbit.0 < 0.5 && far.0 == 0.0, "{orbit:?} {far:?}");
+}
 /// The eye opens to an eclipse from high up as from the ground: the land under it was told as by day, the eye closed to it, and 12 km up all was black.
 #[test]
 fn an_eclipse_is_seen_from_high_up() {
