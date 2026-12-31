@@ -203,3 +203,31 @@ fn what_is_in_the_game_fills_three_columns_evenly() {
     assert_eq!(spread(&[4.0]), [0]);
     assert!(spread(&[]).is_empty());
 }
+
+/// A game of the release counts as when they last played (the owner, 2026-12-31: "Yes, count them"), and shows them what that release has: what came in before they played, but
+/// after it, is still new to them. Whichever of the two games has more is what they have seen.
+#[test]
+fn a_game_of_the_release_shows_what_the_release_has() {
+    use overview::read::mine::Played;
+    use overview::read::released::Released;
+    let mut all = All::made();
+    let one = all.trunk.commits[0].clone();
+    all.trunk.commits = [1, 3, 5].map(|h| Commit { id: format!("c{h}"), at: NOW - h * HOUR, ..one.clone() }).to_vec();
+    all.trunk.released = vec![Released { version: "0.2.0".into(), at: NOW - 2 * HOUR, lacks: 1, till: NOW - 3 * HOUR }, Released { version: "0.1.0".into(), at: NOW - 4 * HOUR, lacks: 2, till: NOW - 5 * HOUR }];
+    let fresh = |all: &All| all.view(NOW).tree.knots.iter().map(|k| k.fresh).collect::<Vec<_>>();
+    assert_eq!(fresh(&all), [false; 3], "never played");
+    let mut played = |version: &str| {
+        all.mine = Some(Played { at: NOW, version: version.into() });
+        (fresh(&all), all.view(NOW).tree.played)
+    };
+    let (new, told) = played("0.2.0");
+    assert_eq!(new, [true, false, false]);
+    assert!(told.ends_with("(0.2.0)"), "{told}");
+    assert_eq!(played("0.1.0").0, [true, true, false]);
+    assert_eq!(played("0.3.0-dev"), (vec![false; 3], String::new()), "no release git knows of");
+    // The game of the branch itself, played earlier than the release's, had more.
+    played("0.1.0");
+    all.runs.push(Arc::new(Run { who: TRUNK.into(), tree: TRUNK.into(), at: NOW - 2 * HOUR, last: NOW, ..Run::default() }));
+    assert_eq!(fresh(&all), [true, false, false]);
+    assert!(all.view(NOW).tree.played.ends_with("(0.1.0)"), "the last one is told");
+}
