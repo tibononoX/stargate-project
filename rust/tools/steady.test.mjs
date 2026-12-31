@@ -39,6 +39,17 @@ test('it is the same file, no copy', (t) => {
   assert.equal(statSync(steady(program, 'desk')).ino, statSync(program).ino);
   assert.equal(statSync(program).nlink, 2);
 });
+test("what tells its functions' names goes with it, under its own name, and is the new build's once built again", (t) => {
+  const { program } = deps(t);
+  const names = program.replace('.exe', '.pdb');
+  writeFileSync(names, 'its names');
+  const beside = path.join(path.dirname(steady(program, 'desk')), path.basename(names));
+  assert.equal(readFileSync(beside, 'utf8'), 'its names');
+  rmSync(names);
+  writeFileSync(names, 'the next names');
+  steady(program, 'desk');
+  assert.equal(readFileSync(beside, 'utf8'), 'the next names');
+});
 test('any other program keeps its name', (t) => {
   const { folder } = deps(t);
   const others = ['desk.exe', '../desk.exe', `../rings-${HASH}.exe`, `rings-${HASH}.wasm`].map((p) => path.join(folder, p));
