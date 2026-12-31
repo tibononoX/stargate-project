@@ -407,6 +407,7 @@ fn drawn_by(f: &mut Flown, g: &Graphics) {
         Detail::default(),
         Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
     ]));
+    f.points = g.drawn.points();
     let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
     f.over.under.reach = Reach {
         near: [near * 130.0 / 235.0, near],

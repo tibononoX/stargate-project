@@ -151,7 +151,7 @@ impl crate::flown::Flown {
     }
     /// The eye as a ship is seen from it.
     pub(crate) fn eye_seen(&self, scene: &Scene, focal: f64) -> Seen {
-        let size = scene.size();
+        let size = scene.drawn();
         Seen { eye: self.eye_there(), axes: self.eye_axes(), px: focal, size: (f64::from(size[0]), f64::from(size[1])) }
     }
     /// One of them this frame, on this world's chart.

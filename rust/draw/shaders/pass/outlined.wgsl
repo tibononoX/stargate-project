@@ -1,4 +1,4 @@
-//! uses: bound, outlined
+//! uses: bound, near_there, outlined, smoothing_told
 
 // Over the view as it is seen: what of it lies in the thing's own box, by the depth it was drawn with, and a thin line where that ends. Where something well before the thing hides it, no line.
 
@@ -9,7 +9,7 @@ const BEFORE_: f32 = 0.25;
 
 // How far ahead of the eye a pixel is, m (piece.wgsl `placed`: 0.05 m over it; the sky, 0).
 fn far_(p: vec2i) -> f32 {
-  return 0.05 / max(textureLoad(u_onceDepth, clamp(p, vec2i(0), vec2i(outlined.window) - 1), 0), 1e-7);
+  return 0.05 / max(nearThere_(p, vec2i(outlined.window)), 1e-7);
 }
 fn point_(k: u32) -> vec2f {
   let two = outlined.line[min(k / 2u, 5u)];

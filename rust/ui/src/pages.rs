@@ -6,7 +6,7 @@ use crate::controls::Controls;
 use crate::look::{self, CYAN, LINE, TEXT, UNIT};
 
 use crate::pick::Pick;
-use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, Person, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
+use crate::settings::{Api, Drawn, Edges, Game, Graphics, Interface, LIMITS, Level, Person, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
 use crate::stored::Stored;
 use crate::Page;
 
@@ -172,6 +172,12 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
     for (name, help, level) in parts {
         part |= row(ui, name, help, |ui| choices(ui, level, &levels));
     }
+    part |= row(
+        ui,
+        "Drawn at",
+        "How many points the world is drawn at, at the most: 1080p at Low, 1440p at Medium, all the window has at High and Ultra. In a larger window, the last frames together fill in the rest: a little softer, far quicker on a 4K screen. The screens and the ship's display stay as sharp.",
+        |ui| choices(ui, &mut g.drawn, &Drawn::ALL.map(|d| (d, d.name()))),
+    );
     if part {
         (g.quality, changed) = (None, true);
     }

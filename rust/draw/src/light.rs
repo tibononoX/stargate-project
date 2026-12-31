@@ -47,7 +47,7 @@ impl Scene {
     /// The glow's pictures for the window as it is, given to the last pass (whose group is then made again); none for one drawn beside.
     pub(crate) fn glow_sized(&mut self, device: &wgpu::Device, much: Much) -> Result<(), String> {
         if !self.beside_only {
-            self.aside.glow = Some(Glow::new(device, &self.programs, &mut self.data, much, self.pictures.size)?);
+            self.aside.glow = Some(Glow::new(device, &self.programs, &mut self.data, much, self.pictures.window)?);
         }
         Ok(())
     }

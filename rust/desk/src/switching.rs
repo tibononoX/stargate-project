@@ -377,7 +377,7 @@ impl Flown {
         let (aboard, looked) = (self.left_it(left_on, goes), self.at);
         // (Its hour told as it is now, for where its sky's bodies are; then the jumper where it is from its middle.)
         let size = scene.size();
-        let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: scene.drawn()[0] };
         self.at = At { up: [0.0, 1.0, 0.0], y: 10.0 * self.over.radius(), yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let squares = self.made.squares().ok_or("no world")?;
         self.over.light.sky.rays = self.rays;
