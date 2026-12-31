@@ -88,7 +88,7 @@ fn a_squares_covers_are_packed_whole() {
         // (More of the first at every corner.)
         let at: [f32; 4] = core::array::from_fn(|_| 0.55 + 0.45 * random.share() as f32);
         let four = at.map(|v| {
-            let mut c = Covered { shares: [0.0; 32], only: -1, north, thin };
+            let mut c = Covered { shares: [0.0; 32], only: -1, north, thin, rock: 0.0, hump: 0.0 };
             (c.shares[first], c.shares[second]) = (v, 1.0 - v);
             c
         });
@@ -114,7 +114,7 @@ fn a_patch_none_of_whose_covers_has_grass_is_left_out() {
     use world::turf::{NUMBERS, grows, pack_covers};
     use world::worlds::Covered;
     let of = |shares: &[(usize, f32)]| {
-        let mut c = Covered { shares: [0.0; 32], only: if shares.len() == 1 { shares[0].0 as i32 } else { -1 }, north: 0.4, thin: 1.0 };
+        let mut c = Covered { shares: [0.0; 32], only: if shares.len() == 1 { shares[0].0 as i32 } else { -1 }, north: 0.4, thin: 1.0, rock: 0.0, hump: 0.0 };
         shares.iter().for_each(|(k, v)| c.shares[*k] = *v);
         let mut patch = [0f32; NUMBERS];
         [patch[NUMBERS - 2], patch[NUMBERS - 1]] = pack_covers([&c, &c, &c, &c], None);

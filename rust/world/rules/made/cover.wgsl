@@ -10,6 +10,13 @@ var<private> craterFresh_: f32 = 0.0;
 
 // How low and wet, how high and dry a place lies by its land's own forms, set before its covers are chosen (forms.wgsl; each asker's own: none, a place that has none).
 var<private> formTold_: vec2f = vec2f(0.0);
+// How much of a pixel is a wall of rock.
+var<private> wallHere_: f32 = 0.0;
+// The same of a place alone, as the grass and the stones on it read it: bare rock is told by its own mark (soils.wgsl `slabPoint_`).
+fn formGiven_(low: f32, high: f32) {
+  wallHere_ = slabPoint_(vec2f(low, high));
+  formTold_ = select(vec2f(low, high), vec2f(0.0), wallHere_ > 0.0);
+}
 
 var<private> burnt_: f32 = 0.0;
 
@@ -163,7 +170,6 @@ fn formed_() {
   cw13_ += 0.3 * dry;
 }
 
-var<private> wallHere_: f32 = 0.0;
 fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dry: f32, term: f32, belts: f32, field: f32, s_in: f32, above: f32) {
   var s = s_in;
   cw0_ = 0.0;
