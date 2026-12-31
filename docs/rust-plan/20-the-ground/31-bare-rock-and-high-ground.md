@@ -107,7 +107,8 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 - **Broken sides** are the pixel's, wherever its land lies steeper than some 30°: faces some 9 by 4 m, a third of them broken smaller, leaning apart, a joint open here and there. Tried and dropped: the cliffs'
   own walls and fallen stones (too coarse for humps so small: teeth), then one net of 3 m pieces (a turtle's shell).
 - **Its mark**: low 7/15, high from 10/15 up, by each of the land's points alone (`soils.wgsl` `slabPoint_`); on the processor's side `Ground::covers` gives `rock`, 0 to 1, and `hump`, how high the hump stands there, m.
-- **Handed over on 2026-12-31**, after an evening's pause. Its humps are lower on hillsides (`slabStand_`): at world 3000 one stood 18.6 m high within 12 m, 17.4 m now; looked at there (25.1566S 162.2144W), low and gentle, no wall. Its cost in frame rate was never measured: queued, for when timings are on again.
+- **Handed over on 2026-12-31**, after an evening's pause. Its humps are lower on hillsides (`slabStand_`): at world 3000 one stood 18.6 m high within 12 m, 17.4 m now; looked at there (25.1566S 162.2144W), low and gentle, no wall. Its cost in frame rate was never measured: queued, for when timings are on again. Every land, desk and
+  editor test passed with that day's game merged in; the jumper's `a_world_beside_is_the_same_in_its_part_of_the_window` failed once on a full computer and passed alone.
 - **Left**: pools in the hollows (Rivers and lakes; 0.5 to 3 m deep, 40 to 150 m wide, no beach); tors and the balanced stone (Plant generator); loose blocks at the broken sides' foot; limestone's pale slabs and block
   fields; from 1,500 m its small patches are still a little speckled.
 
