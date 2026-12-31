@@ -1,4 +1,4 @@
-//! uses: badlands, creeps, gullies, dunes, lattice, meadows, meres, relief, savannas, sheet, sums, washes, woodland, world
+//! uses: badlands, creeps, gullies, dunes, lattice, meadows, meres, relief, savannas, sheet, slabs, sums, washes, woodland, world
 
 // The land's own forms, 5 to 200 m across, by its climate, its slope and its water (rust-plan/20-the-ground, part 18; their figures: parts 19 to 23). They stand in the place of
 // today's one net of frost and one of peat (made/relief.wgsl). Each tells how much higher it makes the land, and how low and wet, how high and dry a place lies by it: what its
@@ -26,6 +26,8 @@ var<private> savannaBy_: f32 = 0.0;
 var<private> woodBy_: f32 = 0.0;
 // Of a meadow or a steppe (meadows.wgsl).
 var<private> meadowBy_: f32 = 0.0;
+// Of a country the ice wore to its rock (slabs.wgsl).
+var<private> slabBy_: f32 = 0.0;
 
 // How much of a frozen plain a place is: its year's mean and its summer there, °C; its map's slope, squared (its hills it levels itself: `formsLevel_`).
 fn frozenPlain_(mean: f32, summer: f32, flat_: f32) -> f32 {
@@ -46,6 +48,9 @@ fn formsTold_(mean: f32, summer: f32, wets: f32, flat_: f32, steep: f32) {
   savannaBy_ = 0.0;
   woodBy_ = 0.0;
   meadowBy_ = 0.0;
+  slabBy_ = 0.0;
+  slabIs_ = 0.0;
+  slabHigh_ = 0.0;
   if (world_.ownForms_ > 0.0) {
     desertBy_ = stonyDesert_(mean, wets, steep);
     sandSeaBy_ = sandSea_(wets, steep);
@@ -53,6 +58,10 @@ fn formsTold_(mean: f32, summer: f32, wets: f32, flat_: f32, steep: f32) {
     savannaBy_ = savannaLand_(mean, wets, flat_);
     woodBy_ = woodLand_(summer, wets, steep) * (1.0 - savannaBy_) * (1.0 - moor_(mean, summer, wets, steep));
     meadowBy_ = meadowLand_(summer, wets, steep) * (1.0 - savannaBy_) * (1.0 - woodBy_) * (1.0 - max(desertBy_, sandSeaBy_)) * (1.0 - moor_(mean, summer, wets, steep));
+  }
+  if (world_.ownForms_ > 0.0) {
+    slabStands_ = slabStand_(steep);
+    slabBy_ = slabLand_(mean, summer, wets, steep) * (1.0 - moor_(mean, summer, wets, steep)) * (1.0 - frozenPlain_(mean, summer, flat_)) * (1.0 - 0.8 * creeping_(mean, summer, wets, steep));
   }
   // (Where each of the four is none by its own rule, no sooner: cut off at a summer of 18 °C, a frozen plain with hot summers ended in a wall 11 m high along that line, ticket 203.)
   if (world_.ownForms_ <= 0.0 || summer < -2.0 || (mean > 0.5 && summer > 12.0)) {
@@ -313,7 +322,7 @@ fn badsOver_(high: f32, q: vec3f, d: vec3f, p: vec2f, edge_: f32, px: f32) -> f3
 
 // How much higher they make the land there, m, as `formsTold_` has them. q: its step from its frame's middle; d: its way out; px: how far apart what draws it has its points, m.
 fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
-  let high: f32 = openForms_(q, d, px);
+  let high: f32 = slabsOn_(openForms_(q, d, px), q, d, px);
   if (woodBy_ <= 0.0) {
     return high;
   }
@@ -328,6 +337,31 @@ fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
   formLow_ = clamp(formLow_ + there * woodBy_ * (its.y - WOOD_MEAN_.x), 0.0, 1.0);
   formHigh_ = clamp(formHigh_ + there * woodBy_ * (its.z - WOOD_MEAN_.y), 0.0, 1.0);
   return high + woodBy_ * mix(WOOD_LIES_, its.x, there);
+}
+
+// Bare rock, laid on what else is there (slabs.wgsl); its marks later, `slabMarks_`.
+fn slabsOn_(high: f32, q: vec3f, d: vec3f, px: f32) -> f32 {
+  if (slabBy_ <= 0.0) {
+    return high;
+  }
+  // (Its fields told from as far as they can be seen, its humps to some 25 km up; past each, its mean.)
+  let p: vec2f = sheetAt_(q, d);
+  // (Whole wherever its climate is a third its own: humps half as high had no broken side at all.)
+  let there: f32 = smoothstep(0.08, 0.35, slabBy_) * mix(slabFields_(p), SLAB_SHARE_, lost(px, 1400.0));
+  if (there <= 0.0) {
+    return high;
+  }
+  let left_: f32 = smoothstep(100.0, 400.0, sheetEdge_) * (1.0 - lost(px, 60.0));
+  var its: vec2f = vec2f(SLAB_LIES_, SLAB_BARE_ * there);
+  if (left_ > 0.0) {
+    its = mix(its, slabsLie_(p, there, px), left_);
+  }
+  // (Little of the others' low and high where it is: what lies between its humps is its own turf.)
+  let less: f32 = 1.0 - smoothstep(0.0, 0.3, there);
+  formLow_ *= less;
+  formHigh_ *= less;
+  slabIs_ = its.y;
+  return high * (1.0 - 0.7 * there) + there * its.x;
 }
 
 // A meadow's valleys, laid on what else is there (meadows.wgsl), under the badlands that eat it.
