@@ -8,7 +8,7 @@ use super::sheets::{Drip, Sheets, along};
 /// Round it so many corners, by how wide it is, m; so many rings along it.
 const ROUND: [usize; 3] = [5, 8, 12];
 const THIN: [f64; 2] = [0.15, 0.4];
-const RINGS: usize = 6;
+const RINGS: usize = 9;
 /// It begins so far in the rock, of its width.
 const IN: f64 = 0.4;
 /// Those that met are so wide in their middle, of their ends.

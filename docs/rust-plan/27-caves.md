@@ -160,6 +160,8 @@ Built on 2026-12-30, from [part 9](27-caves/09-the-walls-field.md), in every cav
 
 **Taken up again on 31 December** (the owner: the sessions "pick up their work where they left off"). Since the first look, its walls end on the land and the hole is cut along that very line (`world/src/caves/lids.rs`: `ended`, `lid`, `spilt`), or a ring of rock stood round a hole and the sky showed by a tube's mouth. **Timed alone on the 30th**, in the trial: four halls' walls 1.1 to 1.4 s, the biggest's 2.2 s, over the 2 s that part 8 allows; so what was asked many times over is asked once (`nets.rs` `crossings`, `Field::room`), the walls the same, to be timed again. Looked at on the 31st: no ring of rock, no sky by a mouth, no slab's edge (ticket 231), no grass in lines through the earth before a tube. Next: that timing, and its pictures to the owner.
 
+**Not good enough** (the owner, 2026-12-31, shown the walls beside the old ones): "No, too low quality, find cave walls references online and go for a more realistic approach, this is too simple, too \"painterly\"". Merged that evening, before their word. **In hand**: their skin made again from [photographs looked at large](27-caves/13-the-photographs.md), first on one limestone hall, shown to the owner before the rest.
+
 **Not as planned**: the old rings are still made, not drawn: the light, the hole in the land and the blocks are told by them. A mouth's edge is still its sheets' (C13 is the mouths). **Left**: a few chips where two cracks and a joint cross, and flecks on a flat roof that lies along its beds. **Not timed yet**: the owner holds the timings (30 December); beside other jobs a cave's walls took 1 to 3 s on a job's thread, 80,000 to 230,000 triangles.
 
 ### C11. Gates in caves

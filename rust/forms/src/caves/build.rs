@@ -216,7 +216,10 @@ impl Build {
     fn went(&self, c: Cell, dips: f64, (floor, hall): (f64, f64)) -> (bool, f64) {
         let rock = self.rock;
         let high = self.beds.end(c.bed) + self.from - dips - floor > self.head;
-        let far = if high && self.block(c)[0] < mix(rock.gone[0], rock.gone[1], hall) { rock.far } else if self.beds.of(c.bed) < rock.went { STEP } else { 0.0 };
+        let [falls, own] = self.block(c);
+        // (A soft bed went back along most of its length, a hard one here and there: whole, it was a shelf as long as the cave.)
+        let goes = if self.beds.of(c.bed) < rock.went { 0.62 } else { 0.35 * rock.went };
+        let far = if high && falls < mix(rock.gone[0], rock.gone[1], hall) { rock.far } else if (own * 7.31) % 1.0 < goes { STEP } else { 0.0 };
         (high, far)
     }
     /// How far its wall went back over there at a height, m; its floor; how much of a hall it is in.
