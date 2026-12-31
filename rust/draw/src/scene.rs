@@ -182,8 +182,7 @@ impl Scene {
         }
         // (None but where a world's land is made: `live`.)
         Pages::new(device, &mut data, 1, false);
-        // (One drawn beside another: as large as that one is drawn, whose pictures it shares.)
-        let sizes = beside.map(|by| by.pictures.size).filter(|s| s.window == given.size).unwrap_or(Size::of(given.size, None));
+        let sizes = Size::beside(given.size, beside.map(|by| by.pictures.size));
         let pictures = Pictures::new(device, queue, sizes, (beside_only, !trust.rock_anew), beside.map(|by| &by.pictures)).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("draws"),
@@ -429,13 +428,13 @@ impl Scene {
         Ok(())
     }
 
-    /// Its frames drawn at so many points at the most from now on, their edges' smoothing bringing them up to the window's size; none, at that size.
-    pub fn drawn_as(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, most: Option<u32>) -> Result<(), String> {
-        if most == self.most {
-            return Ok(());
+    /// Its frames drawn at so many points at the most from now on, their edges' smoothing bringing them up to the window's size; none, at that size. What they are then drawn at.
+    pub fn drawn_as(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, most: Option<u32>) -> Result<[u32; 2], String> {
+        if most != self.most {
+            self.most = most;
+            self.resize(device, queue, self.pictures.window)?;
         }
-        self.most = most;
-        self.resize(device, queue, self.pictures.window)
+        Ok(self.drawn_size())
     }
 
     /// The numbers the view was given with; how its nearest part was seen.

@@ -195,7 +195,7 @@ pub struct Flown {
     /// Whether its last beat had all it is drawn with.
     pub(crate) drawn: bool,
     /// How many points its frames are drawn at, at the most, as the player's graphics set it (`Scene::drawn_as`); none, the window's own.
-    pub(crate) points: Option<u32>,
+    pub points: Option<u32>,
     /// What stands by the gate shown as a viewer asks (the Ascended Editor's Model Viewer: `posed.rs`); none: as play has it.
     pub posed: Option<crate::posed::Posed>,
     /// One taken through the gate's water to a moment, as a viewer asks (the Ascended Editor's Wormhole Viewer: `wading.rs`); none: as play has it.
@@ -375,10 +375,6 @@ impl Flown {
     /// Its view so wide, from its left edge to its right, degrees.
     pub fn widen(&mut self, degrees: f32) {
         self.wide = (degrees / 2.0).to_radians().tan();
-    }
-    /// Its frames drawn at so many points at the most from the next beat on (`points`).
-    pub fn drawn_at(&mut self, most: Option<u32>) {
-        self.points = most;
     }
     /// Its land drawn so fine from now on: made again round one.
     pub fn detailed(&mut self, d: Detail) {
@@ -597,8 +593,7 @@ impl Flown {
     fn seen_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
         self.others.left_since(s);
         self.stars_come(card, scene)?;
-        scene.drawn_as(&card.device, &card.queue, self.points)?;
-        let (size, place, r) = (scene.drawn_size(), self.over.place().clone(), self.over.radius());
+        let (size, place, r) = (scene.drawn_as(&card.device, &card.queue, self.points)?, self.over.place().clone(), self.over.radius());
         let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let on = self.eye_over(&place);
         let part = (&"the world's making", Instant::now());
@@ -658,8 +653,7 @@ impl Flown {
             }
             self.sight.rise();
             self.parts.push((part.0, part.1, part.1.elapsed()));
-            // (Its gate first: what it casts is in the sun's map its trees are drawn into.)
-            // (Each taken out while it is drawn, the rest of the world read meanwhile.)
+            // (Its gate first: what it casts is in the sun's map its trees are drawn into. Each taken out while it is drawn, the rest read meanwhile.)
             lent(self, |f| &mut f.gated, |f, gated| {
                 let part = (&"the gate", Instant::now());
                 f.gate_beat(gated, (card, pool), scene, focal);

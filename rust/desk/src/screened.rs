@@ -372,7 +372,7 @@ impl Screened {
             f.hud.displays.named(&f.controls.binds, &self.ui.pick.caps);
             drawn_by(f, g);
             if g.drawn.points().is_some() && self.drawn.is_some() {
-                f.drawn_at(self.drawn);
+                f.points = self.drawn;
             }
         }
         if let Some(scene) = scene {
@@ -409,11 +409,14 @@ pub fn plays(t: &crate::told::Told) -> bool {
     t.shot.is_none() && t.time.is_none() && t.tour.is_none() && t.level.is_none() && t.pops.is_none() && t.pops_finer.is_none() && t.reference.is_none() && t.weigh.is_none() && t.sunmap.is_none() && t.lights.is_none()
 }
 
-/// A picture's or a timing's told a quality (`--quality`).
-pub fn drawn_at(f: &mut Flown, level: ui::settings::Level) {
-    let mut g = Graphics::default();
-    g.at(level);
-    drawn_by(f, &g);
+/// A picture's or a timing's told a quality (`--quality`), and how many points at the most (`--drawn`), over the quality's own.
+pub fn drawn_as_told(f: &mut Flown, level: Option<ui::settings::Level>, points: Option<u32>) {
+    if let Some(level) = level {
+        let mut g = Graphics::default();
+        g.at(level);
+        drawn_by(f, &g);
+    }
+    f.points = points.or(f.points);
 }
 /// What a card gets: the one place where the player's Graphics settings become numbers. The settings stay the player's own: what else is to hold a number down
 /// (a card of little memory, ticket 293) does it here, after they are read, and never writes them.
@@ -430,7 +433,7 @@ fn drawn_by(f: &mut Flown, g: &Graphics) {
     let gets = Gets::of(g);
     f.detailed(gets.detail);
     f.over.under.reach = gets.reach;
-    f.drawn_at(gets.points);
+    f.points = gets.points;
 }
 impl Gets {
     fn of(g: &Graphics) -> Gets {
