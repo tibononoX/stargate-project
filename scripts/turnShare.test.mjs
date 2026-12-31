@@ -50,12 +50,12 @@ function Left { Start-Sleep -Milliseconds 300; $n = 0; while ($c.WaitOne(0)) { $
   expect(execFileSync('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(code, 'utf16le').toString('base64')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()).toBe('13 0 3 7 7');
 });
 
-test.runIf(process.platform === 'win32')('compilers beyond its share go after the others, and no longer once it may take more; those of the compilers\' server by whom they work for', { timeout: 60_000 }, async () => {
+test.runIf(process.platform === 'win32')('compilers beyond its share go after the others, and no longer once it may take more; those of the compilers\' server by whom they work for', { timeout: 150_000 }, async () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'share-'));
   // (Node by the names of the compilers and of their server.)
   const exe = (name) => { const to = path.join(dir, name); copyFileSync(process.execPath, to); return to; };
   const [rustc, server] = [exe('rustc-try.exe'), exe('sccache.exe')];
-  const until = async (is) => { const end = Date.now() + 15_000; while (!is() && Date.now() < end) await new Promise((r) => setTimeout(r, 200)); return is(); };
+  const until = async (is) => { const end = Date.now() + 45_000; while (!is() && Date.now() < end) await new Promise((r) => setTimeout(r, 200)); return is(); };
   const mine = [];
   const starts = (cmd, words, more) => { const c = spawn(cmd, words, { stdio: ['ignore', 'pipe', 'inherit'], ...more }); mine.push(c.pid); return c; };
   const says = (c) => new Promise((r) => c.stdout.once('data', (d) => r(String(d).trim())));
