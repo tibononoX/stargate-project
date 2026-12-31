@@ -8,7 +8,7 @@ use base::jobs::{Need, Pool, State};
 use world::map::ways::{V3, dot, face_point};
 use world::weather::cells::Shower;
 use world::weather::systems::{Lows, Made as Weather, Systems, Systems_};
-use world::weather::{Ground, Grounds};
+use world::weather::{Coming, Ground};
 use world::worlds::Placed;
 
 use crate::bound::{Bind, made};
@@ -60,6 +60,15 @@ struct Runs {
     worked: wgpu::ComputePipeline,
     halved: wgpu::ComputePipeline,
 }
+/// In how many beats a world's first grounds are worked out, its clouds not come yet; and the next day's, ahead of it.
+const FIRST: usize = 16;
+const AHEAD: usize = 128;
+/// What its climate has there in its season, and which day it was told; the next day's, being worked out.
+struct Told {
+    picture: wgpu::Texture,
+    day: Option<i64>,
+    coming: Option<(i64, Coming)>,
+}
 pub struct WeatherMap {
     side: u32,
     made: [Option<Making>; 2],
@@ -83,8 +92,7 @@ pub struct WeatherMap {
     showers: showers::Showers,
     pub told: wgpu::Buffer,
     pub smooth: wgpu::Sampler,
-    /// What its climate has there in its season, and which day it was told.
-    ground: (wgpu::Texture, Grounds, Option<i64>),
+    ground: Told,
     /// Where its windows' middles are, their east and north.
     windows: Option<[[V3; 3]; 2]>,
     /// How many beats ago each was moved; whether one is still to be.
@@ -181,7 +189,7 @@ impl WeatherMap {
             showers,
             told,
             smooth,
-            ground: (ground, Default::default(), None),
+            ground: Told { picture: ground, day: None, coming: None },
             windows: None,
             moved: [STAYS; 2],
             late: false,
@@ -244,7 +252,13 @@ impl WeatherMap {
         }
         let now = hours.floor() as i64;
         for hour in [now, now + 1] {
+            if !self.grounded(queue, of, hour) {
+                return 0;
+            }
             self.turn_to(queue, of, hour);
+        }
+        if let Some((_, c)) = &mut self.ground.coming {
+            c.go(&of.1.mapped.plan.weather, AHEAD);
         }
         self.look(queue, eye);
         // (Its faces counted by themselves: an eye so fast that its windows are made each beat had left the next hour without any, and at that hour no cloud.)
@@ -281,18 +295,30 @@ impl WeatherMap {
         weather.at(table, hour as f64, lows, systems);
         systems.give(weather, told);
         queue.put(&half.systems, 0, bytemuck::bytes_of(&**told));
-        // (Its warmth goes with its year: told again once a day of ours.)
-        let day = hour.div_euclid(24);
-        if self.ground.2 != Some(day) {
-            let (picture, grounds, was) = &mut self.ground;
-            *was = Some(day);
-            grounds.turned(table, weather.tracks.clock.season_at(hour as f64));
-            let four = |g: &Ground, k: usize| [g.on(), g.skies, g.falls, g.place][k];
-            let cells: Vec<[f32; 4]> = (0..4).flat_map(|k| grounds.of.iter().map(move |g| four(g, k))).collect();
-            let side = table.size as u32;
-            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * side), rows_per_image: Some(side) };
-            queue.write_texture(picture.as_image_copy(), bytemuck::cast_slice(&cells), layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 24 });
+    }
+    /// What its climate has there told for this hour's day, if it had another's; false while a world's first is still being worked out, a share a beat.
+    /// (Its warmth goes with its year: told again once a day of ours.)
+    fn grounded(&mut self, queue: &crate::writes::Queue, (weather, p): (&Weather, &Placed), hour: i64) -> bool {
+        let (table, day) = (&p.mapped.plan.weather, hour.div_euclid(24));
+        let Told { picture, day: was, coming } = &mut self.ground;
+        let begun = |hour: i64| Coming::new(table, weather.tracks.clock.season_at(hour as f64));
+        // (Asked only as a half is turned: the two hours may be two days'.)
+        if *was == Some(day) || self.halves[hour.rem_euclid(2) as usize].hour == Some(hour) {
+            return true;
         }
+        let mut its = coming.take().filter(|c| c.0 == day).unwrap_or_else(|| (day, begun(hour)));
+        if !its.1.go(table, if was.is_none() { FIRST } else { 1 }) {
+            *coming = Some(its);
+            return false;
+        }
+        (*was, *coming) = (Some(day), Some((day + 1, begun((day + 1) * 24))));
+        let grounds = its.1.had();
+        let four = |g: &Ground, k: usize| [g.on(), g.skies, g.falls, g.place][k];
+        let cells: Vec<[f32; 4]> = (0..4).flat_map(|k| grounds.of.iter().map(move |g| four(g, k))).collect();
+        let side = table.size as u32;
+        let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * side), rows_per_image: Some(side) };
+        queue.write_texture(picture.as_image_copy(), bytemuck::cast_slice(&cells), layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 24 });
+        true
     }
     /// Its windows round the eye, moved once it is far from their middles: after the first time, one a beat, and none that was moved less than `STAYS` beats ago.
     /// One that waits stays where it was, as its reader is told.
