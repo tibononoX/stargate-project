@@ -24,6 +24,9 @@ fn a_world_opened_in_place_is_one_made_anew() {
     f.settled(&card, &pool, &mut scene).expect("settled");
     // (The weather's switch goes with one: worlds opened so, or gone to through a gate, had no clouds.)
     f.clouded.on = true;
+    // (Nor were its woods and its ground drawn as far as the player's settings have them, ticket 263.)
+    f.over.under.reach.trees = 8000.0;
+    let reach = f.over.under.reach;
     let to = Which::gate(114);
     assert!(f.open(to, None, &pool), "room for it");
     let (mut beats, from_here) = (0, Instant::now());
@@ -36,6 +39,7 @@ fn a_world_opened_in_place_is_one_made_anew() {
     assert_eq!(f.which(), to, "the world asked for");
     assert!(!f.walks && !f.seated, "flying");
     assert!(f.clouded.on, "the weather's switch as it was");
+    assert_eq!(f.over.under.reach, reach, "what is near drawn as far as it was");
     assert_eq!(f.switches(), 1, "its scene another one: whoever shows its picture lends it again");
     // (Its land round the gate there, then its stars: a job's, waited for by time, for a card with little to draw is through any count of frames before a busy
     // computer comes to it, ticket 208. One who plays sees none of it: a world is shown once its stars are there too, `Flown::waited`.)
