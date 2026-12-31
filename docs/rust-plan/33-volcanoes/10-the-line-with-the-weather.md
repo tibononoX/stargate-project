@@ -10,20 +10,20 @@ Part of [volcanoes](../33-volcanoes.md). Marks as there. The other side is [what
 
 | | This plan | Weather 11b | The rest of the weather |
 |---|---|---|---|
-| **Eruptions in time** | **The record, VO3.** It is 11b's AC2, the same piece under two names: whichever plan goes first builds it as [part 9](09-how-we-build.md) says, and its hours are counted once | Asks it | |
-| **The column, the umbrella, fountains, bursts, blocks, hot ash** | VO5, VO6, VO9 | | |
+| **Eruptions in time** | **The record, VO1.** It is 11b's AC2, the same piece under two names: whichever plan goes first builds it as [part 9](09-how-we-build.md) says, and its hours are counted once | Asks it | |
+| **The column, the umbrella, fountains, bursts, blocks, hot ash** | VO5, VO8, VO11 | | |
 | **The plume downwind** | As a shape, to 150 km or a day old, fading out there | As ash and haze by place, from there on; the sky's colour under and beyond it (AC3, AC4) | |
 | **From orbit** | The umbrella's disc and its shadow | The long streak, bent round the lows (AC4) | |
-| **Gas of quiet volcanoes** | The plume one sees at the crater (VO4) | **Its haze downwind: to add to AC3**, below | |
+| **Gas of quiet volcanoes** | The plume one sees at the crater (VO2) | **Its haze downwind: to add to AC3**, below | |
 | **The high veil** | How much sulphur each eruption threw, how high, at what latitude | Its amount by latitude and age; the rose dusks (AC3, AC4, the new light's G8) | |
-| **Ash on the land** | Where and how thick, by each eruption's own wind; the land's paint, what dies, what grows back (VO7, VO10) | | Ash on what stands (trees, the gate, a ship), laid as fresh snow is: weather 8, by this plan's thickness |
-| **Ash falling** | The streaks under the plume, near (VO7) | | Drops and flakes round the eye: weather 7, told "ash" |
-| **Darkness under a plume** | The column's own shade, near (VO6) | The dimmed sun far downwind (AC4) | |
-| **Lightning** | Where and how often in a column; the flash's light in it (VO8) | | The bolt as drawn, the thunder: weather 10 and 12 |
-| **Cloud a column makes** (a cap, skirts) | The cap, as part of the column (VO6) | | Skirts and the heaped cloud over an eruption: weather 5, once clouds near have a base and a top |
+| **Ash on the land** | Where and how thick, by each eruption's own wind; the land's paint, what dies, what grows back (VO9, VO12) | | Ash on what stands (trees, the gate, a ship), laid as fresh snow is: weather 8, by this plan's thickness |
+| **Ash falling** | The streaks under the plume, near (VO9) | | Drops and flakes round the eye: weather 7, told "ash" |
+| **Darkness under a plume** | The column's own shade, near (VO8) | The dimmed sun far downwind (AC4) | |
+| **Lightning** | Where and how often in a column; the flash's light in it (VO10) | | The bolt as drawn, the thunder: weather 10 and 12 |
+| **Cloud a column makes** (a cap, skirts) | The cap, as part of the column (VO8) | | Skirts and the heaped cloud over an eruption: weather 5, once clouds near have a base and a top |
 | **Cloud on the cone** (a banner, a hat) | Nothing | | The weather's own, as on any mountain: weather 5 |
 | **Rain through ash, mud rain** | | | Weather 7, by the ash in the air (AC3) |
-| **Ash blown up again** | The ash's map as a field of loose dust for some years (VO13) | The walk back up the wind takes it as it takes a desert's (AC3) | |
+| **Ash blown up again** | The ash's map as a field of loose dust for some years (VO15) | The walk back up the wind takes it as it takes a desert's (AC3) | |
 | **Cooler days under a great veil** | | The veil's amount | One number into the weather's warmth, if the owner wants it: [part 12](12-choices-and-sources.md) |
 | **Poor sight in ash** | The plume's own, near | The air's sums by place: weather 11 | |
 

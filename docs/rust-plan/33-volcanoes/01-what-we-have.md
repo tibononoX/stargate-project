@@ -27,7 +27,7 @@ Part of [volcanoes](../33-volcanoes.md). Marks as there. Read in the code on 202
 | **The paint** | Crust in plates, cracks and pools that glow, 1,200 to 16,000 cd/m² | `made/firePaint.wgsl` `meltGlows_` |
 | **Its light on what stands by** | Up to eight lamps on molten ground round the eye, one orange (ticket 154, the plain version) | `world/src/patch/fires.rs` `molten_round`, `desk/src/lava_light.rs` |
 
-Of my page of 2026-12-26, **not built** [C: nothing found]: anything that moves (a flow's front creeping, the channel's stream, a fountain at the vent), a skylight alight, smoke or steam over a flow, the glow's colour by its heat.
+Of my page of 2026-12-26, **not built** [C: nothing found]: anything that moves (a flow's front creeping, the channel's stream, a fountain at the vent), a skylight alight, smoke or steam over a flow, the glow's colour by its heat. **Steps VO3 and VO4 build them.**
 
 ## What is told of it
 
