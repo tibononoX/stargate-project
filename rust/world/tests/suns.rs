@@ -148,7 +148,7 @@ fn two_suns_give_what_both_do() {
 #[test]
 fn a_sun_under_the_level_lights_a_summit_from_the_level() {
     let mut hour = Hour::default();
-    let (_, sky, at) = by_day(|f| alone(f, StellarKind::MainSequence, 5000.0..6500.0) && f.env.atmosphere.pressure > 0.5, &mut hour);
+    let (_, sky, at) = by_day(|f| alone(f, StellarKind::Main, 5000.0..6500.0) && f.env.atmosphere.pressure > 0.5, &mut hour);
     let table = SkyLight { values: vec![[0.05; 3]; 1024], top: sky.air.top };
     let day = sky.env.day.minutes * 60_000.0;
     let (mut shone, mut went) = (0, false);
