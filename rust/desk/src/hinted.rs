@@ -45,6 +45,8 @@ pub struct Hinted {
     cam: bool,
     /// Its ship's power is held off: nothing of its HUD is lit.
     dark: bool,
+    /// Flying freely: by which camera.
+    camera: Option<&'static str>,
     /// One has just come to where one is (`Fresh`).
     new: bool,
 }
@@ -52,15 +54,16 @@ pub struct Hinted {
 const NEW: f64 = 8.0;
 /// So many at once at the most: at the controls; with a display out.
 const MOST: [usize; 2] = [3, 4];
-/// Where one is, as the hints have it, and since when, s: sat down, lifted off or set down, its mode changed, seen from outside or not, another display out.
+/// Where one is, as the hints have it, and since when, s: sat down, lifted off or set down, its mode changed, seen from outside or not, another display out,
+/// another camera.
 #[derive(Default)]
 pub struct Fresh {
-    of: Option<([bool; 5], Option<Icon>)>,
+    of: Option<([bool; 5], Option<Icon>, Option<&'static str>)>,
     since: f64,
 }
 impl Fresh {
     pub fn told(&mut self, h: Hinted, now: f64) -> Hinted {
-        let of = Some(([h.pilots, h.air, h.flies, h.free, h.outside.is_some()], h.hand));
+        let of = Some(([h.pilots, h.air, h.flies, h.free, h.outside.is_some()], h.hand, h.camera));
         if self.of != of {
             (self.of, self.since) = (of, now);
         }
@@ -90,6 +93,7 @@ impl Hinted {
             pad: f.controls.by_pad,
             cam: f.controls.cam || f.controls.look.on,
             dark: f.powered_off() && !f.hud.up,
+            camera: f.camera(),
             new: true,
         }
     }
@@ -97,7 +101,7 @@ impl Hinted {
     /// in the air; its ramp asking again, that alone; what is wrong, the key that tells of it; as one comes there, its mode, the displays, the view. A display out,
     /// what does the thing in hand and puts it away; as it comes, its other keys too.
     pub fn said(self, c: &ui::controls::Controls, caps: &ui::controls::Caps) -> Vec<(Verb, String, &'static str)> {
-        let Hinted { seated, pilots, engine, air, flies, gear, space, fine, free: loose, hud, outside, uses, waits, pad, cam, dark, new, .. } = self;
+        let Hinted { seated, pilots, engine, air, flies, gear, space, fine, free: loose, hud, outside, uses, waits, pad, cam, dark, new, camera, .. } = self;
         // (A key before a controller's button, or its X would be taken for the key X; on a controller the button first, the key where it has none.)
         let first = |p: &Press| if pad { matches!(p, Press::Button(None, _) | Press::Axis(None, ..)) } else { matches!(p, Press::Key(_)) };
         let key = |p: &[Press]| p.iter().find(|p| first(p)).or(p.first()).map(|p| name(p, caps));
@@ -189,7 +193,13 @@ impl Hinted {
             let comes = comes.into_iter().filter(|_| pilots && new);
             stays.into_iter().chain(comes).flatten().filter_map(|(v, k, d)| Some((v, k?, d))).take(MOST[0]).collect()
         } else {
-            uses.and_then(|does| Some((if self.held { Verb::Hold } else { Verb::Press }, own(0)?, does))).into_iter().collect()
+            let next = camera.filter(|_| new).map(|c| match c {
+                "Fly" => "Reference camera",
+                "Reference" => "Orbit camera",
+                _ => "Fly camera",
+            });
+            let next = next.map(|does| (Verb::Press, ui::controls::key_name(&sim::binds::Key::of("KeyC"), caps), does));
+            uses.and_then(|does| Some((if self.held { Verb::Hold } else { Verb::Press }, own(0)?, does))).into_iter().chain(next).collect()
         }
     }
 }
@@ -270,6 +280,11 @@ mod tests {
         d.called.call(Icon::Ship);
         assert_eq!(says(fresh.told(of(&d), 200.0)).len(), MOST[1]);
         assert_eq!(says(fresh.told(of(&d), 210.0)), ["Put away", "Engine on"]);
+        // (Flying freely, the camera that is next, for a while each time.)
+        let flies = |camera: &'static str| Hinted { camera: Some(camera), ..Hinted::default() };
+        assert_eq!(says(fresh.told(flies("Fly"), 400.0)), ["Reference camera"]);
+        assert_eq!(says(fresh.told(flies("Reference"), 420.0)), ["Orbit camera"]);
+        assert_eq!(says(fresh.told(flies("Reference"), 430.0)), Vec::<&str>::new());
     }
     /// The hints name the keys as they are bound, changed ones too; one with no key is not told; a display out, its own are told alone.
     #[test]

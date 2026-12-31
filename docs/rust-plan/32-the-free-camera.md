@@ -41,11 +41,11 @@ its name in the corner by that key:
 
 | Step | Camera | What it does | State |
 |---|---|---|---|
-| FC9. It speeds up as a ship does | All | The ships' own rule: how fast a ship may go so high over a ground or so far from a body (`closing_at`, `space::allowed_in`), and how soon it comes to it (`grows_in`), the jumper's figures. Held, a key speeds it up; let go, it slows in about half a second; turned round, it brakes first. The wheel multiplies both, a fifth more a notch, from a twenty-fifth to forty times; Shift, five times more | Begun |
-| FC10. Fly | The first | Goes exactly where one looks and is drawn to nothing: no steering at what is pointed at, no turning round what one passes. Level with a ground only close over it | Begun |
-| FC11. Reference | The second | Flies over one body as over its ground, however high: level by it, its height kept as one goes level, looking at it all along as one goes aside, still over its land as it turns. The body: the one pointed at, if it is near; else the one it is by | Begun |
-| FC12. Orbit | The third | One body held in the middle, the mouse and A, D, Space, Ctrl going round it, the wheel and W, S nearer and farther. The body: the one pointed at, else the one it is by. From the ground, it rises over its own world | Begun |
-| FC13. Tried in an open copy | All | From the gate to a moon and round it, in each | - |
+| FC9. It speeds up as a ship does | All | The ships' own rule: how fast a ship may go so high over a ground or so far from a body (`closing_at`, `space::allowed_in`), and how soon it comes to it (`grows_in`), the jumper's figures. Held, a key speeds it up; let go, it slows in about half a second; turned round, it brakes first. The wheel multiplies both, a fifth more a notch, from a twenty-fifth to forty times; Shift, five times more | **Done 2026-12-31** |
+| FC10. Fly | The first | Goes exactly where one looks and is drawn to nothing: no steering at what is pointed at, no turning round what one passes. Level with a ground only close over it | **Done 2026-12-31** |
+| FC11. Reference | The second | Flies over one body as over its ground, however high: level by it, its height kept as one goes level or aside, looking at it all along as one goes aside, still over its land as it turns. The body: the one pointed at, if it is near; else the one it is by | **Done 2026-12-31** |
+| FC12. Orbit | The third | One body held in the middle, the mouse and A, D, Space, Ctrl going round it, the wheel and W, S nearer and farther. The body: the one pointed at, else the one it is by. From the ground, it rises over its own world | **Done 2026-12-31** |
+| FC13. Tried in an open copy | All | From the gate to a moon and round it, in each | **Done 2026-12-31.** From the gate of 3000 up, by its moon 4b, round it, nearer it and back over 3000. Looking straight at a moon from space, the mouse spun the view about it: the way out from a body is an up only low over it now. Going aside in Reference, its height slipped where one looked a little beside the body: aside is level now |
 
 C goes fly, reference, orbit, then fly from where one is. The body it goes by is named low in the middle of the view. A camera that follows a ship is there already, the view from outside it; another is
 made if something asks for one.
