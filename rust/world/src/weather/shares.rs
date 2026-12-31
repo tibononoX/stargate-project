@@ -104,11 +104,19 @@ impl Grounds {
     }
     /// The same in the room there is.
     pub fn turned(&mut self, t: &Table, phase: f64) {
-        self.size = t.size;
         self.of.clear();
+        self.more(t, (phase, Grounds::any(t)), t.land.len());
+    }
+    /// How far it rains on this world at all, 0 to 1.
+    fn any(t: &Table) -> f64 {
         let mean = |v: &Four| v.iter().map(|v| f64::from(*v)).sum::<f64>() / v.len() as f64;
-        let any = smooth(0.0, 0.1, t.rain.iter().map(mean).sum::<f64>() / t.rain.len().max(1) as f64);
-        self.of.extend((0..t.land.len()).map(|c| {
+        smooth(0.0, 0.1, t.rain.iter().map(mean).sum::<f64>() / t.rain.len().max(1) as f64)
+    }
+    /// So many cells more, after those it has.
+    fn more(&mut self, t: &Table, (phase, any): (f64, f64), most: usize) {
+        self.size = t.size;
+        let from = self.of.len();
+        self.of.extend((from..t.land.len().min(from.saturating_add(most))).map(|c| {
             let of = t.coast[c];
             let warmth = in_season(t.warmth[c], phase);
             let (least, most) = t.warmth[c].iter().fold((f64::MAX, f64::MIN), |(a, b), v| (a.min(f64::from(*v)), b.max(f64::from(*v))));
@@ -132,5 +140,25 @@ impl Grounds {
         let a = around(self.size, d);
         let of = |f: &dyn Fn(&Ground) -> f32| a.mix(|c| f64::from(f(&self.of[c]))) as f32;
         Ground { land: of(&|g| g.land), warmth: of(&|g| g.warmth), heaped: of(&|g| g.heaped), dry: of(&|g| g.dry), skies: core::array::from_fn(|k| of(&|g| g.skies[k])), falls: core::array::from_fn(|k| of(&|g| g.falls[k])), place: core::array::from_fn(|k| of(&|g| g.place[k])) }
+    }
+}
+/// A season's grounds worked out a share at a time, ahead of the beat that wants them: a world's whole took 25 to 75 ms of one (2026-12-31).
+#[derive(Clone, Debug)]
+pub struct Coming {
+    grounds: Grounds,
+    by: (f64, f64),
+}
+impl Coming {
+    pub fn new(t: &Table, phase: f64) -> Coming {
+        Coming { grounds: Grounds::default(), by: (phase, Grounds::any(t)) }
+    }
+    /// One part of `parts` more; whether all of it is there.
+    pub fn go(&mut self, t: &Table, parts: usize) -> bool {
+        self.grounds.more(t, self.by, t.land.len().div_ceil(parts.max(1)).max(1));
+        self.grounds.of.len() == t.land.len()
+    }
+    /// What it has, whole once `go` said so.
+    pub fn had(self) -> Grounds {
+        self.grounds
     }
 }
