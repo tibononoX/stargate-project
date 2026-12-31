@@ -9,6 +9,7 @@ pub mod guess;
 pub mod heat;
 pub mod issues;
 pub mod kept;
+pub mod joined;
 pub mod laptop;
 pub mod logs;
 pub mod owners;
