@@ -48,7 +48,14 @@ repository: `{ config, host, address, folder }`. Without that file there is no s
 In the laptop's own `turns`, written by its overview alone: `laptop-off.json`, its pause (the owner, 2026-12-29: "a button to accept or reject jobs from the laptop interface itself"); `mode.json`, how much of its
 processor the jobs may take ("add the same "Slower, Slow, Normal" modes on the laptop too"): half, and one job at a time; three quarters; all. In both overviews a place that can take nothing has its padlock and why. What runs is held to it at once, by the `turnCap.ps1` of the turns here;
 `overview-open.json`, written every four seconds while it is open: older than 15 s, it is closed; `desktop-called.json`, written there at each call from here: older than 90 s, its header says "Not connected"; `desktop-says.json`, the jobs spoken of in those calls, every 20 s while one runs:
-one not spoken of for three minutes is stopped (a power cut here, 2026-12-29: two went on for nobody, their results lost). `names.json`, here, the sessions' titles, by the overview: its cards there say the same as here. All asked by ssh (`there.mjs open`), every 15 s by the overview here, every 10 s by a turn that waits.
+one not spoken of for three minutes is stopped (a power cut here, 2026-12-29: two went on for nobody, their results lost). `names.json`, here, the sessions' titles, by the overview: its cards there say the same as here. 
+
+**One line is held open** between the two overviews (the owner, 2026-12-31: "right now it's showing 2 jobs on the laptop and only one in desktop [...] I think it could be almost real-time at very little cost"):
+`there.mjs joined`, by ssh, from the overview here (`rust/overview/src/read/joined.rs`). A line each way as anything changes, and every five seconds: the jobs it has there and whether the turns are paused; whether it takes one.
+Measured that day over the Wi-Fi: 11 to 39 ms there and back, 90 to 250 for a pause pressed there; no processor time to speak of, 40 MB there. **This computer's list is the truth**: `desktop-joined.json` there holds it, its overview shows those jobs alone, and
+one that neither the list nor its own turn has spoken of for 45 s is ended and put away. `laptop-says.json` here holds what the laptop said, which a turn that waits goes by (`heard`). Without a word for a quarter of a minute the line is lost, and tried again every 15 s; meanwhile, or with the
+overview here closed, all is asked by calls (`there.mjs open`), every 15 s by the overview, every 10 s by a turn that waits. What a job runs that cannot be ended is let go of after half a minute: that day a test of the graphics card hung in its driver at 17:26, and the
+script that waited for it wrote its job anew for two hours, put away thirty times, while each other job there took half of the threads as if beside it.
 
 | There, in its folder | |
 |---|---|
