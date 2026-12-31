@@ -65,7 +65,7 @@ impl Reports {
             let at = p.location().map_or_else(String::new, |l| format!(" at {}:{}:{}", l.file(), l.line(), l.column()));
             let thread = std::thread::current().name().unwrap_or("a thread").to_string();
             if hooked.of_a_lost_card(&thread, p.location().map_or("", |l| l.file())) {
-                hooked.black.say(format_args!("a job at work with the lost card is let go: {}{at}, on {thread}", what.as_deref().unwrap_or("a panic").lines().next().unwrap_or_default()));
+                hooked.black.say(format_args!("what was at work with the lost card is let go: {}{at}, on {thread}", what.as_deref().unwrap_or("a panic").lines().next().unwrap_or_default()));
                 return;
             }
             was(p);
@@ -173,12 +173,12 @@ impl Reports {
             l.0 = Some(lost);
         }
     }
-    /// Whether what failed on this thread, in this file, is a job of the pool's still at work with a card since lost: nobody's fault, and nobody waits for it, all being made again on
-    /// the next card.
+    /// Whether what failed on this thread, in this file, was at work with a card since lost: nobody's fault, and nobody waits for it, all being made again on the
+    /// next. Any thread's while the card is lost, a frame's too (`window/lost.rs` makes it again); a job of the pool's alone for a while after another is had.
     fn of_a_lost_card(&self, thread: &str, file: &str) -> bool {
-        thread.starts_with(base::jobs::NAMED)
-            && file.contains("wgpu")
-            && self.lost.lock().is_ok_and(|l| l.0.as_ref().is_some_and(|c| c.load(Relaxed)) || l.1.is_some_and(|t| t.elapsed() < LATE))
+        let Ok(l) = self.lost.lock() else { return false };
+        let (lost, late) = (l.0.as_ref().is_some_and(|c| c.load(Relaxed)), l.1.is_some_and(|t| t.elapsed() < LATE));
+        file.contains("wgpu") && (lost || late && thread.starts_with(base::jobs::NAMED))
     }
     /// A fault told: its report written, where it is. None: one was written already by this run, or the file could not be.
     pub fn write(&self, fault: &str) -> Option<PathBuf> {
@@ -293,6 +293,7 @@ mod tests {
         assert!(!job(&r), "its card is there");
         one.store(true, Relaxed);
         assert!(job(&r), "lost, not met yet");
+        assert!(r.of_a_lost_card("main", "wgpu-31.0.1/src/util/device.rs") && !r.of_a_lost_card("main", "desk/src/window.rs"), "a frame's");
         r.has(two);
         assert!(job(&r), "another just had");
         assert!(!r.of_a_lost_card("main", "wgpu-31.0.1/src/util/device.rs") && !r.of_a_lost_card("pool 7", "desk/src/afield.rs"));

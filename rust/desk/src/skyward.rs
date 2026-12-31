@@ -34,7 +34,7 @@ pub struct Skyward {
 }
 impl Skyward {
     /// A frame, its moment told: the sky's places filled as it told them, then what the map and the sky ask for made (`across`: the view's px).
-    pub fn beat(&mut self, (device, queue, encoder): (&wgpu::Device, &wgpu::Queue, &mut wgpu::CommandEncoder), pool: &base::jobs::Pool, scene: &mut draw::scene::Scene, f: &Flown, across: u32) -> Result<(), String> {
+    pub fn beat(&mut self, (device, queue, encoder): (&wgpu::Device, &draw::writes::Queue, &mut wgpu::CommandEncoder), pool: &base::jobs::Pool, scene: &mut draw::scene::Scene, f: &Flown, across: u32) -> Result<(), String> {
         let afar = std::mem::take(&mut self.afar);
         let (places, near) = self.places(&afar, f);
         scene.sky_grounds(device, encoder, &places, near)?;

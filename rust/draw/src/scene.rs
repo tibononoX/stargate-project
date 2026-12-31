@@ -141,7 +141,7 @@ struct Moved<'a> {
 }
 
 impl Scene {
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
         let mut s = Scene::made(device, queue, given, (screen, trust), None)?;
         s.asks(device, pool);
         Ok(s)
@@ -151,7 +151,7 @@ impl Scene {
     /// owner, 2026-12-22: "make it cheap"). Nor what of its land cannot reach a pixel from so far: no pages of its finer relief, no grass's lists,
     /// till it is made whole (`whole_land`, the owner, 2026-12-22: "Cut it, with the check").
     /// Made on any thread, of what the one it is drawn beside lends it (`lends`); those of its programs that one has not are then to be asked for (`asks`).
-    pub fn new_beside(device: &wgpu::Device, queue: &wgpu::Queue, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), by: &Lends) -> Result<Scene, String> {
+    pub fn new_beside(device: &wgpu::Device, queue: &crate::writes::Queue, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), by: &Lends) -> Result<Scene, String> {
         Scene::made(device, queue, given, (screen, trust), Some(by))
     }
     /// What it lends one drawn beside it.
@@ -162,7 +162,7 @@ impl Scene {
     pub fn asks(&mut self, device: &wgpu::Device, pool: &Pool) {
         self.programs.ask(device, pool, &self.trust, None);
     }
-    fn made(device: &wgpu::Device, queue: &wgpu::Queue, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), beside: Option<&Lends>) -> Result<Scene, String> {
+    fn made(device: &wgpu::Device, queue: &crate::writes::Queue, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), beside: Option<&Lends>) -> Result<Scene, String> {
         let beside_only = beside.is_some();
         let mut programs = Programs::new(device, &given.kind, given.has_near(), screen);
         if let Some(by) = beside {
@@ -255,13 +255,13 @@ impl Scene {
             sun_laid: false,
             hidden: crate::layers::Layers::ALL,
         };
-        queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
+        queue.put(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.eye = Some((first, s.given.size));
         Ok(s)
     }
 
     /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
-    pub fn again(self, device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
+    pub fn again(self, device: &wgpu::Device, queue: &crate::writes::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
         let much = self.much();
         let (eye, size, marks, edges, hidden) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden);
         let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
@@ -305,19 +305,19 @@ impl Scene {
     }
     /// Which of its sky's planets each of those laid in is (`Light::hour.planets`), for the ring of its air (`pass/others.wgsl`): none, below
     /// nought; how much more open the eye is over this world than over each of theirs, by which the light they drew is seen.
-    pub fn beside_airs(&self, queue: &wgpu::Queue, which: [i32; BESIDE], open: [f32; BESIDE]) {
+    pub fn beside_airs(&self, queue: &crate::writes::Queue, which: [i32; BESIDE], open: [f32; BESIDE]) {
         if let Some(b) = self.data.buffers.get(BESIDES) {
             let mut all = [[-1.0f32; 4], [1.0; 4]];
             for k in 0..BESIDE {
                 (all[0][k], all[1][k]) = (which[k] as f32, open[k]);
             }
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&all));
+            queue.put(b, 0, bytemuck::bytes_of(&all));
         }
     }
     /// One drawn beside taken over as the one drawn (`from`, the one it takes the place of, at its size): its land made whole (`whole_land`), its
     /// pictures too, and what that one kept of its frames handed to it, so that its first frame is smoothed as that one's next would have been,
     /// from what was seen.
-    pub fn take_over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &mut Scene) -> Result<(), String> {
+    pub fn take_over(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, from: &mut Scene) -> Result<(), String> {
         // (The walls' paint kept in them is that one's.)
         (self.aside.walls.laid, from.aside.walls.laid) = (false, false);
         if self.beside_only {
@@ -346,7 +346,7 @@ impl Scene {
         {
             let mut encoder = device.create_command_encoder(&Default::default());
             encoder.copy_texture_to_texture(kept.texture().as_image_copy(), into.texture().as_image_copy(), kept.texture().size());
-            queue.submit([encoder.finish()]);
+            queue.send(encoder.finish());
             self.aside.smooth.kept_of(&from.aside.smooth);
         }
         Ok(())
@@ -366,7 +366,7 @@ impl Scene {
     }
 
     /// Another view's numbers in the place of this one's.
-    pub fn give(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, given: Given) -> Result<(), String> {
+    pub fn give(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, given: Given) -> Result<(), String> {
         if given.kind != self.given.kind || given.has_near() != self.given.has_near() {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
@@ -378,6 +378,7 @@ impl Scene {
             data.grass(device);
         }
         (self.given, self.data) = (given, data);
+        self.tracked.forget();
         // (The trees' pictures are another world's: made again as its own come.)
         self.pictured = None;
         self.specks = None;
@@ -391,17 +392,17 @@ impl Scene {
     }
 
     /// The shaders' tables given anew: no program is made again for them.
-    pub fn tables(&self, queue: &wgpu::Queue, bytes: &[u8]) {
+    pub fn tables(&self, queue: &crate::writes::Queue, bytes: &[u8]) {
         if let Some(b) = self.data.buffers.get("tables").filter(|_| bytes.len() == made::TABLES.len()) {
-            queue.write_buffer(b, 0, bytes);
+            queue.put(b, 0, bytes);
         }
     }
 
-    pub fn resize(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2]) -> Result<(), String> {
+    pub fn resize(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, size: [u32; 2]) -> Result<(), String> {
         self.resize_by(device, queue, size, None)
     }
     /// The same of one drawn beside another's (`by`): what they share of their pictures, that one's (`pictures::SHARED`).
-    pub fn resize_by(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], by: Option<&Scene>) -> Result<(), String> {
+    pub fn resize_by(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, size: [u32; 2], by: Option<&Scene>) -> Result<(), String> {
         if size != self.pictures.size && size[0] > 0 && size[1] > 0 {
             self.pictures = Pictures::new(device, queue, size, (self.beside_only, !self.trust.rock_anew), by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
             if let Some(w) = &mut self.whole {
@@ -465,7 +466,7 @@ impl Scene {
     }
 
     /// Seen from there on: the pieces, what they are lit and coloured by as the eye's place changes it, the sky's ways.
-    pub fn look(&mut self, queue: &wgpu::Queue, p: &Packet) {
+    pub fn look(&mut self, queue: &crate::writes::Queue, p: &Packet) {
         let size = self.pictures.size;
         if self.eye == Some((p.eye, size)) {
             return;
@@ -479,12 +480,12 @@ impl Scene {
         let moved = moved(&self.arena, &self.given, &p.eye, tall, climbed, &mut frame);
         let stood = Stood { at: p.eye.at.map(f64::from), axes: eye::axes(&p.eye).map(|a| a.map(f64::from)), wide: [p.eye.wide, p.eye.wide * tall] };
         self.aside.standing = Some(Standing { see: moved.see, way: bytemuck::cast(frame.u_way), sky: None, stood: Some(stood), clock: frame.u_wind.w, open: frame.u_adapted.y });
-        queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&moved.see));
+        queue.put(&self.draws, 0, bytemuck::bytes_of(&moved.see));
         if let Some(b) = self.data.buffers.get("fr") {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&frame));
+            queue.put(b, 0, bytemuck::bytes_of(&frame));
         }
         if let Some(pieces) = moved.pieces {
-            queue.write_buffer(&self.data.pieces, 0, bytemuck::cast_slice(pieces));
+            queue.put(&self.data.pieces, 0, bytemuck::cast_slice(pieces));
         }
         self.climbed |= climbed;
     }

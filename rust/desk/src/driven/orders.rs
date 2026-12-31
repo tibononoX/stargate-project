@@ -79,6 +79,8 @@ pub enum Order {
     Screen(bool, Option<String>),
     /// All of it, or what is of use.
     Here(bool),
+    /// What the card's memory holds, by its names.
+    Held,
     /// Written where, the view alone or the whole window.
     Shot(PathBuf, bool),
     /// An eye put somewhere, waited for and taken; its several ones on a sheet.
@@ -408,6 +410,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "expect" => expected(&mut w)?,
         "screen" => Order::Screen(w.word("all"), w.quoted()),
         "here" => Order::Here(w.word("all")),
+        "held" => Order::Held,
         "sheet" => Order::Sheet(w.text("into which file")?.into()),
         "look" | "film" => Order::Look(Box::new(super::look::read(&mut w, first == "film")?)),
         "find" => Order::Find(Box::new(super::look::find(w.rest())?)),
@@ -581,7 +584,7 @@ mod tests {
     #[test]
     fn a_body_of_the_sky_is_gone_near_by_its_name() {
         let of = |line: &str| read(line).expect("read").expect("an order");
-        assert_eq!(of("near \"4b\" 2.5"), Order::NearBody("4b".into(), 2.5));
+        assert_eq!((of("near \"4b\" 2.5"), of("held")), (Order::NearBody("4b".into(), 2.5), Order::Held));
         assert_eq!((of("near 4b"), of("near 3")), (Order::NearBody("4b".into(), 3.0), Order::Near(3.0, 0.0)));
     }
     #[test]
@@ -729,7 +732,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "find", "what", "sit", "use", "walk", "engine", "leave", "fly", "hover", "land", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour", "worn",
+            "find", "what", "sit", "use", "walk", "engine", "leave", "fly", "hover", "land", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "held", "shot", "sheet", "world", "go", "spot", "hour", "worn",
             "state", "stay", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");

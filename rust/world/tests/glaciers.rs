@@ -231,7 +231,7 @@ fn ice_stands_only_in_icy_land() {
     let pool = Pool::for_this_computer();
     let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
     let kinds = p.mapped.stones();
-    let mut strewn = Strewn::new(p.mapped.map.size, What::Big);
+    let mut strewn = Strewn::new(What::Big);
     let mut stood = |lat: f64, lon: f64| {
         strewn.hold(&p, p.globe.from_map(world::other_world::way_on_planet(3000, lat, lon)), 120.0, 99);
         strewn.lying().filter(|t| stones::which(&p.numbers, t.kind).is_some_and(|k| ["tower", "blade", "block"].contains(&kinds[k].way.name()))).count()

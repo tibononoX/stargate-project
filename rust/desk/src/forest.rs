@@ -114,7 +114,7 @@ struct Tiling {
 }
 fn tiled(room: &mut Tiling, _: &Wanted<'_>) {
     let Some((p, t, chart)) = &room.of else { return };
-    room.trees = room.woods.get_or_insert_with(|| Woods::new(p.mapped.map.size)).tile(p, *t);
+    room.trees = room.woods.get_or_insert_default().tile(p, *t);
     room.stands = crate::bent::of_tile(p, chart, *t, &room.trees);
 }
 
@@ -174,7 +174,7 @@ impl Forest {
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
         /// Room from the start for as many of its trees as a world has: a list that grows as one flies asks for memory in the midst of a frame.
         const KINDS: usize = 512;
-        Forest { shown: Vec::new(), crept: None, trees_alone: false, cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::with_capacity(NEAR), runs: Vec::with_capacity(KINDS), lists: Vec::with_capacity(NEAR), nearest: Vec::with_capacity(KINDS), wanted: Vec::with_capacity(KINDS), afield: Default::default(), shaded: Default::default(), crowd: 0, made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::with_capacity(64), from: Instant::now() }
+        Forest { shown: Vec::new(), crept: None, trees_alone: false, cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::default(), stood: Vec::with_capacity(NEAR), runs: Vec::with_capacity(KINDS), lists: Vec::with_capacity(NEAR), nearest: Vec::with_capacity(KINDS), wanted: Vec::with_capacity(KINDS), afield: Default::default(), shaded: Default::default(), crowd: 0, made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::with_capacity(64), from: Instant::now() }
     }
     /// The room for its trees' pictures handed on from the world left, and on to the next.
     pub fn room_from(&mut self, scene: &Scene, was: &mut Forest, left: &Scene) {

@@ -40,7 +40,7 @@ A fact more: `black.fact("name", …)` where it changes; it is in the report by 
 - A long line is cut where a letter ends: `a_long_line_is_cut_where_a_letter_ends`.
 - What is to be hidden is gone: `what_is_to_be_hidden_is_gone`.
 - A fault made on purpose on the main thread, in a job of the pool's, and a card lost for good: the file is there, whole, with nobody's name in it; it opens the same world, eye and moment, and the same picture; the next start says a run did not end well: `a_fault_leaves_its_report`.
-- A job at work with a lost card writes none: `a_job_at_work_with_a_lost_card_is_no_fault`.
+- What was at work with a lost card writes none, a job or a frame: `a_job_at_work_with_a_lost_card_is_no_fault`.
 - Cut short after a long play, the next start goes on from the save; within its first minute, not: `a_visit_that_stops_says_nothing_of_the_save`.
 - The last ten are kept: `the_oldest_reports_go`.
 - A frame still asks for no memory with its passes told: `a_frame_asks_for_no_memory`.

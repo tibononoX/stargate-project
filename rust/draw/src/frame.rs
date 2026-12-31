@@ -81,7 +81,7 @@ impl Scene {
         }
         self.aside.smooth.ahead(self.pictures.size)
     }
-    fn aside(&mut self, queue: &wgpu::Queue) {
+    fn aside(&mut self, queue: &crate::writes::Queue) {
         let Some(s) = self.aside.standing else { return };
         self.aside.smooth.clock = s.clock;
         self.aside.smooth.open = s.open;
@@ -90,21 +90,21 @@ impl Scene {
         let (mut see, mut way) = (s.see, s.way);
         packet::eye::shifted(&mut see, &mut way, by);
         let at = core::mem::offset_of!(made::Frame, u_way) as u64;
-        queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&see));
+        queue.put(&self.draws, 0, bytemuck::bytes_of(&see));
         for (name, data) in [("fr", bytemuck::bytes_of(&way)), ("smoothing", bytemuck::bytes_of(&block))] {
             if let Some(b) = self.data.buffers.get(name) {
-                queue.write_buffer(b, if name == "fr" { at } else { 0 }, data);
+                queue.put(b, if name == "fr" { at } else { 0 }, data);
             }
         }
         if let Some(b) = self.data.buffers.get("fr") {
             let grain = core::mem::offset_of!(made::Frame, u_light) as u64 + 4;
-            queue.write_buffer(b, grain, bytemuck::bytes_of(&self.aside.smooth.grain()));
+            queue.put(b, grain, bytemuck::bytes_of(&self.aside.smooth.grain()));
         }
         if let (Some(w), Some(mut sky)) = (&self.whole, s.sky) {
             packet::eye::shifted(&mut see, &mut sky, by);
-            queue.write_buffer(&w.sky, at, bytemuck::bytes_of(&sky));
+            queue.put(&w.sky, at, bytemuck::bytes_of(&sky));
             // (By how much, for its stars, which stay: made/pass_sky.wgsl.)
-            queue.write_buffer(&w.sky, core::mem::offset_of!(made::Frame, u_light) as u64, bytemuck::bytes_of(&by));
+            queue.put(&w.sky, core::mem::offset_of!(made::Frame, u_light) as u64, bytemuck::bytes_of(&by));
         }
     }
     /// Whether a pass is drawn in its next frame, onto a screen or not.
@@ -128,7 +128,7 @@ impl Scene {
         (0..FRAME.len()).any(|k| self.passes(screen, k) && !self.programs.ready(&FRAME[k]))
     }
     /// One frame, onto a screen if there is one. False: it lacks a program still, and nothing was drawn.
-    pub fn draw(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
+    pub fn draw(&mut self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
         if self.lacks(screen.is_some()) {
             return false;
         }
@@ -151,8 +151,10 @@ impl Scene {
             }
             // (The grass's tufts' numbers first, before anything is drawn of them.)
             if pass.name == "things" {
+                times.iter().for_each(|t| t.laps.begin(encoder));
                 self.grass.work(encoder, &self.programs, &self.groups);
                 self.meadow.work(encoder, &self.programs, &self.groups);
+                times.iter().for_each(|t| t.laps.lap(encoder, "the grass's numbers"));
             }
             // (What is scattered round what is brighter than the screen can show, just before the light is given to it.)
             if let Some(g) = self.aside.glow.as_ref().filter(|_| pass.name == "tone") {

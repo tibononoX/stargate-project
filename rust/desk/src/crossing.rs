@@ -205,7 +205,7 @@ impl Flown {
         Some(self.over.under.chart.flat(eye.up, self.over.radius())[1])
     }
     /// Told to the card, `s` seconds after the last: the eye is where the frame is drawn from.
-    pub(crate) fn beyond_beat(&self, c: &mut Crossing, scene: &mut draw::scene::Scene, queue: &wgpu::Queue, s: f64) {
+    pub(crate) fn beyond_beat(&self, c: &mut Crossing, scene: &mut draw::scene::Scene, queue: &draw::writes::Queue, s: f64) {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         c.stir.goes(&self.cuts(c.round), s);
         // (The world drawn on under the white of a trip's end: all of it is on the card as the eye comes to the water.)

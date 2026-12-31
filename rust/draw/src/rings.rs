@@ -37,6 +37,8 @@ const WIDEST: usize = 9;
 const PAINTED_TO: f64 = 3000.0;
 /// How near its land the eye first comes before the rings are made, m: far above where any of them is painted.
 pub const MADE_FROM: f64 = 50_000.0;
+/// How near they are there whatever it takes, m, those still being made on a job's thread made in the frame.
+pub const THERE_FROM: f64 = 2.0 * PAINTED_TO;
 /// How open to the sky each ring's ground is on the mean, as the card measures it (`pass/ring_mean.wgsl`): by layer, then the block's `points` with it; for how
 /// many beats after a tile is painted it goes on, till it has settled.
 pub(crate) const MEANT: &str = "ringsMeant";
@@ -239,47 +241,70 @@ fn lies_within(tile: [i64; 2], k: usize, at: [f64; 2], clear: f64) -> bool {
     far(0).hypot(far(1)) <= clear
 }
 
+/// What the rings are kept in and painted from, of no scene yet, some 270 MB of the card's: made on any thread, then put in a scene's place
+/// (`Scene::ground_rings`).
+pub struct Room {
+    kept: [wgpu::Texture; 3],
+    meant: wgpu::Buffer,
+    /// What a tile is laid in, and its depth: one for all, each painted before the next is laid; how each of those of a frame is seen.
+    laid: [wgpu::Texture; 2],
+    seen: Vec<wgpu::Buffer>,
+}
+impl Room {
+    pub fn of(device: &wgpu::Device) -> Room {
+        Room::so(device, |_| {})
+    }
+    /// The same, the pictures kept blanked too, on a job's thread; `between`: the frame's turn at the card (`blank.rs`).
+    pub fn blank(device: &wgpu::Device, queue: &crate::writes::Queue, between: fn()) -> Room {
+        Room::so(device, |t| crate::blank::blank(device, queue, &[t], || { between(); true }))
+    }
+    fn so(device: &wgpu::Device, blanks: impl Fn(&wgpu::Texture)) -> Room {
+        use wgpu::{BufferUsages as B, TextureUsages as U};
+        let buffer = |label: &str, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage, mapped_at_creation: false });
+        let kept = core::array::from_fn(|k| {
+            let t = made(device, NAMES[k], (SIDE, RINGS as u32), if k == 2 { MORE } else { FORMAT }, U::TEXTURE_BINDING | U::RENDER_ATTACHMENT | U::COPY_SRC);
+            blanks(&t);
+            t
+        });
+        let laid = made(device, "a tile laid", (TILE, 4), wgpu::TextureFormat::Rgba32Uint, U::TEXTURE_BINDING | U::RENDER_ATTACHMENT);
+        let deep = made(device, "a tile's depth", (TILE, 1), DEEP, U::RENDER_ATTACHMENT);
+        let seen = || buffer("a tile seen from above", size_of::<made::Draw>() as u64, B::UNIFORM | B::COPY_DST);
+        Room { kept, meant: buffer(MEANT, 2 * POINTS_SIZE, B::STORAGE | B::COPY_SRC), laid: [laid, deep], seen: (0..A_FRAME).map(|_| seen()).collect() }
+    }
+}
+fn made(device: &wgpu::Device, label: &str, (side, layers): (u32, u32), format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(label),
+        size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    })
+}
+
 impl Rings {
-    pub fn new(device: &wgpu::Device, programs: &Programs, data: &mut Data, pictures: &Pictures) -> Result<Rings, String> {
-        use wgpu::{TextureFormat as F, TextureUsages as U, TextureViewDimension as D};
-        let made = |label: &str, side: u32, layers: u32, format, usage| {
-            device.create_texture(&wgpu::TextureDescriptor {
-                label: Some(label),
-                size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format,
-                usage,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            })
-        };
-        let kept = core::array::from_fn(|k| made(NAMES[k], SIDE, RINGS as u32, if k == 2 { MORE } else { FORMAT }, U::TEXTURE_BINDING | U::RENDER_ATTACHMENT | U::COPY_SRC));
+    pub fn new(device: &wgpu::Device, programs: &Programs, (data, pictures): (&mut Data, &Pictures), Room { kept, meant, laid: [g, deep], seen }: Room) -> Result<Rings, String> {
+        use wgpu::TextureViewDimension as D;
         for (name, t) in NAMES.iter().zip(&kept) {
             data.pictures.insert((*name).into(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(D::D2Array), ..Default::default() }));
         }
-        let usage = wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC;
-        data.buffers.insert(MEANT.into(), device.create_buffer(&wgpu::BufferDescriptor { label: Some(MEANT), size: 2 * POINTS_SIZE, usage, mapped_at_creation: false }));
-        let none = made("no coarse piece", TILE, 1, F::Rg32Uint, U::TEXTURE_BINDING).create_view(&Default::default());
+        data.buffers.insert(MEANT.into(), meant);
+        let none = made(device, "no coarse piece", (TILE, 1), wgpu::TextureFormat::Rg32Uint, wgpu::TextureUsages::TEXTURE_BINDING).create_view(&Default::default());
         let (mut laid, mut pack) = (Vec::new(), Vec::new());
-        for _ in 0..A_FRAME {
-            let g = made("a tile laid", TILE, 4, F::Rgba32Uint, U::TEXTURE_BINDING | U::RENDER_ATTACHMENT);
+        for see in seen {
             let layer = |k: u32| g.create_view(&wgpu::TextureViewDescriptor { dimension: Some(D::D2), base_array_layer: k, array_layer_count: Some(1), ..Default::default() });
             let all = g.create_view(&wgpu::TextureViewDescriptor { dimension: Some(D::D2Array), ..Default::default() });
-            let see = device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("a tile seen from above"),
-                size: size_of::<made::Draw>() as u64,
-                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            });
             let from = Source { data, pictures: Some(pictures), draws: Some(&see), own: None, numbers: &[], but: &[("u_g", &all), ("u_onceN", &none)] };
             let binds = |base: &str| Ok::<_, String>((programs.own.get(base).ok_or(format!("no {base}"))?, programs.binds.get(base).ok_or(format!("no {base}"))?));
             let (of_pack, of_ring) = (binds("pack")?, binds("ringed")?);
             pack.push(from.group(device, "a tile packed", of_pack.0, of_pack.1)?);
             laid.push(Laid {
                 layers: core::array::from_fn(|k| layer(k as u32)),
-                deep: made("a tile's depth", TILE, 1, DEEP, U::RENDER_ATTACHMENT).create_view(&Default::default()),
+                deep: deep.create_view(&Default::default()),
                 read: from.group(device, "a tile painted", of_ring.0, of_ring.1)?,
                 sees: of_ring.1.iter().any(|b| b.what == crate::bound::What::Draw),
                 see,
@@ -382,7 +407,7 @@ impl Rings {
         self.each.iter_mut().for_each(Ring::stands);
         let block = if painting { self.told(eye) } else { Block::zeroed() };
         if let Some(b) = by.data.buffers.get("rings") {
-            by.queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
+            by.queue.put(b, 0, bytemuck::bytes_of(&block));
             if painting {
                 self.settling = if slot > 0 { SETTLES } else { self.settling.saturating_sub(1) };
                 self.mean(by, encoder, &block, b);
@@ -420,7 +445,7 @@ impl Rings {
         let mut see = [0f32; 16];
         (see[0], see[9], see[15]) = ((2.0 / wide) as f32, (2.0 / wide) as f32, 1.0);
         (see[12], see[13]) = (((eye[0] - first[0]) * 2.0 / wide - 1.0) as f32, ((eye[1] - first[1]) * 2.0 / wide - 1.0) as f32);
-        by.queue.write_buffer(&l.see, 0, bytemuck::bytes_of(&see));
+        by.queue.put(&l.see, 0, bytemuck::bytes_of(&see));
         let (from, to) = (part.from.map(|v| v.saturating_sub(ROUND)), part.to.map(|v| (v + ROUND).min(TILE)));
         let at = |c: usize, v: u32| first[c] - eye[c] + f64::from(v) * point(part.ring);
         under.runs([at(0, from[0]), at(1, from[1])], [at(0, to[0]), at(1, to[1])], runs);
@@ -509,18 +534,18 @@ impl Rings {
         self.again.is_empty() && kept_from(self.finest).map(|k| &self.each[layer(k)]).all(|r| r.wanted().iter().all(|t| r.painted(*t) && !r.rough[Ring::slot(*t)]))
     }
     /// One of a ring's pictures read back (of `NAMES`: 0 its colours, 1 its shape), by its layer (on foot, its number), waited for: for tools and tests.
-    pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
+    pub fn read(&self, device: &wgpu::Device, queue: &crate::writes::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
         crate::pictures::read_layer(device, queue, &self.kept[which], ring)
     }
 }
 
 /// Each layer's mean (`MEANT`) read back, waited for: for tests.
-pub(crate) fn means_read(device: &wgpu::Device, queue: &wgpu::Queue, meant: &wgpu::Buffer) -> Result<[f32; RINGS], String> {
+pub(crate) fn means_read(device: &wgpu::Device, queue: &crate::writes::Queue, meant: &wgpu::Buffer) -> Result<[f32; RINGS], String> {
     let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
     let back = device.create_buffer(&wgpu::BufferDescriptor { label: Some("the rings' means read"), size: POINTS_SIZE, usage, mapped_at_creation: false });
     let mut encoder = device.create_command_encoder(&Default::default());
     encoder.copy_buffer_to_buffer(meant, 0, &back, 0, POINTS_SIZE);
-    queue.submit([encoder.finish()]);
+    queue.send(encoder.finish());
     back.slice(..).map_async(wgpu::MapMode::Read, |_| {});
     device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
     let told = back.slice(..).get_mapped_range().map_err(|e| e.to_string())?;
@@ -529,7 +554,7 @@ pub(crate) fn means_read(device: &wgpu::Device, queue: &wgpu::Queue, meant: &wgp
 
 /// What a beat of the rings draws with.
 pub struct By<'a> {
-    pub queue: &'a wgpu::Queue,
+    pub queue: &'a crate::writes::Queue,
     pub programs: &'a Programs,
     pub shared: &'a [wgpu::BindGroup; 3],
     /// `ring_mean`'s own.

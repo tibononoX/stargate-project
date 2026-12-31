@@ -9,8 +9,9 @@ mod lakes;
 pub mod laid;
 pub mod levels;
 pub mod lists;
-mod near;
+pub(crate) mod near;
 pub mod sights;
+pub mod streams;
 mod twigs;
 
 use core::f64::consts::PI;
@@ -93,6 +94,8 @@ pub struct Planes {
     /// Whether tarns lie in its mountains.
     pub(crate) tarns: bool,
     standing: Vec<Standing>,
+    /// Its cells' rivers and streams, kept for the squares round those they were worked out for.
+    pub streams: streams::Streams,
     /// Its coarser tiles' heights, kept for the levels under them.
     pub levels: levels::Levels,
     /// Its finest tiles round whoever stands on it, for its trees and its things.
@@ -130,6 +133,7 @@ impl Planes {
             ponds: plan.shapes.lake_share.iter().any(|v| *v > 0.0),
             tarns: plan.shapes.tarns.iter().any(|v| *v > 0.0),
             standing,
+            streams: streams::Streams::new(),
             levels: levels::Levels::new(),
             near: near::Near::new(),
         }

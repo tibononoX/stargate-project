@@ -157,6 +157,14 @@ impl Ground {
     pub fn new(size: usize) -> Ground {
         Ground { reader: Reader::new(size), keys: Vec::with_capacity(8), frame: Box::new(bytemuck::Zeroable::zeroed()), lattices: bytemuck::Zeroable::zeroed(), at: None, of: None }
     }
+    /// One of its map's, for whoever works a tile out: lent for as long as that lasts, for one is 8 MB, and each of the 132 makers of what grows and lies
+    /// kept one or two (1.1 GB, 2026-12-31). It still holds the squares it read last; nothing is to be read there till it is asked to `hold`.
+    pub fn lent<T>(p: &Placed, f: impl FnOnce(&mut Ground) -> T) -> T {
+        p.mapped.reads(|ground| {
+            ground.moved();
+            f(ground)
+        })
+    }
     /// The squares round the way d (the gate's frame) held, from where they are kept; another world's forgotten. False: one is not there yet, and nothing is to be
     /// read there till it is.
     pub fn hold<'a>(&mut self, p: &Placed, d: V3, of: impl Fn(TileKey) -> Option<&'a TileNumbers>) -> bool {
