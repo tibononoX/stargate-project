@@ -42,13 +42,7 @@ impl Opens {
         Ok(scene)
     }
     pub fn asked(self, pool: &Pool) -> Asked<Result<Scene, String>> {
-        crate::laying::beside(pool, Need::UnderTheFeet, move || {
-            let device = self.device.clone();
-            let scene = self.open();
-            // (Its making had more of them at once than ever: the frames that first draw it would make their lists.)
-            draw::recorders::ready(&device);
-            scene
-        })
+        crate::laying::beside(pool, Need::UnderTheFeet, move || self.open())
     }
 }
 
