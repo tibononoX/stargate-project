@@ -16,9 +16,10 @@ function made(what, words, cls) {
 }
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 const hour = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const small = (words) => words.replace(/^(To|Yes)/, (w) => w.toLowerCase());
 const told = (t) => (day(t) === day(Date.now()) ? 'Today' : day(t) === day(Date.now() - 86_400_000) ? 'Yesterday' : day(t));
 
-/** Whether it is in the build everybody can play: nothing is said while no build is known. */
+/** Whether it is in the release everybody has: nothing is said while none is known. */
 const stands = (live) => made('i', live ? 'Live' : 'To come', live ? 'live' : 'come');
 
 function card(c) {
@@ -59,19 +60,29 @@ function draw() {
   const days = [];
   // (The newest first, as they are told; from left to right, the oldest.)
   for (const c of wide.matches ? all.toReversed() : all) {
-    // (The build that is live ends in the middle of a day: that one is told on both sides of it.)
-    if (days.at(-1)?.name !== day(c.at) || days.at(-1).live !== c.live) days.push({ name: day(c.at), at: c.at, live: c.live, cards: [] });
+    // (A release ends in the middle of a day: that one is told on both sides of it.)
+    const version = c.version ?? '';
+    if (days.at(-1)?.name !== day(c.at) || days.at(-1).live !== c.live || days.at(-1).version !== version) days.push({ name: day(c.at), at: c.at, live: c.live, version, cards: [] });
     days.at(-1).cards.push(c);
   }
   // Where it ends: after the last that is live, from left to right; over it on a phone, where all of it is to come at the foot.
   const after = days.findIndex((d) => d.live !== wide.matches);
   const ends = made('div', '', 'ends');
   if (list.live) {
-    const build = `the build of ${told(list.live.at).replace(/^(To|Yes)/, (w) => w.toLowerCase())}`;
+    const [now] = list.live.all ?? [];
+    const build = `${now ? `${now.version}, ` : ''}${small(told(list.live.at))}`;
     ends.append(made('b', wide.matches ? `Live: ${build}` : after < 0 ? `Live: ${build}. All of the above is to come` : `Live from here down: ${build}`));
   }
+  // (One before it: its number where it ends, the same way.)
+  const older = (version) => {
+    const e = made('div', '', 'ends older');
+    const out = list.live.all?.find((v) => v.version === version);
+    e.append(made('b', out ? `${version}, ${small(told(out.at))}` : version));
+    return e;
+  };
   days.forEach((d, k) => {
     if (list.live && k === after) line.append(ends);
+    else if (list.live && k && d.version !== days[k - 1].version) line.append(older(wide.matches ? days[k - 1].version : d.version));
     const e = made('section', '', 'day');
     const head = made('h2');
     head.append(made('b', told(d.at)), made('span', `${d.cards.length} new`));
@@ -105,7 +116,7 @@ function news() {
   at('state').hidden = !list.live;
   at('come').textContent = `${come} to come`;
   at('live').textContent = `${live} live`;
-  at('build').textContent = list.live ? `Live build: ${told(list.live.at)}, ${hour(list.live.at)}${list.live.next ? '. A newer one is on its way.' : ''}` : '';
+  at('build').textContent = list.live ? `Live: ${list.live.all?.[0] ? `${list.live.all[0].version}, ` : ''}${small(told(list.live.at))}, ${hour(list.live.at)}${list.live.next ? '. A newer one is on its way.' : ''}` : '';
   const was = area.value;
   area.replaceChildren(new Option('Every part of the game', ''), ...list.areas.map((a) => new Option(`${a}, ${list.cards.filter((c) => c.area === a).length}`, a)));
   area.value = list.areas.includes(was) ? was : '';
