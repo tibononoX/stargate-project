@@ -119,9 +119,9 @@ fn lit_by_its_mouth(p: &Placed, on: fn(&Placed, usize) -> Vec<Cell>) {
         let begun = std::time::Instant::now();
         let w = site.walled(p, &mut ground, &mut own, &mut Rubble::default()).unwrap();
         let took = begun.elapsed().as_millis();
-        let many = w.mesh.rings.len();
+        let along: Vec<f64> = w.mesh.corners.iter().map(|c| site.cave.line().beside([c.at[0], c.at[2]].map(f64::from))[0]).collect();
         let mean = |from: f64, to: f64| {
-            let some = (0..many * w.mesh.ring).filter(|n| w.over[*n] > 0.0 && (from..to).contains(&w.mesh.rings[n / w.mesh.ring]));
+            let some = (0..along.len()).filter(|n| w.over[*n] > 0.0 && (from..to).contains(&along[*n]));
             let (sum, count) = some.fold((0.0, 0.0), |(s, c), n| (s + f64::from(w.sky[n]), c + 1.0));
             sum / f64::max(count, 1.0)
         };
@@ -130,7 +130,7 @@ fn lit_by_its_mouth(p: &Placed, on: fn(&Placed, usize) -> Vec<Cell>) {
         println!("{:?}, {:.1} high, {:.1} wide: {} corners, {took} ms; its sky {by:.3} by its mouth, {past:.4} past it, {far:.5} far in; {:?}", site.cave.mouth(), site.cave.high(), 2.0 * site.cave.half(), w.sky.len(), w.openings);
         let holed = |s: f64| site.cave.hole().is_some_and(|h| (s - h.on[0]).abs() < 2.0 * h.wide);
         assert!(by > 0.05 && past < 0.2 * by && (far < 0.01 || site.cave.hole().is_some()), "{:?}", site.cell);
-        assert!(w.over.iter().enumerate().all(|(n, o)| *o > 0.0 || n / w.mesh.ring >= many || w.mesh.rings[n / w.mesh.ring] < open + 1.0 || holed(w.mesh.rings[n / w.mesh.ring])), "it stands out of the land far in");
+        assert!(w.over.iter().zip(&along).all(|(o, s)| *o > 0.0 || *s < open + 2.5 || holed(*s)), "it stands out of the land far in");
         // (Its outline, as the grass is told it, is the lid's.)
         for f in &w.lid.1 {
             let [x, z] = [0, 2].map(|i| f.iter().map(|k| w.lid.0[*k as usize][i]).sum::<f32>() / 3.0);

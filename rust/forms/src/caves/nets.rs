@@ -102,8 +102,12 @@ struct Crossing {
 }
 fn crossings(field: &Field, g: &Grid, asked: &mut usize) -> Vec<Crossing> {
     let mut all = Vec::new();
+    // (A wall stands: the edges over one another are halved at the same places.)
+    const PARTS: usize = 1 << HALVES;
+    let mut halved: [Vec<Option<Column>>; 3] = Default::default();
     for n in 0..g.columns.len() {
         let next = g.next(n);
+        halved.iter_mut().for_each(|h| { h.clear(); h.resize_with(PARTS + 1, || None); });
         let tall = |n: usize| (g.low[n], g.low[n] + g.start[n + 1] - g.start[n]);
         let (low, high) = next.iter().flatten().map(|n| tall(*n)).filter(|(a, b)| a < b).fold((usize::MAX, 0), |(l, h), (a, b)| (l.min(a), h.max(b)));
         for r in low..high.max(low) {
@@ -120,24 +124,24 @@ fn crossings(field: &Field, g: &Grid, asked: &mut usize) -> Vec<Crossing> {
                     p[way] = on;
                     p
                 };
-                let (mut within, mut past) = if here { (from, to) } else { (to, from) };
+                // (So many parts of the edge from its first end, and there.)
+                let (mut within, mut past) = if here { ((0, from), (PARTS, to)) } else { ((PARTS, to), (0, from)) };
+                let mut over = |(k, on): (usize, f64), ask: &dyn Fn(&Column, f64) -> What| {
+                    if way == 1 {
+                        return ask(&g.columns[n], on - g.columns[n].dips());
+                    }
+                    let c = halved[way][k].get_or_insert_with(|| field.column(field.build.place(place(on), 0.0)));
+                    ask(c, g.rows[1].at[r] - c.dips())
+                };
                 for _ in 0..HALVES {
-                    let mid = (within + past) / 2.0;
-                    let there = if way == 1 { field.room(&g.columns[n], mid - g.columns[n].dips()) } else {
-                        let [x, _, z] = field.build.place(place(mid), 0.0);
-                        let c = field.column([x, 0.0, z]);
-                        field.room(&c, g.rows[1].at[r] - c.dips())
-                    };
+                    let mid = ((within.0 + past.0) / 2, (within.1 + past.1) / 2.0);
+                    let there = over(mid, &|c, y| if field.room(c, y) { What::Room } else { What::Rock }) == What::Room;
                     *asked += 1;
                     *if there { &mut within } else { &mut past } = mid;
                 }
                 // (A trench's sides are its floor's too.)
-                let floored = if way == 1 { field.what(&g.columns[n], past - g.columns[n].dips()) } else {
-                    let [x, _, z] = field.build.place(place(past), 0.0);
-                    let c = field.column([x, 0.0, z]);
-                    field.what(&c, g.rows[1].at[r] - c.dips())
-                } == What::Floor;
-                let on = (within + past) / 2.0;
+                let floored = over(past, &|c, y| field.what(c, y)) == What::Floor;
+                let on = (within.1 + past.1) / 2.0;
                 // (A joint's own side lies on it; a wall that runs along one only goes by it.)
                 let joint = g.rows[way].joints[at[way]];
                 let by = usize::from(joint.is_some_and(|(_, end)| on > end));

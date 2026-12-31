@@ -1,6 +1,7 @@
 //! Where a cave has room and where there is rock (docs/rust-plan/27-caves/09-the-walls-field.md): its two sheets' room, and as much more as its rock went back there,
 //! by its beds, its cracks and the blocks that fell. Never less than the sheets': whoever walks by them never walks through rock.
 use base::sums::mix;
+use core::cell::OnceCell;
 
 use super::build::{Build, FAR, Post, toward};
 use super::sheets::{Hollowed, STEP, Sheets};
@@ -35,7 +36,8 @@ impl Land {
         let places: Vec<[f64; 2]> = (0..wide * deep).map(|n| [from[0] + (n % wide) as f64 * Land::APART, from[1] + (n / wide) as f64 * Land::APART]).collect();
         Land { from, wide, high: told(&places) }
     }
-    fn at(&self, at: [f64; 2]) -> f64 {
+    /// How high it lies at a place, between those told.
+    pub fn at(&self, at: [f64; 2]) -> f64 {
         let on: [f64; 2] = core::array::from_fn(|k| ((at[k] - self.from[k]) / Land::APART).max(0.0));
         let deep = self.high.len() / self.wide;
         let [a, b] = [(on[0] as usize).min(self.wide - 2), (on[1] as usize).min(deep - 2)];
@@ -48,7 +50,7 @@ impl Land {
 pub struct Field<'a> {
     pub of: &'a dyn Hollowed,
     pub build: Build,
-    land: Land,
+    pub land: Land,
     /// By how far along its middle line, each `STEP`: its floor there, and the height of its middle.
     mids: Vec<[f64; 2]>,
 }
@@ -81,11 +83,13 @@ impl<'a> Field<'a> {
         let [s, right] = line.beside([x, z]);
         let [mx, mz] = line.place([s, 0.0]);
         let own = self.of.here([s, right]);
-        let ledge = if own.is_none() { self.ledge([s, right]) } else { f64::MIN };
-        Column { at: [x, z], own, ledge, land: self.land.at([x, z]), s, middle: [mx, mz], mid: self.mid(s), hall: ((self.of.half_at(s) / self.of.high() - 1.0) / 1.5).clamp(0.0, 1.0), post: self.build.post([x, z]) }
+        Column { at: [x, z], own, right, ledge: OnceCell::new(), land: self.land.at([x, z]), s, middle: [mx, mz], mid: self.mid(s), hall: ((self.of.half_at(s) / self.of.high() - 1.0) / 1.5).clamp(0.0, 1.0), post: self.build.post([x, z]) }
     }
     /// Its floor at its sheets' edge, on the way from its middle line to a place past it: it goes on as high under a wall that went back.
-    fn ledge(&self, [s, right]: [f64; 2]) -> f64 {
+    fn ledge(&self, c: &Column) -> f64 {
+        *c.ledge.get_or_init(|| self.edge([c.s, c.right]))
+    }
+    fn edge(&self, [s, right]: [f64; 2]) -> f64 {
         let from = s.min(self.of.line().long() - 2.0 * self.of.half_at(s));
         let (mut within, mut past, mut floor) = (0.0, 1.0, f64::MIN);
         for _ in 0..EDGED {
@@ -106,22 +110,15 @@ impl<'a> Field<'a> {
     }
     /// Whether there is room over a place at a height.
     pub fn room(&self, c: &Column, y: f64) -> bool {
-        self.what(c, y) == What::Room
+        // (Its floor past its sheets' edge is long to find: asked for last.)
+        c.told(y).unwrap_or_else(|| self.went(c, y)) == What::Room && (c.own.is_some() || y > self.ledge(c))
     }
     /// What is there.
     pub fn what(&self, c: &Column, y: f64) -> What {
-        if let Some(h) = c.own {
-            // (Its floor is not carved: one walks on the sheets'.)
-            if y <= h.floor {
-                return What::Floor;
-            }
-            if y < h.roof {
-                return What::Room;
-            }
-        }
-        if y <= c.ledge {
-            return What::Floor;
-        }
+        c.told(y).unwrap_or_else(|| if c.own.is_none() && y <= self.ledge(c) { What::Floor } else { self.went(c, y) })
+    }
+    /// What is there past its sheets' room, by how far its rock went back.
+    fn went(&self, c: &Column, y: f64) -> What {
         let [floor, mid] = c.mid;
         let at = [c.at[0], y, c.at[1]];
         let (way, far) = toward(at, [c.middle[0], mid, c.middle[1]]);
@@ -147,11 +144,12 @@ pub enum What {
 pub struct Column {
     at: [f64; 2],
     pub own: Option<Sheets>,
-    /// Its floor there where its sheets end before it.
-    ledge: f64,
+    /// Its floor there where its sheets end before it, once asked for.
+    ledge: OnceCell<f64>,
     /// How high the land over it is.
     land: f64,
     s: f64,
+    right: f64,
     middle: [f64; 2],
     mid: [f64; 2],
     hall: f64,
@@ -161,5 +159,11 @@ impl Column {
     /// How much higher its beds lie there than at its mouth, m.
     pub fn dips(&self) -> f64 {
         self.post.dips
+    }
+    /// What its sheets tell of a height over it.
+    fn told(&self, y: f64) -> Option<What> {
+        let h = self.own?;
+        // (Its floor is not carved: one walks on the sheets'.)
+        if y <= h.floor { Some(What::Floor) } else { (y < h.roof).then_some(What::Room) }
     }
 }
