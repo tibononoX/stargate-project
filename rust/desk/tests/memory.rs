@@ -14,7 +14,7 @@ use desk::start::From;
 use draw::times::Times;
 use packet::Packet;
 use sim::beat::Asked;
-use told::{ASKED, HELD, ON, OURS};
+use told::{ASKED, HELD, ON, none_of_ours};
 use world::worlds::{Eye, Worlds};
 
 /// Once loaded, a frame asks for no memory: not where it looks, not where it draws. What wgpu asks for as it is spoken to is counted, and told.
@@ -39,7 +39,7 @@ fn a_frame_asks_for_no_memory() {
             asked.push(ASKED.replace(0));
         }
         println!("{}: wgpu asked {:?} times in the last five frames", card.name, &asked[15..]);
-        assert_eq!(OURS.get(), 0, "a frame of ours asks for memory");
+        none_of_ours("a frame of ours");
     }
 }
 
@@ -71,7 +71,8 @@ fn a_beat_of_worlds_asks_for_no_memory() {
         gone = worlds.get(ids[0]).expect("there").squares.told().let_go;
     }
     println!("{gone} squares let go; {} asked in all; {:.1} MB more", ASKED.replace(0), (HELD.load(Relaxed) as f64 - was as f64) / 1e6);
-    assert!(gone > 100 && OURS.replace(0) == 0, "a beat of worlds asks for memory");
+    assert!(gone > 100, "{gone} let go");
+    none_of_ours("a beat of worlds");
 }
 
 /// A whole world flown over, low and fast, then higher: a beat of it, all it is told and drawn by, asks for no memory once it has had what it needs.
@@ -94,7 +95,7 @@ fn a_beat_of_a_whole_world_asks_for_no_memory() {
             std::thread::sleep(Duration::from_millis(2));
         }
         println!("{:.1} km up at its end; asked {} times, wgpu's included", f.high() / 1000.0, ASKED.replace(0));
-        assert_eq!(OURS.replace(0), 0, "a beat of ours asks for memory");
+        none_of_ours("a beat of ours");
     });
 }
 
@@ -160,7 +161,7 @@ fn a_beat_at_the_jumper_asks_for_no_memory() {
             println!("out again after {k} frames; asked {} times", ASKED.replace(0));
             assert!(k < 80, "walked out");
         }
-        assert_eq!(OURS.replace(0), 0, "a beat at the jumper asks for memory");
+        none_of_ours("a beat at the jumper");
     });
 }
 
@@ -251,6 +252,6 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
         }
         println!("its own screen {:?}; asked {} times, wgpu's included", f.hud_deck(), ASKED.replace(0));
         assert!(f.hud_deck().0 > 0.99 && f.hud_deck().1, "its own screen open, its map drawn: {:?}", f.hud_deck());
-        assert_eq!(OURS.replace(0), 0, "a frame at the jumper's controls asks for memory");
+        none_of_ours("a frame at the jumper's controls");
     });
 }

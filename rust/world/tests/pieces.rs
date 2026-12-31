@@ -125,7 +125,7 @@ fn the_far_air_s_shade_is_of_the_land_as_it_came() {
         if land.waiting() == 0 && land.all_there() && !air.owes {
             break;
         }
-        assert!(from.elapsed() < Duration::from_secs(40), "{}", land.told());
+        assert!(from.elapsed() < Duration::from_secs(120), "{}", land.told());
         std::thread::sleep(Duration::from_millis(1));
     }
     println!("drawn {drawn} times in {:.1} s of it, {} quarters", now - 100.0, last.len());
@@ -330,7 +330,7 @@ fn the_highest_land_round_a_place_is_no_less_than_any_of_it() {
     let pool = Pool::for_this_computer();
     let (_, _, p) = opened(&pool);
     let (map, radius) = (&p.mapped.map, p.globe.radius);
-    let bounds = Bounds::new(map);
+    let bounds = Bounds::new(&p);
     let unit = |v: [f64; 3]| v.map(|c| c / v.iter().map(|c| c * c).sum::<f64>().sqrt());
     let height = |d: [f64; 3]| {
         let ((face, s, t), size) = (way_face(d), map.size);

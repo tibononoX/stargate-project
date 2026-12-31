@@ -133,7 +133,25 @@ pub fn fixed(x: f64, places: usize) -> f64 {
     // (Halfway between two is an odd number of the 2^(places + 1)th parts of 1, and none else.)
     let parts = x * 2f64.powi(places as i32 + 1);
     let half = parts.fract() == 0.0 && parts % 2.0 != 0.0;
-    format!("{:.places$}", off_the_half(x, half)).parse().unwrap_or(x)
+    let (mut told, x_off) = (Figures { all: [0; 400], n: 0 }, off_the_half(x, half));
+    // (Written in place, so that a frame may ask it: no number is so long but by its places.)
+    match core::fmt::Write::write_fmt(&mut told, format_args!("{x_off:.places$}")) {
+        Ok(()) => core::str::from_utf8(&told.all[..told.n]).ok().and_then(|t| t.parse().ok()).unwrap_or(x),
+        Err(_) => format!("{x_off:.places$}").parse().unwrap_or(x),
+    }
+}
+/// A number's figures as they are written, asking for no memory.
+struct Figures {
+    all: [u8; 400],
+    n: usize,
+}
+impl core::fmt::Write for Figures {
+    fn write_str(&mut self, s: &str) -> core::fmt::Result {
+        let to = self.all.get_mut(self.n..self.n + s.len()).ok_or(core::fmt::Error)?;
+        to.copy_from_slice(s.as_bytes());
+        self.n += s.len();
+        Ok(())
+    }
 }
 /// So many figures, as `Number(x.toPrecision(figures))`.
 pub fn precise(x: f64, figures: usize) -> f64 {

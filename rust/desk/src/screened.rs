@@ -479,7 +479,7 @@ mod tests {
         assert_eq!(s.input.clicks, [(0, true), (1, true)]);
     }
 
-    /// Low and Medium hold the points the world is drawn at; High and Ultra leave the window its own.
+    /// Every quality leaves the window all its points; "Drawn at", the player's own pick, holds them.
     #[test]
     fn each_quality_gets_its_points() {
         use ui::settings::Level;
@@ -488,7 +488,9 @@ mod tests {
             g.at(l);
             Gets::of(&g, false).points
         });
-        assert_eq!(points, [Some(1920 * 1080), Some(2560 * 1440), None, None]);
+        assert_eq!(points, [None; 4]);
+        let held = ui::settings::Drawn::ALL.map(|drawn| Gets::of(&Graphics { drawn, ..Graphics::default() }).points);
+        assert_eq!(held, [Some(1920 * 1080), Some(2560 * 1440), None]);
     }
     /// A small card holds less, at any quality, and is drawn as fine and as far as another; any other has all of it.
     #[test]

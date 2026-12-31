@@ -131,9 +131,9 @@ impl Drawn {
     pub fn points(self) -> Option<u32> {
         [Some(1920 * 1080), Some(2560 * 1440), None][self as usize]
     }
-    /// What a quality has.
+    /// What a quality has: all the window has, each of them. (Fewer at Low and at Medium is the owner's to say: ticket 295.)
     pub fn at(level: Level) -> Drawn {
-        level.of([Drawn::P1080, Drawn::P1440, Drawn::Window, Drawn::Window])
+        level.of([Drawn::Window; 4])
     }
 }
 
