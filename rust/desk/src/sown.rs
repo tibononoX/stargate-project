@@ -146,11 +146,13 @@ impl Sown {
     /// snow, out of its season (draw/shaders/sown/kinds.wgsl `sownNow`, made/flora `thereNow`).
     pub(crate) fn shines(&self, t: &Lying, season: f64) -> Option<[f64; 3]> {
         let k = self.kinds.iter().position(|k| k.0 == t.kind)?;
-        self.glows.get(k)?.as_ref()?;
+        let glow = self.glows.get(k)?.as_ref()?;
         let h = 2 * t.kind + usize::from(t.south);
-        let [r, g, b, _] = self.block.glows[h];
+        // (As its far pictures are told it, less what those have more of than it gives.)
+        let (told, [near, far]) = (self.block.glows[h], [glow.mean(0.0), glow.mean_afar(0.0)]);
+        let light = core::array::from_fn(|c| (f64::from(told[c]) - far[c] + near[c]).max(0.0));
         let how = [self.block.own[t.kind][3], self.block.looks[h][3]].map(f64::from);
-        crate::glowing::stands_now(t, season, how, self.kinds[k].1.follows()).then_some([r, g, b].map(f64::from))
+        crate::glowing::stands_now(t, season, how, self.kinds[k].1.follows()).then_some(light)
     }
     /// Which sort the world's own kind is (none: not one of these).
     pub fn lies(&self, kind: usize) -> Option<Lies> {
@@ -333,7 +335,7 @@ impl Sown {
                 n.u_budsOf[h].y = f32::from(u8::from(k.steady() < 0.0));
                 self.block.looks[2 * kind + h] = speck(k.far(&look), k.standing(at));
                 let (flowers, sorts) = k.bloomed(&look);
-                self.block.glows[2 * kind + h] = speck(glow.map_or([0.0; 3], |g| g.mean(look.bloom[3] + look.fruit[3])), flowers);
+                self.block.glows[2 * kind + h] = speck(glow.map_or([0.0; 3], |g| g.mean_afar(look.bloom[3] + look.fruit[3])), flowers);
                 self.block.sorts[2 * kind + h] = sorts.map(|c| packed(c) as f32);
             }
             scene.sown_year_told(queue, *kind, n);

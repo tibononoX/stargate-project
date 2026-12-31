@@ -176,7 +176,7 @@ impl Hollows {
             })
         })
     }
-    /// Where what goes out of one that way meets rock, or the land outside, `far` m at the most: how far, and its way out there. For what is heard.
+    /// Where what goes out of one that way meets rock, or the land outside, `far` m at the most: how far, and its way out there. For what is heard, and where his flashlight's light lands.
     pub(crate) fn met(&self, from: V, way: V, far: f64, land: &dyn Fn(f64, f64) -> f64) -> Option<(f64, V)> {
         // (How far a place is from any rock, up or down; less than 0 in it.)
         let clear = |[x, y, z]: V| {
@@ -266,6 +266,22 @@ mod tests {
         println!("its tail {:.2} s by its mouth, as loud as {:.3}; {:.2} s, {:.3} far in; {:.2} s, {:.3} outside", mouth.tail, mouth.tail_gain, deep.tail, deep.tail_gain, out.tail, out.tail_gain);
         assert!(deep.tail_gain > 0.3 && deep.tail > 0.6 && deep.tail < 3.0, "{deep:?}");
         assert!(mouth.tail_gain < 0.8 * deep.tail_gain && out.tail_gain < 0.1, "{mouth:?}, {out:?}");
+    }
+
+    /// His flashlight's light in a cave lands on its floor and its walls, not at the lamp itself, the land being over his head: told so, it lit next to nothing (ticket 232).
+    #[test]
+    fn a_light_in_a_cave_lands_on_its_rock() {
+        use sim::torch::{AIM, TORCH, in_its_beam, meets};
+        let over = 1.3 * Tube::high_of(5, 9.81) + 2.0;
+        let tube = Tube::new(5, 9.81, Mouth::Fallen { deep: over });
+        let [x, z] = tube.line.place([0.7 * tube.line.long(), 0.0]);
+        let lamp = [x, tube.at([x, z]).unwrap().floor + 1.4, z];
+        let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, cave: Kind::Lava(tube) });
+        let mut hollows = Hollows::default();
+        hollows.lay(std::iter::once((site, [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3])));
+        let down = hollows.met(lamp, [0.0, -1.0, 0.0], AIM, &|_, _| over).unwrap().0;
+        assert!((down - 1.4).abs() < 0.1, "{down}");
+        assert!(in_its_beam(&TORCH, down) < 0.4 * in_its_beam(&TORCH, meets(lamp, [0.0, -1.0, 0.0], |_, _| over)));
     }
 
     /// A wet cave drips while one is in it, a few drops a second at the most, each on its floor or on what rose there; none is heard from outside.

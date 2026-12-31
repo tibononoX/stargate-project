@@ -95,7 +95,9 @@ fn seaBack_(c: vec3f, much: f32, met: SeaMet_, look: vec3f, sun: vec3f, px: f32,
   // (The sky that way, as the eye has it: from high up its own is another place's, and the sky over the water there, on the whole, is what lights it.)
   let sky: vec3f = mix(fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(to)), 0.0).xyz, ambient, smoothstep(0.0003, 0.002, fr.u_globe.y));
   var o: vec3f = mix(c, sky, back);
-  if (sun.y > 0.0) {
+  // (Down to the last of its disc over the sea's edge, whose light `direct` still has; so low, most waves lie in the shade of others: it goes by degrees, never cut along a line, ticket 228.)
+  let last: f32 = smoothstep(-0.005, 0.03, sun.y);
+  if (last > 0.0) {
     // (The slope that throws the star's light at the eye, off those that lean the pixel: as much of it as there is.)
     let half_: vec3f = normalize(look + sun);
     // (Wave by wave its light was all there or none of it, and dark lines like cracks ran over the star's path: some of how they lean is told as roughness, more the more of them a pixel shows.)
@@ -105,7 +107,7 @@ fn seaBack_(c: vec3f, much: f32, met: SeaMet_, look: vec3f, sun: vec3f, px: f32,
     let up2: f32 = max(half_.y * half_.y, 1e-3);
     let lobe: f32 = exp(-dot(apart, apart) / wide) / (wide * up2 * up2);
     let shown: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look, half_), 0.0, 1.0), 5.0);
-    o += direct * shown * lobe / (4.0 * max(look.y, 0.1));
+    o += last * direct * shown * lobe / (4.0 * max(look.y, 0.1));
   }
   // (Its broken crests over all of that, lit as snow is; what they left behind is thin, the water seen through it.)
   if (foam.x > 0.0) {
