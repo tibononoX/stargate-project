@@ -20,7 +20,7 @@ Made from the code by `tools docs`, never by hand.
 | `packet` |  |  | 4 | 309 |
 | `painted` | `ui` |  | 4 | 678 |
 | `rules` | `base` | `today` | 88 | 17636 |
-| `sim` | `base`, `rules`, `forms` |  | 146 | 26911 |
+| `sim` | `base`, `rules`, `forms` |  | 146 | 26933 |
 | `site` |  | `base`, `desk`, `sound` | 7 | 443 |
 | `sound` | `base`, `rules` |  | 125 | 25836 |
 | `today` | `base` |  | 2 | 294 |
