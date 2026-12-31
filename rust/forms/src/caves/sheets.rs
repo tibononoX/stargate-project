@@ -40,6 +40,17 @@ impl Line {
         let (dx, dz) = (x - px, z - pz);
         [k as f64 * STEP + dx * sin + dz * cos, dx * cos - dz * sin]
     }
+    /// The same, looked for by one so far along it alone.
+    pub fn beside_near(&self, s: f64, [x, z]: [f64; 2]) -> [f64; 2] {
+        const REACH: usize = 6;
+        let far = |k: usize| length([x - self.at[k][0], z - self.at[k][1]]);
+        let last = self.at.len() - 1;
+        let on = ((s / STEP).max(0.0) as usize).min(last);
+        let k = (on.saturating_sub(REACH)..=(on + REACH).min(last)).min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap_or(0);
+        let ([px, pz], [sin, cos]) = (self.at[k], self.way[k]);
+        let (dx, dz) = (x - px, z - pz);
+        [k as f64 * STEP + dx * sin + dz * cos, dx * cos - dz * sin]
+    }
     /// The place so far along it, and so far to its right.
     pub fn place(&self, [along, right]: [f64; 2]) -> [f64; 2] {
         let k = ((along / STEP).max(0.0) as usize).min(self.at.len() - 1);

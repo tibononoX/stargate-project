@@ -54,7 +54,7 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let broad: vec4f = rockRelief(q, 0.35);
   let mid: vec4f = rockRelief(q, 1.9);
   // (What of it would stand out of the land, by its mouth, is not there. The earth spilt from its floor over the grass, told as -100 to -101, ends ragged:
-  // world/src/caves/walled.rs `SPILLS`.)
+  // world/src/caves/lids.rs `SPILLS`.)
   let ends_: f32 = -100.2 - 0.75 * smoothstep(0.3, 0.7, 0.5 * (broad.x + mid.x));
   if (in.told.y < select(-0.082, ends_, in.told.y < -99.0)) {
     discard;
