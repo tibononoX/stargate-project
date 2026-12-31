@@ -98,6 +98,8 @@ pub enum Order {
     Sheet(PathBuf),
     /// Counted over so many seconds.
     Frames(f64),
+    /// The view as it stands, each pass's time over so many frames with nothing to wait for (`bench::timed`).
+    Passes(usize),
     World(Which),
     /// The game begun again, as by the pause menu's Respawn.
     Respawn,
@@ -113,6 +115,8 @@ pub enum Order {
     Be(String),
     Hour(f64),
     Worn(f64),
+    /// What the ships, the gate and its DHD bear drawn or not, to time it by.
+    Bears(bool),
     /// How much a flare made on the sun adds at its height, its light = 1; how many minutes of life till then.
     Flare(f64, f64),
     /// The weather's switch.
@@ -406,6 +410,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             (bar, _) => Order::Set(bar, w.to().ok_or("to what? (2.5, or 40%)")?),
         },
         "frames" => Order::Frames(w.number().unwrap_or(5.0)),
+        "passes" => Order::Passes(w.number().map_or(200, |n| n.clamp(1.0, 2000.0) as usize)),
         "wait" => waited(&mut w)?,
         "expect" => expected(&mut w)?,
         "screen" => Order::Screen(w.word("all"), w.quoted()),
@@ -434,6 +439,8 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         }
         "near" => near(&mut w)?,
         "hour" => Order::Hour(w.needed("which hour")?),
+        "worn" if w.word("off") => Order::Bears(false),
+        "worn" if w.word("on") => Order::Bears(true),
         "worn" => Order::Worn(w.number().unwrap_or(0.0)),
         "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
         "weather" => Order::Weather(w.on()?),
@@ -622,6 +629,8 @@ mod tests {
             ("set \"Height\" 2 6", Order::Set(named("Height", Some(2)), To::Figure(6.0))),
             ("set \"Height\" 2 40%", Order::Set(named("Height", Some(2)), To::Share(0.4))),
             ("frames 3", Order::Frames(3.0)),
+            ("passes", Order::Passes(200)),
+            ("passes 50", Order::Passes(50)),
             ("wait 2", Order::Wait(For::Seconds(2.0), 2.0)),
             ("wait settled", Order::Wait(For::Settled(false), SETTLES)),
             ("wait settled 30 or stop", Order::Wait(For::Settled(true), 30.0)),
@@ -672,6 +681,8 @@ mod tests {
             ),
             ("hour 14.5", Order::Hour(14.5)),
             ("worn 20", Order::Worn(20.0)),
+            ("worn off", Order::Bears(false)),
+            ("worn on", Order::Bears(true)),
             ("flare 2 0.5", Order::Flare(2.0, 0.5)),
             ("weather on", Order::Weather(true)),
             ("state page.json", Order::State("page.json".into())),
@@ -732,7 +743,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "find", "what", "sit", "use", "walk", "engine", "leave", "fly", "hover", "land", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "held", "shot", "sheet", "world", "go", "spot", "hour", "worn",
+            "find", "what", "sit", "use", "walk", "engine", "leave", "fly", "hover", "land", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "passes", "wait", "screen", "here", "held", "shot", "sheet", "world", "go", "spot", "hour", "worn",
             "state", "stay", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");
