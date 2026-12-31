@@ -64,10 +64,18 @@ fn iceOn_(w: Way_, e: f32, end: f32) -> vec2f {
   return vec2f(max(head.x, 0.0), min(select(head.y, foot.x, falls), end));
 }
 // Its light and what it lets through, asked at one place in it, the ray so `long_` in it, km.
-fn iceAt_(s: f32, long_: f32, towards: f32, dice: f32) -> vec4f {
+fn iceAt_(s: f32, long_: f32, towards: f32, dice: f32, px: f32) -> vec4f {
   let q: vec3f = normalize(eye_ + to_ * s);
   let on: vec3f = fr.u_toMap * q;
-  let whole: f32 = columnOver_(on, 0.0, dice).deep.w * 3.6 * clouded_.thick;
+  var whole: f32 = columnOver_(on, 0.0, dice).deep.w * 3.6 * clouded_.thick;
+  if (whole > 0.004) {
+    // (Drawn out into strands along the wind up there: asked in a row along it, for a shape stretched by a wind that turns would slide.)
+    let along_: vec3f = columnsHeld_.leans.xyz / max(length(columnsHeld_.leans.xyz), 1e-9);
+    let p: vec3f = on * (R_KM_ + clouded_.tops.z * 0.001) - columnsHeld_.slid.xyz;
+    var strands: f32 = 0.0;
+    for (var k: i32 = -2; k <= 2; k++) { strands += 0.2 * shape_(p + along_ * (f32(k) * 1.7), 17.67, max(px, 0.1)).x; }
+    whole *= mix(0.12, 1.25, smoothstep(0.28, 0.72, strands));
+  }
   let deep: f32 = whole * min(long_ / ICE_, 2.5);
   if (deep < 0.004) { return vec4f(0.0, 0.0, 0.0, 1.0); }
   let up: f32 = clouded_.tops.z / world_.R_;
@@ -199,7 +207,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
   var inside: f32 = 0.0;
   for (var k: i32 = 0; k < STEPS_ + fr.u_zero; k++) {
     if (s >= iced) {
-      let its: vec4f = iceAt_(ice.x + 0.5 * min(icy, 25.0), icy, towards, dice);
+      let its: vec4f = iceAt_(ice.x + 0.5 * min(icy, 25.0), icy, towards, dice, px_ * ice.x);
       let fades: f32 = 1.0 - smoothstep(0.75 * reach, reach, iced);
       light += left * fades * its.xyz;
       let took: f32 = left * fades * (1.0 - its.w);
@@ -240,7 +248,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
     inside = min(1.5 * inside, 0.05 + 0.02 * s);
   }
   if (iced < 1e8 && left > 0.01) {
-    let its: vec4f = iceAt_(ice.x + 0.5 * min(icy, 25.0), icy, towards, dice);
+    let its: vec4f = iceAt_(ice.x + 0.5 * min(icy, 25.0), icy, towards, dice, px_ * ice.x);
     let took: f32 = left * (1.0 - smoothstep(0.75 * reach, reach, iced)) * (1.0 - its.w);
     light += left * (1.0 - smoothstep(0.75 * reach, reach, iced)) * its.xyz;
     far += took * vec2f(iced, 1.0);

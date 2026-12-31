@@ -64,6 +64,8 @@ fn columnHalf_(d: vec3f, px: f32, half: i32, hours: f32) -> Told_ {
     let h: vec2f = cut_(max(over.z, 0.85 * towers.y), mix(spread, wisps, max(over.w, 0.7 * comb)), 1.1, 0.42, 0.0);
     out.deep.w = h.x * pow(max(h.y, 0.0), 1.4);
   }
+  // (A strong storm makes its own, round its head: its anvil stands in it.)
+  out.deep.w = max(out.deep.w, 0.75 * smoothstep(0.3, 0.65, tower) * smoothstep(-0.5, -0.05, out.deep.z));
   out.stands = vec4f(under.z * 12.0, max(under.w - under.z, 0.0) * 12.0, heaped, under.x);
   return out;
 }
