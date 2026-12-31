@@ -97,7 +97,8 @@ fn clothesHere_(n: vec3f) -> Clothes_ {
   let lean: vec2f = two - vec2f(weave.x, weave.y * select(-1.0, 1.0, dot(up, b) >= 0.0));
   let out: vec3f = normalize(t * lean.x + b * lean.y + n * sqrt(max(1.0 - dot(two, two), 0.02)));
   let own: vec3f = reflects(mix(v_paint_person.xyz, v_color, told.w)) * (1.0 + weave.z);
-  return Clothes_(true, own, out, told.z, stuff, shineOf_(stuff));
+  // (What lies over it for good, the vest on the jacket, is told by its corners: the picture has the jacket alone.)
+  return Clothes_(true, own, out, told.z * (1.0 - v_look_person.x), stuff, shineOf_(stuff));
 }
 // The light on them: it falls off evenly as they turn from it, a little of it goes round cloth; the sky's comes to what is open to it; cloth is paler at its edge, by its fibres.
 fn clothesLit_(c: Clothes_, l: Falls_, eye: vec3f, open_: f32) -> vec3f {

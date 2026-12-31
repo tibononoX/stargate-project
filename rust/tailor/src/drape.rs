@@ -32,6 +32,10 @@ pub struct Drape<'a> {
     pub rub: f32,
     /// What it is worn under, and how far under it stays.
     pub under: Option<(&'a Far, f32)>,
+    /// What of it is not under it.
+    pub free: Vec<bool>,
+    /// What of it hangs loose over it, and is drawn in from farther.
+    pub loose: Vec<bool>,
     /// How thick it is to itself.
     thick: f32,
     pairs: Vec<(u32, u32)>,
@@ -100,11 +104,11 @@ impl<'a> Drape<'a> {
             }
         }
         let light: Vec<f32> = weight.iter().zip(held).map(|(w, h)| if h || *w <= 0.0 { 0.0 } else { 1.0 / w }).collect();
-        let bends = bends.into_iter().map(|(at, by, give)| {
+        let bends: Vec<Bend> = bends.into_iter().map(|(at, by, give)| {
             let all: f32 = (0..4).map(|k| light[at[k] as usize] * by[k] * by[k]).sum::<f32>() + give;
             Bend { at, by, all: 1.0 / all }
-        });
-        Drape { at: sewn.at.clone(), was: sewn.at.clone(), light, sides, bends: bends.collect(), on, under: None, rub: 0.3, thick: 0.8 * each, pairs: Vec::new() }
+        }).collect();
+        Drape { at: sewn.at.clone(), was: sewn.at.clone(), light, sides, bends, on, under: None, free: vec![false; sewn.at.len()], loose: vec![false; sewn.at.len()], rub: 0.3, thick: 0.8 * each, pairs: Vec::new() }
     }
     /// So many seconds of it, pulled down so hard, slowed so much a second.
     pub fn run(&mut self, seconds: f32, pull: f32, slow: f32) {
@@ -233,9 +237,12 @@ impl<'a> Drape<'a> {
     fn drawn_in(&mut self) {
         let Some((far, off)) = &self.under else { return };
         for i in 0..self.at.len() {
+            if self.light[i] == 0.0 || self.free[i] {
+                continue;
+            }
             let (d, out) = far.at(self.at[i]);
             let more = d + off;
-            if more > 0.0 && d < 0.035 {
+            if more > 0.0 && d < if self.loose[i] { 0.09 } else { 0.035 } {
                 self.at[i] = add_k(self.at[i], out, -more.min(0.0006));
             }
         }

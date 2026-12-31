@@ -105,8 +105,8 @@ impl Shape {
     pub fn high(&self, p: Q) -> f32 {
         let d = -from_edge(&self.line, p);
         let up = (1.0 - (1.0 - (d / self.rim).clamp(0.0, 1.0)).powi(2)).sqrt();
-        // (Its foot a little under what it lies on.)
-        -0.0012 + (self.thick + 0.0012) * up + self.full * soft(0.0, 0.035, d)
+        // (Its foot a little over what it lies on: both are light, and neither follows the other's bends.)
+        0.0005 + (self.thick - 0.0005) * up + self.full * soft(0.0, 0.035, d)
     }
     /// It filled: a ring at its edge, another where it is at its height, then places so far apart.
     pub fn filled(&self, each: f32) -> Flat {

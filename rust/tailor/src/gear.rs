@@ -1,12 +1,12 @@
-//! What is carried on him: the vest's pouches, the belt, the holster, the wrist's device, the pack.
-use std::f32::consts::{PI, TAU};
+//! What is carried on him: the vest's pouches, the belt, the holster, the wrist's device.
+use std::f32::consts::TAU;
 
 use crate::measured::{Measured, round_limb};
-use crate::pouch::{Make, Size, belted, boxed, face, on_sheet, strap};
+use crate::pouch::{Make, Size, belted, bent, boxed, face, on_sheet, strap};
 use crate::sheet::{Sheet, Stuff};
 use crate::v::{P, Q, add_k, cross, dot, length, mix, sub, unit};
 
-pub const NYLON: [P; 2] = [[0.105, 0.108, 0.112], [0.235, 0.235, 0.235]];
+pub const NYLON: [P; 2] = [[0.078, 0.08, 0.084], [0.19, 0.19, 0.19]];
 const WEB: [P; 2] = [[0.085, 0.087, 0.09], [0.21, 0.21, 0.205]];
 const HARD: [P; 2] = [[0.075, 0.076, 0.08], [0.3, 0.3, 0.3]];
 
@@ -53,15 +53,19 @@ fn flapped<'a>(out: &mut Vec<Sheet<'a>>, of: &'static str, base: impl Fn(Q) -> (
 /// What the vest bears. `on`: where a place of it is and the way out: ahead, across from its zip (his left over 0) and up; behind, across to his left.
 pub fn on_the_vest<'a>(on: impl Fn(bool, Q) -> (P, P) + Sync + Send + Clone + 'a, high: f32, s: f32) -> Vec<Sheet<'a>> {
     let mut out = Vec::new();
-    let ahead = { let on = on.clone(); move |q: Q| on(true, q) };
-    let behind = move |q: Q| on(false, q);
+    // (A pouch keeps its shape: it hangs on a round as large as his chest, not on each fold.)
+    let ahead = |q: Q| {
+        let (p, n) = on(true, q);
+        bent(face(p, n, [0.0, 1.0, 0.0]), 0.19)
+    };
+    let behind = |q: Q| on(false, q);
     // Two broad ones low on each side, two smaller over them, a radio high on his left.
     for (k, side) in [1.0f32, -1.0].into_iter().enumerate() {
         let n = 40 + 10 * k as u32;
-        flapped(&mut out, "vest", on_sheet(ahead.clone(), [side * 0.093 * s, 0.076 * s], 0.0), [0.128 * s, 0.125 * s, 0.034], 0.48, NYLON, &[0.0], n);
-        flapped(&mut out, "vest", on_sheet(ahead.clone(), [side * 0.095 * s, 0.214 * s], 0.0), [0.112 * s, 0.098 * s, 0.022], 0.5, NYLON, &[0.0], n + 3);
+        flapped(&mut out, "vest", ahead([side * 0.101 * s, 0.09 * s]), [0.118 * s, 0.125 * s, 0.034], 0.48, NYLON, &[0.0], n);
+        flapped(&mut out, "vest", ahead([side * 0.097 * s, 0.226 * s]), [0.112 * s, 0.098 * s, 0.022], 0.5, NYLON, &[0.0], n + 3);
     }
-    let radio = on_sheet(ahead.clone(), [0.105 * s, high - 0.155 * s], 0.12);
+    let radio = on_sheet(ahead([0.105 * s, high - 0.155 * s]), [0.0; 2], 0.12);
     out.push(boxed("vest", (Stuff::Nylon, NYLON), Size { wide: 0.05, high: 0.085, deep: 0.026, round: 0.006, corner: 0.008, full: 0.0 }, Make { stitched: 0.004, stud: None, worn: 0.2, seed: 71 }, radio.clone()));
     let top = { let r = on_sheet(radio.clone(), [0.0, 0.05], 0.0); move |q: Q| { let (p, n) = r(q); (add_k(p, n, 0.004), n) } };
     out.push(boxed("vest", (Stuff::Hard, HARD), Size { wide: 0.042, high: 0.05, deep: 0.02, round: 0.004, corner: 0.006, full: 0.0 }, Make { stitched: 0.0, stud: None, worn: 0.2, seed: 72 }, top.clone()));
@@ -69,8 +73,7 @@ pub fn on_the_vest<'a>(on: impl Fn(bool, Q) -> (P, P) + Sync + Send + Clone + 'a
     out.push(boxed("vest", (Stuff::Rubber, HARD), Size { wide: 0.009, high: 0.085, deep: 0.009, round: 0.0044, corner: 0.0044, full: 0.0 }, Make { stitched: 0.0, stud: None, worn: 0.15, seed: 73 }, mast));
     // Webbing across the back, and a loop to pull him by.
     for (i, v) in [0.09, 0.16, 0.23].into_iter().enumerate() {
-        let b = behind.clone();
-        let path: Vec<(P, P)> = (0..=14).map(|k| b([(k as f32 / 7.0 - 1.0) * 0.16 * s, v * s])).collect();
+        let path: Vec<(P, P)> = (0..=14).map(|k| behind([(k as f32 / 7.0 - 1.0) * 0.16 * s, v * s])).collect();
         out.push(strap("vest", (Stuff::Webbing, WEB), path, [0.026, 0.0022], 2, 80 + i as u32, None));
     }
     out
@@ -192,55 +195,4 @@ pub fn device<'a>(worn: &Worn, m: &Measured) -> Vec<Sheet<'a>> {
         out.push(boxed("gdo", (Stuff::Rubber, [[0.3, 0.31, 0.32], [0.45, 0.45, 0.45]]), Size { wide: 0.0105, high: 0.0085, deep: 0.003, round: 0.0012, corner: 0.002, full: 0.0 }, make(114 + k), up(q, 0.0195)));
     }
     out
-}
-/// The pack on his back: a tall bag with its lid, a pocket, two at its sides, its straps over his shoulders.
-pub fn pack<'a>(on: impl Fn(Q) -> (P, P), worn: &Worn, m: &Measured, high: f32, colours: [P; 2]) -> Vec<Sheet<'a>> {
-    let s = m.size;
-    let mid = high * 0.5 + 0.005;
-    let (at, n) = on([0.0, mid]);
-    let n = unit([0.0, 0.0, n[2]]);
-    // (Off the farthest of his back under it.)
-    let far = (0..30).map(|i| on([(i % 5) as f32 * 0.05 - 0.1, 0.05 + (i / 5) as f32 * 0.07])).map(|(p, _)| -p[2]).fold(-at[2], f32::max);
-    let back = face([0.0, at[1], -far - 0.002], n, [0.0, 1.0, 0.07]);
-    let up = |q: Q, d: f32| { let on = on_sheet(back.clone(), q, 0.0); move |q: Q| { let (p, n) = on(q); (add_k(p, n, d), n) } };
-    let size = |w: f32, h: f32, d: f32, r: f32, full: f32| Size { wide: w * s, high: h * s, deep: d * s, round: r, corner: r * 1.6, full };
-    let make = |seed| Make { stitched: 0.007, stud: None, worn: 0.25, seed };
-    let mut out = vec![
-        boxed("pack", (Stuff::Nylon, colours), size(0.29, 0.42, 0.13, 0.035, 0.012), make(130), back.clone()),
-        boxed("pack", (Stuff::Nylon, colours), size(0.3, 0.12, 0.145, 0.035, 0.012), make(131), up([0.0, 0.165 * s], 0.0)),
-        boxed("pack", (Stuff::Nylon, colours), size(0.21, 0.17, 0.045, 0.018, 0.008), make(132), up([0.0, -0.085 * s], 0.125 * s)),
-        boxed("pack", (Stuff::Nylon, colours), size(0.215, 0.075, 0.05, 0.018, 0.004), make(133), up([0.0, -0.035 * s], 0.126 * s)),
-    ];
-    for (i, side) in [1.0f32, -1.0].into_iter().enumerate() {
-        let k = 134 + 10 * i as u32;
-        out.push(boxed("pack", (Stuff::Nylon, colours), size(0.055, 0.21, 0.09, 0.02, 0.005), make(k), up([side * 0.16 * s, -0.075 * s], 0.012)));
-        out.push(boxed("pack", (Stuff::Webbing, WEB), size(0.022, 0.13, 0.152, 0.02, 0.0), make(k + 1), up([side * 0.075 * s, 0.13 * s], 0.0)));
-        // A strap: from the bag's top over the shoulder, down his chest and back under his arm.
-        let (x, z) = (side * 0.118 * s, m.arm[0][2]);
-        let c = [x, m.neck[1] - 0.13 * s, z];
-        let path: Vec<(P, P)> = (0..=22)
-            .map(|i| {
-                let a = crate::v::lerp(-0.32, 1.12, i as f32 / 22.0) * PI;
-                let c = add_k(c, [side, 0.0, 0.0], 0.05 * s * crate::v::soft(0.5, 1.0, i as f32 / 22.0));
-                let way = [0.0, a.cos(), a.sin()];
-                (add_k(c, way, worn.out(c, way, 0.24).max(0.09) + 0.003), way)
-            })
-            .collect();
-        out.push(strap("pack", (Stuff::Nylon, colours), evened(path), [0.05, 0.008], 2, k + 2, None));
-    }
-    // (All of it one with his back but the straps.)
-    out.iter_mut().filter(|s| s.stiff.is_some()).for_each(|s| s.stiff = Some(at));
-    out
-}
-fn evened(mut path: Vec<(P, P)>) -> Vec<(P, P)> {
-    for _ in 0..4 {
-        let was = path.clone();
-        for i in 1..path.len() - 1 {
-            let m = mix(was[i - 1].0, was[i + 1].0, 0.5);
-            // (Drawn tight, never into what it lies on.)
-            let to = mix(was[i].0, m, 0.5);
-            path[i].0 = if dot(sub(to, was[i].0), was[i].1) > 0.0 { to } else { was[i].0 };
-        }
-    }
-    path
 }

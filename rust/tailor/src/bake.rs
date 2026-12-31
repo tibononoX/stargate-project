@@ -5,7 +5,7 @@ use crate::atlas::{ROOM, SIDE};
 use crate::look::{Plane, DEEP};
 use crate::sewn::Sampled;
 use crate::sheet::{Sheet, frame, leaning, told_in, ways};
-use crate::v::{P, Q, add_k, dot, scale, unit};
+use crate::v::{P, Q, add_k, dot, scale, sub, unit};
 
 /// A dot of the picture on somebody: where it is, which way it looks, which way the light mesh has it, how shut in by what lies on it, how worn.
 struct Dot {
@@ -16,6 +16,8 @@ struct Dot {
     open: f32,
     tone: f32,
 }
+/// How little of the way out of the light mesh the cloth's own keeps.
+const LEANS: f32 = 0.4;
 /// Every dot of a sheet, its lower left corner at `from`, so many dots a metre.
 fn dots(s: &Sheet, from: Q, each: f32) -> Vec<Dot> {
     let [lo, hi] = s.ends();
@@ -36,9 +38,15 @@ fn dots(s: &Sheet, from: Q, each: f32) -> Vec<Dot> {
         let two = ways(t.map(|i| s.at[i as usize]), t.map(|i| s.flat.at[i as usize]));
         let out = leaning(out, two, lean);
         let n = unit((0..3).fold([0.0; 3], |v, k| add_k(v, s.out[t[k] as usize], by[k])));
+        // (Within a fold that lies over itself the cloth looks back in, where the light mesh has no fold: there, no more than well aside.)
+        let c = dot(out, n);
+        let out = if c < LEANS { add_k(scale(unit(add_k(out, n, -c)), (1.0 - LEANS * LEANS).sqrt()), n, LEANS) } else { out };
         let told = (s.tells)(on);
         let to = (from[1] as usize as i32 + y) as usize * SIDE + (from[0] as usize as i32 + x) as usize;
-        Some(Dot { to: to as u32, at: add_k(at, out, told.high.max(0.0)), out, told: told_in(frame(n, two), out), open: told.open, tone: told.tone })
+        // (Where it is seen: on the light mesh, or over it.)
+        let light = (0..3).fold([0.0; 3], |v, k| add_k(v, s.at[t[k] as usize], by[k]));
+        let over = dot(sub(at, light), n) + told.high;
+        Some(Dot { to: to as u32, at: add_k(light, n, over.max(0.0) + 0.002), out, told: told_in(frame(n, two), out), open: told.open, tone: told.tone })
     };
     (-(ROOM as i32) + 1..h - 1).flat_map(|y| (-(ROOM as i32) + 1..w - 1).filter_map(move |x| Some((x, y))).collect::<Vec<_>>()).filter_map(|(x, y)| one(x, y)).collect()
 }
@@ -91,24 +99,21 @@ pub fn corners(sheets: &[&Sheet], solid: &Solid, middle: P) -> Vec<Vec<f32>> {
     let mut open = opened(&dots, solid, middle).into_iter();
     sheets.iter().map(|s| open.by_ref().take(s.at.len()).collect()).collect()
 }
-/// The picture: four numbers a dot (which way: two; how open; how worn), rows from the bottom as the sheets have them. `solids`: the first so many sheets are among these, then so many among those.
-pub fn picture(sheets: &[&Sheet], at: &[Q], each: f32, solids: &[(usize, Solid)], middle: P) -> Vec<u8> {
+/// The picture: four numbers a dot (which way: two; how open; how worn), rows from the bottom as the sheets have them. Each sheet is among the solids `which` tells.
+pub fn picture(sheets: &[&Sheet], at: &[Q], each: f32, solids: &[Solid], which: &[usize], middle: P) -> Vec<u8> {
     let mut of: Vec<Vec<Dot>> = Vec::new();
     let order: Vec<usize> = (0..sheets.len()).collect();
     for some in order.chunks(6) {
         of.extend(scope(|s| some.iter().map(|i| s.spawn(move || dots(sheets[*i], at[*i], each))).collect::<Vec<_>>().into_iter().map(|h| h.join().expect("a sheet")).collect::<Vec<_>>()));
     }
     let mut open = Vec::new();
-    let mut from = 0;
     let mut dots: Vec<Dot> = Vec::new();
-    let mut of = of.into_iter();
-    for (many, solid) in solids {
-        let some: Vec<Dot> = of.by_ref().take(*many).flatten().collect();
+    let mut of: Vec<(usize, Vec<Dot>)> = which.iter().copied().zip(of).collect();
+    for (k, solid) in solids.iter().enumerate() {
+        let some: Vec<Dot> = of.iter_mut().filter(|o| o.0 == k).flat_map(|o| std::mem::take(&mut o.1)).collect();
         open.extend(opened(&some, solid, middle));
         dots.extend(some);
-        from += many;
     }
-    assert_eq!(from, sheets.len(), "a sheet with nothing round it");
     let mut out = [128u8, 128, 255, 77].repeat(SIDE * SIDE);
     let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     for (d, o) in dots.iter().zip(open) {

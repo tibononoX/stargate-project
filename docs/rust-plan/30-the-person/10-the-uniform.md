@@ -23,11 +23,13 @@ Our own drawing of it, never a photograph wrapped round him, nor anybody's model
 
 1. **Cut flat** from his measures (`measured.rs`): each piece an outline, side by side (`jacket.rs`, `trousers.rs`), filled with triangles (`flat.rs`), its sides sewn to each other (`sewn.rs`).
 2. **Let fall on him** (`drape.rs`): the cloth keeps its lengths, bends as cotton or nylon does, stays off him and off itself; three times, finer each time.
-3. **What lies on it** (pockets, flaps, velcro, badges: `uniform.rs`), told on the flat piece, in metres; seams, stitches and puckers (`stitched.rs`); pouches, straps, the belt, the holster, the pack (`pouch.rs`, `gear.rs`), the boots and the cap (`boots.rs`, `cap.rs`) as sheets of their own.
-4. **A light mesh and one picture** of all that the fine cloth has over it (`atlas.rs`, `bake.rs`): which way it looks, how shut in, how worn. The jacket is made twice, alone and pressed by the vest, with one picture for both.
+3. **What lies on it** (pockets, flaps, velcro, badges: `uniform.rs`), told on the flat piece, in metres; seams, stitches and puckers (`stitched.rs`); pouches, straps, the belt, the holster (`pouch.rs`, `gear.rs`), the boots and the cap (`boots.rs`, `cap.rs`) as sheets of their own.
+4. **A light mesh and one picture** of all that the fine cloth has over it (`atlas.rs`, `bake.rs`): which way it looks, how shut in, how worn. The jacket is made twice, alone and pressed by the vest, with one picture for both; what the vest covers for good is left out.
 5. **Bound** to the body as every garment (`bound.rs`; `forms/src/person/worn/`), so that it fits any build.
 6. **Drawn as cloth** (`draw/shaders/clothes.wgsl`): the picture's folds, the weave worked out from near, a soft light with no bands.
 
 ## How it goes
 
-- 2026-12-31: begun. All six written; none of it built or looked at yet.
+- 2026-12-31: begun. All six written. The program builds and sews the whole uniform on the man (31 s at 8 mm); its own quick pictures are held beside the owner's photographs and mended from them. Not yet
+  in the game: neither the pack of it, nor what draws it, has been built.
+- The pack on his back is left out: none of the photographs has one.

@@ -10,9 +10,9 @@ use crate::stitched::{Sewing, Stitched, over, stitch};
 use crate::v::{P, Q, add_k, scale, soft};
 
 /// Olive as the show's is, and where it is worn; its ribs, lighter.
-pub const OLIVE: [P; 2] = [[0.292, 0.312, 0.222], [0.43, 0.445, 0.335]];
-const RIBS: [P; 2] = [[0.36, 0.36, 0.235], [0.47, 0.465, 0.33]];
-const VELCRO: [P; 2] = [[0.36, 0.375, 0.2], [0.46, 0.47, 0.29]];
+pub const OLIVE: [P; 2] = [[0.222, 0.246, 0.176], [0.335, 0.354, 0.268]];
+const RIBS: [P; 2] = [[0.288, 0.296, 0.19], [0.39, 0.392, 0.272]];
+const VELCRO: [P; 2] = [[0.262, 0.268, 0.142], [0.36, 0.362, 0.21]];
 const BLACK: [P; 2] = [[0.05, 0.05, 0.055], [0.62, 0.63, 0.64]];
 
 /// A sewn garment light: its places evened from the fine one's, and which way out they look.
@@ -49,6 +49,33 @@ pub struct Laid<'a> {
     pub stuff: Stuff,
     pub colours: [P; 2],
     pub tells: Tells<'a>,
+    /// Whether it goes over the piece's outer seam onto the back.
+    pub crosses: bool,
+}
+/// Which of the jacket's sheets are laid on its fronts: after its nine pieces.
+pub const ON_FRONTS: std::ops::Range<usize> = 9..16;
+/// A line that ends a front: past it, so far aside, the back goes on.
+struct Over {
+    side: f32,
+    front: Vec<Q>,
+    back: Vec<Q>,
+    panel: usize,
+}
+impl Over {
+    fn of(pattern: &Pattern, front: usize) -> Over {
+        let left = pattern.pieces[front].name.ends_with("left");
+        let panel = pattern.piece(if left { "back left" } else { "back right" });
+        let line = |k: usize| pattern.pieces[k].sides.iter().find(|s| s.name == "out").expect("an outer seam").line.clone();
+        Over { side: if left { 1.0 } else { -1.0 }, front: line(front), back: line(panel), panel }
+    }
+    fn aside(line: &[Q], y: f32) -> f32 {
+        let at = line.windows(2).find(|w| (w[0][1] - y) * (w[1][1] - y) <= 0.0).unwrap_or(&line[..2]);
+        crate::v::lerp(at[0][0], at[1][0], ((y - at[0][1]) / (at[1][1] - at[0][1])).clamp(0.0, 1.0)).abs()
+    }
+    fn to(&self, k: usize, q: Q) -> (usize, Q) {
+        let past = q[0] * self.side - Over::aside(&self.front, q[1]);
+        if past <= 0.0 { (k, q) } else { (self.panel, [-self.side * (Over::aside(&self.back, q[1]) - past), q[1]]) }
+    }
 }
 /// A garment's sheets: its pieces, then what is laid on them. `hidden`: where another garment covers it for good.
 #[allow(clippy::too_many_arguments)]
@@ -57,7 +84,7 @@ pub fn sheets<'a>(of: &'static str, pattern: &Pattern, fine: &'a Fine<'a>, light
     for (k, p) in light.sewn.panels.iter().enumerate() {
         let sides: &[Side] = &pattern.pieces[k].sides;
         let stitched = Stitched::of(sides, |s| sews(p.name, s), seed + k as u32);
-        let over_it: Vec<Vec<Q>> = laid.iter().filter(|l| l.panel == p.name).map(|l| l.shape.line.clone()).collect();
+        let over_it: Vec<Vec<Q>> = laid.iter().filter(|l| l.panel == p.name && !l.crosses).map(|l| l.shape.line.clone()).collect();
         // (What lies wholly under something laid on it is not drawn.)
         let under = |q: Q| over_it.iter().any(|l| from_edge(l, q) < -0.007);
         let triangles = p.flat.triangles.iter().filter(|t| !t.iter().all(|i| under(p.flat.at[*i as usize]))).copied().collect();
@@ -76,10 +103,12 @@ pub fn sheets<'a>(of: &'static str, pattern: &Pattern, fine: &'a Fine<'a>, light
     }
     for l in laid {
         let k = light.sewn.panels.iter().position(|p| p.name == l.panel).expect("a piece to lay it on");
-        let found = Sampled::of(&light.sewn.panels[k].flat);
+        let over = l.crosses.then(|| Over::of(pattern, k));
+        let found: Vec<Sampled> = light.sewn.panels.iter().map(|p| Sampled::of(&p.flat)).collect();
         let on = |q: Q| {
+            let (k, q) = over.as_ref().map_or((k, q), |o| o.to(k, q));
             let p = &light.sewn.panels[k];
-            let Some((t, by)) = found.find(q) else { return ([0.0; 3], [0.0, 1.0, 0.0]) };
+            let Some((t, by)) = found[k].find(q) else { return ([0.0; 3], [0.0, 1.0, 0.0]) };
             let mix = |list: &[P]| (0..3).fold([0.0; 3], |s, j| add_k(s, list[p.of[t[j] as usize] as usize], by[j]));
             (mix(&light.sewn.at), crate::v::unit(mix(&light.out)))
         };
@@ -88,7 +117,7 @@ pub fn sheets<'a>(of: &'static str, pattern: &Pattern, fine: &'a Fine<'a>, light
         let ways = outs(&flat, &at);
         let (shape, tells) = (l.shape, l.tells);
         let tells: Tells = Box::new(move |q| { let t = tells(q); Told { high: t.high + shape.high(q), ..t } });
-        out.push(Sheet { of, stuff: l.stuff, colours: l.colours, flat, at, out: ways, on: Box::new(move |q| fine.at(k, q)), tells, stiff: None });
+        out.push(Sheet { of, stuff: l.stuff, colours: l.colours, flat, at, out: ways, on: Box::new(move |q| { let (k, q) = over.as_ref().map_or((k, q), |o| o.to(k, q)); fine.at(k, q) }), tells, stiff: None });
     }
     out
 }
@@ -102,7 +131,7 @@ fn patch<'a>(line: Vec<Q>, seed: u32, twice: bool) -> Tells<'a> {
         for a in if twice { &[0.0025, 0.0085][..] } else { &[0.003][..] } {
             let (deep, thread) = stitch(d - a, q[0] + q[1]);
             to.high -= deep;
-            to.tone += 0.35 * thread;
+            to.tone += 0.15 * thread;
         }
         to.high += 0.0014 * (-d.max(0.0) / 0.012).exp() * (over([q[0] / 0.01, q[1] / 0.01], seed) - 0.5);
         to.tone += 0.35 * soft(0.0025, 0.0, d);
@@ -124,12 +153,12 @@ fn flap([x, top]: Q, w: f32, h: f32, point: f32) -> Vec<Q> {
     vec![[x - w * 0.5, top], [x - w * 0.5, top - h], [x, top - h - point], [x + w * 0.5, top - h], [x + w * 0.5, top]]
 }
 fn cloth<'a>(panel: &'static str, line: Vec<Q>, thick: f32, full: f32, seed: u32) -> Laid<'a> {
-    Laid { panel, tells: patch(line.clone(), seed, full > 0.0), shape: Shape { line, thick, rim: 0.0035, full }, stuff: Stuff::Cotton, colours: OLIVE }
+    Laid { panel, tells: patch(line.clone(), seed, full > 0.0), shape: Shape { line, thick, rim: 0.0035, full }, stuff: Stuff::Cotton, colours: OLIVE, crosses: false }
 }
 fn stud<'a>(panel: &'static str, at: Q, thick: f32) -> Laid<'a> {
     let line = oblong(at, 0.013, 0.013, 0.006);
     let tells: Tells = Box::new(move |q| Told { high: -0.0008 * soft(0.0042, 0.003, (q[0] - at[0]).hypot(q[1] - at[1])), tone: 0.3, open: 1.0 });
-    Laid { panel, tells, shape: Shape { line, thick, rim: 0.0016, full: 0.0 }, stuff: Stuff::Hard, colours: [[0.2, 0.21, 0.15], [0.36, 0.37, 0.28]] }
+    Laid { panel, tells, shape: Shape { line, thick, rim: 0.0016, full: 0.0 }, stuff: Stuff::Hard, colours: [[0.2, 0.21, 0.15], [0.36, 0.37, 0.28]], crosses: false }
 }
 /// A round badge: black, a pale ring round it; in it, for one shoulder the Earth under the gate's sign for it, for the other a chevron and its number. Drawn by its own few shapes.
 fn badge<'a>(panel: &'static str, at: Q, r: f32, earth: bool) -> Laid<'a> {
@@ -160,7 +189,7 @@ fn badge<'a>(panel: &'static str, at: Q, r: f32, earth: bool) -> Laid<'a> {
         let threads = 0.00018 * ((q[0] + q[1] * 0.6) / 0.0019 * std::f32::consts::TAU).sin();
         Told { high: 0.0005 * tone + threads + 0.0009 * soft(0.86, 0.9, d), tone, open: 1.0 }
     });
-    Laid { panel, tells, shape: Shape { line, thick: 0.0022, rim: 0.002, full: 0.0 }, stuff: Stuff::Sewn, colours: BLACK }
+    Laid { panel, tells, shape: Shape { line, thick: 0.0022, rim: 0.002, full: 0.0 }, stuff: Stuff::Sewn, colours: BLACK, crosses: false }
 }
 /// What is laid on the jacket.
 pub fn on_jacket<'a>(c: &jacket::Cut, s: f32) -> Vec<Laid<'a>> {
@@ -170,15 +199,15 @@ pub fn on_jacket<'a>(c: &jacket::Cut, s: f32) -> Vec<Laid<'a>> {
         let (x, top) = (side * 0.142 * s, c.under + 0.05 * s);
         let foot = 0.026 * s;
         all.push(cloth(panel, oblong([x, (top - 0.012 + foot) * 0.5], 0.158 * s, top - 0.012 - foot, 0.008), 0.003, 0.005, n));
-        all.push(cloth(panel, flap([x, top], 0.166 * s, 0.05 * s, 0.02 * s), 0.0068, 0.005, n + 1));
-        all.push(stud(panel, [x, top - 0.054 * s], 0.0142));
+        all.push(cloth(panel, flap([x, top], 0.166 * s, 0.05 * s, 0.02 * s), 0.0115, 0.003, n + 1));
+        all.push(stud(panel, [x, top - 0.054 * s], 0.0158));
     }
     let velcro = oblong([0.145 * s, c.under + 0.084 * s], 0.118 * s, 0.036 * s, 0.002);
-    all.push(Laid { panel: "front left", tells: patch(velcro.clone(), 230, false), shape: Shape { line: velcro, thick: 0.0022, rim: 0.0018, full: 0.0 }, stuff: Stuff::Velcro, colours: VELCRO });
+    all.push(Laid { panel: "front left", tells: patch(velcro.clone(), 230, false), shape: Shape { line: velcro, thick: 0.0032, rim: 0.0018, full: 0.0 }, stuff: Stuff::Velcro, colours: VELCRO, crosses: false });
     let top = c.sleeve + c.cap;
     // (His left arm's pocket, and the badges.)
     all.push(cloth("sleeve left", oblong([0.0, top - 0.235 * s], 0.108 * s, 0.125 * s, 0.008), 0.003, 0.004, 240));
-    all.push(cloth("sleeve left", flap([0.0, top - 0.168 * s], 0.114 * s, 0.045 * s, 0.0), 0.0065, 0.003, 241));
+    all.push(cloth("sleeve left", flap([0.0, top - 0.168 * s], 0.114 * s, 0.045 * s, 0.0), 0.0095, 0.002, 241));
     all.push(badge("sleeve left", [0.0, top - 0.105 * s], 0.043 * s, true));
     all.push(badge("sleeve right", [0.0, top - 0.105 * s], 0.043 * s, false));
     all
@@ -189,20 +218,20 @@ pub fn on_trousers<'a>(h: [&crate::trousers::Half; 2], s: f32) -> Vec<Laid<'a>> 
     for (k, (front, side)) in [("front left", 1.0f32), ("front right", -1.0)].into_iter().enumerate() {
         let n = 300 + 20 * k as u32;
         let top = h[0].crotch - 0.075 * s;
-        let x = side * (h[0].middle() + h[0].at_knee * 0.55);
-        all.push(cloth(front, oblong([x, top - 0.105 * s], 0.135 * s, 0.19 * s, 0.008), 0.004, 0.013, n));
-        all.push(cloth(front, flap([x, top], 0.143 * s, 0.056 * s, 0.0), 0.0085, 0.012, n + 1));
-        all.push(stud(front, [x - 0.045 * s, top - 0.042 * s], 0.02));
-        all.push(stud(front, [x + 0.045 * s, top - 0.042 * s], 0.02));
+        let x = side * (h[0].hip - 0.022 * s);
+        all.push(Laid { crosses: true, ..cloth(front, oblong([x, top - 0.105 * s], 0.165 * s, 0.19 * s, 0.008), 0.004, 0.013, n) });
+        all.push(Laid { crosses: true, ..cloth(front, flap([x, top], 0.173 * s, 0.056 * s, 0.0), 0.0195, 0.003, n + 1) });
+        all.push(Laid { crosses: true, ..stud(front, [x - 0.055 * s, top - 0.042 * s], 0.0235) });
+        all.push(Laid { crosses: true, ..stud(front, [x + 0.055 * s, top - 0.042 * s], 0.0235) });
         // The knee, doubled.
         let c = side * h[0].middle();
-        all.push(cloth(front, oblong([c, h[0].knee + 0.005], h[0].at_knee * 1.72, 0.24 * s, 0.006), 0.0016, 0.0, n + 5));
+        all.push(cloth(front, oblong([c, h[0].knee + 0.005], h[0].at_knee * 1.5, 0.24 * s, 0.006), 0.0028, 0.0, n + 5));
     }
     for (k, (back, side)) in [("back left", -1.0f32), ("back right", 1.0)].into_iter().enumerate() {
         let n = 350 + 20 * k as u32;
         let (x, top) = (side * h[1].hip * 0.52, h[1].waist - 0.075 * s);
         all.push(cloth(back, oblong([x, top - 0.075 * s], 0.13 * s, 0.14 * s, 0.01), 0.0025, 0.002, n));
-        all.push(cloth(back, flap([x, top], 0.136 * s, 0.045 * s, 0.012 * s), 0.0055, 0.002, n + 1));
+        all.push(cloth(back, flap([x, top], 0.136 * s, 0.045 * s, 0.012 * s), 0.0078, 0.001, n + 1));
     }
     all
 }
@@ -240,6 +269,18 @@ pub fn vest_sews(_: &str, side: &str) -> Option<Sewing> {
 }
 pub fn jacket_stuff(piece: &str) -> (Stuff, [P; 2]) {
     if ["cuff left", "cuff right"].contains(&piece) { (Stuff::Rib, RIBS) } else { (Stuff::Cotton, OLIVE) }
+}
+/// The collar's inner side: ribbed, lighter.
+pub fn lining<'a>(fine: &'a Fine<'a>, light: &'a Light) -> Sheet<'a> {
+    const OFF: f32 = 0.003;
+    let k = light.sewn.panels.iter().position(|p| p.name == "collar").expect("a collar");
+    let p = &light.sewn.panels[k];
+    let flat = crate::flat::Flat { at: p.flat.at.clone(), sides: p.flat.sides.clone(), triangles: p.flat.triangles.iter().map(|t| [t[0], t[2], t[1]]).collect() };
+    let at = p.of.iter().map(|i| add_k(light.sewn.at[*i as usize], light.out[*i as usize], -OFF)).collect();
+    let out = p.of.iter().map(|i| scale(light.out[*i as usize], -1.0)).collect();
+    let on = move |q: Q| { let (at, out) = fine.at(k, q); (add_k(at, out, -OFF), scale(out, -1.0)) };
+    let tells: Tells = Box::new(|q| Told { high: 0.0003 * (over([q[0] / 0.01, q[1] / 0.01], 61) - 0.5), tone: 0.3, open: 1.0 });
+    Sheet { of: "jacket", stuff: Stuff::Rib, colours: RIBS, flat, at, out, on: Box::new(on), tells, stiff: None }
 }
 /// Which front a place across from the zip is on.
 fn front(s: &Sewn, x: f32) -> usize {

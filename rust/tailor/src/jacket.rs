@@ -39,18 +39,18 @@ fn cap(wide: f32, sleeve: f32, high: f32) -> Vec<Q> {
 impl Cut {
     pub fn of(m: &Measured) -> Cut {
         let s = m.size;
-        let neck = [0.086 * s, m.neck[1] - m.waist + 0.055 * s];
+        let neck = [0.086 * s, m.neck[1] - m.band() + 0.058 * s];
         let tip = [m.tip[0] + 0.03 * s, neck[1] - (m.neck[1] - m.tip[1]) - 0.004];
         let under = tip[1] - 0.262 * s;
-        let half = m.chest_round * 0.25 + 0.052 * s;
-        let mut cut = Cut { half, under, tip, neck, drop: 0.088 * s, sleeve: 0.0, cap: 0.105 * s, wide: 0.4 * s, wrist: 0.31 * s, cuff: [m.wrist_round + 0.022, 0.065 * s], band: [m.waist_round * 1.03, 0.055 * s], collar: [0.0, 0.068 * s], open: 0.12 * s };
+        let half = m.chest_round * 0.25 + 0.07 * s;
+        let mut cut = Cut { half, under, tip, neck, drop: 0.088 * s, sleeve: 0.0, cap: 0.105 * s, wide: 0.4 * s, wrist: 0.31 * s, cuff: [m.wrist_round + 0.022, 0.065 * s], band: [m.waist_round * 1.03, 0.055 * s], collar: [0.0, 0.06 * s], open: 0.15 * s };
         let hole = 0.5 * (long(&cut.hole(0.0)) + long(&cut.hole(0.012)));
         // (As wide as makes its head a little longer than the hole it goes in.)
         while long(&cap(cut.wide, 0.0, cut.cap)) < hole * 1.02 {
             cut.wide += 0.002;
         }
         let arm = crate::v::length(crate::v::sub(m.arm[1], m.arm[0])) + crate::v::length(crate::v::sub(m.arm[2], m.arm[1]));
-        cut.sleeve = arm - 0.018 * s + 0.05 * s - cut.cuff[1] - cut.cap;
+        cut.sleeve = arm - 0.018 * s + 0.085 * s - cut.cuff[1] - cut.cap;
         cut.collar[0] = 2.0 * long(&cut.front_neck()) + long(&cut.back_neck());
         cut
     }
@@ -165,7 +165,7 @@ pub fn pattern<'a>(b: &'a Body, m: &'a Measured, c: &Cut) -> Pattern<'a> {
     let collar = strip(c.collar, vec![side("top", vec![[n, high], [-n, high]])], vec![side("front left", vec![[-n, 0.0], [f - n, 0.0]]), side("back", vec![[f - n, 0.0], [n - f, 0.0]]), side("front right", vec![[n - f, 0.0], [n, 0.0]])]);
     let cuffs = || strip(c.cuff, vec![side("top", vec![[c.cuff[0] * 0.5, c.cuff[1]], [-c.cuff[0] * 0.5, c.cuff[1]]])], vec![side("bottom", vec![[-c.cuff[0] * 0.5, 0.0], [c.cuff[0] * 0.5, 0.0]])]);
     let middle: P = [0.0, 0.0, m.leg[0][2]];
-    let waist = move |[u, v]: Q| round_him(b, [middle[0], m.waist - h + v, middle[2]], u / l, 0.02);
+    let waist = move |[u, v]: Q| round_him(b, [middle[0], m.band() - h + v, middle[2]], u / l, 0.012);
     let (neck, top, drop) = (m.neck_at, m.neck[1] + 0.012, c.drop);
     let stands = move |[u, v]: Q| {
         let a = u / (2.0 * n) * std::f32::consts::TAU;
@@ -174,14 +174,14 @@ pub fn pattern<'a>(b: &'a Body, m: &'a Measured, c: &Cut) -> Pattern<'a> {
     };
     Pattern {
         pieces: vec![
-            piece("back", c.back(), SHELL, trunk(b, m, m.waist, [c.neck[1], c.half], -1.0), &["hem"]),
-            piece("front left", c.front(), SHELL, trunk(b, m, m.waist, [c.neck[1], c.half], 1.0), &["hem"]),
-            piece("front right", other(&c.front()), SHELL, trunk(b, m, m.waist, [c.neck[1], c.half], 1.0), &["hem"]),
+            piece("back", c.back(), SHELL, trunk(b, m, m.band(), [c.neck[1], c.half], -1.0), &["hem"]),
+            piece("front left", c.front(), SHELL, trunk(b, m, m.band(), [c.neck[1], c.half], 1.0), &["hem"]),
+            piece("front right", other(&c.front()), SHELL, trunk(b, m, m.band(), [c.neck[1], c.half], 1.0), &["hem"]),
             piece("sleeve left", c.arm(), SHELL, sleeve(m, c, true), &["wrist", "head a", "head b"]),
             piece("sleeve right", c.arm(), SHELL, sleeve(m, c, false), &["wrist", "head a", "head b"]),
             piece("cuff left", cuffs(), RIB, cuff(m, c, true), &[]),
             piece("cuff right", cuffs(), RIB, cuff(m, c, false), &[]),
-            piece("band", band, RIB, Box::new(waist), &[]),
+            Piece { pinned: true, ..piece("band", band, RIB, Box::new(waist), &[]) },
             piece("collar", collar, COLLAR, Box::new(stands), &[]),
         ],
         seams: vec![

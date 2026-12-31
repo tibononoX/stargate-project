@@ -19,7 +19,7 @@ pub struct Cut {
 impl Cut {
     pub fn of(m: &Measured) -> Cut {
         let s = m.size;
-        let foot = m.waist + 0.045 * s;
+        let foot = m.waist + 0.02 * s;
         let neck = [0.098 * s, m.neck[1] - foot + 0.03 * s];
         let tip = [m.tip[0] - 0.028 * s, neck[1] - 0.8 * (m.neck[1] - m.tip[1])];
         Cut { half: m.chest_round * 0.25 + 0.04 * s, under: tip[1] - 0.245 * s, tip, neck, drop: 0.17 * s, foot }

@@ -27,7 +27,7 @@ impl Half {
         Half {
             knee: m.leg[1][1] - m.boot + 0.05 * s,
             crotch: leg,
-            waist: leg + (m.waist - m.crotch) + pick(0.022, 0.03) * s,
+            waist: leg + (m.belted() - m.crotch) + pick(0.006, 0.02) * s,
             hip: m.hip_round * 0.25 + pick(0.026, 0.034) * s,
             goes: pick(0.05, 0.105) * s,
             hem: pick(0.112, 0.122) * s,
@@ -70,7 +70,7 @@ fn laid<'a>(b: &'a Body, m: &'a Measured, h: &Half, ahead: f32) -> impl Fn(Q) ->
     let line: Vec<Q> = h.sides().iter().flat_map(|s| s.line[..s.line.len() - 1].to_vec()).collect();
     let (crotch, waist) = (h.crotch, h.waist);
     move |[u, v]| {
-        let y = if v < crotch { m.boot + (m.crotch - 0.012 - m.boot) * v / crotch } else { m.crotch - 0.012 + (m.waist - m.crotch + 0.012) * (v - crotch) / (waist - crotch) };
+        let y = if v < crotch { m.boot + (m.crotch - 0.012 - m.boot) * v / crotch } else { m.crotch - 0.012 + (m.belted() - m.crotch + 0.012) * (v - crotch) / (waist - crotch) };
         let (lo, hi) = ends(&line, v.min(crotch - 0.002));
         let s = ((u - lo) / (hi - lo)).clamp(0.0, 1.0) * std::f32::consts::PI;
         let (c, r) = (leg(m, y), (hi - lo) / std::f32::consts::PI);
@@ -80,7 +80,7 @@ fn laid<'a>(b: &'a Body, m: &'a Measured, h: &Half, ahead: f32) -> impl Fn(Q) ->
         let q = (u / side).clamp(0.0, 1.0) * 0.25;
         // (From the middle ahead, or behind, to his left side.)
         let hip = round_him(b, [0.0, y, m.leg[0][2]], if ahead > 0.0 { 0.5 + q } else { 1.0 - q }, 0.02);
-        mix(round, hip, soft(crotch - 0.01, crotch + 0.09, v))
+        mix(round, hip, soft(crotch - 0.01, crotch + 0.19, v))
     }
 }
 pub fn pattern<'a>(b: &'a Body, m: &'a Measured) -> Pattern<'a> {
@@ -102,9 +102,9 @@ pub fn pattern<'a>(b: &'a Body, m: &'a Measured) -> Pattern<'a> {
         line("top", [2.0 * q, h], [-2.0 * q, h]),
         line("end b", [-2.0 * q, h], [-2.0 * q, 0.0]),
     ];
-    let belt = move |[u, v]: Q| round_him(b, [0.0, m.waist + v, m.leg[0][2]], (u / l).rem_euclid(1.0), 0.006);
+    let belt = move |[u, v]: Q| round_him(b, [0.0, m.belted() + v, m.leg[0][2]], (u / l).rem_euclid(1.0), 0.006);
     // The boots' tops: a band round each shin.
-    let (round, tall) = (m.calf_round + 0.05, 0.03);
+    let (round, tall) = (m.calf_round + 0.115, 0.03);
     let top = |name_in: &'static str, name_out: &'static str| {
         vec![line("bottom", [-round * 0.5, 0.0], [round * 0.5, 0.0]), line("end a", [round * 0.5, 0.0], [round * 0.5, tall]), line(name_in, [round * 0.5, tall], [0.0, tall]), line(name_out, [0.0, tall], [-round * 0.5, tall]), line("end b", [-round * 0.5, tall], [-round * 0.5, 0.0])]
     };

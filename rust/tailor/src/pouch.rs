@@ -82,7 +82,7 @@ pub fn turned<'a>(at: impl Fn(Q) -> P + Sync + Send + 'a) -> On<'a> {
 pub fn boxed<'a>(of: &'static str, (stuff, colours): (Stuff, [P; 2]), s: Size, make: Make, base: impl Fn(Q) -> (P, P) + Sync + Send + Clone + 'a) -> Sheet<'a> {
     let (w, h) = (s.wide * 0.5, s.high * 0.5);
     let (rw, rh) = (reach(w, s.deep, s.round), reach(h, s.deep, s.round));
-    let foot = 0.004;
+    let foot = if s.deep > 0.015 { 0.014 } else { 0.004 };
     let middle = base([0.0, 0.0]).0;
     let place = move |[u, v]: Q| {
         let ((mut x, zx), (mut y, zy)) = (section(u, w, s.deep, s.round), section(v, h, s.deep, s.round));
@@ -138,6 +138,13 @@ pub fn boxed<'a>(of: &'static str, (stuff, colours): (Stuff, [P; 2]), s: Size, m
 pub fn on_sheet<'a>(at: impl Fn(Q) -> (P, P) + Sync + Send + Clone + 'a, q: Q, turn: f32) -> impl Fn(Q) -> (P, P) + Sync + Send + Clone + 'a {
     let (s, c) = turn.sin_cos();
     move |[x, y]| at([q[0] + x * c - y * s, q[1] + x * s + y * c])
+}
+/// The same bent round him: its sides go back as on a round so large.
+pub fn bent(on: impl Fn(Q) -> (P, P) + Sync + Send + Clone, round: f32) -> impl Fn(Q) -> (P, P) + Sync + Send + Clone {
+    move |[a, b]| {
+        let ((p, n), (q, _)) = (on([a, b]), on([a + 0.01, b]));
+        (add_k(p, n, -a * a / (2.0 * round)), unit(add_k(n, unit(sub(q, p)), a / round)))
+    }
 }
 /// A flat face in the air: its middle, which way it looks and which way is up on it.
 pub fn face(middle: P, out: P, up: P) -> impl Fn(Q) -> (P, P) + Sync + Send + Clone {

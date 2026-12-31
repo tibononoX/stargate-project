@@ -23,13 +23,16 @@ pub fn cap<'a>(all: &[P], brow: f32, colours: [P; 2]) -> [Sheet<'a>; 2] {
     // (Round his head, from ahead on to his left.)
     let ring = belted(far, [0.0, 1.0, 0.0], 48, 0.0045);
     let centre = scale(ring[..48].iter().fold([0.0; 3], |s, p| add(s, p.0)), 1.0 / 48.0);
-    let high = (top - brow + 0.012).max(0.088);
+    let high = (top - brow + 0.008).max(0.08);
     let round = move |t: f32| -> P {
-        let a = t.rem_euclid(1.0) * 48.0;
-        crate::v::mix(ring[a as usize % 48].0, ring[a as usize % 48 + 1].0, a.fract())
+        // (Evened: no corner at any of its places.)
+        let a = t.rem_euclid(1.0) * 48.0 + 0.5;
+        let (i, f) = (a as usize, a.fract());
+        let p = |k: usize| ring[k % 48].0;
+        add_k(add_k(scale(p(i + 47), 0.5 * (1.0 - f) * (1.0 - f)), p(i), 0.5 + f * (1.0 - f)), p(i + 1), 0.5 * f * f)
     };
     // Its section from the band's foot up, over and in to the middle: how much of its width, how high.
-    const CUT: [[f32; 2]; 9] = [[0.985, 0.0], [1.0, 0.03], [1.012, 0.3], [1.02, 0.6], [0.995, 0.8], [0.93, 0.92], [0.78, 0.97], [0.42, 0.995], [0.0, 1.0]];
+    const CUT: [[f32; 2]; 9] = [[0.985, 0.0], [1.0, 0.03], [1.008, 0.27], [1.0, 0.5], [0.965, 0.7], [0.88, 0.86], [0.7, 0.955], [0.38, 0.995], [0.0, 1.0]];
     let r = length(sub(round(0.0), centre)) * 0.5 + length(sub(round(0.25), centre)) * 0.5;
     let gone: Vec<f32> = CUT.iter().scan((0.0, CUT[0]), |(g, was), c| { *g += ((c[0] - was[0]) * r).hypot((c[1] - was[1]) * high); *was = *c; Some(*g) }).collect();
     let vs = gone.clone();
@@ -76,7 +79,7 @@ pub fn cap<'a>(all: &[P], brow: f32, colours: [P; 2]) -> [Sheet<'a>; 2] {
         // (All of it ahead, more than out from his head.)
         let ahead = unit(add_k(scale(way, 0.35), [0.0, 0.0, 1.0], 0.65));
         let far = out * k.powf(0.6);
-        let drop = 0.16 * far + 6.0 * (u * u) * (0.3 + 0.7 * out / deep);
+        let drop = 0.2 * far + 1.6 * (u * u) * (0.3 + 0.7 * out / deep);
         let thick = if v < deep { 0.0012 } else { -0.0012 };
         let q = add_k(foot, ahead, far - 0.004);
         back([q[0], brow + 0.004 - drop + thick, q[2]])

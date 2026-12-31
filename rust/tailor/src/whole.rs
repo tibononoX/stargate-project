@@ -7,7 +7,7 @@ use crate::measured::Measured;
 use crate::sewn::{Pattern, Sewn};
 use crate::sheet::{Fine, Sheet, Stuff};
 use crate::uniform::{self, Light, triangles};
-use crate::v::{P, Q};
+use crate::v::{P, Q, add_k, scale};
 use crate::{boots, cap, gear, jacket, trousers, vest};
 
 /// How far apart the cloth's places are, from the first sewing to the last folds, m, and how long each falls, s.
@@ -40,6 +40,13 @@ fn pressed(name: &str, mut s: Sewn, each: f32, on: &[(&Far, f32)], under: &Far) 
     let from = Instant::now();
     let mut cloth = Drape::of(&s, each, on.iter().map(|(f, off)| (*f, off + each * 0.2)).collect());
     cloth.under = Some((under, 0.004));
+    // (The collar stands over it.)
+    for i in s.panels.iter().filter(|p| ["collar", "cuff left", "cuff right"].contains(&p.name)).flat_map(|p| &p.of) {
+        cloth.free[*i as usize] = true;
+    }
+    for i in s.panels.iter().filter(|p| ["back", "front left", "front right"].contains(&p.name)).flat_map(|p| &p.of) {
+        cloth.loose[*i as usize] = true;
+    }
     cloth.run(0.45, 6.0, 8.0);
     println!("{name}, pressed, in {:.1?}; its sides off by {:.2} %", from.elapsed(), cloth.strained() * 100.0);
     s.at = cloth.at;
@@ -89,8 +96,36 @@ pub fn patterns<'a>(b: &'a Body, c: &'a Cuts) -> [Pattern<'a>; 4] {
 }
 pub fn ready<'a>(patterns: &[Pattern; 4], cloths: [&'a Sewn; 4], out: &'a [Vec<P>; 4]) -> Ready<'a> {
     let fine: [Fine<'a>; 4] = std::array::from_fn(|k| Fine::of(cloths[k], &out[k]));
-    let light = std::array::from_fn(|k| Light::of(&patterns[k], &fine[k], LIGHT, &|_| Vec::new()));
+    let mut light: [Light; 4] = std::array::from_fn(|k| Light::of(&patterns[k], &fine[k], LIGHT, &|_| Vec::new()));
+    // (The light jacket kept under the light vest: evened, one can come through the other.)
+    let vest = (light[VEST].sewn.at.clone(), triangles(&light[VEST].sewn));
+    let over = gear::Worn(vec![(&vest.0, &vest.1)]);
+    let Light { sewn, out } = &mut light[UNDER];
+    let collar: std::collections::HashSet<u32> = sewn.panels.iter().filter(|p| p.name == "collar").flat_map(|p| p.of.iter().copied()).collect();
+    let trunk: std::collections::HashSet<u32> = sewn.panels.iter().filter(|p| ["back", "front left", "front right"].contains(&p.name)).flat_map(|p| p.of.iter().copied()).collect();
+    for (i, (p, n)) in sewn.at.iter_mut().zip(out).enumerate().filter(|(i, _)| !collar.contains(&(*i as u32))) {
+        let far = if trunk.contains(&(i as u32)) { 0.07 } else { 0.035 };
+        let (within, without) = (over.out(*p, scale(*n, -1.0), far), over.out(*p, *n, 0.035));
+        if within > 0.0 {
+            *p = add_k(*p, *n, -within - 0.006);
+        } else if without > 0.0 && without < 0.006 {
+            *p = add_k(*p, *n, without - 0.006);
+        }
+    }
     Ready { fine, light }
+}
+/// The jacket's band, among its sheets.
+const BAND: usize = 7;
+/// What of the jacket the vest covers for good is left out: its trunk, all but a hand's breadth in from the vest's own edges.
+fn unseen(jacket: &mut [Sheet], pattern: &Pattern, vest: &Sewn) {
+    let triangles = triangles(vest);
+    let over = gear::Worn(vec![(&vest.at, &triangles)]);
+    let edges: Vec<P> = vest.panels.iter().zip(&pattern.pieces).flat_map(|(p, piece)| p.flat.sides.iter().zip(&piece.sides).filter(|(_, s)| s.name == "hem" || s.name == "neck" || s.name.starts_with("hole")).flat_map(|(line, _)| line.iter().map(|i| vest.at[p.of[*i as usize] as usize]))).collect();
+    let last = jacket.len() - 1;
+    for (_, s) in jacket.iter_mut().enumerate().filter(|(k, _)| *k < 3 || uniform::ON_FRONTS.contains(k) || *k == last) {
+        let gone: Vec<bool> = s.at.iter().zip(&s.out).map(|(p, n)| edges.iter().all(|e| crate::v::length(crate::v::sub(*e, *p)) > 0.04) && (over.out(*p, *n, 0.06) > 0.0 || over.out(*p, scale(*n, -1.0), 0.03) > 0.0)).collect();
+        s.flat.triangles.retain(|t| !t.iter().all(|i| gone[*i as usize]));
+    }
 }
 /// Every sheet of what he wears.
 pub struct Sheets<'a> {
@@ -106,13 +141,15 @@ pub fn sheets<'a>(b: &'a Body, c: &'a Cuts, patterns: &[Pattern; 4], r: &'a Read
     let (fine, light) = (&r.fine, &r.light);
     let jacket = |k: usize| {
         let mut all = uniform::sheets("jacket", &patterns[k], &fine[k], &light[k], uniform::jacket_sews, uniform::jacket_stuff, uniform::on_jacket(&c.jacket, s), 50);
+        all.push(uniform::lining(&fine[k], &light[k]));
         all.push(uniform::zip("jacket", &fine[k], &light[k], [0.0, c.jacket.neck[1] - c.jacket.drop - c.jacket.open]));
         all
     };
-    let (alone, under) = (jacket(JACKET), jacket(UNDER));
+    let (alone, mut under) = (jacket(JACKET), jacket(UNDER));
+    unseen(&mut under, &patterns[VEST], &light[VEST].sewn);
     let mut all = uniform::sheets("trousers", &patterns[TROUSERS], &fine[TROUSERS], &light[TROUSERS], uniform::trouser_sews, |_| (Stuff::Cotton, uniform::OLIVE), uniform::on_trousers([&c.legs[0], &c.legs[1]], s), 20);
     let vest = &fine[VEST];
-    let on = move |ahead: bool, q: Q| vest.even(if !ahead { 0 } else if q[0] >= 0.0 { 1 } else { 2 }, q, 0.02);
+    let on = move |ahead: bool, q: Q| vest.even(if !ahead { 0 } else if q[0] >= 0.0 { 1 } else { 2 }, q, 0.045);
     all.extend(uniform::sheets("vest", &patterns[VEST], vest, &light[VEST], uniform::vest_sews, |_| (Stuff::Nylon, gear::NYLON), Vec::new(), 80));
     all.push(uniform::zip("vest", vest, &light[VEST], [0.0, c.vest.neck[1] - c.vest.drop]));
     all.extend(gear::on_the_vest(on, c.vest.neck[1], s));
@@ -126,11 +163,12 @@ pub fn sheets<'a>(b: &'a Body, c: &'a Cuts, patterns: &[Pattern; 4], r: &'a Read
         let mut worn: Vec<(&[P], &[[u32; 3]])> = vec![(&b.at, &b.triangles)];
         worn.extend(under.iter().chain(&all).filter(|s| ["trousers", "jacket", "vest"].contains(&s.of)).map(|s| (s.at.as_slice(), s.flat.triangles.as_slice())));
         let worn = gear::Worn(worn);
-        let belt = m.waist - 0.02 * s;
-        more.extend(gear::belt(&worn, m, belt));
+        let belt = m.belted() + 0.02 * s;
+        // (The belt goes round the trousers and the jacket's band: the cloth over it hangs over the belt.)
+        let round = gear::Worn([(b.at.as_slice(), b.triangles.as_slice())].into_iter().chain(all.iter().filter(|s| s.of == "trousers").chain([&under[BAND]]).map(|s| (s.at.as_slice(), s.flat.triangles.as_slice()))).collect());
+        more.extend(gear::belt(&round, m, belt));
         more.extend(gear::holster(&worn, m, belt));
         more.extend(gear::device(&worn, m));
-        more.extend(gear::pack(|q| on(false, q), &worn, m, c.vest.neck[1], uniform::OLIVE));
     }
     all.extend(more);
     Sheets { jacket: alone, under, rest: all }

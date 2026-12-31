@@ -11,7 +11,9 @@ use crate::v::{P, Q, add_k, length, lerp, mix, soft, sub};
 pub const LEATHER: [P; 2] = [[0.085, 0.078, 0.072], [0.24, 0.215, 0.19]];
 pub const RUBBER: [P; 2] = [[0.055, 0.053, 0.05], [0.17, 0.155, 0.13]];
 /// How thick the leather is over his foot.
-const THICK: f32 = 0.006;
+const THICK: f32 = 0.0075;
+/// And round his shin, over a sock.
+const SHAFT: f32 = 0.013;
 const AROUND: usize = 28;
 
 /// The left boot's rings, from its top down his shin, round his instep and to his toes: each a middle, the way that is ahead or up in it, how far it goes each way round.
@@ -33,7 +35,7 @@ impl Rings {
         let (_, toe) = foot(b);
         let [_, knee, ankle] = m.leg;
         let shin = |y: f32| mix(knee, ankle, (knee[1] - y) / (knee[1] - ankle[1]));
-        let (top, bend) = (m.boot + 0.022 * s, 0.128 * s);
+        let (top, bend) = (m.boot - 0.006 * s, 0.128 * s);
         let turn = add_k(shin(bend), [0.0, 0.0, 1.0], 0.052 * s);
         let (mut middle, mut up) = (Vec::new(), Vec::new());
         for i in 0..9 {
@@ -56,20 +58,40 @@ impl Rings {
             middle.push([lerp(last[0], ball[0], k.min(1.6)), lerp(last[1], 0.036 * s, soft(0.0, 1.0, k)), z]);
             up.push([0.0, 1.0, 0.0]);
         }
-        let ring = |c: P, e: P| -> Vec<f32> {
+        let ring = |c: P, e: P, thick: f32| -> Vec<f32> {
             (0..AROUND)
                 .map(|i| {
                     let a = i as f32 / AROUND as f32 * TAU;
                     let way = [a.sin(), e[1] * a.cos(), e[2] * a.cos()];
                     let mut r = 0.0;
-                    while r < 0.16 && b.far.at(add_k(c, way, r)).0 < THICK {
+                    while r < 0.16 && b.far.at(add_k(c, way, r)).0 < thick {
                         r += 0.0008;
                     }
                     r
                 })
                 .collect()
         };
-        let mut far: Vec<Vec<f32>> = middle.iter().zip(&up).map(|(c, e)| ring(*c, *e)).collect();
+        let mut far: Vec<Vec<f32>> = middle.iter().zip(&up).enumerate().map(|(k, (c, e))| ring(*c, *e, lerp(SHAFT, THICK, soft(5.0, 14.0, k as f32)))).collect();
+        // (Room for his toes: the leather stands over them, and comes down round at the end.)
+        let mut wide = [0.0f32; 2];
+        for k in 19..far.len() {
+            let on = ((middle[k][2] - (toe - 0.034)) / 0.041).clamp(0.0, 1.0);
+            let high = (0.074 * s * (1.0 - on * on).sqrt() - middle[k][1]).max(0.001);
+            let was = far[k][0];
+            let w = [far[k][AROUND / 4], far[k][AROUND * 3 / 4]];
+            if on <= 0.0 {
+                wide = w;
+            }
+            // (As broad there as at his toes' foot, and round: a boot has no point.)
+            let round = (1.0 - on * on).sqrt();
+            let w = [w[0].max(wide[0] * round), w[1].max(wide[1] * round)];
+            for i in 0..AROUND {
+                let (sin, cos) = (i as f32 / AROUND as f32 * TAU).sin_cos();
+                let side = w[usize::from(sin < 0.0)].max(0.004);
+                let tall = if cos > 0.0 { high.max(was) } else { (middle[k][1] - 0.008).max(0.004) };
+                far[k][i] = far[k][i].max(1.0 / (sin / side).hypot(cos / tall));
+            }
+        }
         // (Leather over it, not skin: evened.)
         for _ in 0..3 {
             let was = far.clone();
@@ -93,13 +115,13 @@ impl Rings {
         let t = ((down - self.gone[k - 1]) / (self.gone[k] - self.gone[k - 1]).max(1e-6)).clamp(0.0, 1.0);
         let one = |k: usize| {
             let a = turn.rem_euclid(1.0) * AROUND as f32;
-            let (i, f) = (a as usize % AROUND, a.fract());
-            let r = lerp(self.far[k][i], self.far[k][(i + 1) % AROUND], f);
+            let r = rounded(a, |i| [self.far[k][i.rem_euclid(AROUND as i32) as usize], 0.0, 0.0])[0];
             let (s, c) = (turn * TAU).sin_cos();
             let e = self.up[k];
             add_k(self.middle[k], [s, e[1] * c, e[2] * c], r)
         };
-        let mut p = mix(one(k - 1), one(k), t);
+        let last = self.far.len() as i32 - 1;
+        let mut p = rounded((k - 1) as f32 + t, |i| one(i.clamp(0, last) as usize));
         p[1] = p[1].max(0.004);
         p
     }
@@ -107,6 +129,12 @@ impl Rings {
         let k = self.gone.partition_point(|g| *g < down).clamp(1, self.gone.len() - 1);
         lerp(self.front[k - 1], self.front[k], ((down - self.gone[k - 1]) / (self.gone[k] - self.gone[k - 1]).max(1e-6)).clamp(0.0, 1.0))
     }
+}
+/// Between places one step apart, with no corner at any of them.
+fn rounded(x: f32, at: impl Fn(i32) -> P) -> P {
+    let (i, f) = ((x + 0.5).floor(), (x + 0.5).fract());
+    let i = i as i32;
+    add_k(add_k(scale(at(i - 1), 0.5 * (1.0 - f) * (1.0 - f)), at(i), 0.5 + f * (1.0 - f)), at(i + 1), 0.5 * f * f)
 }
 /// How wide the sheet is, all round.
 const WIDE: f32 = 0.31;

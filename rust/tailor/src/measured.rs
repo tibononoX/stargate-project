@@ -35,7 +35,8 @@ impl Measured {
             let mut best = [x, 0.0, 0.0];
             for k in -12..=8 {
                 let z = arm[0][2] + 0.01 * k as f32;
-                let mut y = neck_at[1] + 0.2;
+                // (From under his jaw.)
+                let mut y = neck_at[1] + 0.035 * size;
                 while y > hips[1] && b.far.at([x, y, z]).0 > 0.001 {
                     y -= 0.002;
                 }
@@ -72,6 +73,13 @@ impl Measured {
             wrist_round: b.round(add_k(arm[2], down, -0.02), down, 0.08).round,
             calf_round: b.round(shin(boot), up, 0.09).round,
         }
+    }
+    /// How high his trousers' waistband begins; and how high the jacket's own ends: the belt goes over it, the cloth hangs over the belt.
+    pub fn belted(&self) -> f32 {
+        self.waist - 0.035 * self.size
+    }
+    pub fn band(&self) -> f32 {
+        self.waist + 0.027 * self.size
     }
     pub fn told(&self) -> String {
         let p = |p: P| format!("({:.3} {:.3} {:.3})", p[0], p[1], p[2]);

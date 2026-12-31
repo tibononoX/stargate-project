@@ -35,14 +35,18 @@ use whole::Sheets;
 /// His hair as the garments' file has it: its places and its triangles.
 fn hair(her: bool) -> Result<(Vec<P>, Vec<[u32; 3]>), String> {
     let cut = forms::person::worn::cut_of(her)?;
-    let at = cut.corners.iter().map(|c| [c.corner[0] as f32, c.corner[1] as f32, c.corner[2] as f32]).collect();
-    let mut from = 0;
-    let mut triangles = Vec::new();
-    for p in &cut.parts {
-        if p.name == "hair" {
-            triangles.extend(cut.triangles[from..from + p.count].as_chunks::<3>().0.iter().map(|t| t.map(u32::from)));
+    let (mut at, mut triangles) = (Vec::new(), Vec::new());
+    let mut number = std::collections::HashMap::new();
+    for p in cut.parts.iter().filter(|p| p.name == "hair") {
+        for t in cut.triangles[p.from..p.from + p.count].as_chunks::<3>().0 {
+            triangles.push(t.map(|i| {
+                *number.entry(i).or_insert_with(|| {
+                    let c = &cut.corners[usize::from(i)].corner;
+                    at.push([c[0] as f32, c[1] as f32, c[2] as f32]);
+                    at.len() as u32 - 1
+                })
+            }));
         }
-        from += p.count;
     }
     Ok((at, triangles))
 }
@@ -124,12 +128,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (at, each) = atlas::laid(&sizes);
     println!("{} sheets, {} triangles, {} corners, {:.0} dots a metre, {:.1?}", all.len(), all.iter().map(|s| s.flat.triangles.len()).sum::<usize>(), all.iter().map(|s| s.at.len()).sum::<usize>(), each, from.elapsed());
     let middle = [0.0, 0.95 * cuts.measured.size, 0.0];
-    let light = |s: &&Sheet| !["vest", "pack", "belt", "holster", "gdo"].contains(&s.of);
+    let light = |s: &&Sheet| !["vest", "holster", "gdo"].contains(&s.of);
     let bare = solid(&b, jacket.iter().chain(rest.iter().filter(light)));
     let full = solid(&b, under.iter().chain(&rest));
     let jackets: Vec<&Sheet> = under.iter().collect();
     let (alone, shut_in) = (bake::corners(&jacket.iter().collect::<Vec<_>>(), &bare, middle), bake::corners(&jackets, &full, middle));
-    let picture = bake::picture(&all, &at, each, &[(jacket.len(), bare), (rest.len(), full)], middle);
+    let picture = bake::picture(&all, &at, each, &[bare, full], &all.iter().map(|s| usize::from(!light(s))).collect::<Vec<_>>(), middle);
     println!("its picture, {:.1?}", from.elapsed());
     let baked = Baked { lo: all.iter().map(|s| s.ends()[0]).collect(), at, each, picture };
     let darks: Vec<(Vec<f32>, Vec<bool>)> = under.iter().enumerate().map(|(k, s)| shut(s, &alone[k], &shut_in[k])).collect();
@@ -147,7 +151,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let (dark, kept) = whole(s);
         given.push(bound::Given { part: s.of, sheet: s, on: baked.at[jacket.len() + k], dark, kept });
     }
-    let names = ["undershirt", "trousers", "jacket", "jacket under a vest", "boots", "cap", "vest", "belt", "holster", "pack", "gdo"];
+    let names = ["undershirt", "trousers", "jacket", "jacket under a vest", "boots", "cap", "vest", "belt", "holster", "gdo"];
     let cut = bound::Binder::of(&b, &cuts.measured, &old.joints).cut(&old, &given, &names, each);
     println!("the file: {} corners; {}, {:.1?}", cut.corners.len(), cut.parts.iter().map(|p| format!("{} {}", p.name, p.count / 3)).collect::<Vec<_>>().join(", "), from.elapsed());
     let who = if her { "woman" } else { "man" };
@@ -160,9 +164,18 @@ fn main() -> Result<(), Box<dyn Error>> {
     let others = [Shown { at: &b.at, out: &b.out, triangles: &bare, paint: &skin }, Shown { at: &hair_at, out: &hair_out, triangles: &hair_of, paint: &dark }];
     let rests = |k: usize| Drawn { sheet: &rest[k], slot: jacket.len() + k, dark: None };
     let vested: Vec<Drawn> = under.iter().zip(&darks).enumerate().map(|(slot, (sheet, d))| Drawn { sheet, slot, dark: Some(&d.0) }).chain((0..rest.len()).map(rests)).collect();
-    let plain: Vec<Drawn> = jacket.iter().enumerate().map(|(slot, sheet)| Drawn { sheet, slot, dark: None }).chain((0..rest.len()).filter(|k| light(&&rest[*k]) || rest[*k].of == "belt").map(rests)).collect();
+    let plain: Vec<Drawn> = jacket.iter().enumerate().map(|(slot, sheet)| Drawn { sheet, slot, dark: None }).chain((0..rest.len()).filter(|k| light(&&rest[*k])).map(rests)).collect();
     for (name, sheets) in [("uniform", vested), ("fatigues", plain)] {
         pictured(to, &format!("{who}-{name}"), &sheets, &baked, &others, cuts.measured.size)?;
+    }
+    // (The fine cloth itself, as it fell.)
+    let cloth = |_: usize, _: [f32; 3], n: P| Seen { own: [0.45, 0.46, 0.42], out: n, open: 1.0, shine: [0.01, 6.0] };
+    for (k, name) in ["trousers", "vest", "jacket", "under"].into_iter().enumerate() {
+        let of = uniform::triangles(four[k]);
+        for (view, turn) in [("front", 0.0), ("side", 0.7), ("back", 3.14)] {
+            let rgb = look::picture(&[Shown { at: &four[k].at, out: &out[k], triangles: &of, paint: &cloth }], From { turn, rise: 0.05, middle: [0.0, if k == 0 { 0.65 } else { 1.27 } * cuts.measured.size, 0.0], high: 0.95 }, (600, 600));
+            std::fs::write(to.join(format!("{who}-{name}-{view}.png")), look::png(&rgb, 600))?;
+        }
     }
     std::fs::write(to.join(format!("{who}-atlas.png")), look::png(&baked.picture.chunks(4).flat_map(|c| [c[0], c[1], c[2]]).collect::<Vec<u8>>(), atlas::SIDE))?;
     println!("all in {:.1?}", from.elapsed());
