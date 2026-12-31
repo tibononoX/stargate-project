@@ -1,3 +1,4 @@
+pub mod allowed;
 pub mod afar;
 pub mod aloud;
 pub mod away;

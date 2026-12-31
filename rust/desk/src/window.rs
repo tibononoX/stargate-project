@@ -390,7 +390,13 @@ impl Running {
         }
         self.flown.iter_mut().for_each(|f| f.sent(scene));
         if let Some(t) = &mut s.times {
+            let read = t.read;
             t.sent();
+            if t.read > read
+                && let Some(f) = &mut self.flown
+            {
+                f.allowed.learns(&t.all, &t.made);
+            }
         }
         #[cfg(feature = "driven")]
         if let Some(d) = &mut self.driven {

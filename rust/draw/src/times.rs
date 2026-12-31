@@ -30,6 +30,8 @@ pub struct Times {
     pub last: Vec<(&'static str, f64)>,
     /// The same, and after them what the rest of its orders took, by stretches (`laps.rs`).
     pub all: Vec<(&'static str, f64)>,
+    /// The stretches of that frame that made something: how long each took, ms, and how many it made.
+    pub made: Vec<(&'static str, f64, f64)>,
     /// How many frames were read.
     pub read: usize,
 }
@@ -76,6 +78,7 @@ impl Times {
             into: None,
             last: Vec::with_capacity(PASSES as usize),
             all: Vec::with_capacity((PASSES + crate::laps::MOST) as usize),
+            made: Vec::with_capacity(crate::laps::MOST as usize),
             read: 0,
         })
     }
@@ -132,6 +135,7 @@ impl Times {
     pub fn rests(&mut self) {
         self.last.clear();
         self.all.clear();
+        self.made.clear();
     }
 
     /// Once it is sent: its answer asked for, and those that came since read.
@@ -153,7 +157,10 @@ impl Times {
                 self.last.extend(r.names.iter().enumerate().map(|(i, name)| (*name, took(2 * i, 2 * i + 1))));
                 self.all.clone_from(&self.last);
                 let laps = LAPS as usize / 8;
-                self.all.extend(r.laps.iter().filter(|(_, k)| *k > 0).map(|(name, k)| (*name, took(laps + *k as usize - 1, laps + *k as usize))));
+                let each = r.laps.iter().filter(|l| l.1 > 0).map(|(name, k, many)| (*name, took(laps + *k as usize - 1, laps + *k as usize), *many));
+                self.all.extend(each.clone().map(|(name, ms, _)| (name, ms)));
+                self.made.clear();
+                self.made.extend(each.filter(|m| m.2 > 0.0));
                 self.read += 1;
             }
             r.buffer.unmap();

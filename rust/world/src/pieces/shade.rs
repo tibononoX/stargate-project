@@ -24,7 +24,7 @@ pub(super) const SHOWS: [f64; 2] = [1_000_000.0, 2_500_000.0];
 const GONE: f64 = 0.02;
 const LOW: f64 = 2000.0;
 /// Not twice in so long, s: while pieces are waited for; else.
-const WAITS: [f64; 2] = [0.25, 0.03];
+pub const WAITS: [f64; 2] = [0.25, 0.03];
 /// How tall are the mountains whose shadows follow the sun, m.
 const TALL: f64 = 2000.0;
 /// So dim a light throws none.
@@ -73,6 +73,8 @@ struct Drawn {
 }
 #[derive(Default)]
 pub struct Shade {
+    /// How long it waits at the least before it is drawn again as the eye goes on, s, where the card cannot follow (else `WAITS`).
+    pub waits: f64,
     last: Option<Drawn>,
     /// Its pieces, if it is to be drawn this beat, and how the sun sees them from the eye.
     pub quarters: Vec<Quarter>,
@@ -150,7 +152,7 @@ impl Shade {
                 let moved = far || other || l.coming || l.of != land.broad || l.shines != shines;
                 let turned = apart(l.sun, sun) > turn(by.sun[1], (2.0 * l.sees.reach / SIDE as f64).max(by.pixel));
                 let since = by.now - l.at;
-                let draws = (!l.whole && since > WAITS[0]) || ((moved || turned) && since > WAITS[1]);
+                let draws = (!l.whole && since > WAITS[0]) || ((moved || turned) && since > WAITS[1].max(self.waits));
                 (draws, if draws { !whole } else { !l.whole || moved })
             }
         };

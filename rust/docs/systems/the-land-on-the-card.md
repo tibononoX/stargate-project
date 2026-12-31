@@ -10,17 +10,21 @@ A world's map and squares put on the card; its pieces made there, each into its 
 - `draw/src/ground.rs`
 - `draw/src/squares.rs`
 - `draw/src/pages.rs`
+- `desk/src/allowed.rs`
 - `draw/shaders/finer.wgsl`
 - `draw/shaders/pass/make.wgsl`
+- `draw/shaders/pass/make_heights.wgsl`
+- `draw/shaders/pass/make_fine.wgsl`
+- `draw/shaders/pass/make_slopes.wgsl`
 - `draw/shaders/pass/pages.wgsl`
 - `draw/shaders/pass/pages_corners.wgsl`
 - `world/rules/north.wgsl`
 
 Its maker's rule is today's: `made/pass_maker`.
 
-**Door**: `Scene::land` (each beat: squares put on the card, pieces and pages made), `Scene::lacks_land` (whether what makes them, `MADE_WITH`, is not there yet: told to its `Land` before each beat, which asks for none till then), `Scene::live` (a view's land made here; in a scene drawn beside another's, `Scene::new_beside`, without its pages), `Scene::whole_land` (its pages, its grass's lists and room for all its pieces made, once they may be wanted; what it lacks for it made on a job's thread first, `Scene::whole_asked` and `WholeAsked::make`, then put in its place, `Scene::whole_given`: 1 ms in a frame, not 66), `Scene::room_for` (its pieces' lists made longer, what they held kept, in the beat its land's room grew: `Land::room`); `Ground` (`new`: its pages all, or one alone, room for so many pieces; `squares`, `make`, `pages`), `Makes`, `MOST`, `SQUARES`, `map_cubes` and `MAPS` (a world's map on the card's cubes: another world's too, its ground baked from afar); `Pages` (`new`, `all`, `make`), `WHICH`; in a shader `finer_`, and `slopesKept_`, `freshKept_` of `bound.wgsl`.
+**Door**: `desk::allowed::Allowed` (`given`, `counted`, `learns`, `most`, `shadow_waits`), `Scene::land` (each beat: squares put on the card, pieces and pages made), `Scene::lacks_land` (whether what makes them, `MADE_WITH`, is not there yet: told to its `Land` before each beat, which asks for none till then), `Scene::live` (a view's land made here; in a scene drawn beside another's, `Scene::new_beside`, without its pages), `Scene::whole_land` (its pages, its grass's lists and room for all its pieces made, once they may be wanted; what it lacks for it made on a job's thread first, `Scene::whole_asked` and `WholeAsked::make`, then put in its place, `Scene::whole_given`: 1 ms in a frame, not 66), `Scene::room_for` (its pieces' lists made longer, what they held kept, in the beat its land's room grew: `Land::room`); `Ground` (`new`: its pages all, or one alone, room for so many pieces; `squares`, `make`, `pages`), `Makes`, `MOST`, `SQUARES`, `map_cubes` and `MAPS` (a world's map on the card's cubes: another world's too, its ground baked from afar); `Pages` (`new`, `all`, `make`), `WHICH`; in a shader `finer_`, and `slopesKept_`, `freshKept_` of `bound.wgsl`.
 
-Door sum: `79557451`
+Door sum: `a37d1c66`
 
 ## In and out
 
@@ -29,8 +33,9 @@ In: a `Placed`, its `Squares`, the lists `making` and `paging`. Out: the picture
 ## How it is built
 
 - Squares: each slot's layers written as its square comes, its place told in `u_where`, a byte a place.
-- A piece, three compute steps: `heights` (35 by 35, its own and its parent's), `fine` (67 by 67, and its rivers), `slopes` (65 by 65); worked out in `making`, copied into its slot: 16 a frame as one plays (`MOST`), 48 in one that nobody sees (`MOST_HURRIED`, what there is room for). Lists lie piece after piece.
+- A piece, three steps, each a pass that draws all the frame's pieces at once and writes a list (until 2026-12-31 they were run, `dispatch`: wgpu then has the card wait after each piece of each step): `heights` (35 by 35, its own and its parent's), `fine` (67 by 67, and its rivers), `slopes` (65 by 65); worked out in `making`, copied into its slot: 16 a frame as one plays (`MOST`), 48 in one that nobody sees (`MOST_HURRIED`, what there is room for). Lists lie piece after piece.
 - A page: the quarter's own grid drawn flat over it (`pages_corners`), or from high up a piece's four, a fourth of it each (`Paging::parts`), each point the slopes its mesh does not hold (`finer_`) and how much higher the land stands than it, once a half size, as a pixel that wide would see it. 16 bits a way, 16 the height; on a world without air, beside it, how fresh its craters are, 8 bits.
+- **What a frame may make of it** (`desk/src/allowed.rs`, ticket 258): 16 pieces, 4 pages, 131,000 places baked for afar and 4 tiles of the near ground at the most, each its own number, and the land drawn again for its own shadow as soon as 30 ms have gone by. All that at once is more than some cards can do in a frame. So what one of each takes is learned from the card's own times (`Laps::pieces`, `paged`, `shadows`, `tiles`, `baked`: a stretch a kind, with how many it made); while all of it fits beside what is drawn, in a sixtieth of a second, each has its most; where it does not, every kind's is less by the same share, of what was lately asked for, 5 ms of it a frame at the least, and the shadow waits longer. Not on a loading screen, nor in a picture without a window: all their most. How many of each were made is in a run's log (`land`, [the profiler](profiler.md)).
 - The height is laid in the packed picture, metres, for the covers, the snow's line and the rock's (`fromHigh.wgsl` `finerHere`): read from the piece's own page, and as it turns into its parent from its parent's: a page higher up lies over a coarser mesh, and told hills tens of metres off. A piece just too fine for a page takes its parent's as far as it has turned into it: nothing of its own shows. 60,000 where neither is there (the three coarsest depths; a page not made yet), and then the pixel works it out itself, as every pixel did before 2026-12-23. Its way north is told by one number there, not two, to make room (`north.wgsl`).
 - `pack` reads them by a pixel's width along the chart's axes, as today measures it; from the parent's page as it turns into it.
 
@@ -40,6 +45,7 @@ What a page keeps: a number more in `Finer`, a texture in `pages.rs`, its reader
 
 ## What must hold
 
+- A card that keeps up makes all it ever did; one that falls behind makes less a frame, never none, and all of it again once it has room: `a_card_that_keeps_up_makes_all_it_ever_did`, `one_that_falls_behind_makes_less_a_frame_and_never_none`, `all_its_most_again_once_the_card_has_room`, `dear_shadows_are_drawn_less_often`.
 - The ground seen from high up has all its pages: `the_ground_seen_from_high_up_has_all_its_pages`.
 
 ## Why so
