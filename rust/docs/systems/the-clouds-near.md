@@ -7,13 +7,12 @@ A world's clouds with a thickness: seen from under them, beside them, from over 
 
 ## Owns
 
-- `draw/src/clouds/columns.rs`
 - `draw/shaders/cloud_field.wgsl`, `draw/shaders/cloud_lit.wgsl`
 - `draw/shaders/pass/cloudColumns.wgsl`, `draw/shaders/pass/cloudMarch.wgsl`, `draw/shaders/pass/cloudKept.wgsl`
 
-**Door**: `clouds::columns`: `Columns` (`new`, `beat`, `strip`, `whole`); `Scene::clouds_near`; `desk::clouded`: `MARCHED`, `REACH`, `near`.
+Their windows are worked out by `draw/src/clouds/columns.rs`, [the clouds' own](clouds-from-high-up.md).
 
-Door sum: `00000000`
+Door sum: `4fd0bfc1`
 
 ## In and out
 
@@ -27,8 +26,8 @@ In: the weather's map and its showers, the four shapes of the flat clouds, the w
 
 - **Low**: heaps, or a deck with a rolling top; level, frayed bases.
 - **Middle**: small heaps with sky between them where it is thin, a whole sheet the deeper in it, up to near the ice where it is deepest. Deep low ones under deep middle ones are one grey sheet from base to top: rain's.
-- **Towers**: a foot, a waist, a round head; a weak one ends lower. A strong one has ice round its head, and in it its anvil, thinner to the rim.
-- **The ice** is not marched: a layer a km and a half deep, asked once a ray, drawn out into strands along its wind; the ray takes it bit by bit as it goes, so that a storm that stands in it has as much before it as there is.
+- **Towers**: a foot, a waist, a round head; a weak one ends lower. A strong one has ice round its head, and in it its anvil, level on top, its underside rising to the rim.
+- **The ice** is not marched: a layer a km and a half deep, asked once a ray, drawn out into strands along its wind; the ray takes it bit by bit as it goes, so that a storm that stands in it has as much before it as there is; none within a storm's own cap.
 
 **The march** (`pass/cloudMarch.wgsl`) is at a quarter of the window's size, one ray of each four a frame, at most 96 steps: as far as the nearest cloud is, back by halves to where it was met, then by steps that grow as less is left to see.
 
@@ -43,11 +42,14 @@ A kind of cloud is one more field in `fieldOf_`: how far in it a place is, how t
 ## What must hold
 
 - The drift comes round where all three shapes do, `the_window_that_needs_it_most_is_made`.
-- They stand where the flat ones lie: a shape changed in `cloudColumns.wgsl` is changed in `clouded.wgsl`.
-- No ray's dice choose what it meets (which window, where the ice lies) nor where its light is asked (`towardsSun_`): each showed as rows of dots.
-- What hides the sun wholly is 1 in `AtEye::sun`, never nearly 1: the glare left shines through a storm.
 
 ## Why so
+
+They stand where the flat ones lie: a shape changed in `cloudColumns.wgsl` is changed in `clouded.wgsl` too.
+
+No ray's dice choose what it meets (which window, where the ice lies) nor where its light is asked (`towardsSun_`): each showed as rows of dots. And a cloud met after a long step is sought back to the pixel, or its wall stands in shelves round the eye.
+
+What hides the sun wholly is 1 in `AtEye::sun`, never nearly 1: the glare that was left shone through a cyclone.
 
 Columns read from point to point by a straight line, never by a curve that rests at each: that ribbed the far towers. The bulges stand out of a tower by less than half of what they cut in, or it has balls of cloud over it.
 

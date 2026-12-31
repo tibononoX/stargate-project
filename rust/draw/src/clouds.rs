@@ -37,8 +37,6 @@ pub struct Block {
     pub begins: [f32; 4],
     pub march: [f32; 4],
 }
-/// The order of a point's four rays, one a frame: never two beside each other in a row.
-const TURNS: [f32; 4] = [0.0, 3.0, 1.0, 2.0];
 
 #[derive(Default)]
 pub struct Clouds {
@@ -156,10 +154,8 @@ impl Scene {
         let whole = map.whole() && ready;
         self.clouds.marched = block.march[0] > 0.0;
         self.clouds.shown = whole && (block.much > 0.0 || block.rests[1] > 0.0);
-        let smooth = &self.aside.smooth;
-        let over_frames = smooth.edges == crate::smooth::Edges::Frames;
         let mut block = *block;
-        (block.march[2], block.march[3]) = if over_frames { (TURNS[smooth.turn(4) as usize], (smooth.turn(4096) / 4) as f32) } else { (0.0, 0.0) };
+        [block.march[2], block.march[3]] = self.aside.smooth.ray_of_four();
         // (Their numbers first: the columns are cut by them too.)
         if let Some(b) = self.data.buffers.get(BLOCK).filter(|_| whole) {
             queue.put(b, 0, bytemuck::bytes_of(&block));

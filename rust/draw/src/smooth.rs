@@ -138,6 +138,11 @@ impl Smooth {
     pub fn begins(&mut self) {
         (self.last, self.frame) = (None, 0);
     }
+    /// Of what sends one of a point's four rays a frame (the clouds near): which this frame's is, never two beside each other in a row, and how often that one was sent before. The first
+    /// alone where nothing is put together over the frames.
+    pub(crate) fn ray_of_four(&self) -> [f32; 2] {
+        if self.edges == Edges::Frames { [[0.0, 3.0, 1.0, 2.0][self.turn(4) as usize], (self.turn(4096) / 4) as f32] } else { [0.0, 0.0] }
+    }
     /// Which frame it is of so many, round and round.
     pub(crate) fn turn(&self, of: u32) -> u32 {
         self.frame % of
