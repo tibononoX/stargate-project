@@ -130,7 +130,7 @@ mod tests {
         assert!(f64::from(HOLE) + 1.0 <= f64::from(SIDE - 1) / 2.0);
         let corners = include_str!("../shaders/pass/water_corners.wgsl");
         assert!(corners.contains(&format!("const SIDE_: i32 = {SIDE};")));
-        assert!(include_str!("../shaders/beds.wgsl").contains(&format!("const BEDS_: f32 = {BEDS:.1};")));
+        assert!(include_str!("../shaders/beds.wgsl").contains(&format!("const BEDS_: f32 = {BEDS}.0;")));
         let (all, past) = net();
         assert_eq!((all.len(), past), (6 * 96 * 96, 6 * 44 * 44));
         assert!(all.iter().all(|n| u32::from(*n) < 97 * 97));
