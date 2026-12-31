@@ -57,6 +57,11 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
     let rain: f32 = min(both * 5.0, min(over, head - over));
     if (rain > out.into) { out = Field_(rain, 14.0, over / max(head, 0.05), 0.0, 0.08, 0.05); }
   }
+  // (A sheet that a tower stands in is lit as the tower is, by degrees: else a line lay across it at the sheet's top.)
+  let in_: f32 = smoothstep(-0.3, 0.3, tower);
+  out.up = mix(out.up, sqrt(share), in_);
+  out.swells = mix(out.swells, 1.1 * smoothstep(0.0, 0.2, share), in_);
+  out.heaps = mix(out.heaps, 0.42, in_);
   out.up = clamp(out.up, 0.0, 1.0);
   // (Heaped on their heads and sides; their bases, where the damp first turns to droplets, all but level.)
   out.heaps *= mix(0.3, 1.0, smoothstep(0.0, 0.3, out.up));
