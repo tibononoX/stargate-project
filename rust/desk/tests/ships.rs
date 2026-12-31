@@ -153,9 +153,12 @@ fn left_there((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown,
 /// The card lost with the ships in the view: drawn on the next, nothing of theirs left from the first.
 fn card_lost((card, pool): (&desk::card::Card, &Pool), (mut f, scene): (Flown, draw::scene::Scene)) {
     card.lose();
+    // (As the window does: let go of before another is made.)
+    let size = scene.size();
+    drop(scene);
     let next = common::card(false).expect("the card again");
     let trust = open::trust(&next, By::default(), &PathBuf::from("../cache"));
-    let mut scene = f.again(&next, pool, (scene.size(), common::PLAIN), trust).expect("all made again");
+    let mut scene = f.again(&next, pool, (size, common::PLAIN), trust).expect("all made again");
     f.settled(&next, pool, &mut scene).expect("settled");
     f.frame(&next, pool, &mut scene, 1.0 / 60.0).expect("a frame");
 }

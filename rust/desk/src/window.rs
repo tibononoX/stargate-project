@@ -294,8 +294,11 @@ impl Running {
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
             Some(f) => {
-                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &crate::files::cache(&o.root)))?;
-                next.much_as(scene.much());
+                // (The lost card's let go of first: held till all was made again, it took twice the room, more than a card of 4 GB has.)
+                let (size, much) = (scene.size(), scene.much());
+                drop(scene);
+                let mut next = f.again(card, &o.pool, (size, format), open::trust(card, o.told.by, &crate::files::cache(&o.root)))?;
+                next.much_as(much);
                 next
             }
             None => scene.again(&card.device, &card.queue, &o.pool, format)?,
