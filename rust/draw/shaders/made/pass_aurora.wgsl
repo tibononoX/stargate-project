@@ -65,7 +65,9 @@ fn gives_(kf: f32, n: Under_, rayed: bool, blur: f32) -> vec3f {
   let rayRun: f32 = f * (0.4 + 0.6 * act);
   let ray: f32 = along + above * (0.05 + 0.04 * dance) * turb(along / 400.0 + f * 0.015 + kf * 23.0);
   var rays: f32 = 0.3 + 0.7 * smoothstep(0.2, 0.9, mix(vnoise(ray / 9.0 + rayRun * 0.3 + kf * 13.0), 0.5, smoothstep(5.0, 16.0, blur)) * 0.65 + mix(vnoise(ray / 3.2 - rayRun * 0.7 + kf * 7.0), 0.5, smoothstep(1.8, 5.6, blur)) * 0.35);
-  rays *= 1.0 + 1.4 * pow(vnoise(ray / 34.0 - rayRun * 0.06 + kf * 5.0), 3.0);
+  // (Cubed by hand: by the card's own rounding the noise falls a hair under nought here and there, where a power is no number at all: the curtain had holes in stripes, a ladder's.)
+  let bright: f32 = vnoise(ray / 34.0 - rayRun * 0.06 + kf * 5.0);
+  rays *= 1.0 + 1.4 * bright * bright * bright;
   let cell: f32 = along / 160.0 + kf * 31.0;
   let id0: f32 = floor(cell);
   let blend: f32 = smoothstep(0.25, 0.75, fract(cell));
