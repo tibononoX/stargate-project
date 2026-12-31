@@ -120,7 +120,7 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     assert!(stood.touching, "{stood:?}");
     left_there((&card, &pool), (&mut f, &mut scene), (there, &want, stood));
     begun_again((&card, &pool), (&mut f, &mut scene), &from);
-    card_lost((&card, &pool), (f, scene));
+    card_lost((card, &pool), (f, scene));
 }
 
 /// The ships there: that gate's own two, and the jumper of world 3000.
@@ -159,41 +159,27 @@ fn a_lost_card_has_its_ships_again() {
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     f.settled(&card, &pool, &mut scene).expect("settled");
     f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
-    card_lost((&card, &pool), (f, scene));
+    card_lost((card, &pool), (f, scene));
 }
-fn card_lost((card, pool): (&desk::card::Card, &Pool), (mut f, scene): (Flown, draw::scene::Scene)) {
+fn card_lost((card, pool): (desk::card::Card, &Pool), (mut f, scene): (Flown, draw::scene::Scene)) {
     let mut held = desk::memory::Memory::default();
+    let name = card.name.clone();
     let mut told = |when: &str| {
         let gb = |v: Option<[u64; 2]>| v.map_or([0.0; 2], |v| v.map(|v| v as f64 / 1e9));
-        let h = held.held(&card.name);
+        let h = held.held(&name);
         println!("{when}: {:.2?} GB of the card, {:.2?} of the computer", gb(h.vram), gb(h.ram));
     };
     told("with its card");
     card.lose();
     told("lost");
-    // (As the window does: let go of before another is made.)
+    // (As the window does: it, and all that was on it, let go of. What they held counts among what the next may have.)
     let size = scene.size();
-    drop(scene);
+    drop((scene, card));
     told("its scene let go of");
     let next = common::card(false).expect("the card again");
     let trust = open::trust(&next, By::default(), &PathBuf::from("../cache"));
     let mut scene = f.again(&next, pool, (size, common::PLAIN), trust).expect("all made again");
     told("another scene made");
-    // DIAG
-    let d = next.device.clone();
-    next.device.set_device_lost_callback(move |why, said| {
-        let r = unsafe { d.as_hal::<wgpu::hal::api::Dx12>().map(|d| d.raw_device().GetDeviceRemovedReason()) };
-        println!("DIAG lost {why:?} {said}: {r:?}\n{}", std::backtrace::Backtrace::force_capture());
-    });
-    let name = next.name.clone();
-    std::thread::spawn(move || {
-        let (mut m, from) = (desk::memory::Memory::default(), std::time::Instant::now());
-        for _ in 0..240 {
-            let h = m.held(&name);
-            println!("DIAG {:.2} s: {:.2} GB", from.elapsed().as_secs_f64(), h.vram.map_or(0.0, |v| v[0] as f64 / 1e9));
-            std::thread::sleep(std::time::Duration::from_millis(250));
-        }
-    });
     f.settled(&next, pool, &mut scene).expect("settled");
     f.frame(&next, pool, &mut scene, 1.0 / 60.0).expect("a frame");
 }

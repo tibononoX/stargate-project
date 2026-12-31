@@ -23,6 +23,11 @@ pub const SCENES: usize = sim::near::SCENES_MOST;
 /// A world not there in so long never will be.
 pub const LONG: Duration = Duration::from_secs(60);
 
+/// Room for all the worlds held at once, each with so many squares.
+fn room(squares: usize, pool: &Pool) -> Worlds {
+    Worlds::new(1 + OTHERS + GONE_TO, squares, pool.hands())
+}
+
 pub struct Made {
     worlds: Worlds,
     id: Id<World>,
@@ -41,7 +46,7 @@ impl Made {
     /// `told`: the step it is at, again and again while it waits (`loading::STEPS`: its maps, then its gate).
     pub fn new(which: Which, (gate, today_s, keeper): (Stand, bool, Option<Keeper>), squares: usize, (pool, told): (&Pool, &mut dyn FnMut(usize))) -> Result<(Made, Arc<Placed>), String> {
         let from = Instant::now();
-        let mut worlds = Worlds::new(1 + OTHERS + GONE_TO, squares, pool.hands()).as_today(today_s);
+        let mut worlds = room(squares, pool).as_today(today_s);
         // (What the Ascended Editor saved, over the code's numbers: none on land held to today's.)
         worlds.saved = crate::saved::built();
         worlds.keeper = keeper;
@@ -157,5 +162,22 @@ impl Made {
     }
     pub fn waits(&self) -> bool {
         self.stars.is_some()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Ticket 265: a ship's neighbours all held, the gate still leads somewhere, and another world still opens.
+    #[test]
+    fn a_gate_leads_on_with_every_neighbour_held() {
+        let pool = Pool::new(1);
+        let mut worlds = room(1, &pool);
+        let own = worlds.ask(Which::gate(3000), Need::Idle, &pool);
+        let beside: Vec<_> = (1..=OTHERS as u32).map(|k| worlds.ask(Which::gate(3000 + k), Need::Idle, &pool)).collect();
+        assert!(own.is_some() && beside.iter().all(Option::is_some), "its own, and all its neighbours");
+        let gone: Vec<_> = [114, 11].map(|seed| worlds.ask(Which::gate(seed), Need::Idle, &pool)).into();
+        assert!(gone.iter().all(Option::is_some), "the world a gate leads to, and one opened: {gone:?}");
     }
 }
