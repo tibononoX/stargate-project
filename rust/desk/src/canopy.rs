@@ -62,6 +62,7 @@ impl Canopy {
         self.asked = Some(Asked { trees, small: HashMap::new(), left });
         if waits {
             self.asked_back(card, scene, usize::MAX);
+            card.1.send_all([]);
             if !cfg!(target_arch = "wasm32") {
                 card.0.poll(wgpu::PollType::wait_indefinitely()).ok();
             }
@@ -70,9 +71,11 @@ impl Canopy {
     /// So many more of its layers asked back.
     fn asked_back(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), scene: &Scene, most: usize) {
         let (Some(a), Some(far)) = (&mut self.asked, scene.trees_pictures()) else { return };
-        for layer in a.left.split_off(a.left.len().saturating_sub(most)) {
-            a.small.insert(layer, [0, 1].map(|k: usize| draw::pictures::ask_layers_at(device, queue, &far[k], (layer, 1), SMALLER)));
-        }
+        // (In one list, sent with the frame's: a list and a sending each, six a beat, were 70 to 90 ms of two seconds after an arrival, 2026-12-31.)
+        let layers = a.left.split_off(a.left.len().saturating_sub(most));
+        let each = layers.iter().flat_map(|layer| [0, 1].map(|k: usize| (&far[k], *layer)));
+        let mut asked = draw::pictures::ask_with_the_frame(device, queue, each, SMALLER).into_iter();
+        a.small.extend(layers.iter().filter_map(|layer| Some((*layer, [asked.next()?, asked.next()?]))));
     }
     /// Whether they are still to come.
     pub fn waits(&self) -> bool {
