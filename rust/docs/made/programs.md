@@ -159,7 +159,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | mean2 | 25 | means, pass/{mean2, window} |
 | others | 890 | bound, fromHigh, lowSun, made/{air, airFar, blocks, globe, pass_sky_corners, sky}, pass/{others, sky_corners}, world |
 | sky | 3388 | bent, bound, close, dead, fromHigh, gullies, hash, kinds, lattice, life, lowSun, made/{air, airFar, blocks, cover, crowns, globe, ground, inputs, pass_sky, pass_sky_corners, sky, turf}, northern, pass/{sky, sky_corners}, relief, rim, soils, stream, suns, suns_told, swift, world |
-| clouds | 1144 | bound, clouded, fromHigh, kit, lattice, lowSun, made/{air, airFar, blocks, crowns, globe, pass_sky_corners}, northernOn, pass/{clouds, sky_corners}, weather_seen, world |
+| cloudCast | 623 | bound, cloud_met, clouded, made/{blocks, crowns, pass_sky_corners}, pass/{cloudCast, sky_corners}, weather_seen, world |
+| clouds | 1187 | bound, cloud_met, clouded, fromHigh, kit, lattice, lowSun, made/{air, airFar, blocks, crowns, globe, pass_sky_corners}, northernOn, pass/{clouds, sky_corners}, weather_seen, world |
 | smooth | 487 | bound, made/blocks, pass/{smooth, window}, piece, smoothing, smoothing_told, suns_told, swift, tables |
 | tone | 988 | bound, clearing, falls, halo, hash, kinds, lattice, made/{blocks, cover, crowns, globe, relief, sky}, pass/{tone, tone_corners}, piece, shafts, smoothing, smoothing_told, soils, squeeze, suns, suns_told, swift |
 | glowFrom | 499 | bound, falls, made/{blocks, inputs, turf}, pass/{glowFrom, window}, piece, shafts, smoothing, smoothing_told, squeeze, suns_told |

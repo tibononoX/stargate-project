@@ -125,7 +125,7 @@ impl Scene {
     /// A beat: its map's share of it, `hours` since the epoch, the eye the way `eye` in its map's frame, the showers round it and how much of them is seen, then this frame's block. Whether its map is whole; its clouds
     /// are drawn once it is.
     pub fn clouds_told(&mut self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, of: (&Weather, &Placed), at: (f64, [f64; 3]), (showers, block): ((&[Shower], f32), &Block)) -> bool {
-        let ready = crate::list::FRAME.iter().find(|p| p.name == "clouds").is_some_and(|p| self.programs.ready(p));
+        let ready = crate::list::FRAME.iter().filter(|p| p.when == crate::list::When::Clouded).all(|p| self.programs.ready(p));
         let Some(map) = &mut self.clouds.map else { return false };
         map.rained(queue, encoder, showers.0, at, showers.1);
         map.beat(queue, encoder, of, at, 1);

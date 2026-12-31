@@ -33,7 +33,11 @@ struct Open {
     after: Vec<After>,
 }
 /// What is done once some orders are sent.
-type After = Box<dyn FnOnce() + Send>;
+#[cfg(not(target_arch = "wasm32"))]
+pub type After = Box<dyn FnOnce() + Send>;
+/// In a page nothing waits (`open`), so it is done at once, on the thread that asks: the card's things may not go to another there.
+#[cfg(target_arch = "wasm32")]
+pub type After = Box<dyn FnOnce()>;
 impl Open {
     /// All that waits, what was put last with it: to be sent before `belt.sent`, and before what is done after.
     fn all(&mut self) -> Option<(Vec<wgpu::CommandBuffer>, Vec<After>)> {
