@@ -1,7 +1,6 @@
-//! uses: apart, bound, falls, falls/shade, fromHigh, made/air, made/airNear, made/blocks, made/cover, made/globe, made/inputs, made/pieces, made/sky, packed, piece, sea, seaDepth, seaWaves, shallows, world
+//! uses: apart, beds, bound, falls, falls/shade, fromHigh, made/air, made/airNear, made/blocks, made/cover, made/globe, made/inputs, made/pieces, made/sky, piece, sea, seaDepth, seaWaves, shallows, topped, world
 
-// The water's own top, near the eye (docs/rust-plan/28-water, WA3): the land's pieces once more at their water's height (`apart_top` in the place of `apart_bed`), over all that
-// stands or lies under it. What is behind it is read off the picture as it is so far, where the way there meets it, bent as it goes in; it loses its colours by how deep it lies, and the
+// The water's own top, near the eye (docs/rust-plan/28-water, WA3), moved by its waves (WA6, pass/water_corners.wgsl), over all that stands or lies under it. What is behind it is read off the picture as it is so far, where the way there meets it, bent as it goes in; it loses its colours by how deep it lies, and the
 // water's own light comes to it, by the very laws the sheet farther off is painted by (seaDepth.wgsl, nearWaterPaint.wgsl); then what the top gives back, `seaWaved`'s.
 @group(3) @binding(30) var marks: texture_2d<u32>;
 // The picture as it was before this pass.
@@ -12,8 +11,6 @@ var<private> v_at: vec3f;
 
 // Water thinner than this gives back less and less, m: no hard line where it ends.
 const THIN_: f32 = 0.03;
-// Deeper than this nothing of its bed is looked for, m.
-const LOST_IN_: f32 = 40.0;
 
 // How far ahead what is drawn at a point of the window is, m; 0 where nothing is.
 fn aheadAt_(p: vec2i) -> f32 {
@@ -38,7 +35,7 @@ fn under_(p: vec2i, past: f32) -> Under_ {
     let told: u32 = textureLoad(u_g, p, 1, 0).y;
     let deep: f32 = waterFrom(told).x;
     sunkRead_(textureLoad(u_g, p, 0, 0).w);
-    return Under_(!flows_(told) && deep > 0.0 && past > -0.6, sunk_ * deep, deep);
+    return Under_(!flows_(told) && deep > 0.0 && past > -0.6, sunk_ * min(deep, LOST_IN_), deep);
   }
   return Under_(past > 0.0, past, past);
 }
@@ -78,29 +75,37 @@ fn bentTo_(from_: vec2f, into: vec3f, bed: f32, seen: ptr<function, Under_>) -> 
 }
 
 @fragment
-fn pixels(in: Packed) -> @location(0) vec4f {
+fn pixels(in: Topped) -> @location(0) vec4f {
   gl_FragCoord = in.at;
   grainAt_ = in.at.xy;
-  taken_(in);
-  v_at = in.at_k.xyz;
-  let px: f32 = max(0.7 * length(fwidth(v_at.xz)), 0.0005);
-  let slots: vec4i = slotsOf_(in);
-  let here: f32 = waterUnder_(slots.x, slots, v_abk);
-  if (sunk_ * 255.0 < 0.5 || here < -1.0) { discard; }
-  // From the eye to it (as `fromG` has it, its top under the land beside it).
-  let bent: f32 = (2.0 * dot(fr.u_up, v_q) + dot(v_q, v_q) / world_.R_) / world_.R_;
-  let long_: f32 = sqrt(1.0 + bent);
-  let dips_: f32 = 0.01 * max(0.0, 2.0 * world_.spacing_ / exp2(v_depth) - 20.0);
-  let high: f32 = select(max(v_at.y, fr.u_land.x), v_at.y, v_at.y < fr.u_land.x - dips_ - 0.01) + min(here, 0.0);
-  v_rel = (v_q - fr.u_lift + (high - world_.R_ * bent / (long_ * (1.0 + long_))) * v_way) * fr.u_eyeFrame;
+  v_rel = in.rel;
+  seaShift_ = v_rel.xz - in.laid.xy;
+  let off: f32 = length(v_rel);
+  let way: vec3f = v_rel / off;
+  // (How much of the view a pixel is, over the level water under it: by its own slopes it changed from one of its triangles to the next.)
+  let steep: f32 = max(-(v_rel.y - in.laid.z) / off, 0.002);
+  let turns_: f32 = length(fwidth(way));
+  let px: f32 = max(0.7 * off * turns_ * sqrt(1.0 + 1.0 / (steep * steep)), 0.0005);
+  let bed_: Bed_ = bedAt_(v_rel.xz);
+  if (!bed_.is_ || bed_.sunk * 255.0 < 0.5 || bed_.here < -1.0) { discard; }
+  // (Under a crest it is as much deeper.)
+  let lift: f32 = in.laid.z;
+  let here: f32 = bed_.here + lift;
+  sunk_ = bed_.sunk;
+  // Where that is on the planet and on its chart.
+  let dips_: f32 = 0.5 * dot(v_rel.xz, v_rel.xz) / world_.R_;
+  v_q = fr.u_eyeFrame * vec3f(v_rel.x, -dips_, v_rel.z);
+  v_way = fr.u_up + v_q / world_.R_;
+  v_at = vec3f(fr.u_eyeAt.x + v_rel.x, fr.u_eyeAt.y + v_rel.y + dips_, fr.u_eyeAt.z + v_rel.z);
   let top: f32 = 1.0 / in.at.w;
   let falls: f32 = -v_rel.y / top;
   let p: vec2i = vec2i(in.at.xy);
   let ahead: f32 = aheadAt_(p);
   let own_: f32 = sunk_;
   // (Nothing drawn behind it: as deep as its own bed there.)
-  var seen: Under_ = Under_(true, sunk_ * here, here);
+  var seen: Under_ = Under_(true, sunk_ * min(here, LOST_IN_), here);
   if (ahead > 0.0) { seen = under_(p, (ahead - top) * falls); }
+  if (land_(p) && seen.is_) { seen = Under_(true, max(seen.deep + lift, 0.0), max(seen.whole + lift, 0.0)); }
   if (!seen.is_) { discard; }
   // (No deeper than its own bed right under it: past the edge of a reef the way there runs on over the drop to a bed far off, and the slope between showed as deep sea.
   // Within 0.3 m what is seen there says it alone, or the water's edge moved with how fine its mesh is.)
@@ -109,10 +114,8 @@ fn pixels(in: Packed) -> @location(0) vec4f {
 
   // Which water it is: the sea's, or one inland; how it lies to the eye and to its light.
   let d: vec3f = normalize(v_way);
-  let off: f32 = length(v_rel);
-  let way: vec3f = v_rel / off;
   let look: vec3f = carried(fr.u_eyeTurn * -way, d, fr.u_chart[1]) * fr.u_chart;
-  let ofSea: bool = v_at.y < fr.u_land.x + 0.5;
+  let ofSea: bool = v_at.y - lift < fr.u_land.x + 0.5;
   let lake: f32 = select(1.0, 0.0, ofSea);
   let met: SeaMet_ = seaMet_(d, look, px, lake);
 
@@ -138,7 +141,7 @@ fn pixels(in: Packed) -> @location(0) vec4f {
 
   // What each colour loses on its way through it, and the water's own.
   let salt: f32 = clamp(waterFrom(textureLoad(u_g, p, 1, 0).y).z, 0.0, 1.0);
-  let takes: vec3f = select(INLAND_TAKES_, seaTakes_(shallowsWarm(v_climate.x - v_k.x)), ofSea);
+  let takes: vec3f = select(INLAND_TAKES_, seaTakes_(shallowsWarm(bed_.cold)), ofSea);
   // (Inland as it is painted farther off, green by what lives in it, where no floor shows through any more.)
   var own: vec3f = seaOwn_(seen.whole);
   if (!ofSea) { own = reflects(seaAt(-max(seen.whole, 4.0))); }
