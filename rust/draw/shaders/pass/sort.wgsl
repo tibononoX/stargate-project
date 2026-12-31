@@ -126,7 +126,8 @@ fn iceSquare_(at: vec2u, i: u32) {
     let one = textureLoad(u_g, vec2i(c), 0, 0);
     let two = textureLoad(u_g, vec2i(c), 1, 0);
     let px = max(0.7 * bitcast<f32>(one.w), 0.0005);
-    if (px > 0.12 || waterFrom(two.y).x >= -60.0) { continue; }
+    // (Only as bare as clear ice begins, 0.12 of world/rules/ice.wgsl `ICE_CLEARS_`, told at four metres of water for the whole, and a little less: a white glacier looks for none.)
+    if (px > 0.12 || waterFrom(two.y).x >= -60.4) { continue; }
     let q = bitcast<vec3f>(one.xyz);
     let in_ = wayIn_((q + bitcast<f32>(two.x) * normalize(fr.u_up + q / world_.R_) - fr.u_lift) * fr.u_eyeFrame);
     let its = vec4f(fr.u_eyeAt.xz + (q * fr.u_eyeFrame).xz, in_.xy * in_.z);
