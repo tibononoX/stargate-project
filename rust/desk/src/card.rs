@@ -119,6 +119,10 @@ impl Card {
     pub fn lost(&self) -> bool {
         self.lost.load(Relaxed)
     }
+    /// The same, for who asks from another thread.
+    pub(crate) fn lost_flag(&self) -> Arc<AtomicBool> {
+        self.lost.clone()
+    }
     /// Given up, and all it held let go of before this returns: that waits for the card to have done with it, and goes only as the device is asked again
     /// (else what is made on the next one finds the card as full as it was).
     pub fn empties(&self) {

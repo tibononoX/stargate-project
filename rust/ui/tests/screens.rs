@@ -30,6 +30,9 @@ fn settings_are_written_and_read_again() {
     assert_eq!(again.controls.controls(), c);
     // (What a file cannot say is the default; what is out of bounds, brought in.)
     assert_eq!(Settings::read("not json"), Settings::default());
+    // One word of another release's: the rest is as it was left, in its own part too.
+    let newer = Settings::read(r#"{"graphics":{"edges":"Some new way","limit":90},"game":{"wide":70},"sound":null}"#);
+    assert_eq!((newer.game.wide, newer.graphics.limit, newer.graphics.edges), (70.0, 90, Settings::default().graphics.edges));
     assert_eq!(Settings::read(r#"{"game":{"wide":400}}"#).game.wide, ui::settings::WIDES[1]);
     // (A file from when a player could hold the worlds' clock: that forgotten, the rest kept.)
     let old = Settings::read(r#"{"game":{"clock":"Held","wide":70,"units":"Feet"},"sound":{"whole":0.5}}"#);
@@ -52,8 +55,9 @@ fn every_slot_is_read_and_set_the_same_way() {
         }
     }
     assert_eq!(c, Controls::default());
-    assert_eq!(controls::key_name(&Key::of("ShiftLeft")), "Left Shift");
-    assert_eq!(controls::key_name(&Key::of("KeyW")), "W");
+    assert_eq!(controls::key_name(&Key::of("ShiftLeft"), &Default::default()), "Left Shift");
+    assert_eq!(controls::key_name(&Key::of("KeyW"), &Default::default()), "W");
+    assert_eq!(controls::key_name(&Key::of("KeyW"), &controls::Caps(vec![("KeyW", 'z')])), "Z", "a French one's");
 }
 
 /// A controller's Menu opens Esc's menu; its cross goes down it, A does what is in hand, B goes back; a bar in hand is set left and right.
@@ -481,6 +485,24 @@ fn the_pointer_is_a_hand_over_a_system_of_the_star_map() {
     for _ in 0..60 {
         looks(&mut s, [0.0, 0.0]);
     }
+    // (The wheel over its list of systems is the list's: the map behind stays as far as it was; over the map itself, it is nearer. Ticket 251.)
+    let mut wheels = |s: &mut Screens, p: [f32; 2]| {
+        looks(s, p);
+        let far = s.mapped_far();
+        s.frame(&mut Input { size: [1920, 1080], time: 3.0, pointer: Some(p), wheel: 1.0, ..Input::default() }, &here);
+        s.mapped_far() / far
+    };
+    let row = |s: &Screens| s.told.as_ref().and_then(|t| t.controls.iter().filter(|c| c.name.contains("World ")).find_map(|c| c.at.filter(|a| a[2] > 100.0))).unwrap_or_else(|| panic!("a row: {:?}", s.told.as_ref().map(|t| t.told(true))));
+    s.tells();
+    wheels(&mut s, [960.0, 700.0]);
+    let [x, y, w, h] = row(&s);
+    let (on_row, on_map) = (wheels(&mut s, [x + w / 2.0, y + h / 2.0]), wheels(&mut s, [960.0, 700.0]));
+    assert!(on_row == 1.0 && on_map < 0.9, "over a row {on_row}, over the map {on_map}");
+    let mut looks = |s: &mut Screens, p: [f32; 2]| {
+        t += 0.05;
+        s.frame(&mut Input { size: [1920, 1080], time: t, pointer: Some(p), ..Input::default() }, &here);
+        s.pointer
+    };
     let all: Vec<ui::CursorIcon> = (0..27 * 48).map(|k| looks(&mut s, [(k % 48 * 40 + 10) as f32, (k / 48 * 40 + 10) as f32])).collect();
     let hands = all.iter().filter(|c| **c == ui::CursorIcon::PointingHand).count();
     assert!(hands > 0 && hands < all.len() / 2, "a hand at {hands} of {} places", all.len());

@@ -56,3 +56,13 @@ pub fn sun_of(f: &desk::flown::Flown) -> f64 {
     light.sky.at(f.now(), None, &world::sky::Eye { up, frame: f.over.under.chart.frame(up), y, high: y, aloft: Some(1.0) }, &mut hour);
     light.sky.sun_out_there(&hour, 0, y)[0]
 }
+/// Two pictures apart over the pixels lit in either (a colour over 16 of 255 on the mean): the mean, and the most.
+pub fn lit_off(was: &[u8], now: &[u8]) -> (f64, u8) {
+    let lit = |p: &[u8]| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16;
+    let (mut sum, mut many, mut most) = (0.0, 0usize, 0u8);
+    for (a, b) in was.chunks(4).zip(now.chunks(4)).filter(|(a, b)| lit(a) || lit(b)) {
+        let off = (0..3).map(|c| a[c].abs_diff(b[c])).max().unwrap_or(0);
+        (sum, many, most) = (sum + f64::from(off), many + 1, most.max(off));
+    }
+    (sum / many.max(1) as f64, most)
+}

@@ -78,6 +78,19 @@ fn a_visit_that_stops_says_nothing_of_the_save() {
         Reports::ended_well(&logs)
     };
     assert_eq!([well(true), well(false), well(true)], [true, false, true]);
+    // Cut short while it was played for long (the power, Windows shut): gone on from; within its first minute, that place may be why.
+    let cut = |played: f64, fault: bool| {
+        let r = Reports::start(&logs, &Told::default());
+        r.plays(played);
+        // (What it knows is written again every five seconds.)
+        if fault {
+            r.write("a fault").expect("its report");
+        } else {
+            std::thread::sleep(std::time::Duration::from_millis(5500));
+        }
+        Reports::ended_well(&logs)
+    };
+    assert_eq!([cut(12.0, true), cut(400.0, true), cut(400.0, false)], [false, true, true]);
 }
 
 /// The last ten are kept.

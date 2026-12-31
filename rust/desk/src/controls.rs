@@ -9,7 +9,9 @@ use world::moment::{At, LOOKS};
 
 use crate::flown::Hands;
 
+mod capped;
 mod viewed;
+pub use capped::caps;
 
 /// How far a pixel of the mouse turns one's head in free view, radians (today's `LOOKS`).
 const HEAD: f64 = 0.0035;

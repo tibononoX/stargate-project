@@ -319,14 +319,21 @@ impl Telemetry {
     }
 }
 /// It ends: how, said (`end` false: on a fault), and the file waited for.
-impl Drop for Telemetry {
-    fn drop(&mut self) {
+impl Telemetry {
+    pub fn closes(&mut self) {
         self.faults();
         let how = if std::thread::panicking() { Some(FAULT) } else { self.ends };
         self.tell(json!({ "end": how != Some(FAULT), "how": how }));
         self.lines = None;
         if let Some(t) = self.thread.take() {
             let _ = t.join();
+        }
+    }
+}
+impl Drop for Telemetry {
+    fn drop(&mut self) {
+        if self.lines.is_some() {
+            self.closes();
         }
     }
 }

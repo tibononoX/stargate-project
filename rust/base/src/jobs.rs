@@ -18,6 +18,8 @@ pub enum Need {
     Ahead,
     Idle,
 }
+/// How its threads' names begin.
+pub const NAMED: &str = "pool ";
 const ROOM: usize = 4096;
 /// More places than jobs are asked at: their times take no memory in a frame.
 const PLACES: usize = 128;
@@ -304,7 +306,7 @@ impl Pool {
     pub fn with_more(always: usize, more: usize) -> Pool {
         let (mut pool, lives) = Pool::lives(always, more);
         for (k, life) in lives.into_iter().enumerate() {
-            match std::thread::Builder::new().name(format!("pool {k}")).spawn(life) {
+            match std::thread::Builder::new().name(format!("{NAMED}{k}")).spawn(life) {
                 Ok(t) => {
                     let _ = pool.wake[k].set(t.thread().clone());
                     pool.threads.push(t);
