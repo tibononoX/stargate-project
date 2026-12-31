@@ -60,6 +60,8 @@ pub struct Opened {
     pub told: Told,
     pub root: PathBuf,
     pub folder: PathBuf,
+    /// (Before the pool: let go of first, its watch over the pool's threads ends while they are there.)
+    pub late: base::late::Late,
     pub pool: Pool,
     pub reports: Arc<Reports>,
     /// When the program began.
@@ -98,6 +100,7 @@ pub fn open(mut o: Opened, page: Page) -> Result<(), String> {
     let app = App { o: Arc::new(o), page, coming: None, running: None, failed: None };
     let events = EventLoop::new().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Poll);
+    base::late::frames_here();
     run(events, app)
 }
 /// A page's events are the browser's: the loop is handed to it, and this returns at once.
@@ -631,6 +634,7 @@ impl App {
             WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed => r.clicked(),
             WindowEvent::MouseWheel { delta, .. } => r.wheeled(delta),
             WindowEvent::RedrawRequested => {
+                let _late = self.o.late.frame();
                 let asked = r.goes_on(&self.o);
                 let from = r.profiler.now();
                 match asked {

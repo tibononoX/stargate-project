@@ -378,6 +378,7 @@ impl Scene {
             data.grass(device);
         }
         (self.given, self.data) = (given, data);
+        self.tracked.forget();
         // (The trees' pictures are another world's: made again as its own come.)
         self.pictured = None;
         self.specks = None;

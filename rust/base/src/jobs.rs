@@ -376,6 +376,12 @@ impl Pool {
     pub fn threads(&self) -> usize {
         self.always.min(self.hands())
     }
+    /// Those of its own threads that go after all else on the computer (`late.rs`).
+    #[cfg(windows)]
+    pub(crate) fn after_others(&self) -> Vec<std::os::windows::io::OwnedHandle> {
+        use std::os::windows::io::AsHandle;
+        self.threads.iter().take(self.always).filter_map(|t| t.as_handle().try_clone_to_owned().ok()).collect()
+    }
     /// All its threads at work, or those alone that always are: while a world is waited for behind a loading screen, whose frames cost nothing, the
     /// computer's other half is of use too.
     pub fn all_hands(&self, on: bool) {
@@ -548,15 +554,23 @@ fn works(s: &Shared, more: Option<usize>) {
 }
 
 #[cfg(windows)]
-fn below_others() {
+pub(crate) const BELOW_NORMAL: i32 = -1;
+#[cfg(windows)]
+pub(crate) const ABOVE_NORMAL: i32 = 1;
+/// How a thread goes beside the others on the computer: this one, or the one told.
+#[cfg(windows)]
+pub(crate) fn goes(thread: Option<std::os::windows::io::RawHandle>, priority: i32) {
     #[link(name = "kernel32")]
     unsafe extern "system" {
-        fn GetCurrentThread() -> isize;
-        fn SetThreadPriority(thread: isize, priority: i32) -> i32;
+        fn GetCurrentThread() -> std::os::windows::io::RawHandle;
+        fn SetThreadPriority(thread: std::os::windows::io::RawHandle, priority: i32) -> i32;
     }
-    const BELOW_NORMAL: i32 = -1;
-    // SAFETY: this thread's own handle, and a priority Windows has.
-    unsafe { SetThreadPriority(GetCurrentThread(), BELOW_NORMAL) };
+    // SAFETY: this thread's own handle, or one its caller keeps open; a priority Windows has.
+    unsafe { SetThreadPriority(thread.unwrap_or_else(|| GetCurrentThread()), priority) };
+}
+#[cfg(windows)]
+fn below_others() {
+    goes(None, BELOW_NORMAL);
 }
 #[cfg(not(windows))]
 fn below_others() {}

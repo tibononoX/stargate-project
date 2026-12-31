@@ -12,8 +12,9 @@ use std::sync::{Mutex, PoisonError};
 
 use wgpu::util::StagingBelt;
 
-/// Taken at a time, bytes: a frame writes some hundred kilobytes. What is longer (a whole new list) goes the queue's own way, and is not kept.
-const CHUNK: u64 = 1 << 20;
+/// Taken at a time, bytes: a frame writes some hundred kilobytes, and at times a list of a megabyte and a little (the prints', `tracked.rs`). What is longer (a
+/// whole new list) goes the queue's own way, and is not kept.
+const CHUNK: u64 = 2 << 20;
 
 struct Open {
     device: wgpu::Device,

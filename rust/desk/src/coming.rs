@@ -84,6 +84,7 @@ impl Maker {
             let told = &mut |k, within| *step.lock().unwrap_or_else(PoisonError::into_inner) = (k, within);
             let (mut flown, scene) = Flown::new_told(&card, (*pool).borrow(), which, &from, window, trust, told)?;
             flown.others.ahead.kinds.ahead = true;
+            draw::recorders::ready(&card.device);
             Ok((flown, scene))
         };
         Ok(Maker { which, first: told.from.first.clone(), at, thread: begun(made)? })

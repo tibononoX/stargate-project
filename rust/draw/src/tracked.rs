@@ -45,10 +45,12 @@ pub struct Tracked {
     next: Vec<u8>,
     /// Where the eye was as all were told, on the chart, m. None: nothing is told yet.
     round: Option<[f64; 2]>,
+    /// Whether their world was told as one with no air.
+    airless: bool,
 }
 impl Default for Tracked {
     fn default() -> Tracked {
-        Tracked { each: Vec::with_capacity(ROOM), squares: vec![[0; NAMED]; ACROSS * ACROSS], next: vec![0; ACROSS * ACROSS], round: None }
+        Tracked { each: Vec::with_capacity(ROOM), squares: vec![[0; NAMED]; ACROSS * ACROSS], next: vec![0; ACROSS * ACROSS], round: None, airless: false }
     }
 }
 impl Tracked {
@@ -82,11 +84,20 @@ impl Tracked {
     }
     /// All of them told anew round the eye, the latest first (those past the room left out). `airless`: whether their world has no air.
     pub fn anew(&mut self, queue: &crate::writes::Queue, data: &Data, eye: [f64; 2], airless: bool, all: impl Iterator<Item = Told>) {
+        let mut all = all.peekable();
+        if all.peek().is_none() && self.none(airless) {
+            self.round = Some(eye);
+            return;
+        }
         let list = self.listed(airless, all);
-        self.round = Some(eye);
+        (self.round, self.airless) = (Some(eye), airless);
         if let Some(b) = data.buffers.get(LIST) {
             queue.put(b, 0, bytemuck::cast_slice(&list));
         }
+    }
+    /// Whether the card was told there are none, on a world like that: a whole list told each 16 m flown, a megabyte, else, to say so again.
+    fn none(&self, airless: bool) -> bool {
+        self.round.is_some() && self.each.is_empty() && self.airless == airless
     }
     fn listed(&mut self, airless: bool, all: impl Iterator<Item = Told>) -> Vec<[u32; 4]> {
         self.each.clear();
@@ -222,6 +233,20 @@ mod tests {
         }
         assert_eq!(told, [(3.0, 0.1), (2.0, 0.2)]);
         assert_eq!(m.faded([0.0, 0.0], 16.0, |m| m.kept.1 * 0.1).map(|k| m.each[k].left), Some(0.0));
+    }
+
+    /// None told, and none to tell: said once a world, and again where one has air and the other not.
+    #[test]
+    fn none_is_told_once() {
+        let mut m = Tracked::default();
+        assert!(!m.none(false), "nothing told yet");
+        m.round = Some([0.0; 2]);
+        assert!(m.none(false) && !m.none(true));
+        m.listed(false, [boot(1.0, 1.0)].into_iter());
+        assert!(!m.none(false), "one to take away");
+        m.listed(false, [].into_iter());
+        m.forget();
+        assert!(!m.none(false), "another card's, another world's");
     }
 
     /// Each of the ground's looks says how it takes a print; those of stone and of ice take none, all others some, none deeper than a decimetre.

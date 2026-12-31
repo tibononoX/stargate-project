@@ -47,6 +47,7 @@ pub mod programs;
 pub mod specks;
 pub mod sped;
 pub mod squares;
+pub mod recorders;
 pub mod rings;
 pub mod scene;
 pub mod screens;
