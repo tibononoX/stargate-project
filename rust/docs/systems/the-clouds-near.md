@@ -1,0 +1,59 @@
+# The clouds near
+
+## Job
+
+A world's clouds with a thickness: seen from under them, beside them, from over them and from inside, out to 240 km and up to some 40 km high, where [the flat ones](clouds-from-high-up.md) take their place by 80. Weather 5 of [the weather's plan](../../../docs/rust-weather-plan/12-phases.md), begun on 2026-12-31.
+**Not its job**: what the weather is ([weather and wet ground](weather-and-ground.md)); the clouds from higher up and farther off, and their shade ([clouds from high up](clouds-from-high-up.md)); rain, flashes and fog (weather 7, 10 and 11).
+
+## Owns
+
+- `draw/src/clouds/columns.rs`
+- `draw/shaders/cloud_field.wgsl`, `draw/shaders/cloud_lit.wgsl`
+- `draw/shaders/pass/cloudColumns.wgsl`, `draw/shaders/pass/cloudMarch.wgsl`, `draw/shaders/pass/cloudKept.wgsl`
+
+**Door**: `clouds::columns`: `Columns` (`new`, `beat`, `strip`, `whole`); `Scene::clouds_near`; `desk::clouded`: `MARCHED`, `REACH`, `near`.
+
+Door sum: `00000000`
+
+## In and out
+
+In: the weather's map and its showers, the four shapes of the flat clouds, the wind aloft at the eye, the frame's depth. Out: a picture at half the window's size (each point's light, and what it lets through; how far off its clouds are), laid by the pass that lays the flat ones.
+
+## How it is built
+
+**What stands over each place is worked out ahead** (`pass/cloudColumns.wgsl`): three windows round the eye, 24, 96 and 384 km to each side, 768 points each way, a strip a frame. Told of a place: how deep in a low cloud, a middle one and a tower it is (under nought: out of it), how much ice hangs over it, its low clouds' base and thickness, how heaped they are and how much they cover. It is cut by the shapes the flat ones are cut by, so that both stand in the same place. Two pictures of each window, one read while the other is made; again once the eye has gone an eighth of it, or its clouds a tenth of a point.
+
+**A cloud is a distance to its outside, km** (`fieldOf_`, `cloudIn_`), not a noise asked at each step: a ray strides over clear air by it. Two of the shapes, 3.1 and 0.57 km wide, heap and fray that outside, a third, 17.67 km, swells the towers. So what is told must be a true distance: a tower told by its height over each place had no bulge on its sides.
+
+- **Low**: heaps, or a deck with a rolling top; level, frayed bases.
+- **Middle**: small heaps with sky between them where it is thin, a whole sheet the deeper in it, up to near the ice where it is deepest. Deep low ones under deep middle ones are one grey sheet from base to top: rain's.
+- **Towers**: a foot, a waist, a round head; a weak one ends lower. A strong one has ice round its head, and in it its anvil, thinner to the rim.
+- **The ice** is not marched: a layer a km and a half deep, asked once a ray, drawn out into strands along its wind.
+
+**The march** (`pass/cloudMarch.wgsl`) is at a quarter of the window's size, one ray of each four a frame, at most 96 steps: as far as the nearest cloud is, back by halves to where it was met, then by steps that grow as less is left to see.
+
+**Its light**: how deep a place is towards the sun, in seven steps to 18 km (near by with the heaps, then the masses, then storms alone, whose shadows lie far over a deck at a low sun); then what comes straight, what was sent round once, and what went deep, which loses its hue. The ice dims the sun on what is under it, less the lower the sun: that light went through it hundreds of km off.
+
+**Put together** (`pass/cloudKept.wgsl`) at half the size: this frame's ray, and the three others where they were a frame ago, moved by how far off those clouds are and held within what the rays round them show.
+
+## What is modular
+
+A kind of cloud is one more field in `fieldOf_`: how far in it a place is, how thick it is, how it swells, heaps and frays. What it needs told of a place is a number of a column.
+
+## What must hold
+
+- The drift comes round where all three shapes do, `the_window_that_needs_it_most_is_made`.
+- They stand where the flat ones lie: a shape changed in `cloudColumns.wgsl` is changed in `clouded.wgsl`.
+- No ray is moved by its dice where its light is asked (`towardsSun_`, the ice): that was the most of the grain.
+
+## Why so
+
+Columns read from point to point by a straight line, never by a curve that rests at each: that ribbed the far towers. The bulges stand out of a tower by less than half of what they cut in, or it has balls of cloud over it.
+
+## Cost
+
+Not timed yet.
+
+## State
+
+Built, and looked at on world 3000 from 2 m to 60 km, noon to midnight, and on world 47 over a cyclone (2026-12-31). Not looked at yet: beside photographs, in fast flight, on snow worlds, in the cockpits, in the browser. Not there: rows of small heaps along the wind, clouds mirrored in water, the eye opening under a deck. From 200 km the flat ones have dark grains in places.

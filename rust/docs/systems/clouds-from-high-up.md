@@ -2,8 +2,8 @@
 
 ## Job
 
-A world's clouds as one sees them from orbit, from very high, and, a stand-in till weather 5, from the ground as one flat sheet, with their shade on the land, from its weather's map. Behind the weather's switch, on by itself since 2026-12-27 (the owner). [The weather's plan, 07 and weather 4](../../../docs/rust-weather-plan/12-phases.md).
-**Not its job**: what the weather is ([weather and wet ground](weather-and-ground.md)); the map it reads ([its map on the card](the-weathers-map.md)); clouds with a thickness, seen from near or flown through (weather 5 and 6).
+A world's clouds as one sees them from orbit and from very high, and far off from anywhere, with their shade on the land, from its weather's map. Behind the weather's switch, on by itself since 2026-12-27 (the owner). [The weather's plan, 07 and weather 4](../../../docs/rust-weather-plan/12-phases.md).
+**Not its job**: what the weather is ([weather and wet ground](weather-and-ground.md)); the map it reads ([its map on the card](the-weathers-map.md)); clouds with a thickness, seen from near or flown through ([the clouds near](the-clouds-near.md)).
 
 ## Owns
 
