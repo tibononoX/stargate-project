@@ -211,6 +211,8 @@ pub struct Land {
     pub lacks: bool,
     /// Whether a beat may take as long as it needs, nothing of it being seen (a loading screen's): more made in each.
     pub hurried: bool,
+    /// How many pages one that is seen may have made (`PAGING`; fewer where the card cannot follow).
+    pub paged_most: usize,
     /// No room left for the pieces its shadow lacks: they are not asked for.
     crowded: bool,
     /// How many pieces the eye goes through, and its shadow past those or lacks, the last beat.
@@ -300,6 +302,7 @@ impl Land {
             paging: Vec::with_capacity(PAGING_HURRIED),
             lacks: false,
             hurried: false,
+            paged_most: PAGING,
             crowded: false,
             asked_for: [0; 2],
             shade_share: 1.0,
@@ -626,7 +629,7 @@ impl Land {
         }
         self.pages.settle();
         self.paging.clear();
-        while !self.lacks && self.paging.len() < if self.hurried { PAGING_HURRIED } else { PAGING } {
+        while !self.lacks && self.paging.len() < if self.hurried { PAGING_HURRIED } else { self.paged_most } {
             let Some(page) = self.pages.to_make() else { break };
             let (Some(n), Some(layer)) = (page.over(), self.pages.slot(page)) else { break };
             let (Found::Own(piece), Some(slot)) = (self.held.get(n), self.held.slot(n)) else {
@@ -703,7 +706,7 @@ impl Burning {
 }
 
 /// How many pages may be made in a beat; in one that nobody sees (`Land::hurried`): some 500 are made as one lands, and were waited for longer than all else.
-const PAGING: usize = 4;
+pub const PAGING: usize = 4;
 pub const PAGING_HURRIED: usize = 64;
 
 /// The four sides of a box seen from the eye so (`see`), as `Seen::sides` are told.

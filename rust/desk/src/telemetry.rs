@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use crate::reports::Reports;
 
 pub mod did;
+pub mod land;
 pub mod options;
 mod sent;
 
@@ -74,6 +75,8 @@ pub struct Place {
     pub world: String,
     pub high: f64,
     pub foot: bool,
+    /// What was made of its land since the last line (`land::Made::told`).
+    pub land: Value,
 }
 
 /// Sums by name, and of their squares, in the order they came.
@@ -302,11 +305,11 @@ impl Telemetry {
         }
         let frames = f64::from(self.cpu.0.max(1));
         let of = |by: &dyn Fn(&str) -> f64| thousandth(self.cpu.1.iter().map(|(n, ms, _)| by(n) * ms).sum::<f64>().max(0.0) / frames);
-        let Place { world, high, foot } = place();
+        let Place { world, high, foot, land } = place();
         let (times, seen) = (self.times.told(), std::mem::take(&mut self.seen));
         self.tell(json!({
             "for": seconds(since), "frames": self.frames, "longest": thousandth(self.longest), "times": times, "seen": seen,
-            "world": world, "high": thousandth(high), "foot": foot,
+            "world": world, "high": thousandth(high), "foot": foot, "land": land,
             "card": means(&self.card.1, f64::from(self.card.0)),
             "work": of(&|n| works(n) as f64), "wait": of(&|n| f64::from(u8::from(waits(n)))),
             "cpu": spreads(&self.cpu.1, frames),
@@ -471,7 +474,7 @@ mod tests {
         t.late(120_000_000, &profiler.since(0));
         t.since = Instant::now().checked_sub(EACH).ok_or("too soon after the computer's start")?;
         t.read = read;
-        t.told(Some(&[("sky", 0.5), ("the land", 2.0)]), &profiler, || Place { world: "3000".into(), high: 1.7, foot: true });
+        t.told(Some(&[("sky", 0.5), ("the land", 2.0)]), &profiler, || Place { world: "3000".into(), high: 1.7, foot: true, land: json!([["pieces", 2.0, 16.0]]) });
         drop(t);
         let all = [RUNS, SENT].map(|which| runs(&folder, which));
         assert_eq!(all.each_ref().map(Vec::len), [KEPT, KEPT]);
@@ -481,6 +484,7 @@ mod tests {
         assert_eq!((&lines[0]["facts"]["world"], &lines[0]["who"], &lines[0]["size"]), (&json!("3000"), &json!("a trial"), &json!([320, 180])));
         assert_eq!((&lines[1]["first"], &lines[2]["late"], &lines[2]["of"][0]), (&json!(true), &json!(120.0), &json!(["drawn", 4.0])));
         let l = &lines[3];
+        assert_eq!(l["land"], json!([["pieces", 2.0, 16.0]]));
         assert_eq!((&l["frames"], &l["longest"], &l["foot"], &l["card"]), (&json!(5), &json!(9000.0), &json!(true), &json!([["sky", 0.5], ["the land", 2.0]])));
         assert_eq!(l["times"], json!([[16.0, 1], [40.0, 2], [140.0, 1], [2000.0, 1]]), "how many frames took how long");
         assert_eq!(l["seen"], json!([0, 3, 0, 0, 0, 0, 0, 2]), "for how many refreshes each was seen");

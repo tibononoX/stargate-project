@@ -22,7 +22,7 @@ pub const RINGS: usize = 6;
 pub const SIDE: u32 = 2048;
 const TILE: u32 = 512;
 const ACROSS: u32 = SIDE / TILE;
-const A_FRAME: usize = 4;
+pub const A_FRAME: usize = 4;
 const GOING_ON: usize = 2;
 /// How many boxes a frame are painted again (`Rings::again`), in one that paints fewer than two tiles.
 const BOXES: usize = 2;
@@ -186,6 +186,8 @@ pub struct Rings {
     again: VecDeque<Part>,
     /// How many tiles were painted since they were made: for timings.
     pub painted: usize,
+    /// The most painted in a frame, where the card cannot follow (`Scene::tiles_most`).
+    pub most: usize,
     /// For how many beats more their means are measured, and of which of them it was last.
     settling: u32,
     meant: [[f32; 4]; RINGS],
@@ -310,7 +312,7 @@ impl Rings {
                 see,
             });
         }
-        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], finest: 0, last: [0.0; 2], went: 0.0, again: VecDeque::with_capacity(64), painted: 0, settling: 0, meant: Zeroable::zeroed(), runs: Vec::with_capacity(2 * ROOM) })
+        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], finest: 0, last: [0.0; 2], went: 0.0, again: VecDeque::with_capacity(64), painted: 0, most: A_FRAME, settling: 0, meant: Zeroable::zeroed(), runs: Vec::with_capacity(2 * ROOM) })
     }
 
     /// Which are kept.
@@ -381,7 +383,7 @@ impl Rings {
         let (Some(Made::Draws(pack)), Some(Made::Draws(ringed))) = (by.programs.get("pack", None), by.programs.get("ringed", None)) else { return };
         let lacks = |r: &Ring, tile: [i64; 2], k: usize| (!r.painted(tile) || (whole && r.rough[Ring::slot(tile)])) && lies_within(tile, k, eye, clear);
         let waiting: usize = kept.clone().map(|k| self.each[layer(k)].wanted().iter().filter(|t| lacks(&self.each[layer(k)], **t, k)).count()).sum();
-        let most = if waiting > 2 * ACROSS as usize { A_FRAME } else { GOING_ON };
+        let most = if waiting > 2 * ACROSS as usize { A_FRAME } else { GOING_ON }.min(self.most);
         let (mut slot, mut runs) = (0, core::mem::take(&mut self.runs));
         for k in kept {
             for tile in self.each[layer(k)].wanted() {
