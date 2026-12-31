@@ -20,7 +20,7 @@ What light the sea, a lake and a river send to the eye: the sky and the star off
 - `world/rules/apart.wgsl`
 - `draw/shaders/beds.wgsl`, `draw/shaders/pass/bed.wgsl`, `draw/shaders/pass/bed_corners.wgsl`
 - `draw/shaders/topped.wgsl`, `draw/shaders/pass/water_corners.wgsl`
-- `draw/shaders/pass/water.wgsl`
+- `draw/shaders/pass/water.wgsl`, `draw/shaders/pass/water_laid.wgsl`
 - `draw/src/waters.rs`
 
 **Door**: `seaWaved` (the water's own colour, how much of it is open water, the way up there, the way looked, the star's, a pixel's width, a lake or the sea, the sky's light and the star's; out: what is seen), called by `litBy` for the sea and by the near land's shaders for lakes and rivers. `seaFirst` (a way, its place, a pixel's width, its surface's up, its map and its water there; out: what is told of it before its floor), then `openSea` (that, how high its floor stands, the same place; out: its colour, how much is open water), for a pixel with nothing but sea in it; `seaLies`, the same colour for the coasts of `groundAt`: one sea, not two.
@@ -58,7 +58,8 @@ In: `Moment::waves` (what makes the waves, what reads them). `u_seaWaves` (`worl
   A ring's last points slide onto the next one's net, so no edge opens. Each is moved by the pictures' own heights (`waveMoved_`), waves of four edges and more alone, up and towards the crests, which are sharper than the troughs
   (`SEA_PINCHED_`; how high for how it leans: `Told::tall`). No wave stands higher than its water allows; none rises over an eye near it. The pixel reads its waves where the point lay before it was moved (`seaShift_`).
 - **The water from above** (`beds.wgsl`, `pass/bed.wgsl`): the net knows nothing of the land, so the land's pieces in view are first drawn flat from above into a picture of 768 by 768 points of 2 m: how deep, how high its level top, how much is drawn apart, how cold.
-- **Its own depth first** (`topped`), so that a crest hides what is behind it and each pixel is lit once.
+- **Its own depth first** (`topped`), so that a crest hides what is behind it and each pixel is lit once; then in the frame's (`pass/water_laid.wgsl`), for what is laid over the view by how far it is (the clouds, the smoothing, the marks on the land).
+- **A deep sea is as warm as its surface** (`sunkAt_`): the warmth a point keeps is brought to the sea's level from its floor, some 26 degC colder 4 km down, and all deep water was taken for water that may be ice, so left flat.
 - **Seen through, near the eye** (WA3, 2026-12-30): to 160 m, 470 where waves stand (`Waves::reach`), the land under the sea and under lakes is drawn at its bed (`sunk_`, `apart.wgsl`), and its water's top by a pass of its own after all that stands in it (`pass/water.wgsl`). It reads a copy of the view as it was before it, follows the way in, bent by the top's lean (1.333), to what is drawn there (`bentTo_`), and takes each colour by how deep the bed lies right under the top, less what is painted already on what is seen. Between 160 and 240 m (470 and 700) less and less is
   drawn apart, the rest painted on the land by the same losses. Its edge is where the land's own told depth is nought. None where there may be ice, by a river, or with the eye under water.
 - **The floor near the eye is the one drawn** (`floorHere_`): to 500 m from the eye, none of it past 1,500, how deep it lies is told by the land's points, not worked out again a pixel at a time, which was a metre or two otherwise. Not under some 150 to 240 m: a point tells no more than 256.
@@ -117,4 +118,4 @@ A dead calm mirror with one hard spot stood under 20 km, black where no star was
 
 ## State
 
-Works: the owner's "make sea look realistic too (not full water work ye)" (2026-12-21). Since 2026-12-30 its waves are a real sea's and break white (WA1, WA2). The surface is still flat, only lit as waves (its heights are WA6's): from under some 3 m of height it shows at the water's edge. From over it, near the eye, one sees into the sea and the lakes, bent and by true depth (WA3); a river is a sheet still. Where the bed drops at once, as at some shores just under the water's level, a faint line shows (rust-plan/28, WA7). From under it no wave is seen, the bed has no plants of its own, and steps sound as on dry ground.
+Works: the owner's "make sea look realistic too (not full water work ye)" (2026-12-21). Since 2026-12-30 its waves are a real sea's and break white (WA1, WA2). Near the eye its surface stands up as they do, crests before the horizon (WA6, 2026-12-31), flat past some 700 m and where it may freeze. From over it, near the eye, one sees into the sea and the lakes, bent and by true depth (WA3); a river is a sheet still. Where the bed drops at once, as at some shores just under the water's level, a faint line shows (rust-plan/28, WA7). From under it no wave is seen, the bed has no plants of its own, and steps sound as on dry ground.
