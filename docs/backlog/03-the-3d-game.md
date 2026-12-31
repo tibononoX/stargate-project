@@ -142,6 +142,8 @@ Waits on: its turn (the shadow), the owner (the rest).
 A DHD whose dial is blown open, as on the photograph they sent (kept with the show's references, the tag `Broken DHD`): a ragged hole where the dome and most of the keys were, the hollow head
 under it, some keys left at its edge; its rim, its arms and its legs whole. In the Rust game: a second head of `rust/forms/src/dhd/` (`head.rs`, `mesh.rs`), its stand and its bronze as they are
 (`rust/draw/shaders/metal.wgsl`). To settle with the owner: on which worlds it stands, and how one leaves a world whose DHD is broken (dialled by hand, by the jumper's own DHD, or not at all).
+**The ring turned by hand to dial** comes with it (the owner, 2026-12-31: "we'll later add manual ring move to dial it by hand"): the address one goes to then glows on the ring, its next
+symbol brighter; that part is built (`Gated::on_its_ring`, `rust/desk/src/gated.rs`), shown wherever `Dhded::works` is false.
 Waits on: the owner (later).
 
 ### The gate's light set by hand (the owner, 2026-12-14: "give me sliders to edit the gate's light and color, but later")
