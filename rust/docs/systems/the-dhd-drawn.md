@@ -46,7 +46,7 @@ In: the gate's address and point of origin (which keys it has, which symbol each
 
 ## What is modular
 
-Another gate's DHD: `Dhded::new` with its address and point of origin.
+Another gate's DHD: `Dhded::new` with its address and point of origin. One that does not dial: `Dhded::works` false (every one works today): the address then glows on [the gate's ring](the-gate-drawn.md).
 
 ## What must hold
 
