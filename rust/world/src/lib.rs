@@ -4,7 +4,6 @@
 pub use land_given as given;
 pub use land_ground as ground;
 pub use land_places as places;
-#[allow(non_snake_case)]
 pub use land_rest::{bushPlaces, clusters, fields, gateLand, land, lies, mapCover, roof, stonesUnder, tile, under, weatherRule, winds};
 
 pub mod bend;

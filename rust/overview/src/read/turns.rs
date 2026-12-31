@@ -25,7 +25,7 @@ const MERGED: [&str; 2] = ["stargate-game", "optimization"];
 /// How long a run of pictures lets others go before it while another one runs.
 pub const PASSED_MS: i64 = 5 * 60_000;
 /// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
-const DEAD_MS: i64 = 100_000;
+pub(super) const DEAD_MS: i64 = 100_000;
 /// A copy opened to be driven.
 pub const OPENS: &str = "open";
 /// What the script goes by for a third turn (scripts/turnLoad.mjs): "of late", the memory free it wants, what the owner's own programs take of the processor,
@@ -646,7 +646,7 @@ pub struct Reading {
     caught: Arc<Vec<(i64, String)>>,
     names: Vec<String>,
     notes: Vec<Note>,
-    laptop: Asking,
+    pub laptop: Asking,
 }
 impl Reading {
     pub fn read(&mut self, dir: &Path, now: i64) -> Turns {
