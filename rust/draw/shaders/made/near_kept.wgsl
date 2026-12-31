@@ -837,10 +837,10 @@ fn main_() {
 
 var<private> o: vec4f;
 
-// Whether a pixel is its planet's sea and nothing else (`farShare`, whole there): water stands over it, under the sea's level, and no lamp falls on it, whose
+// Whether a pixel is its planet's sea and nothing else (`farShare`, whole there): a quarter of a metre of water or more over it, under the sea's level, and no lamp falls on it, whose
 // light its bed gives back.
 fn seaWhole_() -> bool {
-  if (!waterKept() || drowned() || sealess_ > 0.0 || pieceWater_.x <= 0.0 || v_at.y >= fr.u_land.x + 0.5 || gate_.lavaOn_.x > 0.0) {
+  if (!waterKept() || drowned() || sealess_ > 0.0 || pieceWater_.x < 0.25 || v_at.y >= fr.u_land.x + 0.5 || gate_.lavaOn_.x > 0.0) {
     return false;
   }
   if (torch_.torchAt_.w > 0.0 && distance(v_rel, torch_.torchAt_.xyz) < torch_.torchTo_.w) {
