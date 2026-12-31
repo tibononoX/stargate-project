@@ -145,7 +145,7 @@ fn a_grove_s_culms_stop_him_one_by_one() {
     // (A grown grove wherever the climate has one now, looked for from where one stood; then he stands 15 m from it.)
     let at = |on| From { place: [0.0, 0.0, 1.7, 0.0, 0.0], on: Some(on), hour: Some(18.0), now: Some(1_766_332_504_044.0), ..From::default() };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(35), &at([15.5902545, -76.8731329]), ([320, 180], common::PLAIN), trust).expect("a world");
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(35), &at([15.5701655, -76.8719615]), ([320, 180], common::PLAIN), trust).expect("a world");
     let on = a_grown_grove(&mut f);
     f.begun_as(&at(on), &card, &mut scene);
     f.settled(&card, &pool, &mut scene).expect("settled");
@@ -176,13 +176,18 @@ fn a_grove_s_culms_stop_him_one_by_one() {
     }
     assert!(posts.iter().all(|p| p[2] < 0.3), "one post for the whole grove: {posts:?}");
 
-    // (The culm farthest from every other post, so that nothing else stops him; run at from 2 m off, on its clear side.)
+    // (The culm farthest from every other post, so that nothing else stops him; run at till he has come no nearer for half a second.)
     let clear = |c: &[f64; 3]| posts.iter().filter(|p| (p[0] - c[0]).hypot(p[1] - c[1]) > 1e-3).map(|p| (p[0] - c[0]).hypot(p[1] - c[1])).fold(f64::INFINITY, f64::min);
     let culm = *culms.iter().max_by(|a, b| clear(a).total_cmp(&clear(b))).expect("culms");
-    let mut nearest = f64::INFINITY;
-    for _ in 0..240 {
+    let (mut nearest, mut still) = (f64::INFINITY, 0);
+    for _ in 0..900 {
         let [x, _, z] = f.walking.feet().expect("on foot");
-        nearest = nearest.min((x - culm[0]).hypot(z - culm[1]));
+        let off = (x - culm[0]).hypot(z - culm[1]);
+        still = if off < nearest - 1e-3 { 0 } else { still + 1 };
+        nearest = nearest.min(off);
+        if still > 30 {
+            break;
+        }
         f.step(&Asked { walks: true, foot: [0.0, -1.0], yaw: (-(culm[0] - x)).atan2(-(culm[1] - z)), pace: 1, ..Asked::default() });
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
     }
