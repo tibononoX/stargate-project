@@ -87,18 +87,17 @@ struct Grows {
 }
 impl Grows {
     fn new(of: Vec<(String, Kinds)>, p: &Placed) -> Grows {
-        let size = p.mapped.map.size;
         let wall = |k: &Kinds| matches!(k, Kinds::Thing(k) if p.mapped.stones().iter().zip(stones::KINDS).any(|(s, n)| n == *k && s.way.stands()));
         let walls = of.iter().all(|(_, k)| wall(k));
         let has = |tree: bool| of.iter().any(|(_, k)| matches!(k, Kinds::Tree(..)) == tree);
         let strewn = if walls {
-            vec![Strewn::new(size, What::Big)]
+            vec![Strewn::new(What::Big)]
         } else if has(false) {
-            vec![Strewn::new(size, What::Big), Strewn::new(size, What::Small)]
+            vec![Strewn::new(What::Big), Strewn::new(What::Small)]
         } else {
             Vec::new()
         };
-        Grows { woods: has(true).then(|| Woods::new(size)), strewn, round: if walls { WALLS } else { THINGS }, of }
+        Grows { woods: has(true).then(|| Woods::default()), strewn, round: if walls { WALLS } else { THINGS }, of }
     }
     /// The greatest of them there.
     fn greatest(&mut self, p: &Placed, d: V3) -> Option<Near> {

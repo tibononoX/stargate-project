@@ -207,7 +207,6 @@ pub fn lean_on(mut high: impl FnMut(f64, f64) -> Option<f64>, g: [f64; 2], [x, z
 const TRUNK: f64 = 0.8;
 /// The trees of the tiles round an eye, kept as the eye goes.
 pub struct Woods {
-    ground: Ground,
     maker: Maker,
     keys: Vec<TileKey>,
     /// The squares read last (`squares`).
@@ -219,11 +218,12 @@ pub struct Woods {
     /// How far each kind's crown reaches as its trees stand on this world, m: what its gate keeps off goes by it. None: not asked yet.
     crowns: Option<Vec<f64>>,
 }
-impl Woods {
-    /// For maps of so many cells along a face's side.
-    pub fn new(size: usize) -> Woods {
-        Woods { ground: Ground::new(size), maker: Maker::default(), keys: Vec::new(), read: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), near: Vec::with_capacity(4 * KEPT), crowns: None }
+impl Default for Woods {
+    fn default() -> Woods {
+        Woods { maker: Maker::default(), keys: Vec::new(), read: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), near: Vec::with_capacity(4 * KEPT), crowns: None }
     }
+}
+impl Woods {
     /// Another world's forgotten.
     pub fn clear(&mut self) {
         self.held.clear();
@@ -296,15 +296,19 @@ impl Woods {
         let squares = &self.read;
         let middle = |v: i32| (f64::from(v) + 0.5) * f64::from(TILE);
         let d = p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j)));
-        if !self.ground.hold(p, d, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
-            return None;
-        }
         let mut bed = [[0.0; N]; N];
-        for (b, row) in bed.iter_mut().enumerate() {
-            for (a, h) in row.iter_mut().enumerate() {
-                let (i, j) = (t.i * TILE + a as i32 * LOW_STEP, t.j * TILE + b as i32 * LOW_STEP);
-                *h = self.ground.bed(p, p.globe.from_map(p.lattice.way(t.face, f64::from(i), f64::from(j))));
+        let read = Ground::lent(p, |ground| {
+            let there = ground.hold(p, d, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1));
+            for (b, row) in bed.iter_mut().enumerate().filter(|_| there) {
+                for (a, h) in row.iter_mut().enumerate() {
+                    let (i, j) = (t.i * TILE + a as i32 * LOW_STEP, t.j * TILE + b as i32 * LOW_STEP);
+                    *h = ground.bed(p, p.globe.from_map(p.lattice.way(t.face, f64::from(i), f64::from(j))));
+                }
             }
+            there
+        });
+        if !read {
+            return None;
         }
         let (each, across) = ((PATCH / LOW_STEP) as usize, (TILE / PATCH) as usize);
         Some(core::array::from_fn(|k| {
@@ -346,22 +350,27 @@ impl Woods {
         // (Its room had once: nearly all are kept.)
         let mut all = Vec::with_capacity(self.cells.len());
         all.extend(self.cells.iter().map(|c| Standing::of(c, t)).filter(keeps));
-        self.maker.bare.look(p, t, f64::from(TILE));
-        all.retain(|s| self.maker.bare.keeps(p, || s.way(p), TRUNK));
+        let bare = &mut self.maker.bare;
+        Ground::lent(p, |ground| {
+            bare.look(p, t, f64::from(TILE), ground);
+            all.retain(|s| bare.keeps(p, || s.way(p), TRUNK, ground));
+        });
         all
     }
     /// What stands in each of a tile's cells, by the rules. False: its squares are not there.
     fn make(&mut self, p: &Placed, t: Tile, cells: &mut Vec<Cell>) -> bool {
         self.squares(p, t);
-        let squares = &self.read;
-        if !self.ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
-            return false;
-        }
-        let middle = |v: i32| (f64::from(v) + 0.5) * f64::from(TILE);
-        let high = p.high(p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j))));
-        self.maker.make(&p.globe, Tile { what: What::Trees, ..t }, high, self.ground.read(p), cells);
-        cells.retain(|c| c.w != 0);
-        true
+        let (squares, maker) = (&self.read, &mut self.maker);
+        Ground::lent(p, |ground| {
+            if !ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
+                return false;
+            }
+            let middle = |v: i32| (f64::from(v) + 0.5) * f64::from(TILE);
+            let high = p.high(p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j))));
+            maker.make(&p.globe, Tile { what: What::Trees, ..t }, high, ground.read(p), cells);
+            cells.retain(|c| c.w != 0);
+            true
+        })
     }
     /// How many tiles are held, and which is the last: a number that changes as they are made.
     pub fn held(&self) -> (usize, Option<Tile>) {
@@ -373,19 +382,20 @@ impl Woods {
     pub fn lying(&mut self, p: &Placed, chart: &Chart, t: Tile, lie: &[(Standing, [f64; 2])], out: &mut Vec<Option<[f64; 2]>>) {
         self.squares(p, t);
         let squares = &self.read;
-        let ground = &mut self.ground;
-        let mut high = |x: f64, z: f64| {
-            let d = chart.way([x, z], p.globe.radius);
-            ground.hold(p, d, |k| squares.iter().find(|q| q.0 == k).map(|q| &*q.1)).then(|| ground.bed(p, d))
-        };
         out.clear();
-        out.extend(lie.iter().map(|(s, end)| {
-            let (at, g) = s.on(p, chart);
-            if high(at[0], at[1]).is_none_or(|h| (h - s.foot).abs() > 0.3) {
-                return None;
-            }
-            lean_on(&mut high, g, at, *end)
-        }));
+        Ground::lent(p, |ground| {
+            let mut high = |x: f64, z: f64| {
+                let d = chart.way([x, z], p.globe.radius);
+                ground.hold(p, d, |k| squares.iter().find(|q| q.0 == k).map(|q| &*q.1)).then(|| ground.bed(p, d))
+            };
+            out.extend(lie.iter().map(|(s, end)| {
+                let (at, g) = s.on(p, chart);
+                if high(at[0], at[1]).is_none_or(|h| (h - s.foot).abs() > 0.3) {
+                    return None;
+                }
+                lean_on(&mut high, g, at, *end)
+            }));
+        });
     }
     /// Every tile kept, asked for last or not.
     pub fn kept(&self) -> impl Iterator<Item = Tile> + '_ {

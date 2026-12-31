@@ -225,7 +225,6 @@ fn clumped(lying: &mut Vec<Lying>, soft: impl Fn(&Lying) -> bool, sizes: impl Fn
 /// The things of the tiles round an eye, big or small, kept as the eye goes.
 pub struct Strewn {
     what: What,
-    ground: Ground,
     maker: Maker,
     keys: Vec<TileKey>,
     cells: Vec<Cell>,
@@ -237,8 +236,13 @@ pub struct Strewn {
     near: Vec<Tile>,
 }
 impl Strewn {
-    pub fn new(size: usize, what: What) -> Strewn {
-        Strewn { what, ground: Ground::new(size), maker: Maker::default(), keys: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), squares: Vec::new(), spare: (0..KEPT).map(|_| Vec::with_capacity(ROOM)).collect(), near: Vec::with_capacity(KEPT) }
+    pub fn new(what: What) -> Strewn {
+        let (held, near) = (Vec::with_capacity(KEPT + 1), Vec::with_capacity(KEPT));
+        Strewn { held, spare: (0..KEPT).map(|_| Vec::with_capacity(ROOM)).collect(), near, ..Strewn::making(what) }
+    }
+    /// One that only makes tiles for others (`tile_into`), and holds none: without the 2 MB of lists for those held.
+    pub fn making(what: What) -> Strewn {
+        Strewn { what, maker: Maker::default(), keys: Vec::new(), cells: Vec::new(), held: Vec::new(), squares: Vec::new(), spare: Vec::new(), near: Vec::new() }
     }
     /// The tiles within `reach` of a place, the nearest first: of big things or of small ones.
     pub fn round(p: &Placed, d: V3, reach: f64, what: What, near: &mut Vec<Tile>) {
@@ -348,8 +352,11 @@ impl Strewn {
             filled(lying, |kind| crate::numbers::bushes::gathers(&p.numbers, kind), metre);
         }
         let wide = f64::from(TILE) / f64::from(t.what.fine());
-        self.maker.bare.look(p, t, wide);
-        lying.retain(|l| self.maker.bare.keeps(p, || l.way(p), if small { SMALL_ROOM } else { sown::room_of(&p.numbers, l.kind).unwrap_or(0.5) * l.size }));
+        let bare = &mut self.maker.bare;
+        Ground::lent(p, |ground| {
+            bare.look(p, t, wide, ground);
+            lying.retain(|l| bare.keeps(p, || l.way(p), if small { SMALL_ROOM } else { sown::room_of(&p.numbers, l.kind).unwrap_or(0.5) * l.size }, ground));
+        });
     }
     /// What lies in each of a tile's cells, by the rules. False: its squares are not there.
     fn make(&mut self, p: &Placed, t: Tile, cells: &mut Vec<Cell>) -> bool {
@@ -357,16 +364,18 @@ impl Strewn {
         // (Those it read before let go first: their room is another's.)
         self.squares.clear();
         self.squares.extend(self.keys.iter().map(|key| (*key, p.mapped.square(*key))));
-        let squares = &self.squares;
-        if !self.ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
-            return false;
-        }
-        let wide = f64::from(TILE) / f64::from(t.what.fine());
-        let middle = |v: i32| (f64::from(v) + 0.5) * wide;
-        let high = p.high(p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j))));
-        self.maker.make(&p.globe, t, high, self.ground.read(p), cells);
-        cells.retain(|c| c.w != 0);
-        true
+        let (squares, maker) = (&self.squares, &mut self.maker);
+        Ground::lent(p, |ground| {
+            if !ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
+                return false;
+            }
+            let wide = f64::from(TILE) / f64::from(t.what.fine());
+            let middle = |v: i32| (f64::from(v) + 0.5) * wide;
+            let high = p.high(p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j))));
+            maker.make(&p.globe, t, high, ground.read(p), cells);
+            cells.retain(|c| c.w != 0);
+            true
+        })
     }
     /// How many tiles are held, and which is the last: a number that changes as they are made.
     pub fn held(&self) -> (usize, Option<Tile>) {

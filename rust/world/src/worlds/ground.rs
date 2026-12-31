@@ -1,10 +1,11 @@
 //! The ground of a world under whoever asks.
-use std::sync::Arc;
+use std::cell::RefCell;
+use std::sync::{Arc, Weak};
 
 use base::bytemuck;
 use base::num::{F8, M8, V2, Wide};
 
-use super::Placed;
+use super::{Mapped, Placed};
 use crate::given::{Frame, Lattices};
 use crate::ground::{eight, one::State};
 use crate::map::ways::{V3, cross, unit};
@@ -24,6 +25,10 @@ pub struct Ground {
     /// Of which world, which tile.
     at: Option<(Which, Tile)>,
     of: Option<Which>,
+}
+thread_local! {
+    /// A thread's own, and the map whose squares it holds (`Ground::lent`).
+    static LENT: RefCell<Option<(Weak<Mapped>, Ground)>> = const { RefCell::new(None) };
 }
 /// The squares a reader on a job's thread asks for itself (`Ground::hold_own`): those of the tile it read last.
 #[derive(Default)]
@@ -156,6 +161,21 @@ impl Ground {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Ground {
         Ground { reader: Reader::new(size), keys: Vec::with_capacity(8), frame: Box::new(bytemuck::Zeroable::zeroed()), lattices: bytemuck::Zeroable::zeroed(), at: None, of: None }
+    }
+    /// The asking thread's own, for whoever works a tile out: lent for as long as that lasts, for one is 8 MB, and each of the 132 makers of what grows and lies
+    /// kept one or two (1.1 GB, 2026-12-31). It still holds the squares it read last, if they are this map's; nothing is to be read there till it is asked to `hold`.
+    pub fn lent<T>(p: &Placed, f: impl FnOnce(&mut Ground) -> T) -> T {
+        let (size, of) = (p.mapped.map.size, Arc::downgrade(&p.mapped));
+        // (Lent already on this thread: another for this once.)
+        let (was, mut ground) = LENT.take().filter(|(_, g)| g.reader.map.size as usize == size).unwrap_or_else(|| (Weak::new(), Ground::new(size)));
+        ground.moved();
+        if !was.ptr_eq(&of) {
+            // (Another map's squares forgotten, as another world's are: `fresh`.)
+            ground.of = None;
+        }
+        let done = f(&mut ground);
+        LENT.set(Some((of, ground)));
+        done
     }
     /// The squares round the way d (the gate's frame) held, from where they are kept; another world's forgotten. False: one is not there yet, and nothing is to be
     /// read there till it is.

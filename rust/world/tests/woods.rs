@@ -13,7 +13,7 @@ use world::worlds::{Facts, Ground, Mapped, Placed, Stand, Which};
 fn the_trees_near_a_gate_stand_on_its_ground() {
     let pool = Pool::for_this_computer();
     let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
-    let mut woods = Woods::new(p.mapped.map.size);
+    let mut woods = Woods::default();
     let up = [0.0, 1.0, 0.0];
     assert!(woods.hold(&p, up, 150.0, 9));
     let all: Vec<_> = woods.standing().copied().collect();

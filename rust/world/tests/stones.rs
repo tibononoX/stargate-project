@@ -103,7 +103,7 @@ fn stones_lie_as_many_and_as_big_as_their_laws_have_them() {
             // (Each cover's places by whichever thread is free, its ground held anew.)
             let said = Crew(Some(&pool)).few(by_cover.len(), |of| {
                 let (cover, cells) = &by_cover[of];
-                let mut strewn = Strewn::new(n, what);
+                let mut strewn = Strewn::new(what);
                 let (mut count, mut most, mut others, mut by) = (Vec::new(), 0f64, 0, vec![0usize; kinds.len()]);
                 let (mut gather, mut rows, mut met) = (Vec::new(), 0f64, 0);
                 let began = std::time::Instant::now();

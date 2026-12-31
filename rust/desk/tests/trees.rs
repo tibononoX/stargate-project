@@ -26,7 +26,7 @@ fn he_stops_at_an_ancient_trunk_as_it_is_drawn() {
     f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
     // (The ancient one nearest him, where the game stands it, and its trunk at its foot as its model is grown.)
     let (place, chart) = (f.over.place().clone(), f.over.under.chart);
-    let mut woods = world::woods::Woods::new(place.mapped.map.size);
+    let mut woods = world::woods::Woods::default();
     assert!(woods.hold(&place, f.at.up, 80.0, 9), "its woods");
     let feet = f.walking.feet().expect("on foot");
     let ancient = |t: &&world::woods::Standing| t.tree % world::woods::AGES == 4;
@@ -88,7 +88,7 @@ fn a_grown_grove(card: &desk::card::Card, pool: &Pool, on: [f64; 2]) -> [f64; 2]
     let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
     let mut f = Flown::new(card, pool, Which::gate(35), &from, ([320, 180], common::PLAIN), trust).expect("a world").0;
     let (place, chart) = (f.over.place().clone(), f.over.under.chart);
-    let mut woods = world::woods::Woods::new(place.mapped.map.size);
+    let mut woods = world::woods::Woods::default();
     let grown = |t: &&world::woods::Standing| t.tree / world::woods::AGES == world::numbers::kinds::Kind::Bamboo as usize && t.tree % world::woods::AGES == 2;
     for reach in [100.0, 300.0, 1000.0, 2500.0] {
         assert!(woods.hold(&place, f.at.up, reach, usize::MAX), "its woods");
@@ -119,7 +119,7 @@ fn a_grove_s_culms_stop_him_one_by_one() {
     let (place, chart) = (f.over.place().clone(), f.over.under.chart);
     let trees = place.mapped.trees().expect("its trees");
     let k = trees.species.iter().position(|(kind, _)| *kind == world::numbers::kinds::Kind::Bamboo).expect("its bamboo");
-    let mut woods = world::woods::Woods::new(place.mapped.map.size);
+    let mut woods = world::woods::Woods::default();
     assert!(woods.hold(&place, f.at.up, 60.0, 9), "its woods");
     let him = f.walking.feet().expect("on foot");
     let off = |t: &world::woods::Standing| {
