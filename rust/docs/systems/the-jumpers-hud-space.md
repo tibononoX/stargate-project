@@ -27,7 +27,8 @@ frame's eye and the glass as it sees it. Out: marks on the window, each frame, t
 
 **Its path** (`hud_orbit::path`): as the stars see it (the land's turning added to its speed, as `hud.rs`'s apoapsis adds it), its orbit's shape from
 where it is and how it goes (its eccentricity vector, its plane, its width); 64 places along it by the angle round, from where it is till the ground or a
-whole turn (a path that leaves, as far as 20 radii); each place's time by Kepler's equation (an ellipse's or a hyperbola's), whole turns kept apart; each
+whole turn; a path that leaves, by its place and speed alone, as far as 20 radii, or four times as far as it is (`leaving`: by the angle round it ran
+back to the planet from far out, ticket 284); each place's time by Kepler's equation (an ellipse's or a hyperbola's), whole turns kept apart; each
 place told in the land's frame at its time, turned back by the planet's turn meanwhile, so where it meets the ground lies on the land it will meet. The ground: a sphere as
 high as the land was where it last met it (`Under::coarse`), or the sea. Its highest and lowest, where it comes there before the ground. Far out
 (`Flying::far`) or where a moon carries it, the path is round what holds it there, a star too (`ByMode::by`), as the stars see it.
