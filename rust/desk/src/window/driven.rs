@@ -217,6 +217,10 @@ impl Drives for Playing<'_> {
         if let (Order::Held, Some(r)) = (order, running.as_ref()) {
             return Poll::Ready(crate::memory::by_name(&r.screen.card.device, 60));
         }
+        if let (Order::Passes(n), Some(r)) = (order, running.as_mut()) {
+            let Some(scene) = &mut r.scene else { return Poll::Ready(Err("nothing is drawn yet".into())) };
+            return Poll::Ready(crate::bench::timed(&r.screen.card, scene, *n).map(|t| t.told()));
+        }
         // (Its own sound, kept from when it is first asked for.)
         if let (Order::Sound(words) | Order::Sounds(words, _), Some(r)) = (order, running.as_mut())
             && words.is_empty()

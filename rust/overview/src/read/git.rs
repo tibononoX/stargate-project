@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use super::told::Plan;
-use super::pushed::{self, Pushed};
+use super::released::{self, Released};
 use super::{features, mark, plans};
 
 /// The branch the others start from and are merged into.
@@ -98,8 +98,8 @@ pub struct Trunk {
     pub categories: Vec<plans::Category>,
     /// Whose each is.
     pub hands: Vec<plans::Hand>,
-    /// What of the trunk everybody can play.
-    pub pushed: Option<Pushed>,
+    /// The releases the friends have had, the newest first.
+    pub released: Vec<Released>,
 }
 
 pub fn git<'a>(at: impl Into<At<'a>>, args: &[&str]) -> Option<String> {
@@ -310,7 +310,7 @@ impl Reading {
     pub fn read(&mut self, repo: &Path) -> &Trunk {
         let own = repo.join(".git");
         let heads = own.join("refs/heads");
-        let mut looked = vec![heads.join(TRUNK), own.join("packed-refs"), own.join("worktrees"), own.join(pushed::REFS)];
+        let mut looked = vec![heads.join(TRUNK), heads.join(released::LIVE), own.join("packed-refs"), own.join("worktrees"), own.join(released::TAGS)];
         looked.extend(folders(heads));
         let marks = |merging: &Option<PathBuf>| looked.iter().chain(merging).map(|p| mark(p)).collect::<Vec<_>>();
         let mut now = marks(&self.merging);
@@ -415,7 +415,7 @@ impl Reading {
             stand.early(was, is);
         }
         let plans::Stand { categories, plans, hands } = stand;
-        let pushed = pushed::read(repo, &trunk);
-        Trunk { tree, merges, pushed, commits: trunk, branches: both, bugs, budgets, plans, categories, hands, features, later: pages.collect() }
+        let released = released::read(repo, &trunk);
+        Trunk { tree, merges, released, commits: trunk, branches: both, bugs, budgets, plans, categories, hands, features, later: pages.collect() }
     }
 }

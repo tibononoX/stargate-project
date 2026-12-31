@@ -63,6 +63,12 @@ fn lowShare_(o: vec3f, d: vec3f, t0: f32, t1: f32) -> f32 {
   let near: vec3f = o + d * clamp(-dot(o, d), t0, t1);
   return rimLow_(dot(near, fr.u_sunAt) / length(near));
 }
+// The least another body may give, a share of the star's light, to be summed in the air where the star stands so high (its height's sine): by day a moon's light is lost in
+// the star's own (under a thousandth of what the same air sends of it), and a planet's by the first of the sun. At night all are.
+fn leastLit_(sun: f32) -> f32 { return select(select(0.0, 1e-8, sun > 0.0), 2e-5, sun > 0.1); }
+fn litOf_(b: i32) -> f32 { return dot(fr.u_bodyLight[b].xyz, vec3f(0.2126, 0.7152, 0.0722)); }
+// Under this, the sine of its height, a faint body gives not even the top of the air anything one could tell from the air's own glow.
+fn underAll_() -> f32 { return -0.2 - sqrt(2.0 * fr.u_airs.z); }
 // One step of such a way, its air as thick as `n` (`densities`): the light it sends that way, by the four, a unit long; `opens`: how much of the sun's own comes there.
 struct LowAir_ { gas: vec4f, gasTakes: vec4f, dust: vec4f, dustTakes: vec4f, haze: vec4f, hazeTakes: vec4f, ozoneTakes: vec4f, dustG: vec4f, dustPhase: vec4f, hazePhase: vec4f, gasPhase: f32 }
 fn lowAir_(d: vec3f) -> LowAir_ {
@@ -80,13 +86,19 @@ fn lowSends_(a: LowAir_, at: vec3f, d: vec3f, n: vec4f, opens: f32) -> vec4f {
   let all_: vec4f = sg + sd + sh;
   let sun: f32 = dot(at, fr.u_sunAt) / r;
   var S: vec4f = opens * rimSun_(root_, sun) * (sg * a.gasPhase + sd * a.dustPhase + sh * a.hazePhase) + rimMany_(root_, sun) * all_;
+  let least: f32 = leastLit_(sun);
+  let under: f32 = underAll_();
   for (var b: i32 = 0; b < 6; b++) {
     let body: vec4f = fr.u_bodyLight[b];
-    if (body.w <= 0.0) {
+    // (The brightest first: none after one that is too faint.)
+    if (body.w <= 0.0 || litOf_(b) <= least) {
       break;
     }
-    let cb: f32 = dot(d, fr.u_bodyAt[b]);
     let mu: f32 = dot(at, fr.u_bodyAt[b]) / r;
+    if (mu <= under && body.w < 1.5) {
+      continue;
+    }
+    let cb: f32 = dot(d, fr.u_bodyAt[b]);
     S += vec4f(body.z, body.y, mix(body.y, body.x, 0.6), body.x)
       * (rimSun_(root_, mu) * (sg * phaseR(cb) + sd * rimPhase_(a.dustG, cb) + sh * rimHaze_(cb)) + rimMany_(root_, mu) * all_);
   }
