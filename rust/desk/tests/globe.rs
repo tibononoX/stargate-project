@@ -298,3 +298,17 @@ fn other_worlds_grounds_are_their_own() {
         card.queue.submit([encoder.finish()]);
     });
 }
+
+/// A start where a report was made, thousands of km from the gate, has its chart laid there as a flight there has: kept at the gate, a place was told to a quarter
+/// of a metre and the ground near stood in blocks.
+#[test]
+fn a_report_s_place_is_on_a_chart_of_its_own() {
+    let from = From { at: Some([0.6, 0.8, 0.0, 200.0, 0.3, -0.2]), now: Some(1_765_000_000_000.0), ..From::default() };
+    on_3000(from, [320, 180], |_, _, f, _| {
+        let (chart, r) = (f.over.under.chart, f.over.radius());
+        let off = chart.flat(f.at.up, r);
+        assert!(!chart.at_gate && off[0].hypot(off[1]) < 1.0, "{off:?} m from its middle");
+        // (Looked from as it was told.)
+        assert!((f.at.yaw - 0.3).abs() < 1e-6 && (f.at.pitch + 0.2).abs() < 1e-9, "{} {}", f.at.yaw, f.at.pitch);
+    });
+}
