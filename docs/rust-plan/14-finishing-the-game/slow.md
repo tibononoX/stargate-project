@@ -31,7 +31,6 @@ The look stays the same. Figures: 2560x1440, Ultra, the owner's card, alone (`--
 | One frame as one comes down under 50 km | 60 ms, sampled | Debug - Freezes | in: the near ground's 320 MB made on a job's thread (`desk/src/ringed.rs`) |
 | The jumper's seat in flight | 52 to 57 on the mean over 3 km, 82 with the eye still | Debug - Sky and space speed | a lead from the runs' logs: steady, it holds the limit; the mean falls by late frames as new land and looks come (Debug - Freezes has those). To be timed flown, steady |
 | The walls' two sets of kept pictures | 118 MB of the card, 88 before the far ground's | Debug - Freezes | counted with the rest for small cards |
-| Tests that open a world each | 10 of 72 hours in three days | Debug - Optimization | [ND3](../../workflow/17-nothing-done-twice.md), a program at a time |
 
 ## Done
 
@@ -39,6 +38,9 @@ The look stays the same. Figures: 2560x1440, Ultra, the owner's card, alone (`--
 |---|---|---|
 | What a square of land is made in, lent to who makes one and given back (ticket 257, Debug - Freezes, 2026-12-31) | 9.2 GB of the computer's memory kept by 84 makers of trees and stones after 420 places of a moon 27 km in radius, 0.9 GB on world 3000; a player's game 52 GB | 2.1 GB at the most for the whole game over 26 places low on that very moon; its makers 0.7 GB on every world, no more however far one flies (four lists of land lent out in place of one a maker); the squares the same to the last number on three moons and world 3000 |
 | Leaving world 3000 with the free camera, from some 4,000 km up outwards: the weather's two windows moved every eighth beat at the most, their pictures laid where Direct3D takes them (Debug - Sky and space speed, 2026-12-31) | frames several times longer for some 4 s, by samples; some 240 pictures copied a frame | 36 at the most; its time not measured |
+| The near trees under the eye made from any height, in space too, at the jobs' first rank, before the land (Debug - Sky and space speed, 2026-12-31) | a job always at work as one flies | none from 2,000 m up; its time not measured |
+| Tests that opened a world each, one world for a program's tests now ([ND3](../../workflow/17-nothing-done-twice.md), Debug - Optimization, 2026-12-31) | 10 of 72 hours in three days | beside other jobs: `place` 56 s from 172, `driven` 2 min from 6; the whole to be read in the record of some days |
+| On Low, High's distances after each world gone to by gate or by ship (ticket 263, Debug - Optimization, 2026-12-31) | trees, grass and ground reached as far as on High, till a setting was changed; not timed | the player's own, on every world (1526cd580) |
 | Cliffs' paint kept from frame to frame (2026-12-30) | 68 at a cliff's foot, 45 from 90 m up | 77, 48 |
 
 ## Looked at, and left

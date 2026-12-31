@@ -67,6 +67,37 @@ fn he_stops_at_an_ancient_trunk_as_it_is_drawn() {
     });
 }
 
+/// From high up no tree near is made, wherever the eye goes over the land; low again, those round it are.
+#[test]
+fn no_tree_near_is_made_from_high_up() {
+    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), ..From::default() };
+    on_3000(from, [320, 180], |card, pool, f, scene| {
+        f.settled(card, pool, scene).expect("settled");
+        let start = f.at;
+        let tiles = |f: &Flown| f.forest().tiles().map(|t| (t.0.face, t.0.i, t.0.j)).collect::<Vec<_>>();
+        let held = tiles(f);
+        assert!(!held.is_empty(), "none by its gate");
+        let over = |f: &mut Flown, high: f64, k: u32| {
+            let r = f.over.radius();
+            f.at = start;
+            f.at.up = f.over.under.chart.way([600.0 * f64::from(k), 0.0], r);
+            f.at.y = start.y + high;
+        };
+        for k in 1..=40 {
+            over(f, 60_000.0, k);
+            f.frame(card, pool, scene, 1.0 / 60.0).expect("a frame");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(!f.forest().waits_near() && tiles(f) == held, "asked for from 60 km up");
+        over(f, 60.0, 3);
+        for _ in 0..400 {
+            f.frame(card, pool, scene, 1.0 / 60.0).expect("a frame");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(tiles(f).iter().any(|t| !held.contains(t)), "none made 60 m up");
+    });
+}
+
 /// The shadows of what stands switched off (the Ascended Editor's Light and layers) stay off beat after beat, the sun's maps neither drawn nor
 /// read, though each beat sets their switch again; on again, they are drawn and read.
 #[test]

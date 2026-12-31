@@ -126,10 +126,25 @@ const CROWDED: u64 = 12_000_000;
 const WIDE: f64 = 60.0;
 /// How far off the earth a fallen tree tore up is listed, m: smaller than a thing's model is drawn past that.
 const TORN_NEAR: f64 = 150.0;
+/// From so high over all the land round, m, no tree near is made nor gone through: none is seen as a model from there, nor by the jumper's relief. (Till 2026-12-31 the tile under
+/// the eye was made from any height, before the land itself: a job a beat, in space too.)
+const UP: f64 = 2000.0;
 impl Forest {
+    /// Its near trees within `reach` m: all of them now (`whole`), or a tile more of the jobs; none where one is not `low` enough to see any (`UP`).
+    fn near(&mut self, (whole, low): (bool, bool), pool: &Pool, (p, chart): (&Arc<Placed>, &Chart), up: [f64; 3], reach: f64) {
+        if !whole {
+            return self.tile(pool, (p, chart), up, (reach, low));
+        }
+        if low {
+            self.woods.hold(p, up, reach, 9);
+        }
+        // (The one a played beat before asked of the jobs is held now, or is not wanted: waited for no more, or it was for ever.)
+        self.tiler.1 = None;
+    }
     /// The nearest tile of near trees not there yet asked of the jobs, one at a time, before what is ahead (far tiles, the land): what is near is
     /// seen at once (a tile was seen coming in whole, the owner, 2026-12-21); the one made taken.
-    fn tile(&mut self, pool: &Pool, (p, chart): (&Arc<Placed>, &Chart), up: [f64; 3], reach: f64) {
+    /// `low`: not from so high that none is seen (`UP`).
+    fn tile(&mut self, pool: &Pool, (p, chart): (&Arc<Placed>, &Chart), up: [f64; 3], (reach, low): (f64, bool)) {
         let (hand, at) = &mut self.tiler;
         if at.is_some() {
             let taken = hand.take(|r| {
@@ -146,7 +161,8 @@ impl Forest {
             }
             *at = None;
         }
-        if let Some(t) = self.woods.wants(p, up, reach)
+        if low
+            && let Some(t) = self.woods.wants(p, up, reach)
             && hand.ask(pool, Need::UnderTheFeet, |r| {
                 // (Another world's woods are not this one's.)
                 if r.of.as_ref().is_some_and(|o| !Arc::ptr_eq(&o.0, p)) {
@@ -477,13 +493,8 @@ impl Forest {
         let reach = trees.min((PICTURED[0] + PICTURED[1]) * BIGGEST * SEEN_BIG[2] / zoom);
         self.lap(&"the woods: grown taken, their looks");
         let held = self.woods.held();
-        if haste == Haste::Whole {
-            self.woods.hold(p, at.up, most + 2.0, 9);
-            // (The one a played beat before asked of the jobs is held now, or is not wanted: waited for no more, or it was for ever.)
-            self.tiler.1 = None;
-        } else {
-            self.tile(pool, (p, chart), at.up, most + 2.0);
-        }
+        let low = above < UP.max(most + WIDE);
+        self.near((haste == Haste::Whole, low), pool, (p, chart), at.up, most + 2.0);
         self.made += (self.woods.held() != held) as u64;
         self.laid(p, chart);
         let [ex, ez] = chart.flat(at.up, p.globe.radius);
@@ -491,7 +502,7 @@ impl Forest {
         let mut lists = std::mem::take(&mut self.lists);
         lists.clear();
         self.things.torn.clear();
-        for (tile, trees) in self.woods.tiles() {
+        for (tile, trees) in self.woods.tiles().filter(|_| low) {
             let stands = self.bent.of(tile, chart, p.globe.radius);
             for (k, t) in trees.iter().enumerate() {
                 let ([x, z], slope) = crate::bent::at(stands, (k, t), p, chart);
