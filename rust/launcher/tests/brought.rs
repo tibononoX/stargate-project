@@ -402,6 +402,21 @@ fn a_new_launcher_that_cant_be_opened_leaves_the_old_one() {
     assert_eq!((s.at, over, std::fs::read(&own).expect("there")), (At::Ready, false, b"this launcher".to_vec()));
 }
 
+/// The launcher stays, and looks for what came out meanwhile: the game of one's next Play is the newest.
+#[test]
+fn a_game_that_ends_gives_the_launcher_back() {
+    let (key, site, place) = (Key::new(), Arc::new(Ours::new()), Place::new("played"));
+    let own = place.0.launcher();
+    std::fs::write(&own, b"this launcher").expect("written");
+    // (A program of Windows' that says a word and ends well.)
+    let windows = PathBuf::from(std::env::var_os("SystemRoot").expect("Windows"));
+    let game = std::fs::read(windows.join("System32/hostname.exe")).expect("there");
+    site.gives_with(&key, Branch::Live, 1, 10, vec![site.file(GAME, &game)], vec![site.file(LAUNCHER, b"this launcher")]);
+    let (went, s, over) = worked(&site, &key, &place.0, own, &[Do::Play(None)]);
+    assert!(went.ends_with(&[At::Ready, At::Playing, At::Looking, At::Ready]), "{went:?}");
+    assert_eq!((s.word, over), (None, false));
+}
+
 #[test]
 fn live_and_dev_are_two_games_in_one_place() {
     let (key, site, place) = (Key::new(), Arc::new(Ours::new()), Place::new("branches"));

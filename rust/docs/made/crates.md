@@ -6,15 +6,15 @@ Made from the code by `tools docs`, never by hand.
 |---|---|---|---|---|
 | `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 192 | 28070 |
 | `base` |  |  | 22 | 4067 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 345 | 76452 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 489 | 40015 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 345 | 76611 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 489 | 40020 |
 | `forms` | `base`, `rules` |  | 260 | 53182 |
 | `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |
 | `land_given` | `base` | `make` | 2 | 77 |
 | `land_ground` | `base`, `land_given` |  | 2 | 10 |
 | `land_places` | `base`, `land_given` |  | 2 | 10 |
 | `land_rest` | `base`, `land_given` |  | 2 | 19 |
-| `launcher` | `painted`, `ui` |  | 18 | 4456 |
+| `launcher` | `painted`, `ui` |  | 18 | 4473 |
 | `make` |  |  | 13 | 2186 |
 | `overview` | `painted`, `ui` |  | 118 | 25336 |
 | `packet` |  |  | 4 | 309 |

@@ -16,9 +16,9 @@ What took time, where and when: always kept, told when a frame is late or on a k
 - `desk/src/telemetry/sent.rs`
 - `desk/src/computer.rs`
 
-**Door**: `base::profile`: `Profiler` (`span`, `note`, `told`, `since`, `turn`), `Lane`, `Span`; `desk::telemetry`: `Telemetry` (`open`, `frame`, `late`, `said`, `told`, `here`: where one is, as `--resume` keeps it, with a mark of the player's; `run`: its log's name and when it began; `computer`, `set`, `watched`, `faults`: the rest of a run; `placed_long_ago`, whether `here` is due in a player's; `ends`, `stopped`, `closes`: how it ends), `Place`, `works`, `waits`; `land::Made` (`frame`, `told`: what the frames made of the land), `KINDS`; `did::Seen` (`of`: how things stand in a world), `options::Options`; `desk::computer`: `told`, `registered` (a text of Windows' registry); `Telemetry::left` (how much of the card's memory may still be asked for).
+**Door**: `base::profile`: `Profiler` (`span`, `note`, `told`, `since`, `turn`), `Lane`, `Span`; `desk::telemetry`: `Telemetry` (`open`, `frame`, `late`, `said`, `told`, `here`: where one is, as `--resume` keeps it, with a mark of the player's; `run`: its log's name and when it began; `computer`, `set`, `watched`, `faults`: the rest of a run; `placed_long_ago`, whether `here` is due in a player's; `ends`, `stopped`, `closes`: how it ends), `Place`, `works`, `waits`; `land::Made` (`frame`, `told`: what the frames made of the land), `KINDS`; `did::Seen` (`of`: how things stand in a world), `options::Options`; `desk::computer`: `told`, `wine` (its version, where Windows is that), `cards` (those Windows lists), `registered` (a text of Windows' registry); `Telemetry::left` (how much of the card's memory may still be asked for).
 
-Door sum: `1917cd7e`
+Door sum: `6748a97f`
 
 ## In and out
 
@@ -28,7 +28,7 @@ Door sum: `1917cd7e`
 
 **What its frames made of the land** (`land`, on the same line; ticket 258): of each kind, `[kind, a frame's mean, the most in one]`: `pieces`, `pages`, `far` (thousands of places baked for afar), `tiles` (of the near ground), `shadow` (quarters of land drawn for its own shadows). Beside the card's stretches of the same names, it says what one of each takes there.
 
-**The rest of a run** (the owner, 2026-12-30, for players' runs: [the plan](../../../docs/rust-plan/17-in-the-browser/07-players-runs.md)), a line each: `computer` (Windows, the processor and its threads, the screens, the battery), with its `version` and whether it is its first start there (`fresh`: every shader is to be made); `settings`, all that is set, then `set`, what changes, once it is left so (of the keys, which are changed, not to what); `loaded`, how long a world took to open and by which `steps`, a ride through the gate too; `did`, what the player did, in a few words, 60 a minute at the most; `fault`, a report's whole text ([crash reports](crash-reports.md)), or a job's that failed after it.
+**The rest of a run** (the owner, 2026-12-30, for players' runs: [the plan](../../../docs/rust-plan/17-in-the-browser/07-players-runs.md)), a line each: `computer` (Windows, or Wine with its version; the graphics cards listed; the processor and its threads, the screens, the battery), with its `version` and whether it is its first start there (`fresh`: every shader is to be made); `settings`, all that is set, then `set`, what changes, once it is left so (of the keys, which are changed, not to what); `loaded`, how long a world took to open and by which `steps`, a ride through the gate too; `did`, what the player did, in a few words, 60 a minute at the most; `fault`, a report's whole text ([crash reports](crash-reports.md)), or a job's that failed after it.
 
 **Nobody's name is in it**: every line goes through the reports' `hidden`; of headphones and controllers their kind and model alone; never what was typed nor which key was pressed.
 
