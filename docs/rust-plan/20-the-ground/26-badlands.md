@@ -99,6 +99,8 @@ Low light shows the ribs, high light the bands: draw for both. In the shade of a
 
 - **The gullies' waves** (`world/rules/gullies.wgsl`) in three sizes, 100, 25 and 8 m, each following the slope the larger left. What changes is the section: not a wave but a **roof**: `height = distance to the hollow × tan(40°)`, cut flat at the floor. The angle fixed, the depth follows from the spacing: 100 m gives 40 m, 25 m gives 10, 8 m gives 3. Never one without the other.
 - **The floor**: `max(roof, floor)`, the floor falling 1 to 6° down the great hollow. That corner is sharp.
+- **By a low coast** (`badlands.wgsl` `BAD_DROWNED_`, 2026-12-31, ticket 275): the ways are cut up to 27 m deep, so the sea stands in them. From 2 m over its level to 6 m under it the crests grow round and lose their ribs, as waves wear a headland: sharp under
+  water, they showed through a clear sea as pale wedges with straight edges.
 - **The top**: `min(roof, old plain)`: the level tops and the plain come for nothing, and with them the rim.
 - **The front**: one slow line over the land: how far the river's cut has come. It moves the floor down and the roof with it; the four zones of the table are four values of it.
 - **Bands**: the rock's colour read by the height alone (with a tip of 0 to 2° for the region), from a list of 20 to 40 beds of uneven thickness by the world's seed; strength by the slope and by how fresh. Every fifth or so a hard one: it adds a small step in the pixel's light, in the height only if over 2 m.

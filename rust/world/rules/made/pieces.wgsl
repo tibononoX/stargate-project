@@ -468,6 +468,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   formLow_ = 0.0;
   formHigh_ = 0.0;
   if (world_.ownForms_ > 0.0) {
+    badOver_ = over;
     cut = kept_ * formsOf_(own, d, g);
     formLow_ *= kept_;
     formHigh_ *= kept_;
