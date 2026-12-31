@@ -203,9 +203,18 @@ impl Told {
             core::array::from_fn(|k| g.rows[k].joints[self.cell[k]].and_then(|(_, end)| (!self.floor && (!goes_by(k) || all && self.sides[k])).then_some(end)))
         };
         let (most, ends) = (on(true), on(false));
+        // (Asked of all its sides, then of a ledge's two apart: the same ways again, each walked once.)
+        let mut walks: Vec<(Walk, Option<f64>)> = Vec::new();
         let mut met = |only: Option<(usize, usize)>| {
-            let at = if most != ends { self.met(field, g, (most, mean, only), 1, asked) } else { None };
-            at.or_else(|| self.met(field, g, (ends, mean, only), 4, asked))
+            let mut walk = |to: Walk, step: f64| {
+                walks.iter().find(|w| w.0 == to).map(|w| w.1).unwrap_or_else(|| {
+                    let end = walked(field, to.0, (to.1, step, to.2), asked);
+                    walks.push((to, end));
+                    end
+                })
+            };
+            let at = if most != ends { self.met(g, (most, mean, only), 1, &mut walk) } else { None };
+            at.or_else(|| self.met(g, (ends, mean, only), 4, &mut walk))
         };
         let one = met(None).unwrap_or(core::array::from_fn(|k| ends[k].unwrap_or(mean[k])));
         // (A ledge no deeper than its cell is wide has both its walls in there.)
@@ -223,7 +232,7 @@ impl Told {
     }
     /// Where its wall comes to the joints it is on (`ends`): sought along one of the ways left from the middle of its crossings,
     /// into its rock from room and back from rock, so many half cells at the most. `only`: of such a joint, on that side alone.
-    fn met(&self, field: &Field, g: &Grid, (ends, mean, only): ([Option<f64>; 3], [f64; 3], Option<(usize, usize)>), far: usize, asked: &mut usize) -> Option<[f64; 3]> {
+    fn met(&self, g: &Grid, (ends, mean, only): ([Option<f64>; 3], [f64; 3], Option<(usize, usize)>), far: usize, walk: &mut dyn FnMut(Walk, f64) -> Option<f64>) -> Option<[f64; 3]> {
         if ends.iter().all(Option::is_none) || self.by.iter().all(|b| *b == 0.0) {
             return None;
         }
@@ -244,7 +253,7 @@ impl Told {
             };
             let found: Vec<f64> = (0..8_usize).filter(|sides| (0..3).all(|k| there(k, sides >> k & 1))).filter_map(|sides| {
                 let beside = core::array::from_fn(|k| if ends[k].is_some() { at[k] + if sides >> k & 1 == 0 { -BESIDE } else { BESIDE } } else { at[k] });
-                walked(field, beside, (way, (to - from) / 2.0 * if self.rock[way] < 0.0 { -1.0 } else { 1.0 }, far), asked)
+                walk((beside, way, far), (to - from) / 2.0 * if self.rock[way] < 0.0 { -1.0 } else { 1.0 })
             }).collect();
             // (Of a step's two walls the one it crossed; the bottom of a hollow is as deep on either side.)
             if let Some(near) = found.iter().copied().min_by(|a, b| (a - mean[way]).abs().total_cmp(&(b - mean[way]).abs())) {
@@ -256,6 +265,8 @@ impl Told {
         None
     }
 }
+/// From where one walks, along which way, how many steps at the most.
+type Walk = ([f64; 3], usize, usize);
 /// Where room turns to rock along a way from a place of the grid, `step` leading to its rock: the first such place, so many steps off at the most.
 fn walked(field: &Field, mut at: [f64; 3], (way, step, far): (usize, f64, usize), asked: &mut usize) -> Option<f64> {
     let upright = (way == 1).then(|| field.column(field.build.place(at, 0.0)));
