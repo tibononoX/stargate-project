@@ -291,6 +291,8 @@ impl Flown {
         let mut flown = Flown { marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, own: from.own.or(from.first.is_some().then_some(which.seed)), land_made: Default::default(), allowed: Default::default(), shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
+        // (Its gate and its near ground's room meanwhile too: 0.3 s of the first frame shown, 2026-12-31.)
+        let beside = crate::gate_ahead::Beside::begun((card, pool), &mut flown);
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
             told(3, scene.programs.come());
@@ -298,12 +300,17 @@ impl Flown {
                 flown.meanwhile(card, pool, scene);
             }
         })?;
+        beside.taken(&mut flown);
         load.aside();
         flown.load = load;
         pool.all_hands(false);
         Ok((flown, scene))
     }
 
+    /// Whether what its near ground's rings are kept in waits for its next frame.
+    pub fn rings_made(&self) -> bool {
+        self.ringed.there()
+    }
     /// On another card, the last one lost: its land to be made again, its light read again.
     pub fn again(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
         self.over.land = Land::new(self.over.place(), self.detail);

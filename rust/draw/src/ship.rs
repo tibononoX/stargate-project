@@ -402,7 +402,7 @@ impl crate::scene::Scene {
     pub fn ship_sent(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), onto: Onto, clear: bool) {
         let mut encoder = device.create_command_encoder(&Default::default());
         self.ship_laid(&mut encoder, onto, clear);
-        queue.send(encoder.finish());
+        queue.later(encoder.finish());
     }
     /// The same into a sending begun.
     pub(crate) fn ship_laid(&mut self, encoder: &mut wgpu::CommandEncoder, onto: Onto, clear: bool) {

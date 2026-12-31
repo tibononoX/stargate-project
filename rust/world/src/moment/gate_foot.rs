@@ -8,14 +8,14 @@ use rules::light::V3;
 
 use super::place::Chart;
 use super::things::LIVES;
-use super::cells::drawn;
+use super::cells::{drawn, drawn_apart};
 use crate::given::Frame;
 use crate::map::ways::dot;
 use crate::numbers::covers::COVERS;
 use crate::sky::Colors;
 use crate::sky::light::{Lays, lays};
 use crate::sky::seasons::Now;
-use crate::worlds::{Ground, Here, Placed, Squares};
+use crate::worlds::{Ground, Here, Own, Placed, Squares};
 
 const N: usize = COVERS.len();
 /// Its legs stand so far to each side of its middle, m (today's `GATE_LEGS`).
@@ -137,6 +137,13 @@ pub fn tones_of(frame: &Frame) -> Now {
         *to = [tone.v.x, tone.v.y, tone.v.z];
     }
     now
+}
+
+/// How high the land is drawn at places of the gate's own chart, as `GateFoot::high_at` has each, read on a job's thread: what creeps at a gate asks for
+/// 1,548 of them, 0.35 to 0.5 s of the frame one came out of it in (2026-12-31).
+pub fn highs_apart(place: &Placed, at: impl Iterator<Item = [f64; 2]>) -> Option<Vec<f64>> {
+    let (mut reader, mut own, chart) = (Ground::new(place.mapped.map.size), Own::default(), Chart::default());
+    at.map(|at| drawn_apart(&mut reader, &mut own, place, chart.way(at, place.globe.radius))).collect()
 }
 
 /// The gate's foot on a world: its reader of the ground (its own: the eye's holds the squares round the eye), and what it read.

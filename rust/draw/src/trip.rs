@@ -225,7 +225,7 @@ impl crate::scene::Scene {
         let Some(wall) = &self.trip.wall else { return Ok(()) };
         let mut encoder = device.create_command_encoder(&Default::default());
         self.trip_halved(device, &mut encoder, wall, "tripHalf")?;
-        queue.send(encoder.finish());
+        queue.later(encoder.finish());
         Ok(())
     }
     /// The view as it is now kept as the last view of the world left, no wider than `most` pixels, with its smaller sizes.
@@ -249,7 +249,7 @@ impl crate::scene::Scene {
             p.draw(0..3, 0..1);
         }
         self.trip_halved(device, &mut encoder, &was, by)?;
-        queue.send(encoder.finish());
+        queue.later(encoder.finish());
         self.data.pictures.insert(WAS.to_string(), was.picture.create_view(&Default::default()));
         self.trip.was = Some(was);
         self.trip.groups.clear();
@@ -284,7 +284,7 @@ impl crate::scene::Scene {
                 _ => {}
             }
         }
-        queue.send(encoder.finish());
+        queue.later(encoder.finish());
         self.trip.begun[k] = true;
     }
     /// All white over the world's frame, so much of it (none: no more): the end of a trip, which the world there comes out of.
