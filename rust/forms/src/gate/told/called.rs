@@ -1,7 +1,9 @@
 //! The signs of the address one goes to, lit on the gate's ring (docs/rust-plan/31-the-maps, MP3): which, how bright each, each on its way there. By the gate alone: from
 //! afar they are out. Their colour is the DHD's next key's, never a chevron's (draw/shaders/gate.wgsl `called_`).
 use crate::gate::layout::SYMBOLS;
-use base::sums::smooth;
+use base::sums::{length, smooth};
+use rules::glyphs::glyph_by_id;
+use rules::ring::{GateSymbols, ring_of};
 
 /// An address's symbols, its point of origin the last.
 pub const LONG: usize = 7;
@@ -31,6 +33,11 @@ impl Called {
     }
 }
 
+/// The letter of each slot of a gate's ring.
+pub fn ring_letters(gate: GateSymbols) -> Vec<char> {
+    ring_of(gate).into_iter().map(|id| glyph_by_id(id).map_or(' ', |g| g.letter)).collect()
+}
+
 /// The ring's signs' lights, by slot, 0 to 1 each.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Signs {
@@ -43,15 +50,15 @@ impl Default for Signs {
     }
 }
 impl Signs {
-    /// Brings them on to `now` (ms), the first time there at once: `ring` the letter of each slot; seen from so `far`, m.
-    pub fn step(&mut self, ring: &[char], called: Option<&Called>, far: f64, now: f64) -> [f64; SYMBOLS] {
+    /// Brings them on to `now` (ms), the first time there at once: `ring` the letter of each slot (`ring_letters`); `eye`: where it is seen from, from the ring's middle, m (none: it is not here).
+    pub fn step(&mut self, ring: &[char], called: Option<&Called>, eye: Option<[f64; 3]>, now: f64) -> [f64; SYMBOLS] {
         let most = self.at.map_or(1.0, |at| (now - at).max(0.0) / PACE);
         self.at = Some(now);
         for (v, letter) in self.levels.iter_mut().zip(ring) {
             let to = called.and_then(|c| c.letters.iter().position(|l| l == letter).map(|k| c.bright(k))).unwrap_or(0.0);
             *v += (to - *v).clamp(-most, most);
         }
-        let near = 1.0 - smooth(NEAR[0], NEAR[1], far);
+        let near = eye.map_or(0.0, |eye| 1.0 - smooth(NEAR[0], NEAR[1], length(eye)));
         self.levels.map(|v| v * near)
     }
 }
@@ -66,13 +73,14 @@ mod tests {
         let ring: Vec<char> = (0..SYMBOLS as u8).map(|k| (b'A' + k) as char).collect();
         let c = Called { letters: ['C', 'A', 'F', 'K', 'M', 'P', 'Z'], done: 2 };
         let mut signs = Signs::default();
-        let lit = signs.step(&ring, Some(&c), 20.0, 0.0);
+        let by = |far: f64| Some([0.0, 0.0, far]);
+        let lit = signs.step(&ring, Some(&c), by(20.0), 0.0);
         let of = |lit: &[f64; SYMBOLS], l: char| lit[ring.iter().position(|r| *r == l).expect("on the ring")];
         assert_eq!(lit.iter().filter(|v| **v > 0.0).count(), LONG);
         assert_eq!("CAFKMPZ".chars().map(|l| of(&lit, l)).collect::<Vec<_>>(), [DONE, DONE, NEXT, TO_COME, TO_COME, TO_COME, TO_COME]);
-        assert!(signs.step(&ring, Some(&c), NEAR[1], 10.0).iter().all(|v| *v == 0.0), "from afar");
-        let next = signs.step(&ring, Some(&Called { done: 3, ..c }), 20.0, 110.0);
+        assert!(signs.step(&ring, Some(&c), by(NEAR[1]), 10.0).iter().all(|v| *v == 0.0), "from afar");
+        let next = signs.step(&ring, Some(&Called { done: 3, ..c }), by(20.0), 110.0);
         assert!(of(&next, 'F') < NEXT && of(&next, 'F') > DONE && of(&next, 'K') > TO_COME, "on their way");
-        assert!(signs.step(&ring, None, 20.0, 5000.0).iter().all(|v| *v == 0.0), "no address");
+        assert!(signs.step(&ring, None, by(20.0), 5000.0).iter().all(|v| *v == 0.0), "no address");
     }
 }

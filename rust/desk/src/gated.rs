@@ -1,7 +1,6 @@
 //! The gate drawn where it stands: its model's pieces given to the scene once; then each frame, while it is in view, what today's game tells its
 //! programs (forms::gate::told `draws`) laid in the scene's one block: its front's numbers, its back's, each thing drawn's own.
 use base::bytemuck;
-use base::sums::length;
 use draw::gate::{Cuts, DRAWN, Piece as Laid, Told};
 use draw::scene::Scene;
 use forms::gate::told::{Called, Count, Counts, Foot, Footing, Lamps, Light, Now, Piece, Program, Room, Signs, Table, lit_sectors, told};
@@ -86,7 +85,7 @@ impl Gated {
     /// Its pieces made: the gate of this address and point of origin's.
     pub fn new(gate: GateSymbols) -> Gated {
         let dhd = crate::dhded::Dhded::new(gate.address, gate.poo);
-        let slots = rules::ring::ring_of(gate).into_iter().map(|id| rules::glyphs::glyph_by_id(id).map_or(' ', |g| g.letter)).collect();
+        let slots = forms::gate::told::called::ring_letters(gate);
         let meshes: [Mesh; 4] = [forms::gate::sector_mesh(), forms::gate::side_mesh(), forms::gate::ring_mesh(&signs::ring_signs(gate)), forms::gate::back_mesh()];
         let [sector, side, ring, back] = [0, 1, 2, 3].map(|k| Count::of(&meshes[k]));
         Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), slots, signs: Signs::default(), doing: Doing::default(), footing: Footing::Buried, foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, along: None, dialled: None, horizon: Default::default(), kawoosh: Default::default(), hand: Default::default(), creepers: Default::default(), kept: None }
@@ -138,9 +137,9 @@ impl Gated {
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, beat: f64, seen: Option<&Seen>, in_view: bool) {
         let d = self.doing;
         let levels = self.lamps.step(lit_sectors(d.lit, d.lock_lit), beat);
-        let far = seen.map_or(f64::INFINITY, |s| length([s.eye[0], s.eye[1] - self.middle(), s.eye[2]]));
+        let eye = seen.map(|s| [s.eye[0], s.eye[1] - self.middle(), s.eye[2]]);
         let called: Option<Called> = self.dialled.as_ref().and_then(|d| d.called);
-        for (k, v) in self.signs.step(&self.slots, called.as_ref(), far, beat).into_iter().enumerate() {
+        for (k, v) in self.signs.step(&self.slots, called.as_ref(), eye, beat).into_iter().enumerate() {
             self.told.signs[k / 4][k % 4] = v as f32;
         }
         let Some(s) = seen else { return scene.gate_told(&card.queue, None, false) };
