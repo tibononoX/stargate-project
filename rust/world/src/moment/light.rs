@@ -15,7 +15,7 @@ use crate::sky::given::{Seen, give_first_crowns, give_galaxy, give_light};
 use crate::sky::light::{LandLight, land_around, north_of};
 use crate::sky::northern::Northern;
 use crate::sky::seasons::{Now, Year, snow_on};
-use crate::sky::shine::ShineTold;
+use crate::sky::shine::{ByHeight, ShineTold};
 use crate::sky::{Eye, Hour, SUN_SIZE, Sky};
 use crate::weather::AtEye;
 use crate::worlds::{Here, Placed};
@@ -74,6 +74,8 @@ pub struct Light {
     pub aboard: Option<LandLight>,
     /// What comes up to it from the lit side of its world, high or low (`Sky::shine`).
     pub shine: Option<ShineTold>,
+    /// What it is worked out from, kept while its air stays what it is.
+    by_height: Option<ByHeight>,
     /// The world's own light on its land this beat, under a lamp: what its sky's own pass is told.
     own: Option<LandLight>,
     northern: [f64; 2],
@@ -183,6 +185,7 @@ impl Light {
             no_hills: false,
             aboard: None,
             shine: None,
+            by_height: None,
             own: None,
             northern: [0.0; 2],
             cast: Northern::default(),
@@ -303,7 +306,7 @@ impl Light {
         let (land, aboard) = (land.map(lamped), self.aboard.map(lamped));
         self.aboard = aboard;
         // (Under a lamp, a viewer's, no world is round it.)
-        self.shine = land.as_ref().zip(back.light.as_ref()).filter(|_| self.lamp.is_none()).map(|(l, t)| self.sky.shine(&self.hour, e, t, l, self.around, open));
+        self.shine = land.as_ref().zip(back.light.as_ref()).filter(|_| self.lamp.is_none()).map(|(l, t)| self.sky.shine(&self.hour, e, (t, &mut self.by_height), l, self.around, open));
         if let Some(l) = &land {
             give_light(l, self.around, f);
         }

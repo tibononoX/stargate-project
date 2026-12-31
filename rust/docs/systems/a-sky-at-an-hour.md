@@ -52,7 +52,7 @@ In a beat: `at`; `wanted` with what was read of the sky's picture; `settled`; `l
 - **The sun looked at from space** (`eye.rs` `sun_veil`, since 2026-12-29; the owner: "the sun washes out everything"): what a small sun closes the eye by grows as one looks nearer to it, and is held to what it is twenty degrees beside it (`LOOKED_AT`). Without that a sun rising over a planet shut the eye some three hundred times over in a second: the lit rim, the stars and the planet went black round a white dot. A sun wide in the sky, close to, closes it as before (`SMALL_SUN`): `a_small_sun_looked_at_does_not_shut_the_eye`.
 - **What a world's lit side sends back** (`shine.rs` `Sky::shine`, since 2026-12-30; [the plan's part 12](../../../docs/rust-plan/15-the-new-light/12-sunrises-from-the-ground.md)): one sum from the ground to deep space, over all of the face in view, each place lit by its own
   sun's height; told as a colour, a way and how wide it is. What is in space is lit by what truly comes to it through the air it came by (`edge.rs` `sun_out_there`, `Sky::ship_light`), and the eye out there goes by the same (`Sky::metered`): by the ground's light, a ship in a rising
-  sun was 26 to 65 times too bright.
+  sun was 26 to 65 times too bright. How bright a place is by its sun's height (`ByHeight`, 81 ways down through the air) is kept while the air and the table on the ground stay as they are.
 
 ## What is modular
 
