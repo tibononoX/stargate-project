@@ -1,9 +1,11 @@
 # The show, read whole: ordinary people
 
-A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for [the RPG direction](../STARGATE_RPG.md): what those who are no heroes do, need, trade, fear and ask; how news goes; how trust is won and lost.
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. For [the RPG direction](../STARGATE_RPG.md): what those who are no heroes do, need, trade, fear and ask; how news goes; how trust is won and lost.
 
 ## What they do all day
 
+- Watch the gate by turns, day and night; grind flour, and laugh at the one who cannot; wait for a sandstorm to pass in a circle round a dish, with a spirit they made themselves (1.01). Weave, dye, pull grapes, cook behind a curtain no stranger looks past (1.04).
+  Keep a maker's temple as he left it, feast, and sleep at sunset, all at once (1.09). Go to the towns for work in a dry year, when the farm gives nothing (1.10). Hold a trial to the sound of bells (1.16).
 - Carry ore in irons for a quota, with a boy who goes round with water and a horn for the end (2.05). Walk in a procession with crates to the gate (2.05).
 - Dry fish on racks, and move to the winter camp when it is time (2.13). Keep goats and hens round the tents (2.09). Farm, and thank a stone for the weather (2.14).
 - In a prison: wait for the hour of the food, eat by rank, barter small things, mend what they can (2.03).
@@ -30,6 +32,13 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 
 | They | Need | Fear | Episode |
 |---|---|---|---|
+| A chief of herders, and his rival | Trade in place of war (horses, wool, medicines); the allegiance of one more tribe | War; to be thought weak | 1.04 |
+| Those who live in the light | That the sick stay on the dark side: "dead to us", a daughter too | Their touch | 1.05 |
+| People of the old mines | Room, and to go out by day | The sun; then the one who says he will mend it | 1.06 |
+| A people who live a hundred days | To see what is beyond the border, and come back to teach it | That the maker strikes them down | 1.09 |
+| An outcast mother | The ban lifted; the larva without which her boy dies | That her husband is known to live | 1.12 |
+| Refugees cleverer than their hosts | A world that will not misuse what they know | To be prisoners, and to see it happen again | 1.17 |
+| The last one of a world | Company, and hands for the machines | To be left alone again | 1.19 |
 | A beach village | A way out, now; then a new home | The ships | 2.02 |
 | Miners | Food today | The guards, and an empty crate | 2.05 |
 | A king | That nobody learns the god is dead | Strangers | 2.05 |
@@ -48,7 +57,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | The freed | To be left in peace | Those who freed them | 4.21 |
 | A village under a red sun | To know if the gods are angry | To leave is to have lost faith | 5.05 |
 | A trader in beasts | One more address; he has one, dearly bought | That others hear of it | 5.07 |
-| A farmer | A bigger field | | 5.10 |
 | Runaways | Food, medicine, weapons they know | To be found | 5.18 |
 | An adviser with a conscience | That the truth is told of a dead man | His own rulers | 5.21 |
 | A scholar who watches over a dig | That someone reads the wall with her | The guards at the door; her dose can be taken away | 6.10 |
@@ -87,6 +95,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 
 ## What they ask of a stranger
 
+- Are you gods? To say no is taken for a test (1.05); to say yes opens a town (1.01), and ruined the man who went on saying it (1.06). Will you come back (1.01, 1.09)? Is the world outside very big (1.06)? Or only to go, politely, and take one's ways along (1.08).
 - To take them along (2.02, 2.03). To carry a message or a call for help where they cannot go: men died throwing it through the gate (2.06).
 - To hide a child (2.09). To hear their story before asking for anything (2.13). To taste, to dance, to marry (2.05).
 - To stay a while and help build (3.17). To look at a photograph and say who it is (3.11). To be told whether the god is truly dead, with a picture to prove it (3.09).
@@ -94,6 +103,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 
 ## How news goes
 
+- Wrong in the name and right in the rest: a dying boy says which god came (1.01). By tales told to children of guards nobody has seen (1.06). By a horn and a bell (1.12). Four thousand years late, out of an old book somebody once read (1.13).
 - By those who come back: a master arrives with a code and tells of a fall (2.08).
 - By watchers far off: two great ships, some hours away (2.12). By a ball one talks into, before a whole town (2.08).
 - By rumour among lords: a loss is known everywhere in weeks, and the strong turn on the weak (2.08, 2.18).
@@ -120,6 +130,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 
 | By | Episode |
 |---|---|
+| A small thing thrown through the gate that only one friend would understand | 1.01 |
+| Saving a child from dogs; helping at a birth, and the child bears one's name | 1.04, 1.09 |
+| Winning by their own law, an old one in a song | 1.04 |
+| Showing one's face, when masks frighten a child | 1.15 |
+| Staying for one's sentence, and fighting for those who gave it | 1.16 |
+| Helping guests leave against one's own people's orders | 1.17 |
 | Bringing back what others stole, though one was accused of it | 2.14 |
 | Giving what they lack and cannot ask for: one willing person | 2.12 |
 | Showing what one does to one's own land, when asked, and accepting the no | 2.13 |
@@ -131,14 +147,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Giving a word, both ways, and a fair trade | 3.07 |
 | Speaking for a stranger in front of his maker | 3.16 |
 | Learning their words one at a time, food shared, a wound tended | 4.08 |
-| Giving back what one has taken, before asking | 4.07 |
-| A present for a birthday | 4.18 |
+| Giving back what one has taken, before asking; a present for a birthday | 4.07, 4.18 |
 | Telling them one is no god, even when it costs; some believe it, some will not | 5.05 |
 | Taking the harm oneself | 5.21 |
 | Letting a prisoner go home with the truth | 5.18 |
 | Dinner aboard, a visit of the ship, against one day in their archives | 6.20 |
-| Ten safe addresses and a first lesson, given before anything is asked | 6.10 |
-| Saying: I searched your things | 6.10 |
+| Ten safe addresses and a first lesson, given before anything is asked; saying: I searched your things | 6.10 |
 | Letting them see one's whole mind, the bad part too | 6.16 |
 | A night by the fire, without arms, a gift each way | 7.07 |
 | Bringing paper to those who forgot: their own names on old deeds | 7.05 |
@@ -147,8 +161,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Shutting two rivals in one room until they agree | 8.04 |
 | Learning their way of fighting, badly at first, before the children | 9.08 |
 | Three days of thirst without giving a name | 9.19 |
-| Facing their curse for them | 9.20 |
-| Staying when the ships come back | 10.12 |
+| Facing their curse for them; staying when the ships come back | 9.20, 10.12 |
 | Believing the one nobody believes | 10.16 |
 | Giving the shield back, once its worth is understood | Atl 1.06 |
 | Waiting one more hour for one family | Atl 1.17 |
@@ -166,6 +179,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 
 ## How it is lost
 
+- A raid on the very day one's friends went home for help: "you told them" (1.16). A guest sold by the son of the house; the father pays to mend it (1.04). Telling people a hard truth about their maker in anger (1.09). Studying a guest's things before giving them back (1.17).
 - A word broken behind their back, however small: the gate shuts, for good (2.13).
 - Looking like those who came before (2.14). Helping someone without asking what they did (2.03).
 - Knowing too much: they keep you, politely, until they have moved (2.12).
