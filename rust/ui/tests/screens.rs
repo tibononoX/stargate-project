@@ -106,9 +106,10 @@ fn a_controller_goes_about_in_the_menus() {
     assert_eq!(s.shown, Some(Shown::Encyclopedia), "two down");
     press(&mut s, b);
     assert_eq!(s.shown, Some(Shown::Paused));
-    (0..3).for_each(|_| press(&mut s, down));
+    // (Back in the menu, what one came from is in hand.)
+    press(&mut s, down);
     press(&mut s, a);
-    assert!(matches!(s.shown, Some(Shown::Options(_))), "three down: Options: {:?}", s.shown);
+    assert!(matches!(s.shown, Some(Shown::Options(_))), "one more: Options: {:?}", s.shown);
     press(&mut s, down);
     press(&mut s, after);
     assert_eq!(s.shown, Some(Shown::Options(Page::Graphics)), "a control in hand is no typing");
