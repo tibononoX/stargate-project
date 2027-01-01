@@ -80,6 +80,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A battle of three peoples**: fourteen ships or so against thirty, and each captain of the Travelers chose for himself whether to come (Atl 4.11).
 - **A great ship adrift, calling, all dead aboard**: mended in a day, and flown by one with the gift; its log tells where it came from (Atl 4.12).
 - **Airless on purpose**: all the rooms of the station but one are emptied of air while the enemy is in them. The small ship is then a lifeboat, for days in the void, with six people and a pack of cards (Atl 4.17).
+- **The same ship twice**: it hangs in orbit, cold, scorched, nobody aboard, while everyone knows it is elsewhere. In its hold lie four frozen bodies, one's own. It jumps by itself from one life to the next: the same world with no city, with an enemy nobody knows, with a red
+  sun, or no world at all. The way home is the same steps, backwards (Atl 5.04).
+- **Two wrecks make one small ship** (Atl 5.14). **The crystals of a struck one are changed about by hand** while it spins (Atl 5.20).
+- **Everything off, in orbit**, a fighter waits unseen for the great ship to pass (Atl 5.20).
+- **Through a world**: a ship used as a ram opens its door to the other space just in front of the planet, and comes out behind it (Atl 5.11).
+- **Brought down by what is left of it**: half a great ship skims over the sea, comes to rest, and sinks within minutes of the rescue (Atl 5.17).
 
 ## Weapons
 

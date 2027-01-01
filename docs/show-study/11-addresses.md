@@ -73,6 +73,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Seen for an instant from under a blindfold, as a guard dialled | Atl 4.19 |
 | Given by a prisoner, for a new life in another galaxy | Atl 4.19 |
 | Brought back from the future, of a place not yet used | Atl 4.20 |
+| Drawn inside an armband of leather, and kept by the family for the day it is needed | Atl 5.06 |
+| The name of a world, sent by someone who listens in a tavern | Atl 5.03 |
+| Caught by chance, in a call torn out of another life | Atl 5.20 |
 | Read in a light only the unseen can see | 9.18 |
 | Three names in a prophecy, with no signs: the first step only | 9.20 |
 | By a beacon hidden in a cake, carried by the one who runs back to his master | 9.16 |
@@ -114,6 +117,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | The DHD that hides the trail: one dials again at once from the next world | Atl 3.19 |
 | A false one, given to those who hold a knife: it leads to an empty world | Atl 4.07 |
 | One's word to pass a gate, read from a gate one goes through | Atl 4.17 |
+| A DHD's memory, useless: fifty addresses read and each one visited, for the thieves had gone on through a second gate | Atl 5.13 |
+| A prisoner's world whose DHD has been carried off: a sentence | Atl 5.13 |
 
 ## What it means
 

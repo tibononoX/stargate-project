@@ -120,6 +120,13 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Take the crystal out**, so that an illness stays at home; then nobody remembers where one put it (Atl 4.06).
 - **A flare, forward**: a man steps out of his own gate 48,000 years late. The sea has gone, the city is half under sand, the sun is red. Seven hundred years asleep to wait for the right flare, and he is back twelve days after he left (Atl 4.20). The city's gate has a guard
   against it, which had stopped working.
+- **A gate brought near another takes its calls.** A Pegasus gate aboard the enemy's ship, over the Earth: nobody there can dial out, and friends who dial the Earth come out in the enemy's hold. They roll three grenades through first (Atl 5.20).
+- **Water keeps it open.** The valley has flooded up to the ring's rim: what flows in holds the gate for its full 38 minutes, while four people sit on top of it and call for a small ship (Atl 5.06).
+- **The gate's own splash is a weapon**: dialled from outside, it eats the ship parked before it (Atl 5.14).
+- **Its panel can be set so that the door gives on the void**; the one who goes through first knows it (Atl 5.05).
+- **Every gate that is dialled blows up**: an old machine at work elsewhere fills each with power, in a minute and a half, and it will not shut. Around one, the city's shield is closed like a fist, and the ring is gone all the same (Atl 5.10).
+- **A gate in orbit keeps its own place**: a small ship struck it, and little engines in the ring pushed it back (Atl 5.05).
+- **There are spares**: the city's new gate comes from the string that no longer leads anywhere (Atl 5.11).
 
 ## Where the episodes disagree
 

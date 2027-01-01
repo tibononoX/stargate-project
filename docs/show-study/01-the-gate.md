@@ -87,3 +87,4 @@ Its own page now: [11, addresses](11-addresses.md).
 - **A world only its gate knows**: it is not where its address says, and ships sent there find nothing (10.10).
 - **A DHD keeps its last fifty addresses**, as the base counts them; after three gates in a row, that is far too many worlds to look through (10.11). It was "the last one" in 3.18.
 - **A round of worlds of its own**: gates whose DHDs were altered to dial only each other, by themselves, every few hours (10.11).
+- **Of a Milky Way gate and a Pegasus one close together, the Pegasus one takes the calls** (Atl 5.20).
