@@ -75,11 +75,14 @@ fn a_beat_of_worlds_asks_for_no_memory() {
     none_of_ours("a beat of worlds");
 }
 
-/// Frames, till the ships here were drawn at each of their levels.
+/// Beats of play, one standing still, till the ships here (parked by the first of them) were drawn at each of their levels.
 fn ships_had(card: &desk::card::Card, pool: &Pool, f: &mut Flown, s: &mut draw::scene::Scene) {
     let began = std::time::Instant::now();
-    while !f.ships_had() {
+    let mut beats = 0;
+    while !f.ships_had() || beats < 5 {
         assert!(began.elapsed().as_secs() < 90, "its ships' levels do not come");
+        beats += 1;
+        f.go(&Hands { go: [0.0; 3], fast: 1.0 }, 0.0, 1.0 / 60.0);
         f.frame(card, pool, s, 1.0 / 60.0).expect("a frame");
         std::thread::sleep(Duration::from_millis(2));
     }

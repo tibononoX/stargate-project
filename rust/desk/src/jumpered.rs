@@ -138,7 +138,7 @@ impl crate::flown::Flown {
     /// The ships here drawn at each of their levels, one after another, from now on; whether they all were (none here: so they were).
     pub fn ships_had(&mut self) -> bool {
         self.shipped.iter_mut().for_each(|s| s.every = true);
-        self.shipped.iter().all(|s| s.who.is_none() || s.had())
+        self.vessels().all(|v| self.shipped.iter().any(|s| s.who == Some(v.0.id) && s.had()))
     }
     /// A place for each ship that is here: the one it had; else one no ship here has, of its craft if there is one, that has its meshes already.
     fn places_told(&self, shipped: &mut Vec<Shipped>) {
