@@ -71,42 +71,56 @@ fn he_stops_at_an_ancient_trunk_as_it_is_drawn() {
 }
 
 /// What would grow in a far tile's cells is the same by the card as by the processor, which has the near ones: a tree here and there on the edge of a rule is
-/// another or is not there (`draw::sprouts`), few enough that none is seen to change as one comes near.
+/// another or is not there (`draw::sprouts`), few enough that none is seen to change as one comes near. By the gate, in a mild land, in a cold one.
 #[test]
 fn the_card_s_far_trees_are_the_processor_s() {
-    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), ..From::default() };
-    on_3000(from, [320, 180], |card, pool, f, scene| {
-        f.settled(card, pool, scene).expect("settled");
-        let p = f.over.place().clone();
-        assert!(scene.sprouts_able(), "its program is not there");
-        let (mut tiles, mut by) = (Vec::new(), world::grown::Grower::default());
-        Woods::round(&p, f.at.up, 6000.0, &mut tiles);
-        // (Near and far alike.)
-        let tiles: Vec<_> = tiles.iter().step_by(tiles.len() / 24).copied().collect();
-        let (mut stand, mut cells, mut other, mut apart, mut low) = (0, 0, 0, 0, 0.0f64);
-        for (k, t) in tiles.iter().enumerate() {
-            by.tell(&p, *t);
-            assert!(scene.sprout((&card.device, &card.queue), k as u64, by.told()), "{t:?}: its land is not on the card");
-            scene.sprouts_worked((&card.device, &card.queue), 1);
-            card.device.poll(wgpu::PollType::wait_indefinitely()).expect("worked out");
-            let told: Vec<Cell> = scene.sprouts.take(k as u64, |c| c.expect("the card's").iter().map(|c| Cell::from(*c)).collect()).expect("there");
-            assert!(!scene.sprouts.asked(k as u64), "taken once");
-            let mut own = Vec::new();
-            assert!(by.trees(&p, *t, BORDER, &mut own), "its land");
-            assert_eq!(told.len(), own.len());
-            cells += own.len();
-            other += told.iter().zip(&own).filter(|(a, b)| (a.w == 0) != (b.w == 0) || a.w != 0 && (a.z >> 7, a.x) != (b.z >> 7, b.x)).count();
-            // (Then those that stand, none crowding another.)
-            let (mut a, mut b) = (Vec::new(), Vec::new());
-            assert!(by.make_of(&p, *t, &told, &mut a) && by.make_of(&p, *t, &own, &mut b));
-            let [a, b] = [a, b].map(|v| v.iter().map(|c| Standing::of(c, *t)).collect::<Vec<_>>());
-            stand += b.len();
-            let same = |s: &Standing, of: &[Standing]| of.iter().find(|o| o.cell == s.cell && o.tree == s.tree).map(|o| (o.foot - s.foot).abs());
-            apart += a.iter().filter(|s| same(s, &b).is_none()).count() + b.iter().filter(|s| same(s, &a).is_none()).count();
-            low = a.iter().filter_map(|s| same(s, &b)).fold(low, f64::max);
+    let from = |on| From { hour: Some(14.0), now: Some(1_765_000_000_000.0), on, ..From::default() };
+    on_3000(from(None), [320, 180], move |card, pool, f, scene| {
+        let (mut stand, mut apart) = (0, 0);
+        for on in [None, Some([45.0, 20.0]), Some([60.0, 100.0])] {
+            if on.is_some() {
+                f.begun_as(&from(on), card, scene);
+            }
+            f.settled(card, pool, scene).expect("settled");
+            let p = f.over.place().clone();
+            assert!(scene.sprouts_able(), "its program is not there");
+            let (mut tiles, mut by) = (Vec::new(), world::grown::Grower::default());
+            Woods::round(&p, f.at.up, 6000.0, &mut tiles);
+            // (Near and far alike.)
+            let tiles: Vec<_> = tiles.iter().step_by(tiles.len() / 12).copied().collect();
+            let (mut here, mut cells, mut bits, mut other, mut away, mut low) = (0, 0, 0, 0, 0, 0.0f64);
+            for (k, t) in tiles.iter().enumerate() {
+                by.tell(&p, *t);
+                assert!(scene.sprout((&card.device, &card.queue), k as u64, by.told()), "{t:?}: its land is not on the card");
+                scene.sprouts_worked((&card.device, &card.queue), 1);
+                card.device.poll(wgpu::PollType::wait_indefinitely()).expect("worked out");
+                let told: Vec<Cell> = scene.sprouts.take(k as u64, |c| c.expect("the card's").iter().map(|c| Cell::from(*c)).collect()).expect("there");
+                assert!(!scene.sprouts.asked(k as u64), "taken once");
+                let mut own = Vec::new();
+                assert!(by.trees(&p, *t, BORDER, &mut own), "its land");
+                assert_eq!(told.len(), own.len());
+                let both = || told.iter().zip(&own).filter(|(a, b)| a.w != 0 || b.w != 0);
+                cells += both().count();
+                bits += both().filter(|(a, b)| a != b).count();
+                other += both().filter(|(a, b)| a.w == 0 || b.w == 0 || (a.z >> 7, a.x) != (b.z >> 7, b.x)).count();
+                // (Then those that stand, none crowding another.)
+                let (mut a, mut b) = (Vec::new(), Vec::new());
+                assert!(by.make_of(&p, *t, &told, &mut a) && by.make_of(&p, *t, &own, &mut b));
+                let [a, b] = [a, b].map(|v| v.iter().map(|c| Standing::of(c, *t)).collect::<Vec<_>>());
+                here += b.len();
+                let same = |s: &Standing, of: &[Standing]| of.iter().find(|o| o.cell == s.cell && o.tree == s.tree).map(|o| (o.foot - s.foot).abs());
+                away += a.iter().filter(|s| same(s, &b).is_none()).count() + b.iter().filter(|s| same(s, &a).is_none()).count();
+                low = a.iter().filter_map(|s| same(s, &b)).fold(low, f64::max);
+            }
+            println!(
+                "{on:?}, {} tiles: where something would grow, {cells} cells, {bits} are not the processor's to the bit, {other} of another kind or place; of {here} trees that stand {away} are another or not there, the others' feet {:.3} mm apart at the most",
+                tiles.len(),
+                1000.0 * low
+            );
+            assert!(low < 0.05, "{low} m");
+            (stand, apart) = (stand + here, apart + away);
         }
-        println!("{} tiles: of {cells} cells {other} are not the processor's; of {stand} trees that stand {apart} are another or not there, the others' feet {low:.3} m apart at the most", tiles.len());
-        assert!(stand > 1000 && apart * 200 < stand && low < 0.05, "{apart} of {stand}, {low} m");
+        assert!(stand > 1000 && apart * 200 < stand, "{apart} of {stand}");
     });
 }
 

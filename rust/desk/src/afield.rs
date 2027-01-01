@@ -151,6 +151,8 @@ pub struct Afield {
     /// The hands that make tiles, and the tile each is at.
     hands: Vec<(Hand<Room>, Option<Tile>)>,
     there: Vec<There>,
+    /// Whether the card may work out what would grow there: not as `STARGATE_TREES_HERE` says, to time the one against the other.
+    by_the_card: bool,
     /// How high the trees of its tiles stand, for the jumper.
     pub crests: Crests,
     shown: Vec<(u64, u32, bool)>,
@@ -172,7 +174,7 @@ const TRIMMED: u64 = 1 << 63;
 impl Default for Afield {
     fn default() -> Afield {
         let hands = (0..AT_ONCE * 6).map(|_| (Hand::new(Room::default(), tiled), None)).collect();
-        Afield { world: None, spread: Spread::with_room(KEPT + AT_ONCE * 6), hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), crests: Crests::with_room(KEPT + AT_ONCE * 6), shown: Vec::with_capacity(2 * KEPT), seen: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None, kept: None, trimmed: Vec::new(), trimmed_to: None }
+        Afield { world: None, by_the_card: std::env::var_os("STARGATE_TREES_HERE").is_none(), spread: Spread::with_room(KEPT + AT_ONCE * 6), hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), crests: Crests::with_room(KEPT + AT_ONCE * 6), shown: Vec::with_capacity(2 * KEPT), seen: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None, kept: None, trimmed: Vec::new(), trimmed_to: None }
     }
 }
 
@@ -434,7 +436,7 @@ impl Afield {
         self.spread.look(p, up, round, What::Trees);
         self.spread.only(p, chart, (asks.haste == Haste::OneView).then_some(sight));
         // (A picture of one view: by the processor alone, the same each time.)
-        self.ask(pool, asks, asks.haste != Haste::OneView && scene.sprouts_able());
+        self.ask(pool, asks, self.by_the_card && asks.haste != Haste::OneView && scene.sprouts_able());
         scene.sprouts_worked((&card.device, &card.queue), BY_THE_CARD[usize::from(asks.haste != Haste::Played)]);
         self.let_go(scene, kept(reach));
         for h in &mut self.there {
