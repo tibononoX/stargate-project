@@ -210,6 +210,21 @@ fn its_live_figures_stand_in_its_card() {
     }
 }
 
+/// Pointed at, it tells no heat of a graphics card that sleeps: that one says 0.
+#[test]
+fn a_card_asleep_tells_no_heat() {
+    use overview::read::far::{Card as Its, Dials};
+    let mut all = All::made();
+    all.turns.laptop = Some(Laptop { link: Link::Here, jobs: vec![] });
+    let v = all.view(NOW);
+    let words = |heat: f32| {
+        let live = Dials { card: Some(Its { load: 0.0, memory: [0.0, 4.0], heat, watts: 17.0 }), ..Dials::default() };
+        overview::view::tips::laptop(v.far.as_ref().expect("the laptop"), Some(&live), NOW).words(NOW)
+    };
+    assert!(words(0.0).contains("Graphics card: 0 %, 17 W"), "{}", words(0.0));
+    assert!(words(51.0).contains("Graphics card: 0 %, 51 °C, 17 W"), "{}", words(51.0));
+}
+
 /// The laptop's own overview: its job and those it did, by the files its side keeps as the turns are kept; nothing of the project's is looked for. Its page alone.
 #[test]
 fn the_laptop_s_own_shows_its_jobs_alone() {
