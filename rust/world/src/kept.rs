@@ -145,7 +145,9 @@ mod tests {
         ask(&k, false, 8);
         assert_eq!((had(Some(&k), (0, "1"), &mut out), out.clone()), (Had::Whole, vec![1, 8]));
         assert_eq!(had(Some(&k), (0, "7"), &mut out), Had::Nothing);
-        ask(&k, false, 9);
+        let other = again();
+        ask(&other, false, 9);
+        assert_eq!(had(Some(&other), (0, "1"), &mut out), Had::Nothing, "one differed: none is believed");
         assert_eq!(had::<u32>(None, (0, "1"), &mut out), Had::Nothing);
     }
 }
