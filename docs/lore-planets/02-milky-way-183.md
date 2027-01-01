@@ -16,7 +16,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Apophis's training camp](https://www.gateworld.net/wiki/Apophis's_training_camp) |  |  |  | forest\* |  | A mock army camp where Apophis trained humans to pass for SGC teams. |
 | [Argos](https://www.gateworld.net/wiki/Argos) |  |  |  | mediterranean |  | P3X-8596. Pleasant weather and scenery, clean water, tempting food; the people build and dress as ancient Greeks did. |
 | [Arkad's planet](https://www.gateworld.net/wiki/Arkad's_planet) |  |  |  | forest\* |  | Base of the Jaffa warlord Arkad. |
-| [Arkhan's planet](https://www.gateworld.net/wiki/Arkhan's_planet) | `damiUP` |  | 30-27-39-35-21-16 | plains |  | A village whose region was threatened by a flood; Ancient ruins nearby; Maybourne became its king. |
+| [Arkhan's planet](https://www.gateworld.net/wiki/Arkhan's_planet) | `damiUP` |  | 30-27-39-35-21-16 | plains |  | The gate in a clearing of a wood, its DHD in tall grass; a stone village moved to high ground before a flood; Ancient columns an hour away; Maybourne became its king. |
 | [Baal's outpost](https://www.gateworld.net/wiki/Baal's_outpost) |  |  |  | rocky\* |  | A fortress of Baal said to be impregnable. |
 | [BP6-3Q1](https://www.gateworld.net/wiki/BP6-3Q1) | `cdmJcf` |  | 29-30-39-10-29-32 | forest\* | `repeated_glyph` | † The gate stands in the square of an empty modern town: an advanced people wiped out by giant stinging insects. |
 | [Burrock's homeworld](https://www.gateworld.net/wiki/Burrock's_homeworld) | `HUMPDY` |  | 08-21-13-16-04-25 | forest |  | Rainy, with silt hills; the gate is in thick woods cut by streams, some 3 km from the town. |
@@ -30,7 +30,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Dar Eshkalon](https://www.gateworld.net/wiki/Dar_Eshkalon) |  |  |  | plains\* |  | Site of a Free Jaffa summit bombed by Arkad's agent. |
 | [Delmak](https://www.gateworld.net/wiki/Delmak) |  |  |  | rocky |  | Dark, much of it built over by the Goa'uld; the prison moon Ne'tu circles it. |
 | [Earth](https://www.gateworld.net/wiki/Earth) | `bZEjKc` | 1 | 28-26-05-36-11-29; Pegasus 26-27-16-12-30-31-03; Destiny 10-15-20-26-28-13-18-06 | forest |  | Home of the Tau'ri; the gate is under Cheyenne Mountain. |
-| [Edora](https://www.gateworld.net/wiki/Edora) | `bmiIOC` |  | 28-39-35-09-15-03 | forest | `sources_disagree` | P5C-768. Broadleaf woods and lakes, naquadah in the soil; its orbit crosses an asteroid belt, bringing meteor showers. Sources differ: Stargate Wiki + Stargate Wiki (fr) 28-39-35-09-15-03; RD Anderson 28-38-35-09-15-03. Kept 28-39-35-09-15-03. |
+| [Edora](https://www.gateworld.net/wiki/Edora) | `bmiIOC` |  | 28-39-35-09-15-03 | forest | `sources_disagree` | P5C-768. Broadleaf woods and lakes, naquadah in the soil; its orbit crosses an asteroid belt, bringing meteor showers the same night each year, and true strikes some 150 years apart. Two moons. Sources differ: Stargate Wiki + Stargate Wiki (fr) 28-39-35-09-15-03; RD Anderson 28-38-35-09-15-03. Kept 28-39-35-09-15-03. |
 | [Erebus](https://www.gateworld.net/wiki/Erebus) | `TIGERS` |  | 20-09-07-05-18-19 | volcanic |  | Ha'tak shipyard and Jaffa labour camp; furnaces fed by underground volcanism, toxic fumes, sparse plants. |
 | [Euronda](https://www.gateworld.net/wiki/Euronda) | `daIGRP` |  | 30-27-09-07-18-16 | rocky (hostile) |  | The Eurondans filled their own air with poison to kill their enemies and live in bunkers; a large sea supplies heavy water. |
 | [Galar](https://www.gateworld.net/wiki/Galar) | `RgDNUP` |  | 18-33-04-14-21-16 | plains\* |  | Technologically advanced Galarans; they kept their working gate a secret. |
@@ -40,7 +40,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Hak'tyl (III)](https://www.gateworld.net/wiki/Hak'tyl_(III)) |  |  |  | forest\* |  | Third world settled by the Hak'tyl resistance. |
 | [Hanka](https://www.gateworld.net/wiki/Hanka) | `UMZQEk` |  | 21-13-26-17-05-37 | plains † | `duplicate_address` | PX8-987 (also written P8X-987). Fields, windmills, a dirt road; an observatory of ours. Nirrti's plague killed everyone but Cassandra; now empty. Same address as P3X-116 (probably the same dialling footage reused). |
 | [Hathor's planet](https://www.gateworld.net/wiki/Hathor's_planet) | `DAMOej` |  | 04-01-13-15-31-36 | rocky\* | `exclusive_glyph` | Hathor's base, a landed pyramid ship; a large moon orbits close by. |
-| [Hebridan](https://www.gateworld.net/wiki/Hebridan) | `bfgeiP` |  | 28-32-33-31-35-16 | beach |  | Blue seas and tall towers; wealthy, advanced Hebridans and Serrakin. |
+| [Hebridan](https://www.gateworld.net/wiki/Hebridan) | `bfgeiP` |  | 28-32-33-31-35-16 | beach |  | Blue seas and tall towers; wealthy, advanced Hebridans and Serrakin. In 7.08 they have no gate yet and ask for one. |
 | [Heliopolis](https://www.gateworld.net/wiki/Heliopolis) |  |  | 27-07-?-?-?-? | beach | `partial` | PB2-908, "Ernest's planet": meeting place of four great races; its gate later fell into the ocean. Where known, its glyphs match Abydos, P4G-881, P5C-353. |
 | [Icarus planet](https://www.gateworld.net/wiki/Icarus_planet) |  | 30 |  | rocky |  | P4X-351, 21 light years from Earth; its naquadria core powered Icarus Base. Destroyed. |
 | [Jamala's planet](https://www.gateworld.net/wiki/Jamala's_planet) |  |  |  | forest † |  | Its sun's radiation is harsh, yet plants thrive: woods, a stream, a valley between two ruined temples; no birds. A Goa'uld sun shield turned the sky orange; the people sheltered in caves. |
@@ -94,19 +94,19 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P3S-452](https://www.gateworld.net/wiki/P3S-452) |  |  |  | rocky\* |  | A Goa'uld stronghold with refined naquadah. |
 | [P3W-451](https://www.gateworld.net/wiki/P3W-451) | `SHDkZP` |  | 19-08-04-37-26-16 | rocky (hostile) |  | At the edge of a black hole; time runs slow there. |
 | [P3X-116](https://www.gateworld.net/wiki/P3X-116) | `UMZQEk` |  | 21-13-26-17-05-37 | forest\* | `duplicate_address` | SG-1 fled Tanith there; a crashing Al'kesh split the gate in two. Partial readings agree with it: RD Anderson 21-13-26-17-?-?. Same address as Hanka (probably the same dialling footage reused). |
-| [P3X-118](https://www.gateworld.net/wiki/P3X-118) | `IZhkQU` |  | 09-26-34-37-17-21 | plains\* |  | Possible home of the mimetic aliens; off-limits. |
+| [P3X-118](https://www.gateworld.net/wiki/P3X-118) | `IZhkQU` |  | 09-26-34-37-17-21 | plains\* |  | Possible home of the mimetic aliens; rain, wind, lightning and hail, a ruined temple by the gate; locked out of dialling. |
 | [P3X-234](https://www.gateworld.net/wiki/P3X-234) |  |  | 19-20-?-?-06-? | plains\* | `partial` | Manually dialled by Teal'c after leaving Thor's ship. |
-| [P3X-289](https://www.gateworld.net/wiki/P3X-289) |  |  |  | rocky\* |  | The People of the Link; their gate was a museum piece. |
+| [P3X-289](https://www.gateworld.net/wiki/P3X-289) |  |  |  | rocky\* |  | Poisoned brown fog, and one dome with a garden town, the People of the Link; their gate, out in the fog, was a museum piece. |
 | [P3X-298](https://www.gateworld.net/wiki/P3X-298) |  |  |  | desert\* |  | A fragment from Egypt's pre-dynastic period was found there. |
 | [P3X-367](https://www.gateworld.net/wiki/P3X-367) |  |  |  | taiga |  | Alebran's people among tall conifers; Nirrti's genetic experiments. |
-| [P3X-403](https://www.gateworld.net/wiki/P3X-403) |  |  |  | rocky\* |  | A huge naquadah deposit (over 53,000 tonnes), mined long ago by Unas slaves whose descendants guard it. |
-| [P3X-421](https://www.gateworld.net/wiki/P3X-421) |  |  |  | plains\* |  | A primitive people who once worshipped the Goa'uld. |
+| [P3X-403](https://www.gateworld.net/wiki/P3X-403) |  |  |  | rocky\* |  | A huge naquadah deposit (over 53,000 tonnes), mined long ago by Unas slaves whose descendants guard it. Wooded hills (7.07). |
+| [P3X-421](https://www.gateworld.net/wiki/P3X-421) |  |  |  | desert\* |  | A camp of tents by the gate; a primitive people who once worshipped the Goa'uld. |
 | [P3X-439](https://www.gateworld.net/wiki/P3X-439) |  |  |  | forest\* |  | An Ancient colony: a headless colonnade with a repository less than a kilometre from the gate. |
 | [P3X-474](https://www.gateworld.net/wiki/P3X-474) |  |  |  | rocky\* |  | On the galaxy's outskirts; uninhabited. |
 | [P3X-562](https://www.gateworld.net/wiki/P3X-562) | `CbIiXO` | 14 | 03-28-09-35-24-15 | crystal |  | Home of the Unity crystal beings, mostly shattered by Jaffa; pollen-coloured dust covers the ground. |
-| [P3X-584](https://www.gateworld.net/wiki/P3X-584) |  |  | 14-?-?-?-?-? | rocky\* | `partial` | Anubis's underground lab by the gate; its DHD demands a code or diverts travellers. |
+| [P3X-584](https://www.gateworld.net/wiki/P3X-584) |  |  | 14-?-?-?-?-? | rocky\* | `partial` | Anubis's underground lab by the gate; a box on its DHD diverts travellers who arrive without a code. |
 | [P3X-595](https://www.gateworld.net/wiki/P3X-595) |  |  |  | plains\* |  | Visited in SG-1's first month (a memorable local drink). |
-| [P3X-666](https://www.gateworld.net/wiki/P3X-666) | `PRKWNS` |  | 16-18-11-23-14-19 | plains\* |  | Relics of a long-dead Ancient city. |
+| [P3X-666](https://www.gateworld.net/wiki/P3X-666) | `PRKWNS` |  | 16-18-11-23-14-19 | plains\* |  | Relics of a long-dead Ancient city, a walk from a gate in a clearing of grass and trees. |
 | [P3X-775](https://www.gateworld.net/wiki/P3X-775) |  |  |  | forest † |  | A rain forest round the gate, old ground nobody may enter; island states beyond, ruled by the Taldur; Linea's plague killed half the people. |
 | [P3X-888](https://www.gateworld.net/wiki/P3X-888) | `TRKmJf` |  | 20-18-11-39-10-32 | forest | `sources_disagree` | A lush deciduous world, thought to be where the Goa'uld and the Unas evolved; larval Goa'uld still swim its waters. Sources differ: Stargate Wiki 20-18-11-39-10-32; RD Anderson 20-18-11-38-10-32. Kept 20-18-11-39-10-32. |
 | [P3Y-229](https://www.gateworld.net/wiki/P3Y-229) |  |  |  | rocky (hostile) |  | Collapsed into a singularity to power the second Ori Supergate. Destroyed. |
@@ -125,22 +125,22 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P4S-559](https://www.gateworld.net/wiki/P4S-559) |  |  |  | plains\* |  | Daniel brought artifacts back from it. |
 | [P4X-131](https://www.gateworld.net/wiki/P4X-131) |  |  |  | plains\* |  | Full of artifacts of an unknown culture. |
 | [P4X-233](https://www.gateworld.net/wiki/P4X-233) |  |  |  | plains\* |  | A Goa'uld ring platform. |
-| [P4X-347](https://www.gateworld.net/wiki/P4X-347) |  |  |  | beach |  | Sandy shores under a dim sky; colossal statues line the sea; a Goa'uld pleasure den. |
-| [P4X-639](https://www.gateworld.net/wiki/P4X-639) | `DIbLUP` |  | 04-09-28-12-21-16 | plains\* |  | Its sun throws off mass ejections; tornado-like anomalies and geomagnetic storms power an Ancient time machine. |
+| [P4X-347](https://www.gateworld.net/wiki/P4X-347) |  |  |  | beach |  | Sandy shores under a dim sky; colossal statues line the sea; the gate stands inside a Goa'uld pleasure palace, pillars covered in writing. |
+| [P4X-639](https://www.gateworld.net/wiki/P4X-639) | `DIbLUP` |  | 04-09-28-12-21-16 | plains\* |  | Its sun throws off mass ejections; geomagnetic storms power an Ancient time machine; the gate stands among the ruins of their colony, pillars in an arc. |
 | [P4X-650](https://www.gateworld.net/wiki/P4X-650) | `geakih` |  | 33-31-27-37-35-34 | rocky\* |  | The later Alpha Site, built into a mountainside, 640 light years from Earth. |
-| [P4X-884](https://www.gateworld.net/wiki/P4X-884) |  |  |  | forest\* |  | Togar's base; SG-1 had been told it was a hot sunny beach. |
+| [P4X-884](https://www.gateworld.net/wiki/P4X-884) |  |  |  | forest\* |  | Togar's base: the gate is in a closed laboratory; the beach the probe showed was a false picture of his. |
 | [P5C-353](https://www.gateworld.net/wiki/P5C-353) | `aGOfLd` |  | 27-07-15-32-12-30 | rocky (hostile) | `duplicate_address` | Airless and lifeless, pocked with craters; one building held the Orb. Same address as Abydos, P4G-881 (probably the same dialling footage reused). |
 | [P5C-629](https://www.gateworld.net/wiki/P5C-629) |  |  |  | plains\* |  | Planned test site of the Seeker project. |
 | [P5R-357](https://www.gateworld.net/wiki/P5R-357) | `QTlhif` |  | 17-20-38-34-35-32 | rocky\* |  | Said (as a ruse) to have been abandoned by Baal when its naquadah mines ran dry. |
 | [P5S-117](https://www.gateworld.net/wiki/P5S-117) | `ibWZYa` |  | 35-28-23-26-25-27 | forest |  | Green and fertile; one of Baal's main mining sites. |
-| [P5S-381](https://www.gateworld.net/wiki/P5S-381) |  |  |  | forest\* |  | Given to the Enkarans, then terraformed by a Gadmeer ship. |
+| [P5S-381](https://www.gateworld.net/wiki/P5S-381) |  |  |  | forest\* |  | Given to the Enkarans, a town by a lake, then terraformed in part by a Gadmeer ship. |
 | [P6G-452](https://www.gateworld.net/wiki/P6G-452) |  |  | 27-07-15-32-12-? | plains | `partial` | Lucian Alliance fields of kassa; a day's hyperspace from Earth. Where known, its glyphs match Abydos, P4G-881, P5C-353. |
 | [P6J-908](https://www.gateworld.net/wiki/P6J-908) |  |  |  | jungle\* |  | An alien plant brought back from it overran the SGC. |
 | [P6Y-325](https://www.gateworld.net/wiki/P6Y-325) |  |  |  | plains\* |  | The primitive Lasarians. |
 | [P7J-989](https://www.gateworld.net/wiki/P7J-989) |  |  |  | forest |  | Its people ruined it and hid in virtual reality; the Keeper's gardens made it green again. Its DHD shows a point-of-origin symbol of its own, not one of the game's glyphs. |
 | [P7S-441](https://www.gateworld.net/wiki/P7S-441) |  | 29 |  | forest |  | Lush plants and tall mountains; an old watch post on a cliff. |
 | [P7X-009](https://www.gateworld.net/wiki/P7X-009) |  |  |  | rocky\* |  | The Prometheus's first destination, never reached. |
-| [P7X-377](https://www.gateworld.net/wiki/P7X-377) |  |  |  | rocky\* |  | A pyramid over 1,000 m tall, full of lepton radiation, holding a crystal skull. |
+| [P7X-377](https://www.gateworld.net/wiki/P7X-377) |  |  |  | rocky\* |  | The gate ends a vast causeway to a pyramid over 1,000 m tall, full of lepton radiation: a cavern, a bridge, a crystal skull. |
 | [P89-534](https://www.gateworld.net/wiki/P89-534) |  |  |  | plains\* |  | Where SG-11 went missing. |
 | [P8F-809](https://www.gateworld.net/wiki/P8F-809) |  |  |  | plains\* |  | Visited by SG-3. |
 | [P8T-365](https://www.gateworld.net/wiki/P8T-365) |  |  |  | plains\* |  | Mostly Jaffa; under the Ori. |
@@ -178,11 +178,11 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Shavadai homeworld](https://www.gateworld.net/wiki/Shavadai_homeworld) |  |  |  | plains |  | Simarka: rich, fertile land of horse-riding tribes. |
 | [Tagrea](https://www.gateworld.net/wiki/Tagrea) | `ERUSGl` | 25 | 05-18-21-19-07-38 | desert |  | P3X-744. Industrial Tagreans; desert plains and the wastelands of Anhur, where the gate lay buried. |
 | [Tartarus](https://www.gateworld.net/wiki/Tartarus) | `gbWZPe` |  | 33-28-23-26-16-31 | rocky |  | Anubis's Kull base; deep chasms. |
-| [Tegalus](https://www.gateworld.net/wiki/Tegalus) |  |  |  | plains\* |  | Two nations in a 1920s-like industrial age, wrecked by war. |
+| [Tegalus](https://www.gateworld.net/wiki/Tegalus) |  |  |  | plains\* |  | Two nations in an industrial age, with missiles, wrecked by war; the gate was shown in a museum. |
 | [Tevaris's planet](https://www.gateworld.net/wiki/Tevaris's_planet) |  |  |  | plains\* |  | Visited by a Prior who turned out to be Daniel. |
 | [Tok'ra homeworld](https://www.gateworld.net/wiki/Tok'ra_homeworld) |  | 11 |  | plains\* |  | A glittering Tok'ra city (in the timeline of "Continuum"). |
 | [Tollan (planet)](https://www.gateworld.net/wiki/Tollan_(planet)) | `FgakKR` | 2 | 06-33-27-37-11-18 | volcanic (hostile) |  | The first Tollan home, made uninhabitable when its orbit shifted, after the next world destroyed itself with a gift of theirs; massive volcanism. † |
-| [Tollana](https://www.gateworld.net/wiki/Tollana) | `DcHVRY` | 2 | 04-29-08-22-18-25 | plains\* |  | The second Tollan home; settled by ship, the Nox built its gate; destroyed by Anubis. |
+| [Tollana](https://www.gateworld.net/wiki/Tollana) | `DcHVRY` | 2 | 04-29-08-22-18-25 | plains\* |  | The second Tollan home: lawns, a pond and woods by a light city; settled by ship, the Nox built its gate; destroyed by Anubis. |
 | [Utopian planet](https://www.gateworld.net/wiki/Utopian_planet) | `CORKNJ` |  | 03-15-18-11-14-10 | heath\* |  | P5X-777: a Furling building on the edge of a huge precipice, with an arch to the moon. |
 | [Vagonbrei](https://www.gateworld.net/wiki/Vagonbrei) | `CHBLSd` |  | 03-08-02-12-19-30 | forest\* |  | A village of corpses killed by a sleeping sickness. |
 | [Velona](https://www.gateworld.net/wiki/Velona) | `CJINjS` |  | 03-10-09-14-36-19 | rocky\* |  | P4X-636: an advanced people wiped out by the Ancients. |

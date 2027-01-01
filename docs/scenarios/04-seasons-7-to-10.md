@@ -4,7 +4,9 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 ## Season 7
 
-**7.01 Fallen, 7.02 Homecoming, 7.03 Fragile Balance** (arc or Earth). Nothing for a world of its own.
+**7.01 Fallen** (arc). **The false tablet.** Nomads camp in a city its builders never finished. To bring an enemy there, one leaves him a tablet to find; but first the tents must be moved, and their teller of tales answers only tales. *2 to 5. Has: ruins planned. Needs: people.*
+
+**7.02 Homecoming, 7.03 Fragile Balance** (arc or Earth). Nothing for a world of its own.
 
 **7.04 Orpheus** (arc). **The yard under the mountain.** Free a labour camp from the inside, without letting the guards see you plan. *3 to 6. Has: volcanic worlds. Needs: a camp.*
 
@@ -20,13 +22,15 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **7.10 Birthright** `CUSTOM` `RESCUE`. **The hidden camp.** A camp of women in the forest raids for a medicine their children need. You offer another, untested. Their leader will decide by how you fight, how you eat and whom you speak to first. *2 to 4. Has: forests. Needs: a camp, sparring.*
 
-**7.11-12 Evolution** (arc). Nothing for a world of its own.
+**7.11-12 Evolution** (arc) `SECRET`. **All water flows to it.** A bare room with no writing. Pour water on the floor and see where it goes; lift that slab, and run. *1 to 3. Has: water that runs. Needs: a room, a flood.*
 
 **7.13 Grace** (space) `STRANDED` `CREATURE`. **Alone in the cloud.** Waits for ships. On the ground: one player lost in a fog that is alive, with friends' voices that may be the fog's. *1. Has: thick fog, muffled sound.*
 
 **7.14 Fallout** (arc) `SKY` `DIVIDED`. **Three delegations and a drill.** The ground will blow up, and the three nations argue over places in the evacuation. Some dig, some negotiate. *4 to 8. Needs: a drill, delegations played by players.*
 
-**7.15 Chimera, 7.16 Death Knell, 7.17-18 Heroes, 7.19 Resurrection, 7.20 Inauguration, 7.21-22 Lost City** (arc or Earth). One idea from 7.16: **the thing that keeps coming.** Something slow that can't be stopped follows one player through a forest; only the land itself can be used against it. *1 to 3. Has: slopes, rivers, fog in the 3D world. Needs: a pursuer.*
+**7.15 Chimera, 7.16 Death Knell, 7.17-18 Heroes, 7.19 Resurrection, 7.20 Inauguration** (arc or Earth). One idea from 7.16: **the thing that keeps coming.** Something slow that can't be stopped follows one player through a forest; only the land itself can be used against it. *1 to 3. Has: slopes, rivers, fog in the 3D world. Needs: a pursuer.*
+
+**7.21-22 Lost City** (arc) `SECRET`. **The word that is a world.** Each symbol has a sound. A word nobody can translate, carved or sung, is an address; its gate is under lava, and one has to go by ship. *1 to 4. Has: volcanic worlds, ships. Needs: sounds for the symbols.*
 
 ## Season 8
 
@@ -34,7 +38,7 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **8.04 Zero Hour** (Earth) `CARRIED`. **The plant.** A potted gift grows with every bit of light until it fills the base. *2 to 6. Has: a light model that knows what lights each place. Needs: a growing plant. Goes with 2.07.*
 
-**8.05 Icon** `MENDED` `DIVIDED`. **The ring in the museum.** For centuries their gate was an old monument. You stepped out of it in front of a school visit, and a sleeping cult woke up. Come back a month later and the two halves of the country are at war over what you are. Undoing it takes someone from each side, and won't be complete. *2 to 5, in three visits. Has: the gate. Needs: a world whose state moves on between visits, two sides.*
+**8.05 Icon** `MENDED` `DIVIDED`. **The ring in the museum.** Dug up 150 years ago, their gate stands in the court of a museum. You stepped out of it in front of a school visit, and a sleeping cult woke up. Come back a month later and the two halves of the country are at war over what you are. Undoing it takes someone from each side, and won't be complete. *2 to 5, in three visits. Has: the gate. Needs: a world whose state moves on between visits, two sides.*
 
 **8.06 Avatar** (Earth, simulated) `GIFT`. **The level that learns.** A training game gets harder each time you win, and won't let you stop until you find the one ending it accepts. *1 to 3. Has: the obstacle course. Needs: a course that adapts.*
 
@@ -44,11 +48,11 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **8.10 Endgame, 8.11 Gemini** (arc or Earth). From 8.10: **somebody stole the gate.** *Needs: the base.*
 
-**8.12 Prometheus Unbound** (space). Waits for ships.
+**8.12 Prometheus Unbound** (space). **Two wrecks, one call.** Somebody asks for help between two dead ships, and it is a lure: one is left aboard a wreck, and mends it with the parts of the other, with air for two minutes. *2 to 4. Waits for ships.*
 
 **8.13 It's Good to Be King** `FALSEGOD` `SKY`. **The king who read ahead.** A rogue you know has made himself a village's king by reading old ruins that tell the future. They say a flood comes tomorrow, and raiders after it. He could run. Use the ruin's lines, check them against the real forecast, and help him earn the crown. *2 to 4. Has: the canon world, floods, a forecast that always comes true. Needs: a village, the ruin, a higher ground to lead people to.*
 
-**8.14 Full Alert, 8.15 Citizen Joe, 8.16-17 Reckoning, 8.18 Threads** (arc or Earth). From 8.15: **the storyteller.** A quiet player receives short true accounts of other groups' adventures. *1. Has: a journal habit. Needs: logs people agreed to share.*
+**8.14 Full Alert, 8.15 Citizen Joe, 8.16-17 Reckoning, 8.18 Threads** (arc or Earth). From 8.16: **the words that turn over.** Round stones in a wall of writing; some must be read upside down, until the sentence makes sense and the wall rises. *1 to 3. Needs: a ruin.* From 8.15: **the storyteller.** A quiet player receives short true accounts of other groups' adventures. *1. Has: a journal habit. Needs: logs people agreed to share.*
 
 **8.19-20 Moebius** (Earth's past). **What we left behind.** Something buried by one group in the past is dug up by another in the present. *2 groups. Goes with 2.21.*
 
@@ -62,7 +66,7 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **9.05 The Powers That Be** (arc) `FALSEGOD` `CUSTOM`. **You were their god once.** A village kept the treasure of a goddess one of you used to play. Confess, and be tried. *2 to 4. Needs: a village.*
 
-**9.06 Beachhead, 9.07 Ex Deus Machina** (arc). Nothing for a world of its own.
+**9.06 Beachhead** (arc). **Stop shooting.** A field grows round a gate, and each blow struck at it makes it grow faster. *2 to 4, some of whom have not understood. Needs: the field.* **9.07 Ex Deus Machina** (Earth). Nothing for a world of its own.
 
 **9.08 Babylon** `CUSTOM` `RESCUE`. **The duel in the mist.** Hidden warriors take the one of you who fought best. They heal them, train them day after day, and then there will be a duel to the death. Your teacher is the opponent. The friendship made on the training path decides how it ends. *1, with friends searching. Has: the obstacle course, forests, mist, recorded human movement. Needs: sparring, a timed run.*
 
@@ -84,7 +88,7 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **9.18 Arthur's Mantle** (partly Earth) `AMONGUS` `TRIAL`. **One key.** Two players are there but can't be seen or heard, and can press a single key. Elsewhere something unseen hunts a village. The others must guess the right questions. *3 to 5. Has: the keyboard, whose key could go down by itself. Needs: unseen players. See 3.21.*
 
-**9.19 Crusade, 9.20 Camelot** (arc). From 9.20: **the sword and the one who may draw it.** A village legend, a library with a guardian, a knight made of light. *1 to 4. Needs: a village, sparring.*
+**9.19 Crusade, 9.20 Camelot** (arc). From 9.20: **the sword and the one who may draw it.** A village legend, a library with a guardian, a knight made of light, who strikes in the village and not at those who broke in. *1 to 4. Needs: a village, sparring.*
 
 ## Season 10
 

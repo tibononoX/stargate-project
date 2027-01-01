@@ -51,8 +51,27 @@ pub struct File {
 }
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct New {
+    #[serde(default)]
+    pub kind: Kind,
     pub name: String,
     pub says: String,
+}
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    Smoother,
+    Fixed,
+    /// (And whatever a later list may call one.)
+    #[default]
+    #[serde(other)]
+    New,
+}
+/// What a version brought, in the changelog.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Version {
+    pub version: String,
+    pub at: i64,
+    pub news: Vec<New>,
 }
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct Parts {
@@ -71,6 +90,9 @@ pub struct Release {
     pub commit: String,
     pub at: i64,
     pub news: Vec<New>,
+    /// Every version up to it, the newest first: none in a release of before 2027.
+    #[serde(default)]
+    pub log: Vec<Version>,
     pub parts: Parts,
 }
 #[derive(Clone, Debug, Deserialize)]

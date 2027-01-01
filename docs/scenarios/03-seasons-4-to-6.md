@@ -40,13 +40,15 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 ## Season 5
 
-**5.01 Enemies, 5.02 Threshold, 5.03 Ascension** (arc or Earth). Nothing for a world of its own.
+**5.01 Enemies, 5.02 Threshold** (arc or Earth). Nothing for a world of its own.
+
+**5.03 Ascension** (mostly Earth) `KEEPER`. **The gun in the open cavern.** Among ruins, a pillar boasts of a victory and stops in the middle. Below, a great weapon that answers to thought, and somebody who was left there to watch who touches it. *1 to 3. Needs: the ruins, a figure of light.*
 
 **5.04 The Fifth Man** `AMONGUS` `RESCUE`. **There were five of us.** Back home, your group asks after a teammate nobody else has heard of. The player list shows four. The fifth is a frightened creature that looks like a friend to anyone near, and one of you is still out there with it. Keep faith with someone who lied to you? *3 to 5. Has: names over heads, player lists. Needs: a false teammate.*
 
 **5.05 Red Sky** `MENDED` `SKY` `CUSTOM`. **The sun we spoiled.** Forcing a difficult connection sent something through a star, and a farming world's light turns red. Its people pray, and some blame you, rightly. Gather a rare element from worlds that can have it, then cut a wormhole at the right second so that it lands in the sun. Each day the fields are redder. *3 to many, over some days. Has: land and plants coloured by the star's true light, dialling to the second. Needs: gathering, a star that changes for a while, villagers.*
 
-**5.06 Rite of Passage** (mostly Earth). **The lamp-lit tree.** Warm lights in a wood lead the sick to a hidden door. *1 or 2. Has: plants that glow at dusk.*
+**5.06 Rite of Passage** (mostly Earth). **The hand on the tree.** In a wood by a dead village, one green hand shines on a trunk; laid upon, it lights the old fire, and rings take one down to a laboratory. *1 or 2. Has: plants that glow at dusk. Needs: rings.*
 
 **5.07 Beast of Burden** `CREATURE` `CUSTOM` `RESCUE`. **Market day.** A creature that once helped you is for sale. Buying it feeds the trade, stealing it is a grave crime, and the others in the barn are watching. Whatever you choose, the town is different the next time anybody comes. *1 to 4, after 4.08. Needs: a town, creatures, changes that last.*
 
@@ -80,7 +82,9 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **6.04 Frozen** (Earth) `CARRIED` `KEEPER`. **The sleeper in the ice.** A station in the polar night thaws someone very old. Everyone falls ill; she can cure them one by one, and each cure costs her. Who is last, and do you let her? *2 to 6. Has: ice worlds, blizzards, aurorae. Needs: a station, an ailment, a healer.*
 
-**6.05 Nightwalkers, 6.06 Abyss** (Earth or arc). Nothing for a world of its own.
+**6.05 Nightwalkers** (Earth) `AMONGUS`. **The town that is tired.** By day they take too much sugar and forget what one said. By night they all walk to the same shed. *1 to 4. Has: night, tracks in the snow. Needs: a town.*
+
+**6.06 Abyss** `RESCUE`. **Which way is down?** A friend is held in a room that turns. No force will do; but this hiding place has a master with rivals, and one may tell them where it is. *2 to 4. Needs: a fortress, a room that turns.*
 
 **6.07 Shadow Play** `DIVIDED` `AMONGUS`. **The resistance.** Three nations are an hour from war. An old teacher asks you to help his underground stop it: meetings, passwords, a knock at the door. Check each contact with a second person, because some of them exist only in his mind. The war is real all the same, and so is the one useful thing he knows. *2 to 4. Needs: a city, people only one player can see.*
 
@@ -90,7 +94,9 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **6.10 Cure** `SECRET` `GIFT`. **The perfect medicine.** A courteous people offers a drug that ends all illness, in exchange for gate addresses. Whoever starts can never stop, and what it is made from is kept below, alive. A guide wants you to see it. Help them give it up without killing those who depend on it. *2 to 4. Has: addresses as something worth trading. Needs: a city, a hidden level, a choice with effects.*
 
-**6.11 Prometheus, 6.12 Unnatural Selection** (arc, ships). Nothing for a world of its own.
+**6.11 Prometheus** (arc, ships). Nothing for a world of its own.
+
+**6.12 Unnatural Selection** (arc). **The plain that sleeps.** A world without a hill, one building, lightning; then one sees what the ground is made of. Walk softly. *1 to 4. Has: storms, flat worlds. Needs: the machines.*
 
 **6.13 Sight Unseen** (mostly Earth) `CARRIED` `CREATURE`. **What was always there.** After you touch a device, harmless giant insects drift through walls, and anyone you shake hands with sees them too. Nothing is wrong except the panic. Trace who touched whom, and put back the part you took. *2 to many: it passes from player to player. Has: players meeting on a planet. Needs: the creatures, seen only by some.*
 
@@ -110,4 +116,4 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **6.21 Prophecy** (partly Earth) `FALSEGOD`. **Seen in advance.** One player gets short glimpses of the next half hour: a burnt hand, a gate opening, a fall. The others go to free a mining village. Acting on a glimpse changes it, sometimes into itself. *2 to 5. Has: weather and eclipses known ahead, so some glimpses are always true. Needs: glimpses, a village.*
 
-**6.22 Full Circle** (arc). Nothing for a world of its own.
+**6.22 Full Circle** (arc) `SECRET`. **The red ray.** A painted sun with a jewel in it, in a hall everyone has searched. Any light but the right one does nothing. *1 to 4. Has: suns of every colour, whose light is truly red on some worlds. Needs: a hall, a wall that opens.*
