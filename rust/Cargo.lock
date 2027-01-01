@@ -2661,6 +2661,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tailor"
+version = "0.1.0"
+dependencies = [
+ "forms",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "termcolor"
 version = "1.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

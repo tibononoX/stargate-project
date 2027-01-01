@@ -100,8 +100,8 @@ fn sea(time: f64) -> Waves {
     let chart = Chart::default();
     Waves::told_outright(raising, Body { radius: 6e6, pull: PULL, push: 1.0, seed: 3 }, &chart, chart.way([0.0; 2], 6e6), time)
 }
-/// The sea's waves over a bed that rises to a beach: as they are handed over they stand as high as they should in water so deep (Green 1838), little goes back to the deep, and they
-/// run up the sand and down again.
+/// The sea's waves over a bed that rises to a beach, handed over where the game does: they then stand as high as they should in water so deep (Green 1838; no higher than breaking lets
+/// them, Thornton and Guza 1983), little goes back to the deep, and they run up the sand and down again.
 #[test]
 fn the_sea_s_waves_come_in() {
     let Some(card) = common::card(false) else { return };
@@ -110,15 +110,16 @@ fn the_sea_s_waves_come_in() {
     let beds = all(|x, _| [deep(x) as f32, 0.0]);
     let water: Vec<[f32; 4]> = beds.iter().map(|b| [b[0].clamp(0.0, 4.0), 0.0, 0.0, 0.0]).collect();
     let mut asks = ask(5);
-    (asks.comes[2], asks.comes[3]) = (1.6, 2.8);
     let waves = |k: usize| {
         let w = sea(100.0 + k as f64 * 5.0 * STEP);
         (w.ask, w.told)
     };
     let tall = sea(100.0).high_there();
+    asks.joined(tall);
+    let [near, far] = [asks.comes[2], asks.comes[3]].map(f64::from);
     // (Its rows of the middle, from 40 s on: how far from its level it stands on the mean of squares, by how deep it lies; how far up it runs.)
     let mut sums = vec![[0.0f64; 5]; SIDE];
-    let mut edges: Vec<f64> = Vec::new();
+    let mut edges: Vec<Vec<f64>> = vec![Vec::new(); 10];
     asked(&card.device, &card.queue, &beds, &water, (0..1500).map(|k| (asks, waves(k))), 5, |k, now| {
         assert!(now.iter().all(|w| w.iter().all(|v| v.is_finite())), "a number at {k}");
         if k < 400 {
@@ -132,7 +133,7 @@ fn the_sea_s_waves_come_in() {
             sums[x][3] += r * r;
             sums[x][4] += 1.0;
         }
-        for z in (SIDE / 2 - 60..SIDE / 2 + 60).step_by(12) {
+        for (row, z) in (SIDE / 2 - 60..SIDE / 2 + 60).step_by(12).enumerate() {
             for (x, sum) in sums.iter_mut().enumerate() {
                 let lies = deep(off(x)).min(4.0);
                 if lies > 0.0 {
@@ -140,7 +141,7 @@ fn the_sea_s_waves_come_in() {
                     (sum[0], sum[1], sum[2]) = (sum[0] + high, sum[1] + high * high, sum[2] + 1.0);
                 }
             }
-            edges.push(-deep((0..SIDE).rev().find(|x| now[z * SIDE + x][0] > 0.01).map_or(-100.0, off)));
+            edges[row].push(-deep((0..SIDE).rev().find(|x| now[z * SIDE + x][0] > 0.01).map_or(-100.0, off)));
         }
     })
     .expect("asked");
@@ -152,13 +153,21 @@ fn the_sea_s_waves_come_in() {
         let s = sums[x];
         println!("{:7.1} m, {:5.2} deep: level {:.3}, waves {:.2}, the ruled ones {:.2}", off(x), deep(off(x)), s[0] / s[2], 4.0 * (s[1] / s[2] - (s[0] / s[2]).powi(2)).max(0.0).sqrt(), 4.0 * (s[3] / s[4]).sqrt());
     }
-    edges.sort_by(f64::total_cmp);
-    let (low, up) = (edges[edges.len() / 50], edges[edges.len() - edges.len() / 50]);
+    // (How high each wave runs, each time it is over the mean: the law below is of those, one in fifty higher.)
+    let mut tops: Vec<f64> = Vec::new();
+    for row in &edges {
+        let mean = row.iter().sum::<f64>() / row.len() as f64;
+        tops.extend(row.split(|e| *e <= mean).filter(|run| !run.is_empty()).map(|run| run.iter().copied().fold(f64::MIN, f64::max)));
+    }
+    tops.sort_by(f64::total_cmp);
+    let (low, up) = (edges.iter().flatten().copied().fold(f64::MAX, f64::min), tops[(tops.len() - 1) * 49 / 50]);
     println!("waves {tall:.2} m high in the deep; what goes back there {:.2}; by 1.5 m of water {:.2}, 1.1 {:.2}, 0.8 {:.2}, 0.5 {:.2}, 0.25 {:.2}; the edge from {low:.2} to {up:.2} m up", spread(3.2, 4.0), spread(1.4, 1.6), spread(1.0, 1.2), spread(0.7, 0.9), spread(0.45, 0.55), spread(0.2, 0.3));
     // (As high as those ruled there on the whole, some 20 m either side of where they are handed over.)
     let ruled = 4.0 * ((200..320).step_by(8).filter(|k| k % 16 == 0).map(|k| sums[k][3] / sums[k][4]).sum::<f64>() / 8.0).sqrt();
-    let shoaled = ruled * (2.8f64 / 1.5).powf(0.25);
-    assert!((0.7..1.35).contains(&(spread(1.4, 1.6) / shoaled)), "of {shoaled} m");
+    let should = (ruled * (far / near).powf(0.25)).min(0.6 * near);
+    let come = spread(0.85 * near, near);
+    println!("handed over from {far:.2} to {near:.2} m deep: {ruled:.2} m high before, {come:.2} after for {should:.2}; {} waves ran up", tops.len());
+    assert!((0.7..1.35).contains(&(come / should)), "{come} of {should} m");
     assert!(spread(3.2, 4.0) < 0.4 * tall, "little goes back");
     // (Stockdale and others 2006: the highest runs, by the beach, the waves and how long they are.)
     let long = 60.0f64;

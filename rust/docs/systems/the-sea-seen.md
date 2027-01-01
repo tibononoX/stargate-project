@@ -25,7 +25,7 @@ What light the sea, a lake and a river send to the eye: the sky and the star off
 
 **Door**: `seaWaved` (the water's own colour, how much of it is open water, the way up there, the way looked, the star's, a pixel's width, a lake or the sea, the sky's light and the star's; out: what is seen), called by `litBy` for the sea and by the near land's shaders for lakes and rivers. `seaFirst` (a way, its place, a pixel's width, its surface's up, its map and its water there; out: what is told of it before its floor), then `openSea` (that, how high its floor stands, the same place; out: its colour, how much is open water), for a pixel with nothing but sea in it; `seaLies`, the same colour for the coasts of `groundAt`: one sea, not two. `waveMoved_` and `waveMovedOf_` (how far its waves move a point: all its pictures', or some), `seaKeeps_` and `seaBroken_` (how much of its long waves is there, how white it is by [the water simulated near one](the-water-simulated.md), which has the rest). Near the eye, `Scene::water_drawn` (the frame's list calls it) by `waters::near` (the land's pieces that may have water in reach) and `Tops`, held with the waves (`draw/src/waves.rs`).
 
-Door sum: `8f409529`
+Door sum: `6605dd2c`
 
 ## In and out
 

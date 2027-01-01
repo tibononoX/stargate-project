@@ -71,7 +71,7 @@ Part of [the water made anew](../28-water.md). Written on 2026-12-30 by Doc - Re
 
 **Begun on 2027-01-01**, on the owner's "Start it". The try as it is built:
 
-- **The join is no wall but a handing over.** The net holds only what the ruled waves do not have: in deep water a wake, or what a beach threw back; in shallow water all of it. Between the two depths (1.6 and 2.6 times as deep as the waves are high) just what the ruled waves lose comes in, with its speed, and what comes back goes out freely. The same way serves its rim.
+- **The join is no wall but a handing over.** The net holds only what the ruled waves do not have: in deep water a wake, or what a beach threw back; in shallow water all of it. Between the two depths (1.6 and 2.1 times as deep as the waves are high) just what the ruled waves lose comes in, with its speed, and what comes back goes out freely. The same way serves its rim.
 - **The equations**: speeds kept between the points, what flows taken from where it comes (Stelling and Duinmeijer, 2003): no water made or lost, a dry point stays dry, a front runs as fast as a real one. A step is as long as the frame, 0.02 s at the most, three at the most.
 - **Its bed** is the water as the land's pieces are drawn from above each frame (WA6), kept where one looks away.
 - **The river waits for WA4**: a river is a painted sheet yet, with no bed drawn under it, so there is nothing to run round a stone in. The try is a beach and a lake.

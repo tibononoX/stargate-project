@@ -4,7 +4,7 @@
 //! and how it shines (`_LOOK`). Pure.
 //! Not read here (no figure of the game has any; today's reads them): bones named as other makers name them (Mixamo's, Blender's, Unreal's: a
 //! joint whose name is none of the skeleton's is nobody's), a node's `matrix`, textures.
-pub(super) mod corners;
+pub mod corners;
 pub(super) mod skeleton_of;
 
 use super::glb::{Glb, numbers, read_glb};

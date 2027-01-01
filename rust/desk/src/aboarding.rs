@@ -44,7 +44,12 @@ impl crate::flown::Flown {
     }
     /// Whom one plays from now on, once read: where the other stood, or sat; one's eyes as high as theirs are.
     pub(crate) fn person_comes(&mut self) {
-        let Some(higher) = self.walking.comes() else { return };
+        if let Some(higher) = self.walking.comes() {
+            self.stands_as_high(higher);
+        }
+    }
+    /// The eye so much higher, m, another person standing or sitting where one did.
+    pub(crate) fn stands_as_high(&mut self, higher: f64) {
         if let Some(s) = self.boarding.as_mut().and_then(|b| b.sitting.as_mut()) {
             // (Posed in it again, and the view from their eyes there.)
             (s.t, s.eye) = (s.t.min(1.0), None);

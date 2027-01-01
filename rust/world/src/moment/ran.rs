@@ -50,6 +50,12 @@ impl Ask {
         self.step = [step, pull, DEEPEST * 9.81 / pull.max(0.1), (-step / LINGERS).exp()].map(|v| v as f32);
         (self.loses[0], self.loses[1]) = ((BACK * step) as f32, (SINKS * step) as f32);
     }
+    /// Where waves so high, m, become its own, its step told before. They break in water some 1.3 times as deep as they are high: a little before. Over a short way, for the ruled waves
+    /// run as over the deep and its own as the shallows let them: handed over on a long one, they come in out of step with themselves, and lower.
+    pub fn joined(&mut self, tall: f64) {
+        let deepest = f64::from(self.step[2]);
+        (self.comes[2], self.comes[3]) = ((1.6 * tall).clamp(0.15 * deepest, 0.6 * deepest) as f32, (2.1 * tall).clamp(0.25 * deepest, 0.8 * deepest) as f32);
+    }
 }
 
 /// What it goes by from one beat to the next.
@@ -84,11 +90,8 @@ impl Ran {
         let to: V3 = core::array::from_fn(|k| raising.to[k] * (1.0 - swell) + raising.swell.to[k] * swell);
         let to = [dot3(to, own[0]), dot3(to, own[2])];
         let much = length([to[0], 0.0, to[1]]).max(1e-6);
-        let deepest = f64::from(ask.step[2]);
-        // (A wave breaks in water some 1.3 times as deep as it is high: it is the net's own from a little before.)
-        let tall = waves.high_there();
-        let join = [(1.6 * tall).clamp(0.15 * deepest, 0.6 * deepest), (2.6 * tall).clamp(0.3 * deepest, deepest)];
-        ask.comes = [to[0] / much, to[1] / much, join[0], join[1]].map(|v| v as f32);
+        (ask.comes[0], ask.comes[1]) = ((to[0] / much) as f32, (to[1] / much) as f32);
+        ask.joined(waves.high_there());
         self.ask = ask;
     }
 }

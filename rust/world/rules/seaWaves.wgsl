@@ -80,7 +80,8 @@ fn seaCorner_(net: SeaNet_, j: i32) -> vec2i {
 }
 
 // How far its waves move a point of the surface at rel, m off the eye along its chart: up, and towards the crests, which are sharper than the troughs. Those four edges long
-// and more alone (edge, m: how far the points beside it are); deep: its water's depth, m: no wave stands higher than half of that.
+// and more alone (edge, m: how far the points beside it are); deep: its water's depth, m: they are as high as over the deep until their
+// height is six tenths of it, and break down to that from there (Thornton and Guza 1983), as those the water simulated near the eye breaks itself.
 const SEA_PINCHED_: f32 = 0.7;
 fn waveMoved_(rel: vec2f, edge: f32, lake: f32, deep: f32) -> vec3f { return waveMovedOf_(rel, edge, lake, deep, vec2i(0, 4)); }
 // Of some of its pictures alone, from one to another: the water simulated near the eye has the long ones' (draw/shaders/pass/ran.wgsl).
@@ -119,7 +120,8 @@ fn waveMovedOf_(rel: vec2f, edge: f32, lake: f32, deep: f32, some_: vec2i) -> ve
     }
   }
   let high: f32 = 4.0 * sqrt(dot(shares, seaTold_.tall * seaTold_.tall));
-  return o * (1.0 - exp(-0.5 * deep / max(high, 1e-3)));
+  let may: f32 = clamp(0.6 * deep / max(high, 1e-3), 0.0, 100.0);
+  return o * (may / sqrt(sqrt(1.0 + may * may * may * may)));
 }
 
 // How much of its long waves is there (its first two pictures'), where the water simulated near the eye has the rest; and how much of a place is white by that water's own breaking.
