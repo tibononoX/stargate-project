@@ -11,8 +11,8 @@ use desk::open;
 use desk::start::From;
 use desk::told::By;
 use sim::beat::Asked;
-use world::map::covers::QuickBiome;
 use world::map::ways::{cell_around, face_way};
+use world::numbers::covers::{Cover, covers_of};
 use world::patch::stand::Cell;
 use world::patch::trees::BORDER;
 use world::woods::{Standing, Woods};
@@ -72,31 +72,34 @@ fn he_stops_at_an_ancient_trunk_as_it_is_drawn() {
     });
 }
 
-/// Where one of these covers stands widest on the map, all round it for two cells at least: its latitude and its longitude, degrees.
-fn amid(f: &Flown, of: &[QuickBiome]) -> [f64; 2] {
-    let facts = &f.over.place().mapped;
-    let (covers, n) = (world::numbers::covers::covers_of(&facts.map), facts.map.size);
-    let whole = |c: usize, q: QuickBiome| {
+/// Its map's woods, each of one cover with all round it: the coldest and the one of a middling warmth, their latitudes and their longitudes, degrees.
+fn woods_apart(f: &Flown) -> [[f64; 2]; 2] {
+    let m = &f.over.place().mapped;
+    let (covers, n) = (covers_of(&m.map), m.map.size);
+    let whole = |c: &usize| {
         let (face, j, i) = (c / (n * n), (c / n % n) as i32, (c % n) as i32);
-        (-2..=2).all(|a| (-2..=2).all(|b| covers[cell_around(face, i + a, j + b, n)] == Some(q)))
+        covers[*c].is_some_and(|q| Cover::Map(q).wooded() >= 1.0) && (-1..=1).all(|a| (-1..=1).all(|b| covers[cell_around(face, i + a, j + b, n)] == covers[*c]))
     };
-    let c = of.iter().find_map(|q| (0..covers.len()).find(|c| whole(*c, *q))).expect("a wide wood of it");
-    let way = face_way(c / (n * n), ((c % n) as f64 + 0.5) / n as f64, ((c / n % n) as f64 + 0.5) / n as f64);
-    let on = world::other_world::lat_lon_on_planet(facts.facts.seed, way).map(f64::to_degrees);
-    println!("{:?} at {on:?}", covers[c]);
-    on
+    let mut woods: Vec<usize> = (0..covers.len()).filter(whole).collect();
+    woods.sort_by(|a, b| m.map.cells[a * 4 + 1].total_cmp(&m.map.cells[b * 4 + 1]));
+    [0, woods.len() / 2].map(|k| {
+        let c = woods[k];
+        let way = face_way(c / (n * n), ((c % n) as f64 + 0.5) / n as f64, ((c / n % n) as f64 + 0.5) / n as f64);
+        let on = world::other_world::lat_lon_on_planet(m.facts.seed, way).map(f64::to_degrees);
+        println!("of {} woods, {:?}, {:.1} °C, at {on:?}", woods.len(), covers[c], m.map.cells[c * 4 + 1]);
+        on
+    })
 }
 
 /// What would grow in a far tile's cells is the same by the card as by the processor, which has the near ones: a tree here and there on the edge of a rule is
-/// another or is not there (`draw::sprouts`), few enough that none is seen to change as one comes near. By the gate, a jungle; in its taiga; in a mild wood.
+/// another or is not there (`draw::sprouts`), few enough that none is seen to change as one comes near. By the gate, a jungle; in its coldest wood; in one between.
 #[test]
 fn the_card_s_far_trees_are_the_processor_s() {
     let from = |on| From { hour: Some(14.0), now: Some(1_765_000_000_000.0), on, ..From::default() };
     on_3000(from(None), [320, 180], move |card, pool, f, scene| {
         let (mut stand, mut apart) = (0, 0);
-        use QuickBiome as Q;
-        let others = [&[Q::Taiga][..], &[Q::Woods, Q::EvergreenForest, Q::TemperateRainforest, Q::Savanna]].map(|of| amid(f, of));
-        for on in [None, Some(others[0]), Some(others[1])] {
+        let [cold, mild] = woods_apart(f).map(Some);
+        for on in [None, cold, mild] {
             if on.is_some() {
                 f.begun_as(&from(on), card, scene);
             }
