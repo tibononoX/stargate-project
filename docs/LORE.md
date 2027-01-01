@@ -47,6 +47,15 @@ One line, in one shape, for a program reads them too:
 - **Each sentence after is one fact that can be learnt by itself**, so that the game can give them one by one.
 - A fact with no episode is not written, or goes in volume 17.
 
+**In depth** (the owner, 2027-01-01: "entries seem to be a bit simple, can we get more in depth or is this all that we have?"): an entry many episodes speak of has more lines under it, one a subject, each set in by two spaces:
+
+`  - *How they live*: One fact to a sentence, as above, with its episode (2.11). Another (4.17).`
+
+- The line above stays what it was: the whole in a few sentences. Nothing of it is said again below.
+- Two to seven subjects, each named in one to four plain words: what one would ask of it ("Its body", "How they rule", "Against Earth", "How it ended"), a person's life in the order it went.
+- It tells how and why, not only that: what was said of it, what it cost, what changed by it. Each fact is read in the transcript of the episode it gives, not remembered.
+- The model is [the Goa'uld](lore/02-goauld.md), the first entry there.
+
 ## How sure it is
 
 - Every name was looked for, by a program, in every episode cited beside it, in the transcripts of all 354 episodes and the three films; what was not found was looked at by hand and mended.

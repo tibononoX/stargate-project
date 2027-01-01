@@ -20,18 +20,32 @@ export interface Entry {
   also: string[];
   /** One fact to each, the first saying what it is. */
   facts: Part[][];
+  /** What more is told of it, subject by subject. */
+  more: { name: string; facts: Part[][] }[];
   volume: number;
   section: number;
   /** The entries that speak of it; for an episode, those that rest on it. */
   by: string[];
 }
 export interface Lore {
-  /** Its short name, and what it holds. */
-  volumes: { name: string; holds: string; sections: string[] }[];
+  /** Its file's name without its number, its short name, and what it holds. */
+  volumes: { key: string; name: string; holds: string; sections: string[] }[];
   entries: Entry[];
   /** An episode's mark (6.04, Atl 1.01, Ark) -> its entry. */
   episodes: Record<string, string>;
-  times: { name: string; rows: { when: string; what: Part[] }[] }[];
+  /** The peoples whose lines the timeline draws, from left to right, each with its entry. */
+  lines: { name: string; id: string }[];
+  times: { name: string; rows: Time[] }[];
+}
+export interface Time {
+  when: string;
+  /** How many years before the last of them, as far as a number is told. */
+  ago: number | null;
+  title: string;
+  /** The lines it is on, by their place in `lines`; and those that stop there. */
+  on: number[];
+  ends: number[];
+  what: Part[];
 }
 export interface Page {
   /** Its file's. */
@@ -83,6 +97,31 @@ function facts(words: string): Part[][] {
   return all.filter((f) => f.length);
 }
 
+/** The lines of the timeline, in the order they are drawn, each with its entry's name. */
+const LINES = [
+  ['Ancients', 'Ancients'],
+  ['Ori', 'The Ori'],
+  ['Asgard', 'Asgard'],
+  ["Goa'uld", "Goa'uld"],
+  ['Jaffa', 'Jaffa'],
+  ['Earth', 'Earth'],
+  ['Wraith', 'Wraith'],
+  ['Replicators', 'Replicators'],
+] as const;
+/** The year the show's story stops: years ago are counted from there. */
+const LAST = 2011;
+/** How long ago, in years: "5 to 10 million years ago" is 5 million, "1997" is 14; null where no number is told. */
+export function ago(when: string): number | null {
+  const year = /^(1[89]|20)\d\d$/.exec(when);
+  if (year) return LAST - Number(when);
+  if (/hundreds of thousands/i.test(when)) return 300_000;
+  const m = /(?:^|\s)([\d,]+|a) (million |)?(?:to [\d,]+ (million )?)?years ago/.exec(when);
+  if (!m || (m[1] === 'a' && !m[2])) return null;
+  return (m[1] === 'a' ? 1 : Number(m[1]!.replace(/,/g, ''))) * (m[2] || m[3] ? 1e6 : 1);
+}
+
+/** What more is told of the entry above it, on one subject. */
+const MORE = /^ {2}- \*([^*]+)\*: (.*)$/;
 const LINE = /^- \*\*([^*]+)\*\*(?: \*\(([^*]*)\)\*)?: (.*)$/;
 const rows = (text: string) => text.split(/\r?\n/).filter((l) => l.startsWith('| ') && !/^\|\s*-/.test(l)).map((l) => l.replace(/\\\|/g, '¦').split('|').slice(1, -1).map((c) => c.replace(/¦/g, '|').trim()));
 /** A page's words with nothing of its writing left: links, bold, code. */
@@ -99,26 +138,28 @@ const ofWorld = (note: string) =>
 const COMMON = new Set(['Young', 'Park', 'Host', 'Ford', 'First', 'Fifth', 'Queens', 'Runners']);
 
 export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): Lore {
-  const lore: Lore = { volumes: [], entries: [], episodes: {}, times: [] };
+  const lore: Lore = { volumes: [], entries: [], episodes: {}, lines: [], times: [] };
   const taken = new Map<string, Entry>();
   // ("The city", "The plague": a plain word, which means that one in its own volume alone.)
   const names = new Map<string, { id: string; only?: number }>();
   const link = (name: string, id: string, volume: number) => {
     if (name.length > 1 && !COMMON.has(name) && !names.has(name)) names.set(name, { id, ...(/^The [a-z]+$/.test(name) ? { only: volume } : {}) });
   };
-  const add = (e: Omit<Entry, 'id' | 'by'>, id = slug(e.name)) => {
+  const add = (e: Omit<Entry, 'id' | 'by' | 'more'>, id = slug(e.name)) => {
     while (taken.has(id)) id += '-2';
-    const made = { ...e, id, by: [] };
+    const made: Entry = { ...e, id, more: [], by: [] };
     taken.set(id, made);
     lore.entries.push(made);
     return made;
   };
 
   for (const { name, short, holds = '', text } of volumes) {
-    const v = lore.volumes.push({ name: short ?? name, holds, sections: [''] }) - 1;
+    const v = lore.volumes.push({ key: name.replace(/^\d+-|\.md$/g, ''), name: short ?? name, holds, sections: [''] }) - 1;
     for (const l of text.split(/\r?\n/)) {
       const head = /^###? (.*)$/.exec(l);
       if (head) lore.volumes[v]!.sections.push(head[1]!);
+      const more = MORE.exec(l);
+      if (more) lore.entries.at(-1)!.more.push({ name: more[1]!, facts: facts(plain(more[2]!)) });
       const m = LINE.exec(l);
       if (!m) continue;
       const [, called, about = '', words] = m as unknown as [string, string, string | undefined, string];
@@ -144,7 +185,7 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
     // (The lists of worlds alone: the pages hold our notes on addresses too.)
     const lists = text.split(/^## /m).slice(1).filter((p) => /^\| Name \| Address \|.*\| Notes \|/m.test(p));
     const sections = lists.map((p) => p.split(/\r?\n/)[0]!.replace(/ \(\d+\)$/, ''));
-    const v = lore.volumes.push({ name, holds, sections: ['', ...sections] }) - 1;
+    const v = lore.volumes.push({ key: name.toLowerCase(), name, holds, sections: ['', ...sections] }) - 1;
     for (const [i, part] of lists.entries())
       for (const r of rows(part)) {
         const note = r.length === 7 && r[0] !== 'Name' ? ofWorld(r[6]!) : '';
@@ -180,18 +221,22 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
   };
   for (const e of lore.entries) {
     e.facts = e.facts.map((f) => linked(f, e.id, e.volume));
-    for (const f of e.facts) speaks(e.id, f);
+    for (const m of e.more) m.facts = m.facts.map((f) => linked(f, e.id, e.volume));
+    for (const f of [e, ...e.more].flatMap((m) => m.facts)) speaks(e.id, f);
   }
 
+  lore.lines = LINES.map(([name, entry]) => ({ name, id: names.get(entry)?.id ?? '' }));
   for (const part of timeline.split(/^## /m).slice(1)) {
     const table = rows(part).slice(1);
     // (What is said of our sources is ours alone.)
-    if (!/^\| (When|Years ago|Year) \|/m.test(part)) continue;
+    if (!/^\| When \| Who \| What \| From \|/m.test(part)) continue;
     lore.times.push({
       name: part.split(/\r?\n/)[0]!,
-      rows: table.map(([when, what, from = '']) => {
-        const own = from.replace(/The film/g, 'Film 1994').split(', ').filter((m) => MARK.test(m)).join(', ');
-        return { when: plain(when!), what: linked(facts(plain(what!) + (own ? ` (${own})` : '')).flat(), '', -1) };
+      rows: table.map(([when = '', who = '', what = '', from = '']) => {
+        const own = from.split(', ').filter((m) => MARK.test(m)).join(', ');
+        const [, title = '', told = ''] = /^\*\*(.*?)\.?\*\* (.*)$/.exec(what) ?? [];
+        const on = who.split(', ').map((w) => ({ at: LINES.findIndex(([n]) => n === w.replace(' (end)', '')), end: w.endsWith(' (end)') }));
+        return { when, ago: ago(when), title, on: on.map((w) => w.at), ends: on.filter((w) => w.end).map((w) => w.at), what: linked(facts(plain(told) + (own ? ` (${own})` : '')).flat(), '', -1) };
       }),
     });
   }
