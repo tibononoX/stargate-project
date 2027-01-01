@@ -89,7 +89,7 @@ pub enum Pointed {
 /// that you can select it, or some kind of intermediary visual display between unselected and selected").
 const GROWS: f64 = 0.15;
 const GROWN: f64 = 0.5;
-const CORNERS: f32 = 0.6;
+const CORNERS: f32 = 0.95;
 /// So long the marks of one world take to give way to another's, s: at once, they told the frame in which its own took the jumper (the owner, 2026-12-25:
 /// "user shouldn't be able to tell when it happens").
 const GIVES_WAY: f64 = 0.8;

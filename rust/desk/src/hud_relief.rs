@@ -18,6 +18,8 @@ pub const CELLS: i64 = 10;
 const REACH: i64 = 17;
 /// Its slots along a side: a cell's slot is its place on the land modulo so many, more than the cells it reads across.
 const SIDE: usize = 36;
+/// A place so near one of its points, of a cell, is on it.
+const ON: f64 = 1e-6;
 /// So many things standing kept at the most; none farther from the jumper than so far (m).
 const MOST: usize = 8192;
 pub const KEPT: f64 = 200.0;
@@ -130,12 +132,13 @@ impl Relief {
     pub fn height(&self, p: [f64; 2]) -> Option<f64> {
         self.ground(p).map(|g| g.0)
     }
-    /// The same, and whether it is the sea (one of the four is).
+    /// The same, and whether it is the sea (one of the four is; on one of them, that one alone: a shore is where it is on each grid).
     pub fn ground(&self, p: [f64; 2]) -> Option<(f64, bool)> {
         self.round(p).or_else(|| Relief::round_in(&self.was.0, self.was.1, p)).map(Relief::between)
     }
     fn between(([(a, x), (b, y), (c, z), (d, w)], [tx, tz]): ([(f64, bool); 4], [f64; 2])) -> (f64, bool) {
-        ((a + (b - a) * tx) * (1.0 - tz) + (c + (d - c) * tx) * tz, x || y || z || w)
+        let [left, right, near, far] = [tx < 1.0 - ON, tx > ON, tz < 1.0 - ON, tz > ON];
+        ((a + (b - a) * tx) * (1.0 - tz) + (c + (d - c) * tx) * tz, x && left && near || y && right && near || z && left && far || w && right && far)
     }
     /// Whether a place of the chart is the sea, by the four points round it; none, not read (by this grid itself, as what it may set down on).
     pub fn wet(&self, p: [f64; 2]) -> Option<bool> {
