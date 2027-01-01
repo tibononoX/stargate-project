@@ -27,6 +27,8 @@ where a pixel is some 100 m wide, they look plain. **So raising `SUMMIT` is not 
 
 ## What must hold
 
+- **Each world by its own numbers** (the owner, 2027-01-01: "world 3000 isn't earth"). The lack is the method's, not the worlds': seven worlds of different gravity, rain and age all hold 5 to 12 peaks, and real ranges, dry or wet,
+  young or worn, 23 to 40. So the Earth's figures are a yardstick for the rule, no number to give every world: height goes by the pull (2.7), and how finely a range is cut by its rain, its rock and its age.
 - **No old fault back**: land in hollows 2.5 % at most on high ranges (0.3 to 2.1 now, but 5.3 on world 3000 at 22.9 N 40.9 E); no crest that curls into hooks or rings; no more than some 45 peaks a 1,000 km² (53 to 82 before plan 18).
 - **Tried already** ([part 03](03-what-was-built.md#ridges-from-the-streams)): a third size of stream stood in teeth on cells of 407 m; small crests on level heights stood as curled lines and rows of cones; side valleys as deep on small
   streams as on great ones stood as knobs in a row. Passes and side ridges belong on slopes and ridges alone.
