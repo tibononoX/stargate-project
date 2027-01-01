@@ -25,6 +25,9 @@ const BAKED_SIDE_: f32 = 128.0;
 // (Where how far each page has come in begins in its table; where the pixel's width is: afar.rs. Where each level's places begin, the finest's first.)
 const BAKED_FADES_: i32 = 1178712;
 const BAKED_PIXEL_: i32 = 1179224;
+// A finer page gives way to the coarser over the last of the pixel's sizes it is wanted for (log 2 of its points'; afar.rs `WANTED`): read whole wherever there was one, it ended with its square,
+// and where the two levels have a slope a little otherwise, rock on one and soil on the other, a crater's wall was in straight-edged patches (ticket 304).
+const BAKED_GIVES_: f32 = 0.3;
 const BAKED_BEGINS_: array<i32, 6> = array<i32, 6>(293976, 72792, 17496, 3672, 216, 0);
 
 fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
@@ -59,6 +62,9 @@ fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
   var sum: Page_;
   var left: f32 = 1.0;
   bakedMost_ = 0.0;
+  // (What a finer page has given way of, its own again where no coarser one is there to take it.)
+  var spare: vec4f = vec4f(0.0);
+  var spares: f32 = 0.0;
   // (384 pages along a face, 192, 96, 48, 24 and 6.)
   for (var level: i32 = 0; level < 6; level++) {
     // (How many times as coarse as the finest, log 2; its pages along a face; where its rows begin.)
@@ -74,10 +80,20 @@ fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
       continue;
     }
     let p: vec3f = vec3f(st * n - vec2f(ij), f32(e - 1u));
-    let k: f32 = left * f32(fetch_u_bakedOf(BAKED_FADES_ + i32(e) - 1)) / 255.0 * select(smoothstep(-0.75, -0.25, lod), smoothstep(0.0, 0.5, lod), level == 0);
+    let whole: f32 = left * f32(fetch_u_bakedOf(BAKED_FADES_ + i32(e) - 1)) / 255.0 * select(smoothstep(-0.75, -0.25, lod), smoothstep(0.0, 0.5, lod), level == 0);
+    let ends: f32 = select(1.0, 2.0, level == 4);
+    let gives: f32 = select(smoothstep(ends - BAKED_GIVES_, ends, lod), 0.0, level == 5);
+    if (gives > 0.0) {
+      spare = vec4f(p, max(lod, 0.0));
+      spares = whole * gives;
+    }
+    let k: f32 = whole * (1.0 - gives);
     if (k > bakedMost_) {
       bakedMost_ = k;
       bakedLevel_ = level;
+    }
+    if (k <= 0.0) {
+      continue;
     }
     sum.lies += k * look_u_baked(p, max(lod, 0.0));
     sum.stands += k * look_u_bakedMore(p, max(lod, 0.0));
@@ -86,6 +102,13 @@ fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
     if (left < 1e-3) {
       break;
     }
+  }
+  let again: f32 = min(left, spares);
+  if (again > 0.0) {
+    sum.lies += again * look_u_baked(spare.xyz, spare.w);
+    sum.stands += again * look_u_bakedMore(spare.xyz, spare.w);
+    sum.woods += again * look_u_bakedWoods(spare.xyz, spare.w);
+    left -= again;
   }
   let k: f32 = 1.0 - left;
   if (k <= 0.0) {

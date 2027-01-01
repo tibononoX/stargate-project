@@ -45,9 +45,6 @@ fn main_() {
     wallHere_ = 1.0;
   } else if (!kSea_) {
     wallHere_ = rockTold_(v_at.xz, px, across_, n);
-    if (wallHere_ <= 0.0) {
-      wallHere_ = slabSeen_(v_q, normalize(v_way), px);
-    }
   }
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
@@ -104,6 +101,11 @@ fn main_() {
       cw30_ = 1.0;
     }
   }
+  // (Bare rock is in what a ring keeps, its cracks and all, but for its slopes, which `pack` lays: worked out here only where none is read. Worked out at every pixel of it, and all of
+  // that ground painted anew, it was 9 ms of a frame of 1440 lines from 90 m up: 2027-01-01.)
+  if (ring_ < 0 && !kSea_ && !kWall.there && wallHere_ <= 0.0) {
+    wallHere_ = slabSeen_(v_q, normalize(v_way), px);
+  }
   // (Where a ring holds its ground, its water still asks for its season's warmth, which says whether it and its meres are frozen; and for its covers, where
   // wet ground's reach under water (cover.wgsl deep_): some 0.3 m of a river, 2 m of still water, and of any in cool rainy country, where peat stains it; and where
   // a bog may be, whose pools no ring holds: they went as one came near. A river's own number is three of 127 where none of it is in the pixel, 0.023622: at
@@ -137,6 +139,10 @@ fn main_() {
   }
   if (asks_) {
     tonesToo_ = ring_ < 0;
+    // (No bog on bare rock: as its points tell it, its edge not torn, for the water on what a ring holds alone.)
+    if (ring_ >= 0) {
+      wallHere_ = max(wallHere_, smoothstep(0.4, 0.6, pieceSlab_));
+    }
     finerHere(v_q, px, mesh, n);
     // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight. For its covers alone: worked out
     // where a ring holds them too, it was thrown away, at every pixel of an airless world's ground. Only where its height is near the one that parts the two: craterNear.)
@@ -480,7 +486,7 @@ fn main_() {
     gWa = gPair.by.x;
     gWb = gPair.by.y;
     gKb = kindOfLook_(gB);
-    let gPlanes: vec3f = groundPlanes(paintFacing_(mesh, n));
+    let gPlanes: vec3f = select(groundPlanes(paintFacing_(mesh, n)), vec3f(1.0, 0.0, 0.0), ledge_);
     // (Its relief in depth near, docs/land-up-close-plan/16 phases 2 and 3: its two materials' heights (groundPaint.ts DEPTHS, their smallest size) under its
     // surface, and over it what stands up from the ground near (the berm round the gate's legs and the DHD, bulges.ts; the lips round the rocks, mounds.ts),
     // followed along the view from as high as those reach till the view meets them, where its textures are read: stones, grit and ripples standing out
@@ -496,7 +502,7 @@ fn main_() {
     var gShadow: f32 = 0.0;
     let gDeep: f32 = select(0.0, 1.0 - smoothstep(0.6 * fr.u_parallax, fr.u_parallax, off), fr.u_parallax > 0.0);
     let gDown: f32 = -dot(way, n);
-    if (atFeet() && gDeep > 0.0 && gPlanes.x > 0.5 && gDown > 0.05) {
+    if (atFeet() && gDeep > 0.0 && gPlanes.x > 0.5 && !ledge_ && gDown > 0.05) {
       var gbS: f32 = gWb * smoothstep(0.20, 0.40, gWb);
       let gaS: f32 = gWa / max(gWa + gbS, 1e-6);
       gbS = 1.0 - gaS;
@@ -856,6 +862,9 @@ var<private> kdx_: vec2f;
 
 var<private> kdy_: vec2f;
 
+// Whether it is a ledge of a wall of rock: its paint laid as seen from above.
+var<private> ledge_: bool = false;
+
 fn fromG() {
   let p: vec2i = vec2i(gl_FragCoord.xy);
   let a: vec4u = fetch_u_g(vec3i(p, 0), 0);
@@ -881,6 +890,7 @@ fn fromG() {
   finerOn_ = true;
   v_out = octTo(c.w);
   g_n = octTo(select(d.x, fetch_u_onceN(p, 0).x, fetch_u_onceN(p, 0).x != 0u));
+  ledge_ = (d.x & 1u) != 0u && fetch_u_onceN(p, 0).x == 0u;
   let zs: vec2f = unpack2x16float(d.z);
   let ns: vec2f = unpack2x16float(d.y);
   v_north = vec3f(northFrom_(ns.x), zs.x);

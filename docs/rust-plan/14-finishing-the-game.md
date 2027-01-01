@@ -62,7 +62,7 @@ Quicker everywhere, the look unchanged. **What is slow now, and who has it: [the
 |---|---|---|---|
 | F1 | **What the first plan's phases left over** ([06](06-the-phases.md), "Left for later, by phase", and 9b's f); on hold, by the owner | Each done, or in the backlog on the owner's word | 1 to 3 |
 | F2 | **The older mended bugs looked at**, and closed (the owner, 2026-12-23, asked whether to do it then: "Not now"). **Done**, 2026-12-24: since the owner let each session close what it tested itself, none of them waits on the page any more (125 there is newer, the browser's) | None left on the page Issues | 1 to 2 |
-| F3 | **Quality levels**, set from measurements, weaker cards too | Each kind of card holds its frames | 1 to 3 |
+| F3 | **A setting for each costly part**, the quality levels changing them, set from measurements, weaker cards too (the owner, 2027-01-01). **Moved** to its own steps, GS1 to GS7: [the page](14-finishing-the-game/graphics-settings.md) | Each kind of card holds its frames | |
 | F4 | **A lost graphics card** met in the whole game. **Begun**: met by the game and the editor when lost on purpose; two faults left, the view dark after it (ticket 144) and a world held beside (151, read in the code, not tried) | It goes on after one, wherever it comes | 1 to 2 |
 | F5 | **The installer**. **Moved** on 2026-12-29: a launcher, in [17, part 6](17-in-the-browser/06-one-release-and-a-launcher.md) | The owner installs it and plays | 1 |
 
@@ -81,7 +81,7 @@ Put right on 2026-12-29: the light, the suns, the mountains, the plants' look, f
 5. **New sounds go straight in the game**, and are put right as the owner hears them (the owner, 2026-12-24: "just improve the sounds and put them in"); till then each was to be chosen in the audio tuner first.
 6. **Playing together's first phase between two steps of the person**: both are in the same files, and a second person on the card is easier to add before the body is dressed in parts ([why](23-playing-together/13-the-game-since.md#when-to-begin)). It still waits
    for the owner's word. The water made anew ([28](28-water.md)) has its session since 2026-12-30: its first steps lean on nothing.
-7. **Quality levels, DLSS and the installer come late**: clouds near (weather 5), the cliffs' other stones and the water still change what a frame costs, so levels set before them would be set again. DLSS waits for
+7. **DLSS comes late; the quality levels no longer wait** (the owner, 2027-01-01: [a setting for each costly part](14-finishing-the-game/graphics-settings.md)): clouds near (weather 5), the cliffs' other stones and the water still change what a frame costs, so a part's levels are set again with it. DLSS waits for
    NVIDIA's terms, the owner's to accept ("It'll wait").
 8. **The browser goes on beside all of it** ("The browser version should replace completely the Play in 3D from the current rebuild branch", the owner, 2026-12-23). Taking Play in 3D's place no longer waits for the rest
    ([17](17-in-the-browser.md)); what it installs and each push are asked of the owner first.
@@ -91,6 +91,9 @@ Put right on 2026-12-29: the light, the suns, the mountains, the plants' look, f
 Work with no end is no phase: it has a session that stays, and a page of the overview of its own.
 
 - **Bugs**: Debug - Tickets, from the page Issues. Each session closes the tickets it mended ([WORKFLOW](../WORKFLOW.md), 8). A failing test is a ticket too.
+  The hunt for bugs in play is **paused** since the morning of 2027-01-01, at the owner's word, until they say to go on. Found and mended that night: 301, 302, 303. Found and left open: 310 to 313 (the deep sea
+  held one up, a frozen sea with no detail, a shadow cut on snow, dark veins on green land: that one the owner's to say). Not tried yet: a storm at sea, saving and the menus aboard, landing on a person, the
+  Tel'tak by the sea, the free camera's three modes.
 - **Merging**: Tool - Merging. **What to look into or plan next**: Doc - Research and plans. A plan it writes gets its row in the index once the owner agrees to it, never before.
 - **What waits with no plan**: [the backlog](../BACKLOG.md). It is not counted: nothing there has been agreed as work.
 
