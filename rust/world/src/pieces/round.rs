@@ -513,7 +513,7 @@ impl Land {
         self.place(p, at, now);
         self.page(p, at);
         self.afar.hurried = self.hurried;
-        self.afar.beat(p, squares, (&sides, eye.pixel, self.bounds.highest), g.to_map(at), now);
+        self.afar.beat(p, squares, (&sides, eye.pixel, &self.bounds), g.to_map(at), now);
         let full = self.ask(p, squares, now, if self.lacks { 0 } else { budget });
         let waiting = self.missing.len() - self.making.len();
         self.share = self.share_held.unwrap_or(share_for(self.share, self.detail.k, [ROOM as f64, used as f64, waiting as f64], full));

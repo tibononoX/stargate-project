@@ -41,7 +41,12 @@ table the shaders read the pages by (each place's page, how far each page has co
   the depths are the far rules' (`reliefAt`, `overAt`), which the near land's own pixels show.
 - A page is wanted where some of it is seen at from 1 to 2 times its points' size (the finest's from 0.5, the coarsest's past 0.7), the pixel as the reader
   has it, within the eye's sides and its horizon, the coarsest first, then the nearest; 512 pages held, the one wanted
-  longest ago given to another. So a place has one level's page, but where a page reaches past the next level's.
+  longest ago given to another. So a place has one level's page, but where a page reaches past the next level's. Over the last 0.3 (log 2) of a level's
+  sizes its page gives way to the coarser by degrees, which is wanted from there on; its own again where no coarser one is there (`bakedGround`, `BAKED_GIVES_`): read whole wherever there was one, a finer page ended with its square.
+  How near a place is goes by the sphere's own ground, as the reader has it, and whether it is seen by its own piece's heights (`Bounds::of`); when more are wanted than there is room
+  for, the finest are left out first, the farthest of them (`in_room`), for a coarser page stands in for a finer and nothing for it (ticket 304, 2027-01-01). Till then the whole world's highest land was
+  taken for every place's: on a moon of 370 km that stands 35 km over its sea, 2,400 were wanted from 25 km up, the finest pushed out those between, and a crater's wall stood in straight-edged
+  patches, read from a page here and worked out as the near land beside it
 - Baked once the squares its map is read in are held (read aside by up to some 38 km on world 3000, `asideOf`: found by following it at 5 by 5 places of the page,
   `Leaf::from`; 24 squares at the most), in a room of their own (`Squares::baked`, 128 of them, `draw::squares::OnCard`), so that the land's own squares are never
   pushed out by them, put on the card four a beat at most while no page waits for them, none baked till all are there (`Scene::afar_able`; a moon's 128, held since it was
