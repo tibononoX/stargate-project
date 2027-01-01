@@ -166,6 +166,30 @@ fn a_frame_in_parts_is_the_frame_in_one() {
     });
 }
 
+/// Each frame smoothed alone, none is kept for the next: back over several frames, the first is what it is where they begin, nothing older in it.
+#[test]
+fn edges_over_frames_begin_anew_after_frames_alone() {
+    on_3000(From { hour: Some(10.0), now: Some(0.0), ..From::default() }, [320, 180], |card, pool, f, scene| {
+        f.settled(card, pool, scene).expect("settled");
+        let drawn = |scene: &mut draw::scene::Scene, edges| {
+            scene.smoothing().edges = edges;
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            assert!(scene.draw(&card.queue, &mut encoder, None, None));
+            card.queue.send(encoder.finish());
+        };
+        drawn(scene, Edges::Frames);
+        scene.smoothing().begins();
+        drawn(scene, Edges::Frames);
+        let first = desk::bench::seen(card, scene).expect("seen");
+        for edges in [Edges::Simple, Edges::Off] {
+            drawn(scene, edges);
+            scene.smoothing().begins();
+            drawn(scene, Edges::Frames);
+            assert_eq!(apart(&first, &desk::bench::seen(card, scene).expect("seen"), 0), (0.0, 0.0), "after {edges:?}");
+        }
+    });
+}
+
 /// On foot over a world's land for a minute: always as high over the ground, never a jump; then the star map raised over him, and shut.
 #[test]
 fn one_walks_on_the_ground() {
