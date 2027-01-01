@@ -252,7 +252,7 @@ aside h3 small { color: var(--second); font: 500 0.95rem Chakra, sans-serif; }
   #hint { display: flex; gap: 1.6rem; grid-column: 1 / -1; justify-self: end; margin-top: -0.4rem; color: var(--second); font-size: 0.95rem; }
   .door #hint span:first-child, .timed #hint span:first-child, .netted #hint span:first-child { display: none; }
   kbd { padding: 0 0.5rem; background: var(--cyan); color: var(--ground); font: 600 1em Chakra, sans-serif; }
-  .door #home { grid-column: 1 / -1; grid-template: minmax(0, 1fr) auto auto / minmax(17rem, 1fr) minmax(0, 1.6fr) minmax(17rem, 1fr); gap: 1rem 2rem; }
+  .door #home { grid-column: 1 / -1; grid-template: minmax(min-content, 1fr) auto auto / minmax(17rem, 1fr) minmax(0, 1.6fr) minmax(17rem, 1fr); gap: 1rem 2rem; }
   .gate { grid-area: 1 / 2; display: grid; place-items: center; container-type: size; }
   .ring { width: min(100cqw, 100cqh); }
   .through b { font-size: 2.4rem; }
@@ -275,6 +275,6 @@ aside h3 small { color: var(--second); font: 500 0.95rem Chakra, sans-serif; }
     .far { grid-column: 1 / -1; }
   }
 }
-@media (min-width: 62rem) and (max-height: 50rem) { .side em { display: none; } }
+@media (min-width: 62rem) and (max-height: 50rem) { .side em { display: none; } .side a { padding-block: 0.35rem; } }
 @media (max-width: 61.99rem) { .path > span:not(.turn), .ages > span { display: none; } .gate { order: -2; } .maps { order: -1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

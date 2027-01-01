@@ -1,5 +1,5 @@
 // The lore's page: the door one comes in by, every volume, its entries, and the one that is read; or what is searched for, in all of them. Where one is stands in the address, after its #: an entry's
-// name, "v3" for a volume, "all", "time" for the timeline ("time-2" for its second age), "net" for the net map ("net/thor" with Thor chosen on it), nothing for the door; so the browser's own "back" works and an entry can be sent to somebody. Words are only
+// name, "v3" for a volume, "find/thor" for what is searched for, "all", "time" for the timeline ("time-2" for its second age), "net" for the net map ("net/thor" with Thor chosen on it), nothing for the door; so the browser's own "back" works and an entry can be sent to somebody. Words are only
 // ever written as words, never read as a page's.
 import { byId, icon, iconOf, isEpisode, link, lore, made, marksOf, said, words as wordsOf } from './make.js';
 import { net, ready, small } from './net.js';
@@ -21,19 +21,22 @@ let netted = null;
 const bare = (t) => t.normalize('NFD').replace(/[\u0300-\u036f'’.-]/g, '').toLowerCase();
 const held = lore.entries.map((e) => {
   const lines = [...e.facts, ...e.more.flatMap((m) => m.facts)].map(wordsOf);
-  return { e, name: bare(e.name), also: [...e.also, ...(marksOf.get(e.id) ?? [])].map(bare), lines, all: bare([...lines, ...e.more.map((m) => m.name)].join(' ')) };
+  // (Its words one by one, those of "half-ascended" too: a word asked for is the start of one, or "Ra" would be found in "during".)
+  const told = [...lines, ...e.more.map((m) => m.name)].join(' ');
+  return { e, name: bare(e.name), also: [...e.also, ...(marksOf.get(e.id) ?? [])].map(bare), lines, all: ` ${bare(`${told} ${told.replace(/-/g, ' ')}`).replace(/[^\p{L}\p{N}]+/gu, ' ')}` };
 });
 const asked = () => bare(words.value).split(/\s+/).filter(Boolean);
 /** What answers, the best first: its name, the start of its name, a part of it, its other names, what is told of it; then, of two alike, the one more is told of. */
 function found() {
   const all = asked();
   const whole = all.join(' ');
+  if (!whole) return [];
   const rank = (h) => {
     if (h.name === whole || h.also.includes(whole)) return 0;
     if (h.name.replace(/^the /, '').startsWith(whole)) return 1;
     if (all.every((w) => ` ${h.name}`.includes(` ${w}`))) return 2;
     if (h.also.some((a) => a.includes(whole)) || h.name.includes(whole)) return 3;
-    return all.every((w) => h.all.includes(w) || h.name.includes(w) || h.also.some((a) => a.includes(w))) ? 4 : 9;
+    return all.every((w) => h.all.includes(` ${w}`) || h.name.includes(w) || h.also.some((a) => a.includes(w))) ? 4 : 9;
   };
   return held.map((h) => [rank(h), h]).filter(([r]) => r < 9).sort((a, b) => a[0] - b[0] || b[1].e.by.length - a[1].e.by.length).map(([, h]) => h);
 }
@@ -41,7 +44,7 @@ function found() {
 function where(h, all) {
   for (const l of h.lines)
     for (const m of l.matchAll(/[\p{L}\p{N}'’.-]+/gu))
-      if (all.some((w) => bare(m[0]).startsWith(w))) {
+      if (all.some((w) => [m[0], ...m[0].split('-')].some((t) => bare(t).startsWith(w)))) {
         const from = m.index < 46 ? 0 : l.indexOf(' ', m.index - 40) + 1;
         return made('small', 'where', `${from ? '… ' : ''}${l.slice(from, m.index)}`, made('mark', '', m[0]), l.slice(m.index + m[0].length, m.index + 90));
       }
@@ -55,18 +58,21 @@ const row = (e, beside, under, drawing) => {
 };
 const initial = (e) => bare(e.name.replace(/^The /, ''))[0].toUpperCase().replace(/\d/, '0–9');
 let drawn = '';
+/** How far down the list one was, where the page itself is scrolled (on a phone): one comes back to it there. */
+let down = 0;
 function drawList() {
   const what = words.value.trim();
   const now = `${what}|${volume}`;
   if (now !== drawn) {
     drawn = now;
+    down = 0;
     if (what) {
       const all = found();
       const by = asked();
       listed = all.map((h) => h.e);
       const most = all.slice(0, 200);
       list.replaceChildren(
-        made('p', 'count', all.length ? `${all.length} found` : 'Nothing by these words'),
+        made('p', 'count', all.length ? `${all.length} found${all.length > most.length ? `, the first ${most.length} here` : ''}` : 'Nothing by these words'),
         made('ul', '', ...most.map((h) => row(h.e, marksOf.get(h.e.id)?.[0] ?? h.e.kind, where(h, by), iconOf(h.e)))),
       );
     } else if (volume === null) {
@@ -158,16 +164,25 @@ function fade(e) {
   e.style.setProperty('--under', `${Math.min(most, Math.max(0, e.scrollHeight - e.clientHeight - e.scrollTop - 1))}px`);
 }
 
+/** Where the address leads, read; nowhere where it cannot be. */
+function led() {
+  try {
+    return decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return '';
+  }
+}
 function go() {
-  const to = decodeURIComponent(location.hash.slice(1));
+  const to = led();
+  const find = /^find\/(.*\S)/.exec(to)?.[1];
   const v = /^v(\d+)$/.exec(to);
   const age = /^time(?:-(\d))?$/.exec(to);
   const map = /^net(?:\/(.+))?$/.exec(to);
   const chosen = byId.get(to);
-  const door = !chosen && !age && !map && to !== 'all' && !(v && lore.volumes[v[1] - 1]);
+  const door = !chosen && !age && !map && !find && to !== 'all' && !(v && lore.volumes[v[1] - 1]);
   if (v && !door) volume = v[1] - 1;
-  else if (!chosen && !age && !map) volume = null;
-  if (!chosen) words.value = '';
+  else if (!chosen && !age && !map && !find) volume = null;
+  if (find ? words.value.trim() !== find : !chosen) words.value = find ?? '';
   // (Come to by a link, what was searched for is over unless it is one of those found; then its own volume is opened beside it, all but an episode being in "Everything" too.)
   if (chosen && words.value.trim() && !listed.includes(chosen)) words.value = '';
   if (chosen && !words.value.trim() && (volume === null ? isEpisode(chosen) || !drawn : chosen.volume !== volume)) volume = chosen.volume;
@@ -189,19 +204,17 @@ function go() {
     netted.choose(map[1] ?? null);
   } else if (!door && !age) {
     drawList();
-    if (!read && wide.matches) read = listed[0];
-    if (read) drawEntry(read), drawList();
+    if (!read && wide.matches) read = listed[0] ?? null;
+    read ? (drawEntry(read), drawList()) : entry.replaceChildren();
   }
-  if (age && (opens || age[1])) {
-    timed = times(entry, back(), age[1]);
-    timed.start();
-  }
-  const on = map ? 'net' : age ? 'time' : door ? '' : volume === null ? 'all' : `v${volume + 1}`;
+  if (age && opens) timed = times(entry, back());
+  timed?.to(age[1]);
+  const on = map ? 'net' : age ? 'time' : door || find ? '' : chosen && words.value.trim() ? `v${chosen.volume + 1}` : volume === null ? 'all' : `v${volume + 1}`;
   for (const a of volumes.querySelectorAll('a')) a.hash.slice(1) === on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
-  pick.value = on;
-  document.title = map ? 'Net map, Stargate lore' : age ? 'Timeline, Stargate lore' : chosen ? `${chosen.name}, Stargate lore` : 'Stargate lore';
+  pick.value = find ? 'find' : on;
+  document.title = map ? 'Net map, Stargate lore' : age ? 'Timeline, Stargate lore' : chosen ? `${chosen.name}, Stargate lore` : find ? `“${find}”, Stargate lore` : 'Stargate lore';
   if (!age) entry.scrollTop = 0;
-  if (!wide.matches && !age?.[1] && !map?.[1]) scrollTo(0, 0);
+  if (!wide.matches && !age?.[1] && !map?.[1]) scrollTo(0, door || read || age || map ? 0 : down);
   [entry, volumes, home].forEach(fade);
 }
 
@@ -220,7 +233,8 @@ const tile = (v, holds) => {
   a.append(icon(v.key), made('span', '', v.name), made('small', '', String(v.n)), ...(holds && v.holds ? [Object.assign(made('em', '', v.holds), { title: v.holds })] : []));
   return a;
 };
-pick.append(Object.assign(made('option', '', 'Contents'), { value: '' }));
+// (While one searches it says so, and each volume can be chosen.)
+pick.append(Object.assign(made('option', '', 'What is found'), { value: 'find', hidden: true }), Object.assign(made('option', '', 'Contents'), { value: '' }));
 for (const [name, of] of groups) {
   if (name) volumes.append(made('h3', '', name));
   volumes.append(...of.map((v) => Object.assign(tile(v), { title: v.holds })));
@@ -257,18 +271,15 @@ const chance = () => (location.hash = lore.entries[Math.floor(Math.random() * lo
 }
 pick.addEventListener('change', () => (location.hash = pick.value));
 at('any').addEventListener('click', chance);
+// What is searched for stands in the address too, in one step however many letters it took: "back" leads to what was found, then to where one was.
+let before = '';
 words.addEventListener('input', () => {
-  if (!words.value.trim()) return go();
-  document.body.classList.remove('reads', 'timed', 'netted', 'door');
-  timed = netted = null;
-  drawList();
-  if (wide.matches) {
-    read = listed[0] ?? null;
-    read ? drawEntry(read) : entry.replaceChildren();
-    entry.scrollTop = 0;
-    drawList();
-    fade(entry);
-  }
+  const what = words.value.trim();
+  const finds = location.hash.startsWith('#find/');
+  if (what && !finds) before = location.hash;
+  if (what) history[finds ? 'replaceState' : 'pushState'](null, '', `#find/${encodeURIComponent(what)}`);
+  else if (finds) history.replaceState(null, '', before || location.pathname + location.search);
+  go();
 });
 words.addEventListener('keydown', (ev) => {
   const first = list.querySelector('ul a');
@@ -285,13 +296,16 @@ list.addEventListener('keydown', (ev) => {
 });
 addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') help.open = false;
-  if (ev.target.closest('input, select') || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  if (ev.target.closest?.('input, select') || ev.altKey || ev.ctrlKey || ev.metaKey) return;
   if (ev.key === '/') words.focus(), words.select(), ev.preventDefault();
   const way = { ArrowLeft: -1, ArrowRight: 1 }[ev.key];
   const to = way && read && !timed && beside(way);
   if (to) location.hash = to.id;
 });
 addEventListener('click', (ev) => help.contains(ev.target) || (help.open = false));
+// (A link to where one is already changes no address: it goes there all the same, to its top.)
+addEventListener('click', (ev) => ev.target.closest?.('a[href^="#"]')?.getAttribute('href') === (location.hash || '#') && go());
+addEventListener('scroll', () => !wide.matches && !/reads|door/.test(document.body.className) && (down = scrollY), { passive: true });
 for (const e of [volumes, list, entry, home]) e.addEventListener('scroll', () => fade(e), { passive: true });
 for (const e of [entry, window]) e.addEventListener('scroll', () => timed?.scrolls(), { passive: true });
 addEventListener('resize', () => [volumes, list, entry, home].forEach(fade));

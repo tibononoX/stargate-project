@@ -131,13 +131,13 @@ const plain = (t: string) => t.replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/g,
 
 /** What is left of a world's line: nothing of its address, which the game keeps to be found, nor of how we know it. */
 const ofWorld = (note: string) =>
-  plain(note.replace(/^† /, ''))
+  plain(note.replace(/ ?†/g, '').trim())
     .split(/(?<=\.)\s+/)
     .filter((s) => !/address|designation|glyph|dialling|GateWorld|seed|sources differ|\d\d-\d\d-/i.test(s))
     .join(' ');
 
 /** Too common a word, with a capital or not, to be a link to somebody's or something's entry. */
-const COMMON = new Set(['Young', 'Park', 'Host', 'Ford', 'First', 'Fifth', 'Queens', 'Runners']);
+const COMMON = new Set(['Young', 'Park', 'Host', 'Ford', 'First', 'Second', 'Third', 'Fifth', 'Crystals', 'Queens', 'Runners']);
 
 export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): Lore {
   const lore: Lore = { volumes: [], entries: [], episodes: {}, lines: [], times: [] };
@@ -157,7 +157,10 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
   };
 
   for (const { name, short, holds = '', text } of volumes) {
-    const v = lore.volumes.push({ key: name.replace(/^\d+-|\.md$/g, ''), name: short ?? name, holds, sections: [''] }) - 1;
+    // (A show whose episodes fill two pages, "SG-1, 1 to 5" and "SG-1, 6 to 10", is one volume.)
+    const called = (short ?? name).replace(/, \d+ to \d+$/, '');
+    const open = lore.volumes.findIndex((o) => o.name === called);
+    const v = open >= 0 ? open : lore.volumes.push({ key: name.replace(/^\d+-|\.md$/g, ''), name: called, holds, sections: [''] }) - 1;
     for (const l of text.split(/\r?\n/)) {
       const head = /^###? (.*)$/.exec(l);
       if (head) lore.volumes[v]!.sections.push(head[1]!);
@@ -181,6 +184,8 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
       const each = called.startsWith('The ') ? [] : called.split(/, | and /);
       // (A tongue leaves its name to who speaks it: "an Ancient device".)
       const sure = (n: string) => (kind === 'tongue' ? 0.5 : n === called ? 3 : e.also.includes(n) ? 2 : 1);
+      // ("The Lucian Alliance": said without its "The" too.)
+      if (/^The [A-Z]\S+ [A-Z]/.test(called)) each.push(called.slice(4));
       for (const n of [called, ...each, ...e.also]) if (/^(The |the )?[A-Z0-9]/.test(n)) link(n.replace(/^the /, 'The '), e.id, v, sure(n));
       if (/^(people|machines)/.test(kind) && /^[A-Z]\S+[^s]s$/.test(called)) link(called.slice(0, -1), e.id, v, 1);
       if (/people|SG-1|powerful/i.test(lore.volumes[v]!.sections.at(-1)!) && /^[A-Z]\S+( [A-Z]\S+)+$/.test(called) && !called.startsWith('The ')) link(called.split(' ').at(-1)!, e.id, v, 1);
@@ -198,8 +203,8 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
         if (!note) continue;
         const called = plain(r[0]!).replace(/ †$/, '');
         const known = taken.get(slug(called));
-        if (known) known.facts.push([note]);
-        else link(called, add({ name: called, kind: 'world', also: [], volume: v, section: i + 1, facts: [[note]] }).id, v);
+        if (known) known.facts.push(...facts(note));
+        else link(called, add({ name: called, kind: 'world', also: [], volume: v, section: i + 1, facts: facts(note) }).id, v);
       }
   }
 

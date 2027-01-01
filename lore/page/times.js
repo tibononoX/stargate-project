@@ -50,7 +50,7 @@ export function strip() {
   return out;
 }
 
-export function times(into, back, era) {
+export function times(into, back) {
   let only = null;
   const eras = made('nav', 'eras', ...lore.times.map((t, i) => Object.assign(made('a', '', t.name), { href: `#time-${i + 1}` })));
   eras.setAttribute('aria-label', 'Ages');
@@ -144,12 +144,12 @@ export function times(into, back, era) {
     ev.preventDefault();
   });
   new ResizeObserver(() => flow.isConnected && draw()).observe(flow);
-  const to = era && document.getElementById(`era-${era}`);
+  draw();
   return {
     scrolls,
-    start: () => {
-      draw();
-      to ? to.scrollIntoView({ block: 'start' }) : into.scrollTo(0, 0);
+    /** To one of its ages, or to its beginning; whoever stands alone still does. */
+    to: (era) => {
+      era ? document.getElementById(`era-${era}`)?.scrollIntoView({ block: 'start' }) : into.scrollTo(0, 0);
       scrolls();
     },
   };

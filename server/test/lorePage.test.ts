@@ -79,14 +79,19 @@ describe('our lore', () => {
     const files = [...shortNames(index).keys()];
     expect(files.length).toBe(17);
     const lines = files.flatMap((f) => docs(`lore/${f}`).split(/\r?\n/).filter((l) => /^\s*[-*] /.test(l)));
-    const own = lore.entries.filter((e) => e.volume < files.length);
+    const own = lore.entries.filter((e) => lore.volumes[e.volume]!.key !== 'worlds');
     expect(own.length + own.reduce((n, e) => n + e.more.length, 0)).toBe(lines.length);
     expect(own.flatMap((e) => e.more).filter((m) => !m.facts.length || m.name.length > 40).map((m) => m.name)).toEqual([]);
     expect(lore.entries.filter((e) => !e.facts.length || !e.kind).map((e) => e.name)).toEqual([]);
+    // (Each fact in words, with no mark left among them, nor our sign for a doubt.)
+    const facts = lore.entries.flatMap((e) => [...e.facts, ...e.more.flatMap((m) => m.facts)].map(words));
+    expect(facts.filter((f) => !/\p{L}{2}/u.test(f) || /†|\((Atl |Uni )?\d+\.\d\d/.test(f))).toEqual([]);
+    expect(lore.volumes.filter((v) => v.key.startsWith('episodes')).map((v) => v.name)).toEqual(['SG-1', 'Atlantis', 'Universe']);
   });
   it('names a thing once in the volumes, the one of what is not sure left out', () => {
     const names = lore.entries.filter((e) => e.volume < 12).map((e) => e.name.toLowerCase());
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+    expect(lore.entries.filter((e) => /-2$/.test(e.id)).map((e) => e.name)).toEqual([]);
   });
   it('rests on episodes it knows: 214 of SG-1, 100 of Atlantis, 40 of Universe, three films', () => {
     const all = Object.keys(lore.episodes);

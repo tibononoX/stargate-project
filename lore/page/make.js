@@ -78,7 +78,7 @@ function show(a, e) {
   peek.style.setProperty('top', `${r.bottom + h + 14 > innerHeight ? Math.max(8, r.top - h - 8) : r.bottom + 8}px`);
 }
 document.addEventListener('pointerover', (ev) => {
-  const a = points.matches && ev.target.closest('a[href^="#"]:not(#list a)');
+  const a = points.matches && ev.target.closest?.('a[href^="#"]:not(#list a)');
   const e = a && byId.get(decodeURIComponent(a.getAttribute('href').slice(1)));
   shut();
   if (e) soon = setTimeout(() => a.isConnected && show(a, e), 180);
