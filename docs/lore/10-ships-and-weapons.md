@@ -60,7 +60,7 @@ Part of [the lore](../LORE.md), whose page tells the marks.
 - **Odyssey** *(ship)*: Of the same kind; it bears the Asgard's legacy. In it six people lived fifty years in an hour (10.20).
   - *What she carries*: All that the Asgard knew, with a source of power of its own (10.20). It gives her away: the Ori's ships can follow it through the void (10.20).
   - *The long hour*: Time was stopped around her so as not to be hit, and the six aboard grew old together, eating in silence by the end; Teal'c, who ages less, came back with the years on him (10.20).
-- **Apollo, Korolev, George Hammond, Sun Tzu** *(ships; also Apollo, Korolev, Hammond, Sun Tzu)*: Sisters of the Daedalus: the Russian one was lost at the great gate (9.20, 10.01, Atl 4.01, 5.20).
+- **Apollo, Korolev, George Hammond, Sun Tzu** *(ships; also Apollo, Korolev, Sun Tzu)*: Sisters of the Daedalus: the Russian one was lost at the great gate (9.20, 10.01, Atl 4.01, 5.20).
 
 ## Weapons
 

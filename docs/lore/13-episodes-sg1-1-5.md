@@ -1,6 +1,10 @@
-# Every episode: SG-1, seasons 1 to 5
+# Every episode: SG-1, the first film and seasons 1 to 5
 
 Part of [the lore](../LORE.md). One line each: what happens, and what it adds to the lore. Next: [seasons 6 to 10](14-episodes-sg1-6-10.md).
+
+## The film before
+
+- **Stargate** *(Film 1994)*: The ring is understood, and opened; Abydos, and the end of Ra.
 
 ## Season 1
 

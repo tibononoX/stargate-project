@@ -7,7 +7,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | Name | Address | PoO | Canon glyphs | Biome | Flags | Notes |
 |---|---|---|---|---|---|---|
 | [177](https://www.gateworld.net/wiki/177) |  |  |  | plains\* |  | Farmers and fishermen in a village of streets on several levels, paid and watched by the Genii. |
-| [Asuras](https://www.gateworld.net/wiki/Asuras) |  |  | Pegasus 01-06-25-34-16-30 | rocky\* | `other_galaxy` | The world of the Asurans, machines the Ancients made: a city like Atlantis in a lake, inside a far greater city. It broke up (4.11): a field of stones. |
+| [Asuras](https://www.gateworld.net/wiki/Asuras) |  |  | Pegasus 01-06-25-34-16-30 | rocky\* | `other_galaxy` | The world of the Asurans, machines the Ancients made: a city like Atlantis in a lake, inside a far greater city. It broke up (Atl 4.11): a field of stones. |
 | [Athos](https://www.gateworld.net/wiki/Athos) |  |  | Pegasus 10-07-34-26-28-20 | forest\* | `other_galaxy` | Athosian homeland, agrarian; ruins of an Ancient city near the village. |
 | [Belkan](https://www.gateworld.net/wiki/Belkan) |  |  |  | plains\* |  | A busy trading post. |
 | [Dagan](https://www.gateworld.net/wiki/Dagan) |  |  | Pegasus 15-03-24-15-05-31 | forest\* | `other_galaxy` | The Daganians; old name Sudaria; a monastery and Quindosim ruins. |
@@ -23,7 +23,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [M1B-129](https://www.gateworld.net/wiki/M1B-129) |  |  | Pegasus 23-32-30-01-18-20 | forest | `other_galaxy` | Forest around the gate, a wide path; a Wraith machine in a cave makes people see what is not there. |
 | [M1K-439](https://www.gateworld.net/wiki/M1K-439) |  |  |  | jungle |  | Many waterfalls; considered for an Alpha Site. |
 | [M1M-316](https://www.gateworld.net/wiki/M1M-316) |  |  |  | jungle |  | Lush and seemingly empty, until a dinosaur-like beast appeared. |
-| [M35-117](https://www.gateworld.net/wiki/M35-117) |  |  |  | beach |  | New Lantea, where Atlantis was moved; an ocean and one wooded land, five moons, often only two in sight. The city leaves it in the end for the Earth (5.20). |
+| [M35-117](https://www.gateworld.net/wiki/M35-117) |  |  |  | beach |  | New Lantea, where Atlantis was moved; an ocean and one wooded land, five moons, often only two in sight. The city leaves it in the end for the Earth (Atl 5.20). |
 | [M3A-716](https://www.gateworld.net/wiki/M3A-716) |  |  |  | tundra\* |  | On the outer edge of Pegasus, near the gate bridge. |
 | [M3B-242](https://www.gateworld.net/wiki/M3B-242) |  |  |  | rocky\* |  | On the outer edge of Pegasus, near the gate bridge. |
 | [M3D-293](https://www.gateworld.net/wiki/M3D-293) |  |  |  | heath\* |  | On the outer edge of Pegasus, near the gate bridge. |
