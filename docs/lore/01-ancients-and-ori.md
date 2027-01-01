@@ -1,0 +1,64 @@
+# The gates' makers: Alterans, Ancients, the ascended, the Ori
+
+Part of [the lore](../LORE.md), whose page tells the marks. When each thing happened: [the timeline](../LORE_TIMELINE.md). Their machines: [devices](09-devices.md), [ships](10-ships-and-weapons.md).
+
+## The one people, and how it split
+
+- **Alterans** *(people; also Alteran)*: The first name of the gates' makers, from a galaxy far from ours (9.02, 9.03). Some of them wished to learn by looking, trying and arguing, and held freedom of mind above all; the others had a faith, and raised armies against whatever spoke against it (Ark). The few left in one ship and became the Ancients of our galaxy; those who stayed became the Ori (9.03, Ark). Their history was found in a book under Glastonbury Tor (9.01, 9.02).
+- **Amelius** *(Alteran, inventor)*: Made the Ark of Truth, and was forbidden to use it. The night before his people fled he had drawn a ring in his notebook: the first idea of the Stargate (Ark).
+- **Ortus Mallum** *(place)*: Where those few lived and from where they fled, in the mountains near the Plains of Celestis. Their ship broke out of the rock and buried the village; the Ori's book remembers it as the birthplace of evil (Ark).
+- **The Ark of Truth** *(device)*: A chest whose light makes whoever looks into it believe what it was set to show, and it can only show what is true. Its makers voted not to use it: to take away somebody's self is as bad as killing them (Ark).
+
+## The Ancients
+
+- **Ancients** *(people; also the Gate Builders, Lanteans, Ancestors, Anquietas)*: They built the gates, lived on Earth and on worlds all over our galaxy, then in Pegasus, and nearly all of them either died or ascended (2.16, 6.04, Atl 1.01). They looked like us: they were the first evolution of this form, and we are the second (6.04, Atl 1.01). On Earth later peoples took them for the road builders, the teachers of Rome (2.16). In Pegasus they are called the Ancestors and prayed to (Atl 1.01).
+- **Anquietas** *(word; also anqueetas)*: How they name themselves in their own tongue; O'Neill says it before anyone knows what it means (2.16).
+- **The alliance of four races** *(pact; also Alliance of Four Great Races)*: Long ago the Ancients, the Asgard, the Nox and the Furlings met and shared what they knew (2.16). Their hall stood on the world of Ernest Littlefield, with a book written in atoms, the one alphabet all peoples can read (1.11). Nobody tells how it ended.
+- **The plague** *(event; also the Ancient plague)*: A sickness that emptied their worlds in our galaxy. One of them, left behind in the ice, still carried it millions of years later, and could heal others of it until it killed her (6.04). The colony of P4X-639 tried to turn back time rather than die of it (4.06). Dakara's machine made life again in the galaxy after it (8.18). Who or what began it is never told: once the question is asked whether the Ori did, and nobody answers (9.05).
+- **Ayiana** *(Ancient)*: A woman found in the Antarctic ice, at least three million years old, who wakes, speaks a little, heals four people and dies of the effort (6.04).
+- **Atlantis** *(city and ship; also the Lost City)*: The greatest of their cities, which left the Antarctic for Pegasus between five and ten million years ago (Atl 1.01). For two years our side searches for it in our own galaxy, under the name of the Lost City (6.22, 7.01, 7.22).
+- **Proclarush Taonas** *(world and city; also Praclarush Taonas)*: Its name is understood as lost in fire: a dead volcanic world with an outpost under a dome, whose power source O'Neill takes to open the one in the Antarctic (7.22).
+- **The outpost in the Antarctic** *(place; also Antarctica, Atlantus)*: Left under the ice where Atlantis had stood, with a chair that fires thousands of drones. It destroyed Anubis's fleet (7.22).
+- **Vis Uban** *(world)*: Meant to be the finest of their cities, never finished; taken at first for the Lost City. Daniel Jackson is found there among nomads, with no memory (7.01).
+- **Moros** *(Ancient; also Merlin, Myrddin)*: The last High Councillor of Atlantis, a stern man who would not hear of changing the past (Atl 1.15). Back on Earth he ascended, saw that the Ori would one day come, and took flesh again to build a weapon that can destroy ascended beings (10.03, 10.11). He is the Merlin of the tales of King Arthur (9.01, 9.20). Found asleep in a pod, he gives his mind to Daniel Jackson so that the weapon can be finished, and dies (10.11).
+- **Ganos Lal** *(Ancient; also Morgan Le Fay, Morgan)*: His rival, sent by the others to watch him; she ascended and came to think he was right (10.03). She breaks the rule to help, and is taken away as she speaks (10.03, 10.11). In the end she holds Adria in an endless fight (Ark).
+- **Janus** *(Ancient)*: A scientist of Atlantis who never stopped at a refusal. He built a ship that travels in time, and let Elizabeth Weir sleep ten thousand years so that the city would be saved (Atl 1.15). In a hidden room of his own he also left the Attero device (Atl 5.10, 5.11).
+- **Chaya Sar** *(ascended Ancient; also Athar)*: She once saved her world from the Wraith by her own power. Her punishment is to keep that one world safe for ever, and no other (Atl 1.14).
+- **Helia** *(Ancient, captain of the Tria)*: Her ship, caught between two galaxies without its drive, flew close to the speed of light while ten thousand years went by outside. She asks for the city back, gets it, and dies there when the Asurans come (Atl 3.10).
+- **Trebal** *(Ancient, captain of the Aurora)*: Kept asleep with her crew for ten thousand years in an invented world. Her ship had found a weakness of the Wraith and never brought the news home (Atl 2.09).
+- **Hippaforalkus** *(Ancient)*: A general whose name was given to a warship, which became our Orion (Atl 2.19).
+- **The gene** *(trait; also ATA gene)*: Their machines answer only to those who carry a gene of theirs. Some of us have it from Ancients who came back and had children here; Carson Beckett found how to give it to others, and it takes in about half of them (Atl 1.01, 1.03). O'Neill and John Sheppard have it very strongly (7.22, Atl 1.01).
+- **Their knowledge poured into a head** *(device; also the repository, head sucker)*: Two such devices were found, in walls. Each gave O'Neill all they knew, in their own tongue, and would have killed him if the Asgard had not taken it out (2.16, 7.21, 8.01).
+- **The Ancients and time**: Three of their machines play with it: the one of P4X-639 that makes a day begin again (4.06), Janus's ship (8.19, Atl 1.15), and a place where time runs fast, made for those who wish to ascend (Atl 2.12).
+- **The Sangraal** *(device; also the Holy Grail, Sangreal, bloodstone)*: The red stone at the heart of Merlin's weapon. The quest of King Arthur's knights was for this (9.20, 10.10, 10.11).
+
+## Ascension
+
+- **Ascension** *(event)*: To leave the body and live as energy on a higher plane. It comes to a mind that has freed itself of its burden, with or without help (3.20, 5.21). It can also be reached by the body alone, grown to its last stage by a machine, and then a hard heart is no bar (9.09, Atl 3.14).
+- **The ascended** *(beings; also the Others)*: They see everything in their own galaxy and hold one rule: never to act among mortals. Whoever breaks it is stopped, punished or sent back (5.03, 6.22, 7.01, 8.18).
+- **Oma Desala** *(ascended; also Mother Nature)*: She believes that helping others to ascend is a duty, which makes her an outcast. She hid the child Shifu on Kheb (3.20), helped Daniel Jackson ascend (5.21), and long before had been deceived into helping Anubis. She ends that mistake by fighting him for ever, so that neither can act (8.18).
+- **Shifu** *(Harcesis)*: The son of Apophis and of Sha're, born human with all that the Goa'uld know. His name means light. He grows into a boy in a year, teaches Daniel by a dream what such knowledge would make of him, and goes on with Oma (3.10, 3.20, 4.17).
+- **Orlin** *(ascended, then human)*: He taught the people of Velona to make a weapon against the Goa'uld; they then meant to conquer others with it, and the Others destroyed them and left him there alone (5.03). He follows Samantha Carter home, becomes human to stay with her, and gives that up to save his old world's gate from misuse (5.03). He comes back as a child to make the cure of the Ori's sickness, and loses his mind by it (9.10, 9.11).
+- **Velona** *(world; also P4X-636, 636)*: A dead world with one huge weapon left. See Orlin (5.03).
+- **The diner** *(place)*: How the plane between life and death is shown to Daniel: a café where the Others read their papers, Oma serves, and Anubis eats at the counter under the name of Jim (8.18).
+- **Anubis, half ascended** *(being)*: The Others threw him back, but not all the way, and left him between the two planes as Oma's punishment: he may use what a Goa'uld could have known, and nothing more (6.22, 7.01, 8.18). See [the Goa'uld](02-goauld.md).
+- **The cloister** *(place)*: A valley of Pegasus where time runs hundreds of times faster, made by the Ancients for those who would ascend. Its people were held back by a beast made of their own fear, and ascend once they face it (Atl 2.12).
+
+## The Ori
+
+- **The Ori** *(ascended beings)*: The other half of the first people. They ascended too, and ask to be worshipped, for the faith of those below gives them strength (9.03, 9.10). They promise their faithful to rise to them after death, which is a lie (9.10). They did not know there were people in our galaxy until Daniel Jackson and Vala Mal Doran reached theirs by the stones (9.02, 9.03). Merlin's weapon, sent through the great gate, destroys them (10.14, Ark).
+- **Origin** *(faith)*: Their religion: fire, obedience, war on those who do not believe, and a book of tales. One kneels several times a day to pray, and burns the unbelieving (9.02, 9.03).
+- **The Book of Origin** *(book)*: Its parables are told at every meeting. In the end the book is kept, without the fires (Ark).
+- **Priors** *(people; also Prior)*: Their missionaries: pale, scarred, in robes, with a staff whose stone glows. Each was a human, changed so as to have the powers of one near to ascending: they heal, kill, move things, burn, and make whole worlds sick (9.03, 9.05, 9.10). One of them, [Gerak](03-jaffa-tokra-unas.md), turned at the last, cured his enemies and burnt for it (9.11). One machine, switched on near them, quiets those powers (9.11).
+- **The Doci** *(priest)*: The first of the Priors, on Celestis, through whom the Ori speak. He reads from the book before the fire (9.03). The Ark shows him the truth, and through the staffs all Priors of his galaxy see it (Ark).
+- **Celestis** *(world and city; also the City of the Gods)*: The Ori's holy place, a city on a plain before the wall of fire where they live (9.03, Ark).
+- **The Flames of Enlightenment** *(place)*: The wall of fire behind two great doors. To be shown it is an honour; one may come out of it a Prior (9.03).
+- **Ver Ager** *(village; also Ver Eger)*: Where Daniel and Vala wake up in two other people's bodies; she is burnt alive there for not praying well, and a Prior brings her back (9.02, 9.03).
+- **Harrid and Sallis** *(people)*: The couple whose bodies they were in, who belonged to those who doubt in secret, and died for it (9.02, 9.03).
+- **Fannis** *(person)*: One of the same doubters of that village (9.02, 9.03).
+- **Ver Isca** *(village)*: Where Vala lands after her leap into the great gate, and where the ships of the crusade are built (9.19).
+- **Seevis** *(person)*: The keeper of Ver Isca's tavern, hard in public, and in truth a leader of the hidden resistance (9.19).
+- **Tomin** *(soldier, commander)*: A lame man whom the Ori heal so that he may fight. He marries Vala, kills for his faith, doubts, and in the end leads his people's soldiers home with the book as it should be read (9.19, 10.01, 10.12, Ark).
+- **Adria** *(the Orici)*: The daughter Vala bears with no father, made by the Ori to lead their armies where they cannot go themselves. She is grown in days, and has their knowledge in a human body (10.01). She is taken by Ba'al as a host, freed, and ascends as she dies (10.19); with the Ori gone she alone draws all the worship, until Morgan Le Fay takes her away (Ark).
+- **The crusade** *(war)*: First the Priors by the gate, then a sickness for those who refuse (9.10), then a gate hundreds of metres wide (9.06), four great ships through it, and a fleet beaten in a minute (9.20, 10.01). It wins world after world of our galaxy until the Ark ends it (10.07, 10.12, Ark).
+- **Kallana** *(world)*: A Jaffa world the Ori crushed into a black hole to power their first great gate; Vala broke the ring by jumping into it with a cargo ship (9.06).
