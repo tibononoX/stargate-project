@@ -225,6 +225,7 @@ impl Flown {
     pub(crate) fn haste(&self) -> Haste {
         match (self.whole, self.hurries()) {
             (true, _) => Haste::Whole,
+            (_, true) if !self.settles() => Haste::OneView,
             (_, true) => Haste::Hidden,
             _ => Haste::Played,
         }
