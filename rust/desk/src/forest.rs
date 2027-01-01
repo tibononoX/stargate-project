@@ -85,7 +85,7 @@ pub struct Forest {
     nearest: Vec<f64>,
     wanted: Vec<usize>,
     /// Those farther still, by the tile: seen as dots.
-    afield: crate::afield::Afield,
+    pub(crate) afield: crate::afield::Afield,
     /// Those in the sun's near map, when it is drawn again, by runs; the tiles in its far one.
     shaded: (Vec<(usize, Stood)>, Vec<Stood>, Vec<Run>, Vec<u64>),
     /// How many corners the trees in its near map had, as it was drawn last.
