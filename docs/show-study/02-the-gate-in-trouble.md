@@ -28,6 +28,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 | A gate that will not shut | Past its 38 minutes, for days. Something at the far side feeds it: a beam sent by a probe's own radio, or a world on fire | The far side is given what it wants; or the fire burns out | 4.07, 4.15 |
 | A bomber crashes on the far DHD while one is inside | At home, an error at each symbol | The gate is not used, whatever it costs, until a DHD without its master crystal is joined to it: the surface comes up with no burst, and he walks out. That DHD is lost | 5.14 |
 | A gate kept by two hidden cannons | Silence from the team | A small aircraft marks them, and two missiles go through | 5.20 |
+| An enemy feeds the gate from afar | A call with nobody in it, past the 38 minutes; the iris warm | The gate is taken out and thrown far into space; then his weapon is broken on his own world | 6.01, 6.02 |
+| The symbols are scrambled on every world | The DHD lights, and the way leads nowhere it should | Only a gate without a DHD still calls out; the cure is made by hand at the first one, its control crystal taken out | 7.09 |
+| The guards were let sleep on purpose | The escape is too easy | Somebody looks at the gate before all go to it | 6.21 |
 
 ## Buried, shut and destroyed
 
@@ -39,6 +42,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - Buried or not, its address may be lost: two thieves went through, the DHD's lights went out, and nobody had read the symbols (2.14).
 - **Under two thousand years of quakes**, and the DHD still beside it below (3.19). A village buried theirs after one visit of ours, out of fear of the demons' anger (3.08).
 - **Left unused in a dark store under sheets**: the town had taken it for an old work of art (3.11).
+- **Buried out of hatred for the god who came by it**, under slabs that curse him; three centuries later the people swear it is a tale (6.20).
+- **Face down on the ground**: its opening digs a pit beneath it. The probe falls in; people climb out by a ladder, and the pit shelters them (7.16).
+- **Under melted rock**: an address tried two years before, without an answer. The star had swollen and the land run like water; one goes by ship (7.22).
+- **Lost in lava**: the ground opens before it, it falls forward and sinks, red, with a queue of people running back. From the other side it cannot be called any more; what was coming through strikes the raised shield (Atl 2.19).
 
 ## The iris, and the base's door
 
@@ -83,6 +90,43 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Cut in the right second**, so that what is inside stays inside a sun (5.05).
 - **Given false addresses on purpose**, the first being a black hole's (5.10).
 - **Dialled in by the enemy to keep everyone there**, while his ships come (5.15).
+- **A figure of light sent through an open gate**, to threaten (6.01).
+- **Last through the gate, a charge on the DHD**, so that no one reads where they went (6.09).
+- **A false address left where a thief will read it**: it leads to a cell (6.18).
+- **The dead laid on a scaffold before the gate**: its opening burst takes them (6.09).
+- **The last sign changed**: while an enemy dials, one puts another address under his hands, and he steps out into a blizzard on a world of ice (8.03).
+- **The gate itself is taken**: a small beacon stuck to it, a light, and it is gone, into the hold of a hidden ship. Those who are away can still open a way home, and are told not to come; they go to the refuge, or home by ship. Since then a device beside it stops that (8.10).
+- **Radio passes only while a gate is open**: two sides of a plan are set in those minutes, in a tongue the listeners do not know (8.05).
+- **The gate goes while one dials**: a light takes it, then the DHD, with the enemy thirty steps behind. Somebody is gathering the gates of a whole region; calls to them simply do not lock (9.16).
+- **A gate lying in a ship's hold still works**, once its DHD has been set right: that was the way off a ship about to blow up (9.16).
+- **Thrown into the splash**: a device that could not be put out was destroyed by the burst of a gate as it opened (9.03).
+- **Somebody else's weapon as a battery**: a bomb wired to the ring gave it one call, with the ring turned by hand, and was emptied by it (10.16).
+- **Kept busy for ever**: a gate set beside a black hole was made to call an enemy's great gate, which nobody could then use; it ended when the gate at one end was blown up (10.03, 10.14).
+- **A copy for show**: the gate in a museum was real, its DHD plastic. One learns it with a sign coming off in one's hand (10.16).
+- **Shut it from outside**: whoever calls a gate all night keeps its people from leaving (Atl 1.17).
+- **Lead a thing away through it**: a darkness that lived on power followed a working generator out to an empty world (Atl 1.03).
+- **Only whole things come out**: a ship stuck half way has its front nowhere, and its front's people feel no time. One dying is kept there till help is ready. The ring shuts at 38 minutes, and cuts (Atl 1.04).
+- **A shield raised in the middle**: of sixty soldiers on their way, five arrived (Atl 1.11).
+- **Take its crystals out of the DHD**: nobody leaves but he who has them in his pocket (Atl 2.10, 2.11).
+- **Two words by relays**: too far for any radio, a warning goes by gate to a world on the galaxy's edge, from there to a ship on its way, and from the ship to the city (Atl 2.13).
+- **Dial from a small ship where there is no DHD**: the way out of a prison island (Atl 2.05).
+- **Mine the DHD**: the first sign pressed blows it up. Supplies are thrown through from home until a ship can come (Atl 3.09).
+- **Rewrite the station half way**, so that one's own people look for one on the wrong world (Atl 3.10).
+- **Use the enemy's flyer**: it dials by itself, when the DHD's crystal is in somebody's pocket (Atl 3.19).
+- **A gate sent as a gun**: a ring with an engine parks above the city, is called, and a beam comes through it. Fed from home, it stays open far past 38 minutes; and the city's own gate cannot dial with another so near (Atl 3.20).
+- **A city adrift cannot dial**: a gate must know where it is (Atl 3.20).
+- **Every gate on a string keeps the pattern of who went through it**: tie one's own machine to its DHD, wait, and the word that lets one pass is there to be read (Atl 4.17). The way round is another gate near the edge, with the string's orders put into its DHD on a crystal.
+- **The gate is not there any more: no lock**, and that is how one knows a world has lost it (Atl 4.11).
+- **Take the crystal out**, so that an illness stays at home; then nobody remembers where one put it (Atl 4.06).
+- **A flare, forward**: a man steps out of his own gate 48,000 years late. The sea has gone, the city is half under sand, the sun is red. Seven hundred years asleep to wait for the right flare, and he is back twelve days after he left (Atl 4.20). The city's gate has a guard
+  against it, which had stopped working.
+- **A gate brought near another takes its calls.** A Pegasus gate aboard the enemy's ship, over the Earth: nobody there can dial out, and friends who dial the Earth come out in the enemy's hold. They roll three grenades through first (Atl 5.20).
+- **Water keeps it open.** The valley has flooded up to the ring's rim: what flows in holds the gate for its full 38 minutes, while four people sit on top of it and call for a small ship (Atl 5.06).
+- **The gate's own splash is a weapon**: dialled from outside, it eats the ship parked before it (Atl 5.14).
+- **Its panel can be set so that the door gives on the void**; the one who goes through first knows it (Atl 5.05).
+- **Every gate that is dialled blows up**: an old machine at work elsewhere fills each with power, in a minute and a half, and it will not shut. Around one, the city's shield is closed like a fist, and the ring is gone all the same (Atl 5.10).
+- **A gate in orbit keeps its own place**: a small ship struck it, and little engines in the ring pushed it back (Atl 5.05).
+- **There are spares**: the city's new gate comes from the string that no longer leads anywhere (Atl 5.11).
 
 ## Where the episodes disagree
 

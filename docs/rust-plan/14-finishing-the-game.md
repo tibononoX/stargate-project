@@ -62,7 +62,7 @@ Quicker everywhere, the look unchanged. **What is slow now, and who has it: [the
 |---|---|---|---|
 | F1 | **What the first plan's phases left over** ([06](06-the-phases.md), "Left for later, by phase", and 9b's f); on hold, by the owner | Each done, or in the backlog on the owner's word | 1 to 3 |
 | F2 | **The older mended bugs looked at**, and closed (the owner, 2026-12-23, asked whether to do it then: "Not now"). **Done**, 2026-12-24: since the owner let each session close what it tested itself, none of them waits on the page any more (125 there is newer, the browser's) | None left on the page Issues | 1 to 2 |
-| F3 | **A setting for each costly part**, the quality levels changing them, set from measurements, weaker cards too (the owner, 2027-01-01). **Moved** to its own steps, GS1 to GS7: [the page](14-finishing-the-game/graphics-settings.md) | Each kind of card holds its frames | |
+| F3 | **A setting for each costly part**, the quality levels changing them, set from measurements, weaker cards too (the owner, 2027-01-01). **Moved** to its own steps, GS0 to GS8: [the page](14-finishing-the-game/graphics-settings.md) | Each kind of card holds its frames | |
 | F4 | **A lost graphics card** met in the whole game. **Begun**: met by the game and the editor when lost on purpose; two faults left, the view dark after it (ticket 144) and a world held beside (151, read in the code, not tried) | It goes on after one, wherever it comes | 1 to 2 |
 | F5 | **The installer**. **Moved** on 2026-12-29: a launcher, in [17, part 6](17-in-the-browser/06-one-release-and-a-launcher.md) | The owner installs it and plays | 1 |
 

@@ -488,11 +488,8 @@ fn main_() {
   }
   var open_: f32 = t13_;
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
-  if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {
-    open_ *= seaOpen(v_rel, normalize(normalize(v_way) * fr.u_eyeFrame));
-  } else {
-    open_ *= landFaced_(v_rel, n, normalize(v_way));
-  }
+  let sea_: bool = waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5;
+  open_ *= landOrSea_(sea_, v_rel, n, normalize(v_way));
   // (Its woods' floor in their shade, where no map of the sun's has it.)
   let openOver_: f32 = open_;
   if (floor_ > 0.0) {

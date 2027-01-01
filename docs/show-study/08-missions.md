@@ -24,6 +24,16 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A gate held by others is taken from home**: an aircraft the size of a table sees them, missiles, then the team within a minute (5.20).
 - **Two teams, two chiefs, two orders**, and a count of the water (5.08).
 - **New people are tested by an alarm they believe** (5.13).
+- **Where has he gone?** They read his last report and ask not where but why: someone he left behind (6.06).
+- **Those who stay with the cases** are ordered home, and go in with a tool bag (6.08).
+- **A bet at the gate** on what will be found: mine, trees, two-headed people, ruins (7.17).
+- **A friend's ship is late**: every world with a gate along its route is visited, one by one (7.13).
+- **A friend who does not come** to an appointment is reason enough for a whole people to leave in a day, children and horses through the gate (8.09).
+- **To reach a friend hidden among the enemy**, one lets oneself be taken (8.10).
+- **To be trusted by people in hiding** may take three days chained in the square: the loudest believer of the town was their leader (9.19).
+- **With someone nobody can see**: two keys, one for yes and one for no, then an alphabet under a finger (9.18).
+- **On a world as advanced as ours**: send the probe first, and wait to be asked. Coming out of the gate in somebody's museum is the worst beginning there is (10.16).
+- **A place on the team is a patch on a sleeve**, given after long waiting, and that day is remembered (10.08).
 
 ## Times told
 
@@ -52,6 +62,33 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | 40 km with a stretcher, over broken ground | under nine hours | 5.16 |
 | A cargo ship, mended on the spot | two days | 5.17 |
 | An asteroid of 137 km, seen to fall | 11 days | 5.17 |
+| A gate fed from outside, before it bursts | about three days | 6.02 |
+| Alone with one other on a moon | over a month | 6.15 |
+| Digging out a gate, with a crowd's help | from noon to sunset | 6.20 |
+| Lost by ship, as far as could be told | 1,200 light years in one jump | 6.11 |
+| A fault to reach every gate | two hours | 7.09 |
+| A great ship's jump, then its rest | 49 light years, then two hours | 7.13 |
+| To another galaxy in a mended cargo ship | ten days | 8.01 |
+| A detour of fifty light years | twenty minutes | 8.12 |
+| To a world whose gate is gone, by the newest ship | twenty-two hours | 9.16 |
+| From the hidden valley back to its gate, on foot | months | 9.18 |
+| Ten kilometres of thick forest | hours, and it was too long | 9.17 |
+| To a check from home, once stuck | six hours | 10.16 |
+| From one world to the next in the cave that travels | some hours | 10.11 |
+| The Prior's delay to obey | three days | 10.12 |
+| From the city to the end of its own system | fifteen hours by small ship | Atl 1.12 |
+| From one galaxy to the next by great ship | eighteen days | Atl 2.02 |
+| A team late before another goes to look | three hours | Atl 2.10 |
+| A word by radio from a team on a bad world | every twenty minutes | Atl 2.03 |
+| Word by radio from a team at work in a station | every hour | Atl 3.16 |
+| A team late before another goes to look | six hours | Atl 3.09 |
+| From one galaxy to the other by the string of gates | a little over 30 minutes | Atl 3.10 |
+| Quarantine in the station half way | a day | Atl 4.08, 4.17 |
+| Before anybody missed three who had gone for an hour's walk | five hours | Atl 4.16 |
+| From a gate in orbit to a lost ship, by small ship at full speed | five hours | Atl 4.05 |
+| A sweep of a whole world, from the city, for anything odd | half an hour | Atl 5.15 |
+| A camp's word home | every six hours | Atl 5.06 |
+| To pick a new world for a village | a few days | Atl 5.12 |
 
 ## Orders, and who gives them
 
@@ -80,3 +117,31 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **They harmed a world by arriving** (5.05). **They were blamed for what they had prevented** (5.21). **They brought home what had killed a world** (5.19).
 - **A friend who suddenly gives much has somebody behind them** (5.09). **Thieves of our own had killed the keeper**, and said nothing until it was nearly too late (5.20).
 - **They freed some, and left a war** (5.07).
+- **The answer was in the first day's film**: a moon over the ruin, which nobody thought of for a month (6.15).
+- **They helped the first who asked**, who were the convicts; the "savages" in the wood were the crew (6.18).
+- **A warning made the thing happen** (6.21). **They searched a friend's tent**, and had to say so (6.10).
+- **Half the teams are away when the gates fail**: three of fifteen came back; the rest learn what it is to wait (7.09).
+- **The help is what the enemy waited for**: his ships come down only when the great names have arrived (7.18).
+- **One's coming was the harm**: a gate that turned before a crowd began a war, and the help one offers afterwards is not the help they ask for (8.05).
+- **A false call**: "I have your friends", when he has not (8.04).
+- **The fleet is drawn away** to an empty fortress whose guns fire by themselves, while the enemy goes where it was (8.18).
+- **One's own call brought them**: a far people learnt that we are here because two of us went to look (9.02, 9.03).
+- **Help that ends in ash**: the two countries of Tegalus, a year later. A bargain was struck on the last evening, and both broke it. Nobody answers there any more (9.15).
+- **A crowd of oneselves**: eighteen teams, each from another life, all asking to go home; one of them had come to steal (9.13).
+- **They tell the truth, and nobody believes it**, but one scholar everyone laughs at. He lets them go; the town hides it all and buries the gate (10.16).
+- **Hiding too well**: an Earth that learnt to vanish stopped going out, and stopped helping (10.13).
+- **Half the truth, sold**: the swindler's news was right, and he kept the rest for himself (10.18).
+- **Five trips in nine met by the enemy**: a traitor is looked for among the guests, who are questioned one by one and never quite forgive it. It was a necklace (Atl 1.05).
+- **The refuge picked in time is already known** to the enemy, and one picks again from a list in two days (Atl 1.18, 1.19).
+- **Word left for whoever follows** saves four of them: an arrow of stones on a cave's floor (Atl 2.12), glow sticks at a find (Atl 2.03), an address scratched on a slate behind one's back while the captor dials (Atl 2.18), a watch and a letter on a branch (Atl 2.12).
+- **The thing offered is the bait**: a dead power cell (Atl 2.17), a tip from a trader (Atl 2.10), plans too good to be given (Atl 2.20).
+- **The call is a lure**: a stolen code asks for a meeting (Atl 3.07); a dead man's voice says all is well, we have only moved (Atl 3.19).
+- **What one did for the best comes back**: prisoners made human and lied to (Atl 3.02); an old ally who sold a people's address (Atl 3.19); a strike that brings the gun (Atl 3.20).
+- **The enemy reads one's mind, so one tells one's friends a false plan** and lets him find it (Atl 3.11, 3.18).
+- **One comes late to a friend's village**: the fire is out, the radio lies there calling, and no one was due to look before the next day (Atl 4.07).
+- **Home is not home**: friends a shade too even, a gate "broken" for a week, clouds that never part to show the stars. A cut that closes at once settles it (Atl 4.10).
+- **A world warned does not believe it**: a trader they know has to be asked to speak to them, and two thousand stay (Atl 4.11).
+- **The dream that calls for help is the trap** (Atl 4.18); the file left open starts a count, and the building comes down (Atl 4.20).
+- **They are called to account**: asked to a meeting, they wake in a cell, and answer before three judges for the Wraith they woke and the two million dead that followed. They are let go for a promise to one judge, and a daily part in the league's work (Atl 5.13).
+- **Nobody believes who one is**: in another's body one tells a story only friends share (Atl 5.18). **One does not know the friend one meets in the mist** until their light is the right one (Atl 5.07).
+- **He sold the others to save himself, and was killed first** (Atl 5.12). **The one who seemed to betray had it agreed** (Atl 5.03, 5.12).
