@@ -22,7 +22,7 @@ Starfield's places tire because each is one finished building, met again with th
 | What is left | The four above | The lamps still hung, and nobody took the grain |
 
 - **Plan, then pieces, then wear.** A plan drawn by rule (a court, a hall, rooms, what is under them), built of parts that fit, then broken, buried, overgrown by the world's own plants, as the gate is already.
-- **One family whole before the next** (the owner's way): first **a stone temple of a people under a Goa'uld**: the show's most seen, simple shapes, no machine needed. Then **caves lived in** (after the caves' own plan). Then tombs, mines, the Ancients' own.
+- **One family whole before the next** (the owner's way): first **a stone temple of a people under a Goa'uld**: the show's most seen, simple shapes, no machine needed. Its people's writing is one the player knows, so its story can be read from the first day. Then **caves lived in** (after the caves' own plan). Then tombs, mines; **the Ancients' own last: they open once one has their device**, from a jumper ([part 1](01-the-device.md)).
 
 ## Inside
 
@@ -45,6 +45,6 @@ One kind of thing is learnt at its door, and used further in. Made backwards fro
 
 ## The lore
 
-- **Told by things first, words last**: a table laid for guests who never came. Then a carving the device reads, two lines at most, in the voice of who carved it.
+- **Told by things first, words last**: a table laid for guests who never came. Then a carving one can read, two lines at most, in the voice of who carved it.
 - **Each place tells one small story in three pieces**, the third by the address: why they left, or where to. So the address is the end of the story, and the next world may be its sequel.
 - Written by hand for each family, some forty pieces to begin with, chosen and filled by the place's answers; never by chance alone. The fifteen rules ([STORY_STUDY](../../STORY_STUDY.md)) hold.
