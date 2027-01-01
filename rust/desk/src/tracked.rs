@@ -9,7 +9,8 @@ use world::moment::Chart;
 use world::other_world::Which;
 use world::sky::seasons::Year;
 
-use crate::flown::{Flown, chart_laid};
+use crate::flown::Flown;
+use crate::ringed::chart_laid;
 
 /// Which world's and on which chart the card was told them; how many were ever left there by then.
 pub(crate) struct Shown {
@@ -68,7 +69,7 @@ impl Flown {
     pub(crate) fn lasts_there(&self, way: [f64; 3]) -> f32 {
         let (place, time) = (self.over.place(), self.when.time);
         let clock = place.clock();
-        let on = crate::lay::underfoot(&self.over.under.here(way), Year::of(place, self.over.light.hour.season), false);
+        let on = crate::lay::underfoot(&self.over.under.here(way), Year::now(place, self.over.light.hour.season), false);
         lasts(soft(on), place.wind(place.globe.to_map(way), clock.lean(time)).speed, self.over.light.sky.airless())
     }
     /// A ship's mark, where it is set down and along what it slides on (`What::Hull`): on whatever ground gives, none on rock, ice or water.
@@ -88,7 +89,7 @@ impl Flown {
             return;
         }
         p.lain = Some(way);
-        let on = crate::lay::underfoot(&self.over.under.here(way), Year::of(self.over.place(), self.over.light.hour.season), false);
+        let on = crate::lay::underfoot(&self.over.under.here(way), Year::now(self.over.place(), self.over.light.hour.season), false);
         if matches!(on, Ground::Rock | Ground::Ice | Ground::Water | Ground::Seabed) {
             return;
         }

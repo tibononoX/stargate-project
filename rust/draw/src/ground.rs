@@ -38,10 +38,12 @@ pub struct Ground {
     frame: Box<Frame>,
     lattices: Lattices,
     pub pages: Pages,
-    /// Whether its pages are all there (`Pages::all`), else one alone, in a scene drawn beside another's (`Scene::new_beside`); whether its
+    /// Whether its pages are all there (as many as `layers`), else one alone, in a scene drawn beside another's (`Scene::new_beside`); whether its
     /// world keeps its craters' freshness in them.
     whole: bool,
     fresh: bool,
+    /// How many pages its land holds at the most (`Land::pages_room`).
+    layers: usize,
     /// How many pieces its lists have room for (`Land::room`).
     room: usize,
     /// Its land baked for afar, made the first time a page of it is (`Scene::afar`).
@@ -51,7 +53,7 @@ pub struct Ground {
 impl Ground {
     /// Its map put on the card, room made for the rest (for `room` pieces), in the place of what `data` has by those names: its pages all
     /// (`whole`), or one alone till they are wanted (`Scene::whole_land`).
-    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, p: &Placed, programs: &Programs, data: &mut Data, (whole, room): (bool, usize)) -> Result<Ground, String> {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, p: &Placed, programs: &Programs, data: &mut Data, (whole, room, layers): (bool, usize, usize)) -> Result<Ground, String> {
         use wgpu::BufferUsages as U;
         for (name, view) in MAPS.into_iter().zip(map_cubes(device, queue, p)) {
             data.pictures.insert(name.into(), view);
@@ -80,7 +82,7 @@ impl Ground {
         data.pieces = buffer("the pieces", 4 * ROOM as u64 * 64, U::VERTEX);
         data.buffers.insert(WHICH.into(), buffer(WHICH, 4 * (ROOM * size_of::<Which>()) as u64, U::STORAGE));
         let fresh = p.numbers.craterRule_.x > 0.0 && p.numbers.craterRule_.y < 1e-3;
-        let pages = if whole { Pages::all(device, data, fresh) } else { Pages::new(device, data, 1, false) };
+        let pages = if whole { Pages::new(device, data, layers, fresh) } else { Pages::new(device, data, 1, false) };
         // (None of another world's land baked for afar: its own made as it is baked, `Scene::afar`.)
         crate::afar::stand_ins(device, data);
         let (frame, lattices) = (Box::new(Frame::zeroed()), Lattices::zeroed());
@@ -91,7 +93,7 @@ impl Ground {
                 Ok((f, l, group))
             })
             .collect::<Result<_, String>>()?;
-        Ok(Ground { squares, making, drawn, atlas, slopes, told, frame, lattices, pages, whole, fresh, room, afar: None })
+        Ok(Ground { squares, making, drawn, atlas, slopes, told, frame, lattices, pages, whole, fresh, layers, room, afar: None })
     }
     /// Its lists for the pieces made longer, for `room` of them, what they held copied in: the pieces' heights and their slopes.
     fn grow(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, data: &mut Data, room: usize) {
@@ -149,12 +151,12 @@ pub struct Makes<'a> {
 impl Scene {
     /// A world's land in the place of the view's own: its map at once, its squares and its pieces as they come (`land`).
     pub fn live(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, p: &Placed) -> Result<(), String> {
-        self.live_for(device, queue, p, ROOM)
+        self.live_for(device, queue, p, (ROOM, world::pieces::PAGES))
     }
-    /// The same, room on the card for so many of its pieces (`Land::room`).
-    pub(crate) fn live_for(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, p: &Placed, room: usize) -> Result<(), String> {
+    /// The same, room on the card for so many of its pieces and of their pages (`Land::room`, `Land::pages_room`).
+    pub(crate) fn live_for(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, p: &Placed, (room, pages): (usize, usize)) -> Result<(), String> {
         self.given.world = p.numbers;
-        self.ground = Some(Ground::new(device, queue, p, &self.programs, &mut self.data, (!self.beside_only, room))?);
+        self.ground = Some(Ground::new(device, queue, p, &self.programs, &mut self.data, (!self.beside_only, room, pages))?);
         if let Some(b) = self.data.buffers.get("world_") {
             queue.put(b, 0, bytemuck::bytes_of(&p.numbers));
         }
@@ -179,7 +181,7 @@ impl Scene {
             queue.send(encoder.finish());
         }
         if !g.whole {
-            g.pages = Pages::all(device, &mut self.data, g.fresh);
+            g.pages = Pages::new(device, &mut self.data, g.layers, g.fresh);
             g.whole = true;
         }
         true
@@ -190,7 +192,7 @@ impl Scene {
     pub fn whole_asked(&self) -> Option<WholeAsked> {
         let g = self.ground.as_ref()?;
         let grass: Vec<_> = crate::data::grass_lists().filter(|(name, ..)| !self.data.buffers.contains_key(*name)).collect();
-        (!g.whole || !grass.is_empty()).then(|| WholeAsked { pages: (!g.whole).then_some(g.fresh), grass })
+        (!g.whole || !grass.is_empty()).then(|| WholeAsked { pages: (!g.whole).then_some((g.fresh, g.layers)), grass })
     }
     /// That, made, put in its place, its room for pieces grown too: its land whole from this frame.
     pub fn whole_given(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, made: WholeMade) -> Result<(), String> {
@@ -272,9 +274,9 @@ impl Scene {
     }
 }
 
-/// What a scene drawn beside lacks to be made whole (`Scene::whole_asked`): its pages (whether its world keeps its craters' freshness), its grass's lists.
+/// What a scene drawn beside lacks to be made whole (`Scene::whole_asked`): its pages (whether its world keeps its craters' freshness, how many), its grass's lists.
 pub struct WholeAsked {
-    pages: Option<bool>,
+    pages: Option<(bool, usize)>,
     grass: Vec<(&'static str, usize, wgpu::BufferUsages)>,
 }
 /// That, made (`Scene::whole_given`).
@@ -285,7 +287,7 @@ pub struct WholeMade {
 impl WholeAsked {
     /// Made, on any thread, its pages blanked there; `goes_on`: the frame's turn at the card, and whether there is time for it (`blank.rs`).
     pub fn make(self, device: &wgpu::Device, queue: &crate::writes::Queue, goes_on: impl Fn() -> bool) -> WholeMade {
-        let pages = self.pages.map(|fresh| Pages::made(device, world::pieces::PAGES, fresh, |t| crate::blank::blank(device, queue, &[t], &goes_on)));
+        let pages = self.pages.map(|(fresh, layers)| Pages::made(device, layers, fresh, |t| crate::blank::blank(device, queue, &[t], &goes_on)));
         let grass = self.grass.into_iter().map(|(name, bytes, usage)| {
             let (b, size) = crate::data::grass_list(device, name, bytes, usage);
             (name, b, size)
