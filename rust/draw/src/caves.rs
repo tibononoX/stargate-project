@@ -1,15 +1,18 @@
 //! The caves near, on the card (rust/docs/systems/caves-made.md; docs/rust-plan/27-caves.md, C3): each its walls' mesh, given once as it is made, and what it is told each
 //! frame, where it lies and what it is painted as. Drawn with what stands on the land, before the land's colour.
 //! The hole in the land (C4): the land is drawn whole, as it was; the sheet of it over a cave's mouth is then drawn over it, marking where it is the nearest (`caveLid`), and
-//! there the land is taken away again, its depth and its mark (`caveHole`): the cave's walls lie behind.
+//! there the land is taken away again, its depth and its mark (`caveHole`): the cave's walls lie behind. What of the land stands behind that and not over the opening is
+//! then drawn there (`cavePack`, ticket 298).
 use base::bytemuck::{self, Pod, Zeroable};
 use wgpu::util::DeviceExt;
 
 /// Their list, as the shaders name it (`cave.wgsl`); so many at once at the most.
 pub const BLOCK: &str = "cavesOf";
 pub const MOST: usize = 4;
-/// The mark of the land over their mouths, till it is taken away.
-const MARK: u32 = 0x80;
+/// The mark of the land over their mouths, till it is taken away; what stays of it then (its two lowest bits none: no land); and once other land is there.
+const MARK: u32 = 0xa0;
+pub(crate) const TAKEN: u32 = 0x20;
+pub(crate) const AGAIN: u32 = TAKEN | 1;
 
 /// A wall's corner: where it is in the cave, m; its way out, into the cave, and how far it may wander from where it was cut, 0 to 1; the way out of all that meets
 /// there, and whether it wanders down to a hand's width (1) or sways alone (0); how much of the sky it sees, 0 to 1; how much land lies over it, m.
@@ -48,6 +51,8 @@ pub struct Told {
     pub open: [[[f32; 4]; 3]; 2],
     /// The land round its mouth: its cover's number, whether it is in the south; its world's two mosses (none: under 0).
     pub land: [f32; 4],
+    /// What of it is open, seen from over it.
+    pub gaps: [Gap; 2],
 }
 /// Where the grass is left out over one, told after whoever walks through it (`tufts.wgsl` `Gap`): where it lies on the chart (its x and z), where along the cave
 /// it begins and how far apart its sides are told, m (0: none there); its two ways on the chart, across and along; how far it reaches to each side.

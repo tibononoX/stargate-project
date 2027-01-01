@@ -19,7 +19,10 @@ struct CaveOf {
   open: array<Open, 2>,
   // The land round its mouth: its cover, whether it is in the south (stones/seated.wgsl `groundAt_`); its world's two mosses, a colour in a number each (none: under 0).
   land: vec4f,
+  // What is open of its mouth and of a hole in its roof, seen from over them (draw/src/caves.rs `Gap`).
+  gaps: array<Gap_, 2>,
 }
+struct Gap_ { at: vec4f, way: vec4f, sides: array<vec4f, 16> }
 // What of it is open, as an oval in the cave: its middle; its two ways, each over how far it reaches along it (world/src/caves/walled.rs `Opening`).
 struct Open { mouth: vec4f, wide: vec4f, tall: vec4f }
 @group(3) @binding(151) var<storage, read> cavesOf: array<CaveOf>;

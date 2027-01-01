@@ -17,9 +17,11 @@ pub(super) struct Face {
     wide: [f64; 2],
     /// How much more of its sides is rock, in shares.
     rocky: f64,
+    /// How much nearer the way in its edge comes for each metre past its opening: a bay, and not a wall across.
+    bay: f64,
 }
-pub(super) const LIME: Face = Face { thick: [0.4, 0.9], back: [0.45, 0.9], wide: [1.0, 3.2], rocky: 0.0 };
-pub(super) const LAVA: Face = Face { thick: [0.5, 1.15], back: [0.35, 0.8], wide: [0.9, 2.2], rocky: 0.2 };
+pub(super) const LIME: Face = Face { thick: [0.4, 0.9], back: [0.45, 0.9], wide: [1.0, 3.2], rocky: 0.0, bay: 0.12 };
+pub(super) const LAVA: Face = Face { thick: [0.5, 1.15], back: [0.35, 0.8], wide: [0.9, 2.2], rocky: 0.5, bay: 0.5 };
 const LOOSE: f64 = 0.6;
 const BEDS: i32 = 14;
 /// It goes back so far at the most, m.
@@ -44,8 +46,8 @@ const FLARES: f64 = 0.7;
 const FLARED: [f64; 2] = [1.6, 3.5];
 const ROUND: [f64; 2] = [8.0, 9.0];
 /// Its edge bends round it: so far nearer the way in, m, for each metre aside squared; in and out by so much, m, every so many.
-const BENDS: f64 = 0.03;
-const RAGGED: [[f64; 2]; 2] = [[1.5, 5.5], [0.6, 1.9]];
+const BENDS: f64 = 0.05;
+const RAGGED: [[f64; 2]; 2] = [[2.1, 6.5], [0.8, 2.3]];
 /// Its sides begin so near its middle, of its half width.
 const SIDES: f64 = 0.94;
 /// How many blocks lie along its face, tried, and how wide, m; so far before it, m; the way in through them is left open, m each side.
@@ -83,13 +85,13 @@ pub(super) fn flares(s: f64, half: f64, face: f64) -> f64 {
     1.0 + by * (FLARES * half).clamp(FLARED[0], FLARED[1]) / half
 }
 /// How far along the edge of its rock is, so far to its right.
-fn edge(of: &(impl Hollowed + ?Sized), seed: u32, right: f64) -> f64 {
+fn edge(of: &(impl Hollowed + ?Sized), (seed, face): (u32, &Face), right: f64) -> f64 {
     let off = (right.abs() - of.half_at(of.face())).max(0.0);
-    of.face() - BENDS * off * off + RAGGED.iter().enumerate().map(|(k, [by, every])| by * along(right / every, seed ^ (40 + k as u32))).sum::<f64>()
+    of.face() - (face.bay + BENDS * off) * off + RAGGED.iter().enumerate().map(|(k, [by, every])| by * along(right / every, seed ^ (40 + k as u32))).sum::<f64>()
 }
 /// How high the underside of its rock lies so far in, the land over its edge known; none before that edge, under the open sky.
 fn hangs(of: &(impl Hollowed + ?Sized), (seed, face): (u32, &Face), [s, right]: [f64; 2]) -> Option<f64> {
-    let edge = edge(of, seed, right);
+    let edge = edge(of, (seed, face), right);
     let (mut deep, mut from, mut there) = (0.0, 0.0, None);
     for k in 0..BEDS {
         let told = |[a, b]: [f64; 2], by: i32| mix(a, b, chance(k, by, seed ^ 42));

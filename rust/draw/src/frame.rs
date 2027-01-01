@@ -116,6 +116,7 @@ impl Scene {
             When::Clouded => self.clouds.drawn(),
             When::Dotted => self.dots_told() > 0,
             When::Watered => !self.watered.is_empty() && !self.beside_only,
+            When::Hollowed => self.caves.drawn(),
             When::Smaller => self.pictures.sizes().smaller(),
             When::Always | When::Shown => match FRAME[k].name {
                 "walls" => !self.trust.rock_anew,
@@ -296,6 +297,7 @@ impl Scene {
                 self.pieces(p, base, 1, Pieces::Fine);
                 self.pieces(p, base, 1 | COARSE, Pieces::Coarse);
             }
+            "cavePack" => self.pieces(p, base, crate::caves::AGAIN, Pieces::Fine),
             "bed" | "water" | "water_early" | "water_laid" => self.water_drawn(p, base),
             "coarse" if self.given.fine == self.given.all => {}
             "mark" | "colour" => {

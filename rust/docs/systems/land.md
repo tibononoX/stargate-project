@@ -10,6 +10,7 @@ The land on the screen, each pixel coloured once: its pieces packed with their r
 - `draw/shaders/piece.wgsl`
 - `draw/shaders/packed.wgsl`
 - `draw/shaders/packs.wgsl`
+- `draw/shaders/packs_paged.wgsl`
 - `draw/shaders/tiles.wgsl`
 - `draw/shaders/feet.wgsl`
 - `draw/shaders/no_feet.wgsl`

@@ -42,6 +42,10 @@ const BESIDE: f64 = 0.45;
 /// How much of the sky what stands on the land by it sees; less and less of it down to so far under the land, m.
 const OPEN: f32 = 0.9;
 const SHADES: f32 = 2.0;
+/// What a pit's side or its face sees of it far under the land, facing up; whether it is one is asked so far before it, m, and it is
+/// lit by so much of that where it is open no nearer: under a bed that stands out over it.
+const PIT: f64 = 0.6;
+const BEFORE: [(f32, f32); 4] = [(0.5, 1.0), (1.2, 0.8), (2.2, 0.55), (3.5, 0.3)];
 const LOOSE: u32 = 2702;
 /// Under more land than this, m, a wall's corner takes that of the cave's own coarse land: it is asked itself only where its walls may come out.
 const DEEP: f32 = 3.0;
@@ -267,8 +271,13 @@ impl Site {
             let [s, right] = self.cave.line().beside([c.at[0], c.at[2]].map(f64::from));
             let seen = light.seen(c, (rings.partition_point(|r| *r < s).min(rings.len() - 1), s), Some(right));
             // (By the land under the open sky it is as light as that: level with its opening it sees next to none of it, and a black kerb stood there.)
-            let open = *over < SHADES && self.cave.here([s, 0.98 * right]).is_some_and(|h| h.roof > f64::from(c.at[1] + over));
-            if open { seen.max(OPEN * (1.0 - smooth(0.0, 1.0, f64::from(over / SHADES))) as f32 * (0.55 + 0.45 * c.out[1]).max(0.0)) } else { seen }
+            if s > self.open() {
+                return seen;
+            }
+            // (As much as a pit's side does, or its face, however deep: what stands right before it has no roof.)
+            let bare = |h: Option<Sheets>| h.is_some_and(|h| h.roof > f64::from(c.at[1] + over));
+            let lit = BEFORE.iter().find(|(by, _)| bare(self.cave.at([0, 2].map(|k| f64::from(c.at[k] + by * c.out[k]))).or_else(|| self.cave.here([s, 0.98 * right]))));
+            lit.map_or(seen, |(_, much)| seen.max(much * mix(PIT, f64::from(OPEN), 1.0 - smooth(0.0, 1.0, f64::from(over / SHADES))) as f32 * (0.55 + 0.45 * c.out[1]).max(0.0)))
         }).collect()
     }
     /// Its stones that dripped, each as light as the roof it hangs from and the floor it stands on.

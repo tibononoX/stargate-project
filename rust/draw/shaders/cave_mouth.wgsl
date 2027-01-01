@@ -1,4 +1,4 @@
-//! uses: bound, cave, falls, stones/faced, stones/grown, stones/looked, stones/seated
+//! uses: bound, cave, falls, made/strewn, stones/faced, stones/grown, stones/looked, stones/seated
 
 // A cave's rock where it stands in the open, by its mouth and by a hole in its roof (docs/rust-plan/27-caves/15-mouths-photographs.md): greyer and darker than within,
 // its world's moss on what looks up and in its hollows; and the land's own ground gone in over its floor, as far as the day comes, ragged.
@@ -55,9 +55,14 @@ fn caveOut_(which: u32, col: vec3f, n: vec3f, n0: vec3f, spot: vec3f, dx: vec3f,
   let ground: f32 = select(flat_ * in_ * smoothstep(-0.04, -0.02, told.y), 1.0, earth);
   if (ground > 0.0) {
     let cover: i32 = i32(land.x);
-    let seen: vec3f = groundAt_(cover, land.y, 0.0, on).xyz;
     let bare: vec3f = earthAt_(cover, land.y, on);
-    var g: vec3f = mix(bare, seen, smoothstep(0.45, 0.9, told.x + 0.5 * (mid.x - 0.5)));
+    // (No bog's pool on its slope: what is far darker than its earth is water, what is far lighter its rim.)
+    let kept: vec3f = groundAt_(cover, land.y, 0.0, on).xyz;
+    let own: vec3f = mix(toneAt(cover, land.y, 2), grassThere(cover, land.y, on), 0.4);
+    let than_: f32 = dot(kept, vec3f(0.3, 0.55, 0.15)) / max(dot(own, vec3f(0.3, 0.55, 0.15)), 0.01);
+    let pool: f32 = max(1.0 - smoothstep(0.6, 0.85, than_), smoothstep(1.4, 1.9, than_));
+    let seen: vec3f = mix(kept, own, pool);
+    var g: vec3f = mix(mix(bare, own, pool), seen, smoothstep(0.45, 0.9, told.x + 0.5 * (mid.x - 0.5)));
     // (Its leaves, its crumbs: light and dark by a hand's width and by a finger's.)
     g *= 1.0 + 0.45 * (mid.x - 0.5) + 0.6 * (fine.x - 0.5) + 0.7 * (1.0 - smoothstep(0.003, 0.012, px)) * (rockRelief(spot.zyx, 60.0).x - 0.5);
     c = mix(c, g, ground);

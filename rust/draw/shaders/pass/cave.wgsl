@@ -207,7 +207,9 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let way: vec3f = normalize(rel);
   let has: vec3f = reflects(min(col, vec3f(1.0)));
   let l: Falls_ = fallsHere_();
-  let open_: f32 = max(caveSun_((*c).open[0], in.spot, l.to * to, broad.x), caveSun_((*c).open[1], in.spot, l.to * to, broad.x)) * openAt(in.on, face) * in.shine.w;
+  // (Near the land's own height by its mouth it has the sun as the land has: its oval is narrower than the bowl it lies in, and a dark lip was left all round.)
+  let lip_: f32 = smoothstep(0.35, 0.6, in.told.x) * (1.0 - smoothstep(1.2, 3.0, in.told.y));
+  let open_: f32 = max(lip_, max(caveSun_((*c).open[0], in.spot, l.to * to, broad.x), caveSun_((*c).open[1], in.spot, l.to * to, broad.x))) * openAt(in.on, face) * in.shine.w;
   // (What sees the mouth sees its floor in the sun as well, and is lit by that.)
   var sees: f32 = pow(in.told.x, 0.85);
   // (By its worn face, where its corners tell it by its own alone: with the lamp off its relief was gone.)

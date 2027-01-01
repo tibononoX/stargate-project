@@ -39,6 +39,7 @@ Then its walls in the land, their paint, the light that comes in by its mouth, a
 - `draw/shaders/pass/cave_corners.wgsl`
 - `draw/shaders/pass/caveLid_corners.wgsl`
 - `draw/shaders/pass/caveHole_corners.wgsl`
+- `draw/shaders/pass/cavePack.wgsl`
 - `desk/src/caved.rs`
 - `desk/src/caved/met.rs`
 - `desk/src/caved/snowed.rs`
@@ -73,7 +74,7 @@ In: a seed, how much one weighs there (m/s²), how one comes in. Out: at a place
 
 **Walking in it** (`desk/src/caved/met.rs` `Hollows`): the ground is its floor for one under its roof or where the land is open; its walls, its low roof and its larger blocks are given as what one bumps into, squares of 0.25 m round one; the view behind stops at its rock.
 **Its blocks** are four forms of the world's own way of making fallen lava (`Rubble`), in the same mesh; the season's snow lies on what is flat and sees the open sky.
-**The hole in the land** (`draw/src/caves.rs`): the land is drawn whole. The sheet of it over the opening is drawn over it, a little nearer, marking where it is the nearest (`caveLid`); there the land's depth and mark are taken away (`caveHole`), and the walls drawn behind show. The land's own program is untouched. **What this cannot do**: of the land only the nearest is kept, so where the land over an opening is a hump that hides more land behind it, that goes with it, and sky shows there over the opening's far end (world 3, 17.496069N 174.395712E, 8 m in). Not mended by leaving out the land seen from under, tried on 2026-12-31: one looks over the hump. The land within an opening has to be left out as it is drawn (C13).
+**The hole in the land** (`draw/src/caves.rs`): the land is drawn whole. The sheet of it over the opening is drawn over it, a little nearer, marking where it is the nearest (`caveLid`); there the land's depth and mark are taken away (`caveHole`), and the walls drawn behind show. The land's own program is untouched. **What stands behind it** (ticket 298, since 2027-01-01): of the land only the nearest is kept, so a hill behind a hump over an opening, or over the edge one looks up to from the bowl, went with it, and sky showed there. The land is drawn once more in those pixels alone (`cavePack`, by the marks), all but what lies over an opening (`Gap`, each opening's outline), before its tiles are sorted. None of it where no cave near is drawn (`When::Hollowed`).
 **Its mouth is bare** (`bare.rs`): the trees and what lies in a tile are asked, once made, whether they stand over what is open of a cave near (`patch::stand::Maker::bare`). A world keeps the caves it was asked for (`Placed::cave`).
 **Those near** (`desk/src/caved.rs`): the squares within 2 km asked of the jobs, the nearest first: those within 1.2 km, which a world is waited for, three at once and before the tiles seen from afar (`the_caves_a_world_is_waited_for_go_first`), the rest one at a time after all else; four caves at the most on the card, from 1.5 km.
 **Its numbers** are its seed's own stream (`base::stream::Stream`): caves near each other have seeds near each other, and must not look alike.
