@@ -12,8 +12,8 @@ Marks: **[C]** read in the code; **[D]** in our pages; **[sum]** tried or worked
 
 | | |
 |---|---|
-| **How many** | **10,000 to 15,000** (the owner, 2027-01-01: "that'll be enough"); ours, 12,800. It was 21,376 (2026-12-06), and is still in the web game. The show's are among them |
-| **How they answer** | Built in the web game: any of them opens to whoever has its address, one address in 155,000 for 12,800 gates; the gate says nothing until the last symbol is in, so that none is found a symbol at a time [C: `server/src/db/hidden.ts`] |
+| **How many** | **12,954, exactly** (the owner, 2027-01-01, rather than a round figure; first "between 10 000 and 15 000, that'll be enough"). It was 21,376 (2026-12-06), and is still in the web game. The show's are among them |
+| **How they answer** | Built in the web game: any of them opens to whoever has its address, one address in 153,000 for 12,954 gates; the gate says nothing until the last symbol is in, so that none is found a symbol at a time [C: `server/src/db/hidden.ts`] |
 | **Where they are** | **Liked by the owner, never in a game**: roads between 210 hubs along the spiral arms, branches off them, 12 % alone, 6 % moved by the Goa'uld, the next gate some 200 light years away ([GATE_SYSTEM, 2](../GATE_SYSTEM.md)). It lives in the galaxy explorer alone (`web/src/galaxy/net.ts`). The web game's own are drawn at random, evenly |
 | **How they are found** | Never begun: "don't bother ... just now" (2026-12-06) |
 
