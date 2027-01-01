@@ -1,8 +1,16 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
+
 import { expect, test, vi } from 'vitest';
+
+import { geotiff } from './earth/read.mjs';
 import { foot } from './mountains/foot.mjs';
 import { wayFace } from './mountains/grids.mjs';
 import { among, ROWS } from './mountains/measure.mjs';
 import { belts, fromSea, ground, hollows, latLon, oneWay, peaks, planet, RAD, relief } from './mountains/measures.mjs';
+import { near, RANGES, squaresOf } from './mountains/near.mjs';
 import { figures, squareOf } from './mountains/ranges.mjs';
 
 // (A second or two alone; past vitest's five while the processor builds.)
@@ -103,4 +111,72 @@ test('a window of the real Earth lies as ours do: its middle where told, its fir
   const f = figures(north, 100, 2000);
   expect([f.oneWay, f.all].every((v) => v > 0.99)).toBe(true);
   expect(f.hollows).toBe(0);
+});
+
+test('a range up close: a ramp is as steep as it is, lit alike all over; a ridge has a lit and a dark side', () => {
+  const ramp = near(square(101, (x) => 100 + 200 * Math.tan(20 * RAD) * x), 101, 200);
+  expect(ramp.mean).toBeCloseTo(20, 3);
+  expect(ramp.over30).toBe(0);
+  expect(ramp.relief).toBeCloseTo(49 * 200 * Math.tan(20 * RAD), 0);
+  expect(ramp.between).toBeCloseTo(0.5, 2);
+  expect(ramp.light).toBeCloseTo(0, 5);
+  const ridges = near(square(101, (x) => 100 + 200 * Math.tan(35 * RAD) * Math.abs((x % 20) - 10)), 101, 200);
+  expect(ridges.over30).toBeGreaterThan(0.85);
+  expect(ridges.light).toBeGreaterThan(0.5);
+});
+
+test('the real ranges lie in few square degrees, told by their south-west corners', () => {
+  expect(squaresOf(-9.5, -77.5)).toEqual([[-10, -78]]);
+  expect(squaresOf(46.45, 7.9)).toEqual([[46, 7], [46, 8]]);
+  expect(RANGES.flatMap(([, lat, lon]) => squaresOf(lat, lon)).length).toBe(11);
+});
+
+test('a GeoTIFF of 32-bit numbers in tiles, packed with the floats\' predictor, is read as it was written', () => {
+  const [wide, high, side] = [20, 18, 16];
+  const at = (x, y) => 1000.25 + 7 * x - 3.5 * y;
+  const tiles = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => {
+    const raw = Buffer.alloc(side * side * 4);
+    for (let y = 0; y < side; y++) {
+      const row = raw.subarray(4 * y * side, 4 * (y + 1) * side);
+      for (let x = 0; x < side; x++) {
+        const four = Buffer.alloc(4);
+        four.writeFloatBE(at(a * side + x, b * side + y));
+        for (let k = 0; k < 4; k++) row[k * side + x] = four[k];
+      }
+      for (let k = 4 * side - 1; k > 0; k--) row[k] = (row[k] - row[k - 1]) & 255;
+    }
+    return deflateSync(raw);
+  });
+  // (Each tag: its number, its type - 3 two bytes, 4 four, 12 eight, a double -, its numbers.)
+  const starts = tiles.map((_, k) => 2000 + tiles.slice(0, k).reduce((n, p) => n + p.length, 0));
+  const tags = [[256, 3, [wide]], [257, 3, [high]], [258, 3, [32]], [259, 3, [8]], [317, 3, [3]], [322, 3, [side]], [323, 3, [side]], [324, 4, starts], [325, 4, tiles.map((p) => p.length)],
+    [339, 3, [3]], [33550, 12, [0.5, 0.25, 0]], [33922, 12, [0, 0, 0, 7, 47, 0]]];
+  const head = Buffer.alloc(2000);
+  head.write('II');
+  head.writeUInt16LE(42, 2);
+  head.writeUInt32LE(8, 4);
+  head.writeUInt16LE(tags.length, 8);
+  let free = 1000;
+  tags.forEach(([tag, type, values], k) => {
+    const e = 10 + 12 * k;
+    const size = { 3: 2, 4: 4, 12: 8 }[type];
+    head.writeUInt16LE(tag, e);
+    head.writeUInt16LE(type, e + 2);
+    head.writeUInt32LE(values.length, e + 4);
+    const to = values.length * size <= 4 ? e + 8 : free;
+    if (to === free) {
+      head.writeUInt32LE(free, e + 8);
+      free += values.length * size;
+    }
+    values.forEach((v, i) => (type === 12 ? head.writeDoubleLE(v, to + 8 * i) : head.writeUIntLE(v, to + size * i, size)));
+  });
+  const folder = mkdtempSync(join(tmpdir(), 'tiff-'));
+  try {
+    writeFileSync(join(folder, 'a.tif'), Buffer.concat([head, ...tiles]));
+    const g = geotiff(join(folder, 'a.tif'));
+    expect([g.wide, g.high, g.west, g.north, g.step, g.stepDown]).toEqual([wide, high, 7, 47, 0.5, 0.25]);
+    expect(Array.from(g.values)).toEqual(Array.from({ length: wide * high }, (_, c) => at(c % wide, Math.floor(c / wide))));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

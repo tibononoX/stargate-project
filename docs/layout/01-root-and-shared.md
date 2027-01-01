@@ -17,7 +17,7 @@ scripts/earth/        the real Earth and Mars for the climate map's check (docs/
                       the repository, each checked by its SHA-256; coarse.mjs makes from them rust/world/tests/given/earth and given/mars;
                       read.mjs reads netCDF, GeoTIFF and netCDF-4 with Node alone.
 scripts/mountains/    where the worlds' mountains stand, measured beside the Earth's (docs/terrain/2.15, 2.16): measure.mjs, the one command, prints the tables and
-                      draws each planet lit; measures.mjs the measures; ranges.mjs six real ranges beside six of ours, on one grid; grids.mjs reads what
+                      draws each planet lit; measures.mjs the measures; ranges.mjs six real ranges beside six of ours, on one grid; near.mjs eight beside eight up close, at 200 m a point; grids.mjs reads what
                       rust/world/examples/heights/main.rs wrote; steep.mjs how much of a window is steep; foot.mjs how high the plains stand by how
                       far off their mountains are (rust-plan/25, ER2); its test beside it
 scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a third with room, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
