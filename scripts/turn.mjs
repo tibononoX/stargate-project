@@ -118,7 +118,7 @@ export function opens(command) {
 }
 
 /** Whether what a turn is for says how long it should take; the owner's overview reads it out of the words (rust/overview/src/read/guess.rs). */
-export const tellsTime = (purpose) => /\b(seconds?|minutes?|min|hours?)\b/i.test(purpose ?? '');
+export const tellsTime = (purpose) => /\b(seconds|minutes?|min|hours?)\b/i.test(purpose ?? '');
 
 /** The kind of a job that did not say: from what it is for, else from its command; undefined, told by neither. */
 export function kindOf(purpose, command) {
