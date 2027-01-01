@@ -76,6 +76,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Drawn inside an armband of leather, and kept by the family for the day it is needed | Atl 5.06 |
 | The name of a world, sent by someone who listens in a tavern | Atl 5.03 |
 | Caught by chance, in a call torn out of another life | Atl 5.20 |
+| On a remote that lists the gates within reach, and nothing of where they are | Uni 1.02, 1.15 |
+| Carved on a tunnel's walls: a map of the line of gates, where one sign moves, "you are here" | Uni 1.15 |
+| In the memory of a wrecked ship, a map of a galaxy's gates, read in fifteen minutes before its owners come | Uni 1.15 |
+| By meeting an address one has already been to: one is going the wrong way | Uni 1.15 |
 | Read in a light only the unseen can see | 9.18 |
 | Three names in a prophecy, with no signs: the first step only | 9.20 |
 | By a beacon hidden in a cake, carried by the one who runs back to his master | 9.16 |
@@ -119,6 +123,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | One's word to pass a gate, read from a gate one goes through | Atl 4.17 |
 | A DHD's memory, useless: fifty addresses read and each one visited, for the thieves had gone on through a second gate | Atl 5.13 |
 | A prisoner's world whose DHD has been carried off: a sentence | Atl 5.13 |
+| It leaves the list as the ship leaves: three people dial it seconds too late | Uni 1.15 |
 
 ## What it means
 
