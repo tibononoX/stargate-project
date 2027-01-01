@@ -1,33 +1,34 @@
 //! The laptop's place (the owner, 2026-12-29): on the pages of the turns, a band apart from the others, over the network, with how it is; and the page of its own
 //! small overview, opened there: the job it has, those it did, how busy it is.
 use egui::epaint::PathShape;
-use egui::{Color32, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align2, Color32, Painter, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::issues::at_right;
 use super::switches::{Switch, switch};
+use super::telemetry::RED;
 use super::turns::{CARD, column, lower};
 use super::{Asked, Shown, computer, jobs, line, turns};
 use crate::clock::now;
-use crate::parts::{columns, heading, laid, none, say, tip, under};
+use crate::parts::{bar, columns, heading, laid, lit, none, over, say, tip, under};
+use crate::read::far::{Dials, part};
 use crate::read::laptop::{Link, PLACES};
 use crate::read::turns::Mode;
 use crate::view::laptop::{ALONE, Empty, Far, Stands};
+use crate::view::tips;
 use crate::view::{Slot, View, places};
 
 /// How high the band is, whether it has a job or not: nothing under it moves; the part of it that says how the laptop is, units.
 pub(super) const BAND: f32 = 5.2;
 const NAME: f32 = 20.0;
-/// What it is, under the mouse.
-const ABOUT: &str = "A turn of its own on your laptop, beside those of this computer: it takes the jobs that only run tests, where nothing of them needs this computer, two at once. It works while its own overview is open there. Closed, or gone in the middle of a job, that job goes back in line here, at the place it had; what had passed is kept.";
-const SWITCH: &str = "Off, it is given nothing more; the job it has goes on to its end.";
+const SWITCH: &str = "It does the sessions' tests, two at once, while its own overview is open there. Off, it is given nothing more; the job it has goes on to its end.";
 
 fn tone(f: &Far) -> Color32 {
     match f.stands() {
         Stands::Ready if f.link == Link::Asked => look::SECOND,
         Stands::Ready => look::GREEN,
         Stands::Off => look::SECOND,
-        Stands::Gone => look::AMBER,
+        Stands::Gone => RED,
     }
 }
 /// A laptop open, seen from the front, `size` from its middle to its edge.
@@ -61,22 +62,65 @@ pub(super) fn band(ui: &mut Ui, r: Rect, f: &Far, v: &View, shown: &mut Shown) {
     let tone = tone(f);
     p.rect_stroke(name, 0.0, Stroke::new(1.0, look::faded(look::LINE, 0.4)), StrokeKind::Inside);
     p.rect_filled(name.with_max_x(name.left() + 0.25 * UNIT), 0.0, tone);
-    ui.interact(name, ui.scope_id().with("laptop"), Sense::hover()).on_hover_ui(|ui| tip(ui, ABOUT));
-    let left = name.left() + 1.1 * UNIT;
-    let title = laid(ui.painter(), "Laptop, over the network", look::strong(1.05), look::TEXT, name.width() - 4.4 * UNIT, 1);
-    let state = laid(ui.painter(), f.name(), look::read(1.0), tone, name.width() - 4.4 * UNIT, 1);
-    let high = title.size().y + state.size().y + 0.15 * UNIT;
-    let y = name.center().y - high / 2.0;
-    let y = y + say(ui.painter(), pos2(left, y), title) + 0.15 * UNIT;
-    say(ui.painter(), pos2(left, y), state);
-    let place = Rect::from_center_size(pos2(name.right() - 1.7 * UNIT, name.center().y), vec2(2.0, 1.8) * UNIT);
+    let live = shown.live.far.as_ref().filter(|_| f.answers());
+    ui.interact(name, ui.scope_id().with("laptop"), Sense::hover()).on_hover_ui(|ui| over(ui, &tips::laptop(f, live, now())));
+    // (Its drawing over its link's, then what it is at: the owner's own sketch, 2027-01-01. Out of reach, it has no figures; what it is at is never guessed.)
+    let middle = name.left() + 2.6 * UNIT;
+    let place = Rect::from_center_size(pos2(middle, name.center().y - 1.0 * UNIT), vec2(2.0, 1.8) * UNIT);
     ui.scope_builder(egui::UiBuilder::new().max_rect(place), |ui| {
         let on = f.link != Link::Off;
-        if switch(ui, Switch::Laptop, on, if on { "Laptop: on" } else { "Laptop: off" }, SWITCH) {
+        let what = if f.stands() == Stands::Gone { Switch::Gone } else { Switch::Laptop };
+        if switch(ui, what, on, if on { "Laptop: on" } else { "Laptop: off" }, SWITCH) {
             shown.asked.push(Asked::Laptop(!on));
         }
     });
+    let whole = f.answers() || f.link == Link::Asked;
+    chain(ui.painter(), pos2(middle, name.center().y + 1.25 * UNIT), 0.85 * UNIT, whole, if f.answers() { look::GREEN } else { tone });
+    if f.answers() {
+        let all = Rect::from_min_max(pos2(name.left() + 5.0 * UNIT, name.top() + 0.75 * UNIT), pos2(name.right() - 1.1 * UNIT, name.bottom() - 0.6 * UNIT));
+        dials(ui.painter(), all, live);
+    }
     both(ui, rest, &f.slots, |_| f.empty(now()), v, shown);
+}
+/// Its four figures, each over its bar; a dash where it has not said.
+fn dials(p: &Painter, r: Rect, live: Option<&Dials>) {
+    let card = live.and_then(|d| d.card.as_ref());
+    let all = [("CPU", live.map(|d| d.processor)), ("RAM", live.map(|d| part(d.memory))), ("GPU", card.map(|c| c.load)), ("VRAM", card.map(|c| part(c.memory)))];
+    for (k, (name, is)) in all.into_iter().enumerate() {
+        let wide = (r.width() - 1.4 * UNIT) / 2.0;
+        let one = Rect::from_min_size(r.min + vec2((k % 2) as f32 * (wide + 1.4 * UNIT), (k / 2) as f32 * 2.05 * UNIT), vec2(wide, 1.75 * UNIT));
+        let busy = is.is_some_and(|n| n > 0.9);
+        p.text(one.left_top(), Align2::LEFT_TOP, name, look::read(0.95), look::SECOND);
+        let figure = is.map_or("\u{2013}".into(), |n| format!("{:.0} %", 100.0 * n));
+        p.text(one.right_top(), Align2::RIGHT_TOP, figure, look::strong(1.0), if busy { look::AMBER } else { look::WHITE });
+        bar(p, one.with_min_y(one.bottom() - 0.35 * UNIT), is.map_or(0, lit), if busy { look::AMBER } else { look::LINE });
+    }
+}
+/// Two links of a chain, one in the other; apart, each open where it broke.
+fn chain(p: &Painter, c: Pos2, size: f32, whole: bool, colour: Color32) {
+    let pen = Stroke::new(1.8, colour);
+    // (Along the chain, then across it; it goes up to the right.)
+    let at = |along: f32, across: f32| c + size * std::f32::consts::FRAC_1_SQRT_2 * vec2(along + across, across - along);
+    const LONG: f32 = 0.3;
+    const WIDE: f32 = 0.34;
+    let turn = std::f32::consts::PI;
+    for side in [-1.0f32, 1.0] {
+        let middle = side * if whole { 0.42 } else { 0.66 };
+        let end = |way: f32| (0..=8).map(move |k| turn * (k as f32 / 8.0 - 0.5)).map(move |a| (middle + way * (LONG + WIDE * a.cos()), way * WIDE * a.sin()));
+        let far = end(side).map(|(x, y)| at(x, y));
+        if whole {
+            p.add(Shape::closed_line(far.chain(end(-side).map(|(x, y)| at(x, y))).collect(), pen));
+        } else {
+            let to = middle - side * 0.12;
+            let open = std::iter::once(at(to, -side * WIDE)).chain(far).chain([at(to, side * WIDE)]);
+            p.add(Shape::line(open.collect(), pen));
+        }
+    }
+    if !whole {
+        for across in [-0.75, 0.75] {
+            p.line_segment([at(0.0, across * 0.55), at(0.0, across)], pen);
+        }
+    }
 }
 fn empty(p: &Painter, r: Rect, words: &str) {
     p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(look::LINE, 0.4)), StrokeKind::Inside);

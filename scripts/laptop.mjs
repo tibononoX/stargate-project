@@ -9,7 +9,7 @@ import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { cards, fit } from './laptopCard.mjs';
 import { doing, tells } from './laptopThere.mjs';
-import { LONG } from './rustTests.mjs';
+import { spelled } from './rustTests.mjs';
 
 /** Those whose tests need nothing of this computer but their checkout: not `overview`, which asks git, nor `frames`, which has ffmpeg read videos. */
 export const CRATES = ['ascended', 'base', 'cache', 'desk', 'draw', 'forms', 'launcher', 'make', 'packet', 'painted', 'rules', 'sim', 'sound', 'tailor', 'today', 'tools', 'ui', 'world'];
@@ -53,8 +53,8 @@ export function may(words) {
   if (words.some((w) => /[A-Za-z]:[\\/]|^\/[a-z]\/|(^|[=/\\])\.\.([/\\]|$)|^--(manifest-path|target-dir|target|config)\b/.test(w))) return 'it names a folder of this computer';
   return undefined;
 }
-/** The words of a job's calls of the tests' script, "long" by what it is. */
-export const whole = (tests) => tests.words.flatMap((w) => (w === 'long' ? LONG : [w])).filter((w) => w !== '--all');
+/** The words of a job's calls of the tests' script, "long" and "quick" by what they are. */
+export const whole = (tests) => spelled(tests.words).filter((w) => w !== '--all');
 /** What its card of four GB does not hold even alone: the flight to a moon, 2026-12-29. */
 const full = (tests) => whole(tests).some((w) => w === 'desk' || /^desk:(?:.*,)?jumper(?:,|$)/.test(w)) || calls(tests.rest ?? '').some((c) => c[0] === 'test' && c.includes('desk') && (!c.some((w) => /^--(test|lib|bin)$/.test(w)) || c.includes('jumper')));
 /** Whether a job takes so much there that nothing goes beside it (the owner, 2026-12-29: "Even if it means taking both slots like a timing would"): `memory` of desk takes six of its sixteen GB at its height; `opening`
@@ -153,7 +153,7 @@ export const beside = (dir, id) => readdirSync(dir).filter((f) => f.endsWith('.t
  *  were asked for. One that must wait for what is there holds back nobody. */
 export function free(all, me) {
   const there = all.filter((t) => t.started && t.away);
-  const may = (t) => t?.far && !t.started && !t.mends && there.length < PLACES && !there.some((o) => o.big || t.big || !fit(o, t));
+  const may = (t) => t?.far && !(t.later > Date.now()) && !t.started && !t.mends && there.length < PLACES && !there.some((o) => o.big || t.big || !fit(o, t));
   const mine = all.find((t) => t.id === me.id);
   if (!may(mine)) return false;
   const put = (t) => t.put ?? 1e9;
@@ -219,6 +219,11 @@ export function gaveBack(dir, me, why) {
   const { who, purpose, kind, root, asked, started } = me;
   appendFileSync(path.join(dir, 'laptop-back.jsonl'), `${JSON.stringify({ who, purpose, kind, root, asked, started, ended: Date.now(), away: true, why })}\n`);
 }
+
+/** How long a job that came back as the laptop had too little memory just then is not sent again; till when, for one that came back with `why`. Any other reason keeps it here. (2027-01-01: two were kept here for good,
+ *  the laptop idle beside them two minutes later.) */
+const LATER_MS = 5 * 60_000;
+export const later = (why, now = Date.now()) => (/GB of memory free/.test(why) ? now + LATER_MS : undefined);
 
 const lost = (dir, id) => path.join(dir, `${id}.lost`);
 /** Said by the tests' script where the job was cut off there: its turn does it here instead. */

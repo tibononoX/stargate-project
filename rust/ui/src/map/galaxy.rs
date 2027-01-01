@@ -607,7 +607,7 @@ impl Gal {
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new(&q.address).font(look::glyphs(1.8)).color(CYAN));
                 let (square, _) = ui.allocate_exact_size(vec2(1.55 * UNIT, 1.55 * UNIT), Sense::hover());
-                book::sign(ui.painter(), square, q.poo, &q.address, CYAN);
+                book::sign(ui.painter(), square, q.poo, (&q.address, id), CYAN);
             });
             let mut row = |a: &str, v: String| {
                 ui.horizontal(|ui| {

@@ -82,18 +82,18 @@ impl Gated {
     pub fn triangles(&self) -> usize {
         self.meshes.iter().zip(ROUND).map(|(m, (_, many))| m.triangles.len() / 3 * many as usize).sum()
     }
-    /// Its pieces made: the gate of this address and point of origin's.
-    pub fn new(gate: GateSymbols) -> Gated {
-        let dhd = crate::dhded::Dhded::new(gate.address, gate.poo);
+    /// Its pieces made: the gate of this address and point of origin's, on the world of this seed.
+    pub fn new(gate: GateSymbols, world: u32) -> Gated {
+        let dhd = crate::dhded::Dhded::new(gate.address, gate.poo, world);
         let slots = forms::gate::told::called::ring_letters(gate);
-        let meshes: [Mesh; 4] = [forms::gate::sector_mesh(), forms::gate::side_mesh(), forms::gate::ring_mesh(&signs::ring_signs(gate)), forms::gate::back_mesh()];
+        let meshes: [Mesh; 4] = [forms::gate::sector_mesh(), forms::gate::side_mesh(), forms::gate::ring_mesh(&signs::ring_signs(gate, world)), forms::gate::back_mesh()];
         let [sector, side, ring, back] = [0, 1, 2, 3].map(|k| Count::of(&meshes[k]));
         Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), slots, signs: Signs::default(), doing: Doing::default(), footing: Footing::Buried, foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, along: None, dialled: None, horizon: Default::default(), kawoosh: Default::default(), hand: Default::default(), creepers: Default::default(), kept: None }
     }
     /// The gate of a seed's world: a canon world's has canon's address and point of origin, as the book has them (`dialling::World::of`).
     pub fn of_seed(seed: u32) -> Option<Gated> {
         let w = crate::dialling::World::of(seed);
-        (!w.address.is_empty()).then(|| Gated::new(GateSymbols { address: &w.address, poo: w.poo }))
+        (!w.address.is_empty()).then(|| Gated::new(GateSymbols { address: &w.address, poo: w.poo }, seed))
     }
     /// What it does, as the jumper's displays say it (`displays::go`): at `now`, its machine's clock, ms.
     pub fn dial(&self, now: f64) -> crate::displays::go::Dial {

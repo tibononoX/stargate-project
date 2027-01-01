@@ -6,6 +6,7 @@ use ui::look::{self, UNIT};
 use super::jobs::dimmed;
 use super::laptop;
 use super::openers::SIDE;
+use super::telemetry::RED;
 use crate::parts::tip;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,6 +19,8 @@ pub enum Switch {
     Timings,
     /// The laptop is given jobs.
     Laptop,
+    /// The same, out of reach: red, with no cross (the owner, 2027-01-01).
+    Gone,
 }
 
 /// Draws one in the next place of a row; `on`, it is seen, heard, or they run. Whether it was clicked.
@@ -26,6 +29,7 @@ pub fn switch(ui: &mut Ui, what: Switch, on: bool, name: &str, about: &str) -> b
     seen.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     let colour = match (what, on) {
         _ if seen.hovered() => look::WHITE,
+        (Switch::Gone, _) => RED,
         (Switch::Runs, false) => look::AMBER,
         (Switch::Runs, true) | (_, true) => look::CYAN,
         _ => look::SECOND,
@@ -47,7 +51,7 @@ fn icon(p: &Painter, what: Switch, on: bool, c: Pos2, size: f32, bright: egui::C
         p.add(Shape::line(on.collect(), pen));
     };
     match what {
-        Switch::Laptop => laptop::icon(p, c, size, colour),
+        Switch::Laptop | Switch::Gone => laptop::icon(p, c, size, colour),
         Switch::Seen => {
             // (Two arcs that meet in its corners.)
             for s in [-1.0, 1.0] {

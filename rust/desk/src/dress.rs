@@ -10,6 +10,8 @@ use world::worlds::{Facts, Mapped};
 const LIFE: [((&str, &str), i32); 4] = [(("lichen", "a"), 0), (("lichen", "a"), 1), (("moss", "a"), 0), (("moss", "a"), 1)];
 /// Then its trees' and its bushes' barks, in ridges, in plates, peeling, smooth, in strings (draw/shaders/bark.wgsl reads them there).
 const BARKS: [(&str, &str); 5] = [("bark", "a"), ("bark", "b"), ("bark", "c"), ("bark", "d"), ("bark", "e")];
+/// Then its leaves' insides: laddered, pleated, leathery, ribbed, crinkled (draw/shaders/inside_leaf.wgsl reads them there).
+const LEAVES: [(&str, &str); 5] = [("leaf", "a"), ("leaf", "b"), ("leaf", "c"), ("leaf", "d"), ("leaf", "e")];
 /// Then, on a world that may have caves, their own rock: cupped, broken, in thin beds, its floor, its grain from near (draw/shaders/cave_skin.wgsl reads them there).
 const CAVE: [(&str, &str); 5] = [("cave", "a"), ("cave", "b"), ("cave", "c"), ("cave", "d"), ("cave", "e")];
 const LETTERS: [&str; 3] = ["a", "b", "c"];
@@ -40,7 +42,7 @@ impl Dress {
     }
     /// How many layers what grows takes; then how many before its rocks' own.
     fn first(&self) -> [usize; 2] {
-        let life = if self.grows { LIFE.len() + BARKS.len() } else { 0 };
+        let life = if self.grows { LIFE.len() + BARKS.len() + LEAVES.len() } else { 0 };
         [life, life + if self.hollow { CAVE.len() } else { 0 }]
     }
     /// The first layer of a cave's own rock, once it is painted.
@@ -60,7 +62,7 @@ impl Dress {
         }
         self.begun = true;
         self.asked = all;
-        let life = LIFE.into_iter().chain(BARKS.map(|by| (by, 0))).filter(|_| self.grows).map(|(by, face)| Look { by, face, seed: self.seed });
+        let life = LIFE.into_iter().chain(BARKS.into_iter().chain(LEAVES).map(|by| (by, 0))).filter(|_| self.grows).map(|(by, face)| Look { by, face, seed: self.seed });
         let rocks = self.asked.iter().map(|p| Look { by: (PAINTED[p.rock].folder, LETTERS[p.look]), face: i32::from(p.worn), seed: self.seed.wrapping_add(p.look as u32) });
         let caves = CAVE.into_iter().filter(|_| self.hollow).map(|by| Look { by, face: 0, seed: self.seed });
         Some(life.chain(caves).chain(rocks).collect())
@@ -103,14 +105,14 @@ mod tests {
         let mut d = Dress { seed: 7, grows: true, ..Dress::default() };
         let own = [worn(7, Family::Foliated, Way::Fallen), worn(7, Family::Volcanic, Way::Field), worn(7, Family::Foliated, Way::Frost)];
         let looks = d.wear(own.iter().copied(), core::iter::empty()).expect("to be painted");
-        assert_eq!(looks.len(), 9 + 3, "a slate's two, once, and a basalt's: {looks:?}");
+        assert_eq!(looks.len(), 14 + 3, "a slate's two, once, and a basalt's: {looks:?}");
         assert!(d.row(&own[0])[0] < 0.0 && d.wear(own.iter().copied(), core::iter::empty()).is_none());
         assert!(d.cave().is_none());
         d.painted();
         let before: Vec<[f64; 4]> = own.iter().map(|w| d.row(w)).collect();
         for (w, r) in own.iter().zip(&before) {
             let by = |layer: f64| (looks[layer as usize].by.0, looks[layer as usize].face);
-            assert!(r[0] >= 9.0 && by(r[0]) == (PAINTED[w.own.rock].folder, i32::from(w.own.worn)));
+            assert!(r[0] >= 14.0 && by(r[0]) == (PAINTED[w.own.rock].folder, i32::from(w.own.worn)));
             assert_eq!(r[2] > 0.0, w.other.is_some());
         }
         assert!(before[0][3] as usize == 8 * 3 && before[1][3] as usize & 4 == 4, "a slate in leaves, a weathered basalt with its rind: {before:?}");
