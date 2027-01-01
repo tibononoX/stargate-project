@@ -21,6 +21,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
 - **The dialling computer** *(device)*: Built by our own in place of the missing DHD. It overlooks much that the gate says, and that once cost dear (1.01, 5.14, 8.19).
 - **Homeworld Security** *(office)*: Set over all of it in Washington, first under General Hammond, then Jack O'Neill (8.03, 9.01).
 - **The International Oversight Advisory** *(council; also the IOA)*: Those who know among the nations, and who pay: they ask for accounts, and Richard Woolsey for reports (9.17, 10.14, Atl 3.01).
+  - *Its visit*: Three of its members were shown the gate and taken by it to another base; the trouble they met there made Richard Woolsey furious, and came to very little afterwards (9.17).
+  - *Another galaxy*: In the time to come that John Sheppard saw, it would not spend much on the peoples of Pegasus, and called everybody home (Atl 4.20).
+  - *In danger*: When Earth was attacked, its members were to be the first sent away to the Alpha Site (Atl 5.20).
 - **The Gate Alliance Treaty** *(pact)*: How the nations shared the gate, with five ships to be built (8.20, 9.01). The first to know were Britain, China, France, and Russia (6.17).
 - **The N.I.D.** *(agency; also the NID)*: Meant to watch the programme, and rotten inside: some of its men stole from our friends by the second gate (3.18), then bred a Goa'uld for profit (4.15, 5.11, 6.14).
   - *Who gave the orders*: The rogues in it worked for a Committee, which was neither spies nor soldiers but men of business, with hundreds of millions put in (6.14).

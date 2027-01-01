@@ -96,10 +96,14 @@ Part of [the lore](../LORE.md), whose page tells the marks. Its worlds: [here](.
 - **The iratus** *(beast; also iratus bug)*: The size of a hand and more, it fixes itself on a neck and drinks. Neither knife nor salt moves it: it lets go only once its prey's heart has stopped (Atl 1.04, 2.08).
 - **The gift of life** *(trait)*: A Wraith can give life back as well as take it; they keep it for brothers, and for those who worship them (Atl 3.07).
 - **Queens** *(Wraith)*: They rule by a voice in the mind few can refuse (Atl 1.02, 2.11). One was raised as a daughter by a man, until she could no longer bear her hunger: Ellia (Atl 2.07).
+  - *The Primary*: Where hives are allied one queen stands above the others, and she speaks to no one but another queen (Atl 5.08).
+  - *A false one*: Todd had Teyla Emmagan made to look like one, since any human would have been felt at once, and she faced the Primary (Atl 5.08).
 - **The Keeper** *(Wraith; also the superintendent)*: She who watched over the sleepers; her death woke them all (Atl 1.01, 1.02).
 - **Worshippers** *(people)*: Humans who serve them, for fear or for health (Atl 4.03, 5.03).
 - **Runners** *(people)*: See Ronon Dex (Atl 2.03).
 - **The retrovirus** *(medicine)*: Made to turn a Wraith into a human; they forget who they were, and it does not last without more of it (Atl 2.07, 2.18, 2.20).
+  - *The first trial*: Carson Beckett gave it to Michael, who was told that his injections were for an illness; a second drug had to keep the Wraith in him from coming back (Atl 2.18).
+  - *As a weapon*: Michael's hive asked for it, to make rival hives helpless (Atl 2.20). We used it on the crew of a ship, and had a camp full of pale men who did not know what they had been (Atl 3.02).
 - **The Hoffan drug** *(medicine)*: Makes a human poison to the Wraith who feeds on them; and kills half of those who take it (Atl 1.07, 4.18, 5.12).
   - *Who made it*: A people who write down all that they learn in every generation, and hide it in several halls, so that the Wraith cannot put out the whole of it (Atl 1.07).
   - *What they chose*: When it was known that half would die of it, they put it to a vote while we protested, and went on (Atl 1.07).
