@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use base::jobs::{Need, Pool};
 use common::shared::on_3000;
-use common::{card, scene};
+use common::{card, scene, scene_soon};
 use desk::flown::{Flown, Hands};
 use desk::start::From;
 use draw::times::Times;
@@ -22,7 +22,8 @@ use world::worlds::{Eye, Worlds};
 fn a_frame_asks_for_no_memory() {
     let pool = Pool::new(8);
     for card in [true, false].into_iter().filter_map(card) {
-        let mut s = scene(&card, &pool);
+        // (By Vulkan no code is kept: the kinds of ground others stand in for are left out of it, minutes to make, and no frame of theirs asks otherwise.)
+        let mut s = if card.name.contains("Vulkan") { scene_soon(&card, &pool, Default::default()) } else { scene(&card, &pool) };
         let mut times = Times::new(&card.device, &card.queue);
         let mut eye = s.first_eye();
         let mut asked = Vec::new();

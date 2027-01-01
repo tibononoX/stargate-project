@@ -20,7 +20,7 @@ fn places_of(p: &Placed, many: usize, apart: f64, shores: bool) -> Vec<V3> {
     let (map, size) = (&p.mapped.map, p.mapped.map.size);
     let at = |k: usize| (k as f64 + 0.5) / size as f64;
     // (The next cells of its own face: a shore by a face's edge is let go.)
-    let by_sea = |c: usize| (c % size > 0 && map.cells[4 * (c - 1)] < 0.0) || (c / size % size > 0 && map.cells[4 * (c - size)] < 0.0);
+    let by_sea = |c: usize| (!c.is_multiple_of(size) && map.cells[4 * (c - 1)] < 0.0) || (!(c / size).is_multiple_of(size) && map.cells[4 * (c - size)] < 0.0);
     let there = |c: &usize| if shores { (0.0..60.0).contains(&map.cells[4 * c]) && by_sea(*c) } else { map.cells[4 * c] > 300.0 };
     let mut order: Vec<usize> = (0..6 * size * size).filter(there).collect();
     order.sort_by(|a, b| map.cells[4 * b + 3].total_cmp(&map.cells[4 * a + 3]).then(a.cmp(b)));

@@ -5,11 +5,17 @@ Part of [the lore](../LORE.md), whose page tells the marks. Each of their worlds
 ## Those who passed us by
 
 - **Tollan** *(people; also the Tollans)*: Cleverest of our kind. They gave a neighbour a source of power, and its war tore their own world from its path (1.17). So they give nothing to those who know less (1.17, 3.15). On their new world they built a gate of their own with the Nox's help, and guns that no ship could stand before (3.15). Anubis's shields could, and they all died there (5.09).
+  - *With us*: They left our base through its walls to look at the stars, and were hurt to be called back (1.17). Our own soldiers meant to take them away and make them work, and Daniel Jackson helped them to leave first (1.17).
+  - *Their law*: Each side has one who sympathises with it to speak and vote, and a third is neutral; they judged Skaara and the Goa'uld in him so, as two who had each a claim (3.15).
+  - *Their end*: Their rulers gave way and built bombs that could pass through anything, meant for us; it did not save them (5.09).
 - **Narim** *(Tollan)*: Fond of Carter; his house speaks with her voice (1.17, 3.15, 5.09).
 - **Omoc** *(Tollan)*: Proud, and right about us; killed for warning us (1.17, 5.09).
 - **Travell** *(High Chancellor)*: She sat as a judge over Skaara (3.15), and gave weapons to Tanith to save her world, in vain (5.09).
 - **Triad** *(custom)*: Their court of three voices: one for each side, and one for neither (3.15).
 - **Aschen** *(people)*: Grey, polite, patient. They give cures and machines, and the gift makes their friends barren, until within two hundred years the world is a field for them (4.16, 5.10). A note from a future that no longer is had warned us not to dial them (4.16).
+  - *How they work*: They gave Earth a medicine that doubled one's years, and with it nine births in ten stopped (4.16). They can wait: in two hundred years a world is theirs without a shot (4.16).
+  - *What came before*: Under the fields of the Volians, their last friends, lay a city of a people who had once been as far on as we were in 1910, with no sign of a battle (5.10).
+  - *How we got away*: We gave them a list of worlds, of which the first lies by a black hole, and the rest are worse (5.10).
 - **Mollem** *(Aschen)*: Their ambassador (4.16, 5.10).
 - **Volians** *(people)*: Farmers who do not know that under their fields lies the city they once had (5.10).
 - **Hebridan** *(people; also Hebridians)*: Humans from the Hebrides and Serrakin, together (6.18). They race ships for a contract (7.08).
@@ -19,6 +25,8 @@ Part of [the lore](../LORE.md), whose page tells the marks. Each of their worlds
 ## Nations at war
 
 - **Kelowna, Tirania, the Andari** *(nations of Langara; also Kelowna, Tirania, Terrania, Andari)*: Three powers as in our nineteen-forties, each afraid of the others (5.21, 6.07). Kelowna made a bomb of naquadria, and used it against Anubis's ship (7.02). Their own depths nearly blew up after (7.14), and in the end they guard their mine even from us (Uni 2.15).
+  - *What the bomb cost*: Daniel Jackson shot his way through a window to stop it from bursting, and its makers said that he had wished to spoil their work (5.21).
+  - *Their own ground*: Their minister learnt that an old blast, and then their own test, had set the naquadah under their feet changing (7.14).
 - **Tomis Leed and Kianna Cyr** *(people of Kelowna; also Tomis Leed, Kianna Cyr)*: He served as the voice of war (5.21); she was a Goa'uld who came to love the world she was sent to rob (7.14).
 - **Dreylock** *(First Minister; also Velis)*: She weighs each of our gifts against the other two nations (6.07, 7.02, 7.14).
 - **Dr Kieran** *(scholar; also Kieran)*: Jonas's teacher, whose mind naquadria had undone: the resistance he spoke of was nobody (6.07).
@@ -34,17 +42,23 @@ Part of [the lore](../LORE.md), whose page tells the marks. Each of their worlds
 ## Small worlds, one thing each
 
 - **Abydos** *(world)*: Dunes, a pyramid, three moons; the first world of all (Film 1994, 1.01). Its people all died by Anubis's hand, and Oma gave them the other life (6.22).
+  - *What it knew*: A wall there lists the worlds that the gate can reach; before it was found, we thought that Abydos was the only one (1.01).
+  - *Its boys*: When O'Neill came back, lads with our old guns were keeping watch over the gate all day long (1.01).
 - **Sha're** *(of Abydos; also Shau'ri)*: Daniel's wife, Amaunet's host (1.01, 2.09, 3.10).
 - **Skaara** *(of Abydos)*: Her brother, O'Neill's friend, Klorel's host; freed, and later ascended with his people (1.01, 3.15, 6.22).
+  - *As Klorel*: Our people boarded his ship in the hope of reaching the boy under the Goa'uld (1.22).
+  - *Set free*: He fell wounded on the Tollan's world, and they gave him the means to speak for himself beside Klorel; he chose Daniel Jackson and O'Neill together to plead for him (3.15).
 - **Kasuf** *(of Abydos)*: Their father, chief of the town (Film 1994, 2.09, 4.17).
 - **Cimmeria** *(world)*: Norsemen under Thor's guard, whose Hammer lets no Goa'uld pass. Teal'c was caught by it, and it was broken to save him (1.10); then the falcon came (2.06).
+  - *What we cost them*: Once the Hammer was gone Heru'ur came, and killed more than half of them (2.06).
+  - *What was left*: They still had the Hall of Thor's Might, and it was there that we went to call for him (2.06).
 - **Gairwyn** *(of Cimmeria)*: Who met Thor himself, and led her people after (1.10, 2.06).
 - **Kendra** *(once a host)*: Freed by the Hammer, a healer with the gold hand (1.10, 2.06).
 - **Argos** *(world)*: Young and happy, and dead in a hundred days. See Pelops (1.09).
 - **The Land of Light and the Land of Dark** *(world; also the Land of Light, P3X-797)*: Half the world in the sun, half in the night. A sickness turned people into beasts, and they were led into the dark (1.05). Later their gate brought another one (4.18).
 - **Tuplo** *(of the Land of Light)*: Their high councillor (1.05).
 - **The Shavadai** *(people; also Simarka)*: A people from the Mongols, who kept women veiled and for sale until Carter fought for one (1.04).
-- **Hanka** *(world)*: A village of a thousand, all dead but Cassandra (1.15).
+- **Hanka** *(world)*: Fields and windmills, a whole people, and all dead but Cassandra (1.15).
 - **Cartago** *(world)*: The Byrsa, whose law lets the victim's son choose the sentence. He forgave Teal'c (1.16).
 - **Hadante** *(prison)*: A world without a way out, where the law of Taldor sends people for life (2.03).
 - **Linea** *(prisoner; also Ke'ra, Destroyer of Worlds)*: A kind old scientist who had killed a world; freed by our mistake (2.03), then young again, and innocent of it (3.11).
@@ -72,6 +86,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. Each of their worlds
 ## Outlaws
 
 - **The Lucian Alliance** *(smugglers; also Lucian)*: Farmers and thieves who took the lords' ships and place once they fell, and grow kassa, which one cannot stop eating (9.04, 9.16, 10.09).
+  - *How they live*: One chief, Netan, and some twenty seconds under him, each with a region of his own (10.09).
+  - *Their trade*: Kassa looks much like our maize, and whole worlds hunger for it; it is by that hunger that they are held (9.16).
+  - *Against Earth*: Kiva took a base with a gate strong enough for nine signs, and brought her soldiers aboard Destiny (Uni 1.19, 1.20).
 - **Netan** *(their leader)*: Clever and hard, until he lost too much (9.16, 10.01, 10.09, 10.15).
 - **Anateo, Worrel and the other seconds** *(of the Alliance; also Anateo, Worrel)*: Each has a fleet of his own and waits for Netan to slip (9.16, 10.09).
 - **Jup and Tenat** *(smugglers; also Jup, Tenat)*: Two dealers in all goods, cheated by Vala more than once (8.12, 9.04, 10.09).

@@ -109,6 +109,7 @@ fn a_trunk_is_as_thick_as_its_kind_and_age() {
 
 /// The tiles round a place asked one at a time are those of its list, and the list is all whose nearest side is within reach: none missing, the nearest first.
 #[test]
+#[allow(clippy::approx_constant, reason = "a place halfway between two faces, as the test was written: moved, it asks other tiles")]
 fn a_tile_within_reach_is_one_of_the_list_s() {
     use world::patch::around::Around;
     use world::patch::trees::{Tile, What};

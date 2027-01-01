@@ -14,7 +14,7 @@ searched for the words that date it, on the [Stargate Wiki](https://stargate.fan
 | When | What | From |
 |---|---|---|
 | Millions of years ago, far away | One people splits: those who would know (the Alterans, later the Ancients) and those who would be worshipped (the Ori). The first could bend the others' minds with the Ark, will not, and flee in one great ship. Amelius, who made the Ark, leaves with the gate's first drawings | [V], 9.02, The Ark of Truth |
-| Long after, thousands of years at least | They find our galaxy, call their new home Avalon, and build the gates | 9.02 |
+| Long after, thousands of years at least | They find our galaxy, call their new home Avalon, and build the gates. Dakara is the first world they land on | 9.02, Ark |
 | Some 30 to 50 million years ago | They are on Earth already: its southern gate may be 50 million years old, and a map of theirs is out by 30 million years of moving continents | 6.04, 7.22 |
 | Not dated | Four races meet in one hall, and write in the one language all matter shares: the Ancients, the Nox, the Furlings, the Asgard | 1.11, [V] |
 | Over a million years ago | They find a pattern in the oldest light there is, older than the stars, and a whole generation builds Destiny to go and read it. Ships that make gates go ahead | Uni 2.12 |
@@ -51,6 +51,7 @@ searched for the words that date it, on the [Stargate Wiki](https://stargate.fan
 | Year | What |
 |---|---|
 | 1906, 1928 | Giza gives up the DHD, taken to Germany, then the gate |
+| 1939 | The ship Achilles carries the gate to America. The last Ba'al goes back there to sink it, so that Earth never opens it; SG-1 puts the year right (Continuum) |
 | 1945 | The gate is opened by hand, once, to Heliopolis |
 | About 1996 | The gate opens to Abydos; Ra dies. The first lord gone, the others fight for his place |
 | 1997 | Apophis comes through. The SGC begins |
