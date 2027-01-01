@@ -13,7 +13,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. Faith of the Ori: [t
 - **Mel nok tee** *(words; also mel'nok'tee)*: An order of Apophis to his men, and they run to obey; its sense is never told (3.06).
 - **Hol** *(word)*: Stop (1.01).
 - **Rin nok** *(words)*: Said by Teal'c as he strips Klorel of his hand device; never put into our tongue (1.22).
-- **Cal mah** *(words)*: Sanctuary (5.18).
+- **Cal mah, the words** *(words)*: Sanctuary (5.18).
 - **Hak'tyl** *(word; also Ha'ktyl)*: Liberation (7.10).
 - **Hok** *(word)*: Advanced (5.06).
 - **Arik tre-ac te kek** *(words)*: That one does not surrender, even in death: said by the Tok'ra over their dead (6.09).
@@ -24,7 +24,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. Faith of the Ori: [t
 - **Ancient** *(tongue; also the Ancients' language)*: The mother of Latin, with a script of square signs (2.16, 4.06, 7.21).
 - **Astria porta** *(words)*: The gate (9.02).
 - **Fron** *(word)*: O'Neill's word for the head, as he forgets his own tongue (2.16).
-- **Nou ani anquietas** *(words)*: We are the Ancients (2.16).
+- **Nou ani anquietas** *(words; also noo ani anqueetas)*: We are the Ancients (2.16).
 - **Potentia, the word** *(word; also Potentia)*: Power: what the Ancients call their amber rods; see [devices](09-devices.md) (7.22).
 - **Hallowed are the Ori** *(words)*: The answer to every prayer, and to every order (9.03, 9.10).
 
@@ -59,4 +59,6 @@ Part of [the lore](../LORE.md), whose page tells the marks. Faith of the Ori: [t
 - **The Fountain of Youth** *(tale)*: See Telchak (7.11).
 - **The Devil** *(tale)*: See Sokar (2.17, 3.08).
 - **Kheb** *(tale and world)*: Where a Jaffa's soul goes when the body dies, and where no Goa'uld dares go (3.20, 5.18). It is a real world, with a monk, a temple, and Oma (3.20).
+  - *What is taught*: A monk answers in riddles among candles, and says that he has been there all along (3.20).
+  - *What guards it*: Jaffa who came armed lay burnt where they stood, with nothing round them touched, as if by lightning (3.20). More came, shot the monk, and would not leave (3.20).
 - **The tale of the candle and the flame** *(tale)*: Oma's: the hand that shades it makes it dark for itself (3.20).

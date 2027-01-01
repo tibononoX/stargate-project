@@ -47,7 +47,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 
 **For the Ascended Editor** (2026-12-22, [its page](the-ascended-editor.md)): the window's world beaten through the world's frame door, `desk::played::beat`, the editor's too; `window::Maker` (a world made on a thread of its own: `new`, its `loading` told meanwhile, `there`, `taken`), the game's and the editor's; `Screened::reading` (the game's screens for another program's view, the player's settings read, never written) and `Screened::applied` (the settings in the world and its scene, not the window; `apply` the window's full screen with it); `Told::glow` (`--glow`, F2): [the light shown](the-light-shown.md).
 
-Door sum: `2c45e7cc`
+Door sum: `5ba33229`
 
 ## In and out
 
@@ -68,7 +68,7 @@ Its main thread, where the window and all it draws run, has 8 MB of stack (`desk
 
 **Its version** (`built.rs` `version`): a release's, written beside it; a build of ours, the number that comes and `-dev`, by git's tags ([RELEASES](../../../docs/RELEASES.md#the-versions)): `a_build_of_ours_has_the_number_that_comes`. In the pause menu, the reports and the runs.
 
-**Away from the repository** (`away.rs`, 2026-12-29), as a player has it: built by `node tools/away.mjs`, without `watch`. Its sounds and the shader compiler lie beside it, what it keeps is in the player's own folder (`%LOCALAPPDATA%/Stargate Galaxy/player`, or the one they chose in [the launcher](the-launcher.md), whose `places.json` says it: `the_players_files_are_where_the_launcher_says`), but for what only makes it load faster (`files::cache`), which stays with a game the launcher brought; started with no word, it goes on where the player was, or from the gate after a run that ended badly; the first time, on a world drawn for this player among those a person can live on, its gate where it is mild, another made in its place behind the loading screen while it is not (`first_world`, `First`: `one_steps_out_into_the_mild`, `each_player_begins_on_a_world_of_their_own`), kept in their save (`save`: the folder of it, where they are, their ships, places and tracks with it), which the launcher can erase; no console, no developer's panel, and what stops it is said in a small window.
+**Away from the repository** (`away.rs`, 2026-12-29), as a player has it: built by `node tools/away.mjs`, without `watch`. Its sounds, the shader compiler and, in a release, the shaders' code ([programs](programs-and-shaders.md)) lie beside it, what it keeps is in the player's own folder (`%LOCALAPPDATA%/Stargate Galaxy/player`, or the one they chose in [the launcher](the-launcher.md), whose `places.json` says it: `the_players_files_are_where_the_launcher_says`), but for what only makes it load faster (`files::cache`), which stays with a game the launcher brought; started with no word, it goes on where the player was, or from the gate after a run that ended badly; the first time, on a world drawn for this player among those a person can live on, its gate where it is mild, another made in its place behind the loading screen while it is not (`first_world`, `First`: `one_steps_out_into_the_mild`, `each_player_begins_on_a_world_of_their_own`), kept in their save (`save`: the folder of it, where they are, their ships, places and tracks with it), which the launcher can erase; no console, no developer's panel, and what stops it is said in a small window.
 
 ## What is modular
 

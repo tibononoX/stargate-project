@@ -141,8 +141,8 @@ impl Drives for Page {
     fn does(&mut self, order: &Order, first: bool) -> Poll<Result<String, String>> {
         self.asked = if first { 1 } else { self.asked + 1 };
         match order {
-            Order::Hour(_) if self.asked == 3 => Poll::Ready(Ok("14:30".into())),
-            Order::Hour(_) => Poll::Pending,
+            Order::Does(Command::Hour(_)) if self.asked == 3 => Poll::Ready(Ok("14:30".into())),
+            Order::Does(Command::Hour(_)) => Poll::Pending,
             Order::Shot(to, _) if self.asked == 2 => Poll::Ready(Ok(to.display().to_string())),
             Order::Shot(..) => Poll::Pending,
             // (A look's: its eye there at the second frame.)

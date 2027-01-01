@@ -174,6 +174,9 @@ impl Scene {
                 Into::Colours { .. } => self.colours(encoder, k, pass, screen, times.as_deref_mut()),
                 Into::Copied(from, to) => self.copied(encoder, from, to),
             }
+            if let Some(waves) = self.waves.as_mut().filter(|_| pass.name == "beds") {
+                waves.ran.from_above();
+            }
             if let Some(c) = &mut self.cuts {
                 c.passed(encoder);
             }

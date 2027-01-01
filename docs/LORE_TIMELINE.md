@@ -9,60 +9,78 @@ it gives our places. Who ruled which world from 1994 on is in [LORE_FACTIONS](LO
 pictures not looked at. **[G]** [GateWorld's timeline](https://www.gateworld.net/wiki/Timeline), which names an episode for each line. **An episode's number** (6.04, Atl 1.01, Uni 2.12): its transcript
 searched for the words that date it, on the [Stargate Wiki](https://stargate.fandom.com). **[ours]**: our reasoning. Where they disagree, the episode wins.
 
+The site's page draws these four tables as lines that branch, meet and end (`server/src/lore.ts`), so they keep one shape: **When** holds a year, or so many years ago, or words where nobody knows; **Who** is the lines it is on,
+of the eight the page knows, `(from ...)` where one comes out of another, or is made by it, `(end)` where it stops; **What** begins with its title.
+
 ## Before the gates' makers left
 
-| When | What | From |
-|---|---|---|
-| Millions of years ago, far away | One people splits: those who would know (the Alterans, later the Ancients) and those who would be worshipped (the Ori). The first could bend the others' minds with the Ark, will not, and flee in one great ship. Amelius, who made the Ark, leaves with the gate's first drawings | [V], 9.02, The Ark of Truth |
-| Long after, thousands of years at least | They find our galaxy, call their new home Avalon, and build the gates | 9.02 |
-| Some 30 to 50 million years ago | They are on Earth already: its southern gate may be 50 million years old, and a map of theirs is out by 30 million years of moving continents | 6.04, 7.22 |
-| Not dated | Four races meet in one hall, and write in the one language all matter shares: the Ancients, the Nox, the Furlings, the Asgard | 1.11, [V] |
-| Over a million years ago | They find a pattern in the oldest light there is, older than the stars, and a whole generation builds Destiny to go and read it. Ships that make gates go ahead | Uni 2.12 |
-| 5 to 10 million years ago, by the expedition's reckoning | A plague empties the galaxy. Some rise above the body; the last leave Earth with their whole city for Pegasus; one sick woman stays in the ice | Atl 1.01, 6.04 |
-| After the plague | The machine of Dakara makes life again in our galaxy | 8.18 |
+| When | Who | What | From |
+|---|---|---|---|
+| Millions of years ago | Ancients, Ori (from Ancients) | **One people splits.** Those who would know (the Alterans, later the Ancients) part from those who would be worshipped (the Ori). The first could bend the others' minds with the Ark, will not, and flee in one great ship. Amelius, who made the Ark, leaves with the gate's first drawings | [V], 9.02, Ark |
+| Long after | Ancients | **The first gates.** They find our galaxy, call their new home Avalon, and build the gates. Dakara is the first world they land on | 9.02, Ark |
+| 50 to 30 million years ago | Ancients | **Already on Earth.** Its southern gate may be 50 million years old, and a map of theirs is out by 30 million years of moving continents | 6.04, 7.22 |
+| Not dated | Ancients, Asgard | **Four races in one hall.** The Ancients, the Nox, the Furlings and the Asgard meet, and write in the one language all matter shares | 1.11, [V] |
+| 5 to 10 million years ago | Ancients | **The plague.** It empties the galaxy. Some rise above the body; the last leave Earth with their whole city for Pegasus; one sick woman stays in the ice | 6.04, Atl 1.01 |
+| After the plague | Ancients | **Life made again.** The machine of Dakara makes life once more in our galaxy | 8.18 |
+| About a million years ago | Ancients | **Destiny is sent.** They find a pattern in the oldest light there is, older than the stars, and a whole generation builds a ship to go and read it. Ships that make gates go ahead. How this fits with the plague, the show never says | Uni 1.04, Uni 2.12 |
 
 ## The long time between
 
-| When | What | From |
-|---|---|---|
-| Millions of years | On P3X-888 a parasite lives in the water, then takes the Unas who drink there. It remembers all its parents knew, finds the gate, and leaves. The Goa'uld build little: they take | 4.08, [V] |
-| At least 100,000 years of history | The Asgard, in their own galaxy. 30,000 years ago a ship of theirs leaves with bodies that could still bear children; for a thousand years now they have been copies of copies | Atl 5.11, 5.22 |
-| Pegasus, hundreds of thousands of years ago or more | The Ancients sow people there. An insect that feeds on them takes something of them at each meal, and becomes the Wraith | [V], Atl 2.07, Atl 5.17 |
-| Ending 10,000 years ago | A hundred years' war. Ship for ship the Ancients win; the Wraith are too many, and with three stolen power cells they copy warriors by the thousand. The city is sunk, and the last of them go home by the gate | Atl 1.15, Atl 4.12, [G] |
-| 10,000 years ago | On Earth they find hunters, too few and too poor to build with. Some rise; the others marry in, and leave a gift in the blood | 10.03, [V] |
+| When | Who | What | From |
+|---|---|---|---|
+| Long ago | Goa'uld | **Out of the water.** On P3X-888 a parasite takes the Unas who drink there. It remembers all its parents knew, finds the gate, and leaves. The Goa'uld build little: they take | 4.08, [V] |
+| Hundreds of thousands of years ago | Ancients, Wraith (from Ancients) | **What fed on them.** The Ancients sow people in Pegasus. An insect that feeds on them takes something of them at each meal, and becomes the Wraith | [V], Atl 2.07, Atl 5.17 |
+| 30,000 years ago | Asgard | **The Asgard begin to fade.** A ship of theirs leaves with bodies that could still bear children. For a thousand years now they have been copies of copies | 5.22 |
+| 10,100 years ago | Ancients, Wraith | **A hundred years' war.** Ship for ship the Ancients win; the Wraith are too many, and with three stolen power cells they copy warriors by the thousand | Atl 1.15, Atl 4.12, [G] |
+| In that war | Ancients, Replicators (from Ancients) | **A weapon that thinks.** Machines too small to see, in human shape, are made to beat the Wraith. Their makers find them wicked and burn their world; some live on | Atl 3.05 |
+| 10,000 years ago | Ancients, Earth | **The city sinks.** Atlantis is hidden under the sea, and the last of them go home by the gate. On Earth they find hunters, too few and too poor to build with. Some rise; the others marry in, and leave a gift in the blood | 10.03, Atl 1.01, [V] |
 
 ## The gods' time
 
-| Years ago | What | From |
-|---|---|---|
-| 10,000 (8000 BC) | Ra, dying, finds Earth, takes a boy, and rules. People are carried off through the gate as slaves, to hundreds of worlds | The film, [G] |
-| Not dated | On Dakara the first Jaffa is given a young one to carry | 8.16 |
-| 5,000 (about 3000 BC) | Earth rises, Ra goes, and the gate is buried. On Abydos he forbids writing. In the same age the Sodan see through their lord and hide | The film, 8.20, 9.08, [G] |
-| After that | Earth is forgotten as a place and kept as a tale. People are still taken: by ship, perhaps by the southern gate | 1.18, [G] |
-| 4,000 | One of the sea people comes to Babylon to free it, and is killed | 1.13 |
-| Over 2,000 | Egeria turns against her kind and bears the Tok'ra. Ra shuts her in a jar on Pangar | 4.04, 6.10, [G] |
-| 1,500 | Merlin takes a body again to build a weapon against the Ori, and is hidden away asleep | 10.11, [G] |
-| 1,300 | The Goa'uld destroy Teotihuacan and carry its people off | [G] |
-| 1,000 | The Asgard guard Cimmeria. Sokar takes a village of Christians. Anubis is cast out by the other lords, and half rises | 2.06, 3.08, 5.16, [G] |
-| 800 to 100 | Lords leave worlds one after another: some forget they were ever ruled, and put their gate in a museum | [G], 8.05 |
+| When | Who | What | From |
+|---|---|---|---|
+| 10,000 years ago | Goa'uld, Earth | **Ra finds Earth.** Dying, he takes a boy, and rules. People are carried off through the gate as slaves, to hundreds of worlds | Film 1994, [G] |
+| Not dated | Goa'uld, Jaffa (from Goa'uld) | **The first Jaffa.** On Dakara a human is given a young Goa'uld to carry | 8.16 |
+| 5,000 years ago | Goa'uld, Earth | **Earth rises.** Ra goes, and the gate is buried. On Abydos he forbids writing | Film 1994, 1.01, [G] |
+| 5,000 years ago | Jaffa | **The Sodan hide.** The first Jaffa to see through their lord leave, and are not found | 9.08 |
+| 4,000 years ago | Goa'uld, Earth | **One came to free Babylon.** One of the sea people stands up to the lord there, and is killed | 1.13 |
+| 2,000 years ago | Goa'uld | **The traitor queen.** Egeria turns against her kind and bears the Tok'ra. Ra shuts her in a jar on Pangar | 4.04, 6.10, [G] |
+| 1,500 years ago | Ancients, Ori, Earth | **Merlin's weapon.** He takes a body again to build what can kill the Ori, and is hidden away asleep | 10.11, [G] |
+| 1,300 years ago | Goa'uld, Earth | **Teotihuacan.** The Goa'uld destroy the city and carry its people off | [G] |
+| 1,000 years ago | Asgard, Goa'uld | **Cimmeria is guarded.** The Asgard set a hammer there that lets no Goa'uld through | 1.10, 2.06 |
+| 1,000 years ago | Goa'uld | **Anubis is cast out.** For crimes that even the other lords could not bear. He half rises, and waits | 5.15, 5.16, [G] |
+| 800 to 100 years ago | Goa'uld | **Worlds let go.** Lords leave them one after another. Some forget that they were ever ruled, and put their gate in a museum | [G], 8.05 |
 
 ## Our own time
 
-| Year | What |
-|---|---|
-| 1906, 1928 | Giza gives up the DHD, taken to Germany, then the gate |
-| 1945 | The gate is opened by hand, once, to Heliopolis |
-| About 1996 | The gate opens to Abydos; Ra dies. The first lord gone, the others fight for his place |
-| 1997 | Apophis comes through. The SGC begins |
-| 1999 | Earth is put under the Asgard's treaty |
-| 2001 to 2004 | Anubis returns, gathers the lords, and loses his fleet over Antarctica |
-| 2004 | Atlantis is found; the Wraith wake too soon |
-| 2005 | The Replicators swallow the lords' fleets. Dakara's machine, sent through every gate at once, turns them to dust. The Jaffa are free |
-| 2005 to 2008 | The Ori's priests, then their ships; Merlin's weapon, then the Ark, end it |
-| 2007 | The Asgard leave Earth all they know, and destroy themselves |
-| 2008 | The last Ba'al is taken out of his host |
-| About 2009 | Atlantis lands off San Francisco. Another gate, nine signs: Destiny |
-| 2011 | Destiny's people sleep through the void between two galaxies. Nothing is told after |
+| When | Who | What | From |
+|---|---|---|---|
+| 1928 | Earth | **Dug up at Giza.** Professor Langford finds the gate; its stand had gone to Germany in 1906 | Film 1994, 4.07 |
+| 1939 | Goa'uld, Earth | **The Achilles.** The ship carries the gate to America. The last Ba'al goes back there so that Earth never opens it; SG-1 puts the year right | Continuum |
+| 1945 | Earth | **Opened by hand, once.** Ernest Littlefield goes through to Heliopolis, and does not come back | 1.11 |
+| 1996 | Goa'uld, Earth | **Abydos.** Daniel Jackson reads the signs, and the gate opens. Ra dies, and the other lords fight for his place | Film 1994 |
+| 1997 | Goa'uld, Jaffa, Earth | **Stargate Command.** Apophis comes through and takes Sha're and Skaara. Teal'c changes sides; SG-1 is made | 1.01 |
+| 1998 | Goa'uld, Earth | **Two ships over Earth.** Apophis comes by space, and loses both | 1.22, 2.01 |
+| 1998 | Goa'uld, Earth | **Those who fight from within.** The Tok'ra are found, and there is an alliance | 2.11, 2.12 |
+| 1999 | Asgard, Goa'uld, Earth | **The treaty.** Thor puts Earth among the worlds that the lords may not touch | 3.03 |
+| 2000 | Asgard, Replicators, Earth | **The spiders.** They have Thor's ship above Earth, then his home. Carter's simple idea wins the day | 3.22, 4.01 |
+| 2001 | Goa'uld, Replicators | **The end of Apophis.** His ship, full of Replicators, strikes Delmak | 5.01 |
+| 2001 | Goa'uld | **Anubis comes back.** The lords, afraid, vote him in again. The Tollan are already gone by his hand | 5.09, 5.16 |
+| 2003 | Goa'uld | **Abydos dies.** Anubis burns it for the Eye of Ra | 6.22 |
+| 2004 | Goa'uld, Earth | **Under the ice.** The Ancients' outpost in the Antarctic wakes, and Anubis's fleet is gone | 7.22 |
+| 2004 | Ancients, Earth, Wraith | **Atlantis is found.** An eighth sign, one way. The city rises from the sea, and the Wraith wake too soon | Atl 1.01 |
+| 2005 | Goa'uld, Jaffa, Replicators | **All gates at once.** The Replicators swallow the lords' fleets. Dakara's machine, sent through every gate, turns them to dust; the Jaffa have taken Dakara, and are free | 8.16, 8.17, 8.18 |
+| 2005 | Earth, Wraith | **The siege.** Three hives against one city. It plays dead under its cloak, and is saved | Atl 1.20, Atl 2.01 |
+| 2005 | Ori, Earth | **The Ori learn of us.** Two minds go by the stones into another galaxy, where people burn for thinking. The Priors follow | 9.02, 9.10 |
+| 2006 | Ori, Jaffa, Earth | **The crusade.** A great gate opens, four ships come through, and a fleet is broken. Chulak burns | 9.20, 10.01 |
+| 2006 | Replicators, Earth | **The Asurans.** The Ancients' old weapon has a city of its own | Atl 3.05 |
+| 2007 | Asgard (end), Earth | **The Asgard's farewell.** They leave Earth all they know, call us the Fifth Race, and destroy themselves | 10.20 |
+| 2008 | Replicators (end), Wraith, Earth | **Everyone against the Asurans.** Three fleets together, and a mass that draws them all into one until their world breaks | Atl 4.11 |
+| 2008 | Ori (end), Earth | **The Ark is opened.** A chest that cannot lie ends the war | Ark |
+| 2008 | Goa'uld (end), Earth | **The last lord.** The last Ba'al is taken out of his host before witnesses | Continuum |
+| 2009 | Wraith, Earth | **The city comes home.** A hive at Earth; Atlantis flies to meet it, and lands off San Francisco | Atl 5.20 |
+| 2009 | Ancients, Earth | **The ninth sign.** Some eighty people find themselves on Destiny | Uni 1.01 |
+| 2011 | Ancients, Earth | **The long sleep.** All are put in pods to cross the void between two galaxies, save one. Nothing is told after | Uni 2.20 |
 
 Years from [G], who counts a season as a year, and [V].
 

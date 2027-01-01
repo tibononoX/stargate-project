@@ -182,7 +182,7 @@ pub struct Flown {
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
     let kind = if over.light.sky.airless() { "airless" } else { "living" };
     let mut scene = Scene::new(&card.device, &card.queue, pool, Given::empty(window.0, kind), window.1, trust)?;
-    scene.over(&card.device, &card.queue, &(&*over).into())?;
+    scene.over(&card.device, &card.queue, &over.into())?;
     Ok(scene)
 }
 
@@ -213,11 +213,6 @@ pub(crate) fn first_eye(over: &mut Over, from: &From) -> (At, Option<f64>) {
 }
 
 impl Flown {
-    /// Only a copy that takes orders stands one in a cave (driven/be.rs).
-    #[cfg(not(feature = "driven"))]
-    pub(crate) fn in_a_cave(&mut self, _: f64, _: [f64; 2]) -> Result<(), String> {
-        Err("cave= asks for a game that takes orders".into())
-    }
     /// Where a run begins, by the gate of the world one is on: on foot there, through one's own eyes (as a run begins, the owner, 2026-12-21).
     pub(crate) fn stands_at_start(&mut self) {
         self.at = started(self.start, self.over.radius());
@@ -274,7 +269,7 @@ impl Flown {
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
         // (Its gate and its near ground's room meanwhile too: 0.3 s of the first frame shown, 2026-12-31.)
-        let beside = crate::gate_ahead::Beside::begun((card, pool), &mut flown);
+        let beside = crate::gate_ahead::Beside::begun((card, pool), &mut flown, from.cache.as_deref());
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
             told(3, scene.programs.come());

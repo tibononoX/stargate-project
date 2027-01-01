@@ -118,7 +118,7 @@ fn one_comes_down_on_a_body_where_it_did() {
             let places = m.places(Crew(Some(&pool)));
             [m.landing(&places, [0.5 / RAD, -1.2 / RAD]).place, m.gate(&places).0.place]
         };
-        let each: Vec<_> = lines.iter().map(|line| which_of(line)).map(|w| s.spawn(move || one(w))).collect();
+        let each: Vec<_> = lines.iter().map(which_of).map(|w| s.spawn(move || one(w))).collect();
         each.into_iter().map(|t| t.join().unwrap()).collect()
     });
     for (line, [down, drawn]) in lines.iter().zip(&made) {

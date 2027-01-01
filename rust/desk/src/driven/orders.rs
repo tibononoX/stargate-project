@@ -2,11 +2,12 @@
 use std::path::PathBuf;
 
 use winit::keyboard::KeyCode;
-use world::worlds::Which;
 
 use super::flies::{Fly, Whither};
 use super::goals::Goal;
 use super::look::{Eye, Look};
+use crate::commands::Command;
+use crate::commands::words::{Words, cut, pair};
 
 /// A place of the window: px, or what is so named (which of several, from 1).
 #[derive(Clone, Debug, PartialEq)]
@@ -100,20 +101,12 @@ pub enum Order {
     Frames(f64),
     /// The view as it stands, each pass's time over so many frames with nothing to wait for (`bench::timed`).
     Passes(usize),
-    World(Which),
-    /// The game begun again, as by the pause menu's Respawn.
-    Respawn,
-    /// Latitude, longitude, degrees; how high, m.
-    Go([f64; 2], f64),
+    /// What the game's own console does too (`commands`): the world itself changed, by no hand.
+    Does(Command),
     /// So many of its sun's radii from it, the worlds' clock held; so many seconds of play later than it was, first.
     Near(f64, f64),
-    /// The same of another body of the sky, by its name, the clock going on.
-    NearBody(String, f64),
     /// The eye put at a spot read off a picture of the developer's panel.
     Spot(crate::spot::Spot),
-    /// Put at once in a seat, or before the gate.
-    Be(String),
-    Hour(f64),
     Worn(f64),
     /// What the ships, the gate and its DHD bear drawn or not, to time it by.
     Bears(bool),
@@ -121,8 +114,6 @@ pub enum Order {
     Flare(f64, f64),
     /// Another build of the person one plays, or other clothes, in words (`person.rs`).
     Person(Vec<String>),
-    /// The weather's switch.
-    Weather(bool),
     State(PathBuf),
     /// The Ascended Editor's Texture Viewer shown, as its dropdowns' words say; its pictures of a kind, in one.
     Ground(Vec<String>),
@@ -149,8 +140,8 @@ impl Order {
     /// Whether it needs nothing of what was done before it, so that a list goes on there after one gone wrong. `lost`: on another world than was meant, it says which world.
     pub fn begins_anew(&self, lost: bool) -> bool {
         match self {
-            Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Back(_) => true,
-            Order::Go(..) | Order::Be(_) | Order::Near(..) | Order::NearBody(..) => !lost,
+            Order::Does(Command::World(_)) | Order::Spot(_) | Order::Does(Command::Respawn) | Order::Back(_) => true,
+            Order::Does(Command::Go(..)) | Order::Does(Command::Be(_)) | Order::Near(..) | Order::Does(Command::NearBody(..)) => !lost,
             Order::Look(l) | Order::Find(l) => !lost || l.eyes[0].1.which().is_some(),
             Order::Sound(words) | Order::Sounds(words, _) | Order::Wormhole(words) => !words.is_empty(),
             Order::Ground(_) | Order::Grounds(..) | Order::Wormholes(..) | Order::State(_) => true,
@@ -159,7 +150,7 @@ impl Order {
     }
     /// Whether one is on another world after it.
     pub fn moves_world(&self) -> bool {
-        matches!(self, Order::Look(l) | Order::Find(l) if l.eyes[0].1.which().is_some()) || matches!(self, Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Back(_) | Order::Goal(Goal::Through))
+        matches!(self, Order::Look(l) | Order::Find(l) if l.eyes[0].1.which().is_some()) || matches!(self, Order::Does(Command::World(_)) | Order::Spot(_) | Order::Does(Command::Respawn) | Order::Back(_) | Order::Goal(Goal::Through))
     }
 }
 
@@ -171,42 +162,8 @@ const STAYS: f64 = 30.0;
 pub(super) const SETTLES: f64 = 120.0;
 const COMES: f64 = 10.0;
 
-/// A line's words, what is in quotes one (told apart: `true`).
-fn cut(line: &str) -> Result<Vec<(String, bool)>, String> {
-    let (mut out, mut rest) = (Vec::new(), line.trim());
-    while !rest.is_empty() && !rest.starts_with('#') {
-        let (word, quoted, after) = match rest.strip_prefix('"') {
-            Some(r) => {
-                let end = r.find('"').ok_or("a quote is not closed")?;
-                (&r[..end], true, &r[end + 1..])
-            }
-            None => {
-                let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
-                (&rest[..end], false, &rest[end..])
-            }
-        };
-        out.push((word.to_string(), quoted));
-        rest = after.trim_start();
-    }
-    Ok(out)
-}
-
-/// The words after the first, taken one by one.
-pub(super) struct Words {
-    all: std::iter::Peekable<std::vec::IntoIter<(String, bool)>>,
-}
+/// What driving alone asks of a line's words.
 impl Words {
-    pub fn next(&mut self) -> Option<(String, bool)> {
-        self.all.next()
-    }
-    fn rest(&mut self) -> Vec<String> {
-        self.all.by_ref().map(|w| w.0).collect()
-    }
-    pub fn number(&mut self) -> Option<f64> {
-        let v = self.all.peek().filter(|w| !w.1).and_then(|w| w.0.parse::<f64>().ok()).filter(|v| v.is_finite())?;
-        self.all.next();
-        Some(v)
-    }
     /// "2.5", or "40%".
     fn to(&mut self) -> Option<To> {
         let share = self.all.peek().filter(|w| !w.1).and_then(|w| w.0.strip_suffix('%')?.parse::<f64>().ok());
@@ -218,15 +175,6 @@ impl Words {
             None => self.number().map(To::Figure),
         }
     }
-    pub fn needed(&mut self, what: &str) -> Result<f64, String> {
-        self.number().ok_or(format!("{what}?"))
-    }
-    pub fn word(&mut self, is: &str) -> bool {
-        self.all.next_if(|w| !w.1 && w.0 == is).is_some()
-    }
-    fn on(&mut self) -> Result<bool, String> {
-        if self.word("on") { Ok(true) } else if self.word("off") { Ok(false) } else { Err("on, or off?".into()) }
-    }
     fn button(&mut self) -> Button {
         if self.word("right") {
             Button::Right
@@ -235,12 +183,6 @@ impl Words {
         } else {
             Button::Left
         }
-    }
-    pub fn text(&mut self, what: &str) -> Result<String, String> {
-        self.all.next().map(|w| w.0).ok_or(format!("{what}?"))
-    }
-    fn quoted(&mut self) -> Option<String> {
-        self.all.next_if(|w| w.1).map(|w| w.0)
     }
     /// "812,300", or a name and its number.
     fn place(&mut self) -> Option<Place> {
@@ -253,25 +195,12 @@ impl Words {
         }
         self.pair().map(Place::At)
     }
-    /// "812,300", or "812 300".
-    fn pair(&mut self) -> Option<[f64; 2]> {
-        if let Some(at) = self.all.peek().filter(|w| !w.1).and_then(|w| pair(&w.0)) {
-            self.all.next();
-            return Some(at);
-        }
-        Some([self.number()?, self.number()?])
-    }
     fn keys(&mut self) -> Result<Vec<KeyCode>, String> {
         let named = self.text("which key")?;
         // (`+` alone is a key too.)
         named.split('+').map(|k| key(k).ok_or(format!("no key named \"{k}\""))).collect()
     }
 }
-pub(super) fn pair(text: &str) -> Option<[f64; 2]> {
-    let (a, b) = text.split_once(',')?;
-    Some([a.parse().ok()?, b.parse().ok()?])
-}
-
 /// "X+left:-1,0": a controller's buttons down, its sticks pushed.
 fn pad(named: &str) -> Result<super::Pad, String> {
     let mut p = super::Pad::default();
@@ -281,7 +210,7 @@ fn pad(named: &str) -> Result<super::Pad, String> {
             p.sticks[2 * k..2 * k + 2].copy_from_slice(&at.map(|v| v.clamp(-1.0, 1.0)));
         } else {
             let is = |b: &&str| b.replace(' ', "-").eq_ignore_ascii_case(part);
-            p.down.push(ui::controls::PAD_BUTTONS.iter().position(|b| is(&b)).ok_or(format!("no button of a controller named \"{part}\""))?);
+            p.down.push(ui::controls::PAD_BUTTONS.iter().position(is).ok_or(format!("no button of a controller named \"{part}\""))?);
         }
     }
     Ok(p)
@@ -353,14 +282,6 @@ fn padded(w: &mut Words) -> Result<Order, String> {
     Ok(Order::Pad(pad, if holds { None } else { Some(w.number().unwrap_or(0.0)) }))
 }
 
-/// Out in space: by its sun, or by a body of the sky by its name.
-fn near(w: &mut Words) -> Result<Order, String> {
-    if w.all.peek().is_some_and(|w| w.0.parse::<f64>().is_err()) {
-        let named = w.text("which body")?;
-        return Ok(Order::NearBody(named, w.number().unwrap_or(3.0)));
-    }
-    Ok(Order::Near(w.needed("how many of the sun's radii")?.max(1e-6), w.number().unwrap_or(0.0)))
-}
 /// What is to be so now: waited for in the same words, but for a time, or till all is in.
 fn expected(w: &mut Words) -> Result<Order, String> {
     match waited(w)? {
@@ -382,7 +303,13 @@ fn worn(w: &mut Words) -> Order {
 pub fn read(line: &str) -> Result<Option<Order>, String> {
     let mut words = cut(line)?.into_iter();
     let Some((first, _)) = words.next() else { return Ok(None) };
-    let mut w = Words { all: words.collect::<Vec<_>>().into_iter().peekable() };
+    let mut words: Vec<(String, bool)> = words.collect();
+    // (By the command of that word, the gate's or the ship's own doing, not by a hand.)
+    let at_once = matches!(&words[..], [.., a, b] if !a.1 && !b.1 && [&*a.0, &*b.0] == ["at", "once"]);
+    if at_once {
+        words.truncate(words.len() - 2);
+    }
+    let mut w = Words::of(words);
     let place = |w: &mut Words| w.place().ok_or("where? (812,300, or \"a name\")".to_string());
     let order = match &*first {
         "key" => Order::Key(w.keys()?, w.number()),
@@ -391,10 +318,10 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "sit" => Order::Goal(Goal::Sit(w.text("in which seat")?)),
         "engine" | "power" => Order::Goal(Goal::Engine(w.on()?)),
         "leave" => Order::Goal(Goal::Leave),
-        "dial" => Order::Goal(Goal::Dial(w.text("which world")?)),
+        "dial" if !at_once => Order::Goal(Goal::Dial(w.text("which world")?)),
         "through" => Order::Goal(Goal::Through),
-        "fly" | "hover" | "land" => flown(&mut w, &first)?,
-        "be" => Order::Be(w.text("where")?),
+        "fly" | "hover" => flown(&mut w, &first)?,
+        "land" if !at_once => flown(&mut w, &first)?,
         "hold" => {
             let keys = w.keys()?;
             w.number().map_or(Order::Hold(keys.clone()), |s| Order::Key(keys, Some(s)))
@@ -433,25 +360,15 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             (_, Some((word, _))) => return Err(format!("what {word}? (what, or what 812,300; a place by its name: find)")),
         },
         "shot" => Order::Shot(w.text("into which file")?.into(), w.word("view")),
-        "world" => {
-            let named = w.text("which world")?;
-            Order::World(crate::told::which(&named).ok_or(format!("no world named {named}"))?)
-        }
-        "respawn" => Order::Respawn,
         "keep" => Order::Keep(w.text("by which name")?),
         "back" => Order::Back(w.text("to which moment kept")?),
         "do" => return Err("do is for a list given to tools/drive.mjs, which puts that list's orders in its place".into()),
         "spot" => Order::Spot(crate::spot::Spot::read(&w.rest().join(" "))?),
-        "go" => {
-            let named = w.all.peek().map_or(String::new(), |w| w.0.clone());
-            Order::Go(w.pair().ok_or(format!("{named}: a latitude and a longitude, degrees: 25.871,41.296"))?, w.number().unwrap_or(60.0))
-        }
-        "near" => near(&mut w)?,
-        "hour" => Order::Hour(w.needed("which hour")?),
+        // (Of its sun, by a figure: of another body, a command.)
+        "near" if w.all.peek().is_some_and(|w| w.0.parse::<f64>().is_ok()) => Order::Near(w.needed("how many of the sun's radii")?.max(1e-6), w.number().unwrap_or(0.0)),
         "worn" => worn(&mut w),
         "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
         "person" => Order::Person(w.rest()),
-        "weather" => Order::Weather(w.on()?),
         "state" => Order::State(w.text("which file")?.into()),
         "ground" => Order::Ground(w.rest()),
         "grounds" => {
@@ -469,10 +386,13 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             Order::Sounds(w.rest(), to.into())
         }
         "stay" => Order::Stay(60.0 * w.needed("how many minutes").and_then(|m| if m > STAYS { Err(format!("{m} minutes: {STAYS} at the most")) } else { Ok(m) })?),
-        "stop" => Some(Order::Stops).filter(|_| w.rest().join(" ") == "at the first").ok_or("stop at the first?")?,
+        "stop" => (w.rest().join(" ") == "at the first").then_some(Order::Stops).ok_or("stop at the first?")?,
         "help" => Order::Help,
         "close" => Order::Close,
-        _ => return Err(format!("no order \"{first}\"")),
+        _ => match crate::commands::read(&first, &mut w) {
+            Some(command) => Order::Does(command?),
+            None => return Err(format!("no order \"{first}\"")),
+        },
     };
     match w.all.next() {
         None => Ok(Some(order)),
@@ -588,6 +508,8 @@ pub fn typed(code: KeyCode, shift: bool) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use world::worlds::Which;
+
     use super::super::help::HELP;
     use super::*;
 
@@ -603,8 +525,26 @@ mod tests {
     #[test]
     fn a_body_of_the_sky_is_gone_near_by_its_name() {
         let of = |line: &str| read(line).expect("read").expect("an order");
-        assert_eq!((of("near \"4b\" 2.5"), of("held")), (Order::NearBody("4b".into(), 2.5), Order::Held));
-        assert_eq!((of("near 4b"), of("near 3")), (Order::NearBody("4b".into(), 3.0), Order::Near(3.0, 0.0)));
+        assert_eq!((of("near \"4b\" 2.5"), of("held")), (Order::Does(Command::NearBody("4b".into(), 2.5)), Order::Held));
+        assert_eq!((of("near 4b"), of("near 3")), (Order::Does(Command::NearBody("4b".into(), 3.0)), Order::Near(3.0, 0.0)));
+    }
+    /// The console's commands are orders too.
+    #[test]
+    fn a_command_is_read_as_an_order() {
+        for (line, order) in [
+            ("dial \"Chulak\" at once", Order::Does(Command::Dial("Chulak".into()))),
+            ("land at once", Order::Does(Command::Land)),
+            ("dev on", Order::Does(Command::Dev(true))),
+            ("be \"the pilot's seat\"", Order::Does(Command::Be("the pilot's seat".into()))),
+            ("world 3000", Order::Does(Command::World(Which::gate(3000)))),
+            ("respawn", Order::Does(Command::Respawn)),
+            ("go 25.871,41.296", Order::Does(Command::Go([25.871, 41.296], 60.0))),
+            ("go 10.4 84.9 20", Order::Does(Command::Go([10.4, 84.9], 20.0))),
+            ("hour 14.5", Order::Does(Command::Hour(14.5))),
+            ("weather on", Order::Does(Command::Weather(true))),
+        ] {
+            assert_eq!(one(line), order, "{line}");
+        }
     }
     #[test]
     fn every_order_is_read_as_it_is_written() {
@@ -663,7 +603,6 @@ mod tests {
             ("dial \"Chulak\"", Order::Goal(Goal::Dial("Chulak".into()))),
             ("dial 3001", Order::Goal(Goal::Dial("3001".into()))),
             ("through", Order::Goal(Goal::Through)),
-            ("be \"the pilot's seat\"", Order::Be("the pilot's seat".into())),
             ("screen", Order::Screen(false, None)),
             ("screen all", Order::Screen(true, None)),
             ("screen \"Page\"", Order::Screen(false, Some("Page".into()))),
@@ -672,27 +611,21 @@ mod tests {
             ("sheet all.png", Order::Sheet("all.png".into())),
             ("shot out/a.png view", Order::Shot("out/a.png".into(), true)),
             ("shot \"out/a b.png\"", Order::Shot("out/a b.png".into(), false)),
-            ("world 3000", Order::World(Which::gate(3000))),
-            ("respawn", Order::Respawn),
             ("keep \"aboard\"", Order::Keep("aboard".into())),
             ("back \"aboard\"", Order::Back("aboard".into())),
             ("expect \"the ramp\" down", Order::Expect(For::Is("the ramp".into(), "down".into()))),
             ("expect \"speed\" over 50", Order::Expect(For::Figure("speed".into(), Than::Over, 50.0))),
             ("expect no \"Saved\"", Order::Expect(For::NoWords("Saved".into()))),
             ("wait \"radar\" under 12.5 40", Order::Wait(For::Figure("radar".into(), Than::Under, 12.5), 40.0)),
-            ("go 25.871,41.296", Order::Go([25.871, 41.296], 60.0)),
-            ("go 10.4 84.9 20", Order::Go([10.4, 84.9], 20.0)),
             ("near 3", Order::Near(3.0, 0.0)),
             ("near 3 0.5", Order::Near(3.0, 0.5)),
             (
                 "spot \"3000 5.5N 29.25W 1.7m h94.5 d12.5 t29561280 foot\"",
                 Order::Spot(crate::spot::Spot { which: Which::gate(3000), on: [5.5, -29.25], high: 1.7, facing: 94.5, up: -12.5, time: 29_561_280.0, walks: true }),
             ),
-            ("hour 14.5", Order::Hour(14.5)),
             ("worn 20", Order::Worn(20.0)),
             ("flare 2 0.5", Order::Flare(2.0, 0.5)),
             ("person woman weight 1 fatigues", Order::Person(["woman", "weight", "1", "fatigues"].map(String::from).into())),
-            ("weather on", Order::Weather(true)),
             ("state page.json", Order::State("page.json".into())),
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
@@ -729,7 +662,7 @@ mod tests {
             ("stop", "at the first"),
             ("wait settled or go", "or stop"),
             ("go north", "a latitude"),
-            ("world Abydos", "no world"),
+            ("world Nowhere", "no world"),
             ("close now", "too many"),
             ("wheel NaN", "how many"),
             ("set \"Height\" 140%", "to what"),

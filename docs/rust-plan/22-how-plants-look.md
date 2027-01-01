@@ -18,6 +18,7 @@ timed for it. It builds on [the ground](20-the-ground.md) (its parts 8, 9 and 10
 | [10-the-gate-s-wear.md](22-how-plants-look/10-the-gate-s-wear.md) | The gate and the DHD greened by the plant that climbs them, mossy, dusty, sandy, frosted, under snow, by their place |
 | [11-what-glows-by-night.md](22-how-plants-look/11-what-glows-by-night.md) | Plants that glow by night, of every family (PL10, 2026-12-26 and 27, done): on which worlds, which parts, how bright, their light on the ground; the steps |
 | [12-the-ships-wear.md](22-how-plants-look/12-the-ships-wear.md) | The jumper and the Tel'tak sandy, mossy, frosted, under snow, by where each stood; laid and gone in time, each ship its own (done 2026-12-29); marks that never quite go (agreed 2026-12-29) |
+| [13-the-leaves-painted.md](22-how-plants-look/13-the-leaves-painted.md) | Leaves as fine as the bark and the ground (PL11, the owner, 2027-01-01): five painted pictures of a leaf's inside, who wears which, the steps |
 | [Render tricks, 22](../render-tricks/14-plants-lit-and-detailed.md) | What Crysis, Unreal, SpeedTree and others do for leaves at a low cost, with their formulas; cut-outs and thin things far off; what fails; what was looked for and not found |
 
 How each fact is marked, in every part: **[C]** read in the code that day; **[P]** seen in the pictures; **[R]** a page read, named in the part's sources; **[S]** a search's summary, the page not
@@ -83,6 +84,7 @@ back (not found); whether the plants' programs can read the ground's layers (not
 
 ## Where it stands
 
+- 2027-01-01, **PL11 begun** (the owner: leaves "more inline with trunks, grounds, moss etc, in terms of details and visuals"): [part 13](22-how-plants-look/13-the-leaves-painted.md).
 - 2026-12-26, **PL8 built**: the sky's sheen and a soft glint of the sun on the kinds whose leaves are waxed (palms, ivies, evergreen bushes, big leaves), near only, by the rule the ground's own gloss will use
   (`draw/shaders/gloss.wgsl`, over the ground's `mirrored.wgsl`), ahead of G6. A crown's sheen goes by its mass, so that it stays one shape.
 - 2026-12-26, **PL7 dropped**: the shader already tests only the four leaves of a spray nearest each point (`sprayOf`), and a picture's read costs 0.1 ms in each of its passes: at most some 0.5 ms in a jungle, nothing elsewhere, for 3 MB.

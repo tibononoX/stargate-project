@@ -8,6 +8,7 @@ use forms::flora::shrubs::GROWN;
 use ui::look;
 
 use crate::families::cacti::Read;
+use crate::families::small::names_facts;
 use crate::families::little::{Little, Show, Stand};
 use crate::families::rows::fact;
 
@@ -83,14 +84,20 @@ impl Low {
         let r = r.clone();
         self.ask(pool, move || if ways { ways_of(&r, tree) } else { lows_of(&r, tree, way) });
     }
-    /// The chosen form's facts.
-    pub fn facts(&self, ui: &mut Ui, chosen: usize, own: bool) {
+    /// The chosen form's facts; `r`: its world, whose own low cacti it is named among.
+    pub fn facts(&self, ui: &mut Ui, r: Option<&Read>, (chosen, own): (usize, bool)) {
         look::heading(ui, "Measured");
         let Some(k) = self.kinds.get(chosen) else {
             fact(ui, "Growing", "…", look::SECOND);
             return;
         };
         fact(ui, "Of", if own { "this world's own" } else { "made on this world" }, look::TEXT);
+        let name = r.and_then(|r| {
+            let at = r.low.iter().position(|o| o == k);
+            let of: Vec<&LowCactus> = if at.is_some() { r.low.iter().collect() } else { vec![k] };
+            forms::names::cacti::names_of(&of, r.seed).into_iter().nth(at.unwrap_or(0))
+        });
+        names_facts(name.as_ref()).iter().for_each(|(what, n)| fact(ui, what, n, look::TEXT));
         if let Some(c) = &k.cholla {
             fact(ui, "Grows as", &format!("a {} cholla, {} plants of it", c.habit().name, k.stands()), look::TEXT);
         }

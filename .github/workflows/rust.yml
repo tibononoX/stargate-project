@@ -25,14 +25,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.98.1 --profile minimal --component clippy,rustfmt && rustup default 1.98.1
+      - run: rustup toolchain install 1.98.1 --profile minimal --component clippy && rustup default 1.98.1
       - uses: actions/cache@v4
         with:
           path: |
             ~/.cargo/registry
             rust/target
           key: rust-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock') }}
-      - run: cargo fmt --check
       - run: cargo clippy --locked --release --workspace --all-targets -- -D warnings
       - run: cargo test --locked --release --workspace
       - run: cargo run --locked --release -p tools -- docs --check

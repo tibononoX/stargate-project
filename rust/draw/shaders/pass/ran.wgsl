@@ -59,7 +59,7 @@ fn ranRuled_(c: vec2i, bed: vec2f) -> f32 {
   return waveMovedOf_(rel, RAN_APART_, select(0.0, 1.0, abs(bed.y) > 0.5), bed.x, vec2i(0, 2)).y;
 }
 
-// Its bed read off the water drawn from above the frame before, where any of it was in view; what came in since begins with the waves that are there.
+// Its bed read off the water as it was last drawn from above, where any of it was in view; what came in since begins with the waves that are there.
 @compute @workgroup_size(8, 8)
 fn laid(@builtin(global_invocation_id) id: vec3u) {
   let c: vec2i = ranAsk_.first.xy + vec2i(id.xy);
@@ -72,7 +72,8 @@ fn laid(@builtin(global_invocation_id) id: vec3u) {
   }
   let rel: vec2f = (vec2f(c) + 0.5) * RAN_APART_ - ranAsk_.eye.zw;
   let seen: Bed_ = bedAt_(rel);
-  if (ranAsk_.stood.z > 0.0 && seen.is_) {
+  // (None by a coarse piece of land, whose sea lay as high as its hills: as the finer came it ran down over all of it.)
+  if (ranAsk_.stood.z > 0.0 && seen.is_ && seen.fine) {
     let now: vec2f = vec2f(seen.here, seen.top + ranAsk_.stood.x + dot(rel, rel) * ranAsk_.stood.y);
     if (seen.sunk < 0.5) {
       bed = vec2f(RAN_NONE_, 0.0);
@@ -86,8 +87,14 @@ fn laid(@builtin(global_invocation_id) id: vec3u) {
         water = vec4f(max(deep + own, 0.0), runs, 0.0);
       }
     } else if (any(abs(now - bed) > vec2f(0.02))) {
-      // (Its land told finer as one comes nearer: the water's top stays where it was.)
-      if (water.x > RAN_THIN_) { water.x = max(water.x + bed.y - ranHeld_(bed) - now.y + ranHeld_(now), 0.0); }
+      // (Its land told finer as one comes nearer: it stands as far over its still level as it did. Never as high as it was: a film on a hill that turns out to be sea was a heap as high.)
+      let was: f32 = ranHeld_(bed);
+      let is_: f32 = ranHeld_(now);
+      if (was > 0.0) {
+        water.x = max(is_ + water.x - was, 0.0);
+      } else if (is_ > 0.0) {
+        water.x = is_;
+      }
       bed = now;
     }
   }
@@ -212,6 +219,8 @@ fn filled(@builtin(global_invocation_id) id: vec3u) {
     much -= ranAsk_.loses.y;
   }
   much = max(mix(max(held, 0.0), much, exp(-3.0 * step * ranRim_(c))), 0.0);
+  // (No higher over its still level than a wave could bring it, whatever was wrong: a flood cannot be.)
+  if (ranAsk_.loses.w > 0.0) { much = min(much, max(held + ranAsk_.loses.w, 0.0)); }
   // Its white goes with it.
   let runs: vec2f = 0.5 * (runs_[5] + vec2f(runs_[4].x, runs_[1].y));
   let from_: vec2f = vec2f(c) - runs * step / RAN_APART_;

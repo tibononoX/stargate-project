@@ -5,8 +5,16 @@ Part of [the lore](../LORE.md), whose page tells the marks. Who held which world
 ## What they are
 
 - **Goa'uld** *(people; also snakes, the gods, false gods)*: A parasite like a finned snake, as long as a forearm, that enters by the neck or the mouth, wraps round the spine and rules the body (1.01, 1.03). They come from the waters of P3X-888, where the first bodies they took were those of the Unas (4.08). They pose as the gods of Earth's old peoples, and live on what others made: most of their machines are taken from someone else (1.01, 4.16).
+  - *From queen to host*: A queen makes them, from a little of the kind they are to live in, so that the two will suit (1.14). Each is born with all that its mother's line has known (7.12). It grows for years in the belly of a Jaffa, who has good health and a long life in return (1.01). Before there were Jaffa, only one taking in two went well, and that is what Jaffa were made for (6.10).
+  - *What the host lives*: The creature weaves itself into the nerves, and cutting it out is most often death (1.03). The one who is taken is silenced but not gone: given a voice again by a device of the Tollan, Skaara and his master each answered for himself before a court (3.15). The Tok'ra can draw a creature out and save the host (3.15, 8.12). Who has once been a host keeps naquadah in the blood, feels others near, and can work their machines (2.02, 8.12).
+  - *The sarcophagus*: It mends wounds that should kill, and kept one man alive for seven hundred years (2.05). Used too often it takes hold as a drug does, and changes who one is: Daniel Jackson fought his own friends to go back to it (2.05). The Tok'ra will not use it, for they believe that it drains the good from the heart (2.11).
+  - *Their own law*: Two hosts may not have a child: it would be born knowing all that the Goa'uld know, and such a child, a Harsesis, is hunted down (3.10). Apophis had one all the same, to be his next body (3.20). Lords who are at war may still meet, unarmed and on ground that is nobody's, to settle a new order (5.15). There they vote, and need not all agree: Anubis was let back in by six to one (5.16).
+  - *How they can be beaten*: They trust neither each other nor each other's slaves (5.15). What they have is mostly found or taken, which is why new things surprise them (1.11, 7.15). A poison of the Tok'ra kills the creature and leaves the human unharmed; loosed on a whole world it kills the Jaffa who carry one too (5.15, 8.10, 9.07). To show that they are no gods, the Jaffa took their holiest place from them (8.17).
 - **Symbiote** *(being; also larva, prim'ta)*: The young one ripens for years in the pouch of a Jaffa, whom it heals, and takes a host when grown (1.12, 4.04). Grown, it gives its host great strength, health and some hundreds of years of life (2.18, 3.07).
 - **Host** *(person)*: Whoever carries one. The person is still there, awake and helpless: the crew of SG-1 learn it from Kendra (1.10) and from Skaara, who spoke during a trial (3.15). The Goa'uld say that nothing of the host survives, and lie (1.01, 3.15).
+  - *Given back*: Jolinar said that she could leave Carter without killing her, but that it was hard, and that she might die of it herself (2.02).
+  - *What stays afterwards*: Kendra, freed by Thor's hammer, kept a scar on the neck, and the power to heal with a tool of the Goa'uld (1.10).
+  - *Kept in reserve*: A lord likes to have a trusted human servant near, whose body can be taken if his own is hurt beyond healing (5.15).
 - **Queen** *(being; also Goa'uld queen)*: Only queens bear young, many at a time. They need a host's seed to fit them to a kind of body, as Hathor did (1.14). What a queen knows, all her young know at birth (6.10).
 - **The memory of the blood** *(trait; also genetic memory)*: Each is born with all that its line has ever learned, which makes them clever, and wicked before they have done anything (2.09, 4.17, 6.10).
 - **Harcesis** *(person; also Harsesis)*: The child of two hosts has that memory and no parasite. The System Lords forbid it, and kill such children (3.10, 3.20). Shifu is the one known.
@@ -20,8 +28,16 @@ Part of [the lore](../LORE.md), whose page tells the marks. Who held which world
 ## How they rule
 
 - **System Lords** *(council)*: The dozen or so strongest, who meet when they must and betray each other the rest of the time (3.03, 5.15). They fight over worlds and mines, which keeps them from growing too strong; the Tok'ra live by keeping it so (2.12, 5.16).
+  - *As guests*: Cronus, Nirrti and Yu, lodged at our base for a parley, found their rooms pitiful and would not bear a camera (3.03).
+  - *How they decide*: They vote, and most voices carry it: Anubis was taken back by six against one (5.16).
+  - *All in one room*: The Tok'ra thought of killing them together at such a meeting, with a poison that harms only symbiotes, carried in by Daniel Jackson as a servant of Yu's (5.15).
+  - *Their end*: When three were left to sit at the table, one of Ba'al's servants came to tell them that they were lords no longer (8.16).
 - **The second dynasty** *(event; also the second Goa'uld dynasty)*: An older order of theirs, whose fall let new lords rise; told only in passing (5.15).
 - **The Protected Planets Treaty** *(pact)*: The Asgard keep a list of worlds the lords may not touch; in exchange those peoples may not grow strong enough to be a danger, and neither side brings them its machines (3.03, 5.05). Earth is on it from the end of its second year of war (3.03). Once the Asgard are busy elsewhere it holds no more (5.22).
+  - *How Earth got in*: The lords came to our base to talk, on the condition that no weapon was in sight; the Asgard gave them the use of a passage they wanted, in exchange (3.03).
+  - *What it forbids*: The Asgard may not even turn aside a natural disaster with their machines, for that would end the pact and leave every world on the list open to attack (5.05).
+  - *A way round it*: A rock full of naquadah was sent falling on Earth so that it would pass for such a disaster (5.17).
+  - *When it failed*: Thor ordered Osiris to withdraw in the name of the treaty, and was not obeyed (5.22).
 - **Why there are humans everywhere** *(event)*: Ra found Earth in the last days of his dying kind, saw that our bodies could be mended for ever, and had thousands brought by the gate to dig (Film 1994, 1.01). Other lords did the same, each with the people who prayed to it: Egypt, Greece, Babylon, China, the North (1.01, 1.09, 3.03).
 - **The rising of Earth** *(event)*: The people of Egypt rose against Ra and buried the gate, and the lords forgot Earth for thousands of years (Film 1994, 1.01).
 - **The war of Anubis** *(event)*: Back after a thousand years of exile, he is voted in again by lords who fear him (5.16), beats them one by one with what he took from Thor's mind and from the Ancients, loses his fleet over the Antarctic (7.22), and comes back in other people's bodies (8.03).
@@ -30,22 +46,81 @@ Part of [the lore](../LORE.md), whose page tells the marks. Who held which world
 ## The lords, and the lesser ones
 
 - **Ra** *(Supreme System Lord; Egypt)*: The first they knew of. He ruled Abydos from a pyramid ship, in the body of a boy; O'Neill and Daniel Jackson killed him with the bomb they had brought from Earth (Film 1994, 1.01). His death left the others to fight over his place (1.01, 4.14). Hathor was his queen and Heru'ur his son (1.14, 2.06). In the film he is the last of a dying kind, never named, and his true shape is not a snake's (Film 1994).
+  - *Why he came*: His kind was dying, and he crossed the galaxies looking for a way not to die; a boy on Earth walked towards his light while the village ran (Film 1994). Our bodies were easy to mend, and so he kept to them (Film 1994).
+  - *How he ruled Abydos*: He had the people dig the one mineral on which all his tools rest (Film 1994). After Earth rose he forbade them to read or write, so that nobody would remember (Film 1994). He let children stand round him, knowing that no soldier would shoot (Film 1994).
+  - *His fall*: A dead guard's helmet was opened before the crowd, and they saw that under the beast's head was a man (Film 1994). Thousands came over the dune against his soldiers, and his own bomb was sent up to him by his rings (Film 1994).
+  - *What he left*: An eye of his lay hidden in a secret room of his pyramid, and Anubis came to Abydos for it (6.22).
 - **Apophis** *(System Lord; the serpent of night; also Na'onak)*: SG-1's first enemy. He took Sha're and Skaara (1.01), sent two ships against Earth and lost them (1.22, 2.01), was tortured by Sokar, died on Earth of it (2.17), and was brought back to suffer on Netu, where he rose again under the name Na'onak and took all Sokar had (3.12, 3.13). He beat Heru'ur (4.14), lost his fleet in an exploding sun (4.22), and died as his ship, full of Replicators, struck Delmak (5.01).
+  - *On Chulak*: He tried women one after another by his hand device for the body of his queen; the one he found lovely was still not the one who would have to like her (1.01).
+  - *Against Earth*: He came with no help from the other lords, who could have sent a hundred times as much (3.03). When he heard that his son had been struck down, he asked first whether he was in his sarcophagus (2.01).
+  - *Fallen*: He fell on a far world in a broken glider, asked his enemies for help, and then demanded sanctuary (2.17). His host woke at the last, after thousands of years of silence, lost, speaking the tongue of old Egypt (2.17).
+  - *Risen*: On Netu he served the governor with his face covered, and called himself Na'onak (3.12). He saw in the prisoners from Earth his way out of damnation (3.13). With Sokar's army he was feared by all the other lords (4.14).
+  - *Teal'c and he*: He took Teal'c's son away to turn him (2.08). He raised Teal'c himself from the dead, and made him believe that he had never stopped serving (5.01, 5.02). It took the rite that kills or cures to bring him back (5.02).
+  - *His end*: His crew was eaten by Replicators, his ship would not turn from his own world, and his shield lasted him to the last moment (5.01, 5.02).
 - **Amaunet** *(queen of Apophis; also Amonet)*: She has Sha're for host. She bore Shifu, hid him from everyone, came back for him, and was killed by Teal'c with Sha're (1.01, 2.09, 3.10).
+  - *While the child came*: She slept so that it could live, for had she woken it would have been born dead; for that time Sha're was herself again, at home on Abydos (2.09). At the child's first cry she awoke (2.09).
+  - *Losing him*: Teal'c, dressed as a guard of Heru'ur, let her believe that Heru'ur had taken the boy for his own (2.09).
+  - *Apophis and her*: A prisoner himself, Apophis said that he had loved her, and was not believed (2.17).
+  - *Her last fight*: She held Daniel Jackson under her hand device to kill him, and through it Sha're reached him with what he had to know (3.10, 4.17).
 - **Klorel** *(son of Apophis)*: Young and eager to be noticed, in the body of Skaara (1.22, 2.01). The Tollan judge that the body is Skaara's, and take him out (3.15).
+  - *Shot by a friend*: O'Neill had to fire on him, in the body of the boy he was fond of (1.22). He rose from his Sarcophagus and wished all the more to see Earth burn (2.01).
+  - *Before the Tollan*: He crashed on their world, hurt, and each of the two asked for the body (3.15). A band on the chest let them speak in turn, red for him and blue for Skaara (3.15).
+  - *How he pleaded*: Zipacna spoke for him: under the law of Ra the people of Abydos had been Goa'uld property, so that he had only taken what was his (3.15). Lya of the Nox had the deciding voice, and did not find that Skaara was a mere remnant (3.15).
 - **Cronus** *(System Lord; Greece)*: The most weighty of them at the time of the treaty (3.03). He crushed the symbiote of Teal'c's father to punish a defeat, and is killed by the robot copy of Teal'c (3.03, 4.21).
+  - *At the treaty*: He held that humans are there to be hosts and slaves (3.03). He was struck down in his rooms at the base, and so badly hurt that the creature in him could not mend it (3.03).
+  - *His enemies*: He had once driven out Sokar, and he was the deadly enemy of Apophis (3.03). Samantha Carter believed that it was he who had sent the hunter after Jolinar (3.03).
+  - *Teal'c's father*: He boasted of killing him with his own hand, quickly, and promised the son something slower (4.21).
 - **Yu** *(System Lord; China; also Lord Yu, Yu Huang Shang Ti, the Jade Emperor)*: The oldest of them and the most upright, who keeps his word and holds to the treaty (3.03, 5.15). He alone votes against Anubis (5.16). His mind fails with age, so that his First Prime Oshu in the end decides for him (7.02, 8.01). He is killed by the copy of Samantha Carter (8.16).
+  - *What he was*: He did not quite take the part of a god, but may have been one of the first emperors of China (3.03).
+  - *Among the lords*: He is the one who reads out the letter of the law, by its number, when Earth's place in the treaty is settled (3.03). He had once tried to have Anubis murdered, and was the only one to hold out against his return (5.16).
+  - *His mind failing*: He is the oldest of them all, too old to take a new host, and spends ever more time in the sarcophagus (7.02). His First Prime Oshu saw it, kept it quiet, and had begun to fear that even gods cannot live for ever (7.02).
+  - *His end*: In his last council he would have killed Ba'al's envoy with his own hands (8.16). He rose, staring, as a prisoner was brought in who had Carter's face; she killed him (8.16).
 - **Nirrti** *(System Lord, then outcast; India; also Nirti)*: She seeks the perfect host by trying things on whole peoples: she killed all of Hanka but one child, with a bomb in her (1.15), tried to have Cronus killed and Teal'c blamed (3.03), and is killed by the people she had misshapen on P3X-367 (6.16).
+  - *Her work*: For ages she bred people who showed some gift, as on Hanka; then she found a machine that changes a body at once (6.16). What she wanted was a perfect host, so as to have those powers herself (6.16).
+  - *Unseen*: She alone had a device that hides its wearer, and kept it from the other lords; that, more than the crime, is what betrayed her (3.03). She wanted Cronus's lands, and so he was the one she struck (3.03).
+  - *Cassandra*: Hanka's last child was growing into what she had sought there, and fell ill of it (5.06). She healed her against a promise to be let go (5.06).
+  - *Her end*: By then she had few Jaffa left and no help (6.16). The people she was changing believed that she was curing them, until they learnt the truth (6.16).
 - **Heru'ur** *(System Lord; the falcon; also Horus)*: Son of Ra and Hathor, a conqueror who would rather take than talk. Thor's ship drove him from Cimmeria (2.06). Apophis destroyed him by treachery in a mine field (4.14).
+  - *On Cimmeria*: He could come there because we had broken Thor's hammer to save Teal'c (2.06).
+  - *On Abydos*: He came looking for the queen of Apophis, knowing that Apophis would come back for her (2.09).
+  - *On Tollana*: The Tollan warned him off, and when he came all the same their guns destroyed two of his ships (3.15).
+  - *His last meeting*: To bring down the other System Lords he offered his old enemy an alliance, with Teal'c for a gift (4.14). The Tok'ra wanted the two at war instead, and turned a mine on one of them so that he would think it was the other (4.14).
 - **Hathor** *(queen; Egypt)*: Woken from a coffin in a Mayan temple, she has a breath that makes men hers, and nearly makes the base a nest (1.14). Back with an army and a false base of the future, she is thrown in a freezing bath by O'Neill and dies (2.22, 3.01).
+  - *Under the pyramid*: She lay in a golden coffin in a temple of the Maya, where such tombs are very rare (1.14).
+  - *At the base*: Her breath takes the will from men and not from women, and so the women of the base armed themselves and took it back (1.14). She called herself the queen and the mother of all gods (1.14).
+  - *Her great lie*: She had O'Neill woken from a cold sleep and told that it was the year 2077 and everyone he had known was dead (2.22). She wanted what the three of them knew, for she was building an army in secret, out of Jaffa lured from other lords (2.22).
+  - *Her end*: She put a young Goa'uld into O'Neill, so that he would kill his friends himself; a Tok'ra among her servants froze him in time to kill the creature and not the man (3.01).
 - **Sokar** *(outcast lord; the Devil)*: He once ruled them all, was thrown down, and came back in the guise of Satan (2.17, 3.08). He made a moon into hell, and had the greatest fleet of his time (3.12). The Tok'ra blew up that moon with him over it (3.13).
+  - *His name*: Cronus was the one who drove him out long ago (3.03).
+  - *Against Earth*: He learnt where Apophis was from pilots who had seen us take him, and set to break through our gate (2.17).
+  - *Netu*: A moon of his own world, where the fires burn strong; he would rather see people suffer than see them die (3.12).
+  - *His end*: The Tok'ra shot a weapon down into the heart of Netu, so that the whole moon burst and took his ship with it, and all who were prisoners there (3.13).
 - **Bynarr** *(lesser; lord of Netu)*: Sokar's gaoler, one eye put out for having let Jolinar go; killed by his own First Prime, Apophis in disguise (3.12).
-- **Seth** *(rebel; Egypt; also Setesh)*: He wished to overthrow Ra, hid on Earth when the gate was buried, and led one sect after another for five thousand years, until he ended near Seattle as Seth Fargough, by his own hand device in Carter's hand (3.02).
+- **Seth** *(rebel; Egypt; also Setesh)*: He wished to overthrow Ra, hid on Earth when the gate was buried, and led one sect after another ever since, until he ended near Seattle as Seth Fargough, by his own hand device in Carter's hand (3.02).
 - **Osiris** *(lord; Egypt)*: Shut in a jar by Seth and sunk with a ship, set free in Sarah Gardner, whom Daniel Jackson had loved (4.13). Anubis's envoy at the summit (5.15, 5.16); beat Thor (5.22); searched Daniel's dreams for the Lost City, was caught, and the host set free (7.15).
+  - *Found by Earth*: He was in one of a pair of jars that came to light in a museum, when the scholar who studied them died (4.13).
+  - *Sarah Gardner*: He took a woman whom Daniel Jackson had once loved, and had left (4.13).
+  - *For Anubis*: He asked for a seat among the lords, and when they wanted to know for whom, he named one whom they all thought dead (5.16).
 - **Isis** *(queen of Osiris)*: Shut in the other jar, which cracked: she was dead when it was opened (4.13).
 - **Anubis** *(System Lord, half ascended; also Jim)*: Thrown out by the others for crimes that even they could not bear (5.15). He had tricked Oma Desala into helping him ascend, and was sent halfway back (8.18): under his hood there is only a black mist (6.17). He tortures, steals the Ancients' things, burns Abydos (6.22), breeds soldiers that hardly die (7.11), and means to kill all life and make it over (8.17). Oma holds him in an endless fight (8.18).
+  - *Cast out*: They had tried to murder him, and believed that it was done (5.16). He learnt the way up from Oma by lying, and was held back from using it (8.18).
+  - *How he lives*: Under the hood there is no face but a light, such as the ascended have (6.22). When his shield was broken he had to go from one person's body to another to get away from Earth (8.03).
+  - *His weapons*: He poured power into Earth's gate, which can hold very much, so that it would burst within days (6.01).
+  - *Against the others*: He let O'Neill believe that he would spare Abydos in exchange for the Eye (6.22).
+  - *Antarctica*: He came with all his fleet for the Ancients' outpost, and O'Neill in the chair let loose thousands of small yellow lights on it (7.22).
+  - *Under Dakara*: From a hidden world he gave Ba'al his orders (8.16). He meant to end all life in the galaxy, his servants with it (8.18).
 - **Ba'al** *(System Lord; Canaan; also Baal)*: The cleverest, with a taste for irony. He killed O'Neill many times over to make him talk (6.06), served Anubis, then inherited him (8.16, 8.17). On the run he lived on Earth as a rich man of business and had himself copied, so that nobody would know which was he (9.07). He had Adria for host (10.19). His last trick was to go back to 1939 and change all that came after (Continuum).
+  - *The torturer*: He asked who O'Neill was, with a table of knives beside him, and brought him back in the sarcophagus each time he had died (6.06). O'Neill could not answer, for it was the Tok'ra within him who had gone there, for a reason of his own, and left him (6.06).
+  - *The heir*: He found the world where Anubis made his warriors, and turned them on the others (8.01). Three lords came to Earth to ask for help against him (8.01).
+  - *The helper*: He made every gate of the galaxy open at one time against the Replicators, working beside a Tok'ra and a human whom he despises (8.17). He asked Anubis why there had been any need for more, and learnt that he was to die with everybody else (8.18).
+  - *Among us*: After Dakara he lived on Earth in a suit, behind a great company (9.07). He sent a film of himself to say that the place has its charms (9.07).
+  - *The copies*: The one who died on Dakara was very likely a copy (9.07). One came to us because the others wanted him dead; he had meant to do without them, and they had found out (10.04). He called them all to one table and had a poison sent down that kills the Goa'uld within (10.19).
+  - *His great plan*: He went back to 1939 so that the gate would never reach America, and won the whole galaxy by Jaffa to whom he had promised freedom (Continuum). His queen Qetesh killed him, for he knew more than he told her (Continuum).
+  - *His end*: The Tok'ra told his crimes for three hours, drew him out and threw him down; the man he had held for two thousand years woke (Continuum).
 - **Qetesh** *(lord)*: She had Vala Mal Doran for host and was worshipped on P8X-412, where the people still waited for her (9.05). The Tok'ra took her out. In the history Ba'al made she is his queen, and kills him (Continuum).
+  - *Her people's revenge*: They had risen against her and tortured the body she wore, before she was taken out of it (9.05).
+  - *Her name used again*: Free, and with nothing left to her, Vala Mal Doran played the goddess on a mining world that had not heard of the end, and had naquadah dug for herself (9.05).
+  - *What she hid*: She had kept for herself an old tablet, the map to a treasure, which Athena had helped her to find; Athena went looking for its key in Vala's memory (10.08).
 - **Camulus** *(System Lord; Celts)*: Comes with two others to ask Earth's help against Ba'al, and stays as a prisoner to save his life (8.01). O'Neill sends him back to Ba'al with a spoilt power source (8.04).
 - **Amaterasu** *(System Lord; Japan)*: The third of those envoys, with Yu and Camulus (8.01, 8.02).
 - **Bastet** *(System Lord; Egypt)*: With Kali she made a pact with Sobek, and cut off his head at the feast (5.15). Dead in the war against Ba'al (8.13).
@@ -56,7 +131,12 @@ Part of [the lore](../LORE.md), whose page tells the marks. Who held which world
 - **Moloc** *(lord; Canaan)*: Had every girl born to his Jaffa burnt, for only sons could fight. Ishta's women hid what girls they could; he was killed by missiles guided by Teal'c's signal (7.10, 8.09).
 - **Ares** *(System Lord; Greece)*: Came back to an old world of his to find Harry Maybourne as its king; O'Neill shot his ship down with a ship of the Ancients (8.13).
 - **Zipacna** *(lesser; the Mayas)*: Spoke for Klorel at his trial (3.15), then served Anubis, and destroyed the Tok'ra's base on Revanna (5.15, 5.16).
+  - *At the trial*: He said that the Tollan's guns left him no choice but to come (3.15). He asked Skaara whether his people did not hunt and keep beasts of burden, to show that the Goa'uld did no more with humans (3.15).
+  - *Changing sides*: He told Osiris that the old order had fallen, and that there was much to win for whoever dared (5.15).
+  - *On Revanna*: With the base taken he had its tunnels searched for those still alive, and for the poison that had been made there (5.16).
 - **Tanith** *(lesser)*: Grown in the priestess Shan'auc, whom he had fooled into thinking he was good; he killed her (4.04). Used by the Tok'ra to send false news (4.14, 4.22). He had a hand in the end of the Tollan (5.09), and died in his ship, shot by Teal'c (5.14).
+  - *A promise*: He told Teal'c, whom he had robbed of Shan'auc, that he hoped they would meet again; Teal'c gave him his word on it (4.22).
+  - *How he got away*: He left the ship of Apophis in a pod before the sun of Vorash burst (5.09).
 - **Telchak** *(lord; the Mayas; also Chac)*: Made the sarcophagus from a healing device of the Ancients, which he hid in Honduras; the tale of the Fountain of Youth comes from there (7.11, 7.12).
 - **Thoth** *(lesser; engineer)*: Made Anubis's soldiers on Tartarus; killed there (7.12).
 - **Marduk** *(lord; Babylon)*: So cruel that his own priests shut him in his coffin with a beast that ate him as he was healed, for ever. He fled into the beast, and lived to kill a Russian team (5.08).

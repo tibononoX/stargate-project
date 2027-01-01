@@ -19,6 +19,7 @@ use crate::families::nature::Page;
 use crate::families::nature_help::HELP;
 use crate::families::recipes::Recipes;
 use crate::families::rows::{REACHES, buttons, fact, pick, words};
+use crate::families::small::names_facts;
 use crate::orbit::Aim;
 use crate::tab::Host;
 
@@ -83,6 +84,7 @@ pub struct Grasses {
     pictures: Vec<Vec<u8>>,
     from: Option<Forms>,
     forms: Vec<Option<usize>>,
+    names: Vec<forms::names::Name>,
     /// The form chosen (none till the world's grass is made: its first kind's), and which of the world's kinds: one of the form, if it has any.
     form: Option<usize>,
     kind: Option<usize>,
@@ -110,6 +112,7 @@ impl Page for Grasses {
             pictures: Vec::new(),
             from: None,
             forms: Vec::new(),
+            names: Vec::new(),
             form: of("form").and_then(|v| v.as_str()).and_then(|n| NAMES.iter().position(|f| *f == n)),
             kind: None,
             shown: None,
@@ -234,6 +237,7 @@ impl Grasses {
         let (first, seed) = (self.made.is_none(), Grasses::place(host).mapped.facts.seed);
         let (grass, pictures) = made.map_or((None, Vec::new()), |(g, s)| (Some(g), s));
         self.forms = grass.as_ref().map_or(Vec::new(), |g| (0..g.kinds.len()).map(|k| g.form_of_kind(k, seed)).collect());
+        self.names = grass.as_ref().map_or(Vec::new(), |g| forms::names::grass::names_of(&g.kinds.iter().collect::<Vec<_>>(), seed));
         (self.made, self.pictures, self.shown) = (Some(grass), pictures, None);
         if let Some(v) = &mut host.views.trees {
             v.sown.whole(None);
@@ -295,6 +299,7 @@ impl Grasses {
         let (Some(Some(g)), Some(k)) = (&self.made, self.kind) else { return };
         let (x, colour) = (g.kinds[k], if self.making.is_some() { look::AMBER } else { look::TEXT });
         let named = |v: String| words(&v).to_lowercase();
+        names_facts(self.names.get(k)).iter().for_each(|(what, n)| fact(ui, what, n, colour));
         fact(ui, "Family", &format!("{}, {}", words(&format!("{:?}", x.family)), named(format!("{:?}", x.habit))), colour);
         let path = if x.c4 { format!("warm (C4): years over {:.1} °C", g.lines.c4) } else { format!("cool (C3): years under {:.1} °C", g.lines.c4) };
         fact(ui, "Path", &path, colour);

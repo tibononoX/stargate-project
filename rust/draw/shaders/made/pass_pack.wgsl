@@ -43,14 +43,17 @@ fn main_() {
     let e2: vec3f = cross(d, e1);
     // (Its bed's own slopes, the eye under water or its water drawn apart from it: that water's level surface less how its depth changes. A piece's second way goes against e2.)
     let bared: f32 = select(sunk_, 1.0, drowned());
-    if (bared > 0.0 && pieceWater_.x > 0.0) {
+    // (Its big slope so by its sea's edge wherever it is seen from, a step out of the water too: half level by the water beside it, the last metres of every warm shore were a mangrove's
+    // black mud, ticket 307.)
+    let edge_: f32 = select(0.0, 1.0 - smoothstep(0.8, 1.5, abs(pieceWater_.x)), waterKept() && abs(v_at.y - fr.u_land.x) < 2.0);
+    if ((bared > 0.0 && pieceWater_.x > 0.0) || edge_ > 0.0) {
       let t: vec2f = 2.0 * v_abk.xy;
       let lo: vec2f = max(t - 1.0, vec2f(0.0));
       let hi: vec2f = min(t + 1.0, vec2f(64.0));
       let apart: vec2f = (hi - lo) * 0.5 * world_.spacing_ / exp2(v_depth + v_abk.z);
       let falls: vec2f = vec2f(deepOn(v_slots.x, vec2f(hi.x, t.y)) - deepOn(v_slots.x, vec2f(lo.x, t.y)), deepOn(v_slots.x, vec2f(t.x, lo.y)) - deepOn(v_slots.x, vec2f(t.x, hi.y))) / apart;
-      let bed: vec3f = normalize(vec3f(s.xy / sqrt(max(1e-4, 1.0 - dot(s.xy, s.xy))) + bared * falls, 1.0));
-      s = vec4f(bed.xy, bed.xy);
+      let flat_: vec2f = s.xy / sqrt(max(1e-4, 1.0 - dot(s.xy, s.xy)));
+      s = vec4f(normalize(vec3f(flat_ + bared * falls, 1.0)).xy, normalize(vec3f(flat_ + max(bared, edge_) * falls, 1.0)).xy);
     }
     s = vec4f(iceFaced_(s.xy, ab_, high_, world_.spacing_ / exp2(v_depth)), s.zw);
     let back_: mat3x3f = transpose(fr.u_origin);
