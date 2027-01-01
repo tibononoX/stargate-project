@@ -59,7 +59,7 @@ impl Over {
             Order::Spot(s) => {
                 self.placed &= !first;
                 if first {
-                    self.up = crate::commands::be::up(f);
+                    self.up = super::up(f);
                 }
                 if first && f.over.place().mapped.facts.which != s.which && !f.open(s.which, None, pool) {
                     return Some(wrong("no such world, or no room for it now"));

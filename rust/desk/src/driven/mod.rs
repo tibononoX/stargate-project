@@ -49,7 +49,7 @@ use winit::event::WindowEvent;
 use winit::keyboard::KeyCode;
 use winit::window::{WindowAttributes, WindowLevel};
 
-use crate::commands::Command;
+use crate::commands::{Command, NO_GROUND, be::up};
 use crate::flown::Flown;
 use answer::{Answer, CLOSED, Failed, told};
 use files::Files;

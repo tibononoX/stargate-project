@@ -115,23 +115,29 @@ impl App {
         let Some(r) = &mut self.running else { return };
         let (line, by) = (r.commanding.order.take(), r.commanding.typing.take());
         let Some(mut t) = by.or_else(|| line.is_some().then(|| Typing { typed: Typed::default(), seen: Seen::new(self.o.reports.folder().into()) })) else { return };
-        if line.is_some() {
-            r.screened.ui.console.shut();
-            if r.screened.ui.told.is_none() {
-                r.screened.ui.tells();
-            }
+        if line.is_some() && r.screened.ui.told.is_none() {
+            r.screened.ui.tells();
         }
-        let mut went = None;
-        if line.is_some() || t.typed.busy() {
+        let (mut went, given) = (None, line.is_some());
+        if given || t.typed.busy() {
             t.seen.look(r);
             let now = t.seen.began.elapsed().as_secs_f64();
             let p = &mut Playing { app: self, events, seen: &mut t.seen };
             went = match line {
-                Some(line) => t.typed.given(p, &line).err().map(|why| (line, Err(why))),
+                Some(line) => t.typed.given(p, &line).err().map(|why| {
+                    // (Neither a command nor an order: told as a command.)
+                    let none = why.starts_with("no order");
+                    let why = if none { crate::commands::line(&line).err().unwrap_or(why) } else { why };
+                    (line, Err(why))
+                }),
                 None => t.typed.beat(p, now),
             };
         }
         let Some(r) = &mut self.running else { return };
+        // (Read and in hand, it has the keys: one misspelt leaves the console open.)
+        if given && t.typed.busy() {
+            r.screened.ui.console.shut();
+        }
         if let Some((line, went)) = went {
             r.screened.ui.console.answered(&line, went);
             if r.driven.is_none() {

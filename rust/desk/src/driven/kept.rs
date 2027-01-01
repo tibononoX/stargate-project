@@ -11,9 +11,9 @@ use sim::flying::Flying;
 use world::moment::{At, Chart, When};
 use world::worlds::Which;
 
+use super::NO_GROUND;
 use crate::berths::Berth;
 use crate::boarding::{Boarding, Inside};
-use crate::commands::NO_GROUND;
 use crate::fleet::Left;
 use crate::flown::Flown;
 use crate::piloting::Piloting;
@@ -155,7 +155,7 @@ impl Moments {
 impl Kept {
     /// The eye there, flying, no ship on its way.
     fn eye(&self, f: &mut Flown) {
-        crate::commands::be::up(f);
+        super::up(f);
         if f.walks {
             f.walk();
         }

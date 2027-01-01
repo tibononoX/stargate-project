@@ -528,6 +528,24 @@ mod tests {
         assert_eq!((of("near \"4b\" 2.5"), of("held")), (Order::Does(Command::NearBody("4b".into(), 2.5)), Order::Held));
         assert_eq!((of("near 4b"), of("near 3")), (Order::Does(Command::NearBody("4b".into(), 3.0)), Order::Near(3.0, 0.0)));
     }
+    /// The console's commands are orders too.
+    #[test]
+    fn a_command_is_read_as_an_order() {
+        for (line, order) in [
+            ("dial \"Chulak\" at once", Order::Does(Command::Dial("Chulak".into()))),
+            ("land at once", Order::Does(Command::Land)),
+            ("dev on", Order::Does(Command::Dev(true))),
+            ("be \"the pilot's seat\"", Order::Does(Command::Be("the pilot's seat".into()))),
+            ("world 3000", Order::Does(Command::World(Which::gate(3000)))),
+            ("respawn", Order::Does(Command::Respawn)),
+            ("go 25.871,41.296", Order::Does(Command::Go([25.871, 41.296], 60.0))),
+            ("go 10.4 84.9 20", Order::Does(Command::Go([10.4, 84.9], 20.0))),
+            ("hour 14.5", Order::Does(Command::Hour(14.5))),
+            ("weather on", Order::Does(Command::Weather(true))),
+        ] {
+            assert_eq!(one(line), order, "{line}");
+        }
+    }
     #[test]
     fn every_order_is_read_as_it_is_written() {
         let named = |n: &str, k| Place::Named(n.into(), k);
@@ -585,10 +603,6 @@ mod tests {
             ("dial \"Chulak\"", Order::Goal(Goal::Dial("Chulak".into()))),
             ("dial 3001", Order::Goal(Goal::Dial("3001".into()))),
             ("through", Order::Goal(Goal::Through)),
-            ("dial \"Chulak\" at once", Order::Does(Command::Dial("Chulak".into()))),
-            ("land at once", Order::Does(Command::Land)),
-            ("dev on", Order::Does(Command::Dev(true))),
-            ("be \"the pilot's seat\"", Order::Does(Command::Be("the pilot's seat".into()))),
             ("screen", Order::Screen(false, None)),
             ("screen all", Order::Screen(true, None)),
             ("screen \"Page\"", Order::Screen(false, Some("Page".into()))),
@@ -597,27 +611,21 @@ mod tests {
             ("sheet all.png", Order::Sheet("all.png".into())),
             ("shot out/a.png view", Order::Shot("out/a.png".into(), true)),
             ("shot \"out/a b.png\"", Order::Shot("out/a b.png".into(), false)),
-            ("world 3000", Order::Does(Command::World(Which::gate(3000)))),
-            ("respawn", Order::Does(Command::Respawn)),
             ("keep \"aboard\"", Order::Keep("aboard".into())),
             ("back \"aboard\"", Order::Back("aboard".into())),
             ("expect \"the ramp\" down", Order::Expect(For::Is("the ramp".into(), "down".into()))),
             ("expect \"speed\" over 50", Order::Expect(For::Figure("speed".into(), Than::Over, 50.0))),
             ("expect no \"Saved\"", Order::Expect(For::NoWords("Saved".into()))),
             ("wait \"radar\" under 12.5 40", Order::Wait(For::Figure("radar".into(), Than::Under, 12.5), 40.0)),
-            ("go 25.871,41.296", Order::Does(Command::Go([25.871, 41.296], 60.0))),
-            ("go 10.4 84.9 20", Order::Does(Command::Go([10.4, 84.9], 20.0))),
             ("near 3", Order::Near(3.0, 0.0)),
             ("near 3 0.5", Order::Near(3.0, 0.5)),
             (
                 "spot \"3000 5.5N 29.25W 1.7m h94.5 d12.5 t29561280 foot\"",
                 Order::Spot(crate::spot::Spot { which: Which::gate(3000), on: [5.5, -29.25], high: 1.7, facing: 94.5, up: -12.5, time: 29_561_280.0, walks: true }),
             ),
-            ("hour 14.5", Order::Does(Command::Hour(14.5))),
             ("worn 20", Order::Worn(20.0)),
             ("flare 2 0.5", Order::Flare(2.0, 0.5)),
             ("person woman weight 1 fatigues", Order::Person(["woman", "weight", "1", "fatigues"].map(String::from).into())),
-            ("weather on", Order::Does(Command::Weather(true))),
             ("state page.json", Order::State("page.json".into())),
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),

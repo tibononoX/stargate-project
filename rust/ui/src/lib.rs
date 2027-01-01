@@ -615,6 +615,20 @@ impl Screens {
         }
         r.events.extend(input.asks.iter().cloned());
     }
+    /// On a controller, what turns the tabs, as it is bound.
+    fn turned(&self) -> Option<(String, &'static str)> {
+        let turns = match self.shown {
+            Some(Shown::Options(_)) => Some("Another page"),
+            Some(Shown::Map(_)) => Some("Another level"),
+            _ => None,
+        };
+        turns.filter(|_| self.padded.on && !self.pick.taking()).and_then(|does| {
+            let b = self.settings.controls.controls().binds;
+            let pad = |w: usize| b.buttons[w].iter().find(|p| matches!(p, sim::binds::Press::Button(None, _))).cloned();
+            let name = |w: usize| pad(w).map(|p| controls::bound_name(&controls::Bound::Press(p), &self.pick.caps));
+            Some((format!("{} / {}", name(sim::binds::TAB_LEFT)?, name(sim::binds::TAB_RIGHT)?), does))
+        })
+    }
     /// The keys an open menu takes, told at the bottom right.
     fn menu_hints(&self, here: &Here) -> &'static [(&'static str, &'static str)] {
         match self.shown {
@@ -691,6 +705,7 @@ impl Screens {
                 Some(Shown::Paused) => menu::PAUSED[0] + menu::PAUSED[1] + 1.5,
                 Some(Shown::Options(_)) => menu::options_wide(screen) / look::UNIT + 3.5,
                 _ if here.book.is_some() => book::RIGHT + 1.5,
+                _ if self.console.shows() => console::RIGHT + 1.5,
                 _ => 1.2,
             };
             let most = if matches!(self.drawn, Some(Shown::Options(_))) { menu::SAID[1] + 1.0 } else { dev::HIGHEST };
@@ -702,18 +717,7 @@ impl Screens {
             let still = self.settings.game.motion <= 0.0;
             toast::drawn(ui, screen, t, (self.last - self.toasted.1, self.last), self.drawn.is_some(), still);
         }
-        // (On a controller, what turns the tabs, as it is bound.)
-        let turns = match self.shown {
-            Some(Shown::Options(_)) => Some("Another page"),
-            Some(Shown::Map(_)) => Some("Another level"),
-            _ => None,
-        };
-        let turns = turns.filter(|_| self.padded.on && !self.pick.taking()).and_then(|does| {
-            let b = self.settings.controls.controls().binds;
-            let pad = |w: usize| b.buttons[w].iter().find(|p| matches!(p, sim::binds::Press::Button(None, _))).cloned();
-            let name = |w: usize| pad(w).map(|p| controls::bound_name(&controls::Bound::Press(p), &self.pick.caps));
-            Some((format!("{} / {}", name(sim::binds::TAB_LEFT)?, name(sim::binds::TAB_RIGHT)?), does))
-        });
+        let turns = self.turned();
         let mut y = screen.bottom() - 1.6 * look::UNIT;
         let right = screen.right() - 2.0 * look::UNIT;
         let p = ui.painter();

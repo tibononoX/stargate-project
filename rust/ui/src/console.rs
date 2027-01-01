@@ -20,6 +20,8 @@ const SAID: usize = 20;
 /// An answer is read still so long after it came, s, the console shut.
 const LASTS: f64 = 7.0;
 const WIDE: f32 = 50.0;
+/// Its right side, units from the view's left.
+pub(crate) const RIGHT: f32 = 1.5 + WIDE;
 const ROW: f32 = 1.5;
 /// So many of what fits are seen at once.
 const ROWS: usize = 8;
@@ -90,7 +92,8 @@ impl Console {
     }
     /// What a line given came to.
     pub fn answered(&mut self, line: &str, went: Result<String, String>) {
-        self.said.push(Said { line: line.into(), went, at: self.now });
+        let told = |w: String| w.chars().next().map_or(String::new(), |c| c.to_uppercase().chain(w.chars().skip(1)).collect());
+        self.said.push(Said { line: line.into(), went: went.map(told).map_err(told), at: self.now });
         if self.said.len() > SAID {
             self.said.remove(0);
         }
@@ -539,8 +542,8 @@ mod tests {
     #[test]
     fn an_answer_is_read_a_while_once_it_is_shut() {
         let mut c = Console { now: 10.0, ..Console::default() };
-        c.answered("hour 18", Ok(String::new()));
-        assert!(c.shows());
+        c.answered("hour 18", Ok("set".into()));
+        assert!(c.shows() && c.said[0].went == Ok("Set".into()));
         c.now = 10.0 + LASTS + 0.1;
         assert!(!c.shows());
     }
