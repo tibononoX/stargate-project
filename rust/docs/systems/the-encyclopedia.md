@@ -19,7 +19,7 @@ The lore of the show in the game, from the pause menu ([its plan](../../../docs/
 
 **Door**: `lore::State` (kept by `Screens`; `opened`, `step`, `query`, `with`, `read`), `lore::shown` with its `Told`, `Went`; `Lore::ours`, `Lore::read`.
 
-Door sum: `c206537d`
+Door sum: `73144812`
 
 ## In and out
 

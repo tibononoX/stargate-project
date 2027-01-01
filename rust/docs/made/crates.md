@@ -26,5 +26,5 @@ Made from the code by `tools docs`, never by hand.
 | `tailor` | `forms` |  | 22 | 4164 |
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 109 | 12780 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 51 | 15928 |
+| `ui` | `base`, `packet`, `rules`, `sim` |  | 51 | 15931 |
 | `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 374 | 68328 |
