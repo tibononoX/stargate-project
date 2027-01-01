@@ -46,7 +46,7 @@ A hard line between the two waters was the plan's largest risk. Handed over this
 
 ## Cost
 
-2560 by 1440, RTX 4060 Ti, 2027-01-01, one step a frame: 0.52 ms at a beach (58 frames a second; 59 with the moved sea alone), 0.56 over deep sea at 2 m (96; 102), 0.29 over a windy sea from 20 m (85; 87), none from 200 m. Two steps, under 50 frames a second, cost more: not timed. 14 MB on the card. First to try when it is made cheaper: none where all the sea in its reach is deep and nothing moves in it.
+2560 by 1440, RTX 4060 Ti, 2027-01-01, one step a frame: 0.52 ms at a beach (58 frames a second; 59 with the moved sea alone), 0.56 over deep sea at 2 m (96; 102), 0.29 over a windy sea from 20 m (85; 87), none from 200 m; handed over wider on reefs since, 0.50 and 0.54 (56 and 94 frames a second, the rest of the game a little dearer too). Two steps, under 50 frames a second, cost more: not timed. 14 MB on the card. First to try when it is made cheaper: none where all the sea in its reach is deep and nothing moves in it.
 
 ## State
 
