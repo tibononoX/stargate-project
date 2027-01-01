@@ -134,8 +134,9 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   plainHere_ = frozenPlain_(warm, summer, wetTan_ * wetTan_) * (1.0 - smoothstep(0.0002, 0.0008, wetTan_ * wetTan_));
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
   // (A mangrove's black mud lies on its flats alone, out of the water: where its shore slopes, and on its sea's floor, its trees stand in the beach's own sand and stones. A band of mud a few
-  // metres wide ran there between the pebbles and the water, ticket 307.)
-  let sandy_: f32 = cw27_ * max(smoothstep(0.003, 0.012, wetTan_), select(0.0, smoothstep(-0.10, 0.15, pieceWater_.x), waterKept()));
+  // metres wide ran there between the pebbles and the water, ticket 307. Nor within a hand or two of the sea's level: a beach's foot
+  // may lie dead level there, a few metres wide.)
+  let sandy_: f32 = cw27_ * max(smoothstep(0.003, 0.012, wetTan_), select(0.0, smoothstep(-0.40, -0.15, pieceWater_.x), waterKept()));
   cw16_ += sandy_;
   cw27_ -= sandy_;
   // (A meadow, told a little low and a little high all over, meadows.wgsl: turf holds on its banks however steep, neither rock nor grit shows through it, but where a wall of rock begins.)
