@@ -2,7 +2,7 @@
 
 The owner, 2027-01-01: "Keep a whole document precisssely for the stargate Lore, it'll be our reference"; "The lore must be the besst and deepest we can get from the show etc, a SSSsstargate encyclopedia"; then: "We'll have an in-game encyclopedia too, probably with discoverable entries as the player explores and interact with the world/lore, so keep that in mind".
 
-**This is the reference**: whatever the game tells of the show is looked up here first. All of it is in our own words; no line of the show is copied. Where it will be read: here, on a page of our site, and in the game ([how it is found by playing](rust-plan/35-the-first-loop/08-the-encyclopedia.md)).
+**This is the reference**: whatever the game tells of the show is looked up here first. All of it is in our own words; no line of the show is copied. Where it is read: here; on a page of our site, `/lore`, which reads these very pages (`server/src/lore.ts`, `lore/page/`); later in the game ([how it is found by playing](rust-plan/35-the-first-loop/08-the-encyclopedia.md)).
 
 ## The volumes
 
@@ -18,17 +18,17 @@ The owner, 2027-01-01: "Keep a whole document precisssely for the stargate Lore,
 | 7 | [Pegasus](lore/07-pegasus.md) | Atlantis, the Wraith, the Asurans, the peoples there |
 | 8 | [Destiny](lore/08-destiny.md) | The ship, its people, whom it met |
 | 9 | [Devices](lore/09-devices.md) | By who made them |
-| 10 | [Ships, weapons, matter](lore/10-ships-and-weapons.md) | |
+| 10 | [Ships, weapons, matter](lore/10-ships-and-weapons.md) | What flies, what fires, what it is made of |
 | 11 | [Words and customs](lore/11-words-and-customs.md) | Tongues, rites, faiths, tales that turned out true |
 | 12 | [The gate](lore/12-the-gate.md) | Its rules and its dangers |
-| 13 to 16 | Every episode, in a line: [SG-1, 1 to 5](lore/13-episodes-sg1-1-5.md), [6 to 10](lore/14-episodes-sg1-6-10.md), [Atlantis](lore/15-episodes-atlantis.md), [Universe and the films](lore/16-episodes-universe-and-films.md) | |
+| 13 to 16 | Every episode, in a line: [SG-1, 1 to 5](lore/13-episodes-sg1-1-5.md), [SG-1, 6 to 10](lore/14-episodes-sg1-6-10.md), [Atlantis](lore/15-episodes-atlantis.md), [Universe](lore/16-episodes-universe.md); the three films are SG-1's, in their place in its story | |
 | 17 | [What is not sure](lore/17-what-is-not-sure.md) | Where the show contradicts itself and what we hold; what it never tells |
 
 Beside them: [the worlds of the show](LORE_PLANETS.md), 236 of them; [who ruled which world, era by era](LORE_FACTIONS.md); [the show studied for what the game could take](SHOW_STUDY.md).
 
 ## Marks
 
-`6.04` is SG-1, season 6, episode 4; `Atl 1.01` Atlantis; `Uni 2.12` Universe; `Film 1994`, `Ark`, `Continuum` the films. In one bracket, a number with no name before it follows the one before: (Atl 1.01, 1.15) is twice Atlantis.
+`6.04` is SG-1, season 6, episode 4; `Atl 1.01` Atlantis; `Uni 2.12` Universe; `Film 1994`, `Ark`, `Continuum` SG-1's three films (the owner, 2027-01-01: "all films are tied to SG1"). In one bracket, a number with no name before it follows the one before: (Atl 1.01, 1.15) is twice Atlantis.
 
 ## Which source wins
 
@@ -48,6 +48,15 @@ One line, in one shape, for a program reads them too:
 - **The first sentence stands alone**: it is what somebody knows who has only heard of it.
 - **Each sentence after is one fact that can be learnt by itself**, so that the game can give them one by one.
 - A fact with no episode is not written, or goes in volume 17.
+
+**In depth** (the owner, 2027-01-01: "entries seem to be a bit simple, can we get more in depth or is this all that we have?"): an entry many episodes speak of has more lines under it, one a subject, each set in by two spaces:
+
+`  - *How they live*: One fact to a sentence, as above, with its episode (2.11). Another (4.17).`
+
+- The line above stays what it was: the whole in a few sentences. Nothing of it is said again below.
+- Two to seven subjects, each named in one to four plain words: what one would ask of it ("Its body", "How they rule", "Against Earth", "How it ended"), a person's life in the order it went.
+- It tells how and why, not only that: what was said of it, what it cost, what changed by it. Each fact is read in the transcript of the episode it gives, not remembered.
+- The model is [the Goa'uld](lore/02-goauld.md), the first entry there.
 
 ## How sure it is
 
