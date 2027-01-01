@@ -91,7 +91,7 @@ Part of [the lore](../LORE.md). One line each. Before: [seasons 1 to 5](13-episo
 - **Collateral Damage** *(9.12)*: Mitchell remembers a murder that is not his.
 - **Ripple Effect** *(9.13)*: Many SG-1s from many histories at one gate.
 - **Stronghold** *(9.14)*: Ba'al bends the minds of the Jaffa's council.
-- **Ethon** *(9.15)*: Tegalus has an Ori weapon; the Prometheus is lost, and then both nations.
+- **Ethon** *(9.15)*: Tegalus has an Ori weapon; the Prometheus is lost, the two nations fire on each other, and nobody there answers any more.
 - **Off the Grid** *(9.16)*: Kassa, the Alliance, and who is stealing gates.
 - **The Scourge** *(9.17)*: Insects from a laboratory, with the nations' envoys out for a walk.
 - **Arthur's Mantle** *(9.18)*: Mitchell and Carter unseen in their own base; the Sodan killed by one of theirs.

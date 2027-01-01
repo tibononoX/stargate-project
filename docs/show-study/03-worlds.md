@@ -7,7 +7,7 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 |---|---|---|---|---|
 | Abydos 1.01 | A pillared hall inside a pyramid | Boys on guard with rifles, a meal | Desert; days of 36 h; a town of 5,000; a storm of sand shuts one in until it passes | The storm; ships that call |
 | Chulak 1.01, 1.12 | A stone platform with steps, in a hollow under a ridge | Night, bitter cold, robed pilgrims | Two suns; woods, a trail over a mountain with fresh tracks; the walled town seen from a height; camps of outcasts round it | Guards, flyers, a horn |
-| Simarka 1.04 | Tall green woods, in the rubble of a temple | Quiet, then a boy chased by dogs | Meadows and steppe; each camp behind its wood, a day's ride apart; a desert further off | A law nobody explained |
+| The Shavadai's world 1.04 | Tall green woods, in the rubble of a temple | Quiet, then a boy chased by dogs | Meadows and steppe; each camp behind its wood, a day's ride apart; a desert further off | A law nobody explained |
 | Land of Light, P3X-797 1.05 | Under trees, in full dark, 4 °C | Nothing: the probe's lamps broke | One half always dark, one always light, the wood's edge between them; a white palace in the sun | A sickness that makes one wild |
 | Jamala's planet 1.06 | Woods, no road, nothing near | Plants too well for such a sun | A strong sun that burns through cloud and shade; no birds, no animals; a valley between two ruined temples; old mines | The sun; a man who plays god |
 | P3X-562 1.07 | Sand | Blinding yellow sand, blue sky, a pit of blue crystals | No road, no village in 10 km; nobody in a thousand years | The whole crystal throws one across the sand |

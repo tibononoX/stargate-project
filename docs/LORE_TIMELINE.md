@@ -65,7 +65,7 @@ of the eight the page knows, `(from ...)` where one comes out of another, or is 
 | 1999 | Asgard, Goa'uld, Earth | **The treaty.** Thor puts Earth among the worlds that the lords may not touch | 3.03 |
 | 2000 | Asgard, Replicators, Earth | **The spiders.** They have Thor's ship above Earth, then his home. Carter's simple idea wins the day | 3.22, 4.01 |
 | 2001 | Goa'uld, Replicators | **The end of Apophis.** His ship, full of Replicators, strikes Delmak | 5.01 |
-| 2001 | Goa'uld | **Anubis comes back.** The lords, afraid, vote him in again. The Tollan are already gone by his hand | 5.09, 5.16 |
+| 2001 | Goa'uld | **Anubis comes back.** The lords, afraid, vote him in again. The Tollan have already fallen, to a lord whom nobody names | 5.09, 5.16 |
 | 2003 | Goa'uld | **Abydos dies.** Anubis burns it for the Eye of Ra | 6.22 |
 | 2004 | Goa'uld, Earth | **Under the ice.** The Ancients' outpost in the Antarctic wakes, and Anubis's fleet is gone | 7.22 |
 | 2004 | Ancients, Earth, Wraith | **Atlantis is found.** An eighth sign, one way. The city rises from the sea, and the Wraith wake too soon | Atl 1.01 |
