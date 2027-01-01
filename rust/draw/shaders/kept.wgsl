@@ -1,4 +1,4 @@
-//! uses: noised, ship_scratches, worn
+//! uses: noised, ship_scratches, soft, worn
 
 // What the gate and its DHD keep for good (the owner, 2026-12-30: "The same kind of wear needs to be applied to the stargate (altho notworn paint as its material is supposed to be very durable) / And
 // same for DHD ofc"): the ships' scuffs and stains (ship_aged.wgsl), nothing chipped, no other metal under it; its edges rubbed smooth. How much of each its world gave it: world::moment::gate_worn `kept`.
@@ -33,10 +33,10 @@ fn keptOn_(c: vec3f, k: KeptAt_, takes: f32, px: f32) -> Kept_ {
   }
   let p: vec3f = noiseTurned_(k.at_ + wrn.kept.w);
   let big: vec4f = roundNoise_(p * 1.3);
-  let mid: vec4f = roundNoise_(noiseTurned_(p) * 6.1 + 0.6 * big.xyz);
+  let mid: vec4f = softNoise_(noiseTurned_(p) * 6.1 + 0.6 * big.xyz, 6.1 * px);
   var small: f32 = 0.5;
   if (px < 0.012) {
-    small = mix(roundNoise_(noiseTurned_(p) * 47.0 + 0.5 * mid.xyz).w, 0.5, smoothstep(0.004, 0.012, px));
+    small = mix(softNoise_(noiseTurned_(p) * 47.0 + 0.5 * mid.xyz, 47.0 * px).w, 0.5, smoothstep(0.004, 0.012, px));
   }
   var d: vec3f = c;
   // Stained: grime in what is shut in, thin runs straight down what stands still.
@@ -44,8 +44,8 @@ fn keptOn_(c: vec3f, k: KeptAt_, takes: f32, px: f32) -> Kept_ {
   if (k.wet > 0.0) {
     var thin: f32 = 0.35;
     if (px < 0.02) {
-      let wide: f32 = roundNoise_(vec3f(31.0 * k.run.x, 0.5 * k.run.y, 2.3)).w;
-      let thinner_: f32 = roundNoise_(vec3f(97.0 * k.run.x, 1.2 * k.run.y, 8.1)).w;
+      let wide: f32 = softNoise_(vec3f(31.0 * k.run.x, 0.5 * k.run.y, 2.3 + 9.7 * k.run.x), 31.0 * px).w;
+      let thinner_: f32 = softNoise_(vec3f(97.0 * k.run.x, 1.2 * k.run.y, 8.1 + 29.0 * k.run.x), 97.0 * px).w;
       thin = mix(0.6 * smoothstep(0.42, 0.7, wide) + 0.5 * smoothstep(0.48, 0.74, thinner_), thin, smoothstep(0.008, 0.02, px));
     }
     runs = k.wet * thin * smoothstep(0.42, 0.68, 0.65 * big.w + 0.35 * mid.w);

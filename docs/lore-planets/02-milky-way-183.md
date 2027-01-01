@@ -4,6 +4,8 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 
 ## Milky Way (183)
 
+† marks a line put right from the episodes themselves ([SHOW_STUDY](../SHOW_STUDY.md)); for these the game's own list, `lore.ts`, still has the older land and words.
+
 | Name | Address | PoO | Canon glyphs | Biome | Flags | Notes |
 |---|---|---|---|---|---|---|
 | [865](https://www.gateworld.net/wiki/865) |  |  |  | plains\* |  | Partial designation; SGC personnel brought aid and vaccines to its people. |
@@ -16,10 +18,10 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Arkad's planet](https://www.gateworld.net/wiki/Arkad's_planet) |  |  |  | forest\* |  | Base of the Jaffa warlord Arkad. |
 | [Arkhan's planet](https://www.gateworld.net/wiki/Arkhan's_planet) | `damiUP` |  | 30-27-39-35-21-16 | plains |  | A village whose region was threatened by a flood; Ancient ruins nearby; Maybourne became its king. |
 | [Baal's outpost](https://www.gateworld.net/wiki/Baal's_outpost) |  |  |  | rocky\* |  | A fortress of Baal said to be impregnable. |
-| [BP6-3Q1](https://www.gateworld.net/wiki/BP6-3Q1) | `cdmJcf` |  | 29-30-39-10-29-32 | forest\* | `repeated_glyph` | An advanced people wiped out; giant stinging insects fly its skies. |
+| [BP6-3Q1](https://www.gateworld.net/wiki/BP6-3Q1) | `cdmJcf` |  | 29-30-39-10-29-32 | forest\* | `repeated_glyph` | † The gate stands in the square of an empty modern town: an advanced people wiped out by giant stinging insects. |
 | [Burrock's homeworld](https://www.gateworld.net/wiki/Burrock's_homeworld) | `HUMPDY` |  | 08-21-13-16-04-25 | forest |  | Rainy, with silt hills; the gate is in thick woods cut by streams, some 3 km from the town. |
 | [Cal Mah](https://www.gateworld.net/wiki/Cal_Mah) |  |  |  | forest\* |  | "Sanctuary": a refuge for rebel Jaffa, later bombarded from orbit by Yu. |
-| [Cartego](https://www.gateworld.net/wiki/Cartego) |  |  |  | forest\* |  | The Byrsa live at the foot of a mountainside full of caves, where they hide when the Goa'uld come. |
+| [Cartego](https://www.gateworld.net/wiki/Cartego) |  |  |  | forest † |  | P3X-1279, said Cartago. The gate stands in the village itself; the Byrsa flee it through the woods to caves and tunnels when the Goa'uld come. |
 | [Castiana](https://www.gateworld.net/wiki/Castiana) | `cCFILP` |  | 29-03-06-09-12-16 | rocky (hostile) |  | Ancient name Taoth Vaclarush. Perhaps inhabited once; its air is now toxic. |
 | [Chulak](https://www.gateworld.net/wiki/Chulak) | `IBWOkT` | 7 | 09-02-23-15-37-20 | forest |  | Broadleaf woods over hills of river silt, under two suns (a binary star). |
 | [Cimmeria](https://www.gateworld.net/wiki/Cimmeria) | `KiVQFZ` |  | 11-35-22-17-06-26 | taiga\* | `sources_disagree` | A Norse people under Asgard protection; Thor's Hammer guards the gate. Sources differ: Stargate Wiki 11-35-22-17-06-26; Stargate Wiki (fr) 35-33-28-38-29-Abydos. Kept 11-35-22-17-06-26. |
@@ -36,12 +38,12 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Hak'tyl (I)](https://www.gateworld.net/wiki/Hak'tyl_(I)) | `HiTebd` |  | 08-35-20-31-28-30 | forest |  | Green broadleaf woods everywhere; the Hak'tyl resistance hid its village a short walk from the gate. |
 | [Hak'tyl (II)](https://www.gateworld.net/wiki/Hak'tyl_(II)) |  |  |  | forest\* |  | Second world chosen for the Hak'tyl resistance; given up once Moloc found it. |
 | [Hak'tyl (III)](https://www.gateworld.net/wiki/Hak'tyl_(III)) |  |  |  | forest\* |  | Third world settled by the Hak'tyl resistance. |
-| [Hanka](https://www.gateworld.net/wiki/Hanka) | `UMZQEk` |  | 21-13-26-17-05-37 | forest\* | `duplicate_address` | P8X-987. Nirrti's experiment killed everyone but Cassandra; now empty. Same address as P3X-116 (probably the same dialling footage reused). |
+| [Hanka](https://www.gateworld.net/wiki/Hanka) | `UMZQEk` |  | 21-13-26-17-05-37 | plains † | `duplicate_address` | PX8-987 (also written P8X-987). Fields, windmills, a dirt road; an observatory of ours. Nirrti's plague killed everyone but Cassandra; now empty. Same address as P3X-116 (probably the same dialling footage reused). |
 | [Hathor's planet](https://www.gateworld.net/wiki/Hathor's_planet) | `DAMOej` |  | 04-01-13-15-31-36 | rocky\* | `exclusive_glyph` | Hathor's base, a landed pyramid ship; a large moon orbits close by. |
 | [Hebridan](https://www.gateworld.net/wiki/Hebridan) | `bfgeiP` |  | 28-32-33-31-35-16 | beach |  | Blue seas and tall towers; wealthy, advanced Hebridans and Serrakin. |
 | [Heliopolis](https://www.gateworld.net/wiki/Heliopolis) |  |  | 27-07-?-?-?-? | beach | `partial` | PB2-908, "Ernest's planet": meeting place of four great races; its gate later fell into the ocean. Where known, its glyphs match Abydos, P4G-881, P5C-353. |
 | [Icarus planet](https://www.gateworld.net/wiki/Icarus_planet) |  | 30 |  | rocky |  | P4X-351, 21 light years from Earth; its naquadria core powered Icarus Base. Destroyed. |
-| [Jamala's planet](https://www.gateworld.net/wiki/Jamala's_planet) |  |  |  | desert |  | Its sun's radiation is harsh; a Goa'uld sun shield once turned the sky orange; the people sheltered in valley caves. |
+| [Jamala's planet](https://www.gateworld.net/wiki/Jamala's_planet) |  |  |  | forest † |  | Its sun's radiation is harsh, yet plants thrive: woods, a stream, a valley between two ruined temples; no birds. A Goa'uld sun shield turned the sky orange; the people sheltered in caves. |
 | [Juna](https://www.gateworld.net/wiki/Juna) | `cHRVDY` |  | 29-08-18-22-04-25 | forest | `duplicate_address` | P3X-729. Deciduous plants, many of them dead or dying; ruled by Heru'ur, then Cronus. Same address as Altair (probably the same dialling footage reused). |
 | [K'Tau](https://www.gateworld.net/wiki/K'Tau) | `RBdLZg` |  | 18-02-30-12-26-33 | plains\* |  | A Norse people under Asgard protection; their sun was shifting towards the infrared. |
 | [Kallana](https://www.gateworld.net/wiki/Kallana) | `FPHCZY` |  | 06-16-08-03-26-25 | rocky (hostile) |  | Crushed into a singularity to power the Ori Supergate. Destroyed. |
@@ -80,14 +82,14 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P2X-887](https://www.gateworld.net/wiki/P2X-887) |  |  |  | forest\* |  | Anubis's outpost, an underground complex. |
 | [P3C-117](https://www.gateworld.net/wiki/P3C-117) |  |  |  | plains\* |  | A routine SG-5 survey. |
 | [P3C-249](https://www.gateworld.net/wiki/P3C-249) |  |  |  | plains\* |  | A rebel Jaffa world. |
-| [P3C-599](https://www.gateworld.net/wiki/P3C-599) |  |  |  | forest\* |  | Once listed as P3W-924: where Ma'chello slept among his inventions. |
+| [P3C-599](https://www.gateworld.net/wiki/P3C-599) |  |  |  | forest\* |  | † The gate stands in a closed hall, where Ma'chello slept among his inventions. Once listed as P3W-924. |
 | [P3K-447](https://www.gateworld.net/wiki/P3K-447) |  |  |  | rocky\* |  | Primitive cave dwellers. |
 | [P3L-997](https://www.gateworld.net/wiki/P3L-997) |  |  |  | beach |  | A decaying orbit: quakes, rogue waves and wild weather; the gate's city ended up under water. |
 | [P3R-112](https://www.gateworld.net/wiki/P3R-112) | `faeibd` |  | 32-27-31-35-28-30 | plains\* |  | Where Baal's clones were found poisoned. |
 | [P3R-118](https://www.gateworld.net/wiki/P3R-118) |  |  |  | ice |  | Ice and snow everywhere, with killing windstorms; its people live in a bio-dome and underground. |
 | [P3R-233](https://www.gateworld.net/wiki/P3R-233) |  | 21 |  | rocky (hostile) |  | Once advanced, wiped out by the Goa'uld; a radioactive surface; home of the quantum mirror. |
 | [P3R-272](https://www.gateworld.net/wiki/P3R-272) |  |  |  | rocky\* |  | The gate stands in a dark, windowless Ancient room holding a repository of knowledge. |
-| [P3R-636](https://www.gateworld.net/wiki/P3R-636) |  |  |  | desert\* |  | Naquadah mines worked by freed slaves; a pyramid ship. |
+| [P3R-636](https://www.gateworld.net/wiki/P3R-636) |  |  |  | plains † |  | Cliffs, a road between trees, a palace; naquadah mines worked in chains, then by free people; a pyramid ship on the ground. |
 | [P3S-114](https://www.gateworld.net/wiki/P3S-114) |  |  | ?-?-?-15-12-? | plains\* | `partial` | Baal's world, run for him by a Tok'ra spy; poisoned by the Trust. |
 | [P3S-452](https://www.gateworld.net/wiki/P3S-452) |  |  |  | rocky\* |  | A Goa'uld stronghold with refined naquadah. |
 | [P3W-451](https://www.gateworld.net/wiki/P3W-451) | `SHDkZP` |  | 19-08-04-37-26-16 | rocky (hostile) |  | At the edge of a black hole; time runs slow there. |
@@ -105,11 +107,11 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P3X-584](https://www.gateworld.net/wiki/P3X-584) |  |  | 14-?-?-?-?-? | rocky\* | `partial` | Anubis's underground lab by the gate; its DHD demands a code or diverts travellers. |
 | [P3X-595](https://www.gateworld.net/wiki/P3X-595) |  |  |  | plains\* |  | Visited in SG-1's first month (a memorable local drink). |
 | [P3X-666](https://www.gateworld.net/wiki/P3X-666) | `PRKWNS` |  | 16-18-11-23-14-19 | plains\* |  | Relics of a long-dead Ancient city. |
-| [P3X-775](https://www.gateworld.net/wiki/P3X-775) |  |  |  | beach |  | Island states ruled by the Taldur; Linea's plague killed half the people. |
+| [P3X-775](https://www.gateworld.net/wiki/P3X-775) |  |  |  | forest † |  | A rain forest round the gate, old ground nobody may enter; island states beyond, ruled by the Taldur; Linea's plague killed half the people. |
 | [P3X-888](https://www.gateworld.net/wiki/P3X-888) | `TRKmJf` |  | 20-18-11-39-10-32 | forest | `sources_disagree` | A lush deciduous world, thought to be where the Goa'uld and the Unas evolved; larval Goa'uld still swim its waters. Sources differ: Stargate Wiki 20-18-11-39-10-32; RD Anderson 20-18-11-38-10-32. Kept 20-18-11-39-10-32. |
 | [P3Y-229](https://www.gateworld.net/wiki/P3Y-229) |  |  |  | rocky (hostile) |  | Collapsed into a singularity to power the second Ori Supergate. Destroyed. |
 | [P3Y-294](https://www.gateworld.net/wiki/P3Y-294) |  |  |  | plains\* |  | Its people own a beam weapon; they cut ties with Earth. |
-| [P4A-771](https://www.gateworld.net/wiki/P4A-771) |  |  |  | plains\* |  | Jaffa keep the gate under heavy guard. |
+| [P4A-771](https://www.gateworld.net/wiki/P4A-771) |  |  |  | plains\* |  | † Fire from far off on all sides at whoever comes, then at each probe; who is shooting was not seen (1.18). |
 | [P4C-452](https://www.gateworld.net/wiki/P4C-452) |  |  |  | rocky\* |  | Rendezvous point for the Prometheus. |
 | [P4C-796](https://www.gateworld.net/wiki/P4C-796) |  |  |  | plains\* |  | Scheduled for an SG-2 survey. |
 | [P4C-970](https://www.gateworld.net/wiki/P4C-970) |  |  |  | plains\* |  | Locked out of the SGC computer; probably the Aschen homeworld. |
@@ -179,7 +181,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Tegalus](https://www.gateworld.net/wiki/Tegalus) |  |  |  | plains\* |  | Two nations in a 1920s-like industrial age, wrecked by war. |
 | [Tevaris's planet](https://www.gateworld.net/wiki/Tevaris's_planet) |  |  |  | plains\* |  | Visited by a Prior who turned out to be Daniel. |
 | [Tok'ra homeworld](https://www.gateworld.net/wiki/Tok'ra_homeworld) |  | 11 |  | plains\* |  | A glittering Tok'ra city (in the timeline of "Continuum"). |
-| [Tollan (planet)](https://www.gateworld.net/wiki/Tollan_(planet)) | `FgakKR` | 2 | 06-33-27-37-11-18 | volcanic (hostile) |  | The first Tollan home, made uninhabitable when its orbit shifted; massive volcanism. |
+| [Tollan (planet)](https://www.gateworld.net/wiki/Tollan_(planet)) | `FgakKR` | 2 | 06-33-27-37-11-18 | volcanic (hostile) |  | The first Tollan home, made uninhabitable when its orbit shifted, after the next world destroyed itself with a gift of theirs; massive volcanism. † |
 | [Tollana](https://www.gateworld.net/wiki/Tollana) | `DcHVRY` | 2 | 04-29-08-22-18-25 | plains\* |  | The second Tollan home; settled by ship, the Nox built its gate; destroyed by Anubis. |
 | [Utopian planet](https://www.gateworld.net/wiki/Utopian_planet) | `CORKNJ` |  | 03-15-18-11-14-10 | heath\* |  | P5X-777: a Furling building on the edge of a huge precipice, with an arch to the moon. |
 | [Vagonbrei](https://www.gateworld.net/wiki/Vagonbrei) | `CHBLSd` |  | 03-08-02-12-19-30 | forest\* |  | A village of corpses killed by a sleeping sickness. |
