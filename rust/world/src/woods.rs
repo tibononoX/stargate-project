@@ -355,7 +355,7 @@ impl Woods {
     pub fn lying(&mut self, p: &Placed, chart: &Chart, t: Tile, lie: &[(Standing, [f64; 2])], out: &mut Vec<Option<[f64; 2]>>) {
         let squares = self.grower.squares(p, t);
         out.clear();
-        Ground::lent(p, |ground| {
+        Ground::lent_to_frame(p, |ground| {
             let mut high = |x: f64, z: f64| {
                 let d = chart.way([x, z], p.globe.radius);
                 ground.hold(p, d, |k| squares.iter().find(|q| q.0 == k).map(|q| &*q.1)).then(|| ground.bed(p, d))

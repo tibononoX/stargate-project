@@ -92,6 +92,12 @@ fn rockBlock_(at: vec3f, high: f32, wide_: f32, lean: f32, n: i32) -> RockBlock_
 fn rockBack_(b: RockBlock_, at: vec3f, most: f32) -> f32 {
   return clamp(most * b.back + dot(b.leans, at - b.mid) * min(1.0, 0.5 * most), 0.0, most);
 }
+// Whether what `rockWallMet_` met last is a ledge: a bed's top or its underside, come to from another bed.
+var<private> onLedge_: bool = false;
+// How much nearer its face one comes for each metre on, the face leaning as it does.
+fn rockNears_(b: RockBlock_, way: vec3f, into: f32, most: f32) -> f32 {
+  return max(into - dot(b.leans, way) * min(1.0, 0.5 * most), 0.1);
+}
 // On from a place `at` of a wall that faces `out_`, the way `way`, its blocks standing back so much of what its stone has (`much`). `px`: a pixel there, m. As iceWallMet_ tells it.
 fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke_ {
   let cut: vec4f = rockCut_();
@@ -99,15 +105,18 @@ fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke
   let most: f32 = much * cut.z * (1.0 - lost(px, min(cut.x, cut.y)));
   var t: f32 = 0.0;
   var n: vec3f = out_;
+  onLedge_ = false;
   if (most > 0.03) {
     var b: RockBlock_ = rockBlock_(at, cut.x, cut.y, cut.w, 7401);
     let step_: f32 = most / (5.0 * into);
     var was: vec3i = b.id;
+    var gaps: vec2f = vec2f(b.gap);
     n = normalize(out_ + b.leans);
     for (var i: i32 = 0; i < 6; i++) {
       let here: vec3f = at + way * t;
       if (i > 0) {
         b = rockBlock_(here, cut.x, cut.y, cut.w, 7401);
+        gaps = vec2f(gaps.y, b.gap);
       }
       let past: f32 = t * into - rockBack_(b, here, most);
       if (past >= 0.0) {
@@ -115,25 +124,36 @@ fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke
         if (i > 0 && any(b.id != was)) {
           // (In by its side: where that is, by halves; by whole steps the side was hatched in lines.)
           var lo: f32 = t - step_;
-          var hi: f32 = t;
+          let seen_: f32 = t;
+          var hi: f32 = seen_;
           for (var j: i32 = 0; j < 4; j++) {
             let half_: f32 = 0.5 * (lo + hi);
             let c: RockBlock_ = rockBlock_(at + way * half_, cut.x, cut.y, cut.w, 7401);
             if (any(c.id != b.id)) {
               lo = half_;
+              gaps.x = c.gap;
+              was = c.id;
             } else {
               hi = half_;
+              gaps.y = c.gap;
               b = c;
             }
           }
-          t = hi;
+          // (Then by how far off it either place is, and a few millimetres into its block: left at the last half, a sixteenth of a step, its paint was cut in slices two
+          // centimetres wide, each a little aside of the next, as combs all over steep slate: ticket 270.)
+          t = mix(lo, hi, gaps.x / max(gaps.x + gaps.y, 1e-5)) + 0.005;
           let deep: f32 = t * into - rockBack_(b, at + way * t, most);
+          onLedge_ = deep > 0.03 && was.y != b.id.y;
+          // (Come into its block before its face: it is its face that is met, farther on.)
+          if (deep < 0.0) {
+            t = min(t - deep / rockNears_(b, way, into, most), seen_);
+          }
           // (A ledge's top is rock too, too narrow for grass: never told as level ground.)
           // (A side that looks away is a corner's: the one towards the eye. Its paint, laid as on the face before it, was pulled long.)
           let side: vec3f = select(b.side, normalize(out_ - 1.5 * vec3f(way.x, 0.0, way.z)), dot(b.side, way) > -0.02);
           n = normalize(mix(n, side + select(0.0, 1.9, side.y > 0.5) * out_, smoothstep(0.01, 0.07, deep)));
         } else {
-          t = max(t - past / into, 0.0);
+          t = clamp(t - past / rockNears_(b, way, into, most), max(0.0, t - step_), t);
         }
         break;
       }
