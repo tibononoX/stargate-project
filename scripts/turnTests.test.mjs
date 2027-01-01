@@ -3,9 +3,9 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { keep, stillTo } from './rustTests.mjs';
+import { keep, stillTo, usually } from './rustTests.mjs';
 import { gone, plan } from './turnSteps.mjs';
-import { follow, heard, now, round, tell, wanted, whole } from './turnTests.mjs';
+import { first, follow, heard, now, round, tell, wanted, whole } from './turnTests.mjs';
 import { brief, lasts } from './turnTold.mjs';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -31,8 +31,18 @@ test('what is left: the programs by their last times, one never seen as its crat
   expect(stillTo(todo, new Set(['desk:sea']))).toEqual({ left: 40_500, crates: 1 });
   expect(stillTo([])).toEqual({ left: 0, crates: 0 });
   expect(stillTo([{ name: 'desk', unit: 'new', crate: 7 }])).toEqual({ left: 7000, crates: 1 });
+  // Nothing named: nothing foretold.
+  expect(first({ words: ['--all'] }, {}, {}, '.')).toEqual({});
   // Of most nothing is known: the session's words are better.
   expect(stillTo([{ name: 'ui', unit: 'a' }, { name: 'ui', unit: 'b' }, todo[0]])).toEqual({ unsure: true, left: 100_000, crates: 2 });
+});
+
+test('a program goes by the middle one of its last five where it is to run, the laptop or here', () => {
+  const ran = (seconds, away) => ({ seconds, ...(away && { away: true }) });
+  const all = [ran(300), ran(50, true), ran(100), ran(40, true), ran(110), ran(90), ran(105), ran(900), ran(900), ran(900)];
+  expect([usually(all), usually(all, true)]).toEqual([105, 50]);
+  // Never seen there, by the other's; never at all, not known.
+  expect([usually(all.slice(0, 1), true), usually([])]).toEqual([300, undefined]);
 });
 
 const MIN = 60_000;
@@ -47,6 +57,9 @@ test('how long it should take: the tests, their build by its session\'s own, the
   expect(whole(tests, round(past, 'sea'))).toBe(6.5 * MIN);
   expect(whole(tests, round(past, 'sea', ['build', 'game']))).toBe(8.5 * MIN);
   expect(whole(tests, round([], 'sky'))).toBe(5 * MIN + 100_000);
+  // The laptop's builds are its own.
+  const far = [...past, ...[5, 5, 5].map((m) => done('sea', [['build', 0], ['test', m]], 10, { away: true }))];
+  expect([whole(tests, round(far, 'sea')), whole(tests, round(far, 'sea', [], true))]).toEqual([6.5 * MIN, 10.5 * MIN]);
   // Nothing changed since they passed: some seconds, but for what else is built.
   expect(whole({ left: 0, crates: 0 }, round(past, 'sea'))).toBe(5000);
   expect(whole({ left: 0, crates: 0 }, round(past, 'sea', ['build']))).toBe(MIN);
@@ -107,6 +120,7 @@ test.runIf(existsSync(path.join(import.meta.dirname, '..', 'rust', 'Cargo.toml')
   try {
     // (Its own script by that name: it says what is left as the real one does. What the real one foretells is asked of this very checkout.)
     keep(path.join(at, 'tests-passed'), 'rules', 'lib', 'aa', { at: Date.now(), who: 'sea', seconds: 3, tests: 1 });
+    keep(path.join(at, 'tests-passed'), 'rules', 'lib', 'bb', { at: Date.now() - 1000, who: 'sea', seconds: 9, tests: 1, away: true });
     const script = path.join(at, 'rustTests.mjs');
     writeFileSync(script, `import { tell } from ${JSON.stringify(`file:///${path.join(import.meta.dirname, 'turnTests.mjs').replaceAll('\\', '/')}`)};
       tell(process.env.STARGATE_TURNS, process.env.STARGATE_TICKET, { at: Date.now(), left: 777000, crates: 0, of: 1 });

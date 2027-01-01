@@ -208,9 +208,16 @@ export function keep(dir, name, unit, mark, told) {
   for (const old of all.filter((p) => p.print !== mark).slice(29)) rmSync(path.join(at, `${old.print}.json`), { force: true });
 }
 
+/** How long a program takes in the one place or the other, seconds: the middle one of its last five there, for the laptop takes from half to twice as long as this computer, and either varies as
+ *  much by what runs beside (the owner, 2027-01-01: "look into our job time estimates"; by the very last one, wherever that was, until then: docs/workflow/1-a-turn.md). Never there, by the other's. */
+export function usually(all, away = false) {
+  const there = all.filter((p) => Boolean(p.away) === away);
+  const of = (there.length ? there : all).slice(0, 5).map((p) => p.seconds).sort((a, b) => a - b);
+  return of[Math.floor(of.length / 2)];
+}
 /** One of a crate none of whose programs was ever seen to pass, seconds. */
 const NEW = 30;
-/** What `todo` comes to but those that `ran`: ms by their last times, one never seen by its crate's middle one (`crate`); how many crates are not begun, each to be built before its
+/** What `todo` comes to but those that `ran`: ms by their usual times (`last`), one never seen by its crate's middle one (`crate`); how many crates are not begun, each to be built before its
  *  first; `unsure`, most of them nothing is known of. */
 export function stillTo(todo, ran = new Set()) {
   const over = (t) => ran.has(`${t.name}:${t.unit}`);
@@ -277,16 +284,19 @@ async function main(args) {
   for (const [name, unit] of runs.map((a) => a.split(':')).filter(there)) {
     const m = mark(name, unit);
     const was = args.includes('--all') ? undefined : passed(dir, name, unit, m);
-    const last = kept(dir, name, unit).all[0]?.seconds;
+    const { all } = kept(dir, name, unit);
+    const [here, there] = [usually(all), usually(all, true)];
+    const last = process.env.STARGATE_AWAY ? there : here;
     if (was) { left++; run[`${name}:${unit}`] = 'passed'; saved += was.seconds; if (list && !foretell) console.log(`  as it was  ${name}:${unit}, passed ${new Date(was.at).toLocaleString('sv').slice(0, 16)} by ${was.who}`); }
-    else { todo.push({ name, unit, mark: m, last }); if (list && !foretell) console.log(`  to run     ${name}:${unit}${last === undefined ? '' : `, ${long(last)} the last time`}`); }
+    else { todo.push({ name, unit, mark: m, last, there }); if (list && !foretell) console.log(`  to run     ${name}:${unit}${last === undefined ? '' : `, ${long(last)} as a rule`}`); }
   }
   for (const t of existsSync(dir) ? todo.filter((x) => x.last === undefined) : []) {
     const known = readdirSync(dir).filter((d) => d.startsWith(`${t.name}-`)).flatMap((d) => kept(dir, t.name, d.slice(t.name.length + 1)).all[0]?.seconds ?? []).sort((a, b) => a - b);
     if (known.length) t.crate = known[Math.floor(known.length / 2)];
   }
   if (foretell) {
-    console.log(JSON.stringify(stillTo(todo)));
+    // (`there`, the same on the laptop.)
+    console.log(JSON.stringify({ ...stillTo(todo), there: stillTo(todo.map((t) => ({ ...t, last: t.there }))).left }));
     return 0;
   }
   const known = todo.reduce((s, t) => s + (t.last ?? 0), 0);
@@ -294,7 +304,7 @@ async function main(args) {
   const old = before.map((a) => a.split(':')).filter(there).filter(([name, unit]) => !passed(dir, name, unit, mark(name, unit))).map((a) => a.join(':'));
   if (old.length) console.log(`passed before the mend, not run since, to be told so to merging: ${old.join(', ')}`);
   if (!list) keepRun(dir, root, run);
-  console.log(`${left} left out, unchanged since they passed (${long(saved)}); ${todo.length} to run${known ? `, some ${long(known)} by their last times` : ''}`);
+  console.log(`${left} left out, unchanged since they passed (${long(saved)}); ${todo.length} to run${known ? `, some ${long(known)} by their usual times` : ''}`);
   if (list || !todo.length) return 0;
 
   // (In the laptop's place, the turn says so: what changed of the folder is sent there, and cargo runs there. docs/workflow/16-the-laptop.md.)
@@ -353,7 +363,7 @@ async function main(args) {
         console.log(`  ${r.ok ? 'passed' : 'FAILED'}  ${name}:${unit}, ${r.passed} tests, ${long(r.seconds)}${same ? '' : ' (changed since: not kept)'}`);
         run[`${name}:${unit}`] = r.ok ? 'passed' : 'failed';
         if (!r.ok) { wrong++; console.log(why(r.said).join('\n')); }
-        else if (same) keep(dir, name, unit, m, { at: Date.now(), who: process.env.STARGATE_TURN ?? 'a session', seconds: r.seconds, tests: r.passed });
+        else if (same) keep(dir, name, unit, m, { at: Date.now(), who: process.env.STARGATE_TURN ?? 'a session', seconds: r.seconds, tests: r.passed, ...(far && { away: true }) });
       }
       keepRun(dir, root, run);
       tellLeft();
