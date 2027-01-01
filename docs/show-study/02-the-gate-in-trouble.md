@@ -93,6 +93,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Last through the gate, a charge on the DHD**, so that no one reads where they went (6.09).
 - **A false address left where a thief will read it**: it leads to a cell (6.18).
 - **The dead laid on a scaffold before the gate**: its opening burst takes them (6.09).
+- **The last sign changed**: while an enemy dials, one puts another address under his hands, and he steps out into a blizzard on a world of ice (8.03).
+- **The gate itself is taken**: a small beacon stuck to it, a light, and it is gone, into the hold of a hidden ship. Those who are away can still open a way home, and are told not to come; they go to the refuge, or home by ship. Since then a device beside it stops that (8.10).
+- **Radio passes only while a gate is open**: two sides of a plan are set in those minutes, in a tongue the listeners do not know (8.05).
 
 ## Where the episodes disagree
 

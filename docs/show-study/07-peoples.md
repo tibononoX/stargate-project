@@ -25,6 +25,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **Anubis was sent back by those above**, halfway: there is nothing under the hood (6.22). He is the one who keeps no law.
 - **One works beside us as a friend**, and is found out because her machine works too well (7.14).
 - **A lord grows old**: he calls for a servant long dead, and his first man goes to offer himself to another (7.02).
+- **One lord's man sits where a general sat**, and sets two countries against each other. The sign was small: he no longer needed his glasses (8.14).
+- **A lord asks for shelter**, with nothing left but what he knows (8.01). Another helps in secret against his own master (8.17).
 
 ## The Jaffa
 
@@ -38,6 +40,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **Two kept alive three days by one creature**, given from one to the other (6.19).
 - **The women of Ha'ktyl**: their lord burns girls at birth, and a priestess, free to travel for her god, has carried them away for thirty years. To lead is settled by a fight; mercy may end it (7.10).
 - **The league of three breaks**: each thinks the other gave the refuge away. The free Jaffa want a base of their own, for under ours they only changed masters (7.16).
+- **Dakara**: the holiest ground, where the first of them was given a symbiote. To take it is to prove the gods false. The chiefs are won one by one, at night, round a fire in a tent; it is taken by surprise, and keeping it is harder (8.16).
+- **Free at last**: nobody is to kneel to anyone. Then the hard part: peoples who fought for ages, a council, a city to build (8.18).
 
 ## Those who are stronger than both
 
@@ -100,6 +104,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | Pangar | Not told | A courteous, modern people, proud of its medicine | The addresses of worlds they know by name only | 6.10 |
 | The travellers of Vis Uban | Not told | Tents in a ruin | To trade tales; they claim nothing | 7.01 |
 | The people of the link | Ireland, by their words | A dome in a poisoned world | Nothing, and that is the trouble | 7.05 |
+| The people of Tegalus | Not told | Two countries in a cold war, a sect that waits for the gods | One's arms, more than one's food | 8.05 |
+| Arkhan's people | Not told | A stone village | To keep their king, whatever he is | 8.13 |
 | P3X-367 | Not told | The last of a plague, whom a goddess "heals" | The next sitting | 6.16 |
 | Hebridan, by its castaways | Celts | Richer than we are in ships; two races live there as one, since those others freed them | To go home | 6.18 |
 | Tagrea | Egypt's | Cities, missiles, and no history older than 300 years: they burnt it | To be left alone, say some; to know, say others | 6.20 |

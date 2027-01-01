@@ -115,6 +115,16 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | P3X-666 7.17 | In a clearing | Grass and trees; a city's walls a walk away | Wood and ruins | A flying eye that calls its masters |
 | P3X-439 7.21 | At the top of some steps | A seated giant with no head, a colonnade | Open land | Ships, soon |
 | Praclarush Taonas 7.22 | Under the lava | A half bubble of rock on a plain of fire | Lava everywhere, under a swollen red star | Heat, rays, a roof that gives way |
+| Orilla 8.02 | None shown: one comes by ship | A new town of the Asgard, on its first day | Woods under a pale sky | The machines that fell there first |
+| KS7-535 8.03 | In the open | White | Ice and a blizzard | Cold that kills at the foot of the gate |
+| P2X-887 8.04 | In a forest | Trees, and nothing else | Woods; the rooms are below, reached by rings alone | An ambush at the gate; no way out from inside |
+| Tegalus 8.05 | In the court of a museum, behind a rope | A guide and visitors, staring | Cities, roads, a house by a pond | A war of missiles, begun by one's coming |
+| The third refuge 8.08, 8.11 | On a platform in a hall inside a mountain | Concrete, great doors | Wooded slopes | Whoever one lets in |
+| The women's second world 8.09 | In open ground near woods | One large tent | Meadow and trees | An ambush, and the gate held |
+| P4S-161 8.10 | At the top of some steps | The dead, without a wound | Bushes, a camp | Poison through the gate |
+| The moon of the sale 8.12 | None | Two buyers and a chest | Bare ground | Gliders |
+| Arkhan's world 8.13 | In a clearing, its DHD some way off in tall grass | Hunters with crossbows rising out of the grass | Woods, a river gorge, a stone village on high ground | A lord coming back for what was his |
+| Dakara 8.16 | Near the temple | A temple of great columns, ruins in a ring | Barren | Whoever holds it is besieged |
 
 ## What they have in common
 

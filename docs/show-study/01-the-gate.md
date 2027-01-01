@@ -14,6 +14,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **Fire and noise follow through it**: a glider's shot comes out on the ramp behind the last man (2.18), bullets too (2.21).
 - **Opened by someone who needs no dialling**, it fills at once, with no plume and no turning (2.21).
 - **One leaves it at the speed one went in** (4.03). Wind, sand and shots blow out of an open gate into the room or the land behind it (4.15, 4.17).
+- **The far gate trembles too**: each call to a gate nobody knows of leaves a small quake where it lies. Eight calls laid beside the records of quakes gave its place under the ice (8.19).
 
 ## How one dials
 
@@ -72,3 +73,4 @@ Its own page now: [11, addresses](11-addresses.md).
 - The Nox open it from afar with nobody at the DHD (1.08, 1.17).
 - **Of two gates on one world, the one with a DHD rules.** Joined to it, it answers for the whole world and the other goes dumb; its owners joined it only when they used it, and nobody noticed for over a month (4.07).
 - **The gates talk among themselves**: now and then one calls others, to pass on how the stars have drifted. Two hours are enough to reach them all (7.09).
+- **All of them, at once**: a virus once sent from gate to gate can be turned to open every gate of the galaxy in the same moment, and what goes in at one comes out at all (8.17).
