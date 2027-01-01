@@ -59,11 +59,11 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   let round_: f32 = min(c.deep.z + 0.45, 1.2 * c.deep.w - 0.2);
   if (round_ > 0.0) {
     // (Spreading out of the head like a trumpet, thin over most of its way: as a plate it floated over a thin neck, as deep all over it was a bowl.)
-    let deep_: f32 = 0.05 + 14.0 * pow(min(round_, 0.6), 4.0);
+    let deep_: f32 = 0.09 + 14.0 * pow(min(round_, 0.6), 4.0);
     let off: f32 = high - 0.88 * tops.w;
     // (All but level on top, its underside rising to the rim.)
     let cap: f32 = min(4.0 * round_, min(0.45 * (off - 0.3 + 1.4 * deep_), 0.3 - off));
-    if (cap > out.into) { out = Field_(cap, 9.0, clamp(0.5 + 0.6 * off / deep_, 0.0, 1.0), min(0.3 * deep_, 0.3), 0.04 + min(0.15 * deep_, 0.2), 0.05); }
+    if (cap > out.into) { out = Field_(cap, 9.0, clamp(0.5 + 0.6 * off / deep_, 0.0, 1.0), min(0.3 * deep_, 0.3), 0.04 + min(0.25 * deep_, 0.35), 0.05); }
   }
   // (Middle: a sheet, small heaps with sky between them where it is thin, whole and rolling the deeper in it.)
   let half_: f32 = 0.04 + 0.6 * k.y;
