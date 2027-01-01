@@ -53,7 +53,7 @@ marked on it with their signs and figures where it is highest, lowest and comes 
 alone, off all that is told there.
 
 **The bodies' own orbits** (`hud_orbits.rs`; the owner, 2026-12-27: "projected bodies orbit lines (lines needs to be discreet) outside, the real trajectory the bodies follows … For moons, stars too when appropriate"), an
-option under the gear, off at first: in space, each planet's way round its star, each moon's round its planet, each star's round the others', by the sums that move them (`SkySystem::way_round`), laid through the body as it is seen: a
+one of the ship's settings, off at first: in space, each planet's way round its star, each moon's round its planet, each star's round the others', by the sums that move them (`SkySystem::way_round`), laid through the body as it is seen: a
 thin pale line, 113 places of each, closest by one another where it is nearest the eye; none where a body or the world hides it, none of a way seen smaller than 16 points across.
 
 ## What is modular
