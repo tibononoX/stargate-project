@@ -79,12 +79,13 @@ impl Scene {
         if self.aside.standing.and_then(|s| s.stood).is_none() {
             return [0.0; 2];
         }
-        self.aside.smooth.ahead(self.pictures.size)
+        self.aside.smooth.ahead(self.pictures.size, self.pictures.sizes().points())
     }
     fn aside(&mut self, queue: &crate::writes::Queue) {
         let Some(s) = self.aside.standing else { return };
         self.aside.smooth.clock = s.clock;
         self.aside.smooth.open = s.open;
+        self.aside.smooth.points = self.pictures.sizes().points();
         let (by, mut block) = self.aside.smooth.step(s.stood, self.pictures.size);
         block.walls = (1.0 + self.aside.smooth.turn(9) as f32) * if self.aside.walls.laid { 1.0 } else { -1.0 };
         let (mut see, mut way) = (s.see, s.way);
@@ -116,7 +117,13 @@ impl Scene {
             When::Marched => self.clouds.marched() && !self.beside_only,
             When::Dotted => self.dots_told() > 0,
             When::Watered => !self.watered.is_empty() && !self.beside_only,
-            When::Always | When::Shown => FRAME[k].name != "walls" || !self.trust.rock_anew,
+            When::Smaller => self.pictures.sizes().smaller(),
+            When::Always | When::Shown => match FRAME[k].name {
+                "walls" => !self.trust.rock_anew,
+                // (Kept for the next frame where that one goes on with it: each frame smoothed alone, nothing read it.)
+                "keep" => self.aside.smooth.edges == crate::smooth::Edges::Frames,
+                _ => true,
+            },
         };
         self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
     }

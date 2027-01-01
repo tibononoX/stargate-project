@@ -129,6 +129,11 @@ impl Scene {
     pub fn clouds_late(&self) -> bool {
         self.clouds.map.as_ref().is_some_and(WeatherMap::late)
     }
+    /// What of its map and of its passes is not there.
+    pub fn clouds_wait(&self) -> String {
+        let passes: Vec<&str> = crate::list::FRAME.iter().filter(|p| matches!(p.when, crate::list::When::Clouded | crate::list::When::Marched) && !self.programs.ready(p)).map(|p| p.name).collect();
+        format!("{}; passes not ready: {passes:?}", self.clouds.map.as_ref().map_or("none".into(), WeatherMap::waits_for))
+    }
     /// What was wrong with its map's programs, if anything.
     pub fn clouds_failed(&self) -> Option<&str> {
         self.clouds.map.as_ref().and_then(|m| m.failed())

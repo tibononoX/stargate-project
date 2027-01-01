@@ -11,7 +11,7 @@ use super::{ground, metres, sights, stands};
 use crate::look::{self, AMBER, CYAN, SECOND, TEXT, UNIT, WHITE};
 
 /// The leg in hand is told in the corner for so long as it begins, s.
-const TOLD: f64 = 8.0;
+pub(super) const TOLD: f64 = 8.0;
 /// Farther than this on foot, m, one's own ship on that world is named with it.
 const LONG: f64 = 20_000.0;
 

@@ -12,6 +12,8 @@ pub enum Res {
     WallsWere,
     /// The land's depth, its marks with it (a stencil).
     Depth,
+    /// That at the window's size, where the frame is drawn at fewer points than the window has (`pictures::Size`); else `Depth` itself.
+    Near,
     Colour,
     /// The water near the eye as it lies seen from above; the depth of its moved top (`waters.rs`).
     Beds,
@@ -109,6 +111,8 @@ pub enum When {
     Dotted,
     /// Only where some of the land near may lie under water (`waters.rs`).
     Watered,
+    /// Only where the frame is drawn at fewer points than the window has.
+    Smaller,
 }
 
 pub struct Pass {
@@ -180,9 +184,11 @@ pub const FRAME: &[Pass] = &[
     // (None while the sun is not near the view.)
     drawn("rays", &["rays"], &[Res::Smoothed, Res::Depth], &[(Res::Shafts, true)], None),
     drawn("tone", &["tone"], &[Res::Colour, Res::Smoothed, Res::Shafts, Res::Depth], &[(Res::View, true)], None),
+    // (The depth for what is laid over the view: at its size.)
+    Pass { when: When::Smaller, ..drawn("near", &["near"], &[Res::Depth, Res::View], &[], Some((Res::Near, Deep::New))) },
     // (What its HUD lays on the land itself, by the depth it was drawn with; the line round what the use key would act on. What is seen of the jumper's speed: the air its nose heats, the grains it goes by in space. Then its HUD on its glass, at the glass's depth: what the
     // cockpit has nearer hides it; a display's pane asks how much land is behind it, a name on the land how bright.)
-    drawn("hud", &["onland", "outlined", "sped", "hud"], &[Res::Depth, Res::Smoothed], &[(Res::View, false)], Some((Res::Depth, Deep::Read))),
+    drawn("hud", &["onland", "outlined", "sped", "hud"], &[Res::Depth, Res::Smoothed], &[(Res::View, false)], Some((Res::Near, Deep::Read))),
     drawn("keep", &["keep"], &[Res::Smoothed], &[(Res::History, true)], None),
     Pass { when: When::Shown, ..drawn("show", &["show"], &[Res::View], &[(Res::Screen, true)], None) },
 ];

@@ -15,9 +15,9 @@ A world's weather as pictures on the card: over the whole world and finer round 
 - `draw/shaders/weather_seen.wgsl`
 - `desk/tests/weather_map.rs`
 
-**Door**: `WeatherMap` (`new`, `laid` and `begun` (the same in two: all but its programs, on any thread, then those asked for), `rained`, `beat`, `whole`, `late` (a window still to be moved), `failed`, `bytes`, its `views`, `told` and `smooth` by the names of `READ`), `asked` (tests and tools alone); in a shader, `weatherSeen`
+**Door**: `WeatherMap` (`new`, `laid` and `begun` (the same in two: all but its programs, on any thread, then those asked for), `rained`, `beat`, `whole`, `late` (a window still to be moved), `failed`, `bytes`, its `views`, `told` and `smooth` by the names of `READ`), `waits_for` (what of it is not there, in words; with its passes', `Scene::clouds_wait`: for who waited in vain, `desk::clouded`), `asked` (tests and tools alone); in a shader, `weatherSeen`
 
-Door sum: `0b573a5a`
+Door sum: `ba93ad31`
 
 ## In and out
 

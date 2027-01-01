@@ -38,6 +38,12 @@ fn settings_are_written_and_read_again() {
     let old = Settings::read(r#"{"game":{"clock":"Held","wide":70,"units":"Feet"},"sound":{"whole":0.5}}"#);
     assert_eq!((old.game.wide, old.game.units, old.sound.whole, old.game.person), (70.0, Units::Feet, 0.5, Person::Man));
     assert!(!old.written().contains("clock"));
+    // (A quality has all the points of the window; fewer are the player's own pick, kept.)
+    use ui::settings::Drawn;
+    let low = Settings::read(r#"{"graphics":{"quality":"Low","land":"Low","ground":"Low","trees":"Low","grass":"Low"}}"#).graphics;
+    assert_eq!((low.drawn, low.drawn.points()), (Drawn::Window, None));
+    let own = Settings::read(r#"{"graphics":{"quality":null,"land":"Low","drawn":"P1080"}}"#).graphics;
+    assert_eq!((own.quality, own.drawn, own.drawn.points()), (None, Drawn::P1080, Some(1920 * 1080)));
 }
 
 #[test]
@@ -521,7 +527,7 @@ fn where_one_goes_is_on_the_compass() {
     let mut t = 0.0;
     let mut far = |s: &mut Screens, set: bool| {
         t += 0.05;
-        let compass = Some(ui::ground::Compass { heading: 30.0, to: set.then_some(ui::ground::Pointed { bearing: 60.0, far: 4240.0, rise: 300.0, sign: ui::going::Sign::Gate }) });
+        let compass = Some(ui::ground::Compass { heading: 30.0, to: set.then_some(ui::ground::Pointed { bearing: 60.0, far: 4240.0, rise: 300.0, sign: ui::going::Sign::Gate }), beside: Default::default() });
         s.frame(&mut Input { size: [1920, 1080], time: t, ..Input::default() }, &Here { compass, ..Here::default() });
         s.told.as_ref().is_some_and(|told| told.told(true).contains("4.2 km"))
     };
@@ -537,7 +543,7 @@ fn a_mark_is_made_and_seen_on_the_planet_s_ball() {
     let world = Place::world("3000").expect("a world");
     let mut here = Here {
         map: Some(ui::Map { world: "World 3000".into(), seed: 3000, now: 1.765e12, chart: Some(ui::Chart { radius: 6100.0, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]), ..Default::default() }), ..Default::default() }),
-        places: ui::Places { marks: Some(Default::default()), land: 1, made: None, going: None },
+        places: ui::Places { marks: Some(Default::default()), land: 1, made: None, going: None, said: None },
         ..Here::default()
     };
     let env = rules::environment::seeded_planet(3000);

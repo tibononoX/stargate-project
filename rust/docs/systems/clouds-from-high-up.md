@@ -12,9 +12,9 @@ A world's clouds as one sees them from orbit and from very high, and far off fro
 - `desk/src/clouded.rs`, `desk/src/clouded_before.rs`, `desk/src/clouded_balls.rs`, `desk/src/clouded_home.rs`
 - `desk/tests/clouds.rs`
 
-**Door**: `draw::clouds`: `Block`, `Clouds`, `Laid` (one world's put on the card by a job, no scene's yet); `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `whole_of`, `coarser`; `columns`: `Columns` (the windows of [the clouds near](the-clouds-near.md)); `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`, `clouds_late` (its map still to be made finer round the eye). `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`. `desk::clouded_home`: `Home`; `Afar::home_beat`, `home_or`.
+**Door**: `draw::clouds`: `Block`, `Clouds`, `Laid` (one world's put on the card by a job, no scene's yet); `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `whole_of`, `coarser`; `columns`: `Columns` (the windows of [the clouds near](the-clouds-near.md)); `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`, `clouds_late` (its map still to be made finer round the eye), `clouds_wait` (what of it and of its passes is not there, in words). `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`. `desk::clouded_home`: `Home`; `Afar::home_beat`, `home_or`.
 
-Door sum: `84df76b0`
+Door sum: `67a59955`
 
 ## In and out
 
