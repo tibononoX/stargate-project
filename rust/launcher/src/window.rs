@@ -449,6 +449,26 @@ impl ApplicationHandler<Heard> for Program {
 mod tests {
     use super::*;
 
+    /// Another version out: Play is the one here still, Update under the menu brings the other, and is nowhere else.
+    #[test]
+    fn an_update_is_asked_for_by_its_own_button() {
+        let pressed = |s: &State, at: [f32; 2]| {
+            let (mut d, mut shown, mut asked) = (Drawn::new(), Shown { settings: true, ..Shown::default() }, vec![]);
+            let at = pos2(at[0], at[1]) * UNIT;
+            let button = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+            for (k, events) in [vec![], vec![Event::PointerMoved(at)], vec![button(true)], vec![button(false)]].into_iter().enumerate() {
+                d.lay([1080, 645], RawInput { time: Some(k as f64 * 0.1), events, ..RawInput::default() }, s, [0, 0], &mut shown);
+                asked.append(&mut shown.asked);
+            }
+            asked
+        };
+        let none = State { at: At::Ready, ..State::default() };
+        let out = State { next: Some(("0.3.0".into(), 0, vec![])), ..none.clone() };
+        let (play, update) = ([page::BRANCH[0], page::BRANCH[1] - 4.3], [page::BRANCH[0], page::BRANCH[1] + 3.45]);
+        assert_eq!((pressed(&out, play), pressed(&out, update)), (vec![Asked::Work(Do::Play(None))], vec![Asked::Work(Do::Update)]));
+        assert_eq!((pressed(&none, play), pressed(&none, update)), (vec![Asked::Work(Do::Play(None))], vec![]));
+    }
+
     /// A seed written and chosen is played, figures alone taken; none written, nothing is; the save chosen, it is the save's.
     #[test]
     fn a_seed_is_written_and_played() {

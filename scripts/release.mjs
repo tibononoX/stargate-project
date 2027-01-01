@@ -213,6 +213,36 @@ export function news(cards, came, has) {
   const all = came ? cards.filter((c) => came.has(id(c))) : cards.filter((c) => has.has(id(c))).slice(0, FIRST);
   return all.slice(0, 500).map((c) => ({ name: c.names.join(', ').slice(0, 200), says: c.says.slice(0, 1000) }));
 }
+/** What an entry is, by its own words: something new, the game smoother, or a fault gone. */
+export function kind({ names, says }) {
+  const text = `${names.join('. ')}. ${says}`;
+  if (/\b(smooth(er|ly)|faster|quicker|lighter|less (work|memory|often)|fewer|hitch\w*|stutter\w*|jerks?|frame rate|runs better|slows? the game|slows down)\b/i.test(text)) return 'smoother';
+  return /\b(no longer|no more|not an?|instead of|stays?|comes? back|had again|kept|whole|without|right)\b/i.test(text) ? 'fixed' : 'new';
+}
+const KINDS = ['new', 'smoother', 'fixed'];
+/** The changelog: each version that went out, the newest first, what came in with it sorted by its kind. `versions`: each with `has`, the commits it brought, and `own`, what those say of
+ *  themselves, for one that no card tells of (a mend made on `live`). Of the very first, the last few things: all before it was the game being made. */
+export function log(cards, versions) {
+  return versions.slice(0, 100).map(({ version, at, has, own = [] }, k) => {
+    const came = cards.filter((c) => has.has(c.id.slice(0, 9)));
+    const told = (came.length ? came : own).slice(0, k === versions.length - 1 ? FIRST : 500).map((c) => ({ kind: kind(c), name: c.names.join(', ').slice(0, 200), says: c.says.slice(0, 1000) }));
+    return { version, at, news: told.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind)) };
+  });
+}
+/** What commits say of themselves to who plays. */
+function ownWords(from, to) {
+  const line = (text, name) => new RegExp(`^${name}: *(.+)$`, 'm').exec(text)?.[1].trim();
+  const all = git(import.meta.dirname, 'log', '--no-merges', '--format=%B%x1e', `${from}..${to}`).split('\x1e').map((c) => c.replaceAll('\r', ''));
+  return all.map((c) => ({ names: [line(c, 'Feature')], says: line(c, 'Friends') })).filter((c) => c.names[0] && c.says);
+}
+/** The versions that went out, and the one made now, each with what it brought since the one before. */
+export function versionsOf(made, out) {
+  const all = [{ version: made.version, commit: made.commit, at: made.at }, ...out.filter((v) => v.version !== made.version)];
+  return all.map((v, k) => {
+    const from = all[k + 1]?.commit ?? null;
+    return { ...v, has: between(from, v.commit), own: from ? ownWords(from, v.commit) : [] };
+  });
+}
 const between = (from, to) => new Set(git(import.meta.dirname, 'rev-list', from ? `${from}..${to}` : to).split('\n').map((c) => c.slice(0, 9)));
 
 /** Where a branch's releases are on the site (server/src/releases.ts). */
@@ -243,15 +273,15 @@ async function ask(at, what, body, headers = {}) {
 }
 const turnTo = (url, key, branch, number) => ask(line(url, branch), 'now', JSON.stringify(signed({ what: 'order', branch, now: number, at: Date.now() }, key)));
 
-/** Sends what was made and makes it the current one; what was done. `pause`: ms before a file cut on the way is sent again. */
-export async function send(dir, url, told = null, pause = 3000) {
+/** Sends what was made and makes it the current one; what was done. `pause`: ms before a file cut on the way is sent again; `changes`: its changelog (`log`). */
+export async function send(dir, url, told = null, pause = 3000, changes = null) {
   const key = keyOf(dir);
   const made = json(path.join(dir, 'made', 'made.json'));
   if (!made) throw new Error('nothing made to send yet: node scripts/release.mjs make');
   const [branch, at] = [made.branch, line(url, made.branch)];
   const has = await there(url, key, branch);
   if (has.commit === made.commit) throw new Error(`the site has it already: release ${has.number}`);
-  const list = { what: 'release', branch, number: Math.max(0, ...has.kept) + 1, version: made.version, commit: made.commit, at: made.at, news: told ?? [], parts: made.parts };
+  const list = { what: 'release', branch, number: Math.max(0, ...has.kept) + 1, version: made.version, commit: made.commit, at: made.at, news: told ?? [], ...(changes && { log: changes }), parts: made.parts };
   const begin = () => ask(at, 'list', JSON.stringify(signed(list, key)));
   let begun;
   try {
@@ -327,7 +357,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         if (real && has.version && !all().some((v) => v.version === has.version)) wentOut(has);
         if (real && made && all().some((v) => v.version === made.version)) throw new Error(`${made.version} is out already: make another`);
         const cards = json(path.join(beside(), 'progress', 'sent.json'), { cards: [] }).cards;
-        const did = await send(dir, at, made && news(cards, has.commit ? between(has.commit, made.commit) : null, made && between(null, made.commit)));
+        const did = await send(dir, at, made && news(cards, has.commit ? between(has.commit, made.commit) : null, made && between(null, made.commit)), 3000, made && log(cards, versionsOf(made, all())));
         if (real) wentOut(did);
         say(`${did.version} is the current one of ${did.branch} on ${at}, its release ${did.number}: ${did.files} files sent, ${mb(did.bytes)}; kept there: ${did.kept.join(', ')}`);
       }
