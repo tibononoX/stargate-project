@@ -41,7 +41,12 @@ fn main_() {
   if (near_ > 0.0) {
     open_ = mix(1.0, openAt(v_at, n), near_);
   }
-  open_ *= seaOpen(v_rel, normalize(d * fr.u_eyeFrame));
+  // (Its land, which the pages hold, by its own slopes: held to level ground, a steep wall turned from a low sun lay in its own shade, in stripes, ticket 299.)
+  if (waterKept() && h < fr.u_land.x + 0.5) {
+    open_ *= seaOpen(v_rel, normalize(d * fr.u_eyeFrame));
+  } else {
+    open_ *= landFaced_(v_rel, n, d);
+  }
   mapWide_ = px;
   gullyUp_ = d;
   var w: vec4f;
