@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
+use super::released::named;
 use super::runs::{MOST, Run};
 use super::{mark, text, whole, yes};
 
@@ -101,7 +102,7 @@ impl More {
         let t = n(v, "t").clamp(0.0, WEEK);
         self.lasted = self.lasted.max(t);
         if let Some(c) = v.get("computer") {
-            (self.version, self.fresh, self.processor) = (text(v, "version"), yes(v, "fresh"), text(c, "processor"));
+            (self.version, self.fresh, self.processor) = (named(&text(v, "version")), yes(v, "fresh"), text(c, "processor"));
         }
         if let Some(level) = v.get("settings").or(v.get("set")).map(|s| text(s, "graphics.quality")).filter(|l| !l.is_empty() && self.levels.last() != Some(l) && self.levels.len() < 20) {
             self.levels.push(level);

@@ -15,7 +15,7 @@ A world's trees on the card and in the picture: each tree of its pool (a kind at
 - `draw/shaders/climbers.wgsl`
 - `draw/shaders/shaped.wgsl`
 - `draw/shaders/bark.wgsl`
-- `draw/shaders/folded.wgsl`, `draw/shaders/gloss.wgsl`, `draw/shaders/snowed.wgsl`
+- `draw/shaders/folded.wgsl`, `draw/shaders/inside_leaf.wgsl`, `draw/shaders/gloss.wgsl`, `draw/shaders/snowed.wgsl`
 - `draw/shaders/pass/trees.wgsl`
 - `draw/shaders/pass/trees_corners.wgsl`
 - `draw/shaders/pass/trees_early.wgsl`
@@ -62,7 +62,7 @@ Who puts them there is a world flown over ([its page](a-world-flown-over.md): `d
 
 **Its bark** (`bark.wgsl`; docs/rust-plan/22-how-plants-look, PL5, 2026-12-25), the bushes' too: one of five pictures painted from its world's seed with its stones' (`draw/shaders/stones/looks/bark/`: ridges, plates, what peels, smooth, strings; layers 4 to 8 of `u_looks`, desk `dress.rs` `BARKS`), chosen and scaled by its species' own numbers (`barkWorn_`). Ridges, plates and strings are laid along the nearest of thirteen fixed ways to the one its wood runs (`barkWays_`: along its very way they swirled at a bend), from the side that faces there, two where they meet; what peels and what is smooth has no grain and is laid by the three axes. Its colours, dashes, a palm's rings, lichen and moss stay rules over it, moss in its furrows first. Plain until painted. A tree's own pictures from afar are still painted by the old text (`made/flora` `grownBark_bake`), whose mean tone is the same.
 
-**Its leaves** (`shrubs.wgsl`, the bushes' too): a tone a leaf, some worn at their tip, veins and a fold near (half as strong as a bush's: a crown is lit as one mass), and by its place in the crown, paler out in the sun, deeper inside (`sunned_`, in its pictures from afar as well). Waxed ones (`Leaf::waxed`: palms, ivies, evergreens, big leaves) carry near the sky's sheen and a soft glint of the sun, by the crown's mass (`gloss.wgsl`, over the ground's `mirrored.wgsl`).
+**Its leaves** (`shrubs.wgsl`, the bushes' too): a tone a leaf, some worn at their tip, a fold near (half as strong as a bush's: a crown is lit as one mass), and near their painted inside (`inside_leaf.wgsl`; docs/rust-plan/22-how-plants-look, part 13): one of five pictures (`draw/shaders/stones/looks/leaf/`: laddered, pleated, leathery, ribbed, crinkled; layers 9 to 13 of `u_looks`, desk `dress.rs` `LEAVES`), its rib along the middle, each leaf a run of it; told about its own mean, so a leaf is as light as without; which, by its species' leaf and wax (`sprayWears_`), and by its place in the crown, paler out in the sun, deeper inside (`sunned_`, in its pictures from afar as well). Waxed ones (`Leaf::waxed`: palms, ivies, evergreens, big leaves) carry near the sky's sheen and a soft glint of the sun, by the crown's mass (`gloss.wgsl`, over the ground's `mirrored.wgsl`).
 
 **Its snow** (`snowed.wgsl`, the bushes' and small plants' too; the owner, 2026-12-26): the season's, on what of it faces the sky, by its crown's mass, in clumps of some 0.4 m; the same near, in its pictures and as a dot (there eight bits of `v_group.x`). From which season on it lies where a tree stands is told in its turn, by so many times sixty-four whole ones: 0 never, 15 all year, each between a part of a step more by its own turn (`snowTold_` in `world/rules/creepPlaces.wgsl`, `Standing::snow`; two bits of its own in its cell, two of its wood's thickness).
 

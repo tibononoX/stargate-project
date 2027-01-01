@@ -1,5 +1,5 @@
 //! The pictures a world's stones wear (docs/plant-maker-plan/23-rocks-painted-better.md): its rocks' looks, its lichens, its mosses;
-//! and its trees' and bushes' barks (docs/rust-plan/22-how-plants-look, PL5). Each is painted once by the card from
+//! and its trees' and bushes' barks (docs/rust-plan/22-how-plants-look, PL5), its leaves' insides (its part 13). Each is painted once by the card from
 //! its world's seed, as the ground's layers are (`paint.rs`), with its half sizes; by a program of its own (`look.granite.a`: draw/shaders/programs.txt), which no
 //! frame draws with: made for those asked alone, let go once they are painted. Till all are, the stones read those before.
 use base::bytemuck::{self, Zeroable};
@@ -184,7 +184,7 @@ mod tests {
     #[test]
     fn a_look_is_a_program_of_no_frame() {
         let all: Vec<&crate::bound::Program> = made::PROGRAMS.iter().filter(|p| p.name.starts_with("look.")).collect();
-        assert_eq!(all.len(), 35, "the nine rocks' twenty-one, the ice's two, their lichens, their moss, the five barks, a cave's five");
+        assert_eq!(all.len(), 40, "the nine rocks' twenty-one, the ice's two, their lichens, their moss, the five barks, the five leaves, a cave's five");
         for p in all {
             let (rock, letter) = p.name["look.".len()..].split_once('.').expect("its rock and its letter");
             assert!(p.own.is_empty() && p.pixels.is_some(), "{}", p.name);

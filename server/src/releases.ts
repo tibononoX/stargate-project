@@ -52,7 +52,7 @@ const release = z.strictObject({
   branch,
   number: z.int().min(1),
   /** Its number for people (scripts/version.mjs); `number` only counts. */
-  version: z.string().regex(/^\d+\.\d+\.\d+(-dev)?$/).max(20),
+  version: z.string().regex(/^a?\d+\.\d+\.\d+(-dev)?$/).max(20),
   commit: z.string().regex(/^[0-9a-f]{40}$/),
   at: z.int().min(0),
   /** What is new in it, for who plays. */
