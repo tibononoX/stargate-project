@@ -46,7 +46,7 @@ same and nothing else. **Free travel, as today, stays**, chosen at the start: ev
 
 | Share | | How one gets the address |
 |---|---|---|
-| 3 in 10 | **Quick**, some 10 minutes | The DHD's memory, the last address dialled [M: from the show, to be checked]; a carved stone in sight of the gate; a traveller's camp |
+| 3 in 10 | **Quick**, some 10 minutes | The DHD's memory, which keeps its last fifty addresses or so in the show (SG-1 10.11, Atl 2.10, 3.07), in no order; **ours gives one or two**, the rest worn away [proposed], or one DHD would fill the whole book; a carved stone in sight of the gate; a traveller's camp |
 | 5 in 10 | **The round**, 30 to 60 minutes | A ruin or a cave, and what it asks |
 | 2 in 10 | **Long**, an evening | In two or three pieces over the world; a wreck's course; a place only a ship reaches |
 
