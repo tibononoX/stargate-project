@@ -13,6 +13,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **Its arms** raze a city from orbit (1.20). One ship over a mountain is enough.
 - **Without a gate** a campaign would take months or years and many ships (1.03).
 - **Its shields** stopped the biggest bombs of Earth, and are raised by hand, late. Their source lies at the foot of a deep shaft under a walkway: two grenades let fall ended them (2.01).
+- **From one ship to another by rings**, a small ship slipped between two great ones catches whoever is sent (3.13).
 - **It lands on a pyramid**: a rumble, dust from the ceiling, then the rings come down inside (2.09). A lord's first work on a taken world is to build such landing places (2.06).
 - **Seen from the ground**: bursts of light in a row with no sound, then thunder, then a point of metal through the cloud (2.06).
 
@@ -22,6 +23,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **Rings** set people down from a ship over the gate (1.01).
 - Rings also carry people **between two ships** close to each other (2.01), and **up and down through sand** to rooms below (2.11, 2.12).
 - A glider without power drifts round the world until it is fetched (2.01).
+- **The cargo ship**: small, hides itself from sight, its door opens to a spoken word. Aboard: a cell with a lock of six signs, a hold, escape pods, an end of its own in three crystals (3.07). Another drops **one-man pods** onto a moon where no ship can land (3.12).
+- **Guns that shoot great ships down from the ground**: the Tollan have them, and one their friends keep out of sight (3.15).
+- **An Asgard ship** lifts people, things and a whole gate off a planet by light. It ended as a fire over an ocean (3.22). A walk outside it: a suit, a rail, air running down (3.22).
 
 ## Weapons
 
@@ -37,6 +41,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | The blinding ball | Thrown: a flash and a cry of sound, everyone falls and sees nothing for a while | Friends too, if not warned | 2.01 |
 | The hunter's ring | Calms, then kills slowly; he takes any face: burnt man, soldier, doctor | At arm's length | 2.02 |
 | The rod against the unseen | A beam that shows them, and kills | One must already guess where | 2.20 |
+| The training weapon | Looks like any other; a red crystal instead of the true charge: one falls asleep | Nobody can tell which kind is aimed at them | 3.09 |
+| The guns that watch by themselves | Shoot at warmth | A burning flare draws them | 3.07 |
 
 - The Tollan carry no weapon and say so (1.17). The Nox make weapons vanish out of people's hands (1.17).
 - Our side's: rifles, mines along a ridge ten metres apart (1.01), charges on a clock (1.22), sleep darts (1.05, 1.08, 1.14), smoke (1.22). Darts solve what guns make worse.

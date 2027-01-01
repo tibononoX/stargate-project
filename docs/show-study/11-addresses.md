@@ -20,6 +20,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | A defector shows it, through a child | 2.20 |
 | A probe thrown after the thieves says where their gate is | 2.14 |
 | A signal caught by a probe on a world crossed for another reason | 2.07 |
+| The last address read off a DHD | 3.18 |
+| An old one dialled again, years later, until it answers | 3.19 |
+| **Two lists laid side by side**: the one world of a group that the Ancients name and the Goa'uld leave out is the one they fear | 3.20 |
+| A legend of the temple guards says what the land looked like, and which worlds were its neighbours | 3.20 |
+| A dream given by one who is dying: a name, without the address | 3.10 |
+| An old find in a museum, and where its twin must be | 3.21 |
 
 ## Stolen, hidden, lost
 
@@ -31,6 +37,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | The DHD's lights go out before anyone has read them | 2.14 |
 | The people at the other end bury or shut their gate | 1.01, 2.13 |
 | Everyone who hunts us knows ours | 2.18 |
+| Locked out on purpose after an attack, so that nobody dials it again | 3.14 |
+| The gate knocked flat and covered: the address is right, and nothing answers for months | 3.17 |
 
 ## What it means
 

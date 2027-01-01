@@ -20,6 +20,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 | A world whose gate is only a door in | No DHD; food falls through once a day at the same hour | A power grown on the spot, and a friend's timetable remembered | 2.03 |
 | The world beyond is at a black hole's edge | The code arrives hundreds of times too slow; the picture is red and stands still | A shaped bomb makes the wormhole jump to another world; then it shuts | 2.16 |
 | The sun flares as one passes near it | One comes out at home, thirty years too early | The next flare, whose hour must be known; a few seconds early throws one far ahead | 2.21 |
+| One crystal taken out of the DHD | It lights, and does nothing. Nobody told them it was a trap | The one who took it gives it back, at a price | 3.07 |
+| A wall nobody sees closes round the gate; towers rise out of the ground | It flares blue, or red, where something hits it, for kilometres, and under the ground too | Someone at home asks for help from the other side of the lord's own world | 3.01, 3.07 |
+| A stone from the sky strikes near it | Dust, then a silence of weeks: it lies flat, under a skin of melted ground | Dug from both ends: a beam from the base, hands from above, with four hours of air | 3.17 |
+| The gate stands in the land of those who deny it exists | Lights in the night, small craft, a field round the camp | A young digger of the same people | 3.19 |
 
 ## Buried, shut and destroyed
 
@@ -29,6 +33,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - It can be destroyed by the right bomb carried through it: a peace envoy once was one (1.15).
 - **A promise kept**: Abydos dug its gate out a year later, to the day (2.09). **A promise broken**: the Salish shut theirs for good after our people dug in secret (2.13).
 - Buried or not, its address may be lost: two thieves went through, the DHD's lights went out, and nobody had read the symbols (2.14).
+- **Under two thousand years of quakes**, and the DHD still beside it below (3.19). A village buried theirs after one visit of ours, out of fear of the demons' anger (3.08).
+- **Left unused in a dark store under sheets**: the town had taken it for an old work of art (3.11).
 
 ## The iris, and the base's door
 
@@ -42,6 +48,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Small things get past it in time**: a large insect flew in before it shut, others burst on it (2.10). An arrow came through, and through the window (2.13).
 - **Whoever watches long enough can open it**: an unseen guest learnt the keys by looking; a lock for the hand's print followed (2.20).
 - Closed on the base's own opening, it holds back a black hole's pull for a while, then bends inward (2.16). The new one has trinium in it.
+- **The code is no proof of who carries it**: strangers came home with the faces of a team, and had the base by evening. Since then a certain tone is played at every return, and their address is locked (3.14).
+- A cat walked through it, shut, and people after her (3.15).
 
 ## Tricks with a gate
 
@@ -57,6 +65,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **A gate lying flat in a crate**: it opens upward, and thieves jump down into it (2.14).
 - **The guest dials**, so that the host never learns where they live (2.12, 2.18).
 - The vortex is a weapon at close quarters: a guard pushed into it (2.09); prisoners stand in it hoping to leave, and only their feet are found (2.03).
+- **An old glider flown through it**, its wings nearly as wide as the ring (3.01).
+- **Goods left under a stone near the DHD**, for someone who passes later (3.18).
+- **A gate taken away by a beam** from under its own roof, and the spare one brought out of its store (3.22).
 
 ## Where the episodes disagree
 

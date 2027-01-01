@@ -17,6 +17,16 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A hunted man's workshop | One inventor | Nobody would look | Fifty years of hiding; two thousand million of his people died rather than name him | Machines under cloths, notes in a script he made up | 2.17 |
 | A village of round huts | Those who live there | Among the plants that hum | One plant crushed by a stranger | Silence | 2.19 |
 | A copy of someone's home | A lord, inside her fortress | To make prisoners talk | They noticed | Doors that open on a wall; behind a lift, gold corridors | 2.22 |
+| A sealed council room | Lords who plotted together | Out of sight of the others | One gift at the table killed them all; the door was broken from the inside | Nine bodies, a tablet | 3.04 |
+| A camp that trains for a war | A lord, now dead | A wood like ours | Nobody told them it was over | Boys in our uniforms, rules, a horn | 3.09 |
+| A town without a yesterday | Its own people | | One of them gave all the same water | Photographs of old people who are still there, young | 3.11 |
+| A moon made into a hell | A lord, in an old mine | To be feared; no gate, no landing | A mine ran out, prisoners came | Tunnels, a pit, a ruler of prisoners | 3.12, 3.13 |
+| A closed laboratory | One maker, afraid to go out | Where nobody would pass | He sends a false picture, to have visitors | Benches, and what he lost | 3.16 |
+| Caves with old pots | The village's forebears | Above the fields | They waited there for the sky to calm, some 150 years ago | Ash in layers: one can count the strikes | 3.17 |
+| A thieves' base | Our own side | No one asks there | Their gate room, a friend at home | Stolen things on shelves, a last address in the DHD | 3.18 |
+| A dig against a rock | Two young diggers | They followed an old story | They were right, and it is a crime | A ring half out of the stone | 3.19 |
+| A temple far from the gate | Those who passed here | A valley nobody crosses by chance | A light stayed to keep it | Writing on a wall, candles, boots by the door | 3.20 |
+| A cavern in a pyramid | Not told | At the end of a road over nothing | Its skull was taken; a twin was found on Earth in 1971 | A bridge, a stone table, what lives in the dark | 3.21 |
 
 ## What makes them good
 

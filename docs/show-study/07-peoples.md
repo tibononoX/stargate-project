@@ -14,6 +14,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **Their order is a balance**: two ships lost, and a lord's rivals take his worlds within months (2.08, 2.18). Another always follows, often worse: Sokar, whom the others had thrown down long ago (2.18).
 - **They keep their own law** against a child of two hosts, for it would know everything (2.09). A hunter is sent after those who betray (2.02).
 - **Some gather an army in secret** from guards of several lords (2.22).
+- **They meet and sign**: three lords come to the very planet they speak of, unarmed, by turns rude and courteous. A list of worlds nobody may attack, as long as those never grow into a danger; any of its people caught elsewhere are fair prey (3.03).
+- **They are some dozens of lords** over thousands of their kind (3.02). One lived among us, as the head of a small sect, in a big house with tunnels (3.02).
+- **They are afraid of one place**, and forbid its name (3.20).
 
 ## The Jaffa
 
@@ -34,6 +37,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | The Asgard, met | Small, grey; their hall is in another galaxy | They talk to those who came by themselves; they help, and promise little | 2.06, 2.15 |
 | The spirits | In animals' shapes, over a people they once freed | They test a word given, then judge | 2.13 |
 | The Ancients | Gone; built the gates; their rooms still work | Through what they left | 2.15 |
+| The Tollan, settled | A few light buildings, lawns, a court where three judge | They hear both sides, and still will not share a weapon with those who saved them | 3.15 |
+| The Asgard, pressed | At home they have a worse enemy, and bluff here | A protection is a treaty, no more; they ask for help in return | 3.03, 3.22 |
+| The one at Kheb | Alone, in a light | Riddles; boots off, weapons outside | 3.20 |
+| The giants | In a cavern | One question | 3.21 |
 
 ## People taken from Earth
 
@@ -52,6 +59,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | The Salish | North America | Take only what the river brings | That a word be kept | 2.13 |
 | Madrona | Not told | Guard the stone | Their weather | 2.14 |
 | The white people | Not from Earth; no speech | Do as the visitor does | Nothing; they fall ill | 2.19 |
+| Orban | Mexico | One child learns for all | To know more, quickly | 3.05 |
+| The village of demons | The Christian North | Some are given so that the others live | To be taken away from there | 3.08 |
+| Edora | Not told | A hundred days of mourning, then one may marry again | To keep their fields | 3.17 |
+| Bedrosia and its enemy | Not told | One must believe the right story of where people come from | To win | 3.19 |
+| The cave people | Not told | | To stay hidden from a beast | 3.18 |
 
 ## How a meeting goes
 

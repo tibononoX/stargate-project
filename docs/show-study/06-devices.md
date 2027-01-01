@@ -32,6 +32,15 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The exchange of bodies | Two people, two handles each: each wakes as the other | Both hold at once | Never back between the same two: one goes round by others | 2.17 |
 | The memory disc | What one remembers stands in the air as moving pictures | Pressed on the temple | It starts by itself, and it hurts | 2.22 |
 | The far-speaking ball | Talks over any distance | The size of a palm | Found on a spy | 2.08, 2.12 |
+| The page-turner | A tablet's pages turn, and something has come out | Touched | Made for one enemy, it does not know friends | 3.04 |
+| The teaching machines | What a child has learnt in twelve years is given to all | Tiny machines taken out of one head | The child is left with none | 3.05 |
+| The worlds' control | Turns the mirror from one version of the world to the next, a little different each time | A ring under the thumb | Switched off, one's own is lost among them all | 3.06 |
+| The mask | Another's face, voice and clothes | A disc on the chest, a piece on the sleeper | A certain steady tone | 3.14 |
+| The passenger | Shows itself, to some only, and wishes to taste everything | Nobody asked for it | It wants to live | 3.16 |
+| The great likeness | A god as tall as the trees, speaking over a camp | A ball on a stand, and a recording | Believed as long as nobody asks | 3.09 |
+| The healing light | Eyes burnt by a flash see again | A lamp of theirs | | 3.19 |
+| The skull | Who looks into its eyes steps out of the world: there, unseen and unheard, hands passing through things | Eyes, a little time | Only the same skull, in its own place, undoes it | 3.21 |
+| The thing that hides | A small box makes its owner vanish; a village of hunters lives by it | By hand | Stolen, they are prey | 3.18 |
 
 ## What they have in common
 

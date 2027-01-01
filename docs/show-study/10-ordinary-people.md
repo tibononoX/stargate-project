@@ -8,6 +8,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Dry fish on racks, and move to the winter camp when it is time (2.13). Keep goats and hens round the tents (2.09). Farm, and thank a stone for the weather (2.14).
 - In a prison: wait for the hour of the food, eat by rank, barter small things, mend what they can (2.03).
 - Leave what a dead man liked best on his grave (2.06).
+- Set out tables for a feast, cut hay, fish from a boat, brew their own drink, make nails again one by one after the fire (3.17).
+- Dig in the evenings for a past that is forbidden (3.19). Learn, for twelve years, on behalf of everyone (3.05).
 
 ## What they need and fear
 
@@ -20,11 +22,18 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Families in a held town | To be left out of it | A search from house to house, a price on a guest's head | 2.08 |
 | A people of the woods | That the mountain be left whole | Our machines | 2.13 |
 | Believers | The thing put back before the harvest freezes | That they were wrong to trust | 2.14 |
+| A village under demons | To be taken away | To be the one chosen; then, the anger of the demon if one is saved | 3.08 |
+| A town with no memory | Who was I, whose child, who is my wife; then food before winter | That nobody comes | 3.11 |
+| Farmers under the fire rain | To be back in their fields | Strangers who want the ground under them | 3.17 |
+| A young scholar | One proof | His own officer | 3.19 |
+| A hunter | The drug his people cannot live without | To come back with nothing | 3.07 |
 
 ## What they ask of a stranger
 
 - To take them along (2.02, 2.03). To carry a message or a call for help where they cannot go: men died throwing it through the gate (2.06).
 - To hide a child (2.09). To hear their story before asking for anything (2.13). To taste, to dance, to marry (2.05).
+- To stay a while and help build (3.17). To look at a photograph and say who it is (3.11). To be told whether the god is truly dead, with a picture to prove it (3.09).
+- To exchange: one of ours learns from one of yours (3.05); medicine and schooling for what lies in the ground (3.17).
 
 ## How news goes
 
@@ -32,6 +41,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - By watchers far off: two great ships, some hours away (2.12). By a ball one talks into, before a whole town (2.08).
 - By rumour among lords: a loss is known everywhere in weeks, and the strong turn on the weak (2.08, 2.18).
 - Hidden in plain speech: a place's name that only the other knows is not where it is said to be (2.08).
+- From a house at dawn, a speech to a few; most leave, some stay (3.01). Through an old tale of the temple guards (3.20).
+- The fall of a god does not bring joy at first: one fears the heir (3.01).
 
 ## How trust is won
 
@@ -43,6 +54,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Coming back to mend what one broke | 2.06, 2.19 |
 | Keeping a date a year old | 2.09 |
 | Hearing them out without a weapon in hand | 2.13, 2.20 |
+| Working beside them for weeks | 3.17 |
+| Bringing back the thing stolen by one's own people, and the thieves | 3.18 |
+| Giving a word, both ways, and a fair trade | 3.07 |
+| Speaking for a stranger in front of his maker | 3.16 |
 
 ## How it is lost
 
@@ -50,3 +65,5 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Looking like those who came before (2.14). Helping someone without asking what they did (2.03).
 - Knowing too much: they keep you, politely, until they have moved (2.12).
 - Trust given too soon: an old woman who heals everyone was the one who killed half a world (2.03).
+- Stealing from friends, even for a good cause: three peoples were ready to shut the door the same week (3.18).
+- Saving one person, and leaving the others to pay for it (3.08). Being the proof that an officer is wrong (3.19).
