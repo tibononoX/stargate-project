@@ -52,8 +52,8 @@ pub struct With {
     pub trip: Option<f64>,
     /// `near=3000`: out in space, so many of its sun's radii from that sun's middle, at that hour, looking up at it with -88.8 down.
     pub near: Option<f64>,
-    /// `slides=1.4`: the eye carried to its right so fast, m/s, for a second before its picture, no other time gone by: what is kept from frame to frame, seen on the move.
-    pub slides: Option<f64>,
+    /// `slides=1.4`: the eye carried to its right so fast, m/s (`slides=1.4:40`: and turned right so fast, degrees a second), for a second before its picture, no other time gone by: what is kept from frame to frame, seen on the move.
+    pub slides: Option<[f64; 2]>,
 }
 
 /// The views a list holds, one a line: `name latitude,longitude hour metres,left,down`, or `name gate hour metres,left,down` (`gate:2.5,14`: so far to its side
@@ -79,7 +79,7 @@ fn view(line: &str) -> Result<View, String> {
     Ok(View { name: (*name).into(), with: with_of(with)?, ..placed(on, hour, from).ok_or(wrong)? })
 }
 /// What may be told of a view after its first four words.
-const WORDS: &str = "on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s, a minute at the most), slides=1.4 (m/s), near=12 (radii from its sun)";
+const WORDS: &str = "on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s, a minute at the most), slides=1.4 or 1.4:40 (m/s, and degrees a second), near=12 (radii from its sun)";
 fn with_of(words: &[&str]) -> Result<With, String> {
     let mut w = With::default();
     let number = |v: &str| v.parse::<f64>().ok().filter(|n| n.is_finite() && *n >= 0.0);
@@ -115,7 +115,8 @@ fn with_of(words: &[&str]) -> Result<With, String> {
                 w.near.is_some()
             }
             ("slides", v) => {
-                w.slides = number(v);
+                let (by, turns) = v.split_once(':').unwrap_or((v, "0"));
+                w.slides = number(by).zip(number(turns)).map(|(b, t)| [b, t]);
                 w.slides.is_some()
             }
             ("trip", v) => {

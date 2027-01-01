@@ -237,7 +237,7 @@ impl crate::scene::Scene {
     }
     /// The view as it is now kept as the last view of the world left, no wider than `most` pixels, with its smaller sizes.
     pub fn trip_left(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), most: u32) -> Result<(), String> {
-        let [w, h] = self.pictures.size;
+        let [w, h] = self.pictures.window;
         let k = f64::from(most.min(w)) / f64::from(w.max(1));
         let was = sized(device, WAS, COLOUR, [(f64::from(w) * k).round() as u32, (f64::from(h) * k).round() as u32]);
         let (by, Some(seen)) = ("tripHalfSeen", self.pictures.view(Res::View)) else { return Err("no view".into()) };

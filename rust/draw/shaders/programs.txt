@@ -178,6 +178,8 @@ draw glowFrom pass/window pass/glowFrom
 draw glowDown pass/window pass/glowDown
 draw glowUp pass/window pass/glowUp
 draw keep pass/window pass/keep
+# The depth at the window's size, where the frame is drawn smaller: draw/src/pictures.rs, `Size`.
+draw near pass/window pass/near
 # What the jumper's HUD lays on the land itself, by the depth the view was drawn with: draw/src/onland.rs.
 draw onland pass/window pass/onland
 # The thin line round what the use key would act on, by the same depth: draw/src/outlined.rs.

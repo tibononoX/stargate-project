@@ -14,7 +14,7 @@ use crate::card::Card;
 use crate::flown::Flown;
 use crate::{bench, open};
 
-pub fn gone_through(card: &Card, pool: &Pool, of: (&mut Flown, &mut Scene), folder: &Path, (frames, shot, slides): (Option<usize>, Option<&str>, Option<f64>)) -> Result<(), String> {
+pub fn gone_through(card: &Card, pool: &Pool, of: (&mut Flown, &mut Scene), folder: &Path, (frames, shot, slides): (Option<usize>, Option<&str>, Option<[f64; 2]>)) -> Result<(), String> {
     each(card, pool, of, folder, &mut |flown, scene, name| {
         if let Some(n) = frames {
             println!("{name}: {}", bench::timed(card, scene, n)?.told());

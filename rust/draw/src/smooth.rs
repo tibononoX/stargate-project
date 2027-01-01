@@ -34,15 +34,20 @@ pub struct Block {
     exposed: f32,
     /// The walls' paint: which frame it is, 1 to 9, over and over; under 0 where none was laid at the last one (`pass/walls.wgsl`).
     pub(crate) walls: f32,
-    pad: [f32; 2],
+    /// How far aside this frame is seen, of its points.
+    aside: [f32; 2],
 }
 /// Where the jumper is as a frame is drawn: its place, m, and its own three ways, in the frame the eye is told in (`Stood`).
 pub type Ridden = ([f64; 3], [[f64; 3]; 3]);
 
 /// So many places within a pixel, one a frame, round and round.
 const PLACES: u32 = 16;
-/// A place of Halton's run by 2 and 3: from -0.5 to 0.5 of a pixel.
-fn place(k: u32) -> [f32; 2] {
+/// Where each point drawn is brought to several of the window's: so many more, each of those come by as often; to 64.
+fn places(points: f32) -> u32 {
+    PLACES * (points.ceil() as u32).clamp(1, 4)
+}
+/// A place of Halton's run by 2 and 3, the `k`th of so many: from -0.5 to 0.5 of a pixel.
+fn place(k: u32, of: u32) -> [f32; 2] {
     let run = |mut i: u32, by: u32| {
         let (mut f, mut out) = (1.0, 0.0);
         while i > 0 {
@@ -52,7 +57,7 @@ fn place(k: u32) -> [f32; 2] {
         }
         out - 0.5
     };
-    [run(k % PLACES + 1, 2), run(k % PLACES + 1, 3)]
+    [run(k % of + 1, 2), run(k % of + 1, 3)]
 }
 fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -80,6 +85,8 @@ fn rides(b: &mut Block, (was, rode): (&Stood, &Ridden), (now, ridden): (&Stood, 
 pub struct Smooth {
     pub edges: Edges,
     frame: u32,
+    /// How many of the window's points one drawn is brought to, told before each frame (`pictures::Size::points`); under 1, one.
+    pub(crate) points: f32,
     /// Where the last frame was drawn from, on a window so large, smoothed so.
     last: Option<(Stood, [u32; 2], Edges)>,
     /// The wind's clock now, s (`u_wind`'s last), and at the last frame.
@@ -106,12 +113,12 @@ impl Smooth {
         name
     }
     /// By how much the next frame will be seen aside (`step`'s first answer, if it is told where one stands): for what is drawn by a view of its own
-    /// (the jumper), to be smoothed with the land.
-    pub fn ahead(&self, size: [u32; 2]) -> [f32; 2] {
+    /// (the jumper), to be smoothed with the land. `points`: as it will be told.
+    pub fn ahead(&self, size: [u32; 2], points: f32) -> [f32; 2] {
         if self.edges != Edges::Frames {
             return [0.0; 2];
         }
-        let p = place(self.frame.wrapping_add(1));
+        let p = place(self.frame.wrapping_add(1), places(points));
         [2.0 * p[0] / size[0].max(1) as f32, 2.0 * p[1] / size[1].max(1) as f32]
     }
     /// By how much the noise by which one level of detail gives way to the next is moved this frame, 0 to 1, by the golden section each (`u_light.y`, made/flora.wgsl `shownNow`): never twice
@@ -179,7 +186,8 @@ impl Smooth {
         }
         self.last = Some((now, size, self.edges));
         self.frame = self.frame.wrapping_add(1);
-        let p = place(self.frame);
+        let p = place(self.frame, places(self.points));
+        b.aside = p;
         ([2.0 * p[0] / size[0].max(1) as f32, 2.0 * p[1] / size[1].max(1) as f32], b)
     }
 }
@@ -193,7 +201,7 @@ mod tests {
     #[test]
     fn begun_again_it_goes_through_the_same_places() {
         let mut s = Smooth::default();
-        let mut some = |s: &mut Smooth, n: u32| (0..n).map(|_| (s.step(Some(STILL), [800, 400]).0, s.grain())).collect::<Vec<_>>();
+        let some = |s: &mut Smooth, n: u32| (0..n).map(|_| (s.step(Some(STILL), [800, 400]).0, s.grain())).collect::<Vec<_>>();
         let first = some(&mut s, 5);
         some(&mut s, 7);
         s.begins();
@@ -218,7 +226,7 @@ mod tests {
     }
     #[test]
     fn the_places_within_a_pixel_fill_it_evenly() {
-        let all: Vec<[f32; 2]> = (0..PLACES).map(place).collect();
+        let all: Vec<[f32; 2]> = (0..PLACES).map(|k| place(k, PLACES)).collect();
         for axis in 0..2 {
             let mean = all.iter().map(|p| p[axis]).sum::<f32>() / PLACES as f32;
             assert!(mean.abs() < 0.06 && all.iter().all(|p| p[axis].abs() <= 0.5), "{mean}");
@@ -292,7 +300,7 @@ mod tests {
         let (_, b) = s.step(Some(now), [200, 100]);
         assert_eq!(b.mode, 2.0);
         // (What the next frame's shift will be is told ahead, as it then is.)
-        let ahead = s.ahead([200, 100]);
+        let ahead = s.ahead([200, 100], 1.0);
         assert_eq!(s.step(Some(now), [200, 100]).0, ahead);
         let _ = s.step(Some(now), [200, 100]);
         // (A point 5 m ahead of the new eye: at -5 along its back, which is the old right: 5 m to the old eye's right, and the 2 m gone.)

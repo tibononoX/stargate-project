@@ -34,7 +34,7 @@ What the land itself sounds of, thing by thing, **in the game since 2026-12-24**
 
 **Door**: `turbulence`: `Eddies` (`new`, `on`), `torn`, `Tumbling` (`new`, `on`), `along`, `Wind` (`new`, `fill`; told to others as `made::Wind`); `rapids`: `Run::white`, `loud`; `BROOK`, `goes`, `Goes`, `WHITES`, `CARRIES`; `shore`: `Shore` (`new`, `told`, `fill`), `Open` (`new`, `fill`); `rare`: `Rare` (`new`, `length`, `fill`), `Event`, `ALL`, `Nature` (`may`), `nature`, `layer`, `OF_COVERS`; `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `by_sides`, `speaks`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; desk's `between`: `things`, `hull`.
 
-Door sum: `c1682b5d`
+Door sum: `10bc38e6`
 
 ## In and out
 
