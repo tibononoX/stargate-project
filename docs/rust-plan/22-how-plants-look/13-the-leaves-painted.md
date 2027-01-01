@@ -14,7 +14,7 @@ One for each way real leaves are built, by the same painter's tools as the groun
 
 | | Its build | Who wears it |
 |---|---|---|
-| a | A few side veins that bend to the tip, a ladder of thin ones between, a net within, the blade standing up a little between its veins | Most broad leaves, small plants' uncut leaves, what creeps |
+| a | A few side veins that bend to the tip, a ladder of thin ones between, a net within, the blade standing up a little between its veins | Most broad leaves, heart-shaped big ones, small plants' uncut leaves, what creeps |
 | b | Pleated: many straight side veins, a fold between each two, finely wrinkled across | The beeches' like, bananas and big leaves, ferns' pinnae |
 | c | Leathery: a pale strong rib, faint veins that meet before the edge, pores, uneven in tone, a mark of its years here and there | What is waxed: evergreens, ivies and lianas |
 | d | Ribbed: veins side by side from foot to tip, short ones across | Palms, swords |
