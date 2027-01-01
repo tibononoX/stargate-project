@@ -82,14 +82,16 @@ fn seaCorner_(net: SeaNet_, j: i32) -> vec2i {
 // How far its waves move a point of the surface at rel, m off the eye along its chart: up, and towards the crests, which are sharper than the troughs. Those four edges long
 // and more alone (edge, m: how far the points beside it are); deep: its water's depth, m: no wave stands higher than half of that.
 const SEA_PINCHED_: f32 = 0.7;
-fn waveMoved_(rel: vec2f, edge: f32, lake: f32, deep: f32) -> vec3f {
+fn waveMoved_(rel: vec2f, edge: f32, lake: f32, deep: f32) -> vec3f { return waveMovedOf_(rel, edge, lake, deep, vec2i(0, 4)); }
+// Of some of its pictures alone, from one to another: the water simulated near the eye has the long ones' (draw/shaders/pass/ran.wgsl).
+fn waveMovedOf_(rel: vec2f, edge: f32, lake: f32, deep: f32, some_: vec2i) -> vec3f {
   var o: vec3f = vec3f(0.0);
   if (seaTold_.world.x == 0.0) {
     return o;
   }
   let shares: vec4f = mix(seaTold_.sea, seaTold_.lake, lake);
   let least: f32 = 2.0 * edge;
-  for (var c: i32 = 0; c < 4; c++) {
+  for (var c: i32 = some_.x; c < some_.y; c++) {
     let wide: f32 = SEA_WIDES_[c];
     let keep: f32 = sqrt(shares[c]) * (1.0 - smoothstep(0.25, 0.5, least / SEA_ENDS_[c]));
     if (keep <= 0.0) {
@@ -120,6 +122,10 @@ fn waveMoved_(rel: vec2f, edge: f32, lake: f32, deep: f32) -> vec3f {
   return o * (1.0 - exp(-0.5 * deep / max(high, 1e-3)));
 }
 
+// How much of its long waves is there (its first two pictures'), where the water simulated near the eye has the rest; and how much of a place is white by that water's own breaking.
+var<private> seaKeeps_: f32 = 1.0;
+var<private> seaBroken_: f32 = 0.0;
+
 fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32) -> SeaWaves_ {
   var o: SeaWaves_ = SeaWaves_(vec2f(0.0), spread, 0.0, 0.0, 0.0);
   if (seaTold_.world.x == 0.0) {
@@ -129,11 +135,14 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
   var shares: vec4f = mix(seaTold_.sea, seaTold_.lake, lake);
   let all_: f32 = shares.x + shares.y + shares.z + shares.w;
   shares *= min(1.0, 0.85 * spread / max(all_, 1e-9));
+  // (What the simulated water has of them is seen by its own lean, and is no roughness.)
+  o.left -= (1.0 - seaKeeps_ * seaKeeps_) * (shares.x + shares.y);
+  shares = vec4f(seaKeeps_ * seaKeeps_ * shares.xy, shares.zw);
   // (How wide a pixel lies on it across the view and along it: past eight times as long as wide its picture is read less sharp, all round.)
   let flat_: vec2f = look.xz / max(length(look.xz), 1e-4);
   let along: f32 = px / max(look.y, 0.01);
   let least: f32 = max(px, along / 8.0);
-  let whitens: bool = seaTold_.white.w > 0.0 && blows > 0.0;
+  let whitens: bool = (seaTold_.white.w > 0.0 && blows > 0.0) || seaBroken_ > 0.0;
   // (What is left bare by each picture's white, and by the haze of what of it is under a pixel; the field that tears it, and how much of that is not too fine for the pixel.)
   var bare: f32 = 1.0;
   var clear: f32 = 1.0;
@@ -149,7 +158,7 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
       continue;
     }
     // (Its white and its field in the second four pictures: the first where it whitens, the second only where there is white to tear.)
-    let foams: bool = whitens && (share > 0.0 || (c > 0 && bare < 0.997));
+    let foams: bool = whitens && (share > 0.0 || (c > 0 && (bare < 0.997 || seaBroken_ > 0.0)));
     var foam: vec2f = vec2f(0.0);
     // (At one's feet the smallest's field once more, five times as fine: bubbles.)
     let small: f32 = select(0.0, 1.0 - smoothstep(0.7, 2.0, least / (wide / 320.0)), foams && c == 3);
@@ -205,8 +214,8 @@ fn wavesAt(rel: vec2f, look: vec3f, px: f32, spread: f32, lake: f32, blows: f32)
     }
   }
   if (whitens) {
-    let much: f32 = min((1.0 - bare) * blows, 1.0);
-    let haze: f32 = min((1.0 - clear) * blows, 1.0);
+    let much: f32 = 1.0 - (1.0 - min((1.0 - bare) * blows, 1.0) * seaKeeps_) * (1.0 - seaBroken_);
+    let haze: f32 = min((1.0 - clear) * blows, 1.0) * seaKeeps_;
     let white: f32 = seaTorn_(much, torn, tears);
     // (The haze over it whole, never torn: so thin, no patch of it would stand. As thick as white is on the whole.)
     o.white = 1.0 - (1.0 - white) * (1.0 - haze);

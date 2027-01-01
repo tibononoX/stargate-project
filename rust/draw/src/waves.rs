@@ -5,10 +5,11 @@
 use base::bytemuck;
 use world::moment::waves::{Ask, LINGERS, SIDE, TIME, Told, WIDES};
 
-use crate::bound::{Program, made};
+use crate::by_itself::Alone;
 use crate::data::Data;
 use crate::groups::Groups;
 use crate::programs::{Made, Programs};
+use crate::ran::Ran;
 use crate::times::Times;
 use crate::waters::{self, Tops};
 
@@ -46,6 +47,8 @@ pub struct Waves {
     view: wgpu::TextureView,
     /// The water's top near the eye, that they move.
     pub(crate) tops: Tops,
+    /// What of it is worked out as it runs, near the eye.
+    pub(crate) ran: Ran,
     /// By what they are begun, and whether that is still to be done; whether any is to be seen, and whether this frame is still to make them.
     by: Option<Ask>,
     anew: bool,
@@ -72,6 +75,7 @@ impl crate::scene::Scene {
     pub fn waves_again(&mut self) {
         if let Some(waves) = &mut self.waves {
             waves.again();
+            waves.ran.again();
         }
     }
 }
@@ -102,6 +106,7 @@ impl Waves {
             picture,
             view,
             tops: Tops::new(device, room),
+            ran: Ran::new(device, room),
             by: None,
             anew: false,
             laced: false,
@@ -119,6 +124,19 @@ impl Waves {
         }
         data.pictures.insert(PICTURE.into(), self.view.clone());
         data.pictures.insert(waters::NAME.into(), self.tops.beds.clone());
+        self.ran.put(data);
+    }
+    /// One of its own, by its name: for what runs by itself.
+    pub(crate) fn bound(&self, name: &str) -> Option<wgpu::BindingResource<'_>> {
+        Some(match name {
+            ASK => self.ask.as_entire_binding(),
+            TOLD => self.told.as_entire_binding(),
+            PICTURE => wgpu::BindingResource::TextureView(&self.view),
+            _ => self.lists[LISTS.iter().position(|l| l.0 == name)?].as_entire_binding(),
+        })
+    }
+    pub(crate) fn steps(&self, alone: &Alone<'_>) -> Result<Vec<(wgpu::ComputePipeline, wgpu::BindGroup)>, String> {
+        STEPS.iter().map(|(name, _)| alone.runs(name, |name| self.bound(name))).collect()
     }
     /// What a moment tells of them.
     pub(crate) fn told(&mut self, queue: &crate::writes::Queue, (ask, told): &(Ask, Told)) {
@@ -153,7 +171,11 @@ impl Waves {
         self.wanted = self.seen;
     }
     /// This frame's, if any is to be seen and all that makes them is there: till then the pictures are flat, the sea a little too calm.
-    pub(crate) fn beat(&mut self, encoder: &mut wgpu::CommandEncoder, (programs, groups): (&Programs, &Groups), times: Option<&mut Times>) {
+    pub(crate) fn beat(&mut self, encoder: &mut wgpu::CommandEncoder, by: (&Programs, &Groups), mut times: Option<&mut Times>) {
+        self.raised(encoder, by, times.as_deref_mut());
+        self.ran.beat(encoder, by, times);
+    }
+    fn raised(&mut self, encoder: &mut wgpu::CommandEncoder, (programs, groups): (&Programs, &Groups), times: Option<&mut Times>) {
         let by = |k: usize| {
             let Some(Made::Runs(run)) = programs.get(STEPS[k].0, None) else { return None };
             Some((run, &groups.own.get(STEPS[k].0)?.0))
@@ -161,7 +183,7 @@ impl Waves {
         let [Some(a), Some(b), Some(c), Some(d), Some(e)] = [0, 1, 2, 3, 4].map(by) else { return };
         self.made(encoder, &groups.shared, [a, b, c, d, e], times.filter(|_| self.wanted).map(|t| t.computing("waves")));
     }
-    fn made(&mut self, encoder: &mut wgpu::CommandEncoder, shared: &[wgpu::BindGroup; 3], steps: [(&wgpu::ComputePipeline, &wgpu::BindGroup); 5], marks: Option<wgpu::ComputePassTimestampWrites<'_>>) {
+    pub(crate) fn made(&mut self, encoder: &mut wgpu::CommandEncoder, shared: &[wgpu::BindGroup; 3], steps: [(&wgpu::ComputePipeline, &wgpu::BindGroup); 5], marks: Option<wgpu::ComputePassTimestampWrites<'_>>) {
         if !std::mem::take(&mut self.wanted) {
             return;
         }
@@ -209,55 +231,26 @@ impl Waves {
 /// a frame. Each place: how far off the eye, m along its chart; how wide a pixel is there, m; 1 on a lake.
 pub fn asked(device: &wgpu::Device, queue: &crate::writes::Queue, (ask, told): (&Ask, &Told), places: &[[f32; 4]]) -> Result<Vec<[[f32; 4]; 2]>, String> {
     use wgpu::BufferUsages as U;
-    let mut waves = Waves::new(device);
+    let (alone, mut waves) = (Alone::new(device), Waves::new(device));
     let size = size_of_val(places) as u64;
     let buffer = |size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some("the sea asked"), size, usage, mapped_at_creation: false });
-    let (list, out, back) = (buffer(size, U::STORAGE | U::COPY_DST), buffer(2 * size, U::STORAGE | U::COPY_SRC), buffer(2 * size, U::MAP_READ | U::COPY_DST));
+    let (list, out) = (buffer(size, U::STORAGE | U::COPY_DST), buffer(2 * size, U::STORAGE | U::COPY_SRC));
     queue.put(&list, 0, bytemuck::cast_slice(places));
-    let sampler = crate::data::sampler_of(device, "paint");
-    let nothing = crate::groups::layout(device, "nothing", &[]);
-    let none = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &nothing, entries: &[] });
-    // (Of the frame's own group: the one sampler it reads by, the shaders' lists of numbers.)
-    let tables = wgpu::util::DeviceExt::create_buffer_init(device, &wgpu::util::BufferInitDescriptor { label: Some("tables"), contents: made::TABLES, usage: U::UNIFORM });
-    let shares: Vec<_> = made::SHARED[0].iter().filter(|b| ["paint", "tables"].contains(&b.name)).copied().collect();
-    let first = crate::groups::layout(device, "the paint", &shares);
-    let resource = |name: &str| if name == "paint" { wgpu::BindingResource::Sampler(&sampler) } else { tables.as_entire_binding() };
-    let entries: Vec<_> = shares.iter().map(|b| wgpu::BindGroupEntry { binding: b.at, resource: resource(b.name) }).collect();
-    let first_ = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &first, entries: &entries });
-    let run_of = |name: &str| -> Result<(wgpu::ComputePipeline, wgpu::BindGroup), String> {
-        let of: &Program = made::PROGRAMS.iter().find(|p| p.name == name).ok_or(name)?;
-        let fourth = crate::groups::layout(device, name, of.own);
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(name), source: wgpu::ShaderSource::Wgsl(of.run.ok_or("it does not run")?.into()) });
-        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&first), Some(&nothing), Some(&nothing), Some(&fourth)], immediate_size: 0 });
-        let run = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some(name), layout: Some(&layout), module: &module, entry_point: Some(of.entry), compilation_options: Default::default(), cache: None });
-        let resource = |name: &str| match name {
-            ASK => waves.ask.as_entire_binding(),
-            TOLD => waves.told.as_entire_binding(),
-            PICTURE => wgpu::BindingResource::TextureView(&waves.view),
-            "seaPlaces_" => list.as_entire_binding(),
-            "seaSaid_" => out.as_entire_binding(),
-            _ => waves.lists[LISTS.iter().position(|l| l.0 == name).unwrap_or(0)].as_entire_binding(),
-        };
-        let entries: Vec<_> = of.own.iter().map(|b| wgpu::BindGroupEntry { binding: b.at, resource: resource(b.name) }).collect();
-        Ok((run, device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some(name), layout: &fourth, entries: &entries })))
-    };
-    let steps = [run_of(STEPS[0].0)?, run_of(STEPS[1].0)?, run_of(STEPS[2].0)?, run_of(STEPS[3].0)?, run_of(STEPS[4].0)?];
-    let read = run_of("sea_asked")?;
+    let steps = waves.steps(&alone)?;
+    let read = alone.runs("sea_asked", |name| match name {
+        "seaPlaces_" => Some(list.as_entire_binding()),
+        "seaSaid_" => Some(out.as_entire_binding()),
+        _ => waves.bound(name),
+    })?;
     let mut encoder = device.create_command_encoder(&Default::default());
-    let shared = [first_, none.clone(), none];
     waves.told(queue, &(*ask, *told));
-    waves.made(&mut encoder, &shared, [0, 1, 2, 3, 4].map(|k| (&steps[k].0, &steps[k].1)), None);
+    waves.made(&mut encoder, &alone.shared, [0, 1, 2, 3, 4].map(|k| (&steps[k].0, &steps[k].1)), None);
     {
         let mut pass = encoder.begin_compute_pass(&Default::default());
         pass.set_pipeline(&read.0);
-        shared.iter().enumerate().for_each(|(g, of)| pass.set_bind_group(g as u32, of, &[]));
+        alone.shared.iter().enumerate().for_each(|(g, of)| pass.set_bind_group(g as u32, of, &[]));
         pass.set_bind_group(3, &read.1, &[]);
         pass.dispatch_workgroups((places.len() as u32).div_ceil(64), 1, 1);
     }
-    encoder.copy_buffer_to_buffer(&out, 0, &back, 0, 2 * size);
-    queue.send(encoder.finish());
-    back.slice(..).map_async(wgpu::MapMode::Read, |_| {});
-    device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-    let data = back.slice(..).get_mapped_range().map_err(|e| format!("{e:?}"))?;
-    Ok(bytemuck::pod_collect_to_vec(&data))
+    alone.read(queue, encoder, &out, 2 * size)
 }

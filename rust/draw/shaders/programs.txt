@@ -207,6 +207,11 @@ run sea_rows pass/sea_waves.rows
 run sea_columns pass/sea_waves.columns
 run sea_halved pass/sea_waves.halved
 run sea_asked pass/sea_asked.asked
+# The water simulated near the eye, a step or a few a frame: draw/src/ran.rs.
+run ran_laid pass/ran.laid
+run ran_run pass/ran.run
+run ran_filled pass/ran.filled
+run ran_told pass/ran.told
 # The weather's map: none of a frame's, made only once it is asked for (draw/src/weather_map.rs).
 run weather_worked pass/weather_map.worked
 run weather_halved pass/weather_map.halved
