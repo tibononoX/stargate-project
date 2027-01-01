@@ -141,8 +141,8 @@ draw dhdshade pass/dhdshade_corners pass/rockshade
 # The jumper: solid, glass, glows; its own sun picture; its shadow: draw/src/ship.rs.
 draw ship_early pass/ship_corners pass/ship_early world
 draw ship pass/ship_corners pass/ship world
-draw shipGlass pass/ship_corners pass/ship world
-draw shipGlow pass/ship_corners pass/ship world
+draw shipGlass pass/ship_corners pass/ship world made/pass_ship=ship_panes
+draw shipGlow pass/ship_corners pass/ship world made/pass_ship=ship_glows
 draw shipSun pass/shipSun_corners pass/rockshade
 draw shipShade pass/shipShade_corners pass/rockshade
 # The person one plays, and his shadow: draw/src/person.rs.
@@ -236,7 +236,7 @@ draw beyondHim pass/beyond_corners pass/beyond beyond/place=beyond/him
 draw imprint pass/imprint_corners pass/imprint
 # The kawoosh, into its own picture (draw/src/kawoosh.rs): its depth and how much it covers, then its colour there; its picture laid over the view.
 draw puffs0 pass/puffs_corners pass/puffs world
-draw puffs1 pass/puffs_corners pass/puffs world
+draw puffs1 pass/puffs_corners pass/puffs world puffs_told=puffs_lit
 draw lay pass/unit_corners pass/lay
 # The tunnel of a trip through the gate (draw/src/trip.rs): its wall, the streaks of the view left, the stars closing to a slit, its picture
 # lit and shown, and one's last view drawn out into lines.

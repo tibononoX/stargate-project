@@ -5,14 +5,15 @@ use std::hash::{DefaultHasher, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use world::kept::{Keeper, Keeps};
+use forms::nooks::Nooks;
+use world::kept::{Keeper, Keeps, Kept};
 
 use crate::kept::{read_now, tidied};
 
 /// The text of every rule that says what stands where, summed as the game is built (`build.rs`).
 const RULES: &str = env!("RULES_SUM");
 /// The most the folder keeps, bytes: some six places, each with all that stands as far as trees are drawn (some 60 MB).
-const MOST: u64 = 400_000_000;
+const MOST: u64 = 480_000_000;
 
 struct Stood {
     folder: PathBuf,
@@ -21,14 +22,39 @@ struct Stood {
     world: u64,
 }
 
-/// Who keeps it all in the cache's folder: none where there can be no such folder.
-pub fn keeper(cache: &Path) -> Option<Keeper> {
+/// The cache's folder of it, and the other checkouts': none where there can be no such folder.
+fn folders(cache: &Path) -> Option<(PathBuf, Arc<[PathBuf]>)> {
     let folder = cache.join("worlds");
     std::fs::create_dir_all(&folder).ok()?;
-    let (others, own) = (Arc::from(crate::files::elsewhere(&folder)), folder.clone());
+    let others = Arc::from(crate::files::elsewhere(&folder));
+    Some((folder, others))
+}
+/// Who keeps it all in the cache's folder.
+pub fn keeper(cache: &Path) -> Option<Keeper> {
+    let (folder, others) = folders(cache)?;
+    let own = folder.clone();
     // (Beside all else, as the shaders' is.)
     std::thread::spawn(move || tidied(&own, MOST));
     Some(Arc::new(move |world| Box::new(Stood { folder: folder.clone(), others: Arc::clone(&others), world: world_sum(world) })))
+}
+
+/// How open the places by a ship are (`forms::nooks`), of its craft's name: the same on every world, so of none, and kept beside what stands on them. Worked out, it is 4 s of a
+/// thread, the same each time; read, some 50 ms. Its size first, then its bytes.
+pub(crate) fn nooks(cache: Option<&Path>, name: &str, made: fn() -> Nooks) -> Nooks {
+    const HEAD: usize = 3;
+    let by = cache.and_then(folders).map(|(folder, others)| Kept::new(Box::new(Stood { folder, others, world: world_sum(0) })));
+    let (mut words, mut size) = (Vec::<[u8; 4]>::new(), [0; HEAD]);
+    world::kept::kept(by.as_ref(), (0, true, &format!("nooks-{name}")), &mut words, |out| {
+        let n = made();
+        *out = n.size.iter().map(|s| s.to_le_bytes()).chain(n.bytes.as_chunks::<4>().0.iter().copied()).collect();
+        true
+    });
+    size.iter_mut().zip(&words).for_each(|(s, w)| *s = u32::from_le_bytes(*w));
+    // (One that says another size than it has is none.)
+    if words.len() != HEAD + size.iter().map(|s| *s as usize).product::<usize>() {
+        return made();
+    }
+    Nooks { size, bytes: words.split_off(HEAD).into_flattened() }
 }
 
 /// The sum of all a world's work goes by: what it is made from, and the rules.
@@ -69,6 +95,26 @@ impl Keeps for Stood {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A ship's shade is worked out once, then read, the same: its size and its bytes.
+    #[test]
+    fn a_ship_s_shade_is_worked_out_once() {
+        static TIMES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        fn made() -> Nooks {
+            TIMES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            Nooks { size: [2, 3, 1], bytes: (0..24).collect() }
+        }
+        let cache = std::env::temp_dir().join(format!("stargate-nooks-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&cache);
+        for _ in 0..3 {
+            let n = nooks(Some(&cache), "Raft", made);
+            assert_eq!((n.size, n.bytes), ([2, 3, 1], (0..24).collect::<Vec<u8>>()));
+        }
+        assert_eq!(TIMES.load(std::sync::atomic::Ordering::Relaxed), 1, "once, then read");
+        let n = nooks(None, "Raft", made);
+        assert_eq!((n.size, TIMES.load(std::sync::atomic::Ordering::Relaxed)), ([2, 3, 1], 2), "with no folder, made each time");
+        let _ = std::fs::remove_dir_all(&cache);
+    }
 
     #[test]
     fn what_is_kept_is_read_back_and_a_spoilt_file_is_not() {

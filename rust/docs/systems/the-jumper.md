@@ -70,6 +70,7 @@ The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at
 - `draw/shaders/pass/ship_corners.wgsl`
 - `draw/shaders/pass/ship_early.wgsl`
 - `draw/shaders/pass/ship.wgsl`
+- `draw/shaders/ship_panes.wgsl`, `draw/shaders/ship_glows.wgsl`: its panes and its glows, each in the place of its solid parts in its own program
 - `draw/shaders/pass/shipSun_corners.wgsl`
 - `draw/shaders/pass/shipShade_corners.wgsl`
 - `desk/src/shipped.rs`

@@ -166,7 +166,7 @@ impl Meadowed {
     /// Its pictures given to the card once they are painted (`played`: on the pool's threads).
     fn painted(&mut self, card: &Card, scene: &mut Scene, played: Option<&Pool>) {
         let Some(asked) = &mut self.pictures else { return };
-        match asked.take((&card.device, &card.queue), played, laid) {
+        match asked.take((&card.device, &card.queue), played.map(|p| (p, Need::Ahead)), laid) {
             State::Waiting => {}
             State::Failed => self.pictures = None,
             State::Done(Laid { pictures, seen, grass }) => {
