@@ -14,9 +14,10 @@ use world::worlds::Placed;
 use crate::card::Card;
 use crate::clouded_before::Before;
 
-/// The flat sheet they are drawn on stands at `SHEET` on an Earth, seen from the first height down: over most mountains; from the second up it lies where
-/// low and middle clouds do. It is a stand-in (weather 5): within so far of it, m, none of it is seen, whole from the second.
-const SINKS: [f64; 2] = [18_000.0, 45_000.0];
+/// Those near are marched through (weather 5): all of them from the first height down, none from the second up, m, their columns made from the third down; so far off, km, they end,
+/// and the flat ones lie, on a sheet where low and middle clouds do: within so far of it, m, none of it is seen, whole from the second.
+const MARCHED: [f64; 3] = [40_000.0, 80_000.0, 120_000.0];
+const REACH: f64 = 240.0;
 const THROUGH: [f64; 2] = [150.0, 1200.0];
 /// How long they take to come, s, once their map is there; the showers round the eye too, each itself, seen from up to so high, m: from over that the map's towers alone.
 const COMES: f64 = 1.5;
@@ -72,6 +73,8 @@ pub struct Clouded {
     /// Its map and its shapes being put on this card, by a job.
     laying: Option<(wgpu::Device, Asked<Laid>)>,
     came: f64,
+    /// The same of those near, once their columns are there.
+    near: f64,
     /// The showers round the eye; how far they have come, and whether they still do.
     round: Round,
     singly: f64,
@@ -91,13 +94,12 @@ pub(crate) fn begins(seed: u32) -> [f32; 3] {
     [0, 9, 21].map(|k| (seed.wrapping_mul(2_654_435_761).rotate_left(k) >> 8) as f32 / 16_777_216.0)
 }
 /// What the pass is told of this world, its gas thinning out to a third in so many m: the Earth's tops, by how deep its air is; the eye so high, m, as deep in its water.
-fn block(p: &Placed, gas: f64, came: f64, (y, deep): (f64, f64)) -> Block {
+fn block(p: &Placed, gas: f64, (came, near): (f64, f64), (y, deep): (f64, f64)) -> Block {
     let begins = begins(p.mapped.facts.seed);
     let by = gas / 8000.0;
     let tops = [1900.0, 5000.0, 10_000.0, 12_500.0].map(|h| h * by);
-    let sheet = SHEET * by;
-    let sinks = base::sums::smooth(SINKS[0], SINKS[1], y);
-    let stands = sheet + sinks * (0.7 * tops[0] + 0.3 * tops[1] - sheet);
+    let stands = 0.7 * tops[0] + 0.3 * tops[1];
+    let marched = near * (1.0 - base::sums::smooth(MARCHED[0], MARCHED[1], y));
     // (None from under water: its surface has them mirrored in no way yet.)
     let came = came * (1.0 - base::sums::smooth(0.0, 0.3, deep));
     let much = came * base::sums::smooth(THROUGH[0], THROUGH[1], (y - stands).abs());
@@ -107,6 +109,7 @@ fn block(p: &Placed, gas: f64, came: f64, (y, deep): (f64, f64)) -> Block {
         rests: [stands as f32, came as f32],
         tops: tops.map(|h| h as f32),
         begins: [begins[0], begins[1], begins[2], y as f32],
+        march: [(came * marched) as f32, if y < MARCHED[2] { REACH as f32 } else { 0.0 }, 0.0, 0.0],
     }
 }
 impl Clouded {
@@ -202,7 +205,7 @@ impl Clouded {
         let Some(of) = self.weather.as_ref().filter(|_| self.laying.is_none() && scene.clouds_has()) else { return };
         let (p, weather) = &**of;
         let gas = f64::from(gas) * over.radius();
-        let block = block(p, gas, self.came, (at.y, over.under.deep));
+        let block = block(p, gas, (self.came, self.near), (at.y, over.under.deep));
         let hours = Hours::of(over.light.hour.time).told();
         let eye = p.globe.to_map(at.up);
         let low = 1.0 - base::sums::smooth(SINGLY[0], SINGLY[1], at.y);
@@ -213,8 +216,9 @@ impl Clouded {
         }
         self.singly = if low > 0.0 && self.round.whole(hours) { (self.singly + s / COMES).min(1.0) } else { (self.singly - s / COMES).max(0.0) };
         self.comes = pool.is_some() && low > 0.0 && self.singly < 1.0;
-        let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, eye), ((self.round.showers(), (low * self.singly) as f32), &block));
-        self.comes |= scene.clouds_late();
+        let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, eye), ((self.round.showers(), (low * self.singly) as f32), self.sun.aloft(), &block));
+        self.near = if scene.clouds_near() { (self.near + s / COMES).min(1.0) } else { 0.0 };
+        self.comes |= scene.clouds_late() || pool.is_some() && block.march[1] > 0.0 && self.near < 1.0;
         self.came = if whole { (self.came + s / COMES).min(1.0) } else { 0.0 };
     }
     /// The weather where the eye is this frame (`Before`), `s` seconds on: clear while its clouds are not drawn.
