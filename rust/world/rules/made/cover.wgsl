@@ -13,9 +13,12 @@ var<private> formTold_: vec2f = vec2f(0.0);
 // How much of a pixel is a wall of rock.
 var<private> wallHere_: f32 = 0.0;
 // The same of a place alone, as the grass and the stones on it read it: bare rock is told by its own mark (soils.wgsl `slabPoint_`).
+// How much of it is a shore's bare sand (shores.wgsl).
+var<private> shoreTold_: f32 = 0.0;
 fn formGiven_(low: f32, high: f32) {
+  shoreTold_ = shorePoint_(vec2f(low, high));
   wallHere_ = slabPoint_(vec2f(low, high));
-  formTold_ = select(vec2f(low, high), vec2f(0.0), wallHere_ > 0.0);
+  formTold_ = select(vec2f(low, high), vec2f(0.0), wallHere_ + shoreTold_ > 0.0);
 }
 
 var<private> burnt_: f32 = 0.0;
@@ -231,11 +234,12 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
   if (wetTide_ > 0.0) {
     k = wetTide_ * smoothstep(-wetE_, wetE_, 1.2 - above) * smoothstep(-wetE_, wetE_, above - -0.6) * (1.0 - smoothstep(0.03, 0.06, wetTan_)) * (1.0 - side_((-0.6931471805599453 - lw) / W, field, s));
     let hot_: f32 = side_((winter - 18.0) / 1.5, field, s);
+    k *= 1.0 - shoreTold_;
     cw27_ = rest * k * hot_;
     cw28_ = rest * k * (1.0 - hot_);
     rest *= 1.0 - k;
   }
-  k = smoothstep(-0.4, 0.4, 1.0 - above);
+  k = max(smoothstep(-0.4, 0.4, 1.0 - above), shoreTold_);
   cw16_ = rest * k;
   rest *= 1.0 - k;
   // (Nothing of it on a slope, nor on dry ground far from its water.)

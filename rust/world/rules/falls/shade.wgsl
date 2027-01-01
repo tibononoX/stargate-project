@@ -134,6 +134,12 @@ fn landOpen(rel: vec3f, n: vec3f) -> f32 {
   return mix(1.0, sum, inside * fr.u_landShaded);
 }
 
+// The same the way d from the planet's middle, n as the ground there has its axes: they lean from the eye's as far round the planet as it is off. Told as the
+// eye's, a wall some tens of kilometres off on a small moon was held to a plane a few degrees off its own, and a low sun combed it (ticket 299).
+fn landFaced_(rel: vec3f, n: vec3f, d: vec3f) -> f32 {
+  return landOpen(rel, normalize(carried(fr.u_origin * n, fr.u_origin[1], d) * fr.u_eyeFrame));
+}
+
 // The same on the sea, level all over: up, the way up there, in the eye's axes. A low sun's light runs so far along level ground from a point of its picture to
 // the next that three quarters of one were not enough: the sea lay in its own shade here and there, in triangles seen on its ice (ticket 91). Each reading is
 // held to the sea's own plane there instead, and let off as much as that plane falls away in the one point its smoothing reaches.
