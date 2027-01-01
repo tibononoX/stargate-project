@@ -1,7 +1,6 @@
 //! A ship drawn where it is (`sim::craft`): its model at the level of detail its size on the screen asks for, given to the scene
 //! once a level; each frame today's draw list (`told::Room`: its own picture from the sun when that has changed, its shadow in the sun's near
 //! map, its solid parts, its panes, its glows) laid in the scene's blocks, a block a draw.
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use base::jobs::{Asked, Need, Pool, State};
@@ -187,11 +186,10 @@ fn see_of(s: &Seen) -> [f64; 16] {
 }
 
 impl Shipped {
-    /// One of a craft that will stand here, no ship's yet: how open the places by it are begun before it is seen, as its world's load begins (begun with its first frame, a load
+    /// One of a craft that will stand here, no ship's yet: how open the places by it are (`shade`) begun before it is seen, as its world's load begins (begun with its first frame, a load
     /// waited for that alone, 4 to 30 s after all the rest, 2027-01-01).
-    pub(crate) fn ahead(craft: Craft, pool: &Pool, cache: Option<PathBuf>) -> Shipped {
-        let made = craft.spec().nooks.map(|made| Laying::Made(pool.ask(Need::UnderTheFeet, move |_| crate::stood::nooks(cache.as_deref(), &format!("{craft:?}"), made))));
-        Shipped { craft, nooks: (None, made), ..Shipped::default() }
+    pub(crate) fn ahead(craft: Craft, shade: Option<Asked<Nooks>>) -> Shipped {
+        Shipped { craft, nooks: (None, shade.map(Laying::Made)), ..Shipped::default() }
     }
     /// No ship's any more, in another world's scene: what is on the card of its craft is kept for the next.
     pub(crate) fn free(&mut self) {

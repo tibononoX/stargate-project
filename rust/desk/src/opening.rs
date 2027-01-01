@@ -17,7 +17,6 @@ use crate::card::Card;
 use crate::flown::Flown;
 use crate::gated::Gated;
 use crate::loading::{Forward, Haste, Loading, ROUND};
-use crate::shipped::Shipped;
 
 /// The one made ahead, among those its `Making` holds.
 const ID: u32 = 0;
@@ -261,7 +260,7 @@ impl Flown {
         self.over_to(card, pool, scene, ahead, None)?;
         self.gated = if which == Which::gate(which.seed) { Gated::of_seed(which.seed) } else { None };
         (self.seated, self.chased, self.walks) = (false, None, false);
-        self.shipped.iter_mut().for_each(Shipped::free);
+        self.shipped.iter_mut().for_each(|s| s.free());
         self.stand(START);
         // (At a latitude and longitude, as `--at` puts the eye: the chart laid under it there.)
         let asked = crate::start::From { on: self.opening.on.take(), ..Default::default() };

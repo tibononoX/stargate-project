@@ -5,10 +5,13 @@ use std::hash::{DefaultHasher, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use base::jobs::{Need, Pool};
 use forms::nooks::Nooks;
+use sim::craft::{ALL, Craft};
 use world::kept::{Keeper, Keeps, Kept};
 
 use crate::kept::{read_now, tidied};
+use crate::shipped::Shipped;
 
 /// The text of every rule that says what stands where, summed as the game is built (`build.rs`).
 const RULES: &str = env!("RULES_SUM");
@@ -38,9 +41,17 @@ pub fn keeper(cache: &Path) -> Option<Keeper> {
     Some(Arc::new(move |world| Box::new(Stood { folder: folder.clone(), others: Arc::clone(&others), world: world_sum(world) })))
 }
 
+/// The ships that stand by a gate, none drawn yet: how open the places by each are asked for, kept in the cache from one start to the next.
+pub(crate) fn ships(cache: Option<&Path>, pool: &Pool) -> Vec<Shipped> {
+    let shade = |craft: Craft| {
+        let (made, cache) = (craft.spec().nooks?, cache.map(Path::to_path_buf));
+        Some(pool.ask(Need::UnderTheFeet, move |_| nooks(cache.as_deref(), &format!("{craft:?}"), made)))
+    };
+    ALL.into_iter().map(|craft| Shipped::ahead(craft, shade(craft))).collect()
+}
 /// How open the places by a ship are (`forms::nooks`), of its craft's name: the same on every world, so of none, and kept beside what stands on them. Worked out, it is 4 s of a
 /// thread, the same each time; read, some 50 ms. Its size first, then its bytes.
-pub(crate) fn nooks(cache: Option<&Path>, name: &str, made: fn() -> Nooks) -> Nooks {
+fn nooks(cache: Option<&Path>, name: &str, made: fn() -> Nooks) -> Nooks {
     const HEAD: usize = 3;
     let by = cache.and_then(folders).map(|(folder, others)| Kept::new(Box::new(Stood { folder, others, world: world_sum(0) })));
     let (mut words, mut size) = (Vec::<[u8; 4]>::new(), [0; HEAD]);
