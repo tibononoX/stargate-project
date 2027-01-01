@@ -40,6 +40,8 @@ Another thing kept: a kind of its own, its name, and `kept` round what makes it.
 
 - What is kept is what would be made, or is not believed: `what_is_kept_is_believed_only_while_it_is_what_is_made`; a file spoilt is none: `what_is_kept_is_read_back_and_a_spoilt_file_is_not`.
 - A square read back is the square made: `a_square_kept_is_the_square_made`.
+- A world is waited for as long as its jobs go on, 60 s without one done or four minutes at the most (`made::Patience`), however little of the processor other programs leave it: `a_world_is_waited_for_while_its_jobs_go_on`.
+- Its ships are waited for too, as they are seen from where one stands (`Shipped::waits`): a parked jumper used to come whenever its jobs were done, on a busy computer after the loading screen: `a_load_holds_to_its_parts`.
 - Hidden, the land comes whole at once, its shadow with it: `a_land_that_nobody_sees_comes_whole_at_once`.
 - No piece of the land, no page of it, nor its shadow is asked for before the card can make it (`Land::lacks`, `Scene::lacks_land`): held as made once told, those a page's card could not make yet stayed flat and white for good (2026-12-23): `a_land_that_nobody_sees_comes_whole_at_once`. What makes them is asked of the compiler first.
 - A loading screen stays till a frame of its world can be drawn, every program of it there: `a_picture_shows_the_hour_asked_however_long_it_waited`, its end. A page's programs come one by one, on a computer all of them before its world.

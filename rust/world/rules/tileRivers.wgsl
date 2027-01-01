@@ -113,9 +113,10 @@ fn riverKept(at: i32, d: vec3f, box: f32, calm: f32) -> vec4f {
     s = abs(s) * turns;
   }
   if (pattern == 2 && (bits & 64) != 0) {
+    // (Its bends only where a tile's cells can hold them, all of them from ten cells a wave: from five they were a saw's teeth, 2027-01-01, ticket 303.)
     let wave: f32 = 20.0 * p2.w;
     let p: f32 = p3.y + (2.0 * PI * (1.0 - t) * length_) / wave;
-    s -= 2.5 * 2.0 * p2.w * smooth_(2.5, 5.0, wave / box) * sin_(p + 0.9 * sin_(p / 3.7)) * (0.75 + 0.25 * sin_(p / 5.3));
+    s -= 2.5 * 2.0 * p2.w * smooth_(5.0, 10.0, wave / box) * sin_(p + 0.9 * sin_(p / 3.7)) * (0.75 + 0.25 * sin_(p / 5.3));
   }
   let fed: f32 = f32(bits >> 19u) / 31.0;
   var t1_: f32;
