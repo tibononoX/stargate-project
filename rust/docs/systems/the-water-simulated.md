@@ -50,4 +50,4 @@ A hard line between the two waters was the plan's largest risk. Handed over this
 
 ## State
 
-The try: one beach and its reef looked at from 1.7, 8 and 40 m, a calm shore, a lake. Waves reach the sand 0.60 m high for 0.64, and run up it some 60 % as far as measured ones. Nothing that stands or moves in it presses it yet: no legs, no stone, no jumper.
+The try, in the game since 2027-01-01 on the owner's word, to be judged by them: one beach and its reef looked at from 1.7, 8 and 40 m, a calm shore, a lake. Waves reach the sand 0.60 m high for 0.64, and run up it some 60 % as far as measured ones. Nothing that stands or moves in it presses it yet: no legs, no stone, no jumper.

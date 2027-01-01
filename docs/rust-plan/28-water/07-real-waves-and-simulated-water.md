@@ -76,6 +76,7 @@ Part of [the water made anew](../28-water.md). Written on 2026-12-30 by Doc - Re
 - **Its bed** is the water as the land's pieces are drawn from above each frame (WA6), kept where one looks away.
 - **The river waits for WA4**: a river is a painted sheet yet, with no bed drawn under it, so there is nothing to run round a stone in. The try is a beach and a lake.
 - **How it came out** (2027-01-01): waves break on world 3000's reef and its beach, run up the pebbles and drain off them, no line seen from 1.7, 8 or 40 m. 0.3 to 0.6 ms a frame, in its budget. Still water stays still to the millimetre, none is made or lost, a front runs as Stoker's within 2 %. Waves reach the sand 0.60 m high for 0.64, and run up it some 60 % as far as measured ones. (They came in a third too low: the ruled waves were held to half their depth far too early; now they break down to six tenths of it, in all shallows.)
+- **Put in the game** on the owner's word ("Put it in", 2027-01-01), to be judged by them as it moves.
 - **Left of WA12**: what presses it (legs, stones, a ship's hull and its push), the fine ripple grid, walking and flying in and out of its reach looked at, the long run up the sand. `filled` (`draw/shaders/pass/ran.wgsl`) is where a body's press goes in, told by `Ask` (`world/src/moment/ran.rs`).
 
 ### WA13. A wave that curls over
