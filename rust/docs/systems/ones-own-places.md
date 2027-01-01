@@ -20,7 +20,7 @@ The one store of what the player keeps of where they have been: marks on the gro
 **Door**: `sim::places` (`Place`, `System`, `Star`, `Key`, `Spot`; `body_in` and `in_map`: a body of a system's map as a place names it, and back; `way`, `between`), `store` (`Marks`, `Mark`, `Icon`, `Change`, `LETTERS`);
 `desk::placed`: `OwnPlaces` (`keeps`, `beat`, `make`, `does`, `star`, `near`, `told`, `last`), `Near`, `FILE`, `Flown::places_lent` and `places_asked`; `ui::Places` (lent to the screens for a frame), `ui::Placing` (what they ask).
 
-Door sum: `a129c55a`
+Door sum: `4b10e465`
 
 ## In and out
 
