@@ -50,6 +50,8 @@ pub struct Shipped {
     level: usize,
     /// The level it is asked to be drawn at, whatever its size (`posed.rs`).
     pub(crate) pinned: Option<usize>,
+    /// Drawn at each of its levels in turn till it had them all: for a test, whose frames then ask for nothing.
+    pub(crate) every: bool,
     room: Room,
     /// Where it stood when it was last drawn into the sun's near map, and the frame before; how surely it stands there now, 0 to 1.
     cast: Option<Parked>,
@@ -70,6 +72,7 @@ impl Default for Shipped {
             nooked: None,
             level: 3,
             pinned: None,
+            every: false,
             room: Room::new(),
             cast: None,
             before: None,
@@ -210,6 +213,14 @@ impl Shipped {
         (self.who, self.cast, self.before, self.still) = (Some(who), None, None, 0.0);
         self.shows(who.craft);
     }
+    /// Whether it is not all there as it is seen now: the level it is asked at, and how open the places by it are, by the jobs yet.
+    pub(crate) fn waits(&self) -> bool {
+        self.ready[self.level].is_none() || self.nooks.0.is_none() && self.craft.spec().nooks.is_some()
+    }
+    /// Whether it was drawn at each of its levels.
+    pub(crate) fn had(&self) -> bool {
+        self.given.iter().all(|g| *g)
+    }
     /// The levels another of its craft has on the card, had by this one too: there once, however many of a craft there are.
     pub(crate) fn shares(&mut self, of: &Shipped) {
         if self.nooks.0.is_none() && of.nooks.0.is_some() {
@@ -251,7 +262,9 @@ impl Shipped {
         } else if self.coming[wanted].is_none() {
             let had = glyphs();
             let there = had.is_some();
-            self.coming[wanted] = Some(Coming::Made(pool.ask(Need::Ahead, move |_| worked_out(craft, wanted, there)), had));
+            // (None of it there, it is not seen at all: before the trees, which are hundreds.)
+            let need = if self.ready.iter().any(Option::is_some) { Need::Ahead } else { Need::UnderTheFeet };
+            self.coming[wanted] = Some(Coming::Made(pool.ask(need, move |_| worked_out(craft, wanted, there)), had));
         }
     }
     /// How open the places by it are, given this scene: whether it is there, or it has none.
@@ -293,6 +306,9 @@ impl Shipped {
         }
         if let Some(k) = self.pinned {
             self.level = k.min(3);
+        }
+        if let Some(k) = self.given.iter().position(|g| self.every && !g) {
+            self.level = k;
         }
         self.comes((card, pool, now), || scene.ship_glyphs());
         let shaded = self.shaded((card, pool, now), scene)?;

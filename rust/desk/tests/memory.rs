@@ -75,11 +75,23 @@ fn a_beat_of_worlds_asks_for_no_memory() {
     none_of_ours("a beat of worlds");
 }
 
+/// Frames, till the ships here were drawn at each of their levels.
+fn ships_had(card: &desk::card::Card, pool: &Pool, f: &mut Flown, s: &mut draw::scene::Scene) {
+    let began = std::time::Instant::now();
+    while !f.ships_had() {
+        assert!(began.elapsed().as_secs() < 90, "its ships' levels do not come");
+        f.frame(card, pool, s, 1.0 / 60.0).expect("a frame");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
 /// A whole world flown over, low and fast, then higher: a beat of it, all it is told and drawn by, asks for no memory once it has had what it needs.
 #[test]
 fn a_beat_of_a_whole_world_asks_for_no_memory() {
     on_3000(From { hour: Some(10.0), now: Some(1.797e12), ..From::default() }, [640, 360], |card, pool, f, s| {
         f.settled(card, pool, s).expect("settled");
+        // (Its ship had at each of its levels first: one comes as the eye goes off from it, in whichever frame the jobs are done with it.)
+        ships_had(card, pool, f, s);
         for k in 0..600 {
             ON.set(k > 200 && k % 13 == 0);
             f.go(&Hands { go: [0.3, if k < 400 { 0.0 } else { 1.0 }, 1.0], fast: 1.0 }, 2.0, 1.0 / 60.0);
@@ -175,6 +187,7 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
         if let Err(e) = f.settled(card, pool, s) {
             println!("{e}");
         }
+        ships_had(card, pool, f, s);
         let sat = Asked { walks: true, ..Asked::default() };
         f.step(&sat);
         f.sit();
