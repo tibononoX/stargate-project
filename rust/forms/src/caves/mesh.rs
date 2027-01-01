@@ -39,6 +39,21 @@ pub struct Mesh {
     pub rings: Vec<f64>,
 }
 
+/// The first of some walls one meets straight up from a height over a place.
+pub fn met_over((corners, faces): (&[Corner], &[[u32; 3]]), [x, z]: [f64; 2], from: f64) -> Option<f64> {
+    let met = |f: &[u32; 3]| {
+        let [a, b, c] = f.map(|k| corners[k as usize].at.map(f64::from));
+        if [a, b, c].iter().all(|p| p[0] < x) || [a, b, c].iter().all(|p| p[0] > x) || [a, b, c].iter().all(|p| p[2] < z) || [a, b, c].iter().all(|p| p[2] > z) {
+            return None;
+        }
+        let by = |p: [f64; 3], q: [f64; 3]| (p[0] - x) * (q[2] - z) - (q[0] - x) * (p[2] - z);
+        let [u, v, w] = [by(b, c), by(c, a), by(a, b)];
+        let all = u + v + w;
+        let within = all.abs() > 1e-9 && [u, v, w].iter().all(|k| k / all >= -1e-9);
+        within.then(|| (u * a[1] + v * b[1] + w * c[1]) / all).filter(|y| *y > from)
+    };
+    faces.iter().filter_map(met).min_by(f64::total_cmp)
+}
 /// How far to one side (−1, 1) its room goes there, m: to where its floor and its roof meet, or its wall stands.
 fn wall(t: &dyn Hollowed, s: f64, side: f64) -> f64 {
     let half = t.half_at(s);

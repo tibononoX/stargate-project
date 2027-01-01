@@ -1,12 +1,12 @@
 //! Triangles from a room (docs/rust-plan/27-caves/09-the-walls-field.md, "The triangles"): a corner a cell where room meets rock, in the middle of where its edges cross
 //! from one to the other; a face an edge that does. **Its cells lie as its rock does**: their rows along its beds, their columns along its two sets of cracks, each joint
 //! in the middle of a row of its own, where every corner is set on it. In cells laid any other way a joint was met by one and missed by the next: teeth like a saw's.
-use base::sums::length;
-use std::collections::HashMap;
+use base::quick::QuickMap;
 
 use super::build::Rows;
 use super::field::{Column, Field, MOST, What};
 use super::mesh::Corner;
+use super::sheets::length_of;
 use crate::grow::cross;
 
 /// How often an edge is halved to find where it crosses.
@@ -130,7 +130,7 @@ fn crossings(field: &Field, g: &Grid, asked: &mut usize) -> Vec<Crossing> {
                     if way == 1 {
                         return ask(&g.columns[n], on - g.columns[n].dips());
                     }
-                    let c = halved[way][k].get_or_insert_with(|| field.column(field.build.place(place(on), 0.0)));
+                    let c = halved[way][k].get_or_insert_with(|| field.column_by(&g.columns[n], field.build.place(place(on), 0.0)));
                     ask(c, g.rows[1].at[r] - c.dips())
                 };
                 for _ in 0..HALVES {
@@ -198,6 +198,7 @@ impl Told {
         let mean: [f64; 3] = self.sum.map(|s| s / self.many);
         // (Not on one its wall only goes by, but where that wall comes to the joint's own side within the cell.)
         // (On both sides of it they are its own hollow's.)
+        let by = &g.columns[self.cell[2] * g.many[0] + self.cell[0]];
         let goes_by = |k: usize| 2.0 * self.by[k] > self.many && !(self.about[k][0] && self.about[k][1]);
         let on = |all: bool| -> [Option<f64>; 3] {
             core::array::from_fn(|k| g.rows[k].joints[self.cell[k]].and_then(|(_, end)| (!self.floor && (!goes_by(k) || all && self.sides[k])).then_some(end)))
@@ -208,7 +209,7 @@ impl Told {
         let mut met = |only: Option<(usize, usize)>| {
             let mut walk = |to: Walk, step: f64| {
                 walks.iter().find(|w| w.0 == to).map(|w| w.1).unwrap_or_else(|| {
-                    let end = walked(field, to.0, (to.1, step, to.2), asked);
+                    let end = walked((field, by), to.0, (to.1, step, to.2), asked);
                     walks.push((to, end));
                     end
                 })
@@ -222,7 +223,7 @@ impl Told {
         for k in (0..3).filter(|k| ends[*k].is_some()) {
             let crossed = |side: usize| self.about[k][side] || (0..3).any(|way| way != k && self.walls[k][way][side]);
             let (true, true, Some(a), Some(b)) = (crossed(0), crossed(1), met(Some((k, 0))), met(Some((k, 1)))) else { continue };
-            let far = length(less(a, b));
+            let far = length_of(less(a, b));
             if far > two.map_or(LEDGE, |t| t.2) {
                 two = Some((k, [a, b], far));
             }
@@ -268,15 +269,15 @@ impl Told {
 /// From where one walks, along which way, how many steps at the most.
 type Walk = ([f64; 3], usize, usize);
 /// Where room turns to rock along a way from a place of the grid, `step` leading to its rock: the first such place, so many steps off at the most.
-fn walked(field: &Field, mut at: [f64; 3], (way, step, far): (usize, f64, usize), asked: &mut usize) -> Option<f64> {
-    let upright = (way == 1).then(|| field.column(field.build.place(at, 0.0)));
+fn walked((field, by): (&Field, &Column), mut at: [f64; 3], (way, step, far): (usize, f64, usize), asked: &mut usize) -> Option<f64> {
+    let upright = (way == 1).then(|| field.column_by(by, field.build.place(at, 0.0)));
     let from = at[way];
     let mut room = |on: f64| {
         *asked += 1;
         at[way] = on;
         match &upright {
             Some(c) => field.room(c, on - c.dips()),
-            None => { let c = field.column(field.build.place(at, 0.0)); field.room(&c, at[1] - c.dips()) }
+            None => { let c = field.column_by(by, field.build.place(at, 0.0)); field.room(&c, at[1] - c.dips()) }
         }
     };
     let first = room(from);
@@ -292,7 +293,7 @@ fn walked(field: &Field, mut at: [f64; 3], (way, step, far): (usize, f64, usize)
 /// Such an edge's four cells in turn, each so far before it along the other two ways.
 const ROUND: [[usize; 2]; 4] = [[0, 0], [1, 0], [1, 1], [0, 1]];
 /// The crossings by their edges.
-type ByEdge = HashMap<([usize; 3], usize), usize>;
+type ByEdge = QuickMap<([usize; 3], usize), usize>;
 /// Of the side two cells of a crossing's four share (`turn`: the first of them): which other crossing of that side its face runs on into.
 fn next(by: &ByEdge, c: &Crossing, turn: usize) -> Option<usize> {
     let ([a, b], w) = ([(c.way + 1) % 3, (c.way + 2) % 3], c.way);
@@ -310,7 +311,7 @@ fn next(by: &ByEdge, c: &Crossing, turn: usize) -> Option<usize> {
 }
 /// Each cell the crossings touch, told by them; each crossing's four.
 fn cells(crossed: &[Crossing], g: &Grid) -> (Vec<Told>, Vec<[usize; 4]>) {
-    let mut cells: HashMap<[usize; 3], usize> = HashMap::with_capacity(crossed.len());
+    let mut cells: QuickMap<[usize; 3], usize> = QuickMap::with_capacity_and_hasher(crossed.len(), Default::default());
     let mut told: Vec<Told> = Vec::new();
     let fours = crossed.iter().map(|c| {
         let (a, b) = ((c.way + 1) % 3, (c.way + 2) % 3);
@@ -406,7 +407,7 @@ impl Skin<'_> {
                 let [a, b, c] = ear(n);
                 let v = out([a, b, c]);
                 let over = many > 4 && v[0] * whole[0] + v[1] * whole[1] + v[2] * whole[2] < 0.0;
-                length(less(self.at(a), self.at(c))) + if over { 1e3 } else { 0.0 }
+                length_of(less(self.at(a), self.at(c))) + if over { 1e3 } else { 0.0 }
             };
             let n = (0..if many == 3 { 1 } else { many }).min_by(|a, b| cost(*a).total_cmp(&cost(*b))).unwrap_or(0);
             let one = ear(n);
@@ -437,7 +438,7 @@ impl Skin<'_> {
     }
     fn told(mut self) -> Net {
         for (_, v, n) in self.sides.into_iter().flatten() {
-            let l = length(v).max(1e-12);
+            let l = length_of(v).max(1e-12);
             self.net.corners[n as usize].out = v.map(|c| (c / l) as f32);
         }
         self.net

@@ -97,12 +97,14 @@ pub(super) fn boarded(f: &mut Flown, far: f64) {
         f.step(&Asked { walks: true, head: [0.0, at.pitch], ..Asked::default() });
     }
 }
-/// On foot where the eye was put, looking the way it looked.
-pub(super) fn stood(f: &mut Flown) {
+/// On foot where the eye was put, looking the way it looked; or so far in the cave nearest to it, m, turned so.
+pub(super) fn stood(f: &mut Flown, (cave, turned): (Option<f64>, [f64; 2])) -> Result<(), String> {
+    cave.map_or(Ok(()), |far| f.in_a_cave(far, turned))?;
     let still = Asked { walks: true, yaw: f.at.yaw, pitch: f.at.pitch, ..Asked::default() };
     for _ in 0..STOOD {
         f.step(&still);
     }
+    Ok(())
 }
 /// The worlds near told where they are now, by a beat of the jumper's, the eye where it is.
 pub(super) fn near_told(f: &mut Flown) {

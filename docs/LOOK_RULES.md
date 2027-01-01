@@ -187,6 +187,8 @@ used to that lamp sees it; the land and the stars outside its light stay as they
 
 - Under the sea (`undersea`: coral, kelp, abyss) and underground (`cavern`; `icecave` where the ground is frozen where the gate stands, shared `gateTemperature`) are very rare:
   about 1 world in 500 each (`UNDERSEA_ODDS`, `CAVERN_ODDS`). About half the caves are tight chambers (realms.ts `caveCloseness`).
+- **The Rust game's caves are held to its limestone walls** (the owner, 2027-01-01: "the new reference for cave quality"): realistic, after photographs, rock with relief at every size, never smooth painted
+  walls ([how](rust-plan/27-caves/13-the-photographs.md)).
 - A cave's shaft of daylight fills its hole and follows the sun, fading (never stopping) as the sun gets too low for the shaft's depth, and dimmed to the sky's diffuse light when
   the clouds over the cave hide the sun (realms.ts `shaftBeam`, `sunShows`; drawn by lib/glBeam.ts).
 
