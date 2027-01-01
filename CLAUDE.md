@@ -10,6 +10,7 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
 
 - **To know or research anything** (science, the show, how other games do it, how a part of ours works, a plan, a decision): docs/KNOWLEDGE.md first. It names the
   file that holds it: open that one alone, and research only what isn't there. What you find goes in the docs.
+- **Anything about the show** (a fact, a line, a name, how a thing looks): look it up, never from memory: docs/SHOW_LOOKUP.md.
 - **Before you change anything drawn**: docs/LOOK_RULES.md, its "Everything" and the part you are changing. The Rust game as it is now is the reference: never change
   or simplify how it looks unless the owner asked.
 - **Before you make any interface** (a menu, a panel, a tool, a status page): docs/UI_STYLE.md, the gate room's computer, the baseline since 2026-12-17; the 2D game keeps its own.
