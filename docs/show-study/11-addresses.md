@@ -48,6 +48,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Given by an ally as a place to spy on: a base with no way out | 8.04 |
 | By an old code of one's own, from someone with one's own face | 8.11 |
 | Carved on a stone for whoever digs there five thousand years later | 8.19 |
+| Pressed out of a frightened seller, and perhaps false | 9.16 |
+| Read in a light only the unseen can see | 9.18 |
+| Three names in a prophecy, with no signs: the first step only | 9.20 |
+| By a beacon hidden in a cake, carried by the one who runs back to his master | 9.16 |
 
 ## Stolen, hidden, lost
 
@@ -72,6 +76,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Drawn out of a sleeper's dreams, night after night | 7.15 |
 | New, known to three peoples, and given away by one of them: nobody ever learns which | 7.16 |
 | Dialled, then changed at the last sign by the one who watches | 8.03 |
+| Right, but the gate is no longer there | 9.16 |
+| Left behind as a gift by someone who lies: best not dialled | 9.16 |
 
 ## What it means
 

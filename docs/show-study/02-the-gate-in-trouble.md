@@ -96,6 +96,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **The last sign changed**: while an enemy dials, one puts another address under his hands, and he steps out into a blizzard on a world of ice (8.03).
 - **The gate itself is taken**: a small beacon stuck to it, a light, and it is gone, into the hold of a hidden ship. Those who are away can still open a way home, and are told not to come; they go to the refuge, or home by ship. Since then a device beside it stops that (8.10).
 - **Radio passes only while a gate is open**: two sides of a plan are set in those minutes, in a tongue the listeners do not know (8.05).
+- **The gate goes while one dials**: a light takes it, then the DHD, with the enemy thirty steps behind. Somebody is gathering the gates of a whole region; calls to them simply do not lock (9.16).
+- **A gate lying in a ship's hold still works**, once its DHD has been set right: that was the way off a ship about to blow up (9.16).
+- **Thrown into the splash**: a device that could not be put out was destroyed by the burst of a gate as it opened (9.03).
 
 ## Where the episodes disagree
 

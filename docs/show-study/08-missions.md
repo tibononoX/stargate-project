@@ -30,6 +30,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A friend's ship is late**: every world with a gate along its route is visited, one by one (7.13).
 - **A friend who does not come** to an appointment is reason enough for a whole people to leave in a day, children and horses through the gate (8.09).
 - **To reach a friend hidden among the enemy**, one lets oneself be taken (8.10).
+- **To be trusted by people in hiding** may take three days chained in the square: the loudest believer of the town was their leader (9.19).
+- **With someone nobody can see**: two keys, one for yes and one for no, then an alphabet under a finger (9.18).
 
 ## Times told
 
@@ -66,6 +68,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | A great ship's jump, then its rest | 49 light years, then two hours | 7.13 |
 | To another galaxy in a mended cargo ship | ten days | 8.01 |
 | A detour of fifty light years | twenty minutes | 8.12 |
+| To a world whose gate is gone, by the newest ship | twenty-two hours | 9.16 |
+| From the hidden valley back to its gate, on foot | months | 9.18 |
+| Ten kilometres of thick forest | hours, and it was too long | 9.17 |
 
 ## Orders, and who gives them
 
@@ -102,3 +107,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **One's coming was the harm**: a gate that turned before a crowd began a war, and the help one offers afterwards is not the help they ask for (8.05).
 - **A false call**: "I have your friends", when he has not (8.04).
 - **The fleet is drawn away** to an empty fortress whose guns fire by themselves, while the enemy goes where it was (8.18).
+- **One's own call brought them**: a far people learnt that we are here because two of us went to look (9.02, 9.03).
+- **Help that ends in ash**: the two countries of Tegalus, a year later. A bargain was struck on the last evening, and both broke it. Nobody answers there any more (9.15).
+- **A crowd of oneselves**: eighteen teams, each from another life, all asking to go home; one of them had come to steal (9.13).

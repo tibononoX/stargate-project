@@ -54,6 +54,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | A plant from elsewhere | Grows with any lamp, comes out of the walls | The cold, the dark, a poison made for it | 8.04 |
 | A jump that ends beside a black hole | No sun where there was one; the hull creaks | To be lifted out by a friend's light | 8.01 |
 | Poison through the gate | A rocket bursting over the sea, a pain in the neck | Nothing, for a Jaffa | 8.10 |
+| Beetles that hunt by sound | A chirping, and the ground trembles | To stand still and say nothing; rock, which they cannot dig; shots into the soil drive them off a while | 9.17 |
+| A field that feeds on blows | Each shot makes it wider | To stop shooting | 9.06 |
+| A ceiling that comes down | The door shuts, and one has chosen wrong | To choose right, quickly | 9.01 |
+| A sickness carried home | The one who carries it is well | Nobody in, nobody out | 9.10 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
 - The air, the temperature and the radiation are the three figures given before every crossing (1.05).
@@ -74,6 +78,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **A camp in hiding**: tents in a ring, fires, horses, children who have never seen a man; a clearing where woven signs hang, each one a virtue (7.10).
 - **A town under a dome**: brick, cobbles, baskets of flowers; the sky is a picture, and a tingling warns of its edge. The dome shrinks with its power, by a street at a time (7.05).
 - **A stone village on high ground**: banners on the upper walk, a fountain, tables and bread for all in the open, a hall with a throne. It was moved up there before a flood (8.13).
+- **The hidden valley**: wooden houses, arches and red banners, a ring of sand for fighting, a gong, tea, a string instrument at night, children who laugh at a beginner (9.08).
+- **Camelot**: a wall with one gate, houses pressed together, each with its chimney, horses, stalls, a tavern, and in the square a stone with a sword in it (9.20).
 
 ## Ruins, and what is in them
 
@@ -95,6 +101,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **A statue, columns, and no inside**: the text says which signs to press, and in what order; the wall opens (7.21).
 - **Words that turn over**: five round stones in a wall of writing; upside down, "darkness" reads "sun". Turned until the sentence makes sense, the wall rises. Behind it, stones one slides up or down until two curves agree (8.16, 8.17).
 - **Columns that tell what is to come**: the land's history by its moons, with days not yet lived: falling stars, a flood, an enemy's return. An hour from the village, and avoided, since it lies by the old mines (8.13).
+- **The room under the hill**: no way in but rings, doors that shut behind, a riddle each side. Two pots, each with a sentence, only one of them true; eight signs that are figures joined to their own reflection. Take one coin and the roof falls; give it back, and the treasure shows (9.01, 9.02).
+- **The shut library**: a field on its door, a bookcase that turns, torches that light by themselves. Who enters wakes a guardian, who strikes in the village and not in the room, so that the villagers themselves keep strangers out (9.20).
 
 ## Creatures
 
