@@ -114,6 +114,8 @@ pub struct Gal {
     /// Where its panels last were: no name is put under them.
     held: Vec<Rect>,
     pub picked: Option<u32>,
+    /// One to be shown as it opens.
+    asked: Option<u32>,
     hovered: Option<u32>,
     list: bool,
     query: String,
@@ -127,7 +129,7 @@ pub struct Gal {
 impl Default for Gal {
     fn default() -> Gal {
         let whole = Camera { at: [0.0; 3], far: RADIUS * 3.2, yaw: -1.2, pitch: 0.9 };
-        Gal { cam: Eased { now: whole, to: whole }, held: Vec::new(), picked: None, hovered: None, list: true, query: String::new(), points: Vec::new(), made: Vec::new(), begun: false, stars: None }
+        Gal { cam: Eased { now: whole, to: whole }, held: Vec::new(), picked: None, asked: None, hovered: None, list: true, query: String::new(), points: Vec::new(), made: Vec::new(), begun: false, stars: None }
     }
 }
 impl Gal {
@@ -168,8 +170,16 @@ impl Gal {
                 self.cam.now.at = h.at;
             }
         }
+        if let Some(id) = self.asked.take_if(|id| self.points.iter().any(|p| p.id == *id)) {
+            self.picked = Some(id);
+            self.fly_to(id);
+        }
     }
 
+    /// A system shown as it opens, by its gate's seed: picked, the eye on its way there.
+    pub fn asks(&mut self, id: u32) {
+        self.asked = Some(id);
+    }
     /// How far its eye is on its way to.
     pub fn far(&self) -> f64 {
         self.cam.to.far

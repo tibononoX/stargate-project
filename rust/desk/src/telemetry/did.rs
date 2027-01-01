@@ -134,6 +134,7 @@ fn doing(d: Doing) -> String {
 fn screen(s: ui::Shown) -> String {
     match s {
         ui::Shown::Paused => "the menu".into(),
+        ui::Shown::Encyclopedia => "the encyclopedia".into(),
         ui::Shown::Options(p) => format!("the options, {}", p.name()),
         ui::Shown::Map(l) => format!("the map, {}", l.name()),
     }

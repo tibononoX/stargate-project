@@ -8,8 +8,10 @@ mod controls_page;
 mod dev;
 pub mod help;
 pub mod input;
+mod keys;
 pub mod letters;
 pub mod loading;
+pub mod lore;
 pub mod look;
 pub mod map;
 mod menu;
@@ -188,6 +190,7 @@ pub enum Shown {
     Paused,
     Options(Page),
     Map(MapLevel),
+    Encyclopedia,
 }
 
 /// How long a screen takes to be switched on, its words to come, to shut, a page's rows to slide in, s (UI_STYLE, "What moves").
@@ -224,11 +227,15 @@ pub struct Screens {
     booked: bool,
     /// Where the developer's panel is drawn, while it is open: the pointer over it is its own, elsewhere the view's.
     dev_at: Option<egui::Rect>,
+    /// A world to be shown on the star map as it opens next, by its gate's seed.
+    to_map: Option<u32>,
     /// What the star map keeps while it is open.
     mapped: map::State,
     /// The map's level that fits where one is, as last told.
     fits: MapLevel,
     query: String,
+    /// The encyclopedia, and where one is in it.
+    pub lore: lore::State,
     typing: bool,
     /// The screens gone about in with a controller.
     padded: padded::Padded,
@@ -256,9 +263,11 @@ impl Screens {
             booked: false,
             pointer: CursorIcon::Default,
             dev_at: None,
+            to_map: None,
             mapped: map::State::default(),
             fits: MapLevel::System,
             query: String::new(),
+            lore: lore::State::default(),
             typing: false,
             padded: padded::Padded::default(),
             dev: (false, dev),
@@ -301,7 +310,7 @@ impl Screens {
         let empty = |id: Id| {
             let panel = ctx.pointer_interact_pos().and_then(|p| ctx.layer_id_at(p)).is_some_and(|l| id == l.id.with("move"));
             let map = ["galaxy map", "system map"].iter().any(|m| id == Id::NULL.with(*m));
-            panel || (map && self.pointer != CursorIcon::PointingHand)
+            panel || ((map || lore::empty(id)) && self.pointer != CursorIcon::PointingHand)
         };
         let told = events.iter().any(|e| matches!(e, OutputEvent::Clicked(_) | OutputEvent::DoubleClicked(_) | OutputEvent::TripleClicked(_)));
         let pressed = told || ctx.viewport(|v| v.interact_widgets.clicked).is_some_and(|id| !empty(id));
@@ -313,7 +322,10 @@ impl Screens {
         self.did.opened |= s.is_some() && self.shown.is_none();
         self.did.shut |= s.is_none() && self.shown.is_some();
         if matches!(s, Some(Shown::Map(_))) && !matches!(self.shown, Some(Shown::Map(_))) {
-            self.mapped.opened();
+            self.mapped.opened(self.to_map.take());
+        }
+        if s == Some(Shown::Encyclopedia) && self.shown != s {
+            self.lore.opened();
         }
         if s.is_some() {
             self.drawn = s;
@@ -340,6 +352,9 @@ impl Screens {
             (_, "F3") if self.dev.1 => self.dev.0 = !self.dev.0,
             (None, "Escape") => self.show(Some(Shown::Paused)),
             (Some(Shown::Options(_)), "Escape") => self.show(Some(Shown::Paused)),
+            // (Its search is emptied first.)
+            (Some(Shown::Encyclopedia), "Escape") if !self.lore.query.is_empty() => self.lore.query.clear(),
+            (Some(Shown::Encyclopedia), "Escape") => self.show(Some(Shown::Paused)),
             // (In the map, Esc goes back a step first.)
             (Some(Shown::Map(mut l)), "Escape") => {
                 if self.mapped.back(&mut l) {
@@ -389,10 +404,13 @@ impl Screens {
         };
         self.did.pressed |= self.padded.read(input, of, &self.ctx);
         // (Not while words are typed.)
-        let tabbed = matches!(self.shown, Some(Shown::Options(_) | Shown::Map(_))) && !self.typing;
+        let tabbed = matches!(self.shown, Some(Shown::Options(_) | Shown::Map(_) | Shown::Encyclopedia)) && !self.typing;
         if tabbed && !(input.keys.is_empty() && input.pad.is_empty() && input.pushed.is_empty()) {
             let binds = self.settings.controls.controls().binds;
-            if let Some(next) = padded::turned(input, self.shown, &binds) {
+            // (In the encyclopedia, what was read before, and back again.)
+            if self.shown == Some(Shown::Encyclopedia) {
+                self.did.pressed |= padded::turns(input, &binds).is_some_and(|back| self.lore.step(back));
+            } else if let Some(next) = padded::turned(input, self.shown, &binds) {
                 self.show(Some(next));
             }
         }
@@ -453,8 +471,8 @@ impl Screens {
                 }
                 // (The galaxy's search being typed in: its keys are its own, but Esc, which empties it.)
                 let mapped = matches!(self.shown, Some(Shown::Map(_)));
-                // (The Controls page's search too, but Esc, which goes back.)
-                let optioned = matches!(self.shown, Some(Shown::Options(_)));
+                // (The Controls page's search too, and the encyclopedia's, but Esc, which goes back.)
+                let optioned = matches!(self.shown, Some(Shown::Options(_) | Shown::Encyclopedia));
                 if self.typing && (here.book.is_some() || mapped || optioned) && !((mapped || optioned) && k.code() == "Escape") {
                     continue;
                 }
@@ -511,7 +529,7 @@ impl Screens {
         full.textures_delta.clear();
         self.map_out(ppp);
         // (In a field of words alone: a control in hand on a controller has the keyboard too.)
-        self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_) | Shown::Options(_)))) && ctx.text_edit_focused();
+        self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_) | Shown::Options(_) | Shown::Encyclopedia))) && ctx.text_edit_focused();
         asked.holds = self.holds() || here.loading.is_some() || here.tunnel;
         input_cleared(input);
         (&self.out, asked)
@@ -607,16 +625,18 @@ impl Screens {
         }
         r.events.extend(input.asks.iter().cloned());
     }
-    /// The keys an open menu takes, told at the bottom right.
-    fn menu_hints(&self, here: &Here) -> &'static [(&'static str, &'static str)] {
-        match self.shown {
-            _ if self.pick.taking() => &[("Esc", "Keep it"), ("Delete", "Clear it")],
-            Some(Shown::Paused) => &[("Esc", "Resume")],
-            Some(Shown::Options(_)) => &[("Esc", "Back")],
-            Some(Shown::Map(MapLevel::Ground | MapLevel::Planet)) if here.places.marks.is_some() => &[("Esc", "Back, or close the map"), ("P", "Mark the place under the pointer")],
-            Some(Shown::Map(_)) => &[("Esc", "Back, or close the map")],
-            None if here.book.is_some() && !here.tunnel => &[("Esc", "Close the address book")],
-            None => &[],
+    /// The encyclopedia, and where it leads: back to the menu, or to a world on the star map.
+    fn encyclopedia(&mut self, ui: &mut egui::Ui, (screen, words): (egui::Rect, f32), here: &Here) {
+        let book = here.map.as_ref().and_then(|m| m.book.as_ref()).filter(|_| !here.tunnel);
+        let told = lore::Told { open: self.open, words, time: self.last, still: self.settings.game.motion <= 0.0, world: &here.world, book };
+        let went = lore::shown(ui, screen, &told, &mut self.lore).filter(|_| self.shown.is_some());
+        match went {
+            Some(lore::Went::Back) => self.shown = Some(Shown::Paused),
+            Some(lore::Went::Map(seed)) => {
+                self.shown = Some(Shown::Map(MapLevel::Galaxy));
+                self.to_map = Some(seed);
+            }
+            None => {}
         }
     }
 
@@ -653,6 +673,7 @@ impl Screens {
                 }
                 self.drawn = Some(Shown::Map(l));
             }
+            Some(Shown::Encyclopedia) => self.encyclopedia(ui, (screen, words), here),
             None => {}
         }
         // (Over a world being opened, and over the tunnel between two gates, none of play's: its compass, its aim, its hints.)
@@ -668,12 +689,12 @@ impl Screens {
                 None => {}
             }
         }
-        // (Between two gates one is nowhere.)
-        if self.drawn.is_some() && !here.tunnel {
+        // (Between two gates one is nowhere; the encyclopedia fills the view.)
+        if self.drawn.is_some_and(|s| s != Shown::Encyclopedia) && !here.tunnel {
             menu::where_one_is(ui, screen, here, &self.settings, words);
         }
-        // (The Controls page has boxes all down its right: no room for it there.)
-        if self.dev.0 && !here.tunnel && self.drawn != Some(Shown::Options(Page::Controls)) {
+        // (The Controls page has boxes all down its right: no room for it there, nor in the encyclopedia.)
+        if self.dev.0 && !here.tunnel && !matches!(self.drawn, Some(Shown::Options(Page::Controls) | Shown::Encyclopedia)) {
             // (Beside a menu or the address book, which are at the left too: over it neither could be read.)
             let left = match self.drawn {
                 Some(Shown::Paused) => menu::PAUSED[0] + menu::PAUSED[1] + 1.5,
@@ -690,30 +711,7 @@ impl Screens {
             let still = self.settings.game.motion <= 0.0;
             toast::drawn(ui, screen, t, (self.last - self.toasted.1, self.last), self.drawn.is_some(), still);
         }
-        // (On a controller, what turns the tabs, as it is bound.)
-        let turns = match self.shown {
-            Some(Shown::Options(_)) => Some("Another page"),
-            Some(Shown::Map(_)) => Some("Another level"),
-            _ => None,
-        };
-        let turns = turns.filter(|_| self.padded.on && !self.pick.taking()).and_then(|does| {
-            let b = self.settings.controls.controls().binds;
-            let pad = |w: usize| b.buttons[w].iter().find(|p| matches!(p, sim::binds::Press::Button(None, _))).cloned();
-            let name = |w: usize| pad(w).map(|p| controls::bound_name(&controls::Bound::Press(p), &self.pick.caps));
-            Some((format!("{} / {}", name(sim::binds::TAB_LEFT)?, name(sim::binds::TAB_RIGHT)?), does))
-        });
-        let mut y = screen.bottom() - 1.6 * look::UNIT;
-        let right = screen.right() - 2.0 * look::UNIT;
-        let p = ui.painter();
-        let game_hints = if self.shown.is_none() && playing { here.hints.iter().map(|(v, k, d)| (*v, k.as_str(), *d)).collect() } else { Vec::new() };
-        for (verb, k, does) in self.menu_hints(here).iter().map(|(k, d)| (help::Verb::Press, if self.padded.on && *k == "Esc" && !self.pick.taking() { "B" } else { *k }, *d)).chain(turns.iter().map(|(k, d)| (help::Verb::Press, k.as_str(), *d))).chain(game_hints).filter(|_| !here.hints_apart) {
-            look::hinted(p, pos2(right, y), verb.word(), k, does, 1.0);
-            y -= 2.0 * look::UNIT;
-        }
-        if self.shown.is_none() && playing && !here.hints_apart {
-            let y = going::in_corner(p, pos2(right, y), &here.places);
-            map::marked::in_corner(p, pos2(right, y), &here.places);
-        }
+        self.told_keys(ui.painter(), screen, (here, playing));
         // (While a menu is switched on or off, it is drawn each frame.)
         if self.drawn.is_some() {
             ui.ctx().request_repaint();
