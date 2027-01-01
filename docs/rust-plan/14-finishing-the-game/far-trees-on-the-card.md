@@ -2,7 +2,7 @@
 
 The owner, 2027-01-01, to Debug - Optimization: "Alright move the far trees on the GPU then", after being told that the plan had them there from the start ([the drawing](../03-the-drawing.md): "Places near come from the processor (what one bumps into), far ones by compute from the same rule") and that the processor still places all of them.
 
-**State**: begun 2027-01-01, on the branch `claude/far-trees`. Step 1 in hand.
+**State**: begun 2027-01-01, on the branch `claude/far-trees`. Steps 2 and 4 in hand.
 
 ## Why
 
@@ -26,10 +26,10 @@ The card works out **what would grow** in the far tiles' cells, 80 x 80 with the
 
 | | What | State |
 |---|---|---|
-| 1 | The rule as a program of the card's: `run` in `programs.txt`, given a tile's `Frame`, the map and its squares | in hand |
-| 2 | Held against the processor, tile by tile, on several worlds: how many trees differ | to do |
-| 3 | Asked and copied back, no frame waiting; `tiled` given it | to do |
+| 1 | The rule as a program of the card's: `run` in `programs.txt`, given a tile's `Frame`, the map and its squares | done, 2027-01-01: `draw/src/sprouts.rs`, `pass/sprouts.wgsl` |
+| 2 | Held against the processor, tile by tile, on several worlds: how many trees differ | in hand: by the gate of world 3000, 25 tiles, none of 56,801 (`the_card_s_far_trees_are_the_processor_s`); two other climates next |
+| 3 | Asked and copied back, no frame waiting; `tiled` given it | built, not tried in the game yet |
 | 4 | Looked at: the same views before and after, a walk from far to near; one copy driven | to do |
-| 5 | Timed, in a turn of `--timing`: a first load and a ride, both ways; a frame's cost while it works. Kept only if it is quicker | to do: the timings are off for now |
+| 5 | Timed, in a turn of `--timing`: a first load and a ride, both ways; a frame's cost while it works. Kept only if it is quicker. Ticket 260 (fewer tiles waited for) in both builds: one build, `STARGATE_TREES_HERE=1` for the processor's. Then whether a ride through the gate may have more than one tile a beat (`BY_THE_CARD`, `Haste::Played` there) | to do: the timings are off for now |
 
 Then, if what is left on the processor is still much: who gives way to whom (`roof`, `under`), and the bends, by the card too.
