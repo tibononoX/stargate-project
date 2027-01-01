@@ -108,6 +108,7 @@ impl Default for OwnPlaces {
             asked: None,
             made: 0,
             last: None,
+            said: None,
             unkept: false,
             owed: Default::default(),
             marking: Hand::new(Marking::default(), looked),

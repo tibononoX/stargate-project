@@ -158,8 +158,8 @@ fn main_() {
     + reflects(c) * (lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_) + besideMetal_(v_world, out_) * sky);
   let seen_: vec3f = asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz);
   // (`glows_` of black is not nothing, and by day it is seen.)
-  let signed_: vec3f = select(vec3f(0.0), glows_(called * (1.0 - 0.5 * wears_.over)), any(called > vec3f(0.0)));
-  o = vec4f(dithered(seen_ + select(signed_, glows_(glow), part == 5 || part == 6) * v_shine_gate.xyz), 1.0);
+  let bidden_: vec3f = select(vec3f(0.0), glows_(called * (1.0 - 0.5 * wears_.over)), any(called > vec3f(0.0)));
+  o = vec4f(dithered(seen_ + select(bidden_, glows_(glow), part == 5 || part == 6) * v_shine_gate.xyz), 1.0);
 }
 
 var<private> o: vec4f;

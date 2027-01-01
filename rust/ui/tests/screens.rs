@@ -537,7 +537,7 @@ fn a_mark_is_made_and_seen_on_the_planet_s_ball() {
     let world = Place::world("3000").expect("a world");
     let mut here = Here {
         map: Some(ui::Map { world: "World 3000".into(), seed: 3000, now: 1.765e12, chart: Some(ui::Chart { radius: 6100.0, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]), ..Default::default() }), ..Default::default() }),
-        places: ui::Places { marks: Some(Default::default()), land: 1, made: None, going: None },
+        places: ui::Places { marks: Some(Default::default()), land: 1, made: None, going: None, said: None },
         ..Here::default()
     };
     let env = rules::environment::seeded_planet(3000);
