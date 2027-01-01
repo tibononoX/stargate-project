@@ -24,6 +24,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. The gates themselves
   - *How they are used*: Destiny's crew go home by them in turn, in the body of someone on Earth who takes their place aboard (Uni 1.07).
 - **The bracelets** *(device)*: Not theirs but the Goa'uld's: two people who wear them cannot be far apart without fainting, and it lasts a while after (9.01, 9.03).
 - **Merlin's cloak** *(device; also Arthur's mantle, Merlin's device)*: It moves people, or a village, just out of step with the world, so that none sees or touches them (9.18, 10.10, 10.12).
+  - *How it was found*: It came from the cave under Glastonbury; while Carter was looking into it a flash took her and Cameron Mitchell, and nobody at the base could see or hear them (9.18).
+  - *Hiding a village*: Carter made it cover a whole village and its people while the soldiers of the Ori searched for it (10.12).
+  - *Hiding a world*: In another reality it was Earth itself that vanished before the Ori ships (10.13).
 - **The ascension machine** *(device)*: See [Ascension](01-ancients-and-ori.md); it takes the body to its last stage, and then one dies or rises (Atl 3.14).
 - **The stasis pod** *(device; also stasis chamber)*: One sleeps and ages, but very slowly (7.22, Atl 1.15).
 - **The hologram room** *(device)*: A lady of light tells the story of the city, and eats its power (Atl 1.01).
@@ -41,6 +44,8 @@ Part of [the lore](../LORE.md), whose page tells the marks. The gates themselves
   - *What it takes*: After a few uses Daniel Jackson cared for nothing but the next (2.05). The Tok'ra will not use one, though they die at some two hundred years for it, since they hold that it drains the good from the heart (2.11).
   - *Where it comes from*: A Goa'uld, Telchak, found a healing device of the Ancients too strong for a human body, and made his own after it (7.11).
 - **Hand device** *(weapon and tool; also ribbon device, kara kesh)*: A jewel in the palm, tied by gold to the fingers: it throws one back, burns the brain, opens doors, and raises a shield (1.01, 2.09). Naquadah in the blood is needed (2.11).
+  - *More than a weapon*: It can take away the will of the one it shines on (1.01). It can also carry a message, as Sha're's did to Daniel Jackson while he was being killed (3.10, 4.17).
+  - *In use*: Apophis killed a soldier with it for a mere disappointment (1.01). Osiris took one out of a tomb's wall, opened by an amulet, and threw Carter and Janet Fraiser back with it at once (4.13).
 - **Healing device** *(device)*: The same need; held over a wound it closes it (1.10, 2.09).
 - **Transport rings** *(device)*: Five rings come down, or up, a flash, and one stands elsewhere, as far as a ship in orbit (Film 1994, 1.01, 2.01). What stands half across is cut (Film 1994).
   - *Through the ice*: In the Antarctic they were sent down from a ship to where the ice was thin, and cut the way to the outpost (7.22).
@@ -61,6 +66,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. The gates themselves
 - **The Hall of Thor's Might** *(place)*: Trials of courage and of wit, and at their end Thor himself, as he is not (2.06).
 - **Asgard beam** *(device; also transporter)*: White light, and one is elsewhere (2.06, 3.22, 7.13).
 - **Time dilation device** *(device)*: Made to slow a whole region down, and hold the Replicators; they turned it round (6.12, 8.01).
+  - *The trap*: It stood in a very old building on Hala, and was to hold a sixth of a light-year in slowed time, to give the Asgard thousands of years to think (6.12). It never went off, for the Replicators had reached it (6.12).
+  - *Turned round*: With it they held out against the pull of the star the Asgard had made to fall in on them (8.01).
+  - *Aboard the Odyssey*: The same art, in a smaller bubble, let years go by inside while less than a second passed outside (10.20).
 - **The Asgard core** *(device; also the Asgard legacy)*: All that they knew and had been, set in one ship of ours, the Odyssey (10.20).
 - **The quantum mirror** *(device)*: Touch it, and one is in the same place in another history. Whoever stays in one where they already live dies of it slowly (1.20, 3.06). Ours was destroyed (3.06).
   - *How one finds it*: It does not show the one who stands before it; a thing held in the hand wakes it (1.20).
@@ -83,5 +91,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. The gates themselves
 - **UAV** *(machine)*: A small aircraft thrown through the gate to look round (2.19, 3.21, 4.08).
 - **GDO** *(device; also iris code)*: The box on the arm that says who knocks (1.01, 1.12).
 - **Naquadah generator** *(power source; also naquadah reactor)*: Learnt from the children of Orban: it fits on a table, feeds a gate or a town, and can be made a bomb (3.05, 3.19, 5.03).
+  - *How we got it*: Merrin, a child of Orban, carried it to us in a box, lent for the time she stayed (3.05).
+  - *Dialling by hand*: Taken along, it lets a team dial home by hand from a world whose own device is missing (3.19).
 - **F.R.E.D.** *(machine)*: A carrier of loads on wheels (1.07, 1.11, 2.18).
 - **Mark nine** *(bomb; also gatebuster)*: A naquadria bomb meant to break a gate (9.06, 10.14).

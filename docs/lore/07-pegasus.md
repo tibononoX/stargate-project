@@ -42,7 +42,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. Its worlds: [here](.
 - **Teyla Emmagan** *(leader of the Athosians)*: She can feel the Wraith near, since her people bear a little of them in their blood (Atl 1.18). Mother of Torren (Atl 5.01).
   - *Her gift*: She has nightmares when they come near, and some of ours would have had her watched for it (Atl 1.19). If she reached for a Wraith's mind he would know where she was (Atl 2.20).
   - *Queen of a hive*: The Wraith who would join with us had no queen left, and the first of all queens speaks only to a queen; Teyla went in that one's place (Atl 5.08).
-  - *Her son*: An old man who knew that he would die guessed it before her friends knew (Atl 4.08). She gave birth in Michael's ship with only McKay by her, who was the more afraid of the two (Atl 5.01).
+  - *Her son*: Davos, a seer near his end, told her that he knew of the child before her friends did (Atl 4.08). She gave birth in Michael's ship with only McKay by her, who was the more afraid of the two (Atl 5.01).
 - **Ronon Dex** *(runner)*: A soldier of Sateda whom the Wraith let go with a mark in his back, to hunt him for seven years (Atl 2.03, 3.04).
   - *Sateda*: Melena, whom he loved, was a healer; he had sold all they had to get her away, and she would not leave the hospital (Atl 3.04).
   - *The hunted*: He first tied up those who came to help him, for he trusted nobody, and the Wraith were always a little behind (Atl 2.03).
@@ -55,12 +55,26 @@ Part of [the lore](../LORE.md), whose page tells the marks. Its worlds: [here](.
   - *His death*: He was to have gone fishing with McKay that afternoon (Atl 3.17).
   - *The copy*: He had been Michael's prisoner for nearly two years, kept alive by injections, and did not know that he was not the first (Atl 4.19). He went out to heal those whom the Hoffan plague had left, for he had helped to make the drug (Atl 5.07).
 - **Jennifer Keller** *(doctor)*: After him (Atl 3.20, 4.01, 4.07).
+  - *Not ready*: She led the medicine of the city for want of another, and asked Elizabeth Weir to have her replaced (Atl 3.20).
+  - *Off the city*: She took far too many bags to New Athos, and was hunted through its woods with Teyla Emmagan, more frightened than she had ever been (Atl 4.07).
+  - *Two suitors*: A locked door left her alone with Ronon Dex (Atl 4.13). He and Rodney McKay then fought over who would carry her bag (Atl 5.09), and it was McKay whom she agreed to go out with (Atl 5.16).
+  - *Her body borrowed*: A thief of another world woke in it, and was called to the operating table in her place (Atl 5.18).
+  - *What her cure did*: She wished to free the Wraith of their need to feed, and brought them a sickness instead; she took the blame on herself (Atl 5.17).
 - **Radek Zelenka** *(engineer)*: McKay's other half, who swears in Czech (Atl 1.04, 1.10).
+  - *Beside McKay*: He would argue his sums with him to the hundredth of a part (Atl 2.06). When McKay went down into the sea, it was he who worked out where to look (Atl 2.14).
+  - *What he thinks*: Soldiers, he says, believe that they can do without scientists until the moment when they need them (Atl 1.20). Before the strike on the Asurans he and McKay spoke of making the weapon fail, and did not (Atl 3.20).
+  - *Shut in*: A false alarm caught him in a lift with Samantha Carter (Atl 4.13).
 - **Steven Caldwell** *(colonel)*: Captain of the Daedalus; a Goa'uld of the Trust's rode him for a while (Atl 2.01, 2.13).
+  - *How he was found*: Somebody had set the city to blow up, and the traces led to orders sent from his ship (Atl 2.13). He was beamed off his own bridge into a chair, to be made to give the code (Atl 2.13).
+  - *To take back Teyla*: He could not fire on Michael's ship while Teyla Emmagan was in it, and lowered his shields before it to bring our people aboard (Atl 5.01).
 - **Kate Heightmeyer** *(doctor)*: Who listens to everyone; killed in her dreams (Atl 1.18, 4.04).
 - **Evan Lorne** *(major)*: He leads the second team, and paints (Atl 2.03, 3.17).
 - **Peter Grodin** *(scientist)*: He stayed in the satellite that broke one Wraith ship, and was lost with it (Atl 1.19).
 - **Acastus Kolya** *(commander of the Genii)*: Took the city in a storm, and hates Sheppard (Atl 1.10, 1.11, 1.16). He had him fed to a Wraith before our eyes (Atl 3.07), and fell to him in a duel (Atl 3.13).
+  - *A careful soldier*: He told Cowen that his men were not ready to take the city, and was sent all the same (Atl 1.10). He had its guards killed, though Sora said that they could have been spared (Atl 1.10).
+  - *What stopped his hand*: He would have shot Elizabeth Weir; Rodney McKay stepped in and made him see that he needed them both (Atl 1.11).
+  - *Out of favour*: After that defeat, his shoulder scarred by it, he looked for the power source of Dagan without any order from his chief (Atl 1.16).
+  - *After his death*: He came back in a dream that another being put in John Sheppard's head, and cut off his hand there; the cruelty, it was said afterwards, was out of Sheppard's own mind (Atl 5.15).
 - **Jeannie Miller** *(McKay's sister)*: She solved a law of bridges between worlds while her child painted (Atl 3.08, 4.09).
 - **Michael Kenmore** *(Wraith, then neither; also Michael)*: The first whom we made human without asking. Belonging nowhere, he builds a people of his own from both, by a plague that kills half of whoever it touches (Atl 2.18, 2.20, 3.19, 4.18, 5.12, 5.14).
   - *His first life*: He woke in our care and was told that he was one of us and had been hurt (Atl 2.18).
@@ -82,10 +96,14 @@ Part of [the lore](../LORE.md), whose page tells the marks. Its worlds: [here](.
 - **The iratus** *(beast; also iratus bug)*: The size of a hand and more, it fixes itself on a neck and drinks. Neither knife nor salt moves it: it lets go only once its prey's heart has stopped (Atl 1.04, 2.08).
 - **The gift of life** *(trait)*: A Wraith can give life back as well as take it; they keep it for brothers, and for those who worship them (Atl 3.07).
 - **Queens** *(Wraith)*: They rule by a voice in the mind few can refuse (Atl 1.02, 2.11). One was raised as a daughter by a man, until she could no longer bear her hunger: Ellia (Atl 2.07).
+  - *The Primary*: Where hives are allied one queen stands above the others, and she speaks to no one but another queen (Atl 5.08).
+  - *A false one*: Todd had Teyla Emmagan made to look like one, since any human would have been felt at once, and she faced the Primary (Atl 5.08).
 - **The Keeper** *(Wraith; also the superintendent)*: She who watched over the sleepers; her death woke them all (Atl 1.01, 1.02).
 - **Worshippers** *(people)*: Humans who serve them, for fear or for health (Atl 4.03, 5.03).
 - **Runners** *(people)*: See Ronon Dex (Atl 2.03).
 - **The retrovirus** *(medicine)*: Made to turn a Wraith into a human; they forget who they were, and it does not last without more of it (Atl 2.07, 2.18, 2.20).
+  - *The first trial*: Carson Beckett gave it to Michael, who was told that his injections were for an illness; a second drug had to keep the Wraith in him from coming back (Atl 2.18).
+  - *As a weapon*: Michael's hive asked for it, to make rival hives helpless (Atl 2.20). We used it on the crew of a ship, and had a camp full of pale men who did not know what they had been (Atl 3.02).
 - **The Hoffan drug** *(medicine)*: Makes a human poison to the Wraith who feeds on them; and kills half of those who take it (Atl 1.07, 4.18, 5.12).
   - *Who made it*: A people who write down all that they learn in every generation, and hide it in several halls, so that the Wraith cannot put out the whole of it (Atl 1.07).
   - *What they chose*: When it was known that half would die of it, they put it to a vote while we protested, and went on (Atl 1.07).
@@ -107,6 +125,10 @@ Part of [the lore](../LORE.md), whose page tells the marks. Its worlds: [here](.
 ## Peoples
 
 - **Athosians** *(people)*: Hunters and traders, whose tents are the first met (Atl 1.01). They live by the city, then on New Athos, until Michael takes them (Atl 4.07, 4.18, 4.19).
+  - *What they believed*: Going into the old city would bring the Wraith, they held, and they kept away from it (Atl 1.01). They know fire, and light their torches with a better tool than ours (Atl 1.01).
+  - *Under suspicion*: When the Wraith seemed to know where our teams went, they were kept to their quarters and asked about each journey (Atl 1.05).
+  - *Leaving the city*: When the Ancients came home to the city, they found the Athosians another world, with a gate of its own (Atl 3.10).
+  - *How they were taken*: Fifty men with stunners came into the village by night (Atl 4.19). Michael turned them one by one into his own kind, Kanaan among the first (Atl 4.19); he at least became himself again (Atl 5.02).
 - **Halling, Jinto and Kanaan** *(Athosians; also Halling, Jinto, Kanaan)*: A father and his son (Atl 1.01, 1.03), and the father of Teyla's child (Atl 4.11, 4.18, 5.01).
 - **Charin** *(Athosian)*: The old woman who raised Teyla, and is sung to the end (Atl 1.18, 2.13).
 - **Genii** *(people)*: Simple farmers in the fields, soldiers under them: a people of bunkers making a bomb (Atl 1.08). Enemy, then ally, once Ladon Radim has taken power (Atl 1.10, 2.17, 3.07).
@@ -118,7 +140,12 @@ Part of [the lore](../LORE.md), whose page tells the marks. Its worlds: [here](.
 - **Hoffans** *(people; also Hoff)*: Two hundred years of work for one serum. They voted to take it, knowing that half would die (Atl 1.07).
 - **Perna** *(Hoffan)*: The scientist who died of it (Atl 1.07).
 - **Satedans** *(people; also Sateda)*: Proud of their guns and their schools, and destroyed in a day (Atl 2.03, 3.04, 4.03).
+  - *Who is left*: Ronon Dex believed for years that he was the last of them (Atl 2.06). One after another he found a comrade, his old master Kell who sold weapons (Atl 2.06), and three who had been lost on another world on the day of the attack (Atl 4.03).
+  - *What the years made*: The three had been broken by the Wraith, and served them (Atl 5.03). Ronon would hear nothing of brotherhood from them, though Tyre pleaded that they were the last of their kind (Atl 5.03).
 - **Solen, Tyre, Ara and Rakai** *(Satedans; also Solen, Tyre, Rakai)*: Ronon's old friends; some had sold themselves for life (Atl 2.06, 4.03, 5.03).
+  - *Solen*: Over a drink he told Ronon Dex that Kell was alive and rich, and where he could be found (Atl 2.06).
+  - *What held Tyre*: The Wraith gave him back life again and again until he could not do without it, then refused it to him because he had let Ronon Dex go; his hands shook for want of it (Atl 5.03).
+  - *How he paid*: He had handed Ronon Dex to the Wraith himself, to be given life again; then he led our people to him (Atl 5.03). He stayed in the Wraith's building, the switch of our explosives in his hand, until they were out, and sent his sword with them (Atl 5.03).
 - **Travelers** *(people; also the Travellers)*: They live in old ships between the stars and never touch ground for long (Atl 4.05, 4.11).
   - *How they live*: They can build no new ships; each that is lost is lost for good, and however few children they allow, there is not room for all (Atl 4.05). They have had to leave some of their own on the ground (Atl 4.05).
   - *What they wanted*: They took Sheppard for his gene, to make an old ship of the Ancients obey (Atl 4.05).
