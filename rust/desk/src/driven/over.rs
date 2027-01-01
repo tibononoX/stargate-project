@@ -54,6 +54,7 @@ impl Over {
         Some(match order {
             Order::World(which) if first && !f.open(*which, None, pool) => wrong("no such world, or no room for it now"),
             Order::World(_) if f.loading().is_some() => Poll::Pending,
+            Order::World(which) if f.which() != *which => wrong("that world cannot be made: still on the one it was on"),
             Order::World(_) => done(),
             Order::Respawn => {
                 if first {

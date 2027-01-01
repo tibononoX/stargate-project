@@ -22,6 +22,10 @@ impl Home {
     pub(crate) fn new(which: Which, from: &From) -> Home {
         Home { which, from: from.clone(), asked: false }
     }
+    /// That world cannot be made: no longer asked for.
+    pub(crate) fn given_up(&mut self) {
+        self.asked = false;
+    }
     /// The world it is on, while one is still to go there.
     pub(crate) fn waits(&self) -> Option<Which> {
         self.asked.then_some(self.which)

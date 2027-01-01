@@ -14,6 +14,7 @@ use world::worlds::Which;
 
 use crate::ahead::{Making, WorldId};
 use crate::card::Card;
+use crate::fallen::Hung;
 use crate::flown::Flown;
 use crate::gated::Gated;
 use crate::loading::{Forward, Haste, Loading, ROUND};
@@ -45,6 +46,7 @@ pub struct Opening {
     /// The world asked for, and it, being made; where on it, as `--at` (latitude, longitude, degrees: its gate's world only).
     asked: Option<(Which, WorldId)>,
     on: Option<[f64; 2]>,
+    hung: Option<Hung>,
     pub(crate) ahead: Making,
     /// How many worlds were opened so.
     pub opened: u32,
@@ -83,6 +85,7 @@ impl Flown {
             return false;
         };
         println!("opening {which:?} in place");
+        self.opening.hung = Some(pool.fell().into());
         (self.opening.asked, self.opening.on) = (Some((which, world)), on.filter(|_| which == Which::gate(which.seed)));
         true
     }
@@ -236,6 +239,10 @@ impl Flown {
         }
         self.begins_again(pool, scene);
         let Some((which, mut world)) = self.opening.asked else { return Ok(()) };
+        if self.made.fell(world) || self.opening.hung.as_mut().is_some_and(|h| h.is(pool.fell(), Instant::now())) {
+            self.not_opened(which, world);
+            return Ok(());
+        }
         // (Asked again each beat: a world of this system the sky holds beside is the same one, which it may let go of meanwhile.)
         if !self.opening.ahead.has(ID) {
             let Some(again) = self.made.ahead(which, pool) else { return Ok(()) };
@@ -276,6 +283,14 @@ impl Flown {
             self.settle_anew(pool);
         }
         Ok(())
+    }
+    /// The world asked for cannot be made, its jobs fall: one stays on the world one is on, no loading screen left waiting for the other.
+    fn not_opened(&mut self, which: Which, world: WorldId) {
+        println!("{which:?} cannot be made: not opened");
+        (self.opening.asked, self.opening.on, self.opening.hung) = (None, None, None);
+        self.home.given_up();
+        self.opening.ahead.let_go(ID);
+        self.let_go_unless_beside(world);
     }
     /// A world let go of, unless the sky holds it beside one's own (the same entry).
     fn let_go_unless_beside(&mut self, world: WorldId) {

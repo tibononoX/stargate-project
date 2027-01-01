@@ -94,6 +94,7 @@ pub struct Forest {
     made: u64,
     /// The hand that makes the near tiles' trees, and the tile it is at: a beat makes none itself.
     tiler: (Hand<Tiling>, Option<world::patch::trees::Tile>),
+    fallen: crate::fallen::Fallen<world::patch::trees::Tile>,
     /// What lies among them: its rocks, its stones.
     things: crate::lying::Lying,
     /// Its trees that lie, laid from end to end; how each near tile's trees grew bent.
@@ -146,7 +147,7 @@ impl Forest {
     /// `low`: not from so high that none is seen (`UP`).
     fn tile(&mut self, pool: &Pool, (p, chart): (&Arc<Placed>, &Chart), up: [f64; 3], (reach, low): (f64, bool)) {
         let (hand, at) = &mut self.tiler;
-        if at.is_some() {
+        if let Some(asked) = *at {
             let taken = hand.take(|r| {
                 let (t, c) = r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p)).map(|o| (o.1, o.2))?;
                 Some((t, c, std::mem::take(&mut r.trees), std::mem::take(&mut r.stands)))
@@ -157,6 +158,7 @@ impl Forest {
                     self.woods.put(t, trees);
                     self.bent.put(t, c, middle, stands);
                 }
+                Hold::Failed if !self.fallen.again(asked) => self.woods.put(asked, Vec::new()),
                 Hold::Done(None) | Hold::Free | Hold::Failed => {}
             }
             *at = None;
@@ -190,7 +192,7 @@ impl Forest {
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
         /// Room from the start for as many of its trees as a world has: a list that grows as one flies asks for memory in the midst of a frame.
         const KINDS: usize = 512;
-        Forest { shown: Vec::new(), crept: None, trees_alone: false, cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::default(), stood: Vec::with_capacity(NEAR), runs: Vec::with_capacity(KINDS), lists: Vec::with_capacity(NEAR), nearest: Vec::with_capacity(KINDS), wanted: Vec::with_capacity(KINDS), afield: Default::default(), shaded: Default::default(), crowd: 0, made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::with_capacity(64), from: Instant::now() }
+        Forest { fallen: Default::default(), shown: Vec::new(), crept: None, trees_alone: false, cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::default(), stood: Vec::with_capacity(NEAR), runs: Vec::with_capacity(KINDS), lists: Vec::with_capacity(NEAR), nearest: Vec::with_capacity(KINDS), wanted: Vec::with_capacity(KINDS), afield: Default::default(), shaded: Default::default(), crowd: 0, made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::with_capacity(64), from: Instant::now() }
     }
     /// The room for its trees' pictures handed on from the world left, and on to the next.
     pub fn room_from(&mut self, scene: &Scene, was: &mut Forest, left: &Scene) {
