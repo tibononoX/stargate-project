@@ -4,7 +4,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { SHUT, advice, answers, asks, away, beside, big, card, cut, doubtful, draws, free, gaveBack, goes, heard, hidden, knows, laptop, loses, lots, may, named, needs, pack, sideOf, stays, wasLost } from './laptop.mjs';
+import { SHUT, advice, answers, asks, away, beside, big, card, cut, doubtful, draws, free, gaveBack, goes, heard, hidden, keeps, knows, laptop, loses, lots, may, named, needs, pack, sideOf, stays, wasLost } from './laptop.mjs';
 import { CARD_MB, cards, keepCard } from './laptopCard.mjs';
 import { ours, putBack } from './laptopCargo.mjs';
 import { LIST, fell, pictured } from './laptopDrive.mjs';
@@ -196,6 +196,9 @@ test('a job told to stay here does so only where it draws, was given back, or it
   const failed = { away: true, code: 1, root: 'a', ended: now - 1000 };
   expect([of('1', sums), of('back', sums), of('1', pictures), of('1', 'node scripts/rustTests.mjs desk:hud')]).toEqual([false, true, true, true]);
   expect([failed, { ...failed, root: 'b' }, { ...failed, code: 0 }, { ...failed, ended: 0 }, { ...failed, away: undefined }].map((d) => of('1', sums, [d]))).toEqual([true, false, false, false, false]);
+  // Said by its own script as by its command.
+  const script = `export STARGATE_HERE=1 CARGO_TARGET_DIR=F:/b\n${sums}`;
+  expect([keeps(script), keeps(sums), goes(wanted(script), {}), goes(wanted(`STARGATE_KEEP=1 ${sums}`), {})]).toEqual(['1', undefined, true, false]);
 });
 
 test('one that takes both places for long lets the short ones go first, but for one the owner put first', () => {

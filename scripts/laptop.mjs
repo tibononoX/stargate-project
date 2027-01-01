@@ -102,7 +102,7 @@ export function laptop(dir) {
 const LIGHT = new Set('[ [[ awk basename break case cat cd cmp continue cp cut date declare diff dirname done echo egrep esac exit export false fi for git grep head in local ls mapfile mkdir mv printf read return rm rmdir sed seq set shift sleep sort tail tee test touch tr trap true uniq unset wait wc'.split(' '));
 const FIRST = /^(?:(?:if|then|else|elif|while|until|do|!|time|timeout(?:\s+-\S+(?:\s+\d+\w*)?)*\s+\d+\w*|(?:bash|sh)\s+-l?c|\w+=\S*)(?:\s+|$))+/;
 /** What else would be heavy here, or not the same there: other work of cargo's, a program built, the game, what is told to it by the environment. */
-const HEAVY = /\bcargo(?:\.exe)?[ \t]+(?!and\b|or\b)[+$\w-]|\.exe\b|\b(?:drive\.mjs|vitest|npm|npx|python3?|powershell|eval|xargs)\b|\b(?:STARGATE_(?!WORLDS\b|ANSWERS\b)\w+|RUSTFLAGS|RUSTUP_\w+|CARGO_(?!TARGET_DIR\b|TERM_COLOR\b|INCREMENTAL\b|BUILD_JOBS\b)\w+)=/;
+const HEAVY = /\bcargo(?:\.exe)?[ \t]+(?!and\b|or\b)[+$\w-]|\.exe\b|\b(?:drive\.mjs|vitest|npm|npx|python3?|powershell|eval|xargs)\b|\b(?:STARGATE_(?!WORLDS\b|ANSWERS\b|HERE\b)\w+|RUSTFLAGS|RUSTUP_\w+|CARGO_(?!TARGET_DIR\b|TERM_COLOR\b|INCREMENTAL\b|BUILD_JOBS\b)\w+)=/;
 function light(rest) {
   const words = rest.replace(/(^|\s)#.*$/gm, '$1').replace(CARGO, '').replace(/\\\r?\n/g, ' ').replace(DRIVE, (said, file, more) => (driven({ words: more }) ? 'true' : said)).replace(/\S*\btools(?:\.exe)?["']?[ \t]+docs\b/g, 'true');
   if (HEAVY.test(words)) return false;
@@ -199,8 +199,10 @@ const DOUBTS_MS = 60 * 60_000;
 /** Whether a job told to stay here (`STARGATE_HERE`, `why`) does: one given back (`back`, by the turn itself), one that needs the card, one whose folder's last there failed. No other (the owner, 2027-01-01, "Build all
  *  three": in 36 hours up to five hours of jobs were kept here so, small sums among them, for a game that had fallen there). */
 export const stays = (why, me, tests, past, now = Date.now()) => why === 'back' || draws(tests) || past.some((d) => d.away && d.code && d.root === me.root && now - d.ended < DOUBTS_MS);
+/** What a job's own script says of staying here, as the command may. */
+export const keeps = (text = '') => /\bSTARGATE_HERE=["']?(\w+)/.exec(text)?.[1];
 /** The laptop, where the turn `me` may be done there, its ticket saying what it takes of it. */
-export function offered(dir, me, tests, text, past, why = process.env.STARGATE_HERE) {
+export function offered(dir, me, tests, text, past, why = process.env.STARGATE_HERE || keeps(text)) {
   const could = tests && !me.timing && goes(tests) && knows(text) ? laptop(dir) : undefined;
   const far = could && why && stays(why, me, tests, past) ? undefined : could;
   if (far && why) console.log('[turn] STARGATE_HERE is not heeded: nothing in this job draws, so the laptop may do it (docs/workflow/16-the-laptop.md). Leave it out');
