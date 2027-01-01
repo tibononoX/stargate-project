@@ -36,6 +36,10 @@ impl OnCard {
         });
         OnCard { shown: vec![None; SQUARES], places, tiles, places_there }
     }
+    /// Whether that one is there.
+    pub(crate) fn has(&self, k: TileKey) -> bool {
+        self.shown.contains(&Some(k))
+    }
     /// Its cells' picture, as the shaders bind it.
     pub(crate) fn view(&self) -> wgpu::TextureView {
         self.tiles.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() })

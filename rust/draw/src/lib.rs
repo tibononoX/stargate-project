@@ -34,6 +34,7 @@ pub mod looks;
 mod making;
 pub mod map;
 pub mod meadow;
+pub mod sprouts;
 pub mod opened;
 pub mod pages;
 pub mod onland;

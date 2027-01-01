@@ -11,6 +11,9 @@ use desk::open;
 use desk::start::From;
 use desk::told::By;
 use sim::beat::Asked;
+use world::patch::stand::Cell;
+use world::patch::trees::BORDER;
+use world::woods::{Standing, Woods};
 use world::worlds::Which;
 
 /// Run at the ancient tree nearest the gate of world 3000, he stops at its trunk as it is drawn, not inside it: its post is its model's trunk at its
@@ -64,6 +67,46 @@ fn he_stops_at_an_ancient_trunk_as_it_is_drawn() {
             stood > want - 0.03 && stood < want + 0.3 && nearest > want - 0.2,
             "stopped at its trunk as drawn: {stood:.3} m from its middle, {nearest:.3} at the nearest, {want:.3} wanted"
         );
+    });
+}
+
+/// What would grow in a far tile's cells is the same by the card as by the processor, which has the near ones: a tree here and there on the edge of a rule is
+/// another or is not there (`draw::sprouts`), few enough that none is seen to change as one comes near.
+#[test]
+fn the_card_s_far_trees_are_the_processor_s() {
+    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), ..From::default() };
+    on_3000(from, [320, 180], |card, pool, f, scene| {
+        f.settled(card, pool, scene).expect("settled");
+        let p = f.over.place().clone();
+        assert!(scene.sprouts_able(), "its program is not there");
+        let (mut tiles, mut by) = (Vec::new(), world::grown::Grower::default());
+        Woods::round(&p, f.at.up, 6000.0, &mut tiles);
+        // (Near and far alike.)
+        let tiles: Vec<_> = tiles.iter().step_by(tiles.len() / 24).copied().collect();
+        let (mut stand, mut cells, mut other, mut apart, mut low) = (0, 0, 0, 0, 0.0f64);
+        for (k, t) in tiles.iter().enumerate() {
+            by.tell(&p, *t);
+            assert!(scene.sprout((&card.device, &card.queue), k as u64, by.told()), "{t:?}: its land is not on the card");
+            scene.sprouts_worked((&card.device, &card.queue), 1);
+            card.device.poll(wgpu::PollType::wait_indefinitely()).expect("worked out");
+            let told: Vec<Cell> = scene.sprouts.take(k as u64, |c| c.expect("the card's").iter().map(|c| Cell::from(*c)).collect()).expect("there");
+            assert!(!scene.sprouts.asked(k as u64), "taken once");
+            let mut own = Vec::new();
+            assert!(by.trees(&p, *t, BORDER, &mut own), "its land");
+            assert_eq!(told.len(), own.len());
+            cells += own.len();
+            other += told.iter().zip(&own).filter(|(a, b)| (a.w == 0) != (b.w == 0) || a.w != 0 && (a.z >> 7, a.x) != (b.z >> 7, b.x)).count();
+            // (Then those that stand, none crowding another.)
+            let (mut a, mut b) = (Vec::new(), Vec::new());
+            assert!(by.make_of(&p, *t, &told, &mut a) && by.make_of(&p, *t, &own, &mut b));
+            let [a, b] = [a, b].map(|v| v.iter().map(|c| Standing::of(c, *t)).collect::<Vec<_>>());
+            stand += b.len();
+            let same = |s: &Standing, of: &[Standing]| of.iter().find(|o| o.cell == s.cell && o.tree == s.tree).map(|o| (o.foot - s.foot).abs());
+            apart += a.iter().filter(|s| same(s, &b).is_none()).count() + b.iter().filter(|s| same(s, &a).is_none()).count();
+            low = a.iter().filter_map(|s| same(s, &b)).fold(low, f64::max);
+        }
+        println!("{} tiles: of {cells} cells {other} are not the processor's; of {stand} trees that stand {apart} are another or not there, the others' feet {low:.3} m apart at the most", tiles.len());
+        assert!(stand > 1000 && apart * 200 < stand && low < 0.05, "{apart} of {stand}, {low} m");
     });
 }
 

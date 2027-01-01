@@ -30,6 +30,7 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/src/patch/around.rs`
 - `world/src/patch/stand.rs`
 - `world/src/grown.rs`
+- `draw/src/sprouts.rs`, `draw/shaders/pass/sprouts.wgsl` (the same by the card, for the far trees)
 - `world/tests/grown.rs`
 - `world/tests/places.rs`
 - `world/src/woods.rs`
@@ -54,7 +55,7 @@ In: a square of 64 cells' numbers (`Frame`: its middle, its map's places, its no
 ## How it is built
 
 - Trees: each cell says what would grow there (`places`), eight cells more all round. Then no tree stands under one that comes before it (`roof`, three more all round), then the lower storey in its gaps (`under`).
-- What would grow in a cell is worked out once, as a cell of its own tile, whoever asks (`grown.rs`, since 2026-12-31): by blocks of 8 by 8 cells, those of the last 192 tiles kept (12 MB), read by the tile, by its neighbours for their rims and by what lies big there. Before, a tile worked out 6,400 cells for its 4,096. Two threads never wait for each other: what another is at is left to the last, then worked out again if it is still not there.
+- What would grow in a cell is worked out once, as a cell of its own tile, whoever asks (`grown.rs`, since 2026-12-31): by blocks of 8 by 8 cells, those of the last 192 tiles kept (12 MB), read by the tile, by its neighbours for their rims and by what lies big there. Before, a tile worked out 6,400 cells for its 4,096. Two threads never wait for each other: what another is at is left to the last, then worked out again if it is still not there. **For the far trees the card works it out** (`draw::sprouts`, since 2027-01-01; docs/rust-plan/14-finishing-the-game/far-trees-on-the-card.md): a tile and its rim by the tile's own numbers (`Grower::tell`, `told`), copied back some beats later without any waiting, the rest done by the job as before (`Woods::tile_of`). What it finds is never lent nor kept on the disk: the near trees, which one bumps into, are the processor's.
 - Big things: what may lie there (`places`), then clear of the trees and of one another (`lies`). Small ones: `places` alone, on cells four times narrower.
 - A tile reads its world's finest squares round it (`Lattice::reads`, `Lattice::finest`): on a small moon, fewer levels, four squares read at most.
 - Near an eye (`woods.rs`): the tiles within reach, each made once and kept while the eye is near (its squares those of any tile that read them before, `Mapped::square`: some 33 ms a tile, 2026-12-23, 27 of them the rule of what grows, five times the land's height a cell; `hold` makes them at once, for whoever waits for all of them; as one goes, `wants` names the nearest missing, a thread of the jobs makes it with woods of its own, `tile`, and `put` holds it: a beat makes none itself; asked `UnderTheFeet`, before the far tiles and the land, `Ahead`: asked with them, a near tile waited behind a dozen far ones and was seen coming in whole, the owner, 2026-12-21); each cell that holds a tree read apart: where it is among its face's cells (16 bits each way across its block), its foot (a float's bits, over the gate's ground), its size (7 bits, hundredths), which of the pool (9 bits: its kind times seven and its age), the south's seasons (a bit), its ground's climb along its face's two ways (a byte each), its turn and its light (its own draw). `Standing::on` lays it on a chart and turns its climbs into slopes along the chart's x and z. On the gate's own world those its gate keeps off are left out (its ring, its DHD, where the kawoosh comes out and 2 m more, the jumper parked by it: half a tree's crown over their edges, none of it in front of the gate; its crown as its world's species has it, by its age). Not yet: those across a face's edge. Nothing stands where [the Tel'tak](the-teltak.md) lands by a gate (`TELTAK`).
@@ -89,6 +90,7 @@ A kind more, or where it grows: its row in its kind's own list (`numbers::cacti`
 - The rule answers eight cells as one: `a_world_s_mushrooms_take_the_old_one_s_and_empty_cells_alone`, at each of its tiles.
 - A ground's small stones as its kinds have them, on ice its own broken bits alone, a river's worn round: `a_ground_is_painted_with_the_stones_too_small_to_be_things`; none lost by gathering: `a_ground_loses_no_stone_by_gathering_them`.
 - A tile's rim is as its own rule would have it, a few cells in a thousand apart at the most, by the last bits; asked again, the same: `a_rim_is_as_its_tile_would_have_it`.
+- The card's far trees are the processor's, but one in some hundreds on the edge of a rule, each on the same ground: `the_card_s_far_trees_are_the_processor_s`.
 - Round world 3000's gate a wood stands, each tree's foot on its ground: `the_trees_near_a_gate_stand_on_its_ground`.
 **One stands where it should not?** Ask `grown`, `storeys`, `clear` of `stand.rs` for that cell in turn, as `world/tests/places.rs` does for a tile of any world.
 - A tree at a wood's edge leans out to the open, under 5°: `at_a_woods_edge_a_tree_leans_out_to_the_open`; in a closed wood barely: `in_a_closed_wood_a_tree_barely_leans`.
@@ -115,4 +117,4 @@ The low cacti and the mushrooms are held against the same world without them: wh
 
 ## State
 
-Works, from the Rust's own map (`world::patch::trees::give`, 10 µs a square). On eight worlds, of 14,149 trees none is missing or added and 3 are of another age; of 37,060 big things 73 stand or not where today's do not or do, of 21,277 small ones 4: each on the edge of a rule. Who makes a square, the processor or the card, is chosen by its cost with the land drawn (phase 3).
+Works, from the Rust's own map (`world::patch::trees::give`, 10 µs a square). On eight worlds, of 14,149 trees none is missing or added and 3 are of another age; of 37,060 big things 73 stand or not where today's do not or do, of 21,277 small ones 4: each on the edge of a rule. Near ones are the processor's; the far trees the card's since 2027-01-01, still to be timed both ways.

@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use base::held::held;
 
+use crate::given::{Frame, Lattices};
 use crate::patch::stand::{Cell, Maker};
 use crate::patch::trees::{BORDER, ROUND, TILE, Tile, What};
 use crate::tiles::{TileKey, TileNumbers};
@@ -151,6 +152,32 @@ impl Grower {
         self.read.extend(self.keys.iter().map(|key| (*key, p.mapped.square(*key))));
         &self.read
     }
+    /// A height near a tile's ground's, m.
+    fn high(p: &Placed, t: Tile) -> f64 {
+        let wide = f64::from(TILE) / f64::from(t.what.fine());
+        let middle = |v: i32| (f64::from(v) + 0.5) * wide;
+        p.high(p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j))))
+    }
+    /// A tile of trees' numbers worked out, for whoever works out elsewhere what would grow there and `BORDER` cells round it: the card (`told`).
+    pub fn tell(&mut self, p: &Placed, t: Tile) {
+        let t = Tile { what: What::Trees, ..t };
+        p.lattice.reads(t, &mut self.keys);
+        self.maker.give(&p.globe, t, Grower::high(p, t));
+        let first = &mut self.maker.frame.u_first;
+        (first.x, first.y) = (first.x - BORDER, first.y - BORDER);
+    }
+    /// Those told last, with the land's squares it reads.
+    pub fn told(&self) -> (&Frame, &Lattices, &[TileKey]) {
+        (&self.maker.frame, &self.maker.lattices, &self.keys)
+    }
+    /// What stands in each cell of a tile of trees, by what would grow there and `BORDER` cells round it (`told`), as `make`. False: its squares are not there.
+    pub fn make_of(&mut self, p: &Placed, t: Tile, trees: &[Cell], out: &mut Vec<Cell>) -> bool {
+        let there = self.given(p, Tile { what: What::Trees, ..t }, |maker, ground| maker.trees(ground.read(p), trees, out));
+        if there {
+            out.retain(|c| c.w != 0);
+        }
+        there
+    }
     /// `work` done with a tile's numbers given and its squares held. False: they are not there.
     fn given(&mut self, p: &Placed, t: Tile, work: impl FnOnce(&mut Maker, &Ground)) -> bool {
         self.squares(p, t);
@@ -159,9 +186,7 @@ impl Grower {
             if !ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
                 return false;
             }
-            let wide = f64::from(TILE) / f64::from(t.what.fine());
-            let middle = |v: i32| (f64::from(v) + 0.5) * wide;
-            maker.give(&p.globe, t, p.high(p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j)))));
+            maker.give(&p.globe, t, Grower::high(p, t));
             work(maker, ground);
             true
         })

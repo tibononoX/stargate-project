@@ -73,6 +73,8 @@ pub struct Scene {
     pub grass: crate::grass::Grass,
     /// The grass far off: its cards.
     pub meadow: crate::meadow::Meadow,
+    /// What would grow in the far trees' cells, as the card works it out.
+    pub sprouts: crate::sprouts::Sprouts,
     /// The gate: its model's pieces and what it is told.
     pub gate: crate::gate::Gate,
     /// The puddle jumper.
@@ -232,6 +234,7 @@ impl Scene {
             stone_far: Default::default(),
             grass: Default::default(),
             meadow: Default::default(),
+            sprouts: Default::default(),
             gate: Default::default(),
             person: Default::default(),
             onland: Default::default(),
@@ -285,6 +288,7 @@ impl Scene {
 
     pub(crate) fn regroup(&mut self, device: &wgpu::Device) -> Result<(), String> {
         self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
+        self.sprouts.unbound();
         if let Some(a) = self.ground.as_mut().and_then(|g| g.afar.as_mut()) {
             a.bind(device, &self.programs, &self.data, (&self.pictures, &self.draws))?;
         }
@@ -551,7 +555,9 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 pub(crate) type Through = crate::through::Block;
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-pub(crate) const WAITED: [&str; 62] = [
+pub(crate) const WAITED: [&str; 63] = [
+    // (Each tile's own: `sprouts.rs`.)
+    crate::sprouts::LIST,
     // (A world's clouds, its weather's map: `Scene::clouds_put`.)
     "clouded_", "u_cloudShapes", "weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns", "u_weatherShowers",
     "wrn",

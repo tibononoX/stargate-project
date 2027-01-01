@@ -3,12 +3,14 @@
 use std::f64::consts::PI;
 
 use crate::grown::Grower;
-use crate::kept::kept;
+use crate::given::{Frame, Lattices};
+use crate::kept::{Had, had, kept};
 use crate::map::ways::V3;
 use crate::moment::Chart;
 use crate::patch::around::Around;
 use crate::patch::stand::Cell;
 use crate::patch::trees::{BLOCK, TILE, Tile, What};
+use crate::tiles::TileKey;
 use crate::worlds::{Ground, Placed};
 
 /// A tree's ages, as the pool has them: which of the pool it is is its kind times this and its age.
@@ -120,7 +122,7 @@ fn turned(look: u32, share: f64) -> f64 {
     (f64::from(look & 3) + 0.15 + 0.7 * share) * PI / 2.0
 }
 impl Standing {
-    fn of(c: &Cell, t: Tile) -> Standing {
+    pub fn of(c: &Cell, t: Tile) -> Standing {
         let across = |w: u32, tile: i32| (f64::from(tile.div_euclid(BLOCK / TILE)) + ((f64::from(w) + 0.5) / 32768.0 - 1.0 + 1.0) / 2.0) * f64::from(BLOCK);
         let h = draw_of(c.x, 1);
         let climb = |b: u32| (f64::from(b & 255) - CLIMB.1) / CLIMB.0;
@@ -204,6 +206,10 @@ pub fn lean_on(mut high: impl FnMut(f64, f64) -> Option<f64>, g: [f64; 2], [x, z
 
 /// How far a tree stands from what is open of a cave, m.
 const TRUNK: f64 = 0.8;
+/// What a tile's cells are kept as.
+fn kept_as(t: Tile) -> String {
+    format!("trees-{}-{}-{}", t.face, t.i, t.j)
+}
 /// The trees of the tiles round an eye, kept as the eye goes.
 pub struct Woods {
     grower: Grower,
@@ -272,6 +278,26 @@ impl Woods {
     pub fn tile(&mut self, p: &Placed, t: Tile) -> Vec<Standing> {
         self.made(p, t)
     }
+    /// The same of one already made, as it was kept. None: it is to be made, its numbers told (`told`), for what would grow there to be worked out by the card
+    /// (`tile_of`).
+    pub fn tile_or_told(&mut self, p: &Placed, t: Tile) -> Option<Vec<Standing>> {
+        match had(p.kept.get(), (0, &kept_as(t)), &mut self.cells) {
+            Had::Whole => Some(self.stand(p, t)),
+            Had::Doubted => Some(self.made(p, t)),
+            Had::Nothing => {
+                self.grower.tell(p, t);
+                None
+            }
+        }
+    }
+    /// The numbers of the tile told last, and the land's squares it reads.
+    pub fn told(&self) -> (&Frame, &Lattices, &[TileKey]) {
+        self.grower.told()
+    }
+    /// A tile's trees by what the card found would grow there. Never kept: the processor's own are, to the bit, and the two differ by the last of them.
+    pub fn tile_of(&mut self, p: &Placed, t: Tile, grown: &[Cell]) -> Vec<Standing> {
+        if self.grower.make_of(p, t, grown, &mut self.cells) { self.stand(p, t) } else { Vec::new() }
+    }
     /// The tiles within `reach` of a place, the nearest first.
     pub fn round(p: &Placed, d: V3, reach: f64, near: &mut Vec<Tile>) {
         Around::of(p, d, reach, What::Trees).list(near);
@@ -318,11 +344,12 @@ impl Woods {
     }
     fn made(&mut self, p: &Placed, t: Tile) -> Vec<Standing> {
         let mut cells = std::mem::take(&mut self.cells);
-        let there = kept(p.kept.get(), (0, false, &format!("trees-{}-{}-{}", t.face, t.i, t.j)), &mut cells, |cells| self.grower.make(p, Tile { what: What::Trees, ..t }, cells));
+        let there = kept(p.kept.get(), (0, false, &kept_as(t)), &mut cells, |cells| self.grower.make(p, Tile { what: What::Trees, ..t }, cells));
         self.cells = cells;
-        if !there {
-            return Vec::new();
-        }
+        if there { self.stand(p, t) } else { Vec::new() }
+    }
+    /// A tile's trees by its cells where one stands, but those its gate or a cave's mouth keeps off.
+    fn stand(&mut self, p: &Placed, t: Tile) -> Vec<Standing> {
         // (Its gate's clearing: only on the gate's own world, and near it.)
         let crowns = self.crowns.get_or_insert_with(|| {
             let own = p.mapped.trees().map(|t| t.reach);
