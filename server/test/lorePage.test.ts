@@ -1,5 +1,5 @@
 // The lore's page, /lore, and the docs' pages it is read from (docs/LORE.md): their one shape is held here, for the game will read them too.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
@@ -77,7 +77,9 @@ describe('our lore', () => {
   it('has every line of its volumes read, each in the one shape', () => {
     const index = docs('LORE.md');
     const files = [...shortNames(index).keys()];
-    expect(files.length).toBe(17);
+    // (Each page of the folder is in the index, and none twice; a long volume is two pages of one name.)
+    expect([...files].sort()).toEqual(readdirSync(new URL('../../docs/lore', import.meta.url)).filter((f) => f.endsWith('.md')).sort());
+    expect(new Set(lore.volumes.map((v) => v.name)).size).toBe(lore.volumes.length);
     const lines = files.flatMap((f) => docs(`lore/${f}`).split(/\r?\n/).filter((l) => /^\s*[-*] /.test(l)));
     const own = lore.entries.filter((e) => lore.volumes[e.volume]!.key !== 'worlds');
     expect(own.length + own.reduce((n, e) => n + e.more.length, 0)).toBe(lines.length);

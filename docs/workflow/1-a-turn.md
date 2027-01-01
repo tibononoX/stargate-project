@@ -53,7 +53,8 @@ A build, a test run, a run of pictures, a full check:
   what you write after the look: read your change once whole before you ask, all the same.
 - **A list of orders for a driven copy is read before it takes its place** (the night of 2026-12-31: five copies and more lost after half an hour in line, each to one wrong order): `drive.mjs --do=<file>`, with `--open=` or
   `--build`, is refused at once with each wrong line and why, no place taken (`scripts/turnList.mjs`). It is read by the program it opens, or by your last build: an order newer than that build, `--unchecked`. Words alone: what
-  passes and fails in the game is in rust/docs/recipes/driving-an-open-copy.md. A list your script names by a variable, or writes later, is not looked at.
+  passes and fails in the game is in rust/docs/recipes/driving-an-open-copy.md. A list your script names by a variable, or writes later, is not looked at. What else every job is asked first, and the job that is described in
+  place of a script of your own: [18](18-a-job-described.md).
 - **The turns' own scripts change while you wait**: nothing to do. Your turn goes on by the new ones within half a minute, in the place it has (`scripts/turnRenew.mjs`; the owner, 2026-12-29:
   "laptop's not getting a 2nd job as it should", the jobs that waited having begun by the old ones).
 - **A build clears its own old scraps as it starts** (the owner, 2026-12-25: "F: will need a cleanup soon"): the folders of `<target>/<profile>/incremental` nothing was written in for 8 hours, in that job's own
