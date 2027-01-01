@@ -75,6 +75,10 @@ pub(super) fn joined(b: &mut Pen, r: &mut Chance) {
         }
         b.lean = Some(r.between(-90.0, 90.0));
     }
+    others(b, r, kind, s);
+}
+/// Two lines, a solid piece that trails one, a staff.
+fn others(b: &mut Pen, r: &mut Chance, kind: &str, s: f64) {
     if kind == "two" {
         // Two lines side by side, no more alike than two stars' ways are.
         let far = r.between(24.0, 34.0);

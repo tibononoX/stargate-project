@@ -13,7 +13,8 @@ use winit::event_loop::ActiveEventLoop;
 use winit::window::WindowAttributes;
 
 use super::{App, Running};
-use crate::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, State, behind, by_gate, over, to_walk, windows_own};
+use crate::commands::Command;
+use crate::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, State, Typed, behind, by_gate, over, to_walk, windows_own};
 use crate::flown::Flown;
 use crate::told::Told;
 
@@ -32,12 +33,27 @@ struct Seen {
     over: Over,
     began: Instant,
 }
+impl Seen {
+    fn new(folder: PathBuf) -> Seen {
+        Seen { folder, shooting: Shooting::default(), screen: Screen::default(), over: Over::default(), began: Instant::now() }
+    }
+}
+/// The orders typed in the console of a game nobody else drives: its player's hands heard all the same.
+pub(super) struct Typing {
+    typed: Typed,
+    seen: Seen,
+}
+impl Typing {
+    pub fn shown(&mut self, card: &crate::card::Card, picture: &wgpu::Texture) {
+        self.seen.shooting.taken(card, picture, None);
+    }
+}
 impl Driving {
     /// None: the game is not driven.
     pub fn new(t: &Told) -> Result<Option<Driving>, String> {
         let Some(folder) = &t.drive else { return Ok(None) };
         let driver = Driver::new(folder, t.who.as_deref())?;
-        let seen = Seen { folder: driver.folder().into(), shooting: Shooting::default(), screen: Screen::default(), over: Over::default(), began: Instant::now() };
+        let seen = Seen::new(driver.folder().into());
         Ok(Some(Driving { driver, seen, ear: Default::default() }))
     }
     /// What it is at, for its window's title.
@@ -70,6 +86,9 @@ impl Running {
 impl App {
     /// Before an event is heard: the orders' share of a frame, as it is asked for. True: the game is driven, and that event is its owner's hand, not heard.
     pub(super) fn driven(&mut self, events: &ActiveEventLoop, e: &WindowEvent) -> bool {
+        if matches!(e, WindowEvent::RedrawRequested) {
+            self.ordered(events);
+        }
         let Some(mut d) = self.running.as_mut().and_then(|r| r.driven.take()) else { return false };
         if matches!(e, WindowEvent::RedrawRequested) {
             let now = d.seen.began.elapsed().as_secs_f64();
@@ -90,6 +109,42 @@ impl App {
             r.driven = Some(d);
         }
         !windows_own(e)
+    }
+    /// An order typed in the console, a frame of it: the console shut first, whose keys it may press.
+    fn ordered(&mut self, events: &ActiveEventLoop) {
+        let Some(r) = &mut self.running else { return };
+        let (line, by) = (r.commanding.order.take(), r.commanding.typing.take());
+        let Some(mut t) = by.or_else(|| line.is_some().then(|| Typing { typed: Typed::default(), seen: Seen::new(self.o.reports.folder().into()) })) else { return };
+        if line.is_some() && r.screened.ui.told.is_none() {
+            r.screened.ui.tells();
+        }
+        let (mut went, given) = (None, line.is_some());
+        if given || t.typed.busy() {
+            t.seen.look(r);
+            let now = t.seen.began.elapsed().as_secs_f64();
+            let p = &mut Playing { app: self, events, seen: &mut t.seen };
+            went = match line {
+                Some(line) => t.typed.given(p, &line).err().map(|why| {
+                    // (Neither a command nor an order: told as a command.)
+                    let none = why.starts_with("no order");
+                    let why = if none { crate::commands::line(&line).err().unwrap_or(why) } else { why };
+                    (line, Err(why))
+                }),
+                None => t.typed.beat(p, now),
+            };
+        }
+        let Some(r) = &mut self.running else { return };
+        // (Read and in hand, it has the keys: one misspelt leaves the console open.)
+        if given && t.typed.busy() {
+            r.screened.ui.console.shut();
+        }
+        if let Some((line, went)) = went {
+            r.screened.ui.console.answered(&line, went);
+            if r.driven.is_none() {
+                r.screened.ui.told = None;
+            }
+        }
+        r.commanding.typing = Some(t);
     }
 }
 
@@ -237,6 +292,9 @@ impl Drives for Playing<'_> {
                     format!("{}; {}; its season: {:?}; {}", h.said(), f.lay.said(), there.season, h.who(&there))
                 })),
             });
+        }
+        if let (Order::Does(Command::Dev(on)), Some(r)) = (order, running.as_mut()) {
+            return Poll::Ready(Ok(r.dev_turned(*on, o)));
         }
         let Some(f) = running.as_mut().and_then(|r| r.flown.as_mut()) else { return Poll::Ready(Err("no world is flown over".into())) };
         self.seen.over.does(f, &o.pool, order, first).unwrap_or_else(|| Poll::Ready(Err("the Ascended Editor's alone".into())))

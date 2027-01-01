@@ -158,10 +158,10 @@ impl Running {
     }
 
     /// Where it is kept in the run's log too: `--from-run` starts there. In a development build twice a second, and with a mark of the player's (`mark`), told
-    /// in the panel; a player's own every ten seconds.
+    /// in the panel; a player's own every ten seconds, dev mode on or not: it goes with the run, as they were told.
     fn logged(&mut self, o: &Opened, mark: bool) {
         let Some(f) = self.flown.as_ref().filter(|f| f.loading().is_none()) else { return };
-        if !self.screened.ui.dev.1 && !self.telemetry.placed_long_ago() {
+        if !super::dev() && !self.telemetry.placed_long_ago() {
             return;
         }
         let here = crate::resume::Resume::logged(f, &self.screened, &o.told);
