@@ -1,4 +1,4 @@
-# Every episode: SG-1, seasons 6 to 10
+# Every episode: SG-1, seasons 6 to 10 and the two films after
 
 Part of [the lore](../LORE.md). One line each. Before: [seasons 1 to 5](13-episodes-sg1-1-5.md). Next: [Atlantis](15-episodes-atlantis.md).
 
@@ -120,3 +120,8 @@ Part of [the lore](../LORE.md). One line each. Before: [seasons 1 to 5](13-episo
 - **Family Ties** *(10.18)*: Vala's father knows of a plot.
 - **Dominion** *(10.19)*: Ba'al in Adria, and her ascension.
 - **Unending** *(10.20)*: The Asgard's farewell; fifty years on one ship, taken back.
+
+## The films after
+
+- **The Ark of Truth** *(Ark)*: The end of the Ori's war, by a chest that cannot lie.
+- **Continuum** *(Continuum)*: The last Ba'al unmakes history, and three who were in the gate must put it back.

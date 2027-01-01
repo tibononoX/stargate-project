@@ -12,7 +12,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
   - *What keeps it safe*: A metal iris closes over the gate, and it is shut the moment that our own people are through (1.01).
   - *What it costs*: More than seven billion dollars a year, and a senator nearly had it closed for that (1.21). It brought a sickness home in its first weeks, which fed on what keeps a mind civil (1.05).
   - *Who may know*: The great nations were called together and told only when Earth had nearly been lost (6.17). A rich man found out enough to threaten all their governments in public, with a day to speak first (8.08).
-- **SG teams** *(unit; also SG-1, SG teams)*: Begun with nine, four people in each; some are soldiers, some scientists, one Russian (1.01, 5.08, 6.01). SG-1 makes the first contact.
+- **SG teams** *(unit)*: Begun with nine, four people in each; some are soldiers, some scientists, one Russian (1.01, 5.08, 6.01). SG-1 makes the first contact.
+  - *Their orders*: The first nine were to look, to judge what was dangerous, and to make friends where they could (1.02).
+  - *What a rescue costs*: SG-13 was brought home at the price of lives, and Richard Woolsey came to ask whether it had been worth it (7.18).
 - **The iris** *(device)*: A shield of blades over the gate, first titanium, then mixed with trinium: whoever arrives on it is no more (1.01, 2.13). One sends a signal first, by a small box on the arm (1.01).
 - **The Alpha Site** *(base)*: A second base on another world, for when Earth falls. Found, lost, moved several times (1.20, 6.09, 7.16).
   - *How it was found*: Anubis read the place of the first one in the mind of Jonas Quinn (7.16). The next was given a gate brought by a Tok'ra ship, so that nobody would know its address, and was attacked all the same (7.16).
@@ -25,6 +27,8 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
   - *Another galaxy*: In the time to come that John Sheppard saw, it would not spend much on the peoples of Pegasus, and called everybody home (Atl 4.20).
   - *In danger*: When Earth was attacked, its members were to be the first sent away to the Alpha Site (Atl 5.20).
 - **The Gate Alliance Treaty** *(pact)*: How the nations shared the gate, with five ships to be built (8.20, 9.01). The first to know were Britain, China, France, and Russia (6.17).
+  - *What it gives*: Whoever signed it is by law a partner in the programme (10.02).
+  - *The complaints*: Three years on, China's delegate complained that the Americans had drawn great strides in arms from it and told the others nothing of them (9.17). Richard Woolsey, kept in the dark as the rest were, tried to make Vala Mal Doran his spy at the base (10.02).
 - **The N.I.D.** *(agency; also the NID)*: Meant to watch the programme, and rotten inside: some of its men stole from our friends by the second gate (3.18), then bred a Goa'uld for profit (4.15, 5.11, 6.14).
   - *Who gave the orders*: The rogues in it worked for a Committee, which was neither spies nor soldiers but men of business, with hundreds of millions put in (6.14).
   - *What they tried*: They let a whole town be taken by Goa'uld they had bred, to see what would come of it (4.15, 6.14). They had our first great ship seized (6.11). They made a girl in a hidden laboratory, to be their way into what the Goa'uld know (7.19).
@@ -39,6 +43,10 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
 
 ## SG-1
 
+- **SG-1** *(team)*: The first of the SG teams, named as the programme began, with Jack O'Neill at its head and Samantha Carter and Daniel Jackson beside him (1.02). Teal'c came back with them from their first world, and O'Neill asked at once to have him (1.02).
+  - *The fourth seat*: With Daniel Jackson gone, the Russians wanted a man of theirs there; O'Neill would not have one, and George Hammond was losing patience with him (6.01). Jonas Quinn sat there for a year, and gave the place back (6.03, 7.02).
+  - *Who led it*: Jack O'Neill, until he was given the whole base (8.02). Cameron Mitchell came to join it and was told that he was to lead it (9.01).
+  - *The last to join*: Vala Mal Doran, given its badge in a box (10.08).
 - **Jack O'Neill** *(colonel, then general)*: He had lost his son, who shot himself with O'Neill's own gun, and went to Abydos meaning not to come back (Film 1994, 1.07). Plays the fool so well that few see how much he knows. Led SG-1 seven years, then the base, then all of it (8.01, 9.01). He carried the Ancients' knowledge twice (2.16, 7.21).
   - *The prisoner*: A friend thought him dead and took the others home; he spent four months in an Iraqi prison, and told that friend years later that he would not forgive him (2.15).
   - *His son again*: A being of crystal took his shape, and found in his memories nothing stronger than the boy (1.07).

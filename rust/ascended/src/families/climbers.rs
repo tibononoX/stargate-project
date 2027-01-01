@@ -7,6 +7,7 @@ use std::time::Duration;
 use base::jobs::{Asked, Need, State};
 use egui::Ui;
 use forms::climbers::{Climber, Climbers, Climbing as Table, FORMS, Form};
+use forms::names::Name;
 use forms::place::{TreePlace, TreeWorld};
 use forms::species::{Sort, Want as Sorted, Whole, whole_of};
 use serde_json::{Value, json};
@@ -18,7 +19,7 @@ use crate::families::nature::Page;
 use crate::families::nature_help::HELP;
 use crate::families::recipes::Recipes;
 use crate::families::rows::{fact, pick, stepped};
-use crate::families::small::capital;
+use crate::families::small::{capital, names_facts};
 use crate::families::standing::{Standing, Want, ages, row_of};
 use crate::families::trees::named;
 use crate::tab::Host;
@@ -50,11 +51,14 @@ pub struct Read {
     /// Whether they are the world's own; one made for the page where it has none.
     pub own: bool,
     pub table: Table,
+    /// What its trees' climbers are called, each by its seed.
+    pub names: Vec<(u32, Option<Name>)>,
 }
 /// A world's trees made by the game's own maker from the forms' tables in `saved`, its own or as tried: none where nothing grows.
 pub fn read_in(mapped: &world::worlds::Mapped, saved: &Saved) -> Option<Read> {
     let (f, seed) = (&mapped.facts, mapped.facts.seed);
     let made = trees_of_in(&mapped.map, world::numbers::own_forms::forms_of(seed), seed, (&f.env, &f.system, &f.body), saved)?;
+    let climbs = world::numbers::names::climbers_of(&made, seed).into_iter().map(|(c, n)| (c.seed, n)).collect();
     let (made, names, places) = named(mapped, made);
     let its = made.species.iter().zip(&made.wholes).zip(names.into_iter().zip(places));
     let mut trees: Vec<Tree> = its.filter(|((s, _), _)| host_of(s.0).is_some()).map(|((_, w), (n, place))| Tree { name: n.plain, place, whole: w.clone() }).collect();
@@ -64,7 +68,7 @@ pub fn read_in(mapped: &world::worlds::Mapped, saved: &Saved) -> Option<Read> {
         let place = place_of(25.0, 2.0, 2.5, 0.14, 2.5, 0.2);
         trees.push(Tree { name: "a broad tree of a warm wood".to_string(), place, whole: whole_of(seed, &place, &made.world, Sorted::a(Sort::Broad)) });
     }
-    Some(Read { seed, world: made.world, trees, own, table: saved.climbers })
+    Some(Read { seed, world: made.world, trees, own, table: saved.climbers, names: climbs })
 }
 impl Read {
     /// The tree a form is first shown on: the first of the world's that carries it, else its first.
@@ -230,6 +234,9 @@ impl Climbing {
         let (c, here) = (r.climber(form, on), r.trees[on].carries(FORMS[form]).is_some());
         look::heading(ui, "The climber");
         fact(ui, "Of", if here { "this world's own, on this tree" } else { "made on this world, for this tree" }, look::TEXT);
+        // (A tree's own roots have no name but its.)
+        let name = if here { r.names.iter().find(|n| n.0 == c.seed).and_then(|n| n.1.clone()) } else { forms::names::climbers::names_of(&[&c], r.seed).pop().flatten() };
+        names_facts(name.as_ref()).iter().for_each(|(what, n)| fact(ui, what, n, look::TEXT));
         fact(ui, "Trees with it", &format!("{:.0} % of them carry some", 100.0 * c.load), look::TEXT);
         if c.girth > 0.0 {
             fact(ui, "Its stem", &format!("{:.1} cm thick at the most", 200.0 * c.girth), look::TEXT);
