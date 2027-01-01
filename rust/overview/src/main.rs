@@ -84,6 +84,7 @@ fn main() {
     }
     if [Page::Turns, Page::Home].contains(&page) {
         shown.live = overview::live::a_while(told("watched").and_then(|n| n.parse().ok()).unwrap_or(5));
+        shown.live.far = overview::read::far::look(&place.turns, now());
     }
     let mut bytes = format!("P6 {} {} 255\n", size[0], size[1]).into_bytes();
     bytes.extend(overview::paint::rgb(&window::still(&view, &shown, size, point, held)));

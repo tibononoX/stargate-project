@@ -22,7 +22,7 @@ import { handOver, pictures } from './turnPictures.mjs';
 import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
 import { sweeps } from './turnSweep.mjs';
-import { asks, away, free, gaveBack, instead, laptop, offered, wasLost } from './laptop.mjs';
+import { asks, away, free, gaveBack, instead, laptop, later, offered, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
 import { wrongLists } from './turnList.mjs';
 import { asksFrames, counted, doorClosed, fits, lonely, refused, until, untimed } from './turnTimed.mjs';
@@ -639,6 +639,7 @@ async function main() {
   if (about) me.tested = first(tests, about, builder);
   // (Nothing heavy but tests, or a search, that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
   const far = offered(dir, me, tests, text, past);
+  me.later = (far && Number(process.env.STARGATE_LATER)) || undefined;
   me.brief = brief(past, me);
   me.lasts = lasts(past, me);
   const off = asked(past, me);
@@ -766,15 +767,17 @@ async function main() {
   const why = me.away && wasLost(dir, me.id);
   if (there) await there(why ? undefined : code);
   if (why) {
-    // (It goes back to the place it had, for this computer, what had passed not run again; one asked for there alone, a trial of it, ends.)
+    // (It goes back to the place it had, for this computer, or for either where the laptop was only short of memory, what had passed not run again; one asked for there alone, a trial of it, ends.)
     const { id, who, kind, asked } = me;
+    const again = later(why);
     gaveBack(dir, me, why);
     rmSync(file, { force: true });
     gone(dir, id);
-    console.log(`[turn] the laptop did not do it (${why}): ${process.env.STARGATE_THERE ? 'asked for there alone, it ends' : 'it waits for its turn here'}`);
+    console.log(`[turn] the laptop did not do it (${why}): ${process.env.STARGATE_THERE ? 'asked for there alone, it ends' : again ? 'it is back in line, and may go there again in five minutes' : 'it waits for its turn here'}`);
     if (process.env.STARGATE_THERE) return code || 1;
     writeFileSync(path.join(dir, `${id}.place`), JSON.stringify({ id, who, root: me.root, kind, asked, at: Date.now() }));
-    process.env.STARGATE_HERE = 'back';
+    if (again) process.env.STARGATE_LATER = String(again);
+    else process.env.STARGATE_HERE = 'back';
     return main();
   }
   const kept = left(dir, me);
