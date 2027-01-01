@@ -162,9 +162,9 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
 #[ignore = "a timing: by itself, in a turn of --timing"]
 fn what_a_ride_takes() {
     let Some(card) = common::card(false) else { return };
-    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
     for few in [true, false, true, false] {
         let pool = Pool::for_this_computer();
+        let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
         let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [0.4, 3.0, 1.7, 0.0, 0.0], dialled: Some(20_000.0), ..From::default() };
         let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([1920, 1080], common::PLAIN), trust).expect("a world");
         f.settled(&card, &pool, &mut scene).expect("settled");
