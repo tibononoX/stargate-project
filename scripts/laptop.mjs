@@ -32,10 +32,10 @@ const LONG_MS = 15 * 60_000;
 const RUNS = ['base', 'forms', 'packet', 'rules', 'sim', 'world'];
 const CARGO = /\bcargo(?:\.exe)?[ \t]+((?:test|run|check|clippy)\b[^\n;|&<>()]*)/g;
 /** The calls of cargo in a text that go there with it (scripts/laptopCargo.mjs), each its words. */
-const calls = (rest) => [...rest.matchAll(CARGO)].map((m) => m[1].trim().replace(/\s\d$/, '').split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')));
+export const calls = (rest) => [...rest.matchAll(CARGO)].map((m) => m[1].trim().replace(/\s\d$/, '').split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')));
 /** The calls of the game's driver in a text, each its words; those that may go there: the game of the checkout built, a list done in it, closed (scripts/laptopDrive.mjs). */
 const DRIVE = /(?:\bnode(?:\.exe)?[ \t]+)?["']?([^\s"'=;|&<>()]*\bdrive\.mjs)["']?[ \t]+([^\n;|&<>]*)/g;
-const drives = (rest) => [...rest.replace(/\\\r?\n/g, ' ').matchAll(DRIVE)].map((m) => ({ file: m[1], words: m[2] }));
+export const drives = (rest) => [...rest.replace(/\\\r?\n/g, ' ').matchAll(DRIVE)].map((m) => ({ file: m[1], words: m[2] }));
 const driven = ({ words }) => /(^|\s)--build(\s|$)/.test(words) && /(^|\s)["']?--do=/.test(words) && !/--(?:open|build|before|keep|resume|logs|from-run|from-report)=|--(?:pads|resume)\b/.test(words);
 const looksOnly = (words) => ['check', 'clippy'].includes(words[0]);
 /** The docs' tool: `cargo run -p tools -- docs`, with its check or not. */
@@ -54,7 +54,7 @@ export function may(words) {
   return undefined;
 }
 /** The words of a job's calls of the tests' script, "long" by what it is. */
-const whole = (tests) => tests.words.flatMap((w) => (w === 'long' ? LONG : [w])).filter((w) => w !== '--all');
+export const whole = (tests) => tests.words.flatMap((w) => (w === 'long' ? LONG : [w])).filter((w) => w !== '--all');
 /** What its card of four GB does not hold even alone: the flight to a moon, 2026-12-29. */
 const full = (tests) => whole(tests).some((w) => w === 'desk' || /^desk:(?:.*,)?jumper(?:,|$)/.test(w)) || calls(tests.rest ?? '').some((c) => c[0] === 'test' && c.includes('desk') && (!c.some((w) => /^--(test|lib|bin)$/.test(w)) || c.includes('jumper')));
 /** Whether a job takes so much there that nothing goes beside it (the owner, 2026-12-29: "Even if it means taking both slots like a timing would"): `memory` of desk takes six of its sixteen GB at its height; `opening`
@@ -103,21 +103,25 @@ const LIGHT = new Set('[ [[ awk basename break case cat cd cmp continue cp cut d
 const FIRST = /^(?:(?:if|then|else|elif|while|until|do|!|time|timeout(?:\s+-\S+(?:\s+\d+\w*)?)*\s+\d+\w*|(?:bash|sh)\s+-l?c|\w+=\S*)(?:\s+|$))+/;
 /** What else would be heavy here, or not the same there: other work of cargo's, a program built, the game, what is told to it by the environment. */
 const HEAVY = /\bcargo(?:\.exe)?[ \t]+(?!and\b|or\b)[+$\w-]|\.exe\b|\b(?:drive\.mjs|vitest|npm|npx|python3?|powershell|eval|xargs)\b|\b(?:STARGATE_(?!WORLDS\b|ANSWERS\b|HERE\b)\w+|RUSTFLAGS|RUSTUP_\w+|CARGO_(?!TARGET_DIR\b|TERM_COLOR\b|INCREMENTAL\b|BUILD_JOBS\b)\w+)=/;
-function light(rest) {
+/** The first of it that is not so, as it is written; undefined, all is light. */
+function weighty(rest) {
   const words = rest.replace(/(^|\s)#.*$/gm, '$1').replace(CARGO, '').replace(/\\\r?\n/g, ' ').replace(DRIVE, (said, file, more) => (driven({ words: more }) ? 'true' : said)).replace(/\S*\btools(?:\.exe)?["']?[ \t]+docs\b/g, 'true');
-  if (HEAVY.test(words)) return false;
+  const heavy = words.split('\n').flatMap((l) => l.split(/;|&&/)).find((l) => HEAVY.test(l)) ?? HEAVY.exec(words)?.[0];
+  if (heavy) return heavy.trim();
   const [own, plain] = [new Set([...words.matchAll(/(\w+)\s*\(\)\s*\{/g)].map((m) => m[1])), words.replace(/'[^']*'|"[^"]*"/g, 'Q').replace(/\$?\(\([^\n]*?\)\)/g, 'true').replace(/\$\{[^}\n]*\}/g, 'V')];
-  return plain.replace(/\d?>{1,2}\s*(?:&\d|[^\s;|&]+)|<\s*\S+/g, '').split(/[\n;|(){}]|&&?/).every((p) => {
+  return plain.replace(/\d?>{1,2}\s*(?:&\d|[^\s;|&]+)|<\s*\S+/g, '').split(/[\n;|(){}]|&&?/).find((p) => {
     const said = p.trim().replace(FIRST, '').trim();
     const [first, next] = said.split(/\s+/);
     // (Of a call of the tests' script, what stood before its name; a script read with the job's words.)
-    return !first || LIGHT.has(first) || own.has(first) || /^\w+=\S*$/.test(first) || first === '$' || (/^node(\.exe)?$/.test(first) && (!next || /(^|[\\/])scripts[\\/]$|^Q?$/.test(next) || !/\.\w+$/.test(next))) || (/^(bash|sh)$/.test(first) && (!next || (/\.sh$/.test(next) && rest.split('\n')[0].includes(next))));
-  });
+    return !(!first || LIGHT.has(first) || own.has(first) || /^\w+=\S*$/.test(first) || first === '$' || (/^node(\.exe)?$/.test(first) && (!next || /(^|[\\/])scripts[\\/]$|^Q?$/.test(next) || !/\.\w+$/.test(next))) || (/^(bash|sh)$/.test(first) && (!next || (/\.sh$/.test(next) && rest.split('\n')[0].includes(next)))));
+  })?.trim();
 }
+/** What of a job's script, but for its tests, can be done here alone, as it is written; undefined, nothing. */
+export const holds = (tests) => calls(tests.rest).filter((c) => may(c)).map((c) => `cargo ${c.join(' ')}`)[0] ?? weighty(tests.rest);
 /** Whether a job may go there: `tests` as `wanted` of scripts/turnTests.mjs gives them. All that is heavy in it is tests, or a search or count with no window. */
 export const goes = (tests, env = process.env) => {
   const [crates, all] = [whole(tests).map((w) => w.split(':')[0]), calls(tests.rest)];
-  return crates.length + all.length + drives(tests.rest).length > 0 && !full(tests) && !env.STARGATE_KEEP && crates.every((c) => CRATES.includes(c)) && all.every((c) => !may(c)) && light(tests.rest);
+  return crates.length + all.length + drives(tests.rest).length > 0 && !full(tests) && !env.STARGATE_KEEP && crates.every((c) => CRATES.includes(c)) && !holds(tests);
 };
 
 /** Whether the tests' script that `text` calls is one that sends its work there, two jobs at once: a checkout's own, older, would do it all here, beside the turns and uncounted, or end the other's job there. */
@@ -184,16 +188,6 @@ export async function asks(l, every = 10_000, ask = answers, now = Date.now) {
   };
 }
 
-/** Whether the job `me` only runs tests, of crates that may be tested there, but by a script of its own round them (its words, `text`): it could go there, asked for plainly. (Of a day's jobs,
- *  2026-12-29, 59 could go there, and 224 more, sixteen hours of them, but for that.) */
-export const hidden = (me, text, tests) => {
-  const crates = tests?.calls ? tests.words.filter((w) => !w.startsWith('--')).map((w) => w.split(':')[0]) : [...text.matchAll(/\s-p\s+([\w-]+)/g)].map((m) => m[1]);
-  return !me.far && !me.timing && me.lasts > 5 * 60_000 && Boolean(me.plan?.includes('test')) && me.plan.every((k) => ['build', 'test', 'check'].includes(k)) && crates.length > 0 && crates.every((c) => CRATES.includes(c));
-};
-const HIDDEN = '[turn] it only runs tests: with nothing else heavy in its script than scripts/rustTests.mjs, `cargo test -p`, `check` or `clippy`, `cargo run -p ... --example` or `-p tools -- docs`, no program started by its .exe nor folder of this computer named to them, such a job may be done on the laptop, beside those here (docs/workflow/16-the-laptop.md)';
-/** Whether the job `me` builds the game, opens it and does a list in it, but with the build and the copy each by itself: as one command it could go there. */
-const opened = (me, text) => !me.far && !me.timing && ['open', 'pictures'].includes(me.kind) && /\bcargo(?:\.exe)?[ \t]+build\b[^\n]*-p[ \t]+desk\b/.test(text) && drives(text).some(({ words }) => /--open=/.test(words) && /--do=/.test(words));
-const OPENED = '[turn] it builds the game, then opens it for a list: as `node tools/drive.mjs <folder> --build --do=<file>` (in the place of the cargo build and of --open=), with nothing else heavy in its script, it may be done on the laptop, beside those here; the pictures come back in <folder> (docs/workflow/16-the-laptop.md)';
 /** An hour: so long one that failed there may be tried here. */
 const DOUBTS_MS = 60 * 60_000;
 /** Whether a job told to stay here (`STARGATE_HERE`, `why`) does: one given back (`back`, by the turn itself), one that needs the card, one whose folder's last there failed. No other (the owner, 2027-01-01, "Build all
@@ -210,9 +204,6 @@ export function offered(dir, me, tests, text, past, why = process.env.STARGATE_H
   Object.assign(me, { far: far ? true : undefined, big: (far && big(tests)) || undefined, draws: (far && draws(tests)) || undefined, card: Number.isFinite(mb) ? mb : undefined });
   return far;
 }
-
-/** What to tell a job that could go there, asked for another way. */
-export const advice = (me, text, tests) => (hidden(me, text, tests) ? HIDDEN : opened(me, text) ? OPENED : undefined);
 
 /** A session's title, by its short name, as the owner's overview has it (it alone writes that file): the laptop's says the same. */
 export function titled(dir, who) {
