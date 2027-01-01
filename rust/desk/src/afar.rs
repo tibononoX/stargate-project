@@ -32,6 +32,11 @@ pub struct Kept {
     pub ask: Ask,
     pub key: i32,
     pub frame: [f64; 9],
+    /// The longitude of its map, degrees, of the first way of that frame: what its ball is turned by.
+    pub zero: f64,
+    /// Its gate's latitude and longitude, degrees (none, no gate); how its map lies from its land's ways and its map's seed (`ui::Kept::lies`).
+    pub gate: Option<[f64; 2]>,
+    pub lies: ([f64; 9], u32),
     /// What it reflects on the mean over its whole face (linear, by colour; today's ground.ts `mean`), once read back; its faces on their way back.
     pub mean: Option<[f64; 3]>,
     /// Its highest land over its sea, m: what its heights (in its alpha) are a share of.
@@ -69,15 +74,17 @@ pub struct Afar {
     beats: u64,
     /// The weather's switch, the shapes its clouds are cut to once they are there (`Clouded::own`).
     pub clouds: Option<Arc<Vec<u8>>>,
+    /// The ball of the world one is on, with its clouds: for the map.
+    pub(crate) home: Option<crate::clouded_home::Home>,
 }
 impl Default for Afar {
     fn default() -> Afar {
-        Afar { worlds: None, making: None, kept: Vec::new(), never: Vec::new(), halver: None, key: 1, beats: 0, clouds: None }
+        Afar { worlds: None, making: None, kept: Vec::new(), never: Vec::new(), halver: None, key: 1, beats: 0, clouds: None, home: None }
     }
 }
 
 /// Its six faces asked back, as they are, not waited for (the card's polled each frame).
-fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, cube: &wgpu::Texture) -> (wgpu::Buffer, Arc<AtomicBool>) {
+pub(crate) fn read_back(device: &wgpu::Device, queue: &draw::writes::Queue, cube: &wgpu::Texture) -> (wgpu::Buffer, Arc<AtomicBool>) {
     let side = cube.width();
     let row = side * 4;
     let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
@@ -85,7 +92,7 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, cube: &wgpu::Texture) -
     let mut encoder = device.create_command_encoder(&Default::default());
     let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(side) };
     encoder.copy_texture_to_buffer(cube.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &buffer, layout }, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 });
-    queue.submit([encoder.finish()]);
+    queue.send(encoder.finish());
     let here = Arc::new(AtomicBool::new(false));
     let flag = here.clone();
     buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| flag.store(r.is_ok(), Relaxed));
@@ -125,16 +132,23 @@ impl Afar {
     pub fn clouded(&mut self, shapes: Option<Arc<Vec<u8>>>) {
         if self.clouds.is_some() != shapes.is_some() {
             self.kept.clear();
+            self.home = None;
         }
         self.clouds = shapes;
     }
     /// The card lost, and every cube with it: those still wanted are baked again on the next.
     pub fn lost(&mut self) {
         self.kept.clear();
+        (self.home, self.halver) = (None, None);
+        // (The one being made: its sky and its land are there still, what its ground is baked in is made again.)
+        self.making = match self.making.take() {
+            Some(Making::Baking(w, place, over, _) | Making::Made(w, place, over, _)) => Some(Making::Over(w, place, Asked::there(Some(*over)))),
+            other => other,
+        };
     }
     /// A frame: those asked for (by the map and the sky) marked wanted, finer ones not let go, the last of those not kept made (`time`: the game's, its
     /// seasons'), baked by `scene` once made.
-    pub fn beat(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), pool: &Pool, scene: &Scene, wanted: &[Ask], time: f64) {
+    pub fn beat(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), pool: &Pool, scene: &Scene, wanted: &[Ask], time: f64) {
         self.beats += 1;
         for k in &mut self.kept {
             if wanted.contains(&k.ask) {
@@ -147,7 +161,7 @@ impl Afar {
             if let (Some(shapes), Some(c)) = (&self.clouds, k.cloudy.as_mut().filter(|_| k.wanted == self.beats))
                 && let Some(picture) = c.beat(pool, &mut k.faces, shapes, time)
             {
-                picture.put(queue, &k.cube);
+                queue.lay_sizes(&k.cube, &picture.0);
                 // (Another number: who draws it by its number copies it anew.)
                 (k.key, self.key) = (self.key, self.key + 1);
             }
@@ -217,7 +231,7 @@ impl Afar {
         self.making = Some(Making::Begins(w, pool.ask(Need::Ahead, move |_| begins())));
     }
     /// Its ground baked and kept, its moment told as at its gate, far over it; false, the program not there yet.
-    fn baked(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, (w, place, over, with): (Ask, &Arc<Placed>, &mut Over, &mut Baking), time: f64) -> bool {
+    fn baked(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), scene: &Scene, (w, place, over, with): (Ask, &Arc<Placed>, &mut Over, &mut Baking), time: f64) -> bool {
         let Some(worlds) = &self.worlds else { return false };
         let Some(squares) = worlds.ids().find_map(|id| worlds.get(id)).map(|x| &x.squares) else { return false };
         let mut moment = Moment::default();
@@ -234,13 +248,18 @@ impl Afar {
         let view = cube.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
         let cloudy = self.cloudy_of(place);
         let back = (w.1 == SMALL || cloudy.is_some()).then(|| read_back(device, queue, &cube));
-        self.kept.push(Kept { ask: w, key: self.key, frame: place.ground_frame(), mean: None, top: f64::from(place.numbers.top_), back, view, cube, wanted: self.beats, faces: None, cloudy });
+        let frame = place.ground_frame();
+        let facts = &place.mapped.facts;
+        let zero = world::other_world::lat_lon_on_planet(facts.seed, [frame[0], frame[1], frame[2]])[1].to_degrees();
+        let gate = (facts.which.body == Body::Gate).then(|| world::other_world::lat_lon_on_planet(facts.seed, place.gate.place.up).map(f64::to_degrees));
+        let lies = (place.globe.turn, facts.seed);
+        self.kept.push(Kept { ask: w, key: self.key, frame, zero, gate, lies, mean: None, top: f64::from(place.numbers.top_), back, view, cube, wanted: self.beats, faces: None, cloudy });
         self.key += 1;
         true
     }
     /// What the map is told it has (the worlds it can name, as small as it draws them), and the cubes it draws them with.
     pub fn told(&self) -> Vec<ui::Kept> {
-        self.kept.iter().filter(|k| k.ask.1 == SMALL).filter_map(|k| Some(ui::Kept { want: want_of(k.ask.0)?, key: k.key, frame: k.frame })).collect()
+        self.kept.iter().filter(|k| k.ask.1 == SMALL).filter_map(|k| Some(ui::Kept { want: want_of(k.ask.0)?, key: k.key, frame: k.frame, zero: k.zero, gate: k.gate, lies: k.lies })).collect()
     }
     pub fn cubes(&self) -> impl Iterator<Item = (i32, &wgpu::TextureView)> {
         self.kept.iter().filter(|k| k.ask.1 == SMALL).map(|k| (k.key, &k.view))

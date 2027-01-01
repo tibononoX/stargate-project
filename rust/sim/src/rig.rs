@@ -146,6 +146,8 @@ pub struct Rig {
 pub type Land<'a> = &'a dyn Fn(f64, f64) -> f64;
 pub type Stops<'a> = Option<&'a dyn Fn([f64; 3], [f64; 3], f64) -> f64>;
 
+/// Through their eyes, the farthest down one looks, degrees: straight down is where a view sickens most, and would be into one's own collar.
+const DOWN: f64 = 80.0;
 fn rad(degrees: f64) -> f64 {
     (degrees * PI) / 180.0
 }
@@ -232,7 +234,7 @@ pub fn rigged(r: &Rig, s: &RigSettings, who: &Who, ask: &Ask, land: Land, dt: f6
     };
     yaw_to += pull * sin(off) * dt;
     let asked = r.pitch_to + (ask.drag[1] * 0.0026 * s.mouse - ask.way * rad(s.turn_up) * dt) * if s.invert { -1.0 } else { 1.0 };
-    let pitch_to = near(f64::min(rad(if eyes { 86.0 } else { s.down }), f64::max(rad(if eyes { -86.0 } else { -s.up }), asked)), rad(s.rest), pull * 0.8);
+    let pitch_to = near(f64::min(rad(if eyes { DOWN } else { s.down }), f64::max(rad(if eyes { -86.0 } else { -s.up }), asked)), rad(s.rest), pull * 0.8);
     // (Lately: turning right round, they go past the side for a moment, which is nothing.)
     let aside = near(r.aside, if speed > 0.3 { (asin(sin(who.facing - r.yaw)) * 180.0) / PI } else { 0.0 }, 4.0);
     let long = if speed > 0.3 && aside.abs() > s.side_from && aside * r.aside > 0.0 { r.long + dt } else { 0.0 };

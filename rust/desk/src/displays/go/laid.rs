@@ -8,12 +8,13 @@ use super::super::hand::{Hand, Kind, Look, P2, Say, mix, soft};
 use super::super::heights::{HALF, Heights, Round, SIDE};
 use super::super::sheet::{go_spine, pillar_x};
 use super::super::small::{self, Ball, Gate, Laid, ROUND, Room, Small, V3, View, World, spun};
-use super::super::{Told, come, said};
+use super::super::{Told, come, deck::rows, said};
 use super::{about, options};
 use super::{IN, KEEPS, MARKS, Near, Of, PITCH, Row, SHOWN, State, TOP, WIDE, far_side, icon, length};
 use crate::displays::Icon;
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, PALE, WHITE, Words};
 use crate::hud_places::distance;
+use crate::hud_signs::Sign;
 use crate::hud_space::time;
 
 /// How long it takes to get there is said for no slower than this, m/s, and no longer than this, s.
@@ -122,7 +123,7 @@ fn icons(h: &mut Hand<'_>, s: &State) {
     }
 }
 /// How far to it and how long at the speed it goes, where that says something.
-fn far_to(r: &Row, n: &Near<'_>) -> (Words, Option<Words>) {
+pub(super) fn far_to(r: &Row, n: &Near<'_>) -> (Words, Option<Words>) {
     let at = match r.of {
         Of::Body(id) => n.here.bodies.iter().find(|b| b.id == Some(id)).map_or(r.at, |b| b.at),
         _ => r.at,
@@ -162,7 +163,7 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
         return;
     }
     let by = (1.0 - (i as f64 - s.lit).abs()).clamp(0.0, 1.0);
-    let (x, end, chosen) = (go_spine(y) + IN * r.deep as f64, far_side(y), s.picked == Some(r.of));
+    let (x, end, chosen) = (go_spine(y) + IN * steps(r) as f64, far_side(y), s.picked == Some(r.of));
     let c = come(out, (i as f64 - s.top_at).max(0.0), SHOWN);
     let gold = |c: [f32; 3]| if chosen { GOLD } else { c };
     let set = if let Of::Option(k) = r.of { Some((k, s.set[k])) } else { None };
@@ -176,6 +177,7 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
             let ink = gold(if by > 0.5 { WHITE } else { CYAN });
             match set {
                 // (An option: a light; off, a wide faint ring, open however bright the HUD is.)
+                Some((options::SHIP, _)) => h.sign([x, y], Sign::Ship, &Look::of(ink, 1.6).glow(3.0), mix(1.2, 1.45, by)),
                 Some((k, 0)) if k != options::LIGHT => h.ring([x, y], 4.4 * mix(0.95, 1.2, by), &Look::of(ink, 1.1).op(0.6).glow(1.0), 0.0),
                 Some(_) => h.ring([x, y], 3.4 * mix(0.95, 1.3, by), &Look::of(ink, 1.5).glow(4.0), 1.0),
                 None => h.mark([x, y], r.kind, ink, mix(0.95, 1.3, by), (1.0, 4.0)),
@@ -184,7 +186,9 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
             let told = if r.fact.as_str().is_empty() { 0.0 } else { 1.0 - s.screen };
             let up = 5.5 * by * told;
             // (One is on it: the jumper's own icon, in the place of how far.)
-            if far.as_str().is_empty() {
+            if matches!(set, Some((options::SHIP, _))) {
+                rows::leads(h, [end - 5.0, y], ink);
+            } else if far.as_str().is_empty() {
                 h.icon([end - 9.0, y + 0.5], Icon::Ship, if by > 0.5 { WHITE } else { CYAN }, 0.55);
             }
             h.word([x + 24.0, y + 4.5 - up], r.name.as_str(), &Say::of(mix(12.5, 16.0, by), gold(WHITE)));
@@ -220,6 +224,11 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
     });
 }
 
+/// How many steps in a row stands: an option under another one more, or the list's slant hides that it is under it.
+fn steps(r: &Row) -> usize {
+    r.deep + usize::from(r.deep > 0 && matches!(r.of, Of::Option(_)))
+}
+
 /// The line from a row to the one it is under, or to the one before it that is under the same.
 fn under(h: &mut Hand<'_>, s: &State, i: usize, x: f64) {
     let (deep, y) = (s.rows[i].deep, s.y(i as f64));
@@ -227,10 +236,11 @@ fn under(h: &mut Hand<'_>, s: &State, i: usize, x: f64) {
         return;
     }
     let look = Look::of(BLUE, 1.0).op(0.6).glow(0.0);
-    let column = |y: f64| go_spine(y) + IN * (deep - 1) as f64;
+    let steps = steps(&s.rows[i]);
+    let column = |y: f64| go_spine(y) + IN * (steps - 1) as f64;
     let from = (0..i).rev().find(|k| s.rows[*k].deep <= deep).map_or(y, |k| s.y(k as f64) + if s.rows[k].deep < deep { 8.0 } else { 0.0 });
     // (Under a star, the list's own spine is its line.)
-    if deep > 1 {
+    if steps > 1 {
         let from = from.max(TOP - 14.0);
         h.line(&[[column(from), from], [column(y), y]], &look);
     }
@@ -263,13 +273,13 @@ fn gate(h: &mut Hand<'_>, small: &mut Small, s: &State, ([x, y], form): (P2, f64
     }
 }
 /// What the row in hand is, seen in small: the gate as it is, a world with its own light on it, the land itself there.
-fn sight(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, r: &Row, ([x, y], form): (P2, f64), t: &Told<'_>, n: &Near<'_>) {
+pub(super) fn sight(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, r: &Row, ([x, y], form): (P2, f64), t: &Told<'_>, n: &Near<'_>) {
     let form = (form * 1.3 - 0.3).clamp(0.0, 1.0);
     let ([hx, hy], corner) = (t.head, [x - 90.0, y - 90.0]);
     match r.of {
         Of::Gate => gate(h, small, s, ([x, y], form), t),
         // (Nowhere: `go` and `details` ask for none.)
-        Of::Option(_) => {}
+        Of::Option(_) | Of::Spot => {}
         Of::Body(id) => {
             let Some(q) = s.known.get(id as usize) else { return };
             let way = |at: V3| n.here.glass.lens.turned(n.here.from.way(at));
@@ -397,18 +407,17 @@ pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
     // (Where each is seen, how far; what is picked before all of them.)
     let mut seen = [None; MARKS + 1];
     for (p, m) in seen.iter_mut().zip(&s.marks) {
-        let far = if s.picked == Some(Of::Mark(m.n)) { 0.0 } else { length(n.here.from.way(m.at)) };
+        let far = if s.picked == Some(Of::Mark(m.id)) { 0.0 } else { length(n.here.from.way(m.at)) };
         *p = on(h, m.at).map(|p| (p, far));
     }
     // (The gate's own name before any mark's.)
     seen[MARKS] = n.here.gate.and_then(|g| on(h, g)).map(|p| (p, 0.0));
     for (k, m) in s.marks.iter().enumerate().take(MARKS) {
-        let chosen = s.picked == Some(Of::Mark(m.n));
+        let chosen = s.picked == Some(Of::Mark(m.id));
         if let Some(([x, y], _)) = seen[k] {
             h.mark([x, y], Kind::Mark, if chosen { GOLD } else { CYAN }, 0.95, (1.0, 4.0));
             if !chosen && named(&seen, k) {
-                let mut name = Words::default();
-                let _ = write!(name, "Mark {}", m.n);
+                let name = &m.name;
                 // (Over the sill's figures where they are beside it: on the sheet, right and left as it is laid.)
                 let say = Say::of(12.0, WHITE);
                 let (side, u, wide) = (h.s.side, h.p.unit, h.wide(name.as_str(), &say));

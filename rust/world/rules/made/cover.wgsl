@@ -10,6 +10,16 @@ var<private> craterFresh_: f32 = 0.0;
 
 // How low and wet, how high and dry a place lies by its land's own forms, set before its covers are chosen (forms.wgsl; each asker's own: none, a place that has none).
 var<private> formTold_: vec2f = vec2f(0.0);
+// How much of a pixel is a wall of rock.
+var<private> wallHere_: f32 = 0.0;
+// The same of a place alone, as the grass and the stones on it read it: bare rock is told by its own mark (soils.wgsl `slabPoint_`).
+// How much of it is a shore's bare sand (shores.wgsl).
+var<private> shoreTold_: f32 = 0.0;
+fn formGiven_(low: f32, high: f32) {
+  shoreTold_ = shorePoint_(vec2f(low, high));
+  wallHere_ = slabPoint_(vec2f(low, high));
+  formTold_ = select(vec2f(low, high), vec2f(0.0), wallHere_ + shoreTold_ > 0.0);
+}
 
 var<private> burnt_: f32 = 0.0;
 
@@ -73,12 +83,31 @@ var<private> formDry_: f32 = 0.0;
 var<private> clay_: f32 = 0.0;
 // How many of a wood's trees stand there: none in an old stream's bed.
 fn bedless_() -> f32 { return 1.0 - smoothstep(0.62, 0.85, dell_); }
+// How much of what is told low and high is but where a wall of rock begins (made/ground.wgsl), taken off once by `formed_`.
+var<private> rimOut_: f32 = 0.0;
+// Whether there is one near (made/inputs.wgsl `pieceBoth_`), told by `coversHere` alone and taken off as it is read: 1 where it is not told.
+var<private> besideWall_: f32 = 1.0;
+// How far a desert has no washed ground there, for a wall of rock is near: 0 where it is not told. By how low and how high alone, orange strokes were left along a cliff, wherever its edge met
+// the old dark ground and the two shares came to a mix no limit had foreseen (ticket 236).
+var<private> noWash_: f32 = 0.0;
 fn formed_() {
+  // (Fallen stones: low and high at once, more low than high, as nothing else is told: canyons.wgsl.)
+  fell_ = fellBy_(formTold_, ragged_);
+  if (fell_ > 0.0) {
+    stony_ = max(stony_, 0.98 * fell_);
+  }
+  // (A wall of rock and what fell from it, and where they begin, are neither low nor high ground: read so where the rock was not yet whole, a rim of washed red earth ran along every
+  // cliff and heap of a desert, 2026-12-29.)
+  let part_: f32 = formTold_.y / max(formTold_.x, 0.01);
+  formTold_ *= 1.0 - besideWall_ * smoothstep(0.36, 0.42, part_) * (1.0 - smoothstep(0.72, 0.8, part_)) * smoothstep(0.84, 0.9, formTold_.x + formTold_.y);
+  formTold_ *= (1.0 - fell_) * (1.0 - rimOut_);
+  rimOut_ = 0.0;
   if (cw9_ + cw18_ + cw15_ > 0.0) {
     // (Its beds' fresh sand; their threads the most of it.)
-    varnish_ = formTold_.y * (1.0 - formTold_.x) * (cw9_ + cw18_) * (1.0 - smoothstep(0.0, 0.5, cw15_));
+    // (The skin is off its beds already, washes.wgsl: less of it again for how low it lies left a pale line between the two.)
+    varnish_ = formTold_.y * (1.0 - besideWall_ * formTold_.x) * (cw9_ + cw18_) * (1.0 - smoothstep(0.0, 0.5, cw15_));
     loose_ = cw15_ * formTold_.y;
-    let washed: f32 = 0.7 * formTold_.x;
+    let washed: f32 = 0.7 * formTold_.x * (1.0 - noWash_);
     let stony_: f32 = cw9_ + cw18_;
     // (And a sand sea's floor, which is a stony desert's.)
     let floor_: f32 = 0.9 * formTold_.x * cw15_;
@@ -86,6 +115,8 @@ fn formed_() {
     cw9_ += floor_ - washed * cw9_;
     cw18_ *= 1.0 - washed;
   }
+  besideWall_ = 1.0;
+  noWash_ = 0.0;
   // (Its edge broken in patches as the covers' are, soils.wgsl `ragged_`: as its points told it, it lay in soft blots, 2026-12-26.)
   // (Told so by `sidesTold_`, forms.wgsl.)
   let both_: f32 = clamp(formTold_.x + formTold_.y - 1.0, 0.0, 1.0);
@@ -115,8 +146,13 @@ fn formed_() {
   cw5_ += hollow_;
   cw10_ += mound_;
   cw7_ -= hollow_ + mound_;
+  // (A meadow's and a steppe's valleys green, their tops pale and dry: meadows.wgsl.)
+  let greener: f32 = 0.95 * min(1.0, 2.6 * low) * cw6_;
+  let paler: f32 = min(1.0, 1.75 * high) * cw5_;
+  cw5_ += greener - paler;
+  cw6_ += paler - greener;
   // (A badland's floor: washed clay.)
-  let floored: f32 = 0.8 * low * formDry_ * (1.0 - smoothstep(0.0, 0.05, hollow_));
+  let floored: f32 = 0.8 * low * smoothstep(0.42, 0.66, low) * formDry_ * (1.0 - smoothstep(0.0, 0.05, hollow_));
   cw10_ += floored * (cw5_ + cw6_ + cw7_ + cw21_);
   cw5_ -= floored * cw5_;
   cw6_ -= floored * cw6_;
@@ -198,11 +234,12 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
   if (wetTide_ > 0.0) {
     k = wetTide_ * smoothstep(-wetE_, wetE_, 1.2 - above) * smoothstep(-wetE_, wetE_, above - -0.6) * (1.0 - smoothstep(0.03, 0.06, wetTan_)) * (1.0 - side_((-0.6931471805599453 - lw) / W, field, s));
     let hot_: f32 = side_((winter - 18.0) / 1.5, field, s);
+    k *= 1.0 - shoreTold_;
     cw27_ = rest * k * hot_;
     cw28_ = rest * k * (1.0 - hot_);
     rest *= 1.0 - k;
   }
-  k = smoothstep(-0.4, 0.4, 1.0 - above);
+  k = max(smoothstep(-0.4, 0.4, 1.0 - above), shoreTold_);
   cw16_ = rest * k;
   rest *= 1.0 - k;
   // (Nothing of it on a slope, nor on dry ground far from its water.)
@@ -276,6 +313,7 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
   cw6_ += rest * dry_ * (1.0 - hot);
   cw5_ += rest * (1.0 - dry_);
   formBare_ = 0.0;
+  fell_ = 0.0;
   varnish_ = 0.0;
   clay_ = 0.0;
   loose_ = 0.0;
@@ -328,6 +366,43 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
     cw29_ = 0.0;
     cw10_ += cw31_;
     cw31_ = 0.0;
+  }
+  // (A wall of rock has none of its land's covers: told by the face that is drawn, rockWalls.wgsl.)
+  // (But a badland's clay, through which no rock shows: loose_.)
+  wallHere_ *= 1.0 - loose_;
+  if (wallHere_ > 0.0) {
+    let left_: f32 = 1.0 - wallHere_;
+    cw2_ *= left_;
+    cw3_ *= left_;
+    cw4_ *= left_;
+    cw5_ *= left_;
+    cw6_ *= left_;
+    cw7_ *= left_;
+    cw8_ *= left_;
+    cw9_ *= left_;
+    cw10_ *= left_;
+    cw11_ *= left_;
+    cw12_ *= left_;
+    cw13_ *= left_;
+    cw14_ *= left_;
+    cw15_ *= left_;
+    cw16_ *= left_;
+    cw17_ *= left_;
+    cw18_ *= left_;
+    cw19_ *= left_;
+    cw20_ *= left_;
+    cw21_ *= left_;
+    cw22_ *= left_;
+    cw23_ *= left_;
+    cw24_ *= left_;
+    cw25_ *= left_;
+    cw26_ *= left_;
+    cw27_ *= left_;
+    cw28_ *= left_;
+    cw29_ *= left_;
+    cw30_ *= left_;
+    cw31_ *= left_;
+    cw1_ = mix(cw1_, 1.0 - cw0_, wallHere_);
   }
 }
 
@@ -484,7 +559,11 @@ fn fired(warm: f32, wets: f32, field: f32, above: f32) {
   if (all_ <= 0.0) {
     return;
   }
-  let k: f32 = select(1.0 - cw0_, 1.0, min(fireYears_, fireAshYears_) < 80.0);
+  var k: f32 = select(1.0 - cw0_, 1.0, min(fireYears_, fireAshYears_) < 80.0);
+  // (A wall of rock keeps its own face: an old flow went round its foot, and ash lies on none. Black rock stood painted straight up a cliff, ticket 205.)
+  if (fireYears_ > 0.0) {
+    k *= 1.0 - wallHere_;
+  }
   burnt_ = k * all_;
   cw0_ *= 1.0 - burnt_;
   cw1_ *= 1.0 - burnt_;

@@ -28,6 +28,8 @@ pub struct Heard {
     /// How many times its mode had changed as it was last heard; how far up its engine is wound, 0 to 1, as last told at such a time, s.
     changes: u32,
     wound: (f64, f64),
+    /// Whether the ship flown is down on the ground, and when it last stood there, s.
+    down: (bool, f64),
     /// Which of the gate's cues were heard.
     cued: cued::Cued,
     world: Option<u32>,
@@ -44,6 +46,10 @@ pub struct Heard {
     beats: u32,
     /// Its world is being loaded: nothing is heard.
     waits: bool,
+    /// How many times one had come to where one went.
+    came: Option<u32>,
+    /// When a cave's drops were last heard, s.
+    dripped: f64,
     /// No device plays it: mixed and kept here, to be written (a copy given orders); when it was last mixed, s.
     taped: Option<(Taped, f64)>,
 }
@@ -92,6 +98,7 @@ impl Heard {
             jumper: Jumper::default(),
             changes: 0,
             wound: (0.0, f64::INFINITY),
+            down: (true, f64::INFINITY),
             cued: cued::Cued::default(),
             world: None,
             way: water::Way::default(),
@@ -102,6 +109,7 @@ impl Heard {
             rises: false,
             beats: 0,
             waits: false,
+            came: None, dripped: f64::NEG_INFINITY,
         }
     }
     /// The player's sound settings, heard from the next beat.
@@ -115,6 +123,10 @@ impl Heard {
     /// The game's own again, all of it, once it was lent; its volumes and its ears are the settings' (`set`).
     pub fn given_back(&mut self) {
         self.aloud.given_back();
+    }
+    /// Whether a device plays it.
+    pub fn played(&self) -> bool {
+        self.aloud.played()
     }
     /// What it is heard through in fact: as the device was found, or as chosen.
     pub fn through(&self) -> ui::settings::Through {
@@ -195,11 +207,27 @@ impl Heard {
         let moment = there.moment(self.rises, self.aloud.hearing.wind.speed);
         self.aloud.hearing.fronts = Some(there.fronts);
         self.aloud.hearing.beat(s, &there.listener, &there.land, &there.land, &moment, &there.spot);
-        let (underfoot, stands, drowned) = (there.underfoot, there.gate, there.drowned);
+        let (underfoot, stands, drowned, deep) = (there.underfoot, there.gate, there.drowned, there.deep);
         self.gate_heard(f, f.when.played);
         self.water_heard(f, ride.filter(|r| r.1).map(|r| r.0.riding().t));
         self.ride_heard(ride.map(|r| r.0));
         self.ship_heard(f, s);
+        // (Far in a cave, what is outside is all but gone.)
+        if deep > 0.0 {
+            self.aloud.hearing.shut_in(deep as f32);
+        }
+        // (Its own drops, each where it falls.)
+        let was = std::mem::replace(&mut self.dripped, s);
+        if (0.0..1.0).contains(&(s - was)) {
+            for (at, seed) in f.walking.hollows.drops([was, s], there.listener.at) {
+                events::drop_falls(&mut self.aloud.hearing, at, seed);
+            }
+        }
+        // (Where one went, come to: a short tone.)
+        let came = Some(f.placed.going.came);
+        if self.came.replace(f.placed.going.came).is_some_and(|was| Some(was) != came) {
+            events::on_screen(&mut self.aloud.hearing, HitKind::Beep(880.0, 0.14), self.beats);
+        }
         self.body_heard(f, (underfoot, stands), drowned);
     }
     fn gate_heard(&mut self, f: &Flown, now: f64) {

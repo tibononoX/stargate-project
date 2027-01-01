@@ -163,7 +163,6 @@ struct Frame {
   u_planetSun: array<vec4f, 17>,
   u_planetTurn: array<vec4f, 17>,
   u_range: array<vec4f, 17>,
-  u_refract: f32,
   u_ring: array<vec4f, 12>,
   u_ringAlbedo: vec3f,
   u_ringlets: array<vec4f, 10>,
@@ -233,6 +232,8 @@ struct Frame {
   u_auroraLand: vec4f,
   // (How closed the wood is he stands in, 0 to 1, in the open 0; how high its ground is there, m on the chart: `woodsAbout_`.)
   u_wooded: vec2f,
+  // (How the light sees its wide picture of what stands: world/src/moment/suns.rs.)
+  u_sunseeWide: mat4x4f,
 }
 
 struct Tree {
@@ -532,6 +533,7 @@ struct Person {
   u_bones: array<vec4f, 216>,
   u_from: vec2f,
   u_there: f32,
+  u_dots: f32,
 }
 
 struct Ship {
@@ -561,6 +563,20 @@ struct Ship {
   u_up: vec3f,
   u_view: mat4x4f,
   u_wide: vec4f,
+  // (How lit each group of its lamps is: `sim::aboard::groups`. At its end: nothing before it moves.)
+  u_groups: array<vec4f, 2>,
+  // (What it bears of the places it stood in: ship_worn.wgsl.)
+  u_worn: array<vec4f, 4>,
+  // (The marks it keeps for good: ship_aged.wgsl.)
+  u_scars: vec4f,
+  // (The way its world's light comes up to it, in its own ways, and how wide: falls/ship.wgsl.)
+  u_groundTo: vec4f,
+  // (How far its landing gear is out; how near the ground it is, 1 stood on it; how far its pods or its wings are out, and its weapon bays: teltak_nooks.wgsl, jumper_nooks.wgsl.)
+  u_stood: vec4f,
+  // (How far the shade in its corners has come on it: nooks.wgsl.)
+  u_nooked: f32,
+  // (What its pods bear of those places, as `u_worn` has it: laid on them as they were out.)
+  u_podded: array<vec4f, 4>,
 }
 
 struct Bake {

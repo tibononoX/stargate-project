@@ -27,10 +27,13 @@ pub struct With<'a> {
 impl With<'_> {
     /// The first world begun, its scene at `size`.
     pub fn first(&self, size: [u32; 2]) -> Result<Maker, String> {
-        self.begun(self.told.world.ok_or("no world to open (--world=3000)")?, size)
+        self.begun(self.told.world.ok_or("no world to open (--world=3000)")?, size, None)
     }
-    fn begun(&self, which: world::worlds::Which, size: [u32; 2]) -> Result<Maker, String> {
-        Maker::new(self.pool.clone(), self.card, (self.told, self.root), which, (size, self.format))
+    /// `hour`: the hour its clock shows as it opens; none: as it was told, or what it is.
+    fn begun(&self, which: world::worlds::Which, size: [u32; 2], hour: Option<f64>) -> Result<Maker, String> {
+        let mut told = self.told.clone();
+        told.from.hour = hour.or(told.from.hour);
+        Maker::new(self.pool.clone(), self.card, (&told, self.root), (which, told.from.who), (size, self.format))
     }
     /// The view of a world made: its land, its trees and its light waited for behind the loading screen, as a world opened in place's.
     pub fn view(&self, made: Maker, orbit: Option<crate::orbit::Aim>) -> Result<View, String> {
@@ -47,7 +50,9 @@ pub fn viewers(views: &mut Views, with: &With<'_>, reports: &Reports) {
         let (view, wanted, coming) = views.own(own);
         let mut done = Ok(());
         if std::mem::take(wanted) && coming.as_ref().is_none_or(|m| m.which() != which) {
-            done = with.begun(which, size).map(|m| *coming = Some(m));
+            // (The plants in daylight, whatever the hour there; its day bar has it after.)
+            let hour = (own == Shown::Nature).then_some(crate::families::grass::HOUR);
+            done = with.begun(which, size, hour).map(|m| *coming = Some(m));
         }
         if let Some(made) = coming.take_if(|m| m.there()) {
             done = with.view(made, Some(AT_FIRST)).map(|mut v| {

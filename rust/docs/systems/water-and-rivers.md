@@ -13,13 +13,13 @@ Where a map's rain goes: its rivers, its lakes, salt flats and land without a wa
 - `world/src/map/marks.rs`
 - `world/tests/closed_lakes.rs`
 
-**Door**: `water`: `Water` (`next`, `lake_of`, `stands`, `is_ocean`, `leaves_lake`), `Lake`, `Hollow`; `valleys`: `Valleys` (`runs`, `into_cell`, `main_of`), `width_of`, `ridge_over`, `fall_of` (how steep a river runs, a great one gentler); `shapes`: `Shapes`, `hash_of`, `LAID` and `COVERS` (a delta's size from the rock its river brings); `marks`: `Marks`, `mark_hash`, `CanyonRuns` (`canyon_runs`: the canyons chosen before the land comes down, given to `marks_of`).
+**Door**: `water`: `Water` (`next`, `lake_of`, `stands`, `is_ocean`, `leaves_lake`), `Lake`, `Hollow`; `valleys`: `Valleys` (`runs`, `into_cell`, `main_of`), `width_of`, `floor_by` (how wide a valley's floor is by its river's width and its fall), `ridge_over`, `fall_of` (how steep a river runs, a great one gentler), its `trough` and `ice` a cell (how wide a glacier left a valley, and by what line: [the map's](a-planets-map.md) `ice.rs`); `shapes`: `Shapes`, `hash_of`, `LAID` and `COVERS` (a delta's size from the rock its river brings); `marks`: `Marks`, `mark_hash`, `CanyonRuns` (`canyon_runs`: the canyons chosen before the land comes down, given to `marks_of`).
 
-Door sum: `a6a52f51`
+Door sum: `8fe4dad6`
 
 ## In and out
 
-In: each cell's height, rain, summer, what its air could take back, what made its hollows. Out, a cell: where its water goes (-1 the sea), its flow (m³/s), what it drains (km²), its lake, its ground once its rivers' rock settled; its river's bed (m over the sea, NaN where none runs), its valley's sides and floor.
+In: each cell's height, rain, summer, what its air could take back, what made its hollows. Out, a cell: where its water goes (-1 the sea), its flow (m³/s), what it drains (km²), its lake, its ground once its rivers' rock settled; its river's bed (m over the sea, NaN where none runs), its valley's sides and floor, half its trough where the ice age's glaciers came (m, 0 elsewhere); how many of its streams begin in a tarn or are dammed (`map/shapes.rs` `tarns`).
 
 ## How it is built
 

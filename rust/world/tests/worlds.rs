@@ -6,8 +6,9 @@ use std::time::{Duration, Instant};
 use base::jobs::{Need, Pool};
 use base::stream::Stream;
 use base::table::Id;
+use world::map::crew::Crew;
 use world::tiles::{LEVELS, Lists, SIDE, TILE, TileKey, TileNumbers, level_size};
-use world::worlds::{Eye, Ground, Stage, Stand, Which, World, Worlds};
+use world::worlds::{Eye, Ground, Placed, Stage, Stand, Which, World, Worlds};
 
 const SEEDS: [u32; 8] = [3000, 114, 41, 6, 86, 161, 107, 66];
 
@@ -16,7 +17,14 @@ fn until(worlds: &mut Worlds, eyes: &[(Id<World>, Eye)], pool: &Pool, mut so: im
     let from = Instant::now();
     while !so(worlds) {
         if from.elapsed() > Duration::from_secs(60) {
-            panic!("it never came: {:?}", worlds.ids().map(|id| worlds.get(id).unwrap().squares.told()).collect::<Vec<_>>());
+            let each = worlds.ids().map(|id| worlds.get(id).unwrap());
+            let stage = |s: &Stage| ["its facts alone", "its map", "its gate", "failed"][match s {
+                Stage::Facts(_) => 0,
+                Stage::Mapped(_) => 1,
+                Stage::Placed(_) => 2,
+                Stage::Failed => 3,
+            }];
+            panic!("it never came: {:?}", each.map(|w| (w.which.seed, stage(&w.stage), w.ready(), w.squares.told())).collect::<Vec<_>>());
         }
         worlds.beat(eyes, pool);
         std::thread::sleep(Duration::from_millis(1));
@@ -68,17 +76,32 @@ fn worlds_come_and_go() {
     assert!(told.let_go > 0 && told.ready <= 64);
 }
 
+/// How far apart two squares side by side are along their shared edge, m; none of their numbers wrong.
+fn meet(p: &Placed, key: TileKey) -> f64 {
+    let (mut lists, mut a, mut b, seed) = (Lists::default(), TileNumbers::default(), TileNumbers::default(), p.mapped.facts.seed);
+    p.mapped.tile(key, &mut lists, &mut a);
+    p.mapped.tile(TileKey { i: key.i + 1, ..key }, &mut lists, &mut b);
+    assert!(a.land.iter().chain(&a.water).all(|v| v.is_finite()), "seed {seed} {key:?}");
+    // (Its last cell and the one more: its neighbour's one before and its first.)
+    let edge = (0..SIDE).flat_map(|r| [(r, 0), (r, 1)]);
+    edge.fold(0.0, |apart, (row, side)| {
+        let (x, y) = (a.land[4 * (row * SIDE + SIDE - 2 + side)], b.land[4 * (row * SIDE + side)]);
+        assert!((-20_000.0..60_000.0).contains(&x), "seed {seed} {key:?}: {x} m high");
+        apart.max(f64::from((x - y).abs()))
+    })
+}
+
 /// Whatever the seed: its world is made whole, its gate on its ground; its squares meet with no hole between them; no number of them is wrong.
 #[test]
 fn any_seed_s_world_is_whole() {
     let pool = Pool::for_this_computer();
     let mut random = Stream::new(20_261_217, 2);
     let mut worlds = Worlds::new(6, 64, pool.threads());
-    let (mut lists, mut a, mut b) = (Lists::default(), TileNumbers::default(), TileNumbers::default());
     let (mut apart, mut gates, mut ground) = (0.0f64, 0, Ground::new(96));
     for _ in 0..10 {
         let ids: [_; 6] = core::array::from_fn(|_| worlds.ask(Which::gate((random.share() * f64::from(i32::MAX)) as u32), Need::Ahead, &pool).unwrap());
         until(&mut worlds, &[], &pool, |w| ids.iter().all(|id| w.get(*id).unwrap().ready()));
+        let mut asked: Vec<(Id<World>, TileKey)> = Vec::new();
         for id in ids {
             let w = worlds.get(id).unwrap();
             let p = w.placed().unwrap();
@@ -90,18 +113,16 @@ fn any_seed_s_world_is_whole() {
                 let across = level_size(level) / TILE;
                 let key =
                     TileKey { level, face: (random.share() * 6.0) as u32, i: (random.share() * f64::from(across - 1)) as u32, j: (random.share() * f64::from(across)) as u32 };
-                p.mapped.tile(key, &mut lists, &mut a);
-                p.mapped.tile(TileKey { i: key.i + 1, ..key }, &mut lists, &mut b);
-                assert!(a.land.iter().chain(&a.water).all(|v| v.is_finite()), "seed {} {key:?}", w.which.seed);
-                // (Its last cell and the one more: its neighbour's one before and its first.)
-                for (row, side) in (0..SIDE).flat_map(|r| [(r, 0), (r, 1)]) {
-                    let (x, y) = (a.land[4 * (row * SIDE + SIDE - 2 + side)], b.land[4 * (row * SIDE + side)]);
-                    assert!((-20_000.0..60_000.0).contains(&x), "seed {} {key:?}: {x} m high", w.which.seed);
-                    apart = apart.max(f64::from((x - y).abs()));
-                }
+                asked.push((id, key));
             }
-            worlds.let_go(id);
         }
+        // (Side by side: a square of the first level is some 0.3 s, and these were three quarters of this test's time by one thread.)
+        let each = Crew(Some(&pool)).few(asked.len(), |n| {
+            let (w, key) = (worlds.get(asked[n].0).unwrap(), asked[n].1);
+            meet(w.placed().unwrap(), key)
+        });
+        apart = each.into_iter().fold(apart, f64::max);
+        ids.into_iter().for_each(|id| worlds.let_go(id));
     }
     println!("60 worlds, {gates} of their gates where a gate can stand; two squares' shared edge {apart} m apart at most");
     assert!(apart < 0.5 && gates > 50);

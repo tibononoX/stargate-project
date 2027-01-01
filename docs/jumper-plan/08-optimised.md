@@ -32,7 +32,7 @@ details up close? It'll need LODs too."
   before the windshield's plane, what is fore, and the aft too with the door open; behind that plane, none of it. In the ship's shadow on the grass none of
   it while the ramp is shut: the hull's own covers all it would. Rays from all round, pods and weapon bays in and out, never meet it first from where it is
   not drawn, and the shadow covers the very same ground without it (to 1 cm).
-- **The day's light worked out at the same places, in fewer triangles** (mesh.ts `shaded`, relief.ts `joined`): on a flat face (the nose's, the rear's,
+- **The day's light worked out at the same places, in fewer triangles** (gone on 2026-12-29: that shade is no longer in the paint, and those faces are laid whole, [its nooks](../../rust/docs/systems/the-nooks.md); mesh.ts `shaded`, relief.ts `joined`): on a flat face (the nose's, the rear's,
   the ramp's), the pieces a cell was cut in, one for each long thin triangle of the face crossing it, are one shape again, through the corners the light was
   worked out at, but those along a cell's edge where it is what the corners either side give (`EVEN`, a thousandth). Where the face bends the cells stay
   (they follow the bend), and in the cabin too (each corner picks up its lamps' light there); a flat face with the light the same all over is laid whole.

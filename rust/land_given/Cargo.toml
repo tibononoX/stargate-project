@@ -1,0 +1,15 @@
+[package]
+name = "land_given"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+links = "land_rules"
+
+[dependencies]
+base = { path = "../base" }
+
+[build-dependencies]
+make = { path = "../make" }
+
+[lints]
+workspace = true

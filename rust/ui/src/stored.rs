@@ -20,7 +20,8 @@ pub struct Stored {
     pub foot: [String; 8],
     /// (As many as were kept: a key added since is the game's own.)
     pub own: Vec<String>,
-    pub axes: [Vec<StoredAxis>; 6],
+    /// (As many as were kept: the view's, had since, are the game's.)
+    pub axes: Vec<Vec<StoredAxis>>,
     /// (As many as were kept: one added since is bound as the game has it.)
     pub buttons: Vec<Vec<String>>,
     pub ramp: f64,
@@ -136,7 +137,7 @@ impl From<&Controls> for Stored {
         Stored {
             foot: [f.forward, f.back, f.left, f.right, f.sprint, f.walk, f.jump, f.crouch].map(|k| k.code().into()),
             own: c.own.iter().map(|k| k.code().into()).collect(),
-            axes: c.binds.axes.clone().map(|binds| {
+            axes: (c.binds.axes.iter()).map(|binds| {
                 binds
                     .iter()
                     .map(|b| match b {
@@ -146,7 +147,7 @@ impl From<&Controls> for Stored {
                         }
                     })
                     .collect()
-            }),
+            }).collect(),
             buttons: c.binds.buttons.iter().map(|list| list.iter().map(press_word).collect()).collect(),
             ramp: c.binds.ramp,
             mouse: c.binds.mouse,
@@ -177,8 +178,8 @@ impl Stored {
         let was = [f.forward, f.back, f.left, f.right, f.sprint, f.walk, f.jump, f.crouch];
         let [forward, back, left, right, sprint, walk, jump, crouch] = std::array::from_fn(|i| key(&self.foot[i], was[i]));
         let axes = std::array::from_fn(|a| {
-            self.axes[a]
-                .iter()
+            let Some(kept) = self.axes.get(a) else { return d.binds.axes[a].clone() };
+            kept.iter()
                 .filter_map(|s| match s {
                     StoredAxis::Keys(m, p) => Some(AxisBind::Keys(m.as_deref().and_then(press_of), p.as_deref().and_then(press_of))),
                     StoredAxis::Axis { from, invert, dead, sat_x, sat_y, curve, full } => Some(AxisBind::Axis(
@@ -274,6 +275,21 @@ mod tests {
         assert_eq!(Stored::from(&was).controls().binds, was.binds, "put back so by the player: left so");
         let own = with(Tuning { invert: true, curve: 0.5, ..sim::binds::TUNING });
         assert_eq!(Stored { laid: 1, ..Stored::from(&own) }.controls().binds, own.binds, "tuned by the player: left alone");
+    }
+
+    /// Controls kept before the view had axes (six): read as they were, the view's none; one bound to it is kept.
+    #[test]
+    fn controls_kept_before_the_view_had_axes_are_read() {
+        let mut c = Controls::default();
+        c.binds.axes[0].pop();
+        let mut file = serde_json::to_value(Stored::from(&c)).expect("written");
+        file["axes"].as_array_mut().expect("its axes").truncate(sim::binds::VIEW);
+        let read = |file| serde_json::from_value::<Stored>(file).expect("read").controls();
+        assert_eq!(read(file).binds, c.binds);
+        let slot = crate::controls::new_axis(&c, sim::binds::VIEW + 1);
+        crate::controls::set(&mut c, slot, Some(crate::controls::Bound::Source(Source::Axis(Some("Stick".into()), 4))));
+        assert!(matches!(&c.binds.axes[sim::binds::VIEW + 1][..], [AxisBind::Axis(_, t)] if t.invert), "pushed on, up");
+        assert_eq!(read(serde_json::to_value(Stored::from(&c)).expect("written")).binds, c.binds);
     }
 
     /// Controls kept before the jumper's displays had bindings of their own (seven buttons): what the player bound is kept, the displays' are the game's.

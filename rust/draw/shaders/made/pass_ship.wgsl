@@ -1,9 +1,10 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls/ship, made/flora, made/globe, metal, ship, teltak_lit
+//! uses: falls/ship, glass_edge, jumper_lit, jumper_nooks, made/flora, made/globe, metal, ship, ship_glass, ship_worn, teltak_lit
 
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   if (shp.u_pass == 1 || shp.u_pass == 3) {
     o = vec4f(f32(0), f32(0), f32(0), f32(1));
     return;
@@ -19,17 +20,33 @@ fn main_() {
     return;
   }
   if (shp.u_pass == 4) {
-    // (Seen the more the further behind it one is; from in front not at all.)
-    let far: f32 = length(v_local_ship.xy);
+    // (Seen the more the further behind it one is; from in front not at all. Blue to cyan and round, as the show's film of it: SGA 1x01, 1:21:50. "A little
+    // bit of cyan, very faintly": the owner, 2026-12-30; never by more than twice an eye open as by day.)
+    // (By how far from the strip's own line one is, 0.4 m of it, leaning as it leans; gone about a strip's width off it: twice as far, it was "too wide", the owner, 2026-12-30.)
+    let p: vec2f = v_local_ship.xy * v_local_ship.zw;
+    let along: vec3f = normalize(shp.u_place[1].xyz);
+    let leans: vec2f = vec2f(dot(along, shp.u_right), dot(along, shp.u_up));
+    let way: vec2f = leans / max(length(leans), 1e-3);
+    let from_: f32 = length(vec2f(p.x * way.y - p.y * way.x, max(abs(dot(p, way)) - 0.2 * length(leans), 0.0)));
+    let far: f32 = min(from_ / 0.2, 1.0);
     let behind: f32 = dot(normalize(v_normal), normalize(shp.u_shipEye - v_world));
-    let light: f32 = pow(max(1.0 - far, 0.0), 2.0) * smoothstep(-0.05, 0.8, behind) * shp.u_glow;
-    var glow: vec3f = mix(vec3f(0.2, 0.42, 1.0), vec3f(0.75, 0.87, 1.0), pow(max(1.0 - far, 0.0), 2.5)) * light * 0.85;
-    glow = seen__ship(((reflects(glow) * 20000.0) * shp.u_cd), 0.0);
+    let light: f32 = pow(1.0 - far, 3.0) * smoothstep(-0.05, 0.8, behind) * shp.u_glow;
+    // (Laid on the picture as its edges are smoothed, by its root (`evened`): what is faint shows more than its light, so it falls off the faster.)
+    // (Orange right beside the strip, 5 cm from its line, as on the show's: on the strip's own edge alone, it was seen from close by only; the owner, the same day.)
+    let tint = mix(vec3f(0.8, 0.5, 0.3), vec3f(0.17, 0.55, 1.15), smoothstep(0.05, 0.085, from_));
+    let glow = seen__ship(tint * light * 4200.0 * min(shp.u_cd, 1e-4), 0.0);
     o = vec4f(glow, 0.0);
     return;
   }
   sunShip_ = shipOpen_(v_hull, v_chart, v_shine_ship.w);
-  var mat: i32 = i32(v_how_ship.x + 0.5);
+  // (Of what is folded away, its material is so many on: ship_worn.wgsl.)
+  let folded_: i32 = i32(v_how_ship.x + 0.5) / 64;
+  var mat: i32 = i32(v_how_ship.x + 0.5) % 64;
+  // (What is dark and sunk in its rooms: as the hull's seams, but nothing of the weather gets to it, and it mirrors no sky: one seen from its back did, all of it; the owner, 2026-12-30.)
+  let slot_: bool = mat == 44;
+  if (slot_) {
+    mat = 1;
+  }
   var n: vec3f = normalize(v_normal);
   var col: vec3f = v_colour;
   // (A dimmer's top: its pointer on it, then lit as the desk's lit faces are.)
@@ -40,6 +57,13 @@ fn main_() {
   if (shp.u_pass == 2) {
     // The glass: the sky_ship in it, the more the flatter one looks along it; a faint tint of its own.
     let v: vec3f = normalize(shp.u_shipEye - v_world);
+    // (What lies on it: from within, that alone.)
+    let within: bool = dot(n, v) < 0.0;
+    let lies: vec4f = glassMarks_(n, within, pixel());
+    if (within) {
+      o = vec4f(seen__ship(lies.xyz, lies.w), lies.w);
+      return;
+    }
     let c: f32 = max(dot(n, v), 0.0);
     let mirror: f32 = 0.05 + 0.95 * pow(1.0 - c, 5.0);
     let r: vec3f = reflect(-v, n);
@@ -47,7 +71,14 @@ fn main_() {
     // (The sky in it as it is that way, with the trees round it, the ground as bright as it lights level ground; the star's glint as a mirror's, a rough one's; its own tint lit by the sky_ship.)
     let seen_ship: vec3f = sky_ship(r, 0.0) + fallsShip_().direct * pow(max(dot(r, fallsShip_().to), 0.0), 400.0) * 64.0 * sunShip_;
     let shows: f32 = mirror + tint * (1.0 - mirror);
-    o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
+    let glass: vec3f = seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror);
+    let all: f32 = lies.w + shows * (1.0 - lies.w);
+    o = vec4f(seen__ship(lies.xyz + glass * (1.0 - lies.w), all), all);
+    return;
+  }
+  // (Its windshield's edge, either ship's: glass_edge.wgsl.)
+  if (mat == 43) {
+    o = vec4f(glassEdge_(col, n), 1.0);
     return;
   }
   // (The Tel'tak's: teltak_lit.wgsl.)
@@ -55,9 +86,15 @@ fn main_() {
     o = vec4f(teltak_(mat, col, n), 1.0);
     return;
   }
+  // (How much of the light all round gets there: jumper_nooks.wgsl.)
+  jumperNooks_(mat, n);
   // (Its hull's paint: `worn_ship` below.)
   if (mat == 0 || mat == 2 || mat == 11 || (mat >= 13 && mat <= 16)) {
     wearsHull_();
+  }
+  // (What it bears of the places it stood in, on its outside: ship_worn.wgsl.)
+  if (!slot_ && (mat <= 2 || mat == 8 || (mat >= 13 && mat <= 16))) {
+    wearsShip_(pixel(), folded_);
   }
   if (mat == 20) {
     col *= 0.8 + 0.3 * fbm_ship(v_at.xz * 1.4);
@@ -92,7 +129,7 @@ fn main_() {
     let open: f32 = smoothstep(0.02, 0.3, shp.u_turn.w);
     var t1_: vec3f;
     if (open < 1.0) {
-      t1_ = paint_ship(worn_ship(edged(col)), n, 1.0);
+      t1_ = paintWorn_(worn_ship(col), worn_ship(edged(col)), n, 1.0, 1.0);
     } else {
       t1_ = vec3f(0.0);
     }
@@ -117,7 +154,7 @@ fn main_() {
   // (Out, as what is by them; lit, their own light.)
   if (mat == 5 || mat == 17) {
     let r: vec3f = reflects(col);
-    o = vec4f(seen__ship(r * (0.22 * (fallsShip_().ambient + lamps_(n)) + ((4000.0 * glowing(v_hull, n)) * shp.u_cd) * glowTint(v_hull, n)), 1.0), 1.0);
+    o = vec4f(seen__ship(r * 0.22 * (fallsShip_().ambient + lamps_(n)) + glowsLow_(r * glowTint(v_hull, n)) * ((4000.0 * glowing(v_hull, n)) * shp.u_cd), 1.0), 1.0);
     return;
   }
   if (mat == 9) {
@@ -126,10 +163,12 @@ fn main_() {
     return;
   }
   if (mat == 7) {
-    // (A nozzle's light, white in its middle, blue to its edge, as the show's film of it flying off; a dark glass while it is out.)
+    // (A nozzle's light, white in its middle, faintly orange to its edge, as in the show's stills of it: the owner, 2026-12-30; its blue is its glow's, round it. A dark glass while
+    // it is out.)
     let off: vec2f = abs(v_local_ship.xy - 0.5) * 2.0;
-    let middle: f32 = (1.0 - smoothstep(0.3, 1.1, off.x)) * (1.0 - smoothstep(0.55, 1.05, off.y));
-    o = vec4f(seen__ship(reflects(col * 0.1) * (open__ship(n) + lamps_(n)) + ((reflects(mix(vec3f(0.36, 0.6, 1.0), vec3f(1.0), middle) * (0.85 + 0.3 * middle)) * 20000.0 * shp.u_glow) * shp.u_cd), 1.0), 1.0);
+    // (Never by more than some whites, or an eye open to the night had its edges as white as its middle.)
+    let middle: f32 = (1.0 - smoothstep(0.3, 1.1, off.x)) * (1.0 - smoothstep(0.7, 1.05, off.y));
+    o = vec4f(seen__ship(reflects(col * 0.1) * (open__ship(n) + lamps_(n)) + (mix(vec3f(0.5, 0.34, 0.21), vec3f(1.3, 1.32, 1.36), middle) * 20000.0 * shp.u_glow * min(shp.u_cd, 3e-4)), 1.0), 1.0);
     return;
   }
   if (mat == 2 && v_local_ship.x < 400.0 && abs(v_how_ship.y) < 0.5) {
@@ -163,14 +202,17 @@ fn main_() {
     if (side_ship > 0.5) {
       t3_ = paint_ship(mix(gold, worn_ship(gold), 0.5) * 0.5, select(n, wall, length(g) > 1e-3), 1.0);
     } else {
-      t3_ = paint_ship(worn_ship(col), n, 1.0);
+      t3_ = paintWorn_(worn_ship(col), worn_ship(col), n, 1.0, smoothstep(0.5, 0.8, dot(n, face)));
     }
     let under: vec3f = t3_;
     o = vec4f(mix(under, paint_ship(mix(gold, worn_ship(gold), 0.5), n, 1.0), top), 1.0);
     return;
   }
+  let was_: vec3f = col;
+  var shut_: f32 = 1.0;
   if (mat != 1) {
     col = edged(col);
+    shut_ = min(dot(col, vec3f(1.0)) / max(dot(was_, vec3f(1.0)), 0.01), 1.0);
   }
   let coated: bool = mat == 0 || mat == 2 || mat == 14 || mat == 15 || mat == 16;
   if (coated) {
@@ -193,7 +235,7 @@ fn main_() {
   } else if (coated) {
     n = hammered(n, 3.0, 0.3);
   }
-  o = vec4f(paint_ship(col, n, select(0.3, 1.0, coated)), 1.0);
+  o = vec4f(paintWorn_(col / max(shut_, 0.05), col, n, select(select(0.3, 0.0, slot_), 1.0, coated), select(1.0, smoothstep(0.5, 0.8, dot(n, vec3f(0.0, 0.79467, 0.60704))), mat == 2)), 1.0);
 }
 
 var<private> o: vec4f;

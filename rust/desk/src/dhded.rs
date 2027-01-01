@@ -13,6 +13,8 @@ use crate::card::Card;
 use crate::gated::Seen;
 
 pub struct Dhded {
+    /// Whether it dials: every one does today. Where one does not, the address one goes to glows on the gate's ring (`Gated::on_its_ring`).
+    pub works: bool,
     mesh: DhdMesh,
     pub keys: Vec<DhdKey>,
     places: [f32; MAX_KEYS * 4],
@@ -39,13 +41,13 @@ impl Dhded {
         let mut pictures = smaller(&first);
         pictures.insert(0, first);
         let mesh = dhd_mesh(&keys).map_err(|e| println!("the DHD's model: {e}")).ok()?;
-        Some(Dhded { mesh, places: key_places(&keys), look: look_of(&keys, None, ""), keys, pictures, lights: DhdLights::default(), room: Room::default(), told: Box::new(bytemuck::Zeroable::zeroed()), kept: None })
+        Some(Dhded { works: true, mesh, places: key_places(&keys), look: look_of(&keys, None, ""), keys, pictures, lights: DhdLights::default(), room: Room::default(), told: Box::new(bytemuck::Zeroable::zeroed()), kept: None })
     }
     pub(crate) fn kept(&self) -> Option<&draw::dhd::Kept> {
         self.kept.as_ref()
     }
     /// Put on the card, on any thread, if it is not.
-    pub(crate) fn kept_on(&mut self, by: (&wgpu::Device, &wgpu::Queue)) {
+    pub(crate) fn kept_on(&mut self, by: (&wgpu::Device, &draw::writes::Queue)) {
         if self.kept.is_none() {
             let sizes: Vec<&[u8]> = self.pictures.iter().map(|p| p.bytes.as_slice()).collect();
             let first = (self.pictures[0].wide as u32, self.pictures[0].high as u32);

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { MENDS_MS, mayStart, placed, places } from './turn.mjs';
-import { anew, builds, errors, textOf } from './turnCheck.mjs';
+import { anew, builds, errors, textOf, told } from './turnCheck.mjs';
 
 vi.setConfig({ testTimeout: 200_000 });
 const here = import.meta.dirname;
@@ -21,6 +21,15 @@ test('the Rust code of a job is found by its command and by the scripts it runs,
     expect(textOf(['bash', path.join(at, 'a.sh')])).toContain('cargo clippy');
     expect(builds('cargo build --profile live', own)).toBe(own);
     expect(builds('cd rust; cargo +nightly test', own)).toBe(own);
+    expect(builds('node ../scripts/rustTests.mjs desk:lib', own)).toBe(own);
+    for (const words of ['--all desk:lib', '"desk:lib"', '--all --again world']) expect(builds(`node ../scripts/rustTests.mjs ${words}`, own)).toBe(own);
+    expect([builds('node ../scripts/rustTests.mjs --list desk', own), builds('node ../scripts/rustTests.mjs', own)]).toEqual([undefined, undefined]);
+    // A script that hands on what it is given; not one whose parts have arguments of their own.
+    writeFileSync(path.join(at, 'part.sh'), 'cd rust\nnode rustTests.mjs "$@"\n');
+    expect(textOf(['bash', path.join(at, 'part.sh'), 'desk:lib', 'world'])).toContain('rustTests.mjs desk:lib world');
+    expect(told('echo $2 $3', ['a', 'b'])).toBe('echo b $3');
+    expect(told('run() { cargo test "$@"; }\nrun $1', ['a'])).toBe('run() { cargo test "$@"; }\nrun $1');
+    expect(textOf(['node', path.join(here, 'rustTests.mjs'), 'desk'])).not.toContain('import');
     expect(builds(`cd "${own}/rust" && cargo t`, path.join(at, 'web'))).toBe(own);
     expect([builds('cargo fmt', own), builds('npx vitest run', own), builds('cargo build', path.join(at, 'web'))]).toEqual([undefined, undefined, undefined]);
   } finally {
@@ -148,4 +157,15 @@ test('for real: what compiles, or what cargo itself fails at, waits on and runs'
       await t.clear();
     }
   }
+});
+
+test('of a script in parts, the one asked for, and a command kept under a name where it is called', () => {
+  const text = 'R="node F:/s/rustTests.mjs"\ncase $1 in\n1) $R draw world:tried ;;\n2|b) ${R} desk:sea ;;\nesac\necho done';
+  expect(told(text, ['1'])).toBe('R=\n $R draw world:tried \necho done'.replace('$R', 'node F:/s/rustTests.mjs'));
+  expect(told(text, ['b'])).toContain('rustTests.mjs desk:sea');
+  expect(told(text, ['b'])).not.toContain('draw');
+  // Not known which: all of them. A name given twice, or by another, is left as it is.
+  expect(told(text, [])).toMatch(/draw[^]*desk:sea/);
+  expect(told('R="cargo test"\n$R\nR="cargo run"\n$R')).toBe('R="cargo test"\n$R\nR="cargo run"\n$R');
+  expect(told('R="cargo test -p $C"\n$R')).toBe('R="cargo test -p $C"\n$R');
 });

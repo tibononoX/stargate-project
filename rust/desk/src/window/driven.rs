@@ -13,7 +13,7 @@ use winit::event_loop::ActiveEventLoop;
 use winit::window::WindowAttributes;
 
 use super::{App, Running};
-use crate::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, State, behind, by_gate, over, round, to_walk, windows_own};
+use crate::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, State, behind, by_gate, over, to_walk, windows_own};
 use crate::flown::Flown;
 use crate::told::Told;
 
@@ -162,9 +162,6 @@ impl Drives for Playing<'_> {
     }
     fn facing(&self) -> Result<Facing, String> {
         let (r, f) = self.flown()?;
-        if f.seated {
-            return Err("sat in the jumper the mouse is its stick, or turns one's head: mouse 300 -20 moves it".into());
-        }
         if !r.caught.on {
             return Err("the mouse does not turn the view now".into());
         }
@@ -196,7 +193,7 @@ impl Drives for Playing<'_> {
     fn states(&self) -> Vec<State> {
         let Ok((r, f)) = self.flown() else { return Vec::new() };
         let open = r.screened.ui.shown.map_or("play".into(), |s| format!("{s:?} open"));
-        round::states(f).into_iter().chain([("the screen".into(), open)]).collect()
+        self.seen.over.states(f).into_iter().chain([("the screen".into(), open)]).collect()
     }
     fn waits(&self) -> Option<String> {
         self.flown().ok().and_then(|(_, f)| over::waits(f))
@@ -217,6 +214,14 @@ impl Drives for Playing<'_> {
             return went;
         }
         let App { o, running, .. } = &mut *self.app;
+        if let (Order::Held, Some(r)) = (order, running.as_ref()) {
+            let card = &r.screen.card;
+            return Poll::Ready(crate::memory::by_name(&card.device, 60).map(|names| format!("{}\n{names}", crate::memory::in_words(&card.name))));
+        }
+        if let (Order::Passes(n), Some(r)) = (order, running.as_mut()) {
+            let Some(scene) = &mut r.scene else { return Poll::Ready(Err("nothing is drawn yet".into())) };
+            return Poll::Ready(crate::bench::timed(&r.screen.card, scene, *n).map(|t| t.told()));
+        }
         // (Its own sound, kept from when it is first asked for.)
         if let (Order::Sound(words) | Order::Sounds(words, _), Some(r)) = (order, running.as_mut())
             && words.is_empty()

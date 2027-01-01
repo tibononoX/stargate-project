@@ -1,7 +1,7 @@
 # 27. Caves and overhangs
 
 Part of [RUST_PLAN](../RUST_PLAN.md); it is item 13 of [better land](08-better-land.md), which asked for a plan of its own first: this one. Asked by the owner on 2026-12-26 ("a detailed, step by step research on your plans
-first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). Not begun.** Nothing was built, tried or timed.
+first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). C1 to C8 built on 2026-12-29: lava tubes one can walk into.** C9's limestone caves and C10's arches and hollow walls on the 30th; C9's sea and ice caves and C11 are left. **On 2026-12-30 the owner, of the caves in the game: "right now your caves aren't what I'm expecting (good start still, and good work)"; Doc - Research and plans did a second, deeper research on them, and C12, the walls, comes next by it.**
 
 Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page read, Wikipedia's of that name; **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
 
@@ -12,7 +12,8 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 - **The land is not changed.** No river, gate or erosion hangs on a cave, so this can be built beside 9 and 12.
 - **First a lava tube, whole**: the simplest shape, everything working in it. Then limestone caves, sea caves, ice. Arches and rock shelters are big rocks, not caves: they need none of it and can come at any time.
 - **One world in 500 should have its gate in a cave, and none has**: the game puts those gates out in the open.
-- Eleven steps, 53 to 88 hours; the first cave one can walk through after eight, 35 to 57.
+- **[The second research](27-caves/01-the-second-research.md)**, asked by the owner on 2026-12-30 because the first caves aren't what they expected: real caves by kind, ours against them, walls of beds and cracks from a field built on the two heights. **"Go ahead with the caves"** (the owner, the same day): C12, the walls, first; the owner looks at them before the next one begins.
+- Eleven steps at first, 53 to 88 hours; the first cave one can walk through after eight, 35 to 57.
 
 ## What there is
 
@@ -57,26 +58,48 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 
 | | What | Touches | Hours |
 |---|---|---|---|
-| **C1** | A cave's two sheets, from its seed | `forms/src/caves/` (new: `sheets.rs`, `tube.rs`) | 5 to 8 |
-| **C2** | Where they are | `world/src/caves.rs` (new) | 4 to 7 |
-| **C3** | Its walls: a mesh and their paint | `forms/src/caves/mesh.rs`, `draw/src/caves.rs`, `draw/shaders/pass/cave.wgsl` (new) | 6 to 10 |
-| **C4** | The hole in the land | `draw/shaders/pass/pack.wgsl` (a second program of it), `draw/src/ground.rs` | 5 to 8 |
-| **C5** | Its light, and its dark | `cave.wgsl`, `world/src/moment/light.rs` | 5 to 8 |
-| **C6** | Walking in it; the camera | `sim/src/foot.rs`, `desk/src/walking.rs` | 5 to 8 |
-| **C7** | What lies at its mouth, and what no longer grows there | `world/src/patch/stand.rs`, the grass's and stones' placing | 3 to 5 |
-| **C8** | How it sounds | `desk/src/round.rs`, `lay.rs` | 2 to 3 |
-| **C9** | The other kinds, one whole at a time: limestone, sea, ice | `forms/src/caves/` | 8 to 14 |
-| **C10** | Arches and rock shelters, as rocks | `forms/src/rocks/ways.rs`, `sim/src/met.rs` | 4 to 7 |
+| **C1** | **Built on 2026-12-29** ([as built](#c1-its-two-sheets)). A cave's two sheets, from its seed | `forms/src/caves/` (new: `sheets.rs`, `tube.rs`) | 5 to 8 |
+| **C2** | **Built on 2026-12-29** ([as built](#c2-where-they-are)). Where they are | `world/src/caves.rs` (new) | 4 to 7 |
+| **C3** | **Built on 2026-12-29** ([as built](#c3-to-c7-its-walls-its-hole-its-light-walking-in-it-its-mouth)). Its walls: a mesh and their paint | `forms/src/caves/mesh.rs`, `draw/src/caves.rs`, `draw/shaders/pass/cave.wgsl` (new) | 6 to 10 |
+| **C4** | **Built.** The hole in the land | `draw/shaders/pass/pack.wgsl` (a second program of it), `draw/src/ground.rs` | 5 to 8 |
+| **C5** | **Built.** Its light, and its dark | `cave.wgsl`, `world/src/moment/light.rs` | 5 to 8 |
+| **C6** | **Built.** Walking in it; the camera | `sim/src/foot.rs`, `desk/src/walking.rs` | 5 to 8 |
+| **C7** | **Built.** What lies at its mouth, and what no longer grows there | `world/src/patch/stand.rs`, the grass's and stones' placing | 3 to 5 |
+| **C8** | **Built.** How it sounds | `desk/src/round.rs`, `lay.rs` | 2 to 3 |
+| **C9** | **Begun on 2026-12-30**: limestone built ([as built](#c9-the-other-kinds-one-whole-at-a-time)); then sea and ice, one whole at a time | `forms/src/caves/` | 8 to 14 |
+| **C10** | Done on 2026-12-30. Arches and rock shelters, as rocks | `forms/src/rocks/ways.rs`, `sim/src/met.rs` | 4 to 7 |
 | **C11** | Gates in caves | `world/src/map/place.rs`, C1's chamber | 6 to 10 |
+| **C12** | **Done on 2027-01-01, handed over** with its second skin. Turned down on 2026-12-31 ("too simple, too \"painterly\""); its bones stayed and [its skin was made again](27-caves/13-the-photographs.md). **The owner, 2027-01-01: "much much better"; improved once more, then in, "the new reference for cave quality"**: limestone's, in hand; then a lava tube's own rock to the same quality. [Walls that are rock](27-caves/11-the-steps.md#c12-walls-that-are-rock): beds, cracks, the scars of fallen blocks; begins with a trial of a day | `forms/src/caves/` (new: `build.rs`, `field.rs`, `nets.rs`), `world/src/caves/walled.rs`, `cave.wgsl` | 16 to 26 |
+| **C13** | **Next** (the owner, 2027-01-01: "the caves entrances needs to be much improve"): [a mouth that belongs](27-caves/15-mouths-photographs.md), a brow of rock, boulders, the land going in | `world/src/caves/` (`brows.rs` new, `lids.rs`), `cave.wgsl` | 10 to 16 |
 
-C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a hole one falls through is worse than none. C10 waits for nobody.
+C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a hole one falls through is worse than none. C10 waits for nobody. After C12, [seven more](27-caves/11-the-steps.md), 63 to 101 hours, in this order: mouths, formations and paint, light, forks, water, life at the mouth, a crystal cave.
 
 ### C1. Its two sheets
+
+**Built on 2026-12-29**, [a system of its own](../../rust/docs/systems/caves-made.md): `forms/src/caves/sheets.rs` (what every cave is told by), `tube.rs` (the lava tube). As planned below, but for:
+
+- **Never lower than 2.9 m**: a third of a small tube's width is too low to walk in.
+- **One tube in five has a low place**, 1.3 to 1.6 m of room for under 6 m of its way: one stoops, and walks on.
+- **The way through its blocks is left open**, 0.8 m each side of its middle, and "no floor over 25°" is held there; its ledges' sides are steeper.
+- **Where the roof fell in, a ramp of what fell** goes from the open land down to its floor, some 18° at its steepest as told: it is a way in and out on foot.
+- **To look at one**: `cargo run --profile live -p forms --example cave_plan -- <into.ppm> <pull> <how deep it fell in, 0 a hillside> <seed>...`: its plan, its side, five cuts.
+
+**What C2 needs**: `Tube::new(seed, pull, mouth)`, its place 0 at its mouth and its way along +z at first; `Tube::line` (`place`: where so many m along it lies); `Tube::at`, told in m over its floor at the mouth; `Mouth::ramp` long, the land over it is left out.
 
 - A tube: 4 to 15 m wide (more by 1/√g on a lighter world, 40 at the most), a third as high, falling 0.5 to 1°, 60 to 200 m long with two or three soft bends; ledges at one or two heights; blocks under one place in four, heaped where the roof fell in.
 - **Checked**: tests over a thousand seeds: 2.2 m of room along the whole middle line, or 1.2 in one short place at the most; no floor over 25°; the same to the bit twice, by `base::sums`, since every player's must be one. Its plan and its side drawn to a picture to look at.
 
 ### C2. Where they are
+
+**Built on 2026-12-29**: `world/src/caves.rs` `cave_of` (a square's cave, if it has one), `cells_round` (the squares near a place). As planned below, but for:
+
+- **On the flanks of shield volcanoes**, not on the cover "lava plain": the map gives that cover by its climate. Lava over ten million years old holds none where water runs.
+- **All of a cave lies in its own square**, so no two ever meet; 80 m from any river.
+- **Not kept by place yet**: C3's jobs make a cave's place and its mesh together, so its keeper is made with them.
+
+**Counted** on dry land, up to 60 squares of lava a world, sixteen worlds: 63 caves in 297 squares, one in five, on eleven of the sixteen; 11 of them from a hillside, the others by a fallen roof. Of the land, only 0.005 to 0.5 % is such lava: caves are rare on a world and close together on a volcano. World 3000's shields: 27 in 60. `caves <threads> <squares> <seed>...` (`world/examples/caves.rs`) counts them and tells where the first three of each are.
+
+**What C3 needs**: `Site`: its `chart` (its x to the right, its z in from the mouth), `high` (its mouth's floor over the gate's ground), `tube`, `open()`: how far in the land may lie open over it. The land over a corner: `Ground::hold_own`, then `beds`.
 
 - **A cell of the planet of 1 km, by its number and the world's seed, holds at most one cave.** On a lava plain within a volcano's reach: a tube in half of them. Tries for its mouth, eight at the most: a slope of 15° and more, or a flat plain with the roof fallen in.
 - **Kept only if it fits**: over its whole length but its mouths, land at least 2 m over its roof; its floor over the sea and over every river and lake near; 60 m clear of a gate. The land's own finest answers are asked, as the gate's place does (`map/place.rs` `Finest`).
@@ -84,52 +107,40 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 - **Checked**: on six worlds, how many a km², none under water, none near a gate; the time a cell takes, never in a frame.
 - **Risk**: erosion (9) and rivers (24) move the land: caves are then worked out again by themselves, for nothing of them is stored.
 
-### C3. Its walls
+### C3 to C7. Its walls, its hole, its light, walking in it, its mouth
 
-- A mesh of the two sheets joined at the walls, a point each 40 cm, 20 near the mouth: some 50,000 triangles for 120 m of a tube 12 m wide [sum]. Each corner keeps the height of the land over it, for the mouth, and how much sky it sees.
-- Painted as the world's own rock is (the rocks' program and grain), its floor as the ground's kind there: no new texture. A tube's walls dark, smooth, glazed a little; ledges lighter with dust.
-- **Drawn** between the land's depth and its colour, as stones are; only when its box is in view, its mouth in sight or the eye inside, and nearer than 300 m.
-- **Checked**: opened by itself in the Ascended Editor's model viewer, from inside and out.
+**Built on 2026-12-29**, together: [how each works](../../rust/docs/systems/caves-made.md#how-it-is-built). What was planned otherwise, and why it was left:
 
-### C4. The hole in the land
+| | Planned | Built |
+|---|---|---|
+| **C3**, its walls | Drawn from 300 m | From 1.5 km, the four nearest: a mouth is seen from far over bare lava |
+| **C4**, the hole | A second program of the land's, leaving out what lies between the two sheets by a small picture | The land is untouched. The sheet of land over the opening, cut along the very line where the two meet, is laid over it and marks it; there the land is wiped and the walls show. A rim of rock closes that line: seen from low the sky showed through it |
+| **C5**, its light | A mouth an oval; no word of the eye's | So, and: lit by its own floor in the sun; the air in it as dark as it is, or the sun's glow hung in the rock; the eye opens three quarters of the way (in its log), so that a cave stays dark; whoever is in it is lit by what comes in to them |
+| **C6**, walking | The floor for the ground, the walls, stooping, the camera | So. The walls as squares of 0.25 m; a fallen block over 0.55 m wide stops one |
+| **C7**, its mouth | Stones heaped under and beside it; nothing standing over it; ferns where it is wet | Blocks on its floor, loose rocks along its rim, nothing over the opening, the season's snow on its ramp, longer than on the level. No ferns: these lavas are dry or bare; no grass over the opening, which its patches still grew over the land as it was |
 
-- `pack` gets a second program that leaves out the points between the sheets, read from a small picture a cave (two heights, 25 cm a point). **Only the quarters that touch a cave are drawn by it**: leaving points out costs the card its early sorting by depth, so the
-  other two thousand keep today's.
-- The rings are painted by `pack` too: they keep the old one; nobody reads the ground where the hole is.
-- Past 300 m there is no hole: the mouth is a dark patch in the land's colour, and the hole opens out of that darkness as one comes near: nothing pops.
-- **Checked**: pictures of one mouth at 5, 20, 100, 300 and 400 m, and from above: no crack of sky along its edge, no line of land inside. A timing before and after with a cave in view, and with none: the second the same as today.
-- **Risk**: far off, the land's mesh is coarser than the cave's and its edge strays by decimetres. The blocks of C7 lie over that edge.
+**Left for later**: the shaft of light under a fallen roof; the free camera let down into a cave (it is kept over the land); rain seen to stop at the mouth.
 
-### C5. Its light
-
-- **The sky's**: worked out once for each corner as the mesh is made: how much sky it sees through its mouths, and one bounce of it off floor and walls.
-- **The sun's**: a point is in the sun if the line from it to the sun goes out through a mouth. Each mouth is kept as an oval (four at the most): one small sum each, sharp near its edge and softer farther in. No shadow picture.
-- A shaft of light in the air under a hole in the roof: the look rules have it already (it follows the sun, fades as it sinks). Last, and only there.
-- **The eye** is told how much light there is where it stands, or it would stay closed as outdoors: `light.rs` takes the sky's share at the eye.
-- No least light: pitch black is black ([the look rules](../LOOK_RULES.md)). The flashlight is there for it.
-- **Checked**: the light along a tube against the sum above; pictures at the mouth looking in, inside looking out, and at 40 m with the flashlight, at noon and by night.
-
-### C6. Walking in it
-
-- `earth` in `walking.rs` answers the floor for whoever is within the sheets (his feet under the roof), else the land, as it does aboard the jumper. `UNDER_LAND` asks the same.
-- The walls: he goes nowhere that has less room over the floor than he is tall, 0.9 m crouched; he slides along. Under 1.9 m he crouches by himself.
-- The outside camera keeps inside the sheets: the same two sums at a few steps of its arm, and it comes nearer. On foot one mostly sees through his eyes there.
-- The jumper meets the land as today: it stays out.
-- **Checked**: a driven copy walks in at one mouth and out at the other; a test of a thousand random walks: never through a wall, never under the floor, never thrown out on top.
-
-### C7. Its mouth
-
-- Blocks from the world's own stones heaped under and beside it; no tree, bush or grass whose foot stands over the hole; ferns and moss in the first metres where it is wet (the plants there are, none new).
-- **Checked**: by eye, on four mouths; a count: nothing stands in the air.
+**What C9 needs**: each kind its own `Sheets` beside `caves/tube.rs`, its own rule of where it is (`world/src/caves.rs` `cave_of`), its rock's colour and glaze (`desk/src/caved.rs`); the rest asks only floor and roof.
 
 ### C8. How it sounds
 
-- `round.rs` answers the ear's rays with the two sheets: the echoes and the tail come by themselves. The wind falls off past the mouth, the birds and the rain with it; drops of water in a wet cave, from the recordings there are.
-- **Checked**: the ear in a driven copy: the tail's length at the mouth and at 40 m.
+**Built on 2026-12-29** (`desk/src/round.rs` `InCave`, `desk/src/caved/met.rs` `Hollows::met`).
+
+- The ear's rays are answered by the two sheets: the echoes and the tail come by themselves; one's boots are on rock.
+- The wind falls off with the daylight, and birds, rain and leaves are shut out by as much.
+- Drops of water came with the first wet cave, [limestone](#c9-the-other-kinds-one-whole-at-a-time); lava's are dry.
 
 ### C9. The other kinds, one whole at a time
 
 1. **Limestone**: a low tube to a chamber 15 to 40 m wide, a hole in its roof in one of three; drips of stone from roof and floor in pairs, on wet warm worlds alone; a stream's trench. In wet land with life, on a limestone world.
+   - **Built on 2026-12-30** (`forms/src/caves/halls.rs`, `drips.rs`; `world/src/caves.rs` `limestone`). A passage some 4 m wide goes down 26 to 58 m to a hall, and on to a second one in two of five; a trench in its floor in nearly half; a low place before the hall in one of three, where one crouches.
+   - **Where**: a world whose rock is limestone, where half a metre of rain falls a year and plants grow. In a trial, one square kilometre in every three to seven held one: worlds 1, 3 and 3002.
+   - **Its stones**: rows along the roof's cracks, each over what rose under it, some met as pillars; none in cold or dry land, up to 260 in a warm wet one. White to rusty by the cave.
+   - **Heard**: one stone in seven lets drops fall, each at its own pace, where it stands.
+   - **A hole in a hall's roof**, in one of three where 9 m of rock or less lies over it: 3 to 9 m wide, the day falls in by it, one may fall in too and walks out by the mouth (`Halls::may_open`, `Site::settled`).
+   - **Its cost**, timed on world 1 with them and without: none to be seen, before a mouth, over a hole or away from both ([figures](../../rust/docs/systems/caves-made.md#cost)).
+   - Not made: water standing or running in it.
 2. **Sea** (cliffs are Game - Rust conversion's, page 41 of the ground, not in here yet: a mouth in one is talked over with it when it is there): a wedge into a cliff, its floor under the water at its mouth. The sea is level, so it runs in by itself; its waves inside are the risk.
 3. **Ice**: blue by what the light goes through; under glaciers' tongues. After the ice's own look is settled.
 
@@ -138,13 +149,29 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 - One more way for a rock to be made: a fin with a hole through it, 4 to 30 m, on sandstone and limestone, one in 10 km ([38](20-the-ground/38-limestone-country.md)); a ledge with a hollow under it, at the foot of a cliff.
 - Walked under by `Solid::low`: its span is one solid with an underside, its legs two others. Shade, sun and echoes are a rock's already.
 - **Checked**: one walks under it and lands beside it; its shade on the ground.
+- **Built on 2026-12-30** (`forms/src/rocks/arches.rs`; `Way::Arch`, `Way::Shelter`): two more ways for a rock, three forms each a world. An arch is 8 to 34 m from foot to foot, a hollow wall 7 to 26 m long, three to five fallen blocks by each; beds that stand out one over another, joints and creased edges (the first looked like smooth boulders with a door). **Where**: a world with air whose rock is sandstone, on its bare and dry ground, or limestone, on its soils too; where the ground is fairly level. Counted over 51 km² of the land of seven worlds: an arch in 3 to 50 km², a hollow wall in 2 to 25.
+- **Not as planned**: a hollow wall stands by itself, not at a cliff's foot: the cliffs' own walls are the land's (page 41 of the ground), and a rock laid against one would show its edge. A hollow in a cliff is the sea caves' question, with Game - Rust conversion.
+
+### C12. Walls that are rock
+
+Built on 2026-12-30, from [part 9](27-caves/09-the-walls-field.md), in every cave there is: limestone in beds and blocks, some fallen out whole; a tube's lining in panels, some peeled off. How: [caves made](../../rust/docs/systems/caves-made.md). First a trial in a small program beside the game, then `forms/src/caves/` (`build.rs`, `field.rs`, `nets.rs`) and `Site::carved` (`world/src/caves/walled.rs`). Two words of the owner's that day went before part 9 where they differ:
+
+- **No saw teeth along a ledge.** No step of the rock is smaller than half a metre; a joint between two blocks that went back unlike has no groove; and a cell that holds both walls of a ledge has a corner for each. The last was what most teeth came from: a ledge is about as deep as a cell is wide from corner to corner.
+- **The style is the game's as it looks now** ([the look rules](../LOOK_RULES.md)): held against the cliffs, rocks and ground that stand in the game, in an open copy.
+
+**Taken up again on 31 December** (the owner: the sessions "pick up their work where they left off"). Since the first look, its walls end on the land and the hole is cut along that very line (`world/src/caves/lids.rs`: `ended`, `lid`, `spilt`), or a ring of rock stood round a hole and the sky showed by a tube's mouth. **Timed alone on the 30th**, in the trial: four halls' walls 1.1 to 1.4 s, the biggest's 2.2 s, over the 2 s that part 8 allows; so what was asked many times over is asked once (`nets.rs` `crossings`, `Field::room`), the walls the same, to be timed again. Looked at on the 31st: no ring of rock, no sky by a mouth, no slab's edge (ticket 231), no grass in lines through the earth before a tube. Next: that timing, and its pictures to the owner.
+
+**Not good enough** (the owner, 2026-12-31, shown the walls beside the old ones): "No, too low quality, find cave walls references online and go for a more realistic approach, this is too simple, too \"painterly\"". Merged that evening, before their word. **In hand**: their skin made again from [photographs looked at large](27-caves/13-the-photographs.md), first on one limestone hall, shown to the owner before the rest.
+
+**Not as planned**: the old rings are still made, not drawn: the light, the hole in the land and the blocks are told by them. A mouth's edge is still its sheets' (C13 is the mouths). **Left**: a few chips where two cracks and a joint cross, and flecks on a flat roof that lies along its beds. **Not timed yet**: the owner holds the timings (30 December); beside other jobs a cave's walls took 1 to 3 s on a job's thread, 80,000 to 230,000 triangles.
 
 ### C11. Gates in caves
 
 - The seed says `Cavern`: its place is drawn where its rock holds caves, and the gate stands in a chamber 30 to 60 m wide, its floor level for 12 m round, with a hole in the roof in some. `placed_environment` then keeps the cave's biome.
-- **Always a way out on foot**, "a short one or a long one, or anything in between" (the owner): its length is the seed's, from a few steps, the daylight seen from the gate, to some 500 m in the dark [M], as often short as long. Over 200 m it is several pieces of C1 end to end, each with its own
+- **Some have no exit** (the owner, 2026-12-30: "Some caves can have no exit"): a closed cave, no mouth and no daylight, that one comes to and leaves by its gate alone. One in five [M]. Its dialling device always stands there with the gate and works, or whoever came would be shut in for good; its air is the cave's own.
+- **The others have a way out on foot**, "a short one or a long one, or anything in between" (the owner): its length is the seed's, from a few steps, the daylight seen from the gate, to some 500 m in the dark [M], as often short as long. Over 200 m it is several pieces of C1 end to end, each with its own
   two sheets, made one ahead of whoever walks.
-- **Checked**: over a thousand seeds, whoever walks gets from the gate to the open land, his room and his slopes those of C1; the lengths told, short, middling and long all among them.
+- **Checked**: over a thousand seeds, whoever walks gets from the gate to the open land, or, in one with no exit, to its dialling device from every place he can stand on; his room and his slopes those of C1; the lengths told, short, middling and long all among them.
 - **Moves some gates' places**, one in 500: free while the game is in development, and all gates are to be reseeded anyway.
 
 ## Looked at and left
@@ -159,7 +186,7 @@ On 2026-12-26, all five as advised:
 
 1. **Which first**: a lava tube, whole; then limestone, sea and ice.
 2. **How many**: as in nature, one each km or two where the rock is right, none elsewhere.
-3. **Gates in caves**: yes, last, always with a way out on foot, "a short one or a long one, or anything in between".
+3. **Gates in caves**: yes, last, with a way out on foot, "a short one or a long one, or anything in between"; since 2026-12-30, "Some caves can have no exit": one leaves those by the gate.
 4. **The jumper inside**: "no jumper inside either for now".
 5. **When**: "when best suitable": left to the sessions. Ours: after the tracks and the erosion, C1 on; arches and shelters (C10) whenever there is a gap.
 

@@ -41,13 +41,27 @@ fn sheetTo_(p: vec2f) -> vec3f {
   return select(select(r, r.yzx, k == 1), r.zxy, k == 0);
 }
 
-// Four numbers from 0 to 1 for a cell of one of its nets.
-fn sheetFour_(c: vec2i, salt: i32) -> vec4f {
-  var h: u32 = ((u32(c.x) * 374761393u) ^ (u32(c.y) * 668265263u)) ^ ((u32(sheetCell_.z) * 2246822519u) ^ (u32(salt) * 1274126177u));
+const SHEET_X_: u32 = 374761393u;
+const SHEET_Y_: u32 = 668265263u;
+// Its face's and its net's own share of a cell's number, the same for all its cells; that number well stirred.
+fn sheetNet_(salt: i32) -> u32 {
+  return (u32(sheetCell_.z) * 2246822519u) ^ (u32(salt) * 1274126177u);
+}
+fn sheetStirred_(of_: u32) -> u32 {
+  var h: u32 = of_;
   h = (h ^ (h >> 13u)) * 1103515245u;
   h = (h ^ (h >> 15u)) * 2654435769u;
-  h = h ^ (h >> 16u);
+  return h ^ (h >> 16u);
+}
+// Four numbers from 0 to 1 for a cell of one of its nets.
+fn sheetFour_(c: vec2i, salt: i32) -> vec4f {
+  let h: u32 = sheetStirred_(((u32(c.x) * SHEET_X_) ^ (u32(c.y) * SHEET_Y_)) ^ sheetNet_(salt));
   return vec4f(vec4u(h & 255u, (h >> 8u) & 255u, (h >> 16u) & 255u, h >> 24u)) / 255.0;
+}
+
+fn sheetTwo_(of_: u32) -> vec2f {
+  let h: u32 = sheetStirred_(of_);
+  return vec2f(vec2u(h & 255u, (h >> 8u) & 255u)) / 255.0;
 }
 
 // Two soft noises over it, 0 to 1, so many of their cells to the sheet's.
@@ -57,8 +71,12 @@ fn sheetSoft_(p: vec2f, n: i32, salt: i32) -> vec2f {
   let c: vec2i = sheetCell_.xy * n + vec2i(o);
   var f: vec2f = g - o;
   f = f * f * (3.0 - 2.0 * f);
-  let a: vec2f = mix(sheetFour_(c, salt).xy, sheetFour_(c + vec2i(1, 0), salt).xy, f.x);
-  let b: vec2f = mix(sheetFour_(c + vec2i(0, 1), salt).xy, sheetFour_(c + vec2i(1, 1), salt).xy, f.x);
+  // (The first two numbers of its four corners' cells (`sheetFour_`), what they share worked out once: a cell on is its factor more.)
+  let net: u32 = sheetNet_(salt);
+  let x: vec2u = vec2u(u32(c.x) * SHEET_X_) + vec2u(0u, SHEET_X_);
+  let y: vec2u = vec2u((u32(c.y) * SHEET_Y_) ^ net, (u32(c.y) * SHEET_Y_ + SHEET_Y_) ^ net);
+  let a: vec2f = mix(sheetTwo_(x.x ^ y.x), sheetTwo_(x.y ^ y.x), f.x);
+  let b: vec2f = mix(sheetTwo_(x.x ^ y.y), sheetTwo_(x.y ^ y.y), f.x);
   return mix(a, b, f.y);
 }
 

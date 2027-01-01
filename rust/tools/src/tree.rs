@@ -34,9 +34,9 @@ impl Tree {
         Ok(())
     }
 
-    /// Our own code: not what is made from something else (a folder `made`).
+    /// Our own code: not what is made from something else (a folder `made`, but for the Rust in one, which is always written by hand).
     pub fn sources(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.files.iter().filter(|(p, _)| !p.contains("/made/") && [".rs", ".wgsl", ".mjs", ".js", ".ts"].iter().any(|e| p.ends_with(e))).map(|(p, t)| (p.as_str(), t.as_str()))
+        self.files.iter().filter(|(p, _)| (!p.contains("/made/") || p.ends_with(".rs")) && [".rs", ".wgsl", ".mjs", ".js", ".ts"].iter().any(|e| p.ends_with(e))).map(|(p, t)| (p.as_str(), t.as_str()))
     }
     pub fn pages(&self) -> impl Iterator<Item = (&str, &str)> {
         self.files.iter().filter(|(p, _)| p.starts_with("docs/systems/")).map(|(p, t)| (p.as_str(), t.as_str()))

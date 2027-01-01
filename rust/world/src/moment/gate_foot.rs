@@ -8,14 +8,14 @@ use rules::light::V3;
 
 use super::place::Chart;
 use super::things::LIVES;
-use super::cells::drawn;
+use super::cells::{drawn, drawn_apart};
 use crate::given::Frame;
 use crate::map::ways::dot;
 use crate::numbers::covers::COVERS;
 use crate::sky::Colors;
 use crate::sky::light::{Lays, lays};
 use crate::sky::seasons::Now;
-use crate::worlds::{Ground, Here, Placed, Squares};
+use crate::worlds::{Ground, Here, Own, Placed, Squares};
 
 const N: usize = COVERS.len();
 /// Its legs stand so far to each side of its middle, m (today's `GATE_LEGS`).
@@ -111,6 +111,12 @@ pub fn foot_of(stands: &Stands, tones: &Now, colors: &Colors) -> Foot {
     Foot { foot, high: stands.high, aged, moss }
 }
 
+/// What stands still of any place a reader's squares are held round: `high`, how high it is over the gate's ground, m.
+pub fn stands_at(reader: &Ground, place: &Placed, way: V3, high: f64) -> Stands {
+    let (shares, here) = (reader.covers(place, way, 0.0).shares, reader.here(place, way));
+    let winter = f64::from(here.summer) - 2.0 * f64::from(here.half);
+    Stands { shares, north: north_at(place, way), high, lives: lives_of(place.mapped.facts.body.habitability), winter, here }
+}
 /// How much of the north's seasons the gate has (today's `coversAt`'s `north` at the chart's middle): by its latitude; on a world locked to its sun,
 /// by how far it is from the way to that.
 pub fn north_of(place: &Placed) -> f64 {
@@ -133,6 +139,13 @@ pub fn tones_of(frame: &Frame) -> Now {
     now
 }
 
+/// How high the land is drawn at places of the gate's own chart, as `GateFoot::high_at` has each, read on a job's thread: what creeps at a gate asks for
+/// 1,548 of them, 0.35 to 0.5 s of the frame one came out of it in (2026-12-31).
+pub fn highs_apart(place: &Placed, at: impl Iterator<Item = [f64; 2]>) -> Option<Vec<f64>> {
+    let (mut reader, mut own, chart) = (Ground::new(place.mapped.map.size), Own::default(), Chart::default());
+    at.map(|at| drawn_apart(&mut reader, &mut own, place, chart.way(at, place.globe.radius))).collect()
+}
+
 /// The gate's foot on a world: its reader of the ground (its own: the eye's holds the squares round the eye), and what it read.
 pub struct GateFoot {
     reader: Ground,
@@ -149,14 +162,12 @@ impl GateFoot {
             if !self.reader.hold(place, gate, |k| squares.get(k)) {
                 return None;
             }
-            let shares = self.reader.covers(place, gate, 0.0).shares;
-            let here = self.reader.here(place, gate);
-            let winter = f64::from(here.summer) - 2.0 * f64::from(here.half);
+            let still = stands_at(&self.reader, place, gate, 0.0);
             // (Its legs on the gate's own chart, whose x is its right.)
             let (chart, r) = (Chart::default(), place.globe.radius);
             let left = drawn(&mut self.reader, place, chart.way([-LEGS, 0.0], r), squares)?;
             let right = drawn(&mut self.reader, place, chart.way([LEGS, 0.0], r), squares)?;
-            self.stands = Some(Stands { shares, north: north_of(place), high: (left + right) / 2.0, lives: lives_of(place.mapped.facts.body.habitability), winter, here });
+            self.stands = Some(Stands { high: (left + right) / 2.0, ..still });
         }
         self.stands
     }

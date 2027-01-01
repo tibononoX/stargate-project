@@ -16,10 +16,11 @@ A world's year, cell by cell: its warmth, its rain, its seasons, its driest mome
 - `world/tests/earth/score.rs`
 - `world/tests/earth/picture.rs`
 - `world/tests/earth/solar.rs`
+- `world/tests/earth/weather.rs`
 
 **Door**: `climate`: `swings_in`, `sunward_of`, `today_s_round` (for what is held to today's alone), `real_orbit` (a planet of the Sun's), `past_noon`, `edge_of`, `Winds`, `Bands`, `jet_at`, `Koppen`, `MOMENTS`; `Climate::table`, what the weather keeps of it; `year`'s `climate_of` is the map's, and the Earth's check's, which gives it a land whole (its door through `map`'s, with `warmth`'s `years_by_latitude`).
 
-Door sum: `56ca364e`
+Door sum: `4d45d1c4`
 
 ## In and out
 
@@ -60,6 +61,7 @@ A pass: between two others in `Seasons::new` or `moments`. A number: a constant 
 
 - A sweep is worked out where it is asked, the four of a coast kept with it (`Coast`): today's kept all of them by their way, in a list a cell.
 - The rings are all made at once, 721 of them: each cell then reads without waiting.
+- An ocean's sides are read along nine latitudes round a place, and where two winds or two halves meet they give way by degrees: along its own latitude alone the rain ended in lines (docs/terrain/4.10, "The rain's lines", 2026-12-29).
 - A land's winter half keeps only 0.55 of its sun's swing where its world has the Earth's sea and air, an ice sheet's summer half 0.35
   (`HELD`, fix 2 of docs/terrain/4.10, 2026-12-22): the swing alike both ways left the Earth's land winters 5.9 °C too cold, its ice sheets'
   summers 18 too warm. A dry world, or one of thin air, keeps its whole winter: `a_land_s_winter_is_held_by_its_sea_s_air`.

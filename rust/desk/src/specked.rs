@@ -13,6 +13,7 @@ use world::strewn::{Lying, Strewn};
 use world::worlds::Placed;
 
 use crate::card::Card;
+use crate::loading::Haste;
 use crate::sight::Sight;
 use crate::spread::{Spot, Spread};
 
@@ -57,7 +58,7 @@ pub struct Specked {
     there: Vec<Spot>,
 }
 /// What a beat is told: the world; where the eye is over it (`up`), and on the chart; how far these things are drawn from it, m, and how far
-/// round its place on the ground that is (none: nothing is); `all`: all of them waited for, more asked at once.
+/// round its place on the ground that is (none: nothing is); `haste`: all of them waited for, more asked at once, or those of one view.
 pub struct Asks<'a> {
     pub place: &'a Arc<Placed>,
     pub up: [f64; 3],
@@ -65,7 +66,7 @@ pub struct Asks<'a> {
     pub eye: [f64; 3],
     pub reach: f64,
     pub round: Option<f64>,
-    pub all: bool,
+    pub haste: Haste,
 }
 fn key(t: Tile) -> u64 {
     u64::from(t.what == What::Small) << 60 | (t.face as u64) << 48 | u64::from(t.i.cast_unsigned()) << 24 | u64::from(t.j.cast_unsigned())
@@ -82,7 +83,7 @@ fn sorted(far: Far, (sown, stones): (&mut Vec<Far>, &mut Vec<Far>)) {
 
 fn tiled(room: &mut Room, _: &Wanted<'_>) {
     let Some((p, chart, reach, t)) = &room.of else { return };
-    let strewn = room.strewn.get_or_insert_with(|| Strewn::new(p.mapped.map.size, t.what));
+    let strewn = room.strewn.get_or_insert_with(|| Strewn::making(t.what));
     let mut lying = std::mem::take(&mut room.lying);
     strewn.tile_into(p, *t, &mut lying);
     room.sown.clear();
@@ -152,13 +153,18 @@ impl Specked {
                     *at = None;
                     self.there.push(spot);
                 }
-                At::Done(None) | At::Free | At::Failed => {
+                At::Done(None) | At::Free => {
                     *at = None;
                     self.spread.forgets(tile);
+                }
+                At::Failed => {
+                    *at = None;
+                    self.spread.fell(tile);
                 }
             }
         }
         self.spread.look(p, up, round, self.what);
+        self.spread.only(p, chart, (asks.haste == Haste::OneView).then_some(sight));
         self.ask(pool, asks);
         while self.there.len() > KEPT {
             let Some(old) = self.there.iter().position(|h| !self.spread.holds(h.tile)) else { break };
@@ -177,8 +183,8 @@ impl Specked {
     }
     /// The tiles it lacks asked for, the nearest first.
     fn ask(&mut self, pool: &Pool, asks: &Asks<'_>) {
-        let Asks { place: p, chart, reach, all, .. } = *asks;
-        let most = if all { self.hands.len() } else { AT_ONCE };
+        let Asks { place: p, chart, reach, haste, .. } = *asks;
+        let most = if haste != Haste::Played { self.hands.len() } else { AT_ONCE };
         let (mut busy, mut from) = (self.hands.iter().filter(|h| h.1.is_some()).count(), 0);
         while busy < most {
             let Some((k, t)) = self.spread.lacks(from) else { break };

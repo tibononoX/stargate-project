@@ -13,6 +13,10 @@ pub struct Place {
     pub pasted: PathBuf,
     /// The game's runs that are over, a line each.
     pub runs: PathBuf,
+    /// The friends' own runs of the game, brought from the site (scripts/players.mjs).
+    pub players: PathBuf,
+    /// The launcher's own folder on this computer, where the release's game is installed (`read/mine.rs`): asked for by the program alone, never by a trial.
+    pub game: Option<PathBuf>,
     /// What friends see on the web (scripts/progress.mjs).
     pub web: PathBuf,
     /// The Claude app's folder of data, and that of its records.
@@ -20,6 +24,8 @@ pub struct Place {
     pub records: PathBuf,
     /// Both the turns and what was told are a trial's own, not the owner's.
     pub own: bool,
+    /// It is the laptop's own (docs/workflow/16-the-laptop.md): there is nothing there but the jobs it does.
+    pub small: bool,
 }
 
 impl Place {
@@ -34,11 +40,19 @@ impl Place {
             pasted: told.join("pasted"),
             runs: told.join("runs.jsonl"),
             told,
+            players: var("STARGATE_RELEASE").unwrap_or_else(|| builds.join("release")).join("players"),
             web: var("STARGATE_PROGRESS").unwrap_or_else(|| builds.join("progress")),
             app: var("LOCALAPPDATA").unwrap_or_default().join("Claude-Data"),
             records: var("USERPROFILE").unwrap_or_default().join(".claude").join("projects"),
+            small: false,
+            game: None,
             own: ["STARGATE_TURNS", "STARGATE_OVERVIEW"].iter().all(|k| var(k).is_some()),
         }
+    }
+
+    /// The laptop's, where its jobs are kept.
+    pub fn small(home: &Path) -> Place {
+        Place { repo: home.to_path_buf(), turns: home.join("turns"), told: home.join("overview"), small: true, ..Place::default() }
     }
 
     /// From where the program lies, or where it is run: a checkout of the repository, or the folder of builds beside it.

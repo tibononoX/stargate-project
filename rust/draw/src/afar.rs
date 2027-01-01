@@ -118,7 +118,7 @@ struct Bound {
 
 /// What a page is baked with.
 pub struct By<'a> {
-    pub queue: &'a wgpu::Queue,
+    pub queue: &'a crate::writes::Queue,
     pub programs: &'a Programs,
     pub groups: &'a Groups,
     pub data: &'a Data,
@@ -127,11 +127,11 @@ pub struct By<'a> {
 impl Afar {
     /// Its pages (some 134 MB) and the squares they are baked from (some 54), of no scene yet: made on any thread (22 ms and more in a frame), then put
     /// in a scene's place (`Scene::afar_given`).
-    pub fn made(device: &wgpu::Device, queue: &wgpu::Queue) -> Afar {
+    pub fn made(device: &wgpu::Device, queue: &crate::writes::Queue) -> Afar {
         Afar::made_so(device, queue, |_| {})
     }
     /// The same, `blanks` done to each picture of its pages as it is made.
-    fn made_so(device: &wgpu::Device, queue: &wgpu::Queue, blanks: impl Fn(&wgpu::Texture)) -> Afar {
+    fn made_so(device: &wgpu::Device, queue: &crate::writes::Queue, blanks: impl Fn(&wgpu::Texture)) -> Afar {
         use wgpu::TextureUsages as U;
         let made = |label: &str, layers: usize, sizes: u32, format, usage| {
             device.create_texture(&wgpu::TextureDescriptor {
@@ -209,7 +209,7 @@ impl Afar {
         Afar { kept, baking, frames, lattices: Lattices::zeroed(), squares, places, bound: None, halve, halving, fed: false, timer }
     }
     /// The same, its pages blanked too, on a job's thread; `between`: the frame's turn at the card (`blank.rs`).
-    pub fn made_blank(device: &wgpu::Device, queue: &wgpu::Queue, between: fn()) -> Afar {
+    pub fn made_blank(device: &wgpu::Device, queue: &crate::writes::Queue, between: fn()) -> Afar {
         Afar::made_so(device, queue, |t| crate::blank::blank(device, queue, &[t], || { between(); true }))
     }
     /// Its pages put where a scene's shaders read them.
@@ -306,7 +306,9 @@ impl Afar {
     pub fn beat(&mut self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, frame: &Frame, (told, place, squares): (&Told, &Placed, &Squares)) -> bool {
         tell(by.queue, by.data, told);
         self.fed = self.squares.hold(by.queue, squares.baked_held(), if told.bakes.is_empty() { FED } else { usize::MAX });
-        if told.bakes.is_empty() {
+        // (Nor left at the finer to lay in with none to bake: those that had come in after the last bake never were, and their coarser page was in squares, some of the
+        // finest map's land, some of its own; ticket 304.)
+        if told.bakes.is_empty() && told.laid.is_empty() {
             return true;
         }
         let (Some(Made::Draws(baked)), Some(bound)) = (by.programs.get("baked", None), &self.bound) else { return false };
@@ -329,8 +331,8 @@ impl Afar {
             f.u_levelReach = base::num::V4::new(1000.0, upto(2, 1000.0), upto(3, 1000.0), upto(4, 1000.0));
             f.u_levelSeen = base::num::V4::new(1.0, upto(2, 1.0), upto(3, 1.0), upto(4, 1.0));
             f.u_fade = bytemuck::cast([1.0f32; 128]);
-            by.queue.write_buffer(frame_there, 0, bytemuck::bytes_of(&f));
-            by.queue.write_buffer(lattices_there, 0, bytemuck::bytes_of(&self.lattices));
+            by.queue.put(frame_there, 0, bytemuck::bytes_of(&f));
+            by.queue.put(lattices_there, 0, bytemuck::bytes_of(&self.lattices));
         }
         let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
         let views = self.baking.each_ref().map(|t| t.create_view(&Default::default()));
@@ -339,7 +341,7 @@ impl Afar {
             let at = [f32::from(l.face), ACROSS[l.level as usize] as f32, f32::from(l.i), f32::from(l.j), READS[l.level as usize] as f32, b.from as f32];
             let mut block = [0f32; 16];
             block[..6].copy_from_slice(&at);
-            by.queue.write_buffer(&self.places, k as u64 * BLOCK, bytemuck::bytes_of(&block));
+            by.queue.put(&self.places, k as u64 * BLOCK, bytemuck::bytes_of(&block));
             {
                 let colours = views.each_ref().map(|view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops }));
                 let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("a page baked"), color_attachments: &colours, ..Default::default() });
@@ -464,7 +466,7 @@ impl crate::scene::Scene {
     pub fn afar(
         &mut self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &crate::writes::Queue,
         encoder: &mut wgpu::CommandEncoder,
         frame: &Frame,
         (told, place, squares): (&Told, &Placed, &Squares),
@@ -493,7 +495,7 @@ impl crate::scene::Scene {
     }
     /// Its pages as the card has them (`Afar::NAMES`), at one of their half sizes, one after the other, four bytes a point: waited for, for tools, never a
     /// frame. None before one is baked.
-    pub fn afar_read(&self, device: &wgpu::Device, queue: &wgpu::Queue, size: u32) -> Option<[Vec<u8>; KEPT]> {
+    pub fn afar_read(&self, device: &wgpu::Device, queue: &crate::writes::Queue, size: u32) -> Option<[Vec<u8>; KEPT]> {
         let a = self.ground.as_ref()?.afar.as_ref()?;
         let [x, y, z] = a.kept.each_ref().map(|t| crate::pictures::read_layers_at(device, queue, t, (0, PAGES as u32), size).ok());
         Some([x?, y?, z?])
@@ -506,17 +508,17 @@ impl crate::scene::Scene {
 
 /// Its table as it changed this beat: all of it (another world's may be there), or its rows that changed, and how far each page has come in while any
 /// is coming.
-pub fn tell(queue: &wgpu::Queue, data: &Data, told: &Told) {
+pub fn tell(queue: &crate::writes::Queue, data: &Data, told: &Told) {
     let Some(b) = data.buffers.get(TABLE) else { return };
     if told.told {
-        queue.write_buffer(b, 0, bytemuck::cast_slice(&told.table));
+        queue.put(b, 0, bytemuck::cast_slice(&told.table));
         return;
     }
     for &row in &told.rows {
-        queue.write_buffer(b, 4 * row as u64, bytemuck::bytes_of(&told.table[row]));
+        queue.put(b, 4 * row as u64, bytemuck::bytes_of(&told.table[row]));
     }
     if told.coming_in {
         let rows = fades();
-        queue.write_buffer(b, 4 * rows.start as u64, bytemuck::cast_slice(&told.table[rows]));
+        queue.put(b, 4 * rows.start as u64, bytemuck::cast_slice(&told.table[rows]));
     }
 }

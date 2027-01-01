@@ -36,7 +36,7 @@ fn parts_of_a_tile() {
     for t in &tiles {
         let from = Instant::now();
         p.lattice.reads(*t, &mut keys);
-        let squares: Vec<_> = keys.iter().map(|k| (*k, p.mapped.square(*k, &mut lists))).collect();
+        let squares: Vec<_> = keys.iter().map(|k| (*k, p.mapped.square(*k))).collect();
         took[0] += ms(1, from);
         let from = Instant::now();
         assert!(ground.hold_for(&p, *t, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)));
@@ -55,7 +55,7 @@ fn parts_of_a_tile() {
     }
     let n = tiles.len() as f64;
     println!("squares {:.2} ms, held {:.2}, grown {:.2}, storeys {:.2}", took[0] / n, took[1] / n, took[2] / n, took[3] / n);
-    let mut woods = Woods::new(p.mapped.map.size);
+    let mut woods = Woods::default();
     let chart = world::moment::Chart::default();
     let here = world::bend::Here::of(&p);
     let (mut whole, mut lows, mut bends, mut trees) = (0.0, 0.0, 0.0, 0);
@@ -73,4 +73,30 @@ fn parts_of_a_tile() {
     }
     println!("whole {:.2} ms, lows {:.2}, bends {:.2}; {:.0} trees each", whole / n, lows / n, bends / n, trees as f64 / n);
     let _ = tile_at(p.lattice, [0.0, 1.0, 0.0]);
+}
+
+/// What the ground costs to ask, a place: its height, eight heights at once, and all of it.
+#[test]
+#[ignore = "times"]
+fn asking_the_ground() {
+    let pool = Pool::for_this_computer();
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    let (mut keys, mut ground) = (Vec::new(), Ground::new(p.mapped.map.size));
+    let chart = world::moment::Chart::default();
+    let ways: Vec<[f64; 3]> = (0..8000).map(|k| chart.way([f64::from(k % 89) * 0.9 - 40.0, f64::from(k / 89) * 0.9 - 40.0], f64::from(p.numbers.R_))).collect();
+    p.lattice.reads(tile_at(p.lattice, p.globe.to_map(ways[0])).0, &mut keys);
+    let squares: Vec<_> = keys.iter().map(|k| (*k, p.mapped.square(*k))).collect();
+    assert!(ground.hold(&p, ways[0], |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)));
+    let ns = |from: Instant| from.elapsed().as_secs_f64() * 1e9 / ways.len() as f64;
+    let mut out = vec![0.0; ways.len()];
+    let from = Instant::now();
+    let one: f64 = ways.iter().map(|w| ground.bed(&p, *w)).sum();
+    let alone = ns(from);
+    let from = Instant::now();
+    ground.beds(&p, &ways, &mut out);
+    let eights = ns(from);
+    assert!((one - out.iter().sum::<f64>()).abs() < 1e-6 * one.abs().max(1.0));
+    let from = Instant::now();
+    let all: f64 = ways.iter().map(|w| std::hint::black_box(ground.here(&p, *w)).bed).sum();
+    println!("a place, ns: its height {alone:.0}, by eights {eights:.0}, all of it {:.0} ({all:.0})", ns(from));
 }

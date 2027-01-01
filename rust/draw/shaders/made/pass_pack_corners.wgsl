@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/blocks, made/crowns, made/globe, made/ground, made/inputs, made/pieces, world
+//! uses: apart, bound, made/blocks, made/crowns, made/globe, made/ground, made/inputs, made/pieces, world
 
 var<private> a_grid: vec2f;
 
@@ -83,10 +83,24 @@ fn main_() {
   // there, the deep sea had more air before it than its coasts, from space: paler, 2026-12-12.)
   // (A hollow lower than the sea, further under it than that, as it lies.)
   let dips: f32 = 0.01 * max(0.0, 2.0 * world_.R_ * length(a_along.xyz) / length(a_middle.xyz) - 20.0);
+  sunk_ = 0.0;
+  var under_: f32 = 0.0;
   if (drowned() && waterKept()) {
     h -= bedUnder(slot, v_slots, v_abk);
+  } else if (waterKept() && waterApart_()) {
+    // (Its water drawn apart from it near the eye: the land at its bed, apart.wgsl. None by a river, whose bed is narrower than these points stand apart.)
+    let top: vec3f = a_from.xyz + world_.R_ * off + select(max(h, fr.u_terrain.y), h, h < fr.u_terrain.y - dips - 0.01) * d;
+    let off_: f32 = length(top);
+    if (off_ < apartTo_()) {
+      let deep: f32 = waterUnder_(slot, v_slots, v_abk);
+      sunk_ = sunkAt_(off_, h, deep);
+      sunk_ = select(sunk_, 0.0, riversBy_);
+      if (deep > 0.0 && sunk_ > 0.0) {
+        under_ = sunk_ * min(deep, LOST_IN_);
+      }
+    }
   }
-  let rel: vec3f = a_from.xyz + world_.R_ * off + select(max(h, fr.u_terrain.y), h, h < fr.u_terrain.y - dips - 0.01 || drowned()) * d;
+  let rel: vec3f = a_from.xyz + world_.R_ * off + (select(max(h, fr.u_terrain.y), h, h < fr.u_terrain.y - dips - 0.01 || drowned()) - under_) * d;
   // (No slope of its own: each pixel has its patch's, at twice its grid's resolution, glLandOnce.ts SLOPES_NORMAL_GLSL.)
   v_out = vec3f(0.0, 1.0, 0.0);
   v_at = vec3f(p.x, h, p.y);

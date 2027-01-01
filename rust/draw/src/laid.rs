@@ -54,8 +54,8 @@ static SHEET: [Laid; 1] = [laid(8, Vertex, &OUT_ROUND)];
 // (The kawoosh: a corner of its skin; each puff's ball and its way.)
 const PUFF: [Attribute; 2] = attributes![1 => Float32x4, 2 => Float32x4];
 // (The tunnel's tube: how far along, how far round.)
-// (A corner of the person: its place, its way out, its colours, its look, its joints and their shares: forms::person::model `BUFFER`.)
-const BODY: [Attribute; 7] = [
+// (A corner of the person: its place, its way out, its colours, its look, its joints and their shares, its place on the picture of what is worn: forms::person::model `BUFFER`.)
+const BODY: [Attribute; 8] = [
     Attribute { format: wgpu::VertexFormat::Float32x3, offset: 0, shader_location: 0 },
     Attribute { format: wgpu::VertexFormat::Snorm8x4, offset: 12, shader_location: 1 },
     Attribute { format: wgpu::VertexFormat::Unorm8x4, offset: 16, shader_location: 2 },
@@ -63,11 +63,12 @@ const BODY: [Attribute; 7] = [
     Attribute { format: wgpu::VertexFormat::Unorm8x2, offset: 24, shader_location: 4 },
     Attribute { format: wgpu::VertexFormat::Uint8x4, offset: 28, shader_location: 5 },
     Attribute { format: wgpu::VertexFormat::Unorm8x4, offset: 32, shader_location: 6 },
+    Attribute { format: wgpu::VertexFormat::Unorm16x2, offset: 36, shader_location: 7 },
 ];
 // (A corner of the jumper: its place, its way out, its colour, four numbers of its own, its material: forms::jumper::told.)
 const HULL: [Attribute; 5] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x3, 3 => Float32x4, 4 => Float32x3];
 static SHIP: [Laid; 1] = [laid(64, Vertex, &HULL)];
-static PERSON: [Laid; 1] = [laid(36, Vertex, &BODY)];
+static PERSON: [Laid; 1] = [laid(40, Vertex, &BODY)];
 static TRIP_TUBE: [Laid; 1] = [laid(8, Vertex, &OUT_ROUND)];
 static PUFFS: [Laid; 2] = [laid(8, Vertex, &OUT_ROUND), laid(32, Instance, &PUFF)];
 
@@ -77,6 +78,9 @@ static SPOTS: [Laid; 1] = [laid(16, Vertex, &SPOT)];
 // (A flat face's corner of the hologram: its place, its colour: holo.rs `Flat`.)
 const FLAT: [Attribute; 2] = attributes![0 => Float32x4, 1 => Float32x4];
 static FLATS: [Laid; 1] = [laid(32, Vertex, &FLAT)];
+// (A corner of the ship on it, then where that part of it is: holo.rs `Hull`.)
+const HOLO_PART: [Attribute; 5] = attributes![5 => Float32x4, 6 => Float32x4, 7 => Float32x4, 8 => Float32x4, 9 => Float32x4];
+static HOLO_SHIP: [Laid; 2] = [laid(64, Vertex, &HULL), laid(80, Instance, &HOLO_PART)];
 
 // (A corner of a solid of the displays: its place, its way out, its part; of a piece of land in small; then which of the solids told it is: solids.rs.)
 const LIT: [Attribute; 3] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32];
@@ -88,36 +92,49 @@ static SMALLS: [Laid; 2] = [laid(12, Vertex, &SMALL), laid(4, Instance, &SMALL_W
 const BALL_WHICH: [Attribute; 1] = attributes![0 => Uint32];
 static BALLS: [Laid; 1] = [laid(4, Instance, &BALL_WHICH)];
 
+// (A corner of a ship, then which of its parts: cutaway.rs.)
+const OPENED: [Attribute; 1] = attributes![5 => Uint32];
+static OPEN: [Laid; 2] = [laid(64, Vertex, &HULL), laid(4, Instance, &OPENED)];
+
+// (A corner of a cave's wall: its place, its way out, that of all that meets there, how much of the sky it sees and how much land is over it; then which cave: caves.rs.)
+const WALL: [Attribute; 4] = attributes![0 => Float32x3, 1 => Snorm8x4, 4 => Snorm8x4, 2 => Float32x2];
+static LIDS: [Laid; 2] = [laid(12, Vertex, &SMALL), laid(4, Instance, &LIT_WHICH)];
+static CAVES: [Laid; 2] = [laid(28, Vertex, &WALL), laid(4, Instance, &LIT_WHICH)];
+
 /// What a program's corners are read from, by its name.
 pub(crate) fn of(base: &str) -> &'static [Laid] {
     match base {
-        "pack" | "pages" | "shade" => &PIECES,
+        "pack" | "pages" | "shade" | "bed" => &PIECES,
         "trees" | "trees_early" | "shady" => &TREES,
         "bake" | "bake_twigs" => &TREES[..1],
         "afar" | "holocards" => &TREES[1..],
-        "dots" | "shadow" => &TILED,
+        "dotted" | "shadow" => &TILED,
         "stones" | "stoneShade" => &THINGS,
+        "cave" => &CAVES,
+        "caveLid" | "caveHole" => &LIDS,
         "sown" | "sown_early" | "sownShade" => &PLANTS,
         "sownFar" | "stoneFar" => &SPECKS,
         "sunseen" => &SPOTS,
         "holoflat" => &FLATS,
+        "holoship" => &HOLO_SHIP,
         "solid" | "solidEdges" => &LITS,
         "solidLand" => &SMALLS,
         "solidWorld" => &BALLS,
+        "cutHull" | "cutRoom" => &OPEN,
         "blades" => &BLADES,
         "cards" => &CARDS,
         "stonePainter" => &THINGS[..1],
         "sprigged" => &PLANTS[..1],
         "under" => &PLANTS[1..],
         "grouper" => &GROUP,
-        "gate" | "gateshade" => &GATE,
+        "gate" | "gate_early" | "gateshade" => &GATE,
         "gateLines" => &CUTS,
-        "dhd" | "dhdshade" => &DHD,
+        "dhd" | "dhd_early" | "dhdshade" => &DHD,
         "sheet" | "sheetdeep" => &SHEET,
         "puffs0" | "puffs1" => &PUFFS,
         "tripTube" => &TRIP_TUBE,
         "person" | "personshade" => &PERSON,
-        "ship" | "shipGlass" | "shipGlow" | "shipSun" | "shipShade" => &SHIP,
+        "ship" | "ship_early" | "shipGlass" | "shipGlow" | "shipSun" | "shipShade" => &SHIP,
         _ => &[],
     }
 }

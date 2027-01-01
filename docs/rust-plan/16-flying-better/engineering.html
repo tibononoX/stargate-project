@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ship, mockup</title>
+<!-- The ships' engineering screen (docs/rust-plan/16-flying-better/08-engineering.md), a mockup to try with the keys: engineering/mockup/inside.js (each ship's lamps and doors), rooms.js (its rooms, the game's own model), map.js (them from above), screen.js (the screen). -->
+<style>
+  @font-face { font-family: 'Chakra Petch'; font-weight: 600; src: url('../../../rust/ui/src/fonts/ChakraPetch-SemiBold.ttf'); }
+  @font-face { font-family: 'Michroma'; font-weight: 400; src: url('../../../rust/ui/src/fonts/Michroma-Regular.ttf'); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #01070d; color: #d3f4ff; font: 600 14px/1.45 'Chakra Petch', 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 1640px; margin: 0 auto; padding: 14px 20px 28px; }
+  .bar { display: flex; gap: 18px; align-items: center; margin: 0 0 10px; flex-wrap: wrap; }
+  h1 { font: 400 15px/1.2 Michroma, sans-serif; color: #7fe9ff; margin: 0 auto 0 0; }
+  label { display: flex; gap: 8px; align-items: center; }
+  select { background: #041421; color: #fff; border: 1px solid #2aa9cf; font: inherit; padding: 4px 8px; }
+  canvas { display: block; width: 100%; aspect-ratio: 1584 / 861; outline: none; }
+  canvas:focus-visible { outline: 1px solid #2aa9cf; outline-offset: 3px; }
+  .keys { position: relative; } .keys > button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #2aa9cf; background: #041421; color: #d3f4ff; font: inherit; cursor: help; }
+  .keys > div { display: none; position: absolute; right: 0; top: 32px; z-index: 2; width: 330px; padding: 12px 16px; background: #041421f5; border: 1px solid #2aa9cf; grid-template-columns: 92px 1fr; gap: 4px 10px; } .keys:hover > div, .keys:focus-within > div { display: grid; } .keys b { color: #7fe9ff; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><h1>Ship</h1>
+    <label>In <select id="ship"><option value="jumper">the jumper</option><option value="teltak">the Tel'tak</option></select></label>
+    <span class="keys"><button type="button" aria-label="The keys">?</button><div><b>Enter</b><span>open it; a group out, or lit; a door</span><b>↑ ↓</b><span>another row</span><b>← →</b><span>dimmer, brighter</span><b>PgUp PgDn</b><span>the map nearer, farther</span><b>Drag</b><span>the map moved; twice clicked, back</span><b>Click</b><span>on the map: that lamp or door</span><b>Esc</b><span>back to the options</span></div></span>
+  </div>
+  <canvas id="view" tabindex="0" aria-label="The view from the pilot's seat, the engineering screen worked with the keys"></canvas>
+</main>
+<script src="engineering/mockup/inside.js"></script>
+<script src="displays/mockup/glass.js"></script>
+<script src="../../teltak-plan/hud/mockup/hand.js"></script>
+<script src="engineering/mockup/rooms.js"></script>
+<script src="engineering/mockup/map.js"></script>
+<script src="engineering/mockup/screen.js"></script>
+<script>
+const { S, canvas } = SCREEN, byId = (n) => document.getElementById(n);
+addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey) return;
+  const does = { ArrowUp: () => SCREEN.move(-1), ArrowDown: () => SCREEN.move(1), ArrowLeft: () => SCREEN.level(-1), ArrowRight: () => SCREEN.level(1), Enter: SCREEN.enter, Escape: SCREEN.back, PageUp: () => { S.zoom = Math.min(4, S.zoom + 1); }, PageDown: () => { S.zoom = Math.max(0, S.zoom - 1); if (!S.zoom) S.look = [0, 0]; } }[e.key];
+  if (!does) return; e.preventDefault(); if (!e.repeat || e.key.startsWith('Arrow')) does(); });
+let drag = null; canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, ...S.look]; canvas.setPointerCapture(e.pointerId); }); for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { drag = null; });
+canvas.addEventListener('pointermove', (e) => { if (drag && S.zoom > 0) S.look = [drag[2] - (e.clientX - drag[0]) * 0.01, drag[3] + (e.clientY - drag[1]) * 0.01]; }); canvas.addEventListener('click', (e) => { const b = canvas.getBoundingClientRect(); SCREEN.click([(e.clientX - b.left) / b.width * SCREEN.W, (e.clientY - b.top) / b.height * SCREEN.H]); }); canvas.addEventListener('dblclick', () => { S.look = [0, 0]; });
+byId('ship').addEventListener('change', (e) => { S.ship = e.target.value; S.look = [0, 0]; canvas.focus(); });
+let was = 0; const beat = (t) => { const dt = Math.min(0.05, (t - was) / 1000); was = t; if (!window.still) { SCREEN.sized(); SCREEN.step(dt); SCREEN.draw(); } requestAnimationFrame(beat); };
+// Its pictures: a ship, what is set, then so long let go.
+window.takeStill = (ship, set = () => {}, page = 'engineering', night = true) => { window.still = true; canvas.width = SCREEN.W; canvas.height = SCREEN.H; Object.assign(S, { ship, page, night, zoom: 0, look: [0, 0], open: 0, optSel: 0 }); S.own[ship] = SCREEN.own(ship); set(SCREEN.me(), S); SCREEN.sized(); canvas.width = SCREEN.W; canvas.height = SCREEN.H; for (let i = 0; i < 240; i++) SCREEN.step(1 / 60); SCREEN.sized(); SCREEN.draw(); return canvas.toDataURL('image/jpeg', 0.86); };
+Promise.all([MAP.ready, ...['600 12px "Chakra Petch"', '400 12px Michroma'].map((f) => document.fonts.load(f)), ...['jumper-air', 'teltak-air'].map(SCREEN.load)]).then(() => { canvas.focus(); window.ready = true; requestAnimationFrame(beat); });
+</script>
+</body>
+</html>

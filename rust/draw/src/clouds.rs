@@ -5,6 +5,7 @@ pub mod shapes;
 use base::bytemuck::{self, Pod, Zeroable};
 use base::jobs::Pool;
 use wgpu::util::DeviceExt;
+use world::weather::cells::Shower;
 use world::weather::systems::Made as Weather;
 use world::worlds::Placed;
 
@@ -17,8 +18,8 @@ const SHAPES: &str = "u_cloudShapes";
 /// How many points a face of its map has: from high up its cover is read over some 60 km, coarser than the least of these.
 const SIDE: u32 = 256;
 
-/// What its pass is told: how much of the clouds is seen (0 to 1); how thick they are, times the Earth's; how high the tops of the low, the middle, the high and the
-/// towers stand, m; where in the shapes this world's begin, and how much of what the map says its air has the water for.
+/// What its pass is told: how much of the clouds is seen (0 to 1); how thick they are, times the Earth's; how high the flat sheet they are drawn on stands, m, and how
+/// much of their shade is laid; how high the tops of the low, the middle, the high and the towers stand, m; where in the shapes this world's begin, and how high the eye is, m.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
@@ -41,10 +42,15 @@ impl Clouds {
     }
 }
 
-impl Scene {
-    /// Its world's, made on this card: its map's programs asked for, the shapes (`shapes::made`) given.
-    pub fn clouds_put(&mut self, (device, queue, pool): (&wgpu::Device, &wgpu::Queue, &Pool), p: &Placed, block: &[u8]) -> Result<(), String> {
-        let map = WeatherMap::new(device, queue, pool, &self.trust, p, SIDE);
+/// A world's, on the card, and no scene's yet: its map, its programs still to be asked for; the shapes.
+pub struct Laid {
+    map: WeatherMap,
+    shapes: wgpu::TextureView,
+}
+impl Laid {
+    /// Made on this card for a scene of this trust, the shapes (`shapes::whole_of`) given: on any thread. (Some 20 ms, of the frame that went over to a world, 2026-12-31.)
+    pub fn of((device, queue): (&wgpu::Device, &crate::writes::Queue), trust: &crate::programs::Trust, p: &Placed, block: &[u8]) -> Laid {
+        let map = WeatherMap::laid(device, queue, trust, p, SIDE);
         let side = shapes::SIDE as u32;
         let d = wgpu::TextureDescriptor {
             label: Some(SHAPES),
@@ -57,9 +63,17 @@ impl Scene {
             view_formats: &[],
             texture_binding_view_dimension: None,
         };
-        let shapes = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &crate::trip::with_smaller(block, shapes::SIDE));
-        self.data.pictures.insert(SHAPES.into(), shapes.create_view(&Default::default()));
-        for (name, view) in READ[1..5].iter().zip(&map.views) {
+        let shapes = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, block);
+        Laid { map, shapes: shapes.create_view(&Default::default()) }
+    }
+}
+
+impl Scene {
+    /// Its world's, made on this card: its map's programs asked for.
+    pub fn clouds_put(&mut self, (device, pool): (&wgpu::Device, &Pool), Laid { mut map, shapes }: Laid) -> Result<(), String> {
+        map.begun(pool);
+        self.data.pictures.insert(SHAPES.into(), shapes);
+        for (name, view) in READ[1..6].iter().zip(&map.views) {
             self.data.pictures.insert((*name).into(), view.clone());
         }
         self.data.buffers.insert(READ[0].into(), map.told.clone());
@@ -74,7 +88,7 @@ impl Scene {
             return Ok(());
         }
         self.clouds = std::mem::take(&mut was.clouds);
-        for name in READ[1..5].iter().chain([&SHAPES]) {
+        for name in READ[1..6].iter().chain([&SHAPES]) {
             self.data.pictures.extend(was.data.pictures.get(*name).map(|v| ((*name).into(), v.clone())));
         }
         for name in [READ[0], BLOCK] {
@@ -89,6 +103,15 @@ impl Scene {
     pub fn clouds_drawn(&self) -> bool {
         self.clouds.drawn()
     }
+    /// Whether its map is still to be made finer round the eye.
+    pub fn clouds_late(&self) -> bool {
+        self.clouds.map.as_ref().is_some_and(WeatherMap::late)
+    }
+    /// What of its map and of its passes is not there.
+    pub fn clouds_wait(&self) -> String {
+        let passes: Vec<&str> = crate::list::FRAME.iter().filter(|p| p.when == crate::list::When::Clouded && !self.programs.ready(p)).map(|p| p.name).collect();
+        format!("{}; passes not ready: {passes:?}", self.clouds.map.as_ref().map_or("none".into(), WeatherMap::waits_for))
+    }
     /// What was wrong with its map's programs, if anything.
     pub fn clouds_failed(&self) -> Option<&str> {
         self.clouds.map.as_ref().and_then(|m| m.failed())
@@ -96,7 +119,7 @@ impl Scene {
     /// All of it gone, its memory with it.
     pub fn clouds_gone(&mut self, device: &wgpu::Device) -> Result<(), String> {
         self.clouds = Clouds::default();
-        for name in READ[1..5].iter().chain([&SHAPES]) {
+        for name in READ[1..6].iter().chain([&SHAPES]) {
             self.data.pictures.remove(*name);
         }
         for name in [READ[0], BLOCK] {
@@ -104,16 +127,17 @@ impl Scene {
         }
         self.regroup(device)
     }
-    /// A beat: its map's share of it, `hours` since the epoch, the eye the way `eye` in its map's frame, then this frame's block. Whether its map is whole; its clouds
+    /// A beat: its map's share of it, `hours` since the epoch, the eye the way `eye` in its map's frame, the showers round it and how much of them is seen, then this frame's block. Whether its map is whole; its clouds
     /// are drawn once it is.
-    pub fn clouds_told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, of: (&Weather, &Placed), at: (f64, [f64; 3]), block: &Block) -> bool {
-        let ready = crate::list::FRAME.iter().find(|p| p.name == "clouds").is_some_and(|p| self.programs.ready(p));
+    pub fn clouds_told(&mut self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, of: (&Weather, &Placed), at: (f64, [f64; 3]), (showers, block): ((&[Shower], f32), &Block)) -> bool {
+        let ready = crate::list::FRAME.iter().filter(|p| p.when == crate::list::When::Clouded).all(|p| self.programs.ready(p));
         let Some(map) = &mut self.clouds.map else { return false };
+        map.rained(queue, encoder, showers.0, at, showers.1);
         map.beat(queue, encoder, of, at, 1);
         let whole = map.whole() && ready;
-        self.clouds.shown = whole && block.much > 0.0;
+        self.clouds.shown = whole && (block.much > 0.0 || block.rests[1] > 0.0);
         if let Some(b) = self.data.buffers.get(BLOCK).filter(|_| self.clouds.shown) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(block));
+            queue.put(b, 0, bytemuck::bytes_of(block));
         }
         whole
     }

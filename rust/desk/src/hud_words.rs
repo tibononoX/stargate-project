@@ -81,7 +81,7 @@ pub fn told(p: &Painter) -> String {
 impl crate::flown::Flown {
     /// What its HUD says on the glass this frame, a line each; nothing, not up.
     pub fn hud_said(&self) -> String {
-        if self.hud.up { told(&self.hud.painter) } else { String::new() }
+        if self.hud.lit { told(&self.hud.painter) } else { String::new() }
     }
     /// The words on its glass that run over one another, each at least so strong.
     pub fn hud_crossed(&self, strong: f64) -> Vec<(String, String)> {

@@ -10,7 +10,8 @@ use world::worlds::{Facts, Mapped, Placed, Stand, Which};
 
 /// How many of a world's big low cacti stand a hectare of its deserts, counted as the game lists them (world 66: a barrel, a cholla, pads, globes):
 /// some tens, as its columns, where the plan asks some 10 cacti a hectare and 44 to 156 in a stand (biomes-plan/08, flora/08). Measured on
-/// 2026-12-22 over 24 deserts each, 150 m round: world 66's 40 (6 to 69) with 25 columns, world 6's 37 (0 to 71) with 24.
+/// 2026-12-22 over 24 deserts each, 150 m round: world 66's 40 (6 to 69) with 25 columns, world 6's 37 (0 to 71) with 24. Counted at four places of four of its
+/// deserts, for a wash or an old flat may lie at any one of them and has few (washes.wgsl).
 #[test]
 fn a_desert_s_big_low_cacti_stand_some_tens_a_hectare() {
     let pool = Pool::for_this_computer();
@@ -19,11 +20,13 @@ fn a_desert_s_big_low_cacti_stand_some_tens_a_hectare() {
     let (r, reach) = (p.globe.radius, 150.0);
     let hectares = std::f64::consts::PI * reach * reach / 1e4;
     let mut stood = Vec::new();
-    for [latitude, longitude] in [[-48.22121, -8.30903], [-0.60409, -48.21298], [-51.09458, 4.97716], [-41.1107, 82.21862]] {
+    let round = [[0.0, 0.0], [0.01, 0.0], [0.0, -0.012], [-0.02, -0.02]];
+    let deserts = [[-48.22121, -8.30903], [-0.60409, -48.21298], [-51.09458, 4.97716], [-41.1107, 82.21862]];
+    for [latitude, longitude] in deserts.into_iter().flat_map(|[a, b]| round.map(|[c, d]| [a + c, b + d])) {
         let mut at = world::moment::At { up: p.globe.from_map(world::other_world::way_on_planet(66, latitude, longitude)), y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let mut chart = world::moment::Chart::default();
         chart.follow(&mut at, r);
-        let mut strewn = Strewn::new(p.mapped.map.size, What::Big);
+        let mut strewn = Strewn::new(What::Big);
         assert!(strewn.hold(&p, at.up, reach, 99));
         let middle = chart.flat(at.up, r);
         let near = |[x, z]: [f64; 2]| (x - middle[0]).hypot(z - middle[1]) < reach;
@@ -32,7 +35,7 @@ fn a_desert_s_big_low_cacti_stand_some_tens_a_hectare() {
     }
     let mean = stood.iter().sum::<f64>() / stood.len() as f64;
     println!("a hectare of world 66's deserts: {stood:.0?} big low cacti, {mean:.0} on the mean");
-    assert!((10.0..100.0).contains(&mean) && stood.iter().all(|s| *s > 3.0), "{stood:?}");
+    assert!((15.0..100.0).contains(&mean) && stood.iter().filter(|s| **s > 3.0).count() >= 12, "{stood:?}");
 }
 
 /// A savanna's small termites' mounds stand some hundred a hectare, in groups, its big ones a few (docs/plant-maker-plan/25-termite-mounds.md: 698 of all sizes
@@ -49,7 +52,7 @@ fn a_savanna_s_small_mounds_stand_in_groups() {
         let mut at = world::moment::At { up: p.globe.from_map(world::other_world::way_on_planet(27, latitude, longitude)), y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let mut chart = world::moment::Chart::default();
         chart.follow(&mut at, r);
-        let mut strewn = Strewn::new(p.mapped.map.size, What::Small);
+        let mut strewn = Strewn::new(What::Small);
         assert!(strewn.hold(&p, at.up, reach, 99));
         let middle = chart.flat(at.up, r);
         let near = |[x, z]: [f64; 2]| (x - middle[0]).hypot(z - middle[1]) < reach;
@@ -73,7 +76,7 @@ fn a_monsoon_s_bamboo_stands_in_tracts() {
     let mut chart = world::moment::Chart::default();
     chart.follow(&mut at, p.globe.radius);
     let middle = chart.flat(at.up, p.globe.radius);
-    let mut woods = Woods::new(p.mapped.map.size);
+    let mut woods = Woods::default();
     assert!(woods.hold(&p, at.up, 420.0, 99));
     // (Four times as many a hectare as in a square of 50 m.)
     let mut squares = [0f64; 256];

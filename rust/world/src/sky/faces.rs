@@ -5,9 +5,8 @@ use rules::bodies::SystemBody;
 use rules::collapsed::{collapsed, from_its_world};
 use rules::dead::{Flash, beam, flash, looks_at, turns_in};
 use rules::ephemeris::EARTH_PACE;
-use rules::face::{Face, Flare, Flares, RAINS, Rained, SmallFlares, THROWN_SEEN, Thrown, both, color_of, face_of, flare_of};
+use rules::face::{Face, Flare, Flares, RAINS, Rained, SmallFlares, THROWN_SEEN, Thrown, both, face_of, flare_of};
 use rules::heavens::{AU_M, Heavens, SkySystem};
-use rules::light::air::{SUN_WIDE, sun_left};
 use rules::light::star_light::eye_share;
 use rules::light::{SUN_CD, V3, each, lum};
 use rules::sky::SUN_RADIUS_AU;
@@ -19,13 +18,15 @@ use rules::system::StarSystem;
 use rules::vec3::{add3, cross3, dot3, scale3};
 use std::f64::consts::PI;
 
+use super::edge::told_from;
 use super::eye::Room;
 use super::given::{SUNS, Seen};
+use super::halo::{Halo, WARMS, cast_color, comes_near};
 use super::hour::{Hour, in_sky};
 use super::light::LandLight;
 use super::looks::{DEAD, HOLE, HOLE_BARE, HOLE_DISC, Look, SHOWN_FROM, SHOWN_WIDE};
 use super::regions::{ARCHES, FANS, REGIONS, Stands};
-use super::{Eye, ORBIT_FROM, Sky, UP};
+use super::{Eye, Sky, UP};
 
 /// How much of the way to white the eye takes its suns' light: at 0 the land is as red as its sun, at 1 white under any (the owner's to set at step 6).
 pub const WHITENS: f64 = 0.6;
@@ -39,6 +40,11 @@ const DARK: [f64; 2] = [-5.0, -3.0];
 const LEFT: f64 = 1e-4;
 /// Past so much of it hidden, its corona is told.
 const CORONA_FROM: f64 = 0.9;
+/// How much of a sun is seen over the world's edge where its glare has no hard middle at all, and where it has it whole (`glareFrom_`, shafts.wgsl). (Sooner,
+/// from orbit the middle stood there before the disc did, a dark notch in the rim.)
+const PART: [f64; 2] = [0.6, 0.98];
+/// From so high to so high, m, a sun's glare and beams through air give way to the one it has out in space (`halo.rs`).
+const CLEAN: [f64; 2] = [30_000.0, 120_000.0];
 /// The dark glass (the plan's one liberty with a sun's face): a disc from so wide to so wide, its radius in radians, is drawn no brighter than these and its glare
 /// near it is held under those, by day and as it is low: so its face is seen. In the eye's own units (some 9 is white; past 3 no spot is seen).
 const GLASS: [f64; 2] = [0.35 * PI / 180.0, 0.75 * PI / 180.0];
@@ -59,10 +65,13 @@ const RAYS: f64 = 0.55;
 const WASHED: [f64; 2] = [0.2 * PI / 180.0, PI / 180.0];
 /// A flare that adds less, a share of its star's light, is none.
 const UNSEEN: f64 = 1e-4;
-/// From close: its ground's boiling, its pink edge and its arches come from a disc so wide to one so wide, its radius in radians; a cell of its ground lives so long, ms of life.
-const CLOSE: [f64; 2] = [2.5 * PI / 180.0, 6.0 * PI / 180.0];
+/// From close: its ground's boiling, its pink edge and its arches come from a disc so wide to one so wide, its radius in radians.
+const CLOSE: [f64; 2] = [0.8 * PI / 180.0, 9.0 * PI / 180.0];
 /// There the glass lets less through, so that all of its ground is seen; and its colour is its own again, the eye having nothing white by it: how much of each is left.
 const CLOSE_HELD: f64 = 0.7;
+/// Out in space, still a point, it blinds: so many times as bright as it is held through the air; from there it dims all the way in, to what it is from close (the owner: "The
+/// stars would progressly dim as you get closer").
+const BLINDS: f64 = 4.0;
 const CLOSE_WHITE: f64 = 0.35;
 /// What it lights there, the jumper and its cabin, is of the same fire: how much of the deepened colour its light has; from a disc so wide to one so wide, its radius in radians (the first no less than it is seen from its world), it is
 /// held as the disc is, or all it fell on was one burnt white beside an orange star (the owner, 2026-12-25): past the first, by no more than the second in all, on a white face turned to it.
@@ -84,10 +93,14 @@ const DEEP: [(f64, V3); 8] = [
 /// Between which warmths one that boils burns, its dark places embers: under the second wholly. How bright it is held then, beside the rest.
 const FIRE_UNDER: [f64; 2] = [7100.0, 5600.0];
 const FIRE_HELD: f64 = 1.5;
-const BOILS: f64 = 1.2e6;
 /// The Sun's radius, km. How long the clock of a sun's life goes before it begins again, s: past that the card's numbers are too coarse for what is quickest.
 const SUN_KM: f64 = 695_700.0;
 const PACE_AGAIN: f64 = 21_600.0;
+/// The other clock from close, of what is as quick in truth, or of the look through its heat: so long a unit of it, ms of life.
+const BOILS: f64 = 20_000.0;
+/// How many lives a second a patch as wide as the Sun would have, a smaller one more (`sunLives_`, life.wgsl); how many of its radii its gas goes in one: some two hundred times as fast as in truth.
+const LIVES: f64 = 0.06;
+const GOES: f64 = 0.03;
 /// How high the greatest flare's loops stand in the end, in the star's radii.
 const LOOPS: f64 = 0.36;
 /// A black hole's radius, m, for each of the Sun's mass; from how many of them away its bending of the light is drawn (past them, by no more than a pixel or two), or once its
@@ -100,7 +113,7 @@ const DISC_FROM: f64 = 0.06;
 const STREAKS_FROM: [f64; 2] = [4000.0, 1500.0];
 /// What stands round a dead star, its beams, its ring, its field, is told from so many of its radii away to so many; from there an eye has a glass on for it as for a wide disc, if a
 /// weaker one: a point as bright would drown it all. How bright it is shown, in the eye's own units; how bright a point is held then, as wide as so many radians.
-const DEAD_FROM: [f64; 2] = [400_000.0, 150_000.0];
+const DEAD_FROM: [f64; 2] = [2_500_000.0, 120_000.0];
 const DEAD_SHOWN: f64 = 0.8;
 const DEAD_VEILED: f64 = 0.5;
 /// The most its glare is made of from close, in the eye's own units: a halo some six degrees wide. Its light grows to the last and it is a point almost as long, so it was one grey fog.
@@ -120,7 +133,7 @@ const KEPT: f64 = 60_000.0;
 /// is a dusk, the eye open for it.)
 fn light_of(star: &Star) -> V3 {
     let share = eye_share(star.temperature);
-    color_of(star).map(|c| c * share)
+    cast_color(star).map(|c| c * share)
 }
 
 /// How a sky's own star lights it: by colour, the Sun's from the Earth 1; its colour alone; how far the eye opens by day.
@@ -210,6 +223,8 @@ pub struct SunFace {
     /// A dead star's: the way one of its beams goes now, the sky's; a magnetar's flash.
     beam: Option<V3>,
     flash: Option<Flash>,
+    /// Its glare out in space.
+    halo: Halo,
 }
 
 /// What a sun's light is, on what flies near it, beside what its own colour and its nearness would have it: its tone; how much it is held; how much its
@@ -264,6 +279,21 @@ impl SunFace {
         let [across, along] = self.across();
         add3(add3(scale3(along, x), scale3(across, y)), scale3(self.to_world, (1.0 - x * x - y * y).max(0.0).sqrt()))
     }
+    /// How its ground goes from close (`SunTold::close`): begun again every three hours of play, no later: past that the card's numbers are too coarse for what moves by it to go
+    /// smoothly.
+    fn boils(&self, time: f64, near: f64) -> [f32; 4] {
+        let arches = self.face.corona.map_or(0.0, |c| (6.0 + 8.0 * c.round).round());
+        [(time * EARTH_PACE / BOILS).rem_euclid(512.0), arches, near, 0.0].map(|v| v as f32)
+    }
+    /// Its colour, the most of it 1; and its fire's from close, which `deep` turns that into.
+    fn own_colour(&self) -> V3 {
+        let c = self.face.color;
+        c.map(|v| (v / c[0].max(c[1]).max(c[2]).max(1e-9)).max(0.01))
+    }
+    fn fires(&self) -> V3 {
+        let own = self.own_colour();
+        each(|c| own[c] * self.deep[c])
+    }
     /// How strong its beams are beside a pulsar's: a dead star with none has none.
     fn look_beams(&self) -> f64 {
         match (self.beam, self.face.kind) {
@@ -282,10 +312,19 @@ impl SunFace {
     pub fn axes(&self) -> [V3; 3] {
         self.axes
     }
-    /// How fast what is on it lives, in real time (`SunTold::pace`): the Sun's cells of 1,000 km eight minutes, by the power two thirds of their width; its gas at 100 km a second.
+    /// A flare on it, told to the card: its sun seen that way, through so much of the glass.
+    fn burns(&self, x: Flare, (at, glass): (V3, f64), s: &mut SunTold) {
+        let way = self.stands(x.at);
+        s.flare = four(way, x.wide);
+        s.flared();
+        // (All it adds, over its patch as it is seen from the side, beside the disc's mean.)
+        let over = glass * x.light / (x.wide * x.wide * (-dot3(way, at)).max(0.2)).max(1e-12);
+        s.burns = four(each(|c| over * x.color[c] / self.face.color[c].max(1e-3) / self.flares[c]), 1.0);
+    }
+    /// How fast what is on it lives (`SunTold::pace`): fast enough to be seen to move, from wherever one is, as the show would have it, not as in truth (the owner, 2026-12-29). A greater star is a little slower.
     pub fn pace(&self, time: f64) -> [f32; 4] {
-        let size = self.size.max(1.0);
-        [(time / 1000.0).rem_euclid(PACE_AGAIN), 1.0 / (480.0 * pow(size / 1000.0, 2.0 / 3.0)), 100.0 / size, self.stir].map(|v| v as f32)
+        let slower = pow(self.size.max(1.0) / SUN_KM, 0.15);
+        [(time * EARTH_PACE / 1000.0).rem_euclid(PACE_AGAIN), LIVES / slower, GOES / slower, self.stir].map(|v| v as f32)
     }
     /// What stands over it, seen from close: a flare's loops, the small rains, the gas thrown off.
     fn throws(&self, s: &mut SunTold) {
@@ -362,6 +401,7 @@ pub struct SunTold {
     pub askew: [i32; 4],
     pub rest: [f32; 4],
     pub askew_rest: [f32; 4],
+    pub halo: [[f32; 4]; 3],
     pub spots: [[f32; 4]; SPOTS],
 }
 impl SunTold {
@@ -384,7 +424,7 @@ impl SunTold {
         let (a, its) = whole([x, y, z]);
         let (b, askew) = whole([0.36 * x - 0.8 * y + 0.48 * z, 0.48 * x + 0.6 * y + 0.64 * z, -0.8 * x + 0.6 * z]);
         (self.under, self.askew) = ([a[0], a[1], a[2], (high as f32).to_bits().cast_signed()], [b[0], b[1], b[2], 1]);
-        (self.rest, self.askew_rest) = (four(its, 0.0), four(askew, 0.0));
+        (self.rest, self.askew_rest) = (four(its, f64::from(self.rest[3])), four(askew, f64::from(self.askew_rest[3])));
     }
     /// The same, seen that way with all its light and through no glass: what a disc is measured by.
     pub fn seen_whole(star: &Star, oval: Option<Oval>, (seed, now): (u32, f64), axes: [V3; 3], at: V3) -> SunTold {
@@ -407,6 +447,24 @@ fn told_of(times: f64) -> f64 {
 }
 
 impl Sky {
+    /// How much the eye is out in space, where each kind of star has a glare of its own (`Halo`).
+    fn out_there(&self, high: f64) -> f64 {
+        if self.airless() { 1.0 } else { smooth(CLEAN[0], CLEAN[1], high) }
+    }
+    /// How much of the `k`th sun's own glare there is, all of it over the world's edge, `at` its way: none for a hole with no disc, nor the one seen from its world, which has its
+    /// own light round it. (What of it is seen: the less of what its points tell, by all that is drawn before it, and of what the worlds before it leave. One whose land is drawn is in
+    /// both: counted twice, its halo would be weaker than behind the same world as a ball.)
+    fn own_glares(&self, h: &Hour, (eye, seen): (&Eye, &Seen), k: usize, at: V3) -> f64 {
+        if h.faces.get(k).is_none_or(|f| [HOLE, HOLE_BARE].contains(&f.look.kind)) {
+            return 0.0;
+        }
+        self.out_there(eye.high) * (1.0 - h.before) * seen.suns_seen[k].min(1.0 - h.hides[k]) * seen.glare_in_view(at)
+    }
+    /// How much of a sun's glare and beams through air there is where the eye is, `shows` of its disc over the world's edge: none out in space, but the soft light of its first part
+    /// over that edge, which gives way to its own as the whole of it comes up.
+    pub(super) fn glares_there(&self, shows: f64, high: f64) -> f64 {
+        1.0 - self.out_there(high) * smooth(PART[0], PART[1], shows)
+    }
     /// Its suns' faces now, and its star's light with its flare.
     pub(super) fn suns_now(&self, frame: &[V3; 3], out: &mut Hour) {
         (out.star, out.told, out.dark) = (self.star, 1.0, 1.0 - LEFT);
@@ -452,7 +510,7 @@ impl Sky {
                 let after = (time - o.at) * EARTH_PACE / 60_000.0;
                 f.flare = both(f.flare, flare_of(&f.face, o.adds, after));
                 f.thrown = f.great.as_ref().filter(|_| o.adds > 0.0).and_then(|g| g.thrown_of(after)).or(f.thrown);
-                f.rained = f.great.as_ref().filter(|_| o.adds > 0.0).and_then(|g| g.rained_of((time - o.at) / 60_000.0)).or(f.rained);
+                f.rained = f.great.as_ref().filter(|_| o.adds > 0.0).and_then(|g| g.rained_of(after)).or(f.rained);
             }
             // (As much of them as the player's comfort has.)
             let much = self.rays.clamp(0.0, 1.0);
@@ -490,7 +548,7 @@ impl Sky {
         let deep = if burns { deepened(star.temperature, face.color) } else { [1.0; 3] };
         let stir = if star.kind == StellarKind::Main { face.corona.map_or(0.0, |c| 0.25 + 0.75 * c.round) } else { 0.0 };
         into.truncate(n);
-        into.push(SunFace { body, made: time, face, look, size: star.radius * SUN_KM, stir, deep, fire, spots, many, great, small, flare: None, thrown: None, rained: None, showers: ([Shower::default(); SHOWERS], 0), axes: [[0.0; 3]; 3], to_world: UP, flares: [1.0; 3], beam: None, flash: None });
+        into.push(SunFace { body, made: time, face, look, size: star.radius * SUN_KM, stir, deep, fire, spots, many, great, small, flare: None, thrown: None, rained: None, showers: ([Shower::default(); SHOWERS], 0), axes: [[0.0; 3]; 3], to_world: UP, flares: [1.0; 3], beam: None, flash: None, halo: Halo::of(star) });
     }
     /// Another sun's light beside the sun's, `share` what it warms beside it, `k` its place among them; the faces now, and the sun's light with its flare.
     pub(super) fn beside(&self, body: usize, k: usize, share: f64, (faces, star): (&[SunFace], V3)) -> V3 {
@@ -502,45 +560,6 @@ impl Sky {
     /// How much brighter another sun is by its flare.
     fn flares(&self, faces: &[SunFace], k: usize, body: usize) -> V3 {
         faces.get(k + 1).filter(|f| f.body == body).map_or([1.0; 3], |f| f.flares)
-    }
-    /// How much the air bends light on its way to an eye so high, m: by how thick it is there. (As its suns were, as on the ground: from orbit a disc stood its
-    /// own width over its glare.)
-    pub(super) fn bends(&self, y: f64) -> f64 {
-        self.refract * exp(-y.max(0.0) / (self.air_now().gas * self.radius).max(1.0))
-    }
-    /// How high what is so high is seen, degrees, by an air that bends so much, as the sky's pass has it (Bennett's).
-    fn lifted(there: f64, bends: f64) -> f64 {
-        let lift = |e: f64| {
-            let e = e.max(-1.0);
-            let (s, c) = sin_cos((e + 7.31 / (e + 4.4)) * PI / 180.0);
-            bends / 60.0 * c / s
-        };
-        (0..6).fold(there, |e, _| there + lift(e))
-    }
-    /// Where a sun is seen from so high, raised by the air: where its glare is.
-    pub(super) fn raised(&self, way: V3, y: f64) -> V3 {
-        let bends = self.bends(y);
-        let flat = (way[0] * way[0] + way[2] * way[2]).sqrt();
-        if bends < 1e-4 || flat < 1e-6 {
-            return way;
-        }
-        let up = Self::lifted(asin(way[1].clamp(-1.0, 1.0)) * 180.0 / PI, bends);
-        let (s, c) = sin_cos(up * PI / 180.0);
-        [way[0] / flat * c, s, way[2] / flat * c]
-    }
-    /// How high a sun's middle is seen, its sine: raised by the air, and half its radius over it, what is seen of it as it sets; whole over the edge.
-    pub(super) fn seen_up(&self, sine: f64, radius: f64, high: f64) -> f64 {
-        let there = (asin(sine.clamp(-1.0, 1.0)) + 0.5 * radius) * 180.0 / PI;
-        let r = 1.0 + high;
-        sin(Self::lifted(there, self.bends(high * self.radius)).min(90.0) * PI / 180.0).max(SUN_WIDE - (1.0 - 1.0 / (r * r)).sqrt())
-    }
-    /// How much of a sun's disc is over the planet's edge from so high, m, its middle's height a sine; once in orbit that is told by what hides it (`Hour::hides`).
-    pub(super) fn over_edge(&self, sine: f64, radius: f64, y: f64) -> f64 {
-        let r = 1.0 + y.max(0.0) / self.radius;
-        let edge = -asin((1.0 - 1.0 / (r * r)).sqrt());
-        let up = Self::lifted(asin(sine.clamp(-1.0, 1.0)) * 180.0 / PI, self.bends(y)) * PI / 180.0;
-        let shows = ((up - edge) / (2.0 * radius.max(1e-5)) + 0.5).clamp(0.0, 1.0);
-        shows + (1.0 - shows) * smooth(ORBIT_FROM, 2.0 * ORBIT_FROM, y)
     }
     /// How much of its flare the eye is told of where its star is so high: all told in the night, where little of the light is its star's.
     pub(super) fn told(&self, h: &Hour, sine: f64) -> f64 {
@@ -585,7 +604,7 @@ impl Sky {
         let (clear, home) = (self.clear(y), out.heavens.sun_radius);
         let wide = core::iter::once(out.sun.radius).chain(out.suns.iter().map(|s| s.radius));
         for ((to, f), radius) in out.cast.iter_mut().zip(&out.faces).zip(wide) {
-            let near = clear * smooth(CLOSE[0], CLOSE[1], radius);
+            let near = clear * comes_near(WARMS, radius);
             let from = CAST_FROM[0].max(1.2 * home);
             let point = if f.look.kind == DEAD { dead_shown(radius) } else { 0.0 };
             let held = smooth(log(from), log(CAST_FROM[1].max(6.0 * from)), log(radius.max(1e-9))).max(point);
@@ -648,7 +667,7 @@ impl Sky {
             return t;
         }
         t.white = four(self.white(h, eye, room), 1.0);
-        let (high, open) = ((eye.y / self.radius).max(0.0), self.exposure * seen.adapt);
+        let open = self.exposure * seen.adapt;
         let up = dot3(eye.up, h.heavens.sun);
         let (mut widest, lit) = (0f64, between(FREE, LIT[0], smooth(CORONA_FROM, 1.0, h.eclipsed)));
         // (From close: out of any air, and once a sun is wide in the view.)
@@ -664,20 +683,25 @@ impl Sky {
             // (As wide as it is drawn: the one hole seen from its world, far wider than what its light comes from.)
             let dead = if look.kind == DEAD { clear * dead_shown(radius) } else { 0.0 };
             let drawn = if dead > 0.0 { radius.max(DEAD_WIDE) } else { radius * look.wide };
-            let left = sun_left(self.air_now(), high, self.seen_up(sine, radius, high));
-            let (reaches, whole) = (lum(each(|c| left[c] * steady[c])), lum(steady).max(1e-30));
+            let there = asin(sine.clamp(-1.0, 1.0));
+            let (shows, left) = self.comes(there, radius.max(1e-5), eye.y);
+            let (reaches, whole_light) = (lum(each(|c| left[c] * steady[c])), lum(steady).max(1e-30));
             // (Through the glass.)
             // (A hole's disc always, or its line is lost in its own glare.)
             let wide = if look.kind == HOLE_DISC { 1.0 } else { smooth(GLASS[0], GLASS[1], drawn).max(dead) };
-            let near = clear * smooth(CLOSE[0], CLOSE[1], drawn);
-            nearest = nearest.max(near);
+            let (near, warm) = (clear * comes_near(CLOSE, drawn), clear * comes_near(WARMS, drawn));
+            nearest = nearest.max(warm);
+            let burns = ![DEAD, HOLE, HOLE_DISC, HOLE_BARE].contains(&look.kind);
             widest = widest.max(wide);
-            let low = smooth(LOW[0], LOW[1], reaches / whole);
+            let low = smooth(LOW[0], LOW[1], reaches / whole_light);
             let middle = open * reaches / (PI * drawn * drawn).max(1e-12);
             // (Among a hole's disc's own light it is held to what is round the eye, not to its mean: its middle, many times as bright, was one white.)
-            let there = if look.kind == HOLE_DISC && k == 0 { look.bright_at(self.out_from(h) / (h.heavens.sun_radius * h.heavens.sun_far)) } else { 1.0 };
-            let most = between(HELD[0], HELD[1], low) * between(1.0, CLOSE_HELD, near) / there;
-            let glass = if wide > 0.0 && middle > most { between(1.0, most / middle, wide) } else { 1.0 };
+            let held_at = if look.kind == HOLE_DISC && k == 0 { look.bright_at(self.out_from(h) / (h.heavens.sun_radius * h.heavens.sun_far)) } else { 1.0 };
+            let (held, tone) = held_there(f, burns, clear, warm);
+            let most = between(HELD[0], HELD[1], low) * held / held_at;
+            // (Out in space held before its colour comes, while it is one white either way.)
+            let holds = if burns { wide.max(clear * smooth(0.4 * WARMS[0], WARMS[0], drawn)) } else { wide };
+            let glass = if holds > 0.0 && middle > most { between(1.0, most / middle, holds) } else { 1.0 };
             // (And less over the hole that is seen from its world, whose middle is black: it was grey.)
             let veiled = if look.kind == HOLE {
                 0.04 * VEILED
@@ -687,22 +711,21 @@ impl Sky {
             t.held[k] = if wide > 0.0 { between(FREE, veiled, wide) as f32 } else { 0.0 };
             let s = &mut t.sun[k];
             *s = SunTold::own(face, look, f.axes);
-            s.seen = four(if other.is_some() { self.raised(at, eye.y) } else { h.sun.glare }, 1.0 - hidden);
+            // (Its own middle, not that of what is left of it, where its glare through air is: its halo lies behind what hides it, and stood off its disc.)
+            s.seen = four(self.raised(at, eye.y), 1.0 - hidden);
             let [prime, on, north] = f.axes;
             let whole = look.of_round(dot3(north, at));
-            let fire = f.fire * near;
-            let tone = f.deep.map(|v| between(1.0, FIRE_HELD, near) * pow(v, near));
-            s.high[3] = fire as f32;
-            let hole = [HOLE_DISC, HOLE_BARE].contains(&look.kind);
-            s.close = if look.kind == HOLE {
-                self.hole_shown(h, radius, clear)
-            } else if hole && k == 0 {
-                self.hole_near(h, f.body, look)
-            } else {
-                let arches = face.corona.map_or(0.0, |c| (6.0 + 8.0 * c.round).round());
-                // (Begun again every three hours of play, no later: past that the card's numbers are too coarse for what moves by it to go smoothly.)
-                [(h.time * EARTH_PACE / BOILS).rem_euclid(512.0), arches, near, 0.0].map(|v| v as f32)
+            s.high[3] = (f.fire * near) as f32;
+            s.close = match look.kind {
+                HOLE => self.hole_shown(h, radius, clear),
+                HOLE_DISC | HOLE_BARE if k == 0 => self.hole_near(h, f.body, look),
+                _ => f.boils(h.time, near),
             };
+            // (Hidden by a moon, not by the world's own edge, which is no hole in its glare. Never in `close`, whose fourth says it is a black hole: its disc was gone as it rose.)
+            // (By how much more is hidden than the edge hides: by the sun's height alone, the hole stood grey under the rim of a world whose air lifts it far.)
+            s.rest[3] = smooth(0.0, 0.02, hidden - told_from(eye.y) * (1.0 - shows)) as f32;
+            // (While but a part of it is over the edge.)
+            s.askew_rest[3] = (1.0 - smooth(PART[0], PART[1], shows)) as f32;
             s.pace = f.pace(h.time);
             s.disc = four(each(|c| glass * whole * tone[c] / f.flares[c]), if radius > 0.0 { f.many as f64 } else { 0.0 });
             s.left = four(face.spots.map_or([1.0; 3], |s| s.left), self.rays.clamp(0.0, 1.0) * RAYS * smooth(WASHED[1], WASHED[0], drawn));
@@ -721,20 +744,16 @@ impl Sky {
                 s.settled();
                 f.throws(s);
                 // (A round one's alone: an oval is met by another sum, a dead one's ground is bent into view.)
-                if ![DEAD, HOLE, HOLE_DISC, HOLE_BARE].contains(&look.kind) && look.tall <= 1.0 {
+                if burns && look.tall <= 1.0 {
                     s.lies_under(f.axes, at, 1.0 / sin(radius) - 1.0);
                 }
             }
+            s.halo = f.halo.told(self.own_glares(h, (eye, seen), k, at) * smooth(PART[0], PART[1], shows), whole_light / lum(self.star).max(1e-30), radius * look.wide, (burns.then(|| f.fires()), if burns || look.kind == DEAD { warm } else { 0.0 }));
             if look.kind == DEAD {
                 self.dead_told(f, radius, dead * DEAD_SHOWN * PI / (open * reaches).max(1e-12), s);
             }
             if let Some(x) = f.flare {
-                let way = f.stands(x.at);
-                s.flare = four(way, x.wide);
-                s.flared();
-                // (All it adds, over its patch as it is seen from the side, beside the disc's mean.)
-                let over = glass * x.light / (x.wide * x.wide * (-dot3(way, at)).max(0.2)).max(1e-12);
-                s.burns = four(each(|c| over * x.color[c] / face.color[c].max(1e-3) / f.flares[c]), 1.0);
+                f.burns(x, (at, glass), s);
             }
         }
         t.white[..3].iter_mut().for_each(|c| *c = 1.0 + (*c - 1.0) * between(1.0, CLOSE_WHITE, nearest) as f32);
@@ -742,9 +761,19 @@ impl Sky {
         t
     }
 }
+/// How bright a star is held, beside what it is through the air, and what colour it has there, out of the air (`clear`) and so near: from a white that blinds to its fire from close,
+/// as much of the way on the screen as there is of `warm`. (By its light alone it was white for long, then orange in a moment.)
+fn held_there(f: &SunFace, burns: bool, clear: f64, warm: f64) -> (f64, V3) {
+    if !burns {
+        return (between(1.0, CLOSE_HELD, warm), f.deep.map(|c| between(1.0, FIRE_HELD, warm) * pow(c, warm)));
+    }
+    let (most, own) = (pow(BLINDS, clear - warm) * pow(CLOSE_HELD, warm), f.own_colour());
+    let left = |light: f64| exp(-HELD[0] * light);
+    (most, each(|c| -log(between(left(pow(BLINDS, clear) * own[c]), left(CLOSE_HELD * FIRE_HELD * f.deep[c] * own[c]), warm)) / (HELD[0] * most * own[c])))
+}
 /// How much of what stands round a dead star is shown, so wide a ball, its radius in radians: by how far it is, all of them being as wide.
 fn dead_shown(radius: f64) -> f64 {
-    smooth(DEAD_FROM[0], DEAD_FROM[1], 1.0 / sin(radius).max(1e-12))
+    comes_near(DEAD_FROM.map(|far| 1.0 / far), radius)
 }
 fn unit(v: V3) -> V3 {
     let l = dot3(v, v).sqrt();

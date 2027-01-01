@@ -11,6 +11,10 @@ use crate::hides::Thing;
 pub enum Stuff {
     Soil,
     Rock,
+    /// Old lava, a cave's: rough and full of holes, dust on its floor.
+    Lava,
+    /// A limestone cave's: smooth and wet, clay on its floor.
+    Limestone,
     Grass,
     Snow,
     Sand,
@@ -28,6 +32,8 @@ impl Stuff {
         match self {
             Stuff::Soil => (0.3, 4000.0, 0.5, 0.0),
             Stuff::Rock => (0.05, 9000.0, 0.3, 0.0),
+            Stuff::Lava => (0.14, 6000.0, 0.6, 0.0),
+            Stuff::Limestone => (0.1, 7500.0, 0.5, 0.0),
             Stuff::Grass => (0.5, 2500.0, 0.6, 0.0),
             Stuff::Snow => (0.7, 1500.0, 0.5, 0.0),
             Stuff::Sand => (0.4, 3000.0, 0.4, 0.0),

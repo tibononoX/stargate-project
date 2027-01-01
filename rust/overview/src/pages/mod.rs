@@ -8,11 +8,14 @@ mod home;
 pub mod inside;
 pub mod issues;
 pub mod jobs;
+mod laptop;
 pub mod large;
 mod line;
 pub mod openers;
+mod order;
 mod past;
 pub mod plan;
+pub mod players;
 mod plans;
 mod spending;
 pub mod sessions;
@@ -34,6 +37,7 @@ use crate::live::{Live, Watch};
 use crate::opens::What;
 use crate::parts;
 use crate::pictures::Pictures;
+use crate::read::Come;
 use crate::read::issues::{Draft, State};
 use crate::reader::Want;
 use crate::view::{Person, View};
@@ -52,7 +56,17 @@ pub enum Page {
     Issues,
     Tokens,
 }
+/// What stands where something has not been read yet.
+const READING: &str = "Reading…";
 impl Page {
+    /// What must have been read for it to be shown.
+    fn needs(self) -> Come {
+        match self {
+            Page::Home | Page::Turns => Come::Turns,
+            Page::Sessions | Page::Issues | Page::Telemetry | Page::Tokens => Come::Own,
+            Page::Game | Page::Plans => Come::All,
+        }
+    }
     /// How closely the computer is looked at for it.
     pub fn watch(self) -> Watch {
         match self {
@@ -98,6 +112,8 @@ pub enum Asked {
     First(String),
     /// Those numbers are put before all that wait, in that order.
     Order(Vec<String>),
+    /// The sessions in the order they go on where the plan has not enough for all, by their names in the Claude app.
+    Rank(Vec<String>),
     /// How much of the plan is to be used by its end, percent.
     Goal(i64),
     /// The turns at the computer paused, or started again.
@@ -106,6 +122,12 @@ pub enum Asked {
     Seen(bool),
     /// The sessions' open copies heard while one's window has the focus, or not.
     Heard(bool),
+    /// The timings on, or off: gathered in line.
+    Timings(bool),
+    /// Those gathered by now let go, one after another.
+    RunTimings,
+    /// The laptop given jobs, or not.
+    Laptop(bool),
     /// What came in with that commit is hidden from the friends' page, or shown there again.
     Hide(String, bool),
     /// How much of the computer they may take.
@@ -196,8 +218,12 @@ pub struct Shown {
     pub down: Option<f32>,
     /// The places of the turns that run, side by side: since when each does, and whose.
     pub places: Vec<Option<(i64, String)>>,
+    /// The same of the laptop's.
+    pub far: Vec<Option<(i64, String)>>,
     /// The session picked, by its name in the Claude app.
     pub session: Option<String>,
+    /// They are listed in the owner's order, not by name.
+    pub ordered: bool,
     /// The computer's last two minutes; the processor's threads shown one by one.
     pub live: Live,
     pub threads: bool,
@@ -213,9 +239,15 @@ impl Shown {
         Want {
             folders: if on(Page::Game) { folders } else { 0 },
             runs: if on(Page::Home) || on(Page::Game) { Some(Span::Today) } else { on(Page::Telemetry).then_some(self.span) },
+            players: on(Page::Telemetry) && players::on(self.run.as_deref()),
             turns: on(Page::Turns).then(|| OVER[self.over.min(OVER.len() - 1)].0),
             tokens: on(Page::Tokens).then(|| OVER[self.used.min(OVER.len() - 1)].0),
         }
+    }
+    /// Whether the reader is to look at something else than `told`, which then says what.
+    pub fn wants_else(&self, told: &mut Want) -> bool {
+        let want = self.want(1);
+        std::mem::replace(told, want) != want
     }
     /// Files handed to the window: the ticket being written has them, else the one opened, else a new one is begun with them.
     pub fn add(&mut self, files: impl IntoIterator<Item = PathBuf>) {
@@ -239,18 +271,20 @@ Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Asc
         }
         Page::Sessions => {
             "Every session of the Rust game, by the Claude app's own list, always in the same place, by name.\n\n\
+Your order: who goes on first when the plan has not enough for all. Drag one to move it. Green: goes on. Amber: ends what it has in hand, then waits, and goes on by itself. Grey: at rest. What you ask of one is always done.\n\n\
 In amber: it asks you something, has a turn at the computer, or waits for one. A lamp: at work. Two bars: stopped with steps left. A tick: nothing left.\n\n\
 Today: over the line, the tokens it wrote each hour, the highest its busiest; under it, amber when it had the computer, faint while it waited, white where that failed.\n\n\
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
         }
         Page::Turns => {
-            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most. A weight marks the heavy ones, that build; an open copy holds its turn until closed.\n\n\
+            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most. A weight marks those that build; an open copy holds its turn until closed.\n\n\
 Slower: 50 % of the processor, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone.\n\n\
+The laptop does a job of tests beside all that; its icon switches it off.\n\n\
 Next in line: before the line of now, how long each has waited; after it, when it should run, how long. Drag one to move it.\n\n\
-Jobs of a minute go first, until longer ones have waited 15. A timing runs alone: while it waits, only what should be over before it can start does.\n\n\
-Bars: by a job's steps and its time.\n\n\
-Looking back, below: usual waits and runs; a timing counts for two. This week: since your plan's reset.\n\n\
+Jobs of a minute go first, until longer ones have waited 15. While a timing waits, only what should be over before it can start does.\n\n\
+Bars: a job's steps and time.\n\n\
+Looking back, below: a timing counts for two. This week: since your plan's reset.\n\n\
 Task Manager counts raised speed: it tells more."
         }
         Page::Plans => {
@@ -262,8 +296,8 @@ All is read from the plans' own pages, seconds after a session commits them, on 
         Page::Game => {
             "The game you play, the branch rust-conversion.\n\n\
 What came in: the days from left to right; the wheel goes back. A card is a finished piece merged into it; a click opens it whole, one on its picture the picture.\n\n\
-Lime: new since you last played, from the lime line on. The big number counts it and takes you there; a part's name beside it, to that part alone.\n\n\
-Live: in the last build pushed, on the test site, up to the green line. To come: not in it yet; the amber number, by the page's name too, counts it and takes you to the line.\n\n\
+Lime: new since you last played, here or in a release, from the lime line on. The big number counts it and takes you there; a part's name beside it, to that part alone.\n\n\
+Live: in the release your friends have, up to the green line; those before end at the thin ones. To come: in none yet; the amber number, by the page's name too, counts it and takes you to the line.\n\n\
 Pictures: those its session showed you or handed over; many pieces have none.\n\n\
 All work: the tools, the docs and small mends too. What is in it: what you can do or see today.\n\n\
 On its way, at the foot: work not in the game yet; a click opens it."
@@ -277,10 +311,10 @@ Words you leave unsent stay with their ticket. Its pictures, videos and logs are
         }
         Page::Telemetry => {
             "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: not known.\n\n\
-Play alone counts: a world's load and its first 10 s are left out, each time one is gone to; so is a session's copy that waits for an order.\n\n\
-Amber: played by you. The others are the sessions': a copy driven, a timing, pictures, tests. In the chart a bar is a run, from its 1% low up to its average; a click opens it.\n\n\
+Play alone counts: a world's load and its first 10 s are left out; so is a session's copy that waits for an order.\n\n\
+Amber: played by you; the others are the sessions'. In the chart a bar is a run, from its 1% low up to its average; a click opens it.\n\n\
 Now against before: each place's later runs against its earlier ones, like for like, yours apart. Under 3 % is steady; runs under 20 s are left out. Heavy jobs beside a run slow it too.\n\n\
-This week: since your plan last started again. All is read from the game's logs on this computer, and stays here."
+Players: the runs of friends who said yes, 30 days at most, asked of the site while you look; in no other figure here.\n\nThis week: since your plan last started again. All stays on this computer."
         }
         Page::Tokens => {
             "Your plan's week: asked of the Claude app about once an hour, reckoned between by what the sessions cost. Bright: used. Dim: where the pace of now leads. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\
@@ -297,6 +331,9 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     let screen = ui.max_rect();
     parts::fades_anew(ui.ctx());
     edge(ui.painter(), screen);
+    if v.small {
+        return small(ui, screen, v, shown, full);
+    }
     keys(ui, shown);
     header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
     let body = Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT);
@@ -322,6 +359,9 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     let read = shown.reading.take();
     match shown.page {
         Page::Home => home::draw(ui, body, v, shown),
+        page if v.come < page.needs() => {
+            ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| parts::none(ui, READING));
+        }
         Page::Sessions => sessions::draw(ui, body, v, shown),
         Page::Turns => turns::draw(ui, body, v, shown),
         Page::Plans => plans::draw(ui, body, v, shown),
@@ -355,6 +395,17 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to look back", 0.85);
     }
     shown.typing = ui.ctx().text_edit_focused();
+}
+
+/// The laptop's own overview, all of it: its page, no other.
+fn small(ui: &mut Ui, screen: Rect, v: &View, shown: &mut Shown, full: bool) {
+    shown.page = Page::Turns;
+    if ui.input(|i| i.key_pressed(Key::Escape)) {
+        shown.asked.push(Asked::PutAway);
+    }
+    header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
+    laptop::page(ui, Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT), v, shown);
+    look::hint(ui.painter(), pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT), "Esc", "put it away", 0.85);
 }
 
 fn edge(p: &Painter, r: Rect) {
@@ -402,7 +453,7 @@ fn keys(ui: &Ui, shown: &mut Shown) {
 pub fn mark(page: Page, v: &View) -> Option<(String, String)> {
     match page {
         Page::Issues => Some(v.counts.new).filter(|n| *n > 0).map(|n| (if n > 9 { "9+".into() } else { n.to_string() }, issues::news(v))),
-        Page::Game => v.tree.live.as_ref().filter(|l| l.to_come > 0).map(|l| (format!("+{}", l.to_come), format!("{} to come live: not in the build of {} yet", l.to_come, l.when))),
+        Page::Game => v.tree.live.as_ref().filter(|l| l.to_come > 0).map(|l| (format!("+{}", l.to_come), format!("{} to come live: not in {} yet", l.to_come, l.when))),
         Page::Tokens => v.week.as_ref().filter(|w| w.warns()).map(|w| ("!".into(), format!("Your plan: {}", w.says))),
         _ => None,
     }
@@ -416,9 +467,9 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
     } else if bar.drag_started() && !full {
         shown.asked.push(Asked::Drag);
     }
-    let title = ui.painter().text(pos2(r.left(), r.center().y), Align2::LEFT_CENTER, "STARGATE GALAXY // OVERVIEW", look::titled(1.25), look::CYAN);
+    let title = ui.painter().text(pos2(r.left(), r.center().y), Align2::LEFT_CENTER, if v.small { "STARGATE GALAXY // LAPTOP" } else { "STARGATE GALAXY // OVERVIEW" }, look::titled(1.25), look::CYAN);
     let mut x = title.right() + 3.0 * UNIT;
-    for (page, name, _) in PAGES {
+    for (page, name, _) in PAGES.into_iter().filter(|_| !v.small) {
         let words = parts::laid(ui.painter(), name, look::strong(1.15), look::SECOND, r.width(), 1);
         let place = Rect::from_min_size(pos2(x, r.top()), vec2(words.size().x + 1.6 * UNIT, r.height()));
         let seen = ui.interact(place, ui.scope_id().with(("tab", name)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -450,6 +501,9 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
         }
         x = place.right();
     }
+    if let Some(f) = v.far.as_ref().filter(|_| v.small) {
+        laptop::joined(ui, pos2(x, r.center().y), f);
+    }
     ui.painter().hline(r.left()..=r.right() - 0.8 * UNIT, r.bottom() + 0.45 * UNIT, Stroke::new(1.0, look::faded(look::LINE, 0.6)));
     let mut right = r.right();
     for (what, does) in [("close", Asked::Close), ("full", Asked::Full), ("away", Asked::PutAway)] {
@@ -460,8 +514,11 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
         }
     }
     let mark = Rect::from_center_size(pos2(right - 1.2 * UNIT, r.center().y), vec2(1.3, 1.3) * UNIT);
-    ui.scope_builder(egui::UiBuilder::new().max_rect(mark), |ui| look::help(ui, help(shown.page)));
+    ui.scope_builder(egui::UiBuilder::new().max_rect(mark), |ui| look::help(ui, if v.small { laptop::HELP } else { help(shown.page) }));
     let hour = ui.painter().text(pos2(mark.left() - 1.0 * UNIT, r.center().y), Align2::RIGHT_CENTER, format!("{}  {}", v.day, v.hour), look::strong(1.15), look::LIME);
+    if v.small {
+        return;
+    }
     if let Some(what) = openers::draw(ui, pos2(hour.left() - 1.6 * UNIT, r.center().y)) {
         shown.asked.push(Asked::Open(what));
     }

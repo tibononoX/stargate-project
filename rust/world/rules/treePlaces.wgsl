@@ -140,6 +140,19 @@ fn ofCoverOwn_(kind_in: i32, cover: i32, k_in: f32) -> i32 {
   // (Under 0 where the cover has none: `keptAt` keeps none.)
   return bushAt_(cover, big);
 }
+// What had a tall bush's place before the world's own bushes, where a big cell's bush does not stand after all, by the cell's own number: a jungle's big leaves, a beach's
+// driftwood, a dry evergreen wood's bracken (`NOT_BUSHES_` alone left them a third of what they had, and in a jungle's gaps, where they stand, each such cell had one already).
+// No bush moves. Under 0, none; a desert's cacti have more of their own cells instead (`keptToday_`).
+fn afterBush_(kind: i32, cover: i32, k: f32) -> i32 {
+  if (world_.bushMany_ <= 0.0 || (kind >= 0 && !isBush_(kind)) || k < NOT_BUSHES_ || !(cover == 8 || cover == 16 || cover == 20 || cover == 22)) {
+    return -1;
+  }
+  let other: i32 = ofCoverToday(0, cover, (k - NOT_BUSHES_) / (1.0 - NOT_BUSHES_));
+  if (isBush_(other)) {
+    return -1;
+  }
+  return herbOf_(other, cover);
+}
 fn ofCoverToday(kind: i32, cover: i32, k: f32) -> i32 {
   if (isFungus_(kind)) {
     return fungusOf(cover, k);
@@ -287,7 +300,8 @@ fn keptToday_(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f
   }
   let med_: bool = cover == 21;
   if (kind == 24) {
-    return select(select(select(0.0, 0.6, med_), 0.8, cover == 18), 0.4 * (0.3 + 0.7 * smoothstep(0.02, 0.3, wets)), desert_) * (1.0 - rock);
+    // (A desert's: more of them kept where bushes have seven tenths of the cells, `NOT_BUSHES_`; each had been offered nearly every cell before, and two in three were lost, ticket 206.)
+    return select(select(select(0.0, 0.6, med_), 0.8, cover == 18), select(0.4, 1.0, world_.bushMany_ > 0.0) * (0.3 + 0.7 * smoothstep(0.02, 0.3, wets)), desert_) * (1.0 - rock);
   }
   let heath_: bool = cover == 22;
   if (kind == 34) {

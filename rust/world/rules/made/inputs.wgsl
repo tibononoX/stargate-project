@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, kit, lattice, lined, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, meres, sums, world
+//! uses: bound, kit, lattice, lined, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, meres, soils, sums, world
 
 // Its way from the planet's middle (the gate's land's frame): what its map and the gate's country are read by.
 var<private> v_way: vec3f;
@@ -50,13 +50,14 @@ var<private> riversBy_: bool = false;
 // A place's water between points some of which are a glacier's ice: `raw`, all of them mixed, the ice's own "how far across" left out of their salt; `told`, what
 // its ice tells (how bare, how far across) by how much of it there is, and that. Mixed with the wet ground beside it, whose water is told a few metres under it
 // where the ice's is 60 and more, the ice was bare no farther than a step from its own point: white teeth all along it. So it stays told by its own points, less
-// and less bare over the last quarter of the way to where it has none.
+// and less bare over the last quarter of the way to where it has none: told to its very end (0.08, glaciers.wgsl iceTold_'s least) where it is as dry as that, for the
+// cold its ice keeps goes as far: untold, a line of snow a pixel wide ran along it (ticket 287).
 fn besideIce_(raw: vec4f, told: vec3f) -> vec4f {
   let bare: f32 = smoothstep(0.0, 0.25, told.z) * (-60.0 - told.x / max(told.z, 1e-6));
-  if (bare < 0.08 || raw.x >= -0.5) {
+  if (told.z <= 0.0 || raw.x >= -0.5 || (bare < 0.08 && raw.x >= -5.0)) {
     return raw;
   }
-  return vec4f(-60.0 - bare, 0.0, told.y / told.z, raw.w);
+  return vec4f(-60.0 - max(bare, 0.08), 0.0, told.y / told.z, raw.w);
 }
 fn ofIce_(a: vec4f, by: f32) -> vec3f { return select(vec3f(0.0), by * vec3f(a.x, a.z, 1.0), a.x < -60.02); }
 fn noSalt_(a: vec4f) -> vec4f { return vec4f(a.xy, select(a.z, 0.0, a.x < -60.02), a.w); }
@@ -115,6 +116,61 @@ fn iceFaced_(s: vec2f, ab: vec4f, high: vec2f, cell: f32) -> vec2f {
   return mix(s, face, max(smoothstep(0.2, 0.5, steeper), smoothstep(0.02, 0.1, steeper) * (1.0 - smoothstep(0.62, 0.74, up))));
 }
 
+// How much of the pixel lies by points that are themselves told a wall of rock or what fell from one (canyons.wgsl), 0 to 1. `formSettled_`.
+var<private> pieceRock_: f32 = 0.0;
+// How much of it is bare rock underfoot (slabs.wgsl).
+var<private> pieceSlab_: f32 = 0.0;
+// And how much of it lies on a side it broke off at.
+var<private> pieceBroken_: f32 = 0.0;
+// How much of it is a shore's bare sand (shores.wgsl).
+var<private> pieceShore_: f32 = 0.0;
+// Whether a wall of rock, what fell from one or a badland's bare side is near a pixel: a point of its cell told low and high at once, as only they are, out to where they fade out
+// (`canyonTold_`: never under two fifths as high as low; `sidesTold_`: as much of each). Where a desert's old dark ground turns into a stream's bed the two shares cross as they do at a
+// wall's foot, but between two points, each told one alone (washes.wgsl): taken for a wall's its paint was stripped, a pale line along both sides of every bed (ticket 267). Given to the
+// paint with what a pixel is told: `formedClimate_`.
+var<private> pieceBoth_: f32 = 0.0;
+fn bothPoint_(told: vec2f) -> f32 {
+  let most: f32 = max(told.x, told.y);
+  // (Bare rock underfoot is told by a mark of its own, which is both too: no wall.)
+  return step(0.1, most) * step(0.38 * most, min(told.x, told.y)) * step(slabPoint_(told) + shorePoint_(told), 0.0);
+}
+fn rockPoint_(told: vec2f) -> f32 {
+  return step(1.08, told.x + told.y) * step(0.13, told.x - told.y);
+}
+// (Between a point told a cut's low floor and the next its bare side, both of clay or of peat, a pixel is told as a wall of rock is, which neither of them is: a badland's rims and its
+// gullies were drawn as jagged trails and beads of rock, even over snow, the owner, 2026-12-29. Its low share is let go of there, as far as none of its points is a wall's.)
+fn formSettled_() {
+  // (Let go of, never given: a place told high alone was told as low too, and every dry top was bare clay, 2026-12-30.)
+  let low: f32 = min(pieceForm_.x, max(pieceForm_.y, 0.83 - pieceForm_.y));
+  pieceForm_.x = mix(low, pieceForm_.x, smoothstep(0.0, 0.1, pieceRock_));
+  // (Rock from the one to the other: no turf between a slab and the wall it breaks off at.)
+  if (pieceSlab_ > 0.0 && pieceRock_ > 0.0) {
+    let all_: f32 = min(1.0, pieceSlab_ + pieceRock_);
+    if (pieceRock_ > pieceSlab_) {
+      pieceForm_ = all_ * vec2f(1.0, clamp(pieceForm_.y / max(pieceForm_.x, 0.01), WALL_TOLD_, FELL_TOLD_));
+      pieceSlab_ = 0.0;
+    } else {
+      pieceSlab_ = all_;
+    }
+  }
+  if (pieceSlab_ > 0.0) {
+    pieceForm_ = vec2f(0.0);
+  }
+}
+// What a pixel of a piece that turns into its parent is told, `by` of the way: `a` by its own points, `b` by its parent's; how much of each is a wall of rock or what fell from one.
+// (A wall's rock as far as either has it, the whole way but its ends: its shape is half-way between two walls, the parent's the wider, and by halves of both shares the strip that is one's
+// alone was sand down a steep face, in teeth, 2026-12-29.)
+fn formBetween_(a: vec2f, b: vec2f, rockA: f32, rockB: f32, by: f32) -> vec2f {
+  let even: vec2f = mix(a, b, by);
+  let some: f32 = max(a.x * (1.0 - smoothstep(0.7, 1.0, by)), b.x * smoothstep(0.0, 0.3, by));
+  return mix(even, some * vec2f(1.0, even.y / max(even.x, 0.01)), smoothstep(0.0, 0.1, max(rockA, rockB)));
+}
+
+// A point's low and high, how much of a wall it is, how much of bare rock: one alone of the three.
+fn slabApart_(told: vec2f) -> vec4f {
+  let slab: f32 = slabPoint_(told);
+  return vec4f(select(told, vec2f(0.0), slab + shorePoint_(told) > 0.0), rockPoint_(told), slab);
+}
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
   let f: vec2f = clamp(t, vec2f(0.0), vec2f(64.0));
@@ -126,15 +182,46 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let e_: vec4u = fetch_u_slopes(base + i + vec2i(1, 1), 0);
   if (waterKept()) {
     var by_: vec4u = vec4u(a_.z, b_.z, c_.z, e_.z);
-    if (any((by_ & vec4u(262144u)) != vec4u(0u))) {
+    if (any((by_ & vec4u(RIVER_NEAR_)) != vec4u(0u))) {
       riversBy_ = true;
     }
-    by_ &= vec4u(~RIVER_BITS_);
+    by_ = vec4u(waterOfPoint_(by_.x), waterOfPoint_(by_.y), waterOfPoint_(by_.z), waterOfPoint_(by_.w));
     pieceWater_ = waterIn_(by_, w);
   } else if (cratersKept()) {
     pieceCraters_ = mix(mix(cratersFrom(a_.z), cratersFrom(b_.z), w.x), mix(cratersFrom(c_.z), cratersFrom(e_.z), w.x), w.y);
   }
   pieceForm_ = mix(mix(formFrom_(a_.y), formFrom_(b_.y), w.x), mix(formFrom_(c_.y), formFrom_(e_.y), w.x), w.y);
+  pieceBoth_ = max(pieceBoth_, max(max(bothPoint_(formFrom_(a_.y)), bothPoint_(formFrom_(b_.y))), max(bothPoint_(formFrom_(c_.y)), bothPoint_(formFrom_(e_.y)))));
+  // (A wall of rock and what fell from it, canyons.wgsl: by its triangles' own corners, every other point. By a point between, a heap was told half-way up a triangle that hangs down its
+  // wall, and its top was a row of spikes.)
+  pieceRock_ = 0.0;
+  pieceSlab_ = 0.0;
+  pieceShore_ = 0.0;
+  if (pieceForm_.y > 0.05 && pieceForm_.x > 0.03 && pieceForm_.x < 1.9 * pieceForm_.y) {
+    let s0: vec4f = slabApart_(formFrom_(a_.y));
+    let s1: vec4f = slabApart_(formFrom_(b_.y));
+    let s2: vec4f = slabApart_(formFrom_(c_.y));
+    let s3: vec4f = slabApart_(formFrom_(e_.y));
+    let shore: vec4f = vec4f(shorePoint_(formFrom_(a_.y)), shorePoint_(formFrom_(b_.y)), shorePoint_(formFrom_(c_.y)), shorePoint_(formFrom_(e_.y)));
+    pieceShore_ = mix(mix(shore.x, shore.y, w.x), mix(shore.z, shore.w, w.x), w.y);
+    if (s0.w + s1.w + s2.w + s3.w + pieceShore_ > 0.0) {
+      let all: vec4f = mix(mix(s0, s1, w.x), mix(s2, s3, w.x), w.y);
+      pieceForm_ = all.xy;
+      pieceRock_ = all.z;
+      pieceSlab_ = all.w;
+    }
+  }
+  if (pieceSlab_ <= 0.0 && pieceShore_ <= 0.0 && pieceForm_.x - pieceForm_.y > 0.12 && pieceForm_.x + pieceForm_.y > 0.9) {
+    let i2: vec2i = i / 2 * 2;
+    let w2: vec2f = 0.5 * (f - vec2f(i2));
+    let o: vec2i = base + i2;
+    let p0: vec2f = formFrom_(fetch_u_slopes(o, 0).y);
+    let p1: vec2f = formFrom_(fetch_u_slopes(o + vec2i(2, 0), 0).y);
+    let p2: vec2f = formFrom_(fetch_u_slopes(o + vec2i(0, 2), 0).y);
+    let p3: vec2f = formFrom_(fetch_u_slopes(o + vec2i(2, 2), 0).y);
+    pieceForm_ = mix(mix(p0, p1, w2.x), mix(p2, p3, w2.x), w2.y);
+    pieceRock_ = mix(mix(rockPoint_(p0), rockPoint_(p1), w2.x), mix(rockPoint_(p2), rockPoint_(p3), w2.x), w2.y);
+  }
   let a: vec2u = a_.xy;
   let b: vec2u = b_.xy;
   let c: vec2u = c_.xy;
@@ -144,10 +231,22 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
 
 // The same, kept in the last eight bits of its climate's two numbers, a millionth of them (made/pass_pack.wgsl): laid there, then read.
 fn formedClimate_(climate: vec2f) -> vec2u {
-  return (bitcast<vec2u>(climate) & vec2u(0xffffff00u)) | vec2u(clamp(pieceForm_, vec2f(0.0), vec2f(1.0)) * 255.0 + 0.5);
+  // (To a 127th each: the first's last bit says whether a wall is near, `pieceBoth_`; the second's, whether they tell how broken and how bare its rock is, slabs.wgsl, in place of how low and
+  // how high it lies; as broken as can be, that it is a shore's sand, and how much of it.)
+  let sand: bool = pieceShore_ > max(pieceSlab_, 0.004);
+  let slab: bool = pieceSlab_ > 0.0 || sand;
+  let told: vec2u = vec2u(clamp(select(select(pieceForm_, vec2f(min(pieceBroken_, 0.99), pieceSlab_), slab), vec2f(1.0, pieceShore_), sand), vec2f(0.0), vec2f(1.0)) * 127.0 + 0.5);
+  return (bitcast<vec2u>(climate) & vec2u(0xffffff00u)) | (2u * told + vec2u(select(0u, 1u, pieceBoth_ > 0.5), select(0u, 1u, slab)));
 }
 fn formOf_(kept: vec2u) -> vec2f {
-  return vec2f(kept & vec2u(255u)) / 255.0;
+  pieceBoth_ = f32(kept.x & 1u);
+  let told: vec2f = vec2f((kept >> vec2u(1u)) & vec2u(127u)) / 127.0;
+  let slab: bool = (kept.y & 1u) == 1u;
+  let sand: bool = slab && told.x > 0.996;
+  pieceShore_ = select(0.0, told.y, sand);
+  pieceSlab_ = select(0.0, told.y, slab && !sand);
+  pieceBroken_ = select(0.0, told.x, slab && !sand);
+  return select(told, vec2f(0.0), slab);
 }
 
 // How much lower than its ground a crack makes a piece's triangles there, m, by their corners (given.rs `triangles`); how deep it is so far along it, by the points between them.
@@ -174,28 +273,33 @@ fn cutUnder_(slots: vec4i, abk: vec3f) -> vec3f {
 }
 
 // How deep the water is over a place of a piece (its points twice as fine as its mesh's), m, none under 0.
-fn deepOn(slot: i32, t: vec2f) -> f32 {
+fn deepOn(slot: i32, t: vec2f) -> f32 { return max(waterOn_(slot, t), 0.0); }
+fn waterOn_(slot: i32, t: vec2f) -> f32 {
   let kept: vec4f = pieceWater_;
   _ = slopesAt(slot, t);
-  let deep: f32 = clamp(pieceWater_.x, 0.0, DEEPEST_);
+  let deep: f32 = min(pieceWater_.x, DEEPEST_);
   pieceWater_ = kept;
   return deep;
 }
 
 // The same on a piece as it is drawn, as far as it has turned into its parent its parent's (slots, abk: v_slots, v_abk).
 fn bedUnder(slot: i32, slots: vec4i, abk: vec3f) -> f32 {
-  let own: f32 = deepOn(slot, 2.0 * abk.xy);
+  return max(waterUnder_(slot, slots, abk), 0.0);
+}
+// The same, under 0 where it is dry: how far under it its water's top would be.
+fn waterUnder_(slot: i32, slots: vec4i, abk: vec3f) -> f32 {
+  let own: f32 = waterOn_(slot, 2.0 * abk.xy);
   if (slots.y < 0 || abk.z <= 0.0) {
     return own;
   }
-  return mix(own, deepOn(slots.y, vec2f(slots.zw) * 32.0 + abk.xy), abk.z);
+  return mix(own, waterOn_(slots.y, vec2f(slots.zw) * 32.0 + abk.xy), abk.z);
 }
 
 // A point's two rivers, the first at its place, the second beside it (riverPixels.ts secondAt), and its water's number, which has the rest of which they are.
 fn riversAt(slot: i32, p: vec2i) -> vec3u {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
   let one: vec2u = fetch_u_slopes(base + 2 * p, 0).wz;
-  return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * (p.y % 32) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, one.y);
+  return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * (p.y % 32) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, riverOfPoint_(one.y));
 }
 
 // How its two rivers run (flow.wgsl `runsPacked_`), beside them.
@@ -210,6 +314,9 @@ fn octOf(n_in: vec3f) -> u32 {
   let e: vec2f = select((1.0 - abs(n.yx)) * vec2f(select(-1.0, 1.0, n.x >= 0.0), select(-1.0, 1.0, n.y >= 0.0)), n.xy, n.z >= 0.0);
   return pack2x16snorm(e);
 }
+
+// So packed, and in its last bit whether it is a ledge of a wall of rock (made/pass_pack.wgsl).
+fn ledgeIn_(way: u32, is: bool) -> u32 { return (way & ~1u) | select(0u, 1u, is); }
 
 // (Its footprint and its slopes' normal, G's.)
 var<private> g_L: f32;
@@ -313,18 +420,10 @@ fn midAt(d: vec3f, px: f32, over: f32) -> f32 {
   return sum;
 }
 
-fn shadowAt_sunMap2(q: vec3f, texel: f32, bias: f32) -> f32 {
+fn shadowAt_sunMap2(q: vec3f, which: i32, texel: f32, bias: f32) -> f32 {
   var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * shade_u_sunMap2(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
-  }
-  return sum;
-}
-
-fn shadowAt_sunMap(q: vec3f, texel: f32, bias: f32) -> f32 {
-  var sum: f32 = 0.0;
-  for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * shade_u_sunMap(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
+    sum += 0.25 * shade_u_sunMap2(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias), which);
   }
   return sum;
 }

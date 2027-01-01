@@ -3,6 +3,8 @@
 //! time (`rust/saved/<family>/`: desk reads them); a tool's, what it tries. Empty, all is as the code has it.
 use crate::blown::{ALL, Nature, Through, VOICES};
 use crate::calls::ChorusKind;
+use crate::craft::Ship;
+use crate::craft::voice::{CONTROLS, Voice};
 use crate::table::{Row, TABLE};
 use crate::voiced::{self, Voiced};
 use crate::{flowing, hides, nights};
@@ -87,6 +89,8 @@ pub struct Own {
     pub water: [Option<flowing::Nature>; flowing::ALL.len()],
     pub hides: [Option<hides::Nature>; hides::ALL.len()],
     pub night: [Option<nights::Nature>; nights::ALL.len()],
+    /// Each ship's figures (`craft::voice`), in `Ship::ALL`'s order.
+    pub ships: [Voice; Ship::ALL.len()],
     /// The day's birds each sing their own songs (`songs.rs`), the far beasts call by a throat (`beasts.rs`), not a phrase drawn from nothing.
     pub songs: bool,
 }
@@ -98,17 +102,19 @@ impl Default for Own {
             water: [None; flowing::ALL.len()],
             hides: [None; hides::ALL.len()],
             night: [None; nights::ALL.len()],
+            ships: Ship::ALL.map(Ship::voice),
             songs: false,
         }
     }
 }
-/// The families saved, as folders: the table's rows, the wind's voices, water's, what hides a sound, the night's callers.
+/// The families saved, as folders: the table's rows, the wind's voices, water's, what hides a sound, the night's callers, the ships'.
 pub const SOUNDS: &str = "sounds";
 pub const VOICED: &str = "wind-voices";
 pub const WATER: &str = "water-voices";
 pub const HIDES: &str = "what-hides";
 pub const NIGHT: &str = "night-callers";
-pub const FAMILIES: [&str; 5] = [SOUNDS, VOICED, WATER, HIDES, NIGHT];
+pub const SHIPS: &str = "ship-voices";
+pub const FAMILIES: [&str; 6] = [SOUNDS, VOICED, WATER, HIDES, NIGHT, SHIPS];
 fn names<V: Voiced>() -> Vec<&'static str> {
     V::ALL.iter().map(|v| v.name()).collect()
 }
@@ -120,6 +126,7 @@ pub fn things(family: &str) -> Vec<&'static str> {
         WATER => names::<flowing::Voice>(),
         HIDES => names::<hides::Veil>(),
         NIGHT => names::<nights::Voice>(),
+        SHIPS => Ship::ALL.iter().map(|s| s.key()).collect(),
         _ => Vec::new(),
     }
 }
@@ -161,6 +168,15 @@ impl Own {
             WATER => return laid::<flowing::Voice>(&mut self.water, (family, thing), numbers),
             HIDES => return laid::<hides::Veil>(&mut self.hides, (family, thing), numbers),
             NIGHT => return laid::<nights::Voice>(&mut self.night, (family, thing), numbers),
+            SHIPS => {
+                let Some(ship) = Ship::ALL.into_iter().find(|s| s.key() == thing) else { return vec![format!("no ship named {thing:?}")] };
+                for (name, v) in numbers {
+                    match (CONTROLS.iter().position(|c| c.key == name).filter(|k| ship.has(*k)), &v[..]) {
+                        (Some(k), [v]) if (CONTROLS[k].ends[0]..=CONTROLS[k].ends[1]).contains(v) => self.set_ship(ship, k, *v as f32),
+                        _ => all.push(refused(name, v)),
+                    }
+                }
+            }
             _ => all.push(format!("{family}: not a family of the sound's")),
         }
         all
@@ -181,8 +197,27 @@ impl Own {
             VOICED => self.voices[k].map(|n| n.numbers()),
             WATER => its::<flowing::Voice>(&self.water, k),
             HIDES => its::<hides::Veil>(&self.hides, k),
+            SHIPS => Some(self.of_ship(Ship::ALL[k]).map(|(_, name, v)| (name, vec![v])).collect()),
             _ => its::<nights::Voice>(&self.night, k),
         }
+    }
+    /// A ship's figures: the code's, with what is set of them over those.
+    pub fn ship(&self, ship: Ship) -> Voice {
+        self.ships[ship as usize]
+    }
+    pub fn set_ship(&mut self, ship: Ship, k: usize, v: f32) {
+        self.ships[ship as usize].set(k, v);
+    }
+    /// Those it has: each one's place among `CONTROLS`, its name, itself as its bar shows it.
+    fn of_ship(&self, ship: Ship) -> impl Iterator<Item = (usize, &'static str, f64)> {
+        let v = self.ship(ship).values();
+        // (As it was typed, not as a number half as long holds it.)
+        (0..CONTROLS.len()).filter(move |k| ship.has(*k)).map(move |k| (k, CONTROLS[k].key, (f64::from(v[k]) * 1e4).round() / 1e4))
+    }
+    /// What is not as the code has it, by name: what a ship's file is to hold; empty: no file.
+    pub fn ship_changed(&self, ship: Ship) -> Vec<(&'static str, f64)> {
+        let (now, code) = (self.ship(ship).values(), ship.voice().values());
+        self.of_ship(ship).filter(|(k, ..)| now[*k] != code[*k]).map(|(_, name, v)| (name, v)).collect()
     }
     /// Whether a row is not as the table has it.
     pub fn changed(&self, k: usize) -> bool {
@@ -297,7 +332,7 @@ mod tests {
             assert!(a.numbers().iter().zip(b.numbers()).all(|(a, b)| a.0 == b.0 && a.1.iter().zip(&b.1).all(|(x, y)| near(*x as f32, *y as f32))), "{a:?} {b:?}");
         }
         assert!(o.lay(VOICED, "needles", &[number("whirls", &[5.0])]).is_empty());
-        assert_eq!(o.voice(Through::Needles).and_then(|n| n.sough).map(|s| (s.share, s.q)), Some((5.0, 0.9)));
+        assert_eq!(o.voice(Through::Needles).and_then(|n| n.sough).map(|s| (s.share, s.q)), Some((5.0, 0.45)));
         for wrong in [number("touch Hz", &[900.0, 100.0]), number("touch Hz", &[900.0]), number("scrapes", &[2.0]), number("hum", &[1.0])] {
             assert_eq!(o.lay(VOICED, "needles", &[wrong]).len(), 1);
         }
@@ -306,6 +341,32 @@ mod tests {
         let mut one = Own::default();
         assert!(one.lay(VOICED, "reeds", &[]).is_empty());
         assert_eq!((one.voice(Through::Reeds), one.voice(Through::Needles)), (Some(VOICES[4]), None));
+    }
+
+    #[test]
+    fn a_ship_saved_is_heard_by_its_own_figures_and_the_other_by_the_codes() {
+        let mut o = Own::default();
+        assert!(Ship::ALL.into_iter().all(|s| o.ship(s) == s.voice() && o.ship_changed(s).is_empty()));
+        assert_eq!(things(SHIPS), ["jumper", "teltak"]);
+        assert_eq!(o.lay(SHIPS, "jumper", &[number("engine", &[2.0]), number("depth", &[0.9])]), Vec::<String>::new());
+        assert_eq!((o.ship(Ship::Jumper).engine, o.ship(Ship::Jumper).depth, o.ship(Ship::Teltak)), (2.0, 0.9, Ship::Teltak.voice()));
+        assert_eq!(o.ship_changed(Ship::Jumper), [("engine", 2.0), ("depth", 0.9)]);
+        // (What changed alone, or all of them, is read again the same.)
+        for all in [
+            o.ship_changed(Ship::Jumper).into_iter().map(|(n, v)| (n.to_string(), vec![v])).collect::<Vec<_>>(),
+            o.numbers_of(SHIPS, "jumper").unwrap_or_default().into_iter().map(|(n, v)| (n.to_string(), v)).collect(),
+        ] {
+            let mut again = Own::default();
+            assert!(again.lay(SHIPS, "jumper", &all).is_empty() && again == o);
+        }
+        // (What is past an end, or no figure, is refused.)
+        let was = o;
+        for (ship, wrong) in
+            [("teltak", number("pods", &[7.0])), ("jumper", number("engine", &[40.0])), ("jumper", number("depth", &[f64::NAN])), ("jumper", number("wings", &[1.0]))]
+        {
+            assert_eq!(o.lay(SHIPS, ship, &[wrong]).len(), 1, "{ship}");
+        }
+        assert_eq!((o.lay(SHIPS, "glider", &[]).len(), o), (1, was));
     }
 
     /// The same of water's, of what hides a sound and of the night's: every number written and read again the same, a wrong one refused, one voice named alone.

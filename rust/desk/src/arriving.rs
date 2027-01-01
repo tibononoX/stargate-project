@@ -5,7 +5,7 @@ use core::fmt::Write;
 
 use sim::arrive::{OVER_PLACE, Route, Rules, To, time_left};
 use sim::felt::Mode;
-use sim::ship::{FLIGHT, V3, limits_of};
+use sim::ship::{V3, limits_of};
 use sim::space::Which;
 
 use crate::bringing::Bringing;
@@ -147,7 +147,7 @@ impl Read {
     pub fn of(p: &Piloting, (throttle, radius): (f64, f64), places: &Places, arriving: &Arriving) -> Read {
         let mut read = Read { fine: p.flying.fine, left: arriving.left(), brings: arriving.bringing.says(), ..Read::default() };
         if let Some(here) = p.here().filter(|_| p.mode() != Mode::Hover) {
-            let top = sim::flying::tops(here, &FLIGHT).0.top.max(1.0);
+            let top = sim::flying::tops(here, p.flying.ship.flight()).0.top.max(1.0);
             read.climb = Some([(p.flying.ship.at[1] - here.sea) / top, top]).filter(|c| (CLIMBS..CLIMB).contains(&c[0]));
         }
         let Some(m) = p.most() else { return read };
@@ -201,7 +201,7 @@ impl Piloting {
         let at = self.from_middle(radius)[0];
         let over = |p: V3| base::sums::length(p) - radius - here.sea;
         let there = if matches!(aim.of, Of::Body(_)) { 0.0 } else { over(aim.at) };
-        Some(Rules::of(here, self.bodies(), throttle, &FLIGHT).over_land((at, self.high.map_or(0.0, |h| over(at) - h)), (aim.at, there)))
+        Some(Rules::of(here, self.bodies(), throttle, self.flying.ship.flight()).over_land((at, self.high.map_or(0.0, |h| over(at) - h)), (aim.at, there)))
     }
     /// How long the way to a place still is, s, at so much throttle.
     pub(crate) fn left_to(&self, aim: &Aim, (throttle, radius): (f64, f64)) -> Option<f64> {
@@ -210,6 +210,13 @@ impl Piloting {
         let [at, v] = self.from_middle(radius);
         let route = Route::told(at, &to, &rules);
         time_left(&route, v, &rules)
+    }
+    /// What its throttle is set to as it goes into flight mode, so that it goes on as fast as it hovered: none for a ship that has a least speed there, nor in space.
+    pub(crate) fn goes_on(&self) -> f64 {
+        let b = &self.flying.ship;
+        let none = b.flight().least > 0.0 || !b.flies || self.flying.aloft.is_some();
+        let ahead = world::map::ways::dot(sim::drive::nose_of(b.q), b.v).max(0.0);
+        self.most().filter(|_| !none).map_or(0.0, |m| (ahead / m.most.max(1.0)).min(1.0))
     }
     /// The most it may go here.
     fn most(&self) -> Option<Most> {
@@ -223,9 +230,9 @@ impl Piloting {
         let here = self.here()?;
         let over = self.high.unwrap_or(self.flying.ship.at[1]);
         if !self.flying.ship.flies {
-            return Some(Most { most: limits_of(&FLIGHT, over, 0.0).0.forward, least: None, by: None });
+            return Some(Most { most: limits_of(self.flying.ship.flight(), over, 0.0).0.forward, least: None, by: None });
         }
-        let [least, most] = Rules::of(here, self.bodies(), 1.0, &FLIGHT).level(over);
+        let [least, most] = Rules::of(here, self.bodies(), 1.0, self.flying.ship.flight()).level(over);
         let most = self.flying.helped.map_or(most, |m| m.max(most));
         Some(Most { most, least: Some((least / most.max(1.0)).min(1.0)), by: None })
     }

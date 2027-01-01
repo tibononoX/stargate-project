@@ -4,11 +4,11 @@
 //! step where space begins. Its own speed stays a real one, the one gravity
 //! pulls on; what the drive adds is the drive's alone, gone at once when it is powered off. Far out it is kept from the body whose pull holds
 //! it, in the system's axes, still among the stars; near a moon it is carried with it, and with its ground's turning. Pure.
-use base::sums::{acos, asin, cos, exp, length, power, sin};
+use base::sums::{acos, cos, exp, length, power, sin};
 
 use crate::aloft::{Aloft, quat_of};
 use crate::ship::{FIRM, Flight, Q, V3, add, closing_at, cross, dot, guard_of, limits_of, times, unit};
-use crate::space::{Body, COMES, CRUISE_LEAST, CRUISE_TOP, FALL, GROW, GROW_NEAR, SHEDS, Which, allowed_in, held_for};
+use crate::space::{Body, COMES, CRUISE_LEAST, CRUISE_TOP, FALL, GROW, GROW_NEAR, SHEDS, WELL_TIME, Which, allowed_in, held_for};
 
 /// Space mode's most comes in from the top of its world's air out to so many times as high again over it.
 pub const SPACE_BLEND: f64 = 1.0;
@@ -155,7 +155,8 @@ pub fn space_most<'a>(bodies: &'a [Body], at: V3, ahead: V3, meets: &dyn Fn(&Bod
 }
 /// The same, each body told with how it is met.
 pub fn space_most_of<'a>(bodies: impl Iterator<Item = (&'a Body, Meets)>, at: V3, ahead: V3, f: &Flight) -> (f64, Option<&'a Body>) {
-    let (mut most, mut by) = (CRUISE_TOP, None);
+    // (Open space's most is a slower ship's by as much as it is slower at a body.)
+    let (mut most, mut by) = (CRUISE_TOP * (WELL_TIME / f.nears).min(1.0), None);
     for (b, Meets { helps, ground, own, held, .. }) in bodies {
         let height = length([at[0] - b.at[0], at[1] - b.at[1], at[2] - b.at[2]]) - b.radius - ground;
         let stops = own.min(closing_at(height, guard_of(f)));
@@ -170,10 +171,10 @@ pub fn space_most_of<'a>(bodies: impl Iterator<Item = (&'a Body, Meets)>, at: V3
 pub fn drive_to(throttle: f64, most: f64, own: f64, share: f64) -> f64 {
     (throttle.min(1.0).max(0.0) * most - if own > 0.0 { own } else { share * own }).max(0.0)
 }
-/// How soon its speed grows by as much again and more (e times), s: longer near a body, so that it leaves it evenly; from a radius over it, as in open space.
-pub fn grows_in(bodies: &[Body], at: V3) -> f64 {
+/// How soon its speed grows by as much again and more (e times), s, a heavier ship's later (`Flight::grows`): longer near a body, so that it leaves it evenly; from a radius over it, as in open space.
+pub fn grows_in(bodies: &[Body], at: V3, f: &Flight) -> f64 {
     let near = bodies.iter().map(|b| (length([at[0] - b.at[0], at[1] - b.at[1], at[2] - b.at[2]]) - b.radius) / b.radius.max(1.0)).fold(1.0, f64::min).max(0.0);
-    GROW_NEAR + (GROW - GROW_NEAR) * near * near * (3.0 - 2.0 * near)
+    f.grows * (GROW_NEAR + (GROW - GROW_NEAR) * near * near * (3.0 - 2.0 * near))
 }
 /// From rest it grows as if it went already at so much of the most there, never over `CRUISE_LEAST`.
 const FROM_REST: f64 = 0.05;
@@ -258,38 +259,6 @@ pub fn coasts_on(bodies: &[Body], at: V3, v: V3, meets: &dyn Fn(&Body) -> Meets,
         }
     }
     if goes > most { (most + (goes - most) * exp(-dt / FALL)) / goes } else { 1.0 }
-}
-/// How much of its sun it sees from where it is, 0 to 1: all of it unless a body stands between. `sun`, `bodies`: where each is and its radius.
-pub fn sun_shown(at: V3, sun: (V3, f64), bodies: &[(V3, f64)]) -> f64 {
-    let to = add(sun.0, at, -1.0);
-    let far = length(to);
-    if far.is_nan() || far <= 0.0 {
-        return 1.0;
-    }
-    let way = [to[0] / far, to[1] / far, to[2] / far];
-    let sun_wide = asin((sun.1 / far).min(1.0));
-    let mut shown: f64 = 1.0;
-    for (b_at, radius) in bodies {
-        let off = add(*b_at, at, -1.0);
-        let d = length(off);
-        // (Only what is nearer than the sun, its way.)
-        if d.is_nan() || d <= *radius || d > far || dot(off, way) <= 0.0 {
-            if d <= *radius {
-                return 0.0;
-            }
-            continue;
-        }
-        let wide = asin((radius / d).min(1.0));
-        let apart = acos((dot(off, way) / d).min(1.0).max(-1.0));
-        if apart >= wide + sun_wide {
-            continue;
-        }
-        let most = power(wide / sun_wide.max(1e-12), 2.0).min(1.0);
-        let lo = (wide - sun_wide).abs();
-        let t = ((apart - lo) / (wide + sun_wide - lo).max(1e-12)).max(0.0).min(1.0);
-        shown = shown.min(1.0 - most * (1.0 - t * t * (3.0 - 2.0 * t)));
-    }
-    shown
 }
 /// How far over a body's surface it is put back when it has come into it, m.
 pub const KEPT_OVER: f64 = 3.0;

@@ -6,9 +6,9 @@ use std::sync::Arc;
 use base::sums::{atan2, cos, length, round, sin, smooth};
 use core::f64::consts::PI;
 use forms::rocks::kinds::Turned;
-use forms::rocks::shape::{SIDE, Shape};
+use forms::rocks::shape::{Open, SIDE, Shape};
 
-use crate::foot::Solid;
+use crate::foot::{Outline, Solid};
 
 /// How a stone of a kind came to rest (`forms::rocks::kinds::Stone`): how it is turned, how far aslant on its ground.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -83,6 +83,21 @@ fn height_in(shape: &Shape, x: f64, z: f64) -> f64 {
     if weight > 0.0 { sum / weight } else { at(i, j) }
 }
 impl RockHere {
+    /// Whether a place of the chart lies in under it for one whose feet are at `y`: its underside there higher than they are.
+    pub fn roofs(&self, [x, y, z]: [f64; 3]) -> bool {
+        let Some(open) = &self.shape.open else { return false };
+        // (Where its top is, so that both are asked of one cell.)
+        let [u, _, w] = self.own([x, self.top(x, z).max(y), z]);
+        let cell = |v: f64| ((v + self.shape.half) / (2.0 * self.shape.half) * SIDE as f64).floor();
+        let (i, j, side) = (cell(u), cell(w), SIDE as f64);
+        let under = if i < 0.0 || j < 0.0 || i >= side || j >= side { -1.0 } else { f64::from(open.under[j as usize * SIDE + i as usize]) };
+        under > 0.0 && self.placed(&[u as f32, under as f32, w as f32])[1] > y + 0.5
+    }
+    /// A place of the chart in its own frame.
+    fn own(&self, p: [f64; 3]) -> [f64; 3] {
+        let d: [f64; 3] = core::array::from_fn(|k| (p[k] - self.at[k]) / self.size);
+        core::array::from_fn(|k| self.to[3 * k] * d[0] + self.to[3 * k + 1] * d[1] + self.to[3 * k + 2] * d[2])
+    }
     /// How high its top is over a place of the chart, m; none of it there: minus infinity. The way straight down there, taken into its own frame
     /// and met with its top: a few steps, for it leans a little at most.
     pub fn top(&self, x: f64, z: f64) -> f64 {
@@ -106,28 +121,79 @@ impl RockHere {
     }
     /// Each of its pieces as whoever walks meets it: its outline where it lies, its top over each place of it.
     pub fn solids(self: &Arc<RockHere>, into: &mut Vec<Solid>) {
-        for (outline, peak) in &self.shape.pieces {
-            let hull = hull_of(outline.chunks_exact(3).map(|p| self.placed(p)).map(|p| [p[0], p[2]]).collect());
-            let top = self.placed(peak)[1];
-            let ends = |k: usize, most: bool| hull.iter().map(|p| p[k]).fold(if most { f64::NEG_INFINITY } else { f64::INFINITY }, if most { f64::max } else { f64::min });
-            let rock = self.clone();
-            into.push(Solid {
-                x0: ends(0, false),
-                x1: ends(0, true),
-                z0: ends(1, false),
-                z1: ends(1, true),
-                top0: top,
-                top1: top,
-                low: None,
-                poly: Some(hull.iter().flatten().copied().collect()),
-                surface: Some(Arc::new(move |x, z| rock.top(x, z))),
-            });
+        if let Some(open) = &self.shape.open {
+            self.stands(open, into);
+        }
+        for (outline, peak) in self.shape.pieces.iter().skip(usize::from(self.shape.open.is_some())) {
+            into.push(self.solid(outline.chunks_exact(3).map(|p| self.placed(p)), (self.placed(peak)[1], None), self.shape.open.is_none()));
+        }
+    }
+    /// A part of it as whoever walks meets it: what holds these places seen from above, its peak, its underside; its top as the
+    /// whole rock's is there, or level (what lies under another part of it).
+    fn solid(self: &Arc<RockHere>, places: impl Iterator<Item = [f64; 3]>, (top, low): (f64, Option<f64>), whole: bool) -> Solid {
+        let hull = hull_of(places.map(|p| [p[0], p[2]]).collect());
+        let ends = |k: usize, most: bool| hull.iter().map(|p| p[k]).fold(if most { f64::NEG_INFINITY } else { f64::INFINITY }, if most { f64::max } else { f64::min });
+        let rock = self.clone();
+        Solid {
+            x0: ends(0, false),
+            x1: ends(0, true),
+            z0: ends(1, false),
+            z1: ends(1, true),
+            top0: top,
+            top1: top,
+            low,
+            poly: Some(Outline::Many(hull.iter().flatten().copied().collect())),
+            surface: whole.then(|| -> Arc<dyn Fn(f64, f64) -> f64 + Send + Sync> { Arc::new(move |x, z| rock.top(x, z)) }),
+        }
+    }
+    /// What one goes in under: slices of it as thick as a man, each by what of it is as low as he is tall; then its underside, in squares.
+    fn stands(self: &Arc<RockHere>, open: &Open, into: &mut Vec<Solid>) {
+        let (half, tall) = (self.shape.half, PASSES / self.size);
+        let many = (self.size / SLICE).ceil().max(4.0);
+        let peak = self.placed(&[0.0, 2.0 * half as f32, 0.0])[1];
+        for i in 0..many as usize {
+            let x = [i, i + 1].map(|i| 2.0 * half * i as f64 / many - half);
+            let of = |t: &[[f32; 3]; 3]| cut(&cut(&cut(&t.map(|p| p.map(f64::from)), 0, x[0], 1.0), 0, x[1], -1.0), 1, tall, -1.0);
+            let places: Vec<[f64; 3]> = open.low.iter().flat_map(of).filter(|p| p[1] > -0.02).collect();
+            if places.len() > 2 {
+                into.push(self.solid(places.iter().map(|p| self.placed(&p.map(|v| v as f32))), (peak, None), true));
+            }
+        }
+        const EACH: usize = 4;
+        let cell = 2.0 * half / SIDE as f64;
+        for (i, j) in (0..SIDE / EACH).flat_map(|j| (0..SIDE / EACH).map(move |i| (i * EACH, j * EACH))) {
+            let lows = || (0..EACH * EACH).map(|k| f64::from(open.under[(j + k / EACH) * SIDE + i + k % EACH])).filter(|u| *u > tall);
+            let low = lows().fold(f64::INFINITY, f64::min);
+            if low.is_finite() {
+                let ends = [i, i + EACH, j, j + EACH].map(|k| k as f64 * cell - half);
+                let corners = [[ends[0], ends[2]], [ends[1], ends[2]], [ends[1], ends[3]], [ends[0], ends[3]]].map(|[x, z]| self.placed(&[x as f32, low as f32, z as f32]));
+                let low = corners.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min);
+                into.push(self.solid(corners.into_iter(), (peak, Some(low)), true));
+            }
         }
     }
 }
-/// The highest of the rocks' tops over a place of the chart, m; no rock there: minus infinity.
-pub fn rocks_top(rocks: &[Arc<RockHere>], x: f64, z: f64) -> f64 {
-    rocks.iter().fold(f64::NEG_INFINITY, |top, r| top.max(r.top(x, z)))
+/// One goes in under what is so high over the ground, m; what he goes in under is met in slices so thick, m.
+const PASSES: f64 = 2.1;
+const SLICE: f64 = 0.8;
+/// What of a polygon lies past a place along one of its axes, on the side told.
+fn cut(of: &[[f64; 3]], axis: usize, at: f64, side: f64) -> Vec<[f64; 3]> {
+    let mut out = Vec::with_capacity(of.len() + 2);
+    for (i, a) in of.iter().enumerate() {
+        let b = &of[(i + 1) % of.len()];
+        let [u, v] = [a, b].map(|p| (p[axis] - at) * side);
+        if u >= 0.0 {
+            out.push(*a);
+        }
+        if (u >= 0.0) != (v >= 0.0) {
+            out.push(core::array::from_fn(|k| a[k] + (b[k] - a[k]) * u / (u - v)));
+        }
+    }
+    out
+}
+/// The highest of the rocks' tops over a place of the chart, m, for one whose feet are at `y`: none of what he is in under; no rock there: minus infinity.
+pub fn rocks_top(rocks: &[Arc<RockHere>], [x, y, z]: [f64; 3]) -> f64 {
+    rocks.iter().filter(|r| !r.roofs([x, y, z])).fold(f64::NEG_INFINITY, |top, r| top.max(r.top(x, z)))
 }
 /// A set of points' outline seen from above (Andrew's monotone chain), going one way round.
 fn hull_of(mut points: Vec<[f64; 2]>) -> Vec<[f64; 2]> {
@@ -152,8 +218,11 @@ fn hull_of(mut points: Vec<[f64; 2]>) -> Vec<[f64; 2]> {
 /// Something round (a stump) as whoever walks meets it: a post of eight sides round its middle, so tall none climbs it (today's `roundSolid`: 99 m
 /// over the gate's ground).
 pub fn round_solid(x: f64, z: f64, r: f64) -> Solid {
-    let poly: Vec<f64> = (0..16).map(|k| ((k >> 1) as f64 * core::f64::consts::PI / 4.0, k % 2 == 1)).map(|(a, odd)| if odd { z + r * sin(a) } else { x + r * cos(a) }).collect();
-    Solid { poly: Some(poly.into()), ..Solid::boxed([x - r, x + r], [z - r, z + r], 99.0) }
+    let poly = core::array::from_fn::<f64, 16, _>(|k| {
+        let a = (k >> 1) as f64 * core::f64::consts::PI / 4.0;
+        if k % 2 == 1 { z + r * sin(a) } else { x + r * cos(a) }
+    });
+    Solid { poly: Some(Outline::few(poly)), ..Solid::boxed([x - r, x + r], [z - r, z + r], 99.0) }
 }
 /// The same standing on ground `foot` m high (a stump, a tree's trunk): as tall over it, wherever its ground is (today's posts are 99 m over the gate's
 /// ground: on land higher than that, one walked through them); its eight sides round its circle, not in it, so none walks into its bark (by a big

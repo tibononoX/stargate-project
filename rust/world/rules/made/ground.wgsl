@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: badlands, fires, glade, grassSeen, ice, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, stains, sums, world
+//! uses: badlands, fires, glade, grassSeen, ice, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, rockWalls, shoresSeen, stains, sums, world
 
 // Which of its volcanoes lie on its piece (fire.ts), a bit each.
 var<private> v_fires: i32;
@@ -117,9 +117,31 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
     t1_ = 0.0;
   }
   wetTide_ = t1_;
+  // (Not round a wall of rock, where what tells it fades out over a point or two, canyons.wgsl `canyonTold_`: read as a low place's washed ground it drew an orange rim along every cliff. Nor
+  // round a badland's bare sides, told as both: a brown band ran along its whole rim. Only where it is as dry as that, and by its forms themselves: a plain's, told by their means from
+  // afar as a little of both, lost all their colours.)
+  let rims_: f32 = (1.0 - smoothstep(0.95, 1.2, wets)) * (1.0 - lost(px, 22.0));
+  let part_: f32 = pieceForm_.y / max(pieceForm_.x, 0.01);
+  let rim_: f32 = smoothstep(0.3, 0.38, part_) * (1.0 - smoothstep(1.3, 1.6, part_)) * (1.0 - smoothstep(0.86, 0.98, pieceForm_.x + pieceForm_.y));
+  // (Told as much of each, a bare side hardly begun: read as low alone, it drew a stream's bed.)
+  let begun_: f32 = smoothstep(0.68, 0.78, part_) * (1.0 - smoothstep(1.2, 1.45, part_)) * (1.0 - smoothstep(1.03, 1.2, pieceForm_.x + pieceForm_.y));
+  // (Taken off in `formed_`, which tells a wall by what is told whole: by what was left of it the two let a strip through between them, a thin orange ring: ticket 236.)
   formTold_ = pieceForm_;
+  shoreTold_ = shoreEdge_(q, way, px);
+  rimOut_ = pieceBoth_ * rims_ * max(rim_, begun_);
+  besideWall_ = pieceBoth_;
+  noWash_ = pieceBoth_ * rims_;
   plainHere_ = frozenPlain_(warm, summer, wetTan_ * wetTan_) * (1.0 - smoothstep(0.0002, 0.0008, wetTan_ * wetTan_));
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
+  // (A meadow, told a little low and a little high all over, meadows.wgsl: turf holds on its banks however steep, neither rock nor grit shows through it, but where a wall of rock begins.)
+  loose_ = max(loose_, (cw5_ + cw6_) * smoothstep(0.02, 0.07, min(pieceForm_.x, pieceForm_.y)) * (1.0 - smoothstep(0.0, 0.2, pieceRock_)));
+  // (Nor rock nor grit through a shore's sand.)
+  loose_ = max(loose_, shoreTold_);
+  // (Nor does the snow that lies all year on a wall's face: what falls there now, below.)
+  let faces_: f32 = wallHere_ * (1.0 - smoothstep(0.42, 0.74, n.y));
+  cw1_ += faces_ * cw0_;
+  cw0_ *= 1.0 - faces_;
+  lines_.y *= 1.0 - faces_;
   // (Such a moon's ice lies over its rock, as from afar (globe.wgsl groundAt): by how high it stands all its ground was bare rock's (steepOver), and a moon
   // of ice, pale from afar, went dark as one came near.)
   if (world_.R_ < ROCK_UNDER_) {
@@ -310,15 +332,19 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
   // (Longer in what lies low by its land's own forms, blown off what stands high: forms.wgsl. Its edge in patches of 47, 13 and 3 m, as it thaws and as it first falls
   // (soils.wgsl `ragged_`): it ended in smooth ovals, 2026-12-26; as soft as those are wide where they are too fine to be seen.)
-  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_ - cw0_ * iceWarms_() + 1.6 * pieceForm_.x - 0.8 * pieceForm_.y + 5.0 * ragged_, mix(0.3, 1.4, smoothstep(4.0, 40.0, px))) * (1.0 - 0.45 * pieceForm_.y);
+  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_ - iceWarms_(cw0_) + 1.6 * pieceForm_.x - 0.8 * pieceForm_.y + 5.0 * ragged_, mix(0.3, 1.4, smoothstep(4.0, 40.0, px))) * (1.0 - 0.45 * pieceForm_.y);
   // (None lies on a hot springs' warm ground, nor on a flow still hot: docs/biomes-plan/04.)
   if (burns()) {
     snowNow_ *= (1.0 - smoothstep(-28.0, -6.0, fireField_)) * select(1.0, 1.0 - clamp(fireEdge_, 0.0, 1.0), fireYears_ < 4.0);
   }
   // (It lies on bare rock too, but where that is steep, as the far land has it: near, the rock was laid over it. Under both none of its covers is asked, `bareAll_`.)
-  let lain_: f32 = snowNow_ * smoothstep(0.70, 0.82, n.y);
+  // (From some 40 degrees on it slides off: that edge in the same patches as its others, or a steep shoulder of the land was a soft brown blot on whole snow, ticket 294.)
+  let slides_: f32 = mix(0.02, 0.06, smoothstep(4.0, 40.0, px));
+  let lain_: f32 = snowNow_ * smoothstep(0.76 - slides_, 0.76 + slides_, n.y + 0.3 * ragged_);
   snowNow_ = mix(snowNow_, 1.0, lines_.x * smoothstep(0.0, 0.1, lain_));
   lines_.x *= 1.0 - lain_;
+  // (None holds on a wall's face, only on its ledges and on what fell from it: it was one white sheet with its joints drawn on it, 2026-12-29.)
+  snowNow_ *= 1.0 - faces_;
 }
 
 // (The ground at one's feet: the far land's own covers under its detail, its snow lying now among them, docs/land-up-close-plan/10 R1.)
@@ -386,7 +412,9 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
   if (!hid_) {
     stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5)), 0.5, max(fades(px, 190.0), 0.75 * smoothstep(1.0, 6.0, px))));
   }
-  soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));
+  // (A wall's by its beds: rockWalls.wgsl.)
+  stone_ *= rockTone_;
+  soil_ = mix(soilOf(tops_, px), 1.0, max(max(max(bared_, mudK_), 0.8 * stony_), fell_));
   farRoughWide(q);
 }
 
@@ -406,7 +434,9 @@ var<private> stoodHere_: f32 = 0.0;
 
 fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, wood: ptr<function, f32>) -> vec3f {
   var turf: vec4f = vec4f(0.0);
-  if (plantsOn_) {
+  // (Rock, or ice, all over it, and no crown: nothing of what grows is seen, nor what lies under it.)
+  let bare: bool = crownsC_ <= 0.0 && max(max(lines.x, lines.y), max(cw0_, cw1_)) >= 1.0;
+  if (plantsOn_ && !bare) {
     turf = turfAt(q, p);
     // (Its woods where its cover is woods, standing as the far land's and the trees' (biomeKit.ts stand): none over the tree line, its grass grown back there.)
     let wild: f32 = turf.y;
@@ -415,8 +445,8 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
     turf.x *= (1.0 - lines.x) * (1.0 - lines.y);
     turf.y *= (1.0 - lines.x) * (1.0 - lines.y);
   }
-  *wood = turf.y;
-  stoodHere_ = turf.y;
+  *wood = turf.y * tideOpen_();
+  stoodHere_ = *wood;
   // (Its grass the far land's meadow, drier and greener patch by patch round it: their mean the meadow's.)
   let grass: vec3f = meadow_ * mix(vec3f(0.78, 0.93, 0.8), vec3f(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3f(0.93, 0.985, 0.875);
   // Earth, darker where it is damp; under the trees, needles and dead leaves.
@@ -424,15 +454,21 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
   let left: f32 = stainLeft_(2.15, fine);
   let grain: f32 = 0.5 + left * (lookAt_(9, LOOK9_, q, 37) - 0.5);
   let earth: vec3f = soilC_ * (0.9 + 0.2 * grain);
-  // (Little in an old stream's bed: bare wet earth.)
+  // (Little in an old stream's bed: bare wet earth. Next to none under a mangrove, whose tide takes it: `tideOpen_`.)
   let under_: f32 = smoothstep(0.15, 0.6, (*wood)) * (1.0 - 0.75 * bedOfWoods_());
   under_g = under_;
-  let under: vec3f = mix(earth, fr.u_floor * (1.0 + 0.2 * left * (lookAt_(10, LOOK10_, q, 38) - 0.5)), under_);
+  var under: vec3f = earth;
+  if (under_ > 0.0) {
+    under = mix(earth, fr.u_floor * (1.0 + 0.2 * left * (lookAt_(10, LOOK10_, q, 38) - 0.5)), under_);
+  }
   // (None where its covers grow none: under a thin taiga's trees it had grown all the same, 2026-12-16.)
   let grown: f32 = turf.x * (1.0 - smoothstep(0.1, 0.3, steep)) * (1.0 - smoothstep(0.5, 1.0, soil_));
   grown_g = grown;
   // (No flat flecks strewn over it any more, blades, leaves and grit: its paints have their own, and its stones are laid, ground/stones_laid.wgsl.)
-  var c: vec3f = mix(under, grass, smoothstep(0.3, 0.55, grown + 0.35 * (same(p / 0.31, 39) - 0.5)));
+  var c: vec3f = under;
+  if (grown > 0.12) {
+    c = mix(under, grass, smoothstep(0.3, 0.55, grown + 0.35 * (same(p / 0.31, 39) - 0.5)));
+  }
   // (Its bare soil, as the far land's open ground has it.)
   c = mix(c, earth, soil_ * (1.0 - under_));
   // (A cut's bare side of peat: forms.wgsl.)

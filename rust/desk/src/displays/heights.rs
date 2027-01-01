@@ -7,7 +7,7 @@ use base::jobs::{At, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
 use world::other_world::Which;
 use world::patch::trees::{Tile, tile_at};
-use world::tiles::{Lists, TileKey, TileNumbers};
+use world::tiles::{TileKey, TileNumbers};
 use world::worlds::{Ground, Here, Placed};
 
 use super::small::V3;
@@ -27,14 +27,15 @@ const STEPS: usize = 40;
 pub struct Reads {
     of: Option<(Which, usize)>,
     ground: Option<Ground>,
-    lists: Lists,
     squares: Vec<(TileKey, Arc<TileNumbers>)>,
     keys: Vec<TileKey>,
     tile: Option<Tile>,
+    /// How many squares it has asked for, of this world and of others: what its reads cost, whatever else the computer is at.
+    pub asked: usize,
 }
 impl Default for Reads {
     fn default() -> Reads {
-        Reads { of: None, ground: None, lists: Lists::default(), squares: Vec::with_capacity(SQUARES + 1), keys: Vec::with_capacity(8), tile: None }
+        Reads { of: None, ground: None, squares: Vec::with_capacity(SQUARES + 1), keys: Vec::with_capacity(8), tile: None, asked: 0 }
     }
 }
 impl Reads {
@@ -57,7 +58,8 @@ impl Reads {
                     if self.squares.len() >= SQUARES {
                         self.squares.remove(0);
                     }
-                    self.squares.push((*key, p.mapped.square(*key, &mut self.lists)));
+                    self.asked += 1;
+                    self.squares.push((*key, p.mapped.square(*key)));
                 }
             }
             self.tile = Some(tile);
@@ -119,7 +121,7 @@ impl Heights {
         self.kept = [None; KEPT];
     }
     /// A frame: what was read laid on the card, the piece looked at asked for.
-    pub fn beat(&mut self, pool: &Pool, place: &Arc<Placed>, queue: &wgpu::Queue, scene: &Scene) {
+    pub fn beat(&mut self, pool: &Pool, place: &Arc<Placed>, queue: &draw::writes::Queue, scene: &Scene) {
         if let Some((r, slot)) = self.asked {
             let first = FIRST + slot * SIDE * SIDE;
             match self.hand.take(|room| room.ends.inspect(|_| scene.solids_high(queue, first, &room.out))) {

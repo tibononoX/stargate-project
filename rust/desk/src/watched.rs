@@ -252,8 +252,7 @@ impl Watch {
         let lasts = day_words(f.pace().speed(day), day).map_or(String::new(), |d| format!(", a day in {d}"));
         out.push(Row("Clock", format!("hour {:.2} at the gate{lasts}", hour.heavens.hour)));
         let sun = hour.sun.at[1].clamp(-1.0, 1.0).asin().to_degrees();
-        let weather = hour.weather.as_ref().map_or(String::new(), |w| format!(", {}", format!("{:?}", w.kind).to_lowercase()));
-        out.push(Row("Light", format!("sun {:.0}\u{b0} {}{weather}", sun.abs(), if sun < 0.0 { "under" } else { "up" })));
+        out.push(Row("Light", format!("sun {:.0}\u{b0} {}, {}", sun.abs(), if sun < 0.0 { "under" } else { "up" }, hour.weather.word())));
         let sea = f.over.under.sea().map_or(String::new(), |s| format!(", {} over the sea", metres(f.at.y - s)));
         out.push(Row("Height", format!("{}{sea}", metres(f.high()))));
         if facts.which.body == Body::Gate {
@@ -307,7 +306,7 @@ mod said {
     }
     pub fn seat(f: &Flown) -> Option<String> {
         let k = f.boarding.as_ref()?.sitting.as_ref()?.place;
-        (k != sim::seated::pilot()).then(|| round::seat(k))
+        (k != sim::seated::pilot_of(f.craft())).then(|| round::seat(f.craft(), k))
     }
 }
 #[cfg(not(feature = "driven"))]

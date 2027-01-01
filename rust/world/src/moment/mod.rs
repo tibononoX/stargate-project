@@ -2,14 +2,18 @@
 mod cells;
 pub mod gate_foot;
 pub mod gate_worn;
+pub mod ship_aged;
+pub mod ship_worn;
 mod light;
 mod meadow;
 pub use meadow::Blows;
 mod place;
+pub mod ran;
 pub mod suns;
 mod things;
 pub mod trodden;
 mod under;
+pub mod waves;
 mod woods;
 
 use std::sync::Arc;
@@ -32,6 +36,7 @@ use crate::worlds::{Placed, Squares};
 pub use light::{CARRIED, LAMP_LOWEST, LAMP_SKY, Lamp, Light, USED, Used, When};
 /// A room the eye is in, as its `Light` is told it.
 pub use crate::sky::eye::Room;
+pub use crate::sky::SHEET;
 pub use woods::Woods;
 pub use place::{At, Chart, LOOKS, moved_by};
 pub use under::{Reach, Under};
@@ -88,8 +93,19 @@ pub struct Moment {
     pub opened: f64,
     /// The other planets' airs, a row each.
     pub airs: [[V4<f32>; AIR_TEXELS]; PLANETS],
+    /// The sea's waves: what makes them, what reads them.
+    pub waves: (waves::Ask, waves::Told),
+    /// The water simulated near the eye.
+    pub ran: ran::Ask,
     /// From the eye to the picture of the land's shadow the far air asks, and how much of it shows (`AirShade`).
     pub air_sees: ([f32; 16], f32),
+}
+/// Whether a sun so high in the sky (a sine) may be seen, and so what stands before it is counted: over the edge of the world under the eye, which from so high
+/// (radii) lies far under the level. (By the level alone, a sun between the two was seen and not counted: in orbit its glare came through the ships' walls, as
+/// strong as it was last seen; the owner, 2026-12-29.)
+fn looked_for(sine: f64, radius: f64, high: f64) -> bool {
+    let edge = (1.0 - 1.0 / (1.0 + high.max(0.0)).powi(2)).max(0.0).sqrt();
+    sine >= -edge - 2.0 * radius - 0.02
 }
 /// The woods' crowns as their trees' own pictures have them (`desk/src/crowns.rs`, read once the pool's are made); or a view of today's, where the
 /// land alone is held to it.
@@ -122,6 +138,8 @@ pub struct Over {
     pub air_shade: AirShade,
     pub woods: Woods,
     pub back: Back,
+    pub waves: waves::Waves,
+    pub ran: ran::Ran,
     /// What its ground is painted of (`Mapped::stuff`).
     pub stuff: (i32, f32),
     /// Seconds told so far.
@@ -132,7 +150,7 @@ pub struct Over {
 impl Over {
     /// None: its system cannot say where it is. Some tenth of a second's work: aside.
     pub fn new(place: Arc<Placed>, land: Land) -> Option<Over> {
-        Some(Over { light: Light::new(&place)?, stuff: place.mapped.stuff(), under: Under::new(place), land, shade: Shade::default(), air_shade: AirShade::default(), woods: Woods::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
+        Some(Over { light: Light::new(&place)?, stuff: place.mapped.stuff(), waves: waves::Waves::new(place.mapped.map.size), ran: ran::Ran::default(), under: Under::new(place), land, shade: Shade::default(), air_shade: AirShade::default(), woods: Woods::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
     }
     pub fn place(&self) -> &Arc<Placed> {
         &self.under.place
@@ -145,6 +163,7 @@ impl Over {
     pub fn told_so_far(&mut self, s: f64) {
         self.under.came_by(s - self.clock);
         self.clock = s;
+        self.waves.afresh(s);
         self.shaded_anew();
     }
     /// Its shadows, the land's own and those of what stands, drawn again at the next beat: the pictures they were in are gone (a lost card's).
@@ -189,6 +208,7 @@ impl Over {
     /// Its sky, its light and its land at a time; its pieces have been chosen (`land.beat`).
     pub fn at(&mut self, at: &At, v: &View, squares: &Squares, when: &When, out: &mut Moment) {
         self.under.lean = self.place().clock().lean(when.time);
+        self.under.storm = self.light.sky.weather.wind;
         self.under.read(at.up, squares);
         self.clock += when.since;
         let (eye, f) = (self.eye(at, v.walks), &mut *out.frame);
@@ -198,6 +218,13 @@ impl Over {
         self.under.wet(here.0, at.y);
         self.under.time = when.played / 1000.0;
         self.under.give(at, v, eye.aloft, squares, self.clock, f);
+        let water = at.y - if here.0.water > 0.0 { here.0.bed + here.0.water } else { self.under.sea().unwrap_or(self.under.high) };
+        self.waves.beat(&self.under.place, (&self.under.chart, at.up, water), squares, (self.under.lean, self.under.storm), (when.time, when.since));
+        out.waves = (self.waves.ask, self.waves.told);
+        let (globe, pull) = (&self.under.place.globe, waves::Body::of(&self.under.place).pull);
+        self.ran.beat(&self.waves, (&self.under.chart, at.up), [water, at.y - globe.land[0]], self.under.deep > 0.0, [globe.radius, pull], when.since);
+        out.ran = self.ran.ask;
+        self.land.apart = self.waves.reach(water);
         self.woods.give((here.0, self.under.high), when.since, f);
         (f.u_paint_rock, f.u_paint_life) = self.stuff;
         // (Not there: said again each time. The frame is the last world's too, and by its word the near ground of one opened after it was painted from
@@ -210,7 +237,8 @@ impl Over {
         let sun = &self.light.hour.sun;
         let [x, y, z] = sun.glare;
         out.shafts = self.light.sky.shafts(&self.light.hour, &eye).map(|c| c as f32);
-        out.sun = if y < -2.0 * sun.radius - 0.02 { [0.0; 4] } else { [x as f32, y as f32, -z as f32, sun.radius as f32] };
+        let looked = looked_for(y, sun.radius, at.y / self.radius());
+        out.sun = if looked { [x as f32, y as f32, -z as f32, sun.radius as f32] } else { [0.0; 4] };
         // (Its glare and its rays are laid over what the water has let through: none from under it.)
         if self.under.deep > 0.0 {
             (out.shafts, out.sun, f.u_glare.w, f.u_sunsGlare) = ([0.0; 3], [0.0; 4], 0.0, bytemuck::Zeroable::zeroed());
@@ -237,7 +265,7 @@ impl Over {
             (f.u_landSee, f.u_landShaded) = (bytemuck::cast(see), if hills { shows } else { 0.0 });
             self.suns.beat(l.from, bright, [x, at.y, z], at.yaw, v.walks);
             self.suns.beat_beside(if l.soft { Default::default() } else { l.beside }, bright, [x, at.y, z], v.walks);
-            self.suns.give(f);
+            self.suns.give(f, l.wide);
         }
         *out.sky = *out.frame;
         self.light.give_own(&eye, &seen, &mut out.sky);
@@ -245,11 +273,22 @@ impl Over {
         out.airs = planet_airs(&self.light.hour.planets);
         out.faces = self.light.sky.give_faces(&self.light.hour, &eye, &seen, self.light.room);
         if let Some(l) = light {
-            out.faces.lit_beside(&l, self.suns.beside_there(), look.and_then(|_| self.light.beside_out_there()));
+            out.faces.lit_beside(&l, self.suns.beside_there(), look.and_then(|_| self.light.beside_out_there(eye.y)));
         }
     }
 }
 impl Moment {
+    /// Its suns as they are looked for, its own and two others: the way to each as the land lies, its radius (0: none). The others where they are seen, or as the frame tells them.
+    pub fn suns(&self) -> [[f32; 4]; 3] {
+        let other = |i: usize| {
+            if i as i32 >= self.frame.u_sunCount {
+                return [0.0; 4];
+            }
+            let [x, y, z, _] = self.faces.sun[i + 1].seen;
+            [x, y, -z, self.frame.u_suns[i].w]
+        };
+        [self.sun, other(0), other(1)]
+    }
     /// Bodies of its sky left out of it, their lands drawn in their stead beside this world's by their own scenes (desk/src/beside.rs): `ks`,
     /// their places among the sky's planets (`Light::hour.planets`). From out in space every moon is drawn as the planets are (`Sky::planets`): its
     /// radius there is told below nought, which the sky passes over, and by which the land beside is laid in with its air round it
@@ -276,6 +315,8 @@ impl Default for Moment {
             adapt: 1.0,
             opened: 1.0,
             airs: planet_airs(&[]),
+            waves: Default::default(),
+            ran: Default::default(),
             air_sees: ([0.0; 16], 0.0),
         }
     }
@@ -305,5 +346,14 @@ mod tests {
             assert_eq!([f.u_planets[1].x, f.u_planets[1].y, f.u_planets[1].z, f.u_planets[1].w], [1.0, 0.0, 0.0, -0.01], "its radius below nought, its way kept");
             assert_eq!((f.u_planets[0], f.u_planets[2]), (was[0], was[2]), "the others as they were");
         }
+    }
+
+    /// On the ground a sun is looked for down to the horizon; 400 km over the Earth, down to its edge, 20 degrees under the level.
+    #[test]
+    fn a_sun_is_looked_for_down_to_the_worlds_edge() {
+        let (radius, orbit) = (0.0047, 400.0 / 6371.0);
+        let sine = |degrees: f64| degrees.to_radians().sin();
+        assert!(looked_for(sine(-1.0), radius, 0.0) && !looked_for(sine(-3.0), radius, 0.0));
+        assert!(looked_for(sine(-10.0), radius, orbit) && looked_for(sine(-19.0), radius, orbit) && !looked_for(sine(-24.0), radius, orbit));
     }
 }

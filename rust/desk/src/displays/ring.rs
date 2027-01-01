@@ -1,8 +1,12 @@
 //! The ring that comes while the displays' key is held, and what is wrong, told at the place of the display that tells of it
 //! (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md, steps 2 and 6; the mockup's `ringOut`, `warn`): three arcs, an icon out
 //! past each, a knob where one pushes it; a warning's icon beating, its words beside it, the rail lit under it.
+use core::fmt::Write;
+
 use super::called::{Called, DISPLAYS};
+use super::Flown;
 use super::hand::{Hand, Icon, Look, P2, Say, mix, soft};
+use crate::hud_edge::Mode;
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, WHITE, Words};
 
 const AT: P2 = [792.0, 392.0];
@@ -126,14 +130,42 @@ pub fn ring(h: &mut Hand<'_>, c: &Called, wrong: &Wrong) {
     });
 }
 
+/// The ground met, or the path come down, within so long is told as wrong, s.
+const SOON: [f64; 2] = [60.0, 180.0];
+/// What is wrong, by the display that tells of it.
+pub fn wrong(f: &Flown<'_>) -> Wrong {
+    let mut w = Wrong::default();
+    if f.parts.waits || (f.parts.ramp[1] > 0.0 && f.mode != Mode::Hover) {
+        let mut said = Words::default();
+        let words = match (f.body.craft, f.parts.waits, f.air) {
+            (_, true, None) => "No air outside. Press again",
+            (_, true, Some(p)) if sim::airs::thin(p) >= 1.0 => "Thin air outside. Press again",
+            (sim::craft::Craft::Jumper, true, _) => "Lower the ramp? Press again",
+            (sim::craft::Craft::Jumper, false, _) => "Ramp open",
+            (_, true, _) => "Open the hatch? Press again",
+            (_, false, _) => "Hatch open",
+        };
+        let _ = said.write_str(words);
+        w.said[Icon::Ship as usize] = Some(said);
+    }
+    for (k, words) in [(0, "The ground in "), (1, "Comes down in ")] {
+        if let Some(t) = f.meets[k].filter(|t| *t < SOON[k]) {
+            let mut said = Words::default();
+            let _ = write!(said, "{words}");
+            crate::hud_space::time(t, &mut said);
+            w.said[Icon::Under as usize] = Some(said);
+        }
+    }
+    w
+}
+
 #[cfg(test)]
 mod tests {
-    use core::fmt::Write;
 
     use super::super::sheet::{Rest, Sheet};
     use super::*;
     use crate::hud::{plane_of_the_rail, seated_at};
-    use crate::hud_edge::{Engine, Flight, Laid, Mode, Rail, edge};
+    use crate::hud_edge::{Engine, Flight, Laid, Rail, edge};
     use crate::hud_painter::Painter;
     use crate::hud_words::{over_each_other, words};
 
@@ -162,5 +194,31 @@ mod tests {
             println!("seat {side}: from {:?} to {:?}, over the tabs at {tabs:?}", said.from, said.to);
             assert!(said.to[1] < tabs[1] + 2.0 && said.to[1] > tabs[1] - 40.0, "seat {side}: {:?} by the tabs at {tabs:?}", said.to);
         }
+    }
+    /// The ramp open in flight, the ground met soon, the path come down: told as wrong by the display that shows it; not hovering, nor late enough to wait.
+    #[test]
+    fn what_is_wrong_is_told_by_its_display() {
+        let body = sim::ship::Body::parked([0.0; 3], 0.0);
+        let of = |mode, ramp: f64, meets| {
+            wrong(&Flown {
+                mode,
+                body: &body,
+                high: None,
+                throttle: 0.0,
+                parts: super::super::ship::Parts { engine: true, lights: false, ramp: [ramp, ramp], waits: false, gear: 0.0 },
+                air: None,
+                day: true,
+                meets,
+                dial: super::super::go::Dial::default(),
+                steers: [0.0; 3],
+                ship: None,
+            })
+        };
+        assert_eq!(of(Mode::Hover, 1.0, [None; 2]).is(), [false; 3]);
+        assert_eq!(of(Mode::Flight, 1.0, [None; 2]).is(), [false, true, false]);
+        assert_eq!(of(Mode::Flight, 0.0, [Some(59.0), None]).is(), [false, false, true]);
+        assert_eq!(of(Mode::Flight, 0.0, [Some(61.0), Some(181.0)]).is(), [false; 3]);
+        let w = of(Mode::Space, 0.0, [None, Some(120.0)]);
+        assert_eq!(w.said[Icon::Under as usize].map(|w| w.as_str().starts_with("Comes down in ")), Some(true));
     }
 }

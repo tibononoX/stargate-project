@@ -1,0 +1,17 @@
+# Every player is given the same world from the same seed: nothing that makes it, or moves it, reads a clock or chance. Refused in those crates alone: each says so at the top of its
+# lib.rs, and Cargo.toml allows it in the others, whose jobs are shared out by the clock. (`allow-invalid`: a crate we have not, refused if it comes.)
+disallowed-methods = [
+  { path = "std::time::Instant::now", reason = "a world is the same for every player: take the moment handed in, or time it in a test or from the game" },
+  { path = "std::time::SystemTime::now", reason = "a world is the same for every player: take the moment handed in" },
+  { path = "web_time::Instant::now", reason = "a world is the same for every player: take the moment handed in, or time it in a test or from the game", allow-invalid = true },
+  { path = "web_time::SystemTime::now", reason = "a world is the same for every player: take the moment handed in", allow-invalid = true },
+  { path = "std::hash::RandomState::new", reason = "chance, another at each start: take the seed's own streams, or base::quick for a map", allow-invalid = true },
+  { path = "rand::random", reason = "chance, another at each start: take the seed's own streams", allow-invalid = true },
+  { path = "rand::rng", reason = "chance, another at each start: take the seed's own streams", allow-invalid = true },
+  { path = "rand::thread_rng", reason = "chance, another at each start: take the seed's own streams", allow-invalid = true },
+  { path = "getrandom::fill", reason = "chance, another at each start: take the seed's own streams", allow-invalid = true },
+  { path = "getrandom::getrandom", reason = "chance, another at each start: take the seed's own streams", allow-invalid = true },
+]
+disallowed-types = [
+  { path = "std::hash::RandomState", reason = "chance, another at each start: take the seed's own streams, or base::quick for a map" },
+]

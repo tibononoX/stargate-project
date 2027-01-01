@@ -17,6 +17,10 @@ impl Kept {
         }
         self.0.push((name.to_string(), smaller(p, KEPT.0)));
     }
+    /// The last so many alone.
+    pub fn last(&mut self, many: usize) {
+        self.0.drain(..self.0.len().saturating_sub(many));
+    }
     pub fn ordered(&mut self, names: &[String]) {
         self.0.sort_by_key(|k| names.iter().position(|n| *n == k.0));
     }

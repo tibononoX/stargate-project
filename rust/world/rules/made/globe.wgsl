@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, falls, fires, forms, fromHigh, landTone, thaw, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
+//! uses: apart, bound, falls, fires, forms, fromHigh, landTone, thaw, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -398,7 +398,7 @@ fn takesAt(n: vec4f) -> vec3f {
 fn sunThrough(high: f32, sun: f32) -> vec3f {
   // (An airless world's top 0: every height its ground's.)
   let at: vec2f = vec2f(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / max(fr.u_airs.z, 1e-9), 0.0, 1.0)));
-  let t: vec4f = look_u_through((at * vec2f(255.0, 63.0) + 0.5) / vec2f(256.0, 64.0), 0.0);
+  let t: vec4f = look_u_through((at * vec2f(255.0, 63.0) + 0.5) / vec2f(256.0, 178.0), 0.0);
   return t.w * exp(-t.xyz);
 }
 
@@ -407,8 +407,10 @@ fn manyTimes(high: f32, sun: f32) -> vec3f {
   if (fr.u_manyOn < 0.5) {
     return 0.0035 * smoothstep(-0.16, 0.25, sun) * vec3f(0.7, 0.85, 1.0);
   }
-  let at: vec2f = vec2f(0.5 + 0.5 * sun, clamp(high / fr.u_airs.z, 0.0, 1.0));
-  return look_u_manyTimes((at * 31.0 + 0.5) / 32.0, 0.0).xyz;
+  // (Its columns closer together round the level: 3.7 degrees apart, as they all were, a dusk's sky was up to six times too bright, and by jumps. `pass_many`.)
+  let v: f32 = sign(sun) * (sqrt(0.01 + 3.6 * min(abs(sun), 1.0)) - 0.1) / 1.8;
+  let at: vec2f = vec2f(0.5 + 0.5 * v, clamp(high / fr.u_airs.z, 0.0, 1.0));
+  return look_u_manyTimes((at * vec2f(63.0, 31.0) + 0.5) / vec2f(64.0, 32.0), 0.0).xyz;
 }
 
 fn phaseR(c: f32) -> f32 {
@@ -528,7 +530,7 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
       continue;
     }
     let body: vec3f = carried(fr.u_bodyAt[m], d, fr.u_chart[1]) * fr.u_chart;
-    if (body.y <= -0.1) {
+    if (body.y <= -0.1 && fr.u_bodyLight[m].w < 1.5) {
       continue;
     }
     let bodyLight: vec3f = star * fr.u_bodyLight[m].xyz;
@@ -586,6 +588,12 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let surface: f32 = w.x + fr.u_land.x;
   let lakes: f32 = smoothstep(1.0, 3.0, abs(w.x));
   let sea: f32 = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / shoreWide(0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)), px, m.w * fr.u_land.y, hilled(m.x), n.y)), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / lakeWide(1.0 + 0.01 * px, px, m.w * fr.u_land.y)), lakes);
+  // (All of it sea: none of its land is asked, which the sea was laid over whole. Not in its bakes, whose woods are kept apart.)
+  if (sea >= 1.0 && lakes <= 0.0 && fr.u_globe.w >= 1.5 && bakeWide_ < 0.5) {
+    canopyFar_ = 0.0;
+    woodsFar_ = 0.0;
+    return openSea(seaFirst(d, q, px, n.y, m, w), high, d, q, px, m, w);
+  }
   // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it; its rain. The same climate everywhere, the
   // gate's country too, as its trees have it (globe.ts climateAt; docs/LAND_UP_CLOSE_PLAN.md phase 1, the owner's D4: no noise of its own over it).
   let warm: f32 = m.y - fr.u_land.z * (landHigh_ - m.x - fr.u_land.x);
@@ -717,7 +725,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let woods: f32 = crownsShown(stood_ * wooded, grazes_, 1e9);
   var bareSoil: f32 = cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + 0.07 * cw19_ + cw25_ + cw27_ + cw30_;
   bareSoil = mix(bareSoil, 1.0, 0.8 * stony_);
-  floor_ = floorShare(stood_ * wooded, bareSoil);
+  floor_ = floorShare(stood_ * wooded, bareSoil) * tideOpen_();
   let tundra_: f32 = 0.08 * cw2_;
   let dry: f32 = cw9_;
   // (Its meadows as the near land's on average (glTrial.ts basesAt: MEADOW_MEAN), under their grass as it is seen past its last tufts (grassSeen.ts); its
@@ -851,7 +859,7 @@ fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: ve
   // ground round it lighting what is turned to it, by its own colour. No clouds' shade: none in Play in 3D for now, the owner's request, 2026-12-11.)
   let facing: f32 = dot(n, from_);
   let bands_: f32 = bandsOver(facing, from_.y, px);
-  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.18) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.5) + 1.10 * (facing - bands_)) * 0.75 * hiddenShade(m.w * fr.u_land.y, from_.y, px);
+  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.18) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.5) + 1.10 * (facing - max(bands_, 0.0))) * 0.75 * hiddenShade(m.w * fr.u_land.y, from_.y, px);
   // (An airless world from high up as its dust is, as the other pages' ball of it: docs/real-sky-plan/11 phase 5.)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from_), -1.0, 1.0))), fr.u_dust.z);
@@ -863,7 +871,9 @@ fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: ve
   }
   var c: vec3f = pageLit(reflects(g.xyz) * light, falls_, lit, n, look, open_);
   if (fr.u_globe.w >= 1.5) {
-    return select(c, seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), falls_.ambient, falls_.direct * open_), g.w > 0.0);
+    // (Its water drawn apart from it: what its top gives back is that one's, pass/water.wgsl.)
+    if (g.w <= 0.0 || sunk_ > 0.0) { return c; }
+    return seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), falls_.ambient, falls_.direct * open_);
   }
   // The star in the sea: its light off the water as off a mirror a little rough (Blinn's, as much light as comes in; Schlick's share of it reflected,
   // 2 % straight down, all of it grazing).

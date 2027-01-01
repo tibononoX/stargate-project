@@ -1,7 +1,8 @@
 //! How much of the sun's disc is seen from the eye (today's sunSeen.ts; the owner, 2026-12-21, its glare drawn through the woods as if they were not there):
 //! sixteen points spread over the disc of each of its suns, drawn once all that stands is and the open gate's water (list.rs, the pass "through": before that water
 //! was there, till 2026-12-25, the sun's glare lay over it, and another sun's over all) at the depth nothing drawn has, an occlusion query each, read
-//! a frame or two later. Their share seen holds its glare in the eye and its veil (world::moment::light). Out of the view (its points clipped), as last seen.
+//! a frame or two later. Their share seen holds its glare in the eye and its veil (world::moment::light). Out of the view (its points clipped), as
+//! last seen; from a ship's rooms, as its walls are before it (desk/src/jumpered.rs `suns_behind_walls`).
 use std::cell::Cell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
@@ -36,9 +37,8 @@ enum State {
 }
 
 pub struct SunSeen {
-    /// How much of each disc was seen when last read, 0 to 1; those asked for since.
-    pub seen: [f64; SUNS],
-    asked: [bool; SUNS],
+    /// How many of each disc's points were in the window when last asked for, none where it was not.
+    asked: [usize; SUNS],
     set: wgpu::QuerySet,
     /// The same as the browser has it, which our library does not give a pass (`counted.js`).
     #[cfg(target_arch = "wasm32")]
@@ -61,8 +61,7 @@ impl SunSeen {
         }
         let set = device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("sun seen"), ty: wgpu::QueryType::Occlusion, count: ALL as u32 });
         SunSeen {
-            seen: [1.0; SUNS],
-            asked: [false; SUNS],
+            asked: [0; SUNS],
             #[cfg(target_arch = "wasm32")]
             its: counted::caught(),
             set,
@@ -75,17 +74,18 @@ impl SunSeen {
         }
     }
     /// Asked again once the last is read: `see` as the land's draws have it; `suns` the way to each one's middle in the land's frame, and its radius (0: none).
-    pub fn ask(&mut self, queue: &wgpu::Queue, see: &[f32; 16], suns: [[f32; 4]; SUNS]) {
+    pub fn ask(&mut self, queue: &crate::writes::Queue, see: &[f32; 16], suns: [[f32; 4]; SUNS]) {
         if self.state != State::Idle {
             return;
         }
         let way = |s: [f32; 4]| [0, 1, 2].map(|k| f64::from(s[k]));
-        self.asked = suns.map(|s| s[3] > 0.0 && in_window(see, way(s)));
-        if self.asked == [false; SUNS] {
+        // (Those over the window's edge are drawn nowhere: a disc cut by it was told half hidden in an open sky, and stayed so once out of it.)
+        self.asked = suns.map(|s| if s[3] > 0.0 && in_window(see, way(s)) { spots_of(way(s), f64::from(s[3])).iter().filter(|w| in_window(see, **w)).count() } else { 0 });
+        if self.asked == [0; SUNS] {
             return;
         }
         let spots = suns.map(|s| spots_of(way(s), f64::from(s[3])).map(|w| [w[0] as f32, w[1] as f32, w[2] as f32, 0.0]));
-        queue.write_buffer(&self.spots, 0, base::bytemuck::cast_slice(&spots));
+        queue.put(&self.spots, 0, base::bytemuck::cast_slice(&spots));
         self.state = State::Asked;
     }
     /// The set its pass counts into, while it is asked: told as that pass is begun.
@@ -131,10 +131,10 @@ impl SunSeen {
             self.state = State::Reading;
         }
     }
-    /// How much is seen, where a reading has come since.
-    pub fn back(&mut self) -> Option<[f64; SUNS]> {
+    /// How much of each is seen, 0 to 1, where a reading has come since; one that was not in the window is left as it is told.
+    pub fn back(&mut self, seen: &mut Option<[f64; SUNS]>) {
         if self.state != State::Reading || !self.here.load(Relaxed) {
-            return None;
+            return;
         }
         let passed = self.read.slice(..).get_mapped_range().ok().map(|d| {
             let of = |s: usize| d[s * POINTS * 8..][..POINTS * 8].chunks_exact(8).filter(|c| c.iter().any(|b| *b != 0)).count();
@@ -142,11 +142,11 @@ impl SunSeen {
         });
         self.read.unmap();
         self.state = State::Idle;
-        let passed = passed?;
-        for (s, seen) in self.seen.iter_mut().enumerate().filter(|(s, _)| self.asked[*s]) {
-            *seen = passed[s] as f64 / POINTS as f64;
+        let Some(passed) = passed else { return };
+        let seen = seen.get_or_insert([1.0; SUNS]);
+        for s in (0..SUNS).filter(|s| self.asked[*s] > 0) {
+            seen[s] = (passed[s] as f64 / self.asked[s] as f64).min(1.0);
         }
-        Some(self.seen)
     }
 }
 

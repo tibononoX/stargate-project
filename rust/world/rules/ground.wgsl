@@ -100,7 +100,7 @@ fn groundBy(e: vec2f, wide: f32) {
     let by: f32 = wide / 5.6;
     soft = 0.6 * (abs(choiceAt(stepTo(stepIn(e + vec2f(by, 0.0))), 0.0) - field) + abs(choiceAt(stepTo(stepIn(e + vec2f(0.0, by))), 0.0) - field)) + 0.002;
   }
-  formTold_ = form;
+  formGiven_(form.x, form.y);
   coverWeights(moved.x, warm, warm - k.x, wets, growingWarmth(warm, k.x), dryOf(moved.y, k.z), k.y, 0.0, field, soft, above);
   fireAt(q, wide);
   groundAbove_ = above;
@@ -140,7 +140,7 @@ fn groundCovers(e: vec2f, wide: f32) {
   let most: f32 = ground_.cover.x;
   let water: vec4f = ground_.bed;
   // (Hardly any on bare peat: cover.wgsl formBare_.)
-  let thin: f32 = (0.2 + 0.8 * grownIn(groundGrows_.x, 0.0, groundGrows_.y, groundGrows_.z)) * (1.0 - 0.95 * formBare_);
+  let thin: f32 = (0.2 + 0.8 * grownIn(groundGrows_.x, 0.0, groundGrows_.y, groundGrows_.z)) * (1.0 - 0.95 * max(formBare_, fell_));
   var bare: bool = fireField_ > 0.0 && groundAbove_ > 0.0;
   if (!bare && isDry() <= 0.5 && water.y > -60.0) {
     let wet: bool = most >= 24.0 && most <= 29.0;

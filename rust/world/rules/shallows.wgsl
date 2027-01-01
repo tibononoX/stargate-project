@@ -1,4 +1,4 @@
-//! uses: fromHigh, glaciers, made/blocks, made/pieces, made/rivers, sums, world
+//! uses: fromHigh, glaciers, made/blocks, made/pieces, made/rivers, shores, sums, world
 
 // Banks, reefs and tidal flats (9b, p; the owner, 2026-12-22: "Add banks, reefs, flats"): new sea floor in warm shallow seas, the land's own, near and
 // far the same. World 3000's sea was under 25 m in a few shelves only (1.4 % of it), its turquoise only under some 20 to 25 m (phase 9's borders
@@ -74,7 +74,7 @@ fn shallowsOver(w: Water_, h: f32, map: vec4f, half_: f32, d: vec3f, gate: f32, 
   let gentle: f32 = (1.0 - smoothstep(5.0, 15.0, max(-shallowsLow_, abs(glacierDeep_)))) * (1.0 - smoothstep(0.1, 0.3, map.w * fr.u_land.y));
   // (None from 1.5 m over its sea, nor where its map has it 2 m over, coming in over 30 cm of the one and 20 of the other: ended at once there, they left
   // a wall of up to 1.9 m along the shore, which the land's triangles cut into teeth, ticket 104.)
-  let flat: f32 = gentle * smoothstep(4.0, 10.0, cold) * (1.0 - smoothstep(3.0, 8.0, deep)) * smoothstep(-2.0, -1.8, deep) * off;
+  let flat: f32 = gentle * smoothstep(4.0, 10.0, cold) * (1.0 - smoothstep(3.0, 8.0, deep)) * smoothstep(-2.0, -1.8, deep) * off * (1.0 - shoreBy_);
   return mix(out, level - 0.4, flat * (1.0 - smoothstep(1.2, 1.5, out - level)));
 }
 

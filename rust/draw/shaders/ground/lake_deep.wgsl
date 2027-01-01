@@ -1,4 +1,4 @@
-//! uses: bound, ground/clear, ground/drift, ground/laid, ground/lake_net, ground/plates, lakeIce, made/inputs, made/nearWaterPaint
+//! uses: bound, ground/clear, ground/cracks_near, ground/drift, ground/laid, ground/lake_net, ground/plates, lakeIce, made/inputs, made/nearWaterPaint
 
 // A frozen lake near, seen into (rust-plan/20, part 15, I8): in the place of lake_flat.wgsl in the program of the tiles that hold one (pass/sort.wgsl `LAKE`), no other land's paying
 // for it: carried by all the near land's programs, it cost a wall of ice 1.4 ms of a frame at 2560 by 1440, no lake in sight (2026-12-25).

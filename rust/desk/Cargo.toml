@@ -10,6 +10,8 @@ default = ["watch"]
 watch = ["dep:make", "dep:image", "driven"]
 # Given orders while open (docs/recipes/driving-an-open-copy.md): in a page too, where its tests ask for it.
 driven = []
+# The game as a player has it, given orders by who tries it (tools/away.mjs --driven): its pictures are written too.
+tried = ["driven", "dep:image"]
 
 [dependencies]
 base = { path = "../base" }
@@ -45,7 +47,7 @@ web-sys = { version = "0.3.107", features = ["Window", "Storage", "Document", "H
 
 [target.'cfg(windows)'.dependencies]
 # (The game controllers' own names, as Windows keeps them: MIT or Apache 2.0, already in the build through winit.)
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Registry", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Registry", "Win32_System_Power", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # (The graphics card's memory as DXGI tells it, for the developer's panel: the same as wgpu's own, already in the build through it.)
 # (And where a throttle's levers stand before they move, src/pads/still.rs: the same as gilrs' own.)
 windows = { version = "0.62", features = ["Foundation_Collections", "Gaming_Input", "Win32_Graphics_Dxgi", "Win32_System_Performance"] }

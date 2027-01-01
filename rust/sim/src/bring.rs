@@ -1,13 +1,13 @@
 //! The hand that brings the jumper in to the target kept (docs/rust-plan/16-flying-better/05-speed-read-and-the-arrival.md): along the way there
 //! (`arrive`), slowing as it nears, to a stop over it, level, in hover: beside a place of the ground, or over a body. It gives only what a pilot's hand
 //! gives, its ways, the throttle, the change of mode: every guard of the flight holds as under any other hand. Pure.
-use base::sums::{atan2, cos, length};
+use base::sums::{atan2, cos, length, sin};
 
 use crate::arrive::{BESIDE, EASES, HOVERS, LEVELS, NEARS_OUT, OVER_PLACE, Route, Rules, To};
 use crate::flying::Flying;
-use crate::ship::{Ask, V3, add, dot, limits_of, matrix_of};
+use crate::ship::{Ask, V3, add, cross, dot, limits_of, matrix_of};
 
-/// It begins with the nose within so much of the way, radians, the stick left alone for so long, s, and at least so long to go, s.
+/// It begins with the nose within so much of the way (`heads`), radians, the stick left alone for so long, s, and at least so long to go, s.
 pub const NOSE: f64 = 10.0 / 180.0 * core::f64::consts::PI;
 pub const ALONE: f64 = 2.0;
 pub const LEAST: f64 = 6.0;
@@ -27,7 +27,7 @@ const AHEAD: [f64; 2] = [10.0, 1500.0];
 const OFTEN: f64 = 0.1;
 const OVER: f64 = 200.0;
 const STEEPEST: f64 = 6.0;
-/// Not so much nearer than it has been, m, in so long, s: it does not know the way.
+/// Not so much nearer than it has been, m, in so long, s: it does not know the way. (A heavier ship is given as much longer: over a body each goes by its place once and comes back.)
 const NEARER: f64 = 1.0;
 const LOST: f64 = 20.0;
 
@@ -101,10 +101,20 @@ fn along(s: &Sees) -> V3 {
     if length(nose) > 0.05 { unit(nose) } else { unit(flat(of(1).map(|c| c * -dot(of(2), up).signum()))) }
 }
 
-/// Whether the nose is near enough the way there for it to begin.
+/// Whether the nose is near enough the way there for it to begin: near how the way starts, near the place itself, or, to a place of the ground, near what lies
+/// between the two. (Far round a world the way starts steeply up and the place is far under the horizon: a nose level and straight towards it is near neither, ticket 279.)
 pub fn heads(s: &Sees) -> bool {
-    let route = Route::of(s.at, s.to, s.rules);
-    own(s, route.at(0.0).1)[2] > cos(NOSE) || own(s, unit(minus(s.to.at, s.at)))[2] > cos(NOSE)
+    let (way, place) = (own(s, Route::of(s.at, s.to, s.rules).at(0.0).1), own(s, unit(minus(s.to.at, s.at))));
+    way[2] > cos(NOSE) || place[2] > cos(NOSE) || s.to.ground && lies_between(way, place)
+}
+/// Whether straight ahead lies between two ways of the ship's own, no farther than `NOSE` aside.
+fn lies_between(a: V3, b: V3) -> bool {
+    let ahead = [0.0, 0.0, 1.0];
+    let across = cross(a, b);
+    let wide = length(across);
+    // (Ahead brought into the plane of the two: past the one, not yet at the other.)
+    let on = add(ahead, across, -across[2] / (wide * wide).max(1e-12));
+    wide > 1e-6 && (across[2] / wide).abs() < sin(NOSE) && dot(cross(a, on), across) > 0.0 && dot(cross(on, b), across) > 0.0
 }
 
 impl Bring {
@@ -123,7 +133,7 @@ impl Bring {
         if left < self.nearest - NEARER {
             (self.nearest, self.stuck) = (left, 0.0);
         }
-        self.stuck += dt;
+        self.stuck += dt / s.rules.flight().grows;
         if !s.flying.ship.flies {
             let (gives, there) = if s.to.ground { over_place(s) } else { (level(s), length(s.v) < STILL) };
             return (
@@ -200,10 +210,12 @@ impl Sees<'_> {
 fn level(s: &Sees) -> Gives {
     Gives { ask: turned(s, along(s), true), ..Gives::default() }
 }
-/// Hovering, to over the place, `from_middle` high, level, facing it; whether it is there.
+/// Hovering, to over the place, `from_middle` high, level, facing it; whether it is there. Never under so high over the ground really there: a place far off is told by its world's whole
+/// map, which was so much lower than the slope it was on that it went down onto the ground and stood, till it knew no way (ticket 235).
 fn over_place(s: &Sees) -> (Gives, bool) {
     let up = unit(s.at);
-    let (rises, to) = (s.to.from_middle - length(s.at), minus(s.to.at, s.at));
+    let high = s.to.from_middle.max(s.rules.radius() + (s.ground)(unit(s.to.at)) + OVER_PLACE);
+    let (rises, to) = (high - length(s.at), minus(s.to.at, s.at));
     let flat = add(to, up, -dot(to, up));
     let far = length(flat);
     let on = (far - BESIDE).max(0.0);

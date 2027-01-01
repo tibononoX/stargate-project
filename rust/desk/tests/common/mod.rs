@@ -1,4 +1,7 @@
 #![allow(dead_code)]
+pub mod late;
+pub mod shared;
+
 use std::path::PathBuf;
 
 use base::bytemuck::Zeroable;
@@ -8,6 +11,7 @@ use desk::open;
 use desk::told::By;
 use draw::bound::made::Frame;
 use draw::given::Given;
+use draw::programs::Trust;
 use draw::scene::Scene;
 use world::given::World_;
 
@@ -44,4 +48,42 @@ pub fn scene(card: &Card, pool: &Pool) -> Scene {
     let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
     open::opened(card, pool, view(), PLAIN, trust).expect("a scene")
 }
+/// The same as soon as it can draw: the ground's kinds that others stand in for not made yet (`Programs::more`), which are minutes more where no code is kept.
+pub fn scene_soon(card: &Card, pool: &Pool, trust: Trust) -> Scene {
+    let mut s = Scene::new(&card.device, &card.queue, pool, view(), PLAIN, trust).expect("a scene");
+    open::waited(&mut s, pool).expect("its programs");
+    s
+}
 pub const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+
+/// All it wants but its woods, for what looks at none of them: what stands and what is flown drawn after it, the eye used to what it sees then.
+pub fn settled_but_woods(f: &mut desk::flown::Flown, (card, pool, scene): (&Card, &Pool, &mut Scene)) {
+    f.bare = true;
+    f.settled(card, pool, scene).expect("settled");
+    f.bare = false;
+    for k in 0..900 {
+        f.frame(card, pool, scene, 1.0).expect("a frame");
+        if k > 40 && !f.over.light.eye_settles() {
+            return;
+        }
+    }
+    panic!("the eye not used to what it sees")
+}
+/// How much of its sun's light comes to it out there, past the world's edge and through its air: of its red, that comes first.
+/// (Its sky asked for where it is: the light's own hour is told as a frame is drawn, and none is as it climbs.)
+pub fn sun_of(f: &desk::flown::Flown) -> f64 {
+    let (light, up, y) = (&f.over.light, f.at.up, f.at.y);
+    let mut hour = world::sky::Hour::default();
+    light.sky.at(f.now(), None, &world::sky::Eye { up, frame: f.over.under.chart.frame(up), y, high: y, aloft: Some(1.0) }, &mut hour);
+    light.sky.sun_out_there(&hour, 0, y)[0]
+}
+/// Two pictures apart over the pixels lit in either (a colour over 16 of 255 on the mean): the mean, and the most.
+pub fn lit_off(was: &[u8], now: &[u8]) -> (f64, u8) {
+    let lit = |p: &[u8]| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16;
+    let (mut sum, mut many, mut most) = (0.0, 0usize, 0u8);
+    for (a, b) in was.chunks(4).zip(now.chunks(4)).filter(|(a, b)| lit(a) || lit(b)) {
+        let off = (0..3).map(|c| a[c].abs_diff(b[c])).max().unwrap_or(0);
+        (sum, many, most) = (sum + f64::from(off), many + 1, most.max(off));
+    }
+    (sum / many.max(1) as f64, most)
+}

@@ -35,7 +35,7 @@ fn a_cloud_forest_has_its_bamboo_in_tracts() {
         let mut chart = world::moment::Chart::default();
         chart.follow(&mut at, p.globe.radius);
         let middle = chart.flat(at.up, p.globe.radius);
-        let mut woods = Woods::new(n);
+        let mut woods = Woods::default();
         assert!(woods.hold(&p, at.up, 420.0, 99));
         // (A square's clumps, its mossy trees, which stand in cloud forests alone, its other trees.)
         let mut stand = [[0f64; 3]; 256];

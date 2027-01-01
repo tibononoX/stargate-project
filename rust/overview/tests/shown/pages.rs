@@ -12,7 +12,7 @@ fn a_turn_keeps_its_place_until_it_is_over() {
     let slot = |since: i64| Slot { job: Job::Build, heavy: false, who: format!("w{since}"), doing: String::new(), about: String::new(), way: None, since, usual: None, timing: false, kept: false, play: false };
     let mut kept = Vec::new();
     let mut now = |running: &[i64]| {
-        kept = places(&kept, &running.iter().map(|s| slot(*s)).collect::<Vec<_>>());
+        kept = places(&kept, &running.iter().map(|s| slot(*s)).collect::<Vec<_>>(), 3);
         kept.iter().map(|p| p.as_ref().map_or(0, |p| p.0)).collect::<Vec<_>>()
     };
     assert_eq!(now(&[]), [0, 0, 0]);
@@ -24,7 +24,7 @@ fn a_turn_keeps_its_place_until_it_is_over() {
     // Two of the same moment are two.
     let mut twin = slot(7);
     twin.who = "another".into();
-    assert_eq!(places(&[], &[slot(7), twin]).iter().flatten().count(), 2);
+    assert_eq!(places(&[], &[slot(7), twin], 3).iter().flatten().count(), 2);
 }
 
 /// What is told of one in line is enough to draw it: since when, when it should start, for how long.
@@ -70,7 +70,7 @@ fn one_in_line_is_dragged_to_its_place() {
     assert_eq!(dragged(c, c + 0.2 * row), [], "let go where it was");
 }
 
-fn clicks(v: &View, from: &Shown, x: f32, down: std::ops::Range<usize>) -> Vec<Shown> {
+pub(super) fn clicks(v: &View, from: &Shown, x: f32, down: std::ops::Range<usize>) -> Vec<Shown> {
     let (ctx, mut time) = (egui::Context::default(), 0.0);
     ui::look::set(&ctx);
     down.map(|k| {
@@ -253,7 +253,7 @@ fn a_run_is_opened_from_the_summary_and_the_three_views_are_a_click_away() {
     let mut buttons = across(&open, 200.0, 7..95);
     buttons.retain(|b| *b != open.run);
     buttons.dedup();
-    assert_eq!(buttons, named(&[None, Some("Trends"), Some("Targets")]));
+    assert_eq!(buttons, named(&[None, Some("Trends"), Some("Targets"), Some("Players")]));
 }
 
 /// Over its page's name stands how much of the game is to come live, whole, as the page itself has it; nothing once all of it is.
@@ -262,9 +262,9 @@ fn the_game_s_name_says_how_much_is_to_come_live() {
     use overview::pages::{Page, mark};
     use overview::view::branches::Live;
     let mut v = All::made().view(NOW);
-    v.tree.live = Some(Live { when: "Thu 24 Dec".into(), to_come: 191, ..Live::default() });
+    v.tree.live = Some(Live { when: "0.2.0, Thu 24 Dec, 13:20".into(), to_come: 191, ..Live::default() });
     let told = |v: &overview::view::View| mark(Page::Game, v);
-    assert_eq!(told(&v), Some(("+191".into(), "191 to come live: not in the build of Thu 24 Dec yet".into())));
+    assert_eq!(told(&v), Some(("+191".into(), "191 to come live: not in 0.2.0, Thu 24 Dec, 13:20 yet".into())));
     v.tree.live = Some(Live::default());
     assert_eq!(told(&v), None);
     v.tree.live = None;

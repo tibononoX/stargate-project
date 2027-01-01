@@ -55,6 +55,21 @@ pub fn lain(stands: &Stands, foot: &forms::gate::told::Foot, year: Year, airless
     }
 }
 
+/// What they keep for good, 0 to 1: how much they are rubbed smooth, stained, scuffed. All are old, and their metal hardly wears: each world its own share (`seed`), more rubbed and scuffed where sand blows, more
+/// stained where it is damp, not at all where there is no air to bring rain.
+pub fn kept(seed: u32, stands: &Stands, foot: &forms::gate::told::Foot, airless: bool) -> [f64; 3] {
+    let own = |k: u32| {
+        let mut h = seed.wrapping_add(k.wrapping_mul(0x9E37_79B9));
+        for _ in 0..2 {
+            h = (h ^ (h >> 16)).wrapping_mul(0x045D_9F3B);
+        }
+        f64::from((h ^ (h >> 16)) % 1000) / 1000.0
+    };
+    let blown = stands.shares.iter().zip(DUSTY).map(|(share, d)| f64::from(*share) * d).sum::<f64>() * if airless { STILL } else { 1.0 };
+    let stained = if airless { 0.0 } else { 0.15 + 0.5 * foot.aged[0].clamp(0.0, 1.0) + 0.3 * own(2) };
+    [0.35 + 0.3 * blown + 0.3 * own(1), stained, 0.35 + 0.3 * blown + 0.3 * own(3)]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -86,5 +101,17 @@ mod tests {
         let none = lain(&desert.0, &desert.1, Year::at(0.0, false), true, None);
         assert!(of(at(Cover::Map(Q::Ice), -60.0, 2.0, 0.0), Year::at(0.0, false)).snow == 1.0);
         assert!(none.rime == 0.0 && none.snow == 0.0 && none.dusty < 0.25, "{none:?}");
+    }
+    /// The owner, 2026-12-30: "its material is supposed to be very durable": never worn out, never as new; sand scuffs it, damp stains it, nothing does without air.
+    #[test]
+    fn each_keeps_its_own_for_good() {
+        let (sand, jungle) = (at(Cover::Map(Q::SandSea), 38.0, 4.0, 0.0), at(Cover::Map(Q::Jungle), 27.0, 1.0, 0.9));
+        for seed in 0..200 {
+            let (s, j) = (kept(seed, &sand.0, &sand.1, false), kept(seed, &jungle.0, &jungle.1, false));
+            assert!(s.iter().chain(&j).all(|v| (0.1..=0.97).contains(v)), "{seed}: {s:?} {j:?}");
+            assert!(s[0] > j[0] && s[2] > j[2] && s[1] < j[1], "{seed}: {s:?} {j:?}");
+            assert_eq!(kept(seed, &sand.0, &sand.1, true)[1], 0.0);
+        }
+        assert_ne!(kept(1, &sand.0, &sand.1, false), kept(2, &sand.0, &sand.1, false));
     }
 }

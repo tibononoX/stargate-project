@@ -193,7 +193,7 @@ impl Flown {
             }
             let drawn = self.beside_drawn(card, scene, encoder, view, (b, &mut baking));
             // (A beat it could not draw, its last frame kept rather than a hole where its ball was: `Moment::apart` follows what was laid.)
-            let drawn = drawn.or_else(|| self.others.laid.iter().flatten().find(|l| l.0 == b.id && l.2 == scene.size()).copied());
+            let drawn = drawn.or_else(|| self.others.laid.iter().flatten().find(|l| l.0 == b.id && l.2 == scene.drawn_size()).copied());
             if let Some(l) = drawn {
                 (laid[n], n) = (Some(l), n + 1);
             }
@@ -222,9 +222,10 @@ impl Flown {
     fn beside_drawn(&mut self, card: &Card, scene: &Scene, encoder: &mut wgpu::CommandEncoder, view: &View, (b, baking): (Beside, &mut bool)) -> Option<Laid> {
         let a = self.others.ahead.ready(b.id)?;
         let squares = self.made.squares_of(b.world)?;
-        let size = scene.size();
-        if a.scene.size() != size {
-            a.scene.resize_by(&card.device, &card.queue, size, Some(scene)).ok()?;
+        let size = scene.drawn_size();
+        if [a.scene.size(), a.scene.drawn_size()] != [scene.size(), size] {
+            a.scene.resize_by(&card.device, &card.queue, scene.size(), Some(scene)).ok()?;
+            self.others.bound = false;
         }
         let place = a.over.place().clone();
         let seen = a.over.seen(&b.at, view);
@@ -253,10 +254,10 @@ impl Flown {
         if !a.scene.told(&card.queue, encoder, &a.moment, &a.over) {
             return None;
         }
-        a.clouded.told(&card.queue, encoder, &mut a.scene, (&a.over, &b.at, a.moment.frame.u_airs.x), self.clouded.step);
+        a.clouded.told(None, &card.queue, encoder, &mut a.scene, (&a.over, &b.at, a.moment.frame.u_airs.x), self.clouded.step);
         a.scene.afar(&card.device, &card.queue, encoder, &a.moment.frame, (&a.over.land.afar, &place, squares)).ok()?;
         a.over.land.afar.all = false;
-        if crate::flown::season(&mut a.season, a.over.light.hour.season, &mut a.scene) {
+        if crate::ringed::season(&mut a.season, a.over.light.hour.season, &mut a.scene) {
             a.over.land.afar.anew();
         }
         a.scene.aside_as(scene);
@@ -300,6 +301,11 @@ impl Flown {
     /// Whether a world beside was left undrawn this beat, out of the view.
     pub fn beside_unseen(&self) -> bool {
         self.others.beside.iter().any(|b| !b.shown)
+    }
+    /// Whether the balls of those beside have all they need to stand for them (`ball_kept`): asked for while they are in view alone.
+    pub fn balls_there(&self) -> bool {
+        let o = &self.others;
+        o.beside.iter().all(|b| o.near.iter().any(|n| n.id == b.id && ball_kept(&o.balls, n.id, n.near, o.per_radian)))
     }
     /// Whether another world's land was laid into this beat's frame.
     pub fn drawn_beside(&self) -> bool {

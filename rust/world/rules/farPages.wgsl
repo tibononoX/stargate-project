@@ -25,6 +25,9 @@ const BAKED_SIDE_: f32 = 128.0;
 // (Where how far each page has come in begins in its table; where the pixel's width is: afar.rs. Where each level's places begin, the finest's first.)
 const BAKED_FADES_: i32 = 1178712;
 const BAKED_PIXEL_: i32 = 1179224;
+// A finer page gives way to the coarser over the last of the pixel's sizes it is wanted for (log 2 of its points'; afar.rs `WANTED`): read whole wherever there was one, it ended with its square,
+// and where the two levels have a slope a little otherwise, rock on one and soil on the other, a crater's wall was in straight-edged patches (ticket 304).
+const BAKED_GIVES_: f32 = 0.3;
 const BAKED_BEGINS_: array<i32, 6> = array<i32, 6>(293976, 72792, 17496, 3672, 216, 0);
 
 fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
@@ -59,6 +62,9 @@ fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
   var sum: Page_;
   var left: f32 = 1.0;
   bakedMost_ = 0.0;
+  // (What a finer page has given way of, its own again where no coarser one is there to take it.)
+  var spare: vec4f = vec4f(0.0);
+  var spares: f32 = 0.0;
   // (384 pages along a face, 192, 96, 48, 24 and 6.)
   for (var level: i32 = 0; level < 6; level++) {
     // (How many times as coarse as the finest, log 2; its pages along a face; where its rows begin.)
@@ -74,10 +80,20 @@ fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
       continue;
     }
     let p: vec3f = vec3f(st * n - vec2f(ij), f32(e - 1u));
-    let k: f32 = left * f32(fetch_u_bakedOf(BAKED_FADES_ + i32(e) - 1)) / 255.0 * select(smoothstep(-0.75, -0.25, lod), smoothstep(0.0, 0.5, lod), level == 0);
+    let whole: f32 = left * f32(fetch_u_bakedOf(BAKED_FADES_ + i32(e) - 1)) / 255.0 * select(smoothstep(-0.75, -0.25, lod), smoothstep(0.0, 0.5, lod), level == 0);
+    let ends: f32 = select(1.0, 2.0, level == 4);
+    let gives: f32 = select(smoothstep(ends - BAKED_GIVES_, ends, lod), 0.0, level == 5);
+    if (gives > 0.0) {
+      spare = vec4f(p, max(lod, 0.0));
+      spares = whole * gives;
+    }
+    let k: f32 = whole * (1.0 - gives);
     if (k > bakedMost_) {
       bakedMost_ = k;
       bakedLevel_ = level;
+    }
+    if (k <= 0.0) {
+      continue;
     }
     sum.lies += k * look_u_baked(p, max(lod, 0.0));
     sum.stands += k * look_u_bakedMore(p, max(lod, 0.0));
@@ -86,6 +102,13 @@ fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
     if (left < 1e-3) {
       break;
     }
+  }
+  let again: f32 = min(left, spares);
+  if (again > 0.0) {
+    sum.lies += again * look_u_baked(spare.xyz, spare.w);
+    sum.stands += again * look_u_bakedMore(spare.xyz, spare.w);
+    sum.woods += again * look_u_bakedWoods(spare.xyz, spare.w);
+    left -= again;
   }
   let k: f32 = 1.0 - left;
   if (k <= 0.0) {
@@ -119,6 +142,16 @@ fn farCrowns(warm: f32, field: f32, north: f32) {
 // The page the far land's pixel is read from, and how much of what `litGround` draws there it is (`farShare`): lit by `pageLit`.
 var<private> page_: Page_;
 var<private> pageShare_: f32 = 0.0;
+
+// How much of a pixel of the near land may be the sea's, its top so high (top, m), so far off (off, m): by the land's own points, which say near the eye whether it lies under water
+// (deep, m; under 0 where it is dry; -60 where they do not tell). By its height alone every bank and beach under half a metre over the sea was drawn as the far land is: flat brown in
+// place of its sand, and black, in teeth along the water, where a mangrove's crowns are its colour from afar (ticket 229).
+fn seaShare_(top: f32, deep: f32, off: f32) -> f32 {
+  if (top > fr.u_land.x + 0.5) {
+    return 0.0;
+  }
+  return 1.0 - select(1.0 - smoothstep(500.0, 1500.0, off), 0.0, deep <= -59.0) * (1.0 - smoothstep(0.0, 0.25, deep));
+}
 
 // How much of the near land's pixel is drawn over by `litGround`: its sea (`sea`, wherever it is), and its page as far as one holds it. The far land's own
 // rules are drawn live on no land (rust-plan/13, step 2): they are the bake's, the sea's and the star map's ball's; what no page holds is the near land's,

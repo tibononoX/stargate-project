@@ -11,7 +11,7 @@ pub mod input;
 pub mod letters;
 pub mod loading;
 pub mod look;
-mod map;
+pub mod map;
 mod menu;
 mod padded;
 mod pages;
@@ -19,10 +19,12 @@ mod pick;
 pub mod settings;
 pub mod shapes;
 pub mod stored;
+mod pointed;
 mod toast;
 pub mod told;
 mod tune;
 pub use egui::CursorIcon;
+pub use pointed::Pointed;
 pub use toast::Toast;
 
 use egui::output::OutputEvent;
@@ -30,8 +32,12 @@ use egui::{Context, Event, Id, Modifiers, PointerButton, Pos2, RawInput, Viewpor
 use packet::screens::Shapes;
 use sim::binds::Key;
 
+use map::marked::Own;
+
 pub use map::{decimals as pull_decimals, kind as body_kind, radius_km as body_radius_km};
-pub use map::{Chart, EARTH, Kept, Level as MapLevel, Map, Want, framed as map_framed, ground};
+pub use map::{Chart, EARTH, Kept, Level as MapLevel, Map, Stands, Want, framed as map_framed, ground};
+pub use map::marked::{Placing, Places};
+pub use map::going;
 pub use settings::Settings;
 
 /// What the window did since the last frame. Emptied by `Screens::frame`.
@@ -103,10 +109,18 @@ pub struct Here {
     pub pace: Option<sim::clock::Pace>,
     /// The address book, open; none, shut.
     pub book: Option<book::Book>,
+    /// The player's own places, while something of them may be shown.
+    pub places: Places,
     /// The mouse turns the view: the dot in its middle shown.
     pub aim: bool,
     /// A word top right (the build's, from `tools/dev.ps1`); none, nothing.
     pub toast: Option<Toast>,
+    /// Out in space with the free camera: the body it points at; none, nothing is.
+    pub pointed: Option<Pointed>,
+    /// How fast the free camera goes, m/s, and how many times as fast as a ship the wheel has it, while it is to be seen.
+    pub speed: Option<(f64, f64)>,
+    /// Which of the free cameras it is, and the body it goes by and how far its ground is, m, while that is to be seen.
+    pub camera: Option<(&'static str, Option<(String, f64)>)>,
     /// On foot: where one looks and the gate's way, for the compass at the top of the view; none, no compass.
     pub compass: Option<map::ground::Compass>,
     /// A world being opened: its loading screen over the view (`loading`); nothing is taken from the player meanwhile, for play or for a menu.
@@ -148,6 +162,8 @@ pub struct Asked {
     pub ground: Option<map::ground::Asks>,
     /// The worlds whose grounds the star map asks for, the one shown biggest last (today's `neighbourGroundOf`).
     pub grounds: Vec<map::Want>,
+    /// What is done to the player's own places.
+    pub places: Vec<Placing>,
 }
 pub use dev::{DevLine, Do};
 
@@ -197,7 +213,9 @@ pub struct Screens {
     page: Page,
     /// The developer's panel is open; it may be (a development build).
     pub dev: (bool, bool),
-    pick: pick::Pick,
+    /// The game's version, for the paused menu to say.
+    pub version: String,
+    pub pick: pick::Pick,
     /// The toast last shown, and when it came, s.
     toasted: (Option<Toast>, f64),
     out: Shapes,
@@ -244,6 +262,7 @@ impl Screens {
             typing: false,
             padded: padded::Padded::default(),
             dev: (false, dev),
+            version: String::new(),
             pick: pick::Pick::default(),
             toasted: (None, 0.0),
             out: Shapes::default(),
@@ -306,7 +325,9 @@ impl Screens {
             self.paged = self.last;
         }
         self.shown = s;
+        let caps = std::mem::take(&mut self.pick.caps);
         self.pick = pick::Pick::default();
+        self.pick.caps = caps;
     }
 
     /// Esc, the map's key, the panel's: what they open and shut. True if the key was the screens'.
@@ -338,6 +359,15 @@ impl Screens {
     /// The keys the game is not to see: Esc, and while a screen is open, all.
     pub fn holds(&self) -> bool {
         self.shown.is_some() || self.typing
+    }
+    /// How far the star map's eye is on its way to, over the galaxy: for the tests.
+    #[doc(hidden)]
+    pub fn mapped_far(&self) -> f64 {
+        self.mapped.far()
+    }
+    /// Whether a key, a button or a stick is asked for, to be bound.
+    pub fn binds(&self) -> bool {
+        self.pick.taking()
     }
     /// The pointer is over a screen (the developer's panel, while play goes on): its clicks are not play's.
     pub fn has_pointer(&self) -> bool {
@@ -383,6 +413,10 @@ impl Screens {
         if self.open <= 0.0 && self.shown.is_none() {
             self.drawn = None;
         }
+    }
+    /// What its last frame is to draw.
+    pub fn shapes(&self) -> &Shapes {
+        &self.out
     }
     /// A frame: what was done to the window, where one is. Gives what is to be drawn, and what is asked.
     pub fn frame(&mut self, input: &mut Input, here: &Here) -> (&Shapes, Asked) {
@@ -436,6 +470,10 @@ impl Screens {
                 }
             }
         }
+        // (Taken for a binding, it presses nothing on the page: Space or Enter bound to a line in hand asked for its key again.)
+        if taken {
+            input.keys.retain(|(_, down)| !*down);
+        }
         self.booked = here.book.is_some() && self.shown.is_none() && !here.tunnel;
         let dt = (input.time - self.last).clamp(0.0, 0.1);
         self.last = input.time;
@@ -471,11 +509,7 @@ impl Screens {
         let prims = ctx.tessellate(std::mem::take(&mut full.shapes), ppp);
         shapes::fill(&mut self.out, &prims, &full.textures_delta, ppp);
         full.textures_delta.clear();
-        // (The star map's own drawing, under the screens.)
-        if let (Some(Shown::Map(_)), Some(c)) = (self.shown, self.mapped.cut.take()) {
-            let draws = std::mem::take(&mut self.mapped.painted);
-            self.out.map = (!draws.is_empty()).then(|| packet::map::Map { cut: [c.min.x, c.min.y, c.width(), c.height()], scale: ppp, draws });
-        }
+        self.map_out(ppp);
         // (In a field of words alone: a control in hand on a controller has the keyboard too.)
         self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_) | Shown::Options(_)))) && ctx.text_edit_focused();
         asked.holds = self.holds() || here.loading.is_some() || here.tunnel;
@@ -483,9 +517,16 @@ impl Screens {
         (&self.out, asked)
     }
 
+    /// The star map's own drawing, under the screens.
+    fn map_out(&mut self, scale: f32) {
+        if let (Some(Shown::Map(_)), Some(c)) = (self.shown, self.mapped.cut.take()) {
+            let draws = std::mem::take(&mut self.mapped.painted);
+            self.out.map = (!draws.is_empty()).then(|| packet::map::Map { cut: [c.min.x, c.min.y, c.width(), c.height()], scale, draws });
+        }
+    }
     /// Whether anything is to be drawn: a menu, a loading screen, or what is play's own, none of it over the tunnel between two gates.
     fn anything(&self, here: &Here) -> bool {
-        let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.compass.is_some();
+        let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.pointed.is_some() || here.speed.is_some() || here.camera.is_some() || here.compass.is_some() || going::speaks(&here.places);
         self.drawn.is_some() || here.loading.is_some() || (plays && !here.tunnel)
     }
 
@@ -566,6 +607,18 @@ impl Screens {
         }
         r.events.extend(input.asks.iter().cloned());
     }
+    /// The keys an open menu takes, told at the bottom right.
+    fn menu_hints(&self, here: &Here) -> &'static [(&'static str, &'static str)] {
+        match self.shown {
+            _ if self.pick.taking() => &[("Esc", "Keep it"), ("Delete", "Clear it")],
+            Some(Shown::Paused) => &[("Esc", "Resume")],
+            Some(Shown::Options(_)) => &[("Esc", "Back")],
+            Some(Shown::Map(MapLevel::Ground | MapLevel::Planet)) if here.places.marks.is_some() => &[("Esc", "Back, or close the map"), ("P", "Mark the place under the pointer")],
+            Some(Shown::Map(_)) => &[("Esc", "Back, or close the map")],
+            None if here.book.is_some() && !here.tunnel => &[("Esc", "Close the address book")],
+            None => &[],
+        }
+    }
 
     fn drawn_ui(&mut self, ui: &mut egui::Ui, here: &Here, asked: &mut Asked) {
         look::glass(ui, self.settings.interface.glass);
@@ -579,7 +632,7 @@ impl Screens {
             look::vignette(ui.painter(), screen, self.open);
         }
         match self.drawn {
-            Some(Shown::Paused) => menu::paused(ui, screen, (self.open, words, here.tunnel), asked, &mut self.shown, &mut self.page),
+            Some(Shown::Paused) => menu::paused(ui, screen, (self.open, words, here.tunnel, &self.version), asked, &mut self.shown, &mut self.page),
             Some(Shown::Options(_)) => {
                 let mut c = menu::Options { settings: &mut self.settings, page: &mut self.page, pick: &mut self.pick, shown: &mut self.shown };
                 menu::options(ui, screen, (self.open, words, slide), &mut c, asked);
@@ -587,7 +640,8 @@ impl Screens {
             Some(Shown::Map(level)) => {
                 let mut l = level;
                 let fits = here.fits;
-                let (asks, changed) = map::shown(ui, screen, (self.open, words, self.last), here.map.as_ref(), (&mut l, fits), &mut self.settings, &mut self.mapped);
+                let mut own = Own { told: &here.places, asks: &mut asked.places };
+                let (asks, changed) = map::shown(ui, screen, (self.open, words, self.last), (here.map.as_ref(), &mut own), (&mut l, fits), &mut self.settings, &mut self.mapped);
                 asked.changed |= changed;
                 if asks.book.is_some() {
                     asked.book = asks.book;
@@ -603,12 +657,13 @@ impl Screens {
         }
         // (Over a world being opened, and over the tunnel between two gates, none of play's: its compass, its aim, its hints.)
         let playing = here.loading.is_none() && !here.tunnel;
-        if let (None, Some(c), true) = (self.drawn, &here.compass, playing) {
-            map::ground::compass(ui.painter(), screen, c, self.mapped.ground.picked);
-        }
         if self.drawn.is_none() && playing {
+            told_of_the_way(ui.painter(), screen, here);
             match &here.book {
-                Some(b) => asked.changed |= book::shown(ui, screen, b, &mut self.settings.book, &mut self.query, &mut asked.book),
+                Some(b) => {
+                    let mut own = Own { told: &here.places, asks: &mut asked.places };
+                    asked.changed |= book::shown(ui, screen, b, (&mut self.settings.book, &mut own), &mut self.query, &mut asked.book);
+                }
                 None if here.aim => book::reticle(ui.painter(), screen, self.settings.interface.reticle),
                 None => {}
             }
@@ -619,14 +674,15 @@ impl Screens {
         }
         // (The Controls page has boxes all down its right: no room for it there.)
         if self.dev.0 && !here.tunnel && self.drawn != Some(Shown::Options(Page::Controls)) {
-            // (Beside a menu, which is at the left too: over it neither could be read.)
+            // (Beside a menu or the address book, which are at the left too: over it neither could be read.)
             let left = match self.drawn {
                 Some(Shown::Paused) => menu::PAUSED[0] + menu::PAUSED[1] + 1.5,
                 Some(Shown::Options(_)) => menu::options_wide(screen) / look::UNIT + 3.5,
+                _ if here.book.is_some() => book::RIGHT + 1.5,
                 _ => 1.2,
             };
             let most = if matches!(self.drawn, Some(Shown::Options(_))) { menu::SAID[1] + 1.0 } else { dev::HIGHEST };
-            self.dev_at = Some(dev::panel(ui, (screen.left() + left * look::UNIT, most), here.dev.as_deref().unwrap_or(&[]), (here.pace, here.hour), asked));
+            self.dev_at = Some(dev::panel(ui, (screen.left() + left * look::UNIT, most), here.dev.as_deref().unwrap_or(&[]), (here.pace, here.hour), (asked, &mut self.settings.book.tried)));
         } else {
             self.dev_at = None;
         }
@@ -634,14 +690,6 @@ impl Screens {
             let still = self.settings.game.motion <= 0.0;
             toast::drawn(ui, screen, t, (self.last - self.toasted.1, self.last), self.drawn.is_some(), still);
         }
-        let menu_hints: &[(&str, &str)] = match self.shown {
-            _ if self.pick.taking() => &[("Esc", "Keep it"), ("Delete", "Clear it")],
-            Some(Shown::Paused) => &[("Esc", "Resume")],
-            Some(Shown::Options(_)) => &[("Esc", "Back")],
-            Some(Shown::Map(_)) => &[("Esc", "Back, or close the map")],
-            None if here.book.is_some() && !here.tunnel => &[("Esc", "Close the address book")],
-            None => &[],
-        };
         // (On a controller, what turns the tabs, as it is bound.)
         let turns = match self.shown {
             Some(Shown::Options(_)) => Some("Another page"),
@@ -651,16 +699,20 @@ impl Screens {
         let turns = turns.filter(|_| self.padded.on && !self.pick.taking()).and_then(|does| {
             let b = self.settings.controls.controls().binds;
             let pad = |w: usize| b.buttons[w].iter().find(|p| matches!(p, sim::binds::Press::Button(None, _))).cloned();
-            let name = |w: usize| pad(w).map(|p| controls::bound_name(&controls::Bound::Press(p)));
+            let name = |w: usize| pad(w).map(|p| controls::bound_name(&controls::Bound::Press(p), &self.pick.caps));
             Some((format!("{} / {}", name(sim::binds::TAB_LEFT)?, name(sim::binds::TAB_RIGHT)?), does))
         });
         let mut y = screen.bottom() - 1.6 * look::UNIT;
         let right = screen.right() - 2.0 * look::UNIT;
         let p = ui.painter();
         let game_hints = if self.shown.is_none() && playing { here.hints.iter().map(|(v, k, d)| (*v, k.as_str(), *d)).collect() } else { Vec::new() };
-        for (verb, k, does) in menu_hints.iter().map(|(k, d)| (help::Verb::Press, if self.padded.on && *k == "Esc" && !self.pick.taking() { "B" } else { *k }, *d)).chain(turns.iter().map(|(k, d)| (help::Verb::Press, k.as_str(), *d))).chain(game_hints).filter(|_| !here.hints_apart) {
+        for (verb, k, does) in self.menu_hints(here).iter().map(|(k, d)| (help::Verb::Press, if self.padded.on && *k == "Esc" && !self.pick.taking() { "B" } else { *k }, *d)).chain(turns.iter().map(|(k, d)| (help::Verb::Press, k.as_str(), *d))).chain(game_hints).filter(|_| !here.hints_apart) {
             look::hinted(p, pos2(right, y), verb.word(), k, does, 1.0);
             y -= 2.0 * look::UNIT;
+        }
+        if self.shown.is_none() && playing && !here.hints_apart {
+            let y = going::in_corner(p, pos2(right, y), &here.places);
+            map::marked::in_corner(p, pos2(right, y), &here.places);
         }
         // (While a menu is switched on or off, it is drawn each frame.)
         if self.drawn.is_some() {
@@ -669,6 +721,22 @@ impl Screens {
     }
 }
 
+/// Over play: on foot its compass; out in space what the free camera points at; how fast that camera goes, and which it is.
+fn told_of_the_way(p: &egui::Painter, screen: egui::Rect, here: &Here) {
+    if let Some(c) = &here.compass {
+        let named = |id| here.places.marks.as_ref()?.get(id).map(|m| &*m.name);
+        map::ground::compass(p, screen, c, &named);
+    }
+    if let Some(at) = &here.pointed {
+        pointed::drawn(p, screen, at);
+    }
+    if let Some(speed) = here.speed {
+        pointed::speed(p, screen, speed);
+    }
+    if let Some((camera, by)) = &here.camera {
+        pointed::camera(p, screen, (camera, by.as_ref()));
+    }
+}
 fn input_cleared(i: &mut Input) {
     i.clicks.clear();
     i.keys.clear();

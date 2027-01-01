@@ -21,6 +21,12 @@ fn badIn_(p: vec2f, px: f32) -> f32 {
   return (field - 0.62) / 0.2;
 }
 
+// How high the old plain stands over the water there, m (landAt): their ways are cut deeper than that by a low coast, and the sea stands in them. Where it is not told, high.
+var<private> badOver_: f32 = 10000.0;
+// How round the crests between their ways are under water, m: rain cuts no ribs there, and what the waves wash off fills them. As sharp as on land, they showed through a clear sea as pale
+// wedges with straight edges, one from each point of land (ticket 275).
+const BAD_DROWNED_: f32 = 2.5;
+
 // Their shape there: .x how high over the old plain, m; .y how much of a floor; .z how much of a bare side.
 fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
   if (inside <= -0.2) {
@@ -38,54 +44,75 @@ fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
   let o: vec2f = floor(g);
   let f: vec2f = g - o;
   let c0: vec2i = sheetCell_.xy * n + vec2i(o);
-  hagsRound_(c0, up, 7218);
-  var into: array<f32, 49>;
-  for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
-    let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
-    let most: f32 = hagSteepest_(me);
-    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
-      if (j != 4) {
-        let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
-        into[to_] += hagRuns_(me, to_, most);
-      }
-    }
-  }
+  // (Its ways two cells off too: a way's sides reach some 60 m, and by those that begin in the nine cells round a place alone, one from farther off was left out from a cell's edge on, and
+  // its side ended there in a wall as by a ruler, up to 12 m high: ticket 189. So the points of nine by nine, for how many run into each of them.)
+  hagsRound_(c0, up, 7218, 9);
+  hagSteeps_(9);
   // (How deep they are cut: at once at the rim, no deeper farther in; and how wide their floors have grown.)
   let deep: f32 = 27.0 * smoothstep(-0.2, 0.22, inside);
   let worn: f32 = smoothstep(0.35, 1.0, inside);
-  var h: f32 = 1e3;
-  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
-    let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
-    let most: f32 = hagSteepest_(me);
+  // (Its crests rounded and its ribs gone before the land's points are too far apart to follow them: lattice.wgsl `WALL_POINTS_`. Sharp, and with ribs three points wide, every ridge
+  // was a saw, near by and from the air: the owner, 2026-12-29.)
+  // (Rounded no more than so: by a half of points 70 m apart, as its big forms are read, each crest lay a hundred metres down.)
+  let apart: f32 = apartBy_(px);
+  let round_: f32 = min(0.5 * apart, 5.0);
+  let ribbed: vec2f = vec2f(lost(apart, 14.0), lost(apart, 6.0));
+  var sum: f32 = 0.0;
+  // (The same with its ribs' mean and rounder, for what of it lies under water.)
+  let wets_: bool = badOver_ < deep;
+  let soft_: f32 = max(round_, BAD_DROWNED_);
+  var under_: f32 = 0.0;
+  for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
+    let me: i32 = (i / 5 + 2) * 9 + i % 5 + 2;
     for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
-      let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+      let to_: i32 = me + (j / 3 - 1) * 9 + j % 3 - 1;
       if (j == 4) {
-        continue;
-      }
-      let runs: f32 = hagRuns_(me, to_, most);
-      if (runs <= 0.0) {
         continue;
       }
       let a: vec2f = hagAt_[me].xy;
       let way: vec2f = hagAt_[to_].xy - a;
       let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
       let off: f32 = length(f - a - t * way) * wide;
-      let met: f32 = smoothstep(0.0, 3.0, mix(into[me], max(into[to_], 1.0), t));
-      // (Its ribs: down its sides, some 19 and 7 m apart, each way's by its own length; none at its foot.)
+      // (Past the reach of the widest floor and the highest side. Let go of by degrees: left out at a line, each way ended there in a step of its big forms, metres high where they are
+      // rounded most, which the ground's paint took for bare rock: jagged brown trails and beads over sand and snow, the owner, 2026-12-29.)
+      let kept: f32 = 1.0 - smoothstep(50.0, 76.0, off);
+      if (kept <= 0.0) {
+        continue;
+      }
+      let runs: f32 = hagRuns_(me, to_, hagSteep_[me]);
+      if (runs <= 0.0) {
+        continue;
+      }
+      let met: f32 = smoothstep(0.0, 3.0, mix(hagInto_(me, 0.0, 9), max(hagInto_(to_, 0.0, 9), 1.0), t));
+      // (Its ribs: down its sides, some 19 and 12 m apart, each way's by its own length; none at its foot.)
       let side_: f32 = max(off - 1.2 - 3.0 * met - 22.0 * worn * (0.4 + 0.6 * met), 0.0);
       let along: f32 = t * length(way) * wide + 31.0 * hagAt_[me].w;
       let great: f32 = abs(fract(along / 19.0) - 0.5) * 2.0;
-      let small: f32 = abs(fract(along / 6.7 + 0.3) - 0.5) * 2.0;
-      let ribs: f32 = 0.7 + 0.3 * mix(smoothstep(0.0, 1.0, great), 0.5, lost(px, 19.0)) + min(1.0, 4.0 / max(side_, 0.1)) * 0.12 * (mix(small, 0.5, lost(px, 6.7)) - 0.5);
-      h = min(h, -deep * (0.55 + 0.45 * met) + 0.86 * side_ * ribs + 0.02 * off + 45.0 * (1.0 - runs));
+      let small: f32 = abs(fract(along / 12.0 + 0.3) - 0.5) * 2.0;
+      let ribs: f32 = 0.7 + 0.3 * mix(smoothstep(0.0, 1.0, great), 0.5, ribbed.x) + min(1.0, 4.0 / max(side_, 0.1)) * 0.12 * (mix(small, 0.5, ribbed.y) - 0.5);
+      let most: f32 = kept * min(1.0, 5.0 * runs);
+      let foot: f32 = -deep * (0.55 + 0.45 * met) + 0.02 * off + 45.0 * (1.0 - runs);
+      sum += most * exp2_(-(foot + 0.86 * side_ * ribs) / round_);
+      if (wets_) {
+        under_ += most * exp2_(-(foot + 0.73 * side_) / soft_);
+      }
     }
+  }
+  // (The lowest of them all, rounded where two are as low: a crest. None that reaches it: far over the plain.)
+  let h: f32 = select(1e3, -1.4427 * round_ * log_(max(sum, 1e-37)), sum > 1e-37);
+  // (By degrees, from a little over its shore, as waves wear a headland, down to some way under it: at once, the bed fell off there by some metres in a step.)
+  var lies_: f32 = h;
+  if (wets_ && under_ > 1e-37) {
+    lies_ = mix(h, -1.4427 * soft_ * log_(under_), smoothstep(-2.0, 6.0, -(h + badOver_)));
   }
   // (Cut flat by the old plain, its rim hardly rounded.)
   let k: f32 = 1.4;
-  let cut: f32 = select(-log_(exp2_(-k * h * 1.4427) + 1.0) / k, h, h < -12.0);
+  let cut: f32 = select(-log_(exp2_(-k * lies_ * 1.4427) + 1.0) / k, lies_, lies_ < -12.0);
   let there: f32 = smoothstep(1.0, 4.0, deep);
-  let bare: f32 = there * smoothstep(0.25, 1.1, -cut);
-  let floor_: f32 = bare * (1.0 - smoothstep(1.0, 2.6, h + deep * 0.9)) * (0.5 + 0.5 * worn);
+  // (Not its shallowest heads, narrower than the land's points stand apart: told by one point and not by the next, they were strings of brown beads, the owner's "dotted patches", 2026-12-29.)
+  let bare: f32 = there * smoothstep(0.6 + 0.2 * apart, 1.8 + 0.3 * apart, -cut);
+  // (No floor where they are hardly cut yet: all of a rim was one, a brown band along it.)
+  let floor_: f32 = bare * smoothstep(5.0, 12.0, deep) * (1.0 - smoothstep(1.0, 2.6, h + deep * 0.9)) * (0.5 + 0.5 * worn);
   return vec3f(cut * smoothstep(0.0, 1.0, deep), max(floor_, 0.0), bare);
 }
 

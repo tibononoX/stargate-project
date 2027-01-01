@@ -36,12 +36,14 @@ pub struct Way {
 
 /// Where none of its kind was ever seen, ms: a check, a build, tests, the game open.
 const NEW: [(&str, i64); 4] = [("check", 40_000), ("build", 60_000), ("test", 60_000), ("game", 90_000)];
+/// What is sent to the laptop before it begins there, ms.
+const SENDS: i64 = 20_000;
 /// So many of the last ones tell how long one takes.
 const LAST: usize = 5;
 
 /// Those of that kind in the turns that went well, the last first: whose, the step, how long.
 fn like<'a>(done: &'a [Done], kind: &'a str) -> impl Iterator<Item = (&'a str, &'a Step, i64)> {
-    done.iter().rev().filter(|d| d.good && !d.ticket.play).flat_map(move |d| {
+    done.iter().rev().filter(|d| d.good && !d.ticket.play && !d.ticket.away).flat_map(move |d| {
         let all = &d.ticket.steps;
         let ended = d.ended - d.ticket.started.unwrap_or(d.ended);
         let one = move |(k, s): (usize, &'a Step)| (d.ticket.who.as_str(), s, all.get(k + 1).map_or(ended, |n| n.from) - s.from);
@@ -76,6 +78,11 @@ fn reached(plan: &[String], steps: &[Step]) -> Option<usize> {
 }
 
 pub fn way(done: &[Done], t: &Ticket) -> Option<Way> {
+    // (Its own words, where it does neither: "> Sending its files, 12 of 53 MB", to the laptop; scripts/laptopThere.mjs. The owner, 2026-12-29: "add more verbose to the card for laptops".)
+    let own_words = t.now.strip_prefix("> ");
+    if let (Some(says), Some(started), None) = (own_words, t.started, t.steps.last()) {
+        return Some(Way { says: says.into(), at: started, step: SENDS, later: t.plan.iter().map(|k| usual(done, &t.who, k).0).sum(), sure: 0.25 });
+    }
     let (started, s) = (t.started?, t.steps.last()?);
     let (usual_one, own) = usual(done, &t.who, &s.kind);
     // (What was over last, met in a step like it: how far that one was then, by how much this one is slower or faster.)
@@ -95,7 +102,7 @@ pub fn way(done: &[Done], t: &Ticket) -> Option<Way> {
     // (Its own name, world-saved_families, last: where there is no room, that is what is cut. The crate's own tests have none.)
     let test = t.now.split_once('-').filter(|_| s.kind == "test").map_or(String::new(), |n| format!(": {}", n.1.replace('_', " ")));
     Some(Way {
-        says: says(s, &t.now) + &place.filter(|k| t.plan.len() > 1 && !over(*k)).map_or(String::new(), |k| format!(", {} of {}", k + 1, t.plan.len())) + &test,
+        says: own_words.map_or_else(|| says(s, &t.now), str::to_string) + &place.filter(|k| t.plan.len() > 1 && !over(*k)).map_or(String::new(), |k| format!(", {} of {}", k + 1, t.plan.len())) + &test,
         at: started + at,
         step,
         later: later.iter().map(|l| l.0).sum(),

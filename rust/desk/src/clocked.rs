@@ -32,16 +32,19 @@ fn hour_told(over: &mut Over, when: &When) {
     over.light.sky.at(when.time, when.forced, &eye, &mut over.light.hour);
 }
 /// An hour asked for over another body of the gate's system: its day is its sun's there, not one counted from the epoch as a gate's is, and the moment is put
-/// right by as much as its clock is off (ticket 2: 12 h asked for on a moon showed 18.72, its land in the dark).
+/// right by as much as its clock is off (ticket 2: 12 h asked for on a moon showed 18.72, its land in the dark). Then, asked or not, how its land is turned
+/// and where its sky's bodies are, told before the first beat: a free eye or a ship out in space is carried by them, and with none was put at the world's middle.
 pub(crate) fn at_hour(over: &mut Over, when: &mut When, hour: Option<f64>) {
     let (body, day) = (over.place().mapped.facts.which.body, over.place().gate.env.day);
-    let Some(hour) = hour.filter(|_| body != Body::Gate && day.locked.is_none()) else { return };
-    // (Its year goes on meanwhile: a few times over it is right to the second.)
-    for _ in 0..4 {
-        hour_told(over, when);
-        let off = (hour - over.light.hour.heavens.hour + 12.0).rem_euclid(24.0) - 12.0;
-        when.time += off / 24.0 * day_ms(day.minutes);
+    if let Some(hour) = hour.filter(|_| body != Body::Gate && day.locked.is_none()) {
+        // (Its year goes on meanwhile: a few times over it is right to the second.)
+        for _ in 0..4 {
+            hour_told(over, when);
+            let off = (hour - over.light.hour.heavens.hour + 12.0).rem_euclid(24.0) - 12.0;
+            when.time += off / 24.0 * day_ms(day.minutes);
+        }
     }
+    over.light.sky.turned(when.time, &mut over.light.hour);
 }
 
 /// Both, and the eye's, `s` seconds on, the world's day lasting `day` ms: the clocks held, a loading screen over all.
@@ -70,9 +73,27 @@ impl Flown {
             self.pace = Pace::Times(1.0);
         }
     }
+    /// So many seconds of play later, whether it is held or not (a copy driven by orders).
+    pub(crate) fn seconds_on(&mut self, s: f64) {
+        self.when.time += s * 1000.0 * sim::clock::REAL;
+    }
     /// Its clock at another pace, or back at the real moment (for who works on the game): no longer held by `--now`.
     pub fn paced(&mut self, pace: Pace) {
         (self.pace, self.still) = (pace, false);
+    }
+    /// All of it stopped for a picture; `alike`: what is played (the wind) at a moment that is the same each time. How it went (`goes_again`).
+    pub(crate) fn stops(&mut self, alike: bool) -> (Pace, bool, Option<f64>) {
+        const ALIKE: f64 = 1.765e12;
+        let was = (self.pace, self.still, alike.then_some(self.when.played));
+        self.still = true;
+        if alike {
+            self.when.played = ALIKE;
+        }
+        was
+    }
+    pub(crate) fn goes_again(&mut self, (pace, still, played): (Pace, bool, Option<f64>)) {
+        (self.pace, self.still) = (pace, still);
+        self.when.played = played.unwrap_or(self.when.played);
     }
     /// How its clock goes on.
     pub fn pace(&self) -> Pace {

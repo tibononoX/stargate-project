@@ -12,9 +12,9 @@ use base::jobs::Pool;
 use frame::{MINE, places, told, world_at};
 use rules::light::V3;
 use rules::light::sky_light::SkyLight;
-use rules::weather::WeatherKind;
 use serde_json::Value;
 use today::Kept;
+use world::weather::AtEye;
 use world::given::Frame;
 use world::sky::eye::{Opened, Read, Room, Round};
 use world::sky::given::Seen;
@@ -28,6 +28,14 @@ fn hours() -> Vec<Kept> {
     let mut names: Vec<String> = std::fs::read_dir(given.join("hours")).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect();
     names.sort();
     names.iter().map(|n| Kept::read(&given, &format!("hours/{n}"))).collect()
+}
+/// The weather an hour's answers are told under, by the name they give it: a fog, clouds all over, or none.
+fn weather_of(name: &Value) -> AtEye {
+    match name.as_str().unwrap() {
+        "clear" | "few" => AtEye::CLEAR,
+        "fog" | "mist" => AtEye { fog: 1.0, ..AtEye::CLEAR },
+        _ => AtEye { sun: 0.95, over: 1.0, ..AtEye::CLEAR },
+    }
 }
 fn num(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
@@ -69,7 +77,7 @@ fn a_sky_at_any_hour_is_as_it_was() {
         let table = made_up(sky.air.top);
         for (n, line) in all.lines()[1..].iter().enumerate() {
             many += 1;
-            let kind: WeatherKind = serde_json::from_value(line["kind"].clone()).unwrap();
+            let kind = weather_of(&line["kind"]);
             let up = way(&line["up"]);
             let frame = if line["aloft"].is_null() { Eye::GATE.frame } else { frame_at(up) };
             let eye = Eye { up, frame, y: num(&line["y"]), high: num(&line["high"]), aloft: line["aloft"].as_f64() };
@@ -128,20 +136,32 @@ fn a_sky_at_any_hour_is_as_it_was() {
     let told: Vec<String> = wrong.iter().map(|(n, (many, first))| format!("{n}: {many}; {first}")).collect();
     assert!(told.is_empty(), "\n{}", told.join("\n"));
 }
-/// Under the darkest weather the sky is overcast; over its clouds none of them hides it any more, from none of it at 12 km to all of it at 30.
+/// Under clouds a low sun lights the land by their undersides, red before blue, as much as they cover; a high one, one well down, or no clouds: not at all.
 #[test]
-fn its_clouds_are_left_below() {
+fn clouds_lit_by_a_low_sun_light_the_land() {
     let pool = Pool::for_this_computer();
-    let (_, sky) = world_at(Which::gate(3000), &pool, None);
+    let (_, mut sky) = world_at(Which::gate(3000), &pool, None);
     let mut hour = Hour::default();
-    let mut at = |high: f64| {
-        sky.at(27.15e6, Some(WeatherKind::Storm), &Eye { y: high, high, ..Eye::GATE }, &mut hour);
-        hour.overcast
-    };
-    let low = at(2.0);
-    assert!(low > 0.5 && at(12_000.0) == low, "{low}");
-    assert!(at(20_000.0) < low && at(20_000.0) > 0.0);
-    assert!(at(30_000.0) == 0.0 && at(9.0e6) == 0.0);
+    let day = sky.env.day.minutes * 60_000.0;
+    let (mut low, mut others) = (0, 0);
+    for k in 0..192 {
+        let mut under = |over: f64| {
+            sky.weather = AtEye { over, ..AtEye::CLEAR };
+            sky.at(1.765e12 + day * f64::from(k) / 192.0, None, &Eye::GATE, &mut hour);
+            (hour.under, hour.sun.at[1])
+        };
+        let ((whole, sine), (half, _), (none, _)) = (under(1.0), under(0.5), under(0.0));
+        assert_eq!(none, [0.0; 3]);
+        if (0.0..0.1).contains(&sine) {
+            assert!(whole[0] > 0.01 && whole[0] > 2.0 * whole[2], "{sine}: {whole:?}");
+            assert!((half[0] / whole[0] - 0.5).abs() < 1e-9);
+            low += 1;
+        } else if !(-0.1..0.3).contains(&sine) {
+            assert_eq!(whole, [0.0; 3], "{sine}");
+            others += 1;
+        }
+    }
+    assert!(low > 2 && others > 50, "{low} {others}");
 }
 /// Bodies wholly under the horizon are left out (the owner's rule: nothing drawn that cannot be seen; then no ground is baked for them, the game asking
 /// only for those its sky lists): the world's own ball between the eye and them, its top edge too, on foot, high and far out; all others kept,
@@ -162,7 +182,7 @@ fn bodies_under_the_horizon_are_left_out() {
             let up = way(&line["up"]);
             let frame = if line["aloft"].is_null() { Eye::GATE.frame } else { frame_at(up) };
             let eye = Eye { up, frame, y: num(&line["y"]), high: num(&line["high"]), aloft: line["aloft"].as_f64() };
-            let kind: WeatherKind = serde_json::from_value(line["kind"].clone()).unwrap();
+            let kind = weather_of(&line["kind"]);
             sky.culls = false;
             sky.at(num(&line["time"]), Some(kind), &eye, &mut whole);
             sky.culls = true;
@@ -201,7 +221,7 @@ fn a_near_planet_s_relief_is_told() {
             let up = way(&line["up"]);
             let frame = if line["aloft"].is_null() { Eye::GATE.frame } else { frame_at(up) };
             let eye = Eye { up, frame, y: num(&line["y"]), high: num(&line["high"]), aloft: line["aloft"].as_f64() };
-            let kind: WeatherKind = serde_json::from_value(line["kind"].clone()).unwrap();
+            let kind = weather_of(&line["kind"]);
             sky.grounds = Grounds::default();
             sky.at(num(&line["time"]), Some(kind), &eye, &mut hour);
             let Some(p) = hour.planets.iter().find(|p| p.close.is_some() && p.body.is_some()) else { continue };
@@ -227,7 +247,7 @@ fn a_near_planet_s_relief_is_told() {
 /// The eye through the three beats the answers were told in.
 fn opening(sky: &Sky, hour: &Hour, eye: &Eye, table: &SkyLight, line: &Value, note: &mut Note<'_>) -> (Opened, Seen) {
     let r = &line["round"];
-    let room = Room { share: num(&r["room"]["share"]), lux: num(&r["room"]["lux"]), day: num(&r["room"]["day"]), lighting: false };
+    let room = Room { share: num(&r["room"]["share"]), opens: num(&r["room"]["share"]), lux: num(&r["room"]["lux"]), day: num(&r["room"]["day"]), lighting: false };
     let mut round = Round { reflects: num(&r["reflects"]), lamps: way(&r["lamps"]), sun_seen: 1.0, look: None, room: Some(room) };
     let (mut opened, mut drawn_at, mut at, mut stars, mut in_space) = (Opened::default(), 1.0, 0.0, 1.0, false);
     let look = way(&line["look"]);
@@ -245,4 +265,28 @@ fn opening(sky: &Sky, hour: &Hour, eye: &Eye, table: &SkyLight, line: &Value, no
     }
     note("drawn at", &line["drawnAt"], &[drawn_at], 1, 1e-7);
     (opened, Seen { adapt: opened.adapt, drawn_at, stars, suns_seen: [1.0; 3], look: round.look.filter(|_| in_space) })
+}
+
+/// What comes up to what flies is the same to the last bit whether what it is worked out from was kept or is made anew: at each hour and height, and once its air or its table is another.
+#[test]
+fn what_lights_a_ship_from_below_is_the_same_kept() {
+    let pool = Pool::for_this_computer();
+    let (_, mut sky) = world_at(Which::gate(3000), &pool, None);
+    let (mut hour, mut kept, mut lights) = (Hour::default(), None, Vec::new());
+    let all = [made_up(sky.air.top), SkyLight { values: vec![[0.02, 0.03, 0.05]; 1024], top: sky.air.top }];
+    for (table, high) in all.iter().zip([true, true]).chain(all.iter().zip([false, false])) {
+        sky.look_from_high(high);
+        for k in 0..12 {
+            let y = [0.0, 60.0, 9000.0, 3e6][k % 4];
+            let eye = Eye { y, high: y / sky.radius, ..Eye::GATE };
+            sky.at(1.765e9 + 7300.0 * k as f64, Some(AtEye::CLEAR), &eye, &mut hour);
+            let land = sky.land_light(&hour, &eye, table, 0.0, 1.0);
+            let told = |by: &mut Option<_>| sky.shine(&hour, &eye, (table, by), &land, [0.1, 0.12, 0.08], 1.0);
+            let (new, again) = (told(&mut None), told(&mut kept));
+            let bits = |s: &rules::heavens::ShineTold| [s.way, s.on, [s.wide; 3]].map(|v| v.map(f64::to_bits));
+            assert_eq!(bits(&new), bits(&again), "{y} m up, hour {k}: {new:?} against {again:?}");
+            lights.push(new.on);
+        }
+    }
+    assert!(lights.iter().any(|l| l[0] > 1e-6) && lights[..12] != lights[12..24] && lights[..12] != lights[24..36], "each of the four lights otherwise");
 }

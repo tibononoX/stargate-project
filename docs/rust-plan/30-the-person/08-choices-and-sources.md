@@ -1,11 +1,11 @@
 # The person, 8: the owner's choices, what was left, the sources
 
-Part of [the person made anew](../30-the-person.md). **The six choices were answered by the owner on 2026-12-28**, each below; nothing starts and nothing is downloaded before they say so ("Only register it for now").
+Part of [the person made anew](../30-the-person.md). **The six choices were answered by the owner on 2026-12-28**, each below; begun the same day on their word; nothing is downloaded before their yes to it.
 
 ## The owner's choices
 
 1. **The model: a free body under our own clothes.** MakeHuman's free body (CC0), read by a maker of our own, drawn in our tones; our uniform kept and bound to it ([part 2](02-the-model.md)). Or: Quaternius' six ready bodies (CC0), less work, another's style. Or: ours kept and sculpted further by code, the most hours for the least face and hands. **My advice: the first**, judged by you at the end of PE1 before any clothes are made. It needs your yes to its download. **Answered: "Alright for MakeHuman's body as a baseline".**
-2. **His own body seen through his eyes** (PE3): hands, chest and boots, the same body others see, with a setting to turn it off. **My advice: yes.** It is what makes using and holding things worth looking at, and it brings sidesteps, which he lacks. **Answered: yes, "but no need for a setting to turn it off".**
+2. **His own body seen through his eyes** (PE3): hands, chest and boots, the same body others see, with a setting to turn it off. **My advice: yes.** It is what makes using and holding things worth looking at, and it brings sidesteps, which he lacks. **Answered: yes, "but no need for a setting to turn it off".** On 2026-12-29 the owner asked for one: "add an option in the game settings to turn off the body in 1st person, off by default".
 3. **May a world hurt him** (PE8): falls, cold, no air, dying and standing again by the gate, with a "no harm" setting. **My advice: yes, gently, and late**: it gives the jumper, the suit and the cold gear their reason. Without your yes PE8 and PE9 are left out: 32 to 50 hours less. **Answered: not now; "full player damage/survival will be a thing for later".** PE8 and PE9 are left out.
 4. **What he carries: a kit on his body and a bar of six, no bag** (PE7); first in it binoculars, a camera, and a device on his forearm that shows the way back to the gate and the jumper. **My advice: yes to all three**; say if the way back should be found without help. **Answered: "I do like that, the camera could be used to scan plants etc, or used as a full blown scanner actually, we'll have to dig into that".**
 5. **A session for the person**, begun at PE0, which waits on nothing. **My advice: one of its own**: its steps are in files nobody holds today. **Answered: "yes, session of its own".**
@@ -15,7 +15,7 @@ Part of [the person made anew](../30-the-person.md). **The six choices were answ
 
 | What | For | Size | Licence |
 |---|---|---|---|
-| MakeHuman's data: the body, its shapes, a skeleton and its weights (from its add-on's repository) | PE1 | **Some 45 MB**: the body 1.75, its shapes 38.7 (1,477 files), the default skeleton's weights 5.0; all its skeletons' weights would be 29.5 (the repository's list of files, read by Doc - Research and plans on 2026-12-27; nothing downloaded) | CC0 [W] |
+| MakeHuman's data: the body, its shapes, a skeleton and its weights (from its add-on's repository, `makehumancommunity/mpfb2` at `30c159e4`) | PE1 | **Downloaded on 2026-12-28, on the owner's yes: some 28 MB.** The body (`3dobjs/base.obj`), its points' groups, the default skeleton and its weights, 704 shapes and 102 expressions (for the eyelids). Left out: babies' and children's shapes, breast, genitals, the lopsided (`asym`), the pictures. In `F:/devWeb/stargate-build/person/makehuman/repo`, never in ours | CC0, read in its `LICENSE.md`, C: the base mesh, targets, rigs, expressions, the mesh's JSON. Its add-on's code is GPL: none of it is taken, nor copied from |
 | MakeHuman's packs Shoes 01, Gloves 01, Hats 01 and 02 | PE2, PE8: boots, gloves, a helmet to start from | Not on the list read | CC0 [W] |
 | 100STYLE: its plain walk, sidesteps, steps back, "Crouched" | PE3, PE5 | Not said; files on Google Drive | CC BY 4.0: Ian Mason named on /legal and in the game's credits [W] |
 | Carnegie Mellon's jumps, climbs, sitting, getting up | PE5, PE9 | A few MB a subject [M] | Free for all uses, as today [D] |
@@ -54,7 +54,7 @@ Raised above, since they change the plan: his body through his eyes (2); harm (3
 ## What I could not settle
 
 - **How he looks with our skin**: nobody has seen it. PL is there for that.
-- **MakeHuman's files**: their exact layouts, whether its weights carry to our 28 bones as they are. Their pages describe them; the files were not opened (nothing was downloaded).
+- **MakeHuman's files**: whether its weights carry to our 28 bones as they are; read in PE1 (downloaded on 2026-12-28).
 - **Carnegie Mellon's list of moves**: its site did not answer. Which subjects hold the climbs, jumps and getting up is from memory and our own page.
 - **Mixamo's and MetaHuman's licences in their own words**: both pages refused the reader. Both are left out on what was found, which is enough to leave them out.
 - **Star Citizen's way of using things**, the owner's reference: its pages were not found; told from memory and the owner's own words.

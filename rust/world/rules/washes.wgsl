@@ -42,44 +42,46 @@ fn washNet_(bent: vec2f, up: vec2f, n: i32, salt: i32, heads: bool, swells: f32,
   let o: vec2f = floor(g);
   let f: vec2f = g - o;
   let c0: vec2i = sheetCell_.xy * n + vec2i(o);
-  hagsRound_(c0, up, salt);
-  var into: array<f32, 49>;
-  for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
-    let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
-    let most: f32 = hagSteepest_(me);
-    let begins: f32 = step(0.3, hagAt_[me].w);
+  // (The great ones two cells off too: the old ground stops short of a bed by up to 160 m, and by the beds that begin in the nine cells round a place alone its bank ended at a
+  // cell's edge, cut as by a ruler, 2 m high: ticket 189. As the badlands' ways, badlands.wgsl.)
+  let net: i32 = select(9, 7, heads);
+  hagsRound_(c0, up, salt, net);
+  hagSteeps_(net);
+  // (How far off a bed is told: the widest, and as far as the old ground asks; the heads' own width.)
+  let reach_: f32 = select(122.0, 6.0 + 2.8 * px, heads);
+  for (var i: i32 = 0; i < (net - 4) * (net - 4) + lattices.zero; i++) {
+    let me: i32 = (i / (net - 4) + 2) * net + i % (net - 4) + 2;
     for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
-      if (j != 4) {
-        let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
-        into[to_] += begins * hagRuns_(me, to_, most);
-      }
-    }
-  }
-  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
-    let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
-    let most: f32 = hagSteepest_(me);
-    let own: f32 = max(step(0.3, hagAt_[me].w), min(1.0, into[me]));
-    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
-      let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+      let to_: i32 = me + (j / 3 - 1) * net + j % 3 - 1;
       if (j == 4) {
-        continue;
-      }
-      let runs: f32 = own * hagRuns_(me, to_, most);
-      if (runs <= 0.0) {
         continue;
       }
       let a: vec2f = hagAt_[me].xy;
       let way: vec2f = hagAt_[to_].xy - a;
       let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
       let off: f32 = length(f - a - t * way) * wide;
-      let met: f32 = smoothstep(0.0, 3.0, mix(into[me], max(into[to_], 1.0), t));
+      if (off > reach_) {
+        continue;
+      }
+      let falls: f32 = hagRuns_(me, to_, hagSteep_[me]);
+      if (falls <= 0.0) {
+        continue;
+      }
+      let its: f32 = hagInto_(me, 0.3, net);
+      let runs: f32 = max(step(0.3, hagAt_[me].w), min(1.0, its)) * falls;
+      if (runs <= 0.0) {
+        continue;
+      }
+      let met: f32 = smoothstep(0.0, 3.0, mix(its, max(hagInto_(to_, 0.3, net), 1.0), t));
       let wants_: f32 = mix(select(2.4, 0.7, heads), select(19.0, 2.4, heads), met) * swells * (0.3 + 0.7 * runs);
       let half_: f32 = max(wants_, 1.4 * px);
       if (heads) {
         washHead_ = max(washHead_, runs * wants_ / half_ * sided_(off, half_ + 0.6, 0.4 * half_, px));
         continue;
       }
-      let within: f32 = half_ - off - 30.0 * (1.0 - runs);
+      // (One that hardly runs, out of all reach before it is none.)
+      let not_: f32 = 1.0 - runs;
+      let within: f32 = half_ - off - 30.0 * not_ - 80.0 * not_ * not_ * not_ * not_;
       if (within > washIn_) {
         washIn_ = within;
         washKeeps_ = wants_ / half_;
@@ -88,7 +90,7 @@ fn washNet_(bent: vec2f, up: vec2f, n: i32, salt: i32, heads: bool, swells: f32,
         // (Its threads, round bars some four times as long as wide; none where two beds meet, whose own do not agree.)
         let long_: f32 = length(way);
         let at: vec2f = vec2f(((f.x - a.x) * way.y - (f.y - a.y) * way.x) / long_, t * long_) * wide;
-        let id: vec2i = c0 + vec2i(me % 7, me / 7);
+        let id: vec2i = c0 + vec2i(me % net, me / net) - net / 2 + 3;
         let one: f32 = abs(washNoise_(at / vec2f(11.0, 47.0) + 20.0, id, salt + 5) - 0.5);
         let two: f32 = abs(washNoise_(at / vec2f(6.5, 28.0) + 20.0, id, salt + 6) - 0.5);
         let lines: f32 = max(1.0 - smoothstep(0.04, 0.12, one), 0.8 * (1.0 - smoothstep(0.03, 0.10, two)));
@@ -131,5 +133,8 @@ fn washes_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   // (Its stones' skin darkens little by little from a flat's rim to its heart, and is begun on the young ground that comes to one: dark and pale alone, parted by a noise cut at one
   // value, were a camouflage print from 1 km to 30, 2026-12-27. The bank itself keeps a fifth of it.)
   let skin: f32 = mix(0.34 * smoothstep(-110.0, 0.0, far), 0.52 + 0.48 * smoothstep(0.0, 62.0, far), old) * (1.0 + 0.013 * (winds.x + winds.y));
-  return vec3f(h, max(bed * mix(0.45, 1.0, washThread_), head), min(1.0, skin) * (1.0 - bed) * (1.0 - head));
+  // (Each point one or the other, never both: told as both it is a wall of rock's foot or a bare side, made/inputs.wgsl `bothPoint_`.)
+  let low: f32 = max(bed * mix(0.45, 1.0, washThread_), head);
+  let high: f32 = min(1.0, skin) * (1.0 - bed) * (1.0 - head);
+  return vec3f(h, select(0.0, low, low >= high), select(0.0, high, high > low));
 }

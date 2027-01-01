@@ -1,13 +1,14 @@
-//! The Tel'tak's hatch, to starboard: a housing that slides straight out of the bay the panels leave, as big out as in (the owner, 2026-12-27), six-sided, narrow at its face
-//! and wide by the hull, its raked sides gold-brown in steel trims; gold leaves shut it, that meet in an X at its shoulders' height and go into its walls; the passage from
-//! the room's wall to the bay's, that it slides over; one floor all along, the rooms' own, with no step. It is out only as it is open (`moves.rs`); told as it is out, shut.
-//! Its shape and its leaves by S05E17, 30:11 to 30:18 (docs/TELTAK_PLAN.md). In the unit: along the ship, then up.
-use super::bay::BACK;
+//! The Tel'tak's hatch, to starboard: a housing that comes straight out of the bay the panels leave, six-sided, narrow at its face and wide by the hull, its raked sides gold-brown in steel
+//! trims, as big a way in as it is shut (the owner, 2026-12-27); gold leaves shut it, that meet in an X at its shoulders' height and go into its walls. It is in two, the fore half sliding out
+//! of the sleeve behind it as a wing's does: shut, both are between the bay's wall and the room's, that goes straight on by it, the doorway cut in it (the owner, 2026-12-28: "The door
+//! shouldn't be that much displaced INSIDE"; "the inside shape should match the wall"). One floor all along, the rooms' own, with no step. It is out only as it is open (`moves.rs`); told as
+//! it is out, shut. Its shape and its leaves by S05E17, 30:11 to 30:18 (docs/TELTAK_PLAN.md). In the unit: along the ship, then up.
+use super::bay::{BACK, back_at};
 use super::fit::{Fit, on};
 use super::paint;
-use super::room::{BY, FLOOR, LEDGE, wall};
+use super::room::{DECK, FLOOR, LEDGE, wall};
 use super::shape::{SCALE, placed};
-use crate::jumper::mesh::{Level, Mesh, add, cross, dot, mat, mul, sub, unit};
+use crate::jumper::mesh::{Level, Mesh, add, cross, mat, mul, sub, unit};
 use crate::jumper::pods::Place;
 use crate::jumper::pods::places::after;
 use crate::jumper::relief::keep_side;
@@ -16,40 +17,55 @@ use crate::jumper::{P2, V3};
 use base::sums::atan2;
 
 /// How far along the ship its middle is; its outlines, each its half widths there and its heights: its top, its shoulders, its foot. Its face's, and what is within the steel
-/// round that; what one goes in by, 2.1 m high and 1.8 wide at its shoulders (the owner, 2026-12-27: "a bit bigger"), its sill the rooms' floor; its own by the hull.
+/// round that; what one goes in by, 2 m high and as wide at its shoulders (the owner, 2026-12-27: "a bit bigger"; its head as high over the ground as the show's), its sill the rooms' floor; its own by the hull.
 pub const MIDDLE: f64 = 1.08;
-const FACE: [P2; 3] = [[0.35, -0.15], [0.80, -0.635], [0.58, -1.825]];
-const INNER: [P2; 3] = [[0.32, -0.183], [0.74, -0.645], [0.53, -1.812]];
-pub(super) const WITHIN: [P2; 3] = [[0.29, -0.205], [0.69, LEDGE], [0.47, FLOOR]];
-const REAR: [P2; 3] = [[0.40, -0.15], [0.95, -0.65], [0.74, -1.825]];
-/// How far out its face stands, up to its shoulders; how far back that leans over them, by its top; where its back is, a hair within the bay's wall; how far in it slides,
-/// its face then even with the bay's wall, its back by the rooms'.
-pub(super) const OUT: f64 = 2.80;
-const LEAN: f64 = 0.20;
-const HIND: f64 = BACK - 0.02;
-pub const SLIDES: f64 = 0.64;
+const FACE: [P2; 3] = [[0.392, 0.032], [0.895, -0.496], [0.649, -1.825]];
+const INNER: [P2; 3] = [[0.358, 0.002], [0.828, -0.505], [0.593, -1.812]];
+pub(super) const WITHIN: [P2; 3] = [[0.325, -0.020], [0.772, LEDGE], [0.526, FLOOR]];
+const REAR: [P2; 3] = [[0.448, 0.032], [1.063, -0.51], [0.828, -1.825]];
+/// How far out its face stands, up to its shoulders; how far back that leans over them, by its top, as the room's wall does and the hull it is shut under.
+pub const OUT: f64 = 2.62;
+const LEAN: f64 = 0.27;
+/// How long its fore half is, and the sleeve that slides out of; how much of the one is in the other when it is out; all of it then: its back is a hair within the bay's wall.
+const LONG: f64 = 0.25;
+const SLEEVE: f64 = 0.247;
+const LAPS: f64 = 0.012;
+const FULL: f64 = LONG + SLEEVE - LAPS;
+/// How far in its fore half slides, and the sleeve, that it draws out by its last share: its face is then under the panels as they shut, both their backs clear of the room's wall.
+pub const SLIDES: f64 = 0.35;
+pub const DRAWS: f64 = 0.10;
+/// How far out of the fore half's sides the sleeve's are, within and without; how far out of them the lip round its back is, that draws the sleeve.
+const ROUND_IT: P2 = [0.003, 0.014];
+const LIP: f64 = 0.008;
+/// How wide the plate is that its floor goes on by behind it, by half, from its fore half over the sleeve's; how much lower than its floor that is, and how thick.
+const PLATE: f64 = 0.716;
+const PLATE_LOW: P2 = [0.0075, 0.008];
 /// How deep behind its face its gold post is, and the slot its leaves go into ends; the middle of its side leaves and half their thickness, then those of the others.
 const POST: f64 = 0.07;
 const SLOT: f64 = 0.19;
 const SIDES: P2 = [0.102, 0.026];
 const WEDGES: P2 = [0.158, 0.020];
-/// Its raked sides: the share of them each steel trim takes, and the steel by its foot; how deep their panels lie, in the unit.
-const TRIM: f64 = 0.075;
+/// Its raked sides: how wide each steel trim is; the share of them the steel by its foot takes; how deep their panels lie, in the unit.
+const TRIM: f64 = 0.036;
 const BOOT: f64 = 0.10;
 const SUNK: f64 = 0.018;
 /// Where its leaves meet, along the ship and up.
 const MEET: P2 = [MIDDLE, WITHIN[1][1]];
-/// How much wider than its way in the passage is, that this slides over; how much lower its floor is, under the hatch's; how far into the room its end stands out of the
-/// wall; how much wider than the hatch's back the hole in the bay's wall is.
-const ROUND: f64 = 0.015;
+/// How much wider than its way in the passage is, and the sleeve's own round that, and the slot in the fore half's back that both go into; how far out both end, the hatch in; how much
+/// lower the passage's floor is, under the hatch's; how far into the room its end stands out of the wall; how much wider than the sleeve the hole in the bay's wall is.
+const ROUND: [f64; 3] = [0.012, 0.022, 0.032];
+const ENDS: f64 = 2.135;
 const UNDER: f64 = 0.004;
 const PROUD: f64 = 0.012;
-const CLEAR: f64 = 0.012;
-/// Where the pocket it slides back into ends, just out of the rooms' wall.
-const POCKET: f64 = 1.49;
-/// How many strips a half of its bottom leaf is of; how thick each is, by half.
+const CLEAR: f64 = 0.005;
+/// How far out of the rooms' wall the pocket it slides back into ends.
+const POCKET: P2 = [0.03, 0.05];
+/// How many strips a half of its bottom leaf is of; how thick each is, by half; how far each goes on behind the next.
 const STRIPS: usize = 5;
 const STRIP: f64 = 0.0045;
+const LAPPED: f64 = 0.008;
+/// How far down the middle of the bottom one a side leaf goes on behind it, within, from where they all meet.
+const FLANGE: f64 = 0.24;
 /// How many ribs its walls have within; how many slats its leaves: a side one over its shoulders and under them, a half of the top one, of the bottom one (as many a strip of it). At each level.
 const RIBS: [usize; 4] = [12, 8, 3, 1];
 const SLATS: [[usize; 4]; 4] = [[7, 13, 6, 10], [5, 8, 4, 5], [0; 4], [0; 4]];
@@ -60,15 +76,16 @@ fn six([top, mid, foot]: [P2; 3]) -> [P2; 6] {
 }
 /// The hole in the bay's wall, and the one in the room's.
 pub fn opening() -> [P2; 6] {
-    grown(six(REAR), CLEAR)
+    grown(six(REAR), ROUND_IT[1] + CLEAR)
 }
 pub fn doorway() -> [P2; 6] {
-    let mut ring = grown(six(WITHIN), ROUND);
-    for k in [1, 4] {
-        ring[k][1] = LEDGE;
-    }
-    for k in [0, 5] {
-        ring[k][1] = FLOOR;
+    way_in(ROUND[0])
+}
+/// Its way in, so much wider: its shoulders at the ledge's height yet, its foot on the floor.
+fn way_in(by: f64) -> [P2; 6] {
+    let mut ring = grown(six(WITHIN), by);
+    for (k, y) in [(0, FLOOR), (1, LEDGE), (4, LEDGE), (5, FLOOR)] {
+        ring[k][1] = y;
     }
     ring
 }
@@ -78,10 +95,27 @@ fn at(x: f64, [z, y]: P2) -> V3 {
 fn between(a: V3, b: V3, t: f64) -> V3 {
     [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * t)
 }
+/// How far back what stands upright under its shoulders leans, so high up.
+fn leans(y: f64) -> f64 {
+    let [top, mid, _] = FACE;
+    LEAN * ((y - mid[1]) / (top[1] - mid[1])).max(0.0)
+}
 /// How far out its face is, so high up; an outline standing so far behind it.
 fn out_at(y: f64) -> f64 {
-    let [top, mid, _] = FACE;
-    OUT - LEAN * ((y - mid[1]) / (top[1] - mid[1])).max(0.0)
+    OUT - leans(y)
+}
+/// Its raked sides so far behind its face, so much wider.
+fn rake(deep: f64, by: f64) -> [V3; 6] {
+    let (from, to) = (six(FACE), six(REAR));
+    let mut ring = grown(std::array::from_fn(|k| [0, 1].map(|n| from[k][n] + (to[k][n] - from[k][n]) * deep / FULL)), by);
+    for k in [0, 5] {
+        ring[k][1] = FACE[2][1];
+    }
+    behind(ring, deep)
+}
+/// Its face's own outline, that so far out: its foot and its shoulder fore, its top, then aft the other way about.
+pub(super) fn face(out: f64) -> [V3; 6] {
+    behind(six(FACE), OUT - out)
 }
 fn behind(ring: [P2; 6], deep: f64) -> [V3; 6] {
     ring.map(|q| at(out_at(q[1]) - deep, q))
@@ -118,91 +152,97 @@ fn gilt() -> Ribbed {
 /// The passage from the room's wall into the hatch's housing, slatted in steel over its shoulders, in gold under them, a lamp in its top, the floor going on through it.
 pub fn passage(f: &Fit) {
     let hole = doorway();
-    let end = HIND + 0.05;
     let on_wall = |q: P2, out: f64| at(wall(q[0], q[1]) - out, q);
     let inner = hole.map(|q| on_wall(q, PROUD));
-    let outer = hole.map(|q| at(end, q));
-    let cols = |k: usize| (k < 5).then(|| if (1..4).contains(&k) { steel() } else { gilt() });
-    tube(f, [&inner, &outer], RIBS[f.level].min(6), cols);
+    let outer = hole.map(|q| at(ENDS - leans(q[1]), q));
+    tube(f, [&inner, &outer], RIBS[f.level].min(2), slats);
     let lamp =
-        [[0.22, 0.34], [0.78, 0.34], [0.78, 0.50], [0.22, 0.50]].map(|[s, t]| add(between(between(inner[2], inner[3], s), between(outer[2], outer[3], s), t), [0.0, -0.012, 0.0]));
+        [[0.22, 0.30], [0.78, 0.30], [0.78, 0.85], [0.22, 0.85]].map(|[s, t]| add(between(between(inner[2], inner[3], s), between(outer[2], outer[3], s), t), [0.0, -0.012, 0.0]));
     f.board(&lamp, at(BACK, [MIDDLE, -1.0]), (paint::LIT, mat::LIT));
-    let near = [hole[0][0], hole[5][0]].map(|z| at(wall(z, FLOOR) - 0.03, [z, FLOOR - UNDER]));
-    let far = [hole[0][0], hole[5][0]].map(|z| at(end, [z, FLOOR - UNDER]));
+    let floor = |z: f64, x: f64| at(x, [z, FLOOR - UNDER]);
+    let ends = [hole[0][0], hole[5][0]];
+    let [near, far] = [ends.map(|z| floor(z, wall(z, FLOOR) - 0.03)), ends.map(|z| floor(z, ENDS))];
     f.piece(&[near[0], near[1], far[1], far[0]], at(BACK, [MIDDLE, 4.0]), (paint::DECK, mat::DECKED));
-    // (A steel edge round its end, on the room's wall.)
-    let rim = grown(hole, 0.035);
+    // (A steel edge round its end, on the room's wall, whose lean it follows.)
+    let rim = way_in(ROUND[0] + 0.035);
     for k in 0..5 {
         let c = [inner[k], inner[k + 1], on_wall(rim[k + 1], 0.004), on_wall(rim[k], 0.004)];
         f.bent(c, at(0.0, [MIDDLE, -0.8]), (mul(paint::STEEL, 0.6), mat::STEEL));
     }
 }
+/// What the walls within are slatted with: steel over the shoulders, gold under them; not its floor.
+fn slats(k: usize) -> Option<Ribbed> {
+    (k < 5).then(|| if (1..4).contains(&k) { steel() } else { gilt() })
+}
 /// The dark pocket round the passage that the housing slides back into: of its outside, seen round it while that is in.
 pub fn pocket(f: &Fit) {
     let (hole, round, dark) = (doorway(), opening(), (paint::DARK, mat::GAP));
-    let [mouth, back] = [BACK, POCKET].map(|x| round.map(|q| at(x, q)));
+    let mouth = round.map(|q| at(back_at(q[1]), q));
+    // (Its fore corners go a hair past the deck's edge, the pod room's wall yet. By the doorstep it ends under the passage's floor: level with the room's, it stood over that as a bright line.)
+    let hole = hole.map(|q| if q[1] > FLOOR { q } else { [q[0], q[1] - 3.0 * UNDER] });
+    let [back, inner] = [round, hole].map(|ring| ring.map(|q| at(wall(q[0].min(DECK - 1e-3), q[1]) + POCKET[usize::from(q[1] > LEDGE + 0.1)], q)));
     tube(f, [&back, &mouth], 1, |_| Some([dark; 2]));
     for k in 0..6 {
         let j = (k + 1) % 6;
-        f.piece(&[back[k], back[j], at(POCKET, hole[j]), at(POCKET, hole[k])], at(9.0, [MIDDLE, -1.0]), dark);
+        f.piece(&[back[k], back[j], inner[j], inner[k]], at(9.0, [MIDDLE, -1.0]), dark);
     }
 }
-/// To port the same way in, across from it, and nothing behind it but a wall of signs a pace in: the room's two sides are each other's mirror.
-pub fn alcove(f: &Fit) {
-    let hole = doorway();
-    let of = |ring: [P2; 6], x: f64| ring.map(|[z, y]| on(1.0, [x, y, z]));
-    let [inner, outer, rim] = [of(hole, BY - PROUD), of(hole, DEEP), of(grown(hole, 0.035), BY - 0.004)];
-    let cols = |k: usize| {
-        Some(if k == 5 {
-            [(paint::DECK, mat::DECKED); 2]
-        } else if (1..4).contains(&k) {
-            steel()
-        } else {
-            gilt()
-        })
-    };
-    tube(f, [&inner, &outer], RIBS[f.level].min(4), cols);
-    let seen = on(1.0, [0.0, -0.8, MIDDLE]);
-    f.piece(&[5, 0, 1, 2, 3, 4].map(|k| outer[k]), seen, (paint::GILT, mat::SCRIPT));
-    let lamp =
-        [[0.22, 0.34], [0.78, 0.34], [0.78, 0.60], [0.22, 0.60]].map(|[s, t]| add(between(between(inner[2], inner[3], s), between(outer[2], outer[3], s), t), [0.0, -0.012, 0.0]));
-    f.board(&lamp, seen, (paint::LIT, mat::LIT));
-    for k in 0..5 {
-        f.bent([inner[k], inner[k + 1], rim[k + 1], rim[k]], seen, (mul(paint::STEEL, 0.6), mat::STEEL));
-    }
-}
-/// How far from the ship's middle its back is.
-pub(super) const DEEP: f64 = 1.86;
-/// Its housing: its raked sides, a steel frame round its face, a gold post within that, the dark slot its leaves go into, its walls of gold slats.
+/// Its housing's fore half: its raked sides, a steel frame round its face, a gold post within that, the dark slot its leaves go into, its walls of gold slats; the lip round its back; the
+/// plate its floor goes on by over the sleeve's.
 pub fn frame(level: Level) -> Vec<f32> {
     let to = Mesh::new(level);
     let f = Fit { to: &to, level };
-    let back = HIND;
-    raked(&f, back);
-    let (face, inner, post, within) = (six(FACE), six(INNER), six(INNER), six(WITHIN));
-    let [face, inner, post, edge, slot] = [behind(face, 0.0), behind(inner, 0.0), behind(post, POST), behind(within, POST), behind(within, SLOT)];
+    raked(&f, [0.0, LONG], 0.0);
+    opener(&f);
+    let (inner, within) = (six(INNER), six(WITHIN));
+    let [face, inner, post, edge, slot] = [rake(0.0, 0.0), behind(inner, 0.0), behind(inner, POST), behind(within, POST), behind(within, SLOT)];
     let (far, near) = (at(OUT + 5.0, [MIDDLE, -1.0]), at(0.0, [MIDDLE, -1.0]));
-    let ends = [six(REAR), six(WITHIN), grown(six(WITHIN), 2.0 * ROUND)].map(|of| of.map(|q| at(back, q)));
+    let [back, lip] = [0.0, LIP].map(|by| rake(LONG, by));
+    let [end, hollow] = [within, way_in(ROUND[2])].map(|of| behind(of, LONG));
     for k in 0..6 {
         let j = (k + 1) % 6;
         f.piece(&[face[k], face[j], inner[j], inner[k]], far, (paint::PALE, mat::STONE));
         f.piece(&[post[k], post[j], edge[j], edge[k]], far, (paint::LEAF, mat::BRASS));
-        f.piece(&[ends[0][k], ends[0][j], ends[2][j], ends[2][k]], near, (paint::FRAME, mat::STONE));
+        f.piece(&[lip[k], lip[j], hollow[j], hollow[k]], near, (mul(paint::STEEL, 0.6), mat::STEEL));
     }
     // (Under it: it stands a hand off the ground.)
-    f.piece(&[face[5], face[0], ends[0][0], ends[0][5]], at(2.5, [MIDDLE, -9.0]), (mul(paint::PALE, 0.55), mat::STONE));
+    let below = at(2.5, [MIDDLE, -9.0]);
+    f.piece(&[face[5], face[0], back[0], back[5]], below, (mul(paint::PALE, 0.55), mat::STONE));
     tube(&f, [&inner, &post], 1, |_| Some([(mul(paint::PALE, 0.45), mat::STONE); 2]));
     tube(&f, [&edge, &slot], 1, |_| Some([(paint::DARK, mat::ROOM); 2]));
-    tube(&f, [&slot, &ends[1]], RIBS[level], |k| Some(if k == 5 { [(paint::DECK, mat::DECKED); 2] } else { gilt() }));
+    tube(&f, [&slot, &end], RIBS[level].div_ceil(3), |k| Some(if k == 5 { [(paint::DECK, mat::DECKED); 2] } else { gilt() }));
+    // (In, that plate is under the passage's floor and the room's.)
+    let plate = |down: f64| [[PLATE, LONG - 0.02], [-PLATE, LONG - 0.02], [-PLATE, LONG + 0.28], [PLATE, LONG + 0.28]].map(|[z, deep]| at(OUT - deep, [MIDDLE + z, FLOOR - down]));
+    let [over, under] = [PLATE_LOW[0], PLATE_LOW[0] + PLATE_LOW[1]].map(plate);
+    f.piece(&over, at(2.5, [MIDDLE, 9.0]), (paint::DECK, mat::DECKED));
+    f.piece(&under, below, (paint::DARK, mat::GAP));
     to.data()
 }
-/// Its raked sides, from its face back to the hull: a steel trim along either end of each, steel by the ground, a plain panel let in between; the plate that opens it on the
-/// fore one, under its shoulder.
-fn raked(f: &Fit, back: f64) {
-    let rings = [0.0, SUNK].map(|by| {
-        let [face, rear] = [FACE, REAR].map(|of| grown(six(of), -by));
-        [behind(face, 0.0), rear.map(|q| at(back, q))]
-    });
+/// The sleeve its fore half slides out of: the same raked sides, a steel rim round its mouth, slatted within, its back round the passage, that it slides along.
+pub fn sleeve(level: Level) -> Vec<f32> {
+    let to = Mesh::new(level);
+    let f = Fit { to: &to, level };
+    let ends = [LONG - LAPS, FULL];
+    raked(&f, ends, ROUND_IT[1]);
+    let ([mouth, back], [rim, far]) = (ends.map(|deep| rake(deep, ROUND_IT[0])), ends.map(|deep| rake(deep, ROUND_IT[1])));
+    let out = at(OUT + 5.0, [MIDDLE, -1.0]);
+    let [round, along] = [FULL, FULL - (ENDS - OUT + FULL) - 0.085].map(|deep| behind(way_in(ROUND[1]), deep));
+    for k in 0..5 {
+        f.piece(&[rim[k], rim[k + 1], mouth[k + 1], mouth[k]], out, (paint::PALE, mat::STONE));
+        f.piece(&[back[k], back[k + 1], round[k + 1], round[k]], out, (mul(paint::STEEL, 0.3), mat::STEEL));
+    }
+    tube(&f, [&mouth, &back], RIBS[level].div_ceil(2), |k| (k < 5).then(steel));
+    tube(&f, [&round, &along], 1, slats);
+    // (Its bottom, a hair under its fore half's.)
+    let low = [rim[0], rim[5], far[5], far[0]].map(|p| add(p, [0.0, -0.005 * SCALE, 0.0]));
+    f.piece(&low, at(2.5, [MIDDLE, 9.0]), (mul(paint::STEEL, 0.3), mat::STEEL));
+    f.piece(&low, at(2.5, [MIDDLE, -9.0]), (mul(paint::PALE, 0.55), mat::STONE));
+    to.data()
+}
+/// Raked sides from so far behind its face to so far, so much wider than its own: a steel trim along either end of each, steel by the ground, a plain panel let in between.
+fn raked(f: &Fit, ends: P2, wider: f64) {
+    let rings = [0.0, SUNK].map(|by| ends.map(|deep| rake(deep, wider - by)));
+    let trim = TRIM / (ends[1] - ends[0]);
     // (A place of the side after a corner, on it or on its panel: so much of the way to the next corner, so much of the way back.)
     let place = |deep: usize, k: usize, [s, t]: P2| {
         let [face, rear] = rings[deep].map(|r| between(r[k], r[k + 1], s));
@@ -219,8 +259,8 @@ fn raked(f: &Fit, back: f64) {
             square(0, k, [0.0, 1.0], [0.0, 1.0], panel);
             continue;
         }
-        let mid = [TRIM, 1.0 - TRIM];
-        for t in [[0.0, TRIM], [1.0 - TRIM, 1.0]] {
+        let mid = [trim, 1.0 - trim];
+        for t in [[0.0, trim], [1.0 - trim, 1.0]] {
             square(0, k, [0.0, 1.0], t, steel);
         }
         let long = [if k == 0 { BOOT } else { 0.0 }, if k == 4 { 1.0 - BOOT } else { 1.0 }];
@@ -236,24 +276,30 @@ fn raked(f: &Fit, back: f64) {
             edge([[*at, mid[0]], [*at, mid[1]]]);
         }
     }
-    if f.level < 2 {
-        opener(f, |q| place(1, 0, q), heart);
-    }
 }
-/// The plate that opens it: two signs side by side on it, upright, each a stem with a head.
-fn opener(f: &Fit, on: impl Fn(P2) -> V3, heart: V3) {
+/// The plate that opens it, on its fore side under its shoulder: two signs side by side on it, upright, each a stem with a head.
+fn opener(f: &Fit) {
+    if f.level > 1 {
+        return;
+    }
+    // (So much of the way up that side, then back along it.)
+    let [face, back] = [0.0, LONG].map(|deep| rake(deep, -SUNK));
+    let on = |[a, b]: P2| {
+        let (s, t) = (0.78 + 0.14 * a, 0.18 + 0.64 * b);
+        between(between(face[0], face[1], s), between(back[0], back[1], s), t)
+    };
     let n = unit(cross(sub(on([1.0, 0.0]), on([0.0; 2])), sub(on([0.0, 1.0]), on([0.0; 2]))));
-    let n = if dot(n, sub(on([0.5; 2]), heart)) < 0.0 { mul(n, -1.0) } else { n };
+    let n = if n[2] < 0.0 { mul(n, -1.0) } else { n };
     let laid = |[a, b]: P2, [c, d]: P2, over: f64, tone: f64| {
         let all = [[a, c], [b, c], [b, d], [a, d]].map(|q| add(on(q), mul(n, over)));
         f.plate(all, add(all[0], n), (mul(paint::LEAF, tone), mat::BRASS));
     };
-    laid([0.755, 0.925], [0.24, 0.62], 0.010, 0.85);
-    laid([0.770, 0.910], [0.27, 0.59], 0.014, 0.40);
-    for t in [0.31, 0.46] {
-        laid([0.785, 0.88], [t + 0.03, t + 0.06], 0.022, 1.05);
-        laid([0.88, 0.897], [t, t + 0.09], 0.022, 1.05);
-        laid([0.785, 0.80], [t, t + 0.09], 0.022, 1.05);
+    laid([0.0, 1.0], [0.0, 1.0], 0.010, 0.85);
+    laid([0.09, 0.91], [0.08, 0.92], 0.014, 0.40);
+    for t in [0.18, 0.58] {
+        laid([0.18, 0.74], [t + 0.08, t + 0.16], 0.022, 1.05);
+        laid([0.74, 0.84], [t, t + 0.24], 0.022, 1.05);
+        laid([0.18, 0.27], [t, t + 0.24], 0.022, 1.05);
     }
 }
 /// How far from its middle the edge of its way in is, so high up.
@@ -315,36 +361,36 @@ pub fn leaves(level: Level) -> [Vec<f32>; PARTS] {
         let s = k % 2;
         let half = [MEET, feet[s], [MIDDLE, feet[s][1]]];
         match k {
-            0 | 1 => part(&f, &[MEET, tops[s], [MIDDLE, tops[s][1]]], (WEDGES, true, many[2]), 2),
-            2 | 3 => part(&f, &[sides[s], tops[s], MEET], (SIDES, false, many[0]), 1),
-            4 | 5 => part(&f, &[sides[s], feet[s], MEET], (SIDES, false, many[1]), 1),
+            0 | 1 => part(&f, &[MEET, tops[s], [MIDDLE, tops[s][1]]], (WEDGES, true, many[2])),
+            2 | 3 => part(&f, &[sides[s], tops[s], MEET], (SIDES, false, many[0])),
+            4 | 5 => part(&f, &[sides[s], feet[s], MEET], (SIDES, false, many[1])),
             _ => {
-                // (Each a little behind the one outboard of it, that it slides in behind.)
+                // (Each a little behind the one outboard of it, that it slides in behind, and laps over by a hair as they are shut.)
                 let (n, wide) = ((k - 6) / 2, WITHIN[2][0] / STRIPS as f64);
                 let out = |q: P2| (q[0] - MIDDLE).abs();
                 let [a, b] = [n, n + 1].map(|n| wide * n as f64);
-                let strip = keep_side(&keep_side(&half, |q| out(q) - a), |q| b - out(q));
+                let strip = keep_side(&keep_side(&half, |q| out(q) - a), |q| b + LAPPED - out(q));
                 let deep = WEDGES[0] + 0.011 * (1.5 - n as f64);
-                let edge = (0..strip.len()).find(|i| [strip[*i], strip[(i + 1) % strip.len()]].iter().all(|q| (out(*q) - a).abs() < 1e-6));
-                part(&f, &strip, ([deep, STRIP], true, many[3] / STRIPS), edge.unwrap_or(0));
+                part(&f, &strip, ([deep, STRIP], true, many[3] / STRIPS));
             }
         }
         to.data()
     })
 }
-/// One flat part of a leaf: how deep its middle is, half how thick it is, whether its slats stand upright, how many; which of its edges is seen as it moves, by the corner
-/// that begins there.
-fn part(f: &Fit, all: &[P2], ([deep, half], upright, many): (P2, bool, usize), edge: usize) {
+/// One flat part of a leaf: how deep its middle is, half how thick it is, whether its slats stand upright, how many. Its edges are all
+/// shut: by an open one, one saw into it and out through its other side, whose back is not drawn.
+fn part(f: &Fit, all: &[P2], ([deep, half], upright, many): (P2, bool, usize)) {
     let put = |out: f64, q: P2| at(out_at(q[1]) - deep + out, q);
     let axis = usize::from(!upright);
     let (lo, hi) = all.iter().fold((f64::MAX, f64::MIN), |(a, b), q| (a.min(q[axis]), b.max(q[axis])));
     // (How far its plate lies behind its slats' feet.)
     let thin = 0.5 * half.min(0.024);
+    let low = all.iter().any(|q| q[1] < MEET[1] - 0.01);
     for out in [1.0, -1.0] {
         let seen = at(OUT + 5.0 * out, [MIDDLE, -1.0]);
         let gold = if out > 0.0 { (paint::LEAF, mat::BRASS) } else { (paint::GILT, mat::GILT) };
         // (The bottom one is darker: under the shoulders, its slats close together.)
-        let tone = if upright && all.iter().any(|q| q[1] < MEET[1] - 0.01) { 0.6 } else { 1.0 };
+        let tone = if upright && low { 0.6 } else { 1.0 };
         let plate = mul(gold.0, tone * if many > 0 { 0.22 } else { 0.8 });
         f.piece(&all.iter().map(|q| put(out * (half - thin), *q)).collect::<Vec<_>>(), seen, (plate, gold.1));
         // Each slat leans out to its foot.
@@ -361,9 +407,18 @@ fn part(f: &Fit, all: &[P2], ([deep, half], upright, many): (P2, bool, usize), e
             f.bar([all[1], all[2]].map(|q| put(out * (half - 0.01), q)), [0.075, 0.018], [-out, 0.0, 0.0], gold);
         }
     }
+    // (A flange along it too under the shoulders, within, behind what it lies along, down from where they all meet: the bottom one's inmost strips are farther in than that strip hides
+    // aslant.)
+    if !upright && low {
+        let on = |q: P2| put(0.004 - half, q);
+        f.piece(&[on(all[1]), on(all[2]), on([MEET[0], MEET[1] - FLANGE])], at(0.0, all[1]), (mul(paint::GILT, 0.16), mat::GILT));
+    }
     if f.level < 3 {
-        let (a, b, c) = (all[edge], all[(edge + 1) % all.len()], all[(edge + 2) % all.len()]);
-        let mid = between(put(0.0, a), put(0.0, b), 0.5);
-        f.bent([put(half, a), put(half, b), put(-half, b), put(-half, a)], add(mid, sub(mid, put(0.0, c))), (mul(paint::LEAF, 0.16), mat::BRASS));
+        let middle = mul(all.iter().fold([0.0; 3], |s, q| add(s, put(0.0, *q))), 1.0 / all.len() as f64);
+        for (k, a) in all.iter().enumerate() {
+            let b = &all[(k + 1) % all.len()];
+            let mid = between(put(0.0, *a), put(0.0, *b), 0.5);
+            f.bent([put(half, *a), put(half, *b), put(-half, *b), put(-half, *a)], add(mid, sub(mid, middle)), (mul(paint::LEAF, 0.16), mat::BRASS));
+        }
     }
 }

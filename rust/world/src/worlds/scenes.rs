@@ -338,6 +338,8 @@ impl<'a> Trodden<'a> {
         tried.retain(|t| t.shows > WOODS);
         tried.sort_by(|a, b| b.worth.total_cmp(&a.worth));
         tried.truncate(AGAIN);
+        // (Gone to one after another, some never.)
+        self.ahead(tried.iter().map(|t| t.up));
         let mut all: Vec<Tried> = Vec::with_capacity(LEVEL);
         for t in tried {
             if all.len() == LEVEL {

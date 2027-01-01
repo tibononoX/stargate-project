@@ -95,7 +95,7 @@ pub fn bulkhead(fore: &Mesh, aft: &Mesh, lining: &Mesh, floor: f64, at: f64) {
             let near = [&[[half, 0.0], [foot[0], 0.0]], &SUNK[..4], &[[tip[0], 2.13], [0.0, 2.13], [0.0, high], [half, high]]].concat();
             let far = [&[[foot[0], 0.0], [OUT, 0.0], [OUT, 1.72], [0.8, 2.13], [tip[0], 2.13]], &SUNK[3..], &[foot]].concat();
             for part in [near, far] {
-                mesh.shaded(&surf, &on(&part), 0.0, mul(cabin, shade), mat::CABIN, &|_, _| 1.0, 0.14);
+                mesh.squared(&surf, &on(&part), 0.0, mul(cabin, shade), mat::CABIN, 0.14);
             }
             sunken(mesh, &surf, &on(&SUNK), DEEP, mul(cabin, shade));
         }
@@ -115,7 +115,7 @@ fn line(lining: &Mesh, floor: f64, at: f64) {
             // (In pieces, for the lamps near by.) (A groove as far up as the one over the doorway, which it meets at the corner.)
             for k in 0..12 {
                 let (h0, h1) = (((high + o) * f64::from(k)) / 12.0, ((high + o) * f64::from(k + 1)) / 12.0);
-                let (col, of) = if sunk { (DARK, mat::GAP) } else { (RAIL, mat::CABIN) };
+                let (col, of) = if sunk { (DARK, mat::SLOT) } else { (RAIL, mat::CABIN) };
                 lining.flat(&[on(h0, a, o), on(h0, b, o), on(h1, b, o), on(h1, a, o)], [-side, 0.0, 0.0], col, of);
             }
             if sunk {
@@ -140,7 +140,7 @@ fn line(lining: &Mesh, floor: f64, at: f64) {
     let over = |x: f64, t: f64, o: f64| [x, floor + high + o, z(high + o, t)];
     for [a, b, o] in strips {
         let (wide, sunk) = (half + o, o != 0.0);
-        let (col, of) = if sunk { (DARK, mat::GAP) } else { (mul(RAIL, 0.7), mat::CABIN) };
+        let (col, of) = if sunk { (DARK, mat::SLOT) } else { (mul(RAIL, 0.7), mat::CABIN) };
         lining.flat(&[over(-wide, a, o), over(wide, a, o), over(wide, b, o), over(-wide, b, o)], [0.0, -1.0, 0.0], col, of);
         if sunk {
             for (t, way) in [(a, 1.0), (b, -1.0)] {
@@ -149,9 +149,9 @@ fn line(lining: &Mesh, floor: f64, at: f64) {
         }
     }
     let sill = Surface::new(move |x, t, o| [x, floor + o, z(0.0, t)], |_, _| [0.0, 1.0, 0.0], Vec::new());
-    lining.slab(&sill, &[[-half, 0.0], [half, 0.0], [half, 1.0], [-half, 1.0]], 0.0, 0.008, mul(RAIL, 0.8), mat::CABIN, None);
+    lining.slab(&sill, &[[-half, 0.0], [half, 0.0], [half, 1.0], [-half, 1.0]], 0.0, 0.008, mul(RAIL, 0.8), mat::CABIN);
     for [a, b] in GROOVES {
-        lining.laid(&sill, &[[-half, a], [half, a], [half, b], [-half, b]], 0.0092, DARK, mat::GAP, false, None);
+        lining.laid(&sill, &[[-half, a], [half, a], [half, b], [-half, b]], 0.0092, DARK, mat::SLOT, false, None);
     }
 }
 
@@ -183,7 +183,7 @@ pub fn leaf(fore: &Mesh, aft: &Mesh, side: f64, floor: f64, at: f64) {
         }
         // (Where the two meet, a dark line down its edge, as the film shows the seam.)
         let seam = on(&[[-LEAF.seam, 0.012], [0.005 - LEAF.seam, 0.012], [0.005 - LEAF.seam, PASSAGE.high], [-LEAF.seam, PASSAGE.high]]);
-        mesh.laid(&surf, &seam, 0.0004, DARK, mat::GAP, false, None);
+        mesh.laid(&surf, &seam, 0.0004, DARK, mat::SLOT, false, None);
     }
     fore.wall(&plane(-LEAF.thick / 2.0, 1.0), &outline, [0.0, LEAF.thick], mul(cabin, 0.75), mat::CABIN, false, &every);
 }

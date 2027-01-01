@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { asked, behind, cleared, done, driven, held, sent, timing, whole } from './drive.mjs';
+import { apartNamed, errors, asked, begun, behind, cleared, done, driven, held, sent, timing, whole, whole_of } from './drive.mjs';
 
 /** A folder, with a program that takes its orders and answers `says` to each file of them. */
 function copy(t, says) {
@@ -35,6 +35,27 @@ test('what is asked: orders, or a program opened with its own options', () => {
   assert.deepEqual([l.list, l.options, l.most, o.list, o.most], ['a.orders', ['--world=3000'], 900, undefined, 110]);
   assert.throws(() => asked(['out', '--do=a.orders']), /--open/);
 });
+test('the program built in the place of one named, and the one of before', () => {
+  const a = asked(['out', '--build', '--do=a.txt', '--before=before', '--world=3000']);
+  assert.deepEqual([a.build, a.before, a.list, a.options, a.orders], ['desk', 'before', 'a.txt', ['--world=3000'], []]);
+  assert.deepEqual([asked(['out', '--build=ascended', '--keep=before']).build, asked(['out', '--build', '--keep=before']).keep], ['ascended', 'before']);
+  for (const wrong of [['--build', '--open=a.exe'], ['--build=web'], ['--before=a.exe', '--build'], ['--keep=before', '--open=a.exe'], ['--build', '--keep=../up']]) assert.throws(() => asked(['out', ...wrong]), wrong.join(' '));
+  assert.equal(apartNamed('look a.png north\nshot F:/pics/b.png view'), 'F:/pics/b.png');
+  assert.equal(apartNamed('look a.png "the gate" from 5 m\nshot b.png'), undefined);
+});
+test('a copy opened for a list begins at its first place, unless its caller chose', () => {
+  const list = ['wait settled', 'world 43', 'shot a.png'];
+  const said = 'understood: 3 orders\nbegins --world=43\nbegins --from=0,12,60,0,5\nbegins done\n';
+  assert.deepEqual(begun(said, ['--world=3000', '--who=me'], list), { options: ['--who=me', '--world=43', '--from=0,12,60,0,5'], list: ['wait settled', 'wait settled', 'shot a.png'] });
+  const spot = begun('understood: 1 orders\nbegins --spot=20 5N 6E t0\n', ['--world=3000'], ['spot "20 5N 6E t0"']);
+  assert.deepEqual(spot, { options: ['--spot=20 5N 6E t0'], list: ['spot "20 5N 6E t0"'] });
+  for (const mine of ['--at=5,6', '--spot=20 5N 6E t0', '--resume']) assert.deepEqual(begun(said, [mine], list), { options: [mine], list });
+  assert.deepEqual(begun('understood: 3 orders\n', ['--world=3000'], list), { options: ['--world=3000'], list });
+});
+test('of a build that failed its errors alone', () => {
+  const said = 'warning: unused\n --> a.rs:1\n\nerror[E0425]: no `x`\n --> b.rs:2\n  |\n\n   Compiling desk\nerror: could not compile `desk`\n';
+  assert.equal(errors(said), 'error[E0425]: no `x`\n --> b.rs:2\n  |\n\nerror: could not compile `desk`\n');
+});
 test('what was left for the copy before is no order of the next one', (t) => {
   const folder = mkdtempSync(path.join(tmpdir(), 'drive-'));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
@@ -64,8 +85,17 @@ test('its orders are given whole, its answer read, nothing left behind', async (
   assert.deepEqual([code, taken, answer.startsWith('done 2')], [0, ['key W\nscreen\n'], true]);
   assert.deepEqual(readdirSync(folder), ['ready']);
 });
+test('the whole answer in the place of the short one, once asked for', async (t) => {
+  const { folder } = copy(t, 'done 1 of 1\n');
+  writeFileSync(path.join(folder, 'answer.txt'), 'done 1 of 1\nok      0.10 s  key W\n');
+  assert.deepEqual([asked(['out', 'key W', '--whole']).whole, asked(['out', 'key W', '--whole']).orders, asked(['out']).whole], [true, ['key W'], false]);
+  assert.equal((await sent(folder, ['key W'], { runs: () => true })).answer, 'done 1 of 1\n');
+  const later = Date.now() / 1000 + 60;
+  utimesSync(path.join(folder, 'answer.txt'), later, later);
+  assert.match((await sent(folder, ['key W'], { runs: () => true, whole: true })).answer, /0\.10 s {2}key W/);
+});
 test('an order that could not be done, one too long, no program there: told apart', async (t) => {
-  assert.equal((await sent(copy(t, 'stopped at 1 of 2\n').folder, ['click "No such"', 'screen'], { runs: () => true })).code, 1);
+  assert.equal((await sent(copy(t, '0 of 2 done; the 1st not: click "No such"\n').folder, ['click "No such"', 'screen'], { runs: () => true })).code, 1);
   assert.equal((await sent(copy(t, '').folder, ['wait 100'], { most: 0.1, runs: () => true })).code, 3);
   const { folder } = copy(t, 'done');
   assert.equal(driven(folder, () => false), null);
@@ -90,4 +120,23 @@ test('one that closed by itself is told so', async (t) => {
   const { folder } = copy(t, '');
   writeFileSync(path.join(folder, 'log.txt'), 'a card\nclosed by itself: no order for 180 s\n');
   assert.match((await sent(folder, ['screen'], { runs: () => false })).answer, /closed by itself: no order for 180 s; 'stay 10'/);
+});
+test('a shared list put in the place of its name', (t) => {
+  const from = mkdtempSync(path.join(tmpdir(), 'looks-'));
+  t.after(() => rmSync(from, { recursive: true, force: true }));
+  writeFileSync(path.join(from, 'aboard.txt'), 'sit "a seat"\nexpect "you" sat\n');
+  writeFileSync(path.join(from, 'aloft.txt'), 'do "aboard"\nengine on');
+  writeFileSync(path.join(from, 'round.txt'), 'do round');
+  assert.deepEqual(whole_of(['do "aloft"', 'close'], from), ['sit "a seat"', 'expect "you" sat', '', 'engine on', 'close']);
+  assert.throws(() => whole_of(['do "round"'], from), /it does itself/);
+  assert.throws(() => whole_of(['do "boat"'], from), /no list "boat" in rust\/looks: "aboard", "aloft", "round"/);
+});
+test('the lists kept for all: each is there, and says what it checks', () => {
+  const at = path.join(import.meta.dirname, '..', 'looks');
+  const all = readdirSync(at);
+  assert.ok(all.length >= 6);
+  for (const f of all) {
+    const text = readFileSync(path.join(at, f), 'utf8');
+    assert.ok(text.startsWith('# ') && /^expect /m.test(text), f);
+  }
 });

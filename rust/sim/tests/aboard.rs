@@ -24,7 +24,8 @@ fn its_lamps_are_dimmed_by_the_dark_outside() {
     assert_eq!(outside_lux([1.0; 3], [0.1; 3], 1.0, 0.0), f64::INFINITY, "an eye not open yet: none known");
     // (Out of the air, the sun under the land's horizon but in sight: its light whole, so its cabin by day; behind the planet, night. Ticket 97.)
     let pi = core::f64::consts::PI;
-    let (seen, hid) = (space_lit([1.0; 3], [1.0, 1.0], 100.0, [0.2; 3], [6e6, 6e6]), space_lit([1.0; 3], [1.0, 0.0], 100.0, [0.2; 3], [6e6, 6e6]));
+    let shine = ([0.05; 3], [0.0, -1.0, 0.0], 0.5);
+    let (seen, hid) = (space_lit([1.0; 3], (1.0, [1.0; 3]), 100.0, shine), space_lit([1.0; 3], (1.0, [0.0; 3]), 100.0, shine));
     assert!((seen.direct[1] - 100.0 / pi).abs() < 1e-9 && (seen.ground[1] - 0.05).abs() < 1e-12, "{seen:?}");
     assert!(outside_lux(seen.direct, [0.0; 3], 1.0, 0.01) > LAMPS_DIM.full && outside_lux(hid.direct, [0.0; 3], 1.0, 0.01) == 0.0);
     let full = ([1.0, 1.0], Some([1.0, 1.0]));

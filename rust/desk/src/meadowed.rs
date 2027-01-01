@@ -111,7 +111,7 @@ struct Laid {
     seen: Vec<[[f32; 2]; 3]>,
     grass: Option<Option<WorldGrass>>,
 }
-fn laid(device: &wgpu::Device, queue: &wgpu::Queue, Painted { sizes, seen, grass }: Painted) -> Laid {
+fn laid(device: &wgpu::Device, queue: &draw::writes::Queue, Painted { sizes, seen, grass }: Painted) -> Laid {
     let sizes: Vec<&[u8]> = sizes.iter().map(Vec::as_slice).collect();
     let layers = (seen.len() * PER_KIND) as u32;
     Laid { pictures: (layers > 0).then(|| Pictures::of(device, queue, (WIDE as u32, HIGH as u32, layers), &sizes)), seen, grass }
@@ -149,7 +149,7 @@ impl Meadowed {
         }
     }
     /// Its grass made again from these forms (a Saved read again by a running copy, the code's with it laid over), on the pool: laid in the
-    /// world's block, its pictures painted anew and given, its cells' cards worked out again. Kept, to be made again on another card (`again`).
+    /// world's block, its pictures painted anew and given, its cells' cards worked out again. Kept, to be made again on another card (`Forest::again`).
     pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Forms) {
         self.forms = Some(forms);
         let mapped = p.mapped.clone();
@@ -159,11 +159,9 @@ impl Meadowed {
             Painted { grass: Some(g.clone()), ..painted(&g.map(|g| g.kinds).unwrap_or_default()) }
         })));
     }
-    /// On another card: its grass made again from the forms last read again, if any (the new card's block has the world's as it was built).
-    pub fn again(&mut self, p: &Placed, pool: &Pool) {
-        if let Some(forms) = self.forms {
-            self.regrow(p, pool, forms);
-        }
+    /// The forms last read again, if any: another card's block has the world's as it was built.
+    pub(crate) fn forms(&self) -> Option<Forms> {
+        self.forms
     }
     /// Its pictures given to the card once they are painted (`played`: on the pool's threads).
     fn painted(&mut self, card: &Card, scene: &mut Scene, played: Option<&Pool>) {

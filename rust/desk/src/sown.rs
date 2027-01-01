@@ -146,11 +146,13 @@ impl Sown {
     /// snow, out of its season (draw/shaders/sown/kinds.wgsl `sownNow`, made/flora `thereNow`).
     pub(crate) fn shines(&self, t: &Lying, season: f64) -> Option<[f64; 3]> {
         let k = self.kinds.iter().position(|k| k.0 == t.kind)?;
-        self.glows.get(k)?.as_ref()?;
+        let glow = self.glows.get(k)?.as_ref()?;
         let h = 2 * t.kind + usize::from(t.south);
-        let [r, g, b, _] = self.block.glows[h];
+        // (As its far pictures are told it, less what those have more of than it gives.)
+        let (told, [near, far]) = (self.block.glows[h], [glow.mean(0.0), glow.mean_afar(0.0)]);
+        let light = core::array::from_fn(|c| (f64::from(told[c]) - far[c] + near[c]).max(0.0));
         let how = [self.block.own[t.kind][3], self.block.looks[h][3]].map(f64::from);
-        crate::glowing::stands_now(t, season, how, self.kinds[k].1.follows()).then_some([r, g, b].map(f64::from))
+        crate::glowing::stands_now(t, season, how, self.kinds[k].1.follows()).then_some(light)
     }
     /// Which sort the world's own kind is (none: not one of these).
     pub fn lies(&self, kind: usize) -> Option<Lies> {
@@ -186,7 +188,7 @@ impl Sown {
         self.kinds.iter().chain(&self.shown).find(|k| k.0 == kind).map(|k| &k.1)
     }
     /// Its world's, their models given to the scene: their numbers into their block, told at once (the season's looks with the next beat).
-    pub fn put(&mut self, queue: &wgpu::Queue, scene: &Scene, kinds: Vec<(usize, Own)>, made: &[Made]) {
+    pub fn put(&mut self, queue: &draw::writes::Queue, scene: &Scene, kinds: Vec<(usize, Own)>, made: &[Made]) {
         self.take(kinds, made);
         scene.sown_told(queue, &self.block);
         self.sway(queue, scene);
@@ -200,13 +202,13 @@ impl Sown {
     }
     /// Kinds shown apart, past the world's own (the Ascended Editor's, any form whatever its world): their models onto the card as kinds
     /// `SHOWN` on, their numbers into their block; those shown before let go.
-    pub fn show(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<Own>, made: &[Made]) {
+    pub fn show(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), scene: &mut Scene, kinds: Vec<Own>, made: &[Made]) {
         modelled(device, self.keep_shown(kinds, made), made).into_iter().for_each(|(at, m)| scene.things.put(at, m));
         scene.sown_told(queue, &self.block);
         self.sway(queue, scene);
     }
     /// How each kind gives way to the wind, told; a number of none, or what never moves: still.
-    fn sway(&self, queue: &wgpu::Queue, scene: &Scene) {
+    fn sway(&self, queue: &draw::writes::Queue, scene: &Scene) {
         for kind in (0..MANY).filter(|k| stone_of(*k).is_none()) {
             scene.supple_told(queue, draw::trees::PLANTS_AT + kind, self.supple(kind));
         }
@@ -294,7 +296,7 @@ impl Sown {
         }
     }
     /// The way the wind always blows to where the eye is, on the chart (m/s; none told under 0.3), told where it has turned.
-    pub fn blows(&mut self, queue: &wgpu::Queue, scene: &Scene, [x, z]: [f64; 2]) {
+    pub fn blows(&mut self, queue: &draw::writes::Queue, scene: &Scene, [x, z]: [f64; 2]) {
         let l = (x * x + z * z).sqrt();
         let lee = if l < 0.3 { [0.0; 4] } else { [(x / l) as f32, (z / l) as f32, 0.0, 0.0] };
         if (0..2).any(|k| (self.block.lee[k] - lee[k]).abs() > 0.02) {
@@ -320,7 +322,7 @@ impl Sown {
     }
     /// Each kind's look at this moment of its year, the north's and the south's `later` more: told again as the season goes on.
     /// `fields`: the kinds that stand in its fields of flowers (`World_::fielded`).
-    pub fn looks(&mut self, queue: &wgpu::Queue, scene: &Scene, fields: impl FnOnce() -> [[Option<usize>; 4]; 4], (phase, later): (f64, f64)) {
+    pub fn looks(&mut self, queue: &draw::writes::Queue, scene: &Scene, fields: impl FnOnce() -> [[Option<usize>; 4]; 4], (phase, later): (f64, f64)) {
         if (self.kinds.is_empty() && self.shown.is_empty()) || self.told.is_some_and(|t| (t - phase).abs() < 1e-4) {
             return;
         }
@@ -333,7 +335,7 @@ impl Sown {
                 n.u_budsOf[h].y = f32::from(u8::from(k.steady() < 0.0));
                 self.block.looks[2 * kind + h] = speck(k.far(&look), k.standing(at));
                 let (flowers, sorts) = k.bloomed(&look);
-                self.block.glows[2 * kind + h] = speck(glow.map_or([0.0; 3], |g| g.mean(look.bloom[3] + look.fruit[3])), flowers);
+                self.block.glows[2 * kind + h] = speck(glow.map_or([0.0; 3], |g| g.mean_afar(look.bloom[3] + look.fruit[3])), flowers);
                 self.block.sorts[2 * kind + h] = sorts.map(|c| packed(c) as f32);
             }
             scene.sown_year_told(queue, *kind, n);

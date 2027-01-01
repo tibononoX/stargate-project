@@ -133,12 +133,26 @@ fn pole(hz: f32, rate: f32) -> f32 {
 }
 impl Take {
     pub fn new(seed: u32, long: f32, rate: f32) -> Take {
-        Take { noise: Noise::new(seed), rate, at: 0.0, ends: long * rate, level: 1.0, soft: 1.0, low: 0.0, grains: [Grain::default(); GRAINS], live: 0, rubs: [Rub::default(); RUBS], rubbed: 0, showers: [None; SHOWERS], showered: 0 }
+        Take {
+            noise: Noise::new(seed),
+            rate,
+            at: 0.0,
+            ends: long * rate,
+            level: 1.0,
+            soft: 1.0,
+            low: 0.0,
+            grains: [Grain::default(); GRAINS],
+            live: 0,
+            rubs: [Rub::default(); RUBS],
+            rubbed: 0,
+            showers: [None; SHOWERS],
+            showered: 0,
+        }
     }
     /// So much louder; its highs above `hz` lost; begun `later` s.
     pub fn heard(mut self, level: f32, hz: f32, later: f32) -> Take {
         self.level *= level;
-        self.soft = if hz > 15_000.0 { 1.0 } else { pole(hz, self.rate) };
+        self.soft = self.soft.min(if hz > 15_000.0 { 1.0 } else { pole(hz, self.rate) });
         self.at = -later * self.rate;
         self
     }

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, forms, glaciers, iceOpens, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, steps, sums, world
+//! uses: bound, canyons, forms, glaciers, gullies, iceOpens, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, sheet, shores, slabs, steps, sums, world
 
 // The coldest a point keeps its warmth as, °C: nothing is colder. (From -200 on, a moon whose ice begins colder than that had none of it near, all of it from
 // afar: 2026-12-25.)
@@ -78,11 +78,23 @@ fn drowned() -> bool {
 const ICE_PACKED_: u32 = 86u;
 // Where a point of a piece keeps the number of its river, over its water's own bits (pass_maker, inputs.wgsl slopesAt).
 const RIVER_BITS_: u32 = 507904u;
-// A point's water as a piece keeps it: none of an ice's in its river's place, or it was read as a river's.
-fn waterOfPiece_(w: vec4f) -> u32 {
+// Whether a river is near a point of a piece: the highest of them.
+const RIVER_NEAR_: u32 = 262144u;
+// A point's water as a piece keeps it, with its river's number and what it tells of a crack (`cutPacked_`), 0 where it has none. An ice's with neither keeps in their place four of the
+// five last bits of how far across its tongue it is: without them that went by steps of a 256th, a metre or two, and clear ice's edges were a saw's (ticket 280).
+fn waterOfPiece_(w: vec4f, river: u32, cut: u32) -> u32 {
   let v: u32 = waterPacked(w.x, w.y, w.z, w.w);
-  return select(v, v & ~RIVER_BITS_, (v >> 19u) <= ICE_PACKED_);
+  let last: u32 = select(0u, ((v >> 15u) & 15u) << 14u, river == 0u && cut == 0u);
+  return (select(v, (v & ~RIVER_BITS_) | last, (v >> 19u) <= ICE_PACKED_) | river) | cut;
 }
+fn iceAlone_(v: u32) -> bool { return (v >> 19u) <= ICE_PACKED_ && (v & (RIVER_NEAR_ | CUT_BITS_)) == 0u; }
+// Read back as `waterFrom` reads it: no river's number in it, an ice's last bits in their place, or the middle of what they may be.
+fn waterOfPoint_(v: u32) -> u32 {
+  let last: u32 = select(select(0u, 16u, (v >> 19u) <= ICE_PACKED_), ((v >> 14u) & 15u) * 2u + 1u, iceAlone_(v));
+  return (v & ~RIVER_BITS_) | (last << 14u);
+}
+// Its river's number, with what else is kept there: none of an ice's.
+fn riverOfPoint_(v: u32) -> u32 { return select(v, v & ~RIVER_BITS_, iceAlone_(v)); }
 // What a point of a piece's ice tells of a crack it is in or beside, in the bits an ice leaves free there, its gravel's and its river's: a depth `m`, the finer the less it is;
 // at the corners of its triangles how much lower than its ground they are, at the points between how deep the crack is so far along it (iceOpens.wgsl). Read back, under 0: none is near.
 const CUT_BITS_: u32 = 15u;
@@ -138,6 +150,9 @@ var<private> read_: i32 = -1;
 var<private> readAt_: vec2i;
 
 var<private> readIn_: vec2f;
+
+// Which of its level's tiles that is, and the row of u_where its level and face have there.
+var<private> readTile_: vec3i;
 
 // How wide its cells are, m.
 var<private> readCell_: f32;
@@ -241,6 +256,7 @@ fn mapThere(level: i32) -> vec4f {
   let w: vec2f = vec2f(at - i) + fx;
   let z: i32 = i32(slot) - 1;
   read_ = z;
+  readTile_ = vec3i(tile, (found - 1) * 6 + base.x);
   readAt_ = i;
   readIn_ = w;
   readCell_ = 1.5707963267948966 * world_.R_ / f32(96 << u32((2 * found)));
@@ -251,35 +267,62 @@ fn mapThere(level: i32) -> vec4f {
 
 // What the map's numbers are more there read by a curve over its nine cells round it, in place of straight lines between four (mapThere's last read): by those
 // its land's slope jumped along each line through its cells' middles, a third of a km apart, and where stones, soil and plants go by the slope that line was an
-// edge drawn with a ruler (ticket 170). None by a lake (calm: how far its land is let be), whose bank is laid by the straight ones; towards a tile's edge,
-// whose next cell but one it does not hold, less and less, as the tile beside has it too. Today's land: none.
+// edge drawn with a ruler (ticket 170). None by a lake (calm: how far its land is let be), whose bank is laid by the straight ones,
+// till it stands some metres over that water, and never down to it: smooth snow showed the cells of a whole valley as a quilt (ticket 199). A tile holds one cell past
+// its own: its last half cell is read from the tile beside, held wherever a place so near it is read (held.rs `under_at`); it was let go of there, and a bog ended on
+// that edge as by a ruler (ticket 186). How its land lies there the same (`lieMore_`, for `lieThere`): its spurs rise by how high it stands over its stream. Towards an edge of the cube alone, less and less, as the face beside has it too. Today's land: none.
+var<private> lieMore_: vec4f;
 fn curved_(calm: f32) -> vec4f {
+  lieMore_ = vec4f(0.0);
   if (world_.ranges_ <= 0.0 || read_ < 0 || calm <= 0.0) {
     return vec4f(0.0);
   }
-  let from_edge: vec2f = min(vec2f(readAt_ - 1) + readIn_, vec2f(64 - readAt_) + 1.0 - readIn_ - 0.5);
-  let k: f32 = calm * smoothstep(0.0, 2.0, min(from_edge.x, from_edge.y));
+  let last: vec2i = vec2i((96 << u32(2 * (readTile_.z / 6 + 1))) / 64 - 1);
+  let before: vec2f = select(vec2f(2.0), vec2f(readAt_ - 1) + readIn_, readTile_.xy == vec2i(0));
+  let after: vec2f = select(vec2f(2.0), vec2f(64 - readAt_) + 0.5 - readIn_, readTile_.xy == last);
+  let k: f32 = calm * smoothstep(0.0, 2.0, min(min(before.x, before.y), min(after.x, after.y)));
   if (k <= 0.0) {
     return vec4f(0.0);
   }
-  let mid: vec2i = clamp(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1), vec2i(64));
+  var mid: vec2i = max(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1));
   let t: vec2f = vec2f(readAt_ - mid) + readIn_;
   let wx: vec3f = vec3f(0.5 * (0.5 - t.x) * (0.5 - t.x), 0.75 - t.x * t.x, 0.5 * (0.5 + t.x) * (0.5 + t.x));
   let wy: vec3f = vec3f(0.5 * (0.5 - t.y) * (0.5 - t.y), 0.75 - t.y * t.y, 0.5 * (0.5 + t.y) * (0.5 + t.y));
   // (The straight ones' shares of the same nine: what is left is the difference alone.)
   let on: vec2i = readAt_ - mid + 1;
-  let own: vec4f = fetch_u_tiles(vec3i(mid, read_), 0);
+  var z: i32 = read_;
+  let beside: vec2i = vec2i(vec2f(mid) / 65.0);
+  if (beside.x + beside.y > 0) {
+    let slot: u32 = fetch_u_where(vec3i(readTile_.xy + beside, readTile_.z), 0).x;
+    if (slot == 0u) {
+      return vec4f(0.0);
+    }
+    z = i32(slot) - 1;
+    mid -= 64 * beside;
+  }
+  let own: vec4f = fetch_u_tiles(vec3i(mid, z), 0);
+  let lies: vec4f = fetch_u_tiles(vec3i(mid, z + LIES_), 0);
   var sum: vec4f = vec4f(0.0);
   for (var i: i32 = 0; i < 9 + fr.u_zero; i++) {
     let o: vec2i = vec2i(i % 3, i / 3);
     let lx: f32 = select(select(0.0, readIn_.x, o.x == on.x + 1), 1.0 - readIn_.x, o.x == on.x);
     let ly: f32 = select(select(0.0, readIn_.y, o.y == on.y + 1), 1.0 - readIn_.y, o.y == on.y);
-    sum += (wx[o.x] * wy[o.y] - lx * ly) * (fetch_u_tiles(vec3i(mid + o - 1, read_), 0) - own);
+    let by: f32 = wx[o.x] * wy[o.y] - lx * ly;
+    sum += by * (fetch_u_tiles(vec3i(mid + o - 1, z), 0) - own);
+    lieMore_ += k * by * (fetch_u_tiles(vec3i(mid + o - 1, z + LIES_), 0) - lies);
   }
   return k * sum;
 }
 
-// How its land lies at a point x from the middle (m, on the sphere), by the square its map was read from last, its map so high there (overBeds.wgsl).
+// By a lake's shore (so far over its water, its water so high over the sea, m) how much of the curve its land has all the same, and how far down that may bring it, m: by the straight lines
+// alone a small lake was a polygon, a corner at each of the map's cells. None by the sea, nor in deep water.
+fn lakeShore_(stands: f32, level: f32) -> vec2f {
+  let lake: f32 = smoothstep(2.0, 4.0, level);
+  return lake * vec2f(1.0 - smoothstep(4.0, 8.0, abs(stands)), 2.0 * (1.0 - smoothstep(0.5, 3.0, stands)));
+}
+
+// How its land lies at a point x from the middle (m, on the sphere), by the square its map was read from last, its map so high there (overBeds.wgsl), with what
+// the curve adds to it (`curved_`, asked there first).
 fn lieThere(x: vec3f, high: f32) {
   if (world_.ranges_ <= 0.0) {
     return;
@@ -291,7 +334,7 @@ fn lieThere(x: vec3f, high: f32) {
     let z: i32 = read_ + LIES_;
     let c: vec4f = mix(fetch_u_tiles(vec3i(readAt_, z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 0), z), 0), readIn_.x);
     let e: vec4f = mix(fetch_u_tiles(vec3i(readAt_ + vec2i(0, 1), z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 1), z), 0), readIn_.x);
-    lie = mix(c, e, readIn_.y);
+    lie = mix(c, e, readIn_.y) + lieMore_;
   }
   let by: vec3f = step_ * world_.warpK_;
   lieBy_(lie, high, q, same3Of(fr.u_warpCell[0], fr.u_warpIn[0] + by, 72), same3Of(fr.u_warpCell[1], fr.u_warpIn[1] + by, 73), same3Of(fr.u_warpCell[2], fr.u_warpIn[2] + by, 74));
@@ -320,7 +363,8 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   // (Its own place on the map, read aside as the map is: its climate's, for its frost.)
   var mapWay: vec3f = vec3f(0.0);
   for (var i: i32 = 0; i < 8 + fr.u_zero; i++) {
-    // (Last, its rivers read a little aside, their bends, where one is near: riverBends.ts; globe.ts waterBent, the same.)
+    // (Last, its rivers read a little aside, their bends: riverBends.ts; globe.ts waterBent, the same. Wherever there may be one: read only where the straight reading met one, a river still told
+    // aside was let go of on that reading's last cell, and its valley ended there in a wall along the map's cells, up to 240 m high: ticket 203.)
     if (i == 7 && !bends_) {
       break;
     }
@@ -355,10 +399,14 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
       if (i == 0) {
         m = r;
         mapWay = way_;
-        lieThere(own, r.x + fr.u_high);
         water = read;
-        curve = curved_(read.calm);
-        bends_ = met_;
+        let stands: f32 = r.x + fr.u_high - read.a.x;
+        let shore: vec2f = lakeShore_(stands, read.a.x);
+        curve = curved_(max(max(read.calm, shore.x), smoothstep(1.0, 8.0, stands)));
+        curve.x = max(curve.x, -0.5 * max(stands, 0.0) - 1000.0 * read.calm - shore.y);
+        lieThere(own, r.x + curve.x + fr.u_high);
+        bends_ = read_ >= 0 && isDry() <= 0.5;
+        canyonThere_();
       } else if (read_ >= 0) {
         water.r = read.r;
         water.threads = read.threads;
@@ -410,15 +458,20 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   h += (fireThick_ + lavaShape_(px) + pooled(px)) * off_;
   // (Its small bumps let be where its forms are, to their own mean: to the gate's own bump, all such land stood metres off, and an island of a small lake rose sheer from it, 2026-12-26.)
   let plain: f32 = 1.0 - max(formsLevel_(), 0.6 * formsBy_.y);
-  h += bumped(over) * mereBy_ * banks.w * even_ * mix(fr.u_fine, FINE_MEAN_ + plain * (fine - FINE_MEAN_), smoothstep(20.0, 50.0, gate));
+  glacierBumps_ = bumped(over) * mereBy_ * banks.w * even_ * mix(fr.u_fine, FINE_MEAN_ + plain * (fine - FINE_MEAN_), smoothstep(20.0, 50.0, gate));
+  h += glacierBumps_;
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostOf, peatOf, its map's
   // year, summer and rain, globe.ts yearOf; its relief's slopes as reliefOf left them.)
   // (Cut into its ground alone, after its glaciers are laid by it: their ice had the same net of cracks over it.)
-  let kept_: f32 = clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
+  // (By how high its land really stands over its water, not its map alone: where its hills dip under the sea its thaw's channels went on as trenches 2 m deep in the sea's floor.)
+  let stands_: f32 = min(over, overWater(h + fr.u_high, water.a.x, water.calm));
+  let kept_: f32 = clamp(stands_ / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
   var cut: f32 = 0.0;
   formLow_ = 0.0;
   formHigh_ = 0.0;
+  slabIs_ = 0.0;
   if (world_.ownForms_ > 0.0) {
+    badOver_ = over;
     cut = kept_ * formsOf_(own, d, g);
     formLow_ *= kept_;
     formHigh_ *= kept_;
@@ -427,7 +480,34 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   }
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);
-  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + cut;
+  // (Little of them on a canyon's sides: the badlands' even ridges cut its walls into a comb.)
+  let left_: f32 = 1.0 - 0.9 * canyonSide_();
+  formLow_ *= left_;
+  formHigh_ *= left_;
+  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + left_ * cut;
+  if (canyon_ > 0.0) {
+    h += canyonWalls_(own, d, banks.x + fr.u_high, canyonClimb_(water, m.x, fr.u_high), overLine_ + h - banks.x, px) * off_;
+    // (Its walls and its fallen stones, told as low and high at once but more low: canyons.wgsl `canyonTold_`.)
+    // (The land's own hollows and backs end where a wall begins: the two told together were neither.)
+    let bare_: f32 = 1.0 - smoothstep(0.0, 0.2, canyonTold_.x * off_);
+    formLow_ = max(formLow_ * bare_, canyonTold_.x * off_);
+    formHigh_ = max(formHigh_ * bare_, canyonTold_.y * off_);
+  }
+  if (slabIs_ > 0.0 && canyon_ <= 0.0) {
+    slabMarks_(kept_ * left_);
+  }
+  // (Its sea's shore, by how high it stands over it: shores.wgsl. None on lava, by a river's mouth, in a canyon, nor round the gate.)
+  shoreBy_ = 0.0;
+  if (world_.ownForms_ > 0.0 && isDry() <= 0.5 && abs(water.a.x) <= 0.5 && canyon_ <= 0.0 && fireThick_ <= 0.0) {
+    let sea: f32 = water.a.x - fr.u_high;
+    if (h - sea < SHORE_MOST_ && h - sea > -40.0) {
+      let clear: f32 = off_ * banks.w * mereBy_;
+      shoreBy_ = clear * shoreLand_(sheetAt_(own, d), lastMap.y + year.x);
+      let growth: f32 = smoothstep(0.35, 0.7, wets) * smoothstep(5.0, 9.0, lastMap.y + year.x);
+      h = mix(h, sea + shoreOn_(h - sea, own, d, px, growth), select(clear, 1.0, h > sea));
+      shoreMarks_();
+    }
+  }
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   h = onLines(water, h, fr.u_high);
   water = drowned_(water, h + fr.u_high);
@@ -441,11 +521,12 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   lastOffs_ = vec2f(water.r[0].x, water.r[1].x);
   lastRuns_ = vec4f(water.whose.xy, ownOf(water.r[0].y, water.threads[0]), ownOf(water.r[1].y, water.threads[1]));
   seaHere_ = water.a.x > -0.5;
-  h = glacierOn(wet.x);
+  h = glacierOn(wet.x, wet.w < 0.5);
   // (Its ice's open cracks: iceOpens.wgsl.)
   // (No deeper than its ground stands over its water, none at its lake's or its river's edge, but in a glacier, whose ice hides them.)
-  let room: f32 = max(0.9 * overWater(h + fr.u_high, water.a.x, water.calm) * mereBy_ * banks.w, 4.0 * (h - wet.x));
-  let opens: f32 = iceOpens_(own, d, h - wet.x, room, lastMap.y + year.x + glacierCold_ - fr.u_land.z * (h + fr.u_high - lastMap.x), slopes_, px, gate);
+  let iced: f32 = select(h - wet.x, 0.0, lastWater.x > 0.0);
+  let room: f32 = max(0.9 * overWater(h + fr.u_high, water.a.x, water.calm) * mereBy_ * banks.w, 4.0 * iced);
+  let opens: f32 = iceOpens_(own, d, iced, room, lastMap.y + year.x + glacierCold_ - fr.u_land.z * (h + fr.u_high - lastMap.x), slopes_, px, gate);
   h -= opens;
   // (Told, so that its walls are painted as its ice's, from their very lip: ice.wgsl iceWall_; as little bare as is told.)
   if (iceLip_ && lastWater.x < -5.0) {

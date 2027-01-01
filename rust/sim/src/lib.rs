@@ -1,7 +1,10 @@
 //! Play, at a fixed beat: what is asked, the state it moves, the clock its worlds go by. The same state and the same asks give the same result, to
 //! the bit. Begun: the clock (plan, part 06, phase 5).
+// (The same world for every player: no clock and no chance here, nor the order of a hash, another at each start: clippy.toml.)
+#![cfg_attr(not(test), deny(clippy::disallowed_methods, clippy::disallowed_types, clippy::iter_over_hash_type))]
 pub mod aboard;
 pub mod air;
+pub mod airs;
 pub mod aloft;
 pub mod arrive;
 pub mod bring;
@@ -10,31 +13,38 @@ pub mod binds;
 pub mod bob;
 pub mod clear;
 pub mod clock;
+pub mod craft;
 pub mod dhd_use;
 pub mod drive;
 pub mod felt;
 pub mod flying;
 pub mod foot;
+pub mod freed;
 pub mod gate_light;
 pub mod gating;
 pub mod horizon;
+pub mod kit;
 pub mod lamps;
 pub mod low;
 pub mod trail;
 pub mod met;
 pub mod near;
 pub mod outside;
+pub mod flown_through;
 pub mod passing;
 pub mod person;
+pub mod places;
 pub mod rig;
+pub mod rooms;
 pub mod seated;
 pub mod ship;
 pub mod skyline;
 pub mod space;
 pub mod struck;
-pub mod teltak;
 pub mod torch;
 pub mod tracks;
 pub mod trip;
+pub mod used;
 pub mod views;
 pub mod vortex;
+pub mod way;

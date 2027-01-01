@@ -17,15 +17,17 @@ var<private> v_snowed: f32;
 var<private> v_kept: f32;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   herbOne_ = v_how.y;
   if (v_mat == 61) {
     herbOpen_ = opens_(v_k_plant, v_h, v_how.y);
   }
   let is_: i32 = yearOf_plant(v_mat, v_k_plant);
-  if (cutFlora_plant(v_mat, v_uv, is_)) {
+  // (Asked by the first of its two passes alone: the second is where that one left its depth, 0.5 to 0.7 ms of a jungle.)
+  if (isEarly_() && cutFlora_plant(v_mat, v_uv, is_)) {
     discard;
   }
-  if (!shownNow(v_how.zw)) {
+  if (isEarly_() && !shownNow(v_how.zw)) {
     discard;
   }
   // (The first of its two passes in the view: its depth alone, so that the second lights each pixel once, the nearest leaf's: Forest.draw.)

@@ -1,13 +1,14 @@
-//! The puddle jumper over a world flown over: parked by its gate, sat in and flown by `sim::flying`, which is told each beat the world it is by
-//! (its pull, its air, its sea, its turning), the land under it as it is drawn, and the sky's bodies where they are. The eye from its pilot's
-//! seat. Its model is not drawn yet, nor its cabin walked in: one sits in it from beside it.
+//! A ship over a world flown over: parked by its gate, sat in and flown by `sim::flying`, which is told each beat the world it is by
+//! (its pull, its air, its sea, its turning), the land under it as it is drawn, and the sky's bodies where they are. The eye from its
+//! seats.
 use std::cell::RefCell;
 
 use rules::heavens::Round;
+use sim::craft::{Craft, Numbers, ShipId};
 use sim::drive::{GroundFrame, ground_frame_of};
 use sim::felt::{self, Feeling, Going, Mode, Moves, Seat};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
-use sim::ship::{Ask, Body, FLIGHT, Flight, LONG, WIDE, out_of, times};
+use sim::ship::{Ask, Body, Flight, out_of, times};
 use sim::space::{self, Which};
 use sim::views::{eye_turn, foot_of, ways_in};
 use world::moment::{At, Chart, Over};
@@ -16,19 +17,21 @@ use world::worlds::Squares;
 use crate::crests::Crests;
 
 /// Less air outside than that is none told, hPa.
-const NO_AIR: f64 = 0.05;
+pub(crate) const NO_AIR: f64 = 0.05;
 
-/// Where it is parked, on the gate's chart, m, and how it is turned: its nose along -z, its ramp towards the gate's front (today's
-/// `SHIP_SPOT`).
-pub const SPOT: ([f64; 2], f64) = ([11.0, 2.0], core::f64::consts::PI);
-/// The pilot's eyes in its own frame (port, up, nose; over its foot), m, where his body is not set down in it (sat in at once, a run resumed
-/// seated): his hips on the seat as today's has them, its floor `STANDS` over its foot, and so far over and ahead of them as his posed eyes are.
-const EYES: [f64; 3] = [0.56, 0.778_917_164_687_865_8 + sim::ship::STANDS + 0.72, 1.586_673_821_927_888_6 + 0.002];
 /// The earth's pull, m/s².
 const G: f64 = 9.806_65;
+/// Looking so far down from a seat whose view ahead was settled, radians, it begins to be from one's own eyes, and is.
+const DOWN_AT: [f64; 2] = [0.25, 0.9];
 
 pub struct Piloting {
+    /// Which ship it is, wherever it goes.
+    pub id: ShipId,
+    /// Put where it stood, the ground under it not read yet: set on it once it is.
+    pub(crate) lies: bool,
     pub flying: Flying,
+    /// What its player has set of its lights and its power (`switched.rs`): it stays with it.
+    pub switches: sim::aboard::groups::Switches,
     /// The way from the planet's middle to where it is, and the chart it was last told on: laid anew, its turn and its speed are told on the
     /// new one.
     pub(crate) up: [f64; 3],
@@ -49,35 +52,51 @@ pub struct Piloting {
     pub stops: crate::stops::Stops,
     /// Whether it keeps itself off the ground in flight mode, this beat.
     pub avoids: bool,
+    /// Whether it brings itself in (`Flight::brought`).
+    pub brings: bool,
     /// What its pilot asked of its turning this beat, its engine on: its nose up, to the right, its roll, each -1 to 1.
     pub steers: [f64; 3],
     /// Where it last left its mark on the ground, the way there; none since it rose from it (`tracked.rs`).
     pub(crate) lain: Option<[f64; 3]>,
+    /// In the water of the open gate, partly at least (`watered.rs`): what lies behind the gate is not met there. Coming out of it: carried so, m/s, whatever is asked of it.
+    pub(crate) in_water: bool,
+    pub(crate) carried: Option<[f64; 3]>,
 }
 /// Whether it keeps itself off the ground in flight mode, as the player has it; its key pressed since the screens last looked, which keep the choice.
+/// Each ship's its own, at first as its numbers have it (`Flight::avoids`); `of`: the ship at hand.
 pub struct Avoids {
-    pub on: bool,
+    pub each: [bool; sim::craft::ALL.len()],
+    pub of: sim::craft::Craft,
     pub turned: core::cell::Cell<bool>,
 }
 impl Default for Avoids {
     fn default() -> Avoids {
-        Avoids { on: true, turned: core::cell::Cell::new(false) }
+        Avoids { each: sim::craft::ALL.map(|c| c.flight().avoids), of: Default::default(), turned: core::cell::Cell::new(false) }
+    }
+}
+impl Avoids {
+    /// Whether the ship at hand does; that choice, to be changed.
+    pub fn on(&self) -> bool {
+        self.each[self.of as usize]
+    }
+    pub fn one(&mut self) -> &mut bool {
+        &mut self.each[self.of as usize]
+    }
+    /// Turned off for one that does at first: what the HUD warns of.
+    pub fn loose(&self) -> bool {
+        !self.on() && self.of.flight().avoids
     }
 }
 impl Piloting {
-    /// Parked there, its foot on the highest ground under its hull (`ground`: the land's height on the chart).
-    pub fn parked(chart: &Chart, radius: f64, ground: impl Fn(f64, f64) -> f64) -> Piloting {
-        let ([x, z], yaw) = SPOT;
-        let (sin, cos) = (yaw.sin(), yaw.cos());
-        let mut high = f64::NEG_INFINITY;
-        for i in 0..=4 {
-            for j in 0..=8 {
-                let (a, b) = (WIDE * (f64::from(i) / 4.0 - 0.5), LONG * (f64::from(j) / 8.0 - 0.5));
-                high = high.max(ground(x + cos * a + sin * b, z - sin * a + cos * b));
-            }
-        }
-        let flying = Flying::new(Body::parked([x, high, z], yaw));
-        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, steers: [0.0; 3], lain: None }
+    /// One of them parked by the gate, going by the game's numbers for it (`Fleet::by`), (`Body::by_gate`; `ground`: the land's height on the chart).
+    pub fn parked((id, by): (ShipId, &'static Numbers), chart: &Chart, radius: f64, ground: &mut dyn FnMut(f64, f64) -> f64) -> Piloting {
+        let ([x, z], _) = by.spot;
+        let flying = Flying::new(Body { numbers: by, ..Body::by_gate(id.craft, ground) });
+        Piloting { id, lies: false, flying, switches: Default::default(), up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, brings: false, steers: [0.0; 3], lain: None, in_water: false, carried: None }
+    }
+    /// The same, all that is set of it as it was kept.
+    pub(crate) fn set(self, set: sim::aboard::groups::Set) -> Piloting {
+        Piloting { switches: set.into(), ..self }
     }
     /// How its world turns, as the stars see it (radians a second about its axis, in its land's frame): none while its clock is held.
     pub(crate) fn spin(&self) -> [f64; 3] {
@@ -114,14 +133,22 @@ impl Piloting {
         let (place, chart) = (over.place().clone(), over.under.chart);
         let r = place.globe.radius;
         self.rechart(&chart, r);
+        // (Put where it stood: on the ground there, once that is read.)
+        if self.lies {
+            if over.under.bed(self.up, squares, f64::INFINITY).is_none() {
+                return;
+            }
+            (self.lies, self.flying.ship.asleep) = (false, false);
+        }
         told(&over.light.sky.system, (&over.light.hour.heavens, over.light.hour.time), r, &mut self.bodies, &mut self.grounds);
         let here = here_of(over, still);
         let sea = over.under.sea();
         self.here = Some(here);
         // (Where its squares are not at hand, from high up or not there yet, the land as its whole map has it.)
         let under = RefCell::new(&mut over.under);
-        let from = self.flying.ship.at[1];
+        let (from, wet) = (self.flying.ship.at[1], self.in_water);
         let ground = |x: f64, z: f64| {
+            let z = if wet { z.max(0.0) } else { z };
             let (way, mut under) = (chart.way([x, z], r), under.borrow_mut());
             under.bed(way, squares, from).unwrap_or_else(|| under.coarse(way))
         };
@@ -130,24 +157,29 @@ impl Piloting {
         let stands = |from: [f64; 2], to: [f64; 2]| crests.along(place.lattice, |at| place.globe.to_map(chart.way(at, r)), from, to);
         let land = Land { ground: &ground, radio: &radio, stands: Some(&stands), way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         let sky = Sky { bodies: &self.bodies, axes: over.light.hour.heavens.axes, grounds: &self.grounds };
-        let was = self.flying.ship.at;
-        beat(&mut self.flying, &Beat { ask, throttle, here: &here, land: &land, sky: &sky, step, flight: &Flight { avoids: self.avoids, ..FLIGHT } });
+        let was = self.flying.ship;
+        let flight = Flight { avoids: self.avoids, wings_out: self.flying.orbits && !self.flying.ship.flies && self.flying.ship.craft.spec().orbits_open, ..if self.brings { self.flying.ship.flight().brought() } else { *self.flying.ship.flight() } };
+        beat(&mut self.flying, &Beat { ask, throttle, here: &here, land: &land, sky: &sky, step, flight: &flight });
         // (What is hard near it stops it: trunks, rocks, the gate's ring and its DHD.)
-        if self.flying.aloft.is_none() {
+        if let Some(v) = self.carried {
+            let at = core::array::from_fn(|k| was.at[k] + v[k] * step);
+            self.flying.ship = sim::ship::Body { at, v, q: was.q, w: [0.0; 3], touching: false, asleep: false, ..self.flying.ship };
+        } else if self.flying.aloft.is_none() {
             let hit;
-            (self.flying.ship, hit) = sim::struck::struck(was, &self.flying.ship, self.stops.on(&chart));
+            (self.flying.ship, hit) = sim::struck::struck(was.at, &self.flying.ship, self.stops.on(&chart, wet));
             if hit > 0.0 {
-                self.stops.struck = hit;
+                self.stops.strikes(hit);
             }
         }
         let was = self.high;
         self.high = self.flying.aloft.is_none().then(|| self.flying.ship.height_over(&radio));
         // (Gone into the ground: a sea too, for one that flies and was over it.)
-        if self.high.is_some_and(|h| h < 0.0) {
+        if self.high.is_some_and(|h| h < 0.0) && self.carried.is_none() {
             let sea = self.flying.ship.on && was.is_some_and(|w| w > -0.1);
             let (ship, hit) = sim::struck::grounded(&self.flying.ship, if sea { &radio } else { &ground });
             if hit > 0.0 {
-                (self.flying.ship, self.stops.struck) = (ship, hit.max(self.stops.struck));
+                self.flying.ship = ship;
+                self.stops.strikes(hit);
                 self.high = Some(self.flying.ship.height_over(&radio));
             }
         }
@@ -156,6 +188,15 @@ impl Piloting {
         self.steers = if self.flying.ship.on { [ask.pitch, ask.yaw, ask.roll] } else { [0.0; 3] };
         self.feels(r, sea, &ask, step);
     }
+    /// The same behind a loading screen: in the air or out in space it stays where it is till its world is all in, or it flew on over land asked for
+    /// again and again, and the screen stayed its two minutes (0.1.0's first try, from an orbit at 750 m/s); on the ground it is as ever.
+    pub fn beat_hidden(&mut self, over: &mut Over, lands: (&Squares, &Crests), asked: (Ask, f64), still: bool, step: f64) {
+        let was = (!self.lies && self.carried.is_none() && !self.flying.ship.touching).then(|| (self.flying.clone(), self.up, self.chart));
+        self.beat(over, lands, asked, still, step);
+        if let Some(was) = was {
+            (self.flying, self.up, self.chart) = was;
+        }
+    }
     /// What its speed feels like, a beat on, and its seat with it; `ask`: one's hand, all that moves the view in space mode.
     fn feels(&mut self, r: f64, sea: Option<f64>, ask: &Ask, step: f64) {
         let (Some(here), b) = (self.here, self.flying.ship) else { return };
@@ -163,7 +204,7 @@ impl Piloting {
         let pull = here.gravity * down * down;
         let [felt, pushed] = felt::own_ways(&self.flying, pull);
         // (The air is heard as it was before its drive helped it there: by its own speed, no faster than flight mode went so high.)
-        let (altitude, (home, hands)) = (b.at[1] - sea.unwrap_or(0.0), sim::flying::tops(&here, &FLIGHT));
+        let (altitude, (home, hands)) = (b.at[1] - sea.unwrap_or(0.0), sim::flying::tops(&here, b.flight()));
         let air = b.v[0].hypot(b.v[1]).hypot(b.v[2]).min(sim::drive::climb_most(altitude, home.top, hands));
         let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude, air, star: self.star_presses() };
         self.feeling = self.feeling.step(&going, self.mode(), here.air.as_ref(), step);
@@ -193,7 +234,7 @@ impl Piloting {
     }
     /// The same, and from so high over the sea, over so much, it helps.
     pub fn drives(&self) -> [f64; 3] {
-        let [from, over] = self.here.as_ref().map_or([0.0, 1.0], |h| sim::flying::tops(h, &FLIGHT).0.helps);
+        let [from, over] = self.here.as_ref().map_or([0.0, 1.0], |h| sim::flying::tops(h, self.flying.ship.flight()).0.helps);
         [self.driven(), from, over]
     }
     /// How it goes as the land sees it, on the chart, m/s: its own speed, across stretched to its height (as today's `seenOf`), and its drive's part.
@@ -258,20 +299,22 @@ impl Piloting {
     /// The eye from its pilot's seat, his head turned so far from ahead (round, down): where it is and how it looks, the jumper's turn and
     /// its speeding up felt very faintly.
     pub fn eye(&self, chart: &Chart, r: f64, head: [f64; 2]) -> At {
-        self.eye_from(chart, r, head, (sim::seated::pilot(), None))
+        self.eye_from(chart, r, head, (sim::seated::pilot_of(self.flying.ship.craft), None))
     }
-    /// The same from any of its places (`sim::seated::places`), his head turned from the way it faces; from his eyes as he sits there, in its own
+    /// The same from any of its places (`Craft::seats`), his head turned from the way it faces; from his eyes as he sits there, in its own
     /// frame, once his body is set down (`boarding::Sitting::eye`).
     pub fn eye_from(&self, chart: &Chart, r: f64, [yaw, pitch]: [f64; 2], (place, eye): (usize, Option<[f64; 3]>)) -> At {
         let b = &self.flying.ship;
         let [port, up, nose] = ways_in(self.seat.map_or(b.q, |s| times(b.q, s.turned())));
-        let faces = sim::seated::places().get(place).copied();
+        let faces = b.craft.seats().get(place).copied();
         let along = |v: [f64; 3]| {
             let [x, y, z] = faces.map_or(v, |p| sim::seated::turned_to(&p, v));
             [0, 1, 2].map(|k| port[k] * x + up[k] * y + nose[k] * z)
         };
         let (foot, shove) = (foot_of(b), self.seat.map_or([0.0; 3], |s| out_of(&sim::ship::matrix_of(b.q), s.pushed())));
-        let seat = out_of(&sim::ship::matrix_of(b.q), eye.unwrap_or_else(|| sim::seated::eyes_of(place, EYES)));
+        let from = eyes_in(b.craft, (place, eye), pitch);
+        let ([bends, lowers], faced) = (sim::bob::bent(pitch), faces.map_or([0.0, 0.0, 1.0], |p| sim::seated::turned_to(&p, [-yaw.sin(), 0.0, yaw.cos()])));
+        let seat = out_of(&sim::ship::matrix_of(b.q), [from[0] + faced[0] * bends, from[1] - lowers, from[2] + faced[2] * bends]);
         // (His seat trembles as the air presses on it: himself in it, his head with him.)
         let ([dips, rounds, rolls], [aside, lifts]) = felt::trembles(&self.feeling, self.motion);
         let at = [0, 1, 2].map(|k| foot[k] + seat[k] + shove[k] + port[k] * aside + up[k] * lifts);
@@ -280,6 +323,13 @@ impl Piloting {
         let roll = roll + rolls;
         At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll }
     }
+}
+/// Where the eyes of who sits in one of a craft's places are, in its own frame, looking so far down: by his body, set down there (none: not yet), or as the view ahead was settled for it.
+/// (Looking down at himself he bends his neck, as on foot; and it is from his own eyes, wherever the view ahead was settled.)
+pub(crate) fn eyes_in(craft: Craft, (place, eye): (usize, Option<[f64; 3]>), pitch: f64) -> [f64; 3] {
+    let settled = sim::seated::eyes_of(craft, place);
+    let his = if craft.spec().own_eyes { 1.0 } else { sim::rig::smooth(DOWN_AT[0], DOWN_AT[1], pitch) };
+    eye.map_or(settled, |eye| [0, 1, 2].map(|k| settled[k] + (eye[k] - settled[k]) * his))
 }
 /// A world's pull at its ground, m/s².
 pub(crate) fn pull_of(over: &Over) -> f64 {
@@ -298,7 +348,7 @@ fn here_of(over: &Over, still: bool) -> Here {
 }
 /// The sky's bodies as play meets them (today's `bodiesOf`), the planet first, and each moon's ground as it lies (`moonGroundsOf`): its axis
 /// and its face to what it goes round; and each star's that shines, as it turns, for a jumper low over it.
-fn told(system: &rules::heavens::SkySystem, (h, time): (&rules::heavens::Heavens, f64), radius: f64, bodies: &mut Vec<space::Body>, grounds: &mut Vec<(Which, GroundFrame)>) {
+pub(crate) fn told(system: &rules::heavens::SkySystem, (h, time): (&rules::heavens::Heavens, f64), radius: f64, bodies: &mut Vec<space::Body>, grounds: &mut Vec<(Which, GroundFrame)>) {
     bodies.clear();
     grounds.clear();
     let id = |body: usize| Some(body as u32);
@@ -341,6 +391,26 @@ fn told(system: &rules::heavens::SkySystem, (h, time): (&rules::heavens::Heavens
                 l => l,
             };
             grounds.push((key, ground_frame_of(m.axis, face.map(|c| c / l))));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Looking level, a HUD laid for one's eyes and the view agree on where those are (the Tel'tak's screen stood far aside, 2026-12-29): as settled for a craft that has it so, one's own in
+    /// another; looking down, one's own in all.
+    #[test]
+    fn ones_eyes_are_where_the_view_has_them() {
+        for craft in sim::craft::ALL {
+            let place = sim::seated::pilot_of(craft);
+            let settled = sim::seated::eyes_of(craft, place);
+            let his = [settled[0] + 0.1, settled[1] - 0.2, settled[2] + 0.3];
+            assert_eq!(eyes_in(craft, (place, None), 1.2), settled, "{craft:?}: not set down yet");
+            assert_eq!(eyes_in(craft, (place, Some(his)), 0.0), if craft.spec().own_eyes { his } else { settled }, "{craft:?}: level");
+            let down = eyes_in(craft, (place, Some(his)), 1.2);
+            assert!((0..3).all(|k| (down[k] - his[k]).abs() < 1e-9), "{craft:?}: down: {down:?}");
         }
     }
 }

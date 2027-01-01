@@ -28,12 +28,18 @@ mod came;
 mod figures;
 #[path = "shown/gate.rs"]
 mod gate;
+#[path = "shown/order.rs"]
+mod order;
 #[path = "shown/issues.rs"]
 mod issues;
+#[path = "shown/laptop.rs"]
+mod laptop;
 #[path = "shown/modes.rs"]
 mod modes;
 #[path = "shown/pages.rs"]
 mod pages_of;
+#[path = "shown/players.rs"]
+mod players;
 #[path = "shown/spending.rs"]
 mod spending;
 #[path = "shown/sessions.rs"]
@@ -79,6 +85,8 @@ struct All {
     pictured: Vec<overview::read::pictured::Sent>,
     bugs: Vec<Bug>,
     runs: Vec<Arc<Run>>,
+    mine: Option<overview::read::mine::Played>,
+    players: Option<overview::read::players::Told>,
     written: BTreeMap<PathBuf, Vec<String>>,
 }
 impl All {
@@ -99,7 +107,7 @@ impl All {
         let machine = Machine {
             disks: vec![Disk { name: 'C', free: 12, whole: 500 }],
             open: vec![Open { name: "The game".into(), path: "x:/repo/.claude/worktrees/b/rust/target/live/desk.exe".into() }],
-            low: Vec::new(),
+            ..Machine::default()
         };
         let commit = Commit {
             id: "abc".into(),
@@ -138,6 +146,8 @@ impl All {
             pictured: Vec::new(),
             bugs: Vec::new(),
             runs: Vec::new(),
+            mine: None,
+            players: None,
             written: BTreeMap::from([("x:/repo/.claude/worktrees/a".into(), vec!["rust/sea.rs".to_string()])]),
         }
     }
@@ -153,7 +163,9 @@ impl All {
             issues: &self.issues,
             logs: &[],
             runs: &self.runs,
+            mine: self.mine.as_ref(),
             span,
+            players: self.players.as_ref(),
             over: Some(Span::Today),
             tokens: &self.tokens,
             pictured: &self.pictured,
@@ -223,8 +235,10 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     all.turns.next[0].copies = vec!["sea-waves".into()];
     assert_eq!(said(&all), "The timing waits for an open copy: Sea waves. Only shorter jobs still start.", "it holds a turn");
     all.turns.next[0].copies = vec!["nobody".into()];
+    all.turns.next[0].held.loose = true;
     assert!(said(&all).ends_with(". Others go on."), "it holds none: {}", said(&all));
     all.turns.next[0].copies.clear();
+    all.turns.next[0].held.loose = false;
     all.turns.running[0].timing = true;
     assert_eq!(said(&all), "", "one runs already: nothing starts as a turn frees");
 }

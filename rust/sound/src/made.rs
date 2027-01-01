@@ -19,6 +19,7 @@ use crate::strange::Strange;
 use crate::sung::Sung;
 use crate::swarm::Swarm;
 use crate::takes::Cut;
+pub use crate::turbulence::Wind;
 use crate::wings::Wings;
 use crate::worn::Breath;
 
@@ -39,6 +40,12 @@ pub enum Gen {
     Chorus(Chorus),
     Phrase(Phrase),
     Engine(Engine),
+    /// A ship going by near and fast (`craft/rush.rs`).
+    Rush(crate::craft::rush::Rush),
+    /// The air out of a ship's room, or into it, by an opening (`craft/leak.rs`).
+    Leak(crate::craft::leak::Leak),
+    /// One faster than sound, as it breaks through or goes by (`craft/breaks.rs`).
+    Breaks(crate::craft::breaks::Breaks),
     Hit(Hit),
     /// A boot on its ground, cloth, gear, a leg through grass (`treads.rs`, `worn.rs`); a breath.
     Take(Take),
@@ -86,7 +93,18 @@ impl Gen {
     pub fn lasts(&self) -> bool {
         match self {
             Gen::Clip(c) => c.looped,
-            Gen::Silent | Gen::Cut(_) | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Song(_) | Gen::Sung(_) | Gen::Rare(_) | Gen::Beast(_) => false,
+            Gen::Silent
+            | Gen::Cut(_)
+            | Gen::Breaks(_)
+            | Gen::Hit(_)
+            | Gen::Take(_)
+            | Gen::Breath(_)
+            | Gen::Phrase(_)
+            | Gen::Bird(_)
+            | Gen::Song(_)
+            | Gen::Sung(_)
+            | Gen::Rare(_)
+            | Gen::Beast(_) => false,
             _ => true,
         }
     }
@@ -108,6 +126,9 @@ impl Gen {
             Gen::Chorus(g) => g.fill(out, rate),
             Gen::Phrase(g) => g.fill(out, rate),
             Gen::Engine(g) => g.fill(out, clips, rate),
+            Gen::Rush(g) => g.fill(out, rate),
+            Gen::Leak(g) => g.fill(out, rate),
+            Gen::Breaks(g) => g.fill(out, rate),
             Gen::Hit(g) => g.fill(out, rate),
             Gen::Take(g) => g.fill(out, rate),
             Gen::Breath(g) => g.fill(out, rate),
@@ -146,6 +167,8 @@ impl Gen {
             Gen::Flock(g) => g.busy = d.a,
             Gen::Beyond(g) => g.to = [d.a, d.b],
             Gen::Engine(g) => [g.strain, g.press, g.up, g.pods, g.moves, g.open] = [d.a, d.b, d.c, d.d, d.e, d.f],
+            Gen::Rush(g) => g.told = d,
+            Gen::Leak(g) => g.told = d.a,
             _ => {}
         }
     }
@@ -186,41 +209,6 @@ impl ClipPlay {
             self.at += step;
         }
         live
-    }
-}
-
-/// The wind over the land: low and broad, its body climbing with its speed, a whistle round edges in a strong one; its gusts as they go by, or, told of none,
-/// the slow swell any wind has.
-#[derive(Clone, Copy, Debug)]
-pub struct Wind {
-    pub speed: f32,
-    /// The gust now, times that; none told, 0.
-    pub passing: f32,
-    follows: f32,
-    noise: Noise,
-    body: Biquad,
-    edge: Biquad,
-    phase: [f32; 3],
-}
-impl Wind {
-    pub fn new(seed: u32, speed: f32) -> Wind {
-        Wind { speed, passing: 0.0, follows: 1.0, noise: Noise::new(seed), body: Biquad::default(), edge: Biquad::default(), phase: [0.0, 0.31, 0.67] }
-    }
-    fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
-        let per = rate / out.len() as f32;
-        self.follows += (if self.passing > 0.0 { self.passing } else { 1.0 } - self.follows) * (6.0 / per).min(1.0);
-        let v = self.speed.max(0.0) * self.follows;
-        let turns = 0.15 * turn(&mut self.phase[0], 0.07, per) + 0.1 * turn(&mut self.phase[1], 0.19, per);
-        // (Its level is by its mean speed; a gust's own rise is here.)
-        let swell = if self.passing > 0.0 { 0.75 * self.follows.powf(1.6) + 0.4 * turns } else { 0.75 + turns };
-        self.body.set(Kind::Band, (110.0 + 30.0 * v) * (0.85 + 0.3 * swell.min(1.0)), 0.55, rate);
-        self.edge.set(Kind::Band, 520.0 + 45.0 * v + 80.0 * turn(&mut self.phase[2], 0.11, per), 9.0, rate);
-        let whistle = 0.5 * smooth(9.0, 22.0, v);
-        for o in out.iter_mut() {
-            let x = self.noise.pink() + 0.6 * self.noise.brown();
-            *o = (self.body.run(x) * 1.4 + whistle * self.edge.run(x) * 3.0) * swell;
-        }
-        true
     }
 }
 

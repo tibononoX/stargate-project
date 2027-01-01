@@ -73,12 +73,12 @@ pub struct Under {
     paint: super::things::Paint,
     /// The gate's own climate, which the grass reads.
     meadow: super::meadow::Meadow,
-    /// Where the Tel'tak stands on this chart, x and z, m: no grass in its rooms. None: not here.
-    pub landed: Option<[f64; 2]>,
     /// What is played, s (`When::played`): what the wind in its grass goes by, so that a moment drawn again is the same.
     pub time: f64,
     /// How far north its sun leans for its winds (`weather::Clock::lean`).
     pub lean: f64,
+    /// What the weather there brings to that wind (`weather::AtEye::wind`).
+    pub storm: V3,
     pub reach: Reach,
 }
 /// The square the sea's waves come round in, m, and the time, s: sea.wgsl's `SEA_SIDE_`, `SEA_TIME_`.
@@ -98,7 +98,6 @@ impl Under {
             high: 0.0,
             deep: 0.0,
             season: None,
-            landed: None,
             reader,
             cells: Cells::default(),
             came: vec![(None, 0.0); FADES],
@@ -106,6 +105,7 @@ impl Under {
             meadow: Default::default(),
             time: 0.0,
             lean: 0.0,
+            storm: [0.0; 3],
             reach: Reach::default(),
         }
     }
@@ -123,7 +123,7 @@ impl Under {
     pub fn read(&mut self, way: V3, squares: &Squares) {
         self.grass_anew(way);
         let middle = self.grass.way([0.0, 0.0], self.radius());
-        self.meadow.wind(&self.place, &self.grass, middle, self.lean);
+        self.meadow.wind((&self.place, &self.grass), middle, (self.lean, self.storm), self.time);
         self.meadow.read(&mut self.reader, &self.place, squares, middle);
         let gate = [0.0, 1.0, 0.0];
         if self.shut.is_none() && way[1] > 0.0 && way[0].hypot(way[2]) * self.radius() < 500.0 && self.reader.hold(&self.place, gate, |k| squares.get(k)) {
@@ -195,7 +195,7 @@ impl Under {
         let [gx, gz] = self.grass.flat(at.up, r);
         self.grass_by = [x - gx, z - gz];
         f.u_light.x = self.lean as f32;
-        self.meadow.give(&self.place, self.time, (self.grass_by, self.landed.filter(|_| self.chart.at_gate)), f);
+        self.meadow.give(&self.place, self.time, self.grass_by, f);
         let [x, z] = self.chart.flat([0.0, 1.0, 0.0], r).map(|v| v as f32);
         f.u_gateAt = V2::new(x, z);
         (f.u_shut, f.u_glade) = (self.shut.unwrap_or_default(), self.place.gate.glade as f32);

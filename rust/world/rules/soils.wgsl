@@ -39,6 +39,29 @@ fn raggedAt(q: vec3f, px: f32) -> f32 {
 // where rock stands (over: how far past rock's slope, steepOver, in the up of its slope), on a ridge (0 to 1) a little sooner, its edge as ragged as the
 // covers' (raggedAt, read before). up: its slope's up; wide: what the slope's up changes across a pixel.
 var<private> stony_: f32 = 0.0;
+// How much of it is stones fallen from a wall of rock (canyons.wgsl), 0 to 1: its covers told, made/cover.wgsl.
+var<private> fell_: f32 = 0.0;
+// By how low and how high it is told: both at once and more low than high, as nothing else is. `by`: what breaks its edge.
+fn fellBy_(told: vec2f, by: f32) -> f32 {
+  // (However torn, none where both together are not over one by more than a clay side's rim is (1.07 at most): every deep hollow's floor, all low, was told some, no wall near it.)
+  let both: f32 = told.x + told.y;
+  return smoothstep(0.12, 0.3, told.x - told.y) * smoothstep(0.02, 0.32, both - 1.0 + 0.3 * by) * smoothstep(1.07, 1.18, both);
+}
+// How high it is told for how low, on a wall of rock and on what fell from it (canyons.wgsl): both far enough over one together for its edge to be read in the middle of how it goes out,
+// not at its very top. So little over it (0.2 of it, 2026-12-29), the edge was found anew from each of the land's points to the next, and sand ran down every wall in teeth.
+const WALL_TOLD_: f32 = 7.0 / 15.0;
+const FELL_TOLD_: f32 = 10.0 / 15.0;
+// Bare rock (slabs.wgsl): this low and, at once, from so high up to 1 by how much of it is rock, as nothing else is told. By each point alone, never by what lies between two.
+const SLAB_TOLD_: f32 = 7.0 / 15.0;
+const SLAB_FROM_: f32 = 10.0 / 15.0;
+// A shore's bare sand (shores.wgsl): the same, told so low.
+const SHORE_TOLD_: f32 = 8.0 / 15.0;
+fn shorePoint_(told: vec2f) -> f32 {
+  return step(abs(told.x - SHORE_TOLD_), 0.034) * clamp((told.y - SLAB_FROM_) / (1.0 - SLAB_FROM_), 0.0, 1.0);
+}
+fn slabPoint_(told: vec2f) -> f32 {
+  return step(abs(told.x - SLAB_TOLD_), 0.034) * clamp((told.y - SLAB_FROM_) / (1.0 - SLAB_FROM_), 0.0, 1.0);
+}
 
 fn stonyBy(up: f32, over: f32, ridge: f32, wide: f32) {
   stony_ = 0.0;

@@ -17,7 +17,8 @@ pub const HINTED: [&[Key]; 9] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND, 
 const FLYING: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
     Key { key: "W A S D", verb: Verb::Press, does: "Fly; Space up, Ctrl down, Shift faster" },
-    Key { key: "Wheel", verb: Verb::Turn, does: "Speed" },
+    Key { key: "Wheel", verb: Verb::Turn, does: "Speed; in orbit, nearer or farther" },
+    Key { key: "C", verb: Verb::Press, does: "Next camera: fly, reference, orbit" },
     Key { key: "F6", verb: Verb::Press, does: "On foot" },
 ];
 /// A viewer's view, its eye turned round a spot.
@@ -99,7 +100,8 @@ impl Tab for Seen {
         keys: &[
             Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
             Key { key: "W A S D", verb: Verb::Press, does: "Fly; Space up, Ctrl down, Shift faster" },
-            Key { key: "Wheel", verb: Verb::Turn, does: "Speed" },
+            Key { key: "Wheel", verb: Verb::Turn, does: "Speed; in orbit, nearer or farther" },
+            Key { key: "C", verb: Verb::Press, does: "Flying, the next camera: fly (where one looks), reference (over a planet or moon as over its ground), orbit (round one)" },
             Key { key: "F6", verb: Verb::Press, does: "On foot, or flying again" },
             Key { key: "Click", verb: Verb::Press, does: "On foot: catch the mouse" },
             Key { key: "Esc", verb: Verb::Press, does: "Free the mouse; the address book's search cleared, then shut" },
@@ -144,7 +146,7 @@ impl Tab for Seen {
                 planet.beat(ui.ctx(), host.pool, world);
                 planet.ui(ui, whole);
                 hints(ui, whole, &told(PLANET));
-                let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+                let _ = self.seed.ui(ui, (host.views, host.pool), crate::editor::seed::corner(whole, None));
                 return;
             }
         }
@@ -152,21 +154,23 @@ impl Tab for Seen {
         let loading = host.views.loading();
         if textures(ui, host.views, whole, loading) {
             hints(ui, whole, &told(GROUND));
-            let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+            let _ = self.seed.ui(ui, (host.views, host.pool), crate::editor::seed::corner(whole, None));
             return;
         }
         if sounds(ui, host.views, whole) {
             if let Some(s) = &mut host.views.sounds {
                 about(ui, s, whole);
-                s.ground.taken.push(crate::editor::seed::corner(whole));
+                s.ground.taken.push(crate::editor::seed::corner(whole, None));
             }
-            let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+            let _ = self.seed.ui(ui, (host.views, host.pool), crate::editor::seed::corner(whole, None));
             return;
         }
         if wormhole(ui, host.views, (r, strip), px) {
-            let _ = self.seed.ui(ui, (host.views, host.pool), r);
+            let _ = self.seed.ui(ui, (host.views, host.pool), crate::editor::seed::corner(r, None));
             return;
         }
+        // (What the Spaceship editor tells of its ship.)
+        let over = (host.views.shown == crate::views::Shown::Ship).then(|| std::mem::take(&mut host.views.over_ship));
         let view = host.views.shown();
         view.rect = (!making).then_some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
         let p = ui.painter_at(r);
@@ -182,6 +186,9 @@ impl Tab for Seen {
                 p.text(r.center(), Align2::CENTER_CENTER, "MAKING THE WORLD…", look::titled(0.9), look::SECOND);
             }
         }
+        if let Some(o) = over.filter(|_| loading.is_none()) {
+            o.ui(&p, r, view);
+        }
         if let Some(l) = loading {
             ui::loading::drawn(ui.painter(), &desk::loading::shown(l), r, (ui.input(|i| i.time), false));
         }
@@ -196,10 +203,10 @@ impl Tab for Seen {
         if loading.is_none() {
             hints(ui, r, &now(view, keys));
         }
-        let c = crate::editor::seed::corner(r);
+        let c = crate::editor::seed::corner(r, view.compass(r).filter(|_| loading.is_none()));
         view.corner = Some([px(c.left()), px(c.top()), px(c.width()), px(c.height())]);
         crate::editor::day::ui(ui, strip, Some(view), loading.is_some());
-        let _ = self.seed.ui(ui, (host.views, host.pool), r);
+        let _ = self.seed.ui(ui, (host.views, host.pool), c);
     }
 
     fn bare(_: &Bare<'_>) -> Option<Seen> {

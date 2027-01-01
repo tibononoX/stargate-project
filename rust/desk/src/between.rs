@@ -11,16 +11,25 @@ const NEAR: f64 = 30.0;
 const GREAT: f64 = 0.7;
 /// The DHD's half sizes, m, across, up and deep.
 pub const DHD: Vec3 = Vec3::new(0.6, 0.55, 0.5);
-/// How high the jumper stands over its ground, m; its half sizes across, up and along.
-const TALL: f64 = 2.75;
-pub const HULL: Vec3 = Vec3::new(0.5 * sim::ship::WIDE as f32, 0.5 * TALL as f32, 0.5 * sim::ship::LONG as f32);
+/// A ship's half sizes, m, across, up and along.
+pub fn hull_of(craft: sim::craft::Craft) -> Vec3 {
+    Vec3::from(craft.shape().size.map(|v| 0.5 * v as f32))
+}
+/// The jumper's.
+pub fn hull() -> Vec3 {
+    hull_of(sim::craft::Craft::Jumper)
+}
 
 /// Each of them near an ear at a place of the chart, m east, up and north of it.
 pub fn things(f: &Flown, ear: [f64; 3], each: &mut dyn FnMut(Thing)) {
+    things_in(f, ear, NEAR, each);
+}
+/// The same, so near, m.
+pub fn things_in(f: &Flown, ear: [f64; 3], within: f64, each: &mut dyn FnMut(Thing)) {
     // (The chart's x is east, its z south.)
     let way = |x: f64, y: f64, z: f64| Vec3::new(x as f32, y as f32, -z as f32);
     let from = |[x, y, z]: [f64; 3]| way(x - ear[0], y - ear[1], z - ear[2]);
-    let near = |at: [f64; 3]| (at[0] - ear[0]).hypot(at[2] - ear[2]) < NEAR;
+    let near = |at: [f64; 3]| (at[0] - ear[0]).hypot(at[2] - ear[2]) < within;
     if let Some(g) = f.gated.as_ref().filter(|_| near([0.0; 3])) {
         // (Its wormhole or its iris fills its hole.)
         let filled = g.dialled.as_ref().is_some_and(|d| {
@@ -38,7 +47,7 @@ pub fn things(f: &Flown, ear: [f64; 3], each: &mut dyn FnMut(Thing)) {
         let b = &p.flying.ship;
         let r = sim::ship::matrix_of(b.q);
         if near(b.at) {
-            each(Thing::Box(from(b.at), [way(r[0], r[1], r[2]), way(r[3], r[4], r[5]), way(r[6], r[7], r[8])], HULL));
+            each(Thing::Box(from(b.at), [way(r[0], r[1], r[2]), way(r[3], r[4], r[5]), way(r[6], r[7], r[8])], hull_of(b.craft)));
         }
     }
     let lying = f.forest.things();

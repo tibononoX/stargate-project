@@ -8,23 +8,27 @@ From world to world through the gate: the world an open wormhole leads to is mad
 ## Owns
 
 - `sim/src/passing.rs`
+- `sim/src/flown_through.rs`: a ship flown into the water, and out of it there
 - `sim/tests/passing.rs`
 - `desk/src/tripping.rs`
+- `desk/src/watered.rs`: a ship in the water, going in and coming out
 - `desk/src/ending.rs`
 - `desk/tests/trip.rs`
 - `desk/src/opening.rs`
 - `desk/src/remade.rs`
 - `desk/tests/opening.rs`
 
-**Door**: `sim::passing`: `goes_through`, `steps_in_behind`, `takes`, `THROUGH`, `TAKES`, `TAKES_ALONE`, `aside`, `steps_out`, `STEPS_OUT`, `close_by`, `CLOSE` (who keeps a gate from shutting by itself), `WIDE`, `DEEP`, `ASIDE`, `BACK`; for the camera, `eye_within`, `eye_held`; `desk::tripping`: `Trip` (`going`, `covers`, `there`, `steps_out`, `gone`, `holds`, `ridden`: the tunnel one is in, `told`: how long it lasts, and when its world was there); `Flown::trip`, `Flown::by_gate`, `Flown::by_the_gate` (from outside); `desk::opening`: `Opening`, `START`; `Flown::open`, `Flown::opening`, `Flown::loading` (how far a world opened has come: made aside, then till its land, trees and light round the eye are in, `QUIET` beats or `LONGEST`), `Flown::settle_anew`, `Flown::waited` (all a world is waited for round the eye, each by its name: the one rule of "ready", whoever waits), `Flown::haste`, `Flown::which` (a world opened in place, for the Ascended Editor), `Flown::switches` (how many times it went over to another world: its scene another one from each).
+**Door**: `sim::passing`: `goes_through`, `steps_in_behind`, `takes`, `THROUGH`, `TAKES`, `TAKES_ALONE`, `aside`, `steps_out`, `STEPS_OUT`, `close_by`, `CLOSE` (who keeps a gate from shutting by itself), `WIDE`, `DEEP`, `ASIDE`, `BACK`; for the camera, `eye_within`, `eye_held`; `desk::tripping`: `Trip` (`going`, `covers`, `there`, `steps_out`, `gone`, `holds`, `ridden`: the tunnel one is in, `told`: how long it lasts, and when its world was there); `Flown::trip`, `Flown::by_gate`, `Flown::by_the_gate` (from outside); `desk::opening`: `Opening`, `START`; `Flown::open`, `Flown::opening`, `Flown::loading` (how far a world opened has come: made aside, then till its land, trees and light round the eye are in, `QUIET` beats or `LONGEST`), `Flown::settle_anew`, `Flown::hurry` (a wait nobody watches, at the loading screen's pace), `Flown::waited` (all a world is waited for round the eye, each by its name: the one rule of "ready", whoever waits), `Flown::haste`, `Flown::which` (a world opened in place, for the Ascended Editor), `Flown::switches` (how many times it went over to another world: its scene another one from each).
 
-Door sum: `e60a11a4`
+Door sum: `91e79ff9`
 
 ## In and out
 
 In: where the gate's open wormhole leads (`Dialled::leads`), where one on foot is from the gate, the gates' machine's word on who enters (`GateEvent::EnterWormhole`). Out: the world there one's own (`Flown::over_to`), the eye before its gate, the gate there with the machine.
 
 ## How it is built
+
+**A ship flown into it** (the owner, 2026-12-28: "make a quick patch to let the jumper cross the stargate"): then: "the actual wormhole trip should start once the jumper is fully passed through the event horizon", "it should go out nose first"): the first end of a ship one is aboard that is through the water within the ring's opening (`goes_in`) puts it in the water (`desk/src/watered.rs`, `Flown::wets`): it is cut there as one on foot is, the place behind the water fills its windows once the eye is past it, and its pilot may back out. All of it through (`is_through`), the ride takes it. It stands still while that lasts, no beat of its flight run; over the world there it is put wholly in the water behind that gate (`flown_out`, `comes_out`, `comes_out_wet`), its middle as far to its own side and as high over the ring's as it went in, and once the white has gone it is carried out nose first, whatever is asked of it, till its tail is clear (`is_out`): its pilot's again. The ships that do not go are left where they are (`Flown::ships_left`, [the Tel'tak's page](the-teltak.md)).
 
 `Flown::trip`, each frame after the ships' worlds: while the gate leads to another seed's world, that world's gate land is asked for (`Made::ahead`), then its sky, land and scene (`Making`). One goes through its water within 2.4 m of its middle, from before it, on foot, once the wormhole is ready (`crossing.rs`), and may step back out until all of one's body is through (0.5 m, `passing::THROUGH`); from there one goes on by oneself, as asked for the same day. It takes one once the eye and one's body are 1.3 m in, or one's body 4.2 m wherever the camera is (`passing::takes`; the owner, 2026-12-25; until then today's rule took one at 0.47 m before it), and the machine says what comes of it: only `Outcome::Travel` takes one; else one is put back out. One comes out as far aside as one went in, but never more than 1.4 m (`passing::ASIDE`); stepping out by oneself and nothing of one's own moving meanwhile are in `beats.rs` (`afoot`), the arrival in `Flown::trip`. Where no way through the galaxy is found the tunnel is a straight one (`Tunnelled::between`). Between two gates nothing of one's own moves, and the tunnel is what is seen (its way: `Galaxy::wormhole_way` between the two worlds' places); the world there is one's own from the tunnel's first frame, unseen (below), and seen once the tunnel is all white, which then goes from over it. There: `over_to` with no ship's body (another system: the worlds held near the one left are let go), one 1.3 m behind its water, facing out, as far to one's right as one went in; the machine kept, seen from the planet there (`Dialled::there`). Then straight out by oneself, whichever way one looks, till 0.7 m before it, 2.6 s at most; the player has no say in it (the owner, 2026-12-25).
 
@@ -61,6 +65,8 @@ What is seen between the two gates: a `Tunnelled`, the arrival held till it is a
 The other world is made while the wormhole is open, not as one steps in: on this machine it is there 1.5 s after one walks 3 m to the gate, where today's page takes some 8 s under its tunnel.
 
 ## Cost
+
+- **All of the jobs' threads at a ride, tried and left out** (2027-01-01, 8 cores, an RTX 4060 Ti, 1920 x 1080, nothing kept, twice each, `what_a_ride_takes`): all that world shows is in after 13.1 to 13.4 s in place of 17.5 to 17.6, but one is out of the gate after 19.6 s in place of 20.4 to 20.5, and three times as many of the tunnel's frames are late (84 and 90 over 16.7 ms, in place of 28 and 38).
 
 A second world held while a gate is open outwards (its land, its scene on the card): let go when the gate shuts.
 

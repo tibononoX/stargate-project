@@ -78,7 +78,7 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   if (suns_.sun[k].close.z > 0.0) { at = sunDrawn_(k, at, n); }
   var ground = sunGround_(k, at, n, mu, px * max(met, 1e-9) / max(pow(mu, 0.7), 0.06));
   // (Its spots once its disc is wide enough in the view for one to be seen.)
-  let wide = smoothstep(6.0, 10.0, 1.0 / fine);
+  let wide = smoothstep(5.0, 26.0, 1.0 / fine);
   if (wide > 0.0) {
     var dark = 0.0;
     var deep = 0.0;
@@ -123,7 +123,9 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   if (suns_.sun[k].burns.w > 0.5) {
     let patch_ = suns_.sun[k].flare;
     let shown_ = max(patch_.w, fine);
-    c += suns_.sun[k].burns.xyz * (patch_.w * patch_.w / (shown_ * shown_)) * (1.0 - smoothstep(0.6 * shown_, 1.4 * shown_, length(n - patch_.xyz)));
+    let near = suns_.sun[k].close.z;
+    if (near < 1.0) { c += (1.0 - near) * suns_.sun[k].burns.xyz * (patch_.w * patch_.w / (shown_ * shown_)) * (1.0 - smoothstep(0.6 * shown_, 1.4 * shown_, length(n - patch_.xyz))); }
+    if (near > 0.0) { c = mix(c, sunBurns_(k, n, c, fine), near); }
   }
   return vec4f(c, takes);
 }
@@ -184,7 +186,8 @@ fn beamsHeld_(x: vec3f, d: vec3f) -> vec3f {
 // fibres), as bright on the whole as with none; held under what it is held to. `right`, `up`: the eye's ways; `px`: a pixel's width, degrees.
 fn sunVeil_(k: i32, d: vec3f, way: vec3f, off: f32, bright: f32, right: vec3f, up: vec3f, px: f32) -> f32 {
   var by = 1.0;
-  let much = suns_.sun[k].left.w * smoothstep(0.4, 1.6, off) * (1.0 - smoothstep(4.0, 12.0, off));
+  // (None while but a part of it is over the world's edge: a sunrise from orbit has no star of rays, a camera's; the owner, 2026-12-29.)
+  let much = suns_.sun[k].left.w * (1.0 - suns_.sun[k].askew_rest.w) * smoothstep(0.4, 1.6, off) * (1.0 - smoothstep(4.0, 12.0, off));
   if (much > 0.0) {
     let across = d - way * dot(d, way);
     let x = clamp(atan2(dot(across, up), dot(across, right)) / 6.2831853 + 0.5, 0.0, 0.999999);
@@ -196,7 +199,8 @@ fn sunVeil_(k: i32, d: vec3f, way: vec3f, off: f32, bright: f32, right: vec3f, u
   let most = suns_.held[k];
   if (most > 0.0) { by *= most / (most + bright * by); }
   // (None over what hides it, once it is hidden: a hole in so bright a ring is black to an eye; it was a grey disc, brighter than the sky.)
-  let hidden_ = min(suns_.sun[k].north.w, 1.0);
+  // (The world's own edge is no such hole: it hides from under.)
+  let hidden_ = min(suns_.sun[k].north.w, 1.0) * suns_.sun[k].rest.w;
   if (hidden_ > 0.0) {
     var rs = degrees(fr.u_seen.x);
     if (k > 0) { rs = degrees(fr.u_suns[k - 1].w); }

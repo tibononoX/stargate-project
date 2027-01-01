@@ -50,9 +50,10 @@ impl Default for Relief {
     }
 }
 impl Relief {
-    /// The radius's place in `RADII` for a height over the ground (m).
-    pub fn radius_for(high: f64) -> usize {
-        RADII.iter().position(|r| *r >= PER_HEIGHT * high).unwrap_or(RADII.len() - 1)
+    /// The radius's place in `RADII` for a height over the ground (m), and for a ship so long: none so near that it fills it.
+    pub fn radius_for(high: f64, craft: sim::craft::Craft) -> usize {
+        let least = 2.0 * crate::hud_stands::outline(craft)[2];
+        RADII.iter().position(|r| *r >= least.max(PER_HEIGHT * high)).unwrap_or(RADII.len() - 1)
     }
     /// The size of its cells, m.
     fn size(&self) -> Option<f64> {
@@ -166,9 +167,9 @@ impl Relief {
     pub fn stands_near(&self, at: [f64; 2], reach: f64) -> impl Iterator<Item = &Stands> {
         self.stands_round(at, reach).filter(|s| s.drawn)
     }
-    /// The same, those it does not draw too (the gate, with its own mark).
+    /// The same, those it does not draw too (the gate, with its own mark; a ship, by its model).
     pub fn stands_round(&self, at: [f64; 2], reach: f64) -> impl Iterator<Item = &Stands> {
-        self.stands.iter().flatten().filter(move |s| (s.at[0] - at[0]).hypot(s.at[1] - at[1]) <= reach)
+        self.stands.iter().flatten().filter(move |s| within([s.at[0] - at[0], s.at[1] - at[1]], reach))
     }
     /// Whether the jumper may set down in its room: refused by what stands in it, the sea under it or its ground too steep; none, not all of it known
     /// yet (every share told, its ground read).
@@ -192,6 +193,11 @@ impl Relief {
             Landing::Clear
         })
     }
+}
+/// Whether it is no longer than that, by its square, which costs next to nothing; its true length asked for only where the two are the same but for a hair.
+fn within([x, z]: [f64; 2], reach: f64) -> bool {
+    let (long, most) = (x * x + z * z, reach * reach);
+    if (long - most).abs() > 1e-9 * most { long < most } else { x.hypot(z) <= reach }
 }
 /// How many cells a ring about the middle has, so far out (in cells).
 fn ring_cells(ring: i64) -> i64 {
@@ -266,7 +272,7 @@ mod tests {
             let mut r = Relief::default();
             while r.beat(of(from), [0.0, 0.0], &mut |c| Some((0.1 * c[0], false))) > 0 {}
             for _ in 0..SHARES {
-                r.stood(&Room { at: [0.0, 0.0], ahead: [0.0, -1.0] }, &mut |out| out(tree([12.0, 1.0], 6.0)));
+                r.stood(&Room { at: [0.0, 0.0], ahead: [0.0, -1.0], ..Room::default() }, &mut |out| out(tree([12.0, 1.0], 6.0)));
             }
             let mut frames = 0;
             while r.beat(of(to), [0.0, 0.0], &mut |c| Some((0.1 * c[0], false))) > 0 {
@@ -300,7 +306,7 @@ mod tests {
     /// What stands is kept in room made once, as it is first told: however many more come near, a frame asks for no memory.
     #[test]
     fn what_stands_is_kept_in_room_made_once() {
-        let room = Room { at: [0.0, 0.0], ahead: [0.0, -1.0] };
+        let room = Room { at: [0.0, 0.0], ahead: [0.0, -1.0], ..Room::default() };
         let mut r = Relief::default();
         let mut told = |many: usize| {
             for _ in 0..SHARES {
@@ -318,7 +324,7 @@ mod tests {
     /// by what stands in the room, by the sea, by a slope; clear else.
     #[test]
     fn it_may_set_down_only_where_nothing_stands_and_the_ground_is_fit() {
-        let room = Room { at: [0.0, 0.0], ahead: [0.0, -1.0] };
+        let room = Room { at: [0.0, 0.0], ahead: [0.0, -1.0], ..Room::default() };
         let read = |r: &mut Relief, ground: &dyn Fn([f64; 2]) -> (f64, bool)| while r.beat(of(0), [0.0, 0.0], &mut |c| Some(ground(c))) > 0 {};
         let mut r = Relief::default();
         read(&mut r, &|_| (0.0, false));

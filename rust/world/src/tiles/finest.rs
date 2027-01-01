@@ -1,8 +1,10 @@
 use core::f64::consts::PI;
+use std::sync::Arc;
 
 use base::sums;
 
-use super::{CELLS, LEVELS, Lists, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, level_size, make};
+use super::{CELLS, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, finest, level_size, make};
+use crate::map::crew::Crew;
 use crate::map::own::{self, Carved, Own};
 use crate::map::place::Finest;
 use crate::map::ways::{V3, aside, cross, long, way_face};
@@ -30,8 +32,10 @@ pub struct Underfoot<'a> {
     planes: &'a Planes,
     /// Whether its levels are one land (`make`).
     held: bool,
-    lists: Lists,
-    kept: Vec<(TileKey, TileNumbers)>,
+    /// The finest its world has: a small moon's finer ones, never drawn, took minutes to make (`super::finest`).
+    level: u32,
+    crew: Crew<'a>,
+    kept: Vec<(TileKey, Arc<TileNumbers>)>,
     /// How far aside its rivers are read by the gate, m along its map's face's two ways.
     bends: [f64; 2],
 }
@@ -81,47 +85,67 @@ struct Where {
     y: f64,
 }
 impl<'a> Underfoot<'a> {
-    pub fn new(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes, held: bool) -> Underfoot<'a> {
+    pub fn new(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes, held: bool, crew: Crew<'a>) -> Underfoot<'a> {
         let own = Own::new(map.radius_km, Carved::of(map, held, plan.seed));
         let bend = |n: i32| BENDS.iter().enumerate().fold(0.0, |s, (k, (i, by))| s + 2.0 * by * Own::SIZES[*i] * (own.lattice(*i, BENDS_SALT + 2 * k as i32 + n) - 0.5));
-        Underfoot { plan, map, planes, held, lists: Lists::default(), kept: Vec::new(), bends: [bend(0), bend(1)] }
+        Underfoot { plan, map, planes, held, level: finest(map.radius_km).max(1), crew, kept: Vec::new(), bends: [bend(0), bend(1)] }
     }
-    /// The tiles made meanwhile.
+    /// The tiles made meanwhile, as one's own.
     pub fn into_tiles(self) -> Vec<(TileKey, TileNumbers)> {
-        self.kept
+        self.kept.into_iter().map(|(key, t)| (key, Arc::unwrap_or_clone(t))).collect()
     }
     /// The same, as they are kept.
-    pub(crate) fn tiles(&self) -> &[(TileKey, TileNumbers)] {
+    pub(crate) fn tiles(&self) -> &[(TileKey, Arc<TileNumbers>)] {
         &self.kept
     }
     /// One made elsewhere, kept with them.
-    pub(crate) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
+    pub(crate) fn keep(&mut self, key: TileKey, tile: &Arc<TileNumbers>) {
         if self.kept(key).is_none() {
             self.kept.push((key, tile.clone()));
         }
     }
+    /// These tiles, those made that are not: once for all who read them (`near`), side by side.
+    pub fn all(&mut self, keys: &[TileKey]) {
+        let not: Vec<TileKey> = keys.iter().copied().filter(|k| self.kept(*k).is_none()).collect();
+        let made = self.crew.few(not.len(), |k| self.one(not[k]));
+        self.kept.extend(not.iter().copied().zip(made));
+    }
+    /// The tiles these places are in made ready side by side, for whoever may ask for them next one after another; none of them is kept here for it: what is kept
+    /// tells where a gate is looked for (`has`). Nothing with no threads to share it with: some may never be asked for.
+    pub(crate) fn ahead(&self, places: impl Iterator<Item = V3>) {
+        if self.crew.0.is_none() {
+            return;
+        }
+        let mut keys: Vec<TileKey> = Vec::with_capacity(8);
+        for key in places.map(|d| self.square(d)).filter(|key| self.kept(*key).is_none()) {
+            if !keys.contains(&key) {
+                keys.push(key);
+            }
+        }
+        self.crew.few(keys.len(), |k| self.one(keys[k]));
+    }
+    fn one(&self, key: TileKey) -> Arc<TileNumbers> {
+        let near = &self.planes.near;
+        near.square(key, |out| near.lent(|lists| make(self.plan, self.map, self.planes, key, lists, out, self.held)))
+    }
     /// A tile, made if it is not: where it is kept.
-    pub fn tile(&mut self, key: TileKey) -> usize {
-        self.kept.iter().position(|k| k.0 == key).unwrap_or_else(|| {
-            let mut made = TileNumbers::default();
-            make(self.plan, self.map, self.planes, key, &mut self.lists, &mut made, self.held);
-            self.kept.push((key, made));
-            self.kept.len() - 1
-        })
+    fn tile(&mut self, key: TileKey) -> usize {
+        self.all(&[key]);
+        self.kept.iter().position(|k| k.0 == key).unwrap_or_else(|| unreachable!("just made"))
     }
     /// The square a place is in.
     pub(crate) fn square(&self, d: V3) -> TileKey {
         self.at(d).tile
     }
     pub fn kept(&self, key: TileKey) -> Option<&TileNumbers> {
-        self.kept.iter().find(|k| k.0 == key).map(|k| &k.1)
+        self.kept.iter().find(|k| k.0 == key).map(|k| &*k.1)
     }
     fn at(&self, d: V3) -> Where {
         let (face, s, t) = way_face(aside(d, self.map.radius_km));
-        let g = level_size(LEVELS);
+        let g = level_size(self.level);
         let (x, y) = (s * f64::from(g), t * f64::from(g));
         let tile = |v: f64| ((v / f64::from(TILE)) as u32).min(g / TILE - 1);
-        Where { tile: TileKey { level: LEVELS, face: face as u32, i: tile(x), j: tile(y) }, x, y }
+        Where { tile: TileKey { level: self.level, face: face as u32, i: tile(x), j: tile(y) }, x, y }
     }
     /// A tile's number there, between its cells, in this tile and its border, never the next tile's.
     fn read(&self, w: &Where, x: f64, y: f64, values: &[f32], k: usize) -> f64 {
@@ -133,7 +157,7 @@ impl<'a> Underfoot<'a> {
         if face as u32 != w.tile.face {
             return None;
         }
-        let g = f64::from(level_size(LEVELS));
+        let g = f64::from(level_size(self.level));
         let (x, y) = (s * g, t * g);
         let ground = self.read(w, x, y, &made.land, 0);
         let (surface, river) = (self.read(w, x, y, &made.water, 0), self.read(w, x, y, &made.water, 1));
@@ -141,7 +165,7 @@ impl<'a> Underfoot<'a> {
     }
     /// Whether it is off its rivers, its nearest cell's; on a land held to today's out of their valleys too, whose hills rise from them as its own ground does not.
     fn off_rivers(&self, w: &Where, made: &TileNumbers) -> bool {
-        let g = f64::from(level_size(LEVELS));
+        let g = f64::from(level_size(self.level));
         let cell = ((PI / 2.0) * self.map.radius_km * 1000.0) / g;
         let t = (w.x.min(w.y).min(g - w.x).min(g - w.y) / BENDS_EDGE).max(0.0).min(1.0);
         let bend = t * t * (3.0 - 2.0 * t) / cell;
@@ -178,7 +202,7 @@ impl Finest for Underfoot<'_> {
     fn tilt_at(&mut self, d: V3) -> Option<f64> {
         let w = self.at(d);
         let k = self.tile(w.tile);
-        let made = &self.kept[k].1;
+        let made = &*self.kept[k].1;
         let middle = self.ground(&w, made, d).filter(|_| self.off_rivers(&w, made))?;
         let norm = |v: V3| v.map(|c| c / long(v));
         let e = norm(cross(d, if d[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));

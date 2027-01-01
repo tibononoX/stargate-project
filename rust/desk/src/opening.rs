@@ -49,9 +49,23 @@ pub struct Opening {
     /// How many worlds were opened so.
     pub opened: u32,
     settling: Option<Settling>,
+    /// So many beats more that nobody watches (`Flown::hurry`).
+    hurried: u8,
 }
 
 impl Flown {
+    /// The next beats are watched by nobody, a wait for all round the eye asked by an order: made as behind a loading screen, as much as is ready, all hands at work. Said again each frame.
+    pub fn hurry(&mut self) {
+        self.opening.hurried = 2;
+    }
+    /// Whether this beat is one of those.
+    pub(crate) fn unwatched(&self) -> bool {
+        self.opening.hurried > 0
+    }
+    /// Whether this beat makes what it lacks as fast as it can: one of those, or behind the loading screen.
+    pub(crate) fn hurries(&self) -> bool {
+        self.settles() || self.unwatched()
+    }
     /// How far a world being made has come (`Flown::new`), told to the window a hidden run is seen in.
     pub(crate) fn making_told(card: &Card, which: Which, step: usize, within: f64) {
         crate::shown::loads(card, || crate::loading::shown_whole(Loading { which, step, within }));
@@ -86,6 +100,9 @@ impl Flown {
                 _ => (usize::from(self.made.mapped(world)), 0.0),
             };
             return Some(Loading { which, step, within });
+        }
+        if let Some(which) = self.home.waits() {
+            return Some(Loading { which, step: 0, within: 0.0 });
         }
         let s = self.opening.settling.as_ref()?;
         if let Some(within) = s.shaders {
@@ -132,18 +149,20 @@ impl Flown {
     }
     /// All that a world is waited for round the eye before it is ready, whoever waits (the loading screen, a picture, a trip): whether it is
     /// waited for now, what it is, which of the loading screen's steps (`STEPS`) it is of. The one rule of it.
-    pub fn waited(&self) -> [(bool, &'static str, usize); 13] {
+    pub fn waited(&self) -> [(bool, &'static str, usize); 15] {
         let back = &self.over.back;
         [
             (!self.drawn, "its frame, not drawn", ROUND),
             (self.over.land.waiting() > 0, "its land's pieces", ROUND),
             (self.over.land.afar.waits(), "its land baked for afar", ROUND),
-            ((self.over.shade.owes || self.over.air_shade.owes) && self.over.land.shade_comes(), "its land's shadow", ROUND),
+            (self.over.shade.owes || self.over.air_shade.owes, "its land's shadow", ROUND),
             (!self.bare && self.forest.waits(), "its trees, growing", ROUND + 1),
             (!self.bare && self.creepers_wait(), "what creeps up its gate", ROUND + 1),
             (!self.bare && self.forest.waits_near(), "its near trees' and things' tiles", ROUND + 1),
             (!self.bare && self.forest.waits_afield(), "its far trees' tiles", ROUND + 1),
             (!self.bare && self.forest.waits_grass(), "its grass", ROUND + 1),
+            (!self.bare && self.caved.waits(self.at.up), "its caves", ROUND + 1),
+            (!self.bare && self.ships_unseen(), "its ships", ROUND + 1),
             (self.made.waits(), "its stars", ROUND + 2),
             (back.light.is_none(), "its light, read back", ROUND + 2),
             (back.read.is_none(), "what is seen, read back", ROUND + 2),
@@ -186,8 +205,9 @@ impl Flown {
     }
     /// How its beats make what they lack: as much as is ready while a loading screen hides them.
     pub(crate) fn haste(&self) -> Haste {
-        match (self.whole, self.settles()) {
+        match (self.whole, self.hurries()) {
             (true, _) => Haste::Whole,
+            (_, true) if !self.settles() => Haste::OneView,
             (_, true) => Haste::Hidden,
             _ => Haste::Played,
         }
@@ -208,6 +228,13 @@ impl Flown {
     /// A beat of it: the world asked for got ready, then gone over to; the eye at its start, flying.
     pub(crate) fn opened(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         self.settling(pool, scene);
+        if self.unwatched() {
+            self.opening.hurried -= 1;
+            if !self.settles() {
+                pool.all_hands(self.opening.hurried > 0);
+            }
+        }
+        self.begins_again(pool, scene);
         let Some((which, mut world)) = self.opening.asked else { return Ok(()) };
         // (Asked again each beat: a world of this system the sky holds beside is the same one, which it may let go of meanwhile.)
         if !self.opening.ahead.has(ID) {
@@ -219,19 +246,21 @@ impl Flown {
             let detail = self.detail();
             self.opening.ahead.ask((ID, world), place, (detail, Need::UnderTheFeet), pool);
         }
-        self.opening.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust, scene)?;
+        self.opening.ahead.beat(card, pool, (scene.size(), self.screen), &scene.trust, scene)?;
         let Some(mut ahead) = self.opening.ahead.take(ID) else { return Ok(()) };
         // (Its land's squares asked of the world's entry, made anew if the sky let go of it while its scene was made.)
         ahead.world = self.made.ahead(which, pool).ok_or("no room for the world opened")?;
         self.opening.asked = None;
         self.gated = None;
+        // (One left in the air by nobody's flying is back by its gate; those that stand stay where they are.)
+        self.ship = self.ship.take().filter(|p| p.flying.aloft.is_none() && p.flying.ship.touching);
+        self.boarding = self.boarding.take().filter(|_| self.ship.is_some());
+        self.boarding.iter_mut().for_each(|b| b.sitting = None);
         // (As through a gate: none of the worlds near the one left are kept.)
         self.over_to(card, pool, scene, ahead, None)?;
         self.gated = if which == Which::gate(which.seed) { Gated::of_seed(which.seed) } else { None };
         (self.seated, self.chased, self.walks) = (false, None, false);
-        self.unboard();
-        (self.ship, self.shipped) = (None, None);
-        self.start = (START, None);
+        self.shipped = Vec::new();
         self.stand(START);
         // (At a latitude and longitude, as `--at` puts the eye: the chart laid under it there.)
         let asked = crate::start::From { on: self.opening.on.take(), ..Default::default() };
@@ -241,7 +270,11 @@ impl Flown {
         }
         self.walking.anew();
         self.opening.opened += 1;
-        self.settle_anew(pool);
+        if self.home.waits() == Some(which) {
+            self.begun(pool, scene);
+        } else {
+            self.settle_anew(pool);
+        }
         Ok(())
     }
     /// A world let go of, unless the sky holds it beside one's own (the same entry).

@@ -74,10 +74,12 @@ struct World {
 /// its ramp's inner side (`u_lid`, before the ramp is turned), worked out once.
 pub struct Room {
     table: Table,
-    sun: Option<[f64; 8]>,
+    sun: Option<[f64; 10]>,
     world: Option<World>,
     ways: Ways,
     lid: [V3; 6],
+    /// How far the shade in its corners has come on it, 0 to 1 (`crate::nooks`): all of it, but for a ship seen before that was worked out.
+    pub nooked: f64,
 }
 impl Default for Room {
     fn default() -> Room {
@@ -85,10 +87,14 @@ impl Default for Room {
     }
 }
 impl Room {
+    /// Its pods' parts so much of the way out (`hull::pod_at`).
+    pub fn pods(&self, out: f64) -> [super::pods::Place; super::pods::PARTS] {
+        self.ways.places(out)
+    }
     pub fn new() -> Room {
         let (rear, d) = (rear_surface(&SHAPE), door());
         let lid = [0, 1, 2, 3, 8, 9].map(|i| rear.at(d[i][0], d[i][1], -REAR_SUNK));
-        Room { table: Vec::new(), sun: None, world: None, ways: Ways::new(), lid }
+        Room { table: Vec::new(), sun: None, world: None, ways: Ways::new(), lid, nooked: 1.0 }
     }
     /// The list told by that name, emptied (made the first time).
     fn list(&mut self, name: &'static str) -> &mut Vec<f32> {
@@ -154,7 +160,7 @@ impl Room {
             self.pass(pass, Part::Weapon(k), sink);
         }
         for (k, m) in ship.moved.iter().enumerate() {
-            self.tell("u_place", &matrix(&place_of(m.what, look.pods, look.door, look.weapons)));
+            self.tell("u_place", &matrix(&place_of(m.what, [look.pods, look.gear, look.door, look.weapons, look.hood])));
             self.pass(pass, Part::Moved(k), sink);
         }
         self.tell("u_place", &here);
@@ -169,8 +175,8 @@ impl Room {
         let way = [own[0] / l, own[1] / l, own[2] / l];
         // (Its picture from the sun by its way rounded, the same till that moves.)
         let steady = steady_way(way);
-        let key = [made as f64, steady[0], steady[1], steady[2], look.turn, look.pods, look.door, look.weapons];
-        // (The same as the last time while its picture from the sun is: `sun_view` makes a surface, which asks for memory.)
+        let key = [made as f64, steady[0], steady[1], steady[2], look.turn, look.pods, look.door, look.weapons, look.gear, look.hood];
+        // (The same as the last time while its picture from the sun is.)
         let light = match self.world {
             Some(w) if self.sun.map(|k| k.map(f64::to_bits)) == Some(key.map(f64::to_bits)) => w.light,
             _ => sun_view(steady, ship, look.turn),
@@ -218,7 +224,14 @@ impl Room {
         self.f64s("u_lift", &[look.lift]);
         self.f64s("u_power", &look.power);
         self.f64s("u_panels", &look.panels.unwrap_or([look.power[0]; 2]));
+        // (Its cockpit's, its console's, then all the others', as `draw/shaders/teltak_room.wgsl` has them.)
+        let [fore, aft] = look.power;
+        let [a, b, c, d, e, f] = look.groups.unwrap_or([fore, look.panels.map_or(fore, |p| p[1]), aft, aft, aft, aft]);
+        // (And how far its console's hood is open; how much of what is white is taken.)
+        self.f64s("u_groups", &[a, b, c, d, e, f, look.hood, look.whites]);
         self.f64s("u_dials", &look.dials.unwrap_or([1.0; 3]).map(dial_turn));
+        self.f64s("u_stood", &[look.gear, look.low, look.pods, look.weapons]);
+        self.f64s("u_nooked", &[self.nooked]);
         self.f64s("u_door", &[look.door]);
         self.f64s("u_head", &[look.head]);
         self.f64s("u_drive", &[look.drive]);
@@ -228,6 +241,9 @@ impl Room {
         self.f64s("u_direct", &lit.direct);
         self.f64s("u_ambient", &lit.ambient);
         self.f64s("u_groundLight", &lit.ground.unwrap_or([0.0; 3]));
+        let [x, y, z, wide] = lit.ground_to;
+        let [x, y, z] = into_ship(parked, [x, y, z], true);
+        self.f64s("u_groundTo", &[x, y, z, wide]);
         self.f64s("u_wide", &lit.wide);
         self.f64s("u_cd", &[lit.cd]);
         // (The eye's curve, as the sky's and the land's take it: how bright a unit of light is, cd/m²; none while it is not open.)

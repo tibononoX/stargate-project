@@ -60,6 +60,7 @@ fn frame() -> String {
     for (k, p) in FRAME.iter().enumerate() {
         let (into, depth) = match p.into {
             Into::Lists(l) => (named(l.iter().copied()), String::new()),
+            Into::Copied(from, to) => (format!("{to:?}, copied from {from:?}"), String::new()),
             Into::Colours { colours, depth, one } => {
                 let each = colours.iter().map(|(r, new)| format!("{r:?}{}", if *new { "" } else { ", as it was left" }));
                 let one = one.map(|r| format!("its samples made one in {r:?}"));
@@ -75,7 +76,7 @@ fn frame() -> String {
         writeln!(s, "| {} | {} | {} | {} | {into} | {depth} | {:?} |", k + 1, p.name, p.programs.join(", "), named(p.reads.iter().copied()), p.when).ok();
     }
     s += "\n## What they make\n\nTwo in one place share its memory: they are never in use at once. Left out: `FarAir`, which lasts from frame to frame (`History` does too, and shares with nothing), the lists (`Tiles`, `Drawn`, `Burning`), 2 MB in all, and the screen's own.\n\n| | Format | Layers | Samples | Bytes a pixel | From pass | To pass | Place |\n|---|---|---|---|---|---|---|---|\n";
-    for (r, place) in pictures::places(FRAME) {
+    for (r, place) in pictures::places(FRAME, false) {
         if let (Some(m), Some((from, to))) = (pictures::made(r), life(FRAME, r)) {
             writeln!(s, "| {r:?} | {:?} | {} | {} | {} | {} | {} | {place} |", m.format, m.layers, m.samples, m.layers * m.samples * m.each, FRAME[from].name, FRAME[to].name).ok();
         }

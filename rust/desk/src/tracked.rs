@@ -9,7 +9,8 @@ use world::moment::Chart;
 use world::other_world::Which;
 use world::sky::seasons::Year;
 
-use crate::flown::{Flown, chart_laid};
+use crate::flown::Flown;
+use crate::ringed::chart_laid;
 
 /// Which world's and on which chart the card was told them; how many were ever left there by then.
 pub(crate) struct Shown {
@@ -27,7 +28,7 @@ const TRODDEN: f64 = 0.2;
 const PRESSED: f32 = 0.3;
 /// The clock set back by more than so much, s, is no beat of it.
 const BACK: f64 = 1.0;
-/// The jumper leaves its mark anew once it slid so far, m, on the ground; come to rest, so far. So high over it, m, it has left it.
+/// A ship leaves its mark anew once it slid so far, m, on the ground; come to rest, so far. So high over it, m, it has left it.
 const SLID: f64 = 1.5;
 const RESTS: f64 = 0.5;
 const LEFT_IT: f64 = 1.0;
@@ -45,13 +46,22 @@ fn soft(g: Ground) -> Soft {
         _ => Soft::Earth,
     }
 }
-/// A print on the chart.
-fn on_chart(m: &Track, chart: &Chart, r: f64, now: f64) -> Told {
+/// A print on the chart: a boot's one; a ship's, one for each place it bears on (`Spec::marks`).
+fn on_chart(m: &Track, chart: &Chart, r: f64, now: f64) -> impl Iterator<Item = Told> + use<> {
     let at = chart.flat(m.way, r);
     let ahead = chart.flat([0, 1, 2].map(|k| m.way[k] + f64::from(m.to[k]) / r), r);
     let to = [ahead[0] - at[0], ahead[1] - at[1]];
     let long = to[0].hypot(to[1]).max(1e-9);
-    Told { at, to: to.map(|v| v / long), what: m.what as u8, press: m.press, left: m.left(now), reach: m.what.reach(), kept: (m.at, m.lasts) }
+    let one = Told { at, to: to.map(|v| v / long), what: m.what.number(), press: m.press, left: m.left(now), reach: What::BOOT, kept: (m.at, m.lasts) };
+    let marks: &[[f64; 4]] = if let What::Hull(craft) = m.what { craft.spec().marks } else { &[[0.0; 4]] };
+    marks.iter().map(move |&[port, nose, across, along]| {
+        if one.what < 2 {
+            return one;
+        }
+        // (The card is told how far across it goes in the place of how hard it was pressed, how far along by how long its way is. Port is a quarter round from its nose.)
+        let [x, z] = one.to;
+        Told { at: [one.at[0] + port * z + nose * x, one.at[1] - port * x + nose * z], to: [x * along, z * along], press: across as f32, reach: What::swept([across, along]), ..one }
+    })
 }
 
 impl Flown {
@@ -59,14 +69,15 @@ impl Flown {
     pub(crate) fn lasts_there(&self, way: [f64; 3]) -> f32 {
         let (place, time) = (self.over.place(), self.when.time);
         let clock = place.clock();
-        let on = crate::lay::underfoot(&self.over.under.here(way), Year::of(place, self.over.light.hour.season), false);
+        let on = crate::lay::underfoot(&self.over.under.here(way), Year::now(place, self.over.light.hour.season), false);
         lasts(soft(on), place.wind(place.globe.to_map(way), clock.lean(time)).speed, self.over.light.sky.airless())
     }
-    /// The jumper's mark, where it is set down and along what it slides on (`What::Hull`): on whatever ground gives, none on rock, ice or water.
+    /// A ship's mark, where it is set down and along what it slides on (`What::Hull`): on whatever ground gives, none on rock, ice or water.
     pub(crate) fn hull_lies(&mut self) {
         let r = self.over.radius();
         let Some(p) = &mut self.ship else { return };
         let b = &p.flying.ship;
+        let craft = b.craft;
         if p.flying.aloft.is_some() || !b.touching {
             p.lain = p.lain.filter(|_| p.flying.aloft.is_none() && p.high.is_some_and(|h| h < LEFT_IT));
             return;
@@ -78,12 +89,12 @@ impl Flown {
             return;
         }
         p.lain = Some(way);
-        let on = crate::lay::underfoot(&self.over.under.here(way), Year::of(self.over.place(), self.over.light.hour.season), false);
+        let on = crate::lay::underfoot(&self.over.under.here(way), Year::now(self.over.place(), self.over.light.hour.season), false);
         if matches!(on, Ground::Rock | Ground::Ice | Ground::Water | Ground::Seabed) {
             return;
         }
         let to = [0, 1, 2].map(|k| ((ahead[k] - way[k]) * r) as f32);
-        let mark = Track { way, to, what: What::Hull, press: 1.0, at: self.when.time / 1000.0, lasts: self.lasts_there(way) };
+        let mark = Track { way, to, what: What::Hull(craft), press: 1.0, at: self.when.time / 1000.0, lasts: self.lasts_there(way) };
         self.tracks.of(self.over.place().mapped.facts.which).leave(mark, r);
     }
     /// Whether something was pressed there before, at a place on the chart, and is still.
@@ -93,7 +104,7 @@ impl Flown {
         self.tracks.on(&self.over.place().mapped.facts.which).is_some_and(|t| t.near(way, TRODDEN, r).any(|m| m.left(now) > PRESSED))
     }
     /// A beat: the ground to be painted again on a new chart; the prints near the eye told, before it is.
-    pub(crate) fn tracks_beat(&mut self, scene: &mut Scene, queue: &wgpu::Queue, s: f64) {
+    pub(crate) fn tracks_beat(&mut self, scene: &mut Scene, queue: &draw::writes::Queue, s: f64) {
         if chart_laid(&mut self.kept_on, self.over.under.chart) {
             scene.ground_anew();
         }
@@ -115,7 +126,7 @@ impl Flown {
             scene.ground_anew();
         }
         let since = was.filter(|_| !back).map(|s| s.had);
-        let new = || all.into_iter().flat_map(|t| t.since(since.unwrap_or(left))).map(|m| on_chart(m, &on.1, r, now));
+        let new = || all.into_iter().flat_map(|t| t.since(since.unwrap_or(left))).flat_map(|m| on_chart(m, &on.1, r, now));
         if since.is_some() && !scene.tracks_lack(eye) {
             new().for_each(|m| scene.track_left(queue, &m));
             self.fade += s;
@@ -125,7 +136,7 @@ impl Flown {
             }
             return;
         }
-        let near = all.into_iter().flat_map(|t| t.near(self.at.up, REACH, r)).map(|m| on_chart(m, &on.1, r, now)).filter(|m| m.left > NONE_LEFT);
+        let near = all.into_iter().flat_map(|t| t.near(self.at.up, REACH, r)).flat_map(|m| on_chart(m, &on.1, r, now)).filter(|m| m.left > NONE_LEFT);
         scene.tracks_told(queue, eye, self.over.light.sky.airless(), near);
         new().for_each(|m| scene.ground_again(m.at, m.reach));
     }
@@ -143,7 +154,7 @@ mod tests {
         for (at, a) in [([0.0, 0.0], 0.3f64), ([812.0, -390.0], 2.0), ([-3.0, 1200.0], -1.1)] {
             let [way, ahead] = [0.0, 0.5].map(|s| chart.way([at[0] + s * a.sin(), at[1] + s * a.cos()], r));
             let to = [0, 1, 2].map(|k| ((ahead[k] - way[k]) * r / 0.5) as f32);
-            let m = on_chart(&Track { way, to, what: sim::tracks::What::Left, press: 1.0, at: 0.0, lasts: 40.0 }, &chart, r, 0.0);
+            let m = on_chart(&Track { way, to, what: sim::tracks::What::Left, press: 1.0, at: 0.0, lasts: 40.0 }, &chart, r, 0.0).next().expect("one");
             assert!((m.at[0] - at[0]).hypot(m.at[1] - at[1]) < 1e-3, "{:?} for {at:?}", m.at);
             assert!((m.to[0] - a.sin()).hypot(m.to[1] - a.cos()) < 1e-3, "{:?} for {a}", m.to);
         }

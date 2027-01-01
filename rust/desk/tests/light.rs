@@ -14,7 +14,7 @@ use desk::told::By;
 use draw::layers::{Layer, Layers};
 use draw::scene::Scene;
 use draw::smooth::Edges;
-use world::worlds::Which;
+use world::worlds::{Stand, Which};
 
 /// The mean difference, of 255, and the most.
 fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
@@ -25,6 +25,9 @@ fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
 /// How much light the open gate's middle gives at the least by day, in green (`lit`); its colours, of a hundred: as they were when the owner said yes to them (2026-12-25).
 const GLOWS: f64 = 0.31;
 const ITS_COLOURS: [f64; 3] = [15.6, 27.7, 56.7];
+/// Where its gate stands and how it faces, its low sun behind it in the morning: said here, where the game's own stood till 2026-12-29. The mended rain moved that one and turned
+/// it by 40°, its sun low only at its sides since (ticket 222).
+const STANDS: Stand = Stand::At([0.683_805_827_585_213_4, 0.575_152_395_560_440_2, 0.449_009_256_075_627_75], -0.676_586);
 /// How many hours before that dusk it is noon.
 const NOON: f64 = 4.3;
 /// How many hours after that dusk the sun is at its reddest: the ring was plain then (4 % of the picture's numbers darker for the sun in the eye, by 31 at the most).
@@ -46,7 +49,7 @@ fn lit(p: &[u8]) -> [f64; 3] {
     sum.map(|s| s / f64::max(n, 1.0))
 }
 
-/// In the morning, two of its suns right behind it: no glare of theirs over its water. There was till 2026-12-25: how much of a sun is seen was
+/// In the morning, its sun right behind it (another of its suns too till some day before 2026-12-28, no more in its opening since): no glare of it over its water. There was till 2026-12-25: how much of a sun is seen was
 /// counted before that water was drawn, and another sun's glare was held by nothing. With the water away, the same view is full of it.
 fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
     // (Back from noon till its sun is low, then he stands where the gate is before it.)
@@ -92,8 +95,10 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
         let middle = |p: &[u8]| p.chunks_exact(4 * 640).skip(60).take(200).flat_map(|r| r[4 * 220..4 * 460].to_vec()).collect::<Vec<u8>>();
         let (mean, most) = apart(&middle(&with), &middle(&without));
         println!("the suns behind the open gate, its water {water}, so much of each seen {:?}: {mean:.3} of 255 for their glare, {most} at the most", f.over.back.sun_seen);
-        assert!(f.over.back.sun_seen.is_some(), "the suns are in the view, and counted");
-        assert!(if water { mean < 0.1 } else { mean > 2.0 }, "the suns do not shine through the event horizon");
+        let its = f.over.back.sun_seen.expect("the suns are in the view, and counted")[0];
+        assert!(if water { its < 0.1 } else { its > 0.9 }, "its sun is hidden by the water, and by nothing else");
+        // (1.7 for the one sun.)
+        assert!(if water { mean < 0.1 } else { mean > 1.0 }, "the suns do not shine through the event horizon");
     }
     f.later(back);
 }
@@ -106,7 +111,7 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
 fn the_light_is_given_to_the_screen_at_the_end() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(1_765_000_000_000.0), clear: true, dialled: Some(20_000.0), ..From::default() };
+    let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(1_765_000_000_000.0), clear: true, dialled: Some(20_000.0), gate: STANDS, ..From::default() };
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(1_700_000_203), &from, ([640, 360], common::PLAIN), trust).expect("a world");
     scene.smoothing().edges = Edges::Off;
     // (The open gate at noon, he faces it: it gives off its own light, which the pool of their clip has in its middle, and its colour is its painting's (the owner,
@@ -119,6 +124,19 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     let is = lit(&open);
     let share = is.map(|v| 100.0 * v / is.iter().sum::<f64>());
     println!("the open gate at noon: {is:.3?} of the most a pixel gives, its colours {share:.1?} of a hundred");
+    // (With the range of light squeezed and not, no time gone by between the two, as its water moves: by day on foot the view is the same.)
+    let mut told = |squeeze: f64| {
+        scene.squeeze_as(squeeze);
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        f.beat(&card, &pool, &mut scene, &mut encoder, 0.0).expect("a beat");
+        card.queue.submit([encoder.finish()]);
+        f.sent(&mut scene);
+        desk::bench::picture(&card, &mut scene).expect("the open gate, squeezed or not")
+    };
+    let (as_it_is, squeezed) = (told(0.0), told(1.0));
+    let (less, at_most) = apart(&squeezed, &as_it_is);
+    println!("the open gate at noon, squeezed or not: {less:.3} of 255 apart, {at_most} at the most");
+    assert!(less < 0.3, "by day on foot the squeeze changes the view by {less} of 255");
     assert!(is[1] > GLOWS, "the open gate by day gives off its light");
     assert!(share.iter().zip(ITS_COLOURS).all(|(a, b)| (a - b).abs() < 3.0), "the event horizon's colour is not touched");
     behind_the_gate(&card, &pool, &mut f, &mut scene);
@@ -129,7 +147,7 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     scene.glow_as(0.0);
     for (name, later, lit) in [("dusk", 0.0, false), ("night", 5.0 - LOW, true)] {
         f.later(later);
-        f.torch.lit = lit;
+        f.kit = desk::torch::in_hand(lit);
         f.settled(&card, &pool, &mut scene).expect("settled");
         let new = desk::bench::picture(&card, &mut scene).expect("its picture");
         let [colour, _] = scene.as_drawn().expect("its colour");
@@ -147,20 +165,28 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         let sum = |p: &[u8]| p.iter().map(|v| u64::from(*v)).sum::<u64>();
         // (Then the glow, told with the next frame: a little more light round what shines, no less anywhere.)
         // (Both a beat later with no time gone by, but for it.)
-        let mut told = |glow: f64| {
+        let mut told = |glow: f64, squeeze: f64| {
             scene.glow_as(glow);
+            scene.squeeze_as(squeeze);
             let mut encoder = card.device.create_command_encoder(&Default::default());
             f.beat(&card, &pool, &mut scene, &mut encoder, 0.0).expect("a beat");
             card.queue.submit([encoder.finish()]);
             f.sent(&mut scene);
             desk::bench::picture(&card, &mut scene).expect("with its glow, or without")
         };
-        let (new, was, glowing) = (told(0.0), new, told(1.0));
+        let (new, was, glowing) = (told(0.0, 1.0), new, told(1.0, 1.0));
         println!("{name}: a beat later {:?}, {} darker", apart(&was, &new), darker(&new, &was));
         let (more, at_most) = apart(&new, &glowing);
         println!("{name}: its glow {more:.3} of 255, {at_most} at the most");
         assert!(more > 0.0 && more < 1.5 && sum(&glowing) > sum(&new), "{name}: its glow {more} of 255");
         assert_eq!(darker(&glowing, &new), 0, "{name}: darker for its glow");
+        // (The range of light squeezed: on foot the eye is set for what it sees, and the view stays as it is; never lighter for it anywhere.)
+        let as_it_is = told(0.0, 0.0);
+        let (less, at_most) = apart(&new, &as_it_is);
+        println!("{name}: squeezed, {less:.3} of 255 apart, {at_most} at the most, {} lighter", darker(&as_it_is, &new));
+        assert!(less < 0.3, "{name}: on foot the squeeze changes the view by {less} of 255");
+        assert_eq!(darker(&as_it_is, &new), 0, "{name}: lighter for the squeeze");
+        scene.squeeze_as(1.0);
         scene.glow_as(0.0);
         if later == 0.0 {
             f.later(LOW);

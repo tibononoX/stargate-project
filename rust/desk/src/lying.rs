@@ -26,7 +26,30 @@ pub(crate) const REACH: [f64; 2] = [420.0, 60.0];
 /// Where each of a tile's things lies on a chart and how its ground leans there (`world::strewn::Lying::on`), in the tile's order: made with the
 /// tile, on the jobs' threads, for the chart it was asked on. Worked out each beat for each thing, for the view and again for the sun's maps, it took
 /// some 7 ms of each frame (17,000 things held round the eye, the owner's flight, 2026-12-21).
-type Onto = Vec<([f64; 2], [f64; 2])>;
+type Onto = Vec<On>;
+/// One of them: where it lies on the chart, how its ground leans, and what tells whether it is seen (its foot, its size, its kind), so that one left out
+/// is never read whole: they were, each frame, out of three megabytes.
+#[derive(Clone, Copy)]
+struct On {
+    at: [f64; 2],
+    lean: [f64; 2],
+    foot: f64,
+    size: f64,
+    kind: usize,
+}
+impl On {
+    fn of(l: &world::strewn::Lying, p: &Placed, chart: &Chart) -> On {
+        let (at, lean) = l.on(p, chart);
+        On { at, lean, foot: l.foot, size: l.size, kind: l.kind }
+    }
+}
+/// A kind this beat, worked out once for all of it: whether it is drawn, its ball at its size 1, how far off one of that size is still its model, m.
+struct Now {
+    draws: bool,
+    centre: [f64; 3],
+    radius: f64,
+    far: f64,
+}
 /// Each held tile's places, and lists of them let go, for the next ones: as many as there are tiles kept, so that neither grows as tiles come and go.
 struct Places {
     tiles: Vec<(Tile, Chart, Onto)>,
@@ -39,14 +62,18 @@ impl Default for Places {
 }
 /// Its things, each where it lies on the chart: from what was made with its tile, or worked out here where that was made for another chart.
 fn laid<'a>(placed: &'a Places, strewn: &'a Strewn, p: &'a Placed, chart: &'a Chart) -> impl Iterator<Item = (&'a world::strewn::Lying, ([f64; 2], [f64; 2]))> + 'a {
+    laid_on(placed, strewn, p, chart).map(|(l, o)| (l, (o.at, o.lean)))
+}
+/// The same with what tells whether each is seen.
+fn laid_on<'a>(placed: &'a Places, strewn: &'a Strewn, p: &'a Placed, chart: &'a Chart) -> impl Iterator<Item = (&'a world::strewn::Lying, On)> + 'a {
     strewn.tiles().flat_map(move |(t, lying)| {
         let onto = placed.tiles.iter().find(|e| e.0 == t && e.1 == *chart).map(|e| &e.2[..]).filter(|o| o.len() == lying.len());
-        lying.iter().enumerate().map(move |(k, l)| (l, onto.map_or_else(|| l.on(p, chart), |o| o[k])))
+        lying.iter().enumerate().map(move |(k, l)| (l, onto.map_or_else(|| On::of(l, p, chart), |o| o[k])))
     })
 }
 fn onto(lying: &[world::strewn::Lying], p: &Placed, chart: &Chart, into: &mut Onto) {
     into.clear();
-    into.extend(lying.iter().map(|l| l.on(p, chart)));
+    into.extend(lying.iter().map(|l| On::of(l, p, chart)));
 }
 
 /// A thing shown where it is asked (the Ascended Editor's): its kind, where it lies on the chart, its foot over the gate's ground, m, its size, its
@@ -82,11 +109,17 @@ pub struct Lying {
     /// The hands that make the big things' tiles and the small ones', the tile each is at, and a list's room to give it back: a beat makes none
     /// itself, unless all are asked now.
     strewers: [(Hand<Strewing>, Option<Tile>, Vec<world::strewn::Lying>); 2],
+    /// The tiles of each whose job fell once.
+    fallen: [crate::fallen::Fallen<Tile>; 2],
     quarry: crate::quarry::Quarry,
     /// Each kind's ball, once they are made.
     balls: Vec<Ball>,
     /// Those listed this beat, before they are sorted by kind: kept from beat to beat.
     lists: Vec<(usize, Lain)>,
+    /// The order those near are told in: each one's model and how far off it is, then its place in `lists` (sorted themselves they were most of the time).
+    order: Vec<(u64, u32)>,
+    /// Its kinds this beat (`now`).
+    kinds: Vec<Now>,
     lain: Vec<Lain>,
     lots: Vec<Lot>,
     /// Those far off, the big ones and the small ones, by the tile; the tiles shown this beat.
@@ -121,7 +154,7 @@ struct Strewing {
 }
 fn strewn(room: &mut Strewing, _: &Wanted<'_>) {
     let Some((p, chart, t)) = &room.of else { return };
-    room.strewn.get_or_insert_with(|| Strewn::new(p.mapped.map.size, t.what)).tile_into(p, *t, &mut room.lying);
+    room.strewn.get_or_insert_with(|| Strewn::making(t.what)).tile_into(p, *t, &mut room.lying);
     onto(&room.lying, p, chart, &mut room.onto);
 }
 
@@ -130,10 +163,10 @@ fn told_by((model, adds): (usize, f32), l: Lain) -> (usize, Lain) {
     (model, Lain { own: [l.own[0] + adds, l.own[1], l.own[2], l.own[3]], ..l })
 }
 /// Those listed, those of one model beside one another, told apart from their models: each, and where those of a model begin and how many they are.
-fn lotted(lists: &[(usize, Lain)], lain: &mut Vec<Lain>, lots: &mut Vec<Lot>) {
+fn lotted(lists: impl Iterator<Item = (usize, Lain)>, lain: &mut Vec<Lain>, lots: &mut Vec<Lot>) {
     lain.clear();
     lots.clear();
-    for (kind, l) in lists.iter().copied() {
+    for (kind, l) in lists {
         match lots.last_mut() {
             Some(lot) if lot.kind == kind => lot.count += 1,
             _ => lots.push(Lot { kind, first: lain.len() as u32, count: 1 }),
@@ -144,8 +177,7 @@ fn lotted(lists: &[(usize, Lain)], lain: &mut Vec<Lain>, lots: &mut Vec<Lot>) {
 
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
-        let size = p.mapped.map.size;
-        Lying { kept: None, left: [false; 6], big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: vec![Ball::NONE; things::MANY], lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), torn: Vec::with_capacity(crate::lain::TORN), parts: Vec::new() }
+        Lying { fallen: Default::default(), kept: None, left: [false; 6], big: Strewn::new(What::Big), small: Strewn::new(What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: vec![Ball::NONE; things::MANY], lists: Vec::with_capacity(MOST), order: Vec::with_capacity(MOST), kinds: Vec::new(), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), torn: Vec::with_capacity(crate::lain::TORN), parts: Vec::new() }
     }
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {
@@ -170,19 +202,19 @@ impl Lying {
         let sort = || if things::stone_of(kind).is_some() { Lies::Stones } else { self.quarry.sown.lies(kind).unwrap_or(Lies::Wood) };
         self.has(scene, kind) && !self.shown_kinds().contains(&kind) && (self.left == [false; 6] || !self.left[sort() as usize])
     }
-    /// Its grass made again from these forms, and on another card (`Meadowed::regrow`, `again`).
-    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
-        match forms {
-            Some(f) => self.meadow.regrow(p, pool, f),
-            // (Another card: none of its models is there either, nor the pictures its stones wear, nor what lies far off.)
-            None => {
-                self.away();
-                self.quarry = crate::quarry::Quarry::new(p, pool);
-                self.quarry.sown.leave_out(self.left);
-                self.meadow.again(p, pool);
-            }
-        }
+    /// Its grass made again from these forms (`Meadowed::regrow`).
+    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: crate::made::Forms) {
+        self.meadow.regrow(p, pool, forms);
         self.lips = Default::default();
+    }
+    /// Begun anew on another card (`Forest::again`): what a viewer set of it, and its grass's forms, as they `were`.
+    pub(crate) fn as_were(&mut self, were: Lying, p: &Placed, pool: &Pool) {
+        self.leave_out(were.left);
+        (self.turf.off, self.meadow.off) = (were.turf.off, were.meadow.off);
+        (self.sow, self.strew_shown, self.shown_things) = (were.sow, were.strew_shown, were.shown_things);
+        if let Some(forms) = were.meadow.forms() {
+            self.meadow.regrow(p, pool, forms);
+        }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
@@ -195,6 +227,10 @@ impl Lying {
     /// Its things' tiles far off let go, to be made again.
     pub fn away(&mut self) {
         self.far.iter_mut().for_each(Specked::away);
+    }
+    /// What of it is there near: how many of its kinds' balls, its big things' tiles and its small ones'. Another, and what throws a shadow is not the same.
+    pub(crate) fn held(&self) -> (usize, [(usize, Option<Tile>); 2]) {
+        (self.balls.iter().filter(|b| b.radius > 0.0).count(), [self.big.held(), self.small.held()])
     }
     /// Whether tiles near are still to come.
     pub fn waits_near(&self) -> bool {
@@ -280,12 +316,12 @@ impl Lying {
         self.meadow.beat((card, scene, pool), p, (grass, eye, high), sight, ((phase, painted), haste));
         lap(&mut self.parts, &"what lies: the meadow");
         self.quarry.windowed(card, scene, window);
-        self.quarry.sown.looks(&card.queue, scene, || p.numbers.fielded(), (phase, later));
+        self.quarry.sown.looks(&card.queue, scene, || p.fielded(), (phase, later));
         self.quarry.sown.blows(&card.queue, scene, world::bend::lee_on(p, chart, at.up));
         self.quarry.paint(card, scene, pool, if all { crate::quarry::LAYERS } else { 2 });
         lap(&mut self.parts, &"what lies: stones, plants");
         // (Those far off: none from higher than any of its kind is drawn.)
-        self.far_tiles((card, scene, pool), p, (at, chart, eye), high, (sight, all));
+        self.far_tiles((card, scene, pool), p, (at, chart, eye), high, (sight, haste));
         if self.kept.is_some_and(|(_, r)| r <= 0.0) {
             self.shown.clear();
         }
@@ -323,20 +359,36 @@ impl Lying {
         self.place(p, chart);
         self.lipped(card, scene, p, (chart, eye, high));
         lap(&mut self.parts, &"what lies: tiles near");
+        self.near_listed(scene, (p, chart, eye), focal, sight);
+        lap(&mut self.parts, &"what lies: near listed");
+        scene.things.lie(&card.device, &card.queue, &self.lain, &self.lots);
+        lap(&mut self.parts, &"what lies: near told the card");
+    }
+    /// Its kinds as they are this beat.
+    fn now(&mut self, scene: &Scene, focal: f64) {
+        let mut kinds = std::mem::take(&mut self.kinds);
+        kinds.clear();
+        kinds.extend(self.balls.iter().enumerate().map(|(k, b)| Now { draws: self.draws(scene, k), centre: b.centre, radius: b.radius, far: self.far(k, 1.0, focal) }));
+        self.kinds = kinds;
+    }
+    /// Those near that the eye sees, by lots, and the lots, the nearest first.
+    fn near_listed(&mut self, scene: &Scene, (p, chart, eye): (&Placed, &Chart, [f64; 3]), focal: f64, sight: &Sight) {
+        self.now(scene, focal);
         let mut lists = std::mem::take(&mut self.lists);
         lists.clear();
-        let laid = laid(&self.placed[0], &self.big, p, chart).chain(laid(&self.placed[1], &self.small, p, chart));
+        let laid = laid_on(&self.placed[0], &self.big, p, chart).chain(laid_on(&self.placed[1], &self.small, p, chart));
         let kept = self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r));
-        for (t, ([x, z], lean)) in laid.filter(|(t, (at, _))| self.draws(scene, t.kind) && !crate::forest::outside(kept, *at)) {
-            let Some(ball) = self.balls.get(t.kind) else { continue };
-            let middle = [x + ball.centre[0] * t.size, t.foot + ball.centre[1] * t.size, z + ball.centre[2] * t.size];
-            let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
+        for (t, on) in laid {
+            let Some(now) = self.kinds.get(on.kind).filter(|n| n.draws) else { continue };
+            let ([x, z], size, far) = (on.at, on.size, now.far * on.size);
+            let middle = [x + now.centre[0] * size, on.foot + now.centre[1] * size, z + now.centre[2] * size];
+            let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>();
             // (Out of the view, or behind hills and thick woods: left out.)
-            if off > self.far(t.kind, t.size, focal) || !sight.shows(middle, ball.radius * t.size) {
+            if off > far * far || !sight.shows(middle, now.radius * size) || crate::forest::outside(kept, on.at) {
                 continue;
             }
-            let px = 2.0 * ball.radius * t.size * focal / off.max(0.01);
-            self.listed((t.kind, t.chance), px, crate::specked::lain(t, [x, z], lean), &mut lists);
+            let px = 2.0 * now.radius * size * focal / off.sqrt().max(0.01);
+            self.listed((on.kind, t.chance), px, crate::specked::lain(t, on.at, on.lean), &mut lists);
         }
         for (kind, chance, [x, foot, z], l) in self.shown_lain().filter(|s| self.has(scene, s.0)) {
             let Some(ball) = self.balls.get(kind) else { continue };
@@ -347,16 +399,16 @@ impl Lying {
                 self.listed((kind, chance), 2.0 * ball.radius * size * focal / off.max(0.01), l, &mut lists);
             }
         }
-        // (The nearest first, of one model and of all, as the trees are: a leaf behind another's is left out before it is cut out.)
+        // (The nearest first, of one model and of all, as the trees are: a leaf behind another's is left out before it is cut out. What is not under 0
+        // is in the order of its bits.)
         let off = |l: &Lain| crate::forest::off_from(eye, &l.place);
-        lists.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| off(&a.1).total_cmp(&off(&b.1))));
-        lotted(&lists, &mut self.lain, &mut self.lots);
+        self.order.clear();
+        self.order.extend(lists.iter().enumerate().map(|(k, (model, l))| ((*model as u64) << 32 | u64::from(off(l).to_bits()), k as u32)));
+        self.order.sort_unstable();
+        lotted(self.order.iter().map(|o| lists[o.1 as usize]), &mut self.lain, &mut self.lots);
         let lain = &self.lain;
         self.lots.sort_unstable_by(|a, b| off(&lain[a.first as usize]).total_cmp(&off(&lain[b.first as usize])));
         self.lists = lists;
-        lap(&mut self.parts, &"what lies: near listed");
-        scene.things.lie(&card.device, &card.queue, &self.lain, &self.lots);
-        lap(&mut self.parts, &"what lies: near told the card");
     }
     /// The lips of soil round the rocks near, told to the card when they change: none from high up, nor where its stones are left out, nor on bare rock
     /// and lava, which have no soil.
@@ -397,18 +449,18 @@ impl Lying {
         }
     }
     /// Its things' tiles far off, made and asked for; those the eye sees listed.
-    fn far_tiles(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart, eye): (&At, &Chart, [f64; 3]), high: f64, (sight, all): (&Sight, bool)) {
+    fn far_tiles(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart, eye): (&At, &Chart, [f64; 3]), high: f64, (sight, haste): (&Sight, Haste)) {
         self.shown.clear();
         for (far, most) in self.far.iter_mut().zip(FAR) {
             let round = crate::spread::over_the_ground(most, high);
-            far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, eye, reach: most, round, all }, sight, &mut self.shown);
+            far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, eye, reach: most, round, haste }, sight, &mut self.shown);
         }
     }
     /// What needs none of the card's programs, made while they are compiled (`Flown::meanwhile`).
     pub fn meanwhile(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart): (&At, &Chart), high: f64) {
         self.taken(card, scene, None);
         let [x, z] = chart.flat(at.up, p.globe.radius);
-        self.far_tiles((card, scene, pool), p, (at, chart, [x, at.y, z]), high, (&Sight::default(), true));
+        self.far_tiles((card, scene, pool), p, (at, chart, [x, at.y, z]), high, (&Sight::default(), Haste::Hidden));
     }
     /// Each near tile's places on the chart, where none was made with it for this chart; those of tiles no longer near let go.
     fn place(&mut self, p: &Placed, chart: &Chart) {
@@ -437,7 +489,7 @@ impl Lying {
         for (k, strewn) in [&mut self.big, &mut self.small].into_iter().enumerate() {
             let (hand, at, back) = &mut self.strewers[k];
             let placed = &mut self.placed[k];
-            if at.is_some() {
+            if let Some(asked) = *at {
                 match hand.take(|r| r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p)).map(|o| (o.1, o.2)).map(|(c, t)| (c, t, std::mem::take(&mut r.lying), std::mem::take(&mut r.onto)))) {
                     Hold::Working => continue,
                     Hold::Done(Some((c, t, lying, onto))) => {
@@ -449,6 +501,8 @@ impl Lying {
                             placed.tiles.push((t, c, onto));
                         }
                     }
+                    // (Left bare: no more asked for, nor waited for.)
+                    Hold::Failed if !self.fallen[k].again(asked) => *back = strewn.put(asked, std::mem::take(back)),
                     Hold::Done(None) | Hold::Free | Hold::Failed => {}
                 }
                 *at = None;
@@ -512,6 +566,10 @@ impl Lying {
     pub fn fields(&self) -> &[[f32; 4]; 32] {
         &self.quarry.sown.fields
     }
+    /// Its world's own stones.
+    pub(crate) fn stones(&self) -> &crate::stones::Stones {
+        &self.quarry.stones
+    }
     /// Its big things near and its bigger small stones (`stones::FELT`), each where it lies on the chart, and what they are made of: what whoever walks
     /// may meet (`underfoot.rs`).
     pub fn big<'a>(&'a self, p: &'a Placed, chart: &'a Chart) -> (impl Iterator<Item = (&'a world::strewn::Lying, ([f64; 2], [f64; 2]))>, &'a crate::quarry::Quarry) {
@@ -521,6 +579,7 @@ impl Lying {
     /// Those that throw a shadow into one of the sun's maps (`far`: the second), listed: what is big within `reach` m of a place of the chart, in the
     /// far one what is wide alone (today's `FAR_WIDE`), in the near one the ferns, the reeds and the bigger small stones within 50 m too.
     pub fn cast(&mut self, scene: &Scene, p: &Placed, chart: &Chart, (at, reach): ([f64; 3], f64), far: bool) -> (&[Lain], &[Lot]) {
+        self.now(scene, 1.0);
         let mut lists = std::mem::take(&mut self.lists);
         lists.clear();
         let kept = self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r));
@@ -528,14 +587,15 @@ impl Lying {
         let within = |x: f64, z: f64, reach: f64| near(x, z, reach) && !crate::forest::outside(kept, [x, z]);
         let by = |kind: usize, chance: f64, l: Lain| told_by(self.shaded(kind, chance, far), l);
         let small = |t: &world::strewn::Lying| self.quarry.sown.casts(t.kind) || (t.size > crate::stones::FELT && things::stone_of(t.kind).is_some());
-        for (t, ([x, z], lean)) in laid(&self.placed[0], &self.big, p, chart).filter(|(t, _)| self.draws(scene, t.kind) && self.balls.get(t.kind).is_some_and(|b| !far || 2.0 * b.radius * t.size > 0.9)) {
-            if within(x, z, reach) {
-                lists.push(by(t.kind, t.chance, crate::specked::lain(t, [x, z], lean)));
+        for (t, on) in laid_on(&self.placed[0], &self.big, p, chart) {
+            let wide = self.kinds.get(on.kind).is_some_and(|n| n.draws && (!far || 2.0 * n.radius * on.size > 0.9));
+            if wide && within(on.at[0], on.at[1], reach) {
+                lists.push(by(on.kind, t.chance, crate::specked::lain(t, on.at, on.lean)));
             }
         }
-        for (t, ([x, z], lean)) in laid(&self.placed[1], &self.small, p, chart).filter(|(t, _)| !far && small(t) && self.draws(scene, t.kind)) {
-            if within(x, z, reach.min(50.0)) {
-                lists.push(by(t.kind, t.chance, crate::specked::lain(t, [x, z], lean)));
+        for (t, on) in laid_on(&self.placed[1], &self.small, p, chart).filter(|_| !far) {
+            if within(on.at[0], on.at[1], reach.min(50.0)) && small(t) && self.draws(scene, on.kind) {
+                lists.push(by(on.kind, t.chance, crate::specked::lain(t, on.at, on.lean)));
             }
         }
         // (Those shown where asked, into the near map, whatever the world's own are kept to.)
@@ -543,7 +603,7 @@ impl Lying {
         lists.extend(shown.map(|(kind, chance, _, l)| by(kind, chance, l)));
         lists.sort_unstable_by_key(|l| l.0);
         let (lain, lots) = &mut self.cast[usize::from(far)];
-        lotted(&lists, lain, lots);
+        lotted(lists.iter().copied(), lain, lots);
         self.lists = lists;
         (lain, lots)
     }
@@ -557,6 +617,17 @@ impl Lying {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The sun's maps are drawn again as what lies near comes, by this number (`Forest::stood`): bushes that came after the trees had no shadow (2026-12-30).
+    #[test]
+    fn what_comes_near_is_told() {
+        let mut small = Strewn::new(What::Small);
+        let none = small.held();
+        let _ = small.put(Tile { face: 0, i: 3, j: 4, what: What::Small }, Vec::new());
+        assert!(none != small.held());
+        assert!(include_str!("lying.rs").contains("[self.big.held(), self.small.held()]"));
+        assert!(include_str!("forest.rs").contains("self.made += (self.things.held() != lay) as u64;"));
+    }
 
     /// One shown where it is asked keeps the seasons of the half of the planet it is said to stand in, as a world's own.
     #[test]

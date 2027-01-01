@@ -1,20 +1,17 @@
 //! The rear: in the ramp's plane the rim round it, the ramp's face set in it, the doorway cut in that, the hinge
 //! and the slot under it, the shapes cut beside it; either side the mouths of the pods' bays, open as on the show; under it the sides' and the tray's own ends, in its plane too; past it the tail. The rim's
 //! edge is the sides' own: their channels run out at it, open. The ramp is a mesh of its own (`ramp`), shut.
-use super::super::laid::{Light, Worn, every};
+use super::super::laid::{Worn, every};
 use super::super::mesh::{Corner, How, Mesh, WALL, colour, mat, mul, unit, with_holes};
 use super::super::pods::{MOUTH_DEEP, mouth};
 use super::super::ramp::{REAR_SUNK, SLOT_UNDER, door, doorway, hinge, ramp, rear_surface};
 use super::super::relief::{Surface, inset, least, most, plain};
 use super::super::shape::{Round, SKIRT, TRAY};
 use super::super::{P2, V3};
-use super::daylight::{Daylight, Screen};
 use super::drawn::{HINGE_POSTS, REAR_CUTS};
 use super::measures::{Hull, ROOF_FROM, TailZone, WING, shell_deep};
 use base::sums::length;
 
-/// The same as the face's, on its rear and its rim.
-pub const REAR_CELL: f64 = 0.16;
 const REAR_RIM: f64 = 0.2;
 const REAR_CUT_DEEP: f64 = 0.05;
 /// How far behind the rear's plane a dark sheet closes it: past its cuts, before the cabin's wall.
@@ -43,10 +40,9 @@ pub fn lintel() -> (Vec<P2>, Vec<P2>) {
 }
 
 /// The tail: the roof's and the side plates' own ends, between what they lie at and their inside; that inside, straight back along the hull from
-/// the ramp's plane, dark as the brow's. Gives the walls that hide the day's light from the rear.
-fn tail<'a>(solid: &Mesh, hull: &'a Hull, flank: &[Round]) -> Vec<Screen<'a>> {
+/// the ramp's plane, dark as the brow's.
+fn tail(solid: &Mesh, hull: &Hull, flank: &[Round]) {
     let (e, col) = (hull.e, colour(mat::HULL));
-    let mut screens = Vec::new();
     let lean = unit([0.0, -WING[2], -1.0]);
     for (zone, lo, hi) in [(TailZone::Roof, ROOF_FROM, f64::INFINITY), (TailZone::Wing, WING[0], WING[1])] {
         let run: Vec<Round> = flank.iter().filter(|c| c.s > lo - 1e-3 && c.s < hi + 1e-3).copied().collect();
@@ -69,22 +65,10 @@ fn tail<'a>(solid: &Mesh, hull: &'a Hull, flank: &[Round]) -> Vec<Screen<'a>> {
                 let how = How { facing: None, size: Some([1.0, 1.0]), edges: Some(WALL) };
                 solid.poly(&[inside(a, 0.0), inside(b, 0.0), inside(b, 1.0), inside(a, 1.0)], mul(col, 0.55), mat::HULL, how);
             }
-            let line = (0..run.len()).filter(|k| k % 3 == 0 || *k == run.len() - 1).map(|k| place(&run[k], -shell_deep(run[k].s))).collect();
-            screens.push(Screen { line, end: Box::new(end) });
         }
     }
-    screens
 }
 
-/// How much of the day's light reaches a place on the rear, under the tail (across, up it): `screens`, the tail's walls.
-fn day_on<'a>(hull: &'a Hull, screens: Vec<Screen<'a>>) -> Daylight<'a> {
-    let (e, up) = (hull.e, unit([0.0, hull.s.tall, -hull.s.rear_run]));
-    Daylight::new(e.rear_out, move |x, v| [x, up[1] * v], move |y| e.rear_at(y), screens)
-}
-/// The same for what closes a pod's bay there, made with the pod.
-pub fn rear_day<'a>(hull: &'a Hull, flank: &[Round]) -> Daylight<'a> {
-    day_on(hull, tail(&Mesh::new(0), hull, flank))
-}
 /// The rim's inner edge up the port side, across and up, from the hull's foot to where the roof begins (`rear`'s own, by the pods' bays).
 pub fn rim_inside(flank: &[Round], up: f64) -> Vec<P2> {
     let port: Vec<P2> = flank.iter().map(|c| [c.p[0], c.p[1] / up]).collect();
@@ -105,9 +89,7 @@ pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[R
     let up = unit([0.0, s.tall, -s.rear_run]);
     let surf = rear_surface(s);
     let col = colour(mat::HULL);
-    let screens = tail(solid, hull, flank);
-    let day = day_on(hull, screens);
-    let light = |x: f64, v: f64| day.lit(x, v);
+    tail(solid, hull, flank);
     let flat = |[x, y]: P2| [x, y / up[1]];
     // (The rim's inner edge, its foot open to the slot the ramp's root turns in.)
     let [wide, from] = SLOT_UNDER;
@@ -130,14 +112,14 @@ pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[R
     let ([_, out_over, _], [_, in_over, _]) = (parted(&all, head), parted(&inner, head));
     let back = |line: &[P2]| line.iter().rev().copied().collect::<Vec<P2>>();
     for rim in [[out_star, out_port, back(&in_port), back(&in_star)].concat(), [out_over, back(&in_over)].concat()] {
-        solid.shaded(&surf, &plain(&rim), 0.0, col, mat::HULL, &light, REAR_CELL);
+        solid.laid(&surf, &plain(&rim), 0.0, col, mat::HULL, false, None);
     }
     let rim = [&in_port[..], &in_over, &in_star].concat();
     let kept = |i: usize| {
         let v = (rim[i][1] + rim[(i + 1) % rim.len()][1]) / 2.0;
         v < foot || v > head
     };
-    solid.worn(&surf, &rim, 0.0, col, Worn { light: Some(&light), hole: true, keep: Some(&kept), ..Worn::default() });
+    solid.worn(&surf, &rim, 0.0, col, Worn { hole: true, keep: Some(&kept), ..Worn::default() });
     // (Set back it lies a little higher: straight along the ship, the mouths are as high there. The step down to it ends level with their foot.)
     let higher = -REAR_SUNK * e.rear_out[1];
     let level_foot = foot - higher / up[1];
@@ -161,7 +143,7 @@ pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[R
         solid.flat(&[surf.at(side * a, b, 0.0), surf.at(side * a, b, -REAR_SUNK), surf.at(side * c, d, -REAR_SUNK)], [-side, 0.0, 0.0], mul(col, 0.8), mat::HULL);
     }
     for line in [&low_port[1..], &in_over, &low_star[..low_star.len() - 1]] {
-        solid.groove(&surf, line, 0.03, -REAR_SUNK, Some(&light));
+        solid.groove(&surf, line, 0.03, -REAR_SUNK);
     }
     // (What is within the rim, but the mouths, so far behind the rear.)
     let within = |deep: f64| {
@@ -171,19 +153,20 @@ pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[R
         let other = back(notch).iter().map(|[x, v]| [-x, *v]).collect::<Vec<P2>>();
         plain(&[&port[..], notch, &over, &other, &star].concat())
     };
-    set_back(solid, &surf, &within(REAR_SUNK), &light);
-    // (Behind it a dark sheet: the night's sky came through between its pieces, a pixel here and there.)
+    set_back(solid, &surf, &within(REAR_SUNK));
+    // (Behind it a dark sheet: the night's sky came through between its pieces, a pixel here and there. Its foot is seen from the cabin, by the ramp's
+    // hinge, and is lit as the hull is: of a seam's paint, moss grew on it there, and cleaned of that it shone in there. As dark as the cabin's grooves.)
     let sheet = with_holes(&within(BEHIND), &[doorway(super::super::ramp::FOOT)]);
-    solid.laid(&surf, &sheet, -BEHIND, colour(mat::GAP), mat::GAP, false, None);
+    solid.laid(&surf, &sheet, -BEHIND, [0.03, 0.03, 0.032], mat::SLOT, false, None);
     jambs(solid, hull, &mouth, [in_over[0][0], in_port[in_port.len() - 1][0]]);
-    ramp(door_mesh, s, &light);
+    ramp(door_mesh, s);
     // The slot its root turns in, dark, under the doorway's foot; its hinge along that, a post at each end.
     let low = door()[0][1];
     solid.laid(&surf, &[[-wide, from], [wide, from], [wide, low], [-wide, low]], -REAR_SUNK + 0.002, colour(mat::GAP), mat::GAP, false, None);
     let [high, far] = hinge();
     solid.rod([-wide - 0.01, high, far], [wide + 0.01, high, far], 0.014, mul(col, 1.15), mat::DECK);
     for post in HINGE_POSTS {
-        solid.slab(&surf, post, 0.0, 0.05, mul(col, 0.9), mat::HULL, None);
+        solid.slab(&surf, post, 0.0, 0.05, mul(col, 0.9), mat::HULL);
     }
 }
 /// A line that goes up and comes down again, over and under so high: what of it is under that on its way up, over it, under it on its way down.
@@ -233,20 +216,20 @@ fn jambs(solid: &Mesh, hull: &Hull, mouth: &[P2], inner: P2) {
 }
 /// The rear, set back, the doorway cut in it, a dark line where the door's edge comes; the shapes cut beside the door; the band and the hexagon
 /// over it.
-fn set_back(solid: &Mesh, surf: &Surface, inner: &[P2], light: Light) {
+fn set_back(solid: &Mesh, surf: &Surface, inner: &[P2]) {
     let col = colour(mat::HULL);
     let cuts: Vec<Vec<P2>> = REAR_CUTS.iter().map(|c| c.to_vec()).collect();
     let holes = [vec![doorway(super::super::ramp::FOOT)], cuts.clone()].concat();
-    solid.shaded(surf, &with_holes(inner, &holes), -REAR_SUNK, mul(col, 0.97), mat::HULL, light, REAR_CELL);
+    solid.laid(surf, &with_holes(inner, &holes), -REAR_SUNK, mul(col, 0.97), mat::HULL, false, None);
     for cut in &cuts {
-        solid.worn(surf, cut, -REAR_SUNK, mul(col, 0.97), Worn { light: Some(light), hole: true, ..Worn::default() });
+        solid.worn(surf, cut, -REAR_SUNK, mul(col, 0.97), Worn { hole: true, ..Worn::default() });
         solid.wall(surf, cut, [-REAR_SUNK - REAR_CUT_DEEP, -REAR_SUNK], mul(col, 0.75), mat::HULL, true, &every);
-        solid.shaded(surf, cut, -REAR_SUNK - REAR_CUT_DEEP, mul(col, 0.85), mat::ROUGH, light, REAR_CELL);
+        solid.laid(surf, cut, -REAR_SUNK - REAR_CUT_DEEP, mul(col, 0.85), mat::ROUGH, false, None);
     }
     let door = door();
-    solid.groove(surf, &[&door[1..], &door[..1]].concat(), 0.025, -REAR_SUNK, Some(light));
+    solid.groove(surf, &[&door[1..], &door[..1]].concat(), 0.025, -REAR_SUNK);
     let (band, hexagon) = lintel();
     for plate in [band, hexagon] {
-        solid.slab(surf, &plate, -REAR_SUNK, -REAR_SUNK + RAISED, mul(col, 0.97), mat::HULL, Some(light));
+        solid.slab(surf, &plate, -REAR_SUNK, -REAR_SUNK + RAISED, mul(col, 0.97), mat::HULL);
     }
 }

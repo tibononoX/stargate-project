@@ -9,9 +9,12 @@ import { apiRouter, DEFAULT_LIMITS, type RateLimits } from './api/router.js';
 import { readCookie, SESSION_COOKIE, sessionUser } from './auth/sessions.js';
 import type { Config } from './config.js';
 import type { Repositories } from './db/repositories.js';
+import { downloadPages } from './download.js';
 import { FRIENDS_PATH, friendsPage, noFriends } from './friends.js';
 import { errorHandler, HttpError } from './http.js';
 import { consoleMailer, smtpMailer, type Mailer } from './mail/mailer.js';
+import { givePage, publicKey, releases, RELEASES_PATH, type Branch, type Releases } from './releases.js';
+import { runs } from './runs.js';
 
 export type AppDeps = {
   repos: Repositories;
@@ -57,7 +60,13 @@ export function createApp(config: Config, deps: AppDeps) {
   // (Before the site's own headers and its guard: it has its own.)
   app.use(FRIENDS_PATH, config.friendsKey ? friendsPage({ dir: path.join(config.dataDir, 'friends'), key: config.friendsKey }) : noFriends);
   app.use(helmet({ contentSecurityPolicy: { useDefaults: false, directives: CSP } }));
-  app.use([GALAXY_PATH, GALAXY_CODE], helmet.contentSecurityPolicy({ useDefaults: false, directives: GALAXY_CSP }), helmet.crossOriginEmbedderPolicy());
+  app.use([GALAXY_PATH, GALAXY_CODE, RELEASES_PATH], helmet.contentSecurityPolicy({ useDefaults: false, directives: GALAXY_CSP }), helmet.crossOriginEmbedderPolicy());
+  // (Before the site reads what is sent to it: a release's files are taken as they come.)
+  const line = (branch: Branch, folder: string, key: string) => releases({ dir: path.join(config.dataDir, folder), key: publicKey(key), now: deps.now ?? (() => new Date()), branch });
+  if (config.releasesKey) app.use(`${RELEASES_PATH}/runs`, runs({ dir: path.join(config.dataDir, 'runs'), key: publicKey(config.releasesKey), now: deps.now ?? (() => new Date()) }));
+  if (config.releasesKey) app.use(`${RELEASES_PATH}/dev`, line('dev', 'releases-dev', config.releasesKey).router);
+  const sent = config.releasesKey ? line('live', 'releases', config.releasesKey) : null;
+  if (sent) app.use(RELEASES_PATH, sent.router, downloadPages({ sent }));
   app.use(express.json({ limit: '16kb' }));
 
   app.use(
@@ -82,7 +91,7 @@ export function createApp(config: Config, deps: AppDeps) {
 
   serveAssetLinks(app, config.android);
   guardTools(app, config, deps);
-  serveGalaxy(app, config.webDir);
+  serveGalaxy(app, config.webDir, sent);
   serveWeb(app, config.webDir);
 
   app.use(errorHandler);
@@ -137,11 +146,15 @@ function fileAsked(address: string): string {
 }
 
 // Stargate Galaxy's page, and its large files as they were compressed when it was built (rust/tools/web.mjs): the game is 69 MB, 4.4 so.
+// The current release's in its place once there is one (releases.ts).
 // Not there (a site built without it, or one who came from another site, whose cookie the browser held back): the web app says so, or asks again.
-function serveGalaxy(app: express.Express, webDir: string) {
+function serveGalaxy(app: express.Express, webDir: string, sent: Releases | null) {
   const folder = path.join(webDir, GALAXY_CODE);
   app.get(GALAXY_PATH, (req, res, next) => {
-    if (!fs.existsSync(path.join(folder, 'index.html')) || (req.get('Sec-Fetch-Site') === 'cross-site' && !readCookie(req, SESSION_COOKIE))) return next();
+    if (req.get('Sec-Fetch-Site') === 'cross-site' && !readCookie(req, SESSION_COOKIE)) return next();
+    const html = sent?.page();
+    if (html !== undefined) return givePage(res, html);
+    if (!fs.existsSync(path.join(folder, 'index.html'))) return next();
     res.setHeader('Cache-Control', 'no-cache');
     res.sendFile('index.html', { root: folder });
   });

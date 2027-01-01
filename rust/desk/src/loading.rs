@@ -23,11 +23,13 @@ const WHOLES: [f64; 7] = [SHARES[0], SHARES[1], SHARES[2], SHARES[3], SHARES[5],
 /// The first step round the eye.
 pub const ROUND: usize = 4;
 /// How a beat makes what it lacks: as play does, a little of it, so that no frame waits; behind a loading screen, as much as is ready, all hands at
-/// work (`Pool::all_hands`); or all of it, waited for in the beat (a picture's, `Flown::settled`).
+/// work (`Pool::all_hands`); the same for one view that is waited for (a driven copy's: `Flown::hurry`), what stands far off out of it left for later; or
+/// all of it, waited for in the beat (a picture's, `Flown::settled`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Haste {
     Played,
     Hidden,
+    OneView,
     Whole,
 }
 impl Haste {
@@ -35,7 +37,7 @@ impl Haste {
     pub fn may_take(self, played: Duration) -> Duration {
         match self {
             Haste::Played => played,
-            Haste::Hidden => HIDDEN,
+            Haste::Hidden | Haste::OneView => HIDDEN,
             Haste::Whole => Duration::MAX,
         }
     }
@@ -83,7 +85,7 @@ impl Forward {
     }
 }
 /// The world's name, as the loading screen says it before its system is made: a gate's its own, a planet by its star, a moon by its planet.
-fn named(w: Which) -> String {
+pub(crate) fn called(w: Which) -> String {
     match w.body {
         Body::Gate => rules::names::gate_world(w.seed),
         Body::Planet(k) => format!("{} {}", rules::names::star_of(w.seed), k + 1),
@@ -92,7 +94,7 @@ fn named(w: Which) -> String {
 }
 /// As the loading screen says it (`ui::loading`).
 pub fn shown(l: Loading) -> ui::loading::Opening {
-    ui::loading::Opening { name: named(l.which), steps: &STEPS, shares: &SHARES, step: l.step, within: l.within }
+    ui::loading::Opening { name: called(l.which), steps: &STEPS, shares: &SHARES, step: l.step, within: l.within }
 }
 /// The same, by the steps of a world waited for whole (`WHOLE`).
 pub fn shown_whole(l: Loading) -> ui::loading::Opening {

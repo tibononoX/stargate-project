@@ -20,9 +20,9 @@ pub fn warmed(t: &Told, root: &Path, reports: &Reports) -> Result<(), String> {
     let (pool, card) = (Pool::for_this_computer(), Card::new(t.by)?);
     reports.card(&card);
     let which = t.world.ok_or("no world")?;
-    let start = crate::start::From { cache: Some(root.join("cache")), ..t.from.clone() };
+    let start = crate::start::From { cache: Some(crate::files::cache(root)), ..t.from.clone() };
     let window = (t.size.unwrap_or([1600, 900]), wgpu::TextureFormat::Bgra8Unorm);
-    let (mut flown, mut scene) = Flown::new(&card, &pool, which, &start, window, open::trust(&card, t.by, &root.join("cache")))?;
+    let (mut flown, mut scene) = Flown::new(&card, &pool, which, &start, window, open::trust(&card, t.by, &crate::files::cache(root)))?;
     flown.look_from_high(!t.old_look, &card, &scene);
     flown.settle_anew(&pool);
     pool.all_hands(false);
@@ -48,8 +48,8 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, (repor
     crate::shown::begins(card);
     let which = t.world.ok_or("no world")?;
     let window = (t.size.unwrap_or([2560, 1440]), format);
-    let start = crate::start::From { cache: Some(root.join("cache")), ..t.from.clone() };
-    let (mut flown, mut scene) = Flown::new(card, &pool, which, &start, window, open::trust(card, t.by, &root.join("cache")))?;
+    let start = crate::start::From { cache: Some(crate::files::cache(root)), ..t.from.clone() };
+    let (mut flown, mut scene) = Flown::new(card, &pool, which, &start, window, open::trust(card, t.by, &crate::files::cache(root)))?;
     flown.load.before("its card", began);
     if let Some(name) = &t.weigh { return crate::weigh::weighed(card, &pool, &mut scene, name) }
     if let Some(view) = &t.crowns {
@@ -58,13 +58,13 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, (repor
         flown.over.light.crowns = Some(Crowns(Box::new(f)));
         flown.crowns_told = true;
     }
-    (flown.bare, flown.torch.lit, flown.before_air, flown.creepers) = (t.bare, t.torch, t.before_air, t.creepers);
+    (flown.bare, flown.kit, flown.before_air, flown.creepers) = (t.bare, crate::torch::in_hand(t.torch), t.before_air, t.creepers);
     flown.look_from_high(!t.old_look, card, &scene);
     flown.tint_levels(t.levels);
     (flown.over.suns.reach, flown.over.light.still) = (t.sunmap, t.lights);
-    t.quality.iter().for_each(|l| crate::screened::drawn_at(&mut flown, *l));
+    crate::screened::drawn_as_told(&mut flown, t.quality, t.drawn);
     scene.smoothing().edges = t.edges.unwrap_or_default();
-    scene.glow_as(t.glow.unwrap_or(1.0));
+    scene.much_told(t.glow, t.squeeze);
     reports.watch(&mut scene);
     flown.settled(card, &pool, &mut scene)?;
     if let Some(file) = &t.play {
@@ -89,7 +89,7 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, (repor
     }
     #[cfg(feature = "watch")]
     if let Some(folder) = t.tries.as_ref().filter(|_| t.views.is_none()) {
-        return crate::tries::gone_through(card, &pool, (&mut flown, &mut scene), Path::new(folder), (t.time, t.shot.as_deref()));
+        return crate::tries::gone_through(card, &pool, (&mut flown, &mut scene), Path::new(folder), (t.time, t.shot.as_deref(), None));
     }
     if let Some(n) = t.time.filter(|_| t.views.is_none()) {
         println!("{}\n{}", bench::timed(card, &mut scene, n)?.told(), flown.over.land.told());

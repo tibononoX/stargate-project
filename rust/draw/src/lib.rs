@@ -1,10 +1,14 @@
 pub mod afar;
 pub mod alone;
 pub mod aurora;
+mod belt;
 pub mod bound;
 mod carried;
+pub mod cutaway;
+pub mod cuts;
 pub mod data;
 pub mod dhd;
+mod dotted;
 pub mod dxil;
 pub use packet::eye;
 mod frame;
@@ -22,6 +26,7 @@ mod groups;
 mod laid;
 pub mod layers;
 pub mod glow;
+pub mod laps;
 pub mod light;
 pub mod list;
 pub mod looks;
@@ -31,11 +36,13 @@ pub mod meadow;
 pub mod opened;
 pub mod pages;
 pub mod onland;
+pub mod outlined;
 pub mod paint;
 pub mod pictured;
 pub mod strewn;
 pub mod suns;
 pub mod sunseen;
+pub mod pressed;
 pub mod sway;
 pub mod pictures;
 pub mod programs;
@@ -53,6 +60,7 @@ pub mod sown;
 pub mod stones;
 pub mod tables;
 pub mod blank;
+pub mod caves;
 pub mod clouds;
 pub mod times;
 pub mod moves;
@@ -62,9 +70,14 @@ pub mod ship;
 pub mod through;
 pub mod tracked;
 pub mod trip;
+mod by_itself;
+pub mod ran;
+mod waters;
+pub mod waves;
 pub mod weather_map;
 pub mod whole;
 pub mod worn;
+pub mod writes;
 
 /// What the card must be able to do. All of it is in WebGPU too, as `float32-filterable` and `depth32float-stencil8`.
 pub const NEEDS: wgpu::Features = wgpu::Features::FLOAT32_FILTERABLE.union(wgpu::Features::DEPTH32FLOAT_STENCIL8);
@@ -78,8 +91,8 @@ pub fn limits(has: &wgpu::Limits) -> wgpu::Limits {
     wgpu::Limits {
         max_texture_array_layers: 2048.min(has.max_texture_array_layers),
         max_color_attachment_bytes_per_sample: 128.min(has.max_color_attachment_bytes_per_sample),
-        // (The near land's colour reads the ground's textures beside all the far land's does: 17 pictures, where a page is promised 16.)
-        max_sampled_textures_per_shader_stage: 24.min(has.max_sampled_textures_per_shader_stage),
+        // (The near land's colour reads the ground's textures beside all the far land's does, its walls of rock's paint and the sea's waves: 25 pictures, where a page is promised 16.)
+        max_sampled_textures_per_shader_stage: 25.min(has.max_sampled_textures_per_shader_stage),
         ..wgpu::Limits::default()
     }
 }

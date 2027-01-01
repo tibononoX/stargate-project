@@ -47,6 +47,7 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
     f.bare = true;
     f.settled(&card, &pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
+    f.stays_by_its_world();
     let mut sky = desk::skyward::Skyward::default();
     // (So many beats from so far, in its radii, its sun so far aside of the eye from it, degrees: how many had its land laid in, and the last one's picture.)
     let mut seen = |f: &mut Flown, beats: usize, radii: f64, phase: f64| {
@@ -76,11 +77,14 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
         }
         (laid, draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read"))
     };
-    for _ in 0..200 {
-        if seen(&mut f, 32, 2.4, 30.0).0 == 32 {
-            break;
-        }
+    // (Its programs are made meanwhile, another kind of world's than its moon's: some minutes the first time after a shader has changed, seconds from then on. By a count of
+    // beats, 200 times 32, it gave up on them: ticket 196.)
+    let since = std::time::Instant::now();
+    while seen(&mut f, 32, 2.4, 30.0).0 < 32 {
+        assert!(since.elapsed().as_secs() < 420, "the land of the planet before one was never laid beside its moon's");
+        std::thread::sleep(std::time::Duration::from_millis(200));
     }
+    println!("its land laid beside after {:.0} s", since.elapsed().as_secs_f64());
     // (Its ground baked once by the program that bakes, itself still being made at first: long looked at as a ball.)
     f.others.balls_only = true;
     let since = std::time::Instant::now();
@@ -91,7 +95,9 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
     println!("its ground there after {:.1} s", since.elapsed().as_secs_f64());
     assert!(f.over.light.hour.planets.iter().any(|p| p.near.is_some()), "the ground of the planet before one never came");
     // (So far apart at the most, of 255, over what is lit: 47.5, 40.5, 14.6 and 4.0 as a pale ball in haze and clouds, 21.6, 29.9, 7.3 and 1.8 since.)
-    for (phase, most) in [(30.0, 26.0), (90.0, 34.0), (130.0, 10.0), (155.0, 3.0)] {
+    // (At 155 its sun stands at its edge. 2.7 while that sun's halo lay over its dark side too, whose pixels, hardly apart, were counted; behind it since 2026-12-31, 3.5 over a third
+    // fewer of them: apart by less on the whole, 133 thousand for 151.)
+    for (phase, most) in [(30.0, 26.0), (90.0, 34.0), (130.0, 10.0), (155.0, 4.0)] {
         f.others.balls_only = false;
         let (laid, own) = seen(&mut f, 60, 2.4, phase);
         f.others.balls_only = true;

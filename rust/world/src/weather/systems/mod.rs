@@ -1,6 +1,7 @@
 //! The weather's systems: every low, block, cyclone and easterly wave of a world alive at a moment, in closed form from its seed; what they bring to a place is
 //! `world/rules/weather.wgsl`, the same on the card.
 mod blocks;
+mod evened;
 mod find;
 mod lows;
 mod shape;
@@ -10,6 +11,7 @@ mod tropics;
 use base::num::V4;
 
 pub use blocks::Block;
+pub use evened::{BANDS, Evened, KNOTS};
 pub use find::{Found, What};
 pub use lows::{Lows, Now as Low};
 pub use tracks::{Tracks, latitude_of, longitude_of, way};
@@ -18,6 +20,7 @@ pub use tropics::{Cyclone, WarmSea, Wave};
 pub use crate::given::Systems_;
 use crate::given::World_;
 use crate::map::ways::{V3, cross, dot};
+use crate::weather::Ground;
 
 /// Those the card is told of, at most (an Earth has some 30 at once, 64 at the very most: `the_systems_are_few`).
 pub const MOST: usize = 96;
@@ -49,6 +52,9 @@ impl Systems {
 pub struct Made {
     pub tracks: Tracks,
     pub sea: WarmSea,
+    pub evened: Evened,
+    /// Its sun, where its day goes round: none on a world locked to it.
+    pub sun: Option<super::Sunned>,
 }
 impl Made {
     /// All that is alive so many hours since the epoch.
@@ -77,8 +83,18 @@ impl Made {
     }
 }
 impl Systems {
-    /// Told to the block its rule reads (`weather.wgsl` `Systems_`), its lows first.
-    pub fn give(&self, of: &Tracks, w: &mut Systems_) {
+    /// Told to the block its rule reads (`weather.wgsl` `Systems_`), with what makes them even.
+    pub fn give(&self, of: &Made, w: &mut Systems_) {
+        self.told(&of.tracks, w);
+        of.evened.give(&of.tracks.clock, self.hours, &mut w.even);
+        // (A short day warms and cools its ground the less.)
+        w.sun = of.sun.as_ref().map_or(V4::from([0.0; 4]), |s| {
+            let d = s.way(self.hours);
+            V4::from([d[0], d[1], d[2], (1.33 * s.day / (s.day + 8.0)).min(1.0)].map(|v| v as f32))
+        });
+    }
+    /// Themselves alone, its lows first.
+    fn told(&self, of: &Tracks, w: &mut Systems_) {
         let hours = self.hours;
         let four = |v: [f64; 4]| V4::from(v.map(|v| v as f32));
         let ages = hours / AGES;
@@ -128,18 +144,40 @@ pub struct Over {
     pub middle: f32,
     pub high: f32,
     pub tower: f32,
+    /// mm/h; how much of it is no shower's.
     pub rain: f32,
+    pub steady: f32,
     /// hPa from its belt's own.
     pub press: f32,
     /// How far its nearest front is, km, + on the cold side; which arm of it: -1 a cold front, 1 a warm one, 0 none near.
     pub front: f32,
     pub arm: f32,
+    /// How heaped its low clouds and its middle ones are, how streaked its high ones, how much anvils cover; its low ones' bases and tops, km.
+    pub kinds: [f32; 4],
+    pub heights: [f32; 2],
+    /// The wind that combs them, m/s, in the map's frame.
+    pub combed: [f32; 3],
+    /// The wind 10 m over open ground there, m/s, the way it blows to, in the map's frame.
+    pub wind: [f32; 3],
+    /// How thick its fog lies, 0 to 1; how warm it is there now, °C; how hard the land lifts its wind, -1 (down a lee) to 1.
+    pub fog: f32,
+    pub warmth: f32,
+    pub lift: f32,
 }
-pub fn over(world: &World_, systems: &Systems_, d: V3, land: f64) -> Over {
+/// At the way `d` of its map's frame, over such a ground.
+pub fn over(world: &World_, systems: &Systems_, d: V3, on: &Ground) -> Over {
+    over_and_aloft(world, systems, d, on).0
+}
+/// The same, and which way what is there goes on aloft, km/h east and north.
+pub fn over_and_aloft(world: &World_, systems: &Systems_, d: V3, on: &Ground) -> (Over, [f64; 2]) {
     let mut s = crate::weatherRule::one::State::new(world, systems);
-    let c = s.weatherOf(base::num::V3::from(d.map(|c| c as f32)), land as f32);
-    let u = s.weatherUnder();
-    Over { low: c.x, middle: c.y, high: c.z, tower: c.w, rain: u.x, press: u.y, front: u.z, arm: u.w }
+    let c = s.weatherOf(base::num::V3::from(d.map(|c| c as f32)), V4::from(on.on()), V4::from(on.skies), V4::from(on.falls), V4::from(on.place));
+    let own = s.weatherPlace();
+    let (u, k, h) = (s.weatherUnder(), s.sky_.kinds, s.sky_.heights);
+    let aloft = s.weatherAloft(base::num::V3::from(d.map(|c| c as f32)));
+    let wind = s.weatherWind(base::num::V3::from(d.map(|c| c as f32)), on.land);
+    let over = Over { low: c.x, middle: c.y, high: c.z, tower: c.w, rain: u.x, press: u.y, front: u.z, arm: u.w, kinds: [k.x, k.y, k.z, k.w], heights: [h.x, h.y], wind: [wind.x, wind.y, wind.z], combed: [s.combed_.x, s.combed_.y, s.combed_.z], fog: own.x, warmth: own.y, lift: own.z, steady: own.w };
+    (over, [f64::from(aloft.x), f64::from(aloft.y)])
 }
 /// How far apart two ways are on the ground, km.
 pub fn apart(a: V3, b: V3, radius: f64) -> f64 {

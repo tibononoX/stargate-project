@@ -1,6 +1,9 @@
 //! The overview renewed while it is open (the owner, 2026-12-23): once a new version stands in the place of its own file, a new one is opened just where
 //! this one is, at the same page; this one closes once that one is seen. Never while something is being written.
+use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::channel;
 use std::time::Duration;
 
 use crate::pages::came::Go;
@@ -14,6 +17,8 @@ use crate::view::runs::SPANS;
 
 /// How often its own file is looked at: its date and its size alone.
 const EVERY: Duration = Duration::from_secs(2);
+/// How long the new one has to be seen: one that isn't is closed, and another opened. Longer than it waits for anything itself.
+const MOST: Duration = Duration::from_secs(45);
 /// What the new one says to the one that opened it, once it is seen.
 pub const SEEN: &str = "seen";
 
@@ -45,6 +50,21 @@ pub fn watch(file: PathBuf, mut say: impl FnMut(Mark)) {
             say(m);
         }
     }
+}
+
+/// Whether a new one says it is seen: not, if it fell; none, if it said nothing within `most`: it is ended, and another may be tried.
+pub fn seen(mut new: Child, most: Duration) -> Option<bool> {
+    let out = new.stdout.take()?;
+    let (send, said) = channel();
+    std::thread::spawn(move || send.send(BufReader::new(out).lines().map_while(Result::ok).any(|l| l == SEEN)));
+    let seen = said.recv_timeout(most).ok();
+    if seen.is_none() {
+        new.kill().and_then(|()| new.wait()).ok();
+    }
+    seen
+}
+pub fn opened(mut new: Command) -> Option<bool> {
+    new.stdout(Stdio::piped()).spawn().map_or(Some(false), |c| seen(c, MOST))
 }
 
 /// Nothing is being written that a new one would lose, and no picture is being looked at.
@@ -80,7 +100,7 @@ pub fn args(s: &Shown, at: Stands) -> Vec<String> {
     more("place", s.place.clone());
     more("down", (s.at >= 1.0).then(|| format!("{:.1}", s.at)));
     more("ticket", if let Some(Picked::Ticket(n)) = &s.issue { Some(n.to_string()) } else { None });
-    out.extend([(s.all, "--all"), (s.trends, "--trends"), (s.game.way, "--way"), (s.threads, "--threads")].into_iter().filter(|w| w.0).map(|w| w.1.to_string()));
+    out.extend([(s.all, "--all"), (s.trends, "--trends"), (s.game.way, "--way"), (s.threads, "--threads"), (s.ordered, "--ordered")].into_iter().filter(|w| w.0).map(|w| w.1.to_string()));
     out
 }
 fn told(args: &[String], k: &str) -> Option<String> {
@@ -114,6 +134,7 @@ pub fn shown(args: &[String]) -> Shown {
         used: told("used").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),
         trends: args.iter().any(|a| a == "--trends"),
         threads: args.iter().any(|a| a == "--threads"),
+        ordered: args.iter().any(|a| a == "--ordered"),
         place: told("place"),
         down: told("down").and_then(|d| d.parse().ok()),
         ..Shown::default()

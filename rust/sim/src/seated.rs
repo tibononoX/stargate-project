@@ -3,6 +3,7 @@
 //! forearms over the desks in the cockpit, on his lap on a bench; set down into it from where he stands over `SIT` seconds, his hold blended from
 //! his own; up again, he stands in the aisle by it. Every bone from that (`forms::person::pose::posed`). Pure.
 use crate::aboard::Spot;
+use crate::craft::Craft;
 use crate::person::body::Walker;
 use base::sums::atan2;
 use forms::jumper::V3;
@@ -22,7 +23,7 @@ pub enum Arms {
     Desk,
     Lap,
 }
-/// A place to sit, its own frame (m; y over its frame, its floor at `floor()`): its name as its key's hint says it; his hips' joints over its
+/// A place to sit, its own frame (m; y over its frame, its floor at `floor`): its name as its key's hint says it; his hips' joints over its
 /// cushion; the way he faces (across and along, a unit long); how far ahead his feet are; his arms; where it is looked at; where he stands once up.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Place {
@@ -33,6 +34,7 @@ pub struct Place {
     pub arms: Arms,
     pub spot: Spot,
     pub up: V3,
+    pub floor: f64,
 }
 /// The aft benches: their seat's top, how far out from the middle one's hips are on it, where its places are along the ship.
 const BENCH_TOP: f64 = 0.49;
@@ -60,6 +62,7 @@ pub fn places() -> [Place; 10] {
             arms: Arms::Desk,
             spot: Spot { lo: [x - 0.33, fl, b + d - 0.12], hi: [x + 0.33, fl + 1.15, b + d + 0.62] },
             up: cockpit_up,
+            floor: fl,
         }
     };
     let bench = |k: usize| {
@@ -72,31 +75,37 @@ pub fn places() -> [Place; 10] {
             arms: Arms::Lap,
             spot: Spot { lo: [(side * 0.45f64).min(side * 1.0), fl, z - 0.27], hi: [(side * 0.45f64).max(side * 1.0), fl + 1.0, z + 0.27] },
             up: [0.0, fl, z],
+            floor: fl,
         }
     };
     std::array::from_fn(|k| if k < 4 { seat(k) } else { bench(k - 4) })
 }
-/// The pilot's: the front seat on his left facing the nose.
-pub fn pilot() -> usize {
-    places().iter().position(|p| p.name == "Sit in the pilot\u{2019}s seat").unwrap_or(0)
+/// Whether a ship is flown from a place of its: its pilot's seat and its co-pilot's; the others are only sat in.
+pub fn flies_from(craft: Craft, k: usize) -> bool {
+    craft.seats().get(k).is_some_and(flies)
 }
-/// Whether it is flown from a place: the cockpit's two front seats, the pilot's and the co-pilot's (today's `PILOTS`); the others are only sat in.
-pub fn flies_from(k: usize) -> bool {
-    places().get(k).is_some_and(|p| p.name.contains("pilot\u{2019}s seat"))
+pub fn flies(place: &Place) -> bool {
+    place.name.contains("pilot\u{2019}s seat")
+}
+/// A ship's pilot's.
+pub fn pilot_of(craft: Craft) -> usize {
+    craft.seats().iter().position(|p| flies(p) && !p.name.contains("co-pilot")).unwrap_or(0)
 }
 /// A way of the pilot's seat (across, up, ahead to the nose) turned as a place faces.
 pub fn turned_to(place: &Place, [x, y, z]: V3) -> V3 {
     let [wx, wz] = place.way;
     [x * wz + z * wx, y, -x * wx + z * wz]
 }
-/// One's eyes sat in a place, its own frame, from the pilot's (`pilots`): as far over his hips and ahead of them, turned as it faces.
-pub fn eyes_of(k: usize, pilots: V3) -> V3 {
-    let (all, p) = (places(), pilot());
+/// One's eyes sat in a place, its own frame, from the pilot's (`Spec::eyes`): as far over his hips and ahead of them, turned as it faces.
+pub fn eyes_of(craft: Craft, k: usize) -> V3 {
+    let (all, p, pilots) = (craft.seats(), pilot_of(craft), craft.numbers().eyes);
     if k == p || k >= all.len() {
         return pilots;
     }
     let (h, o) = (all[k].hips, all[p].hips);
-    let [x, y, z] = turned_to(&all[k], [pilots[0] - o[0], pilots[1] - o[1], pilots[2] - o[2]]);
+    // (Across the ship from the pilot, his mirror: as far in to its middle.)
+    let across = (pilots[0] - o[0]) * if h[0] * o[0] < 0.0 && all[k].way == all[p].way { -1.0 } else { 1.0 };
+    let [x, y, z] = turned_to(&all[k], [across, pilots[1] - o[1], pilots[2] - o[2]]);
     [h[0] + x, h[1] + y, h[2] + z]
 }
 /// How long he takes to be set down into it, s.
@@ -135,15 +144,15 @@ pub fn seat_of(place: &Place, p: &Parked, stands: f64, size: f64, shift: [f64; 2
     let lift = p.at[1] + stands;
     let [hx, _, hz] = out_of_ship(p, place.hips);
     let facing = facing_of(p, place.way);
-    let at = At { x: hx + shift[0], y: lift + floor(), z: hz + shift[1], facing };
+    let at = At { x: hx + shift[0], y: lift + place.floor, z: hz + shift[1], facing };
     let [wx, wz] = place.way;
     let foot = |side: f64| {
         // (Either side of his middle, his left first: to his left is the way he faces turned a quarter round.)
         let (lx, lz) = (wz, -wx);
         let [x, _, z] = out_of_ship(p, [place.hips[0] + side * 0.11 * lx + place.feet * wx, 0.0, place.hips[2] + side * 0.11 * lz + place.feet * wz]);
-        FootAt { x: (x + shift[0]) / size, y: (lift + floor() + 0.095 * size) / size, z: (z + shift[1]) / size, heading: facing, slope: 0.0, bend: 0.0, grade: [0.0, 0.0], knee: Some([sin(facing), 0.35, cos(facing)]) }
+        FootAt { x: (x + shift[0]) / size, y: (lift + place.floor + 0.095 * size) / size, z: (z + shift[1]) / size, heading: facing, slope: 0.0, bend: 0.0, grade: [0.0, 0.0], knee: Some([sin(facing), 0.35, cos(facing)]) }
     };
-    Seat { at, feet: [foot(1.0), foot(-1.0)], up: place.hips[1] - floor(), hold: seated_hold(place.arms) }
+    Seat { at, feet: [foot(1.0), foot(-1.0)], up: place.hips[1] - place.floor, hold: seated_hold(place.arms) }
 }
 /// How he stood before he sat: where, how he held himself, his feet.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -158,16 +167,15 @@ impl Stood {
         Stood { at, hold: w.hold, feet: [w.feet[0].at, w.feet[1].at] }
     }
 }
+/// How much of the way into it he is, so far set down: his body, and the view with it.
+pub fn eased(t: f64) -> f64 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
 /// Him seated, so far set down into it (`t`: 0 as he stood, 1 in it): his place, his hold and his feet each the share of the way, eased; every
 /// bone from that and his skin with it, refilled. What else of him is as it was. Where he is (`foot::Mover`) is the seat's `at` meanwhile.
 pub fn seated(mut w: Walker, model: &Model, from: &Stood, seat: &Seat, t: f64) -> Walker {
-    let k = if t <= 0.0 {
-        0.0
-    } else if t >= 1.0 {
-        1.0
-    } else {
-        t * t * (3.0 - 2.0 * t)
-    };
+    let k = eased(t);
     let mix = |a: f64, b: f64| a + (b - a) * k;
     let turn_to = |a: f64, b: f64| a + atan2(sin(b - a), cos(b - a)) * k;
     let size = model.size;

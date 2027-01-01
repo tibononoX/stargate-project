@@ -18,5 +18,17 @@ struct OnLand {
   // The sweep: the ground it goes out from, for how long it has gone, s (none: under 0); the gate's middle, how far round it reaches (none: 0).
   sweep: vec4f,
   gate: vec4f,
+  // Night vision's colour: the ship's own; how many times the light a white sheet on the land gives makes one of day.
+  edge: vec4f,
+  // The ship's outline (`u_outlines`): its first place in its own frame, port and nose, m; how many places a metre (0: not there yet); its layer.
+  sole: vec4f,
+  // The first outline: how far out of it the second line lies, m, by how high the ship is; how far off its plane a pixel is still the ground, m; half of the ship's length and of its breadth, with the
+  // room it keeps.
+  how: vec4f,
+  // What stands in its way: right of its middle and ahead of it, how far round it reaches, m, 1 where there is one.
+  against: array<vec4f, 4>,
+  // Where its ground refuses it, 0 to 1: three rows across, left, middle, right, each from its back to its nose.
+  ill: array<vec4f, 3>,
 }
+@group(3) @binding(152) var u_outlines: texture_2d_array<f32>;
 @group(3) @binding(128) var<uniform> onland: OnLand;

@@ -21,7 +21,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/shaders/told.wgsl`
 - `ascended/shaders/viewed.wgsl`
 - `ascended/shaders/written.wgsl`
-- `ascended/shaders/no_rings.wgsl`
+- `ascended/shaders/no_walls.wgsl`
 - `ascended/shaders/no_shade.wgsl`
 - `ascended/shaders/no_lamps.wgsl`
 - `ascended/shaders/scale.wgsl`
@@ -49,7 +49,7 @@ Door sum: `a740f653`
 
 ## In and out
 
-In: the numbers of the frame of the world's view as it last was, its ground's painted layers and their means; the game's shaders and the propositions' files, as they are on the disk; the mouse over the View. Out: its picture, lent to the painter; what it keeps in the editor's state (its kind, its light, its eye...).
+In: the numbers of the frame of the world's view as it last was, its ground's painted layers and their means; the game's shaders and the propositions' files, as they are on the disk; the mouse over the View. Out: its picture, lent to the painter, its light through the eye's curve (`viewed.wgsl`, by the game's `curved` and `encoded`: in the game a pass after the scene does it, `tone`, and here none comes after; from 2026-12-24 to 28 it had none, earth near black and snow burnt out, ticket 207); what it keeps in the editor's state (its kind, its light, its eye...).
 
 ## How it is built
 
@@ -82,7 +82,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 - It is the game's own ground, the same place by the same light, to a step of 255; each kind is to be seen, no two the same; today's rule as a proposition is today's; both sides without the air between, which the viewer leaves out (a slight blue over the farthest ground in the game); a wrong one says its line and what was painted stays: `it_is_the_games_own_ground`.
 - Stones laid on a ground: none asked for, it is the game's; laid, they are seen on any kind, fewer as it lies deeper over them; leaves, none under no wood, many in autumn: `it_is_the_games_own_ground` (`laid_on`, `fallen_on`).
-- Each place it is cut at is there, once, and each rule the near pass asks of the rings, the shade and the lamps has its stand-in (`no_rings.wgsl` and the like): `the_games_ground_is_cut_where_it_is`, a second long, for whoever changes the near ground's pass. A proposition takes its kind's place alone: `a_proposition_paints_in_its_kinds_place`.
+- Each place it is cut at is there, once, and each rule the near pass asks of the rings, the shade and the lamps has its stand-in (`no_walls.wgsl` and the like): `the_games_ground_is_cut_where_it_is`, a second long, for whoever changes the near ground's pass. A proposition takes its kind's place alone: `a_proposition_paints_in_its_kinds_place`.
 - Its figures tell what they say: `ripples_lie_along_one_way_and_grains_along_none`, `a_square_lighter_than_the_rest_is_not_even`, `what_repeats_is_found_and_how_far_apart`.
 
 ## Why so

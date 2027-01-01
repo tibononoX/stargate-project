@@ -18,7 +18,7 @@ const TREADS: f32 = -0.375;
 var<private> land_: vec4f;
 var<private> water_: vec4f;
 var<private> beside_: array<vec4f, 3>;
-// How each of these runs (runsKept), nought where there is none; its fourth free.
+// How each of these runs (runsKept), nought where there is none; its fourth how much of a canyon it lies in (canyons.wgsl).
 var<private> runs_: vec4f;
 
 // The ground at a place, as `groundAt` leaves it.
@@ -110,7 +110,10 @@ fn rimAt(wd: vec3f) {
   v_rim = select(-BIG, g_round.y, g_round.x > 0.1);
   v_out = vec3f(BIG, 0.0, 0.0);
 }
+// How much of a canyon it lies in: none on its rim, whole a step under it.
+var<private> g_canyon: f32;
 fn carvedAt(d: vec3f) {
+  g_canyon = 0.0;
   let wd: vec3f = unit(d + asideOf(d));
   nearWay_ = wd;
   var side: i32 = tile_.size;
@@ -129,6 +132,7 @@ fn carvedAt(d: vec3f) {
   g_under = max(0.0, g_under + v_low - g_h);
   g_h = v_low;
   let s: f32 = abs(v_stepHigh);
+  g_canyon = select(0.0, smooth_(0.0, max(1.0, 0.4 * s), cut), v_stepHigh < 0.0);
   if (s > 0.0 && g_h > v_bed) {
     let rel: f32 = g_h - v_bed;
     let low: f32 = select(1.0, 1.0 - smooth_(3.0 * s, 4.0 * s, rel), v_stepHigh > 0.0);
@@ -284,7 +288,8 @@ fn bareAt(q: vec3f) {
   if (tile_.meant > 0) { rimAt(q); }
   v_rim = -BIG;
   filledAt(d, B.y);
-  g_h = max(g_h, g_still);
+  // (Its volcanoes are over that: one that stands on its sea's floor had its rivers told from its sea's top up, 2,900 m over its sides, ticket 214.)
+  g_h = max(g_h, g_still - g_rise);
 }
 
 // The ground at a place, before its lake district's lakes.
@@ -461,5 +466,8 @@ fn tileCell(a: i32, b: i32) {
   let m: vec4f = plane(CELLS_, own);
   land_ = landOf(own, m, C.y);
   water_ = waterOf(select(floor(select(g_still, level, ponded) + 0.5), 0.0, g_sea), ponded, C.x, g_h - m.x);
-  if (tile_.beside > 0) { besideOf(ponded, C.z, district); }
+  if (tile_.beside > 0) {
+    besideOf(ponded, C.z, district);
+    runs_.w = floor(g_canyon * 63.0 + 0.5) / 63.0;
+  }
 }

@@ -24,16 +24,16 @@ fn until(worlds: &mut Worlds, eyes: &[(Id<World>, Eye)], pool: &Pool, mut so: im
 
 /// The ground over a square of land, 17 points a side so many metres apart, each with where it is, as a world of the game's has it and as the same without its glaciers (its
 /// `glaciers_` none: its land otherwise the same, its mountains' ranges too).
-fn grounds(landed: [f64; 2], at: [f64; 2], apart: f64, pool: &Pool) -> Vec<(Here, Here, [f64; 2])> {
+fn grounds_of(seed: u32, landed: [f64; 2], at: [f64; 2], apart: f64, pool: &Pool) -> Vec<(Here, Here, [f64; 2])> {
     let mut worlds = Worlds::new(1, 256, pool.threads());
-    let id = worlds.ask_at(Which::gate(3000), Stand::Landing(landed), Need::Ahead, pool).unwrap();
+    let id = worlds.ask_at(Which::gate(seed), Stand::Landing(landed), Need::Ahead, pool).unwrap();
     until(&mut worlds, &[], pool, |w| w.get(id).unwrap().ready());
     let mut none = Placed::new(worlds.get(id).unwrap().placed().unwrap().mapped.clone(), Stand::Landing(landed), Crew(Some(pool)));
     none.numbers.glaciers_ = 0.0;
     let mut ground = Ground::new(96);
     let mut all = Vec::new();
     let radius = f64::from(none.numbers.R_);
-    let m = none.globe.from_map(world::other_world::way_on_planet(3000, at[0], at[1]));
+    let m = none.globe.from_map(world::other_world::way_on_planet(seed, at[0], at[1]));
     for i in -8..=8 {
         for j in -8..=8 {
             let (x, z) = (f64::from(i) * apart / radius, f64::from(j) * apart / radius);
@@ -48,10 +48,29 @@ fn grounds(landed: [f64; 2], at: [f64; 2], apart: f64, pool: &Pool) -> Vec<(Here
             let world = worlds.get(id).unwrap();
             let now = ground.here(world.placed().unwrap(), d);
             assert!(ground.hold(&none, d, |k| world.squares.get(k)));
-            all.push((now, ground.here(&none, d), world::other_world::lat_lon_on_planet(3000, none.globe.to_map(d)).map(f64::to_degrees)));
+            all.push((now, ground.here(&none, d), world::other_world::lat_lon_on_planet(seed, none.globe.to_map(d)).map(f64::to_degrees)));
         }
     }
     all
+}
+
+fn grounds(landed: [f64; 2], at: [f64; 2], apart: f64, pool: &Pool) -> Vec<(Here, Here, [f64; 2])> {
+    grounds_of(3000, landed, at, apart, pool)
+}
+
+/// A glacier's ice floats where the sea over its floor is deep, and has broken off: none lies over a fjord of world 28's some 420 m deep (ticket 300: it was told there as dry ice level with the
+/// sea, its edges and its open cracks seen on the water); and where a tongue thins out its ground is raised as ice or not at all (up to 1.3 m of bare ground stood between its blocks,
+/// at 13 of these points; its very edge has a few).
+#[test]
+fn ice_ends_over_a_deep_sea_and_where_it_is_thin() {
+    let pool = Pool::for_this_computer();
+    let sea = grounds_of(28, [-51.595_842, 124.526_905], [-51.645_842, 124.476_905], 90.0, &pool);
+    let over = sea.iter().filter(|(a, b, _)| b.water > 200.0 && (a.cover == COVERS[0] || a.water < 200.0)).count();
+    let thin = grounds_of(28, [-51.8432, 124.5427], [-51.8932, 124.4927], 12.0, &pool);
+    let raised = thin.iter().filter(|(a, b, _)| a.bed > b.bed + 0.3 && a.cover != COVERS[0]).count();
+    println!("{} points of a deep sea, {over} with ice on its floor; of {} by a thin tongue, {raised} raised with no ice", sea.len(), thin.len());
+    assert!(sea.iter().filter(|(_, b, _)| b.water > 200.0).count() > 200, "no deep sea there");
+    assert!(over == 0 && raised < 5, "{over} points of a deep sea with a glacier on its floor, {raised} by a thin tongue raised with no ice");
 }
 
 /// On world 3000's wet range by the equator (-6.97, 47.32: its rain some 1.9 m a year), its valleys hold glaciers (55 of these 289 points, up to
@@ -91,7 +110,7 @@ fn a_crack_is_told_by_the_finest_land_s_true_step() {
 #[test]
 fn a_crack_is_open_in_the_ice_alone() {
     let pool = Pool::for_this_computer();
-    let all = grounds([-6.9, 47.25], [-6.947_935, 47.306_698], 2.5, &pool);
+    let all = grounds([-6.9153, 47.2704], [-6.947_181, 47.313_827], 2.5, &pool);
     let beds = all.iter().map(|(a, ..)| a.bed).fold([f64::INFINITY, f64::NEG_INFINITY], |m, h| [m[0].min(h), m[1].max(h)]);
     println!("from {:.1} to {:.1} m; at most {:.1} m into the ground", beds[0], beds[1], all.iter().map(|(a, b, _)| b.bed - a.bed).fold(0.0, f64::max));
     assert!(beds[1] - beds[0] > 8.0, "no crack there");
@@ -120,6 +139,61 @@ fn where_the_ice_is_bare() {
     assert!(!all.is_empty(), "no bare ice round there");
 }
 
+/// Where cracks are, to look at one or to stand a test by (landed where this one lands: they lie by the gate's place): the most steep steps met along lines on ice, over the glaciers round `ICE_AT` (`--ignored --nocapture`).
+#[test]
+#[ignore = "a look for a spot"]
+fn where_cracks_are() {
+    let pool = Pool::for_this_computer();
+    let at: Vec<f64> = std::env::var("ICE_AT").unwrap_or("-6.9653,47.3204".into()).split(',').filter_map(|n| n.parse().ok()).collect();
+    let landed = [at[0] + 0.05, at[1] - 0.05];
+    let iced: Vec<[f64; 2]> = grounds(landed, [at[0], at[1]], 400.0, &pool).into_iter().filter(|(a, b, _)| a.cover == COVERS[0] && a.bed > b.bed + 2.0).map(|g| g.2).collect();
+    println!("{} of 289 points on ice", iced.len());
+    let mut worlds = Worlds::new(1, 256, pool.threads());
+    let id = worlds.ask_at(Which::gate(3000), Stand::Landing(landed), Need::Ahead, &pool).unwrap();
+    until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
+    let mut ground = Ground::new(96);
+    let mut found: Vec<(usize, f64, [f64; 2])> = Vec::new();
+    for on in iced {
+        // (A line of 320 m each way through it, looked at every metre: a crack is a fall of some metres in one or two of them.)
+        for turned in [false, true] {
+            let mut was: Vec<f64> = Vec::new();
+            let (mut walls, mut fall, mut first) = (0, 0f64, None);
+            for k in -160..160 {
+                let (d, map) = {
+                    let p = worlds.get(id).unwrap().placed().unwrap();
+                    let (m, r) = (p.globe.from_map(world::other_world::way_on_planet(3000, on[0], on[1])), f64::from(p.numbers.R_));
+                    let (x, z) = if turned { (0.0, f64::from(k)) } else { (f64::from(k), 0.0) };
+                    let d = [m[0] + x / r, m[1], m[2] + z / r];
+                    let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+                    let d = d.map(|v| v / l);
+                    (d, p.globe.to_map(d))
+                };
+                until(&mut worlds, &[(id, Eye { at: map, high: 0.0, reach: 0.4 })], &pool, |w| {
+                    let world = w.get(id).unwrap();
+                    ground.hold(world.placed().unwrap(), d, |k| world.squares.get(k))
+                });
+                let bed = ground.bed(worlds.get(id).unwrap().placed().unwrap(), d);
+                if let Some(before) = was.len().checked_sub(2).map(|k| was[k]) {
+                    if (bed - before).abs() > 5.0 {
+                        walls += 1;
+                        fall = fall.max((bed - before).abs());
+                        first.get_or_insert(world::other_world::lat_lon_on_planet(3000, map).map(f64::to_degrees));
+                    }
+                }
+                was.push(bed);
+            }
+            if let Some(first) = first {
+                found.push((walls, fall, first));
+            }
+        }
+    }
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    for (walls, fall, [lat, lon]) in found.iter().take(12) {
+        println!("{lat:.6},{lon:.6}: {walls} steep steps along its line, {fall:.1} m at the most");
+    }
+    assert!(!found.is_empty(), "no crack round there");
+}
+
 /// No crack is shut by a sheer wall, across it or at its ends: one who fell in walks out (found by reading, 2026-12-25: where fewer cracks may be, and along the sides
 /// of their lattice's cells, one stopped at once, up to 32 m deep). Over 160 m of a glacier with several, by lines both ways: wherever the ground falls fast it still
 /// falls by degrees, looked at every centimetre.
@@ -127,9 +201,9 @@ fn where_the_ice_is_bare() {
 fn no_crack_is_shut_by_a_sheer_wall() {
     let pool = Pool::for_this_computer();
     let mut worlds = Worlds::new(1, 256, pool.threads());
-    let id = worlds.ask_at(Which::gate(3000), Stand::Landing([-6.9, 47.25]), Need::Ahead, &pool).unwrap();
+    let id = worlds.ask_at(Which::gate(3000), Stand::Landing([-6.9153, 47.2704]), Need::Ahead, &pool).unwrap();
     until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
-    let globe = |w: &Worlds| { let p = w.get(id).unwrap().placed().unwrap(); (f64::from(p.numbers.R_), p.globe.from_map(world::other_world::way_on_planet(3000, -6.950_88, 47.307_667))) };
+    let globe = |w: &Worlds| { let p = w.get(id).unwrap().placed().unwrap(); (f64::from(p.numbers.R_), p.globe.from_map(world::other_world::way_on_planet(3000, -6.947_181, 47.313_827))) };
     let (radius, m) = globe(&worlds);
     let mut ground = Ground::new(96);
     let mut bed = |x: f64, z: f64| {
@@ -176,7 +250,7 @@ fn ice_stands_only_in_icy_land() {
     let pool = Pool::for_this_computer();
     let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
     let kinds = p.mapped.stones();
-    let mut strewn = Strewn::new(p.mapped.map.size, What::Big);
+    let mut strewn = Strewn::new(What::Big);
     let mut stood = |lat: f64, lon: f64| {
         strewn.hold(&p, p.globe.from_map(world::other_world::way_on_planet(3000, lat, lon)), 120.0, 99);
         strewn.lying().filter(|t| stones::which(&p.numbers, t.kind).is_some_and(|k| ["tower", "blade", "block"].contains(&kinds[k].way.name()))).count()

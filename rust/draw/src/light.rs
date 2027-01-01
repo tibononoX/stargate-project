@@ -1,15 +1,15 @@
 //! The scene's picture holds light, in the eye's own units, and one pass gives it to the screen at the end (`pass/tone.wgsl`; docs/rust-plan/15-the-new-light): the
-//! glow it lays, and what every program is held to so that it is so.
+//! glow it lays, how far it squeezes the range of light, and what every program is held to so that it is so.
 use crate::data::Data;
 use crate::frame::Aside;
-use crate::glow::Glow;
+use crate::glow::{Glow, Much};
 use crate::programs::Programs;
 use crate::scene::Scene;
 
 impl Aside {
     /// As a scene begins: its glow whole; none for one drawn beside.
     pub(crate) fn begun(device: &wgpu::Device, (programs, data): (&Programs, &mut Data), size: [u32; 2], beside_only: bool) -> Result<Aside, String> {
-        let glow = if beside_only { None } else { Some(Glow::new(device, programs, data, 1.0, size)?) };
+        let glow = if beside_only { None } else { Some(Glow::new(device, programs, data, Much::default(), size)?) };
         Ok(Aside { glow, ..Aside::default() })
     }
 }
@@ -17,18 +17,37 @@ impl Aside {
 impl Scene {
     /// How much of the glow round what is brighter than the screen can show is laid: 1, as the eye has it; 0, none.
     pub fn glows(&self) -> f64 {
-        self.aside.glow.as_ref().map_or(1.0, |g| g.much)
+        self.much().glow
     }
     /// So much of it from the next frame told on.
     pub fn glow_as(&mut self, much: f64) {
+        self.much_as(Much { glow: much.max(0.0), ..self.much() });
+    }
+    /// How much the range of light is squeezed (`squeeze.wgsl`): 1, as the game has it; 0, not.
+    pub fn squeezes(&self) -> f64 {
+        self.much().squeeze
+    }
+    /// So much from the next frame told on.
+    pub fn squeeze_as(&mut self, much: f64) {
+        self.much_as(Much { squeeze: much.max(0.0), ..self.much() });
+    }
+    /// Both, and as another scene has them.
+    pub fn much(&self) -> Much {
+        self.aside.glow.as_ref().map_or(Much::default(), |g| g.much)
+    }
+    pub fn much_as(&mut self, much: Much) {
         if let Some(g) = &mut self.aside.glow {
-            g.much = much.max(0.0);
+            g.much = much;
         }
     }
+    /// As it is told to begin with, each as the game has it where it is not.
+    pub fn much_told(&mut self, glow: Option<f64>, squeeze: Option<f64>) {
+        self.much_as(crate::glow::Much { glow: glow.unwrap_or(1.0), squeeze: squeeze.unwrap_or(1.0) });
+    }
     /// The glow's pictures for the window as it is, given to the last pass (whose group is then made again); none for one drawn beside.
-    pub(crate) fn glow_sized(&mut self, device: &wgpu::Device, much: f64) -> Result<(), String> {
+    pub(crate) fn glow_sized(&mut self, device: &wgpu::Device, much: Much) -> Result<(), String> {
         if !self.beside_only {
-            self.aside.glow = Some(Glow::new(device, &self.programs, &mut self.data, much, self.pictures.size)?);
+            self.aside.glow = Some(Glow::new(device, &self.programs, &mut self.data, much, self.pictures.window)?);
         }
         Ok(())
     }
@@ -117,15 +136,15 @@ mod tests {
             (&["fr.u_direct", "fr.u_ambient", "fr.u_groundLight", "fr.u_around"], &["fallsHere_", "overGround_"]),
             (&["suns_.beside.xyz"], &["besideFalls_", "besideMetal_", "besideShip_"]),
             (&["shp.u_direct", "shp.u_ambient", "shp.u_groundLight"], &["fallsShip_"]),
-            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen", "standsOpen_", "besideOpen_"]),
+            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_sunseeWide", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "softShade_", "wideOpen_", "hillOpen_", "hillOff_", "fallsBy_", "planeOpen_", "standsOpen_", "besideOpen_"]),
             (
                 &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gatePlumeLight_", "gate_.lavaAt_", "gate_.lampsAre_", "gate_.lampsIn_"],
                 &["gateOn", "gateFoot_", "torchOn", "lampsSeen", "lavaLit", "lampsNear_"],
             ),
             // (The pictures themselves, by what reads them: whatever a new text sees them by.)
             (
-                &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "shade_u_airMap"],
-                &["shade_u_airMap", "landInAir_", "shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen", "standsOpen_", "besideOpen_"],
+                &["softShade_", "shade_u_sunMap", "fetch_u_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "shade_u_airMap"],
+                &["shade_u_airMap", "landInAir_", "shade_u_sunMap", "fetch_u_sunMap", "softShade_", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "openAt", "wideOpen_", "hillOpen_", "planeOpen_", "standsOpen_", "besideOpen_"],
             ),
         ];
         let mut wrong = Vec::new();

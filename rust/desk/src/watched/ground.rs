@@ -7,7 +7,7 @@ use world::worlds::{Here, Placed};
 
 use super::secs;
 use crate::displays::heights::Reads;
-use crate::displays::point::{Ray, met_along};
+use crate::displays::point::{Ray, STEPS, met_along};
 use crate::flown::Flown;
 use crate::hud_land::cover_name;
 
@@ -40,7 +40,7 @@ fn read(r: &mut Room, wanted: &Wanted<'_>) {
     let Some((place, (eye, way))) = r.ask.take() else { return };
     let length = eye.iter().map(|v| v * v).sum::<f64>().sqrt();
     r.met.under = r.reads.here(&place, eye.map(|v| v / length));
-    r.met.looks = met_along(&mut r.reads, &place, (eye, way), wanted).map(|(far, d, here)| {
+    r.met.looks = met_along(&mut r.reads, &place, (eye, way), (wanted, STEPS)).map(|(far, d, here)| {
         let on = world::other_world::lat_lon_on_planet(place.mapped.facts.seed, place.globe.to_map(d)).map(f64::to_degrees);
         (far, here, on)
     });
@@ -74,7 +74,7 @@ impl Looks {
             l.met = Met::default();
         } else if l.when.is_none_or(|w| secs(w) >= 0.25) {
             let r = f.over.radius();
-            let frame = world::sky::frame_at(f.at.up);
+            let frame = f.over.under.chart.frame(f.at.up);
             let l3 = [-f.at.yaw.sin() * f.at.pitch.cos(), -f.at.pitch.sin(), -f.at.yaw.cos() * f.at.pitch.cos()];
             let way = core::array::from_fn(|i| (0..3).map(|k| frame[k][i] * l3[k]).sum());
             let ray = (f.at.up.map(|v| v * (r + f.at.y)), way);

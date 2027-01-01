@@ -16,7 +16,7 @@ const OUT: f64 = 0.6;
 /// What a program draws: the points over the sun's disc (sunseen.rs) as points; triangles, in a strip or not.
 pub fn topology(base: &str, strip: bool) -> wgpu::PrimitiveTopology {
     match (base, strip) {
-        ("sunseen", _) => wgpu::PrimitiveTopology::PointList,
+        ("sunseen" | "dotted", _) => wgpu::PrimitiveTopology::PointList,
         ("solidEdges", _) => wgpu::PrimitiveTopology::LineList,
         (_, true) => wgpu::PrimitiveTopology::TriangleStrip,
         _ => wgpu::PrimitiveTopology::TriangleList,
@@ -40,33 +40,36 @@ pub struct Block {
     pub pool: f32,
     glare: [f32; 4],
     suns: [[f32; 4]; 2],
+    /// How much the range of light is squeezed (`squeeze.wgsl`).
+    pub squeeze: f32,
+    pad: [f32; 3],
 }
 
 /// The glare the passes made from today's are told, none: zero where a frame's block `into` holds it, once the frame `f` is written there. Answers it as `f`
 /// has it: the sun's (its colour by how much is left of it), the other suns'.
-pub fn made_blind(queue: &wgpu::Queue, into: &wgpu::Buffer, f: &world::given::Frame) -> ([f32; 4], [[f32; 4]; 2]) {
+pub fn made_blind(queue: &crate::writes::Queue, into: &wgpu::Buffer, f: &world::given::Frame) -> ([f32; 4], [[f32; 4]; 2]) {
     let at = |o: usize| o as u64;
-    queue.write_buffer(into, at(core::mem::offset_of!(made::Frame, u_glare) + 12), &[0; 4]);
+    queue.put(into, at(core::mem::offset_of!(made::Frame, u_glare) + 12), &[0; 4]);
     for k in 0..2 {
-        queue.write_buffer(into, at(core::mem::offset_of!(made::Frame, u_sunsGlare) + 16 * k), &[0; 12]);
+        queue.put(into, at(core::mem::offset_of!(made::Frame, u_sunsGlare) + 16 * k), &[0; 12]);
     }
     let (g, suns) = (f.u_glare, f.u_sunsGlare);
     ([g.x * g.w, g.y * g.w, g.z * g.w, 0.0], suns.map(|s| [s.x, s.y, s.z, s.w]))
 }
 
 /// None of it laid this frame, whatever was told: where the sun is not what the eye sees (`through.rs`).
-pub fn none_laid(queue: &wgpu::Queue, into: &wgpu::Buffer) {
+pub fn none_laid(queue: &crate::writes::Queue, into: &wgpu::Buffer) {
     for at in [core::mem::offset_of!(Block, on), core::mem::offset_of!(Block, glows), core::mem::offset_of!(Block, glare) + 12] {
-        queue.write_buffer(into, at as u64, &[0; 4]);
+        queue.put(into, at as u64, &[0; 4]);
     }
 }
 
 /// What they are told for a view `see` (column after column) of a window so large: the sun's way `sun` in the land's frame (its fourth: its radius, 0 none),
-/// the colour of its light through what stands as strong as it is laid (`Moment.shafts`), the suns' glare (`made_blind`). Whether the light through what
+/// the colour of its light through what stands as strong as it is laid (`Moment.shafts`), the suns' glare (`made_blind`), whether one has its own, out in space. Whether the light through what
 /// stands is drawn.
-pub fn told(see: &[f32; 16], sun: [f32; 4], colour: [f32; 3], (glare, suns): ([f32; 4], [[f32; 4]; 2]), [w, h]: [u32; 2]) -> (Block, bool) {
+pub fn told(see: &[f32; 16], sun: [f32; 4], colour: [f32; 3], (glare, suns): ([f32; 4], [[f32; 4]; 2]), own: bool, [w, h]: [u32; 2]) -> (Block, bool) {
     let mut b = Block { glare, suns, window: [w as f32, h as f32], aspect: w as f32 / h.max(1) as f32, ..Block::default() };
-    b.glare[3] = if glare[..3].iter().chain(suns.iter().flat_map(|s| &s[..3])).any(|c| *c > 0.0) { 1.0 } else { 0.0 };
+    b.glare[3] = if glare[..3].iter().chain(suns.iter().flat_map(|s| &s[..3])).any(|c| *c > 0.0) || own { 1.0 } else { 0.0 };
     let rays = through(see, sun, colour, [w, h]);
     if let Some((at, per_rad)) = rays {
         (b.sun, b.per_rad, b.colour, b.on) = (at, per_rad, colour, 1.0);
@@ -100,11 +103,12 @@ mod tests {
     fn drawn_while_the_sun_is_near_the_view() {
         let see = packet::eye::see(&packet::Eye { yaw: 0.0, pitch: 0.0, roll: 0.0, at: [0.0; 3], wide: 1.0 }, 1.0);
         let none = ([0.0; 4], [[0.0; 4]; 2]);
-        let (b, on) = told(&see, [0.0, 0.0, -1.0, 0.005], [1.0; 3], none, [800, 800]);
+        let (b, on) = told(&see, [0.0, 0.0, -1.0, 0.005], [1.0; 3], none, false, [800, 800]);
         assert_eq!((b.sun, b.aspect, on), ([0.5, 0.5], 1.0, true));
-        assert!(!told(&see, [0.0, 0.0, 1.0, 0.005], [1.0; 3], none, [800, 800]).1, "behind");
-        assert!(!told(&see, [0.0, 0.0, -1.0, 0.005], [0.0; 3], none, [800, 800]).1, "no light");
-        let (b, on) = told(&see, [0.0, 0.0, 1.0, 0.005], [1.0; 3], ([0.0, 0.0, 2.0, 0.0], [[0.0; 4]; 2]), [800, 800]);
+        assert!(!told(&see, [0.0, 0.0, 1.0, 0.005], [1.0; 3], none, false, [800, 800]).1, "behind");
+        assert!(!told(&see, [0.0, 0.0, -1.0, 0.005], [0.0; 3], none, false, [800, 800]).1, "no light");
+        let (b, on) = told(&see, [0.0, 0.0, 1.0, 0.005], [1.0; 3], ([0.0, 0.0, 2.0, 0.0], [[0.0; 4]; 2]), false, [800, 800]);
         assert!(!on && b.glare[3] == 1.0, "its glare alone");
+        assert_eq!(told(&see, [0.0, 0.0, 1.0, 0.005], [0.0; 3], none, true, [800, 800]).0.glare[3], 1.0, "its own, out in space");
     }
 }

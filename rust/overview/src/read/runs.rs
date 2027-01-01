@@ -201,7 +201,7 @@ impl Run {
         self
     }
 
-    fn line(&mut self, v: &Value) {
+    pub(super) fn line(&mut self, v: &Value) {
         let n = |key: &str| v.get(key).and_then(Value::as_f64).unwrap_or(0.0) as f32;
         let gb = |key: &str| v.get(key).and_then(|h| h.get(0)?.as_f64()).unwrap_or(0.0) as f32 / (1u64 << 30) as f32;
         let t = n("t");
@@ -221,6 +221,9 @@ impl Run {
             self.said.push((t, text(v, "said")));
         } else if yes(v, "end") {
             self.end = End::Well;
+            self.lates_in();
+        } else if v.get("end").is_some() {
+            self.end = End::Fault;
             self.lates_in();
         } else if v.get("frames").is_some() {
             let (frames, time) = (n("frames"), n("for").max(0.001));

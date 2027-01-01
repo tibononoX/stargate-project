@@ -1,6 +1,6 @@
 # The ground, 31: bare rock and high ground
 
-Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the third of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers rock seen underfoot and up to some 300 m: slabs, humps worn by ice, stone fields, screes, tors. Whole mountains are [3.12](../../terrain/3.12-mountains-up-close.md)'s and Better land's. Nothing of it is drawn yet.
+Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the third of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers rock seen underfoot and up to some 300 m: slabs, humps worn by ice, stone fields, screes, tors. Whole mountains are [3.12](../../terrain/3.12-mountains-up-close.md)'s and Better land's. Drawn, and agreed by the owner on 2026-12-27. **Built 2026-12-30**, on its way to the shared game: see "As built".
 
 **How sure**: a letter in brackets is a source, at the end; **"told"** there means a search told it, the page was not opened. **[c]** is common knowledge, not checked. **[p]** is my own judgement or sum. Nothing here was tried in the game.
 
@@ -87,19 +87,37 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 
 ## Rules that work at one point alone
 
-- **The grid of blocks**: two bearings a region (60 to 100° between them, drifting under 10° over kilometres). Along each, the ground cut at distances drawn by a hash about one mean: **unequal, so no grid is seen** (from half to three times the mean), and each line stops after some blocks where the other set stops it. In code: a cell in each bearing, its border moved by its hash; the block's number gives its height, its tilt (under 8°) and its tone.
+- **No grid of blocks** (the owner, 2026-12-30, of slabs parted by two sets of cracks, each block its own tone: "The slabs looks too even, it's like a grid, doesn't look natural"). In its place,
+  drawn alone on that day and being built: each crack a line of its own, one a cell of 39 by 6.6 m on two bearings some 80° apart, turned and bent a little, 10 to 75 m long, thinning out to its ends, a few
+  wide and most a hair; many in swarms, hardly any between them; where both swarms are thick, broken up fine. Ledges some 20 cm high where thin sheets came away, in pieces of many sides, seen only where two
+  neighbours differ. No tone by block: broad stains, streaks along the ice's way, lichen. Bare over a hundred metres in places, small humps' backs in others.
 - **Two sizes**: great blocks 8 to 30 m (the mesh's: steps of 0.5 to 4 m), small 0.5 to 3 m (the pixel's: a dark joint, an edge, a tone, relief by parallax). At 2.4 m a point the mesh cannot hold an upright step: great steps are drawn as slopes of 45 to 60°, with the rock's own colour on them, and rows of stones as things hide their foot.
-- **How much rock**: one number by slope, height and "how low" (F2): rock over 38°, on noses and tops; turf in hollows. Its border follows the blocks' edges, never a smooth line: a block is bare or it is not.
+- **How much rock**: one number by slope, height and "how low" (F2): rock over 38°, on noses and tops; turf in hollows. Its border is torn, turf creeping in along the wide cracks.
 - **Humps**: one a cell of 12 to 25 m, drawn out twice along the ice's way; a gentle rise, a cut-off end by the nearest crack. Great ones one a cell of 200 m.
 - **Block fields**: stones side by side as the pixel's pattern, a stone in ten a thing standing out of it.
 - **Scree**: the gullies' tree from the cliff's foot down, turned over (a ridge where it had a bed) at 32 to 35°, stones growing from 0.1 m at the tip to 1 m at the foot, in lines down the slope.
-- **From far**: the grid fades to its mean colour before a block is a pixel wide; the bands of sound and broken rock stay to 30 km.
+- **From far**: the cracks fade to its mean colour before one is a tenth of a pixel wide; the bands of sound and broken rock stay to 30 km.
+
+## As built (2026-12-30)
+
+- **Where**: `rules/slabs.wgsl` (its shape, land and processor alike) and `rules/slabsSeen.wgsl` (the pixel's); by `slabBy_`, its climate, times `slabFields_`, its barrens (`forms.wgsl` `slabsOn_`). Seen on worlds 20, 8 and 16.
+- **Humps** to 16 m, one a cell of some 105 by 39 m, all one way; a few high, most low; smaller ones, 2 m high, on them. Their flanks ease off at the foot: upright there, the border was a saw's.
+- **Bare over a hundred metres and more** in places (`paved`), hump tops alone in others; turf in all that is low.
+- **Cracks** each a line of its own, in swarms; **ledges** at some of a piece's edges only.
+- **Broken sides** are the pixel's, wherever its land lies steeper than some 30°: faces some 9 by 4 m, a third of them broken smaller, leaning apart, a joint open here and there. Tried and dropped: the cliffs'
+  own walls and fallen stones (too coarse for humps so small: teeth), then one net of 3 m pieces (a turtle's shell).
+- **Its mark**: low 7/15, high from 10/15 up, by each of the land's points alone (`soils.wgsl` `slabPoint_`); on the processor's side `Ground::covers` gives `rock`, 0 to 1, and `hump`, how high the hump stands there, m.
+- **Handed over on 2026-12-31**, after an evening's pause. Its humps are lower on hillsides (`slabStand_`): at world 3000 one stood 18.6 m high within 12 m, 17.4 m now; looked at there (25.1566S 162.2144W), low and gentle, no wall. Its cost in frame rate was never measured: queued, for when timings are on again. Every land, desk and
+  editor test passed with that day's game merged in; the jumper's `a_world_beside_is_the_same_in_its_part_of_the_window` failed once on a full computer and passed alone.
+- **Its cost, timed on 2027-01-01** (2560 x 1440, Ultra, the same copy with it and without, twice each, within 2 % of each other): **too much, to be mended.** The whole land a frame: 90 m over world 20's rock 20 ms for 10 (50 frames a second for 94); on foot on world 8 15.5 for 10.3 (62 for 92); 600 m over it 28 for 16 (35 for 60). Nearly all of it is the colour pass (13.8 ms for 4.9 from 90 m), a millisecond of it the packing. By the code, not tried: `slabSeen_` and `slabFaces_` (`slabsSeen.wgsl`) each draw a lattice of nine cells a set, two to four sets and two nets of pieces a pixel, and both work out the same `slabCracks_`, `slabLedge_` and `slabBroken_`: once for both, fewer cells where a set's cracks are short, nothing of the fine sets past the pixel that shows them; then kept as the cliffs' paint is. Not timed: ground with no bare rock in view.
+- **Left**: pools in the hollows (Rivers and lakes; 0.5 to 3 m deep, 40 to 150 m wide, no beach); tors and the balanced stone (Plant generator); loose blocks at the broken sides' foot; limestone's pale slabs and block
+  fields; from 1,500 m its small patches are still a little speckled.
 
 **What looks fake** [p]: noise in place of blocks; cracks that wave; all blocks one size; the same grey everywhere; rock stretched down a cliff; moss on every top; a soft, painted border from grass to rock; stones that float on a scree.
 
 ## What a first drawing must show, most important first
 
-1. From some 100 m up: slabs and steps with two bearings of cracks, green lines in them, blocks of very unequal size.
+1. From some 100 m up: slabs and steps, long cracks at very uneven distances, green in the wide ones, no two pieces of one size.
 2. Humps all one way, smooth one side, broken the other, a tarn between two.
 3. A cliff, its cones side by side below, large blocks at their feet and a few beyond. (Cliffs have a page of their own, before this one: [part 41](41-cliffs.md).)
 4. A lone balanced stone, and a tor on the skyline.

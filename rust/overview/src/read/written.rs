@@ -23,7 +23,7 @@ impl Reading {
         due.sort();
         for (_, t) in due.into_iter().take(most) {
             self.looked.insert(t.clone(), now);
-            let files = git(t, &["status", "--porcelain", "--", "rust", "docs", "scripts"]).map(|s| names(&s)).unwrap_or_default();
+            let files = git(t.as_path(), &["status", "--porcelain", "--", "rust", "docs", "scripts"]).map(|s| names(&s)).unwrap_or_default();
             self.files.insert(t.clone(), files);
         }
     }

@@ -7,13 +7,14 @@ use super::issues::at_right;
 use super::openers::pin;
 use super::plans::pieces;
 use super::telemetry::rates;
-use super::{Asked, Page, Shown, computer::trace, jobs, trends, turns};
+use super::{Asked, Page, Shown, computer::trace, jobs, laptop, trends, turns};
 use crate::clock::{left, now};
 use crate::gate;
 use crate::live::Point;
 use crate::parts::{clicked, columns, heading, laid, none, pointed, say, scrolled, steps, tip, under, whens};
 use crate::read::issues::State;
 use crate::read::record::At;
+use crate::read::swept;
 use crate::read::told::{Plan, percent};
 use crate::view::runs::Span;
 use crate::view::tokens::{count, money};
@@ -42,23 +43,32 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let [first, second, third] = columns(r, [38.0, 36.0, 34.0], 3.0);
     // (Those of a column by their height, the one that has the rest last or between.)
     let (place, rest) = under(first, 2.3 + (WAIT + 0.4) * WAITS as f32);
-    waiting(ui, place, v, shown);
+    part(ui, place, v, shown, ("Waits for you", Page::Issues), waiting);
     let rest = under(rest, APART).1;
     let (place, rest) = under(rest, rest.height() / UNIT - APART - 6.4 - ROW * MOST as f32);
-    working(ui, place, v, shown);
-    tokens(ui, under(rest, APART).1, v, shown);
+    part(ui, place, v, shown, ("Sessions", Page::Sessions), working);
+    part(ui, under(rest, APART).1, v, shown, ("Tokens", Page::Tokens), tokens);
 
-    let (place, rest) = under(second, TURNS + 4.0);
-    at_computer(ui, place, v, shown);
+    let (place, rest) = under(second, turns_high(v) + 4.0);
+    part(ui, place, v, shown, ("Turns", Page::Turns), at_computer);
     let (place, rest) = under(under(rest, APART).1, 10.6);
     computer(ui, place, v, shown);
-    telemetry(ui, under(rest, APART).1, v, shown);
+    part(ui, under(rest, APART).1, v, shown, ("Telemetry", Page::Telemetry), telemetry);
 
     let (place, rest) = under(third, 26.4);
-    plan(ui, place, v, shown);
+    part(ui, place, v, shown, ("Plans", Page::Plans), plan);
     let (place, rest) = under(under(rest, APART).1, 6.2 + ROW * 3.0);
-    branches(ui, place, v, shown);
-    issues(ui, under(rest, APART).1, v, shown);
+    part(ui, place, v, shown, ("Game", Page::Game), branches);
+    part(ui, under(rest, APART).1, v, shown, ("Issues", Page::Issues), issues);
+}
+
+/// A block once what it tells has been read; till then its heading, in its place.
+fn part(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, (name, page): (&str, Page), draws: impl FnOnce(&mut Ui, Rect, &View, &mut Shown)) {
+    if v.come >= page.needs() {
+        return draws(ui, r, v, shown);
+    }
+    let place = block(ui, r, name, "", page, shown);
+    ui.scope_builder(egui::UiBuilder::new().max_rect(place), |ui| none(ui, super::READING));
 }
 
 /// A word at a heading's right that does something.
@@ -272,9 +282,13 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     });
 }
 
+/// The room of the turns: a line more where the laptop has a place.
+fn turns_high(v: &View) -> f32 {
+    TURNS + if v.far.is_some() { THIRD + 0.6 } else { 0.0 }
+}
 fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let line = if v.next.is_empty() { "nobody in line".into() } else { format!("{} in line", v.next.len()) };
-    let line = if v.paused { format!("paused, {line}") } else { line };
+    let line = if v.paused { format!("paused, {line}") } else if !v.timings { format!("timings off, {line}") } else { line };
     // (The three modes at its right, as on the page Turns; its words before them.)
     let place = block(ui, r, "Turns", "", Page::Turns, shown);
     let right = at_right(ui, Rect::from_min_size(pos2(r.right() - 16.0 * UNIT, r.top() - 0.25 * UNIT), vec2(16.0, 1.8) * UNIT), |ui| {
@@ -284,7 +298,7 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let words = laid(ui.painter(), &line, look::read(1.0), look::TEXT, r.width() - 24.0 * UNIT, 1);
     say(ui.painter(), pos2(right - 1.0 * UNIT - words.size().x, r.top() + 0.1 * UNIT), words);
     // (One room for all of it, whatever runs: what the turns leave is the line's.)
-    let foot = place.top() + TURNS * UNIT;
+    let foot = place.top() + turns_high(v) * UNIT;
     let mut rest = Rect::from_min_max(place.min, pos2(place.right(), foot));
     let mut put = |ui: &mut Ui, high: f32, k: usize, s: Option<&Slot>| {
         let (one, below) = under(rest, high);
@@ -304,6 +318,11 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     if let Some(told) = v.third.told(&shown.live, now()) {
         let (one, below) = under(rest, THIRD);
         turns::third(ui, one, &told);
+        rest = under(below, 0.6).1;
+    }
+    if let Some(far) = &v.far {
+        let (one, below) = under(rest, THIRD);
+        laptop::short(ui.painter(), one, far);
         rest = under(below, 0.6).1;
     }
     let lines = (rest.height() / (ROW * UNIT) + 0.01) as usize;
@@ -353,6 +372,10 @@ fn computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     for d in &v.machine.disks {
         let words = format!("{}: {} GB free", d.name, d.free);
         x = p.text(pos2(x, rest.top() + 0.4 * UNIT), Align2::LEFT_TOP, words, look::read(1.0), if d.few() { look::AMBER } else { look::TEXT }).right() + 2.0 * UNIT;
+    }
+    // (At the end of the line, where the disks' own figures move nothing; with no room, the page Turns has it.)
+    if let Some(words) = swept::told(v.machine.cleared).map(|w| laid(p, &w, look::read(0.95), look::SECOND, f32::INFINITY, 1)).filter(|w| x + w.size().x <= rest.right()) {
+        say(p, pos2(rest.right() - words.size().x, rest.top() + 0.4 * UNIT), words);
     }
 }
 

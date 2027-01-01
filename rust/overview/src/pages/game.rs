@@ -183,10 +183,10 @@ fn news(ui: &mut Ui, r: Rect, t: &Tree, shown: &mut Shown) {
         while shut_one(shown) {}
     }
 }
-/// How much of it is not in the build everybody can play, and which build that is. Whether it was clicked.
+/// How much of it is not in the release the friends have, and which that is. Whether it was clicked.
 fn live(ui: &mut Ui, r: Rect, l: &Live) -> bool {
     let (many, words) = if l.to_come == 0 { (String::new(), "All of it is live") } else { (l.to_come.to_string(), "to come live") };
-    let build = format!("Live: the build of {}", l.when);
+    let build = format!("Live: {}", l.when);
     let p = ui.painter();
     let number = laid(p, &many, look::strong(2.9), look::AMBER, 10.0 * UNIT, 1);
     let x = r.left() + if many.is_empty() { 0.0 } else { number.size().x + 1.1 * UNIT };
@@ -200,8 +200,7 @@ fn live(ui: &mut Ui, r: Rect, l: &Live) -> bool {
     say(p, r.min - vec2(0.0, 0.5 * UNIT), number);
     let y = r.top() + say(p, pos2(x, r.top()), first) + 0.25 * UNIT;
     say(p, pos2(x, y), second);
-    let next = if l.of.next.is_some() { "\n\nAnother build is pushed, and not live yet." } else { "" };
-    seen.on_hover_ui(|ui| tip(ui, &format!("Where the live build ends\n\nThe last build pushed, on the test site: what came in after it is to come.{next}"))).clicked()
+    seen.on_hover_ui(|ui| tip(ui, "Where the live release ends\n\nThe release your friends have: what came in since is to come in the next.")).clicked()
 }
 /// The areas something came in for, how many times each; that all are shown, first.
 fn areas(ui: &mut Ui, r: Rect, t: &Tree, shown: &mut Shown) {

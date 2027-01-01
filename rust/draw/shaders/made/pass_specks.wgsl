@@ -4,6 +4,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   // (Whether it is a rock; how much light is left in its hollows.)
   var rock_: bool = false;
   var left_: f32 = 1.0;
@@ -12,6 +13,7 @@ fn main_() {
   if (!select(shownBy(v_shown), shownNow(v_shown), v_ball.y < 0.3)) {
     discard;
   }
+  let fine_: f32 = fwidth(v_on.x);
   let p_: vec2f = vec2f(2.0 * v_on.x - 1.0, 1.0 - 2.0 * v_on.y);
   let spot_: vec3f = v_right * (p_.x * v_lies.y - p_.y * v_lies.x) + v_up * dot(p_, v_lies);
   let cell_: vec2f = min(floor(v_cell.xy), vec2f(6.0));
@@ -187,11 +189,8 @@ fn main_() {
   c += reflects(min(own_, vec3f(1.0))) * (lampsFall_(v_at - fr.u_eyeAt, n, 0.5, gateWaved_(v_at, v_blue, v_orange)) + besideFalls_(v_at + 1.1 * v_ball.x * suns_.besideTo.xyz, n) * select(sky, mix(0.5, 1.0, left_), as_));
   // (What a plant glows by night: sown/far. Its lights apart while they are told apart.)
   if (v_soil.w < -0.5) {
-    let g__: vec2f = 24.0 * v_on;
-    let spot__: vec2f = floor(g__);
-    let own__: f32 = glowHash_(spot__.x + 3.7 * cell_.x, spot__.y + 9.1 * cell_.y);
-    let round__: f32 = smoothstep(0.4, 0.05, length(g__ - spot__ - 0.25 - 0.5 * fract(own__ * vec2f(61.0, 173.0))));
-    c += v_soil.xyz * mix(1.0, 0.7 + (4.0 + 200.0 * own__) * round__ * step(own__, 0.07), smoothstep(40.0, 110.0, 1.0 / max(fwidth(v_on.x), 1e-4)));
+    let spray__: f32 = 0.08 * v_ball.x;
+    c += v_soil.xyz * glowAfar_(v_at - v_centre + 0.5 * spray__, fract(dot(v_centre.xz, vec2f(0.173, 0.291))), spray__, 1.4 * v_ball.x * fine_);
   }
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine_specks.xyz + v_air_specks.xyz);

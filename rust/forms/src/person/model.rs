@@ -4,8 +4,8 @@
 //! and how it shines (`_LOOK`). Pure.
 //! Not read here (no figure of the game has any; today's reads them): bones named as other makers name them (Mixamo's, Blender's, Unreal's: a
 //! joint whose name is none of the skeleton's is nobody's), a node's `matrix`, textures.
-mod corners;
-mod skeleton_of;
+pub mod corners;
+pub(super) mod skeleton_of;
 
 use super::glb::{Glb, numbers, read_glb};
 use super::math::{Quat, V3, add, scale, times, turn};
@@ -15,11 +15,12 @@ pub use corners::{Buffer, Kind, BUFFER, STRIDE};
 use skeleton_of::skeleton_of;
 
 /// What a joint of its own does (a node's `extras` in the file): `Half`: halfway round the joint of a bone, for what is bent there; `Twist`: its
-/// share of how far a bone is twisted along the limb; `Spring`: swings (`sim::person::springs`).
+/// share of how far a bone is twisted along the limb; `Bends`: turned from its parent joint so much of how far a bone is from its own (a finger with the hand's); `Spring`: swings (`sim::person::springs`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Extra {
     Half(usize),
     Twist { bone: usize, share: f64 },
+    Bends { bone: usize, share: f64 },
     Spring(SpringLook),
 }
 /// How something swings: how hard it is pulled back to its place, what slows it (shares a second), how far it goes (radians), how much of gravity

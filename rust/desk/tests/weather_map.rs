@@ -12,8 +12,11 @@ use base::jobs::{Need, Pool};
 use desk::card::Card;
 use desk::open;
 use desk::told::By;
-use draw::weather_map::{WINDOWS, WeatherMap, asked};
+use draw::weather_map::{STAYS, WINDOWS, WeatherMap, asked};
 use world::map::ways::V3;
+use world::weather::Grounds;
+use world::weather::cells::under;
+use world::weather::round::Round;
 use world::weather::systems::{Lows, Made, Systems, Systems_, over, way};
 use world::worlds::{Placed, Which, Worlds};
 
@@ -54,11 +57,12 @@ fn own(p: &Placed, made: &Made, hours: f64, ways: &[[f32; 4]]) -> Vec<[f32; 5]> 
     let (mut room, mut all, mut told) = (Lows::new(), Systems::new(), Box::new(Systems_::zeroed()));
     let table = &p.mapped.plan.weather;
     made.at(table, hours, &mut room, &mut all);
-    all.give(&made.tracks, &mut told);
+    all.give(made, &mut told);
+    let grounds = Grounds::new(table, made.tracks.clock.season_at(hours));
     let one = |w: &[f32; 4]| {
         let d = [w[0], w[1], w[2]].map(f64::from);
-        let o = over(&p.numbers, &told, d, table.land_at(d));
-        [o.low, o.middle, o.high, o.tower, o.rain]
+        let o = over(&p.numbers, &told, d, &grounds.at(d));
+        [o.low, o.middle, o.high, o.tower, (o.rain / 100.0).sqrt()]
     };
     ways.iter().map(one).collect()
 }
@@ -121,6 +125,95 @@ fn it_holds_what_the_processor_has() {
             png::written(&format!("{file}-{seed}.png"), wide, tall, &rgb).expect("written");
         }
     }
+}
+
+/// An eye that flies off has a window made now and then, not at every beat, the map whole all the while; once it stands, they are round it.
+#[test]
+fn an_eye_that_flies_off_has_few_windows_made() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let p = placed(3000, &pool);
+    let made = p.weather();
+    let mut m = map(&card, &pool, &p);
+    whole(&card, &mut m, (&made, &p), (HOUR, way(0.2, 0.0)));
+    let mut beat = |lon: f64| {
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        let n = m.beat(&card.queue, &mut encoder, (&made, &p), (HOUR, way(0.2, lon)), 1);
+        card.queue.submit([encoder.finish()]);
+        assert!(m.whole());
+        (n, m.late())
+    };
+    let flown: Vec<usize> = (1..=10 * STAYS).map(|k| beat(0.1 * f64::from(k)).0).collect();
+    // (Each time a window for both its hours: one of them a beat.)
+    assert!(flown.iter().all(|n| *n <= 2) && flown.iter().sum::<usize>() <= 4 * 11, "{flown:?}");
+    let end = 0.1 * f64::from(10 * STAYS);
+    let after: Vec<(usize, bool)> = (0..2 * STAYS).map(|_| beat(end)).collect();
+    assert!(after.last() == Some(&(0, false)) && after.iter().map(|a| a.0).sum::<usize>() <= 4, "{after:?}");
+    let eye = way(0.2, end);
+    let near = [[eye[0] as f32, eye[1] as f32, eye[2] as f32, 0.05]];
+    let told = asked(&card.device, &card.queue, &m, &near).expect("asked");
+    assert!(apart(&told, &own(&p, &made, HOUR, &near)) < 0.004, "{told:?}");
+}
+
+/// Round the eye each shower stands on the card where the processor has it at that very moment, between the map's hours too; with none told, the map's towers.
+#[test]
+fn the_showers_stand_where_the_processor_has_them() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let (d, q) = (&card.device, &card.queue);
+    let p = placed(3000, &pool);
+    let of = Arc::new((p.clone(), p.weather()));
+    let (hours, km) = (492_688.0 + 0.37, p.mapped.map.radius_km);
+    // (Where most of it towers then.)
+    let ways = all_over(2000);
+    let towers = own(&p, &of.1, hours, &ways);
+    let most = (0..ways.len()).max_by(|a, b| towers[*a][3].total_cmp(&towers[*b][3])).expect("some");
+    let eye = world::map::ways::unit([ways[most][0], ways[most][1], ways[most][2]].map(f64::from));
+    let (mut round, from) = (Round::default(), Instant::now());
+    while !round.whole(hours) {
+        round.beat(&pool, &of, (hours, eye));
+        assert!(from.elapsed().as_secs() < 60, "they do not come");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    let took = from.elapsed();
+    let mut m = map(&card, &pool, &p);
+    let near: Vec<[f32; 4]> = (0..4000)
+        .map(|k| {
+            let (r, a) = (190.0 / km * (f64::from(k) / 4000.0).sqrt(), f64::from(k) * 2.4);
+            let east = world::map::ways::unit([eye[2], 0.0, -eye[0]]);
+            let north = world::map::ways::cross(eye, east);
+            let d = world::map::ways::unit(std::array::from_fn(|c| eye[c] + r * (a.cos() * east[c] + a.sin() * north[c])));
+            [d[0] as f32, d[1] as f32, d[2] as f32, 0.05]
+        })
+        .collect();
+    let from = Instant::now();
+    let told = loop {
+        let mut encoder = d.create_command_encoder(&Default::default());
+        m.rained(q, &mut encoder, round.showers(), (hours, eye), 1.0);
+        m.beat(q, &mut encoder, (&of.1, &p), (hours, eye), 6);
+        q.submit([encoder.finish()]);
+        assert!(m.failed().is_none(), "{:?}", m.failed());
+        if m.whole() && m.showers_come() {
+            break asked(d, q, &m, &near).expect("asked");
+        }
+        assert!(from.elapsed().as_secs() < 120, "its programs do not come");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    };
+    let (mut apart, mut cover) = (0.0, 0.0);
+    for (w, t) in near.iter().zip(&told) {
+        let is = under(round.showers(), km, hours, [w[0], w[1], w[2]].map(f64::from))[0];
+        apart += (is - f64::from(t[3])).abs() / near.len() as f64;
+        cover += is / near.len() as f64;
+    }
+    println!("{} showers in {took:.0?}, {cover:.3} covered, {apart:.4} apart", round.showers().len());
+    // (Where to go and look at them by day: over land where they stand apart, then where they crowd.)
+    let grounds = Grounds::new(&p.mapped.plan.weather, of.1.tracks.clock.season_at(hours));
+    let place = |k: usize| world::other_world::lat_lon_on_planet(p.mapped.facts.seed, [ways[k][0], ways[k][1], ways[k][2]].map(f64::from)).map(f64::to_degrees);
+    let by_day = |k: &usize| (-150.0..-60.0).contains(&place(*k)[1]) && grounds.at([ways[*k][0], ways[*k][1], ways[*k][2]].map(f64::from)).land > 0.9;
+    for much in [0.25_f32, 0.6] {
+        let of = |k: usize| (towers[k][3] - much).abs();
+        let k = (0..ways.len()).filter(by_day).min_by(|a, b| of(*a).total_cmp(&of(*b))).expect("some");
+        println!("towers {:.2} at {:.2} {:.2}", towers[k][3], place(k)[0], place(k)[1]);
+    }
+    assert!(cover > 0.02 && apart < 0.01, "{apart} apart, {cover} covered");
 }
 
 /// No world's own number stands in a program's text: every text is the build's, and the only numbers given to one as it is made are the kind of a tile and

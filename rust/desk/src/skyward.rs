@@ -25,6 +25,8 @@ pub struct Skyward {
     /// The grounds kept; those the map asked for at its last frame.
     pub afar: Afar,
     pub wanted: Vec<ui::Want>,
+    /// Whether the map is open: it draws the world one is on as a ball too.
+    pub map: bool,
     /// Its system's map, made once a system.
     bodies: Option<(u32, Arc<SystemBodies>)>,
     /// Whether one the sky asked for at the last frame is still to come.
@@ -32,7 +34,7 @@ pub struct Skyward {
 }
 impl Skyward {
     /// A frame, its moment told: the sky's places filled as it told them, then what the map and the sky ask for made (`across`: the view's px).
-    pub fn beat(&mut self, (device, queue, encoder): (&wgpu::Device, &wgpu::Queue, &mut wgpu::CommandEncoder), pool: &base::jobs::Pool, scene: &mut draw::scene::Scene, f: &Flown, across: u32) -> Result<(), String> {
+    pub fn beat(&mut self, (device, queue, encoder): (&wgpu::Device, &draw::writes::Queue, &mut wgpu::CommandEncoder), pool: &base::jobs::Pool, scene: &mut draw::scene::Scene, f: &Flown, across: u32) -> Result<(), String> {
         let afar = std::mem::take(&mut self.afar);
         let (places, near) = self.places(&afar, f);
         scene.sky_grounds(device, encoder, &places, near)?;
@@ -44,6 +46,9 @@ impl Skyward {
         let (on, shapes) = f.clouded.own();
         self.afar.clouded(shapes.filter(|_| on));
         self.afar.beat((device, queue), pool, scene, &asks, f.when.time);
+        if self.map {
+            self.afar.home_beat((device, queue), pool, scene, (f.over.place(), f.when.time));
+        }
         self.owes = sky.iter().any(|a| self.afar.owes(*a));
         Ok(())
     }

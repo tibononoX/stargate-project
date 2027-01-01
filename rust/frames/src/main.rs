@@ -23,7 +23,7 @@ const HELP: &str = "frames [video] [--ffmpeg=<the folder of ffmpeg.exe and ffpro
 
 struct Card {
     device: wgpu::Device,
-    queue: wgpu::Queue,
+    queue: draw::writes::Queue,
     surface: wgpu::Surface<'static>,
     config: wgpu::SurfaceConfiguration,
     screens: draw::screens::Screens,
@@ -60,7 +60,7 @@ impl Card {
         }
         surface.configure(&device, &config);
         let screens = draw::screens::Screens::new(&device, format);
-        Ok(Card { device, queue, surface, config, screens, see_through })
+        Ok(Card { device, queue: queue.into(), surface, config, screens, see_through })
     }
 }
 

@@ -2,14 +2,14 @@
 //! pushed: `cargo run --profile live -p sound --example jumper_heard -- <folder>`. Told, each: dBFS, by octaves, how much it swells (dB, from one twentieth of a second to another).
 use sound::RATE;
 use sound::clips::Clips;
-use sound::craft::Engine;
+use sound::craft::{Engine, Ship};
 use sound::render::{band, channel, level, write_wav};
 
 /// Its speed against the most the air there lets it have, held so long, s.
 const FAST: [f32; 7] = [0.0, 0.06, 0.15, 0.3, 0.5, 0.75, 1.0];
 const HELD: f32 = 4.0;
-fn flown(clips: &Clips, aboard: bool, up: f32, strain: f32) -> Vec<f32> {
-    let mut sides = [0, 1].map(|k| Engine::new(clips, k, aboard, 77, RATE));
+fn flown(clips: &Clips, ship: Ship, aboard: bool, up: f32, strain: f32) -> Vec<f32> {
+    let mut sides = [0, 1].map(|k| Engine::of((ship, &ship.voice()), clips, k, aboard, 77, RATE));
     let mut all = Vec::new();
     for fast in FAST {
         for _ in 0..(HELD * RATE) as usize / 128 {
@@ -28,6 +28,14 @@ fn main() {
     let folder = std::path::PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| "out/jumper".into()));
     std::fs::create_dir_all(&folder).unwrap_or_else(|e| panic!("{e}"));
     let clips = Clips::default().made();
+    // (`teltak` after the folder: the Tel'tak's.)
+    let ship = if std::env::args().nth(2).is_some_and(|a| a == "teltak") { Ship::Teltak } else { Ship::Jumper };
+    // What is heard of it once, each side as it is made.
+    for (k, name) in clips.names.iter().enumerate().filter(|(_, n)| n.starts_with(&ship.recording("")) && n.ends_with(" 0")) {
+        let Some(other) = clips.find(&format!("{} 1", &name[..name.len() - 2])) else { continue };
+        let both: Vec<f32> = clips.pcm[k].iter().zip(&clips.pcm[other]).flat_map(|(a, b)| [*a, *b]).collect();
+        write_wav(&folder.join(format!("{}.wav", name.replace('/', " "))), &both, 2, RATE).unwrap_or_else(|e| panic!("{e}"));
+    }
     for (name, aboard, up, strain) in [
         ("outside, the air alone", false, 0.0, 0.0),
         ("outside, coasting", false, 1.0, 0.0),
@@ -36,7 +44,7 @@ fn main() {
         ("cabin, coasting", true, 1.0, 0.0),
         ("cabin, pushed", true, 1.0, 0.7),
     ] {
-        let pcm = flown(&clips, aboard, up, strain);
+        let pcm = flown(&clips, ship, aboard, up, strain);
         write_wav(&folder.join(format!("{name}.wav")), &pcm, 2, RATE).unwrap_or_else(|e| panic!("{e}"));
         println!("{name}");
         let x = channel(&pcm, 2, 0);

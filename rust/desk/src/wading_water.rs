@@ -8,7 +8,6 @@ use crate::crossing::{Crossing, Seen};
 use crate::dialled::Dialled;
 use crate::flown::Flown;
 use crate::gated::{BALL, Doing};
-use crate::walking::EYES;
 
 /// The gate has been open so long, ms: its water calm.
 const OPEN: f64 = 60_000.0;
@@ -24,11 +23,11 @@ pub(crate) fn open(doing: &mut Doing, dialled: &mut Dialled, now: f64) {
 impl Flown {
     pub(crate) fn water_seen(&self, eye: [f64; 3]) -> Option<Seen> {
         let water = Some(self.gated.as_ref()?.horizon.centre());
-        let own = self.walking.feet().map(|[x, y, z]| [x, y + EYES, z]);
+        let own = self.walking.feet().map(|[x, y, z]| [x, y + self.walking.eyes(), z]);
         Some(Seen { water, own, eye, in_view: self.sight.shows(BALL.0, BALL.1), map: false, hidden: false })
     }
     /// Told to the card as it stands, the place as it is asked to look: the eye is where the frame is drawn from.
-    pub(crate) fn wade_told(&self, c: &mut Crossing, scene: &mut Scene, queue: &wgpu::Queue) {
+    pub(crate) fn wade_told(&self, c: &mut Crossing, scene: &mut Scene, queue: &draw::writes::Queue) {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let (Some(look), Some(seen)) = (self.wading.as_ref().map(|w| w.look()), self.water_seen([x, self.at.y, z])) else { return };
         let (mut told, shown) = c.told(&seen, 0.0);

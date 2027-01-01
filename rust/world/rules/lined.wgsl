@@ -20,6 +20,12 @@ var<private> overLine_: f32 = 10000.0;
 // How much the line of each of a place's rivers holds its land (linedWater).
 var<private> linesHeld_: vec4f;
 
+// How far off its bank a river may move its land, m: no further than its squares tell of it, five of the finest cells off its middle (tileRivers.wgsl `besides`). A line far under its land
+// reached three km, and where the squares let go of it the land stood in a wall (ticket 203).
+fn reaches_() -> f32 {
+  return 4.5 * 1.5707963267948966 * world_.R_ / 24576.0;
+}
+
 fn holds_(full: f32) -> f32 {
   return smoothstep(0.0, HELD_, full);
 }
@@ -128,7 +134,7 @@ fn laidUp_(w: Water_, base: f32, from_: f32) -> f32 {
       continue;
     }
     let off: f32 = abs(r.x) - bedOf(r.y, w.threads[i]) - bankOf(r.y) / 0.35;
-    up = max(up, under * heldBy_(i) * drawsUp_(w) * (1.0 - smoothstep(0.0, clamp(SILTS_.y * under, SILTS_.x, SILTS_.z), off)));
+    up = max(up, under * heldBy_(i) * drawsUp_(w) * (1.0 - smoothstep(0.0, min(clamp(SILTS_.y * under, SILTS_.x, SILTS_.z), reaches_()), off)));
   }
   let h: f32 = base + up;
   overLine_ = 10000.0;
@@ -164,6 +170,8 @@ fn broughtTo_(w: Water_, h: f32, was: f32, from_: f32) -> f32 {
   var to: f32 = 0.0;
   var by: f32 = 0.0;
   var most: f32 = 0.0;
+  // (None raised out of water that stands there: a river's banks crossed a bay as a causeway, ticket 286.)
+  let raised: f32 = drawsUp_(w) * smoothstep(-1.0, 0.0, h + from_ - w.a.x);
   for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
     let r: vec4f = w.r[i];
     if (r.w <= 0.0) {
@@ -172,8 +180,8 @@ fn broughtTo_(w: Water_, h: f32, was: f32, from_: f32) -> f32 {
     let bank: f32 = bankBy(w, i, r.y);
     let top: f32 = r.z - from_ + bank;
     let off: f32 = abs(r.x) - bedOf(r.y, w.threads[i]) - bank / 0.35;
-    let far: f32 = max(abs(top - h), abs(top - was) * drawsUp_(w));
-    let k: f32 = heldBy_(i) * (1.0 - smoothstep(0.0, 40.0 + 6.0 * far, off)) * select(1.0, drawsUp_(w), top > h);
+    let far: f32 = max(abs(top - h), abs(top - was) * raised);
+    let k: f32 = heldBy_(i) * (1.0 - smoothstep(0.0, min(40.0 + 6.0 * far, reaches_()), off)) * select(1.0, raised, top > h);
     let much: f32 = k * k * k * k / (1.0001 - k);
     to += much * top;
     by += much;

@@ -6,7 +6,8 @@
 //! minutes, the middle one; by one with every length known, the rest being those that come later and pass before. So: what a session tells is what counts.
 //! Tried on the 1423 of 2026-12-25 to 27 whose steps are kept, fitted on the first half, told on the other: 73 in 100 within twice as it is; with the steps its
 //! scripts are to go through, 73 too; with the very crates and tests it then went through, which nobody knows before, 77. Not worth guessing by.
-use super::turns::{Done, OPENS, Ticket, plain};
+//! One that runs the Rust game's tests by their script says it by those very tests since 2026-12-29 (scripts/turnTests.mjs): 93 in 100 within twice, by its words 69.
+use super::turns::{Done, OPENS, Ticket, plain, plays};
 
 /// The time told in some words, ms, the last one told: "half a minute", "some two minutes", "a minute and a half", "two or three minutes".
 pub fn said(words: &str) -> Option<i64> {
@@ -16,10 +17,11 @@ pub fn said(words: &str) -> Option<i64> {
     let mut out = None;
     for (k, unit) in of.iter().enumerate() {
         let unit = match *unit {
-            // ("45 s", "1 min 55 s", as the turn says it; not what an apostrophe leaves.)
+            // ("45 s", "1 min 55 s", "1 h 5 min", as the turn says it; not what an apostrophe leaves.)
             "s" if word(k.checked_sub(1)).starts_with(|c: char| c.is_ascii_digit()) => 1e3,
             "seconds" => 1e3,
             "minute" | "minutes" | "min" => 6e4,
+            "h" if word(k.checked_sub(1)).starts_with(|c: char| c.is_ascii_digit()) => 36e5,
             "hour" | "hours" => 36e5,
             _ => continue,
         };
@@ -39,7 +41,11 @@ pub fn said(words: &str) -> Option<i64> {
             _ => 0.0,
         };
         let one = much.map(|n| ((n + more) * unit) as i64).filter(|ms| *ms > 0);
-        let on = of[k] == "s" && matches!(back(2), "min" | "minute" | "minutes");
+        let on = match of[k] {
+            "s" => matches!(back(2), "min" | "minute" | "minutes"),
+            "min" | "minute" | "minutes" => matches!(back(2), "h" | "hour" | "hours"),
+            _ => false,
+        };
         out = one.map(|ms| if on { out.unwrap_or(0) + ms } else { ms }).or(out);
     }
     out
@@ -77,15 +83,19 @@ fn drawn(own: &[f64], all: f64) -> f64 {
     (sum + BY * all) / (of + BY)
 }
 
-/// How long such a turn should take, of those done before it: by the time its session told, by as much as that session's own last eight, the latest
+/// How long such a turn should take, of those done before it: by the tests it is to run, where it says that; by the time its session told, by as much as that session's own last eight, the latest
 /// the most, took more or less than told; where none is told, the middle one of its last three for the same thing, else its last ones of that kind; none, where nothing is known.
 pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
     if t.play {
         return None;
     }
+    // (Its tests say it best, and again as each of them ends.)
+    if let Some(ms) = t.tested.and(t.lasts) {
+        return Some(ms);
+    }
     // (One that opens a copy goes on until it is closed; a timing has the computer alone: each by its own.)
     let class = |t: &Ticket| (t.kept || t.kind == OPENS, t.timing);
-    let like = || done.iter().rev().filter(|d| d.good && !d.ticket.play && class(&d.ticket) == class(t));
+    let like = || done.iter().rev().filter(|d| d.good && !d.ticket.play && !d.ticket.away && class(&d.ticket) == class(t));
     let own = || like().filter(|d| d.ticket.who == t.who);
     let guess = if let Some(ms) = said(&t.purpose) {
         let off = |d: &Done| said(&d.ticket.purpose).map(|ms| took(d) - (ms as f64).ln());
@@ -104,7 +114,7 @@ pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
 
 /// How much longer than they had run already those went on for that were past their guess: of 739 turns the 380 past theirs ended at 1.48 times it, the
 /// middle one of them, the 189 past that at 1.43 times that, the 94 past that one at 1.41 times it again.
-pub(super) const MORE: f64 = 1.45;
+pub const MORE: f64 = 1.45;
 /// How long one is reckoned to take in all once it has run for `ran`: its guess, and past that the next, by as much more as it goes on for.
 pub fn whole(guess: i64, ran: i64) -> i64 {
     let mut all = guess.max(1000);
@@ -112,6 +122,17 @@ pub fn whole(guess: i64, ran: i64) -> i64 {
         all = (all as f64 * MORE).round() as i64;
     }
     all
+}
+
+/// Tests or a build of this long at most go before a timing while another runs past its time (`fits` of scripts/turnTimed.mjs).
+pub const SHORT_MS: i64 = 3 * 60_000;
+pub(super) fn short(t: &Ticket) -> bool {
+    t.lasts.is_some_and(|long| long <= SHORT_MS) && !plays(t)
+}
+/// Until when one past the time it told holds its turn to those, by what it ran already: none makes such room that was itself let in so.
+pub(super) fn late(t: &Ticket, now: i64) -> Option<i64> {
+    let (from, long) = t.started.filter(|_| !t.timing && !short(t) && t.held.until.is_none()).zip(t.lasts)?;
+    (from + long <= now).then(|| now + ((now - from) as f64 * (MORE - 1.0)) as i64)
 }
 
 /// When one that runs should be over: at its guess; one near it or past it goes on for as much more as those before it did.

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-const { steady } = createRequire(import.meta.url)('./steady.cjs');
+const { steady, threads } = createRequire(import.meta.url)('./steady.cjs');
 const HASH = '3f9c0a1b2c3d4e5f';
 const windows = { skip: process.platform !== 'win32' && "the driver it is for is Windows'" };
 
@@ -38,6 +38,17 @@ test('it is the same file, no copy', (t) => {
   const { program } = deps(t);
   assert.equal(statSync(steady(program, 'desk')).ino, statSync(program).ino);
   assert.equal(statSync(program).nlink, 2);
+});
+test("what tells its functions' names goes with it, under its own name, and is the new build's once built again", (t) => {
+  const { program } = deps(t);
+  const names = program.replace('.exe', '.pdb');
+  writeFileSync(names, 'its names');
+  const beside = path.join(path.dirname(steady(program, 'desk')), path.basename(names));
+  assert.equal(readFileSync(beside, 'utf8'), 'its names');
+  rmSync(names);
+  writeFileSync(names, 'the next names');
+  steady(program, 'desk');
+  assert.equal(readFileSync(beside, 'utf8'), 'the next names');
 });
 test('any other program keeps its name', (t) => {
   const { folder } = deps(t);
@@ -100,4 +111,16 @@ test('one that is not there says so', () => {
   const out = run(path.join(tmpdir(), 'no such.exe'));
   assert.equal(out.status, 101);
   assert.match(out.stderr, /did not start/);
+});
+
+test('a program of tests takes the threads its turn may have as it starts, but one that draws', (t) => {
+  const top = mkdtempSync(path.join(tmpdir(), 'share-'));
+  t.after(() => rmSync(top, { recursive: true, force: true }));
+  const file = path.join(top, 'a.share');
+  const of = (more, crate = 'world') => threads({ STARGATE_SHARE: file, RUST_TEST_THREADS: '4', ...more }, crate).RUST_TEST_THREADS;
+  assert.equal(of({}), '4');
+  writeFileSync(file, '14');
+  assert.deepEqual([of({}), of({}, 'desk'), of({ RUST_TEST_THREADS: '1' }), of({ STARGATE_SHARE: undefined })], ['8', '4', '1', '4']);
+  writeFileSync(file, '7');
+  assert.equal(of({}), '7');
 });

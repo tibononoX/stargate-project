@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use desk::posed::Posed;
-use desk::shipped::Craft;
+use sim::craft::Craft;
 use draw::layers::{LAYERS, Layers};
 use forms::dhd::told::SPOT;
 use forms::jumper::{bulkhead, pods, ramp, weapons};
@@ -32,7 +32,8 @@ const OVER: f64 = 0.15;
 const LOCK: [f64; 2] = [-3.2, 12.0];
 
 /// The jumper as asked: its ramp down, its door open, its pods out, its weapon bays out, flying; its headlight, its lamps (its aft cabin's, its
-/// cockpit's, its sides', its dashboard's); its level of detail (none: by its size on the screen).
+/// cockpit's, its sides', its dashboard's); its level of detail (none: by its size on the screen); the Tel'tak's landing gear out, its
+/// console's hood open.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ship {
     pub ramp: bool,
@@ -43,10 +44,17 @@ pub struct Ship {
     pub head: bool,
     pub lamps: [bool; 4],
     pub level: Option<usize>,
+    pub gear: bool,
+    pub hood: bool,
+    /// The place it bears the marks of (`world::moment::ship_worn::SHOWN`), and how much of them, 0 to 1.
+    pub worn: usize,
+    pub much: f64,
+    /// How old its marks for good are (`world::moment::ship_aged::AGES`).
+    pub aged: usize,
 }
 impl Default for Ship {
     fn default() -> Ship {
-        Ship { ramp: false, door: true, pods: false, weapons: false, flying: false, head: false, lamps: [true; 4], level: None }
+        Ship { ramp: false, door: true, pods: false, weapons: false, flying: false, head: false, lamps: [true; 4], level: None, gear: true, hood: false, worn: 0, much: 1.0, aged: 0 }
     }
 }
 /// The gate as asked: its chevrons lit (the ninth the top one), its ring's turn, degrees, its top chevron locked.
@@ -61,6 +69,8 @@ pub struct Shown {
     pub model: Model,
     /// The view last asked of it, by its place among the model's.
     pub view: usize,
+    /// Seen from elsewhere than its list has it (a ship from its pilot's eye), till another view is asked.
+    pub from: Option<Seen>,
     pub kind: usize,
     pub before: usize,
     pub spins: bool,
@@ -72,8 +82,8 @@ pub struct Shown {
     pub dhd_lit: bool,
     /// The eye is to go to its view, once where it stands is known.
     pub framing: bool,
-    /// Its ramp, its door, its pods, its weapon bays on their way.
-    ways: [Way; 4],
+    /// Its ramp, its door, its pods, its weapon bays, the Tel'tak's landing gear and its console's hood on their way.
+    ways: [Way; 6],
     /// How high its frame's middle was over its foot the frame before, m.
     up: f64,
     last: Instant,
@@ -85,6 +95,7 @@ impl Default for Shown {
         Shown {
             model: Model::Gate,
             view: 0,
+            from: None,
             kind: 1,
             before: 0,
             spins: false,
@@ -94,7 +105,7 @@ impl Default for Shown {
             gate: Gate::default(),
             dhd_lit: false,
             framing: true,
-            ways: [still(0.0), still(1.0), still(0.0), still(0.0)],
+            ways: [still(0.0), still(1.0), still(0.0), still(0.0), still(0.0), still(0.0)],
             up: 0.0,
             last: Instant::now(),
             reader: None,
@@ -123,11 +134,19 @@ impl Stands {
 impl Shown {
     /// Another model, or another view of it: the eye sent there, what the view shows of the jumper asked out.
     pub fn look(&mut self, model: Model, view: usize) {
-        (self.model, self.view, self.framing) = (model, view.min(model.views().len() - 1), true);
-        let Asks { flying, pods, ramp, weapons } = self.model.views()[self.view].asks;
+        (self.model, self.view, self.from, self.framing) = (model, view.min(model.views().len() - 1), None, true);
+        let Asks { flying, pods, ramp, weapons, gear, hood } = self.model.views()[self.view].asks;
         let s = &mut self.ship;
         (s.flying, s.pods) = (flying.unwrap_or(s.flying), pods.unwrap_or(s.pods));
-        (s.ramp, s.weapons) = (ramp.unwrap_or(s.ramp), weapons.unwrap_or(s.weapons));
+        (s.ramp, s.weapons, s.gear) = (ramp.unwrap_or(s.ramp), weapons.unwrap_or(s.weapons), gear.unwrap_or(s.gear));
+        s.hood = hood.unwrap_or(s.hood);
+    }
+    /// From there.
+    pub fn look_from(&mut self, from: Seen) {
+        (self.from, self.framing) = (Some(from), true);
+    }
+    fn seen(&self) -> Seen {
+        self.from.unwrap_or(self.model.views()[self.view])
     }
     /// The jumper's parts `dt` s nearer to what is asked, in the times the game gives them.
     fn moved(&mut self, dt: f64) {
@@ -135,10 +154,9 @@ impl Shown {
         let theirs = [[ramp::SECONDS, ramp::EASE], [pods::SECONDS, pods::EASE], [weapons::SECONDS, weapons::EASE]];
         let [first, wings, last] = if self.model == Model::Teltak { teltak::times() } else { theirs };
         let one = |on: bool| if on { 1.0 } else { 0.0 };
-        // (The Tel'tak's hatch and its wings wait for each other.)
-        let theirs = [one(s.pods), one(s.ramp)];
-        let [pods, ramp] = if self.model == Model::Teltak { teltak::goes([s.pods, s.ramp], [self.ways[2].at, self.ways[0].at]) } else { theirs };
-        let timed = [(ramp, first), (one(s.door), bulkhead::DOORS), (pods, wings), (one(s.weapons), last)];
+        // (The Tel'tak's landing gear and its hatch wait for each other.)
+        let [gear, ramp] = if self.model == Model::Teltak { teltak::goes([s.gear, s.ramp], [self.ways[4].at, self.ways[0].at]) } else { [0.0, one(s.ramp)] };
+        let timed = [(ramp, first), (one(s.door), bulkhead::DOORS), (one(s.pods), wings), (one(s.weapons), last), (gear, teltak::GEAR), (one(s.hood), teltak::HOOD)];
         for (way, (to, time)) in self.ways.iter_mut().zip(timed) {
             *way = way_on(*way, to, dt, time);
         }
@@ -146,7 +164,7 @@ impl Shown {
     /// All its parts where they are asked at once (a shot, a test).
     pub fn arrived(&mut self) {
         let s = self.ship;
-        for (way, out) in self.ways.iter_mut().zip([s.ramp, s.door, s.pods, s.weapons]) {
+        for (way, out) in self.ways.iter_mut().zip([s.ramp, s.door, s.pods, s.weapons, s.gear, s.hood]) {
             *way = Way { at: if out { 1.0 } else { 0.0 }, speed: 0.0 };
         }
     }
@@ -158,21 +176,26 @@ impl Shown {
     pub fn look_of_ship(&self) -> forms::jumper::told::Look {
         let one = |on: bool| if on { 1.0 } else { 0.0 };
         let [aft, cockpit, sides, dash] = self.ship.lamps.map(one);
-        let [ramp, door, pods, weapons] = self.ways.map(|w| w.at);
+        let [ramp, door, pods, weapons, gear, hood] = self.ways.map(|w| w.at);
         if self.model == Model::Teltak {
-            return teltak::look([aft, cockpit], [pods, ramp, weapons], self.flies().then_some(FLIES));
+            return teltak::look([aft, cockpit], [pods, gear, ramp, weapons, hood], self.flies().then_some(FLIES));
         }
         forms::jumper::told::Look {
             lift: if self.flies() { FLIES } else { STANDS },
             power: [cockpit, aft],
             panels: Some([sides, dash]),
             dials: None,
+            groups: None,
             drive: one(self.flies()),
             turn: ramp::ramp_down(STANDS) * ramp,
             pods,
             door,
             head: one(self.ship.head),
             weapons,
+            gear: 0.0,
+            hood: 0.0,
+            whites: 0.0,
+            low: if self.flies() { 0.0 } else { 1.0 },
         }
     }
     /// Where the model stands in this view's world, once its ground is there.
@@ -185,9 +208,9 @@ impl Shown {
             Model::Jumper | Model::Teltak => {
                 let b = &v.flown.ship.as_ref()?.flying.ship;
                 let ([x, y, z], up) = (sim::views::foot_of(b), self.look_of_ship().lift);
-                Stands { at: [x, z], foot: y, up, turn: desk::piloting::SPOT.1 }
+                Stands { at: [x, z], foot: y, up, turn: Craft::Jumper.numbers().spot.1 }
             }
-            Model::Man => Stands { at: FRONT, foot: land(FRONT)?, up: 0.0, turn: 0.0 },
+            Model::Man | Model::Woman => Stands { at: FRONT, foot: land(FRONT)?, up: 0.0, turn: 0.0 },
             Model::Thing => {
                 let (foot, Thing { middle: [x, y, z], .. }) = (land(FRONT)?, Thing::of(v, self.kind)?);
                 Stands { at: [FRONT[0] + x, FRONT[1] + z], foot, up: y, turn: 0.0 }
@@ -218,7 +241,7 @@ impl Shown {
         (v.reach, v.grown) = if alone { (Some(FAR_OFF), Grown::NONE) } else { (None, Grown::ALL) };
         let [w, h] = v.scene.size().map(f64::from);
         let as_high = |high: f64| 2.0 * ((high / 2.0).to_radians().tan() * w / h).atan().to_degrees();
-        v.flown.widen(self.model.views()[self.view].high.map_or_else(|| wide_for(v.scene.size()), |high| as_high(high) as f32));
+        v.flown.widen(self.seen().high.map_or_else(|| wide_for(v.scene.size()), |high| as_high(high) as f32));
         let stands = self.stands(v);
         self.posed(v, stands);
         let Some(stands) = stands else { return };
@@ -228,7 +251,7 @@ impl Shown {
         o.alone = Some(Alone { far: self.model.reach(), lift: [-1.5, 1.5], foot: stands.foot, over: (!alone).then_some(OVER) });
         // (Its floor rises as it flies: the eye goes up with it.)
         if std::mem::take(&mut self.framing) {
-            o.jump(stands.aim(&self.model.views()[self.view], size));
+            o.jump(stands.aim(&self.seen(), size));
         } else if self.up != stands.up {
             o.raised(stands.up - self.up);
         }
@@ -241,9 +264,9 @@ impl Shown {
         let g = self.gate;
         let [top, bottom] = if g.locked { LOCK } else { [0.0; 2] };
         let gate = desk::gated::Doing { ring: g.ring, lock_top: top, lock_bottom: bottom, lit: g.lit.min(8) as i32, lock_lit: g.lit > 8 };
-        let man = stands.filter(|_| self.model == Model::Man).map(|s| ([s.at[0], s.foot, s.at[1]], s.turn));
+        let man = stands.filter(|_| self.model.walks(v)).map(|s| ([s.at[0], s.foot, s.at[1]], s.turn));
         let craft = if self.model == Model::Teltak { Craft::Teltak } else { Craft::Jumper };
-        v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), craft, level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
+        v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), craft, worn: world::moment::ship_worn::shown(self.ship.worn, self.ship.much), aged: world::moment::ship_aged::AGES[self.ship.aged].1, level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
         let thing = stands.filter(|_| self.model == Model::Thing).zip(Thing::of(v, self.kind));
         let south = crate::stood::south(v.flown.over.place());
         let shown = thing.map(|(s, t)| desk::lying::ShownThing { kind: self.kind, at: FRONT, foot: s.foot, size: t.size, turn: 0.0, model: None, south, light: 1.0 });

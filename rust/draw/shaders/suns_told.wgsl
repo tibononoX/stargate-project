@@ -25,7 +25,7 @@ struct SunFace {
   rain: vec4f,
   // The small ones no flare begins, four rows each: as `loops` and `rain`, then their shape and how they are made (`sunLoops_`); the first not there has no height.
   showers: array<vec4f, 40>,
-  // The way to where it is seen, raised by the air: where its glare is; how much of it nothing hides.
+  // The way to its middle as it is seen, raised by the air, whatever hides a part of it (`u_glareWay` is the middle of what is left); how much of it nothing hides.
   seen: vec4f,
   // What it has beside (world/src/sky/looks.rs, kinds.wgsl): the way to its zero meridian, its own number; its waist over its pole, how wide it is drawn beside its radius,
   // the power of its poles' tone, which of them it is; its darker tone and its paler, beside its mean light, and how fine the one is laid over the other; how much of it burns, from close (`fire`, faces.rs).
@@ -36,8 +36,8 @@ struct SunFace {
   // From close (close.wgsl): the time, in its cells' lives; how many arches stand on it, or a black hole's disc's radius in the hole's own; how much of all this is shown;
   // how far a black hole is, in its own radii (0: it is none, or too far to bend a star). The hole that stands beside its sun has first how far it is beside that sun, third how much brighter it is drawn.
   close: vec4f,
-  // Its life from close (life.wgsl), in real time: seconds, begun again every six hours; how many lives a second a cell of its radius would have, a smaller one more; how many radii its
-  // gas goes in one, at 100 km a second; how restless it is, 0 if nothing of that is on it.
+  // Its life from close (life.wgsl), far quicker than in truth: seconds, begun again every six hours; how many lives a second a cell of its radius would have, a smaller one more; how many radii its
+  // gas goes in one; how restless it is, 0 if nothing of that is on it.
   pace: vec4f,
   // Where its restless regions are, as many as its arches: ways, and their radii (`SunTold::settled`).
   places: array<vec4f, 14>,
@@ -51,11 +51,16 @@ struct SunFace {
   beam: vec4f,
   turns: vec4f,
   // Low over it: the point under the eye, in the star's own ways (`prime`, `cross(north, prime)`, `north`), in 2^30ths of its radius, and how high the eye is, its radii, the bits
-  // of a float; the same turned by `ASKEW_`, and whether it is told; what either leaves out.
+  // of a float; the same turned by `ASKEW_`, and whether it is told; what either leaves out. The third's
+  // last: 1 where it is a moon that would hide it, 0 where the world's own edge does. The fourth's last: how much of its glare's hard middle is taken away, as but a part of
+  // it is over that edge.
   under: vec4i,
   askew: vec4i,
   rest: vec4f,
   askew_rest: vec4f,
+  // Its own glare out in space (halo.wgsl), in degrees as it is seen: how strong by its disc (0: there is none), half as strong so far out, how fast it goes, how wide that disc
+  // is; its colour, and how white it is at first; its colour farther out, and how soft its middle is.
+  halo: array<vec4f, 3>,
   // Its spots' places, ways too, and their radii.
   spots: array<vec4f, 14>,
 }

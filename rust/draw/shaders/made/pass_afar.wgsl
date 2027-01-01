@@ -2,6 +2,7 @@
 //! uses: afar, bound, falls, falls/lamps, falls/leaves, falls/shade, falls/suns, glowed, made/afar, made/blocks, made/crowns, made/flora, made/globe, shaped, snowed
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   // (How wide a pixel is there, m.)
   let seen_: f32 = 0.7 * length(fwidth(v_p));
   // (To its model as to its dot, which it gives way to some ten to fifty pixels wide: other pixels each frame, the same noise as theirs.)
@@ -73,7 +74,7 @@ fn main_() {
   let glows_: vec4f = fa.u_glows[v_year];
   if (glows_.w > 0.0) {
     let foot__: f32 = 0.035 * step(1.0, glows_.w) * (1.0 - foliage) * (1.0 - smoothstep(-0.95, -0.6, (at.y - v_centre.y) / v_radius));
-    let spots_: f32 = glowSpots_(fract(glows_.w) * foliage, glowHash_(dot(sprig_, vec3f(1.0, 7.3, 3.1)), v_how.z), sprigs_afar);
+    let spots_: f32 = fract(glows_.w) * foliage * glowAfar_(spin(v_p + v_toward * depth * v_radius, -v_how.x), v_how.z + 9.7 * v_how.y, spray_afar, seen_);
     glowing_ = glows_.xyz * ((spots_ + foot__) * glowOwn_(v_how.y) * glowNow_(glowChance_(v_how.y)));
   }
   // (Its snow, as its model's.)

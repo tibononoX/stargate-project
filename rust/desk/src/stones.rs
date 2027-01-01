@@ -11,6 +11,7 @@ use draw::sown::MANY;
 use draw::stones::{FORMS, Kinds, Level, ROWS, slot};
 use draw::strewn::{Drawn, Model, Triangles};
 pub use forms::rocks::kinds::Stone;
+use forms::rocks::families::Family;
 use forms::rocks::shape::Shape;
 use forms::rocks::whole::{Form, form_of};
 use forms::things::Ball;
@@ -67,12 +68,23 @@ impl Stones {
         self.dress.wear(self.kinds.iter().map(|k| k.1.wears), self.shown.iter().map(|k| k.1.wears))
     }
     /// Those asked last are on the card: worn from now on.
-    pub fn worn(&mut self, queue: &wgpu::Queue, scene: &Scene) {
+    pub fn worn(&mut self, queue: &draw::writes::Queue, scene: &Scene) {
         self.dress.painted();
         self.tell(queue, scene);
     }
     fn get(&self, kind: usize) -> Option<&Kept> {
         self.kinds.iter().chain(&self.shown).find(|k| k.0 == kind)
+    }
+    /// The layers of the pictures this world's stones of two families wear; none: it has none, or it is still to be painted.
+    pub(crate) fn pictured(&self, of: [Family; 2]) -> [Option<f32>; 2] {
+        of.map(|of| {
+            let k = self.kinds.iter().find(|k| k.1.family == of)?;
+            Some(self.dress.row(&k.1.wears)[0] as f32).filter(|l| *l >= 0.0)
+        })
+    }
+    /// The first layer of the pictures of its caves' own rock; none: it has no such caves, or they are still to be painted.
+    pub(crate) fn cave(&self) -> Option<f32> {
+        self.dress.cave()
     }
     /// The things' kinds they are.
     pub fn kinds(&self) -> impl Iterator<Item = usize> + Clone + '_ {
@@ -83,21 +95,21 @@ impl Stones {
         crate::sown::SHOWN..crate::sown::SHOWN + self.shown.len()
     }
     /// Its world's, their models given to the scene.
-    pub(crate) fn put(&mut self, queue: &wgpu::Queue, scene: &Scene, kinds: Vec<Kept>) {
+    pub(crate) fn put(&mut self, queue: &draw::writes::Queue, scene: &Scene, kinds: Vec<Kept>) {
         self.kinds = kinds;
         self.undressed = true;
         self.tell(queue, scene);
     }
     /// Kinds shown apart, past the world's own (the Ascended Editor's, any rock and any way whatever its world): as kinds `sown::SHOWN` on, five at the
     /// most; those shown before let go.
-    pub fn show(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<Stone>, made: Vec<Vec<Form>>) {
+    pub fn show(&mut self, card: (&wgpu::Device, &draw::writes::Queue), scene: &mut Scene, kinds: Vec<Stone>, made: Vec<Vec<Form>>) {
         let kinds: Vec<_> = (crate::sown::SHOWN..MANY).zip(kinds).collect();
         modelled(card.0, &kinds, &made).into_iter().for_each(|(at, m)| scene.things.put(at, m));
         self.shown = kept(kinds, made);
         self.undressed = true;
         self.tell(card.1, scene);
     }
-    fn tell(&mut self, queue: &wgpu::Queue, scene: &Scene) {
+    fn tell(&mut self, queue: &draw::writes::Queue, scene: &Scene) {
         *self.block = block_of(self.kinds.iter().chain(&self.shown).map(|k| (k.0, &k.1)), &self.dress);
         scene.stones_told(queue, &self.block);
     }
@@ -209,7 +221,6 @@ fn block_of<'a>(kinds: impl Iterator<Item = (usize, &'a Stone)>, dress: &Dress) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use forms::rocks::families::Family;
     use forms::rocks::kinds::{Place, Way};
 
     fn stones() -> Stones {

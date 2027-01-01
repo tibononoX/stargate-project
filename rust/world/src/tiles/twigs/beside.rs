@@ -9,11 +9,17 @@ const BEGINS: f64 = 7e-5;
 /// So many parts at the most are made of one.
 const PARTS: usize = 6;
 /// So far over the land another's valley leaves it, m, a stream runs down that valley's side; how finely it is looked for along it, m, by how many steps.
-const HANGS: f64 = 3.0;
+pub(super) const HANGS: f64 = 3.0;
 const LOOKED: (f64, [f64; 2]) = (300.0, [8.0, 48.0]);
 /// Down that side it cuts a gully alone, so wide, m; over that valley's floor, one so wide at the least, m, it falls by so much of its way, m at the most.
 const GULLY: f64 = 700.0;
+/// Its sides down a glacier's wall, as steep as fresh rock's: by those of the valley over it, all but level at its brink, it took the wall off for half a kilometre.
+const ROCK: f64 = 0.8;
 const FLOORED: [f64; 3] = [30.0, 0.002, 1.5];
+
+/// Down into a glacier's trough it falls by its own gully, cut under a U that is hollow: a way along the U's own slopes, turning so far out of its floor, of the trough's half or of as far as it
+/// came; no trough so narrow, m.
+const DOWN: ([f64; 2], f64) = ([0.75, 0.25], 60.0);
 
 /// How high these rivers' valleys leave the land at a place, m over its sea: up from each one's floor as steep as it is told, as far as the rule cuts them whole (`rules/tileRivers.wgsl`
 /// `valleys`).
@@ -22,8 +28,13 @@ pub(super) fn left_by<'a>(p: V3, radius_m: f64, rivers: impl Iterator<Item = &'a
         let (ab, ad) = (sub(r.b, r.a), sub(p, r.a));
         let len2 = dot(ab, ab);
         let t = if len2 > 0.0 { (dot(ad, ab) / len2).clamp(0.0, 1.0) } else { 0.0 };
-        let off = radius_m * long(core::array::from_fn::<f64, 3, _>(|i| ad[i] - t * ab[i]));
-        if off < 0.8 * r.reach { least.min(r.bed_a + (r.bed_b - r.bed_a) * t + r.side * (off - r.floor).max(0.0)) } else { least }
+        let to: V3 = core::array::from_fn(|i| ad[i] - t * ab[i]);
+        // (Plainly out of its reach, as most are.)
+        if dot(to, to) * radius_m * radius_m > 0.65 * r.reach * r.reach {
+            return least;
+        }
+        let off = radius_m * long(to);
+        if off < 0.8 * r.reach { least.min(r.bed_a + (r.bed_b - r.bed_a) * t + r.over(off)) } else { least }
     })
 }
 /// Where a stream runs into another it crosses, or down into one whose valley it hangs over.
@@ -33,9 +44,11 @@ pub struct Cut {
     t: f64,
     at: V3,
     again: f64,
-    /// Where it hangs over that one's valley: how high it leaves its own line there, m; and where it comes to that valley's floor, how high, if it is a wide one.
+    /// Where it hangs over that one's valley: how high it leaves its own line there, m; and the way down that side to its floor, how high, if it is a wide one or a trough.
     hangs: Option<f64>,
-    foot: Option<(V3, f64)>,
+    down: [Option<(V3, f64)>; 2],
+    /// Whether that side is a glacier's wall.
+    wall: bool,
     /// The other's cell, how far along that one, its bed there, m, its number as it was laid; whether it comes to it from its left.
     on: Spot,
     u: f64,
@@ -61,11 +74,35 @@ pub(super) fn nearest(c: &Chord, p: V3) -> f64 {
     let len2 = dot(ab, ab);
     if len2 > 0.0 { (dot(sub(p, c.a), ab) / len2).clamp(0.0, 1.0) } else { 0.0 }
 }
+/// Whether another's valley lies too far off a stream, or too high, to leave the land well under it anywhere along it: told at once, by how near the two ways
+/// come and how low that valley can be there; said only of those `hung_over` would find nothing of, step by step.
+fn clear_of(own: &Chord, o: &Chord, radius_m: f64) -> bool {
+    let ab = sub(o.b, o.a);
+    let len2 = dot(ab, ab);
+    if len2 <= 0.0 {
+        return false;
+    }
+    // (Its two ends by the other's line: how far along it, and off it which way. All between them lie straight between those.)
+    let [(s, p), (t, q)] = [own.a, own.b].map(|e| {
+        let ad = sub(e, o.a);
+        let t = dot(ad, ab) / len2;
+        (t, core::array::from_fn::<f64, 3, _>(|i| ad[i] - t * ab[i]))
+    });
+    let pq = sub(q, p);
+    let turn = dot(pq, pq);
+    let nearest = if turn > 0.0 { (-dot(p, pq) / turn).clamp(0.0, 1.0) } else { 0.0 };
+    let aside: V3 = core::array::from_fn(|i| p[i] + nearest * pq[i]);
+    let past = (s.min(t) - 1.0).max(-s.max(t)).max(0.0);
+    // (Its places are on the ground, not on the straight way through it: so far over that at the most.)
+    let lift = [own.a, own.b].iter().fold(0.0, |m: f64, e| m.max((1.0 - long(*e)).abs())) + 0.25 * dot(sub(own.b, own.a), sub(own.b, own.a));
+    let off = radius_m * ((dot(aside, aside) + past * past * len2).sqrt() - lift) - 0.1;
+    off >= 0.8 * o.reach || own.bed_a.max(own.bed_b) - (o.bed_a.min(o.bed_b) + o.over(off.max(0.0))) < HANGS - 0.01
+}
 /// From where to where along a stream another's valley leaves the land well under it: its first such stretch.
 fn hung_over(own: &Chord, o: &Chord, radius_m: f64) -> Option<[f64; 2]> {
     let long_m = length(own) * radius_m;
     let apart = radius_m * long(sub(unit(core::array::from_fn(|i| own.a[i] + own.b[i])), unit(core::array::from_fn(|i| o.a[i] + o.b[i]))));
-    if o.bed_a.min(o.bed_b) + HANGS > own.bed_a.max(own.bed_b) || apart > 0.5 * (long_m + length(o) * radius_m) + 0.8 * o.reach {
+    if o.bed_a.min(o.bed_b) + HANGS > own.bed_a.max(own.bed_b) || apart > 0.5 * (long_m + length(o) * radius_m) + 0.8 * o.reach || clear_of(own, o, radius_m) {
         return None;
     }
     let hangs = |t: f64| bed(own, t) - left_by(on(own, t), radius_m, core::iter::once(o)) > HANGS;
@@ -86,28 +123,80 @@ fn hung_over(own: &Chord, o: &Chord, radius_m: f64) -> Option<[f64; 2]> {
     }
     Some([from, if last < 1.0 { end(last, (last + 1.0 / n).min(1.0)) } else { 1.0 }])
 }
+/// The way down another's valley's side to that one's floor, from so far off it (`from`), to it (`at`, its bed there): straight to its floor's edge; into a trough by two turns, each where two of
+/// the U's own slopes meet, so that no water stands over its ground; nor over the straight way from where it falls, so high (`high`), so that none climbs.
+fn way_down(o: &Chord, (at, low): (V3, f64), (from, off, high): (V3, f64, f64)) -> [Option<(V3, f64)>; 2] {
+    let on = |out: f64, over: f64| Some((unit(core::array::from_fn(|i| at[i] + (out / off) * (from[i] - at[i]))), low + if o.trough > 0.0 { over.min((high - low).max(0.0) * out / off) } else { over }));
+    let level = |out: f64| (FLOORED[1] * out).min(FLOORED[2]);
+    let came = (off - o.floor).min(o.trough);
+    if came > DOWN.1 {
+        let [upper, lower] = DOWN.0.map(|share| o.floor + share * came);
+        return [on(upper, (o.side * came * came / (4.0 * o.trough)).max(2.0 * FLOORED[2])), on(lower, level(lower))];
+    }
+    [if o.floor > FLOORED[0] && off > o.floor + 5.0 { on(o.floor, level(o.floor)) } else { None }, None]
+}
+/// Which of these a stream (its number) falls to from so high (m) at a glacier's brink, the `n`th's: the first its straight way there meets, or it went over that one in the air; how far along it.
+fn falls_to(others: &[Other], mut n: usize, stem: u16, (from, high): (V3, f64)) -> (usize, f64) {
+    for _ in 0..if others[n].1.trough > 0.0 { 4 } else { 0 } {
+        let at = on(&others[n].1, nearest(&others[n].1, from));
+        let meets = |(m, (_, o, _)): (usize, &Other)| {
+            let (s, u) = crossing(from, at, o.a, o.b).filter(|_| m != n && o.stem != stem)?;
+            (s > 1e-3 && s < 0.999 && bed(o, u).max(bed(o, nearest(o, from))) < high).then_some((s, m))
+        };
+        let Some((_, m)) = others.iter().enumerate().filter_map(meets).min_by(|a, b| a.0.total_cmp(&b.0)) else { break };
+        n = m;
+    }
+    (n, nearest(&others[n].1, from))
+}
+/// Another by a stream: its cell, itself or a piece of it, from where along its whole line and how much of that.
+type Other = (Spot, Chord, [f64; 2]);
+/// Where another hangs over a glacier's trough it is there down to that one's brink, and again beyond it: between them its own line is up in the air (it falls from there, `Twigs::part`). The first
+/// `greater` told, then as many as they are so.
+fn as_they_fall(others: &[Other], greater: usize, radius_m: f64) -> (Vec<Other>, usize) {
+    let troughs: Vec<&Chord> = others.iter().map(|o| &o.1).filter(|o| o.trough > 0.0).collect();
+    let (mut out, mut first) = (Vec::with_capacity(others.len() + 8), 0);
+    for (n, (p, o, whole)) in others.iter().enumerate() {
+        let falls = troughs.iter().filter(|r| r.stem != o.stem).filter_map(|r| hung_over(o, r, radius_m));
+        match falls.min_by(|a, b| a[0].total_cmp(&b[0])) {
+            Some([from, to]) => {
+                // (One in the air from where it begins: a stub of it, for the one above it to find.)
+                let from = from.max(0.02);
+                out.push((*p, Chord { b: on(o, from), bed_b: bed(o, from), last: false, ..*o }, [0.0, from]));
+                let again = to + BEGINS / length(o);
+                if again < 0.98 {
+                    out.push((*p, Chord { a: on(o, again), bed_a: bed(o, again), ..*o }, [again, 1.0 - again]));
+                }
+            }
+            None => out.push((*p, *o, *whole)),
+        }
+        if n < greater {
+            first = out.len();
+        }
+    }
+    (out, first)
+}
 /// Where others cross a stream, those of its own level lower down than it runs, the `greater` ones (the first so many) however they run; and where it hangs over the valley of one, crossed or
 /// not. None by one that is not told there (`told`: a square's cell knows those of the cells round it), nor by its own ends or the other's, where they only touch.
-fn cuts_of(own: &Chord, (greater, others): (usize, &[(Spot, Chord)]), radius_m: f64, told: impl Fn(Spot, V3) -> bool, out: &mut Vec<Cut>) {
+fn cuts_of(own: &Chord, (greater, others): (usize, &[Other]), radius_m: f64, told: impl Fn(Spot, V3) -> bool, out: &mut Vec<Cut>) {
     let near = ENDS / length(own);
     let within = |v: f64, near: f64| v > near && v < 1.0 - near;
-    let met = others.iter().enumerate().filter(|(_, (_, o))| o.stem != own.stem).filter_map(|(n, (p, o))| {
+    let met = others.iter().enumerate().filter(|(_, (_, o, _))| o.stem != own.stem).filter_map(|(n, (p, o, whole))| {
         let left = |at: V3, from: V3| left_of_bend(o.a, at, o.b, from);
         if let Some([t, last]) = hung_over(own, o, radius_m) {
             let from = on(own, t);
-            let u = nearest(o, from);
-            let (at, high) = (on(o, u), bed(own, t).min(left_by(from, radius_m, core::iter::once(o))));
+            let high = bed(own, t).min(left_by(from, radius_m, core::iter::once(o)));
+            let (n, u) = falls_to(others, n, own.stem, (from, high));
+            let (p, o, whole) = &others[n];
+            let (at, wall) = (on(o, u), o.trough > 0.0);
+            let left = |at: V3, from: V3| left_of_bend(o.a, at, o.b, from);
             let off = radius_m * long(sub(from, at));
-            let foot = (o.floor > FLOORED[0] && off > o.floor + 5.0).then(|| {
-                let way = o.floor / off;
-                (unit(core::array::from_fn(|i| at[i] + way * (from[i] - at[i]))), bed(o, u) + (FLOORED[1] * o.floor).min(FLOORED[2]))
-            });
-            let cut = || Cut { t, at, again: last + BEGINS / length(own), hangs: Some(high), foot, on: *p, u, bed: bed(o, u), stem: o.stem, left: left(at, from) };
+            let down = way_down(o, (at, bed(o, u)), (from, off, high));
+            let cut = || Cut { t, at, again: last + BEGINS / length(own), hangs: Some(high), down, wall, on: *p, u: whole[0] + u * whole[1], bed: bed(o, u), stem: o.stem, left: left(at, from) };
             return told(*p, at).then(cut);
         }
         let (t, u) = crossing(own.a, own.b, o.a, o.b).filter(|x| within(x.0, near) && within(x.1, 1e-4))?;
         let (at, low) = (on(own, t), bed(o, u));
-        let cut = || Cut { t, at, again: t + (BEGINS / length(own)).min(0.5 * (1.0 - t)), hangs: None, foot: None, on: *p, u, bed: low, stem: o.stem, left: left(at, own.a) };
+        let cut = || Cut { t, at, again: t + (BEGINS / length(own)).min(0.5 * (1.0 - t)), hangs: None, down: [None; 2], wall: false, on: *p, u: whole[0] + u * whole[1], bed: low, stem: o.stem, left: left(at, own.a) };
         ((n < greater || low < bed(own, t)) && told(*p, at)).then(cut)
     });
     let mut met: Vec<Cut> = met.collect();
@@ -155,9 +244,10 @@ impl Twigs {
             }
             for n in (0..all.len()).filter(|n| all[*n] != p && !all[..*n].contains(&all[*n])) {
                 self.fed(cut, all[n]);
-                others.extend(self.told.drain(mark..).map(|k| (all[n], k.0)).filter(|k| k.1.wide >= NARROWEST));
+                others.extend(self.told.drain(mark..).map(|k| (all[n], k.0, [0.0, 1.0])).filter(|k| k.1.wide >= NARROWEST));
             }
         }
+        let (others, greater) = as_they_fall(&others, greater, cut.radius_m);
         let first = self.cuts.len();
         cuts_of(own, (greater, &others), cut.radius_m, |o, at| o.round(size).contains(&Spot::of(size, o.level, at)), &mut self.cuts);
         let end = if own.last {
@@ -166,10 +256,10 @@ impl Twigs {
                 let u = (dot(ad, ab) / dot(ab, ab).max(1e-30)).clamp(0.0, 1.0);
                 (long(core::array::from_fn::<f64, 3, _>(|i| ad[i] - u * ab[i])), u)
             };
-            let into = others.iter().filter(|(_, o)| own.into != 0 && o.stem == own.into).map(|(s, o)| (*s, far(o), o.stem));
-            into.min_by(|a, b| a.1.0.total_cmp(&b.1.0)).map(|(s, (_, u), stem)| (s, u, stem))
+            let into = others.iter().filter(|(_, o, _)| own.into != 0 && o.stem == own.into).map(|(s, o, whole)| (*s, far(o), o.stem, whole));
+            into.min_by(|a, b| a.1.0.total_cmp(&b.1.0)).map(|(s, (_, u), stem, whole)| (s, whole[0] + u * whole[1], stem))
         } else {
-            others.iter().find(|(_, o)| o.stem == own.stem && o.a == own.b).map(|(s, o)| (*s, 0.0, o.stem))
+            others.iter().find(|(_, o, _)| o.stem == own.stem && o.a == own.b).map(|(s, o, _)| (*s, 0.0, o.stem))
         };
         let c = Parted { cuts: first..self.cuts.len(), end };
         self.parted.insert(p.key(size), c.clone());
@@ -216,7 +306,8 @@ impl Twigs {
                     upper.head = true;
                 }
                 (upper.a, upper.bed_a, upper.reach) = (brink, high, left.reach.min(GULLY));
-                if let Some((foot, low)) = x.foot {
+                (upper.trough, upper.side) = (0.0, if x.wall { upper.side.max(ROCK) } else { upper.side });
+                for (foot, low) in x.down.into_iter().flatten() {
                     let far = goes(upper.a, foot);
                     self.told.push((Chord { b: foot, bed_b: low, far, into: 0, left: true, last: false, ..upper }, None));
                     (upper.a, upper.bed_a, upper.head, upper.fed) = (foot, low, false, 0.0);
@@ -311,11 +402,13 @@ mod tests {
         let cut = Cutter::of(&plan, &map, &planes, 400.0, true);
         let cells: Vec<usize> = (0..plan.water.down.len()).filter(|c| plan.valleys.runs(*c)).step_by(97).collect();
         let (mut all, mut many, mut most, mut near) = (0, 0, 0.0_f64, Twigs::default());
-        let (mut ends, mut lost, mut far, mut hung) = (0, 0, 0, [0; 3]);
+        let (mut ends, mut lost, mut far, mut dry, mut climb, mut hung) = (0, 0, 0, 0, 0, [0; 3]);
         for c in &cells {
             near.clear(TRIBUTARIES);
             let streams = streams(&cut, *c);
             let crossed = over(&streams);
+            climb += streams.iter().filter(|(p, k)| p.level > 0 && k.wide >= NARROWEST && k.bed_b > k.bed_a + 1.0).count();
+            dry += streams.iter().filter(|(p, k)| p.level > 0 && k.wide <= 0.0).count();
             (all, many, most) = (all + streams.len(), many + crossed.0, most.max(crossed.1));
             for (p, k) in streams.iter().filter(|(p, k)| p.level > 0 && k.wide >= NARROWEST) {
                 let hangs = hangs(k, &streams, cut.radius_m);
@@ -330,6 +423,7 @@ mod tests {
             }
         }
         println!("{} cells, {all} pieces of rivers: {many} go over another, by {most:.1} m at the most; of {ends} ends {lost} are in none, {far} where none is told", cells.len());
+        println!("{dry} are dry, their land too far under what they run into; {climb} climb by over 1 m");
         println!("over the land another's valley leaves by over 3, 10, 30 m: {hung:?}");
         assert!(many * 1000 < all, "{many} of {all} go over another");
         assert!(lost * 100 < ends && far * 500 < ends, "of {ends} ends {lost} in none, {far} where none is told");

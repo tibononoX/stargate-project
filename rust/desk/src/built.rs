@@ -1,4 +1,4 @@
-//! Which build this is, for whoever sees only a picture of it: the commit it was made from, whether files had been changed since, when. Found on a thread of
+//! Which version this is; and which build, for whoever sees only a picture of it: the commit it was made from, whether files had been changed since, when. Found on a thread of
 //! its own as the program starts, from the moment the linker wrote in the program and what git keeps of its commits: nothing is told to the compiler, so that
 //! no commit makes a build longer.
 use std::path::{Path, PathBuf};
@@ -17,6 +17,34 @@ impl Built {
     pub fn told(&self) -> String {
         self.0.get().cloned().unwrap_or_default()
     }
+}
+
+/// The version: of a release, as it was written beside it (scripts/release.mjs `pack`); a build of ours, the number that comes and `-dev`, by the tags of those
+/// that went out (scripts/version.mjs `next`).
+pub fn version() -> String {
+    #[cfg(target_arch = "wasm32")]
+    let released = Some(crate::web::version()).filter(|v| !v.is_empty());
+    #[cfg(not(target_arch = "wasm32"))]
+    let released = crate::away::beside("version.txt").and_then(|f| std::fs::read_to_string(f).ok()).map(|v| v.trim().to_string());
+    released.unwrap_or_else(|| {
+        let git = if crate::away::AWAY || cfg!(target_arch = "wasm32") { None } else { crate::files::root().ok().and_then(|r| git_of(&r)) };
+        format!("{}-dev", next(&git.map(|g| tags(&g)).unwrap_or_default()))
+    })
+}
+/// The names of git's tags, read as it keeps them: a file each, or all in one.
+fn tags(git: &Path) -> Vec<String> {
+    // (A worktree's own folder says where the repository's is.)
+    let all = std::fs::read_to_string(git.join("commondir")).map_or_else(|_| git.to_path_buf(), |to| git.join(to.trim()));
+    let each = std::fs::read_dir(all.join("refs/tags")).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned());
+    let packed = std::fs::read_to_string(all.join("packed-refs")).unwrap_or_default();
+    each.chain(packed.lines().filter_map(|l| Some(l.split_once(" refs/tags/")?.1.to_string()))).collect()
+}
+fn next(tags: &[String]) -> String {
+    let of = |t: &String| {
+        let mut n = t.strip_prefix("game-v")?.split('.').map(|n| n.parse::<u32>().ok());
+        Some((n.next()??, n.next()??, n.next()??))
+    };
+    tags.iter().filter_map(of).max().map_or_else(|| "0.1.0".into(), |(a, b, _)| format!("{a}.{}.0", b + 1))
 }
 
 /// `cc77e10b+, 24 Dec 07:43`: the last commit of that folder before the program was linked; `+`, a source changed between the two.
@@ -102,6 +130,19 @@ mod tests {
         assert_eq!(commit_at(log, 999), None);
     }
 
+    #[test]
+    fn a_build_of_ours_has_the_number_that_comes() {
+        let dir = std::env::temp_dir().join(format!("stargate-built-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("refs/tags")).expect("a folder");
+        std::fs::create_dir_all(dir.join("worktrees/a")).expect("a folder");
+        assert_eq!(next(&tags(&dir)), "0.1.0");
+        std::fs::write(dir.join("packed-refs"), "# pack-refs\n12ab refs/heads/live\n34cd refs/tags/game-v0.9.2\n^56ef\n").expect("written");
+        std::fs::write(dir.join("refs/tags/game-v0.10.1"), "").expect("written");
+        std::fs::write(dir.join("refs/tags/alpha-dev-build-1.0"), "").expect("written");
+        std::fs::write(dir.join("worktrees/a/commondir"), "../..\n").expect("written");
+        assert_eq!((next(&tags(&dir)), next(&tags(&dir.join("worktrees/a")))), ("0.11.0".into(), "0.11.0".into()));
+        std::fs::remove_dir_all(&dir).expect("cleared");
+    }
     #[test]
     fn a_program_s_moment_is_read_from_its_header() {
         let mut exe = vec![0u8; 4096];

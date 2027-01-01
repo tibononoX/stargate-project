@@ -64,11 +64,18 @@ fn seenYoung_(d: f32, age: f32) -> f32 {
   return min(1.0, young / max(1e-30, cratersOver_(d, a, world_.craterRule_.x)));
 }
 
-fn groundAge_(over: f32) -> f32 {
+// The two ages its ground may have there, and how much of the second there is: its plains', its old high ground's; under its sea its floor's alone.
+// (Each age's craters are laid whole, then the one ground turns into the other. By one age between the two, told where a place lies and not where a crater does, a crater was there on one
+// side of a line of height and not on the other: it ended in a wall 1,770 m high, for 30 km along a moon's great crater, ticket 290. Over so much height as the land is high.)
+fn groundAges_(over: f32) -> vec3f {
   if (over < 0.0) {
-    return world_.craterAges_.w;
+    return vec3f(world_.craterAges_.w, 0.0, 0.0);
   }
-  return mix(world_.craterAges_.y, world_.craterAges_.x, smoothstep(world_.craterAges_.z - 200.0, world_.craterAges_.z + 200.0, over));
+  if (world_.craterAges_.x == world_.craterAges_.y) {
+    return vec3f(world_.craterAges_.y, 0.0, 0.0);
+  }
+  let by: f32 = max(200.0, 0.06 * world_.craterAges_.z);
+  return vec3f(world_.craterAges_.yx, smoothstep(world_.craterAges_.z - by, world_.craterAges_.z + by, over));
 }
 
 fn cellsHold_(cellKm: f32, age: f32) -> vec2f {
@@ -126,12 +133,15 @@ fn levelMean_(cellKm: f32, hold: vec2f, age: f32) -> f32 {
   return hold.x / (cellKm * cellKm * 1e6) * v / 5.0;
 }
 
-fn cratersOf2(q: vec3f, up: vec3f, over: f32, px: f32, px2: f32, levels: i32, differ: bool) -> vec2f {
+// Whether nothing in the cell `o` cells off comes within `far` of the place (f: where it is in its own cell) and within half a cell of its ground (u: its way up, slab: half
+// how far a cell goes along it): told before any of the cell's numbers is drawn, for most of the 27 about a place.
+fn cellPast_(f: vec3f, o: vec3f, u: vec3f, slab: f32, far: f32) -> bool {
+  let out_: vec3f = max(max(o - f, f - o - 1.0), vec3f(0.0));
+  return dot(out_, out_) >= far * far || abs(dot(f - o - 0.5, u)) >= slab + 0.501;
+}
+
+fn cratersAged2_(q: vec3f, up: vec3f, age: f32, px: f32, px2: f32, levels: i32, differ: bool) -> vec2f {
   if (world_.craterRule_.x <= 0.0) {
-    return vec2f(0.0);
-  }
-  let age: f32 = groundAge_(over);
-  if (age <= 0.0) {
     return vec2f(0.0);
   }
   var h: vec2f = vec2f(0.0);
@@ -167,9 +177,14 @@ fn cratersOf2(q: vec3f, up: vec3f, over: f32, px: f32, px2: f32, levels: i32, di
     let cell: vec3f = floor(p);
     let c: vec3i = lattices.cell[i].xyz + vec3i(cell);
     let f: vec3f = p - cell;
+    let slab: f32 = 0.5 * (abs(u.x) + abs(u.y) + abs(u.z));
     var sum: vec2f = vec2f(0.0);
     for (var k: i32 = 0; k < 27 + lattices.zero; k++) {
       let o: vec3i = vec3i(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
+      // (A crater is no wider than 0.8 of its cell, and gone past its width: sqrt(0.8 * 0.8 + 0.5 * 0.5).)
+      if (cellPast_(f, vec3f(o), u, slab, 0.9444)) {
+        continue;
+      }
       let at: vec3i = c + o;
       if (one3(at, 71 + world_.craterSalt_) >= hold.x) {
         continue;
@@ -215,12 +230,22 @@ fn cratersOf2(q: vec3f, up: vec3f, over: f32, px: f32, px2: f32, levels: i32, di
   return h;
 }
 
-fn cratersOf6(q: vec3f, ex: vec3f, ez: vec3f, e: f32, up: vec3f, over: f32, px: f32, px2: f32, hs: ptr<function, array<vec2f, 3>>) {
-  if (world_.craterRule_.x <= 0.0) {
-    return;
+fn cratersOf2(q: vec3f, up: vec3f, over: f32, px: f32, px2: f32, levels: i32, differ: bool) -> vec2f {
+  let ages: vec3f = groundAges_(over);
+  var h: vec2f = vec2f(0.0);
+  for (var a: i32 = 0; a < 2 + lattices.zero; a++) {
+    let age: f32 = select(ages.x, ages.y, a == 1);
+    let by: f32 = select(1.0 - ages.z, ages.z, a == 1);
+    if (age <= 0.0 || by <= 0.0) {
+      continue;
+    }
+    h += by * cratersAged2_(q, up, age, px, px2, levels, differ);
   }
-  let age: f32 = groundAge_(over);
-  if (age <= 0.0) {
+  return h;
+}
+
+fn cratersAged6_(q: vec3f, ex: vec3f, ez: vec3f, e: f32, up: vec3f, age: f32, px: f32, px2: f32, hs: ptr<function, array<vec2f, 3>>) {
+  if (world_.craterRule_.x <= 0.0) {
     return;
   }
   for (var l: i32 = 0; l < 7 + lattices.zero; l++) {
@@ -314,12 +339,27 @@ fn cratersOf6(q: vec3f, ex: vec3f, ez: vec3f, e: f32, up: vec3f, over: f32, px: 
   }
 }
 
-fn craterFresh(q: vec3f, up: vec3f, over: f32, px: f32) -> f32 {
-  if (world_.craterRule_.x <= 0.0) {
-    return 0.0;
+fn cratersOf6(q: vec3f, ex: vec3f, ez: vec3f, e: f32, up: vec3f, over: f32, px: f32, px2: f32, hs: ptr<function, array<vec2f, 3>>) {
+  let ages: vec3f = groundAges_(over);
+  for (var a: i32 = 0; a < 2 + lattices.zero; a++) {
+    let age: f32 = select(ages.x, ages.y, a == 1);
+    let by: f32 = select(1.0 - ages.z, ages.z, a == 1);
+    if (age <= 0.0 || by <= 0.0) {
+      continue;
+    }
+    var aged: array<vec2f, 3>;
+    aged[0] = vec2f(0.0);
+    aged[1] = vec2f(0.0);
+    aged[2] = vec2f(0.0);
+    cratersAged6_(q, ex, ez, e, up, age, px, px2, &aged);
+    (*hs)[0] += by * aged[0];
+    (*hs)[1] += by * aged[1];
+    (*hs)[2] += by * aged[2];
   }
-  let age: f32 = groundAge_(over);
-  if (age <= 0.0) {
+}
+
+fn freshAged_(q: vec3f, up: vec3f, age: f32, px: f32) -> f32 {
+  if (world_.craterRule_.x <= 0.0) {
     return 0.0;
   }
   var bright: f32 = 0.0;
@@ -342,8 +382,13 @@ fn craterFresh(q: vec3f, up: vec3f, over: f32, px: f32) -> f32 {
     let cell: vec3f = floor(p);
     let c: vec3i = lattices.cell[i].xyz + vec3i(cell);
     let f: vec3f = p - cell;
+    let slab: f32 = 0.5 * (abs(u.x) + abs(u.y) + abs(u.z));
     for (var k: i32 = 0; k < 27 + lattices.zero; k++) {
       let o: vec3i = vec3i(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
+      // (Its rays go no further than a cell: sqrt(1 + 0.5 * 0.5).)
+      if (cellPast_(f, vec3f(o), u, slab, 1.1191)) {
+        continue;
+      }
       let at: vec3i = c + o;
       // (Its youth first, the draw most cells fail: none young past so many.)
       let young_: f32 = one3(at, 76 + world_.craterSalt_);
@@ -393,6 +438,20 @@ fn craterFresh(q: vec3f, up: vec3f, over: f32, px: f32) -> f32 {
       }
       bright = max(bright, 0.8 * youth * rays_ * (1.0 - smoothstep(0.7, 1.0, d)));
     }
+  }
+  return bright;
+}
+
+fn craterFresh(q: vec3f, up: vec3f, over: f32, px: f32) -> f32 {
+  let ages: vec3f = groundAges_(over);
+  var bright: f32 = 0.0;
+  for (var a: i32 = 0; a < 2 + lattices.zero; a++) {
+    let age: f32 = select(ages.x, ages.y, a == 1);
+    let by: f32 = select(1.0 - ages.z, ages.z, a == 1);
+    if (age <= 0.0 || by <= 0.0) {
+      continue;
+    }
+    bright += by * freshAged_(q, up, age, px);
   }
   return bright;
 }

@@ -1,10 +1,12 @@
 //! A world's sky and its light: what is worked out once of it, and what it is at a moment from where an eye is.
 mod bodies;
 mod colors;
+mod edge;
 pub mod eye;
 pub mod faces;
 pub mod given;
 mod ground;
+mod halo;
 mod hour;
 pub mod light;
 mod looks;
@@ -13,11 +15,12 @@ pub mod northern;
 mod regions;
 pub mod seasons;
 pub mod shed;
+pub mod shine;
 
 pub use bodies::{Close, CloseMoon, Grounds, PLANET_SLOTS, PLANETS, SkyPlanet, Turn, ground_turn, horizon_dip, moon_face, turned, under};
 pub use colors::Colors;
 pub use faces::Told as SunsTold;
-pub use hour::{BodyLight, Giant, Hour, LightOf, Sun, SunOther, ViewedMoon};
+pub use hour::{BodyLight, Giant, Hour, LightOf, SUN_SIZE, Sun, SunOther, ViewedMoon};
 
 use base::sums::{atan2, length, pow, sqrt};
 use rules::calendar::{Year, year_of};
@@ -25,15 +28,16 @@ use rules::environment::{Environment, Made};
 use rules::heavens::{PhaseLaw, Seat, SkySystem, law_of};
 use rules::light::air::{AirLayers, air_layers, air_layers_everywhere, sun_left};
 use rules::light::atmosphere::{EARTH_DAY, exposure_to, optics, star_color};
+use rules::light::rim::Turns;
 use rules::light::{SUN_CD, V3, each};
 use rules::moons::MoonSurface;
-use rules::system::{SpaceWeather, planet_body};
-use rules::weather::Skies;
+use rules::system::SpaceWeather;
 use std::f64::consts::PI;
 
 use crate::other_world::{Body, NO_AIR, lat_lon_on_planet};
+use crate::weather::AtEye;
 use crate::worlds::Placed;
-use colors::{colors_of, reflected};
+use colors::{ByPlace, colors_of, reflected};
 use neighbours::{Drawn, Glow, Neighbour, glow_of, home_drawn, home_seen, neighbours_from};
 use seasons::Tones;
 
@@ -104,6 +108,8 @@ pub struct Sky {
     pub night: V3,
     /// How much its air bends light near the horizon, Earth's 1.
     pub refract: f64,
+    /// How far its air turns what is seen, from the ground out to space.
+    pub(crate) turns: Turns,
     /// How far the eye opens by day.
     pub exposure: f64,
     /// The look from high up as the plan's part 11 has it, where it is not today's: the game's own since 2026-12-21 (the owner); off, today's
@@ -116,12 +122,18 @@ pub struct Sky {
     /// Its star's light there, by colour, the Sun's from Earth 1, no flare in it (`Hour::star`). As an eye has it.
     pub star: V3,
     suns: faces::Suns,
+    /// The weather where the eye is, told by whoever draws its clouds: they hide the stars and all else there themselves, the glare of its sun by this
+    /// (`Hour::before`), and a low sun lights the land by them (`Hour::under`).
+    pub weather: AtEye,
     /// How strong their rays in the eye and their flares are, the player's comfort: 1 as they are, 0 none.
     pub rays: f64,
     /// A flare made to order on its star, for a driven copy; never in the game.
     pub ordered: Option<faces::Ordered>,
     /// What it reflects on the whole.
     pub reflects: V3,
+    /// The same by place of its map, and the map's way for a way of the land's.
+    by_place: ByPlace,
+    on_map: [f64; 9],
     pub neighbours: Vec<Neighbour>,
     /// The grounds the card keeps of its bodies, as the game tells them each frame.
     pub grounds: Grounds,
@@ -138,17 +150,34 @@ pub struct Sky {
     /// Its stars' winds; whether it is a giant's moon, whose field guides them.
     winds: SpaceWeather,
     by_giant: bool,
-    skies: Skies,
     pub colors: Colors,
     pub tones: Tones,
     dry: bool,
 }
 const SURFACES: [MoonSurface; 5] = [MoonSurface::Rock, MoonSurface::Dark, MoonSurface::Ice, MoonSurface::Sulphur, MoonSurface::Haze];
 
+/// How high the flat sheet of clouds stands, m over the sea on an Earth: a stand-in till they have a thickness (docs/systems/clouds-from-high-up.md).
+pub const SHEET: f64 = 6000.0;
+/// A world's system as its own sky has it, and from where: its gate's latitude, how its view is turned, its longitude (nought where the gate's own days are told).
+pub fn seated(p: &Placed) -> Option<(SkySystem, [f64; 3])> {
+    let (facts, place, env) = (&p.mapped.facts, &p.gate.place, &p.gate.env);
+    let gated = facts.which.body == Body::Gate;
+    // (From its gate, its system as its gate's world makes it where it stands; from another, as its seed does.)
+    let map = facts.bodies_of(if gated { env } else { &facts.home });
+    let home_bodies = facts.bodies_of(&facts.home);
+    let moon = if let Body::Moon(id) = facts.which.body { Some(id.of(&home_bodies)?) } else { None };
+    let seat = match facts.which.body {
+        Body::Gate => Seat::Gate,
+        Body::Planet(k) => Seat::Planet(usize::from(k)),
+        Body::Moon(_) => Seat::Moon(&moon?.id),
+    };
+    let longitude = if gated { 0.0 } else { lat_lon_on_planet(facts.seed, place.up)[1] };
+    Some((SkySystem::of(map, seat)?, [place.latitude, place.facing, longitude]))
+}
 impl Sky {
     /// None: its system cannot say where it is. A tenth of a second's work: aside.
     pub fn new(p: &Placed) -> Option<Sky> {
-        let (facts, place, env) = (&p.mapped.facts, &p.gate.place, &p.gate.env);
+        let (facts, env) = (&p.mapped.facts, &p.gate.env);
         let gated = facts.which.body == Body::Gate;
         let seed = facts.which.seed;
         // (From its gate, its system as its gate's world makes it where it stands; from another, as its seed does.)
@@ -158,11 +187,6 @@ impl Sky {
         let year = year_of(env, facts.seed);
         let year = Year { round: if gated { map.round_of(map.gate()) } else { year.round }, ..year };
         let moon = if let Body::Moon(id) = facts.which.body { Some(id.of(&home_bodies)?) } else { None };
-        let seat = match facts.which.body {
-            Body::Gate => Seat::Gate,
-            Body::Planet(k) => Seat::Planet(usize::from(k)),
-            Body::Moon(_) => Seat::Moon(&moon?.id),
-        };
         let index = match facts.which.body {
             Body::Gate => home_bodies.system.planets.iter().position(|p| p.gate).unwrap_or(0),
             Body::Planet(k) => usize::from(k),
@@ -178,31 +202,39 @@ impl Sky {
         let home_seen = home_seen(&home_bodies, index, surface);
         let radius = facts.body.radius_km * 1000.0;
         let air = air_layers(env, facts.body.scale_height * 1000.0, radius);
+        // (What its suns are seen through is what its sky is drawn by, `air_now`: by the land's own haze, a noon's glare was a quarter weaker.)
+        let everywhere = air_layers_everywhere(env, facts.body.scale_height * 1000.0, radius);
         let (colors, hue) = (colors_of(env, facts.seed), star_color(env.star.temperature));
         let glow = Glow { at: air.glow, ..glow_of(env, &air) };
         let mut earthly = env.clone();
         if env.atmosphere.pressure <= 0.0 {
             earthly.atmosphere = EARTH_DAY;
         }
-        let system = SkySystem::of(map, seat)?;
+        let (system, [latitude, facing, longitude]) = seated(p)?;
+        let (reflects, by_place) = reflected(&p.mapped.map, env, &colors, air);
         let suns = faces::Suns::of(&system, home_bodies.system.clone(), seed, env.star.insolation, hue, |light| exposure_to(&earthly.atmosphere, light) * EXPOSED);
+        let refract = sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5);
         Some(Sky {
             system,
             rays: 1.0,
             ordered: None,
+            weather: AtEye::CLEAR,
             seed: facts.seed,
             radius,
-            latitude: place.latitude,
-            facing: place.facing,
-            longitude: if gated { 0.0 } else { lat_lon_on_planet(facts.seed, place.up)[1] },
+            latitude,
+            facing,
+            longitude,
             night: night_light(&air, &glow),
-            refract: sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5),
+            refract,
+            turns: Turns::of(&everywhere, refract),
             exposure: suns.lit.exposure,
             from_high: true,
             tinted: false,
             star: suns.lit.star,
             suns,
-            reflects: reflected(&p.mapped.map, env, &colors, air),
+            reflects,
+            by_place,
+            on_map: shine::map_turn(&p.gate.place),
             home: home_drawn(home_seen.as_ref(), surface),
             home_seen,
             neighbours,
@@ -212,13 +244,12 @@ impl Sky {
             dust: surface.map(law_of),
             winds: SpaceWeather::of(&around, seed),
             by_giant: around.giant.is_some(),
-            skies: Skies::of(env, facts.seed, planet_body(env, facts.seed).gravity),
             // (Its covers' plants made from what grows on them: its grass, made once more here, some milliseconds.)
             tones: Tones::new(env, facts.seed, p.mapped.grass().as_ref()),
             dry: p.mapped.map.kit.no_water > 0.5,
             env: Environment { year: Some(year), ..env.clone() },
             body: facts.body.clone(),
-            air_everywhere: air_layers_everywhere(env, facts.body.scale_height * 1000.0, radius),
+            air_everywhere: everywhere,
             air,
             glow,
             colors,
@@ -257,7 +288,10 @@ impl Sky {
     }
     /// The look from high up, or today's: its air, and the balls of its planets in it (`Neighbour::seen_through`).
     pub fn look_from_high(&mut self, on: bool) {
-        self.from_high = on;
+        if self.from_high != on {
+            self.from_high = on;
+            self.turns = Turns::of(self.air_now(), self.refract);
+        }
         let hazy = self.hazy();
         self.neighbours.iter_mut().chain(&mut self.home_seen).for_each(|n| n.seen_through(hazy));
         if let Some(h) = &self.home_seen {

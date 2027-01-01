@@ -1,14 +1,17 @@
 //! The map's finer levels, a tile at a time: what each is worked out from, then the rule (`world/rules/tile.wgsl`), eight cells at once.
 mod beds;
 mod chords;
+pub mod bowls;
+pub mod cones;
 pub mod courses;
 pub mod finest;
 mod lakes;
 pub mod laid;
 pub mod levels;
 pub mod lists;
-mod near;
+pub(crate) mod near;
 pub mod sights;
+pub mod streams;
 mod twigs;
 
 use core::f64::consts::PI;
@@ -17,6 +20,7 @@ use base::num::{F8, I8, M8, V4, Wide};
 use base::sums;
 
 pub use chords::{Chord, Cutter, NARROWEST};
+pub use lakes::Kind as LakeKind;
 pub use lists::{Lists, set_up};
 
 use crate::map::crew::Crew;
@@ -43,16 +47,14 @@ pub const fn level_size(level: u32) -> u32 {
 pub fn cell_km(level: u32, radius_km: f64) -> f64 {
     (1.5 * radius_km) / f64::from(level_size(level))
 }
-/// So wide, km, is what a tile of what lies reads round it (`patch::trees::Lattice::reads`), and a little.
-const READ_KM: f64 = 3.3;
-/// The finest level a world has: all of them for a planet or a big moon. A small moon's map holds its shape (`map::rock`), which its finer levels would
-/// only tell again: it has only those whose squares are wider than what a tile of what lies reads, so that it reads four of them at most; none, if not the first.
+/// So wide, km, a level's squares are at the least on the mean, for a place to read no more of them than there is room for (`patch::held::SLOTS`): it reads 3.3 km round it
+/// (`patch::trees::Lattice::reads`), and by a face's corner they are half as wide.
+const SQUARE_KM: f64 = 4.8;
+/// The finest level a world has: all of them from 1,170 km in radius on; a smaller one only those whose squares are wide enough. None, if not the first. (All of them from
+/// 300 km on till 2026-12-31: a moon of 370 km had its ground told at one place in four, and none to land on at the others, ticket 288.)
 pub fn finest(radius_km: f64) -> u32 {
-    if radius_km * 1000.0 >= crate::map::rock::ROCK_UNDER {
-        return LEVELS;
-    }
     let square_km = |l: u32| PI / 2.0 * radius_km / f64::from(level_size(l)) * f64::from(TILE);
-    (1..=LEVELS).rev().find(|l| square_km(*l) >= READ_KM).unwrap_or(0)
+    (1..=LEVELS).rev().find(|l| square_km(*l) >= SQUARE_KM).unwrap_or(0)
 }
 /// A piece of a finer level: its level (1 to `LEVELS`), its face, which along it and down it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -79,11 +81,19 @@ pub struct Planes {
     pub cells: Vec<V4<f32>>,
     pub(crate) grid: Grid,
     pub(crate) wander: Vec<V3>,
+    /// Its volcanoes as its rivers know them.
+    pub cones: cones::Cones,
+    /// Its great craters as its rivers leave them.
+    pub bowls: bowls::Bowls,
     /// Its rivers' beds as its land lets them be.
     pub(crate) beds: beds::Beds,
     /// Whether it has lake districts at all.
     pub(crate) ponds: bool,
+    /// Whether tarns lie in its mountains.
+    pub(crate) tarns: bool,
     standing: Vec<Standing>,
+    /// Its cells' rivers and streams, kept for the squares round those they were worked out for.
+    pub streams: streams::Streams,
     /// Its coarser tiles' heights, kept for the levels under them.
     pub levels: levels::Levels,
     /// Its finest tiles round whoever stands on it, for its trees and its things.
@@ -103,18 +113,25 @@ impl Planes {
         cells.extend(plan.lowered.iter().map(|v| V4::new(*v, 0.0, 0.0, 0.0)));
         // (A lid's small shields are too many to keep and ask nothing of the map: each tile draws its own.)
         let kept = Lattice::of(plan.ground.land.regime).iter().filter(|l| **l != Lattice::Shields);
-        let standing = kept.map(|l| Standing::new(*l, &small_facts(plan), crew)).collect();
-        let wander = chords::wanders(&grid, crew);
+        let standing: Vec<Standing> = kept.map(|l| Standing::new(*l, &small_facts(plan), crew)).collect();
+        let mut cones = cones::Cones::new(plan, standing.iter().flat_map(|s| &s.all), &grid);
+        let mut wander = chords::wanders(&grid, crew);
+        cones.round(plan, &grid, &mut wander, crew);
         // (Its land as its finest squares have it.)
         let mut bare = lists::numbers(plan, map, TileKey { level: finest(plan.ground.radius_km).max(1), face: 0, i: 0, j: 0 });
         bare.meant = 1;
+        let mut bowls = bowls::Bowls::new(plan, &cones, &grid);
         Planes {
-            beds: beds::Beds::new(plan, map, (&grid, &wander), (bare, &cells), crew),
+            beds: beds::Beds::new(plan, map, (&grid, &wander), (bare, &cells, &mut cones, &mut bowls), crew),
             cells,
             wander,
+            cones,
+            bowls,
             grid,
             ponds: plan.shapes.lake_share.iter().any(|v| *v > 0.0),
+            tarns: plan.shapes.tarns.iter().any(|v| *v > 0.0),
             standing,
+            streams: streams::Streams::new(),
             levels: levels::Levels::new(),
             near: near::Near::new(),
         }

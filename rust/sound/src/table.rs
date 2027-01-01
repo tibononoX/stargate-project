@@ -98,6 +98,8 @@ pub const TABLE: &[Row] = &[
     made("key", Screens, 62.0, 0.0, HAND, 0.0, 0.6),
     made("beep", Screens, 66.0, 0.0, HAND, 0.0, 0.6),
     made("step", Steps, 60.0, 0.0, OWN, 0.1, 1.0),
+    // (A drop from a cave's roof: the ear is in there with it.)
+    made("drop", Water, 50.0, 0.0, AIR, 0.0, 1.0),
     made("landing", Steps, 60.0, 0.0, OWN, 0.6, 1.0),
     // (Each of its two sides, from where it is: no width put on it; outside, the place sends it back as it does the rest; the cabin's, as loud as they are to who is in it.)
     made("engine", Jumper, 101.0, 0.0, AIR, 0.8, 1.0),
@@ -105,8 +107,12 @@ pub const TABLE: &[Row] = &[
     made("jumper's power", Jumper, 101.0, 0.0, AIR, 0.7, 1.0),
     made("jumper's pods", Jumper, 100.0, 0.0, AIR, 0.6, 1.0),
     made("jumper's lamps", Jumper, 66.0, 3.0, AIR, 0.3, 0.6),
+    // (Faster than sound: the sky torn along some of its way; over a gate's opening.)
+    made("breaks", Jumper, 136.0, 20.0, AIR, 1.0, 1.0),
     made("mode", Jumper, 52.0, 1.5, Ways { air: 0.0, body: 1.0 }, 0.8, 0.0),
     made("ramp", Jumper, 88.0, 0.0, AIR, 0.5, 1.0),
+    // (The air of one of its rooms rushing by an opening, a hundredth of a kilogram a second.)
+    made("rushing air", Jumper, 84.0, 1.0, Ways { air: 1.0, body: 0.3 }, 0.6, 0.5),
     made("wind", Wind, 0.0, 1e9, AIR, 0.2, 0.0),
     made("leaves", Wind, 0.0, 1e9, AIR, 0.0, 0.0),
     // (One that stands near: `score/trees.rs`.)

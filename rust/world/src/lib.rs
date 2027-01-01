@@ -1,30 +1,15 @@
-/// Made from `rules/` as the crate builds (`make::rules`): never by hand. What all the rules are given; then a module a rule's file.
-#[allow(unused, clippy::all, non_snake_case, non_camel_case_types)]
-pub mod given {
-    use base::num::{Pad, Part, V2, V3, V4};
-    include!(concat!(env!("OUT_DIR"), "/given.rs"));
-}
+// (The same world for every player: no clock and no chance here, nor the order of a hash, another at each start: clippy.toml.)
+#![cfg_attr(not(test), deny(clippy::disallowed_methods, clippy::disallowed_types, clippy::iter_over_hash_type))]
+// Made from `rules/` as the crates they are in are built (`land_given/build.rs`): never by hand. What all the rules are given; then a module a rule's file.
+pub use land_given as given;
+pub use land_ground as ground;
+pub use land_places as places;
+pub use land_rest::{bushPlaces, clusters, fields, gateLand, land, lies, mapCover, roof, stonesUnder, tile, under, weatherRule, winds};
 
-macro_rules! made {
-    ($($name:ident)*) => { $(
-        #[allow(unused, clippy::all, clippy::unwrap_used, non_snake_case, non_camel_case_types, non_upper_case_globals)]
-        pub mod $name {
-            use crate::given::*;
-            use base::num::*;
-            include!(concat!(env!("OUT_DIR"), "/", stringify!($name), ".rs"));
-        }
-    )* };
-}
-made!(land tile places roof under lies ground gateLand mapCover clusters bushPlaces fields stonesUnder winds);
-/// (Its rule's own name is taken by its door.)
-#[allow(unused, clippy::all, clippy::unwrap_used, non_snake_case, non_camel_case_types, non_upper_case_globals)]
-pub mod weatherRule {
-    use crate::given::*;
-    use base::num::*;
-    include!(concat!(env!("OUT_DIR"), "/weather.rs"));
-}
 pub mod bend;
+pub mod caves;
 pub mod glade;
+pub mod grown;
 pub mod kept;
 pub mod map;
 pub mod moment;
@@ -35,6 +20,7 @@ pub mod pieces;
 pub mod saved;
 pub mod sky;
 pub mod tiles;
+pub mod tried;
 pub mod strewn;
 pub mod turf;
 pub mod weather;

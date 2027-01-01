@@ -3,7 +3,7 @@ use base::sums::{atan2, length, smooth};
 use rules::vec3::{cross3, dot3};
 
 use super::nodes::{Choice, Held, Hiding, Node, Ranges};
-use super::round::{Land, Quarter, Seen};
+use super::round::{Land, Quarter, ROOM, Seen};
 use crate::map::ways::V3;
 use crate::patch::Globe;
 use crate::worlds::Placed;
@@ -24,13 +24,33 @@ pub(super) const SHOWS: [f64; 2] = [1_000_000.0, 2_500_000.0];
 const GONE: f64 = 0.02;
 const LOW: f64 = 2000.0;
 /// Not twice in so long, s: while pieces are waited for; else.
-const WAITS: [f64; 2] = [0.25, 0.03];
+pub const WAITS: [f64; 2] = [0.25, 0.03];
 /// How tall are the mountains whose shadows follow the sun, m.
 const TALL: f64 = 2000.0;
 /// So dim a light throws none.
 const DIM: f64 = 0.004;
 
 pub(super) type Matrix = [f64; 16];
+
+/// It asks for less out of sight where there is no room for all it lacks, by so much at the least each time it is drawn, for nothing under so little; for
+/// more again once all that is asked for takes less than so much of the room.
+const LESS: [f64; 2] = [0.8, 0.1];
+const MORE: [f64; 2] = [1.1, 0.75];
+/// To what share of the distances near the ground it asks for pieces out of sight, after `share`: `used` pieces the eye goes through, `aside` its own past those or
+/// lacked; whether it lacked some with no room left, whether all in sight is made. Coarser ones stand in past that (drawn again for what never came, four
+/// times a second for ever, at some gates: ticket 130).
+pub(super) fn asks(share: f64, [used, aside]: [usize; 2], (short, seen): (bool, bool)) -> f64 {
+    let (used, aside, room) = (used as f64, aside as f64, ROOM as f64);
+    if short {
+        // (About as many as there is room for: they go as the square of how far.)
+        let less = share * ((room - used).max(0.0) / aside.max(1.0)).sqrt().min(LESS[0]);
+        if less < LESS[1] { 0.0 } else { less }
+    } else if share < 1.0 && seen && used + aside < MORE[1] * room {
+        (share.max(LESS[1]) * MORE[0]).min(1.0)
+    } else {
+        share
+    }
+}
 /// Its box, in the planet's own frame: its ways right, up and away from the light, how far it reaches, where its middle is along them, of its reach. (Not on the
 /// chart, which is flat and laid anew as one goes: its turn moves what is 400 km off by a kilometre.)
 #[derive(Clone, Copy, Debug)]
@@ -53,6 +73,8 @@ struct Drawn {
 }
 #[derive(Default)]
 pub struct Shade {
+    /// How long it waits at the least before it is drawn again as the eye goes on, s, where the card cannot follow (else `WAITS`).
+    pub waits: f64,
     last: Option<Drawn>,
     /// Its pieces, if it is to be drawn this beat, and how the sun sees them from the eye.
     pub quarters: Vec<Quarter>,
@@ -130,7 +152,7 @@ impl Shade {
                 let moved = far || other || l.coming || l.of != land.broad || l.shines != shines;
                 let turned = apart(l.sun, sun) > turn(by.sun[1], (2.0 * l.sees.reach / SIDE as f64).max(by.pixel));
                 let since = by.now - l.at;
-                let draws = (!l.whole && since > WAITS[0]) || ((moved || turned) && since > WAITS[1]);
+                let draws = (!l.whole && since > WAITS[0]) || ((moved || turned) && since > WAITS[1].max(self.waits));
                 (draws, if draws { !whole } else { !l.whole || moved })
             }
         };
@@ -144,7 +166,9 @@ impl Shade {
             let from_eye = sees.from(at, &seen.axes);
             self.see = from_eye.map(|v| v as f32);
             let coming = shines && land.in_box(p, seen, &from_eye, &mut self.quarters);
-            self.owes |= coming;
+            // (By what this drawing found it lacks too: what it asked for just now and had no room for was never told, nor asked for less. Ticket 130.)
+            let whole = whole && land.broad_whole();
+            self.owes |= coming || !whole;
             self.last = Some(Drawn { eye: at, sun, at: by.now, shines, whole, coming, of: land.broad, sees });
         }
         let shows = 1.0 - smooth(SHOWS[0], SHOWS[1], high);

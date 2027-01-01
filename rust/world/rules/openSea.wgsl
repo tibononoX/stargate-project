@@ -11,9 +11,9 @@ fn seaLies(raw: f32, summer: f32, now: f32, country: f32, edge: f32, lakes: f32,
   let water: vec3f = mix(seaSeen(raw, under, px, m, k, w, d, lakes), vec3f(0.2, 0.46, 0.48), 0.7 * salt);
   // (Its ice where its water's summer stays under freezing (the map's warmth over water is its surface's: never colder for its depth), its shallows a little sooner.)
   let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, under) - 3.0 * (country - 0.5);
-  let floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, q, px);
+  let floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, q, px, 1.0 - lakes);
   // (And its winter's, where it is cold enough now: the sea's salt water later than a lake's.)
-  return vec4f(water, max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, q, px)));
+  return vec4f(water, max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, q, px, 1.0 - lakes)));
 }
 
 // A pixel of the sea before its floor is worked out, its dearest number: its climate, how much of a lake's it is, how salt, how mountainous its land, how much
@@ -85,6 +85,23 @@ fn craterFloor_(high: f32, top: f32, deep: f32, apart: f32, m: vec4f) -> f32 {
   return mix(high, min(high, fr.u_land.x - deep), max(smoothstep(40.0, 80.0, m.x), low));
 }
 
+// The same near the eye, where the land's own points say how deep it lies (deep, m, under 0 where it is dry) better than its map and its relief worked out again a pixel at a time, a metre or
+// two otherwise: grass under water by a shore, sea over its dry beach, once its bed was seen (docs/rust-plan/28-water, WA3). By how far off it is (off, m), so that nothing steps from a piece to the next.
+fn floorHere_(high: f32, top: f32, deep: f32, off: f32) -> f32 {
+  floorTold_ = 0.0;
+  if (top > fr.u_land.x + 0.5 || deep <= -59.0) {
+    return high;
+  }
+  // (None where it lies deeper than its points can tell, 256 m (made/pieces.wgsl `waterFrom`): a floor of thousands of metres told as that was some 20 degC colder than it is, and the sea ice.)
+  floorTold_ = (1.0 - smoothstep(500.0, 1500.0, off)) * (1.0 - smoothstep(150.0, 240.0, deep));
+  return mix(high, fr.u_land.x - deep, floorTold_);
+}
+
+// Whether they tell it whole (`floorTold_` 1), so that neither its map nor its relief is asked.
+fn floorWhole_(top: f32, deep: f32, off: f32) -> bool {
+  return top <= fr.u_land.x + 0.5 && deep > -59.0 && deep <= 150.0 && off <= 500.0;
+}
+
 // The colour there, and how much of it is open water: `groundAt` there, its land left out. high: how high its floor stands, m, where `seaFirst` has it needed.
 fn openSea(s: Sea_, high: f32, d: vec3f, q: vec3f, px: f32, m: vec4f, w: vec4f) -> vec4f {
   if (s.told) {
@@ -92,7 +109,11 @@ fn openSea(s: Sea_, high: f32, d: vec3f, q: vec3f, px: f32, m: vec4f, w: vec4f) 
   }
   let raw: f32 = mix(high - w.x - fr.u_land.x, m.x - w.x, s.lakes);
   if (!s.icy) {
-    let under: f32 = shallowsUnder(raw, m, s.k, w, d, s.lakes);
+    // (With its banks and its reefs for today's look and a lake's alone, which `seaSeen` asks them of.)
+    var under: f32 = raw;
+    if (s.lakes > 0.0 || fr.u_globe.w < 1.5) {
+      under = shallowsUnder(raw, m, s.k, w, d, s.lakes);
+    }
     return vec4f(mix(seaSeen(raw, under, px, m, s.k, w, d, s.lakes), vec3f(0.2, 0.46, 0.48), 0.7 * s.salt), 1.0);
   }
   let warm: f32 = m.y - fr.u_land.z * (high - m.x - fr.u_land.x);

@@ -6,20 +6,27 @@ pub mod features;
 pub mod friends;
 pub mod git;
 pub mod guess;
+pub mod heat;
 pub mod issues;
 pub mod kept;
+pub mod joined;
+pub mod laptop;
 pub mod logs;
+pub mod owners;
 pub mod machine;
 pub mod paces;
 pub mod pictured;
 pub mod place;
-pub mod pushed;
+pub mod mine;
+pub mod released;
+pub mod players;
 pub mod plans;
 pub mod prices;
 pub mod record;
 pub mod runs;
 pub mod sessions;
 pub mod steps;
+pub mod swept;
 pub mod told;
 pub mod tokens;
 pub mod turns;
@@ -52,4 +59,16 @@ pub fn mark(file: &std::path::Path) -> Option<(i64, u64)> {
 pub fn mark_of(m: &std::fs::Metadata) -> Option<(i64, u64)> {
     let at = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as i64;
     Some((at, m.len()))
+}
+
+/// How much of all this has been read since the window opened (the owner, 2026-12-30: "Overviewer takes a lot of time to open up"): what is not says so, rather than none.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Come {
+    #[default]
+    Nothing,
+    /// The turns and the computer.
+    Turns,
+    /// All but what git tells: on a full computer it is the slowest.
+    Own,
+    All,
 }

@@ -6,13 +6,14 @@
 //                  what was merged since is told so, once each time the trunk moves ("before starting each steps so they're always up to date");
 //                  and, as it commits or hands over, what is too long in the list of what is in the game, if its branch changed it; a file read by
 //                  hundreds of lines has an outline: said once a file; and with the first command after a summing up, the outlines of what was in
-//                  hand (docs/workflow/12-reading-less.md)
+//                  hand (docs/workflow/12-reading-less.md). A wait by hand is refused, and a third answer in a row that only looks is spoken of
+//                  (docs/workflow/17-nothing-done-twice.md, ND4 and ND5)
 //   Stop           commits left on a branch and told to nobody are told to the session that merges, by a note, once they are finished as far as can
 //                  be seen (the owner, 2026-12-23, of the notes for unfinished work: "Stop those notes"); and the docs are held against their
 //                  check (docsCheck.mjs), once each time the trunk has moved: what is wrong goes in a note to the docs' session
 // A guard against forgetting, not a lock: a script of a session's own is not read. Whatever goes wrong in here, the session goes on as without it.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -98,6 +99,83 @@ export function heavy(line) {
     if (isHeavy) return command.length > 160 ? `${command.slice(0, 157)}...` : command;
   }
   return undefined;
+}
+
+/** What a command begins with, past a shell's own words, the variables set for it and what times it. */
+const begins = (command) => words(command.replace(/^(?:(?:\| |do|then|else|if|while|until|!|\{|time|command|exec)\s+|[A-Za-z_]\w*=\S*\s+)+/, ''));
+/** A sleep of so many seconds is a wait. */
+const WAIT = 15;
+const UNIT = { s: 1, m: 60, h: 3600, d: 86_400 };
+/** The wait by hand in a shell line, as it was typed, or undefined: a sleep of WAIT seconds or more, or a loop round any. Not what drives an open copy, nor asks a server just started. */
+export function waitsByHand(line) {
+  if (/\bNO_TURN\s*=\s*\S/.test(line)) return undefined;
+  const all = commands(line);
+  if (all.some((c) => /\bdrive\.mjs\b|\blocalhost\b|\b127\.0\.0\.1\b/.test(c))) return undefined;
+  let loops = 0;
+  for (const command of all) {
+    if (/^(while|until|for|foreach)\b/i.test(command)) loops++;
+    const w = begins(command);
+    if (/^(bash|sh)$/.test(w[0] ?? '') && /^-l?c$/.test(w[1] ?? '')) {
+      const inner = waitsByHand(w[2] ?? '');
+      if (inner) return inner;
+    }
+    const slept = /^sleep$/.test(w[0] ?? '') ? w.slice(1).reduce((s, x) => { const m = /^([\d.]+)([smhd]?)$/.exec(x); return s + (m ? m[1] * (UNIT[m[2]] ?? 1) : 0); }, 0)
+      : /^start-sleep$/i.test(w[0] ?? '') ? Number(w.find((x) => /^[\d.]+$/.test(x)) ?? 0) / (w.some((x) => /^-m/i.test(x)) ? 1000 : 1)
+      : undefined;
+    if (slept !== undefined && (loops || slept >= WAIT)) return command.slice(0, 160);
+    if (/^(done|\})/.test(command)) loops = Math.max(0, loops - 1);
+  }
+  return undefined;
+}
+const WAITED = (command) => `Not run: a wait by hand, "${command}". Your job tells you as it ends: go on with the next piece, or end your turn. What must be waited for otherwise goes in the background (run_in_background).`;
+
+const LOOKS = /^(cd|grep|rg|cat|head|tail|nl|ls|wc|find|sort|uniq|cut|tr|awk|echo|printf|stat|file|tree|pwd|true|sed|git|node)$/;
+const GIT_LOOKS = /^(log|show|diff|status|grep|blame|ls-files|ls-tree|rev-parse|rev-list|branch|cat-file)$/;
+/** Whether a shell line only looks: at files, or at what git has. */
+export function onlyLooks(line) {
+  const all = commands(line, true);
+  return all.length > 0 && all.every((command) => {
+    if (/(^|[^2&=-])>(?!\s*(&|\/dev\/null))/.test(command.replace(/"[^"]*"|'[^']*'/g, ''))) return false;
+    const w = begins(command);
+    if (!w.length || /^(for|done|fi)$/.test(w[0])) return true;
+    if (!LOOKS.test(w[0])) return false;
+    if (w[0] === 'sed') return !w.some((x) => /^-[a-z]*i/.test(x));
+    if (w[0] === 'find') return !w.some((x) => /^-(delete|exec)/.test(x));
+    if (w[0] === 'git') return GIT_LOOKS.test(w.slice(1).filter((x, i, a) => !x.startsWith('-') && a[i - 1] !== '-C')[0] ?? '');
+    return w[0] !== 'node' || /(^|[\\/])piece\.mjs$/.test(w[1] ?? '');
+  });
+}
+/** How many answers in a row, the last ones of a conversation's record, only looked: each may ask for several things at once, and is written a line a thing. */
+export function looksInARow(lines) {
+  const answers = [];
+  for (const l of lines) {
+    if (l.isSidechain) continue;
+    const content = l.message?.content;
+    if (l.type === 'user' && !(Array.isArray(content) && content.some((c) => c.type === 'tool_result'))) answers.push({ looks: false });
+    if (l.type !== 'assistant' || !Array.isArray(content)) continue;
+    const asks = content.filter((c) => c.type === 'tool_use');
+    if (!asks.length) continue;
+    const looks = asks.every((c) => /^(Read|Grep|Glob)$/.test(c.name) || (c.name === 'Bash' && onlyLooks(String(c.input?.command ?? ''))));
+    const same = answers.find((a) => a.id && a.id === l.message.id);
+    if (same) same.looks &&= looks; else answers.push({ id: l.message.id, looks });
+  }
+  const till = answers.findLastIndex((a) => !a.looks);
+  return answers.length - 1 - till;
+}
+const TAIL = 400_000;
+/** Said at the third such answer in a row, once between two summings up; it refuses nothing. */
+export function looksTold(mark, line, record) {
+  if (!record || !onlyLooks(line) || (existsSync(mark) && readFileSync(mark, 'utf8').split('\n').includes('looks'))) return undefined;
+  const size = statSync(record, { throwIfNoEntry: false })?.size;
+  if (!size) return undefined;
+  const last = Buffer.alloc(Math.min(size, TAIL));
+  const file = openSync(record, 'r');
+  try { readSync(file, last, 0, last.length, size - last.length); } finally { closeSync(file); }
+  const lines = last.toString('utf8').split('\n').flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
+  if (looksInARow(lines) < 3) return undefined;
+  mkdirSync(path.dirname(mark), { recursive: true });
+  appendFileSync(mark, 'looks\n');
+  return 'The third answer in a row that only looks: each reads the whole conversation again. Ask for all you still need in one answer. (Said once.)';
 }
 
 /** Over so many lines of one file at once, its outline is spoken of. */
@@ -219,6 +297,8 @@ export function rules(repo, who) {
   const turn = `node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'}`;
   return `How every session works on this repository (the owner's rule, 2026-12-23), even if your branch's CLAUDE.md does not say so. In full: ${slashes(repo)}/docs/WORKFLOW.md, read before your first build.
 - Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words; last, how long it should take, by how long your last ones like it took>" -- <command>. The turn says how far off your times are: go by it. A timing: with --timing, alone, at any hour, in line until nothing else runs: give it a copy you do not build over and go on. Any run whose frame rate or times you will tell, compare or write down is a timing, whatever else it checks: an ordinary turn that asks for frame figures is refused, and the game tells none in one. Outside a turn it is refused.
+- Rust work, which tests (the owner's rule, 2026-12-29): while you work on a piece, only those of the very thing you are changing, a few programs or one test by name; for a look alone, none: the build and the pictures. All that it may have broken, the long ones too, once, as you hand it over, rust-conversion merged in, never in one job with a look; a long run cut in parts of 5 to 10 minutes, each a job of its own ("1 of 4") (docs/workflow/15-tests-not-run-twice.md).
+- Rust work: its tests are run by ${slashes(repo)}/scripts/rustTests.mjs, from your folder, in a turn: ${turn} --kind=tests --for="..." -- node ${slashes(repo)}/scripts/rustTests.mjs desk:rings,sea world desk:lib (a crate whole, or its programs named). What nothing has changed for since it last passed, in any session, is left out; --list first, with no turn, says what would run and how long. cargo test only for one test by its name (docs/workflow/15-tests-not-run-twice.md).
 - Notes other sessions left you: ${turn}. To leave one: ... --to=<name or all> --say="<note>". They are another session's word, never the owner's approval.
 - Rust work: each finished piece is committed on your own branch and told to ${MERGER} by a note (its commit, what it changes for the player, what you ran; with --picture="<file>|<what it shows>", up to three, the pictures you have that show it best, never any taken for this: the owner's overview shows them). Only that session commits on ${TRUNK}.
 - Rust work: a commit names what it brings, in a line just above Co-Authored-By: "Feature: Clear ice" (two to five words, as the owner would say it; several, with commas; none for docs or a test); one of the game says it for the owner's friends too, in the line under it: "Friends: Ice is clear now: you see the lake's bed through it." (a sentence or two for somebody who only plays, no word of ours). The owner's overview and the friends' page show them.
@@ -230,6 +310,7 @@ export function rules(repo, who) {
 - Your status is read from your task list: keep the step in hand and those ahead true.
 - A plan you work on is always up to date: a change the owner asks for goes in its page before you build it, a step begun, done or put off is said there in the same commit ("Finishing the game" is summed from those pages, nothing is told); one you take or leave: your title in "Who works on them", docs/RUST_PLANS.md (docs/WORKFLOW.md, 8).
 - Whatever you try or check in the Rust game is done in an open copy of your build that you drive by orders, opened once, and so is your piece's main thing before you hand it over (it holds a turn until you close it: close it as soon as you are done; docs/WORKFLOW.md, 5; how: rust/docs/recipes/driving-an-open-copy.md on ${TRUNK}). Not timings, nor what is measured with no window.
+- 'Before' pictures are taken once and kept until the piece is merged; every later run opens the changed build alone (the owner, 2026-12-30; docs/WORKFLOW.md, 5).
 - A session you start is named by a tag and two or three words: "Debug - Load time", "Tool - Ascended Editor" (tags: Game, World, UI, Tool, Debug, Doc). Once its work is merged and checked, ${MAIN} has it deleted: leave nothing uncommitted, and what others need in the docs.
 - A ticket you mended is closed by you, once the mend is in rust-conversion: \`fixed\` (scripts/issue.mjs), saying how it was checked, if you tested it and looked at it yourself, in an open copy where it is seen or felt; no approval asked. \`review\` only what you could not check, saying which and why. A \`say\` alone moves nothing (docs/WORKFLOW.md, 8).
 - Clear up after yourself: what you made and nothing waits for any more (old copies of the game, builds for a try, pictures and worlds of a check, downloads) is deleted at once, at the latest when your piece is merged: in your folder under F:/devWeb/stargate-build, your scratchpad, any throwaway worktree. Kept: the build you work with, and what the owner has still to look at, hear or try. Only your own, by its full path, looked at first (docs/WORKFLOW.md, 4).
@@ -317,7 +398,9 @@ function docsHeld(repo, turns) {
     wrong = e.stdout.trim();
   }
   writeFileSync(mark, JSON.stringify({ tip, wrong }));
-  if (!wrong || wrong === last.wrong) return;
+  // (Its last line counts the pages, and changes at nearly every merge.)
+  const faults = (told) => (told ?? '').split('\n').slice(0, -1).join('\n');
+  if (!wrong || (last.wrong && faults(wrong) === faults(last.wrong))) return;
   const lines = wrong.split('\n');
   const shown = lines.length > 12 ? [...lines.slice(0, 10), '...', lines.at(-1)] : lines;
   appendFileSync(path.join(turns, 'notes.jsonl'), `${JSON.stringify({ at: Date.now(), from: 'docs-check', to: DOCS, text: `(Left by itself: the docs of ${TRUNK} at ${tip.slice(0, 8)}, by scripts/docsCheck.mjs.)\n${shown.map((l) => `- ${l.slice(0, 220)}`).join('\n')}` })}\n`);
@@ -391,60 +474,57 @@ const landed = ({ used, resets }) => `The Claude plan is nearly used up, for eve
 - Finish the piece in hand, as good as ever, its tests and its look in the open copy with it; commit, and hand it over. One too long to end: bring it to where it holds, commit it on your branch, and write in its plan's page what the next one needs.
 - Begin nothing after it: say in one line what is next. What the owner asks of you meanwhile is done, once they are told how little is left.
 - The plan starts again on ${new Date(resets).toLocaleString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}: from then on, all as before.`;
-/** Whether all are to ease. */
-const EASES = ['tight', 'save'];
-const percent = (tenths) => `${tenths / 10} %`;
-/** What a session may take of today's plan and has taken, by the overview, tenths of a percent, and how far that is: 0, 1 past half, 2 all of it. Only where all are to ease: else what
- *  one leaves another takes. */
-function amount(p, id) {
-  const [may, gone] = p.shares?.[id] ?? [p.another, 0];
-  return EASES.includes(p.level) && may > 0 ? { may, gone, far: gone >= may ? 2 : gone * 2 >= may ? 1 : 0 } : undefined;
-}
-/** Whether the owner favours it in the turns' line (theirs alone to write): those keep their pace, the others ease. */
-const favours = (turns, who) => {
-  try {
-    return JSON.parse(readFileSync(path.join(turns, 'favour.json'), 'utf8')).whos.includes(who);
-  } catch {
-    return false;
-  }
-};
-/** What a session is told of the plan's pace (the owner, 2026-12-24: "Some kind of automatic throttling of each sessions"), or undefined: as it starts, `anew`, unless all is as usual;
- *  then each time the level changes, and as half and all of its day's amount is gone. The overview reckons it (rust/overview/src/view/pace.rs, week.rs); the landing alone is known
- *  without it. */
-export function paceTold(turns, id, who, now, anew = false) {
-  if (!/^[\w-]+$/.test(id ?? '')) return undefined;
-  const told = readings(turns);
-  const starts = told.at(-1)?.resets ?? 0;
+/** Which sessions go on where the plan has not enough for all, in the owner's order (2026-12-30, "Build all three"; docs/workflow/9-tokens.md): the overview says which wait. */
+const GOES = `yours goes on, by the owner's order of the sessions, while others wait: all the care each piece needs, the next step of what is agreed too.
+- ${ORDER}. Nothing nobody asked for.
+- ${SAVED}`;
+const waits = (id) => `there is not enough for all, and by the owner's order of the sessions yours waits. So:
+- Finish the piece in hand with all the care it needs, however long it takes: its tests, its look in the open copy; commit it and hand it over.
+- Begin nothing after it. What the owner asks of you themself is done at once, as ever: this waits for nothing.
+- Then, if a step of what they agreed is left, say in one line which, start this in the background and end your turn: node ${slashes(import.meta.dirname)}/planTurn.mjs ${id}
+  It ends once there is room, which wakes you: go on with that step then. Nothing agreed left: just end your turn.
+- ${SAVED}`;
+/** What the overview reckoned last, or undefined: none written, one in the middle of it, an old one, one of the week before `starts`. */
+export function paceNow(turns, starts, now) {
   let p;
   try {
     p = JSON.parse(readFileSync(path.join(turns, 'pace.json'), 'utf8'));
-  } catch { /* none written, or in the middle of it */ }
-  // (An old one says nothing, nor one of the week before.)
-  if (p && (!(now - p.at < PACE_OLD) || (p.at < starts && starts <= now))) p = undefined;
+  } catch {
+    return undefined;
+  }
+  return !(now - p.at < PACE_OLD) || (p.at < starts && starts <= now) ? undefined : p;
+}
+/** When the plan last told of starts again, 0 if none was. */
+export const startsAgain = (turns) => readings(turns).at(-1)?.resets ?? 0;
+/** What a session is told of the plan's pace (the owner, 2026-12-24: "Some kind of automatic throttling of each sessions"), or undefined: as it starts, `anew`, unless all is as usual;
+ *  then each time that changes. The overview reckons it (rust/overview/src/view/pace.rs, week.rs, order.rs); the landing alone is known without it. */
+export function paceTold(turns, id, now, anew = false) {
+  if (!/^[\w-]+$/.test(id ?? '')) return undefined;
+  const told = readings(turns);
+  let p = paceNow(turns, told.at(-1)?.resets ?? 0, now);
   const mark = path.join(turns, 'paced', id);
-  // (The level it was told, since when the day was counted, how far its amount was. A mark of before 2026-12-26 has other figures: told anew.)
-  const [last, from, far] = existsSync(mark) ? readFileSync(mark, 'utf8').split(' ') : ['usual'];
+  const last = existsSync(mark) ? readFileSync(mark, 'utf8').split(' ')[0] : 'usual';
+  const kept = (what) => {
+    mkdirSync(path.dirname(mark), { recursive: true });
+    writeFileSync(mark, what);
+  };
   const land = landing(told, p, last === 'land', now);
   if (land) {
     if (last === 'land' && !anew) return undefined;
-    mkdirSync(path.dirname(mark), { recursive: true });
-    writeFileSync(mark, `land 0 ${now}`);
+    kept('land');
     return landed(land);
   }
   // (Landed, and nobody reckons a pace: it goes on all the same.)
   if (!p && last === 'land') p = { level: 'usual', at: now };
   if (!p || !Object.hasOwn(PACES, p.level)) return undefined;
-  const mine = amount(p, id);
-  const further = mine && mine.far > (Number(from) === p.from ? Number(far) : 0);
-  if (last === p.level && !further && !(anew && p.level !== 'usual')) return undefined;
-  mkdirSync(path.dirname(mark), { recursive: true });
-  writeFileSync(mark, `${p.level} ${p.from ?? 0} ${mine?.far ?? 0}`);
-  const yours = mine ? ` Yours may take ${percent(mine.may)} of it today; ${mine.gone ? percent(mine.gone) : 'nothing'} is gone.` : '';
-  if (last === p.level && !anew) return `The Claude plan's pace:${yours}${mine.far > 1 ? ' That is all of it: finish the piece in hand and hand it over; another today only if the owner asks for it.' : ' That is half of it, or more.'}`;
-  if (last === 'land') return `The Claude plan is no longer about to be used up: go on with your work.${p.level === 'usual' ? '' : `${yours} Its pace now: ${PACES[p.level]}`}`;
-  // (`who` is asked only now: it may take git, and this runs before every command.)
-  const does = EASES.includes(p.level) && favours(turns, who()) ? `keep your pace: the owner favours your kind of session, the others ease.\n- ${SAVED}` : PACES[p.level];
-  return `The Claude plan's pace, for every session (docs/workflow/9-tokens.md, "By the plan's pace"): ${p.used} % used, ${p.day} % in the last 24 hours, ${p.may} % a day would reach the owner's goal of ${p.goal} %.${yours} So ${does}`;
+  const half = p.half > now;
+  const is = half ? 'half' : p.waits ? (p.waits.includes(id) ? 'waits' : 'goes') : p.level;
+  if (last === is && !(anew && is !== 'usual')) return undefined;
+  kept(is);
+  const until = half && new Date(p.half).toLocaleString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
+  const does = is === 'waits' ? waits(id) : is === 'goes' ? GOES : half ? `until ${until} all that is used counts half on the plan, and whole after: what is agreed is best done now, the heaviest first. And ${PACES.more}` : PACES[is];
+  if (last === 'land') return `The Claude plan is no longer about to be used up: go on with your work.${is === 'usual' ? '' : ` Its pace now: ${does}`}`;
+  return `The Claude plan's pace, for every session (docs/workflow/9-tokens.md, "By the plan's pace"): ${p.used} % used, ${p.day} % in the last 24 hours, ${p.may} % a day would reach the owner's goal of ${p.goal} %. So ${does}`;
 }
 
 /** What Claude Code is answered for one event, or undefined. */
@@ -481,6 +561,8 @@ export function answer(event, repo, turns) {
       writeFileSync(kept, said);
     }
     const command = heavy(line);
+    const waited = !command && !event.tool_input?.run_in_background && waitsByHand(line);
+    if (waited) return { hookSpecificOutput: { hookEventName: kind, permissionDecision: 'deny', permissionDecisionReason: WAITED(waited) } };
     if (!command) {
       // (Read from git's own file, at no cost to speak of: this runs before every command.)
       const tip = trunkTip(repo);
@@ -489,7 +571,8 @@ export function answer(event, repo, turns) {
       const main = kept && !event.agent_id;
       const list = main && /\bcommit\b|turn\.mjs/.test(line) && gameTold(event.cwd);
       const wide = main && outlineTold(repo, `${read}.told`, line, event.cwd);
-      const plan = main && [wide, list, planAsked(repo, turns, own, Date.now()), paceTold(turns, event.session_id, name, Date.now())].filter(Boolean).join('\n\n');
+      const looks = main && looksTold(`${read}.told`, line, event.transcript_path);
+      const plan = main && [wide, looks, list, planAsked(repo, turns, own, Date.now()), paceTold(turns, event.session_id, Date.now())].filter(Boolean).join('\n\n');
       // (With the first command, not at the start: what is said there is nearly as long as it may be.)
       const due = main && existsSync(`${read}.due`);
       if (due) rmSync(`${read}.due`, { force: true });
@@ -512,7 +595,7 @@ export function answer(event, repo, turns) {
     mkdirSync(path.dirname(read), { recursive: true });
     writeFileSync(`${read}.due`, '');
   }
-  if (kind === 'SessionStart') return { hookSpecificOutput: { hookEventName: kind, additionalContext: [[rules(repo, name()), lacks()].filter(Boolean).join('\n- '), paceTold(turns, event.session_id, name, Date.now(), true)].filter(Boolean).join('\n\n') } };
+  if (kind === 'SessionStart') return { hookSpecificOutput: { hookEventName: kind, additionalContext: [[rules(repo, name()), lacks()].filter(Boolean).join('\n- '), paceTold(turns, event.session_id, Date.now(), true)].filter(Boolean).join('\n\n') } };
   if (kind === 'Stop') {
     docsHeld(repo, turns);
     const on = branch();

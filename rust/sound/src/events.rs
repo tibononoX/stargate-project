@@ -5,7 +5,11 @@ use base::glam::Vec3;
 use rules::gate::CueName;
 
 use crate::boots;
-use crate::craft::{Does, Engine, Shot, THROUGH_WALLS};
+use crate::craft::breaks::Breaks;
+use crate::craft::rush::{self, Rush};
+use crate::craft::travels::{Path, Watched};
+use crate::craft::voice::Voice;
+use crate::craft::{Does, Engine, Ship, Shot, THROUGH_WALLS};
 use crate::foley::{Ground, Hit, HitKind};
 use crate::grains::Take;
 use crate::made::{ClipPlay, Drive, Gen};
@@ -58,6 +62,22 @@ pub fn of_cue(name: CueName, n: Option<usize>, pick: u32) -> (&'static str, &'st
         Death => ("death", "stargate/death", From::Gate),
         StartAutoDial => ("auto dial", "ui/startAutoDial", From::Screen),
     }
+}
+/// A drop from a cave's roof falls in the water on its stone: the tap, and the bubble that rings in it, a smaller one after it at times.
+pub fn drop_falls(h: &mut Hearing, at: [f64; 3], seed: u32) -> Ticket {
+    let t = drop_of(seed, crate::RATE);
+    let by = 7.0 * (crate::dsp::Noise::new(seed ^ 0x3c1).share() - 0.6);
+    h.play("drop", Some(at), by, Gen::Take(t), false)
+}
+pub fn drop_of(seed: u32, rate: f32) -> Take {
+    let mut t = Take::new(seed, 0.3, rate);
+    let (radius, more) = (t.scaled([0.0012, 0.0034]), t.between(0.0, 1.0));
+    t.burst(0.0, 0.5, 0.0015, [1200.0, 9000.0], 0.0002);
+    t.bubble(0.004, 1.0, radius, 0.1, 0.35);
+    if more < 0.6 {
+        t.bubble(0.02 + 0.05 * more, 0.45, radius * (0.5 + 0.4 * more), 0.15, 0.45);
+    }
+    t
 }
 /// A clip of a row played from a place (none: at the ear), from `start` s into it. None if the clip is not there.
 pub fn clip(h: &mut Hearing, row: &str, path: &str, at: Option<[f64; 3]>, start: f32, looped: bool) -> Option<Ticket> {
@@ -198,15 +218,43 @@ impl GateLoops {
     }
 }
 /// The jumper (`craft`): its two sides from outside, or from its cabin, by how hard it strains and how hard the air presses on it; what it does that is heard once.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Jumper {
     sides: Option<(Whence, [Ticket; 2])>,
+    /// The rush of it as it goes by one.
+    rush: Option<Ticket>,
+    /// Whether it breaks through the speed of sound; what it did, its sound on its way; how high that is heard; how often it has been heard to rip the sky.
+    watched: Watched,
+    path: Path,
+    pitch: f32,
+    broke: u32,
     more: More,
+    /// Another ship than the one heard till now.
+    other: bool,
+    /// The figures what lasts of it was begun by.
+    voice: Option<Voice>,
     /// What it did as it was last told, its ramp's sound on its way.
     did: Option<Does>,
     ramp: [Option<Ticket>; 2],
+    /// Its power's, up or down.
+    power: [Option<Ticket>; 2],
     /// What of it is heard once from within it, or by who follows it: turned with it as it goes.
     once: [Option<Once>; 8],
+    /// The air that rushes by an opening of it.
+    leaks: Option<Ticket>,
+}
+/// What goes by an opening of a ship, for who is aboard: how much, kg/s, how big the opening is, m²; where it is, to its left, over one, to its nose; how much of a shut door is before it, 0 to 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Leaks {
+    pub kg: f32,
+    pub wide: f32,
+    pub off: [f64; 3],
+    pub behind: f32,
+}
+/// Behind a shut door aboard a sound is so much quieter, dB, and keeps its highs to so many Hz.
+const DOOR_SHUT: (f32, f32) = (14.0, 450.0);
+fn behind(by: f32, cut: f32) -> (f32, f32) {
+    (-DOOR_SHUT.0 * by, if by > 0.0 { cut.min(20_000.0 * (DOOR_SHUT.1 / 20_000.0).powf(by)) } else { cut })
 }
 /// One of those: from where it is heard; to its left, over it, to its nose.
 #[derive(Clone, Copy, Debug)]
@@ -235,10 +283,16 @@ pub struct More {
     pub moves: f32,
     pub open: f32,
     pub followed: bool,
+    /// How fast it goes and which way, m/s, on the planet.
+    pub goes: [f64; 3],
+    /// Which ship it is.
+    pub ship: Ship,
+    /// How much of a shut door is between who is aboard and its ramp or its hatch, 0 to 1.
+    pub behind: f32,
 }
 impl Default for More {
     fn default() -> More {
-        More { left: [1.0, 0.0, 0.0], nose: [0.0, 0.0, 1.0], pods: None, moves: 0.0, open: 0.0, followed: false }
+        More { left: [1.0, 0.0, 0.0], nose: [0.0, 0.0, 1.0], pods: None, moves: 0.0, open: 0.0, followed: false, goes: [0.0; 3], ship: Ship::Jumper, behind: 0.0 }
     }
 }
 /// From where it is heard: outside, through the air; in its cabin; outside, by who flies it.
@@ -248,20 +302,22 @@ enum Whence {
     Within,
     Followed,
 }
-/// m from its middle to each of its pods; from its middle back to its ramp.
-const PODS: f64 = 1.9;
-const HINGE: f64 = 3.5;
 /// Followed, it is heard so much under what it is at a metre, dB: as some fifteen metres off, wherever the camera is.
 const FOLLOWED: f32 = -19.0;
 /// Its left side and its right as it lasts: from within, the ways to them; else its pods.
-fn sides_off(from: Whence, k: usize) -> [f64; 3] {
+fn sides_off(ship: Ship, from: Whence, k: usize) -> [f64; 3] {
     let side = if k == 0 { 1.0 } else { -1.0 };
-    if from == Whence::Within { [0.94 * side, 0.0, -0.34] } else { [PODS * side, 0.0, 0.0] }
+    if from == Whence::Within { [0.94 * side, 0.0, -0.34] } else { [ship.own().sides * side, 0.0, 0.0] }
 }
 impl Jumper {
     /// More of how it is now, for what is told next.
     pub fn more(&mut self, more: More) {
+        self.other |= more.ship != self.more.ship;
         self.more = more;
+    }
+    /// Which ship is heard.
+    pub fn ship(&self) -> Ship {
+        self.more.ship
     }
     fn from(&self, j: &JumperNow) -> Whence {
         if self.more.followed {
@@ -273,7 +329,34 @@ impl Jumper {
         }
     }
     pub fn set(&mut self, h: &mut Hearing, j: &JumperNow, seed: u32) {
+        let (own, from) = (self.more, self.from(j));
+        let through = self.watched.told(Vec3::from(own.goes.map(|v| v as f32)).length(), h.sound_goes());
+        self.path.told(h.now(), j, &own, through);
+        self.pitch = 1.0;
+        let sound = h.sound_goes().filter(|_| from == Whence::Outside);
+        let Some(sound) = sound else {
+            self.path.forget();
+            return self.set_as(h, j, seed);
+        };
+        // (Through the air it is heard as it was when that left it.)
+        let Some(a) = self.path.arrives(h.ear_at(), sound, h.now()) else { return self.silent(h) };
+        (self.more, self.pitch) = (a.more, a.pitch);
+        if a.rips {
+            self.rips(h, &a.now, seed);
+        }
+        self.set_as(h, &a.now, seed);
+        self.more = own;
+    }
+    /// Nothing of what lasts of it is heard.
+    fn silent(&mut self, h: &mut Hearing) {
+        let sides = self.sides.take().into_iter().flat_map(|s| s.1);
+        sides.chain(self.rush.take()).for_each(|t| h.stop(t));
+    }
+    fn set_as(&mut self, h: &mut Hearing, j: &JumperNow, seed: u32) {
         let m = self.more;
+        if std::mem::take(&mut self.other) {
+            self.gone(h);
+        }
         // (Its pods, where they are not told: out as it goes fast.)
         let pods = m.pods.unwrap_or(if j.press > 0.02 { 1.0 } else { 0.0 });
         let d = Drive { a: j.strain, b: j.press, c: j.up, d: pods, e: m.moves, f: m.open };
@@ -282,13 +365,19 @@ impl Jumper {
         if j.up > 0.5 {
             h.jumper_by(j.at, self.from(j) != Whence::Outside);
         }
-        if self.sides.map(|s| s.0) != want {
+        // (Its figures changed, in a tool: what lasts begins anew by them, the one dying away under the other.)
+        let voice = h.own().ship(m.ship);
+        let anew = self.voice.replace(voice) != Some(voice);
+        if anew {
+            self.rush.take().into_iter().for_each(|t| h.stop(t));
+        }
+        if anew || self.sides.map(|s| s.0) != want {
             // (Those heard from elsewhere go as these come.)
             let were = self.sides.take();
             self.sides = want.map(|from| {
                 let side = |k: usize| {
-                    let g = Gen::Engine(Engine::new(h.clips(), k, from == Whence::Within, seed, crate::RATE).as_it_is(d));
-                    let way = self.way(h, j, from, sides_off(from, k));
+                    let g = Gen::Engine(Engine::of((m.ship, &voice), h.clips(), k, from == Whence::Within, seed, crate::RATE).as_it_is(d));
+                    let way = self.way(h, j, from, sides_off(m.ship, from, k));
                     match from {
                         Whence::Outside => h.play("engine", Some(way), 0.0, g, true),
                         Whence::Within => h.with_one("cabin", way, (0.0, 20_000.0), g, true),
@@ -306,16 +395,44 @@ impl Jumper {
             };
             h.turned(o.ticket, self.way(h, j, o.from, o.off));
         }
+        self.rushes(h, j, seed);
         let Some((from, sides)) = self.sides else { return };
         for (k, t) in sides.into_iter().enumerate() {
-            let way = self.way(h, j, from, sides_off(from, k));
+            let way = self.way(h, j, from, sides_off(m.ship, from, k));
             if from == Whence::Outside {
-                h.moved(t, way)
+                h.moved(t, way);
+                h.goes(t, m.goes, self.pitch);
             } else {
                 h.turned(t, way)
             }
             h.drive(t, d);
         }
+    }
+    /// Going by one who stands outside, near and fast: the rush of it.
+    fn rushes(&mut self, h: &mut Hearing, j: &JumperNow, seed: u32) {
+        let ear = h.ear_at();
+        let at = Vec3::from(std::array::from_fn::<f32, 3, _>(|k| (j.at[k] - ear[k]) as f32));
+        let goes = Vec3::from(self.more.goes.map(|v| v as f32));
+        if !rush::is_fast(goes) || self.sides.is_none_or(|s| s.0 != Whence::Outside) {
+            self.rush.take().into_iter().for_each(|t| h.stop(t));
+            return;
+        }
+        let d = rush::rushes(at, goes);
+        let ship = self.more.ship;
+        let passing = h.own().ship(ship).passing;
+        let t = *self.rush.get_or_insert_with(|| h.play("engine", Some(j.at), passing, Gen::Rush(Rush::new(ship, d, seed, crate::RATE)), true));
+        h.moved(t, j.at);
+        h.goes(t, self.more.goes, self.pitch);
+        h.drive(t, d);
+    }
+    /// Faster than sound: the sky ripped open, as it breaks through or its sound comes all at once; for those outside it alone (the owner, 2026-12-28), never who flies it.
+    fn rips(&mut self, h: &mut Hearing, j: &JumperNow, seed: u32) {
+        let ear = h.ear_at();
+        let off = Vec3::from(std::array::from_fn::<f32, 3, _>(|k| (j.at[k] - ear[k]) as f32)).length();
+        self.broke = self.broke.wrapping_add(1);
+        let sky = Breaks::new(self.more.ship, off, seed ^ self.broke.wrapping_mul(0x9e37_79b9), crate::RATE);
+        let faster = h.own().ship(self.more.ship).faster;
+        h.play("breaks", Some(j.at), faster, Gen::Breaks(sky), false);
     }
     /// Where something of it is, so far to its left, over it and to its nose (m); or the way to it, for who is in it or follows it.
     fn way(&self, h: &Hearing, j: &JumperNow, from: Whence, [left, over, nose]: [f64; 3]) -> [f64; 3] {
@@ -337,35 +454,85 @@ impl Jumper {
             if matches!(shot, Shot::Ramp | Shot::RampStops) {
                 self.ramp.iter_mut().filter_map(Option::take).for_each(|t| h.stop(t));
             }
+            let power = matches!(shot, Shot::PowersUp | Shot::PowersDown);
+            if power {
+                // (Turned off as it came up, or on as it went down: what was heard of that is over.)
+                self.power.iter_mut().filter_map(Option::take).for_each(|t| h.stop(t));
+                if from == Whence::Within {
+                    self.shot_heard(h, j, from, Shot::Keys);
+                }
+            }
             let sounds = self.shot_heard(h, j, from, shot);
             if shot == Shot::Ramp {
                 self.ramp = sounds;
+            } else if power {
+                self.power = sounds;
             }
         });
+    }
+    /// The air that rushes by an opening of it now, for who is aboard; none does, or he is out of it: none.
+    pub fn leaks(&mut self, h: &mut Hearing, now: Option<Leaks>, seed: u32) {
+        let told = now.and_then(|l| Some((l, crate::craft::leak::heard(l.kg, l.wide)?)));
+        let Some((l, [db, hz])) = told else {
+            return self.leaks.take().into_iter().for_each(|t| h.stop(t));
+        };
+        let way = {
+            let ([lx, ly, lz], [nx, ny, nz]) = (self.more.left, self.more.nose);
+            let up = [ny * lz - nz * ly, nz * lx - nx * lz, nx * ly - ny * lx];
+            std::array::from_fn(|k| self.more.left[k] * l.off[0] + up[k] * l.off[1] + self.more.nose[k] * l.off[2])
+        };
+        let (less, cut) = behind(l.behind, 20_000.0);
+        let new = || crate::craft::leak::Leak::new(hz, seed);
+        let t = *self.leaks.get_or_insert_with(|| h.with_one("rushing air", way, (db + less, cut), Gen::Leak(new()), true));
+        h.turned(t, way);
+        h.louder(t, db + less);
+        h.drive(t, Drive { a: hz, ..Drive::default() });
+    }
+    /// Its screens change, for who is in its cabin (a ship with no sound for it: nothing).
+    pub fn screens(&mut self, h: &mut Hearing, j: &JumperNow) {
+        self.touched(h, j, Shot::Screen);
+    }
+    /// A key of its panel, or its screen: heard by who is aboard alone.
+    pub(crate) fn touched(&mut self, h: &mut Hearing, j: &JumperNow, shot: Shot) {
+        if self.from(j) == Whence::Within {
+            self.shot_heard(h, j, Whence::Within, shot);
+        }
     }
     /// What of it is heard once: from each of its sides where it has two, from where it is on it, or round who is in it.
     fn shot_heard(&mut self, h: &mut Hearing, j: &JumperNow, from: Whence, shot: Shot) -> [Option<Ticket>; 2] {
         let (row, name, aboard, clear) = shot.told();
-        let ([left, over, nose], two) = shot.from_within();
-        let ramp = matches!(shot, Shot::Ramp | Shot::RampStops);
+        let (ship, own) = (self.more.ship, self.more.ship.own());
+        let set = h.own().ship(ship).once(shot);
+        let ([left, over, nose], two) = shot.from_within(ship);
+        let hatch = matches!(shot, Shot::Ramp | Shot::RampStops | Shot::Slide);
+        // (Its other door is heard by who is aboard alone.)
+        if shot == Shot::Door && from != Whence::Within {
+            return [None; 2];
+        }
         [0, 1].map(|k| {
             if k == 1 && !two {
                 return None;
             }
             let side = if k == 0 { 1.0 } else { -1.0 };
-            let clip = h.clips().find(&if two { format!("{name} {k}") } else { name.to_string() })?;
+            let clip = h.clips().find(&ship.recording(&if two { format!("{name} {k}") } else { name.to_string() }))?;
             let source = Gen::Clip(ClipPlay { clip, at: 0.0, pitch: 1.0, looped: false });
             // (Of its two sides, each its half.)
-            let half = if two { -3.0 } else { 0.0 };
+            let half = if two { -3.0 } else { 0.0 } + set;
             let off = match from {
-                Whence::Within => [left * side, over, nose],
-                _ if ramp => [0.8 * side, 0.0, -HINGE],
-                _ => [PODS * side, 0.0, 0.0],
+                Whence::Within => [if hatch { own.way_in_within.0[0] } else { 0.0 } + left * side, over, nose],
+                _ if hatch => {
+                    let ([x, y, z], each) = own.way_in;
+                    [x + each * side, y, z]
+                }
+                _ => [own.sides * side, 0.0, 0.0],
             };
             let way = self.way(h, j, from, off);
             let ticket = match from {
                 Whence::Outside => return Some(h.play(row, Some(way), half, source, false)),
-                Whence::Within => h.with_one(row, way, (half + aboard, if clear { 20_000.0 } else { THROUGH_WALLS }), source, false),
+                Whence::Within => {
+                    let (less, cut) = behind(if hatch { self.more.behind } else { 0.0 }, if clear { 20_000.0 } else { THROUGH_WALLS });
+                    h.with_one(row, way, (half + aboard + less, cut), source, false)
+                }
                 Whence::Followed => h.with_one(row, way, (half + FOLLOWED, 20_000.0), source, false),
             };
             if let Some(free) = self.once.iter_mut().find(|o| o.is_none()) {
@@ -376,10 +543,16 @@ impl Jumper {
     }
     /// Gone (another world, no jumper there): what it did is told anew.
     pub fn gone(&mut self, h: &mut Hearing) {
-        if let Some((_, sides)) = self.sides.take() {
-            sides.into_iter().for_each(|t| h.stop(t));
-        }
+        self.silent(h);
+        self.path.clear();
         self.did = None;
+        self.leaks.take().into_iter().for_each(|t| h.stop(t));
+    }
+    /// The same, and what of it is heard once is over at once too: a tool's, that tries another.
+    pub fn ends(&mut self, h: &mut Hearing) {
+        self.gone(h);
+        let once = self.once.iter_mut().filter_map(Option::take).map(|o| o.ticket);
+        once.chain(self.ramp.iter_mut().chain(&mut self.power).filter_map(Option::take)).for_each(|t| h.stop(t));
     }
     /// Its mode changed, felt through its hull from its cabin: a low note, Hz, of its own for each.
     pub fn mode(&self, h: &mut Hearing, hz: f32, seed: u32) -> Ticket {

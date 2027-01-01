@@ -21,7 +21,7 @@ pub enum Cut {
 pub struct Block {
     /// 1 where the eye is past the water; how much the place is all it sees; how far its streaks have drifted; 1 where the water is open.
     pub eye: [f32; 4],
-    /// How high the water's middle is, its radius; how the person is cut.
+    /// How high the water's middle is, its radius; how the person is cut; how the ship one is in is.
     pub ring: [f32; 4],
     /// The outline left: how much of its time is gone (1: none left).
     pub left: [f32; 4],
@@ -75,16 +75,19 @@ pub struct Shown {
     pub alone: bool,
     /// The eye is past the water: no sun in it.
     pub within: bool,
+    /// One is in a ship that is in the water: it and its HUD are seen all the same.
+    pub aboard: bool,
 }
 impl Shown {
     /// Whether a program of the frame has anything to draw.
     pub(crate) fn draws(&self, base: &str) -> bool {
         match base {
             "beyond" => self.place,
-            "beyondHim" => self.place && self.within,
+            "beyondHim" => self.place && self.within && !self.aboard,
             "imprint" => self.outline,
             "rays" => !self.within,
             "person" | "smooth" | "tone" | "keep" | "show" => true,
+            "ship" | "ship_early" | "shipGlass" | "shipGlow" | "hud" => !self.alone || self.aboard,
             _ => !self.alone,
         }
     }
@@ -92,7 +95,7 @@ impl Shown {
 
 impl crate::scene::Scene {
     /// This frame: what is told, what of it is drawn. After the frame's own numbers are (`told`): the sun's light in the eye is put out by it.
-    pub fn through_told(&mut self, queue: &wgpu::Queue, told: &Block, shown: Shown) {
+    pub fn through_told(&mut self, queue: &crate::writes::Queue, told: &Block, shown: Shown) {
         // (Nothing to do with the gate's water, nor a frame ago: told already.)
         let nothing = *told == Block::default() && shown == Shown::default();
         if nothing && self.through == shown && !self.aside.through {
@@ -101,7 +104,7 @@ impl crate::scene::Scene {
         self.aside.through = !nothing;
         self.through = shown;
         if let Some(b) = self.data.buffers.get(BLOCK) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(told));
+            queue.put(b, 0, bytemuck::bytes_of(told));
         }
         if let Some(b) = self.data.buffers.get("shafts").filter(|_| shown.within) {
             crate::shafts::none_laid(queue, b);

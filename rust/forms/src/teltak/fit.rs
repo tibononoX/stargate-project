@@ -2,8 +2,10 @@
 use super::paint;
 use super::shape::{SCALE, placed};
 use crate::jumper::mesh::{Corner, How, Level, Mesh, add, cross, dot, mat, mul, sub, unit};
+use crate::jumper::trig::{cos, sin};
 use crate::jumper::{P2, V3};
 use base::sums::length;
+use std::f64::consts::PI;
 
 /// What it is all made with: a mesh, and how fine.
 pub struct Fit<'a> {
@@ -14,6 +16,24 @@ pub struct Fit<'a> {
 fn facing(c: &[V3], within: V3) -> V3 {
     let n = unit(cross(sub(c[1], c[0]), sub(c[2], c[0])));
     if dot(n, sub(within, c[0])) < 0.0 { mul(n, -1.0) } else { n }
+}
+/// The middle of four corners that lie in a plane; what goes round them, cut aslant at each as a window's frame is: how far from corner `k` a place of that is, so far outward across the two sides that
+/// meet there and so far up from the plane, towards `eye`.
+pub fn mitred(c: [V3; 4], eye: V3) -> (V3, impl Fn(usize, f64, f64) -> V3) {
+    let middle = mul(c.into_iter().fold([0.0; 3], add), 0.25);
+    // (The way out of its plane; the way outward across each side.)
+    let out = facing(&c, eye);
+    let sides: [V3; 4] = std::array::from_fn(|k| {
+        let (a, b) = (c[k], c[(k + 1) % 4]);
+        let mid = mul(add(a, b), 0.5);
+        let side = unit(cross(sub(b, a), out));
+        if dot(side, sub(mid, middle)) < 0.0 { mul(side, -1.0) } else { side }
+    });
+    let at = move |k: usize, wide: f64, high: f64| {
+        let (s, t) = (sides[(k + 3) % 4], sides[k]);
+        mul(add(mul(add(cross(t, out), cross(out, s)), wide), mul(cross(s, t), high)), 1.0 / dot(s, cross(t, out)))
+    };
+    (middle, at)
 }
 /// How long and how high a four-cornered face is, in the mean.
 fn sides(c: &[V3; 4]) -> P2 {
@@ -38,14 +58,18 @@ impl Fit<'_> {
         self.to.poly(&corners, col, stuff, How { size, ..How::facing(n) });
     }
     /// A four-cornered piece that need not be flat: two flat ones, what is drawn on them going on from one to the other, lit as one bent face.
-    pub fn bent(&self, c: [V3; 4], within: V3, (col, stuff): (V3, f64)) {
+    pub fn bent(&self, c: [V3; 4], within: V3, paint: (V3, f64)) {
+        self.going_on(c, within, paint, 0.0);
+    }
+    /// One that goes on from another, so long already, m, by its foot: what is written on them is one writing.
+    pub fn going_on(&self, c: [V3; 4], within: V3, (col, stuff): (V3, f64), from: f64) {
         let along = unit(sub(c[1], c[0]));
         // (How it faces at each of its corners, by its two edges there.)
         let faces = [0, 1, 2, 3].map(|k| facing(&[c[(k + 3) % 4], c[k], c[(k + 1) % 4]], within));
         for t in [[0, 1, 2], [0, 2, 3]] {
             let n = facing(&t.map(|k| c[k]), within);
             let up = cross(n, along);
-            let corners = t.map(|k| Corner { p: c[k], n: faces[k], l: Some([dot(sub(c[k], c[0]), along), dot(sub(c[k], c[0]), up).abs()]), lit: None });
+            let corners = t.map(|k| Corner { p: c[k], n: faces[k], l: Some([from + dot(sub(c[k], c[0]), along), dot(sub(c[k], c[0]), up).abs()]), lit: None });
             self.to.poly(&corners, col, stuff, How::facing(n));
         }
     }
@@ -62,8 +86,11 @@ impl Fit<'_> {
         }
     }
     /// Two flat pieces between four corners, that tell where on them a place is: from nought at the first one to `to` at the one across; and how large they are.
-    fn told(&self, c: [V3; 4], [x, y]: P2, size: P2, within: V3, (col, stuff): (V3, f64)) {
-        let l = [[0.0, 0.0], [x, 0.0], [x, y], [0.0, y]];
+    fn told(&self, c: [V3; 4], [x, y]: P2, size: P2, within: V3, paint: (V3, f64)) {
+        self.told_as(c, [[0.0, 0.0], [x, 0.0], [x, y], [0.0, y]], size, within, paint);
+    }
+    /// The same, each corner told what it is told.
+    pub fn told_as(&self, c: [V3; 4], l: [P2; 4], size: P2, within: V3, (col, stuff): (V3, f64)) {
         for t in [[0, 1, 2], [0, 2, 3]] {
             let n = facing(&t.map(|k| c[k]), within);
             let corners = t.map(|k| Corner { p: c[k], n, l: Some(l[k]), lit: None });
@@ -76,11 +103,13 @@ impl Fit<'_> {
         let n = facing(&out, within);
         let along = unit(sub(out[1], out[0]));
         let up = cross(n, along);
+        // (A frame's side may lean from its pane's plane: by its own way out.)
         let face = |c: [V3; 4], (col, stuff): (V3, f64)| {
+            let n = facing(&c, within);
             let l = |p: V3| [dot(sub(p, out[0]), along), dot(sub(p, out[0]), up).abs()].map(|v| v / SCALE);
             self.to.poly(&c.map(|p| Corner { p, n, l: Some(l(p)), lit: None }), col, stuff, How::facing(n));
         };
-        let floor = pane.map(|p| sub(p, mul(n, deep)));
+        let floor = pane.map(|p| sub(p, mul(facing(&pane, within), deep)));
         let mid = mul(pane.iter().fold([0.0; 3], |s, p| add(s, *p)), 0.25);
         for k in 0..4 {
             let j = (k + 1) % 4;
@@ -133,26 +162,38 @@ impl Fit<'_> {
             self.plate(c, add(p, mul(along, way * 9.0)), paint);
         }
     }
+    /// A board that goes from place to place, m, lying on a face at each stretch (the way out of that), so wide, so thick: cut aslant where it turns, closed at its ends, the last
+    /// one cut along `cut` if it is told one.
+    pub fn course(&self, (places, outs): (&[V3], &[V3]), cut: Option<V3>, [wide, thick]: P2, paint: (V3, f64)) {
+        let last = outs.len() - 1;
+        let sides: Vec<V3> = outs.iter().enumerate().map(|(k, n)| unit(cross(unit(sub(places[k + 1], places[k])), *n))).collect();
+        let both = |a: V3, b: V3| mul(add(a, b), 1.0 / (1.0 + dot(a, b)));
+        let at = |i: usize, s: f64, o: f64| {
+            let (a, b) = (i.saturating_sub(1), i.min(last));
+            let side = cut.filter(|_| i > last).map_or_else(|| both(sides[a], sides[b]), |c| mul(c, 1.0 / dot(c, sides[last])));
+            add(places[i], add(mul(side, s * wide / 2.0), mul(both(outs[a], outs[b]), o)))
+        };
+        // (From a little within the face: that is not quite flat.)
+        const UNDER: f64 = -0.012;
+        for k in 0..=last {
+            let mid = mul(add(places[k], places[k + 1]), 0.5);
+            for (p, q, way) in [([-1.0, thick], [1.0, thick], outs[k]), ([1.0, thick], [1.0, UNDER], sides[k]), ([-1.0, UNDER], [-1.0, thick], mul(sides[k], -1.0))] {
+                self.plate([at(k, p[0], p[1]), at(k + 1, p[0], p[1]), at(k + 1, q[0], q[1]), at(k, q[0], q[1])], add(mid, mul(way, 9.0)), paint);
+            }
+        }
+        for (i, way) in [(0, sub(places[0], places[1])), (last + 1, sub(places[last + 1], places[last]))] {
+            self.plate([at(i, -1.0, UNDER), at(i, 1.0, UNDER), at(i, 1.0, thick), at(i, -1.0, thick)], add(places[i], mul(unit(way), 9.0)), paint);
+        }
+    }
     /// A frame round these corners, flat on the plane they lie in, so far within them and beyond, so thick towards `eye`'s side of it and so deep on the other: cut aslant at each, as a
     /// window's is, any two of its bars sharing that cut; none goes further than `far` out past one.
     pub fn framed(&self, c: [V3; 4], ([within, beyond], [thick, deep], far): (P2, P2, f64), eye: V3, paint: (V3, f64)) {
-        let middle = mul(c.into_iter().fold([0.0; 3], add), 0.25);
-        // (The way out of its plane; the way outward across each bar.)
-        let out = facing(&c, eye);
-        let sides: [V3; 4] = std::array::from_fn(|k| {
-            let (a, b) = (c[k], c[(k + 1) % 4]);
-            let mid = mul(add(a, b), 0.5);
-            let side = unit(cross(sub(b, a), out));
-            if dot(side, sub(mid, middle)) < 0.0 { mul(side, -1.0) } else { side }
-        });
+        let (middle, at) = mitred(c, eye);
         // (At a corner: its outer edge's place and its inner one's, on the wall, then as high as it is thick: where both bars' edges are, so that each is as wide all along.)
         let cut: [[V3; 4]; 4] = std::array::from_fn(|k| {
-            let (s, t) = (sides[(k + 3) % 4], sides[k]);
-            let all = dot(s, cross(t, out));
-            let at = |wide: f64, high: f64| mul(add(mul(add(cross(t, out), cross(out, s)), wide), mul(cross(s, t), high)), 1.0 / all);
-            let outer = at(beyond, 0.0);
+            let outer = at(k, beyond, 0.0);
             let drawn = mul(outer, (far / length(outer)).min(1.0) - 1.0);
-            [add(outer, drawn), at(-within, -deep), add(at(beyond, thick), drawn), at(-within, thick)].map(|p| add(c[k], p))
+            [add(outer, drawn), at(k, -within, -deep), add(at(k, beyond, thick), drawn), at(k, -within, thick)].map(|p| add(c[k], p))
         });
         for k in 0..4 {
             let (a, b) = (cut[k], cut[(k + 1) % 4]);
@@ -235,6 +276,25 @@ impl Fit<'_> {
             }
         }
     }
+    /// What is turned round an axis from a place: its outline, each place of it so far along that and so far from it, out of it to the left of the way that goes; of so many sides.
+    pub fn turned(&self, (at, axis): (V3, V3), outline: &[P2], many: usize, paint: (V3, f64)) {
+        let ways: Vec<V3> = (0..many).map(|k| across(axis, 2.0 * PI * k as f64 / many as f64)).collect();
+        let place = |[along, wide]: P2, k: usize| add(at, add(mul(axis, along), mul(ways[k % many], wide)));
+        for w in outline.windows(2) {
+            let [a, b] = [w[0], w[1]];
+            for k in 0..many {
+                let out = add(mul(axis, a[1] - b[1]), mul(unit(add(ways[k], ways[(k + 1) % many])), b[0] - a[0]));
+                let c = [place(a, k), place(a, k + 1), place(b, k + 1), place(b, k)];
+                let seen = add(place([(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0], k), mul(unit(out), 9.0));
+                // (Its end, where it closes, is of three corners.)
+                match (a[1] == 0.0, b[1] == 0.0) {
+                    (true, _) => self.piece(&[c[0], c[2], c[3]], seen, paint),
+                    (_, true) => self.piece(&c[..3], seen, paint),
+                    _ => self.piece(&c, seen, paint),
+                }
+            }
+        }
+    }
     /// A face of boards lying one over another, dark between them: from its foot to its top, so high each.
     pub fn boarded(&self, [a, b]: [V3; 2], up: V3, within: V3, paint: (V3, f64)) {
         let n = if self.level > 1 { 1 } else { (length(up) / 0.105).round().max(1.0) as usize };
@@ -246,6 +306,12 @@ impl Fit<'_> {
             self.plate([add(add(a, lo), out), add(add(b, lo), out), add(b, hi), add(a, hi)], within, paint);
         }
     }
+}
+/// A way across an axis, so far round it: from level, up first.
+pub fn across(axis: V3, a: f64) -> V3 {
+    let level = if axis[1].abs() > 0.99 { [1.0, 0.0, 0.0] } else { unit(cross([0.0, 1.0, 0.0], axis)) };
+    let up = cross(axis, level);
+    add(mul(level, cos(a)), mul(up, sin(a)))
 }
 /// A place of the unit's on one side of the ship, m.
 pub fn on(side: f64, [x, y, z]: V3) -> V3 {

@@ -5,6 +5,7 @@
 //! `overview --time [--size=…]`: how long a look and a picture take, whole, with the mouse going over it and scrolled, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
 //! `overview --tickets --who=<short name>`: the bugs of docs/BUGS.md that are none yet, made tickets; how many, in `overview-tickets.txt`.
 //! `overview --cards=<file.json>`: what friends see of the page Game, as it is written for scripts/progress.mjs.
+//! `overview --laptop=<its folder>`: the laptop's own small overview (docs/workflow/16-the-laptop.md); by itself, where it lies in that folder.
 //! `overview --icon=<file.ico>`: its shortcut's own picture.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod edges;
@@ -17,6 +18,7 @@ use overview::pages::large::Large;
 use overview::pages::{Page, Shown};
 use overview::read::docs;
 use overview::read::issues::{self, Draft};
+use overview::read::mine;
 use overview::read::place::Place;
 use overview::reader::Reader;
 use overview::renew;
@@ -27,9 +29,13 @@ fn main() {
     if let Some(file) = told("icon") {
         return written(&file, &icon::file());
     }
-    let Some(place) = told("repo").map(|r| Place::of(r.as_ref())).or_else(Place::found) else {
+    // (On the laptop it lies beside what does its jobs there.)
+    let beside = std::env::current_exe().ok().and_then(|p| p.parent().filter(|d| d.join("there.mjs").is_file()).map(std::path::Path::to_path_buf));
+    let small = told("laptop").map(std::path::PathBuf::from).or(beside).map(|home| Place::small(&home));
+    let Some(place) = small.or_else(|| told("repo").map(|r| Place::of(r.as_ref()))).or_else(Place::found) else {
         return eprintln!("The repository was not found: --repo=<its folder>");
     };
+    let place = Place { game: mine::home().filter(|_| !place.own && !place.small), ..place };
     if args.iter().any(|a| a == "--tickets") {
         let mut git = overview::read::git::Reading::default();
         let made = issues::convert(&place.issues, &docs::bugs(&git.read(&place.repo).bugs), &told("who").unwrap_or_else(|| "overview".into()), now());
@@ -50,9 +56,19 @@ fn main() {
     }
     let Some(file) = told("shot") else { return window::run(place, shown, renew::stands(&args)) };
     let [point, held] = ["point", "held"].map(|k| told(k).and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))));
+    // (What is looked at says what is read; which of our own runs is known once they are.)
+    shown.run = shown.run.or(told("run").map(|r| r.replace('_', " ")));
     let mut reader = Reader::default();
     reader.ask(shown.want(usize::MAX));
-    let mut view = reader.look(&place, now()).unwrap_or_default();
+    let mut small = overview::reader::Small::default();
+    let mut look = |reader: &mut Reader| if place.small { Some(small.look(&place, now())) } else { reader.look(&place, now()) };
+    let mut view = look(&mut reader).unwrap_or_default();
+    // (Whether the laptop answers is known at a later look.)
+    if view.far.is_some() {
+        std::thread::sleep(std::time::Duration::from_millis(1700));
+        reader.ask(shown.want(usize::MAX));
+        view = look(&mut reader).unwrap_or(view);
+    }
     // (All the tokens' records first: with a folder of one's own for what it keeps, STARGATE_OVERVIEW.)
     while args.iter().any(|a| a == "--read") && view.spent.as_ref().is_some_and(|u| u.part.is_some()) {
         view = reader.look(&place, now()).unwrap_or(view);
@@ -60,7 +76,7 @@ fn main() {
     shown.down = told("down").and_then(|d| d.parse().ok());
     if let Some(run) = told("run") {
         let of = view.runs.iter().flat_map(|r| &r.each).map(|r| r.run.path.to_string_lossy().into_owned()).find(|p| p.contains(&run));
-        shown.run = of.or(Some(run.replace('_', " ")));
+        shown.run = of.or(shown.run);
     }
     if let Some(k) = told("large").and_then(|k| k.parse().ok()) {
         let of = view.tickets.iter().find(|t| shown.issue == Some(Picked::Ticket(t.issue.n)));

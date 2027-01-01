@@ -23,6 +23,8 @@ pub struct Glass<'a> {
     /// The way up of the world it flies over, as the eye has it (`point` tells turns against it); the side what is all but behind it is told to turn to.
     pub level: core::cell::Cell<Option<[f64; 3]>>,
     pub side: core::cell::Cell<f64>,
+    /// The arrow to a thing out of sight is three chevrons, on the HUD of gold and red.
+    pub gilt: core::cell::Cell<bool>,
 }
 /// Where the arrow to a thing out of sight stands: on a round about the view's middle, so much of the window across and up.
 const POINTS: [f64; 2] = [0.29, 0.29];
@@ -41,12 +43,11 @@ pub enum Marked {
 }
 impl<'a> Glass<'a> {
     pub fn new(lens: &'a Lens, rim: &'a Pane, outline: &'a [[f32; 2]], unit: f64) -> Glass<'a> {
-        Glass { lens, rim, outline, unit, taken: Default::default(), boxes: Default::default(), tabs: Default::default(), level: Default::default(), side: core::cell::Cell::new(1.0) }
+        Glass { lens, rim, outline, unit, taken: Default::default(), boxes: Default::default(), tabs: Default::default(), level: Default::default(), side: core::cell::Cell::new(1.0), gilt: Default::default() }
     }
     /// Whether a place of the window (px) is seen through the glass: its way from the eye meets the face's plane inside the glass's outline.
     pub fn through(&self, w: [f64; 2]) -> bool {
-        let l = self.lens;
-        let way = [(w[0] - 0.5 * l.size[0]) / l.focal, (0.5 * l.size[1] - w[1]) / l.focal, 1.0];
+        let way = self.lens.at(w);
         let (o, a, u) = (self.rim.origin, self.rim.across, self.rim.up);
         let n = cross(a, u);
         let d = dot(n, way);
@@ -70,8 +71,7 @@ impl<'a> Glass<'a> {
     }
     /// Whether a place (px) is on the window so far in from its edge (points), and seen through the glass.
     fn on(&self, w: [f64; 2], inset: f64) -> bool {
-        let (i, size) = (inset * self.unit, self.lens.size);
-        w[0] > i && w[1] > i && w[0] < size[0] - i && w[1] < size[1] - i && self.through(w)
+        self.lens.in_view(w, inset * self.unit) && self.through(w)
     }
     /// Whether what is at a place of the window is marked where it is: seen through the glass, not at the window's very edge.
     pub fn seen(&self, w: [f64; 2]) -> bool {
@@ -94,6 +94,7 @@ impl<'a> Glass<'a> {
     /// horizon, for what is far off the view: the shortest turn to what is behind goes over one's head or under one's feet, and flips. Near the view, and with no
     /// level to tell it by, the shortest turn.
     fn turn(&self, e: [f64; 3]) -> [f64; 2] {
+        let e = self.lens.at_rest(e);
         let l = dot(e, e).sqrt().max(1e-9);
         let e = e.map(|v| v / l);
         let unit = |d: [f64; 2]| {
@@ -101,7 +102,7 @@ impl<'a> Glass<'a> {
             if n < 1e-6 { None } else { Some([d[0] / n, d[1] / n]) }
         };
         let short = unit([e[0], -e[1]]).unwrap_or([self.side.get(), 0.0]);
-        let Some(up) = self.level.get() else { return short };
+        let Some(up) = self.level.get().map(|u| self.lens.at_rest(u)) else { return short };
         // (Ahead and right along the ground, as the eye has them; how level it looks.)
         let ahead = [-up[0] * up[2], -up[1] * up[2], 1.0 - up[2] * up[2]];
         let flat = dot(ahead, ahead).sqrt();
@@ -143,10 +144,13 @@ impl<'a> Glass<'a> {
         let dir = self.turn(e);
         let far = 1.0 / (dir[0] / (POINTS[0] * l.size[0])).hypot(dir[1] / (POINTS[1] * l.size[1]));
         let at = |k: f64| [c[0] + dir[0] * k, c[1] + dir[1] * k];
+        // (On what the eye at rest sees of the glass, whichever way one looks.)
+        let i = INSET * u;
+        let stands = |[x, y]: [f64; 2]| x > i && y > i && x < l.size[0] - i && y < l.size[1] - i && self.through([x, y]);
         let mut k = far;
         while k > POINTS_LEAST * u {
             let [x, y] = at(k);
-            if self.seen([x, y]) && !self.kept([x, y, x, y], POINT_ROUND * u) {
+            if stands([x, y]) && !self.kept([x, y, x, y], POINT_ROUND * u) {
                 break;
             }
             k -= 2.0 * STEP * u;
@@ -201,7 +205,15 @@ pub fn pointed(p: &mut Painter, g: &Glass<'_>, (at, dir): ([f64; 2], [f64; 2]), 
     let side = [-dir[1], dir[0]];
     let to = |on: f64, off: f64| [at[0] + (dir[0] * on + side[0] * off) * u, at[1] + (dir[1] * on + side[1] * off) * u];
     let (tip, notch) = (to(22.0, 0.0), to(-1.0, 0.0));
-    for s in [-1.0, 1.0] {
+    if g.gilt.get() {
+        for (k, strong) in [1.0, 0.65, 0.35].into_iter().enumerate() {
+            let on = 16.0 - 11.0 * k as f64;
+            for s in [-1.0, 1.0] {
+                p.line(to(on - 11.0, 13.0 * s), to(on, 0.0), &Pen::of(colour, strong, 3.4).glowing(4.0));
+            }
+        }
+    }
+    for s in [-1.0, 1.0].into_iter().filter(|_| !g.gilt.get()) {
         p.triangle([tip, to(-10.0, 15.0 * s), notch], colour, 1.0);
         p.line(to(-17.0, 13.0 * s), to(-9.0, 0.0), &Pen::of(colour, 0.7, 2.4));
         p.line(to(-25.0, 13.0 * s), to(-17.0, 0.0), &Pen::of(colour, 0.35, 2.4));

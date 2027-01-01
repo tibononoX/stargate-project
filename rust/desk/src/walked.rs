@@ -32,6 +32,15 @@ impl Walked {
         // (Whatever was read before there was a folder is read again.)
         self.here = None;
     }
+    /// Nothing ever crossed the ground of any world: its files gone too.
+    pub fn forgets(&mut self) {
+        self.waited();
+        (self.worlds, self.here) = (Worlds::default(), None);
+        let Some(there) = self.folder.as_ref().and_then(|f| fs::read_dir(f).ok()) else { return };
+        for file in there.flatten().map(|f| f.path()).filter(|p| p.extension().is_some_and(|x| x == KIND)) {
+            let _ = fs::remove_file(file);
+        }
+    }
     pub fn on(&self, world: &Which) -> Option<&Tracks> {
         self.worlds.on(world)
     }
@@ -79,6 +88,11 @@ impl Walked {
             h.1 = left;
         }
     }
+    /// All of it on the disk.
+    pub fn ends(&mut self) {
+        self.writes();
+        self.waited();
+    }
     fn waited(&mut self) {
         if let Some(w) = self.writes.take() {
             let _ = w.join();
@@ -87,8 +101,7 @@ impl Walked {
 }
 impl Drop for Walked {
     fn drop(&mut self) {
-        self.writes();
-        self.waited();
+        self.ends();
     }
 }
 
@@ -148,6 +161,16 @@ mod tests {
             assert_eq!((w.on(&home).map(Tracks::len), w.on(&away).map(Tracks::len)), (Some(5), Some(1)));
         }
         let file = at.join(FOLDER).join("3000.tracks");
+        // (Begun again: none of it is left, nor written as it closes. The file is then put back, for what follows.)
+        let kept = fs::read(&file).expect("a file");
+        {
+            let mut w = opened();
+            w.beat(home, 0.1);
+            w.forgets();
+            assert!(w.on(&home).is_none() && !file.exists());
+        }
+        assert!(!file.exists());
+        fs::write(&file, kept).expect("put back");
         let whole = fs::read(&file).expect("a file");
         fs::write(&file, &whole[..whole.len() - 3]).expect("cut");
         let mut w = opened();

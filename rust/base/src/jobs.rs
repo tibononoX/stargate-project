@@ -18,19 +18,24 @@ pub enum Need {
     Ahead,
     Idle,
 }
+/// How its threads' names begin.
+pub const NAMED: &str = "pool ";
 const ROOM: usize = 4096;
 /// More places than jobs are asked at: their times take no memory in a frame.
 const PLACES: usize = 128;
 
 enum Job {
-    Own(Box<dyn FnOnce() + Send>),
+    Own(Box<dyn FnOnce() -> bool + Send>),
     /// A share of a loop that waits for it on its own thread.
     Share(*const Loop<'static>),
+    /// The same of a job's own loop, which does not wait for those that never came to it.
+    Beside(Arc<Door>),
     /// A hand's, whose room is its own.
     Hand(Arc<dyn Task>),
 }
 trait Task: Send + Sync {
-    fn run(&self);
+    /// Whether it went well.
+    fn run(&self) -> bool;
 }
 // SAFETY: a loop outlives its shares: `each` gives none back until all are done.
 unsafe impl Send for Job {}
@@ -56,6 +61,34 @@ impl Loop<'_> {
     }
 }
 
+/// The way into a job's own loop: a share may be come to long after the loop has ended, behind what is needed more, and then finds it shut.
+struct Door {
+    of: *const Loop<'static>,
+    /// How many are within; and `SHUT`.
+    within: AtomicUsize,
+}
+const SHUT: usize = 1 << (usize::BITS - 1);
+// SAFETY: its loop is shared by nature (`Loop`'s closure is `Sync`), and read through `enter` alone, between its asker's first line and `shut`'s last.
+unsafe impl Send for Door {}
+// SAFETY: the same.
+unsafe impl Sync for Door {}
+impl Door {
+    fn enter(&self) {
+        if self.within.fetch_add(1, Acquire) & SHUT == 0 {
+            // SAFETY: not shut as this one came in: who asked waits in `shut` till it is out again, and the loop lives till then.
+            unsafe { &*self.of }.run();
+        }
+        self.within.fetch_sub(1, Release);
+    }
+    /// Nobody comes in any more, and those within are waited for.
+    fn shut(&self) {
+        self.within.fetch_or(SHUT, AcqRel);
+        while self.within.load(Acquire) & !SHUT > 0 {
+            std::thread::yield_now();
+        }
+    }
+}
+
 /// Where in our own text a job was asked.
 type Place = &'static Location<'static>;
 /// The jobs asked at one place: how many were done, and how long they took in all.
@@ -64,6 +97,8 @@ pub struct Worked {
     pub place: Place,
     pub jobs: usize,
     pub took: Duration,
+    /// How many of them fell.
+    pub fell: usize,
 }
 
 struct Shared {
@@ -71,35 +106,58 @@ struct Shared {
     closing: AtomicBool,
     /// How many of its other threads work too (`Pool::hands_but`).
     more: AtomicUsize,
+    /// How many shares of jobs' own loops (`Job::Beside`) nobody has come to yet.
+    late: AtomicUsize,
     /// How long its threads have worked in all, ns; and by where their jobs were asked.
     worked: AtomicU64,
     by: Mutex<Vec<Worked>>,
 }
 impl Shared {
     fn pop(&self, from: usize, to: usize) -> Option<(Job, Place)> {
-        self.queues[from..to].iter().find_map(ArrayQueue::pop)
+        let job = self.queues[from..to].iter().find_map(ArrayQueue::pop);
+        if let Some((Job::Beside(_), _)) = job {
+            self.late.fetch_sub(1, Relaxed);
+        }
+        job
     }
     /// A job done by one of its threads, its time told.
     fn timed(&self, (job, place): (Job, Place)) {
         let from = web_time::Instant::now();
-        Shared::run(job);
+        let fell = usize::from(!Shared::run(job));
         let took = from.elapsed();
         self.worked.fetch_add(took.as_nanos() as u64, Relaxed);
         let Ok(mut by) = held(&self.by) else { return };
-        match by.iter_mut().find(|w| w.place == place) {
-            Some(w) => (w.jobs, w.took) = (w.jobs + 1, w.took + took),
-            None => by.push(Worked { place, jobs: 1, took }),
+        let all = match by.iter_mut().find(|w| w.place == place) {
+            Some(w) => {
+                (w.jobs, w.took, w.fell) = (w.jobs + 1, w.took + took, w.fell + fell);
+                w.fell
+            }
+            None => {
+                by.push(Worked { place, jobs: 1, took, fell });
+                fell
+            }
+        };
+        drop(by);
+        // (Each time there are twice as many: one asked for again and again would fill the log.)
+        if fell > 0 && all.is_power_of_two() {
+            println!("a job fell, asked for at {place}: {all} there so far");
         }
     }
-    fn run(job: Job) {
+    /// Whether it went well, as far as it is its own to say.
+    fn run(job: Job) -> bool {
         match job {
             Job::Own(f) => f(),
             Job::Hand(h) => h.run(),
+            Job::Beside(d) => {
+                d.enter();
+                true
+            }
             Job::Share(l) => {
                 // SAFETY: as told at `Job`.
                 let l = unsafe { &*l };
                 l.run();
                 l.shares.fetch_sub(1, Release);
+                true
             }
         }
     }
@@ -220,13 +278,14 @@ impl<R: Send + 'static> Hand<R> {
     }
 }
 impl<R: Send> Task for HandOf<R> {
-    fn run(&self) {
+    fn run(&self) -> bool {
         let done = catch_unwind(AssertUnwindSafe(|| {
             if let (true, Ok(mut room)) = (self.wanted.load(Relaxed), held(&self.room)) {
                 (self.work)(&mut room, &Wanted(&self.wanted));
             }
         }));
         self.state.store(if done.is_ok() { DONE } else { FAILED }, Release);
+        done.is_ok()
     }
 }
 
@@ -243,6 +302,8 @@ pub struct Pool {
     always: usize,
     /// Whether they end with it (`asker`'s do not).
     ends: bool,
+    /// How much a loop shared out by it is needed: the frame's own, or a job's (`asker_for`).
+    need: Need,
 }
 
 /// What a thread of a pool does from its start to the pool's end: lived on whatever thread there is for it (`Pool::lives`).
@@ -265,7 +326,7 @@ impl Pool {
     pub fn with_more(always: usize, more: usize) -> Pool {
         let (mut pool, lives) = Pool::lives(always, more);
         for (k, life) in lives.into_iter().enumerate() {
-            match std::thread::Builder::new().name(format!("pool {k}")).spawn(life) {
+            match std::thread::Builder::new().name(format!("{NAMED}{k}")).spawn(life) {
                 Ok(t) => {
                     let _ = pool.wake[k].set(t.thread().clone());
                     pool.threads.push(t);
@@ -282,6 +343,7 @@ impl Pool {
             queues: core::array::from_fn(|_| ArrayQueue::new(ROOM)),
             closing: AtomicBool::new(false),
             more: AtomicUsize::new(0),
+            late: AtomicUsize::new(0),
             worked: AtomicU64::new(0),
             by: Mutex::new(Vec::with_capacity(PLACES)),
         });
@@ -294,7 +356,7 @@ impl Pool {
             })
         };
         let lives = wake.iter().enumerate().map(life).collect();
-        (Pool { shared, threads: Vec::new(), wake, lost: 0, always, ends: true }, lives)
+        (Pool { shared, threads: Vec::new(), wake, lost: 0, always, ends: true, need: Need::ThisFrame }, lives)
     }
     /// How many always work and how many more there are, for a computer of so many whole cores and so many threads run at once on them: two left, the
     /// frame's and the sound's.
@@ -326,11 +388,21 @@ impl Pool {
 
     /// The same threads, to be asked by a job of their own: none is ended as it is let go of.
     pub fn asker(&self) -> Pool {
-        Pool { shared: self.shared.clone(), threads: Vec::new(), wake: self.wake.clone(), lost: self.lost, always: self.always, ends: false }
+        self.asker_for(self.need)
+    }
+    /// The same for a job as needed as so: its loops (`each`) are shared out with whichever threads have nothing more needed to do, behind the frame's own.
+    pub fn asker_for(&self, need: Need) -> Pool {
+        Pool { shared: self.shared.clone(), threads: Vec::new(), wake: self.wake.clone(), lost: self.lost, always: self.always, ends: false, need }
     }
     /// How many of its threads always work.
     pub fn threads(&self) -> usize {
         self.always.min(self.hands())
+    }
+    /// Those of its own threads that go after all else on the computer (`late.rs`).
+    #[cfg(windows)]
+    pub(crate) fn after_others(&self) -> Vec<std::os::windows::io::OwnedHandle> {
+        use std::os::windows::io::AsHandle;
+        self.threads.iter().take(self.always).filter_map(|t| t.as_handle().try_clone_to_owned().ok()).collect()
     }
     /// All its threads at work, or those alone that always are: while a world is waited for behind a loading screen, whose frames cost nothing, the
     /// computer's other half is of use too.
@@ -362,6 +434,10 @@ impl Pool {
         by.sort_by_key(|w| core::cmp::Reverse(w.took));
         by
     }
+    /// How many jobs fell on its threads, all told.
+    pub fn fell(&self) -> usize {
+        held(&self.shared.by).map_or(0, |by| by.iter().map(|w| w.fell).sum())
+    }
 
     #[track_caller]
     pub fn ask<T: Send + 'static>(&self, need: Need, f: impl FnOnce(&Wanted<'_>) -> T + Send + 'static) -> Asked<T> {
@@ -369,7 +445,7 @@ impl Pool {
         let mine = of.clone();
         let job = Job::Own(Box::new(move || {
             if !mine.wanted.load(Relaxed) {
-                return;
+                return true;
             }
             let done = catch_unwind(AssertUnwindSafe(|| f(&Wanted(&mine.wanted))));
             let state = match (done, held(&mine.value)) {
@@ -380,6 +456,7 @@ impl Pool {
                 _ => FAILED,
             };
             mine.state.store(state, Release);
+            state == DONE
         }));
         if self.shared.queues[need as usize].push((job, Location::caller())).is_err() {
             of.state.store(FAILED, Release);
@@ -399,6 +476,9 @@ impl Pool {
     /// A short loop of the frame itself, shared out, this thread among them. It asks for no memory, and answers whether all went well.
     #[track_caller]
     pub fn each(&self, n: usize, f: impl Fn(usize) + Sync) -> bool {
+        if self.need != Need::ThisFrame {
+            return self.each_beside(n, &f);
+        }
         let shares = self.at_work().min(n.saturating_sub(1));
         let l = Loop { f: &f, next: AtomicUsize::new(0), n, shares: AtomicUsize::new(shares), broken: AtomicBool::new(false) };
         // SAFETY: only its time is changed: it lives to the end of this, and no share does (the last lines).
@@ -412,9 +492,36 @@ impl Pool {
         l.run();
         while l.shares.load(Acquire) > 0 {
             match self.shared.pop(0, 1) {
-                Some((job, _)) => Shared::run(job),
+                Some((job, _)) => _ = Shared::run(job),
                 None => core::hint::spin_loop(),
             }
+        }
+        !l.broken.load(Relaxed)
+    }
+
+    /// The same for a job (`asker_for`): half the threads at most while one plays, the rest left to the frame's own loops.
+    #[track_caller]
+    fn each_beside(&self, n: usize, f: &(dyn Fn(usize) + Sync)) -> bool {
+        let hands = if self.shared.more.load(Relaxed) > 0 { self.at_work() } else { self.at_work().div_ceil(2) };
+        // (No more than there are hands for: with every thread at work nobody comes to them, and a line full of them takes no job in any more.)
+        let shares = hands.min(n.saturating_sub(1)).min(hands.saturating_sub(self.shared.late.load(Relaxed)));
+        let l = Loop { f, next: AtomicUsize::new(0), n, shares: AtomicUsize::new(0), broken: AtomicBool::new(false) };
+        if shares > 0 {
+            // SAFETY: only its time is changed: nobody is within it past `shut`, and none of what is between can fail (`run` catches what its closure does).
+            let of = unsafe { core::mem::transmute::<*const Loop<'_>, *const Loop<'static>>(&raw const l) };
+            let door = Arc::new(Door { of, within: AtomicUsize::new(0) });
+            for _ in 0..shares {
+                // (Told before it is there to be taken. No room for it: the others do its part.)
+                self.shared.late.fetch_add(1, Relaxed);
+                if self.shared.queues[self.need as usize].push((Job::Beside(door.clone()), Location::caller())).is_err() {
+                    self.shared.late.fetch_sub(1, Relaxed);
+                }
+            }
+            self.wake(shares.max(2));
+            l.run();
+            door.shut();
+        } else {
+            l.run();
         }
         !l.broken.load(Relaxed)
     }
@@ -474,15 +581,23 @@ fn works(s: &Shared, more: Option<usize>) {
 }
 
 #[cfg(windows)]
-fn below_others() {
+pub(crate) const BELOW_NORMAL: i32 = -1;
+#[cfg(windows)]
+pub(crate) const ABOVE_NORMAL: i32 = 1;
+/// How a thread goes beside the others on the computer: this one, or the one told.
+#[cfg(windows)]
+pub(crate) fn goes(thread: Option<std::os::windows::io::RawHandle>, priority: i32) {
     #[link(name = "kernel32")]
     unsafe extern "system" {
-        fn GetCurrentThread() -> isize;
-        fn SetThreadPriority(thread: isize, priority: i32) -> i32;
+        fn GetCurrentThread() -> std::os::windows::io::RawHandle;
+        fn SetThreadPriority(thread: std::os::windows::io::RawHandle, priority: i32) -> i32;
     }
-    const BELOW_NORMAL: i32 = -1;
-    // SAFETY: this thread's own handle, and a priority Windows has.
-    unsafe { SetThreadPriority(GetCurrentThread(), BELOW_NORMAL) };
+    // SAFETY: this thread's own handle, or one its caller keeps open; a priority Windows has.
+    unsafe { SetThreadPriority(thread.unwrap_or_else(|| GetCurrentThread()), priority) };
+}
+#[cfg(windows)]
+fn below_others() {
+    goes(None, BELOW_NORMAL);
 }
 #[cfg(not(windows))]
 fn below_others() {}
@@ -507,6 +622,9 @@ mod tests {
         let mut all: Vec<_> = (0..500u64).map(|k| pool.ask(Need::Ahead, move |_| k * k)).collect();
         assert_eq!(all.iter_mut().filter_map(wait).sum::<u64>(), 41_541_750);
         assert!(wait(&mut pool.ask(Need::Idle, |_| -> u32 { panic!("on purpose") })).is_none());
+        while pool.fell() < 1 {
+            std::thread::yield_now();
+        }
         assert_eq!(wait(&mut pool.ask(Need::Idle, |_| 1)), Some(1), "the pool goes on");
     }
 
@@ -626,6 +744,46 @@ mod tests {
         let met = Arc::new(std::sync::Barrier::new(3));
         let mut all: Vec<_> = (0..3).map(|_| met.clone()).map(|m| pool.ask(Need::Ahead, move |_| m.wait().is_leader())).collect();
         assert_eq!(all.iter_mut().filter_map(wait).filter(|leads| *leads).count(), 1, "three at once");
+    }
+
+    #[test]
+    fn a_job_s_loop_is_shared_out_and_waits_for_nobody_else() {
+        let pool = Pool::new(4);
+        // (Eight such jobs on four threads, each with loops of its own: every share is come to late, or never.)
+        let mut all: Vec<_> = (0..8u64)
+            .map(|j| {
+                let asks = pool.asker_for(Need::Idle);
+                pool.ask(Need::Ahead, move |_| {
+                    (0..200u64).all(|n| {
+                        let sum = AtomicU64::new(0);
+                        let well = asks.each(n as usize, |k| {
+                            sum.fetch_add(k as u64 + j, Relaxed);
+                        });
+                        well && sum.load(Relaxed) == n * n.saturating_sub(1) / 2 + n * j
+                    })
+                })
+            })
+            .collect();
+        assert!(all.iter_mut().all(|a| wait(a) == Some(true)));
+        // (Its threads are of use to it: two that wait for each other.)
+        let met = std::sync::Barrier::new(2);
+        assert!(pool.asker_for(Need::Ahead).each(2, |_| {
+            met.wait();
+        }));
+        assert!(!pool.asker_for(Need::Ahead).each(9, |k| assert!(k != 5, "on purpose")), "one that fails is told");
+    }
+
+    #[test]
+    fn a_job_s_loops_leave_room_for_other_jobs() {
+        // (Its one thread is at the job itself: nobody comes to any share of its loops.)
+        let pool = Pool::new(1);
+        let asks = pool.asker_for(Need::Ahead);
+        let mut after = pool.ask(Need::Ahead, move |_| {
+            assert!((0..2 * ROOM).all(|_| asks.each(9, |_| {})));
+            (0..100u64).map(|k| asks.ask(Need::Ahead, move |_| k)).collect::<Vec<_>>()
+        });
+        let mut all = wait(&mut after).expect("its loops done");
+        assert_eq!(all.iter_mut().map(wait).collect::<Option<Vec<_>>>().map(|v| v.iter().sum::<u64>()), Some(4950), "none was refused");
     }
 
     #[test]

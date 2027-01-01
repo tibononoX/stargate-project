@@ -1,8 +1,8 @@
 # Rivers and lakes
 
-**Researched on 2026-12-26, asked for by the owner that day ("how we make them right now, what's wrong with them, and what to do to improve them by a lot (for ex, I saw rivers going uphill and downhill then uphill again, not good)"). Agreed by the owner the same day ("Yes, plan approved"), its four choices as advised. Begun the same day on the owner's word ("Have a session start the river and lakes plan"), by World - Rivers and lakes: RW1 to RW5 are built. RW6 to RW9 go on in their order on the owner's word that evening ("any sessions can continue their work and the next step of their plans until I come back in the morning", passed on by Stargate Galaxy): RW6 is next. A choice of the owner's that is easily undone is taken as advised and written here; any other waits.**
+**Researched on 2026-12-26, asked for by the owner that day ("how we make them right now, what's wrong with them, and what to do to improve them by a lot (for ex, I saw rivers going uphill and downhill then uphill again, not good)"). Agreed by the owner the same day ("Yes, plan approved"), its four choices as advised. Begun the same day on the owner's word ("Have a session start the river and lakes plan"), by World - Rivers and lakes: RW1 to RW6 are built, RW7 begun, tickets 211, 214 and 223 and the rivers that climbed by great craters mended on its way; old river bends built on 2026-12-30; next, ponds behind moraines. RW6 to RW9 go on in their order on the owner's word that evening ("any sessions can continue their work and the next step of their plans until I come back in the morning", passed on by Stargate Galaxy). A choice of the owner's that is easily undone is taken as advised and written here; any other waits.**
 
-By Doc - High Intensity. Read in the Rust code, measured once with no window, the rest looked up. Three parts, and what was built:
+By Doc - High Intensity. Read in the Rust code, measured once with no window, the rest looked up. Three parts, and what was built, in two:
 
 | Part | What it holds |
 |---|---|
@@ -10,6 +10,7 @@ By Doc - High Intensity. Read in the Rust code, measured once with no window, th
 | [2. What is wrong, and why](24-rivers-and-lakes/02-what-is-wrong.md) | The uphill rivers measured and their cause; the cases asked about; lakes and tickets 166 and 178; the rest, each marked proved, seen or suspected |
 | [3. What to do](24-rivers-and-lakes/03-what-to-do.md) | The figures lacking, how others do it, three ways weighed, the steps RW1 to RW9, the owner's choices, the sources |
 | [4. What was built](24-rivers-and-lakes/04-what-was-built.md) | Each step done: what it came to, where it went another way than part 3, its figures, what the next one needs |
+| [5. Small lakes, volcanoes, craters](24-rivers-and-lakes/05-small-lakes-volcanoes-craters.md) | RW7 as far as it is built; rivers on volcanoes, lakes in the air, rivers by great craters, old river bends, the lakes old ice left: what each came to, its figures, what is left |
 
 ## The three things that matter most
 
@@ -27,7 +28,7 @@ By Doc - High Intensity. Read in the Rust code, measured once with no window, th
 | RW4 | **The water runs**: ripples downstream, white where steep. **Built** on 2026-12-26 and 27 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 10 to 16 |
 | RW5 | **Rapids and falls**. **Built** on 2026-12-27 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 12 to 20 |
 | RW6 | **A lake's shore is the land's**. **Built** on 2026-12-27 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 8 to 14 |
-| RW7 | **Small lakes of every kind** | 8 to 12 |
+| RW7 | **Small lakes of every kind**. **Craters', valleys' and mountains' lakes done** on 2026-12-29 ([what was built](24-rivers-and-lakes/05-small-lakes-volcanoes-craters.md)); rivers by great craters mended the same day; old river bends, and mountains' lakes by where old glaciers began and ended, done on 2026-12-30; left: small ponds behind a moraine | 8 to 12 |
 | RW8 | **The year**: high and low water, dry beds | 6 to 10 |
 | RW9 | **Bends as wide as they are** | 8 to 14 |
 
@@ -36,7 +37,7 @@ What each shows, touches and how it is checked: [part 3](24-rivers-and-lakes/03-
 ## The owner's choices, settled on 2026-12-26
 
 1. **Way A, RW1 first**, then RW2. The word to build was given on 2026-12-26.
-2. **The water runs (RW4) as part of the water's remaking**, from the numbers RW3 gives. That remaking has its page since 2026-12-27, [the water made anew](28-water.md), not agreed yet: until it is, RW4 is counted here, and so it was built here on 2026-12-26.
+2. **The water runs (RW4) as part of the water's remaking**, from the numbers RW3 gives. That remaking has its page since 2026-12-27, [the water made anew](28-water.md), which has a session of its own since 2026-12-30; RW4 is counted here, for it was built here on 2026-12-26.
 3. **White water and its sound first (RW5)**, true falls after, only at the few places they belong.
 4. **The year (RW8) and wider bends (RW9): yes, last.** So the order is RW1, RW2, RW3, RW4, RW5, RW6, RW7, RW8, RW9.
 

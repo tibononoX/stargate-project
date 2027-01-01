@@ -30,7 +30,7 @@ pub fn level(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, [second
                 scene.draw(&card.queue, &mut encoder, None, None);
             }
             let sent = Instant::now();
-            card.queue.submit([encoder.finish()]);
+            card.queue.send(encoder.finish());
             f.sent(scene);
             card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
             took.push(sent.elapsed().as_secs_f64() * 1000.0);
@@ -72,7 +72,7 @@ pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, seconds
             scene.draw(&card.queue, &mut encoder, None, None);
         }
         took.push(from.elapsed().as_secs_f64() * 1000.0);
-        card.queue.submit([encoder.finish()]);
+        card.queue.send(encoder.finish());
         f.sent(scene);
         card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
         if there {

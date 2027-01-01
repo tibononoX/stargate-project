@@ -22,7 +22,7 @@ farther off; their leaves' colours and accents kept through every level (section
 
 Each rule says what it says, its numbers (with units), from what data, its source ([S1] and so on, in [sources.md](terrain/sources.md)) and how it
 is seeded. Figures are approximate where science is: a rule gives the range real worlds show, the seed picks within it. Earth is the yardstick: g in
-Earth's gravity, R in Earth's radius, ages in billions of years (Gyr). The art stays the owner's: flat, crisp, never photographic, never marbled.
+Earth's gravity, R in Earth's radius, ages in billions of years (Gyr). The art is the game's as it looks now (LOOK_RULES.md), never photographic, never marbled.
 The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the pyramid"): facts, geology, the surface, climate, biomes, the ground.
 
 ## Where each section is
@@ -36,7 +36,7 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 | 2.14 | [2.14-coasts.md](terrain/2.14-coasts.md) | Coasts, each from what its plates do there: a continent's thinned edge, the shelf its land's mud builds on it, its brink; the sea's floor by its age, its water held; low plains, beaches, the sea's colours | 96 |
 | 2.15 | [2.15-where-mountains-stand.md](terrain/2.15-where-mountains-stand.md) | Where mountains stand on a planet: the Earth's relief measured (how much land is mountains, belts' length and width, plateaus, plains, direction, peaks), and the eleven rules it gives for laying ranges out | 96 |
 | 2.16 | [2.16-our-mountains-measured.md](terrain/2.16-our-mountains-measured.md) | Our own mountains measured the same way, on seventeen worlds and in windows of ground; which part of the code makes each fault | 149 |
-| 2.17 | [2.17-how-others-lay-mountains.md](terrain/2.17-how-others-lay-mountains.md) | How others lay mountains out: noise alone, plates that stand still, plates moved through time, uplift cut by rivers, rivers first; what each gives, lacks and costs; what suits us | 122 |
+| 2.17 | [2.17-how-others-lay-mountains.md](terrain/2.17-how-others-lay-mountains.md) | How others lay mountains out: noise alone, plates that stand still, plates moved through time, uplift cut by rivers, rivers first; what each gives, lacks and costs; Starship Simulator's planets beside ours; what suits us | 148 |
 | 3.1 to 3.7 | [3-surface.md](terrain/3-surface.md) | Water, ice, frozen ground, wind and dunes, karst, caves, slopes and hillsides | 72 |
 | 3.8 | [3.8-ranges.md](terrain/3.8-ranges.md) | Mountain ranges as wedges: their steep side, valleys' spacing, threshold slopes, the snow line's cap, kinds, wear | 55 |
 | 3.9 | [3.9-deep-time.md](terrain/3.9-deep-time.md) | Ice ages, sea level's swings, drowned coasts, dried seas and canyons, megafloods, old shorelines, loess, weathering | 82 |

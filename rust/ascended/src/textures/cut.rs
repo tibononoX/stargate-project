@@ -21,7 +21,8 @@ const PLACES: &[Place] = &[
     // Where its ground is: the piece's, not what was laid of a world's land.
     at(NEAR, "  fromG();\n", "  fromTold(gl_FragCoord.xy);\n"),
     // (A dry world's craters, read from what was laid too: none.)
-    Place { module: NEAR, words: "  // (A world without water's high ground and plains told by its ground", until: Some("  // (Kept: where a ring holds the place"), put: "" },
+    Place { module: NEAR, words: "  if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {\n", until: Some("  // (Kept: where a ring holds the place"), put: "" },
+    Place { module: NEAR, words: "    // (A world without water's high ground and plains told by its ground", until: Some("  coversHere(q_, v_at.y"), put: "" },
     at(
         NEAR,
         "  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));\n  }\n",
@@ -46,7 +47,7 @@ const PLACES: &[Place] = &[
     // (How clear ice shines, as wet ground does.)
     at(NEAR, "  if (wetGround_ > 0.0) {\n    let over_: vec3f = ", "  c += shineTold(look_, from_, falls_.ambient * sky, falls_.direct * open_);\n  if (wetGround_ > 0.0) {\n    let over_: vec3f = "),
     at("made/ground", "//! uses: ", "//! uses: textures/told, "),
-    at("made/ground", "  *wood = turf.y;\n", "  turf = turfTold(turf);\n  *wood = turf.y;\n"),
+    at("made/ground", "  *wood = turf.y * tideOpen_();\n", "  turf = turfTold(turf);\n  *wood = turf.y * tideOpen_();\n"),
     // What is looked at under it: one of its sizes alone, its hexagons.
     at("made/groundPaint", "//! uses: ", "//! uses: textures/told, "),
     at(
@@ -57,7 +58,7 @@ const PLACES: &[Place] = &[
     at("made/groundPaint", "  var sum: vec3f = vec3f(0.0);\n", "  edgeTold(sharp);\n  var sum: vec3f = vec3f(0.0);\n"),
 ];
 /// Whole modules in the place of others: the land's tiles of no fire, nothing far (`draw/shaders/programs.txt`, tile 4), no air between, no ring, no shade, no lamp.
-const SWAPS: [(&str, &str); 12] = [
+const SWAPS: [(&str, &str); 13] = [
     ("sums", "sums_card"),
     ("fires", "no_fire"),
     ("made/fire", "no_fire"),
@@ -66,7 +67,8 @@ const SWAPS: [(&str, &str); 12] = [
     ("made/pass_colour", NEAR),
     ("made/airNear", "no_air"),
     ("made/airFar", "no_air"),
-    ("rings", "textures/no_rings"),
+    ("rings", "no_rings"),
+    ("walls", "textures/no_walls"),
     ("ground/laid_by", "textures/laid_by"),
     ("falls/shade", "textures/no_shade"),
     ("falls/lamps", "textures/no_lamps"),

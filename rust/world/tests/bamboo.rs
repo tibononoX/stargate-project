@@ -3,7 +3,7 @@ use forms::flora::culms::BambooForm;
 use forms::species::Build;
 use rules::environment::seeded_planet;
 use rules::system::star_system;
-use world::map::{gate_orbit_as_today, globe_plan};
+use world::map::{gate_orbit, globe_plan};
 use world::numbers::Whose;
 use world::numbers::covers::covers_of;
 use world::numbers::kinds::Kind;
@@ -18,7 +18,7 @@ fn a_world_s_bamboo_is_of_its_larger_forest() {
     for seed in 1..=60 {
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
-        let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit_as_today(&env, seed), None).0;
+        let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit(&env, seed), None).0;
         let Some(t) = trees_of(&map, forms_of(seed), seed, &env, &system, &system.planet) else { continue };
         let covers = covers_of(&map);
         let forms = forms_on(&map, forms_of(seed), &covers);
@@ -41,6 +41,7 @@ fn a_world_s_bamboo_is_of_its_larger_forest() {
         }
     }
     println!("bamboo in the cloud forests of {clouds:?}, in the monsoon forests of {monsoons:?}, none on {neither}");
-    // (Mountains high and mild enough are fewer than wet lowlands.)
-    assert!(clouds.len() > 5 && monsoons.len() > clouds.len());
+    // (Mountains high and mild enough are fewer than wet lowlands. Five of these since the rain was mended, 2026-12-29: over 120 worlds there is as much cloud forest as before,
+    // 2 % less, but 22 % more monsoon forest, so that fewer have more of the first.)
+    assert!(clouds.len() > 3 && monsoons.len() > clouds.len());
 }

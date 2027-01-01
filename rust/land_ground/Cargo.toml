@@ -1,0 +1,12 @@
+[package]
+name = "land_ground"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+base = { path = "../base" }
+land_given = { path = "../land_given" }
+
+[lints]
+workspace = true
