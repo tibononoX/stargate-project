@@ -168,7 +168,8 @@ impl Making {
     /// others' lands: seed 107's planet, 255 beats undrawn beside its small moon when they were made meanwhile).
     pub fn room_for(&mut self, rank: usize, wanted: &[u32], kept: &[u32]) -> bool {
         let busy = self.begun().is_some_and(|j| rank > 0 || wanted.first() == Some(&j));
-        if busy || (rank > 0 && self.made.iter().any(|a| a.scene.programs.waiting())) {
+        // (Short of memory, none but the first: a moon by the one gone to was made, whole a scene, as the card had two worlds already, and it ran out: ticket 293.)
+        if busy || (rank > 0 && self.thrift) || (rank > 0 && self.made.iter().any(|a| a.scene.programs.waiting())) {
             return false;
         }
         if self.made.len() < if rank > 0 { self.most() } else { SCENES } {

@@ -50,7 +50,7 @@ pub struct Berths {
     ready: Vec<Readied>,
     pub all: Vec<Berth>,
     /// The world they are on; none: another was just come to.
-    on: Option<Which>,
+    pub(crate) on: Option<Which>,
     /// What of them is near him, on the chart: filled anew each beat in the room it has.
     solids: Vec<Solid>,
     blocks: Vec<Solid>,
@@ -217,10 +217,14 @@ impl Flown {
     }
     /// Whether a ship that stands here is not there yet, or what is in it.
     pub(crate) fn ships_wait(&self) -> bool {
+        self.ships_to_come() || self.posed.is_none() && self.vessels().any(|v| v.1.is_none())
+    }
+    /// Whether a ship that stands here is not there yet.
+    pub(crate) fn ships_to_come(&self) -> bool {
         let (which, alone) = (self.which(), self.posed.is_some() || self.by_gate().is_none());
         let id = |craft| if alone { ShipId::lent(which.seed, craft) } else { ShipId::own(which.seed, craft) };
         let comes = |craft: Craft| !self.is_here(id(craft)) && !self.fleet.is_away(id(craft)) && !(alone && (craft != ALL[0] || self.ship.is_some()));
-        self.over.under.chart.at_gate && ALL.into_iter().any(comes) || self.posed.is_none() && self.vessels().any(|v| v.1.is_none())
+        self.over.under.chart.at_gate && ALL.into_iter().any(comes)
     }
     /// Those left on this world put where they were, as one comes to it; its gate's own that are nowhere else parked by it.
     fn moored(&mut self) {

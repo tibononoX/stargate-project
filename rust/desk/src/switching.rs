@@ -48,6 +48,8 @@ pub(crate) enum Left {
     Beside(Box<Others>),
     Held(Box<World>),
     Ahead(Box<Ahead>),
+    /// The near ground's of the world one is far off from, on a small card.
+    Rings(Box<draw::rings::Rings>),
 }
 #[derive(Default)]
 pub struct Others {
