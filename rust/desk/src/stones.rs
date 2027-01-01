@@ -86,6 +86,10 @@ impl Stones {
     pub(crate) fn cave(&self) -> Option<f32> {
         self.dress.cave()
     }
+    /// Its world's two mosses, in mats and in tufts, each colour in one number; under 0 where nothing grows, or while they are not painted.
+    pub(crate) fn mosses(&self) -> [f64; 2] {
+        self.dress.grown()
+    }
     /// The things' kinds they are.
     pub fn kinds(&self) -> impl Iterator<Item = usize> + Clone + '_ {
         self.kinds.iter().map(|k| k.0)

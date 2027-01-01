@@ -12,7 +12,7 @@ const LIFE: [((&str, &str), i32); 4] = [(("lichen", "a"), 0), (("lichen", "a"), 
 const BARKS: [(&str, &str); 5] = [("bark", "a"), ("bark", "b"), ("bark", "c"), ("bark", "d"), ("bark", "e")];
 /// Then its leaves' insides: laddered, pleated, leathery, ribbed, crinkled (draw/shaders/inside_leaf.wgsl reads them there).
 const LEAVES: [(&str, &str); 5] = [("leaf", "a"), ("leaf", "b"), ("leaf", "c"), ("leaf", "d"), ("leaf", "e")];
-/// Then, on a world whose rock is hollow, a cave's own rock: cupped, broken, in thin beds, its floor, its grain from near (draw/shaders/cave_skin.wgsl reads them there).
+/// Then, on a world that may have caves, their own rock: cupped, broken, in thin beds, its floor, its grain from near (draw/shaders/cave_skin.wgsl reads them there).
 const CAVE: [(&str, &str); 5] = [("cave", "a"), ("cave", "b"), ("cave", "c"), ("cave", "d"), ("cave", "e")];
 const LETTERS: [&str; 3] = ["a", "b", "c"];
 
@@ -38,7 +38,7 @@ impl Dress {
     }
     /// The same, told whether its world's rock is hollow.
     pub fn hollow(self, m: &Mapped) -> Dress {
-        Dress { hollow: world::caves::limestone(m), ..self }
+        Dress { hollow: world::caves::hollow(m), ..self }
     }
     /// How many layers what grows takes; then how many before its rocks' own.
     fn first(&self) -> [usize; 2] {
@@ -48,6 +48,10 @@ impl Dress {
     /// The first layer of a cave's own rock, once it is painted.
     pub fn cave(&self) -> Option<f32> {
         (self.hollow && self.done).then(|| self.first()[0] as f32)
+    }
+    /// Its world's two mosses once their pictures are painted; under 0 where nothing grows, and till then.
+    pub fn grown(&self) -> [f64; 2] {
+        if self.grows && self.done { self.mosses } else { [-1.0; 2] }
     }
     /// What is to be painted for these to wear (its world's own first, so that theirs stay in their layers whatever is shown beside them); none, where all of it is asked already.
     pub fn wear(&mut self, own: impl Iterator<Item = Worn>, shown: impl Iterator<Item = Worn>) -> Option<Vec<Look>> {
