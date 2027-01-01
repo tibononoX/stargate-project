@@ -215,9 +215,10 @@ pub fn run(place: Place, shown: Shown, stands: Option<Stands>) {
         });
     });
     let (watch, watched) = channel();
-    let send = events.create_proxy();
+    let (send, turns) = (events.create_proxy(), place.turns.clone());
+    let small = place.small;
     std::thread::spawn(move || {
-        live::run(&watched, |l| {
+        live::run(&watched, &turns, small, |l| {
             send.send_event(Come::Live(l)).ok();
         });
     });
@@ -229,7 +230,7 @@ pub fn run(place: Place, shown: Shown, stands: Option<Stands>) {
             });
         });
     }
-    let (small, pasted) = (place.small, place.pasted.clone());
+    let pasted = place.pasted.clone();
     if !small {
         std::thread::spawn(move || handed::sweep(&pasted, now()));
     }

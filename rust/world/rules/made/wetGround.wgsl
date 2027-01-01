@@ -7,6 +7,10 @@ var<private> wetSoft_: f32 = 0.0;
 
 var<private> wetTan_: f32 = 10.0;
 
+// How steep its ground goes on under its water, where that is told (a pixel's big slope is its bed's already, pass_pack.wgsl): by its water's top, always level, every warm coast was a mangrove's at its very edge however steep, its black mud in a flat
+// band with a hard rim, and in teeth up a side of 40 degrees (tickets 307, 308).
+var<private> wetBed_: f32 = 0.0;
+
 var<private> wetFloor_: f32 = 0.0;
 
 var<private> wetTide_: f32 = 0.0;
@@ -75,7 +79,8 @@ fn wetKind(cover: i32, low: f32, k: f32, still: bool, hot: bool, pool: f32) -> i
     }
   }
   if (cover == 27) {
-    if (low < 99.0) {
+    // (Its breathing roots, a hand or two high: none where they would not reach the air, nor on a shore that slopes: seen through the water as they fade, they were dots in rows, ticket 307.)
+    if (low > -0.3 && low < 99.0 && wetBed_ < 0.03) {
       return select(-1, 42, k < 0.25);
     }
   }
