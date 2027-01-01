@@ -34,7 +34,7 @@ const BACK: f64 = 0.25;
 const NEAR: f64 = 14.0;
 /// So many shapes of blocks; one is that much wider than its floor hides of it.
 const SHAPES: usize = 4;
-const SUNK: f64 = 0.1;
+const SUNK: f64 = 0.06;
 /// How many of its rings have a loose rock beside them, each side; their own draws.
 const BESIDE: f64 = 0.22;
 const LOOSE: u32 = 2702;
@@ -385,9 +385,11 @@ fn laid(form: &Form, b: &Block, high: f64, light: f32, (corners, faces): &mut (V
     let (sin, cos) = (sin(b.turned), cos(b.turned));
     let turned = |v: &[f32]| [f64::from(v[0]) * cos - f64::from(v[2]) * sin, f64::from(v[1]), f64::from(v[0]) * sin + f64::from(v[2]) * cos];
     let first = corners.len() as u32;
+    // (A form's own 0 is the ground a stone of the land stands in, most of it under: laid by that, the large ones were all but buried.)
+    let low = model.corners.chunks_exact(CORNER).fold(f32::MAX, |low, c| low.min(c[1]));
     corners.extend(model.corners.chunks_exact(CORNER).map(|c| {
         let (at, out) = (turned(&c[..3]), turned(&c[3..6]));
-        let at = [b.at[0] + at[0] * b.wide, high + (at[1] - SUNK) * b.wide * b.flat(), b.at[1] + at[2] * b.wide];
+        let at = [b.at[0] + at[0] * b.wide, high + (at[1] - f64::from(low) - SUNK) * b.wide * b.flat(), b.at[1] + at[2] * b.wide];
         // (Its sides see half as much, its hollows less.)
         (Corner { at: at.map(|v| v as f32), out: out.map(|v| v as f32) }, light * c[7].min(1.0) * (0.6 + 0.4 * out[1] as f32).max(0.2))
     }));
