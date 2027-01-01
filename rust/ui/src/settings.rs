@@ -113,6 +113,30 @@ impl Level {
     }
 }
 
+/// How many points the world is drawn at, at the most, whatever the window has: the edges' smoothing brings it up to that. What is written over it, and the
+/// screens, are always at the window's own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Drawn {
+    P1080,
+    P1440,
+    #[default]
+    Window,
+}
+impl Drawn {
+    pub const ALL: [Drawn; 3] = [Drawn::P1080, Drawn::P1440, Drawn::Window];
+    pub fn name(self) -> &'static str {
+        ["1080p", "1440p", "The window's"][self as usize]
+    }
+    /// None: all the window has.
+    pub fn points(self) -> Option<u32> {
+        [Some(1920 * 1080), Some(2560 * 1440), None][self as usize]
+    }
+    /// What a quality has: all the window has, each of them. (Fewer at Low and at Medium is the owner's to say: ticket 295.)
+    pub fn at(level: Level) -> Drawn {
+        level.of([Drawn::Window; 4])
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Edges {
     Off,
@@ -144,6 +168,7 @@ pub struct Graphics {
     pub quality: Option<Level>,
     pub full_screen: bool,
     pub limit: u32,
+    pub drawn: Drawn,
     pub edges: Edges,
     pub land: Level,
     pub ground: Level,
@@ -157,6 +182,7 @@ impl Default for Graphics {
             quality: Some(Level::High),
             full_screen: false,
             limit: 60,
+            drawn: Drawn::Window,
             edges: Edges::Frames,
             land: Level::High,
             ground: Level::High,
@@ -171,6 +197,7 @@ impl Graphics {
     pub fn at(&mut self, level: Level) {
         self.quality = Some(level);
         (self.land, self.ground, self.trees, self.grass) = (level, level, level, level);
+        self.drawn = Drawn::at(level);
     }
 }
 
@@ -286,6 +313,10 @@ impl Settings {
     pub fn read(words: &str) -> Settings {
         let mut s: Settings = serde_json::from_str(words).unwrap_or_else(|_| Settings::by_parts(words));
         s.game.wide = s.game.wide.clamp(WIDES[0], WIDES[1]);
+        // (A quality is all its parts at it, those a file of before did not have too.)
+        if let Some(l) = s.graphics.quality {
+            s.graphics.at(l);
+        }
         s.game.motion = s.game.motion.clamp(0.0, 1.0);
         s.game.rays = s.game.rays.clamp(0.0, 1.0);
         s.game.hud_light = s.game.hud_light.clamp(HUD_LIGHTS[0], HUD_LIGHTS[HUD_LIGHTS.len() - 1]);

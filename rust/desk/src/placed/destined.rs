@@ -187,7 +187,7 @@ impl Destined {
     }
 }
 /// Where one is on this world, not the eye, which goes up and about with the ground's map: one's feet, the ship one flies.
-fn stands_at(f: &Flown) -> V3 {
+pub(super) fn stands_at(f: &Flown) -> V3 {
     let feet = f.walking.feet().filter(|_| f.walks && !f.seated);
     let ship = f.ship.as_ref().filter(|p| f.seated && p.flying.aloft.is_none()).map(|p| p.flying.ship.at);
     feet.or(ship).map_or(f.at.up, |[x, _, z]| f.over.under.chart.way([x, z], f.over.radius()))
