@@ -11,7 +11,7 @@ use forms::caves::tube::Mouth;
 fn halls() -> impl Iterator<Item = (u32, Halls)> {
     (0..1000).map(|seed| {
         let pull = [9.81, 1.62, 3.7, 14.0][seed as usize % 4];
-        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 1.3 * Halls::high_of(seed) + 2.0 + f64::from(seed % 6) } } else { Mouth::Hillside { face: 11.0 } };
+        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 1.3 * Halls::high_of(seed) + 2.0 + f64::from(seed % 6), leans: [0.0; 2] } } else { Mouth::Hillside { face: 11.0, aside: 0.0 } };
         (seed, Halls::new(seed, pull, mouth, f64::from(seed % 5) / 4.0))
     })
 }

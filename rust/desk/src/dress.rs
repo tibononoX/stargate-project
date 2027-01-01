@@ -10,7 +10,7 @@ use world::worlds::{Facts, Mapped};
 const LIFE: [((&str, &str), i32); 4] = [(("lichen", "a"), 0), (("lichen", "a"), 1), (("moss", "a"), 0), (("moss", "a"), 1)];
 /// Then its trees' and its bushes' barks, in ridges, in plates, peeling, smooth, in strings (draw/shaders/bark.wgsl reads them there).
 const BARKS: [(&str, &str); 5] = [("bark", "a"), ("bark", "b"), ("bark", "c"), ("bark", "d"), ("bark", "e")];
-/// Then, on a world whose rock is hollow, a cave's own rock: cupped, broken, in thin beds, its floor, its grain from near (draw/shaders/cave_skin.wgsl reads them there).
+/// Then, on a world that may have caves, their own rock: cupped, broken, in thin beds, its floor, its grain from near (draw/shaders/cave_skin.wgsl reads them there).
 const CAVE: [(&str, &str); 5] = [("cave", "a"), ("cave", "b"), ("cave", "c"), ("cave", "d"), ("cave", "e")];
 const LETTERS: [&str; 3] = ["a", "b", "c"];
 
@@ -36,7 +36,7 @@ impl Dress {
     }
     /// The same, told whether its world's rock is hollow.
     pub fn hollow(self, m: &Mapped) -> Dress {
-        Dress { hollow: world::caves::limestone(m), ..self }
+        Dress { hollow: world::caves::hollow(m), ..self }
     }
     /// How many layers what grows takes; then how many before its rocks' own.
     fn first(&self) -> [usize; 2] {

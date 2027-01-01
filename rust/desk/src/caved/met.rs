@@ -252,7 +252,7 @@ mod tests {
         let seed = 5;
         // (The land level over it.)
         let over = 1.3 * Tube::high_of(seed, 9.81) + 2.0;
-        let tube = Tube::new(seed, 9.81, Mouth::Fallen { deep: over });
+        let tube = Tube::new(seed, 9.81, Mouth::Fallen { deep: over, leans: [0.0; 2] });
         let place = |s: f64| {
             let [x, z] = tube.line.place([s, 0.0]);
             [x, tube.at([x, z]).unwrap().floor + 1.7, z]
@@ -273,7 +273,7 @@ mod tests {
     fn a_light_in_a_cave_lands_on_its_rock() {
         use sim::torch::{AIM, TORCH, in_its_beam, meets};
         let over = 1.3 * Tube::high_of(5, 9.81) + 2.0;
-        let tube = Tube::new(5, 9.81, Mouth::Fallen { deep: over });
+        let tube = Tube::new(5, 9.81, Mouth::Fallen { deep: over, leans: [0.0; 2] });
         let [x, z] = tube.line.place([0.7 * tube.line.long(), 0.0]);
         let lamp = [x, tube.at([x, z]).unwrap().floor + 1.4, z];
         let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, cave: Kind::Lava(tube) });
@@ -287,7 +287,7 @@ mod tests {
     /// A wet cave drips while one is in it, a few drops a second at the most, each on its floor or on what rose there; none is heard from outside.
     #[test]
     fn a_wet_cave_drips() {
-        let cave = Kind::Limestone(Halls::new(5, 9.81, Mouth::Hillside { face: 11.0 }, 1.0));
+        let cave = Kind::Limestone(Halls::new(5, 9.81, Mouth::Hillside { face: 11.0, aside: 0.0 }, 1.0));
         let long = cave.line().long();
         let mut hollows = Hollows::default();
         let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, cave });
@@ -313,7 +313,7 @@ mod tests {
         let mut ends = 0;
         for (seed, lime) in (0..24).flat_map(|seed| [(seed, false), (seed, true)]) {
             let deep = 1.3 * if lime { Halls::high_of(seed) } else { Tube::high_of(seed, 9.81) } + 2.0 + f64::from(seed % 5);
-            let mouth = Mouth::Fallen { deep };
+            let mouth = Mouth::Fallen { deep, leans: [0.0; 2] };
             let cave = if lime { Kind::Limestone(Halls::new(seed, 9.81, mouth, 1.0)) } else { Kind::Lava(Tube::new(seed, 9.81, mouth)) };
             let line = cave.line().clone();
             let long = line.long();

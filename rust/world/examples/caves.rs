@@ -77,6 +77,15 @@ fn main() -> Result<(), Box<dyn Error>> {
             let held = ground.hold_own(p, way(0.0), &mut own);
             let told: Vec<String> = [-10.0, -5.0, -1.0, 2.0, 6.0].map(|z| format!("{z:.0}: {:.2}", ground.bed(p, way(z)) - f.high)).into();
             println!("  {:?}, held {held}, the land by how far in, m: {}", f.cave.mouth(), told.join(", "));
+            // (The same by the tile each place is on, where that is another than its mouth's: `Ground` reads one at a time.)
+            for [x, z] in [[-24.0, 12.0], [-18.0, 12.0], [-12.0, 12.0], [12.0, 12.0], [18.0, 12.0], [24.0, 12.0], [0.0, 30.0], [0.0, -20.0]] {
+                let d = f.chart.way([x, z], p.globe.radius);
+                ground.hold_own(p, way(0.0), &mut own);
+                let one = Ground::one_tile(p, &[way(0.0), d]);
+                let by_mouth = ground.bed(p, d) - f.high;
+                ground.hold_own(p, d, &mut own);
+                println!("    {x:.0} aside, {z:.0} in: {by_mouth:.2} by its mouth's tile, {:.2} by its own{}", ground.bed(p, d) - f.high, if one { "" } else { ", another" });
+            }
             let ([a, b], [c, d]) = (place(-14.0), place(14.0));
             let to = ((d - b) * lat.to_radians().cos()).atan2(c - a).to_degrees().rem_euclid(360.0);
             println!("    {lat:.5} {lon:.5}  {:?}, {:.0} m long, {:.1} wide at the most, {} stones dripped", f.cave.mouth(), f.cave.line().long(), 2.0 * f.cave.half(), f.cave.drips().len());

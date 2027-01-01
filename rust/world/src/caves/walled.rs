@@ -39,6 +39,9 @@ const SHAPES: usize = 4;
 const SUNK: f64 = 0.06;
 /// How many of its rings have a loose rock beside them, each side; their own draws.
 const BESIDE: f64 = 0.45;
+/// How much of the sky what stands on the land by it sees; less and less of it down to so far under the land, m.
+const OPEN: f32 = 0.9;
+const SHADES: f32 = 2.0;
 const LOOSE: u32 = 2702;
 /// Under more land than this, m, a wall's corner takes that of the cave's own coarse land: it is asked itself only where its walls may come out.
 const DEEP: f32 = 3.0;
@@ -178,7 +181,7 @@ impl Site {
         };
         let mut blocks = (Vec::new(), Vec::new());
         // Its walls to where they come out of the land.
-        let (net, under) = self.cut((&mesh, &over), &beds);
+        let (net, under) = self.cut(&beds);
         let walls = lids::ended(&net, &under);
         let lid = lids::lid(&walls.rim, &beds);
         let gaps = [false, true].map(|there| Gap::of(&lid, &|at| hole.is_some_and(|h| h.by(at)) == there));
@@ -195,15 +198,9 @@ impl Site {
         lids::spilt(&rim, land, (&mut mesh, &mut sky, &mut over));
         Some(Walled { rooted, drips, blocks, openings, gaps, lid, day, mesh, sky, over })
     }
-    /// Its walls, and how much land lies over each of their corners: limestone's as its rock is built (C12); a lava tube's its two sheets' rings, smooth, till its own rock is
-    /// drawn as limestone's is (the owner turned down its panels under the old paint, 2026-12-31).
-    fn cut(&self, (mesh, over): (&Mesh, &[f32]), beds: &dyn Fn(&[[f64; 2]]) -> Vec<f64>) -> (Net, Vec<f32>) {
-        if matches!(self.cave, Cave::Lava(_)) {
-            // (Its first ring is out of the land, whatever that says: where the land stood a hair over it the sky showed.)
-            let under = over.iter().enumerate().map(|(n, o)| if n < mesh.ring { o.min(-0.01) } else { *o }).collect();
-            return (Net { corners: mesh.corners.clone(), faces: mesh.faces.clone(), asked: 0 }, under);
-        }
-        let field = Field::new(&*self.cave, (self.own(), false), Land::over(&*self.cave, beds));
+    /// Its walls as their rock is built (C12), and how much land lies over each of their corners.
+    fn cut(&self, beds: &dyn Fn(&[[f64; 2]]) -> Vec<f64>) -> (Net, Vec<f32>) {
+        let field = self.field(beds);
         let net = net(&field);
         let place = |c: &Corner| [c.at[0], c.at[2]].map(f64::from);
         let mut under: Vec<f32> = net.corners.iter().map(|c| field.land.at(place(c)) as f32 - c.at[1]).collect();
@@ -212,9 +209,12 @@ impl Site {
         near.iter().zip(high).for_each(|(n, l)| under[*n] = l as f32 - net.corners[*n].at[1]);
         (net, under)
     }
-    /// How its rock is built, as its walls are; none: a lava tube's, whose rock is told otherwise.
-    pub fn beds(&self) -> Option<Build> {
-        matches!(self.cave, Cave::Limestone(_)).then(|| Build::new(self.own()))
+    fn field(&self, beds: impl FnOnce(&[[f64; 2]]) -> Vec<f64>) -> Field<'_> {
+        Field::new(&*self.cave, (self.own(), matches!(self.cave, Cave::Lava(_))), Land::over(&*self.cave, beds))
+    }
+    /// How its rock is built, as its walls are.
+    pub fn beds(&self) -> Build {
+        self.field(|at| vec![0.0; at.len()]).build
     }
     fn own(&self) -> u32 {
         self.cell.i ^ (self.cell.j << 12)
@@ -263,9 +263,12 @@ impl Site {
     }
     /// How much of the sky each corner of those walls sees.
     fn carved(&self, walls: &Ended, light: &Light, rings: &[f64]) -> Vec<f32> {
-        walls.corners.iter().map(|c| {
+        walls.corners.iter().zip(&walls.over).map(|(c, over)| {
             let [s, right] = self.cave.line().beside([c.at[0], c.at[2]].map(f64::from));
-            light.seen(c, (rings.partition_point(|r| *r < s).min(rings.len() - 1), s), Some(right))
+            let seen = light.seen(c, (rings.partition_point(|r| *r < s).min(rings.len() - 1), s), Some(right));
+            // (By the land under the open sky it is as light as that: level with its opening it sees next to none of it, and a black kerb stood there.)
+            let open = *over < SHADES && self.cave.here([s, 0.98 * right]).is_some_and(|h| h.roof > f64::from(c.at[1] + over));
+            if open { seen.max(OPEN * (1.0 - smooth(0.0, 1.0, f64::from(over / SHADES))) as f32 * (0.55 + 0.45 * c.out[1]).max(0.0)) } else { seen }
         }).collect()
     }
     /// Its stones that dripped, each as light as the roof it hangs from and the floor it stands on.
@@ -308,7 +311,7 @@ impl Site {
             let (ring, under) = self.under(mesh, b.at);
             // (Under the open sky it is as light as what stands on the land.)
             let open = over[mesh.roof(ring, under)] <= 0.0;
-            laid(&forms[n % SHAPES], b, h.floor, sky[ring * mesh.ring + under].max(if open { 0.85 } else { 0.0 }), all);
+            laid(&forms[n % SHAPES], b, h.floor, sky[ring * mesh.ring + under].max(if open { OPEN } else { 0.0 }), all);
         }
         // (Beside its mouth, as far as it is open.)
         let mut r = Stream::new(self.cell.i ^ (self.cell.j << 12), LOOSE);

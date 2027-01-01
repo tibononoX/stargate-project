@@ -50,6 +50,7 @@ const LIME: [f32; 3] = [0.66, 0.61, 0.52];
 const CLAY: [f32; 3] = [0.40, 0.30, 0.21];
 /// The same rock bare, where its own pictures lie over it.
 const BARE: [f32; 3] = [0.69, 0.665, 0.62];
+const BLACK: [f32; 3] = [0.41, 0.385, 0.365];
 /// Its walls' triangles have no side longer than this, m, where one stands near; seen from so far past the ball they lie in, m, they are as they were cut.
 const SIDE: f32 = 0.17;
 const AFAR: f64 = 40.0;
@@ -73,8 +74,8 @@ pub(crate) struct Cave {
     ice: f32,
     day: Vec<(f64, f32)>,
     walls: Walls,
-    /// How fast its beds climb along its x and its z, and where each begins; none: its rock has none.
-    beds: Option<([f32; 2], [f32; 4 * ENDS])>,
+    /// How fast its beds climb along its x and its z, and where each begins.
+    beds: ([f32; 2], [f32; 4 * ENDS]),
     middle: V,
     round: f64,
 }
@@ -152,13 +153,13 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     let Some(Walled { mesh, sky, over, openings, gaps, lid, blocks, drips, rooted, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
     // (What wanders: its walls, where there is land enough over them; not its floor, nor what dripped, which hangs and stands straight.)
     let beds = site.beds();
-    let free = |at: [f32; 3], over: f32| if beds.is_some() { site.free(at, over) } else { 0.0 };
+    let free = |at: [f32; 3], over: f32| site.free(at, over);
     let [at, out]: [Vec<[f32; 3]>; 2] = [mesh.corners.iter().map(|c| c.at).collect(), mesh.corners.iter().map(|c| c.out).collect()];
     let soft = forms::caves::finer::worn(&at, (&out, &sky), &mesh.faces);
     // (A chip goes with the face it is on, in its light and in how it stands: alone, a row of them along a ledge was a row of white teeth.)
-    let small_ = |k: usize| if beds.is_some() { 1.0 - smooth(CHIP[0], CHIP[1], f64::from(soft[k].share)) as f32 } else { 0.0 };
+    let small_ = |k: usize| 1.0 - smooth(CHIP[0], CHIP[1], f64::from(soft[k].share)) as f32;
     // (Nor is a strip of them brighter than what is round it by more than so much.)
-    let lit = |k: usize| if beds.is_some() { (sky[k] + (soft[k].light - sky[k]) * small_(k)).min(BRIGHTER * soft[k].round) } else { sky[k] };
+    let lit = |k: usize| (sky[k] + (soft[k].light - sky[k]) * small_(k)).min(BRIGHTER * soft[k].round);
     let mut corners: Vec<Corner> = (0..at.len()).map(|k| Corner { at: at[k], out: small(toward(out[k], soft[k].out, small_(k)), free(at[k], over[k])), soft: small(soft[k].out, 1.0), sky: lit(k), over: over[k].min(DEEPEST) }).collect();
     // (Its blocks with them: none of a block is left out for standing out of the land.)
     let mut faces = mesh.faces;
@@ -176,8 +177,8 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     let round = length(core::array::from_fn::<f64, 3, _>(|k| high[k] - middle[k]));
     let ice = ground.covers(&p, site.chart.turn[1], 0.0).shares[0];
     let here = ground.here(&p, site.chart.turn[1]);
-    let fine = if beds.is_some() { finer(&mut corners, &faces) } else { Vec::new() };
-    let beds = beds.map(|b| (b.climbs(), b.from(&corners.iter().map(|c| c.at).collect::<Vec<_>>())));
+    let fine = finer(&mut corners, &faces);
+    let beds = (beds.climbs(), beds.from(&corners.iter().map(|c| c.at).collect::<Vec<_>>()));
     let rest = Box::new(move |walls| Cave { ice, day, walls, beds, here, site, openings, gaps, middle, round });
     room.made = Some(Made { walls: card.put(((corners, faces, fine), lid), walls), rest });
 }
@@ -415,8 +416,9 @@ impl Flown {
             let lime = matches!(c.site.cave, forms::caves::sheets::Cave::Limestone(_));
             let (layers, wet) = (worn[usize::from(lime)], (c.site.cave.drips().len() as f32 / ALL_OVER).min(1.0));
             // (In its own rock's pictures, once they are painted.)
-            let own = skin.zip(c.beds.as_ref());
-            let (rock, dust) = if own.is_some() { (BARE, CLAY) } else if lime { (LIME, CLAY) } else { (LAVA, [1.21 * LAVA[0], 1.14 * LAVA[1], 1.06 * LAVA[2]]) };
+            let own = skin.map(|skin| (skin, &c.beds));
+            let old = [1.21 * LAVA[0], 1.14 * LAVA[1], 1.06 * LAVA[2]];
+            let (rock, dust) = match (lime, own.is_some()) { (true, true) => (BARE, CLAY), (true, _) => (LIME, CLAY), (_, true) => (BLACK, old), _ => (LAVA, old) };
             let near = length(core::array::from_fn::<f64, 3, _>(|k| middle[k] - eye_at[k])) < c.round + AFAR;
             seen.then(|| (Told {
                 right: four(right, if lime { 1.0 } else { 0.0 }),

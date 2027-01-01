@@ -59,26 +59,23 @@ const SMALL: [f64; 2] = [0.14, 0.75];
 
 /// How high the heap of its way in stands so far along, from how deep it lies at its foot.
 pub(super) fn climbs(of: &(impl Hollowed + ?Sized), s: f64) -> f64 {
-    let Mouth::Fallen { deep } = of.mouth() else { return 0.0 };
+    let Mouth::Fallen { deep, .. } = of.mouth() else { return 0.0 };
     deep * (1.0 - smooth(0.0, 1.0, s / of.mouth().ramp()))
 }
 /// How far along its face of rock is, m, one so high: where the land has risen over it; or where one walks in under its roof upright, down the heap.
 pub(super) fn face(mouth: Mouth, high: f64) -> f64 {
     match mouth {
-        Mouth::Hillside { face } => face,
-        Mouth::Fallen { deep } => {
+        Mouth::Hillside { face, .. } => face,
+        Mouth::Fallen { deep, .. } => {
             let down = (1.0 - (high * 0.88 - 2.35).max(0.15) / deep).clamp(0.0, 1.0);
             // (What `smooth` makes of a share, the other way.)
             mouth.ramp() * (0.5 - sin(asin(1.0 - 2.0 * down) / 3.0))
         }
     }
 }
-/// How high the land stands over its way in so far along, m, as far as that is known: a hillside's as if it rose evenly.
+/// How high the land stands over its way in so far along, m, as far as that is known.
 fn under(of: &(impl Hollowed + ?Sized), s: f64) -> f64 {
-    match of.mouth() {
-        Mouth::Hillside { face } => (of.high() + ROCK) * s.max(0.0) / face,
-        Mouth::Fallen { deep } => deep - climbs(of, s),
-    }
+    over_floor(of, [s, 0.0]) - climbs(of, s)
 }
 /// How many times as wide as what it leads to it is so far along, one of that half width.
 pub(super) fn flares(s: f64, half: f64, face: f64) -> f64 {
@@ -106,18 +103,22 @@ fn hangs(of: &(impl Hollowed + ?Sized), (seed, face): (u32, &Face), [s, right]: 
         }
         from += told(face.back, 3);
     }
-    there.map(|deep| over_floor(of, edge) - deep)
+    there.map(|deep| over_floor(of, [edge, right]) - deep)
 }
-/// How high the land there is over its mouth's own floor, as far as that is known.
-fn over_floor(of: &(impl Hollowed + ?Sized), s: f64) -> f64 {
-    under(of, s) + climbs(of, s)
+/// How high the land there is over its mouth's own floor, as if it rose evenly each way.
+fn over_floor(of: &(impl Hollowed + ?Sized), [s, right]: [f64; 2]) -> f64 {
+    let s = s.max(0.0);
+    match of.mouth() {
+        Mouth::Hillside { face, aside } => (of.high() + ROCK) * s / face + aside * right,
+        Mouth::Fallen { deep, leans: [along, aside] } => deep + along * s + aside * right,
+    }
 }
 /// Its passage's roof there, as it is at its mouth: none before the edge of its rock, that rock's underside from there in, till that comes down to it.
 pub(super) fn roofed(of: &impl Hollowed, face: (u32, &Face), at: [f64; 2], roof: f64) -> f64 {
     if at[0] > of.face() + UNDER {
         return roof;
     }
-    hangs(of, face, at).map_or(over_floor(of, at[0]) + 2.0 * OVER, |rock| roof.max(rock))
+    hangs(of, face, at).map_or(over_floor(of, at) + 2.0 * OVER, |rock| roof.max(rock))
 }
 /// How much farther than its half width it may go so far along, m.
 pub fn spreads(of: &(impl Hollowed + ?Sized), s: f64) -> f64 {
@@ -149,10 +150,12 @@ pub(super) fn widened(of: &impl Hollowed, (seed, face): (u32, &Face), [s, right]
         return own(right);
     }
     let out = high / lies;
-    let rises = LIP * high * smooth(0.0, out.max(1e-6), off) + ON * (off - out).max(0.0);
+    // (Up to where the land is on that side.)
+    let tilts = over_floor(of, [s, 1.0f64.copysign(right)]) - over_floor(of, [s, 0.0]);
+    let rises = LIP * high * smooth(0.0, out.max(1e-6), off) + ON * (off - out).max(0.0) + tilts * off * smooth(0.0, out.max(1e-6), off);
     let humps = HUMPS[0] * over([s / 3.6, right / 3.6], seed ^ 36) + HUMPS[1] * over([s / 1.9, right / 1.9], seed ^ 34) + HUMPS[2] * over([s / 0.7, right / 0.7], seed ^ 35);
     let floor = own(half.copysign(right))?.floor + rises + humps * smooth(0.0, EVEN, off) * smooth(0.0, 2.0, high);
-    let roof = hangs(of, (seed, face), [s, right]).unwrap_or(floor + high + 2.0 * OVER);
+    let roof = hangs(of, (seed, face), [s, right]).unwrap_or(floor + high + tilts.max(0.0) * off + 2.0 * OVER);
     if roof > floor { Some(Sheets { floor, roof }) } else { own(right) }
 }
 /// What fell from its face, along its foot: the most and the largest by it, the way in left open.
@@ -179,7 +182,7 @@ pub(super) fn fallen(of: &impl Hollowed, seed: u32) -> Vec<Block> {
         let (right, wide) = ((2.0 * aside - 1.0) * of.wide_at(s), mix(SMALL[0], SMALL[1], wide * wide * wide));
         let at = of.line().place([s, right]);
         // (Under the land, and clear of the others.)
-        let lies = of.at(at).is_some_and(|h| h.floor < over_floor(of, s) - 0.3 && h.room() > 1.0 + wide);
+        let lies = of.at(at).is_some_and(|h| h.floor < over_floor(of, [s, right]) - 0.3 && h.room() > 1.0 + wide);
         if lies && right.abs() > WAY + 0.7 * wide && all.iter().all(|b| length([b.at[0] - at[0], b.at[1] - at[1]]) > (b.wide + wide) * 0.45) {
             all.push(Block { at, wide, turned: turned * TAU });
         }

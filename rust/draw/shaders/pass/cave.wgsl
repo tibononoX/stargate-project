@@ -72,7 +72,7 @@ fn caveWorn_(in: CaveSeen, n0: vec3f, dx: vec3f, dy: vec3f, lies: vec3f, lamp: v
   let rel: vec3f = in.on - fr.u_eyeAt;
   let n: vec3f = skinFaced_(normalize(mix(n0, normalize(in.soft), worn)), was, normalize(rel) * to);
   let bed: vec3f = caveBed_(in.which, in.spot.y + dot(in.spot.xz, (*c).beds.xy));
-  let r: Rocky_ = Rocky_((*c).beds.z, (*c).how.z, (*c).beds.w, (*c).back.w, bed.x, bed.y, bed.z, grown, clamp((in.told.y - 100.0) / 50.0, 0.0, 1.0), turned, reflects((*c).rock.xyz));
+  let r: Rocky_ = Rocky_((*c).beds.z, (*c).how.z, (*c).beds.w, (*c).back.w, bed.x, bed.y, bed.z, grown, 1.0 - (*c).right.w, clamp((in.told.y - 100.0) / 50.0, 0.0, 1.0), turned, reflects((*c).rock.xyz));
   let s: Skin_ = skin_(in.spot, n, dx, dy, normalize(rel) * to, length(rel), lamp, r);
   return Wall_(pow(clamp(s.colour, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)), s.n, s.shade, s.lit, s.rough, s.high);
 }
@@ -108,9 +108,10 @@ struct Painted_ {
 fn cavePainted_(in: CaveSeen, q: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, broad: vec4f, mid: vec4f) -> Painted_ {
   let c = &cavesOf[in.which];
   // (Its lines run along it, a hand's width apart or so, on its walls alone.)
-  let side: f32 = 1.0 - smoothstep(0.35, 0.8, abs(n0.y));
-  // (Limestone's run down.)
   let lime: bool = (*c).right.w > 0.5;
+  // (A tube's are its lining's: none where its face stands in the open, broken.)
+  let side: f32 = (1.0 - smoothstep(0.35, 0.8, abs(n0.y))) * select(1.0 - smoothstep(0.12, 0.4, in.told.x), 1.0, lime);
+  // (Limestone's run down.)
   let runs: vec3f = select(vec3f(0.12, 1.0, 0.12), vec3f(1.0, 0.1, 1.0), lime);
   let lines: vec4f = rockRelief(q * runs, 3.2);
   let drips: f32 = step(75.0, in.told.y);

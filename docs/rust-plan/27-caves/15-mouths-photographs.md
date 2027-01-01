@@ -47,6 +47,10 @@ So: wide and shallow, no straight side, a wall of blocks two to four metres high
 
 A hillside's mouth is the same shape now (M7): a hollow that goes in level and widens, its face of rock where the hill has risen over the roof, 5 to 20 m in (`Mouth::Hillside { face }`); from 18 degrees of slope, 15 before.
 
+**And after the next ones** (the same day): its face was flat, with a top as straight as a bridge's. It hangs over in beds now, each broken into blocks of its own, back by half a metre or so from the one over it, its edge ragged along the way (`mouths.rs`, `Face`, `hangs`). Limestone's looked right at once; lava's did not, its walls being still the old smooth rings in the old smeared paint. So a tube's walls are built as limestone's are (`build.rs`, `LAVA`: a flow's blocks, in beds that fall as the tube does) and wear the same skin, in black rock that broke (`cave_skin.wgsl`, `skinMelted_`). That is the ground of the next step, [lava's own rock](14-lava-photographs.md), whose melted lining is still to come.
+
+**Its sides know how the land leans** (`Mouth`, `aside`, `leans`): made for level land, they stood over the grass on the low side.
+
 
 - **M1. A brow of rock** (`world/src/caves/brows.rs`, new, made with the lid from its line, `lids::Ended::rim`, in place of a bare cut): along the rim but at its floor, beds of rock that stand 0.1 to 0.9 m out of the land, overhang the hole by up to half a metre, and go under the turf 0.5 to 2.5 m out, ragged by their cracks, higher across from the way in; none where one walks in.
 - **M2. Boulders round it**: half sunk, 0.3 to 2 m, thick by the brow and thinning out to some 12 m; the grass keeps off them as off any stone.

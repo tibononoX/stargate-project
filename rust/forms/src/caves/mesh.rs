@@ -11,7 +11,7 @@ const APART: f64 = 0.4;
 const FINE: f64 = 0.2;
 const COLUMNS: usize = 48;
 /// One whose mouth is wider than all of it has more: what its face is broken in is seen close by.
-const AT_MOUTH: usize = 80;
+const AT_MOUTH: usize = 64;
 /// So far past its mouth's opening they lie as near as at it, m.
 const PAST: f64 = 6.0;
 /// How many points a wall has between its floor and its roof, where they do not meet.

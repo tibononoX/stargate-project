@@ -1,7 +1,7 @@
 //! The rock that stands round a cave's mouth (docs/rust-plan/27-caves/15-mouths-photographs.md): along the line where its walls come out of the land, thin beds of it, each
 //! broken in blocks of its own, that lean out over the hole or step back from it and go under the turf behind: none where one walks in, the highest across from there.
 use base::stream::Stream;
-use base::sums::{mix, sin, smooth, sqrt};
+use base::sums::{mix, sin, smooth};
 use forms::caves::mesh::Corner;
 use forms::caves::sheets::{length_of, over};
 

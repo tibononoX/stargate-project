@@ -126,7 +126,7 @@ impl Halls {
         let down = way * within(r, FALLS);
         let wide = mix(HALL[0], HALL[1], t * t) * lighter;
         // (Under level land its roof has only so much rock over it.)
-        let most = if let Mouth::Fallen { deep } = mouth { deep + down - LEFT } else { TALLEST * lighter };
+        let most = if let Mouth::Fallen { deep, .. } = mouth { deep + down - LEFT } else { TALLEST * lighter };
         let hall = |r: &mut Stream, from: f64, wide: f64| {
             let (long, tall) = (wide * within(r, LONG), wide * within(r, TALL));
             let tall = tall.min(TALLEST * lighter).min(most).max(high + 0.5);

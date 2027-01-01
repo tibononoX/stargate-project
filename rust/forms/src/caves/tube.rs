@@ -18,7 +18,7 @@ const FALLS: [f64; 2] = [0.5, 1.0];
 pub(super) const ENDS: f64 = 1.2;
 /// The steepest a heap of fallen rock lies, and the ramp of one that reaches the open land: one walks up both. Rise over run.
 const HEAP: f64 = 0.3;
-const RAMP: f64 = 0.4;
+const RAMP: f64 = 0.385;
 /// How far over the land its floor's sheet has risen past its mouth, m.
 pub(super) const LIP: f64 = 0.8;
 /// The room there is in its low place, m, where it has one; one tube in so many has.
@@ -31,17 +31,18 @@ const WAY: f64 = 0.8;
 const SALT: u32 = 270;
 
 /// How one comes in: from a hillside, level, its face of rock so far in; or down a heap where the roof fell in, the open land so high over the tube's floor.
+/// And how that land leans, rise over run: along the way in, and to its right (`aside`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Mouth {
-    Hillside { face: f64 },
-    Fallen { deep: f64 },
+    Hillside { face: f64, aside: f64 },
+    Fallen { deep: f64, leans: [f64; 2] },
 }
 impl Mouth {
     /// How far in it is the cave it leads to, m: down the ramp from the open land, or a little past a hillside's face.
     pub fn ramp(self) -> f64 {
         match self {
-            Mouth::Hillside { face } => face + 2.0,
-            Mouth::Fallen { deep } => deep / RAMP * 1.5,
+            Mouth::Hillside { face, .. } => face + 2.0,
+            Mouth::Fallen { deep, .. } => deep / RAMP * 1.5,
         }
     }
 }
@@ -228,7 +229,7 @@ impl Tube {
 /// A floor and a roof there, all of that roof gone where it fell in: what it was lies there as a ramp up to the land. None where there is no room.
 pub(super) fn fell_in(of: &impl Hollowed, face: (u32, &mouths::Face), half: f64, [s, right]: [f64; 2], [floor, roof]: [f64; 2]) -> Option<Sheets> {
     let roof = mouths::roofed(of, face, [s, right], roof);
-    let floor = if let Mouth::Fallen { deep } = of.mouth() {
+    let floor = if let Mouth::Fallen { deep, .. } = of.mouth() {
         let climbs = mouths::climbs(of, s);
         floor * (1.0 - climbs / deep) + climbs + LIP * climbs / deep * smooth(0.0, 0.8, -s / half)
     } else {
