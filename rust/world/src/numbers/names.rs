@@ -54,9 +54,14 @@ pub fn names_of(map: &GlobeMap, world: &Whose) -> Names {
     let small = super::herbs::of_map(map, world);
     let named = herbs::names_of(&small.iter().map(|k| &k.1).collect::<Vec<_>>(), seed);
     for ((kind, h), name) in small.iter().zip(named) {
-        // (None of its own: a tree's roots, which come up to breathe.)
-        let its = if h.form == Small::Knees { Kind::SwampCypress } else { Kind::Mangrove };
-        all.extend(name.or_else(|| part_of(&all, its, "Breathing roots")).map(|n| (Called::Thing(*kind), n)));
+        // (None of its own: a tree's roots, which come up to breathe; where its own kind has too few trees to be one of its world's, the other's, else its woods'.)
+        let mut hosts = [Kind::SwampCypress, Kind::Mangrove];
+        if h.form != Small::Knees {
+            hosts.reverse();
+        }
+        let its = || hosts.into_iter().chain(grown.as_ref().and_then(remains::wood_of)).find_map(|k| part_of(&all, k, "Breathing roots"));
+        let called = name.or_else(its);
+        all.extend(called.map(|n| (Called::Thing(*kind), n)));
     }
     let caps = super::fungi::of_map(map, world);
     all.extend(super::fungi::KINDS.iter().zip(fungi::names_of(&caps.iter().collect::<Vec<_>>(), seed)).map(|(k, n)| (Called::Thing(*k), n)));

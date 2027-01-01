@@ -74,8 +74,9 @@ fn capital(w: &str) -> String {
 }
 /// One's names; `bedrock`: its world's bedrock's colour, which its own stones have. Ice is one mineral on every world: its crystals' own name (ice Ih, the ice of snow and glaciers).
 pub fn name_of(k: &Stone, bedrock: [f64; 3], world: u32) -> Name {
-    let own = if k.paint.of_world { bedrock } else { [1.0; 3] };
-    let (rock, hue) = (k.family.name(), colour_of(core::array::from_fn(|i| k.paint.colour[i] * own[i])));
+    // (Its world's own rock has one colour, whatever a shade one of its stones is off it.)
+    let colour = if k.paint.of_world { bedrock } else { k.paint.colour };
+    let (rock, hue) = (k.family.name(), colour_of(colour));
     if k.family == Family::Ice {
         let plain = match k.way {
             Way::Tower | Way::Blade | Way::Block => capital(lies(k.way)),
