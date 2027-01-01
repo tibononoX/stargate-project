@@ -44,5 +44,5 @@ pub fn last(home: &Path) -> Option<Played> {
 fn version(log: &Path) -> Option<String> {
     let mut head = Vec::new();
     std::fs::File::open(log).ok()?.take(HEAD).read_to_end(&mut head).ok()?;
-    head.split(|b| *b == b'\n').find_map(|l| Some(serde_json::from_slice::<Value>(l).ok()?.get("version")?.as_str().map(named)?))
+    head.split(|b| *b == b'\n').find_map(|l| serde_json::from_slice::<Value>(l).ok()?.get("version")?.as_str().map(named))
 }
