@@ -62,6 +62,10 @@ pub(super) fn round(c: P, r: f64) -> Vec<P> {
     let n = if r > 15.0 { 28 } else { 18 };
     (0..n).map(|i| at(c, r, (f64::from(i) * 360.0) / f64::from(n))).collect()
 }
+/// How many steps a solid's round side is drawn in, `n` at most: a small one's would be too short to be cut.
+fn steps(r: f64, turn: f64, n: usize) -> usize {
+    ((r * turn * PI / 180.0 / 9.0).ceil() as usize).clamp(2, n)
+}
 /// A smooth line through these (Catmull-Rom), three steps a piece.
 fn smooth(to: &[P]) -> Vec<P> {
     let near = |i: isize| to[i.clamp(0, to.len() as isize - 1) as usize];
@@ -155,13 +159,15 @@ impl Pen {
     }
     /// Half a disc, its flat side through that place, its round one up or down.
     pub(super) fn half(&mut self, c: P, r: f64, up: bool) {
-        self.area(&if up { arc_at(c, r, 180.0, 360.0, 14) } else { arc_at(c, r, 0.0, 180.0, 14) });
+        let n = steps(r, 180.0, 14);
+        self.area(&if up { arc_at(c, r, 180.0, 360.0, n) } else { arc_at(c, r, 0.0, 180.0, n) });
     }
     /// What a disc has between two heights.
     pub(super) fn band(&mut self, c: P, r: f64, top: f64, foot: f64) {
         let [p, q] = [top, foot].map(|v| (asin((v / r).clamp(-1.0, 1.0)) * 180.0) / PI);
-        let mut line = arc_at(c, r, p, q, 8);
-        line.extend(arc_at(c, r, 180.0 - q, 180.0 - p, 8));
+        let n = steps(r * 0.8, q - p, 8);
+        let mut line = arc_at(c, r, p, q, n);
+        line.extend(arc_at(c, r, 180.0 - q, 180.0 - p, n));
         self.area(&line);
     }
     pub(super) fn oval(&mut self, [x, y]: P, [a, b]: [f64; 2]) {
@@ -181,8 +187,8 @@ impl Pen {
         // (The hollow's circle goes through its horns and as far back as it is thick.)
         let m = (p * p - held * held) / (2.0 * (p - hx));
         let b = (atan2(hy, hx - m) * 180.0) / PI;
-        let mut line = arc_at([0.0; 2], r, 48.0, 312.0, 18);
-        line.extend(arc_at([m, 0.0], m - p, 360.0 - b, b, 12));
+        let mut line = arc_at([0.0; 2], r, 48.0, 312.0, steps(r, 264.0, 18));
+        line.extend(arc_at([m, 0.0], m - p, 360.0 - b, b, steps(r, 200.0, 12)));
         self.area(&line.iter().map(|[u, v]| at(at(c, *u, to), *v, to + 90.0)).collect::<Vec<P>>());
     }
     /// A nail of cuneiform: its head there, so big, its tail so long, that way.

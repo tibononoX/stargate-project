@@ -2,8 +2,10 @@
 #![allow(clippy::unwrap_used)]
 use std::collections::HashSet;
 
-use rules::glyphs::RING_SLOTS;
-use rules::origin::{TOO_LIKE_ANY, TOO_LIKE_UPRIGHT, how_alike, is_bent_cross, like_glyphs, origin_of, outline_of};
+use rules::address::seeded_address;
+use rules::canon::CANON;
+use rules::glyphs::{OWN_ORIGIN, RING_SLOTS};
+use rules::origin::{TOO_LIKE_ANY, TOO_LIKE_UPRIGHT, by_hand, how_alike, is_bent_cross, like_glyphs, origin_of, outline_of, tells_of_its_world};
 use rules::ring::{GateSymbols, origin_key, ring_angle_of, ring_of, ring_slot_of};
 
 const GATES: [(&str, u32); 4] = [("gfESQk", 41), ("bZeHGv", 50), ("AbCdEf", 1), ("qRtLpM", 41)];
@@ -29,10 +31,10 @@ fn a_ring_bears_each_sign_once_its_own_first() {
 /// A gate's own point of origin is drawn from its address: the same each time, another gate's another.
 #[test]
 fn a_point_of_origin_is_its_own_gate_s() {
-    let drawn: Vec<String> = GATES.iter().map(|(address, _)| format!("{:?}", origin_of(address))).collect();
+    let drawn: Vec<String> = GATES.iter().map(|(address, _)| format!("{:?}", origin_of(address, 3000))).collect();
     for (k, (address, _)) in GATES.iter().enumerate() {
-        assert!(!origin_of(address).is_empty(), "{address}: something is drawn");
-        assert_eq!(format!("{:?}", origin_of(address)), drawn[k], "{address}: the same again");
+        assert!(!origin_of(address, 3000).is_empty(), "{address}: something is drawn");
+        assert_eq!(format!("{:?}", origin_of(address, 3000)), drawn[k], "{address}: the same again");
         assert!(drawn.iter().enumerate().all(|(i, d)| i == k || *d != drawn[k]), "{address}: as no other");
     }
 }
@@ -40,7 +42,8 @@ fn a_point_of_origin_is_its_own_gate_s() {
 /// Of many gates, each is drawn, within its square, like none of the 40 glyphs nor a cross with bent arms; and few are like another's.
 #[test]
 fn many_gates_each_have_their_own_sign() {
-    let all: Vec<_> = (0..240).map(|n| origin_of(&format!("gate{n}"))).collect();
+    let gate = |world: u32| seeded_address(world, |_| false).unwrap().0;
+    let all: Vec<_> = (0..240).map(|n| origin_of(&gate(n), n)).collect();
     for (n, one) in all.iter().enumerate() {
         assert!(!one.is_empty(), "gate{n}: something is drawn");
         let mut places = one.iter().flat_map(|(line, hole)| line.iter().chain(hole.iter().flatten())).flatten();
@@ -58,8 +61,29 @@ fn many_gates_each_have_their_own_sign() {
 /// The Gamekeeper's world has its own of the show: six stripes, each narrower than the one over it.
 #[test]
 fn p7j_989_has_its_stripes() {
-    let broad: Vec<f64> = origin_of("BkRFWX").iter().map(|(line, _)| line.iter().fold(-1e9, |m, p| p[0].max(m)) - line.iter().fold(1e9, |m, p| p[0].min(m))).collect();
+    let broad: Vec<f64> = origin_of("BkRFWX", 1_700_009_430).iter().map(|(line, _)| line.iter().fold(-1e9, |m, p| p[0].max(m)) - line.iter().fold(1e9, |m, p| p[0].min(m))).collect();
     assert!(broad.len() == 6 && broad.windows(2).all(|w| w[1] < w[0]), "{broad:?}");
+}
+
+/// Some one world in four has a sign of what it is known for.
+#[test]
+fn special_places_tell_of_themselves() {
+    let telling = (0..1000).filter(|n| tells_of_its_world(&seeded_address(*n, |_| false).unwrap().0, *n)).count();
+    println!("{telling} of 1000 worlds tell of themselves");
+    assert!((200..330).contains(&telling), "{telling} of 1000 worlds tell of themselves");
+}
+
+/// Each sign picked by hand is of a world of the book whose own the show does not tell, is drawn, and is like none of the 40 glyphs.
+#[test]
+fn the_signs_picked_by_hand_are_drawn() {
+    for address in by_hand() {
+        let of = CANON.iter().find(|c| c.address == address).unwrap();
+        assert_eq!(of.poo, OWN_ORIGIN, "{}: the show tells its own", of.name);
+        let sign = origin_of(address, of.seed);
+        assert!(!sign.is_empty(), "{}: something is drawn", of.name);
+        let (upright, any) = like_glyphs(&sign, 1.0);
+        assert!(of.name == "P7J-989" || (upright <= TOO_LIKE_UPRIGHT && any <= TOO_LIKE_ANY), "{}: {upright:.2}, {any:.2}, like one of the glyphs", of.name);
+    }
 }
 
 /// The line round two pieces that cross is one, none of it within either; apart, each keeps its own, whole.

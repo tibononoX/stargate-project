@@ -1,6 +1,7 @@
 //! A gate's own point of origin, drawn from its address: each gate its own, as in the show: then no address holds it, and every gate reaches every other.
 //! In a square 100 wide, a picture of something as cut in stone long ago: a body over the horizon, a bird, a gate, nails of cuneiform (`figures`, drawn
-//! with `pen`), each drawn in many ways; one in sixteen a few stars joined up (`stars`). Which it is, is the address's alone; how it is drawn is tried
+//! with `pen`), each drawn in many ways; one in sixteen a few stars joined up (`stars`). A special place's may be of what it is known for (`special`, drawn
+//! by `places`), and the show's best known worlds have theirs picked by hand (`shown`). Which it is, is the gate's alone; how it is drawn is tried
 //! again while it cannot be cut in stone (`clean`), while two pieces of it nearly touch (`crowd`), or while it is too like one of the 40 glyphs
 //! (`glyphs`), any way round, or a cross with bent arms (`seen`). How it was settled: docs/GATE_PLAN.md, "Each gate's own point of origin".
 mod built;
@@ -11,9 +12,12 @@ mod glyphs;
 mod kinds;
 mod life;
 mod pen;
+mod places;
 mod seen;
+mod shown;
 mod signs;
 mod sky;
+mod special;
 mod stars;
 mod stroke;
 
@@ -79,18 +83,24 @@ impl Chance {
 enum Of {
     Stars,
     Figure(usize),
-    /// The stripes of P7J-989.
-    Stripes,
+    /// What its world is known for.
+    Place(special::Draw),
+    /// Picked by hand, of one of the show's worlds.
+    Shown(shown::Draw),
 }
 /// One in so many is of stars joined up.
 const STARS: f64 = 1.0 / 16.0;
-/// The gate whose own the show tells of, and the figures do not draw: the Gamekeeper's world, a leaning cone of stripes.
+/// The gate whose own the show itself shows, and no glyph is: the Gamekeeper's world, a leaning cone of stripes.
 const STRIPED: &str = "BkRFWX";
-fn of(address: &str, seed: u32) -> Of {
+fn of(address: &str, seed: u32, world: u32) -> Of {
+    if let Some((_, by_hand)) = shown::SHOWN.iter().find(|s| s.0 == address) {
+        return Of::Shown(*by_hand);
+    }
+    if let Some(place) = special::told_of(world, &mut special::run(seed)) {
+        return Of::Place(place);
+    }
     let mut r = Chance((seed ^ 0x3c6e_f372).wrapping_mul(0x9e37_79b1));
-    if address == STRIPED {
-        Of::Stripes
-    } else if r.under(STARS) {
+    if r.under(STARS) {
         Of::Stars
     } else {
         Of::Figure(figures::picked(&mut r))
@@ -103,21 +113,27 @@ fn draw(of: &Of, seed: u32, tries: u32) -> Option<Vec<OriginShape>> {
         Of::Stars => return stars::stars_of(&mut r),
         _ => Pen::new(&mut r, Chance((seed ^ tries).wrapping_mul(0x85eb_ca6b))),
     };
-    if let Of::Figure(which) = of {
-        let (name, figure, _) = figures::FIGURES[*which];
-        figure(&mut pen, &mut r);
-        let odds = match pen.many() {
-            0..=2 => 0.6,
-            3 | 4 => 0.3,
-            _ => 0.06,
-        };
-        if name != "pairs" && r.under(odds) {
-            pen.companion(&mut r);
+    match of {
+        Of::Figure(which) => {
+            let (name, figure, _) = figures::FIGURES[*which];
+            figure(&mut pen, &mut r);
+            let odds = match pen.many() {
+                0..=2 => 0.6,
+                3 | 4 => 0.3,
+                _ => 0.06,
+            };
+            if name != "pairs" && r.under(odds) {
+                pen.companion(&mut r);
+            }
         }
-    } else {
-        signs::stripes(&mut pen);
+        Of::Place(place) => place(&mut pen, &mut r),
+        Of::Shown(by_hand) => {
+            pen.lean = Some(0.0);
+            by_hand(&mut pen);
+        }
+        Of::Stars => {}
     }
-    let mut pieces = pen.shapes(if matches!(of, Of::Stripes) { 1.0 } else { r.one() });
+    let mut pieces = pen.shapes(if matches!(of, Of::Shown(_)) { 1.0 } else { r.one() });
     if pen.lean.is_none() && r.under(0.25) {
         let by = (r.pick(&[-14.0, -9.0, 9.0, 14.0]) * PI) / 180.0;
         pieces.iter_mut().for_each(|(shape, _)| *shape = turned(shape, by));
@@ -140,18 +156,18 @@ fn known() -> &'static Known {
     static KNOWN: OnceLock<Known> = OnceLock::new();
     KNOWN.get_or_init(Known::new)
 }
-/// The point of origin of the gate at this address, none but its own: its shapes (some thousandths of a second: whoever asks often keeps it). Empty:
+/// The point of origin of the gate at this address, on the world of this seed, none but its own: its shapes (some thousandths of a second: whoever asks often keeps it). Empty:
 /// none in a thousand tries, where today's fails.
-pub fn origin_of(address: &str) -> Vec<OriginShape> {
+pub fn origin_of(address: &str, world: u32) -> Vec<OriginShape> {
     let (seed, known) = (address_seed(address), known());
-    let of = of(address, seed);
+    let of = of(address, seed, world);
     for tries in 0..1000 {
         let Some(shapes) = draw(&of, seed, tries) else { continue };
         if !clean::is_clean(&shapes) {
             continue;
         }
         // (The show's own is as it is: softened to be compared, its stripes run together.)
-        if matches!(of, Of::Stripes) {
+        if address == STRIPED {
             return shapes;
         }
         let look = seen::seen(&shapes);
@@ -162,6 +178,14 @@ pub fn origin_of(address: &str) -> Vec<OriginShape> {
         return shapes;
     }
     Vec::new()
+}
+/// Whether the sign of this gate tells of its world: of what it is known for, or of what the show tells of it.
+pub fn tells_of_its_world(address: &str, world: u32) -> bool {
+    matches!(of(address, address_seed(address), world), Of::Place(_) | Of::Shown(_))
+}
+/// The gates whose sign was picked by hand.
+pub fn by_hand() -> impl Iterator<Item = &'static str> {
+    shown::SHOWN.iter().map(|s| s.0)
 }
 /// A number of an address's own (FNV-1a).
 pub fn address_seed(address: &str) -> u32 {

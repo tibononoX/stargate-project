@@ -202,7 +202,7 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, (shown, own): (&mut Shown, 
             p.text(r.left_bottom() + vec2(0.6 * UNIT, -0.4 * UNIT), Align2::LEFT_BOTTOM, &h.address, look::glyphs(1.5), SECOND);
             p.text(r.right_top() + vec2(-2.4 * UNIT, 0.4 * UNIT), Align2::RIGHT_TOP, "Point of origin", look::read(0.8), SECOND);
             let size = 1.8 * UNIT * 0.86;
-            sign(&p, Rect::from_min_size(r.right_bottom() + vec2(-2.4 * UNIT - size, -0.55 * UNIT - size), vec2(size, size)), h.poo, &h.address, CYAN);
+            sign(&p, Rect::from_min_size(r.right_bottom() + vec2(-2.4 * UNIT - size, -0.55 * UNIT - size), vec2(size, size)), h.poo, (&h.address, h.id), CYAN);
             starred(ui, &p, r, h, own);
         }
         // (All of them, scrolled within the book: ticket 107, the 183 of them ran off the bottom of the screen.)
@@ -309,9 +309,9 @@ fn named(p: &egui::Painter, r: Rect, e: &Entry, word: Option<(&str, Color32)>) {
     }
 }
 
-/// A point of origin in this square: a glyph of the font, or a gate's own, the gate at `address`, drawn as the font draws the others, in outline
+/// A point of origin in this square: a glyph of the font, or a gate's own, the gate at `address` on the world of that seed, drawn as the font draws the others, in outline
 /// (rules `origin`: made once, then kept).
-pub fn sign(p: &egui::Painter, square: Rect, poo: char, address: &str, colour: Color32) {
+pub fn sign(p: &egui::Painter, square: Rect, poo: char, (address, world): (&str, u32), colour: Color32) {
     if poo != rules::glyphs::OWN.letter {
         p.text(square.center_bottom(), Align2::CENTER_BOTTOM, poo.to_string(), look::glyphs(square.height() / UNIT / 0.86), colour);
         return;
@@ -319,7 +319,7 @@ pub fn sign(p: &egui::Painter, square: Rect, poo: char, address: &str, colour: C
     let key = egui::Id::new(("point of origin", address));
     let kept: Option<Arc<Vec<Vec<[f64; 2]>>>> = p.ctx().data(|d| d.get_temp(key));
     let lines = kept.unwrap_or_else(|| {
-        let made = Arc::new(rules::origin::outline_of(&rules::origin::origin_of(address)));
+        let made = Arc::new(rules::origin::outline_of(&rules::origin::origin_of(address, world)));
         p.ctx().data_mut(|d| d.insert_temp(key, made.clone()));
         made
     });
