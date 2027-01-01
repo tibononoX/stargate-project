@@ -336,12 +336,14 @@ impl<'a> Hand<'a> {
             }
         }
     }
-    /// A box ticked, or not.
+    /// A box ticked, or not: a square filled or hollow, no check in it (the owner, 2027-01-01).
     pub fn tick(&mut self, [x, y]: P2, on: bool, colour: [f32; 3], k: f64, op: f64) {
         let p = |a: f64, b: f64| [x + a * k, y + b * k];
-        self.round(&[p(-5.0, -5.0), p(5.0, -5.0), p(5.0, 5.0), p(-5.0, 5.0)], &Look::of(colour, 1.2 * k).op(0.75 * op).glow(1.0));
+        let square = [p(-4.5, -4.5), p(4.5, -4.5), p(4.5, 4.5), p(-4.5, 4.5)];
         if on {
-            self.line(&[p(-2.7, 0.2), p(-0.8, 2.5), p(2.9, -2.5)], &Look::of(colour, 1.8 * k).op(op).glow(3.0));
+            self.shape(&square, colour, (op, 3.0));
+        } else {
+            self.round(&square, &Look::of(colour, 1.3 * k).op(op).glow(1.0));
         }
     }
     /// The four corners round what is in hand, so far from it.
