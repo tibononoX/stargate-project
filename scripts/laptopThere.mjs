@@ -210,9 +210,12 @@ export function begins(base, about, now = Date.now()) {
 export function over(base, id, code, now = Date.now(), more = {}) {
   const [ticket, steps] = [ticketOf(base, id), path.join(turns(base), `${id}.steps`)];
   const t = json(text(ticket), undefined);
-  if (t) {
+  const done = path.join(turns(base), 'done.jsonl');
+  // (Once, whoever writes its card anew: one test that hung was told as failed a thousand times in a night, the owner, 2027-01-01: "Why so many fails on laptop?")
+  const told = t && text(done).split('\n').some((l) => l.includes(`"${id}"`) && json(l, {}).started === t.started);
+  if (t && !told) {
     const { pid, checkout, ...kept } = t;
-    appendFileSync(path.join(turns(base), 'done.jsonl'), `${JSON.stringify({ ...kept, ended: now, code, steps: json(text(steps), {}).steps, ...more })}\n`);
+    appendFileSync(done, `${JSON.stringify({ ...kept, ended: now, code, steps: json(text(steps), {}).steps, ...more })}\n`);
   }
   for (const f of [ticket, steps]) rmSync(f, { force: true });
 }
