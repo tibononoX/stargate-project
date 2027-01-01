@@ -3,14 +3,12 @@
 use std::f64::consts::PI;
 
 use crate::grown::Grower;
-use crate::given::{Frame, Lattices};
 use crate::kept::{Had, had, kept};
 use crate::map::ways::V3;
 use crate::moment::Chart;
 use crate::patch::around::Around;
 use crate::patch::stand::Cell;
 use crate::patch::trees::{BLOCK, TILE, Tile, What};
-use crate::tiles::TileKey;
 use crate::worlds::{Ground, Placed};
 
 /// A tree's ages, as the pool has them: which of the pool it is is its kind times this and its age.
@@ -291,7 +289,7 @@ impl Woods {
         }
     }
     /// The numbers of the tile told last, and the land's squares it reads.
-    pub fn told(&self) -> (&Frame, &Lattices, &[TileKey]) {
+    pub fn told(&self) -> crate::grown::Told<'_> {
         self.grower.told()
     }
     /// A tile's trees by what the card found would grow there. Never kept: the processor's own are, to the bit, and the two differ by the last of them.

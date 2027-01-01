@@ -16,7 +16,7 @@ use crate::programs::Made;
 use crate::scene::Scene;
 
 /// What the program writes into, as it names it; the program.
-pub(crate) const LIST: &str = "sproutsOf";
+const LIST: &str = "sproutsOf";
 const BY: &str = "sprouts";
 /// A tile's cells along a side, those round it with them; how many of them a run works out.
 const ACROSS: u32 = (TILE + 2 * BORDER) as u32;
@@ -116,7 +116,7 @@ impl Scene {
         if !self.sprouts_able() || !self.ground.as_ref().is_some_and(|g| reads.iter().all(|k| g.squares.has(*k))) {
             return false;
         }
-        let all = &mut self.sprouts.0;
+        let all = &mut self.trees.sprouts.0;
         let k = all.iter().position(|s| s.of.is_none() && s.is(FREE)).unwrap_or_else(|| {
             all.push(One::new(device));
             all.len() - 1
@@ -131,11 +131,11 @@ impl Scene {
     /// A beat: no more than `most` of those told worked out.
     pub fn sprouts_worked(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), most: usize) {
         // (Those no longer wanted that have come since: free.)
-        for s in self.sprouts.0.iter_mut().filter(|s| s.of.is_none() && (s.is(THERE) || s.is(LOST))) {
+        for s in self.trees.sprouts.0.iter_mut().filter(|s| s.of.is_none() && (s.is(THERE) || s.is(LOST))) {
             s.taken(|_| ());
         }
         let Some(Made::Runs(by)) = self.programs.get(BY, None) else { return };
-        if !self.sprouts.0.iter().any(|s| s.is(TOLD)) {
+        if !self.trees.sprouts.0.iter().any(|s| s.is(TOLD)) {
             return;
         }
         let of = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] };
@@ -144,7 +144,7 @@ impl Scene {
         let at: &[u32] = if binds.iter().any(|b| b.what == What::Draw) { &[0] } else { &[] };
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("what grows far off") });
         let mut sent = 0;
-        for s in self.sprouts.0.iter_mut().filter(|s| s.is(TOLD)).take(most) {
+        for s in self.trees.sprouts.0.iter_mut().filter(|s| s.is(TOLD)).take(most) {
             if s.groups.is_none() {
                 let frame = Source { own: Some([&s.frame, &s.lattices]), ..of }.group(device, "a tile of trees", &self.programs.shared[0], SHARED[0]);
                 let list = Source { numbers: &[(LIST, &s.cells)], ..of }.group(device, BY, layout, binds);
@@ -172,7 +172,7 @@ impl Scene {
         }
         queue.send(encoder.finish());
         // (Asked for once the orders are sent: a list being read may be in none of them.)
-        for s in self.sprouts.0.iter().filter(|s| s.is(SENT)) {
+        for s in self.trees.sprouts.0.iter().filter(|s| s.is(SENT)) {
             s.state.store(ASKED, Ordering::Release);
             let state = s.state.clone();
             s.back.slice(..).map_async(wgpu::MapMode::Read, move |r| state.store(if r.is_ok() { THERE } else { LOST }, Ordering::Release));

@@ -383,15 +383,7 @@ impl Afield {
         let planet = p.globe.radius;
         if self.world.as_ref().is_none_or(|w| !Arc::ptr_eq(w, p)) {
             self.world = Some(p.clone());
-            // (Another world: what is being made is let go, and the hands' woods with it.)
-            for h in &mut self.hands {
-                h.0.stop();
-                h.1 = None;
-            }
-            self.let_go(scene, 0);
-            scene.sprouts.let_go();
-            self.by_card = 0;
-            self.spread.forgets_all();
+            self.begun_anew(scene);
         }
         self.spread.onto(chart);
         for (hand, at) in &mut self.hands {
@@ -401,8 +393,8 @@ impl Afield {
                 continue;
             };
             // (What would grow there asked of the card: it is gone on with once that is there.)
-            if scene.sprouts.asked(key(tile)) {
-                self.by_card += usize::from(scene.sprouts.take(key(tile), |cells| { goes_on(hand, pool, cells); cells.is_some() }) == Some(true));
+            if scene.trees.sprouts.asked(key(tile)) {
+                self.by_card += usize::from(scene.trees.sprouts.take(key(tile), |cells| { goes_on(hand, pool, cells); cells.is_some() }) == Some(true));
                 continue;
             }
             let mut told = None;
@@ -571,6 +563,17 @@ impl Afield {
                 None => {}
             }
         }
+    }
+    /// Another world: what is being made is let go, and the hands' woods with it.
+    fn begun_anew(&mut self, scene: &mut Scene) {
+        for h in &mut self.hands {
+            h.0.stop();
+            h.1 = None;
+        }
+        self.let_go(scene, 0);
+        scene.trees.sprouts.let_go();
+        self.by_card = 0;
+        self.spread.forgets_all();
     }
     /// How many are there: a number that changes as they come.
     pub fn there(&self) -> usize {

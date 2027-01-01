@@ -134,6 +134,8 @@ fn laid(cells: &[Cell], blocks: u64, at: [i32; 2], round: i32, out: &mut [Cell])
     }
 }
 
+/// A tile's numbers and the land's squares it reads, as the card is told them.
+pub type Told<'a> = (&'a Frame, &'a Lattices, &'a [TileKey]);
 /// One who works out what stands in a tile's cells, in a room of its own.
 #[derive(Default)]
 pub struct Grower {
