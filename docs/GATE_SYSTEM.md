@@ -81,6 +81,8 @@ gate that is there answers.
 4. **Then others moved some**: the Goa'uld and the rest took gates to their own domains. Tight crowds that don't follow the
    roads, and gaps where the gates were.
 
+**Fewer since 2027-01-01** (the owner): 10,000 to 15,000, in the Rust game's [plan 34](rust-plan/34-gates-to-find.md).
+
 **Tried**: 21,376 gates, 82 % on hubs, roads and branches (210 hubs), 12 % alone, 6 % moved into 11 domains. A net along the
 spiral arms, with voids; the next gate is 200 light years away (median). Today's are even, as their addresses are drawn at
 random.

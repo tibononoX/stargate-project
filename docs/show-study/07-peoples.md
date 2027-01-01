@@ -1,6 +1,6 @@
 # The show, read whole: peoples and powers
 
-A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Who ruled what, era by era: [LORE_FACTIONS](../LORE_FACTIONS.md).
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era: [LORE_FACTIONS](../LORE_FACTIONS.md).
 
 ## The Goa'uld
 
@@ -11,6 +11,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Who 
 - **They warn one another**: a great sign on a wall means poisoned ground, turn back (1.20).
 - **They plan ahead with patience**: a whole village killed so that a child would be taken home (1.15).
 - **The host is still in there**: a few words, when the other is weak (1.22). With training one can keep a part of oneself (1.10).
+- **Their order is a balance**: two ships lost, and a lord's rivals take his worlds within months (2.08, 2.18). Another always follows, often worse: Sokar, whom the others had thrown down long ago (2.18).
+- **They keep their own law** against a child of two hosts, for it would know everything (2.09). A hunter is sent after those who betray (2.02).
+- **Some gather an army in secret** from guards of several lords (2.22).
+- **They meet and sign**: three lords come to the very planet they speak of, unarmed, by turns rude and courteous. A list of worlds nobody may attack, as long as those never grow into a danger; any of its people caught elsewhere are fair prey (3.03).
+- **They are some dozens of lords** over thousands of their kind (3.02). One lived among us, as the head of a small sect, in a big house with tunnels (3.02).
+- **They are afraid of one place**, and forbid its name (3.20).
 
 ## The Jaffa
 
@@ -27,6 +33,14 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Who 
 | The Tollan | No animals left on their world; even the beds adjust to the sleeper | They ask questions and answer none: a gift of power once made their neighbours destroy themselves, and their own world with it | 1.17 |
 | Four races of long ago | They met in one hall, each with its writing | They made a language of matter itself | 1.11 |
 | The one in the sea | Alone, under water | He takes what he wants to know, then is ashamed | 1.13 |
+| The Tok'ra | Few, hunted, in tunnels they can make vanish; each shares a body with someone who agreed, and both speak in turn; about two hundred years | They take one's weapons, ask what one can bring, and keep those who know too much until they have moved | 2.02, 2.11, 2.12, 2.18 |
+| The Asgard, met | Small, grey; their hall is in another galaxy | They talk to those who came by themselves; they help, and promise little | 2.06, 2.15 |
+| The spirits | In animals' shapes, over a people they once freed | They test a word given, then judge | 2.13 |
+| The Ancients | Gone; built the gates; their rooms still work | Through what they left | 2.15 |
+| The Tollan, settled | A few light buildings, lawns, a court where three judge | They hear both sides, and still will not share a weapon with those who saved them | 3.15 |
+| The Asgard, pressed | At home they have a worse enemy, and bluff here | A protection is a treaty, no more; they ask for help in return | 3.03, 3.22 |
+| The one at Kheb | Alone, in a light | Riddles; boots off, weapons outside | 3.20 |
+| The giants | In a cavern | One question | 3.21 |
 
 ## People taken from Earth
 
@@ -39,6 +53,17 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Who 
 | Cimmeria | The North | Thor watches | A good season | 1.10 |
 | The Byrsa | Two old languages mixed | The one who was wronged is the judge; no one is left behind | Justice, and to be left alone | 1.16 |
 | The cave dwellers | Not told | Obey the one who came from the gate | Shade | 1.06 |
+| Under the Taldor | Not told | One sentence, for life, for whoever helps a wrongdoer | To be left alone | 2.03 |
+| The gardeners | Not told | Obey the keeper | To wake up | 2.04 |
+| The miners | Not told | So much ore a day, or no food | An end to it | 2.05 |
+| The Salish | North America | Take only what the river brings | That a word be kept | 2.13 |
+| Madrona | Not told | Guard the stone | Their weather | 2.14 |
+| The white people | Not from Earth; no speech | Do as the visitor does | Nothing; they fall ill | 2.19 |
+| Orban | Mexico | One child learns for all | To know more, quickly | 3.05 |
+| The village of demons | The Christian North | Some are given so that the others live | To be taken away from there | 3.08 |
+| Edora | Not told | A hundred days of mourning, then one may marry again | To keep their fields | 3.17 |
+| Bedrosia and its enemy | Not told | One must believe the right story of where people come from | To win | 3.19 |
+| The cave people | Not told | | To stay hidden from a beast | 3.18 |
 
 ## How a meeting goes
 
@@ -48,3 +73,5 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Who 
 - **Their rule solves the matter**, not ours: the older law (1.04), the judge who forgives (1.16).
 - **They remember**: worlds once helped offer a home to ten strangers (1.17). A friend's world sends a visitor to the base (1.17).
 - What they have to give is small and useful: a plant that dulls pain (1.04), fields (1.17), an address.
+- **They pay for what others like you did**: thieves in the same clothes (2.14), a guard broken by us (2.06).
+- More on them, and on how trust is won: [10](10-ordinary-people.md).

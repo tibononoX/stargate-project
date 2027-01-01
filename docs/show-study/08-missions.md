@@ -1,6 +1,6 @@
 # The show, read whole: how a mission goes
 
-A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1.
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 
 ## Step by step
 
@@ -14,6 +14,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1.
 8. **The limit**: 24 hours, or a word (1.01, 1.12). Silence brings a probe, then a team.
 9. **Home**: the code first, a radiation check on the ramp, the doctor, then each tells what happened, half an hour later (1.05, 1.07, 1.13).
 10. **What it leaves**: samples, a file, a mark against the address: go back, never, or bring a gift (1.07, 1.10).
+- **A small aircraft** flown from the base through the gate goes further than the probe, and sees warmth; it can miss a small camp, and where it falls it does harm (2.13, 2.19).
+- **On ground with no air**: suits, a cart that follows by itself (2.07).
+- **A place to flee to** is chosen beforehand, far off, and its people picked (2.01).
+- **The base searches too**: a lost friend's prayer is an address tried every day, a beam built in months, a world asked for help (3.17).
+- **Tracks are read**: how many, what they carried, who limps, how long ago (3.07, 3.20).
 
 ## Times told
 
@@ -26,6 +31,13 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1.
 | Rest after a death | 7 days | 1.13 |
 | Worlds seen in the first months | 19, by 9 teams at the start | 1.01, 1.08 |
 | A day's log | a team thinks 20 to 30 min went by; the base's clock says 4 h | 1.13 |
+| On foot to a fallen aircraft 10 miles off, and back | 6 h | 2.19 |
+| Word home from a team that stays | once a week | 2.05 |
+| Searching for a lost team | three weeks, with planes and balloons | 2.22 |
+| Inside, near an open gate to a black hole, and outside | 20 min, and 22 h | 2.16 |
+| Cut off on a world, before the way was dug out | some 3 months | 3.17 |
+| Nobody remembers | 15 h | 3.16 |
+| Under a false lord's mercy, until two of the same person fall ill | 48 h | 3.06 |
 
 ## Orders, and who gives them
 
@@ -42,3 +54,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1.
 - One of them wanders off, and it is how the truth is found (1.09, 1.16, 1.20).
 - What they bring home is worse than what they met (1.05, 1.07, 1.15).
 - The base hears nothing and has to choose how long to wait (1.06, 1.18).
+- **They do the harm themselves**, without knowing: a plant crushed, a guard broken, a disease of ours (2.06, 2.19). The season returns to mend it each time.
+- A friend is not who they seem: a hunter, a spy, a son (2.02, 2.08, 2.12).
+- Home itself is false: noticed by a chief out of character, a door that opens on a wall (2.04, 2.22).
+- **They are the bait**: an easy flying scout, a pretty beach on the camera, a friend's voice (3.07, 3.16, 3.14).
+- **Someone they let go free** did it again elsewhere: a whole people paid (3.11).
+- **Asked to take from friends**, one of them refuses and another seems to agree; friends find out (3.18).

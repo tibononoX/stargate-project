@@ -127,10 +127,22 @@ From none to all, and from all to none where nothing hastens it: the constants o
   0.2 ms quicker; what others had merged meanwhile is in it.
   The glass made anew, from the jumper's seat (twice, alone, both worlds, 2560 x 1440): what is drawn through and over the picture 0.93 ms in place of 0.72, some 0.2 ms more; the whole frame the same, 100 to
   106 frames a second. From outside, both ships and the gate close by: none on the ice, 0 to 0.5 ms more in the jungle, uneven from one run to the other.
-  With all of 2026-12-30 in (alone, 2560 x 1440, world 3000 at noon, the jumper's marks on and off, twice): the gate from 5 m, the jumper from 3 m and the Tel'tak from 9 m hold the limit of 60 frames a second
-  either way. From the jumper's seat, flown 3 km, it does not, with them (52.0, 55.6) or without (57.4, 55.0): too uneven to tell theirs. **Not their cost**: the limit hides any that fits under it, the gate kept
-  its wear in every run, and the Tel'tak had no marks in any. To tell it: the game's own milliseconds, pass by pass, on world 24, where both ships have marks, against a build
-  from before `c2320ba81`'s pieces, or with an order that takes the gate's off.
+- **What all of it costs** (SW8, 2027-01-01; alone, 2560 x 1440, noon, no weather, every mark at its most: `worn 240`), the picture's own milliseconds with it less those without (`passes`, `worn off`),
+  each twice, the two within 0.1 ms of each other. Each thing fills the view, the dearest there is; from farther it is less, by how much of the view it takes:
+
+  | From | World 3000, moss: before, now | World 24, sand: before, now | The whole picture on 3000 now, with and without |
+  |---|---|---|---|
+  | The gate, 6 m | 0.7, 0.7 | 0.8, 0.7 | 13.8, 13.1 |
+  | Its DHD, 1.6 m | 1.3, 0.9 | 1.2, 0.8 | 13.3, 12.4 |
+  | The jumper's side, 3 m | 3.3, 2.9 | 3.1, 2.7 | 12.8, 9.9 |
+  | The Tel'tak's, 5 m | 4.7, 2.9 | 4.6, 2.9 | 11.7, 8.8 |
+  | The jumper's seat, through its glass | 1.9, 1.2 | 1.7, 1.1 | 12.5, 11.3 |
+
+  What made it cheaper: the noise it all lies by, in its sizes under 10 cm, is read from a block where it was worked out once (`soft.wgsl`, `forms::soft`: 96 numbers a side, 4 MB on the card), in
+  place of some hundred and fifty sums a pixel each; what shows nothing at a pixel (stains, runs, grains from close by) is not worked out there. The widest sizes are still worked out: the block comes
+  back every sixteen cells, and the moss stays where it was. Found by taking each part out in turn (`--tries`), not by reading: the noise was half of a hull's, its scratches a fifth, its chips and its
+  clumps next to nothing. What is left of a hull's: its widest noises, then its scratches (each of eight sets looks for its line at every pixel). Reading the next two sizes from the block too would save 0.1
+  to 0.3 ms more, and move the moss.
 - Not seen: marks washed off by rain or in water, blown off in flight, a dust storm (their rules are tested: `ship_worn.rs`); the browser's version.
 
 ## The marks for good (SW2)
@@ -154,9 +166,9 @@ Each ship begins with a few of its own. No scorch from heat: a jumper does not g
 | SW1 | The marks on both ships, by their place; each ship its own, kept; laid and gone in time; a pick in the Model Viewer, an order for a driven copy (`worn 20`: twenty minutes on) | looked at in sand, ice, a wood and a jungle; one flown from sand to ice seen beside that world's own; timed | Done 2026-12-29 |
 | SW1b | A better look with no patterns, up to 12 hours, a little on the glass (the owner, 2026-12-29) | both ships looked at in the Model Viewer by each kind of place, and from the seats | Done and timed 2026-12-29 |
 | SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Done and timed 2026-12-29, the glass made anew with it |
-| SW3 | The windshields' scratches made anew, after photographs (the owner, 2026-12-30) | looked at from both ships' seats before the sun, by day and in space; timed | Done 2026-12-30, but its cost, to be timed |
+| SW3 | The windshields' scratches made anew, after photographs (the owner, 2026-12-30) | looked at from both ships' seats before the sun, by day and in space; timed | Done 2026-12-30, timed 2027-01-01 ("What all of it costs") |
 | SW4 | None of it in the ships' rooms (the owner, 2026-12-30) | a test on both ships; looked at from their seats and their aft rooms | Done 2026-12-30 |
-| SW5 | More to see from close by: tufts, grains, flecks (the owner, 2026-12-30) | looked at from the seat and from a metre or two, ships, gate, DHD; timed | Done 2026-12-30, but its cost, to be timed |
-| SW6 | None of it on the pods, their arms and their bays but what they caught while out; none in the weapon bays (the owner, 2026-12-30) | a test of what is told apart; looked at with the pods out, clean under a mossy hull; that they catch it while out is held by a test (`pods_bear_only_what_they_caught_while_out`), not seen in the game | Done 2026-12-30; its cost not told yet ("What it costs") |
-| SW7 | The hull's scratches, edges and stains made anew, after photographs (the owner, 2026-12-30) | both ships looked at close up and whole in the Ascended Editor's Model Viewer; timed | Done 2026-12-30; its cost not told yet ("What it costs") |
-| SW8 | What it all costs, SW3 to SW7, the gate's and the DHD's wear with it: timed as "What it costs" says | each one's milliseconds told, on world 24, with the wear and without; what is dear made cheaper | Begun 2026-12-31: a driven copy's orders `passes` and `worn off`, `worn on`; the timing in line (five views, worlds 3000 and 24, every ship's wear at its most), the timings being turned off |
+| SW5 | More to see from close by: tufts, grains, flecks (the owner, 2026-12-30) | looked at from the seat and from a metre or two, ships, gate, DHD; timed | Done 2026-12-30, timed 2027-01-01 |
+| SW6 | None of it on the pods, their arms and their bays but what they caught while out; none in the weapon bays (the owner, 2026-12-30) | a test of what is told apart; looked at with the pods out, clean under a mossy hull; that they catch it while out is held by a test (`pods_bear_only_what_they_caught_while_out`), not seen in the game | Done 2026-12-30, timed 2027-01-01 with the rest |
+| SW7 | The hull's scratches, edges and stains made anew, after photographs (the owner, 2026-12-30) | both ships looked at close up and whole in the Ascended Editor's Model Viewer; timed | Done 2026-12-30, timed 2027-01-01 |
+| SW8 | What it all costs, SW3 to SW7, the gate's and the DHD's wear with it: timed as "What it costs" says | each one's milliseconds told, on world 24, with the wear and without; what is dear made cheaper | Done 2027-01-01 ("What all of it costs"): a third less on the Tel'tak, the glass and the DHD, a tenth on the jumper, the same look |

@@ -16,6 +16,8 @@ pub const SUN: &str = "u_sunDeep";
 pub const GLYPHS: &str = "u_glyphs";
 /// How open the places by it are to the light all round (forms::nooks, `nooks.wgsl`): its own picture of three ways, where it has one.
 pub const NOOKS: &str = "u_nooks";
+/// The soft noise what lies on it goes by, and on the gate (`forms::soft`, `soft.wgsl`): given with the rocks' grain (`strewn::Grain`), carried with it from world to world.
+pub(crate) const SOFT: &str = "u_soft";
 /// What lays its depth, before `ship` lights it.
 const EARLY: &str = "ship_early";
 pub const SUN_PX: u32 = 2048;

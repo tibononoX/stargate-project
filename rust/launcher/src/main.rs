@@ -1,8 +1,8 @@
 //! `Stargate Galaxy Launcher.exe` (docs/systems/the-launcher.md), no console beside it. Opened from anywhere else than its own folder, it installs itself.
 //! `--remove`: it and the game taken off this computer, asked first (Windows' own list of apps calls it so).
-//! Its own words to the next one: `--after` (it is just closing), `--renewed=<sum>`, `--left=<folder>` (it was there before, let go of), `--gone=<folder>` (the same, and no more than that).
+//! Its own words to the next one: `--after` (it is just closing), `--renewed=<sum>`, `--update` (it was bringing one), `--left=<folder>` (it was there before, let go of), `--gone=<folder>` (the same, and no more than that).
 //! `--send`: the player's runs sent if they said yes, no window opened.
-//! For who tries it: `--home=<folder>`, in place of the player's own, Windows told nothing; `--site=<address>`; `--shot=<file.ppm> [--as=new|looking|coming|moving|ready|picking|offline|stuck|settings|asking]
+//! For who tries it: `--home=<folder>`, in place of the player's own, Windows told nothing; `--site=<address>`; `--shot=<file.ppm> [--as=new|looking|coming|moving|ready|picking|offline|stuck|update|settings|asking]
 //! [--size=1080x645]`, a picture with no window; `--icon=<file.ico>`.
 #![windows_subsystem = "windows"]
 
@@ -12,10 +12,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use launcher::home::Home;
-use launcher::list::{Branch, KEY, New};
+use launcher::list::{Branch, KEY, Kind, New, Version};
 use launcher::page::{self, Runs, Shown};
 use launcher::site::{ADDRESS, Web};
-use launcher::work::{AFTER, At, HELD, Offer, SEND, State, Work, alone, removed};
+use launcher::work::{AFTER, At, HELD, Offer, SEND, State, UPDATE, Work, alone, removed};
 use launcher::{marks, runs, sums};
 
 fn main() {
@@ -60,6 +60,7 @@ fn opens(args: &[String], place: Option<String>, site: &str, renewed: Option<Str
         own: own.clone(),
         marked,
         renewed,
+        updates: args.iter().any(|a| a == UPDATE),
         with: with.clone(),
         way: Arc::default(),
         able: marks::able(),
@@ -104,16 +105,20 @@ fn opens(args: &[String], place: Option<String>, site: &str, renewed: Option<Str
 fn shot(file: &str, named: &str, size: &str) -> Result<(), String> {
     let size: Vec<usize> = size.split('x').filter_map(|s| s.parse().ok()).collect();
     let [w, h] = size[..] else { return Err("--size=1080x645".into()) };
-    let new = |name: &str, says: &str| New { name: name.into(), says: says.into() };
-    let news = vec![
-        new("Limestone caves", "Some hills have a cave now: a passage down to a hall, stone hanging from its roof, drops falling."),
-        new("Lighter star map", "The star map is easier on your graphics card: the world hidden behind it is no longer drawn."),
-        new("Clear ice", "Ice is clear now: you see the lake's bed through it."),
-        new("Faster ground by the gate", "Looking down at the ground beside the gate runs much faster."),
-        new("Valleys", "Meadows have valleys between their hills, with a stream at the bottom of most."),
-        new("Rain on glass", "Drops run along the jumper's windshield as you fly through rain."),
+    let new = |kind, name: &str, says: &str| New { kind, name: name.into(), says: says.into() };
+    let version = |version: &str, at, news| Version { version: version.into(), at, news };
+    let log = vec![
+        version("0.3.0", 1_798_917_691_000, vec![
+            new(Kind::New, "Sand beaches", "Many coasts are real beaches now: pale sand, dunes with grass, and a sea floor that slopes gently from your feet."),
+            new(Kind::New, "Landing on small moons", "You can land on the smaller moons."),
+            new(Kind::Smoother, "Faster clear ice, Faster cliffs", "Glaciers of clear ice run faster when you stand on them, and so do cliffs when you fly by."),
+            new(Kind::Smoother, "Lighter woods in flight", ""),
+            new(Kind::Fixed, "Rivers without teeth", "From high up, the great rivers no longer run in zigzags like a saw: they wind."),
+        ]),
+        version("0.2.1", 1_798_733_652_000, vec![new(Kind::Fixed, "Surer first loading", "A shader that can't be prepared the usual way no longer stops the game while it loads.")]),
+        version("0.2.0", 1_798_719_600_000, vec![new(Kind::Fixed, "Clean cliff edges", "The orange lines that ran along the cliffs of deserts are gone.")]),
     ];
-    let release = Some(("0.3.0".to_string(), 1_798_617_691_000, news));
+    let release = Some(("0.3.0".to_string(), 1_798_917_691_000, log));
     let at = |at| State { at, release: release.clone(), ..State::default() };
     let places = [r"C:\Users\Someone\AppData\Local\Stargate Galaxy", r"D:\Someone's own\Documents\Games\Saves of all of them\Stargate Galaxy"].map(PathBuf::from);
     let mut shown = Shown { offered: Branch::ALL.map(|branch| Offer { branch, version: ["0.3.0", "0.4.0-dev"][branch as usize].into(), made: 1_798_617_691_000 }).to_vec(), places, free: [Some(212_000_000_000), Some(1_480_000_000_000)], ..Shown::default() };
@@ -128,6 +133,7 @@ fn shot(file: &str, named: &str, size: &str) -> Result<(), String> {
             shown.settings = true;
             at(At::Moving)
         }
+        "update" => State { release: Some(("0.2.1".into(), 1_798_617_691_000, vec![])), next: release.clone(), ..at(At::Ready) },
         "offline" => State { word: Some("The site can't be reached: this is the last version that came".into()), ..at(At::Ready) },
         "stuck" => State { at: At::Stuck("The site can't be reached. Is this computer online?".into()), ..State::default() },
         "erasing" => {

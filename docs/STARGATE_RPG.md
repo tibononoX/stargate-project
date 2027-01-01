@@ -6,6 +6,8 @@ Marked: **[owner]** their words or their yes; [proposed] ours, waiting for their
 ## What the owner wants
 
 - **[owner] Addresses are found in the world**: "I do like the idea of discovering planets addresses in world, yes".
+- **[owner] That comes first**: "you'd start on a planet, and have to explore nearby stuff to find out / Not humans NPCs for now", an empty address book, worlds without ships and ships found stranded. Its plan: [34, gates to find](rust-plan/34-gates-to-find.md).
+- **[owner] Destiny's way of playing is for later**: "sounds nice but we'll keep it for later".
 - **[owner] Places and jobs**: "a much more expanded version of Starfield's POI systems and its radiant quests boosted in quality and variety".
 - **[owner] Consequences**: "Maybe with some real consequences and NPCs that remembers you", as in a Lord of the Rings game (the owner notes it is patented) and Kenshi.
 - **[owner] One's own life**: "You'd be a character in the stargate world, living your own story, you wouldn't be special etc unless we decide to do a "main quest" like Starfield would (joining the SGC for example etc)".
@@ -59,7 +61,6 @@ transcripts' session checks them.
 - **They are the two greatest addresses to find.** Nobody is told they exist: pieces of them lie in the Milky Way's ruins.
 - **Destiny is the smaller of the two to make**: no peoples, no powers, no memory; our made worlds are what it needs, a new one each time. One goes through, reads the land to find what the ship lacks (ice, lime, a plant), and is
   back before the clock ends. Alone or with friends; a run one can lose.
-- **Its loop may be tried first of all**, before any ruin or people: an ordinary gate, a world never seen, one thing to find and bring back, a clock. It needs a thing to carry, something to find by reading the land, and a gate that shuts.
 - **Atlantis is the larger**: a second living galaxy, a city to draw. After the Milky Way's works, by the same code with other rules.
 - **The dates**: the show reaches Atlantis in 2004 and Destiny in 2009. Since our galaxy goes its own way from its beginning, whoever finds the address first goes first.
 
@@ -69,13 +70,13 @@ somewhere, things to carry ([the person](rust-plan/30-the-person.md)), harm (put
 
 ## An order [proposed]
 
-1. **Places with nobody in them**: ruins, an address found, a gate that can fail, a thing to carry. Worth playing alone, and it tries the places' maker.
+1. **Places with nobody in them**: addresses to find first ([plan 34](rust-plan/34-gates-to-find.md)), then ruins, a gate that can fail, a thing to carry. Worth playing alone, and it tries the places' maker.
 2. **Jobs**, and a world that keeps what was done.
 3. **One village**, a dozen people who remember.
 4. **The living galaxy**: first run unseen and read on the map alone, to tune it; then felt on the ground. Groups to join.
 5. **The main story**, alone or with friends.
 6. **An outpost of one's own**, and the rest of the 4X.
-7. **Destiny** as a way of playing of its own (its loop may be tried first, above); **Pegasus** after it.
+7. **Destiny** as a way of playing of its own; **Pegasus** after it.
 
 ## Still open
 

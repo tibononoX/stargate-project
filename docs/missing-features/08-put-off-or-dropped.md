@@ -1,6 +1,6 @@
 # What the show has and the game has not: what the owner put off
 
-A part of [MISSING_FEATURES](../MISSING_FEATURES.md), its index. Seen in season 1 of SG-1, and already spoken of: **not proposed again as new**, only kept in one place with the owner's own words.
+A part of [MISSING_FEATURES](../MISSING_FEATURES.md), its index. Seen in the show, and already spoken of: **not proposed again as new**, only kept in one place with the owner's own words.
 
 | No. | What it is | Seen in | What was said, and when | Where it waits |
 |---|---|---|---|---|
