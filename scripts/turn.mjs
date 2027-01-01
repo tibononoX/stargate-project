@@ -7,7 +7,7 @@
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
 //   ... --to=merging --say="..." --picture="<file>|<what it shows>"       with it, pictures of the piece, up to three (scripts/turnPictures.mjs)
 //   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
-//   ... --who=<name> --unchecked -- <command>     without the look at its Rust code while it waits (scripts/turnCheck.mjs)
+//   ... --who=<name> --unchecked -- <command>     without the look at its Rust code while it waits (scripts/turnCheck.mjs), nor at its list of orders before (scripts/turnList.mjs)
 //   ... --play --until=<a program's number>       the owner's own game, for what starts it alone (rust/tools/launcher.ps1, rust/overview/src/opens.rs)
 // Nothing runs by itself: a turn is one call, and ends with it; one that leaves a copy of the game or of the editor open, once that is closed (`keep`). Every copy of this file keeps the same turns (beside the repository, never in it).
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -24,6 +24,7 @@ import { gone, plan, swept } from './turnSteps.mjs';
 import { sweeps } from './turnSweep.mjs';
 import { advice, asks, away, big, draws, free, gaveBack, goes, instead, knows, laptop, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
+import { wrongLists } from './turnList.mjs';
 import { asksFrames, counted, doorClosed, fits, lonely, refused, until, untimed } from './turnTimed.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
 import { NEVER, follows } from './turnShare.mjs';
@@ -611,6 +612,11 @@ async function main() {
   const frames = !t.timing && asksFrames(t.purpose, t.command.join(' '), textOf(t.command));
   if (frames) {
     console.error(`[turn] ${refused(frames)}`);
+    return 1;
+  }
+  const lists = !t.play && !t.unchecked && (await wrongLists(textOf(t.command)));
+  if (lists) {
+    console.error(`[turn] ${lists}`);
     return 1;
   }
   if (!t.play && !tellsTime(t.purpose)) console.log('[turn] say last in --for how long it should take ("..., two minutes"): the owner sees by it when the next ones start');
