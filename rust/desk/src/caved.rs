@@ -102,7 +102,7 @@ pub struct Caved {
 }
 impl Default for Caved {
     fn default() -> Caved {
-        Caved { world: None, hands: None, asked: [None; HANDS], known: Vec::new(), round: Vec::new(), near: Vec::new(), shown: [None; MOST] }
+        Caved { fallen: Default::default(), world: None, hands: None, asked: [None; HANDS], known: Vec::new(), round: Vec::new(), near: Vec::new(), shown: [None; MOST] }
     }
 }
 
