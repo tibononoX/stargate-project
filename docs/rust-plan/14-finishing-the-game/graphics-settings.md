@@ -4,10 +4,10 @@ Part of [finishing the game](../14-finishing-the-game.md), its "The finishing to
 
 Asked by the owner on 2027-01-01, typed to Debug - Sky and space speed: **"We'll need individual settings for most of the costly options, with presets changing those options (tell Game - UI for it)"**.
 The same day, of the first names proposed: **"Find better, more suitable names for those options, and maybe add more options related to terrain generation etc (still keep it user friendly ofc)"**; and: **"have
-the game start at the screen's native resolution, in fullscreen borderless by default"**, built that day (`rust/desk/src/screened.rs` `window_opens`). The rest is ours, a proposal; nothing of it is built. Until then quality levels were to come late, as the clouds near, the cliffs and the water still change what a frame costs: the settings come now,
+the game start at the screen's native resolution, in fullscreen borderless by default"**, built that day (`rust/desk/src/screened.rs` `window_opens`). Then, of the page below: **"Build it"**. What is built is said in [the steps](#the-steps); a row not built yet is not shown. Until then quality levels were to come late, as the clouds near, the cliffs and the water still change what a frame costs: the settings come now,
 and their levels' numbers are set again when one of those parts changes (GS7).
 
-## What there is
+## What there was
 
 Options, Graphics (`rust/ui/src/pages.rs` `graphics`): a Quality (Low, Medium, High, Ultra; Custom once a part is set by hand) which sets Land, Ground up close, Trees, and Grass and small things.
 The parts are `rust/ui/src/settings.rs` `Graphics`, all set at once by `Graphics::at`; they become numbers in one place, `rust/desk/src/screened.rs` `Gets::of`.
@@ -62,7 +62,7 @@ A name says what one sees change: "distance" where it is how far, "detail" or "q
 | Loading | **Terrain loading** | new | Smooth, Balanced, Fast: Fast brings new land in sooner as you travel, Smooth keeps the frame rate steadier |
 | | **Nearby worlds** | new | All ready ahead, or only the one you go to: less of the graphics card's memory, and a longer wait if you turn to another |
 | Display | **Display mode** | Window | Full screen, or a window |
-| | **Resolution** | Drawn at | The screen's own, 1440p or 1080p |
+| | **Resolution** | Drawn at | Full (the screen's own, or the window's), 1440p or 1080p |
 | | **Frame rate limit** | Frame limit | |
 | | **Edge smoothing**, **Graphics API** | the same | |
 
@@ -90,13 +90,13 @@ Read in the code; the sessions that hold the parts say what can go without spoil
 The sky and the last touches (0.3 to 0.8 ms each) get none: too little to gain.
 
 **Resolution is the player's own pick** (the owner, 2027-01-01, asked whether Low and Medium should take 1080p and 1440p by themselves: "No, resolution should be an independant setting"): no preset changes it, and changing it leaves the
-preset as it is. Being built by Debug - Sky and space speed. It is still the largest saving there is on a 4K screen (110 m up, Low goes from 38 to 96 frames a second at 1080p): its "?" says so.
+preset as it is. It is still the largest saving there is on a 4K screen (110 m up, Low goes from 38 to 96 frames a second at 1080p): its "?" says so.
 
 ## The steps
 
 | Step | What it brings | Done when | Hours |
 |---|---|---|---|
-| GS0 | **The page in its groups, with its new names**, Terrain from the air and Ground depth apart from the rows they were in | Each quality draws as before, to the pixel; a file of before read rightly | 1 to 2 |
+| GS0 | **Built**, 2027-01-01. **The page in its groups, with its new names**, Terrain from the air and Ground depth apart from the rows they were in | Each quality draws as before, to the pixel; a file of before read rightly | 1 to 2 |
 | GS1 | **What each part could save**: each left out in turn, in the views where it is dearest, the shadows, shafts and glow for the first time | Its figures are in the table above, and what is not worth a row is struck out | 1 |
 | GS2 | **Shadow quality**, and the way a new setting goes: its row, its numbers in `Gets`, the quality that sets it, a test that High and Ultra are as before | Changed in an open game with no stop; timed at each level | 2 to 3 |
 | GS3 | **Cloud quality** | As GS2; the same clouds at each level, seen from the ground and from orbit | 2 to 3 |
