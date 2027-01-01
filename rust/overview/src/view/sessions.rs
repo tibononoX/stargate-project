@@ -4,8 +4,8 @@ use super::branches::{Stem, line, session};
 use super::plans::Planned;
 use super::runs::Span;
 use super::tokens::count;
-use super::{Doing, Job, Read, Row, Slot, called, doing, held, jobbed, left, named, slot, turned};
-use crate::clock::{Clock, HOUR, MINUTE, ago, counted, took};
+use super::{Doing, Job, Read, Row, Slot, called, doing, held, jobbed, left, named, slot, tips, turned};
+use crate::clock::{Clock, HOUR, MINUTE, ago, took};
 use crate::read::git::{Branch, TRUNK};
 use crate::read::issues::State as Ticketed;
 use crate::read::record::{Ask, At, Step};
@@ -32,7 +32,7 @@ pub struct Stay {
     pub from: i64,
     pub to: i64,
     pub good: bool,
-    pub tip: String,
+    pub tip: tips::Tip,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Day {
@@ -79,24 +79,19 @@ pub struct One {
 }
 
 fn stays(r: &Read, s: &Session, over: &[(&Past, String)], now: i64, clock: Clock) -> Vec<Stay> {
-    let words = |what: &str, good: bool, asked: i64, a: i64, b: Option<i64>| {
-        let till = b.map_or("until now".to_string(), |b| format!("to {}, {}", clock.hour(b), counted(b - a)));
-        let wait = if a - asked < 1000 { String::new() } else { format!("\nIt waited {} in line", counted(a - asked)) };
-        format!("{what}\n\n{} {till}{}{wait}", clock.hour(a), if good { "" } else { ", failed" })
-    };
     let mut out: Vec<Stay> = over
         .iter()
         .filter(|(_, who)| *who == s.title)
         .map(|(p, _)| {
-            let known = r.turns.done.iter().rev().find(|d| d.ended == p.ended && d.ticket.who == p.who).map(|d| plain(&d.ticket));
-            let what = known.unwrap_or_else(|| jobbed(&p.who, &p.kind, p.timing, p.play).name().into());
-            Stay { asked: p.asked, from: p.started, to: p.ended, good: p.good, tip: words(&what, p.good, p.asked, p.started, Some(p.ended)) }
+            let known = r.turns.done.iter().rev().find(|d| d.ended == p.ended && d.ticket.who == p.who).map(|d| tips::done(d, &s.title));
+            let tip = known.unwrap_or_else(|| tips::past(p, jobbed(&p.who, &p.kind, p.timing, p.play), &s.title, &p.about));
+            Stay { asked: p.asked, from: p.started, to: p.ended, good: p.good, tip: tip.when(format!("{} to {}", clock.hour(p.started), clock.hour(p.ended))) }
         })
         .collect();
     let its = |t: &&Ticket| named(r, &t.who).is_some_and(|o| o.id == s.id);
     out.extend(r.turns.at_work().filter(its).map(|t| {
         let a = t.started.unwrap_or(now);
-        Stay { asked: t.asked, from: a, to: now.max(a), good: true, tip: words(&plain(t), true, t.asked, a, None) }
+        Stay { asked: t.asked, from: a, to: now.max(a), good: true, tip: slot(r, t, now).tip.when(format!("since {}", clock.hour(a))) }
     }));
     out
 }
