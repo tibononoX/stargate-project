@@ -134,7 +134,7 @@ pub struct Flown {
     detail: Detail,
     /// Its card is a small one (`Card::is_small`): less is held (`screened::Gets`).
     pub(crate) small: bool,
-    unseen: bool,
+    pub(crate) unseen: bool,
     /// Where its year stood when the near ground kept was last painted whole again.
     pub(crate) kept_season: Option<f64>,
     pub(crate) kept_on: Option<Chart>,
@@ -459,11 +459,6 @@ impl Flown {
     fn highs(&self) -> (f64, f64) {
         if self.unseen { (crate::ringed::FAR, crate::ringed::FAR) } else { (self.high(), self.above()) }
     }
-    /// Whether nothing of the world one is on is seen, on a small card: another is made behind the loading screen, or the wormhole is all one sees. What is seen
-    /// near its ground alone is let go of then, to leave room for the other (ticket 293).
-    fn unseen_now(&self) -> bool {
-        self.small && (self.opening().is_some() || self.trip.hides())
-    }
     /// How high over the highest land as far round as its trees are drawn, m; under it, as low as it is less than none.
     fn above(&self) -> f64 {
         let (over, globe) = (&self.over, &self.over.place().globe);
@@ -509,7 +504,7 @@ impl Flown {
         if self.wading.is_some() { self.wades(scene) } else { self.trip(card, pool, scene)? }
         self.opened(card, pool, scene)?;
         self.made_again(card, pool, scene)?;
-        self.unseen = self.unseen_now();
+        self.unseen_beat(card, scene)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (On foot, the frame is drawn from where the camera after him is, not his eyes: from there for this frame only.)
         let kept = self.evened();
@@ -615,7 +610,8 @@ impl Flown {
         self.caved.from_under(self.eye_there(), &mut self.over, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
-        let near = crate::ringed::Near { ringed: &mut self.ringed, forest: &mut self.forest, leaving: &mut self.others.leaving, small: self.small, unseen: self.unseen };
+        let covered = self.trip.covers() || self.unwatched();
+        let near = crate::ringed::Near { ringed: &mut self.ringed, forest: &mut self.forest, leaving: &mut self.others.leaving, small: self.small, unseen: self.unseen, covered };
         near.beat((card, pool), scene, (self.at.y - self.over.under.high, view.narrowest()))?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
         card.queue.laps.lap(encoder, "the sky's tables");
