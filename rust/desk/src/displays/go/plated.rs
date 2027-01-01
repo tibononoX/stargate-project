@@ -113,11 +113,9 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
             h.sigil([x, y], r.kind, inked, if r.kind == Kind::Planet { 0.95 } else { 0.82 }, 1.0);
         }
         let end = x1 - 22.0;
-        let mut said = Words::default();
         let told = |w: &Words, h: &mut Hand<'_>| h.word([end, y + 4.5], w.as_str(), &Say::of(12.0, ink(CREAM)).op(mix(0.8, 1.0, by)).to(Align::End));
         let wide = if ticked.is_some() {
-            said = many_of(r);
-            told(&said, h)
+            told(&many_of(r), h)
         } else {
             let (far, t) = far_to(r, n);
             if far.as_str().is_empty() {
@@ -125,7 +123,7 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
                 h.emblem([end - 9.0, y], Icon::Ship, if by > 0.5 { IVORY } else { CREAM }, 0.6, 0.9);
                 20.0
             } else {
-                said = far;
+                let mut said = far;
                 if let Some(t) = t.filter(|_| by > 0.5) {
                     let _ = write!(said, " · {}", t.as_str());
                 }

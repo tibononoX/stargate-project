@@ -37,7 +37,7 @@ pub fn at([x, y]: P2) -> Option<usize> {
 pub fn at_plate(b: [f64; 4], [x, y]: P2) -> Option<usize> {
     (0..PAGES.len()).find(|k| y < b[1] + HEAD && (x - on_plate(b, *k)[0]).abs() < 0.5 * APART)
 }
-fn sign(h: &mut Hand<'_>, at: P2, k: usize, colour: [f32; 3], (size, op): P2) {
+fn sign(h: &mut Hand<'_>, at: P2, k: usize, colour: [f32; 3], (size, op): (f64, f64)) {
     let look = Look::of(colour, 1.6).op(op).glow(4.0);
     match k {
         STATUS => h.sign(at, Sign::Gauge, &look, size),
