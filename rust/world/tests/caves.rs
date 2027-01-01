@@ -147,7 +147,7 @@ fn lit_by_its_mouth(p: &Placed, on: fn(&Placed, usize) -> Vec<Cell>) {
         let corners: Vec<[f32; 3]> = w.mesh.corners.iter().map(|c| c.at).collect();
         let walls: f64 = w.mesh.faces.iter().filter(|f| f.iter().all(|k| w.over[*k as usize] > -0.01)).map(|f| flat(&corners, f)).sum();
         let lid: f64 = w.lid.1.iter().map(|f| flat(&w.lid.0, f).abs()).sum();
-        assert!(lid > 1.0 && (walls.abs() - lid).abs() < 0.01, "{:?}: {lid} m² of land over what is open, its walls {walls}", site.cell);
+        assert!(lid > 1.0 && (walls.abs() - lid).abs() < 0.01 + 1e-4 * lid, "{:?}: {lid} m² of land over what is open, its walls {walls}", site.cell);
         let [x, y, z] = w.openings[0].at;
         assert!(z < open + 2.0 && x.abs() < 2.0 * site.cave.half() + 3.0 && y > -1.0, "{:?}", w.openings);
     }

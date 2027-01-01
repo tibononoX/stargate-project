@@ -311,7 +311,9 @@ impl Site {
             let (ring, under) = self.under(mesh, b.at);
             // (Under the open sky it is as light as what stands on the land.)
             let open = over[mesh.roof(ring, under)] <= 0.0;
-            laid(&forms[n % SHAPES], b, h.floor, sky[ring * mesh.ring + under].max(if open { OPEN } else { 0.0 }), all);
+            // (Where its sides run out over lower land, on that.)
+            let high = h.floor.min(land(b.at));
+            laid(&forms[n % SHAPES], b, high, sky[ring * mesh.ring + under].max(if open { OPEN } else { 0.0 }), all);
         }
         // (Beside its mouth, as far as it is open.)
         let mut r = Stream::new(self.cell.i ^ (self.cell.j << 12), LOOSE);
