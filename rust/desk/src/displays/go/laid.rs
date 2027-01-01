@@ -240,9 +240,9 @@ pub(super) fn many_of(r: &Row) -> Words {
     w
 }
 
-/// How many steps in a row stands: an option under another one more, or the list's slant hides that it is under it.
+/// How many steps in a row stands: an option under another one more, or the list's slant hides that it is under it; a type one, its box off the list's spine.
 fn steps(r: &Row) -> usize {
-    r.deep + usize::from(r.deep > 0 && matches!(r.of, Of::Option(_)))
+    r.deep + usize::from(matches!(r.of, Of::Type(_)) || r.deep > 0 && matches!(r.of, Of::Option(_)))
 }
 
 /// The line from a row to the one it is under, or to the one before it that is under the same.

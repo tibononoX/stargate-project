@@ -371,7 +371,7 @@ impl Displays {
         }
         match self.called.hand {
             // (Its tabs have their own keys. To the right, the screen that tells of what is in hand comes or goes, on whichever side it is.)
-            Icon::Go if by > 0.0 && !self.called.is_out(Icon::Ship) => self.go.told_more(),
+            Icon::Go if by > 0.0 && !self.called.is_out(Icon::Ship) && !self.go.filters() => self.go.told_more(),
             Icon::Go => {}
             // (Its nose is always ahead: nothing to turn.)
             Icon::Ship => {}
@@ -651,6 +651,12 @@ mod tests {
         d.act(Act::One(1));
         d.called.hand = Icon::Go;
         assert!(told(&mut d, Act::Right));
+        // (On the filter's page there is nothing more to tell: away by itself, and back with the list.)
+        let was = d.called.is_out(Icon::Ship);
+        d.go.aside(1);
+        assert!(was && !told(&mut d, Act::Left) && d.go.details_on());
+        d.go.aside(-1);
+        assert!(told(&mut d, Act::Left));
     }
     /// What its bindings ask reaches the display in hand: each called by its own key, put away by it again; up and down, what does it, and what the hints say of it.
     #[test]

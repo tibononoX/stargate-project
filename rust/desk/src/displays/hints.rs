@@ -82,7 +82,7 @@ impl Displays {
                 None => put(With::Tabs, if self.go.places() { "Filter, options" } else { "Another page" }),
             }
             // (The jumper's display lies where they would be.)
-            if !c.is_out(Icon::Ship) {
+            if !c.is_out(Icon::Ship) && !self.go.filters() {
                 put(With::Details, "Its details");
             }
             if let Some(does) = self.go.does() {

@@ -325,7 +325,10 @@ impl<'a> Hand<'a> {
                 }
             }
             // (A funnel.)
-            Kind::Filter => self.round(&[p(-6.0, -5.0), p(6.0, -5.0), p(1.6, 0.6), p(1.6, 6.0), p(-1.6, 4.2), p(-1.6, 0.6)], &pen(1.5)),
+            Kind::Filter => {
+                self.round(&[p(-6.5, -5.5), p(6.5, -5.5), p(0.0, 2.0)], &pen(1.5));
+                self.line(&[p(0.0, 2.0), p(0.0, 7.0)], &pen(2.2));
+            }
             Kind::All => {
                 for d in [-4.0, 0.0, 4.0] {
                     self.line(&[p(-5.5, d), p(5.5, d)], &pen(1.5));

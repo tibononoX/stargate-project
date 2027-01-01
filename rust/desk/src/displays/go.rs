@@ -236,7 +236,7 @@ impl State {
     /// Called: the list made again from where the jumper is, on what is picked.
     pub fn called(&mut self) {
         // (Its filter is gone to from the list, which one calls it for.)
-        if self.page == FILTER {
+        if self.filters() {
             self.turned_to(NAVIGATION);
         }
         (self.anew, self.shut, self.taking) = (true, false, None);
@@ -293,6 +293,10 @@ impl State {
     /// Whether it lists the jumper's options.
     pub fn options(&self) -> bool {
         self.page == OPTIONS
+    }
+    /// Whether its filter is on it: nothing there has more told of it.
+    pub fn filters(&self) -> bool {
+        self.page == FILTER
     }
     /// Whether it lists where one may go.
     pub fn places(&self) -> bool {
@@ -380,7 +384,7 @@ impl State {
             self.take_off();
         }
         self.formed = (self.formed + dt / 0.45).min(1.0);
-        self.detailed = gone(self.detailed, if self.details { 1.0 } else { 0.0 }, dt, 0.25);
+        self.detailed = gone(self.detailed, if self.details && !self.filters() { 1.0 } else { 0.0 }, dt, 0.25);
         for (age, nth) in self.ages.iter_mut().zip(NTH) {
             let on = nth > 0 && d.lit >= nth;
             *age = if !on {
@@ -507,7 +511,7 @@ impl State {
         self.rows.clear();
         let h = n.here;
         let own = h.bodies.first().and_then(|b| b.id);
-        if self.page == FILTER {
+        if self.filters() {
             self.types(n);
         }
         if self.options() {
