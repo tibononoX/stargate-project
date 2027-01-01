@@ -23,8 +23,12 @@ pub(crate) fn block(device: &wgpu::Device, queue: &crate::writes::Queue, label: 
     crate::pictures::laid(device, queue, &d, &bytes).create_view(&Default::default())
 }
 
-/// The soft noise till it is given: one point of it, level.
-pub(crate) const LEVEL: [u8; 4] = [128; 4];
+/// The grain and the soft noise till they are given: one point of each, the soft noise's level.
+pub(crate) fn no_grain(device: &wgpu::Device, queue: &crate::writes::Queue, pictures: &mut std::collections::HashMap<String, wgpu::TextureView>) {
+    for (name, point) in [(GRAIN[0], [0; 4]), (GRAIN[1], [0; 4]), (SOFT, [128; 4])] {
+        pictures.insert(name.to_string(), block(device, queue, name, 1, &[&point]));
+    }
+}
 
 /// The rocks' grain on the card, made on any thread that has it: each block with its smaller ones, the first `side` a side; and the soft noise, as the same.
 pub struct Grain([wgpu::TextureView; 2], wgpu::TextureView);
