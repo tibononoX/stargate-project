@@ -1,6 +1,6 @@
 # 9. The design
 
-Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**. Marks: [part 12](12-choices-risks-sources.md#marks). The rule that tells each stretch of each world's shore what it is, and how each kind is made. **Every figure of ours here is a first number to try** [M], to be set in an open copy.
+Part of [the coasts' plan](../37-coasts.md), **a proposal, nothing built**. Marks: [part 12](12-choices-risks-sources.md#marks). The rule that tells each stretch of each world's shore what it is, and how each kind is made. **Every figure of ours here is a first number to try** [M], to be set in an open copy.
 
 ## In one paragraph
 

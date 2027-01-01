@@ -1,6 +1,6 @@
 # 5. Sea cliffs
 
-Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**. Marks and sources: [part 12](12-choices-risks-sources.md#marks). How the land's cliffs are drawn today, stone by stone: [the ground's part 41](../20-the-ground/41-cliffs.md).
+Part of [the coasts' plan](../37-coasts.md), **a proposal, nothing built**. Marks and sources: [part 12](12-choices-risks-sources.md#marks). How the land's cliffs are drawn today, stone by stone: [the ground's part 41](../20-the-ground/41-cliffs.md).
 
 ## How one works
 

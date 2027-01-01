@@ -1,6 +1,6 @@
 # 12. Choices, risks, sources
 
-Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**.
+Part of [the coasts' plan](../37-coasts.md), **a proposal, nothing built**.
 
 ## The owner's choices
 

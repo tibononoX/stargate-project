@@ -1,6 +1,6 @@
 # 3. What decides a coast
 
-Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**. Real coasts in figures, and the rule for each kind: what has to be true of a place for a cliff, a beach, a marsh to be there. Marks and sources: [part 12](12-choices-risks-sources.md#marks). The kinds of beach are [part 4](04-beaches.md), sea cliffs by their rock [part 5](05-sea-cliffs.md).
+Part of [the coasts' plan](../37-coasts.md), **a proposal, nothing built**. Real coasts in figures, and the rule for each kind: what has to be true of a place for a cliff, a beach, a marsh to be there. Marks and sources: [part 12](12-choices-risks-sources.md#marks). The kinds of beach are [part 4](04-beaches.md), sea cliffs by their rock [part 5](05-sea-cliffs.md).
 
 ## Nine things decide
 

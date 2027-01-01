@@ -1,6 +1,6 @@
 # 10. A cliff, its arch and its needle, made whole
 
-Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**. Marks: [part 12](12-choices-risks-sources.md#marks). Our land is one height a place: it can be a wall, never a roof. What hangs over or is gone through needs something else. This part says what, so that the cliff, what stands before it and what is hollow in it are one rock, from orbit to one's feet. **Every figure of ours here is a first number to try.**
+Part of [the coasts' plan](../37-coasts.md), **a proposal, nothing built**. Marks: [part 12](12-choices-risks-sources.md#marks). Our land is one height a place: it can be a wall, never a roof. What hangs over or is gone through needs something else. This part says what, so that the cliff, what stands before it and what is hollow in it are one rock, from orbit to one's feet. **Every figure of ours here is a first number to try.**
 
 ## Three ways we have already, and what each is for
 
