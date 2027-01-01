@@ -264,7 +264,7 @@ impl Cacti {
             Some(k) => {
                 let at = if self.shown() == WAYS { self.way.unwrap_or(0) } else { k };
                 let own = self.low.kinds.get(at).is_some_and(|k| self.read.iter().flatten().any(|r| r.low.contains(k)));
-                self.low.facts(ui, at, own);
+                self.low.facts(ui, self.read.iter().flatten().next(), (at, own));
             }
             None => self.standing.measured(ui),
         }

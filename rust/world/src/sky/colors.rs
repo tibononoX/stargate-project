@@ -24,6 +24,10 @@ pub struct Colors {
     pub rock: V3,
     pub floor: V3,
 }
+/// Its bedrock's colour, as its ground and its own stones are painted.
+pub fn rock_of(env: &Environment, seed: u32) -> [f64; 3] {
+    colors_of(env, seed).rock
+}
 pub(super) fn colors_of(env: &Environment, seed: u32) -> Colors {
     let c = land_cover(&in_summer(env), seed);
     Colors { grass: of(c.grass, 1.0), leaf: of(c.forest, 1.3), soil: [0.4, 0.325, 0.22], rock: of(c.rock, 1.0), floor: [0.33, 0.25, 0.155] }
