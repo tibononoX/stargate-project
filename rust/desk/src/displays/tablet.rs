@@ -160,16 +160,21 @@ impl Tablet {
             self.out(*s) > 0.4 && x > x0 - 44.0 && x < x1 + 44.0 && y > y0 - 44.0 && y < y1 + 12.0
         })
     }
-    /// Where they are on the window, and the band (left, top, right, bottom; px): kept clear of the names of the world.
+    /// Where they are on the window, and the band (left, top, right, bottom; px), the plates over the highest with them: kept clear of the names of the world.
     pub fn boxes(&self, sheet: &Sheet<'_>) -> impl Iterator<Item = [f64; 4]> {
         let band = [BAND.x - BAND.half, BAND.y - 38.0, BAND.x + BAND.half, BAND.foot + 11.0];
         let all: [Option<[f64; 4]>; MANY + 1] = core::array::from_fn(|k| {
-            let [x0, y0, x1, y1] = SCREENS.get(k).map_or(Some(band), |s| (self.out(*s) > 0.3).then_some(self.at(*s)))?;
+            let [x0, y0, x1, y1] = SCREENS.get(k).map_or(Some(band), |s| (self.out(*s) > 0.3).then(|| self.crowned(*s)))?;
             [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].iter().try_fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| {
                 sheet.on(*p).map(|[x, y]| [b[0].min(x), b[1].min(y), b[2].max(x), b[3].max(y)])
             })
         });
         all.into_iter().flatten()
+    }
+    /// A screen's place with what stands over it in the middle (`band::crown`).
+    fn crowned(&self, s: Screen) -> [f64; 4] {
+        let [x0, y0, x1, y1] = self.at(s);
+        [x0, y0 - band::CROWN, x1, y1]
     }
     /// The screens that are there, each with its box and how far it is out.
     fn there(&self) -> impl Iterator<Item = (Screen, [f64; 4], f64)> + use<'_> {

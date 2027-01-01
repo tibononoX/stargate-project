@@ -149,6 +149,8 @@ fn pyramid(h: &mut Hand<'_>, [x, y]: P2, k: f64, colour: [f32; 3], lit: f64) {
 fn side(s: f64, long: f64, y: f64) -> [P2; 5] {
     [[44.0, y - 25.0], [54.0 + long, y - 25.0], [62.0 + long, y - 16.0], [62.0 + long, y], [66.0, y]].map(|[a, b]| [BAND.x + s * a, b])
 }
+/// How high it stands over them.
+pub const CROWN: f64 = 37.0;
 /// The pyramid between its two plates, its foot at a height; `out`, how far each screen is: one that is out tells itself of what is wrong.
 pub fn crown(h: &mut Hand<'_>, y: f64, f: &Figures<'_>, (wrong, out): (&Wrong, [f64; super::MANY]), (engine, now): (f64, f64)) {
     let x = BAND.x;

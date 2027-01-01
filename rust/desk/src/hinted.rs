@@ -139,16 +139,17 @@ impl Hinted {
             };
             let all: Vec<_> = hud.into_iter().flat_map(|h| h.0).flatten().collect();
             // (The cursor is the mouse's: none on a controller.)
-            // (Nor where the list has its four: it goes by its keys.)
-            let four = all.iter().any(|(with, _)| matches!(with, With::Details));
-            let cursor = hud.filter(|_| !pad && !four).and_then(|h| h.1.does()).map(|does| (Verb::Hold, own(0), does));
+            let cursor = hud.filter(|_| !pad).and_then(|h| h.1.does()).map(|does| (Verb::Hold, own(0), does));
             // (A display out, or their ring, its own hints alone.)
             let out = hud.is_some_and(|h| h.1 == Free::Shown) || all.iter().any(|(with, _)| matches!(with, With::Push));
             if out {
                 // (Its ways told as it comes: with the mouse they are clicked, with a controller pushed.)
                 let ways = |w: &With| matches!(w, With::Along | With::Aside | With::Details | With::Tabs | With::Zoom | With::DoHeld);
                 let stays = all.iter().rev().filter(|(w, _)| !ways(w));
-                let told = stays.map(|h| shown(*h)).chain(cursor.filter(|_| new)).chain(all.iter().filter(|(w, _)| new && ways(w)).map(|h| shown(*h)));
+                // (Where there are pages, the keys that turn them are told before the cursor, which is told where there is room.)
+                let (last, first) = if all.iter().any(|(w, _)| matches!(w, With::Tabs)) { (cursor, None) } else { (None, cursor) };
+                let ways = all.iter().filter(|(w, _)| new && ways(w)).map(|h| shown(*h));
+                let told = stays.map(|h| shown(*h)).chain(first.filter(|_| new)).chain(ways).chain(last.filter(|_| new));
                 return told.filter_map(|(v, k, d)| Some((v, k?, d))).take(MOST[1]).collect();
             }
             if let Some(says) = waits.filter(|_| pilots) {
