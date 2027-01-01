@@ -137,11 +137,11 @@ impl Made {
     pub(crate) fn as_today(&self) -> bool {
         self.worlds.today_s()
     }
-    /// Whether one of them has its map yet.
     /// Whether it cannot be made: its job fell.
     pub(crate) fn fell(&self, id: Id<World>) -> bool {
         self.worlds.get(id).is_some_and(|w| matches!(w.stage, world::worlds::Stage::Failed))
     }
+    /// Whether one of them has its map yet.
     pub(crate) fn mapped(&self, id: Id<World>) -> bool {
         self.worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))
     }
