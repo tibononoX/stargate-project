@@ -64,6 +64,8 @@ pub struct Screened {
     pub aim: bool,
     /// The game started full screen by a word (`--full`), whatever its settings had: what those said then. So till that setting is changed.
     pub full: Option<bool>,
+    /// `--drawn`: so many points in the place of those "Drawn at" says, where it does not say the window's: a small window tries what a large one has.
+    pub drawn: Option<u32>,
     /// The settings could not be written the last time.
     pub unkept: bool,
 }
@@ -93,6 +95,7 @@ impl Screened {
             watch: Default::default(),
             aim: false,
             full: None,
+            drawn: None,
             unkept: false,
         }
     }
@@ -368,6 +371,9 @@ impl Screened {
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds, &self.ui.pick.caps);
             drawn_by(f, g);
+            if g.drawn.points().is_some() && self.drawn.is_some() {
+                f.points = self.drawn;
+            }
         }
         if let Some(scene) = scene {
             scene.smoothing().edges = match g.edges {
@@ -403,28 +409,50 @@ pub fn plays(t: &crate::told::Told) -> bool {
     t.shot.is_none() && t.time.is_none() && t.tour.is_none() && t.level.is_none() && t.pops.is_none() && t.pops_finer.is_none() && t.reference.is_none() && t.weigh.is_none() && t.sunmap.is_none() && t.lights.is_none()
 }
 
-/// A picture's or a timing's told a quality (`--quality`).
-pub fn drawn_at(f: &mut Flown, level: ui::settings::Level) {
-    let mut g = Graphics::default();
-    g.at(level);
-    drawn_by(f, &g);
+/// A picture's or a timing's told a quality (`--quality`), and how many points at the most (`--drawn`), over the quality's own.
+pub fn drawn_as_told(f: &mut Flown, level: Option<ui::settings::Level>, points: Option<u32>) {
+    if let Some(level) = level {
+        let mut g = Graphics::default();
+        g.at(level);
+        drawn_by(f, &g);
+    }
+    f.points = points.or(f.points);
+}
+/// What a card gets: the one place where the player's Graphics settings become numbers. The settings stay the player's own: what else is to hold a number down
+/// (a card of little memory, ticket 293) does it here, after they are read, and never writes them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Gets {
+    /// How fine its land is; how far its near ground, its grass and its trees go.
+    detail: Detail,
+    reach: Reach,
+    /// How many points the world is drawn at, at the most; none, the window's own.
+    points: Option<u32>,
 }
 /// How fine a world is drawn and how far, by the player's Graphics settings.
 fn drawn_by(f: &mut Flown, g: &Graphics) {
-    f.detailed(g.land.of([
-        Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
-        Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
-        Detail::default(),
-        Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
-    ]));
-    let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
-    f.over.under.reach = Reach {
-        near: [near * 130.0 / 235.0, near],
-        grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
-        trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
-        models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
-        parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
-    };
+    let gets = Gets::of(g);
+    f.detailed(gets.detail);
+    f.over.under.reach = gets.reach;
+    f.points = gets.points;
+}
+impl Gets {
+    fn of(g: &Graphics) -> Gets {
+        let detail = g.land.of([
+            Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
+            Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
+            Detail::default(),
+            Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
+        ]);
+        let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
+        let reach = Reach {
+            near: [near * 130.0 / 235.0, near],
+            grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
+            trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
+            models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
+            parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
+        };
+        Gets { detail, reach, points: g.drawn.points() }
+    }
 }
 
 #[cfg(test)]
@@ -439,6 +467,20 @@ mod tests {
             s.event(&WindowEvent::MouseInput { device_id: winit::event::DeviceId::dummy(), state: ElementState::Pressed, button });
         }
         assert_eq!(s.input.clicks, [(0, true), (1, true)]);
+    }
+
+    /// Every quality leaves the window all its points; "Drawn at", the player's own pick, holds them.
+    #[test]
+    fn each_quality_gets_its_points() {
+        use ui::settings::Level;
+        let points = Level::ALL.map(|l| {
+            let mut g = Graphics::default();
+            g.at(l);
+            Gets::of(&g).points
+        });
+        assert_eq!(points, [None; 4]);
+        let held = ui::settings::Drawn::ALL.map(|drawn| Gets::of(&Graphics { drawn, ..Graphics::default() }).points);
+        assert_eq!(held, [Some(1920 * 1080), Some(2560 * 1440), None]);
     }
 
     /// Started full screen by a word, it is so whatever its settings had, till that setting is changed: by it from then on.

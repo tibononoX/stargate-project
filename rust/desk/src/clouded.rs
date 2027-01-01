@@ -114,6 +114,21 @@ impl Clouded {
     pub(crate) fn waits(&self) -> bool {
         self.on && self.any.as_ref().is_some_and(|w| w.1) && (self.came < 1.0 || self.comes || self.laying.is_some())
     }
+    /// What of them is not there, for whoever waited in vain.
+    pub(crate) fn waits_for(&self, scene: &Scene) -> String {
+        if !self.waits() {
+            return "all there".into();
+        }
+        let there = [
+            ("their shapes", self.shapes.is_some()),
+            ("the weather", self.weather.is_some()),
+            ("laid on the card", self.laying.is_none() && scene.clouds_has()),
+            ("the showers", !self.comes),
+            ("their map's windows", !scene.clouds_late()),
+        ];
+        let not: Vec<&str> = there.iter().filter(|t| !t.1).map(|t| t.0).collect();
+        format!("come {:.2}, not there: {}; their map: {}", self.came, not.join(", "), scene.clouds_wait())
+    }
     fn any(&mut self, place: &Arc<Placed>) -> bool {
         if self.any.as_ref().is_none_or(|(p, _)| !Arc::ptr_eq(p, place)) {
             self.any = Some((place.clone(), any(place)));

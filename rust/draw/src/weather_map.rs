@@ -238,6 +238,11 @@ impl WeatherMap {
     pub fn whole(&self) -> bool {
         self.halves.iter().all(|h| h.hour.is_some() && h.lacks == 0 && h.near == [true; 2])
     }
+    /// What of it is not there, in words.
+    pub fn waits_for(&self) -> String {
+        let halves = self.halves.each_ref().map(|h| (h.hour.is_some(), h.lacks, h.near));
+        format!("programs {}, each moment told, its rows lacking, its windows {halves:?}", if self.runs.is_some() { "there" } else { "not there" })
+    }
     /// Whether a window is still to be moved round the eye: till then it stands where it was.
     pub fn late(&self) -> bool {
         self.late

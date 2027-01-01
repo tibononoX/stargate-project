@@ -16,6 +16,43 @@ const FOUND: u64 = 32;
 /// Their lists: one a kind, then the tiles that may hold a wall of rock, whatever their kind (`pass/walls.wgsl`).
 pub const LISTS: u32 = KINDS + 1;
 
+/// How large a frame is: what its passes are drawn at, and the window its edges' smoothing brings that up to (`smoothing.wgsl`, `brought_`). As large, but
+/// where the Graphics settings hold the first to so many points.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Size {
+    pub drawn: [u32; 2],
+    pub window: [u32; 2],
+}
+impl Size {
+    /// A window's, its frame drawn at so many points at the most: none, all of them.
+    pub fn of(window: [u32; 2], most: Option<u32>) -> Size {
+        let all = f64::from(window[0]) * f64::from(window[1]);
+        let by = most.map_or(1.0, |m| (f64::from(m.max(1)) / all.max(1.0)).sqrt());
+        // (Hardly fewer is not worth its while.)
+        let drawn = if by < 0.94 { window.map(|v| ((f64::from(v) * by).round() as u32).max(1)) } else { window };
+        Size { drawn, window }
+    }
+    /// One's drawn beside another: as large as that one is drawn, whose pictures it shares.
+    pub fn beside(window: [u32; 2], by: Option<Size>) -> Size {
+        by.filter(|s| s.window == window).unwrap_or(Size::of(window, None))
+    }
+    pub fn smaller(&self) -> bool {
+        self.drawn != self.window
+    }
+    /// How many of the window's points one drawn is brought to.
+    pub fn points(&self) -> f32 {
+        let all = |s: [u32; 2]| s[0] as f32 * s[1] as f32;
+        all(self.window) / all(self.drawn).max(1.0)
+    }
+    fn each(&self, r: Res) -> [u32; 2] {
+        if wide(r) { self.window } else { self.drawn }
+    }
+}
+/// Whether a picture is as large as the window, however small the frame is drawn: what is made of it smoothed.
+fn wide(r: Res) -> bool {
+    matches!(r, Res::Smoothed | Res::History | Res::Shafts | Res::View | Res::Near)
+}
+
 /// What a thing made in a frame is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Made {
@@ -24,7 +61,7 @@ pub struct Made {
     pub samples: u32,
     pub each: u32,
     pub usage: wgpu::TextureUsages,
-    /// Its size, the window's halved so many times.
+    /// Its size, the frame's (or the window's: `wide`) halved so many times.
     pub halved: u32,
 }
 
@@ -35,7 +72,7 @@ pub fn made(r: Res) -> Option<Made> {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
         Res::Normal => one(F::Rg32Uint, 8),
         Res::Walls | Res::WallsWere => Made { layers: 3, ..one(COLOUR, 4) },
-        Res::Depth => one(DEEP, 8),
+        Res::Depth | Res::Near => one(DEEP, 8),
         // (No marks in it: `frame.rs` `marks_ops`.)
         Res::Topped => one(F::Depth32Float, 4),
         // (Light, in floats. Read back by a test.)
@@ -64,21 +101,21 @@ pub const SHARED: [Res; 3] = [Res::Packed, Res::Normal, Res::View];
 /// Those of one scene's, and its lists of tiles, begun anew each frame too: for another's to be made with, on any thread.
 #[derive(Clone)]
 pub struct Common {
-    size: [u32; 2],
+    pub(crate) size: Size,
     pictures: Vec<(Res, wgpu::Texture)>,
     fresh: wgpu::Buffer,
     lists: HashMap<Res, wgpu::Buffer>,
 }
 
-/// Which memory each thing lies in: two that are never in use at once, and alike, share one.
-pub fn places(list: &[Pass]) -> Vec<(Res, usize)> {
+/// Which memory each thing lies in: two that are never in use at once, and alike, share one; `smaller`: the frame is drawn at fewer points than the window has.
+pub fn places(list: &[Pass], smaller: bool) -> Vec<(Res, usize)> {
     let mut out: Vec<(Res, usize)> = Vec::new();
     let mut taken: Vec<Vec<Res>> = Vec::new();
     for r in PICTURES {
         let Some((from, to)) = life(list, r) else { continue };
         // (What is kept from frame to frame shares its memory with nothing.)
         let apart = |o: &Res| r != Res::History && *o != Res::History && life(list, *o).is_none_or(|(a, b)| b < from || to < a);
-        let free = taken.iter().position(|all| all.iter().all(|o| made(*o) == made(r) && apart(o)));
+        let free = taken.iter().position(|all| all.iter().all(|o| made(*o) == made(r) && (!smaller || wide(*o) == wide(r)) && apart(o)));
         let k = free.unwrap_or(taken.len());
         if k == taken.len() {
             taken.push(Vec::new());
@@ -91,7 +128,9 @@ pub fn places(list: &[Pass]) -> Vec<(Res, usize)> {
 
 /// The frame's own pictures and lists, for a window so large.
 pub struct Pictures {
+    /// What the frame is drawn at; and the window.
     pub size: [u32; 2],
+    pub window: [u32; 2],
     views: HashMap<Res, wgpu::TextureView>,
     pub layers: [wgpu::TextureView; 4],
     /// The paint of the walls of rock, twice, which take turns (`Groups::turned`): each whole and by its layers. A point of nothing for one drawn beside, whose walls are painted as they are lit.
@@ -107,12 +146,12 @@ pub struct Pictures {
 
 impl Pictures {
     /// `lean`: none of `NOT_BESIDE`; `rock_kept`: with those of the walls of rock (`Trust::rock_anew`); `by`: what another scene drawn in the same frames has in common with it (`common`), if it is as large.
-    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, size: [u32; 2], (lean, rock_kept): (bool, bool), by: Option<&Common>) -> Option<Pictures> {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, size: Size, (lean, rock_kept): (bool, bool), by: Option<&Common>) -> Option<Pictures> {
         let by = by.filter(|b| b.size == size);
-        let [width, height] = size;
+        let [width, height] = size.drawn;
         let mut all: Vec<(usize, wgpu::Texture)> = Vec::new();
         let mut bytes = 0;
-        let mut placed = places(FRAME);
+        let mut placed = places(FRAME, size.smaller());
         if lean {
             placed.retain(|(r, _)| !NOT_BESIDE.contains(r));
         }
@@ -125,7 +164,7 @@ impl Pictures {
                 continue;
             }
             let m = made(*r)?;
-            let [width, height] = [width, height].map(|s| s.div_ceil(1 << m.halved));
+            let [width, height] = size.each(*r).map(|s| s.div_ceil(1 << m.halved));
             bytes += u64::from(width) * u64::from(height) * u64::from(m.layers * m.samples * m.each);
             all.push((*k, device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(&format!("{r:?}")),
@@ -139,7 +178,7 @@ impl Pictures {
                 texture_binding_view_dimension: None,
             })));
         }
-        let walls = Pictures::walls(device, if lean || !rock_kept { [1, 1] } else { size })?;
+        let walls = Pictures::walls(device, if lean || !rock_kept { [1, 1] } else { size.drawn })?;
         bytes += walls.iter().map(|(w, _)| w.texture().size()).map(|s| 4 * u64::from(s.width) * u64::from(s.height) * u64::from(s.depth_or_array_layers)).sum::<u64>();
         let of = |r: Res| placed.iter().find(|(o, _)| *o == r).and_then(|(_, k)| all.iter().find(|(j, _)| j == k)).map(|(_, t)| t);
         let layer = |g: &wgpu::Texture, k: u32| {
@@ -147,6 +186,25 @@ impl Pictures {
         };
         let part = |t: &wgpu::Texture, aspect| t.create_view(&wgpu::TextureViewDescriptor { aspect, ..Default::default() });
         let (packed, depth) = (of(Res::Packed)?, of(Res::Depth)?);
+        // (The depth at the window's size: that itself where it is as large.)
+        let near = if size.smaller() && !lean {
+            let ([width, height], m) = (size.window, made(Res::Near)?);
+            bytes += u64::from(m.each) * u64::from(width) * u64::from(height);
+            let t = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("Near"),
+                size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: m.format,
+                usage: m.usage,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            });
+            t.create_view(&Default::default())
+        } else {
+            depth.create_view(&Default::default())
+        };
         let tiles = u64::from(width.div_ceil(8)) * u64::from(height.div_ceil(8));
         let list = |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage, mapped_at_creation: false });
         use wgpu::BufferUsages as U;
@@ -162,14 +220,15 @@ impl Pictures {
             ]))
         });
         Some(Pictures {
-            size,
+            size: size.drawn,
+            window: size.window,
             layers: core::array::from_fn(|k| layer(packed, k as u32)),
             deep: part(depth, wgpu::TextureAspect::DepthOnly),
             marks: part(depth, wgpu::TextureAspect::StencilOnly),
             views: PICTURES
                 .into_iter()
                 .filter_map(|r| Some((r, of(r)?.create_view(&Default::default()))))
-                .chain([(Res::Walls, walls[0].0.clone()), (Res::WallsWere, walls[1].0.clone())])
+                .chain([(Res::Walls, walls[0].0.clone()), (Res::WallsWere, walls[1].0.clone()), (Res::Near, near)])
                 .collect(),
             walls,
             view: of(Res::View)?.clone(),
@@ -199,10 +258,13 @@ impl Pictures {
         Some([one("the walls' paint"), one("the walls' paint, the other")])
     }
 
+    pub fn sizes(&self) -> Size {
+        Size { drawn: self.size, window: self.window }
+    }
     /// What another scene drawn in the same frames has in common with it.
     pub fn common(&self) -> Common {
         let pictures = SHARED.into_iter().filter_map(|r| Some((r, self.view(r)?.texture().clone()))).collect();
-        Common { size: self.size, pictures, fresh: self.fresh.clone(), lists: self.lists.clone() }
+        Common { size: self.sizes(), pictures, fresh: self.fresh.clone(), lists: self.lists.clone() }
     }
     pub fn view(&self, r: Res) -> Option<&wgpu::TextureView> {
         self.views.get(&r)
@@ -327,7 +389,7 @@ mod tests {
 
     #[test]
     fn what_scenes_share_is_begun_anew_and_lies_apart_from_what_is_laid_in() {
-        let placed = places(FRAME);
+        let placed = places(FRAME, false);
         let of = |r: Res| placed.iter().find(|p| p.0 == r).expect("placed").1;
         for r in SHARED {
             let new = FRAME.iter().find(|p| p.writes().any(|o| o == r)).expect("made");
@@ -337,12 +399,26 @@ mod tests {
     }
     #[test]
     fn what_is_never_in_use_at_once_shares_its_memory() {
-        let placed = places(FRAME);
-        for (a, i) in &placed {
-            for (b, j) in placed.iter().filter(|(b, _)| b != a) {
-                let (x, y) = (life(FRAME, *a).expect("used"), life(FRAME, *b).expect("used"));
-                assert!(i != j || x.1 < y.0 || y.1 < x.0, "{a:?} and {b:?} are in one place at once");
+        for smaller in [false, true] {
+            let placed = places(FRAME, smaller);
+            for (a, i) in &placed {
+                for (b, j) in placed.iter().filter(|(b, _)| b != a) {
+                    let (x, y) = (life(FRAME, *a).expect("used"), life(FRAME, *b).expect("used"));
+                    assert!(i != j || x.1 < y.0 || y.1 < x.0, "{a:?} and {b:?} are in one place at once");
+                    assert!(i != j || !smaller || wide(*a) == wide(*b), "{a:?} and {b:?} are not as large");
+                }
             }
+        }
+    }
+    /// A frame held to so many points has no more, of the window's shape; one in a window of no more is drawn at the window's own.
+    #[test]
+    fn a_frame_is_held_to_so_many_points() {
+        let full_hd = Some(1920 * 1080);
+        assert_eq!(Size::of([3840, 2160], full_hd), Size { drawn: [1920, 1080], window: [3840, 2160] });
+        assert_eq!(Size::of([3840, 2160], full_hd).points(), 4.0);
+        assert_eq!(Size::of([3440, 1440], full_hd).drawn, [2226, 932]);
+        for (window, most) in [([1600, 900], full_hd), ([1920, 1080], full_hd), ([1920, 1200], full_hd), ([3840, 2160], None)] {
+            assert!(!Size::of(window, most).smaller(), "{window:?}");
         }
     }
 }
