@@ -1,0 +1,247 @@
+// The lore's page, /lore: our encyclopedia of Stargate (docs/LORE.md) to search and to wander in (the owner, 2027-01-01: "You can make a webpage we'll publish on our VPS for that
+// encyclopedia, to browse it properly"). Its words are the docs' own pages, read once as the server starts: no second copy of them to keep true. The game will read the same ones
+// (docs/rust-plan/35-the-first-loop/08-the-encyclopedia.md). No gate address is on it: in the game, they are to be found.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import express from 'express';
+import { HttpError } from './http.js';
+
+/** Where it is on the site. */
+export const LORE_PATH = '/lore';
+
+/** Words; a link to another entry, as [its id, the words]; or the episodes that say what comes before. */
+export type Part = string | [id: string, words: string] | { from: string[] };
+export interface Entry {
+  id: string;
+  name: string;
+  kind: string;
+  also: string[];
+  /** One fact to each, the first saying what it is. */
+  facts: Part[][];
+  volume: number;
+  section: number;
+  /** The entries that speak of it; for an episode, those that rest on it. */
+  by: string[];
+}
+export interface Lore {
+  /** Its short name, and what it holds. */
+  volumes: { name: string; holds: string; sections: string[] }[];
+  entries: Entry[];
+  /** An episode's mark (6.04, Atl 1.01, Ark) -> its entry. */
+  episodes: Record<string, string>;
+  times: { name: string; rows: { when: string; what: Part[] }[] }[];
+}
+export interface Page {
+  /** Its file's. */
+  name: string;
+  short?: string;
+  holds?: string;
+  text: string;
+}
+
+const MARK = /^(Atl |Uni )?\d{1,2}\.\d\d$|^(Film 1994|Ark|Continuum)$/;
+/** The marks of one bracket, a bare number being of the series named before it; none if it holds anything else. */
+export function marks(words: string): string[] {
+  let series = '';
+  const all: string[] = [];
+  for (const one of words.split(/,\s*/)) {
+    const m = MARK.exec(one);
+    if (!m) return [];
+    if (m[1]) series = m[1];
+    all.push(m[1] || m[2] ? one : series + one);
+  }
+  return all;
+}
+
+export const slug = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f'’]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+/** A line's facts: each ends with the bracket of its episodes and a full stop. The full stop or comma after a bracket goes before it. */
+function facts(words: string): Part[][] {
+  const all: Part[][] = [[]];
+  let from = 0;
+  const say = (t: string) => t && all.at(-1)!.push(t);
+  for (const m of words.matchAll(/ ?\(([^()]*)\)([.;:,]*)/g)) {
+    const said = marks(m[1]!);
+    if (!said.length) continue;
+    say(words.slice(from, m.index) + m[2]!);
+    all.at(-1)!.push({ from: said });
+    from = m.index + m[0].length;
+    if (m[2] === '.') {
+      all.push([]);
+      if (words[from] === ' ') from++;
+    }
+  }
+  say(words.slice(from));
+  return all.filter((f) => f.length);
+}
+
+const LINE = /^- \*\*([^*]+)\*\*(?: \*\(([^*]*)\)\*)?: (.*)$/;
+const rows = (text: string) => text.split(/\r?\n/).filter((l) => l.startsWith('| ') && !/^\|\s*-/.test(l)).map((l) => l.replace(/\\\|/g, '¦').split('|').slice(1, -1).map((c) => c.replace(/¦/g, '|').trim()));
+/** A page's words with nothing of its writing left: links, bold, code. */
+const plain = (t: string) => t.replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/g, '$1').replace(/\*\*|`/g, '').replace(/\\\*/g, '');
+
+/** What is left of a world's line: nothing of its address, which the game keeps to be found, nor of how we know it. */
+const ofWorld = (note: string) =>
+  plain(note.replace(/^† /, ''))
+    .split(/(?<=\.)\s+/)
+    .filter((s) => !/address|designation|glyph|dialling|GateWorld|seed|sources differ|\d\d-\d\d-/i.test(s))
+    .join(' ');
+
+/** Too common a word, with a capital or not, to be a link to somebody's or something's entry. */
+const COMMON = new Set(['Young', 'Park', 'Host', 'Ford', 'First', 'Fifth', 'Queens', 'Runners']);
+
+export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): Lore {
+  const lore: Lore = { volumes: [], entries: [], episodes: {}, times: [] };
+  const taken = new Map<string, Entry>();
+  // ("The city", "The plague": a plain word, which means that one in its own volume alone.)
+  const names = new Map<string, { id: string; only?: number }>();
+  const link = (name: string, id: string, volume: number) => {
+    if (name.length > 1 && !COMMON.has(name) && !names.has(name)) names.set(name, { id, ...(/^The [a-z]+$/.test(name) ? { only: volume } : {}) });
+  };
+  const add = (e: Omit<Entry, 'id' | 'by'>, id = slug(e.name)) => {
+    while (taken.has(id)) id += '-2';
+    const made = { ...e, id, by: [] };
+    taken.set(id, made);
+    lore.entries.push(made);
+    return made;
+  };
+
+  for (const { name, short, holds = '', text } of volumes) {
+    const v = lore.volumes.push({ name: short ?? name, holds, sections: [''] }) - 1;
+    for (const l of text.split(/\r?\n/)) {
+      const head = /^###? (.*)$/.exec(l);
+      if (head) lore.volumes[v]!.sections.push(head[1]!);
+      const m = LINE.exec(l);
+      if (!m) continue;
+      const [, called, about = '', words] = m as unknown as [string, string, string | undefined, string];
+      const at = { volume: v, section: lore.volumes[v]!.sections.length - 1, facts: facts(plain(words)) };
+      const own = marks(about);
+      if (own.length) {
+        const e = add({ name: called, kind: own.join(', '), also: [], ...at }, slug(own[0]!.replace('.', '-')));
+        for (const one of own) lore.episodes[one] = e.id;
+        continue;
+      }
+      const [what = '', also = ''] = about.split(/; also /);
+      const kind = what.replace(/; /g, ', ');
+      const e = add({ name: called, kind, also: also ? also.split(', ') : [], ...at });
+      if (/what-is-not-sure/.test(name)) continue;
+      // (Several in one line, "Lya, Anteaus, Opher and Nafrayu": each is one's way there.)
+      const each = called.startsWith('The ') ? [] : called.split(/, | and /);
+      for (const n of [called, ...each, ...e.also]) if (/^(The |the )?[A-Z0-9]/.test(n)) link(n.replace(/^the /, 'The '), e.id, v);
+      if (/people|SG-1|powerful/i.test(lore.volumes[v]!.sections.at(-1)!) && /^[A-Z]\S+( [A-Z]\S+)+$/.test(called) && !called.startsWith('The ')) link(called.split(' ').at(-1)!, e.id, v);
+    }
+  }
+
+  for (const { name, holds = '', text } of worlds) {
+    // (The lists of worlds alone: the pages hold our notes on addresses too.)
+    const lists = text.split(/^## /m).slice(1).filter((p) => /^\| Name \| Address \|.*\| Notes \|/m.test(p));
+    const sections = lists.map((p) => p.split(/\r?\n/)[0]!.replace(/ \(\d+\)$/, ''));
+    const v = lore.volumes.push({ name, holds, sections: ['', ...sections] }) - 1;
+    for (const [i, part] of lists.entries())
+      for (const r of rows(part)) {
+        const note = r.length === 7 && r[0] !== 'Name' ? ofWorld(r[6]!) : '';
+        if (!note) continue;
+        const called = plain(r[0]!).replace(/ †$/, '');
+        const known = taken.get(slug(called));
+        if (known) known.facts.push([note]);
+        else link(called, add({ name: called, kind: 'world', also: [], volume: v, section: i + 1, facts: [[note]] }).id, v);
+      }
+  }
+
+  // Every name said in another's line leads to it, the longest first.
+  const either = [...names.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/^The /, '[Tt]he '));
+  const said = either.length ? new RegExp(`(?<![\\w'-])(?:${either.join('|')})(?![\\w-]|'[a-rt-z])`, 'g') : null;
+  const linked = (parts: Part[], self: string, volume: number): Part[] =>
+    parts.flatMap((p) => {
+      if (typeof p !== 'string' || !said) return [p];
+      const all: Part[] = [];
+      let from = 0;
+      for (const m of p.matchAll(said)) {
+        const { id, only = volume } = names.get(m[0].replace(/^the /, 'The '))!;
+        if (id === self || only !== volume) continue;
+        all.push(p.slice(from, m.index), [id, m[0]]);
+        from = m.index + m[0].length;
+      }
+      return [...all, p.slice(from)].filter((x) => x !== '');
+    });
+  const speaks = (id: string, of: Part[]) => {
+    for (const p of of) for (const to of Array.isArray(p) ? [p[0]] : typeof p === 'string' ? [] : p.from.map((m) => lore.episodes[m])) {
+      const e = to && to !== id ? taken.get(to) : undefined;
+      if (e && !e.by.includes(id)) e.by.push(id);
+    }
+  };
+  for (const e of lore.entries) {
+    e.facts = e.facts.map((f) => linked(f, e.id, e.volume));
+    for (const f of e.facts) speaks(e.id, f);
+  }
+
+  for (const part of timeline.split(/^## /m).slice(1)) {
+    const table = rows(part).slice(1);
+    // (What is said of our sources is ours alone.)
+    if (!/^\| (When|Years ago|Year) \|/m.test(part)) continue;
+    lore.times.push({
+      name: part.split(/\r?\n/)[0]!,
+      rows: table.map(([when, what, from = '']) => {
+        const own = from.replace(/The film/g, 'Film 1994').split(', ').filter((m) => MARK.test(m)).join(', ');
+        return { when: plain(when!), what: linked(facts(plain(what!) + (own ? ` (${own})` : '')).flat(), '', -1) };
+      }),
+    });
+  }
+  return lore;
+}
+
+// server/src or server/dist -> the docs, the page's own files and the game's letters.
+const REPO = fileURLToPath(new URL('../../', import.meta.url));
+const OWN = [path.join(REPO, 'lore', 'page'), path.join(REPO, 'rust', 'ui', 'src', 'fonts')];
+
+/** The volumes' short names, as the lore's own index gives them, by file. */
+export const shortNames = (index: string) => new Map([...index.replace(/^[^|].*$/gm, '').matchAll(/\[([^\]]+)\]\(lore\/([^)]+)\)(?: \| ([^|\n]*) \|)?/g)].map((m) => [m[2]!, { short: m[1]!, holds: (m[3] ?? '').trim() }]));
+
+/** The docs' own pages, read; null where they are not (an image made without them). */
+export function loreOf(docs = path.join(REPO, 'docs')): Lore | null {
+  const at = path.join(docs, 'lore');
+  if (!existsSync(at)) return null;
+  const text = (...f: string[]) => readFileSync(path.join(docs, ...f), 'utf8');
+  const names = shortNames(text('LORE.md'));
+  const volumes = readdirSync(at).filter((f) => f.endsWith('.md')).sort();
+  return readLore(
+    volumes.map((f) => ({ name: f, ...names.get(f), text: text('lore', f) })),
+    text('LORE_TIMELINE.md'),
+    [{ name: 'Worlds', holds: 'Every world of the show with a gate, its land and who lives there', text: ['02-milky-way-183.md', '03-pegasus-47.md'].map((f) => text('lore-planets', f)).join('\n') }],
+  );
+}
+
+export function lorePage({ lore = loreOf(), own = OWN }: { lore?: Lore | null; own?: string[] } = {}): express.Router {
+  const router = express.Router({ caseSensitive: true });
+  if (!lore) return router;
+  const files = new Map(own.filter((d) => existsSync(d)).flatMap((d) => readdirSync(d).map((f) => [f, path.join(d, f)] as const)));
+  const json = JSON.stringify(lore);
+  const packed = gzipSync(json);
+  router.use((_req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    next();
+  });
+  router.get('/', (_req, res) => void res.setHeader('Cache-Control', 'no-cache').type('html').send(readFileSync(files.get('index.html')!, 'utf8')));
+  router.get('/all.json', (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (!req.acceptsEncodings('gzip')) return void res.type('json').send(json);
+    res.setHeader('Content-Encoding', 'gzip');
+    res.type('json').send(packed);
+  });
+  router.get('/still/:file', (req, res) => {
+    const file = files.get(req.params.file);
+    if (!file || !/\.(css|js|svg|ttf)$/.test(file)) throw new HttpError(404, 'not_found', 'Not found');
+    res.setHeader('Cache-Control', file.endsWith('.ttf') ? 'public, max-age=604800' : 'no-cache');
+    res.sendFile(path.basename(file), { root: path.dirname(file) });
+  });
+  return router;
+}

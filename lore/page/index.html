@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Stargate lore</title>
+    <link rel="icon" href="/lore/still/icon.svg" />
+    <link rel="stylesheet" href="/lore/still/page.css" />
+  </head>
+  <body>
+    <div class="frame"><div class="glass"></div></div>
+    <div id="desk">
+      <header>
+        <h1><a href="#">Stargate lore</a></h1>
+        <label id="find">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
+          <input type="search" id="words" aria-label="Search" placeholder="Search" autocomplete="off" spellcheck="false" />
+        </label>
+        <select id="pick" aria-label="Volume"></select>
+        <button type="button" id="any" aria-label="An entry by chance" title="An entry by chance">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3" /></svg>
+        </button>
+        <details id="help">
+          <summary aria-label="About this page">?</summary>
+          <div>
+            <p>Every fact comes with its episode: <b>6.04</b> is SG-1, season 6, episode 4; <b>Atl</b> is Atlantis, <b>Uni</b> Universe. Point at one to read its title, press it to open it.</p>
+            <p>Written in our own words from the three series and the three films. The worlds are after GateWorld&rsquo;s encyclopedia.</p>
+            <p>A fan project, free, with no tie to the owners of Stargate.</p>
+          </div>
+        </details>
+      </header>
+      <nav id="volumes" class="fades" aria-label="Volumes"></nav>
+      <div id="list" class="fades"></div>
+      <main id="entry" class="fades" tabindex="-1"></main>
+      <p id="hint">Press <kbd>/</kbd> to search</p>
+    </div>
+    <noscript>This page needs JavaScript.</noscript>
+    <script type="module" src="/lore/still/page.js"></script>
+  </body>
+</html>

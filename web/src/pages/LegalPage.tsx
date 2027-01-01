@@ -169,6 +169,11 @@ export function LegalPage() {
             the few addresses whose glyphs repeat or are Earth&apos;s or Abydos&apos;s, and draws an address for the worlds
             whose address the series never shows. Our thanks to the people who keep these references.
           </p>
+          <h3>The lore</h3>
+          <p>
+            The encyclopedia of Stargate on this site is written in our own words from the three series and the three films; what was in doubt was looked up
+            in the transcripts kept by the Stargate Wiki. Stargate and all that is told of it belong to their owners, with whom this site has no tie.
+          </p>
         </section>
 
         <section id="privacy">

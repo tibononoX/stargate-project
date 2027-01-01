@@ -29,7 +29,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. When each thing happ
 - **Hippaforalkus** *(Ancient)*: A general whose name was given to a warship, which became our Orion (Atl 2.19).
 - **The gene** *(trait; also ATA gene)*: Their machines answer only to those who carry a gene of theirs. Some of us have it from Ancients who came back and had children here; Carson Beckett found how to give it to others, and it takes in about half of them (Atl 1.01, 1.03). O'Neill and John Sheppard have it very strongly (7.22, Atl 1.01).
 - **Their knowledge poured into a head** *(device; also the repository, head sucker)*: Two such devices were found, in walls. Each gave O'Neill all they knew, in their own tongue, and would have killed him if the Asgard had not taken it out (2.16, 7.21, 8.01).
-- **The Ancients and time**: Three of their machines play with it: the one of P4X-639 that makes a day begin again (4.06), Janus's ship (8.19, Atl 1.15), and a place where time runs fast, made for those who wish to ascend (Atl 2.12).
+- **The Ancients and time** *(their doings)*: Three of their machines play with it: the one of P4X-639 that makes a day begin again (4.06), Janus's ship (8.19, Atl 1.15), and a place where time runs fast, made for those who wish to ascend (Atl 2.12).
 - **The Sangraal** *(device; also the Holy Grail, Sangreal, bloodstone)*: The red stone at the heart of Merlin's weapon. The quest of King Arthur's knights was for this (9.20, 10.10, 10.11).
 
 ## Ascension

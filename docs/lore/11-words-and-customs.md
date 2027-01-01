@@ -13,7 +13,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. Faith of the Ori: [t
 - **Mel nok tee** *(words; also mel'nok'tee)*: An order of Apophis to his men, and they run to obey; its sense is never told (3.06).
 - **Hol** *(word)*: Stop (1.01).
 - **Rin nok** *(words)*: Said by Teal'c as he strips Klorel of his hand device; never put into our tongue (1.22).
-- **Cal mah** *(words)*: Sanctuary (5.18).
+- **Cal mah, the words** *(words)*: Sanctuary (5.18).
 - **Hak'tyl** *(word; also Ha'ktyl)*: Liberation (7.10).
 - **Hok** *(word)*: Advanced (5.06).
 - **Arik tre-ac te kek** *(words)*: That one does not surrender, even in death: said by the Tok'ra over their dead (6.09).

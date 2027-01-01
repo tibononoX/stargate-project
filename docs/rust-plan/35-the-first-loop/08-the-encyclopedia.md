@@ -35,7 +35,7 @@ A part of one's own book, empty at the start as the address book is. Its text is
 
 | Step | In plain words | Hours |
 |---|---|---|
-| EN1 | The lore's pages read into the game at build time, each fact with its entry, kind and date; a test that no name is twice and no fact without its episode | 4 to 6 |
+| EN1 | The lore's pages read into the game at build time, each fact with its entry, kind and date, as the site's page does already (`readLore`, `server/src/lore.ts`, and its tests in `lorePage.test.ts`) | 4 to 6 |
 | EN2 | The facts given by stones, the reader and places; the lines in the journal | 6 to 10, after FL6 |
 | EN3 | Its pages in the book, by kind, with links from one entry to the next | 8 to 12, with Game - UI |
 

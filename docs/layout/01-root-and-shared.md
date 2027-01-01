@@ -37,6 +37,7 @@ scripts/version.mjs   the game's versions, worked out from git's tags: what is l
 releases.pub          the public half of the key they are signed with, for the site and the launcher
 progress/page/        what the browser gets of the friends' page, /progress on the site (server/src/friends.ts; docs/FRIENDS_PAGE.md)
 download/page/        what the browser gets of the game's download page and its privacy page, /galaxy (server/src/download.ts)
+lore/page/            what the browser gets of the lore's page, /lore: our encyclopedia, its words read from docs/lore/ (server/src/lore.ts)
 scripts/turnTimed.mjs an ordinary turn that asks for frame figures is not run: they come from a timing alone (docs/workflow/1); turnTimed.test.mjs
 scripts/turnClear.mjs a build's own old scraps, cleared as its turn starts (docs/workflow/1); turnClear.test.mjs
 scripts/turnSweep.mjs what fills the disks, cleared by itself once an hour as a job starts: the graphics driver's cache, builds unused for days, the checkouts' too, what tests left (docs/workflow/4); `--list` tells and deletes nothing; turnSweep.test.mjs
