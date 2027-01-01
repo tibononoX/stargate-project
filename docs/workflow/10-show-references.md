@@ -30,3 +30,16 @@ node F:/devWeb/stargate-react/scripts/showRef.mjs --find="Gate, Glyphs"    those
 - **Referenced**: the page that says what you took from it (the plan, the look's rules) names its file or its tags, so that the next one finds it.
 - **Something missing** is asked of the owner there: `--ask="<the tag>" --about="<what to find, and why>"`, amber in the frame tiles until a picture has it.
 - Never by hand in the two lists: the script holds them for one session at a time. **Never any of it in the repository, which is public**: a doc names the file or the tags, never shows the picture.
+
+## What is said, and when
+
+The owner's videos of the show hold subtitles: English for SG-1, Atlantis and eight files of Universe's first season. This tells which lines say a thing, each with its moment, so that a still is taken there at once (`showRef.mjs --at`):
+
+```
+node F:/devWeb/stargate-react/scripts/showSubs.mjs --find="chaapa-ai" "<a video, or a folder of them>"
+```
+
+- A video is read once, in some 1.2 seconds, and its lines kept in `F:/Stargate/shows-subs`; after that they are read from there.
+- **Shorter than the transcripts** the lore is made from (some 20 to 40 % fewer words on four episodes), and they seldom say who speaks: good for a name, a doubtful line or a moment, not for what happens.
+- They are not ours: **never a line of them in the repository**.
+- Stargate Origins is not canon ([the lore](../LORE.md)): the script never reads it.
