@@ -57,6 +57,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Five of them on a note in the hand of a sleeper | Atl 1.15 |
 | From an old woman's tale, of a village nobody speaks of | Atl 1.18 |
 | From the city's own library of thousands | Atl 1.01 |
+| **Out of a DHD's crystals**, some fifty faint ones in no order; teams then try them one by one | Atl 2.10 |
+| **Scratched on a slate by the captive**, left where the captor dialled | Atl 2.18 |
+| Out of the enemy's stolen records: where a great ship will halt next | Atl 2.10 |
+| Sent by somebody who wants to meet, good for two hours | Atl 2.17 |
+| **By trying every address one has with a call for help**, until somebody answers | Atl 2.19 |
 | Read in a light only the unseen can see | 9.18 |
 | Three names in a prophecy, with no signs: the first step only | 9.20 |
 | By a beacon hidden in a cake, carried by the one who runs back to his master | 9.16 |
@@ -90,6 +95,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | A map the keeper will not show, because the last ones tried to take it | 10.10 |
 | Cut off by their own people, who bury the gate and say nothing happened | 10.16 |
 | Signs that look like an address, tried in every order, and are a riddle of another kind | Atl 1.16 |
+| The whole list, copied by a guest's gift | Atl 2.20 |
+| One's own, given away by being seen to dial it | Atl 2.17 |
 
 ## What it means
 

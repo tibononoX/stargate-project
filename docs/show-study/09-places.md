@@ -71,6 +71,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A laboratory behind a false rock | One of the hunters, in secret from his own | To change those he fed on | He gave up; the village below was wiped out | Machines, a record | Atl 1.18 |
 | The platform in orbit | The Ancients | Their last line | Its power ran out after one hit | It can fire once | Atl 1.12, 1.19 |
 | The monastery of Dagan | Fifteen monks | To hide a treasure | All taken | Scrolls, a painted wall, nine stones | Atl 1.16 |
+| The prison island | Olesia's rulers | Round the gate, so that the hunters feed there and go no further | It ran out of guilty people | Huts, scrap, and a city culled | Atl 2.05 |
+| The last outpost of Doranda | The Ancients | To end the war with a new power | It killed them at their desks; the records say it was the enemy | For a while, a gun that works | Atl 2.06 |
+| The cloister | The Ancients | A refuge where a life lasts an afternoon | Their followers' last children lived there, afraid, until that day | The door, open to whoever wishes it | Atl 2.12 |
+| The tower in the forest | The Ancients: a city like Atlantis | Landed, or fell; not told | Buried; a family that could work its chair made itself lords of it | Halls with candles, catacombs that cave in, hundreds of weapons | Atl 2.15 |
+| The hall on the volcano | The Ancients | The ground's heat for a shield, and a yard for a great ship | Found again through a tunnel under the village | Nothing: the eruption | Atl 2.19 |
 
 ## What makes them good
 

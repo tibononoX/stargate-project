@@ -12,6 +12,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The Milky Way's peoples are
 - **It looks after itself**: it smells a sickness and shuts its own doors, letting only those in suits through (Atl 1.13); an old alarm knows a stranger (Atl 1.14, 1.19).
 - **Without its shield it is frail**: a wave higher than its towers, lightning led on purpose along its corridors to feed the shield for a moment, one safe room (Atl 1.10, 1.11).
 - **The balconies**: where people talk, in every episode.
+- **It can be made to seem destroyed**: a false blast over its shield, then it hides and everyone whispers, until the enemy sees only sea and leaves. From then on nobody may say it still stands; it comes out because somebody watched a gate (Atl 2.01, 2.17).
+- **It is a ship**, with an engine for the stars that it has not the power to use (Atl 2.13). There was at least one more like it, now under a forest (Atl 2.15).
+- **It can be turned against those in it**: all its doors shut by one order, the lamps out, a gas meant for fires led into the bedrooms, a gate that dials by itself (Atl 2.13, 2.16).
 
 ## The Wraith
 
@@ -23,6 +26,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The Milky Way's peoples are
 - **Their ships are grown**: curtains of skin for doors, cells of people along the walls. One asleep under a hill looks like the hill (Atl 1.01, 1.04, 1.08).
 - **What gives them away**: some people feel them coming, a cold inside. It comes from an old experiment of theirs, and it works both ways (Atl 1.01, 1.18). Asleep, they show on no instrument (Atl 1.12).
 - Their marks: a small thing dropped by a gate means the world is known to them (Atl 1.18); an old necklace or bracelet can call them (Atl 1.05, 1.06).
+- **They turn on one another** for want of people to eat: hives ally, fight, steal each other's worlds (Atl 2.10, 2.11, 2.20).
+- **They are not one kind of enemy**: one dines with a magistrate and drinks his wine (Atl 2.05); one, made human by a drug, asks what gave them the right (Atl 2.18); a hive offers an alliance, and its gift of plans holds a program that copies every address the city knows (Atl 2.20).
+- **Some people serve them** and are left to live. One is put among the prisoners to make them talk (Atl 2.11).
+- **They hunt for sport**: a man with a tracker in his back is let go and followed from world to world, for seven years. A village that put him up for a night was wiped out (Atl 2.03).
+- They come from a bug that fed on people; those who smell like it walk through its nest unharmed (Atl 2.07, 2.08).
 
 ## The peoples, and how each lives with that
 
@@ -35,3 +43,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The Milky Way's peoples are
 | The Manarians | They trade, in anything | A gift in return, always | Atl 1.10 |
 | The people of Proculus | An Ancient guards them, as her punishment, and may guard no one else | Nothing they could be given, but to hear what others believe | Atl 1.14 |
 | The keepers of Dagan | They hide a treasure for the Ancients, and will hide it again | Help to find it, and that one leaves | Atl 1.16 |
+| The Satedans | Three hundred left of a whole world with cities, scattered over three others; soldiers for hire | Each other | Atl 2.03, 2.06 |
+| The Olesians | They give their prisoners, and then whoever they can find to condemn | That one does not ask; then a place to flee to | Atl 2.05 |
+| The Belkans | A market, where looking cheated is part of the price | Hands for the harvest, against seed | Atl 2.06 |
+| The Tower's | Half of each harvest to a lord who keeps the hunters away; his line has 20 generations and is losing the gift | Farmers: to be left some. The lord's steward: somebody with the blood | Atl 2.15 |
+| The Genii, again | Their leaders are ill from their own bomb; one of them takes power | Ships; then, medicine | Atl 2.17 |
+| The Taranans | A shield of the Ancients, left on for a year out of fear | Somebody who can mend it; then a world | Atl 2.19 |

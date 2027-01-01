@@ -90,6 +90,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The green shield one wears | Nothing gets in, neither blows nor food | Falls off once one is no longer afraid | Until its power ends | Atl 1.03 |
 | The sleeper's chamber | One ages very slowly, standing | Set to wake one at given times | Ten thousand years cost a whole life | Atl 1.15 |
 | The chair | Guides a city's weapons by thought | By those who have the blood | A few dozen left | Atl 1.18, 1.20 |
+| The pod that keeps a mind | A dying pilot's mind is laid for some hours in whoever leans over | By itself | The guest may lie about who the other one is | Atl 2.16 |
+| The sleepers' dream | Hundreds live on together aboard the ship as it was | Lie down in an empty cell | To leave it one must want to; one of the crew may be an enemy | Atl 2.09 |
+| The map of lost ships | Shows where the Ancients' ships are, and calls them home | Wakes when the city has power | Those it calls may have company | Atl 2.09 |
+| The unfinished source | Power without end, in theory | By a genius | It cannot be mastered, and takes a system with it | Atl 2.06 |
 
 ## What they have in common
 
