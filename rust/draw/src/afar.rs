@@ -103,6 +103,8 @@ pub struct Afar {
     halve: wgpu::RenderPipeline,
     /// By size, from the second: the size before it, of all its pages.
     halving: Vec<wgpu::BindGroup>,
+    /// The pages a beat laid finer ones in, whose half sizes it makes again: kept from beat to beat.
+    again: Vec<u16>,
     /// Whether all the squares its world holds for it are on the card: no page is baked till then (`Scene::afar_able`).
     fed: bool,
     timer: Option<RefCell<Timer>>,
@@ -206,7 +208,7 @@ impl Afar {
                 armed: false,
             })
         });
-        Afar { kept, baking, frames, lattices: Lattices::zeroed(), squares, places, bound: None, halve, halving, fed: false, timer }
+        Afar { kept, baking, frames, lattices: Lattices::zeroed(), squares, places, bound: None, halve, halving, again: Vec::with_capacity(64), fed: false, timer }
     }
     /// The same, its pages blanked too, on a job's thread; `between`: the frame's turn at the card (`blank.rs`).
     pub fn made_blank(device: &wgpu::Device, queue: &crate::writes::Queue, between: fn()) -> Afar {
@@ -373,12 +375,16 @@ impl Afar {
                 encoder.copy_texture_to_texture(from, to, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 });
             }
         }
-        let mut again: Vec<u16> = told.laid.iter().map(|l| l.to).collect();
+        // (Each once; the list kept, no beat asks for memory.)
+        let mut again = std::mem::take(&mut self.again);
+        again.clear();
+        again.extend(told.laid.iter().map(|l| l.to));
         again.sort_unstable();
         again.dedup();
-        for page in again {
-            self.halved(encoder, page);
+        for page in &again {
+            self.halved(encoder, *page);
         }
+        self.again = again;
         if timed && let Some(t) = &self.timer {
             self.mark(encoder, 1);
             let mut rows = [0u32; PAGED];

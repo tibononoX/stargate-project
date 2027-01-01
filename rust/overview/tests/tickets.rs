@@ -173,7 +173,7 @@ fn two_looks_too_near_say_nothing_of_the_processor() {
     }
     let mut ask = Some(ask);
     let mut points: Vec<overview::live::Point> = Vec::new();
-    run(&asked, |live| {
+    run(&asked, &std::env::temp_dir(), false, |live| {
         points = live.points;
         if points.len() == 2 {
             ask = None;

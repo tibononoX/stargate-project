@@ -104,6 +104,7 @@ fn its_empty_places_are_free_or_locked() {
     assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(Whole)), of("m", Some(Little))], false), Empty::Free("free"), "the second may go");
     assert_eq!(stands(Link::Here, there(Whole), light(), false), Empty::Locked(ALONE.into()));
     locked(stands(Link::Full, there(Little), light(), false), "Slower");
+    locked(stands(Link::Short, there(Little), light(), false), "memory");
     locked(stands(Link::Here, vec![], light(), true), "paused");
     for (link, why) in [(Link::Off, "no job"), (Link::Refuses, "paused"), (Link::Shut, "overview is not open"), (Link::Away(None), "out of reach")] {
         locked(stands(link, vec![], light(), false), why);
@@ -179,12 +180,33 @@ fn it_is_switched_off_and_on_by_its_own_icon() {
     let begin = Shown { page: Page::Turns, ..Shown::default() };
     let asked = |v: &View| {
         let at = |x: f32| clicks(v, &begin, x, 28..48).into_iter().flat_map(|s| s.asked).find_map(|a| if let pages::Asked::Laptop(on) = a { Some(on) } else { None });
-        (20..70).map(|k| 10.0 * k as f32).find_map(at)
+        (3..70).map(|k| 10.0 * k as f32).find_map(at)
     };
     assert_eq!(asked(&all.view(NOW)), None);
     for (link, wants) in [(Link::Here, false), (Link::Away(None), false), (Link::Refuses, false), (Link::Shut, false), (Link::Off, true)] {
         all.turns.laptop = Some(Laptop { link, jobs: vec![] });
         assert_eq!(asked(&all.view(NOW)), Some(wants), "{link:?}");
+    }
+}
+
+/// Its four figures stand in its card while it answers, a dash where it has not said; out of reach none does, whatever it said last (the owner, 2027-01-01: "live laptop stats").
+#[test]
+fn its_live_figures_stand_in_its_card() {
+    use overview::read::far::{Card as Its, Dials};
+    let mut all = All::made();
+    let live = Dials { processor: 0.43, memory: [6.0, 16.0], card: Some(Its { load: 0.07, memory: [3.9, 4.0], heat: 60.0, watts: 45.0 }), ..Dials::default() };
+    let mut seen = |link: Link, far: Option<Dials>| {
+        all.turns.laptop = Some(Laptop { link, jobs: vec![] });
+        let mut shown = Shown { page: Page::Turns, ..Shown::default() };
+        shown.live.far = far;
+        let all = texts(&all.view(NOW), &mut shown, [2000.0, 1100.0], None);
+        ["CPU", "RAM", "GPU", "VRAM", "43 %", "38 %", "7 %", "98 %"].map(|w| all.iter().any(|(t, _)| t == w))
+    };
+    assert_eq!(seen(Link::Here, Some(live.clone())), [true; 8]);
+    assert_eq!(seen(Link::Refuses, Some(live.clone())), [true; 8], "paused there, it is still seen");
+    assert_eq!(seen(Link::Here, None), [true, true, true, true, false, false, false, false]);
+    for link in [Link::Away(None), Link::Off, Link::Shut, Link::Asked] {
+        assert_eq!(seen(link, Some(live.clone())), [false; 8], "{link:?}");
     }
 }
 
