@@ -2,7 +2,7 @@
 
 Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2027-01-01: "Have a high intensity research to make a plant to overhaul/upgrade our coastlines, beaches and coast cliffs ect (different beach types, cliffs like Etretat in france when expected etc)", then "Beach side caves as well etc".
 
-**A proposal, nothing built: not agreed, every step not begun.** Docs alone: no game code was written, no game opened, nothing timed. Our own coasts were measured with the tool the mountains were measured with ([part 2](37-coasts/02-ours-measured.md)).
+**Registered on 2027-01-01, the owner's word: "Only register it". Nothing starts until the owner says so; its choices, below, are still open.** Docs alone: no game code was written, no game opened, nothing timed. Our own coasts were measured with the tool the mountains were measured with ([part 2](37-coasts/02-ours-measured.md)).
 
 ## In short
 
