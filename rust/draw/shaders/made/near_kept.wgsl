@@ -722,7 +722,7 @@ fn main_() {
   if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {
     hills_ = seaOpen(v_rel, normalize(normalize(v_way) * fr.u_eyeFrame));
   } else {
-    hills_ = landOpen(v_rel + iceOver_(normalize(v_rel)), n);
+    hills_ = landFaced_(v_rel + iceOver_(normalize(v_rel)), n, normalize(v_way));
   }
   iceHills_ = hills_;
   hills_ *= iceSunned_();

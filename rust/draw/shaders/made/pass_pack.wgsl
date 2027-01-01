@@ -24,12 +24,14 @@ fn main_() {
       let form: vec2f = pieceForm_;
       let rock: f32 = pieceRock_;
       let slab: f32 = pieceSlab_;
+      let shore: f32 = pieceShore_;
       let water: vec4f = pieceWater_;
       s = mix(s, slopesAt(v_slots.y, vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z);
       pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
       pieceForm_ = formBetween_(form, pieceForm_, rock, pieceRock_, v_abk.z);
       pieceRock_ = mix(rock, pieceRock_, v_abk.z);
       pieceSlab_ = mix(slab, pieceSlab_, v_abk.z);
+      pieceShore_ = mix(shore, pieceShore_, v_abk.z);
       pieceWater_ = waterBetween_(water, pieceWater_, v_abk.z);
     }
     formSettled_();
