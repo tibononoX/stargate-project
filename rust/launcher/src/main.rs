@@ -108,20 +108,20 @@ fn shot(file: &str, named: &str, size: &str) -> Result<(), String> {
     let new = |kind, name: &str, says: &str| New { kind, name: name.into(), says: says.into() };
     let version = |version: &str, at, news| Version { version: version.into(), at, news };
     let log = vec![
-        version("0.3.0", 1_798_917_691_000, vec![
+        version("a0.3.0", 1_798_917_691_000, vec![
             new(Kind::New, "Sand beaches", "Many coasts are real beaches now: pale sand, dunes with grass, and a sea floor that slopes gently from your feet."),
             new(Kind::New, "Landing on small moons", "You can land on the smaller moons."),
             new(Kind::Smoother, "Faster clear ice, Faster cliffs", "Glaciers of clear ice run faster when you stand on them, and so do cliffs when you fly by."),
             new(Kind::Smoother, "Lighter woods in flight", ""),
             new(Kind::Fixed, "Rivers without teeth", "From high up, the great rivers no longer run in zigzags like a saw: they wind."),
         ]),
-        version("0.2.1", 1_798_733_652_000, vec![new(Kind::Fixed, "Surer first loading", "A shader that can't be prepared the usual way no longer stops the game while it loads.")]),
-        version("0.2.0", 1_798_719_600_000, vec![new(Kind::Fixed, "Clean cliff edges", "The orange lines that ran along the cliffs of deserts are gone.")]),
+        version("a0.2.1", 1_798_733_652_000, vec![new(Kind::Fixed, "Surer first loading", "A shader that can't be prepared the usual way no longer stops the game while it loads.")]),
+        version("a0.2.0", 1_798_719_600_000, vec![new(Kind::Fixed, "Clean cliff edges", "The orange lines that ran along the cliffs of deserts are gone.")]),
     ];
-    let release = Some(("0.3.0".to_string(), 1_798_917_691_000, log));
+    let release = Some(("a0.3.0".to_string(), 1_798_917_691_000, log));
     let at = |at| State { at, release: release.clone(), ..State::default() };
     let places = [r"C:\Users\Someone\AppData\Local\Stargate Galaxy", r"D:\Someone's own\Documents\Games\Saves of all of them\Stargate Galaxy"].map(PathBuf::from);
-    let mut shown = Shown { offered: Branch::ALL.map(|branch| Offer { branch, version: ["0.3.0", "0.4.0-dev"][branch as usize].into(), made: 1_798_617_691_000 }).to_vec(), places, free: [Some(212_000_000_000), Some(1_480_000_000_000)], ..Shown::default() };
+    let mut shown = Shown { offered: Branch::ALL.map(|branch| Offer { branch, version: ["a0.3.0", "a0.4.0-dev"][branch as usize].into(), made: 1_798_617_691_000 }).to_vec(), places, free: [Some(212_000_000_000), Some(1_480_000_000_000)], ..Shown::default() };
     let s = match named {
         "new" => {
             shown.installed = false;
@@ -133,7 +133,7 @@ fn shot(file: &str, named: &str, size: &str) -> Result<(), String> {
             shown.settings = true;
             at(At::Moving)
         }
-        "update" => State { release: Some(("0.2.1".into(), 1_798_617_691_000, vec![])), next: release.clone(), ..at(At::Ready) },
+        "update" => State { release: Some(("a0.2.1".into(), 1_798_617_691_000, vec![])), next: release.clone(), ..at(At::Ready) },
         "offline" => State { word: Some("The site can't be reached: this is the last version that came".into()), ..at(At::Ready) },
         "stuck" => State { at: At::Stuck("The site can't be reached. Is this computer online?".into()), ..State::default() },
         "erasing" => {

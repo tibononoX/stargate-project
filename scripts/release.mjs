@@ -6,8 +6,8 @@
 //   node scripts/release.mjs back             the site goes back to the release before
 //   node scripts/release.mjs there            what the site has
 //   node scripts/release.mjs --setup=<the site's address>    once: makes the key they are signed with, and its public half, releases.pub, to be committed
-//   ... --dev  of the game being made, `0.3.0-dev`, for whoever picked Dev in the launcher: a line of releases of its own; the friends' stays as it is
-//   ... --fix  of `live`, an urgent fix made on it   ... --finished  the game is: 1.0.0, the owner alone says so
+//   ... --dev  of the game being made, `a0.3.0-dev`, for whoever picked Dev in the launcher: a line of releases of its own; the friends' stays as it is
+//   ... --fix  of `live`, an urgent fix made on it   ... --big  a0.9.0 to a1.0.0   ... --finished  the game is: 1.0.0, without its `a`; the owner alone says these two
 //   ... --of=<commit>  another than the trunk's last   ... --to=<address>  another site (a try)   ... --who=<name>  whose turns its builds take
 //   ... --open-page  the page opened too, till its world is there: six minutes
 // All of it lies in stargate-build/release/, beside the repository and never in it: key.pem (the key: whoever has it can give the friends a game of theirs; lost, no launcher
@@ -21,7 +21,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { brotliCompress, constants, gzip } from 'node:zlib';
 import { address } from './progress.mjs';
-import { all, planned, turnedTo, wentOut } from './version.mjs';
+import { all, named, planned, turnedTo, wentOut } from './version.mjs';
 
 const GAME = 'Stargate Galaxy.exe';
 const LAUNCHER = 'Stargate Galaxy Launcher.exe';
@@ -278,7 +278,7 @@ export async function there(url, key, branch = 'live') {
   const { text, signature } = told.release;
   if (!verify('sha256', Buffer.from(text), { key: createPublicKey(key), dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64'))) throw new Error(`${url}: its release is not signed by this key`);
   const { number, version, commit, at } = JSON.parse(text);
-  return { number, version, commit, at, kept: told.kept };
+  return { number, version: named(version), commit, at, kept: told.kept };
 }
 class Refused extends Error {
   constructor(what, status, error) {
@@ -358,7 +358,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const dir = folder();
   const say = (text) => console.log(`${new Date().toTimeString().slice(0, 8)}  ${text}`);
   try {
-    const unknown = args.filter((a) => a.startsWith('--') && !/^--(setup|of|to|who)=./.test(a) && !['--dev', '--fix', '--finished', '--open-page'].includes(a));
+    const unknown = args.filter((a) => a.startsWith('--') && !/^--(setup|of|to|who)=./.test(a) && !['--dev', '--fix', '--big', '--finished', '--open-page'].includes(a));
     if (more.length || unknown.length || !['all', 'make', 'send', 'back', 'there'].includes(does)) throw new Error(`not one of its words: ${[...unknown, ...more, does].join(' ')}`);
     if (option('setup')) {
       const file = setUp(dir, option('setup'), path.join(import.meta.dirname, '..', 'releases.pub'));
@@ -369,7 +369,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const branch = args.includes('--dev') ? 'dev' : 'live';
       // (Git holds the friends' releases alone: nothing of a dev one, nor of a try on another site.)
       const real = branch === 'live' && (!given || address(given) === theirs);
-      if (does === 'all' || does === 'make') await make(dir, { dev: branch === 'dev', of: option('of') ?? null, fix: args.includes('--fix'), finished: args.includes('--finished'), opened: args.includes('--open-page') }, option('who') ?? 'release', say);
+      if (does === 'all' || does === 'make') await make(dir, { dev: branch === 'dev', of: option('of') ?? null, fix: args.includes('--fix'), big: args.includes('--big'), finished: args.includes('--finished'), opened: args.includes('--open-page') }, option('who') ?? 'release', say);
       if (does === 'all' || does === 'send') {
         const [at, made] = [url(), json(path.join(dir, 'made', 'made.json'))];
         // (What was made for whoever picked Dev never goes to the friends for a word left out, nor the other way.)

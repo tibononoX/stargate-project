@@ -72,6 +72,7 @@ is live from the releases' own tags (`rust/overview/src/read/released.rs`).
 The owner, 2026-12-30, to the main session: "I think we'll need to start Versioning our builds, what's the best way to do that? / We'd have two branches: the live one and the dev one", then "Yes, add it" to what follows, and "Versioning needs to be automatic".
 
 - **Two branches**: dev is `rust-conversion`, its name kept (the old site runs from a branch called `dev`: left alone); `live`, new, holds exactly what the friends have. Nobody works on it, but for an urgent fix, merged back into dev after. It is made by the first release, not before.
+- **An `a` before each version** (the owner, 2027-01-01, to Tool - Merging, as it tells it: "You'll add "a" before each versions, so we can count versions to more than 1.0.0 / current one would be "a0.2.1", "a0.3.0", "a1.2.7" etc, to differ it from actua 1.0.0"): done 2027-01-01, from a0.2.2 on; those out before are told with it, nothing signed again. How: [the versions](../../RELEASES.md#the-versions).
 - **The number is worked out, never typed**, by `scripts/release.mjs` from the last version's tag: of `rust-conversion`, the middle one goes up (0.1.0, 0.2.0); of a fix made on `live`, the last one (0.2.1). 1.0.0 alone is asked for, by the owner, when the game is finished.
 - **The same command does the rest**: builds and sends, then, only once the site says the release is whole and current, lays the tag and moves `live`. A sending that failed uses up no number; a number once out is never another build's; going back keeps the number of the one gone back to.
 - **What shows it reads it from the signed list**: the launcher, the friends' page. The game is told its own as it is built: its pause menu, its crash reports, the first line of a run (`build`, 0.1.0 today whatever the release). No file is edited for a number, no commit made for one.
@@ -81,7 +82,7 @@ The owner, 2026-12-30, to the main session: "I think we'll need to start Version
 - **An update waits for the player** (the owner, 2027-01-01: "when there's an update, let the launcher tell the player, but let the player choose if he wants to update or not, he'll need to click an "update" button alongside the play one"): begun 2027-01-01, [as it is](../../../rust/docs/systems/the-launcher.md); in players' hands with the release after 0.2.1, whose launcher is the last to take anything by itself.
 - **A seed can be forced in the launcher** (the owner, 2026-12-30: "a little option to force a seed on the launcher? So it starts the game there at its gate (not loading the save at all so that when the option isn't used you have your normal save?)"): in its settings, a toggle "Save" / "Custom Seed" ("more discreet, not in plain view"), built the same day and put in 0.1.0 ([how](../../../rust/docs/systems/the-launcher.md)).
 - **What is released** is a dev build that passed the night's long tests and that the owner has tried, on their word each time.
-- **Git alone holds them**: an annotated tag a release, `game-v0.3.0`, on its commit, dated the day it went out; `live` at the current one, moved back too when a release is gone back from. `scripts/version.mjs`, no network asked: `current()`, `all()`, `ours(commit)`. For the overview and the friends' page, which read it there and keep no list of their own.
+- **Git alone holds them**: an annotated tag a release, `game-va0.3.0`, on its commit, dated the day it went out; `live` at the current one, moved back too when a release is gone back from. `scripts/version.mjs`, no network asked: `current()`, `all()`, `ours(commit)`. For the overview and the friends' page, which read it there and keep no list of their own.
 - Tests of the sums: the first release, one from dev, a fix, a fix after going back, a sending that failed. Those of the overview and the friends' page: `rust/overview/tests/released.rs`, `scripts/progress.test.mjs`.
 
 ## 0.2.2
@@ -95,8 +96,8 @@ The owner, 2027-01-01, to the main session, as it tells it: "0.2.2 will be the n
 | **The console**, with `dev on` ([36](../36-the-console.md); the owner, 2027-01-01, to Tool - Ascended Editor: "That'll make it into 0.2.2"). The privacy page then says: which commands of the console one uses, never what one types | Tool - Ascended Editor, then `merging` | done, 2027-01-01, handed to `merging` |
 | The launcher's "Update" and changelog, back in front after a game; Vulkan by itself (292) | `browser` | merged |
 | The commit chosen: built once, looked at shortly | `merging` | to do |
-| **The site pushed first**: it refuses a list with a changelog until then, and its privacy page is to say what a run has now; the full check before | `browser`, on the owner's word | to do |
-| Made: `node scripts/release.mjs make --fix --of=<commit>`, which calls it 0.2.2 though it comes from dev: without `--fix` it would be 0.3.0 | `browser` | to do |
+| **The site pushed first**: it refuses a list with a changelog, and a version with its `a`, until then, and its privacy page is to say what a run has now; the full check before | `browser`, on the owner's word | to do |
+| Made: `node scripts/release.mjs make --fix --of=<commit>`, which calls it a0.2.2 though it comes from dev: without `--fix` it would be a0.3.0 | `browser` | to do |
 | The ready-made shaders looked at in what was made: how many, how much more to download, a first start that compiles none of them | `browser`, `optimization` | to do |
 | Sent | `browser`, on the owner's word | to do |
 
