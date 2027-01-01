@@ -45,7 +45,7 @@ Researched on 2026-12-29 from the code, our pages and other games' maps; nothing
 | MP2 | **One destination, everywhere**: **built**, 2026-12-29 ([its page](../../rust/docs/systems/one-destination.md)) | 12 to 18 | MP1 |
 | MPT | **Gates to test on**, in the address book, by a developers' switch: **built**, 2026-12-29 ([its page](../../rust/docs/systems/the-gate-dialled.md)) | 4 to 7 | MP2 |
 | MP3 | **By the gate**: **built**, 2026-12-31 | 4 to 8 | MP2 |
-| MP4 | **Marks on foot** | 6 to 10 | MP1 |
+| MP4 | **Marks on foot**: **built**, 2027-01-01 ([its page](../../rust/docs/systems/ones-own-places.md)) | 6 to 10 | MP1 |
 | MP5 | **One wheel** | 14 to 22 | MP0 |
 | MP6 | **The menus put right** | 10 to 16 | MP5 |
 | MP7 | **By a controller** | 6 to 10 | MP6 |

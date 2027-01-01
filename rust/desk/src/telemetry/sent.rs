@@ -148,6 +148,10 @@ impl Sent {
             (self.here, self.held) = (Some(t), None);
         }
         let mut out = Vec::new();
+        // (Nor are frames of two sizes of the window: `Telemetry::sized`.)
+        if v.get("size").is_some() {
+            out.extend(self.summed());
+        }
         if v.get("fault").is_some() || v.get("end").is_some() {
             out.extend(self.held.take().filter(|_| v.get("fault").is_some()));
             out.extend(self.summed());
