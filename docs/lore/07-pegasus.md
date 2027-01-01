@@ -46,7 +46,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. Its worlds: [here](.
 - **Ronon Dex** *(runner)*: A soldier of Sateda whom the Wraith let go with a mark in his back, to hunt him for seven years (Atl 2.03, 3.04).
   - *Sateda*: Melena, whom he loved, was a healer; he had sold all they had to get her away, and she would not leave the hospital (Atl 3.04).
   - *The hunted*: He first tied up those who came to help him, for he trusted nobody, and the Wraith were always a little behind (Atl 2.03).
-  - *Old comrades*: He found men of his own side alive and full of joy, and then learnt that they served the Wraith (Atl 4.03). Tyre, one of them, later let our people out of a cell (Atl 5.12).
+  - *Old comrades*: He found men of his own side alive, boasting in a tavern of the Wraith they had killed, and then learnt that they served them (Atl 4.03). Tyre, one of them, later let our people out of a cell (Atl 5.12).
 - **Aiden Ford** *(lieutenant)*: The enzyme of a Wraith made him strong, and mad; lost (Atl 2.01, 2.03, 2.10, 2.11).
   - *What made him so*: A Wraith died as it fed on him, and all its enzyme went into him at once; it is meant to keep a prey's heart beating (Atl 2.01).
   - *What he wanted*: He gathered men who live on the same enzyme, and had the path of a hive worked out so as to destroy it where it must rest (Atl 2.10).

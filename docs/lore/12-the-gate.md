@@ -3,13 +3,20 @@
 Part of [the lore](../LORE.md), whose page tells the marks. How our game does it: [the gate system](../GATE_SYSTEM.md). All that goes wrong with one: [the show study](../show-study/02-the-gate-in-trouble.md).
 
 - **Stargate** *(device; also chappa'ai, astria porta, the ring, the Ring of the Ancestors)*: A ring of naquadah that joins itself to another by a hole through space, for some minutes (Film 1994, 1.01). Made by the Ancients (4.06, 6.04), after a drawing by Amelius (Ark). Thousands stand in our galaxy, some moved by the Goa'uld.
+  - *What it eats*: It can draw power from whatever is thrown at it, and holds it; too much of it, for too long, and it would burst (2.15, 6.01).
+  - *What it remembers*: It keeps the pattern of whoever goes through until all of it has come; the next call wipes that away, and Teal'c was nearly wiped so (5.14).
+  - *Two on Earth*: A second one was found under the ice of the Antarctic when ours threw two people out of it by mistake (1.18). Of two on one world, the one with its dial calls itself the first, and all who come arrive there (5.14).
 - **The signs** *(rule; also symbols, glyphs)*: Thirty-nine on ours, each a group of stars seen from Earth: six fix a place, the seventh says from where (Film 1994, 1.01, Uni 1.01).
 - **An eighth sign** *(rule; also the eighth chevron)*: For another galaxy, and far more power (2.16, 7.22).
 - **A ninth sign** *(rule; also the ninth chevron)*: For Destiny (Uni 1.01).
 - **Chevrons** *(part)*: Nine lights round it that lock on each sign (1.01).
 - **The wave** *(danger; also the kawoosh, the vortex)*: As it opens, a burst that leaves nothing of what it meets (1.01, 1.03).
 - **The DHD** *(device; also dial home device, the dialing device)*: The stand with the signs and a red dome; it also gives the power, and speaks with other gates (1.01, 4.07).
+  - *How Earth does without*: Our computers dial in its place, and we pass over more than half of what the gate tries to tell us (5.14).
+  - *Where ours was*: The Germans had taken it from Giza, and the Russians took it from them; with it they ran a gate of their own in secret (4.07).
 - **One way only** *(rule)*: Matter goes from the one who calls to the other; radio goes both ways (1.01, 1.06).
+  - *How long*: Thirty-eight minutes at the most; a black hole at one end, or the Ori, can hold it longer (2.15, 9.06).
+  - *Cut short*: If the gate on the far side is broken while somebody is on the way, the one at home holds them and does not give them back (5.14).
 - **Thirty-eight minutes** *(rule; also 38 minutes)*: The longest a gate stays open, unless something very great feeds it: a black hole, Anubis's beam, the Ori's prayers (2.15, 6.01, Atl 1.04).
 - **Whole or not at all** *(rule)*: The far gate waits until all of a thing is in; what is half in when it shuts is cut (Atl 1.04, 1.03).
 - **The pattern in the buffer** *(rule; also the buffer)*: If it fails at the far end, one stays in the gate as a memory, and is lost at the next call (5.14).
@@ -22,7 +29,11 @@ Part of [the lore](../LORE.md), whose page tells the marks. How our game does it
 - **Gates of Pegasus** *(device; also space gate)*: Newer, blue, with signs of light that run round while the ring stands still; some hang in space (Atl 1.01).
 - **Gates of Destiny** *(device)*: The oldest: the whole ring turns, and they reach only as far as the ship's own neighbours (Uni 1.01, 1.03).
 - **Gate bridge** *(route; also the gate bridge)*: See Midway (Atl 3.10, 4.17).
+  - *How it works*: Thirty-four gates, taken from both galaxies, hang in the void between them, and each hands one on to the next; before that the way took three weeks by ship (Atl 3.10).
+  - *How it ended*: Wraith had got into the station in the middle, and made sure that nobody else would have it (Atl 4.17).
 - **Supergate** *(device; also the great gate)*: Some hundreds of metres of blocks in space by a black hole, for the Ori's fleet (9.06, 9.20).
+  - *What it costs*: A world was crushed into a small black hole to feed it (9.20).
+  - *How it was blocked*: It cannot be called by a common gate, for it needs far more power than one has; we had to lend it a black hole of Pegasus (10.03).
 - **The gate of the Tollan** *(device)*: The only one made by others; slimmer, and whoever dials it needs to be expected (3.15, 5.09).
 - **Orlin's gate** *(device; also Orlin)*: Built in a cellar out of a toaster and some parts bought by post; it worked once (5.03).
 - **The map of Abydos** *(place; also the cartouche)*: A hall of thousands of addresses cut in stone: the lords' own map (1.01).
