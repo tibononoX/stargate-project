@@ -39,9 +39,14 @@ fn settings_are_written_and_read_again() {
     assert_eq!((old.game.wide, old.game.units, old.sound.whole, old.game.person), (70.0, Units::Feet, 0.5, Person::Man));
     assert!(!old.written().contains("clock"));
     // (A quality has all the points of the window; fewer are the player's own pick, kept.)
-    use ui::settings::Drawn;
+    use ui::settings::{Drawn, Graphics};
     let low = Settings::read(r#"{"graphics":{"quality":"Low","land":"Low","ground":"Low","trees":"Low","grass":"Low"}}"#).graphics;
     assert_eq!((low.drawn, low.drawn.points()), (Drawn::Window, None));
+    // (A quality leaves them as the player has them, picked or read again.)
+    let mut held = Graphics { drawn: Drawn::P1440, ..Graphics::default() };
+    held.at(Level::Low);
+    assert_eq!((held.quality, held.trees, held.drawn), (Some(Level::Low), Level::Low, Drawn::P1440));
+    assert_eq!(Settings::read(r#"{"graphics":{"quality":"Low","drawn":"P1080"}}"#).graphics.drawn, Drawn::P1080);
     let own = Settings::read(r#"{"graphics":{"quality":null,"land":"Low","drawn":"P1080"}}"#).graphics;
     assert_eq!((own.quality, own.drawn, own.drawn.points()), (None, Drawn::P1080, Some(1920 * 1080)));
 }

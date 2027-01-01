@@ -17,12 +17,7 @@ fn openTo_(h: f32, n: vec3f, d: vec3f, off: f32) -> f32 {
     open_ = mix(1.0, openAt(v_at, n), near_);
   }
   // (Its land, which the pages hold, by its own slopes: held to level ground, a steep wall turned from a low sun lay in its own shade, in stripes, ticket 299.)
-  if (waterKept() && h < fr.u_land.x + 0.5) {
-    open_ *= seaOpen(v_rel, normalize(d * fr.u_eyeFrame));
-  } else {
-    open_ *= landFaced_(v_rel, n, d);
-  }
-  return open_;
+  return open_ * landOrSea_(waterKept() && h < fr.u_land.x + 0.5, v_rel, n, d);
 }
 
 fn main_() {
