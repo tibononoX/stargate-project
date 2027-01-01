@@ -125,7 +125,7 @@ pub enum Drawn {
 impl Drawn {
     pub const ALL: [Drawn; 3] = [Drawn::P1080, Drawn::P1440, Drawn::Window];
     pub fn name(self) -> &'static str {
-        ["1080p", "1440p", "The window's"][self as usize]
+        ["1080p", "1440p", "Full"][self as usize]
     }
     /// None: all the window has.
     pub fn points(self) -> Option<u32> {
@@ -162,12 +162,18 @@ pub const LIMITS: [u32; 8] = [30, 60, 90, 120, 144, 165, 240, 0];
 pub struct Graphics {
     /// None: the parts as they were set one by one (Custom).
     pub quality: Option<Level>,
+    /// The whole screen, at its own size, with no frame round it: how the game starts, till the player says otherwise. (A page is asked for it by hand alone: its browser gives it to nobody else.)
+    /// Kept under another name than till 2027-01-01: a window was the game's own start then, written in every file with no one having chosen it.
+    #[serde(rename = "whole_screen")]
     pub full_screen: bool,
     pub limit: u32,
     pub drawn: Drawn,
     pub edges: Edges,
     pub land: Level,
+    /// How much finer the land gets with height; how far the ground's stones stand out of it. Apart from `land` and `ground` since 2027-01-01.
+    pub aloft: Level,
     pub ground: Level,
+    pub depth: Level,
     pub trees: Level,
     pub grass: Level,
     pub api: Api,
@@ -176,12 +182,14 @@ impl Default for Graphics {
     fn default() -> Graphics {
         Graphics {
             quality: Some(Level::High),
-            full_screen: false,
+            full_screen: !cfg!(target_arch = "wasm32"),
             limit: 60,
             drawn: Drawn::Window,
             edges: Edges::Frames,
             land: Level::High,
+            aloft: Level::High,
             ground: Level::High,
+            depth: Level::High,
             trees: Level::High,
             grass: Level::High,
             api: Api::Direct3D12,
@@ -192,7 +200,9 @@ impl Graphics {
     /// Every part at the level; how many points, as they were (`drawn`).
     pub fn at(&mut self, level: Level) {
         self.quality = Some(level);
-        (self.land, self.ground, self.trees, self.grass) = (level, level, level, level);
+        for part in [&mut self.land, &mut self.aloft, &mut self.ground, &mut self.depth, &mut self.trees, &mut self.grass] {
+            *part = level;
+        }
     }
 }
 
@@ -311,6 +321,14 @@ impl Settings {
         // (A quality is all its parts at it, those a file of before did not have too.)
         if let Some(l) = s.graphics.quality {
             s.graphics.at(l);
+        } else if let Ok(file) = serde_json::from_str::<serde_json::Value>(words) {
+            // (Set one by one, in a file of before one was cut in two: the new one is as the one it was a part of.)
+            let g = &mut s.graphics;
+            for (name, new, was) in [("aloft", &mut g.aloft, g.land), ("depth", &mut g.depth, g.ground)] {
+                if file["graphics"].get(name).is_none() {
+                    *new = was;
+                }
+            }
         }
         s.game.motion = s.game.motion.clamp(0.0, 1.0);
         s.game.rays = s.game.rays.clamp(0.0, 1.0);
