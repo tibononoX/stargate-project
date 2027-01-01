@@ -120,5 +120,9 @@ test('how long a job lasts is what it told, put right by how the last ones turne
   const done = [1, 2, 3].map(() => ({ who: 'sea', code: 0, purpose: 'x; 2 min', started: 0, ended: 240_000 }));
   expect(lasts(done, { who: 'sea', purpose: 'y; 3 min' })).toBe(360_000);
   expect(lasts(done, { who: 'sea', kind: 'open', purpose: 'y; 3 min' })).toBe(180_000);
-  expect([lasts(done, { who: 'land', purpose: 'y; 3 min' }), lasts(done, { who: 'sea', purpose: 'y' })]).toEqual([180_000, undefined]);
+  expect([lasts(done, { who: 'land', purpose: 'y; 3 min' }), lasts(done, { who: 'sea', purpose: 'y' }), lasts([], { who: 'sea', purpose: 'y; 3 min' })]).toEqual([360_000, undefined, 180_000]);
+  // One of its session's that went wrong by much weighs little, drawn towards everybody's; what failed, or the laptop did, nothing.
+  const as = (who, times, more = {}) => ({ who, code: 0, purpose: 'x; 1 min', started: 0, ended: times * 60_000, ...more });
+  const all = [...Array(9).fill(as('land', 1)), as('sea', 8), as('sea', 64, { code: 1 }), as('sea', 64, { away: true })];
+  expect(lasts(all, { who: 'sea', purpose: 'y; 1 min' })).toBe(120_000);
 });

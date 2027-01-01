@@ -81,12 +81,24 @@ export function brief(done, me) {
   const out = me.kind === 'open' ? undefined : turnedOut(done, me);
   return told * Math.max(out?.times ?? 1, 1) <= BRIEF_MS || undefined;
 }
-/** How long a job should take, ms, by the same; undefined, it told none. */
+/** How much each of its last ones counts beside the one after it; how many of everybody's own it is drawn towards. */
+const [LESS, BY] = [0.7, 2];
+/** How many times as long as told such a job takes: its session's last eight, the latest the most, drawn towards the middle one of everybody's last sixty. The same sum as the owner's overview
+ *  makes (`usual`, rust/overview/src/read/guess.rs); the middle one of its session's alone came out 28 % too long, the middle one of 1,724 jobs (2027-01-01). */
+function leans(done, me) {
+  const open = (d) => !!d.kept || d.kind === 'open';
+  const like = done.filter((d) => d.code === 0 && !d.play && !d.away && open(d) === open(me) && !!d.timing === !!me.timing && timeTold(d.purpose));
+  const off = (d) => Math.log(Math.max(1, d.ended - d.started) / timeTold(d.purpose));
+  const all = like.slice(-60).map(off).sort((a, b) => a - b);
+  const [sum, of] = like.filter((d) => d.who === me.who).slice(-LAST).map(off).reduce(([s, n], x) => [x + LESS * s, 1 + LESS * n], [0, 0]);
+  return Math.exp((sum + BY * (all[Math.floor(all.length / 2)] ?? 0)) / (of + BY));
+}
+/** How long a job should take, ms; undefined, it told none. */
 export function lasts(done, me) {
   const told = timeTold(me.purpose);
   if (me.play) return undefined;
   // (By the tests it is to run, scripts/turnTests.mjs: nearer than any words.)
   if (me.tested) return me.tested;
   if (!told) return undefined;
-  return Math.round(told * ((me.kind === 'open' ? undefined : turnedOut(done, me)?.times) ?? 1));
+  return Math.round(told * leans(done, me));
 }

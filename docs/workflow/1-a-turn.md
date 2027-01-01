@@ -40,6 +40,10 @@ A build, a test run, a run of pictures, a full check:
   one, by how much your last eight were off (`scripts/turnTold.mjs`).
   **One that runs `scripts/rustTests.mjs` says it by itself** (the owner's yes, 2026-12-29): by what those tests took the last time, put right as each ends (`scripts/turnTests.mjs`). Write the call plainly, in one
   line with its crates; still say a time, for what else it does. Played again on 55 such turns: 93 in 100 within twice, by their sessions' words 69.
+  **Since 2027-01-01** (the owner: "see if we can improve it even more"), a program of tests goes by the middle one of its last five runs in the same place, the laptop or this computer, which
+  differ by half to twice, and no more by its very last one wherever that was; the builds before them too. Played again on 327 such turns of two days: within a quarter 55 in 100 (49
+  before; the laptop's 63, before 54), off by 1.7 min, the middle one (2.0 before). By words, the line makes the same sum as the overview: 5 % too long, the middle one, no longer 33. Tried on 1,724 and not kept,
+  for it gained next to nothing: a sum by kind, the steps to come, the same command before, the wait. What is left is how full the computer is, and shaders to compile anew or not.
 - **The bar of your turn follows what it does** (the owner, 2026-12-25: "to actually show the progression of the current thing being done"): seen by the programs that run, a check, a build crate by crate, the
   programs of tests, the game open; what is to come is read from your script's words (`scripts/turnSteps.mjs`). Nothing to tell: write `cargo`, `vitest` and `drive.mjs --open` plainly in it, in the order they run.
 - Run it in the background, and write the next piece or its test meanwhile.

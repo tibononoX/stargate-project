@@ -30,7 +30,8 @@ pub struct Way {
     at: i64,
     step: i64,
     later: i64,
-    /// How much it counts beside the time told, of 1.
+    /// How much it counts beside the time told, of 1. Little: tried on 700 jobs of three days, asked each minute what was left of them, the time told alone was off by 2.4 min, by half
+    /// and more of the steps' (until 2027-01-01) 2.5, by this 2.3; of those known by their tests 2.8, 3.9 and 2.8.
     sure: f64,
 }
 
@@ -81,7 +82,7 @@ pub fn way(done: &[Done], t: &Ticket) -> Option<Way> {
     // (Its own words, where it does neither: "> Sending its files, 12 of 53 MB", to the laptop; scripts/laptopThere.mjs. The owner, 2026-12-29: "add more verbose to the card for laptops".)
     let own_words = t.now.strip_prefix("> ");
     if let (Some(says), Some(started), None) = (own_words, t.started, t.steps.last()) {
-        return Some(Way { says: says.into(), at: started, step: SENDS, later: t.plan.iter().map(|k| usual(done, &t.who, k).0).sum(), sure: 0.25 });
+        return Some(Way { says: says.into(), at: started, step: SENDS, later: t.plan.iter().map(|k| usual(done, &t.who, k).0).sum(), sure: 0.08 });
     }
     let (started, s) = (t.started?, t.steps.last()?);
     let (usual_one, own) = usual(done, &t.who, &s.kind);
@@ -106,7 +107,7 @@ pub fn way(done: &[Done], t: &Ticket) -> Option<Way> {
         at: started + at,
         step,
         later: later.iter().map(|l| l.0).sum(),
-        sure: if met.is_some() { 0.7 } else if known { 0.5 } else { 0.25 },
+        sure: if met.is_some() { 0.2 } else if known { 0.15 } else { 0.08 },
     })
 }
 fn says(s: &Step, now: &str) -> String {
