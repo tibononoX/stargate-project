@@ -52,7 +52,7 @@ impl crate::flown::Flown {
     /// Whether the display that has the keys has tabs: its pages.
     pub fn hud_tabs(&self) -> bool {
         let called = &self.hud.displays.called;
-        self.hud.up && called.takes_keys() && !called.ringing() && called.hand == super::Icon::Go && !self.hud.displays.on_deck()
+        self.hud.up && called.takes_keys() && !called.ringing() && called.hand != super::Icon::Under
     }
     /// Whether what is under the jumper is out, whichever has the keys.
     pub fn hud_under(&self) -> bool {

@@ -150,7 +150,7 @@ fn side(s: f64, long: f64, y: f64) -> [P2; 5] {
     [[44.0, y - 25.0], [54.0 + long, y - 25.0], [62.0 + long, y - 16.0], [62.0 + long, y], [66.0, y]].map(|[a, b]| [BAND.x + s * a, b])
 }
 /// The pyramid between its two plates, its foot at a height; `out`, how far each screen is: one that is out tells itself of what is wrong.
-pub fn crown(h: &mut Hand<'_>, y: f64, f: &Figures<'_>, (wrong, out): (&Wrong, [f64; 4]), (engine, now): (f64, f64)) {
+pub fn crown(h: &mut Hand<'_>, y: f64, f: &Figures<'_>, (wrong, out): (&Wrong, [f64; super::MANY]), (engine, now): (f64, f64)) {
     let x = BAND.x;
     let mut all =
         [(Icon::Under, Screen::Under), (Icon::Ship, Screen::Ship)].into_iter().filter_map(|(k, s)| wrong.said[k as usize].filter(|_| out[s as usize] < 0.5).map(|w| (k, w)));

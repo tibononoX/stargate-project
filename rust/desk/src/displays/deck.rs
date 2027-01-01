@@ -1,4 +1,4 @@
-//! SHIP: what a ship's player sets of it, opened from its options (rust/docs/systems/the-ships-own-screen.md; docs/rust-plan/16-flying-better/08-engineering.md; the owner, 2026-12-28: "a
+//! SHIP: what a ship's player sets of it, the second page of its display (rust/docs/systems/the-ships-own-screen.md; docs/rust-plan/16-flying-better/08-engineering.md; the owner, 2026-12-28: "a
 //! dedicated screen to control individual groups of light in the jumper AND the tel'tak"): its power, its engine and its headlight always there; its lights and its doors in two lists that open
 //! under their row ("Nest those into dropdowns like "Lights" "Doors" and keep critical not nested"); beside them its inside seen from above. Here what it holds, what its keys do and how it
 //! moves; what it asks is done by the ship (`switched.rs`). Which groups and doors: the ship's own plan (`sim::craft::Plan`). Nothing here asks the computer for memory once made.
@@ -319,12 +319,13 @@ impl Deck {
             Row::Door(k) => self.ask(Ask::Door(k)),
         }
     }
-    /// Back: out of a list to its row; else it is left.
-    pub fn back(&mut self) {
-        match list_of(self.hand) {
-            Some(l) => self.folds(l, false),
-            None => self.shut(),
+    /// Back: out of a list to its row; whether it was in one.
+    pub fn back(&mut self) -> bool {
+        let list = list_of(self.hand);
+        if let Some(l) = list {
+            self.folds(l, false);
         }
+        list.is_some()
     }
     /// The cursor on a part of it; clicked there.
     pub fn pointed(&mut self, s: Spot) {
@@ -572,16 +573,14 @@ mod tests {
         assert_eq!(names(&d), ["Power", "Engine", "Headlight", "Lights", "Night dimming", "Cockpit", "Aft cabin", "Side lamps", "Dashboard", "Doors"]);
         d.on(2);
         assert_eq!((d.row(), d.hints().1), (Row::Group(0), "Out"));
-        d.back();
+        assert!(d.back());
         assert!(d.holds(Row::Lights) && d.open && d.many() == 5);
         d.on(1);
         d.does();
         assert_eq!(names(&d), ["Power", "Engine", "Headlight", "Lights", "Doors", "Cabin door", "Ramp"]);
         d.on(9);
         assert!(d.holds(Row::Door(0)));
-        d.back();
-        d.back();
-        assert!(!d.open);
+        assert!(d.back() && !d.back(), "out of a list, then of the page");
         assert_eq!(names(&of(Craft::Teltak)).len(), 12, "six groups");
         assert!(d.asks().iter().all(Option::is_none), "nothing done by it");
     }
@@ -659,7 +658,7 @@ mod tests {
                 assert_eq!(d.row_at(y), Some(d.hand));
             }
         }
-        d.back();
+        assert!(d.back());
         assert!(d.holds(Row::Doors) && d.at(13).1 > 0.9);
         (0..60).for_each(|_| d.step(1.0 / 60.0));
         assert!(d.at(13).1 < 0.01);

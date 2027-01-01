@@ -1,6 +1,6 @@
 //! The jumper's displays on its glass (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md; the owner, 2026-12-23: "Build them in the
 //! game, and respect closely the mockups"): where to go on the left, the jumper itself on the right, what is under it in the middle, each called at once from the ring its key
-//! brings, two out at the most. Here: what they keep from frame to frame, what the keys, the mouse and the wheel do in them, what they are told each frame, the order they are
+//! brings, the left and the right never together. Here: what they keep from frame to frame, what the keys, the mouse and the wheel do in them, what they are told each frame, the order they are
 //! laid in. Laid with the HUD's painter; no frame asks for memory.
 pub mod ahead;
 pub mod asked;
@@ -36,6 +36,7 @@ use hand::{Hand, Icon, P2, soft};
 pub use hints::{Free, HINTS, Hints, With};
 use ring::{Wrong, wrong};
 use sheet::{PICTURE, Rest, Sheet};
+use ship::pages::{SETTINGS, STATUS};
 use small::Small;
 
 /// The rail and what marks the world are so much fainter while the ring is out; the world's marks, under a display that is out.
@@ -139,7 +140,7 @@ pub struct Displays {
     pub(crate) swept: bool,
     pub(crate) fewer: bool,
     head: P2,
-    ship: ship::State,
+    pub ship: ship::State,
     pub go: go::State,
     pub heights: heights::Heights,
     pub under: under::State,
@@ -208,7 +209,7 @@ impl Default for Displays {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Over {
     Go(go::Spot),
-    Ship(usize),
+    Ship(ship::Spot),
     Under,
     Deck(deck::Spot),
     Details,
@@ -336,7 +337,14 @@ impl Displays {
             // (The screen of what is in hand comes or goes once a press.)
             Act::RightOn if self.called.hand == Icon::Go => {}
             Act::RightOn => self.aside(1.0),
-            Act::Tab(by) if self.called.takes_keys() && self.called.hand == Icon::Go => self.go.aside((self.side * f64::from(by)) as isize),
+            Act::Tab(by) if self.called.takes_keys() => {
+                let by = (self.side * f64::from(by)) as isize;
+                match self.called.hand {
+                    Icon::Go => self.go.aside(by),
+                    Icon::Ship => self.ship.aside(by),
+                    Icon::Under => {}
+                }
+            }
             Act::Tab(_) => {}
             // (Whichever display is in hand: nothing else is seen from nearer or farther.)
             Act::Zoom(by) if self.called.is_out(Icon::Under) => self.under.nearer(isize::from(by)),
@@ -345,6 +353,8 @@ impl Displays {
             Act::Do if self.called.takes_keys() && self.called.hand == Icon::Go && self.go.begins() => {}
             Act::Do => self.done(),
             Act::Done => self.go.ends(),
+            // (The ship's settings are left for its first page, as its systems are.)
+            Act::Back if self.called.takes_keys() && self.called.hand == Icon::Ship && self.ship.page != STATUS => self.ship.turned_to(STATUS),
             Act::Back if self.called.takes_keys() => self.called.away(self.called.hand),
             Act::Back => {}
             // (The HUD's own: `hud.rs`; the ship's: `switched.rs`.)
@@ -371,9 +381,10 @@ impl Displays {
         }
         match self.called.hand {
             // (Its tabs have their own keys. To the right, the screen that tells of what is in hand comes or goes, on whichever side it is.)
-            Icon::Go if by > 0.0 && !self.called.is_out(Icon::Ship) && !self.go.filters() => self.go.told_more(),
+            Icon::Go if by > 0.0 && !self.go.filters() => self.go.told_more(),
             Icon::Go => {}
-            // (Its nose is always ahead: nothing to turn.)
+            // (Less is to the left from either seat. On its first page its nose is always ahead: nothing to turn.)
+            Icon::Ship if self.ship.page == SETTINGS => self.ship.set.aside(by),
             Icon::Ship => {}
             Icon::Under => self.under.aside(by),
         }
@@ -384,6 +395,7 @@ impl Displays {
             return;
         }
         match self.called.hand {
+            Icon::Ship if self.ship.page == SETTINGS => self.ship.set.turn(),
             Icon::Ship => {
                 self.presses |= match self.ship.hand {
                     ship::ENGINE => sim::beat::ENGINE,
@@ -395,7 +407,7 @@ impl Displays {
             Icon::Under => self.under.done(),
         }
     }
-    /// How far out the screen is that tells of what is in hand in the list: not with the jumper's display out, which lies there.
+    /// How far out the screen is that tells of what is in hand in the list.
     fn detailed(&self) -> f64 {
         self.go.screen.min(self.called.out[Icon::Go as usize].v)
     }
@@ -405,18 +417,18 @@ impl Displays {
             return self.over_tablet(p);
         }
         let on = |k: Icon| [p[0] - self.moves[k as usize][0], p[1] - self.moves[k as usize][1]];
-        if self.deck.open {
-            return self.over_deck(on(Icon::Go), on(Icon::Ship));
-        }
         if self.called.is_out(Icon::Go)
             && let Some(s) = self.go.at(on(Icon::Go))
         {
             return Some(Over::Go(s));
         }
         if self.called.is_out(Icon::Ship)
-            && let Some(i) = ship::row_at(on(Icon::Ship))
+            && let Some(s) = ship::at(&self.ship, on(Icon::Ship))
         {
-            return Some(Over::Ship(i));
+            return Some(Over::Ship(s));
+        }
+        if self.deck.open {
+            return self.over_deck(on(Icon::Ship), on(Icon::Go));
         }
         if self.detailed() > 0.5 && go::about::covers(on(Icon::Ship)) {
             return Some(Over::Details);
@@ -433,7 +445,7 @@ impl Displays {
         let rests = *self.rests.get_or_insert_with(|| [Rest::of(plane, &rails[0]), Rest::of(plane, &rails[1])]);
         let sheet = g.sheet(&rests);
         self.tablet.on = false;
-        self.go.parted(false);
+        self.ship.set.parts = false;
         (self.mode, self.side, self.moves) = (Some(f.mode), sheet.side, DISPLAYS.map(|k| sheet.moves(k)));
         self.asked(asked);
         self.pointing(&sheet);
@@ -450,16 +462,20 @@ impl Displays {
         self.pointed = self.pointer.and_then(|w| sheet.under(w));
         let over = self.pointed.and_then(|p| self.over(p));
         self.go.tip = if let Some(Over::Go(go::Spot::Page(k))) = over { Some(k) } else { None };
+        self.ship.tip = if let Some(Over::Ship(ship::Spot::Page(k))) = over { Some(k) } else { None };
         if self.moved || self.clicked {
             match over {
                 Some(Over::Go(s)) => {
                     self.called.hand = Icon::Go;
                     self.go.hand(s);
                 }
-                Some(Over::Ship(i)) => (self.called.hand, self.ship.hand) = (Icon::Ship, i),
+                Some(Over::Ship(s)) => {
+                    self.called.hand = Icon::Ship;
+                    self.ship.pointed(s);
+                }
                 Some(Over::Under) => self.called.hand = Icon::Under,
                 Some(Over::Deck(s)) => {
-                    self.called.hand = Icon::Go;
+                    self.called.hand = Icon::Ship;
                     self.deck.pointed(s);
                 }
                 Some(Over::Details) | None => {}
@@ -468,6 +484,7 @@ impl Displays {
         if core::mem::take(&mut self.clicked) {
             match over {
                 Some(Over::Go(go::Spot::Page(k))) => self.go.turned_to(k),
+                Some(Over::Ship(ship::Spot::Page(k))) => self.ship.turned_to(k),
                 Some(Over::Deck(s)) => self.deck.clicked(s),
                 Some(Over::Details) => {}
                 Some(_) => self.done(),
@@ -493,6 +510,9 @@ impl Displays {
         if self.called.came(Icon::Go) {
             self.go.called();
         }
+        if self.called.came(Icon::Ship) {
+            self.ship.called();
+        }
         if self.called.ringing() || !self.called.takes_keys() || self.called.hand != Icon::Go {
             self.go.rests();
         }
@@ -500,7 +520,7 @@ impl Displays {
             self.called.away(Icon::Go);
         }
         self.deck_later(dt, f.ship);
-        self.go.screen = self.go.detailed() * (1.0 - self.called.out[Icon::Ship as usize].v.max(self.deck.out()));
+        self.go.screen = self.go.detailed() * (1.0 - self.called.out[Icon::Ship as usize].v);
         self.head = [0, 1].map(|k| eased(self.head[k], head[k], dt, 0.18));
         if self.called.came(Icon::Under) {
             self.swept = true;
@@ -514,7 +534,7 @@ impl Displays {
     /// What is darkened behind them, before all else is laid.
     fn behind(&self, painter: &mut Painter, sheet: &Sheet<'_>) {
         let h = &mut Hand::new(painter, sheet);
-        let go = self.called.out[Icon::Go as usize].v * self.deck_fades()[0];
+        let go = self.called.out[Icon::Go as usize].v;
         self.deck_behind(h, sheet);
         if go > 0.01 {
             h.moved(sheet.moves(Icon::Go), |h| go::behind(h, &self.go, go, self.called.hand == Icon::Go));
@@ -523,7 +543,7 @@ impl Displays {
             h.moved(sheet.moves(Icon::Ship), |h| go::about::behind(h, self.detailed()));
         }
         if self.called.out[Icon::Ship as usize].v > 0.01 {
-            h.moved(sheet.moves(Icon::Ship), |h| ship::behind(h, self.called.out[Icon::Ship as usize].v));
+            h.moved(sheet.moves(Icon::Ship), |h| ship::behind(h, &self.ship, self.called.out[Icon::Ship as usize].v));
         }
         let under = self.called.out[Icon::Under as usize].v;
         if under > 0.01 {
@@ -543,15 +563,34 @@ impl Displays {
         };
         let its = |k: Icon| {
             let b = match k {
-                Icon::Go => [sheet::go_spine(160.0) - 20.0, 150.0, sheet::go_spine(460.0) + 290.0, 470.0 + 24.0 * self.deck.out()],
-                Icon::Ship => [1150.0, 316.0, sheet::ship_spine(330.0) + 20.0, 610.0],
+                Icon::Go => [sheet::go_spine(160.0) - 20.0, 150.0, sheet::go_spine(460.0) + 290.0, 470.0],
+                Icon::Ship => self.lies(),
                 Icon::Under => [552.0, 470.0, 1170.0, 652.0],
             };
             on(k, b, self.called.out[k as usize].v)
         };
         let map = self.deck_there();
-        let aside = if map > 0.0 { on(Icon::Ship, deck::glass::MAP, map) } else { on(Icon::Ship, go::about::round(), self.detailed()) };
+        let aside = if map > 0.0 { on(Icon::Go, deck::glass::MAP, map) } else { on(Icon::Ship, go::about::round(), self.detailed()) };
         [its(Icon::Go), its(Icon::Ship), its(Icon::Under), aside]
+    }
+
+    /// Where the ship's display lies, a box round it, on the page it is on.
+    fn lies(&self) -> [f64; 4] {
+        if self.deck.open { deck::glass::round(&self.deck) } else { ship::round(&self.ship) }
+    }
+    /// Whether a point of the sheet is where a display lies when it is out.
+    fn covering(&self, k: Icon, by: P2, p: P2) -> bool {
+        let [x, y] = [p[0] - by[0], p[1] - by[1]];
+        match k {
+            Icon::Go => x < sheet::go_spine(y) + 290.0 && y > 150.0 && y < 470.0,
+            Icon::Ship => {
+                // (Its rows follow its line, which leans: no farther from it than at their foot.)
+                let [left, top, _, foot] = self.lies();
+                let wide = if self.ship.page == STATUS { f64::INFINITY } else { sheet::ship_spine(foot) - left };
+                x > left.max(sheet::ship_spine(y) - wide) && x < sheet::ship_spine(y) + 20.0 && y > top && y < foot
+            }
+            Icon::Under => x > 640.0 && x < 1170.0 && y > 470.0 && y < 652.0,
+        }
     }
 
     /// The displays, over the rail and the marks of the world (laid since the mark `from`, fainter while the ring is out).
@@ -572,10 +611,10 @@ impl Displays {
                 if hints.is_some_and(|h| w[0] > h[0] && w[1] > h[1]) {
                     return 0.0;
                 }
-                let v = sheet.point(w).map_or(0.0, |p| DISPLAYS.iter().filter(|k| covering(**k, sheet.moves(**k), p)).map(|k| covers[*k as usize]).fold(0.0, f64::max));
+                let v = sheet.point(w).map_or(0.0, |p| DISPLAYS.iter().filter(|k| self.covering(**k, sheet.moves(**k), p)).map(|k| covers[*k as usize]).fold(0.0, f64::max));
                 let ([x, y], go) = (sheet.moves(Icon::Ship), sheet.moves(Icon::Go));
                 let v = if detailed > v && sheet.point(w).is_some_and(|p| go::about::covers([p[0] - x, p[1] - y])) { detailed } else { v };
-                let v = if decked > v && sheet.point(w).is_some_and(|p| deck::glass::covers([p[0] - go[0], p[1] - go[1]], [p[0] - x, p[1] - y])) { decked } else { v };
+                let v = if decked > v && sheet.point(w).is_some_and(|p| deck::glass::on_map([p[0] - go[0], p[1] - go[1]])) { decked } else { v };
                 1.0 - HIDDEN * v
             });
         }
@@ -605,7 +644,7 @@ impl Displays {
             self.land.lay(h, p, b.sea.unwrap_or(0.0));
         }
         h.alpha(1.0 - FAINTER * ring, |h| go::on_the_land(h, &self.go, n));
-        let its = (out(Icon::Go).0 * self.deck_fades()[0], out(Icon::Go).1, out(Icon::Go).2);
+        let its = out(Icon::Go);
         let at = |k: Icon| sheet.moves(k);
         let mut row = None;
         h.moved(at(Icon::Go), |h| row = go::go(h, (&mut self.small, &mut self.heights), &mut self.go, its, &told, n));
@@ -614,21 +653,11 @@ impl Displays {
             let on = self.pointed.map(|p| [p[0] - x, p[1] - y]);
             h.moved(at(Icon::Ship), |h| go::details(h, (&mut self.small, &mut self.heights), &mut self.go, &r, (detailed, its.1, on), &told, n));
         }
-        self.deck_laid(h, [at(Icon::Go), at(Icon::Ship)]);
         h.moved(at(Icon::Ship), |h| ship::ship(h, &mut self.small, &self.ship, out(Icon::Ship), &told));
+        self.deck_laid(h, [at(Icon::Ship), at(Icon::Go)]);
         h.moved(at(Icon::Under), |h| under::under(h, &mut self.small, &mut self.under, out(Icon::Under), &told, (n, &mut self.go), b));
         ring::warned(h, &self.called, &self.wrong, self.now);
         ring::ring(h, &self.called, &self.wrong);
-    }
-}
-
-/// Whether a point of the sheet is where a display lies when it is out.
-fn covering(k: Icon, by: P2, p: P2) -> bool {
-    let [x, y] = [p[0] - by[0], p[1] - by[1]];
-    match k {
-        Icon::Go => x < sheet::go_spine(y) + 290.0 && y > 150.0 && y < 470.0,
-        Icon::Ship => x > 1150.0 && x < sheet::ship_spine(y) + 20.0 && y > 316.0 && y < 610.0,
-        Icon::Under => x > 640.0 && x < 1170.0 && y > 470.0 && y < 652.0,
     }
 }
 
@@ -636,7 +665,7 @@ fn covering(k: Icon, by: P2, p: P2) -> bool {
 mod tests {
     use super::*;
 
-    /// The way to the right held calls the screen of what is in hand, or puts it away, once; with the jumper's display out, which lies there, never.
+    /// The way to the right held calls the screen of what is in hand, or puts it away, once; the ship's display called, the list is put away.
     #[test]
     fn its_details_come_and_go_once_a_press() {
         let mut d = Displays::default();
@@ -649,13 +678,12 @@ mod tests {
         };
         assert_eq!([Act::Right, Act::RightOn, Act::RightOn, Act::Right].map(|a| told(&mut d, a)), [false, false, false, true]);
         d.act(Act::One(1));
-        d.called.hand = Icon::Go;
-        assert!(told(&mut d, Act::Right));
+        assert!(!d.called.is_out(Icon::Go) && told(&mut d, Act::Right), "not its key now");
+        d.act(Act::One(0));
         // (On the filter's page there is nothing more to tell: away by itself, and back with the list.)
-        let was = d.called.is_out(Icon::Ship);
-        d.go.aside(1);
-        assert!(was && !told(&mut d, Act::Left) && d.go.details_on());
-        d.go.aside(-1);
+        d.act(Act::Tab(1));
+        assert!(!d.called.is_out(Icon::Ship) && !told(&mut d, Act::Left) && d.go.details_on());
+        d.act(Act::Tab(-1));
         assert!(told(&mut d, Act::Left));
     }
     /// What its bindings ask reaches the display in hand: each called by its own key, put away by it again; up and down, what does it, and what the hints say of it.

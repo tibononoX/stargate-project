@@ -76,7 +76,7 @@ pub(crate) fn bar_sized(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], (siz
 /// A page's settings back to the game's own.
 pub fn reset(page: Page, s: &mut Settings) {
     match page {
-        // (The jumper's own are set in the jumper, under the gear of its list: not this page's.)
+        // (The jumper's own are set in the jumper, on its display's settings: not this page's.)
         Page::Game => {
             let Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, unlisted, .. } = s.game;
             s.game = Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, unlisted, ..Game::default() };

@@ -61,7 +61,7 @@ pub struct Game {
     pub motion: f32,
     /// How strong the fine rays round a bright sun and a sun's flares are, 0 to 1; 1 as they are, 0 none.
     pub rays: f32,
-    /// The jumper's own options, set in its list of places, under the gear (`desk`'s `hud_options.rs`), not on a page of the menu: it brings itself in to the
+    /// The jumper's own options, set on its display, among its settings (`desk`'s `hud_options.rs`), not on a page of the menu: it brings itself in to the
     /// place picked, the stick left alone.
     pub brings: bool,
     /// In flight mode it keeps itself off the ground: the jumper; the Tel'tak.

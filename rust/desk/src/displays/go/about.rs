@@ -166,7 +166,8 @@ pub fn known(all: &SystemBodies, b: &SystemBody, name: &str) -> Known {
         put(Sign::Warmth, if giant.is_some() { "How warm its cloud tops are" } else { "How warm it is" }, format_args!("{:.0} °C", w.temperature));
         if let Some(why) = &w.people {
             let lives = why.is_empty();
-            put(if lives { Sign::People } else { Sign::NoPeople }, if lives { "People could live there" } else { "No one lives there without help" }, format_args!("{}", if lives { "yes" } else { "no" }));
+            let (sign, label, said) = if lives { (Sign::People, "People could live there", "yes") } else { (Sign::NoPeople, "No one lives there without help", "no") };
+            put(sign, label, format_args!("{said}"));
         }
     }
     let moons = all.bodies.iter().filter(|m| m.parent.as_ref() == Some(&b.id)).count() + b.small as usize;

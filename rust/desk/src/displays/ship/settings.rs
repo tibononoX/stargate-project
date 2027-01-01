@@ -37,6 +37,14 @@ impl State {
         let to = next(self.hand, self.now[self.hand]);
         (self.now[self.hand], self.turned) = (to, Some((self.hand, to)));
     }
+    /// Less of the one in hand, or more: none past the ends.
+    pub fn aside(&mut self, by: f64) {
+        let (k, was) = (self.hand, self.now[self.hand]);
+        let to = was.saturating_add_signed(if by > 0.0 { 1 } else { -1 }).min(ALL[k].of.len() as u8 - 1);
+        if to != was {
+            (self.now[k], self.turned) = (to, Some((k, to)));
+        }
+    }
     pub fn step(&mut self, dt: f64) {
         self.hand = self.hand.min(self.many() - 1);
         self.lit = eased(self.lit, self.hand as f64, dt, 0.05);
@@ -184,6 +192,11 @@ mod tests {
         s.now[s.hand] = 4;
         s.turn();
         assert_eq!((s.turned, s.is(s.hand)), (Some((super::super::options::LIGHT, 0)), "50 %"));
+        s.turned = None;
+        s.aside(-1.0);
+        assert_eq!(s.turned, None, "no less than the least");
+        s.aside(1.0);
+        assert_eq!(s.is(s.hand), "75 %");
     }
     /// A name has room beside all it may be, and what is told of it is no wider than its row.
     #[test]
