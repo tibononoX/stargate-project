@@ -82,7 +82,7 @@ impl Quarry {
             }
             let stones = crate::stones::of_world(mapped.stones());
             let forms = crate::stones::made(stones.iter().map(|k| &k.1));
-            Quarried { stones: (stones, forms), grain, sown: (own, sown) }
+            Quarried { stones: (stones, forms), grain, soft: soft::blocks(), sown: (own, sown) }
         });
         let sown = crate::sown::Sown::new(world::numbers::own_forms::blooms_of(seed));
         Quarry { asked: Some(Laying::Made(asked)), room: None, wears: None, sown, stones: crate::stones::Stones::new(crate::dress::Dress::of(&p.mapped.facts)), unpainted: Vec::new(), closing: Closing::default(), dressing: false, window: None }

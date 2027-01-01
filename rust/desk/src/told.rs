@@ -90,6 +90,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --wide=1.0264     the tangent of half the window's width
   --salt=7          the shaders' texts changed, so that nothing kept is used
   --room=25         the card as if it had but so many hundredths of its memory: what a small one does when it runs short
+  --card-has=4      the card as if it had so many GB of its own: what the game gives a small one, on any
   --without=directx as if DirectX 12 found no card here; --without=cards: nor Vulkan (what the player then gets)
   --blocks=64       the card's memory taken so many MB at a time, not as the game has it: to compare
   --size=1280x720   the picture's size
@@ -204,6 +205,8 @@ pub struct By {
     pub salt: Option<u32>,
     /// So many hundredths of the card's memory and no more.
     pub room: Option<u8>,
+    /// As if it had so many GB of its own, whatever it has.
+    pub has: Option<f64>,
     /// How much of it is taken at a time, MB.
     pub blocks: Option<u64>,
     /// As if so many of the ways to a card, DirectX 12 then Vulkan, found none.
@@ -243,8 +246,23 @@ fn sized(value: &str) -> Option<[u32; 2]> {
     Some([w.parse().ok()?, h.parse().ok()?])
 }
 impl By {
-    /// One of its words that say but yes, taken; or not one of them.
-    fn takes(&mut self, word: &str) -> bool {
+    /// One of its words taken, with what it is told; or not one of them, or told what cannot be.
+    fn takes(&mut self, word: &str, value: &str) -> bool {
+        match word {
+            "--salt" => self.salt = value.parse().ok(),
+            "--room" => self.room = value.parse().ok().filter(|p| (1..=100).contains(p)),
+            "--card-has" => self.has = value.parse().ok().filter(|gb| *gb > 0.0),
+            "--without" => match ["", "directx", "cards"].iter().position(|w| *w == value) {
+                Some(n) => self.without = n as u8,
+                None => return false,
+            },
+            "--blocks" => self.blocks = value.parse().ok(),
+            _ => return self.takes_a_yes(word),
+        }
+        !matches!((word, self.salt, self.room, self.has, self.blocks), ("--salt", None, ..) | ("--room", _, None, ..) | ("--card-has", _, _, None, _) | ("--blocks", .., None))
+    }
+    /// One of those that say but yes.
+    fn takes_a_yes(&mut self, word: &str) -> bool {
         *match word {
             "--vulkan" => &mut self.vulkan,
             "--fxc" => &mut self.fxc,
@@ -284,7 +302,7 @@ impl Told {
             let wrong = || format!("{a}?\n{HELP}");
             match name {
                 "--help" => t.help = true,
-                name if t.by.takes(name) => {}
+                name if t.by.takes(name, value) => {}
                 "--full" => t.full = true,
                 "--free" => t.free = true,
                 "--lose" => t.lose = true,
@@ -293,10 +311,6 @@ impl Told {
                 "--warm" => t.warm = true,
                 "--shot" => t.shot = Some(value.into()),
                 "--weigh" => t.weigh = Some(value.into()),
-                "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
-                "--room" => t.by.room = Some(value.parse().ok().filter(|p| (1..=100).contains(p)).ok_or_else(wrong)?),
-                "--without" => t.by.without = ["", "directx", "cards"].iter().position(|w| *w == value).ok_or_else(wrong)? as u8,
-                "--blocks" => t.by.blocks = Some(value.parse().map_err(|_| wrong())?),
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--world" => (t.world, t.world_named) = (Some(which(value).ok_or_else(wrong)?), Some(value.into())),
                 "--walk" | "--fly" => *(if name == "--walk" { &mut t.walk } else { &mut t.fly }) = true,

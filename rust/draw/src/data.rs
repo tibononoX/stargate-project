@@ -140,15 +140,18 @@ impl Data {
             pictures.insert(name.to_string(), crate::strewn::block(device, queue, name, 1, &[&[0; 4]]));
         }
         pictures.insert(crate::ship::SOFT.to_string(), crate::strewn::block(device, queue, crate::ship::SOFT, 1, &[&crate::strewn::LEVEL]));
-        // (The rings' pictures: a point each where no whole world has its own.)
-        for (k, name) in crate::rings::NAMES.iter().enumerate() {
-            let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
-            pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
-        }
+        no_rings(device, &mut pictures);
         Ok(Data { buffers, pictures, airs, dotted: dotted.layers, samplers: samplers(device), pieces, grid, index, walls, bytes })
     }
 }
 
+/// The rings' pictures: a point each where no whole world has its own.
+pub(crate) fn no_rings(device: &wgpu::Device, pictures: &mut HashMap<String, wgpu::TextureView>) {
+    for (k, name) in crate::rings::NAMES.iter().enumerate() {
+        let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
+        pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
+    }
+}
 /// A picture of one point, in so many layers, till what it stands for is made.
 fn point(device: &wgpu::Device, name: &str, layers: u32, format: wgpu::TextureFormat) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {

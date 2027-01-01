@@ -52,6 +52,8 @@ const TAP: f64 = 0.1;
 const HEARD: f64 = 4.0;
 /// No nearer in so long, s: it is said.
 const STUCK: f64 = 20.0;
+/// Lower than this over the ground or the water, m, it comes no nearer.
+const AFLOAT: f64 = 0.2;
 const FAR_STUCK: f64 = 60.0;
 /// Its throttle open is at its notch, where its key stops: as fast as is calm.
 const OPEN: f64 = binds::NOTCH - 0.01;
@@ -242,8 +244,9 @@ impl Flies {
             Leg::Brought => return self.brought(p, &s, (now, gone)),
             Leg::Near => self.hovers(p, held, &s, now)?,
             Leg::Down => {
+                // (Over water it hangs at its top, no height over it and never on the ground: that is no nearer, or it was waited for without end.)
                 self.climbs(p, held, if s.touching { 0.0 } else { -1.0 })?;
-                self.nears(s.high, 0.1, (now, STUCK), &format!("{:.1} m over the ground, and it comes no lower (water, or what stands under it)", s.high))?;
+                self.nears(s.high.max(AFLOAT), 0.1, (now, STUCK), &format!("{:.1} m over the ground, and it comes no lower (water, or what stands under it)", s.high))?;
                 self.rested(s.touching, now)
             }
         };

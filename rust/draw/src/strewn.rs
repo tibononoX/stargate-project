@@ -1,6 +1,8 @@
 //! What lies among the trees, on the card: the rocks' grain, two small blocks of noises every rock is painted with.
 use wgpu::util::DeviceExt;
 
+use crate::ship::SOFT;
+
 /// The grain's two blocks, as the shaders name them: a soft noise and how it climbs; spots, flecks and two more noises.
 pub const GRAIN: [&str; 2] = ["u_relief", "u_marks"];
 
@@ -21,7 +23,6 @@ pub(crate) fn block(device: &wgpu::Device, queue: &crate::writes::Queue, label: 
     crate::pictures::laid(device, queue, &d, &bytes).create_view(&Default::default())
 }
 
-use crate::ship::SOFT;
 /// The soft noise till it is given: one point of it, level.
 pub(crate) const LEVEL: [u8; 4] = [128; 4];
 
