@@ -127,7 +127,9 @@ impl crate::flown::Flown {
     }
     /// Whether a ship of this world is not shown yet as it is seen from here (`Flown::waited`): not put there, or its model still made.
     pub(crate) fn ships_unseen(&self) -> bool {
-        self.posed.is_none() && self.ships_to_come() || self.vessels().any(|v| self.shipped.iter().find(|s| s.who == Some(v.0.id)).is_none_or(Shipped::waits))
+        // (Put there by the beats of play alone: waited for where those run, not by a picture's frames.)
+        let plays = !self.whole && self.posed.is_none() && self.berths.on == Some(self.which());
+        plays && self.ships_to_come() || self.vessels().any(|v| self.shipped.iter().find(|s| s.who == Some(v.0.id)).is_none_or(Shipped::waits))
     }
     /// Each ship here: whether it is all there, as it is seen.
     pub fn ships_told(&self) -> Vec<bool> {

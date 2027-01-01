@@ -50,7 +50,7 @@ pub struct Berths {
     ready: Vec<Readied>,
     pub all: Vec<Berth>,
     /// The world they are on; none: another was just come to.
-    on: Option<Which>,
+    pub(crate) on: Option<Which>,
     /// What of them is near him, on the chart: filled anew each beat in the room it has.
     solids: Vec<Solid>,
     blocks: Vec<Solid>,

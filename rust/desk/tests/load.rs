@@ -26,6 +26,8 @@ fn loaded(card: &desk::card::Card, cache: &Path, hour: f64) -> ([(usize, f64); 4
     f.settle_anew(&pool);
     let began = std::time::Instant::now();
     while f.loading().is_some() {
+        // (A beat of play each, as in the window: its ships are parked by those.)
+        f.step(&sim::beat::Asked { walks: f.walks, yaw: f.at.yaw, pitch: f.at.pitch, ..Default::default() });
         f.frame(card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
         assert!(began.elapsed().as_secs() < 90, "still waits for {:?}", f.waited().into_iter().filter(|w| w.0).map(|w| w.1).collect::<Vec<_>>());
     }
