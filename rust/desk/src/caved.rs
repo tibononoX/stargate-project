@@ -431,7 +431,7 @@ impl Flown {
                 ends: own.map_or([[0.0; 4]; ENDS], |(_, (_, ends))| core::array::from_fn(|k| core::array::from_fn(|n| ends[4 * k + n]))),
                 how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, eye],
                 open: c.openings.map(|o| [four(o.at, 0.0), four(o.axes[0], 0.0), four(o.axes[1], 0.0)]),
-                land: [world::numbers::covers::COVERS.iter().position(|o| *o == c.here.cover).unwrap_or(0) as f32, if c.here.north < 0.0 { 1.0 } else { 0.0 }, mosses[0], mosses[1]],
+                land: [world::caves::ground(&c.here) as f32, if c.here.north < 0.0 { 1.0 } else { 0.0 }, mosses[0], mosses[1]],
                 gaps: c.gapped(chart, radius),
             }, near && own.is_some()))
         });

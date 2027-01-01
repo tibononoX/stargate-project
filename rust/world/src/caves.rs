@@ -20,8 +20,8 @@ use crate::map::small_facts;
 use crate::map::volcanoes::{Draws, Kind, Volcano};
 use crate::map::ways::{V3, dot, face_way, way_face};
 use crate::moment::Chart;
-use crate::numbers::covers::Cover;
-use crate::worlds::{Ground, Mapped, Own, Placed};
+use crate::numbers::covers::{COVERS, Cover};
+use crate::worlds::{Ground, Here, Mapped, Own, Placed};
 
 /// How wide a square is, m, at the middle of a face's edge or about; its draws' own number; how many of them on such ground hold a tube, if one fits.
 const WIDE: f64 = 1000.0;
@@ -123,6 +123,10 @@ pub fn limestone(m: &Mapped) -> bool {
     kit.no_water < 0.5 && kit.no_plants < 0.5 && rock_of(&m.facts.env, m.facts.seed) == Rock::Limestone
 }
 
+/// Which ground lies by its mouth, by its number.
+pub fn ground(here: &Here) -> usize {
+    COVERS.iter().position(|o| *o == here.cover).unwrap_or(0)
+}
 /// Whether a world may have caves at all: limestone, a volcano whose lava ran, or the small ones of its lattices.
 pub fn hollow(m: &Mapped) -> bool {
     limestone(m) || m.plan.volcanoes.iter().any(runny) || !Lattice::of(m.plan.ground.land.regime).is_empty()

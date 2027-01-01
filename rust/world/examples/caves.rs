@@ -8,6 +8,7 @@ use base::stream::Stream;
 use forms::caves::field::{Field, Land};
 use forms::caves::mesh::Mesh;
 use forms::caves::nets::net;
+use forms::caves::sheets::Line;
 use forms::caves::tube::Mouth;
 use world::caves::walled::Rubble;
 use world::caves::{Cell, cave_of, lava_ran, limestone};
@@ -77,15 +78,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             let held = ground.hold_own(p, way(0.0), &mut own);
             let told: Vec<String> = [-10.0, -5.0, -1.0, 2.0, 6.0].map(|z| format!("{z:.0}: {:.2}", ground.bed(p, way(z)) - f.high)).into();
             println!("  {:?}, held {held}, the land by how far in, m: {}", f.cave.mouth(), told.join(", "));
-            // (The same by the tile each place is on, where that is another than its mouth's: `Ground` reads one at a time.)
-            for [x, z] in [[-24.0, 12.0], [-18.0, 12.0], [-12.0, 12.0], [12.0, 12.0], [18.0, 12.0], [24.0, 12.0], [0.0, 30.0], [0.0, -20.0]] {
-                let d = f.chart.way([x, z], p.globe.radius);
-                ground.hold_own(p, way(0.0), &mut own);
-                let one = Ground::one_tile(p, &[way(0.0), d]);
-                let by_mouth = ground.bed(p, d) - f.high;
-                ground.hold_own(p, d, &mut own);
-                println!("    {x:.0} aside, {z:.0} in: {by_mouth:.2} by its mouth's tile, {:.2} by its own{}", ground.bed(p, d) - f.high, if one { "" } else { ", another" });
-            }
             let ([a, b], [c, d]) = (place(-14.0), place(14.0));
             let to = ((d - b) * lat.to_radians().cos()).atan2(c - a).to_degrees().rem_euclid(360.0);
             println!("    {lat:.5} {lon:.5}  {:?}, {:.0} m long, {:.1} wide at the most, {} stones dripped", f.cave.mouth(), f.cave.line().long(), 2.0 * f.cave.half(), f.cave.drips().len());
@@ -107,15 +99,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 println!("      over {seed} {:.6}{ns} {:.6}{ew} 5m h{to:.0} d32", lat.abs(), lon.abs());
             }
             let aim = if matches!(f.cave.mouth(), Mouth::Hillside { .. }) { f.high + 0.5 * f.cave.high() } else { bed(6.0) - 1.0 };
-            // (Walked in: how far one turns, degrees, then goes, m, to each 5 m of its middle.)
-            let line = f.cave.line();
-            let (mut told, mut faces) = (String::new(), 0.0f64);
-            for s in (0..(line.long() / 5.0) as usize).map(|k| k as f64 * 5.0) {
-                let ([x, z], [a, b]) = (line.place([s, 0.0]), line.place([s + 5.0, 0.0]));
-                let to = (a - x).atan2(b - z).to_degrees();
-                told += &format!(" {:.0}", to - faces);
-                faces = to;
-            }
+            let told = turns(f.cave.line());
             println!("      turns each 5 m, to its right:{told}");
             for (z, up) in [(-14.0, 3.0), (-5.0, 1.8), (-9.0, 14.0)] {
                 let [lat, lon] = place(z);
@@ -126,4 +110,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
     Ok(())
+}
+/// Walked in: how far one turns, degrees, to each 5 m of its middle.
+fn turns(line: &Line) -> String {
+    let (mut told, mut faces) = (String::new(), 0.0f64);
+    for s in (0..(line.long() / 5.0) as usize).map(|k| k as f64 * 5.0) {
+        let ([x, z], [a, b]) = (line.place([s, 0.0]), line.place([s + 5.0, 0.0]));
+        let to = (a - x).atan2(b - z).to_degrees();
+        told += &format!(" {:.0}", to - faces);
+        faces = to;
+    }
+    told
 }

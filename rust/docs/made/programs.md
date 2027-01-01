@@ -7,7 +7,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | Program | Lines | Joined from |
 |---|---|---|
 | air | 796 | bound, falls/airs, fromHigh, lattice, lowSun, made/{airFar, blocks, globe, pass_air}, pass/{air, window}, world |
-| pack | 3129 | apart, bound, flow, fromHigh, hash, iceCracks, iceWalls, kit, lattice, made/{blocks, cover, crowns, globe, ground, inputs, pass_pack, pass_pack_corners, pieces, relief, rivers, turf}, north, overBeds, packed, packs, pass/{pack, pack_corners}, piece, relief, rockWalls, sheet, slabs, slabsSeen, soils, world |
+| pack | 3132 | apart, bound, flow, fromHigh, hash, iceCracks, iceWalls, kit, lattice, made/{blocks, cover, crowns, globe, ground, inputs, pass_pack, pass_pack_corners, pieces, relief, rivers, turf}, north, overBeds, packed, packs, packs_paged, pass/{pack, pack_corners}, piece, relief, rockWalls, sheet, slabs, slabsSeen, soils, world |
 | coarse.living | 1565 | bound, craters, fromHigh, gullies, hash, kit, lattice, ledges, made/{blocks, crowns, globe, ground, inputs, pass_relief, pieces}, north, overBeds, pass/{coarse, window}, relief, sums_card, tables, world |
 | coarse.airless | 1565 | bound, craters, fromHigh, gullies, hash, kit_airless, lattice, ledges, made/{blocks, crowns, globe, ground, inputs, pass_relief, pieces}, north, overBeds, pass/{coarse, window}, relief, sums_card, tables, world |
 | many | 349 | bound, lowSun, made/{blocks, globe, pass_many}, pass/{many, window} |
@@ -124,10 +124,11 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | stoneFar.living | 2116 | bound, carries, falls, falls/{lamps, leaves, shade, suns}, foot, fromHigh, glowed, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, look, pass_specks, sky, specked, strewn, turf}, pass/{specks, stoneFar_corners}, piece, relief, rings, specks, stones/{far, grown, kinds, seated}, suns_told, tables, world |
 | stoneFar.airless | 1895 | bound, carries, falls, falls/{lamps, leaves, shade, suns}, foot, glowed, made/{blocks, cover, crowns, flora, globe, ground, inputs, look, pass_specks, sky, specked, strewn, turf}, no_air, pass/{specks, stoneFar_corners}, piece, relief, rings, specks, stones/{far, grown, kinds, seated}, suns_told, tables |
 | stoneShade | 55 | bound, pass/{rockshade, stoneShade_corners}, shades, stones/{kinds, shade} |
-| cave.living | 1661 | afar, bound, carries, cave, cave_skin, falls, falls/{lamps, shade}, flow, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, globe, inputs, pieces, sky, strewn, turf}, pass/{cave, cave_corners}, piece, stones/{faced, looked}, tables, things, world |
-| cave.airless | 1440 | afar, bound, carries, cave, cave_skin, falls, falls/{lamps, shade}, flow, lattice, made/{blocks, cover, crowns, globe, inputs, pieces, sky, strewn, turf}, no_air, pass/{cave, cave_corners}, piece, stones/{faced, looked}, tables, things, world |
-| caveLid | 270 | bound, cave, made/blocks, pass/caveLid_corners, piece |
-| caveHole | 267 | bound, cave, made/blocks, pass/caveHole_corners, piece |
+| cave.living | 2012 | afar, bound, carries, cave, cave_mouth, cave_skin, falls, falls/{lamps, shade}, flow, foot, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, look, pieces, sky, strewn, turf}, pass/{cave, cave_corners}, piece, relief, rings, stones/{faced, grown, looked, seated}, tables, things, world |
+| cave.airless | 1791 | afar, bound, carries, cave, cave_mouth, cave_skin, falls, falls/{lamps, shade}, flow, foot, lattice, made/{blocks, cover, crowns, flora, globe, ground, inputs, look, pieces, sky, strewn, turf}, no_air, pass/{cave, cave_corners}, piece, relief, rings, stones/{faced, grown, looked, seated}, tables, things, world |
+| caveLid | 275 | bound, cave, made/blocks, pass/caveLid_corners, piece |
+| caveHole | 272 | bound, cave, made/blocks, pass/caveHole_corners, piece |
+| cavePack | 3176 | apart, bound, cave, flow, fromHigh, hash, iceCracks, iceWalls, kit, lattice, made/{blocks, cover, crowns, globe, ground, inputs, pass_pack, pass_pack_corners, pieces, relief, rivers, turf}, north, overBeds, packed, packs, packs_paged, pass/{cavePack, pack_corners}, piece, relief, rockWalls, sheet, slabs, slabsSeen, soils, world |
 | stonePainter | 664 | bound, lattice, made/{blocks, cover, crowns, inputs, pass_painter_corners, strewn, turf}, painted, pass/{painter_corners, stonePainter}, stones/{dressed, faced, grown, ice, kinds, looked}, things, trees |
 | gate_early.living | 773 | bound, carries, falls/shade, fromHigh, gate, lattice, made/{air, airFar, airNear, blocks, crowns, flora, inputs, pass_gate_corners, sky}, pass/{gate_corners, gate_early}, piece, world |
 | gate_early.airless | 553 | bound, carries, falls/shade, gate, made/{blocks, flora, inputs, pass_gate_corners, sky}, no_air, pass/{gate_corners, gate_early}, piece |
