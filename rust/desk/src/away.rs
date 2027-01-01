@@ -41,7 +41,7 @@ pub fn own() -> Result<PathBuf, String> {
         std::fs::create_dir_all(&own).map_err(|e| format!("The folder of your own files can't be opened: {}: {e}", own.display()))?;
         return Ok(own);
     }
-    let all = ["LOCALAPPDATA", "XDG_DATA_HOME"].iter().find_map(|n| std::env::var_os(n)).ok_or("no folder to keep the game's settings in")?;
+    let all = ["LOCALAPPDATA", "XDG_DATA_HOME"].iter().find_map(std::env::var_os).ok_or("no folder to keep the game's settings in")?;
     let own = PathBuf::from(all).join(OWN);
     std::fs::create_dir_all(&own).map_err(|e| format!("{}: {e}", own.display()))?;
     Ok(own)

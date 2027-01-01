@@ -48,7 +48,7 @@ fn dots(s: &Sheet, from: Q, each: f32) -> Vec<Dot> {
         let over = dot(sub(at, light), n) + told.high;
         Some(Dot { to: to as u32, at: add_k(light, n, over.max(0.0) + 0.002), out, told: told_in(frame(n, two), out), open: told.open, tone: told.tone })
     };
-    (-(ROOM as i32) + 1..h - 1).flat_map(|y| (-(ROOM as i32) + 1..w - 1).filter_map(move |x| Some((x, y))).collect::<Vec<_>>()).filter_map(|(x, y)| one(x, y)).collect()
+    (-(ROOM as i32) + 1..h - 1).flat_map(|y| (-(ROOM as i32) + 1..w - 1).map(move |x| (x, y)).collect::<Vec<_>>()).filter_map(|(x, y)| one(x, y)).collect()
 }
 /// So many ways light comes from, evenly all round.
 const WAYS: usize = 96;

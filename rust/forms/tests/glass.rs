@@ -1,4 +1,5 @@
 //! The two ships' windshields as the paint of what lies on them has them (`draw/shaders/ship_glass.wgsl`): their rims where that has them.
+#![allow(clippy::unwrap_used)]
 use forms::jumper::hull::make_jumper;
 use forms::jumper::mesh::STRIDE;
 use forms::jumper::shape::SHAPE;

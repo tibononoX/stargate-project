@@ -46,6 +46,7 @@ pub fn looked(p: &Placed, threads: usize, many: usize) -> Looked {
                     let v = cross(at, u);
                     let way = |far: f64, turn: f64| unit(core::array::from_fn(|i| at[i] + far * c.of.wide * (turn.cos() * u[i] + turn.sin() * v[i])));
                     let mut keys = Vec::new();
+                    #[allow(clippy::approx_constant, reason = "a sixth of a turn: the exact one could ask other pieces, and its counts are compared from run to run")]
                     held::under(finest(radius_km), [0.2, 0.45, 0.7].into_iter().flat_map(|f| (0..6).map(move |k| (f, f64::from(k) * 1.0472))).map(|(f, t)| way(f, t)), &mut keys);
                     keys.sort_unstable_by_key(|k| (k.face, k.j, k.i));
                     keys.dedup();
