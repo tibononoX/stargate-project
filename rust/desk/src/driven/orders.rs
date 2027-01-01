@@ -119,6 +119,8 @@ pub enum Order {
     Bears(bool),
     /// How much a flare made on the sun adds at its height, its light = 1; how many minutes of life till then.
     Flare(f64, f64),
+    /// Another build of the person one plays, or other clothes, in words (`person.rs`).
+    Person(Vec<String>),
     /// The weather's switch.
     Weather(bool),
     State(PathBuf),
@@ -448,6 +450,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "hour" => Order::Hour(w.needed("which hour")?),
         "worn" => worn(&mut w),
         "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
+        "person" => Order::Person(w.rest()),
         "weather" => Order::Weather(w.on()?),
         "state" => Order::State(w.text("which file")?.into()),
         "ground" => Order::Ground(w.rest()),
@@ -466,8 +469,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             Order::Sounds(w.rest(), to.into())
         }
         "stay" => Order::Stay(60.0 * w.needed("how many minutes").and_then(|m| if m > STAYS { Err(format!("{m} minutes: {STAYS} at the most")) } else { Ok(m) })?),
-        "stop" if w.rest().join(" ") == "at the first" => Order::Stops,
-        "stop" => return Err("stop at the first?".into()),
+        "stop" => Some(Order::Stops).filter(|_| w.rest().join(" ") == "at the first").ok_or("stop at the first?")?,
         "help" => Order::Help,
         "close" => Order::Close,
         _ => return Err(format!("no order \"{first}\"")),
@@ -612,8 +614,7 @@ mod tests {
             ("key W+Shift 3", Order::Key(vec![KeyCode::KeyW, KeyCode::ShiftLeft], Some(3.0))),
             ("hold KeyD+Space", Order::Hold(vec![KeyCode::KeyD, KeyCode::Space])),
             ("hold W 6", Order::Key(vec![KeyCode::KeyW], Some(6.0))),
-            ("release", Order::Release(vec![])),
-            ("release f6", Order::Release(vec![KeyCode::F6])),
+            ("release", Order::Release(vec![])), ("release f6", Order::Release(vec![KeyCode::F6])),
             ("type \"Abydos 3\"", Order::Type("Abydos 3".into())),
             ("turn 40 -5", Order::Turn([40.0, -5.0], 0.5)),
             ("turn 90", Order::Turn([90.0, 0.0], 0.5)),
@@ -690,6 +691,7 @@ mod tests {
             ("hour 14.5", Order::Hour(14.5)),
             ("worn 20", Order::Worn(20.0)),
             ("flare 2 0.5", Order::Flare(2.0, 0.5)),
+            ("person woman weight 1 fatigues", Order::Person(["woman", "weight", "1", "fatigues"].map(String::from).into())),
             ("weather on", Order::Weather(true)),
             ("state page.json", Order::State("page.json".into())),
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),

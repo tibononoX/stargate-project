@@ -11,6 +11,7 @@ pub mod pack;
 pub mod pose;
 pub mod skeleton;
 pub mod skin;
+pub mod worn;
 
 /// A figure's files, in today's `web/src/assets/characters/`: its name, its model, its recorded motion.
 pub const FIGURES: [(&str, &str, &str); 2] = [("man", "man.pack", "motion-man.pack"), ("woman", "woman.pack", "motion.pack")];

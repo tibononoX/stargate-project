@@ -2,7 +2,6 @@
 //! shoes of ours, on our skeleton, as the model every figure is (`Model`). The same numbers make the same person, anywhere: the game makes whoever it needs, in a few hundredths of a second.
 //! **Never without a garment, and grown up**: the pack holds no body under the shirt, the shorts and the shoes, `made` always lays them, and it knows no shape younger than a young adult's.
 mod body;
-mod worn;
 
 use super::math::{V3, about, add, add_k, clamp, cross, ease, mix3, scale, sub, turn, unit};
 use super::model::corners::{Corner, packed, rounds_of};
@@ -10,7 +9,6 @@ use super::model::skeleton_of::stands;
 use super::model::{Model, ModelNode, Part, Triangles};
 use super::skeleton::{bone, bone_of};
 use body::Body;
-pub use worn::dressed;
 
 /// What a place of him is of, as the pack numbers them (`tools/body.mjs`, `KINDS`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -143,7 +141,8 @@ fn coloured(c: &body::Drawing, looks: &Looks) -> [V3; 2] {
 pub fn made(looks: &Looks) -> Result<Model, String> {
     of(looks, false)
 }
-fn of(looks: &Looks, gloved: bool) -> Result<Model, String> {
+/// The same, his hands in fingerless gloves or not: what is worn over it is `worn`'s.
+pub(in crate::person) fn of(looks: &Looks, gloved: bool) -> Result<Model, String> {
     // (No glove on a bare hand: its colour is the skin's.)
     let mut looks = *looks;
     if !gloved {
@@ -188,7 +187,7 @@ fn of(looks: &Looks, gloved: bool) -> Result<Model, String> {
     let corners: Vec<Corner> = (0..at.len())
         .map(|i| {
             let c = &body.corners[i];
-            let mut to: Corner = [0.0; 23];
+            let mut to: Corner = [0.0; 25];
             to[..3].copy_from_slice(&at[i]);
             to[3..6].copy_from_slice(&out[i]);
             let [own, past] = coloured(c, looks);
