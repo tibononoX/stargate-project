@@ -171,7 +171,7 @@ fn web(ui: &mut Ui, l: &Lore, i: usize) -> Option<usize> {
         let lit = response.hovered() || response.has_focus();
         disc(ui, l, o, (at, round), lit);
         if named {
-            let name = drawn::cut(ui.painter(), &l.entries[o].name, look::read(0.85), if lit { WHITE } else { TEXT }, 104.0 * by);
+            let name = drawn::cut(ui.painter(), &l.entries[o].name, look::read(0.85), if lit { WHITE } else { TEXT }, 92.0 * by);
             crate::pointed::edged(ui.painter(), at + vec2(-name.size().x / 2.0, round + 0.1 * UNIT), name);
         }
         if drawn::peek(response, l, o).clicked() {

@@ -103,7 +103,12 @@ fn a_controller_goes_about_in_the_menus() {
     press(&mut s, down);
     press(&mut s, down);
     press(&mut s, a);
-    assert!(matches!(s.shown, Some(Shown::Options(_))), "two down: Options: {:?}", s.shown);
+    assert_eq!(s.shown, Some(Shown::Encyclopedia), "two down");
+    press(&mut s, b);
+    assert_eq!(s.shown, Some(Shown::Paused));
+    (0..3).for_each(|_| press(&mut s, down));
+    press(&mut s, a);
+    assert!(matches!(s.shown, Some(Shown::Options(_))), "three down: Options: {:?}", s.shown);
     press(&mut s, down);
     press(&mut s, after);
     assert_eq!(s.shown, Some(Shown::Options(Page::Graphics)), "a control in hand is no typing");
@@ -183,14 +188,14 @@ fn options_is_opened_by_a_click() {
     for _ in 0..20 {
         at(&mut s, &mut t, [0.0, 0.0], Vec::new());
     }
-    // (Down the pause menu's column at the left, a click every 6 px, the menu opened again if one shut it, till the options come.)
+    // (Down the pause menu's column at the left, a click every 6 px, the menu opened again if one shut it or opened another screen, till the options come.)
     let ppp = ui::look::pixels_per_point(SIZE);
     let x = (5.0 + 10.0) * ui::look::UNIT * ppp;
     let mut y = 0.0;
     // (A click on a button is heard, one beside them is not.)
     let (mut heard, mut quiet) = (false, false);
     while y < SIZE[1] as f32 && !matches!(s.shown, Some(Shown::Options(_))) {
-        if s.shown.is_none() {
+        if s.shown != Some(Shown::Paused) {
             s.show(Some(Shown::Paused));
             for _ in 0..20 {
                 at(&mut s, &mut t, [0.0, 0.0], Vec::new());

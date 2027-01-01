@@ -157,8 +157,8 @@ impl State {
 }
 
 /// How wide the volumes and their lists are, units.
-const VOLUMES: f32 = 15.5;
-const LIST: f32 = 23.0;
+const VOLUMES: f32 = 16.5;
+const LIST: f32 = 22.5;
 
 /// What is told of it each frame: how far it is switched on and its words come, the seconds since the game began, whether nothing is to move by itself;
 /// the world one is on; the address book, if there is one here.
@@ -225,8 +225,9 @@ fn pages(ui: &mut Ui, (l, sought): (&Lore, &Sought), t: &Told, s: &mut State) ->
     s.lists(l, sought);
     let top = ui.cursor().top();
     let column = |from: f32, to: f32| UiBuilder::new().max_rect(Rect::from_min_max(pos2(from, top), pos2(to, all.bottom())));
-    let line =
-        |ui: &Ui, x: f32, w: f32| drop(ui.painter().line_segment([pos2(x, top), pos2(x, all.bottom())], Stroke::new(w, if w > 2.0 { LINE } else { look::faded(LINE, 0.25) })));
+    let line = |ui: &Ui, x: f32, w: f32| {
+        ui.painter().line_segment([pos2(x, top), pos2(x, all.bottom())], Stroke::new(w, if w > 2.0 { LINE } else { look::faded(LINE, 0.25) }));
+    };
     let searched = !s.query.trim().is_empty();
     let volumes = all.left() + VOLUMES * UNIT;
     let pressed = ui.scope_builder(column(all.left(), volumes), |ui| listed::volumes(ui, l, (!searched).then_some(s.at.side))).inner;
@@ -277,8 +278,10 @@ fn head(ui: &mut Ui, s: &mut State) -> bool {
         ui.add_space(0.8 * UNIT);
         ui.label(RichText::new("ENCYCLOPEDIA").font(look::titled(1.25)).color(CYAN));
         ui.add_space((all.left() + (VOLUMES + 1.6) * UNIT - ui.cursor().left()).max(UNIT));
-        let search = egui::TextEdit::singleline(&mut s.query).hint_text("Search").font(look::read(1.05)).char_limit(60);
-        ui.add_sized(vec2(LIST * UNIT, 1.9 * UNIT), search);
+        let search = egui::TextEdit::singleline(&mut s.query).hint_text("Search").font(look::read(1.05)).vertical_align(egui::Align::Center).char_limit(60);
+        let typed = ui.add_sized(vec2(LIST * UNIT, 1.9 * UNIT), search);
+        // (By its name, for whoever reads the screen as text.)
+        ui.ctx().accesskit_node_builder(typed.id, |n| n.set_label("Search"));
         if !s.query.is_empty() && look::button(ui, "Clear", true, false).clicked() {
             s.query.clear();
         }
