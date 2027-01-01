@@ -77,6 +77,8 @@ impl Screened {
     pub fn new(file: Option<PathBuf>, dev: bool) -> Screened {
         let mut settings = file.as_ref().and_then(|f| crate::files::text(f)).map_or_else(Settings::default, |w| Settings::read(&w));
         settings.graphics.full_screen &= file.is_some();
+        // (Turned on by the player in the console, it stays so.)
+        let dev = dev || settings.interface.dev;
         Screened::made(settings, file, dev)
     }
     fn made(settings: Settings, file: Option<PathBuf>, dev: bool) -> Screened {
@@ -405,6 +407,10 @@ impl Screened {
         (l > 0).then(|| 1.0 / f64::from(l))
     }
 
+    pub(crate) fn dev_kept(&mut self, on: bool) {
+        self.ui.settings.interface.dev = on;
+        self.write();
+    }
     fn write(&mut self) {
         if let Some(f) = &self.file {
             self.unkept = !crate::files::keep(f, &self.ui.settings.written());
@@ -486,6 +492,20 @@ mod tests {
             s.event(&WindowEvent::MouseInput { device_id: winit::event::DeviceId::dummy(), state: ElementState::Pressed, button });
         }
         assert_eq!(s.input.clicks, [(0, true), (1, true)]);
+    }
+
+    /// Not a player's until they ask for it in the console; then theirs at each start, till they turn it off. In our own builds always.
+    #[test]
+    fn dev_mode_is_kept_once_it_is_turned_on() {
+        let dir = std::env::temp_dir().join(format!("stargate-dev-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let begins = |ours: bool| Screened::new(Some(dir.join(FILE)), ours);
+        assert!(!begins(false).ui.dev.1 && begins(true).ui.dev.1);
+        begins(false).dev_kept(true);
+        assert_eq!(begins(false).ui.dev, (false, true), "it may be opened, and is not by itself");
+        begins(false).dev_kept(false);
+        assert!(!begins(false).ui.dev.1);
+        std::fs::remove_dir_all(&dir).expect("cleared");
     }
 
     /// What each quality gives of the land, its height and its ground, as before they were set apart; each alone changes its own.
