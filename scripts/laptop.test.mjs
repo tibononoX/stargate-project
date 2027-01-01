@@ -1,13 +1,14 @@
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { SHUT, advice, answers, asks, away, beside, big, cut, doubtful, draws, free, gaveBack, goes, heard, hidden, knows, laptop, loses, lots, may, named, needs, pack, sideOf, wasLost } from './laptop.mjs';
+import { SHUT, advice, answers, asks, away, beside, big, card, cut, doubtful, draws, free, gaveBack, goes, heard, hidden, keeps, knows, laptop, loses, lots, may, named, needs, pack, sideOf, stays, wasLost } from './laptop.mjs';
+import { CARD_MB, cards, keepCard } from './laptopCard.mjs';
 import { ours, putBack } from './laptopCargo.mjs';
 import { LIST, fell, pictured } from './laptopDrive.mjs';
-import { DRIVEN, begins, called, cleared, faded, held, joined, nobodys, opens, over, program, says, take, tells, wrote } from './laptopThere.mjs';
+import { DRIVEN, begins, called, carded, cleared, faded, held, joined, nobodys, opens, over, program, says, take, tells, written, wrote } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { textOf } from './turnCheck.mjs';
 import { wanted } from './turnTests.mjs';
@@ -105,6 +106,9 @@ test('only a tests\' script that knows of it sends its work there', () => within
   writeFileSync(path.join(dir, 'old', 'scripts', 'laptop.mjs'), 'one();');
   const own = path.join(import.meta.dirname, 'rustTests.mjs').replaceAll('\\', '/');
   expect(['node ../scripts/rustTests.mjs sim', `node ${own} sim`, `node ${own.replace(/^([A-Z]):/i, '/$1')} sim`, `bash -c "node ${own} sim"`, 'node scripts/rustTests.mjs sim', 'ls'].map((c) => knows(c, path.join(dir, 'old', 'rust')))).toEqual([false, true, true, true, false, false]);
+  // The checkout's own, from the folder its script goes to first.
+  const root = path.dirname(import.meta.dirname).replaceAll('\\', '/');
+  expect([`cd ${root}/rust`, `cd ${path.join(dir, 'old').replaceAll('\\', '/')}/rust`].map((c) => knows(`bash a.sh\n${c}\nnode ../scripts/rustTests.mjs sim`, dir))).toEqual([true, false]);
 }));
 
 test('a script goes there where all that is heavy in it is tests or a search with no window', () => {
@@ -124,8 +128,12 @@ test('a script goes there where all that is heavy in it is tests or a search wit
   // The card there does not hold the flight to a moon.
   expect([`${R} desk:sea,jumper`, `${R} desk`, 'cargo test -p desk', 'cargo test -p desk --test jumper'].map((l) => of(l)[0])).toEqual([false, false, false, false]);
   const no = ['cargo build --profile live -p world --example gates', 'cargo test -p overview', 'cargo run -p desk --bin desk', 'cargo test -p world --test a -- F:/out', 'F:/b/live/desk.exe --shot', 'node tools/drive.mjs out',
-    'cargo test -p world; cargo clippy -p world', 'STARGATE_KEEP=1 cargo test -p world', 'python x.py; cargo test -p world', 'bash other.sh; cargo test -p world', 'cargo test -p world; "$W/show"', 'node other.mjs; cargo test -p world', 'echo "$(cargo build)"; cargo test -p world'];
+    'cargo test -p world; cargo clippy -p world --fix', 'cargo run -p tools -- wires', 'cargo check --manifest-path F:/a/Cargo.toml', 'STARGATE_KEEP=1 cargo test -p world', 'python x.py; cargo test -p world', 'bash other.sh; cargo test -p world', 'cargo test -p world; "$W/show"', 'node other.mjs; cargo test -p world', 'echo "$(cargo build)"; cargo test -p world'];
   expect(no.filter((l) => of(l)[0])).toEqual([]);
+  // Since 2027-01-01: whether it compiles, of any crate, what the compiler advises, the docs' made pages and their check; they leave the other place open.
+  const now = ['cargo check --profile live -p desk -p ascended --all-targets 2>&1 | grep error | head -30\n[ ${PIPESTATUS[0]} = 0 ] || exit 1', 'cargo clippy --workspace --all-targets -- -D warnings', 'cargo run -q --profile live -p tools -- docs; cargo run -q -p tools -- docs --check', `${R} launcher make world:lib`];
+  expect(now.map((l) => of(l))).toEqual(now.map(() => [true, false]));
+  expect(now.map((l) => draws(wanted(l)))).toEqual(now.map(() => false));
   expect([['test', '-p', 'world'], ['run', '-p', 'world'], ['test', '-p', 'world', '--', 'out=F:/x'], ['test'], ['test', '-p', 'world', '../x']].map((w) => typeof may(w))).toEqual(['undefined', 'string', 'string', 'string', 'string']);
 });
 
@@ -140,6 +148,71 @@ test('of two that draw, one at a time is there: its card holds no more', () => {
   const line = [there, t('1', { draws: true }), t('2')];
   expect(['1', '2'].filter((id) => free(line, { id }))).toEqual(['2']);
   expect(free([{ ...there, draws: undefined }, ...line.slice(1)], { id: '1' })).toBe(true);
+});
+
+test('two that draw go together where what each was measured to take fits its card', () => within((dir) => {
+  const said = (words) => `     Running tests\\hud.rs\ntest result: ok.\n${words}\n`;
+  keepCard(dir, 'desk', said('[laptop] graphics memory, MB: hud=1000 screens=0 sea=2400'), []);
+  keepCard(dir, 'desk', said('[laptop] graphics memory, MB: hud=800 trees=500'), ['trees']);
+  keepCard(dir, 'desk', 'nothing of it', ['hud']);
+  const known = cards(dir, dir);
+  // The most of its last times and a tenth; never measured, or failed as it was: without end.
+  expect(['hud', 'screens', 'sea', 'trees'].map((u) => known.mb(`desk:${u}`))).toEqual([1100, 0, 2640, Infinity]);
+  const of = (text) => card(wanted(text), known);
+  const R = 'node scripts/rustTests.mjs';
+  expect([`${R} desk:lib,hud,screens world`, `${R} desk:hud,sea`, `${R} desk:hud,trees`, `${R} world sim`, 'cargo test -p desk --test hud one', 'cargo test -p desk', 'cargo clippy -p desk', `${R} desk:hud; node tools/drive.mjs out --build --do=a.txt`].map(of)).toEqual([1100, 2640, Infinity, 0, 1100, Infinity, 0, Infinity]);
+  // A crate whole, by the programs its checkout has.
+  for (const f of ['hud.rs', 'common/mod.rs', 'sea/main.rs']) put(path.join(dir, 'rust', 'ui', 'tests'), { [f]: '' });
+  keepCard(dir, 'ui', '[laptop] graphics memory, MB: hud=100 sea=300');
+  expect([card(wanted(`${R} ui`), cards(dir, dir)), known.units('draw')]).toEqual([330, undefined]);
+  const t = (id, mb) => ({ id, root: id, far: true, asked: Number(id), lasts: 1, draws: true, card: mb });
+  const beside = (a, b) => free([{ ...t('0', a), away: true, started: 1 }, t('1', b)], { id: '1' });
+  expect([beside(1100, 1900), beside(1100, 1901), beside(1100), beside(undefined, 0)]).toEqual([true, false, false, false]);
+  // One that failed with another beside it is alone again.
+  keepCard(dir, 'desk', '[laptop] graphics card shared', ['hud']);
+  expect(cards(dir).mb('desk:hud') > CARD_MB).toBe(true);
+}));
+
+test('what a run says is read as it is written: what is not filled yet is left for the next time, but for the last', () => within((at) => {
+  const file = path.join(at, 'said.txt');
+  writeFileSync(file, 'one\n\0\0\0\0');
+  const from = openSync(file, 'r');
+  try {
+    const more = written(from);
+    expect([String(more()), more()]).toEqual(['one\n', undefined]);
+    writeFileSync(file, 'one\ntwo\n\0');
+    expect([String(more()), more(), String(more(true)), more(true)]).toEqual(['two\n', undefined, '\0', undefined]);
+  } finally {
+    closeSync(from);
+  }
+}));
+
+test('what each program takes of the card is told apart there, and nobody\'s where two drew', () => {
+  let at = 0;
+  const c = carded(() => at);
+  expect(c.told(false)).toBe('');
+  c.mb(50);
+  c.hears('   Compiling desk v0\n     Running unittests src\\lib.rs (D:\\t\\desk-0123456789abcdef.exe)\n     Running tests\\hud.rs (D:\\t\\hud-0123456789abc');
+  c.hears('def.exe)\n');
+  // (What the one before still held.)
+  c.mb(900);
+  at = 600;
+  [300, 700, 500, NaN].forEach(c.mb);
+  c.hears('     Running unittests src\\main.rs (D:\\t\\desk-0123456789abcdef.exe)\n');
+  expect(c.told(false)).toBe('[laptop] graphics memory, MB: lib=0 hud=700 bin-desk=0\n');
+  expect(c.told(true)).toBe('[laptop] graphics card shared\n');
+});
+
+test('a job told to stay here does so only where it draws, was given back, or its folder\'s last failed there', () => {
+  const [me, now] = [{ root: 'a' }, 1e9];
+  const of = (why, text, past = []) => stays(why, me, wanted(text), past, now);
+  const [sums, pictures] = ['node scripts/rustTests.mjs world:lib', 'node tools/drive.mjs out --build --do=a.txt'];
+  const failed = { away: true, code: 1, root: 'a', ended: now - 1000 };
+  expect([of('1', sums), of('back', sums), of('1', pictures), of('1', 'node scripts/rustTests.mjs desk:hud')]).toEqual([false, true, true, true]);
+  expect([failed, { ...failed, root: 'b' }, { ...failed, code: 0 }, { ...failed, ended: 0 }, { ...failed, away: undefined }].map((d) => of('1', sums, [d]))).toEqual([true, false, false, false, false]);
+  // Said by its own script as by its command.
+  const script = `export STARGATE_HERE=1 CARGO_TARGET_DIR=F:/b\n${sums}`;
+  expect([keeps(script), keeps(sums), goes(wanted(script), {}), goes(wanted(`STARGATE_KEEP=1 ${sums}`), {})]).toEqual(['1', undefined, true, false]);
 });
 
 test('one that takes both places for long lets the short ones go first, but for one the owner put first', () => {
