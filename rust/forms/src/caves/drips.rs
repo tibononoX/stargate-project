@@ -14,6 +14,8 @@ const IN: f64 = 0.4;
 const IN_LEAST: f64 = 0.3;
 /// In the rock it widens by so much of how deep it is there: wherever the roof is by now, its root spreads into it.
 const SPREADS: f64 = 0.3;
+/// Under the roof it flares as the water ran to it: so much wider at the rock, of its width, gone over so much of its width under it.
+const FLARES: [f64; 2] = [0.9, 0.45];
 /// Those that met are so wide in their middle, of their ends.
 const WAIST: f64 = 0.55;
 
@@ -30,7 +32,7 @@ pub fn rooted(d: &Drip, h: Sheets, walls: (&[Corner], &[[u32; 3]])) -> Option<(D
     }
     let from = f64::midpoint(h.floor, h.roof);
     // (As wide as its root ends, in the rock.)
-    let root = 1.2 * (d.wide / 2.0 + SPREADS * deep(d));
+    let root = 1.2 * (d.wide / 2.0 * (1.0 + FLARES[0]) + SPREADS * deep(d));
     let near: Vec<[u32; 3]> = walls.1.iter().filter(|f| {
         let [x, y, z] = walls.0[f[0] as usize].at.map(f64::from);
         (x - d.at[0]).abs() < WITHIN + root && (z - d.at[1]).abs() < WITHIN + root && y > h.floor
@@ -66,7 +68,8 @@ pub fn laid(d: &Drip, h: Sheets, own: u32, corners: &mut Vec<Corner>, faces: &mu
         let deep = deep(d);
         let out = |t: f64| ((t * (d.hangs + deep) - deep) / d.hangs).clamp(0.0, 1.0);
         let root = |t: f64| SPREADS * (deep - t * (d.hangs + deep)).max(0.0);
-        round(d.at, (h.roof + deep, h.roof - d.hangs), &|t| hangs(out(t)) * d.wide / 2.0 + root(t), own, (corners, faces));
+        let flares = |t: f64| FLARES[0] * exp(-out(t) * d.hangs / (FLARES[1] * d.wide)) * (1.0 - out(t));
+        round(d.at, (h.roof + deep, h.roof - d.hangs), &|t| (hangs(out(t)) + flares(t)) * d.wide / 2.0 + root(t), own, (corners, faces));
     }
     if d.rises > 0.0 {
         let deep = IN * d.foot;
@@ -79,8 +82,8 @@ pub fn laid(d: &Drip, h: Sheets, own: u32, corners: &mut Vec<Corner>, faces: &mu
 fn round([x, z]: [f64; 2], (from, to): (f64, f64), wide: &dyn Fn(f64) -> f64, own: u32, (corners, faces): (&mut Vec<Corner>, &mut Vec<[u32; 3]>)) {
     let n = ROUND[THIN.iter().filter(|t| 1.6 * wide(0.25) > **t / 2.0).count()];
     let first = corners.len() as u32;
-    // (What rises ends blunt: its rings lie nearer to each other there.)
-    let at = |k: usize| { let t = k as f64 / RINGS as f64; if to > from { 1.0 - (1.0 - t) * (1.0 - t) } else { t } };
+    // (What rises ends blunt, what hangs flares at its root: its rings lie nearer to each other there.)
+    let at = |k: usize| { let t = k as f64 / RINGS as f64; if to > from { 1.0 - (1.0 - t) * (1.0 - t) } else { t * t } };
     for k in 0..=RINGS {
         let t = at(k);
         // (Swollen here and there, as it grew; as said at its end, where it may meet another.)

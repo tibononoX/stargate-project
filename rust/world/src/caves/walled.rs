@@ -261,7 +261,11 @@ impl Site {
             let Some((d, h)) = drips::rooted(d, h, (&walls.corners, &walls.faces)) else { continue };
             drips::laid(&d, h, self.cell.i ^ n as u32, &mut corners, &mut faces);
             rooted.extend(corners[rooted.len()..].iter().map(|c: &Corner| drips::by_its_rock(&d, h, f64::from(c.at[1])) as f32));
-            light.resize(corners.len(), (floor + roof) / 2.0);
+            // (At its root as light as the roof there, at its foot as the floor.)
+            light.extend(corners[light.len()..].iter().zip(&rooted[light.len()..]).map(|(c, by)| {
+                let end = if f64::from(c.at[1]) > f64::midpoint(h.floor, h.roof) { roof } else { floor };
+                (floor + roof) / 2.0 * (1.0 - by) + end * by
+            }));
         }
         ((corners.into_iter().zip(light).collect(), faces), rooted)
     }
