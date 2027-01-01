@@ -23,6 +23,10 @@ Its builds and openings take their turns like any other (`--who=`). `--to=<addre
 `key.pem`; the site's address; the commit checked out, its build (some 5 GB, kept so that the next takes less), the last one made. What is new in it is what the friends' page says came in since the
 release the site has ([FRIENDS_PAGE](FRIENDS_PAGE.md)); at the first, the last thirty things.
 
+**Its changelog** (`log`, `versionsOf`; the owner, 2027-01-01: "the right part should show proper changelogs now") goes in the same list: each version that went out, by its tag, the newest first, with what
+those entries say came in with it. Each is sorted by its own words (`kind`): new, smoother, or fixed. A mend made on `live`, which no entry tells of, says what its commit's `Feature:` and `Friends:` lines do.
+**The site must know the changelog first**: one of before 2027 refuses the list whole, and nothing is changed there.
+
 ## The versions
 
 The owner, 2026-12-30: "We'd have two branches: the live one and the dev one", and "Versioning needs to be automatic". `scripts/version.mjs` works them out from git alone, which holds them:

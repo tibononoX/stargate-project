@@ -57,6 +57,11 @@ const release = z.strictObject({
   at: z.int().min(0),
   /** What is new in it, for who plays. */
   news: z.array(z.strictObject({ name: z.string().max(200), says: z.string().max(1000) })).max(500),
+  /** The changelog: every version up to this one, the newest first. A launcher of before 2027 reads `news` alone. */
+  log: z
+    .array(z.strictObject({ version: z.string().max(20), at: z.int().min(0), news: z.array(z.strictObject({ kind: z.enum(['new', 'smoother', 'fixed']), name: z.string().max(200), says: z.string().max(1000) })).max(500) }))
+    .max(100)
+    .optional(),
   parts: z.strictObject({ page: files.refine((all) => all.some((f) => f.path === 'index.html' && f.packed.how === 'none'), 'no index.html, sent as it is'), game: files, launcher: files.optional() }),
 });
 const order = z.strictObject({ what: z.literal('order'), branch, now: z.int().min(1), at: z.int().min(0) });
