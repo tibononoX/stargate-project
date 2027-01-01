@@ -17,6 +17,15 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A small aircraft** flown from the base through the gate goes further than the probe, and sees warmth; it can miss a small camp, and where it falls it does harm (2.13, 2.19).
 - **On ground with no air**: suits, a cart that follows by itself (2.07).
 - **A place to flee to** is chosen beforehand, far off, and its people picked (2.01).
+- **The base searches too**: a lost friend's prayer is an address tried every day, a beam built in months, a world asked for help (3.17).
+- **Tracks are read**: how many, what they carried, who limps, how long ago (3.07, 3.20).
+- **A search for one who was taken**: an aircraft overhead, his radio's trace, boot marks, his own arrows on a cave's wall (4.08).
+- **A place is kept for strangers' goods and a question is asked before**: who is your enemy? Nobody had asked (4.02).
+- **A gate held by others is taken from home**: an aircraft the size of a table sees them, missiles, then the team within a minute (5.20).
+- **Two teams, two chiefs, two orders**, and a count of the water (5.08).
+- **New people are tested by an alarm they believe** (5.13).
+- **Where has he gone?** They read his last report and ask not where but why: someone he left behind (6.06).
+- **Those who stay with the cases** are ordered home, and go in with a tool bag (6.08).
 
 ## Times told
 
@@ -33,6 +42,22 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | Word home from a team that stays | once a week | 2.05 |
 | Searching for a lost team | three weeks, with planes and balloons | 2.22 |
 | Inside, near an open gate to a black hole, and outside | 20 min, and 22 h | 2.16 |
+| Cut off on a world, before the way was dug out | some 3 months | 3.17 |
+| Nobody remembers | 15 h | 3.16 |
+| Under a false lord's mercy, until two of the same person fall ill | 48 h | 3.06 |
+| The same day, lived again | ten hours, for three months | 4.06 |
+| Before the fire reaches the village | 26 h | 4.09 |
+| Air left in a small craft adrift | some hours | 4.12 |
+| To be free of the light | two to three weeks | 4.18 |
+| Hidden by a great sun, without shields | one hour | 5.01 |
+| One held in the gate, before somebody dials | 48 h, by order | 5.14 |
+| 40 km with a stretcher, over broken ground | under nine hours | 5.16 |
+| A cargo ship, mended on the spot | two days | 5.17 |
+| An asteroid of 137 km, seen to fall | 11 days | 5.17 |
+| A gate fed from outside, before it bursts | about three days | 6.02 |
+| Alone with one other on a moon | over a month | 6.15 |
+| Digging out a gate, with a crowd's help | from noon to sunset | 6.20 |
+| Lost by ship, as far as could be told | 1,200 light years in one jump | 6.11 |
 
 ## Orders, and who gives them
 
@@ -52,3 +77,15 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **They do the harm themselves**, without knowing: a plant crushed, a guard broken, a disease of ours (2.06, 2.19). The season returns to mend it each time.
 - A friend is not who they seem: a hunter, a spy, a son (2.02, 2.08, 2.12).
 - Home itself is false: noticed by a chief out of character, a door that opens on a wall (2.04, 2.22).
+- **They are the bait**: an easy flying scout, a pretty beach on the camera, a friend's voice (3.07, 3.16, 3.14).
+- **Someone they let go free** did it again elsewhere: a whole people paid (3.11).
+- **Asked to take from friends**, one of them refuses and another seems to agree; friends find out (3.18).
+- **They helped the wrong side**, for what it offered (4.02). **They brought a harm without knowing**: a probe's radio, a probe in living water, a light in a cage (4.07, 4.19, 4.20).
+- **A people they had freed was left alone**, and paid (4.21).
+- **The gift was the trap** (4.16); the gear had an old master's order in it (4.12).
+- **They harmed a world by arriving** (5.05). **They were blamed for what they had prevented** (5.21). **They brought home what had killed a world** (5.19).
+- **A friend who suddenly gives much has somebody behind them** (5.09). **Thieves of our own had killed the keeper**, and said nothing until it was nearly too late (5.20).
+- **They freed some, and left a war** (5.07).
+- **The answer was in the first day's film**: a moon over the ruin, which nobody thought of for a month (6.15).
+- **They helped the first who asked**, who were the convicts; the "savages" in the wood were the crew (6.18).
+- **A warning made the thing happen** (6.21). **They searched a friend's tent**, and had to say so (6.10).

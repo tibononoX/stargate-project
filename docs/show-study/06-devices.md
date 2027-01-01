@@ -32,6 +32,38 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The exchange of bodies | Two people, two handles each: each wakes as the other | Both hold at once | Never back between the same two: one goes round by others | 2.17 |
 | The memory disc | What one remembers stands in the air as moving pictures | Pressed on the temple | It starts by itself, and it hurts | 2.22 |
 | The far-speaking ball | Talks over any distance | The size of a palm | Found on a spy | 2.08, 2.12 |
+| The page-turner | A tablet's pages turn, and something has come out | Touched | Made for one enemy, it does not know friends | 3.04 |
+| The teaching machines | What a child has learnt in twelve years is given to all | Tiny machines taken out of one head | The child is left with none | 3.05 |
+| The worlds' control | Turns the mirror from one version of the world to the next, a little different each time | A ring under the thumb | Switched off, one's own is lost among them all | 3.06 |
+| The mask | Another's face, voice and clothes | A disc on the chest, a piece on the sleeper | A certain steady tone | 3.14 |
+| The passenger | Shows itself, to some only, and wishes to taste everything | Nobody asked for it | It wants to live | 3.16 |
+| The great likeness | A god as tall as the trees, speaking over a camp | A ball on a stand, and a recording | Believed as long as nobody asks | 3.09 |
+| The healing light | Eyes burnt by a flash see again | A lamp of theirs | | 3.19 |
+| The skull | Who looks into its eyes steps out of the world: there, unseen and unheard, hands passing through things | Eyes, a little time | Only the same skull, in its own place, undoes it | 3.21 |
+| The thing that hides | A small box makes its owner vanish; a village of hunters lives by it | By hand | Stolen, they are prey | 3.18 |
+| The armbands | Runs, jumps, reads, hits as ten | Worn, and then they do not come off | Hunger and pride; they fall one day, perhaps behind a wall | 4.03 |
+| The altar of hours | Turns ten hours round | Stones moved on a table | Whoever stands by it alone remembers | 4.06 |
+| The chair of questions | Compares what one says with what one remembers | A disc on the brow | It finds a lie the liar does not know of | 4.05 |
+| The sleeper's jar | Keeps a master asleep for thousands of years | Sealed | One was cracked | 4.13 |
+| The amulet | A key to a wall in a temple of the desert | Held to the wall | Behind it, a weapon, and a ship under the sand | 4.13 |
+| The moving light | Peace, and no more wish for anything | Under its foot, a small thing with notches | Its hand-piece works near it alone | 4.18 |
+| The ship of a dead people | Carries all they were, and remakes a world for them | By an envoy one day old | It knows 2,634 things a world must have, and millions of worlds | 4.09 |
+| The plates that move one | Step on one, stand elsewhere | A public thing, as a tram | | 4.16 |
+| The green hand on the tree | Lights a dead fire, and calls the rings that lead down | One's hand laid on it | Who stands beside comes too | 5.06 |
+| The false friend | One is remembered by all as an old companion | A breath of something | Only those who were near | 5.04 |
+| The ring of the servant | The master takes one for his own man | A scratch | One gesture wrong, and he doubts | 5.15, 5.16 |
+| Tunnel crystals, by shape | Small square: a short straight; long: a long one; lozenge: up to the open | Pressed into the wall | The wrong one brings down the roof | 5.16 |
+| The four listeners | Hear a ship as it arrives, and warn those who would come | One in each direction, 40 km from the gate | Turned round, they call for help | 5.16 |
+| The flame that lives with its keeper | Burns in the chief's room as long as the guardian's keeper lives | A band on his wrist | One can lie with it | 5.20 |
+| The lock of sounds | A wall of force opens to notes and colours, a hundred patterns that change | Pillars with pieces of coloured glass | Two weeks by force, an hour by ear | 5.20 |
+| One's image sent | One stands and speaks elsewhere, and shots go through | A plate one must not step off | One sees nothing of where one really is | 5.22 |
+| The glowing pillar | Who touches it sees **animals of another layer**, as long as an arm, that fly and crawl through the walls: they are everywhere, and always were | A hand on it; then it goes from hand to hand | Its crystals in another order undo it, and a handshake carries that as well | 6.13 |
+| The cell that turns | The floor becomes a wall, the door is a hole far above | A plate outside | It falls with the power | 6.06 |
+| The web | Holds a person against the wall, and lets go what it is told to | The same | The same | 6.06 |
+| The arch and its stone | A way to the moon above, for an instant | A carved stone in a slot; its drawing shows a large circle, a small one, and a line | Leaves their weapons behind, and seemingly never opens the other way | 6.15 |
+| The machine that rewrites a body | Gives one the power to move things, another to hear thoughts; makes them ugly, and undone without the next sitting | A table of light one turns | In good hands it puts all back; they break it | 6.16 |
+| The room in a pillar | A pyramid's whole plan in the air, each door with its number | Signs on the wall | To be alone in it | 6.08 |
+| The bubble of slow or fast time | A hundred days inside for a day outside, or the reverse | A machine in a shell | From outside one sees only a stop | 6.12 |
 
 ## What they have in common
 

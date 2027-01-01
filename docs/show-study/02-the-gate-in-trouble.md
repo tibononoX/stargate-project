@@ -20,6 +20,16 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 | A world whose gate is only a door in | No DHD; food falls through once a day at the same hour | A power grown on the spot, and a friend's timetable remembered | 2.03 |
 | The world beyond is at a black hole's edge | The code arrives hundreds of times too slow; the picture is red and stands still | A shaped bomb makes the wormhole jump to another world; then it shuts | 2.16 |
 | The sun flares as one passes near it | One comes out at home, thirty years too early | The next flare, whose hour must be known; a few seconds early throws one far ahead | 2.21 |
+| One crystal taken out of the DHD | It lights, and does nothing. Nobody told them it was a trap | The one who took it gives it back, at a price | 3.07 |
+| A wall nobody sees closes round the gate; towers rise out of the ground | It flares blue, or red, where something hits it, for kilometres, and under the ground too | Someone at home asks for help from the other side of the lord's own world | 3.01, 3.07 |
+| A stone from the sky strikes near it | Dust, then a silence of weeks: it lies flat, under a skin of melted ground | Dug from both ends: a beam from the base, hands from above, with four hours of air | 3.17 |
+| The gate stands in the land of those who deny it exists | Lights in the night, small craft, a field round the camp | A young digger of the same people | 3.19 |
+| The last symbol will not hold | It fails at the seventh, for any address | Somewhere on the same world another gate is open; or the world one calls is caught in its own time | 4.06, 4.07 |
+| A gate that will not shut | Past its 38 minutes, for days. Something at the far side feeds it: a beam sent by a probe's own radio, or a world on fire | The far side is given what it wants; or the fire burns out | 4.07, 4.15 |
+| A bomber crashes on the far DHD while one is inside | At home, an error at each symbol | The gate is not used, whatever it costs, until a DHD without its master crystal is joined to it: the surface comes up with no burst, and he walks out. That DHD is lost | 5.14 |
+| A gate kept by two hidden cannons | Silence from the team | A small aircraft marks them, and two missiles go through | 5.20 |
+| An enemy feeds the gate from afar | A call with nobody in it, past the 38 minutes; the iris warm | The gate is taken out and thrown far into space; then his weapon is broken on his own world | 6.01, 6.02 |
+| The guards were let sleep on purpose | The escape is too easy | Somebody looks at the gate before all go to it | 6.21 |
 
 ## Buried, shut and destroyed
 
@@ -29,6 +39,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - It can be destroyed by the right bomb carried through it: a peace envoy once was one (1.15).
 - **A promise kept**: Abydos dug its gate out a year later, to the day (2.09). **A promise broken**: the Salish shut theirs for good after our people dug in secret (2.13).
 - Buried or not, its address may be lost: two thieves went through, the DHD's lights went out, and nobody had read the symbols (2.14).
+- **Under two thousand years of quakes**, and the DHD still beside it below (3.19). A village buried theirs after one visit of ours, out of fear of the demons' anger (3.08).
+- **Left unused in a dark store under sheets**: the town had taken it for an old work of art (3.11).
+- **Buried out of hatred for the god who came by it**, under slabs that curse him; three centuries later the people swear it is a tale (6.20).
 
 ## The iris, and the base's door
 
@@ -42,6 +55,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Small things get past it in time**: a large insect flew in before it shut, others burst on it (2.10). An arrow came through, and through the window (2.13).
 - **Whoever watches long enough can open it**: an unseen guest learnt the keys by looking; a lock for the hand's print followed (2.20).
 - Closed on the base's own opening, it holds back a black hole's pull for a while, then bends inward (2.16). The new one has trinium in it.
+- **The code is no proof of who carries it**: strangers came home with the faces of a team, and had the base by evening. Since then a certain tone is played at every return, and their address is locked (3.14).
+- A cat walked through it, shut, and people after her (3.15).
+- Three of those who called for help died on it, before they thought of calling by radio first (4.02).
+- Lit by a burning world behind the gate, it reddens and begins to give way (4.15).
 
 ## Tricks with a gate
 
@@ -57,6 +74,22 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **A gate lying flat in a crate**: it opens upward, and thieves jump down into it (2.14).
 - **The guest dials**, so that the host never learns where they live (2.12, 2.18).
 - The vortex is a weapon at close quarters: a guard pushed into it (2.09); prisoners stand in it hoping to leave, and only their feet are found (2.03).
+- **An old glider flown through it**, its wings nearly as wide as the ring (3.01).
+- **Goods left under a stone near the DHD**, for someone who passes later (3.18).
+- **A gate taken away by a beam** from under its own roof, and the spare one brought out of its store (3.22).
+- **A gate thrown into a star**, open to the world of the black hole: the star loses its hold on itself and bursts (4.22). It had to be thrown by a ship, and nobody will use it again.
+- **A small submarine sent through** to a world that is all sea. The open surface holds the water back (4.07).
+- **A note thrown through at the hour of a flare**, to oneself, years before: one line and a stain of blood (4.16).
+- **The day that begins again**: a machine ties fourteen gates together and turns ten hours round and round. Outside, three months go by (4.06).
+- **A gate made at home out of kitchen things**: small, for one person, for one address, once; then it burns out (5.03).
+- **Laid flat under a hovering harvester**, which pours a whole harvest down into it (5.10).
+- **Cut in the right second**, so that what is inside stays inside a sun (5.05).
+- **Given false addresses on purpose**, the first being a black hole's (5.10).
+- **Dialled in by the enemy to keep everyone there**, while his ships come (5.15).
+- **A figure of light sent through an open gate**, to threaten (6.01).
+- **Last through the gate, a charge on the DHD**, so that no one reads where they went (6.09).
+- **A false address left where a thief will read it**: it leads to a cell (6.18).
+- **The dead laid on a scaffold before the gate**: its opening burst takes them (6.09).
 
 ## Where the episodes disagree
 
