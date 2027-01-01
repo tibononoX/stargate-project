@@ -1,5 +1,6 @@
 //! Its showers, storms and flashes (docs/rust-weather-plan/04, "Cells"): they cover and rain as their climate asks, are the same from wherever they are asked for,
 //! and never flash twice in a neighbourhood within 900 ms.
+#![allow(clippy::unwrap_used)]
 use std::sync::Arc;
 
 use base::bytemuck::Zeroable;

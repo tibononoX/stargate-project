@@ -137,7 +137,7 @@ mod tests {
     #[test]
     fn only_near_the_ground_does_a_frame_make_them() {
         assert!(at_once(1.7) && at_once(-20.0) && !at_once(draw::rings::MADE_FROM));
-        assert!((draw::rings::MADE_FROM - THERE_FROM) / 11_000.0 > 3.0, "some seconds, falling at 11 km/s");
+        const { assert!((draw::rings::MADE_FROM - THERE_FROM) / 11_000.0 > 3.0, "some seconds, falling at 11 km/s") };
     }
     /// Painted again once its year has turned by a thousandth, either way, across the year's end too; not before.
     #[test]

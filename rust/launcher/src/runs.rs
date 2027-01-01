@@ -159,7 +159,7 @@ pub fn ended(home: &Home, branch: Branch, since: i64, code: Option<i32>) {
     // (Cut in the middle of a line: this one begins its own.)
     let first = if fs::read(&file).is_ok_and(|b| b.last().is_none_or(|b| *b == b'\n')) { "" } else { "\n" };
     if let Ok(mut f) = fs::OpenOptions::new().append(true).open(file) {
-        write!(f, "{first}{line}\n").ok();
+        writeln!(f, "{first}{line}").ok();
     }
 }
 

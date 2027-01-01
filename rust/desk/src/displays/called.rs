@@ -123,11 +123,9 @@ impl Called {
             self.came[k as usize] = true;
         }
         let was = self.order;
-        let mut n = 1;
         self.order[0] = k;
-        for o in was.into_iter().filter(|o| *o != k) {
+        for (n, o) in (1..).zip(was.into_iter().filter(|o| *o != k)) {
             self.order[n] = o;
-            n += 1;
         }
         self.hand = k;
         let mut out = 0;
