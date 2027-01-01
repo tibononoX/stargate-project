@@ -219,6 +219,10 @@ Counted in the lists still kept of the last three days, 190 that take pictures: 
   hour asked, the eye under water or ground, a picture nearly black or of one colour. By rays over the ground as `what` casts one, and by the picture read back. What it costs a view is measured first. The
   eye is never moved from a place somebody named without saying so.
 - **DG15, `shows "sea" "sand"`** after a `look`: not in view, that look has failed, at once, with what is there instead; the list goes on.
+  The jobs' side writes it in every list already, as a remark (`look surf.png "a beach" at 13 # shows "the sea" "sand"`; Tool - Overview app, 2027-01-01): read there too, after `look`, `film` and
+  `shot`, so that no list is written again.
+- **A beach is looked at along its shore** (the first job by it, world 3000: the place right, 8.441766S 77.721269E, the picture nearly all sea, its edge in a corner): land and sea both in view. And `what`
+  just after it said "no ground that way" over that sea: to be seen why.
 - **DG16, `--scout=<list>`**: the built game reads the list as `--reads` does, and seeks its places with no window and no card: there or not, where, its hours of day; a line for each fault, an exit code. Called
   by the check before the line, one at a time.
 - **No book of coordinates**: they go stale as the land moves. Lines that find good places are shared (`rust/looks`, done by `do "…"`), the scout telling which no longer hold.
