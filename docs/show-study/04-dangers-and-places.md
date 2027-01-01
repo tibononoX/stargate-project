@@ -76,6 +76,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | The sun's great burst, every 15,000 years | Ghosts in the corridors, whales from everywhere, instruments that drift | A shield held near the sun, like an umbrella: under an hour's notice | Atl 3.12 |
 | A moon that falls | A jolt, a window that cracks, doors on the void | To leave in the last shuttle and glide | Atl 3.16 |
 | Creatures in the air shafts | Slime, an open cocoon; the detector shows one, then it is behind | The belly is soft; do not split up | Atl 3.19 |
+| A crystal on a trunk | It glows, and draws the hand | It passes by touch, then through the lamps: the same bad dream for all, with a friend's face in it. To sleep nowhere near a wire; to take it home, where the trees light up to greet it | Atl 4.04 |
+| Everyone forgets | A headache, then names go, six hours later | A common weed's sap; notes on one's arm, a photograph with a word on it. Whoever had it as a child is safe | Atl 4.06 |
+| The thing under the soil | The ground stirs in a line | It follows warmth: a fire drawn aside; a spear; then it is dinner | Atl 4.07 |
+| Small darts in a ruin | A growl said to be a beast's | They spare whoever has the Ancients' blood, for it was a place to train in; a pendant laid in its place | Atl 4.14 |
+| Ground over old works | A field left fallow, four tremors a day | A rope with knots, a hook, somebody who knows one went | Atl 4.16 |
+| A storm of sand in the city's square | Wind under the door | Walk straight, four hundred metres, a friend's voice on the radio; cloth over one's mouth | Atl 4.20 |
 | A creature let in by our own cloaks | A harmless animal turned savage | To stop using them; to lure it, never to crawl after it at night | 10.05 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
@@ -128,6 +134,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **A room with furniture, in a cave**: torches that light by themselves, a table, a machine in the wall, a man standing asleep in the ice for a thousand years (10.11).
 - **Nine stones in a grid**: three are known, and their edges show where the grid lies, so the other places are worked out on the map and dug. The signs on them look like an address and are not; drawn as lines over a painted wall, they cross where the last
   stone is hidden. It ends with a pedestal: the nine set so that every line adds up to fifteen, or whoever lays his hands on it dies (Atl 1.16).
+- **A room on metal legs over an abyss**, part of a mine nobody works: one door opens on nothing, where a walkway fell, the other asks for a number in a script one half knows. Each tremor tilts it a little more. The way out is a gallery ten feet off, seen only when one hangs
+  over the drop (Atl 4.16).
 
 ## Creatures
 

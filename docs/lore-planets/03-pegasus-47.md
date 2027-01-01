@@ -7,7 +7,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | Name | Address | PoO | Canon glyphs | Biome | Flags | Notes |
 |---|---|---|---|---|---|---|
 | [177](https://www.gateworld.net/wiki/177) |  |  |  | plains\* |  | Farmers and fishermen in a village of streets on several levels, paid and watched by the Genii. |
-| [Asuras](https://www.gateworld.net/wiki/Asuras) |  |  | Pegasus 01-06-25-34-16-30 | rocky\* | `other_galaxy` | The world of the Asurans, machines the Ancients made: a city like Atlantis in a lake, inside a far greater city. |
+| [Asuras](https://www.gateworld.net/wiki/Asuras) |  |  | Pegasus 01-06-25-34-16-30 | rocky\* | `other_galaxy` | The world of the Asurans, machines the Ancients made: a city like Atlantis in a lake, inside a far greater city. It broke up (4.11): a field of stones. |
 | [Athos](https://www.gateworld.net/wiki/Athos) |  |  | Pegasus 10-07-34-26-28-20 | forest\* | `other_galaxy` | Athosian homeland, agrarian; ruins of an Ancient city near the village. |
 | [Belkan](https://www.gateworld.net/wiki/Belkan) |  |  |  | plains\* |  | A busy trading post. |
 | [Dagan](https://www.gateworld.net/wiki/Dagan) |  |  | Pegasus 15-03-24-15-05-31 | forest\* | `other_galaxy` | The Daganians; old name Sudaria; a monastery and Quindosim ruins. |
@@ -15,7 +15,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Eldred's planet](https://www.gateworld.net/wiki/Eldred's_planet) |  |  | Pegasus 02-08-11-32-05-? | forest\* | `other_galaxy` | Villages around a mostly buried Ancient city ship that fires drones. |
 | [Ford's outpost](https://www.gateworld.net/wiki/Ford's_outpost) |  |  | Pegasus 09-18-12-18-21-? | forest | `other_galaxy` | Plenty of plants and a cave network near the gate. |
 | [Genii homeworld](https://www.gateworld.net/wiki/Genii_homeworld) |  |  | Pegasus 36-15-13-24-03-23 | plains\* | `other_galaxy` | Farmers on the surface, a nuclear-age city in bunkers below. |
-| [Hoff](https://www.gateworld.net/wiki/Hoff) |  |  | Pegasus 31-24-09-26-15-05 | plains\* | `other_galaxy` | A city of book archives; the Hoffans' anti-Wraith drug. |
+| [Hoff](https://www.gateworld.net/wiki/Hoff) |  |  | Pegasus 31-24-09-26-15-05 | plains\* | `other_galaxy` | A city of book archives, the Hoffans' anti-Wraith drug; bombed since, a ruin children search. |
 | [Jenev](https://www.gateworld.net/wiki/Jenev) |  |  |  | plains\* |  | Polite people who want nothing to do with Atlantis. |
 | [Keturah's planet](https://www.gateworld.net/wiki/Keturah's_planet) |  |  |  | forest\* |  | Poor villagers, culled by the Wraith. |
 | [Lantea](https://www.gateworld.net/wiki/Lantea) |  |  | 19-21-02-16-15-08-20; Pegasus 11-17-13-22-09-01 | beach | `eight_chevrons` `other_galaxy` | Ocean world; Atlantis rose to its surface. |
@@ -23,15 +23,15 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [M1B-129](https://www.gateworld.net/wiki/M1B-129) |  |  | Pegasus 23-32-30-01-18-20 | forest | `other_galaxy` | Forest around the gate, a wide path; a Wraith machine in a cave makes people see what is not there. |
 | [M1K-439](https://www.gateworld.net/wiki/M1K-439) |  |  |  | jungle |  | Many waterfalls; considered for an Alpha Site. |
 | [M1M-316](https://www.gateworld.net/wiki/M1M-316) |  |  |  | jungle |  | Lush and seemingly empty, until a dinosaur-like beast appeared. |
-| [M35-117](https://www.gateworld.net/wiki/M35-117) |  |  |  | beach |  | New Lantea, where Atlantis was moved; five moons, often only two in sight. |
+| [M35-117](https://www.gateworld.net/wiki/M35-117) |  |  |  | beach |  | New Lantea, where Atlantis was moved; an ocean and one wooded land, five moons, often only two in sight. |
 | [M3A-716](https://www.gateworld.net/wiki/M3A-716) |  |  |  | tundra\* |  | On the outer edge of Pegasus, near the gate bridge. |
 | [M3B-242](https://www.gateworld.net/wiki/M3B-242) |  |  |  | rocky\* |  | On the outer edge of Pegasus, near the gate bridge. |
 | [M3D-293](https://www.gateworld.net/wiki/M3D-293) |  |  |  | heath\* |  | On the outer edge of Pegasus, near the gate bridge. |
 | [M3E-265](https://www.gateworld.net/wiki/M3E-265) |  |  |  | plains\* |  | On the outer edge of Pegasus, near the gate bridge. |
 | [M3R-428](https://www.gateworld.net/wiki/M3R-428) |  |  |  | rocky\* |  | Uninhabited; its gate orbits in space. |
-| [M3X-387](https://www.gateworld.net/wiki/M3X-387) |  |  |  | forest\* |  | A fear-feeding creature came back from it. |
+| [M3X-387](https://www.gateworld.net/wiki/M3X-387) |  |  |  | jungle |  | Crystals that glow on the tree trunks, and feed on fear; no word on it in the Ancients' book. |
 | [M4D-058](https://www.gateworld.net/wiki/M4D-058) |  |  | Pegasus 34-09-13-25-21-23 | plains\* | `other_galaxy` | Hallonans and Geldarans, two lands with a river between them, run as an Ancient experiment from Atlantis; its gate is in orbit. |
-| [M4F-788](https://www.gateworld.net/wiki/M4F-788) |  |  | Pegasus 07-13-21-?-?-05 | rocky\* | `other_galaxy` | Uninhabited; first link of the gate bridge to Midway. |
+| [M4F-788](https://www.gateworld.net/wiki/M4F-788) |  |  | Pegasus 07-13-21-?-?-05 | desert | `other_galaxy` | A desert canyon, uninhabited; first link of the gate bridge to Midway. |
 | [M4H-212](https://www.gateworld.net/wiki/M4H-212) |  |  |  | plains\* |  | Full of Genii spies. |
 | [M4X-337](https://www.gateworld.net/wiki/M4X-337) |  |  | Pegasus 02-05-15-08-31-33 | rocky | `other_galaxy` | A barren planet. |
 | [M5S-224](https://www.gateworld.net/wiki/M5S-224) |  |  |  | swamp\* |  | Home of fog-like non-corporeal beings; its gate draws power from them. |

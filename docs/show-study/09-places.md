@@ -81,6 +81,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | The hollow moon | A people with the machines of our 1960s | To keep a thousand when the rest were dead | The second shuttle, with the families, never left | It burned up | Atl 3.16 |
 | The drill on the sea's floor | The Ancients | The ground's heat | Left; its lamps come on as one nears | Whole, until the city tore its power out | Atl 3.18, 3.20 |
 | The tunnels under New Taranas | A people who hid | To hide | Gone before the newcomers; then somebody else used them | A maze, air shafts, a hatch in the ground | Atl 3.19 |
+| The works under the rock | The Wraith | To make soldiers by thousands, with stolen power | Forgotten; one still sleeps there | Halls of pods, miles across, until a ship fell on them | Atl 4.12 |
+| The lost warship | The Ancients | On patrol, ten thousand years ago | Its engine cracked: no one could live in it | It goes round a small star once in two hundred years, and still works | Atl 4.05 |
+| The ruin of the crown | The Ancients | To train those of their blood | It became a holy place where a queen must go alone | A pedestal, a guard of small darts | Atl 4.14 |
+| The mine on legs | The Genii | Ore | They left, twenty years ago | A room that hangs, galleries, a door to the open | Atl 4.16 |
+| The station between the galaxies | The people of Earth | To change from one string of gates to the other | Taken by storm | Nothing | Atl 4.17 |
 
 ## What makes them good
 

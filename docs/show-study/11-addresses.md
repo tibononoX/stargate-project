@@ -67,6 +67,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | A tracker's own signal: seven dots in the galaxy, each with its gate's address | Atl 3.04 |
 | On a steering table: worlds nobody had visited | Atl 3.15 |
 | Of an empty world with an ocean, looked for to land a city on | Atl 3.20 |
+| In the Ancients' book, among forty and more with no word beside them | Atl 4.04 |
+| From survivors, who bring the word of an enemy who wants to meet | Atl 4.08 |
+| From the log of a ship adrift | Atl 4.12 |
+| Seen for an instant from under a blindfold, as a guard dialled | Atl 4.19 |
+| Given by a prisoner, for a new life in another galaxy | Atl 4.19 |
+| Brought back from the future, of a place not yet used | Atl 4.20 |
 | Read in a light only the unseen can see | 9.18 |
 | Three names in a prophecy, with no signs: the first step only | 9.20 |
 | By a beacon hidden in a cake, carried by the one who runs back to his master | 9.16 |
@@ -106,6 +112,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | One's own, shown to a charming guest who is brought home | Atl 3.03 |
 | Never noted: the hunted man did not count his worlds, and walked into one a second time | Atl 3.04 |
 | The DHD that hides the trail: one dials again at once from the next world | Atl 3.19 |
+| A false one, given to those who hold a knife: it leads to an empty world | Atl 4.07 |
+| One's word to pass a gate, read from a gate one goes through | Atl 4.17 |
 
 ## What it means
 

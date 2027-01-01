@@ -21,6 +21,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Shut the tavern's doors at dusk and count who is missing; drinks are free for whoever will hunt the beast (Atl 2.07). Bring half the harvest in carts to soldiers who find it too little (Atl 2.15). Lay an old woman who died of old age in a ring of stones, the gate's
   likeness, and sing: it is so rare there that it is a feast (Atl 2.13).
 - Drink tea for a dead father on his day: never alone, another pours (Atl 3.14). Wear one's hair as the oracle liked it, ride bicycles with one great wheel, watch pictures turn in a drum (Atl 3.15).
+- Wait at the gate for a bride nobody has seen yet (Atl 4.03). Send a child ten days alone into the woods, to come back grown (Atl 4.07). Give a pendant to someone one thinks well of (Atl 4.18). Paint the queen's great deed for the throne room, with the queen alone as its
+  hero (Atl 4.14). Bet on whether the strangers will get out of the hole, and tell no grown-up, since one is not allowed to play there (Atl 4.16).
 
 ## What they need and fear
 
@@ -73,6 +75,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Villagers with a hero | To be saved each time | That he leaves. They wait for him with the raiders before them | Atl 3.13 |
 | Two lands with a river between | Coal; wood for beans | The other one; a basket of fruit was taken for an insult | Atl 3.15 |
 | People kept asleep for centuries | Their families, who did not get there | To learn it | Atl 3.16 |
+| Those who live in ships | A new ship; room for children | To have to leave some behind on the ground, as they once did | Atl 4.05 |
+| Miners on shaking ground | Air for their lungs; what was taken from them | That the next strangers use them too | Atl 4.16 |
+| Villages that fall ill, with no road between them | To know why. It was put in their water, to starve those who feed on them | Strangers; each other | Atl 4.18 |
 
 ## What they ask of a stranger
 
@@ -99,6 +104,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - **Spies for one people live on many worlds**, and a trader's radio passes on what a guest let slip (Atl 1.10, 1.16).
 - **Pictures with a reward**, in a dozen tongues, on as many worlds. The maid of the inn runs after one: "you left this behind", and it is a bag with one's own face in it (Atl 2.17).
 - **In the tavern**: weapons stay at the door, an old comrade tells stories upstairs, a dealer asks what one has to trade, and one's own stolen goods are on the table (Atl 2.06, 2.10).
+- By the jewels of the missing, on a stall: the seller had them from a dealer, who had them from the place where the dead are thrown (Atl 4.18). By rumour: a hunted man seven feet tall, a people who live in the city of the Ancients (Atl 4.03). By one's clothes: they are known
+  everywhere now as those who do good and would hurt no one, and a rogue counts on it (Atl 4.18).
+- In some taverns nobody sells news, and they say so (Atl 4.19).
 
 ## How trust is won
 
@@ -141,6 +149,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Coming back for everyone, when one could have left with the ship | Atl 2.19 |
 | Two prisoners who cannot see each other, talking through a wall | Atl 3.07 |
 | Showing two rulers their war's end on the table, so that they feel it | Atl 3.15 |
+| Walking beside a girl of thirteen whom no one else believes, and letting her have the glory | Atl 4.14 |
+| Taking the copy of a dead friend for the friend he remembers being | Atl 4.19 |
 
 ## How it is lost
 

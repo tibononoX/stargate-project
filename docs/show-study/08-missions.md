@@ -83,6 +83,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | Word by radio from a team at work in a station | every hour | Atl 3.16 |
 | A team late before another goes to look | six hours | Atl 3.09 |
 | From one galaxy to the other by the string of gates | a little over 30 minutes | Atl 3.10 |
+| Quarantine in the station half way | a day | Atl 4.08, 4.17 |
+| Before anybody missed three who had gone for an hour's walk | five hours | Atl 4.16 |
+| From a gate in orbit to a lost ship, by small ship at full speed | five hours | Atl 4.05 |
 
 ## Orders, and who gives them
 
@@ -132,3 +135,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **The call is a lure**: a stolen code asks for a meeting (Atl 3.07); a dead man's voice says all is well, we have only moved (Atl 3.19).
 - **What one did for the best comes back**: prisoners made human and lied to (Atl 3.02); an old ally who sold a people's address (Atl 3.19); a strike that brings the gun (Atl 3.20).
 - **The enemy reads one's mind, so one tells one's friends a false plan** and lets him find it (Atl 3.11, 3.18).
+- **One comes late to a friend's village**: the fire is out, the radio lies there calling, and no one was due to look before the next day (Atl 4.07).
+- **Home is not home**: friends a shade too even, a gate "broken" for a week, clouds that never part to show the stars. A cut that closes at once settles it (Atl 4.10).
+- **A world warned does not believe it**: a trader they know has to be asked to speak to them, and two thousand stay (Atl 4.11).
+- **The dream that calls for help is the trap** (Atl 4.18); the file left open starts a count, and the building comes down (Atl 4.20).

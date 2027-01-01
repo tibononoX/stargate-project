@@ -44,6 +44,20 @@ Where: what the gate stands in. First: what the team notices on stepping out. Wh
 | M4D-058, Atl 3.15 | In orbit, beside a hundred small satellites in a square | Two lands with a river between them | One has airships and telescopes, the other chain mail; a mine under the border | The two, and whoever has been giving them orders |
 | The hollow moon's, Atl 3.16 | In orbit | A bare moon, quite low, with a hangar door | Below it, ruins under plants, a desert; its people bombed it themselves | The moon falls |
 | New Taranas, Atl 3.19 | Two km from the town, by a wood | Houses of stone, full of things, and nobody | Tunnels of an older people under it | What was bred there |
+| M35-117, the city's second sea, Atl 4.02, 4.04, 4.06 | None before the city came | A ring of wave as the city lands | All ocean but for one land with forests; five moons, two of them in sight | A great venomous snake; an illness in the woods; storms high in the air that upset the city |
+| The bride's village, Atl 4.03 | Not told | A man runs up, thinking one brings his bride | A tavern | The boasts told at the tavern reach the Wraith |
+| M3X-387, Atl 4.04 | In a jungle, at night | Ten minutes of flying, and nothing alive | Crystals that glow on the trunks; the Ancients' book has no word on it | The crystals |
+| The tropical tribe's, Atl 4.05 | In orbit | Mud huts, blowpipes, a mild people | | What waits by the gate, above |
+| New Athos, Atl 4.07 | Some way off, through woods | The village whole, and nobody in it | A river with a rope bridge, cliffs, a hunters' hide, a store of weapons | Men who eat men; a beast under the soil, drawn by warmth |
+| The Vadeenans', Atl 4.08 | Not told | A crowd that smiles, and waited for just these four | Caves in the mountains of the north | None: they saw it come |
+| The Asurans', Atl 4.11 | | | It broke up: a field of stones where it was | It is struck off the list |
+| The hidden works, Atl 4.12 | In orbit | Bare rock, a door in it, no guard | A moon to hide a ship behind; halls of pods for miles | One who sleeps in a chair |
+| Harmony's, Atl 4.14 | Not told | Wine on a terrace | A castle, fields, a forest, a ravine whose bridge is gone, a ruin a day away | A swarm in the ruin; men hired to kill |
+| M5V-801, Atl 4.16 | In fields, an hour's walk on a cart track | A cart track, a field left fallow | Mining country that trembles four times a day | The ground itself, hollow with old works |
+| M4F-788, Atl 4.17 | In a desert canyon | Cables tied to the DHD | The last gate at the galaxy's edge; nobody lives there | Who tied them |
+| Croya, M2S-181, Atl 4.18 | Across a field | Stalls in the open: baskets, lamps, old jewels | | A flyer, and a dealer who was paid |
+| Hoff, again, Atl 4.18 | | Houses bombed open | A library with its shelves down, and children who pick through it | Nothing any more |
+| The dead city of Atl 4.19 | | Empty streets, a great store house | Emptied by the Wraith, and forgotten by everyone | Somebody who wanted it forgotten |
 
 ## What they have in common
 
@@ -54,3 +68,5 @@ Where: what the gate stands in. First: what the team notices on stepping out. Wh
 - **The first sight lies, or is a question**: food on a fire and nobody (Atl 2.05), a village with its lamps lit and its doors shut (Atl 2.07), a tower in a forest (Atl 2.15).
 - **What the Ancients left still works, and nobody there knows how**: a gun, a shield on a volcano, a chair. Used without knowing, it ends the world it was to guard (Atl 2.06, 2.19).
 - **Silence is the worst first sight**: a probe that sees nothing wrong, and a town where all is in its place but the people (Atl 3.09, 3.19).
+- **No word at all in the book is a word**: more than forty addresses stand there with nothing beside them; either there was nothing to tell, or something not to be told (Atl 4.04).
+- **The second visit tells more than the first**: Hoff and New Athos were friends' homes, and are empty now (Atl 4.07, 4.18).
