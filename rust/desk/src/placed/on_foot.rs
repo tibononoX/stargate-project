@@ -1,6 +1,7 @@
 //! One's own places on foot (docs/rust-plan/31-the-maps/05-marks.md): one made by looking at it, and those the compass has beside where one goes, the gate among them:
 //! the way back. Nothing of them in the view itself: "use the compass" (the owner, 2026-12-29).
 use base::glam::Vec3;
+use sim::places::store::Mark;
 use sim::places::{Place, Spot, V3, between};
 use sim::way::What;
 use sound::hides::Thing;
@@ -116,7 +117,7 @@ impl Flown {
         let ray = (up.map(|v| v * (r + from[1])), core::array::from_fn(|c| (0..3).map(|k| frame[k][c] * way[k]).sum()));
         Some((ray, stops.is_finite().then_some(stops)))
     }
-    /// What the compass has beside where one goes: the gate, then the nearest of the marks one chose, and the one just made. `bearing`: of a way from the planet's middle.
+    /// What the compass has beside where one goes: the gate, the mark just made, then the nearest of those one chose. `bearing`: of a way from the planet's middle.
     pub(crate) fn beside(&self, bearing: impl Fn(V3) -> f64) -> [Option<Beside>; KEPT] {
         let mut kept = [None; KEPT];
         let (place, r, here) = (self.over.place(), self.over.radius(), stands_at(self));
@@ -128,19 +129,29 @@ impl Flown {
         }
         let which = place.mapped.facts.which;
         let marks = &self.placed.marks;
-        let just = self.placed.said.and_then(|s| s.0).and_then(|id| marks.get(id)).filter(|m| !m.shown);
-        for m in marks.shown_on(sim::places::Key::Gate(which.seed), &self.placed.body).chain(just) {
-            let Some(Spot::On { lat, lon, .. }) = m.place.spot.filter(|_| to != Some(What::Mark(m.id))) else { continue };
+        let just = self.placed.said.and_then(|s| s.0);
+        let told = |m: &Mark| {
+            let Some(Spot::On { lat, lon, .. }) = m.place.spot.filter(|_| to != Some(What::Mark(m.id))) else { return None };
             let way = way_at(place, [lat, lon]);
-            let mut one = Some(Beside { id: Some(m.id), bearing: bearing(way), far: between(way, here, r), sign: Sign::Mark(m.icon) });
-            // (Each in its order, the farthest falling out at the end.)
-            for k in &mut kept[1..] {
-                if one.is_some_and(|o| k.is_none_or(|k| o.far < k.far)) {
-                    core::mem::swap(k, &mut one);
-                }
+            Some(Beside { id: Some(m.id), bearing: bearing(way), far: between(way, here, r), sign: Sign::Mark(m.icon) })
+        };
+        // (The one just made has its own place: however far it is, and however many are nearer.)
+        kept[1] = just.and_then(|id| marks.get(id)).and_then(told);
+        for m in marks.shown_on(sim::places::Key::Gate(which.seed), &self.placed.body).filter(|m| just != Some(m.id)) {
+            if let Some(one) = told(m) {
+                put_in(&mut kept[2..], one);
             }
         }
         kept
+    }
+}
+/// One more among the nearest, in their order; the farthest falls out where there is no room.
+fn put_in(kept: &mut [Option<Beside>], one: Beside) {
+    let mut one = Some(one);
+    for k in kept {
+        if one.is_some_and(|o| k.is_none_or(|k| o.far < k.far)) {
+            core::mem::swap(k, &mut one);
+        }
     }
 }
 
@@ -148,6 +159,15 @@ impl Flown {
 mod tests {
     use super::*;
 
+    /// Of more marks than the compass has room for, the nearest are kept, in their order.
+    #[test]
+    fn the_nearest_marks_are_kept() {
+        let mut kept = [None; 3];
+        for far in [50.0, 10.0, 40.0, 20.0, 30.0, 60.0] {
+            put_in(&mut kept, Beside { id: None, bearing: 0.0, far, sign: Sign::Gate });
+        }
+        assert_eq!(kept.map(|k| k.map(|k| k.far)), [Some(10.0), Some(20.0), Some(30.0)]);
+    }
     /// A look stops at what stands in its way, goes through the gate's ring where nothing fills it, and is not stopped by what it is in.
     #[test]
     fn a_look_stops_at_what_stands_in_its_way() {

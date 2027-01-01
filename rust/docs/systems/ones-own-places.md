@@ -40,7 +40,7 @@ itself, lent to the screens; the 32 nearest of the world one is on, each with ho
 
 - **On foot** (`on_foot.rs`, 2027-01-01): a key (P) marks what the middle of the view is on, from his own head on: the ground, by the same job as from a ship, or what stands before it (a tree, a boulder, the
   gate, the ship: `between::things_in`, `Forest::stands_near`). In a cave, where he stands. The corner says its name for 8 s, or that nothing was there.
-- **On the compass** (`Flown::beside`, `ui::ground::Beside`): the gate, 25 m off or more, then the eight nearest of the marks put there from their card (`Mark::shown`); fainter than where one goes, the one faced named. Never in the view itself.
+- **On the compass** (`Flown::beside`, `ui::ground::Beside`): the gate, 25 m off or more, the mark just made, then the eight nearest of the marks put there from their card (`Mark::shown`); fainter than where one goes, the one faced named. Never in the view itself.
 
 ## What is modular
 
@@ -54,7 +54,7 @@ An icon: a line of `Icon` (`sim/src/places/store.rs`) and its lines in `marked.r
 - The marks of before are moved, a world's at a time: `the_marks_of_before_are_read_by_world`.
 - A place marked on a ball is seen where it was marked: `a_mark_is_made_and_seen_on_the_planet_s_ball`. The ground's window and the look through it agree: `the_window_and_the_way_through_it_agree`.
 - A mark is made once a press, on foot alone: `a_place_is_marked_once_a_press_on_foot`; a look stops at what stands in its way: `a_look_stops_at_what_stands_in_its_way`.
-- Those put on the compass are had by their body: `marks_shown_on_foot_are_had_by_their_body`; the one faced alone is named: `the_place_faced_is_named`.
+- Those put on the compass are had by their body: `marks_shown_on_foot_are_had_by_their_body`; the one faced alone is named: `the_place_faced_is_named`; the nearest are kept: `the_nearest_marks_are_kept`. A level look reaches far: `a_level_look_meets_the_land_far_off`.
 - Those over one another are shown as one, with their count: `those_over_one_another_are_shown_as_one`. Every icon its own: `twelve_icons_each_its_own`.
 - On a ship, the one picked stays as the nearest change: `the_mark_picked_stays_as_the_nearest_change`.
 - A moon neared stays drawn, and the gate's world is another's from it: `a_moon_neared_stays_and_the_gate_s_world_is_asked_for_from_it`.

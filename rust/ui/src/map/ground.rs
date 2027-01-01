@@ -72,8 +72,8 @@ pub struct Compass {
     pub to: Option<Pointed>,
     pub beside: [Option<Beside>; KEPT],
 }
-/// So many at the most beside where one goes: the gate, then the nearest of one's marks.
-pub const KEPT: usize = 9;
+/// So many at the most beside where one goes: the gate, the mark just made, then the nearest of one's marks.
+pub const KEPT: usize = 10;
 /// A place the compass has besides: a mark by its number, the gate by none; its way (degrees) and how far, m; what it is shown by.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Beside {
