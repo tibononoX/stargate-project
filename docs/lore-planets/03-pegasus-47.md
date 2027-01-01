@@ -67,7 +67,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 
 | Name | Address | PoO | Canon glyphs | Biome | Flags | Notes |
 |---|---|---|---|---|---|---|
-| [Cloverdale planet](https://www.gateworld.net/wiki/Cloverdale_planet) |  |  | Destiny 01-13-17-19-?-? | jungle\* | `other_galaxy` | Aggressive half-plant, half-animal creatures spread spores. |
+| [Cloverdale planet](https://www.gateworld.net/wiki/Cloverdale_planet) |  |  | Destiny 01-13-17-19-?-? | plains | `other_galaxy` | A sea of white flowers to the horizon, by a wood. Under it, a root that feels steps and stings; what it leaves on the skin grows. |
 | [Lime planet](https://www.gateworld.net/wiki/Lime_planet) |  |  | Destiny 07-08-14-17-32-?-33 | desert | `other_galaxy` | Desert with a dry lake bed full of lime; a dust-devil life form. |
 | [Pulsar planet](https://www.gateworld.net/wiki/Pulsar_planet) |  |  | Destiny 04-17-23-32-36-? | rocky | `other_galaxy` | A desolate world near a pulsar. |
 | [Water planet](https://www.gateworld.net/wiki/Water_planet) |  |  | Destiny 15-31-08-22-35-29 | ice (hostile) | `other_galaxy` | Frozen waste: thin air of ~95% CO₂, −47 °C by the gate, ammonia in the ice, frequent quakes. |

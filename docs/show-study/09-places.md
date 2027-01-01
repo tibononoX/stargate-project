@@ -90,6 +90,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | The works under the ice | The same man | To break every enemy ship that jumps | Left, for what it did to the gates | It still works | Atl 5.10 |
 | The works under the village | One who made creatures | Out of sight, in caves | He did not come back; the sleepers were let out by a man who looked for his wife | Pods, a second room, a gallery to the well | Atl 5.07 |
 | The shrine of Talus | Not known | Where the stone is | The old were brought there from many worlds | The cave, the waterfall before it | Atl 5.06 |
+| The archive of Novus | A people of two countries | To keep all they knew, deep under their city | A black hole nears: they left in great slow ships | Thousands of films, schoolbooks, a diary two thousand years old, stores, a lift with its music | Uni 2.18 |
+| The field of wrecks | Two peoples of ships | A last battle | One side was destroyed, the other only fell asleep | Hundreds of hulls; a computer can put the pieces together and show the fight | Uni 2.10 |
 
 ## What makes them good
 
