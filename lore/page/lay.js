@@ -1,16 +1,16 @@
-// Where each entry of the net map stands. Those tied together draw near, all push each other away, and each volume keeps to its own side; the same lore always gives the same map.
+// Where each entry of the net map stands. Those tied together draw near, all push each other away, and each people keeps to its own side; the same lore always gives the same map.
 
-/** nodes: { r, group }, r its size; links: [one, other, how much]; gives [x, y] for each, none over another. */
+/** nodes: { r, group }, r its size, group which side it keeps to (-1: none); links: [one, other, how much]; gives [x, y] for each, none over another. */
 export function lay(nodes, links, groups, wide = 1.75) {
   const n = nodes.length;
   const [x, y, vx, vy] = [0, 1, 2, 3].map(() => new Float64Array(n));
   const far = 17 * Math.sqrt(n);
-  const home = (g) => [Math.sin((g / groups) * 2 * Math.PI) * far, -Math.cos((g / groups) * 2 * Math.PI) * far];
+  const home = (g) => g < 0 ? [0, 0] : [Math.sin((g / groups) * 2 * Math.PI) * far, -Math.cos((g / groups) * 2 * Math.PI) * far];
   const many = new Float64Array(n);
   const r = Float64Array.from(nodes, (o) => o.r);
   for (const [a, b] of links) many[a]++, many[b]++;
   nodes.forEach((o, i) => {
-    // (Each begins at its volume's place, on a spiral round it, so nothing is left to chance.)
+    // (Each begins at its people's place, on a spiral round it, so nothing is left to chance.)
     const [hx, hy] = home(o.group);
     x[i] = hx * 0.7 + Math.cos(i * 2.4) * 5 * Math.sqrt(i + 1);
     y[i] = hy * 0.7 + Math.sin(i * 2.4) * 5 * Math.sqrt(i + 1);
@@ -31,8 +31,9 @@ export function lay(nodes, links, groups, wide = 1.75) {
         vy[j] -= dy * push;
       }
       const [hx, hy] = home(nodes[i].group);
-      vx[i] += (hx - x[i]) * 0.06 * heat;
-      vy[i] += (hy - y[i]) * 0.06 * heat;
+      const hold = nodes[i].group < 0 ? 0.015 : 0.08;
+      vx[i] += (hx - x[i]) * hold * heat;
+      vy[i] += (hy - y[i]) * hold * heat;
     }
     for (const [a, b, much] of links) {
       const dx = x[b] - x[a];
@@ -63,14 +64,14 @@ function spread(at, much) {
   const n = at.length;
   const order = [...at.keys()].sort((a, b) => at[a] - at[b]);
   const [least, most] = [at[order[0]], at[order[n - 1]]];
-  const size = 27 * Math.sqrt(n) * much;
+  const size = 46 * Math.sqrt(n) * much;
   order
     .map((i, k) => [i, ((at[i] - least) / (most - least || 1) + k / Math.max(1, n - 1)) / 2 - 0.5])
     .forEach(([i, s]) => (at[i] = s * size));
 }
 
 /** Those that still touch are parted, a little more at each round, until none does. */
-function apart(r, x, y, gap = 4) {
+function apart(r, x, y, gap = 13) {
   const n = r.length;
   for (let t = 0, again = true; again && t < 400; t++) {
     again = false;

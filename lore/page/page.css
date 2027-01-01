@@ -145,11 +145,13 @@ aside h3 small { color: var(--second); font: 500 0.95rem Chakra, sans-serif; }
 .net .tools { display: flex; gap: 0.4rem; margin-left: auto; padding: 0; border: 0; }
 .tools button { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--line); }
 .tools button:hover { background: #0b4056; }
-.picks { display: flex; gap: 0.3rem; overflow-x: auto; scrollbar-width: none; }
+.picks { display: flex; flex-direction: column; gap: 0.2rem; }
+.races, .kinds { display: flex; gap: 0.2rem; overflow-x: auto; scrollbar-width: none; }
+.picks i { width: 0.75rem; height: 0.75rem; border-radius: 50%; }
 .picks button { display: flex; flex: none; align-items: center; gap: 0.4rem; padding: 0.15rem 0.55rem; border-bottom: 2px solid transparent; color: var(--second); font-size: 0.92rem; }
-.picks svg { width: 1.1rem; height: 1.1rem; stroke: var(--own); }
+.picks svg { width: 1.1rem; height: 1.1rem; stroke: var(--second); }
 .picks button:hover { color: #fff; background: var(--veil); }
-.picks [aria-pressed='true'] { color: #fff; border-color: var(--own); background: #0b4056; }
+.picks [aria-pressed='true'] { color: #fff; border-color: var(--cyan); background: #0b4056; }
 .sea { position: relative; flex: 1; min-height: 0; border: 1px solid var(--faint); background: #01070d66; }
 .sea canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .sea canvas.on { cursor: pointer; }
@@ -230,7 +232,7 @@ aside h3 small { color: var(--second); font: 500 0.95rem Chakra, sans-serif; }
   body.timed #list, body.netted #list { display: none; }
   .netted #entry { grid-column: 2 / -1; padding-bottom: 0; overflow: hidden; mask-image: none; }
   .net { height: 100%; min-height: 0; }
-  .picks { flex-wrap: wrap; gap: 0.2rem; }
+  .races, .kinds { flex-wrap: wrap; }
   .netted .onnet { display: inline; }
   .timed #entry { grid-column: 2 / -1; mask-image: linear-gradient(#000 calc(100% - var(--under)), transparent); }
   #entry { padding: 0 1rem 1rem 1.6rem; border-left: 3px solid var(--line); container: entry / inline-size; }

@@ -36,7 +36,7 @@ describe('a line of the lore', () => {
     expect(of('jack-oak').facts[0]).toEqual(['Killed ', ['ra', 'Re'], ', in ', ['the-city', 'the city'], '.', { from: ['1.01'] }]);
     expect(of('1-01').facts[0]).toEqual([['ra', 'Ra'], ' is dead; the city too.']);
     expect(of('ra').by).toEqual(['the-city', 'jack-oak', '1-01', 'abydos']);
-    expect(of('1-01').by).toEqual(['ra', 'the-city', 'jack-oak']);
+    expect(of('1-01').by).toEqual(['ra', 'the-city', 'oak-the-tale', 'seens', 'seen', 'jack-oak']);
     expect(of('jack-oak').by).toEqual(['ra']);
     expect(lore.episodes).toEqual({ '1.01': '1-01', '1.02': '1-01', 'Film 1994': 'film-1994' });
   });
@@ -126,12 +126,25 @@ it('has a net map that is the same each time, none of its entries over another',
   for (const [i, [x, y]] of at.entries()) for (let j = 0; j < i; j++) expect(Math.hypot(x - at[j]![0], y - at[j]![1])).toBeGreaterThan(nodes[i]!.r + nodes[j]!.r);
 });
 
+it('colours the net map by whose each entry is: every people found, nobody of a volume of peoples left out', async () => {
+  const { RACES, raceOf } = (await import(new URL('../../lore/page/races.js', import.meta.url).href)) as { RACES: [string, string][]; raceOf: (volume: string, section: string, name: string) => number };
+  const lore = loreOf()!;
+  const all = lore.entries.map((e) => ({ e, v: lore.volumes[e.volume]! })).filter(({ v }) => !v.key.startsWith('episodes'));
+  const whose = all.map(({ e, v }) => RACES[raceOf(v.key, v.sections[e.section]!, e.name)]![0]);
+  for (const [name] of RACES) expect(whose.filter((w) => w === name).length, name).toBeGreaterThan(9);
+  expect(new Set(RACES.map(([, colour]) => colour)).size).toBe(RACES.length);
+  const peoples = /^(ancients|goauld|jaffa|other-peoples|earth|human)/;
+  expect(all.filter(({ v }, i) => peoples.test(v.key) && whose[i] === 'No one people').map(({ e }) => e.name)).toEqual([]);
+  for (const [name, people] of [['Thor', 'Asgard'], ['Anubis', "Goa'uld"], ['Todd', 'Wraith'], ['Asurans', 'Replicators'], ['Ronon Dex', 'Pegasus'], ['Selmak', "Tok'ra"]])
+    expect(whose[all.findIndex(({ e }) => e.name === name)], name).toBe(people);
+});
+
 it('is given by the site at /lore, with all it loads, and kept by no search engine', async () => {
   const { app } = testApp();
   const page = await request(app).get('/lore');
   expect([page.status, page.headers['x-robots-tag']]).toEqual([200, 'noindex, nofollow, noarchive']);
   for (const [, file] of page.text.matchAll(/"(\/lore\/still\/[^"]+)"/g)) expect((await request(app).get(file!)).status, file).toBe(200);
-  for (const file of ['page.js', 'times.js', 'ties.js', 'net.js']) {
+  for (const file of ['page.js', 'times.js', 'ties.js', 'net.js', 'races.js']) {
     const code = await request(app).get(`/lore/still/${file}`);
     for (const [, other] of code.text.matchAll(/from '\.\/([^']+)'/g)) expect((await request(app).get(`/lore/still/${other}`)).status, other).toBe(200);
   }

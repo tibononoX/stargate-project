@@ -1,13 +1,12 @@
-// The net map: every entry another one's words lead to, and every such link, drawn at once. Point at one and its own links light up; press it and the rest goes dark; press a volume and it stands alone.
-// Near, it shows more names; far, those most is tied to alone.
+// The net map: every entry another one's words lead to, and every such link, drawn at once. Point at one and its own links light up; press it and the rest goes dark; press a people or a subject and it stands alone.
+// Its colour tells whose it is, its drawing what it is. Near, it shows more names; far, those most is tied to alone.
 import { lay } from './lay.js';
 import { byId, drawingOf, icon, iconOf, link, lore, made, words } from './make.js';
+import { RACES, raceOf } from './races.js';
 import { knots } from './ties.js';
 
-/** What a volume is of, by its colour: who, things, or places and ways (three that can be told apart by whoever does not see every colour; the icons tell the rest). */
-const COLOURS = ['#338ced', '#d28e05', '#00a888'];
-const familyOf = (key) => (/^(devices|ships)/.test(key) ? 1 : /^(words|the-gate|what-is|worlds)/.test(key) ? 2 : 0);
-const FAMILIES = ['who', 'things', 'places and ways'];
+/** The peoples in the order they stand round the map, those who met side by side. */
+const ROUND = ["Goa'uld", "Tok'ra", 'Human worlds', 'Earth', 'Asgard', 'Replicators', 'Other beings', 'Pegasus', 'Wraith', 'Ancients', 'Ori', 'Jaffa'].map((n) => RACES.findIndex(([name]) => name === n));
 
 let made1 = null;
 /** The map's own, worked out once: its nodes with where each stands, its links, and for each node those it is tied to, the closest first. */
@@ -22,10 +21,12 @@ export function map() {
   const volumes = [...new Set(ids.map((id) => byId.get(id).volume))].sort((a, b) => a - b);
   const nodes = ids.map((id, i) => {
     const e = byId.get(id);
-    return { e, r: 3.5 + 2.3 * Math.sqrt(near[i].length), group: volumes.indexOf(e.volume), family: familyOf(lore.volumes[e.volume].key), near: near[i].sort((a, b) => b[1] - a[1]).map(([j]) => j) };
+    return { e, r: 3.5 + 2.3 * Math.sqrt(near[i].length), volume: e.volume, race: raceOf(lore.volumes[e.volume].key, lore.volumes[e.volume].sections[e.section], e.name), near: near[i].sort((a, b) => b[1] - a[1]).map(([j]) => j) };
   });
+  // (Each people keeps to a side of its own; what is no one people's goes where its links take it.)
+  for (const o of nodes) o.group = ROUND.indexOf(o.race);
   // (As wide for its height as the screen it is drawn on.)
-  lay(nodes, links, volumes.length, innerWidth < innerHeight ? 0.75 : 1.75).forEach(([x, y], i) => Object.assign(nodes[i], { x, y }));
+  lay(nodes, links, ROUND.length, innerWidth < innerHeight ? 0.75 : 1.75).forEach(([x, y], i) => Object.assign(nodes[i], { x, y }));
   // (Those most is tied to are named first.)
   const first = nodes.map((_, i) => i).sort((a, b) => nodes[b].near.length - nodes[a].near.length);
   return (made1 = { nodes, links, at, first, volumes });
@@ -52,7 +53,7 @@ export function small(canvas) {
   for (const [a, b] of links) on.moveTo(...at(nodes[a])), on.lineTo(...at(nodes[b]));
   on.stroke();
   for (const o of nodes) {
-    on.fillStyle = COLOURS[o.family];
+    on.fillStyle = RACES[o.race][1];
     on.beginPath();
     on.arc(...at(o), Math.max(0.8, o.r * v.k), 0, 7);
     on.fill();
@@ -98,21 +99,22 @@ export function net(into, back, press) {
     on.clearRect(0, 0, w, h);
     const lit = over ?? chosen;
     const ring = lit === null ? null : new Set([lit, ...nodes[lit].near]);
-    const shown = (i) => (ring ? ring.has(i) : only === null || nodes[i].group === only);
+    const shown = (i) => (ring ? ring.has(i) : only === null || only.has(nodes[i]));
     const seen = (o, edge = 60) => Math.abs(toX(o.x) - w / 2) < w / 2 + edge && Math.abs(toY(o.y) - h / 2) < h / 2 + edge;
-    for (const bright of [false, true]) {
+    // (From afar a long link is fainter than a short one, or they hide all that lies under them.)
+    for (const [bright, long] of [[false, true], [false, false], [true, false]]) {
       on.beginPath();
       for (const [a, b] of links) {
-        const is = lit === null ? only !== null && (nodes[a].group === only || nodes[b].group === only) : a === lit || b === lit;
-        if (is !== bright) continue;
+        const is = lit === null ? only !== null && (only.has(nodes[a]) || only.has(nodes[b])) : a === lit || b === lit;
+        if (is !== bright || (!is && Math.hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y) > 260 !== long)) continue;
         on.moveTo(toX(nodes[a].x), toY(nodes[a].y));
         on.lineTo(toX(nodes[b].x), toY(nodes[b].y));
       }
-      on.strokeStyle = bright ? (ring ? '#7fe9ffb0' : '#7fe9ff60') : ring || only !== null ? '#2aa9cf12' : '#2aa9cf45';
+      on.strokeStyle = bright ? (ring ? '#7fe9ffb0' : '#7fe9ff50') : ring || only !== null ? '#2aa9cf10' : long ? '#2aa9cf1c' : '#2aa9cf59';
       on.lineWidth = bright ? 1.4 : 1;
       on.stroke();
     }
-    const beside = only !== null && !ring ? new Set(nodes.flatMap((o) => (o.group === only ? o.near : []))) : null;
+    const beside = only !== null && !ring ? new Set(nodes.flatMap((o) => (only.has(o) ? o.near : []))) : null;
     const size = (o) => Math.max(1.6, o.r * view.k);
     nodes.forEach((o, i) => {
       if (!seen(o)) return;
@@ -122,14 +124,14 @@ export function net(into, back, press) {
       on.beginPath();
       on.arc(x, y, r, 0, 7);
       if (r < 8) {
-        on.fillStyle = COLOURS[o.family];
+        on.fillStyle = RACES[o.race][1];
         on.fill();
       } else {
         on.fillStyle = '#041421';
         on.fill();
-        on.fillStyle = `${COLOURS[o.family]}45`;
+        on.fillStyle = `${RACES[o.race][1]}40`;
         on.fill();
-        on.strokeStyle = COLOURS[o.family];
+        on.strokeStyle = RACES[o.race][1];
         on.lineWidth = 2;
         on.stroke();
         const k = Math.min(r * 1.15, 30) / 24;
@@ -207,7 +209,6 @@ export function net(into, back, press) {
     view = next;
     again();
   }
-  const held = (g) => nodes.filter((o) => o.group === g);
 
   function choose(id, slow = true) {
     chosen = at.get(id) ?? null;
@@ -233,7 +234,7 @@ export function net(into, back, press) {
     let best = null;
     let least1 = room;
     nodes.forEach((o, i) => {
-      if (only !== null && chosen === null && o.group !== only && !o.near.some((j) => nodes[j].group === only)) return;
+      if (only !== null && chosen === null && !only.has(o) && !o.near.some((j) => only.has(nodes[j]))) return;
       const d = Math.hypot(toX(o.x) - px, toY(o.y) - py) - Math.max(2, o.r * view.k);
       if (d < least1) (least1 = d), (best = i);
     });
@@ -298,20 +299,31 @@ export function net(into, back, press) {
     does();
   });
 
-  // The volumes, each with its icon in its family's colour: pressed, one stands alone.
-  const picks = made('div', 'picks', ...volumes.map((v, g) => {
-    const b = made('button', '', icon(lore.volumes[v].key), made('span', '', lore.volumes[v].name));
-    b.type = 'button';
-    b.title = `${lore.volumes[v].name}: ${FAMILIES[familyOf(lore.volumes[v].key)]}`;
-    b.style.setProperty('--own', COLOURS[familyOf(lore.volumes[v].key)]);
+  // The peoples by their colours, then the subjects by their drawings: pressed, one stands alone.
+  const picks = made('div', 'picks');
+  const pick = (name, is, ...inside) => {
+    const own = new Set(nodes.filter(is));
+    if (!own.size) return [];
+    const b = made('button', '', ...inside);
+    Object.assign(b, { type: 'button', title: `${name}: ${own.size}` });
+    b.setAttribute('aria-label', name);
     b.addEventListener('click', () => {
-      only = only === g ? null : g;
-      [...picks.children].forEach((o, i) => o.setAttribute('aria-pressed', String(i === only)));
+      const off = b.getAttribute('aria-pressed') === 'true';
+      for (const o of picks.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b && !off));
+      only = off ? null : own;
       if (chosen !== null) location.hash = 'net';
-      to(only === null ? whole() : holds(held(g), w, h, 60, 2));
+      to(off ? whole() : holds([...own], w, h, 60, 2));
     });
-    return b;
-  }));
+    return [b];
+  };
+  picks.append(
+    made('div', 'races', ...RACES.flatMap(([name, colour], r) => {
+      const dot = made('i');
+      dot.style.setProperty('background', colour);
+      return pick(name, (o) => o.race === r, dot, name);
+    })),
+    made('div', 'kinds', ...volumes.flatMap((v) => pick(lore.volumes[v].name, (o) => o.volume === v, icon(lore.volumes[v].key)))),
+  );
   const count = made('small', '', `${nodes.length.toLocaleString('en')} entries, ${links.length.toLocaleString('en')} links`);
   into.replaceChildren(made('div', 'net', made('p', 'path', back, made('b', '', 'Net map'), count, made('span', 'tools', press('nearer', 'Nearer', nearer), press('farther', 'Farther', farther), press('whole', 'The whole map', all))), picks, made('div', 'sea', canvas, card)));
 
