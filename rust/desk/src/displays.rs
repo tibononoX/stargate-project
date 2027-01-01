@@ -315,7 +315,7 @@ impl Displays {
                 Act::Right => self.called.chosen([40.0 * self.side, 0.0]),
                 Act::Down => self.called.chosen([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
-                Act::LeftOn | Act::RightOn | Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Precision | Act::NightVision | Act::Gear | Act::Back | Act::Tab(_) | Act::Zoom(_) => {}
+                Act::LeftOn | Act::RightOn | Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Precision | Act::NightVision | Act::Gear | Act::Ahead | Act::Back | Act::Tab(_) | Act::Zoom(_) => {}
                 Act::OnLand => self.fewer = true,
             }
             return;
@@ -359,6 +359,7 @@ impl Displays {
             Act::Back => {}
             // (The HUD's own: `hud.rs`; the ship's: `switched.rs`.)
             Act::Outside | Act::Avoids | Act::Precision | Act::NightVision | Act::Gear => {}
+            Act::Ahead => self.go.asks.push(go::Marks::Ahead),
             // (Its marks on the land: `onland.rs`.)
             Act::OnLand => self.fewer = true,
         }

@@ -57,7 +57,7 @@ impl Relief {
     /// How wide a ship's block is asked to be at a height over the ground (m): each metre up, as much wider for how wide it is.
     pub fn radius_for(high: f64, craft: sim::craft::Craft) -> f64 {
         let near = NEAREST.max(2.0 * crate::hud_stands::outline(craft)[2]);
-        near * (FARTHEST / near).powf(((high - LOW) / (craft.numbers().shows_ground - LOW)).clamp(0.0, 1.0))
+        near * (FARTHEST / near).powf(((high - LOW) / (craft.spec().shows_ground - LOW)).clamp(0.0, 1.0))
     }
     /// The place in `RADII` of the grid a block so wide is read on.
     pub fn grid_for(radius: f64) -> usize {
@@ -282,7 +282,7 @@ mod tests {
     #[test]
     fn it_zooms_evenly_with_its_height() {
         for craft in sim::craft::ALL {
-            let (top, at) = (craft.numbers().shows_ground, |h: f64| Relief::radius_for(h, craft));
+            let (top, at) = (craft.spec().shows_ground, |h: f64| Relief::radius_for(h, craft));
             assert!(at(0.0) == at(LOW) && at(LOW) >= 2.0 * crate::hud_stands::outline(craft)[2], "{craft:?}");
             assert!((at(top) - FARTHEST).abs() < 1e-6 && at(top) == at(top + 50.0), "{craft:?}");
             let each = at(LOW + 1.0) / at(LOW);

@@ -513,6 +513,10 @@ impl State {
     pub fn picked(&self, n: &Near<'_>) -> Option<(V3, f64, Words)> {
         if self.picked == Some(Of::Gate) { n.here.gate.map(|g| (g, 0.0, words("Stargate"))) } else { self.target(n) }
     }
+    /// The body gone to, if what is picked is one.
+    pub fn body(&self) -> Option<u32> {
+        if let Some(Of::Body(i)) = self.picked { Some(i) } else { None }
+    }
     /// Of what kind it is.
     pub fn kind(&self) -> Option<Kind> {
         match self.picked? {

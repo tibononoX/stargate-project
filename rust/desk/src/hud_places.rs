@@ -21,7 +21,7 @@ use crate::hud_sights::{Kind, Place, Truing, found, met};
 use crate::hud_space::{From, Soon, beyond, time};
 
 /// Within this, m, every place is shown; past it, those as big as so many times their size (km) away.
-const NEAR: f64 = 400_000.0;
+pub(crate) const NEAR: f64 = 400_000.0;
 /// A name longer than so many letters has no room in a row of the list.
 const LONG: usize = 20;
 const SEEN_BY_SIZE: f64 = 40.0;
@@ -246,7 +246,7 @@ impl Places {
             if h.picked == Some(scale(q.way, r + q.high)) {
                 continue;
             }
-            let most = if q.kind == Kind::Cave { CAVE_SEEN } else { NEAR.max(SEEN_BY_SIZE * q.size * 1000.0) };
+            let most = told_within(q);
             let reach = (most / r).min(horizon);
             if dot(q.way, up) < reach.cos() {
                 continue;
@@ -283,6 +283,10 @@ impl Places {
     }
 }
 
+/// From how far a place is told of, m.
+pub(crate) fn told_within(q: &Place) -> f64 {
+    if q.kind == Kind::Cave { CAVE_SEEN } else { NEAR.max(SEEN_BY_SIZE * q.size * 1000.0) }
+}
 /// A place's mark: a diamond, cyan; opened, a stalk up from it, its name over its fact.
 fn mark(p: &mut Painter, w: [f64; 2], said: Option<(&str, &str)>) {
     let u = p.unit;
@@ -380,7 +384,7 @@ fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str, worlds: World
     g.keep(b);
 }
 /// Whether one of the sky's bodies hides a place from the eye (both from the planet's middle, m), but the planet itself (`From::seen`) and the one whose place it is.
-fn hidden(bodies: &[Body], eye: [f64; 3], at: [f64; 3]) -> bool {
+pub(crate) fn hidden(bodies: &[Body], eye: [f64; 3], at: [f64; 3]) -> bool {
     let from = |v: [f64; 3], b: &Body| core::array::from_fn(|i| v[i] - b.at[i]);
     bodies.iter().any(|b| b.key != Key::Home && b.at != at && beyond(from(eye, b), from(at, b), b.radius))
 }

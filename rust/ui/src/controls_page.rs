@@ -399,7 +399,7 @@ fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool
 }
 
 /// What each of the jumper's buttons does (today's), then its displays'.
-const BUTTON_HELP: [&str; 28] = [
+const BUTTON_HELP: [&str; 29] = [
     "In either pilot's seat: its engine on, or off; the rest of it stays powered. Off in the air, it falls as it was going until it is on again; off in space, it keeps the speed it had and drifts on, round the planet, the moon or the sun that holds it. On again, it is in the mode it had, hover or flight; in hover if it came to rest on the ground.",
     "In either pilot's seat, its engine on: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle: up to 500 m/s low over the land, more the higher it climbs. In space, out of flight it goes to orbit: its pods in, it keeps the speed it had, and its ways push it gently, to fine-tune its path.",
     "A throttle with its full range one way (tune it, Full range): ahead, or back, each press, in hover. Bind a key, a button or an axis (pressed from half its way on): none by default.",
@@ -428,6 +428,7 @@ const BUTTON_HELP: [&str; 28] = [
     "In either pilot's seat, in space mode: the throttle gentler, or as it was. On, the jumper gains and loses speed a little at a time, the less the throttle is open the finer, to come to an orbit as you mean it; the HUD then says PRECISION in place of SPACE. It is off again once you leave space.",
     "In either pilot's seat, its HUD on: in the dark, the edges of hills and woods drawn over the land, in the ship's own colours. Nothing of it shows by day or in space. It stays as you leave it; the ship's display has it too, in its settings.",
     "In either pilot's seat of the Tel'tak, hovering: its landing gear in, or out, its skids and the panels of both its sides together, whatever its wings do. It is in in flight mode, and comes out by itself near the ground. Its hatch opens only once the gear is out, and is shut before the gear goes in.",
+    "In either pilot's seat, its HUD on: where to go is what the ship's nose points at, a planet, a moon, a star, the gate, a mark of yours or a place of the land, the nearest to it. Pressed again on the same one: no more. A controller's A does it while no display is out.",
 ];
 
 fn named(p: &Option<sim::binds::Press>, caps: &controls::Caps) -> String {

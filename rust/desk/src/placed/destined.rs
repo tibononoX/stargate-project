@@ -11,6 +11,7 @@ use world::worlds::{Placed, Which};
 use super::{lat_lon, way_at};
 use crate::flown::Flown;
 
+mod ahead;
 mod listed;
 mod routed;
 

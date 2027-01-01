@@ -38,6 +38,7 @@ impl Flown {
             match a {
                 Asks::Off(id) => self.placed.does(Change::Gone(id)),
                 Asks::Go(of) => self.list_goes(of),
+                Asks::Ahead => self.goes_ahead(),
                 Asks::Came => self.come_there(),
                 Asks::Made(at, fact) => {
                     let [lat, lon] = lat_lon(place, at);

@@ -78,6 +78,8 @@ pub enum Act {
     NightVision,
     /// Its landing gear in or out.
     Gear,
+    /// What the ship points at gone to.
+    Ahead,
     /// The one in hand put away.
     Back,
     /// The tab before (-1), or after (1).
@@ -148,6 +150,8 @@ impl Shown {
                 binds::AVOIDS if held && !was && pilots => self.act(Act::Avoids),
                 binds::PRECISION if held && !was && pilots => self.act(Act::Precision),
                 binds::NIGHT_VISION if held && !was && up => self.act(Act::NightVision),
+                // (A controller's A is a display's while one takes it.)
+                binds::AHEAD if held && !was && up && !(takes && binds::held_of(&b.buttons[binds::DISPLAY_DO], now)) => self.act(Act::Ahead),
                 binds::GEAR if held && !was && pilots => self.act(Act::Gear),
                 binds::DISPLAY_BACK if held && !was && takes => self.act(Act::Back),
                 binds::TAB_LEFT if held && !was && tabs => self.act(Act::Tab(-1)),
@@ -554,6 +558,8 @@ mod tests {
         asked(&mut c, &[], &[], UP, 0.01);
         assert_eq!(asked(&mut c, &["KeyH", "ArrowLeft"], &[], UP, 0.01), [Act::Key(true), Act::Left], "both at once: the ring's");
         asked(&mut c, &[], &[], UP, 0.01);
+        assert_eq!((asked(&mut c, &[], &[0], UP, 0.01), asked(&mut c, &[], &[], UP, 0.01)), (vec![Act::Ahead], vec![Act::Done]), "no display takes the pad's A");
+        assert_eq!(asked(&mut c, &["KeyR"], &[], OUT, 0.01), [Act::Ahead]);
         assert_eq!(asked(&mut c, &["ArrowDown", "Enter"], &[], OUT, 0.01), [Act::Down, Act::Do]);
         asked(&mut c, &[], &[], OUT, 0.01);
         assert_eq!(asked(&mut c, &[], &[13, 0], OUT, 0.01), [Act::Down, Act::Do], "the pad's cross and A");
