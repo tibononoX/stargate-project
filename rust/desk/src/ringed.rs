@@ -47,26 +47,32 @@ fn at_once(high: f64) -> bool {
 }
 
 /// Whether, the eye so high, a small card lets go of all that is seen near the ground alone (ticket 293): twice as high as it is made from, so that one who stays by
-/// that height has nothing made over and over. By a moon such a card held 0.6 GB of the trees, the stones and the ground of the world left, and ran out.
-fn left_behind(small: bool, high: f64) -> bool {
-    small && high > 2.0 * draw::rings::MADE_FROM
+/// that height has nothing made over and over; or nothing of it is seen, another world being made behind a loading screen or a wormhole (`Flown::unseen_now`), with which the
+/// two were 4.4 GB. By a moon such a card held 0.6 GB of the trees, the stones and the ground of the world left, and ran out.
+fn left_behind((small, unseen): (bool, bool), high: f64) -> bool {
+    small && (unseen || high > 2.0 * draw::rings::MADE_FROM)
 }
 
 fn asked(card: &Card, pool: &Pool) -> Asked<Room> {
     let (device, queue) = (card.device.clone(), card.queue.clone());
     crate::laying::beside(pool, Need::Ahead, move || Room::blank(&device, &queue, crate::laying::gives_way))
 }
+/// As from so far off, m, nothing near its ground is made nor asked for.
+pub(crate) const FAR: f64 = 1e9;
 /// What is seen near the ground alone, had ready as one comes down to it; far off, on a small card, let go of.
 pub(crate) struct Near<'a> {
     pub ringed: &'a mut Ringed,
     pub forest: &'a mut Forest,
     pub leaving: &'a mut Leaving<Left>,
     pub small: bool,
+    /// Nothing of that world is seen now.
+    pub unseen: bool,
 }
 impl Near<'_> {
     /// Once a beat (`Ringed::beat`).
     pub fn beat(self, by: (&Card, &Pool), scene: &mut Scene, (high, pixel): (f64, f64)) -> Result<(), String> {
-        if left_behind(self.small, high)
+        let high = if self.unseen { FAR } else { high };
+        if left_behind((self.small, self.unseen), high)
             && let Some(rings) = scene.rings_out(&by.0.device)?
         {
             self.leaving.let_go(Left::Rings(Box::new(rings)));
@@ -131,7 +137,8 @@ mod tests {
     #[test]
     fn a_small_card_far_off_lets_go_of_what_is_near_and_no_other_does() {
         let from = draw::rings::MADE_FROM;
-        assert!(left_behind(true, 2.1 * from) && !left_behind(true, 1.9 * from) && !left_behind(false, 1e9));
+        assert!(left_behind((true, true), 2.0) && crate::spread::over_the_ground(8000.0, FAR).is_none(), "a world not seen, as one far off");
+        assert!(left_behind((true, false), 2.1 * from) && !left_behind((true, false), 1.9 * from) && !left_behind((false, false), 1e9));
     }
     /// A world opened on its ground has them from its first frame, as a picture of it needs; one come down to from space has time for the job.
     #[test]

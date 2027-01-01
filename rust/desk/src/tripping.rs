@@ -112,6 +112,10 @@ impl Trip {
     pub fn going(&self) -> bool {
         self.going.is_some()
     }
+    /// Whether the wormhole is all one sees, the world left still the one drawn under it.
+    pub(crate) fn hides(&self) -> bool {
+        self.going.as_ref().is_some_and(|g| g.there.is_none() && g.tunnel.shown())
+    }
     /// Whether one went in aboard a ship, which goes with one.
     pub(crate) fn flown(&self) -> bool {
         self.going.as_ref().is_some_and(|g| g.ship.is_some())
@@ -245,7 +249,8 @@ impl Flown {
         let through = self.wets(ship, flew, leads.is_some_and(|l| l.ready));
         self.shuts_behind();
         let Some((_, world)) = self.trip.aimed else { return self.ends(at, before) };
-        if let Some(place) = self.made.placed(world) {
+        // (On a small card, once nothing of the world one leaves is seen: the two are never whole on it at once.)
+        if let Some(place) = self.made.placed(world).filter(|_| !self.small || self.trip.hides()) {
             let detail = self.detail();
             self.trip.ahead.ask((ID, world), place, (detail, base::jobs::Need::UnderTheFeet), pool);
         }

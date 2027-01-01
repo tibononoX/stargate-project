@@ -166,16 +166,16 @@ impl<T> Leaving<T> {
 }
 #[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
 impl<T: Send + 'static> Leaving<T> {
-    /// A frame more: what may go let go of on a job's thread.
-    pub fn beat(&mut self, pool: &Pool) {
+    /// A frame more: what may go let go of on a job's thread, asked for by that need.
+    pub fn beat(&mut self, pool: &Pool, need: Need) {
         if let Some(gone) = self.gone() {
-            drop(beside(pool, Need::Ahead, move || drop(gone)));
+            drop(beside(pool, need, move || drop(gone)));
         }
     }
 }
 #[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
 impl<T> Leaving<T> {
-    pub fn beat(&mut self, _: &Pool) {
+    pub fn beat(&mut self, _: &Pool, _: Need) {
         self.gone();
     }
 }
