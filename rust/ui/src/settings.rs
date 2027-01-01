@@ -78,7 +78,9 @@ pub struct Game {
     /// How bright its HUD is, of 1; which worlds it names.
     pub hud_light: f32,
     pub world_names: WorldNames,
-    /// Whether the bodies' own orbits are drawn on it, in space.
+    /// Whether the bodies' own orbits are drawn on it, in space: on at first since 2027-01-01 (the owner: "have orbit lines on by default"), by a new name in what is kept, for the old one
+    /// was written off for everyone, chosen or not.
+    #[serde(rename = "orbits_drawn")]
     pub orbit_lines: bool,
     /// The Tel'tak's screens stand at its cockpit's sides, not over the middle of its console.
     pub hud_sides: bool,
@@ -91,7 +93,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { person: Person::Man, bodiless: false, wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, night_vision: true, night_dims: true, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, unlisted: 0, units: Units::Metres }
+        Game { person: Person::Man, bodiless: false, wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, night_vision: true, night_dims: true, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: true, hud_sides: false, unlisted: 0, units: Units::Metres }
     }
 }
 
@@ -371,5 +373,18 @@ impl Settings {
     }
     pub fn written(&self) -> String {
         serde_json::to_string_pretty(self).unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The bodies' orbits are drawn till the player has them off; off in a file of before was nobody's choice.
+    #[test]
+    fn the_orbits_are_drawn_till_the_player_has_them_off() {
+        let drawn = |words: &str| Settings::read(words).game.orbit_lines;
+        assert!(drawn("{}") && drawn(r#"{"game":{"orbit_lines":false}}"#));
+        assert!(!drawn(r#"{"game":{"orbits_drawn":false}}"#));
     }
 }
