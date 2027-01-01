@@ -80,6 +80,7 @@ draw look.cave.a pass/window pass/look_deep stones/look=stones/looks/cave/a
 draw look.cave.b pass/window pass/look_deep stones/look=stones/looks/cave/b
 draw look.cave.c pass/window pass/look_deep stones/look=stones/looks/cave/c
 draw look.cave.d pass/window pass/look_deep stones/look=stones/looks/cave/d
+draw look.cave.e pass/window pass/look_deep stones/look=stones/looks/cave/e
 # The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs. One for
 # every world, by its own numbers: from an airless moon the sky's planets are painted too, and with a program of airless worlds had no woods, no desert
 # nor grass, one pale land (ticket 24).

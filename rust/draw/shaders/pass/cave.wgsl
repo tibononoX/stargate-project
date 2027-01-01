@@ -64,11 +64,12 @@ fn caveWorn_(in: CaveSeen, n0: vec3f, dx: vec3f, dy: vec3f, lies: vec3f, lamp: v
   let grown: f32 = step(75.0, in.told.y);
   // (Its face turned as it wandered: by how the triangle it is of lies now, and lay.)
   let was: vec3f = normalize(cross(dx, dy));
-  let turned: vec3f = 0.7 * (normalize(lies * to) - was) * sign(dot(was, n0));
+  let now: vec3f = normalize(lies * to);
+  let turned: vec3f = 0.7 * (now * sign(dot(now, was)) - was) * sign(dot(was, n0));
   // (Its edges worn, here and there.)
   let worn: f32 = (1.0 - grown) * clamp(0.3 + 2.2 * (rockRelief(in.spot, 1.7).x - 0.5) + 2.6 * (rockRelief(in.spot + 5.0, 7.0).x - 0.5), 0.0, 1.0);
-  let n: vec3f = normalize(mix(n0, normalize(in.soft), worn));
   let rel: vec3f = in.on - fr.u_eyeAt;
+  let n: vec3f = skinFaced_(normalize(mix(n0, normalize(in.soft), worn)), was, normalize(rel) * to);
   let bed: vec3f = caveBed_(in.which, in.spot.y + dot(in.spot.xz, (*c).beds.xy));
   let r: Rocky_ = Rocky_((*c).beds.z, (*c).how.z, (*c).beds.w, (*c).back.w, bed.x, bed.y, bed.z, grown, turned, reflects((*c).rock.xyz));
   let s: Skin_ = skin_(in.spot, n, dx, dy, normalize(rel) * to, length(rel), lamp, r);

@@ -89,12 +89,13 @@ fn its_stones_hang_and_stand() {
             assert!(d.hangs > 0.0 && d.hangs + d.rises <= h.room() + 1e-9, "{seed}: {d:?} {h:?}");
             assert!(d.rises == 0.0 || t.line.beside(d.at)[1].abs() > 0.9 + d.foot / 2.0, "{seed}: in the way, {d:?}");
             met += usize::from(d.hangs + d.rises > h.room() - 0.01);
+            let (mut corners, mut faces) = (Vec::new(), Vec::new());
+            laid(d, h, n as u32, &mut corners, &mut faces);
+            // (Each of them: one in some hundred had a tip that was no number, and its cave was never made.)
+            assert!(corners.iter().all(|c| c.at.iter().chain(&c.out).all(|v| v.is_finite())), "{seed}: no number, {d:?}");
             if n % 9 > 0 {
                 continue;
             }
-            let (mut corners, mut faces) = (Vec::new(), Vec::new());
-            laid(d, h, n as u32, &mut corners, &mut faces);
-            assert!(corners.iter().all(|c| c.at.iter().chain(&c.out).all(|v| v.is_finite())));
             for f in &faces {
                 let [a, b, c] = f.map(|k| corners[k as usize].at);
                 let (p, q): ([f32; 3], [f32; 3]) = (core::array::from_fn(|k| b[k] - a[k]), core::array::from_fn(|k| c[k] - a[k]));

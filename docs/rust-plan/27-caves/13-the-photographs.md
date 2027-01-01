@@ -48,3 +48,13 @@ On a page in the browser that draws a real cave's mesh with the game's own shade
 - **A mesh with a corner each quarter of a metre cannot wander by less**: its sides are halved to 17 cm where it wanders (`forms/src/caves/finer.rs`), and only near.
 - A ledge its whole passage long is a shelf: a soft bed goes back along some 60 % of its length, a hard one along under a tenth (`build.rs` `went`).
 - An edge is worn by leaning its way out to that of all that meets there, in ragged patches; all along it, it looks airbrushed.
+
+## What the first look in the game showed
+
+World 1's limestone, 2027-01-01, with the flashlight.
+
+- From some metres off it reads as rock. **With one's nose on it, it read as folded paper**: the broken rock's picture laid again a fifth as wide brought its edges as thin creases. What is seen last is **grain and pits, with no line in it**: a picture of its own (`looks/cave/e.wgsl`).
+- What is fine must be laid where the place really is, as deep as the look went, and by how it leans there; laid on the wall's own face, it ran in streaks down every steep side.
+- Two pictures meet by one share going from the one to the other. Each taken as the chief one in its half, they met in a ragged step.
+- A way out worn towards its neighbours' may look away from the eye that sees its face: niches stood black in the lamp. It is turned back so far that its face is seen (`skinFaced_`).
+- A stalagmite's tip a hair past its end was the root of a number under nought: that cave's job fell, and it was never made.

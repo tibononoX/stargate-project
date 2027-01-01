@@ -23,12 +23,13 @@ pub fn laid(d: &Drip, h: Sheets, own: u32, corners: &mut Vec<Corner>, faces: &mu
     let rises = |t: f64| if met { mix(1.0, WAIST * d.wide / d.foot, sqrt(t)) } else { sqrt(1.0 - t * t * t * t) * (0.68 - 0.16 * t + 0.32 * exp(-8.0 * t)) };
     if d.hangs > 0.0 {
         let deep = (IN * d.wide).max(IN_LEAST);
-        let out = |t: f64| ((t * (d.hangs + deep) - deep) / d.hangs).max(0.0);
+        let out = |t: f64| ((t * (d.hangs + deep) - deep) / d.hangs).clamp(0.0, 1.0);
         round(d.at, (h.roof + deep, h.roof - d.hangs), &|t| hangs(out(t)) * d.wide / 2.0, own, (corners, faces));
     }
     if d.rises > 0.0 {
         let deep = IN * d.foot;
-        let out = |t: f64| ((t * (d.rises + deep) - deep) / d.rises).max(0.0);
+        // (Its end is 1 and no hair more: past it there is no width.)
+        let out = |t: f64| ((t * (d.rises + deep) - deep) / d.rises).clamp(0.0, 1.0);
         round(d.at, (h.floor - deep, h.floor + d.rises), &|t| rises(out(t)) * d.foot / 2.0, own ^ 1, (corners, faces));
     }
 }
