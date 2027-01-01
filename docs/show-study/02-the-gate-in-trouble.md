@@ -99,6 +99,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **The gate goes while one dials**: a light takes it, then the DHD, with the enemy thirty steps behind. Somebody is gathering the gates of a whole region; calls to them simply do not lock (9.16).
 - **A gate lying in a ship's hold still works**, once its DHD has been set right: that was the way off a ship about to blow up (9.16).
 - **Thrown into the splash**: a device that could not be put out was destroyed by the burst of a gate as it opened (9.03).
+- **Somebody else's weapon as a battery**: a bomb wired to the ring gave it one call, with the ring turned by hand, and was emptied by it (10.16).
+- **Kept busy for ever**: a gate set beside a black hole was made to call an enemy's great gate, which nobody could then use; it ended when the gate at one end was blown up (10.03, 10.14).
+- **A copy for show**: the gate in a museum was real, its DHD plastic. One learns it with a sign coming off in one's hand (10.16).
 
 ## Where the episodes disagree
 

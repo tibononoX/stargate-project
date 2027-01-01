@@ -58,6 +58,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | A field that feeds on blows | Each shot makes it wider | To stop shooting | 9.06 |
 | A ceiling that comes down | The door shuts, and one has chosen wrong | To choose right, quickly | 9.01 |
 | A sickness carried home | The one who carries it is well | Nobody in, nobody out | 9.10 |
+| The sleep of Vagonbrei | One yawns, and steps get heavy | To keep each other awake by talk; the cure is in a small lizard that lives there and never sickens | 10.02 |
+| A field where a second lasts years | People, a deer, a bird in the air, all quite still | A winding way through, found by throwing stones: where the stone hangs, do not go | 10.10 |
+| A creature let in by our own cloaks | A harmless animal turned savage | To stop using them; to lure it, never to crawl after it at night | 10.05 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
 - The air, the temperature and the radiation are the three figures given before every crossing (1.05).
@@ -80,6 +83,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **A stone village on high ground**: banners on the upper walk, a fountain, tables and bread for all in the open, a hall with a throne. It was moved up there before a flood (8.13).
 - **The hidden valley**: wooden houses, arches and red banners, a ring of sand for fighting, a gong, tea, a string instrument at night, children who laugh at a beginner (9.08).
 - **Camelot**: a wall with one gate, houses pressed together, each with its chimney, horses, stalls, a tavern, and in the square a stone with a sword in it (9.20).
+- **The village of the Quest**: houses of several storeys pressed along a brick street, chimneys, a tavern with a way out at the back, a library and its keeper; the last meal is free, since no one comes back (10.10).
+- **P9C-882**: porches, benches with food, a wall with wooden doors, and a room of books written in secret under the lords (10.12).
 
 ## Ruins, and what is in them
 
@@ -103,6 +108,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **Columns that tell what is to come**: the land's history by its moons, with days not yet lived: falling stars, a flood, an enemy's return. An hour from the village, and avoided, since it lies by the old mines (8.13).
 - **The room under the hill**: no way in but rings, doors that shut behind, a riddle each side. Two pots, each with a sentence, only one of them true; eight signs that are figures joined to their own reflection. Take one coin and the roof falls; give it back, and the treasure shows (9.01, 9.02).
 - **The shut library**: a field on its door, a bookcase that turns, torches that light by themselves. Who enters wakes a guardian, who strikes in the village and not in the room, so that the villagers themselves keep strangers out (9.20).
+- **Five trials in a row**, one for each virtue on a parchment: a way through still time; a chest under a dome that opens when each puts in something of their own; a child crying behind a gate that only lifts if everyone helps, even a rival; three riddles in a shaking tunnel; a fire one walks through. Then a dragon, which goes at the name of the one who made it all, and not at its own (10.10, 10.11).
+- **A room with furniture, in a cave**: torches that light by themselves, a table, a machine in the wall, a man standing asleep in the ice for a thousand years (10.11).
 
 ## Creatures
 

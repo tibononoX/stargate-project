@@ -138,6 +138,17 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | P6G-452 9.16 | In a clearing with rocks | Fields of a tall sweet corn | Farmland, then forest | The owner's men |
 | The third refuge, Gamma 9.17 | In a base | Hangars and huts under grey sky | Thick forest, a dry river, caves | Beetles under the soil |
 | Camelot 9.20 | A walk from the village | A walled stone village, flags over the mud | Light woods, rain | A knight made of light |
+| Vagonbrei 10.02 | By a dark path in a wood | A village of cobwebs, bones still in the beds | Bare trees, fog, no bird at all | A sleep one does not wake from |
+| Sahal 10.04 | Not told | Stone ruins 40,000 years old | Rock | Whoever got there first |
+| P9J-333 10.05 | In the forest | Big prints in the mud near the gate | A huge molten moon low over the trees | What growls while one dials |
+| The world of 10.07 | Not told | Steep-roofed stone houses, a great ship landed beside them | Open land | A wave out of the gate: empty clothes in the square |
+| The shipyard of 10.09 | Not told | A hangar full of ships taken to pieces | Not told | Those who sell one on |
+| The world of the Quest 10.10 | Not told | Tall houses, a brick street, people who stop and stare | Green hills, woods, one grey mountain shaped like a cone | The path from which nobody came back |
+| The cave that travels 10.11 | At the cave's mouth, each time | A hot desert; then a snowstorm at night, down steep steps; then a misty wood | Another world every few hours | Whoever follows, quicker each time |
+| P9C-882 10.12 | In a clearing, the village in sight | A walled village, tables laid outside | Light woods | Three days to build a pyre, or burn |
+| P4M-328 10.16 | Inside a museum, in a room made up as a tomb | Display cases, then music next door | A modern town at night | Being taken for rebels |
+| Dar Eshkalon 10.17 | Not told | A camp of tents | Hills | Three bombs |
+| Arkad's world 10.17 | By water, woods between it and a pyramid | Flyers on their rounds | Woods | Alarms on the trees, set by one's own friends |
 
 ## What they have in common
 

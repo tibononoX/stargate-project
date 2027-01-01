@@ -92,32 +92,32 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 ## Season 10
 
-**10.01 Flesh and Blood** (arc). Nothing for a world of its own.
+**10.01 Flesh and Blood** (arc, ships) `RESCUE`. **Two hours of air.** After a battle one of you drifts among the wrecks in a suit; the others must slide the ship round them, slowly, with its bay open. *2 to 4. Needs: leaving the ship in space.*
 
 **10.02 Morpheus** `CREATURE` `TRIAL`. **The sleeping village.** Everyone in a village lies where they dozed off, long ago. Now you yawn too: the picture dims at the edges and steps get heavier. Something in the cave doesn't get sleepy, and it is the cure. Keep each other awake and bring it back before dusk. *2 to 5. Has: caves, dusk, control of sound and light. Needs: sleepiness (soft, never flickering), a small animal to catch, a village.*
 
-**10.03 The Pegasus Project, 10.04 Insiders** (arc). Nothing for a world of its own.
+**10.03 The Pegasus Project** (arc). Nothing for a world of its own. **10.04 Insiders** (arc). **The back door.** A ship on the ground, a ring platform under the leaves, and guards to draw out of it. *2 to 4. Needs: rings, guards.*
 
 **10.05 Uninvited** (partly Earth) `CREATURE` `MENDED`. **The thing in the woods.** A device we used too often has let an animal in. It can't be seen, and it is frightened. The hunters in the next valley don't know that. *2 to 5. Has: prints, broken rain, forests at night, calls. Needs: an unseen animal.*
 
 **10.06 200** (Earth, a comedy). Nothing for a world of its own.
 
-**10.07 Counterstrike** (arc). **The banquet hall.** A whole town is gone in the middle of a meal. *1 to 3. Needs: a town, for the inquiry.*
+**10.07 Counterstrike** (arc). **Empty clothes.** A whole town is gone in the middle of a speech; its clothes lie in the square, and a great ship stands open beside it. *1 to 3. Needs: a town, for the inquiry.*
 
 **10.08 Memento Mori** (Earth) `AMONGUS`. **Waitress, no name.** One player starts again with a new name and no list of friends, and the others must find them by how they act. *3 to 6. Has: chat, guests without an account.*
 
 **10.09 Company of Thieves** (arc, ships). Waits for ships.
 
-**10.10-11 The Quest** (arc) `TRIAL`. **The five virtues.** A village sends many down the path and nobody comes back. A maze where time stops, a chest that wants a gift and not a payment, a crying child, a riddle, a wall of fire that isn't there. One test each for caution, generosity, kindness, wit and trust, and rivals who need you for the last. *3 to 6, perhaps two teams. Has: caves, forests, wind (the riddle's answer). Needs: five small tests, each usable alone.*
+**10.10-11 The Quest** (arc) `TRIAL`. **The five virtues.** A village sends many down the path and nobody comes back. A maze where time stops, a chest that wants a gift and not a payment, a crying child, a riddle, a wall of fire that isn't there. One test each for caution, generosity, kindness, wit and trust, and rivals who need you for the last. Then the room one wakes in travels: its door opens on another world every few hours, and someone follows. *3 to 6, perhaps two teams. Has: caves, forests, wind (the riddle's answer). Needs: five small tests, each usable alone.*
 
 **10.12 Line in the Sand** (arc) `RESCUE`. **The village that isn't there.** Hide a whole village by a device that fails whenever somebody panics. *3 to 6. Needs: a village, a defence.*
 
 **10.13 The Road Not Taken** (Earth). See 1.20.
 
-**10.14 The Shroud, 10.15 Bounty** (arc or Earth). Nothing for a world of its own.
+**10.14 The Shroud** (arc). Nothing for a world of its own. **10.15 Bounty** (partly Earth) `AMONGUS`. **A price on your heads.** Each of you is resting somewhere else, and someone in each place is not who they say. *3 to 6. Needs: people.*
 
-**10.16 Bad Guys** `MENDED` `CUSTOM`. **Night at the museum.** The gate you came by is an exhibit, its DHD is a plaster copy, and a party is going on next door. You have been taken for robbers. Find a power source among the exhibits while keeping the guests calm and the police outside, and leave without proving them right. *3 to 5. Has: a gate that can be turned by hand, the DHD, the gate lighting the room. Needs: a museum, guests, a false DHD. Comic.*
+**10.16 Bad Guys** `MENDED` `CUSTOM`. **Night at the museum.** The gate you came by is an exhibit, its DHD is a plastic copy, and a party is going on next door. You have been taken for rebels. Find a power source among the exhibits while keeping the guests calm and the police outside, and leave without proving them right. *3 to 5. Has: a gate that can be turned by hand, the DHD, the gate lighting the room. Needs: a museum, guests, a false DHD. Comic.*
 
-**10.17 Talion, 10.18 Family Ties, 10.19 Dominion** (arc). Nothing for a world of its own.
+**10.17 Talion** (arc). Nothing for a world of its own. **10.18 Family Ties** (Earth). **The ship in the field.** It cannot be seen; stones can. *1 to 3. Needs: a hidden ship.* **10.19 Dominion** (arc). **One disc, two addresses.** A loop laid over a ring of signs crosses six of them; turn it, and it crosses six others. *1 to 3. Has: the signs, the DHD. A riddle for any ruin.*
 
 **10.20 Unending** (space) `STRANDED`. **The long second.** Your group is stopped in one moment that would kill you, with all the time you like to think. Days pass inside, none outside; each of you finds something to do. One must remember what the others forget. *2 to 6, over some weeks, a few minutes at a time. Has: a world's clock that can be held, seasons. Needs: a held world, a shared notebook. A quiet place to meet.*

@@ -77,3 +77,6 @@ Its own page now: [11, addresses](11-addresses.md).
 - **A gate that asks who one is**: a small box at the foot of a DHD. Without the code, the traveller is kept, then sent on to a world picked at random, 12,000 light years off. Lifeless things pass. Leaving is free (9.09).
 - **A gate for a whole fleet**: blocks ten metres long fly out of an ordinary gate one after another and join in orbit into a ring 300 to 400 metres wide. A world is crushed into a black hole to feed it (9.06, 9.20).
 - **A gate kept from its own people**: a modern city whose rulers alone know of "the ring", and who have already been to a dozen worlds by it (9.12).
+- **A world only its gate knows**: it is not where its address says, and ships sent there find nothing (10.10).
+- **A DHD keeps its last fifty addresses**, as the base counts them; after three gates in a row, that is far too many worlds to look through (10.11). It was "the last one" in 3.18.
+- **A round of worlds of its own**: gates whose DHDs were altered to dial only each other, by themselves, every few hours (10.11).

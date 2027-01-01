@@ -80,6 +80,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The pillar in the woods | Carries to the hidden valley | A code on worn keys; a wrong one stings | With its crystal gone, nobody leaves | 9.08, 9.18 |
 | Merlin's box of keys | Puts one out of step, and shows him what it hides | By being woken | Those left behind see only its keys go down: one for yes, one for no | 9.18 |
 | The machine that copies memories | A trade learnt in weeks, or a crime one never did | Leads on the brow | No two true memories are the same; a face in a mirror was blurred | 9.12 |
+| The ring that pricks | The one pricked sees another person in place of its wearer | A handshake | For a while, and only for them | 10.09 |
+| Merlin's box, made larger | Puts a whole village out of step, then a whole world: fire passes through people as a light | Steady power | One flicker, and all is back in sight | 10.12, 10.13 |
+| The machine that makes what one thinks | Draws a thing in the air, piece by piece, then it is there | Two handles, and a mind | It tires, and one loses oneself in it | 10.11 |
+| The field that dampens powers | Makes a Prior an ordinary man | By being on | For a time only; and a scanner sees it from afar | 10.14, 10.19 |
+| The bubble | Fifty years pass inside, a blink outside | Before the blow lands | Food and friends must last | 10.20 |
 
 ## What they have in common
 
