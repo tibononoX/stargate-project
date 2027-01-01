@@ -174,8 +174,9 @@ fn metAt_(s: f32, px: f32) -> Met_ {
   let p: vec3f = on * (R_KM_ + high);
   let c: Column_ = columnOver_(on, high, true);
   // (The ice by what there is here: by what lies half way along it, a storm's own lay over the clear air before the storm, a bright band across its shade. Far off, where the steps
-  // are longer than its patches, by that. None round a storm's head, whose cap it is there.)
-  iceThere_ = mix(c.deep.w * (1.0 - smoothstep(-0.65, -0.5, c.deep.z) * smoothstep(0.1, 0.35, c.deep.w)), iceMid_, smoothstep(12.0, 40.0, s));
+  // are longer than its patches, by that. None round a storm's head, whose cap it is there: as that cap thickens, or a
+  // weak shower, which has none, stood under a hole in the ice.)
+  iceThere_ = mix(c.deep.w * (1.0 - smoothstep(-0.4, -0.05, c.deep.z) * smoothstep(0.1, 0.35, c.deep.w)), iceMid_, smoothstep(12.0, 40.0, s));
   let f: Field_ = fieldOf_(c, high);
   // (So far out that its heaps do not reach there: they are not asked.)
   var into: f32 = f.into + SWELLS_OUT_ * f.swells + f.heaps + f.torn;

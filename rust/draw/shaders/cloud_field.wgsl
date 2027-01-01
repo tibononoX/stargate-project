@@ -76,7 +76,9 @@ fn fieldOf_(c: Column_, high: f32) -> Field_ {
   let both: f32 = min(c.deep.x, c.deep.y) - 0.3;
   if (both > 0.0) {
     let head: f32 = 0.85 * tops.y - c.base;
-    let rain: f32 = min(both * 5.0, min(over, head - over));
+    // (Let down out of the middle one little by little, as they deepen: filled from the one to the other at once, its edge was a cliff some km high.)
+    let down_: f32 = head * (1.0 - smoothstep(0.0, 0.35, both));
+    let rain: f32 = min(both * 5.0, min(min(over, 0.7 * (over - down_)), head - over));
     if (rain > out.into) { out = Field_(rain, 14.0, over / max(head, 0.05), 0.0, 0.08, 0.12); }
   }
   // (A sheet that a tower stands in is lit as the tower is, by degrees: else a line lay across it at the sheet's top.)

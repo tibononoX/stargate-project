@@ -121,6 +121,8 @@ pub(crate) struct Order {
     entry: &'static str,
     texts: Texts,
     layout: wgpu::PipelineLayout,
+    /// What its first group binds, where its groups are its own (`runner`), the next two holding nothing; none: those all share.
+    first: Option<Arc<[Bind]>>,
     own: Arc<[Bind]>,
     tile: Option<u32>,
     screen: wgpu::TextureFormat,
@@ -243,6 +245,7 @@ impl Programs {
                 entry: s.program.entry,
                 texts: s.texts.clone(),
                 layout,
+                first: None,
                 own: binds.get(s.base).cloned().unwrap_or_else(|| s.program.own.into()),
                 tile: s.tile,
                 screen,
@@ -354,11 +357,18 @@ const EARLY: [&str; 2] = ["@early_depth_test(less_equal)", "@early_depth_test(gr
 impl Order {
     /// One that no frame's list has (`alone.rs`): it paints a picture as the ground's own layers are painted.
     pub(crate) fn painter(device: &wgpu::Device, name: &'static str, texts: Texts, layout: wgpu::PipelineLayout, own: Arc<[Bind]>, trust: &Trust) -> Order {
-        Order { device: device.clone(), name, base: "paint", entry: "", texts, layout, own, tile: None, screen: crate::paint::FORMAT, trust: trust.clone() }
+        Order { device: device.clone(), name, base: "paint", entry: "", texts, layout, first: None, own, tile: None, screen: crate::paint::FORMAT, trust: trust.clone() }
     }
-    /// One that runs, of no frame's list either: its name and its entry. Its groups are its own, not those `dxil.rs` counts its registers by: compiled anew.
-    pub(crate) fn runner(device: &wgpu::Device, (name, entry): (&'static str, &'static str), texts: Texts, layout: wgpu::PipelineLayout, trust: &Trust) -> Order {
-        Order { device: device.clone(), name, base: name, entry, texts, layout, own: Arc::default(), tile: None, screen: crate::paint::FORMAT, trust: Trust { dxil: None, ..trust.clone() } }
+    /// One that runs, of no frame's list either, its groups its own: what its first binds and its fourth, by their numbers (the layout's order, by which its registers are
+    /// counted: `dxil.rs`), the two between them holding nothing.
+    pub(crate) fn runner(device: &wgpu::Device, of: &'static Program, (first, own): (&[Bind], &[Bind]), trust: &Trust) -> Order {
+        let nothing = groups::layout(device, "nothing", &[]);
+        let (a, d) = (groups::layout(device, of.name, first), groups::layout(device, of.name, own));
+        let layouts = [Some(&a), Some(&nothing), Some(&nothing), Some(&d)];
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(of.name), bind_group_layouts: &layouts, immediate_size: 0 });
+        let texts = Texts { corners: None, pixels: None, run: of.run.map(Arc::from) };
+        let (first, own) = (Some(first.into()), own.into());
+        Order { device: device.clone(), name: of.name, base: of.name, entry: of.entry, texts, layout, first, own, tile: None, screen: crate::paint::FORMAT, trust: trust.clone() }
     }
     pub(crate) fn name(&self) -> &'static str {
         self.name
@@ -395,7 +405,8 @@ impl Order {
         let text: Cow<'_, str> = self.trust.salt.map_or(text.into(), |s| salted(text, s).into());
         if let Some(of) = &self.trust.dxil {
             let constants = self.constants(&text);
-            let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, own: &self.own, unchecked: self.trust.unchecked }.code(&**of)?;
+            let shared = self.first.as_ref().map_or(made::SHARED, |f| [f, &[], &[]]);
+            let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, shared, own: &self.own, unchecked: self.trust.unchecked }.code(&**of)?;
             // (None: our compiler can't be run on this computer. wgpu's own, slower and kept nowhere, rather than no game.)
             if let Some(code) = code {
                 return Ok((by_code(&self.device, self.name, entry, &code), Vec::new()));

@@ -9,7 +9,8 @@ struct Kept_ { @location(0) light: vec4f, @location(1) far: vec4f }
 
 // Where a thing so far off that way, km, was in the picture before; its third 1 where that is known.
 fn cloudWas_(window: vec2f, km: f32) -> vec3f {
-  if (smoothing.mode < 1.5 || smoothing.mode > 2.5) { return vec3f(0.0); }
+  // (Put together over the frames however edges are smoothed: a ray for sixteen pixels can't show an edge alone.)
+  if (smoothing.was.x <= 0.0) { return vec3f(0.0); }
   let way: vec3f = vec3f(window * smoothing.wide, -1.0);
   let then: vec3f = smoothing.turn * (way * (km * 1000.0 / length(way))) + smoothing.went;
   if (then.z >= 0.0) { return vec3f(0.0); }
@@ -49,7 +50,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Kept_ {
   let ends: f32 = min(w.land * world_.R_ * 0.001, 60000.0);
   // (The rays round it that went as far, each by how near it is.)
   let mid: vec2i = at / 2;
-  let framed: bool = smoothing.mode > 1.5 && smoothing.mode < 2.5;
+  let framed: bool = smoothing.was.x > 0.0;
   var sum: vec4f = vec4f(0.0);
   var far: vec2f = vec2f(0.0);
   var all_: f32 = 0.0;
@@ -61,7 +62,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Kept_ {
     let away: vec2f = textureLoad(u_cloudMarchedFar, q, 0).xy;
     let off: vec2f = vec2f(2 * q + turn - at);
     let like: f32 = exp(-4.0 * abs(log2(max(away.y, 1e-3) / max(ends, 1e-3)))) + 1e-4;
-    // (Nothing put together over the frames: each from the four rays round it, evenly, or a ray's point is seen as a square.)
+    // (No frame before this one: each from the four rays round it, evenly, or a ray's point is seen as a square.)
     let tent: vec2f = max(1.0 - 0.5 * abs(off), vec2f(0.0));
     let by: f32 = like * select(tent.x * tent.y + 1e-5, exp(-0.55 * dot(off, off)), framed);
     sum += by * its;

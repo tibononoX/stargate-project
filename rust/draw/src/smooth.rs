@@ -12,7 +12,8 @@ pub enum Edges {
 }
 
 /// What the pass is told (`smoothing.wgsl`, `Smoothing`): from this frame's eye to the last one's, its turn and how far it went, m, as the last eye had its
-/// right, up and back; how (0 not, 1 in this frame alone, 2 over the frames before, 3 with no frame before); the tangents of half the window, now and then.
+/// right, up and back; how (0 not, 1 in this frame alone, 2 over the frames before, 3 with no frame before); the tangents of half the window, now and then (`was`
+/// nought where no frame before is known). All but `mode` however edges are smoothed: the clouds near are put together over the frames whatever is chosen.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
@@ -85,6 +86,8 @@ fn rides(b: &mut Block, (was, rode): (&Stood, &Ridden), (now, ridden): (&Stood, 
 pub struct Smooth {
     pub edges: Edges,
     frame: u32,
+    /// How many were drawn from a place that is known, however edges are smoothed (`ray_of_four`).
+    sent: u32,
     /// How many of the window's points one drawn is brought to, told before each frame (`pictures::Size::points`); under 1, one.
     pub(crate) points: f32,
     /// Where the last frame was drawn from, on a window so large, smoothed so.
@@ -131,7 +134,7 @@ impl Smooth {
     }
     /// Its next frame seen as far aside as another's next, smoothed as that one is: what it draws is laid into that one's (another world's land).
     pub fn as_with(&mut self, other: &Smooth) {
-        (self.frame, self.edges) = (other.frame, other.edges);
+        (self.frame, self.sent, self.edges) = (other.frame, other.sent, other.edges);
     }
     /// What another kept taken as its own (`Scene::take_over`): for an eye as open as that one's, and what goes with the jumper where that one saw it.
     pub fn kept_of(&mut self, other: &Smooth) {
@@ -143,12 +146,12 @@ impl Smooth {
     }
     /// The same, its places within a pixel begun from the first: a still thing is the same picture so many frames later, whenever it is taken.
     pub fn begins(&mut self) {
-        (self.last, self.frame) = (None, 0);
+        (self.last, self.frame, self.sent) = (None, 0, 0);
     }
-    /// Of what sends one of a point's four rays a frame (the clouds near): which this frame's is, never two beside each other in a row, and how often that one was sent before. The first
-    /// alone where nothing is put together over the frames.
+    /// Of what sends one of a point's four rays a frame (the clouds near): which this frame's is, never two beside each other in a row, and how often that one was sent before. However
+    /// edges are smoothed: the first alone where they are not over the frames, a cloud's edge was stairs of squares four pixels wide.
     pub(crate) fn ray_of_four(&self) -> [f32; 2] {
-        if self.edges == Edges::Frames { [[0.0, 3.0, 1.0, 2.0][self.turn(4) as usize], (self.turn(4096) / 4) as f32] } else { [0.0, 0.0] }
+        [[0.0, 3.0, 1.0, 2.0][self.sent as usize % 4], (self.sent % 4096 / 4) as f32]
     }
     /// Which frame it is of so many, round and round.
     pub(crate) fn turn(&self, of: u32) -> u32 {
@@ -170,12 +173,15 @@ impl Smooth {
             (b.wide, b.up) = (s.wide, s.axes.map(|a| (dot(a, s.at) / high) as f32));
         }
         let (ridden, rode) = (self.ridden, core::mem::replace(&mut self.rode, now.zip(self.ridden)));
-        let Some(now) = now.filter(|_| self.edges == Edges::Frames) else {
+        b.mode = if self.edges == Edges::Simple { 1.0 } else { 0.0 };
+        let Some(now) = now else {
             self.last = None;
-            b.mode = if self.edges == Edges::Simple { 1.0 } else { 0.0 };
             return ([0.0; 2], b);
         };
-        (b.mode, b.wide, b.was) = (3.0, now.wide, now.wide);
+        let frames = self.edges == Edges::Frames;
+        if frames {
+            b.mode = 3.0;
+        }
         if let Some((was, _, _)) = self.last.filter(|l| l.1 == size && l.2 == self.edges) {
             let gone: [f64; 3] = core::array::from_fn(|k| now.at[k] - was.at[k]);
             for c in 0..3 {
@@ -184,12 +190,19 @@ impl Smooth {
                 }
                 b.went[c] = dot(was.axes[c], gone) as f32;
             }
-            (b.mode, b.was) = (2.0, was.wide);
-            if let (Some(r), Some((eye, w))) = (ridden, rode) {
-                rides(&mut b, (&eye, &w), (&now, &r));
+            b.was = was.wide;
+            if frames {
+                b.mode = 2.0;
+                if let (Some(r), Some((eye, w))) = (ridden, rode) {
+                    rides(&mut b, (&eye, &w), (&now, &r));
+                }
             }
         }
         self.last = Some((now, size, self.edges));
+        self.sent = self.sent.wrapping_add(1);
+        if !frames {
+            return ([0.0; 2], b);
+        }
         self.frame = self.frame.wrapping_add(1);
         let p = place(self.frame, places(self.points));
         b.aside = p;
@@ -293,6 +306,22 @@ mod tests {
         s.ridden = Some(([2.0, 10.0, 0.0], one));
         let b = s.step(Some(STILL), [200, 100]).1;
         assert!((b.rides_went[0] + 2.0).abs() < 1e-6 && b.went == [0.0; 3], "{:?}", b.rides_went);
+    }
+
+    /// The clouds near are put together over the frames however edges are smoothed: where the last eye stood is told, and each of their four rays has its turn.
+    #[test]
+    fn the_clouds_have_their_past_however_edges_are_smoothed() {
+        for edges in [Edges::Off, Edges::Simple, Edges::Frames] {
+            let mut s = Smooth { edges, ..Smooth::default() };
+            assert_eq!(s.step(Some(STILL), [200, 100]).1.was, [0.0; 2], "no frame before");
+            let b = s.step(Some(Stood { at: [2.0, 10.0, 0.0], ..STILL }), [200, 100]).1;
+            assert_eq!((b.was, b.went), (STILL.wide, [2.0, 0.0, 0.0]), "{edges:?}");
+            let mut rays: Vec<f32> = (0..4).map(|_| (s.ray_of_four()[0], s.step(Some(STILL), [200, 100])).0).collect();
+            rays.sort_by(f32::total_cmp);
+            assert_eq!(rays, [0.0, 1.0, 2.0, 3.0], "{edges:?}");
+            s.anew();
+            assert_eq!(s.step(Some(STILL), [200, 100]).1.was, [0.0; 2], "a jump");
+        }
     }
 
     #[test]

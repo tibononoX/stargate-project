@@ -25,15 +25,15 @@ In: the weather's map and its showers, the four shapes of the flat clouds, the w
 **A cloud is a distance to its outside, km** (`fieldOf_`, `cloudIn_`), not a noise asked at each step: a ray strides over clear air by it. Two of the shapes, 3.1 and 0.57 km wide, heap and fray that outside, a third, 17.67 km, swells the towers. So what is told must be a true distance: a tower told by its height over each place had no bulge on its sides.
 
 - **Low**: heaps, or a deck with a rolling top; level, frayed bases.
-- **Middle**: small heaps with sky between them where it is thin, a whole sheet the deeper in it, up to near the ice where it is deepest. Deep low ones under deep middle ones are one grey sheet from base to top: rain's.
+- **Middle**: small heaps with sky between them where it is thin, a whole sheet the deeper in it, up to near the ice where it is deepest. Deep low ones under deep middle ones are one grey sheet, rain's, let down out of the middle one little by little as both deepen: filled at once from the one to the other, its edge was a cliff some km high.
 - **Towers**: a foot, a waist, a round head; a weak one ends lower. Round the eye each is a shower's own, by how far a place is from that one's middle (the fourth number of the showers' picture, `pass/weather_showers.wgsl`), never by how much sky it covers: that is whole over half of it and gone at its end, and gave slabs with walls. A strong one has ice round its head, and in it its anvil, level on top, its underside rising to the rim.
-- **The ice** is not marched: a layer a km and a half deep, asked once a ray, drawn out into strands along its wind; the ray takes it bit by bit as it goes, so that a storm that stands in it has as much before it as there is; none within a storm's own cap.
+- **The ice** is not marched: a layer a km and a half deep, asked once a ray, drawn out into strands along its wind; the ray takes it bit by bit as it goes, so that a storm that stands in it has as much before it as there is; none within a storm's own cap, as that thickens (a weak shower has none, and keeps the ice over it).
 
 **The march** (`pass/cloudMarch.wgsl`) is at a quarter of the window's size, one ray of each four a frame, at most 96 steps: as far as the nearest cloud is, back by halves to where it was met, then by steps that grow as less is left to see.
 
 **Its light**: how deep a place is towards the sun, in seven steps to 18 km (near by with the heaps, then the masses, then storms alone, whose shadows lie far over a deck at a low sun); then what comes straight, what was sent round once, and what went deep, which loses its hue. The ice dims the sun on what is under it, less the lower the sun: that light went through it hundreds of km off.
 
-**Put together** (`pass/cloudKept.wgsl`) at half the size: this frame's ray, and the three others where they were a frame ago, moved by how far off those clouds are and held within what the rays round them show.
+**Put together** (`pass/cloudKept.wgsl`) at half the size: this frame's ray, and the three others where they were a frame ago, moved by how far off those clouds are and held within what the rays round them show. So however edges are smoothed (`Smooth::step` tells where the last eye stood in every mode, `ray_of_four` gives each ray its turn): with a ray for sixteen pixels and no past, their edges were stairs of squares with "Edge smoothing" Off. The first frame after a jump alone has no past, and a still of `--views` taken with edges off.
 
 ## What is modular
 
@@ -64,10 +64,13 @@ With the clouds and with `--no-weather`, nine views of world 3000 at 2560 x 1440
 | 60 m up, looking at the sky | 2.0 | 103, 131 |
 | 2.5 km up | 1.9 | 69, 80 |
 | 12 km | 2.6 | 68, 84 |
-| a stormy land, 200 m | 1.5 | 105, 130 |
-| a stormy land, 13 km | 1.6 | 62, 71 |
+| small scattered clouds by day, 200 m | 1.8 | 90, 109 |
+| the same, 3.5 km | 1.8 | 81, 96 |
+| the same, 13 km | 2.2 | 63, 74 |
 | 900 km (the flat ones alone) | 2.1 | 100, 128 |
 | 2,500 km (the same) | 4.9 | 61, 93 |
+
+**Not timed yet: among storms by day** (the owner had the timings off on 2027-01-01; five places for it, as `--views` has them, hour 1.5 of world 3000's gate: 12S 55W, 4N 130W, 12N 130W and 12N 105W from 6 km, 4N 130W from 200 m).
 
 The shade is taken from beside a pixel within 60 m too, no more asked again at each leaf's edge: timed again with it, on foot 3.3 (`clouds` 2.5) at 67 frames a second, in the wood 2.5 (0.9) at 77. **Why `clouds` costs 2.5 on foot at the gate and 0.9 in the wood is not known**: not the shade, which asked at every pixel would be some 0.6. What a lower quality could leave out: the last four of the seven steps towards the sun, the finest shape, the widest window.
 
