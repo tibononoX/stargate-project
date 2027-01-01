@@ -1,4 +1,4 @@
-//! uses: bound, falls, fromHigh, made/blocks, made/crowns, made/globe, made/look, world
+//! uses: apart, bound, falls, fromHigh, made/blocks, made/crowns, made/globe, made/look, world
 
 // What a page's point keeps (rust-plan/13, step 2), each the mean of the finer under it, so that a coarser point is the mean of its finer ones and a
 // pixel lit from it is lit as its parts would be, on the whole: what lies there (the light the ground gives back, as much of it as its woods let be seen)
@@ -146,11 +146,14 @@ var<private> pageShare_: f32 = 0.0;
 // How much of a pixel of the near land may be the sea's, its top so high (top, m), so far off (off, m): by the land's own points, which say near the eye whether it lies under water
 // (deep, m; under 0 where it is dry; -60 where they do not tell). By its height alone every bank and beach under half a metre over the sea was drawn as the far land is: flat brown in
 // place of its sand, and black, in teeth along the water, where a mangrove's crowns are its colour from afar (ticket 229).
+// Under water drawn apart from its bed (apart.wgsl) come by and by down to `seaFrom_`: from a quarter of a metre down all of it was the sea's floor as it is from afar, smooth sand or dark
+// grass, and the waves laid it bare beside the beach's own pebbles in a milky strip (ticket 307), and in dark teeth up a steep shore (308).
+fn seaFrom_() -> f32 { return 0.25 + 1.75 * sunk_; }
 fn seaShare_(top: f32, deep: f32, off: f32) -> f32 {
   if (top > fr.u_land.x + 0.5) {
     return 0.0;
   }
-  return 1.0 - select(1.0 - smoothstep(500.0, 1500.0, off), 0.0, deep <= -59.0) * (1.0 - smoothstep(0.0, 0.25, deep));
+  return 1.0 - select(1.0 - smoothstep(500.0, 1500.0, off), 0.0, deep <= -59.0) * (1.0 - smoothstep(0.0, seaFrom_(), deep));
 }
 
 // How much of the near land's pixel is drawn over by `litGround`: its sea (`sea`, wherever it is), and its page as far as one holds it. The far land's own

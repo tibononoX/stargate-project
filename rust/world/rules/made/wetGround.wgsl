@@ -7,6 +7,10 @@ var<private> wetSoft_: f32 = 0.0;
 
 var<private> wetTan_: f32 = 10.0;
 
+// How steep its ground goes on under its water, where that is told: by its water's top, always level, every warm coast was a mangrove's at its very edge however steep, its black mud in a flat
+// band with a hard rim, and in teeth up a side of 40 degrees (tickets 307, 308).
+var<private> wetBed_: f32 = 0.0;
+
 var<private> wetFloor_: f32 = 0.0;
 
 var<private> wetTide_: f32 = 0.0;
