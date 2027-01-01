@@ -251,6 +251,8 @@ fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lam
   var c: vec3f = r.stone * mix(0.72, 1.12, bedTone) * mix(vec3f(0.94, 0.97, 1.0), vec3f(1.08, 1.0, 0.86), smoothstep(0.36, 0.62, broad.x + 0.3 * (mid.x - 0.5) + 0.2 * (some.x - 0.5)));
   c *= 1.0 + 1.1 * tone + 0.6 * close * (tiny.told.x - 0.5) + 0.7 * between * (pitted.told.x - 0.5) + 0.35 * (grain.x - 0.5) + 0.45 * close * (sand.x - 0.5) + 0.3 * (some.x - 0.5) + 0.35 * (wide.told.y - 0.5);
   c *= 1.0 - 0.3 * close * smoothstep(0.55, 0.9, flecks.x);
+  // (Its pits hold dirt: lit from beside one's eye, its relief alone is not seen.)
+  c *= max(1.0 + 1.5 * between * (pitted.told.y - 0.42) + 1.1 * close * (tiny.told.y - 0.42), 0.3);
   c = skinStained_(c, spot, n0, r, Near_(mid.x, some.x, grain.x), tone, hollow, high);
   c *= 1.0 - 0.75 * crack;
 

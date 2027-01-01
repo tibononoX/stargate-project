@@ -61,3 +61,5 @@ World 1's limestone, 2027-01-01, with the flashlight.
 - Second look, the same night: between an arm's length and a hand's breadth a face was still plaster; the grain is laid once more, 1.6 m wide, and the broadest picture's soft folds fade out there (gloss on them read as melted plastic).
 - **What dripped does not wander with the walls**: a bent stalactite is none. Its root spreads into the rock instead, so that it meets the roof wherever that is.
 - A chip a few centimetres wide along a ledge takes its light and its way from the face it is on (`finer.rs` `Meets`, `caved.rs` `CHIP`): lit for itself, a row of them was a row of white teeth.
+- **A stone too pale burns out a metre from the flashlight**, and its steep lines alone are left: folds and swirls again, whatever its grain. Cave walls are darker than a quarry's limestone (`caved.rs` `BARE`), and their pits hold dirt, so that grain shows with the lamp beside the eye.
+- A stalactite's root is looked over as wide as it is for the highest roof there (`walled.rs` `ROOT`): over a step, half of it stood in the air. No corner is brighter than 1.7 times what lies round it (`BRIGHTER`).

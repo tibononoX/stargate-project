@@ -47,12 +47,13 @@ const GLAZE: f32 = 0.5;
 const LIME: [f32; 3] = [0.66, 0.61, 0.52];
 const CLAY: [f32; 3] = [0.40, 0.30, 0.21];
 /// The same rock bare, where its own pictures lie over it.
-const BARE: [f32; 3] = [0.785, 0.76, 0.715];
+const BARE: [f32; 3] = [0.69, 0.665, 0.62];
 /// Its walls' triangles have no side longer than this, m, where one stands near; seen from so far past the ball they lie in, m, they are as they were cut.
 const SIDE: f32 = 0.17;
 const AFAR: f64 = 40.0;
 /// A face is a chip under the first share of all that meets at its corner, and stands for itself from the second.
 const CHIP: [f64; 2] = [0.05, 0.35];
+const BRIGHTER: f32 = 1.7;
 /// Its stones that dripped are told from its walls by so much land over them, m: more than those are ever told (`cave.wgsl`). So many in one: it drips all over.
 const DRIPPED: f32 = 100.0;
 const DEEPEST: f32 = 50.0;
@@ -150,7 +151,9 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     let soft = forms::caves::finer::worn(&at, (&out, &sky), &mesh.faces);
     // (A chip goes with the face it is on, in its light and in how it stands: alone, a row of them along a ledge was a row of white teeth.)
     let small_ = |k: usize| if beds.is_some() { 1.0 - smooth(CHIP[0], CHIP[1], f64::from(soft[k].share)) as f32 } else { 0.0 };
-    let mut corners: Vec<Corner> = (0..at.len()).map(|k| Corner { at: at[k], out: small(toward(out[k], soft[k].out, small_(k)), free(at[k], over[k])), soft: small(soft[k].out, 1.0), sky: sky[k] + (soft[k].light - sky[k]) * small_(k), over: over[k].min(DEEPEST) }).collect();
+    // (Nor is a strip of them brighter than what is round it by more than so much.)
+    let lit = |k: usize| if beds.is_some() { (sky[k] + (soft[k].light - sky[k]) * small_(k)).min(BRIGHTER * soft[k].round) } else { sky[k] };
+    let mut corners: Vec<Corner> = (0..at.len()).map(|k| Corner { at: at[k], out: small(toward(out[k], soft[k].out, small_(k)), free(at[k], over[k])), soft: small(soft[k].out, 1.0), sky: lit(k), over: over[k].min(DEEPEST) }).collect();
     // (Its blocks with them: none of a block is left out for standing out of the land.)
     let mut faces = mesh.faces;
     for ((more, theirs), over) in [(&blocks, 1.0), (&drips, DRIPPED)] {

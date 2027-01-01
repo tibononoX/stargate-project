@@ -11,9 +11,9 @@ const THIN: [f64; 2] = [0.15, 0.4];
 const RINGS: usize = 9;
 /// It begins so far in the rock, of its width; at the least so far, m: the roof it hangs from wanders a little (draw/shaders/cave_skin.wgsl).
 const IN: f64 = 0.4;
-const IN_LEAST: f64 = 0.4;
+const IN_LEAST: f64 = 0.3;
 /// In the rock it widens by so much of how deep it is there: wherever the roof is by now, its root spreads into it.
-const SPREADS: f64 = 0.7;
+const SPREADS: f64 = 0.3;
 /// Those that met are so wide in their middle, of their ends.
 const WAIST: f64 = 0.55;
 

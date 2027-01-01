@@ -28,6 +28,8 @@ const LOOKS: [f64; 2] = [10.0, 40.0];
 const APART: f64 = 1.5;
 /// Where it is no wider each way than this, m, its middle tells for all of it.
 const NARROW: f64 = 4.0;
+/// A stone's root is looked over so far from its middle, of its width.
+const ROOT: f64 = 0.8;
 /// What its walls give back of what falls on them.
 const BACK: f64 = 0.25;
 /// A piece nearer than this many times its size (both squared) is told by its edges.
@@ -257,7 +259,14 @@ impl Site {
             let (ring, under) = self.under(mesh, d.at);
             let [floor, roof] = [sky[ring * mesh.ring + under], sky[mesh.roof(ring, under)]];
             // (From its roof as it is now, all that fell of it gone.)
-            let h = Sheets { roof: field.roof(d.at, h.roof), ..h };
+            // (The highest under its root, its tip where it was: over a step in the roof, half of a root stood in the air.)
+            let roof = field.roof(d.at, h.roof);
+            let top = (0..6).fold(roof, |top, k| {
+                let a = f64::from(k) * PI / 3.0;
+                let at = [d.at[0] + ROOT * d.wide * cos(a), d.at[1] + ROOT * d.wide * sin(a)];
+                top.max(self.cave.at(at).map_or(top, |h| field.roof(at, h.roof)))
+            });
+            let (h, d) = (Sheets { roof: top, ..h }, &Drip { hangs: if d.hangs > 0.0 { d.hangs + top - roof } else { 0.0 }, ..*d });
             drips::laid(d, h, self.cell.i ^ n as u32, &mut corners, &mut faces);
             light.resize(corners.len(), (floor + roof) / 2.0);
         }
