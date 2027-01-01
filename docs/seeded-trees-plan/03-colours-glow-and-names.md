@@ -69,7 +69,7 @@ Elite Dangerous, genus, species and a colour set by its star. Ours should read l
 
 The scanning itself is in the [backlog](../backlog/03-the-3d-game.md) ("Scanning what lives").
 
-(Every other family, and the stones, since 2027-01-01: [the names](../rust-plan/35-the-first-loop/08-names.md).)
+(Every other family, and the stones, since 2027-01-01: [the names](../rust-plan/35-the-first-loop/09-names.md).)
 
 ## As built (phase 2, 2026-12-16)
 

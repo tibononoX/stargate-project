@@ -108,6 +108,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. For [the RPG direction](../
 | The shrine of Talus | Not known | Where the stone is | The old were brought there from many worlds | The cave, the waterfall before it | Atl 5.06 |
 | The archive of Novus | A people of two countries | To keep all they knew, deep under their city | A black hole nears: they left in great slow ships | Thousands of films, schoolbooks, a diary two thousand years old, stores, a lift with its music | Uni 2.18 |
 | The field of wrecks | Two peoples of ships | A last battle | One side was destroyed, the other only fell asleep | Hundreds of hulls; a computer can put the pieces together and show the fight | Uni 2.10 |
+| The walled-up cave | The forebears of a people forbidden to write | Out of the town, where nobody goes | They hid what they knew, for the day the far gate would open again | Their god's whole story in pictures, and a round stone with the address; its last sign has broken off and worn smooth | Film 1994 |
+| The village on the dead volcano | The gate's makers, before they fled | High, apart from those who hated them | They broke out of the mountain in their ship, and buried it | In the enemy's holy book, as the birthplace of evil; a wood, a slab, a tunnel, one chest | Ark |
+| The machine of the last lord | Ba'al | On a world nobody visits | Made in case he was caught | A gate, rings, a board and a map of suns; blown up | Continuum |
+| The ship in the ice | Men, for the gate's journey from Africa | It drifted, its crew shot | Seventy years of frost | Crates, stiff life jackets with its name on them, warm clothes; it sinks as one leaves | Continuum |
 
 ## What makes them good
 

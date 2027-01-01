@@ -2,7 +2,7 @@
 //! sets it most apart from its world's others in Latin, and a plain one, the same in English; both true of it, from its genes alone, drawn by the
 //! Rust game's own stream. Kin share a genus. One namer for all (`named`), each family telling it of its own (`Told`) in a file of its own, from
 //! its own genes; a rock's is a place's and its rock's (`stones`). No name hangs on a place in a list, nor on another family: one read stays as
-//! it was when a kind is put before it, or a family is added (docs/rust-plan/35-the-first-loop/08-names.md). The genera's stems are the web's tree
+//! it was when a kind is put before it, or a family is added (docs/rust-plan/35-the-first-loop/09-names.md). The genera's stems are the web's tree
 //! maker's (web/src/tuner/trees/names.ts), read for rude words in some twelve languages; each with each ending of every family looked up in the
 //! index of the world's real genera (GBIF, 2027-01-01): those that are one are left out (`REAL`). Pure.
 use base::stream::Stream;

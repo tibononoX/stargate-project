@@ -18,7 +18,7 @@ Starfield's places tire because each is one finished building, met again with th
 | Who built it | Who ruled there ([LORE_FACTIONS](../../LORE_FACTIONS.md)), which people of the Earth were brought | Egyptians under Ra |
 | What for | The land | A temple, a tomb, a mine, a granary, a watch over the gate |
 | What happened | The world's own past; the powers' | The river moved; ash; taken away in one night |
-| How long ago | | Roofs whole; walls to the knee; only the ground's shape |
+| How long ago | Who built it: an age for each ([LORE_TIMELINE](../../LORE_TIMELINE.md#what-it-gives-the-game-ours-proposed)) | Roofs whole; walls to the knee; only the ground's shape |
 | What is left | The four above | The lamps still hung, and nobody took the grain |
 
 - **Plan, then pieces, then wear.** A plan drawn by rule (a court, a hall, rooms, what is under them), built of parts that fit, then broken, buried, overgrown by the world's own plants, as the gate is already.

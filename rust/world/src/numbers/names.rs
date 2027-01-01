@@ -1,4 +1,4 @@
-//! The names of all that grows and lies on a world, as a reader of it tells them (docs/rust-plan/35-the-first-loop/08-names.md; `forms::names`): each
+//! The names of all that grows and lies on a world, as a reader of it tells them (docs/rust-plan/35-the-first-loop/09-names.md; `forms::names`): each
 //! by what it is where it stands, its tree's kind, its thing's number, its grass' place among its kinds, its climber's seed. The roots a tree breathes
 //! by or lets down, its stump, its driftwood bear their tree's. Worked out from its seed, kept nowhere.
 use ::forms::climbers::{Climber, Form as Climbs};

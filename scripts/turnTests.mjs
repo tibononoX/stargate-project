@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { needs } from './laptop.mjs';
+import { cards } from './laptopCard.mjs';
 
 /** Where nothing alike was seen yet, ms: a build, the game open. */
 const NEW = { build: 70_000, game: 90_000 };
@@ -86,8 +87,11 @@ export function follow(dir, me, about, write, every = LOOK_MS) {
     last = all.at;
     // (On the laptop: once what kept its other place shut is over, another may go beside; `rest`, what else is in the job.)
     if (all.needs && me.far) {
-      const more = needs([], about.rest);
+      const more = needs([], about.rest, cards(dir, me.root));
       for (const k of ['big', 'draws']) me[k] = (me[k] && (all.needs[k] || more[k])) || undefined;
+      // (Without end, it is null in a file.)
+      const mb = me.draws ? Math.max(all.needs.card ?? Infinity, more.card) : Infinity;
+      me.card = Number.isFinite(mb) ? mb : undefined;
       write();
     }
     const told = heard(dir, me.id, all);

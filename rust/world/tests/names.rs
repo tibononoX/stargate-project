@@ -1,4 +1,4 @@
-//! What all that grows and lies on a world is called (`world::numbers::names`, docs/rust-plan/35-the-first-loop/08-names.md). To read some worlds' names whole:
+//! What all that grows and lies on a world is called (`world::numbers::names`, docs/rust-plan/35-the-first-loop/09-names.md). To read some worlds' names whole:
 //! `STARGATE_NAMES=3000,114 cargo test -p world --test names -- --nocapture`.
 use std::collections::HashMap;
 

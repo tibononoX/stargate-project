@@ -57,7 +57,7 @@ In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMa
 
 ## What must hold
 
-- All that grows and lies on a world is named (`names.rs`: `Names`, `Called`, asked by `Mapped::names`, kept nowhere; how: docs/rust-plan/35-the-first-loop/08-names.md), no two of what grows alike in Latin, a rock one name: `all_that_grows_and_lies_is_named`.
+- All that grows and lies on a world is named (`names.rs`: `Names`, `Called`, asked by `Mapped::names`, kept nowhere; how: docs/rust-plan/35-the-first-loop/09-names.md), no two of what grows alike in Latin, a rock one name: `all_that_grows_and_lies_is_named`.
 - A world's kinds of grass are its places' (600 worlds of 24 cells a face's side): the warm path only where the mean year is over 8.9 °C, sedges and rushes only on wet or cold covers, rolled leaves and bunches in rings only where dry or cold, tall bunches only where the rain is over 0.6 m a year, a salt marsh's of one level, the shade's thin and headless: `a_world_s_kinds_are_plausible_by_place`.
 - Grass only where life can be, and on covers that take some; a shade kind on woods alone: `grass_grows_only_where_life_can`.
 - Where a kind grows is where its slots or its shade put it, its places apart (world 3000): `a_kind_grows_where_it_is_said_to`.

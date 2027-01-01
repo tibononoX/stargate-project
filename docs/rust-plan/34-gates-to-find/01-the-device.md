@@ -63,6 +63,6 @@ hand, in first person; what they mark is seen while raised and gone once lowered
 
 ## What it asks for
 
-- **Names for every family of plant before the first scan**: a name once read never changes [D]. Built on 2027-01-01, the stones with them ([the names](../35-the-first-loop/08-names.md)). Names for grounds. Rules for what a plant is made of ([the catalogue](../31-the-maps/11-the-catalogue.md), "What the scanning's plan must settle").
+- **Names for every family of plant before the first scan**: a name once read never changes [D]. Built on 2027-01-01, the stones with them ([the names](../35-the-first-loop/09-names.md)). Names for grounds. Rules for what a plant is made of ([the catalogue](../31-the-maps/11-the-catalogue.md), "What the scanning's plan must settle").
 - Which plant is under the middle of the view: the woods' cells know it [D]; grass is read by its patch.
 - The outline and the ring drawn for what is near alone, their cost measured.

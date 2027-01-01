@@ -1,4 +1,4 @@
-# 35, part 8: names for all that grows and lies
+# 35, part 9: names for all that grows and lies
 
 Part of [35. The first loop](../35-the-first-loop.md): piece 4 of [the reader](03-the-reader.md) (FL4), which needs a name for whatever is under the middle of the view, and [the catalogue](../31-the-maps/11-the-catalogue.md) after it. Asked of World - Plant generator by the owner on 2027-01-01:
 "In our newest scanning plans, it requires rocks and vegetation to have a proper generated name, do your research and work on that". **Built the same day.** Marks: **[C]** read in the code; **[1st]** read at its source; [M] my judgement.
