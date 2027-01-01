@@ -104,6 +104,8 @@ pub struct Trip {
     pub holds: bool,
     /// Whether the jobs have all hands for it (`Flown::all_at_it`).
     hands: bool,
+    /// For a timing: the jobs left those that always work.
+    pub few: bool,
     /// How many trips were made.
     pub gone: u32,
     /// The last of them: how long the ride took, of that its world to be made, then all it shows, s.
@@ -223,7 +225,7 @@ impl Flown {
     /// one sees, and as long as that world takes. (Those that always work are 6 of the 14 there
     /// are with eight cores: players' rides waited 18 to 27 s for it there, 30 and 31 December 2026.)
     fn all_at_it(&mut self, pool: &Pool) {
-        let waits = self.trip.going.as_ref().is_some_and(|g| g.there.as_ref().is_none_or(|t| t.all.is_none()));
+        let waits = !self.trip.few && self.trip.going.as_ref().is_some_and(|g| g.there.as_ref().is_none_or(|t| t.all.is_none()));
         if waits != self.trip.hands {
             pool.all_hands(waits);
             self.trip.hands = waits;

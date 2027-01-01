@@ -155,3 +155,36 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     assert!((x + 0.4).abs() < 0.05 && (STEPS_OUT.stops..STEPS_OUT.stops + 0.4).contains(&z), "out of it by oneself, right in front: {x:.2}, {z:.2}");
     assert!(f.gated.as_ref().and_then(|g| g.dialled.as_ref()).is_some_and(|d| d.here == 2 && d.moves.is_some_and(|m| m.wormhole.is_some())), "the gate there is the wormhole's other end, open");
 }
+
+/// How long a ride takes, and its frames, one each 60th of a second as in play: with the jobs' threads that always work, then with all of them (`Flown::all_at_it`), twice,
+/// nothing kept of any world. The world is dialled as one stands before its gate, and walked into at once.
+#[test]
+#[ignore = "a timing: by itself, in a turn of --timing"]
+fn what_a_ride_takes() {
+    let Some(card) = common::card(false) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    for few in [true, false, true, false] {
+        let pool = Pool::for_this_computer();
+        let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [0.4, 3.0, 1.7, 0.0, 0.0], dialled: Some(20_000.0), ..From::default() };
+        let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([1920, 1080], common::PLAIN), trust).expect("a world");
+        f.settled(&card, &pool, &mut scene).expect("settled");
+        f.trip.few = few;
+        let (began, mut frames) = (std::time::Instant::now(), Vec::new());
+        while f.trip.gone == 0 && began.elapsed().as_secs() < 180 {
+            let from = std::time::Instant::now();
+            f.step(&Asked { walks: true, foot: [0.0, -1.0], ..Asked::default() });
+            f.parts.clear();
+            f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+            let took = from.elapsed();
+            if f.trip.going() {
+                frames.push((took.as_secs_f64() * 1000.0, frames.len() as i32, f.parts.iter().map(|p| (*p.0, p.2.as_secs_f64() * 1000.0)).filter(|p| p.1 > 8.0).collect::<Vec<_>>()));
+            }
+            std::thread::sleep(std::time::Duration::from_micros(16_667).saturating_sub(took));
+        }
+        assert_eq!(f.trip.gone, 1, "there in time");
+        let [whole, made, all] = f.trip.rode.expect("its ride");
+        slowest(&mut frames);
+        let (at, over) = (|q: f64| frames[((frames.len() - 1) as f64 * q) as usize].0, |ms: f64| frames.iter().filter(|f| f.0 > ms).count());
+        println!("RIDE {}: {whole:.1} s, its world made {made:.1} s after the step in, all it shows in {all:.1} s later; {} frames: {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most; {} over 16.7 ms, {} over 33", if few { "few" } else { "all hands" }, frames.len(), at(0.5), at(0.99), at(1.0), over(16.7), over(33.3));
+    }
+}
