@@ -36,7 +36,7 @@ same and nothing else. **Free travel, as today, stays**, chosen at the start: ev
 | **The DHD's memory** | The last address dialled from here, if its crystal still holds it [M: the show does it with a Wraith's DHD, to be checked by the transcripts] | One address, at the gate itself. Not on every world |
 | **Carved stones** | A standing stone, a slab, a rock face, near the gate or at a sight; worn by its climate as the gate is already | A whole address, or four or five symbols of it |
 | **A wreck** | A ship that came down: a jumper, a Tel'tak | Its last course: an address; now and then the ship itself |
-| **A camp left behind** | Crates, a lamp, a body of notes | An address, or where on this world to look |
+| **A camp left behind** | Crates, a lamp, a notebook | An address, or where on this world to look |
 | **Pairs** | Two symbols on a stone that is broken | A sheet across the galaxy, drawn on its map ([GATE_SYSTEM](../GATE_SYSTEM.md)): three of them cross at one gate. Later |
 
 **5. Where they lie.** The game knows each world's sights already (`world/src/tiles/sights.rs`): a lake, a peak, a canyon, a cave. Finds are set there and near the gate: **the first within ten minutes' walk, always**, since there may be no ship; others 1 to 5 km
