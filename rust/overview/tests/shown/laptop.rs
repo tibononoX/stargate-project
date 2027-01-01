@@ -121,7 +121,7 @@ fn a_job_it_gave_back_is_among_those_done() {
     let mut all = All::made();
     (all.turns.back, all.turns.done) = (t.back, vec![Done { ticket: Ticket::default(), ended: NOW, good: true, load: None }]);
     let v = all.view(NOW);
-    assert_eq!(v.done.iter().map(|d| (d.laptop.is_some(), d.end.starts_with("given back"), d.whole.contains("it was cut off"))).collect::<Vec<_>>(), [(false, false, false), (true, true, true)]);
+    assert_eq!(v.done.iter().map(|d| (d.laptop.is_some(), d.end.starts_with("given back"), d.tip.words(NOW).contains("gave it back, it was cut off"))).collect::<Vec<_>>(), [(false, false, false), (true, true, true)]);
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -240,7 +240,7 @@ fn what_it_did_is_marked_among_those_done() {
     let mut all = All::made();
     let done = |away: bool| Done { ticket: Ticket { who: "plants".into(), away, started: Some(NOW - MINUTE), ..Ticket::default() }, ended: NOW, good: true, load: None };
     all.turns.done = vec![done(true), done(false)];
-    assert_eq!(all.view(NOW).done.iter().map(|d| (d.laptop.is_some(), d.whole.contains("laptop"))).collect::<Vec<_>>(), [(false, false), (true, true)]);
+    assert_eq!(all.view(NOW).done.iter().map(|d| (d.laptop.is_some(), d.tip.words(NOW).contains("Laptop: did it"))).collect::<Vec<_>>(), [(false, false), (true, true)]);
 }
 
 /// In line, those that may go there have its icon too, and only those; one that goes alone says so.
@@ -274,7 +274,7 @@ fn a_job_has_the_same_words_there_as_here() {
     all.turns.laptop = Some(Laptop { link: Link::Here, jobs: vec![job] });
     let here = all.view(now).far.expect("told").slots.remove(0);
     let one = &there.slots[0];
-    assert_eq!((&one.doing, one.usual, &one.about, one.heavy, one.job), (&here.doing, here.usual, &here.about, here.heavy, here.job));
+    assert_eq!((&one.doing, one.usual, &one.tip.what, one.heavy, one.job), (&here.doing, here.usual, &here.tip.what, here.heavy, here.job));
     assert_eq!((one.who.as_str(), there.done[0].who.as_str(), here.who), ("World - Plant generator", "World - Plant generator", title));
     std::fs::remove_dir_all(&home).ok();
 }

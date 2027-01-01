@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { clock, elements, keptOr, srt, subtitles, unsrt, videos, vint } from './showSubs.mjs';
+import { clock, elements, keptFiles, keptOr, marksOf, meant, srt, subtitles, told, unsrt, videos, vint } from './showSubs.mjs';
 
 let root;
 beforeEach(() => { root = mkdtempSync(path.join(os.tmpdir(), 'showsubs-')); });
@@ -71,4 +71,37 @@ test('an .srt written is read back the same, a line of two rows with it', () => 
 test('Stargate Origins is not canon: never read', () => {
   for (const d of ['1 - SG-1', '4 - Stargate Origins']) { mkdirSync(path.join(root, d)); writeFileSync(path.join(root, d, 'a.mkv'), ''); }
   expect(videos(root)).toEqual([path.join(root, '1 - SG-1', 'a.mkv')]);
+});
+
+test('an episode is found by the mark our docs give it, by its season and by its show', () => {
+  const at = (show, season, name) => marksOf(path.join('eng', show, season, name));
+  expect(at('1 - Stargate SG-1', 'Saison 4', "S04E05 - L'Épreuve (Divide and Conquer).srt")).toEqual(['4.05']);
+  expect(at('2 - Stargate Atlantis', 'Saison 1', 'S01E01 & E02 - Une nouvelle ère (Rising).srt')).toEqual(['Atl 1.01', 'Atl 1.02']);
+  expect(at('3 - Stargate Universe', 'Saison 2', 'S02E12 - Twin Destinies.srt')).toEqual(['Uni 2.12']);
+  const all = ['1.04', '10.04', '4.05', 'Atl 1.01', 'Uni 1.01'];
+  const by = (b) => all.filter((m) => meant(m, b));
+  expect([by('1'), by('4.05'), by('Atl'), by('Atl 1'), by('SG-1'), by(undefined)]).toEqual([['1.04'], ['4.05'], ['Atl 1.01'], ['Atl 1.01'], ['1.04', '10.04', '4.05'], all]);
+});
+
+test('what is kept is listed season by season, the tenth after the ninth, and never Origins', () => {
+  const kept = mkdtempSync(path.join(os.tmpdir(), 'subs-'));
+  for (const d of ['1 - Stargate SG-1/Saison 10', '1 - Stargate SG-1/Saison 9', 'Stargate Origins/Saison 1']) {
+    mkdirSync(path.join(kept, 'eng', d), { recursive: true });
+    writeFileSync(path.join(kept, 'eng', d, 'S01E01 - x.srt'), '');
+  }
+  expect(keptFiles(kept, 'eng').map((n) => path.basename(path.dirname(n)))).toEqual(['Saison 9', 'Saison 10']);
+  expect(keptFiles(kept, 'fre')).toEqual([]);
+  rmSync(kept, { recursive: true });
+});
+
+test('what is found is told in few lines: an episode named once, places that touch as one, a common word cut short with where it is said most', () => {
+  const ep = (mark, ...said) => ({ mark, all: said.map((text, i) => ({ s: i * 61, text })) });
+  const two = [ep('1.01', 'a gate', 'no', 'the gate', 'x', 'y', 'z', 'Gate'), ep('4.05', 'none')];
+  expect(told(two, { find: 'gate' })).toEqual(['1.01\n 0:00 a gate', ' 2:02 the gate', ' 6:06 Gate', '3 found']);
+  expect(told(two, { find: 'gate', around: 1 })).toEqual(['1.01\n>0:00 a gate', ' 1:01 no', '>2:02 the gate', ' 3:03 x', ' ..\n 5:05 z', '>6:06 Gate', '3 found']);
+  expect(told(two, { at: '00:02:02' })).toEqual(['1.01\n 2:02 the gate']);
+  const many = told([ep('1.01', 'gate', 'gate'), ep('1.03', ...Array(60).fill('gate'))], { find: 'gate' });
+  expect(many.length).toBe(41);
+  expect(many.at(-1)).toMatch(/^The first 40 lines of 62 found, in 2 episodes; most in 1\.03 \(60\), 1\.01 \(2\)\./);
+  expect(told([ep('1.03', ...Array(60).fill('gate'))], { find: 'gate', most: Infinity }).length).toBe(61);
 });

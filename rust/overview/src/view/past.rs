@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::runs::Span;
 use super::week::began;
-use super::{Read, Row, Tile, jobbed, many, turned};
+use super::{Read, Row, Tile, jobbed, many, tips, turned};
 use crate::clock::{Clock, DAY, HOUR, MINUTE, took};
 use crate::read::turns::{AT_ONCE, WITH_ROOM, Past, SEVERAL, Turns};
 
@@ -119,7 +119,7 @@ pub fn back(r: &Read, over: Span, clock: Clock, now: i64) -> Back {
         who: who[t.who.as_str()].clone(),
         text: t.about.to_string(),
         end: took(t.ended - t.started),
-        whole: format!("{}\n\nWaited {}, {} after {}.", t.about, took(t.started - t.asked), if t.good { "ran" } else { "failed" }, took(t.ended - t.started)).replace(", ran after", ", ran for"),
+        tip: tips::past(t, jobbed(&t.who, if t.kind == SEVERAL { does(t).1 } else { &t.kind }, t.timing, false), &who[t.who.as_str()], &t.about),
         good,
         ..Row::default()
     };
