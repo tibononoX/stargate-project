@@ -89,10 +89,6 @@ pub fn one(h: &mut Hand<'_>, d: &Deck, k: usize, [x, y]: P2, end: f64) {
     }
     value(h, d, k, [end, y], held);
 }
-/// The mark of a row that opens a page of its own.
-pub fn leads(h: &mut Hand<'_>, [x, y]: P2, ink: Colour) {
-    h.line(&[[x - 2.5, y - 4.0], [x + 2.0, y], [x - 2.5, y + 4.0]], &Look::of(ink, 1.8).glow(2.0));
-}
 fn value(h: &mut Hand<'_>, d: &Deck, k: usize, [x, y]: P2, held: bool) {
     let st = d.style;
     let ink = if held { st.hand } else { st.fact };

@@ -3,16 +3,15 @@
 use core::fmt::Write;
 
 use super::super::Told;
-use super::super::deck::rows;
-use super::super::hand::{Hand, Kind, Look, P2, Say, mix, soft};
+use super::super::hand::{Hand, Kind, Look, P2, Say, mix};
 use super::super::heights::Heights;
-use super::super::plates::{BAR, BLACK, CORAL, CREAM, GOLD, GREEN, IVORY, Plate, RED, WARM, WINE, cut};
+use super::super::plates::{BAR, CORAL, CREAM, GOLD, GREEN, IVORY, RED, WARM, cut};
 use super::super::small::Small;
 use super::super::tablet::{TITLE, title};
 use super::super::{Icon, come};
-use super::about::{FIGURES, figures, listed};
+use super::about::{FIGURES, figures, listed, short};
 use super::laid::{far_to, many_of, sight};
-use super::{FILTER, Near, Of, PAGES, SHOWN, Spot, State, options, sift};
+use super::{FILTER, Near, Of, PAGES, SHOWN, Spot, State, sift};
 use crate::hud_painter::{Align, Words};
 use crate::hud_signs::Sign;
 
@@ -23,16 +22,16 @@ const IN: f64 = 16.0;
 /// How far apart its pages' signs are, from its title's right end.
 const APART: f64 = 30.0;
 const END: f64 = 20.0;
-/// What tells of the row in hand: its name, what it is, how far it is, its first figures, how far each two are under the last, how far the second is from the first.
+/// What tells of the row in hand: its name, what it is, how far it is, its first figures, how far each two are under the last, how wide each is, how far apart.
 const NAME: f64 = 50.0;
 const WHAT: f64 = 68.0;
 const FAR: f64 = 91.0;
-const TELLS: f64 = 122.0;
+const TELLS: f64 = 130.0;
 const UNDER: f64 = 24.0;
-const ACROSS: f64 = 108.0;
-/// The middle of its picture, from its screen's right end and its top; how large that is.
-const PICTURE: P2 = [98.0, 142.0];
-const LARGE: f64 = 1.12;
+pub(super) const ACROSS: f64 = 176.0;
+const BETWEEN: f64 = 20.0;
+/// The middle of its picture, from its screen's right end and its top, and how large that is: of a place; of a body, over its figures.
+const PICTURE: [(P2, f64); 2] = [([98.0, 142.0], 1.12), ([64.0, 73.0], 0.8)];
 type Box = [f64; 4];
 
 fn row(s: &State, top: f64, i: f64) -> f64 {
@@ -56,7 +55,7 @@ pub fn list(h: &mut Hand<'_>, s: &mut State, b: Box, hand: bool, n: &Near<'_>) {
         s.make(n);
     }
     let [x0, y0, x1, _] = b;
-    title(h, b, ["WHERE TO GO", "FILTER", "OPTIONS"][s.page], hand);
+    title(h, b, ["WHERE TO GO", "FILTER"][s.page], hand);
     for (k, (kind, name)) in PAGES.iter().enumerate() {
         // (Something left out of the list: its filter is lit, whatever page is on.)
         let ([x, y], on, sifted) = (sign(b, k), s.page == k, k == FILTER && s.off != 0);
@@ -108,26 +107,17 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
         }
         let ink = |c: [f32; 3]| if chosen { GOLD } else { c };
         let inked = ink(if by > 0.5 { IVORY } else { CORAL });
-        let opens = r.of == Of::Option(options::SHIP);
-        if opens {
-            h.sign([x, y], Sign::Ship, &Look::of(inked, 1.6).glow(3.0), 1.2);
-        } else if let Some(on) = ticked {
+        if let Some(on) = ticked {
             h.tick([x, y], on, inked, 0.95, 1.0);
         } else {
             h.sigil([x, y], r.kind, inked, if r.kind == Kind::Planet { 0.95 } else { 0.82 }, 1.0);
         }
         let end = x1 - 22.0;
         let mut said = Words::default();
-        let told = |c: [f32; 3], w: &Words, h: &mut Hand<'_>| h.word([end, y + 4.5], w.as_str(), &Say::of(12.0, ink(c)).op(mix(0.8, 1.0, by)).to(Align::End));
-        let wide = if opens {
-            rows::leads(h, [end - 5.0, y], ink(GOLD));
-            12.0
-        } else if let Of::Option(k) = r.of {
-            let _ = said.write_str(options::ALL[k].of[usize::from(s.set[k])]);
-            told(GOLD, &said, h)
-        } else if ticked.is_some() {
+        let told = |w: &Words, h: &mut Hand<'_>| h.word([end, y + 4.5], w.as_str(), &Say::of(12.0, ink(CREAM)).op(mix(0.8, 1.0, by)).to(Align::End));
+        let wide = if ticked.is_some() {
             said = many_of(r);
-            told(CREAM, &said, h)
+            told(&said, h)
         } else {
             let (far, t) = far_to(r, n);
             if far.as_str().is_empty() {
@@ -139,7 +129,7 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
                 if let Some(t) = t.filter(|_| by > 0.5) {
                     let _ = write!(said, " · {}", t.as_str());
                 }
-                told(CREAM, &said, h)
+                told(&said, h)
             }
         };
         let say = Say::of(13.0, ink(IVORY)).op(mix(0.86, 1.0, by));
@@ -156,32 +146,22 @@ fn fits<'a>(name: &'a str, room: f64, wide: &dyn Fn(&str) -> f64) -> &'a str {
     }
     said
 }
-/// What tells of the row in hand, `on` where the cursor is: its name, what it is, how far, its figures; itself in small on the right. An option: what it does.
+/// What tells of the row in hand, `on` where the cursor is: its name, what it is, how far, its figures, each by its sign and a word or two (the owner, 2027-01-01); itself
+/// in small on the right, smaller over them where it has many.
 pub fn about(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, (b, form): (Box, f64), (t, on): (&Told<'_>, Option<P2>), n: &Near<'_>) {
     let [x0, y0, x1, _] = b;
     title(h, b, "DETAILS", false);
     let Some(r) = s.rows.get(s.lit.round().max(0.0) as usize).copied() else { return };
-    let (x, middle) = (x0 + 16.0, [x1 - PICTURE[0], y0 + PICTURE[1]]);
+    let x = x0 + 16.0;
     h.word([x, y0 + NAME], r.name.as_str(), &Say::of(17.0, IVORY));
-    if let Of::Option(k) = r.of {
-        let o = &options::ALL[k];
-        h.word([x, y0 + WHAT + 4.0], o.of[usize::from(s.set[k])], &Say::of(14.0, GOLD));
-        for (i, line) in o.told.iter().enumerate() {
-            h.word([x, y0 + 104.0 + 17.0 * i as f64], line, &Say::of(12.5, CREAM));
-        }
-        if k == options::SCREENS {
-            screens(h, [middle[0] + 14.0, y0 + 200.0], s.set[k] != 0);
-        }
-        return;
-    }
     if let Of::Type(k) = r.of {
         h.word([x, y0 + WHAT], listed(sift::ticked(s.off, k)), &Say::of(12.0, CORAL));
         return;
     }
     let Some((what, all)) = figures(s, &r, n) else { return };
     let many = all.iter().take_while(|f| f.0.is_some()).count();
-    let cell = |i: usize| [x + 6.0 + if i % 2 == 1 { ACROSS } else { 0.0 }, y0 + TELLS + UNDER * (i / 2) as f64];
-    let pointed = on.and_then(|p| (0..many).find(|i| (p[1] - cell(*i)[1]).abs() < 0.5 * UNDER && p[0] > cell(*i)[0] - 8.0 && p[0] < cell(*i)[0] + ACROSS - 10.0));
+    let cell = |i: usize| [x + 6.0 + if i % 2 == 1 { ACROSS + BETWEEN } else { 0.0 }, y0 + TELLS + UNDER * (i / 2) as f64];
+    let pointed = on.and_then(|p| (0..many).find(|i| (p[1] - cell(*i)[1]).abs() < 0.5 * UNDER && p[0] > cell(*i)[0] - 8.0 && p[0] < cell(*i)[0] + ACROSS));
     // (What a sign says is told where the cursor is on it, in the place of what the body is.)
     h.word([x, y0 + WHAT], pointed.map_or(what.as_str(), |i| all[i].1), &Say::of(12.0, CORAL));
     let (far, time) = far_to(&r, n);
@@ -190,7 +170,7 @@ pub fn about(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: 
         let _ = write!(w, " · {}", time.as_str());
     }
     h.word([x, y0 + FAR], w.as_str(), &Say::of(14.0, GOLD));
-    for (i, (sign, _, said)) in all.iter().enumerate().take(many) {
+    for (i, (sign, label, said)) in all.iter().enumerate().take(many) {
         let (Some(sign), [a, y]) = (*sign, cell(i)) else { continue };
         let colour = match sign {
             Sign::People => GREEN,
@@ -200,26 +180,13 @@ pub fn about(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: 
         };
         h.alpha(come(form, (i / 2) as f64, FIGURES / 2), |h| {
             h.sign([a, y], sign, &Look::of(colour, 1.3).glow(2.0), 1.0);
-            h.word([a + 14.0, y + 4.3], said.as_str(), &Say::of(12.5, IVORY));
+            h.word([a + 14.0, y + 4.3], short(sign, label), &Say::of(11.5, CREAM));
+            h.word([a + ACROSS - 8.0, y + 4.3], said.as_str(), &Say::of(12.5, IVORY).to(Align::End));
         });
     }
-    h.scaled(LARGE, middle, |h| sight(h, (small, heights), s, &r, ([0.0; 2], form), t, n));
+    let ([dx, dy], large) = PICTURE[usize::from(matches!(r.of, Of::Body(_)))];
+    h.scaled(large, [x1 - dx, y0 + dy], |h| sight(h, (small, heights), s, &r, ([0.0; 2], form), t, n));
 }
-/// Its screens over the console, or at its sides, as the option has them.
-fn screens(h: &mut Hand<'_>, [x, y]: P2, sides: bool) {
-    let one = |h: &mut Hand<'_>, [a, b, w, t]: [f64; 4], p: &Plate, line: [f32; 3]| {
-        let c = cut([x + a, y + b, x + a + w, y + b + t], [4.0; 4]);
-        h.plate(&c, p, 1.0);
-        h.round(&c, &Look::of(line, 1.4).glow(3.0));
-    };
-    one(h, [-34.0, 14.0, 68.0, 13.0], &WINE, CREAM);
-    for s in [-1.0, 1.0] {
-        let m = if sides { 66.0 } else { 27.0 };
-        one(h, [s * m - 24.0, if sides { -12.0 } else { -28.0 }, 48.0, 34.0], &BLACK, GOLD);
-    }
-    h.alpha(soft(1.0), |h| h.line(&[[x - 96.0, y - 40.0], [x - 78.0, y - 54.0], [x + 78.0, y - 54.0], [x + 96.0, y - 40.0]], &Look::of(CREAM, 1.2).op(0.4).glow(0.0)));
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::tests::with;

@@ -1,12 +1,11 @@
 //! WHERE TO GO: the display off the pillar (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md, step 4; the mockup's `going`
 //! and `sight`): one list, every body of the system under what it goes round, and under the world the jumper is by, while it is close, its Stargate, one's own marks and the
 //! nearest of its places (the owner, 2026-12-26); the row in hand large, its fact and its time there;
-//! beside it the place itself in small, a line from it to where it is on the glass; bare icons over it: the list, its filter (`sift.rs`), the ship's options. It is made as it is called and holds still:
+//! beside it the place itself in small, a line from it to where it is on the glass; bare icons over it: the list, its filter (`sift.rs`). It is made as it is called and holds still:
 //! nothing moves under the cursor. Eight rows are shown, gone softly where there is more. Nothing here asks the computer for memory once its lists have their room.
 pub mod about;
 mod laid;
 mod marks;
-pub mod options;
 pub mod plated;
 pub mod sift;
 mod tree;
@@ -52,14 +51,12 @@ const COME: P2 = [60.0, 300.0];
 const PLACE: P2 = [1_200.0, 14_000.0];
 const MARKED: f64 = 1_400.0;
 
-/// Its pages, by their icon and their name: where one may go, one list of it all (the owner, 2027-01-01: "one single navigation tab"); which types of it are listed (`sift.rs`); the
-/// jumper's options (`options.rs`).
-pub const PAGES: [(Kind, &str); 3] = [(Kind::All, "Navigation"), (Kind::Filter, "Filter"), (Kind::Gear, "Options")];
+/// Its pages, by their icon and their name: where one may go, one list of it all (the owner, 2027-01-01: "one single navigation tab"); which types of it are listed (`sift.rs`).
+pub const PAGES: [(Kind, &str); 2] = [(Kind::All, "Navigation"), (Kind::Filter, "Filter")];
 const NAVIGATION: usize = 0;
 pub const FILTER: usize = 1;
-const OPTIONS: usize = 2;
 
-/// What a row is of: the gate; one of one's own marks, by its number; a place of the land, by its place among its world's; a body of the sky's; one of the jumper's options; a type on the filter's page.
+/// What a row is of: the gate; one of one's own marks, by its number; a place of the land, by its place among its world's; a body of the sky's; a type on the filter's page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Of {
     Gate,
@@ -68,14 +65,7 @@ pub enum Of {
     Body(u32),
     /// Where one goes that is no row of the list: a ship, a place set on the star map.
     Spot,
-    Option(usize),
     Type(usize),
-}
-impl Of {
-    /// Whether it is a choice of a page, nowhere to go to.
-    fn nowhere(self) -> bool {
-        matches!(self, Of::Option(_) | Of::Type(_))
-    }
 }
 /// A row of the list.
 #[derive(Clone, Copy)]
@@ -161,13 +151,6 @@ pub struct State {
     /// Which place is seen in small, and how formed it is.
     seen: Option<Round>,
     formed: f64,
-    /// The jumper's options as they are; one turned here, what it is to be, till its HUD has taken it.
-    pub set: options::Set,
-    /// The HUD has screens to part (`tablet.rs`): that option is there, the first.
-    parts: bool,
-    pub turned: Option<(usize, u8)>,
-    /// The ship's own screen was asked for (`deck.rs`).
-    pub opens: bool,
 }
 impl Default for State {
     fn default() -> State {
@@ -208,10 +191,6 @@ impl Default for State {
             open: 0.0,
             seen: None,
             formed: 0.0,
-            set: [0; options::MANY],
-            parts: false,
-            turned: None,
-            opens: false,
         }
     }
 }
@@ -286,14 +265,6 @@ impl State {
     pub fn sifts(&mut self, off: u32) {
         self.anew |= core::mem::replace(&mut self.off, off) != off;
     }
-    /// Whether the HUD in use has screens to part.
-    pub fn parted(&mut self, parts: bool) {
-        self.anew |= core::mem::replace(&mut self.parts, parts) != parts;
-    }
-    /// Whether it lists the jumper's options.
-    pub fn options(&self) -> bool {
-        self.page == OPTIONS
-    }
     /// Whether its filter is on it: nothing there has more told of it.
     pub fn filters(&self) -> bool {
         self.page == FILTER
@@ -302,16 +273,10 @@ impl State {
     pub fn places(&self) -> bool {
         self.page == NAVIGATION
     }
-    /// What is in hand picked: marked on the glass from now on; or let go, if it was. An option: the next of what it may be. A type: ticked, or not.
+    /// What is in hand picked: marked on the glass from now on; or let go, if it was. A type: ticked, or not.
     pub fn pick(&mut self) {
         if let Some(Of::Type(k)) = self.rows.get(self.sel).map(|r| r.of) {
             (self.off, self.sifted) = (sift::turned(self.off, k), true);
-            return;
-        }
-        if let Some(Of::Option(k)) = self.rows.get(self.sel).map(|r| r.of) {
-            self.opens = k == options::SHIP;
-            let to = options::next(k, self.set[k]);
-            (self.set[k], self.turned) = (to, Some((k, to)));
             return;
         }
         let Some(r) = self.rows.get(self.sel).filter(|r| self.goes(r)) else { return };
@@ -424,9 +389,6 @@ impl State {
     }
     /// What Enter does there, as the hints say it.
     pub fn does(&self) -> Option<&'static str> {
-        if self.options() {
-            return Some(if self.rows.get(self.sel).is_some_and(|r| r.of == Of::Option(options::SHIP)) { "Open it" } else { "Change it" });
-        }
         let r = self.rows.get(self.sel).filter(|r| self.goes(r))?;
         if let Of::Type(k) = r.of {
             return Some(if sift::ticked(self.off, k) { "Leave it out" } else { "List it" });
@@ -514,20 +476,6 @@ impl State {
         if self.filters() {
             self.types(n);
         }
-        if self.options() {
-            let row = |(k, o): (usize, &options::Choice)| Row {
-                of: Of::Option(k),
-                deep: usize::from(k == options::DIMS),
-                kind: Kind::Gear,
-                name: words(o.name),
-                fact: words(o.fact),
-                at: [0.0; 3],
-                radius: 0.0,
-                wide: 0.0,
-            };
-            let first = [Some(options::SHIP), self.parts.then_some(options::SCREENS)];
-            self.rows.extend(first.into_iter().flatten().chain(0..options::SCREENS).map(|k| row((k, &options::ALL[k]))));
-        }
         let mut under = sift::Under::default();
         for k in 0..if self.places() { self.order.len() } else { 0 } {
             let (id, deep) = self.order[k];
@@ -572,7 +520,7 @@ impl State {
             Of::Mark(_) => Some(Kind::Mark),
             Of::Place(_) | Of::Spot => Some(Kind::Place),
             Of::Body(id) => self.known.get(id as usize).map(|k| k.kind),
-            Of::Option(_) | Of::Type(_) => None,
+            Of::Type(_) => None,
         }
     }
     /// What is picked let go once the jumper has come to it. (The gate has its own mark; a body's world, come to, has a list of its own.)
@@ -613,7 +561,7 @@ impl State {
     /// Where what is picked is now, from the planet's middle, its radius, its name; none for the gate, which has its own mark.
     fn target(&self, n: &Near<'_>) -> Option<(V3, f64, Words)> {
         match self.picked? {
-            Of::Gate | Of::Option(_) | Of::Type(_) => None,
+            Of::Gate | Of::Type(_) => None,
             Of::Spot => self.spot.map(|s| (s.at, 0.0, s.name)),
             Of::Mark(k) => self.marks.iter().find(|m| m.id == k).map(|m| (m.at, 0.0, m.name)),
             Of::Place(k) => n.places.list.get(k).map(|q| (q.way.map(|v| v * (n.here.from.radius + q.high)), 0.0, words(q.what))),
@@ -642,22 +590,6 @@ pub(super) mod tests {
     pub(super) fn with(many: usize) -> State {
         let row = |k: usize| Row { of: Of::Place(k), deep: 0, kind: Kind::Place, name: words("Lake"), fact: Words::default(), at: [0.0, 1.0, 0.0], radius: 0.0, wide: 1.0 };
         State { rows: (0..many).map(row).collect(), anew: false, ..State::default() }
-    }
-    /// The gear's page is the last; its rows are the jumper's options, changed there by what does it, and nothing is picked by it.
-    #[test]
-    fn the_gear_lists_the_jumper_s_options() {
-        let mut s = with(3);
-        (0..9).for_each(|_| s.aside(1));
-        assert!(s.options());
-        s.aside(-1);
-        assert_eq!(s.page, FILTER);
-        s.aside(1);
-        s.rows = (0..options::MANY).map(|k| Row { of: Of::Option(k), ..s.rows[0] }).collect();
-        s.sel = options::LIGHT;
-        s.set[options::LIGHT] = 4;
-        s.pick();
-        assert_eq!((s.turned, s.picked, s.does()), (Some((options::LIGHT, 0)), None, Some("Change it")));
-        assert_eq!(s.at(icon(2)), Some(Spot::Page(OPTIONS)));
     }
     /// A type picked on the filter's page is out of the list, or in it again, and its HUD is told; nothing is gone to by it, and the list is what is called next.
     #[test]
@@ -790,6 +722,6 @@ pub(super) mod tests {
         let s = with(3);
         assert_eq!(s.at([go_spine(TOP + PITCH) + 40.0, TOP + PITCH]), Some(Spot::Row(1)));
         assert_eq!(s.at([go_spine(TOP + 4.0 * PITCH) + 40.0, TOP + 4.0 * PITCH]), None);
-        assert_eq!([0, 1, 2, 3].map(|k| s.at(icon(k))), [Some(Spot::Page(0)), Some(Spot::Page(FILTER)), Some(Spot::Page(OPTIONS)), None]);
+        assert_eq!([0, 1, 2, 3].map(|k| s.at(icon(k))), [Some(Spot::Page(0)), Some(Spot::Page(FILTER)), None, None]);
     }
 }
