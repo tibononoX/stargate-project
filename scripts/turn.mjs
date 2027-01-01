@@ -19,7 +19,7 @@ import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from
 import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
-import { renewed, renews } from './turnRenew.mjs';
+import { renewed, renews, waited } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
 import { sweeps } from './turnSweep.mjs';
 import { asks, away, free, gaveBack, instead, laptop, later, offered, wasLost } from './laptop.mjs';
@@ -622,7 +622,7 @@ async function main() {
     process.env.CARGO_TARGET_DIR = lacks.folder;
     console.log(`[turn] no build folder was named: yours, ${lacks.folder}`);
   }
-  const wrong = lacks?.wrong ?? (!t.play && !t.unchecked && (await unready(t.command, doing)));
+  const wrong = !t.play && !waited() && (lacks?.wrong ?? (!t.unchecked && (await unready(t.command, doing))));
   if (wrong) {
     console.error(`[turn] ${wrong}`);
     return 1;

@@ -1,8 +1,9 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { pictures, toSee, vague, wrongLists } from './turnList.mjs';
+import { waited } from './turnRenew.mjs';
 import { folderFor, swallowed, unfound, unready, usual } from './turnReady.mjs';
 
 const at = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'turnReady-')));
@@ -74,4 +75,11 @@ test('a picture says what it must show, at what hour and on what world, or its j
   expect(await unready(['cargo', 'x'], job, at0)).toBeUndefined();
   expect(toSee(job, at)).toEqual(['  a.png: the sea, sand']);
   expect(await unready(['bash', 'none.sh'], job, at0)).toMatch(/^NOT RUN, and no place taken in line: no such file/);
+});
+
+test('a job that has waited already is not asked again, whatever its new scripts ask for', () => {
+  expect(waited({})).toBe(false);
+  expect(waited({ STARGATE_HERE: '1' })).toBe(false); // (Asked by its session to stay here: not waited yet.)
+  for (const env of [{ STARGATE_RENEWED: '1-1|1|7' }, { STARGATE_HERE: 'back' }, { STARGATE_LATER: '5' }]) expect(waited(env)).toBe(true);
+  expect(readFileSync(path.join(import.meta.dirname, 'turn.mjs'), 'utf8')).toMatch(/!waited\(\) && \(lacks\?\.wrong \?\? /);
 });
