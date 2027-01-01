@@ -527,7 +527,7 @@ fn where_one_goes_is_on_the_compass() {
     let mut t = 0.0;
     let mut far = |s: &mut Screens, set: bool| {
         t += 0.05;
-        let compass = Some(ui::ground::Compass { heading: 30.0, to: set.then_some(ui::ground::Pointed { bearing: 60.0, far: 4240.0, rise: 300.0, sign: ui::going::Sign::Gate }) });
+        let compass = Some(ui::ground::Compass { heading: 30.0, to: set.then_some(ui::ground::Pointed { bearing: 60.0, far: 4240.0, rise: 300.0, sign: ui::going::Sign::Gate }), beside: Default::default() });
         s.frame(&mut Input { size: [1920, 1080], time: t, ..Input::default() }, &Here { compass, ..Here::default() });
         s.told.as_ref().is_some_and(|told| told.told(true).contains("4.2 km"))
     };
@@ -543,7 +543,7 @@ fn a_mark_is_made_and_seen_on_the_planet_s_ball() {
     let world = Place::world("3000").expect("a world");
     let mut here = Here {
         map: Some(ui::Map { world: "World 3000".into(), seed: 3000, now: 1.765e12, chart: Some(ui::Chart { radius: 6100.0, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]), ..Default::default() }), ..Default::default() }),
-        places: ui::Places { marks: Some(Default::default()), land: 1, made: None, going: None },
+        places: ui::Places { marks: Some(Default::default()), land: 1, made: None, going: None, said: None },
         ..Here::default()
     };
     let env = rules::environment::seeded_planet(3000);

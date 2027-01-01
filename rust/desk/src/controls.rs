@@ -16,7 +16,7 @@ pub use capped::caps;
 /// How far a pixel of the mouse turns one's head in free view, radians (today's `LOOKS`).
 const HEAD: f64 = 0.0035;
 /// What uses what one stands by, the next way of seeing, his flashlight: today's own keys, till the player binds others.
-const OWN: [Key; 3] = [Key::of("KeyF"), Key::of("KeyV"), Key::of("KeyT")];
+const OWN: [Key; 4] = [Key::of("KeyF"), Key::of("KeyV"), Key::of("KeyT"), Key::of("KeyP")];
 /// What the window holds: the keys down; how far the mouse moved since it was last asked, px; whether its button is held (it turns a free
 /// eye and one on foot only then), and its right one; how wide the window is, px, and the tangent of half its view.
 #[derive(Clone, Debug, Default)]
@@ -181,7 +181,7 @@ fn sticks_kept<'a>(pads: &[Pad<'a>; crate::pads::MOST], n: usize) -> [Pad<'a>; c
 pub struct Controls {
     pub binds: Binds,
     /// The use key, the view key, the flashlight's.
-    pub own: [Key; 3],
+    pub own: [Key; 4],
     /// How fast the mouse turns one's head and the eye, beside the game's own (1).
     pub speed: f64,
     /// Looking round: the mouse's up and down turned, the arrows' and the right stick's speeds and curves, the left stick's.
@@ -214,6 +214,9 @@ pub struct Controls {
     /// Whether the view key was down a beat ago; the flashlight's.
     viewed: bool,
     torched: bool,
+    /// The key that marks what one looks at, on foot: held; pressed, till the game takes it.
+    marking: bool,
+    pub marks: bool,
     /// For how long a controller's view button is held, s; held long enough: the star map is asked for, till the window takes it.
     viewing: f64,
     pub maps: bool,
@@ -223,7 +226,7 @@ pub struct Controls {
 }
 impl Default for Controls {
     fn default() -> Controls {
-        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::notched(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, outside: false, lent: false, pushed_before: [false; 2], by_pad: false, cam: false, clicked: false, used: [false; 2], still: false, zoom: 0.0, reversed: false, reversed_was: false, viewed: false, viewing: 0.0, maps: false, torched: false, displays: Shown::default(), presses: 0 }
+        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::notched(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, outside: false, lent: false, pushed_before: [false; 2], by_pad: false, cam: false, clicked: false, used: [false; 2], still: false, zoom: 0.0, reversed: false, reversed_was: false, viewed: false, viewing: 0.0, maps: false, torched: false, marking: false, marks: false, displays: Shown::default(), presses: 0 }
     }
 }
 impl Controls {
@@ -299,6 +302,9 @@ impl Controls {
         let torch = held.keys.contains(&self.own[2]) && !(pilots && b[binds::LIGHTS].contains(&Press::Key(self.own[2])));
         does |= if torch && !self.torched { TORCH } else { 0 };
         self.torched = torch;
+        let marks = held.keys.contains(&self.own[3]) && seen.walks && !seen.seated;
+        self.marks |= marks && !self.marking;
+        self.marking = marks;
         debug_assert_eq!([ENGINE, MODE, LIGHTS, RAMP], [1, 2, 4, 8]);
         let reverses = pilots && held_of(&b[binds::REVERSE], &now);
         self.reversed ^= reverses && !self.reversed_was;
@@ -487,6 +493,21 @@ mod tests {
         let a = c.read(&held, [100.0, -40.0], pilot, &at, (&hands, 1.0), 0.1);
         assert_eq!(a.head, [0.0; 2], "the pilot's head ahead without its key");
         assert!(c.stick != [0.0; 2], "the mouse its stick");
+    }
+    /// The key that marks what one looks at asks once a press, on foot alone: from a seat it is another thing's.
+    #[test]
+    fn a_place_is_marked_once_a_press_on_foot() {
+        let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        let hands = Hands { go: [0.0; 3], fast: 1.0 };
+        let (p, none) = (Held { keys: vec![Key::of("KeyP")], wide: (1000, 1.0), ..Held::default() }, Held { wide: (1000, 1.0), ..Held::default() });
+        let walks = Seen { walks: true, ..Seen::default() };
+        let mut c = Controls::default();
+        let mut asks = |h: &Held, seen: Seen| {
+            c.read(h, [0.0; 2], seen, &at, (&hands, 1.0), 0.01);
+            core::mem::take(&mut c.marks)
+        };
+        assert_eq!([asks(&p, walks), asks(&p, walks), asks(&none, walks), asks(&p, walks)], [true, false, false, true]);
+        assert!(!asks(&none, walks) && !asks(&p, Seen { seated: true, ..walks }));
     }
     /// His flashlight's key (T at first) turns it on or off anywhere, once a press; at the jumper's controls, where its headlight has the same key,
     /// that key is the headlight's alone, as today's; the headlight bound to another, his flashlight's there too; in another seat, his always.
