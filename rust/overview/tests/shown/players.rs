@@ -47,7 +47,7 @@ fn a_fault_met_by_several_is_one_line() {
     let p = seen(&all, Span::Week);
     assert_eq!((p.each.len(), p.players, p.asked.as_str()), (7, 2, "the site answered 3 min ago"));
     let told: Vec<(&str, usize, usize, &str)> = p.faults.iter().map(|f| (f.name.as_str(), f.times, f.players, f.since.as_str())).collect();
-    assert_eq!(told[0], ("index 9 of 4 at water.rs:12:5", 2, 2, "0.9.0"), "whatever its figures; 0.9 is before 0.10");
+    assert_eq!(told[0], ("index 9 of 4 at water.rs:12:5", 2, 2, "a0.9.0"), "whatever its figures; 0.9 is before 0.10");
     let rest: Vec<&str> = told[1..].iter().map(|f| f.0).collect();
     assert_eq!(rest, ["Its memory jumped", "Cut short", "Crashed: memory not its own"], "one not whole yet may go on still");
     assert_eq!(p.faults[0].run, 0, "a click opens the last that had it");

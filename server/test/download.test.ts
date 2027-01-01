@@ -36,7 +36,7 @@ it('gives the launcher of the current release, its name and its bytes, once ther
   expect((await request(app).get('/galaxy/launcher')).status).toBe(404);
   await out(app);
   const page = await request(app).get('/galaxy');
-  expect(page.text).toContain('Version 0.1.0, 3 MB.');
+  expect(page.text).toContain('Version a0.1.0, 3 MB.');
   expect(page.text).not.toMatch(/Nothing to download|<!--|\{\w+\}/);
   const got = await request(app).get('/galaxy/launcher').buffer(true).parse(((res: NodeJS.ReadableStream, done: (e: null, b: Buffer) => void) => {
     const parts: Buffer[] = [];

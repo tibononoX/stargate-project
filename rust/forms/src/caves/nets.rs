@@ -35,7 +35,7 @@ struct Grid {
 }
 impl Grid {
     fn new(field: &Field) -> Grid {
-        let reach = field.of.half() + MOST + 1.0;
+        let reach = field.of.widest() + MOST + 1.0;
         let build = &field.build;
         // (As far as its middle line goes along each way, and its walls from there; as low and as high as its floor and its roof go.)
         let ends = |k: usize| field.of.line().at.iter().map(|[x, z]| build.told([*x, 0.0, *z])[k]).fold((f64::MAX, f64::MIN), |(a, b), v| (a.min(v), b.max(v)));

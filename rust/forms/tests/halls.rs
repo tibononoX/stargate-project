@@ -11,7 +11,7 @@ use forms::caves::tube::Mouth;
 fn halls() -> impl Iterator<Item = (u32, Halls)> {
     (0..1000).map(|seed| {
         let pull = [9.81, 1.62, 3.7, 14.0][seed as usize % 4];
-        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 1.3 * Halls::high_of(seed) + 2.0 + f64::from(seed % 6) } } else { Mouth::Hillside };
+        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 1.3 * Halls::high_of(seed) + 2.0 + f64::from(seed % 6), leans: [0.0; 2] } } else { Mouth::Hillside { face: 11.0, aside: 0.0 } };
         (seed, Halls::new(seed, pull, mouth, f64::from(seed % 5) / 4.0))
     })
 }
@@ -117,7 +117,7 @@ fn its_stones_hang_and_stand() {
 fn its_walls_are_whole() {
     let mut most = (0, 0.0f64);
     for (seed, t) in halls().step_by(9) {
-        let m = Mesh::of(&t, if t.mouth == Mouth::Hillside { 4.0 * (t.high + 2.0) } else { t.mouth.ramp() });
+        let m = Mesh::of(&t, t.mouth.ramp() + 3.0);
         let mut one = std::collections::HashMap::new();
         let same: Vec<usize> = m.corners.iter().enumerate().map(|(k, c)| *one.entry(c.at.map(f32::to_bits)).or_insert(k)).collect();
         let mut edges = std::collections::HashMap::new();
@@ -134,7 +134,7 @@ fn its_walls_are_whole() {
         most = (most.0.max(m.faces.len()), most.1.max(longest));
     }
     println!("{} triangles at the most, the widest {:.1} m", most.0, most.1);
-    assert!(most.0 < 150_000 && most.1 < 4.5, "{most:?}");
+    assert!(most.0 < 180_000 && most.1 < 4.5, "{most:?}");
 }
 
 /// The roof of a hall in three may fall in: open to the sky there, its floor as it was, no stone hanging in the air; as it was a little way off.

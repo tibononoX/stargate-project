@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, s
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { named as versioned } from './version.mjs';
 
 /** A picture opened, and the one on its card: how wide at most, and how well it is kept. "Pictures need to be converted to webp and optimized for saving space" (the owner, 2026-12-26). */
 export const SIZES = { large: { wide: 1600, quality: 70 }, small: { wide: 640, quality: 65 } };
@@ -52,7 +53,7 @@ export function cards(told, before, said, hidden = new Set(told.hidden ?? [])) {
   // (Too old to be told: the release told of it before, if it is one still, else the first that has what came in then.)
   // (An overview of before the releases were numbered tells of one alone, with no number.)
   const out = told.live?.all ?? [];
-  const came = (c) => (out.some((v) => v.version === c.version) ? c.version : (out.findLast((v) => c.at <= v.till)?.version ?? ''));
+  const came = (c) => (out.some((v) => v.version === versioned(c.version ?? '')) ? versioned(c.version) : (out.findLast((v) => c.at <= v.till)?.version ?? ''));
   const old = (before ?? []).filter((c) => c.at < told.since && !hidden.has(c.id) && said[c.id] !== false).map((c) => ({ ...c, version: came(c), live: told.live && !told.live.all ? c.at <= told.live.till : came(c) !== '' }));
   return [...now.filter(Boolean), ...old].sort((a, b) => b.at - a.at);
 }

@@ -35,7 +35,7 @@ fn a_friend_s_run_tells_its_computer_what_was_done_and_what_failed() {
     ]) + "{\"t\": 42, \"cut sh";
     let (run, more) = told(&page, Path::new("x/live-1.jsonl"), AT);
     assert_eq!((run.at, run.last, run.end, run.points.is_empty()), (AT, AT + 41_000, End::Fault, false), "by its name's time, whatever its own clock said");
-    assert_eq!((more.version.as_str(), more.fresh, more.processor.as_str(), more.how.as_str(), more.closed), ("0.1.0", true, "Made-up 5", "a fault", Some(101)));
+    assert_eq!((more.version.as_str(), more.fresh, more.processor.as_str(), more.how.as_str(), more.closed), ("a0.1.0", true, "Made-up 5", "a fault", Some(101)));
     assert_eq!((more.levels.join(" "), more.did.len(), more.loads[0].took, more.loads[0].gate), ("High Low".into(), 1, 8.5, false));
     assert!(more.faults[0].1.contains('\n') && more.faults[0].1.contains("water.rs:12:5"), "a report keeps its lines: {:?}", more.faults);
     assert_eq!((more.most(), more.memory), (5.0, 32.0));
