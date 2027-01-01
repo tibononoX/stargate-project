@@ -218,7 +218,11 @@ export function net(into, back, press) {
       const open = link(e.id, '', 'open');
       open.append(iconOf(e), e.name);
       card.replaceChildren(open, made('small', '', `${e.kind}${e.kind ? ' · ' : ''}${near.length} ${near.length > 1 ? 'links' : 'link'}`), made('p', '', words(e.facts[0] ?? [])), link(e.id, 'Read it', 'read'));
-      const next = holds([nodes[chosen], ...near.map((j) => nodes[j])], w, h, 70, 1.8);
+      // (Beside the card, or over it where there is no room beside.)
+      const [cw, ch] = w > 700 ? [card.offsetWidth, 0] : [0, card.offsetHeight];
+      const next = holds([nodes[chosen], ...near.map((j) => nodes[j])], w - cw, h - ch, w > 700 ? 60 : 30, 1.8);
+      next.x -= cw / 2 / next.k;
+      next.y += ch / 2 / next.k;
       slow ? to(next) : ((view = next), again());
     } else if (!slow) (view = whole()), again();
     else again();
