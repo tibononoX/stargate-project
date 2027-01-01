@@ -54,8 +54,8 @@ static SHEET: [Laid; 1] = [laid(8, Vertex, &OUT_ROUND)];
 // (The kawoosh: a corner of its skin; each puff's ball and its way.)
 const PUFF: [Attribute; 2] = attributes![1 => Float32x4, 2 => Float32x4];
 // (The tunnel's tube: how far along, how far round.)
-// (A corner of the person: its place, its way out, its colours, its look, its joints and their shares: forms::person::model `BUFFER`.)
-const BODY: [Attribute; 7] = [
+// (A corner of the person: its place, its way out, its colours, its look, its joints and their shares, its place on the picture of what is worn: forms::person::model `BUFFER`.)
+const BODY: [Attribute; 8] = [
     Attribute { format: wgpu::VertexFormat::Float32x3, offset: 0, shader_location: 0 },
     Attribute { format: wgpu::VertexFormat::Snorm8x4, offset: 12, shader_location: 1 },
     Attribute { format: wgpu::VertexFormat::Unorm8x4, offset: 16, shader_location: 2 },
@@ -63,11 +63,12 @@ const BODY: [Attribute; 7] = [
     Attribute { format: wgpu::VertexFormat::Unorm8x2, offset: 24, shader_location: 4 },
     Attribute { format: wgpu::VertexFormat::Uint8x4, offset: 28, shader_location: 5 },
     Attribute { format: wgpu::VertexFormat::Unorm8x4, offset: 32, shader_location: 6 },
+    Attribute { format: wgpu::VertexFormat::Unorm16x2, offset: 36, shader_location: 7 },
 ];
 // (A corner of the jumper: its place, its way out, its colour, four numbers of its own, its material: forms::jumper::told.)
 const HULL: [Attribute; 5] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x3, 3 => Float32x4, 4 => Float32x3];
 static SHIP: [Laid; 1] = [laid(64, Vertex, &HULL)];
-static PERSON: [Laid; 1] = [laid(36, Vertex, &BODY)];
+static PERSON: [Laid; 1] = [laid(40, Vertex, &BODY)];
 static TRIP_TUBE: [Laid; 1] = [laid(8, Vertex, &OUT_ROUND)];
 static PUFFS: [Laid; 2] = [laid(8, Vertex, &OUT_ROUND), laid(32, Instance, &PUFF)];
 
