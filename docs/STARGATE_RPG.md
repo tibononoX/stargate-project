@@ -43,6 +43,26 @@ Two layers, which settle who shares what:
 **4X, the little that suits it**: *explore* is the addresses; *expand*, an outpost or worlds won as friends, a handful; *exploit*, a mine, a trade route; *exterminate*, no: one drives a garrison out, one does not conquer. You lead a cell, a
 camp, a village's trust, never an empire, and late in one's story. Nobody has to.
 
+## Atlantis and Universe [proposed]
+
+The owner, 2027-01-01: "How could we implement the Atlantis and Universe part of this into the game tho?" Ours: **not two more maps, but two other ways to play on the same planets.** The show's facts here are from memory [M]; the
+transcripts' session checks them.
+
+| | Milky Way | Pegasus (Atlantis) | Destiny (Universe) |
+|---|---|---|---|
+| **The game it is** | An RPG of rival powers | An expedition far from home, holding one city | A ship that decides where it stops, and a countdown |
+| **What presses** | Wars between the powers | The Wraith, who come, take people and go back to sleep | Air, water, food, power; the ship leaves without you |
+| **Its simulation** | Who holds which world | Herds and hunters: how many live on a world, who was culled, who hides how advanced they are | None: each stop is new, and left for good |
+| **How one gets there** | From the start | An address of eight signs, and the power to dial it | Nine signs, from a world with enough power, one way |
+| **New to make** | Places, people | Its gate and DHD, the city, the Wraith, its own worlds | Its gate, which turns whole, and the ship's inside |
+
+- **They are the two greatest addresses to find.** Nobody is told they exist: pieces of them lie in the Milky Way's ruins.
+- **Destiny is the smaller of the two to make**: no peoples, no powers, no memory; our made worlds are what it needs, a new one each time. One goes through, reads the land to find what the ship lacks (ice, lime, a plant), and is
+  back before the clock ends. Alone or with friends; a run one can lose.
+- **Its loop may be tried first of all**, before any ruin or people: an ordinary gate, a world never seen, one thing to find and bring back, a clock. It needs a thing to carry, something to find by reading the land, and a gate that shuts.
+- **Atlantis is the larger**: a second living galaxy, a city to draw. After the Milky Way's works, by the same code with other rules.
+- **The dates**: the show reaches Atlantis in 2004 and Destiny in 2009. Since our galaxy goes its own way from its beginning, whoever finds the address first goes first.
+
 **What we have for it**: land, weather, suns, volcanoes (planned) that follow rules; who ruled which worlds, in seven eras ([LORE_FACTIONS](LORE_FACTIONS.md), as data, unused); 126 ideas and fifteen rules for a story
 ([SCENARIOS](SCENARIOS.md), [STORY_STUDY](STORY_STUDY.md)); spoken voices looked at ([the sound, 13](rust-plan/21-the-sound/13-spoken-voices.md)); playing together, agreed. **What we have not**: buildings, people who live
 somewhere, things to carry ([the person](rust-plan/30-the-person.md)), harm (put off by the owner, 2026-12-28), anything that keeps what a player did.
@@ -55,6 +75,7 @@ somewhere, things to carry ([the person](rust-plan/30-the-person.md)), harm (put
 4. **The living galaxy**: first run unseen and read on the map alone, to tune it; then felt on the ground. Groups to join.
 5. **The main story**, alone or with friends.
 6. **An outpost of one's own**, and the rest of the 4X.
+7. **Destiny** as a way of playing of its own (its loop may be tried first, above); **Pegasus** after it.
 
 ## Still open
 
