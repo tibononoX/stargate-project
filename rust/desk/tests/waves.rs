@@ -35,6 +35,19 @@ fn the_card_s_waves_are_the_processor_s() {
     assert!(up > 0.0 && aside > 0.0, "towards its crests: {up}, {aside}");
 }
 
+/// A swell stands as high as it is told, however short a strong pull makes it (it stood six times too high at 60 m, 2027-01-01).
+#[test]
+fn a_short_swell_is_no_higher_than_told() {
+    let chart = Chart::default();
+    for (long, pull) in [(60.0, 25.0), (100.0, 15.0), (210.0, 9.81)] {
+        let raising = Raising { wind: 5.0, to: [1.0, 0.0, 0.0], storm: [0.0; 3], sea: 2e5, lake: 900.0, on_lake: 0.0, swell: Swell { to: [1.0, 0.0, 0.0], long, high: 0.8 } };
+        let w = Waves::told_outright(raising, Body { radius: 6e6, pull, push: 1.0, seed: 3 }, &chart, chart.way([0.0; 2], 6e6), 10.0);
+        let high = 4.0 * (w.strongest(usize::MAX).iter().map(|v| 0.5 * v.high * v.high).sum::<f64>()).sqrt();
+        println!("a swell of {long} m: the sea {high:.2} m high, {:.2} told", w.high_there());
+        assert!((high / w.high_there() - 1.0).abs() < 0.12 && high < 1.4, "{long} m: {high} m, {} told", w.high_there());
+    }
+}
+
 #[test]
 fn what_a_pixel_cannot_show_goes_into_its_roughness() {
     let Some(card) = common::card(false) else { return };
