@@ -31,7 +31,7 @@ fn folds(b: &sim::ship::Body) -> f64 {
 const GATE_HIGH: f64 = 3.3;
 
 /// Whether a world has its Stargate: a gate's own world alone, none of the bodies beside it.
-fn has_gate(place: &Placed) -> bool {
+pub(crate) fn has_gate(place: &Placed) -> bool {
     let which = place.mapped.facts.which;
     which == world::worlds::Which::gate(which.seed)
 }

@@ -1,6 +1,7 @@
 //! Where a world's caves are (docs/rust-plan/27-caves.md, C2): each square of its ground, a kilometre wide or about, has one at the most, by its number and the
 //! world's seed; a lava tube, where runny lava ran; halls in limestone, where rain falls on it and plants grow. It is there only if it fits: rock over its roof, its floor over the water by it, clear of the gate.
 pub mod bare;
+pub mod few;
 mod lids;
 pub mod walled;
 
@@ -177,6 +178,10 @@ pub fn cave_of(p: &Placed, cell: Cell, ground: &mut Ground, own: &mut Own) -> Op
     })
 }
 impl Site {
+    /// How high the land stood at its mouth, m over the gate's ground: where its roof fell in, over the hole.
+    pub fn land(&self) -> f64 {
+        self.high + if let Mouth::Fallen { deep } = self.cave.mouth() { deep } else { 0.0 }
+    }
     /// How far in the land may lie open or thin over it, m: its ramp; or, from a hillside, till the hill has risen over its roof.
     pub fn open(&self) -> f64 {
         match self.cave.mouth() {

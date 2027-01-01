@@ -103,6 +103,7 @@ fn seen_from(s: &Sight) -> (f64, [f64; 2]) {
         // (Plains as any other, to the eye, as a delta and springs are: what they are shows from over them.)
         Kind::SaltFlat => (0.0, [0.4 * shore, 1.2 * shore]),
         Kind::Springs => (0.0, [200.0, 2_000.0]),
+        Kind::Cave => (0.0, [50.0, 500.0]),
     }
 }
 /// Whether a cover is one to stand deep in: its beauty near.

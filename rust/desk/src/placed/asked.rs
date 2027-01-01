@@ -28,6 +28,7 @@ impl Flown {
         let (places, system) = (&mut self.hud.modes.places, &self.over.light.sky.system);
         (places.since, places.me) = (self.when.since, system.me);
         places.of(self.over.place(), (!self.whole).then_some(pool), &system.map);
+        places.caves_met(&self.caved, self.at.up);
     }
     /// The jumper's displays: what they asked of the marks done; those there are now told to them.
     pub(crate) fn marks_beat(&mut self) {

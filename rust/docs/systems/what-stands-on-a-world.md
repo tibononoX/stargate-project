@@ -42,7 +42,7 @@ A kind of sight: a line of `sights::Kind` and its lines, its match in `standing:
 ## What must hold
 
 - Those that stand together are in a row, none over another: `those_that_stand_together_are_in_a_row`.
-- A ship's outline is its model's: `the_ships_outlines_are_their_models`. Every kind of sight its own icon: `fifteen_kinds_each_its_own`.
+- A ship's outline is its model's: `the_ships_outlines_are_their_models`. Every kind of sight its own icon: `every_kind_has_its_own_icon`.
 - Their names keep clear of all else that is written: `names_keep_clear_of_all_else`. One on the other side of the world is told at the ground's edge, the way it lies:
   `what_is_far_off_lies_out_of_the_map_s_view_its_own_way`.
 - The whole of it on a ball, near side and far, picked, turned to, put out: `what_stands_on_a_world_is_seen_at_a_glance`.

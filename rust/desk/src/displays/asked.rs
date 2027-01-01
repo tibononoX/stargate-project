@@ -16,6 +16,7 @@ impl crate::flown::Flown {
             let (places, system) = (&mut self.hud.modes.places, &self.over.light.sky.system);
             (places.since, places.me) = (self.when.since, system.me);
             places.of(self.over.place(), (!self.whole).then_some(pool), &system.map);
+            places.caves_met(&self.caved, self.at.up);
         }
         self.hud_laid(card, scene)?;
         self.onland_laid(card, scene)?;

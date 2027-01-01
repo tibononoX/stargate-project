@@ -303,7 +303,7 @@ fn is_it(kind: Kind, r: &Ray, k: usize) -> bool {
     match kind {
         Kind::Lake | Kind::SaltLake | Kind::FrozenLake | Kind::Fjord => r.wet[k],
         Kind::Glacier | Kind::Crater | Kind::Basin => r.top >= STANDS_OVER,
-        Kind::SaltFlat | Kind::Delta | Kind::Springs | Kind::Canyon => false,
+        Kind::SaltFlat | Kind::Delta | Kind::Springs | Kind::Canyon | Kind::Cave => false,
         _ => true,
     }
 }

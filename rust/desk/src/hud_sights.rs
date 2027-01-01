@@ -5,18 +5,26 @@ use core::fmt::Write;
 use std::sync::Arc;
 
 use base::jobs::{At, Hand, Need, Pool, Wanted};
+use forms::caves::sheets::Cave;
+use world::caves::Site;
+use world::caves::few::starts;
 use world::map::volcanoes::State;
 use world::numbers::covers::COVERS;
 use world::tiles::sights::{Kind, sights};
 use world::worlds::Placed;
 
 use crate::displays::heights::{Reads, level};
+use crate::hud_modes::has_gate;
 use crate::hud_painter::Words;
 
 type V3 = [f64; 3];
+/// So many caves are looked for all over a world, its gate's among them; so many told of at the most, with those come near; how wide one is said to be, km.
+const CAVES: usize = 8;
+const MET: usize = 24;
+const CAVE: f64 = 0.1;
 
 /// A place of the land: its way from the planet's middle (the land's frame), how high (m over the gate's ground), what it is, its one fact, how big (km); its kind and
-/// how great it is of it; whether it is told of: not a glacier till its ice is found.
+/// how great it is of it; whether it is told of: not a glacier till its ice is found, nor a cave till it is.
 #[derive(Clone, Copy)]
 pub struct Place {
     pub way: V3,
@@ -27,6 +35,8 @@ pub struct Place {
     pub kind: Kind,
     great: f64,
     state: Option<State>,
+    /// What a cave is in.
+    rock: &'static str,
     pub there: bool,
 }
 
@@ -48,6 +58,7 @@ fn called(k: Kind) -> [&'static str; 2] {
         Kind::FrozenLake => ["Largest frozen lake", "Frozen lake"],
         Kind::SaltFlat => ["Largest salt flat", "Salt flat"],
         Kind::Springs => ["Hot springs"; 2],
+        Kind::Cave => ["Cave"; 2],
     }
 }
 /// Its fact, of its own numbers.
@@ -77,6 +88,10 @@ fn fact(p: &Place) -> Words {
         Kind::Delta => great(&mut w, " km long"),
         Kind::Lake | Kind::SaltLake | Kind::FrozenLake | Kind::SaltFlat => great(&mut w, " km²"),
         Kind::Springs => great(&mut w, " m wide"),
+        Kind::Cave => {
+            let _ = w.write_str(p.rock);
+            great(&mut w, " m long");
+        }
     }
     w
 }
@@ -107,11 +122,39 @@ pub fn found(place: &Placed) -> Vec<Place> {
         .map(|s| {
             let way = place.globe.from_map(s.at);
             let high = sea + s.top.unwrap_or_else(|| place.high(way));
-            Place { way, high, what: "", fact: Words::default(), size: s.wide, kind: s.kind, great: s.great, state: s.state, there: s.kind != Kind::Glacier }
+            Place { way, high, what: "", fact: Words::default(), size: s.wide, kind: s.kind, great: s.great, state: s.state, rock: "", there: s.kind != Kind::Glacier }
         })
         .collect();
+    // (Last: each is told of only once it is found, and what is before it in the list keeps its place.)
+    let gate = has_gate(place).then(|| place.globe.from_map(place.gate.place.up));
+    list.extend(starts(place, gate, CAVES).into_iter().map(|way| sought(place, way)));
+    list.reserve(MET);
     named(&mut list);
     list
+}
+/// A cave still to be found, looked for round a place.
+pub(crate) fn sought(place: &Placed, way: V3) -> Place {
+    Place { way, high: place.high(way), what: "", fact: Words::default(), size: CAVE, kind: Kind::Cave, great: 0.0, state: None, rock: "", there: false }
+}
+/// One found.
+fn cave(s: &Site) -> Place {
+    let rock = if matches!(s.cave, Cave::Lava(_)) { "lava tube · " } else { "limestone · " };
+    Place { way: s.chart.turn[1], high: s.land(), what: "", fact: Words::default(), size: CAVE, kind: Kind::Cave, great: s.cave.line().long(), state: None, rock, there: true }
+}
+/// One come near (`caved.rs`) told of too, if it is not: with `MET` of them already, in place of the one farthest from `up`. Whether the list changed.
+pub(crate) fn met(list: &mut Vec<Place>, s: &Site, up: V3) -> bool {
+    let (of, near) = (cave(s), |p: &Place| p.way[0] * up[0] + p.way[1] * up[1] + p.way[2] * up[2]);
+    let there = |p: &&mut Place| p.kind == Kind::Cave && p.there;
+    if list.iter_mut().filter(there).any(|p| p.way == of.way) {
+        return false;
+    }
+    if list.iter_mut().filter(there).count() < MET {
+        list.push(of);
+    } else if let Some(far) = list.iter_mut().filter(there).min_by(|a, b| near(a).total_cmp(&near(b))) {
+        *far = of;
+    }
+    named(list);
+    true
 }
 
 /// Reads each on its true ground, one after another, off the frame's thread.
@@ -148,7 +191,9 @@ impl Truing {
                 At::Working => return false,
                 At::Done(Some(p)) => {
                     // (Its own: the list may be another world's by now.)
-                    if let Some(was) = self.next.checked_sub(1).and_then(|k| list.get_mut(k)).filter(|q| q.kind == p.kind && q.size == p.size) {
+                    // (A cave come near in the meantime is in it already.)
+                    let twice = p.kind == Kind::Cave && list.iter().any(|q| q.there && q.way == p.way);
+                    if let Some(was) = self.next.checked_sub(1).and_then(|k| list.get_mut(k)).filter(|q| q.kind == p.kind && q.size == p.size && !twice) {
                         *was = p;
                         named(list);
                         changed = true;
@@ -157,6 +202,10 @@ impl Truing {
                 At::Done(None) | At::Free | At::Failed => {}
             }
             self.asked = false;
+        }
+        // (A cave there is read already.)
+        while list.get(self.next).is_some_and(|p| p.kind == Kind::Cave && p.there) {
+            self.next += 1;
         }
         if let Some(p) = list.get(self.next).copied()
             && self.hand.ask(pool, Need::Idle, |room| (room.ask, room.told) = (Some((place.clone(), p)), None))
@@ -224,6 +273,7 @@ pub(crate) fn trued(reads: &mut Reads, place: &Placed, mut p: Place, still: &dyn
             p.way = at;
             p.great = p.high - place.globe.land[0];
         }
+        Kind::Cave => p = reads.cave(place, p.way, still)?.map_or(p, |s| cave(&s)),
         _ => {
             let (high, _) = reads.at(place, p.way)?;
             p.high = high;
@@ -239,10 +289,31 @@ pub(crate) fn trued(reads: &mut Reads, place: &Placed, mut p: Place, still: &dyn
 mod tests {
     use super::*;
 
+    /// A cave come near is told of once; past so many, in place of the farthest, all else where it was in the list.
+    #[test]
+    fn a_cave_come_near_is_told_of_once() {
+        use forms::caves::tube::{Mouth, Tube};
+        let of = |a: f64| {
+            let chart = world::moment::Chart { turn: world::moment::Chart::default().frame([a.sin(), a.cos(), 0.0]), at_gate: false };
+            Site { cell: world::caves::Cell { face: 0, i: 0, j: 0 }, chart, high: 5.0, cave: Cave::Lava(Tube::new(7, 9.81, Mouth::Fallen { deep: 8.0 })) }
+        };
+        let peak = Place { way: [0.0, 1.0, 0.0], high: 0.0, what: "", fact: Words::default(), size: 1.0, kind: Kind::Peak, great: 5_000.0, state: None, rock: "", there: true };
+        let mut list = vec![peak];
+        for k in 0..MET {
+            let (s, up) = (of(0.01 * k as f64), [0.0, 1.0, 0.0]);
+            assert!(met(&mut list, &s, up) && !met(&mut list, &s, up));
+        }
+        assert_eq!((list.len(), list[1].what, list[1].high), (MET + 1, "Cave", 13.0));
+        assert!(list[1].fact.as_str().starts_with("lava tube · ") && list[1].fact.as_str().ends_with(" m long"), "{}", list[1].fact.as_str());
+        // (One more, far along the way: the first, left behind, gives its place to it.)
+        let (new, last) = (of(1.0), list[MET].way);
+        assert!(met(&mut list, &new, new.chart.turn[1]));
+        assert_eq!((list.len(), list[0].kind, list[1].way, list[MET].way), (MET + 1, Kind::Peak, new.chart.turn[1], last));
+    }
     /// The greatest of a kind is called so, where it has others that are there; each has its fact.
     #[test]
     fn the_greatest_of_a_kind_is_called_so() {
-        let of = |kind, great, there| Place { way: [0.0, 1.0, 0.0], high: 0.0, what: "", fact: Words::default(), size: 1.0, kind, great, state: None, there };
+        let of = |kind, great, there| Place { way: [0.0, 1.0, 0.0], high: 0.0, what: "", fact: Words::default(), size: 1.0, kind, great, state: None, rock: "", there };
         let mut list = [of(Kind::Peak, 5_210.0, true), of(Kind::Peak, 6_104.0, true), of(Kind::Canyon, 900.0, true), of(Kind::Lake, 82_000.0, true), of(Kind::Lake, 90_000.0, false)];
         named(&mut list);
         assert_eq!(list.map(|p| p.what), ["Peak", "Highest peak", "Canyon", "Lake", "Lake"]);

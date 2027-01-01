@@ -42,7 +42,7 @@ pub struct Sought {
     pub nearest: bool,
 }
 
-const SIGHTS: [(&str, &[Kind]); 17] = [
+const SIGHTS: [(&str, &[Kind]); 18] = [
     ("volcano", &[Kind::Volcano, Kind::Burning]),
     ("erupting volcano", &[Kind::Burning]),
     ("caldera", &[Kind::Caldera]),
@@ -61,6 +61,7 @@ const SIGHTS: [(&str, &[Kind]); 17] = [
     ("salt flat", &[Kind::SaltFlat]),
     ("hot spring", &[Kind::Springs]),
     ("hot springs", &[Kind::Springs]),
+    ("cave", &[Kind::Cave]),
 ];
 const WATERS: [(&str, Water); 9] = [
     ("sea", Water::Sea),

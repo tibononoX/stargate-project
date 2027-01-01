@@ -10,6 +10,7 @@ use base::stream::Stream;
 use base::sums::length;
 use forms::caves::tube::Mouth;
 use world::caves::bare::Bare;
+use world::caves::few::{nearest, starts};
 use world::caves::walled::Rubble;
 use world::caves::{Cell, FROM_GATE, OVER, Site, cave_of, cells_round, lava_ran, limestone};
 use world::map::crew::Crew;
@@ -101,6 +102,26 @@ fn a_world_s_caves_fit_its_land() {
         fallen += found.iter().flatten().filter(|f| **f).count();
     }
     assert!(all >= 16, "{all} caves, {fallen} by a fallen roof");
+}
+
+/// Who lists a world's places is told a few caves, its gate's first, far from one another, wherever its rock holds any: lava's sides, or rainy limestone.
+#[test]
+fn a_few_are_found_all_over_a_world() {
+    let pool = Pool::for_this_computer();
+    for (seed, least) in [(3000, 1), (1, 4)] {
+        let p = frame::world(Which::gate(seed), &pool).0;
+        let gate = p.globe.from_map(p.gate.place.up);
+        let from = starts(&p, Some(gate), 8);
+        assert!(from.len() <= 8 && length(core::array::from_fn::<f64, 3, _>(|k| from[0][k] - gate[k])) < 1e-9);
+        let (mut ground, mut own) = (Ground::new(p.mapped.map.size), Own::default());
+        assert!(nearest(&p, from[0], &|| false, (&mut ground, &mut own)).is_none(), "looked for, though no more wanted");
+        let found: Vec<_> = from.iter().filter_map(|d| nearest(&p, *d, &|| true, (&mut ground, &mut own)).unwrap().map(|s| (*d, s))).collect();
+        println!("{seed}: {} places looked round, {} caves", from.len(), found.len());
+        assert!(found.len() >= least, "{seed}: {} caves of {} places", found.len(), from.len());
+        for (d, s) in found {
+            assert!(length(s.chart.flat(d, p.globe.radius)) < 7_000.0 && p.globe.land[0] < s.land());
+        }
+    }
 }
 
 /// Its walls stand in the land but at its mouth; the sky's light comes in there and is all but gone far in; the sun's way in lies by its mouth.

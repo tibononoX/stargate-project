@@ -12,7 +12,7 @@ use crate::map::ways::{V3, angle, beside, laid, unit};
 use crate::map::{GlobeMap, MapPlan};
 
 /// What a sight is. Its `great`: how high over its sea (m) a volcano, a peak; how wide (km) a caldera, a crater, a basin; how deep (m) a canyon, a fjord; how far out (km) a delta;
-/// how large (km²) a lake, a salt flat; how wide (m) a field of springs; a glacier's land's height, m.
+/// how large (km²) a lake, a salt flat; how wide (m) a field of springs; a glacier's land's height, m; how long a cave, m.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Burning,
@@ -30,6 +30,8 @@ pub enum Kind {
     FrozenLake,
     SaltFlat,
     Springs,
+    /// (A cave: not told here, for a map knows none. Who lists them finds a few, `caves::few`.)
+    Cave,
 }
 /// One: where (a way out from the planet's middle, the map's frame), how great, how wide it is seen, km; its top over the map's sea where that is known, m; whether
 /// the volcano may burn again.
@@ -66,6 +68,7 @@ fn rule_of(k: Kind) -> Rule {
         Kind::Lake | Kind::SaltLake | Kind::FrozenLake => rule(3, 400.0, 0.05),
         Kind::SaltFlat => rule(3, 200.0, 0.05),
         Kind::Springs => rule(5, 1.0, 0.0),
+        Kind::Cave => rule(0, 0.0, 0.0),
     }
 }
 /// None of a kind so near a greater one of it, radians: some 500 km on the Earth.

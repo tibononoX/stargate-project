@@ -130,7 +130,8 @@ impl Destined {
         self.leg = if self.leg.0 == leg { (leg, self.leg.1 + s) } else { (leg, 0.0) };
         self.at = self.aimed(f, to, space);
         // (On foot: come to; in a ship its own list says so, `displays::go`.)
-        let within = COME[usize::from(matches!(to.what, What::Sight(_)))];
+        let cave = ui::map::sights::Kind::Cave as u8;
+        let within = COME[usize::from(matches!(to.what, What::Sight(k) if k != cave))];
         let far = self.at.filter(|_| self.way.goal() == Some(Goal::There)).map(|a| a.far);
         self.away |= far.is_none_or(|far| far > 2.0 * within);
         self.way.there() || (!f.seated && self.away && far.is_some_and(|far| far < within))

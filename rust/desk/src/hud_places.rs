@@ -9,14 +9,16 @@ use web_time::Instant;
 
 use base::jobs::{self, Asked, Need, Pool};
 use sim::space::{Body, Which as Key};
+use world::tiles::sights::Kind;
 use world::worlds::{Placed, Which};
 
 use ui::settings::WorldNames;
 
+use crate::caved::Caved;
 use crate::hud_dock::{Glass, Marked, pointed};
 use crate::hud_names::Names;
 use crate::hud_painter::{Align, CYAN, GOLD, Ink, PALE, Painter, Pen, WHITE, Words};
-use crate::hud_sights::{Place, Truing, found};
+use crate::hud_sights::{Place, Truing, found, met};
 use crate::hud_space::{From, Soon, beyond, time};
 
 /// Within this, m, every place is shown; past it, those as big as so many times their size (km) away.
@@ -24,6 +26,8 @@ const NEAR: f64 = 400_000.0;
 /// A name longer than so many letters has no room in a row of the list.
 const LONG: usize = 20;
 const SEEN_BY_SIZE: f64 = 40.0;
+/// A cave, small as it is, from nearer alone.
+const CAVE_SEEN: f64 = 20_000.0;
 /// Within so far of the view's middle (radians), a place opens: its name and its fact; so many at most.
 const OPENS: f64 = 0.21;
 const OPEN: usize = 3;
@@ -43,6 +47,8 @@ pub struct Places {
     /// How many times its list has changed; its places read on their true ground.
     pub told: u32,
     truing: Truing,
+    /// How many caves had been found as they were last told.
+    caves: u32,
     bodies: Vec<String>,
     seen: Vec<(f64, usize, [f64; 2])>,
     /// The boxes of the places opened this frame, px: their marks and their words.
@@ -123,7 +129,8 @@ impl Places {
             }
             return;
         }
-        self.of = Some(which);
+        // (The caves found round one already are to be told here too.)
+        (self.of, self.caves) = (Some(which), u32::MAX);
         // (Those marked as it was left go by and by, if any were a moment ago.)
         self.was.clear();
         self.left = self.laid.filter(|l| l.elapsed().as_secs_f64() < crate::hud::SHOWN).map(|_| -self.since);
@@ -143,6 +150,16 @@ impl Places {
         self.seen = Vec::with_capacity(MOST);
     }
 
+    /// The caves found round one as one goes, told of with the rest (`caved.rs`), its own list there.
+    pub(crate) fn caves_met(&mut self, caved: &Caved, up: [f64; 3]) {
+        let Some(which) = self.of.filter(|_| self.finding.is_none()) else { return };
+        if core::mem::replace(&mut self.caves, caved.found) == caved.found {
+            return;
+        }
+        for s in caved.on(which) {
+            self.told += u32::from(met(&mut self.list, s, up));
+        }
+    }
     /// What is picked, before all else is marked, which gives way to it: bracketed where it is seen; else an arrow of its own that says where to turn.
     pub fn target(&mut self, p: &mut Painter, h: &Here<'_>, (at, radius, name): ([f64; 3], f64, &str)) {
         let g = h.glass;
@@ -230,14 +247,15 @@ impl Places {
             if h.picked == Some(scale(q.way, r + q.high)) {
                 continue;
             }
-            let reach = (NEAR.max(SEEN_BY_SIZE * q.size * 1000.0) / r).min(horizon);
+            let most = if q.kind == Kind::Cave { CAVE_SEEN } else { NEAR.max(SEEN_BY_SIZE * q.size * 1000.0) };
+            let reach = (most / r).min(horizon);
             if dot(q.way, up) < reach.cos() {
                 continue;
             }
             let at = scale(q.way, r + q.high);
             let Some(e) = h.from.seen(at) else { continue };
             let far = length(e);
-            if far > NEAR && far > SEEN_BY_SIZE * q.size * 1000.0 {
+            if far > most {
                 continue;
             }
             let t = lens.turned(e);

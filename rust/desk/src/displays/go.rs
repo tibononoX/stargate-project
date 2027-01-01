@@ -14,6 +14,7 @@ use core::fmt::Write;
 
 use rules::bodies::SystemBodies;
 use world::other_world::Which;
+use world::tiles::sights::Kind as Sight;
 
 use super::called::{eased, gone};
 use super::hand::{Kind, P2};
@@ -534,7 +535,8 @@ impl State {
         }
         let within = match self.picked {
             Some(Of::Mark(_) | Of::Spot) => COME[0],
-            Some(Of::Place(_)) => COME[1],
+            // (A cave's mouth is as small as a mark.)
+            Some(Of::Place(k)) => COME[usize::from(n.places.list.get(k).is_none_or(|p| p.kind != Sight::Cave))],
             _ => return,
         };
         if let Some((at, ..)) = self.target(n) {
@@ -588,11 +590,13 @@ fn nearest<const N: usize>(all: impl Iterator<Item = (f64, usize)>) -> ([(f64, u
     }
     (near, many)
 }
+/// So many kinds of place at the most.
+const KINDS: usize = 20;
 /// How far the nearest few of each kind of place are.
-struct Few<K>([(Option<K>, [f64; EACH]); 16]);
+struct Few<K>([(Option<K>, [f64; EACH]); KINDS]);
 impl<K: Copy + PartialEq> Few<K> {
     fn of(all: impl Iterator<Item = (f64, K)>) -> Few<K> {
-        let mut few = Few([(None, [f64::INFINITY; EACH]); 16]);
+        let mut few = Few([(None, [f64::INFINITY; EACH]); KINDS]);
         for (far, what) in all {
             let Some(kind) = few.0.iter_mut().find(|k| k.0.is_none_or(|k| k == what)) else { continue };
             kind.0 = Some(what);
