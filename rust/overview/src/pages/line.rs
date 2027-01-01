@@ -7,7 +7,7 @@ use super::turns::{column, kinds, lower};
 use super::{Asked, Shown, issues::at_right, jobs, laptop, openers};
 use crate::clock::{DAY, HOUR, MINUTE, left, near, now, since, took};
 use crate::paint::FADES;
-use crate::parts::{ALL, Bit, YOURS, heading, laid, none, pointed, say, scrolled, tip, under, whens};
+use crate::parts::{ALL, Bit, YOURS, bit, heading, laid, none, over, say, scrolled, tip, under, whens};
 use crate::view::{Row, View};
 
 /// A row's height, the room at its ends, whose it is, the measure of time, in how long it starts, what is said at the end of one done: units.
@@ -229,7 +229,10 @@ fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) -> (Rect, Option<
     }
     p.vline(x, r.y_range(), Stroke::new(1.0, look::faded(look::LIME, 0.6)));
     if !seen.dragged() {
-        pointed(ui, seen, &bits, &told(n));
+        match bit(ui, &seen, &bits) {
+            Some(words) => seen.on_hover_ui_at_pointer(|ui| tip(ui, words)),
+            None => seen.on_hover_ui_at_pointer(|ui| over(ui, &n.tip)),
+        };
     }
     if let Some((id, on)) = &n.put {
         let at = Rect::from_center_size(pos2(r.right() - (PAD + 0.5 * openers::SIDE) * UNIT, y), Vec2::splat(openers::SIDE * UNIT));
@@ -241,21 +244,6 @@ fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) -> (Rect, Option<
     }
     (r, held)
 }
-/// What it is for, how long it has waited, when it should start and for how long.
-fn told(n: &Row) -> String {
-    let mut out = n.whole.clone();
-    if let Some(at) = n.since {
-        out.push_str(&format!("\n\nIn line for {}.", since(at, now())));
-    }
-    if let Some(at) = n.starts {
-        out.push_str(&format!(" It should start {}", left(at - now())));
-        if let Some(long) = n.long {
-            out.push_str(&format!(" and take {}", took(near(long))));
-        }
-        out.push('.');
-    }
-    out
-}
 
 /// The turns done, as many as stand whole above `bottom`, `LEAST` at least; how many.
 pub(super) fn done(ui: &mut Ui, all: &[Row], bottom: f32) -> usize {
@@ -266,9 +254,7 @@ pub(super) fn done(ui: &mut Ui, all: &[Row], bottom: f32) -> usize {
         }
         let (r, seen) = one(ui, d, when, TOOK);
         ui.painter().text(pos2(r.right() - PAD * UNIT, r.center().y), Align2::RIGHT_CENTER, &d.end, look::read(0.95), if d.good { look::SECOND } else { look::AMBER });
-        if !d.whole.is_empty() {
-            seen.on_hover_ui(|ui| tip(ui, &d.whole));
-        }
+        seen.on_hover_ui(|ui| over(ui, &d.tip));
     }
     all.len()
 }

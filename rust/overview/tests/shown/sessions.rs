@@ -63,7 +63,8 @@ fn a_session_s_day_and_its_work_are_its_own() {
     let v = all.view(NOW);
     let s = one(&v, "Sea waves");
     assert_eq!(s.day.turns.iter().map(|t| (t.good, NOW - t.from)).collect::<Vec<_>>(), [(false, 50 * MINUTE), (true, 3 * MINUTE)]);
-    assert!(s.day.turns[0].tip.starts_with("Tests\n\n") && s.day.turns[0].tip.contains(", failed\nIt waited 10min"), "{}", s.day.turns[0].tip);
+    let tip = s.day.turns[0].tip.words(NOW);
+    assert!(tip.starts_with("Sea waves\nTests or checks\nWhen: ") && tip.ends_with("\nFailed: after 10min 00s\nWaited: 10min 00s"), "{tip}");
     assert_eq!(s.day.figures.iter().map(|f| f.1.as_str()).collect::<Vec<_>>(), ["Turns, 1 failed", "At the computer", "Waited in line", "Tokens written"]);
     assert_eq!((s.day.figures[0].0.as_str(), s.day.figures[1].0.as_str(), s.day.figures[2].0.as_str()), ("2", "13 min", "12 min"));
     let words = |all: &[(Row, To)]| all.iter().map(|(r, to)| (r.text.clone(), r.end.clone(), to.clone())).collect::<Vec<_>>();

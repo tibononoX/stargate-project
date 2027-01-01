@@ -52,6 +52,7 @@ scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conv
 scripts/rustTests.mjs the Rust game's tests, but the programs nothing has changed for since they passed, in any session (docs/workflow/15-tests-not-run-twice.md); its test beside it
 scripts/laptop.mjs   the owner's laptop, a fourth place for the jobs that only run the Rust game's tests, or search with no window (docs/workflow/16-the-laptop.md); laptop.test.mjs
 scripts/laptopCard.mjs what each test program takes of the laptop's graphics card, measured there, and whether two go together
+scripts/laptopAdvice.mjs what a job is told as it is asked for, when the laptop could do it or its tests, asked for another way
 scripts/laptopDrive.mjs the game built on the laptop, opened there with no screen and driven by a list of orders, in the place of here (`drive.mjs --build --do=`): its pictures and its words come back
 scripts/laptopCargo.mjs what a session's script finds in the place of cargo while its turn is on the laptop: the run is done there, and what it wrote comes back
 scripts/laptopThere.mjs its other side, sent there with each job: takes what changed of a checkout, builds and tests it, keeps what it does for the laptop's own overview
