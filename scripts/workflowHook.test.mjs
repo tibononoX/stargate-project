@@ -218,6 +218,7 @@ test('the rules are given as a session starts', () => {
   const rules = run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext;
   expect(rules).toContain('--who=moss');
   expect(rules).toContain('A ticket you mended is closed by you');
+  expect(rules).toContain('/scripts/showSubs.mjs --find=');
   expect(rules).toContain('A plan you work on is always up to date');
   expect(rules).toContain('scripts/mergeDocs.mjs --say=');
   expect(rules).toContain('ask for all you need at once');

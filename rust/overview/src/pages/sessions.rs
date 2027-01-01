@@ -9,7 +9,7 @@ use super::home::figures;
 use super::issues;
 use super::{Asked, Page, Shown, jobs, openers, order, turns};
 use crate::clock::{HOUR, ago, left, now, since};
-use crate::parts::{self, clicked, columns, counting, heading, laid, none, pointed, say, scrolled, step, step_bits, steps, tip, under};
+use crate::parts::{self, clicked, columns, counting, heading, laid, none, over, pointed, say, scrolled, step, step_bits, steps, tip, under};
 use crate::read::sessions::unlinked;
 use crate::view::order::Stands;
 use crate::view::sessions::{Day, How, One, To};
@@ -268,13 +268,17 @@ fn band(ui: &mut Ui, r: Rect, s: &One, v: &View) {
         }
         _ => {}
     }
+    let seen = ui.interact(r, ui.scope_id().with("band"), Sense::hover());
+    if let Some(l) = s.line.as_ref().filter(|_| s.how == How::Line) {
+        seen.on_hover_ui(|ui| over(ui, &l.tip));
+        return;
+    }
     let more = match (&s.line, &s.ask) {
-        (Some(l), _) if s.how == How::Line => l.whole.clone(),
         (_, Some(a)) if asks => format!("{}\n\n{}", a.text, a.answers.join("  /  ")),
         _ => s.now.clone(),
     };
     if !more.trim().is_empty() {
-        ui.interact(r, ui.scope_id().with("band"), Sense::hover()).on_hover_ui(|ui| tip(ui, more.trim()));
+        seen.on_hover_ui(|ui| tip(ui, more.trim()));
     }
 }
 fn nth(n: &str) -> String {
@@ -318,8 +322,11 @@ fn today(ui: &mut Ui, r: Rect, d: &Day) {
     let seen = ui.interact(Rect::from_min_max(rest.min, pos2(rest.right(), lane + 0.9 * UNIT)), ui.scope_id().with("day"), Sense::hover());
     let Some(at) = seen.hover_pos() else { return };
     let words = if at.y >= lane - 0.15 * UNIT {
-        let ran = d.turns.iter().rev().find(|t| at.x >= x(t.from) - 2.0 && at.x <= x(t.to) + 2.0).map(|t| t.tip.clone());
-        ran.or_else(|| d.turns.iter().rev().find(|t| at.x >= x(t.asked) && at.x <= x(t.from)).map(|t| format!("Waited {} in line", crate::clock::took(t.from - t.asked))))
+        if let Some(ran) = d.turns.iter().rev().find(|t| at.x >= x(t.from) - 2.0 && at.x <= x(t.to) + 2.0) {
+            seen.on_hover_ui_at_pointer(|ui| over(ui, &ran.tip));
+            return;
+        }
+        d.turns.iter().rev().find(|t| at.x >= x(t.asked) && at.x <= x(t.from)).map(|t| format!("Waited {} in line", crate::clock::took(t.from - t.asked)))
     } else {
         let hour = |h: &&(i64, i64)| at.x >= x(h.0) && at.x < x(h.0 + HOUR);
         d.hours.iter().find(hour).map(|h| format!("{} tokens written from {:02} to {:02} h", crate::view::tokens::count(h.1), (h.0 - d.from) / HOUR, (h.0 - d.from) / HOUR + 1))

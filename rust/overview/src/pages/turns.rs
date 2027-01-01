@@ -7,7 +7,7 @@ use ui::look::{self, UNIT};
 use super::switches::{Switch, switch};
 use super::{Asked, Shown, computer, issues::at_right, jobs, laptop, line, past};
 use crate::clock::{between, near, now, since};
-use crate::parts::{ALL, OPEN, YOURS, bar, columns, counting, filled, heading, laid, say, sheet, tip, under};
+use crate::parts::{ALL, OPEN, YOURS, bar, columns, counting, filled, heading, laid, over, say, sheet, tip, under};
 use crate::read::guess::whole;
 use crate::read::steps::{Way, part};
 use crate::read::turns::{Mode, WITH_ROOM};
@@ -123,7 +123,7 @@ fn cards(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         let name = NAMES[k.min(NAMES.len() - 1)];
         match (of.as_ref().and_then(|(at, who)| v.slots.iter().find(|s| s.since == *at && s.who == *who)), &third) {
             // (That its copy is open goes with its name: what runs has the room.)
-            (Some(s), _) if s.kept => slot(ui, r, k, Some(&Slot { who: format!("{}, its copy is open", s.who), about: format!("{}\n\n{OPEN}.", s.about), kept: false, ..s.clone() }), v),
+            (Some(s), _) if s.kept => slot(ui, r, k, Some(&Slot { who: format!("{}, its copy is open", s.who), kept: false, ..s.clone() }), v),
             (Some(s), _) => slot(ui, r, k, Some(s), v),
             _ if free > 0 => {
                 free -= 1;
@@ -264,5 +264,5 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
         ui.data_mut(|d| d.insert_temp(id, (far, now())));
         bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), filled(far), look::AMBER);
     }
-    ui.interact(r, ui.scope_id().with(("slot", &s.who, s.since)), Sense::hover()).on_hover_ui(|ui| tip(ui, &s.about));
+    ui.interact(r, ui.scope_id().with(("slot", &s.who, s.since)), Sense::hover()).on_hover_ui(|ui| over(ui, &s.tip));
 }

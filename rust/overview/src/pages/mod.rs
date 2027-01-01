@@ -24,6 +24,7 @@ mod together;
 mod tokens;
 mod switches;
 mod ticket;
+pub mod tips;
 mod trends;
 mod turns;
 
