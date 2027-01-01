@@ -4,7 +4,8 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { SHUT, advice, answers, asks, away, beside, big, card, cut, doubtful, draws, free, gaveBack, goes, heard, hidden, keeps, knows, laptop, loses, lots, may, named, needs, pack, sideOf, stays, wasLost } from './laptop.mjs';
+import { SHUT, answers, asks, away, beside, big, card, cut, doubtful, draws, free, gaveBack, goes, heard, keeps, knows, laptop, loses, lots, may, named, needs, pack, sideOf, stays, wasLost } from './laptop.mjs';
+import { advice, hidden, parts, split } from './laptopAdvice.mjs';
 import { CARD_MB, cards, keepCard } from './laptopCard.mjs';
 import { ours, putBack } from './laptopCargo.mjs';
 import { LIST, fell, pictured } from './laptopDrive.mjs';
@@ -357,6 +358,28 @@ test('a long job of tests alone in a script of its own is told that it could go 
   expect(of({}, 'node scripts/rustTests.mjs world desk:sea; cp a b')).toBe(true);
   // (Already so, a timing, a short one, one with pictures, a crate not tested there, nothing named.)
   expect([of({ far: true }), of({ timing: true }), of({ lasts: 60_000 }), of({ plan: ['build', 'test', 'pictures'] }), of({}, 'cargo test -p overview'), of({}, 'npx vitest run')]).toEqual(Array(6).fill(false));
+});
+
+test('long tests kept here by what is beside them are told what it is, and the two jobs to ask for instead', () => {
+  const me = { who: 'sea', plan: ['build', 'test', 'build'], lasts: 20 * 60_000 };
+  const call = 'node F:/r/scripts/rustTests.mjs';
+  const of = (text, more, ms = 50 * 60_000) => split({ ...me, ...more }, wanted(text), () => ms);
+  const made = `cd F:/r/rust\n${call} desk:rings,trees world:lib; s=$?; cargo build --profile live -p tools 2>&1 | tail -1; ./target/live/tools.exe docs | tail -8; exit $s`;
+  const said = of(made);
+  expect(said).toContain('some 50 min of tests');
+  expect(said).toContain('for what is beside them: `cargo build --profile live -p tools');
+  expect(said).toMatch(/1\. node \S+turn\.mjs --who=sea --kind=tests --for="<what they test>, 50 min" -- node \S+rustTests\.mjs desk:rings,trees world:lib\n {2}2\. this one as it is, without desk:rings,trees world:lib, the call of rustTests\.mjs$/);
+  // One of them that its card cannot hold: the others may go, and it is asked for alone.
+  const flown = of(`${call} --all desk:hud,jumper,pages overview`);
+  expect(flown).toMatch(/beside them: desk:jumper overview, which the laptop cannot hold or do\./);
+  expect(flown).toMatch(/rustTests\.mjs --all desk:hud,pages\n {2}2\. .*rustTests\.mjs --all desk:jumper overview$/);
+  // By cargo itself, of a job that is little else.
+  const own = 'cargo test --profile live -p world --lib | tail -3\npython sums.py';
+  expect(of(own)).toMatch(/`python sums\.py`[^]*bash -c "cd rust && cargo test --profile live -p world --lib"[^]*without its cargo test$/);
+  // Not one that goes as it is, that is there, a timing, short, of unknown length, with the game open or its tests all such as must stay.
+  expect([of(`${call} desk:rings`), of(made, { far: true }), of(made, { timing: true }), of(made, {}, 60_000), of(made, {}, null), of(own, { plan: ['test', 'game'] }), of(`${call} desk:jumper; python a.py`), parts(wanted(made), { STARGATE_KEEP: '1' })]).toEqual(Array(8).fill(undefined));
+  // The others are told as they were.
+  expect(advice(me, 'cargo test -p world', wanted('cargo test -p world'), '.', () => undefined)).toContain('it only runs tests');
 });
 
 test('a copy built, then opened by itself for a list, is told of the one command that does both', () => {
