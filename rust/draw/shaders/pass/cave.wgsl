@@ -114,41 +114,46 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let rel: vec3f = in.on - fr.u_eyeAt;
   let own_: bool = (*c).beds.z >= 0.0 && in.told.y > -99.0;
   let lamp: vec3f = normalize(torch_.torchAt_.xyz - rel);
-  // (Its lines run along it, a hand's width apart or so, on its walls alone.)
-  let side: f32 = 1.0 - smoothstep(0.35, 0.8, abs(n0.y));
-  // (Limestone's run down.)
-  let lime: bool = (*c).right.w > 0.5;
-  let runs: vec3f = select(vec3f(0.12, 1.0, 0.12), vec3f(1.0, 0.1, 1.0), lime);
-  let lines: vec4f = rockRelief(q * runs, 3.2);
-  let drips: f32 = step(75.0, in.told.y);
-  // (Where water ran and left its stone: straight down, a hand to a metre wide. A broad noise cut at a level drew wavy bands.)
-  let fell: vec4f = rockRelief(q * vec3f(1.0, 0.05, 1.0), 0.8);
-  let ran: f32 = max(drips, select(0.0, side * (*c).up.w * smoothstep(0.46, 0.64, fell.x + 0.12 * (broad.x - 0.5) + 0.3 * (lines.x - 0.5)), lime));
-  let roof: f32 = smoothstep(0.25, 0.7, -n0.y + 0.5 * (broad.x - 0.5));
-  let floor_: f32 = smoothstep(0.45, 0.85, n0.y);
-
-  var tone: f32 = 0.0;
-  var climb: vec3f = 0.5 * (mid.yzw - 0.5);
-  let layer: i32 = i32(round(select((*c).rock.w, (*c).how.x, roof > 0.5)));
-  if (layer >= 0) {
-    let laid: vec4f = caveLaid_(q, dx, dy, n0, layer, 1.7);
-    tone = laid.w;
-    climb += laid.xyz * mix(0.7, 1.2, roof);
-  }
-  climb += side * select(0.8, 0.7 * ran, lime) * (lines.yzw - 0.5) * runs;
-  var n: vec3f = normalize(n0 - climb + n0 * dot(n0, climb));
-  var col: vec3f = (*c).rock.xyz * (1.0 + 1.2 * tone + 0.3 * (broad.x - 0.5) + side * select(0.22, 0.05, lime) * (lines.x - 0.5));
-  let dripped: vec3f = mix(vec3f(0.82, 0.77, 0.67), vec3f(0.55, 0.36, 0.23), clamp(0.75 * (*c).back.w + 0.7 * (broad.x - 0.5), 0.0, 1.0));
-  col = mix(col, dripped * (1.0 + 0.35 * (lines.x - 0.5) + 0.4 * tone), ran);
-  // Dust on its floor, on its ledges and in its hollows, thinner by the wall.
-  let settles: f32 = smoothstep(0.35, 0.75, n.y + 0.45 * (mid.x - 0.5) + 0.35 * (broad.x - 0.5) - 0.5 * tone) * (*c).dust.w * (1.0 - 0.85 * drips);
-  col = mix(col, (*c).dust.xyz * (1.0 + 0.35 * tone + 0.2 * (mid.x - 0.5)), settles);
-  n = normalize(mix(n, n0, 0.6 * settles * floor_));
+  var n: vec3f = n0;
+  var col: vec3f = vec3f(0.0);
+  var ran: f32 = 0.0;
+  var settles: f32 = 0.0;
   var wall: Wall_ = Wall_(col, n, 1.0, 1.0, 0.0);
   if (own_) {
     wall = caveWorn_(in, n0, dx, dy, lies, lamp * to);
     n = wall.n;
     col = wall.col;
+  } else {
+    // (Its lines run along it, a hand's width apart or so, on its walls alone.)
+    let side: f32 = 1.0 - smoothstep(0.35, 0.8, abs(n0.y));
+    // (Limestone's run down.)
+    let lime: bool = (*c).right.w > 0.5;
+    let runs: vec3f = select(vec3f(0.12, 1.0, 0.12), vec3f(1.0, 0.1, 1.0), lime);
+    let lines: vec4f = rockRelief(q * runs, 3.2);
+    let drips: f32 = step(75.0, in.told.y);
+    // (Where water ran and left its stone: straight down, a hand to a metre wide. A broad noise cut at a level drew wavy bands.)
+    let fell: vec4f = rockRelief(q * vec3f(1.0, 0.05, 1.0), 0.8);
+    ran = max(drips, select(0.0, side * (*c).up.w * smoothstep(0.46, 0.64, fell.x + 0.12 * (broad.x - 0.5) + 0.3 * (lines.x - 0.5)), lime));
+    let roof: f32 = smoothstep(0.25, 0.7, -n0.y + 0.5 * (broad.x - 0.5));
+    let floor_: f32 = smoothstep(0.45, 0.85, n0.y);
+
+    var tone: f32 = 0.0;
+    var climb: vec3f = 0.5 * (mid.yzw - 0.5);
+    let layer: i32 = i32(round(select((*c).rock.w, (*c).how.x, roof > 0.5)));
+    if (layer >= 0) {
+      let laid: vec4f = caveLaid_(q, dx, dy, n0, layer, 1.7);
+      tone = laid.w;
+      climb += laid.xyz * mix(0.7, 1.2, roof);
+    }
+    climb += side * select(0.8, 0.7 * ran, lime) * (lines.yzw - 0.5) * runs;
+    n = normalize(n0 - climb + n0 * dot(n0, climb));
+    col = (*c).rock.xyz * (1.0 + 1.2 * tone + 0.3 * (broad.x - 0.5) + side * select(0.22, 0.05, lime) * (lines.x - 0.5));
+    let dripped: vec3f = mix(vec3f(0.82, 0.77, 0.67), vec3f(0.55, 0.36, 0.23), clamp(0.75 * (*c).back.w + 0.7 * (broad.x - 0.5), 0.0, 1.0));
+    col = mix(col, dripped * (1.0 + 0.35 * (lines.x - 0.5) + 0.4 * tone), ran);
+    // Dust on its floor, on its ledges and in its hollows, thinner by the wall.
+    settles = smoothstep(0.35, 0.75, n.y + 0.45 * (mid.x - 0.5) + 0.35 * (broad.x - 0.5) - 0.5 * tone) * (*c).dust.w * (1.0 - 0.85 * drips);
+    col = mix(col, (*c).dust.xyz * (1.0 + 0.35 * tone + 0.2 * (mid.x - 0.5)), settles);
+    n = normalize(mix(n, n0, 0.6 * settles * floor_));
   }
   // The season's snow, where it falls in: on what lies flat under the open sky, thinner towards the dark, its edge ragged.
   // (In patches as it goes.)

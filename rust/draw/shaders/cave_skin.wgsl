@@ -5,6 +5,8 @@
 // How wide a picture is laid, m; how much higher its 1 stands than its 0, m.
 const SKIN_WIDE_: f32 = 2.2;
 const SKIN_DEEP_: f32 = 0.11;
+// The look followed into it goes so far along the wall a step, m.
+const SKIN_STEP_: f32 = 0.012;
 // Its pictures, by their place after the first.
 const CUPPED_: f32 = 0.0;
 const BROKEN_: f32 = 1.0;
@@ -52,6 +54,14 @@ fn skinRead_(q: vec3f, side: i32, l: vec3f, wide: f32, dx: vec3f, dy: vec3f) -> 
   let layer: f32 = l.z - select(0.0, BEDDED_ - BROKEN_, side == 1 && l.z == skinBeds_);
   return lookBy_u_looks(vec3f((q * w) / wide + l.xy, layer), (dx * w) / wide, (dy * w) / wide);
 }
+// One of the screen's points as wide each way as it is where it lies least aslant, across and up that picture.
+fn skinRound_(side: i32, dx: vec3f, dy: vec3f) -> mat2x3f {
+  let w: mat2x3f = skinWays_(side);
+  let a: vec2f = dx * w;
+  let b: vec2f = dy * w;
+  let px: f32 = clamp(abs(a.x * b.y - a.y * b.x) / max(max(length(a), length(b)), 1e-9), 1e-5, 1.0);
+  return mat2x3f(px * w[0], px * w[1]);
+}
 // Its three sides laid together, the one that stands higher showing where two meet: its tone, its height; how it climbs along the cave's own ways, m a m.
 struct Three_ {
   told: vec2f,
@@ -98,15 +108,18 @@ fn skinInto_(spot: vec3f, n0: vec3f, way: vec3f, deep: f32, side: i32, l: vec3f,
   let along: vec3f = (way + n0 * into) / into;
   let run: vec3f = along * deep * min(1.0, 1.7 / max(length(along), 1e-3));
   let start: vec3f = spot - 0.45 * run;
+  // (As many steps as it goes far along the wall; each read as round as its point is narrow: read as long as that lies, the card takes many for one.)
+  let many: i32 = i32(clamp(ceil(length(run) / SKIN_STEP_), 5.0, 16.0));
+  let round_: mat2x3f = skinRound_(side, dx, dy);
   var before: f32 = 0.0;
   var t: f32 = 0.0;
-  for (var k: i32 = 1; k <= 16; k++) {
-    t = f32(k) / 16.0;
-    if (t >= 1.0 - skinRead_(start + run * t, side, l, SKIN_WIDE_, dx, dy).y) {
+  for (var k: i32 = 1; k <= many; k++) {
+    t = f32(k) / f32(many);
+    if (t >= 1.0 - skinRead_(start + run * t, side, l, SKIN_WIDE_, round_[0], round_[1]).y) {
       // (Then halved: a crossing told between two steps alone stood in stairs along a steep edge.)
-      for (var j: i32 = 0; j < 5; j++) {
+      for (var j: i32 = 0; j < 4; j++) {
         let middle: f32 = 0.5 * (before + t);
-        if (middle >= 1.0 - skinRead_(start + run * middle, side, l, SKIN_WIDE_, dx, dy).y) { t = middle; } else { before = middle; }
+        if (middle >= 1.0 - skinRead_(start + run * middle, side, l, SKIN_WIDE_, round_[0], round_[1]).y) { t = middle; } else { before = middle; }
       }
       break;
     }
@@ -122,9 +135,10 @@ fn skinPast_(q: vec3f, n0: vec3f, lamp: vec3f, stands: vec2f, side: i32, l: vec3
   let to: vec3f = (lamp - n0 * up) / up * deep * (1.0 - high);
   let step_: vec3f = to * min(1.0, 0.25 / max(length(to), 1e-3));
   var least: f32 = 1.0;
+  let round_: mat2x3f = skinRound_(side, dx, dy);
   for (var k: i32 = 1; k <= 6; k++) {
     let t: f32 = f32(k) / 6.0;
-    let over: f32 = skinRead_(q + step_ * t, side, l, SKIN_WIDE_, dx, dy).y - (high + (1.0 - high) * t);
+    let over: f32 = skinRead_(q + step_ * t, side, l, SKIN_WIDE_, round_[0], round_[1]).y - (high + (1.0 - high) * t);
     least = min(least, 1.0 - 9.0 * over);
   }
   return mix(1.0, clamp(least, 0.0, 1.0), 0.85 * smoothstep(0.0, 0.03, deep));
