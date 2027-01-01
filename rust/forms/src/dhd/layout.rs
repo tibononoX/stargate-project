@@ -129,7 +129,7 @@ pub fn origin_key(address: &str, poo: u32) -> Option<(Ring, usize)> {
 pub fn dhd_keys(glyphs: &[KeyGlyph]) -> Vec<DhdKey> {
     let own = glyphs.iter().find(|g| g.exclusive);
     let on_prop = || PROP_OUTER.iter().position(|p| p.0 == ORIGIN).map(|before| (Ring::Outer, before));
-    let place = own.and_then(|own| own.origin.as_ref().and_then(|address| origin_key(address, own.id)).or_else(on_prop));
+    let place = own.and_then(|own| own.origin.as_ref().and_then(|(address, _)| origin_key(address, own.id)).or_else(on_prop));
     let mut all = Vec::new();
     for (ring, prop) in [(Ring::Outer, &PROP_OUTER), (Ring::Inner, &PROP_INNER)] {
         let mut keys: Vec<(&KeyGlyph, f64, bool)> = prop.iter().flat_map(|(letter, turn)| glyphs.iter().filter(move |g| g.letter == *letter).map(move |g| (g, *turn, false))).collect();

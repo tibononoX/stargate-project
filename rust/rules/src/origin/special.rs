@@ -33,7 +33,7 @@ fn known_for(world: u32) -> Vec<(Draw, f64)> {
     add(tidal_lock(&env, world).locked, places::halved, THIRD);
     add(env.moons >= 3, places::moons, THIRD);
     add(paired, if near.len() > 2 { places::three_suns } else { places::suns }, THIRD);
-    add(sky.giant.is_some(), if sky.giant.as_ref().is_some_and(|g| g.rings) { places::ringed_giant } else { places::giant }, THIRD);
+    add(sky.giant.is_some(), if sky.giant.as_ref().is_some_and(|g| g.rings.is_some()) { places::ringed_giant } else { places::giant }, THIRD);
     all
 }
 const THIRD: f64 = 1.0 / 3.0;
