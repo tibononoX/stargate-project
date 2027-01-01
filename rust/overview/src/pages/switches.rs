@@ -19,7 +19,7 @@ pub enum Switch {
     Timings,
     /// The laptop is given jobs.
     Laptop,
-    /// The same, out of reach: red, crossed out (the owner's own drawing, 2027-01-01).
+    /// The same, out of reach: red, with no cross (the owner, 2027-01-01).
     Gone,
 }
 
@@ -51,13 +51,7 @@ fn icon(p: &Painter, what: Switch, on: bool, c: Pos2, size: f32, bright: egui::C
         p.add(Shape::line(on.collect(), pen));
     };
     match what {
-        Switch::Laptop => laptop::icon(p, c, size, colour),
-        Switch::Gone => {
-            laptop::icon(p, c, size, dimmed(colour, 0.6));
-            for s in [-1.0, 1.0] {
-                p.line_segment([at(-0.95 * s, -0.95), at(0.95 * s, 0.95)], Stroke::new(2.0, colour));
-            }
-        }
+        Switch::Laptop | Switch::Gone => laptop::icon(p, c, size, colour),
         Switch::Seen => {
             // (Two arcs that meet in its corners.)
             for s in [-1.0, 1.0] {
