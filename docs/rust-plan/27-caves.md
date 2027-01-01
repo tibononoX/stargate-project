@@ -70,6 +70,7 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 | **C10** | Done on 2026-12-30. Arches and rock shelters, as rocks | `forms/src/rocks/ways.rs`, `sim/src/met.rs` | 4 to 7 |
 | **C11** | Gates in caves | `world/src/map/place.rs`, C1's chamber | 6 to 10 |
 | **C12** | Turned down on 2026-12-31 ("too simple, too \"painterly\""); its bones stayed and [its skin was made again](27-caves/13-the-photographs.md). **The owner, 2027-01-01: "much much better"; improved once more, then in, "the new reference for cave quality"**: limestone's, in hand; then a lava tube's own rock to the same quality. [Walls that are rock](27-caves/11-the-steps.md#c12-walls-that-are-rock): beds, cracks, the scars of fallen blocks; begins with a trial of a day | `forms/src/caves/` (new: `build.rs`, `field.rs`, `nets.rs`), `world/src/caves/walled.rs`, `cave.wgsl` | 16 to 26 |
+| **C13** | **Next** (the owner, 2027-01-01: "the caves entrances needs to be much improve"): [a mouth that belongs](27-caves/15-mouths-photographs.md), a brow of rock, boulders, the land going in | `world/src/caves/` (`brows.rs` new, `lids.rs`), `cave.wgsl` | 10 to 16 |
 
 C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a hole one falls through is worse than none. C10 waits for nobody. After C12, [seven more](27-caves/11-the-steps.md), 63 to 101 hours, in this order: mouths, formations and paint, light, forks, water, life at the mouth, a crystal cave.
 
