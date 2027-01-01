@@ -78,3 +78,11 @@ What was made better for that word:
 - **What seeps out of a joint** runs straight down the bed under it, white or black (`cave_skin.wgsl` `skinStained_`): a noise drawn out along its fall, which cannot wave.
 - **The day comes from where it comes in** (`cave.wgsl` `caveFrom_`): with the flashlight off the relief was gone.
 - A cave that ends at its last hall ends in that hall's own wall, not in a niche like a door (`SHUT`).
+
+## Put right last, before it went in
+
+- Thin ribbons of rock hung by a hole in the roof: no block is gone beside one now (`field.rs` `CLEAR`).
+- Pillars were smooth poles: the large ones are fluted and swollen by what ran down them (`drips.rs` `FOLDS`, `SWELLS`).
+- Hardly any stone lay at the walls' foot: there were hundreds, but the large ones were laid by their form's own ground, most of them under the floor. Each stands by its lowest point now (`walled.rs` `laid`), and stops whoever walks only as high as it looks (`met.rs` `HIGH`).
+- A pale net on far cupped walls: their shade is less deep from afar. A slab's edge by an opening shone: the day's share by how a face looks goes up to 1.35 times, no longer 2.
+- **Left**: a lava tube is smooth under its old paint until its own rock is made ([part 14](14-lava-photographs.md)); the slab's edge was not looked at again in the game.

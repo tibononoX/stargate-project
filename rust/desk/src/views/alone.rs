@@ -97,31 +97,14 @@ pub(super) fn boarded(f: &mut Flown, far: f64) {
         f.step(&Asked { walks: true, head: [0.0, at.pitch], ..Asked::default() });
     }
 }
-/// On foot where the eye was put, looking the way it looked.
+/// On foot where the eye was put, looking the way it looked; or so far in the cave nearest to it, m, turned so.
 pub(super) fn stood(f: &mut Flown, (cave, turned): (Option<f64>, [f64; 2])) -> Result<(), String> {
-    if let Some(far) = cave {
-        in_a_cave(f, far)?;
-        let [yaw, pitch] = turned.map(f64::to_radians);
-        (f.at.yaw, f.at.pitch) = (f.at.yaw + yaw, pitch);
-    }
+    cave.map_or(Ok(()), |far| f.in_a_cave(far, turned))?;
     let still = Asked { walks: true, yaw: f.at.yaw, pitch: f.at.pitch, ..Asked::default() };
     for _ in 0..STOOD {
         f.step(&still);
     }
     Ok(())
-}
-/// So far in the cave nearest to him, m, his flashlight on: as the order `be "the cave 45"` puts him.
-#[cfg(feature = "driven")]
-fn in_a_cave(f: &mut Flown, far: f64) -> Result<(), String> {
-    f.kit.put(sim::kit::Thing::Flashlight, true);
-    match crate::driven::be::be(f, &format!("the cave {far}"), 0) {
-        std::task::Poll::Ready(done) => done.map(|_| ()),
-        std::task::Poll::Pending => Err("a cave is gone into at once".into()),
-    }
-}
-#[cfg(not(feature = "driven"))]
-fn in_a_cave(_: &mut Flown, _: f64) -> Result<(), String> {
-    Err("cave= asks for a game that takes orders".into())
 }
 /// The worlds near told where they are now, by a beat of the jumper's, the eye where it is.
 pub(super) fn near_told(f: &mut Flown) {

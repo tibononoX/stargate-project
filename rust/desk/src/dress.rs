@@ -4,7 +4,7 @@ use draw::looks::Look;
 use forms::pigment::mosses;
 use forms::place::TreeWorld;
 use forms::rocks::looks::{PAINTED, Picture, Worn, pictures};
-use world::worlds::Facts;
+use world::worlds::{Facts, Mapped};
 
 /// What grows on them, whatever their rock: their lichens' common crust, the rarer one; their moss in mats, in tufts (draw/shaders/stones/grown.wgsl reads them there).
 const LIFE: [((&str, &str), i32); 4] = [(("lichen", "a"), 0), (("lichen", "a"), 1), (("moss", "a"), 0), (("moss", "a"), 1)];
@@ -34,9 +34,9 @@ impl Dress {
         let mosses = mosses(f.seed, &TreeWorld::of(&f.env, &f.system, &f.body)).map(in_one);
         Dress { seed: f.seed, mosses, grows: f.body.habitability > 0.0, ..Dress::default() }
     }
-    /// The same of a world whose rock is hollow, or not.
-    pub fn hollow(self, hollow: bool) -> Dress {
-        Dress { hollow, ..self }
+    /// The same, told whether its world's rock is hollow.
+    pub fn hollow(self, m: &Mapped) -> Dress {
+        Dress { hollow: world::caves::limestone(m), ..self }
     }
     /// How many layers what grows takes; then how many before its rocks' own.
     fn first(&self) -> [usize; 2] {
