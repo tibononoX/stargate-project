@@ -98,6 +98,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The table of lands | Maps of living worlds, and orders one types | By hand, as a game; two friends played it for two years | People far away carry out what one typed | Atl 3.15 |
 | The machine that hastens one | Hears thoughts, moves things, heals by hand | A light from the ceiling, when one steps on a plate | One rises in days, or dies. Undone, one no longer understands what one wrote | Atl 3.14 |
 | The love drink | Whoever is near the one who drank it adores him | A herb from one world only | A few days; then the village is ill without it | Atl 3.03 |
+| The badge for the deadly rays | Beeps when a room is not safe | Worn on the sleeve | One walks by it, and turns back | Atl 4.05 |
+| The machine for sharing a dream | Puts a friend into the sleeper's dream | Two beds side by side | What hurts there hurts here | Atl 4.04 |
+| The map of every enemy ship | Each one a point that moves, over the whole galaxy | It is read, in the city | They change their signal once they know | Atl 4.10, 4.11 |
+| The ball that stuns | Rolled through a gate, it fells everyone in a whole base | It opens by itself | They wake after a time | Atl 4.17 |
+| The pendant of a queen | Lights up for the right one; laid in its place it stops the guard | Worn | Only in its ruin | Atl 4.14 |
 
 ## What they have in common
 

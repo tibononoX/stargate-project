@@ -74,6 +74,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **The small ship dives to lose what hunts it**: the city's darts of light do not follow under water. Its bay below the city is flooded, and someone must swim to the levers (Atl 3.11).
 - **A great ship as a parasol**, close to the sun, its shield taking the burst for a whole world (Atl 3.12).
 - **Fighters that tow a rock**: clamped on, they fly it as a slow ship (Atl 3.20).
+- **Finding someone lost between stars**: jump a little, look, jump again. It would take tens of thousands of looks; one shortens it by guessing where the other was going (Atl 4.01, 4.02).
+- **A small ship given the great ships' engine** has two jumps in it, and no more (Atl 4.01).
+- **A great ship that swallows a small one** as it comes out of a gate in orbit (Atl 4.05).
+- **A battle of three peoples**: fourteen ships or so against thirty, and each captain of the Travelers chose for himself whether to come (Atl 4.11).
+- **A great ship adrift, calling, all dead aboard**: mended in a day, and flown by one with the gift; its log tells where it came from (Atl 4.12).
+- **Airless on purpose**: all the rooms of the station but one are emptied of air while the enemy is in them. The small ship is then a lifeboat, for days in the void, with six people and a pack of cards (Atl 4.17).
 
 ## Weapons
 

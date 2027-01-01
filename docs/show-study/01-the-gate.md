@@ -18,6 +18,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **Each dialling leaves a faint mark in the DHD's crystals**, though it was not made to keep addresses: an expert got some fifty out of one, in no order, not sure they were right (Atl 2.10).
 - **A string of gates through the void**: 34 of them, taken from empty worlds, each passing the traveller on to the next without letting him out, and a station half way, a long open frame with a gate at each end, where one changes galaxy. One flies it in a small ship, in a
   little over thirty minutes, with flashes of orange on the way (Atl 3.10). No gate is taken from a people who trade by it (Atl 3.03).
+- **The string of gates ended with its station**: it was made to blow up, and nobody crosses that way since. While it served, everyone who came through stayed a day there, in a tiny cabin with two bunks (Atl 4.08, 4.17).
 
 ## How one dials
 

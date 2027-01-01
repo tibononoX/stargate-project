@@ -115,6 +115,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Use the enemy's flyer**: it dials by itself, when the DHD's crystal is in somebody's pocket (Atl 3.19).
 - **A gate sent as a gun**: a ring with an engine parks above the city, is called, and a beam comes through it. Fed from home, it stays open far past 38 minutes; and the city's own gate cannot dial with another so near (Atl 3.20).
 - **A city adrift cannot dial**: a gate must know where it is (Atl 3.20).
+- **Every gate on a string keeps the pattern of who went through it**: tie one's own machine to its DHD, wait, and the word that lets one pass is there to be read (Atl 4.17). The way round is another gate near the edge, with the string's orders put into its DHD on a crystal.
+- **The gate is not there any more: no lock**, and that is how one knows a world has lost it (Atl 4.11).
+- **Take the crystal out**, so that an illness stays at home; then nobody remembers where one put it (Atl 4.06).
+- **A flare, forward**: a man steps out of his own gate 48,000 years late. The sea has gone, the city is half under sand, the sun is red. Seven hundred years asleep to wait for the right flare, and he is back twelve days after he left (Atl 4.20). The city's gate has a guard
+  against it, which had stopped working.
 
 ## Where the episodes disagree
 
