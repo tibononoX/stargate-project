@@ -23,14 +23,14 @@ The owner, 2027-01-01: "Keep a whole document precisssely for the stargate Lore,
 | 10 | [Ships, weapons, matter](lore/10-ships-and-weapons.md) | What flies, what fires, what it is made of |
 | 11 | [Words and customs](lore/11-words-and-customs.md) | Tongues, rites, faiths, tales that turned out true |
 | 12 | [The gate](lore/12-the-gate.md) | Its rules and its dangers |
-| 13 to 16 | Every episode, in a line: [SG-1, 1 to 5](lore/13-episodes-sg1-1-5.md), [SG-1, 6 to 10](lore/14-episodes-sg1-6-10.md), [Atlantis](lore/15-episodes-atlantis.md), [Universe](lore/16-episodes-universe.md); the three films are SG-1's, in their place in its story | |
+| 13 to 16 | Every episode, in a few sentences: [SG-1, 1 to 5](lore/13-episodes-sg1-1-5.md), [SG-1, 6 to 10](lore/14-episodes-sg1-6-10.md), [Atlantis](lore/15-episodes-atlantis.md), [Universe](lore/16-episodes-universe.md); the three films are SG-1's, in their place in its story | |
 | 17 | [What is not sure](lore/17-what-is-not-sure.md) | Where the show contradicts itself and what we hold; what it never tells |
 
 Beside them: [the worlds of the show](LORE_PLANETS.md), 236 of them; [who ruled which world, era by era](LORE_FACTIONS.md); [the show studied for what the game could take](SHOW_STUDY.md).
 
 ## Marks
 
-`6.04` is SG-1, season 6, episode 4; `Atl 1.01` Atlantis; `Uni 2.12` Universe; `Film 1994`, `Ark`, `Continuum` SG-1's three films (the owner, 2027-01-01: "all films are tied to SG1"). In one bracket, a number with no name before it follows the one before: (Atl 1.01, 1.15) is twice Atlantis.
+`6.04` is SG-1, season 6, episode 4; `Atl 1.01` Atlantis; `Uni 2.12` Universe; `Film 1994`, `Ark`, `Continuum` SG-1's three films (the owner, 2027-01-01: "all films are tied to SG1"). In one bracket, a number with no name before it follows the one before: (Atl 1.01, 1.15) is twice Atlantis. Episodes are numbered as in the owner's own videos; some lists, GateWorld's wiki among them, turn two pairs round: here 2.15 is The Fifth Race, 2.16 A Matter of Time, 2.17 Holiday, 2.18 Serpent's Song.
 
 ## Which source wins
 
@@ -65,6 +65,6 @@ One line, in one shape, for a program reads them too:
 ## How sure it is
 
 - Every name was looked for, by a program, in every episode cited beside it, in the transcripts of all 354 episodes and the three films; what was not found was looked at by hand and mended.
-- **Checked sentence by sentence against the episodes it cites** (the owner, 2027-01-01: "cross check and fact-check our encyclopedia's data and entries"): volumes 1 to 8 (2027-01-01; 1,496 facts, 283 mended). The others are not yet.
-- **For the others, the program's look shows that the name is in the episode, not that each sentence is right.** The facts themselves were looked up where they were in doubt; the rest is from knowing the show. A mistake seen is mended here, with its episode.
+- **Checked sentence by sentence against the episodes it cites** (the owner, 2027-01-01: "cross check and fact-check our encyclopedia's data and entries"): volumes 1 to 12 (2027-01-01; 1,760 facts, 384 mended) and 13 to 16 (355 lines of episodes, 11 mended, and all told at more length); the [timeline](LORE_TIMELINE.md) and the [powers](LORE_FACTIONS.md) (50 rows and 30 powers, 28 mended); the [worlds](LORE_PLANETS.md) (236, 94 notes mended, each with its episodes now; what only the picture can tell stays GateWorld's, and is said so); and [what is not sure](lore/17-what-is-not-sure.md) (20 lines, 7 mended, 19 added). That is all of it.
+- Each page was read by one reader against the transcripts, and a part of it, the worst mistakes first, looked up again by a second. What is only seen, and said by nobody, no transcript can settle. A mistake still found is mended here, with its episode.
 - The transcripts were written by fans, by ear: they spell one name several ways. We take the most used one.

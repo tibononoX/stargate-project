@@ -10,6 +10,7 @@ Part of [KNOWLEDGE](../KNOWLEDGE.md), the way in to all we gathered: find your r
 | **Canon planets**: 236 worlds with a gate; counts, sources, glyph names, addresses that clash | [lore-planets/01](../lore-planets/01-in-short.md) |
 | The Milky Way's 183, world by world (address, land, sky, air) | [lore-planets/02](../lore-planets/02-milky-way-183.md) |
 | Pegasus, Ida, Destiny's galaxies; other canon addresses; what was left out; what the game uses | [lore-planets/03](../lore-planets/03-pegasus-47.md) |
+| What the Rust game should say of each world (to paste in `ours.ts`); four worlds whose land is another in the show | [lore-planets/04](../lore-planets/04-for-the-rust-game.md) |
 | [LORE_PLANETS](../LORE_PLANETS.md), as data | [lore.ts](../../packages/shared/src/lore.ts), [loreWorlds.ts](../../packages/shared/src/loreWorlds.ts) |
 | **The lore's timeline**, from the gates' makers to 2011: each date with its episode, where sources disagree, how old a ruin is by who built it, what it gives our places | [LORE_TIMELINE](../LORE_TIMELINE.md) |
 | **Who ruled what**: the powers, their worlds, seven eras (as data: [loreFactions.ts](../../packages/shared/src/loreFactions.ts)) | [LORE_FACTIONS](../LORE_FACTIONS.md) |

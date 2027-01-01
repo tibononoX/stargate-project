@@ -92,7 +92,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. Its worlds: [here](.
   - *What stopped his hand*: He would have shot Elizabeth Weir; Rodney McKay stepped in and made him see that he needed them both (Atl 1.11).
   - *Out of favour*: After that defeat, his shoulder scarred by it, he looked for the power source of Dagan without any order from his chief (Atl 1.16).
   - *After his death*: He came back in a dream that another being put in John Sheppard's head, and cut off his hand there; the cruelty, it was said afterwards, was out of Sheppard's own mind (Atl 5.15).
-- **Jeannie Miller** *(McKay's sister)*: She solved a law of bridges between worlds while her child painted (Atl 3.08, 4.09).
+- **Jeannie Miller** *(scientist; also Jeanie Miller)*: Rodney McKay's sister, who had given up her science for a family (Atl 3.08). She came back to Atlantis to say goodbye to him when a parasite was taking his mind (Atl 5.06).
+  - *Her proof*: Watching her small daughter's train cross a bridge, she saw how to join our universe to another, and went to Atlantis to build what she had written (Atl 3.08).
+  - *Taken*: Henry Wallace, whose own daughter was dying, had her seized, and put tiny machines in her blood so that her brother would work for him (Atl 4.09). He gave his own life so that she could be mended (Atl 4.09).
 - **Malcolm Tunney** *(physicist)*: An old acquaintance of Rodney McKay, who showed his guests a machine to send the Earth's heat into another space, and could not turn it off (Atl 5.16). Rodney saw his own idea in it, and found how to stop it; the other had the praise (Atl 5.16).
 - **Michael Kenmore** *(Wraith, then neither; also Michael)*: The first whom we made human without asking (Atl 2.18). Belonging nowhere, he builds a people of his own from both (Atl 3.19, 4.18). He spreads a plague that kills about a third of those whom it touches, and makes the others poison to the Wraith (Atl 4.18, 5.13).
   - *His first life*: He woke in our care and was told that he was one of us and had been hurt (Atl 2.18).
@@ -209,7 +211,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. Its worlds: [here](.
   - *How it ended*: Shiana said guilty and Dimas not guilty, and Kelore, whom Richard Woolsey had bribed, let us go (Atl 5.13). We had to promise to take more part in their affairs (Atl 5.13).
 - **Davos** *(seer)*: He sees what will be, and shows it by a touch (Atl 4.08).
 - **Sekkari** *(people)*: A people of silicon where we are of carbon, gone for tens of thousands of years (Atl 5.15). They sent out some fifty carriers with what it takes to begin them again on other worlds, and none had got there (Atl 5.15).
-  - *The one we found*: Its mind showed each of us somebody from their own memory, to learn whether we could be trusted to send it on (Atl 5.15).
+  - *The one we found*: Its mind showed three of us somebody made out of their own: to Richard Woolsey a woman after his wishes, to Rodney McKay a friend, to John Sheppard an old enemy (Atl 5.15).
   - *What we did*: It held all that they had known, and Richard Woolsey would not rob them of it (Atl 5.15). The Apollo took it on to its world (Atl 5.15).
 - **Phebus and Thalan** *(enemies; also Phebus, Thalan)*: The last two of two peoples, asleep in pods, who fight on in Weir's and Sheppard's bodies (Atl 2.16).
 - **The being of lights and mist** *(beings)*: They keep us asleep in a dream of home, so that we do not open the gate that kills them (Atl 1.09).

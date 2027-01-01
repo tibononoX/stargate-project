@@ -30,7 +30,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. For [the RPG direction](../
 | A lodge and a carved post | People brought from the north of Earth | A river that brings metal down; they move with the seasons | Freed long ago by the spirits | A post that tells it, figure by figure | 2.13 |
 | A temple with the weather in its hand | Older visitors, 900 years ago | By the water, near the gate | They made the world fit to live in, and left the key | Priests who know the order, not the reason | 2.14 |
 | A room with no door | The Ancients | Nowhere: only the gate leads to it | They left what they knew | A ring of writing, light, air to breathe | 2.15 |
-| A hunted man's workshop | One inventor | Nobody would look | Fifty years of hiding; two thousand million of his people died rather than name him | Machines under cloths, notes in a script he made up | 2.18 |
+| A hunted man's workshop | One inventor | Nobody would look | Fifty years of hiding; two thousand million of his people died rather than name him | Machines under cloths, notes in a script he made up | 2.17 |
 | A village of round huts | Those who live there | Among the plants that hum | One plant crushed by a stranger | Silence | 2.19 |
 | A copy of someone's home | A lord, inside her fortress | To make prisoners talk | They noticed | Doors that open on a wall; behind a lift, gold corridors | 2.22 |
 | A sealed council room | Lords who plotted together | Out of sight of the others | One gift at the table killed them all; the door was broken from the inside | Nine bodies, a tablet | 3.04 |

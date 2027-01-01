@@ -149,10 +149,10 @@ Part of [the lore](../LORE.md), whose page tells the marks. Each of their worlds
 - **The Talthans** *(people; also Talthus)*: They fled their world asleep in a ship; twelve of them hid in Daniel's head (7.06).
   - *Who was let aboard*: Three ships were built, not enough for all, and the places were drawn by lot, but for the rulers (7.06). An officer could take one of his family (7.06).
   - *Pharrin*: An officer of the ship, he had taken several minds into his own head when the power failed, and at the end took those in Daniel Jackson too, his young son Keenin's among them (7.06). He sleeps until the others can be woken and see to him (7.06).
-- **Stromos** *(ship)*: That ship (7.06).
-- **Kallana, Dar Eshkalon** *(worlds; also Kallana, Dar Eshkalon)*: The first, a world of the free Jaffa, was crushed by the Ori to make their first great gate (9.06). The second, where Jaffa chiefs had met, was wrecked by bombs that Arkad had ordered (10.17).
+- **Stromos** *(ship)*: The ship in which the Talthans slept as they fled their world (7.06).
+- **Dar Eshkalon** *(world)*: Jaffa chiefs had met there, and it was wrecked by bombs that Arkad had ordered (10.17).
 - **The world of Maybourne** *(world; also Arkhan)*: Where the arch of the Furlings had led was a moon; where the Tok'ra left him, he became king by reading the future in a ruin (6.15, 8.13).
-- **P3X-744's Thor's people, the Salish** *(people; also Salish, Tonane)*: Taken from our own West coast, they live with the Spirits on PXY-887, a world rich in trinium (2.13).
+- **The Salish** *(people; also Salish, Tonane)*: Taken from our own West coast, they live with the Spirits on PXY-887, a world rich in trinium (2.13).
 - **Sangreal's keepers at Camelot** *(village; also Camelot, Meurik, Antonius)*: A village with Merlin's own library under a curse, a knight of light with a sword, and a heap of treasure without the one piece we came for (9.20).
   - *What they tell*: Arthur did not die at Camlann, and they wait for him to come back (9.20).
   - *Antonius*: Their historian, he let SG-1 into the library at night, took a book away with him, and was killed by the knight (9.20).
