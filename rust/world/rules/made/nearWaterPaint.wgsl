@@ -14,6 +14,9 @@ var<private> waterK_: f32 = 0.0;
 
 var<private> riverK_: f32 = 0.0;
 
+// How much of its bed, its water drawn apart from it, shows its own stones: down to 1 or 2 m, where the waves lay it bare.
+var<private> bedBare_: f32 = 0.0;
+
 var<private> filmK_: f32 = 0.0;
 
 var<private> iceK_: f32 = 0.0;
@@ -90,15 +93,19 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
   // (Still water lies level: none up a shore's steep side, where the depth between two of the mesh's points drew it in teeth.)
   // (Under still water its floor is pale, as the sea has it from a quarter of a metre down (seaDepth.wgsl): dark as what is wet in the air, a flat shore had a black band some tens of metres
   // wide in its thinnest water. A swamp's and a bog's stay dark.)
-  let pale: f32 = 0.9 * smoothstep(-0.02, 0.22 + soft, w.x) * (1.0 - riverK_) * (1.0 - clamp(cw24_ + cw25_ + cw26_, 0.0, 1.0));
-  dampK_ *= 1.0 - pale;
-  mudK_ *= 1.0 - pale;
+  // (Come by and by: all at once at the still level, it was a dark line there that stood while the waves went to and fro over it, and a milky band beside the beach's pebbles where they had drained.)
+  let still_: f32 = 0.9 * (1.0 - riverK_) * (1.0 - clamp(cw24_ + cw25_ + cw26_, 0.0, 1.0));
+  let pale: f32 = still_ * smoothstep(-0.02, 0.45 + soft, w.x);
+  let under_: f32 = still_ * smoothstep(-0.28 - soft, 0.35 + soft, w.x);
+  dampK_ *= 1.0 - under_;
+  mudK_ *= 1.0 - under_;
+  bedBare_ = sunk_ * step(0.0, w.x) * (1.0 - smoothstep(1.0, 2.2, w.x));
   waterK_ = max(smoothstep(-soft - 1e-4, soft + 1e-4, w.x) * max(riverK_, smoothstep(0.80, 0.94, ny)), shareK_);
   // (Still and dark under its trees and its reeds, the sky on it: as a salt flat's film has it.)
   filmK_ = max(filmK_, 0.85 * waterK_ * wet_ * (1.0 - smoothstep(0.7, 1.9, w.x)) * (1.0 - smoothstep(0.3, 0.7, snowNow_)));
   // (Not on a bed whose water is drawn apart from it: that water has the sky on it.)
   filmK_ *= 1.0 - sunk_ * step(0.0, w.x);
-  bared_ = max(max(saltK_, gravelK_), max(shore, waterK_));
+  bared_ = max(max(saltK_, gravelK_), max(shore, waterK_ * (1.0 - shoreTold_)));
   // (The eye under it: its bed alone, not darkened as what is wet in the air is; the water between is pass/smooth.wgsl's.)
   if (drowned()) {
     dampK_ *= step(w.x, 0.0);

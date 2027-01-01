@@ -235,7 +235,9 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     // (Near, where the land's own points alone tell how deep it lies (openSea.wgsl `floorWhole_`, and less, for the square's other pixels), from where no land shows
     // through its coast (fromHigh.wgsl `shoreWide`: at the most 0.2 m and a twentieth of a pixel), every pixel of the square asked: a bank under less than 3 m was
     // painted with all its land, then the sea, 31 frames a second over one for 76. No farther: its map and its relief have land there here and there, cut in squares.)
-    let bank = four.reached && four.shallow >= max(0.26, 0.2 + 0.05 * wide) && four.top < fr.u_land.x + 0.4 && gate_.lavaOn_.x <= 0.0 && distance(q + high * way, fr.u_lift) + 2.0 * wide < 490.0;
+    // (From as deep as a pixel beside it is the sea's floor whole, farPages.wgsl `seaFrom_`: by another number its tiles' edges were seen, in steps along every shore.)
+    sunkRead_(a.w);
+    let bank = four.reached && four.shallow >= max(seaFrom_() + 0.01, 0.2 + 0.05 * wide) && four.top < fr.u_land.x + 0.4 && gate_.lavaOn_.x <= 0.0 && distance(q + high * way, fr.u_lift) + 2.0 * wide < 490.0;
     let sea = waterKept() && !drowned() && !lamps && ((deep.w >= -0.5 && deep.x > 3.0 + 0.2 * wide && high < fr.u_land.x + 0.4) || bank);
     // (Or held whole by its pages baked for afar, at this pixel and at the tile's corner on its side, so that no edge of a page crosses it unseen.)
     if (!(plain && (sea || (held >= 0.9995 && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), in_.xy < vec2u(2u)))))))) { mine |= OTHER; }
