@@ -13,6 +13,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Keep a furnace by shifts and be proud of the number on the wall (4.10). Build a town out of tents by a lake, and give a stranger the first bread of it (4.09).
 - Bring baskets to the foot of the gate (5.05). Plough round a piece of iron that has always been there (5.10). Keep a flame, and watch that it burns (5.20).
 - Dig the same ruin for a hundred years with brushes (6.10). Work a mine for a visit at full moon (6.21). Keep a box of forbidden old things in an office (6.20). Watch a forecast, for one who comes from a world without any (6.01).
+- Tell tales for a place by the fire (7.01). Follow a race on a screen, and its advertisements (7.08). Ask a stranger for his cap against a guided walk (7.05).
 
 ## What they need and fear
 
@@ -44,6 +45,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | The changed | The next treatment | To look into their goddess's mind | 6.16 |
 | A teacher of numbers with a relic round his neck | To be believed | The library's silence | 6.20 |
 | An old miner | To be rid of the lord, and is ashamed to ask | The young one beside him | 6.21 |
+| A widower who cannot remember | To be told about her | That it is true | 7.05 |
+| One man with a thousand sleepers | Power, and a world to wake them on | That a stranger would have said no | 7.06 |
+| Three nations under one threat | Places for their own, or a world apart | Each other's lies, more than the end | 7.14 |
+| A hidden people | Food, medicine, arms | To be found through their raids | 7.10 |
 
 ## What they ask of a stranger
 
@@ -63,6 +68,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - By a voice on the radio, then a picture, before anybody passes (4.02). By a captive's tale, and by one who carries a friend's code (4.04, 4.14).
 - **In certain families**, from father to son, as a secret worth a fortune (5.07). By an old newspaper nobody can read to the end (5.10). By the silence of a team that is late (5.20).
 - **By a voice before the visit**: they call through the gate, sound only, and ask to be received (6.07). By an invitation wrapped round a stone, thousands of years late (6.15). By a ball in a traitor's pocket (6.21).
+- **By a strange signal** noted in the book at home, and understood three months later (7.04). By a rebel met alone in a wood, with a word to say (7.10).
 
 ## How trust is won
 
@@ -88,6 +94,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Ten safe addresses and a first lesson, given before anything is asked | 6.10 |
 | Saying: I searched your things | 6.10 |
 | Letting them see one's whole mind, the bad part too | 6.16 |
+| A night by the fire, without arms, a gift each way | 7.07 |
+| Bringing paper to those who forgot: their own names on old deeds | 7.05 |
+| Coming to the help of a rival in the race | 7.08 |
 
 ## How it is lost
 
@@ -100,3 +109,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Freeing them and going home (4.21). Not answering a plain question (4.02). Losing friends' men in a friend's war (4.05).
 - Helping by force those who would rather pray (5.05). Buying one slave, and haggling (5.07). Taking a guardian apart by night, after giving one's word (5.20).
 - Keeping what one knows from an ally until a treaty is waved (6.06). Asking for fighters and being offered medicine (6.07). Promising to wait (6.12).
+- Putting others' minds into a guest without asking (7.06). Keeping from an ally that one has a spy (7.16). Hiding that one takes the medicine one praises (7.10).

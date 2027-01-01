@@ -36,6 +36,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 ## How one finds an address
 
 Its own page now: [11, addresses](11-addresses.md).
+- **An address is a name that can be said aloud**: each symbol has its sound, so six syllables name a world and a seventh says where one is. A man wrote one into a crossword without knowing it (7.22).
+- **By its sky**: the stars above a world, drawn from somebody's memory, are laid against the chart until one place fits (7.11).
 
 ## Times told
 
@@ -69,3 +71,4 @@ Its own page now: [11, addresses](11-addresses.md).
 - Radio, pictures, a probe's figures and objects cross while it is open (1.09, 1.11, 1.18). People cross one way only, from the one who dialled (*worked out* from all of season 1; said of the matter's flow in 1.18).
 - The Nox open it from afar with nobody at the DHD (1.08, 1.17).
 - **Of two gates on one world, the one with a DHD rules.** Joined to it, it answers for the whole world and the other goes dumb; its owners joined it only when they used it, and nobody noticed for over a month (4.07).
+- **The gates talk among themselves**: now and then one calls others, to pass on how the stars have drifted. Two hours are enough to reach them all (7.09).

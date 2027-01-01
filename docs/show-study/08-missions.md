@@ -26,6 +26,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **New people are tested by an alarm they believe** (5.13).
 - **Where has he gone?** They read his last report and ask not where but why: someone he left behind (6.06).
 - **Those who stay with the cases** are ordered home, and go in with a tool bag (6.08).
+- **A bet at the gate** on what will be found: mine, trees, two-headed people, ruins (7.17).
+- **A friend's ship is late**: every world with a gate along its route is visited, one by one (7.13).
 
 ## Times told
 
@@ -58,6 +60,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | Alone with one other on a moon | over a month | 6.15 |
 | Digging out a gate, with a crowd's help | from noon to sunset | 6.20 |
 | Lost by ship, as far as could be told | 1,200 light years in one jump | 6.11 |
+| A fault to reach every gate | two hours | 7.09 |
+| A great ship's jump, then its rest | 49 light years, then two hours | 7.13 |
 
 ## Orders, and who gives them
 
@@ -89,3 +93,5 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **The answer was in the first day's film**: a moon over the ruin, which nobody thought of for a month (6.15).
 - **They helped the first who asked**, who were the convicts; the "savages" in the wood were the crew (6.18).
 - **A warning made the thing happen** (6.21). **They searched a friend's tent**, and had to say so (6.10).
+- **Half the teams are away when the gates fail**: three of fifteen came back; the rest learn what it is to wait (7.09).
+- **The help is what the enemy waited for**: his ships come down only when the great names have arrived (7.18).

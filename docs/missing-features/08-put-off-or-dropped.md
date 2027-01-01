@@ -4,7 +4,7 @@ A part of [MISSING_FEATURES](../MISSING_FEATURES.md), its index. Seen in the sho
 
 | No. | What it is | Seen in | What was said, and when | Where it waits |
 |---|---|---|---|---|
-| L1 | **The probe**, sent ahead for the air, the warmth, a picture | 1.05, 1.11, 1.17, 1.22, 4.07, 4.20, 5.05 | The weather at the destination told before dialling: "no forecast for now", "or only for dev debug". The probe itself is named in the person's plan as one of its own, later | [The weather's questions](../rust-weather-plan/13-questions.md), 8; [the person, 5](../rust-plan/30-the-person/05-carried-and-surroundings.md) |
+| L1 | **The probe**, sent ahead for the air, the warmth, a picture | 1.05, 1.11, 1.17, 1.22, 4.07, 4.20, 5.05, 7.05, 7.16 | The weather at the destination told before dialling: "no forecast for now", "or only for dev debug". The probe itself is named in the person's plan as one of its own, later | [The weather's questions](../rust-weather-plan/13-questions.md), 8; [the person, 5](../rust-plan/30-the-person/05-carried-and-surroundings.md) |
 | L2 | **A broken DHD** | 1.11, 1.18, 5.14, 6.04 | 2026-12-25: "the broken DHD model could get in too, for later" | [Backlog, the 3D game](../backlog/03-the-3d-game.md) |
 | L3 | **The ring turned by hand** | 1.11 | 2026-12-31: "we'll later add manual ring move to dial it by hand"; the glow on the ring is built and waits for it | The same |
 | L4 | **Being hurt**: cold, heat, a burning sun, bad air, a fall, dying and coming back | 1.05, 1.06, 1.09, 1.17, 1.18 | 2026-12-28: "full player damage/survival will be a thing for later" | The same |

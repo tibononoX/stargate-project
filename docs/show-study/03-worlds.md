@@ -101,6 +101,20 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | Tagrea 6.20 | Under slabs in a desert, between two pillars of stone | Missiles, then an invitation | A large modern city; waste land to the north | Their fear of us |
 | P4S-237 6.21 | In long grass, a few minutes from the camp | Black tents under a cliff covered in ironwork | A mine, a moon nearly full | One of their own who tells |
 | Abydos, for the last time 6.22 | In its pyramid, then alone in the open desert | Everyone is there, playing ball | The same dunes, then no tents, no one | None any more |
+| Vis Uban 7.01 | Bare ground, woods near | Arches and steps of a city never finished, and tents among them | Wooded hills | A lord drawn there by a lie |
+| Erebus 7.04 | In the camp, behind a field | Furnaces, smoke, a great ship being built in the air overhead | Volcanic, two moons | Guards; whoever cannot work is killed |
+| P3X-289 7.05 | Out in the fog, far from the town | Brown fog, bare girders, then a dome | Poisoned air; under the dome a garden, a pond, a blue sky | The fog, and a dome that shrinks |
+| P2A-347 7.06 | On bare rock | A vast ship lodged against an outcrop | Stony desert, as far as one can walk | A trap of light by the sleepers |
+| P3X-403 7.07 | In a forest | Tents, an old mine | Wooded hills, a ridge above; the compass is useless | Dead Jaffa set up on poles: keep out |
+| Hebridan 7.08 | None yet: they ask for one | Towers by the water, ships flying as cars do, a giant screen | Sea and city | A race with few rules |
+| P3L-997 7.09 | Near a low city | Rain | A moon whose orbit decays: quakes, great waves | The city under water within two days |
+| Ha'ktyl 7.10 | In a field, horses waiting | A line of trees, tents in a ring, fires | Meadow and wood | Being a stranger |
+| Ramius's world 7.11 | At the end of a dry river bed | A pyramid on a rise, an immense moon | Sand, rocks | The path from the gate is the place for an ambush |
+| Tartarus 7.12 | On a platform, a bridge behind it, a field round it | A fortress hung over a burning canyon | Rock, deep chasms | Eyes on its moons; thousands of soldiers |
+| The second refuge 7.16 | Among its huts | Huts, then only craters | Forest, hills, a lake | One that hunts and never tires |
+| P3X-666 7.17 | In a clearing | Grass and trees; a city's walls a walk away | Wood and ruins | A flying eye that calls its masters |
+| P3X-439 7.21 | At the top of some steps | A seated giant with no head, a colonnade | Open land | Ships, soon |
+| Praclarush Taonas 7.22 | Under the lava | A half bubble of rock on a plain of fire | Lava everywhere, under a swollen red star | Heat, rays, a roof that gives way |
 
 ## What they have in common
 

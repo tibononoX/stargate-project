@@ -22,6 +22,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **Empty, above our heads, its pods gone**, its own end stopped halfway. A broken voice in the passages is a friend trying to speak. Three sleepers behind a door wake because it was opened (6.03).
 - **It sinks**: the water comes from inside, door after door; one swims, one counts the air; out at last in two gliders, through the field and up (6.03).
 - **Passages behind the walls**, whose plates hold by magnets (6.08).
+- **In the making**, hung over the camp that builds it; the prisoners bring it down on their guards (7.04). Inside: a table with a map, pipes through which two rooms can talk, a mark under the skin that hides one from its eyes for eight hours (7.01).
 
 ## Gliders and rings
 
@@ -45,6 +46,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **Its jump fails twice.** Once it comes out where a map said there would be a world, and there is nothing; once a dying star's wave burns a part there is no spare for. The way home is then **the nearest world with a gate**, a third of a light year off (6.11, 6.20).
 - **Something in it will burst**: a few minutes to throw it off and get clear (6.20). The flash put out the lights of the world below, which answered with missiles.
 - **Every round of rings weighs the same**, 12.9 tonnes, and fits every other. One buried for centuries still had strength, and could be taught to reach a ship overhead (6.08).
+- **Rings that bore**: altered, they melt a shaft through a mile of ice, then lower one to the bottom (7.22). Rings also throw an intruder out into the air (7.12).
+- **A race of ships**, once a year, ten at the start: guns that fire until one's ship is dead, the skin of a sun with radio and shields gone, a field of ice, a straight run. To go round the sun is to gain speed; to stop for a rival is to lose, or not (7.08).
+- **A ship of sleepers**, without the jump, hundreds of years under way, lost against a rock with a thousand aboard (7.06).
 
 ## Weapons
 
@@ -70,6 +74,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | The weapon that fills a gate | Nobody feels it but the gate | It needs an open gate, and days | 6.01, 6.02 |
 | The sound that hurts | Holds off everyone round a wreck | It hurts friends too; one who bears it walks in | 6.18 |
 | The six jewels | One makes a lord strong; all six in one ship burn a world | The sixth is hidden | 6.22 |
+| The black soldier | Walks through shots and mines; grown in three weeks | Lives a short time; a dart passes, an explosion slows him | 7.11, 7.12, 7.16 |
+| The Ancients' swarm of lights | Thousands of yellow lights that pass through hulls and spare friends | A chair, a source of power, one who can sit there | 7.22 |
 
 - The Tollan carry no weapon and say so (1.17). The Nox make weapons vanish out of people's hands (1.17).
 - Our side's: rifles, mines along a ridge ten metres apart (1.01), charges on a clock (1.22), sleep darts (1.05, 1.08, 1.14), smoke (1.22). Darts solve what guns make worse.
