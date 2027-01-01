@@ -42,7 +42,7 @@ fn still_water_stays_still() {
             swiftest = swiftest.max(a[1].abs().max(a[2].abs()));
         }
     };
-    asked(&card.device, &card.queue, &beds, &water, (0..300).map(|_| (ask(100), calm())), 100, &mut run).expect("asked");
+    asked(&card.device, &card.queue, &beds, &water, (0..300).map(|_| (ask(100), calm(), None)), 100, &mut run).expect("asked");
     println!("{} mm off at the most, {} mm/s", 1000.0 * most, 1000.0 * swiftest);
     assert!(most < 0.001 && swiftest < 0.001, "{most} m, {swiftest} m/s");
 }
@@ -57,7 +57,7 @@ fn no_water_is_made_or_lost() {
     let much = |w: &[[f32; 4]]| w.iter().zip(&still).map(|(w, s)| f64::from(w[0] - s)).sum::<f64>();
     let begun = much(&water);
     let mut told = Vec::new();
-    asked(&card.device, &card.queue, &beds, &water, (0..10).map(|_| (ask(50), calm())), 2, |_, now| {
+    asked(&card.device, &card.queue, &beds, &water, (0..10).map(|_| (ask(50), calm(), None)), 2, |_, now| {
         assert!(now.iter().all(|w| w[0] >= 0.0 && w[0].is_finite()), "none under nought");
         told.push((much(&now) / begun, now.iter().zip(&still).map(|(w, s)| w[0] - s).fold(0.0, f32::max)));
     })
@@ -84,7 +84,7 @@ fn a_front_runs_as_a_real_one() {
     }
     let (between, runs) = (a, speeds(a).0 * a / (a - low));
     let s = 8.0;
-    asked(&card.device, &card.queue, &beds, &water, (0..4).map(|_| (ask(100), calm())), 4, |_, now| {
+    asked(&card.device, &card.queue, &beds, &water, (0..4).map(|_| (ask(100), calm(), None)), 4, |_, now| {
         let row = &now[SIDE / 2 * SIDE..][..SIDE];
         let front = (0..SIDE).rev().find(|k| off(*k) < 90.0 && f64::from(row[*k][0]) > 0.5 * (between + low)).map(off).expect("a front");
         let stands = f64::from(row[SIDE / 2 + (0.6 * runs * s / APART) as usize][0]);
@@ -118,7 +118,7 @@ fn a_reef_s_edge_has_no_teeth() {
             (w.ask, w.told)
         };
         let (mut rough, mut high, mut sum) = (0.0, 0.0, 0.0);
-        asked(&card.device, &card.queue, &beds, &water, (0..400).map(|k| (asks, waves(k))), 20, |k, now| {
+        asked(&card.device, &card.queue, &beds, &water, (0..400).map(|k| (asks, waves(k), None)), 20, |k, now| {
             if k < 100 {
                 return;
             }
@@ -138,6 +138,44 @@ fn a_reef_s_edge_has_no_teeth() {
     let ([was, high_was], [is, high]) = (<[f64; 2]>::from(teeth(false)), <[f64; 2]>::from(teeth(true)));
     println!("teeth of {:.1} mm on waves of {:.0} by depth alone, {:.1} on {:.0} as it is", 1000.0 * was, 1000.0 * high_was, 1000.0 * is, 1000.0 * high);
     assert!(is / high < 0.02 && is < 0.5 * was, "{is} on {high}, {was} on {high_was}");
+}
+
+/// A hill by the sea, whose land comes coarse at first: one slope from the sea to its top, its sea told as high as it. None of it is poured out there, and as the finer comes the sea lies still
+/// at its foot; told so by land that is not known to be coarse, it runs up no higher than a wave could. (A hill by world 3000's shore lay under water, 2027-01-01.)
+#[test]
+fn land_that_comes_finer_is_not_flooded() {
+    let Some(card) = common::card(false) else { return };
+    let ground = |x: f64| (0.25 * (x - 20.0)).clamp(-6.0, 15.0);
+    let above = |coarse: bool, known: bool| -> Vec<[f32; 4]> {
+        let off = |k: usize| 2.0 * (k as f64 + 0.5) - 768.0;
+        let high = |x: f64| if coarse { ((x + 40.0) / 8.0).clamp(0.0, 15.0) } else { ground(x).max(0.0) };
+        (0..768 * 768).map(|k| [-ground(off(k % 768)), high(off(k % 768)) + (-ground(off(k % 768))).min(0.0), 1.0, if coarse && known { -290.0 } else { 290.0 }].map(|v| v as f32)).collect()
+    };
+    let none = (vec![[-1e6f32, 0.0]; SIDE * SIDE], vec![[0.0f32; 4]; SIDE * SIDE]);
+    let tall = 0.5;
+    let ends = |known: bool| {
+        let (coarse, fine) = (above(true, known), above(false, known));
+        let mut asks = ask(5);
+        asks.joined(tall);
+        asks.stood[2] = 1.0;
+        let frames = (0..150).map(|k| (asks, calm(), Some(if k < 50 { coarse.clone() } else { fine.clone() })));
+        let (mut highest, mut moved) = (f64::MIN, 0.0f64);
+        asked(&card.device, &card.queue, &none.0, &none.1, frames, 75, |_, now| {
+            for (k, w) in now.iter().enumerate().filter(|(k, _)| off(k % SIDE).abs() < 90.0 && off(k / SIDE).abs() < 90.0) {
+                let (much, x) = (f64::from(w[0]), off(k % SIDE));
+                if much > 0.01 {
+                    highest = highest.max(ground(x));
+                }
+                moved = moved.max((much - (-ground(x)).clamp(0.0, 4.0)).abs());
+            }
+        })
+        .expect("asked");
+        (highest, moved)
+    };
+    let (is, would) = (ends(true), ends(false));
+    println!("wet to {:.2} m up, {:.3} m off its level at the most; the coarse land not known for it, {:.2} and {:.2}", is.0, is.1, would.0, would.1);
+    assert!(is.0 < 0.0 && is.1 < 0.03, "{is:?}");
+    assert!(would.0 > 0.0 && would.0 < 1.0 + 2.5 * tall + 0.1, "{would:?}");
 }
 
 /// The sea's waves over a bed that rises to a beach, handed over where the game does: they then stand as high as they should in water so deep (Green 1838; no higher than breaking lets
@@ -160,7 +198,7 @@ fn the_sea_s_waves_come_in() {
     // (Its rows of the middle, from 40 s on: how far from its level it stands on the mean of squares, by how deep it lies; how far up it runs.)
     let mut sums = vec![[0.0f64; 5]; SIDE];
     let mut edges: Vec<Vec<f64>> = vec![Vec::new(); 10];
-    asked(&card.device, &card.queue, &beds, &water, (0..1500).map(|k| (asks, waves(k))), 5, |k, now| {
+    asked(&card.device, &card.queue, &beds, &water, (0..1500).map(|k| (asks, waves(k), None)), 5, |k, now| {
         assert!(now.iter().all(|w| w.iter().all(|v| v.is_finite())), "a number at {k}");
         if k < 400 {
             return;

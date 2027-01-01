@@ -14,13 +14,21 @@ Part of [the lore](../LORE.md), whose page tells the marks. Words and customs: [
 - **Prim'ta** *(rite; also prim'tah)*: The laying of the young Goa'uld in a child, at some ten years, by a priest. Without it the child falls ill and dies (1.12, 7.10). The same word names the young one (1.12).
 - **Age of Prata** *(age)*: When the child's own defences begin to fail, and it must be done (7.10).
 - **Kelno'reem** *(practice; also kel'no'reem)*: The deep rest that stands for sleep: one sits among candles and joins one's mind to the young one's (2.18, 3.08, 4.04).
+  - *Without it*: When O'Neill found himself in Teal'c's body he had to learn it at once, or that body would have died (2.18).
+  - *Speaking with it*: No Jaffa was thought able to reach his young one; Shan'auc did so in the deepest of this rest, by feelings and images and not by words (4.04).
+  - *After Tretonin*: With Tretonin there is no more use for it, and Teal'c had given it up; he sat down to it again to help Daniel Jackson find what his dreams meant, and owned that it did him good (7.04).
 - **Dakara** *(holy place)*: Where the first Jaffa were given the first prim'ta, and where Anubis rose from the dead, as the tale has it (8.16). Under its temple stands the machine that gave life back to the galaxy after the [plague](01-ancients-and-ori.md) (8.18); the Ancients' people first landed here (Ark). Taking it broke the faith in the gods for good (8.17, 8.18). Ori ships destroy it after Adria learns that its machine could harm her (10.07).
   - *What the Jaffa hold*: Ba'al kept a dozen ships over it, as the lords before him had; when the rebels came, there was one (8.16).
   - *What lay under it*: Behind a wall covered with the Ancients' writing stood a machine that the Jaffa had never heard of (8.17). It can take apart all matter on the face of a world, down to its simplest grains (8.17).
   - *The day of freedom*: Teal'c wanted it for what it means, not for its worth in war, and even Bra'tac was shaken by the thought (8.16). The council's hall was then built there, with the Ancients' own columns set up again (9.01).
   - *Its end*: The Jaffa had just used the machine against a world that the Ori had won, and Adria came to ask how so simple a people had such a thing (10.07). An Ori ship shot it to pieces from above (10.07). Without the place to bring them together, Bra'tac feared that all they had fought for was lost (10.07).
 - **The rebels** *(movement; also the rebel Jaffa)*: Begun by the news that Teal'c had betrayed his god and lived (1.12, 3.01). At first a few men and women who meet by night (4.14, 6.09), at last an army (8.17).
+  - *K'tano's army*: He drew men from the armies of many lords, and more came after each of his raids; Hammond was asked to arm them, when our other friends had fallen or were weak (5.18).
+  - *Falling away*: While the Replicators took the lords' worlds, Jaffa went back to their gods by the thousand, and victory would only have proved those gods right (8.16).
 - **Tretonin** *(medicine)*: A drug drawn from Goa'uld young, first made by the Pangarans, which the Tok'ra made better (6.10). It takes the place of the young one, and so frees a Jaffa from needing the lords at all; the price is a dose each day (6.19, 7.04, 7.10).
+  - *What it hid*: The Pangarans offered it as a cure for every ill, and one of them, Zenna, warned us in secret that we had not been told everything (6.10).
+  - *What the Jaffa thought*: Ishta doubted that it was a way to freedom, and some of her women would not hear of it; Teal'c fought one of them and spared her to make her listen (7.10).
+  - *What it saved*: A shot went through Teal'c where his young one would have been; had he still carried it, he would have died (7.04).
 - **The Free Jaffa Nation** *(state; also the Free Jaffa)*: Begun on Dakara after the gods fell (9.01, 9.02). Its High Council was first ruled by those who had the most ships, not by votes (9.03, 9.07); some followed the Ori (9.10). It was won to votes after a traitor in it was unmasked (9.14).
   - *Who sat there*: Gerak had brought the council into his hands by slow and patient moves (9.03). In many regions women had as yet no rights at all, and some leaders would not hear of their voting (9.14).
   - *What tore it*: Gerak proposed that the faith of the Ori be made the law for all, and taught to the children (9.10). Teal'c took his stand over Chulak, so that the council would have to choose between the Ori and their own brothers (9.11).
@@ -59,10 +67,17 @@ Part of [the lore](../LORE.md), whose page tells the marks. Words and customs: [
   - *Among the free*: He holds that women must be heard as men are (9.14). He was found torn by a bomb among the leaders who had come together to make a new nation (10.17).
   - *Old age*: He nearly died with Teal'c beside a lake, among all the other rebels who had come to a meeting (6.19). He lives on the same drug since (6.19).
 - **Rya'c** *(Teal'c's son)*: Kept alive by his father's own symbiote (1.12); turned against him by Apophis for a while (2.08); a rebel himself when grown (6.01, 7.04), and married to Kar'yn of the Hak'tyl (8.09).
+  - *Against his father*: Apophis had him tell the Jaffa, in a message sent to all, that Teal'c was no hero but a traitor to his own family (2.08).
+  - *His mother's death*: He blamed Teal'c for it, and for a fight that she had never chosen; then he asked to be let into that fight (6.01, 6.02).
+  - *In the camp*: He was worked and flogged beside Bra'tac as a prisoner; Daniel Jackson had seen it in a dream, and Teal'c believed him (7.04).
 - **Drey'auc** *(Teal'c's wife)*: Cast out as a traitor's wife, she lived in a camp of outcasts (1.12), married Fro'tak to save her son (2.08), and refused a symbiote taken from another (6.01).
+  - *What she gave up*: She had begged a priest to come to the outcasts' camp so that her son would have his young one, and Teal'c stopped the rite: to her he had condemned the boy to death (1.12).
+  - *Her second marriage*: Thinking that Teal'c might be dead she had had theirs undone; when he judged her for it she asked him how he dared, after what he had done (2.08).
 - **Fro'tak** *(friend of Teal'c)*: Killed by O'Neill as he was about to sell them (2.08).
 - **Shan'auc** *(priestess; also Shaun'auc)*: She spoke in her mind with the young one she carried and thought she had turned him; he was Tanith, and killed her (4.04).
 - **Rak'nor** *(rebel)*: He sold Teal'c to Heru'ur, saw him hold, and became his ally (4.14, 5.18, 7.04).
+  - *Before*: He called the revolt a blasphemy, and had Teal'c chained and beaten for the Goa'uld (4.14).
+  - *After*: He welcomed SG-1 among the rebels, and told them that it was Teal'c who had opened his eyes (5.18).
 - **Ishta** *(priestess, leader of the Hak'tyl)*: Moloc's high priestess by day, and the saver of his victims (7.10). She and Teal'c are bound from then on (8.09).
   - *Two lives*: As high priestess she kept the register of births and led the rite in which girls were burnt (7.10). She had to burn some so as to save others (7.10).
   - *Teal'c*: He is a legend to her women, and tells her that he is none (7.10). They find comfort in each other, as two who are alone (7.10). She brings men and women together against Moloc, and he says that it is too early and too small (8.09).

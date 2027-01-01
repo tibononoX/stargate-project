@@ -18,7 +18,7 @@ pub mod shed;
 pub mod shine;
 
 pub use bodies::{Close, CloseMoon, Grounds, PLANET_SLOTS, PLANETS, SkyPlanet, Turn, ground_turn, horizon_dip, moon_face, turned, under};
-pub use colors::Colors;
+pub use colors::{Colors, rock_of};
 pub use faces::Told as SunsTold;
 pub use hour::{BodyLight, Giant, Hour, LightOf, SUN_SIZE, Sun, SunOther, ViewedMoon};
 

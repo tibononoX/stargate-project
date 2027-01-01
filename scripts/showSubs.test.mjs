@@ -1,0 +1,74 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { clock, elements, keptOr, srt, subtitles, unsrt, videos, vint } from './showSubs.mjs';
+
+let root;
+beforeEach(() => { root = mkdtempSync(path.join(os.tmpdir(), 'showsubs-')); });
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+// A video of a few hundred bytes, made here: no line of the show is in our tests.
+const bytes = (n) => { const out = []; do { out.unshift(n & 255); n = Math.floor(n / 256); } while (n); return Buffer.from(out); };
+const el = (id, body, size8 = false) => {
+  const b = Buffer.isBuffer(body) ? body : typeof body === 'number' ? bytes(body) : Array.isArray(body) ? Buffer.concat(body) : Buffer.from(body);
+  const size = Buffer.alloc(8);
+  size.writeBigUInt64BE(BigInt(b.length) | (1n << 56n));
+  return Buffer.concat([bytes(id), size8 ? size : Buffer.from([0x40 | (b.length >> 8), b.length & 255]), b]);
+};
+const block = (track, text) => el(0xa1, [Buffer.from([0x80 | track, 0, 0, 0]), Buffer.from(text)]);
+const track = (number, type, codec, lang) => el(0xae, [el(0xd7, number), el(0x83, type), el(0x86, codec), el(0x22b59c, lang)]);
+
+function video({ size8 = false, lang = 'eng' } = {}) {
+  const said = [[1000, 1500, 'First line.'], [4000, 900, 'Deuxième, é and all.']];
+  const info = el(0x1549a966, el(0x2ad7b1, 1_000_000));
+  const tracks = el(0x1654ae6b, [track(1, 1, 'V_TEST', 'und'), track(2, 17, 'S_TEXT/UTF8', 'fre'), track(3, 17, 'S_TEXT/UTF8', lang)]);
+  const picture = el(0xa3, [Buffer.from([0x81, 0, 0, 0]), Buffer.alloc(300, 7)]);
+  const clusters = said.map(([, lasts, text]) => el(0x1f43b675, [picture, el(0xa0, [block(3, text), el(0x9b, lasts)])], size8));
+  const seek = (at) => { const where = Buffer.alloc(3); where.writeUIntBE(at, 0, 3); return el(0x114d9b74, el(0x4dbb, [el(0x53ab, 0x1c53bb6b), el(0x53ac, where)])); };
+  let at = seek(0).length + info.length + tracks.length;
+  const cues = el(0x1c53bb6b, said.map(([ms], i) => {
+    const place = el(0xb7, [el(0xf7, 3), el(0xf1, at), el(0xf0, picture.length)]);
+    at += clusters[i].length;
+    return el(0xbb, [el(0xb3, ms), place]);
+  }));
+  const file = path.join(root, 'v.mkv');
+  writeFileSync(file, Buffer.concat([el(0x1a45dfa3, 'head'), el(0x18538067, [seek(at), info, tracks, ...clusters, cues], true)]));
+  return file;
+}
+
+test('a number tells its own length', () => {
+  expect(vint(Buffer.from([0x81]), 0, false)).toEqual({ value: 1, n: 1 });
+  expect(vint(Buffer.from([0x40, 0x02]), 0, false)).toEqual({ value: 2, n: 2 });
+  expect(vint(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), 0, true)).toEqual({ value: 0x1a45dfa3, n: 4 });
+  expect(vint(Buffer.from([0xff]), 0, false).value).toBe(Infinity);
+  expect([...elements(Buffer.from([0xd7, 0x81, 5, 0x83, 0x81, 17]))].map((e) => e.id)).toEqual([0xd7, 0x83]);
+});
+
+test('the lines are read by the index, whatever the size a cluster is written with', async () => {
+  for (const size8 of [false, true]) {
+    expect(await subtitles(video({ size8 }))).toEqual({ how: 'index', all: [{ from: 1000, to: 2500, text: 'First line.' }, { from: 4000, to: 4900, text: 'Deuxième, é and all.' }] });
+  }
+});
+
+test('a video with none in that tongue says what it has', async () => {
+  expect(await subtitles(video({ lang: 'spa' }))).toEqual({ how: 'none', has: ['fre S_TEXT/UTF8', 'spa S_TEXT/UTF8'], all: [] });
+});
+
+test('a video is read once, then from the folder of those kept', async () => {
+  const v = video(), kept = path.join(root, 'kept');
+  const first = await keptOr(v, 'eng', kept), again = await keptOr(v, 'eng', kept);
+  expect([first.how, again.how]).toEqual(['index', 'kept']);
+  expect(again.all).toEqual(first.all);
+});
+
+test('an .srt written is read back the same, a line of two rows with it', () => {
+  const all = [{ from: 3_723_004, to: 3_724_000, text: 'One\ntwo' }, { from: 3_725_000, to: 3_726_500, text: '1999' }];
+  expect(unsrt(srt(all))).toEqual(all);
+  expect(clock(3_723_004)).toBe('01:02:03,004');
+});
+
+test('Stargate Origins is not canon: never read', () => {
+  for (const d of ['1 - SG-1', '4 - Stargate Origins']) { mkdirSync(path.join(root, d)); writeFileSync(path.join(root, d, 'a.mkv'), ''); }
+  expect(videos(root)).toEqual([path.join(root, '1 - SG-1', 'a.mkv')]);
+});

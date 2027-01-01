@@ -37,6 +37,10 @@ scripts/version.mjs   the game's versions, worked out from git's tags: what is l
 releases.pub          the public half of the key they are signed with, for the site and the launcher
 progress/page/        what the browser gets of the friends' page, /progress on the site (server/src/friends.ts; docs/FRIENDS_PAGE.md)
 download/page/        what the browser gets of the game's download page and its privacy page, /galaxy (server/src/download.ts)
+lore/page/            what the browser gets of the lore's page, /lore: our encyclopedia, its words read from docs/lore/ (server/src/lore.ts): page.js (the door, the
+                      lists, the search, an entry), times.js (the timeline, drawn), ties.js (what an entry is tied to, where it is told), net.js (the net map), lay.js (where
+                      each stands on it) and races.js (whose each is, and the colours),
+                      make.js (links, icons, the card a link shows), gate.svg (our gate, by its own measures, as docs/ui-style/terminal.html)
 scripts/turnTimed.mjs an ordinary turn that asks for frame figures is not run: they come from a timing alone (docs/workflow/1); turnTimed.test.mjs
 scripts/turnClear.mjs a build's own old scraps, cleared as its turn starts (docs/workflow/1); turnClear.test.mjs
 scripts/turnSweep.mjs what fills the disks, cleared by itself once an hour as a job starts: the graphics driver's cache, builds unused for days, the checkouts' too, what tests left (docs/workflow/4); `--list` tells and deletes nothing; turnSweep.test.mjs
@@ -48,12 +52,14 @@ scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conv
 scripts/rustTests.mjs the Rust game's tests, but the programs nothing has changed for since they passed, in any session (docs/workflow/15-tests-not-run-twice.md); its test beside it
 scripts/laptop.mjs   the owner's laptop, a fourth place for the jobs that only run the Rust game's tests, or search with no window (docs/workflow/16-the-laptop.md); laptop.test.mjs
 scripts/laptopCard.mjs what each test program takes of the laptop's graphics card, measured there, and whether two go together
+scripts/laptopAdvice.mjs what a job is told as it is asked for, when the laptop could do it or its tests, asked for another way
 scripts/laptopDrive.mjs the game built on the laptop, opened there with no screen and driven by a list of orders, in the place of here (`drive.mjs --build --do=`): its pictures and its words come back
 scripts/laptopCargo.mjs what a session's script finds in the place of cargo while its turn is on the laptop: the run is done there, and what it wrote comes back
 scripts/laptopThere.mjs its other side, sent there with each job: takes what changed of a checkout, builds and tests it, keeps what it does for the laptop's own overview
 scripts/turnShare.mjs the threads a turn may take, as the others come and go, handed out by turnCap.ps1; turnShare.test.mjs
 scripts/turnHeld.mjs what a turn runs, held to its share of the processor and stopped where it hangs (starts turnCap.ps1)
 scripts/showRef.mjs   references (what the owner sends, pictures and clips of the show) kept in their folder, tagged, found again (docs/WORKFLOW.md, 10); its test beside it
+scripts/showSubs.mjs  the subtitles inside the owner's videos of the show, each video read once, in a second, then kept: a line searched, and the moment it is said (docs/workflow/10-show-references.md); its test beside it
 scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told, a feature list too long told, what was in hand given back after a summing up (docs/WORKFLOW.md, 7); its test beside it
 scripts/piece.mjs     a file of code or a page in short (its pieces, each with its line), or one piece whole and where it is used (docs/workflow/12-reading-less.md); its test beside it
 scripts/docsCheck.mjs what is wrong in the docs: links that lead nowhere, pages no link leads to or too long to be read, days with no journal, a feature list too long; before a commit by hand,

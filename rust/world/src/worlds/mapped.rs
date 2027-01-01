@@ -137,6 +137,11 @@ impl Mapped {
         let f = &self.facts;
         numbers::trees(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, &self.map)
     }
+    /// What all that grows and lies on it is called (some milliseconds: on a job).
+    pub fn names(&self) -> numbers::names::Names {
+        let f = &self.facts;
+        numbers::names::names_of(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved })
+    }
     pub fn tile(&self, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
         make(&self.plan, &self.map, &self.planes, key, lists, out, self.facts.ranges);
     }

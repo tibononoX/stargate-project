@@ -7,7 +7,7 @@ ago, but I want to go further)". The earlier readings asked other things: what h
 Three things more are noted, for [the RPG direction](STARGATE_RPG.md): each kind of place (who made it, why there, what happened, what is left), what ordinary people do and ask, and every way an address is found or lost.
 For these, season 1 of SG-1 was gone through a second time, by its scenes away from the base.
 
-**What the wiki holds**: a transcript for every episode of SG-1 (214), Atlantis (100) and Universe (40), two-part openings on one page at times, and for the three films; for the short series Origins, none (looked for by its title). Looked at by title and length on
+**What the wiki holds**: a transcript for every episode of SG-1 (214), Atlantis (100) and Universe (40), two-part openings on one page at times, and for the three films. The short series Origins is not canon and is never used (the owner's hard rule: [the lore](LORE.md), "Which source wins"). Looked at by title and length on
 2027-01-01; whether each is whole is seen as it is read, and one that is not is named here. The three films are whole.
 
 **How it is read**: each transcript on the [Stargate Wiki](https://stargate.fandom.com/wiki/Category:SG-1_episode_transcripts), from first line to last, by one reader. They are fans' work: what is said, and a short account of

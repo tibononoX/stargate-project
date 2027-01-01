@@ -5,7 +5,11 @@
 .git
 .github
 legacy
-docs
+docs/*
+!docs/LORE.md
+!docs/LORE_TIMELINE.md
+!docs/lore
+!docs/lore-planets
 scripts
 **/test
 **/*.test.ts

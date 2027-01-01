@@ -33,7 +33,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. How our game does it
   - *How it ended*: Wraith had got into the station in the middle, and made sure that nobody else would have it (Atl 4.17).
 - **Supergate** *(device; also the great gate)*: Some hundreds of metres of blocks in space by a black hole, for the Ori's fleet (9.06, 9.20).
   - *What it costs*: A world was crushed into a small black hole to feed it (9.20).
-  - *How it was blocked*: It cannot be called by a common gate, for it needs far more power than one has; we had to lend it a black hole of Pegasus (10.03).
+  - *How it was blocked*: It cannot be called by a common gate, for it needs far more power than one has. We called from Pegasus, from a gate beside a black hole, and made the passage leap from a common gate near by into the great one (10.03).
 - **The gate of the Tollan** *(device)*: The only one made by others; slimmer, and whoever dials it needs to be expected (3.15, 5.09).
 - **Orlin's gate** *(device; also Orlin)*: Built in a cellar out of a toaster and some parts bought by post; it worked once (5.03).
 - **The map of Abydos** *(place; also the cartouche)*: A hall of thousands of addresses cut in stone: the lords' own map (1.01).

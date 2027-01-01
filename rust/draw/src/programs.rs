@@ -225,7 +225,7 @@ impl Programs {
     }
     /// Those to be made, in their order, each its place, how long it should take and what makes it; those another draws for meanwhile left for later, or
     /// among them (`all`).
-    fn orders(&mut self, device: &wgpu::Device, trust: &Trust, (texts, all): (Option<&dyn Fn(&str) -> Option<Texts>>, bool)) -> Vec<(usize, f64, Order)> {
+    pub(crate) fn orders(&mut self, device: &wgpu::Device, trust: &Trust, (texts, all): (Option<&dyn Fn(&str) -> Option<Texts>>, bool)) -> Vec<(usize, f64, Order)> {
         let (shared, own, binds, screen) = (&self.shared, &self.own, &self.binds, self.screen);
         let mut orders = Vec::new();
         for (k, s) in self.slots.iter_mut().enumerate() {
@@ -359,6 +359,9 @@ impl Order {
     /// One that runs, of no frame's list either: its name and its entry. Its groups are its own, not those `dxil.rs` counts its registers by: compiled anew.
     pub(crate) fn runner(device: &wgpu::Device, (name, entry): (&'static str, &'static str), texts: Texts, layout: wgpu::PipelineLayout, trust: &Trust) -> Order {
         Order { device: device.clone(), name, base: name, entry, texts, layout, own: Arc::default(), tile: None, screen: crate::paint::FORMAT, trust: Trust { dxil: None, ..trust.clone() } }
+    }
+    pub(crate) fn name(&self) -> &'static str {
+        self.name
     }
     #[cfg(target_arch = "wasm32")]
     pub(crate) fn device(&self) -> &wgpu::Device {

@@ -1,6 +1,6 @@
 # Every episode: Atlantis
 
-Part of [the lore](../LORE.md). One line each. Before: [SG-1, seasons 6 to 10](14-episodes-sg1-6-10.md). Next: [Universe and the films](16-episodes-universe-and-films.md).
+Part of [the lore](../LORE.md). One line each. Before: [SG-1, seasons 6 to 10](14-episodes-sg1-6-10.md). Next: [Universe](16-episodes-universe.md).
 
 ## Season 1
 
