@@ -8,7 +8,7 @@ use forms::caves::mesh::{Corner, Mesh};
 use forms::caves::drips;
 use forms::caves::field::{Field, Land};
 use forms::caves::nets::net;
-use forms::caves::sheets::{Block, Cave, Sheets};
+use forms::caves::sheets::{Block, Cave, Drip, Sheets};
 use forms::rocks::families::Family;
 use forms::rocks::kinds::{Place, Stone, Way};
 use forms::rocks::whole::{CORNER, Form, form_of};
@@ -260,13 +260,13 @@ impl Site {
             let [floor, roof] = [sky[ring * mesh.ring + under], sky[mesh.roof(ring, under)]];
             // (From its roof as it is now, all that fell of it gone.)
             // (The highest under its root, its tip where it was: over a step in the roof, half of a root stood in the air.)
-            let roof = field.roof(d.at, h.roof);
-            let top = (0..6).fold(roof, |top, k| {
+            let from = field.roof(d.at, h.roof);
+            let top = (0..6).fold(from, |top, k| {
                 let a = f64::from(k) * PI / 3.0;
                 let at = [d.at[0] + ROOT * d.wide * cos(a), d.at[1] + ROOT * d.wide * sin(a)];
                 top.max(self.cave.at(at).map_or(top, |h| field.roof(at, h.roof)))
             });
-            let (h, d) = (Sheets { roof: top, ..h }, &Drip { hangs: if d.hangs > 0.0 { d.hangs + top - roof } else { 0.0 }, ..*d });
+            let (h, d) = (Sheets { roof: top, ..h }, &Drip { hangs: if d.hangs > 0.0 { d.hangs + top - from } else { 0.0 }, ..*d });
             drips::laid(d, h, self.cell.i ^ n as u32, &mut corners, &mut faces);
             light.resize(corners.len(), (floor + roof) / 2.0);
         }
