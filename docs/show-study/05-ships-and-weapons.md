@@ -60,6 +60,14 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A hidden ship is found by a thrown stone**: the air ripples where it strikes (10.04, 10.18).
 - **Near a neutron star or a black hole**: shields are weak, the engine will not start, instruments are blind (10.03, 10.09).
 - **One adrift in a suit, two hours of air left**: the ship slides round them, slowly, with its bay open (10.01).
+- **The Ancients' small ship**: drives through a gate, hides itself, answers what its pilot thinks: asked where somebody is, it draws the map on its window (Atl 1.01).
+- **The dead platform**: a weapon as large as a great ship, last of its kind, round a dead station one enters in a suit: no air, no weight, then light, air and weight again, one after another. One of the crew drifts thirty metres across to mend it (Atl 1.12, 1.19).
+- **The same small ship under the sea**: it holds at 1,000 feet; deeper, its hiding field is turned into a shield that holds the water back, which costs more the deeper it goes: some thirty minutes. The shield stretched between two ships, one walks from one to the other on
+  the sea's floor (Atl 2.14).
+- **The hunters' dart**: its window goes blank and one sees only signs; near its hive it flies itself in. It keeps people as patterns, and can set them down anywhere (Atl 2.04, 2.10, 2.11).
+- **A great ship of the Ancients, adrift at the galaxy's edge**: a torn hull, hundreds asleep on their feet under frost, dreaming one dream; lights and air come back by hand, room after room (Atl 2.09). Another, whole under a hangar's roof, is thrown out by the
+  volcano and jumps in the four seconds its shield lasts (Atl 2.19).
+- **Crossing between galaxies**: eighteen days of blue light at the window, and a program in the computer that wants them dead. All is put out and lit again (Atl 2.02).
 
 ## Weapons
 

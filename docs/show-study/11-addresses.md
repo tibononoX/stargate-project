@@ -53,6 +53,15 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Asked of a teacher of light, who shows the worlds on a map over one's head; their names had changed | 10.03 |
 | Three worlds of a tale and the one they left from make a perfect pyramid in space; signs taken from each, and only one address fits | 10.10 |
 | A loop laid over a round tablet crosses six of its signs; turned, it gives another six | 10.19 |
+| **Read off the DHD's lit signs as they leave**: six signs, no order, so 720 ways; only one locks | Atl 1.01 |
+| Five of them on a note in the hand of a sleeper | Atl 1.15 |
+| From an old woman's tale, of a village nobody speaks of | Atl 1.18 |
+| From the city's own library of thousands | Atl 1.01 |
+| **Out of a DHD's crystals**, some fifty faint ones in no order; teams then try them one by one | Atl 2.10 |
+| **Scratched on a slate by the captive**, left where the captor dialled | Atl 2.18 |
+| Out of the enemy's stolen records: where a great ship will halt next | Atl 2.10 |
+| Sent by somebody who wants to meet, good for two hours | Atl 2.17 |
+| **By trying every address one has with a call for help**, until somebody answers | Atl 2.19 |
 | Read in a light only the unseen can see | 9.18 |
 | Three names in a prophecy, with no signs: the first step only | 9.20 |
 | By a beacon hidden in a cake, carried by the one who runs back to his master | 9.16 |
@@ -85,6 +94,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Read by a hand laid on a DHD, one world behind those who flee | 10.11 |
 | A map the keeper will not show, because the last ones tried to take it | 10.10 |
 | Cut off by their own people, who bury the gate and say nothing happened | 10.16 |
+| Signs that look like an address, tried in every order, and are a riddle of another kind | Atl 1.16 |
+| The whole list, copied by a guest's gift | Atl 2.20 |
+| One's own, given away by being seen to dial it | Atl 2.17 |
 
 ## What it means
 

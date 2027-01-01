@@ -60,6 +60,17 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | A sickness carried home | The one who carries it is well | Nobody in, nobody out | 9.10 |
 | The sleep of Vagonbrei | One yawns, and steps get heavy | To keep each other awake by talk; the cure is in a small lizard that lives there and never sickens | 10.02 |
 | A field where a second lasts years | People, a deer, a bird in the air, all quite still | A winding way through, found by throwing stones: where the stone hangs, do not go | 10.10 |
+| A field that stops every machine | The ship drops, the compass spins | The compass grows calm as one nears the source: follow it | Atl 1.06 |
+| A darkness that lives on power | Lamps go out one after the other, towards one | To give it a way home; it is not caught twice by one trap | Atl 1.03 |
+| A living mist | Instruments see power in it | To promise never to come back, and mean it | Atl 1.09 |
+| A dream of home | Small faults: clothes that change, the dead at the door | To ask for what cannot be | Atl 1.09 |
+| A great storm | Seen from above, over a fifth of the world | To leave by the gate; the eye gives ten minutes; a ship goes straight up and over | Atl 1.10, 1.11 |
+| A sickness made of machines | People see ghosts; six hours to the minute | One great pulse | Atl 1.13 |
+| A sun that burns | Skin red in minutes | Go by night; suits; the woods' shade | Atl 2.03 |
+| A field where time runs fast | A stone thrown in vanishes; flowers held through come back withered | Put a camera on a branch first. What goes in alive stays in | Atl 2.12 |
+| A volcano as wide as the land | Tremors, then columns of steam, ash like snow, air that chokes, lava | The tunnels while they hold; a door that is hot is not opened; to leave the world, for it will have no sun for years | Atl 2.19 |
+| The deep | The window cracks at 1,200 feet | To shut the back room, raise its air's pressure, and count the hours of power | Atl 2.14 |
+| A beast made of fear | Comes and goes in the air, grows with each fight | That all of them stand before it together | Atl 2.12 |
 | A creature let in by our own cloaks | A harmless animal turned savage | To stop using them; to lure it, never to crawl after it at night | 10.05 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
@@ -110,6 +121,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **The shut library**: a field on its door, a bookcase that turns, torches that light by themselves. Who enters wakes a guardian, who strikes in the village and not in the room, so that the villagers themselves keep strangers out (9.20).
 - **Five trials in a row**, one for each virtue on a parchment: a way through still time; a chest under a dome that opens when each puts in something of their own; a child crying behind a gate that only lifts if everyone helps, even a rival; three riddles in a shaking tunnel; a fire one walks through. Then a dragon, which goes at the name of the one who made it all, and not at its own (10.10, 10.11).
 - **A room with furniture, in a cave**: torches that light by themselves, a table, a machine in the wall, a man standing asleep in the ice for a thousand years (10.11).
+- **Nine stones in a grid**: three are known, and their edges show where the grid lies, so the other places are worked out on the map and dug. The signs on them look like an address and are not; drawn as lines over a painted wall, they cross where the last
+  stone is hidden. It ends with a pedestal: the nine set so that every line adds up to fifteen, or whoever lays his hands on it dies (Atl 1.16).
 
 ## Creatures
 
@@ -131,3 +144,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **The first hosts**, big, horned, in caves: a young one takes a captive home to prove himself, draws arrows on the walls, guards his neck with a collar of bone, and learns to share food. A word for no, a word for food, and one can begin (4.08).
 - **The same small machines, grown from rust**: made of what they have eaten, they have its colour and its weakness (4.01).
 - **The Unas at home**: nobody sees them from the air; bones on a rock, howls for a dead one, then thousands standing along the ridge (7.07).
+- **Light insects** that come out of small smoking mounds, and swarm to whoever eats; one can lure them, and hide behind them or mark somebody with them (Atl 1.12).
+- **A bug as big as a hand** in a web between two trees: it holds on by the neck, and lets go only of the dead (Atl 1.04).
+- **The great whale of the city's sea**, six or eight times a small ship: its call goes through the hull; it came for a sunk ship's signal and swam round it, which is how the ship was found (Atl 2.14).
+- **The beast of the village**: a girl of the enemy's kind, brought up by a healer in a mine, who cannot help it. The children tell of two heads (Atl 2.07).
