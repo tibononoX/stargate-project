@@ -79,6 +79,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   worn off          none of it drawn, on the ships, the gate and its DHD, till worn on: to time it by
   weather off       without its clouds seen from high up (the weather as far as it is built); on: with them, as by itself
   flare 2 [1]       a flare on the sun, that adds so many times its light at its height, so many minutes of life from now (one is a second); 0: none
+  person weight 1 muscle 0.2 height 0.5 old 0 [woman] [fatigues]   the person one plays, of that build (each 0 to 1; what is not named, as the one played), in that
+                    set of clothes (uniform, fatigues, plain); alone: as they were
   state page.json   the editor's: its tabs, its pages and its windows as that file keeps them
   ground \"Sand\" [\"Low sun\" \"10 m\" \"A slope\" B]   the editor's Texture Viewer, that kind, all else as those words of its tab's say (a light, a
                     distance, a shape, what is shown, a kind it meets, propositions by their letters, today's): done once it is drawn
