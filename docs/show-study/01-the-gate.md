@@ -74,3 +74,6 @@ Its own page now: [11, addresses](11-addresses.md).
 - **Of two gates on one world, the one with a DHD rules.** Joined to it, it answers for the whole world and the other goes dumb; its owners joined it only when they used it, and nobody noticed for over a month (4.07).
 - **The gates talk among themselves**: now and then one calls others, to pass on how the stars have drifted. Two hours are enough to reach them all (7.09).
 - **All of them, at once**: a virus once sent from gate to gate can be turned to open every gate of the galaxy in the same moment, and what goes in at one comes out at all (8.17).
+- **A gate that asks who one is**: a small box at the foot of a DHD. Without the code, the traveller is kept, then sent on to a world picked at random, 12,000 light years off. Lifeless things pass. Leaving is free (9.09).
+- **A gate for a whole fleet**: blocks ten metres long fly out of an ordinary gate one after another and join in orbit into a ring 300 to 400 metres wide. A world is crushed into a black hole to feed it (9.06, 9.20).
+- **A gate kept from its own people**: a modern city whose rulers alone know of "the ring", and who have already been to a dozen worlds by it (9.12).

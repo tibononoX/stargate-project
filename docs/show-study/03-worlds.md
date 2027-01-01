@@ -125,6 +125,19 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | The moon of the sale 8.12 | None | Two buyers and a chest | Bare ground | Gliders |
 | Arkhan's world 8.13 | In a clearing, its DHD some way off in tall grass | Hunters with crossbows rising out of the grass | Woods, a river gorge, a stone village on high ground | A lord coming back for what was his |
 | Dakara 8.16 | Near the temple | A temple of great columns, ruins in a ring | Barren | Whoever holds it is besieged |
+| Ver Eger 9.02 | None told | A steep stone town, stalls and carts, people kneeling on the steps | Mountains and cloud | Neighbours who tell on you; the fire |
+| The plain of Celestis 9.03 | None told | A city of light beyond a sheet of shallow water | Water an inch deep to the horizon | Whoever lives in the fire |
+| P3X-421 9.03 | By a camp of tents | A stranger telling stories to a crowd | Desert | What he brings |
+| The market of 9.04 | Not shown | Stalls at evening under a pyramid | Sand | Sellers of "the only one left" |
+| P8X-412 9.05 | Not told | A poor settlement at a pyramid's foot | Desert, a mine nearly empty | A sickness that follows a no |
+| Kallana 9.06 | Among ruins | One man standing at the DHD | Desert, then fog under a field | The air inside the field |
+| P9G-844 9.08, 9.18 | On a forest path | Nobody; then shots from nobody | Woods; a hidden valley, months away on foot | Guards one cannot see |
+| P3X-584 9.09 | In the open, a box at its DHD's foot | A ring platform in a clearing | Wooded; a dark cave laboratory | The sleeper |
+| Galar 9.12 | Not shown: it is kept secret | A modern city, parks, a raised railway | A great ringed world in the night sky | Being accused |
+| P2M-903 9.14 | Below a short, steep, stony hill | A great ship resting on a pyramid, half a mile off | Bare hills | A heavy gun on a mount above the gate |
+| P6G-452 9.16 | In a clearing with rocks | Fields of a tall sweet corn | Farmland, then forest | The owner's men |
+| The third refuge, Gamma 9.17 | In a base | Hangars and huts under grey sky | Thick forest, a dry river, caves | Beetles under the soil |
+| Camelot 9.20 | A walk from the village | A walled stone village, flags over the mud | Light woods, rain | A knight made of light |
 
 ## What they have in common
 

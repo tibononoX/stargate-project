@@ -66,7 +66,7 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **9.05 The Powers That Be** (arc) `FALSEGOD` `CUSTOM`. **You were their god once.** A village kept the treasure of a goddess one of you used to play. Confess, and be tried. *2 to 4. Needs: a village.*
 
-**9.06 Beachhead, 9.07 Ex Deus Machina** (arc). Nothing for a world of its own.
+**9.06 Beachhead** (arc). **Stop shooting.** A field grows round a gate, and each blow struck at it makes it grow faster. *2 to 4, some of whom have not understood. Needs: the field.* **9.07 Ex Deus Machina** (Earth). Nothing for a world of its own.
 
 **9.08 Babylon** `CUSTOM` `RESCUE`. **The duel in the mist.** Hidden warriors take the one of you who fought best. They heal them, train them day after day, and then there will be a duel to the death. Your teacher is the opponent. The friendship made on the training path decides how it ends. *1, with friends searching. Has: the obstacle course, forests, mist, recorded human movement. Needs: sparring, a timed run.*
 
@@ -88,7 +88,7 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **9.18 Arthur's Mantle** (partly Earth) `AMONGUS` `TRIAL`. **One key.** Two players are there but can't be seen or heard, and can press a single key. Elsewhere something unseen hunts a village. The others must guess the right questions. *3 to 5. Has: the keyboard, whose key could go down by itself. Needs: unseen players. See 3.21.*
 
-**9.19 Crusade, 9.20 Camelot** (arc). From 9.20: **the sword and the one who may draw it.** A village legend, a library with a guardian, a knight made of light. *1 to 4. Needs: a village, sparring.*
+**9.19 Crusade, 9.20 Camelot** (arc). From 9.20: **the sword and the one who may draw it.** A village legend, a library with a guardian, a knight made of light, who strikes in the village and not at those who broke in. *1 to 4. Needs: a village, sparring.*
 
 ## Season 10
 

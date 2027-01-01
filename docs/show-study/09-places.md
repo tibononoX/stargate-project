@@ -59,6 +59,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | The museum of Tegalus | Those who dug it up, 150 years ago | To show an old stone ring | It turned | A bunker round it, cities in ash | 8.05 |
 | The temple of Dakara | The Ancients | To begin life again after the great plague | The lords made it a holy place | A weapon under it, then a memorial | 8.16 to 8.18 |
 | The columns of Arkhan's world | One who travelled in time | To write down what he saw | Forgotten beside the mines | Columns, and his ship under the leaves | 8.13 |
+| The hill of Avalon | An Ancient who came back | To keep his work for whoever deserves it | Legend took it | Halls under a hill, a treasure, a box of keys | 9.01, 9.02 |
+| The library of Camelot | The same one | To hide the way to a weapon | Its curse kept everyone out | Books, a guardian, three names of worlds | 9.20 |
+| The laboratory of P3X-584 | A lord | To make himself a better body | He was beaten | A sleeper, and a gate that turns people away | 9.09 |
 
 ## What makes them good
 

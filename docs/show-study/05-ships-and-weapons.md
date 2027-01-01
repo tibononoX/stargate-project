@@ -51,6 +51,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A ship of sleepers**, without the jump, hundreds of years under way, lost against a rock with a thousand aboard (7.06).
 - **Two wrecks side by side, calling for help**: a trap. One person in black armour sends the whole crew across by rings and leaves with their ship. They mend one wreck with crystals from the other, where there is air for two minutes (8.12).
 - **A small ship that fits the gate**: it answers only to some people's thought, hides from sight, and carries a machine for travelling in time. Hidden in the desert, it was given away by the sand one night's wind had laid over it (8.13, 8.19).
+- **Rings reach for the nearest other rings**, even those of a ship that hides: a way in, and a way to be found (9.06).
+- **A stone pyramid is a landing stage**: the ship sits on it, and a ring room inside leads up (9.14).
+- **Tricks of a small cargo ship**: false echoes of itself, a pulse that stuns those behind, hidden lockers (9.04).
 
 ## Weapons
 
@@ -79,6 +82,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | The black soldier | Walks through shots and mines; grown in three weeks | Lives a short time; a dart passes, an explosion slows him | 7.11, 7.12, 7.16 |
 | The Ancients' swarm of lights | Thousands of yellow lights that pass through hulls and spare friends | A chair, a source of power, one who can sit there | 7.22 |
 | The wave of Dakara | Takes matter apart, or only the machines, on every world at once | It must be set within a hair; whoever holds it frightens the others | 8.17, 8.18 |
+| The gun in orbit | Cuts a great ship in two, or a town | Minutes between two shots; its shield is lit only when it sees someone coming | 9.15 |
 
 - The Tollan carry no weapon and say so (1.17). The Nox make weapons vanish out of people's hands (1.17).
 - Our side's: rifles, mines along a ridge ten metres apart (1.01), charges on a clock (1.22), sleep darts (1.05, 1.08, 1.14), smoke (1.22). Darts solve what guns make worse.

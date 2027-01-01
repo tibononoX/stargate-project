@@ -27,6 +27,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **A lord grows old**: he calls for a servant long dead, and his first man goes to offer himself to another (7.02).
 - **One lord's man sits where a general sat**, and sets two countries against each other. The sign was small: he no longer needed his glasses (8.14).
 - **A lord asks for shelter**, with nothing left but what he knows (8.01). Another helps in secret against his own master (8.17).
+- **After the fall**: their treasures are on every market, and smugglers fill their place, with fields, ships and spies of their own (9.01, 9.04, 9.16). One lives on Earth as a rich man and asks for peace (9.07).
+- **A lord's guest**: he eats, praises, gives useful help, and serves someone else (9.06).
 
 ## The Jaffa
 
@@ -42,6 +44,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **The league of three breaks**: each thinks the other gave the refuge away. The free Jaffa want a base of their own, for under ours they only changed masters (7.16).
 - **Dakara**: the holiest ground, where the first of them was given a symbiote. To take it is to prove the gods false. The chiefs are won one by one, at night, round a fire in a tent; it is taken by surprise, and keeping it is harder (8.16).
 - **Free at last**: nobody is to kneel to anyone. Then the hard part: peoples who fought for ages, a council, a city to build (8.18).
+- **The Sodan**: free for five thousand years in their valley, since they found out that their lord was no god. Blood is paid with blood, and until the day of the fight the prisoner is healed, housed and taught (9.08). They were sent to burn a town, found farmers, and went home (9.11). One of them, made ill, killed them all (9.18).
+- **A vote for everyone**, after a council whose members changed their minds overnight and could not say what they had done that evening (9.14).
 
 ## Those who are stronger than both
 
@@ -69,6 +73,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | Those above | They were the gate's builders | May talk, may not act; who breaks it is taken away | 6.06, 6.22 |
 | The Furlings | Never seen: a ruin, an arch, an invitation | Once they gathered good people of many worlds in one place | 6.15 |
 | The thinking machines | They have taken a human face; one of them has a heart | One lied to the one who trusted | 6.12 |
+| Those of the fire | Once one people with the Ancients; they live on the faith of those who kneel | Their missionary heals the sick, and the sickness comes to those who said no | 9.03, 9.05, 9.10 |
 
 ## People taken from Earth
 
@@ -106,6 +111,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | The people of the link | Ireland, by their words | A dome in a poisoned world | Nothing, and that is the trouble | 7.05 |
 | The people of Tegalus | Not told | Two countries in a cold war, a sect that waits for the gods | One's arms, more than one's food | 8.05 |
 | Arkhan's people | Not told | A stone village | To keep their king, whatever he is | 8.13 |
+| The people of Camelot | Britain | A walled village | Their king to come back, and the curse to be left alone | 9.20 |
 | P3X-367 | Not told | The last of a plague, whom a goddess "heals" | The next sitting | 6.16 |
 | Hebridan, by its castaways | Celts | Richer than we are in ships; two races live there as one, since those others freed them | To go home | 6.18 |
 | Tagrea | Egypt's | Cities, missiles, and no history older than 300 years: they burnt it | To be left alone, say some; to know, say others | 6.20 |

@@ -16,6 +16,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Tell tales for a place by the fire (7.01). Follow a race on a screen, and its advertisements (7.08). Ask a stranger for his cap against a guided walk (7.05).
 - **A wedding**: a lamp's flame between the two, a horn of two notes, a ring of leaves on her head, a token round his neck. She will not kneel unless he does; both do (8.09).
 - Name things after their king's whim, feed him fruit, and use the mill, the laws and the medicine he gave them (8.13).
+- Hoe a field for an owner they fear, and eat an ear of it when nobody looks (9.16). Draw water, one well for ten thousand (9.10). Kneel at dusk while a torch is lit, then drink at the tavern (9.19).
 
 ## What they need and fear
 
@@ -54,6 +55,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A beaten lord's man | A place to hide | His own | 8.01 |
 | A sect | Proof that its gods come back | To be shown wrong | 8.05 |
 | One who steals ships | A chest of naquadah | The buyers | 8.12 |
+| A tinkerer, a seller, a monk, a smuggler | What the next one has: a necklace, a part, a relic, a ship | Being cheated, and they are | 9.04 |
+| A worn-out mining village | Their goddess back | To hear that she never was | 9.05 |
+| A farmer with two daughters | To be left out of it | "Eyes everywhere" | 9.16 |
 
 ## What they ask of a stranger
 
@@ -75,6 +79,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - **By a voice before the visit**: they call through the gate, sound only, and ask to be received (6.07). By an invitation wrapped round a stone, thousands of years late (6.15). By a ball in a traitor's pocket (6.21).
 - **By a strange signal** noted in the book at home, and understood three months later (7.04). By a rebel met alone in a wood, with a word to say (7.10).
 - **From the museum to the whole country in a day**, by rumour, for the gate had opened before visitors (8.05). By a barber who tells his customers of worlds he has never seen (8.15).
+- **The ones spared are sent to tell it**: "say what you have seen" (9.05). A witness of a burnt town is not believed until people go and look at another (9.08, 9.11).
 
 ## How trust is won
 
@@ -105,6 +110,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Coming to the help of a rival in the race | 7.08 |
 | Owning up before the whole village; what one did for them counts more | 8.13 |
 | Shutting two rivals in one room until they agree | 8.04 |
+| Learning their way of fighting, badly at first, before the children | 9.08 |
+| Three days of thirst without giving a name | 9.19 |
+| Facing their curse for them | 9.20 |
 
 ## How it is lost
 
@@ -119,3 +127,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Keeping what one knows from an ally until a treaty is waved (6.06). Asking for fighters and being offered medicine (6.07). Promising to wait (6.12).
 - Putting others' minds into a guest without asking (7.06). Keeping from an ally that one has a spy (7.16). Hiding that one takes the medicine one praises (7.10).
 - Telling a new lie each time the last one is found out (8.12). Asking for arms when food is offered (8.05).
+- Having once played their goddess; all vote on it, after both sides have spoken (9.05). Going where one was asked not to, when somebody else pays for it (9.20).
