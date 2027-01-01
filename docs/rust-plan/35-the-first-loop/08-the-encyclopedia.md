@@ -3,7 +3,7 @@
 Part of [35, The first loop](../35-the-first-loop.md). **[owner]**, 2027-01-01: "We'll have an in-game encyclopedia too, probably with discoverable entries as the player explores and interact with the world/lore, so keep that in mind".
 
 **[owner]**, the same day, told to Tool - Merging, who passed it on: the site's page goes online "With 0.2.2", and "we'll also add a "Encyclopedia" button to the game too, with an adapted version in-game".
-So the button and its pages no longer wait for the loop: they are the first part below. 0.2.2 does not wait for them. The owner said yes to starting that first part the same day; it is with Game - UI. What fills by playing waits for the loop.
+So the button and its pages no longer wait for the loop: they are the first part below. 0.2.2 does not wait for them. The owner said yes to starting that first part the same day; Game - UI built it at once (EN1, EN3, EN4). What fills by playing waits for the loop.
 
 ## First: the button, and the game's own version
 
@@ -26,7 +26,13 @@ So the button and its pages no longer wait for the loop: they are the first part
 | EN3 | The button; its pages: the volumes, a list, an entry with its links, search, back; a controller | 8 to 12 |
 | EN4 | The timeline and the net map, drawn by the game | 6 to 10, after EN3 |
 
-18 to 28 hours.
+18 to 28 hours. All three built on 2027-01-01: [how](../../../rust/docs/systems/the-encyclopedia.md). What was decided in the building:
+
+- Three columns as on the site: the volumes, the list, the entry; the timeline and the net map take the place of the last two. No door page: the volumes are always there.
+- It is on the world one is on the first time it is opened there; opened again on the same world, it is where one left it.
+- The tabs' own keys (and a controller's) go back to what was read before, and on again; Esc empties the search, then leaves.
+- The drawn web beside an entry always has its room, the game's letters following the screen's size: no plain list was needed.
+- The pages are drawn from a `Lore` whatever it holds (`Lore::read`): for EN2, one with less in it is given to `lore::State::with`, and nothing of the pages changes.
 
 ## Then: the one that fills by playing
 

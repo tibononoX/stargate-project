@@ -38,11 +38,15 @@ fn fast(v: f64) -> String {
     }
 }
 /// Words over the world itself, a thin dark edge round them: read over a white cloud too.
-fn edged(p: &egui::Painter, at: Pos2, words: Arc<Galley>) {
+pub(crate) fn edged(p: &egui::Painter, at: Pos2, words: Arc<Galley>) {
+    edged_in(p, at, words, look::TEXT);
+}
+/// The same, its words in that colour where they have none of their own.
+pub(crate) fn edged_in(p: &egui::Painter, at: Pos2, words: Arc<Galley>, colour: Color32) {
     for by in [[-1.0, 0.0], [1.0, 0.0], [0.0, -1.0], [0.0, 1.0]] {
         p.galley_with_override_text_color(at + by.into(), words.clone(), Color32::from_black_alpha(190));
     }
-    p.galley(at, words, look::TEXT);
+    p.galley(at, words, colour);
 }
 /// Low in the middle of the view: which camera, by which body and how far off its ground.
 pub fn camera(p: &egui::Painter, screen: Rect, (camera, by): (&str, Option<&(String, f64)>)) {

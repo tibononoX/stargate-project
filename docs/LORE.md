@@ -60,6 +60,8 @@ One line, in one shape, for a program reads them too:
 - It tells how and why, not only that: what was said of it, what it cost, what changed by it. Each fact is read in the transcript of the episode it gives, not remembered.
 - The model is [the Goa'uld](lore/02-goauld.md), the first entry there.
 
+**After any change** here, in the timeline or in the worlds' lists, the game's own copy (`lore/in-the-game.json`) is made again and committed with it: `npx vitest run --project scripts scripts/loreInGame.test.mjs -u` (some seconds). Without it the full check fails.
+
 ## How sure it is
 
 - Every name was looked for, by a program, in every episode cited beside it, in the transcripts of all 354 episodes and the three films; what was not found was looked at by hand and mended.
