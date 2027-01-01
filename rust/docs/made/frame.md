@@ -29,9 +29,10 @@ Made from the code by `tools docs`, never by hand.
 | 23 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
 | 24 | rays | rays | Smoothed, Depth | Shafts |  | Always |
 | 25 | tone | tone | Colour, Smoothed, Shafts, Depth | View |  | Always |
-| 26 | hud | onland, outlined, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
-| 27 | keep | keep | Smoothed | History |  | Always |
-| 28 | show | show | View | Screen |  | Shown |
+| 26 | near | near | Depth, View |  | Near, begun anew | Smaller |
+| 27 | hud | onland, outlined, sped, hud | Depth, Smoothed | View, as it was left | Near, read | Always |
+| 28 | keep | keep | Smoothed | History |  | Always |
+| 29 | show | show | View | Screen |  | Shown |
 
 ## What they make
 
