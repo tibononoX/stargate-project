@@ -20,6 +20,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **They meet where no weapon can be carried**, and a prisoner is the gift one brings (4.14). One believed dead comes out of a jar, and is not out of date for long (4.13).
 - **Seven at one table, and who has wronged whom**: gifts that burst, a treaty broken at its own feast, a servant who chats to learn. They vote (5.15, 5.16). Their servants hear all, since nobody looks at a servant.
 - **One who was cast out a thousand years ago comes back**, and even they fear him (5.16, 5.22).
+- **One forgotten on purpose**: he mines in secret a world his master thinks empty, so nobody will come to avenge him (6.21).
+- **Two enemies set on each other**: the plan of a secret place, sent to the lord who would love to burn it (6.06).
+- **Anubis was sent back by those above**, halfway: there is nothing under the hood (6.22). He is the one who keeps no law.
 
 ## The Jaffa
 
@@ -29,6 +32,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **Some can hear what they carry**, in a deep sleep near death: a doubtful news, and dear (4.04). **Their secret camp is a place of tents**, and someone in it talks (4.14).
 - **A refuge called Sanctuary**, men of many lords who were enemies. They want food and what they call true weapons, and laugh at ours until a rope is cut at seventy paces (5.18).
 - **Whoever wishes to lead can be challenged**, to the death (5.18). The chief who asked for one more sacrifice was himself a lord in disguise.
+- **They need not carry a young one any more**: a medicine takes its place, and with it goes the last hold (6.10, 6.19).
+- **Two kept alive three days by one creature**, given from one to the other (6.19).
 
 ## Those who are stronger than both
 
@@ -52,6 +57,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | The water | A whole sea | It wants its own back, and then lets go | 4.07 |
 | The one on the mountain of ruins | One of those who have gone beyond, punished to stay near what she taught a people | She helps too much, and the others come as a storm | 5.03 |
 | The Asgard | Fewer and weaker than they say: each is a copy of a copy, for a thousand years | An ancestor in the ice, and time | 5.22 |
+| The healer from the ice | One of the gate's builders, asleep for millions of years | Each one she heals costs her, and she does not stop | 6.04 |
+| Those above | They were the gate's builders | May talk, may not act; who breaks it is taken away | 6.06, 6.22 |
+| The Furlings | Never seen: a ruin, an arch, an invitation | Once they gathered good people of many worlds in one place | 6.15 |
+| The thinking machines | They have taken a human face; one of them has a heart | One lied to the one who trusted | 6.12 |
 
 ## People taken from Earth
 
@@ -84,6 +93,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | Volia | Celts | Farmers who do not know they once had cities | More land, more harvest | 5.10 |
 | Latona | Not told | No money, no locks, no weapon; a guardian nobody has looked at in three centuries | To be left to think | 5.20 |
 | Kelowna | Not told | One of three great powers, each afraid | To be first | 5.21 |
+| Pangar | Not told | A courteous, modern people, proud of its medicine | The addresses of worlds they know by name only | 6.10 |
+| P3X-367 | Not told | The last of a plague, whom a goddess "heals" | The next sitting | 6.16 |
+| Hebridan, by its castaways | Celts | Richer than we are in ships; two races live there as one, since those others freed them | To go home | 6.18 |
+| Tagrea | Egypt's | Cities, missiles, and no history older than 300 years: they burnt it | To be left alone, say some; to know, say others | 6.20 |
+| P4S-237 | Not told | Miners for a god not seen in generations | Ten sick people not to die next time | 6.21 |
 
 ## How a meeting goes
 
@@ -95,3 +109,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - What they have to give is small and useful: a plant that dulls pain (1.04), fields (1.17), an address.
 - **They pay for what others like you did**: thieves in the same clothes (2.14), a guard broken by us (2.06).
 - More on them, and on how trust is won: [10](10-ordinary-people.md).
+- **A ship arrives by mistake over a city**: shots, a voice on every channel, "it was an accident", a place to land, guns all round it, a table, a visit for a library card (6.20).

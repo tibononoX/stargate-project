@@ -24,6 +24,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A gate held by others is taken from home**: an aircraft the size of a table sees them, missiles, then the team within a minute (5.20).
 - **Two teams, two chiefs, two orders**, and a count of the water (5.08).
 - **New people are tested by an alarm they believe** (5.13).
+- **Where has he gone?** They read his last report and ask not where but why: someone he left behind (6.06).
+- **Those who stay with the cases** are ordered home, and go in with a tool bag (6.08).
 
 ## Times told
 
@@ -52,6 +54,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | 40 km with a stretcher, over broken ground | under nine hours | 5.16 |
 | A cargo ship, mended on the spot | two days | 5.17 |
 | An asteroid of 137 km, seen to fall | 11 days | 5.17 |
+| A gate fed from outside, before it bursts | about three days | 6.02 |
+| Alone with one other on a moon | over a month | 6.15 |
+| Digging out a gate, with a crowd's help | from noon to sunset | 6.20 |
+| Lost by ship, as far as could be told | 1,200 light years in one jump | 6.11 |
 
 ## Orders, and who gives them
 
@@ -80,3 +86,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **They harmed a world by arriving** (5.05). **They were blamed for what they had prevented** (5.21). **They brought home what had killed a world** (5.19).
 - **A friend who suddenly gives much has somebody behind them** (5.09). **Thieves of our own had killed the keeper**, and said nothing until it was nearly too late (5.20).
 - **They freed some, and left a war** (5.07).
+- **The answer was in the first day's film**: a moon over the ruin, which nobody thought of for a month (6.15).
+- **They helped the first who asked**, who were the convicts; the "savages" in the wood were the crew (6.18).
+- **A warning made the thing happen** (6.21). **They searched a friend's tent**, and had to say so (6.10).
