@@ -32,7 +32,7 @@ Chosen so that each can be solved **at any hour, in any weather, with nothing bu
 **Three pieces a place, two lines each at the most**: who they were, by the first trace; what came, in the riddle; why they left or where to, by the address. The third belongs to the address, so that one goes to the next world wondering.
 
 - **Told by what one sees first**, words only where a thing cannot say it. The reader knows the tongues of the peoples under the Goa'uld; their words come on its glass, and are kept in the notebook.
-- **Each story is one text of three pieces, with its holes** (the river's name, the crop, the god, the number of years), filled by this world's facts, and a condition: no fisherman in a desert. **Twelve to begin with**, written by hand, thirty-six pieces.
+- **Each story is one text of three pieces, with its holes** (the river's name, the crop, the god, the number of years), filled by this world's facts (the years from [LORE_TIMELINE](../../LORE_TIMELINE.md)), and a condition: no fisherman in a desert. **Twelve to begin with**, written by hand, thirty-six pieces.
 - One in four names the next world in its last piece, and that world then begins with the sequel.
 - **For the owner to judge before they are built**: three of them written out. The voice [proposed]:
 
