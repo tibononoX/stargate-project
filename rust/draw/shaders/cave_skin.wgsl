@@ -218,6 +218,10 @@ fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lam
   let close: f32 = 1.0 - smoothstep(0.002, 0.007, px);
   var tiny: Three_ = Three_(vec2f(0.5), vec3f(0.0));
   if (close > 0.0) { tiny = skinThree_(at, near_, vec3f(0.3, 0.7, r.first + GRAIN_), 0.43, dx, dy); }
+  // (And once between the two, a finger's to a hand's relief: without it a face was plaster from an arm's length.)
+  let between: f32 = (1.0 - r.grown) * (1.0 - smoothstep(0.004, 0.012, px));
+  var pitted: Three_ = Three_(vec2f(0.5), vec3f(0.0));
+  if (between > 0.0) { pitted = skinThree_(at, near_, vec3f(0.8, 0.1, r.first + GRAIN_), 1.57, dx, dy); }
   let grain: vec4f = rockRelief(at, 55.0);
   let sand: vec4f = rockRelief(at.zxy, 290.0);
   let flecks: vec4f = rockMarks(at, 26.0);
@@ -233,19 +237,19 @@ fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lam
   let joint: f32 = min(abs(r.under), abs(r.over)) + 0.03 * (mid.x - 0.5) + 0.05 * (high - 0.5);
   let crack: f32 = (1.0 - flat_) * (1.0 - r.grown) * (1.0 - smoothstep(0.0, 0.02 + px, joint)) * smoothstep(0.46, 0.62, rockRelief(spot, 0.7).x);
 
-  var climb: vec3f = three.climb * (1.0 - 0.75 * r.grown) + 0.55 * close * tiny.climb + 0.45 * (grain.yzw - 0.5) * close + 0.12 * (mid.yzw - 0.5);
-  climb += (1.0 - r.grown) * (0.5 * (1.0 - floor_) * wide.climb.zyx + close * 0.55 * (sand.yzw - 0.5));
+  var climb: vec3f = three.climb * (1.0 - 0.75 * r.grown) + 0.55 * close * tiny.climb + 0.7 * between * pitted.climb + 0.45 * (grain.yzw - 0.5) * close + 0.12 * (mid.yzw - 0.5);
+  climb += (1.0 - r.grown) * (0.5 * (1.0 - floor_) * (1.0 - 0.8 * between) * wide.climb.zyx + close * 0.55 * (sand.yzw - 0.5));
   // (What dripped grew in rings, a finger apart, never quite level.)
   climb += r.grown * (0.5 * (rockRelief(spot * vec3f(0.15, 1.0, 0.15), 22.0).yzw - 0.5) + 0.5 * (rockRelief(spot * vec3f(1.0, 0.1, 1.0), 12.0).yzw - 0.5) * vec3f(1.0, 0.1, 1.0));
   climb -= n0 * dot(climb, n0);
   // (Water lies over the small of it.)
   let wetter: f32 = smoothstep(0.62 - 0.35 * r.wet, 0.8 - 0.35 * r.wet, rockRelief(spot + 21.0 * r.own, 0.24).x + 0.25 * r.grown + 0.2 * (0.5 - high));
-  let n: vec3f = normalize(n0 + r.turned - climb * mix(1.0, 0.62, wetter));
+  let n: vec3f = normalize(n0 + r.turned - climb * mix(1.0, 0.8, wetter));
 
   // Its stone: each bed its own grey, warmer and cooler in wide patches.
   let bedTone: f32 = rockNumber(vec2f(r.bed, 5.0 + 91.0 * r.own));
   var c: vec3f = r.stone * mix(0.72, 1.12, bedTone) * mix(vec3f(0.94, 0.97, 1.0), vec3f(1.08, 1.0, 0.86), smoothstep(0.36, 0.62, broad.x + 0.3 * (mid.x - 0.5) + 0.2 * (some.x - 0.5)));
-  c *= 1.0 + 1.1 * tone + 0.6 * close * (tiny.told.x - 0.5) + 0.35 * (grain.x - 0.5) + 0.45 * close * (sand.x - 0.5) + 0.3 * (some.x - 0.5) + 0.35 * (wide.told.y - 0.5);
+  c *= 1.0 + 1.1 * tone + 0.6 * close * (tiny.told.x - 0.5) + 0.7 * between * (pitted.told.x - 0.5) + 0.35 * (grain.x - 0.5) + 0.45 * close * (sand.x - 0.5) + 0.3 * (some.x - 0.5) + 0.35 * (wide.told.y - 0.5);
   c *= 1.0 - 0.3 * close * smoothstep(0.55, 0.9, flecks.x);
   c = skinStained_(c, spot, n0, r, Near_(mid.x, some.x, grain.x), tone, hollow, high);
   c *= 1.0 - 0.75 * crack;
@@ -258,5 +262,5 @@ fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lam
   let shade: f32 = mix(0.3, 1.0, smoothstep(0.05, 0.6, high)) * mix(0.7, 1.0, smoothstep(0.2, 0.6, wide.told.y)) * (1.0 - 0.7 * crack);
   var lit: f32 = mix(0.62, 1.0, smoothstep(0.1, 0.5, high));
   if (deep > 0.001) { lit *= skinPast_(q, n0, lamp, vec2f(deep, high), side, main_, dx, dy); }
-  return Skin_(c, n, high, mix(0.8, 0.46, wet) + 0.1 * (grain.x - 0.5), shade, lit * (1.0 - 0.8 * crack));
+  return Skin_(c, n, high, mix(0.82, 0.55, wet) + 0.1 * (grain.x - 0.5), shade, lit * (1.0 - 0.8 * crack));
 }

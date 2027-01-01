@@ -32,23 +32,38 @@ pub fn finer(mut faces: Vec<[u32; 3]>, (longest, times): (f32, usize), mut long:
     }
     faces
 }
-/// At each corner, the way out of all the faces that meet where it is, the wider counting the more: its own way out where none turns (`out`).
-pub fn worn(at: &[[f32; 3]], out: &[[f32; 3]], faces: &[[u32; 3]]) -> Vec<[f32; 3]> {
-    let mut by: HashMap<[u32; 3], [f32; 3]> = HashMap::with_capacity(at.len());
+/// What meets where a corner is, the wider the more: the way out of it all; how light it is; the corner's own share of it, 0 to 1.
+#[derive(Clone, Copy, Debug)]
+pub struct Meets {
+    pub out: [f32; 3],
+    pub light: f32,
+    pub share: f32,
+}
+/// At each corner, what meets there (`out`: its own way out, which it keeps where none turns; `light`: how light each is).
+pub fn worn(at: &[[f32; 3]], (out, light): (&[[f32; 3]], &[f32]), faces: &[[u32; 3]]) -> Vec<Meets> {
+    // (The ways out summed; how wide what meets is, and that by its light.)
+    let mut by: HashMap<[u32; 3], [f32; 5]> = HashMap::with_capacity(at.len());
+    let mut own = vec![0.0f32; at.len()];
     let place = |k: u32| at[k as usize].map(f32::to_bits);
     for f in faces {
         let [a, b, c] = f.map(|k| at[k as usize]);
         let (u, v): ([f32; 3], [f32; 3]) = (core::array::from_fn(|k| b[k] - a[k]), core::array::from_fn(|k| c[k] - a[k]));
         let way = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        let wide = (way[0] * way[0] + way[1] * way[1] + way[2] * way[2]).sqrt();
         for k in f {
             let sum = by.entry(place(*k)).or_default();
             (0..3).for_each(|n| sum[n] += way[n]);
+            sum[3] += wide;
+            sum[4] += wide * light[*k as usize];
+            own[*k as usize] += wide;
         }
     }
     (0..at.len()).map(|k| {
         let sum = by.get(&place(k as u32)).copied().unwrap_or_default();
         let long = (sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2]).sqrt();
-        if long > 1e-9 { sum.map(|c| c / long) } else { out[k] }
+        let way = if long > 1e-9 { [0, 1, 2].map(|n| sum[n] / long) } else { out[k] };
+        let all = sum[3].max(1e-12);
+        Meets { out: way, light: if sum[3] > 1e-12 { sum[4] / all } else { light[k] }, share: (own[k] / all).min(1.0) }
     }).collect()
 }
 
@@ -61,8 +76,9 @@ mod tests {
     fn cut_finer_it_stays_whole() {
         let mut at: Vec<[f32; 3]> = (0..8).map(|k| [k & 1, k >> 1 & 1, k >> 2].map(|c| c as f32)).collect();
         let faces = vec![[0, 2, 1], [1, 2, 3], [4, 5, 6], [5, 7, 6], [0, 1, 4], [1, 5, 4], [2, 6, 3], [3, 6, 7], [0, 4, 2], [2, 4, 6], [1, 3, 5], [3, 7, 5]];
-        let soft = worn(&at, &at, &faces);
-        assert!(soft.iter().zip(&at).all(|(s, a)| (0..3).all(|k| (s[k] > 0.3) == (a[k] > 0.5) && s[k].abs() > 0.3)), "{soft:?}");
+        let soft = worn(&at, (&at, &[0.5; 8]), &faces);
+        assert!(soft.iter().zip(&at).all(|(s, a)| (0..3).all(|k| (s.out[k] > 0.3) == (a[k] > 0.5) && s.out[k].abs() > 0.3)), "{soft:?}");
+        assert!(soft.iter().all(|s| (s.light - 0.5).abs() < 1e-6 && s.share > 0.999), "{soft:?}");
         let cell = std::cell::RefCell::new(&mut at);
         let far = |s: &[u32; 2]| { let at = cell.borrow(); let [a, b] = s.map(|k| at[k as usize]); (0..3).map(|k| (a[k] - b[k]) * (a[k] - b[k])).sum::<f32>().sqrt() };
         let fine = finer(faces, (0.3, 4), far, |s| { let mut at = cell.borrow_mut(); let [a, b] = s.map(|k| at[k as usize]); at.push(core::array::from_fn(|k| (a[k] + b[k]) / 2.0)); at.len() as u32 - 1 });
@@ -80,6 +96,15 @@ mod tests {
             wide += (way[0] * way[0] + way[1] * way[1] + way[2] * way[2]).sqrt() / 2.0;
         }
         assert!(sides.values().all(|n| *n == 0) && (wide - 6.0).abs() < 1e-3, "{wide}");
+    }
+    /// A chip at a wide face's corner has a small share of it, and its light there is nearly the face's.
+    #[test]
+    fn a_chip_goes_with_what_it_is_on() {
+        let at = [[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [0.0, 4.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.2, 0.0], [0.0, 0.0, 0.2]];
+        let out = [[0.0, 0.0, 1.0], [0.0, 0.0, 1.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+        let met = worn(&at, (&out, &[0.1, 0.1, 0.1, 0.9, 0.9, 0.9]), &[[0, 1, 2], [3, 4, 5]]);
+        assert!(met[3].share < 0.01 && met[3].light < 0.11 && met[3].out[2] > 0.99, "{met:?}");
+        assert!(met[0].share > 0.99 && met[4].share > 0.99, "{met:?}");
     }
     fn at_of(cell: &std::cell::RefCell<&mut Vec<[f32; 3]>>, k: u32) -> [f32; 3] {
         cell.borrow()[k as usize]

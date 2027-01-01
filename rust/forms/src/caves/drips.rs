@@ -11,7 +11,9 @@ const THIN: [f64; 2] = [0.15, 0.4];
 const RINGS: usize = 9;
 /// It begins so far in the rock, of its width; at the least so far, m: the roof it hangs from wanders a little (draw/shaders/cave_skin.wgsl).
 const IN: f64 = 0.4;
-const IN_LEAST: f64 = 0.22;
+const IN_LEAST: f64 = 0.4;
+/// In the rock it widens by so much of how deep it is there: wherever the roof is by now, its root spreads into it.
+const SPREADS: f64 = 0.7;
 /// Those that met are so wide in their middle, of their ends.
 const WAIST: f64 = 0.55;
 
@@ -19,12 +21,13 @@ const WAIST: f64 = 0.55;
 pub fn laid(d: &Drip, h: Sheets, own: u32, corners: &mut Vec<Corner>, faces: &mut Vec<[u32; 3]>) {
     let met = d.hangs + d.rises > h.room() - 0.02;
     // (How wide it is, 0 at the rock's face to 1 at its end: its root spreads over the roof, its foot over the floor; what rises goes up nearly straight, its top blunt.)
-    let hangs = |t: f64| if met { mix(1.0, WAIST, sqrt(t)) } else { 0.7 * (1.0 - t) * (1.0 - 0.3 * t) + 0.3 * exp(-9.0 * t) + 0.02 };
+    let hangs = |t: f64| if met { mix(1.0, WAIST, sqrt(t)) } else { 0.72 * (1.0 - t) * (1.0 - 0.3 * t) + 0.28 * exp(-14.0 * t) * (1.0 - t) + 0.02 };
     let rises = |t: f64| if met { mix(1.0, WAIST * d.wide / d.foot, sqrt(t)) } else { sqrt(1.0 - t * t * t * t) * (0.68 - 0.16 * t + 0.32 * exp(-8.0 * t)) };
     if d.hangs > 0.0 {
         let deep = (IN * d.wide).max(IN_LEAST);
         let out = |t: f64| ((t * (d.hangs + deep) - deep) / d.hangs).clamp(0.0, 1.0);
-        round(d.at, (h.roof + deep, h.roof - d.hangs), &|t| hangs(out(t)) * d.wide / 2.0, own, (corners, faces));
+        let root = |t: f64| SPREADS * (deep - t * (d.hangs + deep)).max(0.0);
+        round(d.at, (h.roof + deep, h.roof - d.hangs), &|t| hangs(out(t)) * d.wide / 2.0 + root(t), own, (corners, faces));
     }
     if d.rises > 0.0 {
         let deep = IN * d.foot;
@@ -35,7 +38,7 @@ pub fn laid(d: &Drip, h: Sheets, own: u32, corners: &mut Vec<Corner>, faces: &mu
 }
 /// A stone round an upright line from one height to another, as wide each way as said along it.
 fn round([x, z]: [f64; 2], (from, to): (f64, f64), wide: &dyn Fn(f64) -> f64, own: u32, (corners, faces): (&mut Vec<Corner>, &mut Vec<[u32; 3]>)) {
-    let n = ROUND[THIN.iter().filter(|t| wide(0.0) > **t / 2.0).count()];
+    let n = ROUND[THIN.iter().filter(|t| 1.6 * wide(0.25) > **t / 2.0).count()];
     let first = corners.len() as u32;
     // (What rises ends blunt: its rings lie nearer to each other there.)
     let at = |k: usize| { let t = k as f64 / RINGS as f64; if to > from { 1.0 - (1.0 - t) * (1.0 - t) } else { t } };

@@ -58,3 +58,6 @@ World 1's limestone, 2027-01-01, with the flashlight.
 - Two pictures meet by one share going from the one to the other. Each taken as the chief one in its half, they met in a ragged step.
 - A way out worn towards its neighbours' may look away from the eye that sees its face: niches stood black in the lamp. It is turned back so far that its face is seen (`skinFaced_`).
 - A stalagmite's tip a hair past its end was the root of a number under nought: that cave's job fell, and it was never made.
+- Second look, the same night: between an arm's length and a hand's breadth a face was still plaster; the grain is laid once more, 1.6 m wide, and the broadest picture's soft folds fade out there (gloss on them read as melted plastic).
+- **What dripped does not wander with the walls**: a bent stalactite is none. Its root spreads into the rock instead, so that it meets the roof wherever that is.
+- A chip a few centimetres wide along a ledge takes its light and its way from the face it is on (`finer.rs` `Meets`, `caved.rs` `CHIP`): lit for itself, a row of them was a row of white teeth.

@@ -6,7 +6,7 @@ mod snowed;
 use std::sync::Arc;
 
 use base::jobs::{At, Hand, Need, Pool, Wanted};
-use base::sums::{exp, length, log, pow};
+use base::sums::{exp, length, log, pow, smooth};
 use draw::caves::{Corner, ENDS, MOST, Told, Walls, small};
 use draw::scene::Scene;
 use forms::rocks::families::Family;
@@ -51,6 +51,8 @@ const BARE: [f32; 3] = [0.785, 0.76, 0.715];
 /// Its walls' triangles have no side longer than this, m, where one stands near; seen from so far past the ball they lie in, m, they are as they were cut.
 const SIDE: f32 = 0.17;
 const AFAR: f64 = 40.0;
+/// A face is a chip under the first share of all that meets at its corner, and stands for itself from the second.
+const CHIP: [f64; 2] = [0.05, 0.35];
 /// Its stones that dripped are told from its walls by so much land over them, m: more than those are ever told (`cave.wgsl`). So many in one: it drips all over.
 const DRIPPED: f32 = 100.0;
 const DEEPEST: f32 = 50.0;
@@ -76,6 +78,12 @@ pub(crate) struct Cave {
 type Shell = ((Vec<Corner>, Vec<[u32; 3]>, Vec<[u32; 3]>), (Vec<[f32; 3]>, Vec<[u32; 3]>));
 fn walls(device: &wgpu::Device, ((corners, faces, fine), (over, lid)): &Shell) -> Walls {
     Walls::of(device, (corners, faces, fine), (over, lid))
+}
+/// A way out so far turned to another.
+fn toward(a: [f32; 3], b: [f32; 3], by: f32) -> [f32; 3] {
+    let v: [f32; 3] = core::array::from_fn(|k| a[k] + (b[k] - a[k]) * by);
+    let long = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+    if long > 1e-3 { v.map(|c| c / long) } else { b }
 }
 /// Its walls cut finer, where they wander.
 fn finer(corners: &mut Vec<Corner>, faces: &[[u32; 3]]) -> Vec<[u32; 3]> {
@@ -135,17 +143,19 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     let Some((_, ground, own)) = &mut room.ground else { return };
     let Some(site) = p.cave(cell, ground, own) else { return };
     let Some(Walled { mesh, sky, over, openings, gaps, lid, blocks, drips, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
-    // (What wanders: its walls, where there is land enough over them, and what hangs from them; not its floor.)
+    // (What wanders: its walls, where there is land enough over them; not its floor, nor what dripped, which hangs and stands straight.)
     let beds = site.beds();
     let free = |at: [f32; 3], over: f32| if beds.is_some() { site.free(at, over) } else { 0.0 };
     let [at, out]: [Vec<[f32; 3]>; 2] = [mesh.corners.iter().map(|c| c.at).collect(), mesh.corners.iter().map(|c| c.out).collect()];
-    let soft = forms::caves::finer::worn(&at, &out, &mesh.faces);
-    let mut corners: Vec<Corner> = (0..at.len()).map(|k| Corner { at: at[k], out: small(out[k], free(at[k], over[k])), soft: small(soft[k], 1.0), sky: sky[k], over: over[k].min(DEEPEST) }).collect();
+    let soft = forms::caves::finer::worn(&at, (&out, &sky), &mesh.faces);
+    // (A chip goes with the face it is on, in its light and in how it stands: alone, a row of them along a ledge was a row of white teeth.)
+    let small_ = |k: usize| if beds.is_some() { 1.0 - smooth(CHIP[0], CHIP[1], f64::from(soft[k].share)) as f32 } else { 0.0 };
+    let mut corners: Vec<Corner> = (0..at.len()).map(|k| Corner { at: at[k], out: small(toward(out[k], soft[k].out, small_(k)), free(at[k], over[k])), soft: small(soft[k].out, 1.0), sky: sky[k] + (soft[k].light - sky[k]) * small_(k), over: over[k].min(DEEPEST) }).collect();
     // (Its blocks with them: none of a block is left out for standing out of the land.)
     let mut faces = mesh.faces;
     for ((more, theirs), over) in [(&blocks, 1.0), (&drips, DRIPPED)] {
         let first = corners.len() as u32;
-        corners.extend(more.iter().map(|(c, sky)| Corner { at: c.at, out: small(c.out, if over == DRIPPED { free(c.at, DEEPEST) } else { 0.0 }), soft: small(c.out, 0.0), sky: *sky, over }));
+        corners.extend(more.iter().map(|(c, sky)| Corner { at: c.at, out: small(c.out, 0.0), soft: small(c.out, 0.0), sky: *sky, over }));
         faces.extend(theirs.iter().map(|f| f.map(|k| k + first)));
     }
     let low: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MAX, f64::min));
