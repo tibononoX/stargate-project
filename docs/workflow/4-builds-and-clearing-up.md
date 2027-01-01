@@ -27,8 +27,10 @@ overfill drives?"). As a job starts, once an hour at most, a program beside it (
 
 - **The graphics driver's cache**, on C:, the oldest first, down to 8 GB; the owner's other games share it and make theirs again.
 - **Builds under `stargate-build` nobody wrote in for 3 days**: what cargo made in the folders it marked (`CACHEDIR.TAG`, or `.rustc_info.json`: the owner, "Yes, cover them"), and nothing else there. A build stays while a job names its folder, its
-  session has a job that names none, or a program runs from it. So keep what must last out of `deps`, `build`, `examples` and `incremental`; a program copied under another name stays.
+  session has a job that names none, or a program runs from it. **The same in each session's checkout**, `.claude/worktrees/*/rust/target`
+  (the owner, 2027-01-01, "Extend the sweep": some 60 GB stood there, second builds unused for days), and nothing else of it; not where that is a link, nor where `dev.ps1` runs the game from (`target/dev-run`), for the owner starts theirs so.
+  So keep what must last out of `deps`, `build`, `examples` and `incremental`; a program copied under another name stays.
 - **What our tests and scripts left in the temporary folder** over 2 days ago, by the exact names they give. A new test's folder is `stargate-<what>-`: add its name to `SIX` there.
 
-With F: under 30 GB free (builds) or C: under 10 (the two others): 1 day, and 3 GB of the cache. It is no reason to leave yours behind. What it would take now, deleting nothing:
+With F: under 30 GB free (builds) or C: under 10 (the two others): 1 day, and 3 GB of the cache. One cut off while F: was low goes on with what it had found, whatever is free by then. It is no reason to leave yours behind. What it would take now, deleting nothing:
 `node F:/devWeb/stargate-react/scripts/turnSweep.mjs --list`. What went is a line of `swept.jsonl` beside the turns; the overview says how much with the disks.
