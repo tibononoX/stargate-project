@@ -61,7 +61,7 @@ console takes it too**: `find "a lake"`, `fly to "the gate"` or `do` what a sess
 | CO3. Dev mode by a command | Off in a player's game until `dev on`, remembered; its F keys do nothing without it | Done, 2027-01-01 |
 | CO4. Told in a run | The console's use in the run's log; where one is written by the build | Done, 2027-01-01 |
 | CO5. The driving tool's orders, typed | In our own builds the console takes every order of the driving tool | Done, 2027-01-01 |
-| CO6. Tried | In an open copy of our build, and of the game as a player has it | Done, 2027-01-01, but for `dev on` in a player's build, in line |
+| CO6. Tried | In an open copy of our build, and of the game as a player has it | Done, 2027-01-01 |
 
 ## The developer's panel, mended
 
