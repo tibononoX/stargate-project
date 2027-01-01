@@ -47,6 +47,16 @@ describe('a line of the lore', () => {
   });
 });
 
+it('has its volumes named by the index, however its lines end', () => {
+  const index = ['[no](lore/17.md)', '', '| 1 | [The gods](lore/01.md) | Lords |', '| 13 | In a line: [A](lore/13.md), [B](lore/14.md) | |'];
+  for (const end of ['\n', '\r\n'])
+    expect([...shortNames(index.join(end))]).toEqual([
+      ['01.md', { short: 'The gods', holds: 'Lords' }],
+      ['13.md', { short: 'A', holds: '' }],
+      ['14.md', { short: 'B', holds: '' }],
+    ]);
+});
+
 describe('our lore', () => {
   const lore = loreOf() as Lore;
   const docs = (f: string) => readFileSync(fileURLToPath(new URL(`../../docs/${f}`, import.meta.url)), 'utf8');

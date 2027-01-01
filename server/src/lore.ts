@@ -203,7 +203,7 @@ const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const OWN = [path.join(REPO, 'lore', 'page'), path.join(REPO, 'rust', 'ui', 'src', 'fonts')];
 
 /** The volumes' short names, as the lore's own index gives them, by file. */
-export const shortNames = (index: string) => new Map([...index.replace(/^[^|].*$/gm, '').matchAll(/\[([^\]]+)\]\(lore\/([^)]+)\)(?: \| ([^|\n]*) \|)?/g)].map((m) => [m[2]!, { short: m[1]!, holds: (m[3] ?? '').trim() }]));
+export const shortNames = (index: string) => new Map([...index.split(/\r?\n/).filter((l) => l.startsWith('|')).join('\n').matchAll(/\[([^\]]+)\]\(lore\/([^)]+)\)(?: \| ([^|\n]*) \|)?/g)].map((m) => [m[2]!, { short: m[1]!, holds: (m[3] ?? '').trim() }]));
 
 /** The docs' own pages, read; null where they are not (an image made without them). */
 export function loreOf(docs = path.join(REPO, 'docs')): Lore | null {
