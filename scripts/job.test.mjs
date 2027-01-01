@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from 'vitest';
@@ -36,7 +36,8 @@ test('its script stops at the first step that fails, and is read by the turns as
     expect(lists(textOf(['bash', file]), 'F:/t').map((l) => [l.list, l.built])).toEqual([['F:/b/surf/list.txt', true]]);
     // (It may go to the laptop as any other.)
     expect(holds(wanted(textOf(['bash', file])))).toBeUndefined();
-    expect(builds(textOf(['bash', file]), 'F:/none')).toBe(rust.replace(/\/rust$/, '').replace(/\/scripts\/\.\.$/, ''));
+    // (The main folder has no Rust game.)
+    if (existsSync(path.join(rust, 'Cargo.toml'))) expect(builds(textOf(['bash', file]), 'F:/none')).toBe(rust.replace(/\/rust$/, '').replace(/\/scripts\/\.\.$/, ''));
   } finally {
     rmSync(at, { recursive: true, force: true });
   }
