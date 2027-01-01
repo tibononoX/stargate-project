@@ -149,6 +149,11 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | P4M-328 10.16 | Inside a museum, in a room made up as a tomb | Display cases, then music next door | A modern town at night | Being taken for rebels |
 | Dar Eshkalon 10.17 | Not told | A camp of tents | Hills | Three bombs |
 | Arkad's world 10.17 | By water, woods between it and a pyramid | Flyers on their rounds | Woods | Alarms on the trees, set by one's own friends |
+| Abydos, the first time (Film 1994) | A dark hall in a pyramid, by a ramp and a small bridge to the sand | Flares on the floor, then the glare, and three moons behind the pyramid | Dunes; a quarry among pillars of rock, where thousands dig; a walled city a long walk away; a beast of burden with a harness, alone | A wall of sand on the horizon, and a city that shuts its doors without being able to say why |
+| The Ori's holy world (Ark) | None shown; one comes by ship | A forest, where a village stood millions of years ago | A high plateau on a dead volcano, snowy ridges, then a muddy plain with the city of light on it | Its soldiers, within the hour |
+| The Tok'ra's own world (Continuum) | In the open, by their city | Night, and half a fleet on guard overhead | A city like crystals, and a stone pyramid | None, until the past is changed |
+| Praxyon (Continuum) | On a platform inside a machine | Dark, and walkways that light up under one's feet | No land is seen: three platforms round a core, nothing above or below | Whoever follows by the rings |
+| The frozen sea, Earth (Continuum) | In a crate, in the hold of a ship caught in the ice | Frost on all things, a hole in the hull shut by ice | Nothing but ice, wind, broken blocks; a long night | Three minutes before the skin freezes; then the ship sinks |
 
 ## What they have in common
 

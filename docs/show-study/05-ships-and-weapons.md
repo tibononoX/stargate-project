@@ -23,6 +23,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **It sinks**: the water comes from inside, door after door; one swims, one counts the air; out at last in two gliders, through the field and up (6.03).
 - **Passages behind the walls**, whose plates hold by magnets (6.08).
 - **In the making**, hung over the camp that builds it; the prisoners bring it down on their guards (7.04). Inside: a table with a map, pipes through which two rooms can talk, a mark under the skin that hides one from its eyes for eight hours (7.01).
+- **Ra's own**: it comes down over the pyramid as a lid on a box, by night, in the storm; then its plates open and the day falls into the throne room. Its rings come out of the ceiling of the hall below (Film 1994).
+- **His fleet against a world without defence**: small ships first, which only fly about for half a day; then the great ones, in dozens (Continuum).
+- **A ship's shield stretched over a building** it has landed on, while the others fire at it (Continuum).
 
 ## Gliders and rings
 
@@ -86,6 +89,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **Everything off, in orbit**, a fighter waits unseen for the great ship to pass (Atl 5.20).
 - **Through a world**: a ship used as a ram opens its door to the other space just in front of the planet, and comes out behind it (Atl 5.11).
 - **Brought down by what is left of it**: half a great ship skims over the sea, comes to rest, and sinks within minutes of the rescue (Atl 5.17).
+- **Rings cut what is half in them** (Film 1994), and carry a bomb up as well as a guest (Film 1994). Their key is a jewel on the guard's hand.
+- **Gliders as a punishment**: they fire on a whole city for having fed strangers, and a voice from them tells why (Film 1994).
 
 ## Weapons
 
