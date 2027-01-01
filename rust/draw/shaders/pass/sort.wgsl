@@ -230,11 +230,10 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     let lamps = (torch_.torchAt_.w > 0.0 && distance(q + high * way, fr.u_lift) < torch_.torchTo_.w + wide) || (gate_.gateOn_.x >= 0.5 && length(at_) < 110.0 + wide) ||
       (gate_.lampsBy_.w > 0.5 && all(abs((at_.xy - gate_.lampsBy_.xy) * gate_.lampsBy_.z - 12.0) < vec2f(12.0 + wide * gate_.lampsBy_.z)));
     let plain = fr.u_globe.w >= 1.5 && fr.u_globe.w < 8.0 && fr.u_albedo == 0.0 && fr.u_tintLevels <= 0.0;
-    // (Near, where the land's own points tell how deep it lies (openSea.wgsl `floorHere_`), from where no land shows through its coast (fromHigh.wgsl `shoreWide`: at
-    // the most 0.2 m and a twentieth of a pixel), every pixel of the square asked; less near, by as much as they still tell it, up to the 3 m of what its map and its
-    // relief may have otherwise. A bank under less than 3 m was painted with all its land, then the sea: 31 frames a second over one for 76.)
-    let untold = smoothstep(500.0, 1500.0, distance(q + high * way, fr.u_lift) + 2.0 * wide);
-    let bank = reached && shallow >= max(0.26, 0.2 + 0.05 * wide) + untold * (2.8 + 0.2 * wide) && top < fr.u_land.x + 0.4 && gate_.lavaOn_.x <= 0.0;
+    // (Near, where the land's own points alone tell how deep it lies (openSea.wgsl `floorWhole_`, and less, for the square's other pixels), from where no land shows
+    // through its coast (fromHigh.wgsl `shoreWide`: at the most 0.2 m and a twentieth of a pixel), every pixel of the square asked: a bank under less than 3 m was
+    // painted with all its land, then the sea, 31 frames a second over one for 76. No farther: its map and its relief have land there here and there, cut in squares.)
+    let bank = reached && shallow >= max(0.26, 0.2 + 0.05 * wide) && top < fr.u_land.x + 0.4 && gate_.lavaOn_.x <= 0.0 && distance(q + high * way, fr.u_lift) + 2.0 * wide < 490.0;
     let sea = waterKept() && !drowned() && !lamps && ((deep.w >= -0.5 && deep.x > 3.0 + 0.2 * wide && high < fr.u_land.x + 0.4) || bank);
     // (Or held whole by its pages baked for afar, at this pixel and at the tile's corner on its side, so that no edge of a page crosses it unseen.)
     if (!(plain && (sea || (held >= 0.9995 && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), in_.xy < vec2u(2u)))))))) { mine |= OTHER; }
