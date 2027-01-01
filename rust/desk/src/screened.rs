@@ -16,6 +16,8 @@ use crate::hinted::{Fresh, Hinted};
 
 /// The settings' file, beside the program's own files (out of git).
 pub const FILE: &str = "settings.json";
+/// Full screen: a window with no frame as large as the screen it is on, at that screen's own size; the screen itself is never set to another.
+const WHOLE: winit::window::Fullscreen = winit::window::Fullscreen::Borderless(None);
 /// What the screens ask of the program.
 pub type Wishes = ui::Asked;
 
@@ -71,9 +73,10 @@ pub struct Screened {
 }
 
 impl Screened {
-    /// The settings read from `file` (none: a run that tries or times something, which plays as the game's own defaults and writes nothing).
+    /// The settings read from `file` (none: a run that tries or times something, which plays as the game's own defaults, in a window, and writes nothing).
     pub fn new(file: Option<PathBuf>, dev: bool) -> Screened {
-        let settings = file.as_ref().and_then(|f| crate::files::text(f)).map_or_else(Settings::default, |w| Settings::read(&w));
+        let mut settings = file.as_ref().and_then(|f| crate::files::text(f)).map_or_else(Settings::default, |w| Settings::read(&w));
+        settings.graphics.full_screen &= file.is_some();
         Screened::made(settings, file, dev)
     }
     fn made(settings: Settings, file: Option<PathBuf>, dev: bool) -> Screened {
@@ -336,8 +339,13 @@ impl Screened {
         self.applied(flown, scene);
         let asked = self.asked_full();
         if window.fullscreen().is_some() != asked {
-            window.set_fullscreen(asked.then_some(winit::window::Fullscreen::Borderless(None)));
+            window.set_fullscreen(asked.then_some(WHOLE));
         }
+    }
+    /// How its window is when it opens: over the whole screen at once, its loading screen too, where it is to be (a page's stays as its browser has it).
+    pub fn window_opens(&mut self, full: bool) -> Option<winit::window::Fullscreen> {
+        self.full = full.then_some(self.ui.settings.graphics.full_screen);
+        (!cfg!(target_arch = "wasm32") && self.asked_full()).then_some(WHOLE)
     }
     /// Full screen, or back in its window, by its key: its setting changed, so kept, and shown so on its page.
     pub(crate) fn full_other(&mut self, window: &winit::window::Window) {
@@ -503,6 +511,22 @@ mod tests {
             assert_eq!(small, Gets { few: true, detail: Detail { pages: 512, ..usual.detail }, ..usual });
         }
         assert_eq!(at_first(false), Detail::default());
+    }
+
+    /// A player's game opens over the whole screen, unless they chose a window; what tries or times something, and what is driven, in a window.
+    #[test]
+    fn it_opens_over_the_whole_screen_for_a_player_alone() {
+        let file = std::env::temp_dir().join(format!("stargate-opens-{}.json", std::process::id()));
+        _ = std::fs::remove_file(&file);
+        assert_eq!(Screened::new(Some(file.clone()), false).window_opens(false), Some(WHOLE), "nothing kept yet");
+        std::fs::write(&file, r#"{"graphics":{"full_screen":false}}"#).expect("written");
+        let mut chose = Screened::new(Some(file.clone()), false);
+        assert_eq!((chose.window_opens(false), chose.window_opens(true)), (None, Some(WHOLE)), "a window chosen; by a word all the same");
+        _ = std::fs::remove_file(&file);
+        assert_eq!(Screened::new(None, false).window_opens(false), None);
+        let mut driven = Screened::new(Some(file), false);
+        driven.apart();
+        assert_eq!(driven.window_opens(false), None);
     }
 
     /// Started full screen by a word, it is so whatever its settings had, till that setting is changed: by it from then on.

@@ -182,7 +182,7 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
         (g.quality, changed) = (None, true);
     }
     look::heading(ui, "The screen");
-    changed |= row(ui, "Window", "In a window, or the whole screen (F11 switches too).", |ui| choices(ui, &mut g.full_screen, &[(false, "Window"), (true, "Full screen")]));
+    changed |= row(ui, "Window", "The whole screen, at its own size, or a window (F11 switches too).", |ui| choices(ui, &mut g.full_screen, &[(false, "Window"), (true, "Full screen")]));
     changed |= row(ui, "Frame limit", "The most frames a second drawn, and so everything that moves; None, as many as the graphics card can.", |ui| {
         choices(
             ui,

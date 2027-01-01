@@ -166,6 +166,7 @@ pub const LIMITS: [u32; 8] = [30, 60, 90, 120, 144, 165, 240, 0];
 pub struct Graphics {
     /// None: the parts as they were set one by one (Custom).
     pub quality: Option<Level>,
+    /// The whole screen, at its own size, with no frame round it: how the game starts, till the player says otherwise. (A page is asked for it by hand alone: its browser gives it to nobody else.)
     pub full_screen: bool,
     pub limit: u32,
     pub drawn: Drawn,
@@ -180,7 +181,7 @@ impl Default for Graphics {
     fn default() -> Graphics {
         Graphics {
             quality: Some(Level::High),
-            full_screen: false,
+            full_screen: !cfg!(target_arch = "wasm32"),
             limit: 60,
             drawn: Drawn::Window,
             edges: Edges::Frames,

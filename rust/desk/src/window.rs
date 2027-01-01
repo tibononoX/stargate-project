@@ -168,8 +168,13 @@ struct Running {
 impl Running {
     /// The window, its card, its screens: a world is then made beside it (`coming.rs`).
     fn window(events: &ActiveEventLoop, o: &Opened, page: &Page) -> Result<Begun, String> {
+        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), dev());
+        if o.told.drive.is_some() {
+            screened.apart();
+        }
+        // (Its size once it is in a window.)
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
-        let attributes = Window::default_attributes().with_title(o.told.titled("Stargate Galaxy", ""));
+        let attributes = Window::default_attributes().with_title(o.told.titled("Stargate Galaxy", "")).with_fullscreen(screened.window_opens(o.told.full));
         #[cfg(not(target_arch = "wasm32"))]
         let attributes = attributes.with_inner_size(size);
         // (A page's window is its canvas, as large as the page makes it.)
@@ -191,10 +196,6 @@ impl Running {
         o.reports.card(&screen.card);
         screen.card.met();
         let telemetry = told(&screen.card.name, [screen.config.width, screen.config.height]);
-        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), dev());
-        if o.told.drive.is_some() {
-            screened.apart();
-        }
         Ok((window, screen, screened, telemetry))
     }
     /// All of it in the window: the world made for it and its scene (none: a view, waited for).
@@ -226,7 +227,6 @@ impl Running {
         screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
         screened.keys_named();
         screened.drawn = o.told.drawn;
-        screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
         flown.iter_mut().for_each(|f| {
