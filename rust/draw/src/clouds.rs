@@ -117,6 +117,13 @@ impl Scene {
     pub fn clouds_has(&self) -> bool {
         self.clouds.map.is_some()
     }
+    /// Which of their four rays this frame sends, told as it is drawn: a still is many frames of one moment, and told with the moment each sent the same.
+    pub(crate) fn clouds_turned(&self, queue: &crate::writes::Queue) {
+        if let Some(b) = self.data.buffers.get(BLOCK).filter(|_| self.clouds.marched()) {
+            let at = core::mem::offset_of!(Block, march) + size_of::<[f32; 2]>();
+            queue.put(b, at as u64, bytemuck::bytes_of(&self.aside.smooth.ray_of_four()));
+        }
+    }
     /// Whether the next frame draws them.
     pub fn clouds_drawn(&self) -> bool {
         self.clouds.drawn()
@@ -159,11 +166,9 @@ impl Scene {
         let whole = map.whole() && ready;
         self.clouds.marched = block.march[0] > 0.0;
         self.clouds.shown = whole && (block.much > 0.0 || block.rests[1] > 0.0);
-        let mut block = *block;
-        [block.march[2], block.march[3]] = self.aside.smooth.ray_of_four();
         // (Their numbers first: the columns are cut by them too.)
         if let Some(b) = self.data.buffers.get(BLOCK).filter(|_| whole) {
-            queue.put(b, 0, bytemuck::bytes_of(&block));
+            queue.put(b, 0, bytemuck::bytes_of(block));
         }
         // (Those near worked out before any is seen, as one comes down to them.)
         if let Some(columns) = self.clouds.columns.as_mut().filter(|_| whole && block.march[1] > 0.0) {

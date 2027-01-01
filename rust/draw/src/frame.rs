@@ -97,6 +97,7 @@ impl Scene {
                 queue.put(b, if name == "fr" { at } else { 0 }, data);
             }
         }
+        self.clouds_turned(queue);
         if let Some(b) = self.data.buffers.get("fr") {
             let grain = core::mem::offset_of!(made::Frame, u_light) as u64 + 4;
             queue.put(b, grain, bytemuck::bytes_of(&self.aside.smooth.grain()));
