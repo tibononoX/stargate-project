@@ -68,14 +68,6 @@ pub const ALONE: &str = "the job there needs all its memory";
 pub fn gave(d: &Done) -> bool {
     !d.good && d.ticket.away && !d.ticket.now.is_empty()
 }
-/// What it had to do with it, for the words under the mouse.
-pub fn did(d: &Done) -> String {
-    match d.ticket.away {
-        true if gave(d) => format!("\n\nThe laptop gave it back ({}): what had passed there was kept, the rest is done here.", d.ticket.now),
-        true => "\n\nThe laptop did it.".into(),
-        false => String::new(),
-    }
-}
 
 impl Far {
     /// On the laptop's own overview, whether the desktop is there, and what of it.
