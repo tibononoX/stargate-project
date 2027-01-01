@@ -136,7 +136,7 @@ Later: other gate types (docs/BACKLOG.md).
   stripes. In `rules::origin` (`figures` and its four files, `pen`, `crowd`, `stars`, `joined`); on a sheet, as they are cut: `cargo run --profile live -p forms --example origins 224 16 1 > sheet.svg`.
   The address book draws the line round the whole sign, its pieces that meet as one, and keeps it. The web game's stay as they were, as the next point has them.
 - **Special places tell their own sign** in the Rust game since 2027-01-01 (the owner: "made to look like something representing a feature of the star system or the planet it is on [...] Not
-  always, but on special places (tbd) common enough to add variety"; of the list and the show's worlds: "Yes, build it"), some one world in four:
+  always, but on special places (tbd) common enough to add variety"; of the list and the show's worlds: "Yes, build it"; of the three sheets of all the new signs: "Put them in"), some one world in four:
   - always: a black hole (0.6 % of 3,000 seeds), a neutron star, pulsar or magnetar (1.2 %), a world under the sea, in a cave or an ice cave (0.3 %);
   - one time in two: giant mushrooms (3 %), spires (2 %), floaters (2 %);
   - one time in three: a volcanic world (6 %), crystals (9 %), one side always to its sun (13 %), three moons (15 %), two or three suns by day (19 %), a giant it goes round (20 %, ringed or not).
