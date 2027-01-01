@@ -50,6 +50,8 @@ pub(crate) enum Left {
     Ahead(Box<Ahead>),
     /// The near ground's of the world one is far off from, on a small card.
     Rings(Box<draw::rings::Rings>),
+    /// Its land's pages, nothing of it seen.
+    Pages(Box<draw::pages::Pages>),
 }
 #[derive(Default)]
 pub struct Others {

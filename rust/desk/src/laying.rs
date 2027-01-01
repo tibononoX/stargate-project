@@ -158,6 +158,10 @@ impl<T> Leaving<T> {
     pub fn let_go(&mut self, what: T) {
         self.0.push_back((what, 0));
     }
+    /// Whether something is still to go.
+    pub fn any(&self) -> bool {
+        !self.0.is_empty()
+    }
     /// A frame more: the first of them, if its time has come.
     fn gone(&mut self) -> Option<T> {
         self.0.iter_mut().for_each(|w| w.1 += 1);
@@ -166,16 +170,16 @@ impl<T> Leaving<T> {
 }
 #[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
 impl<T: Send + 'static> Leaving<T> {
-    /// A frame more: what may go let go of on a job's thread.
-    pub fn beat(&mut self, pool: &Pool) {
+    /// A frame more: what may go let go of on a job's thread, asked for by that need.
+    pub fn beat(&mut self, pool: &Pool, need: Need) {
         if let Some(gone) = self.gone() {
-            drop(beside(pool, Need::Ahead, move || drop(gone)));
+            drop(beside(pool, need, move || drop(gone)));
         }
     }
 }
 #[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
 impl<T> Leaving<T> {
-    pub fn beat(&mut self, _: &Pool) {
+    pub fn beat(&mut self, _: &Pool, _: Need) {
         self.gone();
     }
 }

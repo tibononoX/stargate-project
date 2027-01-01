@@ -14,7 +14,7 @@ One for each way real leaves are built, by the same painter's tools as the groun
 
 | | Its build | Who wears it |
 |---|---|---|
-| a | A few side veins that bend to the tip, a ladder of thin ones between, a net within, the blade standing up a little between its veins | Most broad leaves, small plants' uncut leaves, what creeps |
+| a | A few side veins that bend to the tip, a ladder of thin ones between, a net within, the blade standing up a little between its veins | Most broad leaves, heart-shaped big ones, small plants' uncut leaves, what creeps |
 | b | Pleated: many straight side veins, a fold between each two, finely wrinkled across | The beeches' like, bananas and big leaves, ferns' pinnae |
 | c | Leathery: a pale strong rib, faint veins that meet before the edge, pores, uneven in tone, a mark of its years here and there | What is waxed: evergreens, ivies and lianas |
 | d | Ribbed: veins side by side from foot to tip, short ones across | Palms, swords |
@@ -34,8 +34,9 @@ Five layers of `u_looks`, 7 MB with their smaller sizes; one read more of a leaf
 ## The steps
 
 1. The five painted, sketched on the processor first to settle their shapes. **Done**, 2027-01-01.
-2. Laid on sprays (trees and bushes), on big leaves, fronds and palms, on climbers and what creeps (`draw/shaders/inside_leaf.wgsl`). **Begun.**
-3. Looked at close in the Nature Viewer, today's beside it; then in the woods.
+2. Laid on sprays (trees and bushes), on big leaves, fronds and palms, on climbers and what creeps (`draw/shaders/inside_leaf.wgsl`). **Done**, 2027-01-01.
+3. Looked at close, today's beside it: a tree in the Nature Viewer; a trunk, a bramble, big leaves, a fern, a palm in the world, each found by its name. **Done**, 2027-01-01: on trees the soft mottling first hid
+   the veins (a leaf there is some 80 points wide), so veins are wider and mottling quieter than in the sketches; on a banana's leaf, many points to one of the picture's, veins are closer and fainter.
 4. Timed. Waits for the owner's word on timings.
 
 Left as they are: grass (its blades are a pixel or two wide), needles (the same), cactus skins and caps (looked right from near on 2026-12-25); a tree's pictures from afar, whose mean is the same.

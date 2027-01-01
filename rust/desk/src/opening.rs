@@ -83,6 +83,7 @@ impl Flown {
             return false;
         };
         println!("opening {which:?} in place");
+        self.made.waits_anew(pool);
         (self.opening.asked, self.opening.on) = (Some((which, world)), on.filter(|_| which == Which::gate(which.seed)));
         true
     }
@@ -149,11 +150,12 @@ impl Flown {
     }
     /// All that a world is waited for round the eye before it is ready, whoever waits (the loading screen, a picture, a trip): whether it is
     /// waited for now, what it is, which of the loading screen's steps (`STEPS`) it is of. The one rule of it.
-    pub fn waited(&self) -> [(bool, &'static str, usize); 15] {
+    pub fn waited(&self) -> [(bool, &'static str, usize); 16] {
         let back = &self.over.back;
         [
             (!self.drawn, "its frame, not drawn", ROUND),
             (self.over.land.waiting() > 0, "its land's pieces", ROUND),
+            (self.ringed.waits(), "its near ground, being made", ROUND),
             (self.over.land.afar.waits(), "its land baked for afar", ROUND),
             (self.over.shade.owes || self.over.air_shade.owes, "its land's shadow", ROUND),
             (!self.bare && self.forest.waits(), "its trees, growing", ROUND + 1),
@@ -236,6 +238,10 @@ impl Flown {
         }
         self.begins_again(pool, scene);
         let Some((which, mut world)) = self.opening.asked else { return Ok(()) };
+        if self.made.never(world, pool) {
+            self.not_opened(which, world);
+            return Ok(());
+        }
         // (Asked again each beat: a world of this system the sky holds beside is the same one, which it may let go of meanwhile.)
         if !self.opening.ahead.has(ID) {
             let Some(again) = self.made.ahead(which, pool) else { return Ok(()) };
@@ -276,6 +282,14 @@ impl Flown {
             self.settle_anew(pool);
         }
         Ok(())
+    }
+    /// The world asked for cannot be made, its jobs fall: one stays on the world one is on, no loading screen left waiting for the other.
+    fn not_opened(&mut self, which: Which, world: WorldId) {
+        println!("{which:?} cannot be made: not opened");
+        (self.opening.asked, self.opening.on) = (None, None);
+        self.home.given_up();
+        self.opening.ahead.let_go(ID);
+        self.let_go_unless_beside(world);
     }
     /// A world let go of, unless the sky holds it beside one's own (the same entry).
     fn let_go_unless_beside(&mut self, world: WorldId) {

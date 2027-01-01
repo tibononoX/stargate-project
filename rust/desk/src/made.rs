@@ -9,6 +9,8 @@ use rules::galaxy::{Galaxy, GalaxySky, galaxy_sky};
 use world::kept::Keeper;
 use world::worlds::{Begun, Eye, Placed, Squares, Stand, Which, World, Worlds};
 
+use crate::fallen::Hung;
+
 /// What the Ascended Editor saved, as each world made is given it (`desk::saved`), and the grass's forms its grass is made from.
 pub type Saved = std::sync::Arc<world::saved::Saved>;
 pub type Forms = world::numbers::grass::Forms;
@@ -62,6 +64,8 @@ pub struct Made {
     worlds: Worlds,
     id: Id<World>,
     stars: Option<Asked<Option<GalaxySky>>>,
+    /// The wait for one asked to be opened in place, if jobs fall meanwhile.
+    hung: Option<Hung>,
 }
 impl crate::switching::Others {
     /// The worlds beside, the eye over each, the squares its land's pieces wait for and those its land baked for afar asks for.
@@ -91,7 +95,7 @@ impl Made {
             }
         }
         let place = worlds.get(id).and_then(World::placed).ok_or("no world")?.clone();
-        Ok((Made { worlds, id, stars }, place))
+        Ok((Made { worlds, id, stars, hung: None }, place))
     }
     /// Its squares round an eye, and those its pieces wait for; other worlds' held beside it the same, their lands drawn from the same eye
     /// (`beside.rs`), up to `SCENES`. All in one: a world whose eye is not told this beat keeps none of its squares round one.
@@ -137,11 +141,19 @@ impl Made {
     pub(crate) fn as_today(&self) -> bool {
         self.worlds.today_s()
     }
-    /// Whether one of them has its map yet.
     /// Whether it cannot be made: its job fell.
     pub(crate) fn fell(&self, id: Id<World>) -> bool {
         self.worlds.get(id).is_some_and(|w| matches!(w.stage, world::worlds::Stage::Failed))
     }
+    /// Another is asked to be opened, waited for from now on.
+    pub(crate) fn waits_anew(&mut self, pool: &Pool) {
+        self.hung = Some(pool.fell().into());
+    }
+    /// Whether the one waited for so never comes: it cannot be made, or the jobs of its wait keep falling.
+    pub(crate) fn never(&mut self, id: Id<World>, pool: &Pool) -> bool {
+        self.fell(id) || self.hung.as_mut().is_some_and(|h| h.is(pool.fell(), Instant::now()))
+    }
+    /// Whether one of them has its map yet.
     pub(crate) fn mapped(&self, id: Id<World>) -> bool {
         self.worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))
     }

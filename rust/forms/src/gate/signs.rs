@@ -190,8 +190,8 @@ pub fn origin_sign(shapes: &[(Vec<V2>, Option<Vec<V2>>)]) -> Vec<Vec<Edge>> {
     pieces.iter().map(|edges| edges.iter().map(sized).collect()).collect()
 }
 
-/// A gate's signs by slot, clockwise from the top at rest, its point of origin the first (rules `ring`, `origin`): what `ring::ring_mesh` is given.
-pub fn ring_signs(gate: GateSymbols) -> Vec<Vec<Vec<Edge>>> {
-    let sign = |id| if id == OWN_ORIGIN { origin_sign(&origin_of(gate.address)) } else { glyph_by_id(id).map_or_else(Vec::new, |g| sign_of(g.letter)) };
+/// A gate's signs by slot, clockwise from the top at rest, its point of origin the first (rules `ring`, `origin`, by its world's seed): what `ring::ring_mesh` is given.
+pub fn ring_signs(gate: GateSymbols, world: u32) -> Vec<Vec<Vec<Edge>>> {
+    let sign = |id| if id == OWN_ORIGIN { origin_sign(&origin_of(gate.address, world)) } else { glyph_by_id(id).map_or_else(Vec::new, |g| sign_of(g.letter)) };
     ring_of(gate).into_iter().map(sign).collect()
 }

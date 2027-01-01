@@ -15,8 +15,8 @@ part, `server/src/releases.ts` (its tests: `server/test/releases.test.ts`, `rele
 | `node scripts/release.mjs send` | Sends what was made, only what the site lacks, and makes it the current one; then looks that the site gives its page. A file cut on the way is sent again |
 | `node scripts/release.mjs back` | The site goes back to the release before; the same again returns to the later one |
 | `node scripts/release.mjs there` | What the site has |
-| `... --dev` | The same words for Dev, the game being made (`0.3.0-dev`), for whoever picked it in the launcher: the friends' release stays as it is. What was made for one is never sent as the other |
-| `... --fix`, `... --finished` | Of `live`, an urgent fix made on it; 1.0.0: [the versions](#the-versions) |
+| `... --dev` | The same words for Dev, the game being made (`a0.3.0-dev`), for whoever picked it in the launcher: the friends' release stays as it is. What was made for one is never sent as the other |
+| `... --fix`, `... --big`, `... --finished` | Of `live`, an urgent fix made on it; the first number up; 1.0.0: [the versions](#the-versions) |
 | `node scripts/version.mjs` | The version that is live, those before, what a build of ours is called |
 
 Its builds and openings take their turns like any other (`--who=`). `--to=<address>`: another site, for a try. All of it lies in `stargate-build/release/`, beside the repository and never in it: the key,
@@ -37,7 +37,11 @@ The owner, 2026-12-30: "We'd have two branches: the live one and the dev one", a
 
 - **Dev is `rust-conversion`; `live` is what the friends have**, made by the first release. Nobody works on `live` but for an urgent fix, merged back into dev after: a release of dev that lacks what is
   live, or such a fix, is refused.
-- **A release is a tag, `game-v0.3.0`**, on its commit, dated the day it went out. Of dev, the middle number goes up; of a fix, the last one of the version it mends; 1.0.0 alone is asked for (`--finished`).
+- **Every version begins with an `a` until the game is finished** (the owner, 2027-01-01: "add "a" before each versions, so we can count versions to more than 1.0.0", "to differ it from actua 1.0.0"):
+  a0.3.0, a1.2.7; the real 1.0.0 is above them all. The first three went out without it: their tags, lists and players' runs stay as they are, and are told with it wherever a version is read
+  (`named`: `scripts/version.mjs`, `rust/launcher/src/list.rs`, `rust/overview/src/read/released.rs`).
+- **A release is a tag, `game-va0.3.0`**, on its commit, dated the day it went out. Of dev, the middle number goes up; of a fix, the last one of the version it mends; the first one
+  (`--big`: a0.9.0 to a1.0.0) and the finished game (`--finished`: 1.0.0) are asked for, on the owner's word.
 - **Laid once the site has it whole and gives it**, and `live` moved then: a sending that failed uses up no number; one stopped between the two is told to git at the next. A try on another site
   (`--to=`) tells git nothing. Going back moves `live` back, and the version gone back to keeps its number.
 - **Told beside, not compiled in**: the signed list says it (`version`; `number` only counts, for the launcher and for going back), `version.txt` beside the game and `<meta name="version">` in the page. The

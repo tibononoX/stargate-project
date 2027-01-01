@@ -8,6 +8,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { folder, signed } from './release.mjs';
+import { named } from './version.mjs';
 
 const PLAYER = /^[0-9a-f]{64}$/;
 const CODE = /^[0-9A-Z]{3}-[0-9A-Z]{3}$/;
@@ -85,7 +86,7 @@ export function said(text) {
   const [end, closed, last, version] = [find('end'), find('closed'), all.findLast((l) => typeof l.t === 'number'), all.find((l) => l.version)?.version];
   const long = Math.round(last?.t ?? 0);
   const how = end ? words(end.how) : closed?.closed ? `cut short, Windows says ${words(closed.closed, 12)}` : 'cut short';
-  return `${words(version, 12) || 'no version'}, ${Math.floor(long / 60)} min ${long % 60} s, ${how}`;
+  return `${named(words(version, 12)) || 'no version'}, ${Math.floor(long / 60)} min ${long % 60} s, ${how}`;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

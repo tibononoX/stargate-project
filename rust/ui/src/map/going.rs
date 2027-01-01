@@ -35,6 +35,8 @@ pub struct Symbols {
     pub letters: [char; 7],
     pub done: usize,
     pub here: [char; 6],
+    /// The seed of the world they are dialled from.
+    pub world: u32,
 }
 /// What a place is shown by, wherever it is.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -242,7 +244,7 @@ fn ticked_off(p: &egui::Painter, right: Pos2, s: &Symbols, alpha: f32) {
             std::cmp::Ordering::Equal => look::faded(CYAN, alpha),
             std::cmp::Ordering::Greater => look::faded(TEXT, 0.8 * alpha),
         };
-        crate::book::sign(p, egui::Rect::from_center_size(at, vec2(size, size)), *letter, &here, c);
+        crate::book::sign(p, egui::Rect::from_center_size(at, vec2(size, size)), *letter, (&here, s.world), c);
         if k < s.done {
             let tick = [[-0.28, 0.0], [-0.06, 0.22], [0.34, -0.26]].map(|[x, y]: [f32; 2]| at + vec2(x, y) * size);
             p.add(Shape::line(tick.to_vec(), Stroke::new(2.0, look::faded(CYAN, 0.9 * alpha))));
@@ -283,7 +285,7 @@ mod tests {
     fn an_address_begun_stays_in_the_corner() {
         let to = To::new(Place::world("41").expect("a world"), What::Spot, "");
         let from = From { seed: 3000, body: "", by: By::Foot, space: false, by_gate: true, open: false, ship: None, route: Route::Known };
-        let symbols = |done| Some(Symbols { letters: ['a', 'b', 'c', 'd', 'e', 'f', 'o'], done, here: ['g', 'h', 'i', 'j', 'k', 'l'] });
+        let symbols = |done| Some(Symbols { letters: ['a', 'b', 'c', 'd', 'e', 'f', 'o'], done, here: ['g', 'h', 'i', 'j', 'k', 'l'], world: 3000 });
         let told = |since: f64, done: usize| {
             let mut marks = sim::places::store::Marks::default();
             marks.to = Some(to.clone());

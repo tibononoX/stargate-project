@@ -190,7 +190,7 @@ describe('live and dev', () => {
   it('are two lines, each with its own: what is signed for one is refused by the other', async () => {
     const { app } = testApp({ config: { dataDir: dir, releasesKey: line(ours.publicKey) } }) as unknown as { app: App };
     clock = new Date('2026-12-03T12:00:00.000Z'); // (testApp's)
-    const dev = made(7, { branch: 'dev', version: '0.8.0-dev' });
+    const dev = made(7, { branch: 'dev', version: 'a0.8.0-dev' });
     expect((await list(app, signed(dev.list))).body.error.code).toBe('other_branch');
     const { body } = await request(app).put('/galaxy/dev/in/list').send(signed(dev.list));
     for (const s of body.lacks) expect((await request(app).put(`/galaxy/dev/in/files/${s}`).set('Authorization', `Bearer ${body.ticket}`).set('Content-Type', 'application/octet-stream').send(dev.blobs.get(s)!)).status).toBe(200);
@@ -200,7 +200,7 @@ describe('live and dev', () => {
     expect(await current(app)).toBeNull();
     await out(app, 1);
     expect(await current(app)).toBe(1);
-    expect(JSON.parse((await request(app).get('/galaxy/dev/now.json')).body.release.text)).toMatchObject({ number: 7, version: '0.8.0-dev' });
+    expect(JSON.parse((await request(app).get('/galaxy/dev/now.json')).body.release.text)).toMatchObject({ number: 7, version: 'a0.8.0-dev' });
     const page = await request(app).get('/galaxy/dev/play');
     expect(page.text).toContain('/galaxy/dev/r/7/page.js');
     expect((await request(app).get('/galaxy/dev/r/7/page.js')).status).toBe(200);

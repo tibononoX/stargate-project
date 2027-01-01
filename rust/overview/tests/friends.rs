@@ -39,10 +39,10 @@ fn they_are_told_what_came_in_and_nothing_said_to_the_owner() {
     assert_eq!((told["cards"].as_array().map(Vec::len), &told["hidden"][0]), (Some(1), &"a".into()));
     assert_eq!(cards(&Tree::default()), None, "before git has said anything");
     assert!(told["live"].is_null() && told["cards"][0]["live"] == false, "no release known");
-    (t.knots[2].live, t.knots[2].version) = (true, "0.2.0".into());
-    t.live = Some(Live { all: vec![(Released { version: "0.2.0".into(), at: 20, lacks: 2, till: 7 }, String::new())], ..Live::default() });
+    (t.knots[2].live, t.knots[2].version) = (true, "a0.2.0".into());
+    t.live = Some(Live { all: vec![(Released { version: "a0.2.0".into(), at: 20, lacks: 2, till: 7 }, String::new())], ..Live::default() });
     let told = cards(&t).expect("a release is known");
-    assert_eq!((&told["live"]["at"], &told["live"]["all"][0], &told["cards"][0]["live"], &told["cards"][0]["version"]), (&20.into(), &serde_json::json!({ "version": "0.2.0", "at": 20, "till": 7 }), &true.into(), &"0.2.0".into()));
+    assert_eq!((&told["live"]["at"], &told["live"]["all"][0], &told["cards"][0]["live"], &told["cards"][0]["version"]), (&20.into(), &serde_json::json!({ "version": "a0.2.0", "at": 20, "till": 7 }), &true.into(), &"a0.2.0".into()));
 }
 
 /// A commit's own sentence for them, beside the features it names.

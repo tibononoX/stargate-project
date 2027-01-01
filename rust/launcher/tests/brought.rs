@@ -83,7 +83,7 @@ impl Ours {
         self.gives_with(key, Branch::Live, number, at, game, vec![]);
     }
     fn gives_with(&self, key: &Key, branch: Branch, number: u64, at: i64, game: Vec<Value>, launcher: Vec<Value>) {
-        let release = json!({ "what": "release", "branch": branch, "number": number, "version": format!("0.{number}.0"), "commit": "a".repeat(40), "at": at, "news": [{ "name": "Clear ice", "says": "Clear." }], "parts": { "page": [], "game": game, "launcher": launcher } });
+        let release = json!({ "what": "release", "branch": branch, "number": number, "version": format!("{}0.{number}.0", if number == 1 { "" } else { "a" }), "commit": "a".repeat(40), "at": at, "news": [{ "name": "Clear ice", "says": "Clear." }], "parts": { "page": [], "game": game, "launcher": launcher } });
         let told = if branch == Branch::Live { &self.told } else { &self.dev };
         *told.lock().expect("free") = Some(Told { release: key.signs(&release), order: key.signs(&json!({ "what": "order", "branch": branch, "now": number, "at": at })) });
     }
@@ -370,7 +370,7 @@ fn with_no_network_the_game_here_is_played_and_a_missing_file_comes_back() {
     let sound = noise(7, 3000);
     site.gives(&key, 1, 10, vec![site.file(GAME, b"MZ no program"), site.file("s", &sound)]);
     let (went, s, _) = worked(&site, &key, &place.0, own.clone(), &[]);
-    assert_eq!((went, s.word, s.release.map(|r| r.0)), (vec![At::Looking, At::Coming, At::Ready], None, Some("0.1.0".into())));
+    assert_eq!((went, s.word, s.release.map(|r| r.0)), (vec![At::Looking, At::Coming, At::Ready], None, Some("a0.1.0".into())));
     let told = site.told.lock().expect("free").take();
     let (_, s, _) = worked(&site, &key, &place.0, own.clone(), &[]);
     assert_eq!((s.at, s.word.is_some()), (At::Ready, true), "said that it may not be the last one");
@@ -421,9 +421,9 @@ fn an_update_is_told_and_waits_for_the_player() {
     let versions = |s: &State| [&s.release, &s.next].map(|r| r.as_ref().map(|r| r.0.clone()));
     let (went, s, _) = worked(&site, &key, &place.0, own.clone(), &[Do::Look]);
     assert_eq!((went.contains(&At::Coming), site.gave()), (false, 0), "nothing of it is brought, the launcher's neither");
-    assert_eq!((&s.at, &s.word, versions(&s)), (&At::Ready, &None, [Some("0.1.0".into()), Some("0.2.0".into())]));
+    assert_eq!((&s.at, &s.word, versions(&s)), (&At::Ready, &None, [Some("a0.1.0".into()), Some("a0.2.0".into())]));
     // Its changelog: of a list that has none, this one alone; of one that has, every version, a kind of later taken for new.
-    assert_eq!(s.next.map(|n| n.2.iter().map(|v| (v.version.clone(), v.news.len())).collect::<Vec<_>>()), Some(vec![("0.2.0".to_string(), 1)]));
+    assert_eq!(s.next.map(|n| n.2.iter().map(|v| (v.version.clone(), v.news.len())).collect::<Vec<_>>()), Some(vec![("a0.2.0".to_string(), 1)]));
     let kinds = serde_json::from_value::<Vec<Kind>>(json!(["new", "smoother", "fixed", "of later"])).expect("read");
     assert_eq!(kinds, [Kind::New, Kind::Smoother, Kind::Fixed, Kind::New]);
     // A file of the one here gone: it comes back, of the same release.
@@ -437,7 +437,7 @@ fn an_update_is_told_and_waits_for_the_player() {
     let (_, s, _) = worked(&site, &key, &place.0, own.clone(), &[]);
     assert!(matches!(s.at, At::Stuck(_)) && s.next.is_some(), "{s:?}");
     let (_, s, over) = worked(&site, &key, &place.0, own.clone(), &[Do::Update]);
-    assert_eq!((&s.at, versions(&s), over), (&At::Ready, [Some("0.2.0".into()), None], false));
+    assert_eq!((&s.at, versions(&s), over), (&At::Ready, [Some("a0.2.0".into()), None], false));
     assert!(place.read(2, "s") == more && !place.game().folder(1).exists());
 
     // Left open, it asks now and then, and says only what is new.
@@ -450,12 +450,12 @@ fn an_update_is_told_and_waits_for_the_player() {
     site.gives(&key, 3, 30, vec![site.file(GAME, b"MZ three")]);
     work.glances(&hears);
     work.glances(&hears);
-    assert_eq!((said.lock().expect("free").len(), versions(&work.state)[1].as_deref()), (1, Some("0.3.0")));
+    assert_eq!((said.lock().expect("free").len(), versions(&work.state)[1].as_deref()), (1, Some("a0.3.0")));
     // The site lost in the middle of it: the one here is played, the update is still there to ask for.
     site.cuts.store(u32::MAX, Ordering::Relaxed);
     site.gives(&key, 3, 30, vec![site.file(GAME, &noise(11, 9000))]);
     let (_, s, _) = worked(&site, &key, &place.0, place.0.launcher(), &[Do::Update]);
-    assert_eq!((&s.at, s.word.is_some(), versions(&s)), (&At::Ready, true, [Some("0.2.0".into()), Some("0.3.0".into())]));
+    assert_eq!((&s.at, s.word.is_some(), versions(&s)), (&At::Ready, true, [Some("a0.2.0".into()), Some("a0.3.0".into())]));
 }
 
 /// The launcher stays, and looks for what came out meanwhile.
@@ -499,7 +499,7 @@ fn live_and_dev_are_two_games_in_one_place() {
     assert!(!place.0.game(Branch::Dev).folder(9).exists() && place.0.game(Branch::Dev).folder(10).exists());
     site.told.lock().expect("free").take();
     let (_, s, _) = worked(&site, &key, &place.0, own.clone(), &[Do::Turn(Branch::Live)]);
-    assert_eq!((s.at, s.release.map(|r| r.0), read(Branch::Live, 4)), (At::Ready, Some("0.4.0".into()), b"MZ live".to_vec()));
+    assert_eq!((s.at, s.release.map(|r| r.0), read(Branch::Live, 4)), (At::Ready, Some("a0.4.0".into()), b"MZ live".to_vec()));
 
     // Both ours, but of Dev: never taken for Live's.
     *site.told.lock().expect("free") = site.dev.lock().expect("free").clone();
