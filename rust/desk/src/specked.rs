@@ -153,9 +153,13 @@ impl Specked {
                     *at = None;
                     self.there.push(spot);
                 }
-                At::Done(None) | At::Free | At::Failed => {
+                At::Done(None) | At::Free => {
                     *at = None;
                     self.spread.forgets(tile);
+                }
+                At::Failed => {
+                    *at = None;
+                    self.spread.fell(tile);
                 }
             }
         }
