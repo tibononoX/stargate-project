@@ -184,7 +184,7 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   // (By its worn face, where its corners tell it by its own alone: with the lamp off its relief was gone.)
   if (own_) {
     let from_: vec3f = caveFrom_((*c).open[0], (*c).open[1], in.spot);
-    sees *= clamp((1.0 + 0.95 * dot(n, from_)) / (1.0 + 0.95 * dot(n0, from_)), 0.25, 2.0);
+    sees *= clamp((1.0 + 0.95 * dot(n, from_)) / (1.0 + 0.95 * dot(n0, from_)), 0.25, 1.35);
   }
   let given: vec3f = reflects((*c).dust.xyz) * l.direct * max(dot((*c).up.xyz, l.to), 0.0) * in.shine.w;
   var lit: vec3f = has * wall.shade * (plainLit_(l, sees, max(dot(face, l.to), 0.0), open_, l.ground * sees, face.y) + given * sees);
