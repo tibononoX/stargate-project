@@ -143,9 +143,10 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
   const lore: Lore = { volumes: [], entries: [], episodes: {}, lines: [], times: [] };
   const taken = new Map<string, Entry>();
   // ("The city", "The plague": a plain word, which means that one in its own volume alone.)
-  const names = new Map<string, { id: string; only?: number }>();
-  const link = (name: string, id: string, volume: number) => {
-    if (name.length > 1 && !COMMON.has(name) && !names.has(name)) names.set(name, { id, ...(/^The [a-z]+$/.test(name) ? { only: volume } : {}) });
+  // (Of two entries one word may mean, the one of that very name has it, then the one also called so, then the one it is a part of.)
+  const names = new Map<string, { id: string; sure: number; only?: number }>();
+  const link = (name: string, id: string, volume: number, sure = 3) => {
+    if (name.length > 1 && !COMMON.has(name) && sure > (names.get(name)?.sure ?? 0)) names.set(name, { id, sure, ...(/^The [a-z]+$/.test(name) ? { only: volume } : {}) });
   };
   const add = (e: Omit<Entry, 'id' | 'by' | 'more'>, id = slug(e.name)) => {
     while (taken.has(id)) id += '-2';
@@ -178,8 +179,11 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
       if (/what-is-not-sure/.test(name)) continue;
       // (Several in one line, "Lya, Anteaus, Opher and Nafrayu": each is one's way there.)
       const each = called.startsWith('The ') ? [] : called.split(/, | and /);
-      for (const n of [called, ...each, ...e.also]) if (/^(The |the )?[A-Z0-9]/.test(n)) link(n.replace(/^the /, 'The '), e.id, v);
-      if (/people|SG-1|powerful/i.test(lore.volumes[v]!.sections.at(-1)!) && /^[A-Z]\S+( [A-Z]\S+)+$/.test(called) && !called.startsWith('The ')) link(called.split(' ').at(-1)!, e.id, v);
+      // (A tongue leaves its name to who speaks it: "an Ancient device".)
+      const sure = (n: string) => (kind === 'tongue' ? 0.5 : n === called ? 3 : e.also.includes(n) ? 2 : 1);
+      for (const n of [called, ...each, ...e.also]) if (/^(The |the )?[A-Z0-9]/.test(n)) link(n.replace(/^the /, 'The '), e.id, v, sure(n));
+      if (/^(people|machines)/.test(kind) && /^[A-Z]\S+[^s]s$/.test(called)) link(called.slice(0, -1), e.id, v, 1);
+      if (/people|SG-1|powerful/i.test(lore.volumes[v]!.sections.at(-1)!) && /^[A-Z]\S+( [A-Z]\S+)+$/.test(called) && !called.startsWith('The ')) link(called.split(' ').at(-1)!, e.id, v, 1);
     }
   }
 

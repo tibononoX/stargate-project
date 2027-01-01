@@ -14,7 +14,7 @@ describe('a line of the lore', () => {
     [
       {
         name: '01.md',
-        text: '# The gods\n\n## Lords\n\n- **Ra** *(lord; Egypt; also Re)*: Ruled Earth (1.01). He fell (on Abydos) to our own (Film 1994, 1.01), at last. Nobody wept.\n  - *His end*: He fell by Jack Oak (1.02). Nobody came.\n- **The city** *(place)*: Of Ra (1.01).\n- **Jack Oak** *(colonel)*: Killed Re, in the city (1.01).',
+        text: '# The gods\n\n## Lords\n\n- **Ra** *(lord; Egypt; also Re)*: Ruled Earth (1.01). He fell (on Abydos) to our own (Film 1994, 1.01), at last. Nobody wept.\n  - *His end*: He fell by Jack Oak (1.02). Nobody came.\n- **The city** *(place)*: Of Ra (1.01).\n- **Oak, the tale** *(tale)*: Told (1.02).\n- **Seens** *(people)*: They see (1.02).\n- **Seen** *(tongue)*: A Seen word (1.02).\n- **Jack Oak** *(colonel)*: Killed Re, in the city (1.01).',
       },
       { name: '13.md', text: '# Every episode\n\n- **Children** *(1.01, 1.02)*: Ra is dead; the city too.\n- **Stargate** *(Film 1994)*: The Earth.' },
     ],
@@ -39,6 +39,9 @@ describe('a line of the lore', () => {
     expect(of('1-01').by).toEqual(['ra', 'the-city', 'jack-oak']);
     expect(of('jack-oak').by).toEqual(['ra']);
     expect(lore.episodes).toEqual({ '1.01': '1-01', '1.02': '1-01', 'Film 1994': 'film-1994' });
+  });
+  it('gives a word two may have to the one of that very name, and a tongue\'s to who speaks it', () => {
+    expect(of('seen').facts[0]).toEqual(['A ', ['seens', 'Seen'], ' word.', { from: ['1.02'] }]);
   });
   it('gives no address of a world, and no word of our sources', () => {
     expect(of('abydos').facts.map(words)).toEqual(['Sand, and Ra.']);
@@ -112,12 +115,23 @@ describe('our lore', () => {
   });
 });
 
+it('has a net map that is the same each time, none of its entries over another', async () => {
+  // (The page's own file, which the browser runs as it is.)
+  const { lay } = (await import(new URL('../../lore/page/lay.js', import.meta.url).href)) as { lay: (n: { r: number; group: number }[], l: number[][], g: number) => [number, number][] };
+  const nodes = Array.from({ length: 90 }, (_, i) => ({ r: 4 + (i % 9) * 2, group: i % 5 }));
+  const links = nodes.slice(1).map((_, i) => [i + 1, i % 7, 1 + (i % 3)]);
+  const at = lay(nodes, links, 5);
+  expect(lay(nodes, links, 5)).toEqual(at);
+  expect(at.flat().every(Number.isFinite)).toBe(true);
+  for (const [i, [x, y]] of at.entries()) for (let j = 0; j < i; j++) expect(Math.hypot(x - at[j]![0], y - at[j]![1])).toBeGreaterThan(nodes[i]!.r + nodes[j]!.r);
+});
+
 it('is given by the site at /lore, with all it loads, and kept by no search engine', async () => {
   const { app } = testApp();
   const page = await request(app).get('/lore');
   expect([page.status, page.headers['x-robots-tag']]).toEqual([200, 'noindex, nofollow, noarchive']);
   for (const [, file] of page.text.matchAll(/"(\/lore\/still\/[^"]+)"/g)) expect((await request(app).get(file!)).status, file).toBe(200);
-  for (const file of ['page.js', 'times.js', 'ties.js']) {
+  for (const file of ['page.js', 'times.js', 'ties.js', 'net.js']) {
     const code = await request(app).get(`/lore/still/${file}`);
     for (const [, other] of code.text.matchAll(/from '\.\/([^']+)'/g)) expect((await request(app).get(`/lore/still/${other}`)).status, other).toBe(200);
   }

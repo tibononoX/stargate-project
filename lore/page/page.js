@@ -1,7 +1,8 @@
 // The lore's page: the door one comes in by, every volume, its entries, and the one that is read; or what is searched for, in all of them. Where one is stands in the address, after its #: an entry's
-// name, "v3" for a volume, "all", "time" for the timeline ("time-2" for its second age), nothing for the door; so the browser's own "back" works and an entry can be sent to somebody. Words are only
+// name, "v3" for a volume, "all", "time" for the timeline ("time-2" for its second age), "net" for the net map ("net/thor" with Thor chosen on it), nothing for the door; so the browser's own "back" works and an entry can be sent to somebody. Words are only
 // ever written as words, never read as a page's.
 import { byId, icon, iconOf, isEpisode, link, lore, made, marksOf, said, words as wordsOf } from './make.js';
+import { net, ready, small } from './net.js';
 import { ties, told, web } from './ties.js';
 import { strip, times } from './times.js';
 
@@ -14,6 +15,7 @@ let read = null;
 /** The entries the list shows, in its order. */
 let listed = [];
 let timed = null;
+let netted = null;
 
 // What is searched for: accents, capitals and the many ways to write Goa'uld's stroke count for nothing.
 const bare = (t) => t.normalize('NFD').replace(/[\u0300-\u036f'’.-]/g, '').toLowerCase();
@@ -131,6 +133,8 @@ function drawEntry(e) {
   const near = ties(e);
   const drawnWeb = near.length > 2;
   const far = drawnWeb ? near.slice(8) : [];
+  const onMap = near.length && !own ? link(`net/${e.id}`, '', 'onmap') : null;
+  if (onMap) onMap.append(icon('net')), (onMap.title = 'On the net map'), onMap.setAttribute('aria-label', 'On the net map');
   const path = made('p', 'path', back(), link(`v${e.volume + 1}`, ''), v.sections[e.section] ? made('span', '', v.sections[e.section]) : null, turn(-1), turn(1));
   path.children[1].append(icon(v.key), v.name);
   entry.replaceChildren(
@@ -141,7 +145,7 @@ function drawEntry(e) {
       'div',
       'both',
       made('div', 'tale', made('p', 'first', ...(first ? said(first) : [])), ...(rest.length ? [listOf(rest)] : []), ...e.more.flatMap((m) => [made('h3', '', m.name), listOf(m.facts)])),
-      made('aside', '', ...(near.length ? [made('h3', '', own ? 'Who and what is in it' : 'Tied to'), drawnWeb ? web(e, near) : made('p', 'by', ...near.map((o) => link(o.id, o.name)))] : []), ...told(e)),
+      made('aside', '', ...(near.length ? [made('h3', '', own ? 'Who and what is in it' : 'Tied to', made('small', '', String(near.length)), onMap), drawnWeb ? web(e, near) : made('p', 'by', ...near.map((o) => link(o.id, o.name)))] : []), ...told(e)),
       ...(far.length ? [made('div', 'far', made('h3', '', 'And with'), made('p', 'by', ...far.map((o) => link(o.id, o.name))))] : []),
     ),
   );
@@ -158,10 +162,11 @@ function go() {
   const to = decodeURIComponent(location.hash.slice(1));
   const v = /^v(\d+)$/.exec(to);
   const age = /^time(?:-(\d))?$/.exec(to);
+  const map = /^net(?:\/(.+))?$/.exec(to);
   const chosen = byId.get(to);
-  const door = !chosen && !age && to !== 'all' && !(v && lore.volumes[v[1] - 1]);
+  const door = !chosen && !age && !map && to !== 'all' && !(v && lore.volumes[v[1] - 1]);
   if (v && !door) volume = v[1] - 1;
-  else if (!chosen && !age) volume = null;
+  else if (!chosen && !age && !map) volume = null;
   if (!chosen) words.value = '';
   // (Come to by a link, what was searched for is over unless it is one of those found; then its own volume is opened beside it, all but an episode being in "Everything" too.)
   if (chosen && words.value.trim() && !listed.includes(chosen)) words.value = '';
@@ -169,11 +174,20 @@ function go() {
   const { classList } = document.body;
   const opens = timed === null || !age;
   classList.toggle('door', door);
-  classList.toggle('reads', Boolean(chosen || age));
+  classList.toggle('reads', Boolean(chosen || age || map));
   classList.toggle('timed', Boolean(age));
+  classList.toggle('netted', Boolean(map));
   read = chosen ?? null;
   if (!age) timed = null;
-  if (!door && !age) {
+  if (!map) netted = null;
+  if (map && !netted && !ready()) {
+    // (The screen has opened first; then the map is worked out.)
+    entry.replaceChildren();
+    setTimeout(() => (small(made('canvas')), go()), 350);
+  } else if (map) {
+    netted ??= net(entry, back(), button);
+    netted.choose(map[1] ?? null);
+  } else if (!door && !age) {
     drawList();
     if (!read && wide.matches) read = listed[0];
     if (read) drawEntry(read), drawList();
@@ -182,12 +196,12 @@ function go() {
     timed = times(entry, back(), age[1]);
     timed.start();
   }
-  const on = age ? 'time' : door ? '' : volume === null ? 'all' : `v${volume + 1}`;
+  const on = map ? 'net' : age ? 'time' : door ? '' : volume === null ? 'all' : `v${volume + 1}`;
   for (const a of volumes.querySelectorAll('a')) a.hash.slice(1) === on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
   pick.value = on;
-  document.title = age ? 'Timeline, Stargate lore' : chosen ? `${chosen.name}, Stargate lore` : 'Stargate lore';
+  document.title = map ? 'Net map, Stargate lore' : age ? 'Timeline, Stargate lore' : chosen ? `${chosen.name}, Stargate lore` : 'Stargate lore';
   if (!age) entry.scrollTop = 0;
-  if (!wide.matches && !age?.[1]) scrollTo(0, 0);
+  if (!wide.matches && !age?.[1] && !map?.[1]) scrollTo(0, 0);
   [entry, volumes, home].forEach(fade);
 }
 
@@ -195,11 +209,12 @@ function go() {
 const many = (i) => lore.entries.reduce((n, e) => n + (e.volume === i), 0);
 const all = [
   { to: 'time', key: 'time', name: 'Timeline', holds: 'Who was where, and how long ago', n: lore.times.reduce((n, t) => n + t.rows.length, 0) },
+  { to: 'net', key: 'net', name: 'Net map', holds: 'Every entry and all that ties them together', n: '' },
   { to: 'all', key: 'all', name: 'Everything, A to Z', holds: 'Every entry but the episodes', n: lore.entries.filter((e) => !isEpisode(e)).length },
   ...lore.volumes.map((v, i) => ({ to: `v${i + 1}`, key: v.key, name: v.name, holds: v.holds, n: many(i) })),
 ];
 const told4 = (v) => v.key.startsWith('episodes');
-const groups = [['', all.slice(0, 2)], ['By subject', all.slice(2).filter((v) => !told4(v))], ['Every episode', all.filter(told4)]];
+const groups = [['', all.slice(0, 3)], ['By subject', all.slice(3).filter((v) => !told4(v))], ['Every episode', all.filter(told4)]];
 const tile = (v, holds) => {
   const a = link(v.to, '');
   a.append(icon(v.key), made('span', '', v.name), made('small', '', String(v.n)), ...(holds && v.holds ? [Object.assign(made('em', '', v.holds), { title: v.holds })] : []));
@@ -225,20 +240,27 @@ const chance = () => (location.hash = lore.entries[Math.floor(Math.random() * lo
     return s;
   })));
   ages.setAttribute('aria-label', 'Timeline');
+  const woven = link('net', '', 'woven');
+  woven.append(made('b', '', icon('net'), 'Net map'), made('canvas'));
+  woven.setAttribute('aria-label', 'Net map');
   home.append(
     made('div', 'gate', made('div', 'ring', Object.assign(made('img'), { src: '/lore/still/gate.svg', alt: '' }), through)),
     made('div', 'side', ...subjects.slice(0, half).map((v) => tile(v, true))),
     made('div', 'side', ...subjects.slice(half).map((v) => tile(v, true))),
-    made('div', 'shows', tile(all[1]), ...groups[2][1].map((v) => tile(v))),
-    ages,
+    made('div', 'shows', tile(all[2]), ...groups[2][1].map((v) => tile(v))),
+    made('div', 'maps', ages, woven),
   );
+  // (Worked out once the door itself is there.)
+  const weave = () => home.clientWidth && small(woven.querySelector('canvas'));
+  (window.requestIdleCallback ?? setTimeout)(weave, { timeout: 1500 });
+  new ResizeObserver(weave).observe(woven);
 }
 pick.addEventListener('change', () => (location.hash = pick.value));
 at('any').addEventListener('click', chance);
 words.addEventListener('input', () => {
   if (!words.value.trim()) return go();
-  document.body.classList.remove('reads', 'timed', 'door');
-  timed = null;
+  document.body.classList.remove('reads', 'timed', 'netted', 'door');
+  timed = netted = null;
   drawList();
   if (wide.matches) {
     read = listed[0] ?? null;

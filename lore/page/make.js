@@ -50,9 +50,14 @@ const ICONS = {
   all: 'M8 6h13M8 12h13M8 18h13M3.5 6v.01M3.5 12v.01M3.5 18v.01',
   before: 'M15 5l-7 7 7 7',
   after: 'M9 5l7 7-7 7',
+  net: 'M6 3.5a2.5 2.5 0 1 0 .01 0M18.5 5.5a2.5 2.5 0 1 0 .01 0M11.5 15.5a2.5 2.5 0 1 0 .01 0M8.5 6.4l7.5 1.2M7 8.3l3.5 7.4M17.4 10.2l-4.4 6',
+  nearer: 'M12 5v14M5 12h14',
+  farther: 'M5 12h14',
+  whole: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   back: 'M20 12H4M11 5l-7 7 7 7',
 };
-export const icon = (key) => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: ICONS[key.startsWith('episodes') ? 'episodes' : key] }));
+export const drawingOf = (key) => ICONS[key.startsWith('episodes') ? 'episodes' : key];
+export const icon = (key) => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: drawingOf(key) }));
 export const iconOf = (e) => icon(lore.volumes[e.volume].key);
 
 // What a link leads to, seen by pointing at it: its name, what it is, its first sentence.

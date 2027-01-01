@@ -111,6 +111,7 @@ aside { margin-top: 1.6rem; }
 .web circle { fill: var(--glass); stroke: var(--line); stroke-width: 1.4; }
 .web .self circle { fill: #0b4056; stroke: var(--cyan); stroke-width: 2; }
 .web .tie { stroke: var(--faint); }
+.web .more circle { stroke: var(--teal); }
 .web .near { stroke: var(--line); stroke-width: 2; }
 .web text { fill: var(--text); stroke: #051a2c; stroke-width: 5; paint-order: stroke; font: 500 12.5px Chakra, sans-serif; }
 .web a:hover circle { stroke: #fff; fill: #0b4056; }
@@ -131,6 +132,42 @@ aside { margin-top: 1.6rem; }
 .key { display: flex; align-items: center; gap: 0.5rem; color: var(--second); font-size: 0.88rem; }
 .key i.named { margin-left: 0.8rem; }
 .names { margin-top: 0.9rem; }
+
+aside h3:has(.onmap) { display: flex; align-items: center; gap: 0.6rem; }
+aside h3 small { color: var(--second); font: 500 0.95rem Chakra, sans-serif; }
+.onmap { display: inline-flex; margin-left: auto; padding: 0.2rem; border: 1px solid var(--line); }
+.onmap:hover { background: #0b4056; }
+
+/* The net map. */
+.net { display: flex; flex-direction: column; gap: 0.5rem; height: calc(100dvh - 9rem); min-height: 24rem; }
+.net .path { margin: 0; }
+.net .path b { color: #fff; font-weight: 600; }
+.net .tools { display: flex; gap: 0.4rem; margin-left: auto; padding: 0; border: 0; }
+.tools button { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--line); }
+.tools button:hover { background: #0b4056; }
+.picks { display: flex; gap: 0.3rem; overflow-x: auto; scrollbar-width: none; }
+.picks button { display: flex; flex: none; align-items: center; gap: 0.4rem; padding: 0.15rem 0.55rem; border-bottom: 2px solid transparent; color: var(--second); font-size: 0.92rem; }
+.picks svg { width: 1.1rem; height: 1.1rem; stroke: var(--own); }
+.picks button:hover { color: #fff; background: var(--veil); }
+.picks [aria-pressed='true'] { color: #fff; border-color: var(--own); background: #0b4056; }
+.sea { position: relative; flex: 1; min-height: 0; border: 1px solid var(--faint); background: #01070d66; }
+.sea canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.sea canvas.on { cursor: pointer; }
+.sea canvas:active { cursor: grabbing; }
+.sea canvas:focus-visible { outline: 1px solid var(--cyan); }
+.card { position: absolute; left: 0.8rem; bottom: 0.8rem; display: grid; gap: 0.25rem; width: min(22rem, calc(100% - 1.6rem)); padding: 0.8rem 1rem; border: 1px solid var(--line); background: #041421f0; }
+.card[hidden] { display: none; }
+.card .open { display: flex; align-items: center; gap: 0.6rem; color: #fff; font-size: 1.15rem; font-weight: 600; }
+.card small { color: var(--lime); }
+.card p { line-height: 1.4; }
+.card .read { justify-self: start; padding: 0.15rem 0.8rem; border: 1px solid var(--line); }
+.card .read:hover { background: #0b4056; text-decoration: none; }
+.maps { display: grid; gap: 0.5rem; }
+.woven { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.7rem 0.9rem; border: 1px solid var(--faint); background: #01070d80; }
+.woven:hover { border-color: var(--cyan); text-decoration: none; }
+.woven b { display: flex; align-items: center; gap: 0.7rem; }
+.woven canvas { flex: 1; width: 100%; height: 11rem; min-height: 0; }
+.onnet { display: none; }
 
 /* The timeline. */
 #entry .bar { position: sticky; top: 0; z-index: 3; margin: 0.8rem -1rem 0; padding: 0 1rem; background: #051a2c; border-bottom: 1px solid var(--line); --lane: 1.25rem; }
@@ -190,7 +227,11 @@ aside { margin-top: 1.6rem; }
   #volumes [aria-current] svg { stroke: var(--cyan); }
   #volumes h3 { margin: 1rem 0 0.4rem; }
   body:not(.door) #list, body:not(.door) #entry { display: block; }
-  body.timed #list { display: none; }
+  body.timed #list, body.netted #list { display: none; }
+  .netted #entry { grid-column: 2 / -1; padding-bottom: 0; overflow: hidden; mask-image: none; }
+  .net { height: 100%; min-height: 0; }
+  .picks { flex-wrap: wrap; gap: 0.2rem; }
+  .netted .onnet { display: inline; }
   .timed #entry { grid-column: 2 / -1; mask-image: linear-gradient(#000 calc(100% - var(--under)), transparent); }
   #entry { padding: 0 1rem 1rem 1.6rem; border-left: 3px solid var(--line); container: entry / inline-size; }
   #entry .bar { --lane: 2.1rem; margin: 0; padding: 0 0 0 9.5rem; }
@@ -207,7 +248,7 @@ aside { margin-top: 1.6rem; }
   .event:hover, .event:focus { background: linear-gradient(90deg, transparent, #0b405699 30%, transparent); }
   .era, .gone { padding-left: calc(9.5rem + 8 * var(--lane) + 0.8rem); }
   #hint { display: flex; gap: 1.6rem; grid-column: 1 / -1; justify-self: end; margin-top: -0.4rem; color: var(--second); font-size: 0.95rem; }
-  .door #hint span:first-child, .timed #hint span:first-child { display: none; }
+  .door #hint span:first-child, .timed #hint span:first-child, .netted #hint span:first-child { display: none; }
   kbd { padding: 0 0.5rem; background: var(--cyan); color: var(--ground); font: 600 1em Chakra, sans-serif; }
   .door #home { grid-column: 1 / -1; grid-template: minmax(0, 1fr) auto auto / minmax(17rem, 1fr) minmax(0, 1.6fr) minmax(17rem, 1fr); gap: 1rem 2rem; }
   .gate { grid-area: 1 / 2; display: grid; place-items: center; container-type: size; }
@@ -219,7 +260,8 @@ aside { margin-top: 1.6rem; }
   .side:nth-of-type(2) { grid-area: 1 / 1; }
   .side:nth-of-type(3) { grid-area: 1 / 3; }
   .shows { grid-column: 1 / -1; grid-auto-flow: column; grid-auto-columns: 1fr; }
-  .ages { grid-column: 1 / -1; }
+  .maps { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; }
+  .woven canvas { height: 0; }
   .ages .strip { height: clamp(3rem, 13vh, 9rem); }
   @container entry (min-width: 56rem) {
     #entry .bar { --lane: 3.2rem; display: flex; align-items: end; gap: 4rem; }
@@ -232,5 +274,5 @@ aside { margin-top: 1.6rem; }
   }
 }
 @media (min-width: 62rem) and (max-height: 50rem) { .side em { display: none; } }
-@media (max-width: 61.99rem) { .path > span:not(.turn), .ages > span { display: none; } .gate { order: -2; } .ages { order: -1; } }
+@media (max-width: 61.99rem) { .path > span:not(.turn), .ages > span { display: none; } .gate { order: -2; } .maps { order: -1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -11,33 +11,68 @@ export function ties(e) {
   return [...much].map(([id, n]) => [byId.get(id), n]).filter(([o]) => !isEpisode(o)).sort((a, b) => b[1] - a[1]).map(([o]) => o);
 }
 
+/** Every link between two entries, once: the one, the other, how often their lines name each other. */
+export function knots() {
+  const all = new Map();
+  for (const e of lore.entries) {
+    if (isEpisode(e)) continue;
+    for (const f of factsOf(e))
+      for (const p of f) {
+        if (!Array.isArray(p) || p[0] === e.id || isEpisode(byId.get(p[0]))) continue;
+        const two = [e.id, p[0]].sort();
+        const key = two.join(' ');
+        all.set(key, [...two, (all.get(key)?.[2] ?? 0) + 1]);
+      }
+  }
+  return [...all.values()];
+}
+
 const SPOTS = [[1, 0], [1, 2], [0, 1], [2, 1], [0, 0], [2, 2], [2, 0], [0, 2]];
 const short = (t) => (t.length > 17 ? `${t.slice(0, 16).trimEnd()}…` : t);
-/** Its eight closest, round it. */
+const APART = 25;
+/** Where the others stand, in frames round the eight closest, as many frames as they need: each one's place, and how far the last one reaches. */
+export function frames(n) {
+  const all = [];
+  let [w, h] = [165, 135];
+  for (let left = n; left > 0; w += 27, h += 27) {
+    const round = 4 * (w + h);
+    const here = Math.min(left, Math.floor(round / APART));
+    for (let i = 0; i < here; i++) {
+      // (Begun in the middle of its top, so that a few are spread as evenly as many.)
+      let d = ((i + 0.5) * round) / here;
+      const at = d < w ? [d, -h] : (d -= w) < 2 * h ? [w, d - h] : (d -= 2 * h) < 2 * w ? [w - d, h] : (d -= 2 * w) < 2 * h ? [-w, h - d] : [d - 2 * h - w, -h];
+      all.push(at);
+    }
+    left -= here;
+  }
+  return { all, w: n ? w - 27 : 0, h: n ? h - 27 : 0 };
+}
+/** All it is tied to, round it: the eight closest with their names, then every other one, smaller, its name told by pointing at it. */
 export function web(e, near) {
-  const [w, h] = [330, 270];
-  const at = ([c, r]) => [55 + c * 110, 30 + r * 95];
-  const out = svg('svg', { viewBox: `0 0 ${w} ${h}`, class: 'web', role: 'group', 'aria-label': `What ${e.name} is tied to` });
-  const [x, y] = at([1, 1]);
   const here = near.slice(0, SPOTS.length);
-  here.forEach((_, i) => {
-    const [a, b] = at(SPOTS[i]);
-    out.append(svg('path', { class: i < 4 ? 'tie near' : 'tie', d: `M${x} ${y}L${a} ${b}` }));
-  });
-  const node = (o, [a, b], self) => {
-    const g = svg(self ? 'g' : 'a', self ? { class: 'self' } : { href: `#${o.id}` }, svg('circle', { cx: a, cy: b, r: self ? 24 : 18 }));
+  // (Those of one volume side by side, so that their icons make groups.)
+  const rest = near.slice(SPOTS.length).sort((a, b) => a.volume - b.volume);
+  const round = frames(rest.length);
+  const [w, h] = [Math.max(165, round.w + 14), Math.max(135, round.h + 14)];
+  const at = ([c, r]) => [(c - 1) * 106, (r - 1) * 92 - 6];
+  const out = svg('svg', { viewBox: `${-w} ${-h} ${2 * w} ${2 * h}`, class: 'web', role: 'group', 'aria-label': `What ${e.name} is tied to` });
+  const tie = (cls, [a, b]) => out.append(svg('path', { class: cls, d: `M0 -6L${a} ${b}` }));
+  const node = (o, [a, b], r, cls) => {
+    const g = svg(cls === 'self' ? 'g' : 'a', { class: cls, ...(cls === 'self' ? {} : { href: `#${o.id}`, 'aria-label': o.name }) }, svg('circle', { cx: a, cy: b, r }));
     const i = iconOf(o);
-    for (const [k, v] of Object.entries({ x: a - 11, y: b - 11, width: 22, height: 22 })) i.setAttribute(k, v);
+    const s = r * 1.22;
+    for (const [k, v] of Object.entries({ x: a - s / 2, y: b - s / 2, width: s, height: s })) i.setAttribute(k, v);
     g.append(i);
-    if (!self) {
+    if (cls === 'close') {
       const t = svg('text', { x: a, y: b + 33, 'text-anchor': 'middle' });
       t.textContent = short(o.name);
       g.append(t);
     }
     return g;
   };
-  here.forEach((o, i) => out.append(node(o, at(SPOTS[i]))));
-  out.append(node(e, [x, y], true));
+  rest.forEach((_, i) => tie('tie', round.all[i]));
+  here.forEach((_, i) => tie('tie near', at(SPOTS[i])));
+  out.append(...rest.map((o, i) => node(o, round.all[i], 10.5, 'more')), ...here.map((o, i) => node(o, at(SPOTS[i]), 18, 'close')), node(e, [0, -6], 24, 'self'));
   return out;
 }
 
