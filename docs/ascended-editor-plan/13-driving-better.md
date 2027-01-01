@@ -1,7 +1,7 @@
 # The Ascended Editor, part 13: driving by orders, its shortcomings mended
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
-plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). All seven are built, DG12 and DG13 after them.**
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). All seven are built, DG12 and DG13 after them; DG14 to DG16 are to do (the owner, 2027-01-01: "Build it").**
 Kept true from here on by Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-29)
@@ -47,6 +47,9 @@ Hours are of a session's own work, not counting the wait for a turn. Each leaves
 | DG11 | Shorter waits, measured first | 3 to 5 |
 | DG12 | A copy opens where its list begins, not at the gate; beside any moon or planet by one order | 1 to 2 |
 | DG13 | The "before" pictures taken once and kept by the tool itself (ND1 of [workflow 17](../workflow/17-nothing-done-twice.md)); built, 2026-12-31 | 1 to 2 |
+| DG14 | Every picture says what it shows, and warns by itself | 3 to 5 |
+| DG15 | A look says what it must show; wrong, it fails at once | 1 to 2 |
+| DG16 | The places of a list sought before any slot is taken | 2 to 4 |
 
 16 to 28 hours. **DG5, DG6 and DG7 first** (6 to 11): they mend what costs the most, and need nothing of the others. DG8 to DG11 can come in any order.
 Each is handed over as it is finished, so that the sessions have it at once.
@@ -203,6 +206,24 @@ Tried on 2026-12-31: six looks on two worlds, the old game opened once; a look m
 - **Cleared**: `<folder>/before` deleted by its session once the piece is merged (workflow 4); deleted earlier, it is taken again.
 
 **It ends when** the same short list run twice opens the old game the first time only, one line added opens it for that line alone, and [the recipe](../../rust/docs/recipes/driving-an-open-copy.md)'s "Before and after" says so.
+
+### DG14 to DG16. No picture of the wrong thing (to do; after the F3 panel and the editor's window)
+
+The owner, 2027-01-01, to Tool - Overview app, which passed it on: runs that take a slot and show the wrong thing are to be prevented, "maybe with a better DG tool, see with Ascended Editor"; then, of
+what follows, "Build it". That session has the jobs' side (`scripts/job.mjs`: a job described; each job checked before it takes its place in line); this one the copy's.
+
+Counted in the lists still kept of the last three days, 190 that take pictures: 452 `look`s, 283 of them at bare coordinates; 101 lists with `shot` and no `look`, 18 of these with no hour; `find` in 5,
+`what` in 4, `expect` in none. Some 35 pictures told as having missed: night, the eye turned wrong, nothing of the kind there, the eye in rock or cloud, something in front.
+
+- **DG14, said unasked**: each `look` and `shot` tells in one line what it shows (the ground's covers, water, sky, by their shares of the view; the nearest thing; the sun's height) and warns: night with no
+  hour asked, the eye under water or ground, a picture nearly black or of one colour. By rays over the ground as `what` casts one, and by the picture read back. What it costs a view is measured first. The
+  eye is never moved from a place somebody named without saying so.
+- **DG15, `shows "sea" "sand"`** after a `look`: not in view, that look has failed, at once, with what is there instead; the list goes on.
+- **DG16, `--scout=<list>`**: the built game reads the list as `--reads` does, and seeks its places with no window and no card: there or not, where, its hours of day; a line for each fault, an exit code. Called
+  by the check before the line, one at a time.
+- **No book of coordinates**: they go stale as the land moves. Lines that find good places are shared (`rust/looks`, done by `do "…"`), the scout telling which no longer hold.
+
+**They end when** a list of five looks, one on a meadow asked for as a beach, one at night, one under the sea, tells these three wrong by itself, before its turn where the places alone tell it.
 
 ## Asked since
 
