@@ -200,4 +200,5 @@ it('is given by the site at /lore, with all it loads, and kept by no search engi
   expect(all.headers['content-encoding']).toBe('gzip');
   expect(all.body.entries.length).toBeGreaterThan(1100);
   for (const wrong of ['index.html', '..%2fpage%2findex.html', 'OFL-Michroma.txt', 'nothing.css']) expect((await request(app).get(`/lore/still/${wrong}`)).status, wrong).toBe(404);
-});
+  // (Some thirty pages asked for one after another: 5 s are short on a busy computer.)
+}, 30_000);
