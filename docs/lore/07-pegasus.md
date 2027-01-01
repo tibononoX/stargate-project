@@ -143,6 +143,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. Its worlds: [here](.
   - *Who is left*: Ronon Dex believed for years that he was the last of them (Atl 2.06). One after another he found a comrade, his old master Kell who sold weapons (Atl 2.06), and three who had been lost on another world on the day of the attack (Atl 4.03).
   - *What the years made*: The three had been broken by the Wraith, and served them (Atl 5.03). Ronon would hear nothing of brotherhood from them, though Tyre pleaded that they were the last of their kind (Atl 5.03).
 - **Solen, Tyre, Ara and Rakai** *(Satedans; also Solen, Tyre, Rakai)*: Ronon's old friends; some had sold themselves for life (Atl 2.06, 4.03, 5.03).
+  - *Solen*: Over a drink he told Ronon Dex that Kell was alive and rich, and where he could be found (Atl 2.06).
+  - *What held Tyre*: The Wraith gave him back life again and again until he could not do without it, then refused it to him because he had let Ronon Dex go; his hands shook for want of it (Atl 5.03).
+  - *How he paid*: He had handed Ronon Dex to the Wraith himself, to be given life again; then he led our people to him (Atl 5.03). He stayed in the Wraith's building, the switch of our explosives in his hand, until they were out, and sent his sword with them (Atl 5.03).
 - **Travelers** *(people; also the Travellers)*: They live in old ships between the stars and never touch ground for long (Atl 4.05, 4.11).
   - *How they live*: They can build no new ships; each that is lost is lost for good, and however few children they allow, there is not room for all (Atl 4.05). They have had to leave some of their own on the ground (Atl 4.05).
   - *What they wanted*: They took Sheppard for his gene, to make an old ship of the Ancients obey (Atl 4.05).
