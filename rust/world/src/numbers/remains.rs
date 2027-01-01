@@ -35,6 +35,11 @@ pub fn sized(kind: usize) -> Option<[f64; 2]> {
 fn woody(kind: Kind) -> bool {
     !matches!(kind, Kind::Palm | Kind::TreeFern | Kind::ColumnCactus | Kind::Bamboo)
 }
+/// Whose wood it is: its woods' commonest tree.
+pub fn wood_of(t: &WorldTrees) -> Option<Kind> {
+    let share = |k: Kind| t.shares.iter().find(|s| s.0 == k).map_or(0.0, |s| s.1);
+    t.species.iter().map(|s| s.0).filter(|k| woody(*k)).max_by(|a, b| share(*a).total_cmp(&share(*b)))
+}
 /// Wood fresh under its bark, before the years grey it.
 const FRESH: [f64; 3] = [0.6, 0.5, 0.36];
 
@@ -61,8 +66,8 @@ pub fn ground_of(map: &GlobeMap, world: &Whose, trees: Option<&WorldTrees>, gree
         place_of(mean, swing, rain, term, least, 0.8)
     });
     let wood = trees.and_then(|t| {
-        let share = |k: Kind| t.shares.iter().find(|s| s.0 == k).map_or(0.0, |s| s.1);
-        let (_, best) = t.species.iter().map(|s| s.0).zip(&t.wholes).filter(|(k, _)| woody(*k)).max_by(|a, b| share(a.0).total_cmp(&share(b.0)))?;
+        let kind = wood_of(t)?;
+        let (_, best) = t.species.iter().zip(&t.wholes).find(|(s, _)| s.0 == kind)?;
         let bark = &best.matter.bark;
         Some(Wood { thick: best.genes.foot, bark: bark.col, under: core::array::from_fn(|i| 0.7 * FRESH[i] + 0.3 * bark.under[i]) })
     });

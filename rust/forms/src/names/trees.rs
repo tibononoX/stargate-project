@@ -9,7 +9,7 @@ use crate::pigment::{Autumn, Guise};
 use crate::species::{Build, Form, Whole};
 use crate::year::Habit;
 
-use super::{Family, Name, Told, Trait, named};
+use super::{Family, Name, Told, Trait, named, sorted};
 
 /// The genera's endings by form (`Form`'s order), all feminine, as Latin's trees are.
 pub const ENDINGS: [&str; 10] = ["ora", "essa", "ara", "anda", "ella", "issa", "una", "ossa", "ica", "usa"];
@@ -47,13 +47,7 @@ fn traits_of_bamboo(s: &Whole, g: &Culms) -> Vec<Trait> {
         ("communis", "Common", 0.02),
         ("vulgaris", "Plain", 0.01),
     ];
-    sorted(all.into())
-}
-/// Those it has, the strongest first.
-fn sorted(all: Vec<Trait>) -> Vec<Trait> {
-    let mut kept: Vec<_> = all.into_iter().filter(|t| t.2 > 0.0).collect();
-    kept.sort_by(|a, b| b.2.total_cmp(&a.2));
-    kept
+    sorted(all)
 }
 
 /// What one would notice of it, the strongest first: its Latin and its plain word, how far it is from the usual, 0 to some 1.
@@ -128,7 +122,7 @@ pub fn traits_of(s: &Whole) -> Vec<Trait> {
         ("communis", "Common", 0.02),
         ("vulgaris", "Plain", 0.01),
     ];
-    sorted(all.into())
+    sorted(all)
 }
 
 /// Its kin, for its genus: by its fronds, its needles, its leaflets or lobes, or a whole leaf; the bamboos' their own.
@@ -162,5 +156,5 @@ pub fn names_of(species: &[&Whole], world: u32) -> Vec<Name> {
 fn told(s: &Whole) -> Told {
     let form = s.form as usize;
     let noun = if s.form == Form::Broad && s.matter.leaf.needles.is_some() { "needlewood" } else { NOUN[form] };
-    Told { genus: 8 * kin(s) + form as u32, ending: ENDINGS[form], noun, traits: traits_of(s) }
+    Told { own: s.seed, genus: 8 * kin(s) + form as u32, ending: ENDINGS[form], noun, traits: traits_of(s) }
 }
