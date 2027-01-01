@@ -55,24 +55,22 @@ Columns read from point to point by a straight line, never by a curve that rests
 
 ## Cost
 
-With the clouds and with `--no-weather`, nine views of world 3000 at 2560 x 1440, RTX 4060 Ti, 2027-01-01 (its passes: `cloudMarch`, `cloudKept`, `cloudCast`, `clouds`):
+With the clouds and with `--no-weather`, world 3000 at 2560 x 1440, RTX 4060 Ti, as they went out with the release (4139383bf, the evening of 2027-01-01; its passes: `cloudMarch`, `cloudKept`, `cloudCast`, `clouds`):
 
-| View | Its passes, ms | Frames a second, with and without |
-|---|---|---|
-| on foot at the gate | 3.5, of which `clouds` 2.7 | 66, 86 |
-| in its wood | 2.6 | 78, 97 |
-| 60 m up, looking at the sky | 2.0 | 103, 131 |
-| 2.5 km up | 1.9 | 69, 80 |
-| 12 km | 2.6 | 68, 84 |
-| small scattered clouds by day, 200 m | 1.8 | 90, 109 |
-| the same, 3.5 km | 1.8 | 81, 96 |
-| the same, 13 km | 2.2 | 63, 74 |
-| 900 km (the flat ones alone) | 2.1 | 100, 128 |
-| 2,500 km (the same) | 4.9 | 61, 93 |
+| View | Its passes, ms | Of which `cloudMarch`, `clouds` | Frames a second, with and without |
+|---|---|---|---|
+| on foot at the gate | 3.5 | 0.6, 2.6 | 64, 81 |
+| in its wood | 2.8 | 1.7, 0.9 | 74, 93 |
+| 60 m up, looking at the sky | 3.0 | 2.0, 0.8 | 92, 131 |
+| 12 km | 3.5 | 2.1, 0.9 | 60, 80 |
+| small scattered clouds by day, 13 km | 1.8 | 0.9, 0.8 | 60, 69 |
+| among storms' tops by day, 6 km (4N 130W) | 3.6 | 2.4, 0.8 | 84, 124 |
+| the same (12N 130W) | 3.5 | 2.3, 0.8 | 85, 122 |
+| under their deck, 200 m (4N 130W) | 4.1 | 3.1, 0.8 | 109, 196 |
 
-**Not timed yet: among storms by day** (the owner had the timings off on 2027-01-01; five places for it, as `--views` has them, hour 1.5 of world 3000's gate: 12S 55W, 4N 130W, 12N 130W and 12N 105W from 6 km, 4N 130W from 200 m).
+**Two views are at 60 with nothing to spare.** Before that day's last mends (a ray's least steps shorter, its past used in every mode) the sky took 2.0, 12 km 2.6, the wood 2.5, the gate 3.3, the small clouds from 13 km 2.2: up to 1 ms more now, in `cloudMarch`. Without the clouds four of the five were 4 or 5 frames a second slower than that morning too, not by them. Not timed again since the morning: 2.5 km up 1.9; the small clouds from 200 m and 3.5 km 1.8; the flat ones alone, 900 km 2.1, 2,500 km 4.9 (61 frames a second, 93 without).
 
-The shade is taken from beside a pixel within 60 m too, no more asked again at each leaf's edge: timed again with it, on foot 3.3 (`clouds` 2.5) at 67 frames a second, in the wood 2.5 (0.9) at 77. **Why `clouds` costs 2.5 on foot at the gate and 0.9 in the wood is not known**: not the shade, which asked at every pixel would be some 0.6. What a lower quality could leave out: the last four of the seven steps towards the sun, the finest shape, the widest window.
+The shade is taken from beside a pixel within 60 m too, no more asked again at each leaf's edge: on foot `clouds` went from 2.7 to 2.5. **Why it costs 2.5 on foot at the gate and 0.9 in the wood is not known**: not the shade, which asked at every pixel would be some 0.6. What a lower quality could leave out: the last four of the seven steps towards the sun, the finest shape, the widest window.
 
 ## State
 
