@@ -21,14 +21,14 @@ The owner, 2027-01-01: "Keep a whole document precisssely for the stargate Lore,
 | 10 | [Ships, weapons, matter](lore/10-ships-and-weapons.md) | What flies, what fires, what it is made of |
 | 11 | [Words and customs](lore/11-words-and-customs.md) | Tongues, rites, faiths, tales that turned out true |
 | 12 | [The gate](lore/12-the-gate.md) | Its rules and its dangers |
-| 13 to 16 | Every episode, in a line: [SG-1, 1 to 5](lore/13-episodes-sg1-1-5.md), [SG-1, 6 to 10](lore/14-episodes-sg1-6-10.md), [Atlantis](lore/15-episodes-atlantis.md), [Universe and the films](lore/16-episodes-universe-and-films.md) | |
+| 13 to 16 | Every episode, in a line: [SG-1, 1 to 5](lore/13-episodes-sg1-1-5.md), [SG-1, 6 to 10](lore/14-episodes-sg1-6-10.md), [Atlantis](lore/15-episodes-atlantis.md), [Universe](lore/16-episodes-universe.md); the three films are SG-1's, in their place in its story | |
 | 17 | [What is not sure](lore/17-what-is-not-sure.md) | Where the show contradicts itself and what we hold; what it never tells |
 
 Beside them: [the worlds of the show](LORE_PLANETS.md), 236 of them; [who ruled which world, era by era](LORE_FACTIONS.md); [the show studied for what the game could take](SHOW_STUDY.md).
 
 ## Marks
 
-`6.04` is SG-1, season 6, episode 4; `Atl 1.01` Atlantis; `Uni 2.12` Universe; `Film 1994`, `Ark`, `Continuum` the films. In one bracket, a number with no name before it follows the one before: (Atl 1.01, 1.15) is twice Atlantis.
+`6.04` is SG-1, season 6, episode 4; `Atl 1.01` Atlantis; `Uni 2.12` Universe; `Film 1994`, `Ark`, `Continuum` SG-1's three films (the owner, 2027-01-01: "all films are tied to SG1"). In one bracket, a number with no name before it follows the one before: (Atl 1.01, 1.15) is twice Atlantis.
 
 ## Which source wins
 

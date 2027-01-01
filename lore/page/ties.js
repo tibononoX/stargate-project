@@ -61,7 +61,10 @@ export function told(e) {
     a.setAttribute('aria-label', `${m}, ${byId.get(lore.episodes[m]).name}`);
     return a;
   };
-  const shows = seasons.filter((s) => s.of.some(([, ms]) => ms.some(lit)));
+  // (The three films are SG-1's: the first before its first season, the two others after its last.)
+  const filmed = (ms) => (ms.some(lit) ? [made('div', 'season films', made('small', '', 'Film'), ...ms.map((m) => (lit(m) ? made('span', '', cell(m), link(lore.episodes[m], byId.get(lore.episodes[m]).name)) : null)).filter(Boolean))] : []);
+  const ofFilms = (s, before) => (s.name === 'SG-1' ? filmed(films.filter((m) => m.startsWith('Film') === before)) : []);
+  const shows = seasons.filter((s) => s.of.some(([, ms]) => ms.some(lit)) || (s.name === 'SG-1' && films.some(lit)));
   const names = [...new Set([...own, ...named].map((m) => lore.episodes[m]))].filter((id) => id && id !== e.id).map((id) => byId.get(id));
   if (!names.length) return [];
   return [
@@ -69,8 +72,7 @@ export function told(e) {
     made(
       'div',
       'told-map',
-      ...shows.map((s) => made('div', 'show', made('b', '', s.name), ...s.of.map(([n, ms]) => made('div', 'season', made('small', '', String(n)), ...ms.map(cell))))),
-      ...(films.some(lit) ? [made('div', 'show', made('b', '', 'Films'), made('div', 'films', ...films.filter(lit).map((m) => link(lore.episodes[m], byId.get(lore.episodes[m]).name))))] : []),
+      ...shows.map((s) => made('div', 'show', made('b', '', s.name), ...ofFilms(s, true), ...s.of.map(([n, ms]) => made('div', 'season', made('small', '', String(n)), ...ms.map(cell))), ...ofFilms(s, false))),
       made('p', 'key', made('i', 'own'), ' a fact of this page', made('i', 'named'), ' named there'),
     ),
     made('p', 'by names', ...names.map((o) => link(o.id, o.name))),

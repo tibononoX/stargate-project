@@ -124,7 +124,10 @@ aside { margin-top: 1.6rem; }
 .season a, .key i { background: var(--teal); }
 .season a.own, .key i.own { background: var(--cyan); }
 .season a:hover { background: #fff; }
-.films { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.season.films { flex-wrap: wrap; gap: 0 0.9rem; padding: 0.15rem 0; }
+.films small { width: auto; margin: 0; }
+.films span { display: flex; align-items: center; gap: 0.4rem; font-size: 0.92rem; }
+.films span a + a { width: auto; height: auto; background: none; line-height: 1.3; }
 .key { display: flex; align-items: center; gap: 0.5rem; color: var(--second); font-size: 0.88rem; }
 .key i.named { margin-left: 0.8rem; }
 .names { margin-top: 0.9rem; }
