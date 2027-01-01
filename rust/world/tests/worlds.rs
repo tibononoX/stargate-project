@@ -17,7 +17,14 @@ fn until(worlds: &mut Worlds, eyes: &[(Id<World>, Eye)], pool: &Pool, mut so: im
     let from = Instant::now();
     while !so(worlds) {
         if from.elapsed() > Duration::from_secs(60) {
-            panic!("it never came: {:?}", worlds.ids().map(|id| worlds.get(id).unwrap().squares.told()).collect::<Vec<_>>());
+            let each = worlds.ids().map(|id| worlds.get(id).unwrap());
+            let stage = |s: &Stage| ["its facts alone", "its map", "its gate", "failed"][match s {
+                Stage::Facts(_) => 0,
+                Stage::Mapped(_) => 1,
+                Stage::Placed(_) => 2,
+                Stage::Failed => 3,
+            }];
+            panic!("it never came: {:?}", each.map(|w| (w.which.seed, stage(&w.stage), w.ready(), w.squares.told())).collect::<Vec<_>>());
         }
         worlds.beat(eyes, pool);
         std::thread::sleep(Duration::from_millis(1));

@@ -333,6 +333,11 @@ impl Year {
     pub fn of(p: &Placed, season: f64) -> Year {
         Year { season, snows: has_water(&p.gate.env) }
     }
+    /// A world's, so many years from the middle of its north's summer, as the moment's light keeps it (`Hour::season`): that told to `of` was taken for how much
+    /// of a summer it was, and snow was sought, and prints kept, by the wrong half of the year (ticket 302).
+    pub fn now(p: &Placed, years: f64) -> Year {
+        Year::at(years, has_water(&p.gate.env))
+    }
     /// So many years from the middle of its north's summer (`Hour::season`).
     pub fn at(years: f64, snows: bool) -> Year {
         Year { season: cos(2.0 * PI * years), snows }

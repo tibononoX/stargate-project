@@ -20,8 +20,38 @@ pub const OTHERS: usize = sim::near::HELD_MOST;
 const GONE_TO: usize = 2;
 /// The most of them with a scene of their own, drawn beside one's own at once (`ahead.rs`).
 pub const SCENES: usize = sim::near::SCENES_MOST;
-/// A world not there in so long never will be.
-pub const LONG: Duration = Duration::from_secs(60);
+/// A world none of whose jobs is done in so long never will be there.
+const LONG: Duration = Duration::from_secs(60);
+/// Nor in so many times that, whatever is still done for it.
+const AT_MOST: u32 = 4;
+/// How long a world is waited for as it is made (`Made::new`), and all of it round the eye with nobody looking (`Flown::settled`): as long as its jobs go on, some done within `LONG`. By the clock alone, a
+/// world beside other programs' work was given up half made, though it lacked nothing but the processor (2026-12-31, four times).
+pub(crate) struct Patience {
+    began: Instant,
+    /// How long its jobs had worked when one was last seen done, and when that was.
+    done: (Duration, Instant),
+    before: Duration,
+}
+impl Patience {
+    pub fn new(pool: &Pool) -> Patience {
+        let (now, worked) = (Instant::now(), pool.worked());
+        Patience { began: now, done: (worked, now), before: worked }
+    }
+    pub fn lasts(&mut self, pool: &Pool) -> bool {
+        self.goes_on(pool.worked(), Instant::now())
+    }
+    fn goes_on(&mut self, worked: Duration, now: Instant) -> bool {
+        if worked != self.done.0 {
+            self.done = (worked, now);
+        }
+        now - self.done.1 < LONG && now - self.began < AT_MOST * LONG
+    }
+    /// How much its jobs had of the processor, for whoever waited in vain.
+    pub fn told(&self, pool: &Pool) -> String {
+        let (worked, went) = ((pool.worked() - self.before).as_secs_f64(), self.began.elapsed().as_secs_f64());
+        format!("its jobs done for {worked:.0} s of the {:.0} its threads had", went * pool.hands() as f64)
+    }
+}
 
 /// Room for all the worlds held at once, each with so many squares.
 fn room(squares: usize, pool: &Pool) -> Worlds {
@@ -45,7 +75,7 @@ impl Made {
     /// `keeper`: who keeps what takes long; none: all is made.
     /// `told`: the step it is at, again and again while it waits (`loading::STEPS`: its maps, then its gate).
     pub fn new(which: Which, (gate, today_s, keeper): (Stand, bool, Option<Keeper>), squares: usize, (pool, told): (&Pool, &mut dyn FnMut(usize))) -> Result<(Made, Arc<Placed>), String> {
-        let from = Instant::now();
+        let mut patience = Patience::new(pool);
         let mut worlds = room(squares, pool).as_today(today_s);
         // (What the Ascended Editor saved, over the code's numbers: none on land held to today's.)
         worlds.saved = crate::saved::built();
@@ -56,8 +86,8 @@ impl Made {
             told(usize::from(worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))));
             worlds.beat(&[], pool);
             pool.rest(1);
-            if from.elapsed() > LONG {
-                return Err("its world is not made".into());
+            if !patience.lasts(pool) {
+                return Err(format!("its world is not made, {}", patience.told(pool)));
             }
         }
         let place = worlds.get(id).and_then(World::placed).ok_or("no world")?.clone();
@@ -168,6 +198,19 @@ impl Made {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Waited for as long as jobs are done, however slowly; not where none is any more, nor for ever.
+    #[test]
+    fn a_world_is_waited_for_while_its_jobs_go_on() {
+        let began = Instant::now();
+        let at = |s: u32| began + s * Duration::from_secs(1);
+        let new = || Patience { began, done: (Duration::ZERO, began), before: Duration::ZERO };
+        let mut slow = new();
+        assert!((1..=4).all(|k| slow.goes_on(k * Duration::from_millis(1), at(50 * k))), "a job done each 50 s");
+        assert!(!slow.goes_on(Duration::from_millis(5), at(240)), "for ever");
+        let mut stuck = new();
+        assert!(stuck.goes_on(Duration::ZERO, at(59)) && !stuck.goes_on(Duration::ZERO, at(60)), "none done any more");
+    }
 
     /// Ticket 265: a ship's neighbours all held, the gate still leads somewhere, and another world still opens.
     #[test]

@@ -357,3 +357,30 @@ fn the_highest_land_round_a_place_is_no_less_than_any_of_it() {
     }
     println!("{asked} asked; up to {looser:.0} m over the land under one");
 }
+/// A land told to hold fewer pages (a small card's, ticket 293) holds no more than those; where it has none of its own for a quarter, a coarser one is read over
+/// the same ground: none is left without any that had one with all of them.
+#[test]
+fn a_land_of_fewer_pages_reads_coarser_ones() {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, id, p) = opened(&pool);
+    let (eye, on) = over(&p, 12_000.0, [[1.0, 0.0, -1.03, 0.0], [-1.0, 0.0, -1.03, 0.0], [0.0, 1.0, -0.58, 0.0], [0.0, -1.0, -0.58, 0.0]]);
+    let [all, half] = [world::pieces::PAGES, world::pieces::PAGES / 2].map(|pages| {
+        let mut land = Land::new(&p, Detail { pages, ..Detail::default() });
+        land.hurried = true;
+        let (from, mut beats) = (Instant::now(), 0u32);
+        while beats < 4 || land.waiting() > 0 {
+            worlds.beat(&[(id, on)], &pool);
+            land.beat(&p, &worlds.get(id).unwrap().squares, &eye, 100.0 + f64::from(beats) / 60.0, 16);
+            worlds.also(id, &land.wanted);
+            beats += 1;
+            assert!(from.elapsed() < Duration::from_secs(120), "{pages}: {} wait; {:?}", land.waiting(), land.paged());
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert!(land.paged().room == pages && land.pages_room() == pages, "{:?}", land.paged());
+        land.quarters[..land.fine].iter().zip(&land.pages_of).map(|(q, of)| (whose(q), of[0])).collect::<std::collections::HashMap<_, _>>()
+    });
+    let own = |of: &std::collections::HashMap<_, u32>| of.values().filter(|n| **n & 0x8000 != 0).count();
+    assert!(own(&half) < own(&all), "it wants no more than half of them here: {} and {}", own(&half), own(&all));
+    let without = all.iter().filter(|(q, n)| **n != 0 && half.get(*q) == Some(&0)).count();
+    assert_eq!(without, 0, "without any, of {}", all.len());
+}

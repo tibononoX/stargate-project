@@ -211,7 +211,7 @@ pub fn waits(f: &Flown) -> Option<String> {
         return Some("this world, made again from what was saved".into());
     }
     let mut all: Vec<&str> = f.waited().iter().filter(|w| w.0).map(|w| w.1).collect();
-    if f.ships_wait() {
+    if f.ships_wait() && !all.contains(&"its ships") {
         all.push("its ships");
     }
     if f.clouded.waits() {

@@ -26,6 +26,8 @@ pub struct Mapped {
     pub planes: Planes,
     /// Those who read its ground (`reads`), while nobody does.
     readers: Spare<Ground>,
+    /// The frame's own (`frame_reads`).
+    frames: Spare<Ground>,
 }
 impl Mapped {
     /// What its ground is painted of: its stone (rules' `Rock`, in its order: `u_paint_rock`); whether things grow on it, 1 or 0 (`u_paint_life`).
@@ -40,11 +42,15 @@ impl Mapped {
         let f = &facts;
         let (map, plan) = globe_plan(&f.env, f.seed, &f.body, f.system.star.age, size, &f.orbit, crew.0);
         let planes = Planes::new(&map, &plan, crew);
-        Mapped { facts, map, plan, planes, readers: Spare::default() }
+        Mapped { facts, map, plan, planes, readers: Spare::default(), frames: Spare::default() }
     }
     /// A reader of its ground, for as long as `f` lasts: none kept but by the map, so they go with it.
     pub(super) fn reads<T>(&self, f: impl FnOnce(&mut Ground) -> T) -> T {
         self.readers.lent((READERS, |_| true), || Ground::new(self.map.size), f)
+    }
+    /// The same for the frame, one thread: one of its own, or with all of them at work for jobs it would have another made, 8 MB, in the middle of a frame.
+    pub(super) fn frame_reads<T>(&self, f: impl FnOnce(&mut Ground) -> T) -> T {
+        self.frames.lent((1, |_| true), || Ground::new(self.map.size), f)
     }
     /// How its land is carved: none of it where it is held to today's.
     pub fn carved(&self) -> Carved {

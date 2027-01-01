@@ -15,7 +15,7 @@ use world::worlds::{Eye, Which};
 use crate::card::Card;
 use crate::fly::WIDE;
 use crate::lent::lent;
-use crate::made::{LONG, Made};
+use crate::made::{Made, Patience};
 use crate::open;
 use crate::start::From;
 
@@ -23,33 +23,6 @@ use crate::start::From;
 pub(crate) const REACH: f64 = 4.2353;
 /// A part of a beat timed: its name, when it began, how long it took.
 pub type Timed = (&'static &'static str, Instant, Duration);
-/// The near ground kept (`draw::rings`) holds its colours as the season had them: painted again once its year has turned by so much (as life
-/// goes, every half an hour on the shortest year, 20 days; its tiles four a frame, the land worked out at each pixel meanwhile).
-const SEASON_STEP: f64 = 1e-3;
-
-/// Whether the near ground kept is to be painted again: painted when its year stood at `was`, it stands at `now` (its share, 0 to 1).
-fn season_turned(was: Option<f64>, now: f64) -> bool {
-    was.is_some_and(|w| {
-        let d = (now - w).rem_euclid(1.0);
-        d.min(1.0 - d) > SEASON_STEP
-    })
-}
-/// Whether the near ground kept lies on another chart than this one, `kept` the last it was told of: a jump lays it anew, and what is kept by its place on
-/// it would be shown at the new place, the last one's (cobbles, sand and grass in squares round the eye, 2026-12-23).
-pub(crate) fn chart_laid(kept: &mut Option<Chart>, chart: Chart) -> bool {
-    kept.replace(chart).is_some_and(|c| c != chart)
-}
-/// As the season turns (`kept`, the season last kept), the near ground kept painted again (the owner, 2026-12-21, "Phase 4 leftover (repainted as
-/// seasons), needs to be done"). Whether it turned: what else is made again with it.
-pub(crate) fn season(kept: &mut Option<f64>, season: f64, scene: &mut Scene) -> bool {
-    let turned = season_turned(*kept, season);
-    if turned {
-        scene.ground_anew();
-        *kept = Some(season);
-    }
-    kept.get_or_insert(season);
-    turned
-}
 /// What hands ask in a beat: to the right, up, ahead, each from -1 to 1; by how much faster.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Hands {
@@ -160,6 +133,8 @@ pub struct Flown {
     pub creepers: Option<(f64, Option<u32>)>,
     /// How fine the land is drawn, as the player's graphics set it.
     detail: Detail,
+    /// Its card is a small one (`Card::is_small`): less is held (`screened::Gets`).
+    pub(crate) small: bool,
     /// Where its year stood when the near ground kept was last painted whole again.
     pub(crate) kept_season: Option<f64>,
     pub(crate) kept_on: Option<Chart>,
@@ -278,7 +253,8 @@ impl Flown {
             which = another;
         };
         told(2, 0.0);
-        let mut over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
+        let detail = crate::screened::at_first(card.is_small());
+        let mut over = Over::new(place.clone(), Land::new(&place, detail)).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
         told(3, 0.0);
         let mut scene = scene_of(card, pool, &over, window, trust.clone())?;
@@ -290,7 +266,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, own: from.own.or(from.first.is_some().then_some(which.seed)), land_made: Default::default(), allowed: Default::default(), shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false, points: None };
+        let mut flown = Flown { marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, own: from.own.or(from.first.is_some().then_some(which.seed)), land_made: Default::default(), allowed: Default::default(), shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail, small: card.is_small(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false, points: None };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
         // (Its gate and its near ground's room meanwhile too: 0.3 s of the first frame shown, 2026-12-31.)
@@ -628,13 +604,14 @@ impl Flown {
         self.caved.from_under(self.eye_there(), &mut self.over, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
-        self.ringed.beat((card, pool), scene, (self.high(), view.narrowest()))?;
+        let near = crate::ringed::Near { ringed: &mut self.ringed, forest: &mut self.forest, leaving: &mut self.others.leaving, small: self.small };
+        near.beat((card, pool), scene, (self.at.y - self.over.under.high, view.narrowest()))?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
         card.queue.laps.lap(encoder, "the sky's tables");
         // (The land baked for afar: this beat's pages, its table.)
         scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
         card.queue.laps.baked(encoder, self.land_counted(scene));
-        if season(&mut self.kept_season, self.over.light.hour.season, scene) {
+        if crate::ringed::season(&mut self.kept_season, self.over.light.hour.season, scene) {
             self.over.land.afar.anew();
         }
         self.clouds_beat((card, pool), scene, encoder, s)?;
@@ -717,17 +694,18 @@ impl Flown {
 
     /// All it wants waited for: its land whole, its light read back, the eye settled.
     pub fn settled(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
-        let from = Instant::now();
         let mut come = crate::loading::Forward::default();
+        let mut patience = Patience::new(pool);
         pool.all_hands(true);
         // (Its trees first, grown on the pool's threads.)
-        while !self.bare && (self.forest.waits() || self.creepers_wait()) && from.elapsed() < LONG {
+        while !self.bare && (self.forest.waits() || self.creepers_wait()) && patience.lasts(pool) {
             self.forest.taken(card, scene);
             self.waits_told(card, &mut come);
             std::thread::sleep(Duration::from_millis(1));
         }
         // (The land its own while after the trees: grown slowly, with the processor busy, they had taken all of it, and the land failed at once.)
         let from = Instant::now();
+        let mut patience = Patience::new(pool);
         let mut still = 0;
         self.whole = true;
         while still < 40 {
@@ -745,10 +723,10 @@ impl Flown {
             let waiting = self.waited();
             // (Its clouds too, which no loading screen waits for: they come in on their own as one plays.)
             still = if self.clouded.waits() || waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
-            if from.elapsed() > LONG {
+            if still == 0 && !patience.lasts(pool) {
                 pool.all_hands(false);
                 let what: Vec<&str> = waiting.iter().filter(|w| w.0).map(|w| w.1).collect();
-                return Err(format!("not settled in {} s: {} still wait ({} pieces; its clouds {}; its trees: {}; {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.clouded.waits_for(scene), self.forest.waits_for(), self.over.land.told()));
+                return Err(format!("not settled in {:.0} s, {}: {} still wait ({} pieces; its clouds {}; its trees: {}; {})", from.elapsed().as_secs_f64(), patience.told(pool), what.join(", "), self.over.land.waiting(), self.clouded.waits_for(scene), self.forest.waits_for(), self.over.land.told()));
             }
         }
         self.whole = false;
@@ -771,30 +749,4 @@ fn moment_told(moment: &mut Moment, o: &crate::switching::Others, bodies: impl I
     crate::reference::every_level(moment, reference);
     let apart = |id: usize| o.beside.iter().any(|b| b.shown && b.id as usize == id) && o.laid.iter().flatten().any(|l| l.0 as usize == id);
     moment.apart(bodies.enumerate().filter(|(_, b)| b.is_some_and(apart)).map(|(k, _)| k));
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Painted again once its year has turned by a thousandth, either way, across the year's end too; not before.
-    #[test]
-    fn the_ground_kept_is_painted_again_as_the_season_turns() {
-        assert!(!season_turned(None, 0.3));
-        assert!(!season_turned(Some(0.3), 0.3005));
-        assert!(season_turned(Some(0.3), 0.3015));
-        assert!(season_turned(Some(0.3), 0.2985));
-        assert!(!season_turned(Some(0.9998), 0.0003));
-        assert!(season_turned(Some(0.9995), 0.0010));
-    }
-    /// Begun again on another chart, once; not on the same one, nor the first time.
-    #[test]
-    fn the_ground_kept_is_painted_again_on_another_chart() {
-        let (gate, radius) = (Chart::default(), 6.0e6);
-        let mut there = gate;
-        assert!(there.follow(&mut At { up: [0.6, 0.8, 0.0], y: 2.0, yaw: 0.0, pitch: 0.0, roll: 0.0 }, radius));
-        let mut kept = None;
-        assert!(!chart_laid(&mut kept, gate) && !chart_laid(&mut kept, gate));
-        assert!(chart_laid(&mut kept, there) && !chart_laid(&mut kept, there));
-    }
 }
