@@ -51,7 +51,7 @@ pub fn clock(t: f64, w: &mut Words) -> &'static str {
     let s = t.max(0.0).round() as u64;
     let (figure, unit) = match s {
         ..60 => (write!(w, "{s}"), "s"),
-        ..3600 => (write!(w, "{}:{:02}", s / 60, s % 60), "min"),
+        60..3600 => (write!(w, "{}:{:02}", s / 60, s % 60), "min"),
         _ => (write!(w, "{}:{:02}", s / 3600, (s % 3600) / 60), "h"),
     };
     let _ = figure;

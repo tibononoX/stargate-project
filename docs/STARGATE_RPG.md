@@ -15,6 +15,7 @@ Marked: **[owner]** their words or their yes; [proposed] ours, waiting for their
 - **[owner] A galaxy that lives by itself**: "a proper Background Simulation for the galaxy's power etc and tbh that's a feature we'll need, inspired from Elite Dangerous, which players can interact with".
 - **[owner] The main story is personal**: "more like a "personal thing", maybe able to be player in coop or not, or just a solo mode altogether. Remember online play will be an option". So the game is whole with no server.
 - **[owner] Some 4X**: "to a limited and lore friendly level ofc".
+- **[owner] An encyclopedia in the game**: "probably with discoverable entries as the player explores and interact with the world/lore". Its text is [the lore](LORE.md); how it fills: [35, part 8](rust-plan/35-the-first-loop/08-the-encyclopedia.md).
 
 ## What we propose, for each
 

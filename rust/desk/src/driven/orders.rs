@@ -210,7 +210,7 @@ fn pad(named: &str) -> Result<super::Pad, String> {
             p.sticks[2 * k..2 * k + 2].copy_from_slice(&at.map(|v| v.clamp(-1.0, 1.0)));
         } else {
             let is = |b: &&str| b.replace(' ', "-").eq_ignore_ascii_case(part);
-            p.down.push(ui::controls::PAD_BUTTONS.iter().position(|b| is(&b)).ok_or(format!("no button of a controller named \"{part}\""))?);
+            p.down.push(ui::controls::PAD_BUTTONS.iter().position(is).ok_or(format!("no button of a controller named \"{part}\""))?);
         }
     }
     Ok(p)
@@ -386,7 +386,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             Order::Sounds(w.rest(), to.into())
         }
         "stay" => Order::Stay(60.0 * w.needed("how many minutes").and_then(|m| if m > STAYS { Err(format!("{m} minutes: {STAYS} at the most")) } else { Ok(m) })?),
-        "stop" => Some(Order::Stops).filter(|_| w.rest().join(" ") == "at the first").ok_or("stop at the first?")?,
+        "stop" => (w.rest().join(" ") == "at the first").then_some(Order::Stops).ok_or("stop at the first?")?,
         "help" => Order::Help,
         "close" => Order::Close,
         _ => match crate::commands::read(&first, &mut w) {
