@@ -528,10 +528,7 @@ impl Pool {
 
     /// So many jobs done by the one who asks: where there are no threads (a page without them).
     pub fn help(&self, jobs: usize) -> usize {
-        (0..jobs).map_while(|_| self.shared.pop(0, 4)).fold(0, |n, (job, _)| {
-            Shared::run(job);
-            n + 1
-        })
+        (0..jobs).take_while(|_| self.shared.pop(0, 4).map(|(job, _)| Shared::run(job)).is_some()).count()
     }
     /// The same, for so many ms, or till none is left; nothing where it has threads.
     pub fn lend(&self, ms: u64) {
