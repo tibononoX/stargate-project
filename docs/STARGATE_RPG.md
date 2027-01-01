@@ -6,6 +6,8 @@ Marked: **[owner]** their words or their yes; [proposed] ours, waiting for their
 ## What the owner wants
 
 - **[owner] Addresses are found in the world**: "I do like the idea of discovering planets addresses in world, yes".
+- **[owner] That comes first**: "you'd start on a planet, and have to explore nearby stuff to find out / Not humans NPCs for now", an empty address book, worlds without ships and ships found stranded. Its plan: [34, gates to find](rust-plan/34-gates-to-find.md).
+- **[owner] Destiny's way of playing is for later**: "sounds nice but we'll keep it for later".
 - **[owner] Places and jobs**: "a much more expanded version of Starfield's POI systems and its radiant quests boosted in quality and variety".
 - **[owner] Consequences**: "Maybe with some real consequences and NPCs that remembers you", as in a Lord of the Rings game (the owner notes it is patented) and Kenshi.
 - **[owner] One's own life**: "You'd be a character in the stargate world, living your own story, you wouldn't be special etc unless we decide to do a "main quest" like Starfield would (joining the SGC for example etc)".
@@ -43,18 +45,38 @@ Two layers, which settle who shares what:
 **4X, the little that suits it**: *explore* is the addresses; *expand*, an outpost or worlds won as friends, a handful; *exploit*, a mine, a trade route; *exterminate*, no: one drives a garrison out, one does not conquer. You lead a cell, a
 camp, a village's trust, never an empire, and late in one's story. Nobody has to.
 
+## Atlantis and Universe [proposed]
+
+The owner, 2027-01-01: "How could we implement the Atlantis and Universe part of this into the game tho?" Ours: **not two more maps, but two other ways to play on the same planets.** The show's facts here are from memory [M]; the
+transcripts' session checks them.
+
+| | Milky Way | Pegasus (Atlantis) | Destiny (Universe) |
+|---|---|---|---|
+| **The game it is** | An RPG of rival powers | An expedition far from home, holding one city | A ship that decides where it stops, and a countdown |
+| **What presses** | Wars between the powers | The Wraith, who come, take people and go back to sleep | Air, water, food, power; the ship leaves without you |
+| **Its simulation** | Who holds which world | Herds and hunters: how many live on a world, who was culled, who hides how advanced they are | None: each stop is new, and left for good |
+| **How one gets there** | From the start | An address of eight signs, and the power to dial it | Nine signs, from a world with enough power, one way |
+| **New to make** | Places, people | Its gate and DHD, the city, the Wraith, its own worlds | Its gate, which turns whole, and the ship's inside |
+
+- **They are the two greatest addresses to find.** Nobody is told they exist: pieces of them lie in the Milky Way's ruins.
+- **Destiny is the smaller of the two to make**: no peoples, no powers, no memory; our made worlds are what it needs, a new one each time. One goes through, reads the land to find what the ship lacks (ice, lime, a plant), and is
+  back before the clock ends. Alone or with friends; a run one can lose.
+- **Atlantis is the larger**: a second living galaxy, a city to draw. After the Milky Way's works, by the same code with other rules.
+- **The dates**: the show reaches Atlantis in 2004 and Destiny in 2009. Since our galaxy goes its own way from its beginning, whoever finds the address first goes first.
+
 **What we have for it**: land, weather, suns, volcanoes (planned) that follow rules; who ruled which worlds, in seven eras ([LORE_FACTIONS](LORE_FACTIONS.md), as data, unused); 126 ideas and fifteen rules for a story
 ([SCENARIOS](SCENARIOS.md), [STORY_STUDY](STORY_STUDY.md)); spoken voices looked at ([the sound, 13](rust-plan/21-the-sound/13-spoken-voices.md)); playing together, agreed. **What we have not**: buildings, people who live
 somewhere, things to carry ([the person](rust-plan/30-the-person.md)), harm (put off by the owner, 2026-12-28), anything that keeps what a player did.
 
 ## An order [proposed]
 
-1. **Places with nobody in them**: ruins, an address found, a gate that can fail, a thing to carry. Worth playing alone, and it tries the places' maker.
+1. **Places with nobody in them**: addresses to find first ([plan 34](rust-plan/34-gates-to-find.md)), then ruins, a gate that can fail, a thing to carry. Worth playing alone, and it tries the places' maker.
 2. **Jobs**, and a world that keeps what was done.
 3. **One village**, a dozen people who remember.
 4. **The living galaxy**: first run unseen and read on the map alone, to tune it; then felt on the ground. Groups to join.
 5. **The main story**, alone or with friends.
 6. **An outpost of one's own**, and the rest of the 4X.
+7. **Destiny** as a way of playing of its own; **Pegasus** after it.
 
 ## Still open
 

@@ -60,7 +60,7 @@ before it, such as an address held by each canon world. Each server has its own 
 made from it by the server, never written in the code. If a player ever knows thousands of them, the planet list sent at each load
 (0.9 kB a planet) should keep to names and addresses. A draft to think over
 together: docs/GATE_SYSTEM.md (what an address means, where the gates are, a galaxy map, clues by roads and by sheets, twin
-gates). Waits on: the owner's word.
+gates). **Asked for on 2027-01-01**: [rust-plan 34](../rust-plan/34-gates-to-find.md).
 
 ### Chat kept in the database (REBUILD_PLAN, "Out of scope until parity ships")
 Today the last 1,500 messages live in the server's memory, lost at a restart. Keeping them changes what the site
