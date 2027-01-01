@@ -173,12 +173,12 @@ fn where_cracks_are() {
                     ground.hold(world.placed().unwrap(), d, |k| world.squares.get(k))
                 });
                 let bed = ground.bed(worlds.get(id).unwrap().placed().unwrap(), d);
-                if let Some(before) = was.len().checked_sub(2).map(|k| was[k]) {
-                    if (bed - before).abs() > 5.0 {
-                        walls += 1;
-                        fall = fall.max((bed - before).abs());
-                        first.get_or_insert(world::other_world::lat_lon_on_planet(3000, map).map(f64::to_degrees));
-                    }
+                if let Some(before) = was.len().checked_sub(2).map(|k| was[k])
+                    && (bed - before).abs() > 5.0
+                {
+                    walls += 1;
+                    fall = fall.max((bed - before).abs());
+                    first.get_or_insert(world::other_world::lat_lon_on_planet(3000, map).map(f64::to_degrees));
                 }
                 was.push(bed);
             }
@@ -187,7 +187,7 @@ fn where_cracks_are() {
             }
         }
     }
-    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.sort_by_key(|f| std::cmp::Reverse(f.0));
     for (walls, fall, [lat, lon]) in found.iter().take(12) {
         println!("{lat:.6},{lon:.6}: {walls} steep steps along its line, {fall:.1} m at the most");
     }

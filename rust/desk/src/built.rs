@@ -85,7 +85,7 @@ fn commit_at(log: &str, moment: u64) -> Option<(String, u64)> {
         let at = last.nth(1)?.parse().ok()?;
         Some((who.split(' ').nth(1)?.get(..8)?.to_string(), at))
     };
-    log.lines().filter_map(each).filter(|c| c.1 <= moment).last()
+    log.lines().filter_map(each).rfind(|c| c.1 <= moment)
 }
 /// Whether a source was written between the two (a merge writes its files a moment before git notes it).
 fn changed(root: &Path, from: u64, to: u64) -> bool {

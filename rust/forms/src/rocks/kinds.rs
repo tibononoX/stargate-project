@@ -102,7 +102,7 @@ impl Way {
     pub fn heaped(self, nth: usize) -> bool {
         match self {
             Way::Fallen | Way::Lava | Way::Crater => nth % 3 == 2,
-            Way::Block => nth % 3 != 0,
+            Way::Block => !nth.is_multiple_of(3),
             _ => false,
         }
     }

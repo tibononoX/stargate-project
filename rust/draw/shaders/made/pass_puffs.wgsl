@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, horizon, made/blocks, made/flora, made/groundPaint, made/inputs
+//! uses: bound, horizon, made/blocks, made/flora, made/groundPaint, made/inputs, puffs_told
 
 var<private> v_at: vec3f;
 
@@ -26,7 +26,7 @@ fn main_() {
   if (!tuft && dot(n, eye) < -0.3) {
     discard;
   }
-  if (pff.u_pass == 0 && !tuft && !frays && !tears && !melts && pff.u_deep.z <= 0.0 && (pff.u_look.z <= 0.0 || turned < mix(1.3, 0.82, pff.u_look.z) - 0.05 - 1.3 * pff.u_look.z)) {
+  if (!PUFFS_LIT_ && !tuft && !frays && !tears && !melts && pff.u_deep.z <= 0.0 && (pff.u_look.z <= 0.0 || turned < mix(1.3, 0.82, pff.u_look.z) - 0.05 - 1.3 * pff.u_look.z)) {
     cover_puffs = vec4f(1.0);
     o = vec4f(0.0);
     return;
@@ -37,7 +37,7 @@ fn main_() {
   if (tuft && thin < -1.58) {
     discard;
   }
-  let grain: bool = pff.u_pass == 1 || (!tuft && (melts || pff.u_deep.z > 0.0 || pff.u_look.z > 0.0));
+  let grain: bool = PUFFS_LIT_ || (!tuft && (melts || pff.u_deep.z > 0.0 || pff.u_look.z > 0.0));
   // Fine streaks, the way it goes.
   var fine: f32 = 0.0;
   var a: f32 = 0.5;
@@ -63,12 +63,12 @@ fn main_() {
   var fade: f32 = 1.0;
   var whole: f32 = select(1.0, 1.0 - smoothstep(-0.05, 0.05, turned - mix(1.3, 0.82, pff.u_look.z) + 1.3 * pff.u_look.z * fine), pff.u_look.z > 0.0);
   // (Into flakes, its edges first.)
-  if (pff.u_pass == 0 && pff.u_deep.z > 0.0) {
+  if (!PUFFS_LIT_ && pff.u_deep.z > 0.0) {
     whole *= smoothstep(-0.05, 0.05, 1.1 * clumps + 0.7 * fine - 0.5 * (1.0 - abs(dot(dome, eye))) + 1.05 - 1.9 * pff.u_deep.z);
   }
   // Its foot goes over into the event horizon flake by flake.
   if (pff.u_melts > 0.0) {
-    if (pff.u_pass == 0) {
+    if (!PUFFS_LIT_) {
       whole *= mix(smoothstep(-0.08, 0.08, v_at.z / pff.u_melts - 0.45 + 1.3 * clumps + 0.5 * fine), 1.0, aside);
     }
     // (Seen from all round, it is the disc's own colours there: only its very rim, lying on it, fades.)
@@ -77,18 +77,18 @@ fn main_() {
   if (pff.u_shell.x > 0.0) {
     // Ragged, thinning out as it goes.
     foam = vec3f(v_tuft.x * 0.55 * pff.u_spray.y, v_tuft.y * 0.95 * pff.u_spray.y, v_tuft.w * 61.0 + 0.5 * v_tuft.z);
-    if (pff.u_pass == 0) {
+    if (!PUFFS_LIT_) {
       whole = smoothstep(-0.24, 0.24, 1.35 * billow(foam) + thin) * aside;
     }
-  } else if (pff.u_pass == 0 && frays) {
+  } else if (!PUFFS_LIT_ && frays) {
     // Its own edges frayed as they turn away.
     whole *= mix(1.0, 1.0 - smoothstep(-0.06, 0.06, turned - 0.93 + 0.9 * min(1.0, pff.u_shell.y * 2.0) * (0.5 - foamAt(foam * 1.5 * pff.u_spray.y + 11.0))), aside);
   }
   // A tongue, a crest frays towards its tip.
-  if (pff.u_pass == 0 && tears && !tuft) {
+  if (!PUFFS_LIT_ && tears && !tuft) {
     whole *= smoothstep(-0.1, 0.1, billow(foam * vec3f(1.7, 1.7, 1.2) + 31.0) + 0.75 - outline * max(pff.u_torn * (0.35 + 1.1 * v_spike) * step(0.05, v_spike), pff.u_sides.w * (0.35 + 1.2 * v_side) * step(0.05, v_side)));
   }
-  if (pff.u_pass == 0) {
+  if (!PUFFS_LIT_) {
     if (whole < 0.02 || fade < 0.004) {
       discard;
     }
