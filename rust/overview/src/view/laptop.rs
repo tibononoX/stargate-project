@@ -1,7 +1,7 @@
 //! The laptop's place, over the network (the owner, 2026-12-29: "show a separate "over network" turn slot, with its status (connected or not etc)").
 use super::{Read, Slot, slot};
 use crate::clock::since;
-use crate::read::laptop::{Laptop, Link, Takes};
+use crate::read::laptop::{CARD, Laptop, Link, Takes};
 use crate::read::turns::{Done, Ticket};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -35,7 +35,7 @@ pub fn far(r: &Read, now: i64) -> Option<Far> {
 fn idle(l: &Laptop, next: &[Ticket]) -> Option<Empty> {
     let beside = |t: &Ticket| match () {
         _ if t.far == Some(Takes::Whole) && !l.jobs.is_empty() => Some(Empty::Locked("the next one needs all its memory".into())),
-        _ if t.far == Some(Takes::Card) && l.jobs.iter().any(|j| j.far == Some(Takes::Card)) => Some(Empty::Locked("the next one draws, as the job there does: one at a time".into())),
+        _ if l.jobs.iter().any(|j| matches!((t.far, j.far), (Some(a), Some(b)) if !a.beside(b))) => Some(Empty::Locked("its graphics card does not hold the next one beside the job there".into())),
         _ => None,
     };
     // (One that must wait there holds back nobody, `free` of scripts/laptop.mjs: locked, where all of them must; by the first.)
@@ -57,7 +57,8 @@ pub enum Empty {
 pub fn may(takes: Takes) -> &'static str {
     match takes {
         Takes::Little => "Can run on the laptop",
-        Takes::Card => "Can run on the laptop, beside a job that does not draw: its graphics card holds one that does",
+        Takes::Card(CARD) => "Can run on the laptop, beside a job that does not draw: it may need all its graphics card",
+        Takes::Card(_) => "Can run on the laptop, beside another as far as its graphics card holds both",
         Takes::Whole => "Can run on the laptop, with nothing beside it: it needs all its memory",
     }
 }

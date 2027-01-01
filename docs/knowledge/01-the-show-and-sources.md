@@ -6,10 +6,12 @@ Part of [KNOWLEDGE](../KNOWLEDGE.md), the way in to all we gathered: find your r
 
 | What | Where |
 |---|---|
+| **The lore, our encyclopedia**: every people, person, device, ship, weapon, word, rule of the gate and episode, one line each with its episodes; where the show contradicts itself, what it never tells. The reference, looked at first | [LORE](../LORE.md), its volumes in [lore/](../lore/) |
 | **Canon planets**: 236 worlds with a gate; counts, sources, glyph names, addresses that clash | [lore-planets/01](../lore-planets/01-in-short.md) |
 | The Milky Way's 183, world by world (address, land, sky, air) | [lore-planets/02](../lore-planets/02-milky-way-183.md) |
 | Pegasus, Ida, Destiny's galaxies; other canon addresses; what was left out; what the game uses | [lore-planets/03](../lore-planets/03-pegasus-47.md) |
 | [LORE_PLANETS](../LORE_PLANETS.md), as data | [lore.ts](../../packages/shared/src/lore.ts), [loreWorlds.ts](../../packages/shared/src/loreWorlds.ts) |
+| **The lore's timeline**, from the gates' makers to 2011: each date with its episode, where sources disagree, how old a ruin is by who built it, what it gives our places | [LORE_TIMELINE](../LORE_TIMELINE.md) |
 | **Who ruled what**: the powers, their worlds, seven eras (as data: [loreFactions.ts](../../packages/shared/src/loreFactions.ts)) | [LORE_FACTIONS](../LORE_FACTIONS.md) |
 | **Naming the planets** in the show's way (P3X-421): what the show does, how many names there are, the owner's code, only what is known before going through (a proposal, not built): worlds with a gate alone | [PLANET_NAMES](../PLANET_NAMES.md) |
 | **Naming the stars, the other planets and the moons**, as a catalogue made on Earth would; the galaxy's 24 sectors (built) | [STAR_NAMES](../STAR_NAMES.md) |

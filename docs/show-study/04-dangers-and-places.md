@@ -144,6 +144,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
   over the drop (Atl 4.16).
 - **The works under the village**: twelve pods counted, and then a second room. A gallery comes up in the village's own well (Atl 5.07).
 - **The shrine behind the waterfall**: one day of clear mind for the old who forget, and then death. Peoples all over that galaxy know of it, and why it works nobody does: it is a stone with rays in it (Atl 5.06).
+- **Searched many times by both sides, and never found**: under the trees one flat slab with sharp corners sounds hollow. Steps, a tunnel lined with stone, roots, a fall of rock, then the room and its chest (Ark).
+- **The wrong chest first**: days of digging, a lid that will not open, and inside, scrolls that fall to dust at a touch (Ark).
+- **A cave walled up by those who were forbidden to write**: the whole story of their god on its walls, and the address home (Film 1994).
 
 ## Creatures
 

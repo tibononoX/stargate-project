@@ -112,7 +112,7 @@ Worlds without a known Stargate, or only mentioned:
 |---|---|
 | Adara II | No Stargate: reached by Asgard ship (the Stargate Wiki lists it off the gate network). |
 | Ardena | Not known to have a Stargate (the Talthuns flew there). |
-| Celestis | In the Ori galaxy; no Stargate shown. |
+| Celestis | In the Ori galaxy; no Stargate shown. A wooded plateau on a dead volcano, snowy mountains, a muddy plain with the city ("The Ark of Truth"). |
 | Crashdown planet | Reached by shuttle; no Stargate. |
 | Eden | Reached by shuttle; no Stargate known. |
 | Enkaran homeworld | Off the gate network (Stargate Wiki). |

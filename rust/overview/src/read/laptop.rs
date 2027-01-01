@@ -225,14 +225,24 @@ pub fn names(dir: &Path, all: &BTreeMap<String, String>) -> std::io::Result<()> 
 pub fn switch(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
     super::turns::put_there(dir, OFF, !on, now)
 }
-/// What a job takes of the laptop's memory: beside any other; beside one that does not draw; all of it (`draws`, `big` of scripts/laptop.mjs).
+/// What a job takes of the laptop's memory: beside any other; so many MB of its card, all of it where it was never measured; all of it (`draws` and `card`, `big` of scripts/laptop.mjs).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Takes {
     Little,
-    Card,
+    Card(u32),
     Whole,
+}
+/// The laptop's card whole, MB, and what jobs there at once may take of it together (`CARD_MB` of scripts/laptopCard.mjs).
+pub const CARD: u32 = 4096;
+const TOGETHER: u32 = 3000;
+impl Takes {
+    /// Whether the card holds both (the owner, 2027-01-01: two light ones go together).
+    pub fn beside(self, other: Takes) -> bool {
+        !matches!((self, other), (Takes::Card(a), Takes::Card(b)) if a + b > TOGETHER)
+    }
 }
 /// The same of a ticket; none, it cannot go there.
 pub(super) fn takes(v: &Value) -> Option<Takes> {
-    [("big", Takes::Whole), ("draws", Takes::Card), ("far", Takes::Little)].into_iter().find(|(key, _)| yes(v, key)).map(|t| t.1)
+    let card = v.get("card").and_then(Value::as_u64).map_or(CARD, |mb| mb.min(u64::from(CARD)) as u32);
+    [("big", Takes::Whole), ("draws", Takes::Card(card)), ("far", Takes::Little)].into_iter().find(|(key, _)| yes(v, key)).map(|t| t.1)
 }

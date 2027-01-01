@@ -240,9 +240,9 @@ export function tells(dir, id, now = Date.now, began = now()) {
     line = lines.pop().slice(-2000);
     let any = false;
     for (const l of lines) {
-      const crate = /^\s*Compiling (\S+)/.exec(l);
+      const crate = /^\s*(Compiling|Checking) (\S+)/.exec(l);
       const runs = /^\s*Running (unittests )?(\S+) \(/.exec(l);
-      if (crate) { step('build'); steps.at(-1).marks.push([crate[1], now() - began]); at = crate[1]; }
+      if (crate) { step(crate[1] === 'Checking' ? 'check' : 'build'); steps.at(-1).marks.push([crate[2], now() - began]); at = crate[2]; }
       else if (/^\s*(?:Updating|Downloading|Downloaded) /.test(l)) at = '> Fetching code libraries';
       else if (runs) { step('test'); test = runs[1] ? name : `${name}-${path.basename(runs[2].replaceAll('\\', '/'), '.rs')}`; at = test; }
       else if (test && /^test result:/.test(l)) steps.at(-1).marks.push([test, now() - began]);
@@ -250,6 +250,33 @@ export function tells(dir, id, now = Date.now, began = now()) {
       any = true;
     }
     if (any) try { put(file, { steps, now: at }); } catch { /* read just then: the next time */ }
+  };
+}
+
+/** What each test program that draws takes of the card, the most of it, MB: `hears` what cargo says, `mb` what the card holds just now. `told`, the line by which the desktop keeps it (scripts/laptopCard.mjs); another
+ *  that draws beside it, `shared`, nobody's figure is told. What is still held half a second after one began may be the one's before. */
+export function carded(now = Date.now) {
+  const most = {};
+  let [unit, since, line, any] = [undefined, 0, '', false];
+  return {
+    hears(d) {
+      const lines = (line + d).split(/\r?\n/);
+      line = lines.pop().slice(-2000);
+      for (const l of lines) {
+        const run = /^\s*Running (?:unittests )?(\S+) \((?:.*[\\/])?([^\\/]+?)-[0-9a-f]{16}(?:\.exe)?\)/.exec(l);
+        if (!run) continue;
+        const file = run[1].replaceAll('\\', '/');
+        unit = file.startsWith('tests/') ? run[2] : /(^|\/)lib\.rs$/.test(file) ? 'lib' : `bin-${run[2]}`;
+        since = now();
+        most[unit] ??= 0;
+      }
+    },
+    mb(n) {
+      if (!Number.isFinite(n)) return;
+      any = true;
+      if (unit && now() - since > 500) most[unit] = Math.max(most[unit], n);
+    },
+    told: (shared) => (shared ? '[laptop] graphics card shared\n' : any && unit ? `[laptop] graphics memory, MB: ${Object.entries(most).map((e) => e.join('=')).join(' ')}\n` : ''),
   };
 }
 
@@ -262,6 +289,19 @@ export function program(home, words) {
   return [process.execPath, ['tools/drive.mjs', at, `--open=${path.join(home, 'target', 'live', process.platform === 'win32' ? 'desk.exe' : 'desk')}`, `--do=${path.join(home, 'src', DRIVEN)}-there.txt`, '--unseen', ...words.slice(1)]];
 }
 
+/** What was written in the open file `from` since the last time, piece by piece; undefined, no more. What Windows has made room for and not yet filled reads as zeros: left for the next time, but for the `last`. */
+export function written(from) {
+  const some = Buffer.alloc(1 << 16);
+  let at = 0;
+  return (last = false) => {
+    const n = readSync(from, some, 0, some.length, at);
+    const empty = last ? -1 : some.subarray(0, n).indexOf(0);
+    const d = Buffer.from(some.subarray(0, empty < 0 ? n : empty));
+    at += d.length;
+    return d.length ? d : undefined;
+  };
+}
+
 function run(base, name, id, words) {
   const home = path.join(homes(base), name);
   const ticket = json(text(ticketOf(base, id)), { id, started: Date.now() });
@@ -272,8 +312,10 @@ function run(base, name, id, words) {
   // (The driver asks who else has a copy open: nobody there.)
   const env = { ...process.env, CARGO_TARGET_DIR: path.join(home, 'target'), STARGATE_TURNS: path.join(home, 'turns'), STARGATE_TURN: ticket.who, ...(half && { CARGO_BUILD_JOBS: half, RUST_TEST_THREADS: half }) };
   // (Both of cargo's voices to one file, as scripts/rustTests.mjs has them, so that each result stays under its program's name.)
-  const log = path.join(home, 'said.txt');
-  const fd = openSync(log, 'w');
+  // (Its own, written on at its end: a program left from the run before, still at it, or one that wrote from a place of its own, left another's words out. 2027-01-01: the results of four programs.)
+  for (const f of readdirSync(home).filter((f) => /^said.*\.txt$/.test(f))) try { rmSync(path.join(home, f), { force: true }); } catch { /* still written in: the next time */ }
+  const log = path.join(home, `said-${id}-${Date.now()}.txt`);
+  const fd = openSync(log, 'a');
   writeFileSync(path.join(home, 'began'), '');
   // (A folder that git leaves out is not sent: a picture asked for in `out/` has nowhere to go.)
   for (const w of words) {
@@ -295,18 +337,23 @@ function run(base, name, id, words) {
   const hears = tells(turns(base), id, Date.now, ticket.started);
   if (words[0] === 'drive') hears('', 'game');
   const crate = words[words.indexOf('-p') + 1];
+  // (Whole programs of a crate that draws, as scripts/rustTests.mjs asks for them.)
+  const card = words[0] === 'test' && words.includes('--no-fail-fast') && ['ascended', 'desk', 'draw', 'ui'].includes(crate) ? carded() : undefined;
+  const smi = card && spawn('nvidia-smi', ['--query-gpu=memory.used', '--format=csv,noheader,nounits', '-lms', '250'], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).on('error', () => { /* then it is not known */ });
+  smi?.stdout.on('data', (d) => card.mb(Number(d.toString().trim().split(/\s+/).at(-1))));
+  let shared = false;
   const from = openSync(log, 'r');
-  const some = Buffer.alloc(1 << 16);
-  const read = () => {
-    for (let n; (n = readSync(from, some, 0, some.length, null)) > 0;) {
-      const d = Buffer.from(some.subarray(0, n));
+  const more = written(from);
+  const read = (last = false) => {
+    for (let d; (d = more(last));) {
       process.stdout.write(d);
       hears(d.toString('latin1'), crate);
+      card?.hears(d.toString('latin1'));
     }
   };
   child.stdout?.on('data', (d) => process.stdout.write(d));
   child.stderr?.on('data', (d) => { process.stderr.write(d); hears(d.toString('latin1'), crate); });
-  const reads = setInterval(read, 300); // Not an animation: a script's own look.
+  const reads = setInterval(() => read(), 300); // Not an animation: a script's own look.
   // (Put away as nobody's, it is not written anew. 2026-12-31: a program its card's driver never let end was listed there for two hours, thirty times put away.)
   const beat = setInterval(() => { if (!lost && has()) beats(); }, 30_000); // Not an animation: a script's own look.
   let lost = false;
@@ -316,7 +363,7 @@ function run(base, name, id, words) {
   const stop = () => { lost = true; since ??= Date.now(); kill(child.pid); };
   let missed = 0;
   // (Again at each look while it is there: once was not always enough on a full computer.)
-  const looks = setInterval(() => { if (!shut && !watched(base)) { shut = true; stop(); } else if (lost || nobodys(base, id) || (missed = has() ? 0 : missed + 1) > 1) stop(); if (Date.now() - since > 30_000) ends(1); }, 2000); // Not an animation: a script's own look.
+  const looks = setInterval(() => { shared ||= Boolean(card) && tickets(base).some((t) => t.id !== id && t.draws); if (!shut && !watched(base)) { shut = true; stop(); } else if (lost || nobodys(base, id) || (missed = has() ? 0 : missed + 1) > 1) stop(); if (Date.now() - since > 30_000) ends(1); }, 2000); // Not an animation: a script's own look.
   process.stdout.on('error', () => { /* nobody hears it any more */ });
   process.stdin.on('end', stop).on('error', stop).resume();
   // (Or what it runs cannot be ended, which nothing here can help: it is let go of.)
@@ -326,7 +373,9 @@ function run(base, name, id, words) {
     clearInterval(beat);
     clearInterval(looks);
     clearInterval(reads);
-    read();
+    read(true);
+    smi?.kill();
+    if (card && !lost) process.stdout.write(card.told(shared));
     if (lost) over(base, id, 1, Date.now(), { lost });
     // (`SHUT` of scripts/laptop.mjs.)
     process.stdout.write('', () => process.exit(shut ? 97 : code));
