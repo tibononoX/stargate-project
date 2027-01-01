@@ -74,18 +74,18 @@ fn warm_shallow_seas_have_banks_reefs_and_flats() {
 }
 
 /// A tidal flat's shore is a slope one walks down, no wall (ticket 104: teeth and black triangles along a bank of world 53, its land falling at once where the
-/// flat ended): four lines over the shore of a flat near the ticket's picture's, the nearest to a place in its water, a step each half metre.
+/// flat ended): four lines over the shore of a flat of world 8, a coast of mangroves (the ticket's own coast is a sand beach since 2027-01-01, `shores.wgsl`, and has no flat), the nearest to a place in its water, a step each half metre.
 #[test]
 fn a_tidal_flat_ends_in_a_slope() {
     let pool = Pool::for_this_computer();
     let mut worlds = Worlds::new(1, 256, pool.threads());
     // (Its land round where one lands, so that it stays as it is when the world's gate is drawn elsewhere.)
-    let id = worlds.ask_at(Which::gate(53), Stand::Landing([-14.193497, 61.528793]), Need::Ahead, &pool).unwrap();
+    let id = worlds.ask_at(Which::gate(8), Stand::Landing([-7.01813, -23.88681]), Need::Ahead, &pool).unwrap();
     until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
     let mut ground = Ground::new(96);
     let (place, radius) = {
         let p = worlds.get(id).unwrap().placed().unwrap();
-        (p.globe.from_map(way_on_planet(53, -14.171674, 61.85006)), f64::from(p.numbers.R_))
+        (p.globe.from_map(way_on_planet(8, -7.01813, -23.88681)), f64::from(p.numbers.R_))
     };
     let across = |a: [f64; 3], b: [f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     let one = |v: [f64; 3]| v.map(|c| c / v.iter().map(|c| c * c).sum::<f64>().sqrt());
