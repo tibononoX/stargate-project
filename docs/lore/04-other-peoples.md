@@ -4,11 +4,11 @@ Part of [the lore](../LORE.md), whose page tells the marks. Those of Pegasus are
 
 ## The great ones
 
-- **Asgard** *(people)*: Small, grey, wise, and dying (2.06, 5.22). They live in the galaxy of Ida, guard worlds of ours from the Goa'uld, and posed as the gods of the North so as to help without frightening (2.06, 2.16, 3.03). For a thousand years they have had no children and copy themselves from body to body; each copy is a little worse than the last (5.22). Their minds can no longer find simple tricks, and so they ask us for stupid ideas (4.01).
+- **Asgard** *(people)*: Small, grey, wise, and dying (2.06, 5.22). They live in the galaxy of Ida, guard worlds of ours from the Goa'uld, and posed as the gods of the North so as to help without frightening (2.06, 2.15, 3.03). For a thousand years they have had no children and copy themselves from body to body; each copy is a little worse than the last (5.22). Their minds can no longer find simple tricks, and so they ask us for stupid ideas (4.01).
   - *How they help*: Olaf of Cimmeria tells a Goa'uld to his face that Thor taught his people to stand as equals, and not to kneel (2.06). When the lords turned on Earth, it was Thor who came to warn us, in a ship that we had never seen though it had been there before (3.03). They gave us shields and engines, and for years no weapons (Atl 2.01).
   - *Their own war*: They found the Replicators on a lonely world, and took them aboard to study (3.22). By the time they came for our help, they needed somebody who could think of something less clever than they could (4.01).
   - *Their dying*: For nearly a thousand years they have had no children, and each goes on from a failing body to a newer one (5.22). One of their ancestors, who slept in a lost ship for thirty thousand years, gave them hope of mending themselves (5.22). Thor was ready to die so that this work should not fall to Anubis (5.22).
-  - *What we became*: They told O'Neill that we have great potential, and much still to prove (2.16). In the end they gave us everything they had and knew (10.20).
+  - *What we became*: They told O'Neill that we have great potential, and much still to prove (2.15). In the end they gave us everything they had and knew (10.20).
   - *As gods*: Their holograms wear the shapes of Norsemen, until a people has passed enough tests to see them as they are (2.06, 5.05).
   - *Their last home*: They fled the spiders with many of their minds kept in the computers of their ships, for want of bodies to put them in (8.02).
 - **The Asgard High Council** *(rulers; also the council of the Asgard)*: A few who sit on high seats and speak for all the Asgard (5.05, 5.17). It keeps to the treaty with the Goa'uld to the letter, even against its friends (5.05, 5.17).
@@ -16,8 +16,8 @@ Part of [the lore](../LORE.md), whose page tells the marks. Those of Pegasus are
   - *The rock*: Asked to turn a rock away from the Earth, it offered an inquiry with as many Goa'uld as Asgard in it (5.17).
   - *Thor and the council*: It ordered Thor to leave the sky of Earth while the lords were still threatening us (3.03).
   - *The last gift*: Many who sat on it did not think that we should be given so much (10.20).
-- **Othala** *(world of the Asgard)*: In the galaxy of Ida; the knowledge of the Ancients in O'Neill's head found the way there by the gate, and the Asgard took it out of him before it killed him (2.16).
-- **Hala** *(world of the Asgard)*: The first world that they settled (6.12). They gave it up to catch the Replicators there (6.12), and later made its sun fall in on itself, which broke the world apart (8.01).
+- **Othala** *(world of the Asgard; also Othalla)*: In the galaxy of Ida; the knowledge of the Ancients in O'Neill's head found the way there by the gate, and the Asgard took it out of him before it killed him (2.15).
+- **Hala** *(world of the Asgard; also Halla)*: The first world that they settled (6.12). They gave it up to catch the Replicators there (6.12), and later made its sun fall in on itself, which broke the world apart (8.01).
   - *Under the bubble*: SG-1 found its whole ground covered with the blocks of Replicators (6.12).
   - *Why it was broken*: The Asgard knew that the bubble would not hold for two years of our time (8.01). Even so, one ship of Replicators got out as the world broke (8.01).
 - **Orilla** *(world of the Asgard)*: Their last home, rich in the neutronium that their machines are made with, and that human Replicators are made of too (8.01).
@@ -71,7 +71,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. Those of Pegasus are
 - **Fenri** *(beast)*: A winged beast of the Nox's world that comes and goes from sight (1.08). It is the Nox who hide it, as they hide themselves (1.08).
   - *Who wanted it*: Apophis killed two of Teal'c's men for coming back without it (1.08). SG-1 went to catch one for the same secret (1.08).
   - *Where it flies*: Several of them circle the city of the Nox in the sky (1.08).
-- **Furlings** *(people)*: The one of the four races nobody has met (2.16). All that is known of them is a tongue on a wall and an arch that sends people to the moon of a world, meant as an ideal place to live (6.15). They are shown only in a made-up film, where they are killed at once (10.06).
+- **Furlings** *(people)*: The one of the four races nobody has met (2.15). All that is known of them is a tongue on a wall and an arch that sends people to the moon of a world, meant as an ideal place to live (6.15). They are shown only in a made-up film, where they are killed at once (10.06).
   - *Their ideal place*: People of an advanced world gave up all they had to go and live there (6.15). The arch that leads to it wants a key, whose two circles stand for the world and its moon (6.15).
   - *What became of it*: A Goa'uld had got in among them; no weapon passes that door, so it brought a plant, which sours the mind of those who eat it (6.15).
 
@@ -186,10 +186,10 @@ Part of [the lore](../LORE.md), whose page tells the marks. Those of Pegasus are
   - *Their sleep*: They had made the orb when their own world was dying, and slept in it for a hundred thousand years (2.07).
   - *How they were heard*: All that we shot at them only fed them; Carter thought of letting them grow until there were enough of them to speak (2.07).
   - *Where they went*: We sent them to P4G-881, a young world with all the air and sun that they need (2.07).
-- **Ma'chello** *(one old man)*: He made device after device against the Goa'uld, and two billion of his people died rather than give him up (2.18). He stole Daniel Jackson's body to live on with a face that the Goa'uld did not know (2.18); his traps then nearly drove Daniel mad (3.04).
-  - *On our streets*: He spent his freedom eating with a homeless man named Fred, who took him for a hero (2.18).
+- **Ma'chello** *(one old man)*: He made device after device against the Goa'uld, and two billion of his people died rather than give him up (2.17). He stole Daniel Jackson's body to live on with a face that the Goa'uld did not know (2.17); his traps then nearly drove Daniel mad (3.04).
+  - *On our streets*: He spent his freedom eating with a homeless man named Fred, who took him for a hero (2.17).
   - *His traps*: They are worms hidden in the thing that turns the pages of a tablet (3.04). They had killed nine lords at one table before they came to us (3.04).
-  - *What he had lost*: The Goa'uld made a host of his wife behind his back, and she betrayed him (2.18).
+  - *What he had lost*: The Goa'uld made a host of his wife behind his back, and she betrayed him (2.17).
 - **Odai Ventrell** *(hunter)*: A bounty hunter who holds a class reunion hostage in Kansas to draw SG-1 (10.15). Caught, he is told that his own paymaster would be a bigger prize, and turns his gun on Netan (10.15).
 - **Oranians** *(people)*: They have slit eyes, and long growths hanging from the back of the head (8.12). Jup and Tenat are the two that we know best, and Tenat had others of his kind for a crew (8.12, 10.09).
   - *What they deal in*: Tenat came with a chest of refined naquadah to buy from Vala a ship that she had stolen from us (8.12).
