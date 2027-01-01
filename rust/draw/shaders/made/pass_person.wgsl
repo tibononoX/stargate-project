@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/shade, falls/suns, falls/teltak, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, ship
+//! uses: clothes, falls, falls/lamps, falls/shade, falls/suns, falls/teltak, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, ship
 
 var<private> v_at: vec3f;
 
@@ -12,7 +12,8 @@ fn main_() {
       discard;
     }
   }
-  let n: vec3f = normalize(v_out);
+  let worn_: Clothes_ = clothesHere_(normalize(v_out));
+  let n: vec3f = worn_.n;
   var c: vec3f = v_color;
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   // (In the jumper, what comes in to him there, and its lamps.)
@@ -47,10 +48,12 @@ fn main_() {
     l = Falls_(l.to, l.direct * (1.0 - prs.u_from.y), (l.ambient + l.direct * (0.13 * max(l.to.y, 0.0) * prs.u_from.x)) * sees_, l.ground * sees_);
     beside_ = besideFalls_(v_at, n);
   }
-  c = person_person(l, n, -way, open_);
+  let bare_: vec3f = person_person(l, n, -way, open_);
+  c = select(bare_, clothesLit_(worn_, l, -way, open_), worn_.is_);
+  let own_: vec3f = select(reflects(mix(v_paint_person.xyz, v_color, tone(v_paint_person.w - 0.5, 0.002))), worn_.own * mix(1.0, worn_.open, 0.7), worn_.is_);
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
-  c += reflects(mix(v_paint_person.xyz, v_color, tone(v_paint_person.w - 0.5, 0.002))) * (lampsFall_(v_at - fr.u_eyeAt, n, 0.0, gateFalls_(v_at, n)) + its_ + beside_);
+  c += own_ * (lampsFall_(v_at - fr.u_eyeAt, n, 0.0, gateFalls_(v_at, n)) + its_ + beside_);
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine_person.xyz + v_air_person.xyz);
   o = vec4f(dithered(c), 1.0);

@@ -1,4 +1,4 @@
-//! uses: bound, person, swift, through, made/pass_person
+//! uses: bound, clothes, person, swift, through, made/pass_person
 
 var<private> gl_FragCoord: vec4f;
 
@@ -14,6 +14,7 @@ fn pixels(in: PersonSeen) -> @location(0) vec4f {
   v_look_person = in.v_look;
   v_air_person = in.v_air;
   v_shine_person = in.v_shine;
+  v_on_person = in.v_on;
   main_();
   // (Aboard a ship, told as going with it: `u_there` 2, draw/src/person.rs.)
   return vec4f(o.rgb, select(1.0, RIDES_, prs.u_there > 1.5));

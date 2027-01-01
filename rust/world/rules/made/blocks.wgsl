@@ -533,6 +533,7 @@ struct Person {
   u_bones: array<vec4f, 216>,
   u_from: vec2f,
   u_there: f32,
+  u_dots: f32,
 }
 
 struct Ship {
