@@ -84,6 +84,71 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | Latona 5.20 | Woods | Cannons under branches | A main road, a city on a plain, a cave behind fallen trees | Invaders, and a guardian that does not answer |
 | Kelowna 5.21 | Dug up, in a laboratory | Glass, lamps red then blue | A capital as ours in the 1940s; a buried temple | What they build for fear of their neighbours |
 | The hidden laboratory 5.22 | No gate | Air as thick as soup, 215 °C | Rooms hundreds of metres down; one is brought there by a light | Who listens from orbit |
+| P2X-374 6.01 | A sandy slope | Spears on the heights, and a dart in the neck | Rough hills, trees | Being misunderstood |
+| Anubis's weapon 6.02 | The one gate of his that is always engaged | A beam joining a ring of great stones | Nothing near; a shield round it, one path in | Gliders on their round |
+| The ice base, Earth 6.04 | In the ice, older than anything | Domes, tracked machines, orange suits | The long night a few days off; snow that hides one's own hand | To be lost between two huts; a plague older than we are |
+| Ba'al's hiding place 6.06 | Between two fires in the night | Guards, puddles | Nothing above; halls and a shaft below | One falls sideways there |
+| P5X-112 6.08 | Not far from the ruins | Sand, a camp of scholars, a round of rings half dug out | Low walls, long empty | A ship that comes to see |
+| Khonsu's world 6.08 | On steps at the edge of a lake | A pyramid over the water | Tall shade trees | Big guns, a shield round the pyramid that leaves the gate outside |
+| The camp of three peoples, P3X-984 6.09 | On sand, near woods | Huts, tents, a fire for each people | A creek, a cliff to the north | One who cannot be seen |
+| Pangar 6.10 | At the foot of an old colonnade, steps | A welcome party, very stiff | Mountains over a city, an airship crossing slowly; a dig a hundred years old | What they do not say |
+| Hala 6.12 | No gate told | One building like a great X, on a plain without a hill | Storms, lightning; the ground is made of sleeping machines | To walk on them |
+| P9X-391 6.13 | In sand and wind | A watching post the sand has eaten | One chamber left, underneath | What one brings home |
+| The ruin under the moon 6.15 | Some way from it | A monastery on a height, over a precipice, a huge moon behind it | Hangings with writing, an arch with a slot | The way is for one trip |
+| The moon 6.15 | None | A meadow | Woods, a waterfall, a lake with fish, two empty villages | A good-looking plant |
+| P3X-367 6.16 | A path from it to the fortress | Two crescent moons by day | Tall conifers, a castle half way up a mountain | A healer |
+| P2X-005 6.18 | An hour's walk from the wreck | A photograph in the grass | A clearing chosen for its night sky: a star's shell of gas; a ship down in a valley | Which of the two sides one meets first |
+| Tagrea 6.20 | Under slabs in a desert, between two pillars of stone | Missiles, then an invitation | A large modern city; waste land to the north | Their fear of us |
+| P4S-237 6.21 | In long grass, a few minutes from the camp | Black tents under a cliff covered in ironwork | A mine, a moon nearly full | One of their own who tells |
+| Abydos, for the last time 6.22 | In its pyramid, then alone in the open desert | Everyone is there, playing ball | The same dunes, then no tents, no one | None any more |
+| Vis Uban 7.01 | Bare ground, woods near | Arches and steps of a city never finished, and tents among them | Wooded hills | A lord drawn there by a lie |
+| Erebus 7.04 | In the camp, behind a field | Furnaces, smoke, a great ship being built in the air overhead | Volcanic, two moons | Guards; whoever cannot work is killed |
+| P3X-289 7.05 | Out in the fog, far from the town | Brown fog, bare girders, then a dome | Poisoned air; under the dome a garden, a pond, a blue sky | The fog, and a dome that shrinks |
+| P2A-347 7.06 | On bare rock | A vast ship lodged against an outcrop | Stony desert, as far as one can walk | A trap of light by the sleepers |
+| P3X-403 7.07 | In a forest | Tents, an old mine | Wooded hills, a ridge above; the compass is useless | Dead Jaffa set up on poles: keep out |
+| Hebridan 7.08 | None yet: they ask for one | Towers by the water, ships flying as cars do, a giant screen | Sea and city | A race with few rules |
+| P3L-997 7.09 | Near a low city | Rain | A moon whose orbit decays: quakes, great waves | The city under water within two days |
+| Ha'ktyl 7.10 | In a field, horses waiting | A line of trees, tents in a ring, fires | Meadow and wood | Being a stranger |
+| Ramius's world 7.11 | At the end of a dry river bed | A pyramid on a rise, an immense moon | Sand, rocks | The path from the gate is the place for an ambush |
+| Tartarus 7.12 | On a platform, a bridge behind it, a field round it | A fortress hung over a burning canyon | Rock, deep chasms | Eyes on its moons; thousands of soldiers |
+| The second refuge 7.16 | Among its huts | Huts, then only craters | Forest, hills, a lake | One that hunts and never tires |
+| P3X-666 7.17 | In a clearing | Grass and trees; a city's walls a walk away | Wood and ruins | A flying eye that calls its masters |
+| P3X-439 7.21 | At the top of some steps | A seated giant with no head, a colonnade | Open land | Ships, soon |
+| Praclarush Taonas 7.22 | Under the lava | A half bubble of rock on a plain of fire | Lava everywhere, under a swollen red star | Heat, rays, a roof that gives way |
+| Orilla 8.02 | None shown: one comes by ship | A new town of the Asgard, on its first day | Woods under a pale sky | The machines that fell there first |
+| KS7-535 8.03 | In the open | White | Ice and a blizzard | Cold that kills at the foot of the gate |
+| P2X-887 8.04 | In a forest | Trees, and nothing else | Woods; the rooms are below, reached by rings alone | An ambush at the gate; no way out from inside |
+| Tegalus 8.05 | In the court of a museum, behind a rope | A guide and visitors, staring | Cities, roads, a house by a pond | A war of missiles, begun by one's coming |
+| The third refuge 8.08, 8.11 | On a platform in a hall inside a mountain | Concrete, great doors | Wooded slopes | Whoever one lets in |
+| The women's second world 8.09 | In open ground near woods | One large tent | Meadow and trees | An ambush, and the gate held |
+| P4S-161 8.10 | At the top of some steps | The dead, without a wound | Bushes, a camp | Poison through the gate |
+| The moon of the sale 8.12 | None | Two buyers and a chest | Bare ground | Gliders |
+| Arkhan's world 8.13 | In a clearing, its DHD some way off in tall grass | Hunters with crossbows rising out of the grass | Woods, a river gorge, a stone village on high ground | A lord coming back for what was his |
+| Dakara 8.16 | Near the temple | A temple of great columns, ruins in a ring | Barren | Whoever holds it is besieged |
+| Ver Eger 9.02 | None told | A steep stone town, stalls and carts, people kneeling on the steps | Mountains and cloud | Neighbours who tell on you; the fire |
+| The plain of Celestis 9.03 | None told | A city of light beyond a sheet of shallow water | Water an inch deep to the horizon | Whoever lives in the fire |
+| P3X-421 9.03 | By a camp of tents | A stranger telling stories to a crowd | Desert | What he brings |
+| The market of 9.04 | Not shown | Stalls at evening under a pyramid | Sand | Sellers of "the only one left" |
+| P8X-412 9.05 | Not told | A poor settlement at a pyramid's foot | Desert, a mine nearly empty | A sickness that follows a no |
+| Kallana 9.06 | Among ruins | One man standing at the DHD | Desert, then fog under a field | The air inside the field |
+| P9G-844 9.08, 9.18 | On a forest path | Nobody; then shots from nobody | Woods; a hidden valley, months away on foot | Guards one cannot see |
+| P3X-584 9.09 | In the open, a box at its DHD's foot | A ring platform in a clearing | Wooded; a dark cave laboratory | The sleeper |
+| Galar 9.12 | Not shown: it is kept secret | A modern city, parks, a raised railway | A great ringed world in the night sky | Being accused |
+| P2M-903 9.14 | Below a short, steep, stony hill | A great ship resting on a pyramid, half a mile off | Bare hills | A heavy gun on a mount above the gate |
+| P6G-452 9.16 | In a clearing with rocks | Fields of a tall sweet corn | Farmland, then forest | The owner's men |
+| The third refuge, Gamma 9.17 | In a base | Hangars and huts under grey sky | Thick forest, a dry river, caves | Beetles under the soil |
+| Camelot 9.20 | A walk from the village | A walled stone village, flags over the mud | Light woods, rain | A knight made of light |
+| Vagonbrei 10.02 | By a dark path in a wood | A village of cobwebs, bones still in the beds | Bare trees, fog, no bird at all | A sleep one does not wake from |
+| Sahal 10.04 | Not told | Stone ruins 40,000 years old | Rock | Whoever got there first |
+| P9J-333 10.05 | In the forest | Big prints in the mud near the gate | A huge molten moon low over the trees | What growls while one dials |
+| The world of 10.07 | Not told | Steep-roofed stone houses, a great ship landed beside them | Open land | A wave out of the gate: empty clothes in the square |
+| The shipyard of 10.09 | Not told | A hangar full of ships taken to pieces | Not told | Those who sell one on |
+| The world of the Quest 10.10 | Not told | Tall houses, a brick street, people who stop and stare | Green hills, woods, one grey mountain shaped like a cone | The path from which nobody came back |
+| The cave that travels 10.11 | At the cave's mouth, each time | A hot desert; then a snowstorm at night, down steep steps; then a misty wood | Another world every few hours | Whoever follows, quicker each time |
+| P9C-882 10.12 | In a clearing, the village in sight | A walled village, tables laid outside | Light woods | Three days to build a pyre, or burn |
+| P4M-328 10.16 | Inside a museum, in a room made up as a tomb | Display cases, then music next door | A modern town at night | Being taken for rebels |
+| Dar Eshkalon 10.17 | Not told | A camp of tents | Hills | Three bombs |
+| Arkad's world 10.17 | By water, woods between it and a pyramid | Flyers on their rounds | Woods | Alarms on the trees, set by one's own friends |
 
 ## What they have in common
 

@@ -43,6 +43,29 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A ruined city with a sleeper | Her father | | Her toys killed everyone | A body under a thin cloth, a faint trace of power | 5.19 |
 | A guardian's cave | The forebears, 300 years ago | Near the city, off the road | Its keeper was killed in the night by thieves | Pillars that sing, a wall of force | 5.20 |
 | A temple with a deadly ore | A lord | The ore | He blew up half a land, 10,000 years ago; now they dig it out | Writing nobody heeds | 5.21 |
+| A monastery on a precipice | The Furlings | To look at a moon | A door for the chosen; invitations went out over the galaxy, one into a pharaoh's tomb | Hangings, an arch with a slot | 6.15 |
+| Two villages on a moon | People of several worlds, tired of the rest | A lake, a river, good land | A guest who could not bring a weapon brought a plant; they killed each other | Huts, bones where they fell, a round book that opens and holds a map | 6.15 |
+| A watching post in the sand | The gate's builders | Wind, nothing else | They studied what lives beside us unseen | One room, a pillar that lights at a touch | 6.13 |
+| Pangar's temple | Ra, then another lord on top of it | His seat in those parts | Taken in war 300 years ago | A colonnade, a tunnel, a jar that was not a god's but a prisoner's | 6.10 |
+| A healer's castle | A lord without an army | A machine she found there | Her guests learnt what she was by looking into her | Cells under a winding stair | 6.16 |
+| A prison ship in a valley | Hebridan | A storm of stones in space | Its prisoners took it | A voice that still calls for help when the power comes back; name plates in a bag | 6.18 |
+| Tagrea's buried gate | Its people | Waste land far from any town | They wished their god forgotten, and forgot themselves | Two pillars, slabs, a curse, a DHD as new | 6.20 |
+| Ra's hidden room | Ra | Under the gate's own hall | Known from rumour; those who looked had the wrong lamp | Treasure, a tablet that speaks of a lost city | 6.22 |
+| The dome of P3X-289 | A people of Irish words | Their air was dying | The heat below cools, and the machine sends people out at night to save power, then makes the others forget them | A town, an archive nobody can read, bones in the fog | 7.05 |
+| The sleepers' ship | The people of Talthus | A dark star passed by their sun; places by lottery | It fell | A call still sent, rows of sleepers, one awake | 7.06 |
+| The mine of P3X-403 | A lord, by Unas slaves | Ore | The slaves stayed, free | Yokes too large for a man; a grave nobody may dig | 7.07 |
+| Ha'ktyl | A priestess | To hide girls | It lives | Tents; signs in the trees | 7.10 |
+| The outpost of Taonas | The Ancients | A world like ours, then | Its sun swelled | A dome under a crust of lava, columns, a chair, one source of power | 7.22 |
+| The museum of Tegalus | Those who dug it up, 150 years ago | To show an old stone ring | It turned | A bunker round it, cities in ash | 8.05 |
+| The temple of Dakara | The Ancients | To begin life again after the great plague | The lords made it a holy place | A weapon under it, then a memorial | 8.16 to 8.18 |
+| The columns of Arkhan's world | One who travelled in time | To write down what he saw | Forgotten beside the mines | Columns, and his ship under the leaves | 8.13 |
+| The hill of Avalon | An Ancient who came back | To keep his work for whoever deserves it | Legend took it | Halls under a hill, a treasure, a box of keys | 9.01, 9.02 |
+| The library of Camelot | The same one | To hide the way to a weapon | Its curse kept everyone out | Books, a guardian, three names of worlds | 9.20 |
+| The laboratory of P3X-584 | A lord | To make himself a better body | He was beaten | A sleeper, and a gate that turns people away | 9.09 |
+| The trials under the lone mountain | An Ancient | To let only the right ones through | Centuries of seekers, none came back | Each trial still works | 10.10, 10.11 |
+| The room that travels | The same one | To keep a friend safe from everyone | He slept a thousand years | A room, a machine, a pillar at the door | 10.11 |
+| Vagonbrei | Not told | A legend's hiding place above it | A sleep took them all | Beds, benches, a cave behind a wall that turns | 10.02 |
+| The shipyard | A lord | To build his fleet | His slaves took it | They take apart stolen ships | 10.09 |
 
 ## What makes them good
 

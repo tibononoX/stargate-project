@@ -12,6 +12,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Dig in the evenings for a past that is forbidden (3.19). Learn, for twelve years, on behalf of everyone (3.05).
 - Keep a furnace by shifts and be proud of the number on the wall (4.10). Build a town out of tents by a lake, and give a stranger the first bread of it (4.09).
 - Bring baskets to the foot of the gate (5.05). Plough round a piece of iron that has always been there (5.10). Keep a flame, and watch that it burns (5.20).
+- Dig the same ruin for a hundred years with brushes (6.10). Work a mine for a visit at full moon (6.21). Keep a box of forbidden old things in an office (6.20). Watch a forecast, for one who comes from a world without any (6.01).
+- Tell tales for a place by the fire (7.01). Follow a race on a screen, and its advertisements (7.08). Ask a stranger for his cap against a guided walk (7.05).
+- **A wedding**: a lamp's flame between the two, a horn of two notes, a ring of leaves on her head, a token round his neck. She will not kneel unless he does; both do (8.09).
+- Name things after their king's whim, feed him fruit, and use the mill, the laws and the medicine he gave them (8.13).
+- Hoe a field for an owner they fear, and eat an ear of it when nobody looks (9.16). Draw water, one well for ten thousand (9.10). Kneel at dusk while a torch is lit, then drink at the tavern (9.19).
+- Keep a tavern, load a wagon for the river, mind a library nobody asks for (10.10, 10.14). Guard a museum at night for ten years and dream of a great day (10.16).
 
 ## What they need and fear
 
@@ -38,6 +44,24 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A farmer | A bigger field | | 5.10 |
 | Runaways | Food, medicine, weapons they know | To be found | 5.18 |
 | An adviser with a conscience | That the truth is told of a dead man | His own rulers | 5.21 |
+| A scholar who watches over a dig | That someone reads the wall with her | The guards at the door; her dose can be taken away | 6.10 |
+| A hunted man | A place where nobody will look for him | That it does not exist | 6.15 |
+| The changed | The next treatment | To look into their goddess's mind | 6.16 |
+| A teacher of numbers with a relic round his neck | To be believed | The library's silence | 6.20 |
+| An old miner | To be rid of the lord, and is ashamed to ask | The young one beside him | 6.21 |
+| A widower who cannot remember | To be told about her | That it is true | 7.05 |
+| One man with a thousand sleepers | Power, and a world to wake them on | That a stranger would have said no | 7.06 |
+| Three nations under one threat | Places for their own, or a world apart | Each other's lies, more than the end | 7.14 |
+| A hidden people | Food, medicine, arms | To be found through their raids | 7.10 |
+| A beaten lord's man | A place to hide | His own | 8.01 |
+| A sect | Proof that its gods come back | To be shown wrong | 8.05 |
+| One who steals ships | A chest of naquadah | The buyers | 8.12 |
+| A tinkerer, a seller, a monk, a smuggler | What the next one has: a necklace, a part, a relic, a ship | Being cheated, and they are | 9.04 |
+| A worn-out mining village | Their goddess back | To hear that she never was | 9.05 |
+| A farmer with two daughters | To be left out of it | "Eyes everywhere" | 9.16 |
+| A village given three days | To stay free as their parents were not | The ships coming back | 10.12 |
+| A night guard | To be a hero once | That it shows he is not | 10.16 |
+| A dealer in a tavern | To see his old masters kill each other | Nothing any more | 10.17 |
 
 ## What they ask of a stranger
 
@@ -56,6 +80,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - The fall of a god does not bring joy at first: one fears the heir (3.01).
 - By a voice on the radio, then a picture, before anybody passes (4.02). By a captive's tale, and by one who carries a friend's code (4.04, 4.14).
 - **In certain families**, from father to son, as a secret worth a fortune (5.07). By an old newspaper nobody can read to the end (5.10). By the silence of a team that is late (5.20).
+- **By a voice before the visit**: they call through the gate, sound only, and ask to be received (6.07). By an invitation wrapped round a stone, thousands of years late (6.15). By a ball in a traitor's pocket (6.21).
+- **By a strange signal** noted in the book at home, and understood three months later (7.04). By a rebel met alone in a wood, with a word to say (7.10).
+- **From the museum to the whole country in a day**, by rumour, for the gate had opened before visitors (8.05). By a barber who tells his customers of worlds he has never seen (8.15).
+- **The ones spared are sent to tell it**: "say what you have seen" (9.05). A witness of a burnt town is not believed until people go and look at another (9.08, 9.11).
+- **A price on one's head** goes round faster than any news: within days, hunters of three peoples (10.15). That someone is dying, spread on purpose, brings the killer back (10.15).
 
 ## How trust is won
 
@@ -77,6 +106,20 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Telling them one is no god, even when it costs; some believe it, some will not | 5.05 |
 | Taking the harm oneself | 5.21 |
 | Letting a prisoner go home with the truth | 5.18 |
+| Dinner aboard, a visit of the ship, against one day in their archives | 6.20 |
+| Ten safe addresses and a first lesson, given before anything is asked | 6.10 |
+| Saying: I searched your things | 6.10 |
+| Letting them see one's whole mind, the bad part too | 6.16 |
+| A night by the fire, without arms, a gift each way | 7.07 |
+| Bringing paper to those who forgot: their own names on old deeds | 7.05 |
+| Coming to the help of a rival in the race | 7.08 |
+| Owning up before the whole village; what one did for them counts more | 8.13 |
+| Shutting two rivals in one room until they agree | 8.04 |
+| Learning their way of fighting, badly at first, before the children | 9.08 |
+| Three days of thirst without giving a name | 9.19 |
+| Facing their curse for them | 9.20 |
+| Staying when the ships come back | 10.12 |
+| Believing the one nobody believes | 10.16 |
 
 ## How it is lost
 
@@ -88,3 +131,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Saving one person, and leaving the others to pay for it (3.08). Being the proof that an officer is wrong (3.19).
 - Freeing them and going home (4.21). Not answering a plain question (4.02). Losing friends' men in a friend's war (4.05).
 - Helping by force those who would rather pray (5.05). Buying one slave, and haggling (5.07). Taking a guardian apart by night, after giving one's word (5.20).
+- Keeping what one knows from an ally until a treaty is waved (6.06). Asking for fighters and being offered medicine (6.07). Promising to wait (6.12).
+- Putting others' minds into a guest without asking (7.06). Keeping from an ally that one has a spy (7.16). Hiding that one takes the medicine one praises (7.10).
+- Telling a new lie each time the last one is found out (8.12). Asking for arms when food is offered (8.05).
+- Having once played their goddess; all vote on it, after both sides have spoken (9.05). Going where one was asked not to, when somebody else pays for it (9.20).
+- A machine that fails in the middle of the feast. Half the village then wants to give the helpers away; its leader will not have a guest killed (10.12).

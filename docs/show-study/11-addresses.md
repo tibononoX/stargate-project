@@ -36,6 +36,26 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | On a tablet dug out on Earth | 5.08 |
 | **Worked out from a gate without a DHD**: its owners' world is within 300 light years, so one of five | 5.10 |
 | Kept as a souvenir on a list of thieves | 5.20 |
+| **By the one that does not answer**: of the few worlds he holds, one is always engaged, so the weapon is there | 6.02 |
+| Known by name only: a temple lists the worlds and not their signs; to be matched against somebody's addresses | 6.10 |
+| Sold by a hunted man, who then holds it over a fire | 6.15 |
+| On a list for years, never answering; then one goes there by ship and digs the gate out | 6.20 |
+| On a relic shown to no one: "in the desert to the north, between the second pillar and the third" | 6.20 |
+| The last of a list made in order of building: the city built last | 7.01 |
+| Said aloud, one sound a symbol, and written into a crossword | 7.22 |
+| From the stars seen above it | 7.11 |
+| From a chair that shows every world its makers settled | 7.22 |
+| Given by an ally as a place to spy on: a base with no way out | 8.04 |
+| By an old code of one's own, from someone with one's own face | 8.11 |
+| Carved on a stone for whoever digs there five thousand years later | 8.19 |
+| Pressed out of a frightened seller, and perhaps false | 9.16 |
+| A name in an old book, a drawing of a sword, the address engraved on its blade | 10.02 |
+| Asked of a teacher of light, who shows the worlds on a map over one's head; their names had changed | 10.03 |
+| Three worlds of a tale and the one they left from make a perfect pyramid in space; signs taken from each, and only one address fits | 10.10 |
+| A loop laid over a round tablet crosses six of its signs; turned, it gives another six | 10.19 |
+| Read in a light only the unseen can see | 9.18 |
+| Three names in a prophecy, with no signs: the first step only | 9.20 |
+| By a beacon hidden in a cake, carried by the one who runs back to his master | 9.16 |
 
 ## Stolen, hidden, lost
 
@@ -53,6 +73,18 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Locked for the sake of those who live there | 4.20 |
 | Given wrong on purpose | 5.10 |
 | The gate itself destroyed, and its world with it | 5.09 |
+| Burnt by its own people, with every book of that age | 6.20 |
+| Blown up by the last to leave | 6.09 |
+| Shown once more, then gone for good | 6.22 |
+| A false tablet, left to bring a lord where one wants him | 7.01 |
+| Drawn out of a sleeper's dreams, night after night | 7.15 |
+| New, known to three peoples, and given away by one of them: nobody ever learns which | 7.16 |
+| Dialled, then changed at the last sign by the one who watches | 8.03 |
+| Right, but the gate is no longer there | 9.16 |
+| Left behind as a gift by someone who lies: best not dialled | 9.16 |
+| Read by a hand laid on a DHD, one world behind those who flee | 10.11 |
+| A map the keeper will not show, because the last ones tried to take it | 10.10 |
+| Cut off by their own people, who bury the gate and say nothing happened | 10.16 |
 
 ## What it means
 

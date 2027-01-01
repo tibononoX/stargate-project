@@ -19,6 +19,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **Found drifting, without a soul on board**: what ate the crew is still there (5.01). One in orbit shouts its orders over a whole city (5.20).
 - **Held by one friend below**, who sees each guard as a red dot and says left or right (5.22).
 - **They meet at a station in neutral ground**: no weapons, one servant each, every ship looked at for how many live in it (5.15).
+- **Empty, above our heads, its pods gone**, its own end stopped halfway. A broken voice in the passages is a friend trying to speak. Three sleepers behind a door wake because it was opened (6.03).
+- **It sinks**: the water comes from inside, door after door; one swims, one counts the air; out at last in two gliders, through the field and up (6.03).
+- **Passages behind the walls**, whose plates hold by magnets (6.08).
+- **In the making**, hung over the camp that builds it; the prisoners bring it down on their guards (7.04). Inside: a table with a map, pipes through which two rooms can talk, a mark under the skin that hides one from its eyes for eight hours (7.01).
 
 ## Gliders and rings
 
@@ -38,6 +42,24 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A crashed cargo ship** mended in two days by seven people, and eight days on the way, pushed past its limit (5.17). One that hides is found by its own heat as it enters the air (5.16).
 - **Pods**: a knock on the wall from outside, and a knock back (5.17).
 - **A harvester**: it hangs over a field all day, and lifts a visitor on a plate (5.10).
+- **Our own first great ship**: under a shed in a desert whose floor opens. Half its doors do not hold air (6.11).
+- **Its jump fails twice.** Once it comes out where a map said there would be a world, and there is nothing; once a dying star's wave burns a part there is no spare for. The way home is then **the nearest world with a gate**, a third of a light year off (6.11, 6.20).
+- **Something in it will burst**: a few minutes to throw it off and get clear (6.20). The flash put out the lights of the world below, which answered with missiles.
+- **Every round of rings weighs the same**, 12.9 tonnes, and fits every other. One buried for centuries still had strength, and could be taught to reach a ship overhead (6.08).
+- **Rings that bore**: altered, they melt a shaft through a mile of ice, then lower one to the bottom (7.22). Rings also throw an intruder out into the air (7.12).
+- **A race of ships**, once a year, ten at the start: guns that fire until one's ship is dead, the skin of a sun with radio and shields gone, a field of ice, a straight run. To go round the sun is to gain speed; to stop for a rival is to lose, or not (7.08).
+- **A ship of sleepers**, without the jump, hundreds of years under way, lost against a rock with a thousand aboard (7.06).
+- **Two wrecks side by side, calling for help**: a trap. One person in black armour sends the whole crew across by rings and leaves with their ship. They mend one wreck with crystals from the other, where there is air for two minutes (8.12).
+- **A small ship that fits the gate**: it answers only to some people's thought, hides from sight, and carries a machine for travelling in time. Hidden in the desert, it was given away by the sand one night's wind had laid over it (8.13, 8.19).
+- **Rings reach for the nearest other rings**, even those of a ship that hides: a way in, and a way to be found (9.06).
+- **A stone pyramid is a landing stage**: the ship sits on it, and a ring room inside leads up (9.14).
+- **Tricks of a small cargo ship**: false echoes of itself, a pulse that stuns those behind, hidden lockers (9.04).
+- **A ring platform let down on a meadow** by a flyer: soldiers stand on it a moment later (10.12).
+- **The back door**: a platform under leaves in the woods near a ship on the ground. Raise the alarm, and step in as the guards come out (10.04).
+- **A train in space**: four storehouses of grain towed behind a small warship, each with its own rings, swept by a green light (10.15).
+- **A hidden ship is found by a thrown stone**: the air ripples where it strikes (10.04, 10.18).
+- **Near a neutron star or a black hole**: shields are weak, the engine will not start, instruments are blind (10.03, 10.09).
+- **One adrift in a suit, two hours of air left**: the ship slides round them, slowly, with its bay open (10.01).
 
 ## Weapons
 
@@ -60,6 +82,14 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | The great gun of a dead people | In a cavern open to the sky; it turns by thought, and it is not to be fired | Its power piece is gone | 5.03 |
 | The vapour that kills lords | A tube as long as a finger | It kills friends who carry a guest as well | 5.15, 5.16 |
 | The guardian | White light over a whole land, and the enemies are not there any more | It needs somebody's hand, and keeps the person | 5.20 |
+| The weapon that fills a gate | Nobody feels it but the gate | It needs an open gate, and days | 6.01, 6.02 |
+| The sound that hurts | Holds off everyone round a wreck | It hurts friends too; one who bears it walks in | 6.18 |
+| The six jewels | One makes a lord strong; all six in one ship burn a world | The sixth is hidden | 6.22 |
+| The black soldier | Walks through shots and mines; grown in three weeks | Lives a short time; a dart passes, an explosion slows him | 7.11, 7.12, 7.16 |
+| The Ancients' swarm of lights | Thousands of yellow lights that pass through hulls and spare friends | A chair, a source of power, one who can sit there | 7.22 |
+| The wave of Dakara | Takes matter apart, or only the machines, on every world at once | It must be set within a hair; whoever holds it frightens the others | 8.17, 8.18 |
+| The gun in orbit | Cuts a great ship in two, or a town | Minutes between two shots; its shield is lit only when it sees someone coming | 9.15 |
+| The faint ray | Marks whoever it swept; they can be followed anywhere | Gone in a few days | 10.15 |
 
 - The Tollan carry no weapon and say so (1.17). The Nox make weapons vanish out of people's hands (1.17).
 - Our side's: rifles, mines along a ridge ten metres apart (1.01), charges on a clock (1.22), sleep darts (1.05, 1.08, 1.14), smoke (1.22). Darts solve what guns make worse.

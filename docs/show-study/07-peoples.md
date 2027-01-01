@@ -20,6 +20,16 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **They meet where no weapon can be carried**, and a prisoner is the gift one brings (4.14). One believed dead comes out of a jar, and is not out of date for long (4.13).
 - **Seven at one table, and who has wronged whom**: gifts that burst, a treaty broken at its own feast, a servant who chats to learn. They vote (5.15, 5.16). Their servants hear all, since nobody looks at a servant.
 - **One who was cast out a thousand years ago comes back**, and even they fear him (5.16, 5.22).
+- **One forgotten on purpose**: he mines in secret a world his master thinks empty, so nobody will come to avenge him (6.21).
+- **Two enemies set on each other**: the plan of a secret place, sent to the lord who would love to burn it (6.06).
+- **Anubis was sent back by those above**, halfway: there is nothing under the hood (6.22). He is the one who keeps no law.
+- **One works beside us as a friend**, and is found out because her machine works too well (7.14).
+- **A lord grows old**: he calls for a servant long dead, and his first man goes to offer himself to another (7.02).
+- **One lord's man sits where a general sat**, and sets two countries against each other. The sign was small: he no longer needed his glasses (8.14).
+- **A lord asks for shelter**, with nothing left but what he knows (8.01). Another helps in secret against his own master (8.17).
+- **After the fall**: their treasures are on every market, and smugglers fill their place, with fields, ships and spies of their own (9.01, 9.04, 9.16). One lives on Earth as a rich man and asks for peace (9.07).
+- **A lord's guest**: he eats, praises, gives useful help, and serves someone else (9.06).
+- **Many of one**: the last great lord made copies of himself, who bargain, quarrel, and are killed by one of their own at a laid table (10.04, 10.19).
 
 ## The Jaffa
 
@@ -29,6 +39,15 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **Some can hear what they carry**, in a deep sleep near death: a doubtful news, and dear (4.04). **Their secret camp is a place of tents**, and someone in it talks (4.14).
 - **A refuge called Sanctuary**, men of many lords who were enemies. They want food and what they call true weapons, and laugh at ours until a rope is cut at seventy paces (5.18).
 - **Whoever wishes to lead can be challenged**, to the death (5.18). The chief who asked for one more sacrifice was himself a lord in disguise.
+- **They need not carry a young one any more**: a medicine takes its place, and with it goes the last hold (6.10, 6.19).
+- **Two kept alive three days by one creature**, given from one to the other (6.19).
+- **The women of Ha'ktyl**: their lord burns girls at birth, and a priestess, free to travel for her god, has carried them away for thirty years. To lead is settled by a fight; mercy may end it (7.10).
+- **The league of three breaks**: each thinks the other gave the refuge away. The free Jaffa want a base of their own, for under ours they only changed masters (7.16).
+- **Dakara**: the holiest ground, where the first of them was given a symbiote. To take it is to prove the gods false. The chiefs are won one by one, at night, round a fire in a tent; it is taken by surprise, and keeping it is harder (8.16).
+- **Free at last**: nobody is to kneel to anyone. Then the hard part: peoples who fought for ages, a council, a city to build (8.18).
+- **The Sodan**: free for five thousand years in their valley, since they found out that their lord was no god. Blood is paid with blood, and until the day of the fight the prisoner is healed, housed and taught (9.08). They were sent to burn a town, found farmers, and went home (9.11). One of them, made ill, killed them all (9.18).
+- **A vote for everyone**, after a council whose members changed their minds overnight and could not say what they had done that evening (9.14).
+- **Without their temple**: Dakara is destroyed from orbit (10.07), and the peoples split again. At Dar Eshkalon a meeting of chiefs was bombed by a Jaffa; red ribbons on sticks mark the graves (10.17).
 
 ## Those who are stronger than both
 
@@ -52,6 +71,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | The water | A whole sea | It wants its own back, and then lets go | 4.07 |
 | The one on the mountain of ruins | One of those who have gone beyond, punished to stay near what she taught a people | She helps too much, and the others come as a storm | 5.03 |
 | The Asgard | Fewer and weaker than they say: each is a copy of a copy, for a thousand years | An ancestor in the ice, and time | 5.22 |
+| The healer from the ice | One of the gate's builders, asleep for millions of years | Each one she heals costs her, and she does not stop | 6.04 |
+| Those above | They were the gate's builders | May talk, may not act; who breaks it is taken away | 6.06, 6.22 |
+| The Furlings | Never seen: a ruin, an arch, an invitation | Once they gathered good people of many worlds in one place | 6.15 |
+| The thinking machines | They have taken a human face; one of them has a heart | One lied to the one who trusted | 6.12 |
+| Those of the fire | Once one people with the Ancients; they live on the faith of those who kneel | Their missionary heals the sick, and the sickness comes to those who said no | 9.03, 9.05, 9.10 |
+| The Asgard, at the end | A dying people | They give all they know to those they trust, then blow up their own world | 10.20 |
 
 ## People taken from Earth
 
@@ -84,6 +109,16 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | Volia | Celts | Farmers who do not know they once had cities | More land, more harvest | 5.10 |
 | Latona | Not told | No money, no locks, no weapon; a guardian nobody has looked at in three centuries | To be left to think | 5.20 |
 | Kelowna | Not told | One of three great powers, each afraid | To be first | 5.21 |
+| Pangar | Not told | A courteous, modern people, proud of its medicine | The addresses of worlds they know by name only | 6.10 |
+| The travellers of Vis Uban | Not told | Tents in a ruin | To trade tales; they claim nothing | 7.01 |
+| The people of the link | Ireland, by their words | A dome in a poisoned world | Nothing, and that is the trouble | 7.05 |
+| The people of Tegalus | Not told | Two countries in a cold war, a sect that waits for the gods | One's arms, more than one's food | 8.05 |
+| Arkhan's people | Not told | A stone village | To keep their king, whatever he is | 8.13 |
+| The people of Camelot | Britain | A walled village | Their king to come back, and the curse to be left alone | 9.20 |
+| P3X-367 | Not told | The last of a plague, whom a goddess "heals" | The next sitting | 6.16 |
+| Hebridan, by its castaways | Celts | Richer than we are in ships; two races live there as one, since those others freed them | To go home | 6.18 |
+| Tagrea | Egypt's | Cities, missiles, and no history older than 300 years: they burnt it | To be left alone, say some; to know, say others | 6.20 |
+| P4S-237 | Not told | Miners for a god not seen in generations | Ten sick people not to die next time | 6.21 |
 
 ## How a meeting goes
 
@@ -95,3 +130,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - What they have to give is small and useful: a plant that dulls pain (1.04), fields (1.17), an address.
 - **They pay for what others like you did**: thieves in the same clothes (2.14), a guard broken by us (2.06).
 - More on them, and on how trust is won: [10](10-ordinary-people.md).
+- **A ship arrives by mistake over a city**: shots, a voice on every channel, "it was an accident", a place to land, guns all round it, a table, a visit for a library card (6.20).
+- **With the Unas**: no arms in sight; a fire, one chant all night, "come and sit"; one kneels low; a gift laid down, a gift given back; one eats first. A necklace fetched from the wrong place kills a man. Then all kneel, and they ask to do the work themselves (7.07).
+- **With a teller of tales**: each answers a saying with a saying, and the best wins a guest's place (7.01).

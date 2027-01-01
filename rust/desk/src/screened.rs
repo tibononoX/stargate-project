@@ -16,6 +16,8 @@ use crate::hinted::{Fresh, Hinted};
 
 /// The settings' file, beside the program's own files (out of git).
 pub const FILE: &str = "settings.json";
+/// Full screen: a window with no frame as large as the screen it is on, at that screen's own size; the screen itself is never set to another.
+const WHOLE: winit::window::Fullscreen = winit::window::Fullscreen::Borderless(None);
 /// What the screens ask of the program.
 pub type Wishes = ui::Asked;
 
@@ -64,16 +66,17 @@ pub struct Screened {
     pub aim: bool,
     /// The game started full screen by a word (`--full`), whatever its settings had: what those said then. So till that setting is changed.
     pub full: Option<bool>,
-    /// `--drawn`: so many points in the place of those "Drawn at" says, where it does not say the window's: a small window tries what a large one has.
+    /// `--drawn`: so many points in the place of those "Resolution" says, where it does not say Full: a small window tries what a large one has.
     pub drawn: Option<u32>,
     /// The settings could not be written the last time.
     pub unkept: bool,
 }
 
 impl Screened {
-    /// The settings read from `file` (none: a run that tries or times something, which plays as the game's own defaults and writes nothing).
+    /// The settings read from `file` (none: a run that tries or times something, which plays as the game's own defaults, in a window, and writes nothing).
     pub fn new(file: Option<PathBuf>, dev: bool) -> Screened {
-        let settings = file.as_ref().and_then(|f| crate::files::text(f)).map_or_else(Settings::default, |w| Settings::read(&w));
+        let mut settings = file.as_ref().and_then(|f| crate::files::text(f)).map_or_else(Settings::default, |w| Settings::read(&w));
+        settings.graphics.full_screen &= file.is_some();
         Screened::made(settings, file, dev)
     }
     fn made(settings: Settings, file: Option<PathBuf>, dev: bool) -> Screened {
@@ -336,8 +339,13 @@ impl Screened {
         self.applied(flown, scene);
         let asked = self.asked_full();
         if window.fullscreen().is_some() != asked {
-            window.set_fullscreen(asked.then_some(winit::window::Fullscreen::Borderless(None)));
+            window.set_fullscreen(asked.then_some(WHOLE));
         }
+    }
+    /// How its window is when it opens: over the whole screen at once, its loading screen too, where it is to be (a page's stays as its browser has it).
+    pub fn window_opens(&mut self, full: bool) -> Option<winit::window::Fullscreen> {
+        self.full = full.then_some(self.ui.settings.graphics.full_screen);
+        (!cfg!(target_arch = "wasm32") && self.asked_full()).then_some(WHOLE)
     }
     /// Full screen, or back in its window, by its key: its setting changed, so kept, and shown so on its page.
     pub(crate) fn full_other(&mut self, window: &winit::window::Window) {
@@ -448,18 +456,19 @@ impl Gets {
     fn of(g: &Graphics, small: bool) -> Gets {
         let usual = Detail { pages: if small { world::pieces::PAGES / 2 } else { world::pieces::PAGES }, ..Detail::default() };
         let detail = g.land.of([
-            Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0, ..usual },
-            Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5, ..usual },
+            Detail { k: 2.5, finest: 120.0, morph: 0.3, ..usual },
+            Detail { k: 3.0, finest: 160.0, morph: 0.3, ..usual },
             usual,
-            Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0, ..usual },
+            Detail { k: 6.0, finest: 300.0, morph: 0.3, ..usual },
         ]);
+        let detail = Detail { high: g.aloft.of([2.0, 2.5, usual.high, 3.0]), ..detail };
         let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
         let reach = Reach {
             near: [near * 130.0 / 235.0, near],
             grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
             trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
             models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
-            parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
+            parallax: g.depth.of([0.0, 6.0, 10.0, 15.0]),
         };
         Gets { detail, reach, points: g.drawn.points(), few: small }
     }
@@ -479,7 +488,21 @@ mod tests {
         assert_eq!(s.input.clicks, [(0, true), (1, true)]);
     }
 
-    /// Every quality leaves the window all its points; "Drawn at", the player's own pick, holds them.
+    /// What each quality gives of the land, its height and its ground, as before they were set apart; each alone changes its own.
+    #[test]
+    fn the_land_from_the_air_and_the_grounds_depth_are_set_apart() {
+        use ui::settings::Level;
+        let of = |g: &Graphics| { let t = Gets::of(g, false); (t.detail.k, t.detail.high, t.reach.near[1], t.reach.parallax) };
+        let each = Level::ALL.map(|l| {
+            let mut g = Graphics::default();
+            g.at(l);
+            of(&g)
+        });
+        assert_eq!(each, [(2.5, 2.0, 165.0, 0.0), (3.0, 2.5, 195.0, 6.0), (4.0, 3.0, 235.0, 10.0), (6.0, 3.0, 365.0, 15.0)]);
+        assert_eq!(of(&Graphics { aloft: Level::Low, ..Graphics::default() }), (4.0, 2.0, 235.0, 10.0));
+        assert_eq!(of(&Graphics { depth: Level::Low, ..Graphics::default() }), (4.0, 3.0, 235.0, 0.0));
+    }
+    /// Every quality leaves the window all its points; "Resolution", the player's own pick, holds them.
     #[test]
     fn each_quality_gets_its_points() {
         use ui::settings::Level;
@@ -503,6 +526,26 @@ mod tests {
             assert_eq!(small, Gets { few: true, detail: Detail { pages: 512, ..usual.detail }, ..usual });
         }
         assert_eq!(at_first(false), Detail::default());
+    }
+
+    /// A player's game opens over the whole screen, unless they chose a window; what tries or times something, and what is driven, in a window.
+    #[test]
+    fn it_opens_over_the_whole_screen_for_a_player_alone() {
+        let file = std::env::temp_dir().join(format!("stargate-opens-{}.json", std::process::id()));
+        _ = std::fs::remove_file(&file);
+        assert_eq!(Screened::new(Some(file.clone()), false).window_opens(false), Some(WHOLE), "nothing kept yet");
+        std::fs::write(&file, r#"{"graphics":{"whole_screen":false}}"#).expect("written");
+        let mut chose = Screened::new(Some(file.clone()), false);
+        assert_eq!((chose.window_opens(false), chose.window_opens(true)), (None, Some(WHOLE)), "a window chosen; by a word all the same");
+        // (A file of before has a window that nobody chose: it was the game's own start.)
+        std::fs::write(&file, r#"{"graphics":{"full_screen":false,"limit":120}}"#).expect("written");
+        let mut before = Screened::new(Some(file.clone()), false);
+        assert_eq!((before.window_opens(false), before.ui.settings.graphics.limit), (Some(WHOLE), 120));
+        _ = std::fs::remove_file(&file);
+        assert_eq!(Screened::new(None, false).window_opens(false), None);
+        let mut driven = Screened::new(Some(file), false);
+        driven.apart();
+        assert_eq!(driven.window_opens(false), None);
     }
 
     /// Started full screen by a word, it is so whatever its settings had, till that setting is changed: by it from then on.
