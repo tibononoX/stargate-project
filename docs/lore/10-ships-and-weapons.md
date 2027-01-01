@@ -10,7 +10,12 @@ Part of [the lore](../LORE.md), whose page tells the marks.
 - **Death glider** *(fighter; also glider)*: Two seats and a pair of bent wings, with a howl to be feared by (Film 1994, 1.01, 2.01).
 - **Needle threader** *(feat; also threading the needle)*: To fly a glider through an open gate. Bra'tac leaves it to the young; Teal'c does it with Hammond behind him (3.01).
 - **Tel'tak** *(cargo ship; also cargo ship)*: A small freighter with rings in its hold, which can hide from sight and cross the galaxy; whoever has one goes anywhere (3.12, 4.12, 5.16).
+  - *Found adrift*: Jolinar was picked up in one, hurt and out of her senses, after her escape from Netu, which nobody is meant to leave (3.12).
+  - *A rescue in space*: Jacob Carter's had its hold opened over O'Neill and Teal'c, who were drifting in the void, and its rings took them in (4.12).
 - **Al'kesh** *(bomber)*: Between the two: bombs and guns, and rings below (4.22, 5.14, 6.22).
+  - *Out of hiding*: One came upon us cloaked over Vorash, while we thought that Apophis was still far away (4.22).
+  - *In the Trust's hands*: They had one hidden in orbit, from which they beamed their people up and down; it was found by small faults in its cloak (8.14).
+  - *At the Supergate*: Teal'c waited beside it in one, to put a common gate in place and to keep watch (10.03).
 - **Anubis's ship** *(ship; also Anubis's mothership)*: Greater than any, with a weapon fed by the six Eyes (6.22, 7.02).
   - *What it could do*: It had shields made to stand the Tollan's guns (5.09).
   - *How it was broken*: We put out its great weapon over Kelowna, and Teal'c got Ba'al to lead the lords against it in place of old Yu (7.02).

@@ -24,6 +24,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. The gates themselves
   - *How they are used*: Destiny's crew go home by them in turn, in the body of someone on Earth who takes their place aboard (Uni 1.07).
 - **The bracelets** *(device)*: Not theirs but the Goa'uld's: two people who wear them cannot be far apart without fainting, and it lasts a while after (9.01, 9.03).
 - **Merlin's cloak** *(device; also Arthur's mantle, Merlin's device)*: It moves people, or a village, just out of step with the world, so that none sees or touches them (9.18, 10.10, 10.12).
+  - *How it was found*: It came from the cave under Glastonbury; while Carter was looking into it a flash took her and Cameron Mitchell, and nobody at the base could see or hear them (9.18).
+  - *Hiding a village*: Carter made it cover a whole village and its people while the soldiers of the Ori searched for it (10.12).
+  - *Hiding a world*: In another reality it was Earth itself that vanished before the Ori ships (10.13).
 - **The ascension machine** *(device)*: See [Ascension](01-ancients-and-ori.md); it takes the body to its last stage, and then one dies or rises (Atl 3.14).
 - **The stasis pod** *(device; also stasis chamber)*: One sleeps and ages, but very slowly (7.22, Atl 1.15).
 - **The hologram room** *(device)*: A lady of light tells the story of the city, and eats its power (Atl 1.01).
@@ -88,5 +91,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. The gates themselves
 - **UAV** *(machine)*: A small aircraft thrown through the gate to look round (2.19, 3.21, 4.08).
 - **GDO** *(device; also iris code)*: The box on the arm that says who knocks (1.01, 1.12).
 - **Naquadah generator** *(power source; also naquadah reactor)*: Learnt from the children of Orban: it fits on a table, feeds a gate or a town, and can be made a bomb (3.05, 3.19, 5.03).
+  - *How we got it*: Merrin, a child of Orban, carried it to us in a box, lent for the time she stayed (3.05).
+  - *Dialling by hand*: Taken along, it lets a team dial home by hand from a world whose own device is missing (3.19).
 - **F.R.E.D.** *(machine)*: A carrier of loads on wheels (1.07, 1.11, 2.18).
 - **Mark nine** *(bomb; also gatebuster)*: A naquadria bomb meant to break a gate (9.06, 10.14).
