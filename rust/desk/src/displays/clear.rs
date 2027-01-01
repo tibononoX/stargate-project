@@ -376,20 +376,15 @@ fn judged(r: &Relief, near: &[Stands], room: &Room) -> Option<Landing> {
     }
     Some(Landing::Clear)
 }
-/// How large the hologram's block is at each of the three reaches, m: about what its height asks for (`auto`, a place among the relief's radii); and which of the relief's radii
-/// is read for it.
-pub fn reach(auto: usize, at: f64) -> (f64, usize) {
-    use crate::hud_relief::RADII;
-    let r = RADII[auto];
+/// How large the hologram's block is at each of the three reaches, m: about what its height asks for (`auto`).
+pub fn reach(auto: f64, at: f64) -> f64 {
     let k = at.clamp(0.0, 2.0);
-    let far = if k < 1.0 { mix(0.56, 1.0, k) } else { k } * r;
-    (far, if k > 1.02 { (auto + 1).min(RADII.len() - 1) } else { auto })
+    if k < 1.0 { mix(0.56, 1.0, k) * auto } else { k * auto }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hud_relief::RADII;
     use crate::hud_stands::{Form, SHARES};
 
     fn tree(at: P2) -> Stands {
@@ -503,15 +498,10 @@ mod tests {
         assert_eq!(s.own([10.0, 12.0]), [0.0, 8.0]);
         assert_eq!([s.own([10.0, 12.0]), s.own([15.0, 20.0]), s.own([10.0, 25.0]), s.own([5.0, 19.0])].map(way), [Sign::Up, Sign::Right, Sign::Down, Sign::Left]);
     }
-    /// The middle reach is the one its height asks for; wider, the next of the relief's radii is read, which holds it.
+    /// The middle reach is the one its height asks for.
     #[test]
     fn its_reaches_are_about_its_height_s() {
-        assert_eq!(reach(0, 1.0), (RADII[0], 0));
-        assert!((reach(0, 0.0).0 - 14.0).abs() < 1e-9);
-        assert_eq!(reach(0, 2.0), (RADII[1], 1));
-        for k in 0..RADII.len() - 1 {
-            let (far, of) = reach(k, 2.0);
-            assert!(far <= RADII[of]);
-        }
+        assert!((reach(25.0, 0.0) - 14.0).abs() < 1e-9);
+        assert_eq!([1.0, 2.0].map(|at| reach(25.0, at)), [25.0, 50.0]);
     }
 }

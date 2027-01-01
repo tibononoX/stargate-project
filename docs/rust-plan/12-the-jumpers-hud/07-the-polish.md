@@ -94,6 +94,7 @@ rim: its rise before the eye and its notches are gone; it only goes over the two
 Asked by the owner on 2026-12-24, while the feel of speed was being flown:
 
 - **"Have the hover mode's ground hologram turn off when above 200meters in hover mode"**: **done**, flown the same day. It fades out in a third of a second over 200 m, is neither read nor drawn there, and comes back under 195 m. Since 2027-01-01 over 80 m in the jumper, 120 m in the Tel'tak, each ship's own number (the owner: "the ground holo display on hover should disappear above 80 meters, and 120 for teltak").
+- **"I really want the hologram to smoothly and linearly zoom in/out as you get high, and not by steps like right now / Until maybe at 20m high it's on max zoom level"** (2027-01-01): **built**. Taken as: nearest from the ground to 20 m, then a steady zoom out to its widest where it goes off; its five steps are gone, in its width, its lines and its land's shape (`Relief::radius_for`, its height `LOW`).
   With "What is under it" out up there, that display shows the land ahead, as in flight.
 - **"Yeah you can remove the minimum height limitation too to enter flight mode"**: **done**, flown the same day. X enters flight at any height, set down too: nearer the land than the 7 m flight keeps, the jumper climbs there by itself.
 - **"when you seat on the jumper's pilot/copilot seat, the HUD turns on with power off (will need some UI change to visually show the player its engines are off)"**, then **"rename "power on/off" to "engine on/off",

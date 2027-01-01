@@ -47,7 +47,9 @@ fn pixels(in: HoloFlat) -> @location(0) vec4f {
   var c = mix(mix(mix(holo.held.rgb, holo.clear.rgb, clear), holo.steep.rgb, steep), holo.sea.rgb, sea);
   c *= mix(1.25 * lit, 0.9, sea);
   let d = abs(fract(cell - 0.5) - 0.5) / wide;
-  let line = (1.0 - smoothstep(0.2, 1.5, min(d.x, d.y))) * holo.lines.w * (1.0 - sea) * mix(1.0, 0.3, length(q) / holo.ways.w);
+  let half_ = abs(fract(2.0 * cell - 0.5) - 0.5) / (2.0 * wide);
+  let drawn = max(1.0 - smoothstep(0.2, 1.5, min(d.x, d.y)), holo.line.w * (1.0 - smoothstep(0.2, 1.5, min(half_.x, half_.y))));
+  let line = drawn * holo.lines.w * (1.0 - sea) * mix(1.0, 0.3, length(q) / holo.ways.w);
   if (above) {
     // (Too steep is barred as well, that it is read with no colour; the water's edge is a line.)
     let bars = 1.0 - smoothstep(0.06, 0.16, abs(fract((in.at.x + in.at.y) / (5.0 * holo.how.z)) - 0.5));

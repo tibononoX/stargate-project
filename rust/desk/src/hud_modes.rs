@@ -263,7 +263,8 @@ impl ByMode {
         };
         let (auto, out) = (Relief::radius_for(high.unwrap_or(0.0), b.craft), shows.called.out[Icon::Under as usize].v);
         // (As wide as its height asks for; its display out, as wide as is chosen there.)
-        let (wide, k) = if out > 0.01 { clear::reach(auto, shows.under.reach()) } else { (RADII[auto], auto) };
+        let wide = if out > 0.01 { clear::reach(auto, shows.under.reach()) } else { auto };
+        let k = Relief::grid_for(wide);
         let spot = [b.at[0], b.at[2]];
         self.relief.beat((place.mapped.facts.which, *chart, k), spot, &mut read);
         let nose = ways_in(b.q)[2];
