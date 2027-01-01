@@ -13,7 +13,7 @@ use forms::rocks::families::Family;
 use world::caves::walled::{Gap, Opening, Rubble, Walled};
 use world::caves::{Cell, Site, cells_round};
 use world::moment::{Chart, Moment, Over};
-use world::worlds::{Ground, Here, Own, Placed};
+use world::worlds::{Ground, Here, Own, Placed, Which};
 
 use crate::card::Card;
 use crate::flown::Flown;
@@ -131,12 +131,14 @@ pub struct Caved {
     round: Vec<Cell>,
     /// Those near this beat, and how far off their mouths are, m.
     near: Vec<(Cell, f64)>,
+    /// How many have been found, on this world and those before.
+    pub(crate) found: u32,
     /// Which is drawn at each of the card's numbers.
     shown: [Option<Cell>; MOST],
 }
 impl Default for Caved {
     fn default() -> Caved {
-        Caved { fallen: Default::default(), world: None, hands: None, asked: [None; HANDS], known: Vec::new(), round: Vec::new(), near: Vec::new(), shown: [None; MOST] }
+        Caved { fallen: Default::default(), world: None, hands: None, asked: [None; HANDS], known: Vec::new(), round: Vec::new(), near: Vec::new(), found: 0, shown: [None; MOST] }
     }
 }
 
@@ -283,6 +285,7 @@ impl Caved {
             match hand.take(|r| r.made.take()) {
                 At::Done(cave) => {
                     if let Some(cell) = asked.take() {
+                        self.found += u32::from(cave.is_some());
                         self.known.push((cell, cave.map(|m| (m.rest)(m.walls.taken(&card.device, walls)))));
                     }
                 }
@@ -339,6 +342,10 @@ impl Caved {
                 scene.cave_walls(k, Some(c.walls.clone()));
             }
         }
+    }
+    /// Those known on a world, near or not.
+    pub(crate) fn on(&self, which: Which) -> impl Iterator<Item = &Site> {
+        self.known.iter().filter(move |_| self.world.as_ref().is_some_and(|w| w.mapped.facts.which == which)).filter_map(|k| k.1.as_ref().map(|c| &*c.site))
     }
     /// Those drawn now as they lie on a chart, for whoever walks.
     pub(crate) fn laid_near<'a>(&'a self, chart: &'a Chart, radius: f64) -> impl Iterator<Item = (Arc<Site>, [V; 2], V)> + 'a {

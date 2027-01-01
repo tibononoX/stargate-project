@@ -64,7 +64,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **Fly from the ground to other worlds**: hover, flight and space, with no cut; in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself; flown into an open gate, the jumper comes out on the world dialled
 - **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies; a thin line round the door or the seat one would use, one's view going down into the seat (the line, and one's own body, can be switched off)
-- **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details
+- **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details; point the ship at one and press R to go there, its orbit then a little brighter
 - **Any lever, pedal or stick can be bound as a button**
 - **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield, a thick pane whose edge one sees; the greatest canyons, peaks and volcanoes named; near a star, how high one is over it; night vision tints the land faintly and dims the cabin's white lights (a switch for it); under a hover, the ground below shown smooth with your real ship in it, and a landing mark of each ship's own shape
 - **Screens to choose where to go**: the jumper itself, the body that holds it (its star too), and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds, the bodies' orbits; and each ship's own screen: its power, headlight, groups of lights and doors, on a map of its real inside, with the air of each room: a door that would let it out warns first
@@ -99,6 +99,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **A world loads in a few seconds**: or is stepped into, the window answering all the while
 - **Keyboard, controller, stick or throttle**: each bound as one likes
 - **Options for picture, sound and controls**: game and interface too; it starts full screen, at the screen's own size (F11: a window); the graphics in plain groups, a preset for all of them or each by itself; edges smoothed over several frames, in each alone, or none
+- **An encyclopedia of the show**: some 1,200 entries from the pause menu, each leading to the next, with a search, a timeline and a map of who is tied to whom
 - **A console to type commands in**: the key left of 1 opens it, Tab completes what one types: another world, the hour, the weather, the gate dialled, a seat; help lists them
 - **Crash reports kept on the computer**: written when the game stops
 - To come: more frames a second (Speed); a web version (In the browser); a launcher (A launcher for friends); DLSS (Smooth edges, DLSS, crash reports)

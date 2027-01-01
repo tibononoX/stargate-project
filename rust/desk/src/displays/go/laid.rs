@@ -8,13 +8,12 @@ use super::super::hand::{Hand, Kind, Look, P2, Say, mix, soft};
 use super::super::heights::{HALF, Heights, Round, SIDE};
 use super::super::sheet::{go_spine, pillar_x};
 use super::super::small::{self, Ball, Gate, Laid, ROUND, Room, Small, V3, View, World, spun};
-use super::super::{Told, come, deck::rows, said};
-use super::{about, options};
-use super::{IN, KEEPS, MARKS, Near, Of, PITCH, Row, SHOWN, State, TOP, WIDE, far_side, icon, length};
+use super::super::{Told, come, said};
+use super::{FILTER, about, sift};
+use super::{IN, MARKS, Near, Of, PAGES, PITCH, Row, SHOWN, State, TOP, WIDE, far_side, icon, length};
 use crate::displays::Icon;
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, PALE, WHITE, Words};
 use crate::hud_places::distance;
-use crate::hud_signs::Sign;
 use crate::hud_space::time;
 
 /// How long it takes to get there is said for no slower than this, m/s, and no longer than this, s.
@@ -32,7 +31,7 @@ pub fn behind(h: &mut Hand<'_>, s: &State, out: f64, hand: bool) {
     let v = said(out);
     let foot = (TOP + SHOWN as f64 * PITCH - 12.0).min(s.y(s.rows.len() as f64) - 12.0).max(TOP);
     h.pane([200.0, foot], &|y| [go_spine(y) + 14.0, far_side(y) + 20.0], v, 17.0);
-    if hand && !s.rows.is_empty() && s.screen < 0.5 && !s.options() {
+    if hand && !s.rows.is_empty() && s.screen < 0.5 && s.places() {
         let y = s.y(s.lit);
         h.pane_box([far_side(y) + 48.0, y - 52.0, far_side(y) + 150.0, y + 70.0], 1.1 * v, 24.0);
     }
@@ -84,8 +83,8 @@ pub fn go(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mu
         });
     });
     let r = s.rows.get(s.lit.round().max(0.0) as usize).copied()?;
-    // (An option is nowhere: nothing of it to show in small, nor to lead to.)
-    if !hand || matches!(r.of, Of::Option(_)) {
+    // (A choice is nowhere: nothing of it to show in small, nor to lead to.)
+    if !hand || matches!(r.of, Of::Type(_)) {
         return Some(r);
     }
     let y = s.y(s.lit);
@@ -102,8 +101,8 @@ pub fn go(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mu
 }
 /// The screen that tells of what is in hand, on the glass's other side, so far out (`about.rs`); itself in small on it.
 pub fn details(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, r: &Row, (v, form, on): (f64, f64, Option<P2>), t: &Told<'_>, n: &Near<'_>) {
-    if let Of::Option(k) = r.of {
-        return about::option(h, r, (k, s.set[k]), v);
+    if let Of::Type(k) = r.of {
+        return about::of_type(h, r, sift::ticked(s.off, k), v);
     }
     about::about(h, s, r, (v, on), n);
     if s.screen >= 0.5 {
@@ -111,9 +110,10 @@ pub fn details(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s
     }
 }
 fn icons(h: &mut Hand<'_>, s: &State) {
-    for (at, k) in s.keeps().enumerate() {
-        let ((kind, name), [x, y], on) = (&KEEPS[k], icon(at), s.keep == k);
-        h.mark([x, y], *kind, Hand::told(on), 1.3, (if on { 1.0 } else { 0.6 }, 4.0));
+    for (k, (kind, name)) in PAGES.iter().enumerate() {
+        // (Something left out of the list: its filter is lit, whatever page is on.)
+        let ([x, y], on, sifted) = (icon(k), s.page == k, k == FILTER && s.off != 0);
+        h.mark([x, y], *kind, if sifted { GOLD } else { Hand::told(on) }, 1.3, (if on || sifted { 1.0 } else { 0.6 }, 4.0));
         if on {
             h.line(&[[x - 8.0, 181.0], [x + 8.0, 181.0]], &Look::of(GOLD, 1.4).glow(3.0));
         }
@@ -166,29 +166,21 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
     let (x, end, chosen) = (go_spine(y) + IN * steps(r) as f64, far_side(y), s.picked == Some(r.of));
     let c = come(out, (i as f64 - s.top_at).max(0.0), SHOWN);
     let gold = |c: [f32; 3]| if chosen { GOLD } else { c };
-    let set = if let Of::Option(k) = r.of { Some((k, s.set[k])) } else { None };
-    let (far, t) = match set {
-        Some((k, now)) => (super::words(options::ALL[k].of[usize::from(now)]), None),
-        None => far_to(r, n),
-    };
-    h.alpha(there * c, |h| {
+    let ticked = if let Of::Type(k) = r.of { Some(sift::ticked(s.off, k)) } else { None };
+    let (far, t) = if ticked.is_some() { (many_of(r), None) } else { far_to(r, n) };
+    h.alpha(there * c * if ticked == Some(false) { mix(0.55, 0.85, by) } else { 1.0 }, |h| {
         h.moved([-14.0 * (1.0 - c), 0.0], |h| {
             under(h, s, i, x);
             let ink = gold(if by > 0.5 { WHITE } else { CYAN });
-            match set {
-                // (An option: a light; off, a wide faint ring, open however bright the HUD is.)
-                Some((options::SHIP, _)) => h.sign([x, y], Sign::Ship, &Look::of(ink, 1.6).glow(3.0), mix(1.2, 1.45, by)),
-                Some((k, 0)) if k != options::LIGHT => h.ring([x, y], 4.4 * mix(0.95, 1.2, by), &Look::of(ink, 1.1).op(0.6).glow(1.0), 0.0),
-                Some(_) => h.ring([x, y], 3.4 * mix(0.95, 1.3, by), &Look::of(ink, 1.5).glow(4.0), 1.0),
+            match ticked {
+                Some(on) => h.tick([x, y], on, ink, mix(0.95, 1.2, by), 1.0),
                 None => h.mark([x, y], r.kind, ink, mix(0.95, 1.3, by), (1.0, 4.0)),
             }
             // (Its fact is told on its screen, with that out.)
             let told = if r.fact.as_str().is_empty() { 0.0 } else { 1.0 - s.screen };
             let up = 5.5 * by * told;
             // (One is on it: the jumper's own icon, in the place of how far.)
-            if matches!(set, Some((options::SHIP, _))) {
-                rows::leads(h, [end - 5.0, y], ink);
-            } else if far.as_str().is_empty() {
+            if far.as_str().is_empty() && ticked.is_none() {
                 h.icon([end - 9.0, y + 0.5], Icon::Ship, if by > 0.5 { WHITE } else { CYAN }, 0.55);
             }
             h.word([x + 24.0, y + 4.5 - up], r.name.as_str(), &Say::of(mix(12.5, 16.0, by), gold(WHITE)));
@@ -224,9 +216,18 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
     });
 }
 
-/// How many steps in a row stands: an option under another one more, or the list's slant hides that it is under it.
+/// How many there are of a type; nothing said of all of them.
+pub(super) fn many_of(r: &Row) -> Words {
+    let mut w = Words::default();
+    if r.wide > 0.0 {
+        w.grouped(r.wide);
+    }
+    w
+}
+
+/// How many steps in a row stands: a type one, its box off the list's spine.
 fn steps(r: &Row) -> usize {
-    r.deep + usize::from(r.deep > 0 && matches!(r.of, Of::Option(_)))
+    r.deep + usize::from(matches!(r.of, Of::Type(_)))
 }
 
 /// The line from a row to the one it is under, or to the one before it that is under the same.
@@ -279,7 +280,7 @@ pub(super) fn sight(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Height
     match r.of {
         Of::Gate => gate(h, small, s, ([x, y], form), t),
         // (Nowhere: `go` and `details` ask for none.)
-        Of::Option(_) | Of::Spot => {}
+        Of::Type(_) | Of::Spot => {}
         Of::Body(id) => {
             let Some(q) = s.known.get(id as usize) else { return };
             let way = |at: V3| n.here.glass.lens.turned(n.here.from.way(at));

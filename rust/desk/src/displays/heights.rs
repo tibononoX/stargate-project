@@ -5,10 +5,12 @@ use std::sync::Arc;
 
 use base::jobs::{At, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
+use world::caves::Site;
+use world::caves::few::nearest;
 use world::other_world::Which;
 use world::patch::trees::{Tile, tile_at};
 use world::tiles::{TileKey, TileNumbers};
-use world::worlds::{Ground, Here, Placed};
+use world::worlds::{Ground, Here, Own, Placed};
 
 use super::small::V3;
 
@@ -30,12 +32,14 @@ pub struct Reads {
     squares: Vec<(TileKey, Arc<TileNumbers>)>,
     keys: Vec<TileKey>,
     tile: Option<Tile>,
+    /// The squares a search for caves reads (`caves::few`).
+    own: Own,
     /// How many squares it has asked for, of this world and of others: what its reads cost, whatever else the computer is at.
     pub asked: usize,
 }
 impl Default for Reads {
     fn default() -> Reads {
-        Reads { of: None, ground: None, squares: Vec::with_capacity(SQUARES + 1), keys: Vec::with_capacity(8), tile: None, asked: 0 }
+        Reads { of: None, ground: None, squares: Vec::with_capacity(SQUARES + 1), keys: Vec::with_capacity(8), tile: None, own: Own::default(), asked: 0 }
     }
 }
 impl Reads {
@@ -43,13 +47,22 @@ impl Reads {
     pub fn at(&mut self, p: &Placed, d: V3) -> Option<(f64, bool)> {
         self.here(p, d).map(|g| (g.bed + g.water.max(0.0), g.sea || g.water > 0.0))
     }
-    /// All that is known of the ground there; none: its squares cannot be held.
-    pub fn here(&mut self, p: &Placed, d: V3) -> Option<Here> {
+    /// Another world's squares let go.
+    fn on(&mut self, p: &Placed) {
         let of = (p.mapped.facts.which, p.mapped.map.size);
         if self.of != Some(of) {
             self.squares.clear();
-            (self.of, self.ground, self.tile) = (Some(of), Some(Ground::new(of.1)), None);
+            (self.of, self.ground, self.tile, self.own) = (Some(of), Some(Ground::new(of.1)), None, Own::default());
         }
+    }
+    /// The cave nearest a place, or about (`caves::few::nearest`). None: no more wanted; none in it: there is none near.
+    pub fn cave(&mut self, p: &Placed, d: V3, still: &dyn Fn() -> bool) -> Option<Option<Arc<Site>>> {
+        self.on(p);
+        nearest(p, d, still, (self.ground.as_mut()?, &mut self.own))
+    }
+    /// All that is known of the ground there; none: its squares cannot be held.
+    pub fn here(&mut self, p: &Placed, d: V3) -> Option<Here> {
+        self.on(p);
         let (tile, _) = tile_at(p.lattice, p.globe.to_map(d));
         if self.tile != Some(tile) {
             p.lattice.reads(tile, &mut self.keys);

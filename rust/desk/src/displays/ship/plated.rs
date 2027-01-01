@@ -1,4 +1,4 @@
-//! The ship itself on the HUD that stands in a cockpit as a sheet of light (docs/teltak-plan/hud.md): its engine, its lights and its door as three buttons down the left of a black
+//! The ship itself on the HUD that stands in a cockpit as a sheet of light (docs/teltak-plan/hud.md): its first page: its engine, its lights and its door as three buttons down the left of a black
 //! screen, itself in small on the right, leaning with what is asked of it.
 use sim::craft::Craft;
 
@@ -6,7 +6,7 @@ use super::super::Told;
 use super::super::hand::{Hand, Icon, Look, P2, Say, mix, soft};
 use super::super::plates::{BAR, CREAM, GOLD, IVORY, RED, WARM, cut};
 use super::super::small::{Room, Small};
-use super::super::tablet::{TITLE, title};
+use super::super::tablet::TITLE;
 use super::{NAMES, RAMP, SIGNS, State, model, picture, seen, why};
 use crate::hud_painter::Align;
 
@@ -41,7 +41,6 @@ pub fn named(craft: Craft, i: usize) -> &'static str {
 pub fn shown(h: &mut Hand<'_>, small: &mut Small, s: &State, (at, form, hand): ([f64; 4], f64, bool), t: &Told<'_>) {
     let [x0, y0, _, _] = at;
     let craft = t.body.craft;
-    title(h, at, craft.spec().sign, hand);
     let (wrong, fly) = (t.wrong.said[Icon::Ship as usize].is_some(), !t.mode.folded());
     let (model, a) = (model(s.lean, t.now, fly), t.head[0] * 0.25);
     let view = seen([NEAR * a.sin(), 0.4 * NEAR - t.head[1] * 2.0, -NEAR * a.cos()], &model, (craft, t.parts.ramp[0]));

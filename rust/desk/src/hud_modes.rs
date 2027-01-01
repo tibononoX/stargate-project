@@ -31,7 +31,7 @@ fn folds(b: &sim::ship::Body) -> f64 {
 const GATE_HIGH: f64 = 3.3;
 
 /// Whether a world has its Stargate: a gate's own world alone, none of the bodies beside it.
-fn has_gate(place: &Placed) -> bool {
+pub(crate) fn has_gate(place: &Placed) -> bool {
     let which = place.mapped.facts.which;
     which == world::worlds::Which::gate(which.seed)
 }
@@ -119,7 +119,7 @@ impl ByMode {
         self.path = flight.mode.out().then(|| self.path_of(pilot, under, land.radius)).flatten();
         let from = crate::hud_space::From { at, chart: land.chart, radius: land.radius, sea: land.sea };
         if self.orbits && flight.mode.out() {
-            crate::hud_orbits::orbits(painter, glass, &from, pilot.bodies(), (&over.light.sky.system, &over.light.hour.heavens, over.light.hour.time));
+            crate::hud_orbits::orbits(painter, glass, &from, (pilot.bodies(), shows.go.body()), (&over.light.sky.system, &over.light.hour.heavens, over.light.hour.time));
         }
         if let Some(o) = &orbit {
             crate::hud_round::round(painter, glass, &from, o, folds);
@@ -263,7 +263,8 @@ impl ByMode {
         };
         let (auto, out) = (Relief::radius_for(high.unwrap_or(0.0), b.craft), shows.called.out[Icon::Under as usize].v);
         // (As wide as its height asks for; its display out, as wide as is chosen there.)
-        let (wide, k) = if out > 0.01 { clear::reach(auto, shows.under.reach()) } else { (RADII[auto], auto) };
+        let wide = if out > 0.01 { clear::reach(auto, shows.under.reach()) } else { auto };
+        let k = Relief::grid_for(wide);
         let spot = [b.at[0], b.at[2]];
         self.relief.beat((place.mapped.facts.which, *chart, k), spot, &mut read);
         let nose = ways_in(b.q)[2];

@@ -1,19 +1,20 @@
 //! WHERE TO GO: the display off the pillar (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md, step 4; the mockup's `going`
 //! and `sight`): one list, every body of the system under what it goes round, and under the world the jumper is by, while it is close, its Stargate, one's own marks and the
 //! nearest of its places (the owner, 2026-12-26); the row in hand large, its fact and its time there;
-//! beside it the place itself in small, a line from it to where it is on the glass; bare icons over it say which are kept. It is made as it is called and holds still:
+//! beside it the place itself in small, a line from it to where it is on the glass; bare icons over it: the list, its filter (`sift.rs`). It is made as it is called and holds still:
 //! nothing moves under the cursor. Eight rows are shown, gone softly where there is more. Nothing here asks the computer for memory once its lists have their room.
 pub mod about;
 mod laid;
 mod marks;
-pub mod options;
 pub mod plated;
+pub mod sift;
 mod tree;
 
 use core::fmt::Write;
 
 use rules::bodies::SystemBodies;
 use world::other_world::Which;
+use world::tiles::sights::Kind as Sight;
 
 use super::called::{eased, gone};
 use super::hand::{Kind, P2};
@@ -38,8 +39,6 @@ const IN: f64 = 12.0;
 const CLOSE: f64 = 1.0;
 /// So many of the land's places and of one's own marks at the most.
 const LANDS: usize = 24;
-/// So many of one kind of place at the most where all is listed: a coast's ten river mouths would hide its one volcano. This world alone listed: every one.
-const EACH: usize = 3;
 pub const MARKS: usize = 32;
 /// A row picked, the list goes by itself so long after, s.
 const SHUT: f64 = 0.45;
@@ -52,15 +51,12 @@ const COME: P2 = [60.0, 300.0];
 const PLACE: P2 = [1_200.0, 14_000.0];
 const MARKED: f64 = 1_400.0;
 
-/// What is kept in the list: all, this world's, the sky's, one's own marks; by its icon and its name.
-/// The last is no kind of place: the jumper's options (`options.rs`).
-pub const KEEPS: [(Kind, &str); 5] = [(Kind::All, "All"), (Kind::Place, "This world"), (Kind::Planet, "The sky"), (Kind::Mark, "Your marks"), (Kind::Gear, "Options")];
-const LAND_ONLY: usize = 1;
-const SKY_ONLY: usize = 2;
-const MARKS_ONLY: usize = 3;
-const OPTIONS: usize = 4;
+/// Its pages, by their icon and their name: where one may go, one list of it all (the owner, 2027-01-01: "one single navigation tab"); which types of it are listed (`sift.rs`).
+pub const PAGES: [(Kind, &str); 2] = [(Kind::All, "Navigation"), (Kind::Filter, "Filter")];
+const NAVIGATION: usize = 0;
+pub const FILTER: usize = 1;
 
-/// What a row is of: the gate; one of one's own marks, by its number; a place of the land, by its place among its world's; a body of the sky's; one of the jumper's options.
+/// What a row is of: the gate; one of one's own marks, by its number; a place of the land, by its place among its world's; a body of the sky's; a type on the filter's page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Of {
     Gate,
@@ -69,7 +65,7 @@ pub enum Of {
     Body(u32),
     /// Where one goes that is no row of the list: a ship, a place set on the star map.
     Spot,
-    Option(usize),
+    Type(usize),
 }
 /// A row of the list.
 #[derive(Clone, Copy)]
@@ -83,7 +79,7 @@ pub struct Row {
     /// Where it is from the planet's middle (a body's: where it was as the list was made), its radius, m.
     at: V3,
     radius: f64,
-    /// How far from its middle to its edge it is seen in small, m.
+    /// How far from its middle to its edge it is seen in small, m. A type's: how many of it there are.
     wide: f64,
 }
 /// The gate as its DHD has it now: how many of its chevrons are locked, whether it is open and for how long yet, s; how far its ring is turned, radians.
@@ -115,11 +111,14 @@ pub struct State {
     /// The same, less as the jumper's display, which lies there, is out: what is not told there is told in the list.
     pub screen: f64,
     rows: Vec<Row>,
-    /// The list is to be made again: it was called, another kind is kept, a mark was set.
+    /// The list is to be made again: it was called, another page is on it, a mark was set.
     anew: bool,
     /// How many times its land's places had changed when the list was last made.
     lands: u32,
-    keep: usize,
+    page: usize,
+    /// The types that are not listed (`sift::ticked`); whether that was changed here, till its HUD has taken it.
+    pub off: u32,
+    pub sifted: bool,
     /// The row in hand, how far the hand's band has come to it; the first shown, how far the list has come to it.
     sel: usize,
     lit: f64,
@@ -152,13 +151,6 @@ pub struct State {
     /// Which place is seen in small, and how formed it is.
     seen: Option<Round>,
     formed: f64,
-    /// The jumper's options as they are; one turned here, what it is to be, till its HUD has taken it.
-    pub set: options::Set,
-    /// The HUD has screens to part (`tablet.rs`): that option is there, the first.
-    parts: bool,
-    pub turned: Option<(usize, u8)>,
-    /// The ship's own screen was asked for (`deck.rs`).
-    pub opens: bool,
 }
 impl Default for State {
     fn default() -> State {
@@ -174,7 +166,9 @@ impl Default for State {
             rows: Vec::new(),
             anew: true,
             lands: 0,
-            keep: 0,
+            page: NAVIGATION,
+            off: 0,
+            sifted: false,
             sel: 0,
             lit: 0.0,
             top: 0,
@@ -197,18 +191,14 @@ impl Default for State {
             open: 0.0,
             seen: None,
             formed: 0.0,
-            set: [0; options::MANY],
-            parts: false,
-            turned: None,
-            opens: false,
         }
     }
 }
-/// What of it a place of the sheet is on: a row, an icon over the list.
+/// What of it a place of the sheet is on: a row, a page's icon over the list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Spot {
     Row(usize),
-    Keep(usize),
+    Page(usize),
 }
 
 /// The gate's chevrons, from its top one round to its right: each lights as so many are locked, the top one the last (its machine's order).
@@ -224,6 +214,10 @@ fn length(a: V3) -> f64 {
 impl State {
     /// Called: the list made again from where the jumper is, on what is picked.
     pub fn called(&mut self) {
+        // (Its filter is gone to from the list, which one calls it for.)
+        if self.filters() {
+            self.turned_to(NAVIGATION);
+        }
         (self.anew, self.shut, self.taking) = (true, false, None);
         if let Some(i) = self.picked.and_then(|p| self.rows.iter().position(|r| r.of == p)) {
             self.sel = i;
@@ -258,37 +252,31 @@ impl State {
         }
         self.top = self.top.min(last);
     }
-    /// The icons there are over it, by their place in `KEEPS`: one's own marks' only once there is one.
-    fn keeps(&self) -> impl Iterator<Item = usize> + use<> {
-        let none = self.marks.is_empty();
-        (0..KEEPS.len()).filter(move |k| *k != MARKS_ONLY || !none)
-    }
-    /// Another kind kept: the next, or the one before.
+    /// Another page: the next, or the one before.
     pub fn aside(&mut self, by: isize) {
-        let at = self.keeps().position(|k| k == self.keep).unwrap_or(0).saturating_add_signed(by);
-        if let Some(k) = self.keeps().nth(at) {
-            self.kept(k);
+        self.turned_to(self.page.saturating_add_signed(by).min(PAGES.len() - 1));
+    }
+    pub fn turned_to(&mut self, k: usize) {
+        if k != self.page {
+            (self.page, self.anew, self.taking) = (k, true, None);
         }
     }
-    pub fn kept(&mut self, k: usize) {
-        if k != self.keep {
-            (self.keep, self.anew, self.taking) = (k, true, None);
-        }
+    /// The types left out of it, as the player had them.
+    pub fn sifts(&mut self, off: u32) {
+        self.anew |= core::mem::replace(&mut self.off, off) != off;
     }
-    /// Whether the HUD in use has screens to part.
-    pub fn parted(&mut self, parts: bool) {
-        self.anew |= core::mem::replace(&mut self.parts, parts) != parts;
+    /// Whether its filter is on it: nothing there has more told of it.
+    pub fn filters(&self) -> bool {
+        self.page == FILTER
     }
-    /// Whether it lists the jumper's options.
-    pub fn options(&self) -> bool {
-        self.keep == OPTIONS
+    /// Whether it lists where one may go.
+    pub fn places(&self) -> bool {
+        self.page == NAVIGATION
     }
-    /// What is in hand picked: marked on the glass from now on; or let go, if it was. An option: the next of what it may be.
+    /// What is in hand picked: marked on the glass from now on; or let go, if it was. A type: ticked, or not.
     pub fn pick(&mut self) {
-        if let Some(Of::Option(k)) = self.rows.get(self.sel).map(|r| r.of) {
-            self.opens = k == options::SHIP;
-            let to = options::next(k, self.set[k]);
-            (self.set[k], self.turned) = (to, Some((k, to)));
+        if let Some(Of::Type(k)) = self.rows.get(self.sel).map(|r| r.of) {
+            (self.off, self.sifted) = (sift::turned(self.off, k), true);
             return;
         }
         let Some(r) = self.rows.get(self.sel).filter(|r| self.goes(r)) else { return };
@@ -347,9 +335,6 @@ impl State {
         self.sel = self.sel.min(self.rows.len().saturating_sub(1));
         self.top = self.top.min(self.rows.len().saturating_sub(SHOWN));
         self.picked = self.picked.filter(|p| *p != Of::Mark(n));
-        if self.marks.is_empty() && self.keep == MARKS_ONLY {
-            self.kept(0);
-        }
         self.asks.push(Marks::Off(n));
     }
     /// A frame so long later; `out`: it is out; `resting`: nothing formed (it was away). Whether it is to go by itself.
@@ -364,7 +349,7 @@ impl State {
             self.take_off();
         }
         self.formed = (self.formed + dt / 0.45).min(1.0);
-        self.detailed = gone(self.detailed, if self.details { 1.0 } else { 0.0 }, dt, 0.25);
+        self.detailed = gone(self.detailed, if self.details && !self.filters() { 1.0 } else { 0.0 }, dt, 0.25);
         for (age, nth) in self.ages.iter_mut().zip(NTH) {
             let on = nth > 0 && d.lit >= nth;
             *age = if !on {
@@ -386,11 +371,9 @@ impl State {
     }
     /// What of it is there.
     pub fn at(&self, [x, y]: P2) -> Option<Spot> {
-        for (at, k) in self.keeps().enumerate() {
-            let i = icon(at);
-            if (x - i[0]).hypot(y - i[1]) < 16.0 {
-                return Some(Spot::Keep(k));
-            }
+        let on = |k: &usize| (x - icon(*k)[0]).hypot(y - icon(*k)[1]) < 16.0;
+        if let Some(k) = (0..PAGES.len()).find(on) {
+            return Some(Spot::Page(k));
         }
         let i = ((y - TOP) / PITCH + self.top_at).round();
         let inside = y > TOP - 15.0 && y < TOP + SHOWN as f64 * PITCH - 15.0 && x > go_spine(y) - 12.0 && x < far_side(y) + 14.0;
@@ -406,10 +389,10 @@ impl State {
     }
     /// What Enter does there, as the hints say it.
     pub fn does(&self) -> Option<&'static str> {
-        if self.options() {
-            return Some(if self.rows.get(self.sel).is_some_and(|r| r.of == Of::Option(options::SHIP)) { "Open it" } else { "Change it" });
-        }
         let r = self.rows.get(self.sel).filter(|r| self.goes(r))?;
+        if let Of::Type(k) = r.of {
+            return Some(if sift::ticked(self.off, k) { "Leave it out" } else { "List it" });
+        }
         Some(if self.picked == Some(r.of) { "No more going there" } else { "Go there" })
     }
 
@@ -434,29 +417,55 @@ impl State {
     fn order_own(&self) -> Of {
         Of::Body(self.me)
     }
+    /// Whether a type is listed, or what is picked is of it: that always is, to be let go there.
+    fn lists(&self, k: usize, of: Of) -> bool {
+        sift::ticked(self.off, k) || self.picked == Some(of)
+    }
     /// One's own marks, the latest first.
     fn own_marks(&mut self, deep: usize) {
-        for m in self.marks.iter().rev() {
+        let (off, picked) = (self.off, self.picked);
+        for m in self.marks.iter().rev().filter(|m| sift::ticked(off, sift::MARKS) || picked == Some(Of::Mark(m.id))) {
             self.rows.push(Row { of: Of::Mark(m.id), deep, kind: Kind::Mark, name: m.name, fact: m.fact, at: m.at, radius: 0.0, wide: MARKED });
         }
     }
     /// What is on the world the jumper is by: its Stargate, one's own marks, the nearest of its places.
     fn on_it(&mut self, n: &Near<'_>, deep: usize) {
         let h = n.here;
-        if let Some(at) = h.gate {
+        if let Some(at) = h.gate.filter(|_| self.lists(sift::GATE, Of::Gate)) {
             self.rows.push(Row { of: Of::Gate, deep, kind: Kind::Gate, name: words("Stargate"), fact: Words::default(), at, radius: 0.0, wide: 0.0 });
         }
         self.own_marks(deep);
         let r = h.from.radius;
         let place = |k: usize| n.places.list[k].way.map(|v| v * (r + n.places.list[k].high));
-        let all = (0..n.places.list.len()).filter(|k| n.places.list[*k].there).map(|k| (length(h.from.way(place(k))), k));
-        let few = Few::of(all.clone().map(|(far, k)| (far, n.places.list[k].kind)));
-        let (near, many) = nearest::<LANDS>(all.filter(|(far, k)| self.keep != 0 || few.holds(*far, n.places.list[*k].kind) || self.picked == Some(Of::Place(*k))));
+        let ticked = |k: &usize| n.places.list[*k].there && self.lists(sift::of_sight(n.places.list[*k].kind), Of::Place(*k));
+        let all = (0..n.places.list.len()).filter(ticked).map(|k| (length(h.from.way(place(k))), k));
+        let few = sift::Few::of(all.clone().map(|(far, k)| (far, n.places.list[k].kind)));
+        let each = few.each(LANDS);
+        let (near, many) = sift::nearest::<LANDS>(all.filter(|(far, k)| few.holds(*far, n.places.list[*k].kind, each) || self.picked == Some(Of::Place(*k))));
         for (_, k) in &near[..many] {
             let q = &n.places.list[*k];
             let wide = (600.0 * q.size).clamp(PLACE[0], PLACE[1]);
             self.rows.push(Row { of: Of::Place(*k), deep, kind: Kind::Place, name: words(q.what), fact: q.fact, at: place(*k), radius: 0.0, wide });
         }
+    }
+    /// The filter's page: all at once, then each type there is in this system and on the world the jumper is by, how many of it.
+    fn types(&mut self, n: &Near<'_>) {
+        let mut many = [0; sift::TYPES];
+        (many[sift::GATE], many[sift::MARKS]) = (usize::from(n.here.gate.is_some()), self.marks.len());
+        self.known.iter().for_each(|k| many[sift::of_body(k.kind)] += 1);
+        n.places.list.iter().filter(|p| p.there).for_each(|p| many[sift::of_sight(p.kind)] += 1);
+        let row = |k: usize, (kind, name): (Kind, &str), many: usize| Row {
+            of: Of::Type(k),
+            deep: 0,
+            kind,
+            name: words(name),
+            fact: Words::default(),
+            at: [0.0; 3],
+            radius: 0.0,
+            wide: many as f64,
+        };
+        self.rows.push(row(sift::EVERY, (Kind::All, sift::EVERY_NAME), 0));
+        self.rows.extend((0..sift::TYPES).filter(|k| many[*k] > 0).map(|k| row(k, sift::ALL[k], many[k])));
     }
     /// The list made, every body under what it goes round; the same in hand as before.
     fn make(&mut self, n: &Near<'_>) {
@@ -464,26 +473,19 @@ impl State {
         self.rows.clear();
         let h = n.here;
         let own = h.bodies.first().and_then(|b| b.id);
-        if self.keep == MARKS_ONLY {
-            self.own_marks(0);
+        if self.filters() {
+            self.types(n);
         }
-        if self.options() {
-            let row = |(k, o): (usize, &options::Choice)| Row { of: Of::Option(k), deep: usize::from(k == options::DIMS), kind: Kind::Gear, name: words(o.name), fact: words(o.fact), at: [0.0; 3], radius: 0.0, wide: 0.0 };
-            let first = [Some(options::SHIP), self.parts.then_some(options::SCREENS)];
-            self.rows.extend(first.into_iter().flatten().chain(0..options::SCREENS).map(|k| row((k, &options::ALL[k]))));
-        }
-        // (This world's alone: itself, what is on it, its moons.)
-        let of = self.order.iter().position(|o| Some(o.0) == own).filter(|_| self.keep == LAND_ONLY);
-        let base = of.map_or(0, |k| self.order[k].1);
-        for k in of.unwrap_or(0)..if matches!(self.keep, MARKS_ONLY | OPTIONS) { 0 } else { self.order.len() } {
+        let mut under = sift::Under::default();
+        for k in 0..if self.places() { self.order.len() } else { 0 } {
             let (id, deep) = self.order[k];
-            if of.is_some_and(|o| k > o && deep <= base) {
-                break;
+            let there = h.bodies.iter().find(|b| b.id == Some(id)).zip(self.known.get(id as usize)).filter(|(_, q)| self.lists(sift::of_body(q.kind), Of::Body(id)));
+            let [deep, on_it] = under.next(deep, there.is_some());
+            if let Some((b, q)) = there {
+                self.rows.push(Row { of: Of::Body(id), deep, kind: q.kind, name: q.name, fact: q.fact, at: b.at, radius: b.radius, wide: 0.0 });
             }
-            let Some((b, q)) = h.bodies.iter().find(|b| b.id == Some(id)).zip(self.known.get(id as usize)) else { continue };
-            self.rows.push(Row { of: Of::Body(id), deep: deep - base, kind: q.kind, name: q.name, fact: q.fact, at: b.at, radius: b.radius, wide: 0.0 });
-            if Some(id) == own && self.keep != SKY_ONLY && self.close {
-                self.on_it(n, deep - base + 1);
+            if Some(id) == own && self.close {
+                self.on_it(n, on_it);
             }
         }
         let home = self.rows.iter().position(|r| r.of == Of::Gate).or_else(|| self.rows.iter().position(|r| own.is_some_and(|id| r.of == Of::Body(id)))).unwrap_or(0);
@@ -511,6 +513,10 @@ impl State {
     pub fn picked(&self, n: &Near<'_>) -> Option<(V3, f64, Words)> {
         if self.picked == Some(Of::Gate) { n.here.gate.map(|g| (g, 0.0, words("Stargate"))) } else { self.target(n) }
     }
+    /// The body gone to, if what is picked is one.
+    pub fn body(&self) -> Option<u32> {
+        if let Some(Of::Body(i)) = self.picked { Some(i) } else { None }
+    }
     /// Of what kind it is.
     pub fn kind(&self) -> Option<Kind> {
         match self.picked? {
@@ -518,7 +524,7 @@ impl State {
             Of::Mark(_) => Some(Kind::Mark),
             Of::Place(_) | Of::Spot => Some(Kind::Place),
             Of::Body(id) => self.known.get(id as usize).map(|k| k.kind),
-            Of::Option(_) => None,
+            Of::Type(_) => None,
         }
     }
     /// What is picked let go once the jumper has come to it. (The gate has its own mark; a body's world, come to, has a list of its own.)
@@ -534,7 +540,8 @@ impl State {
         }
         let within = match self.picked {
             Some(Of::Mark(_) | Of::Spot) => COME[0],
-            Some(Of::Place(_)) => COME[1],
+            // (A cave's mouth is as small as a mark.)
+            Some(Of::Place(k)) => COME[usize::from(n.places.list.get(k).is_none_or(|p| p.kind != Sight::Cave))],
             _ => return,
         };
         if let Some((at, ..)) = self.target(n) {
@@ -558,7 +565,7 @@ impl State {
     /// Where what is picked is now, from the planet's middle, its radius, its name; none for the gate, which has its own mark.
     fn target(&self, n: &Near<'_>) -> Option<(V3, f64, Words)> {
         match self.picked? {
-            Of::Gate | Of::Option(_) => None,
+            Of::Gate | Of::Type(_) => None,
             Of::Spot => self.spot.map(|s| (s.at, 0.0, s.name)),
             Of::Mark(k) => self.marks.iter().find(|m| m.id == k).map(|m| (m.at, 0.0, m.name)),
             Of::Place(k) => n.places.list.get(k).map(|q| (q.way.map(|v| v * (n.here.from.radius + q.high)), 0.0, words(q.what))),
@@ -574,41 +581,6 @@ fn words(s: &str) -> Words {
     let _ = w.write_str(s);
     w
 }
-/// The nearest of all, in their order; how many.
-fn nearest<const N: usize>(all: impl Iterator<Item = (f64, usize)>) -> ([(f64, usize); N], usize) {
-    let (mut near, mut many) = ([(f64::INFINITY, 0); N], 0);
-    for q in all {
-        if q.0 >= near[N - 1].0 {
-            continue;
-        }
-        let i = near.partition_point(|n| n.0 <= q.0);
-        near.copy_within(i..N - 1, i + 1);
-        near[i] = q;
-        many = (many + 1).min(N);
-    }
-    (near, many)
-}
-/// How far the nearest few of each kind of place are.
-struct Few<K>([(Option<K>, [f64; EACH]); 16]);
-impl<K: Copy + PartialEq> Few<K> {
-    fn of(all: impl Iterator<Item = (f64, K)>) -> Few<K> {
-        let mut few = Few([(None, [f64::INFINITY; EACH]); 16]);
-        for (far, what) in all {
-            let Some(kind) = few.0.iter_mut().find(|k| k.0.is_none_or(|k| k == what)) else { continue };
-            kind.0 = Some(what);
-            let i = kind.1.partition_point(|f| *f <= far);
-            if i < EACH {
-                kind.1.copy_within(i..EACH - 1, i + 1);
-                kind.1[i] = far;
-            }
-        }
-        few
-    }
-    /// Whether one so far is among the nearest few of its kind (a kind too many: it is).
-    fn holds(&self, far: f64, what: K) -> bool {
-        self.0.iter().find(|k| k.0 == Some(what)).is_none_or(|k| far <= k.1[EACH - 1])
-    }
-}
 /// Where the icons over the list are, from the first.
 fn icon(k: usize) -> P2 {
     // (The title's own width: it never changes.)
@@ -623,38 +595,25 @@ pub(super) mod tests {
         let row = |k: usize| Row { of: Of::Place(k), deep: 0, kind: Kind::Place, name: words("Lake"), fact: Words::default(), at: [0.0, 1.0, 0.0], radius: 0.0, wide: 1.0 };
         State { rows: (0..many).map(row).collect(), anew: false, ..State::default() }
     }
-    /// The gear's tab is the last, marks or none; its rows are the jumper's options, changed there by what does it, and nothing is picked by it.
+    /// A type picked on the filter's page is out of the list, or in it again, and its HUD is told; nothing is gone to by it, and the list is what is called next.
     #[test]
-    fn the_gear_lists_the_jumper_s_options() {
+    fn the_filter_ticks_a_type() {
         let mut s = with(3);
-        (0..9).for_each(|_| s.aside(1));
-        assert!(s.options());
-        s.aside(-1);
-        assert_eq!(s.keep, SKY_ONLY, "no marks of one's own: their tab is not there");
-        s.aside(1);
-        s.rows = (0..options::MANY).map(|k| Row { of: Of::Option(k), ..s.rows[0] }).collect();
-        s.sel = options::LIGHT;
-        s.set[options::LIGHT] = 4;
+        s.turned_to(FILTER);
+        s.rows = [sift::EVERY, 3, 15].map(|k| Row { of: Of::Type(k), ..s.rows[0] }).into();
+        s.on(1);
+        assert_eq!(s.does(), Some("Leave it out"));
         s.pick();
-        assert_eq!((s.turned, s.picked, s.does()), (Some((options::LIGHT, 0)), None, Some("Change it")));
-        assert_eq!(s.at(icon(3)), Some(Spot::Keep(OPTIONS)));
-    }
-    /// The nearest of many, in their order; fewer than there is room for, all of them.
-    #[test]
-    fn the_nearest_are_in_their_order() {
-        let far = [5.0, 1.0, 9.0, 3.0, 7.0, 2.0];
-        let of = |v: &[f64]| nearest::<4>(v.iter().copied().zip(0..));
-        let (near, many) = of(&far);
-        assert_eq!((many, near.map(|n| n.1)), (4, [1, 5, 3, 0]));
-        assert_eq!(of(&far[..2]).1, 2);
-    }
-    /// Three of a kind at the most, the nearest of it.
-    #[test]
-    fn a_kind_of_place_does_not_fill_the_list() {
-        let what = ["River mouth", "River mouth", "Volcano", "River mouth", "River mouth", "Lake"];
-        let far = [1.0, 5.0, 9.0, 3.0, 2.0, 8.0];
-        let few = Few::of(far.into_iter().zip(what));
-        assert_eq!([0, 1, 2, 3, 4, 5].map(|k| few.holds(far[k], what[k])), [true, false, true, true, true, true]);
+        assert!(s.sifted && !sift::ticked(s.off, 3) && sift::ticked(s.off, 15) && s.does() == Some("List it"));
+        assert!(!s.lists(3, Of::Body(4)) && s.lists(15, Of::Place(0)));
+        s.picked = Some(Of::Body(4));
+        assert!(s.lists(3, Of::Body(4)), "where one goes is always listed");
+        s.picked = None;
+        s.on(-1);
+        s.pick();
+        assert_eq!((s.off, s.picked, s.asks.len()), (0, None, 0));
+        s.called();
+        assert!(s.places());
     }
     /// Going down a list of sixty, the row in hand is always shown, with one more after it until the last; back up the same.
     #[test]
@@ -767,7 +726,6 @@ pub(super) mod tests {
         let s = with(3);
         assert_eq!(s.at([go_spine(TOP + PITCH) + 40.0, TOP + PITCH]), Some(Spot::Row(1)));
         assert_eq!(s.at([go_spine(TOP + 4.0 * PITCH) + 40.0, TOP + 4.0 * PITCH]), None);
-        assert_eq!(s.at(icon(2)), Some(Spot::Keep(2)));
-        assert_eq!([3, 4].map(|k| s.at(icon(k))), [Some(Spot::Keep(OPTIONS)), None], "no mark yet: the gear in the place of their tab");
+        assert_eq!([0, 1, 2, 3].map(|k| s.at(icon(k))), [Some(Spot::Page(0)), Some(Spot::Page(FILTER)), None, None]);
     }
 }

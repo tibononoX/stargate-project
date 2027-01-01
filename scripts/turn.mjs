@@ -652,7 +652,9 @@ async function main() {
   const past = doneOf(dir);
   const tests = text && builder ? wanted(text) : undefined;
   const about = tests?.calls ? { ...round(past, t.who, plan(tests.rest)), later: !!plan(tests.after), rest: tests.rest } : undefined;
-  if (about) me.tested = first(tests, about, builder);
+  const beyond = about && { ...about, ...round(past, t.who, plan(tests.rest), true) };
+  const { tested, there: afar } = about ? first(tests, about, beyond, builder) : {};
+  me.tested = tested;
   // (Nothing heavy but tests, or a search, that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
   const far = offered(dir, me, tests, text, past);
   me.later = (far && Number(process.env.STARGATE_LATER)) || undefined;
@@ -719,6 +721,8 @@ async function main() {
       if (me.away || (!(far && process.env.STARGATE_THERE) && mayStart(all, me.id, now, on))) {
         me.until = me.away ? undefined : until(me, all.filter((o) => counted(o, MODES[on.how].timings, on.off)), now);
         me.started = now;
+        // (The laptop has its own times.)
+        if (me.away && afar) me.lasts = me.tested = afar;
         me.mode = on.how; // (The one it began in: what the turns do is compared by it.)
         me.slow = on.how === 'slow' || undefined;
         write();
@@ -761,7 +765,7 @@ async function main() {
   const held = !me.away && (await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose, tested: most, share: share?.file }));
   Object.assign(env, share?.env(held));
   const beat = setInterval(write, 30_000);
-  const deaf = tests?.calls === 1 ? follow(dir, me, about, write) : undefined;
+  const deaf = tests?.calls === 1 ? follow(dir, me, me.away ? beyond : about, write) : undefined;
   const slows = setInterval(() => { me.slow ||= mode(dir) === 'slow' || undefined; share?.look(); }, BEAT_MS); // Not an animation: a script's own look.
   const seen = watch(() => ready(dir), me.id, t.timing);
   let code = await new Promise((done) => {

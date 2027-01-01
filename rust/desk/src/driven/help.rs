@@ -51,7 +51,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     from where one is; a spot of the panel's is a place too
   look a.png \"the jumper\" from 20 m left   the same by a thing (\"the gate\", \"the DHD\", a ship): on the ground beside it, looking at it; behind, right, front; none said: from
                     its left front, or round it till nothing stands between
-  find \"a lake\"     a place by what it is, the eye put before it, its spot told: a sight (volcano, canyon, peak, glacier, fjord, lake...), a water (sea, shore, lake shore,
+  find \"a lake\"     a place by what it is, the eye put before it, its spot told: a sight (volcano, canyon, peak, glacier, fjord, lake, cave...), a water (sea, shore, lake shore,
                     river 5 m wide), any cover (badlands, bog, mangrove...), the ground now (snow, sand, mud...), a plant or a stone by its world's name (birch, golden
                     avel); steep, flat, nearest, 2 for the second; \"20 a lake\": on world 20; one unknown tells them all
   look a.png \"a birch\" from 8 m   any of these is a place for a look too, all its words in the quotes: \"a river 5 m wide\", \"the nearest snow steep\"

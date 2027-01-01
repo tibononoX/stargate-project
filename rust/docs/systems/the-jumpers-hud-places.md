@@ -17,7 +17,7 @@ the sky's bodies ([play](play.md), `Piloting::bodies`); [the displays](the-jumpe
 **Door**: `desk::hud_places`: `Places` (`of`, `lay`, `list`, `told`: how many times the list has changed, `target`: what is picked in [the displays](the-jumpers-hud-displays.md) marked, `name_of`, `name`, `named`), `Here` (`picked`:
 where what is picked is, which nothing else marks), `distance`; `desk::hud_sights`: `Place` (`there`: whether it is told of), `found`, `Truing`; `world::tiles::sights` ([the map's tiles](tiles-of-the-map.md)): `sights`, `Sight`, `Kind`.
 
-Door sum: `96b1a4c0`
+Door sum: `b69ccc75`
 
 ## In and out
 
@@ -33,6 +33,8 @@ greatest is called so where it has others ("Deepest canyon", `hud_sights::called
 its deepest cell. One whose top is under the sea is none. No names: the world names none. Then each is read on its true ground, one by one, on a job's thread as the computer has time (`Truing`): a peak or a volcano is moved to its own summit (its crater's rim) and says its true
 height over the sea, a glacier to its lowest ice, its end (none is told of till its ice is found), all else stands on the ground there. The bodies' names as the star map gives them: `rules::names`, by its star (docs/STAR_NAMES.md);
 a gate's world whose own name is over 20 letters by its place.
+
+**Its caves** (since 2027-01-01): a world has one in some square kilometres of its hollow ground, so a few are looked for (`world::caves::few`): round its gate, half way down its greatest shield volcanoes, in its rainy limestone, eight places at the most, some 500 km apart; the cave nearest each, within 3 to 6 km, is told of once it is found, by the same job, after all else. Those the land has made round one (`caved.rs`: within 2 km, under 3 km up) are added as they are found (`Places::caves_met`), 24 in all, then in place of the farthest: always at the list's end, so that a place keeps its number. None is told from farther than 20 km on the glass, and a list, the ship's or the map's, holds the three nearest.
 
 **Each frame** (`Places::lay`): those within 400 km, or nearer than 40 times their size (fewer as one climbs: lakes and mountains from orbit), not
 behind the planet, seen through the glass; the 24 nearest the view's middle kept (a list kept); within 12° of it, three at most open (not over the
@@ -56,6 +58,8 @@ A line of another kind to name (a coast, a rift): one more list in `world::tiles
 - On a moon the gate of the planet left is not told: `it_flies_to_a_moon_and_lands_on_it`.
 - A number parted by thousands, a distance in its units, `a_number_is_parted_by_thousands`; of a kind the few greatest, apart, `the_few_that_stand_out_are_kept`,
   the greatest called so, `the_greatest_of_a_kind_is_called_so`; what is picked is pointed at on the side to turn to, `the_arrow_to_what_is_picked_says_where_to_turn`.
+- A few caves are found on a world that has any, its gate's first, `a_few_are_found_all_over_a_world` (`world/tests/caves.rs`); one come near is told of once, `a_cave_come_near_is_told_of_once`.
+- The mark of what the nose is on grows from its own size, and begins again on another: `what_the_nose_is_on_grows`.
 - World 3000's places found from the pilot's seat hovering by its gate: `it_shows_from_the_pilot_s_seat_in_each_mode` (`desk/tests/hud.rs`).
 
 - A name is as long as its word along its line, `a_name_is_as_long_as_its_word_along_its_line`, bends with it, `a_name_bends_with_its_line`, is turned to be read and never flickers, `a_name_is_turned_to_be_read_and_never_flickers`; a range
@@ -75,4 +79,4 @@ Some 50 places a world (54, 48, 51 and 53 for worlds 3000, 1, 2 and 114; 827 for
 
 The names on rivers and ranges: flown on 2026-12-25 over world 3000, from 370 to 400 km up, its rivers read, none crossing another.
 Written on 2026-12-22 (the owner: "Finish the HUD plan"). Seen in pictures by `desk/tests/hud.rs`: hovering by world 3000's gate, the gate marked; in space at 101 km, its moons and planets.
-What is out of view was docked on the glass's edge till 2026-12-26: "Direction markers ... should be limited to your selected destination". Not yet: places hidden by hills past 6.5 km; waterfalls, arches, caves, which the game has none of. What a world tells of is listed with no game by `desk/examples/sights.rs` ([benches](benches-and-pictures.md)).
+What is out of view was docked on the glass's edge till 2026-12-26: "Direction markers ... should be limited to your selected destination". Not yet: places hidden by hills past 6.5 km; waterfalls and arches, which the game has none of. What a world tells of is listed with no game by `desk/examples/sights.rs` ([benches](benches-and-pictures.md)).

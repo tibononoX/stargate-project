@@ -22,13 +22,13 @@ export function wanted(text) {
   return { calls: calls.length, words: [...new Set(words)], rest: lines.replace(CALL, ''), after: lines.split(CALL).at(-1) };
 }
 
-/** What they come to: `left`, ms of tests by their last times, `crates`, how many are to be built for them; undefined, not known. */
+/** What they come to: `left`, ms of tests by their usual times, `there`, the same on the laptop, `crates`, how many are to be built for them; undefined, not known. */
 export function foretold(words, root) {
   if (!words.some((w) => w !== '--all')) return undefined;
   try {
     const said = execFileSync(process.execPath, [path.join(import.meta.dirname, 'rustTests.mjs'), ...words, '--foretell'], { cwd: root, encoding: 'utf8', timeout: 15_000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
-    const { left, crates, unsure } = JSON.parse(said);
-    return !unsure && left >= 0 && crates >= 0 ? { left, crates } : undefined;
+    const { left, crates, unsure, there = left } = JSON.parse(said);
+    return !unsure && left >= 0 && crates >= 0 ? { left, crates, there } : undefined;
   } catch {
     return undefined;
   }
@@ -38,25 +38,25 @@ const middle = (of) => of.sort((a, b) => a - b)[Math.floor(of.length / 2)];
 /** How long the steps of these kinds took in a turn, all together. */
 const spent = (d, kinds) => (d.steps ?? []).reduce((sum, s, k, all) => sum + (kinds.includes(s.kind) ? (all[k + 1]?.from ?? d.ended - d.started) - s.from : 0), 0);
 /** The same in a usual one: the middle one of its session's last, else of everybody's. */
-function usual(done, who, kinds, otherwise) {
-  // (What the laptop did says nothing of this computer.)
-  const all = done.filter((d) => d.code === 0 && !d.play && !d.away).map((d) => ({ who: d.who, ms: spent(d, kinds) })).filter((d) => d.ms > 0);
+function usual(done, who, kinds, otherwise, away) {
+  // (What the laptop did says nothing of this computer, nor the other way round.)
+  const all = done.filter((d) => d.code === 0 && !d.play && Boolean(d.away) === away).map((d) => ({ who: d.who, ms: spent(d, kinds) })).filter((d) => d.ms > 0);
   const own = all.filter((d) => d.who === who).slice(-LAST);
   return middle((own.length > 2 ? own : all.slice(-6 * LAST)).map((d) => d.ms)) ?? otherwise;
 }
 
-/** What goes round the tests, ms: the builds before them, and the times the game is opened by what else its scripts do (`rest`, the steps by `plan` of scripts/turnSteps.mjs). */
-export function round(done, who, rest = []) {
+/** What goes round the tests, ms: the builds before them, and the times the game is opened by what else its scripts do (`rest`, the steps by `plan` of scripts/turnSteps.mjs); `away`, on the laptop. */
+export function round(done, who, rest = [], away = false) {
   const games = rest.filter((k) => k === 'game').length;
-  return { build: usual(done, who, ['build', 'check'], NEW.build), builds: rest.some((k) => k === 'build' || k === 'check'), games: games && games * usual(done, who, ['game'], NEW.game) };
+  return { build: usual(done, who, ['build', 'check'], NEW.build, away), builds: rest.some((k) => k === 'build' || k === 'check'), games: games && games * usual(done, who, ['game'], NEW.game, false) };
 }
 const LEAST = 5000;
 /** How long such a turn should take, ms. */
 export const whole = (tests, about) => Math.round(Math.max(LEAST, tests.left + (tests.crates || about.builds ? about.build : 0) + CRATE * tests.crates + about.games));
-/** The same as a turn is asked for; undefined, not known. */
-export function first(tests, about, root) {
+/** The same as a turn is asked for, here and on the laptop (`there`, by what goes round them there); nothing, not known. */
+export function first(tests, about, there, root) {
   const told = foretold(tests.words, root);
-  return told && whole(told, about);
+  return told ? { tested: whole(told, about), there: whole({ ...told, left: told.there }, there) } : {};
 }
 /** The same from what the tests' script last said, `at` that moment, `of` crates being those there were to build as it began. */
 export const now = ({ at, left, crates, of }, about, started) => Math.round(Math.max(LEAST, at - started + left + (of ? (about.build * crates) / of : 0) + CRATE * crates + about.games));

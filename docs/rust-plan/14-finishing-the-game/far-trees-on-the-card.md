@@ -2,7 +2,7 @@
 
 The owner, 2027-01-01, to Debug - Optimization: "Alright move the far trees on the GPU then", after being told that the plan had them there from the start ([the drawing](../03-the-drawing.md): "Places near come from the processor (what one bumps into), far ones by compute from the same rule") and that the processor still places all of them.
 
-**State**: begun 2027-01-01, on the branch `claude/far-trees`. Steps 1 to 4 done, its tests passed (trees, what is kept, the memory of the card, the quick ones); the timing waits in line for the timings to be let go, and the merge for it.
+**State**: begun 2027-01-01, on the branch `claude/far-trees`. Steps 1 to 4 done, its tests passed (trees, what is kept, the memory of the card, the quick ones); handed to merging before its timing (the owner, the same day, asked whether to wait for it: "Merge now"). The timing waits in line; slower, it is told to the owner, who says what becomes of it.
 
 ## Why
 

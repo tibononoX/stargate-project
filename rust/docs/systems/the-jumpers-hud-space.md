@@ -15,7 +15,7 @@ as a small picture of the world, called ([plan 16](../../../docs/rust-plan/16-fl
 **Door**: `desk::hud_orbit`: `Path` (`points`; `fastest`: how fast at the lowest it comes), `Point`, `path`, `POINTS`. `desk::hud_space`: `From`, `Soon` ([the arrival](the-arrival.md)'s), `beyond`, `time`. `desk::hud_dock`: `Glass`
 (`through`, `seen`, `point`; `keep`, `kept`, `take`, `by_taken`: what is laid this frame and kept clear; `on_tabs`, `clear_at`, `raised`: clear of the sill's figures), `Marked`, `pointed`, `TAKEN`. `desk::hud_in_orbit`: `By` (`now`: the body that holds it, where it is from that one and how it goes there), `Orbit` (`of`, `now`, `holds`), `Holds`, `orbit`, `taken` (the box it takes, kept clear). `desk::hud_round`: `round`. `desk::hud_orbits`: `orbits`.
 
-Door sum: `55646078`
+Door sum: `77fd528e`
 
 ## In and out
 
@@ -52,8 +52,8 @@ hud"), in orbit mode too: the orbit itself, out in space till the world hides it
 marked on it with their signs and figures where it is highest, lowest and comes into the air. 360 places round, half of them near the jumper; brightest ahead. On the glass
 alone, off all that is told there.
 
-**The bodies' own orbits** (`hud_orbits.rs`; the owner, 2026-12-27: "projected bodies orbit lines (lines needs to be discreet) outside, the real trajectory the bodies follows … For moons, stars too when appropriate"), an
-option under the gear, off at first: in space, each planet's way round its star, each moon's round its planet, each star's round the others', by the sums that move them (`SkySystem::way_round`), laid through the body as it is seen: a
+**The bodies' own orbits** (`hud_orbits.rs`; the owner, 2026-12-27: "projected bodies orbit lines (lines needs to be discreet) outside, the real trajectory the bodies follows … For moons, stars too when appropriate"), an That of the body gone to is a little wider and brighter (`PICKED`; the owner, 2027-01-01).
+one of the ship's settings, off at first: in space, each planet's way round its star, each moon's round its planet, each star's round the others', by the sums that move them (`SkySystem::way_round`), laid through the body as it is seen: a
 thin pale line, 113 places of each, closest by one another where it is nearest the eye; none where a body or the world hides it, none of a way seen smaller than 16 points across.
 
 ## What is modular

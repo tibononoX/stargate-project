@@ -1,5 +1,5 @@
-//! SHIP on the screens of a HUD that stands in a cockpit (`deck.rs`, `tablet.rs`; docs/rust-plan/16-flying-better/engineering.html): its rows on the one, its inside seen from above on the other,
-//! which grow as it opens.
+//! SHIP on the screens of a HUD that stands in a cockpit (`deck.rs`, `tablet.rs`; docs/rust-plan/16-flying-better/ship-display.html): its inside seen from above on the left one, its rows on
+//! the ship's own, which grow as it opens.
 use core::fmt::Write;
 
 use super::super::hand::{Hand, Look, P2, Say, soft};
@@ -10,10 +10,10 @@ use super::{Deck, MOST, Spot, aired, rows};
 use crate::hud_painter::{Align, Words};
 
 type Box = [f64; 4];
-/// As it is open: how high its screens are; from where to where across each is, together over the console, and at its sides.
+/// As it is open: how high its screens are; from where to where across each is, its map then its rows, together over the console, and at its sides.
 pub const HIGH: f64 = 298.0;
-pub const TOGETHER: [P2; 2] = [[287.0, 661.0], [673.0, 1297.0]];
-pub const APART: [P2; 2] = [[42.0, 446.0], [1022.0, 1542.0]];
+pub const TOGETHER: [P2; 2] = [[287.0, 911.0], [923.0, 1297.0]];
+pub const APART: [P2; 2] = [[42.0, 562.0], [1138.0, 1542.0]];
 /// Its first row, how far each is under the last; how far in its rows begin and end.
 const FIRST: f64 = 43.0;
 const PITCH: f64 = 27.0;
@@ -24,13 +24,13 @@ const ROUND: [f64; 3] = [34.0, 58.0, 44.0];
 
 /// How large its map is, open.
 pub fn full(parted: bool) -> P2 {
-    let [_, [x0, x1]] = if parted { APART } else { TOGETHER };
+    let [[x0, x1], _] = if parted { APART } else { TOGETHER };
     [x1 - x0 - 2.0 * ROUND[0], HIGH - ROUND[1] - ROUND[2]]
 }
 fn map([x0, y0, x1, y1]: Box) -> Box {
     [x0 + ROUND[0], y0 + ROUND[1], x1 - ROUND[0], y1 - ROUND[2]]
 }
-/// What of it is at a place of its first screen; of its second.
+/// What of it is at a place of its rows' screen; of its map's.
 pub fn spot(d: &Deck, [x0, y0, x1, _]: Box, [x, y]: P2) -> Option<Spot> {
     let row = d.row_at((y - y0 - FIRST) / PITCH).filter(|_| x > x0 && x < x1)?;
     let tenth = Deck::has_level(row).then(|| rows::tenth(x, x1 - END, 1.0)).flatten().filter(|_| d.level(row).is_some());
@@ -42,7 +42,6 @@ pub fn on_map(d: &Deck, b: Box, p: P2) -> Option<Spot> {
 /// Its rows.
 pub fn list(h: &mut Hand<'_>, d: &Deck, b: Box, hand: bool) {
     let [x0, y0, x1, _] = b;
-    title(h, b, "SHIP", hand);
     let y = |i: f64| y0 + FIRST + PITCH * i;
     let v = y(d.band());
     let bar = cut([x0 + 8.0, v - 12.0, x1 - 8.0, v + 12.0], [6.0; 4]);

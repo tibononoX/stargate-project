@@ -104,6 +104,7 @@ fn every_screen_is_drawn() {
         ("sound", Shown::Options(Page::Sound)),
         ("controls", Shown::Options(Page::Controls)),
         ("interface", Shown::Options(Page::Interface)),
+        ("encyclopedia", Shown::Encyclopedia),
         ("ground", Shown::Map(MapLevel::Ground)),
         ("planet", Shown::Map(MapLevel::Planet)),
         ("system", Shown::Map(MapLevel::System)),

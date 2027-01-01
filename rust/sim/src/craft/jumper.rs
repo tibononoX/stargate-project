@@ -50,6 +50,7 @@ pub static SPEC: Spec = Spec {
     marks: &[[0.0, 0.0, 1.25, 3.7]],
     outline: &[[-1.8, -4.55], [1.8, -4.55], [1.8, 2.8], [0.9, 4.55], [-0.9, 4.55], [-1.8, 2.8]],
     orbits_open: false,
+    shows_ground: 80.0,
     seats: LazyLock::new(|| crate::seated::places().to_vec()),
     openings: LazyLock::new(crate::aboard::lamps::openings),
     own_eyes: true,

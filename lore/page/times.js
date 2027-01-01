@@ -30,6 +30,10 @@ function pieces(a, b, gaps) {
   return all.filter(([p, q]) => q > p);
 }
 
+/** A line's colour, on what is drawn of it. */
+const own = (l, e) => (e.style.setProperty('--own', lore.lines[l].colour), e);
+document.documentElement.style.setProperty('--lines', lore.lines.length);
+
 const flat = lore.times.flatMap((t, era) => t.rows.map((r) => ({ ...r, era })));
 
 /** The whole of it on one line from left to right, for the page one comes in by. */
@@ -42,7 +46,7 @@ export function strip() {
     const end = flat.findIndex((r) => r.ends.includes(l));
     const from = flat[first].out.find(([n]) => n === l)?.[1];
     const a = from === undefined ? `M${x(first)} ${y(l)}` : `M${x(first) - 14} ${y(from)}C${x(first) - 4} ${y(from)} ${x(first) - 8} ${y(l)} ${x(first) + 4} ${y(l)}`;
-    out.append(svg('path', { class: `l${l}`, d: `${a}H${end < 0 ? w : x(end)}` }));
+    out.append(own(l, svg('path', { d: `${a}H${end < 0 ? w : x(end)}` })));
   });
   flat.forEach((r, i) => {
     if (r.on.length > 1) out.append(svg('path', { class: 'meets', d: `M${x(i)} ${y(Math.min(...r.on))}V${y(Math.max(...r.on))}` }));
@@ -58,7 +62,7 @@ export function times(into, back) {
     'div',
     'heads',
     ...lore.lines.map((l, i) => {
-      const b = made('button', `l${i}`, made('span', '', l.name));
+      const b = own(i, made('button', '', made('span', '', l.name)));
       b.type = 'button';
       b.title = `${l.name} alone`;
       b.setAttribute('aria-pressed', 'false');
@@ -108,15 +112,16 @@ export function times(into, back) {
     drawing.replaceChildren();
     marks.length = 0;
     const off = (l) => (only !== null && only !== l ? ' off' : '');
+    const line = (l, cls, d) => drawing.append(own(l, svg('path', { class: `${cls}${off(l)}`, d })));
     lore.lines.forEach((_, l) => {
       const first = flat.findIndex((r) => r.on.includes(l));
       const end = flat.findIndex((r) => r.ends.includes(l));
       const from = flat[first].out.find(([n]) => n === l)?.[1];
       const to = end < 0 ? tall : y[end];
-      if (from !== undefined) drawing.append(svg('path', { class: `l${l}${off(l)}`, d: `M${x(from)} ${y[first]}C${x(from)} ${y[first] + 1.6 * rem} ${x(l)} ${y[first] + 0.6 * rem} ${x(l)} ${y[first] + 2.4 * rem}` }));
+      if (from !== undefined) line(l, '', `M${x(from)} ${y[first]}C${x(from)} ${y[first] + 1.6 * rem} ${x(l)} ${y[first] + 0.6 * rem} ${x(l)} ${y[first] + 2.4 * rem}`);
       for (const [a, b, broken] of pieces(from === undefined ? y[first] : y[first] + 2.4 * rem, to, gaps))
-        drawing.append(svg('path', { class: `l${l}${broken ? ' broken' : ''}${off(l)}`, d: `M${x(l)} ${a}V${b}` }));
-      if (end >= 0) drawing.append(svg('path', { class: `l${l} end${off(l)}`, d: `M${x(l) - 0.5 * rem} ${to + 0.75 * rem}h${rem}M${x(l)} ${to}v${0.75 * rem}` }));
+        line(l, broken ? 'broken' : '', `M${x(l)} ${a}V${b}`);
+      if (end >= 0) line(l, 'end', `M${x(l) - 0.5 * rem} ${to + 0.75 * rem}h${rem}M${x(l)} ${to}v${0.75 * rem}`);
     });
     flat.forEach((r, i) => {
       // (A line that comes out of another here has its own first point where it leaves it.)
@@ -125,7 +130,7 @@ export function times(into, back) {
       if (new Set(at).size > 1) g.append(svg('path', { class: 'meets', d: `M${x(Math.min(...at))} ${y[i]}H${x(Math.max(...at))}` }));
       // (And to the words, a thread so thin that it is only followed when looked for.)
       g.append(svg('path', { class: 'thread', d: `M${x(Math.max(...at))} ${y[i]}H${wide}` }));
-      for (const l of new Set(at)) g.append(svg('circle', { class: `l${l}`, cx: x(l), cy: y[i], r: 0.42 * rem }));
+      for (const l of new Set(at)) g.append(own(l, svg('circle', { cx: x(l), cy: y[i], r: 0.42 * rem })));
       marks.push(g);
       drawing.append(g);
     });

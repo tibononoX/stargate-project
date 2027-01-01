@@ -67,7 +67,7 @@ pub const FOOT: [&str; 8] = ["Forward", "Back", "Left", "Right", "Sprint (held)"
 pub const AXES: [&str; 8] = ["Forward / back", "Left / right", "Up / down", "Yaw (nose left / right)", "Pitch (nose down / up)", "Roll (left / right)", "Turn the view left / right", "Turn the view down / up"];
 /// Each pair's two ways, as they are said: the minus, the plus.
 pub const WAYS: [[&str; 2]; 8] = [["Back", "Forward"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Left", "Right"], ["Down", "Up"]];
-pub const BUTTONS: [&str; 28] = [
+pub const BUTTONS: [&str; 29] = [
     "Engine on / off",
     "Hover / flight mode",
     "Throttle reverse",
@@ -96,10 +96,11 @@ pub const BUTTONS: [&str; 28] = [
     "Precision mode, on / off",
     "Night vision, on / off",
     "Landing gear in / out",
+    "Select what's ahead",
 ];
 
 /// Those of the ship itself, that are told with its first ones.
-pub const IN_FLIGHT: [usize; 4] = [sim::binds::GEAR, sim::binds::ORBIT, sim::binds::AVOIDS, sim::binds::PRECISION];
+pub const IN_FLIGHT: [usize; 5] = [sim::binds::AHEAD, sim::binds::GEAR, sim::binds::ORBIT, sim::binds::AVOIDS, sim::binds::PRECISION];
 
 /// The rows of the list, in the order it shows them.
 pub fn rows(c: &Controls) -> Vec<Row> {

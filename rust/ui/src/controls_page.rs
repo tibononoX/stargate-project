@@ -399,7 +399,7 @@ fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool
 }
 
 /// What each of the jumper's buttons does (today's), then its displays'.
-const BUTTON_HELP: [&str; 28] = [
+const BUTTON_HELP: [&str; 29] = [
     "In either pilot's seat: its engine on, or off; the rest of it stays powered. Off in the air, it falls as it was going until it is on again; off in space, it keeps the speed it had and drifts on, round the planet, the moon or the sun that holds it. On again, it is in the mode it had, hover or flight; in hover if it came to rest on the ground.",
     "In either pilot's seat, its engine on: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle: up to 500 m/s low over the land, more the higher it climbs. In space, out of flight it goes to orbit: its pods in, it keeps the speed it had, and its ways push it gently, to fine-tune its path.",
     "A throttle with its full range one way (tune it, Full range): ahead, or back, each press, in hover. Bind a key, a button or an axis (pressed from half its way on): none by default.",
@@ -411,23 +411,24 @@ const BUTTON_HELP: [&str; 28] = [
     "In the display the keys are for: the row above. While a display is out, a key or a button that is also one of the jumper's is the display's; one that flies the jumper stays the flight's.",
     "In the display the keys are for: the row below. The mouse's wheel does both; in Reference Body, it brings it nearer or farther.",
     "In the display the keys are for: what is under the jumper, back along the way ahead, or the clear place before.",
-    "In the display the keys are for: what is under the jumper, on along the way ahead, or the next clear place; where to go, the details of the place in hand shown, or put away. On the ship's own screen (Where to go, the gear, Ship), both ways: less or more of the lights in hand, held on; a door shut or open.",
+    "In the display the keys are for: what is under the jumper, on along the way ahead, or the next clear place; where to go, the details of the place in hand shown, or put away. On the ship's display, its systems and its settings, both ways: less or more of the lights or the setting in hand; a door shut or open.",
     "In the display the keys are for: go to the place in hand, or no more (held on a mark of yours, the mark is taken off); turn the part of the jumper in hand on or off; mark the place under you, or be shown the way down to the clear place in hand. On the ship's own screen: open or close the list in hand, put lights out or back as they were, open or shut a door.",
-    "Where to go, called or put away by itself: every star, planet and moon, and on the world you are close to its gate, your marks and its places. Bind a key, a button or an axis: none by default.",
+    "Where to go, called or put away by itself: one list of every star, planet and moon, and on the world you are close to its gate, your marks and its places. Its filter, the funnel over it, takes any type out. Bind a key, a button or an axis: none by default.",
     "The jumper's own display, called or put away by itself: its power, its lights, its ramp. Bind a key, a button or an axis: none by default.",
     "Called or put away by itself. Near the ground: the land ahead, or the ground to land on. In space: the body whose pull holds you, a world, a moon or its star, how high you are over it and whether you stay up, come down or leave. Bind a key, a button or an axis: none by default.",
-    "In either pilot's seat, seeing the jumper from outside (V): its HUD there, on or off. It stays as you leave it; Where to go has it too, under the gear.",
+    "In either pilot's seat, seeing the jumper from outside (V): its HUD there, on or off. It stays as you leave it; the ship's display has it too, in its settings.",
     "In either pilot's seat, from outside (V), held: the mouse, the right stick or the arrows turn the view round the ship, which flies on as it was. Let go, it comes back behind; tapped, it stays till the next tap. The mouse's wheel brings it nearer or farther. A controller's button for it is clicked, on till the next click.",
-    "In either pilot's seat, its HUD on: what it lays on the ground itself. Each press: all of it (where the jumper may set down, the ring sent out as Reference Body is called, what is written along rivers and ranges from high up); its landing outline alone; none. It stays as you leave it; Where to go has it too, under the gear.",
+    "In either pilot's seat, its HUD on: what it lays on the ground itself. Each press: all of it (where the jumper may set down, the ring sent out as Reference Body is called, what is written along rivers and ranges from high up); its landing outline alone; none. It stays as you leave it; the ship's display has it too, in its settings.",
     "In a display: the one the keys are for put away; on the ship's own screen, first out of the list one is in.",
-    "Which places are listed in Where to go, the options' pages, the map's levels: the one to the left. While that display is out, a key or a button that also flies the jumper is this one's.",
+    "Where to go's pages (its list; its filter, which says what types are listed), the ship's (how it stands, its systems, its settings), the options' pages, the map's levels: the one to the left. While one of those displays is out, a key or a button that also flies the jumper is this one's.",
     "The same, the one to the right.",
-    "In either pilot's seat: whether the jumper keeps itself off the ground in flight mode, 7 m over the land and the treetops at least. Off, it goes where you point it, into the ground too; its mode is then amber on its HUD. It stays as you leave it; Where to go has it too, under the gear.",
+    "In either pilot's seat: whether the jumper keeps itself off the ground in flight mode, 7 m over the land and the treetops at least. Off, it goes where you point it, into the ground too; its mode is then amber on its HUD. It stays as you leave it; the ship's display has it too, in its settings.",
     "In either pilot's seat, Reference Body out: the land ahead, the ground to land on or the body you go round, seen from nearer, a step each press. The mouse's wheel does it too while the keys are for that display.",
     "The same, seen from farther, a step each press.",
     "In either pilot's seat, in space mode: the throttle gentler, or as it was. On, the jumper gains and loses speed a little at a time, the less the throttle is open the finer, to come to an orbit as you mean it; the HUD then says PRECISION in place of SPACE. It is off again once you leave space.",
-    "In either pilot's seat, its HUD on: in the dark, the edges of hills and woods drawn over the land, in the ship's own colours. Nothing of it shows by day or in space. It stays as you leave it; Where to go has it too, under the gear.",
+    "In either pilot's seat, its HUD on: in the dark, the edges of hills and woods drawn over the land, in the ship's own colours. Nothing of it shows by day or in space. It stays as you leave it; the ship's display has it too, in its settings.",
     "In either pilot's seat of the Tel'tak, hovering: its landing gear in, or out, its skids and the panels of both its sides together, whatever its wings do. It is in in flight mode, and comes out by itself near the ground. Its hatch opens only once the gear is out, and is shut before the gear goes in.",
+    "In either pilot's seat, its HUD on: where to go is what the ship's nose points at, a planet, a moon, a star, the gate, a mark of yours or a place of the land, the nearest to it. Pressed again on the same one: no more. A controller's A does it while no display is out.",
 ];
 
 fn named(p: &Option<sim::binds::Press>, caps: &controls::Caps) -> String {

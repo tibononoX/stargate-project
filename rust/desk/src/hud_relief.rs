@@ -6,14 +6,20 @@ use world::worlds::Which;
 
 use crate::hud_stands::{Room, SHARES, Stands};
 
-/// The plate's radii (m): the least that is so many times the jumper's radio height.
-pub const RADII: [f64; 5] = [25.0, 50.0, 100.0, 200.0, 400.0];
-const PER_HEIGHT: f64 = 5.0;
-/// The grid's cells across the block's half side; how many it reads round the spot, as far as the block's corners.
-pub const CELLS: i64 = 8;
-const REACH: i64 = 13;
+/// The block's radius, m: the nearest (or twice the ship's length, none so near that it fills it), held up to so high over the ground (m); the farthest, as high as the ship's hologram
+/// is shown (the owner, 2027-01-01: "smoothly and linearly zoom in/out as you get high, and not by steps like right now / Until maybe at 20m high it's on max zoom level").
+const NEAREST: f64 = 25.0;
+const LOW: f64 = 20.0;
+const FARTHEST: f64 = 400.0;
+/// The radii its ground is read for (m), a grid each, the least that holds the block: as it is drawn nothing tells one from the next (`hud_pictured.rs`).
+pub const RADII: [f64; 5] = [32.0, 64.0, 128.0, 256.0, 512.0];
+/// The grid's cells across the half side of each; how many it reads round the spot, as far as the block's corners.
+pub const CELLS: i64 = 10;
+const REACH: i64 = 17;
 /// Its slots along a side: a cell's slot is its place on the land modulo so many, more than the cells it reads across.
-const SIDE: usize = 28;
+const SIDE: usize = 36;
+/// A place so near one of its points, of a cell, is on it.
+const ON: f64 = 1e-6;
 /// So many things standing kept at the most; none farther from the jumper than so far (m).
 const MOST: usize = 8192;
 pub const KEPT: f64 = 200.0;
@@ -50,10 +56,14 @@ impl Default for Relief {
     }
 }
 impl Relief {
-    /// The radius's place in `RADII` for a height over the ground (m), and for a ship so long: none so near that it fills it.
-    pub fn radius_for(high: f64, craft: sim::craft::Craft) -> usize {
-        let least = 2.0 * crate::hud_stands::outline(craft)[2];
-        RADII.iter().position(|r| *r >= least.max(PER_HEIGHT * high)).unwrap_or(RADII.len() - 1)
+    /// How wide a ship's block is asked to be at a height over the ground (m): each metre up, as much wider for how wide it is.
+    pub fn radius_for(high: f64, craft: sim::craft::Craft) -> f64 {
+        let near = NEAREST.max(2.0 * crate::hud_stands::outline(craft)[2]);
+        near * (FARTHEST / near).powf(((high - LOW) / (craft.spec().shows_ground - LOW)).clamp(0.0, 1.0))
+    }
+    /// The place in `RADII` of the grid a block so wide is read on.
+    pub fn grid_for(radius: f64) -> usize {
+        RADII.iter().position(|r| *r >= 0.999 * radius).unwrap_or(RADII.len() - 1)
     }
     /// The size of its cells, m.
     fn size(&self) -> Option<f64> {
@@ -64,15 +74,19 @@ impl Relief {
     pub fn beat(&mut self, of: (Which, Chart, usize), at: [f64; 2], read: &mut dyn FnMut([f64; 2]) -> Option<(f64, bool)>) -> usize {
         if self.of != Some(of) {
             // (Another radius alone: the same land, what stands on it too.)
+            let mut back = false;
             if let Some(before) = self.of.filter(|o| (o.0, o.1) == (of.0, of.1)) {
                 core::mem::swap(&mut self.slots, &mut self.was.0);
-                self.was.1 = RADII[before.2] / CELLS as f64;
+                back = core::mem::replace(&mut self.was.1, RADII[before.2] / CELLS as f64) == RADII[of.2] / CELLS as f64;
             } else {
                 self.was.0.fill(None);
                 self.stands.iter_mut().for_each(Vec::clear);
                 (self.in_room, self.told) = ([None; SHARES], 0);
             }
-            self.slots.fill(None);
+            // (Back to the one before: what it read is still so; each slot says which cell it holds.)
+            if !back {
+                self.slots.fill(None);
+            }
             self.of = Some(of);
         }
         let size = RADII[of.2] / CELLS as f64;
@@ -118,12 +132,13 @@ impl Relief {
     pub fn height(&self, p: [f64; 2]) -> Option<f64> {
         self.ground(p).map(|g| g.0)
     }
-    /// The same, and whether it is the sea (one of the four is).
+    /// The same, and whether it is the sea (one of the four is; on one of them, that one alone: a shore is where it is on each grid).
     pub fn ground(&self, p: [f64; 2]) -> Option<(f64, bool)> {
         self.round(p).or_else(|| Relief::round_in(&self.was.0, self.was.1, p)).map(Relief::between)
     }
     fn between(([(a, x), (b, y), (c, z), (d, w)], [tx, tz]): ([(f64, bool); 4], [f64; 2])) -> (f64, bool) {
-        ((a + (b - a) * tx) * (1.0 - tz) + (c + (d - c) * tx) * tz, x || y || z || w)
+        let [left, right, near, far] = [tx < 1.0 - ON, tx > ON, tz < 1.0 - ON, tz > ON];
+        ((a + (b - a) * tx) * (1.0 - tz) + (c + (d - c) * tx) * tz, x && left && near || y && right && near || z && left && far || w && right && far)
     }
     /// Whether a place of the chart is the sea, by the four points round it; none, not read (by this grid itself, as what it may set down on).
     pub fn wet(&self, p: [f64; 2]) -> Option<bool> {
@@ -253,7 +268,7 @@ mod tests {
         }
         let whole = r.held();
         println!("{whole} points in {frames} frames");
-        assert!(whole > 500 && frames < 20, "{whole} points, {frames} frames");
+        assert!(whole > 800 && frames < 32, "{whole} points, {frames} frames");
         // (Moved by a cell: the new edge alone.)
         let size = RADII[0] / CELLS as f64;
         let mut more = 0;
@@ -261,8 +276,26 @@ mod tests {
             more += 1;
             Some((0.0, false))
         });
-        assert!(more > 0 && more < 30, "{more} read anew after a cell");
+        assert!(more > 0 && more < 40, "{more} read anew after a cell");
         assert_eq!(r.beat(of(1), [size, 0.0], &mut |_| Some((0.0, false))), READS, "another radius: read again");
+        // (Back to the one before, as one hovers between two: nothing to read again.)
+        assert_eq!(r.beat(of(0), [0.0, 0.0], &mut |_| Some((0.0, false))), 0, "kept");
+    }
+    /// It zooms with no step, by as much of itself each metre, from its nearest at 20 m to its farthest where the hologram goes; the grid read holds it.
+    #[test]
+    fn it_zooms_evenly_with_its_height() {
+        for craft in sim::craft::ALL {
+            let (top, at) = (craft.spec().shows_ground, |h: f64| Relief::radius_for(h, craft));
+            assert!(at(0.0) == at(LOW) && at(LOW) >= 2.0 * crate::hud_stands::outline(craft)[2], "{craft:?}");
+            assert!((at(top) - FARTHEST).abs() < 1e-6 && at(top) == at(top + 50.0), "{craft:?}");
+            let each = at(LOW + 1.0) / at(LOW);
+            assert!(each > 1.0 && each < 1.06, "{craft:?}: {each}");
+            for h in 20..top as usize {
+                let (a, b) = (at(h as f64), at(h as f64 + 1.0));
+                assert!((b / a - each).abs() < 1e-9, "{craft:?}, {h} m: {a} to {b}");
+                assert!(RADII[Relief::grid_for(a)] >= 0.999 * a);
+            }
+        }
     }
 
     /// Another radius asked for: what was read is shown till its own points are, the edge too as it zooms in; what it may set down on waits for them.

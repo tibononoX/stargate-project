@@ -143,10 +143,18 @@ function drawEntry(e) {
   if (onMap) onMap.append(icon('net')), (onMap.title = 'On the net map'), onMap.setAttribute('aria-label', 'On the net map');
   const path = made('p', 'path', back(), link(`v${e.volume + 1}`, ''), v.sections[e.section] ? made('span', '', v.sections[e.section]) : null, turn(-1), turn(1));
   path.children[1].append(icon(v.key), v.name);
+  // (A people, its world, the episode of that name: one word, several entries.)
+  const same = e.same.map((id) => {
+    const o = byId.get(id);
+    const a = link(id, '');
+    a.append(iconOf(o), o.name, made('small', '', marksOf.get(id)?.join(', ') ?? o.kind));
+    return a;
+  });
   entry.replaceChildren(
     path,
     made('h2', '', e.name),
     made('p', 'kind', own ? own.join(', ') : e.kind, e.also.length ? made('span', '', ` · also ${e.also.join(', ')}`) : null),
+    ...(same.length ? [made('p', 'same', 'See also', ...same)] : []),
     made(
       'div',
       'both',

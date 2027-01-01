@@ -2,6 +2,7 @@
 use super::Displays;
 use super::hand::Icon;
 use super::ring;
+use super::ship::pages::STATUS;
 
 /// What the hints say of them now: which key, held or not, what it does. So many at the most.
 pub const HINTS: usize = 4;
@@ -68,21 +69,21 @@ impl Displays {
             let (aside, does) = self.deck.hints();
             put(With::Aside, aside);
             put(With::Do, does);
-            put(With::Back, "Back");
-            if let Some(k) = c.first_wrong() {
-                put(With::Key, ring::name(k));
+            match c.first_wrong() {
+                Some(k) => put(With::Key, ring::name(k)),
+                None => put(With::Tabs, "Another page"),
             }
+            put(With::Back, "Back");
             return l;
         }
         if c.takes_keys() && c.hand == Icon::Go {
             // (So many hints at the most: that up and down go through a list is not said; with a mark in hand, how it is taken off is told in the place of
-            // which places are listed.)
+            // its other pages.)
             match self.go.marked_in_hand() {
                 Some(_) => put(With::DoHeld, "Take it off"),
-                None => put(With::Tabs, if self.go.options() { "Another list" } else { "Which places" }),
+                None => put(With::Tabs, if self.go.places() { "Its filter" } else { "The list" }),
             }
-            // (The jumper's display lies where they would be.)
-            if !c.is_out(Icon::Ship) {
+            if !self.go.filters() {
                 put(With::Details, "Its details");
             }
             if let Some(does) = self.go.does() {
@@ -90,8 +91,10 @@ impl Displays {
             }
         }
         if c.takes_keys() && c.hand == Icon::Ship {
-            put(With::Along, "Another part");
+            let first = self.ship.page == STATUS;
+            put(With::Along, if first { "Another part" } else { "Another setting" });
             put(With::Do, self.ship.does());
+            put(With::Tabs, if first { "Systems, settings" } else { "Another page" });
         }
         if c.takes_keys() && c.hand == Icon::Under {
             put(With::Zoom, "Nearer, farther");

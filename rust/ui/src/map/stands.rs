@@ -256,6 +256,8 @@ fn nearest(mut rows: Vec<Row>) -> Vec<Row> {
     rows
 }
 
+/// So many caves in it at the most.
+const CAVES: usize = 3;
 /// A row of their list: which, its name, how far it is (none: not told), m.
 pub(super) type Row<'a> = (What, &'a str, Option<f64>);
 /// The gate, the ships and so many of the sights, as they are listed: the sights the nearest first. `gate`: where it is, there is one; `here`: where one is on that ball, its radius in m.
@@ -270,6 +272,13 @@ pub(super) fn listed<'a>(stands: &'a Stands, ships: impl Iterator<Item = &'a Shi
     }
     if stood.shows(Sort::Sights) && sights > 0 {
         let mut near = nearest(stands.sights.iter().enumerate().map(|(k, s)| (What::Sight(k), s.what, far(Some(s.at)))).collect());
+        // (Some land is full of caves: the nearest few alone, or they would hide all else.)
+        let mut caves = 0;
+        near.retain(|r| {
+            let cave = matches!(r.0, What::Sight(k) if stands.sights[k].kind == sights::Kind::Cave);
+            caves += usize::from(cave);
+            !cave || caves <= CAVES
+        });
         near.truncate(sights);
         out.extend(near);
     }
@@ -470,5 +479,14 @@ mod tests {
         assert_eq!(of(&stood), [What::Gate, What::Ship(stands.ships[1].id), What::Ship(stands.ships[0].id), What::Sight(1), What::Sight(2)]);
         stood.off = [false, true, true, false];
         assert_eq!(of(&stood), [What::Gate]);
+    }
+    /// Of a land full of caves the nearest few are listed, and what lies past them.
+    #[test]
+    fn caves_hide_nothing_in_the_list() {
+        let sight = |kind, lat: f64| Sight { kind, what: "", fact: String::new(), at: [lat, 0.0] };
+        let sights = (1..9).map(|k| sight(sights::Kind::Cave, f64::from(k))).chain([sight(sights::Kind::Lake, 40.0)]).collect();
+        let stands = Stands { ships: Vec::new(), sights: Arc::new(sights) };
+        let rows = listed(&stands, stands.on(3000, ""), (None, 5), Some(([0.0, 0.0], 6.0e6)), &Stood::default());
+        assert_eq!(rows.iter().map(|r| r.0).collect::<Vec<_>>(), [0, 1, 2, 8].map(What::Sight));
     }
 }

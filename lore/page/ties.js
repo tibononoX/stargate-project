@@ -1,31 +1,9 @@
 // Beside an entry: what it is most tied to, drawn round it; and where it is told, every episode of the three shows a small square, those that speak of it lit.
 import { byId, iconOf, isEpisode, link, lore, made, marksOf, svg } from './make.js';
+import { factsOf, tied } from './tied.js';
 
-const factsOf = (e) => [...e.facts, ...e.more.flatMap((m) => m.facts)];
-/** The entries most tied to it, the closest first: how often its own lines name them, and whether theirs name it. */
-export function ties(e) {
-  const much = new Map();
-  const more = (id, n) => id !== e.id && much.set(id, (much.get(id) ?? 0) + n);
-  for (const f of factsOf(e)) for (const p of f) if (Array.isArray(p)) more(p[0], 2);
-  for (const id of e.by) more(id, 1.5);
-  return [...much].map(([id, n]) => [byId.get(id), n]).filter(([o]) => !isEpisode(o)).sort((a, b) => b[1] - a[1]).map(([o]) => o);
-}
-
-/** Every link between two entries, once: the one, the other, how often their lines name each other. */
-export function knots() {
-  const all = new Map();
-  for (const e of lore.entries) {
-    if (isEpisode(e)) continue;
-    for (const f of factsOf(e))
-      for (const p of f) {
-        if (!Array.isArray(p) || p[0] === e.id || isEpisode(byId.get(p[0]))) continue;
-        const two = [e.id, p[0]].sort();
-        const key = two.join(' ');
-        all.set(key, [...two, (all.get(key)?.[2] ?? 0) + 1]);
-      }
-  }
-  return [...all.values()];
-}
+/** The entries most tied to it, the closest first. */
+export const ties = (e) => tied(e, byId, isEpisode);
 
 const SPOTS = [[1, 0], [1, 2], [0, 1], [2, 1], [0, 0], [2, 2], [2, 0], [0, 2]];
 const short = (t) => (t.length > 17 ? `${t.slice(0, 16).trimEnd()}…` : t);

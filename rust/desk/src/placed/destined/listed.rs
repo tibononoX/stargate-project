@@ -61,7 +61,7 @@ impl Flown {
                 let body = places::body_in(&self.over.light.sky.system.map, i as usize);
                 body.map(|body| To::new(Place { body: Some(body), ..world.clone() }, What::Spot, self.hud.modes.places.name_of(i)))
             }
-            Some(Of::Spot | Of::Option(_)) => return,
+            Some(Of::Spot | Of::Type(_)) => return,
         };
         self.goes(to);
     }

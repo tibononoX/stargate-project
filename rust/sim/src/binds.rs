@@ -139,8 +139,8 @@ pub const AXES: [&str; 8] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll
 pub const VIEW: usize = 6;
 /// The jumper's buttons, in this order; then, from `DISPLAYS` on, its displays' at the controls (the owner, 2026-12-23: "Dont forget to add proper
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
-pub const BUTTONS: [&str; 28] =
-    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right", "avoids", "zoom-in", "zoom-out", "precision", "night-vision", "landing-gear"];
+pub const BUTTONS: [&str; 29] =
+    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right", "avoids", "zoom-in", "zoom-out", "precision", "night-vision", "landing-gear", "select-ahead"];
 pub const ENGINE: usize = 0;
 pub const MODE: usize = 1;
 pub const REVERSE: usize = 2;
@@ -181,6 +181,9 @@ pub const PRECISION: usize = 25;
 pub const NIGHT_VISION: usize = 26;
 /// Its landing gear in or out, in a ship whose gear goes in (the owner, 2026-12-28: "I would add a new binding: landing gear / Separate from wings fold").
 pub const GEAR: usize = 27;
+/// What the ship points at gone to (the owner, 2027-01-01: "add a "select what's ahead" binding … (destinations for now, will be targets later too)"). A controller's A does it while no
+/// display takes it.
+pub const AHEAD: usize = 28;
 /// The binds: `ramp`, how long a key held takes to give all of its axis, s; `mouse`, how far the mouse as a stick goes, px, from the middle to all
 /// of its way; `recenter`, how soon it comes back to the middle by itself as it rests, s (0: never).
 #[derive(Clone, Debug, PartialEq)]
@@ -243,6 +246,7 @@ impl Default for Binds {
                 vec![key("KeyB")],
                 vec![key("KeyN")],
                 vec![key("KeyJ")],
+                vec![key("KeyR"), button(0)],
             ],
             ramp: 0.3,
             mouse: 250.0,
