@@ -126,6 +126,6 @@ Part of [the lore](../LORE.md). One line each: what happens, and what it adds to
 - **Fail Safe** *(5.17)*: A great rock comes for Earth; they fly it through, by a jump.
 - **The Warrior** *(5.18)*: K'tano leads the free Jaffa, and is Imhotep.
 - **Menace** *(5.19)*: The girl Reese made the Replicators for toys.
-- **The Sentinel** *(5.20)*: Two convicts of ours must mend what they broke on Latona.
+- **The Sentinel** *(5.20)*: Two convicts of ours killed the keeper of Latona's only defence, and must set it to work again.
 - **Meridian** *(5.21)*: Daniel Jackson dies slowly, saving Kelowna, and goes with Oma.
 - **Revelations** *(5.22)*: The Asgard's own dying is told; Osiris and Anubis against them.
