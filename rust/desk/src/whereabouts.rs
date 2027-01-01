@@ -215,12 +215,13 @@ mod tests {
     fn what_is_far_off_lies_out_of_the_map_s_view_its_own_way() {
         let e = sim::rig::Eye { at: [0.0, 1000.0, 0.0], yaw: 0.0, pitch: 1.45, roll: 0.0 };
         let by = (800.0, [1600.0, 900.0]);
-        for a in (0..12).map(|k| f64::from(k) * 0.5236) {
+        use std::f64::consts::{FRAC_PI_6, PI, TAU};
+        for a in (0..12).map(|k| f64::from(k) * FRAC_PI_6) {
             let p = [1.6e7 * a.sin(), 300.0, -1.6e7 * a.cos()];
             let [x, y] = on_window(&e, brought_near(&e, p, 100.0), by).expect("before the eye");
             let (x, y) = (f64::from(x) - 800.0, f64::from(y) - 450.0);
             assert!(x.abs() > 800.0 || y.abs() > 450.0, "at {a}: {x} {y} in the view");
-            assert!(((x.atan2(-y) - a + 3.1416).rem_euclid(6.2832) - 3.1416).abs() < 0.3, "at {a}: {x} {y}");
+            assert!(((x.atan2(-y) - a + PI).rem_euclid(TAU) - PI).abs() < 0.3, "at {a}: {x} {y}");
         }
         assert_eq!(brought_near(&e, [50.0, 120.0, 20.0], 100.0), [50.0, 120.0, 20.0]);
     }
