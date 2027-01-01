@@ -148,7 +148,8 @@ var<private> pageShare_: f32 = 0.0;
 // place of its sand, and black, in teeth along the water, where a mangrove's crowns are its colour from afar (ticket 229).
 // Under water drawn apart from its bed (apart.wgsl) come by and by down to `seaFrom_`: from a quarter of a metre down all of it was the sea's floor as it is from afar, smooth sand or dark
 // grass, and the waves laid it bare beside the beach's own pebbles in a milky strip (ticket 307), and in dark teeth up a steep shore (308).
-fn seaFrom_() -> f32 { return 0.25 + 1.75 * sunk_; }
+// (A metre, no more: what is deeper is painted without its land, in tiles told by this same number, pass/sort.wgsl `bank`.)
+fn seaFrom_() -> f32 { return 0.25 + 0.75 * sunk_; }
 fn seaShare_(top: f32, deep: f32, off: f32) -> f32 {
   if (top > fr.u_land.x + 0.5) {
     return 0.0;
