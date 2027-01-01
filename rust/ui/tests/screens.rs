@@ -42,6 +42,8 @@ fn settings_are_written_and_read_again() {
     use ui::settings::{Drawn, Graphics};
     let low = Settings::read(r#"{"graphics":{"quality":"Low","land":"Low","ground":"Low","trees":"Low","grass":"Low"}}"#).graphics;
     assert_eq!((low.drawn, low.drawn.points()), (Drawn::Window, None));
+    // (The surf goes with the quality, off at Low; in a file of before it was, set one by one, it is there, as the game had it.)
+    assert!(!low.surf);
     // (A quality leaves them as the player has them, picked or read again.)
     let mut held = Graphics { drawn: Drawn::P1440, ..Graphics::default() };
     held.at(Level::Low);
@@ -50,7 +52,8 @@ fn settings_are_written_and_read_again() {
     let own = Settings::read(r#"{"graphics":{"quality":null,"land":"Low","ground":"Ultra","drawn":"P1080"}}"#).graphics;
     // (Of before the land from the air and the ground's depth were set apart: as the one each was a part of; once there, as they say.)
     assert_eq!((own.aloft, own.depth), (Level::Low, Level::Ultra));
-    let apart = Settings { graphics: Graphics { aloft: Level::Medium, ..own.clone() }, ..Settings::default() };
+    assert!(own.surf);
+    let apart = Settings { graphics: Graphics { aloft: Level::Medium, surf: false, ..own.clone() }, ..Settings::default() };
     assert_eq!(Settings::read(&apart.written()), apart);
     assert_eq!((own.quality, own.drawn, own.drawn.points()), (None, Drawn::P1080, Some(1920 * 1080)));
 }

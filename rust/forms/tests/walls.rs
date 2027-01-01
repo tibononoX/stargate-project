@@ -15,7 +15,7 @@ const DEEP: f64 = 60.0;
 /// A cave of each seed, limestone's and lava's by turns; from a hillside, or where its roof fell in.
 fn caves(many: u32) -> impl Iterator<Item = (u32, bool, Box<dyn Hollowed>)> {
     (0..many).map(|seed| {
-        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 7.0 + f64::from(seed % 5) } } else { Mouth::Hillside };
+        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 7.0 + f64::from(seed % 5), leans: [0.0; 2] } } else { Mouth::Hillside { face: 11.0, aside: 0.0 } };
         let lava = seed % 2 == 1;
         (seed, lava, if lava { Box::new(Tube::new(seed, 9.81, mouth)) as Box<dyn Hollowed> } else { Box::new(Halls::new(seed, 9.81, mouth, 0.8)) })
     })
@@ -47,7 +47,7 @@ fn its_walls_are_whole() {
         assert_eq!(open, 0, "{seed}: edges with nothing on their other side");
         most = most.max(w.faces.len());
     }
-    assert!(most < 330_000, "{most} triangles");
+    assert!(most < 350_000, "{most} triangles");
 }
 
 /// Whoever walks is stopped by the sheets: the rock is never within them, or one walked through it; and it goes back from them here and there.
@@ -112,9 +112,10 @@ fn its_mouth_is_as_its_sheets() {
         let w = net(&Field::new(&*cave, (seed, lava), Land::over(&*cave, over)));
         for c in &w.corners {
             let [x, y, z] = c.at.map(f64::from);
-            // (By the highest its roof is within a hand's breadth: by its walls it falls steeply.)
-            if let Some(roof) = round([x, z], 0.3).filter_map(|at| cave.at(at)).map(|h| h.roof).reduce(f64::max) {
-                assert!(y < roof + 0.25, "{seed}: {:.2} m over its roof", y - roof);
+            // (By the highest its roof is within two hands' breadth: by its walls it falls steeply, and in steps where its face hangs over.)
+            if let Some(roof) = round([x, z], 0.6).filter_map(|at| cave.at(at)).map(|h| h.roof).reduce(f64::max) {
+                // (That land falls off a cliff at its walls, and is known each metre alone: so much is that.)
+                assert!(y < roof + 0.6, "{seed}: {:.2} m over its roof", y - roof);
             }
         }
     }

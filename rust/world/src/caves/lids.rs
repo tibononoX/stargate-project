@@ -29,8 +29,8 @@ pub(super) struct Ended {
 }
 /// A stretch of that line: its ends, the hole on its left; whether it is its floor's.
 pub(super) struct Side {
-    ends: [V3; 2],
-    floor: bool,
+    pub ends: [V3; 2],
+    pub floor: bool,
 }
 /// Of a net's walls, by how much land lies over each of its corners, what is under the land.
 pub(super) fn ended(net: &Net, over: &[f32]) -> Ended {

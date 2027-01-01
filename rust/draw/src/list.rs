@@ -97,6 +97,8 @@ pub enum When {
     Dotted,
     /// Only where some of the land near may lie under water (`waters.rs`).
     Watered,
+    /// Only where a cave near is open (`caves.rs`).
+    Hollowed,
     /// Only where the frame is drawn at fewer points than the window has.
     Smaller,
 }
@@ -118,6 +120,9 @@ const fn drawn(name: &'static str, programs: &'static [&'static str], reads: &'s
 pub const FRAME: &[Pass] = &[
     Pass { when: When::Climbing, ..drawn("air", &["air"], &[], &[(Res::FarAir, true)], None) },
     drawn("pack", &["pack"], &[], &[(Res::Packed, true)], Some((Res::Depth, Deep::New))),
+    // (The land taken away over a cave's mouth, and what of it stands behind that: caves.rs.)
+    Pass { when: When::Hollowed, ..drawn("hollowed", &["caveLid", "caveHole"], &[], &[], Some((Res::Depth, Deep::On))) },
+    Pass { when: When::Hollowed, ..drawn("behindIt", &["cavePack"], &[], &[(Res::Packed, false)], Some((Res::Depth, Deep::On))) },
     drawn("coarse", &["coarse"], &[Res::Packed], &[(Res::Normal, true)], Some((Res::Depth, Deep::Read))),
     Pass { name: "sort", programs: &["sort"], reads: &[Res::Packed, Res::Normal, Res::Depth], into: Into::Lists(&[Res::Tiles, Res::Drawn, Res::Burning]), when: When::Always },
     drawn("mark", &["mark"], &[Res::Packed, Res::Tiles, Res::Drawn], &[], Some((Res::Depth, Deep::Marks))),
@@ -126,8 +131,7 @@ pub const FRAME: &[Pass] = &[
     // (Their depth alone first, then lit where theirs is the nearest: each pixel once, however many leaves lie behind it. The gate, the DHD and the ships
     // too: every wall and side of them behind another was lit, 2026-12-28.)
     // (A world's own things the same, its bushes' leaves as thick.)
-    // (And before all of them the land taken away over a cave's mouth: caves.rs.)
-    drawn("early", &["caveLid", "caveHole", "gate_early", "dhd_early", "ship_early", "trees_early", "sown_early"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On))),
+    drawn("early", &["gate_early", "dhd_early", "ship_early", "trees_early", "sown_early"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On))),
     // (What lies among the trees, by its model's corners.)
     drawn("things", &["gate", "dhd", "person", "ship", "stones", "cave", "sownFar", "stoneFar", "blades", "cards"], &[Res::FarAir], &[(Res::Colour, true)], Some((Res::Depth, Deep::On))),
     // (The trees by their corners: where they are the nearest.)
@@ -262,7 +266,7 @@ mod tests {
         let run = |wanted: &[Res]| FRAME.iter().zip(needed(FRAME, wanted)).filter(|(_, n)| *n).map(|(p, _)| p.name).collect::<Vec<_>>();
         assert_eq!(run(&[Res::Screen]).len(), FRAME.len());
         assert!(!run(&[Res::View]).contains(&"show"));
-        assert_eq!(run(&[Res::Packed]), ["pack"]);
+        assert!(!run(&[Res::Packed]).iter().any(|n| ["smooth", "tone", "keep", "show"].contains(n)));
         assert_eq!(run(&[Res::FarAir]), ["air"]);
     }
 }

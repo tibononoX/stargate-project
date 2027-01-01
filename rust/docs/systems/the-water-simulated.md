@@ -27,7 +27,7 @@ In: the sea's waves made this frame (`waveMovedOf_`, their first two pictures, 8
 - **Only what the ruled waves do not have.** In deep water that is what a beach threw back; in shallow water all of it. As less of the ruled waves is kept (`ranKeep_`: from 2.1 to 1.6 times as deep as they are high, a short way, or they come in out of step with themselves, and lower, and the last 18 m before its rim), just what they lose comes in, pressing and flowing as they do, so nothing is thrown back there. Two players see the same sea; each has their own small eddies.
 - **The shallow water equations** (Stelling and Duinmeijer 2003): speeds kept between the points, what flows taken from where it comes, over the higher of two grounds. No water is made or lost, still water stays still over any bed, a dry point is one. Held 4 m deep at the most (under the Earth's pull): its waves then run slowly enough for a step of 0.02 s. A frame is a step, three at the most: a slower one leaves it behind the clock.
 - **White where its top rises too fast for its depth** (Kennedy and others 2000), carried with it, gone in some 4 s on the sand and 2 over deep water, torn into patches by the sea's own field.
-- None from over 60 m up, over 60 m/s, or under water.
+- None from over 60 m up, over 60 m/s, or under water; none at all where the player has the surf off (`Reach::surf`; "Surf on beaches" among the graphics options, off at Low): the sea is then as the ruled waves have it, as it was before.
 
 ## What is modular
 
