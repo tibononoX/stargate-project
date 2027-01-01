@@ -1,5 +1,5 @@
 //! SHIP on the jumper's glass (`deck.rs`; docs/rust-plan/16-flying-better/ship-display.html): its rows down the ship's display, under its pages; its inside seen from above on the other side,
-//! where the list of where to go is when that is out (the owner, 2027-01-01: "you can move the ship diagram to the left instead of above").
+//! where the list of where to go is when that is out (the owner, 2027-01-01: "you can move the ship diagram to the left instead of above"; "have the jumper layout on the left be lower").
 use super::super::hand::{Hand, Look, P2, Say, mix, soft};
 use super::super::sheet::ship_spine;
 use super::map::View;
@@ -12,9 +12,9 @@ const PITCH: f64 = 27.0;
 const WIDE: f64 = 262.0;
 const END: f64 = 14.0;
 const BAND: f64 = 13.5;
-/// Where its map is, over the way ahead; what is told of the row in hand ends so far across, under it.
-pub const MAP: [f64; 4] = [300.0, 150.0, 900.0, 360.0];
-const SAYS: P2 = [880.0, 376.0];
+/// Where its map is: low on the left, by its rows' height, between the glass's rim, the way ahead and the ground a hover shows; what is told of the row in hand ends so far across, under it.
+pub const MAP: [f64; 4] = [388.0, 380.0, 778.0, 530.0];
+const SAYS: P2 = [700.0, 547.0];
 
 pub fn full() -> P2 {
     [MAP[2] - MAP[0], MAP[3] - MAP[1]]
@@ -54,7 +54,7 @@ pub fn behind_list(h: &mut Hand<'_>, d: &Deck, v: f64) {
 }
 pub fn behind_map(h: &mut Hand<'_>, v: f64) {
     let [x0, y0, x1, y1] = MAP;
-    h.pane([y0 - 2.0, y1 + 10.0], &|_| [x0 + 4.0, x1 - 4.0], 1.3 * v, 24.0);
+    h.pane([y0 - 2.0, y1 + 10.0], &|_| [x0 + 8.0, x1 - 26.0], 1.3 * v, 24.0);
 }
 /// Its rows, so much of them. (The line they hang from is the display's.)
 pub fn list(h: &mut Hand<'_>, d: &Deck, v: f64) {
