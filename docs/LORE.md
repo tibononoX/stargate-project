@@ -36,6 +36,8 @@ Beside them: [the worlds of the show](LORE_PLANETS.md), 236 of them; [who ruled 
 2. GateWorld's encyclopedia, which cites its episodes.
 3. Anything else (videos, fans, books, games) is no source: it may point to an episode, which is then read.
 
+**Hard rule: Stargate Origins is NOT CANON** (the owner, 2027-01-01: "to be disregarded and considered NOT CANON (!hard rule!)"). Nothing of it is ever taken: no person, device, date, place or look, here or in the game. Where a source (GateWorld with them) tells something that comes from it, that is left out. The canon is SG-1, Atlantis, Universe and the three films.
+
 ## How an entry is written
 
 One line, in one shape, for a program reads them too:
