@@ -25,6 +25,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **Two gates on one world share the address.** From one, dialling one's own world gives a busy signal: the chevrons light, the ground shakes, the seventh does not hold (1.18).
 - **Who needs the symbols in order needs seconds**: a caller outside can take the line between two of the base's own symbols (2.18).
 - **Eight symbols lead to another galaxy.** It took some ten times the usual power, fed from a device made for it; the traveller was thrown down the steps at the other end, among the Asgard, in Ida (2.15).
+- **The DHD keeps the last address it dialled**: the Asgard read it there, and so found a hidden base (3.18).
+- **The base's computer dials its old failures again**, by itself, from time to time. One that had been silent answered, because somebody there had just dug the gate out (3.19).
+- **With what power is left in it**, a gate lifted off its world still turns by hand for one address (3.22).
 
 ## How one finds an address
 
@@ -50,6 +53,7 @@ Its own page now: [11, addresses](11-addresses.md).
 - **Its metal, naquadah**, makes an explosion much bigger (1.15, 1.22), and a trace of it is left in the blood (1.15).
 - **A root with the right salts** glows green and gives enough to open it once, the vine wound round the ring (2.03). **Two lorries' engines** do as well, the ring turned by hand (2.21).
 - **A black hole feeds it.** Opened to a world at a hole's edge it cannot be shut, lasts long past its 38 minutes, and draws on the hole itself; cutting the base's power changes nothing (2.16).
+- **A reactor one can carry**, of naquadah, opens it where no DHD is found (3.19).
 
 ## Who can dial whom
 

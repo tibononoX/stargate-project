@@ -30,7 +30,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Dar Eshkalon](https://www.gateworld.net/wiki/Dar_Eshkalon) |  |  |  | plains\* |  | Site of a Free Jaffa summit bombed by Arkad's agent. |
 | [Delmak](https://www.gateworld.net/wiki/Delmak) |  |  |  | rocky |  | Dark, much of it built over by the Goa'uld; the prison moon Ne'tu circles it. |
 | [Earth](https://www.gateworld.net/wiki/Earth) | `bZEjKc` | 1 | 28-26-05-36-11-29; Pegasus 26-27-16-12-30-31-03; Destiny 10-15-20-26-28-13-18-06 | forest |  | Home of the Tau'ri; the gate is under Cheyenne Mountain. |
-| [Edora](https://www.gateworld.net/wiki/Edora) | `bmiIOC` |  | 28-39-35-09-15-03 | forest | `sources_disagree` | P5C-768. Broadleaf woods and lakes, naquadah in the soil; its orbit crosses an asteroid belt, bringing meteor showers. Sources differ: Stargate Wiki + Stargate Wiki (fr) 28-39-35-09-15-03; RD Anderson 28-38-35-09-15-03. Kept 28-39-35-09-15-03. |
+| [Edora](https://www.gateworld.net/wiki/Edora) | `bmiIOC` |  | 28-39-35-09-15-03 | forest | `sources_disagree` | P5C-768. Broadleaf woods and lakes, naquadah in the soil; its orbit crosses an asteroid belt, bringing meteor showers the same night each year, and true strikes some 150 years apart. Two moons. Sources differ: Stargate Wiki + Stargate Wiki (fr) 28-39-35-09-15-03; RD Anderson 28-38-35-09-15-03. Kept 28-39-35-09-15-03. |
 | [Erebus](https://www.gateworld.net/wiki/Erebus) | `TIGERS` |  | 20-09-07-05-18-19 | volcanic |  | Ha'tak shipyard and Jaffa labour camp; furnaces fed by underground volcanism, toxic fumes, sparse plants. |
 | [Euronda](https://www.gateworld.net/wiki/Euronda) | `daIGRP` |  | 30-27-09-07-18-16 | rocky (hostile) |  | The Eurondans filled their own air with poison to kill their enemies and live in bunkers; a large sea supplies heavy water. |
 | [Galar](https://www.gateworld.net/wiki/Galar) | `RgDNUP` |  | 18-33-04-14-21-16 | plains\* |  | Technologically advanced Galarans; they kept their working gate a secret. |
@@ -94,7 +94,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P3S-452](https://www.gateworld.net/wiki/P3S-452) |  |  |  | rocky\* |  | A Goa'uld stronghold with refined naquadah. |
 | [P3W-451](https://www.gateworld.net/wiki/P3W-451) | `SHDkZP` |  | 19-08-04-37-26-16 | rocky (hostile) |  | At the edge of a black hole; time runs slow there. |
 | [P3X-116](https://www.gateworld.net/wiki/P3X-116) | `UMZQEk` |  | 21-13-26-17-05-37 | forest\* | `duplicate_address` | SG-1 fled Tanith there; a crashing Al'kesh split the gate in two. Partial readings agree with it: RD Anderson 21-13-26-17-?-?. Same address as Hanka (probably the same dialling footage reused). |
-| [P3X-118](https://www.gateworld.net/wiki/P3X-118) | `IZhkQU` |  | 09-26-34-37-17-21 | plains\* |  | Possible home of the mimetic aliens; off-limits. |
+| [P3X-118](https://www.gateworld.net/wiki/P3X-118) | `IZhkQU` |  | 09-26-34-37-17-21 | plains\* |  | Possible home of the mimetic aliens; rain, wind, lightning and hail, a ruined temple by the gate; locked out of dialling. |
 | [P3X-234](https://www.gateworld.net/wiki/P3X-234) |  |  | 19-20-?-?-06-? | plains\* | `partial` | Manually dialled by Teal'c after leaving Thor's ship. |
 | [P3X-289](https://www.gateworld.net/wiki/P3X-289) |  |  |  | rocky\* |  | The People of the Link; their gate was a museum piece. |
 | [P3X-298](https://www.gateworld.net/wiki/P3X-298) |  |  |  | desert\* |  | A fragment from Egypt's pre-dynastic period was found there. |
@@ -128,7 +128,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P4X-347](https://www.gateworld.net/wiki/P4X-347) |  |  |  | beach |  | Sandy shores under a dim sky; colossal statues line the sea; a Goa'uld pleasure den. |
 | [P4X-639](https://www.gateworld.net/wiki/P4X-639) | `DIbLUP` |  | 04-09-28-12-21-16 | plains\* |  | Its sun throws off mass ejections; tornado-like anomalies and geomagnetic storms power an Ancient time machine. |
 | [P4X-650](https://www.gateworld.net/wiki/P4X-650) | `geakih` |  | 33-31-27-37-35-34 | rocky\* |  | The later Alpha Site, built into a mountainside, 640 light years from Earth. |
-| [P4X-884](https://www.gateworld.net/wiki/P4X-884) |  |  |  | forest\* |  | Togar's base; SG-1 had been told it was a hot sunny beach. |
+| [P4X-884](https://www.gateworld.net/wiki/P4X-884) |  |  |  | forest\* |  | Togar's base: the gate is in a closed laboratory; the beach the probe showed was a false picture of his. |
 | [P5C-353](https://www.gateworld.net/wiki/P5C-353) | `aGOfLd` |  | 27-07-15-32-12-30 | rocky (hostile) | `duplicate_address` | Airless and lifeless, pocked with craters; one building held the Orb. Same address as Abydos, P4G-881 (probably the same dialling footage reused). |
 | [P5C-629](https://www.gateworld.net/wiki/P5C-629) |  |  |  | plains\* |  | Planned test site of the Seeker project. |
 | [P5R-357](https://www.gateworld.net/wiki/P5R-357) | `QTlhif` |  | 17-20-38-34-35-32 | rocky\* |  | Said (as a ruse) to have been abandoned by Baal when its naquadah mines ran dry. |
@@ -140,7 +140,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P7J-989](https://www.gateworld.net/wiki/P7J-989) |  |  |  | forest |  | Its people ruined it and hid in virtual reality; the Keeper's gardens made it green again. Its DHD shows a point-of-origin symbol of its own, not one of the game's glyphs. |
 | [P7S-441](https://www.gateworld.net/wiki/P7S-441) |  | 29 |  | forest |  | Lush plants and tall mountains; an old watch post on a cliff. |
 | [P7X-009](https://www.gateworld.net/wiki/P7X-009) |  |  |  | rocky\* |  | The Prometheus's first destination, never reached. |
-| [P7X-377](https://www.gateworld.net/wiki/P7X-377) |  |  |  | rocky\* |  | A pyramid over 1,000 m tall, full of lepton radiation, holding a crystal skull. |
+| [P7X-377](https://www.gateworld.net/wiki/P7X-377) |  |  |  | rocky\* |  | The gate ends a vast causeway to a pyramid over 1,000 m tall, full of lepton radiation: a cavern, a bridge, a crystal skull. |
 | [P89-534](https://www.gateworld.net/wiki/P89-534) |  |  |  | plains\* |  | Where SG-11 went missing. |
 | [P8F-809](https://www.gateworld.net/wiki/P8F-809) |  |  |  | plains\* |  | Visited by SG-3. |
 | [P8T-365](https://www.gateworld.net/wiki/P8T-365) |  |  |  | plains\* |  | Mostly Jaffa; under the Ori. |
@@ -182,7 +182,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Tevaris's planet](https://www.gateworld.net/wiki/Tevaris's_planet) |  |  |  | plains\* |  | Visited by a Prior who turned out to be Daniel. |
 | [Tok'ra homeworld](https://www.gateworld.net/wiki/Tok'ra_homeworld) |  | 11 |  | plains\* |  | A glittering Tok'ra city (in the timeline of "Continuum"). |
 | [Tollan (planet)](https://www.gateworld.net/wiki/Tollan_(planet)) | `FgakKR` | 2 | 06-33-27-37-11-18 | volcanic (hostile) |  | The first Tollan home, made uninhabitable when its orbit shifted, after the next world destroyed itself with a gift of theirs; massive volcanism. † |
-| [Tollana](https://www.gateworld.net/wiki/Tollana) | `DcHVRY` | 2 | 04-29-08-22-18-25 | plains\* |  | The second Tollan home; settled by ship, the Nox built its gate; destroyed by Anubis. |
+| [Tollana](https://www.gateworld.net/wiki/Tollana) | `DcHVRY` | 2 | 04-29-08-22-18-25 | plains\* |  | The second Tollan home: lawns, a pond and woods by a light city; settled by ship, the Nox built its gate; destroyed by Anubis. |
 | [Utopian planet](https://www.gateworld.net/wiki/Utopian_planet) | `CORKNJ` |  | 03-15-18-11-14-10 | heath\* |  | P5X-777: a Furling building on the edge of a huge precipice, with an arch to the moon. |
 | [Vagonbrei](https://www.gateworld.net/wiki/Vagonbrei) | `CHBLSd` |  | 03-08-02-12-19-30 | forest\* |  | A village of corpses killed by a sleeping sickness. |
 | [Velona](https://www.gateworld.net/wiki/Velona) | `CJINjS` |  | 03-10-09-14-36-19 | rocky\* |  | P4X-636: an advanced people wiped out by the Ancients. |
