@@ -4,7 +4,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). The owner, 2027-01-01: "let's make a dedic
 
 **What the game is to be** stays in [34, Gates to find](34-gates-to-find.md); **this page is how its loop gets built, and the only list of these steps**. Nothing is built yet. Hours are guesses. Marks: **[C]** read in the code; **[owner]**; **[proposed]**.
 
-Its parts: [1. What it is made of](35-the-first-loop/01-the-parts.md) (the parts and their doors), [2. The bare loop](35-the-first-loop/02-the-bare-loop.md) (steps FL1 to FL3 in full). A page for each step after, written before that step begins.
+Its parts: [1. What it is made of](35-the-first-loop/01-the-parts.md) (the parts and their doors), [2. The bare loop](35-the-first-loop/02-the-bare-loop.md) (steps FL1 to FL3 in full), [3. The reader](35-the-first-loop/03-the-reader.md) (FL4), [4. The traces](35-the-first-loop/04-the-traces.md) (FL5), [5. Something to solve](35-the-first-loop/05-something-to-solve.md) (FL6). FL7 to FL9 have theirs to come.
 
 ## The loop
 
@@ -21,9 +21,9 @@ Three times there is something to play, each time the whole loop, a little riche
 | FL2 | **The journey** | A new way to play: an empty book, no ship by the gates, what one finds written down and kept. Today's game stays beside it, as free travel | Begun, left, opened again: all is as it was; free travel has not changed | 10 to 16 | FL1 |
 | FL3 | **The first interactions** | Things on the land one cleans, reads, presses, turns; a carved stone by the gate that gives an address | **Played bare**: from world to world, ten in a row, by nothing but what one finds | 10 to 16 | FL2 |
 | | **B. The search** | | | | |
-| FL4 | **The reader** | The first tool: raised, a pulse, one thing read, its page kept | Ten minutes on a world, and one knows it a little | 24 to 40 | FL3; the catalogue (MP16), what one carries (PE7) |
+| FL4 | **The reader** | The first tool: raised, a pulse, one thing read on its own glass, its page kept | Ten minutes on a world, and one knows it a little | 24 to 40 | FL3; takes from PE7 the hand that holds a thing; the catalogue (MP16) after |
 | FL5 | **The traces** | What does not belong on this world, laid round a place, that leads there | Somebody told nothing finds the place, five worlds of six | 12 to 20 | FL4 |
-| FL6 | **Something to solve** | Standing stones in the open: the first three riddles, the first pieces of story | **Played whole**: look, search, solve, leave. Every riddle solved by a program on thousands of worlds | 18 to 30 | FL3; better after FL5 |
+| FL6 | **Something to solve** | Standing stones in the open: three riddles (a broken carving, six numbers, a story's order), the first twelve stories | **Played whole**: look, search, solve, leave. Every riddle solved by a program on thousands of worlds | 18 to 30 | FL3; better after FL5 |
 | | **C. The places** | | | | |
 | FL7 | **Places to go through** | The maker of places and its first family, the stone temple, each [its own](34-gates-to-find/03-rings-and-unique-places.md) | Twenty side by side in the editor, which the owner finds unlike; no slower to draw than a wood | 50 to 85 | FL6 |
 | FL8 | **No two rounds alike** | What decides what each world asks: quick, whole, long; the DHD's memory, pieces of an address, camps | Ten worlds in a row, none the same way as the one before | 14 to 24 | FL5, FL6, FL7 |
