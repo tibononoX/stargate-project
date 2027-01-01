@@ -32,7 +32,10 @@ Our own drawing of it, never a photograph wrapped round him, nor anybody's model
 
 - 2026-12-31: begun, and built the same day. The program sews and packs the whole uniform in a minute each for him and for her, at its finest (4.5 mm). Seen in an open copy: in the Model Viewer from
   ahead, aslant and behind, on a slim, a broad and a tall man and a broad woman; in the game by day, standing, walking and running, and from his own eyes in the Tel'tak's seat. Shown to the owner beside
-  their photographs. Its tests and the hand-over are what is left.
+  their photographs.
+- 2027-01-01: its tests pass, and it is handed over. A garment more is a file of `tailor/src/` beside `jacket.rs` and a line of `GARMENTS` (`forms/src/person/worn/mod.rs`):
+  [the tailor's page](../../../rust/docs/systems/the-tailor.md).
+- Left as they are: his trousers end in a plain band over the boots, where the photographs show them puffing out.
 - Its weight: each picture 2048 dots a side, 4 MB in the game's file (8 for the two), some 16 MB on the card. How long it takes to unpack is still to be measured, by whoever sees to the speed.
 - With his arms down his shoulders stood out like pads: a sleeve's head goes over from the collar bone to the arm along more of it than his skin does (`bound.rs`, `shouldered`). A slim man's are still
   a little full, his clothes being those cut on the average man.

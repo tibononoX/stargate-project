@@ -7,7 +7,7 @@ Part of [the person made anew](../30-the-person.md). In building order; each is 
 | PE0 | **Measured; the woman chosen.** One picks the man or the woman. **Done**, 2026-12-28 | Play | 4 to 6 | Nothing |
 | PF | **The frame.** The parts of [part 6](06-the-parts.md) set up, each with what the game has today moved into it; nothing changes to the eye | Play | 10 to 15 | PE0 |
 | PE1 | **The new body.** A man and a woman with hands and faces, walking as today, in plain tones, a plain shirt and shorts: for the owner to judge by its shape and how it moves | Play | 16 to 24 | PF (its download is made) |
-| PE2 | **Dressed in parts.** [A uniform made anew](10-the-uniform.md) on any build (the owner, 2026-12-31: "much more realistic and good looking ones now"). **Begun**, 2026-12-31 ("Start both") | Play | 14 to 22 | PE1 liked |
+| PE2 | **Dressed in parts.** [A uniform made anew](10-the-uniform.md) on any build (the owner, 2026-12-31: "much more realistic and good looking ones now"). **Done**, 2027-01-01 | Play | 14 to 22 | PE1 liked |
 | PE3 | **His body through his eyes.** One sees one's hands, chest and boots; one sidesteps and steps back | Play | 12 to 18 | PE1; better with PE2 |
 | PE5 | **The moves that lack.** Up and over, a turn back, crouching and jumping as people do, sitting down anywhere | Play | 18 to 27 | PF; the recordings' download |
 | PE4 | **One way of using things.** A thin line round a door or a seat looked at | Play | 8 to 12 | PF; PE1 (fingers) |
