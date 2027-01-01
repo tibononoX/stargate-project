@@ -1,4 +1,4 @@
-//! uses: apart, beds, bound, falls, falls/shade, fromHigh, made/air, made/airNear, made/blocks, made/cover, made/globe, made/inputs, made/pieces, made/sky, piece, sea, seaDepth, seaWaves, shallows, topped, world
+//! uses: apart, beds, bound, falls, falls/shade, fromHigh, made/air, made/airNear, made/blocks, made/cover, made/globe, made/inputs, made/pieces, made/sky, piece, ranAt, sea, seaDepth, seaWaves, shallows, topped, world
 
 // The water's own top, near the eye (docs/rust-plan/28-water, WA3), moved by its waves (WA6, pass/water_corners.wgsl), over all that stands or lies under it. What is behind it is read off the picture as it is so far, where the way there meets it, bent as it goes in; it loses its colours by how deep it lies, and the
 // water's own light comes to it, by the very laws the sheet farther off is painted by (seaDepth.wgsl, nearWaterPaint.wgsl); then what the top gives back, `seaWaved`'s.
@@ -87,10 +87,14 @@ fn pixels(in: Topped) -> @location(0) vec4f {
   let turns_: f32 = length(fwidth(way));
   let px: f32 = max(0.7 * off * turns_ * sqrt(1.0 + 1.0 / (steep * steep)), 0.0005);
   let bed_: Bed_ = bedAt_(v_rel.xz);
-  if (!bed_.is_ || bed_.sunk * 255.0 < 0.5 || bed_.here < -1.0) { discard; }
-  // (Under a crest it is as much deeper.)
+  let ran: Ran_ = ranAt_(in.laid.xy);
+  if (!bed_.is_ || bed_.sunk * 255.0 < 0.5 || (bed_.here < -1.0 && ran.keep >= 1.0)) { discard; }
+  // (Under a crest it is as much deeper. Where it is simulated, as deep as that says, on ground that is dry at rest too: its edge runs up the sand and back.)
   let lift: f32 = in.laid.z;
-  let here: f32 = bed_.here + lift;
+  let here: f32 = mix(ran.deep, bed_.here + lift, ran.keep);
+  if (ran.keep < 1.0 && here < 0.004) { discard; }
+  seaKeeps_ = ran.keep;
+  seaBroken_ = ran.white;
   sunk_ = bed_.sunk;
   // Where that is on the planet and on its chart.
   let dips_: f32 = 0.5 * dot(v_rel.xz, v_rel.xz) / world_.R_;
@@ -105,7 +109,13 @@ fn pixels(in: Topped) -> @location(0) vec4f {
   // (Nothing drawn behind it: as deep as its own bed there.)
   var seen: Under_ = Under_(true, sunk_ * min(here, LOST_IN_), here);
   if (ahead > 0.0) { seen = under_(p, (ahead - top) * falls); }
-  if (land_(p) && seen.is_) { seen = Under_(true, max(seen.deep + lift, 0.0), max(seen.whole + lift, 0.0)); }
+  // (As deep as its bed is where one sees it, and by what stands over its still level there. In the last metre where it is simulated, by that alone: its edge is that's. From one to the
+  // other little by little, or a line stood where the simulated water ends.)
+  if (land_(p) && seen.is_) {
+    let more: f32 = here - bed_.here;
+    let by: f32 = max(ran.keep, smoothstep(0.3, 1.0, min(here, bed_.here)));
+    seen = Under_(true, mix(sunk_ * min(here, LOST_IN_), max(seen.deep + more, 0.0), by), mix(here, max(seen.whole + more, 0.0), by));
+  } else if (land_(p) && ran.keep < 1.0) { seen = Under_((ahead - top) * falls > -0.6, sunk_ * min(here, LOST_IN_), here); }
   if (!seen.is_) { discard; }
   // (No deeper than its own bed right under it: past the edge of a reef the way there runs on over the drop to a bed far off, and the slope between showed as deep sea.
   // Within 0.3 m what is seen there says it alone, or the water's edge moved with how fine its mesh is.)
@@ -117,7 +127,8 @@ fn pixels(in: Topped) -> @location(0) vec4f {
   let look: vec3f = carried(fr.u_eyeTurn * -way, d, fr.u_chart[1]) * fr.u_chart;
   let ofSea: bool = v_at.y - lift < fr.u_land.x + 0.5;
   let lake: f32 = select(1.0, 0.0, ofSea);
-  let met: SeaMet_ = seaMet_(d, look, px, lake);
+  var met: SeaMet_ = seaMet_(d, look, px, lake);
+  if (ran.is_) { met.waves += vec3f(ranLeans_(in.laid.xy, max(2.0 * RAN_APART_, px)), 0.0); }
 
   // What is under it, seen as the way there is bent as it goes in by how the top leans.
   let into: vec3f = refract(way, normalize(vec3f(-met.waves.x, 1.0, -met.waves.y)), 1.0 / BENDS_);
