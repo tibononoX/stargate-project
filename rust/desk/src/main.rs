@@ -85,6 +85,10 @@ fn main() {
 
 fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Result<(), String> {
     desk::resume::started(&mut t, &root);
+    if let Some(to) = &t.shaders {
+        let card = Card::new(t.by)?;
+        return desk::kept::laid(&card, &Pool::for_this_computer(), &open::trust(&card, t.by, &desk::files::cache(&root)), to.as_ref());
+    }
     if t.warm && t.world.is_some() {
         return shot::warmed(&t, &root, reports);
     }
