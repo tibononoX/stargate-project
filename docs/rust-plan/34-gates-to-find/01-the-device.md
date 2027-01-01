@@ -22,7 +22,7 @@ That explains the start at no cost: nobody special, no address known, no way bac
 |---|---|---|
 | **Reach** | 30 m, what is in sight | Some 300 m, and under the ground: hollows, cellars, caves |
 | **Life** | Made of what, harmful or not | The whole page: kin, age, why it is so |
-| **Traces** | Cut stone, metal, ash | Old fields and roads, power still alive, and which way |
+| **Traces** | Those near one and plain: a cut stone, ash, a line in the grass | Farther and older ones, power still alive, and which way |
 | **Tongues** | The Goa'uld's, its people's | The Ancients', and others as one meets them |
 | **Addresses** | Copied by hand, whole or not | Pairs of symbols drawn across the galaxy; what is worn away, made good |
 
