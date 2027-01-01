@@ -6,7 +6,7 @@ use super::super::hull::Jumper;
 use super::super::hull::measures::headlight;
 use super::super::mesh::mat;
 use super::super::pods::Place;
-use super::super::ramp::{LONG, hinge, rear_surface};
+use super::super::ramp::{LONG, hinge, up_rear};
 use super::super::relief::least;
 use super::super::shape::{SHAPE, ends};
 use super::super::trig::{cos, sin};
@@ -65,8 +65,7 @@ pub fn steady_way(way: V3) -> V3 {
 }
 /// What the sun can light of it but its skin, from one corner to the other: its cabin, and its ramp's inner side once that is turned down so far.
 pub fn lightable(turn: f64) -> [V3; 2] {
-    let rear = rear_surface(&SHAPE);
-    let (top, foot) = (rear.at(0.0, LONG, 0.0), rear.at(0.0, 0.0, 0.0));
+    let (top, foot) = (up_rear(LONG), up_rear(0.0));
     let up = [top[0] - foot[0], top[1] - foot[1], top[2] - foot[2]];
     let (c, s, h) = (cos(turn), sin(turn), hinge());
     let end = [h[0] + up[1] * c + up[2] * s, h[1] + up[2] * c - up[1] * s];

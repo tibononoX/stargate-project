@@ -157,7 +157,9 @@ fn main_() {
   let lit: vec3f = bright_ + metalLit_(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, open_, sky, select(1.0, mix(0.8, 1.8, metal.rubs_) + kept_.polish_, part < 5) * (1.0 - 0.85 * wears_.over))
     + reflects(c) * (lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_) + besideMetal_(v_world, out_) * sky);
   let seen_: vec3f = asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz);
-  o = vec4f(dithered(seen_ + select(glows_(called * (1.0 - 0.5 * wears_.over)), glows_(glow), part == 5 || part == 6) * v_shine_gate.xyz), 1.0);
+  // (`glows_` of black is not nothing, and by day it is seen.)
+  let bidden_: vec3f = select(vec3f(0.0), glows_(called * (1.0 - 0.5 * wears_.over)), any(called > vec3f(0.0)));
+  o = vec4f(dithered(seen_ + select(bidden_, glows_(glow), part == 5 || part == 6) * v_shine_gate.xyz), 1.0);
 }
 
 var<private> o: vec4f;

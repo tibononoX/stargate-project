@@ -13,6 +13,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 | [7. The steps](30-the-person/07-the-steps.md) | The steps of play, then those of looks: files, checks, hours, what each waits on |
 | [8. Choices and sources](30-the-person/08-choices-and-sources.md) | The owner's six choices and their answers; the downloads wanted; what was left; what could not be settled; sources |
 | [9. A creator for players](30-the-person/09-a-creator.md) | Added on the owner's question: whether, how far and when; Starfield's and two others; what it asks of the model; a made person as data; the screen; steps PC1 to PC3 |
+| [10. The uniform](30-the-person/10-the-uniform.md) | The owner's word of 2026-12-31 and their photographs; how the new clothes are cut, draped and drawn |
 
 ## In short
 
@@ -33,7 +34,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 | PE0 | **Measured; the woman chosen**: **Done**, 2026-12-28 | Play | 4 to 6 | Nothing |
 | PF | **The frame**: moves, things to use, things carried, what lies over the walk, each a list with its door: **Done**, 2026-12-28 | Play | 10 to 15 | PE0 |
 | PE1 | **The new body**, in today's uniform: **Done**, the ones played since 2026-12-28 ("Yes, use them") | Play | 16 to 24 | PF |
-| PE2 | **Dressed in parts**, today's uniform | Play | 14 to 22 | PE1 |
+| PE2 | **Dressed in parts**, in [a uniform made anew](30-the-person/10-the-uniform.md) from the owner's photographs: **done**, 2027-01-01 | Play | 14 to 22 | PE1 |
 | PE3 | **His body through his eyes**; sidesteps: **done**, 2026-12-29 | Play | 12 to 18 | PE1 |
 | PE5 | **The moves that lack** | Play | 18 to 27 | PF; the recordings' download |
 | PE4 | **One way of using things**: **done**, 2026-12-29 | Play | 8 to 12 | PF, PE1 |

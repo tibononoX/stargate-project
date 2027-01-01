@@ -117,7 +117,12 @@ impl Scene {
             When::Dotted => self.dots_told() > 0,
             When::Watered => !self.watered.is_empty() && !self.beside_only,
             When::Smaller => self.pictures.sizes().smaller(),
-            When::Always | When::Shown => FRAME[k].name != "walls" || !self.trust.rock_anew,
+            When::Always | When::Shown => match FRAME[k].name {
+                "walls" => !self.trust.rock_anew,
+                // (Kept for the next frame where that one goes on with it: each frame smoothed alone, nothing read it.)
+                "keep" => self.aside.smooth.edges == crate::smooth::Edges::Frames,
+                _ => true,
+            },
         };
         self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
     }

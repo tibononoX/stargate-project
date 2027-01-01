@@ -297,7 +297,7 @@ export function drawn(all) {
 
 /** The pack: MAGIC, its head (JSON) and its tables, laid out as `forms::person::pack` puts back. */
 export function packed(tables, head) {
-  const json = Buffer.from(JSON.stringify(head));
+  const json = Buffer.isBuffer(head) ? head : Buffer.from(JSON.stringify(head));
   const front = Buffer.alloc((4 + json.length + 3) & ~3, 32);
   front.writeUInt32LE(front.length - 4, 0);
   json.copy(front, 4);
