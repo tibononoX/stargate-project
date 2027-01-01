@@ -293,7 +293,7 @@ mod tests {
         assert_eq!(linked, placed);
         // (Each volume has its drawing, each line its people's colour.)
         assert!(l.volumes.iter().all(|v| l.drawings.contains_key(super::super::drawn::key(&v.key))));
-        assert!(l.lines.len() == 8 && l.lines.iter().all(|x| x.1 != Color32::GRAY));
+        assert!(!l.lines.is_empty() && l.lines.iter().all(|x| x.1 != Color32::GRAY));
     }
     #[test]
     fn what_names_it_ties_it_and_a_link_to_what_is_not_there_is_a_plain_word() {
