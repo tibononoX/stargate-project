@@ -275,7 +275,9 @@ impl OwnPlaces {
         if let Some((place, there, body)) = self.marks_at.pop_front() {
             // (The pool has no room left: one pressed again is made then.)
             let looked = matches!(there, There::Look(..));
-            if self.marking.ask(pool, Need::Ahead, |r| (r.ask, r.got) = (Some((place.clone(), there)), None)) {
+            // (One made on foot is waited for, before the land farther on.)
+            let need = if looked { Need::UnderTheFeet } else { Need::Ahead };
+            if self.marking.ask(pool, need, |r| (r.ask, r.got) = (Some((place.clone(), there)), None)) {
                 self.marked = Some((place, body, looked));
             }
         }

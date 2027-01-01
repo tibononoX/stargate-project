@@ -6,7 +6,7 @@ use sim::places::V3;
 use world::worlds::Placed;
 
 use crate::displays::heights::Reads;
-use crate::displays::point::{Ray, met_along};
+use crate::displays::point::{Ray, STEPS, STEPS_ON_FOOT, met_along};
 use crate::hud_land::cover_name;
 
 /// A place to be marked: where a look meets the ground, or a way from the planet's middle.
@@ -26,9 +26,9 @@ pub struct Marking {
 pub fn looked(r: &mut Marking, wanted: &Wanted<'_>) {
     let Some((place, there)) = r.ask.take() else { return };
     let found = match there {
-        There::Met(ray) => met_along(&mut r.reads, &place, ray, wanted).map(|(_, way, g)| (way, Some(g))),
+        There::Met(ray) => met_along(&mut r.reads, &place, ray, (wanted, STEPS)).map(|(_, way, g)| (way, Some(g))),
         There::Look((eye, ahead), stands) => {
-            let ground = met_along(&mut r.reads, &place, (eye, ahead), wanted).filter(|g| stands.is_none_or(|s| g.0 <= s));
+            let ground = met_along(&mut r.reads, &place, (eye, ahead), (wanted, STEPS_ON_FOOT)).filter(|g| stands.is_none_or(|s| g.0 <= s));
             let at = || {
                 let p: V3 = core::array::from_fn(|k| eye[k] + ahead[k] * stands.unwrap_or(0.0));
                 let long = base::sums::length(p);

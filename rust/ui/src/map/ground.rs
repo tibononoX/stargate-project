@@ -380,6 +380,11 @@ pub fn compass<'a>(p: &egui::Painter, screen: Rect, c: &Compass, named: &dyn Fn(
     let font = |px: f32| FontId::new(px, egui::FontFamily::Proportional);
     // (A faint dark under it, fainter than the menus', for its marks to read over a bright sky or fog: the owner, 2026-12-21.)
     look::shade(p, Rect::from_center_size(pos2(screen.center().x, top + 16.0), egui::vec2(WIDE * 1.6, 100.0)), 0.24);
+    // (A figure gives way to the sign of a place that lies on it.)
+    let free = |x: f32| {
+        let signs = c.beside.iter().flatten().map(|b| b.bearing).chain(c.to.map(|to| to.bearing));
+        signs.map(|b| ((screen.center().x + off_heading(b, c.heading) as f32 * per - x).abs() - 9.0) / 8.0).fold(1.0, f32::min).max(0.0)
+    };
     // (Its marks: every 5°, a figure every 15°, the four points and the four between them named; faded at its two ends.)
     for i in 0..72 {
         let deg = f64::from(i * 5);
@@ -406,7 +411,7 @@ pub fn compass<'a>(p: &egui::Painter, screen: Rect, c: &Compass, named: &dyn Fn(
         p.line_segment([pos2(x, bottom - high), pos2(x, bottom)], Stroke::new(1.0, shown(edge * if big { 0.85 } else { 0.55 })));
         if let Some(l) = label {
             let colour = if big { Color32::WHITE } else { Color32::from_rgb(220, 216, 210) };
-            p.text(pos2(x, bottom - if big { 8.0 } else { 6.0 }), Align2::CENTER_BOTTOM, l, font(if big { 11.0 } else { 9.0 }), look::faded(colour, 0.7 * edge));
+            p.text(pos2(x, bottom - if big { 8.0 } else { 6.0 }), Align2::CENTER_BOTTOM, l, font(if big { 11.0 } else { 9.0 }), look::faded(colour, 0.7 * edge * free(x)));
         }
     }
     p.line_segment([pos2(left, bottom), pos2(left + WIDE, bottom)], Stroke::new(1.0, shown(0.3)));
