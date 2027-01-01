@@ -77,6 +77,8 @@ impl Screened {
     pub fn new(file: Option<PathBuf>, dev: bool) -> Screened {
         let mut settings = file.as_ref().and_then(|f| crate::files::text(f)).map_or_else(Settings::default, |w| Settings::read(&w));
         settings.graphics.full_screen &= file.is_some();
+        // (Turned on by the player in the console, it stays so.)
+        let dev = dev || settings.interface.dev;
         Screened::made(settings, file, dev)
     }
     fn made(settings: Settings, file: Option<PathBuf>, dev: bool) -> Screened {
@@ -405,6 +407,10 @@ impl Screened {
         (l > 0).then(|| 1.0 / f64::from(l))
     }
 
+    pub(crate) fn dev_kept(&mut self, on: bool) {
+        self.ui.settings.interface.dev = on;
+        self.write();
+    }
     fn write(&mut self) {
         if let Some(f) = &self.file {
             self.unkept = !crate::files::keep(f, &self.ui.settings.written());
@@ -469,6 +475,7 @@ impl Gets {
             trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
             models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
             parallax: g.depth.of([0.0, 6.0, 10.0, 15.0]),
+            surf: g.surf,
         };
         Gets { detail, reach, points: g.drawn.points(), few: small }
     }
@@ -488,6 +495,20 @@ mod tests {
         assert_eq!(s.input.clicks, [(0, true), (1, true)]);
     }
 
+    /// Not a player's until they ask for it in the console; then theirs at each start, till they turn it off. In our own builds always.
+    #[test]
+    fn dev_mode_is_kept_once_it_is_turned_on() {
+        let dir = std::env::temp_dir().join(format!("stargate-dev-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let begins = |ours: bool| Screened::new(Some(dir.join(FILE)), ours);
+        assert!(!begins(false).ui.dev.1 && begins(true).ui.dev.1);
+        begins(false).dev_kept(true);
+        assert_eq!(begins(false).ui.dev, (false, true), "it may be opened, and is not by itself");
+        begins(false).dev_kept(false);
+        assert!(!begins(false).ui.dev.1);
+        std::fs::remove_dir_all(&dir).expect("cleared");
+    }
+
     /// What each quality gives of the land, its height and its ground, as before they were set apart; each alone changes its own.
     #[test]
     fn the_land_from_the_air_and_the_grounds_depth_are_set_apart() {
@@ -501,6 +522,19 @@ mod tests {
         assert_eq!(each, [(2.5, 2.0, 165.0, 0.0), (3.0, 2.5, 195.0, 6.0), (4.0, 3.0, 235.0, 10.0), (6.0, 3.0, 365.0, 15.0)]);
         assert_eq!(of(&Graphics { aloft: Level::Low, ..Graphics::default() }), (4.0, 2.0, 235.0, 10.0));
         assert_eq!(of(&Graphics { depth: Level::Low, ..Graphics::default() }), (4.0, 3.0, 235.0, 0.0));
+    }
+    /// The surf is simulated at every quality but Low; by itself, it changes nothing else.
+    #[test]
+    fn the_surf_is_left_out_at_low_alone() {
+        use ui::settings::Level;
+        let each = Level::ALL.map(|l| {
+            let mut g = Graphics::default();
+            g.at(l);
+            Gets::of(&g, false).reach.surf
+        });
+        assert_eq!(each, [false, true, true, true]);
+        let usual = Gets::of(&Graphics::default(), false);
+        assert_eq!(Gets::of(&Graphics { surf: false, ..Graphics::default() }, false), Gets { reach: Reach { surf: false, ..usual.reach }, ..usual });
     }
     /// Every quality leaves the window all its points; "Resolution", the player's own pick, holds them.
     #[test]

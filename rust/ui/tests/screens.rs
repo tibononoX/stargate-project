@@ -42,6 +42,8 @@ fn settings_are_written_and_read_again() {
     use ui::settings::{Drawn, Graphics};
     let low = Settings::read(r#"{"graphics":{"quality":"Low","land":"Low","ground":"Low","trees":"Low","grass":"Low"}}"#).graphics;
     assert_eq!((low.drawn, low.drawn.points()), (Drawn::Window, None));
+    // (The surf goes with the quality, off at Low; in a file of before it was, set one by one, it is there, as the game had it.)
+    assert!(!low.surf);
     // (A quality leaves them as the player has them, picked or read again.)
     let mut held = Graphics { drawn: Drawn::P1440, ..Graphics::default() };
     held.at(Level::Low);
@@ -50,7 +52,8 @@ fn settings_are_written_and_read_again() {
     let own = Settings::read(r#"{"graphics":{"quality":null,"land":"Low","ground":"Ultra","drawn":"P1080"}}"#).graphics;
     // (Of before the land from the air and the ground's depth were set apart: as the one each was a part of; once there, as they say.)
     assert_eq!((own.aloft, own.depth), (Level::Low, Level::Ultra));
-    let apart = Settings { graphics: Graphics { aloft: Level::Medium, ..own.clone() }, ..Settings::default() };
+    assert!(own.surf);
+    let apart = Settings { graphics: Graphics { aloft: Level::Medium, surf: false, ..own.clone() }, ..Settings::default() };
     assert_eq!(Settings::read(&apart.written()), apart);
     assert_eq!((own.quality, own.drawn, own.drawn.points()), (None, Drawn::P1080, Some(1920 * 1080)));
 }
@@ -647,4 +650,31 @@ fn what_stands_on_a_world_is_seen_at_a_glance() {
 /// Where a control of that name is, its middle.
 fn on_card(s: &Screens, name: &str) -> Option<[f32; 2]> {
     s.told.as_ref()?.controls.iter().filter(|c| c.name == name).find_map(|c| c.at).map(|a| [a[0] + a[2] / 2.0, a[1] + a[3] / 2.0])
+}
+
+/// The console: its key opens it, what is typed is its own, play hears nothing meanwhile, and the line given is asked of the game.
+#[test]
+fn while_one_types_in_the_console_play_hears_nothing() {
+    let mut s = Screens::new(Settings::default(), false);
+    idle(&mut s, 0.0);
+    let typed = |s: &mut Screens, text: &str, t: f64| s.frame(&mut Input { size: [1920, 1080], time: t, text: text.into(), ..Input::default() }, &Here::default()).1;
+    assert!(pressed(&mut s, "Backquote", 0.1).holds && s.holds() && s.shown().is_none());
+    assert_eq!(s.console.wants(), Some(""));
+    s.console.told(vec![ui::console::Fit { line: "hour ".into(), as_in: "hour 18".into(), says: "The hour where you are".into() }], false);
+    typed(&mut s, "ho", 0.2);
+    assert_eq!(s.console.wants(), Some("ho"), "from its first letter");
+    pressed(&mut s, "Tab", 0.3);
+    typed(&mut s, "18", 0.4);
+    // (M is the star map's key, H the address book's: letters here.)
+    assert!(pressed(&mut s, "KeyM", 0.5).holds && s.shown().is_none());
+    assert_eq!(pressed(&mut s, "Enter", 0.6).typed.as_deref(), Some("hour 18"), "gone on where Tab left it");
+    s.console.answered("hour 18", Ok(String::new()));
+    // (Esc shuts it, and opens no menu.)
+    let asked = pressed(&mut s, "Escape", 0.7);
+    assert!(!asked.holds && !s.holds() && s.shown().is_none());
+    assert!(idle(&mut s, 1.0).0 > 0, "its answer read a while still");
+    pressed(&mut s, "Escape", 1.1);
+    assert_eq!(s.shown(), Some(Shown::Paused));
+    pressed(&mut s, "Backquote", 1.2);
+    assert!(!s.console.is_open(), "over play alone");
 }

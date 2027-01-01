@@ -130,13 +130,13 @@ fn turn_of(line: &[P]) -> f64 {
 }
 /// A gate's own point of origin as the page draws it (shared `origin.ts` `originPath`): its lines in a square 100 wide, each place to a tenth, its
 /// pieces all the same way round, its holes the other.
-pub fn origin_lines(address: &str) -> Vec<Vec<P>> {
+pub fn origin_lines(address: &str, world: u32) -> Vec<Vec<P>> {
     let way = |line: &[P], sign: f64| -> Vec<P> {
         let places = line.iter().map(|p| [fixed(p[0], 1), fixed(p[1], 1)]);
         if turn_of(line) * sign > 0.0 { places.collect() } else { places.rev().collect() }
     };
     let mut lines = Vec::new();
-    for (at, hole) in origin_of(address) {
+    for (at, hole) in origin_of(address, world) {
         lines.push(way(&at, 1.0));
         if let Some(hole) = hole {
             lines.push(way(&hole, -1.0));
@@ -145,9 +145,9 @@ pub fn origin_lines(address: &str) -> Vec<Vec<P>> {
     lines
 }
 /// The cell of a gate's own point of origin: its square in the middle, as big as the widest letter.
-fn origin_cell(address: &str) -> Vec<u8> {
+fn origin_cell(address: &str, world: u32) -> Vec<u8> {
     let by = (FILL * CELL) / 100.0;
-    inked(&fill::filled(&moved(&origin_lines(address), by, [CELL / 2.0 - 50.0 * by, CELL / 2.0 - 50.0 * by]), ATLAS_CELL, ATLAS_CELL))
+    inked(&fill::filled(&moved(&origin_lines(address, world), by, [CELL / 2.0 - 50.0 * by, CELL / 2.0 - 50.0 * by]), ATLAS_CELL, ATLAS_CELL))
 }
 
 /// A letter as the page writes it a cell tall. (One the font has not: nothing.)
@@ -166,7 +166,7 @@ pub fn symbol_picture(symbols: &[KeySymbol]) -> Picture {
     for (i, symbol) in symbols.iter().enumerate().take(ATLAS_ACROSS * ATLAS_DOWN) {
         let cell = match symbol {
             KeySymbol::Letter { letter, turn } => letter_cell(*letter, *turn),
-            KeySymbol::Origin { address } => origin_cell(address),
+            KeySymbol::Origin { address, world } => origin_cell(address, *world),
         };
         let (x, y) = ((i % ATLAS_ACROSS) * ATLAS_CELL, (i / ATLAS_ACROSS) * ATLAS_CELL);
         for (row, line) in cell.chunks_exact(ATLAS_CELL).enumerate() {

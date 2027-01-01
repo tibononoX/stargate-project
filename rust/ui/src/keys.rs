@@ -13,6 +13,7 @@ impl Screens {
             Some(Shown::Map(MapLevel::Ground | MapLevel::Planet)) if here.places.marks.is_some() => &[("Esc", "Back, or close the map"), ("P", "Mark the place under the pointer")],
             Some(Shown::Map(_)) => &[("Esc", "Back, or close the map")],
             None if here.book.is_some() && !here.tunnel => &[("Esc", "Close the address book")],
+            None if self.console.is_open() => &[("Esc", "Close the console"), ("Up", "A line given before"), ("Tab", "Complete")],
             None => &[],
         }
     }
@@ -34,7 +35,7 @@ impl Screens {
         let mut y = screen.bottom() - 1.6 * look::UNIT;
         let right = screen.right() - 2.0 * look::UNIT;
         let mut x = right;
-        let game_hints = if self.shown.is_none() && playing { here.hints.iter().map(|(v, k, d)| (*v, k.as_str(), *d)).collect() } else { Vec::new() };
+        let game_hints = if self.shown.is_none() && playing && !self.console.is_open() { here.hints.iter().map(|(v, k, d)| (*v, k.as_str(), *d)).collect() } else { Vec::new() };
         for (verb, k, does) in self
             .menu_hints(here)
             .iter()

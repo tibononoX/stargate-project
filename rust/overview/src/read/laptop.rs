@@ -44,6 +44,8 @@ pub enum Link {
     Shut,
     /// It answers, and takes nothing beside the job it has: its owner set it to one at a time, by its own overview.
     Full,
+    /// It answers, and its memory is taken just now.
+    Short,
     /// It does not answer; since when, where it did before.
     Away(Option<i64>),
     Here,
@@ -66,6 +68,8 @@ pub enum Said {
     Shut,
     /// It takes nothing beside the job it has.
     Full,
+    /// Its memory is taken just now.
+    Short,
 }
 impl Said {
     /// By its own word (`opens` of scripts/laptopThere.mjs).
@@ -74,6 +78,7 @@ impl Said {
             "no" => Said::No,
             "closed" => Said::Shut,
             "full" => Said::Full,
+            "short" => Said::Short,
             _ => Said::Yes,
         }
     }
@@ -123,7 +128,7 @@ impl Asking {
     }
     /// What holds a line open to it, where it answered.
     pub fn line(&self, dir: &Path) -> Option<Command> {
-        let there = matches!(self.link, Link::Here | Link::Refuses | Link::Shut | Link::Full);
+        let there = matches!(self.link, Link::Here | Link::Refuses | Link::Shut | Link::Full | Link::Short);
         Door::of(dir).filter(|_| there)?.command("joined")
     }
     pub fn answered(&mut self, said: Said, now: i64) -> Link {
@@ -133,8 +138,9 @@ impl Asking {
             _ if said == Said::No => Link::Refuses,
             _ if said == Said::Shut => Link::Shut,
             _ if said == Said::Full => Link::Full,
-            Link::Here | Link::Refuses | Link::Shut | Link::Full if self.missed < MISSED => self.link,
-            Link::Here | Link::Refuses | Link::Shut | Link::Full => Link::Away(Some(now)),
+            _ if said == Said::Short => Link::Short,
+            Link::Here | Link::Refuses | Link::Shut | Link::Full | Link::Short if self.missed < MISSED => self.link,
+            Link::Here | Link::Refuses | Link::Shut | Link::Full | Link::Short => Link::Away(Some(now)),
             Link::Away(since) => Link::Away(since),
             Link::Asked | Link::Off => Link::Away(None),
         };

@@ -3,6 +3,7 @@
 //! the window did (`Input`) and where one is (`Here`); gives what the game is asked (`Asked`). Knows nothing of the card nor the window.
 pub mod book;
 pub mod chrome;
+pub mod console;
 pub mod controls;
 mod controls_page;
 mod dev;
@@ -166,6 +167,8 @@ pub struct Asked {
     pub grounds: Vec<map::Want>,
     /// What is done to the player's own places.
     pub places: Vec<Placing>,
+    /// A line given in the console.
+    pub typed: Option<String>,
 }
 pub use dev::{DevLine, Do};
 
@@ -219,6 +222,7 @@ pub struct Screens {
     /// The game's version, for the paused menu to say.
     pub version: String,
     pub pick: pick::Pick,
+    pub console: console::Console,
     /// The toast last shown, and when it came, s.
     toasted: (Option<Toast>, f64),
     out: Shapes,
@@ -273,6 +277,7 @@ impl Screens {
             dev: (false, dev),
             version: String::new(),
             pick: pick::Pick::default(),
+            console: console::Console::default(),
             toasted: (None, 0.0),
             out: Shapes::default(),
             raw: RawInput::default(),
@@ -373,7 +378,7 @@ impl Screens {
 
     /// The keys the game is not to see: Esc, and while a screen is open, all.
     pub fn holds(&self) -> bool {
-        self.shown.is_some() || self.typing
+        self.shown.is_some() || self.typing || self.console.is_open()
     }
     /// How far the star map's eye is on its way to, over the galaxy: for the tests.
     #[doc(hidden)]
@@ -451,6 +456,9 @@ impl Screens {
                 self.tunnelled(input);
             }
         }
+        // (Over play alone: a menu, the map, the book, a world being opened have the keys.)
+        let may = self.shown.is_none() && here.loading.is_none() && !here.tunnel && here.book.is_none();
+        asked.typed = self.console.keys(input, self.settings.controls.own.get(controls::CONSOLE).map_or(Key::of(controls::OWN_KEYS[controls::CONSOLE]), |w| Key::of(w)), may);
         let map = core::mem::take(&mut input.map).then(|| self.settings.controls.controls().own[2]);
         let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).chain(map).collect();
         // (A key being bound takes what is pressed, Esc and the map's key with them.)
@@ -544,7 +552,7 @@ impl Screens {
     }
     /// Whether anything is to be drawn: a menu, a loading screen, or what is play's own, none of it over the tunnel between two gates.
     fn anything(&self, here: &Here) -> bool {
-        let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.pointed.is_some() || here.speed.is_some() || here.camera.is_some() || here.compass.is_some() || going::speaks(&here.places);
+        let plays = self.dev.0 || self.console.shows() || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.pointed.is_some() || here.speed.is_some() || here.camera.is_some() || here.compass.is_some() || going::speaks(&here.places);
         self.drawn.is_some() || here.loading.is_some() || (plays && !here.tunnel)
     }
 
@@ -689,6 +697,9 @@ impl Screens {
                 None => {}
             }
         }
+        if self.drawn.is_none() && playing && self.console.shows() {
+            self.console.drawn(ui, screen);
+        }
         // (Between two gates one is nowhere; the encyclopedia fills the view.)
         if self.drawn.is_some_and(|s| s != Shown::Encyclopedia) && !here.tunnel {
             menu::where_one_is(ui, screen, here, &self.settings, words);
@@ -700,6 +711,7 @@ impl Screens {
                 Some(Shown::Paused) => menu::PAUSED[0] + menu::PAUSED[1] + 1.5,
                 Some(Shown::Options(_)) => menu::options_wide(screen) / look::UNIT + 3.5,
                 _ if here.book.is_some() => book::RIGHT + 1.5,
+                _ if self.console.shows() => console::RIGHT + 1.5,
                 _ => 1.2,
             };
             let most = if matches!(self.drawn, Some(Shown::Options(_))) { menu::SAID[1] + 1.0 } else { dev::HIGHEST };

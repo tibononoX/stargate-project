@@ -186,6 +186,19 @@ impl Scene {
         }
         true
     }
+    /// Its land's pages taken out of it, one alone in their place as in a scene drawn beside another's, to be let go of once no frame draws from them: none of it is
+    /// seen, on a card of little memory. Its land then holds none either (`Land::hold_pages`). Given back by `whole_land`.
+    pub fn pages_out(&mut self, device: &wgpu::Device) -> Result<Option<Pages>, String> {
+        let Some(g) = self.ground.as_mut().filter(|g| g.whole) else { return Ok(None) };
+        let pages = std::mem::replace(&mut g.pages, Pages::new(device, &mut self.data, 1, false));
+        g.whole = false;
+        self.regroup(device)?;
+        Ok(Some(pages))
+    }
+    /// Whether its land is there without its pages.
+    pub fn lacks_pages(&self) -> bool {
+        self.ground.as_ref().is_some_and(|g| !g.whole)
+    }
     /// What it lacks to be made whole (`whole_land`), if anything: to be made on another thread (`WholeAsked::make`, the card's device is shared)
     /// and put in its place in a frame (`whole_given`), none of its some 400 MB made in one of the game's (54 ms for its pages, 12 for its grass's
     /// lists, on an RTX 4060 Ti).

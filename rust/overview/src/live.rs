@@ -2,6 +2,7 @@
 //! A thread of its own takes a sample a second while the page that shows it is looked at, one every other second with another page on the screen,
 //! so that its last two minutes are there when it is opened, and none at all with the window unseen.
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
@@ -10,6 +11,7 @@ use nvml_wrapper::enum_wrappers::device::TemperatureSensor;
 use sysinfo::{DiskRefreshKind, DiskUsage, Disks, ProcessRefreshKind, ProcessesToUpdate, System};
 
 use crate::clock::now;
+use crate::read::far::{self, Dials};
 use crate::read::heat::{Heat, Told};
 use crate::read::machine;
 
@@ -66,6 +68,8 @@ pub struct Live {
     /// MB a second, read and written, by the disks' own count: what the programs ask for is mostly in memory already, or no file at all.
     pub disks: [f32; 2],
     pub takers: Vec<Taker>,
+    /// The laptop's own, as it sent them last.
+    pub far: Option<Dials>,
 }
 
 /// A program's name in plain words, by its file's.
@@ -237,14 +241,16 @@ impl Looked {
     }
 }
 
-/// Samples until nobody asks any more; each sent only while it is shown. With the window unseen, none is taken.
-pub fn run(asked: &Receiver<Watch>, mut send: impl FnMut(Live)) {
+/// Samples until nobody asks any more; each sent only while it is shown. With the window unseen, none is taken: but on the laptop, `small`, whose desktop is told its dials whatever
+/// stands over its window. `dir`, the folder of the turns.
+pub fn run(asked: &Receiver<Watch>, dir: &Path, small: bool, mut send: impl FnMut(Live)) {
     let (mut watch, mut seen) = (Watch::Kept, true);
     let mut looked: Option<Looked> = None;
     let mut live = Live::default();
     loop {
         let wait = match watch {
-            _ if !seen => 4000,
+            _ if !seen && !small => 4000,
+            _ if !seen => 2000,
             Watch::Kept => 2000,
             Watch::Dials | Watch::Shown => 1000,
         };
@@ -254,13 +260,22 @@ pub fn run(asked: &Receiver<Watch>, mut send: impl FnMut(Live)) {
             Err(RecvTimeoutError::Disconnected) => return,
         }
         seen = machine::seen();
+        if !seen && small {
+            looked.get_or_insert_with(Looked::new).sample(&mut live, false);
+            far::tell(dir, &live);
+            continue;
+        }
         if !seen {
             // (What is held of the card's driver and of every program is let go.)
             looked = None;
             continue;
         }
         looked.get_or_insert_with(Looked::new).sample(&mut live, watch == Watch::Shown);
+        if small {
+            far::tell(dir, &live);
+        }
         if watch != Watch::Kept {
+            live.far = far::look(dir, now());
             send(live.clone());
         }
     }

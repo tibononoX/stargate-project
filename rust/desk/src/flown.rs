@@ -3,7 +3,7 @@ use std::f64::consts::TAU;
 use std::time::Duration;
 use web_time::Instant;
 
-use base::jobs::Pool;
+use base::jobs::{Need, Pool};
 use draw::given::Given;
 use draw::ground::SQUARES;
 use draw::programs::Trust;
@@ -134,6 +134,7 @@ pub struct Flown {
     detail: Detail,
     /// Its card is a small one (`Card::is_small`): less is held (`screened::Gets`).
     pub(crate) small: bool,
+    pub(crate) unseen: bool,
     /// Where its year stood when the near ground kept was last painted whole again.
     pub(crate) kept_season: Option<f64>,
     pub(crate) kept_on: Option<Chart>,
@@ -213,11 +214,6 @@ pub(crate) fn first_eye(over: &mut Over, from: &From) -> (At, Option<f64>) {
 }
 
 impl Flown {
-    /// Only a copy that takes orders stands one in a cave (driven/be.rs).
-    #[cfg(not(feature = "driven"))]
-    pub(crate) fn in_a_cave(&mut self, _: f64, _: [f64; 2]) -> Result<(), String> {
-        Err("cave= asks for a game that takes orders".into())
-    }
     /// Where a run begins, by the gate of the world one is on: on foot there, through one's own eyes (as a run begins, the owner, 2026-12-21).
     pub(crate) fn stands_at_start(&mut self) {
         self.at = started(self.start, self.over.radius());
@@ -270,7 +266,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, own: from.own.or(from.first.is_some().then_some(which.seed)), land_made: Default::default(), allowed: Default::default(), shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail, small: card.is_small(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false, points: None };
+        let mut flown = Flown { unseen: false, marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, own: from.own.or(from.first.is_some().then_some(which.seed)), land_made: Default::default(), allowed: Default::default(), shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail, small: card.is_small(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false, points: None };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
         // (Its gate and its near ground's room meanwhile too: 0.3 s of the first frame shown, 2026-12-31.)
@@ -459,6 +455,10 @@ impl Flown {
     pub fn high(&self) -> f64 {
         self.at.y - self.over.under.high
     }
+    /// How high the eye is over its ground and over the land round, for what stands there: as from far off where nothing of it is seen.
+    fn highs(&self) -> (f64, f64) {
+        if self.unseen { (crate::ringed::FAR, crate::ringed::FAR) } else { (self.high(), self.above()) }
+    }
     /// How high over the highest land as far round as its trees are drawn, m; under it, as low as it is less than none.
     fn above(&self) -> f64 {
         let (over, globe) = (&self.over, &self.over.place().globe);
@@ -490,7 +490,8 @@ impl Flown {
     /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.
     pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
         self.paced.begins(scene);
-        self.others.leaving.beat(pool);
+        // (On a small card the world left goes before all else: behind the load of the one gone to, the two were there for 5 s.)
+        self.others.leaving.beat(pool, if self.small { Need::ThisFrame } else { Need::Ahead });
         // (Its parts told and let go by whoever shows them; kept no longer where none does.)
         if self.parts.len() > 512 {
             self.parts.clear();
@@ -503,6 +504,7 @@ impl Flown {
         if self.wading.is_some() { self.wades(scene) } else { self.trip(card, pool, scene)? }
         self.opened(card, pool, scene)?;
         self.made_again(card, pool, scene)?;
+        self.unseen_beat(card, scene)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (On foot, the frame is drawn from where the camera after him is, not his eyes: from there for this frame only.)
         let kept = self.evened();
@@ -607,9 +609,8 @@ impl Flown {
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         self.caved.from_under(self.eye_there(), &mut self.over, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
-        // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
-        let near = crate::ringed::Near { ringed: &mut self.ringed, forest: &mut self.forest, leaving: &mut self.others.leaving, small: self.small };
-        near.beat((card, pool), scene, (self.at.y - self.over.under.high, view.narrowest()))?;
+        self.near_beat((card, pool), scene, view.narrowest())?;
+        let squares = self.made.squares().ok_or("no world")?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
         card.queue.laps.lap(encoder, "the sky's tables");
         // (The land baked for afar: this beat's pages, its table.)
@@ -655,7 +656,7 @@ impl Flown {
             if let Some(alone) = self.trees_yet() {
                 let squares = self.made.squares().ok_or("no world")?;
                 self.forest.trees_alone = alone;
-                self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, (self.high(), self.above()), (self.over.under.reach.trees, self.over.under.reach.models)), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
+                self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.highs(), (self.over.under.reach.trees, self.over.under.reach.models)), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
             }
             self.parts.extend([(part.0, part.1, part.1.elapsed())].into_iter().chain(self.forest.parts.drain(..)));
             self.caves_beat((card, scene, pool), &place)?;

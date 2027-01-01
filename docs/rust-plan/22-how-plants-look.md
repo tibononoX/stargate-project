@@ -84,7 +84,7 @@ back (not found); whether the plants' programs can read the ground's layers (not
 
 ## Where it stands
 
-- 2027-01-01, **PL11 begun** (the owner: leaves "more inline with trunks, grounds, moss etc, in terms of details and visuals"): [part 13](22-how-plants-look/13-the-leaves-painted.md).
+- 2027-01-01, **PL11 built**, its time still to be measured (the owner: leaves "more inline with trunks, grounds, moss etc, in terms of details and visuals"): [part 13](22-how-plants-look/13-the-leaves-painted.md).
 - 2026-12-26, **PL8 built**: the sky's sheen and a soft glint of the sun on the kinds whose leaves are waxed (palms, ivies, evergreen bushes, big leaves), near only, by the rule the ground's own gloss will use
   (`draw/shaders/gloss.wgsl`, over the ground's `mirrored.wgsl`), ahead of G6. A crown's sheen goes by its mass, so that it stays one shape.
 - 2026-12-26, **PL7 dropped**: the shader already tests only the four leaves of a spray nearest each point (`sprayOf`), and a picture's read costs 0.1 ms in each of its passes: at most some 0.5 ms in a jungle, nothing elsewhere, for 3 MB.

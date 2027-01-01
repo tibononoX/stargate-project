@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { again, asked, cratesOf, goesOn, inputs, keep, keepRun, lastRun, passed, print, results, shelf, treeOf } from './rustTests.mjs';
+import { LONG, QUICK, again, asked, cratesOf, goesOn, inputs, keep, keepRun, lastRun, passed, print, results, shelf, spelled, treeOf } from './rustTests.mjs';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
@@ -79,6 +79,14 @@ test('what is asked for: a crate whole, or its programs; one that is not there i
   expect(asked(['land:seas,lib', 'game', 'land:seas'], crates)).toEqual([['land', 'seas'], ['land', 'lib'], ['game', 'bin-game'], ['game', 'whole']]);
   expect(() => asked(['land:sees'], crates)).toThrow('no test program sees');
   expect(() => asked(['sea'], crates)).toThrow('no crate sea');
+});
+
+test('the quick ones and the night s round are spelled out; the night leaves no program of its crates to a hand-over', () => {
+  expect(spelled(['quick', 'desk:sea'])).toEqual([...QUICK, 'desk:sea']);
+  expect(spelled(['long', '--all'])).toEqual([...LONG, '--all']);
+  // Whole crates: a program added later is in the night's round by itself, and so is all the quick ones hold.
+  expect(LONG.filter((w) => w.includes(':'))).toEqual([]);
+  expect(QUICK.filter((w) => !LONG.includes(w.split(':')[0]))).toEqual([]);
 });
 
 test('cargo s words: each result under its own program, one that fell over before its end not passed', () => {
