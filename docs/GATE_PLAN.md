@@ -121,13 +121,33 @@ To know when judging it: the top chevron hides most of the symbol under it, as o
 
 Later: other gate types (docs/BACKLOG.md).
 
-## Each gate's own point of origin (done 2026-12-17, for the owner to try)
+## Each gate's own point of origin (done 2026-12-17; the Rust game's drawn anew 2027-01-01)
 
 - **Every gate has one of its own**, as in the show, in both games: drawn from its address (shared `origin.ts`), never stored, under 2 ms the first time. To the rules and the
   database all are one glyph, 41 (`OWN_ORIGIN`), that no address holds: so every such gate reaches every other, both ways. Migration 8 gave it to the gates already there; no address
   changed. **Only the worlds whose the show tells keep theirs** (the owner; `lore.ts` `poo`, `originGlyph`): Earth, Abydos, Tollan, Chulak and nine more. Where that is one of
   the 38 shared glyphs, the addresses that hold it stay out of reach from there, one way back: 1.6 % of the pairs of the address book's worlds.
-- **In the glyphs' own style** (the owner: "most of them are simple, without an accent or detached shape"): of the 40, 27 are one piece. A few stars joined up, lopsided, uneven, in twelve
+- **The Rust game's are pictures of things** since 2027-01-01 (the owner: "see if we can improve it, for more varied and better unique symbols"): the ones before were mostly one bent
+  line or a lopsided box of one breadth, a picture only one in twenty-five. Now, as cut in stone long ago: 44 figures (a body over the horizon, a bird, a gate, a beast, nails of cuneiform,
+  plates, a stack, a sign of strokes with a solid one), each drawn in many ways, leant, drawn a little askew as by hand, its strokes from fine to broad, now and then with something small
+  beside it. One in three is a few stars joined up by bent lines, a wedge at an end or apart, in the ring's own manner (one in sixteen at first; the owner, the same day: "we still have symbols
+  looking close to the original ones, right?"). Which figure is the address's alone. Held as before unlike the 40, unlike a bent cross and fit to be cut; and no two pieces nearly
+  touching. Left out because they read as of today: Wi-Fi, a map pin, a bolt, an anchor, a crown, a smiling face, a peace sign, a lampstand. P7J-989 has the show's own: a leaning cone of six
+  stripes. In `rules::origin` (`figures` and its four files, `pen`, `crowd`, `stars`, `joined`); on a sheet, as they are cut: `cargo run --profile live -p forms --example origins 224 16 1 > sheet.svg`.
+  The address book draws the line round the whole sign, its pieces that meet as one, and keeps it. Looked at in the game the same day: on the ring's top and the DHD of world 21, on Camelot's ring and in its book, and on P2X-338's DHD. The web game's stay as they were, as the next point has them.
+- **Special places tell their own sign** in the Rust game since 2027-01-01 (the owner: "made to look like something representing a feature of the star system or the planet it is on [...] Not
+  always, but on special places (tbd) common enough to add variety"; of the list and the show's worlds: "Yes, build it"; of the three sheets of all the new signs: "Put them in"), some one world in four:
+  - always: a black hole (0.6 % of 3,000 seeds), a neutron star, pulsar or magnetar (1.2 %), a world under the sea, in a cave or an ice cave (0.3 %);
+  - one time in two: giant mushrooms (3 %), spires (2 %), floaters (2 %);
+  - one time in three: a volcanic world (6 %), crystals (9 %), one side always to its sun (13 %), three moons (15 %), two or three suns by day (19 %), a giant it goes round (20 %, ringed or not).
+
+  The rarest first, where a world has several. Each is drawn in several ways, held to the same rules as the others. Which world has one is `rules::origin`'s `special`, the pictures `places`; so a
+  sign is asked for with its gate's address **and its world's seed** (`origin_of`).
+- **Forty of the show's worlds have a sign picked by hand**, of what the show tells of the place (`rules::origin`'s `shown`, a line and a drawing each): Thor's hammer on Cimmeria, the fire rain on
+  Edora, the sword in its stone on Camelot, the ziggurat of P2X-338. The book's worlds had next to nothing to tell by their seeds (79 % are forest, plains or rocky round one plain sun). The 13
+  whose sign the show tells keep it (`canon.rs`), and the rest have one as any other gate.
+  On sheets: `cargo run --profile live -p forms --example origins 40 10 hand > sheet.svg`, and `200 16 places` for worlds whose sign tells of them.
+- **In the glyphs' own style** (the web game's; the owner: "most of them are simple, without an accent or detached shape"): of the 40, 27 are one piece. A few stars joined up, lopsided, uneven, in twelve
   families; one in six with a small piece apart, one in twenty-five a rarer picture. Drawn again while like one of the 40 (0.7 as it stands, 0.85 any way round, as on the ring: they are up to
   0.83 to one another), like a cross with bent arms, or where an outline would fold over itself once cut in stone. How it was settled: docs/point-of-origin/ (draft.html, a page to open).
 - **Anywhere among the others** (the owner: "randomly on the ring and the DHD, not always at the same place"; "Rotate the ring [...] to make sure the POO is always the one on top"): shared

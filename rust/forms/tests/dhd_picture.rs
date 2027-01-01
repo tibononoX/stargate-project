@@ -5,7 +5,7 @@ use forms::dhd::picture::{Picture, smaller, symbol_picture};
 use forms::dhd::symbols::{ATLAS_ACROSS, ATLAS_CELL, ATLAS_DOWN, KeySymbol, symbol_of};
 
 fn symbols_of(address: &str, poo: u32) -> Vec<KeySymbol> {
-    dhd_keys(&dhd_glyphs(poo, Some(address))).iter().map(symbol_of).collect()
+    dhd_keys(&dhd_glyphs(poo, Some((address, 1)))).iter().map(symbol_of).collect()
 }
 
 /// Its size, a symbol in each key's cell and none in the last, each within its cell with room to spare; its smaller sizes.

@@ -1,4 +1,4 @@
-//! What a point of origin is drawn with: places and ways, a stroke along a path as one outline, the rarer kind's parts as shapes.
+//! What a point of origin is drawn with: places and ways, a stroke along a path as one outline.
 use std::f64::consts::PI;
 
 use base::sums::{atan2, cos, length, sin};
@@ -15,16 +15,6 @@ pub(super) struct Flare {
     pub big: f64,
     pub lean: f64,
 }
-/// A part of the rarer kind: a line (its `ends` those flared: 1 the first, 2 the last), an area, a disc (x, y, r), a ring (x, y, r, its breadth).
-pub(super) enum Part {
-    Line { at: Vec<P>, ends: u8, closed: bool, wide: f64 },
-    Area(Vec<P>),
-    Disc(f64, f64, f64),
-    Ring(f64, f64, f64, f64),
-}
-/// How broad the rarer kind's lines are.
-pub(super) const WIDE: f64 = 9.5;
-
 /// JavaScript's `Math.min` and `Math.max`: what is no number wins, and -0 is under 0.
 pub(super) fn least(a: f64, b: f64) -> f64 {
     if a.is_nan() || b.is_nan() {
@@ -127,22 +117,4 @@ pub(super) fn stroke_of(path: &[P], wide: &[f64], closed: bool, first: Option<Fl
         None => all.extend([right[0], left[0]]),
     }
     (all, None)
-}
-
-fn round(x: f64, y: f64, r: f64) -> impl Iterator<Item = P> {
-    (0..20).map(move |i| on([x, y], (f64::from(i) * PI) / 10.0, r))
-}
-/// A part of the rarer kind's as a shape, each place moved so.
-pub(super) fn shape_of(p: &Part, to: &dyn Fn(P) -> P) -> OriginShape {
-    match p {
-        Part::Area(area) => (area.iter().map(|q| to(*q)).collect(), None),
-        Part::Disc(x, y, r) => (round(*x, *y, *r).map(to).collect(), None),
-        Part::Ring(x, y, r, w) => (round(*x, *y, r + w / 2.0).map(to).collect(), Some(round(*x, *y, r - w / 2.0).map(to).collect())),
-        Part::Line { at, ends, closed, wide } => {
-            let s = wide / WIDE;
-            let flare = Flare { back: 12.0 * s, out: 3.0 * s, big: 9.0 * s, lean: 0.0 };
-            let line: Vec<P> = at.iter().map(|q| to(*q)).collect();
-            stroke_of(&line, &vec![*wide; at.len()], *closed, (ends & 1 != 0).then_some(flare), (ends & 2 != 0).then_some(flare))
-        }
-    }
 }

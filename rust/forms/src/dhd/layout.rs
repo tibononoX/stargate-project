@@ -69,21 +69,21 @@ pub const RING_KEYS: usize = 19;
 /// The most keys a DHD has.
 pub const MAX_KEYS: usize = 2 * RING_KEYS + 1;
 
-/// A glyph as a DHD has it (shared `glyphs.ts`): `origin`, on a gate's DHD, its own point of origin's address.
+/// A glyph as a DHD has it (shared `glyphs.ts`): `origin`, on a gate's DHD, its own point of origin's address, and its world's seed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KeyGlyph {
     pub id: u32,
     pub letter: char,
     pub exclusive: bool,
-    pub origin: Option<String>,
+    pub origin: Option<(String, u32)>,
 }
 /// A gate's own point of origin, on every world but those whose the show tells (shared `OWN_ORIGIN`).
 pub const OWN_ORIGIN: u32 = 41;
 
 /// The glyphs a planet's DHD shows (today's `state.ts` `dhdGlyphs`, over all the glyphs): an exclusive one only on its own planet, told whose it is.
-pub fn dhd_glyphs(poo: u32, address: Option<&str>) -> Vec<KeyGlyph> {
+pub fn dhd_glyphs(poo: u32, gate: Option<(&str, u32)>) -> Vec<KeyGlyph> {
     let all = GLYPHS.iter().map(|g| (g.id, g.letter, g.exclusive)).chain([(OWN_ORIGIN, 'o', true)]);
-    all.filter(|g| !g.2 || g.0 == poo).map(|(id, letter, exclusive)| KeyGlyph { id, letter, exclusive, origin: if exclusive { address.map(String::from) } else { None } }).collect()
+    all.filter(|g| !g.2 || g.0 == poo).map(|(id, letter, exclusive)| KeyGlyph { id, letter, exclusive, origin: if exclusive { gate.map(|(address, world)| (address.into(), world)) } else { None } }).collect()
 }
 
 /// A key: the middle of it (`angle`, radians clockwise from the front as seen from above), half of what it takes of its ring, how far its symbol is
@@ -129,7 +129,7 @@ pub fn origin_key(address: &str, poo: u32) -> Option<(Ring, usize)> {
 pub fn dhd_keys(glyphs: &[KeyGlyph]) -> Vec<DhdKey> {
     let own = glyphs.iter().find(|g| g.exclusive);
     let on_prop = || PROP_OUTER.iter().position(|p| p.0 == ORIGIN).map(|before| (Ring::Outer, before));
-    let place = own.and_then(|own| own.origin.as_ref().and_then(|address| origin_key(address, own.id)).or_else(on_prop));
+    let place = own.and_then(|own| own.origin.as_ref().and_then(|(address, _)| origin_key(address, own.id)).or_else(on_prop));
     let mut all = Vec::new();
     for (ring, prop) in [(Ring::Outer, &PROP_OUTER), (Ring::Inner, &PROP_INNER)] {
         let mut keys: Vec<(&KeyGlyph, f64, bool)> = prop.iter().flat_map(|(letter, turn)| glyphs.iter().filter(move |g| g.letter == *letter).map(move |g| (g, *turn, false))).collect();
