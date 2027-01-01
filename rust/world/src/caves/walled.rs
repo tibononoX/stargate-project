@@ -7,8 +7,8 @@ use forms::caves::build::Build;
 use forms::caves::mesh::{Corner, Mesh};
 use forms::caves::drips;
 use forms::caves::field::{Field, Land};
-use forms::caves::nets::net;
-use forms::caves::sheets::{Block, Cave, long};
+use forms::caves::nets::{Net, net};
+use forms::caves::sheets::{Block, Cave, length_of};
 use forms::rocks::families::Family;
 use forms::rocks::kinds::{Place, Stone, Way};
 use forms::rocks::whole::{CORNER, Form, form_of};
@@ -127,14 +127,14 @@ impl Piece {
     /// How much it fills of what a place looks at, its way out so: by its edges near it, as one spot farther off.
     fn fills(&self, at: V3, out: V3) -> f64 {
         let to = less(self.at, at);
-        let (far, size) = (long(to).max(1e-6), long(self.out));
+        let (far, size) = (length_of(to).max(1e-6), length_of(self.out));
         if far * far > NEAR * size {
             return (dot(to, out) / far).max(0.0) * (dot(to, self.out) / far).max(0.0) / (PI * far * far);
         }
         let r = self.round.map(|c| less(c, at));
         let edge = |k: usize| {
             let v = cross(r[k], r[(k + 1) % 4]);
-            let l = long(v);
+            let l = length_of(v);
             if l > 1e-9 { atan2(l, dot(r[k], r[(k + 1) % 4])) * dot(out, v) / l } else { 0.0 }
         };
         ((0..4).map(edge).sum::<f64>() / (2.0 * PI)).max(0.0) * self.share
@@ -174,15 +174,9 @@ impl Site {
             ground.beds(p, &at.iter().map(|at| self.chart.way(*at, radius)).collect::<Vec<_>>(), &mut all);
             all.iter().map(|l| l - self.high).collect()
         };
-        let field = Field::new(&*self.cave, (self.own(), matches!(self.cave, Cave::Lava(_))), Land::over(&*self.cave, beds));
         let mut blocks = (Vec::new(), Vec::new());
-        // Its walls as its rock is built, in place of its rings' (C12), to where they come out of the land.
-        let net = net(&field);
-        let place = |c: &Corner| [c.at[0], c.at[2]].map(f64::from);
-        let mut under: Vec<f32> = net.corners.iter().map(|c| field.land.at(place(c)) as f32 - c.at[1]).collect();
-        let near: Vec<usize> = (0..under.len()).filter(|n| under[*n] < DEEP).collect();
-        let high = beds(&near.iter().map(|n| place(&net.corners[*n])).collect::<Vec<_>>());
-        near.iter().zip(high).for_each(|(n, l)| under[*n] = l as f32 - net.corners[*n].at[1]);
+        // Its walls to where they come out of the land.
+        let (net, under) = self.cut((&mesh, &over), &beds);
         let walls = lids::ended(&net, &under);
         let lid = lids::lid(&walls.rim, beds);
         let gaps = [false, true].map(|there| Gap::of(&lid, &|at| hole.is_some_and(|h| h.by(at)) == there));
@@ -195,6 +189,23 @@ impl Site {
         let mut mesh = Mesh { corners, faces, ..Mesh::default() };
         lids::spilt(&rim, land, (&mut mesh, &mut sky, &mut over));
         Some(Walled { rooted, drips, blocks, openings, gaps, lid, day, mesh, sky, over })
+    }
+    /// Its walls, and how much land lies over each of their corners: limestone's as its rock is built (C12); a lava tube's its two sheets' rings, smooth, till its own rock is
+    /// drawn as limestone's is (the owner turned down its panels under the old paint, 2026-12-31).
+    fn cut(&self, (mesh, over): (&Mesh, &[f32]), beds: &dyn Fn(&[[f64; 2]]) -> Vec<f64>) -> (Net, Vec<f32>) {
+        if matches!(self.cave, Cave::Lava(_)) {
+            // (Its first ring is out of the land, whatever that says: where the land stood a hair over it the sky showed.)
+            let under = over.iter().enumerate().map(|(n, o)| if n < mesh.ring { o.min(-0.01) } else { *o }).collect();
+            return (Net { corners: mesh.corners.clone(), faces: mesh.faces.clone(), asked: 0 }, under);
+        }
+        let field = Field::new(&*self.cave, (self.own(), false), Land::over(&*self.cave, beds));
+        let net = net(&field);
+        let place = |c: &Corner| [c.at[0], c.at[2]].map(f64::from);
+        let mut under: Vec<f32> = net.corners.iter().map(|c| field.land.at(place(c)) as f32 - c.at[1]).collect();
+        let near: Vec<usize> = (0..under.len()).filter(|n| under[*n] < DEEP).collect();
+        let high = beds(&near.iter().map(|n| place(&net.corners[*n])).collect::<Vec<_>>());
+        near.iter().zip(high).for_each(|(n, l)| under[*n] = l as f32 - net.corners[*n].at[1]);
+        (net, under)
     }
     /// How its rock is built, as its walls are; none: a lava tube's, whose rock is told otherwise.
     pub fn beds(&self) -> Option<Build> {
@@ -303,7 +314,7 @@ impl Site {
                     continue;
                 }
                 let [a, b] = [near, far].map(|k| mesh.corners[ring * mesh.ring + k].at.map(f64::from));
-                let l = long([a[0] - b[0], a[2] - b[2]]).max(1e-6);
+                let l = length_of([a[0] - b[0], a[2] - b[2]]).max(1e-6);
                 let wide = 0.12 + 0.6 * wide * wide * wide;
                 let off = 0.3 * wide + 1.2 * out * out;
                 // (On the land, past the edge where its walls lean out over its floor's: none in the air.)
@@ -318,7 +329,7 @@ impl Site {
         let Some(h) = self.cave.here([s.max(0.0), right]) else { return 0.0 };
         let [x, z] = self.cave.line().place([s, right]);
         let from = [x, h.floor + 0.5 * (h.roof - h.floor).min(self.cave.high()), z];
-        let looks = (long(less(to, from)) / APART).clamp(LOOKS[0], LOOKS[1]).ceil();
+        let looks = (length_of(less(to, from)) / APART).clamp(LOOKS[0], LOOKS[1]).ceil();
         // (Once rock is met the rest is not asked.)
         let mut stopped = false;
         let spare = (1..looks as usize).map_while(|k| {
@@ -376,7 +387,7 @@ fn laid(form: &Form, b: &Block, high: f64, light: f32, (corners, faces): &mut (V
     let first = corners.len() as u32;
     corners.extend(model.corners.chunks_exact(CORNER).map(|c| {
         let (at, out) = (turned(&c[..3]), turned(&c[3..6]));
-        let at = [b.at[0] + at[0] * b.wide, high + (at[1] - SUNK) * b.wide, b.at[1] + at[2] * b.wide];
+        let at = [b.at[0] + at[0] * b.wide, high + (at[1] - SUNK) * b.wide * b.flat(), b.at[1] + at[2] * b.wide];
         // (Its sides see half as much, its hollows less.)
         (Corner { at: at.map(|v| v as f32), out: out.map(|v| v as f32) }, light * c[7].min(1.0) * (0.6 + 0.4 * out[1] as f32).max(0.2))
     }));
@@ -406,7 +417,7 @@ fn opened(mesh: &Mesh, over: &[f32], of: &dyn Fn([f64; 2]) -> bool) -> Vec<Piece
         let out = cross(less(c, a), less(d, b)).map(|v| v / 2.0);
         // (Out of the land, whichever way its columns run.)
         let out = if out[1] < 0.0 { out.map(|v| -v) } else { out };
-        let size = long(out);
+        let size = length_of(out);
         let one = &mut all[(r - first) * PIECES[0] / (last - first + 1) * PIECES[1] + k * PIECES[1] / columns];
         for i in 0..3 {
             one.0[i] += size * (a[i] + b[i] + c[i] + d[i]) / 4.0;
@@ -421,14 +432,14 @@ fn opened(mesh: &Mesh, over: &[f32], of: &dyn Fn([f64; 2]) -> bool) -> Vec<Piece
         if dot(whole, out) < 0.0 {
             round.reverse();
         }
-        Piece { at: at.map(|v| v / size), out, round, share: (size / long(whole).max(1e-6)).min(1.0) }
+        Piece { at: at.map(|v| v / size), out, round, share: (size / length_of(whole).max(1e-6)).min(1.0) }
     }).collect()
 }
 impl Opening {
     /// How much of the sun's light comes in through it to a place of the cave (`to`: the sun's way, in the cave), 0 to 1: as `cave.wgsl` `caveSun_` has it on its walls.
     pub fn lets(&self, at: V3, to: V3) -> f64 {
         let n = cross(self.axes[0], self.axes[1]);
-        let long = long(n);
+        let long = length_of(n);
         if long < 1e-9 {
             return 0.0;
         }
@@ -438,25 +449,25 @@ impl Opening {
         }
         let t = far / falls;
         let q = core::array::from_fn(|k| at[k] + to[k] * t - self.at[k]);
-        let off = long([dot(q, self.axes[0]), dot(q, self.axes[1])]);
-        let soft = 0.03 + 0.012 * t * long(self.axes[0]).max(long(self.axes[1]));
+        let off = length_of([dot(q, self.axes[0]), dot(q, self.axes[1])]);
+        let soft = 0.03 + 0.012 * t * length_of(self.axes[0]).max(length_of(self.axes[1]));
         1.0 - ((off - 1.0 + soft) / (2.0 * soft)).clamp(0.0, 1.0)
     }
     /// The oval that lies as they do: as far across each way as they are spread.
     fn of(pieces: &[Piece]) -> Opening {
-        let size: f64 = pieces.iter().map(|e| long(e.out)).sum();
+        let size: f64 = pieces.iter().map(|e| length_of(e.out)).sum();
         if size <= 0.0 {
             return Opening::default();
         }
         let sum = |of: &dyn Fn(&Piece) -> f64| pieces.iter().map(of).sum::<f64>();
-        let at: V3 = core::array::from_fn(|i| sum(&|e| e.at[i] * long(e.out)) / size);
+        let at: V3 = core::array::from_fn(|i| sum(&|e| e.at[i] * length_of(e.out)) / size);
         let n: V3 = core::array::from_fn(|i| sum(&|e| e.out[i]));
-        let unit = |v: V3| v.map(|c| c / long(v).max(1e-9));
+        let unit = |v: V3| v.map(|c| c / length_of(v).max(1e-9));
         let n = unit(n);
         // (Two ways in it; how far it is spread along them, then along its own.)
         let u = unit(cross(if n[0].abs() < 0.8 { [1.0, 0.0, 0.0] } else { [0.0, 0.0, 1.0] }, n));
         let v = cross(n, u);
-        let spread = |a: V3, b: V3| sum(&|e| long(e.out) * dot(less(e.at, at), a) * dot(less(e.at, at), b)) / size;
+        let spread = |a: V3, b: V3| sum(&|e| length_of(e.out) * dot(less(e.at, at), a) * dot(less(e.at, at), b)) / size;
         let [uu, uv, vv] = [spread(u, u), spread(u, v), spread(v, v)];
         let (mid, off) = ((uu + vv) / 2.0, sqrt((uu - vv) * (uu - vv) / 4.0 + uv * uv));
         let turned = if uv.abs() > 1e-9 { [mid + off - vv, uv] } else if uu >= vv { [1.0, 0.0] } else { [0.0, 1.0] };

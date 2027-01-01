@@ -1,10 +1,10 @@
 //! A cave in limestone, from its seed: a low passage water once filled, down to a hall or two where it met others; a stream's trench along its floor in some; stone
 //! that dripped from its roof and rose from its floor, in pairs, where the land over it is warm and wet (docs/rust-plan/27-caves.md, C9).
 use base::stream::Stream;
-use base::sums::{length, mix, smooth, sqrt};
+use base::sums::{length, mix, sin_cos, smooth, sqrt};
 use core::f64::consts::TAU;
 
-use super::sheets::{Block, Drip, Hole, Hollowed, Line, Sheets, along, arch, long, over};
+use super::sheets::{Block, Drip, Hole, Hollowed, Line, Sheets, along, arch, length_of, over};
 use super::tube::{ENDS, LIP, Mouth, fell_in, within};
 
 /// Its passage: half how wide, how high, m; the most of a hall on a lighter world, of the Earth's.
@@ -35,7 +35,15 @@ const LOW: [f64; 2] = [1.3, 1.6];
 const WAY: f64 = 0.9;
 const HEAD: f64 = 2.3;
 /// So many stones that dripped, at the most.
-const DRIPS: usize = 260;
+const DRIPS: usize = 420;
+/// So many straws at the most round a large one, so far from it, m.
+const ROUND: f64 = 6.0;
+const OFF: [f64; 2] = [0.15, 1.1];
+/// How many stones lie along a wall's foot, a metre of it in a passage and in a hall, before the gaps between their heaps; how large at the most, m.
+const FOOT: [f64; 2] = [3.0, 9.0];
+const SLABS: [f64; 2] = [0.5, 2.1];
+/// Past its last hall with no way on, it narrows to this share of its passage: a hall's own wall, no niche in it.
+const SHUT: f64 = 0.35;
 
 /// How many have a hall whose roof fell in where little rock lies over it, half how wide it is, m, of the hall at the most; its edge, of that.
 const HOLED: f64 = 0.34;
@@ -135,7 +143,7 @@ impl Halls {
             end = next.at + next.long;
             halls.push(next);
         }
-        let tail = if r.share() < 0.6 { within(r, [12.0, 36.0]) } else { 4.0 };
+        let tail = if r.share() < 0.6 { within(r, [12.0, 36.0]) } else { 1.0 };
         if tail > 10.0 {
             bends.push(Halls::bend(r, end, tail));
         }
@@ -187,7 +195,30 @@ impl Halls {
                 all.push(Block { at, wide, turned });
             }
         }
+        self.footed(r, &mut all);
         all
+    }
+    /// What broke off its walls and lies along their foot, in heaps, the large and the small together.
+    fn footed(&self, r: &mut Stream, all: &mut Vec<Block>) {
+        for _ in 0..(self.line.long() * FOOT[1]) as usize {
+            let [s, side, chance, t, out, turned] = core::array::from_fn(|_| r.share());
+            let (s, side) = (mix(self.mouth.ramp(), self.line.long() - 1.0, s), if side < 0.5 { -1.0 } else { 1.0 });
+            let hall = self.halled(s)[0].sqrt();
+            let heaped = smooth(-0.35, 0.35, over([s / 4.0, side * 9.5], self.own ^ 13));
+            if chance > heaped * mix(FOOT[0] / FOOT[1], 1.0, hall) {
+                continue;
+            }
+            let wide = mix(0.14, mix(SLABS[0], SLABS[1], hall), t * t * t);
+            let right = side * (self.half_at(s) * (0.97 - 0.34 * out * out) - 0.35 * wide);
+            if right * side < WAY + wide * 0.7 {
+                continue;
+            }
+            let at = self.line.place([s, right]);
+            let clear = all.iter().all(|b| length_of([b.at[0] - at[0], b.at[1] - at[1]]) > (b.wide + wide) * 0.3);
+            if clear && self.at(at).is_some_and(|a| a.room() > wide * 0.6) {
+                all.push(Block { at, wide, turned: turned * TAU });
+            }
+        }
     }
     /// Its stones that dripped: in rows along the cracks of its roof, most in its halls, each over the one that rose under it; the oldest have met.
     fn dripped(&self, r: &mut Stream, drips: f64) -> Vec<Drip> {
@@ -222,6 +253,19 @@ impl Halls {
                 continue;
             }
             all.push(Drip { at, hangs, wide, rises, foot });
+            // (Water that finds one way through the roof finds others beside it: thin ones round a large one.)
+            for _ in 0..(ROUND * smooth(0.08, 0.3, wide) * r.share()) as usize {
+                let [turned, off, t, slim] = core::array::from_fn(|_| r.share());
+                let (sin, cos) = sin_cos(turned * TAU);
+                let off = wide / 2.0 + mix(OFF[0], OFF[1], off * off);
+                let at = [at[0] + sin * off, at[1] + cos * off];
+                let Some(h) = self.at(at) else { continue };
+                let wide = mix(0.03, 0.09, t * t);
+                let hangs = (wide * mix(6.0, 16.0, slim)).min(h.room() * 0.5);
+                if all.len() < DRIPS && (self.line.beside(at)[1].abs() > WAY || h.room() - hangs > HEAD) {
+                    all.push(Drip { at, hangs, wide, rises: 0.0, foot: wide });
+                }
+            }
         }
         all
     }
@@ -249,7 +293,9 @@ impl Hollowed for Halls {
         self.hole
     }
     fn half_at(&self, s: f64) -> f64 {
-        let half = self.half * (1.0 + 0.14 * along(s / 7.0, self.own) + 0.06 * along(s / 2.5, self.own ^ 1));
+        let last = self.halls[self.halls.len() - 1];
+        let shut = if self.line.long() - last.at - last.long < 10.0 { mix(1.0, SHUT, smooth(0.0, 0.8 * last.long, s - last.at)) } else { 1.0 };
+        let half = shut * self.half * (1.0 + 0.14 * along(s / 7.0, self.own) + 0.06 * along(s / 2.5, self.own ^ 1));
         let rough = 1.0 + 0.06 * along(s / 5.0, self.own ^ 3);
         self.halls.iter().map(|h| mix(half, h.half * rough, h.share(s))).fold(half, f64::max)
     }
@@ -266,7 +312,7 @@ impl Hollowed for Halls {
         let level = self.level(s) + LIP * smooth(0.0, 0.8, -s / self.half);
         // (Round below as above, where water filled it; level in its halls, clay on their floor, a heap of what fell in their middle.)
         let bowl = 0.2 * self.high * t * t * t * t * (1.0 - hall);
-        let heap = self.halls.iter().map(|h| h.heap * (1.0 - smooth(0.0, 1.0, long([(s - h.at) / h.long, right / h.half]) / 0.75))).fold(0.0, f64::max);
+        let heap = self.halls.iter().map(|h| h.heap * (1.0 - smooth(0.0, 1.0, length_of([(s - h.at) / h.long, right / h.half]) / 0.75))).fold(0.0, f64::max);
         let shelf = cut * self.trench.map_or(0.0, |[wide, _]| smooth(wide, wide + LEANS, right.abs()));
         let uneven = 0.05 * over([s / 1.6, right / 1.3], self.own ^ 2) + (0.1 + 0.14 * hall) * over([s / 5.5, right / 5.0], self.own ^ 4);
         let ground = level + heap;
@@ -280,7 +326,7 @@ impl Hollowed for Halls {
         if let Some(h) = self.hole {
             let [x, z] = [s - h.on[0], right - h.on[1]];
             let edge = h.wide * (1.0 + 0.14 * over([x / 1.3, z / 1.3], self.own ^ 12));
-            roof = mix(roof, h.top, 1.0 - smooth(edge, edge + EDGE * h.wide, long([x, z])));
+            roof = mix(roof, h.top, 1.0 - smooth(edge, edge + EDGE * h.wide, length_of([x, z])));
         }
         fell_in(self, (self.own, self.half), [s, right], [floor, roof])
     }

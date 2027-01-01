@@ -6,7 +6,7 @@ use base::quick::QuickMap;
 use super::build::Rows;
 use super::field::{Column, Field, MOST, What};
 use super::mesh::Corner;
-use super::sheets::long;
+use super::sheets::length_of;
 use crate::grow::cross;
 
 /// How often an edge is halved to find where it crosses.
@@ -223,7 +223,7 @@ impl Told {
         for k in (0..3).filter(|k| ends[*k].is_some()) {
             let crossed = |side: usize| self.about[k][side] || (0..3).any(|way| way != k && self.walls[k][way][side]);
             let (true, true, Some(a), Some(b)) = (crossed(0), crossed(1), met(Some((k, 0))), met(Some((k, 1)))) else { continue };
-            let far = long(less(a, b));
+            let far = length_of(less(a, b));
             if far > two.map_or(LEDGE, |t| t.2) {
                 two = Some((k, [a, b], far));
             }
@@ -407,7 +407,7 @@ impl Skin<'_> {
                 let [a, b, c] = ear(n);
                 let v = out([a, b, c]);
                 let over = many > 4 && v[0] * whole[0] + v[1] * whole[1] + v[2] * whole[2] < 0.0;
-                long(less(self.at(a), self.at(c))) + if over { 1e3 } else { 0.0 }
+                length_of(less(self.at(a), self.at(c))) + if over { 1e3 } else { 0.0 }
             };
             let n = (0..if many == 3 { 1 } else { many }).min_by(|a, b| cost(*a).total_cmp(&cost(*b))).unwrap_or(0);
             let one = ear(n);
@@ -438,7 +438,7 @@ impl Skin<'_> {
     }
     fn told(mut self) -> Net {
         for (_, v, n) in self.sides.into_iter().flatten() {
-            let l = long(v).max(1e-12);
+            let l = length_of(v).max(1e-12);
             self.net.corners[n as usize].out = v.map(|c| (c / l) as f32);
         }
         self.net

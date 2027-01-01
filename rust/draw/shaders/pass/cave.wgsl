@@ -75,6 +75,16 @@ fn caveWorn_(in: CaveSeen, n0: vec3f, dx: vec3f, dy: vec3f, lies: vec3f, lamp: v
   let s: Skin_ = skin_(in.spot, n, dx, dy, normalize(rel) * to, length(rel), lamp, r);
   return Wall_(pow(clamp(s.colour, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)), s.n, s.shade, s.lit, s.rough);
 }
+// Which way the day comes in to a place from: its mouth and a hole in its roof, the larger and the nearer the more.
+fn caveFrom_(a: Open, b: Open, at: vec3f) -> vec3f {
+  let one: vec3f = a.mouth.xyz - at;
+  let two: vec3f = b.mouth.xyz - at;
+  let wide: f32 = length(cross(a.wide.xyz, a.tall.xyz));
+  let other: f32 = length(cross(b.wide.xyz, b.tall.xyz));
+  let by: vec2f = vec2f(select(0.0, 1.0 / (wide * dot(one, one)), wide > 1e-9), select(0.0, 1.0 / (other * dot(two, two)), other > 1e-9));
+  let to: vec3f = by.x * normalize(one) + by.y * normalize(two);
+  return to / max(length(to), 1e-9);
+}
 // What of a lamp's light a wall sends back as a glint: `l` the way to it, `way` from the eye, `face` its way out, `a` how rough it is.
 fn caveGlint_(l: vec3f, way: vec3f, face: vec3f, rough: f32) -> f32 {
   let h: vec3f = normalize(l - way);
@@ -170,7 +180,12 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let l: Falls_ = fallsHere_();
   let open_: f32 = max(caveSun_((*c).open[0], in.spot, l.to * to, broad.x), caveSun_((*c).open[1], in.spot, l.to * to, broad.x)) * openAt(in.on, face) * in.shine.w;
   // (What sees the mouth sees its floor in the sun as well, and is lit by that.)
-  let sees: f32 = pow(in.told.x, 0.85);
+  var sees: f32 = pow(in.told.x, 0.85);
+  // (By its worn face, where its corners tell it by its own alone: with the lamp off its relief was gone.)
+  if (own_) {
+    let from_: vec3f = caveFrom_((*c).open[0], (*c).open[1], in.spot);
+    sees *= clamp((1.0 + 0.95 * dot(n, from_)) / (1.0 + 0.95 * dot(n0, from_)), 0.25, 2.0);
+  }
   let given: vec3f = reflects((*c).dust.xyz) * l.direct * max(dot((*c).up.xyz, l.to), 0.0) * in.shine.w;
   var lit: vec3f = has * wall.shade * (plainLit_(l, sees, max(dot(face, l.to), 0.0), open_, l.ground * sees, face.y) + given * sees);
   // Its glaze: the lamp's own light come back at a low look, on its bare walls.

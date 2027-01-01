@@ -132,7 +132,7 @@ impl Hollows {
                         && let Some([floor, _]) = h.sheets(at)
                     {
                         let wide = ACROSS * b.wide;
-                        walls.push(Solid::boxed([at[0] - wide, at[0] + wide], [at[1] - wide, at[1] + wide], floor + HIGH * b.wide));
+                        walls.push(Solid::boxed([at[0] - wide, at[0] + wide], [at[1] - wide, at[1] + wide], floor + HIGH * b.wide * b.flat()));
                     }
                 }
                 for d in h.site.cave.drips().iter().filter(|d| d.wide > DRIPS) {

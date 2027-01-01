@@ -162,13 +162,20 @@ fn skinStained_(stone: vec3f, spot: vec3f, n0: vec3f, r: Rocky_, by: Near_, tone
   let ragged: f32 = 0.2 * (by.mid - 0.5) + 0.24 * (by.some - 0.5) + 0.12 * (by.grain - 0.5);
   // Clay film: brown, in the hollows first, thick by its floor and on what lies flat.
   let marks: vec4f = rockMarks(spot + 3.0 * r.own, 0.55);
-  let film: f32 = smoothstep(0.38, 0.62, 0.55 * marks.z + 0.45 * marks.w + 0.6 * hollow + 0.25 * max(n0.y, 0.0) + ragged);
+  let film: f32 = smoothstep(0.42, 0.58, 0.55 * marks.z + 0.45 * marks.w + 0.8 * hollow + 0.3 * tone + 0.25 * max(n0.y, 0.0) + ragged);
   c = mix(c, vec3f(0.42, 0.29, 0.17) * (0.8 + 0.5 * by.mid + 0.6 * tone), 0.78 * film);
   // Iron: ochre to rust, metres wide, ragged by the relief; and black film where the air is wet, on its roof most.
   let rusts: f32 = smoothstep(0.49, 0.62, rockRelief(spot.zxy + 5.0 * r.own, 0.21).x - 0.22 * hollow + 0.7 * ragged + 0.12 * (r.iron - 0.5));
   c = mix(c, mix(vec3f(0.6, 0.43, 0.24), vec3f(0.47, 0.27, 0.15), smoothstep(0.35, 0.65, marks.w)) * (0.75 + 0.5 * high + 0.8 * tone), 0.6 * rusts);
-  let dark: f32 = smoothstep(0.56, 0.66, rockRelief(spot.yzx - 9.0 * r.own, 0.33).x + 0.06 * max(-n0.y, 0.0) + 0.4 * hollow + 1.3 * ragged);
-  c = mix(c, c * vec3f(0.42, 0.4, 0.41), 0.75 * dark);
+  let dark: f32 = smoothstep(0.6, 0.67, rockRelief(spot.yzx - 9.0 * r.own, 0.33).x + 0.06 * max(-n0.y, 0.0) + 0.7 * hollow + 0.3 * tone + 1.3 * ragged);
+  c = mix(c, c * vec3f(0.5, 0.48, 0.48), 0.6 * dark);
+  // Where water seeps out of a joint it runs down the bed under it and leaves what it held: white lime, or black; straight down, thinner the farther.
+  // (A soft noise cut at a level, drawn out far along its fall: no band can wave.)
+  let fell: vec3f = spot * vec3f(1.0, 0.045, 1.0) + 31.0 * r.own;
+  let runs: f32 = rockRelief(fell, 1.6).x + 0.45 * (rockRelief(fell.zxy, 6.5).x - 0.5) + 0.5 * ragged;
+  let seeps: f32 = smoothstep(0.5, 0.6, runs - 0.16 * smoothstep(0.1, 1.6, r.over)) * (1.0 - smoothstep(0.35, 0.75, abs(n0.y))) * smoothstep(0.0, 0.05, r.over);
+  let white_: f32 = smoothstep(0.45, 0.55, rockRelief(spot.zxy - 3.0 * r.own, 0.19).x + 0.25 * (r.wet - 0.5));
+  c = mix(c, mix(c * 0.5, vec3f(0.74, 0.71, 0.64) * (0.85 + 0.6 * tone), white_), 0.7 * seeps);
   // Its sharp edges rubbed bare and pale, or crusted white.
   let bare: f32 = smoothstep(0.14, 0.3, tone) * smoothstep(0.3, 0.6, high + 0.3 * by.mid);
   c = mix(c, r.stone * 1.25 + 0.06, 0.55 * bare);

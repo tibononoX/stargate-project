@@ -3,7 +3,7 @@ use base::stream::{Stream, cell};
 use base::sums::{mix, sin_cos, smooth};
 use core::f64::consts::{FRAC_PI_2, TAU};
 
-use super::sheets::{long, over};
+use super::sheets::{length_of, over};
 
 /// Its rule's own number (`Stream`), and that of the blocks that fell (`cell`).
 const SALT: u32 = 272;
@@ -33,7 +33,7 @@ pub const STEP: f64 = 0.5;
 /// The farthest any goes back, m.
 pub const FAR: f64 = 1.2;
 const LIMESTONE: Rock = Rock {
-    thick: [[0.5, 0.8], [0.8, 2.0]],
+    thick: [[0.5, 1.5], [0.6, 3.0]],
     dips: 0.14,
     went: 0.24,
     joint: [[0.02, 0.2], [0.12, 0.3]],
@@ -70,10 +70,12 @@ struct Planes {
     of: [f64; MANY],
 }
 impl Planes {
+    /// (Most of them near the least, a few far more: all as far apart, they were courses of bricks.)
     fn new(r: &mut Stream, apart: [f64; 2], of: impl Fn(&mut Stream) -> f64) -> Planes {
         let mut ends = [0.0; MANY + 1];
         for k in 0..MANY {
-            ends[k + 1] = ends[k] + r.between(apart[0], apart[1]);
+            let t = r.share();
+            ends[k + 1] = ends[k] + mix(apart[0], apart[1], t * t);
         }
         Planes { ends, of: core::array::from_fn(|_| of(r)) }
     }
@@ -268,6 +270,6 @@ impl Build {
 /// How far from one place to another, and the way there.
 pub(super) fn toward(from: [f64; 3], to: [f64; 3]) -> ([f64; 3], f64) {
     let v: [f64; 3] = core::array::from_fn(|k| to[k] - from[k]);
-    let far = long(v);
+    let far = length_of(v);
     (v.map(|c| c / far.max(1e-9)), far)
 }

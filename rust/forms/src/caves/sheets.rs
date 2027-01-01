@@ -60,7 +60,7 @@ impl Line {
 }
 
 /// How long a way is, by a plain square root: asked a million times a cave, of places near one another (`base::sums::length` holds to the last bit, and took half of it).
-pub fn long<const N: usize>(way: [f64; N]) -> f64 {
+pub fn length_of<const N: usize>(way: [f64; N]) -> f64 {
     sqrt(way.iter().map(|v| v * v).sum())
 }
 
@@ -82,6 +82,13 @@ pub struct Block {
     pub at: [f64; 2],
     pub wide: f64,
     pub turned: f64,
+}
+
+impl Block {
+    /// How high it is, of what its shape says: a slab or a block, as it broke.
+    pub fn flat(&self) -> f64 {
+        0.45 + 0.55 * (self.turned * 7.3).fract()
+    }
 }
 
 /// Stone that dripped: from its roof so far down, so wide there; under it, what rose so high from its floor, so wide at its foot (0: nothing did). They may have met.
