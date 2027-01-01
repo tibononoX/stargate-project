@@ -172,16 +172,16 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
     for (name, help, level) in parts {
         part |= row(ui, name, help, |ui| choices(ui, level, &levels));
     }
-    part |= row(
-        ui,
-        "Drawn at",
-        "How many points the world is drawn at, at the most: all the window has, by itself. Held to 1080p or 1440p in a larger window, the last frames together fill in the rest: a little softer, and less work for the graphics card. The screens and the ship's figures stay as sharp.",
-        |ui| choices(ui, &mut g.drawn, &Drawn::ALL.map(|d| (d, d.name()))),
-    );
     if part {
         (g.quality, changed) = (None, true);
     }
     look::heading(ui, "The screen");
+    changed |= row(
+        ui,
+        "Drawn at",
+        "Whatever the quality: how many points the world is drawn at, at the most: all the window has, by itself. Held to 1080p or 1440p in a larger window, the last frames together fill in the rest: a little softer, and less work for the graphics card. The screens and the ship's figures stay as sharp.",
+        |ui| choices(ui, &mut g.drawn, &Drawn::ALL.map(|d| (d, d.name()))),
+    );
     changed |= row(ui, "Window", "In a window, or the whole screen (F11 switches too).", |ui| choices(ui, &mut g.full_screen, &[(false, "Window"), (true, "Full screen")]));
     changed |= row(ui, "Frame limit", "The most frames a second drawn, and so everything that moves; None, as many as the graphics card can.", |ui| {
         choices(
