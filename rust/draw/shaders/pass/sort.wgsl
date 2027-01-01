@@ -173,36 +173,38 @@ fn firesBy_(q: vec3f, wide: f32) -> u32 {
   return burn;
 }
 
-@compute @workgroup_size(4, 4)
-fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) i: u32, @builtin(local_invocation_id) in_: vec3u) {
-  // (One pixel of each square of four tells what its tile needs: the first that is land, so that a square half sky at a ridge is not left out. Land is
-  // marked 1; the coarsest pieces 1 and 128. And how low the lowest of the four lies: a sliver of sea in another of them, its tile told none, was coloured
-  // as land under water, some 200 pixels along a shore.)
-  let at = 2u * square;
-  var p = vec2i(at.xy);
-  var land = false;
-  var low = 1e9;
-  var icy = false;
-  // (The shallowest water of the four, whether any lies where the sea does not reach, how high the highest.)
-  var shallow = 1e9;
-  var reached = true;
-  var top = -1e9;
+// What a square of four pixels tells of its land: the pixel that speaks for it, the lowest and the highest of them, whether any is an ice's water, the shallowest water
+// of them, whether the sea reaches them all.
+struct Lands4_ { p: vec2i, land: bool, low: f32, top: f32, icy: bool, shallow: f32, reached: bool }
+// (One pixel of each square of four tells what its tile needs: the first that is land, so that a square half sky at a ridge is not left out. Land is marked 1; the
+// coarsest pieces 1 and 128. And how low the lowest of the four lies: a sliver of sea in another of them, its tile told none, was coloured as land under water, some
+// 200 pixels along a shore.)
+fn fourOf_(at: vec2u) -> Lands4_ {
+  var f = Lands4_(vec2i(at), false, 1e9, -1e9, false, 1e9, true);
   for (var k = 0u; k < 4u; k++) {
-    let c = at.xy + vec2u(k & 1u, k >> 1u);
+    let c = at + vec2u(k & 1u, k >> 1u);
     if (all(c < textureDimensions(marks)) && (textureLoad(marks, vec2i(c), 0).x & 3u) == 1u) {
-      p = select(vec2i(c), p, land);
-      land = true;
+      f.p = select(vec2i(c), f.p, f.land);
+      f.land = true;
       let two = textureLoad(u_g, vec2i(c), 1, 0);
-      low = min(low, bitcast<f32>(two.x));
-      top = max(top, bitcast<f32>(two.x));
+      f.low = min(f.low, bitcast<f32>(two.x));
+      f.top = max(f.top, bitcast<f32>(two.x));
       let its = waterFrom(two.y);
-      icy = icy || its.x < ICE_FROM_;
-      shallow = min(shallow, its.x);
-      reached = reached && its.w >= -0.5;
+      f.icy = f.icy || its.x < ICE_FROM_;
+      f.shallow = min(f.shallow, its.x);
+      f.reached = f.reached && its.w >= -0.5;
     }
   }
-  iceSquare_(at.xy, i, icy && waterKept());
-  if (land) {
+  return f;
+}
+
+@compute @workgroup_size(4, 4)
+fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) i: u32, @builtin(local_invocation_id) in_: vec3u) {
+  let at = 2u * square;
+  let four = fourOf_(at.xy);
+  let p = four.p;
+  iceSquare_(at.xy, i, four.icy && waterKept());
+  if (four.land) {
     let a = textureLoad(u_g, p, 0, 0);
     let q = bitcast<vec3f>(a.xyz);
     let high = bitcast<f32>(textureLoad(u_g, p, 1, 0).x);
@@ -215,7 +217,7 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     // from 100 km up before the land's measure passes 250 m, and tiles without them beside tiles with them cut the land into squares, ticket 87.)
     var page: Page_;
     let held = bakedGround(way, &page);
-    if (far || held > 0.0 || 0.7 * wide > 250.0 || low < fr.u_land.x + 0.51 + wide) { mine |= PLANET; }
+    if (far || held > 0.0 || 0.7 * wide > 250.0 || four.low < fr.u_land.x + 0.51 + wide) { mine |= PLANET; }
     // (As near as its ground's textures reach, and a pixel's width more: from its land, so high over the ball it is told on. Without that, land far under
     // or over the gate's was never near, and black round the eye, where the far land's colours leave the near ground's to it.)
     // (No more than as far again: a pixel at the horizon is kilometres wide, and tiles of it drawn as near, whose program sums the far air in few steps, stood
@@ -233,7 +235,7 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     // (Near, where the land's own points alone tell how deep it lies (openSea.wgsl `floorWhole_`, and less, for the square's other pixels), from where no land shows
     // through its coast (fromHigh.wgsl `shoreWide`: at the most 0.2 m and a twentieth of a pixel), every pixel of the square asked: a bank under less than 3 m was
     // painted with all its land, then the sea, 31 frames a second over one for 76. No farther: its map and its relief have land there here and there, cut in squares.)
-    let bank = reached && shallow >= max(0.26, 0.2 + 0.05 * wide) && top < fr.u_land.x + 0.4 && gate_.lavaOn_.x <= 0.0 && distance(q + high * way, fr.u_lift) + 2.0 * wide < 490.0;
+    let bank = four.reached && four.shallow >= max(0.26, 0.2 + 0.05 * wide) && four.top < fr.u_land.x + 0.4 && gate_.lavaOn_.x <= 0.0 && distance(q + high * way, fr.u_lift) + 2.0 * wide < 490.0;
     let sea = waterKept() && !drowned() && !lamps && ((deep.w >= -0.5 && deep.x > 3.0 + 0.2 * wide && high < fr.u_land.x + 0.4) || bank);
     // (Or held whole by its pages baked for afar, at this pixel and at the tile's corner on its side, so that no edge of a page crosses it unseen.)
     if (!(plain && (sea || (held >= 0.9995 && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), in_.xy < vec2u(2u)))))))) { mine |= OTHER; }
