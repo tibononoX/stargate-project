@@ -269,7 +269,7 @@ impl Flown {
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
         // (Its gate and its near ground's room meanwhile too: 0.3 s of the first frame shown, 2026-12-31.)
-        let beside = crate::gate_ahead::Beside::begun((card, pool), &mut flown);
+        let beside = crate::gate_ahead::Beside::begun((card, pool), &mut flown, from.cache.as_deref());
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
             told(3, scene.programs.come());

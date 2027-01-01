@@ -260,7 +260,7 @@ impl Flown {
         self.over_to(card, pool, scene, ahead, None)?;
         self.gated = if which == Which::gate(which.seed) { Gated::of_seed(which.seed) } else { None };
         (self.seated, self.chased, self.walks) = (false, None, false);
-        self.shipped = Vec::new();
+        self.shipped.iter_mut().for_each(|s| s.free());
         self.stand(START);
         // (At a latitude and longitude, as `--at` puts the eye: the chart laid under it there.)
         let asked = crate::start::From { on: self.opening.on.take(), ..Default::default() };
