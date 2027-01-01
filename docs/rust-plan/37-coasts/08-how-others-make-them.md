@@ -1,6 +1,6 @@
 # 8. How others make coasts
 
-Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**. Marks and sources: [part 12](12-choices-risks-sources.md#marks). Less was found here than for any other part: the papers' own files would not open for the reader, and games' talks on coasts are few. Said plainly where it is memory.
+Part of [the coasts' plan](../37-coasts.md), **a proposal, nothing built**. Marks and sources: [part 12](12-choices-risks-sources.md#marks). Less was found here than for any other part: the papers' own files would not open for the reader, and games' talks on coasts are few. Said plainly where it is memory.
 
 ## Papers
 

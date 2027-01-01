@@ -1,6 +1,6 @@
 # 6. Sea caves
 
-Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**. Marks and sources: [part 12](12-choices-risks-sources.md#marks). Asked by the owner on 2027-01-01 ("Beach side caves as well"). The caves' own plan is [27](../27-caves.md): its C9 says "limestone built; then sea and ice". This part says what a sea cave is, what of the caves' machinery serves as it is, what lacks, and **whose step each piece is, so that nothing is counted twice**.
+Part of [the coasts' plan](../37-coasts.md), **a proposal, nothing built**. Marks and sources: [part 12](12-choices-risks-sources.md#marks). Asked by the owner on 2027-01-01 ("Beach side caves as well"). The caves' own plan is [27](../27-caves.md): its C9 says "limestone built; then sea and ice". This part says what a sea cave is, what of the caves' machinery serves as it is, what lacks, and **whose step each piece is, so that nothing is counted twice**.
 
 ## Real ones
 

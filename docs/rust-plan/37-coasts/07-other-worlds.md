@@ -1,6 +1,6 @@
 # 7. Other worlds' shores
 
-Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**. Marks and sources: [part 12](12-choices-risks-sources.md#marks). The rules of [part 3](03-what-decides-a-coast.md), turned by what a world is. The waves' own laws are [the water's](../28-water/02-what-real-water-does.md); [the shore](../20-the-ground/32-shore.md#on-other-worlds) has a first table, which this one goes on from.
+Part of [the coasts' plan](../37-coasts.md), **a proposal, nothing built**. Marks and sources: [part 12](12-choices-risks-sources.md#marks). The rules of [part 3](03-what-decides-a-coast.md), turned by what a world is. The waves' own laws are [the water's](../28-water/02-what-real-water-does.md); [the shore](../20-the-ground/32-shore.md#on-other-worlds) has a first table, which this one goes on from.
 
 ## By what the world is
 

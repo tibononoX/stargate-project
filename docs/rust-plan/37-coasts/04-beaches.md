@@ -1,6 +1,6 @@
 # 4. Kinds of beach
 
-Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**. Marks and sources: [part 12](12-choices-risks-sources.md#marks). What a sand beach is across its width (face, berm, cusps, dune, the slope by its grain) was researched for [the shore](../20-the-ground/32-shore.md) and is built; this part is what makes one beach unlike another.
+Part of [the coasts' plan](../37-coasts.md), **a proposal, nothing built**. Marks and sources: [part 12](12-choices-risks-sources.md#marks). What a sand beach is across its width (face, berm, cusps, dune, the slope by its grain) was researched for [the shore](../20-the-ground/32-shore.md) and is built; this part is what makes one beach unlike another.
 
 ## What it is made of
 

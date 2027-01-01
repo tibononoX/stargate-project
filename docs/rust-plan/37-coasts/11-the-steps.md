@@ -1,6 +1,6 @@
 # 11. The steps
 
-Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**. Thirteen steps, CO1 to CO13. One family is finished before the next; each ends with something the owner can look at in an open copy; each has its budget and says what is timed. Hours are guesses [M]. Files are from `rust/`. The design they build: [part 9](09-the-design.md), [part 10](10-cliff-arch-needle.md).
+Part of [the coasts' plan](../37-coasts.md), **a proposal, nothing built**. Thirteen steps, CO1 to CO13. One family is finished before the next; each ends with something the owner can look at in an open copy; each has its budget and says what is timed. Hours are guesses [M]. Files are from `rust/`. The design they build: [part 9](09-the-design.md), [part 10](10-cliff-arch-needle.md).
 
 | | What one sees at its end | Hours | Budget; what is timed | Waits on |
 |---|---|---|---|---|

@@ -1,6 +1,6 @@
 # 2. Ours, measured
 
-Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**. Measured on 2027-01-01 with the tool the mountains were measured with (`rust/world/examples/heights`, its `ground`: the land's height over the sea as a pixel so wide sees it), on the game as it was at 12:30 that day (rust-conversion at c84f1b633, before the shore's tickets 307 and 308 were mended). No game opened, nothing timed. Marks: [part 12](12-choices-risks-sources.md#marks).
+Part of [the coasts' plan](../37-coasts.md), **a proposal, nothing built**. Measured on 2027-01-01 with the tool the mountains were measured with (`rust/world/examples/heights`, its `ground`: the land's height over the sea as a pixel so wide sees it), on the game as it was at 12:30 that day (rust-conversion at c84f1b633, before the shore's tickets 307 and 308 were mended). No game opened, nothing timed. Marks: [part 12](12-choices-risks-sources.md#marks).
 
 ## How
 
