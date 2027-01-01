@@ -59,7 +59,6 @@ A name says what one sees change: "distance" where it is how far, "detail" or "q
 | | **Surf on beaches** | **built** | On or Off; off at Low: near you, waves run up the sand and drain off it |
 | | **Cloud quality** | new | How finely the clouds are drawn: always the same clouds |
 | Light | **Shadow quality** | new | How sharp shadows are, and how far off things cast one |
-| | **Sun rays and glow** | new | The sun's rays through gaps, and the glow round bright lights |
 | Loading | **Terrain loading** | new | Smooth, Balanced, Fast: Fast brings new land in sooner as you travel, Smooth keeps the frame rate steadier |
 | | **Nearby worlds** | new | All ready ahead, or only the one you go to: less of the graphics card's memory, and a longer wait if you turn to another |
 | Display | **Display mode** | Window | Full screen, or a window |
@@ -93,18 +92,37 @@ The sky and the last touches (0.3 to 0.8 ms each) get none: too little to gain.
 **Resolution is the player's own pick** (the owner, 2027-01-01, asked whether Low and Medium should take 1080p and 1440p by themselves: "No, resolution should be an independant setting"): no preset changes it, and changing it leaves the
 preset as it is. It is still the largest saving there is on a 4K screen (110 m up, Low goes from 38 to 96 frames a second at 1080p): its "?" says so.
 
+## What was measured
+
+GS1, 2027-01-01, in the evening: milliseconds on the card, 2560 x 1440, High, RTX 4060 Ti, world 3000, timed alone, on the game of 11:30 that morning (before the clouds with a thickness, and before the surf's option). Two timings of the same thing differ by up to 0.2.
+
+| View | All | Shadows read once a point, not softened | Clouds read plainly | Under the water, no look | The sun's rays, 12 steps for 32 |
+|---|---|---|---|---|---|
+| By the gate, day | 14.5 | 0.8 less | 0.2 less | none | none |
+| By the gate, dusk | 15.2 | 0.5 less | none | none | none |
+| On a shore | 21.4 | 0.6 less | 0.3 less | 0.16 less, in the water's own | none |
+| 200 m over the sea | 12.4 | none | none | none | none |
+| 12 km up | 15.8 | none | 1.0 less | none | none |
+| 900 km up | 15.2 | 0.3 less | 1.2 less | none | none |
+
+- **Sun rays and glow: no row** (rule 3). The rays save nothing that shows, and all the glow is 0.2 to 0.3.
+- **The looks under the water: no row by themselves.** What is left of Water quality is how far off the water is drawn by itself, not timed yet: all of the water is 1.9 on a shore.
+- **Shadow quality**: softening less gives 0.5 to 0.8 on foot. A drawing of the near map takes 3.8, the far 1.5, the wide 3.2, by the gate: how often each is drawn, and how large, is not timed yet.
+- **Cloud quality**: these are the flat clouds' figures; the clouds with a thickness have taken their place since. To be timed again before GS3.
+- **The dearest by far is the land's colour on that shore: 12.1**, against 2.5 by the gate. No setting of ours reaches it: for who looks after speed.
+
 ## The steps
 
 | Step | What it brings | Done when | Hours |
 |---|---|---|---|
 | GS0 | **Built**, 2027-01-01. **The page in its groups, with its new names**, Terrain from the air and Ground depth apart from the rows they were in | Each quality draws as before, to the pixel; a file of before read rightly | 1 to 2 |
-| GS1 | **What each part could save**: each left out in turn, in the views where it is dearest, the shadows, shafts and glow for the first time | Its figures are in the table above, and what is not worth a row is struck out | 1 |
+| GS1 | **Done**, 2027-01-01 ([what was measured](#what-was-measured)). **What each part could save**: each left out in turn, in the views where it is dearest, the shadows, shafts and glow for the first time | Its figures are in the table above, and what is not worth a row is struck out | 1 |
 | GS2 | **Shadow quality**, and the way a new setting goes: its row, its numbers in `Gets`, the quality that sets it, a test that High and Ultra are as before | Changed in an open game with no stop; timed at each level | 2 to 3 |
 | GS3 | **Cloud quality** | As GS2; the same clouds at each level, seen from the ground and from orbit | 2 to 3 |
 | GS4 | **Water quality** | As GS2; no line where the water near gives way to the sheet | 1 to 2 |
 | GS4a | **Built**, 2027-01-01, ahead of the rest: the owner wanted it in the coming release. **Surf on beaches**, a row of its own, On or Off: the water simulated near one (`Reach::surf`, `rust/world/src/moment/mod.rs`; 0.3 to 0.56 ms before its last mend, not timed since). It is there or it is not, so four levels would have been alike but one. Its group is called Water until the clouds join it | Changed in an open game with no stop; off, the shore is as it was before the surf | 1 |
 | GS5 | **Rocks and plants** | As GS2; nothing pops in nearer than today's fade | 1 to 2 |
-| GS6 | **Sun rays and glow**, and the ground's colour if GS1 finds something | As GS2 | 1 to 2 |
+| GS6 | **Struck out**, 2027-01-01: Sun rays and glow save too little for a row | | |
 | GS8 | **Loading**: Terrain loading, Nearby worlds; before GS7 | Flown fast and low at each: the land comes sooner or later, with no hole in it; its frames timed | 1 to 2 |
 | GS7 | **The four qualities set from the timings**: what each holds in the dearest views, at 1080p, 1440p and 4K; a weaker card by its players' runs | On the owner's card Low holds 60 frames a second in every view timed, at 1440p, and at 4K with Resolution at 1080p; and each quality is clearly lighter than the one over it | 1 to 2 |
 

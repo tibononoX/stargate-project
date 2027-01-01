@@ -117,8 +117,13 @@ mod tests {
         assert_eq!(l.entries[ra[0]].name, "Ra");
         assert!(ra.len() < l.entries.len() / 2);
         assert!(s.found(&l, "  ").is_empty() && s.found(&l, "zzzqq").is_empty());
-        let tortured = s.found(&l, "slept pod");
-        let [before, word, after] = tortured.iter().find_map(|i| place(&l, *i, "slept pod")).expect("its line");
+        // (On words of its own: ours are mended.)
+        let text = r#"{"volumes":[{"key":"earth","name":"Earth","holds":"","sections":[""]}],
+            "entries":[{"id":"a","name":"One thing","kind":"thing","volume":0,"section":0,"facts":[["He slept long in a pod."]]}],
+            "episodes":{},"lines":[],"times":[],"ages":[],"races":[],"map":{},"drawings":[]}"#;
+        let own = Lore::read(text).expect("a small lore");
+        assert_eq!(Sought::of(&own).found(&own, "slept pod"), [0]);
+        let [before, word, after] = place(&own, 0, "slept pod").expect("its line");
         assert!(["slept", "pod"].iter().any(|w| bare(&word).starts_with(w)), "{before}|{word}|{after}");
     }
 }
