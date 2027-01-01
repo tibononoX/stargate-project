@@ -14,7 +14,7 @@ One copy of the game or of the Ascended Editor, opened once and given orders: it
 4. Close it as soon as you have done with it: `node tools/drive.mjs <folder> close`. Until then one session less can build; soon when an answer ends with "in line for a turn" or "waits to time something", at once when with "has begun a timing": two programs open and both sets of figures are wrong. Orders to an open copy take no turn. `close` alone is heard at once, whatever is in hand; at a list's end it is done even if an order before it goes wrong or was not understood. **Left with no order for three minutes a copy closes by itself**; `stay 10` keeps it ten minutes (30 at the most), if you have to think that long. Its window's title says what it is at: the order in hand and for how long, or since when there is none.
 
 **Said before it is taken, what each picture must show** (the owner, 2027-01-01): `look surf.png "a beach" at 13 # shows "the sea" "sand"`, its hour and its world told too; a list without takes no place in line. Easiest: the job described in a few lines,
-`scripts/job.mjs`, which builds, opens this list and closes, with no script of yours ([docs/workflow/18](../../../docs/workflow/18-a-job-described.md)).
+`../scripts/job.mjs`, which builds, opens this list and closes, with no script of yours ([docs/workflow/18](../../../docs/workflow/18-a-job-described.md)).
 
 The orders, all of them: `--help` of either program ends with them (`desk/src/driven/orders.rs`, `HELP`).
 
