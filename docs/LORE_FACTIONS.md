@@ -3,7 +3,7 @@
 Who ruled what in the Milky Way, gathered on 2026-12-07 (the owner's request: "powerplay", parts of the galaxy belonging to
 a faction). The data is in [`packages/shared/src/loreFactions.ts`](../packages/shared/src/loreFactions.ts); the galaxy explorer
 (`/galaxyexplorer`) shows it. **Nothing of it is in the game yet.** Facts only, in our own words.
-What came before, from the gates' makers on: [LORE_TIMELINE](LORE_TIMELINE.md).
+What came before, from the gates' makers on: [LORE_TIMELINE](LORE_TIMELINE.md). Who each of them is: [the lore](LORE.md).
 
 **Source**: [GateWorld's Omnipedia](https://www.gateworld.net/wiki/Category:Races), read in the app's browser through the wiki's own
 API (its 310 planet pages, the races' and the Goa'uld's).

@@ -1,5 +1,7 @@
 # The lore's timeline: who was where, and how long ago
 
+Part of [the lore](LORE.md), our encyclopedia.
+
 The owner, 2027-01-01, of a video: "This video is a goldmine for the Stargate's lore and timeline". What it tells, in our own words, checked where sources disagree against the episodes themselves, and what
 it gives our places. Who ruled which world from 1994 on is in [LORE_FACTIONS](LORE_FACTIONS.md). Nothing of this page is in the game.
 
