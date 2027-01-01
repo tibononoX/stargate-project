@@ -15,6 +15,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The Milky Way's peoples are
 - **It can be made to seem destroyed**: a false blast over its shield, then it hides and everyone whispers, until the enemy sees only sea and leaves. From then on nobody may say it still stands; it comes out because somebody watched a gate (Atl 2.01, 2.17).
 - **It is a ship**, with an engine for the stars that it has not the power to use (Atl 2.13). There was at least one more like it, now under a forest (Atl 2.15).
 - **It can be turned against those in it**: all its doors shut by one order, the lamps out, a gas meant for fires led into the bedrooms, a gate that dials by itself (Atl 2.13, 2.16).
+- **It can sink again, and fly**: shut in its shield it goes down to the sea's floor in some minutes. To leave, it takes power by a cord from a drill on the sea floor, comes up through the water, drops its shield to be light enough to climb, and raises it again in the thin air (Atl 3.20).
+- **There is still something behind most of its doors**: to put out what one wrong step had lit, teams walk the whole of it, door after door (Atl 3.14); two people touch a machine in a room nobody had opened, and die of it a day later (Atl 3.17).
+- **A day of rest, by order**: golf from the pier, fishing on the mainland, a lunch, a chess game for stakes (Atl 3.17).
+- **Its builders came back for it**, a hundred of them, and gave the expedition two days to be gone. They held it for six weeks; then their own machines killed them (Atl 3.10).
 
 ## The Wraith
 
@@ -31,6 +35,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The Milky Way's peoples are
 - **Some people serve them** and are left to live. One is put among the prisoners to make them talk (Atl 2.11).
 - **They hunt for sport**: a man with a tracker in his back is let go and followed from world to world, for seven years. A village that put him up for a night was wiped out (Atl 2.03).
 - They come from a bug that fed on people; those who smell like it walk through its nest unharmed (Atl 2.07, 2.08).
+- **Their ships are alive, and tire**: between two jumps they must stop for hours to heal, which is how one is caught up with (Atl 3.01).
+- **Many of them thinking together are heard light years away**: a ring of men round a fire, hands up, humming (Atl 3.02).
+- **They can give years back**, to a servant, to a brother, or to a prisoner who helped one of them out of his cell (Atl 3.07).
+- **A queen can take the one who reaches for her mind**, and work with his hands (Atl 3.18).
+- **One of them belongs nowhere**: made a man by the city's drug, thrown out by his own, hunted by both, he breeds creatures under dead towns (Atl 3.19).
 
 ## The peoples, and how each lives with that
 
@@ -49,3 +58,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The Milky Way's peoples are
 | The Tower's | Half of each harvest to a lord who keeps the hunters away; his line has 20 generations and is losing the gift | Farmers: to be left some. The lord's steward: somebody with the blood | Atl 2.15 |
 | The Genii, again | Their leaders are ill from their own bomb; one of them takes power | Ships; then, medicine | Atl 2.17 |
 | The Taranans | A shield of the Ancients, left on for a year out of fear | Somebody who can mend it; then a world | Atl 2.19 |
+| Lucius's village | They had no quarrel left, and no will | That one stay | Atl 3.03 |
+| The village of the tents | They were promised peace if they gave up one man, and gave him up; they were all taken within the hour | Him | Atl 3.04 |
+| The Asurans | Machines made by the Ancients against the Wraith, burned by them for being too angry, and built again in their makers' likeness | Nothing one has; then revenge | Atl 3.05, 3.10, 3.20 |
+| The fair traders | One hero does all that is needed | That he be believed | Atl 3.13 |
+| Geldar and Hallona | They do as an oracle bids, and dare no more | To win over the other | Atl 3.15 |
+| The people of the hollow moon | They killed themselves so that nothing would be left to take, and kept a thousand asleep above | To be let down again | Atl 3.16 |

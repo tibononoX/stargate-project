@@ -80,6 +80,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | From one galaxy to the next by great ship | eighteen days | Atl 2.02 |
 | A team late before another goes to look | three hours | Atl 2.10 |
 | A word by radio from a team on a bad world | every twenty minutes | Atl 2.03 |
+| Word by radio from a team at work in a station | every hour | Atl 3.16 |
+| A team late before another goes to look | six hours | Atl 3.09 |
+| From one galaxy to the other by the string of gates | a little over 30 minutes | Atl 3.10 |
 
 ## Orders, and who gives them
 
@@ -126,3 +129,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **The refuge picked in time is already known** to the enemy, and one picks again from a list in two days (Atl 1.18, 1.19).
 - **Word left for whoever follows** saves four of them: an arrow of stones on a cave's floor (Atl 2.12), glow sticks at a find (Atl 2.03), an address scratched on a slate behind one's back while the captor dials (Atl 2.18), a watch and a letter on a branch (Atl 2.12).
 - **The thing offered is the bait**: a dead power cell (Atl 2.17), a tip from a trader (Atl 2.10), plans too good to be given (Atl 2.20).
+- **The call is a lure**: a stolen code asks for a meeting (Atl 3.07); a dead man's voice says all is well, we have only moved (Atl 3.19).
+- **What one did for the best comes back**: prisoners made human and lied to (Atl 3.02); an old ally who sold a people's address (Atl 3.19); a strike that brings the gun (Atl 3.20).
+- **The enemy reads one's mind, so one tells one's friends a false plan** and lets him find it (Atl 3.11, 3.18).

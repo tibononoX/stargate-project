@@ -71,6 +71,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | A volcano as wide as the land | Tremors, then columns of steam, ash like snow, air that chokes, lava | The tunnels while they hold; a door that is hot is not opened; to leave the world, for it will have no sun for years | Atl 2.19 |
 | The deep | The window cracks at 1,200 feet | To shut the back room, raise its air's pressure, and count the hours of power | Atl 2.14 |
 | A beast made of fear | Comes and goes in the air, grows with each fight | That all of them stand before it together | Atl 2.12 |
+| A machine that lies to the eyes | Friends look like enemies; shapes among the trees first; old skeletons that shot each other | To put down one's gun; to trust the one it does not work on; to pull out its thickest cord | Atl 3.09 |
+| Everyone so kind | They all say the same words | To leave. A cold protects | Atl 3.03 |
+| The sun's great burst, every 15,000 years | Ghosts in the corridors, whales from everywhere, instruments that drift | A shield held near the sun, like an umbrella: under an hour's notice | Atl 3.12 |
+| A moon that falls | A jolt, a window that cracks, doors on the void | To leave in the last shuttle and glide | Atl 3.16 |
+| Creatures in the air shafts | Slime, an open cocoon; the detector shows one, then it is behind | The belly is soft; do not split up | Atl 3.19 |
 | A creature let in by our own cloaks | A harmless animal turned savage | To stop using them; to lure it, never to crawl after it at night | 10.05 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
@@ -148,3 +153,5 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **A bug as big as a hand** in a web between two trees: it holds on by the neck, and lets go only of the dead (Atl 1.04).
 - **The great whale of the city's sea**, six or eight times a small ship: its call goes through the hull; it came for a sunk ship's signal and swam round it, which is how the ship was found (Atl 2.14).
 - **The beast of the village**: a girl of the enemy's kind, brought up by a healer in a mine, who cannot help it. The children tell of two heads (Atl 2.07).
+- **The whales that remember**: the length of a football field. They keep the pictures of a disaster from one to the next since the Ancients' time, and send them to whoever is near; people see ghosts and bleed from the nose. They came by hundreds to shelter under the
+  city (Atl 3.12).

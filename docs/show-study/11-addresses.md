@@ -62,6 +62,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Out of the enemy's stolen records: where a great ship will halt next | Atl 2.10 |
 | Sent by somebody who wants to meet, good for two hours | Atl 2.17 |
 | **By trying every address one has with a call for help**, until somebody answers | Atl 2.19 |
+| In the Ancients' own base, with no word of who lives there, and struck off | Atl 3.05 |
+| **The last fifty or so, read off a DHD** after an ambush, to know where the attackers went | Atl 3.07 |
+| A tracker's own signal: seven dots in the galaxy, each with its gate's address | Atl 3.04 |
+| On a steering table: worlds nobody had visited | Atl 3.15 |
+| Of an empty world with an ocean, looked for to land a city on | Atl 3.20 |
 | Read in a light only the unseen can see | 9.18 |
 | Three names in a prophecy, with no signs: the first step only | 9.20 |
 | By a beacon hidden in a cake, carried by the one who runs back to his master | 9.16 |
@@ -97,6 +102,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Signs that look like an address, tried in every order, and are a riddle of another kind | Atl 1.16 |
 | The whole list, copied by a guest's gift | Atl 2.20 |
 | One's own, given away by being seen to dial it | Atl 2.17 |
+| A friend's, left lying in one's records while an enemy was a guest | Atl 3.19 |
+| One's own, shown to a charming guest who is brought home | Atl 3.03 |
+| Never noted: the hunted man did not count his worlds, and walked into one a second time | Atl 3.04 |
+| The DHD that hides the trail: one dials again at once from the next world | Atl 3.19 |
 
 ## What it means
 
