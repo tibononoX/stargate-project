@@ -1,9 +1,11 @@
 // The lore's page, /lore, and the docs' pages it is read from (docs/LORE.md): their one shape is held here, for the game will read them too.
-import { readFileSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { ago, loreOf, marks, readLore, shortNames, type Lore, type Part } from '../src/lore.js';
+import { ago, loreOf, marks, peoplesOf, readLore, shortNames, type Entry, type Lore, type Part } from '../src/lore.js';
 import { testApp } from './helpers.js';
 
 const words = (f: Part[]) => f.map((p) => (typeof p === 'string' ? p : Array.isArray(p) ? p[1] : '')).join('');
@@ -20,6 +22,7 @@ describe('a line of the lore', () => {
     ],
     '## Old\n\n| When | Who | What | From |\n|---|---|---|---|\n| 5,000 years ago | Goa\'uld (end), Jaffa (from Goa\'uld) | **The end.** Ra goes | 1.01, [V] |\n\n## Sources\n\n| The video | The show |\n|---|---|\n| a | b |',
     [{ name: 'Worlds', text: '## Milky Way (1)\n\n| Name | Address | PoO | Glyphs | Biome | Flags | Notes |\n|---|---|---|---|---|---|---|\n| [Abydos](https://x.y/A_(b)) | `aGOfLd` | 1 | 27-07 | desert |  | † Sand, and Ra. Same address as another. |\n\n## Other addresses\n\n| Name | Code | a | b | c | d | Notes |\n|---|---|---|---|---|---|---|\n| Far | 27-07 | | | | | 27-07 another |' }],
+    "## Whose each entry is\n\n| People | Colour | Its own entry | All | And |\n|---|---|---|---|---|\n| Jaffa | `#00f` | The city | | |\n| Goa'uld | `#f00` | Ra | The gods: Lords | The city |\n| No one people | `#888` | | | |\n\n## More\n",
   );
   const of = (id: string) => lore.entries.find((e) => e.id === id)!;
 
@@ -47,7 +50,7 @@ describe('a line of the lore', () => {
     expect(of('abydos').facts.map(words)).toEqual(['Sand, and Ra.']);
     expect(JSON.stringify(lore)).not.toMatch(/aGOfLd|27-07|another/);
     expect(lore.times).toEqual([
-      { name: 'Old', rows: [{ when: '5,000 years ago', ago: 5000, title: 'The end', on: [3, 4], ends: [3], out: [[4, 3]], what: [['ra', 'Ra'], ' goes', { from: ['1.01'] }] }] },
+      { name: 'Old', rows: [{ when: '5,000 years ago', ago: 5000, title: 'The end', on: [0, 1], ends: [0], out: [[1, 0]], what: [['ra', 'Ra'], ' goes', { from: ['1.01'] }] }] },
     ]);
   });
   it('knows how long ago a date is, where a number is told', () => {
@@ -91,7 +94,7 @@ describe('our lore', () => {
     expect(lore.volumes.filter((v) => v.key.startsWith('episodes')).map((v) => v.name)).toEqual(['SG-1', 'Atlantis', 'Universe']);
   });
   it('names a thing once in the volumes, the one of what is not sure left out', () => {
-    const names = lore.entries.filter((e) => e.volume < 12).map((e) => e.name.toLowerCase());
+    const names = lore.entries.filter((e) => !/^(episodes|what-is-not-sure|worlds)/.test(lore.volumes[e.volume]!.key)).map((e) => e.name.toLowerCase());
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
     expect(lore.entries.filter((e) => /-2$/.test(e.id)).map((e) => e.name)).toEqual([]);
   });
@@ -133,19 +136,52 @@ it('has a net map that is the same each time, none of its entries over another',
   for (const [i, [x, y]] of at.entries()) for (let j = 0; j < i; j++) expect(Math.hypot(x - at[j]![0], y - at[j]![1])).toBeGreaterThan(nodes[i]!.r + nodes[j]!.r);
 });
 
-it('colours the net map by whose each entry is: every people found, nobody of a volume of peoples left out', async () => {
-  const { RACES, raceOf } = (await import(new URL('../../lore/page/races.js', import.meta.url).href)) as { RACES: [string, string][]; raceOf: (volume: string, section: string, name: string) => number };
+it('has the net map\'s colours from the docs: every people found, each name of their table an entry or a section there is, nobody of a volume of peoples left out', () => {
   const lore = loreOf()!;
-  const all = lore.entries.map((e) => ({ e, v: lore.volumes[e.volume]! })).filter(({ v }) => !v.key.startsWith('episodes'));
-  const whose = all.map(({ e, v }) => RACES[raceOf(v.key, v.sections[e.section]!, e.name)]![0]);
-  for (const [name] of RACES) expect(whose.filter((w) => w === name).length, name).toBeGreaterThan(9);
-  expect(new Set(RACES.map(([, colour]) => colour)).size).toBe(RACES.length);
-  const css = readFileSync(new URL('../../lore/page/page.css', import.meta.url), 'utf8');
-  for (const [i, { name }] of lore.lines.entries()) expect(new RegExp(`\\.l${i} \\{ --own: (#\\w+)`).exec(css)?.[1], name).toBe(RACES.find(([n]) => n === name)?.[1]);
-  const peoples = /^(ancients|goauld|jaffa|other-peoples|earth|human)/;
-  expect(all.filter(({ v }, i) => peoples.test(v.key) && whose[i] === 'No one people').map(({ e }) => e.name)).toEqual([]);
-  for (const [name, people] of [['Thor', 'Asgard'], ['Anubis', "Goa'uld"], ['Todd', 'Wraith'], ['Asurans', 'Replicators'], ['Ronon Dex', 'Pegasus'], ['Selmak', "Tok'ra"]])
-    expect(whose[all.findIndex(({ e }) => e.name === name)], name).toBe(people);
+  const peoples = peoplesOf(readFileSync(new URL('../../docs/LORE.md', import.meta.url), 'utf8'));
+  const all = lore.entries.filter((e) => !lore.volumes[e.volume]!.key.startsWith('episodes'));
+  const whose = (e: Entry) => lore.peoples[e.whose]!.name;
+  for (const { name } of lore.peoples) expect(all.filter((e) => whose(e) === name).length, name).toBeGreaterThan(9);
+  expect(new Set(lore.peoples.map((p) => p.colour)).size).toBe(lore.peoples.length);
+  expect(lore.peoples.filter((p) => !/^#[0-9a-f]{6}$/.test(p.colour))).toEqual([]);
+  const places = new Set(['', ...lore.volumes.flatMap((v) => [v.name, ...v.sections.map((s) => `${v.name}: ${s}`)])]);
+  const names = new Set(['', ...lore.entries.map((e) => e.name)]);
+  expect(peoples.flatMap((p) => [...[...p.all].filter((s) => !places.has(s)), ...[...p.and, p.entry].filter((n) => !names.has(n))])).toEqual([]);
+  expect(all.filter((e) => /^(ancients|goauld|jaffa|other-peoples|earth|human)/.test(lore.volumes[e.volume]!.key) && e.whose === lore.peoples.length - 1).map((e) => e.name)).toEqual([]);
+  for (const [name, people] of [['Thor', 'Asgard'], ['Anubis', "Goa'uld"], ['Todd', 'Wraith'], ['Asurans', 'Replicators'], ['Ronon Dex', 'Pegasus'], ['Selmak', "Tok'ra"], ['Wraith stunner', 'Wraith']])
+    expect(whose(all.find((e) => e.name === name)!), name).toBe(people);
+});
+
+it('takes in a new entry, volume, people, line, world and list of worlds from the docs alone', () => {
+  const docs = mkdtempSync(path.join(tmpdir(), 'lore-'));
+  const own = fileURLToPath(new URL('../../docs/', import.meta.url));
+  for (const f of ['LORE.md', 'LORE_TIMELINE.md', 'lore', 'lore-planets']) cpSync(path.join(own, f), path.join(docs, f), { recursive: true });
+  const put = (f: string, change: (t: string) => string) => writeFileSync(path.join(docs, f), change(existsSync(path.join(docs, f)) ? readFileSync(path.join(docs, f), 'utf8').replace(/\r\n/g, '\n') : ''));
+  try {
+    put('lore/18-beasts.md', () => '# Beasts\n\n## Of the plains\n\n- **Quorl** *(beast)*: It fears Thor (1.01).\n- **Wraith hound** *(beast)*: Led by a Quorl (1.02).\n');
+    put('LORE.md', (t) => t.replace(/^(\| Goa'uld \| `)/m, "| Quorls | `#123456` | Quorl | Beasts: Of the plains | |\n$1"));
+    put('LORE_TIMELINE.md', (t) => t.replace(/^(\| 2011 \|.*)$/m, '$1\n| 2011 | Quorls | **They come.** A Quorl is seen | 1.01 |'));
+    put('lore-planets/05-far.md', () => '# Far\n\n## Far galaxy (1)\n\n| Name | Address | PoO | Canon glyphs | Biome | Flags | Notes |\n|---|---|---|---|---|---|---|\n| Quorl | | | | | | Their plains (1.03). |\n| Zed | | | | | | Sand (1.03). |\n');
+    const [was, lore] = [loreOf()!, loreOf(docs)!];
+    const of = (id: string) => lore.entries.find((e) => e.id === id)!;
+    expect(lore.entries.length).toBe(was.entries.length + 3);
+    expect(lore.volumes.find((v) => v.key === 'beasts')).toMatchObject({ name: 'Beasts', sections: ['', 'Of the plains'] });
+    expect(lore.peoples[of('quorl').whose]).toEqual({ name: 'Quorls', colour: '#123456' });
+    expect([of('thor').by.includes('quorl'), of('quorl').by.includes('wraith-hound'), of('1-01').by.includes('quorl')]).toEqual([true, true, true]);
+    expect(of('quorl').facts.map(words)).toEqual(['It fears Thor.', 'Their plains.']);
+    expect(lore.volumes[of('zed').volume]!.sections[of('zed').section]).toBe('Far galaxy');
+    expect(lore.lines).toEqual([...was.lines, { name: 'Quorls', id: 'quorl', colour: '#123456' }]);
+    expect(lore.times.at(-1)!.rows.find((r) => r.title === 'They come')!.on).toEqual([was.lines.length]);
+  } finally {
+    rmSync(docs, { recursive: true, force: true });
+  }
+});
+
+it('has every people, world and episode of one name lead to the others', () => {
+  const lore = loreOf()!;
+  const called = (e: string[]) => e.map((id) => lore.volumes[lore.entries.find((o) => o.id === id)!.volume]!.key).sort();
+  expect(called(lore.entries.find((e) => e.name === 'Satedans')!.same)).toEqual(['episodes-atlantis', 'worlds']);
+  for (const e of lore.entries) for (const id of e.same) expect(lore.entries.find((o) => o.id === id)!.same, `${e.name}, ${id}`).toContain(e.id);
 });
 
 it('is given by the site at /lore, with all it loads, and kept by no search engine', async () => {
@@ -153,7 +189,7 @@ it('is given by the site at /lore, with all it loads, and kept by no search engi
   const page = await request(app).get('/lore');
   expect([page.status, page.headers['x-robots-tag']]).toEqual([200, 'noindex, nofollow, noarchive']);
   for (const [, file] of page.text.matchAll(/"(\/lore\/still\/[^"]+)"/g)) expect((await request(app).get(file!)).status, file).toBe(200);
-  for (const file of ['page.js', 'times.js', 'ties.js', 'net.js', 'races.js']) {
+  for (const file of ['page.js', 'times.js', 'ties.js', 'net.js']) {
     const code = await request(app).get(`/lore/still/${file}`);
     for (const [, other] of code.text.matchAll(/from '\.\/([^']+)'/g)) expect((await request(app).get(`/lore/still/${other}`)).status, other).toBe(200);
   }

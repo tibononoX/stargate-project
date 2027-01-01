@@ -1,7 +1,6 @@
 // The net map: every entry another one's words lead to, and every such link, drawn at once. Point at one and its own links light up; press it and the rest goes dark; press a people or a subject and it stands alone.
 // Its colour tells whose it is, its drawing what it is. Near, it shows more names; far, those most is tied to alone.
 import { byId, drawingOf, icon, iconOf, isEpisode, link, lore, made, words } from './make.js';
-import { RACES } from './races.js';
 import { placed } from './tied.js';
 
 let made1 = null;
@@ -37,7 +36,7 @@ export function small(canvas) {
   for (const [a, b] of links) on.moveTo(...at(nodes[a])), on.lineTo(...at(nodes[b]));
   on.stroke();
   for (const o of nodes) {
-    on.fillStyle = RACES[o.race][1];
+    on.fillStyle = lore.peoples[o.race].colour;
     on.beginPath();
     on.arc(...at(o), Math.max(0.8, o.r * v.k), 0, 7);
     on.fill();
@@ -108,14 +107,14 @@ export function net(into, back, press) {
       on.beginPath();
       on.arc(x, y, r, 0, 7);
       if (r < 6.5) {
-        on.fillStyle = RACES[o.race][1];
+        on.fillStyle = lore.peoples[o.race].colour;
         on.fill();
       } else {
         on.fillStyle = '#041421';
         on.fill();
-        on.fillStyle = `${RACES[o.race][1]}40`;
+        on.fillStyle = `${lore.peoples[o.race].colour}40`;
         on.fill();
-        on.strokeStyle = RACES[o.race][1];
+        on.strokeStyle = lore.peoples[o.race].colour;
         on.lineWidth = 2;
         on.stroke();
         const k = Math.min(r * 1.15, 30) / 24;
@@ -301,7 +300,7 @@ export function net(into, back, press) {
     return [b];
   };
   picks.append(
-    made('div', 'races', ...RACES.flatMap(([name, colour], r) => {
+    made('div', 'races', ...lore.peoples.flatMap(({ name, colour }, r) => {
       const dot = made('i');
       dot.style.setProperty('background', colour);
       return pick(name, (o) => o.race === r, dot, name);
