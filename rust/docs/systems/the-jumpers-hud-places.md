@@ -59,6 +59,7 @@ A line of another kind to name (a coast, a rift): one more list in `world::tiles
 - A number parted by thousands, a distance in its units, `a_number_is_parted_by_thousands`; of a kind the few greatest, apart, `the_few_that_stand_out_are_kept`,
   the greatest called so, `the_greatest_of_a_kind_is_called_so`; what is picked is pointed at on the side to turn to, `the_arrow_to_what_is_picked_says_where_to_turn`.
 - A few caves are found on a world that has any, its gate's first, `a_few_are_found_all_over_a_world` (`world/tests/caves.rs`); one come near is told of once, `a_cave_come_near_is_told_of_once`.
+- The mark of what the nose is on grows from its own size, and begins again on another: `what_the_nose_is_on_grows`.
 - World 3000's places found from the pilot's seat hovering by its gate: `it_shows_from_the_pilot_s_seat_in_each_mode` (`desk/tests/hud.rs`).
 
 - A name is as long as its word along its line, `a_name_is_as_long_as_its_word_along_its_line`, bends with it, `a_name_bends_with_its_line`, is turned to be read and never flickers, `a_name_is_turned_to_be_read_and_never_flickers`; a range

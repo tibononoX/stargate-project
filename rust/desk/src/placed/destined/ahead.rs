@@ -6,7 +6,7 @@ use sim::views::ways_in;
 use super::{V3, between};
 use crate::displays::go::Of;
 use crate::flown::Flown;
-use crate::hud_places::{NEAR, hidden, told_within};
+use crate::hud_places::{NEAR, Pointed, hidden, told_within};
 use crate::hud_space::beyond;
 
 /// So far off its nose at the most, radians; a body's own ground under its nose counts as so far off, so that what stands on it is chosen before it.
@@ -58,6 +58,18 @@ impl Flown {
         let sights = sights.map(|(k, q)| (k, q, q.way.map(|v| v * (r + q.high)))).filter(|(_, q, to)| base::sums::length(off(*to, at)) < told_within(q));
         let land = gate.into_iter().chain(marks.filter(|m| base::sums::length(off(m.1, at)) < NEAR)).chain(sights.map(|(k, _, to)| (Of::Place(k), to)));
         pointed(nose, sky.chain(land.filter(|l| seen(l.1)).map(|(of, to)| (of, off(to, at), 0.0))))
+    }
+    /// Its glass told what its key would pick: marked a little more than the rest. Gone to already, it has a mark of its own.
+    pub(in crate::placed) fn ahead_told(&mut self) {
+        let go = &self.hud.displays.go;
+        let to = if self.hud.up { self.ahead() } else { None }.filter(|of| go.picked != Some(*of)).and_then(|of| match of {
+            Of::Gate => Some(Pointed::Gate),
+            Of::Body(i) => Some(Pointed::Body(i)),
+            Of::Place(k) => Some(Pointed::Place(k)),
+            Of::Mark(id) => go.marks.iter().find(|m| m.id == id).map(|m| Pointed::Mark(m.at, m.name)),
+            Of::Spot | Of::Type(_) => None,
+        });
+        self.hud.modes.places.points(to);
     }
     /// Its key pressed: that gone to; gone to already, no more. Nothing there, nothing changes.
     pub(in crate::placed) fn goes_ahead(&mut self) {

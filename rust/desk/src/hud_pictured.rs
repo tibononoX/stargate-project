@@ -136,7 +136,7 @@ impl Pictured {
         let next = if grid + 1 < RADII.len() { (1.0 + (v.radius / RADII[grid]).log2()).clamp(0.0, 1.0) } else { 0.0 };
         let from = v.shown.at.map(|c| (c / size).floor() as i64 - (PLACES as i64 / 2 - 1));
         let place = |i: usize, k: usize| (from[k] + i as i64) as f64 * size;
-        let far = v.flat.as_ref().map_or(v.radius, |f| f.span[0].hypot(f.span[1]) / v.k) + 5.0 * size;
+        let far = v.flat.as_ref().map_or(v.radius, |f| f.span[0].hypot(f.span[1]) / v.k) + 7.0 * size;
         let [wide, tall, long] = outline(v.shown.craft);
         // (Past what is told of what stands, not known: held.)
         let (known, open) = (KEPT - 0.5 * long.hypot(wide) - ROOM, 2.0 + 0.25 * v.radius);

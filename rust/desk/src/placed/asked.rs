@@ -64,6 +64,7 @@ impl Flown {
             go.marks_are(told, order.iter().filter_map(|o| mark(o.1)), |id| p.marks.get(id).is_some());
         }
         self.list_told();
+        self.ahead_told();
     }
     /// What the screens are lent of them for a frame: held longer, a change to them would copy them all.
     pub fn places_lent(&self) -> ui::Places {
