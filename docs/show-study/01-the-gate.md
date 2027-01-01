@@ -39,6 +39,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **Without a DHD one reaches some 300 light years at most**; a gate found without one tells how near its owners live (5.10).
 - **Eight signs to another galaxy**: the six, one for the distance, the origin. It takes an Ancient power cell, and in the far city a crystal of its DHD that no other DHD has (Atl 1.01, 1.09). Short of power, one can still send a message: 1.3 seconds, with everything squeezed in (Atl 1.17).
 - **From a small ship**, on its own board, in flight; and out of the sky, since some gates are in orbit (Atl 1.01).
+- **With a remote in the hand.** The first gates, set down by empty ships, have no DHD. A small remote lists the gates within reach and dials them; it does not say where they are (Uni 1.02, 1.15).
 
 ## How one finds an address
 
@@ -88,3 +89,4 @@ Its own page now: [11, addresses](11-addresses.md).
 - **A DHD keeps its last fifty addresses**, as the base counts them; after three gates in a row, that is far too many worlds to look through (10.11). It was "the last one" in 3.18.
 - **A round of worlds of its own**: gates whose DHDs were altered to dial only each other, by themselves, every few hours (10.11).
 - **Of a Milky Way gate and a Pegasus one close together, the Pegasus one takes the calls** (Atl 5.20).
+- **The oldest gates reach only their neighbours**: a few each, along the road the ships took. One goes far by going from one to the next, and there is a right way and a wrong one (Uni 1.15).
