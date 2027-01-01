@@ -187,9 +187,10 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
         if let Err(e) = f.settled(card, pool, s) {
             println!("{e}");
         }
-        ships_had(card, pool, f, s);
         let sat = Asked { walks: true, ..Asked::default() };
         f.step(&sat);
+        f.frame(card, pool, s, 1.0 / 60.0).expect("a frame");
+        ships_had(card, pool, f, s);
         f.sit();
         f.step(&Asked { does: sim::beat::ENGINE, ..sat });
         let framed = |f: &mut Flown, s: &mut draw::scene::Scene, on: bool| {
