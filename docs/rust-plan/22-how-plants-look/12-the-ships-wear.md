@@ -36,7 +36,10 @@ glass, its marks too: from the seats they are judged in the game. The panes are 
 from the seats out to their own rim, so nothing is taken off for a frame any more.
 
 `draw/shaders/ship_glass.wgsl`, both windshields, seen from outside and from the seats: a thin veil of dirt over all of the glass, thicker here than there, washed down in tracks by the rain, with specks;
-more along the rim, in some stretches of it; moss in colonies, most by the rim, a tuft here and there further in. The veil never covers more than some 36 hundredths away from the rim. Snow heaps at the foot, frost grows in from the rim.
+more along the rim, in some stretches of it; moss in colonies along the rim. The veil never covers more than some 36 hundredths away from the rim. Snow heaps at the foot, frost grows in from the rim.
+
+Put right 2027-01-01, seen on World 114 from space: colonies of moss, and the rim's dirt, came up to the middle and hid parts of a planet (the owner's words, above: "not bothering or big enough to obstruct your view"). Both are
+now gone a forearm in from the rim (`AHEAD_`, half as far on the Tel'tak's small panes), at full wear too; over the middle are the faint veil, even, and the little marks: specks, flecks, scratches.
 
 The owner, the same day, of the first one (a crust at the rim, hardly anything within): "the moss from the cockpit doesn't look right, too simple, and only on the rim very strongly / The whole windshield needs
 some faint layer of dirt accumulation/moss etc, like the rest of the ship does, just make sure it doesn't fully obstruct the view (some little dirt is fine, like a real windshield would)"; and "Make it
