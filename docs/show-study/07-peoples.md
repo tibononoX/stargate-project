@@ -30,6 +30,13 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **After the fall**: their treasures are on every market, and smugglers fill their place, with fields, ships and spies of their own (9.01, 9.04, 9.16). One lives on Earth as a rich man and asks for peace (9.07).
 - **A lord's guest**: he eats, praises, gives useful help, and serves someone else (9.06).
 - **Many of one**: the last great lord made copies of himself, who bargain, quarrel, and are killed by one of their own at a laid table (10.04, 10.19).
+- **Ra, by the walls of a cave**: the last days of a dying kind, his body failing, he searched the galaxies for a way not to die. Men were easy to mend, he says himself. A boy walked towards the light while his village ran; he took him, and was king. He had thousands brought
+  by the gate to dig the one mineral all his tools are made of. When Earth rose and buried its gate he forbade reading and writing here, so that no one should remember (Film 1994). Neither the name of his kind nor that of his guards is ever said.
+- **He shows himself, and hides**: a mask that folds away, guards whose beasts' heads do the same, children round him whom nobody will shoot at, a game played while others fight (Film 1994).
+- **Seen without his helmet, a dead guard is a man**, and that ends the faith of thousands in a minute (Film 1994).
+- **The last Ba'al, and the other history**: he goes back to 1939 and keeps the gate from ever reaching America, and the lords never hear of Earth. He beats them one by one with Jaffa to whom he has promised their freedom. Ra, Cronus, Nirrti, Camulus and Yu obey him, Apophis is
+  the last to stand and is killed; Qetesh is his queen, Teal'c his first man. He would take Earth by kindness, for its people fight to the end when they have a reason. His queen wonders how he knows so much, and kills him for it (Continuum).
+- **How the Tok'ra judge**: three hours of chant to tell one prisoner's crimes, his last words, the needle; then the creature is shown in a jar, and the jar thrown down. One of ours stays with the man who wakes (Continuum).
 
 ## The Jaffa
 
@@ -78,6 +85,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | Those of the fire | Once one people with the Ancients; they live on the faith of those who kneel | Their missionary heals the sick, and the sickness comes to those who said no | 9.03, 9.05, 9.10 |
 | The Asgard, at the end | A dying people | They give all they know to those they trust, then blow up their own world | 10.20 |
 | A lost branch of the Asgard | They stayed behind in Pegasus | See [13](13-atlantis-and-its-people.md): not friends | Atl 5.11 |
+- **Why the one people split** (Ark): some would learn by looking, trying and arguing, and hold freedom of mind above all; the others had a faith, and raised armies to wipe out whatever spoke against it. The few could have changed the many with the Ark, and voted no: to take
+  somebody's self away is as bad as killing him. They left in one ship, out of the mountain over their heads, and its fall buried the village. The Ark's maker went back for his notebook, the gate drawn in it: he had the idea the night before. "Millions of years ago" is all the date given.
+- **How that war ends** (Ark): the Ori were dead already, by the weapon sent to them (10.14), but their believers fought on, and one, Adria, drew alone all the strength that had fed many. Once the priests had seen the Ark she was weak enough for one of the Ancients to take her away
+  with her. The book of the faith is kept, without the fires: its soldiers go home to mend it.
+- **Did the Ori send the plague that emptied our galaxy? Never told, asked once.** In 9.05 the sickness of their priests is found very like the one of 6.04; Daniel recalls that the Ancients nearly died of such a one, Vala asks whether the Ori gave it to them, and he answers by a
+  look. Orlin, who was one of the Ancients and is sure, says only that the Ori once tried to wipe them out, before they left (9.10). The stone of 6.22, Jim in 8.18 and Daniel in Atl 1.01 give no cause. No film speaks of a sickness.
 
 ## People taken from Earth
 
@@ -120,6 +133,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | Hebridan, by its castaways | Celts | Richer than we are in ships; two races live there as one, since those others freed them | To go home | 6.18 |
 | Tagrea | Egypt's | Cities, missiles, and no history older than 300 years: they burnt it | To be left alone, say some; to know, say others | 6.20 |
 | P4S-237 | Not told | Miners for a god not seen in generations | Ten sick people not to die next time | 6.21 |
+| Abydos, under Ra | Egypt | No writing; they kneel at his sign; a chief's daughter is given to a guest | Not to be punished; then, not to be slaves | Film 1994 |
 
 ## How a meeting goes
 
