@@ -17,7 +17,7 @@ Part of [KNOWLEDGE](../KNOWLEDGE.md), the way in to all we gathered: find your r
 | [SCENARIOS](../SCENARIOS.md): **patterns of the side stories**, the strongest ideas, the soonest to make | [scenarios/01](../scenarios/01-the-patterns.md) |
 | Every SG-1 episode with a scenario idea: seasons 1 to 3, 4 to 6, 7 to 10 | [scenarios/02](../scenarios/02-seasons-1-to-3.md), [03](../scenarios/03-seasons-4-to-6.md), [04](../scenarios/04-seasons-7-to-10.md) |
 | [SHOW_STUDY](../SHOW_STUDY.md): **the show read whole, by subject**, each fact with its episode (season 1 so far): the gate at work, in trouble; the worlds one by one; dangers, villages, ruins; ships, weapons, devices; peoples; how a mission goes | [show-study/01](../show-study/01-the-gate.md) to [08](../show-study/08-missions.md) |
-| **The strongest finds** of that reading, the soonest to serve first, each with its plan | [show-study/09](../show-study/09-strongest-finds.md) |
+| **What the show has and our game has not**, by subject, how each stands with us, its plan, its size, ten to take first; what the owner already put off. For the owner to choose from | [MISSING_FEATURES](../MISSING_FEATURES.md) |
 | [STORY_STUDY](../STORY_STUDY.md): **how such a story is written**: its engine, shape, openings, clues, wrong explanations, blame | [story-study/01](../story-study/01-the-engine-clues-and-blame.md) |
 | The team, clocks, endings, what fails; **fifteen rules and a blank for our missions** | [story-study/02](../story-study/02-the-team-endings-and-the-game.md) |
 | The 68 standalone episodes, a note on each | [story-study/03](../story-study/03-the-68-one-by-one.md) |
