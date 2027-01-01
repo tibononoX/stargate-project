@@ -199,7 +199,7 @@ impl Flown {
         }
         let first = waits.into_iter().filter(|w| w.0).map(|w| w.2).min();
         let come = [ROUND, ROUND + 1, ROUND + 2].map(|k| self.come(k));
-        let after = self.forest.later();
+        let after = self.forest.afield.later();
         let Some(s) = &mut self.opening.settling else { return };
         #[cfg(target_arch = "wasm32")]
         s.told.beat(&waits, &come);

@@ -85,7 +85,7 @@ pub struct Forest {
     nearest: Vec<f64>,
     wanted: Vec<usize>,
     /// Those farther still, by the tile: seen as dots.
-    afield: crate::afield::Afield,
+    pub(crate) afield: crate::afield::Afield,
     /// Those in the sun's near map, when it is drawn again, by runs; the tiles in its far one.
     shaded: (Vec<(usize, Stood)>, Vec<Stood>, Vec<Run>, Vec<u64>),
     /// How many corners the trees in its near map had, as it was drawn last.
@@ -471,13 +471,6 @@ impl Forest {
     /// Whether some of its far tiles are still to come.
     pub fn waits_afield(&self) -> bool {
         self.afield.waits() || self.things.waits_far()
-    }
-    /// How many tiles of its far trees come after, as the log tells it; nothing where none does.
-    pub(crate) fn later(&self) -> String {
-        match self.afield.later() {
-            0 => String::new(),
-            n => format!(", {n} tiles of its far trees still to come"),
-        }
     }
     pub fn waits_grass(&self) -> bool {
         self.things.waits_grass()

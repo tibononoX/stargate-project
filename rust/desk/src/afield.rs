@@ -524,9 +524,11 @@ impl Afield {
         let there = self.there.len().min(round);
         (there, round - there)
     }
-    /// How many of the tiles within reach are still to come, waited for or not.
-    pub fn later(&self) -> usize {
-        self.spread.unknown() + self.hands.iter().filter(|h| h.1.is_some()).count()
+    /// How many of the tiles within reach are still to come, waited for or not, as the log tells it; nothing where none is.
+    pub fn later(&self) -> String {
+        let n = self.spread.unknown() + self.hands.iter().filter(|h| h.1.is_some()).count();
+        let seen = if self.waits() { ", some of them in the view" } else { "" };
+        if n > 0 { format!(", {n} tiles of its far trees still to come{seen}") } else { String::new() }
     }
     /// Whether some of the tiles waited for are still to come.
     pub fn waits(&self) -> bool {

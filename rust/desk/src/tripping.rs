@@ -377,7 +377,7 @@ impl Flown {
             return Ok(());
         }
         let Some(going) = self.trip.going.take_if(|g| g.there.is_some()) else { return Ok(()) };
-        println!("{}{}", going.told(), self.forest.later());
+        println!("{}{}", going.told(), self.forest.afield.later());
         scene.trip_covers(false);
         scene.trip_white((&card.device, &card.queue), Some(1.0))?;
         self.trip = Trip { comes: going.ship.is_none().then_some(0.0), gone: self.trip.gone + 1, rode: Some(going.took()), fades: Some(going.tunnel), ..Default::default() };
