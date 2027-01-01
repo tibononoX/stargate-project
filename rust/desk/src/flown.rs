@@ -628,7 +628,7 @@ impl Flown {
         if !self.bare {
             // (What the eye sees: its view, and what the ground and the thick woods hide, put in before anything is listed to be drawn.)
             let part = (&"what the eye sees", Instant::now());
-            self.sight.look(&self.at, &self.over.under.chart, &seen, self.over.land.apart(), r);
+            self.sight.look(&self.at, &self.over.under.chart, &seen, self.over.land.apart(), (r, self.one_view()));
             self.forest.occlude(&mut self.sight, &self.over.under.chart, r);
             if self.walking.hollows.within() {
                 self.sight.from_under();

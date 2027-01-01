@@ -1,21 +1,20 @@
 //! What stands round one in a world driven by orders, and in what state, in few words: what the use key would do now, the seat one is in, the jumper's
 //! ramp, door and engine, the gate. What an order changed is told of these (`Drives::states`); `here` tells them with how far each is.
 use forms::jumper::told::into_ship;
-use sim::aboard::{REACH, ShipPart};
+use sim::aboard::ShipPart;
 use sim::craft::{ALL, Craft};
-use sim::dhd_use::{Book, Spot, What, dhd_hint, idle};
-use sim::seated::{flies_from, pilot_of};
+use sim::dhd_use::Book;
+use sim::seated::pilot_of;
 
 use super::by_gate::aside;
 use crate::boarding::parked_of;
-use crate::commands::{dial, named::{seat, whose}};
+use crate::commands::named::{seat, whose};
 use crate::flown::Flown;
+use crate::watched::doing::not_flown;
+pub use crate::watched::doing::{gate, looked, named, use_key};
 
 /// A thing by its name, and how it is.
 pub type State = (String, String);
-
-/// How far off what F does not reach is still told, m.
-const SEEN: f64 = 12.0;
 
 /// All that an order may have changed: what one does, what the use key would do, the jumper's parts, the gate.
 pub fn states(f: &Flown) -> Vec<State> {
@@ -105,9 +104,6 @@ fn doing(f: &Flown) -> String {
         },
     }
 }
-fn not_flown(craft: Craft, k: usize) -> String {
-    if flies_from(craft, k) { String::new() } else { format!(", from which {} is not flown", craft.spec().name) }
-}
 /// Which part of a ship one stands in, on foot.
 pub(super) fn room(f: &Flown, craft: Craft) -> Option<&'static str> {
     let (p, inside) = f.vessel(craft)?;
@@ -162,71 +158,6 @@ fn going([at, to]: [f64; 2], names: [&str; 4]) -> String {
     };
     names[k].into()
 }
-/// The gate, where one's gate stands.
-pub fn gate(f: &Flown) -> Option<String> {
-    let d = f.gated.as_ref().and_then(|g| g.dialled.as_ref()).filter(|_| f.over.under.chart.at_gate)?;
-    let phase = d.machine.gate(d.here).map_or("idle".into(), |g| {
-        let lit = if g.dialed.is_empty() && g.chevrons == 0 { String::new() } else { format!(", {} symbols, {} chevrons lit", g.dialed.len(), g.chevrons) };
-        format!("{:?}{lit}", g.phase).to_lowercase()
-    });
-    Some(phase + &d.leads().map_or(String::new(), |l| format!(", to {}{}", dial::name(&d.machine, l.planet), if l.ready { ", ready to go through" } else { "" })))
-}
-
-/// The use key by its name, what it would do now, on foot, and how far off that is, m. None: not on foot.
-pub fn use_key(f: &Flown) -> Option<(String, String, Option<f64>)> {
-    if !f.walks || f.seated || f.trip.going() || f.boarding.as_ref().is_some_and(|b| b.sitting.is_some()) {
-        return None;
-    }
-    let (does, off) = match looked(f) {
-        Some((part, off)) if off <= REACH => (acts(f, part), Some(off)),
-        looked => match (dhd(f), looked) {
-            (Some(does), _) => (does, None),
-            (_, Some((part, off))) => (format!("nothing: {} is too far, {REACH:.0} m at the most", named(f.craft(), part)), Some(off)),
-            _ => ("nothing in reach".into(), None),
-        },
-    };
-    Some((ui::controls::key_name(&f.controls.own[0], &Default::default()), does, off))
-}
-/// What of the ship at hand is in the middle of the view, and how far off, m.
-pub fn looked(f: &Flown) -> Option<(ShipPart, f64)> {
-    f.boarding.as_ref()?.looked(f.looks_in()?, SEEN).map(|m| (m.what, m.off))
-}
-pub fn named(craft: Craft, part: ShipPart) -> String {
-    let door = |k: usize| whose(craft) + craft.rooms().map_or(["ramp", "door"][k], |r| r.doors[k].name);
-    match part {
-        ShipPart::Ramp => door(0),
-        ShipPart::Door => door(1),
-        ShipPart::Place(k) => seat(craft, k),
-        ShipPart::Hood | ShipPart::Starter => {
-            whose(craft) + craft.rooms().and_then(|r| r.start).map_or("hood", |s| if part == ShipPart::Hood { s.hood.name } else { s.name })
-        }
-    }
-}
-/// What the key does to a part of the ship at hand within reach.
-fn acts(f: &Flown, part: ShipPart) -> String {
-    match part {
-        ShipPart::Place(k) => format!("sit in {}{}", seat(f.craft(), k), not_flown(f.craft(), k)),
-        part => f.boarding.as_ref().map_or("", |b| b.says(part)).to_lowercase(),
-    }
-}
-/// What it does at the DHD, one within its reach.
-fn dhd(f: &Flown) -> Option<String> {
-    let aimed = f.dhd_aimed()?;
-    let g = f.gated.as_ref()?;
-    let dhd = g.dhd.as_ref()?;
-    let free = g.dialled.as_ref().is_none_or(|d| idle(d.machine.gate(d.here).as_ref()));
-    Some(match dhd_hint(!f.walking.behind(), free, aimed).what {
-        What::UseDhd => "use the DHD".into(),
-        What::AddressBook => "open the address book".into(),
-        What::RedButton => "press the DHD's dome".into(),
-        What::Symbol => match aimed {
-            Some(Spot::Key(k)) => format!("press the DHD's {}", dhd.keys.get(k).map_or("key".into(), |k| k.glyph.letter.to_string())),
-            _ => "press a DHD's key".into(),
-        },
-        What::Mouse => "nothing pressed; held, the mouse free over the DHD".into(),
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

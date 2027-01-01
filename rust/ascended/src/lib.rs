@@ -1,5 +1,6 @@
 //! The Ascended Editor (docs/ASCENDED_EDITOR_PLAN.md; rust/docs/systems/the-ascended-editor.md): the owner's own program that runs the Rust
 //! game inside, through `desk` as a library, to see and set what it makes. Never shipped, served nor installed.
+pub mod by_hand;
 pub mod aim;
 pub mod bounded;
 pub mod brought;

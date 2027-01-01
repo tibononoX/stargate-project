@@ -71,7 +71,7 @@ pub struct Spread {
     around: Option<Around>,
     /// The tiles within reach, the nearest first.
     round: Vec<Tile>,
-    /// Which of them the one view waited for (`Haste::OneView`) cannot hold: neither asked for nor waited for. None: all are.
+    /// Which of them the one view waited for (`Sight::alone`) cannot hold: neither asked for nor waited for. None: all are.
     aside: Vec<bool>,
     /// Those whose job fell once.
     fallen: Fallen<Tile>,
@@ -114,6 +114,14 @@ impl Spread {
     /// The tiles within reach, the nearest first.
     pub fn round(&self) -> &[Tile] {
         &self.round
+    }
+    /// How many of them are waited for: all, or those alone that the one view may hold.
+    pub fn awaited(&self) -> usize {
+        self.round.len() - self.aside.iter().filter(|aside| **aside).count()
+    }
+    /// How many of them are neither there nor being made, waited for or not.
+    pub fn unknown(&self) -> usize {
+        self.round.iter().filter(|t| !self.known.contains(t)).count()
     }
     pub fn holds(&self, t: Tile) -> bool {
         self.around.as_ref().is_some_and(|a| a.holds(t))
