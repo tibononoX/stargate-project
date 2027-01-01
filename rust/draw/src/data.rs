@@ -136,9 +136,7 @@ impl Data {
             pictures.insert(name.to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension, ..Default::default() }));
         }
         // (The rocks' grain: a point each, till it is given, `Scene::grain`.)
-        for name in crate::strewn::GRAIN {
-            pictures.insert(name.to_string(), crate::strewn::block(device, queue, name, 1, &[&[0; 4]]));
-        }
+        crate::strewn::no_grain(device, queue, &mut pictures);
         no_rings(device, &mut pictures);
         Ok(Data { buffers, pictures, airs, dotted: dotted.layers, samplers: samplers(device), pieces, grid, index, walls, bytes })
     }
