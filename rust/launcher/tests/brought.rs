@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use launcher::brings::{Fault, Piece, Site, Way, asked, bring};
 use launcher::home::{GAME, Game, Home, LAUNCHER};
-use launcher::list::{Branch, Signed, Told, held, plain};
+use launcher::list::{Branch, Kind, Signed, Told, held, plain};
 use launcher::sums;
 use launcher::work::{At, Do, Say, State, Work, offered, removed};
 use serde_json::{Value, json};
@@ -327,18 +327,7 @@ fn a_file_held_a_moment_by_another_is_waited_for() {
 
 /// The thread that does it all: what it told the window, its last state.
 fn worked(site: &Arc<Ours>, key: &Key, home: &Home, own: PathBuf, does: &[Do]) -> (Vec<At>, State, bool) {
-    let work = Work {
-        home: home.clone(),
-        site: Arc::new(Shared(site.clone())),
-        key: key.1.clone(),
-        own,
-        marked: false,
-        renewed: None,
-        with: vec![],
-        way: Arc::new(hurried()),
-        able: true,
-        state: State::default(),
-    };
+    let work = working(site, key, home, own);
     let (send, asked) = std::sync::mpsc::channel();
     does.iter().for_each(|d| send.send(d.clone()).expect("heard"));
     drop(send);
@@ -354,6 +343,21 @@ fn worked(site: &Arc<Ours>, key: &Key, home: &Home, own: PathBuf, does: &[Do]) -
         }
     });
     said.into_inner().expect("free")
+}
+fn working(site: &Arc<Ours>, key: &Key, home: &Home, own: PathBuf) -> Work {
+    Work {
+        home: home.clone(),
+        site: Arc::new(Shared(site.clone())),
+        key: key.1.clone(),
+        own,
+        marked: false,
+        renewed: None,
+        updates: false,
+        with: vec![],
+        way: Arc::new(hurried()),
+        able: true,
+        state: State::default(),
+    }
 }
 
 #[test]
@@ -402,7 +406,59 @@ fn a_new_launcher_that_cant_be_opened_leaves_the_old_one() {
     assert_eq!((s.at, over, std::fs::read(&own).expect("there")), (At::Ready, false, b"this launcher".to_vec()));
 }
 
-/// The launcher stays, and looks for what came out meanwhile: the game of one's next Play is the newest.
+/// Told, and no more, till the player asks for it: the game here is played meanwhile, mended by itself as it is.
+#[test]
+fn an_update_is_told_and_waits_for_the_player() {
+    let (key, site, place) = (Key::new(), Arc::new(Ours::new()), Place::new("told"));
+    let own = place.0.launcher();
+    std::fs::write(&own, b"this launcher").expect("written");
+    let (sound, more) = (noise(9, 30_000), noise(10, 30_000));
+    site.gives(&key, 1, 10, vec![site.file(GAME, b"MZ one"), site.file("s", &sound)]);
+    let (_, s, _) = worked(&site, &key, &place.0, own.clone(), &[]);
+    assert_eq!((s.at, s.next), (At::Ready, None), "the first one comes by itself: it was installed for that");
+    site.gives_with(&key, Branch::Live, 2, 20, vec![site.file(GAME, b"MZ two"), site.file("s", &more)], vec![site.file(LAUNCHER, b"no program at all")]);
+    site.gave();
+    let versions = |s: &State| [&s.release, &s.next].map(|r| r.as_ref().map(|r| r.0.clone()));
+    let (went, s, _) = worked(&site, &key, &place.0, own.clone(), &[Do::Look]);
+    assert_eq!((went.contains(&At::Coming), site.gave()), (false, 0), "nothing of it is brought, the launcher's neither");
+    assert_eq!((&s.at, &s.word, versions(&s)), (&At::Ready, &None, [Some("0.1.0".into()), Some("0.2.0".into())]));
+    // Its changelog: of a list that has none, this one alone; of one that has, every version, a kind of later taken for new.
+    assert_eq!(s.next.map(|n| n.2.iter().map(|v| (v.version.clone(), v.news.len())).collect::<Vec<_>>()), Some(vec![("0.2.0".to_string(), 1)]));
+    let kinds = serde_json::from_value::<Vec<Kind>>(json!(["new", "smoother", "fixed", "of later"])).expect("read");
+    assert_eq!(kinds, [Kind::New, Kind::Smoother, Kind::Fixed, Kind::New]);
+    // A file of the one here gone: it comes back, of the same release.
+    std::fs::remove_file(place.game().folder(1).join("s")).expect("gone");
+    let (_, s, _) = worked(&site, &key, &place.0, own.clone(), &[]);
+    assert_eq!((&s.at, place.read(1, "s") == sound, versions(&s)[1].is_some()), (&At::Ready, true, true));
+    // The site has it no more: only the update is left to take.
+    std::fs::remove_file(place.game().folder(1).join("s")).expect("gone");
+    let old = site.file("s", &sound)["packed"]["sum"].as_str().expect("a sum").to_string();
+    site.files.lock().expect("free").remove(&old);
+    let (_, s, _) = worked(&site, &key, &place.0, own.clone(), &[]);
+    assert!(matches!(s.at, At::Stuck(_)) && s.next.is_some(), "{s:?}");
+    let (_, s, over) = worked(&site, &key, &place.0, own.clone(), &[Do::Update]);
+    assert_eq!((&s.at, versions(&s), over), (&At::Ready, [Some("0.2.0".into()), None], false));
+    assert!(place.read(2, "s") == more && !place.game().folder(1).exists());
+
+    // Left open, it asks now and then, and says only what is new.
+    let mut work = working(&site, &key, &place.0, own);
+    work.state.at = At::Ready;
+    let said = Mutex::new(Vec::new());
+    let hears = |s: Say| said.lock().expect("free").push(s);
+    work.glances(&hears);
+    assert_eq!(said.lock().expect("free").len(), 0);
+    site.gives(&key, 3, 30, vec![site.file(GAME, b"MZ three")]);
+    work.glances(&hears);
+    work.glances(&hears);
+    assert_eq!((said.lock().expect("free").len(), versions(&work.state)[1].as_deref()), (1, Some("0.3.0")));
+    // The site lost in the middle of it: the one here is played, the update is still there to ask for.
+    site.cuts.store(u32::MAX, Ordering::Relaxed);
+    site.gives(&key, 3, 30, vec![site.file(GAME, &noise(11, 9000))]);
+    let (_, s, _) = worked(&site, &key, &place.0, place.0.launcher(), &[Do::Update]);
+    assert_eq!((&s.at, s.word.is_some(), versions(&s)), (&At::Ready, true, [Some("0.2.0".into()), Some("0.3.0".into())]));
+}
+
+/// The launcher stays, and looks for what came out meanwhile.
 #[test]
 fn a_game_that_ends_gives_the_launcher_back() {
     let (key, site, place) = (Key::new(), Arc::new(Ours::new()), Place::new("played"));
@@ -439,7 +495,7 @@ fn live_and_dev_are_two_games_in_one_place() {
     assert_eq!(place.0.branch(), Branch::Dev, "the one played is the one opened the next time");
     // A new Dev lets go of the old Dev alone; with no network, Live is there still.
     site.gives_with(&key, Branch::Dev, 10, 60, vec![site.file(GAME, b"MZ newer")], vec![]);
-    worked(&site, &key, &place.0, own.clone(), &[]);
+    worked(&site, &key, &place.0, own.clone(), &[Do::Update]);
     assert!(!place.0.game(Branch::Dev).folder(9).exists() && place.0.game(Branch::Dev).folder(10).exists());
     site.told.lock().expect("free").take();
     let (_, s, _) = worked(&site, &key, &place.0, own.clone(), &[Do::Turn(Branch::Live)]);

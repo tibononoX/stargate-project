@@ -1,6 +1,6 @@
 # The show, read whole: peoples and powers
 
-A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Who ruled what, era by era: [LORE_FACTIONS](../LORE_FACTIONS.md).
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era: [LORE_FACTIONS](../LORE_FACTIONS.md).
 
 ## The Goa'uld
 
@@ -11,12 +11,24 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Who 
 - **They warn one another**: a great sign on a wall means poisoned ground, turn back (1.20).
 - **They plan ahead with patience**: a whole village killed so that a child would be taken home (1.15).
 - **The host is still in there**: a few words, when the other is weak (1.22). With training one can keep a part of oneself (1.10).
+- **Their order is a balance**: two ships lost, and a lord's rivals take his worlds within months (2.08, 2.18). Another always follows, often worse: Sokar, whom the others had thrown down long ago (2.18).
+- **They keep their own law** against a child of two hosts, for it would know everything (2.09). A hunter is sent after those who betray (2.02).
+- **Some gather an army in secret** from guards of several lords (2.22).
+- **They meet and sign**: three lords come to the very planet they speak of, unarmed, by turns rude and courteous. A list of worlds nobody may attack, as long as those never grow into a danger; any of its people caught elsewhere are fair prey (3.03).
+- **They are some dozens of lords** over thousands of their kind (3.02). One lived among us, as the head of a small sect, in a big house with tunnels (3.02).
+- **They are afraid of one place**, and forbid its name (3.20).
+- **They meet where no weapon can be carried**, and a prisoner is the gift one brings (4.14). One believed dead comes out of a jar, and is not out of date for long (4.13).
+- **Seven at one table, and who has wronged whom**: gifts that burst, a treaty broken at its own feast, a servant who chats to learn. They vote (5.15, 5.16). Their servants hear all, since nobody looks at a servant.
+- **One who was cast out a thousand years ago comes back**, and even they fear him (5.16, 5.22).
 
 ## The Jaffa
 
 - Soldiers from father to son. A boy receives his first parasite in a tent, by a priest, when he comes of age; from then he cannot live without one, heals fast and grows old very slowly: 133, and still a fighter (1.12).
 - **A master** teaches the young; many doubt in silence (1.12). **A traitor's** house is burnt and marked, his family put out of the town (1.12).
 - They carry a sign on the forehead, one in gold for the first among them. They pass the alarm by horn (1.12).
+- **Some can hear what they carry**, in a deep sleep near death: a doubtful news, and dear (4.04). **Their secret camp is a place of tents**, and someone in it talks (4.14).
+- **A refuge called Sanctuary**, men of many lords who were enemies. They want food and what they call true weapons, and laugh at ours until a rope is cut at seventy paces (5.18).
+- **Whoever wishes to lead can be challenged**, to the death (5.18). The chief who asked for one more sacrifice was himself a lord in disguise.
 
 ## Those who are stronger than both
 
@@ -27,6 +39,19 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Who 
 | The Tollan | No animals left on their world; even the beds adjust to the sleeper | They ask questions and answer none: a gift of power once made their neighbours destroy themselves, and their own world with it | 1.17 |
 | Four races of long ago | They met in one hall, each with its writing | They made a language of matter itself | 1.11 |
 | The one in the sea | Alone, under water | He takes what he wants to know, then is ashamed | 1.13 |
+| The Tok'ra | Few, hunted, in tunnels they can make vanish; each shares a body with someone who agreed, and both speak in turn; about two hundred years | They take one's weapons, ask what one can bring, and keep those who know too much until they have moved | 2.02, 2.11, 2.12, 2.18 |
+| The Asgard, met | Small, grey; their hall is in another galaxy | They talk to those who came by themselves; they help, and promise little | 2.06, 2.15 |
+| The spirits | In animals' shapes, over a people they once freed | They test a word given, then judge | 2.13 |
+| The Ancients | Gone; built the gates; their rooms still work | Through what they left | 2.15 |
+| The Tollan, settled | A few light buildings, lawns, a court where three judge | They hear both sides, and still will not share a weapon with those who saved them | 3.15 |
+| The Asgard, pressed | At home they have a worse enemy, and bluff here | A protection is a treaty, no more; they ask for help in return | 3.03, 3.22 |
+| The one at Kheb | Alone, in a light | Riddles; boots off, weapons outside | 3.20 |
+| The giants | In a cavern | One question | 3.21 |
+| The Aschen | A rich people, calm, without humour | They give everything and ask nothing; ten years later one sees what it was for | 4.16 |
+| A people of signals | A ruin that is not one | They take our probe for an attack, and answer | 4.20 |
+| The water | A whole sea | It wants its own back, and then lets go | 4.07 |
+| The one on the mountain of ruins | One of those who have gone beyond, punished to stay near what she taught a people | She helps too much, and the others come as a storm | 5.03 |
+| The Asgard | Fewer and weaker than they say: each is a copy of a copy, for a thousand years | An ancestor in the ice, and time | 5.22 |
 
 ## People taken from Earth
 
@@ -39,6 +64,26 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Who 
 | Cimmeria | The North | Thor watches | A good season | 1.10 |
 | The Byrsa | Two old languages mixed | The one who was wronged is the judge; no one is left behind | Justice, and to be left alone | 1.16 |
 | The cave dwellers | Not told | Obey the one who came from the gate | Shade | 1.06 |
+| Under the Taldor | Not told | One sentence, for life, for whoever helps a wrongdoer | To be left alone | 2.03 |
+| The gardeners | Not told | Obey the keeper | To wake up | 2.04 |
+| The miners | Not told | So much ore a day, or no food | An end to it | 2.05 |
+| The Salish | North America | Take only what the river brings | That a word be kept | 2.13 |
+| Madrona | Not told | Guard the stone | Their weather | 2.14 |
+| The white people | Not from Earth; no speech | Do as the visitor does | Nothing; they fall ill | 2.19 |
+| Orban | Mexico | One child learns for all | To know more, quickly | 3.05 |
+| The village of demons | The Christian North | Some are given so that the others live | To be taken away from there | 3.08 |
+| Edora | Not told | A hundred days of mourning, then one may marry again | To keep their fields | 3.17 |
+| Bedrosia and its enemy | Not told | One must believe the right story of where people come from | To win | 3.19 |
+| The cave people | Not told | | To stay hidden from a beast | 3.18 |
+| Euronda | Not told | They did away with those who were not like them | To win the war they began | 4.02 |
+| The Enkarans | Not told | They can live under one kind of sky alone | To keep the new home | 4.09 |
+| The dome | Not told | Below, people who are proud to serve and were given false names | To keep warm, and nobody to know at what price | 4.10 |
+| Juna | Not told | They buried nothing of what they were told to bury | Never to be freed again | 4.21 |
+| K'Tau | The north | They feed their gods' gate with fruit, and split in two when the sky reddens | To be forgiven | 5.05 |
+| The slaves' market | Not told | Once slaves of lord and beast, now masters | To sell | 5.07 |
+| Volia | Celts | Farmers who do not know they once had cities | More land, more harvest | 5.10 |
+| Latona | Not told | No money, no locks, no weapon; a guardian nobody has looked at in three centuries | To be left to think | 5.20 |
+| Kelowna | Not told | One of three great powers, each afraid | To be first | 5.21 |
 
 ## How a meeting goes
 
@@ -48,3 +93,5 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Who 
 - **Their rule solves the matter**, not ours: the older law (1.04), the judge who forgives (1.16).
 - **They remember**: worlds once helped offer a home to ten strangers (1.17). A friend's world sends a visitor to the base (1.17).
 - What they have to give is small and useful: a plant that dulls pain (1.04), fields (1.17), an address.
+- **They pay for what others like you did**: thieves in the same clothes (2.14), a guard broken by us (2.06).
+- More on them, and on how trust is won: [10](10-ordinary-people.md).
