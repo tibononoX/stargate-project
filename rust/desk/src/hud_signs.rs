@@ -61,6 +61,8 @@ pub enum Sign {
     Night,
     /// The ship itself; what is set of it on its own screen: its engine, its headlight, its lights, those overhead, at its sides, of its desk, of its pods; a door, a hatch.
     Ship,
+    /// How it stands: a gauge.
+    Gauge,
     Engine,
     Headlight,
     Lights,
@@ -82,7 +84,7 @@ use core::f64::consts::{PI, TAU};
 const ALL: [f64; 2] = [0.0, TAU];
 
 impl Sign {
-    pub const EVERY: [Sign; 46] = [
+    pub const EVERY: [Sign; 47] = [
         Sign::Far,
         Sign::Round,
         Sign::Day,
@@ -120,6 +122,7 @@ impl Sign {
         Sign::Slower,
         Sign::Night,
         Sign::Ship,
+        Sign::Gauge,
         Sign::Engine,
         Sign::Headlight,
         Sign::Lights,
@@ -188,6 +191,7 @@ impl Sign {
             Sign::Slower => &[Line(&[[4.6, -4.2], [0.4, 0.0], [4.6, 4.2]]), Line(&[[-0.8, -4.2], [-5.0, 0.0], [-0.8, 4.2]])],
             Sign::Night => &[Arc([0.0, 0.0], 5.2, [0.9, TAU - 0.9], 0.0), Arc([3.9, 0.0], 4.1, [0.5 * PI + 0.45, 1.5 * PI - 0.45], 0.0)],
             Sign::Ship => &[Line(&[[-5.2, -3.0], [2.2, -3.0], [5.2, -1.2], [5.2, 1.2], [2.2, 3.0], [-5.2, 3.0], [-5.2, -3.0]]), Line(&[[-0.8, -3.0], [-0.8, 3.0]])],
+            Sign::Gauge => &[Arc([0.0, 1.2], 5.4, [PI, TAU], 0.0), Line(&[[0.0, 1.2], [2.8, -2.0]]), Line(&[[-5.4, 1.2], [-5.4, 2.8]]), Line(&[[5.4, 1.2], [5.4, 2.8]])],
             Sign::Engine => &[
                 Line(&[[-5.2, -3.0], [-0.8, -3.0], [2.2, -1.5], [2.2, 1.5], [-0.8, 3.0], [-5.2, 3.0], [-5.2, -3.0]]),
                 Line(&[[3.8, -1.5], [6.0, -2.3]]),

@@ -20,7 +20,7 @@ The owner's question. All of this is computed already ([part 6](06-layers.md)); 
 
 - **Its card, whole**: size, mass, pull, day, year, air, warmth, moons, rings, people [C: `system.rs` `figures`].
 - **Its eleven layers**, at the map's own cells: some 120 km a cell whole, down to 0.5 km near (world 3000 [D, sum]).
-- **Its sights**: the greatest few of each of fifteen kinds, with their size: "volcano, burning, 4,810 m" [C: `tiles/sights.rs`].
+- **Its sights**: the greatest few of each of fifteen kinds, and a few caves since 2027-01-01 (to be hidden again till one has been there, if a scan is to tell less), with their size: "volcano, burning, 4,810 m" [C: `tiles/sights.rs`].
 - **Where its gate stands**, if it has one.
 - **Its weather now**, and its seasons by the clock.
 - **What would harm a person**, and where one may set down.

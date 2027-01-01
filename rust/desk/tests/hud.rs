@@ -114,8 +114,8 @@ fn hovering(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &As
     (hover, hovered)
 }
 
-/// The displays' own keys at the controls: where to go out of the pillar, its rows (`out/hud-flight-go.rgba`), a row picked, which puts it away; the jumper's own with it
-/// (`-ship`); all of them put away by the one key, and back.
+/// The displays' own keys at the controls: where to go out of the pillar, its rows (`out/hud-flight-go.rgba`), a row picked, which puts it away; the ship's display, which puts
+/// it away (`-ship`); put away by the one key, and back.
 fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
     let out = |f: &Flown| f.hud_out().map(|v| v > 0.99);
     f.hud_act(Act::One(0));
@@ -128,9 +128,9 @@ fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
     f.hud_act(Act::One(1));
     f.hud_hurry(1.0);
     pictured(card, pool, (f, s), "flight-ship");
-    println!("both displays out: {:?}, laid in {:?}; {} m up, told: {}", f.hud_out(), f.hud_took(), f.ship.as_ref().unwrap().high.unwrap_or(f64::NAN), f.hud_said());
-    assert_eq!(out(f), [true, true, false], "two out");
-    for there in [[false; 3], [true, true, false]] {
+    println!("the ship's display out: {:?}, laid in {:?}; {} m up, told: {}", f.hud_out(), f.hud_took(), f.ship.as_ref().unwrap().high.unwrap_or(f64::NAN), f.hud_said());
+    assert_eq!(out(f), [false, true, false], "one side puts the other away");
+    for there in [[false; 3], [false, true, false]] {
         // (Tapped: let go before the ring comes.)
         f.hud_act(Act::Key(true));
         f.hud_act(Act::Key(false));
@@ -138,28 +138,24 @@ fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
         pictured(card, pool, (f, s), "flight-ship");
         assert_eq!(out(f), there, "its key tapped");
     }
-    f.hud_act(Act::One(1));
+    f.hud_act(Act::One(0));
+    f.hud_hurry(1.0);
+    pictured(card, pool, (f, s), "flight-go");
     f.hud_act(Act::Do);
     f.hud_hurry(1.0);
     pictured(card, pool, (f, s), "flight");
     assert_eq!(out(f), [false; 3], "a place picked, the list gone by itself");
 }
 
-/// The ship's own screen, the first row of its options (`out/hud-flight-deck.rgba`): its list over them, its map drawn of its model; its cockpit put out and lit again, its door opened, its engine
-/// asked for twice; out of a list and then of the screen by the back key.
+/// The ship's own screen, the second page of its display (`out/hud-flight-deck.rgba`): its list, its map drawn of its model; its cockpit put out and lit again, its door opened, its engine
+/// asked for twice; out of a list and then to the first page by the back key; its settings, the third (`-set`).
 fn own_screen(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
     use desk::displays::deck::Row;
-    // (Along its lists, as many as there are now, till its options are laid, their first row in hand.)
-    f.hud_act(Act::One(0));
-    for _ in 0..8 {
-        f.hud_hurry(1.0);
-        pictured(card, pool, (f, s), "flight-deck");
-        if f.hud_list().1 == Some("Ship") {
-            break;
-        }
-        f.hud_act(Act::Tab(1));
-    }
-    f.hud_act(Act::Do);
+    f.hud_act(Act::One(1));
+    // (Out first: as it comes it is at its first page.)
+    f.hud_hurry(1.0);
+    pictured(card, pool, (f, s), "flight-ship");
+    f.hud_act(Act::Tab(1));
     for _ in 0..2 {
         f.hud_hurry(1.0);
         pictured(card, pool, (f, s), "flight-deck");
@@ -183,7 +179,9 @@ fn own_screen(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
     does(f, &[Act::Up, Act::Up, Act::Do]);
     assert!(f.hud_deck().2 == Row::Engine && f.ship.as_ref().unwrap().flying.ship.on, "off the ground, its engine is asked for twice");
     does(f, &[Act::Down, Act::Down, Act::Right, Act::Back]);
-    does(f, &[Act::One(0)]);
+    does(f, &[Act::Tab(1), Act::Tab(1)]);
+    assert!(f.hud_deck().0 < 0.99 && f.hud_out()[1] > 0.99, "its settings: {:?}", f.hud_deck());
+    does(f, &[Act::Back, Act::Back]);
     f.hud_hurry(2.0);
     pictured(card, pool, (f, s), "flight");
     assert!(f.hud_deck().0 == 0.0 && !f.hud_deck().1 && f.hud_out() == [0.0; 3], "put away: {:?} {:?}", f.hud_deck(), f.hud_out());

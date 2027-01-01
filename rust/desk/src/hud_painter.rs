@@ -411,10 +411,11 @@ impl Painter {
     pub fn dimmed_by(&mut self, from: usize, by: &dyn Fn([f64; 2]) -> f64) {
         for k in from..self.marks.len() {
             let [x0, y0, x1, y1] = self.marks[k][0].map(f64::from);
-            // (A ring is held by its middle, a letter by its corner and how large it is.)
+            // (A ring is held by its middle, a letter by its corner and how large it is, a picture by three of its corners: between the two that are across from each other.)
             let at = match self.marks[k][3][0] as u32 {
                 8 => [x0, y0],
                 1 | 9 => [x0 + 0.5 * x1, y0 + 0.5 * y1],
+                3 | 6 => [0.5 * (x1 + f64::from(self.marks[k][1][0])), 0.5 * (y1 + f64::from(self.marks[k][1][1]))],
                 _ => [0.5 * (x0 + x1), 0.5 * (y0 + y1)],
             };
             let by = by(at) as f32;
@@ -633,6 +634,9 @@ mod tests {
         p.marks.push([[600.0, 100.0, 8.0, 10.0], [0.0; 4], [1.0; 4], [1.0, HALO, 0.0, 0.0]]);
         p.line([600.0, 100.0], [610.0, 100.0], &Pen::of(BLUE, 1.0, 2.0));
         p.line([100.0, 100.0], [110.0, 100.0], &Pen::of(BLUE, 1.0, 2.0));
+        p.picture([[100.0, 100.0], [300.0, 100.0], [100.0, 300.0]], ([0.0; 2], [1.0; 2]), 1.0);
+        p.dimmed_by(3, &|w| if w == [200.0, 200.0] { 1.0 } else { 0.0 });
+        assert_eq!(p.marks.pop().map(|m| m[2][0]), Some(1.0), "a picture by its own middle, not its top's");
         p.dimmed_by(0, &|w| if w[0] > 500.0 { 0.25 } else { 1.0 });
         assert_eq!([0, 1, 2].map(|k| p.marks[k][2][3]), [0.5, 0.5, 1.0]);
         p.dimmed(2, 0.25);

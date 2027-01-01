@@ -1,13 +1,16 @@
-//! THE JUMPER: the display on its glass's right that shows it as it is (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md,
+//! THE JUMPER: the display on its glass's right, its first page, that shows it as it is; the others, `pages.rs` (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md,
 //! step 3; the mockup's `shipOut`): itself in light from right behind, its nose always ahead, leaning as one steers, its ramp, its pods and its lights as they are; under it what can be turned on or off,
 //! each with its key and why it stands as it does; the one in hand pointed at on it. Nothing here asks the computer for memory.
 use core::fmt::Write;
 
+pub mod options;
+pub mod pages;
 pub mod plated;
+pub mod settings;
 
 use sim::craft::Craft;
 
-use super::called::eased;
+use super::called::{eased, gone};
 use super::hand::{Hand, Icon, Look, P2, Say, mix, soft};
 use super::sheet::ship_spine;
 use super::small::{Room, Ship, Small, V3, View, light, times, turns};
@@ -15,7 +18,10 @@ use super::{Told, come, said};
 use crate::hud_edge::Mode;
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, LIGHT, PALE, WHITE, Words};
 use crate::hud_signs::Sign;
+use pages::{PAGES, SETTINGS, STATUS};
 
+/// One of its pages goes, and another comes, in so long, s.
+const TURNS: f64 = 0.16;
 const WIDE: f64 = 196.0;
 /// Where its picture is laid; where its rows are, each so far under the last.
 const AT: P2 = [1150.0, 322.0];
@@ -58,10 +64,21 @@ impl Parts {
     }
 }
 
-/// What the display keeps: the row in hand, how far the hand's band has come to it, how far it leans with what is asked
+/// What of it a place of the sheet is on: a page's sign; of the first page, a part; of the settings, one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Spot {
+    Page(usize),
+    Part(usize),
+    Set(usize),
+}
+/// What the display keeps: the page it is on, how much of each is there, its settings, the sign the cursor is on; of the first page the row in hand, how far the hand's band has come to it, how far it leans with what is asked
 /// of it (its nose up, to the right, its roll; each -1 to 1); its engine and its lights as they come up.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct State {
+    pub page: usize,
+    there: [f64; PAGES.len()],
+    pub set: settings::State,
+    pub tip: Option<usize>,
     pub hand: usize,
     lit: f64,
     lean: V3,
@@ -74,8 +91,26 @@ pub struct State {
     pub hatch: bool,
 }
 impl State {
-    /// What Enter does to the part in hand, as the hints say it.
+    /// Called: on its first page.
+    pub fn called(&mut self) {
+        (self.page, self.there) = (STATUS, [1.0, 0.0, 0.0]);
+    }
+    /// Another page: the next, or the one before.
+    pub fn aside(&mut self, by: isize) {
+        self.turned_to(self.page.saturating_add_signed(by));
+    }
+    pub fn turned_to(&mut self, k: usize) {
+        self.page = k.min(PAGES.len() - 1);
+    }
+    /// How much of a page is there: the one left is gone before the next comes.
+    pub fn shows(&self, page: usize) -> f64 {
+        soft(2.0 * self.there[page] - 1.0)
+    }
+    /// What Enter does to what is in hand, as the hints say it.
     pub fn does(&self) -> &'static str {
+        if self.page == SETTINGS {
+            return "Change it";
+        }
         match (self.hand, self.ramp > 0.0) {
             (ENGINE, _) => engine_does(self.engine),
             (LIGHTS, _) => "Lights",
@@ -107,11 +142,26 @@ impl State {
         self.parts[0]
     }
     pub fn on(&mut self, by: isize) {
+        if self.page == SETTINGS {
+            return self.set.on(by);
+        }
         self.hand = self.hand.saturating_add_signed(by).min(NAMES.len() - 1);
+    }
+    /// What the cursor points at taken in hand.
+    pub fn pointed(&mut self, s: Spot) {
+        match s {
+            Spot::Part(i) => self.hand = i,
+            Spot::Set(i) => self.set.hand = i,
+            Spot::Page(_) => {}
+        }
     }
     /// `asks`: what its pilot asks of its turning now (its nose up, to the right, its roll; each -1 to 1).
     pub fn step(&mut self, dt: f64, parts: &Parts, asks: V3) {
         self.lit = eased(self.lit, self.hand as f64, dt, 0.045);
+        for (k, v) in self.there.iter_mut().enumerate() {
+            *v = gone(*v, if k == self.page { 1.0 } else { 0.0 }, dt, TURNS);
+        }
+        self.set.step(dt);
         (self.ramp, self.waits, self.engine) = (parts.ramp[1], parts.waits, parts.engine);
         self.lean = [0, 1, 2].map(|k| eased(self.lean[k], asks[k].clamp(-1.0, 1.0), dt, SOON));
         let on = |v: bool| f64::from(u8::from(v));
@@ -122,8 +172,25 @@ impl State {
 pub fn engine_does(on: bool) -> &'static str {
     if on { "Engine off" } else { "Engine on" }
 }
-/// The row a place of the sheet is on.
-pub fn row_at([x, y]: P2) -> Option<usize> {
+/// What of it a place of the glass is on. (The systems' own: `deck/glass.rs`.)
+pub fn at(s: &State, p: P2) -> Option<Spot> {
+    let of = || match s.page {
+        STATUS => row_at(p).map(Spot::Part),
+        SETTINGS => settings::at(&s.set, p).map(Spot::Set),
+        _ => None,
+    };
+    pages::at(p).map(Spot::Page).or_else(of)
+}
+/// Where it lies on the glass, a box round it, on its first page or on its settings.
+pub fn round(s: &State) -> [f64; 4] {
+    let right = ship_spine(330.0) + 20.0;
+    if s.page == SETTINGS {
+        let foot = settings::foot(&s.set);
+        return [ship_spine(foot) - settings::WIDE - 14.0, 316.0, right, foot];
+    }
+    [1150.0, 316.0, right, 610.0]
+}
+fn row_at([x, y]: P2) -> Option<usize> {
     (0..NAMES.len()).find(|i| {
         let v = row(*i);
         (y - v).abs() < 15.0 && x > ship_spine(v) - WIDE - 10.0 && x < ship_spine(v) + 14.0
@@ -131,7 +198,16 @@ pub fn row_at([x, y]: P2) -> Option<usize> {
 }
 
 /// Behind it.
-pub fn behind(h: &mut Hand<'_>, v: f64) {
+pub fn behind(h: &mut Hand<'_>, s: &State, v: f64) {
+    let set = s.shows(SETTINGS);
+    if set > 0.01 {
+        let foot = settings::foot(&s.set);
+        h.pane([356.0, foot], &|y| [ship_spine(y) - settings::WIDE - 12.0, ship_spine(y) - 6.0], 0.9 * said(v) * set, 20.0);
+    }
+    let v = v * s.shows(STATUS);
+    if v <= 0.01 {
+        return;
+    }
     let left = |y: f64| {
         if y < 420.0 {
             mix(1210.0, 1180.0, ((y - 356.0) / 64.0).clamp(0.0, 1.0))
@@ -178,6 +254,12 @@ pub fn ship(h: &mut Hand<'_>, small: &mut Small, s: &State, (out, form, hand): (
             let points: [P2; N] = core::array::from_fn(|k| [ship_spine(y(k)), y(k)]);
             h.line_by(&points, &Look::of(BLUE, 1.8).op(if hand { 1.0 } else { 0.6 }), &|k| mix(0.45, 1.0, ((614.0 - y(k)) / 50.0).clamp(0.0, 1.0)));
         });
+        h.alpha(all, |h| pages::glass(h, s));
+        h.there(all * s.shows(SETTINGS), |h| settings::glass(h, &s.set, hand));
+        let all = all * s.shows(STATUS);
+        if all <= 0.01 {
+            return;
+        }
         let fly = !t.mode.folded();
         let model = model(s.lean, t.now, fly);
         let a = t.head[0] * 0.25;

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The ship display, mockup</title>
+<!-- The ship display with its three pages (docs/rust-plan/16-flying-better.md, "The ship display"), a mockup to try: ship-display/panel.js; its systems' page is the Ship screen's own mockup, engineering/. -->
+<style>
+  @font-face { font-family: 'Chakra Petch'; font-weight: 600; src: url('../../../rust/ui/src/fonts/ChakraPetch-SemiBold.ttf'); }
+  @font-face { font-family: 'Michroma'; font-weight: 400; src: url('../../../rust/ui/src/fonts/Michroma-Regular.ttf'); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #01070d; color: #d3f4ff; font: 600 14px/1.45 'Chakra Petch', 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 1640px; margin: 0 auto; padding: 14px 20px 28px; }
+  .bar { display: flex; gap: 18px; align-items: center; margin: 0 0 10px; flex-wrap: wrap; }
+  h1 { font: 400 15px/1.2 Michroma, sans-serif; color: #7fe9ff; margin: 0 auto 0 0; }
+  label { display: flex; gap: 8px; align-items: center; }
+  select { background: #041421; color: #fff; border: 1px solid #2aa9cf; font: inherit; padding: 4px 8px; }
+  canvas { display: block; width: 100%; aspect-ratio: 1584 / 861; outline: none; }
+  .keys { position: relative; } .keys > button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #2aa9cf; background: #041421; color: #d3f4ff; font: inherit; cursor: help; }
+  .keys > div { display: none; position: absolute; right: 0; top: 32px; z-index: 2; width: 300px; padding: 12px 16px; background: #041421f5; border: 1px solid #2aa9cf; grid-template-columns: 70px 1fr; gap: 4px 10px; } .keys:hover > div, .keys:focus-within > div { display: grid; } .keys b { color: #7fe9ff; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><h1>The ship display</h1>
+    <label>In <select id="ship"><option value="jumper">the jumper</option><option value="teltak">the Tel'tak</option></select></label>
+    <span class="keys"><button type="button" aria-label="The keys">?</button><div><b>, .</b><span>another page; or click its icon</span><b>↑ ↓</b><span>another row</span><b>Enter</b><span>change it; or click it</span><b>← →</b><span>dimmer, brighter (systems)</span><b>N</b><span>the navigation list, out or away</span></div></span>
+  </div>
+  <canvas id="view" tabindex="0" aria-label="The view from the pilot's seat, the ship display worked with the keys"></canvas>
+</main>
+<script src="displays/mockup/jumper.js"></script>
+<script src="displays/mockup/samples.js"></script>
+<script src="displays/mockup/land.js"></script>
+<script src="displays/mockup/solids.js"></script>
+<script src="engineering/mockup/inside.js"></script>
+<script src="displays/mockup/glass.js"></script>
+<script src="../../teltak-plan/hud/mockup/hand.js"></script>
+<script src="engineering/mockup/rooms.js"></script>
+<script src="engineering/mockup/map.js"></script>
+<script src="engineering/mockup/screen.js"></script>
+<script src="ship-display/panel.js"></script>
+<script>
+const { S, canvas } = SCREEN, byId = (n) => document.getElementById(n);
+addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey) return;
+  const does = { ',': () => PANEL.aside(-1), '.': () => PANEL.aside(1), ArrowUp: () => PANEL.move(-1), ArrowDown: () => PANEL.move(1), ArrowLeft: () => PANEL.P.page === 'systems' && SCREEN.level(-1), ArrowRight: () => PANEL.P.page === 'systems' && SCREEN.level(1), Enter: PANEL.enter, n: () => { PANEL.P.nav = !PANEL.P.nav; } }[e.key];
+  if (!does) return; e.preventDefault(); does(); });
+canvas.addEventListener('click', (e) => { const b = canvas.getBoundingClientRect(); PANEL.click([(e.clientX - b.left) / b.width * SCREEN.W, (e.clientY - b.top) / b.height * SCREEN.H]); });
+byId('ship').addEventListener('change', (e) => { S.ship = e.target.value; PANEL.P.set = 0; canvas.focus(); });
+let was = 0; const beat = (t) => { const dt = Math.min(0.05, (t - was) / 1000); was = t; if (!window.still) { SCREEN.sized(); PANEL.step(dt); PANEL.draw(); } requestAnimationFrame(beat); };
+// Its pictures: a ship, a page, what is set first.
+window.takeStill = (ship, page, set = () => {}) => { window.still = true; S.ship = ship; S.night = false; S.own[ship] = SCREEN.own(ship); Object.assign(PANEL.P, { stat: 0, set: 0 }); PANEL.go(page); set(SCREEN.me(), PANEL.P); canvas.style.width = `${SCREEN.W / (devicePixelRatio || 1)}px`; SCREEN.sized(); for (let i = 0; i < 240; i++) PANEL.step(1 / 60); SCREEN.sized(); PANEL.draw(); const made = canvas.toDataURL('image/png'); canvas.style.width = ''; return made; };
+S.night = false;
+Promise.all([MAP.ready, ...['600 12px "Chakra Petch"', '400 12px Michroma'].map((f) => document.fonts.load(f)), ...['jumper', 'jumper-nav', 'teltak', 'teltak-itself'].map(PANEL.load)]).then(() => { canvas.focus(); window.ready = true; requestAnimationFrame(beat); });
+</script>
+</body>
+</html>

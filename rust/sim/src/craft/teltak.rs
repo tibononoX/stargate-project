@@ -116,6 +116,7 @@ pub static SPEC: Spec = Spec {
         [-0.85, 12.0], [-2.9, 6.5], [-3.0, 1.8], [-5.0, -0.6], [-6.7, -7.1], [-6.2, -9.1],
     ],
     orbits_open: true,
+    shows_ground: 120.0,
     // (Its pilot to starboard, its copilot to port: the owner, 2026-12-27.)
     seats: LazyLock::new(|| vec![seat("Sit in the pilot\u{2019}s seat", -1.0), seat("Sit in the co-pilot\u{2019}s seat", 1.0)]),
     openings: LazyLock::new(openings),

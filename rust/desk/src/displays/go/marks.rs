@@ -17,6 +17,8 @@ pub enum Marks {
     Made(V3, Words),
     Off(u64),
     Go(Option<Of>),
+    /// What the ship points at.
+    Ahead,
     /// One has come to it.
     Came,
 }

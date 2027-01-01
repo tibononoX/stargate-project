@@ -19,7 +19,7 @@ pub const FLATS: usize = 1 << 15;
 
 /// Its ground, as the shaders name it: so many places a side; each how high over the spot's ground, m, how far a ship set down there is clear of what stands, m, 1 for the sea, 1 where read.
 pub const LAND: &str = "holoLand";
-pub const PLACES: usize = 32;
+pub const PLACES: usize = 40;
 /// So many corners its ground has (`pass/holo_ground_corners.wgsl`), so many parts of the ship at the most.
 const GROUND: u32 = 64 * 64 * 6;
 pub const PARTS: usize = 96;

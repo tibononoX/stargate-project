@@ -31,9 +31,10 @@ pub enum Kind {
     FrozenLake,
     SaltFlat,
     Springs,
+    Cave,
 }
 impl Kind {
-    pub const ALL: [Kind; 15] = [
+    pub const ALL: [Kind; 16] = [
         Kind::Burning,
         Kind::Volcano,
         Kind::Caldera,
@@ -49,6 +50,7 @@ impl Kind {
         Kind::FrozenLake,
         Kind::SaltFlat,
         Kind::Springs,
+        Kind::Cave,
     ];
 }
 /// A water's shore.
@@ -82,6 +84,8 @@ fn lines(k: Kind) -> marked::Lines {
             ],
             &[],
         ),
+        // (A hill, and the way into it.)
+        Kind::Cave => (&[&[[-0.95, 0.8], [-0.8, -0.1], [-0.35, -0.75], [0.3, -0.8], [0.8, -0.2], [0.95, 0.8], [-0.95, 0.8]], &[[-0.4, 0.8], [-0.36, 0.25], [0.0, -0.1], [0.36, 0.25], [0.4, 0.8]]], &[]),
     }
 }
 pub fn icon(p: &egui::Painter, at: Pos2, size: f32, k: Kind, colour: Color32) {
@@ -115,7 +119,7 @@ mod tests {
 
     /// Every kind is drawn, inside its box, each its own.
     #[test]
-    fn fifteen_kinds_each_its_own() {
+    fn every_kind_has_its_own_icon() {
         let all = Kind::ALL.map(|k| format!("{:?}", lines(k)));
         for (n, k) in Kind::ALL.into_iter().enumerate() {
             let (open, rings) = lines(k);

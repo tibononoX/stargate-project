@@ -86,7 +86,7 @@ impl ByMode {
         let from = crate::hud_space::From { at, chart: land.chart, radius: land.radius, sea: land.sea };
         let first = painter.marks.len();
         if self.orbits && flight.mode.out() {
-            crate::hud_orbits::orbits(painter, glass, &from, pilot.bodies(), (&over.light.sky.system, &over.light.hour.heavens, over.light.hour.time));
+            crate::hud_orbits::orbits(painter, glass, &from, (pilot.bodies(), shows.go.body()), (&over.light.sky.system, &over.light.hour.heavens, over.light.hour.time));
         }
         if let Some(o) = (flight.mode == Mode::Orbit).then(|| Orbit::now(pilot, land.radius, land.sea)).flatten() {
             crate::hud_round::round(painter, glass, &from, &o, super::folds(b));

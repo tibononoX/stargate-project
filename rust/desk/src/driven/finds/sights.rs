@@ -9,6 +9,10 @@ use crate::hud_sights;
 /// One of the sights a ship tells of, on its true ground.
 pub(super) fn sight(l: &mut Looks, kinds: &[Kind], s: &Sought) -> Result<Found, String> {
     let mut all: Vec<_> = hud_sights::found(l.place).into_iter().filter(|p| kinds.contains(&p.kind)).collect();
+    // (The nearest cave is the nearest there is, not of the few told of.)
+    if s.nearest && kinds.contains(&Kind::Cave) {
+        all.push(hud_sights::sought(l.place, l.from));
+    }
     all.sort_by_key(|p| kinds.iter().position(|k| *k == p.kind));
     if s.nearest {
         all.sort_by(|a, b| angle(a.way, l.from).total_cmp(&angle(b.way, l.from)));

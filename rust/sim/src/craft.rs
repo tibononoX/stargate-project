@@ -80,6 +80,8 @@ pub struct Spec {
     pub outline: &'static [[f64; 2]],
     /// Its wings kept out in orbit mode (the owner, 2026-12-28: "Orbit mode in the tel'tak should keep its wings out"); the jumper's pods go in.
     pub orbits_open: bool,
+    /// Hovering, its HUD shows the ground under it up to so high over it, m, no higher (the owner, 2027-01-01: "should disappear above 80 meters, and 120 for teltak").
+    pub shows_ground: f64,
     /// Its places to sit; those it is flown from have a pilot in their name (`seated::flies`).
     pub seats: LazyLock<Vec<Place>>,
     /// What the outside is seen through from its rooms, about, each by its corners in its own frame (`aboard::in_view`): its windshield's panes, two at the most; its way in; then the doorway
