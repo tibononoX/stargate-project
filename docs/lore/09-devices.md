@@ -41,6 +41,8 @@ Part of [the lore](../LORE.md), whose page tells the marks. The gates themselves
   - *What it takes*: After a few uses Daniel Jackson cared for nothing but the next (2.05). The Tok'ra will not use one, though they die at some two hundred years for it, since they hold that it drains the good from the heart (2.11).
   - *Where it comes from*: A Goa'uld, Telchak, found a healing device of the Ancients too strong for a human body, and made his own after it (7.11).
 - **Hand device** *(weapon and tool; also ribbon device, kara kesh)*: A jewel in the palm, tied by gold to the fingers: it throws one back, burns the brain, opens doors, and raises a shield (1.01, 2.09). Naquadah in the blood is needed (2.11).
+  - *More than a weapon*: It can take away the will of the one it shines on (1.01). It can also carry a message, as Sha're's did to Daniel Jackson while he was being killed (3.10, 4.17).
+  - *In use*: Apophis killed a soldier with it for a mere disappointment (1.01). Osiris took one out of a tomb's wall, opened by an amulet, and threw Carter and Janet Fraiser back with it at once (4.13).
 - **Healing device** *(device)*: The same need; held over a wound it closes it (1.10, 2.09).
 - **Transport rings** *(device)*: Five rings come down, or up, a flash, and one stands elsewhere, as far as a ship in orbit (Film 1994, 1.01, 2.01). What stands half across is cut (Film 1994).
   - *Through the ice*: In the Antarctic they were sent down from a ship to where the ice was thin, and cut the way to the outpost (7.22).
@@ -61,6 +63,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. The gates themselves
 - **The Hall of Thor's Might** *(place)*: Trials of courage and of wit, and at their end Thor himself, as he is not (2.06).
 - **Asgard beam** *(device; also transporter)*: White light, and one is elsewhere (2.06, 3.22, 7.13).
 - **Time dilation device** *(device)*: Made to slow a whole region down, and hold the Replicators; they turned it round (6.12, 8.01).
+  - *The trap*: It stood in a very old building on Hala, and was to hold a sixth of a light-year in slowed time, to give the Asgard thousands of years to think (6.12). It never went off, for the Replicators had reached it (6.12).
+  - *Turned round*: With it they held out against the pull of the star the Asgard had made to fall in on them (8.01).
+  - *Aboard the Odyssey*: The same art, in a smaller bubble, let years go by inside while less than a second passed outside (10.20).
 - **The Asgard core** *(device; also the Asgard legacy)*: All that they knew and had been, set in one ship of ours, the Odyssey (10.20).
 - **The quantum mirror** *(device)*: Touch it, and one is in the same place in another history. Whoever stays in one where they already live dies of it slowly (1.20, 3.06). Ours was destroyed (3.06).
   - *How one finds it*: It does not show the one who stands before it; a thing held in the hand wakes it (1.20).

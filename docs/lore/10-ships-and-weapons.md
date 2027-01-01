@@ -5,6 +5,8 @@ Part of [the lore](../LORE.md), whose page tells the marks.
 ## Ships of the Goa'uld
 
 - **Ha'tak** *(ship; also mothership, pyramid ship)*: A great pyramid in a ring of black metal, which lands on pyramids built to take it. Shields, staff cannons, thousands of Jaffa (1.22, 2.01). Ra's own landed on Abydos (Film 1994).
+  - *Against our weapons*: Two of our rockets, filled with naquadah, did nothing to its shields; SG-1 had to lay charges from the inside (2.01).
+  - *Changing hands*: Teal'c killed Cronus and we had his ship, for a while (4.22). The free Jaffa had five to hold Dakara with (8.17), and the Lucian Alliance flies them too (10.15).
 - **Death glider** *(fighter; also glider)*: Two seats and a pair of bent wings, with a howl to be feared by (Film 1994, 1.01, 2.01).
 - **Needle threader** *(feat; also threading the needle)*: To fly a glider through an open gate. Bra'tac leaves it to the young; Teal'c does it with Hammond behind him (3.01).
 - **Tel'tak** *(cargo ship; also cargo ship)*: A small freighter with rings in its hold, which can hide from sight and cross the galaxy; whoever has one goes anywhere (3.12, 4.12, 5.16).
@@ -22,8 +24,8 @@ Part of [the lore](../LORE.md), whose page tells the marks.
   - *Under the sea*: One sank with McKay in it, alone with a knock on the head (Atl 2.14).
   - *Its time ship*: O'Neill flew one to the year 3000 before our era by thinking of the date (8.19).
 - **Aurora class** *(ship; also Aurora, Orion, Tria)*: The Ancients' ships of war: long, grey, and few left (Atl 2.09, 2.19, 3.10).
-  - *The Aurora*: Her crew had lain in their beds since the war, sharing one dream in which she was still on her way; one could enter it, and they took the visitor for a spy (Atl 2.09).
-  - *The Orion*: She was flown before she was mended, with no time to give her both shields and engines (Atl 2.20).
+  - *The Aurora*: Her crew had lain in their beds since the war, sharing one dream in which she was still on her way; one could enter it, and they locked the visitor up as an intruder (Atl 2.09).
+  - *The Orion*: She was flown before she was mended, when shields, engines and weapons were all wanted at once (Atl 2.20).
 - **Beliskner** *(ship)*: Thor's first; burnt up with the Replicators in our sky (3.22, 4.01).
 - **The O'Neill** *(ship)*: The Asgard's newest, named after our man, and blown up as bait on its first flight (4.01).
 - **Daniel Jackson, Valhalla** *(ships; also the Daniel Jackson, Valhalla)*: Of the Asgard too (8.01, 8.02).
@@ -34,6 +36,8 @@ Part of [the lore](../LORE.md), whose page tells the marks.
 - **Wraith dart** *(fighter; also dart)*: Thin as a needle; it takes up people in a beam, and gives them back at home (Atl 1.01, 2.11).
 - **Wraith cruiser** *(ship)*: The hives' guard (Atl 1.12, 2.10).
 - **Ori ship** *(ship; also Ori mothership)*: A white ring round a light. One shot for one ship (9.20, 10.01).
+  - *Who can fly it*: A Prior alone; Daniel Jackson let himself be made one to take a ship through the Supergate (10.14).
+  - *How one was lost*: We made the Supergate open while one stood in front of it, and the rush of it took the ship (10.03).
 - **Seberus, the Stromos** *(ships; also Seberus, Stromos)*: See [human worlds](06-human-worlds.md) (6.18, 7.06).
 
 ## Ships of Earth
