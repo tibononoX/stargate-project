@@ -17,6 +17,7 @@ pub mod person;
 pub mod pigment;
 pub mod place;
 pub mod rocks;
+pub mod soft;
 pub mod species;
 pub mod teltak;
 pub mod things;
