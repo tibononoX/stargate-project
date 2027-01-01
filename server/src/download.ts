@@ -27,7 +27,7 @@ export function downloadPages({ sent, own = OWN }: { sent: Releases; own?: strin
   router.get('/', (_req, res) => {
     const l = sent.launcher();
     const html = part(part(page('index.html'), 'ready', l !== null), 'none', l === null);
-    give(res, html.replace('{version}', l?.version ?? '').replace('{size}', `${((l?.size ?? 0) / 1e6).toFixed(0)} MB`));
+    give(res, html.replace('{version}', (l?.version ?? '').replace(/^0\./, 'a0.')).replace('{size}', `${((l?.size ?? 0) / 1e6).toFixed(0)} MB`));
   });
   router.get('/privacy', (_req, res) => give(res, page('privacy.html').replaceAll('{days}', String(DAYS))));
   router.get('/still/:file', (req, res) => {
