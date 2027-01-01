@@ -72,7 +72,7 @@ somewhere, things to carry ([the person](rust-plan/30-the-person.md)), harm (put
 
 ## An order [proposed]
 
-1. **Places with nobody in them**: addresses to find first ([plan 34](rust-plan/34-gates-to-find.md)), then ruins, a gate that can fail, a thing to carry. Worth playing alone, and it tries the places' maker.
+1. **Places with nobody in them**: addresses to find first ([plan 34](rust-plan/34-gates-to-find.md), built by [plan 35](rust-plan/35-the-first-loop.md)), then ruins, a gate that can fail, a thing to carry. Worth playing alone, and it tries the places' maker.
 2. **Jobs**, and a world that keeps what was done.
 3. **One village**, a dozen people who remember.
 4. **The living galaxy**: first run unseen and read on the map alone, to tune it; then felt on the ground. Groups to join.

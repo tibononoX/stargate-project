@@ -12,4 +12,4 @@ A part of [MISSING_FEATURES](../MISSING_FEATURES.md), its index. Seen in the sho
 | L6 | **Cities and fields seen from orbit** | 1.20 | 2026-12-21: "We won't need human marks for now" | [Planets from space](../rust-plan/11-planets-from-space.md) |
 | L7 | **Swimming, and water one is truly in** | 1.13, Atl 3.11 | 2026-12-23: "have the player walk through the water for now" | [Backlog, the 3D game](../backlog/03-the-3d-game.md) |
 | L8 | **Lightning that strikes the gate** | 1.11 | 2026-12-05: not now | [Backlog, before the cutover](../backlog/01-before-the-cutover.md) |
-| L9 | **Scanning what lives** | 1.07, 1.10, Atl 1.01, 1.10, 1.19 | 2026-12-16: "for a later scanning/exploration feature"; wished again on 2026-12-28 and 29. Planned on 2027-01-01: an Ancient's device, on foot (FN4) | [Gates to find](../rust-plan/34-gates-to-find.md) |
+| L9 | **Scanning what lives** | 1.07, 1.10, Atl 1.01, 1.10, 1.19 | 2026-12-16: "for a later scanning/exploration feature"; wished again on 2026-12-28 and 29. Planned on 2027-01-01: an Ancient's device, on foot (FL4) | [Gates to find](../rust-plan/34-gates-to-find.md) |
